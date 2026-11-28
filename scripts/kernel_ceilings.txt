@@ -603,3 +603,6 @@ Tests.AnchorsMmxSil 2856 @on katmai
 # D407, runner, 2026-11-26: the line PR #214's kernel-delta job PRINTED on refusing its NEW unit (run 45708532372, job
 # 139536773820, head 6816428: Tests.AnchorsMmxSil head 1360.0 ms on ip-10-0-130-183, max(x 3, 50)), copied, not retyped.
 Tests.AnchorsMmxSil 4080 @on runner-pool
+# D408: the NEW unit's katmai ceiling, the line kernel_delta printed on refusing it at K1 (bb6ae6b → ae5a7d1, katmai,
+# --repeats 6), copied, not retyped: Tests.AnchorsMmxSilB head 1285.0 ms ⇒ max(1285.0 × 3, 50).
+Tests.AnchorsMmxSilB 3855 @on katmai
