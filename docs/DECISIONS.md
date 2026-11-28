@@ -26440,3 +26440,45 @@ and the B anchors; (iii) one hwprobe run on the runners with its plant; (iv) K1 
 K2 at the PR head (the bank's ~12 h of katmai and two CI rounds for a new unit). The value is 554 instructions (33 % of the
 residue) for no new definition. Class (ii) is next (743, with new kinds and EMMS's tag-word write). STATUS row 89's 151 count
 shifts and class (iii) follow it.
+
+## D409 — D408 §1 class (ii): the six MMX forms x86isa EXECUTES, a DIFFERENTIAL batch (578 instructions): predictions and price BEFORE any model work
+
+⚖️ STATUS-paris row 94. Demand from the census JSON at D408: packssdw 190 · paddusb 158 · paddusw 143 · packsswb 43 · paddsb 36 ·
+psubsb 8 = **578** at `MMX (mm)`. **emms (165) is NOT in this batch.** Measured by execution (ACL2 at the pin c8897a34, 88 pre-states,
+`mov` and `movnti` controls holding), the six packed forms EXECUTE 88/88 and emms STALLS 88/88 (its RIP never advances; D177 recorded
+the same). So emms is a processor-refereed item of its own.
+
+### 1. THE MODEL, PER MEMBER
+- **packssdw:** the kind exists (`.packssdw`, an XMM `siliconTable` row). Its MMX meaning is not the reuse rule. Zero-extended operands
+  would pack two zero dwords into DEST's half. It takes `mmxApply`'s packuswb placement (D404 §5): DEST's two saturated words to
+  bits 31:0 and SRC's to 63:32. So it joins the packuswb arm.
+- **packsswb, paddusb, paddusw, paddsb, psubsb:** FIVE NEW `VBinKind` constructors (`packsswb` · `addusb` · `addusw` · `addsb` ·
+  `subsb`). Their XMM functions mirror existing kinds: `packuswb`/`packssdw` (signed-saturated bytes), `subusb`/`subusw` (the sum in
+  place of the difference) and `addsw`/`subsw` (bytes in place of words). packsswb takes the same placement as packssdw. The other four
+  are lane-wise, so the reuse rule applies.
+- ⛔ **THE XMM PATH HAS NO GATE.** `.vbin k` computes `vbinApply k` for every kind, and the coverage roster is a hand list, so a new
+  kind silently gives the model an XMM form that no row lists and no referee has run. x86isa refuses the 66-prefixed forms of all
+  five (inst-listing `'NIL`). So their XMM forms are REFUSED (`illegalOperands`) until a silicon wave takes them, by a gate that
+  mirrors `mmxTaken`. The gate is an arm: an XMM `paddusb` halts.
+
+### 2. THE CENSUS (D408's row 94 fork, arm (A))
+Five of the six have no XMM row, and the census's differential set holds BARE names, so a bare `paddusb` would credit its XMM form
+(refused by the model) as covered. **(A):** an MMX row whose mnemonic has no XMM row takes the D405 twin roster name `mm:<m>`, so
+`twins` generalises beyond `mmx & silicon`. packssdw is a D405 twin already, its XMM row being processor-refereed. It goes red first,
+by itself, before any row: an arm where paddusb at `%mm` is (a) and paddusb at `%xmm` stays unmapped.
+
+### 3. PREDICTIONS
+1. **Differential:** every vector of the six (register and memory source, edge and random rows) matches x86isa; 0 unexplained
+   disagreements.
+2. **Arms, each must catch on at least one vector:** packsswb and packssdw by the reuse rule (D404 d2's wrong model, extended);
+   paddus* WRAPPING; paddsb/psubsb UNSIGNED saturation; the operands' roles swapped in the packs; and the XMM gate (an XMM form of a
+   new kind that computes instead of refusing).
+3. **Census:** covered +578 (the six at `%mm`), silicon +0, total +0; no XMM figure moves.
+4. **Kernel cost:** five `VBinKind` constructors cost X86.Syntax and every `decide` over the kinds. X86.Syntax is the module row 79
+   says is already over its yukon A′ ceiling on master, so K1 is predicted to name it, and the price is read there, not assumed.
+   The vectors join the existing MMX vector list; if a unit's growth exceeds its relative allowance, it gets its own unit (D405 §6).
+
+### 4. PRICE
+Two to three days: (i) the census arm (A), red first; (ii) the five kinds, packssdw's placement and the XMM gate; (iii) vectors and
+the differential on the local ACL2; (iv) K1 → registration → K1b → the CI runner line → K2 (katmai is TWA's until 11-30 00:00Z, so
+the K-cycle waits). Value: 578 instructions, 51 % of the 1,129 D408 leaves (34 % of the 1,683 after D407). emms (165) and class (iii) (382) follow.
