@@ -26406,7 +26406,7 @@ four read `'NIL` as their control (PMAXSW :12465, PSADBW :12844, PAVGB :11676, P
 | (ii) x86isa names a handler: a differential batch | packssdw 190 (`X86-PACKSSDW-MMX`) · emms 165 (`X86-EMMS`) · paddusb 158 · paddusw 143 (`X86-PADDUSB/PADDUSW-MMX`) · packsswb 43 · paddsb 36 · psubsb 8 | 743 |
 | (iii) `'NIL`, not a reuse or no model kind yet | pabsw 94 (unary, its own constructor) · palignr 61 and pshufb 60 (**not** reuses: MMX palignr shifts the 128-bit `a:b`, and MMX pshufb indexes with 3 bits where XMM uses 4, so zero-extension changes both) · pinsrw 53 · pmovmskb 40 · movntq 27 · pminub 26 · psignw 13 · pmaxub 6 · pextrw 2 | 382 |
 | (iv) no NO-PREFIX entry at all | pmulhrw 4 (3DNow!, `0F 0F /r B7`; whether a runner processor implements it is CPUID `8000_0001h` EDX bit 31, NOT YET READ, so these 4 have no referee named) | 4 |
-554 + 743 + 382 + 4 = 1,683. ⚠️ A catalogue reading is a hypothesis (D330). Class (ii)'s handlers are measured by execution
+554 + 743 + 382 + 4 = 1,683. ⚠️ A catalogue reading is a hypothesis (D330). *(Measured the same day, a pre-read for D409 (its script and output are kept in the seat's own record): class (ii)'s six packed forms EXECUTE at 88 of 88 pre-states, but **emms STALLS at 88 of 88** (RIP never advances; D177 recorded the same in `oracle_availability`), so emms is not differential and class (ii)'s differential part is 578. The catalogue's `X86-EMMS` names a handler that does not complete.)* Class (ii)'s handlers are measured by execution
 (`scripts/oracle_availability.py`) before that batch fixes a referee, and class (i)'s `'NIL` before this one does.
 
 ### 2. THE CLAIM, PER MEMBER: MMX(a, b) = low64(XMM(zext a, zext b))
