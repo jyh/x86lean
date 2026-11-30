@@ -26558,3 +26558,39 @@ unexplained 0, oracle-divergence 2,441 (2,089 + 352), and the main-table split e
 
 **Not yet run:** prediction 4 (the K-cycle, after D408's). **Price:** the two packs cost one processor probe that §4 did not
 name, and the census one referee repair.
+
+## D410 — `emms` (D409 §1's leftover): one MMX form x86isa STALLS on, refereed by the processor: predictions and price BEFORE any model work
+
+⚖️ STATUS-paris row 99. D409's pre-read measured `emms` STALLING on x86isa at 88 of 88 pre-states (its RIP never advances;
+D177 recorded the same), so it cannot be a differential row. Demand from the census JSON at D409: ffmpeg 55 · vlc-video_chroma
+24 · vpx 2 · x264 83 = **164** in the user-space columns, plus **1** in the kernel's own column (never pooled; D409 §1's "165"
+summed the two).
+
+### 1. THE MODEL
+SDM Vol. 2A EMMS: every tag in the x87 tag word becomes EMPTY (FFFFH), and nothing else is written.
+- One new `Op` constructor, `emms` (no operands): `mmx := { mmx with fpTag := 0xFFFF }`, and RIP advances.
+- ⛔ It is the one MMX instruction that does NOT go through `Mmxs.touch` (tag 0, TOP 0): the MMX registers are unchanged, and so
+  is **TOP**. A model written by analogy with every other MMX form would touch, and land on the opposite tag word.
+
+### 2. THE REFEREE
+The processor already read half of this.
+- `hwprobe/mmx87_probe.c` runs `emms` as two CONTROL rows (`emms_p0`, `emms_p7`) on both vendors at every hwprobe run since
+  D402, wanting the empty mask FF.
+- It does NOT judge TOP (`judge_top = 0`). So the rule's second half, TOP kept, has never been read on silicon.
+- D410 adds a JUDGED row: P7 (TOP 7, one register valid) → `emms` → empty mask FF **and TOP 7**.
+- Plants, each run as `-DPLANT`-style headers: `emms` executed as the touch (tag 0, TOP 0); and TOP forced to 0.
+- ⚠️ FNSTENV recomputes the tag field it stores, so the probe judges the PROPERTY (the empty mask, TOP), never the raw word
+  ([[feedback-an-observable-is-not-the-models-representation]]).
+
+### 3. PREDICTIONS
+1. **Processor:** both vendors read the empty mask FF and TOP 7 from P7, and FF from P0. The plants red the judged row.
+2. **Anchors:** `step` on `emms` from a touched state (tag 0, TOP 3) gives fpTag 0xFFFF and TOP 3, with every MMX register
+   unchanged, pinned by `decide`. An arm in which emms touches is caught by that anchor.
+3. **Census:** silicon +164 over the user-space columns, kernel +1, covered +0, total +0. `emms` leaves the MMX residue.
+4. **Kernel cost:** one `Op` constructor costs X86.Syntax and every `decide` over `Op`. X86.Syntax is row 79's module, already
+   over its yukon A′ ceiling, so K1 is predicted to name it.
+
+### 4. PRICE
+Half a day: the constructor and its step arm, the anchor unit, the probe row and plants, the census row; then the K-cycle, after
+D409's. Value: 164 user-space instructions. That is small, but it is the last MMX form whose referee can be reached today without
+new semantics: the rest of the MMX residue is D408 §1 class (iii) (382, row 95) and row 89's 151 count shifts.
