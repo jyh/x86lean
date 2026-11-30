@@ -1,0 +1,69 @@
+# D413 — the integer forms at the registers no vector named
+
+Record 52. Decision note: D413 (predictions and price committed before any vector, §5 the results).
+
+Asked by vir for the modular layer's S3: is each 64-bit form it emits differentially tested? At the roster's grain
+(mnemonic, shape, width) all 39 were. At the register grain none were: no integer vector named rbp, rsi, rdi, r8–r15
+or spl/bpl/sil/dil, and those registers were 0 in every pre-state. P2 batch 32 (record 32's note in `docs/COVERAGE.md`)
+had declared the REX.R half of this: *"NO SCALAR VECTOR HAS EVER EXERCISED REX.R, declared here rather than covered."*
+
+D413 adds no semantics: 59 vectors in `vectors` (every byte string from clang), three pre-states `extRegStates`
+appended after the random tail (rbp and r8–r15 distinct and nonzero), and three arms.
+
+## 1. THE RUN
+The differential at this record's tree (`scripts/run_differential.sh`), split to the main table as records 42–50 were
+(`artifact/main_table.py run`: 1,373 ids, 124,943 cases kept from each side, then `x86lean-diff compare`):
+```
+reference-model: acl2@c8897a34d3efc37eb466d7ee50a2e3861c6e82db
+cases=124943 matched=98603 explained=37677 unexplained=0 oracle-divergence=1433 oracle-leaks=0 missing=0
+1373 vectors · 91 pre-states · 124943 cases · 0 unexplained · 0 oracle leaks
+  spec: 0 · refusal: 0 · harness: 0 · undefined-region: 37677 · oracle-divergence: 1433
+```
+The compare's rc 1 is the declared divergences, as in records 49 and 50. The whole run reads
+`cases=149968 matched=123187 explained=37677 unexplained=0 oracle-divergence=2147 oracle-leaks=0 missing=0`.
+
+### The first run, which this record supersedes and does not hide
+The first whole run (same tree, before §2's repair) read `unexplained=22`. **Every one was an EXISTING vector at a NEW
+state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any field outside its undefined flags.**
+- `leaveq` at E1 and E2 (8): those states held a NON-CANONICAL rbp (`0x5756…`, `0xA8A9…`). `leave` pops from rbp, so
+  x86isa raised the stack fault and REFUSED, and the model executed. The model checks canonicity only on branch targets
+  and the bit-string byte; `Ea.addr`'s note says so, says the gap is unreachable in this harness, and says that
+  `segmentedAddressesAreCanonical` goes red before the oracle does. **The oracle went red first**, because the theorem
+  ranges over Ea operands and `leave`'s address is implicit. Queued as its own model batch.
+- `mmx_pmaddwd_rr` / `_rm` at 88–90 (6): D405's declared x86isa defect, at indices its `states` list predates.
+- The four MMX store moves' `fptop` at 89–90 (8): D403's declared x86isa defect (it skips the TOP reset), at the two
+  new states whose TOP is non-zero; at 88 TOP is 0 and they agree, exactly as the rule predicts.
+
+## 2. THE REPAIR (after the first run, declared)
+- E1's and E2's rbp keep their low six bytes and take `0x0000` / `0xFFFF` on top, so rbp is canonical in every state.
+  D413 does not close the gap; it stops reaching it, and the queued model batch owns it.
+- The five declarations gain the new indices where the first run MEASURED them diverging: 88, 89, 90 for both
+  pmaddwd entries; 89, 90 for the four `fptop` entries. `compare` fails if a listed state stops diverging, so each
+  addition is checked in both directions by the re-run.
+- Re-run: unexplained 22 → 0; oracle-divergence 2,133 → 2,147 (+14, the six and the eight); matched +2 (the two
+  `leaveq` cases).
+
+## 3. AGAINST THE PREDICTIONS (D413 §3)
+1. **Differential: REFUTED as first run, HELD after the declared repair** (§1, §2). The prediction's stronger half
+   (every existing vector on the new states) is the half that failed, and it failed on the model's own documented gap
+   and on two oracle defects, never on a register.
+2. **Encoding cross-check: HELD.** `claimed_forms.py`: CLEAN over 1,648 forms, including every new name (spl..dil,
+   r8b..r15b, r8–r15) and `.-200`.
+3. **`asm_front.py --selftest`: HELD** (green). Its register table already carried every name.
+4. **Arms: HELD, red backwards.** On master's vectors each arm read ZERO unexplained disagreements (`x86lean-diff
+   selftest D413`, rc 1, "The comparator does not work" ×3). On D413's: (a) REX.R/REX.B ignored, 36 in `r8` (4,654
+   total) · (b) bare REX ignored, 86 in `rsi` (506) · (c) rel32 unsigned, 198 in `rip` (198). Unchanged by §2.
+5. **Census (claimed_forms): HELD, after an instrument repair.** 504 of 525 rows, 379 spelled, 355 of 374 machine forms,
+   unchanged; vectors 1,314 → 1,373. As first run the gate exited 1: 39 of the 59 were UNRESOLVED, because its register
+   banks span indices 1–7 and every skeleton froze REX.R/X/B. `norex` (beside `nopfx`) now tries the bytes with REX's
+   operand bits cleared, and the parse still proposes every candidate. Mutant (norex disabled): rc 1, 36 unresolved.
+   The 3 left are exempt under existing reasons (movabs; an `%rsp` base forces SIB).
+6. **Kernel cost:** owed to the K1 on katmai, after D410's and D411+D412's.
+7. **Demand census: HELD.** `docs/DEMAND-CENSUS.md.json` is byte-identical to master's (every column +0); the
+   `census-forms` stamp moves vectors 1589 → 1648 (sha `aff1eb318e59cc33`). `p2_roster.py --check` CLEAN.
+
+## 4. WHAT A READER CAN NOW SAY
+For vir's S3 at this record's tree: each of its 39 forms is differentially tested at 64-bit width with both register
+fields extended (r8–r15) and again at rbp/rsi/rdi; setcc into spl, bpl, sil, dil, r8b and r15b; jcc rel32 backward; and
+mov to and from `-8(%rsp)` and `disp(%rbx)` with an extended data register. Out of scope and declared: a base or index
+register other than rbx, rsp, rsi or rdi (D413 §2).

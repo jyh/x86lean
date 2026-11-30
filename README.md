@@ -325,7 +325,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1314 vectors · 88 pre-states · 115632 cases · 0 unexplained · 0 oracle leaks
+1373 vectors · 91 pre-states · 124943 cases · 0 unexplained · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

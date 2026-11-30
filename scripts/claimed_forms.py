@@ -667,6 +667,9 @@ CLAIMS_NO_ROW = {
     "mmx_pmaddwd_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "push_m_rsp":     "base %rsp forces a SIB byte; claims no row",
     "pop_m_rsp":      "base %rsp forces a SIB byte; claims no row",
+    # D413: the spill slot, -8(%rsp), with an extended data register; the same reason.
+    "xr_mov_r12_spm8": "base %rsp forces a SIB byte; claims no row",
+    "xr_mov_spm8_r13": "base %rsp forces a SIB byte; claims no row",
     "mov_fs_abs_q":   "a segment override is a prefix on a row already claimed",
     "mov_gs_abs_q":   "a segment override is a prefix on a row already claimed",
     "mov_fs_abs_d":   "a segment override is a prefix on a row already claimed",
@@ -729,6 +732,7 @@ CLAIMS_NO_ROW = {
     "movabs_q":           "movabs is a distinct ENCODING of a row already claimed",
     "movabs_lo32_ones":   "movabs is a distinct ENCODING of a row already claimed",
     "movabs_hi32_ones":   "movabs is a distinct ENCODING of a row already claimed",
+    "xr_movabs_r15":      "movabs is a distinct ENCODING of a row already claimed",  # D413
     # ⭐ D347 (V8a): ENDBR64.  The same reason as ADX, measured the same way: K's tree at the
     # commit `p1/roster.tsv` is generated from has NO endbr rule — `find semantics -iname
     # '*endbr*'` and `grep -rl -i endbr semantics` both return nothing, against `mulx`'s four
@@ -885,6 +889,41 @@ def synth(r, w, suffix, imm="$0x11", bank=0, mode=0, dispv=0, held=False):
 # removed before matching.  This is not a guess: the prefix is written in the
 # vector's own assembly text, and only then is it stripped.
 ADDR32 = "67"
+
+
+# ⭐⭐ D413: THE REX PREFIX'S OPERAND BITS.  A register field is FOUR bits, not three:
+# REX.R, REX.X and REX.B are its high bits, and a bare REX (`40`) is what makes byte
+# registers 4-7 mean spl/bpl/sil/dil instead of ah/ch/dh/bh.  All of these are operand
+# VALUES, not form.  The skeletons cannot see that: `BANKS` spans indices 1-7, so every
+# skeleton freezes R/X/B at 0, and a REX added for a byte register changes the length.
+# Until D413 no integer vector named r8-r15 or spl..dil, so nothing exposed it; D413's
+# 39 such vectors were all UNRESOLVED.
+#
+# So, as `nopfx` does for `addr32`: an ALTERNATIVE byte string with those bits cleared,
+# and the REX dropped where nothing is left in it (W clear).  It is tried only after the
+# vector's own bytes, and the parse still proposes every candidate.  A row the
+# normalised bytes claim that the parse did not identify must share a skeleton with one
+# it did, or it is an unexplained claim and gated below (`41 90`, xchg %r8d,%eax, would
+# normalise to `90`, nop's encoding: that is the hazard this check catches).
+LEGACY_PFX = {0x66, 0xf2, 0xf3, 0x2e, 0x3e, 0x26, 0x64, 0x65, 0x36, 0x67, 0xf0}
+
+
+def norex(byts):
+    """`byts` with the REX prefix's R/X/B bits cleared, the REX dropped if W is clear;
+    None when there is no REX or nothing changes."""
+    b = bytearray(bytes.fromhex(byts))
+    i = 0
+    while i < len(b) and b[i] in LEGACY_PFX:
+        i += 1
+    if i >= len(b) or not (0x40 <= b[i] <= 0x4f) or i + 1 >= len(b):
+        return None
+    if b[i] & 0x08:
+        if b[i] == 0x48:
+            return None
+        b[i] = 0x48
+    else:
+        del b[i]
+    return b.hex()
 
 
 def instance_text(rows, key, bank=0, immv=0, dispv=0, pad=0, held=False):
@@ -1749,6 +1788,9 @@ def main():
             words = words[1].split(None, 1) if len(words) > 1 else [""]
         mnem = words[0]
         ops = split_ops(words[1]) if len(words) > 1 else []
+        nrx = norex(vbytes)              # D413: the REX operand bits cleared
+        if nrx:
+            v["norex"] = nrx
 
         cands = set()
         for base, width in base_parses(mnem, bases):
@@ -1771,6 +1813,7 @@ def main():
                             # encoding the assembler never produced for this
                             # vector, and dies here.
                             if any(matches(vbytes, m, s)
+                                   or (nrx and matches(nrx, m, s))
                                    for (m, s) in forms.get((i, w), ())):
                                 cands.add(i)
         if not cands:
@@ -1796,7 +1839,7 @@ def main():
     # wrong, and it is wrong in the direction that does not announce itself.
     claimed_of = collections.defaultdict(list)
     for v in vecs:
-        for cand in (v["bytes"], v.get("nopfx")):
+        for cand in (v["bytes"], v.get("nopfx"), v.get("norex")):
             if not cand:
                 continue
             for (i, w), fs in forms.items():

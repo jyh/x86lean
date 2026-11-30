@@ -26668,3 +26668,19 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
 gates and one differential run here; then a K1 on katmai, queued behind D410's and D411+D412's. It adds no semantics, so a
 disagreement is a defect in the model, the harness or the front end, filed with its class.
+
+### 5. RESULTS (record 52, `docs/DIFFERENTIAL-P2-BATCH52.md`)
+- **1. Differential: REFUTED as first run, HELD after a declared repair.** The first whole run read 22 unexplained, every
+  one an EXISTING vector at a NEW state and none of the 59: `leaveq` at a non-canonical rbp (x86isa refuses, the model
+  executes; the documented canonicity gap made reachable, and the oracle, not `segmentedAddressesAreCanonical`, went red
+  first) and two declared x86isa defects at indices their `states` lists predate. Repair: rbp canonical in E1/E2; the
+  measured indices added to the five declarations. Re-run: main table `1373 vectors · 91 pre-states · 124943 cases ·
+  0 unexplained · 0 oracle leaks`. The gap is queued as its own model batch.
+- **2. Encoding: HELD** (1,648 forms CLEAN). **3. asm_front: HELD.**
+- **4. Arms: HELD, red backwards.** 0 / 0 / 0 on master's vectors; 36 in `r8`, 86 in `rsi`, 198 in `rip` on D413's.
+- **5. claimed_forms: HELD after an instrument repair.** 39 unresolved as first run (its banks span 3 register bits);
+  `norex` clears REX's operand bits beside `nopfx`; mutant without it: rc 1, 36 unresolved. 504/525, 379, 355/374
+  unchanged; 3 vectors exempt under existing reasons.
+- **6. Kernel cost:** owed to the K1.
+- **7. Demand census: HELD.** JSON byte-identical; stamp 1589 → 1648.
+- Bundled: the `kernel_drift.py` row-87 comment no longer claims its arm tests `_touches` (paper's LOW on #213).
