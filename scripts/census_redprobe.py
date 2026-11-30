@@ -171,7 +171,7 @@ MUTATIONS = [
      "    return None"),
     ("the no-pooling reference is the model under test, so a pooled model referees itself",
      "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),\n"
-     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in (_mx & _si) - _ms})",  # ⭐ D405, D407: re-anchored
+     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)",  # ⭐ D405, D407, D409: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
      "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))",  # ⭐ D407, D409: re-anchored

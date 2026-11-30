@@ -1895,9 +1895,13 @@ def differential_reference(model):
     cov = open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()
     # ⭐ D407: and the processor-refereed MMX forms, read fresh by the model's own reader: they are class (b), neither in
     # the differential set nor D405 twins. Without this the reference credited pshufw and the three twins (ffmpeg +922).
+    # ⭐ D409 (A): and the MMX-ONLY twins (every COVERAGE.md row an MMX row, read fresh by the model's reader), which are
+    # twins BY NAME. Step (i) taught the model this and not this referee, so the referee credited bare `paddusb` (its XMM
+    # form, which the model refuses) and read the model's correct figure as pooled: dav1d 195,838 against 196,088, rc 3.
     _mx, _si, _ms = mmx_rows(cov), silicon_mnemonics(), mmx_silicon_rows(cov)
+    _mo = mmx_only_rows(cov) - _si - _ms
     return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),
-                 mmx=_mx, mmx_twins={mm_twin(m) for m in (_mx & _si) - _ms})
+                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)
 
 
 def check_no_pooling(counts, ref, reported):
@@ -2130,10 +2134,12 @@ def selftest():
     # no twin is named for a mnemonic in that section.
     _msi = getattr(_M, "mmx_silicon", frozenset())
     _sl = _sil | _msi
-    arm(_M.silicon == _sl and not (_M & _sl) and (set(_M) - _tw) | _sl == set(_M.names)
-        and _tw == {mm_twin(m) for m in (mmx_of(_M) & _sil) - _msi},
-        f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins + {len(_sl)} silicon "
-        f"({len(_msi)} of them D407's MMX section); {len(_M.names)} implemented, disjoint", "model-split")
+    # ⭐ D409 (A): an MMX-ONLY mnemonic is implemented, is neither a bare differential name nor silicon, and is a twin by name.
+    _mo = frozenset(getattr(_M, "mmx_only", frozenset()))
+    arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and (set(_M) - _tw) | _sl | _mo == set(_M.names)
+        and _tw == {mm_twin(m) for m in ((mmx_of(_M) & _sil) - _msi) | _mo},
+        f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
+        f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section); {len(_M.names)} implemented, disjoint", "model-split")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),

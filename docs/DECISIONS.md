@@ -26530,5 +26530,22 @@ acl2@c8897a34, 1,603 vectors × 88 = 141,064 cases: `matched=116418 explained=34
   the six. Results, register vectors: paddusb and paddusw wrapping 76/88 each; paddsb and psubsb unsigned 79/88 and 77/88; both
   packs by reuse 88/88.
 
-**Not yet run:** prediction 3 (the census, after the processor's verdict, because the packs' class depends on it) and
-prediction 4 (the K-cycle, after D408's). **Price:** the two packs cost one processor probe that §4 did not name.
+**Prediction 3, the census: HELD exactly, on the second run.** `demand_census.py --corpus --debug` (model 316 mnemonics, sha
+1beac91163e3737a): covered **+578** (ffmpeg +397, x264 +181), silicon +0, total +0, over the 10 columns, parsed from the two
+documents. The SSE-legacy (xmm) count is unchanged at 95,965. Its share of the uncovered residue reads 31.3 % for 31.2 %,
+because the residue shrank by the 578. The packs' class does not wait on the processor: D405's `pmaddwd` kept its twin class
+under a declared divergence.
+- ⛔ **THE FIRST RUN REFUSED, rc 3, and the refusal was right.** D337's no-pooling referee read dav1d covered 195,838 with the
+  silicon rows loaded and 196,088 without them.
+- The cause: `differential_reference` built its twins by D405's rule only, MMX rows ∩ silicon. Step (i)'s arm (A) taught the
+  MODEL that an MMX-only mnemonic is a twin by name, and never taught the REFEREE. So the referee credited bare `paddusb` and
+  its siblings, the XMM forms the model refuses: 250 instructions in dav1d.
+- The repair reads the MMX-only set fresh from COVERAGE.md with the model's own reader (D407's rule for the referee). The
+  selftest's model-split arm now counts the third class: "200 differential + 13 MMX twins (5 of them MMX-only) + 111 silicon;
+  316 implemented, disjoint". One red-probe mutation had anchored on the old line and was re-anchored. Red probe: control +
+  41 mutations, all caught. Selftest 266 arms PASS. `--check` CLEAN. `p2_roster.py --check` rc 0.
+  ⇒ A change taught to the subject and not to its referee makes the referee wrong in exactly the new case. Step (i)'s red
+  arm drove the MODEL alone, so it could not see this. The referee's own check found it at the first real input.
+
+**Not yet run:** prediction 4 (the K-cycle, after D408's). **Price:** the two packs cost one processor probe that §4 did not
+name, and the census one referee repair.

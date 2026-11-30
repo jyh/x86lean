@@ -14,6 +14,9 @@ Usage: mk_packss_mm_rows.py [RUN_DIR]   (default ../run) — writes the C header
 """
 import os, sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import portable as P  # noqa: E402
+
 VECS = [("packsswb", "mmx_packsswb_rr"), ("packssdw", "mmx_packssdw_rr")]
 CTRL = ("packuswb", "mmx_packuswb_rr")
 
@@ -35,6 +38,7 @@ def load(path, want):
 
 
 def main(argv):
+    P.strict_flags(__file__, argv)
     run = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "run")
     want = {v for _, v in VECS} | {CTRL[1]}
     lean = load(os.path.join(run, "lean.txt"), want)
