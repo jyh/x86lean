@@ -26595,5 +26595,22 @@ unexplained 0, oracle-divergence 2,441 (2,089 + 352), and the main-table split e
   A check whose two sides were left stale by the same omission agrees with itself. Found by reading record 50's file list;
   the `.json` and `P2-ROSTER.md` (gap 307,304 → 306,726, exactly −578) ride the next commit.
 
-**Not yet run:** prediction 4 (the K-cycle, after D408's). **Price:** the two packs cost one processor probe that §4 did not
-name, and the census one referee repair.
+**Prediction 4, the kernel cost: REFUTED in its subject at K1, and the unit it did name was repaired, not re-priced.**
+K1 (katmai, `aa51b04 → 6428e12`, `--repeats 6`, both arms, 2026-11-30 04:02–07:53 PST):
+- The ms delta gate read CLEAN (MS-EXIT=0). A′'s ms half read X86.Syntax 1,000 ms against its 3,000 ceiling, X86.Theorems
+  2,220 against 6,540, and X86.Basic 111 against 339. The prediction named X86.Syntax, and K1 did not name it.
+- A′ FAILED on one unit the prediction did not name: Δku `Tests.AnchorsVex` +1,471 (5,786 → 7,257) against an allowance of
+  1,348 (23.3 %).
+- The cost was this batch's own proof. `vexbin_low_is_legacy` gained `have hx : k.xmmTaken = true := by revert hk; cases k <;>
+  decide`, a `Decidable` evaluation of the implication for every `VBinKind`, and that one theorem read 1,482 ku.
+- The repair (`c8a4b96`) is `cases k <;> first | rfl | exact (Bool.false_ne_true hk).elim`: one defeq unfold per kind, and
+  `vexTaken = false` for the five kinds `xmmTaken` refuses. The statement is unchanged and no allowance is widened.
+  `deterministic_cost` on yukon reads the module 7,257 → 6,046 ku. Its reading of the old form equals K1's katmai head
+  reading exactly (D187: ku is the same on two machines). Against K1's base that is +260 against 1,348.
+- ⇒ A gate that refuses names a cheaper build. The unit A′ named was a test module's proof, not the inductive the prediction
+  priced, and the remedy was to make the proof cheaper, not to register its cost.
+- **Owed:** K1′ at the repaired head, both arms on katmai, after the bench window that holds the box. D409 adds no unit,
+  so a CLEAN K1′ is the drift ledger row.
+
+**Price:** the two packs cost one processor probe that §4 did not name, the census one referee repair, and the K-cycle one
+extra K1.
