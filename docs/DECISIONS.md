@@ -26640,6 +26640,9 @@ plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DI
 - ⇒ The plant chosen to catch the predicted failure (`fninit`, tags empty and TOP 0) was exactly what the processor does. The
   only probe that could read the rule was the one judging TOP. Before the run, the instrument's DIFF and the rule's DIFF looked
   the same.
+- **CONFIRMED, hwprobe run 46405754863 at `4a67b18`, both vendors:** `RULE emms_j7 ftw=ffff empty=ff top=0`. The TOP-kept plant
+  reads `DIFF ... empty=ff top=7` and the touching plant `DIFF ... empty=00 top=0`, so both arms fire. The store verdict is
+  unchanged (`VERDICT rule`, 8 of 8).
 - Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
   pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
 
