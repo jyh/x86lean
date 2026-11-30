@@ -25902,7 +25902,8 @@ Four `def-inst`s are in the file, and the two that READ an MMX register as their
 `mmx-instruction-updates`'s own documentation (register-readers-and-writers.lisp) says it accounts for *"the effects of all
 MMX instructions except EMMS"*, citing SDM Vol. 1 §9.5.1 (the tags) and Vol. 3 §15.2 (TOP). ⇒ **The referee is
 inconsistent with its own stated rule on exactly the store direction.** I have not read the SDM table this session, so the
-SDM reading is OWED and is not quoted here as a fact.
+SDM reading is OWED and is not quoted here as a fact. *(Answered 2026-11-30 by a non-author read, D410 §5: Vol. 3A §15.2
+Table 15-2 gives every MMX instruction but EMMS tags valid and TOS 000B, and EMMS tags empty and TOS 000B.)*
 
 ### 2. PREDICTIONS (each with what would show it wrong)
 1. **The to-MMX forms (6F, 6E, REX.W 6E) agree in every key with no declaration**: the mm destination, `fptag` 0 and
@@ -26686,7 +26687,10 @@ DIFF emms_j7 ftw=ffff empty=ff top=0   want empty=ff top=7      (both vendors)
 plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DIFF ... empty=ff top=0
 ```
 - **EMMS resets TOP to 0.** The tags read empty, as predicted, but TOP reads 0, not 7, on both vendors.
-- §1's "TOP kept" came from the EMMS instruction page, which names no TOP. x86isa's `x86-emms` (instructions/emms.lisp at
+- §1's "TOP kept" came from the EMMS instruction page, which names no TOP. ⚠️ *The SDM does name it, elsewhere: Vol. 3A §15.2
+  Table 15-2 (325462-093US) lists EMMS with TOS "000B", and the section says each MMX instruction sets TOS to 000B. So the SDM
+  agrees with the processor, and the instruction page alone was the wrong source (a non-author read, 2026-11-30; not
+  re-read by me).* x86isa's `x86-emms` (instructions/emms.lisp at
   c8897a34) agrees with that first reading: it writes `!fp-tag #xffff` and nothing else. It does not even advance RIP, which is
   the stall D177 recorded.
 - The processor decides. The model now writes `fpTag := 0xFFFF, fpTop := 0`, so EMMS differs from `Mmxs.touch` in the tag word
@@ -26696,7 +26700,9 @@ plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DI
 - ⇒ The plant chosen to catch the predicted failure (`fninit`, tags empty and TOP 0) was exactly what the processor does. The
   only probe that could read the rule was the one judging TOP. Before the run, the instrument's DIFF and the rule's DIFF looked
   the same.
-- **CONFIRMED, hwprobe run 46405754863 at `4a67b18`, both vendors:** `RULE emms_j7 ftw=ffff empty=ff top=0`. The TOP-kept plant
+- **CONFIRMED, hwprobe run 46405754863 at `4a67b18`, on two INTEL processors** (Xeon Platinum 8573C on ubuntu-latest and Core
+  i7-8700B; ⚠️ *this line read "both vendors" until 2026-11-30, when a non-author read found ubuntu-latest's model name was an
+  Intel part; the AMD reading of TOP 0 is run 46404610508 alone, EPYC 9V74*): `RULE emms_j7 ftw=ffff empty=ff top=0`. The TOP-kept plant
   reads `DIFF ... empty=ff top=7` and the touching plant `DIFF ... empty=00 top=0`, so both arms fire. The store verdict is
   unchanged (`VERDICT rule`, 8 of 8).
 - Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
