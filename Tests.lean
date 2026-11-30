@@ -10,6 +10,7 @@ import Tests.Anchors
 import Tests.AnchorsMmxSil
 import Tests.AnchorsMmxSilB
 import Tests.AnchorsMmxSilC
+import Tests.AnchorsMmxSilD
 import Tests.AnchorsBmi
 import Tests.AnchorsShuf
 import Tests.AnchorsShufM

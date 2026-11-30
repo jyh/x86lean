@@ -123,6 +123,9 @@ else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-b --check\n"; rc=1; fi
 # D411: set C (Tests/AnchorsMmxSilC.lean).
 if python3 hwprobe/mk_mmxsil_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-c --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-c --check\n"; rc=1; fi
+# D412: set D (Tests/AnchorsMmxSilD.lean).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-d --check\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-09-20 (paris): `mk_anchors --check` proves Tests/Anchors.lean matches the
 #   GENERATOR byte for byte. It proves NOTHING about whether the generator's PINNED set is still
 #   CORRECT -- PINNED is DECLARED, and its reach half is measured by a command nothing ran.

@@ -1207,6 +1207,29 @@ jobs:
           test "$rc" = 0
           grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_c.out
 
+      # ⭐⭐ D412 — set D (pshufb, palignr at %mm; palignr's imm8 dispatched by the header's generated switch), the same probe
+      # built with -DSETD. The plant flips bit 63 of one pshufb expectation and must report exactly one disagreement (rc 1).
+      - name: D412 MMX silicon, set D (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-d --reach
+          python3 mk_mmxsil_rows.py --set-d > mmxsil_rows_d.h
+          python3 mk_mmxsil_rows.py --set-d --plant > mmxsil_rows_d_plant.h
+          cc -O1 -Wall -DSETD -o mmxsil_probe_d mmxsil_probe.c
+          cc -O1 -Wall -DSETD -DPLANT -o mmxsil_probe_d_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_d_plant > mmxsil_d_plant.out; rc_plant=$?
+          ./mmxsil_probe_d > mmxsil_d.out; rc=$?
+          set -e
+          cat mmxsil_d_plant.out
+          cat mmxsil_d.out
+          echo "mmxsil set D plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_d_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_d.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
