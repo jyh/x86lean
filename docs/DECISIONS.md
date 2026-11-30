@@ -26811,3 +26811,36 @@ their XMM pricing (2,775 + 100).
   - Gates: census `--selftest` PASS 269; red probe control + 44 mutations, all caught (six re-anchored, three D411's,
     each also driven red backwards).
 - **Owed:** prediction 6 at K1, after D410's K-cycle (katmai is serial).
+
+## D412 — D411's part B: MMX pshufb and palignr (121 instructions), each a 64-bit definition of its own, refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ D411 §1, part B: pshufb 60 · palignr 61 at `%mm`, from the census at `be8e655`. Both REFUSE on x86isa at the pin under both
+CR4 arms (D411 (i), by execution), so the processor referees. Their XMM forms are `siliconTable` rows (`vshufbApply`,
+`valignrApply`), so the MMX rows join the processor-refereed section under their bare names, as pabsw did. No split is needed.
+
+### 1. WHY NEITHER IS A REUSE (D408 §1, now as the definitions' reason)
+- **pshufb mm** (`NP 0F 38 00 /r`): DEST byte i := 0 if bit 7 of SRC byte i is set, else DEST's original byte (SRC byte i AND 7).
+  The XMM rule on zero-extended operands indexes with 4 bits, so an index with bit 3 set reads a zero high byte, not a DEST
+  byte.
+- **palignr mm** (`NP 0F 3A 0F /r ib`): the 128-bit DEST:SRC (DEST high) shifted right by imm8 bytes, low 64 kept; 0 when
+  imm8 ≥ 16. The XMM rule on zero-extended operands concatenates 256 bits whose bytes 8–15 are 0. For imm8 in 1..15 it
+  reads zeros where the MMX form reads DEST.
+- So two definitions, `mmxShufb (d s : BitVec 64)` and `mmxAlignr (d s : BitVec 64) (imm : BitVec 8)`, each stated from the SDM
+  at 64 bits. There are four constructors: register and m64 for each.
+
+### 2. PREDICTIONS
+1. **Silicon:** the model agrees with both runner processors on every anchor row of the two, register and memory sources,
+   every imm8 class of palignr (0, 1–7, 8, 9–15, ≥ 16); 0 disagreements. The processors are not named before the run.
+2. **Arms, each must disagree on at least one row:** (a) pshufb by the XMM rule on zero-extended operands (a 4-bit index);
+   (b) pshufb ignoring bit 7 (no zeroing); (c) palignr by the XMM rule on zero-extended operands; (d) palignr with SRC
+   high and DEST low; (e) palignr with imm8 taken mod 16 (no zeroing at ≥ 16).
+3. **Census:** covered +0, silicon +121, total +0 (by column, read from the JSON at the run); no split member, so D411's
+   split set is unchanged.
+4. **Kernel cost:** four `Op` constructors and two definitions cost X86.Syntax and X86.Semantics. A NEW anchors unit
+   (`Tests.AnchorsMmxSilD`) is refused at K1 as designed and then registered. No proof decides over a whole inductive.
+
+### 3. PRICE
+About two days: (i) the two definitions and four constructors, with a characterization lemma each for its imm8 or
+bit-7 edge; (ii) a set-D probe (palignr's imm8 dispatched by a generated switch, as pshufw's is) with a plant, and the arms;
+(iii) the pins; (iv) the rows and the census; (v) the K-cycle, after D411's (katmai is serial: D409 K1′ → D410 → D411 →
+D412). Value: 121 instructions (32 % of class (iii)). This leaves C and D (100 MMX) to ride with their 2,775 XMM.
