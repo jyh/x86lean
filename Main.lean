@@ -6341,7 +6341,7 @@ differentially tested. " ++ noXmm ++ "Each row keeps one referee.\n\n"
         toString mmxSilTable.length ++ " mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing \
 names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is \
 refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and \
-Tests.AnchorsMmxSilB (D408) and Tests.AnchorsMmxSilC (D411); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx \
+Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx \
 (D410).\n\n"
       -- ⭐⭐⭐ V3 (D341): the VEX.128 twins, a THIRD population, published as their own table and
       -- their own count, never folded into the roster figure above.

@@ -2209,8 +2209,10 @@ def selftest():
                          # ⚠️ D408 moved `pmulhuw` from this arm's example into the processor-refereed MMX section; the
                          # example is now `pshufb`, a siliconTable row whose MMX form is NOT a reuse (3-bit indices,
                          # D408 §1 class iii), so the next lane-wise wave cannot map it by accident
+                         # ⚠️ D412 mapped `pshufb %mm` (a definition of its own), so the example is now `pabsd`: a
+                         # siliconTable row whose MMX form has no model row (D411 took the word form only)
                          ("pmaddwd", "MMX (mm)",         (True,  "mapped")),
-                         ("pshufb",  "MMX (mm)",         (False, "unmapped")),
+                         ("pabsd",   "MMX (mm)",         (False, "unmapped")),
                          # ⭐ D411: the first SPLIT member, one decision per row: its XMM row stays differential (a) under
                          # the bare name, and its MMX row is processor-refereed (b) as `mm:pmovmskb`
                          ("pmovmskb", "SSE-legacy (xmm)", (True,  "mapped")),

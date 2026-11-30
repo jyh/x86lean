@@ -394,7 +394,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 
 ## MMX forms refereed by a processor (D407)
 
-13 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408) and Tests.AnchorsMmxSilC (D411); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
+15 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
 
 | mnemonic | operand shapes | tier | decode trust | undefined bits | SDM |
 |---|---|---|---|---|---|
@@ -411,6 +411,8 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `pabsw` | mm,mm · mm,m — four words, each its absolute value as an UNSIGNED word (|8000H| = 8000H); the destination is not read; the MMX form, refereed by a processor (D411) | T-exact | XED (trusted) | — | Vol. 2B PABSB/PABSW/PABSD/PABSQ |
 | `pmovmskb` | r,mm — the sign bit of each of the source's eight bytes into bits 7:0 of the GPR, the rest zeroed; the x87 touch applies though no MMX register is written; the MMX form, refereed by a processor (D411) | T-exact | XED (trusted) | — | Vol. 2B PMOVMSKB |
 | `movntq` | m,mm — the quadword stored, `movq m64, mm`'s meaning (the non-temporal hint has no architectural effect here); the x87 touch applies; refereed by a processor (D411) | T-exact | XED (trusted) | — | Vol. 2B MOVNTQ |
+| `pshufb` | mm,mm · mm,m — eight bytes, each 0 if bit 7 of the control byte is set, else the destination's ORIGINAL byte numbered by the control's low 3 bits (not the XMM rule's 4); refereed by a processor (D412) | T-exact | XED (trusted) | — | Vol. 2B PSHUFB |
+| `palignr` | mm,mm,i · mm,m,i — the 128-bit DEST:SRC shifted right by imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16; refereed by a processor (D412) | T-exact | XED (trusted) | — | Vol. 2B PALIGNR |
 
 ## VEX.128 register twins, differentially tested (V3, D341)
 

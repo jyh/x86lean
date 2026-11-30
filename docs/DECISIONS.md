@@ -26844,3 +26844,20 @@ About two days: (i) the two definitions and four constructors, with a characteri
 bit-7 edge; (ii) a set-D probe (palignr's imm8 dispatched by a generated switch, as pshufw's is) with a plant, and the arms;
 (iii) the pins; (iv) the rows and the census; (v) the K-cycle, after D411's (katmai is serial: D409 K1′ → D410 → D411 →
 D412). Value: 121 instructions (32 % of class (iii)). This leaves C and D (100 MMX) to ride with their 2,775 XMM.
+
+### 4. RESULTS (branch paris/d411-mmx-class-iii)
+- **The model** (`aacf6fc`): `mmxShufb` and `mmxAlignr`, four constructors, and `mmxAlignr_ge16`. A lemma for the
+  concatenation's two ends did not close by `bv_omega` and was dropped; the pins hold imm8 0 and 8 concretely.
+- **Prediction 1 HELD, on silicon, both vendors.** Two runs at `18fe823`, `VERDICT rule: 72 of 72 rows agree (controls 36/36)`
+  on every leg, and the plant exactly `pshufb_rr_edge0`:
+  - hwprobe 46494436189: Intel Xeon 6975P-C (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel).
+  - ⚠️ ubuntu-latest drew an INTEL part there, so that run alone was one vendor. Re-dispatched as hwprobe 46494975167,
+    which drew AMD EPYC 9V45 (ubuntu-latest) and the i7-8700B. Sets C and D, and D411's touch lines, read again on the AMD
+    part.
+- **Prediction 2 HELD as row reach** (`--set-d --reach`, PASS): (a) the XMM rule on zero-extended operands 28/36; (b) bit 7
+  ignored 32/36; (c) palignr by the XMM rule 28/36; (d) SRC high 26/36; (e) imm8 mod 16 8/36.
+- **Prediction 3 HELD exactly.** Covered +0, silicon +121 (ffmpeg 82, x264 39), total +0. No split member: pshufb and palignr
+  have `siliconTable` XMM rows. The census selftest's "unmapped at `%mm`" example moved from `pshufb` (now mapped) to `pabsd`.
+- `Tests.AnchorsMmxSilD` (NEW): 4 theorems over 72 rows, built (911 ms on yukon). Gates: census `--selftest` 269 and the red
+  probe 44 of 44 caught. P2-ROSTER is unchanged.
+- **Owed:** prediction 4 at K1, after D411's K-cycle.

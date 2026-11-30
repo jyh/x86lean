@@ -1238,7 +1238,13 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pmovmskb", shapes := "r,mm", note := "the sign bit of each of the source's eight bytes into bits 7:0 of the GPR, the rest zeroed; the x87 touch applies though no MMX register is written; the MMX form, refereed by a processor (D411)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVMSKB" }
   , { mnemonic := "movntq", shapes := "m,mm", note := "the quadword stored, `movq m64, mm`'s meaning (the non-temporal hint has no architectural effect here); the x87 touch applies; refereed by a processor (D411)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTQ" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTQ" }
+  -- ⭐ D412: two forms with a 64-bit definition of their own (D412 §1), refereed by a processor (hwprobe 46494436189 and
+  -- 46494975167: Intel Xeon 6975P-C, AMD EPYC 9V45 and Intel Core i7-8700B, 72 of 72 rows on each).
+  , { mnemonic := "pshufb", shapes := "mm,mm · mm,m", note := "eight bytes, each 0 if bit 7 of the control byte is set, else the destination's ORIGINAL byte numbered by the control's low 3 bits (not the XMM rule's 4); refereed by a processor (D412)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFB" }
+  , { mnemonic := "palignr", shapes := "mm,mm,i · mm,m,i", note := "the 128-bit DEST:SRC shifted right by imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16; refereed by a processor (D412)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PALIGNR" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).
