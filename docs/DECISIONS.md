@@ -26703,3 +26703,71 @@ plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DI
   pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
 
 **Prediction 4, kernel cost: NOT YET RUN** (after D409's).
+
+## D411 — D408 §1 class (iii), 382 MMX forms, partitioned by what each one needs; the next batch is the three that reuse an existing function (161 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Priced from the census at the D410 head `be8e655` (`docs/DEMAND-CENSUS.md.json`, `miss_by_ext[m][ext]` summed over
+the non-underscore columns). Class (iii) re-derives to **382**, as D408 §1 stated: pabsw 94 · palignr 61 · pshufb 60 ·
+pinsrw 53 · pmovmskb 40 · movntq 27 · pminub 26 · psignw 13 · pmaxub 6 · pextrw 2. Each NO-PREFIX form reads `'NIL` in
+x86isa's catalogue (D408 §1, read by script). A catalogue reading is a hypothesis (D330), so each batch measures its members
+by execution (`oracle_availability`, as D408 (iii) did) before it fixes a referee.
+
+### 1. THE PARTITION, BY WHAT THE MODEL ALREADY HAS
+Read at `be8e655` from `X86/Coverage.lean`'s rows and the census JSON's `silicon_all`. ⚠️ `miss` counts processor-refereed
+forms too (D407 §5), so "absent" below is a Coverage-row reading, not a `miss` reading.
+| part | members (MMX demand) | sum | the XMM side | what the MMX form needs |
+|---|---|---:|---|---|
+| **A. a reuse of an existing function, in a new op shape** | pabsw 94 · pmovmskb 40 · movntq 27 | **161** | pabsw silicon (D379); pmovmskb differential (P2 batch 23); movntq has no XMM form, but `mmovqst` is its meaning | three shapes (a unary MMX op, MMX → GPR, a store); no new definition |
+| B. a 64-bit definition of its own | pshufb 60 · palignr 61 | 121 | both silicon | two definitions: MMX pshufb indexes with 3 bits, and MMX palignr shifts the 128-bit `a:b` (D408 §1) |
+| C. no kind at any width | pminub 26 · pmaxub 6 · psignw 13 | 45 | ABSENT; XMM demand pminub 363 · pmaxub 376 · psignw 226, plus psignb 36 · psignd 120 | new `VBinKind`s |
+| D. no form at any width | pinsrw 53 · pextrw 2 | 55 | ABSENT; XMM demand pinsrw 1,150 · pextrw 504 | two GPR ↔ MMX word shapes with an immediate |
+161 + 121 + 45 + 55 = 382.
+- ⇒ **C and D are 100 MMX instructions beside 2,775 XMM ones that are absent at every width.** Built MMX-only, they would
+  pay for the kinds and shapes at 3.5 % of their own demand. So they are priced as XMM batches, with the MMX forms riding
+  along, not as class (iii) waves.
+- movntq's XMM sibling movntdq (741) is also absent and is a natural non-temporal-store batch. movntq rides A because its
+  meaning already exists.
+
+### 2. THE CLAIM, PER MEMBER OF PART A
+- **pabsw mm, mm/m64** (`NP 0F 38 1D /r`): `low64 (vabsApply .w (zext a))`. Each word lane reads only itself, a zero-extended
+  lane gives |0| = 0, and no lane crosses bit 63, so this is D404 §1's argument. `mmbin` is binary, so the form needs a unary
+  shape (register and m64).
+- **pmovmskb r32, mm** (`NP 0F D7 /r`): `pmovmskbLane (zext a)`. Its bits 7:0 are the sign bits of a's eight bytes, and its
+  bits 15:8 are 0 because a zero-extended byte is non-negative. That is the MMX result exactly, written as a 32-bit GPR
+  write, so the GPR's upper bits are zeroed. pmovmskb writes no MMX register, so `setMm` does not apply the x87 touch.
+  The model applies it as `mmovqst` does (`.mmxTouch`), and the processor decides whether that is right (prediction 3).
+- **movntq m64, mm** (`NP 0F E7 /r`): `mmovqst`'s meaning. The non-temporal hint has no architectural effect here (D334's
+  movnti precedent). It gets its own constructor so that its encoding survives a round trip.
+
+### 3. PREDICTIONS
+1. **Execution:** all three MMX forms REFUSE on x86isa at the pin under both CR4 arms, measured by `oracle_availability`
+   before the referee is fixed. A member that executes leaves this batch for a differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row of the three, register and memory forms;
+   0 disagreements. The processors are not named before the run.
+3. **The touch:** the processor applies the x87 touch (tags valid, TOP 0) after pmovmskb and after movntq, as after an MMX
+   register write, read by `hwprobe/mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags empty.
+4. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) pabsw saturating at 7FFFH (a signed result);
+   - (b) pmovmskb taking each byte's LOW bit;
+   - (c) pmovmskb keeping the GPR's bits 63:8;
+   - (d) movntq storing the destination's old quadword (the store dropped);
+   - (e) the touch dropped on pmovmskb and on movntq, which prediction 3's rows referee.
+5. **Census:** covered +0, silicon +161, total +0. ⚠️ pmovmskb's XMM form is a DIFFERENTIAL row and its MMX form will be a
+   silicon row. The census keys `silicon_all` by mnemonic alone (row 80), so the check is that the XMM pmovmskb's covered
+   figure does not move. If it moves, the per-mnemonic keying has misfiled it, and that is the first finding.
+6. **Kernel cost:** four `Op` constructors (`mmabs`, `mmabsm`, `mmovmskb`, `mmovntq`) cost X86.Syntax and every `Op`-wide
+   match. A NEW anchors unit (`Tests.AnchorsMmxSilC`) is refused at K1 as designed and then registered (D405 §6). After
+   D409's K1, a proof that decides over a whole inductive is priced before it is written. So the prediction is that A′ names
+   the new unit and nothing else.
+
+### 4. PRICE
+About two days, after D410's K-cycle (katmai is serial):
+- (i) `oracle_availability` rows by execution: the three, and the other seven of class (iii) in the same act, so that B–D's
+  referee is measured once;
+- (ii) four constructors and their step arms, with no new definition;
+- (iii) a set-C probe: pabsw rows like set B, plus new probe reads for pmovmskb's GPR and movntq's memory; and mmx87 rows for
+  the touch;
+- (iv) the vectors and the five arms;
+- (v) K1 → registration → K1b → the runner line → K2.
+The value is 161 instructions (42 % of class (iii)) for no new definition. B follows (121, two definitions). C and D wait for
+their XMM pricing (2,775 + 100).
