@@ -180,10 +180,10 @@ enabled and x86isa raised #UD exactly as hardware would. Setting
 
 | | mnemonics | occurrences | share of the gap |
 |---|---|---|---|
-| the oracle EXECUTES | 138 | 61,570 | 20.1% |
-| the oracle REFUSES | 82 | 213,054 | 69.5% |
+| the oracle EXECUTES | 137 | 61,530 | 20.1% |
+| the oracle REFUSES | 86 | 213,851 | 69.7% |
 | the oracle STALLS | 3 | 243 | 0.1% |
-| **probed so far** | 223 | **274,867** | **89.6%** |
+| **probed so far** | 226 | **275,624** | **89.9%** |
 
 ⛔ **STALLS IS A THIRD ROW AND NOT A SHADE OF REFUSES** (D177). x86isa leaves RIP
 unadvanced with its refusal flag CLEAR, so the form neither refuses nor runs; it
@@ -203,13 +203,13 @@ question the differential actually depends on is whether the demand has a verdic
 | | pairs | occurrences | share of the gap |
 |---|---|---|---|
 | the oracle EXECUTES | 39 | 51,582 | 16.8% |
-| the oracle REFUSES | 96 | 172,424 | 56.2% |
+| the oracle REFUSES | 106 | 172,806 | 56.3% |
 | the oracle STALLS | 3 | 241 | 0.1% |
-| **probed so far** | 138 | **224,247** | **73.1%** |
-| not asked at its own bucket | | 82,479 | 26.9% |
+| **probed so far** | 148 | **224,629** | **73.2%** |
+| not asked at its own bucket | | 82,097 | 26.8% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
-50,620 instructions, 16.5% of the gap** — that is
+50,995 instructions, 16.6% of the gap** — that is
 exactly the demand attributed on a reading taken somewhere else. Every
 instruction is attributed once in the second table, and the generator refuses if
 the three rows do not sum to the vector demand.
@@ -221,12 +221,12 @@ pre-states, and not before it.
 ⛔ **A BATCH CANNOT BE PRICED FROM A SAMPLE OF ITS OWN MEMBERS.** Seven SSE forms
 were probed and all seven executed; the eighth, `pmaddwd`, refused — and it is
 rank 1 in the demand list, 6.78% of the whole gap, refusing in the same run in
-which `movdqa` beside it executes. The 82 the oracle does not have are
-`movntdq`, `movntdqa`, `pabsw`, `packssdw`, `packsswb`, `paddsb`, `paddsw`, `paddusb`, `paddusw`, `palignr`, `pavgb`, `pavgw`, `pinsrw`, `pmaddubsw`, `pmaddwd`, `pmaxsw`, `pmaxub`, `pminsw`, `pminub`, `pmuldq`, `pmulhrsw`, `pmulhuw`, `pmulhw`, `pmullw`, `pmuludq`, `psadbw`, `pshufb`, `pshufw`, `psubsb`, `psubsw`, `psubusb`, `psubusw`, `vaddps`, `vbroadcasti128`, `vextracti128`, `vinserti128`, `vmovd`, `vmovdqa32`, `vmovhps`, `vmovq`, `vmulps`, `vpabsw`, `vpackssdw`, `vpackuswb`, `vpaddsw`, `vpaddw`, `vpalignr`, `vpblendd`, `vpbroadcastd`, `vpbroadcastq`, `vpbroadcastw`, `vperm2f128`, `vpermq`, `vpmaddubsw`, `vpmaddwd`, `vpmaxsd`, `vpmaxsw`, `vpminsd`, `vpminsw`, `vpmovzxbw`, `vpmulhrsw`, `vpmulld`, `vpmullw`, `vpsadbw`, `vpshufb`, `vpshufd`, `vpsrad`, `vpsraw`, `vpsrld`, `vpsrlw`, `vpsubsw`, `vpsubusb`, `vpunpckhbw`, `vpunpckhdq`, `vpunpckhqdq`, `vpunpckhwd`, `vpunpcklbw`, `vpunpckldq`, `vpunpcklqdq`, `vpunpcklwd`, `vshufps`, `vsubps`.
+which `movdqa` beside it executes. The 86 the oracle does not have are
+`movntdq`, `movntdqa`, `movntq`, `pabsw`, `packssdw`, `packsswb`, `paddsb`, `paddsw`, `paddusb`, `paddusw`, `palignr`, `pavgb`, `pavgw`, `pextrw`, `pinsrw`, `pmaddubsw`, `pmaddwd`, `pmaxsw`, `pmaxub`, `pminsw`, `pminub`, `pmovmskb`, `pmuldq`, `pmulhrsw`, `pmulhuw`, `pmulhw`, `pmullw`, `pmuludq`, `psadbw`, `pshufb`, `pshufw`, `psignw`, `psubsb`, `psubsw`, `psubusb`, `psubusw`, `vaddps`, `vbroadcasti128`, `vextracti128`, `vinserti128`, `vmovd`, `vmovdqa32`, `vmovhps`, `vmovq`, `vmulps`, `vpabsw`, `vpackssdw`, `vpackuswb`, `vpaddsw`, `vpaddw`, `vpalignr`, `vpblendd`, `vpbroadcastd`, `vpbroadcastq`, `vpbroadcastw`, `vperm2f128`, `vpermq`, `vpmaddubsw`, `vpmaddwd`, `vpmaxsd`, `vpmaxsw`, `vpminsd`, `vpminsw`, `vpmovzxbw`, `vpmulhrsw`, `vpmulld`, `vpmullw`, `vpsadbw`, `vpshufb`, `vpshufd`, `vpsrad`, `vpsraw`, `vpsrld`, `vpsrlw`, `vpsubsw`, `vpsubusb`, `vpunpckhbw`, `vpunpckhdq`, `vpunpckhqdq`, `vpunpckhwd`, `vpunpcklbw`, `vpunpckldq`, `vpunpcklqdq`, `vpunpcklwd`, `vshufps`, `vsubps`.
 
 ⚠️ **A mnemonic probed in two register classes gets ONE verdict** in the FIRST
 table, and where its buckets disagree the pessimistic one is taken. Conflicts on
-this run: `vpaddw`.
+this run: `pmovmskb`, `vpaddw`.
 ⛔ This paragraph used to end *"so its demand cannot be split between the batches
 by mnemonic at all"*, and that was false where it mattered: `per_ext_map`, in
 this same file, splits every mnemonic's demand by bucket exactly — `vpaddw` is
