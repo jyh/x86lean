@@ -813,6 +813,25 @@ private def vpackssAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
 def vpackss (dst src : BitVec 128) : BitVec 128 :=
   vpackssAux dst 0 4 ||| vpackssAux src 4 4
 
+/-- ⭐ D409 — SaturateSignedWordToSignedByte (SDM Vol. 2B, PACKSSWB/PADDSB/PSUBSB), `ssatW` at bytes: a value held
+sign-extended in 16 bits below −128 gives 80H, above 127 gives 7FH, else the low byte. -/
+def ssatB (v : BitVec 16) : BitVec 8 :=
+  if v.slt (0xFF80 : BitVec 16) then 0x80
+  else if (0x007F : BitVec 16).slt v then 0x7F
+  else v.setWidth 8
+
+/-- One signed-saturated byte of `packsswb`, folded from the top down (`vpackssAux` at bytes). -/
+private def vpacksswbAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vpacksswbAux src base i) ||| (((ssatB (src.extractLsb' (i * 16) 16)).setWidth 128) <<< ((base + i) * 8))
+
+/-- ⭐ D409 — `packsswb`: the DESTINATION's eight words become the LOW eight bytes, the SOURCE's the high eight
+(`vpackus`'s order), each SIGNED-saturated to a SIGNED byte. ⛔ `packuswb` saturates the same words to UNSIGNED bytes;
+the two agree only on words in 0..127. -/
+def vpacksswb (dst src : BitVec 128) : BitVec 128 :=
+  vpacksswbAux dst 0 8 ||| vpacksswbAux src 8 8
+
 /-- The packed binary operations.  ⚠️ NO FLAG IS WRITTEN BY ANY OF THEM — SDM
 Vol. 2B gives "Flags Affected: None" for every entry here, and the easiest way to
 get a packed operation wrong is to reach for `BinKind`'s flag machinery by
@@ -918,20 +937,30 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .subsw    => vlanes 16 (fun x y => ssatW (x.signExtend 32 - y.signExtend 32)) a b
   | .avgw     => vlanes 16 (fun x y => (x.setWidth 17 + y.setWidth 17 + 1).extractLsb' 1 16) a b
   | .muldq    => vlanes 64 (fun x y => (x.setWidth 32).signExtend 64 * (y.setWidth 32).signExtend 64) a b
+  -- ⭐ D409 — given only an MMX meaning (`xmmTaken` refuses their XMM forms), refereed by the differential at `%mm`.
+  -- Each sits beside the kind it mirrors: `packssdw` at bytes; `subus*` with the sum, whose unsigned overflow is exactly
+  -- `x + y < x` mod 2^w (and then the lane is all ones, FFH/FFFFH); `addsw`/`subsw` at bytes through `ssatB`.
+  | .packsswb => vpacksswb a b
+  | .addusb   => vlanes 8  (fun x y => if x + y < x then -1 else x + y) a b
+  | .addusw   => vlanes 16 (fun x y => if x + y < x then -1 else x + y) a b
+  | .addsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 + y.signExtend 16)) a b
+  | .subsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 - y.signExtend 16)) a b
 
 /-- ⭐⭐ D404 — THE 64-BIT MEANING OF A PACKED MMX KIND, in one place. For the lane-wise kinds and the low unpacks it is
 the XMM function on zero-extended operands, low 64 bits kept (D404 §1). ⛔ For the high unpacks and the pack that rule
 reads or writes the WRONG HALF, so each has its own placement (D404 §5), and the arithmetic is still `vbinApply`'s:
 * `punpckh*` is the low unpack of each operand's upper 32 bits;
-* `packuswb` keeps the destination's four saturated bytes (r[31:0]) and moves the source's (r[95:64]) to 63:32. -/
+* `packuswb` keeps the destination's four saturated bytes (r[31:0]) and moves the source's (r[95:64]) to 63:32.
+⭐ D409: `packsswb` (four signed bytes a side) and `packssdw` (two signed words a side) narrow the same way, so the
+destination's half is r[31:0] and the source's r[95:64] for them too; they join the arm. -/
 def mmxApply (k : VBinKind) (a b : BitVec 64) : BitVec 64 :=
   let z (v : BitVec 64) : BitVec 128 := v.setWidth 128
   match k with
   | .unpckhb => (vbinApply .unpcklb (z (a >>> 32)) (z (b >>> 32))).setWidth 64
   | .unpckhw => (vbinApply .unpcklw (z (a >>> 32)) (z (b >>> 32))).setWidth 64
   | .unpckhd => (vbinApply .unpckld (z (a >>> 32)) (z (b >>> 32))).setWidth 64
-  | .packuswb =>
-      let r := vbinApply .packuswb (z a) (z b)
+  | .packuswb | .packsswb | .packssdw =>
+      let r := vbinApply k (z a) (z b)
       ((r.setWidth 32).setWidth 64) ||| (((r >>> 64).setWidth 32).setWidth 64 <<< 32)
   | _ => (vbinApply k (z a) (z b)).setWidth 64
 
@@ -1398,7 +1427,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
 
   -- PADD* / PSUB* / PXOR / PAND / POR (SDM Vol. 2B).  DEST := DEST op SRC, and
   -- "Flags Affected: None" — the flags are not read and not written.
+  -- ⭐ D409: a kind `xmmTaken` does not name has no XMM meaning here (x86isa refuses D409's five at `66 0F`), so it halts.
   | .vbin k dst src =>
+      if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
+      else
       s.withSimd (vbinFlags k (s.getXmm dst) (s.getXmm src)) fun s =>
         (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
 
@@ -1990,7 +2022,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- theorem-only exactly as D91 described.
   | .vbinm k dst ea =>
       let a := ea.addr s nr
-      if !aligned16 a then
+      if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
+      else if !aligned16 a then
         s.halt (.byDesign
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else

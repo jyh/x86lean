@@ -4422,7 +4422,9 @@ psub{b,w}): the plausible wrong model for four of the seven twins. -/
 def wrongMmxSatWraps (i : Instr) (s : Cpu) : Cpu :=
   let nr := s.rip + BitVec.ofNat 64 i.len
   let wrapOf : VBinKind → Option VBinKind
-    | .addsw => some .addw | .subsw => some .subw | .subusb => some .subb | .subusw => some .subw | _ => none
+    | .addsw => some .addw | .subsw => some .subw | .subusb => some .subb | .subusw => some .subw
+    -- ⭐ D409 prediction 2: paddus* WRAPPING.
+    | .addusb => some .addb | .addusw => some .addw | _ => none
   match i.op with
   | .mmbin k dst src =>
       match wrapOf k with
@@ -4435,7 +4437,9 @@ not reach them: low64(XMM(zext a, zext b)). It reads zeros as the high halves, a
 def wrongMmxReuseXmm (i : Instr) (s : Cpu) : Cpu :=
   let nr := s.rip + BitVec.ofNat 64 i.len
   let reuse (k : VBinKind) (a b : BitVec 64) : BitVec 64 := (vbinApply k (a.setWidth 128) (b.setWidth 128)).setWidth 64
+  -- ⭐ D409 prediction 2: packssdw and packsswb by the reuse rule too (they take packuswb's placement).
   let high (k : VBinKind) : Bool := k == .unpckhb || k == .unpckhw || k == .unpckhd || k == .packuswb
+    || k == .packssdw || k == .packsswb
   match i.op with
   | .mmbin k dst src => if high k then (s.setMm dst (reuse k (s.getMm dst) (s.getMm src))).setRip nr else step i s
   | .mmbinm k dst ea =>
@@ -4449,6 +4453,51 @@ def wrongMmxIgnoresDst (i : Instr) (s : Cpu) : Cpu :=
   | .mmbin k dst src =>
       if k.mmxTaken then (s.setMm dst ((vbinApply k 0 ((s.getMm src).setWidth 128)).setWidth 64)).setRip nr
       else step i s
+  | _ => step i s
+
+/-- ⭐ D409 ARM — `paddsb`/`psubsb` that saturate UNSIGNED (as `paddusb`/`psubusb`): the signedness of the saturation is
+what separates the two pairs, and they agree wherever no lane saturates. -/
+def wrongMmxSignedSatUnsigned (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let unsOf : VBinKind → Option VBinKind
+    | .addsb => some .addusb | .subsb => some .subusb | _ => none
+  match i.op with
+  | .mmbin k dst src =>
+      match unsOf k with
+      | some u => (s.setMm dst (mmxApply u (s.getMm dst) (s.getMm src))).setRip nr
+      | none => step i s
+  | .mmbinm k dst ea =>
+      match unsOf k with
+      | some u => (s.setMm dst (mmxApply u (s.getMm dst) (s.readMem .q (ea.addr s nr)))).setRip nr
+      | none => step i s
+  | _ => step i s
+
+/-- ⭐ D409 ARM — an MMX signed pack with its operands' roles SWAPPED (the source's half low): the order is the content of
+every pack, and a model that read it from the operand list rather than the SDM would write this. -/
+def wrongMmxPackSwapped (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let pack (k : VBinKind) : Bool := k == .packssdw || k == .packsswb
+  match i.op with
+  | .mmbin k dst src =>
+      if pack k then (s.setMm dst (mmxApply k (s.getMm src) (s.getMm dst))).setRip nr else step i s
+  | .mmbinm k dst ea =>
+      if pack k then (s.setMm dst (mmxApply k (s.readMem .q (ea.addr s nr)) (s.getMm dst))).setRip nr else step i s
+  | _ => step i s
+
+/-- ⭐ D409 ARM — THE XMM GATE REMOVED: an XMM form of a kind `xmmTaken` does not name computes `vbinApply` (the model before
+D409) instead of refusing. x86isa refuses those forms, and `xmmGateVectors` carry two of them. -/
+def wrongXmmGateComputes (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .vbin k dst src =>
+      if k.xmmTaken then step i s
+      else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
+  | .vbinm k dst ea =>
+      if k.xmmTaken then step i s
+      else
+        let a := ea.addr s nr
+        if !aligned16 a then step i s
+        else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.readMem128 a))).setRip nr
   | _ => step i s
 
 /-- ⭐⭐ D406 ARM (a) — an MMX shift by immediate that takes its count MODULO the lane width instead of saturating. -/
@@ -5128,6 +5177,11 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   -- ⭐⭐ D405 — the MMX twins of processor-refereed rows.
   , ("an MMX saturating twin wraps instead", wrongMmxSatWraps, "mm0")
   , ("a packed MMX operation ignores its destination", wrongMmxIgnoresDst, "mm0")
+  -- ⭐⭐ D409 — the six MMX forms x86isa executes, and the XMM gate (D409 §3 prediction 2; the wrapping and reuse arms
+  -- above were widened to paddus* and the two signed packs).
+  , ("MMX paddsb/psubsb saturate unsigned", wrongMmxSignedSatUnsigned, "mm0")
+  , ("an MMX signed pack swaps its operands' roles", wrongMmxPackSwapped, "mm0")
+  , ("an XMM form of an MMX-only kind computes instead of refusing (the XMM gate)", wrongXmmGateComputes, "refused")
   -- ⭐⭐ D406 — the MMX shifts by immediate (D406 §3 prediction 2).
   , ("an MMX shift by immediate takes its count modulo the lane width", wrongMmxShiftModulo, "mm0")
   , ("MMX psra fills zeros", wrongMmxSraZeroFill, "mm0")
@@ -6255,11 +6309,17 @@ are a table of their own because the main table's shapes column is read characte
 theorem (D405 §6).\n\n"
       -- ⭐⭐ D405: the MMX twins of processor-refereed rows, published BETWEEN the processor section and the VEX one, so
       -- the census's processor-section reader sees them (they are silicon mnemonics) and its VEX reader does not.
+      -- ⭐ D409: the twins with NO processor row, DERIVED from the two tables (never typed): their XMM forms are refused by
+      -- the reference model and by this one (`VBinKind.xmmTaken`), so no XMM row exists anywhere.
+      let noXmmRows := (mmxTwinTable.filter fun r => !(siliconTable.any (·.mnemonic == r.mnemonic))).map (·.mnemonic)
+      let noXmm := if noXmmRows.isEmpty then "" else
+        toString noXmmRows.length ++ " (" ++ ", ".intercalate (noXmmRows.map (fun m => "`" ++ m ++ "`")) ++ ", D409) have \
+NO XMM row: the reference model refuses their XMM forms and so does this model. "
       let mmxTwin := "\n## MMX register twins of processor-refereed rows, differentially tested (D405)\n\n" ++
         toString mmxTwinTable.length ++ " mnemonics in " ++ toString mmxTwinVectors.length ++ " differentially \
-tested forms, NOT counted in the roster figure above. The XMM form of each is in the processor section, because the \
-reference model refuses it; the reference model implements the MMX form, so the MMX form is differentially tested. Each \
-row keeps one referee.\n\n"
+tested forms, NOT counted in the roster figure above. Where a row's mnemonic has an XMM form here, it is in the processor \
+section, because the reference model refuses it; the reference model implements the MMX form, so the MMX form is \
+differentially tested. " ++ noXmm ++ "Each row keeps one referee.\n\n"
       -- ⭐⭐ D407: the MMX forms neither reference model executes. The title is a CONTRACT with
       -- scripts/demand_census.py's MMX_SILICON_SECTION, which files these rows processor-refereed (class b).
       let mmxSil := "\n## MMX forms refereed by a processor (D407)\n\n" ++

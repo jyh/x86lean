@@ -1119,7 +1119,22 @@ def mmxTwinTable : List Row :=
   , { mnemonic := "psubusw", shapes := "mm,mm · mm,m", note := "four words, unsigned saturating subtract; the MMX form, differential (D405)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBUSW" }
   , { mnemonic := "pmaddwd", shapes := "mm,mm · mm,m", note := "two dwords, each the sum of two signed word products; the MMX form, differential (D405)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMADDWD" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMADDWD" }
+  -- ⭐ D409: the six MMX forms x86isa EXECUTES. packssdw's XMM form is a `siliconTable` row (the D405 case); the other
+  -- five have NO XMM row at all, because x86isa refuses their `66 0F` forms and the model refuses them (`xmmTaken`), so
+  -- each is a twin BY NAME (D409 §2, the census's `mm:<m>`).
+  , { mnemonic := "packssdw", shapes := "mm,mm · mm,m", note := "two signed dwords a side to signed-saturated words, destination's low; the MMX form, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
+  , { mnemonic := "packsswb", shapes := "mm,mm · mm,m", note := "four signed words a side to signed-saturated bytes, destination's low; MMX only, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
+  , { mnemonic := "paddusb", shapes := "mm,mm · mm,m", note := "eight bytes, unsigned saturating add; MMX only, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "paddusw", shapes := "mm,mm · mm,m", note := "four words, unsigned saturating add; MMX only, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "paddsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating add; MMX only, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDSB/PADDSW" }
+  , { mnemonic := "psubsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating subtract; MMX only, differential (D409)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBSB/PSUBSW" } ]
 
 /-- ⭐⭐ D405 §6 — THE MMX FORMS OF MAIN-TABLE MNEMONICS, a table of their own (D341's and D353's repair). D404 d1 and d2
 wrote ` · mm,mm · mm,m` into 23 `tableP0` shapes cells, and `Tests.Coverage`'s `memDestSweep` reads that column character

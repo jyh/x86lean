@@ -82,9 +82,9 @@ theorem vmov_preserves_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) :
   rw [step_vmov k d s' h]; simp
 
 theorem vbin_preserves_upper (k : VBinKind) (d s' : XmmReg) (h : Live s)
-    (hk : k.isMinMax = false) :
+    (hk : k.isMinMax = false) (hx : k.xmmTaken = true) :
     (step ⟨.vbin k d s', len⟩ s).xmm.hi = s.xmm.hi := by
-  rw [step_vbin k d s' h hk]; simp
+  rw [step_vbin k d s' h hk hx]; simp
 
 /-- ⭐ THE TWIN, STATED: on the LOW half a VEX.128 twin computes exactly what the legacy form
 computes when the legacy destination holds `src1` — for `dst ≠ src2`, since the legacy form
@@ -96,7 +96,9 @@ theorem vexbin_low_is_legacy (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
   have hl : Live (s.setXmm d (s.getXmm s1)) := by
     show (s.setXmm d (s.getXmm s1)).ms = none
     rw [Cpu.setXmm_ms]; exact h
-  rw [step_vexbin k d s1 s2 h hk, step_vbin k d s2 hl hm]
+  -- ⭐ D409: every kind with a taken VEX.128 twin has a taken XMM form (`xmmTaken` refuses only D409's five).
+  have hx : k.xmmTaken = true := by revert hk; cases k <;> decide
+  rw [step_vexbin k d s1 s2 h hk, step_vbin k d s2 hl hm hx]
   simp [Cpu.getXmm, Cpu.setXmm, Xmms.get_set_ne _ _ _ _ hd]
 
 /-! ## 3. SDM anchors, with a non-zero upper half in the pre-state -/

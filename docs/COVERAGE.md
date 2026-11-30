@@ -374,7 +374,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
-7 mnemonics in 14 differentially tested forms, NOT counted in the roster figure above. The XMM form of each is in the processor section, because the reference model refuses it; the reference model implements the MMX form, so the MMX form is differentially tested. Each row keeps one referee.
+13 mnemonics in 26 differentially tested forms, NOT counted in the roster figure above. Where a row's mnemonic has an XMM form here, it is in the processor section, because the reference model refuses it; the reference model implements the MMX form, so the MMX form is differentially tested. 5 (`packsswb`, `paddusb`, `paddusw`, `paddsb`, `psubsb`, D409) have NO XMM row: the reference model refuses their XMM forms and so does this model. Each row keeps one referee.
 
 | mnemonic | operand shapes | tier | decode trust | undefined bits | SDM |
 |---|---|---|---|---|---|
@@ -385,6 +385,12 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `psubusb` | mm,mm · mm,m — eight bytes, unsigned saturating subtract; the MMX form, differential (D405) | T-exact | XED (trusted) | — | Vol. 2B PSUBUSB |
 | `psubusw` | mm,mm · mm,m — four words, unsigned saturating subtract; the MMX form, differential (D405) | T-exact | XED (trusted) | — | Vol. 2B PSUBUSW |
 | `pmaddwd` | mm,mm · mm,m — two dwords, each the sum of two signed word products; the MMX form, differential (D405) | T-exact | XED (trusted) | — | Vol. 2B PMADDWD |
+| `packssdw` | mm,mm · mm,m — two signed dwords a side to signed-saturated words, destination's low; the MMX form, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PACKSSWB/PACKSSDW |
+| `packsswb` | mm,mm · mm,m — four signed words a side to signed-saturated bytes, destination's low; MMX only, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PACKSSWB/PACKSSDW |
+| `paddusb` | mm,mm · mm,m — eight bytes, unsigned saturating add; MMX only, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PADDUSB/PADDUSW |
+| `paddusw` | mm,mm · mm,m — four words, unsigned saturating add; MMX only, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PADDUSB/PADDUSW |
+| `paddsb` | mm,mm · mm,m — eight bytes, signed saturating add; MMX only, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PADDSB/PADDSW |
+| `psubsb` | mm,mm · mm,m — eight bytes, signed saturating subtract; MMX only, differential (D409) | T-exact | XED (trusted) | — | Vol. 2B PSUBSB/PSUBSW |
 
 ## MMX forms refereed by a processor (D407)
 
