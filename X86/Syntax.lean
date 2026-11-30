@@ -2294,6 +2294,10 @@ inductive Op where
   | mmpshufw (dst src : MmReg) (sel : BitVec 8)
   /-- D407 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
   | mmpshufwm (dst : MmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH), and nothing else is written: not TOP and not
+  the MMX registers. The one MMX instruction that does NOT go through `Mmxs.touch`. x86isa stalls on it, so the processor
+  referees it (`hwprobe/mmx87_probe.c`). -/
+  | emms
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS AT AN IMMEDIATE COUNT
   (`66 0F 71/72/73 /r ib`), and the first operation in this model whose RESULT
   IS NOT A FUNCTION OF ITS OPERANDS LANE BY LANE: one count is applied to every
@@ -2752,6 +2756,7 @@ def opOperands : Op → List Operand
   | .mmshifti .. => []
   | .mmpshufw .. => []
   | .mmpshufwm _ ea _ => [.mem ea]
+  | .emms => []
   | .vmovq .. => []
   | .vmovs .. => []
   -- ⭐ P2 BATCH 13.  The immediate and register count shapes name no `Operand`
@@ -2947,6 +2952,7 @@ def Op.anyLocked : Op → Bool
   | .mmshifti .. => false
   | .mmpshufw .. => false
   | .mmpshufwm _ ea _ => ea.lock
+  | .emms => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
   -- refusing it is what makes it #UD — the memory shape reports its `Ea` here
@@ -3201,6 +3207,7 @@ def Op.mnemonic : Op → String
   | .mmbin k .. | .mmbinm k .. => k.mnemonic
   | .mmshifti op w .. => op.mnemonic w
   | .mmpshufw .. | .mmpshufwm .. => "pshufw"
+  | .emms => "emms"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the
   -- operands, not in the name.  That is the opposite of `movss`/`movsd`, where

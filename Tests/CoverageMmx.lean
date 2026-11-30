@@ -88,7 +88,7 @@ Neither reference model executes these NP forms, so no `vectors` entry carries t
 
 def mmxSilMnemonics : List String := mmxSilTable.map (·.mnemonic)
 
-theorem mmx_sil_table_size : mmxSilTable.length = 9 := by decide
+theorem mmx_sil_table_size : mmxSilTable.length = 10 := by decide
 
 theorem mmx_sil_rows_distinct : mmxSilMnemonics.eraseDups.length = mmxSilTable.length := by decide
 
@@ -97,5 +97,13 @@ per row. -/
 theorem mmx_sil_rows_are_not_differential :
     (mmxSilMnemonics.all fun m => !(tableP0.any (·.mnemonic == m)) && !(mmxMnemonics.contains m)
       && !(twinMnemonics.contains m)) = true := by decide
+
+/-- ⭐ D410 — the `emms` anchor: from a TOUCHED state (tag 0, all valid) with TOP 3 and a value in mm0, `emms` gives the all-empty
+tag word and keeps TOP and the register. A model that touched (as every other MMX form does) reads tag 0 and TOP 0 here. -/
+theorem emms_anchor :
+    let s : Cpu := { mmx := { mm0 := 0x0123456789abcdef, fpTag := 0, fpTop := 3 } }
+    let t := step ⟨.emms, 2⟩ s
+    t.mmx.fpTag = 0xFFFF ∧ t.mmx.fpTop = 3 ∧ t.getMm .m0 = 0x0123456789abcdef ∧ t.stopped = false := by
+  decide
 
 end X86.Tests.CoverageMmx

@@ -1228,7 +1228,9 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pmaddubsw", shapes := "mm,mm · mm,m", note := "four words, each the signed-saturated sum of two products of DEST's unsigned bytes and SRC's signed bytes; the MMX form, refereed by a processor (D408)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMADDUBSW" }
   , { mnemonic := "pmulhuw", shapes := "mm,mm · mm,m", note := "four words, bits 31:16 of the unsigned product; the MMX form, refereed by a processor (D408)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMULHUW" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMULHUW" }
+  , { mnemonic := "emms", shapes := "none", note := "every x87 tag EMPTY (FFFFH); TOP and the MMX registers kept; x86isa's handler stalls, so refereed by a processor (D410)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EMMS" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).

@@ -26594,3 +26594,38 @@ The processor already read half of this.
 Half a day: the constructor and its step arm, the anchor unit, the probe row and plants, the census row; then the K-cycle, after
 D409's. Value: 164 user-space instructions. That is small, but it is the last MMX form whose referee can be reached today without
 new semantics: the rest of the MMX residue is D408 §1 class (iii) (382, row 95) and row 89's 151 count shifts.
+
+### 5. RESULTS (2026-11-30)
+**The model.** `Op.emms` with its three per-`Op` arms (no operand, not lockable, "emms"), the step arm (`fpTag := 0xFFFF`, RIP
+advances, nothing else), and `Tests/Coverage.lean`'s memory-destination arm in the same commit. `step_emms` characterizes it for
+every live state. The row is in `mmxSilTable` (9 → 10), with shapes `none`. COVERAGE.md's section sentence names `emms`'s
+referee and why it is there. `saltbuild EXIT=0`, 0 tagged errors.
+
+**Prediction 2, the anchor: HELD for the anchor; its arm NOT DRIVEN.** `Tests.CoverageMmx.emms_anchor` starts from tag 0, TOP 3
+and a value in mm0, and reads fpTag FFFFH, TOP 3, mm0 kept, not stopped, by `decide`. A touching model gives tag 0 and TOP 0
+there, so the statement separates the two by construction, but no mutant build was run to watch it fail.
+
+**Prediction 3, the census: REFUTED as first run, then HELD.** Read from `docs/DEMAND-CENSUS.md.json`, as record 50's table was.
+- The first run read **silicon +0**. `to_roster` maps a `MMX (mm)` instruction only through the model's MMX line, which was
+  the rows whose shapes name an `mm` operand (D402). `emms` has no operand, so it stayed unmapped.
+- `mmx_line` now adds the rows of the processor-refereed MMX section. Every other member already names `mm`, so the union adds
+  exactly the operandless row.
+- RED FIRST: a new selftest arm on a synthetic table read `emms` at `%mm` → (None, False, 'unmapped') under the old rule, and
+  ('emms', False, 'silicon') after.
+- Re-run: silicon **+164** in user space (ffmpeg 55 · vlc-video_chroma 24 · vpx 2 · x264 83) and **+1** in the kernel's column;
+  covered +0, total +0, exactly as §3 predicted.
+- Selftest 267 arms PASS. Red probe control + 41, all caught (one mutation re-anchored on the builder line). `--check` CLEAN.
+  `p2_roster.py --check` rc 0.
+- ⚠️ A second instrument error, mine, caught by the JSON. A Markdown parser I wrote to compare the census documents read x264
+  silicon +164 where the JSON reads +83; its silicon pattern takes a later line in x264's section. Its COVERED figures agree
+  with the JSON, so D409's +578 (ffmpeg +397, x264 +181) is confirmed from the JSON, 264d61b → 4f98856. From here the JSON is
+  the source.
+
+**Prediction 1, the processor: AT THE PUSH.** `hwprobe/mmx87_probe.c` gains the judged row `emms_j7` (from P7: every tag empty
+AND TOP 7). It is reported beside the store verdict, never folded into the exit code. Two plants: `-DPLANT_EMMS_TOUCH` (a touching
+`movq`) and `-DPLANT_EMMS_TOP0` (`fninit`: tags empty, TOP 0, which only the TOP judgement catches). `hwprobe.yml` requires
+the line on the real build and DIFF on both plants.
+- Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
+  pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
+
+**Prediction 4, kernel cost: NOT YET RUN** (after D409's).
