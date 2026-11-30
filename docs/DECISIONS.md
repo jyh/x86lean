@@ -26440,3 +26440,41 @@ and the B anchors; (iii) one hwprobe run on the runners with its plant; (iv) K1 
 K2 at the PR head (the bank's ~12 h of katmai and two CI rounds for a new unit). The value is 554 instructions (33 % of the
 residue) for no new definition. Class (ii) is next (743, with new kinds and EMMS's tag-word write). STATUS row 89's 151 count
 shifts and class (iii) follow it.
+
+### 5. RESULTS (branch paris/d408-mmx-silicon-reuse, PR #217)
+- **Prediction 1 HELD, on silicon.** hwprobe 46127213353 (success at `22c909c`): on AMD EPYC 7763 (ubuntu-latest) and Intel
+  Core i7-8700B (macos-15-intel), `VERDICT rule: 180 of 180 rows agree (controls 36/36)`. The plant reports exactly one row,
+  `pavgw_rr_edge0`, on both legs. `mmxsil_probe.c` and `mk_mmxsil_rows.py` are byte-identical between `22c909c` and the PR head.
+- **Prediction 2 HELD as row reach** (`mk_mmxsil_rows.py --set-b --reach`, PASS): (a) pminsw unsigned 30/36; (b) pavgw rounding
+  down 28/36; (c) pmulhrsw truncating 26/36; (d) pmaddubsw roles swapped 32/36; (e) pmaddubsw wrapping 8/36; (f) pmulhuw
+  signed 30/36. As in D407, the x87 touch is a LIMIT here and not an arm: the rows read %mm0/%mm1/m64/RIP only.
+- **Prediction 3 HELD exactly, with no census code change.** Covered +0, silicon +554 (ffmpeg 305, x264 244, vpx 5), total +0.
+  The `MMX (mm)` field stays 4,756. The residue is 1,683 − 554 = 1,129 only as the difference of two measured moves.
+- **Prediction 4 HELD.** K1 (katmai, `bb6ae6b → ae5a7d1`, `--repeats 6`, both arms) refused ONLY the NEW unit
+  `Tests.AnchorsMmxSilB`, as designed: 1285.0 ms and 716,160 ku. The ku figure is the same count the PR's ku-delta job printed on
+  a GitHub runner. The other 62 units read ok, and `Tests.CoverageMmx` read +200 ms against its 604.6 ms budget. The printed
+  lines were copied into the registries at `b90265e`: 3,855 ms @on katmai (1285.0 × 3) and 716,160 ku.
+- **The K-cycle, D407's path.**
+  - **K1b** (`e76b6f9 → 9a03b4c`, both arms): ms delta gate CLEAN (1285.0 against 3,855) and A′ CLEAN. Its ledger row is
+    `a1997d5`. Condition: another job shared katmai for about 25 minutes of the run (load 9.91). Base and head passes
+    interleave, and the verdict read CLEAN.
+  - **The runner line.** #217's kernel-delta (run 46172571630, head `f8ab0cd`) refused exactly the NEW unit on a GitHub runner
+    (2230.0 ms) and printed `Tests.AnchorsMmxSilB 6690 @on runner-pool`, which was copied at `6cc0fd7`. `kernel_ceilings.txt` is
+    a profiler path, so the K1b row no longer covered the head. It was withdrawn at `30f6a2f`.
+  - **K2** at the head (`9ef34fd → 30f6a2f`, katmai, 2026-11-30 00:05–03:54 PST): ms delta gate CLEAN
+    (`Tests.AnchorsMmxSilB` 1290.0 against 3,855; `Tests.CoverageMmx` +200 ms against its 603.5 ms budget) and A′ CLEAN (716,160 registered;
+    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master then moved to `86b718e` by a commit that reads no tree
+    (`check_private_paths.py` only), merged at `7d35085`. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
+    bases). It is the drift ledger row `aa51b04`. The later commits touch docs/ only, an exempt path.
+  - CI round 3 at `aa51b04` (run 46414455052) is green. One selftest shard first died on the toolchain download and was re-run.
+- **Found and fixed on the way:**
+  - `mk_mmxsil_anchors.py --check` ran nowhere: it was in neither `ci.yml` nor `preflight.sh`. It now has a 5-arm `--selftest`,
+    and both arms are wired for both sets.
+  - `demand_census --selftest` used pmulhuw at `%mm` as its "unmapped" fixture, which this batch maps. It now uses pshufb,
+    which is not a reuse. Red backwards: the old fixture fails 1 arm.
+  - By execution (`ae5a7d1`), eight MMX forms join `oracle_availability`'s measured table, and all eight REFUSE on ACL2 x86isa
+    at the pin under both CR4 arms. The eight are D407's pmaxsw, psadbw and pavgb (pshufw already had its own row) and these
+    five. `docs/P2-ROSTER.md` was regenerated (REFUSES 88 → 96).
+  - D407 §4's "21 mnemonics" is corrected to 23 in place.
+- **No differential record:** D408 adds no vector, so as in D407 the results live here, and no `DIFFERENTIAL-P2-BATCH` record is
+  written.
