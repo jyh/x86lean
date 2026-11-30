@@ -26622,10 +26622,13 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 
 ### 1. THE GAP, MEASURED over the 1314 vectors at `077a926` (by AT&T text, and again by REX bits)
 - The integer vectors name only rax, rcx, rdx, rbx and rsp, with their sub-registers and ah/ch. **Zero** name rbp, rsi, rdi or
-  r8–r15. REX.R or REX.B is set in 45 vectors, all SIMD-adjacent; one writes a GPR (`cvttsd2si %xmm5, %r10d`).
+  r8–r15. REX.R or REX.B is set in 40 vectors, all SIMD-adjacent; one writes a GPR (`cvttsd2si %xmm5, %r10d`).
+  *(This read 45, a sum of the two bits' counts, until the same day: 5 vectors carry both. The bus post @117,160,514
+  carries the 45 and is corrected in the next post.)*
 - `setcc` (33 vectors) writes only %al, (%rbx) or %ah. None writes spl/bpl/sil/dil, which need a bare REX `40`: without it the same
   register field means ah/ch/dh/bh.
-- `jcc rel32` (17 vectors) is always `.+200`. The only backward branch is `loop .-2` (rel8).
+- `jcc rel32` (16 vectors) is always `.+200`, as is `jmp rel32`. The only backward branch is `loop .-2` (rel8).
+  *(This read "17 vectors", counting `jmp`, until the same day; the bus post carries the 17.)*
 - **And the pre-states could not have seen it.** `mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi. rbp and r8–r15 are 0 in every
   state, so `addq %r9, %r8` would add 0 to 0, and a model that swapped r8 and r9 would pass. A vector alone is not the fix.
 - The model runs the hand-written AST (TRUSTBASE.md, "Decode trust"). So these vectors test the model's register access at
@@ -26657,6 +26660,9 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 5. **Census:** claimed rows 504 of 525, machine forms 355 of 374, spelled 379: all unchanged, because every new vector spells a
    row an existing vector already spells. Vectors +59.
 6. **Kernel cost:** no `X86/` module changes; `Tests.Vectors` and `Main` move, and no unit is new.
+7. **Demand census** (added 2026-11-30 before its run, after predictions 2–4 were read): covered +0, silicon +0,
+   total +0 in every corpus, because D413 names no form the census does not already credit; only the
+   `census-forms` stamp moves, vectors 1589 → 1648.
 
 ### 4. PRICE
 About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
