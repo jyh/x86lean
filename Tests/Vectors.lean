@@ -5635,8 +5635,8 @@ def ymmHiPattern (xs : Xmms) (n : Nat) : Xmms :=
 
 /-- ⭐⭐ D413: THE STATES THAT GIVE rbp AND r8–r15 SOMETHING TO HOLD.
 
-`mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi, so rbp and r8–r15 are 0 in every
-other pre-state. A vector naming them would compute on zeros there, and a model that
+`mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi, so r8–r15 are 0 in every other
+pre-state, rbp in all but the two frame states, and rsi/rdi hold the fixed string pointers. A vector naming them would compute on zeros there, and a model that
 swapped r8 and r9, or read r12 as rax, would agree with x86isa on every one.
 
 Each state gives the nine registers values distinct from each other and from the seeded

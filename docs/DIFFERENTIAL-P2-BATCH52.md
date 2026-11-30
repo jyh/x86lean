@@ -4,7 +4,8 @@ Record 52. Decision note: D413 (predictions and price committed before any vecto
 
 Asked by vir for the modular layer's S3: is each 64-bit form it emits differentially tested? At the roster's grain
 (mnemonic, shape, width) all 39 were. At the register grain none were: no integer vector named rbp, rsi, rdi, r8–r15
-or spl/bpl/sil/dil, and those registers were 0 in every pre-state. P2 batch 32 (record 32's note in `docs/COVERAGE.md`)
+or spl/bpl/sil/dil; r8–r15 were 0 in every pre-state, rbp in all but the two frame states, and rsi/rdi held the fixed
+string pointers. P2 batch 32 (record 32's note in `docs/COVERAGE.md`)
 had declared the REX.R half of this: *"NO SCALAR VECTOR HAS EVER EXERCISED REX.R, declared here rather than covered."*
 
 D413 adds no semantics: 59 vectors in `vectors` (every byte string from clang), three pre-states `extRegStates`
@@ -44,7 +45,7 @@ state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any
 ## 2. THE REPAIR (after the first run, declared)
 - E1's and E2's rbp keep their low six bytes and take `0x0000` / `0xFFFF` on top, so rbp is canonical in every state.
   D413 does not close the gap; it stops reaching it, and the queued model batch owns it.
-- The five declarations gain the new indices where the first run MEASURED them diverging: 88, 89, 90 for both
+- Six declaration entries (two pmaddwd, four `fptop`) gain the new indices where the first run MEASURED them diverging: 88, 89, 90 for both
   pmaddwd entries; 89, 90 for the four `fptop` entries. `compare` fails if a listed state stops diverging, so each
   addition is checked in both directions by the re-run.
 - Re-run on master's tree: unexplained 22 → 0; oracle-divergence 2,133 → 2,147 (+14, the six and the eight); matched
@@ -90,3 +91,7 @@ For vir's S3 at this record's tree: each of its 39 forms is differentially teste
 fields extended (r8–r15) and again at rbp/rsi/rdi; setcc into spl, bpl, sil, dil, r8b and r15b; jcc rel32 backward; and
 mov to and from `-8(%rsp)` and `disp(%rbx)` with an extended data register. Out of scope and declared: a base or index
 register other than rbx, rsp, rsi or rdi (D413 §2).
+
+"Tested at rbp/rsi/rdi" means register IDENTITY, not a sweep of those registers' values (paper's NOTE-2): rsi and rdi
+hold the fixed string pointers in 89 of 91 states, rbp is nonzero in 5, and `divq %rbp` takes its non-faulting path in
+one state (E2). The values are distinct from every other register's, which is what an index mix-up needs.
