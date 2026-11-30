@@ -9,7 +9,17 @@ are 12 vectors in `mmxTwinVectors` (six rows in `X86.mmxTwinTable`) and 2 in `xm
 row.
 
 ## 1. THE RUN
-The differential at this record's tree (`scripts/run_differential.sh`), reference-model acl2@c8897a34, whole run:
+The differential at this record's tree (`scripts/run_differential.sh`), split to the main table as records 42–50 were
+(`artifact/main_table.py run`: 1,314 ids, 115,632 cases kept from each side, then `x86lean-diff compare`):
+```
+reference-model: acl2@c8897a34d3efc37eb466d7ee50a2e3861c6e82db
+cases=115632 matched=91764 explained=34407 unexplained=0 oracle-divergence=1399 oracle-leaks=0 missing=0
+1314 vectors · 88 pre-states · 115632 cases · 0 unexplained · 0 oracle leaks
+```
+It equals record 50's line exactly. D409 adds no vector to `vectors`. The compare's rc 1 is the declared divergences the split
+removes, as in records 49 and 50.
+
+The whole run, at the same tree and reference model:
 ```
 before the declarations (rc 1):
 cases=141064 matched=116418 explained=34407 unexplained=352 oracle-divergence=2089 oracle-leaks=0 missing=0
@@ -23,13 +33,6 @@ cases=141064 matched=116418 explained=34407 unexplained=0 oracle-divergence=2441
   declared: 2,089 + 352 = 2,441.
 - The explained count is record 50's exactly.
 
-The main table, split as records 42–50 were (`artifact/main_table.py run`: 1,314 ids, 115,632 cases kept from each side, then
-`x86lean-diff compare`):
-```
-cases=115632 matched=91764 explained=34407 unexplained=0 oracle-divergence=1399 oracle-leaks=0 missing=0
-```
-It equals record 50's line exactly. D409 adds no vector to `vectors`. The compare's rc 1 is the declared divergences the split
-removes, as in records 49 and 50.
 
 ### The 352, and the referee
 x86isa's `instructions/pack.lisp` at c8897a34:
