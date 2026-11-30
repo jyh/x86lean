@@ -26789,5 +26789,25 @@ their XMM pricing (2,775 + 100).
 - **Pre-read under Rosetta** (an emulator, not the referee): set C 72/72, controls 36/36, and the plant reports exactly its
   row. `mmx87_probe.c` REFUSES under Rosetta (its controls need the touch, which Rosetta does not apply), so prediction 3
   has only the two CI processors as readers, as for D402 and D410.
-- **Owed:** predictions 2 and 3 (the two-vendor hwprobe run, which a push of hwprobe/ starts); then the three `mmxSilTable`
-  rows and prediction 5's census; then prediction 6 at K1, after D410's K-cycle.
+- **Prediction 2 HELD, on silicon.** hwprobe 46477548270 (at `1587ca7`): on AMD EPYC 9V74 (ubuntu-latest) and Intel Core
+  i7-8700B (macos-15-intel), `VERDICT rule: 72 of 72 rows agree (controls 36/36)`. The plant reports exactly
+  `pabsw_rr_edge0` on both legs.
+- **Prediction 3 HELD, on silicon, the same run.** `RULE pmovmskb_j7` and `RULE movntq_j7` on both legs: from TOP 7 with
+  every tag but one empty, the processor leaves every tag valid and TOP 0 after an MMX instruction that writes no MMX
+  register. The no-touch plant reads DIFF on both lines on both legs.
+- **Prediction 5 HELD exactly, after a refusal the prediction named** (`ea772bf`). Covered +0, silicon +161 (ffmpeg 28,
+  x264 133), total +0, read from the JSON. XMM pmovmskb's coverage did not move in any column.
+  - ⛔ Both tools REFUSED the bare-name join before any figure moved: `mmx_sil_rows_are_not_differential` (no `tableP0`
+    mnemonic in the section) and D407's census guard (rc 2). That was the ⚠️ in prediction 5, met first by the gates.
+  - The rows are SPLIT by referee. The census files a section member that has a row outside the section as silicon
+    `mm:<m>` for its MMX row, and keeps its bare name for the XMM row. The Lean theorem states the one overlap as an
+    equation, `= ["pmovmskb"]`.
+  - The referee had to learn it in the same act, three times. (1) Untaught, it dropped the XMM row (cc1 one fewer, rc 3).
+    (2) Given the split as a section, it held a silicon set, which `check_no_pooling` demotes to a plain set (82 fewer).
+    (3) A split derived from `names` made the MMX-only members split and then twins (ffmpeg +205 credited). The split is
+    now READ from COVERAGE.md, by one helper, for both the model and the referee.
+  - The residue is keyed by mnemonic. Keyed `mm:pmovmskb`, `p2_roster` read a name K has no semantics for and moved the
+    pair from REFUSES to "not asked" (−40). P2-ROSTER is byte-identical to before: silicon is not coverage.
+  - Gates: census `--selftest` PASS 269; red probe control + 44 mutations, all caught (six re-anchored, three D411's,
+    each also driven red backwards).
+- **Owed:** prediction 6 at K1, after D410's K-cycle (katmai is serial).
