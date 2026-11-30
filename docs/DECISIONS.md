@@ -26547,5 +26547,14 @@ under a declared divergence.
   ⇒ A change taught to the subject and not to its referee makes the referee wrong in exactly the new case. Step (i)'s red
   arm drove the MODEL alone, so it could not see this. The referee's own check found it at the first real input.
 
+**The processor's verdict (record 51).** hwprobe run 46398285280 at `46b746f`, on AMD EPYC 7763 and Intel Core i7-8700B:
+packsswb MODEL 88/88 and packssdw MODEL 88/88 on both, controls 88/88, and the plant reads packsswb ORACLE 88/88. The four
+`knownDivergences` entries (D409, at the derived states) take that run and pack.lisp as their source. The whole run then reads
+unexplained 0, oracle-divergence 2,441 (2,089 + 352), and the main-table split equals record 50's line.
+- ⛔ **A SLIP, PUSHED TO THE BRANCH (both tiers, no PR) AND CAUGHT BEFORE ANY PR:** `46b746f` installed the regenerated census `.md` and
+  not its `.json` sidecar. `p2_roster.py --check` passed, because it compares the roster against that same stale `.json`.
+  A check whose two sides were left stale by the same omission agrees with itself. Found by reading record 50's file list;
+  the `.json` and `P2-ROSTER.md` (gap 307,304 → 306,726, exactly −578) ride the next commit.
+
 **Not yet run:** prediction 4 (the K-cycle, after D408's). **Price:** the two packs cost one processor probe that §4 did not
 name, and the census one referee repair.
