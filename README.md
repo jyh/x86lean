@@ -59,7 +59,7 @@ declaration in CI.
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 200 mnemonics in 1314 differentially tested forms, covering
+- **Instructions.** 200 mnemonics in 1373 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 111 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -86,7 +86,7 @@ declaration in CI.
   and drawn from the oracle), and a decode-trust column. The table is checked
   against the AST by [`Tests/Coverage.lean`](Tests/Coverage.lean), and the tiers'
   behavioural theorems are in [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean).
-- **Validation.** Every form is run against ACL2 x86isa on 115632 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 124943 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.

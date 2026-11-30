@@ -26666,7 +26666,7 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 
 ### 4. PRICE
 About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
-gates and one differential run here; then a K1 on katmai, queued behind D410's and D411+D412's. It adds no semantics, so a
+gates and one differential run here; then a K1 on katmai, queued behind the two K-cycles already in flight there. It adds no semantics, so a
 disagreement is a defect in the model, the harness or the front end, filed with its class.
 
 ### 5. RESULTS (record 52, `docs/DIFFERENTIAL-P2-BATCH52.md`)
@@ -26682,5 +26682,7 @@ disagreement is a defect in the model, the harness or the front end, filed with 
   `norex` clears REX's operand bits beside `nopfx`; mutant without it: rc 1, 36 unresolved. 504/525, 379, 355/374
   unchanged; 3 vectors exempt under existing reasons.
 - **6. Kernel cost:** owed to the K1.
-- **7. Demand census: HELD.** JSON byte-identical; stamp 1589 → 1648.
+- **7. Demand census: HELD.** JSON byte-identical; stamp 1589 → 1648 on master, 1603 → 1662 on D409's tree.
+- **The tree:** rebased onto D409's head `5d7e2b1` (record 51 precedes 52). There D409's two all-states declarations
+  (packsswb, packssdw) diverged at the new states too, and were extended from `List.range 88` to `List.range 91`.
 - Bundled: the `kernel_drift.py` row-87 comment no longer claims its arm tests `_touches` (paper's LOW on #213).

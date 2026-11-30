@@ -361,16 +361,16 @@ def knownDivergences : List KnownDivergence :=
   [ -- ⛔⛔ D409 — x86isa's MMX PACKSSWB/PACKSSDW saturate UNSIGNED, against their own documented rule and against silicon on
   -- two vendors, which read the model's SIGNED rule. Declared at the derived diverging states (D331): all 88 of each vector
   -- diverged in the run (352 = 4 × 88), and `compare` fails if a listed state stops diverging.
-  { vec := "mmx_packsswb_rr", field := "mm0", states := List.range 88
+  { vec := "mmx_packsswb_rr", field := "mm0", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packsswb_rm", field := "mm2", states := List.range 88
+  , { vec := "mmx_packsswb_rm", field := "mm2", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rr", field := "mm0", states := List.range 88
+  , { vec := "mmx_packssdw_rr", field := "mm0", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rm", field := "mm2", states := List.range 88
+  , { vec := "mmx_packssdw_rm", field := "mm2", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
   , -- ⛔⛔ D405 — x86isa's MMX PMADDWD multiplies 8-bit halves (chunk size 16 where its own doc says 32), and silicon on

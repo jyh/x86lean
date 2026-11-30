@@ -19,8 +19,15 @@ cases=124943 matched=98603 explained=37677 unexplained=0 oracle-divergence=1433 
 1373 vectors · 91 pre-states · 124943 cases · 0 unexplained · 0 oracle leaks
   spec: 0 · refusal: 0 · harness: 0 · undefined-region: 37677 · oracle-divergence: 1433
 ```
-The compare's rc 1 is the declared divergences, as in records 49 and 50. The whole run reads
-`cases=149968 matched=123187 explained=37677 unexplained=0 oracle-divergence=2147 oracle-leaks=0 missing=0`.
+The compare's rc 1 is the declared divergences, as in records 49–51. The whole run reads
+`cases=151242 matched=124097 explained=37677 unexplained=0 oracle-divergence=2511 oracle-leaks=0 missing=0` (rc 0).
+
+### The tree, and the runs before it
+This record's tree is D413 on D409's head `5d7e2b1` (record 51), because records are numbered in landing order. D413
+was first built on master `05821b6`, and two whole runs were taken there (§1's first run and §2's re-run, which read
+main table and whole run 0 unexplained); that tree is `a2a3a73`. Rebased, the whole run read 12 unexplained, every one
+D409's packsswb/packssdw at 88–90 (§2). The Lean records and the ACL2 cases were re-emitted after §2's last change and
+are byte-identical to that run's, so the figures above are that run re-compared, not a fourth oracle run.
 
 ### The first run, which this record supersedes and does not hide
 The first whole run (same tree, before §2's repair) read `unexplained=22`. **Every one was an EXISTING vector at a NEW
@@ -40,8 +47,11 @@ state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any
 - The five declarations gain the new indices where the first run MEASURED them diverging: 88, 89, 90 for both
   pmaddwd entries; 89, 90 for the four `fptop` entries. `compare` fails if a listed state stops diverging, so each
   addition is checked in both directions by the re-run.
-- Re-run: unexplained 22 → 0; oracle-divergence 2,133 → 2,147 (+14, the six and the eight); matched +2 (the two
-  `leaveq` cases).
+- Re-run on master's tree: unexplained 22 → 0; oracle-divergence 2,133 → 2,147 (+14, the six and the eight); matched
+  +2 (the two `leaveq` cases).
+- On D409's tree, the same pattern for D409's own two x86isa defects: `mmx_packsswb_rr`/`_rm` and `mmx_packssdw_rr`/`_rm`
+  are declared at EVERY state (`List.range 88`), and diverged at 88, 89 and 90 too (12). Now `List.range 91`, so each
+  entry still fails if any state stops diverging. Oracle divergence 2,499 → 2,511.
 
 ## 3. AGAINST THE PREDICTIONS (D413 §3)
 1. **Differential: REFUTED as first run, HELD after the declared repair** (§1, §2). The prediction's stronger half
@@ -59,8 +69,9 @@ state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any
    operand bits cleared, and the parse still proposes every candidate. Mutant (norex disabled): rc 1, 36 unresolved.
    The 3 left are exempt under existing reasons (movabs; an `%rsp` base forces SIB).
 6. **Kernel cost:** owed to the K1 on katmai, after D410's and D411+D412's.
-7. **Demand census: HELD.** `docs/DEMAND-CENSUS.md.json` is byte-identical to master's (every column +0); the
-   `census-forms` stamp moves vectors 1589 → 1648 (sha `aff1eb318e59cc33`). `p2_roster.py --check` CLEAN.
+7. **Demand census: HELD.** `docs/DEMAND-CENSUS.md.json` is byte-identical to its base's (every column +0), on master
+   and again on D409's tree. The `census-forms` stamp moves by the 59: 1589 → 1648 on master (as predicted), 1603 → 1662
+   here (sha `7a4f25873b2bedad`). `p2_roster.py --check` CLEAN.
 
 ## 4. WHAT A READER CAN NOW SAY
 For vir's S3 at this record's tree: each of its 39 forms is differentially tested at 64-bit width with both register
