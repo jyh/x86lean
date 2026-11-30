@@ -38,7 +38,7 @@
 
 \begin{abstract}
 x86lean is an executable semantics of x86-64 user-level instructions in Lean~4, built from public
-sources and validated by differential testing against ACL2 x86isa. Its contribution is a treatment of
+sources with the Salt method and validated by differential testing against ACL2 x86isa. Its contribution is a treatment of
 validation in which the claims made about a semantics, what it covers, how it was checked and where the
 check has nothing to check against, are derived from the artifact as far as its checks reach, and the prose that states them is checked against the artifact in continuous integration; the paper states where those checks stop.
 We describe a design for undefined bits that keeps one
@@ -104,7 +104,7 @@ processor~\cite{liblisa}; Section~\ref{sec:related} says what we have and have n
 \src{docs/CLAIMS.tsv[coverage\_mnemonics, k\_mnemonics, proof\_sample\_routines, liblisa\_groups]; docs/TACAS-G1-POSITIONING.md, the scale and proof-support rows and 1d; docs/DECISIONS.md D220}
 x86lean's decoding is trusted to Intel XED, and its differential validation is against one executable model.
 
-x86lean is developed as part of SaltBench~\cite{saltbench}, a benchmark for machine-checked program
+x86lean is developed with the Salt method as part of SaltBench~\cite{saltbench}, a benchmark for machine-checked program
 construction. It is the semantics a planned SaltBench suite of x86 assembly tasks will verify against:
 a task asks for code meeting a requirement, and the referee is a theorem about the machine state that
 x86lean's \lean{step} produces. A pilot of that suite (CRC-32) has run and its records are public in
