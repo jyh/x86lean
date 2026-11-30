@@ -1077,6 +1077,17 @@ jobs:
           grep -E '^(RULE|DIFF) emms_j7 ' mmx87_et.out mmx87_e0.out
           grep -q '^DIFF emms_j7 ' mmx87_et.out
           grep -q '^DIFF emms_j7 ' mmx87_e0.out
+          # ⭐ D411 prediction 3: the touch after PMOVMSKB and MOVNTQ (no MMX register written), from P7. REPORTED like emms_j7;
+          # the plant runs a non-MMX add in both places and must read DIFF on both, or the judgement cannot fail.
+          grep -E '^(RULE|DIFF) pmovmskb_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) movntq_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D411_NOTOUCH -o mmx87_probe_nt mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt > mmx87_nt.out
+          set -e
+          grep -E '^(RULE|DIFF) (pmovmskb|movntq)_j7 ' mmx87_nt.out
+          grep -q '^DIFF pmovmskb_j7 ' mmx87_nt.out
+          grep -q '^DIFF movntq_j7 ' mmx87_nt.out
 
       # ⭐⭐ D405 §4 — MMX PMADDWD, the model against x86isa (chunk size 16 where its own doc says 32 for MMX). Rows are
       # generated from the differential's record files; paddw controls must hold (else rc 2); the plant runs paddw in
@@ -1171,6 +1182,30 @@ jobs:
           grep -q '^VERDICT disagree: 1 of ' mmxsil_b_plant.out
           test "$rc" = 0
           grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_b.out
+
+      # ⭐⭐ D411 — set C (pabsw, pmovmskb into a preloaded GPR read whole, movntq over a preloaded m64), the same probe built
+      # with -DSETC. The plant flips bit 63 of one pabsw expectation and must report exactly one disagreement (rc 1); paddw
+      # controls must hold (else rc 2).
+      - name: D411 MMX silicon, set C (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-c --reach
+          python3 mk_mmxsil_rows.py --set-c > mmxsil_rows_c.h
+          python3 mk_mmxsil_rows.py --set-c --plant > mmxsil_rows_c_plant.h
+          cc -O1 -Wall -DSETC -o mmxsil_probe_c mmxsil_probe.c
+          cc -O1 -Wall -DSETC -DPLANT -o mmxsil_probe_c_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_c_plant > mmxsil_c_plant.out; rc_plant=$?
+          ./mmxsil_probe_c > mmxsil_c.out; rc=$?
+          set -e
+          cat mmxsil_c_plant.out
+          cat mmxsil_c.out
+          echo "mmxsil set C plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_c_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_c.out
 
       - name: Bit-string rows, full listing (artifact)
         if: always()

@@ -105,6 +105,17 @@ ROW(emms_j7, P7, "ffree %%st(0)")
 #else
 ROW(emms_j7, P7, "emms")
 #endif
+/* D411 prediction 3: two MMX instructions that write NO MMX register, PMOVMSKB (to a GPR) and MOVNTQ (to memory), each from P7.
+   The model applies the touch to both (`mmovmskb_touches_x87`, `mmovntq_is_mmovqst`): every tag valid AND TOP 0. Reported
+   beside the store verdict, like emms_j7. The plant runs a non-MMX add in both places, so both must read DIFF: the judgement
+   can fail. */
+#if defined(PLANT_D411_NOTOUCH)
+ROW(pmovmskb_j7, P7, "add %%ecx, %%eax")
+ROW(movntq_j7, P7, "add %%ecx, %%eax")
+#else
+ROW(pmovmskb_j7, P7, "pmovmskb %%mm1, %%ecx")
+ROW(movntq_j7, P7, "movntq %%mm3, %2\n\tsfence")
+#endif
 
 static const X87 PRE0 = { 0xFFFF, 0 }, PRE7 = { 0x3FFF, 7 }, ZERO = { 0x0000, 0 };
 
@@ -142,6 +153,12 @@ int main(int argc, char **argv) {
   X87 e = emms_j7();
   printf("%s emms_j7 ftw=%04x empty=%02x top=%u   want empty=ff top=0 (D410)\n", eq(e, EMMS7) ? "RULE" : "DIFF", e.ftw,
          empty_mask(e.ftw), e.top);
+  /* D411: reported the same way, judged against the touch (no register empty, TOP 0). */
+  X87 pm = pmovmskb_j7(), nt = movntq_j7();
+  printf("%s pmovmskb_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D411)\n", eq(pm, ZERO) ? "RULE" : "DIFF",
+         pm.ftw, empty_mask(pm.ftw), pm.top);
+  printf("%s movntq_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D411)\n", eq(nt, ZERO) ? "RULE" : "DIFF",
+         nt.ftw, empty_mask(nt.ftw), nt.top);
 
   struct { const char *name; X87 (*f)(void); X87 pre; } st[] = {
     { "st_movd_r_p0", st_movd_r_p0, PRE0 }, { "st_movd_r_p7", st_movd_r_p7, PRE7 },

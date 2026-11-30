@@ -20,6 +20,12 @@ SET B (D408, `--set-b`): the five lane-wise MMX forms whose XMM kind the model a
             SRC's SIGNED (SSSE3).
   PMULHUW   word i := bits 31:16 of DEST.w[i] * SRC.w[i], both unsigned.
 Set B draws its RANDOM rows from `random.Random(408000 + k)` and keeps set A's rows, seeds and C byte for byte.
+SET C (D411, `--set-c`): D408 §1 class (iii)'s part A, three forms that reuse an existing function, in three row shapes.
+  PABSW     word i := |SRC.w[i]| as an UNSIGNED word (so |8000H| = 8000H); DEST's old value is not read. Shapes rr, rm.
+  PMOVMSKB  r32 := the sign bit of SRC.b[i] at bit i, for i = 0..7; bits 31:8 := 0, and a 32-bit write zeroes 63:32.
+            Shape `rg`: the GPR is preloaded with DEST's 64 bits and read back whole, so a kept high bit is visible.
+  MOVNTQ    m64 := SRC (%mm0). Shape `mr`: the m64 is preloaded with DEST, and the probe reads it back after an SFENCE.
+Set C draws its RANDOM rows from `random.Random(411000 + k)` and keeps sets A and B byte for byte.
 
 THE ROW POPULATION, per mnemonic (the same pairs at both shapes, register `rr` and memory `rm`): 8 EDGE rows (lane i of
 DEST and SRC from an edge set, SRC rotated by the row number), 4 UNIFORM rows at the extremes, and 6 RANDOM rows from
@@ -27,8 +33,9 @@ DEST and SRC from an edge set, SRC rotated by the row number), 4 UNIFORM rows at
 patterns 0x1B (reverse), 0x00 (broadcast word 0), 0xFF (broadcast word 3), 0xE4 (identity), then random bytes.
 CONTROL: PADDW at %mm, a differential form (D404 d1) whose rule here must agree with the processor, or the probe refuses.
 
-Usage: mk_mmxsil_rows.py [--set-b] [--plant | --summary | --reach]   writes C rows on stdout.
+Usage: mk_mmxsil_rows.py [--set-b | --set-c] [--plant | --summary | --reach]   writes C rows on stdout.
   --set-b    D408's five (set B) instead of D407's four; the plant then flips bit 63 of one PAVGW expectation
+  --set-c    D411's three (set C); the plant then flips bit 63 of one PABSW expectation
   --plant    flips bit 63 of ONE expectation: exactly that row must disagree (the probe exits 1)
   --summary  prints the per-form row counts, not C
   --reach    prints, per mnemonic, how many rows each named WRONG rule disagrees on (0 would be a vacuous row set)
@@ -43,11 +50,15 @@ import portable as P  # noqa: E402
 M64 = (1 << 64) - 1
 MNEMONICS = ["pmaxsw", "psadbw", "pavgb", "pshufw"]
 MNEMONICS_B = ["pminsw", "pavgw", "pmulhrsw", "pmaddubsw", "pmulhuw"]
+MNEMONICS_C = ["pabsw", "pmovmskb", "movntq"]
+# D411: each set-C form's row shapes (the control keeps rr and rm).
+SHAPES_C = {"pabsw": ("rr", "rm"), "pmovmskb": ("rg",), "movntq": ("mr",), "paddw": ("rr", "rm")}
 # The OPERAND lane width the row population is drawn at. pmaddubsw multiplies bytes, so its edges are bytes.
 WIDTH = {"pmaxsw": 16, "psadbw": 8, "pavgb": 8, "pshufw": 16, "paddw": 16,
-         "pminsw": 16, "pavgw": 16, "pmulhrsw": 16, "pmaddubsw": 8, "pmulhuw": 16}
-SEED = {False: 407000, True: 408000}
-PLANT_MN = {False: "pavgb", True: "pavgw"}
+         "pminsw": 16, "pavgw": 16, "pmulhrsw": 16, "pmaddubsw": 8, "pmulhuw": 16,
+         "pabsw": 16, "pmovmskb": 8, "movntq": 16}
+SEED = {False: 407000, True: 408000, "c": 411000}
+PLANT_MN = {False: "pavgb", True: "pavgw", "c": "pabsw"}
 EDGES = {
     16: [0x0000, 0x0001, 0xFFFF, 0x7FFF, 0x8000, 0x8001, 0x4000, 0x00FF],
     8: [0x00, 0x01, 0xFF, 0x7F, 0x80, 0x81, 0x40, 0xFE],
@@ -99,6 +110,12 @@ def rule(mn, a, b, imm=0):
                      for i in range(4)], 16)
     if mn == "pmulhuw":
         return join([(p * q) >> 16 for p, q in zip(lanes(a, 16), lanes(b, 16))], 16)
+    if mn == "pabsw":
+        return join([abs(sx(q, 16)) for q in lanes(b, 16)], 16)
+    if mn == "pmovmskb":
+        return sum(((b >> (8 * i + 7)) & 1) << i for i in range(8))
+    if mn == "movntq":
+        return b
     raise KeyError(mn)
 
 
@@ -130,6 +147,14 @@ WRONG_B = [
     ("pmulhuw", "SIGNED (pmulhw's rule)", lambda a, b, i: join([(sx(p, 16) * sx(q, 16)) >> 16
                                                              for p, q in zip(lanes(a, 16), lanes(b, 16))], 16)),
 ]
+# D411 §3 prediction 4's wrong rules for set C, (a)-(d); (e), the touch, is read by mmx87_probe, not by these rows.
+WRONG_C = [
+    ("pabsw", "saturating at 7FFFH (a signed result)", lambda a, b, i: join([min(abs(sx(q, 16)), 0x7FFF)
+                                                                            for q in lanes(b, 16)], 16)),
+    ("pmovmskb", "each byte's LOW bit", lambda a, b, i: sum(((b >> (8 * j)) & 1) << j for j in range(8))),
+    ("pmovmskb", "the GPR's bits 63:8 kept", lambda a, b, i: (a & ~0xFF & M64) | rule("pmovmskb", a, b)),
+    ("movntq", "the store dropped (the m64 keeps DEST)", lambda a, b, i: a),
+]
 WRONG_PSHUFW_DWORD = ("pshufd's dword lanes, low 64 kept",
                       lambda a, b, i: join([lanes(b, 32)[(i >> (2 * j)) & 3] if ((i >> (2 * j)) & 3) < 2 else 0
                                             for j in range(2)], 32))
@@ -155,6 +180,12 @@ def pairs(mn, k, set_b=False):
 def rows(set_b=False):
     """(form, mnemonic, shape, dest, src, imm, expected) for every row, the control's last."""
     out = []
+    if set_b == "c":
+        for k, mn in enumerate(MNEMONICS_C + ["paddw"]):
+            for tag, a, b in pairs(mn, k, "c"):
+                for shape in SHAPES_C[mn]:
+                    out.append((mn + "_" + shape + "_" + tag, mn, shape, a, b, 0, rule(mn, a, b)))
+        return out
     for k, mn in enumerate((MNEMONICS_B if set_b else MNEMONICS) + ["paddw"]):
         rnd_imm = random.Random(407900 + k)
         for idx, (tag, a, b) in enumerate(pairs(mn, k, set_b)):
@@ -166,8 +197,11 @@ def rows(set_b=False):
 
 def main(argv):
     P.strict_flags(__file__, argv)
-    set_b = "--set-b" in argv
-    mns = MNEMONICS_B if set_b else MNEMONICS
+    if "--set-b" in argv and "--set-c" in argv:
+        print("⛔ --set-b and --set-c name two sets; choose one")
+        return 2
+    set_b = "c" if "--set-c" in argv else "--set-b" in argv
+    mns = MNEMONICS_C if set_b == "c" else MNEMONICS_B if set_b else MNEMONICS
     rs = rows(set_b)
     if "--summary" in argv:
         from collections import Counter
@@ -179,7 +213,8 @@ def main(argv):
         return 0
     if "--reach" in argv:
         bad = 0
-        checks = ([(mn, (name, f)) for mn, name, f in WRONG_B] if set_b
+        checks = ([(mn, (name, f)) for mn, name, f in WRONG_C] if set_b == "c"
+                  else [(mn, (name, f)) for mn, name, f in WRONG_B] if set_b
                   else [(mn, WRONG[mn]) for mn in MNEMONICS] + [("pshufw", WRONG_PSHUFW_DWORD)])
         missing = [mn for mn in mns if not any(c[0] == mn for c in checks)]
         if missing:
@@ -194,12 +229,14 @@ def main(argv):
         print("reach: " + ("PASS" if not bad else f"FAIL ({bad} vacuous)"))
         return 1 if bad else 0
     plant = "--plant" in argv
-    flags = (" --set-b" if set_b else "") + (" --plant" if plant else "")
+    flags = (" --set-c" if set_b == "c" else " --set-b" if set_b else "") + (" --plant" if plant else "")
     print("/* GENERATED by hwprobe/mk_mmxsil_rows.py%s. Do not edit by hand. */" % flags)
     print("typedef struct { const char *form; int op; int mem; unsigned long long dest, src; int imm; "
           "unsigned long long want; } row_t;")
     print("enum { " + ", ".join("OP_" + m.upper() for m in mns + ["paddw"]) + " };")
-    if set_b:
+    if set_b == "c":
+        print("#define MMXSIL_SET_C 1")
+    elif set_b:
         print("#define MMXSIL_SET_B 1")
     print("static const row_t ROWS[] = {")
     planted = False
@@ -207,7 +244,7 @@ def main(argv):
         if plant and not planted and mn == PLANT_MN[set_b]:
             want ^= 1 << 63
             planted = True
-        print(f'  {{"{form}", OP_{mn.upper()}, {1 if shape == "rm" else 0}, 0x{a:016x}ULL, 0x{b:016x}ULL, '
+        print(f'  {{"{form}", OP_{mn.upper()}, {1 if shape in ("rm", "mr") else 0}, 0x{a:016x}ULL, 0x{b:016x}ULL, '
               f'0x{imm:02x}, 0x{want:016x}ULL}},')
     print("};")
     print("#define N_ROWS (sizeof ROWS / sizeof ROWS[0])")
