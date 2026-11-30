@@ -2294,9 +2294,9 @@ inductive Op where
   | mmpshufw (dst src : MmReg) (sel : BitVec 8)
   /-- D407 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
   | mmpshufwm (dst : MmReg) (ea : Ea) (sel : BitVec 8)
-  /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH), and nothing else is written: not TOP and not
-  the MMX registers. The one MMX instruction that does NOT go through `Mmxs.touch`. x86isa stalls on it, so the processor
-  referees it (`hwprobe/mmx87_probe.c`). -/
+  /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH) and TOP := 0; the MMX registers are kept.
+  It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
+  x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
   | emms
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS AT AN IMMEDIATE COUNT
   (`66 0F 71/72/73 /r ib`), and the first operation in this model whose RESULT

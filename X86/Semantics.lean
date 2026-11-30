@@ -1855,10 +1855,12 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- ⭐⭐ D406 — the MMX packed shifts by immediate: the XMM shift on the ZERO-EXTENDED register, low 64 bits kept (D406 §2:
   -- each lane reads only itself, so no bit above 63 reaches the result). Written through `setMm`, so the x87 touch is the
   -- one x86isa's `mmx-instruction-updates` makes (pshift.lisp:261).
-  -- ⭐ D410 — EMMS (SDM Vol. 2A): the tag word := FFFFH (all empty), TOP and the MMX registers kept. NOT `setMm`/`mmxTouch`,
-  -- whose touch writes the opposite tag word (0, all valid) and TOP 0.
+  -- ⭐ D410 — EMMS: the tag word := FFFFH (all empty) and TOP := 0; the MMX registers kept. It differs from `Mmxs.touch`
+  -- (tag 0, all valid; TOP 0) in the tag word only. ⛔ TOP := 0 is SILICON's word (hwprobe run 46404610508: AMD EPYC and
+  -- Intel Core read TOP 0 after EMMS from TOP 7); x86isa's `x86-emms` keeps TOP (and never advances RIP), and D410 §1
+  -- first read the EMMS page, which names no TOP, the same way.
   | .emms =>
-      ({ s with mmx := { s.mmx with fpTag := 0xFFFF } }).setRip nr
+      ({ s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 } }).setRip nr
   | .mmshifti op w dst cnt =>
       if !(vshiftEncodable op w) then
         s.halt (.illegalOperands

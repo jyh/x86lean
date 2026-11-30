@@ -99,11 +99,12 @@ theorem mmx_sil_rows_are_not_differential :
       && !(twinMnemonics.contains m)) = true := by decide
 
 /-- ⭐ D410 — the `emms` anchor: from a TOUCHED state (tag 0, all valid) with TOP 3 and a value in mm0, `emms` gives the all-empty
-tag word and keeps TOP and the register. A model that touched (as every other MMX form does) reads tag 0 and TOP 0 here. -/
+tag word and TOP 0, and keeps the register. A touching model reads tag 0 here; a model that kept TOP (x86isa's handler, and
+D410 §1's first reading) reads TOP 3. -/
 theorem emms_anchor :
     let s : Cpu := { mmx := { mm0 := 0x0123456789abcdef, fpTag := 0, fpTop := 3 } }
     let t := step ⟨.emms, 2⟩ s
-    t.mmx.fpTag = 0xFFFF ∧ t.mmx.fpTop = 3 ∧ t.getMm .m0 = 0x0123456789abcdef ∧ t.stopped = false := by
+    t.mmx.fpTag = 0xFFFF ∧ t.mmx.fpTop = 0 ∧ t.getMm .m0 = 0x0123456789abcdef ∧ t.stopped = false := by
   decide
 
 end X86.Tests.CoverageMmx

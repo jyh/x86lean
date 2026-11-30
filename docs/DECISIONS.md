@@ -26596,14 +26596,15 @@ D409's. Value: 164 user-space instructions. That is small, but it is the last MM
 new semantics: the rest of the MMX residue is D408 §1 class (iii) (382, row 95) and row 89's 151 count shifts.
 
 ### 5. RESULTS (2026-11-30)
-**The model.** `Op.emms` with its three per-`Op` arms (no operand, not lockable, "emms"), the step arm (`fpTag := 0xFFFF`, RIP
-advances, nothing else), and `Tests/Coverage.lean`'s memory-destination arm in the same commit. `step_emms` characterizes it for
+**The model.** `Op.emms` with its three per-`Op` arms (no operand, not lockable, "emms"), the step arm (`fpTag := 0xFFFF`, and since the processor's
+reading below `fpTop := 0`; RIP advances; nothing else), and `Tests/Coverage.lean`'s memory-destination arm in the same commit. `step_emms` characterizes it for
 every live state. The row is in `mmxSilTable` (9 → 10), with shapes `none`. COVERAGE.md's section sentence names `emms`'s
 referee and why it is there. `saltbuild EXIT=0`, 0 tagged errors.
 
-**Prediction 2, the anchor: HELD for the anchor; its arm NOT DRIVEN.** `Tests.CoverageMmx.emms_anchor` starts from tag 0, TOP 3
-and a value in mm0, and reads fpTag FFFFH, TOP 3, mm0 kept, not stopped, by `decide`. A touching model gives tag 0 and TOP 0
-there, so the statement separates the two by construction, but no mutant build was run to watch it fail.
+**Prediction 2, the anchor: REFUTED in its TOP clause by the processor (below), then re-stated.** `Tests.CoverageMmx.emms_anchor`
+starts from tag 0, TOP 3 and a value in mm0, and now reads fpTag FFFFH, **TOP 0**, mm0 kept, not stopped, by `decide`. A touching
+model reads tag 0 there, and a TOP-keeping model (x86isa's, and this note's first) reads TOP 3, so the statement separates all
+three by construction. No mutant build was run to watch it fail.
 
 **Prediction 3, the census: REFUTED as first run, then HELD.** Read from `docs/DEMAND-CENSUS.md.json`, as record 50's table was.
 - The first run read **silicon +0**. `to_roster` maps a `MMX (mm)` instruction only through the model's MMX line, which was
@@ -26621,10 +26622,24 @@ there, so the statement separates the two by construction, but no mutant build w
   with the JSON, so D409's +578 (ffmpeg +397, x264 +181) is confirmed from the JSON, 264d61b → 4f98856. From here the JSON is
   the source.
 
-**Prediction 1, the processor: AT THE PUSH.** `hwprobe/mmx87_probe.c` gains the judged row `emms_j7` (from P7: every tag empty
-AND TOP 7). It is reported beside the store verdict, never folded into the exit code. Two plants: `-DPLANT_EMMS_TOUCH` (a touching
-`movq`) and `-DPLANT_EMMS_TOP0` (`fninit`: tags empty, TOP 0, which only the TOP judgement catches). `hwprobe.yml` requires
-the line on the real build and DIFF on both plants.
+**Prediction 1, the processor: REFUTED, and the model corrected.** `hwprobe/mmx87_probe.c` gained the judged row `emms_j7`, reported
+beside the store verdict and never folded into its exit code. hwprobe run 46404610508 at `480cab3`, on AMD EPYC (ubuntu-latest)
+and Intel Core i7-8700B (macos-15-intel):
+```
+DIFF emms_j7 ftw=ffff empty=ff top=0   want empty=ff top=7      (both vendors)
+plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DIFF ... empty=ff top=0
+```
+- **EMMS resets TOP to 0.** The tags read empty, as predicted, but TOP reads 0, not 7, on both vendors.
+- §1's "TOP kept" came from the EMMS instruction page, which names no TOP. x86isa's `x86-emms` (instructions/emms.lisp at
+  c8897a34) agrees with that first reading: it writes `!fp-tag #xffff` and nothing else. It does not even advance RIP, which is
+  the stall D177 recorded.
+- The processor decides. The model now writes `fpTag := 0xFFFF, fpTop := 0`, so EMMS differs from `Mmxs.touch` in the tag word
+  only. `step_emms`, the anchor and the row note follow it.
+- The probe's judged row now wants TOP 0. The `fninit` plant is replaced, because it now agrees with the rule: `-DPLANT_EMMS_TOPKEPT`
+  runs `ffree %st(0)`, which empties every tag and KEEPS TOP 7, so only the TOP judgement catches it. The touching plant stays.
+- ⇒ The plant chosen to catch the predicted failure (`fninit`, tags empty and TOP 0) was exactly what the processor does. The
+  only probe that could read the rule was the one judging TOP. Before the run, the instrument's DIFF and the rule's DIFF looked
+  the same.
 - Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
   pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
 

@@ -407,7 +407,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `pmulhrsw` | mm,mm · mm,m — four words, the signed product rounded and scaled (bits 16:1 of ((x*y) >> 14) + 1); the MMX form, refereed by a processor (D408) | T-exact | XED (trusted) | — | Vol. 2B PMULHRSW |
 | `pmaddubsw` | mm,mm · mm,m — four words, each the signed-saturated sum of two products of DEST's unsigned bytes and SRC's signed bytes; the MMX form, refereed by a processor (D408) | T-exact | XED (trusted) | — | Vol. 2B PMADDUBSW |
 | `pmulhuw` | mm,mm · mm,m — four words, bits 31:16 of the unsigned product; the MMX form, refereed by a processor (D408) | T-exact | XED (trusted) | — | Vol. 2B PMULHUW |
-| `emms` | none — every x87 tag EMPTY (FFFFH); TOP and the MMX registers kept; x86isa's handler stalls, so refereed by a processor (D410) | T-exact | XED (trusted) | — | Vol. 2A EMMS |
+| `emms` | none — every x87 tag EMPTY (FFFFH) and TOP 0, the MMX registers kept; x86isa's handler stalls, so refereed by a processor (D410) | T-exact | XED (trusted) | — | Vol. 2A EMMS |
 
 ## VEX.128 register twins, differentially tested (V3, D341)
 

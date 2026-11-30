@@ -711,11 +711,11 @@ theorem vbinm_not_xmm_taken (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (
     (step ⟨.vbinm k d ea, len⟩ s).stopped = true := by
   simp [step, h, hl, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
-/-- ⭐ D410 — EMMS, characterized: the tag word becomes FFFFH (all empty) and RIP advances; nothing else moves (not TOP, not the
-MMX registers, not memory). The one MMX form that does not touch. -/
+/-- ⭐ D410 — EMMS, characterized: the tag word becomes FFFFH (all empty), TOP becomes 0, and RIP advances; nothing else moves
+(not the MMX registers, not memory). TOP := 0 is the processor's reading on two vendors (D410 §5). -/
 theorem step_emms (h : Live s) :
     step ⟨.emms, len⟩ s =
-      { s with mmx := { s.mmx with fpTag := 0xFFFF }, rip := s.rip + BitVec.ofNat 64 len } := by
+      { s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 }, rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.setRip]
 
 /-- ⭐ D266: `minps`/`maxps` write XMM and RIP as every packed kind does, AND OR their
