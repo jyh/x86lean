@@ -303,7 +303,11 @@ def selftest() -> int:
                   "saltbuild: ⛔ the imports did NOT build (lake rc 1): the audit did NOT run, because it would read "
                   "stale or missing oleans\nsaltbuild EXIT=1\n")
         arm("unwrap: AHM pre-build FAILED -> refuse: Lean never ran the file, so no output is its",
-            refuses(lambda: unwrap(failed, 1), "imports did NOT build"))
+            refuses(lambda: unwrap(failed, 1), "Lean never ran the file"))
+        late = ("saltqueue: ticket P2 seat=root pid=1\n" + ahm_open + lake_ok
+                + "Build completed successfully (1 jobs).\nsaltbuild EXIT=0\n")
+        arm("unwrap: AHM pre-build — the strip ends at lake's FIRST terminal line; Lean's own copy of the words is kept",
+            unwrap(late, 0) == "Build completed successfully (1 jobs).\n")
         arm("unwrap: a Lean line that merely CONTAINS the terminal words, with no opener, is kept",
             unwrap("saltqueue: ticket P2 seat=root pid=1\nBuild completed successfully (1 jobs).\nsaltbuild EXIT=0\n", 0)
             == "Build completed successfully (1 jobs).\n")
