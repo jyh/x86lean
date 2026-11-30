@@ -26667,6 +26667,10 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 7. **Demand census** (added 2026-11-30 before its run, after predictions 2–4 were read): covered +0, silicon +0,
    total +0 in every corpus, because D413 names no form the census does not already credit; only the
    `census-forms` stamp moves, vectors 1589 → 1648.
+8. **(added 2026-11-30 ~15:1x, before its build) `stackAddressesAreCanonical`** — the implicit stack addresses of the
+   17 stack-touching vectors (push, pop, call, ret; rbp for `leave`) are canonical in every pre-state — HOLDS at
+   D413's states, and goes RED (the kernel `decide` fails) with E1's rbp put back to its first, non-canonical value.
+   This is row 102's arm (A): it makes `Ea.addr`'s "unreachable in this harness" true through the stack as well.
 
 ### 4. PRICE
 About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
