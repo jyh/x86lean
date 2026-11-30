@@ -37,6 +37,11 @@ picks one of two paths reports the same green for both.
 THE WRAPPER'S STDOUT GRAMMAR, which `unwrap` reads and REFUSES when it does not hold:
     (saltqueue:… | saltbuild:…)*          before Lean starts; after a `saltqueue: still queued`
                                            line, indented census rows until the next prefixed line
+    [<lake build's output> Build completed successfully …]
+                                           ONLY after `saltbuild: audit: building the imports first:`
+                                           (a .lean audit since saltworks 44f4f54, desk AHM): stripped
+                                           through lake's success line, REFUSED when that line is missing
+                                           or the wrapper says the imports did not build
     <Lean's own stdout, byte for byte>
     saltbuild EXIT=<rc>                   last line, and <rc> is the process's exit status
   Exit 75/76 means THE WRAPPER NEVER STARTED LEAN (lock-wait abort / refused configuration):
@@ -67,6 +72,11 @@ NEVER_STARTED = (75, 76)
 _PREFIXES = ("saltqueue:", "saltbuild:")
 _CENSUS_OPENER = "saltqueue: still queued"
 _TRAILER = re.compile(r"^saltbuild EXIT=(\d+)\b")
+# The audit arm's import pre-build (saltworks 44f4f54, 2026-11-25, desk AHM): its opener, lake's success line, and
+# the wrapper's line when the imports fail (then Lean never runs).
+_PREBUILD_OPENER = "saltbuild: audit: building the imports first:"
+_PREBUILD_DONE = "Build completed successfully"
+_PREBUILD_FAILED = "saltbuild: ⛔ the imports did NOT build"
 
 
 class RouteRefused(SystemExit):
@@ -153,15 +163,29 @@ def unwrap(stdout, returncode):
         raise RouteRefused(f"the wrapper's last stdout line is not `saltbuild EXIT={returncode}` — its "
                            f"output grammar has changed, and a guessed strip could eat Lean's output. "
                            f"Last lines seen:\n{tail}")
-    i, census = 0, False
+    i, census, prebuild = 0, False, False
     while i < end - 1:
         ln = lines[i]
         if ln.startswith(_PREFIXES):
             census = ln.startswith(_CENSUS_OPENER)
+            prebuild = prebuild or ln.startswith(_PREBUILD_OPENER)
         elif not (census and ln.startswith("  ")):
             break
         i += 1
     body = lines[i:end - 1]
+    if prebuild:
+        # The audit arm's import pre-build (desk AHM): LAKE's output comes next, and Lean runs only if lake ended with
+        # its success line. Strip through that line; refuse rather than guess when it is absent.
+        if any(ln.startswith(_PREBUILD_FAILED) for ln in body):
+            tail = "\n".join(lines[max(0, end - 5):end])
+            raise RouteRefused(f"the wrapper's imports did NOT build (rc {returncode}): Lean never ran the file, so none "
+                               f"of this output is its own.\n{tail}")
+        k = next((j for j, ln in enumerate(body) if ln.startswith(_PREBUILD_DONE)), None)
+        if k is None:
+            head = "\n".join(body[:5]) or "(nothing after the opener)"
+            raise RouteRefused(f"the wrapper pre-built the imports but lake's terminal line (`{_PREBUILD_DONE}…`) "
+                               f"never came, so where Lean's output begins cannot be read. First lines seen:\n{head}")
+        body = body[k + 1:]
     return "\n".join(body) + ("\n" if body else "")
 
 
@@ -257,6 +281,32 @@ def selftest() -> int:
                  "NEVER STARTED - this is NOT a build failure; RETRY the same command)\n")
         arm("unwrap: rc 75 -> NEVER STARTED, not a tree failure", refuses(lambda: unwrap(abort, 75), "NEVER STARTED"))
         arm("unwrap: rc 76 with an empty stdout -> NEVER STARTED", refuses(lambda: unwrap("", 76), "NEVER STARTED"))
+
+        # ⭐ THE AUDIT ARM'S IMPORT PRE-BUILD (saltworks 44f4f54, 2026-11-25, desk AHM): `saltbuild.sh F.lean` runs
+        # `lake build <F's imports>` first and that LAKE output lands on stdout, between the wrapper's lines and Lean's.
+        # Shape copied from a real capture on yukon (2026-11-30, Tests.AnchorsVex: 639 lake lines, then Lean's JSON).
+        ahm_open = "saltbuild: audit: building the imports first: X86 Tests.Vectors\n"
+        lake_ok = ("⚠ [4/20] Replayed X86.Value\n"
+                   "warning: X86/Value.lean:266:10: This simp argument is unused:\n"
+                   "  writeView_getLsbD_b\n"
+                   "\n"
+                   "Build completed successfully (20 jobs).\n")
+        ahm = "saltqueue: ticket P2 seat=root pid=1\n" + ahm_open + lake_ok + "{\"data\":\"42\"}\nsaltbuild EXIT=0\n"
+        arm("unwrap: AHM pre-build — lake's lines removed through its terminal line, Lean's kept",
+            unwrap(ahm, 0) == "{\"data\":\"42\"}\n")
+        arm("unwrap: AHM pre-build with silent Lean -> empty string",
+            unwrap("saltqueue: ticket P2 seat=root pid=1\n" + ahm_open + lake_ok + "saltbuild EXIT=0\n", 0) == "")
+        no_term = "saltqueue: ticket P2 seat=root pid=1\n" + ahm_open + "⚠ [4/20] Replayed X86.Value\n{\"x\":1}\nsaltbuild EXIT=0\n"
+        arm("unwrap: AHM pre-build with NO lake terminal line -> refuse (a guessed strip could eat Lean's output)",
+            refuses(lambda: unwrap(no_term, 0), "terminal line"))
+        failed = ("saltqueue: ticket P2 seat=root pid=1\n" + ahm_open + "✖ [3/20] Building X86.Value\nerror: build failed\n"
+                  "saltbuild: ⛔ the imports did NOT build (lake rc 1): the audit did NOT run, because it would read "
+                  "stale or missing oleans\nsaltbuild EXIT=1\n")
+        arm("unwrap: AHM pre-build FAILED -> refuse: Lean never ran the file, so no output is its",
+            refuses(lambda: unwrap(failed, 1), "imports did NOT build"))
+        arm("unwrap: a Lean line that merely CONTAINS the terminal words, with no opener, is kept",
+            unwrap("saltqueue: ticket P2 seat=root pid=1\nBuild completed successfully (1 jobs).\nsaltbuild EXIT=0\n", 0)
+            == "Build completed successfully (1 jobs).\n")
 
         # END TO END through a fake wrapper that records its argv and speaks the grammar
         rec = os.path.join(tmp, "argv.txt")
