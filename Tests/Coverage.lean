@@ -1272,6 +1272,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- movntq is a memory destination, as `mmovqst` is.
     | .mmabs .. | .mmabsm .. | .mmovmskb .. => false
     | .mmovntq .. => true
+    -- ⭐ D412, in the same commit as the constructors: pshufb and palignr write an MMX register at both shapes.
+    | .mmpshufb .. | .mmpshufbm .. | .mmpalignr .. | .mmpalignrm .. => false
     -- ⭐ D410, in the same commit as the constructor: `emms` has no operand at all.
     | .emms => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max

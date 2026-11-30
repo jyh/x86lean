@@ -872,6 +872,10 @@ theorem mmovntq_is_mmovqst (ea : Ea) (m : MmReg) :
     step ⟨.mmovntq ea m, len⟩ s = step ⟨.mmovqst ea m, len⟩ s := by
   simp [step, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐ D412 — MMX PALIGNR at imm8 ≥ 16 is 0 (the whole 128-bit concatenation shifted out). -/
+theorem mmxAlignr_ge16 (d s : BitVec 64) (imm : BitVec 8) (h : 16 ≤ imm.toNat) : mmxAlignr d s imm = 0 := by
+  simp [mmxAlignr, h]
+
 /-- ⭐⭐ D411 — `pmovmskb` at `%mm` writes no MMX register and STILL leaves the tag word all-valid and TOP at 0, as the
 `movq` store does (D403). The model's side of D411's prediction 3, which the processor referees. -/
 theorem mmovmskb_touches_x87 (r : GPR) (m : MmReg) (h : Live s) :

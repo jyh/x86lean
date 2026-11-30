@@ -2307,6 +2307,14 @@ inductive Op where
   /-- ⭐⭐ D411 — `movntq m64, mm` (`NP 0F E7 /r`): `mmovqst`'s meaning (the non-temporal hint has no architectural effect
   here, as for `movnti`, D334); its own constructor so the encoding survives a round trip. -/
   | mmovntq (ea : Ea) (src : MmReg)
+  /-- ⭐⭐ D412 — `pshufb mm, mm/m64` (`NP 0F 38 00 /r`): `mmxShufb`, a 64-bit definition of its own (3-bit indices; D412 §1). -/
+  | mmpshufb (dst src : MmReg)
+  /-- D412 — the same with an m64 source (the CONTROL bytes). -/
+  | mmpshufbm (dst : MmReg) (ea : Ea)
+  /-- ⭐⭐ D412 — `palignr mm, mm/m64, imm8` (`NP 0F 3A 0F /r ib`): `mmxAlignr`, the 128-bit DEST:SRC shifted right by imm8 bytes. -/
+  | mmpalignr (dst src : MmReg) (imm : BitVec 8)
+  /-- D412 — the same with an m64 source (the LOW half of the concatenation). -/
+  | mmpalignrm (dst : MmReg) (ea : Ea) (imm : BitVec 8)
   /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH) and TOP := 0; the MMX registers are kept.
   It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
@@ -2773,6 +2781,8 @@ def opOperands : Op → List Operand
   | .mmabsm _ ea => [.mem ea]
   | .mmovmskb .. => []   -- as `vmovmsk`: two register files, no address
   | .mmovntq ea _ => [.mem ea]
+  | .mmpshufb .. | .mmpalignr .. => []
+  | .mmpshufbm _ ea | .mmpalignrm _ ea _ => [.mem ea]
   | .emms => []
   | .vmovq .. => []
   | .vmovs .. => []
@@ -2971,6 +2981,8 @@ def Op.anyLocked : Op → Bool
   | .mmpshufwm _ ea _ => ea.lock
   | .mmabs .. | .mmovmskb .. => false
   | .mmabsm _ ea | .mmovntq ea _ => ea.lock
+  | .mmpshufb .. | .mmpalignr .. => false
+  | .mmpshufbm _ ea | .mmpalignrm _ ea _ => ea.lock
   | .emms => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
@@ -3229,6 +3241,8 @@ def Op.mnemonic : Op → String
   | .mmabs .. | .mmabsm .. => "pabsw"
   | .mmovmskb .. => "pmovmskb"
   | .mmovntq .. => "movntq"
+  | .mmpshufb .. | .mmpshufbm .. => "pshufb"
+  | .mmpalignr .. | .mmpalignrm .. => "palignr"
   | .emms => "emms"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the

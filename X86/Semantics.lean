@@ -946,6 +946,21 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .addsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 + y.signExtend 16)) a b
   | .subsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 - y.signExtend 16)) a b
 
+
+/-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else
+DEST's ORIGINAL byte numbered (SRC byte i AND 7). NOT `vshufbApply` on zero-extended operands, which indexes with 4 bits
+(D412 §1). -/
+def mmxShufb (d s : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun acc i =>
+    let c := (s >>> (8 * i)).setWidth 8
+    let b : BitVec 8 := if c.getLsbD 7 then 0 else (d >>> (8 * (c &&& 7).toNat)).setWidth 8
+    acc ||| (b.setWidth 64 <<< (8 * i))) 0
+
+/-- ⭐⭐ D412 — MMX PALIGNR (`NP 0F 3A 0F /r ib`) at 64 bits, from the SDM: the 128-bit DEST:SRC (DEST high) shifted right by
+imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16. NOT `valignrApply` on zero-extended operands (D412 §1). -/
+def mmxAlignr (d s : BitVec 64) (imm : BitVec 8) : BitVec 64 :=
+  if imm.toNat ≥ 16 then 0 else ((d ++ s) >>> (8 * imm.toNat)).setWidth 64
+
 /-- ⭐⭐ D404 — THE 64-BIT MEANING OF A PACKED MMX KIND, in one place. For the lane-wise kinds and the low unpacks it is
 the XMM function on zero-extended operands, low 64 bits kept (D404 §1). ⛔ For the high unpacks and the pack that rule
 reads or writes the WRONG HALF, so each has its own placement (D404 §5), and the arithmetic is still `vbinApply`'s:
@@ -1884,6 +1899,15 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- referees that (D411 prediction 3).
   | .mmovmskb dst src =>
       ((s.setReg .d dst (pmovmskbLane ((s.getMm src).setWidth 128))).mmxTouch).setRip nr
+  -- ⭐⭐ D412 — pshufb and palignr at `%mm`: their own 64-bit definitions (D412 §1), DEST read in both.
+  | .mmpshufb dst src => (s.setMm dst (mmxShufb (s.getMm dst) (s.getMm src))).setRip nr
+  | .mmpshufbm dst ea =>
+      let a := ea.addr s nr
+      (s.setMm dst (mmxShufb (s.getMm dst) (s.readMem .q a))).setRip nr
+  | .mmpalignr dst src imm => (s.setMm dst (mmxAlignr (s.getMm dst) (s.getMm src) imm)).setRip nr
+  | .mmpalignrm dst ea imm =>
+      let a := ea.addr s nr
+      (s.setMm dst (mmxAlignr (s.getMm dst) (s.readMem .q a) imm)).setRip nr
   -- ⭐⭐ D411 — movntq: `mmovqst`'s meaning (the non-temporal hint has no architectural effect here).
   | .mmovntq ea src =>
       let a := ea.addr s nr
