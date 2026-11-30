@@ -335,7 +335,9 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D404 d1 adds 38: nineteen packed MMX binary operations, register and memory source.
 -- ⭐ D404 d2 adds 8: the three high unpacks and packuswb.
 -- ⭐ D406 adds 16: the eight MMX shifts by immediate, at an in-range count and at the lane width.
-theorem vector_count_is_1314 : vectorCount = 1314 := by decide
+-- ⭐ D413 adds 59: vir's S3 forms at rbp/rsi/rdi and r8–r15, setcc into the REX byte registers,
+-- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
+theorem vector_count_is_1373 : vectorCount = 1373 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -2148,6 +2150,40 @@ theorem segmentedAddressesLandInAWatchedWindow :
             windows.any (fun w =>
               w.base ≤ a && a + 8 ≤ w.base + BitVec.ofNat 64 w.len))))) = true := by
   decide
+
+/-- ⭐⭐ D413: THE IMPLICIT STACK ADDRESSES. `segmentedAddressesAreCanonical` ranges over the
+explicit Ea operands of `segVectors`, so it could not see an address an instruction computes
+WITHOUT an operand: push, pop, call and ret read or write at rsp, and `leave` pops from rbp.
+D413's first run reached exactly that: two pre-states with a non-canonical rbp, where x86isa
+refused `leaveq` and this model executed it, and the ORACLE went red before any theorem did.
+These are the addresses each stack form touches, read from the state as `step` reads them. -/
+def stackAddrs (i : Instr) (s : Cpu) : List Val :=
+  let sp := s.regs.get .rsp
+  match i.op with
+  | .push sz _ => [sp - BitVec.ofNat 64 sz.bytes]
+  | .pop _ _ => [sp]
+  | .call _ => [sp - 8]
+  | .ret => [sp]
+  | .leave => [s.regs.get .rbp]
+  | _ => []
+
+/-- The forms that touch the stack without naming it. -/
+def touchesStack : Op → Bool
+  | .push .. | .pop .. | .call .. | .ret | .leave => true
+  | _ => false
+
+def stackVectors : List Vec := vectors.filter (fun v => touchesStack v.instr.op)
+
+/-- And there are some, so the sweep below is not vacuous (counted from the AST: push 7, pop 5,
+call 3, ret 1, leave 1). -/
+theorem some_vectors_touch_the_stack : stackVectors.length = 17 := by decide
+
+/-- ⭐⭐ EVERY IMPLICIT STACK ADDRESS IS CANONICAL, over every pre-state, so the departure named
+in `X86/Semantics.lean` (`Ea.addr`'s note) stays unreachable through the stack as well. A state
+that puts a non-canonical value in rsp or rbp turns THIS red before the oracle does. -/
+theorem stackAddressesAreCanonical :
+    (stackVectors.all (fun v =>
+      (preStates 1 8).all (fun s => (stackAddrs v.instr s).all canonical))) = true := by decide
 
 
 /-! ### ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — the packed shifts' own claims

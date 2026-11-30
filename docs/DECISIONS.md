@@ -26694,3 +26694,7 @@ disagreement is a defect in the model, the harness or the front end, filed with 
 - **The tree:** rebased onto D409's head `5d7e2b1` (record 51 precedes 52). There D409's two all-states declarations
   (packsswb, packssdw) diverged at the new states too, and were extended from `List.range 88` to `List.range 91`.
 - Bundled: the `kernel_drift.py` row-87 comment no longer claims its arm tests `_touches` (paper's LOW on #213).
+- **8. `stackAddressesAreCanonical`: HELD both ways.** Green at D413's states; red at that theorem alone with E1's
+  first rbp planted back, while `segmentedAddressesAreCanonical` stayed green. Row 102's arm (A), landed here.
+- `Tests.Coverage`'s two per-batch facts moved, as every vector batch's do: `vector_count_is_1373` and the regenerated
+  run certificate (465 runs). Neither the differential nor preflight builds that module; the default build does.
