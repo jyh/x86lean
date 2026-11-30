@@ -1369,6 +1369,18 @@ P2_FORMS = [
     ("pmulhrsw_mmx",   "pmulhrsw %mm1, %mm0",     "0f380bc1",     "refuses",  "refuses"),
     ("pmaddubsw_mmx",  "pmaddubsw %mm1, %mm0",    "0f3804c1",     "refuses",  "refuses"),
     ("pmulhuw_mmx",    "pmulhuw %mm1, %mm0",      "0fe4c1",       "refuses",  "refuses"),
+    # ⭐ D411 §4 (i) — D408 §1 CLASS (iii), all ten, asked by execution in one act before any of them is refereed (part A's
+    #    three first, and B–D's seven measured once). The catalogue reads `'NIL` for each NP form. Bytes from clang -arch x86_64.
+    ("pabsw_mmx",      "pabsw %mm1, %mm0",        "0f381dc1",     "refuses",  "refuses"),
+    ("pmovmskb_mmx",   "pmovmskb %mm1, %eax",     "0fd7c1",       "refuses",  "refuses"),
+    ("movntq_mmx",     "movntq %mm0, (%rbx)",     "0fe703",       "refuses",  "refuses"),
+    ("pshufb_mmx",     "pshufb %mm1, %mm0",       "0f3800c1",     "refuses",  "refuses"),
+    ("palignr_mmx",    "palignr $3, %mm1, %mm0",  "0f3a0fc103",   "refuses",  "refuses"),
+    ("pinsrw_mmx",     "pinsrw $1, %eax, %mm0",   "0fc4c001",     "refuses",  "refuses"),
+    ("pextrw_mmx",     "pextrw $1, %mm1, %eax",   "0fc5c101",     "refuses",  "refuses"),
+    ("pminub_mmx",     "pminub %mm1, %mm0",       "0fdac1",       "refuses",  "refuses"),
+    ("pmaxub_mmx",     "pmaxub %mm1, %mm0",       "0fdec1",       "refuses",  "refuses"),
+    ("psignw_mmx",     "psignw %mm1, %mm0",       "0f3809c1",     "refuses",  "refuses"),
     # ⭐ THE CONTROLS, one in each direction, in BOTH arms.
     ("CONTROL:mov",    "movl %ecx, (%rbx)",       "890b",         "executes", "executes"),
     ("CONTROL:movnti", "movntil %ecx, (%rbx)",    "0fc30b",       "refuses",  "refuses"),
