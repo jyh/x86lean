@@ -26660,6 +26660,10 @@ at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But
 5. **Census:** claimed rows 504 of 525, machine forms 355 of 374, spelled 379: all unchanged, because every new vector spells a
    row an existing vector already spells. Vectors +59.
 6. **Kernel cost:** no `X86/` module changes; `Tests.Vectors` and `Main` move, and no unit is new.
+   **6′ (amended 2026-11-30 ~15:2x, BEFORE any kernel reading):** `Tests.Coverage` moves too, and 6 did not name it.
+   Nine of its kernel decides walk EVERY pre-state (`(preStates 1 8).all` and `.map`, including
+   `segmentedAddressesAreCanonical`), and `extRegStates` adds 3 states to 88, about +3.4 % of those decides' share. If
+   K1 refuses it, that is a design hint (D409's lesson): scope each decide to the states its claim needs.
 7. **Demand census** (added 2026-11-30 before its run, after predictions 2–4 were read): covered +0, silicon +0,
    total +0 in every corpus, because D413 names no form the census does not already credit; only the
    `census-forms` stamp moves, vectors 1589 → 1648.

@@ -68,7 +68,8 @@ state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any
    banks span indices 1–7 and every skeleton froze REX.R/X/B. `norex` (beside `nopfx`) now tries the bytes with REX's
    operand bits cleared, and the parse still proposes every candidate. Mutant (norex disabled): rc 1, 36 unresolved.
    The 3 left are exempt under existing reasons (movabs; an `%rsp` base forces SIB).
-6. **Kernel cost:** owed to the K1 on katmai, after the two K-cycles already in flight there.
+6. **Kernel cost:** owed to the K1 on katmai, after the two K-cycles already in flight there. Prediction 6 was amended before any reading
+   (6′: `Tests.Coverage` moves too, through nine decides that walk every pre-state).
 7. **Demand census: HELD.** `docs/DEMAND-CENSUS.md.json` is byte-identical to its base's (every column +0), on master
    and again on D409's tree. The `census-forms` stamp moves by the 59: 1589 → 1648 on master (as predicted), 1603 → 1662
    here (sha `7a4f25873b2bedad`). `p2_roster.py --check` CLEAN.
