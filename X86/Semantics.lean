@@ -1873,6 +1873,21 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .mmpshufwm dst ea sel =>
       let a := ea.addr s nr
       (s.setMm dst ((vshufApply .lw ((s.readMem .q a).setWidth 128) sel).setWidth 64)).setRip nr
+  -- ⭐⭐ D411 — pabsw: the XMM pabsw on the zero-extended source, low 64 bits kept (D411 §2). The destination is not read.
+  | .mmabs dst src =>
+      (s.setMm dst ((vabsApply .w ((s.getMm src).setWidth 128)).setWidth 64)).setRip nr
+  | .mmabsm dst ea =>
+      let a := ea.addr s nr
+      (s.setMm dst ((vabsApply .w ((s.readMem .q a).setWidth 128)).setWidth 64)).setRip nr
+  -- ⭐⭐ D411 — pmovmskb at `%mm`: the legacy byte-mask fold on the zero-extended source (D411 §2), a 32-bit GPR write
+  -- (bits 63:32 zeroed). No MMX register is written, so the x87 touch is applied as `mmovqst` applies it; the processor
+  -- referees that (D411 prediction 3).
+  | .mmovmskb dst src =>
+      ((s.setReg .d dst (pmovmskbLane ((s.getMm src).setWidth 128))).mmxTouch).setRip nr
+  -- ⭐⭐ D411 — movntq: `mmovqst`'s meaning (the non-temporal hint has no architectural effect here).
+  | .mmovntq ea src =>
+      let a := ea.addr s nr
+      ((s.writeMem .q a (s.getMm src)).mmxTouch).setRip nr
 
   -- ⭐⭐⭐ THE PACKED SHIFTS (SDM Vol. 2B), all three count shapes.  DEST is
   -- shifted lane-wise by ONE count; "Flags Affected: None".

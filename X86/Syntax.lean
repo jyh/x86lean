@@ -2294,6 +2294,19 @@ inductive Op where
   | mmpshufw (dst src : MmReg) (sel : BitVec 8)
   /-- D407 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
   | mmpshufwm (dst : MmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐⭐ D411 — `pabsw mm, mm/m64` (`NP 0F 38 1D /r`): four words, each its absolute value as an UNSIGNED result. By D411 §2
+  it is `low64 (vabsApply .w (zext src))`: each word lane reads only itself and |0| = 0. Only the word form is taken (D411's
+  demand); `pabsb`/`pabsd` at `%mm` have no constructor. -/
+  | mmabs (dst src : MmReg)
+  /-- D411 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
+  | mmabsm (dst : MmReg) (ea : Ea)
+  /-- ⭐⭐ D411 — `pmovmskb r32/r64, mm` (`NP 0F D7 /r`): the sign bit of each of the source's eight bytes into bits 7:0 of
+  the GPR, the rest zeroed. By D411 §2 it is `pmovmskbLane (zext src)`: a zero-extended byte is non-negative, so bits 15:8
+  are 0. No MMX register is written, so the x87 touch is applied explicitly, as `mmovqst` does. -/
+  | mmovmskb (dst : GPR) (src : MmReg)
+  /-- ⭐⭐ D411 — `movntq m64, mm` (`NP 0F E7 /r`): `mmovqst`'s meaning (the non-temporal hint has no architectural effect
+  here, as for `movnti`, D334); its own constructor so the encoding survives a round trip. -/
+  | mmovntq (ea : Ea) (src : MmReg)
   /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH) and TOP := 0; the MMX registers are kept.
   It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
@@ -2756,6 +2769,10 @@ def opOperands : Op → List Operand
   | .mmshifti .. => []
   | .mmpshufw .. => []
   | .mmpshufwm _ ea _ => [.mem ea]
+  | .mmabs .. => []
+  | .mmabsm _ ea => [.mem ea]
+  | .mmovmskb .. => []   -- as `vmovmsk`: two register files, no address
+  | .mmovntq ea _ => [.mem ea]
   | .emms => []
   | .vmovq .. => []
   | .vmovs .. => []
@@ -2952,6 +2969,8 @@ def Op.anyLocked : Op → Bool
   | .mmshifti .. => false
   | .mmpshufw .. => false
   | .mmpshufwm _ ea _ => ea.lock
+  | .mmabs .. | .mmovmskb .. => false
+  | .mmabsm _ ea | .mmovntq ea _ => ea.lock
   | .emms => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
@@ -3207,6 +3226,9 @@ def Op.mnemonic : Op → String
   | .mmbin k .. | .mmbinm k .. => k.mnemonic
   | .mmshifti op w .. => op.mnemonic w
   | .mmpshufw .. | .mmpshufwm .. => "pshufw"
+  | .mmabs .. | .mmabsm .. => "pabsw"
+  | .mmovmskb .. => "pmovmskb"
+  | .mmovntq .. => "movntq"
   | .emms => "emms"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the

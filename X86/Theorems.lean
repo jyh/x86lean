@@ -866,6 +866,18 @@ theorem mmovqst_touches_x87 (ea : Ea) (m : MmReg) (h : Live s) (hl : ea.lock = f
     (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTop = 0 := by
   simp [step, h, hl, Cpu.mmxTouch, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐⭐ D411 — `movntq` is `mmovqst`'s meaning, stated: the same machine after the step, whatever the state. The
+non-temporal hint has no architectural effect in this model, and this is what stops a refactor giving it one silently. -/
+theorem mmovntq_is_mmovqst (ea : Ea) (m : MmReg) :
+    step ⟨.mmovntq ea m, len⟩ s = step ⟨.mmovqst ea m, len⟩ s := by
+  simp [step, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐⭐ D411 — `pmovmskb` at `%mm` writes no MMX register and STILL leaves the tag word all-valid and TOP at 0, as the
+`movq` store does (D403). The model's side of D411's prediction 3, which the processor referees. -/
+theorem mmovmskb_touches_x87 (r : GPR) (m : MmReg) (h : Live s) :
+    (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTop = 0 := by
+  simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
 /-- ⭐ D357 — `withSimd` leaves the general registers alone whenever its continuation does, on both of
 its branches (the #XM halt and the continuation). -/
 theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, (k t).regs = t.regs) :

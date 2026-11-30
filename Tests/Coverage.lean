@@ -1268,6 +1268,10 @@ def isMemDestVector (v : Vec) : Bool :=
     | .mmbin .. | .mmbinm .. => false
     | .mmshifti .. => false
     | .mmpshufw .. | .mmpshufwm .. => false
+    -- ⭐ D411, in the same commit as the constructors: pabsw writes an MMX register at both shapes, pmovmskb a GPR;
+    -- movntq is a memory destination, as `mmovqst` is.
+    | .mmabs .. | .mmabsm .. | .mmovmskb .. => false
+    | .mmovntq .. => true
     -- ⭐ D410, in the same commit as the constructor: `emms` has no operand at all.
     | .emms => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max
