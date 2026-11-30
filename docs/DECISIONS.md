@@ -26463,8 +26463,9 @@ shifts and class (iii) follow it.
     a profiler path, so the K1b row no longer covered the head. It was withdrawn at `30f6a2f`.
   - **K2** at the head (`9ef34fd → 30f6a2f`, katmai, 2026-11-30 00:05–03:54 PST): ms delta gate CLEAN
     (`Tests.AnchorsMmxSilB` 1290.0 against 3,855; `Tests.CoverageMmx` +200 ms against its 603.5 ms budget) and A′ CLEAN (716,160 registered;
-    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master then moved to `86b718e` by a commit that reads no tree
-    (`check_private_paths.py` only), merged at `7d35085`. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
+    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master had already moved to `86b718e` (#219, merged
+    2026-11-29 13:51Z, about 18 h before K2 began; `check_private_paths.py` only, so it reads no tree), and the branch
+    merged it at `7d35085` while K2 ran. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
     bases). It is the drift ledger row `aa51b04`. The later commits touch docs/ only, an exempt path.
   - CI round 3 at `aa51b04` (run 46414455052) is green. One selftest shard first died on the toolchain download and was re-run.
 - **Found and fixed on the way:**
