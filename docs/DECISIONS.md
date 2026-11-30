@@ -26771,3 +26771,23 @@ About two days, after D410's K-cycle (katmai is serial):
 - (v) K1 → registration → K1b → the runner line → K2.
 The value is 161 instructions (42 % of class (iii)) for no new definition. B follows (121, two definitions). C and D wait for
 their XMM pricing (2,775 + 100).
+
+### 5. RESULTS SO FAR (branch paris/d411-mmx-class-iii; the processor's run and the K-cycle are owed)
+- **Prediction 1 HELD, by execution** (`034b5b8`). All ten class (iii) MMX forms REFUSE on ACL2 x86isa at the pin under both
+  CR4 arms, beside the controls: mov executes and movnti refuses. `oracle_availability --p2` is CLEAN: 282 of 285
+  declarations match, and the three sealed refutations (emms, movmskps, vmovmskps_v) are pre-existing. `docs/P2-ROSTER.md`
+  (`02f3381`): the oracle REFUSES 96 → 106 pairs, +382 instructions, exactly class (iii)'s demand.
+- **The model** (`92daf0d`): four constructors with no new definition, and two theorems.
+  - `mmovntq_is_mmovqst` holds in every state.
+  - `mmovmskb_touches_x87` is the model's side of prediction 3.
+  - axiom_gate is CLEAN over 6,709 declarations.
+- **Prediction 4 HELD as row reach** (`61c5cf7`, `mk_mmxsil_rows.py --set-c --reach`, PASS): (a) pabsw saturating 10/36;
+  (b) pmovmskb's low bit 16/18; (c) pmovmskb keeping bits 63:8 17/18; (d) movntq's store dropped 15/18. Arm (e), the touch,
+  is read by prediction 3's rows, not by these.
+- **The pins** (`Tests.AnchorsMmxSilC`, a NEW unit) hold by `decide` on all 72 SDM-derived rows (built, 755 ms on yukon).
+  Before the run, that is agreement with the SDM rules stated in `mk_mmxsil_rows.py`, not with a processor.
+- **Pre-read under Rosetta** (an emulator, not the referee): set C 72/72, controls 36/36, and the plant reports exactly its
+  row. `mmx87_probe.c` REFUSES under Rosetta (its controls need the touch, which Rosetta does not apply), so prediction 3
+  has only the two CI processors as readers, as for D402 and D410.
+- **Owed:** predictions 2 and 3 (the two-vendor hwprobe run, which a push of hwprobe/ starts); then the three `mmxSilTable`
+  rows and prediction 5's census; then prediction 6 at K1, after D410's K-cycle.
