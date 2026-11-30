@@ -1230,7 +1230,15 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pmulhuw", shapes := "mm,mm · mm,m", note := "four words, bits 31:16 of the unsigned product; the MMX form, refereed by a processor (D408)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMULHUW" }
   , { mnemonic := "emms", shapes := "none", note := "every x87 tag EMPTY (FFFFH) and TOP 0, the MMX registers kept; x86isa's handler stalls, so refereed by a processor (D410)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EMMS" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EMMS" }
+  -- ⭐ D411: three forms that REFUSE on x86isa by execution (D411 §4 (i)), each a reuse of an existing function, refereed by a
+  -- processor (hwprobe 46477548270: AMD EPYC 9V74 and Intel Core i7-8700B, 72 of 72 rows and the x87 touch on both).
+  , { mnemonic := "pabsw", shapes := "mm,mm · mm,m", note := "four words, each its absolute value as an UNSIGNED word (|8000H| = 8000H); the destination is not read; the MMX form, refereed by a processor (D411)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PABSB/PABSW/PABSD/PABSQ" }
+  , { mnemonic := "pmovmskb", shapes := "r,mm", note := "the sign bit of each of the source's eight bytes into bits 7:0 of the GPR, the rest zeroed; the x87 touch applies though no MMX register is written; the MMX form, refereed by a processor (D411)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVMSKB" }
+  , { mnemonic := "movntq", shapes := "m,mm", note := "the quadword stored, `movq m64, mm`'s meaning (the non-temporal hint has no architectural effect here); the x87 touch applies; refereed by a processor (D411)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTQ" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).

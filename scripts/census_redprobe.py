@@ -38,8 +38,8 @@ MUTATIONS = [
     # ⭐⭐ D405: the twin NAME removed, so an `%mm` form of a siliconTable mnemonic keys by the bare name and
     # every set test in `report` files it silicon (the census half's defect, as it stood at record 48).
     ("an MMX twin of a processor-refereed row keys by its bare name and is filed silicon (the D405 name removed)",
-     "        return mm_twin(m) if mm_twin(m) in mmx_twins_of(model) else m",
-     "        return m"),
+     "        if mm_twin(m) in mmx_twins_of(model):\n            return mm_twin(m)\n",  # ⭐ D411: re-anchored
+     ""),
     ("MMX is no longer excluded (the over-claim this class found)",
      r'%[xyz]mm|%mm[0-7]\b|%k[0-7]\b|%st', r'%[xyz]mm|%k[0-7]\b|%st'),
     ("a shipped symlink counts as a second binary",
@@ -170,19 +170,19 @@ MUTATIONS = [
      "    ref = ref if isinstance(ref, Model) and not silicon_of(ref) else frozenset(ref)",
      "    return None"),
     ("the no-pooling reference is the model under test, so a pooled model referees itself",
-     "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),\n"
-     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)",  # ⭐ D405, D407, D409: re-anchored
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),\n"
+     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split)",  # ⭐ D405, D407, D409, D411: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
-     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))",  # ⭐ D407, D409, D410: re-anchored
-     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))"),
+     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411: re-anchored
+     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
     # ⭐ D407 (paper's LOW 1 on #214): the no-pooling reference forgets the processor-refereed MMX section.
     ("the no-pooling reference credits the processor-refereed MMX forms (D407)",
-     "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),",
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),",  # ⭐ D411: re-anchored
      "    return Model(frozenset(names_of(model)) - _si, lockable=lockable_mnemonics(),"),
     # ⭐ D407: a processor-refereed MMX form made a D405 twin — the twin set ignores `mmx_silicon`.
     ("a processor-refereed MMX form is made a differential twin (D407)",
-     "        twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil) | mo) if mmx_twins is None",  # D409: re-anchored
+     "        twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil_all) | mo) if mmx_twins is None",  # D409, D411: re-anchored
      "        twins = (frozenset(mm_twin(m) for m in (frozenset(mmx) & sil) | mo) if mmx_twins is None"),
     # ⭐ D409 (A): an MMX-only mnemonic keeps its BARE name in the differential set, so its XMM form reads as covered.
     ("an MMX-only mnemonic keeps its bare name, crediting its XMM form (D409)",
@@ -208,8 +208,18 @@ MUTATIONS = [
      '            "pext","rorx","movnti"}',
      '            }'),
     ("`miss_by_ext` keys a mapped residue by the printed mnemonic again (`andnl`, not `andn`)",
-     "        key = _r if (_r is not None and form_in_scope(ext)) else m",
+     "        key = roster_mnemonic(_r) if (_r is not None and form_in_scope(ext)) else m",  # ⭐ D411: re-anchored
      "        key = m"),
+    # ⭐⭐ D411: the SPLIT (a processor-refereed MMX row whose mnemonic has a differential XMM row), three ways back.
+    ("the split is dropped: pmovmskb's XMM row is refiled processor-refereed (D411)",
+     "        split = frozenset(mmx_split or ()) & msil_all if msil_all else frozenset(mmx_split or ())",
+     "        split = frozenset()"),
+    ("a split member's %mm spelling maps to its bare name and is credited as the XMM row's (D411)",
+     "        return mm_twin(m) if m in getattr(model, \"mmx_split\", ()) else m",
+     "        return m"),
+    ("the no-pooling reference is not taught the split, so it loses the XMM row (D411)",
+     "    _split = mmx_split_rows(cov) - _si",
+     "    _split = frozenset()"),
 ]
 
 

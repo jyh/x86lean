@@ -88,15 +88,17 @@ Neither reference model executes these NP forms, so no `vectors` entry carries t
 
 def mmxSilMnemonics : List String := mmxSilTable.map (·.mnemonic)
 
-theorem mmx_sil_table_size : mmxSilTable.length = 10 := by decide
+theorem mmx_sil_table_size : mmxSilTable.length = 13 := by decide
 
 theorem mmx_sil_rows_distinct : mmxSilMnemonics.eraseDups.length = mmxSilTable.length := by decide
 
-/-- No D407 row is a differentially tested mnemonic of the main table, or one of D404's or D405's MMX rows: one referee
-per row. -/
+/-- No D407 row is one of D404's or D405's MMX rows: one referee per MMX row. And the main table shares a mnemonic with
+exactly ONE of them, `pmovmskb` (D411): its XMM form is differential (P2 batch 23) and its MMX form is processor-refereed. Two
+rows, two referees, one per row. The census files the MMX form under its own name `mm:pmovmskb`, so the XMM row stays covered.
+Stated as an equation, so a second overlap reds here before the census meets it. -/
 theorem mmx_sil_rows_are_not_differential :
-    (mmxSilMnemonics.all fun m => !(tableP0.any (·.mnemonic == m)) && !(mmxMnemonics.contains m)
-      && !(twinMnemonics.contains m)) = true := by decide
+    (mmxSilMnemonics.all fun m => !(mmxMnemonics.contains m) && !(twinMnemonics.contains m)) = true
+      ∧ mmxSilMnemonics.filter (fun m => tableP0.any (·.mnemonic == m)) = ["pmovmskb"] := by decide
 
 /-- ⭐ D410 — the `emms` anchor: from a TOUCHED state (tag 0, all valid) with TOP 3 and a value in mm0, `emms` gives the all-empty
 tag word and TOP 0, and keeps the register. A touching model reads tag 0 here; a model that kept TOP (x86isa's handler, and
