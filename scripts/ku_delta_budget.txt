@@ -238,3 +238,6 @@ X86.Effects @ku 64389
 Tests.CoverageMmx @ku 809625
 # D407: the NEW unit, the count ku_delta printed on refusing it at K1 (2a32a6ec → 7689392, katmai), copied.
 Tests.AnchorsMmxSil @ku 520925
+# D408: the NEW unit, the count ku_delta printed on refusing it at K1 (bb6ae6b → ae5a7d1, katmai), copied. The same
+# 716,160 was printed by PR #217's own ku-delta job on a GitHub runner (run 46129083415): ku is machine-independent.
+Tests.AnchorsMmxSilB @ku 716160
