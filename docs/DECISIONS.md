@@ -26353,7 +26353,7 @@ Two-to-three days, in this order: (i) the census class (a silicon twin name), re
 through `mmxApply`'s default rule, and `pshufw` as a reuse of `pshuflw` (no new definition); (iii) the probe (`hwprobe/mmxsil_ops.S` + rows + anchors) on the
 runners; (iv) 4 × 2 vectors, six arms; (v) K1, K2, the ledger row, the record. The value: 3,073 instructions (65 % of the residue)
 for no new definition (all four reuse an XMM form), which is about 20× row 89's 151 for similar machinery. The remaining 1,683 are 21 mnemonics with no single
-form above 202.
+form above 202. *(⚠️ 23 mnemonics, not 21: corrected 2026-11-28 by D408, derived from the census JSON. The 1,683 and the 202 stand.)*
 
 ### 5. RESULTS SO FAR (branch paris/d407-mmx-silicon-twins; the record is owed after K1)
 - **Prediction 1 HELD, on silicon.** hwprobe 45614996905: on AMD EPYC 9V74 (ubuntu-latest) and Intel Core i7-8700B
@@ -26387,3 +26387,94 @@ form above 202.
   the a-prime verdict.
 - **No differential record:** D407 adds no vector, so it follows D384/D393/D394 (silicon-refereed waves): the results live here,
   and no `DIFFERENTIAL-P2-BATCH` record or batch narrative is written.
+
+## D408 — The MMX residue after D407, partitioned by referee; the next batch is the five lane-wise reuses, refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Priced from master bb6ae6b's census (`docs/DEMAND-CENSUS.md.json`, unchanged since D407 (v) `7689392`). D407's §4 method:
+`miss_by_ext[m]["MMX (mm)"]` summed over the non-underscore columns gives 4,756 over **27** mnemonics. Less D407's four
+(3,073), the residue is **1,683 over 23 mnemonics**. ⚠️ D407 §4 said "21 mnemonics", and so did STATUS-paris row 91 and the
+11-26 bank. That count was typed, not derived. The 1,683 and the "no single form above 202" were right. Corrected at all
+three copies in the same act.
+
+### 1. THE REFEREE, READ FROM x86isa AT THE PIN, PER MNEMONIC
+`inst-listing.lisp` at the oracle pin (`scripts/oracle_revision.txt`, c8897a34; the vendored file is byte-identical to the
+upstream file at that sha, 733,393 B). The semantic slot of each NO-PREFIX (MMX) entry, read by a script, not by eye. D407's
+four read `'NIL` as their control (PMAXSW :12465, PSADBW :12844, PAVGB :11676, PSHUFW :8033).
+| class | mnemonics (MMX-form demand) | sum |
+|---|---|---:|
+| **(i) `'NIL`, and the XMM row is a model kind that is lane-wise: the reuse** | pminsw 202 (`.minsw`) · pavgw 172 (`.avgw`) · pmulhrsw 104 (`.mulhrsw`) · pmaddubsw 74 (`.maddubsw`) · pmulhuw 2 (`.mulhuw`) | **554** |
+| (ii) x86isa names a handler: a differential batch | packssdw 190 (`X86-PACKSSDW-MMX`) · emms 165 (`X86-EMMS`) · paddusb 158 · paddusw 143 (`X86-PADDUSB/PADDUSW-MMX`) · packsswb 43 · paddsb 36 · psubsb 8 | 743 |
+| (iii) `'NIL`, not a reuse or no model kind yet | pabsw 94 (unary, its own constructor) · palignr 61 and pshufb 60 (**not** reuses: MMX palignr shifts the 128-bit `a:b`, and MMX pshufb indexes with 3 bits where XMM uses 4, so zero-extension changes both) · pinsrw 53 · pmovmskb 40 · movntq 27 · pminub 26 · psignw 13 · pmaxub 6 · pextrw 2 | 382 |
+| (iv) no NO-PREFIX entry at all | pmulhrw 4 (3DNow!, `0F 0F /r B7`; whether a runner processor implements it is CPUID `8000_0001h` EDX bit 31, NOT YET READ, so these 4 have no referee named) | 4 |
+554 + 743 + 382 + 4 = 1,683. ⚠️ A catalogue reading is a hypothesis (D330). *(Measured the same day, a pre-read for the next batch, STATUS-paris row 94 (its script and output are kept in the seat's own record): class (ii)'s six packed forms EXECUTE at 88 of 88 pre-states, but **emms STALLS at 88 of 88** (RIP never advances; D177 recorded the same in `oracle_availability`), so emms is not differential and class (ii)'s differential part is 578. The catalogue's `X86-EMMS` names a handler that does not complete.)* Class (ii)'s handlers are measured by execution
+(`scripts/oracle_availability.py`) before that batch fixes a referee, and class (i)'s `'NIL` before this one does.
+
+### 2. THE CLAIM, PER MEMBER: MMX(a, b) = low64(XMM(zext a, zext b))
+All five are `vlanes 16 f a b` in `vbinApply` (X86/Semantics.lean). Each 16-bit lane reads only its own bits, and no lane
+crosses bit 63, so `mmxApply`'s default rule is exact. This is D404 §1's argument, and it is how D407 took `.maxsw`, `.sadbw` and
+`.avgb`. pmaddubsw pairs two bytes inside one word lane, so it is lane-wise at 16. All five XMM rows are already `siliconTable`
+members (pminsw D373, pavgw D384, pmulhrsw, pmaddubsw D335, pmulhuw). The model change is five kinds added to
+`VBinKind.mmxTaken`, with no new definition.
+
+### 3. PREDICTIONS
+1. **Silicon:** the model agrees with both runner processors on every anchor row of the five, register and memory source; 0
+   disagreements. I will not name the processors before the run (D407's prediction named the 7763 and drew a 9V74).
+2. **Arms, each must disagree on at least one row (`--reach`):** (a) pminsw UNSIGNED; (b) pavgw rounding down; (c) pmulhrsw
+   truncating (`(x·y) >> 15`, no rounding bit); (d) pmaddubsw with the operand roles swapped (DEST signed, SRC unsigned);
+   (e) pmaddubsw wrapping instead of saturating; (f) pmulhuw signed (pmulhw's rule). The x87 touch is `setMm`'s and decided by
+   D403, so as in D407 it is a LIMIT here, not an arm.
+3. **Census:** no census code change; the five rows join `mmxSilTable` under D407's section title, which
+   `MMX_SILICON_SECTION` already files as class (b). Movement: covered +0, silicon +554 (x264 244, ffmpeg 305, vpx 5), total
+   +0. The `MMX (mm)` field stays 4,756 (D407 §5, prediction 3: it counts processor-refereed forms too). The residue becomes
+   1,683 − 554 = 1,129 only as the difference of two measured moves.
+4. **Kernel cost:** a NEW anchors unit, `Tests.AnchorsMmxSilB`, refused at K1 on both arms as designed and then registered (the
+   D405 §6 path, which D407 took). The wave pattern here is one unit per wave (AnchorsVexSil to F). ~180 more rows inside
+   `Tests.AnchorsMmxSil` (144 rows read 952 ms on katmai) would more than double a unit whose relative allowance is the 23.3 %
+   default, so K1 would refuse that too and the remedy would be to widen a ceiling from the thing it checks. `Tests.CoverageMmx`
+   grows by five rows and reads ok at K1 (D407: +240 ms for four). If it does not, that is a finding.
+
+### 4. PRICE
+About two days, mostly katmai and CI: (i) `mmxTaken` + five `mmxSilTable` rows; (ii) `mk_mmxsil_rows.py` with five more
+mnemonics and the six wrong rules, the probe's dispatch, a `--set-b` selector so D407's rows and anchors stay byte-identical,
+and the B anchors; (iii) one hwprobe run on the runners with its plant; (iv) K1 → registration → K1b → the PR's runner-pool line →
+K2 at the PR head (the bank's ~12 h of katmai and two CI rounds for a new unit). The value is 554 instructions (33 % of the
+residue) for no new definition. Class (ii) is next (743, with new kinds and EMMS's tag-word write). STATUS row 89's 151 count
+shifts and class (iii) follow it.
+
+### 5. RESULTS (branch paris/d408-mmx-silicon-reuse, PR #217)
+- **Prediction 1 HELD, on silicon.** hwprobe 46127213353 (success at `22c909c`): on AMD EPYC 7763 (ubuntu-latest) and Intel
+  Core i7-8700B (macos-15-intel), `VERDICT rule: 180 of 180 rows agree (controls 36/36)`. The plant reports exactly one row,
+  `pavgw_rr_edge0`, on both legs. `mmxsil_probe.c` and `mk_mmxsil_rows.py` are byte-identical between `22c909c` and the PR head.
+- **Prediction 2 HELD as row reach** (`mk_mmxsil_rows.py --set-b --reach`, PASS): (a) pminsw unsigned 30/36; (b) pavgw rounding
+  down 28/36; (c) pmulhrsw truncating 26/36; (d) pmaddubsw roles swapped 32/36; (e) pmaddubsw wrapping 8/36; (f) pmulhuw
+  signed 30/36. As in D407, the x87 touch is a LIMIT here and not an arm: the rows read %mm0/%mm1/m64/RIP only.
+- **Prediction 3 HELD exactly, with no census code change.** Covered +0, silicon +554 (ffmpeg 305, x264 244, vpx 5), total +0.
+  The `MMX (mm)` field stays 4,756. The residue is 1,683 − 554 = 1,129 only as the difference of two measured moves.
+- **Prediction 4 HELD.** K1 (katmai, `bb6ae6b → ae5a7d1`, `--repeats 6`, both arms) refused ONLY the NEW unit
+  `Tests.AnchorsMmxSilB`, as designed: 1285.0 ms and 716,160 ku. The ku figure is the same count the PR's ku-delta job printed on
+  a GitHub runner. The other 62 units read ok, and `Tests.CoverageMmx` read +200 ms against its 604.6 ms budget. The printed
+  lines were copied into the registries at `b90265e`: 3,855 ms @on katmai (1285.0 × 3) and 716,160 ku.
+- **The K-cycle, D407's path.**
+  - **K1b** (`e76b6f9 → 9a03b4c`, both arms): ms delta gate CLEAN (1285.0 against 3,855) and A′ CLEAN. Its ledger row is
+    `a1997d5`. Condition: another job shared katmai for about 25 minutes of the run (load 9.91). Base and head passes
+    interleave, and the verdict read CLEAN.
+  - **The runner line.** #217's kernel-delta (run 46172571630, head `f8ab0cd`) refused exactly the NEW unit on a GitHub runner
+    (2230.0 ms) and printed `Tests.AnchorsMmxSilB 6690 @on runner-pool`, which was copied at `6cc0fd7`. `kernel_ceilings.txt` is
+    a profiler path, so the K1b row no longer covered the head. It was withdrawn at `30f6a2f`.
+  - **K2** at the head (`9ef34fd → 30f6a2f`, katmai, 2026-11-30 00:05–03:54 PST): ms delta gate CLEAN
+    (`Tests.AnchorsMmxSilB` 1290.0 against 3,855; `Tests.CoverageMmx` +200 ms against its 603.5 ms budget) and A′ CLEAN (716,160 registered;
+    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master then moved to `86b718e` by a commit that reads no tree
+    (`check_private_paths.py` only), merged at `7d35085`. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
+    bases). It is the drift ledger row `aa51b04`. The later commits touch docs/ only, an exempt path.
+  - CI round 3 at `aa51b04` (run 46414455052) is green. One selftest shard first died on the toolchain download and was re-run.
+- **Found and fixed on the way:**
+  - `mk_mmxsil_anchors.py --check` ran nowhere: it was in neither `ci.yml` nor `preflight.sh`. It now has a 5-arm `--selftest`,
+    and both arms are wired for both sets.
+  - `demand_census --selftest` used pmulhuw at `%mm` as its "unmapped" fixture, which this batch maps. It now uses pshufb,
+    which is not a reuse. Red backwards: the old fixture fails 1 arm.
+  - By execution (`ae5a7d1`), eight MMX forms join `oracle_availability`'s measured table, and all eight REFUSE on ACL2 x86isa
+    at the pin under both CR4 arms. The eight are D407's pmaxsw, psadbw and pavgb (pshufw already had its own row) and these
+    five. `docs/P2-ROSTER.md` was regenerated (REFUSES 88 → 96).
+  - D407 §4's "21 mnemonics" is corrected to 23 in place.
+- **No differential record:** D408 adds no vector, so as in D407 the results live here, and no `DIFFERENTIAL-P2-BATCH` record is
+  written.

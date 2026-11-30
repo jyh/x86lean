@@ -2321,7 +2321,7 @@ def selftest():
         _h = _sh("git", "rev-parse", "HEAD").stdout.strip()
         _ch = _changed_paths(_b, _h, repo=_d)
         ok("X86/Basic.lean" in _ch and _touches(_b, _h, ["X86/Basic.lean"], repo=_d),
-           "a `.lean` RENAMED to a docs path stays in `_changed_paths` and `_touches` (row 87, --no-renames)",
+           "a `.lean` RENAMED to a docs path stays in `_changed_paths` (row 87, --no-renames)",
            plant="rename hides .lean")
     finally:
         _shu.rmtree(_d, ignore_errors=True)
