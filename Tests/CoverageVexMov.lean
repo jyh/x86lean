@@ -61,7 +61,9 @@ theorem vexload_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Na
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : alignedVex false (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vex (.vexload k d ea), len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+  -- ⭐ D421: a store-only kind (aligned) halts at the store-only gate first; the claim holds of it too.
+  revert hk
+  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
@@ -73,7 +75,9 @@ theorem vexload256_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (len :
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : alignedVex true (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vex (.vexload256 k d ea), len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+  -- ⭐ D421: a store-only kind (aligned) halts at the store-only gate first; the claim holds of it too.
+  revert hk
+  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore256_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
@@ -86,8 +90,10 @@ theorem vexstore256_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (len 
 theorem vexload_unaligned_kind_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
     (step ⟨.vex (.vexload k d ea), len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        VexOp.anyLocked, Op.lockable]
+  -- ⭐ D421: every unaligned kind is a load kind, so the store-only gate never fires here.
+  revert hk
+  cases k <;> simp [step, h, hl, Cpu.setXmmVex128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+        VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore_unaligned_kind_runs (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
@@ -98,8 +104,9 @@ theorem vexstore_unaligned_kind_runs (k : VMovKind) (r : XmmReg) (ea : Ea) (len 
 theorem vexload256_unaligned_kind_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
     (step ⟨.vex (.vexload256 k d ea), len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.setYmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        VexOp.anyLocked, Op.lockable]
+  revert hk
+  cases k <;> simp [step, h, hl, Cpu.setYmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+        VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore256_unaligned_kind_runs (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
@@ -115,10 +122,10 @@ theorem alignedVex_0x2010 : alignedVex false 0x2010 = true ∧ alignedVex true 0
 /-- At an address aligned to 16, an aligned kind's VEX.128 load RUNS. With `vexload256_unaligned_faults` at
 0x2010 (`alignedVex_0x2010`), this is the pair that says the VEX.256 rule is 32 and not 16. -/
 theorem vexload_aligned16_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
-    (hl : ea.lock = false)
+    (hl : ea.lock = false) (hs : k.storeOnly = false)
     (hA : alignedVex false (ea.addr s (s.rip + BitVec.ofNat 64 len)) = true) :
     (step ⟨.vex (.vexload k d ea), len⟩ s).stopped = false := by
-  simp [step, h, hl, hA, Cpu.setXmmVex128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+  simp [step, h, hl, hs, hA, Cpu.setXmmVex128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
         VexOp.anyLocked, Op.lockable]
 
 end X86.Tests.CoverageVexMov

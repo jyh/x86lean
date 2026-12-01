@@ -174,7 +174,11 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic,
       -- D420: PHADDW/PHADDD at xmm, then their VEX twins, one row per mnemonic.
       (Op.vbin .haddw .x0 .x1).mnemonic, (Op.vbin .haddd .x0 .x1).mnemonic,
-      (Op.vex (.vexbin .haddw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .haddd .x3 .x1 .x2)).mnemonic] := by decide
+      (Op.vex (.vexbin .haddw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .haddd .x3 .x1 .x2)).mnemonic,
+      -- D421: the non-temporal stores, legacy then VEX, one row per mnemonic.
+      (Op.vstore .ntdq { base := some .rbx } .x1).mnemonic, (Op.vstore .ntps { base := some .rbx } .x1).mnemonic,
+      (Op.vex (.vexstore .ntdq { base := some .rbx } .x1)).mnemonic,
+      (Op.vex (.vexstore .ntps { base := some .rbx } .x1)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -226,7 +230,8 @@ theorem kind_mnemonics_are_named_or_declared :
       ++ RepPrefix.all.map RepPrefix.mnemonic
       ++ MulDivKind.all.map MulDivKind.mnemonic
       ++ DShiftKind.all.map DShiftKind.mnemonic).all (fun m =>
-        rosterP0.contains m || declaredUnclaimedKindMnemonics.contains m)) = true := by
+        rosterP0.contains m || siliconTable.any (·.mnemonic == m)
+          || declaredUnclaimedKindMnemonics.contains m)) = true := by
   decide
 
 /-- ⭐ AND THE DECLARED LIST IS EXACTLY THE UNCLAIMED ONES — gated for ORPHANS in
@@ -383,8 +388,11 @@ PROSE (D65). It is cheap to state as a theorem over both flag values and every
 register pair, so it is stated. On the day the memory forms land, this theorem
 is the one that must GAIN a hypothesis — and it will fail loudly rather than
 quietly licence a wrong `movdqa`. -/
-theorem vmov_kind_irrelevant (k k' : VMovKind) (d s' : XmmReg) (n : Nat) (c : Cpu) :
-    step ⟨.vmov k d s', n⟩ c = step ⟨.vmov k' d s', n⟩ c := rfl
+theorem vmov_kind_irrelevant (k k' : VMovKind) (d s' : XmmReg) (n : Nat) (c : Cpu)
+    (hk : k.storeOnly = false) (hk' : k'.storeOnly = false) :
+    step ⟨.vmov k d s', n⟩ c = step ⟨.vmov k' d s', n⟩ c := by
+  -- ⭐ D421: over the kinds that HAVE a register form; the store-only two halt there (`step_vmov_store_only`).
+  simp [step, hk, hk']
 
 /-- ⭐⭐ THE ENUMERATION IS COMPLETE BY CONSTRUCTION. `cases` is exhaustive, so a
 new `VMovKind` constructor makes THIS fail to compile — which is what lets the
@@ -446,9 +454,15 @@ theorem quad_store_spelling_is_inert (h : VHalf) (k k' : VQuadKind)
   cases h <;> rfl
 
 theorem vmov_alignment_is_by_kind :
-    (VMovKind.all.filter VMovKind.aligned == [.dqa, .aps, .apd]
+    (VMovKind.all.filter VMovKind.aligned == [.dqa, .aps, .apd, .ntdq, .ntps]
      && VMovKind.all.filter (fun k => !k.aligned) == [.dqu, .ups, .upd]
-     && VMovKind.all.length == 6) = true := by decide
+     && VMovKind.all.length == 8) = true := by decide
+
+/-- ⭐ D421 — THE STORE-ONLY PARTITION, over the type (`vmov_kinds_are_all_listed`): exactly `movntdq` and `movntps` are
+store-only, and every store-only kind is aligned, so the unaligned kinds are all load-and-store kinds. -/
+theorem vmov_store_only_is_by_kind :
+    (VMovKind.all.filter VMovKind.storeOnly == [.ntdq, .ntps]
+     && (VMovKind.all.filter VMovKind.storeOnly).all VMovKind.aligned) = true := by decide
 
 /-! ### ⛔ THE PRODUCT THAT WAS GROWING, AND WHAT IT ACTUALLY WAS
 

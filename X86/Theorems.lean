@@ -685,11 +685,16 @@ loudly. -/
 /-- Any of the four 128-bit moves between registers: XMM and RIP move, and
 NOTHING ELSE.  ⭐ STATED OVER THE KIND rather than over each mnemonic, which is
 what makes `vmov_kind_irrelevant` a corollary rather than a second proof. -/
-theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
     step ⟨.vmov k d s', len⟩ s =
       { s with xmm := s.xmm.set d (s.getXmm s'),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
+  simp [step, h, hs, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
+
+/-- ⭐ D421 — THE STORE-ONLY GATE, stated: `movntdq`/`movntps` between registers HALT (no such form exists). -/
+theorem step_vmov_store_only (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = true) :
+    (step ⟨.vmov k d s', len⟩ s).stopped = true := by
+  simp [step, h, hs, Cpu.halt, Cpu.stopped]
 
 /-- The packed binary operations: DEST := DEST op SRC, in XMM only.
 ⚠️ D266: every kind but `minps`/`maxps`, which also raise MXCSR flags (below). -/
@@ -741,9 +746,9 @@ rather than assumed. -/
       <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
-@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
     (step ⟨.vmov k d s', len⟩ s).flags = s.flags := by
-  rw [step_vmov k d s' h]
+  rw [step_vmov k d s' h hs]
 
 /-! ### ⭐⭐⭐ MOVD / MOVQ across the register files — P2 vector wave, batch 5 -/
 
@@ -924,13 +929,14 @@ None"), stated for the same reason `step_vbin_flags` is. -/
 
 /-- An ALIGNED vector load: XMM and RIP move, nothing else. -/
 theorem step_vload_aligned (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s)
-    (hl : ea.lock = false)
+    (hl : ea.lock = false) (hs : k.storeOnly = false)
     (hA : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = true) :
     step ⟨.vload k d ea, len⟩ s =
       { s with xmm := s.xmm.set d (s.readMem128 (ea.addr s (s.rip + BitVec.ofNat 64 len))),
                rip := s.rip + BitVec.ofNat 64 len } := by
+  revert hs
   cases k <;> simp [step, h, hl, hA, Cpu.setXmm, Cpu.setRip, Op.lockIllegal,
-                    Op.anyLocked, Op.lockable, VMovKind.aligned]
+                    Op.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 /-- ⭐⭐ AN UNALIGNED `movdqa` FAULTS — the rule that makes `aligned` mean
 something, stated where a kernel can check it.
@@ -963,8 +969,10 @@ theorem vload_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vload k d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+  -- ⭐ D421: a store-only kind (aligned) halts one test earlier, at the store-only gate; the claim holds of it too.
+  revert hk
+  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+        Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vstore_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
@@ -979,8 +987,10 @@ the address being rejected by something else. -/
 theorem vload_unaligned_movdqu_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
     (step ⟨.vload k d ea, len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.setXmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal,
-        Op.anyLocked, Op.lockable]
+  -- ⭐ D421: every unaligned kind is a load kind (the store-only kinds are aligned), so the gate never fires here.
+  revert hk
+  cases k <;> simp [step, h, hl, Cpu.setXmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal,
+        Op.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 /-- ⭐ AND NO PACKED FORM TOUCHES A GENERAL-PURPOSE REGISTER OR MEMORY — the
 frame, stated in the direction a downstream proof needs it. -/

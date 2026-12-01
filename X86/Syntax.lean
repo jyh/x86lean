@@ -189,6 +189,12 @@ inductive VMovKind where
   | apd
   /-- ⭐ P2 BATCH 35 — `movupd` — `66 0f 10` / `66 0f 11`. Unaligned permitted. -/
   | upd
+  /-- ⭐ D421 — `movntdq` — `66 0f e7`, a STORE ONLY (ModRM.mod = 11 is #UD, and no opcode loads under the name).
+  Aligned. The non-temporal hint and its weak ordering are not state here (`movnti`'s and `movntdqa`'s reading).
+  Refereed by silicon (`mk_vexsils_rows.py`); `VMovKind.storeOnly` refuses its register and load forms. -/
+  | ntdq
+  /-- ⭐ D421 — `movntps` — `0f 2b`, a STORE ONLY, as `ntdq`. Aligned. -/
+  | ntps
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐⭐ P2 BATCH 22 — the PREFETCH locality hint (SDM Vol. 2B, PREFETCHh).
@@ -222,13 +228,22 @@ def PrefetchHint.mnemonic : PrefetchHint → String
 /-- Whether this mnemonic requires a 16-byte-aligned memory operand (SDM Vol. 2B,
 MOVDQA / MOVAPS: #GP(0) otherwise). ⚠️ DERIVED, never stored beside the kind. -/
 def VMovKind.aligned : VMovKind → Bool
-  | .dqa | .aps | .apd => true
+  | .dqa | .aps | .apd | .ntdq | .ntps => true
   | .dqu | .ups | .upd => false
+
+/-- ⭐ D421 — THE KINDS WITH NO REGISTER AND NO LOAD FORM: MOVNTDQ and MOVNTPS exist only as stores (SDM Vol. 2B). `step`
+and `stepVex` REFUSE them (`illegalOperands`) at `vmov`, `vload`, `vexmov`, `vexmov256`, `vexload` and `vexload256`, as
+`VBinKind.xmmTaken` refuses a kind at `%xmm`: the AST can spell those forms, and the model gives them no meaning. Written
+EXHAUSTIVELY, so a new kind is a missing case here rather than a silent `false`. -/
+def VMovKind.storeOnly : VMovKind → Bool
+  | .ntdq | .ntps => true
+  | .dqa | .dqu | .aps | .ups | .apd | .upd => false
 
 /-- The mnemonic a disassembler prints for this kind. -/
 def VMovKind.mnemonic : VMovKind → String
   | .dqa => "movdqa" | .dqu => "movdqu" | .aps => "movaps" | .ups => "movups"
   | .apd => "movapd" | .upd => "movupd"
+  | .ntdq => "movntdq" | .ntps => "movntps"
 
 /-- ⭐⭐ P2 BATCH 35 — EVERY KIND, so a claim about the alignment rule can be made
 about the TYPE rather than about a list of literals someone remembered to update.
@@ -244,7 +259,7 @@ below, whose `cases` is exhaustive by construction, the enumeration now cannot
 fall behind the type: a seventh kind fails to compile rather than passing
 unmentioned.  [[feedback-a-declared-list-inherits-its-default]]
 [[feedback-a-citation-is-an-ungated-claim]] -/
-def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd]
+def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd, .ntdq, .ntps]
 
 /-- ⭐⭐ P2 BATCH 36 — WHICH QUADWORD OF THE DESTINATION A HALF-MOVE WRITES.
 

@@ -1796,6 +1796,15 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
   , { mnemonic := "vphaddd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDD's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
+  -- ⭐ D421: the non-temporal stores, refereed by silicon (hwprobe `vexsils`, `mk_vexsils_rows.py`).
+  , { mnemonic := "movntdq", shapes := "m,x", note := "legacy SSE2, store only: the 16 bytes of xmm to m128; m128 16-byte aligned, else #GP(0); the non-temporal hint is not state · x86isa refuses it (D421)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTDQ" }
+  , { mnemonic := "movntps", shapes := "m,x", note := "legacy SSE, store only: movntdq's store at 0F 2B; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D421)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTPS" }
+  , { mnemonic := "vmovntdq", shapes := "m,x", note := "VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTDQ" }
+  , { mnemonic := "vmovntps", shapes := "m,x", note := "VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTPS" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

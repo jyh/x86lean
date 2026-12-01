@@ -118,6 +118,9 @@ if python3 hwprobe/mk_simda_anchors.py --set-f --check >/dev/null 2>&1; then pri
 else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-f --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilr_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilr_anchors --check\n"; rc=1; fi
+# D421: the non-temporal stores (set S, its own unit).
+if python3 hwprobe/mk_vexsils_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsils_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsils_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

@@ -1196,8 +1196,10 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- form's 128-bit value and writes it through `setXmmVex128`, which zeroes bits
   -- 255:128 of the destination's YMM register (SDM Vol. 1 §14.1.2).  That setter is
   -- the whole difference from the legacy arm, by construction.
-  | .vexmov _ dst src =>
-      (s.setXmmVex128 dst (s.getXmm src)).setRip nr
+  -- ⭐ D421: a store-only kind has no register form (`VMovKind.storeOnly`), at either length.
+  | .vexmov k dst src =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      else (s.setXmmVex128 dst (s.getXmm src)).setRip nr
   | .vexddup dst src =>
       let lo := ((s.getXmm src).setWidth 64).setWidth 128
       (s.setXmmVex128 dst ((lo <<< 64) ||| lo)).setRip nr
@@ -1232,8 +1234,9 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
   -- function as the low one is the lane rule, by construction.
-  | .vexmov256 _ dst src =>
-      (s.setYmm dst (s.getXmm src) (s.getYmmHi src)).setRip nr
+  | .vexmov256 k dst src =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      else (s.setYmm dst (s.getXmm src) (s.getYmmHi src)).setRip nr
   | .vexddup256 dst src =>
       let dup := fun (x : BitVec 128) => let lo := (x.setWidth 64).setWidth 128; (lo <<< 64) ||| lo
       (s.setYmm dst (dup (s.getXmm src)) (dup (s.getYmmHi src))).setRip nr
@@ -1324,6 +1327,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let dup := fun (q : BitVec 64) => let lo := q.setWidth 128; (lo <<< 64) ||| lo
       (s.setYmm dst (dup (s.readMem .q a)) (dup (s.readMem .q (a + 16)))).setRip nr
   | .vexload k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !alignedVex false a then
         s.halt (.byDesign "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))")
@@ -1334,6 +1338,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
         s.halt (.byDesign "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))")
       else (s.writeMem128 a (s.getXmm src)).setRip nr
   | .vexload256 k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !alignedVex true a then
         s.halt (.byDesign "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))")
@@ -1490,8 +1495,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- to (SDM Vol. 2B, MOVDQA: the alignment requirement is stated of a MEMORY
   -- operand).  This is a claim about the architecture, so it is a theorem —
   -- `vmov_aligned_irrelevant` — and not this comment.
-  | .vmov _ dst src =>
-      (s.setXmm dst (s.getXmm src)).setRip nr
+  -- ⭐ D421: a store-only kind (`movntdq`, `movntps`) has no register form, so it halts (`VMovKind.storeOnly`).
+  | .vmov k dst src =>
+      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no register form")
+      else (s.setXmm dst (s.getXmm src)).setRip nr
 
   -- PADD* / PSUB* / PXOR / PAND / POR (SDM Vol. 2B).  DEST := DEST op SRC, and
   -- "Flags Affected: None" — the flags are not read and not written.
@@ -1517,6 +1524,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- differ, and it is the address the machine actually accesses that hardware
   -- checks.
   | .vload k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !aligned16 a then
         s.halt (.byDesign "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))")
