@@ -110,6 +110,9 @@ else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-c --check\n"; rc=1; fi
 # D414: part C at xmm (set D, its own unit).
 if python3 hwprobe/mk_simda_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-d --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-d --check\n"; rc=1; fi
+# D419: D409's five at xmm (set E, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-e --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

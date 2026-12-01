@@ -4993,19 +4993,15 @@ def mmxTwinVectors : List Vec :=
   , { id := "mmx_psubsb_rm", mnemonic := "psubsb", asm := "psubsb (%rbx), %mm2"
     , bytes := "0fe813", instr := ⟨.mmbinm .subsb .m2 { base := some .rbx }, 3⟩ } ]
 
-/-- ⭐ D409 — THE XMM GATE'S VECTORS: the `66 0F` forms of two MMX-only kinds, which x86isa refuses (inst-listing `'NIL`)
-and the model refuses (`VBinKind.xmmTaken`), so every case is a refusal both sides agree on. They exist so that the gate is
-an ARM (`wrongXmmGateComputes` must be caught on them); they are not coverage, and no table row names them. -/
-def xmmGateVectors : List Vec :=
-  [ { id := "xmm_paddusb_gate_rr", mnemonic := "paddusb", asm := "paddusb %xmm1, %xmm0"
-    , bytes := "660fdcc1", instr := ⟨.vbin .addusb .x0 .x1, 4⟩ }
-  , { id := "xmm_packsswb_gate_rm", mnemonic := "packsswb", asm := "packsswb (%rbx), %xmm2"
-    , bytes := "660f6313", instr := ⟨.vbinm .packsswb .x2 { base := some .rbx }, 4⟩ } ]
+/-! ⭐ D409's `xmmGateVectors` (`paddusb %xmm1, %xmm0` and `packsswb (%rbx), %xmm2`, both refused by x86isa and by the
+model) were RETIRED at D419 §8: D419 gave both kinds an XMM meaning on a processor's word, so the model now computes them
+while x86isa still refuses, and "a refusal both sides agree on" was no longer true of either case. No kind is refused at
+`%xmm` today (`VBinKind.xmmTaken` is exhaustive), so the gate has no member to arm a vector with. -/
 
 /-- Every differential vector: the main table's, then the VEX twins', then their VEX.256 twins', then the VEX memory twins' (V9a), then the VEX move memory forms' (V9b). What `emit`, `emit-acl2`
 and the encoding checks walk. -/
 def allVectors : List Vec := vectors ++ vexVectors ++ vex256Vectors ++ vexMemVectors ++ vexMovVectors
-  ++ mmxTwinVectors ++ xmmGateVectors
+  ++ mmxTwinVectors
 
 /-! ## Pre-states: adversarial first, then pseudo-random
 

@@ -4499,21 +4499,10 @@ def wrongMmxPackSwapped (i : Instr) (s : Cpu) : Cpu :=
       if pack k then (s.setMm dst (mmxApply k (s.readMem .q (ea.addr s nr)) (s.getMm dst))).setRip nr else step i s
   | _ => step i s
 
-/-- ⭐ D409 ARM — THE XMM GATE REMOVED: an XMM form of a kind `xmmTaken` does not name computes `vbinApply` (the model before
-D409) instead of refusing. x86isa refuses those forms, and `xmmGateVectors` carry two of them. -/
-def wrongXmmGateComputes (i : Instr) (s : Cpu) : Cpu :=
-  let nr := s.rip + BitVec.ofNat 64 i.len
-  match i.op with
-  | .vbin k dst src =>
-      if k.xmmTaken then step i s
-      else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
-  | .vbinm k dst ea =>
-      if k.xmmTaken then step i s
-      else
-        let a := ea.addr s nr
-        if !aligned16 a then step i s
-        else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.readMem128 a))).setRip nr
-  | _ => step i s
+/-! ⭐ D409's ARM `wrongXmmGateComputes` (an XMM form of a kind `xmmTaken` does not name computes instead of refusing) was
+RETIRED at D419 §8 with the gate vectors it was caught on: D419 named the last five kinds, so `xmmTaken` holds of every kind
+and the arm is EQUAL to the model on every input, an arm that cannot fire. The gate itself stays (`xmmTaken` exhaustive, so a
+new kind is a missing case until its author decides), and so does its theorem (`step_vbin_not_xmm_taken`). -/
 
 /-- ⭐⭐ D406 ARM (a) — an MMX shift by immediate that takes its count MODULO the lane width instead of saturating. -/
 def wrongMmxShiftModulo (i : Instr) (s : Cpu) : Cpu :=
@@ -5250,7 +5239,6 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   -- above were widened to paddus* and the two signed packs).
   , ("MMX paddsb/psubsb saturate unsigned", wrongMmxSignedSatUnsigned, "mm0")
   , ("an MMX signed pack swaps its operands' roles", wrongMmxPackSwapped, "mm0")
-  , ("an XMM form of an MMX-only kind computes instead of refusing (the XMM gate)", wrongXmmGateComputes, "refused")
   -- ⭐⭐ D406 — the MMX shifts by immediate (D406 §3 prediction 2).
   , ("an MMX shift by immediate takes its count modulo the lane width", wrongMmxShiftModulo, "mm0")
   , ("MMX psra fills zeros", wrongMmxSraZeroFill, "mm0")
@@ -6386,7 +6374,8 @@ theorem (D405 §6).\n\n"
       -- ⭐⭐ D405: the MMX twins of processor-refereed rows, published BETWEEN the processor section and the VEX one, so
       -- the census's processor-section reader sees them (they are silicon mnemonics) and its VEX reader does not.
       -- ⭐ D409: the twins with NO processor row, DERIVED from the two tables (never typed): their XMM forms are refused by
-      -- the reference model and by this one (`VBinKind.xmmTaken`), so no XMM row exists anywhere.
+      -- the reference model and by this one (`VBinKind.xmmTaken`), so no XMM row exists anywhere. ⭐ D419 gave D409's five
+      -- their processor rows, so the list is empty today and the sentence is not printed.
       let noXmmRows := (mmxTwinTable.filter fun r => !(siliconTable.any (·.mnemonic == r.mnemonic))).map (·.mnemonic)
       let noXmm := if noXmmRows.isEmpty then "" else
         toString noXmmRows.length ++ " (" ++ ", ".intercalate (noXmmRows.map (fun m => "`" ++ m ++ "`")) ++ ", D409) have \

@@ -650,6 +650,10 @@ jobs:
           python3 hwprobe/mk_simda_rows.py --set-d --reach
           python3 hwprobe/mk_simda_anchors.py --set-d --selftest
           python3 hwprobe/mk_simda_anchors.py --set-d --check
+          # D419: D409's five at xmm, set E (mk_simda_rows.py --set-e), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-e --reach
+          python3 hwprobe/mk_simda_anchors.py --set-e --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-e --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

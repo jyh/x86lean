@@ -20,6 +20,7 @@ import Tests.AnchorsShufN
 import Tests.AnchorsSimd
 import Tests.AnchorsSimdB
 import Tests.AnchorsSimdD
+import Tests.AnchorsSimdE
 import Tests.AnchorsSha
 import Tests.AnchorsAes
 import Tests.AnchorsVexSil

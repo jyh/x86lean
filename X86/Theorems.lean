@@ -700,8 +700,9 @@ theorem step_vbin (k : VBinKind) (d s' : XmmReg) (h : Live s) (hk : k.isMinMax =
                rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, hk, hx, vbinFlags, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
 
-/-- ⭐ D409 — THE XMM GATE, stated: a kind `xmmTaken` does not name (D409's five, whose `66 0F` forms x86isa refuses)
-HALTS at `%xmm`, at both operand shapes, instead of computing `vbinApply`. -/
+/-- ⭐ D409 — THE XMM GATE, stated: a kind `xmmTaken` does not name HALTS at `%xmm`, at both operand shapes, instead of
+computing `vbinApply`. D409's five were its members until D419 named them; today no kind is, and the theorem stays stated
+for the kind a later batch adds without an XMM referee (`xmmTaken` is exhaustive, so that author must decide). -/
 theorem step_vbin_not_xmm_taken (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = false) :
     (step ⟨.vbin k d s', len⟩ s).stopped = true := by
   simp [step, h, hx, Cpu.halt, Cpu.stopped]

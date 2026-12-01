@@ -168,7 +168,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexinsr .b .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .w .x3 .x2 (.reg .rax) 0)).mnemonic,
       (Op.vex (.vexinsr .d .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .q .x3 .x2 (.reg .rax) 0)).mnemonic,
       (Op.vex (.vexextr .b (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .w (.reg .rax) .x1 0)).mnemonic,
-      (Op.vex (.vexextr .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .q (.reg .rax) .x1 0)).mnemonic] := by decide
+      (Op.vex (.vexextr .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .q (.reg .rax) .x1 0)).mnemonic,
+      -- D419: D409's five at xmm, one row per mnemonic.
+      (Op.vbin .addsb .x0 .x1).mnemonic, (Op.vbin .addusb .x0 .x1).mnemonic, (Op.vbin .addusw .x0 .x1).mnemonic,
+      (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

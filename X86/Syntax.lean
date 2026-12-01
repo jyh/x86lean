@@ -471,8 +471,8 @@ inductive VBinKind where
   | subsw | avgw | muldq
   /-- ⭐ D409 — FIVE KINDS GIVEN ONLY AN MMX MEANING (SDM Vol. 2B, PACKSSWB PADDUSB PADDUSW PADDSB PSUBSB). x86isa
   executes their MMX forms (88 of 88, D409) and refuses their 66-prefixed XMM forms (inst-listing `'NIL`), so each is
-  refereed by the differential at `%mm` and REFUSED at `%xmm` (`VBinKind.xmmTaken`) until a referee runs the XMM form.
-  Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
+  refereed by the differential at `%mm` and was REFUSED at `%xmm` (`VBinKind.xmmTaken`) until a referee ran the XMM form:
+  since D419 a processor does (`mk_simda_rows.py --set-e`, `Tests.AnchorsSimdE`). Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
   `subus*` with the sum (UNSIGNED saturation, so FFH + 01H is FFH); `addsb`/`subsb` are `addsw`/`subsw` at bytes. -/
   | packsswb | addusb | addusw | addsb | subsb
   /-- ⭐ D414 — D411 §1's PART C at xmm: eight integer min/max kinds and PSIGN (SDM Vol. 2B, PMINUB/PMINUW, PMINSD,
@@ -533,7 +533,7 @@ def VBinKind.mnemonic : VBinKind → String
   | .minsw => "pminsw" | .mulhw => "pmulhw" | .mulhuw => "pmulhuw" | .avgb => "pavgb"
   -- D384: silicon-refereed, `siliconTable`'s rows.
   | .subsw => "psubsw" | .avgw => "pavgw" | .muldq => "pmuldq"
-  -- D409: MMX-only kinds (their XMM forms refuse, `xmmTaken`).
+  -- D409: differential at `%mm`; D419: their XMM forms silicon-refereed, `siliconTable`'s rows.
   | .packsswb => "packsswb" | .addusb => "paddusb" | .addusw => "paddusw"
   | .addsb => "paddsb" | .subsb => "psubsb"
   -- D414: silicon-refereed, `siliconTable`'s rows.
@@ -2596,10 +2596,18 @@ def VBinKind.mmxTaken : VBinKind → Bool
 /-- ⭐ D409 — THE XMM GATE: the kinds whose legacy-SSE XMM forms (`Op.vbin`, `Op.vbinm`) are given a meaning; every other
 kind is REFUSED there (`illegalOperands`). `vbinApply` computes every kind, and the coverage roster is a hand list, so
 without this a kind added for its MMX form would silently give the model an XMM form no row lists and no referee has run.
-It mirrors `mmxTaken`: a POSITIVE list ending in `false`, so a kind added later is refused at `%xmm` until it is named
-here. The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
-`siliconTable` rows); D409's five are absent. -/
+The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
+`siliconTable` rows); D409's five were absent until D419.
+
+⭐ D419 — D409's five join, refereed by a processor (`mk_simda_rows.py --set-e`), so EVERY kind is now taken at `%xmm` and
+the list is EXHAUSTIVE, with no `_ => false` arm (Lean rejects a redundant alternative). That is a stronger gate than the
+default it replaces: a kind added later no longer falls silently to `false`, it is a missing case here, and the build
+stops until its author decides whether its XMM form has a referee. The `false` half (`step_vbin_not_xmm_taken`) stays
+stated for that day. The gate's differential vectors and its mutant arm are retired in the same change (D419 §8): with no
+member, the vectors' "both sides refuse" premise is false and the arm equals the model. -/
 def VBinKind.xmmTaken : VBinKind → Bool
+  -- D419: D409's five, refereed by silicon (`mk_simda_rows.py --set-e`, `Tests.AnchorsSimdE`).
+  | .addsb | .addusb | .addusw | .subsb | .packsswb
   | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
   | .xor | .and | .or
   | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
@@ -2615,7 +2623,6 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .subsw | .avgw | .muldq
   -- D414: D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`).
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
-  | _ => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the

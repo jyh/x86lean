@@ -96,7 +96,7 @@ theorem vexbin_low_is_legacy (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
   have hl : Live (s.setXmm d (s.getXmm s1)) := by
     show (s.setXmm d (s.getXmm s1)).ms = none
     rw [Cpu.setXmm_ms]; exact h
-  -- ⭐ D409: every kind with a taken VEX.128 twin has a taken XMM form (`xmmTaken` refuses only D409's five).
+  -- ⭐ D409: every kind with a taken VEX.128 twin has a taken XMM form (`xmmTaken` refused only D409's five; none since D419).
   -- ⭐ D409 K1: `rfl` per kind, not `decide` over the implication. Arm A′ refused `cases k <;> decide` here
   -- (Tests.AnchorsVex +1,471 ku against 1,348; this theorem alone read 1,482). The module reads 7,257 → 6,046 with this form.
   have hx : k.xmmTaken = true := by

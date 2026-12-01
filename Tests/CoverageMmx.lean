@@ -23,20 +23,18 @@ theorem mmx_twins_are_not_main_rows :
     (twinMnemonics.all fun m => !(tableP0.any (·.mnemonic == m))) = true := by
   decide
 
-/-- Each twin's mnemonic is a processor-refereed row (the D405 split), EXCEPT exactly D409's five MMX-only mnemonics, which
-have no XMM row in any table: x86isa refuses their `66 0F` forms and the model refuses them (`VBinKind.xmmTaken`), so they
-are twins BY NAME (D409 §2). The exception is an equation over the table, so a sixth row without a silicon row reds it. -/
-theorem mmx_twins_are_silicon_rows_but_d409s :
-    twinMnemonics.filter (fun m => !(siliconTable.any (·.mnemonic == m)))
-      = ["packsswb", "paddusb", "paddusw", "paddsb", "psubsb"] := by
+/-- Each twin's mnemonic is a processor-refereed row (the D405 split). D409's five MMX-only mnemonics were the exception
+(no XMM row in any table, twins BY NAME, D409 §2) until D419 gave each an XMM row on a processor's word, so the exception
+list is now EMPTY. It stays an equation over the table, so a twin added without a silicon row reds it. -/
+theorem mmx_twins_are_silicon_rows :
+    twinMnemonics.filter (fun m => !(siliconTable.any (·.mnemonic == m))) = [] := by
   decide
 
-/-- ⭐ D409 — THE XMM GATE AND THE MMX GATE, on the six: all six are taken at `%mm`, and exactly the five MMX-only kinds are
-refused at `%xmm` (packssdw's XMM form stays a processor-refereed row). -/
+/-- ⭐ D409 — THE XMM GATE AND THE MMX GATE, on the six: all six are taken at `%mm`, and (⭐ D419) all six at `%xmm`, the
+five D409 refused there now processor-refereed rows beside packssdw's. -/
 theorem d409_gates :
     [VBinKind.packssdw, .packsswb, .addusb, .addusw, .addsb, .subsb].all (·.mmxTaken)
-      && [VBinKind.packsswb, .addusb, .addusw, .addsb, .subsb].all (!·.xmmTaken)
-      && VBinKind.packssdw.xmmTaken = true := by
+      && [VBinKind.packssdw, .packsswb, .addusb, .addusw, .addsb, .subsb].all (·.xmmTaken) := by
   decide
 
 theorem mmx_twin_rows_have_vectors :

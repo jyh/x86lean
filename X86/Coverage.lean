@@ -1121,19 +1121,19 @@ def mmxTwinTable : List Row :=
   , { mnemonic := "pmaddwd", shapes := "mm,mm · mm,m", note := "two dwords, each the sum of two signed word products; the MMX form, differential (D405)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMADDWD" }
   -- ⭐ D409: the six MMX forms x86isa EXECUTES. packssdw's XMM form is a `siliconTable` row (the D405 case); the other
-  -- five have NO XMM row at all, because x86isa refuses their `66 0F` forms and the model refuses them (`xmmTaken`), so
-  -- each is a twin BY NAME (D409 §2, the census's `mm:<m>`).
+  -- five had NO XMM row until D419, which gave each one on a processor's word (`siliconTable`, `Tests.AnchorsSimdE`), so
+  -- all six are now the D405 case: the MMX form differential, the XMM form silicon.
   , { mnemonic := "packssdw", shapes := "mm,mm · mm,m", note := "two signed dwords a side to signed-saturated words, destination's low; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
-  , { mnemonic := "packsswb", shapes := "mm,mm · mm,m", note := "four signed words a side to signed-saturated bytes, destination's low; MMX only, differential (D409)",
+  , { mnemonic := "packsswb", shapes := "mm,mm · mm,m", note := "four signed words a side to signed-saturated bytes, destination's low; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
-  , { mnemonic := "paddusb", shapes := "mm,mm · mm,m", note := "eight bytes, unsigned saturating add; MMX only, differential (D409)",
+  , { mnemonic := "paddusb", shapes := "mm,mm · mm,m", note := "eight bytes, unsigned saturating add; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
-  , { mnemonic := "paddusw", shapes := "mm,mm · mm,m", note := "four words, unsigned saturating add; MMX only, differential (D409)",
+  , { mnemonic := "paddusw", shapes := "mm,mm · mm,m", note := "four words, unsigned saturating add; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
-  , { mnemonic := "paddsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating add; MMX only, differential (D409)",
+  , { mnemonic := "paddsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating add; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDSB/PADDSW" }
-  , { mnemonic := "psubsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating subtract; MMX only, differential (D409)",
+  , { mnemonic := "psubsb", shapes := "mm,mm · mm,m", note := "eight bytes, signed saturating subtract; the MMX form, differential (D409)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBSB/PSUBSW" } ]
 
 /-- ⭐⭐ D405 §6 — THE MMX FORMS OF MAIN-TABLE MNEMONICS, a table of their own (D341's and D353's repair). D404 d1 and d2
@@ -1776,6 +1776,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
   , { mnemonic := "vpextrq", shapes := "r,x,i · m,x,i", note := "VEX.128: qword imm[0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  -- ⭐ D419: D409's five at xmm, refereed by silicon (hwprobe `simde`, `mk_simda_rows.py --set-e`).
+  , { mnemonic := "paddsb", shapes := "x,x · x,m", note := "legacy SSE2: sixteen bytes, signed add saturated to [80H, 7FH]; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDSB/PADDSW" }
+  , { mnemonic := "paddusb", shapes := "x,x · x,m", note := "legacy SSE2: sixteen bytes, unsigned add saturated to FFH; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "paddusw", shapes := "x,x · x,m", note := "legacy SSE2: eight words, unsigned add saturated to FFFFH; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "psubsb", shapes := "x,x · x,m", note := "legacy SSE2: sixteen bytes, signed DEST - SRC saturated to [80H, 7FH]; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBSB/PSUBSW" }
+  , { mnemonic := "packsswb", shapes := "x,x · x,m", note := "legacy SSE2: DEST's eight words to the LOW eight bytes and SRC's to the high eight, each signed-saturated; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

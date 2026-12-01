@@ -946,7 +946,7 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .subsw    => vlanes 16 (fun x y => ssatW (x.signExtend 32 - y.signExtend 32)) a b
   | .avgw     => vlanes 16 (fun x y => (x.setWidth 17 + y.setWidth 17 + 1).extractLsb' 1 16) a b
   | .muldq    => vlanes 64 (fun x y => (x.setWidth 32).signExtend 64 * (y.setWidth 32).signExtend 64) a b
-  -- ⭐ D409 — given only an MMX meaning (`xmmTaken` refuses their XMM forms), refereed by the differential at `%mm`.
+  -- ⭐ D409 — refereed by the differential at `%mm`; their XMM forms by a processor since D419 (`Tests.AnchorsSimdE`).
   -- Each sits beside the kind it mirrors: `packssdw` at bytes; `subus*` with the sum, whose unsigned overflow is exactly
   -- `x + y < x` mod 2^w (and then the lane is all ones, FFH/FFFFH); `addsw`/`subsw` at bytes through `ssatB`.
   | .packsswb => vpacksswb a b
