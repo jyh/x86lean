@@ -116,6 +116,16 @@ ROW(movntq_j7, P7, "add %%ecx, %%eax")
 ROW(pmovmskb_j7, P7, "pmovmskb %%mm1, %%ecx")
 ROW(movntq_j7, P7, "movntq %%mm3, %2\n\tsfence")
 #endif
+/* D415 prediction 3 (f): PINSRW (writes %mm0, from a GPR) and PEXTRW (writes a GPR, like PMOVMSKB), each from P7. The model
+   applies the touch to both (`mmpinsrw` through setMm, `mmpextrw` by `mmxTouch`): every tag valid AND TOP 0. The plant runs a
+   non-MMX add in both places, so both must read DIFF. */
+#if defined(PLANT_D415_NOTOUCH)
+ROW(pinsrw_j7, P7, "add %%ecx, %%eax")
+ROW(pextrw_j7, P7, "add %%ecx, %%eax")
+#else
+ROW(pinsrw_j7, P7, "pinsrw $1, %%ecx, %%mm0")
+ROW(pextrw_j7, P7, "pextrw $1, %%mm1, %%ecx")
+#endif
 
 static const X87 PRE0 = { 0xFFFF, 0 }, PRE7 = { 0x3FFF, 7 }, ZERO = { 0x0000, 0 };
 
@@ -159,6 +169,12 @@ int main(int argc, char **argv) {
          pm.ftw, empty_mask(pm.ftw), pm.top);
   printf("%s movntq_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D411)\n", eq(nt, ZERO) ? "RULE" : "DIFF",
          nt.ftw, empty_mask(nt.ftw), nt.top);
+  /* D415: the same judgement for PINSRW and PEXTRW at %mm. */
+  X87 pi = pinsrw_j7(), px = pextrw_j7();
+  printf("%s pinsrw_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D415)\n", eq(pi, ZERO) ? "RULE" : "DIFF",
+         pi.ftw, empty_mask(pi.ftw), pi.top);
+  printf("%s pextrw_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D415)\n", eq(px, ZERO) ? "RULE" : "DIFF",
+         px.ftw, empty_mask(px.ftw), px.top);
 
   struct { const char *name; X87 (*f)(void); X87 pre; } st[] = {
     { "st_movd_r_p0", st_movd_r_p0, PRE0 }, { "st_movd_r_p7", st_movd_r_p7, PRE7 },

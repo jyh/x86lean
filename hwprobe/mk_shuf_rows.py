@@ -26,6 +26,19 @@ Usage: mk_shuf_rows.py [--plant | --plant-op | --plant-zx | --plant-mem]   write
   --plant-op   declares ONE instruction byte wrong: the probe must refuse to run (exit 2)
   --plant-zx   sets bit 32 of the expected RAX in the row PLANT_ZX (a PEXTRD row): exactly that row must disagree
   --plant-mem  (D362) flips bit 0 of the expected memory in the row PLANT_MEM (a PEXTRD store row): exactly that row
+  --set-n      (D415) set N instead: its own functions (`shufn_ops.S`, same register conventions and PRE/POST), rows and
+               wrong rules; --plant then flips row 0 of set N, and --plant-zxb is set N's
+  --plant-zxb  (D415, with --set-n) sets bit 8 of the expected RAX in the row PLANT_ZXB (a PEXTRB row): exactly that row
+
+SET N (D415, D411 §1's part D at legacy xmm): PINSRB, PINSRW (`66 0F C4`), PEXTRB, and PEXTRW in BOTH register encodings
+(`66 0F C5`, register only; and `66 0F 3A 15`, which assemblers never choose at a register, so shufn_ops.S writes it by
+`.byte`: shape `r3`) and to m16. The INSR, EXTR and STORE rules above are already generic in the lane width w:
+  INSR-RULE    at w = 8 SEL = imm8[3:0], at w = 16 SEL = imm8[2:0]; the source is the low w bits of ECX or of the m8/m16.
+  EXTR-RULE    at w = 8 and 16 the lane is ZERO-EXTENDED to 64 at a register ("the upper bits of r32 or r64 are zeroed",
+               SDM Vol. 2B PEXTRB/PEXTRW), so RAX's canary must not survive above the lane.
+Set N's rows reach every legacy-xmm arm of D415's prediction 3 (`--set-n --refuse-wrong`): (a) the select one bit too
+wide, (b) a narrow extract merged into RAX, (c) PINSRB's source read at bits 15:8 (the high-byte register), (d) the insert
+zeroing the other lanes.
 """
 import os
 import sys
@@ -54,6 +67,16 @@ ENC = {
     ("pextrd", "mr"): "660f3a1603",   # pextrd $i, %xmm0, (%rbx)
     ("pextrq", "mr"): "66480f3a1603",  # pextrq $i, %xmm0, (%rbx)
     ("pinsrq", "rm"): "66480f3a2203",  # pinsrq $i, (%rbx), %xmm0
+    # D415 (set N). Bytes from clang -arch x86_64 (the 3A 15 register form read back by objdump).
+    ("pinsrb", "rr"): "660f3a20c1",   # pinsrb $i, %ecx, %xmm0
+    ("pinsrb", "rm"): "660f3a2003",   # pinsrb $i, (%rbx), %xmm0
+    ("pinsrw", "rr"): "660fc4c1",     # pinsrw $i, %ecx, %xmm0
+    ("pinsrw", "rm"): "660fc403",     # pinsrw $i, (%rbx), %xmm0
+    ("pextrb", "rr"): "660f3a14c8",   # pextrb $i, %xmm1, %eax
+    ("pextrb", "mr"): "660f3a1403",   # pextrb $i, %xmm0, (%rbx)
+    ("pextrw", "rr"): "660fc5c1",     # pextrw $i, %xmm1, %eax   (0F C5: the GPR in ModRM.reg)
+    ("pextrw", "r3"): "660f3a15c8",   # pextrw $i, %xmm1, %eax   (0F 3A 15: the GPR in ModRM.r/m), by .byte
+    ("pextrw", "mr"): "660f3a1503",   # pextrw $i, %xmm0, (%rbx)
 }
 
 # (mnemonic, shape, imm8s) — one function per imm8 (None: the form has no immediate).
@@ -71,16 +94,32 @@ FUNCS = [
     ("pextrq", "mr", [0, 1, 3, 128]),
     ("pinsrq", "rm", [0, 1, 2, 255]),
 ]
+# D415's set N. Each imm8 list includes values with the bit just above SEL set (16+ for bytes, 8+ for words), so arm (a)
+# reaches.
+FUNCS_N = [
+    ("pinsrb", "rr", [0, 1, 5, 15, 16, 21, 255]),
+    ("pinsrb", "rm", [3, 17]),
+    ("pinsrw", "rr", [0, 1, 3, 7, 8, 11, 255]),
+    ("pinsrw", "rm", [2, 9]),
+    ("pextrb", "rr", [0, 1, 5, 15, 16, 31, 255]),
+    ("pextrb", "mr", [0, 7, 25]),
+    ("pextrw", "rr", [0, 1, 3, 7, 8, 13, 255]),
+    ("pextrw", "r3", [0, 3, 7, 8, 255]),
+    ("pextrw", "mr", [0, 5, 12]),
+]
 
 
 def fn_name(mn, shape, imm):
     return "s_%s_%s" % (mn, shape) + ("" if imm is None else "_i%d" % imm)
 
 
-OPS = []    # (fn, declared bytes, mnemonic, shape, imm)
-for _mn, _sh, _imms in FUNCS:
-    for _i in _imms:
-        OPS.append((fn_name(_mn, _sh, _i), ENC[(_mn, _sh)] + ("" if _i is None else "%02x" % _i), _mn, _sh, _i))
+def _ops(funcs):
+    return [(fn_name(_mn, _sh, _i), ENC[(_mn, _sh)] + ("" if _i is None else "%02x" % _i), _mn, _sh, _i)
+            for _mn, _sh, _imms in funcs for _i in _imms]
+
+
+OPS = _ops(FUNCS)      # (fn, declared bytes, mnemonic, shape, imm): the V1b and D362 set
+OPS_N = _ops(FUNCS_N)  # D415's set N
 
 
 def from_bytes(bs):
@@ -161,13 +200,18 @@ RULES = {
     "pinsrq": lambda shape, a, b, g, imm: (insr(64, a, g if shape == "rr" else b, imm), CANARY, b),  # m64 = b's low qword
     "pextrd": _rule_pextr(32),
     "pextrq": _rule_pextr(64),
+    # D415 (set N): the same rules at w = 8 and 16 (m8/m16 = b's low byte/word). pextrw's rule serves both encodings.
+    "pinsrb": lambda shape, a, b, g, imm: (insr(8, a, g if shape == "rr" else b, imm), CANARY, b),
+    "pinsrw": lambda shape, a, b, g, imm: (insr(16, a, g if shape == "rr" else b, imm), CANARY, b),
+    "pextrb": _rule_pextr(8),
+    "pextrw": _rule_pextr(16),
 }
 
 
-def build(rules=None):
+def build(rules=None, ops=None):
     rules = RULES if rules is None else rules
     ROWS.clear()
-    for fn, _bs, mn, shape, imm in OPS:
+    for fn, _bs, mn, shape, imm in (OPS if ops is None else ops):
         if mn == "pshufb":
             cases = [(dn + "_" + cn, a, from_bytes(c), G1) for dn, a in DESTS for cn, c in CONTROLS]
         else:
@@ -190,6 +234,8 @@ def build(rules=None):
 PLANT_ZX = "pextrd_rr_i1_p1"
 # D362's control: a PEXTRD STORE row, one bit of its expected memory made wrong.
 PLANT_MEM = "pextrd_mr_i1_p1"
+# D415's control (set N): a PEXTRB register row, its expected RAX given a bit just above the byte, as a merge would keep.
+PLANT_ZXB = "pextrb_rr_i1_p1"
 
 # D362: the wrong rules --refuse-wrong must refuse, each on a named row (prediction 1).
 def _wrong_store8(shape, a, b, g, imm):          # (a) the store zero-extended to 8 bytes, as the GPR write is
@@ -236,41 +282,103 @@ WRONG = [
 ]
 
 
-def refuse_wrong():
+# D415's prediction 3, the legacy-xmm arms (set N). Each replaces ONE mnemonic's rule; refuse_wrong counts its rows.
+def _wide_insr(w):                                 # (a) SEL one bit too wide: a lane >= 128/w writes nothing
+    def f(shape, a, b, g, imm):
+        v = g if shape == "rr" else b
+        sel = imm % (2 * 128 // w)
+        if sel >= 128 // w:
+            return a, CANARY, b
+        return insr(w, a, v, sel), CANARY, b
+    return f
+
+
+def _wide_extr(w):                                 # (a) SEL one bit too wide: a lane >= 128/w extracts zero
+    def f(shape, a, b, g, imm):
+        sel = imm % (2 * 128 // w)
+        src = a if shape == "mr" else b
+        lane = extr(w, src, sel) if sel < 128 // w else 0
+        if shape == "mr":
+            return a, CANARY, store(w, b, lane)
+        return a, lane, b
+    return f
+
+
+def _merged_extr(w):                               # (b) the narrow extract MERGED into RAX (bits 63:w kept)
+    def f(shape, a, b, g, imm):
+        if shape == "mr":
+            return RULES["pextr" + ("b" if w == 8 else "w")](shape, a, b, g, imm)
+        return a, (CANARY & ~((1 << w) - 1)) | extr(w, b, imm), b
+    return f
+
+
+def _high_byte_src(shape, a, b, g, imm):           # (c) PINSRB's r32 source read at bits 15:8 (CH for %ecx)
+    if shape == "rr":
+        return insr(8, a, g >> 8, imm), CANARY, b
+    return RULES["pinsrb"](shape, a, b, g, imm)
+
+
+def _zeroing_insr(w):                              # (d) the insert zeroing the other lanes
+    def f(shape, a, b, g, imm):
+        v = g if shape == "rr" else b
+        return insr(w, 0, v, imm), CANARY, b
+    return f
+
+
+WRONG_N = [
+    ("n-a-b", "pinsrb selects by imm[4:0]", "pinsrb", _wide_insr(8)),
+    ("n-a-w", "pinsrw selects by imm[3:0]", "pinsrw", _wide_insr(16)),
+    ("n-a-xb", "pextrb selects by imm[4:0]", "pextrb", _wide_extr(8)),
+    ("n-a-xw", "pextrw selects by imm[3:0]", "pextrw", _wide_extr(16)),
+    ("n-b-b", "pextrb to a register keeps RAX[63:8]", "pextrb", _merged_extr(8)),
+    ("n-b-w", "pextrw to a register keeps RAX[63:16]", "pextrw", _merged_extr(16)),
+    ("n-c", "pinsrb reads its source at bits 15:8", "pinsrb", _high_byte_src),
+    ("n-d-b", "pinsrb zeroes the other lanes", "pinsrb", _zeroing_insr(8)),
+    ("n-d-w", "pinsrw zeroes the other lanes", "pinsrw", _zeroing_insr(16)),
+]
+
+
+def refuse_wrong(set_n=False):
     """Each wrong rule must disagree with RULES on at least one row, named here; a wrong rule that agrees everywhere is
     a rule the rows cannot tell from the right one, and this exits 1."""
-    build()
+    ops, wrong = (OPS_N, WRONG_N) if set_n else (OPS, WRONG)
+    build(ops=ops)
     right = [tuple(r) for r in ROWS]
     failed = 0
-    for tag, what, mn, fn in WRONG:
+    for tag, what, mn, fn in wrong:
         rules = dict(RULES)
         rules[mn] = fn
-        build(rules)
+        build(rules, ops)
         diff = [w[0] for w, r in zip(ROWS, right) if w != r]
         if diff:
             print("REFUSED (%s) %s: %d row(s) disagree, first %s" % (tag, what, len(diff), diff[0]))
         else:
             print("NOT REFUSED (%s) %s: every row agrees" % (tag, what))
             failed += 1
-    build()
-    print("refuse-wrong: %d of %d refused" % (len(WRONG) - failed, len(WRONG)))
+    build(ops=ops)
+    print("refuse-wrong: %d of %d refused" % (len(wrong) - failed, len(wrong)))
     return 1 if failed else 0
 
 
 def main():
     P.strict_flags(__file__)
+    set_n = "--set-n" in sys.argv
     if "--refuse-wrong" in sys.argv:
-        raise SystemExit(refuse_wrong())
-    build()
+        raise SystemExit(refuse_wrong(set_n))
+    ops = OPS_N if set_n else OPS
+    build(ops=ops)
     plant = "--plant" in sys.argv
     plant_zx = "--plant-zx" in sys.argv
     plant_mem = "--plant-mem" in sys.argv
+    plant_zxb = "--plant-zxb" in sys.argv
+    if plant_zxb and not set_n:
+        raise SystemExit("mk_shuf_rows: --plant-zxb is set N's (add --set-n)")
     print("/* GENERATED by hwprobe/mk_shuf_rows.py %s. Do not edit. */" % " ".join(sys.argv[1:]))
-    for fn, _b, _m, _s, _i in OPS:
+    for fn, _b, _m, _s, _i in ops:
         print("void %s(struct sio *);" % fn)
         print("extern const unsigned char %s_at[];" % fn)
     print("static const struct srow SROWS[] = {")
-    hit = hit_mem = False
+    hit = hit_mem = hit_zxb = False
     for i, (name, fn, a, b, g, f, r, ax, wm) in enumerate(ROWS):
         if plant and i == 0:
             r ^= 1 << 64       # the control: one expectation made wrong on purpose, in the HIGH quadword
@@ -282,6 +390,11 @@ def main():
         if plant_mem and name == PLANT_MEM:
             wm ^= 1            # the control: one expected memory bit made wrong, inside the stored dword
             hit_mem = True
+        if plant_zxb and name == PLANT_ZXB:
+            if ax >> 8:
+                raise SystemExit("mk_shuf_rows: the --plant-zxb row's expected RAX is not zero above bit 7")
+            ax |= 1 << 8       # D415's control: a bit just above the extracted byte, as a merge would keep
+            hit_zxb = True
         print('  {"%s", %s, 0x%016xULL, 0x%016xULL, 0x%016xULL, 0x%016xULL, 0x%016xULL, 0x%03x, '
               '0x%016xULL, 0x%016xULL, 0x%016xULL, 0x%016xULL, 0x%016xULL},'
               % (name, fn, a & M64, a >> 64, b & M64, b >> 64, g, f, r & M64, r >> 64, ax, wm & M64, wm >> 64))
@@ -289,9 +402,11 @@ def main():
         raise SystemExit("mk_shuf_rows: the --plant-zx row %s does not exist" % PLANT_ZX)
     if plant_mem and not hit_mem:
         raise SystemExit("mk_shuf_rows: the --plant-mem row %s does not exist" % PLANT_MEM)
+    if plant_zxb and not hit_zxb:
+        raise SystemExit("mk_shuf_rows: the --plant-zxb row %s does not exist" % PLANT_ZXB)
     print("};")
     print("static const struct sop SOPS[] = {")
-    for i, (fn, bs, _m, _s, _i) in enumerate(OPS):
+    for i, (fn, bs, _m, _s, _i) in enumerate(ops):
         bb = bytearray.fromhex(bs)
         if "--plant-op" in sys.argv and i == 0:
             bb[-1] ^= 0x01     # the control: the declared instruction is not the one in shuf_ops.S

@@ -107,6 +107,11 @@ jobs:
           python3 mk_shuf_rows.py --plant-zx > shuf_rows_zx.h
           python3 mk_shuf_rows.py --plant-mem > shuf_rows_mem.h
           python3 mk_shuf_rows.py --refuse-wrong
+          python3 mk_shuf_rows.py --set-n --refuse-wrong
+          python3 mk_shuf_rows.py --set-n > shufn_rows.h
+          python3 mk_shuf_rows.py --set-n --plant > shufn_rows_plant.h
+          python3 mk_shuf_rows.py --set-n --plant-zxb > shufn_rows_zxb.h
+          python3 mk_shuf_rows.py --set-n --plant-op > shufn_rows_badop.h
           python3 mk_simda_rows.py --reach
           python3 mk_simda_rows.py > simda_rows.h
           python3 mk_simda_rows.py --plant > simda_rows_plant.h
@@ -209,6 +214,13 @@ jobs:
           python3 mk_vexsilf_rows.py --plant-op > vexsilf_rows_badop.h
           python3 mk_vexsilf_rows.py --plant-hi > vexsilf_rows_hi.h
           python3 mk_vexsilf_rows.py --plant-mem > vexsilf_rows_mem.h
+          python3 mk_vexsilo_rows.py --selftest
+          python3 mk_vexsilo_rows.py --reach
+          python3 mk_vexsilo_rows.py > vexsilo_rows.h
+          python3 mk_vexsilo_rows.py --plant > vexsilo_rows_plant.h
+          python3 mk_vexsilo_rows.py --plant-op > vexsilo_rows_badop.h
+          python3 mk_vexsilo_rows.py --plant-zx > vexsilo_rows_zx.h
+          python3 mk_vexsilo_rows.py --plant-mem > vexsilo_rows_mem.h
           python3 mk_vexsilh_rows.py --selftest
           python3 mk_vexsilh_rows.py --reach
           python3 mk_vexsilh_rows.py > vexsilh_rows.h
@@ -259,6 +271,11 @@ jobs:
           for v in plant badop zx mem; do
             sed "s/\"shuf_rows.h\"/\"shuf_rows_$v.h\"/" shuf_probe.c > shuf_probe_$v.c
             gcc -O1 -o shuf_probe_$v shuf_probe_$v.c shuf_ops.S
+          done
+          # D415: set N, D336's probe source compiled against its own rows and functions.
+          for v in "" _plant _zxb _badop; do
+            sed "s/\"shuf_rows.h\"/\"shufn_rows$v.h\"/" shuf_probe.c > shufn_probe$v.c
+            gcc -O1 -o shufn_probe$v shufn_probe$v.c shufn_ops.S
           done
           gcc -O1 -o simda_probe simda_probe.c simda_ops.S
           for v in plant badop; do
@@ -314,6 +331,11 @@ jobs:
           for v in plant badop hi; do
             sed "s/\"vexsile_rows.h\"/\"vexsile_rows_$v.h\"/" vexsile_probe.c > vexsile_probe_$v.c
             gcc -O1 -o vexsile_probe_$v vexsile_probe_$v.c vexsile_ops.S
+          done
+          # D415: D371's probe source, compiled against the VEX.128 vpinsr / vpextr rows.
+          for v in "" _plant _badop _zx _mem; do
+            sed "s/\"vexsilf_rows.h\"/\"vexsilo_rows$v.h\"/" vexsilf_probe.c > vexsilo_probe$v.c
+            gcc -O1 -o vexsilo_probe$v vexsilo_probe$v.c vexsilo_ops.S
           done
           # D376: D371's probe source, compiled against the movntdqa / VEX half-move rows.
           for v in "" _plant _badop _hi _mem; do
@@ -500,6 +522,29 @@ jobs:
           echo "shuf rc=$rc"
           test "$rc" = 0
           grep -q '^rows 276 disagreements 0$' shuf.out
+
+      # D415: set N (pinsrb, pinsrw, pextrb, pextrw at legacy xmm; pextrw in both register encodings), D336's probe. The plant
+      # flips row 0's high quadword; the zxb plant puts a bit just above a PEXTRB row's byte (the zero-extension is compared).
+      - name: D415 shuffle set N controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./shufn_probe_plant > shn_plant.out; rc_plant=$?
+          ./shufn_probe_zxb > shn_zxb.out; rc_zxb=$?
+          ./shufn_probe_badop > shn_badop.out; rc_badop=$?
+          ./shufn_probe > shufn.out; rc=$?
+          set -e
+          grep '^DIFF' shn_plant.out shn_zxb.out; cat shn_badop.out
+          echo "shufn plant rc=$rc_plant · zxb rc=$rc_zxb · badop rc=$rc_badop (want 1 1 2)"
+          test "$rc_plant" = 1 && test "$(grep -c '^DIFF' shn_plant.out)" = 1
+          grep -q '^DIFF pinsrb_rr_i0_p1 ' shn_plant.out
+          test "$rc_zxb" = 1 && test "$(grep -c '^DIFF' shn_zxb.out)" = 1
+          grep -q '^DIFF pextrb_rr_i1_p1 ' shn_zxb.out
+          test "$rc_badop" = 2 && grep -q '^REFUSED s_pinsrb_rr_i0:' shn_badop.out
+          head -1 shufn.out; grep -v '^ok  ' shufn.out || true
+          echo "shufn rc=$rc"
+          test "$rc" = 0
+          grep -q '^rows 172 disagreements 0$' shufn.out
 
       # D335: THE PACKED-INTEGER ARITHMETIC PATH (PMADDWD … PACKSSDW, xmm and m128), with its OWN pair of controls — a plant
       # in any other path says nothing about this 128-bit comparison. A wrong expectation (bit 64, the HIGH quadword, of row
@@ -891,6 +936,33 @@ jobs:
           echo "vexsili rc=$rc"
           test "$rc" = 0
 
+      # D415: VEX.128 vpinsr{b,w,d,q} and vpextr{b,w,d,q} (vpextrw in both register encodings), D371's probe and controls.
+      - name: D415 VEX vpinsr and vpextr controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilo_probe --cpuid
+          set +e
+          ./vexsilo_probe_plant > vexsilo_plant.out; rc_plant=$?
+          ./vexsilo_probe_badop > vexsilo_badop.out; rc_badop=$?
+          ./vexsilo_probe_zx > vexsilo_zx.out; rc_zx=$?
+          ./vexsilo_probe_mem > vexsilo_mem.out; rc_mem=$?
+          ./vexsilo_probe > vexsilo.out; rc=$?
+          set -e
+          grep '^DIFF' vexsilo_plant.out vexsilo_zx.out vexsilo_mem.out; cat vexsilo_badop.out
+          echo "vexsilo plant rc=$rc_plant · badop rc=$rc_badop · zx rc=$rc_zx · mem rc=$rc_mem (want 1 2 1 1)"
+          test "$rc_plant" = 1 && test "$(grep -c '^DIFF' vexsilo_plant.out)" = 1
+          grep -q '^DIFF vpinsrb_ins_i9_ones_r ' vexsilo_plant.out
+          test "$rc_badop" = 2 && grep -q '^REFUSED x_vpinsrb_ins_i0:' vexsilo_badop.out
+          test "$rc_zx" = 1 && test "$(grep -c '^DIFF' vexsilo_zx.out)" = 1
+          grep -q '^DIFF vpextrb_ext_i9_ones_r ' vexsilo_zx.out
+          test "$rc_mem" = 1 && test "$(grep -c '^DIFF' vexsilo_mem.out)" = 1
+          grep -q '^DIFF vpextrb_extm_i9_ones_u ' vexsilo_mem.out
+          head -1 vexsilo.out
+          grep -v '^ok  ' vexsilo.out || true
+          echo "vexsilo rc=$rc"
+          test "$rc" = 0
+          grep -q '^rows 400 disagreements 0$' vexsilo.out
+
       # D379: pabs{b,w,d} and pmulld, legacy and VEX, D371's probe and controls.
       - name: D379 pabs and pmulld controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
         working-directory: hwprobe
@@ -1155,6 +1227,17 @@ jobs:
           grep -E '^(RULE|DIFF) (pmovmskb|movntq)_j7 ' mmx87_nt.out
           grep -q '^DIFF pmovmskb_j7 ' mmx87_nt.out
           grep -q '^DIFF movntq_j7 ' mmx87_nt.out
+          # ⭐ D415 prediction 3 (f): the touch after PINSRW (writes %mm0) and PEXTRW (writes a GPR), from P7. REPORTED like
+          # D411's; the plant runs a non-MMX add in both places and must read DIFF on both.
+          grep -E '^(RULE|DIFF) pinsrw_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) pextrw_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D415_NOTOUCH -o mmx87_probe_nt415 mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt415 > mmx87_nt415.out
+          set -e
+          grep -E '^(RULE|DIFF) (pinsrw|pextrw)_j7 ' mmx87_nt415.out
+          grep -q '^DIFF pinsrw_j7 ' mmx87_nt415.out
+          grep -q '^DIFF pextrw_j7 ' mmx87_nt415.out
 
       # ⭐⭐ D405 §4 — MMX PMADDWD, the model against x86isa (chunk size 16 where its own doc says 32 for MMX). Rows are
       # generated from the differential's record files; paddw controls must hold (else rc 2); the plant runs paddw in
@@ -1319,6 +1402,29 @@ jobs:
           grep -q '^VERDICT disagree: 1 of ' mmxsil_e_plant.out
           test "$rc" = 0
           grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_e.out
+
+      # ⭐⭐ D415 — set F (pinsrw from a GPR and m16, pextrw into a preloaded GPR, at %mm: D411 §1's part D), the same probe
+      # built with -DSETF. The plant flips bit 63 of one pinsrw expectation and must report exactly one disagreement (rc 1).
+      - name: D415 MMX silicon, set F (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-f --reach
+          python3 mk_mmxsil_rows.py --set-f > mmxsil_rows_f.h
+          python3 mk_mmxsil_rows.py --set-f --plant > mmxsil_rows_f_plant.h
+          cc -O1 -Wall -DSETF -o mmxsil_probe_f mmxsil_probe.c
+          cc -O1 -Wall -DSETF -DPLANT -o mmxsil_probe_f_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_f_plant > mmxsil_f_plant.out; rc_plant=$?
+          ./mmxsil_probe_f > mmxsil_f.out; rc=$?
+          set -e
+          cat mmxsil_f_plant.out
+          cat mmxsil_f.out
+          echo "mmxsil set F plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_f_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: 54 of 54 rows agree' mmxsil_f.out
 
       - name: Bit-string rows, full listing (artifact)
         if: always()
