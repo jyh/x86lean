@@ -88,12 +88,12 @@ theorem v10_frame_parithm256 (op : VArithOp) (d s1 : XmmReg) (ea : Ea) (len : Na
   split <;> simp_all [Cpu.halt, Cpu.withSimd, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked, apply_ite Cpu.mem]
 
 theorem v10_frame_sraxm (w : VShiftW) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexsraxm w d s1 ea), len⟩ s).mem = s.mem := by
+    (step ⟨.vex (.vexshiftxm .sra w d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.setXmmVex128, Cpu.setRip, VexOp.anyLocked, Op.anyLocked] <;> split <;> simp
 
 theorem v10_frame_sraxm256 (w : VShiftW) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexsraxm256 w d s1 ea), len⟩ s).mem = s.mem := by
+    (step ⟨.vex (.vexshiftxm256 .sra w d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked] <;> split <;> simp
 
@@ -432,7 +432,7 @@ theorem v10_vpsrad128_m_pins :
     (0x764f041b4e1f7765d2c7524280695cf700000001ffffffff7fffffff80000000, 0x4c6540d6511ef71cb33e243c6a4ec1d3cb77c77e2ed393c8cbe554f95930d851, 0x376ddcf1479e2b03c9ca6022c93c08d59905d55f4dd741f86ffc3d798d16a041, 0x8d5, 0x3f80, 0xd1c9bb60931f7044, [(1, 0xffffff282f6db0f7), (2, 0x5f6749ffffffffff), (3, 0xe7e42bb8fc401fb1)], 0x0d, 0x0000000000000000000000000000000000000000ffffffff00000000ffffffff, 0xd1c9bb60931f7044, 0x3f80)  -- vpsrad128_m_c13_edge_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexsraxm .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexshiftxm .sra .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -468,7 +468,7 @@ theorem v10_vpsrad256_m_pins :
     (0x0000ffff8000000140000000c000000000000001ffffffff7fffffff80000000, 0xd40aba3bf0d8616e08b7fb9fec64b8f9526ba987fcd0103cf0d8a6ffc0103801, 0xd84be9dc330da0cf884d147862a09ec155d8d6f2f4d27355414aae7365ed989f, 0x8d5, 0x3f80, 0x9ad037d1e4421c9e, [(1, 0xffffff035c642d82), (2, 0x861063ffffffffff), (3, 0x7138914c79080f63)], 0x0d, 0x00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff, 0x9ad037d1e4421c9e, 0x3f80)  -- vpsrad256_m_c13_edge_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexsraxm256 .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexshiftxm256 .sra .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in

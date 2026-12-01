@@ -1332,16 +1332,17 @@ inductive VexOp where
   Register forms only; silicon-refereed (x86isa refuses both lengths). -/
   | vexshufps (dst src1 src : XmmReg) (sel : BitVec 8)
   | vexshufps256 (dst src1 src : XmmReg) (sel : BitVec 8)
-  /-- ⭐⭐ V7 (D345) — VPSRAW / VPSRAD with an XMM count (VEX 66 0F E1 / E2 /r): each element of `src1`
-  shifted by `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count
-  applies to both lanes (SDM Vol. 2B, the VEX.256 pseudo-code).  `w` is the legacy shift's lane width;
-  only `.w16` and `.w32` exist (`vshiftEncodable .sra`). -/
-  | vexsrax (w : VShiftW) (dst src1 cnt : XmmReg)
-  | vexsrax256 (w : VShiftW) (dst src1 cnt : XmmReg)
-  /-- ⭐⭐ V7 (D345) — VPSRAW / VPSRAD by imm8 (VEX 66 0F 71 /4 ib, 72 /4 ib): `dst` is VEX.vvvv and
-  `src` the ModRM.rm register, as `vexshiftdq`. -/
-  | vexsrai (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
-  | vexsrai256 (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
+  /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
+  VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
+  `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
+  lanes (SDM Vol. 2B, the VEX.256 pseudo-code).  `w` is the legacy shift's lane width; `vshiftEncodable op w`
+  says which exist (no byte shift at any op, no `.sra .w64`). -/
+  | vexshiftx (op : VShiftOp) (w : VShiftW) (dst src1 cnt : XmmReg)
+  | vexshiftx256 (op : VShiftOp) (w : VShiftW) (dst src1 cnt : XmmReg)
+  /-- ⭐⭐ V7 (D345), widened by D417 — the packed shifts by imm8 (VEX 66 0F 71/72/73, ModRM.reg /2 `srl`,
+  /4 `sra`, /6 `sll`, ib): `dst` is VEX.vvvv and `src` the ModRM.rm register, as `vexshiftdq`. -/
+  | vexshifti (op : VShiftOp) (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
+  | vexshifti256 (op : VShiftOp) (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
   /-- ⭐⭐⭐ V7 (D345) — VADDPS / VSUBPS / VMULPS (VEX 0F 58 / 5C / 59 /r): `vparithAll`'s binary32 lanes
   of `src1 op src`, rounded under MXCSR.RC; MXCSR's sticky flags are the OR over every lane (four at
   VEX.128, EIGHT at VEX.256).  Only `add`, `sub` and `mul` are taken (D345); `div` is refused. -/
@@ -1391,10 +1392,11 @@ inductive VexOp where
   VEX.256 (bytes 31:16 the high lane's).  The SIMD flags are the OR over both lanes, as `vexparith256`'s. -/
   | vexparithm (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
   | vexparithm256 (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
-  /-- ⭐⭐ V10 (D361) — VPSRAW/VPSRAD with the COUNT from memory.  ⛔ The count operand is `xmm3/m128` AT BOTH
-  LENGTHS (SDM Vol. 2B, PSRAW/PSRAD/PSRAQ): 16 bytes at `ea`, of which bits 63:0 are the count, never 32 bytes. -/
-  | vexsraxm (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
-  | vexsraxm256 (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
+  /-- ⭐⭐ V10 (D361), widened by D417 — the packed shifts with the COUNT from memory.  ⛔ The count operand is
+  `xmm3/m128` AT BOTH LENGTHS (SDM Vol. 2B, PSRLW/PSLLW/PSRAW and their D/Q rows): 16 bytes at `ea`, of which
+  bits 63:0 are the count, never 32 bytes. -/
+  | vexshiftxm (op : VShiftOp) (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
+  | vexshiftxm256 (op : VShiftOp) (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
   /-- ⭐ D371 — VEX `vmovd`/`vmovq` (VEX.128 only; VEX.L = 1 is #UD, SDM Vol. 2B MOVD/MOVQ): `vmovg`'s, `vmovgld`'s and
   `vmovgst`'s meanings with the VEX.128 write rule. An XMM destination is written through `setXmmVex128`, so YMM bits
   255:128 are ZEROED where the legacy forms leave them; a GPR destination is an ordinary write (`.d` zero-extends to
@@ -1461,7 +1463,7 @@ def VexOp.operands : VexOp → List Operand
   | .vexddupm _ ea | .vexddupm256 _ ea => [.mem ea]
   -- V10 (D361): the silicon rows' memory twins name their address.
   | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => [.mem ea]
-  | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => [.mem ea]
+  | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => [.mem ea]
   -- D371: VEX movd/movq name their GPR or their address, as the legacy forms do.
   | .vexmovg _ _ _ r => [.reg r]
   -- D415: vpinsr names its source, vpextr its destination (a GPR or an address).
@@ -1483,7 +1485,7 @@ def VexOp.operands : VexOp → List Operand
   -- V6: the VEX.256 register twins name no address.
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
-  | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => []
+  | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
@@ -1497,7 +1499,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => ea.lock
   | .vexddupm _ ea | .vexddupm256 _ ea => ea.lock
   | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => ea.lock
-  | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => ea.lock
+  | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => ea.lock
   | .vexmovg .. => false
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => ea.lock
   -- D415: `Operand.locked`'s meaning, inlined (it is defined below `Op`, which nests this type).
@@ -1512,7 +1514,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexins128 .. | .vexext128 .. => false
   | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
-  | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => false
+  | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
 
@@ -1530,8 +1532,8 @@ def VexOp.mnemonic : VexOp → String
   | .vexalignr .. | .vexalignrm .. => "vpalignr"
   -- V7 (D345): the legacy spelling with a `v` in front, as V3's.
   | .vexshufps .. | .vexshufps256 .. => "vshufps"
-  | .vexsrax w .. | .vexsrax256 w .. | .vexsrai w .. | .vexsrai256 w .. => "v" ++ VShiftOp.sra.mnemonic w
-  | .vexsraxm w .. | .vexsraxm256 w .. => "v" ++ VShiftOp.sra.mnemonic w
+  | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
+  | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
   | .vexmovmskb .. | .vexmovmskb256 .. => "vpmovmskb"
   | .vexshiftdq left .. => if left then "vpslldq" else "vpsrldq"

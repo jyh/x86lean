@@ -1236,29 +1236,29 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                     (vshufpApply .ps (s.getYmmHi src1) (s.getYmmHi src) sel)).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
-  | .vexsrax w dst src1 cnt =>
-      if !(vshiftEncodable .sra w) then
+  | .vexshiftx op w dst src1 cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.getXmm cnt).setWidth 64).toNat
-        (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src1) c)).setRip nr
-  | .vexsrax256 w dst src1 cnt =>
-      if !(vshiftEncodable .sra w) then
+        (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src1) c)).setRip nr
+  | .vexshiftx256 op w dst src1 cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.getXmm cnt).setWidth 64).toNat
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src1) c)
-                      (vshiftApply .sra w (s.getYmmHi src1) c)).setRip nr
-  | .vexsrai w dst src cnt =>
-      if !(vshiftEncodable .sra w) then
+        (s.setYmm dst (vshiftApply op w (s.getXmm src1) c)
+                      (vshiftApply op w (s.getYmmHi src1) c)).setRip nr
+  | .vexshifti op w dst src cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
-      else (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src) cnt.toNat)).setRip nr
-  | .vexsrai256 w dst src cnt =>
-      if !(vshiftEncodable .sra w) then
+      else (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src) cnt.toNat)).setRip nr
+  | .vexshifti256 op w dst src cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src) cnt.toNat)
-                      (vshiftApply .sra w (s.getYmmHi src) cnt.toNat)).setRip nr
+        (s.setYmm dst (vshiftApply op w (s.getXmm src) cnt.toNat)
+                      (vshiftApply op w (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⚠️ THE FLAGS ARE THE OR OVER BOTH LANES at VEX.256: `withSimd` sees `plo.2 ||| phi.2`, so a flag
   -- raised in the high lane alone is raised (D345 wrong rule (b) drops it).
   | .vexparith op dst src1 src =>
@@ -1344,19 +1344,19 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let phi := vparithAll op false rc (s.getYmmHi src1) (s.readMem128 (a + 16))
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
   -- ⚠️ THE COUNT IS THE LOW 64 BITS OF THE m128 AT `a`, at BOTH lengths (D361 wrong rule (c) reads all 128).
-  | .vexsraxm w dst src1 ea =>
-      if !(vshiftEncodable .sra w) then
+  | .vexshiftxm op w dst src1 ea =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
-        (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src1) c)).setRip nr
-  | .vexsraxm256 w dst src1 ea =>
-      if !(vshiftEncodable .sra w) then
+        (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src1) c)).setRip nr
+  | .vexshiftxm256 op w dst src1 ea =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src1) c)
-                      (vshiftApply .sra w (s.getYmmHi src1) c)).setRip nr
+        (s.setYmm dst (vshiftApply op w (s.getXmm src1) c)
+                      (vshiftApply op w (s.getYmmHi src1) c)).setRip nr
   -- ⭐ D371 — VEX `vmovd`/`vmovq`: `vmovg`'s, `vmovgld`'s and `vmovgst`'s formulas with an XMM destination written
   -- through `setXmmVex128` (YMM bits 255:128 ZEROED). The GPR write and the store are the legacy ones exactly.
   | .vexmovg toXmm sz x r =>

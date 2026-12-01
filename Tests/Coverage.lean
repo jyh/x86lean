@@ -97,8 +97,13 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexalignr .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftdq true .x3 .x1 0)).mnemonic,
       (Op.vex (.vexshiftdq false .x3 .x1 0)).mnemonic,
       -- D345 (V7): the silicon-refereed VEX twins, one row per mnemonic.
-      (Op.vex (.vexshufps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexsrax .w32 .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexsrax .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .add .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshufps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftx .sra .w32 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .sra .w16 .x3 .x1 .x2)).mnemonic,
+      -- D417: the VEX logical shifts, in the table's order (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq).
+      (Op.vex (.vexshiftx .srl .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .srl .w32 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .srl .w64 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w16 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .sll .w32 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w64 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .add .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexparith .sub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpckhw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packuswb .x3 .x1 .x2)).mnemonic,
@@ -1207,7 +1212,7 @@ def isMemDestVector (v : Vec) : Bool :=
       -- V6 (D344): the VEX.256 register twins write a YMM register, never memory.
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.
-      | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => false
+      | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => false
@@ -1219,7 +1224,7 @@ def isMemDestVector (v : Vec) : Bool :=
       -- D369, in the SAME COMMIT as the constructor: vzeroupper writes the YMM upper halves, never memory.
       | .vexzeroupper => false
       -- V10 (D361): the silicon rows' memory twins READ memory and write a vector register.
-      | .vexshufbm .. | .vexalignrm .. | .vexparithm .. | .vexparithm256 .. | .vexsraxm .. | .vexsraxm256 .. => false
+      | .vexshufbm .. | .vexalignrm .. | .vexparithm .. | .vexparithm256 .. | .vexshiftxm .. | .vexshiftxm256 .. => false
       -- D371, in the SAME COMMIT as the constructors: the VEX movd/movq STORE is a memory destination; the GPR and
       -- load forms are not.
       | .vexmovg .. | .vexmovgld .. => false

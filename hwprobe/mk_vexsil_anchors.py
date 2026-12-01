@@ -47,9 +47,9 @@ def instr(form, L, bs, imm):
     if form == "vshufps":
         op = ".vexshufps%s .x3 .x1 .x2 0x%02x" % (w, imm)
     elif form in ("vpsrad_x", "vpsraw_x"):
-        op = ".vexsrax%s %s .x3 .x1 .x2" % (w, ".w32" if form == "vpsrad_x" else ".w16")
+        op = ".vexshiftx%s .sra %s .x3 .x1 .x2" % (w, ".w32" if form == "vpsrad_x" else ".w16")
     elif form in ("vpsrad_i", "vpsraw_i"):
-        op = ".vexsrai%s %s .x3 .x1 0x%02x" % (w, ".w32" if form == "vpsrad_i" else ".w16", imm)
+        op = ".vexshifti%s .sra %s .x3 .x1 0x%02x" % (w, ".w32" if form == "vpsrad_i" else ".w16", imm)
     elif form in ARITH:
         op = ".vexparith%s %s .x3 .x1 .x2" % (w, ARITH[form])
     elif form in BIN:

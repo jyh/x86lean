@@ -27453,3 +27453,38 @@ six VEX constructors hard-code `.sra`.
   stands as it came; the expectation is corrected here, not re-run.
 - ⇒ The referee is silicon for all 36. The model work and `oracle_availability`'s permanent rows (one per mnemonic, the
   file's rule, beside `vpsraw`'s) come with the build.
+
+### 7. RESULT, STEP (b): the model, the table rows and the census (no silicon rows yet: step (c))
+- **The widening, as (A):** `vexsrax`/`vexsrai`/`vexsraxm` and their `256` twins became `vexshiftx`/`vexshifti`/
+  `vexshiftxm` (+`256`), each taking `(op : VShiftOp)`.
+  - The six Semantics arms read `vshiftEncodable op w` and `vshiftApply op w`: 6 guards and 9 applications, counted at
+    the edit.
+  - The mnemonic printer is `"v" ++ op.mnemonic w`.
+  - 64 use lines were rewritten mechanically: 14 `..` patterns, 4 `_ _ _ ea` patterns, 44 terms at `.wN` and 2 with a
+    variable `w`. Every existing term carries `.sra`, so each VPSRAW/VPSRAD pin states what it stated before.
+  - No VexOp constructor was added.
+- **Six `siliconTable` rows** (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq, shapes `x,x,x · x,x,i · x,x,m`). In
+  `silicon_rows_name_ast_mnemonics`, six constructor terms in table order, so the kernel checks that the AST spells each
+  row's mnemonic.
+- **Build:** the routed `lake build` completed, 96 of 96 jobs, 0 errors counted in both orders. The 23 warnings are D414's
+  pre-existing `vexabs` binder ("local variable 'w' resembles constructor 'VAbsW.w'"); none is on a D417 line.
+- **COVERAGE.md** regenerated from the binary: +6 rows, nothing else moved.
+- **Prediction 4 HELD EXACTLY** (census at this tree, `--corpus`/`--debug` as recorded, against `a71e8a3`'s JSON):
+  - silicon **+2,718**, by column dav1d 1,551 · ffmpeg 439 · x264 429 · vpx 173 · glibc 126 (equal to the seal, cell by
+    cell);
+  - covered +0, total +0, kernel column +0;
+  - the 984 AVX-512 instructions re-bucketed to "mapped, in a form the state cannot represent" exactly as sealed: vpsrlw
+    259 · vpslld 203 · vpsrld 183 · vpsrlq 161 · vpsllw 147 · vpsllq 31.
+- **The memory figures, MEASURED as §4.4 declared:** `silicon_mem` +121, `silicon_mem_modelled` +0.
+  - The +0 has its reason in the census's source. `modelled_mem` credits a memory form only where the model's OWN forms
+    (the differential vectors and `hwprobe/*_ops.S`) include one at that (name, bucket).
+  - D417's m128-count probe set does not exist yet; it is step (c)'s set `q`. When it lands, `silicon_mem_modelled` rises
+    by the m128-COUNT instances among the 121. The imm8 forms with a memory SOURCE stay unmodelled (§1).
+- `p2_roster --check`: CLEAN, byte-identical (these forms are not in K's roster population).
+- **Owed, step (c):**
+  - silicon set `p`: the register forms, `_x` and `_i` at 128 and 256. Clone `mk_vexsil_rows.py`'s shift rows without its
+    FP machinery; the logical reference zeroes at count ≥ w.
+  - silicon set `q`: the m128-count forms, set `e`'s probe path.
+  - their anchors, wired into hwprobe.yml and ci.yml;
+  - the arms (§4.3), each run red;
+  - then K1, sixth on katmai.

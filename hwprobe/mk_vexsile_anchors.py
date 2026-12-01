@@ -55,7 +55,7 @@ def instr(form, L, bs, imm):
     elif form == "vpalignr_m":
         op = ".vexalignrm .x3 .x1 %s %d" % (EA, imm)
     elif form == "vpsrad_m":
-        op = ".vexsraxm%s .w32 .x3 .x1 %s" % (w, EA)
+        op = ".vexshiftxm%s .sra .w32 .x3 .x1 %s" % (w, EA)
     elif mn in ARITH:
         op = ".vexparithm%s %s .x3 .x1 %s" % (w, ARITH[mn], EA)
     elif mn in BIN:
