@@ -28439,4 +28439,6 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
   designed (`DIFF vperm2i128_i20_s0`, `REFUSED x_vperm2i128_i00`, rc 1 / 2).
   ⚠️ **Both are Intel.** The ubuntu runner drew a Xeon this time, so no AMD processor has run set X. A second run on the
   same commit (46684337207, workflow_dispatch) asks for one.
-- **Owed:** the second run's draw. Then the model, after D425's and after the disk brake lifts.
+- **The second draw is AMD** (run 46684337207, workflow_dispatch, same commit): `rows 72 disagreements 0` on an AMD EPYC
+  9V45 and again on the i7-8700B, plants as designed. Set X has now agreed with three processors, both vendors.
+- **Owed:** the model, after D425's and after the disk brake lifts. The anchor unit is generated from these rows.
