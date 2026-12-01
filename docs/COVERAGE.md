@@ -432,6 +432,9 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpshufd` | x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFD on src (dword j := src dword imm8[2j+1:2j]) · register form only · x86isa refuses it (D423) | T-exact | XED (trusted) | — | Vol. 2B PSHUFD |
 | `vpshuflw` | x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFLW on src, per lane (the low four words permuted, the high quadword copied) · register form only · x86isa refuses it (D423) | T-exact | XED (trusted) | — | Vol. 2B PSHUFLW |
 | `vpshufhw` | x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFHW on src, per lane (the high four words permuted, the low quadword copied) · register form only · x86isa refuses it (D423) | T-exact | XED (trusted) | — | Vol. 2B PSHUFHW |
+| `vpermq` | y,y,i · y,m,i — VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2C VPERMQ |
+| `vpblendd` | x,x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register form only · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2C VPBLENDD |
+| `vpblendw` | x,x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2B PBLENDW |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
