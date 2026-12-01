@@ -238,6 +238,13 @@ jobs:
           python3 mk_vexsilp_rows.py --plant > vexsilp_rows_plant.h
           python3 mk_vexsilp_rows.py --plant-op > vexsilp_rows_badop.h
           python3 mk_vexsilp_rows.py --plant-hi > vexsilp_rows_hi.h
+          # D420: set R, the VEX twins of set F (vphaddw vphaddd), register and memory.
+          python3 mk_vexsilr_rows.py --selftest
+          python3 mk_vexsilr_rows.py --reach
+          python3 mk_vexsilr_rows.py > vexsilr_rows.h
+          python3 mk_vexsilr_rows.py --plant > vexsilr_rows_plant.h
+          python3 mk_vexsilr_rows.py --plant-op > vexsilr_rows_badop.h
+          python3 mk_vexsilr_rows.py --plant-hi > vexsilr_rows_hi.h
           python3 mk_vexsilh_rows.py --selftest
           python3 mk_vexsilh_rows.py --reach
           python3 mk_vexsilh_rows.py > vexsilh_rows.h
@@ -398,6 +405,11 @@ jobs:
           for v in "" _plant _badop _hi; do
             sed "s/\"vexsile_rows.h\"/\"vexsilp_rows$v.h\"/" vexsile_probe.c > vexsilp_probe$v.c
             gcc -O1 -o vexsilp_probe$v vexsilp_probe$v.c vexsilp_ops.S
+          done
+          # D420: the same probe source, compiled against set R's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilr_rows$v.h\"/" vexsile_probe.c > vexsilr_probe$v.c
+            gcc -O1 -o vexsilr_probe$v vexsilr_probe$v.c vexsilr_ops.S
           done
           # D393: the same probe source, compiled against wave F's VEX-unpack rows and their own (generated) .S.
           for v in "" _plant _badop _hi; do
@@ -1213,6 +1225,37 @@ jobs:
           echo "vexsilp rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilp_rows.h)"
           test "$((n + ops))" = "$(grep -c '^  {"' vexsilp_rows.h)"
           grep -q "^rows $n disagreements 0\$" vexsilp.out
+
+      # D420: set R, the VEX.128 and VEX.256 twins of PHADDW and PHADDD (register and memory), D361's probe and controls.
+      - name: D420 VEX horizontal-add controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilr_probe --cpuid
+          set +e
+          ./vexsilr_probe_plant > vexsilr_plant.out; rc_plant=$?
+          ./vexsilr_probe_badop > vexsilr_badop.out; rc_badop=$?
+          ./vexsilr_probe_hi > vexsilr_hi.out; rc_hi=$?
+          ./vexsilr_probe > vexsilr.out; rc=$?
+          set -e
+          head -1 vexsilr_plant.out; grep '^DIFF' vexsilr_plant.out; cat vexsilr_badop.out; grep '^DIFF' vexsilr_hi.out
+          echo "vexsilr plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilr_plant.out)" = 1
+          grep -q '^DIFF vphaddw256_r_p0 ' vexsilr_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vphaddw128_r:' vexsilr_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilr_hi.out)" = 1
+          grep -q '^DIFF vphaddw128_r_edge0 ' vexsilr_hi.out
+          head -1 vexsilr.out
+          grep -v '^ok  ' vexsilr.out || true
+          echo "vexsilr rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilr_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilr_rows.h)
+          echo "vexsilr rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilr_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilr_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilr.out
 
       # D393: the VEX twins of wave F's five unpacks (vpunpck{l,h}dq vpunpck{l,h}qdq vpunpckhbw), D361's probe and controls.
       - name: D393 VEX-unpack controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)

@@ -558,6 +558,8 @@ SILICON_PATHS = (
     ("mk_simda_rows.py --set-e", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
     # D420: set F, PHADDW and PHADDD at xmm (`v_phadd{w,d}_{xx,xm}`, disjoint from sets A-E).
     ("mk_simda_rows.py --set-f", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D420: set R, set F's VEX twins (`x_vphadd{w,d}{128,256}_{r,m}`, disjoint from the paths above).
+    ("mk_vexsilr_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
 
 
