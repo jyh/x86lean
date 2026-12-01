@@ -54,7 +54,16 @@ SET D (D414, `--set-d`): D411 §1's part C at xmm, its own `.S` (`simdd_ops.S`) 
                      negation is two's complement with no saturation: a DEST lane of 80H under a negative SRC stays 80H.
   `--reach` on set D counts every one of D414 §3's six arms (a)-(f) that applies to the mnemonic, each must be non-zero.
 
-Usage: mk_simda_rows.py [--set-b | --set-c | --set-d] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
+SET E (D419, `--set-e`): D409's five kinds at xmm (their MMX forms are differential since D409), its own `.S`
+(`simde_ops.S`) and seeds (419000 + k):
+  PADDSB PSUBSB      byte i := DEST.b[i] + SRC.b[i] (− for PSUBSB: SRC from DEST), both SIGNED, saturated to 80H..7FH.
+  PADDUSB PADDUSW    byte (word) i := DEST + SRC, both UNSIGNED, saturated to FFH (FFFFH).
+  PACKSSWB           bytes 7:0 := DEST's eight SIGNED words, bytes 15:8 := SRC's, each saturated to a SIGNED byte.
+  Every set-E row is derived TWICE: `rule` slices integers, `textbook_e` moves byte lists with
+  `int.from_bytes(signed=…)`, and `build` refuses a row where they differ. `--reach` counts every one of D419 §4.3's
+  arms (a)-(f) that applies to the mnemonic; each must be non-zero.
+
+Usage: mk_simda_rows.py [--set-b | --set-c | --set-d | --set-e] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
   --plant     flips bit 64 (the HIGH quadword) of ONE expectation: exactly that row must disagree (exit 1)
   --plant-op  declares ONE instruction byte wrong: the probe must refuse to run (exit 2)
   --summary   prints the per-form row counts, not C
@@ -116,7 +125,15 @@ MNEMONICS_D = [
     ("psignd", 32, "660f380a"),
 ]
 SSSE3 |= {"psignb", "psignw", "psignd"}
-SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000}
+# D419: set E, D409's five kinds at xmm, all SSE2 (SDM Vol. 2B PADDSB, PADDUSB/PADDUSW, PSUBSB, PACKSSWB).
+MNEMONICS_E = [
+    ("paddsb", 8, "660fec"),
+    ("paddusb", 8, "660fdc"),
+    ("paddusw", 16, "660fdd"),
+    ("psubsb", 8, "660fe8"),
+    ("packsswb", 16, "660f63"),
+]
+SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000, "e": 419000}
 SET = "a"
 
 OPS = []   # (form, function, declared bytes hex, mnemonic, shape)
@@ -126,7 +143,7 @@ def select(name):
     """Make set `name` ("a": D335's eleven, "b": D373's four) the module's MNEMONICS and OPS."""
     global MNEMONICS, SET
     SET = name
-    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D}[name]
+    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D, "e": MNEMONICS_E}[name]
     OPS.clear()
     for _mn, _w, _op in MNEMONICS:
         OPS.append((_mn + "_xx", "v_" + _mn + "_xx", _op + "c1", _mn, "xx"))
@@ -214,6 +231,10 @@ def rule(mn, a, b):
     if mn == "pmuldq":
         x, y = lanes(a, 32), lanes(b, 32)
         return join([sx(x[0], 32) * sx(y[0], 32), sx(x[2], 32) * sx(y[2], 32)], 64)
+    if mn in SAT_E:
+        return satop(a, b, *SAT_E[mn])
+    if mn == "packsswb":
+        return packss(a, b, signed=True)
     if mn in MINMAX_D:
         return minmax(a, b, *MINMAX_D[mn])
     if mn in SIGN_D:
@@ -260,6 +281,63 @@ def wrong_d(mn):
     return [("(d) SRC = 0 keeps DEST", lambda a, b: psign(a, b, w, zero_keeps=True)),
             ("(e) a saturating negation", lambda a, b: psign(a, b, w, saturate=True)),
             ("(f) the roles swapped", lambda a, b: psign(b, a, w))]
+
+
+# D419: set E's rules, each a function of (lane width, signed, subtract), or of the saturation's signedness, so that the
+# arms below are the same functions with one argument changed.
+SAT_E = {"paddsb": (8, True, False), "paddusb": (8, False, False), "paddusw": (16, False, False),
+         "psubsb": (8, True, True)}
+
+
+def satop(a, b, w, signed, sub, wrap=False):
+    lo, hi = (-(1 << (w - 1)), (1 << (w - 1)) - 1) if signed else (0, (1 << w) - 1)
+    out = []
+    for p, q in zip(lanes(a, w), lanes(b, w)):
+        x, y = (sx(p, w), sx(q, w)) if signed else (p, q)
+        v = x - y if sub else x + y
+        out.append(v if wrap else max(lo, min(hi, v)))
+    return join(out, w)
+
+
+def packss(a, b, signed):
+    lo, hi = (-128, 127) if signed else (0, 255)
+    return join([max(lo, min(hi, sx(d, 16))) for d in lanes(a, 16) + lanes(b, 16)], 8)
+
+
+def wrong_e(mn):
+    """D419 §4.3's arms that apply to `mn`: [(label, fn(a, b))]. Each must disagree with the rule on at least one row."""
+    if mn == "packsswb":
+        return [("(d) unsigned saturation (packuswb's)", lambda a, b: packss(a, b, signed=False)),
+                ("(e) the halves swapped", lambda a, b: packss(b, a, signed=True))]
+    w, sg, sub = SAT_E[mn]
+    arms = [("(a) signedness flipped", lambda a, b: satop(a, b, w, not sg, sub)),
+            ("(b) wrap-around, no saturation", lambda a, b: satop(a, b, w, sg, sub, wrap=True))]
+    if sub:
+        arms.append(("(c) SRC - DEST", lambda a, b: satop(b, a, w, sg, sub)))
+    if w == 16:
+        arms.append(("(f) at byte width", lambda a, b: satop(a, b, 8, sg, sub)))
+    return arms
+
+
+def textbook_e(mn, a, b):
+    """Set E's second derivation: the SDM's pseudo-code over byte lists, with `int.from_bytes` doing the signedness."""
+    A, B = list(a.to_bytes(16, "little")), list(b.to_bytes(16, "little"))
+    out = []
+    if mn == "packsswb":
+        for src in (A, B):
+            for i in range(0, 16, 2):
+                v = int.from_bytes(bytes(src[i:i + 2]), "little", signed=True)
+                out += list(max(-128, min(127, v)).to_bytes(1, "little", signed=True))
+        return int.from_bytes(bytes(out), "little")
+    n = 2 if mn == "paddusw" else 1
+    signed = mn in ("paddsb", "psubsb")
+    lo, hi = (-(1 << (8 * n - 1)), (1 << (8 * n - 1)) - 1) if signed else (0, (1 << (8 * n)) - 1)
+    for i in range(0, 16, n):
+        x = int.from_bytes(bytes(A[i:i + n]), "little", signed=signed)
+        y = int.from_bytes(bytes(B[i:i + n]), "little", signed=signed)
+        v = x - y if mn == "psubsb" else x + y
+        out += list(max(lo, min(hi, v)).to_bytes(n, "little", signed=signed))
+    return int.from_bytes(bytes(out), "little")
 
 
 # --reach: one named WRONG rule per mnemonic — the mistake a reader most plausibly makes. A row set on which it agrees
@@ -350,7 +428,11 @@ def build():
                 continue
             for i, (nm, a, b) in enumerate(ops):
                 f = ARITH if i % 2 else 0
-                ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, a, b, f, rule(mn, a, b) & M128))
+                want = rule(mn, a, b) & M128
+                if SET == "e" and textbook_e(mn, a, b) != want:
+                    raise SystemExit("mk_simda_rows: ⛔ row %s_%s: the rule gives %032x, the textbook %032x" % (
+                        fn[2:], nm, want, textbook_e(mn, a, b)))
+                ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, a, b, f, want))
 
 
 def q2(v):
@@ -365,6 +447,8 @@ def main():
         select("c")
     if "--set-d" in sys.argv:
         select("d")
+    if "--set-e" in sys.argv:
+        select("e")
     build()
     if "--summary" in sys.argv:
         for _form, fn, _bs, _mn, _sh in OPS:
@@ -375,8 +459,8 @@ def main():
         bad = 0
         for mn, _w, _op in MNEMONICS:
             rs = [r for r in ROWS if r[2] == mn]
-            if SET == "d":
-                for label, wf in wrong_d(mn):
+            if SET in ("d", "e"):
+                for label, wf in (wrong_d(mn) if SET == "d" else wrong_e(mn)):
                     n = sum(1 for r in rs if wf(r[3], r[4]) & M128 != r[6])
                     print("%-10s %-28s disagrees on %3d of %3d rows" % (mn, label, n, len(rs)))
                     bad += n == 0

@@ -554,6 +554,8 @@ SILICON_PATHS = (
     # D417 step (c): the VEX logical shifts, sets p and q (`x_vps{rl,ll}{w,d,q}{128,256}_{x,m}` and `…_i<imm>`, disjoint
     # from the paths above); its rows open the same way.
     ("mk_vexsilp_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D419: set E, D409's five kinds at xmm (`v_{paddsb,paddusb,paddusw,psubsb,packsswb}_{xx,xm}`, disjoint from sets A-D).
+    ("mk_simda_rows.py --set-e", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
 )
 
 

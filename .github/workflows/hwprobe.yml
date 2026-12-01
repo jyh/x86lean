@@ -128,6 +128,11 @@ jobs:
           python3 mk_simda_rows.py --set-d > simdd_rows.h
           python3 mk_simda_rows.py --set-d --plant > simdd_rows_plant.h
           python3 mk_simda_rows.py --set-d --plant-op > simdd_rows_badop.h
+          # D419: set E, D409's five kinds at xmm (paddsb paddusb paddusw psubsb packsswb).
+          python3 mk_simda_rows.py --set-e --reach
+          python3 mk_simda_rows.py --set-e > simde_rows.h
+          python3 mk_simda_rows.py --set-e --plant > simde_rows_plant.h
+          python3 mk_simda_rows.py --set-e --plant-op > simde_rows_badop.h
           python3 mk_sha_rows.py --selftest
           python3 mk_sha_rows.py --reach
           python3 mk_sha_rows.py > sha_rows.h
@@ -303,6 +308,11 @@ jobs:
           for v in "" _plant _badop; do
             sed "s/\"simda_rows.h\"/\"simdd_rows$v.h\"/" simda_probe.c > simdd_probe$v.c
             gcc -O1 -o simdd_probe$v simdd_probe$v.c simdd_ops.S
+          done
+          # D419: set E (D409's five kinds at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simde_rows$v.h\"/" simda_probe.c > simde_probe$v.c
+            gcc -O1 -o simde_probe$v simde_probe$v.c simde_ops.S
           done
           gcc -O1 -o sha_probe sha_probe.c sha_ops.S
           for v in plant badop wk; do
@@ -649,6 +659,34 @@ jobs:
           grep -v '^ok  ' simdd.out || true
           echo "simdd rc=$rc"
           test "$rc" = 0
+
+      # D419: set E (D409's five kinds at xmm: paddsb paddusb paddusw psubsb packsswb), the same controls and referee. The
+      # row count the verdict asserts is read from the header: a ROW line opens `{"<name>", v_<fn>, {0x`, an operation
+      # line `{"v_<fn>", v_<fn>_at, …` does not, and the two must partition the header's lines (D417's lesson).
+      - name: Packed-integer set E controls and referee (D419)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simde_probe_plant > simde_plant.out; rc_plant=$?
+          ./simde_probe_badop > simde_badop.out; rc_badop=$?
+          ./simde_probe > simde.out; rc=$?
+          set -e
+          head -1 simde_plant.out; grep '^DIFF' simde_plant.out; tail -1 simde_plant.out; cat simde_badop.out
+          echo "simde plant rc=$rc_plant (want 1) · simde badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simde_plant.out)" = 1
+          grep -q '^DIFF paddsb_xx_edge0 ' simde_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_paddsb_xx:' simde_badop.out
+          head -1 simde.out
+          grep -v '^ok  ' simde.out || true
+          echo "simde rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", v_[a-z0-9_]*, {0x' simde_rows.h)
+          ops=$(grep -c '^  {"v_[a-z0-9_]*", v_[a-z0-9_]*_at, ' simde_rows.h)
+          echo "simde rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' simde_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' simde_rows.h)"
+          grep -q "^rows $n disagreements 0\$" simde.out
 
       # D338: THE SHA-NI PATH (SHA256MSG1, SHA256MSG2, SHA256RNDS2, xmm and m128). ⚠️ NOT EVERY LEG HAS THE EXTENSION:
       # `macos-15-intel` is an i7-8700B (Coffee Lake), which has no SHA-NI, and sha_probe REFUSES there by CPUID with its
