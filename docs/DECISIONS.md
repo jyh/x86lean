@@ -28359,3 +28359,56 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
   and on the i7-8700B. The header read `rows 56 · operations 14 · lines 70`, and the three plants read as designed
   (`DIFF vpbroadcastw256_r_s0`, `REFUSED x_vpbroadcastb128_r`, `DIFF vpbroadcastw128_r_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after D424's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+## D426 — STATUS-paris row 113: VPERM2I128 and VPERM2F128 (1,157 instructions), a lane select from two sources, NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Next by D423 §0's rank after the broadcasts: vperm2f128 8th (680), vperm2i128 18th (477).
+- Re-derived at `113cc61` from the census (userland only, both keys) and from the disassembly. Every bucket matches:
+  vperm2f128 ymm 680 (register 268 · memory 412, all ffmpeg); vperm2i128 ymm 477 (register 476 · memory 1).
+- The kernel column holds neither. The two have one bit function; the integer/FP split is a domain hint the model does
+  not observe.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **vperm2i128 / vperm2f128** (VEX.256.66.0F3A.W0 46 / 06 /r ib; there is no VEX.128 form). Each 128-bit lane of DEST is
+  chosen from four candidates: SRC1[127:0], SRC1[255:128], SRC2[127:0] and SRC2[255:128].
+  - The low lane takes candidate imm8[1:0], and is zeroed if imm8[3].
+  - The high lane takes candidate imm8[5:4], and is zeroed if imm8[7].
+  - SRC2 is a ymm register or m256, with no alignment (SDM Vol. 2C VPERM2I128, VPERM2F128).
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (D425 §2): VPERM2I128 (0F3A 46) and VPERM2F128 (0F3A 06) have
+  a NIL semantic field. Step (i) asks both, register and m256, by execution.
+- **Silicon:** set X, in D423's set-U frame. There is one function per (form, shape, imm8), each row derived twice, and
+  an anchor unit.
+
+### 3. THE FORK
+- (A) `VexOp.vexperm2 (fp : Bool) (dst src1 src : XmmReg) (sel : BitVec 8)` and `vexperm2m (fp : Bool) (dst src1 :
+  XmmReg) (ea : Ea) (sel : BitVec 8)`, with the mnemonic chosen by `fp`. Two constructors, 1,157 instances.
+- (B) Register only: one constructor, 744 instances. 413 would stay in `silicon_mem − silicon_mem_modelled`.
+- **REC and DEFAULT: (A).** The memory twin buys 413 for one constructor.
+
+### 4. PREDICTIONS
+1. **Execution:** all four forms (each mnemonic, register and m256) REFUSE on ACL2 x86isa at the pin under both CR4 arms.
+   Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set X. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.256 writes the low lane only;
+   - (b) imm8[3] and imm8[7] ignored (no zeroing);
+   - (c) SRC1 and SRC2 swapped in the selector;
+   - (d) the high lane reading imm8[1:0];
+   - (e) the memory operand read as 16 bytes (SRC2[255:128] := 0);
+   - (f) the memory operand read from the aligned address.
+   Set X's imm8 values must cover every selector value in both fields and both zero bits.
+4. **Census:** silicon **+1,157 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 810 · dav1d 227 · vpx 109 · x264 11.
+   - By extension: ymm 1,157. By mnemonic: vperm2f128 680 · vperm2i128 477.
+   - `silicon_mem` and `silicon_mem_modelled` +413 each.
+   - A delta against the census at the commit before D426's model step.
+5. **Kernel cost:** two `VexOp` constructors on row 79's dimension. `step` gains two arms, so O88's step-keyed records are
+   re-read at K1. The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 20 min. Set X: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h (one new function, two constructors, the gates, two `siliconTable` rows). The anchor unit: about
+  1 h. The census: about 30 min.
+- It rides the disk brake after D425's model step. The branch stacks on D425's tip (`9169401`).
