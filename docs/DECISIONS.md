@@ -28518,3 +28518,10 @@ parameters (signedness, source width, destination width), so it is priced as one
 - The model: about 3 h (the function and its lemmas, six constructors, the gates, 24 `siliconTable` rows: twelve legacy and twelve VEX mnemonics). The
   anchor units: about 1.5 h. The census: about 30 min.
 - It rides the disk brake after D426's model step. The branch stacks on D426's tip (`90a9095`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:2xZ)
+- **72 of 72 REFUSE under both CR4 arms:** the twelve kinds (zx and sx × bw bd bq wd wq dq) at legacy xmm (register,
+  `(%rbx)`), VEX.128 and VEX.256 (register, `(%rbx)`). Sample bytes: `660f3830da` (pmovzxbw), `c4e27d301b` (vpmovzxbw
+  m128, ymm), `c4e27d25da` (vpmovsxdq ymm).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `paddd %xmm1, %xmm0` executes under CR4_ON.
+  `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON.
