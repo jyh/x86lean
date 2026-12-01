@@ -1251,7 +1251,12 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pmaxub", shapes := "mm,mm · mm,m", note := "eight bytes, each the UNSIGNED maximum; refereed by a processor (D414)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
   , { mnemonic := "psignw", shapes := "mm,mm · mm,m", note := "four words: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; refereed by a processor (D414)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  -- ⭐ D415: D411 §1's part D at %mm (hwprobe set F; the touch by mmx87_probe).
+  , { mnemonic := "pinsrw", shapes := "mm,r,i · mm,m,i", note := "the source's low word replaces word imm[1:0]; the x87 touch; refereed by a processor (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
+  , { mnemonic := "pextrw", shapes := "r,mm,i", note := "word imm[1:0] to a GPR, zero-extended; the x87 touch applies though no MMX register is written; refereed by a processor (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).
@@ -1733,6 +1738,31 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
   , { mnemonic := "vpsignd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGND's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  -- ⭐ D415: D411 §1's part D, refereed by silicon (hwprobe `shufn` legacy, `vexsilo` VEX.128).
+  , { mnemonic := "pinsrb", shapes := "x,r,i · x,m,i", note := "legacy SSE4.1 · the source's low byte replaces byte imm[3:0]; the other bytes kept · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB" }
+  , { mnemonic := "pinsrw", shapes := "x,r,i · x,m,i", note := "legacy SSE2 · the source's low word replaces word imm[2:0]; the other words kept · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
+  , { mnemonic := "pextrb", shapes := "r,x,i · m,x,i", note := "legacy SSE4.1 · byte imm[3:0] to a GPR, zero-extended to 64, or to m8 · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB" }
+  , { mnemonic := "pextrw", shapes := "r,x,i · m,x,i", note := "legacy SSE2/SSE4.1 · word imm[2:0] to a GPR (0F C5 or 0F 3A 15), zero-extended to 64, or to m16 · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" }
+  , { mnemonic := "vpinsrb", shapes := "x,x,r,i · x,x,m,i", note := "VEX.128 NDS: src1 with byte imm[3:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrw", shapes := "x,x,r,i · x,x,m,i", note := "VEX.128 NDS: src1 with word imm[2:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
+  , { mnemonic := "vpinsrd", shapes := "x,x,r,i · x,x,m,i", note := "VEX.128 NDS: src1 with dword imm[1:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrq", shapes := "x,x,r,i · x,x,m,i", note := "VEX.128 NDS: src1 with qword imm[0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpextrb", shapes := "r,x,i · m,x,i", note := "VEX.128: byte imm[3:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vpextrw", shapes := "r,x,i · m,x,i", note := "VEX.128: word imm[2:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" }
+  , { mnemonic := "vpextrd", shapes := "r,x,i · m,x,i", note := "VEX.128: dword imm[1:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vpextrq", shapes := "r,x,i · m,x,i", note := "VEX.128: qword imm[0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

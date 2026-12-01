@@ -1402,6 +1402,12 @@ inductive VexOp where
   | vexmovg (toXmm : Bool) (sz : Size) (x : XmmReg) (r : GPR)
   | vexmovgld (sz : Size) (dst : XmmReg) (ea : Ea)
   | vexmovgst (sz : Size) (ea : Ea) (src : XmmReg)
+  /-- ⭐ D415 — VPINSRB/W/D/Q (VEX.128 NDS; SDM Vol. 2B, the PINSR* and PINSRW pages' VEX rows): `dst` := `src1` with
+  lane `vlaneSel sz imm` replaced by `src` (a GPR or memory), written through `setXmmVex128` (YMM bits 255:128 ZEROED).
+  Silicon-refereed: x86isa refuses every encoding (D415 P1). -/
+  | vexinsr (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8)
+  /-- ⭐ D415 — VPEXTRB/W/D/Q (VEX.128): `.vextr`'s meaning exactly (no vector register is written). -/
+  | vexextr (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8)
   /-- ⭐ D375 — the VEX.256 128-bit lane insert and extract (SDM Vol. 2C, VINSERTI128/VINSERTF128,
   VEXTRACTI128/VEXTRACTF128; VEX.L = 0 is #UD). `imm[0]` selects the lane and `imm[7:1]` are ignored. An insert writes
   all 256 bits of `dst` (`src1` with that lane replaced); an extract to a register writes its lane through
@@ -1458,6 +1464,9 @@ def VexOp.operands : VexOp → List Operand
   | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => [.mem ea]
   -- D371: VEX movd/movq name their GPR or their address, as the legacy forms do.
   | .vexmovg _ _ _ r => [.reg r]
+  -- D415: vpinsr names its source, vpextr its destination (a GPR or an address).
+  | .vexinsr _ _ _ src _ => [src]
+  | .vexextr _ dst _ _ => [dst]
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => [.mem ea]
   -- D394: the VEX scalar FP register forms name no address; the memory forms name theirs.
   | .vexarith .. | .vexmovs .. => []
@@ -1491,6 +1500,9 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => ea.lock
   | .vexmovg .. => false
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => ea.lock
+  -- D415: `Operand.locked`'s meaning, inlined (it is defined below `Op`, which nests this type).
+  | .vexinsr _ _ _ src _ => match src with | .mem e => e.lock | _ => false
+  | .vexextr _ dst _ _ => match dst with | .mem e => e.lock | _ => false
   | .vexarith .. | .vexmovs .. => false
   | .vexarithm _ _ _ _ ea | .vexmovsld _ _ ea | .vexmovsst _ ea _ => ea.lock
   | .vexins128m _ _ _ ea _ | .vexext128m _ ea _ _ => ea.lock
@@ -1525,6 +1537,8 @@ def VexOp.mnemonic : VexOp → String
   | .vexshiftdq left .. => if left then "vpslldq" else "vpsrldq"
   | .vexzeroupper => "vzeroupper"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
+  | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
+  | .vexextr sz .. => match sz with | .b => "vpextrb" | .w => "vpextrw" | .d => "vpextrd" | .q => "vpextrq"
   -- D394: the scalar mnemonics, `v` before the legacy one; `vmovsd` here cannot collide with the string `movsd`.
   | .vexarith op sz .. | .vexarithm op sz .. => "v" ++ op.mnemonic sz
   | .vexmovs sz .. | .vexmovsld sz .. | .vexmovsst sz .. => match sz with | .q => "vmovsd" | _ => "vmovss"
@@ -2325,6 +2339,12 @@ inductive Op where
   | mmpalignr (dst src : MmReg) (imm : BitVec 8)
   /-- D412 — the same with an m64 source (the LOW half of the concatenation). -/
   | mmpalignrm (dst : MmReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐⭐ D415 — `pinsrw mm, r32/m16, imm8` (`NP 0F C4 /r ib`): word `imm[1:0]` of `dst` := `src[15:0]` (`mmxInsrw`); the
+  x87 touch through `setMm`. Refereed by a processor (D415). -/
+  | mmpinsrw (dst : MmReg) (src : Operand) (imm : BitVec 8)
+  /-- ⭐⭐ D415 — `pextrw r32, mm, imm8` (`NP 0F C5 /r ib`, register only): word `imm[1:0]` of `src`, zero-extended into
+  the GPR (`mmxExtrw`); no MMX register is written and the x87 touch still applies (as `mmovmskb`, D411). -/
+  | mmpextrw (dst : GPR) (src : MmReg) (imm : BitVec 8)
   /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH) and TOP := 0; the MMX registers are kept.
   It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
@@ -2479,8 +2499,9 @@ inductive Op where
   /-- D336 (V1b): PINSRD (`.d`, `66 0F 3A 22 /r ib`) and PINSRQ (`.q`, `66 REX.W 0F 3A
   22 /r ib`) (SDM Vol. 2B PINSRB/PINSRD/PINSRQ) — the `sz`-bit `src` (a GPR or a
   memory operand) replaces lane `imm[1:0]` (`.d`) or `imm[0]` (`.q`) of `dst`;
-  the other lanes keep their values.  Type 5: no alignment requirement.  `.b`/`.w`
-  are other mnemonics and refused here, as is an immediate `src`. -/
+  the other lanes keep their values.  Type 5: no alignment requirement.  D415: `.b` is
+  PINSRB (`66 0F 3A 20`, lane `imm[3:0]`) and `.w` PINSRW (`66 0F C4`, lane `imm[2:0]`).
+  An immediate `src`, and a high-byte register (no encoding names one here), are refused. -/
   | vinsr (sz : Size) (dst : XmmReg) (src : Operand) (imm : BitVec 8)
   /-- D336 (V1b): PEXTRD (`.d`, `66 0F 3A 16 /r ib`) and PEXTRQ (`.q`, `66 REX.W 0F 3A
   16 /r ib`) (SDM Vol. 2B PEXTRB/PEXTRD/PEXTRQ) — lane `imm[1:0]` (`.d`) or `imm[0]`
@@ -2488,7 +2509,10 @@ inductive Op where
   §3.4.1.1), as every 32-bit GPR write in this model does.  D362: `dst` is an
   `Operand`, as `.vinsr`'s source is; at memory the lane is written to its
   `sz.bits / 8` bytes and nothing else (Type 5: no alignment requirement).  An
-  immediate `dst` is refused. -/
+  immediate `dst` is refused.  D415: `.b` is PEXTRB (`66 0F 3A 14`) and `.w` PEXTRW (`66 0F C5`
+  at a register, `66 0F 3A 15` at a register or m16: one instruction at two encodings); at a
+  register their lane is ZERO-EXTENDED ("the upper bits of r32 or r64 are zeroed"), never
+  merged as an 8- or 16-bit GPR write would merge it. -/
   | vextr (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8)
   /-- D338 (V2): SHA256MSG1 / SHA256MSG2 / SHA256RNDS2 between registers (SDM Vol. 2B;
   `NP 0F 38 CC/CD/CB /r`) — `dst` is SRC1 and the destination, `src` is SRC2.
@@ -2802,6 +2826,8 @@ def opOperands : Op → List Operand
   | .mmovntq ea _ => [.mem ea]
   | .mmpshufb .. | .mmpalignr .. => []
   | .mmpshufbm _ ea | .mmpalignrm _ ea _ => [.mem ea]
+  | .mmpinsrw _ src _ => [src]
+  | .mmpextrw .. => []   -- as `mmovmskb`: two register files, no address
   | .emms => []
   | .vmovq .. => []
   | .vmovs .. => []
@@ -3002,6 +3028,8 @@ def Op.anyLocked : Op → Bool
   | .mmabsm _ ea | .mmovntq ea _ => ea.lock
   | .mmpshufb .. | .mmpalignr .. => false
   | .mmpshufbm _ ea | .mmpalignrm _ ea _ => ea.lock
+  | .mmpinsrw _ src _ => src.locked
+  | .mmpextrw .. => false
   | .emms => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
@@ -3262,6 +3290,8 @@ def Op.mnemonic : Op → String
   | .mmovntq .. => "movntq"
   | .mmpshufb .. | .mmpshufbm .. => "pshufb"
   | .mmpalignr .. | .mmpalignrm .. => "palignr"
+  | .mmpinsrw .. => "pinsrw"
+  | .mmpextrw .. => "pextrw"
   | .emms => "emms"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the
@@ -3278,8 +3308,8 @@ def Op.mnemonic : Op → String
   -- D336 (V1b): one mnemonic per family, the width spelled by the size at insert/extract.
   | .vshufb .. | .vshufbm .. => "pshufb"
   | .valignr .. | .valignrm .. => "palignr"
-  | .vinsr sz .. => if sz == .q then "pinsrq" else "pinsrd"
-  | .vextr sz .. => if sz == .q then "pextrq" else "pextrd"
+  | .vinsr sz .. => match sz with | .b => "pinsrb" | .w => "pinsrw" | .d => "pinsrd" | .q => "pinsrq"
+  | .vextr sz .. => match sz with | .b => "pextrb" | .w => "pextrw" | .d => "pextrd" | .q => "pextrq"
   -- D338 (V2): both shapes print the kind's name, as `vbin`/`vbinm` do.
   | .vsha k .. | .vsham k .. => k.mnemonic
   | .vmovq .. => "movq"

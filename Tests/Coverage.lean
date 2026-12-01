@@ -156,7 +156,14 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .minsd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsd .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .minud .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxud .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .signb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .signw .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexbin .signd .x3 .x1 .x2)).mnemonic] := by decide
+      (Op.vex (.vexbin .signd .x3 .x1 .x2)).mnemonic,
+      -- D415: part D, the legacy narrow widths, then the VEX.128 twins at all four widths, one row per mnemonic.
+      (Op.vinsr .b .x0 (.reg .rcx) 0).mnemonic, (Op.vinsr .w .x0 (.reg .rcx) 0).mnemonic,
+      (Op.vextr .b (.reg .rax) .x1 0).mnemonic, (Op.vextr .w (.reg .rax) .x1 0).mnemonic,
+      (Op.vex (.vexinsr .b .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .w .x3 .x2 (.reg .rax) 0)).mnemonic,
+      (Op.vex (.vexinsr .d .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .q .x3 .x2 (.reg .rax) 0)).mnemonic,
+      (Op.vex (.vexextr .b (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .w (.reg .rax) .x1 0)).mnemonic,
+      (Op.vex (.vexextr .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .q (.reg .rax) .x1 0)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1216,6 +1223,11 @@ def isMemDestVector (v : Vec) : Bool :=
       -- load forms are not.
       | .vexmovg .. | .vexmovgld .. => false
       | .vexmovgst .. => true
+      -- ⭐ D415, in the SAME COMMIT as the constructors: vpinsr writes an XMM register (its memory operand is a SOURCE);
+      -- vpextr to memory is a memory destination, to a GPR not.
+      | .vexinsr .. => false
+      | .vexextr _ (.mem _) _ _ => true
+      | .vexextr .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1286,6 +1298,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .mmovntq .. => true
     -- ⭐ D412, in the same commit as the constructors: pshufb and palignr write an MMX register at both shapes.
     | .mmpshufb .. | .mmpshufbm .. | .mmpalignr .. | .mmpalignrm .. => false
+    -- ⭐ D415, in the same commit as the constructors: pinsrw writes an MMX register (its m16 is a SOURCE), pextrw a GPR.
+    | .mmpinsrw .. | .mmpextrw .. => false
     -- ⭐ D410, in the same commit as the constructor: `emms` has no operand at all.
     | .emms => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max

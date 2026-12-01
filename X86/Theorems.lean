@@ -882,6 +882,12 @@ theorem mmovmskb_touches_x87 (r : GPR) (m : MmReg) (h : Live s) :
     (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTop = 0 := by
   simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐⭐ D415 — `pextrw` at `%mm` writes a GPR and no MMX register, and STILL leaves the tag word all-valid and TOP at 0,
+as `pmovmskb` does (D411). The model's side of D415's prediction 3 (f), which the processor referees. -/
+theorem mmpextrw_touches_x87 (r : GPR) (m : MmReg) (imm : BitVec 8) (h : Live s) :
+    (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTop = 0 := by
+  simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
 /-- ⭐ D357 — `withSimd` leaves the general registers alone whenever its continuation does, on both of
 its branches (the #XM halt and the continuation). -/
 theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, (k t).regs = t.regs) :
@@ -2476,12 +2482,15 @@ theorem step_vextr_flags (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
     (step ⟨.vextr sz (.reg r) x imm, len⟩ s).flags = s.flags := by
   rw [step_vextr h r x imm hsz]; simp
 
-/-- ⛔ PINSR*/PEXTR* AT 8 OR 16 BITS ARE OTHER MNEMONICS, and `step` refuses them. -/
-theorem step_vextr_narrow_refuses (r : GPR) (x : XmmReg) (imm : BitVec 8) (h : Live s)
+/-- ⭐ D415 — PEXTRB/PEXTRW TO A REGISTER ZERO-EXTEND: the lane is written at 32 bits, so the GPR's bits above it are
+zeroed, never kept as an 8- or 16-bit GPR write would keep them (SDM Vol. 2B: "the upper bits of r32 or r64 are
+zeroed"). It REPLACES D336's `step_vextr_narrow_refuses`, which stated that these widths refuse. -/
+theorem step_vextr_narrow_zero_extends (r : GPR) (x : XmmReg) (imm : BitVec 8) (h : Live s)
     (hsz : sz = .b ∨ sz = .w) :
-    (step ⟨.vextr sz (.reg r) x imm, len⟩ s).stopped = true := by
-  rcases hsz with rfl | rfl <;> simp [step, h, Cpu.halt, Cpu.stopped, Op.lockIllegal,
-    Op.anyLocked, Op.lockable, Operand.isImm]
+    step ⟨.vextr sz (.reg r) x imm, len⟩ s =
+      (s.setReg .d r (vextrApply sz (s.getXmm x) imm)).setRip (s.rip + BitVec.ofNat 64 len) := by
+  rcases hsz with rfl | rfl <;>
+    simp [step, h, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm]
 
 end V1b
 

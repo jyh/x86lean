@@ -684,6 +684,14 @@ jobs:
           python3 hwprobe/mk_vexsiln_rows.py --selftest
           python3 hwprobe/mk_vexsiln_anchors.py --selftest
           python3 hwprobe/mk_vexsiln_anchors.py --check
+          # D415: set F (part D at %mm) and the VEX.128 vpinsr/vpextr rows (vexsilo), each its own unit; set N's legacy
+          # rows are mk_shuf_anchors.py's third block, checked by its --check/--selftest above.
+          python3 hwprobe/mk_mmxsil_rows.py --set-f --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilo_rows.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --check
           # The pins are only right if the RULE that selected them still is. `--check`
           # cannot see that: it compares the file to the generator, and PINNED is declared.
           # ARM 3 reds when a vector is added to a form without a STREAMS line, which is the

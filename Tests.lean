@@ -12,9 +12,11 @@ import Tests.AnchorsMmxSilB
 import Tests.AnchorsMmxSilC
 import Tests.AnchorsMmxSilD
 import Tests.AnchorsMmxSilE
+import Tests.AnchorsMmxSilF
 import Tests.AnchorsBmi
 import Tests.AnchorsShuf
 import Tests.AnchorsShufM
+import Tests.AnchorsShufN
 import Tests.AnchorsSimd
 import Tests.AnchorsSimdB
 import Tests.AnchorsSimdD
@@ -33,6 +35,7 @@ import Tests.AnchorsVexSilK
 import Tests.AnchorsVexSilL
 import Tests.AnchorsVexSilM
 import Tests.AnchorsVexSilN
+import Tests.AnchorsVexSilO
 import Tests.AnchorsVex
 import Tests.Nonvacuity
 import Tests.Vectors

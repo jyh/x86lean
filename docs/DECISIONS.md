@@ -27090,3 +27090,65 @@ on D414's tip (`29ada63`), so it lands after it.
   CR4 = 0 and executes at 0x600, as its register row declares (D414 §5). 11 of 11 match as declared.
 - `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 113 → 123 (mnemonic, bucket) pairs, 173,727 → 175,400 instructions,
   in the assembly-class table. `p2_roster --check` rc 0.
+
+**Prediction 2 HELD, on silicon, three processors, every width.** Two hwprobe runs at `9325948` (the push run 46580116877
+and the dispatch 46580136617), each leg's processor read from its own model name: AMD EPYC 9V74 and Intel Core i7-8700B,
+then AMD EPYC 9V45 and Intel Core i7-8700B. On all four legs:
+- legacy xmm, set N (`mk_shuf_rows.py --set-n`, `shufn_ops.S`, D336's probe source): `rows 172 disagreements 0`. The plant
+  reds exactly `pinsrb_rr_i0_p1`, the zero-extension plant exactly `pextrb_rr_i1_p1`, and the bad-op refuses. Both pextrw
+  register encodings are rows (`pextrw_rr_*` by 0F C5, `pextrw_r3_*` by 0F 3A 15) and agree with the one rule. The default
+  set's output is byte-identical under every flag, and it read `rows 276 disagreements 0` beside it.
+- %mm, set F (`mk_mmxsil_rows.py --set-f`, `mmxsil_probe.c -DSETF`): `VERDICT rule: 54 of 54 rows agree (controls 36/36)`,
+  and the plant exactly one disagreement. Sets A to E are byte-identical.
+- VEX.128 (`mk_vexsilo_rows.py`, `vexsilo_ops.S`, D371's probe source): `rows 400 disagreements 0`. The plant reds exactly
+  `vpinsrb_ins_i9_ones_r` (the VEX.128 zeroing), the zero-extension plant exactly `vpextrb_ext_i9_ones_r`, the store plant
+  exactly `vpextrb_extm_i9_ones_u`, and the bad-op refuses. All 68 declared encodings equal clang's (read under Rosetta
+  by the probe's own byte check before any run; Rosetta has no AVX, so it read nothing else).
+- The touch (`mmx87_probe.c`, from P7): `RULE pinsrw_j7 … empty=00 top=0` and `RULE pextrw_j7 … empty=00 top=0` on all four
+  legs. The no-touch plant reads DIFF on both (`empty=7f top=7`).
+- Rosetta pre-read the legacy and MMX sets first (shuf 276/0, set N 172/0, set F 54/54, every plant exact). It is a
+  translator, so it is not counted.
+
+**Prediction 3 HELD as row reach** (rows on which each arm disagrees):
+- legacy xmm (`--set-n --refuse-wrong`, 172 rows): (a) the select one bit too wide: pinsrb 16, pinsrw 16, pextrb 16, pextrw 24;
+  (b) a narrow extract merged into RAX: pextrb 28, pextrw 48; (c) pinsrb's source read at bits 15:8: 28; (d) the insert
+  zeroing the other lanes: pinsrb 36, pinsrw 36.
+- %mm (`--set-f --reach`): (a) pinsrw 10 of 36, pextrw 9 of 18; (b) pextrw 18 of 18; (d) pinsrw 36 of 36.
+- VEX.128 (`--reach`, 400 rows): (a) 98, (b) 48, (d) 192, (e) the merge read from DEST 192, and the YMM upper half kept 192.
+- (f) the touch: the plant above.
+- ⚠️ *Arm (c) as sealed named %esi/%edi rows and DH/BH. I took it on set N's %ecx rows as the high byte of the source register
+  itself (bits 15:8, CH). That is the error this model's AST can make (`Operand.reg r true`). The %esi→DH form is a DECODER's
+  error, and this model has no decoder (XED decodes). It reached 28 rows. The model now also REFUSES a high-byte source or
+  destination outright, at every width and in both encodings.*
+
+**The model** (step (b)):
+- `.vinsr`/`.vextr` (D336) open `.b` and `.w`. `vinsrApply`/`vextrApply` were already generic in the width. A register
+  extract is now written at 32 bits (64 for `.q`), so a narrow lane ZERO-EXTENDS. A high-byte register (`Operand.reg r true`)
+  is REFUSED as a source or destination at every width, as an immediate is: no encoding of these instructions names one.
+  `step_vextr_narrow_refuses` is REPLACED by `step_vextr_narrow_zero_extends`, and `step_vextr`/`step_vinsr_reg` stand.
+- Two `Op`s, `mmpinsrw` and `mmpextrw` (`mmxInsrw`/`mmxExtrw`: the four-word select, `imm &&& 3`). pinsrw writes `%mm`
+  through `setMm` (the touch); pextrw writes a GPR at 32 bits and applies `mmxTouch`, as `mmovmskb` does
+  (`mmpextrw_touches_x87`).
+- Two `VexOp`s, `vexinsr` (the legacy insert with `src1` in the destination's place, through `setXmmVex128`) and `vexextr`
+  (the legacy extract exactly). ⚠️ *§1 and prediction 5 said "four `Op`s". The VEX twins are `VexOp` constructors
+  (`X86/Syntax.lean`'s `inductive VexOp`, nested in `Op` by `.vex`). Both inductives are X86.Syntax's, so prediction 5's
+  subject is unchanged.*
+- `siliconTable` gains 12 rows (pinsrb, pinsrw, pextrb, pextrw, and vpinsr/vpextr at four widths), and `mmxSilTable` 2
+  (18 → 20). `silicon_rows_name_ast_mnemonics` and `mmx_sil_table_size` follow.
+- Three NEW anchor units: `Tests.AnchorsShufN` (43 theorems, 172 rows), `Tests.AnchorsMmxSilF` (3, 54) and
+  `Tests.AnchorsVexSilO` (68, 400). Each is gated byte for byte by its generator's `--check`, and each `--selftest`
+  passes. My first set N selftest plant was a typed needle (`0xa1`, where the row's RAX is `0xb1`). Its own control arm
+  ("the plant really changes the row") refused it, and the plant is now derived from the row.
+- `../saltbuild.sh`: 96 jobs, EXIT=0, 0 tagged errors in both orders. Two earlier builds failed: `Operand.locked` is defined
+  below `Op`, so `VexOp.anyLocked` inlines it; and `if sz == .q` did not reduce under `simp`, so it is a `match`.
+
+**Prediction 4 HELD exactly.** `demand_census.py` regenerated from the corpus after `COVERAGE.md`.
+- silicon **+2,995**: dav1d 1,741 · vpx 701 · ffmpeg 260 · x264 167 · glibc 107 · coreutils 8 · cc1 7 · vlc-codec 4. These are
+  §3's figures column for column.
+- covered +0, total +0, kernel column +0.
+- By mnemonic: pinsrw 1,203 (xmm 1,150 + mm 53) · vpextrd 626 · pextrw 506 (504 + 2) · vpinsrd 223 · vpinsrw 164 · vpextrw 128 ·
+  vpinsrb 51 · vpextrq 38 · vpinsrq 37 · pinsrb 10 · vpextrb 9. By extension that is xmm 1,664 · VEX.128 1,276 · mm 55, as
+  predicted. vpextrd's 75 at zmm (and the two other AVX-512 spellings) stay in the residue.
+- `demand_census --check` is CLEAN (352 mnemonics, sha 49f2cf4829f8ddc4).
+
+**Owed:** prediction 5 at K1 on katmai, after #222's, D411+D412's and D414's, on bench's word.

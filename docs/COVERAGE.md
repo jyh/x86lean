@@ -393,6 +393,18 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpsignb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
 | `vpsignw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
 | `vpsignd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGND's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `pinsrb` | x,r,i · x,m,i — legacy SSE4.1 · the source's low byte replaces byte imm[3:0]; the other bytes kept · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRB |
+| `pinsrw` | x,r,i · x,m,i — legacy SSE2 · the source's low word replaces word imm[2:0]; the other words kept · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRW |
+| `pextrb` | r,x,i · m,x,i — legacy SSE4.1 · byte imm[3:0] to a GPR, zero-extended to 64, or to m8 · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRB |
+| `pextrw` | r,x,i · m,x,i — legacy SSE2/SSE4.1 · word imm[2:0] to a GPR (0F C5 or 0F 3A 15), zero-extended to 64, or to m16 · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRW |
+| `vpinsrb` | x,x,r,i · x,x,m,i — VEX.128 NDS: src1 with byte imm[3:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRB/PINSRD/PINSRQ |
+| `vpinsrw` | x,x,r,i · x,x,m,i — VEX.128 NDS: src1 with word imm[2:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRW |
+| `vpinsrd` | x,x,r,i · x,x,m,i — VEX.128 NDS: src1 with dword imm[1:0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRB/PINSRD/PINSRQ |
+| `vpinsrq` | x,x,r,i · x,x,m,i — VEX.128 NDS: src1 with qword imm[0] replaced by the source; YMM bits 255:128 of dst zeroed · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRB/PINSRD/PINSRQ |
+| `vpextrb` | r,x,i · m,x,i — VEX.128: byte imm[3:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRB/PEXTRD/PEXTRQ |
+| `vpextrw` | r,x,i · m,x,i — VEX.128: word imm[2:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRW |
+| `vpextrd` | r,x,i · m,x,i — VEX.128: dword imm[1:0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRB/PEXTRD/PEXTRQ |
+| `vpextrq` | r,x,i · m,x,i — VEX.128: qword imm[0] to a GPR (zero-extended) or memory, as the legacy form · x86isa refuses it (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRB/PEXTRD/PEXTRQ |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
@@ -416,7 +428,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 
 ## MMX forms refereed by a processor (D407)
 
-18 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
+20 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
 
 | mnemonic | operand shapes | tier | decode trust | undefined bits | SDM |
 |---|---|---|---|---|---|
@@ -438,6 +450,8 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `pminub` | mm,mm · mm,m — eight bytes, each the UNSIGNED minimum; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
 | `pmaxub` | mm,mm · mm,m — eight bytes, each the UNSIGNED maximum; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
 | `psignw` | mm,mm · mm,m — four words: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `pinsrw` | mm,r,i · mm,m,i — the source's low word replaces word imm[1:0]; the x87 touch; refereed by a processor (D415) | T-exact | XED (trusted) | — | Vol. 2B PINSRW |
+| `pextrw` | r,mm,i — word imm[1:0] to a GPR, zero-extended; the x87 touch applies though no MMX register is written; refereed by a processor (D415) | T-exact | XED (trusted) | — | Vol. 2B PEXTRW |
 
 ## VEX.128 register twins, differentially tested (V3, D341)
 

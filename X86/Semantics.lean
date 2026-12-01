@@ -600,6 +600,15 @@ write stores `sz.bits / 8` bytes of it, D362). -/
 def vextrApply (sz : Size) (src : BitVec 128) (imm : BitVec 8) : Val :=
   (src.extractLsb' (sz.bits * vlaneSel sz imm) sz.bits).setWidth 64
 
+/-- ⭐ D415 — PINSRW at `%mm` (SDM Vol. 2B PINSRW, the 64-bit operand): word `imm[1:0]` of `dst` := `v[15:0]`, the
+other three kept. `vinsrApply` on the zero-extended register with the select masked to the four words. -/
+def mmxInsrw (dst : BitVec 64) (v : Val) (imm : BitVec 8) : BitVec 64 :=
+  (vinsrApply .w (dst.setWidth 128) v (imm &&& 3)).setWidth 64
+
+/-- ⭐ D415 — PEXTRW from `%mm`: word `imm[1:0]` of `src`, zero above. -/
+def mmxExtrw (src : BitVec 64) (imm : BitVec 8) : Val :=
+  vextrApply .w (src.setWidth 128) (imm &&& 3)
+
 /-! ### D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 x86isa refuses all three (`scripts/oracle_availability.py`, D338 prediction 1), so
@@ -1361,6 +1370,19 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexmovgst sz ea src =>
       let a := ea.addr s nr
       (s.writeMem sz a ((s.getXmm src).setWidth 64)).setRip nr
+  -- ⭐ D415 — VPINSR*: the legacy insert with `src1` in the destination's place, written through `setXmmVex128`;
+  -- VPEXTR*: the legacy extract exactly.
+  | .vexinsr sz dst src1 src imm =>
+      if src.isImm then s.halt (.illegalOperands "vpinsr* with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "vpinsr*'s source is r32/r64 or memory, never a high-byte register")
+      | _ => (s.setXmmVex128 dst (vinsrApply sz (s.getXmm src1) (s.readOperand sz nr src) imm)).setRip nr
+  | .vexextr sz dst src imm =>
+      if dst.isImm then s.halt (.illegalOperands "vpextr* with an immediate destination")
+      else match dst with
+      | .reg _ true => s.halt (.illegalOperands "vpextr*'s destination is r32/r64 or memory, never a high-byte register")
+      | .reg r false => (s.setReg (match sz with | .q => .q | _ => .d) r (vextrApply sz (s.getXmm src) imm)).setRip nr
+      | _ => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
   -- ⭐⭐ D394 (wave G) — the VEX scalar floating-point forms. Each arm is its legacy twin's (`varith`, `varithm`, `vmovs`,
   -- `vmovsld`, `vmovsst`) with `src1` in the legacy destination's place and `setXmmVex128` in place of `setXmm`, so bits
   -- 127:sz come FROM `src1` and YMM bits 255:128 are ZEROED. No arm here has arithmetic of its own: the rounding and the
@@ -1922,6 +1944,14 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .mmpalignrm dst ea imm =>
       let a := ea.addr s nr
       (s.setMm dst (mmxAlignr (s.getMm dst) (s.readMem .q a) imm)).setRip nr
+  -- ⭐⭐ D415 — pinsrw and pextrw at `%mm` (D415 §1): the four-word select; pinsrw writes `%mm` (the touch by `setMm`),
+  -- pextrw a GPR at 32 bits (zero-extended) with the touch applied as `mmovmskb` applies it.
+  | .mmpinsrw dst src imm =>
+      if src.isImm then s.halt (.illegalOperands "pinsrw with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "pinsrw's source is r32 or m16, never a high-byte register")
+      | _ => (s.setMm dst (mmxInsrw (s.getMm dst) (s.readOperand .w nr src) imm)).setRip nr
+  | .mmpextrw dst src imm => ((s.setReg .d dst (mmxExtrw (s.getMm src) imm)).mmxTouch).setRip nr
   -- ⭐⭐ D411 — movntq: `mmovqst`'s meaning (the non-temporal hint has no architectural effect here).
   | .mmovntq ea src =>
       let a := ea.addr s nr
@@ -2040,16 +2070,21 @@ def step (i : Instr) (s : Cpu) : Cpu :=
         s.halt (.byDesign
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else (s.setXmm dst (valignrApply (s.getXmm dst) (s.readMem128 a) imm)).setRip nr
+  -- ⭐ D415: every width (pinsrb/pinsrw/pinsrd/pinsrq). The source is r32/r64 or memory: a high-byte register names no
+  -- encoding of these instructions, so it is refused, as an immediate is.
   | .vinsr sz dst src imm =>
-      if src.isImm then s.halt (.illegalOperands "pinsrd/pinsrq with an immediate source")
-      else match sz with
-      | .d | .q => (s.setXmm dst (vinsrApply sz (s.getXmm dst) (s.readOperand sz nr src) imm)).setRip nr
-      | _ => s.halt (.illegalOperands "pinsr at an 8- or 16-bit width (pinsrb/pinsrw are other mnemonics)")
+      if src.isImm then s.halt (.illegalOperands "pinsr* with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "pinsr*'s source is r32/r64 or memory, never a high-byte register")
+      | _ => (s.setXmm dst (vinsrApply sz (s.getXmm dst) (s.readOperand sz nr src) imm)).setRip nr
+  -- ⭐ D415: every width. At a register the lane is written at 32 bits (64 for `.q`), so a narrow lane ZERO-EXTENDS
+  -- ("the upper bits of r32 or r64 are zeroed"); at memory it is written at its own width.
   | .vextr sz dst src imm =>
-      if dst.isImm then s.halt (.illegalOperands "pextrd/pextrq with an immediate destination")
-      else match sz with
-      | .d | .q => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
-      | _ => s.halt (.illegalOperands "pextr at an 8- or 16-bit width (pextrb/pextrw are other mnemonics)")
+      if dst.isImm then s.halt (.illegalOperands "pextr* with an immediate destination")
+      else match dst with
+      | .reg _ true => s.halt (.illegalOperands "pextr*'s destination is r32/r64 or memory, never a high-byte register")
+      | .reg r false => (s.setReg (match sz with | .q => .q | _ => .d) r (vextrApply sz (s.getXmm src) imm)).setRip nr
+      | _ => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
 
   -- ⭐ D338 (V2): SHA256MSG1, SHA256MSG2, SHA256RNDS2.  x86isa refuses all three;
   -- `hwprobe/` referees them.  ⚠️ ALL THREE READ THE DESTINATION (SRC1), and RNDS2
