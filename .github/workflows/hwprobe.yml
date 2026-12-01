@@ -221,6 +221,13 @@ jobs:
           python3 mk_vexsilo_rows.py --plant-op > vexsilo_rows_badop.h
           python3 mk_vexsilo_rows.py --plant-zx > vexsilo_rows_zx.h
           python3 mk_vexsilo_rows.py --plant-mem > vexsilo_rows_mem.h
+          # D417 step (c): the VEX logical shifts, set p (register count and imm8) and set q (m128 count) in one row file.
+          python3 mk_vexsilp_rows.py --selftest
+          python3 mk_vexsilp_rows.py --reach
+          python3 mk_vexsilp_rows.py > vexsilp_rows.h
+          python3 mk_vexsilp_rows.py --plant > vexsilp_rows_plant.h
+          python3 mk_vexsilp_rows.py --plant-op > vexsilp_rows_badop.h
+          python3 mk_vexsilp_rows.py --plant-hi > vexsilp_rows_hi.h
           python3 mk_vexsilh_rows.py --selftest
           python3 mk_vexsilh_rows.py --reach
           python3 mk_vexsilh_rows.py > vexsilh_rows.h
@@ -366,6 +373,11 @@ jobs:
           for v in "" _plant _badop _hi; do
             sed "s/\"vexsile_rows.h\"/\"vexsiln_rows$v.h\"/" vexsile_probe.c > vexsiln_probe$v.c
             gcc -O1 -o vexsiln_probe$v vexsiln_probe$v.c vexsiln_ops.S
+          done
+          # D417: the same probe source, compiled against the VEX logical-shift rows (sets p and q) and their generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilp_rows$v.h\"/" vexsile_probe.c > vexsilp_probe$v.c
+            gcc -O1 -o vexsilp_probe$v vexsilp_probe$v.c vexsilp_ops.S
           done
           # D393: the same probe source, compiled against wave F's VEX-unpack rows and their own (generated) .S.
           for v in "" _plant _badop _hi; do
@@ -1092,6 +1104,37 @@ jobs:
           grep -v '^ok  ' vexsiln.out || true
           echo "vexsiln rc=$rc"
           test "$rc" = 0
+
+      # D417 step (c): the VEX logical shifts (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq) at VEX.128 and VEX.256, set p
+      # (xmm count, imm8) and set q (m128 count, at offset 0 and an odd offset), D361's probe and controls. The row count
+      # the verdict asserts is read from the generated header, never typed.
+      - name: D417 VEX logical-shift controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilp_probe --cpuid
+          set +e
+          ./vexsilp_probe_plant > vexsilp_plant.out; rc_plant=$?
+          ./vexsilp_probe_badop > vexsilp_badop.out; rc_badop=$?
+          ./vexsilp_probe_hi > vexsilp_hi.out; rc_hi=$?
+          ./vexsilp_probe > vexsilp.out; rc=$?
+          set -e
+          head -1 vexsilp_plant.out; grep '^DIFF' vexsilp_plant.out; cat vexsilp_badop.out; grep '^DIFF' vexsilp_hi.out
+          echo "vexsilp plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilp_plant.out)" = 1
+          grep -q '^DIFF vpsrlw256_x_c1_edge ' vexsilp_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpsrlw128_x:' vexsilp_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilp_hi.out)" = 1
+          grep -q '^DIFF vpsrlw128_x_c1_edge ' vexsilp_hi.out
+          head -1 vexsilp.out
+          grep -v '^ok  ' vexsilp.out || true
+          echo "vexsilp rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"' vexsilp_rows.h)
+          echo "vexsilp rows in the header: $n"
+          grep -q "^rows $n disagreements 0\$" vexsilp.out
 
       # D393: the VEX twins of wave F's five unpacks (vpunpck{l,h}dq vpunpck{l,h}qdq vpunpckhbw), D361's probe and controls.
       - name: D393 VEX-unpack controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)

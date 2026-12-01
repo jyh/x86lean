@@ -545,6 +545,15 @@ SILICON_PATHS = (
     ("mk_vexsill_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D394 (wave G): the VEX scalar floating-point forms (`x_v{add,sub,mul,div}s{s,d}_{r,m}`, `x_vmovs{s,d}_{r,l,s}`).
     ("mk_vexsilm_rows.py", "vexsilm_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D415's two paths, registered by D417 step (c), which found them missing: with neither, `silicon_forms` refused on
+    # twelve siliconTable mnemonics (pinsrb pinsrw pextrb pextrw and their eight VEX.128 twins) from D415 step (b) on,
+    # and nothing noticed, because nothing runs this census on a schedule. Set N (`s_p{insr,extr}{b,w}…`, the shuffle
+    # path's `--set-n`) and the VEX.128 vpinsr/vpextr rows (`x_vp{insr,extr}{b,w,d,q}_…`, D371's probe).
+    ("mk_shuf_rows.py --set-n", "shuf_probe.c", "s_", r'^  \{"[^"]+", (s_\w+), 0x'),
+    ("mk_vexsilo_rows.py", "vexsilf_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D417 step (c): the VEX logical shifts, sets p and q (`x_vps{rl,ll}{w,d,q}{128,256}_{x,m}` and `…_i<imm>`, disjoint
+    # from the paths above); its rows open the same way.
+    ("mk_vexsilp_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
 
 

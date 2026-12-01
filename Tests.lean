@@ -36,6 +36,8 @@ import Tests.AnchorsVexSilL
 import Tests.AnchorsVexSilM
 import Tests.AnchorsVexSilN
 import Tests.AnchorsVexSilO
+import Tests.AnchorsVexSilP
+import Tests.AnchorsVexSilQ
 import Tests.AnchorsVex
 import Tests.Nonvacuity
 import Tests.Vectors

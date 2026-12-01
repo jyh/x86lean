@@ -139,6 +139,11 @@ if python3 hwprobe/mk_mmxsil_anchors.py --set-f --check >/dev/null 2>&1; then pr
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-f --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilo_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilo_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilo_anchors --check\n"; rc=1; fi
+# D417 step (c): the VEX logical shifts, set p (register count, imm8) and set q (m128 count), each its own unit.
+if python3 hwprobe/mk_vexsilp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilp_anchors.py --set-q --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --set-q --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --set-q --check\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-09-20 (paris): `mk_anchors --check` proves Tests/Anchors.lean matches the
 #   GENERATOR byte for byte. It proves NOTHING about whether the generator's PINNED set is still
 #   CORRECT -- PINNED is DECLARED, and its reach half is measured by a command nothing ran.

@@ -4461,7 +4461,7 @@
   "silicon_mem": 11139,
   "vex_mem": 8957,
   "covered_mem_modelled": 72586,
-  "silicon_mem_modelled": 11018,
+  "silicon_mem_modelled": 11139,
   "vex_mem_modelled": 8957,
   "class": "asm"
  },
