@@ -4932,12 +4932,46 @@ def mmxTwinVectors : List Vec :=
   , { id := "mmx_pmaddwd_rr", mnemonic := "pmaddwd", asm := "pmaddwd %mm1, %mm0"
     , bytes := "0ff5c1", instr := ⟨.mmbin .maddwd .m0 .m1, 3⟩ }
   , { id := "mmx_pmaddwd_rm", mnemonic := "pmaddwd", asm := "pmaddwd (%rbx), %mm2"
-    , bytes := "0ff513", instr := ⟨.mmbinm .maddwd .m2 { base := some .rbx }, 3⟩ } ]
+    , bytes := "0ff513", instr := ⟨.mmbinm .maddwd .m2 { base := some .rbx }, 3⟩ }
+  -- ⭐ D409: the six MMX forms x86isa executes (NP 0F 6B/63/DC/DD/EC/E8 /r), register and memory source.
+  , { id := "mmx_packssdw_rr", mnemonic := "packssdw", asm := "packssdw %mm1, %mm0"
+    , bytes := "0f6bc1", instr := ⟨.mmbin .packssdw .m0 .m1, 3⟩ }
+  , { id := "mmx_packssdw_rm", mnemonic := "packssdw", asm := "packssdw (%rbx), %mm2"
+    , bytes := "0f6b13", instr := ⟨.mmbinm .packssdw .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_packsswb_rr", mnemonic := "packsswb", asm := "packsswb %mm1, %mm0"
+    , bytes := "0f63c1", instr := ⟨.mmbin .packsswb .m0 .m1, 3⟩ }
+  , { id := "mmx_packsswb_rm", mnemonic := "packsswb", asm := "packsswb (%rbx), %mm2"
+    , bytes := "0f6313", instr := ⟨.mmbinm .packsswb .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_paddusb_rr", mnemonic := "paddusb", asm := "paddusb %mm1, %mm0"
+    , bytes := "0fdcc1", instr := ⟨.mmbin .addusb .m0 .m1, 3⟩ }
+  , { id := "mmx_paddusb_rm", mnemonic := "paddusb", asm := "paddusb (%rbx), %mm2"
+    , bytes := "0fdc13", instr := ⟨.mmbinm .addusb .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_paddusw_rr", mnemonic := "paddusw", asm := "paddusw %mm1, %mm0"
+    , bytes := "0fddc1", instr := ⟨.mmbin .addusw .m0 .m1, 3⟩ }
+  , { id := "mmx_paddusw_rm", mnemonic := "paddusw", asm := "paddusw (%rbx), %mm2"
+    , bytes := "0fdd13", instr := ⟨.mmbinm .addusw .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_paddsb_rr", mnemonic := "paddsb", asm := "paddsb %mm1, %mm0"
+    , bytes := "0fecc1", instr := ⟨.mmbin .addsb .m0 .m1, 3⟩ }
+  , { id := "mmx_paddsb_rm", mnemonic := "paddsb", asm := "paddsb (%rbx), %mm2"
+    , bytes := "0fec13", instr := ⟨.mmbinm .addsb .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psubsb_rr", mnemonic := "psubsb", asm := "psubsb %mm1, %mm0"
+    , bytes := "0fe8c1", instr := ⟨.mmbin .subsb .m0 .m1, 3⟩ }
+  , { id := "mmx_psubsb_rm", mnemonic := "psubsb", asm := "psubsb (%rbx), %mm2"
+    , bytes := "0fe813", instr := ⟨.mmbinm .subsb .m2 { base := some .rbx }, 3⟩ } ]
+
+/-- ⭐ D409 — THE XMM GATE'S VECTORS: the `66 0F` forms of two MMX-only kinds, which x86isa refuses (inst-listing `'NIL`)
+and the model refuses (`VBinKind.xmmTaken`), so every case is a refusal both sides agree on. They exist so that the gate is
+an ARM (`wrongXmmGateComputes` must be caught on them); they are not coverage, and no table row names them. -/
+def xmmGateVectors : List Vec :=
+  [ { id := "xmm_paddusb_gate_rr", mnemonic := "paddusb", asm := "paddusb %xmm1, %xmm0"
+    , bytes := "660fdcc1", instr := ⟨.vbin .addusb .x0 .x1, 4⟩ }
+  , { id := "xmm_packsswb_gate_rm", mnemonic := "packsswb", asm := "packsswb (%rbx), %xmm2"
+    , bytes := "660f6313", instr := ⟨.vbinm .packsswb .x2 { base := some .rbx }, 4⟩ } ]
 
 /-- Every differential vector: the main table's, then the VEX twins', then their VEX.256 twins', then the VEX memory twins' (V9a), then the VEX move memory forms' (V9b). What `emit`, `emit-acl2`
 and the encoding checks walk. -/
 def allVectors : List Vec := vectors ++ vexVectors ++ vex256Vectors ++ vexMemVectors ++ vexMovVectors
-  ++ mmxTwinVectors
+  ++ mmxTwinVectors ++ xmmGateVectors
 
 /-! ## Pre-states: adversarial first, then pseudo-random
 

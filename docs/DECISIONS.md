@@ -26463,8 +26463,9 @@ shifts and class (iii) follow it.
     a profiler path, so the K1b row no longer covered the head. It was withdrawn at `30f6a2f`.
   - **K2** at the head (`9ef34fd → 30f6a2f`, katmai, 2026-11-30 00:05–03:54 PST): ms delta gate CLEAN
     (`Tests.AnchorsMmxSilB` 1290.0 against 3,855; `Tests.CoverageMmx` +200 ms against its 603.5 ms budget) and A′ CLEAN (716,160 registered;
-    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master then moved to `86b718e` by a commit that reads no tree
-    (`check_private_paths.py` only), merged at `7d35085`. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
+    `Tests.CoverageMmx` +59,912 ku against its 184,269 allowance). Master had already moved to `86b718e` (#219, merged
+    2026-11-29 13:51Z, about 18 h before K2 began; `check_private_paths.py` only, so it reads no tree), and the branch
+    merged it at `7d35085` while K2 ran. The row slides by D372 (reading_tree v2 `850224c59bc55b50` at both
     bases). It is the drift ledger row `aa51b04`. The later commits touch docs/ only, an exempt path.
   - CI round 3 at `aa51b04` (run 46414455052) is green. One selftest shard first died on the toolchain download and was re-run.
 - **Found and fixed on the way:**
@@ -26478,3 +26479,138 @@ shifts and class (iii) follow it.
   - D407 §4's "21 mnemonics" is corrected to 23 in place.
 - **No differential record:** D408 adds no vector, so as in D407 the results live here, and no `DIFFERENTIAL-P2-BATCH` record is
   written.
+
+## D409 — D408 §1 class (ii): the six MMX forms x86isa EXECUTES, a DIFFERENTIAL batch (578 instructions): predictions and price BEFORE any model work
+
+⚖️ STATUS-paris row 94. Demand from the census JSON at D408: packssdw 190 · paddusb 158 · paddusw 143 · packsswb 43 · paddsb 36 ·
+psubsb 8 = **578** at `MMX (mm)`. **emms (165) is NOT in this batch.** Measured by execution (ACL2 at the pin c8897a34, 88 pre-states,
+`mov` and `movnti` controls holding), the six packed forms EXECUTE 88/88 and emms STALLS 88/88 (its RIP never advances; D177 recorded
+the same). So emms is a processor-refereed item of its own.
+
+### 1. THE MODEL, PER MEMBER
+- **packssdw:** the kind exists (`.packssdw`, an XMM `siliconTable` row). Its MMX meaning is not the reuse rule. Zero-extended operands
+  would pack two zero dwords into DEST's half. It takes `mmxApply`'s packuswb placement (D404 §5): DEST's two saturated words to
+  bits 31:0 and SRC's to 63:32. So it joins the packuswb arm.
+- **packsswb, paddusb, paddusw, paddsb, psubsb:** FIVE NEW `VBinKind` constructors (`packsswb` · `addusb` · `addusw` · `addsb` ·
+  `subsb`). Their XMM functions mirror existing kinds: `packuswb`/`packssdw` (signed-saturated bytes), `subusb`/`subusw` (the sum in
+  place of the difference) and `addsw`/`subsw` (bytes in place of words). packsswb takes the same placement as packssdw. The other four
+  are lane-wise, so the reuse rule applies.
+- ⛔ **THE XMM PATH HAS NO GATE.** `.vbin k` computes `vbinApply k` for every kind, and the coverage roster is a hand list, so a new
+  kind silently gives the model an XMM form that no row lists and no referee has run. x86isa refuses the 66-prefixed forms of all
+  five (inst-listing `'NIL`). So their XMM forms are REFUSED (`illegalOperands`) until a silicon wave takes them, by a gate that
+  mirrors `mmxTaken`. The gate is an arm: an XMM `paddusb` halts.
+
+### 2. THE CENSUS (D408's row 94 fork, arm (A))
+Five of the six have no XMM row, and the census's differential set holds BARE names, so a bare `paddusb` would credit its XMM form
+(refused by the model) as covered. **(A):** an MMX row whose mnemonic has no XMM row takes the D405 twin roster name `mm:<m>`, so
+`twins` generalises beyond `mmx & silicon`. packssdw is a D405 twin already, its XMM row being processor-refereed. It goes red first,
+by itself, before any row: an arm where paddusb at `%mm` is (a) and paddusb at `%xmm` stays unmapped.
+
+### 3. PREDICTIONS
+1. **Differential:** every vector of the six (register and memory source, edge and random rows) matches x86isa; 0 unexplained
+   disagreements.
+2. **Arms, each must catch on at least one vector:** packsswb and packssdw by the reuse rule (D404 d2's wrong model, extended);
+   paddus* WRAPPING; paddsb/psubsb UNSIGNED saturation; the operands' roles swapped in the packs; and the XMM gate (an XMM form of a
+   new kind that computes instead of refusing).
+3. **Census:** covered +578 (the six at `%mm`), silicon +0, total +0; no XMM figure moves.
+4. **Kernel cost:** five `VBinKind` constructors cost X86.Syntax and every `decide` over the kinds. X86.Syntax is the module row 79
+   says is already over its yukon A′ ceiling on master, so K1 is predicted to name it, and the price is read there, not assumed.
+   The vectors join the existing MMX vector list; if a unit's growth exceeds its relative allowance, it gets its own unit (D405 §6).
+
+### 4. PRICE
+Two to three days: (i) the census arm (A), red first; (ii) the five kinds, packssdw's placement and the XMM gate; (iii) vectors and
+the differential on the local ACL2; (iv) K1 → registration → K1b → the CI runner line → K2 (katmai is TWA's until 11-30 00:00Z, so
+the K-cycle waits). Value: 578 instructions, 51 % of the 1,129 D408 leaves (34 % of the 1,683 after D407). emms (165) and class (iii) (382) follow.
+
+### 5. RESULTS: STEP (ii), AND THE FIRST DIFFERENTIAL (2026-11-30)
+**The model (step ii).** Five `VBinKind` constructors (`packsswb` · `addusb` · `addusw` · `addsb` · `subsb`), `ssatB` and
+`vpacksswb` beside the kinds they mirror. `mmxApply`'s pack arm takes `packssdw` and `packsswb` (D404 §5's placement). `mmxTaken`
+names the six. **The XMM gate** is `VBinKind.xmmTaken`, a POSITIVE list ending in `false` as `mmxTaken` is, so a kind added later
+is refused at `%xmm` until it is named. Its 60 entries were derived from the inductive and checked 60/60, with D409's five absent.
+`.vbin`/`.vbinm` halt `illegalOperands` on a kind it does not name.
+- `step_vbin`, `step_vbin_minmax`, `vbinm_aligned_runs`, `vbinm_is_vbin_with_a_loaded_operand` and `vbin_preserves_upper` now take
+  `k.xmmTaken = true`. The frame lemmas (flags, regs, mem) and `vbinm_unaligned_faults` split on it. `vbinm_unaligned_faults`'s
+  STATEMENT is unchanged, so the five prose records that name it hold. `vexbin_low_is_legacy` derives the hypothesis from `vexTaken`.
+- New: `step_vbin_not_xmm_taken` and `vbinm_not_xmm_taken` (the gate as theorems), and `Tests.CoverageMmx.d409_gates`.
+  `mmx_twins_are_silicon_rows_but_d409s` states the five no-XMM-row twins as an EQUATION over the table, so a sixth reds it.
+- Six rows in `mmxTwinTable` (7 → 13). Twelve vectors in `mmxTwinVectors`. Two in `xmmGateVectors`, named by no row (they arm the
+  gate; they are not coverage). LLVM's assembler encodes all 14 asm strings to the declared bytes.
+- Build: `saltbuild EXIT=0`, 0 tagged errors, at the second run. The first went red on a docstring placed after another in
+  `Tests/Vectors.lean`.
+
+**Prediction 1, the differential: HELD for four, REFUTED for two.** `scripts/run_differential.sh`, reference-model
+acl2@c8897a34, 1,603 vectors × 88 = 141,064 cases: `matched=116418 explained=34407 unexplained=352 oracle-divergence=2089`.
+- The four lane-wise forms agree at 704 of 704 (8 vectors × 88).
+- Both gate vectors are refused by both sides, 176 of 176.
+- **All 352 unexplained are the two signed packs: 88 of 88 at each of their four vectors, in the destination field only.** x86isa
+  writes UNSIGNED saturation. At c8897a34, `instructions/pack.lisp`'s `packss-spec-one` (:161-198) is documented "packing with
+  signed saturation", but its body is `packus-spec-one`'s: a negative chunk goes to 0 and a large one to 2^h - 1.
+  `x86-packsswb-mmx` (:350, call at :417) and `x86-packssdw-mmx` (:432, :499) call it through `packss-spec`.
+- The model reads the SDM's signed rule (`ssatB`, `ssatW`). An independent re-derivation in Python reproduces the model's
+  recorded post at 88/88 on all six. It agrees with Lean, but it is the same reading of the SDM, so it is not a third source.
+  ⇒ the third x86isa MMX handler found to contradict its own documentation (D403 the stores, D405 `pmaddwd`, now the signed packs).
+- **The processor decides, on D405's pattern.** `hwprobe/packss_mm_probe.c`, with rows GENERATED by `mk_packss_mm_rows.py` from
+  this run's record files. Controls: 88 `packuswb` rows on which both sides agree. The plant runs `packuswb` in both packs' place.
+  x86isa's packsswb IS unsigned word-to-byte saturation, so every planted packsswb row must read ORACLE (the classifier can come
+  out against the model). The `hwprobe.yml` step asserts that, and was driven both ways on the pre-read: green, and a mutant plant
+  reading packssdw MODEL reds it.
+- Pre-read under Rosetta (an emulator, not the referee): MODEL 88/88 for both, controls 88/88, plant packsswb ORACLE 88/88,
+  packssdw mixed (model 0). The verdict of record is the two-vendor hwprobe run. Only on it are the 352 declared in
+  `knownDivergences` (D331's derived states, D405's form), with the silicon as the source.
+
+**Prediction 2, the arms: HELD.**
+- New: paddsb/psubsb saturating UNSIGNED, caught 148 in `mm0`; the signed packs with the operands' roles swapped, 130 in `mm0`;
+  the XMM gate removed, 168 in `refused`.
+- Widened: paddus* wrapping (D405's arm), 297 in `mm0`; the packs by the reuse rule (D404 d2's arm), 495 in `mm0`; the
+  destination ignored (D404 d1's, now over the six through `mmxTaken`), 2,423 in `mm0`
+  (`x86lean-diff selftest <pattern>`, six patterns, 6 of 6 PASS).
+- Attribution to D409's own vectors: each wrong model was re-derived from its definition in `Main.lean` and compared with the
+  model's recorded post at each pre-state. The control is that the re-derived model reproduces the record at 88/88 on each of
+  the six. Results, register vectors: paddusb and paddusw wrapping 76/88 each; paddsb and psubsb unsigned 79/88 and 77/88; both
+  packs by reuse 88/88.
+
+**Prediction 3, the census: HELD exactly, on the second run.** `demand_census.py --corpus --debug` (model 316 mnemonics, sha
+1beac91163e3737a): covered **+578** (ffmpeg +397, x264 +181), silicon +0, total +0, over the 10 columns, parsed from the two
+documents. The SSE-legacy (xmm) count is unchanged at 95,965. Its share of the uncovered residue reads 31.3 % for 31.2 %,
+because the residue shrank by the 578. The packs' class does not wait on the processor: D405's `pmaddwd` kept its twin class
+under a declared divergence.
+- ⛔ **THE FIRST RUN REFUSED, rc 3, and the refusal was right.** D337's no-pooling referee read dav1d covered 195,838 with the
+  silicon rows loaded and 196,088 without them.
+- The cause: `differential_reference` built its twins by D405's rule only, MMX rows ∩ silicon. Step (i)'s arm (A) taught the
+  MODEL that an MMX-only mnemonic is a twin by name, and never taught the REFEREE. So the referee credited bare `paddusb` and
+  its siblings, the XMM forms the model refuses: 250 instructions in dav1d.
+- The repair reads the MMX-only set fresh from COVERAGE.md with the model's own reader (D407's rule for the referee). The
+  selftest's model-split arm now counts the third class: "200 differential + 13 MMX twins (5 of them MMX-only) + 111 silicon;
+  316 implemented, disjoint". One red-probe mutation had anchored on the old line and was re-anchored. Red probe: control +
+  41 mutations, all caught. Selftest 266 arms PASS. `--check` CLEAN. `p2_roster.py --check` rc 0.
+  ⇒ A change taught to the subject and not to its referee makes the referee wrong in exactly the new case. Step (i)'s red
+  arm drove the MODEL alone, so it could not see this. The referee's own check found it at the first real input.
+
+**The processor's verdict (record 51).** hwprobe run 46398285280 at `46b746f`, on AMD EPYC 7763 and Intel Core i7-8700B:
+packsswb MODEL 88/88 and packssdw MODEL 88/88 on both, controls 88/88, and the plant reads packsswb ORACLE 88/88. The four
+`knownDivergences` entries (D409, at the derived states) take that run and pack.lisp as their source. The whole run then reads
+unexplained 0, oracle-divergence 2,441 (2,089 + 352), and the main-table split equals record 50's line.
+- ⛔ **A SLIP, PUSHED TO THE BRANCH (both tiers, no PR) AND CAUGHT BEFORE ANY PR:** `46b746f` installed the regenerated census `.md` and
+  not its `.json` sidecar. `p2_roster.py --check` passed, because it compares the roster against that same stale `.json`.
+  A check whose two sides were left stale by the same omission agrees with itself. Found by reading record 50's file list;
+  the `.json` and `P2-ROSTER.md` (gap 307,304 → 306,726, exactly −578) ride the next commit.
+
+**Prediction 4, the kernel cost: REFUTED in its subject at K1, and the unit it did name was repaired, not re-priced.**
+K1 (katmai, `aa51b04 → 6428e12`, `--repeats 6`, both arms, 2026-11-30 04:02–07:53 PST):
+- The ms delta gate read CLEAN (MS-EXIT=0). A′'s ms half read X86.Syntax 1,000 ms against its 3,000 ceiling, X86.Theorems
+  2,220 against 6,540, and X86.Basic 111 against 339. The prediction named X86.Syntax, and K1 did not name it.
+- A′ FAILED on one unit the prediction did not name: Δku `Tests.AnchorsVex` +1,471 (5,786 → 7,257) against an allowance of
+  1,348 (23.3 %).
+- The cost was this batch's own proof. `vexbin_low_is_legacy` gained `have hx : k.xmmTaken = true := by revert hk; cases k <;>
+  decide`, a `Decidable` evaluation of the implication for every `VBinKind`, and that one theorem read 1,482 ku.
+- The repair (`c8a4b96`) is `cases k <;> first | rfl | exact (Bool.false_ne_true hk).elim`: one defeq unfold per kind, and
+  `vexTaken = false` for the five kinds `xmmTaken` refuses. The statement is unchanged and no allowance is widened.
+  `deterministic_cost` on yukon reads the module 7,257 → 6,046 ku. Its reading of the old form equals K1's katmai head
+  reading exactly (D187: ku is the same on two machines). Against K1's base that is +260 against 1,348.
+- ⇒ A gate that refuses names a cheaper build. The unit A′ named was a test module's proof, not the inductive the prediction
+  priced, and the remedy was to make the proof cheaper, not to register its cost.
+- **Owed:** K1′ at the repaired head, both arms on katmai, after the bench window that holds the box. D409 adds no unit,
+  so a CLEAN K1′ is the drift ledger row.
+
+**Price:** the two packs cost one processor probe that §4 did not name, the census one referee repair, and the K-cycle one
+extra K1.

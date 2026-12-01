@@ -469,6 +469,12 @@ inductive VBinKind where
   modelled kind: `psubsw` (signed saturating word subtract, `addsw`'s), `pavgw` (the rounded unsigned word average,
   `avgb`'s at word width) and `pmuldq` (the EVEN dwords, SIGNED, full 64-bit product: `muludq`'s signed twin). -/
   | subsw | avgw | muldq
+  /-- ⭐ D409 — FIVE KINDS GIVEN ONLY AN MMX MEANING (SDM Vol. 2B, PACKSSWB PADDUSB PADDUSW PADDSB PSUBSB). x86isa
+  executes their MMX forms (88 of 88, D409) and refuses their 66-prefixed XMM forms (inst-listing `'NIL`), so each is
+  refereed by the differential at `%mm` and REFUSED at `%xmm` (`VBinKind.xmmTaken`) until a referee runs the XMM form.
+  Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
+  `subus*` with the sum (UNSIGNED saturation, so FFH + 01H is FFH); `addsb`/`subsb` are `addsw`/`subsw` at bytes. -/
+  | packsswb | addusb | addusw | addsb | subsb
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -521,6 +527,9 @@ def VBinKind.mnemonic : VBinKind → String
   | .minsw => "pminsw" | .mulhw => "pmulhw" | .mulhuw => "pmulhuw" | .avgb => "pavgb"
   -- D384: silicon-refereed, `siliconTable`'s rows.
   | .subsw => "psubsw" | .avgw => "pavgw" | .muldq => "pmuldq"
+  -- D409: MMX-only kinds (their XMM forms refuse, `xmmTaken`).
+  | .packsswb => "packsswb" | .addusb => "paddusb" | .addusw => "paddusw"
+  | .addsb => "paddsb" | .subsb => "psubsb"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -2509,6 +2518,31 @@ def VBinKind.mmxTaken : VBinKind → Bool
   -- ⭐ D408: five more with no x86isa handler, lane-wise on words (pmaddubsw pairs two bytes inside its word), so the same
   -- default rule is exact (D408 §2). Refereed by a processor, `Tests.AnchorsMmxSilB`.
   | .minsw | .avgw | .mulhrsw | .maddubsw | .mulhuw => true
+  -- ⭐ D409: the six MMX forms x86isa EXECUTES (a differential batch). The two packs take `packuswb`'s placement in
+  -- `mmxApply` (D404 §5); the other four are lane-wise, so the default rule is exact.
+  | .packssdw | .packsswb | .addusb | .addusw | .addsb | .subsb => true
+  | _ => false
+
+/-- ⭐ D409 — THE XMM GATE: the kinds whose legacy-SSE XMM forms (`Op.vbin`, `Op.vbinm`) are given a meaning; every other
+kind is REFUSED there (`illegalOperands`). `vbinApply` computes every kind, and the coverage roster is a hand list, so
+without this a kind added for its MMX form would silently give the model an XMM form no row lists and no referee has run.
+It mirrors `mmxTaken`: a POSITIVE list ending in `false`, so a kind added later is refused at `%xmm` until it is named
+here. The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
+`siliconTable` rows); D409's five are absent. -/
+def VBinKind.xmmTaken : VBinKind → Bool
+  | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
+  | .xor | .and | .or
+  | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
+  | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd
+  | .cmpeqb | .cmpeqw | .cmpeqd | .cmpgtb | .cmpgtw | .cmpgtd
+  | .packuswb
+  | .andn | .andnps | .andnpd | .andps | .andpd | .orps | .orpd | .xorps | .xorpd
+  | .minps | .maxps
+  | .maddwd | .maddubsw | .mullw | .mulhrsw | .muludq
+  | .addsw | .subusw | .subusb | .maxsw | .sadbw | .packssdw
+  | .minsw | .mulhw | .mulhuw | .avgb
+  | .mulld
+  | .subsw | .avgw | .muldq => true
   | _ => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:

@@ -107,20 +107,25 @@ class Model(frozenset):
     `.silicon` the `siliconTable` mnemonics (class (b)).  ⛔ A plain set passed
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
-    def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=()):
+    def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
         msil = frozenset(mmx_silicon)
         sil = frozenset(silicon) | msil
+        # ⭐⭐ D409 (A): a mnemonic whose every row is an MMX row (no XMM row anywhere) and that is not processor-refereed is a
+        # TWIN BY NAME: `mm:<m>` enters the differential set and the bare name does not, so its XMM form (which the model
+        # refuses) cannot read as covered. D405's twins are the special case whose XMM row is a `siliconTable` row.
+        mo = frozenset(mmx_only) - sil
         # ⭐⭐ D405 (the census half): an MMX row whose mnemonic is a `siliconTable` row is a TWIN, and it gets its own
         # roster name `mm:<m>` (`mm_twin`). The name is IN the differential set, so every `r in model` / `r in sil_set`
         # test in `report`, `shape_split` and `modelled_mem` classes it (a) without a second class decision: before
         # this, `_decide` said (a) and `report` keyed by the bare name said (b), so the twins landed in silicon.
         # Derived from `mmx & silicon` unless given: the D337 reference has no silicon and passes them read fresh.
-        twins = (frozenset(mm_twin(m) for m in (frozenset(mmx) & sil) - msil) if mmx_twins is None
+        twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil) | mo) if mmx_twins is None
                  else frozenset(mmx_twins))
-        self = super().__new__(cls, (frozenset(names) - sil) | twins)
+        self = super().__new__(cls, (frozenset(names) - sil - mo) | twins)
+        self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
         self.silicon = sil
@@ -176,6 +181,18 @@ def mmx_rows(text):
             if "mm" in [o.strip() for o in shp.strip().split(",")]:
                 out.add(m)
     return out
+
+
+def mmx_only_rows(text):
+    """⭐ D409 (A): the mnemonics EVERY one of whose COVERAGE.md rows is an MMX row (each shape names an `mm` operand), read from
+    the generated table, never a hand list. A mnemonic with any non-MMX row (an XMM main-table, silicon or VEX row) is not
+    one: its bare name is the XMM form's, and stays the model's word for it."""
+    rows = {}
+    for m, cell in re.findall(r'^\| `([a-z0-9]+)` \| ([^|]*)\|', text, re.M):
+        shapes = [shp.strip() for shp in cell.split(" — ", 1)[0].split("·") if shp.strip()]
+        only = bool(shapes) and all("mm" in [o.strip() for o in shp.split(",")] for shp in shapes)
+        rows[m] = rows.get(m, True) and only
+    return {m for m, only in rows.items() if only}
 
 
 def mmx_silicon_rows(text):
@@ -306,7 +323,7 @@ def model_mnemonics():
         print(f"⛔ D407: {sorted(_bad)} are in the processor-refereed MMX section AND have a differential row elsewhere; "
               "the bare-name join would refile that row as processor-refereed. Refusing.")
         sys.exit(2)
-    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil)
+    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -1878,9 +1895,13 @@ def differential_reference(model):
     cov = open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()
     # ⭐ D407: and the processor-refereed MMX forms, read fresh by the model's own reader: they are class (b), neither in
     # the differential set nor D405 twins. Without this the reference credited pshufw and the three twins (ffmpeg +922).
+    # ⭐ D409 (A): and the MMX-ONLY twins (every COVERAGE.md row an MMX row, read fresh by the model's reader), which are
+    # twins BY NAME. Step (i) taught the model this and not this referee, so the referee credited bare `paddusb` (its XMM
+    # form, which the model refuses) and read the model's correct figure as pooled: dav1d 195,838 against 196,088, rc 3.
     _mx, _si, _ms = mmx_rows(cov), silicon_mnemonics(), mmx_silicon_rows(cov)
+    _mo = mmx_only_rows(cov) - _si - _ms
     return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),
-                 mmx=_mx, mmx_twins={mm_twin(m) for m in (_mx & _si) - _ms})
+                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)
 
 
 def check_no_pooling(counts, ref, reported):
@@ -2113,10 +2134,12 @@ def selftest():
     # no twin is named for a mnemonic in that section.
     _msi = getattr(_M, "mmx_silicon", frozenset())
     _sl = _sil | _msi
-    arm(_M.silicon == _sl and not (_M & _sl) and (set(_M) - _tw) | _sl == set(_M.names)
-        and _tw == {mm_twin(m) for m in (mmx_of(_M) & _sil) - _msi},
-        f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins + {len(_sl)} silicon "
-        f"({len(_msi)} of them D407's MMX section); {len(_M.names)} implemented, disjoint", "model-split")
+    # ⭐ D409 (A): an MMX-ONLY mnemonic is implemented, is neither a bare differential name nor silicon, and is a twin by name.
+    _mo = frozenset(getattr(_M, "mmx_only", frozenset()))
+    arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and (set(_M) - _tw) | _sl | _mo == set(_M.names)
+        and _tw == {mm_twin(m) for m in ((mmx_of(_M) & _sil) - _msi) | _mo},
+        f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
+        f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section); {len(_M.names)} implemented, disjoint", "model-split")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),
@@ -2155,6 +2178,19 @@ def selftest():
         d337 += 1
     # ⭐⭐ D405: an MMX twin of a processor-refereed row is class (a), and its XMM form stays (b). A synthetic model whose
     # MMX set also holds `pmullw` (a siliconTable mnemonic), because the shipped tree may not have the twin yet.
+    # ⭐⭐ D409 (A): a mnemonic whose ONLY rows are MMX rows (no XMM row at all: paddusb) is a TWIN by name, so its bare name
+    # never enters the differential set and its XMM form stays unmapped. A synthetic model, because the shipped tree may not
+    # have such a row yet. RED FIRST, measured: before (A) the bare name was in the set, and `paddusb %xmm` read
+    # ('paddusb', True, 'mapped'): COVERED.
+    _Mo = Model(_M.names | {"paddusb"}, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | {"paddusb"},
+                mmx_silicon=getattr(_M, "mmx_silicon", ()),
+                mmx_only={"paddusb"})
+    _om, _ox = _decide("paddusb", "MMX (mm)", _Mo), _decide("paddusb", "SSE-legacy (xmm)", _Mo)
+    # The XMM half's class stays "mapped" (a name the model has: `_decide`'s last line); the property is covered=False.
+    arm(_om == ("mm:paddusb", True, "mapped") and _ox == ("paddusb", False, "mapped"),
+        f"D409 (A): an MMX-ONLY mnemonic is a twin by name: paddusb at %mm -> {_om}, at %xmm -> {_ox} "
+        f"(want mm:paddusb covered, and paddusb NOT covered)", "mmx-only-twin")
+    d337 += 1
     _Mx = Model(_M.names, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | {"pmullw"})
     _dm, _dx = _decide("pmullw", "MMX (mm)", _Mx), _decide("pmullw", "SSE-legacy (xmm)", _Mx)
     arm(_dm == ("mm:pmullw", True, "mapped") and _dx == ("pmullw", False, "silicon"),
