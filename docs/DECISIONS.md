@@ -29183,3 +29183,18 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
   vpermilps variable (per-lane; register 52 · memory 84) · vpackusdw/packusdw (a dword-to-word `vpackus` width; legacy 39
   · VEX.128 40 · ymm 88). That is three new functions and about 4-6 constructors.
 - It rides jaoquin, as D419-D429 did. The branch stacks on D429's record (`831af1b`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~19:3xZ)
+- **12 of 12 REFUSE under both CR4 arms:**
+  - vpsrldq and vpslldq at VEX.256 (`c5e573da05`, `c5e573fa05`);
+  - vbroadcastss VEX.128 m32 and register, VEX.256 m32 and register (`c4e27{9,d}18{1b,da}`);
+  - vbroadcastsd VEX.256 m64 and register (`c4e27d19{1b,da}`);
+  - pblendw register and m128 (`660f3a0e{da,1b}5a`);
+  - vblendps at VEX.128 and VEX.256 (`c4e3{71,75}0cda5a`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpbroadcastd %xmm2, %ymm3` (the modelled sibling) refuses under both.
+- The bytes came from clang through `encode_forms`. The driver is a scratch script over `measure_cr4`, and each reading is
+  read by its own label.
+- **Owed:** step (c), set AB (`mk_vexsilab_rows.py`, D424's set-V frame), and its hwprobe run, before the model.
