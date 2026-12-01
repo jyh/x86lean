@@ -27901,3 +27901,7 @@ that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in 
   just past a movntdq row's 16 bytes) and a verdict whose row count is read from the header. Registered in
   `primitive_census.py`. **Owed:** hwprobe's verdict, then the model, the anchor unit, the census and the K1. The model
   step waits on the helm's disk brake.
+- **Set S agrees with two vendors** (hwprobe run 46662858533 on `2805662`): `rows 80 disagreements 0` on an AMD EPYC 9V74
+  and the i7-8700B. The verdict line read `80 · operations 6 · lines 86`. The three plants read as designed: one DIFF at
+  `vmovntdq256_c0_o32`, one at `movntdq_c0_o16`, `REFUSED x_movntdq`. The SDM rule matches two processors before any
+  model work.
