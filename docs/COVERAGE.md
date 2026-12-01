@@ -424,6 +424,11 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `movntps` | m,x — legacy SSE, store only: movntdq's store at 0F 2B; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTPS |
 | `vmovntdq` | m,x — VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTDQ |
 | `vmovntps` | m,x — VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTPS |
+| `vpaddsb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422) | T-exact | XED (trusted) | — | Vol. 2B PADDSB/PADDSW |
+| `vpaddusb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDUSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422) | T-exact | XED (trusted) | — | Vol. 2B PADDUSB/PADDUSW |
+| `vpaddusw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDUSW's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422) | T-exact | XED (trusted) | — | Vol. 2B PADDUSB/PADDUSW |
+| `vpsubsb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSUBSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422) | T-exact | XED (trusted) | — | Vol. 2B PSUBSB/PSUBSW |
+| `vpacksswb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PACKSSWB (each lane's two sources packed into that lane)'s rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422) | T-exact | XED (trusted) | — | Vol. 2B PACKSSWB/PACKSSDW |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

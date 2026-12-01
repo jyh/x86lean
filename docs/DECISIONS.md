@@ -28040,6 +28040,19 @@ not move, so O88's records are not re-read.
   and the i7-8700B. The verdict line read `255 · operations 20 · lines 275`, and the three plants read as designed
   (`vpaddsb256_r_p0`, `REFUSED x_vpaddsb128_r`, `vpaddsb128_r_edge0`).
 
+### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+- **As sealed, no fork:** the five names in `vexSilTaken` and `vexSilMemTaken`. `vexbin`/`vexbin256` and their memory twins
+  carry the VEX wrapping; VPACKSSWB at VEX.256 packs each lane's two sources into that lane, which is `vexbin256`'s
+  per-lane rule.
+- `siliconTable` +5 rows (one per mnemonic, VEX.128 and VEX.256 sharing it, as set n's do). NEW unit `Tests.AnchorsVexSilT`
+  (20 theorems, 255 rows, the new `mk_vexsilt_anchors.py`: set R's machinery with set E's kinds), gated byte for byte, its
+  selftest red on a plant.
+- `step`'s body does not move, as §3 said.
+- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `13cc476`, the same Lean as this commit: `saltbuild EXIT=0`, 103 jobs, 0 tagged errors in both orders; `Tests.AnchorsVexSilT` 8.2 s on jaoquin; the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +5 rows; `Tests/VectorRuns.lean` unchanged. The README's runnable block, checked on jaoquin at that tip (`check_readme_lean.py`): CLEAN.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
+- **Prediction 4:** **HELD exactly.** silicon **+575** (ffmpeg 219 · dav1d 197 · x264 125 · vpx 34); by mnemonic vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52. The 208 AVX-512 forms stay in the residue, now keyed `<m> (vector operand)` (dav1d 204 · x264 4), the seal's 208 exactly. `silicon_mem` and `silicon_mem_modelled` both +90. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, after D421's.
+
 ## D423 — STATUS-paris row 109: the AVX2 shuffles, RE-RANKED and PRICED; part A (vpshufb at VEX.256, vpshufd/vpshuflw/vpshufhw at VEX.128 and VEX.256, 3,259 instructions) SEALED, refereed by SILICON: predictions and price BEFORE any model work
 
 ### 0. THE RE-RANK (census at the D422 tip `113cc61`, userland columns only)
