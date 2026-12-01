@@ -484,6 +484,11 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vbroadcastsd` | x,x · x,m — VEX.256 only: every quadword := the source's low quadword, from an xmm register or the 8 bytes at the address, unaligned allowed · x86isa refuses it (D430) | T-exact | XED (trusted) | — | Vol. 2C VBROADCAST |
 | `pblendw` | x,x,i — legacy SSE4.1: word i := imm8[i] ? src : dst; YMM bits 255:128 PRESERVED · register form only · x86isa refuses it (D430) | T-exact | XED (trusted) | — | Vol. 2B PBLENDW |
 | `vblendps` | x,x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register form only · x86isa refuses it (D430) | T-exact | XED (trusted) | — | Vol. 2B BLENDPS |
+| `vpermd` | x,x,x · x,x,m — VEX.256 only: dword i := src's dword (idx dword i & 7) over all 256 bits, idx = VEX.vvvv · register and m256 forms, unaligned allowed · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2C VPERMD |
+| `vpermps` | x,x,x · x,x,m — VEX.256 only: VPERMD's rule under the FP spelling · register and m256 forms, unaligned allowed · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2C VPERMPS |
+| `vpermilps` | x,x,x · x,x,m — the VARIABLE form, VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per 128-bit lane, dword i := src1's dword (src2 dword i & 3) · register and memory forms, unaligned allowed · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2C VPERMILPS |
+| `vpackusdw` | x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): src1's then src2's dwords as words, signed saturated to unsigned · register form only · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2B PACKUSDW |
+| `packusdw` | x,x · x,m — legacy SSE4.1: dst's then src's dwords as words, signed saturated to unsigned; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2B PACKUSDW |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
