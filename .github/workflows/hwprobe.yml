@@ -1132,8 +1132,12 @@ jobs:
           grep -v '^ok  ' vexsilp.out || true
           echo "vexsilp rc=$rc"
           test "$rc" = 0
-          n=$(grep -c '^  {"' vexsilp_rows.h)
-          echo "vexsilp rows in the header: $n"
+          # A ROW line opens `{"<name>", x_<fn>, {0x`; an operation line `{"x_<fn>", x_<fn>_at, <len>, {` does not
+          # (the first run of this step counted both: 904 = 792 rows + 112 operations).
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilp_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilp_rows.h)
+          echo "vexsilp rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilp_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilp_rows.h)"
           grep -q "^rows $n disagreements 0\$" vexsilp.out
 
       # D393: the VEX twins of wave F's five unpacks (vpunpck{l,h}dq vpunpck{l,h}qdq vpunpckhbw), D361's probe and controls.

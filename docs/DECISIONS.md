@@ -27526,6 +27526,16 @@ six VEX constructors hard-code `.sra`.
   no AVX, so it exits 3, as it should. **Prediction 2 is decided by hwprobe.yml on the push** (path-filtered on
   `hwprobe/**`), at its new step: three plants (`vpsrlw256_x_c1_edge`, `x_vpsrlw128_x`, `vpsrlw128_x_c1_edge`) and a
   verdict whose row count is read from the generated header, never typed.
+- **Prediction 2 HELD on two processors, both Intel** (hwprobe run 46658333034 on `4efa288`): `rows 792 disagreements
+  0` on an Intel Xeon 6975P-C (ubuntu-latest) and on the Intel Core i7-8700B (macos-15-intel). On both, the three plants
+  read as designed: `vpsrlw256_x_c1_edge` alone DIFF at bit 128, `REFUSED x_vpsrlw128_x`, `vpsrlw128_x_c1_edge` alone
+  DIFF in YMM3's upper half. The Linux leg drew Intel this time, so there is no AMD reading yet. A second vendor is a
+  property of a run (D267), and the next push draws again.
+  - ⚠️ **The step still went RED, on its own verdict line, not on a row.** `grep -c '^  {"'` counted 904 header lines:
+    the 792 rows plus the 112 operation lines, which open the same way. The step now counts rows by their payload
+    (`", x_<fn>, {0x`), counts the operations apart, and asserts that the two partition the lines. Driven here against
+    the generated header: rows 792, ops 112, lines 904. The red was the needle's; every later step of both jobs was
+    skipped behind it, so that run's other verdicts are unread and the next run carries them.
 - **The census, regenerated after COVERAGE.md** (COVERAGE.md unchanged; `--corpus`/`--debug` as recorded):
   - the model's probe forms 750 → 862, **+112, the functions exactly**;
   - **`silicon_mem_modelled` +121** (dav1d 11,018 → 11,139). Nothing else in the JSON moved (covered, total, silicon and
