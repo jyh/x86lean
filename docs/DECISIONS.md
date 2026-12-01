@@ -26928,3 +26928,19 @@ generator set per probe family (`mk_simda_rows`, `mk_mmxsil_rows`, the next `mk_
 (iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after D411+D412's (katmai
 is serial, and bench outranks). Value: 4,137 instructions, the larger half of the C/D residue (part D, 2,995, is next). The
 branch stacks on D412's tip (`077a926`), so it lands after it.
+
+### 5. RESULTS (branch paris/d414-minmax-sign)
+**Prediction 1 HELD, by execution** (ACL2 x86isa at the pin, yukon, 2026-11-30):
+- The register forms: nine rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. pminub and pmaxub are not
+  new: they have been rows since P2 batch 16 (`3769ea0`), and the structure gate refused my duplicates ("a shared tag is a
+  shared measurement") before any run. `--p2` is CLEAN: 291 of 294 declarations match under both CR4 arms, and the three
+  sealed refutations are the pre-existing ones. All eleven register forms REFUSE under both arms; `mov` executes and `movnti`
+  refuses beside them. The encodings gate is CLEAN: 297 P2_FORMS, 2 disassemblers, 4 red arms.
+- The m128 forms: a scratch driver calls `measure_cr4` unmodified on the eleven `(%rbx), %xmm0` forms and three controls. All
+  eleven REFUSE under both arms. `pminsw (%rbx)` refuses, and `mov` executes. `paddd (%rbx)` reads refuses at CR4 = 0 and
+  executes at CR4 = 0x600, which is its register row's own declaration (an SSE form is #UD without OSFXSR). I first wrote the
+  control as executing under both arms. So the arm that places the refusals on the opcode is CR4 = 0x600, where the
+  executing control executes.
+- `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 106 → 113 (mnemonic, bucket) pairs, 172,806 → 173,727 instructions
+  (+921). The census sum at xmm for the seven with demand is 932. The roster counts the assembly-class columns only, and
+  glibc carries exactly the other 11. `p2_roster --check` rc 0.

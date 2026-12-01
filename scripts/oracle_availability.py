@@ -1381,6 +1381,18 @@ P2_FORMS = [
     ("pminub_mmx",     "pminub %mm1, %mm0",       "0fdac1",       "refuses",  "refuses"),
     ("pmaxub_mmx",     "pmaxub %mm1, %mm0",       "0fdec1",       "refuses",  "refuses"),
     ("psignw_mmx",     "psignw %mm1, %mm0",       "0f3809c1",     "refuses",  "refuses"),
+    # ⭐ D414 (i) — D411 §1 PART C AS AN XMM BATCH: the 66-prefixed register forms, asked by execution before any referee is
+    #    fixed: nine here, because pminub and pmaxub are rows since P2 batch 16 (above). The catalogue reads NIL for each. Bytes from clang -arch x86_64. Their m128 forms are asked in
+    #    the same act by a scratch driver (one form per mnemonic here, by this table's rule).
+    ("pminuw",     "pminuw %xmm1, %xmm0",         "660f383ac1",   "refuses", "refuses"),
+    ("pmaxuw",     "pmaxuw %xmm1, %xmm0",         "660f383ec1",   "refuses", "refuses"),
+    ("pminsd",     "pminsd %xmm1, %xmm0",         "660f3839c1",   "refuses", "refuses"),
+    ("pmaxsd",     "pmaxsd %xmm1, %xmm0",         "660f383dc1",   "refuses", "refuses"),
+    ("pminud",     "pminud %xmm1, %xmm0",         "660f383bc1",   "refuses", "refuses"),
+    ("pmaxud",     "pmaxud %xmm1, %xmm0",         "660f383fc1",   "refuses", "refuses"),
+    ("psignb",     "psignb %xmm1, %xmm0",         "660f3808c1",   "refuses", "refuses"),
+    ("psignw",     "psignw %xmm1, %xmm0",         "660f3809c1",   "refuses", "refuses"),
+    ("psignd",     "psignd %xmm1, %xmm0",         "660f380ac1",   "refuses", "refuses"),
     # ⭐ THE CONTROLS, one in each direction, in BOTH arms.
     ("CONTROL:mov",    "movl %ecx, (%rbx)",       "890b",         "executes", "executes"),
     ("CONTROL:movnti", "movntil %ecx, (%rbx)",    "0fc30b",       "refuses",  "refuses"),
