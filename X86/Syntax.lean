@@ -2690,6 +2690,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐ D420: VPHADDW/VPHADDD at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilr_rows.py`). Each 128-bit lane is
   -- the legacy rule on the sources' same lane (SDM VPHADDW ymm), so `vexbin256`'s per-lane rule is the whole rule.
   | .haddw | .haddd => true
+  -- ⭐ D422: the VEX twins of D419's five, refereed by silicon (`mk_vexsilt_rows.py`). VPACKSSWB at VEX.256 packs EACH
+  -- lane's two sources into that lane (the SDM's pseudo-code), as VPACKUSWB and VPACKSSDW do, so the per-lane rule holds.
+  | .addsb | .addusb | .addusw | .subsb | .packsswb => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2725,6 +2728,8 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
   -- D420: their memory twins, on the same word (set R's memory rows, aligned and odd offsets).
   | .haddw | .haddd => true
+  -- D422: their memory twins, on the same word (set T's memory rows).
+  | .addsb | .addusb | .addusw | .subsb | .packsswb => true
   | _ => false
 
 /-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/

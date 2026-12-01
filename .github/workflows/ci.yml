@@ -665,6 +665,10 @@ jobs:
           python3 hwprobe/mk_vexsils_rows.py --selftest
           python3 hwprobe/mk_vexsils_anchors.py --selftest
           python3 hwprobe/mk_vexsils_anchors.py --check
+          # D422: the VEX twins of D419's five (set T, vexsilt), its own unit.
+          python3 hwprobe/mk_vexsilt_rows.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

@@ -1805,6 +1805,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTDQ" }
   , { mnemonic := "vmovntps", shapes := "m,x", note := "VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTPS" }
+  -- ⭐ D422: the VEX twins of D419's five, refereed by silicon (hwprobe `vexsilt`, `mk_vexsilt_rows.py`).
+  , { mnemonic := "vpaddsb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDSB/PADDSW" }
+  , { mnemonic := "vpaddusb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDUSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "vpaddusw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PADDUSW's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDUSB/PADDUSW" }
+  , { mnemonic := "vpsubsb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSUBSB's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBSB/PSUBSW" }
+  , { mnemonic := "vpacksswb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PACKSSWB (each lane's two sources packed into that lane)'s rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

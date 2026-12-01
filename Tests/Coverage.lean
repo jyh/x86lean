@@ -178,7 +178,11 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D421: the non-temporal stores, legacy then VEX, one row per mnemonic.
       (Op.vstore .ntdq { base := some .rbx } .x1).mnemonic, (Op.vstore .ntps { base := some .rbx } .x1).mnemonic,
       (Op.vex (.vexstore .ntdq { base := some .rbx } .x1)).mnemonic,
-      (Op.vex (.vexstore .ntps { base := some .rbx } .x1)).mnemonic] := by decide
+      (Op.vex (.vexstore .ntps { base := some .rbx } .x1)).mnemonic,
+      -- D422: the VEX twins of D419's five, one row per mnemonic.
+      (Op.vex (.vexbin .addsb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .addusb .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .addusw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subsb .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .packsswb .x3 .x1 .x2)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
