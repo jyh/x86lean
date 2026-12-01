@@ -27905,3 +27905,51 @@ that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in 
   and the i7-8700B. The verdict line read `80 · operations 6 · lines 86`. The three plants read as designed: one DIFF at
   `vmovntdq256_c0_o32`, one at `movntdq_c0_o16`, `REFUSED x_movntdq`. The SDM rule matches two processors before any
   model work.
+
+## D422 — STATUS-paris row 108: the VEX twins of D419's five (vpaddsb vpaddusb vpaddusw vpsubsb vpacksswb, 575 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are the next set after D419, priced at the D417 tip. D419 gives the five kinds a legacy-XMM meaning, and
+their VEX.128 and VEX.256 twins are the same 128-bit function under the VEX wrapping that `vexbin`/`vexbin256` and their
+memory twins already carry. They need no new semantics: names in two gates, rows and a probe set.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Twenty forms:** five kinds × {VEX.128, VEX.256} × {register SRC2, memory SRC2}, VEX.66.0F EC/DC/DD/E8/63 with
+  VEX.vvvv = SRC1.
+- **The rule:** the legacy rule (D419 §1) per 128-bit lane, with SRC1 in the destination's place. VEX.128 zeroes
+  DEST[255:128]. At VEX.256 VPACKSSWB packs EACH LANE's two sources into that lane (the SDM's VEX.256 pseudo-code), as
+  VPACKUSWB and VPACKSSDW already do here. A VEX memory operand needs no alignment.
+
+### 2. THE REFEREE
+- **x86isa:** P2_FORMS records "x86isa has no saturating packed arithmetic at all" at xmm, and D419 (i) measured the m128
+  forms. The VEX rows are read BY OPCODE at step (i) and asked by execution: the ten register forms, and one memory form
+  per kind at VEX.256.
+- **Silicon:** set T, a copy of D414's `mk_vexsiln_rows.py` with `mk_simda_rows`' set-E rules (the letter q is skipped
+  since D417). Register and memory rows, each derived twice, with an anchor unit.
+
+### 3. THE FORK: none
+The kinds exist and `vbinApply` computes them. The edit is five names in `VBinKind.vexSilTaken` and in `vexSilMemTaken`,
+plus ten `siliconTable` rows (five mnemonics; the VEX.128 and VEX.256 shapes share a row, as set n's do). `step`'s body does
+not move, so O88's records are not re-read.
+
+### 4. PREDICTIONS
+1. **Execution:** the ten VEX register forms and the five VEX.256 memory forms REFUSE on ACL2 x86isa at the pin under both
+   CR4 arms. Controls: mov executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpaddsw %ymm1, %ymm2, %ymm0` (a
+   silicon-modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):** set n's four ((a) VEX.128 keeps YMM3[255:128], (b) VEX.256
+   low lane only, (c) the operands swapped, (d) the memory operand read from the aligned address), and (e) VEX.256
+   VPACKSSWB packing across lanes (SRC1's sixteen words into the low lane).
+4. **Census:** silicon **+575** exactly, covered +0, total +0.
+   - By column: ffmpeg 219 · dav1d 197 · x264 125 · vpx 34.
+   - By extension: VEX.128 363 · ymm 212.
+   - By mnemonic: vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52.
+   - The 208 AVX-512 forms stay in the residue. Kernel column +0. `silicon_mem` and `silicon_mem_modelled` move by the
+     memory instances, measured.
+5. **Kernel cost:** no constructor. X86.Syntax gains ten names across two `match` lists, and X86.Coverage five rows. The
+   new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 30 min. Set T: about 1 h (a copy with its tables changed), one hwprobe run.
+- The model and the anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake with D419-D421, after D419's model step (the kinds' XMM meaning comes first in the record).
+  The branch stacks on D421's tip (`2ebab62`).
