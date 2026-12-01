@@ -28155,4 +28155,8 @@ not move, so O88's records are not re-read.
   - `silicon_forms` now lists both vpshufb ymm forms (`x_vpshufb256_r`, `x_vpshufb256_m`).
   - The `0F 70` group joins that list when its `siliconTable` rows land, at the model step; the reader filters by
     `siliconTable` mnemonic.
-- **Owed:** hwprobe's verdict. Then, after the disk brake lifts, the model.
+- **Set U agrees with two vendors** (hwprobe run 46672976944 on `0f63f65`): `rows 150 disagreements 0` on an AMD EPYC 9V74
+  and on the i7-8700B. The header read `rows 150 · operations 62 · lines 212`, and the three plants read as designed
+  (`DIFF vpshufb256_r_p0`, `REFUSED x_vpshufb256_r`, `DIFF vpshufd128_i1b_s0`, rc 1 / 2 / 1).
+- **Owed:** the model, after the disk brake lifts and after D419-D422's model steps. The anchor units are generated from
+  these rows.
