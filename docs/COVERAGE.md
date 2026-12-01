@@ -440,6 +440,8 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpbroadcastq` | x,x · x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every quadword := the source's low quadword, from an xmm register or the 8 bytes at the address, unaligned allowed · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VPBROADCAST |
 | `vbroadcasti128` | y,m — VEX.256 only, memory only: both 128-bit lanes of dst := the 16 bytes at the address, unaligned allowed · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VBROADCAST |
 | `vbroadcastf128` | y,m — VEX.256 only, memory only: VBROADCASTI128's bit function at opcode 1A, both lanes := the 16 bytes at the address · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VBROADCAST |
+| `vperm2i128` | y,y,y,i · y,y,m,i — VEX.256 only: each 128-bit lane of dst := one of src1's or src2's two lanes (imm8[1:0] low, imm8[5:4] high), zeroed by imm8[3] / imm8[7] · register and m256 forms, unaligned allowed · x86isa refuses it (D426) | T-exact | XED (trusted) | — | Vol. 2C VPERM2I128 |
+| `vperm2f128` | y,y,y,i · y,y,m,i — VEX.256 only: VPERM2I128's bit function at opcode 06 · register and m256 forms, unaligned allowed · x86isa refuses it (D426) | T-exact | XED (trusted) | — | Vol. 2C VPERM2F128 |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
