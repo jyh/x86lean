@@ -245,6 +245,13 @@ jobs:
           python3 mk_vexsilr_rows.py --plant > vexsilr_rows_plant.h
           python3 mk_vexsilr_rows.py --plant-op > vexsilr_rows_badop.h
           python3 mk_vexsilr_rows.py --plant-hi > vexsilr_rows_hi.h
+          # D422: set T, the VEX twins of set E (the five saturating kinds), register and memory.
+          python3 mk_vexsilt_rows.py --selftest
+          python3 mk_vexsilt_rows.py --reach
+          python3 mk_vexsilt_rows.py > vexsilt_rows.h
+          python3 mk_vexsilt_rows.py --plant > vexsilt_rows_plant.h
+          python3 mk_vexsilt_rows.py --plant-op > vexsilt_rows_badop.h
+          python3 mk_vexsilt_rows.py --plant-hi > vexsilt_rows_hi.h
           # D421: set S, the non-temporal stores (movntdq movntps vmovntdq vmovntps), with an expected buffer.
           python3 mk_vexsils_rows.py --selftest
           python3 mk_vexsils_rows.py --reach
@@ -417,6 +424,11 @@ jobs:
           for v in "" _plant _badop _hi; do
             sed "s/\"vexsile_rows.h\"/\"vexsilr_rows$v.h\"/" vexsile_probe.c > vexsilr_probe$v.c
             gcc -O1 -o vexsilr_probe$v vexsilr_probe$v.c vexsilr_ops.S
+          done
+          # D422: the same probe source, compiled against set T's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilt_rows$v.h\"/" vexsile_probe.c > vexsilt_probe$v.c
+            gcc -O1 -o vexsilt_probe$v vexsilt_probe$v.c vexsilt_ops.S
           done
           # D421: D371's probe source (an EXPECTED buffer), compiled against set S's rows and its generated .S.
           for v in "" _plant _badop _mem; do
@@ -1268,6 +1280,37 @@ jobs:
           echo "vexsilr rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilr_rows.h)"
           test "$((n + ops))" = "$(grep -c '^  {"' vexsilr_rows.h)"
           grep -q "^rows $n disagreements 0\$" vexsilr.out
+
+      # D422: set T, the VEX.128 and VEX.256 twins of D419's five (register and memory), D361's probe and controls.
+      - name: D422 VEX saturating controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilt_probe --cpuid
+          set +e
+          ./vexsilt_probe_plant > vexsilt_plant.out; rc_plant=$?
+          ./vexsilt_probe_badop > vexsilt_badop.out; rc_badop=$?
+          ./vexsilt_probe_hi > vexsilt_hi.out; rc_hi=$?
+          ./vexsilt_probe > vexsilt.out; rc=$?
+          set -e
+          head -1 vexsilt_plant.out; grep '^DIFF' vexsilt_plant.out; cat vexsilt_badop.out; grep '^DIFF' vexsilt_hi.out
+          echo "vexsilt plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilt_plant.out)" = 1
+          grep -q '^DIFF vpaddsb256_r_p0 ' vexsilt_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpaddsb128_r:' vexsilt_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilt_hi.out)" = 1
+          grep -q '^DIFF vpaddsb128_r_edge0 ' vexsilt_hi.out
+          head -1 vexsilt.out
+          grep -v '^ok  ' vexsilt.out || true
+          echo "vexsilt rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilt_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilt_rows.h)
+          echo "vexsilt rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilt_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilt_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilt.out
 
       # D421: set S, the non-temporal stores at legacy xmm, VEX.128 and VEX.256, D371's probe (an expected buffer).
       - name: D421 non-temporal store controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
