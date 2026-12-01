@@ -27072,16 +27072,21 @@ on D414's tip (`29ada63`), so it lands after it.
 
 ### 5. RESULTS (branch paris/d415-pinsr-pextr)
 **Prediction 1 HELD, by execution** (ACL2 x86isa at the pin, yukon, 2026-11-30):
-- The register forms: twelve rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. These are pinsrb,
-  pextrb, pextrw (C5), pextrw (3A 15, objdump decodes the `.byte` form as `pextrw $0x3,%xmm1,%eax`), and vpinsr{b,w,d,q} and
-  vpextr{b,w,d,q}. All twelve REFUSE under both CR4 arms. `mov` executes and `movnti` refuses beside them. `--p2` is CLEAN:
-  303 of 306 declarations match under both arms, and the three sealed refutations are the pre-existing ones. The structure
-  gate reports pextrw's two encodings as one published key (xmm), measured separately and required to agree. They agree.
-  The encodings gate is CLEAN.
+- The register forms: eleven rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. They are pinsrb,
+  pextrb, pextrw (C5), and vpinsr{b,w,d,q} and vpextr{b,w,d,q}. All eleven REFUSE under both CR4 arms. `mov` executes and
+  `movnti` refuses beside them. `--p2` is CLEAN: 302 of 305 declarations match under both arms, and the three sealed
+  refutations are the pre-existing ones. The encodings gate is CLEAN: 308 P2_FORMS and 207 FORMS forms, 2 disassemblers,
+  4 red arms.
+- ⚠️ *My first commit (`a1ef030`) had a twelfth row, pextrw's 0F 3A 15 encoding at a register, and the encoding gate
+  refused it in preflight (declared `660f3a15c803`, assembled `660fc5c103`). The gate requires the `asm` column to assemble
+  to the `hx` that runs, and no assembler text yields 3A 15 at a register, because assemblers choose C5. A `.byte` asm would
+  publish the key `.byte`. So that form, and its C5 twin beside it, are now asked by the scratch driver (next item). The
+  first `--p2` run's figures (303 of 306) included the row.*
 - The VEX register forms were asked by execution for the first time in this series. All eight refuse, so the catalogue's NIL
   held at VEX as well as at legacy.
-- The memory forms: a scratch driver calls `measure_cr4` unmodified on pinsrb m8, pinsrw m16 (xmm and mm), pextrb m8 and
-  pextrw m16, with four controls. All five REFUSE under both arms. `mov` executes; `movnti` and `pminsw (%rbx)` refuse;
-  `paddd (%rbx)` refuses at CR4 = 0 and executes at 0x600, as its register row declares (D414 §5). 9 of 9 match as declared.
+- The memory forms and pextrw's 3A 15 register encoding: a scratch driver calls `measure_cr4` unmodified on pinsrb m8,
+  pinsrw m16 (xmm and mm), pextrb m8 and pextrw m16, and on pextrw at a register in both encodings (3A 15 and C5), with four
+  controls. All seven REFUSE under both arms. `mov` executes; `movnti` and `pminsw (%rbx)` refuse; `paddd (%rbx)` refuses at
+  CR4 = 0 and executes at 0x600, as its register row declares (D414 §5). 11 of 11 match as declared.
 - `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 113 → 123 (mnemonic, bucket) pairs, 173,727 → 175,400 instructions,
   in the assembly-class table. `p2_roster --check` rc 0.

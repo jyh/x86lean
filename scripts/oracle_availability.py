@@ -1395,14 +1395,14 @@ P2_FORMS = [
     ("psignd",     "psignd %xmm1, %xmm0",         "660f380ac1",   "refuses", "refuses"),
     # ⭐ D415 (i) — D411 §1 PART D: the register forms not yet asked (pinsrw xmm is a row above; pinsrw/pextrw mm are D411's;
     #    pinsrd/q and pextrd/q are D336's). For the first time in this series the VEX register forms are asked too: x86isa
-    #    executes some VEX forms (`vxorps` at 0x600), so a VEX catalogue NIL is the same hypothesis as a legacy one. pextrw
-    #    has two encodings at a register (C5, and 3A 15 by `.byte` since assemblers choose C5); they fold into one published
-    #    key, measured separately and required to agree. Bytes from clang -arch x86_64. The memory forms are asked in the same
-    #    act by a scratch driver.
+    #    executes some VEX forms (`vxorps` at 0x600), so a VEX catalogue NIL is the same hypothesis as a legacy one. Bytes
+    #    from clang -arch x86_64. The memory forms, AND pextrw's 0F 3A 15 register encoding, are asked in the same act by a
+    #    scratch driver: no assembler text produces 3A 15 at a register (it chooses C5), so a row here would fail the
+    #    encoding gate, whose `asm` must assemble to the `hx` that runs (it did, at a1ef030: declared 660f3a15c803,
+    #    assembler 660fc5c103). A `.byte` asm would publish the key `.byte`.
     ("pinsrb",       "pinsrb $5, %ecx, %xmm0",          "660f3a20c105",   "refuses", "refuses"),
     ("pextrb",       "pextrb $5, %xmm1, %eax",          "660f3a14c805",   "refuses", "refuses"),
     ("pextrw",       "pextrw $3, %xmm1, %eax",          "660fc5c103",     "refuses", "refuses"),
-    ("pextrw_3a15",  "pextrw $3, %xmm1, %eax",          "660f3a15c803",   "refuses", "refuses"),
     ("vpinsrb",      "vpinsrb $5, %ecx, %xmm2, %xmm0",  "c4e36920c105",   "refuses", "refuses"),
     ("vpinsrw",      "vpinsrw $3, %ecx, %xmm2, %xmm0",  "c5e9c4c103",     "refuses", "refuses"),
     ("vpinsrd",      "vpinsrd $1, %ecx, %xmm2, %xmm0",  "c4e36922c101",   "refuses", "refuses"),
