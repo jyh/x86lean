@@ -28412,3 +28412,9 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
 - The model: about 2 h (one new function, two constructors, the gates, two `siliconTable` rows). The anchor unit: about
   1 h. The census: about 30 min.
 - It rides the disk brake after D425's model step. The branch stacks on D425's tip (`9169401`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:0xZ)
+- **4 of 4 REFUSE under both CR4 arms:** vperm2i128 register (`c4e37546da31`) and m256 (`c4e375461b31`); vperm2f128 register
+  (`c4e37506da31`) and m256 (`c4e375061b31`).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON.
