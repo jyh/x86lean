@@ -119,6 +119,10 @@ jobs:
           python3 mk_simda_rows.py --set-c > simdc_rows.h
           python3 mk_simda_rows.py --set-c --plant > simdc_rows_plant.h
           python3 mk_simda_rows.py --set-c --plant-op > simdc_rows_badop.h
+          python3 mk_simda_rows.py --set-d --reach
+          python3 mk_simda_rows.py --set-d > simdd_rows.h
+          python3 mk_simda_rows.py --set-d --plant > simdd_rows_plant.h
+          python3 mk_simda_rows.py --set-d --plant-op > simdd_rows_badop.h
           python3 mk_sha_rows.py --selftest
           python3 mk_sha_rows.py --reach
           python3 mk_sha_rows.py > sha_rows.h
@@ -264,6 +268,11 @@ jobs:
           for v in "" _plant _badop; do
             sed "s/\"simda_rows.h\"/\"simdc_rows$v.h\"/" simda_probe.c > simdc_probe$v.c
             gcc -O1 -o simdc_probe$v simdc_probe$v.c simdc_ops.S
+          done
+          # D414: set D (D411 §1's part C at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simdd_rows$v.h\"/" simda_probe.c > simdd_probe$v.c
+            gcc -O1 -o simdd_probe$v simdd_probe$v.c simdd_ops.S
           done
           gcc -O1 -o sha_probe sha_probe.c sha_ops.S
           for v in plant badop wk; do
@@ -550,6 +559,27 @@ jobs:
           head -1 simdc.out
           grep -v '^ok  ' simdc.out || true
           echo "simdc rc=$rc"
+          test "$rc" = 0
+
+      # D414: set D (D411 §1's part C at xmm: eight min/max kinds and psign b/w/d), the same controls and referee.
+      - name: Packed-integer set D controls and referee (D414)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simdd_probe_plant > simdd_plant.out; rc_plant=$?
+          ./simdd_probe_badop > simdd_badop.out; rc_badop=$?
+          ./simdd_probe > simdd.out; rc=$?
+          set -e
+          head -1 simdd_plant.out; grep '^DIFF' simdd_plant.out; tail -1 simdd_plant.out; cat simdd_badop.out
+          echo "simdd plant rc=$rc_plant (want 1) · simdd badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simdd_plant.out)" = 1
+          grep -q '^DIFF pminub_xx_edge0 ' simdd_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_pminub_xx:' simdd_badop.out
+          head -1 simdd.out
+          grep -v '^ok  ' simdd.out || true
+          echo "simdd rc=$rc"
           test "$rc" = 0
 
       # D338: THE SHA-NI PATH (SHA256MSG1, SHA256MSG2, SHA256RNDS2, xmm and m128). ⚠️ NOT EVERY LEG HAS THE EXTENSION:

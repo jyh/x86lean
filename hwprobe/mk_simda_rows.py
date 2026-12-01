@@ -45,7 +45,16 @@ SET B (D373, `--set-b`): PMINSW PMULHW PMULHUW PAVGB, the same row construction 
   PMULHUW    the same with both words UNSIGNED.
   PAVGB      byte i := (DEST.b[i] + SRC.b[i] + 1) >> 1, both unsigned, the sum taken in 9 bits.
 
-Usage: mk_simda_rows.py [--set-b] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
+SET D (D414, `--set-d`): D411 §1's part C at xmm, its own `.S` (`simdd_ops.S`) and seeds (414000 + k):
+  PMINUB PMAXUB      byte i := the UNSIGNED min / max of DEST.b[i] and SRC.b[i].
+  PMINUW PMAXUW      the same at UNSIGNED words (SSE4.1).
+  PMINSD PMAXSD      the same at SIGNED dwords (SSE4.1).
+  PMINUD PMAXUD      the same at UNSIGNED dwords (SSE4.1).
+  PSIGNB PSIGNW PSIGND   lane i := −DEST[i] if SRC[i] < 0 (signed), 0 if SRC[i] = 0, DEST[i] if SRC[i] > 0 (SSSE3). The
+                     negation is two's complement with no saturation: a DEST lane of 80H under a negative SRC stays 80H.
+  `--reach` on set D counts every one of D414 §3's six arms (a)-(f) that applies to the mnemonic, each must be non-zero.
+
+Usage: mk_simda_rows.py [--set-b | --set-c | --set-d] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
   --plant     flips bit 64 (the HIGH quadword) of ONE expectation: exactly that row must disagree (exit 1)
   --plant-op  declares ONE instruction byte wrong: the probe must refuse to run (exit 2)
   --summary   prints the per-form row counts, not C
@@ -91,7 +100,23 @@ MNEMONICS_C = [
     ("pavgw", 16, "660fe3"),
     ("pmuldq", 32, "660f3828"),
 ]
-SEED = {"a": 335000, "b": 373000, "c": 384000}
+# D414: set D, D411 §1's part C (SDM Vol. 2B). PMINUB/PMAXUB are SSE2, PSIGN* SSSE3 (tested by CPUID), the other six
+# SSE4.1 (not tested, as PMULDQ: #UD on a processor without it is a crash, never a reading).
+MNEMONICS_D = [
+    ("pminub", 8, "660fda"),
+    ("pmaxub", 8, "660fde"),
+    ("pminuw", 16, "660f383a"),
+    ("pmaxuw", 16, "660f383e"),
+    ("pminsd", 32, "660f3839"),
+    ("pmaxsd", 32, "660f383d"),
+    ("pminud", 32, "660f383b"),
+    ("pmaxud", 32, "660f383f"),
+    ("psignb", 8, "660f3808"),
+    ("psignw", 16, "660f3809"),
+    ("psignd", 32, "660f380a"),
+]
+SSSE3 |= {"psignb", "psignw", "psignd"}
+SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000}
 SET = "a"
 
 OPS = []   # (form, function, declared bytes hex, mnemonic, shape)
@@ -101,7 +126,7 @@ def select(name):
     """Make set `name` ("a": D335's eleven, "b": D373's four) the module's MNEMONICS and OPS."""
     global MNEMONICS, SET
     SET = name
-    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C}[name]
+    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D}[name]
     OPS.clear()
     for _mn, _w, _op in MNEMONICS:
         OPS.append((_mn + "_xx", "v_" + _mn + "_xx", _op + "c1", _mn, "xx"))
@@ -189,7 +214,52 @@ def rule(mn, a, b):
     if mn == "pmuldq":
         x, y = lanes(a, 32), lanes(b, 32)
         return join([sx(x[0], 32) * sx(y[0], 32), sx(x[2], 32) * sx(y[2], 32)], 64)
+    if mn in MINMAX_D:
+        return minmax(a, b, *MINMAX_D[mn])
+    if mn in SIGN_D:
+        return psign(a, b, SIGN_D[mn])
     raise SystemExit("mk_simda_rows: no rule for %s" % mn)
+
+
+# D414: set D's rules, each a function of (signed, is-max, lane width) or of the lane width alone, so that the arms below
+# are the same functions with one argument changed.
+MINMAX_D = {"pminub": (False, False, 8), "pmaxub": (False, True, 8), "pminuw": (False, False, 16),
+            "pmaxuw": (False, True, 16), "pminsd": (True, False, 32), "pmaxsd": (True, True, 32),
+            "pminud": (False, False, 32), "pmaxud": (False, True, 32)}
+SIGN_D = {"psignb": 8, "psignw": 16, "psignd": 32}
+
+
+def minmax(a, b, signed, is_max, w):
+    key = (lambda v: sx(v, w)) if signed else (lambda v: v)
+    pick = max if is_max else min
+    return join([pick(p, q, key=key) for p, q in zip(lanes(a, w), lanes(b, w))], w)
+
+
+def psign(a, b, w, zero_keeps=False, saturate=False):
+    out = []
+    for d, s in zip(lanes(a, w), lanes(b, w)):
+        if sx(s, w) < 0:
+            n = -sx(d, w)
+            out.append(min(n, (1 << (w - 1)) - 1) if saturate else n)
+        elif s == 0:
+            out.append(d if zero_keeps else 0)
+        else:
+            out.append(d)
+    return join(out, w)
+
+
+def wrong_d(mn):
+    """D414 §3's arms that apply to `mn`: [(label, fn(a, b))]. Each must disagree with the rule on at least one row."""
+    if mn in MINMAX_D:
+        sg, mx, w = MINMAX_D[mn]
+        narrow = {8: 16, 16: 8, 32: 16}[w]
+        return [("(a) signedness flipped", lambda a, b: minmax(a, b, not sg, mx, w)),
+                ("(b) min and max swapped", lambda a, b: minmax(a, b, sg, not mx, w)),
+                ("(c) lanes of %d bits" % narrow, lambda a, b: minmax(a, b, sg, mx, narrow))]
+    w = SIGN_D[mn]
+    return [("(d) SRC = 0 keeps DEST", lambda a, b: psign(a, b, w, zero_keeps=True)),
+            ("(e) a saturating negation", lambda a, b: psign(a, b, w, saturate=True)),
+            ("(f) the roles swapped", lambda a, b: psign(b, a, w))]
 
 
 # --reach: one named WRONG rule per mnemonic — the mistake a reader most plausibly makes. A row set on which it agrees
@@ -293,6 +363,8 @@ def main():
         select("b")
     if "--set-c" in sys.argv:
         select("c")
+    if "--set-d" in sys.argv:
+        select("d")
     build()
     if "--summary" in sys.argv:
         for _form, fn, _bs, _mn, _sh in OPS:
@@ -303,6 +375,12 @@ def main():
         bad = 0
         for mn, _w, _op in MNEMONICS:
             rs = [r for r in ROWS if r[2] == mn]
+            if SET == "d":
+                for label, wf in wrong_d(mn):
+                    n = sum(1 for r in rs if wf(r[3], r[4]) & M128 != r[6])
+                    print("%-10s %-28s disagrees on %3d of %3d rows" % (mn, label, n, len(rs)))
+                    bad += n == 0
+                continue
             n = sum(1 for r in rs if wrong(mn, r[3], r[4]) & M128 != r[6])
             print("%-10s wrong rule disagrees on %3d of %3d rows" % (mn, n, len(rs)))
             bad += n == 0
