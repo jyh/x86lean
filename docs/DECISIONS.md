@@ -27435,3 +27435,21 @@ six VEX constructors hard-code `.sra`.
 - One CI run for the silicon rows. One K1 on katmai (about 4 h), queued sixth after #222, D411+D412, D414, D415 and D416.
 - Under the O88 body cut (#226), this batch moves `step`'s body, so its PR re-reads the four step-keyed records
   (o88-2026-12-01-001, -002, -004, -008) inside the non-author read.
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-01 ~13:1xZ)
+- **The run:** a scratch driver called `oracle_availability.measure_cr4` unmodified, under `CR4_OFF` and `CR4_ON`, on all 36
+  forms. Bytes came from `encode_forms` (clang, x86_64-unknown-linux-gnu). The forms, for each of the six mnemonics:
+  - `$0x2, %xmm1, %xmm0` and `$0x2, %ymm1, %ymm0`;
+  - `%xmm2, %xmm1, %xmm0` and `%xmm2, %ymm1, %ymm0`;
+  - `(%rbx), %xmm1, %xmm0` and `(%rbx), %ymm1, %ymm0`.
+- **36 of 36 REFUSE under both CR4 arms**, as predicted. The controls, in the same run:
+  - `movl %ecx, (%rbx)` executes under both arms;
+  - `vpsraw $0x2, %ymm1, %ymm0` refuses under both arms, as `oracle_availability` already records;
+  - `vpaddd %ymm1, %ymm2, %ymm0` executes under `CR4_ON`. That is the control that matters: the VEX decode path is live, so
+    the 36 refusals belong to their opcodes, not to VEX.
+- ⚠️ **One declared expectation was mine and wrong.** I typed vpaddd's control as executes/executes, and it read
+  refuses/executes. With CR4 clear the oracle refuses every SSE/AVX form, which is the table's own convention (`shufps`:
+  refuses, executes). So the CR4_OFF arm carries no information about a VEX form, and the CR4_ON arm is the test. The reading
+  stands as it came; the expectation is corrected here, not re-run.
+- ⇒ The referee is silicon for all 36. The model work and `oracle_availability`'s permanent rows (one per mnemonic, the
+  file's rule, beside `vpsraw`'s) come with the build.
