@@ -29357,3 +29357,20 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
 - The model: about 2 h (two constructors and their frame theorem, two kinds through every gate, `vpermdApply`, the
   permilps select and the packusdw fold, 5 `siliconTable` rows). The anchor unit: about 1 h. The census: about 30 min.
 - It rides jaoquin, as D419-D430 did. The branch stacks on D430's record (`2e21455`).
+
+### 5. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~20:2xZ)
+- **14 of 14 REFUSE under both CR4 arms:**
+  - vpermd and vpermps at VEX.256, register and m256 (`c4e275{36,16}{da,1b}`);
+  - vpermilps (variable) at VEX.128 and VEX.256, register and memory (`c4e2{71,75}0c{da,1b}`);
+  - vpackusdw at VEX.128 and VEX.256 (`c4e2{71,75}2bda`);
+  - packusdw register and m128 (`660f382b{da,1b}`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpermq $0x1b, %ymm2, %ymm3` (the modelled sibling, D424) refuses under both.
+  - ⭐ NEW: `paddd (%rbx), %xmm3` refuses under CR4_OFF and EXECUTES under CR4_ON. So under CR4_ON the legacy SSE path
+    is live and RBX is aligned: packusdw m128's refusal there is not an alignment fault. Under CR4_OFF a legacy refusal
+    says nothing, and only the CR4_ON reading counts for the two legacy forms.
+- The driver is D430 §6's with these forms, a scratch script over `measure_cr4`, each reading read by its own label.
+- **Owed:** step (c), set AC (`mk_vexsilac_rows.py`, D424's set-V frame plus set Z's aligned rows for packusdw m128), and
+  its hwprobe run, before the model.
