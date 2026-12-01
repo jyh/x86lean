@@ -556,6 +556,8 @@ SILICON_PATHS = (
     ("mk_vexsilp_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D419: set E, D409's five kinds at xmm (`v_{paddsb,paddusb,paddusw,psubsb,packsswb}_{xx,xm}`, disjoint from sets A-D).
     ("mk_simda_rows.py --set-e", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D420: set F, PHADDW and PHADDD at xmm (`v_phadd{w,d}_{xx,xm}`, disjoint from sets A-E).
+    ("mk_simda_rows.py --set-f", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
 )
 
 

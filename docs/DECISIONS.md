@@ -27781,3 +27781,25 @@ rule, and its demand prices no model work.
 - One K1 on katmai, queued after D419's.
 - ⚠️ The model step needs a local Lean build, held by the helm's disk brake (bus @118,225,162) below 25 GiB. The branch
   stacks on D419's tip (`811a296`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~14:2xZ)
+- **The run:** D419's scratch driver with its form list changed, `encode_forms` and `measure_cr4` unmodified. The bytes
+  were `660f3801c1` `660f380103` `660f3802c1` `660f380203` and `c4e27101c2` `c4e27501c2` `c4e27102c2` `c4e27502c2`.
+- **8 of 8 REFUSE under both CR4 arms**: the legacy register and m128 forms of both, and the four VEX register forms.
+- Controls in the same run: `movl %ecx, (%rbx)` executes under both arms. `paddd (%rbx), %xmm0` and
+  `vpaddd %ymm1, %ymm2, %ymm0` refuse under CR4_OFF and **execute under CR4_ON**, so the legacy-m128 and VEX.256 decode
+  paths are live and the refusals are the opcodes'.
+- The VEX memory forms were not asked. Their opcodes refuse at the register forms, and the listing is NIL for both VEX
+  lengths; set R's memory rows referee them on silicon.
+
+### 7. STEP (c), FIRST PART: set F (legacy xmm), before the model
+- `mk_simda_rows.py --set-f` and `simdf_ops.S` (set E's shape; SSSE3, tested by CPUID): 72 rows over four forms. Each
+  row is derived twice (`textbook_f`, byte slices summed as integers), and `build` refuses a disagreement. Red first: a
+  rule with the halves swapped is refused on `phaddw_xx_edge1`. Sets A-E print byte-identical output.
+- **Arms reach** (of 36 rows each): phaddw (a) 34 · (b) 30 · (c) 32; phaddd (a) 14 · (b) 30 · (c) 34 · (f) 36.
+  - ⚠️ §4.3 (c)'s example names "A3+A4 for word 2". Under the one-element offset it describes, A3+A4 lands in word 1;
+    the arm is implemented as that offset (pairs (2j+1, 2j+2) over DEST's elements then SRC's, the last wrapping), and the
+    example's word index is the sentence's error, recorded here and not edited above.
+- Wired into hwprobe (generation, compile, a controls-and-referee step whose row count is read from the header) and
+  `primitive_census.py`. **Owed:** set R (the VEX forms, D414's shape), then the model and the anchor units, which wait
+  on the helm's disk brake.

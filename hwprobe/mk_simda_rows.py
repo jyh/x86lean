@@ -63,7 +63,12 @@ SET E (D419, `--set-e`): D409's five kinds at xmm (their MMX forms are different
   `int.from_bytes(signed=…)`, and `build` refuses a row where they differ. `--reach` counts every one of D419 §4.3's
   arms (a)-(f) that applies to the mnemonic; each must be non-zero.
 
-Usage: mk_simda_rows.py [--set-b | --set-c | --set-d | --set-e] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
+SET F (D420, `--set-f`): PHADDW and PHADDD at xmm (SSSE3), its own `.S` (`simdf_ops.S`) and seeds (420000 + k):
+  PHADDW     words 0-3 := DEST.w[0]+DEST.w[1], …, DEST.w[6]+DEST.w[7]; words 4-7 := the same pairs of SRC; wrapping.
+  PHADDD     dwords 0-1 := DEST.d[0]+DEST.d[1], DEST.d[2]+DEST.d[3]; dwords 2-3 := the same of SRC; wrapping.
+  Derived twice, as set E (`textbook_f`), and `--reach` counts D420 §4.3's arms (a), (b), (c) and (f) that apply.
+
+Usage: mk_simda_rows.py [--set-b | --set-c | --set-d | --set-e | --set-f] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
   --plant     flips bit 64 (the HIGH quadword) of ONE expectation: exactly that row must disagree (exit 1)
   --plant-op  declares ONE instruction byte wrong: the probe must refuse to run (exit 2)
   --summary   prints the per-form row counts, not C
@@ -133,7 +138,13 @@ MNEMONICS_E = [
     ("psubsb", 8, "660fe8"),
     ("packsswb", 16, "660f63"),
 ]
-SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000, "e": 419000}
+# D420: set F, the horizontal adds at xmm (SSSE3, tested by CPUID, as set D's psign).
+MNEMONICS_F = [
+    ("phaddw", 16, "660f3801"),
+    ("phaddd", 32, "660f3802"),
+]
+SSSE3 |= {"phaddw", "phaddd"}
+SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000, "e": 419000, "f": 420000}
 SET = "a"
 
 OPS = []   # (form, function, declared bytes hex, mnemonic, shape)
@@ -143,7 +154,7 @@ def select(name):
     """Make set `name` ("a": D335's eleven, "b": D373's four) the module's MNEMONICS and OPS."""
     global MNEMONICS, SET
     SET = name
-    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D, "e": MNEMONICS_E}[name]
+    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D, "e": MNEMONICS_E, "f": MNEMONICS_F}[name]
     OPS.clear()
     for _mn, _w, _op in MNEMONICS:
         OPS.append((_mn + "_xx", "v_" + _mn + "_xx", _op + "c1", _mn, "xx"))
@@ -235,6 +246,8 @@ def rule(mn, a, b):
         return satop(a, b, *SAT_E[mn])
     if mn == "packsswb":
         return packss(a, b, signed=True)
+    if mn in HADD_F:
+        return hadd(a, b, HADD_F[mn])
     if mn in MINMAX_D:
         return minmax(a, b, *MINMAX_D[mn])
     if mn in SIGN_D:
@@ -340,6 +353,45 @@ def textbook_e(mn, a, b):
     return int.from_bytes(bytes(out), "little")
 
 
+# D420: set F's rule, a function of the lane width, and its arms as the same function with one argument changed.
+HADD_F = {"phaddw": 16, "phaddd": 32}
+
+
+def hadd(a, b, w, sat=False, offset=False):
+    """Pairs (2j, 2j+1) of DEST, then of SRC. `sat`: arm (a), a signed saturating sum. `offset`: arm (c), the pairs
+    taken one element along (2j+1, 2j+2) over DEST's elements followed by SRC's, the last pair wrapping to DEST's first."""
+    xs = lanes(a, w) + lanes(b, w)
+    if offset:
+        xs = xs[1:] + xs[:1]
+    out = []
+    for j in range(len(xs) // 2):
+        p, q = xs[2 * j], xs[2 * j + 1]
+        out.append(max(-(1 << (w - 1)), min((1 << (w - 1)) - 1, sx(p, w) + sx(q, w))) if sat else p + q)
+    return join(out, w)
+
+
+def wrong_f(mn):
+    """D420 §4.3's arms that apply to `mn` at legacy xmm: (a), (b), (c), and (f) for phaddd. (d) and (e) are VEX-only."""
+    w = HADD_F[mn]
+    arms = [("(a) saturating sums", lambda a, b: hadd(a, b, w, sat=True)),
+            ("(b) the halves swapped", lambda a, b: hadd(b, a, w)),
+            ("(c) pairs one element along", lambda a, b: hadd(a, b, w, offset=True))]
+    if w == 32:
+        arms.append(("(f) summed at word width", lambda a, b: hadd(a, b, 16)))
+    return arms
+
+
+def textbook_f(mn, a, b):
+    """Set F's second derivation: the pairs read as byte slices, summed as integers, the sum truncated by `to_bytes`."""
+    n = HADD_F[mn] // 8
+    src = list(a.to_bytes(16, "little")) + list(b.to_bytes(16, "little"))
+    out = []
+    for i in range(0, 32, 2 * n):
+        v = int.from_bytes(bytes(src[i:i + n]), "little") + int.from_bytes(bytes(src[i + n:i + 2 * n]), "little")
+        out += list((v % (1 << (8 * n))).to_bytes(n, "little"))
+    return int.from_bytes(bytes(out), "little")
+
+
 # --reach: one named WRONG rule per mnemonic — the mistake a reader most plausibly makes. A row set on which it agrees
 # with the rule everywhere could not tell the two apart, so the count must be non-zero.
 def wrong(mn, a, b):
@@ -429,9 +481,10 @@ def build():
             for i, (nm, a, b) in enumerate(ops):
                 f = ARITH if i % 2 else 0
                 want = rule(mn, a, b) & M128
-                if SET == "e" and textbook_e(mn, a, b) != want:
+                tb = textbook_e if SET == "e" else textbook_f if SET == "f" else None
+                if tb is not None and tb(mn, a, b) != want:
                     raise SystemExit("mk_simda_rows: ⛔ row %s_%s: the rule gives %032x, the textbook %032x" % (
-                        fn[2:], nm, want, textbook_e(mn, a, b)))
+                        fn[2:], nm, want, tb(mn, a, b)))
                 ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, a, b, f, want))
 
 
@@ -449,6 +502,8 @@ def main():
         select("d")
     if "--set-e" in sys.argv:
         select("e")
+    if "--set-f" in sys.argv:
+        select("f")
     build()
     if "--summary" in sys.argv:
         for _form, fn, _bs, _mn, _sh in OPS:
@@ -459,8 +514,8 @@ def main():
         bad = 0
         for mn, _w, _op in MNEMONICS:
             rs = [r for r in ROWS if r[2] == mn]
-            if SET in ("d", "e"):
-                for label, wf in (wrong_d(mn) if SET == "d" else wrong_e(mn)):
+            if SET in ("d", "e", "f"):
+                for label, wf in {"d": wrong_d, "e": wrong_e, "f": wrong_f}[SET](mn):
                     n = sum(1 for r in rs if wf(r[3], r[4]) & M128 != r[6])
                     print("%-10s %-28s disagrees on %3d of %3d rows" % (mn, label, n, len(rs)))
                     bad += n == 0

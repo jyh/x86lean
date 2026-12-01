@@ -133,6 +133,11 @@ jobs:
           python3 mk_simda_rows.py --set-e > simde_rows.h
           python3 mk_simda_rows.py --set-e --plant > simde_rows_plant.h
           python3 mk_simda_rows.py --set-e --plant-op > simde_rows_badop.h
+          # D420: set F, PHADDW and PHADDD at xmm.
+          python3 mk_simda_rows.py --set-f --reach
+          python3 mk_simda_rows.py --set-f > simdf_rows.h
+          python3 mk_simda_rows.py --set-f --plant > simdf_rows_plant.h
+          python3 mk_simda_rows.py --set-f --plant-op > simdf_rows_badop.h
           python3 mk_sha_rows.py --selftest
           python3 mk_sha_rows.py --reach
           python3 mk_sha_rows.py > sha_rows.h
@@ -313,6 +318,11 @@ jobs:
           for v in "" _plant _badop; do
             sed "s/\"simda_rows.h\"/\"simde_rows$v.h\"/" simda_probe.c > simde_probe$v.c
             gcc -O1 -o simde_probe$v simde_probe$v.c simde_ops.S
+          done
+          # D420: set F (PHADDW, PHADDD at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simdf_rows$v.h\"/" simda_probe.c > simdf_probe$v.c
+            gcc -O1 -o simdf_probe$v simdf_probe$v.c simdf_ops.S
           done
           gcc -O1 -o sha_probe sha_probe.c sha_ops.S
           for v in plant badop wk; do
@@ -687,6 +697,32 @@ jobs:
           echo "simde rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' simde_rows.h)"
           test "$((n + ops))" = "$(grep -c '^  {"' simde_rows.h)"
           grep -q "^rows $n disagreements 0\$" simde.out
+
+      # D420: set F (PHADDW and PHADDD at xmm, SSSE3), the same controls and referee, the row count read from the header.
+      - name: Packed-integer set F controls and referee (D420)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simdf_probe_plant > simdf_plant.out; rc_plant=$?
+          ./simdf_probe_badop > simdf_badop.out; rc_badop=$?
+          ./simdf_probe > simdf.out; rc=$?
+          set -e
+          head -1 simdf_plant.out; grep '^DIFF' simdf_plant.out; tail -1 simdf_plant.out; cat simdf_badop.out
+          echo "simdf plant rc=$rc_plant (want 1) · simdf badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simdf_plant.out)" = 1
+          grep -q '^DIFF phaddw_xx_edge0 ' simdf_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_phaddw_xx:' simdf_badop.out
+          head -1 simdf.out
+          grep -v '^ok  ' simdf.out || true
+          echo "simdf rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", v_[a-z0-9_]*, {0x' simdf_rows.h)
+          ops=$(grep -c '^  {"v_[a-z0-9_]*", v_[a-z0-9_]*_at, ' simdf_rows.h)
+          echo "simdf rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' simdf_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' simdf_rows.h)"
+          grep -q "^rows $n disagreements 0\$" simdf.out
 
       # D338: THE SHA-NI PATH (SHA256MSG1, SHA256MSG2, SHA256RNDS2, xmm and m128). ⚠️ NOT EVERY LEG HAS THE EXTENSION:
       # `macos-15-intel` is an i7-8700B (Coffee Lake), which has no SHA-NI, and sha_probe REFUSES there by CPUID with its
