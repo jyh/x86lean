@@ -91,10 +91,10 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
-- **Refereed by a processor, not differentially (D330, D334, D335, D336, D338).**
+- **Refereed by a processor, not differentially (from D330 on).**
   Over a hundred more mnemonics are implemented that ACL2 x86isa refuses to
   execute, so no differential vector can exist for them; `docs/COVERAGE.md`'s
-  processor tables count and list them. The first were `mulx`, the BMI group and `movnti`;
+  processor tables list them. The first were `mulx`, the BMI group and `movnti`;
   six SSSE3/SSE4.1 legacy-SSE shuffle, align, insert and extract mnemonics —
   `pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`; eleven SSE-legacy
   packed-integer arithmetic mnemonics at both xmm shapes —
@@ -106,7 +106,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `hwprobe/` — rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 200
-  above; `docs/COVERAGE.md` lists them in their own table.
+  above.
 
 ### What it does not cover — yet
 
@@ -279,7 +279,7 @@ toolchain is pinned in `lean-toolchain`.
 
 | gate | what it asserts |
 |---|---|
-| `scripts/axiom_gate.sh` | every declaration in `X86` depends on exactly `propext`, `Classical.choice`, `Quot.sound` |
+| `scripts/axiom_gate.sh` | every declaration in `X86` depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
 | `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture |
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
