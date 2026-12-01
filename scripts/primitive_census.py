@@ -560,6 +560,8 @@ SILICON_PATHS = (
     ("mk_simda_rows.py --set-f", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
     # D420: set R, set F's VEX twins (`x_vphadd{w,d}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilr_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D421: set S, the non-temporal stores (`x_movnt{dq,ps}`, `x_vmovnt{dq,ps}{128,256}`, disjoint from the paths above).
+    ("mk_vexsils_rows.py", "vexsilf_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
 
 
