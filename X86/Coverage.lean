@@ -1787,6 +1787,15 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBSB/PSUBSW" }
   , { mnemonic := "packsswb", shapes := "x,x · x,m", note := "legacy SSE2: DEST's eight words to the LOW eight bytes and SRC's to the high eight, each signed-saturated; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
+  -- ⭐ D420: PHADDW/PHADDD at xmm and their VEX twins, refereed by silicon (hwprobe `simdf`, `vexsilr`).
+  , { mnemonic := "phaddw", shapes := "x,x · x,m", note := "legacy SSSE3: DEST's four adjacent word pairs summed to the LOW four words, SRC's to the high four, wrapping; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D420)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
+  , { mnemonic := "phaddd", shapes := "x,x · x,m", note := "legacy SSSE3: DEST's two adjacent dword pairs summed to the LOW two dwords, SRC's to the high two, wrapping; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D420)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
+  , { mnemonic := "vphaddw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDW's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
+  , { mnemonic := "vphaddd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDD's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDW/PHADDD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

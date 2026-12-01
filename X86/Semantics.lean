@@ -841,6 +841,20 @@ the two agree only on words in 0..127. -/
 def vpacksswb (dst src : BitVec 128) : BitVec 128 :=
   vpacksswbAux dst 0 8 ||| vpacksswbAux src 8 8
 
+/-- One horizontal sum of `phaddw`/`phaddd`, folded from the top down (`vpackssAux`'s shape): result element `base + i`
+is `src`'s elements `2i` and `2i + 1` summed in their own width (wrapping). -/
+private def vhaddAux (w : Nat) (src : BitVec 128) (base : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vhaddAux w src base i) |||
+        (((src.extractLsb' (2 * i * w) w + src.extractLsb' ((2 * i + 1) * w) w).setWidth 128) <<< ((base + i) * w))
+
+/-- ⭐ D420 — PHADDW (`w` = 16) and PHADDD (`w` = 32), SDM Vol. 2B: the DESTINATION's adjacent pairs summed become the LOW
+half, the SOURCE's the high half (`vpackss`'s order), each sum wrapping in the element's width. The pair count per operand
+is DERIVED, `64 / w`, as `vlanes` derives its lane count. -/
+def vhadd (w : Nat) (dst src : BitVec 128) : BitVec 128 :=
+  vhaddAux w dst 0 (64 / w) ||| vhaddAux w src (64 / w) (64 / w)
+
 /-- The packed binary operations.  ⚠️ NO FLAG IS WRITTEN BY ANY OF THEM — SDM
 Vol. 2B gives "Flags Affected: None" for every entry here, and the easiest way to
 get a packed operation wrong is to reach for `BinKind`'s flag machinery by
@@ -968,6 +982,9 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .signb    => vlanes 8  (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
   | .signw    => vlanes 16 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
   | .signd    => vlanes 32 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  -- ⭐ D420 — horizontal, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`).
+  | .haddw    => vhadd 16 a b
+  | .haddd    => vhadd 32 a b
 
 
 /-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else

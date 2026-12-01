@@ -171,7 +171,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexextr .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .q (.reg .rax) .x1 0)).mnemonic,
       -- D419: D409's five at xmm, one row per mnemonic.
       (Op.vbin .addsb .x0 .x1).mnemonic, (Op.vbin .addusb .x0 .x1).mnemonic, (Op.vbin .addusw .x0 .x1).mnemonic,
-      (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic] := by decide
+      (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic,
+      -- D420: PHADDW/PHADDD at xmm, then their VEX twins, one row per mnemonic.
+      (Op.vbin .haddw .x0 .x1).mnemonic, (Op.vbin .haddd .x0 .x1).mnemonic,
+      (Op.vex (.vexbin .haddw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .haddd .x3 .x1 .x2)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

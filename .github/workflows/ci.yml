@@ -654,6 +654,13 @@ jobs:
           python3 hwprobe/mk_simda_rows.py --set-e --reach
           python3 hwprobe/mk_simda_anchors.py --set-e --selftest
           python3 hwprobe/mk_simda_anchors.py --set-e --check
+          # D420: PHADDW/PHADDD at xmm (set F) and their VEX twins (set R, vexsilr), each its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-f --reach
+          python3 hwprobe/mk_simda_anchors.py --set-f --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilr_rows.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

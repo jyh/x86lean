@@ -2596,6 +2596,25 @@ theorem signb_wraps_and_zeroes :
 
 end D414
 
+/-! ⭐ D420 — PHADDW/PHADDD, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`). Neither is
+`isMinMax`, so the frame theorems above apply. The equations pin the edges D420 §4's arms are about. -/
+section D420
+
+theorem d420_kinds_not_minmax : [VBinKind.haddw, .haddd].all (fun k => !k.isMinMax) = true := by decide
+
+/-- ⛔ THE SUMS WRAP (arm (a), PHADDSW's rule): 7FFFH + 7FFFH is FFFEH, not the saturated 7FFFH; and 8000H + 8000H is 0. -/
+theorem haddw_wraps :
+    vbinApply .haddw 0x80008000800080008000800080008000 0x7FFF7FFF7FFF7FFF7FFF7FFF7FFF7FFF
+      = 0xFFFEFFFEFFFEFFFE0000000000000000 := by decide
+
+/-- ⛔ THE DESTINATION'S PAIRS ARE THE LOW HALF (arm (b)), and the pairs are adjacent elements (arm (c)): DEST dwords
+1, 2 and 3, 4 sum to 3 and 7 in the low two dwords; SRC's 10, 30 and 20, 40 to 40 and 60 in the high two. -/
+theorem haddd_halves_and_pairs :
+    vbinApply .haddd 0x00000004000000030000000200000001 0x00000028000000140000001E0000000A
+      = 0x0000003C000000280000000700000003 := by decide
+
+end D420
+
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all three

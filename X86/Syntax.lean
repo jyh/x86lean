@@ -481,6 +481,11 @@ inductive VBinKind where
   PACKED SIGNED dword min/max (PMINSD/PMAXSD), not the scalar double MINSD (`Op.vminmax`). `sign*` negate DEST's lane
   (two's complement, no saturation) where SRC's is negative, zero it where SRC's is zero, and keep it otherwise. -/
   | minub | maxub | minuw | maxuw | minsd | maxsd | minud | maxud | signb | signw | signd
+  /-- ⭐ D420 — PHADDW and PHADDD (SDM Vol. 2B), HORIZONTAL: the destination's adjacent pairs summed become the LOW half
+  of the result and the source's the high half, wrapping (no saturation; that is PHADDSW, not taken). x86isa refuses
+  every legacy and VEX form (D420 (i), by execution), so each is refereed by silicon (`mk_simda_rows.py --set-f`,
+  `mk_vexsilr_rows.py`). Two kinds and not one parametric kind: D420 §3's fork (A), D414's precedent. -/
+  | haddw | haddd
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -540,6 +545,8 @@ def VBinKind.mnemonic : VBinKind → String
   | .minub => "pminub" | .maxub => "pmaxub" | .minuw => "pminuw" | .maxuw => "pmaxuw"
   | .minsd => "pminsd" | .maxsd => "pmaxsd" | .minud => "pminud" | .maxud => "pmaxud"
   | .signb => "psignb" | .signw => "psignw" | .signd => "psignd"
+  -- D420: silicon-refereed, `siliconTable`'s rows.
+  | .haddw => "phaddw" | .haddd => "phaddd"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -2622,7 +2629,9 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .mulld
   | .subsw | .avgw | .muldq
   -- D414: D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`).
-  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd
+  -- D420: refereed by silicon (`mk_simda_rows.py --set-f`).
+  | .haddw | .haddd => true
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -2663,6 +2672,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
   -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
+  -- ⭐ D420: VPHADDW/VPHADDD at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilr_rows.py`). Each 128-bit lane is
+  -- the legacy rule on the sources' same lane (SDM VPHADDW ymm), so `vexbin256`'s per-lane rule is the whole rule.
+  | .haddw | .haddd => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2696,6 +2708,8 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
   -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
+  -- D420: their memory twins, on the same word (set R's memory rows, aligned and odd offsets).
+  | .haddw | .haddd => true
   | _ => false
 
 /-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/

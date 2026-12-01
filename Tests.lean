@@ -21,6 +21,7 @@ import Tests.AnchorsSimd
 import Tests.AnchorsSimdB
 import Tests.AnchorsSimdD
 import Tests.AnchorsSimdE
+import Tests.AnchorsSimdF
 import Tests.AnchorsSha
 import Tests.AnchorsAes
 import Tests.AnchorsVexSil
@@ -36,6 +37,7 @@ import Tests.AnchorsVexSilK
 import Tests.AnchorsVexSilL
 import Tests.AnchorsVexSilM
 import Tests.AnchorsVexSilN
+import Tests.AnchorsVexSilR
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP
 import Tests.AnchorsVexSilQ
