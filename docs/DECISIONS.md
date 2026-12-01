@@ -26985,3 +26985,87 @@ REFUSED on the stale `COVERAGE.md`, which did not yet list the new rows.
   unchanged, since silicon is not coverage.
 
 **Owed:** prediction 5 at K1 on katmai, after #222's K1 and D411+D412's, on bench's word (katmai is the Neon block's).
+
+## D415 — D411 §1's part D: pinsrb/pinsrw and pextrb/pextrw at mm and xmm, and the VEX.128 twins of all four widths (2,995 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Queue row 103, part D. D414 was part C. Census: `docs/DEMAND-CENSUS.md.json` at `29ada63`. Absent means `miss_by_ext`
+minus what is already silicon-credited (pinsrd 5, pinsrq 2 and pextrd 18 at legacy xmm, D336), with AVX-512 out of scope.
+That gives 2,995, the figure row 103 priced by hand at `077a926`. D414 moved none of these mnemonics, and the script total
+equals it.
+
+### 1. THE MEMBERS AND THEIR RULES
+The function exists. `vinsrApply` and `vextrApply` (D336) are already generic in the lane width: `vlaneSel sz imm` is
+`imm mod (128 / width)`, which is imm[3:0] for bytes and imm[2:0] for words. Part D opens the widths and shapes that the
+step function refuses today. Source: SDM Vol. 2B, the PINSRB/PINSRD/PINSRQ, PINSRW, PEXTRB/PEXTRD/PEXTRQ and PEXTRW pages.
+"Flags Affected: None" for all. ⚠️ I wrote the encodings below from the instruction pages before building anything. Each
+generator's `--selftest` compares its SDM-derived bytes with clang's (as D414's did), and no row is kept until it passes.
+| member | encodings | rule | demand (absent) |
+|---|---|---|---|
+| pinsrb xmm, r32/m8, imm | `66 0F 3A 20 /r ib` | byte imm[3:0] of DEST := SRC[7:0]; other bytes kept | xmm 10 |
+| pinsrw xmm, r32/m16, imm | `66 0F C4 /r ib` | word imm[2:0] := SRC[15:0] | xmm 1,150 |
+| pinsrw mm, r32/m16, imm | `NP 0F C4 /r ib` | word imm[1:0] of the 64-bit DEST; the x87 touch | mm 53 |
+| pextrb r32/r64/m8, xmm, imm | `66 0F 3A 14 /r ib` | byte imm[3:0]; at a register ZERO-EXTENDED to 64 | xmm 0 (opened with vpextrb) |
+| pextrw r32/r64, xmm, imm | `66 0F C5 /r ib` (register only) and `66 0F 3A 15 /r ib` (r/m16) | word imm[2:0]; at a register zero-extended | xmm 504 |
+| pextrw r32/r64, mm, imm | `NP 0F C5 /r ib` (register only) | word imm[1:0]; zero-extended; the x87 touch | mm 2 |
+| vpinsr{b,w,d,q} xmm1, xmm2, r/m, imm | `VEX.128.66.0F3A.W0 20` · `VEX.128.66.0F.W0 C4` · `VEX.128.66.0F3A.W0/W1 22` | DEST := SRC1 with the lane replaced; DEST[MAXVL−1:128] := 0 | VEX.128 51 · 164 · 223 · 37 |
+| vpextr{b,w,d,q} reg/m, xmm, imm | `VEX.128.66.0F3A.W0 14` · `VEX.128.66.0F.W0 C5` and `VEX.128.66.0F3A.W0 15` · `VEX.128.66.0F3A.W0/W1 16` | as the legacy form; VEX.L = 1 or VEX.vvvv ≠ 1111b is #UD | VEX.128 9 · 128 · 626 · 38 |
+- **The departure this batch turns on: a narrow extract ZERO-EXTENDS at a register.** pextrd's register write is a 32-bit
+  write, so the ordinary rule zero-extends it. A `.b`/`.w` write through `writeOperand` would keep bits 63:8 or 63:16 of the
+  GPR, because that is what an 8- or 16-bit GPR write does. PEXTRB and PEXTRW say "the upper bits of r32 or r64 are zeroed",
+  so the register arm writes the lane at 32 bits (`setReg .d`), which zero-extends to 64. Memory stores width/8 bytes and
+  nothing else. `step_vextr_narrow_refuses` (D336), which states that `.b`/`.w` refuse, is REPLACED by the zero-extension
+  theorem in the same commit. No refusal theorem survives the opening of the widths it refuses.
+- **The source of pinsrb and pinsrw is r32, never a byte register.** `Operand.reg r h8` can name AH/CH/DH/BH, but no
+  encoding of these instructions does, so `h8 = true` is refused at the source of pinsrb/pinsrw and at the destination of
+  pextrb/pextrw. %esi's low byte is SIL there, not DH.
+- **pextrw has two encodings and one rule.** `0F C5` puts the destination GPR in ModRM.reg and accepts only mod = 11.
+  `0F 3A 15` puts it in ModRM.r/m, so it can store to m16. objdump prints `pextrw` for both, and the census cannot tell them
+  apart, so the probe rows cover both at a register (the 3A 15 register form by `.byte`, since assemblers choose C5).
+- **The MMX forms are two new `Op`s (`mmpinsrw`, `mmpextrw`), each applying `mmxTouch`.** pinsrw writes an MMX register.
+  pextrw writes a GPR, like pmovmskb (D411 part A, where the processor applied the touch). The lane count is 4.
+- **The VEX.128 twins are two new `Op`s (`vexinsr`, `vexextr`) at all four widths.** VPINSR* merges into SRC1, not DEST, and
+  zeroes the destination's YMM upper half, as every VEX.128 write in this model does. VPEXTR* writes a GPR or memory and
+  touches no vector register. Its only difference from the legacy form is its encoding and its AVX state requirement.
+- Not members: the 77 AVX-512 instructions (vpextrd 75, vpinsrb 1, vpinsrw 1), out of scope. pextrq has no absent demand.
+
+### 2. THE REFEREE
+x86isa's catalogue (`machine/inst-listing.lisp` at the pin) reads NIL at every legacy and VEX row of both families (D411 §1's
+73, measured with a detector whose control names PADDB/VPADDB/PMADDWD's functions). Already measured by execution, and not
+re-asked: pinsrw xmm (register, P2_FORMS), pinsrw and pextrw at mm (D411 (i), `034b5b8`), and pinsrd/pinsrq/pextrd/pextrq
+(D336). A catalogue NIL is a hypothesis (D330), so step (i) asks the rest by execution. For the first time in this series
+that includes the VEX register forms, because x86isa executes some VEX forms (`vxorps` at CR4 = 0x600), so a VEX NIL is the
+same hypothesis as a legacy one. The expected referee is SILICON.
+
+### 3. PREDICTIONS
+1. **Execution:** every new reading REFUSES on ACL2 x86isa at the pin under both CR4 arms, beside the controls (mov executes;
+   `paddd %xmm1,%xmm0` executes at 0x600). The register forms join P2_FORMS: pinsrb, pextrb, pextrw (C5), pextrw (3A 15), and
+   vpinsr{b,w,d,q} and vpextr{b,w,d,q}, twelve in all. The memory forms go through a scratch driver over `measure_cr4`,
+   unmodified: pinsrb m8, pinsrw m16 at xmm and mm, pextrb m8 and pextrw m16, five in all. A member that executes leaves this
+   batch for a differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row: legacy xmm at register and memory, both
+   pextrw encodings, the MMX forms at register (and pinsrw at m16), and VEX.128 at every width, register and memory. 0
+   disagreements. Each leg's vendor is read from its model name. Both pextrw encodings read the same value on every row.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) the select one bit too wide (imm[4:0] for bytes, imm[3:0]
+   for words, imm[2:0] at mm), on rows whose imm sets that bit; (b) a narrow extract MERGED into the GPR (bits 63:8 or 63:16
+   kept), on rows whose pre-state destination GPR is all ones above the lane; (c) the r32 source read as a legacy high-byte
+   register (DH for %esi, BH for %edi), on pinsrb rows whose source is %esi or %edi with distinct bytes 0 and 1; (d) the insert
+   zeroing the other lanes; (e) VEX: the merge read from DEST instead of SRC1, on rows where they differ, and the YMM upper half
+   kept; (f) the x87 touch dropped at pinsrw and pextrw mm, read by `mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags
+   empty, as in D411 prediction 3.
+4. **Census:** silicon **+2,995** exactly, covered +0, total +0. By column: dav1d 1,741 · vpx 701 · ffmpeg 260 · x264 167 ·
+   glibc 107 · coreutils 8 · cc1 7 · vlc-codec 4. By extension: xmm 1,664 · VEX.128 1,276 · mm 55. Kernel column +0. The 77
+   AVX-512 instructions stay in the residue.
+5. **Kernel cost:** four `Op` constructors. D410's one `Op` read, at K1 (`09cbd3d`): X86.Syntax 1,010 → 1,040 ms against an
+   allowance of 189 (18.7 %), and +209 ku. Linearly, four cost about +120 ms and +840 ku, so the ms gate is predicted CLEAN at
+   X86.Syntax with less margin than D410's. A′ is predicted CLEAN on every existing unit, and the NEW anchor units refused at K1
+   as designed, then registered. If K1 refuses X86.Syntax, that is a design hint, not a re-pricing: fold the two MMX `Op`s into
+   one with a direction flag, as `mmovg (toMm : Bool)` does.
+
+### 4. PRICE
+About three days: (i) the execution rows; (ii) the model: the narrow widths opened in `.vinsr`/`.vextr` (the zero-extending
+register write and the `h8` refusal), four constructors with their step arms and gate entries, the `siliconTable` and
+`mmxSilTable` rows, and the theorems; (iii) one generator set per probe family: the shuf set's legacy rows (D336's pinsrd/pextrd
+home), an MMX set with a GPR read like set C's pmovmskb, the next `mk_vexsil*` set, and mmx87 rows for the touch. Each has a
+plant and the arms; (iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after
+#222's, D411+D412's and D414's, on bench's word. Value: 2,995 instructions, which closes D411 §1's C/D residue. The branch stacks
+on D414's tip (`29ada63`), so it lands after it.
