@@ -27536,6 +27536,10 @@ six VEX constructors hard-code `.sra`.
     (`", x_<fn>, {0x`), counts the operations apart, and asserts that the two partition the lines. Driven here against
     the generated header: rows 792, ops 112, lines 904. The red was the needle's; every later step of both jobs was
     skipped behind it, so that run's other verdicts are unread and the next run carries them.
+- **Prediction 2 HELD on both vendors** (hwprobe run 46658931725 on `21ec5d7`, the corrected step): `rows 792
+  disagreements 0` on an AMD EPYC 7763 (ubuntu-latest) and on the i7-8700B again. The verdict line read `rows in the
+  header: 792 · operations: 112 · lines: 904`, the plants as designed, and the whole run green, every other set's steps
+  included. Three processors over two runs: Intel Xeon 6975P-C, AMD EPYC 7763, Intel Core i7-8700B.
 - **The census, regenerated after COVERAGE.md** (COVERAGE.md unchanged; `--corpus`/`--debug` as recorded):
   - the model's probe forms 750 → 862, **+112, the functions exactly**;
   - **`silicon_mem_modelled` +121** (dav1d 11,018 → 11,139). Nothing else in the JSON moved (covered, total, silicon and
