@@ -7,7 +7,7 @@ P1's roster counted forms. This one counts what runs them.
 The supply side is K's own tree: the **1,665 variants**
 `scripts/k_roster.py` drops as SIMD/FP, over **578 distinct
 mnemonics**. The demand side is the assembly column class of
-`docs/DEMAND-CENSUS.md` — **306,726 instructions the model does
+`docs/DEMAND-CENSUS.md` — **306,575 instructions the model does
 not cover**, across 6 codec columns, never pooled with compiler
 output or with the kernel.
 
@@ -74,7 +74,7 @@ not by this table's sort — but the row count is DERIVED now, and it is
 
 ## The vector roster, ranked by measured demand
 
-Cumulative share is over the whole uncovered gap (306,726 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
+Cumulative share is over the whole uncovered gap (306,575 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
 
 | rank | mnemonic | occurrences | share | cumulative | of it, MMX | oracle | K operand shapes |
 |---|---|---|---|---|---|---|---|
@@ -92,15 +92,15 @@ Cumulative share is over the whole uncovered gap (306,726 instructions), so a ro
 | 12 | `packssdw` | 5,423 | 1.77% | 40.0% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 13 | `vpmulhrsw` | 5,010 | 1.63% | 41.7% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
 | 14 | `vshufps` | 4,693 | 1.53% | 43.2% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxmi`, `xxxi`, `yymi`, `yyyi` |
-| 15 | `vpbroadcastd` | 3,941 | 1.28% | 44.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx`, `ym`, `yx` |
+| 15 | `vpbroadcastd` | 3,941 | 1.29% | 44.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx`, `ym`, `yx` |
 | 16 | `pmaxsw` | 3,776 | 1.23% | 45.7% | ⚠️ 24% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 17 | `paddsw` | 3,687 | 1.20% | 46.9% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 18 | `vpunpcklwd` | 3,630 | 1.18% | 48.1% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
-| 19 | `pmullw` | 3,573 | 1.16% | 49.3% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
+| 19 | `pmullw` | 3,573 | 1.17% | 49.3% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 20 | `vaddps` | 3,434 | 1.12% | 50.4% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
 | 21 | `vmovq` | 3,430 | 1.12% | 51.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `rx`, `xm`, `xr`, `xx` |
 | 22 | `vpunpckhwd` | 3,352 | 1.09% | 52.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
-| 23 | `pmaddubsw` | 3,188 | 1.04% | 53.6% | 2% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
+| 23 | `pmaddubsw` | 3,188 | 1.04% | 53.7% | 2% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 24 | `vpmaddubsw` | 3,048 | 0.99% | 54.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
 | 25 | `vpackssdw` | 3,026 | 0.99% | 55.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
 | 26 | `vpshufb` | 2,984 | 0.97% | 56.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
@@ -108,18 +108,18 @@ Cumulative share is over the whole uncovered gap (306,726 instructions), so a ro
 | 28 | `pmuludq` | 2,790 | 0.91% | 58.4% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 29 | `vmulps` | 2,715 | 0.89% | 59.3% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
 | 30 | `pmulhrsw` | 2,690 | 0.88% | 60.2% | 4% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
-| 31 | `vmovd` | 2,689 | 0.88% | 61.0% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `rx`, `xm`, `xr` |
+| 31 | `vmovd` | 2,689 | 0.88% | 61.1% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `rx`, `xm`, `xr` |
 | 32 | `psubusb` | 2,606 | 0.85% | 61.9% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
-| 33 | `pshufb` | 2,469 | 0.80% | 62.7% | 2% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
+| 33 | `pshufb` | 2,469 | 0.81% | 62.7% | 2% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
 | 34 | `vinserti128` | 2,394 | 0.78% | 63.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `yymi`, `yyxi` |
 | 35 | `vpsubd` | 2,187 | 0.71% | 64.2% | — | ✔ | `xxm`, `xxx`, `yym`, `yyy` |
 | 36 | `pminsw` | 2,088 | 0.68% | 64.9% | 10% | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx` |
-| 37 | `vpabsw` | 2,001 | 0.65% | 65.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx`, `ym`, `yy` |
+| 37 | `vpabsw` | 2,001 | 0.65% | 65.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm`, `xx`, `ym`, `yy` |
 | 38 | `vpunpcklbw` | 1,994 | 0.65% | 66.2% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xxm`, `xxx`, `yym`, `yyy` |
-| 39 | `movntdqa` | 1,988 | 0.65% | 66.8% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm` |
+| 39 | `movntdqa` | 1,988 | 0.65% | 66.9% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm` |
 | 40 | `vmovhps` | 1,987 | 0.65% | 67.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `xxm` |
 
-- The joined set — **289 mnemonics K has semantics for AND the corpus executes** — accounts for **288,573 instructions (94.1% of the gap)**.
+- The joined set — **283 mnemonics K has semantics for AND the corpus executes** — accounts for **288,422 instructions (94.1% of the gap)**.
 
 ## The two residues
 
@@ -155,13 +155,13 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 24 | `kmovb` | 96 | 0.03% | — |
 | 25 | `kmovw` | 93 | 0.03% | — |
 
-### Supply without demand — 289 mnemonics
+### Supply without demand — 295 mnemonics
 
 K has semantics for these and the corpus never executes one. Cheap to model; worth nothing to model first.
 
 `addpd`, `addps`, `addsd`, `addss`, `addsubpd`, `andnpd`, `andnps`, `andpd`, `andps`, `blendpd`, `blendps`, `blendvpd`, `cmppd`, `cmpps`, `cmpsd`, `cmpss`, `cmpxchg16b`, `comisd`, `comiss`, `cvtpd2dq`, `cvtpd2ps`, `cvtpi2pd`, `cvtpi2ps`, `cvtps2pd`, `cvtsd2si`, `cvtsd2ss`, `cvtsi2sdl`, `cvtsi2sdq`, `cvtsi2ssl`, `cvtsi2ssq`, `cvtss2sd`, `cvtss2si`, `cvttsd2si`, `cvttss2si`, `divpd`, `divps`, `divsd`, `divss`, `dppd`, `dpps`, `haddpd`, `hsubpd`, `hsubps`, `insertps`, `maskmovdqu`, `maxpd`, `maxps`, `maxsd`, `maxss`, `minpd`, `minps`, `minsd`, `minss`, `movapd`, `movaps`, `movd`, `movddup`, `movdqa`, `movdqu`, `movhlps`
 
-…and 229 more.
+…and 235 more.
 
 ## What the oracle can answer — measured, not read
 
@@ -180,10 +180,10 @@ enabled and x86isa raised #UD exactly as hardware would. Setting
 
 | | mnemonics | occurrences | share of the gap |
 |---|---|---|---|
-| the oracle EXECUTES | 137 | 61,530 | 20.1% |
+| the oracle EXECUTES | 137 | 61,379 | 20.0% |
 | the oracle REFUSES | 104 | 215,807 | 70.4% |
 | the oracle STALLS | 3 | 243 | 0.1% |
-| **probed so far** | 244 | **277,580** | **90.5%** |
+| **probed so far** | 244 | **277,429** | **90.5%** |
 
 ⛔ **STALLS IS A THIRD ROW AND NOT A SHADE OF REFUSES** (D177). x86isa leaves RIP
 unadvanced with its refusal flag CLEAR, so the form neither refuses nor runs; it
@@ -202,10 +202,10 @@ question the differential actually depends on is whether the demand has a verdic
 
 | | pairs | occurrences | share of the gap |
 |---|---|---|---|
-| the oracle EXECUTES | 39 | 51,582 | 16.8% |
+| the oracle EXECUTES | 33 | 51,431 | 16.8% |
 | the oracle REFUSES | 123 | 175,400 | 57.2% |
 | the oracle STALLS | 3 | 241 | 0.1% |
-| **probed so far** | 165 | **227,223** | **74.1%** |
+| **probed so far** | 159 | **227,072** | **74.1%** |
 | not asked at its own bucket | | 79,503 | 25.9% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
@@ -256,22 +256,21 @@ class shares it. Within a batch the order is by demand.
 
 | batch | bucket | occurrences | share of the gap | cumulative |
 |---|---|---|---|---|
-| 1 | AVX2/AVX (ymm) | 105,258 | 34.32% | 34.3% |
-| 2 | SSE-legacy (xmm) | 95,965 | 31.29% | 65.6% |
-| 3 | VEX-128 (v… xmm) | 60,525 | 19.73% | 85.3% |
-| 4 | AVX-512 (zmm/k) | 38,907 | 12.68% | 98.0% |
+| 1 | AVX2/AVX (ymm) | 105,258 | 34.33% | 34.3% |
+| 2 | SSE-legacy (xmm) | 95,965 | 31.30% | 65.6% |
+| 3 | VEX-128 (v… xmm) | 60,525 | 19.74% | 85.4% |
+| 4 | AVX-512 (zmm/k) | 38,907 | 12.69% | 98.1% |
 | 5 | MMX (mm) | 4,177 | 1.36% | 99.4% |
 | 6 | AVX (state) | 1,241 | 0.40% | 99.8% |
-| 7 | BMI2 | 400 | 0.13% | 99.9% |
-| 8 | MMX shift, register/memory count (D406) | 151 | 0.05% | 100.0% |
-| 9 | SSE (fence) | 32 | 0.01% | 100.0% |
-| 10 | x87 (st) | 23 | 0.01% | 100.0% |
-| 11 | CPUID | 15 | 0.00% | 100.0% |
-| 12 | XSAVE | 11 | 0.00% | 100.0% |
-| 13 | SSE2 (fence) | 11 | 0.00% | 100.0% |
-| 14 | PREFETCH | 4 | 0.00% | 100.0% |
-| 15 | TSC | 3 | 0.00% | 100.0% |
-| 16 | SSE2 (pause) | 3 | 0.00% | 100.0% |
+| 7 | BMI2 | 400 | 0.13% | 100.0% |
+| 8 | SSE (fence) | 32 | 0.01% | 100.0% |
+| 9 | x87 (st) | 23 | 0.01% | 100.0% |
+| 10 | CPUID | 15 | 0.00% | 100.0% |
+| 11 | XSAVE | 11 | 0.00% | 100.0% |
+| 12 | SSE2 (fence) | 11 | 0.00% | 100.0% |
+| 13 | PREFETCH | 4 | 0.00% | 100.0% |
+| 14 | TSC | 3 | 0.00% | 100.0% |
+| 15 | SSE2 (pause) | 3 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are
