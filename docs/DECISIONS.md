@@ -26259,6 +26259,9 @@ re-sums to the census, psraw 772 + 6 + 42 = 820, psrlq 421 + 22 = 443, psrlw 328
 - It wires NO handler to the NP register/memory-count forms (`0F D1-D3`, `E1-E2`, `F1-F3`). ⚠️ pshift.lisp DEFINES the
   `mm/m64` count instruction (its macro, line 102, with its `mmx-instruction-updates` at 188), yet nothing dispatches it: a
   definition no opcode reaches. The 151 reg/mem forms are therefore a silicon item, not this batch.
+  ⛔ *FALSE, found 2026-12-01 (D416 §6): the listing at the pin wires all eight NP count forms (`0F D1-D3`, `E1-E2`,
+  `F1-F3`) to `X86-PSRL-MM/M64-MMX`, `X86-PSRA-MM/M64-MMX` and `X86-PSLL-MM/M64-MMX`, and P2_FORMS had declared and
+  measured all eight register forms EXECUTING since P2 batches 27-30. The 151 are a differential item.*
 - The immediate handler computes through the same `spec-fn` as the SSE form at operand size 8 (pshift.lisp:197-262) and
   calls `mmx-instruction-updates` once (line 261), so the x87 side effect matches the model's `setMm` touch.
 
@@ -27165,6 +27168,7 @@ by column **x264 130 · ffmpeg 21**. D406 §0's objdump pass split the same popu
   no handler, although pshift.lisp DEFINES one (its macro at line 102, with `mmx-instruction-updates` at 188). That is a
   catalogue reading, and a catalogue reading is a hypothesis (D330), so step (i) measures it by EXECUTION before the referee is
   fixed. If x86isa refuses them, the processor referees them, as for D407's section.
+  ⛔ *REFUTED before step (i) ran, by this repository's own record: see §6. Kept as sealed.*
 - **The model's members: all EIGHT kinds at both count forms** (psrlw psrld psrlq psraw psrad psllw pslld psllq; 16 forms),
   although the demand names six. psllw and psrld cost no definition (the kind and the width are parameters), and modelling six
   would leave a family modelled at some of its forms, which is D406's own lesson.
@@ -27238,3 +27242,73 @@ counts chosen to reach every arm, and a plant) and the mmx87 rows, wired into hw
 anchor unit; (vi) the census; (vii) the K-cycle on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.
 Value: 151 instructions, which closes D406's bucket. The upstream half (an x86isa issue that pshift.lisp:102's handler is
 defined and never dispatched) is the Captain's hand, offered, never filed from here. The branch stacks on D415 (`5f16b58`).
+
+### 6. PREDICTION 1 REFUTED BEFORE STEP (i) RAN, BY THIS REPOSITORY'S OWN RECORD (2026-12-01, the hour of the seal)
+- Opening `oracle_availability.py` to add step (i)'s rows found all EIGHT register forms already there: `psraw_mmx` and
+  `psllw_mmx` (P2 batch 27, `ea08641`), `psrlq_mmx` and `psrlw_mmx` (batch 28, `b1f8313`), `psllq_mmx` and `psrad_mmx` (batch 29,
+  `d77fa1d`), `psrld_mmx` and `pslld_mmx` (batch 30, `e30526b`). Each is `ps* %mm1, %mm0`,
+  declared `executes` under both CR4 arms, and `--p2` has been CLEAN over them at every run since, last at D415 (i).
+- The listing at the pin (`c8897a34`) wires all eight NP opcodes, operands `(P Q) (Q Q)`, that is mm and mm/m64: `0F D1/D2/D3` to
+  `X86-PSRL-MM/M64-MMX`, `E1/E2` to `X86-PSRA-MM/M64-MMX`, and `F1/F2/F3` to `X86-PSLL-MM/M64-MMX`. Read by a script over the
+  INST forms, whose control (paddw's NP entry, `X86-PADDB/PADDW/PADDD/PADDQ-MMX`) printed its handler.
+- ⇒ **D406 §1's sentence is FALSE**, and this repository held its refutation since before D406 was written. Copies, each corrected
+  or annotated in this commit: D406 §1, record 50's opening paragraph, `demand_census.py`'s D406 comment, and §1 above. STATUS-paris
+  row 89 is corrected at the seat's bank.
+- **Siblings, swept:** the same script over every other MMX-silicon mnemonic (D407's section and D411/D414/D415's MMX rows, 20
+  in all) reads `NIL` at each NP entry. emms has `X86-EMMS`, the stall D410 measured. The defect is this one reading, not the
+  family's.
+- ⇒ §1's referee, §3's fork, §4's predictions 2-6 and §5's price (its upstream half included: the handler IS dispatched) are VOID: x86isa referees the count forms, so no (mnemonic, `%mm`) pair has
+  two referees to key apart. The sealed text above stays as written.
+
+### 7. THE DESIGN RE-SEALED: a DIFFERENTIAL batch, the count forms as SHAPES of the eight existing `mmxTable` rows
+- **The model:** two `Op` constructors, `mmshiftx op w dst src` and `mmshiftm op w dst ea` (the MMX twins of `vshiftx`/`vshiftm`).
+  The count is the whole 64-bit source, and the result is `low64 (vshiftApply op w (zext dst) cnt)`, written through `setMm`, so
+  the touch applies. `vshiftEncodable` refuses exactly what it refuses for `mmshifti`. §2's claim stands unchanged.
+- **The rows:** each of the eight `mmxTable` shift rows gains the shapes `mm,mm · mm,m` beside `mm,i`. That is one row and one
+  referee (x86isa), as every XMM shift row already models its three forms. No new table, no new section, and no guard is touched.
+- **The census:** the `MMX_SHIFT_COUNT` bucket stays, because it is the form key D406 needed. It maps `m` to its bare name iff `m`'s
+  MMX row lists BOTH count shapes. A row listing exactly one of them REFUSES (rc 2), naming it, so a partial model reads neither as
+  covered nor silently as not. Red first, with arms on `report()`'s figures: `psrad %mm1,%mm0` and `psrad 0x8(%rsp),%mm2` land
+  covered with the shapes and unmapped without them. The mutant "map whenever `m` is an MMX row" must red on a fixture whose row
+  lacks the count shapes.
+- **The vectors:** 16 in `vectors` (each kind with the count in mm1 into mm0, and with the count at (%rbx)). `mmxVectorMnemonics`
+  extracts the two new ops.
+- **No processor run** unless prediction 2′ fails. Then the processor decides, on D405 §3's pattern.
+
+**PREDICTIONS (re-sealed)**
+1′. **Execution:** all 16 forms EXECUTE on x86isa under both CR4 arms. The eight register rows are already in P2_FORMS (§6); the
+   eight memory forms go through a scratch driver over `measure_cr4`, unmodified, as in D415.
+2′. **Differential:** every vector of the 16 matches x86isa in every key at every pre-state, `fptag`/`fptop` included (x86isa's
+   `mm/m64` macro calls `mmx-instruction-updates` once, D404 §2); unexplained 0; no new declared divergence.
+3′. **Arms, each must catch on at least one vector:** (a) the count read from its low 8 bits; (b) the count masked to the lane
+   (`cnt % w`); (c) psra filling zeros; (d) the count read from the destination (the roles swapped); (e) the touch dropped.
+   And one arm PREDICTED NOT CAUGHT, declared as the vectors' blind spot: (f) the count read from its low 32 bits, which differs
+   from the model only at a count that is at least w with its low 32 bits under w.
+4′. **Reach:** no pre-state puts an MMX register's count in [1, w − 1]. `mmxPattern` makes mm_i = ~c + i·0x0101010101010101,
+   which this predicts is never that small. The memory form does reach one, at `shiftCountStates`' first state ([0x2000] = RCX = 3).
+   Counted at the run. If it holds, the register form's in-range lanes are pinned only by SDM anchor examples by `decide` in
+   `Tests.CoverageMmx` (counts 3, w − 1 and w at each width, and a negative psra lane), not by x86isa: a limit declared beside
+   the green. The remedy, a pre-state with an in-range MMX count, would renumber every later state and every state list derived
+   from them (D331), so it is priced on its own and never slipped in.
+5′. **Census:** covered **+151** exactly (**x264 130 · ffmpeg 21**), silicon +0, total +0. The bucket's residue goes 151 → 0, and
+   `ext_covered["MMX (mm)"]` is unchanged in every column. D406's objdump split (register 144 · memory 7) is re-read beside it as a
+   control.
+6′. **Kernel cost:** two `Op` constructors, about +60 ms on X86.Syntax by D410's +30 per `Op`, so CLEAN there. 16 vectors in
+   `vectors` cost the sweeps, as D406's 16 did. A′ is predicted CLEAN on every existing unit, and there is NO new unit.
+
+**PRICE (re-sealed):** about half a day, then the K-cycle (katmai, after #222's, D411+D412's, D414's and D415's K1s, on bench's
+word). It replaces §5's day: there is no table, no section, no probe set, and no new unit.
+
+### 8. RESULT, STEP (i): prediction 1′ HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 09:2xZ)
+- ⚠️ **The order, stated:** 1′ was written (in §7's text, in a scratch file) before this run and COMMITTED after it, in the same
+  commit as this result. So its seal is not a public timestamp, and it was informed by the listing read in §6 anyway. It is a
+  measurement, not a test of a prediction.
+- **The memory forms:** a scratch driver calls `measure_cr4` unmodified on psrlw, psrld, psrlq, psraw, psrad, psllw, pslld and psllq
+  at `(%rbx), %mm0`, bytes from clang -arch x86_64. All eight EXECUTE under both CR4 arms. Beside them are three register forms
+  (psrld, pslld and psrad at `%mm1, %mm0`, re-asked as a cross-check, executing) and three controls: `mov` executes, `movnti`
+  refuses, and `paddw (%rbx), %mm0` executes. 14 of 14 as declared.
+- **The register forms:** all eight are P2_FORMS rows already (§6). `--p2` at this tree is CLEAN: 302 of 305 declarations match
+  under both CR4 arms, the three sealed refutations are the pre-existing ones, and all eight read executes / executes. ⚠️ *My first edit added
+  `psrld_mmx` and `pslld_mmx` again, because a listing of the table I had cut at 40 lines did not show batch 30's two. The P2
+  structure gate refused it before any reading ("a shared tag is a shared measurement"), and the rows were removed.*
+- ⇒ The referee is x86isa for all 16. P2_FORMS and P2-ROSTER do not change: no row was added.

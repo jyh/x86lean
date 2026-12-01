@@ -790,8 +790,9 @@ LOCK_BUCKET = "LOCK prefix (P2 addition 2)"
 MMX_SILICON_SECTION = "## MMX forms refereed by a processor (D407)"
 
 # ⭐ D406: the MMX shifts are modelled by IMMEDIATE count only (`0F 71/72/73 ib`). Their register and memory count forms
-# (`0F D1-D3 / E1-E2 / F1-F3`) have no handler in x86isa (D406 §1: pshift.lisp defines one and no opcode dispatches it),
-# so they are a silicon item and must NOT be credited by the `%mm` identity rule. Under the `MMX (mm)` bucket they were:
+# (`0F D1-D3 / E1-E2 / F1-F3`) are NOT modelled, so they must NOT be credited by the `%mm` identity rule.
+# ⛔ D406 §1 also said x86isa has no handler for them ("no opcode dispatches it"). FALSE (D416 §6): the listing at the pin
+# wires all eight to `X86-PS{RL,RA,LL}-MM/M64-MMX`, so they are a DIFFERENTIAL item. Under the `MMX (mm)` bucket they were:
 # the D406 census read +2,822 covered where +2,671 was predicted, the difference being exactly these 151.
 MMX_SHIFT_COUNT = "MMX shift, register/memory count (D406)"
 _MMX_SHIFT_RE = re.compile(r"ps(ll|rl|ra)[wdq]")

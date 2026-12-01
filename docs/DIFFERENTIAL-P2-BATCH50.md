@@ -6,6 +6,8 @@ D406 gives the eight MMX shifts by immediate (`NP 0F 71/72/73 /2 /4 /6 ib`: psll
 psrad) a meaning, `low64 (vshiftApply op w (zext a) imm8)`, through a new `Op.mmshifti`, with 16 vectors (each kind at
 count 3 and at the lane width) in `vectors` and eight rows in `X86.mmxTable`. The register- and memory-count forms are
 not modelled: x86isa dispatches no handler for them (D406 §1), so they stay a silicon item.
+⛔ *Corrected 2026-12-01 (D416 §6): x86isa does dispatch them (`X86-PS{RL,RA,LL}-MM/M64-MMX` at the pin), so they are a
+differential item.*
 
 ## 1. THE RUN
 The differential at this record's tree (`scripts/run_differential.sh`, rc 0), split to the main table as records 42–49
