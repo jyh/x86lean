@@ -27348,3 +27348,90 @@ word). It replaces §5's day: there is no table, no section, no probe set, and n
   `getattr`, so the mutation reds the arm instead of killing the harness, and that mutation's anchor is re-anchored over the
   edited return.
 - **Owed:** prediction 6′ at K1 on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.
+
+## D417 — STATUS-paris row 105: the VEX LOGICAL SHIFTS (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq, 2,718 instructions) at VEX.128 and VEX.256, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why this batch.** The demand census at the D416 tip (`a71e8a3`) has an unmodelled residue of 98,915 instructions. Ranked
+by the representable part (AVX-512 and x87 set aside, because the state has no `%zmm`, `%k` or `%st`), these six sit among
+the unmodelled AVX2 integer shuffles: `vpermq` 975, `vpshufd` 944 and `vpblendd` 868 rank above `vpsrlw` 847, and `int3`
+1,427 above all of them. They are taken first as a FAMILY: 2,718 together, and the semantics already exist. Their arithmetic siblings
+VPSRAW/VPSRAD are silicon-modelled at both widths, by imm8 and by count (V7 D345, V10 D361). Their legacy forms
+(`psrlw` … `psllq`) are differential. `vshiftApply` already takes the operation (`VShiftOp`: `sll`, `srl`, `sra`). Only the
+six VEX constructors hard-code `.sra`.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **36 forms:** six mnemonics × three count sources × two lengths.
+  - By imm8: VEX 66 0F 71/72/73, ModRM.reg /2 (srl) or /6 (sll), `dst` = VEX.vvvv, `src` = ModRM.rm register.
+    (73 /3 and 73 /7 are `vpsrldq`/`vpslldq`, the byte shifts `vexshiftdq` already holds.)
+  - By an xmm count: 66 0F D1/D2/D3 (srl), F1/F2/F3 (sll).
+  - By an m128 count: the same opcodes with ModRM.rm memory.
+  - At VEX.128 and at VEX.256 each.
+- **The claim, per lane:** VEX.128: `dst[127:0] := vshiftApply op w src c`, bits 255:128 zeroed (`setXmmVex128`). VEX.256:
+  the same function per 128-bit lane, with ONE count for both lanes.
+  - The count is the imm8, or bits 63:0 of the xmm/m128 count operand, unsigned, at both lengths. The m128 count is 16
+    bytes at both lengths, never 32 (SDM Vol. 2B PSRLW/PSLLW; D361's rule for `vexsraxm`).
+  - A count ≥ the lane width zeroes the lane. This is the logical rule; `sra` saturates to the sign instead.
+  - `vshiftEncodable` is unchanged: `w8` is declined for every op. `w64` exists for `srl` and `sll` (vpsrlq, vpsllq); only
+    `sra` declines it.
+- **Not in this batch:** an imm8 form whose SOURCE is memory (`vpsrlw $i, m256, %ymm`). The model has no such form for
+  vpsraw/vpsrad either. Its instances stay in `silicon_mem − silicon_mem_modelled`, as theirs do.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE:** `inst-listing.lisp` has 24 VEX entries this batch needs: 0F 71/72/73 /2 and /6, and 0F
+  D1-D3 and F1-F3, each at 128 and 256. All 24 have the semantic function `NIL`.
+  - Control: 0F FE (VPADDD) VEX names `x86-vpaddb/vpaddw/vpaddd/vpaddq-vex` at both lengths.
+  - The parser's rule: a quoted `'NIL` is also NIL. That rule agrees with `oracle_availability`'s MEASURED `refuses` on
+    PADDSW/PSUBUSW xmm.
+  - ⚠️ THE LISTING'S NAMES ARE WRONG at 0F 72: /2 is spelled "VPSLLD" (it is VPSRLD), /4 is spelled "VPSRAW" (VPSRAD), and
+    /6 is spelled "VPSLLW" (VPSLLD). A reading keyed by NAME therefore finds one VEX entry for VPSRLD and three for VPSLLW.
+    This is the first measurement of that; the opcode is the key.
+  - ⛔ A listing is read by OPCODE and confirmed by EXECUTION (D416 §6: a catalogue reading was false for three batches).
+    So prediction 1 is run, not cited.
+- **Silicon:** `hwprobe/mk_vexsil_rows.py` gains the six, with the logical reference (a count ≥ the lane width yields 0).
+  The model is pinned to every row by `decide` in an anchor module of its own.
+
+### 3. THE FORK: widen the six `.sra` constructors, or add six logical twins
+- **(A) Widen.** `vexsrax`, `vexsrai`, `vexsraxm` and their `256` twins take `(op : VShiftOp)`, and the guard reads
+  `vshiftEncodable op w`. They are renamed to drop "sra". The 82 existing use lines (4 files: Syntax, Semantics, Tests/Coverage,
+  Tests/AnchorsVexSil; `git grep -w -F -c` per name) gain `.sra`; that is mechanical.
+  No `VexOp` constructor is added.
+- **(B) Twins.** Six new `VexOp` constructors for `srl`/`sll`, beside the `sra` six. The existing uses are untouched.
+- **REC and DEFAULT: (A).** X86.Syntax is the module over its yukon A′ ceiling on master (STATUS-paris row 79). Constructors
+  are its expensive dimension, and (A) adds none. One equation then states all three operations, and the existing VPSRAW/
+  VPSRAD pins re-check under the widened constructor. Reversible: drop the field.
+
+### 4. PREDICTIONS
+1. **Execution:** all 36 forms REFUSE on ACL2 x86isa at the pin, under both CR4 arms (`oracle_availability`). The controls
+   are `vpsraw $2,%ymm1,%ymm0` (refuses, as recorded) and a mov (executes).
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the 36 forms, at both lengths. Rows
+   include counts below the lane width, at w − 1, at w, and above 255.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) `srl` computed as `sra` (sign fill);
+   - (b) `srl` and `sll` swapped;
+   - (c) an over-wide imm8 count taken modulo the lane width instead of zeroing;
+   - (d) the xmm count read from its low 8 bits only (a count ≥ 256 whose low byte is below w);
+   - (e) VEX.128 leaving bits 255:128 unzeroed;
+   - (f) VEX.256's high lane left unshifted;
+   - (g) `w64` zeroing at 32.
+   An arm the rows cannot reach is a FINDING about the rows: a directed row is added and named, never silence.
+4. **Census:** silicon **+2,718** exactly, covered +0, total +0.
+   - By column: dav1d 1,551 · ffmpeg 439 · x264 429 · vpx 173 · glibc 126.
+   - By extension: ymm 1,724 · VEX.128 994. Kernel column +0.
+   - The 984 AVX-512 instructions (vpsrlw 259 · vpslld 203 · vpsrld 183 · vpsrlq 161 · vpsllw 147 · vpsllq 31) stay in the
+     residue. They re-bucket from "not mapped" to "mapped, in a form the state cannot represent", as vpsraw's 203 and
+     vpsrad's 902 are.
+   - `silicon_mem` and `silicon_mem_modelled` move by the six's memory instances. That number is NOT predicted (the census
+     keeps no per-mnemonic memory split); it is measured at the build and stated beside this line.
+5. **Kernel cost:**
+   - (A) adds no constructor. X86.Syntax and X86.Semantics stay within their A′ bands at K1; the added cost is one field
+     on six constructors and the `.sra` arguments.
+   - The new anchor module is a NEW unit with no ceiling. It is refused at K1 by design and registered from its reading,
+     as D414's and D415's were.
+
+### 5. PRICE
+- Model: about 1 h (the widening, the encoder's /2 and /6 rows and six opcodes, the printer).
+- Rows and anchors: about 1 h (`mk_vexsil_rows.py`, the anchor module, Coverage rows).
+- Census, COVERAGE regeneration, README figures, the batch's narrative: about 1 h.
+- One CI run for the silicon rows. One K1 on katmai (about 4 h), queued sixth after #222, D411+D412, D414, D415 and D416.
+- Under the O88 body cut (#226), this batch moves `step`'s body, so its PR re-reads the four step-keyed records
+  (o88-2026-12-01-001, -002, -004, -008) inside the non-author read.
