@@ -28548,3 +28548,82 @@ parameters (signedness, source width, destination width), so it is priced as one
   (`DIFF vpmovzxbw256_r_s0`, `REFUSED x_pmovzxbw128_r`, `DIFF vpmovzxbw128_r_s0`, rc 1 / 2 / 1). The legacy rows held
   YMM3[255:128] on both processors, so the KEPT rule is read on silicon.
 - **Owed:** the model, after D426's and after the disk brake lifts. The anchor units are generated from these rows.
+
+## D428 — STATUS-paris row 115: the CHEAP REMAINDER (vshufpd · vunpck{l,h}p{s,d} · vmovshdup/vmovsldup and their legacy forms · lddqu/vlddqu · vpalignr ymm; 1,584 instructions), existing functions at new shapes, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** After D427, D423 §0's representable rank is led by forms whose 128-bit function the model already has, or
+gets from D423, under a kind or a gate the model does not yet name. Re-derived at `113cc61` from the census (userland
+only, both keys) and from the disassembly. Every mnemonic's bucket total matches.
+- **By mnemonic:** vmovshdup 417 · vshufpd 237 · vunpcklpd 206 · lddqu 201 · vunpckhpd 192 · vpalignr ymm 176 · vmovsldup
+  43 · movsldup 34 · vunpcklps 30 · vlddqu 28 · vunpckhps 17 · movshdup 3. That is **1,584**.
+- **By column:** ffmpeg 999 · dav1d 257 · x264 242 · glibc 58 · vpx 28. The kernel column holds none of them.
+- **By extension:** ymm 1,256 · SSE-legacy 238 · VEX.128 90. AVX-512 stays: vshufpd 95 · vmovshdup 61 · vmovsldup 39.
+- **Not here:** vpblendvb (325) and pblendvb (4). Their selector is a register (VEX /is4, or the implicit XMM0), a new
+  operand shape, so they get a note of their own.
+
+### 1. THE MEMBERS, AND WHAT EACH RIDES
+- **vshufpd** (VEX.{128,256}.66.0F.WIG C6 /r ib; register only in the corpus): `vshufpApply .pd`, which legacy shufpd
+  already uses. `vexshufps`/`vexshufps256` hard-code `.ps`.
+- **vunpcklpd, vunpckhpd, vunpcklps, vunpckhps** (VEX.{128,256}.[66].0F 14/15): the `VBinKind`s exist and are
+  `xmmTaken`, but are in neither VEX gate.
+- **vmovshdup / vmovsldup** (VEX F3 0F 16 / 12) and **movshdup / movsldup** (F3 0F 16 / 12): DEST dword j := SRC dword
+  (j | 1) or (j & ~1). This is PSHUFD with the fixed selector F5H or A0H, per lane at VEX.256 (SDM Vol. 2B MOVSHDUP,
+  MOVSLDUP). The legacy memory form takes pshufd's alignment rule (16 bytes).
+- **lddqu / vlddqu** (F2 0F F0 /r, memory only): an UNALIGNED 16-byte (or 32-byte, VEX.256) load. Its value is movdqu's;
+  the cache-line behaviour is unobservable here.
+- **vpalignr ymm** (VEX.256.66.0F3A.WIG 0F /r ib; register only in the corpus): `valignrApply` per lane with one imm8.
+  `vexalignr` is VEX.128 only.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (`PADDD` → `X86-PADDB/PADDW/PADDD/PADDQ-SSE`). VSHUFPD,
+  VSHUFPS, VUNPCK{L,H}P{S,D}, MOVSHDUP, MOVSLDUP, VMOVSHDUP, VMOVSLDUP, LDDQU, VLDDQU and VPALIGNR have a NIL semantic
+  field at every encoding. Step (i) asks each by execution.
+- **Silicon:** set Z, in D423's set-U frame, with the legacy forms run in the same 256-bit frame (D427 §7). Register and
+  memory rows, each derived twice, with an anchor unit.
+
+### 3. THE FORKS (one recommendation each; all reversible)
+- **F1, vshufpd:** (A) WIDEN `vexshufps`/`vexshufps256` by `VShufpKind`, renamed `vexshufp`/`vexshufp256`: no new
+  constructor, D417's and D425's precedent. (B) Two new constructors. **REC (A).**
+- **F2, the FP unpacks:** four names in `vexSilTaken` and `vexSilMemTaken`. No fork: D414's and D422's precedent.
+- **F3, movshdup/movsldup:** (A) two `VShufKind`s, `.shdup` and `.sldup`, whose selector is fixed: the constructor's
+  imm8 is ignored, and a theorem says so. They ride legacy `vshuf`/`vshufm` and D423's `vexshuf`/`vexshuf256`. (B) New
+  constructors. **REC (A).** The 12 VEX memory forms stay out, as D423's do.
+- **F4, lddqu/vlddqu:** (A) a LOAD-ONLY `VMovKind` `.lddqu`, refused wherever an encoding has no load, which is D421's
+  store-only gate mirrored. It rides `vload`, `vexload` and `vexload256`. (B) A constructor. **REC (A).**
+- **F5, vpalignr ymm:** (A) `VexOp.vexalignr256`, register only (no memory demand at ymm). (B) Also `vexalignrm256`.
+  **REC (A).**
+- **The whole batch costs one new constructor.**
+
+### 4. PREDICTIONS
+1. **Execution:** every member's VEX and legacy forms in the corpus REFUSE on ACL2 x86isa at the pin under both CR4 arms.
+   That is vshufpd 128/256 register; vunpck{l,h}p{s,d} 128/256 register and memory; vmovshdup/vmovsldup 128/256 register
+   and memory; movshdup/movsldup register and memory; lddqu memory; vlddqu 128/256 memory; vpalignr 256 register.
+   Controls: `movl %ecx, (%rbx)`; `movdqu (%rbx), %xmm0` under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0` under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set Z. 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run (D426 §7).
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) legacy zeroes DEST[255:128];
+   - (c) VEX.256 writes the low lane only;
+   - (d) vshufpd read as vshufps;
+   - (e) an unpack's halves swapped (unpckl as unpckh);
+   - (f) movshdup and movsldup swapped;
+   - (g) vpalignr ymm across lanes (one 512-bit concatenation, not two 256-bit ones);
+   - (h) lddqu reading 16 bytes at VEX.256;
+   - (i) a memory operand read from the aligned address.
+4. **Census:** silicon **+1,584 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 999 · dav1d 257 · x264 242 · glibc 58 · vpx 28.
+   - By extension: ymm 1,256 · SSE-legacy 238 · VEX.128 90.
+   - `silicon_mem` +245 (lddqu 201 · vlddqu 28 · vmovsldup 9 · vmovshdup 3 · movsldup 2 · movshdup 2).
+     `silicon_mem_modelled` +233: everything but the 12 VEX memory forms of vmovshdup and vmovsldup.
+   - A delta against the census at the commit before D428's model step.
+5. **Kernel cost:** one `VexOp` constructor; two constructors re-parametrized (F1); a kind in each of `VShufKind` and
+   `VMovKind`; four gate names. `step` moves at the widened arms, so O88's step-keyed records are re-read at K1.
+
+### 5. PRICE
+- Step (i): 30 min. Set Z: about 3 h (six shapes), plus one hwprobe run.
+- The model: about 3 h, all of it gates, kinds, one constructor, eleven new `siliconTable` rows and vpalignr's note widened to VEX.256: no new
+  128-bit function.
+  The anchor unit: about 1.5 h. The census: about 30 min.
+- It rides the disk brake after D427's model step, and F3 needs D423's `vexshuf`. The branch stacks on D427's tip
+  (`552efab`).
