@@ -435,6 +435,11 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpermq` | y,y,i · y,m,i — VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2C VPERMQ |
 | `vpblendd` | x,x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register form only · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2C VPBLENDD |
 | `vpblendw` | x,x,x,i — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424) | T-exact | XED (trusted) | — | Vol. 2B PBLENDW |
+| `vpbroadcastb` | x,x · x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every byte := the source's low byte, from an xmm register or the byte at the address · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VPBROADCAST |
+| `vpbroadcastw` | x,x · x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every word := the source's low word, from an xmm register or the 2 bytes at the address, unaligned allowed · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VPBROADCAST |
+| `vpbroadcastq` | x,x · x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every quadword := the source's low quadword, from an xmm register or the 8 bytes at the address, unaligned allowed · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VPBROADCAST |
+| `vbroadcasti128` | y,m — VEX.256 only, memory only: both 128-bit lanes of dst := the 16 bytes at the address, unaligned allowed · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VBROADCAST |
+| `vbroadcastf128` | y,m — VEX.256 only, memory only: VBROADCASTI128's bit function at opcode 1A, both lanes := the 16 bytes at the address · x86isa refuses it (D425) | T-exact | XED (trusted) | — | Vol. 2C VBROADCAST |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
