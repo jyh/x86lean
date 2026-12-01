@@ -27973,3 +27973,149 @@ not move, so O88's records are not re-read.
 - **Set T agrees with two vendors** (hwprobe run 46663899848 on `a27c1f3`): `rows 255 disagreements 0` on an AMD EPYC 9V74
   and the i7-8700B. The verdict line read `255 · operations 20 · lines 275`, and the three plants read as designed
   (`vpaddsb256_r_p0`, `REFUSED x_vpaddsb128_r`, `vpaddsb128_r_edge0`).
+
+## D423 — STATUS-paris row 109: the AVX2 shuffles, RE-RANKED and PRICED; part A (vpshufb at VEX.256, vpshufd/vpshuflw/vpshufhw at VEX.128 and VEX.256, 3,259 instructions) SEALED, refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at the D422 tip `113cc61`, userland columns only)
+- **The rule:** per column, `miss_all − silicon_all − vex_all`, summed over the nine userland columns. The representable
+  part is that residue less its AVX-512 and x87 buckets (`miss_by_ext`). Those buckets are never credited, because the
+  state has no `%zmm`, `%k` or `%st`. So the subtraction is exact. An out-of-scope row is keyed `<m> (vector operand)` in
+  `miss_all` and `<m>` in `miss_by_ext`, and the join reads both keys.
+- **Residue 90,554 = representable 27,462 + AVX-512/x87 63,092.** Control: the same rule at D417's base `a71e8a3` reads
+  93,272. The difference, 2,718, is exactly D417 (b)'s silicon credit.
+- ⛔ **D417 §"Why this batch" pooled the kernel.** Its 98,915 is userland 93,272 plus vmlinux-kernel's 5,643, which this
+  document's census forbids. Its `int3` 1,427 is vmlinux's alone; userland `miss_all` has no `int3`. Row 109's
+  `vpshufd` 944 is userland 938 plus vmlinux's 6 VEX.128 forms. None of this changes D417's batch, which stands on its
+  own demand.
+- **The representable ranks at `113cc61`:**
+
+  | rank | mnemonic | representable | buckets |
+  |---|---|---|---|
+  | 1 | vpshufb | 1,733 | ymm 1,733 (VEX.128 560 is already silicon) |
+  | 2 | vpermq | 975 | ymm 975 |
+  | 3 | vpshufd | 938 | VEX.128 461 · ymm 477 |
+  | 4 | vpblendd | 868 | VEX.128 89 · ymm 779 |
+  | 5 | vpbroadcastw | 784 | VEX.128 124 · ymm 660 |
+  | 6 | vpmovzxbw | 770 | VEX.128 108 · ymm 662 |
+  | 7 | movntdq | 741 | (D421's) |
+  | 8 | vperm2f128 · vbroadcasti128 | 680 each | ymm |
+
+  `vpshufb` at VEX.256 heads the list, and a rank keyed by the bare name misses it. Its residue is filed under
+  `vpshufb (vector operand)` because the mnemonic is in the model at VEX.128. Row 109 named the next three.
+- **Shapes, re-derived from the disassembly** (objdump over the same ELF set as the census; every bucket equals the
+  census's to the instruction):
+
+  | form | register | memory |
+  |---|---|---|
+  | vpshufb ymm | 1,460 | 273 |
+  | vpshufd xmm · ymm | 456 · 470 | 5 · 7 |
+  | vpshuflw xmm · ymm | 446 · 51 | 1 · 0 |
+  | vpshufhw xmm · ymm | 55 · 35 | 0 · 0 |
+  | vpermq ymm | 846 | 129 |
+  | vpblendd xmm · ymm | 76 · 706 | 13 · 73 |
+  | vpblendw xmm · ymm | 81 · 333 | 16 · 4 |
+
+  My first tally dropped every instruction of ten bytes or more. objdump pads its byte column with spaces only up to that
+  length, so a rip-relative memory form went unread. It was found by checking each bucket against the census.
+
+### 1. THE SPLIT: two batches, by whether the semantics exist
+- **Part A, this note (3,259):** vpshufb at VEX.256 (1,733), and vpshufd 938 · vpshuflw 498 · vpshufhw 90 at VEX.128
+  and VEX.256. Each is an existing 128-bit function applied per lane: `vshufbApply` (D336, VEX.128 since D342) and
+  `vshufApply` (P2 batch 14, the legacy `0F 70` group, differential).
+- **Part B, priced in §6 and sealed as its own note (2,277):** vpermq 975, vpblendd 868 and vpblendw 434. Each needs NEW
+  semantics. vpermq crosses lanes. vpblendd's VEX.256 immediate selects eight dwords and is not repeated per lane.
+
+### 2. THE MEMBERS AND THEIR RULES (part A)
+- **vpshufb ymm** (VEX.256.66.0F38.WIG 00 /r): `DEST[127:0] := vshufbApply SRC1[127:0] SRC2[127:0]` and
+  `DEST[255:128] := vshufbApply SRC1[255:128] SRC2[255:128]`. Each control byte indexes only its OWN lane: bits 3:0,
+  bit 7 zeroes, bits 6:4 ignored (SDM Vol. 2B PSHUFB). SRC2 may be m256, with no alignment.
+- **vpshufd / vpshuflw / vpshufhw** (VEX.{128,256}.{66,F2,F3}.0F.WIG 70 /r ib, VEX.vvvv = 1111b):
+  - VEX.128: `DEST[127:0] := vshufApply k SRC[127:0] imm8`, with DEST[255:128] zeroed.
+  - VEX.256: the same function on each lane with the SAME imm8. vpshuflw and vpshufhw permute the low (high) four words
+    of EACH lane and copy the other quadword of that lane.
+- **Not in this batch:** the 13 memory forms of vpshufd and vpshuflw (§3 fork 2). They stay in `silicon_mem −
+  silicon_mem_modelled`, as D417's imm8-from-memory shifts do.
+
+### 3. THE REFEREE, AND THE TWO FORKS
+- **x86isa, read BY OPCODE** in `inst-listing.lisp`. VPSHUFB is at 0F38 00 (VEX :128 and :256). VPSHUFD, VPSHUFHW and
+  VPSHUFLW are at 0F 70 (VEX :128 and :256). **Each VEX entry's semantic-function field is NIL.** The legacy PSHUFD,
+  PSHUFHW and PSHUFLW name `X86-PSHUFD`, `X86-PSHUFHW` and `X86-PSHUFLW`. Step (i) asks by execution.
+- **Silicon:** set U (the letter after D422's t; q stays skipped). It has two generators in D414's shape, register and
+  memory rows, each derived twice, with an anchor unit per generator.
+- **FORK 1, vpshufb at VEX.256:**
+  - (A) A `VBinKind` `.shufb`, with `vbinApply .shufb a b = vshufbApply a b`. It is named in `vexSilTaken` and
+    `vexSilMemTaken`, and NOT in `xmmTaken` or `mmxTaken`: legacy pshufb is `Op.vshufb`, and MMX pshufb has its own 3-bit
+    definition (D412), so `mmxApply`'s default rule would be wrong. The VEX.256 forms then ride `vexbin256` and
+    `vexbinm256`. VEX.128 gains a second spelling (`vexbin .shufb` beside `vexshufb`), and a theorem proves the two
+    spellings equal under `step`, register and memory. **No `Op` or `VexOp` constructor.**
+  - (B) `VexOp.vexshufb256` and `vexshufbm256`: two constructors on row 79's expensive dimension.
+  - (C) Retire `vexshufb`/`vexshufbm` into the kind. That is two constructors fewer, but it moves `step`'s body and
+    re-keys D342's and D361's anchor units.
+  - **REC and DEFAULT: (A).** It is D414's and D420's kind precedent. The duplicate spelling is a proved identity rather
+    than a hazard, and the choice is reversible (drop the kind).
+- **FORK 2, the `0F 70` group at VEX:**
+  - (A) `VexOp.vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)` and `vexshuf256`, register forms only. This
+    is `vexshufps`/`vexshufps256`'s precedent: separate VEX.128 and VEX.256 constructors.
+  - (B) As (A), plus the two memory twins: four constructors, for 13 more instances.
+  - (C) One constructor with a length field. There is no precedent; every VEX family here splits 128 from 256.
+  - **REC and DEFAULT: (A).** Two constructors buy 1,513 instances. Two more would buy 13.
+
+### 4. PREDICTIONS (part A)
+1. **Execution:** every VEX form of the batch REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpshufb ymm
+   (register, m256), and vpshufd, vpshuflw and vpshufhw at VEX.128 and VEX.256 (register), plus vpshufd's VEX.256 m256
+   form. Part B's forms are asked in the same run: vpermq ymm (register, m256) and vpblendd/vpblendw at both lengths
+   (register), plus vpblendd's VEX.256 m256 form.
+   - Controls: `movl %ecx, (%rbx)` executes. `pshufd $0x1b, %xmm1, %xmm0` executes, which is the same opcode's legacy
+     path through `X86-PSHUFD`. `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON. `vpshufb %xmm1, %xmm2, %xmm0` (the
+     silicon-modelled VEX.128 sibling) refuses.
+   - A member that executes leaves for a differential batch.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set U. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpshufb at VEX.256 indexing ACROSS lanes (control bits 4:0 into 32 bytes);
+   - (d) vpshufb's data and control swapped;
+   - (e) the `0F 70` group's high lane taking the low lane's result;
+   - (f) vpshuflw/vpshufhw at VEX.256 permuting the low lane only;
+   - (g) the memory operand read from the aligned address.
+   Set U's control bytes are drawn with bit 4 both set and clear, or (c) cannot be reached.
+4. **Census:** silicon **+3,265 exactly** (userland +3,259, kernel +6), covered +0, total +0.
+   - By column: dav1d 1,743 · ffmpeg 864 · x264 350 · vpx 277 · coreutils 15 · glibc 10 · vmlinux-kernel 6 (vpshufd
+     VEX.128).
+   - By extension: ymm 2,296 · VEX.128 963 (userland).
+   - By mnemonic: vpshufb 1,733 · vpshufd 938 + 6 · vpshuflw 498 · vpshufhw 90.
+   - The AVX-512 forms stay in the residue: vpshufb 737 · vpshufd 100 · vpshuflw 7 · vpshufhw 1.
+   - `silicon_mem` +286 (vpshufb 273 · vpshufd 12 · vpshuflw 1). `silicon_mem_modelled` +273: vpshufb's only, once its
+     m256 form is where `model_forms` reads it.
+   - The prediction is a delta against the census at the commit before part A's model step. D419-D422's credits are on
+     other mnemonics, so the order does not change the delta.
+5. **Kernel cost:** one `VBinKind` constructor (D414's and D420's precedent) and two `VexOp` constructors on row 79's
+   dimension. P2 batch 39's ~370 ku per constructor on X86.Syntax (DECISIONS.md:18541) is a projection, not a reading;
+   the module has grown about 3× since. K1 reads the cost, and a breach of a registered ceiling is a stop, posted.
+   - `step`'s body MOVES (two new arms), so O88's step-keyed records are re-read at K1.
+   - The equivalence theorem's cost is read at K1 too. The new anchor units are refused at K1 by design.
+
+### 5. PRICE (part A)
+- Step (i): 30 min. One ACL2 run on yukon covers both parts. The disk brake does not cover ACL2.
+- Set U: about 2 h, for two generators (a copy of set T's for vpshufb ymm, and an imm8 generator for the `0F 70` group in
+  `vexshufps`' shape), plus one hwprobe run.
+- The model: about 2 h (the kind, two constructors, the equivalence theorem, the gates, four `siliconTable` rows: vpshufb
+  gains VEX.256 in its note, and three are new). The anchor units: about 1 h. The census: about 30 min.
+- The model step rides the disk brake after D419-D422's. The branch stacks on D422's tip (`113cc61`).
+
+### 6. PART B, PRICED (to be sealed as its own note after part A's step (c))
+- **vpermq** (VEX.256.66.0F3A.W1 00 /r ib, 975: register 846, memory 129):
+  `DEST.q[i] := SRC.q[imm8[2i+1:2i]]` for i = 0..3, across both lanes.
+  - New: `vpermqApply`. Constructors `VexOp.vexpermq` and `vexpermqm`, both VEX.256 only.
+  - vpermpd (0F3A 01, 54) is the same bit function. Taking it as a `Bool` costs one field.
+- **vpblendd** (VEX.{128,256}.66.0F3A.W0 02 /r ib, 868) and **vpblendw** (0F3A 0E, 434):
+  - vpblendd: `DEST.d[i] := imm8[i] ? SRC2.d[i] : SRC1.d[i]`, i = 0..3 at VEX.128 and 0..7 at VEX.256. One immediate
+    covers both lanes, so it is not `vexbin256`'s per-lane rule.
+  - vpblendw: imm8[i mod 8] per word, the immediate REPEATED per lane.
+  - New: a `VBlendKind` (.d .w), and `VexOp.vexblend`/`vexblend256`. Registers: 1,196 instances. Memory twins
+    (`vexblendm`/`vexblendm256`): 106 more.
+- **Part B's price:** four constructors for 2,042 register instances (vpermq 846 · vpblendd 782 · vpblendw 414), and up
+  to two more for memory. vpermpd's 54 are not tallied by shape. x86isa's listing has a NIL semantic field for the VEX
+  entries of vpermq, vpblendd and vpblendw, so the referee is silicon, set V. About 1.5 days with K1.
+- **After B, by the same rank:** vperm2f128/vperm2i128 (1,157; a lane select, two sources), the broadcasts (vpbroadcastw
+  784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235) and vpmovzxbw 770.
