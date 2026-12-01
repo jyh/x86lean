@@ -28627,3 +28627,14 @@ only, both keys) and from the disassembly. Every mnemonic's bucket total matches
   The anchor unit: about 1.5 h. The census: about 30 min.
 - It rides the disk brake after D427's model step, and F3 needs D423's `vexshuf`. The branch stacks on D427's tip
   (`552efab`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:2xZ)
+- **34 of 34 REFUSE under both CR4 arms:**
+  - vshufpd at VEX.128 and VEX.256 (register);
+  - the four FP unpacks at VEX.128 and VEX.256, register and memory;
+  - vmovshdup and vmovsldup at VEX.128 and VEX.256, register and memory;
+  - legacy movshdup and movsldup, register and memory;
+  - lddqu; vlddqu at VEX.128 and VEX.256;
+  - vpalignr at VEX.256.
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `movdqu (%rbx), %xmm0` executes under
+  CR4_ON. `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON.
