@@ -26867,3 +26867,64 @@ D412). Value: 121 instructions (32 % of class (iii)). This leaves C and D (100 M
 - `Tests.AnchorsMmxSilD` (NEW): 4 theorems over 72 rows, built (911 ms on yukon). Gates: census `--selftest` 269 and the red
   probe 44 of 44 caught. P2-ROSTER is unchanged.
 - **Owed:** prediction 4 at K1, after D411's K-cycle.
+
+## D414 — D411 §1's part C as an XMM batch: eight min/max kinds and psign b/w/d (4,137 instructions at mm, xmm, VEX.128 and VEX.256), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Queue row 103. D411 §1 priced parts C and D as XMM batches with their MMX forms riding, because C and D are 100
+MMX instructions beside 2,775 XMM ones absent at every width. This is part C. Census: `docs/DEMAND-CENSUS.md.json` at
+`077a926`, absent = `miss_all − silicon_all` per mnemonic, AVX-512 out of scope. The figures were summed twice (by hand and
+by script), and the two agree.
+
+### 1. THE MEMBERS AND THEIR RULES
+Eleven `VBinKind`s, each lane-wise. Source: SDM Vol. 2B, the PMINUB/PMINUW, PMINSD, PMINUD, PMAXUB/PMAXUW, PMAXSD, PMAXUD and
+PSIGNB/PSIGNW/PSIGND pages. "Flags Affected: None" for all.
+| kind | lanes | rule | encodings (legacy) | widths opened |
+|---|---|---|---|---|
+| minub · maxub | 16 bytes | UNSIGNED min/max | `66 0F DA` · `66 0F DE` | mm, xmm, VEX.128/256 |
+| minuw · maxuw | 8 words | UNSIGNED min/max | `66 0F 38 3A` · `66 0F 38 3E` | xmm, VEX.128/256 |
+| minsd · maxsd | 4 dwords | SIGNED min/max | `66 0F 38 39` · `66 0F 38 3D` | xmm, VEX.128/256 |
+| minud · maxud | 4 dwords | UNSIGNED min/max | `66 0F 38 3B` · `66 0F 38 3F` | xmm, VEX.128/256 |
+| signb · signw · signd | bytes · words · dwords | lane := −DEST if SRC < 0 (signed), 0 if SRC = 0, DEST if SRC > 0 | `66 0F 38 08/09/0A` | mm (signw), xmm, VEX.128/256 |
+- The negation in psign is two's complement with no saturation, so a DEST lane of 80H with a negative SRC stays 80H. This is
+  read from the pseudocode, and arm (e) below puts it to the processor.
+- MMX: `NP 0F DA`, `NP 0F DE` and `NP 0F 38 09` take `mmxApply`'s default rule (the low 64 bits of the XMM function on
+  zero-extended operands). That rule is exact here: every lane reads only itself, and a zero-extended SRC lane is 0, so
+  psign writes 0 there and never reaches the low 64 bits.
+- Not members: pminsb and pmaxsb (3 instructions in scope, all `vpmaxsb` at ymm) and the MMX forms of psignb and psignd (0).
+  Each is a kind or a gate entry with nothing to credit.
+- Each width is opened by naming the kind in that width's POSITIVE gate (`mmxTaken`, `xmmTaken`, `vexSilTaken`,
+  `vexSilMemTaken`), as `.minsw` is (D373 for xmm, D374 for VEX). One function serves every width.
+
+### 2. THE REFEREE
+x86isa's catalogue (`machine/inst-listing.lisp` at the pin) has no semantic function at any of the family's legacy or VEX
+rows: 73 of 73 read NIL, AVX-512 rows not counted. The detector's control is PADDB (MMX and SSE), VPADDB (128 and 256) and
+PMADDWD's MMX form, each naming its function. My first two detectors failed that control (one read NIL, one did not parse),
+and both were fixed before any family reading was kept. A catalogue NIL is a hypothesis (D330), so step (i) asks by
+execution first. D411 (i) has already measured the MMX forms of pminub, pmaxub and psignw (REFUSE, `034b5b8`); they are not
+re-asked.
+
+### 3. PREDICTIONS
+1. **Execution:** the 22 legacy encodings (eleven kinds, register and m128) REFUSE on ACL2 x86isa at the pin under both CR4
+   arms, beside the controls (mov executes; `paddd %xmm1,%xmm0` executes). A member that executes leaves this batch for a
+   differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row: xmm register and m128, the three MMX
+   forms register and m64, VEX.128 and VEX.256 register and memory. 0 disagreements. Each leg's vendor is read from its model
+   name (D410: ubuntu-latest can draw an Intel part).
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) signedness flipped (an unsigned kind read signed, a signed
+   kind read unsigned); (b) min and max swapped; (c) the wrong lane width (minuw on bytes, minud on words); (d) psign keeping
+   DEST where SRC = 0; (e) psign with a saturating negation (80H → 7FH); (f) psign with the roles swapped (the sign read from
+   DEST). The rows are built so that (e) has an 80H lane under a negative SRC.
+4. **Census:** silicon **+4,137** exactly, covered +0, total +0. By column: dav1d 2,479 · ffmpeg 583 · glibc 421 · vpx 344 ·
+   x264 310. By extension: xmm 1,671 · ymm 2,223 · VEX.128 198 · mm 45. Kernel column +0. AVX-512's 1,199 stays in the
+   residue, and so do the 3 pmaxsb.
+5. **Kernel cost:** eleven `VBinKind` constructors cost X86.Syntax and every `decide` over the kinds. D373's four read
+   X86.Syntax +3.0 ms at K1. Predicted: X86.Syntax within its 18.7 % ms allowance, A′ CLEAN on every existing unit, and the
+   NEW anchor units refused at K1 as designed, then registered. If K1 refuses X86.Syntax, that is a design hint (one
+   parametric kind), not a re-pricing.
+
+### 4. PRICE
+About three days: (i) the execution rows; (ii) eleven kinds, their functions and gate entries, and the Coverage rows; (iii) a
+generator set per probe family (`mk_simda_rows`, `mk_mmxsil_rows`, the next `mk_vexsil*` set), each with a plant and the arms;
+(iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after D411+D412's (katmai
+is serial, and bench outranks). Value: 4,137 instructions, the larger half of the C/D residue (part D, 2,995, is next). The
+branch stacks on D412's tip (`077a926`), so it lands after it.
