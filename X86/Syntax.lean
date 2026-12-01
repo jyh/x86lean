@@ -520,6 +520,14 @@ inductive VBinKind where
   `%mm` (MMX pshufb indexes with 3 bits, D412). VEX.128 has two spellings, `vexbin .shufb` and `vexshufb`; the theorems
   `vexbin_shufb_is_vexshufb` and `vexbinm_shufb_is_vexshufbm` state that `step` gives them the same transition. -/
   | shufb
+  /-- ⭐ D431 (§2 F2 (A)) — VPERMILPS, the VARIABLE form (VEX.66.0F38.W0 0C /r): in each 128-bit lane, dword i := `a`'s
+  dword (`b`'s dword i & 3), `a` the data (VEX.vvvv) and `b` the control. Lane-wise, so it rides `vexbin`/`vexbin256` and
+  their memory twins. There is no legacy encoding, so it is NOT taken at `%xmm` (`xmmTaken`, `.shufb`'s case). -/
+  | permilps
+  /-- ⭐ D431 (§2 F3 (A)) — PACKUSDW (66 0F 38 2B /r, SSE4.1; VEX.66.0F38.WIG 2B /r): `a`'s four dwords become the low four
+  words and `b`'s the high four, each SIGNED dword saturated to an UNSIGNED word. Each lane packs its own sources at
+  VEX.256 (the SDM's pseudo-code), so the per-lane rule is the whole rule. -/
+  | packusdw
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -583,6 +591,8 @@ def VBinKind.mnemonic : VBinKind → String
   | .haddw => "phaddw" | .haddd => "phaddd"
   -- D423: the VEX spelling of `Op.vshufb`'s function (`vpshufb` through the `v` prefix).
   | .shufb => "pshufb"
+  -- D431: `vpermilps` through the `v` prefix (no legacy spelling exists); `packusdw` is SSE4.1's.
+  | .permilps => "permilps" | .packusdw => "packusdw"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -1470,6 +1480,12 @@ inductive VexOp where
   `ea`, no alignment check (VEX Exception Type 4). There is no VEX.128 form. Silicon-refereed (x86isa refuses both). -/
   | vexpermq (dst src : XmmReg) (sel : BitVec 8)
   | vexpermqm (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D431 (§2 F1 (A)) — VPERMD / VPERMPS (VEX.256.66.0F38.W0 36 / 16 /r): `vpermdApply`, `DEST.d[i] := SRC.d[IDX.d[i]
+  & 7]` over all EIGHT dwords, so an output dword may come from either lane. `idx` is VEX.vvvv; SRC is ModRM.rm or the 32
+  bytes at `ea`, no alignment check. `fp` (the PS spelling) is read only by the mnemonic. There is no VEX.128 form.
+  Silicon-refereed (x86isa refuses all four, D431 §5). -/
+  | vexpermd (fp : Bool) (dst idx src : XmmReg)
+  | vexpermdm (fp : Bool) (dst idx : XmmReg) (ea : Ea)
   /-- ⭐ D424 — VPBLENDD / VPBLENDW (VEX.{128,256}.66.0F3A 02 / 0E /r ib): `vblendApply k src1 src sel`, element `i` from
   `src` where imm8 bit `i` is set, else from `src1` (VEX.vvvv). VEX.128 zeroes the destination's bits 255:128; VEX.256's
   high lane reads `k.hiSel sel` (imm8[7:4] for dwords, the same imm8 for words). Register forms only (D424 §3 fork 2 (A));
@@ -1667,6 +1683,8 @@ def VexOp.operands : VexOp → List Operand
   -- D424: vpermq's memory form names its address; its register form and the blends name none.
   | .vexpermqm _ ea _ => [.mem ea]
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => []
+  | .vexpermdm _ _ _ ea => [.mem ea]
+  | .vexpermd .. => []
   -- D426: vperm2's memory form names its address.
   | .vexperm2m _ _ _ ea _ => [.mem ea]
   | .vexperm2 .. => []
@@ -1709,6 +1727,8 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexshuf .. | .vexshuf256 .. => false
   | .vexpermqm _ ea _ => ea.lock
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
+  | .vexpermdm _ _ _ ea => ea.lock
+  | .vexpermd .. => false
   | .vexperm2m _ _ _ ea _ => ea.lock
   | .vexperm2 .. => false
   | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => ea.lock
@@ -1741,6 +1761,7 @@ def VexOp.mnemonic : VexOp → String
   | .vexshuf k .. | .vexshuf256 k .. | .vexshufm k .. | .vexshufm256 k .. => "v" ++ k.mnemonic
   -- D424: VEX-only, so the kind names the VEX spelling itself.
   | .vexpermq .. | .vexpermqm .. => "vpermq"
+  | .vexpermd fp .. | .vexpermdm fp .. => if fp then "vpermps" else "vpermd"
   | .vexblend k .. | .vexblend256 k .. => k.mnemonic
   -- D426: one function at two opcodes; `fp` chooses the spelling.
   | .vexperm2 fp .. | .vexperm2m fp .. => if fp then "vperm2f128" else "vperm2i128"
@@ -2851,9 +2872,14 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd
   -- D420: refereed by silicon (`mk_simda_rows.py --set-f`).
   | .haddw | .haddd => true
+  -- D431 (F3 (A)): PACKUSDW, refereed by silicon (`mk_vexsilac_rows.py`) at the register form AND the aligned m128 this
+  -- gate also takes through `vbinm`.
+  | .packusdw => true
   -- ⭐ D423: NOT at `%xmm`, by decision: legacy PSHUFB is `Op.vshufb`, so `vbin .shufb` would be a second spelling no
   -- encoding selects. The XMM gate has a member again, and this line is where its author had to say so (D419).
   | .shufb => false
+  -- D431 (F2 (A)): VPERMILPS has no legacy encoding at all.
+  | .permilps => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -2906,6 +2932,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐ D428 (F2): the FP unpacks at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilz_rows.py`); each lane interleaves
   -- its own halves (SDM VUNPCKLPS ymm), so the per-lane rule is the whole rule.
   | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
+  -- ⭐ D431: VPERMILPS (variable) and VPACKUSDW at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilac_rows.py`); each
+  -- lane selects or packs only its own sources, so the per-lane rule is the whole rule.
+  | .permilps | .packusdw => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2947,6 +2976,9 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .shufb => true
   -- D428: the FP unpacks' memory twins, on the same word (set Z's memory rows).
   | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
+  -- D431: VPERMILPS's memory twins (the control from memory), on the same word (set AC's memory rows). VPACKUSDW's are
+  -- NOT taken: no demand, and set AC does not probe them.
+  | .permilps => true
   | _ => false
 
 /-- ⭐ V8c (D350), widened by D425 — the low `sz` element of `x` replicated into every `sz` element of 128 bits

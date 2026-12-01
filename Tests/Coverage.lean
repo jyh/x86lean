@@ -224,7 +224,11 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexblendv .pd .x3 .x1 .x2 .x3)).mnemonic,
       -- D430 part A: the FP broadcasts (`fp` on D425's constructors), the legacy PBLENDW and VBLENDPS (a kind).
       (Op.vex (.vexbcast true .d .x3 .x2)).mnemonic, (Op.vex (.vexbcast256 true .q .x3 .x2)).mnemonic,
-      (Op.pblendw .x3 .x2 0).mnemonic, (Op.vex (.vexblend .ps .x3 .x1 .x2 0)).mnemonic] := by decide
+      (Op.pblendw .x3 .x2 0).mnemonic, (Op.vex (.vexblend .ps .x3 .x1 .x2 0)).mnemonic,
+      -- D431 part B: VPERMD/VPERMPS (`fp`), and two `VBinKind` kinds through `vexbin` and the legacy `vbin`.
+      (Op.vex (.vexpermd false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexpermd true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .permilps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packusdw .x3 .x1 .x2)).mnemonic,
+      (Op.vbin .packusdw .x3 .x2).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1295,6 +1299,7 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexshuf .. | .vexshuf256 .. => false
       -- D424: vpermq (register and m256 source) and the blends write a vector register, never memory.
       | .vexpermq .. | .vexpermqm .. | .vexblend .. | .vexblend256 .. => false
+      | .vexpermd .. | .vexpermdm .. => false
       -- D426: vperm2 (register and m256 source) writes a vector register, never memory.
       | .vexperm2 .. | .vexperm2m .. => false
       -- D427: the VEX extension moves write a vector register, never memory.

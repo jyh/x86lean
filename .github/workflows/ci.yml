@@ -701,6 +701,10 @@ jobs:
           python3 hwprobe/mk_vexsilab_rows.py --selftest
           python3 hwprobe/mk_vexsilab_anchors.py --selftest
           python3 hwprobe/mk_vexsilab_anchors.py --check
+          # D431: part B (set AC, vexsilac), its own unit.
+          python3 hwprobe/mk_vexsilac_rows.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

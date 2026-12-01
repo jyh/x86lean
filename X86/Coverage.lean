@@ -1934,6 +1934,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
   , { mnemonic := "vblendps", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register form only · x86isa refuses it (D430)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B BLENDPS" }
+  -- ⭐ D431 part B, refereed by silicon (hwprobe `vexsilac`, `mk_vexsilac_rows.py`).
+  , { mnemonic := "vpermd", shapes := "x,x,x · x,x,m", note := "VEX.256 only: dword i := src's dword (idx dword i & 7) over all 256 bits, idx = VEX.vvvv · register and m256 forms, unaligned allowed · x86isa refuses it (D431)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMD" }
+  , { mnemonic := "vpermps", shapes := "x,x,x · x,x,m", note := "VEX.256 only: VPERMD's rule under the FP spelling · register and m256 forms, unaligned allowed · x86isa refuses it (D431)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPS" }
+  , { mnemonic := "vpermilps", shapes := "x,x,x · x,x,m", note := "the VARIABLE form, VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per 128-bit lane, dword i := src1's dword (src2 dword i & 3) · register and memory forms, unaligned allowed · x86isa refuses it (D431)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMILPS" }
+  , { mnemonic := "vpackusdw", shapes := "x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): src1's then src2's dwords as words, signed saturated to unsigned · register form only · x86isa refuses it (D431)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKUSDW" }
+  , { mnemonic := "packusdw", shapes := "x,x · x,m", note := "legacy SSE4.1: dst's then src's dwords as words, signed saturated to unsigned; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D431)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKUSDW" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

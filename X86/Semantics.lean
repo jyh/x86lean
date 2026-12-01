@@ -576,6 +576,32 @@ def vpermqApply (lo hi : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitVec 128
   let r := vpermqAux (hi ++ lo) sel.toNat 4
   (r.setWidth 128, (r >>> 128).setWidth 128)
 
+/-- ⭐ D431 — VPERMD's fold, from the top down: output dword `i` is dword `idx.d[i] & 7` of the WHOLE 256-bit `src`
+(`vpermqAux`'s shape, at dwords and with the selectors in a register). -/
+def vpermdAux (src idx : BitVec 256) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      (vpermdAux src idx i)
+        ||| (((src.extractLsb' (((idx.extractLsb' (i * 32) 32).toNat % 8) * 32) 32).setWidth 256) <<< (i * 32))
+
+/-- ⭐ D431 — VPERMD / VPERMPS (SDM Vol. 2C): `DEST.d[i] := SRC.d[IDX.d[i] & 7]`, i = 0..7, the indices and the source each
+given as their two 128-bit lanes and the result returned as its (low, high) lanes, for `setYmm`. Like `vpermqApply`, NOT a
+128-bit function per lane (D431 wrong rule (c) selects within each lane). -/
+def vpermdApply (ilo ihi lo hi : BitVec 128) : BitVec 128 × BitVec 128 :=
+  let r := vpermdAux (hi ++ lo) (ihi ++ ilo) 8
+  (r.setWidth 128, (r >>> 128).setWidth 128)
+
+/-- ⭐ D431 — VPERMILPS (variable)'s fold over one 128-bit lane, from the top down: dword `i` is `a`'s dword
+`ctl.d[i] & 3`. -/
+def vpermilAux (a ctl : BitVec 128) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vpermilAux a ctl i)
+        ||| (((a.extractLsb' (((ctl.extractLsb' (i * 32) 32).toNat % 4) * 32) 32).setWidth 128) <<< (i * 32))
+
+/-- ⭐ D431 — one 128-bit lane of VPERMILPS, the variable form (SDM Vol. 2C): `a` the data (VEX.vvvv), `ctl` the control. -/
+def vpermilApply (a ctl : BitVec 128) : BitVec 128 := vpermilAux a ctl 4
+
 /-- ⭐ D424 — the blend's fold, from the top down: element `i` (`w` bits) from `b` where bit `i` of `sel` is set, else
 from `a`. -/
 def vblendAux (w : Nat) (a b : BitVec 128) (sel : Nat) : Nat → BitVec 128
@@ -909,6 +935,24 @@ private def vpackssAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
 def vpackss (dst src : BitVec 128) : BitVec 128 :=
   vpackssAux dst 0 4 ||| vpackssAux src 4 4
 
+/-- ⭐ D431 — SaturateSignedDwordToUnsignedWord (SDM Vol. 2B, PACKUSDW): a negative dword gives 0, one above FFFFH gives
+FFFFH, else its low word. The second test is unsigned, and is reached only with the sign bit clear. -/
+def usatDW (v : BitVec 32) : BitVec 16 :=
+  if v.msb then 0
+  else if (0xFFFF : BitVec 32).ult v then 0xFFFF
+  else v.setWidth 16
+
+/-- One unsigned-saturated word of `packusdw`, folded from the top down (`vpackssAux`'s shape). -/
+private def vpackusdAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vpackusdAux src base i) ||| (((usatDW (src.extractLsb' (i * 32) 32)).setWidth 128) <<< ((base + i) * 16))
+
+/-- ⭐ D431 — `packusdw`: the DESTINATION's (SRC1's) four dwords become the LOW four words, the SOURCE's the high four,
+each saturated UNSIGNED (D431 wrong rule (f) is `vpackss`'s signed saturation). -/
+def vpackusd (dst src : BitVec 128) : BitVec 128 :=
+  vpackusdAux dst 0 4 ||| vpackusdAux src 4 4
+
 /-- ⭐ D409 — SaturateSignedWordToSignedByte (SDM Vol. 2B, PACKSSWB/PADDSB/PSUBSB), `ssatW` at bytes: a value held
 sign-extended in 16 bits below −128 gives 80H, above 127 gives 7FH, else the low byte. -/
 def ssatB (v : BitVec 16) : BitVec 8 :=
@@ -1074,6 +1118,9 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .haddd    => vhadd 32 a b
   -- ⭐ D423 — PSHUFB's function as a kind (VEX only: `vexSilTaken`), the data `a` and the control `b`.
   | .shufb    => vshufbApply a b
+  -- D431: `a` the data and `b` the control; `a` SRC1's dwords packed first.
+  | .permilps => vpermilApply a b
+  | .packusdw => vpackusd a b
 
 
 /-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else
@@ -1372,6 +1419,14 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexpermqm dst ea sel =>
       let a := ea.addr s nr
       let r := vpermqApply (s.readMem128 a) (s.readMem128 (a + 16)) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D431 — VPERMD / VPERMPS: across lanes, the indices in VEX.vvvv; the memory form reads 32 bytes, no alignment check.
+  | .vexpermd _ dst idx src =>
+      let r := vpermdApply (s.getXmm idx) (s.getYmmHi idx) (s.getXmm src) (s.getYmmHi src)
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexpermdm _ dst idx ea =>
+      let a := ea.addr s nr
+      let r := vpermdApply (s.getXmm idx) (s.getYmmHi idx) (s.readMem128 a) (s.readMem128 (a + 16))
       (s.setYmm dst r.1 r.2).setRip nr
   -- ⭐ D424 — VPBLENDD / VPBLENDW: VEX.128 zeroing 255:128; VEX.256 per lane, the high lane at `k.hiSel sel`.
   | .vexblend k dst src1 src sel =>
