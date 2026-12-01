@@ -25902,7 +25902,8 @@ Four `def-inst`s are in the file, and the two that READ an MMX register as their
 `mmx-instruction-updates`'s own documentation (register-readers-and-writers.lisp) says it accounts for *"the effects of all
 MMX instructions except EMMS"*, citing SDM Vol. 1 §9.5.1 (the tags) and Vol. 3 §15.2 (TOP). ⇒ **The referee is
 inconsistent with its own stated rule on exactly the store direction.** I have not read the SDM table this session, so the
-SDM reading is OWED and is not quoted here as a fact.
+SDM reading is OWED and is not quoted here as a fact. *(Answered 2026-11-30 by a non-author read, D410 §5: Vol. 3A §15.2
+Table 15-2 gives every MMX instruction but EMMS tags valid and TOS 000B, and EMMS tags empty and TOS 000B.)*
 
 ### 2. PREDICTIONS (each with what would show it wrong)
 1. **The to-MMX forms (6F, 6E, REX.W 6E) agree in every key with no declaration**: the mm destination, `fptag` 0 and
@@ -26614,6 +26615,118 @@ K1 (katmai, `aa51b04 → 6428e12`, `--repeats 6`, both arms, 2026-11-30 04:02–
 
 **Price:** the two packs cost one processor probe that §4 did not name, the census one referee repair, and the K-cycle one
 extra K1.
+
+## D410 — `emms` (D409 §1's leftover): one MMX form x86isa STALLS on, refereed by the processor: predictions and price BEFORE any model work
+
+⚖️ STATUS-paris row 99. D409's pre-read measured `emms` STALLING on x86isa at 88 of 88 pre-states (its RIP never advances;
+D177 recorded the same), so it cannot be a differential row. Demand from the census JSON at D409: ffmpeg 55 · vlc-video_chroma
+24 · vpx 2 · x264 83 = **164** in the user-space columns, plus **1** in the kernel's own column (never pooled; D409 §1's "165"
+summed the two).
+
+### 1. THE MODEL
+SDM Vol. 2A EMMS: every tag in the x87 tag word becomes EMPTY (FFFFH), and nothing else is written.
+- One new `Op` constructor, `emms` (no operands): `mmx := { mmx with fpTag := 0xFFFF }`, and RIP advances.
+- ⛔ It is the one MMX instruction that does NOT go through `Mmxs.touch` (tag 0, TOP 0): the MMX registers are unchanged, and so
+  is **TOP**. A model written by analogy with every other MMX form would touch, and land on the opposite tag word.
+
+### 2. THE REFEREE
+The processor already read half of this.
+- `hwprobe/mmx87_probe.c` runs `emms` as two CONTROL rows (`emms_p0`, `emms_p7`) on both vendors at every hwprobe run since
+  D402, wanting the empty mask FF.
+- It does NOT judge TOP (`judge_top = 0`). So the rule's second half, TOP kept, has never been read on silicon.
+- D410 adds a JUDGED row: P7 (TOP 7, one register valid) → `emms` → empty mask FF **and TOP 7**.
+- Plants, each run as `-DPLANT`-style headers: `emms` executed as the touch (tag 0, TOP 0); and TOP forced to 0.
+- ⚠️ FNSTENV recomputes the tag field it stores, so the probe judges the PROPERTY (the empty mask, TOP), never the raw word
+  ([[feedback-an-observable-is-not-the-models-representation]]).
+
+### 3. PREDICTIONS
+1. **Processor:** both vendors read the empty mask FF and TOP 7 from P7, and FF from P0. The plants red the judged row.
+2. **Anchors:** `step` on `emms` from a touched state (tag 0, TOP 3) gives fpTag 0xFFFF and TOP 3, with every MMX register
+   unchanged, pinned by `decide`. An arm in which emms touches is caught by that anchor.
+3. **Census:** silicon +164 over the user-space columns, kernel +1, covered +0, total +0. `emms` leaves the MMX residue.
+4. **Kernel cost:** one `Op` constructor costs X86.Syntax and every `decide` over `Op`. X86.Syntax is row 79's module, already
+   over its yukon A′ ceiling, so K1 is predicted to name it.
+
+### 4. PRICE
+Half a day: the constructor and its step arm, the anchor unit, the probe row and plants, the census row; then the K-cycle, after
+D409's. Value: 164 user-space instructions. That is small, but it is the last MMX form whose referee can be reached today without
+new semantics: the rest of the MMX residue is D408 §1 class (iii) (382, row 95) and row 89's 151 count shifts.
+
+### 5. RESULTS (2026-11-30)
+**The model.** `Op.emms` with its three per-`Op` arms (no operand, not lockable, "emms"), the step arm (`fpTag := 0xFFFF`, and since the processor's
+reading below `fpTop := 0`; RIP advances; nothing else), and `Tests/Coverage.lean`'s memory-destination arm in the same commit. `step_emms` characterizes it for
+every live state. The row is in `mmxSilTable` (9 → 10), with shapes `none`. COVERAGE.md's section sentence names `emms`'s
+referee and why it is there. `saltbuild EXIT=0`, 0 tagged errors.
+
+**Prediction 2, the anchor: REFUTED in its TOP clause by the processor (below), then re-stated.** `Tests.CoverageMmx.emms_anchor`
+starts from tag 0, TOP 3 and a value in mm0, and now reads fpTag FFFFH, **TOP 0**, mm0 kept, not stopped, by `decide`. A touching
+model reads tag 0 there, and a TOP-keeping model (x86isa's, and this note's first) reads TOP 3, so the statement separates all
+three by construction. No mutant build was run to watch it fail.
+
+**Prediction 3, the census: REFUTED as first run, then HELD.** Read from `docs/DEMAND-CENSUS.md.json`, as record 50's table was.
+- The first run read **silicon +0**. `to_roster` maps a `MMX (mm)` instruction only through the model's MMX line, which was
+  the rows whose shapes name an `mm` operand (D402). `emms` has no operand, so it stayed unmapped.
+- `mmx_line` now adds the rows of the processor-refereed MMX section. Every other member already names `mm`, so the union adds
+  exactly the operandless row.
+- RED FIRST: a new selftest arm on a synthetic table read `emms` at `%mm` → (None, False, 'unmapped') under the old rule, and
+  ('emms', False, 'silicon') after.
+- Re-run: silicon **+164** in user space (ffmpeg 55 · vlc-video_chroma 24 · vpx 2 · x264 83) and **+1** in the kernel's column;
+  covered +0, total +0, exactly as §3 predicted.
+- Selftest 267 arms PASS. Red probe control + 41, all caught (one mutation re-anchored on the builder line). `--check` CLEAN.
+  `p2_roster.py --check` rc 0.
+- ⚠️ A second instrument error, mine, caught by the JSON. A Markdown parser I wrote to compare the census documents read x264
+  silicon +164 where the JSON reads +83; its silicon pattern takes a later line in x264's section. Its COVERED figures agree
+  with the JSON, so D409's +578 (ffmpeg +397, x264 +181) is confirmed from the JSON, 264d61b → 4f98856. From here the JSON is
+  the source.
+
+**Prediction 1, the processor: REFUTED, and the model corrected.** `hwprobe/mmx87_probe.c` gained the judged row `emms_j7`, reported
+beside the store verdict and never folded into its exit code. hwprobe run 46404610508 at `480cab3`, on AMD EPYC (ubuntu-latest)
+and Intel Core i7-8700B (macos-15-intel):
+```
+DIFF emms_j7 ftw=ffff empty=ff top=0   want empty=ff top=7      (both vendors)
+plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DIFF ... empty=ff top=0
+```
+- **EMMS resets TOP to 0.** The tags read empty, as predicted, but TOP reads 0, not 7, on both vendors.
+- §1's "TOP kept" came from the EMMS instruction page, which names no TOP. ⚠️ *The SDM does name it, elsewhere: Vol. 3A §15.2
+  Table 15-2 (325462-093US) lists EMMS with TOS "000B", and the section says each MMX instruction sets TOS to 000B. So the SDM
+  agrees with the processor, and the instruction page alone was the wrong source (a non-author read, 2026-11-30; not
+  re-read by me).* x86isa's `x86-emms` (instructions/emms.lisp at
+  c8897a34) agrees with that first reading: it writes `!fp-tag #xffff` and nothing else. It does not even advance RIP, which is
+  the stall D177 recorded.
+- The processor decides. The model now writes `fpTag := 0xFFFF, fpTop := 0`, so EMMS differs from `Mmxs.touch` in the tag word
+  only. `step_emms`, the anchor and the row note follow it.
+- The probe's judged row now wants TOP 0. The `fninit` plant is replaced, because it now agrees with the rule: `-DPLANT_EMMS_TOPKEPT`
+  runs `ffree %st(0)`, which empties every tag and KEEPS TOP 7, so only the TOP judgement catches it. The touching plant stays.
+- ⇒ The plant chosen to catch the predicted failure (`fninit`, tags empty and TOP 0) was exactly what the processor does. The
+  only probe that could read the rule was the one judging TOP. Before the run, the instrument's DIFF and the rule's DIFF looked
+  the same.
+- **CONFIRMED, hwprobe run 46405754863 at `4a67b18`, on two INTEL processors** (Xeon Platinum 8573C on ubuntu-latest and Core
+  i7-8700B; ⚠️ *this line read "both vendors" until 2026-11-30, when a non-author read found ubuntu-latest's model name was an
+  Intel part; the AMD reading of TOP 0 is run 46404610508 alone, EPYC 9V74*): `RULE emms_j7 ftw=ffff empty=ff top=0`. The TOP-kept plant
+  reads `DIFF ... empty=ff top=7` and the touching plant `DIFF ... empty=00 top=0`, so both arms fire. The store verdict is
+  unchanged (`VERDICT rule`, 8 of 8).
+- Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
+  pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
+- **The judged row is GATED in CI from this note's §5 edit on** (paper's read of #223, LOW-2). Before, `hwprobe.yml` required
+  only that a `RULE` or `DIFF` line for `emms_j7` was printed, so a runner keeping TOP would have left hwprobe green. The step
+  now requires `RULE emms_j7`. The probe's own exit code still leaves the row out; the workflow step is the gate.
+- **Scope** (paper, NOTE-2): the model's x87 state is `fpTag` and `fpTop` only (`X86/Basic.lean`), with no status word. So
+  EMMS's #MF on a pending x87 exception, which x86isa raises, is outside the model's state space, and `step_emms`'s
+  "nothing else moves" is over that state. This holds for every MMX form, not only EMMS.
+
+**Prediction 4, kernel cost: REFUTED in its subject, as D409's was.** K1 (katmai, `5d7e2b1 → 796a47f`, `--repeats 6`, both arms,
+done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
+- The ms delta gate read CLEAN (MS-EXIT=0). X86.Syntax's median went 1,010 → 1,040 ms against an allowance of 189 (18.7 %);
+  X86.Theorems 2,210 → 2,270; X86.Basic 111.5 → 112.5.
+- A′ read CLEAN. Its ku half: X86.Syntax 56,089 → 56,298 (+209), X86.Theorems +290, Tests.CoverageMmx +11,392, no new module.
+  Its ms half: X86.Syntax 1,020 ms against 2,991.
+- The prediction named X86.Syntax, and K1 did not name it. The cause is in the prediction, not the change. katmai has no A′
+  line in `ku_delta_budget.txt` (only yukon.lan and runnervmlun5p do), so A′ judges it against a ceiling derived from the BASE
+  tree, base × 3, and prints that this ceiling is blind to a cost the base already carries. Row 79's "over its yukon ceiling"
+  is a reading against yukon's line (879 ms), which only a run on yukon judges.
+- D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
+  sealed.
+
 ## D413 — The integer forms at the registers no vector names (rbp, rsi, rdi, r8–r15, and the REX byte registers), for vir's S3: predictions and price BEFORE any vector
 
 ⚖️ Asked by vir (O95, row 507, bus @117,143,124): is each 64-bit form the modular layer's S3 emits in the differentially tested set

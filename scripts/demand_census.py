@@ -183,6 +183,14 @@ def mmx_rows(text):
     return out
 
 
+def mmx_line(text):
+    """⭐ D410: the model's MMX line, the set `to_roster` maps a `MMX (mm)` instruction through: every row whose shapes name an
+    `mm` operand (D402), PLUS every row of the processor-refereed MMX section, because its operandless `emms` names none
+    (the census buckets `emms` as MMX by name). Every other member of that section names `mm` already, so the union adds
+    exactly the operandless rows. RED FIRST (D410): with `mmx_rows` alone, `emms` at `%mm` read (None, False, 'unmapped')."""
+    return mmx_rows(text) | mmx_silicon_rows(text)
+
+
 def mmx_only_rows(text):
     """⭐ D409 (A): the mnemonics EVERY one of whose COVERAGE.md rows is an MMX row (each shape names an `mm` operand), read from
     the generated table, never a hand list. A mnemonic with any non-MMX row (an XMM main-table, silicon or VEX row) is not
@@ -323,7 +331,7 @@ def model_mnemonics():
         print(f"⛔ D407: {sorted(_bad)} are in the processor-refereed MMX section AND have a differential row elsewhere; "
               "the bare-name join would refile that row as processor-refereed. Refusing.")
         sys.exit(2)
-    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))
+    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -2190,6 +2198,18 @@ def selftest():
     arm(_om == ("mm:paddusb", True, "mapped") and _ox == ("paddusb", False, "mapped"),
         f"D409 (A): an MMX-ONLY mnemonic is a twin by name: paddusb at %mm -> {_om}, at %xmm -> {_ox} "
         f"(want mm:paddusb covered, and paddusb NOT covered)", "mmx-only-twin")
+    d337 += 1
+    # ⭐ D410: an OPERANDLESS processor-refereed MMX row (emms) is on the MMX line, so `emms` in the MMX bucket is filed (b),
+    # silicon. A synthetic table, because the arm must not depend on the shipped one. RED FIRST, measured below.
+    _t10 = ("| `paddw` | xmm,xmm · mm,mm — x |\n" + MMX_SILICON_SECTION + "\n\n| `pshufw` | mm,mm,i — y |\n"
+            "| `emms` | none — z |\n\n## next\n")
+    _ml = mmx_line(_t10)
+    _Me = Model(_M.names | {"pshufw", "emms"}, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | _ml,
+                mmx_silicon={"pshufw", "emms"})
+    _de = _decide("emms", "MMX (mm)", _Me)
+    arm("emms" in _ml and "emms" not in mmx_rows(_t10) and "paddw" in _ml and _de == ("emms", False, "silicon"),
+        f"D410: an operandless MMX row of the processor section is on the MMX line (mmx_line {sorted(_ml)}), and emms at %mm "
+        f"-> {_de} (want ('emms', False, 'silicon'))", "mmx-operandless")
     d337 += 1
     _Mx = Model(_M.names, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | {"pmullw"})
     _dm, _dx = _decide("pmullw", "MMX (mm)", _Mx), _decide("pmullw", "SSE-legacy (xmm)", _Mx)

@@ -1270,6 +1270,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .mmbin .. | .mmbinm .. => false
     | .mmshifti .. => false
     | .mmpshufw .. | .mmpshufwm .. => false
+    -- ⭐ D410, in the same commit as the constructor: `emms` has no operand at all.
+    | .emms => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max
     -- writes an XMM register at both shapes; the memory operand is its SOURCE.
     | .vminmax .. | .vminmaxm .. => false
