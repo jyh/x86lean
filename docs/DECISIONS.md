@@ -27556,3 +27556,49 @@ six VEX constructors hard-code `.sra`.
   line removed it refuses on the six D417 mnemonics as well. `--selftest` OK.
 - **Owed:** hwprobe's verdict on this push (prediction 2); then K1, sixth on katmai (P and Q refused at K1 by design, then
   registered from their readings); and the PR, whose non-author read re-reads O88's four step-keyed records.
+
+## D418 — STATUS-paris rows 102 and 107: data-address canonicity, arm B (a model check) DEFERRED by this recorded decision; and the two comments arm A left stale
+
+**The gap (row 102, found by D413's first run, 2026-11-30).** x86isa's `ea-to-la` faults on a non-canonical LINEAR
+address, for every memory access. This model checks canonicity on branch targets (D9) and on the bit-string byte (D331)
+only. `Ea.addr`'s note in `X86/Semantics.lean` calls the rest "unreachable in this harness by construction", and says
+`segmentedAddressesAreCanonical` "goes red before the oracle does". D413's first run refuted the second clause: at a
+non-canonical rbp, x86isa refused `leaveq` (its pop reads [rbp]) while the model executed it, and the ORACLE went red
+first. That theorem ranges over explicit `Ea` operands, and leave's [rbp] is an IMPLICIT stack address.
+
+**Arm A, landed in D413 (#222, open):** `stackAddressesAreCanonical`, the implicit stack addresses of the 17
+stack-touching vectors canonical in every pre-state, green at D413's states and red with E1's first rbp planted back.
+With it, "unreachable in this harness" is true through the stack as well.
+
+**Arm B, DEFERRED here.** Arm B is a pre-dispatch check in `step`: every explicit `Ea` and implicit stack address must be
+canonical, or the step halts with a reason, as `setRipChecked` does for branch targets.
+- Its price (row 102, read-only, 11-30): about a day plus a K-cycle on `X86.Semantics`, and a canonical hypothesis on
+  every memory-touching effects theorem. `readOperand` and `writeOperand` are total today; this change gives them a halt
+  path.
+- What it buys: agreement with silicon on programs that FAULT. A program reaches the gap only by accessing a
+  non-canonical data address, and the processor raises #GP or #SS there. So the model's extra behaviour lies past a
+  fault, on a run the processor does not continue.
+- Its consumers: row 102's recommendation (11-30) read that no consumer of record emits a program that reaches the gap,
+  vir's S3 (D413's subject) included, and none has asked for the fault. This note restates that reading; it does not
+  re-measure it. The re-open conditions below are how it gets tested.
+- **DECISION: defer arm B.** Row 102's done-when allows "declined by a recorded decision"; this is that record. The
+  departure stays NAMED in `Ea.addr`'s note and BOUNDED in the harness by two theorems
+  (`segmentedAddressesAreCanonical` over explicit `Ea`, `stackAddressesAreCanonical` over implicit stack addresses).
+- **RE-OPEN when any one holds:** a consumer needs a non-canonical data address to FAULT (a theorem about a fault, not
+  past it); vir asks for it for S3 or a later layer; a differential vector or swept state makes either theorem red, or
+  makes the oracle red first again.
+
+**The two comments arm A left stale, and their correction (owed, not done here).** Row 102 priced arm A as "the theorem,
+then correct the `Ea.addr` note". D413 landed the theorem and corrected no comment. Two copies of the stale claim,
+found by `git grep -F` for "before the oracle does" and "unreachable in this harness" (the only two hits):
+- `X86/Semantics.lean`, `Ea.addr`'s note (lines 74-85): it names `segmentedAddressesAreCanonical` as THE assertion and
+  says it "goes red before the oracle does". That is false through an implicit stack address (D413 §5.1).
+- `Tests/Coverage.lean`, the P2-item-1 docstring (lines 2134-2148): it says the same, and also "canonicity on branch
+  targets only (D9) and on no data address at all", which has been false since D331 (the bit-string byte).
+
+The correction is comment-only, but it moves `X86.Semantics` and with it every unit below. So it is made at the stack's
+rebase onto a master that carries D413, where `stackAddressesAreCanonical` exists to be named. That rebase rebuilds the
+tree anyway, under the stack's K1s. It is not made now, for two reasons. (1) The helm's disk brake (bus @118,225,162)
+holds new local builds on yukon below 25 GiB. (2) Editing `Tests/Coverage.lean` here would conflict with #222, which adds
+the theorem in that file. Until then, this note is where a reader of either comment finds the correction. Owed:
+STATUS-paris row 102.
