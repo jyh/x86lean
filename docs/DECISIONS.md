@@ -27681,3 +27681,31 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
   - `paddsb %xmm1, %xmm0` refuses under both, re-reading P2_FORMS's recorded row.
 - ⇒ The referee is silicon for all ten forms. P2_FORMS already carries one row per mnemonic (the register form), the
   file's rule, so it gains no row.
+
+### 7. RESULT, STEP (c) FIRST HALF: set E on silicon, before the model (`81fd495`)
+- **Set E** (`mk_simda_rows.py --set-e`, `simde_ops.S`, D335's probe source `simda_probe.c`): 180 rows over the ten
+  forms (18 per form: set D's eight edge rows, four uniform, six random), the m128 rows reading the same 16-aligned
+  operand as the register rows.
+  - Each row is derived twice. `textbook_e` re-derives every row from byte lists, with `int.from_bytes(signed=…)` doing
+    the signedness, and `build` refuses a disagreement. Red first: a rule with packsswb's halves swapped is refused on
+    `packsswb_xx_edge1`.
+  - Sets A-D print byte-identical output (`--reach`, rows and `--plant`, before and after).
+- **Arms §4.3 reach** (each must be non-zero; every count is of 36 rows):
+
+  | arm | paddsb | paddusb | paddusw | psubsb | packsswb |
+  |---|---|---|---|---|---|
+  | (a) signedness flipped | 34 | 34 | 34 | 30 | — |
+  | (b) wrap-around | 28 | 34 | 32 | 28 | — |
+  | (c) SRC − DEST | — | — | — | 34 | — |
+  | (d) unsigned saturation | — | — | — | — | 36 |
+  | (e) halves swapped | — | — | — | — | 30 |
+  | (f) at byte width | — | — | 28 | — | — |
+- **The rows agree with silicon** (hwprobe run 46660497408 on `81fd495`): `rows 180 disagreements 0` on an AMD EPYC 9V74
+  (ubuntu-latest) and the Intel Core i7-8700B. The verdict line read `rows in the header: 180 · operations: 10 · lines:
+  190`. On both, the plant reds `paddsb_xx_edge0` alone, in its high quadword, and the bad-op plant refuses
+  `v_paddsb_xx`. This is the SDM rule against two processors. Prediction 2 (the MODEL against the rows) is the anchor
+  unit's, after the model step.
+- `primitive_census.py` registers set E's path; `silicon_forms` stays OK (the five enter it when their `siliconTable`
+  rows do).
+- **Waiting on the helm's disk brake:** the model (five names in `xmmTaken`, five `siliconTable` rows), the anchor unit
+  `Tests.AnchorsSimdE`, the census and the K1. Each needs a local Lean build.
