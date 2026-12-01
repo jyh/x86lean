@@ -28119,3 +28119,19 @@ not move, so O88's records are not re-read.
   entries of vpermq, vpblendd and vpblendw, so the referee is silicon, set V. About 1.5 days with K1.
 - **After B, by the same rank:** vperm2f128/vperm2i128 (1,157; a lane select, two sources), the broadcasts (vpbroadcastw
   784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235) and vpmovzxbw 770.
+
+### 7. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~15:1xZ)
+- **16 of 16 REFUSE under both CR4 arms.**
+  - Part A, nine forms: vpshufb ymm (register `c4e26d00c1`, m256 `c4e26d0003`); vpshufd at VEX.128, VEX.256 and VEX.256
+    m256; vpshuflw and vpshufhw at VEX.128 and VEX.256 (`c5f970` … `c5fe70`, ModRM `c1`, imm8 `1b`).
+  - Part B, seven forms: vpermq register and m256 (`c4e3fd00`); vpblendd at VEX.128, VEX.256 and VEX.256 m256 (`c4e3..02`);
+    vpblendw at VEX.128 and VEX.256 (`c4e3..0e`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `pshufd $0x1b, %xmm1, %xmm0` executes under CR4_ON (the same `0F 70` opcode's legacy path, `X86-PSHUFD`) and refuses
+    under CR4_OFF.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpshufb %xmm1, %xmm2, %xmm0` (the silicon-modelled VEX.128 sibling) refuses under both.
+- Every byte string came from clang through `encode_forms`, and `measure_cr4` read each form by its own label. The driver
+  is a scratch script over `oracle_availability.measure_cr4`, the path D419-D422 used.
+- Part B's step (i) is therefore discharged here too. D424 cites this section and does not re-ask.
