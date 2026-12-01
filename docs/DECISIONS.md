@@ -27667,3 +27667,17 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
 - ⚠️ The model step and the anchor unit need a local Lean build. The helm's disk brake (bus @118,225,162) holds new
   yukon builds below 25 GiB of Data, so step (b) waits on it. Step (i) and set E's generator do not build Lean.
 - The branch stacks on D418's tip (`5f8ad86`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~14:0xZ)
+- **The run:** a scratch driver called `oracle_availability.encode_forms` and `measure_cr4`, both unmodified, under `CR4_OFF`
+  and `CR4_ON`. Bytes from clang (x86_64-unknown-linux-gnu): `660f6303` `660fdc03` `660fdd03` `660fe803` `660fec03`
+  (ModRM 03 = `(%rbx), %xmm0`; RBX = 0x2000, 16-aligned).
+- **5 of 5 m128 forms REFUSE under both CR4 arms**, as predicted. The controls, in the same run:
+  - `movl %ecx, (%rbx)` executes under both arms;
+  - `paddd (%rbx), %xmm0` refuses under CR4_OFF and **executes under CR4_ON**. That is the control that matters (D417 §6:
+    with CR4 clear the oracle refuses every SSE form): the m128 decode path is live, so the five refusals are their
+    opcodes';
+  - `paddsw (%rbx), %xmm0` (the silicon-refereed sibling) refuses under both arms;
+  - `paddsb %xmm1, %xmm0` refuses under both, re-reading P2_FORMS's recorded row.
+- ⇒ The referee is silicon for all ten forms. P2_FORMS already carries one row per mnemonic (the register form), the
+  file's rule, so it gains no row.
