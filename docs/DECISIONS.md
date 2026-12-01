@@ -26944,3 +26944,25 @@ branch stacks on D412's tip (`077a926`), so it lands after it.
 - `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 106 → 113 (mnemonic, bucket) pairs, 172,806 → 173,727 instructions
   (+921). The census sum at xmm for the seven with demand is 932. The roster counts the assembly-class columns only, and
   glibc carries exactly the other 11. `p2_roster --check` rc 0.
+
+**Prediction 2 HELD, on silicon, both vendors, at every width.** Each leg's processor read from its own model name:
+- xmm, set D (`mk_simda_rows.py --set-d`, `simdd_ops.S`): hwprobe 46551274523 at `24cf222`, AMD EPYC 7763 (ubuntu-latest)
+  and Intel Core i7-8700B (macos-15-intel), each `rows 396 disagreements 0`. The plant reds exactly `pminub_xx_edge0`
+  (rc 1) and the bad-op refuses (rc 2). A Rosetta run on yukon read the same 396/0 first; it is a translator, so it is not
+  counted.
+- mm, set E (`mk_mmxsil_rows.py --set-e`, `mmxsil_probe.c -DSETE`): hwprobe 46552080832 at `fe43953`, Intel Core i7-8700B
+  and AMD EPYC 7763, each `VERDICT rule: 108 of 108 rows agree (controls 36/36)`, the plant exactly one disagreement.
+- VEX.128 and VEX.256 (`mk_vexsiln_rows.py`, `vexsiln_ops.S`, D361's probe): hwprobe 46552565432 at `5ebcf4e`, AMD EPYC 9V74
+  and Intel Core i7-8700B, each `rows 561 disagreements 0`. The plant reds exactly `vpminub256_r_p0`, the upper-half plant
+  exactly `vpminub128_r_edge0`, and the bad-op refuses. Rosetta has no AVX here, so the runners are the only readers.
+- The VEX generator's SDM derivation equals clang's bytes at all 44 forms (`--selftest`).
+
+**Prediction 3 HELD as row reach** (each count is rows on which the arm disagrees):
+- xmm (`--set-d --reach`, 36 rows a mnemonic): (a) signedness flipped 28–32; (b) min and max swapped 30–34; (c) the wrong
+  lane width 26–30; (d) psign keeping DEST at SRC = 0: 14, 14, 6; (e) a saturating negation: 8, 8, 6; (f) the roles
+  swapped: 32, 28, 30.
+- mm (`--set-e --reach`, 36 rows a mnemonic): (a) 32, 32; (b) 34, 34; (c) 26, 24; psignw's (d) 6, (e) 2, (f) 28. The
+  saturating arm is the thinnest at 2 of 36.
+- VEX (`mk_vexsiln_rows.py --reach`, 561 rows): the wrapping arms (upper half kept 330, low lane only 225, operands swapped
+  130, aligned read 131). The swapped-operands arm cannot reach the eight commutative min/max kinds, so its count comes
+  from psign alone.
