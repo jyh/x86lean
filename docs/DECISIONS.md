@@ -27152,3 +27152,89 @@ then AMD EPYC 9V45 and Intel Core i7-8700B. On all four legs:
 - `demand_census --check` is CLEAN (352 mnemonics, sha 49f2cf4829f8ddc4).
 
 **Owed:** prediction 5 at K1 on katmai, after #222's, D411+D412's and D414's, on bench's word.
+
+## D416 — STATUS-paris row 89: the 151 MMX shifts by REGISTER or MEMORY count (D406's bucket), refereed by SILICON, in a table of their own: the census and gate design, predictions and price BEFORE any model work
+
+⚖️ Priced from the census at the D415 head `5f16b58` (`docs/DEMAND-CENSUS.md.json`, `miss_by_ext[m]["MMX shift, register/memory
+count (D406)"]` summed over the non-underscore columns): **151 = psrad 60 · psraw 48 · psrlq 22 · psllq 18 · pslld 2 · psrlw 1**,
+by column **x264 130 · ffmpeg 21**. D406 §0's objdump pass split the same population as register count 144 · memory count 7 (at
+`b1ce64e`; the census does not key by form, so that split is re-read at the census step as a control, not predicted here).
+
+### 1. THE REFEREE, AND WHY THE ROW SAID "DESIGN FIRST"
+- **x86isa.** D406 §1 read `inst-listing.lisp`: the NP register/memory-count forms (`0F D1-D3`, `E1-E2`, `F1-F3`) are wired to
+  no handler, although pshift.lisp DEFINES one (its macro at line 102, with `mmx-instruction-updates` at 188). That is a
+  catalogue reading, and a catalogue reading is a hypothesis (D330), so step (i) measures it by EXECUTION before the referee is
+  fixed. If x86isa refuses them, the processor referees them, as for D407's section.
+- **The model's members: all EIGHT kinds at both count forms** (psrlw psrld psrlq psraw psrad psllw pslld psllq; 16 forms),
+  although the demand names six. psllw and psrld cost no definition (the kind and the width are parameters), and modelling six
+  would leave a family modelled at some of its forms, which is D406's own lesson.
+- **The two guards that refuse this today, BY DESIGN.** The six mnemonics are `mmxTable` rows (differential, shape `mm,i`, D406).
+  A processor-refereed count form would be a SECOND referee for the same (mnemonic, `%mm`) pair, and both gates refuse exactly
+  that: `Tests.CoverageMmx.mmx_sil_rows_are_not_differential` (no `mmxSilTable` mnemonic is an `mmxTable` mnemonic), and
+  `model_mnemonics`' D407/D411 guard (*"two referees for one (mnemonic, %mm) pair. Refusing."*, rc 2). Both key a referee by
+  (mnemonic, register file). D406 found that key cannot see an operand FORM and gave the census a form key, the bucket
+  `MMX_SHIFT_COUNT`, which today maps to nothing (`to_roster` returns None).
+
+### 2. THE CLAIM, PER MEMBER: MMX(a, c) = low64 (vshiftApply op w (zext a) c), with c the WHOLE 64-bit source
+- The SDM's MMX operation reads COUNT from the full `mm/m64` source (`IF (COUNT > 15) THEN DEST[64:0] := 0` for the word
+  forms), exactly as the legacy XMM form reads `xmm/m128[63:0]`. `vshiftx` already computes its count as
+  `((getXmm src).setWidth 64).toNat`.
+- D406 §2's lane argument carries unchanged: lane i of the low 64 bits reads only lane i, and `vshiftLane`'s `cnt ≥ w` branch
+  (zero, or the sign fill for sra) applies alike at both widths. The only new content is the count's source: an MMX register or
+  an m64, 64 bits, with no alignment requirement (as `mmbinm`).
+- The destination is an MMX register write, so `setMm` applies the x87 touch (D402); the processor decides (prediction 3).
+
+### 3. THE FORK: where the count forms live, and how the census keys them
+- **(A) A population of its own** (D341's, D405 §1's and D405 §6's precedent). `X86.mmxShiftCountTable`, 8 rows, published in its
+  own COVERAGE.md section, `## MMX shifts by register or memory count, refereed by a processor (D416)`, AFTER D407's section and
+  BEFORE the VEX section (so D407's reader, which stops at the next heading, and `model_mnemonics`' pre-VEX reader both see it
+  where they already expect rows). The census reads the section with its own reader, and `to_roster` at the `MMX_SHIFT_COUNT`
+  bucket maps a member to its own roster name `mmc:<m>`, which joins the SILICON set. The bare name keeps the `mm,i` row and
+  stays differential. `roster_mnemonic` strips `mmc:` as it strips `mm:` (D411: keyed by an internal name, the residue moved
+  pairs from REFUSES to "not asked"). **Both existing guards stay exactly as they are**, because no new row is in D407's section.
+  The new section gets guards of its own: in Lean, each row's mnemonic is an `mmxTable` row with an `.mmshifti` vector (a count
+  form exists only beside its immediate form) and is not an `mmxSilTable` mnemonic; in the census, a section member that is not a
+  `_MMX_SHIFT_RE` mnemonic REFUSES, and a section with no rows REFUSES (D407's reader's rule).
+- **(B) Rows in `mmxSilTable` under their bare names.** The Lean equation would be widened to name six more overlaps, and the
+  census split would be keyed by bucket inside D411's split. D407's section would then hold two different kinds of overlap
+  (pmovmskb: the same mnemonic in another register file; the shifts: the same register file in another form), and the
+  `model_mnemonics` guard that refuses two referees for one (mnemonic, `%mm`) pair would have to be weakened to admit exactly
+  this case.
+- **REC and DEFAULT: (A).** One referee per row; every existing guard unweakened; reversible by deleting a table and a section.
+  It is built red-first, with arms on `report()`'s FIGURES, not on `to_roster` (D405 §4: an arm on the function missed the
+  figure). The fixture is `psrad %mm1,%mm0` beside `psrad $3,%mm0`: the first lands in silicon (as `mmc:psrad`), the second in
+  covered (as `psrad`). Two mutants must red it: the bucket rule removed (None again: silicon falls), and the map returning the
+  BARE name (the count forms read covered: an over-claim).
+
+### 4. PREDICTIONS
+1. **Execution:** all 16 forms REFUSE on x86isa at the pin under both CR4 arms (`oracle_availability`), beside an `mmshifti`
+   control that executes. A form that executes leaves this batch for a differential one.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the 16 forms, with counts below w, at w − 1,
+   at w, and above w only through bits 8-63; 0 disagreements. The processors are not named before the run.
+3. **The touch:** the processor applies the x87 touch (tags valid, TOP 0) after a count-form shift, register and memory, as after
+   every MMX register write, read by `hwprobe/mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags empty.
+4. **Arms, each must disagree on at least one row (`--reach`):** (a) the count read from its low 8 bits only (the immediate's
+   width), on rows whose count has a bit set in 8-63 and a low byte under w; (b) the count read from its low 32 bits only, on
+   rows with a bit set in 32-63; (c) the count masked to the lane (`cnt % w`) instead of saturating, on rows with w ≤ count < 2w;
+   (d) psra filling zeros, on a negative lane; (e) the source and destination swapped, on rows where they differ; (f) the touch
+   dropped, read by prediction 3's rows.
+5. **Census:** (a) with the table and section added and the bucket map still None, the census regenerates BYTE-IDENTICAL (the
+   readers ignore the new section); (b) with the map on: silicon **+151** exactly, **x264 130 · ffmpeg 21**, covered +0, total
+   +0, read by column from the JSON; `ext_covered["MMX (mm)"]` unchanged in every column (the 2,671 immediate forms stay
+   covered under their bare names). If covered moves, the split by bucket has misfiled, and that is the first finding.
+6. **Kernel cost:** two `Op` constructors (`mmshiftx`, `mmshiftm`, the MMX twins of `vshiftx`/`vshiftm`) cost X86.Syntax and every
+   `Op`-wide match. D410's one `Op` read +30 ms on X86.Syntax at K1 (1,010 → 1,040 against an allowance of 189), so two cost
+   about +60: the ms gate is predicted CLEAN there. `Tests.CoverageMmx` gains the new table's theorems over 8 rows and no
+   vectors, so no rows × vectors term (D406's K1). A′ is predicted CLEAN on every existing unit, and the NEW anchor unit
+   `Tests.AnchorsMmxSilG` refused at K1 as designed, then registered. If K1 refuses X86.Syntax, that is a design hint, not a
+   re-pricing: fold the two into one constructor over a register-or-memory source.
+
+### 5. PRICE
+About a day of work, then the K-cycle: (i) the 16 execution rows; (ii) the model: two constructors with their step arms, the
+encoder/decoder/renderer entries (each P2_FORMS `asm` must assemble to the `hx` that runs), `mmxShiftCountTable`, its
+COVERAGE.md section from the generator, and the theorems; (iii) the census: the section reader, the `mmc:` name, the guards, the
+selftest arms red-first, and the red probe's mutations; (iv) set G (`mk_mmxsil_rows.py --set-g`, rows from the SDM rule with
+counts chosen to reach every arm, and a plant) and the mmx87 rows, wired into hwprobe and run on the runner processors; (v) the
+anchor unit; (vi) the census; (vii) the K-cycle on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.
+Value: 151 instructions, which closes D406's bucket. The upstream half (an x86isa issue that pshift.lisp:102's handler is
+defined and never dispatched) is the Captain's hand, offered, never filed from here. The branch stacks on D415 (`5f16b58`).
