@@ -477,6 +477,9 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `movsldup` | x,x · x,m — legacy SSE3: dword j := src dword (j & ~1); YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D428) | T-exact | XED (trusted) | — | Vol. 2B MOVSLDUP |
 | `lddqu` | x,m — legacy SSE3, memory only: an unaligned 16-byte load, movdqu's value; YMM bits 255:128 PRESERVED · x86isa refuses it (D428) | T-exact | XED (trusted) | — | Vol. 2A LDDQU |
 | `vlddqu` | x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (32 bytes), memory only: an unaligned load · x86isa refuses it (D428) | T-exact | XED (trusted) | — | Vol. 2A LDDQU |
+| `vpblendvb` | x,x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429) | T-exact | XED (trusted) | — | Vol. 2C VPBLENDVB |
+| `vblendvps` | x,x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429) | T-exact | XED (trusted) | — | Vol. 2C VBLENDVPS |
+| `vblendvpd` | x,x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429) | T-exact | XED (trusted) | — | Vol. 2C VBLENDVPD |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
