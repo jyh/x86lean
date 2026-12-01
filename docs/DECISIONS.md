@@ -28160,3 +28160,72 @@ not move, so O88's records are not re-read.
   (`DIFF vpshufb256_r_p0`, `REFUSED x_vpshufb256_r`, `DIFF vpshufd128_i1b_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after the disk brake lifts and after D419-D422's model steps. The anchor units are generated from
   these rows.
+
+## D424 — STATUS-paris row 111: D423's part B (vpermq, vpblendd, vpblendw; 2,277 instructions), NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** D423 §0 ranks these second, fourth and twentieth among the representable residue at `113cc61`. D423 §6
+priced them. Unlike part A, none has a 128-bit function in the model: vpermq moves quadwords ACROSS lanes, and vpblendd's
+VEX.256 immediate selects eight dwords with one byte. Step (i) is already discharged: D423 §7 asked all seven of their
+VEX forms by execution, and every one refused under both CR4 arms.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **vpermq** (VEX.256.66.0F3A.W1 00 /r ib, VEX.vvvv = 1111b): `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`, i = 0..3. Each output
+  quadword may come from either lane. SRC is a ymm register or m256, with no alignment. There is no VEX.128 form (SDM
+  Vol. 2C VPERMQ).
+- **vpblendd** (VEX.{128,256}.66.0F3A.W0 02 /r ib): `DEST.d[i] := imm8[i] ? SRC2.d[i] : SRC1.d[i]`, i = 0..3 at VEX.128
+  (imm8[7:4] ignored, DEST[255:128] zeroed) and i = 0..7 at VEX.256. One immediate covers both lanes: the high lane reads
+  imm8[7:4].
+- **vpblendw** (VEX.{128,256}.66.0F3A.WIG 0E /r ib): `DEST.w[i] := imm8[i mod 8] ? SRC2.w[i] : SRC1.w[i]`. At VEX.256 the
+  immediate is REPEATED in each lane. At VEX.128, DEST[255:128] is zeroed.
+- **Not in this batch:** vpermpd (VEX.256.66.0F3A.W1 01, 54 in ffmpeg). It has the same bit function as vpermq, and it
+  waits for a row of its own.
+
+### 2. THE REFEREE
+- **x86isa:** D423 §7. The seven VEX forms (vpermq register and m256; vpblendd at VEX.128, VEX.256 and VEX.256 m256;
+  vpblendw at VEX.128 and VEX.256) REFUSE under both CR4 arms. Every listing entry's semantic field is NIL.
+- **Silicon:** set V, in D423's set-U frame. vpermq and the blends take an imm8, so there is one function per (form,
+  length, imm8), with register and memory rows. Each row is derived twice, and there is an anchor unit.
+
+### 3. THE FORKS
+- **FORK 1, vpermq:**
+  - (A) `VexOp.vexpermq (dst src : XmmReg) (sel : BitVec 8)` and `vexpermqm (dst : XmmReg) (ea : Ea) (sel : BitVec 8)`:
+    two constructors, 975 instances.
+  - (B) Register only: one constructor, 846 instances.
+  - **REC and DEFAULT: (A).** The memory twin buys 129 for one constructor.
+- **FORK 2, the blends:**
+  - (A) A `VBlendKind` (.d .w), with `VexOp.vexblend (k) (dst src1 src : XmmReg) (sel : BitVec 8)` and `vexblend256`,
+    register only. One 128-bit function, `vblendApply k a b sel`. The VEX.256 arm passes `sel` to the low lane, and to
+    the high lane `sel >>> 4` for .d or `sel` for .w. Two constructors, 1,196 instances.
+  - (B) As (A), plus the memory twins: four constructors, 106 more instances.
+  - **REC and DEFAULT: (A).** By D423 fork 2's measure, two more constructors for 106 instances are not paid now. They
+    are priced again when the residue's top is memory-only, and the 106 stay in `silicon_mem − silicon_mem_modelled`.
+- **The decision the kernel cost reads:** four `VexOp` constructors on row 79's dimension, and one two-valued enum.
+
+### 4. PREDICTIONS
+1. **Execution:** HELD in advance by D423 §7. No form of this batch executes on x86isa.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set V. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM3[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpblendd's high lane reading imm8[3:0] (vpblendw's repeat);
+   - (d) vpblendw's high lane reading imm8 >> 4 (vpblendd's rule);
+   - (e) vpermq selecting within each lane (`SRC.q[2·lane + imm8 bit]`);
+   - (f) vpermq's 2-bit fields read in reverse order;
+   - (g) the blend's select inverted (imm8 bit 1 takes SRC1);
+   - (h) the memory operand read from the aligned address.
+   Set V's imm8 values must cover each case, or the arm cannot fire.
+4. **Census:** silicon **+2,277 exactly**, covered +0, total +0. Kernel column +0 (none of the three is in it).
+   - By column: dav1d 1,738 · ffmpeg 320 · x264 145 · vpx 74.
+   - By extension: ymm 2,091 · VEX.128 186.
+   - By mnemonic: vpermq 975 · vpblendd 868 · vpblendw 434.
+   - The AVX-512 forms stay in the residue (vpermq 354).
+   - `silicon_mem` +235 (vpermq 129 · vpblendd 86 · vpblendw 20). `silicon_mem_modelled` +129 (vpermq's only).
+   - A delta against the census at the commit before D424's model step.
+5. **Kernel cost:** four `VexOp` constructors and one enum. `step` gains four arms, so O88's step-keyed records are
+   re-read at K1. The new anchor units are refused at K1 by design.
+
+### 5. PRICE
+- Set V: about 2 h, one generator in set U's frame, plus one hwprobe run.
+- The model: about 3 h (two new functions and their lemmas, four constructors, the gates, three `siliconTable` rows).
+  The anchor units: about 1 h. The census: about 30 min.
+- It rides the disk brake after D423's model step. The branch stacks on D423's tip (`f6b8daa`).
