@@ -578,6 +578,8 @@ SILICON_PATHS = (
     ("mk_vexsilaa_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D430: set AB, part A (`x_vps{r,l}ldq256_*`, `x_vbroadcasts{s,d}*`, `x_pblendw128_*`, `x_vblendps*`).
     ("mk_vexsilab_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D431: set AC, part B (`x_vperm{d,ps}256_*`, `x_vpermilps*`, `x_vpackusdw*`, `x_packusdw128_*`).
+    ("mk_vexsilac_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
