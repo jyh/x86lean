@@ -1066,9 +1066,11 @@ jobs:
           test "$rc" = 0
           grep -E '^VERDICT (rule|x86isa) ' mmx87.out
           # ⭐ D410: EMMS judged with TOP (from P7: every tag empty AND TOP 0, silicon's reading at run 46404610508). The line is
-          # REPORTED, not assumed; the two plants (emms as a touching movq; as ffree st(0), tags empty but TOP KEPT at 7) must each
-          # read DIFF, or the judgement cannot fail.
+          # printed, then GATED: the model writes fpTop := 0, so a runner reading DIFF here (TOP kept, or tags not emptied)
+          # disagrees with the model, and this step reds (paper's read of #223, LOW-2). The two plants (emms as a touching movq;
+          # as ffree st(0), tags empty but TOP KEPT at 7) must each read DIFF, or the judgement cannot fail.
           grep -E '^(RULE|DIFF) emms_j7 ' mmx87.out
+          grep -q '^RULE emms_j7 ' mmx87.out
           gcc -O0 -Wall -DPLANT_EMMS_TOUCH -o mmx87_probe_et mmx87_probe.c
           gcc -O0 -Wall -DPLANT_EMMS_TOPKEPT -o mmx87_probe_e0 mmx87_probe.c
           set +e
