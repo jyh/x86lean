@@ -27818,3 +27818,64 @@ rule, and its demand prices no model work.
 - §4.3 (e), VEX.128 upper half unzeroed, is set R's arm (a). (f), phaddd at word width, is set F's.
 - **Owed, behind the helm's disk brake:** the model (two kinds, the gates, four `siliconTable` rows), the anchor units,
   the census and the K1.
+
+## D421 — STATUS-paris row 106, part C: the NON-TEMPORAL STORES movntdq and movntps at legacy XMM, VEX.128 and VEX.256 (932 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Row 106's last part (movntdq 741 at xmm). Its siblings take the same store with another mnemonic and the
+same alignment rule: movntps 99 at xmm, vmovntdq 74 (ymm 66 · VEX.128 8) and vmovntps 18 (ymm 14 · VEX.128 4). Together
+that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in the residue.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Six forms, every one a STORE (ModRM.mod ≠ 11; a register form is #UD):**
+  - `movntdq m128, xmm` (66 0F E7 /r) and `movntps m128, xmm` (NP 0F 2B /r);
+  - `vmovntdq` and `vmovntps` at VEX.128 (m128) and VEX.256 (m256) (VEX.66.0F E7, VEX.0F 2B).
+- **The rule (SDM Vol. 2B MOVNTDQ, MOVNTPS):** the 16 (32) bytes of SRC are written at the address. The non-temporal hint
+  and its weak ordering have no architectural effect in this model's single-threaded state (`movnti`'s and `movntq`'s
+  reading). The address must be aligned to 16 (32) bytes, else #GP(0) (exception type 1). Nothing else changes.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** (`inst-listing.lisp` at the pin): MOVNTDQ (66 0F E7), MOVNTPS (NP 0F 2B) and MOVNTPD (66 0F 2B)
+  read `'NIL`; VMOVNTDQ and VMOVNTPS read `NIL` at VEX.128 and VEX.256. The control is MOVNTI, recorded `refuses` by
+  execution in `oracle_availability`, with a plain `mov` store at the same address executing. Step (i) asks all six by
+  execution.
+- **Silicon:** a store probe with an EXPECTED BUFFER: D371's `vexsilf_probe.c`, the path D376's `movntdqa` and D415's
+  stores used. A new set (S), each row derived twice. The rows store at aligned offsets only (an unaligned row would fault
+  the probe), and the alignment fault is the model's existing `aligned` rule.
+
+### 3. THE FORK: a store-only `VMovKind`, or a constructor of its own
+- **(A) Two `VMovKind`s, `ntdq` and `ntps`, aligned, STORE-ONLY.** The legacy and VEX forms ride `vstore`, `vexstore` and
+  `vexstore256`, which exist. A gate refuses the kinds wherever an encoding has no such form (`vmov`, `vload`, `vexmov`,
+  `vexload`, `vexload256`), as `xmmTaken` refuses a kind at %xmm. That adds no `Op` or `VexOp` constructor, and two
+  constructors to an enum that `VMovKind.all` and its partition theorems already range over.
+- **(B) Constructors of their own**, D376's `vloadnt` precedent ("a kind would make those spellable"): `Op.vstorent` and
+  `VexOp.vexstorent`/`…256`. That is three constructors in the two types whose constructors are X86.Syntax's expensive
+  dimension (row 79).
+- **REC and DEFAULT: (A).** The spellability (B) avoids is answered by a refusing gate, the shape D409 already uses for
+  kinds. A partition theorem over `VMovKind.all` must then say which kinds are store-only: the claim is made about the
+  type, as batch 35 requires. Reversible: drop the two kinds.
+
+### 4. PREDICTIONS
+1. **Execution:** the six forms REFUSE on ACL2 x86isa at the pin under both CR4 arms. Controls: `movl %ecx, (%rbx)` and
+   `movdqa %xmm0, (%rbx)` execute (the latter under CR4_ON); `vmovdqa %ymm0, (%rbx)` executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row: the buffer, all four registers'
+   256 bits, and the flags. The VEX.128 store writes 16 bytes and the VEX.256 store 32, and nothing else in the buffer
+   moves.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) VEX.256 storing 16 bytes; (b) the store's bytes
+   reversed; (c) the destination register's (or source's) upper half written to memory at VEX.128; (d) one byte past the
+   operand written (an off-by-one length). The rows' buffers are random outside the operand, so (c) and (d) are read.
+4. **Census:** silicon **+932** exactly, covered +0, total +0.
+   - By column: vlc-video_chroma 690 · glibc 164 · x264 78. By mnemonic: movntdq 741 · movntps 99 · vmovntdq 74 ·
+     vmovntps 18.
+   - `silicon_mem` and `silicon_mem_modelled` both rise by 932, since every member is a memory form and set S runs each.
+   - Kernel column +0.
+5. **Kernel cost:** two `VMovKind` constructors (X86.Syntax and every `decide` over `VMovKind.all`), and no `Op`/`VexOp`
+   constructor. X86.Syntax within its allowance, A′ CLEAN elsewhere, the new anchor unit refused at K1 by design.
+   `step`'s body moves only if the gate is placed in it. The gate is placed in `illegalOperands` (outside `step`), so
+   O88's records are not re-read. If it cannot be placed there, the PR re-reads them, and this line says which happened.
+
+### 5. PRICE
+- Step (i): 30 min.
+- Set S with its arms: about 2 h, one hwprobe run.
+- The model (two kinds, the gate, four `siliconTable` rows, the partition theorem): about 2 h. The anchor unit and
+  census: about 1.5 h.
+- One K1 on katmai after D420's. The model step waits on the helm's disk brake. The branch stacks on D420's tip.
