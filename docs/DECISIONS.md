@@ -28442,3 +28442,79 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
 - **The second draw is AMD** (run 46684337207, workflow_dispatch, same commit): `rows 72 disagreements 0` on an AMD EPYC
   9V45 and again on the i7-8700B, plants as designed. Set X has now agreed with three processors, both vendors.
 - **Owed:** the model, after D425's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+## D427 — STATUS-paris row 114: the EXTENSION MOVES PMOVZX/PMOVSX at legacy xmm, VEX.128 and VEX.256 (1,920 instructions), NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are next by D423 §0's rank after D426: vpmovzxbw 6th (770), then pmovsxbw 308, vpmovsxbw 285,
+vpmovzxwd 232, pmovzxbw 114 and nine smaller members. None is in the model. The family is one function of three
+parameters (signedness, source width, destination width), so it is priced as one batch.
+- **Re-derived at `113cc61`** from the census (userland only, both keys) and from the disassembly. Every mnemonic's
+  bucket total matches. The total is 1,920:
+  - legacy xmm 542: pmovsxbw 308 · pmovzxbw 114 · pmovzxdq 58 · pmovzxwd 47 · pmovsxwd 10 · pmovsxdq 4 · pmovsxwq 1;
+  - VEX.128 249 and ymm 1,129: vpmovzxbw 770 · vpmovsxbw 285 · vpmovzxwd 232 · vpmovsxwd 59 · vpmovzxdq 16 · vpmovzxbd
+    14 · vpmovzxwq 2.
+  - Memory carries 829 (43 %): 81 legacy and 748 VEX, of which vpmovzxbw ymm alone has 548.
+  - By column: ffmpeg 729 · dav1d 632 · vpx 455 · x264 90 · coreutils 14. The kernel column holds none, and 252 AVX-512
+    forms stay in the residue.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **PMOVZX / PMOVSX** (66 0F38 30-35 / 20-25 /r) and **VPMOVZX / VPMOVSX** (VEX.{128,256}.66.0F38.WIG, the same opcodes,
+  VEX.vvvv = 1111b).
+  - For a source element width f and a destination width t (bw bd bq wd wq dq): DEST element i := the source's element
+    i, zero- or sign-extended from f to t bits.
+  - There are 128/t elements at legacy and VEX.128, and 256/t at VEX.256. The source is the LOW (elements × f) bits of
+    an xmm register, or exactly that many bytes at `ea`, with no alignment check.
+  - VEX.128 zeroes DEST[255:128]. Legacy keeps it.
+- ⚠️ **VEX.256 is NOT per-lane.** `vpmovzxbw ymm, xmm/m128` widens all sixteen source bytes, so DEST's high lane comes
+  from source bytes 8-15. `vexbin256`'s lane rule (the same 128-bit function on each half) is wrong here, and is a named
+  arm below.
+- The model takes all twelve kinds, three of which have no demand here (zx bq, sx bd, sx bq): the function is
+  parametric, so they cost nothing extra.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (control: `PADDD` → `X86-PADDB/PADDW/PADDD/PADDQ-SSE`). PMOVZXBW
+  and PMOVSXBW have a NIL semantic field at legacy as well as VEX, and so does VPMOVZXBW at both VEX lengths. Step (i)
+  asks every (kind, encoding) by execution: a member that executes leaves for a differential batch.
+- **Silicon:** set Y. For the legacy forms that is D371's or set E's legacy-SSE frame, where step (c) names which; for
+  the VEX forms, D423's set-U frame. Register and memory rows, each derived twice, with an anchor unit per frame.
+
+### 3. THE FORK
+- One function, `vpmovxApply (sx : Bool) (k : PmovKind) (src : BitVec 128) : BitVec 256`, with `PmovKind` = bw bd bq
+  wd wq dq. Every encoding reads its low half or all of it.
+- (A) Six constructors: `Op.pmovx`/`Op.pmovxm` (legacy register, memory), and `VexOp.vexpmovx`, `vexpmovx256`,
+  `vexpmovxm`, `vexpmovxm256`. That is every other VEX family's 128/256 split.
+- (B) Four constructors: the VEX ones carry a length field. No VEX family does, and D423's fork 2 declined it for that
+  reason.
+- (C) Register only (three constructors). That leaves 829 instances, 43 %.
+- **REC and DEFAULT: (A).** Six constructors for 1,920 is 320 each, against D423 part A's 1,630 and D424's 570.
+
+### 4. PREDICTIONS
+1. **Execution:** every (kind, encoding) form refuses on ACL2 x86isa at the pin under both CR4 arms. That is the twelve
+   kinds at legacy register and memory, and at VEX.128 and VEX.256 register and memory.
+   - Controls: `movl %ecx, (%rbx)` executes; `paddd %xmm1, %xmm0` executes under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0`
+     executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set Y. 0 disagreements. Each
+   referee run must draw both vendors, or the record says which ran (D426 §7's lesson).
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) legacy zeroing DEST[255:128] (the VEX rule);
+   - (c) VEX.256 per-lane (`vexbin256`'s rule, both halves from source bytes 0-7);
+   - (d) signedness swapped;
+   - (e) the source read at the destination width (no extension);
+   - (f) the memory operand read as 16 bytes regardless of kind (source bytes beyond the operand used);
+   - (g) the memory operand read from the aligned address.
+   The rows' source elements must have their top bits both set and clear, so (d) is reachable.
+4. **Census:** silicon **+1,920 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 729 · dav1d 632 · vpx 455 · x264 90 · coreutils 14.
+   - By extension: ymm 1,129 · SSE-legacy 542 · VEX.128 249. By mnemonic: as in the list above.
+   - `silicon_mem` and `silicon_mem_modelled` +829 each.
+   - A delta against the census at the commit before D427's model step.
+5. **Kernel cost:** six constructors on row 79's dimension and one six-valued enum: the largest single addition in this
+   wave. `step` gains six arms, so O88's step-keyed records are re-read at K1. The new anchor units are refused at K1 by
+   design.
+
+### 5. PRICE
+- Step (i): 30 min, with 72 forms (twelve kinds × six encodings) in one ACL2 run. Set Y: about 3 h, for two frames, plus one hwprobe run per frame.
+- The model: about 3 h (the function and its lemmas, six constructors, the gates, 24 `siliconTable` rows: twelve legacy and twelve VEX mnemonics). The
+  anchor units: about 1.5 h. The census: about 30 min.
+- It rides the disk brake after D426's model step. The branch stacks on D426's tip (`90a9095`).
