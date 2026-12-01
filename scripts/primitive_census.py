@@ -564,6 +564,8 @@ SILICON_PATHS = (
     ("mk_vexsils_rows.py", "vexsilf_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D423: set U, vpshufb ymm and the VEX 0F 70 group (`x_vpshufb256_{r,m}`, `x_vpshuf{d,hw,lw}{128,256}_i..`).
     ("mk_vexsilu_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D424: set V, vpermq and the VEX blends (`x_vpermq256_{i,m}..`, `x_vpblend{d,w}{128,256}_i..`).
+    ("mk_vexsilv_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
