@@ -28723,3 +28723,9 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
 - Step (i): 20 min. Set AA: about 1.5 h, plus one hwprobe run.
 - The model: about 2 h. The anchor unit: about 1 h. The census: about 30 min.
 - It rides the disk brake after D428's model step. The branch stacks on D428's tip (`5ad4d09`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:3xZ)
+- **12 of 12 REFUSE under both CR4 arms:** vpblendvb, vblendvps and vblendvpd at VEX.128 and VEX.256, register and
+  `(%rbx)` (`c4e3{71,75}{4c,4a,4b}{da,1b}30`; mask YMM3).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON.
