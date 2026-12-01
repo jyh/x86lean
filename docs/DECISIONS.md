@@ -27709,3 +27709,75 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
   rows do).
 - **Waiting on the helm's disk brake:** the model (five names in `xmmTaken`, five `siliconTable` rows), the anchor unit
   `Tests.AnchorsSimdE`, the census and the K1. Each needs a local Lean build.
+
+## D420 — STATUS-paris row 106, part B: PHADDW and PHADDD at legacy XMM, VEX.128 and VEX.256 (1,445 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Row 106's part B (phaddw 362 · phaddd 497 at xmm). Their VEX twins are the same function per 128-bit lane,
+so they join it: vphaddd 336 · vphaddw 250. Together that is 1,445. phaddsw (4) is not taken: it has its own saturating
+rule, and its demand prices no model work.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Twelve forms:** {phaddw, phaddd} × {legacy `xmm, xmm` and `m128, xmm` (66 0F 38 01/02); VEX.128 and VEX.256 with
+  a register or memory SRC2 (VEX.66.0F38 01/02, VEX.vvvv = SRC1)}.
+- **The rule (SDM Vol. 2B PHADDW/PHADDD), per 128-bit lane, wrapping (no saturation):**
+  - PHADDW: DEST words 0-3 := A0+A1, A2+A3, A4+A5, A6+A7 (A = DEST at legacy, SRC1 at VEX); words 4-7 := the same pairs
+    of SRC (SRC2).
+  - PHADDD: DEST dwords 0-1 := A0+A1, A2+A3; dwords 2-3 := B0+B1, B2+B3.
+  - VEX.128 zeroes DEST[255:128]. VEX.256 applies the rule to each 128-bit lane, the high lane's pairs from the
+    sources' high lanes. A legacy m128 must be 16-aligned (#GP); a VEX m128/m256 need not be.
+- The MMX forms (NP 0F 38 01/02) have no demand and are not taken (`mmxTaken` stays false for both kinds).
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** (`inst-listing.lisp` at the pin): PHADDW and PHADDD at 0F 38 01/02 read `'NIL` at NP (MMX)
+  and at 66 (xmm), and VPHADDW/VPHADDD read `NIL` at VEX.128 and VEX.256.
+  - Control: the same file's VPADDD row names its function (D417 §2's control, the parser unchanged).
+  - A listing NIL is a hypothesis, so step (i) asks by execution: the legacy register and m128 forms and the four VEX
+    register forms.
+- **Silicon:**
+  - legacy: `mk_simda_rows.py --set-f`, set E's shape, with a byte-list textbook;
+  - VEX: a new VEX file in D414's shape, D361's probe, register and memory, each row derived twice. It is named set R,
+    because D417 already used "set q" for its m128 forms.
+  - Anchor units pin every row.
+
+### 3. THE FORK: two `VBinKind`s, or one parametric kind
+- **(A) Two kinds, `haddw` and `haddd`**, as D414's eleven were added. Each is an arm of `vbinApply`, a name in
+  `xmmTaken`, `vexSilTaken` and `vexSilMemTaken`, and a printer case. The VEX forms then ride `vexbin`/`vexbin256` and
+  their memory twins, whose per-lane rule is already this rule's.
+- **(B) One kind `hadd (w : …)`**: one constructor, but every `decide` over the kinds then ranges over a parameter, and no
+  kind so far carries one.
+- **REC and DEFAULT: (A).** X86.Syntax's cost dimension is constructors of `Op`, and `VBinKind` is an enum: D414's eleven
+  cost it inside its allowance (D414 §3 pred 5). Two more follow that precedent, and the decision is reversible.
+
+### 4. PREDICTIONS
+1. **Execution:** the four legacy forms and the four VEX register forms REFUSE on ACL2 x86isa at the pin under both CR4
+   arms. Controls: mov executes; `paddd (%rbx), %xmm0` executes under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0` executes under
+   CR4_ON. A member that executes leaves for a differential batch.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the twelve forms. Each leg's vendor is
+   read from its model name.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) saturating sums (phaddsw's rule);
+   - (b) the sources' halves swapped (SRC's pairs low);
+   - (c) adjacent pairs taken across the 64-bit boundary (A3+A4 for word 2);
+   - (d) at VEX.256, the two lanes read as one 256-bit vector (the low result lane from both of SRC1's lanes);
+   - (e) VEX.128 leaving bits 255:128 unzeroed;
+   - (f) phaddd summed at word width.
+   The rows carry carries out of every element, so (a) is reached at both signs.
+4. **Census:** silicon **+1,445** exactly, covered +0, total +0.
+   - By column: dav1d 1,296 · vpx 78 · x264 63 · ffmpeg 8.
+   - By extension: xmm 859 · ymm 522 · VEX.128 64. Kernel column +0.
+   - phaddsw's 4 stay in the residue. The AVX-512 forms are not counted (none is in the census's miss for these).
+   - `silicon_mem` moves by the twelve forms' memory instances, measured at the build, and `silicon_mem_modelled` rises by
+     the same, because both sets carry memory forms.
+5. **Kernel cost:** two `VBinKind` constructors (X86.Syntax, and every `decide` over the kinds). D414's eleven are the
+   precedent. Predicted: X86.Syntax within its allowance, A′ CLEAN on every existing unit, the new anchor units refused at
+   K1 by design and registered.
+   - `step`'s body does not move: the kinds route through existing constructors. So O88's step-keyed records are NOT
+     re-read.
+
+### 5. PRICE
+- Step (i): 30 min (ACL2, no Lean).
+- Sets F and R with their arms: about 2 h, then one hwprobe run.
+- The model, two kinds and four `siliconTable` rows: about 1 h. The anchor units and census: about 1.5 h.
+- One K1 on katmai, queued after D419's.
+- ⚠️ The model step needs a local Lean build, held by the helm's disk brake (bus @118,225,162) below 25 GiB. The branch
+  stacks on D419's tip (`811a296`).
