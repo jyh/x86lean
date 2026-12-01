@@ -28330,3 +28330,13 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
 - The model: about 2 h (the widening and rename, `bcast`, the new constructor, the gates, five `siliconTable` rows). The
   anchor unit: about 1 h. The census: about 30 min.
 - It rides the disk brake after D424's model step. The branch stacks on D424's tip (`348fb57`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~15:4xZ)
+- **14 of 14 REFUSE under both CR4 arms:**
+  - vpbroadcastb, w and q at VEX.128 and VEX.256, from a register and from `(%rbx)` (`c4e279..`/`c4e27d..`, opcodes 78, 79
+    and 59, ModRM `da`/`1b`);
+  - vbroadcasti128 (`c4e27d5a1b`) and vbroadcastf128 (`c4e27d1a1b`).
+- **Controls, in the same run:** `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON, so the VEX.256 path is live. `vpbroadcastd %xmm2, %ymm3` (the modelled sibling)
+  refuses under both.
+- The bytes came from clang through `encode_forms`, and the driver is a scratch script over `measure_cr4`, as for D423 §7.
