@@ -51,7 +51,7 @@ def instr(mn, L, shape, bs):
     n = len(bytearray.fromhex(bs))
     w = "" if L == 128 else "256"
     if mn in SZ:
-        op = (".vexbcast%s .%s .x3 .x2" % (w, SZ[mn]) if shape == "r" else ".vexbcastm%s .%s .x3 %s" % (w, SZ[mn], EA))
+        op = (".vexbcast%s false .%s .x3 .x2" % (w, SZ[mn]) if shape == "r" else ".vexbcastm%s false .%s .x3 %s" % (w, SZ[mn], EA))
     elif mn in ("vbroadcasti128", "vbroadcastf128"):
         if L != 256 or shape != "m":
             raise SystemExit("mk_vexsilw_anchors: %s is VEX.256 and memory only" % mn)

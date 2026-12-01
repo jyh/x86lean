@@ -783,20 +783,22 @@ def VShufKind.mnemonic : VShufKind → String
 
 /-- ⭐ D424 — the element width of the AVX2 immediate blends (D424 §3 fork 2 (A)): `d`, VPBLENDD (VEX.66.0F3A.W0 02 /r ib,
 32-bit elements, one imm8 bit per dword ACROSS BOTH LANES, so the high lane reads imm8[7:4]); `w`, VPBLENDW (VEX.66.0F3A
-0E /r ib, 16-bit elements, the imm8 REPEATED in each lane). VEX only: the model has no legacy PBLENDW. -/
+0E /r ib, 16-bit elements, the imm8 REPEATED in each lane); since D430 (§3 F4 (A)), `ps`, VBLENDPS (VEX.66.0F3A.WIG 0C /r
+ib), VPBLENDD's bit function under the FP spelling. The legacy PBLENDW is `Op.pblendw` (D430 F3 (A)), at `.w`'s function. -/
 inductive VBlendKind where
-  | d | w
+  | d | w | ps
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The VEX spelling (there is no legacy `pblendd`, so the kind names the VEX mnemonic itself). -/
 def VBlendKind.mnemonic : VBlendKind → String
-  | .d => "vpblendd" | .w => "vpblendw"
+  | .d => "vpblendd" | .w => "vpblendw" | .ps => "vblendps"
 
 /-- ⭐ D424 — the imm8 the HIGH lane of a VEX.256 blend reads: VPBLENDD's dwords 7:4 take imm8[7:4]; VPBLENDW repeats the
 same imm8 (SDM Vol. 2C VPBLENDD; Vol. 2B PBLENDW, the VEX.256 pseudo-code). D424 wrong rules (c) and (d) swap these. -/
 def VBlendKind.hiSel : VBlendKind → BitVec 8 → BitVec 8
   | .d, sel => sel >>> 4
   | .w, sel => sel
+  | .ps, sel => sel >>> 4
 
 /-- ⭐ D427 — the (source, destination) element widths of PMOVZX/PMOVSX (SDM Vol. 2B, D427 §3): `bw` byte to word, `bd`
 byte to dword, `bq` byte to quadword, `wd` word to dword, `wq` word to quadword, `dq` dword to quadword. All twelve
@@ -1421,6 +1423,10 @@ inductive VexOp where
   /-- ⭐ V4 (D342) — VPSLLDQ / VPSRLDQ (VEX.128 66 0F 73 /7 ib, /3 ib): `dst` is VEX.vvvv and `src`
   the ModRM.rm register; `vshiftdqApply`'s value, through `setXmmVex128`. -/
   | vexshiftdq (left : Bool) (dst src : XmmReg) (cnt : BitVec 8)
+  /-- ⭐ D430 (§3 F1 (A)) — VPSLLDQ / VPSRLDQ at VEX.256 (VEX.256.66.0F.WIG 73 /7 ib, /3 ib): `dst` is VEX.vvvv and `src`
+  the ModRM.rm register; `vshiftdqApply` on EACH 128-bit lane with the ONE imm8, through `setYmm` (no byte crosses a lane;
+  D430 wrong rule (c) shifts all 256 bits). Silicon-refereed (x86isa refuses both, D430 §6). -/
+  | vexshiftdq256 (left : Bool) (dst src : XmmReg) (cnt : BitVec 8)
   /-- ⭐⭐⭐ V6 (D344) — THE VEX.256 TWIN OF A REGISTER MOVE: all 256 bits of `src`'s YMM
   register to `dst`'s, through `setYmm` (both halves WRITTEN).  Register forms only. -/
   | vexmov256 (k : VMovKind) (dst src : XmmReg)
@@ -1520,11 +1526,14 @@ inductive VexOp where
   /-- ⭐⭐ V8c (D350), widened by `Size` in D425 (§3 fork 1 (A), D417's `VShiftOp` precedent) — VPBROADCASTB/W/D/Q
   (VEX 66 0F38 78 / 79 / 58 / 59 /r, VEX.vvvv = 1111b): every `sz` element of `dst` := the source's LOW `sz` element,
   from an xmm register or from the `sz.bytes` bytes at `ea` (no alignment check). VEX.128 zeroes bits 255:128; VEX.256
-  fills both lanes. `bcast sz` is the 128-bit lane. Silicon-refereed (D350 for `.d`, D425 for `.b` `.w` `.q`). -/
-  | vexbcast (sz : Size) (dst src : XmmReg)
-  | vexbcast256 (sz : Size) (dst src : XmmReg)
-  | vexbcastm (sz : Size) (dst : XmmReg) (ea : Ea)
-  | vexbcastm256 (sz : Size) (dst : XmmReg) (ea : Ea)
+  fills both lanes. `bcast sz` is the 128-bit lane. Silicon-refereed (D350 for `.d`, D425 for `.b` `.w` `.q`).
+  Widened by `fp` in D430 (§3 F2 (A), `vexbcast128m`'s precedent): VBROADCASTSS (VEX 66 0F38 18, `fp` at `.d`) and
+  VBROADCASTSD (VEX.256 66 0F38 19, `fp` at `.q`) are VPBROADCASTD's / VPBROADCASTQ's bit function under the FP spelling,
+  so `fp` is read only by the mnemonic. No encoding gives `fp` at `.b` or `.w`, or VBROADCASTSD at VEX.128. -/
+  | vexbcast (fp : Bool) (sz : Size) (dst src : XmmReg)
+  | vexbcast256 (fp : Bool) (sz : Size) (dst src : XmmReg)
+  | vexbcastm (fp : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
+  | vexbcastm256 (fp : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
   /-- ⭐ D425 — VBROADCASTI128 / VBROADCASTF128 (VEX.256.66.0F38.W0 5A / 1A /r, memory only; VEX.L = 0 is #UD): both
   128-bit lanes of `dst` := the 16 bytes at `ea`, no alignment check. One bit function at two opcodes; `fp` (the F
   spelling) is read only by the mnemonic, `vexins128`'s reason. Silicon-refereed (x86isa refuses both, D425 §6). -/
@@ -1620,7 +1629,7 @@ def VexOp.operands : VexOp → List Operand
   -- V3: the VEX.128 register twins name no address.
   | .vexmov .. | .vexddup .. | .vexbin .. => []
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => [.mem ea]
-  | .vexbcastm _ _ ea | .vexbcastm256 _ _ ea | .vexbcast128m _ _ ea => [.mem ea]
+  | .vexbcastm _ _ _ ea | .vexbcastm256 _ _ _ ea | .vexbcast128m _ _ ea => [.mem ea]
   | .vexbcast .. | .vexbcast256 .. => []
   -- V9b (D354): the move memory forms name their one address.
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => [.mem ea]
@@ -1645,7 +1654,7 @@ def VexOp.operands : VexOp → List Operand
   | .vexabsm _ _ ea | .vexabsm256 _ _ ea => [.mem ea]
   | .vexabs .. | .vexabs256 .. => []
   | .vexins128 .. | .vexext128 .. => []
-  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => []
+  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => []
   -- V6: the VEX.256 register twins name no address.
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
@@ -1674,7 +1683,7 @@ def VexOp.operands : VexOp → List Operand
 def VexOp.anyLocked : VexOp → Bool
   | .vexmov .. | .vexddup .. | .vexbin .. => false
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => ea.lock
-  | .vexbcastm _ _ ea | .vexbcastm256 _ _ ea | .vexbcast128m _ _ ea => ea.lock
+  | .vexbcastm _ _ _ ea | .vexbcastm256 _ _ _ ea | .vexbcast128m _ _ ea => ea.lock
   | .vexbcast .. | .vexbcast256 .. => false
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => ea.lock
   | .vexddupm _ ea | .vexddupm256 _ ea => ea.lock
@@ -1692,7 +1701,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexabsm _ _ ea | .vexabsm256 _ _ ea => ea.lock
   | .vexabs .. | .vexabs256 .. => false
   | .vexins128 .. | .vexext128 .. => false
-  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
+  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
   | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
   | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => ea.lock
@@ -1716,8 +1725,11 @@ def VexOp.mnemonic : VexOp → String
   | .vexddup .. | .vexddup256 .. | .vexddupm .. | .vexddupm256 .. => "vmovddup"
   | .vexbin k .. | .vexbinm k .. | .vexbin256 k .. | .vexbinm256 k .. => "v" ++ k.mnemonic
   -- D425: the element width chooses the letter (D350's `vpbroadcastd` is `.d`).
-  | .vexbcast sz .. | .vexbcast256 sz .. | .vexbcastm sz .. | .vexbcastm256 sz .. =>
-      match sz with | .b => "vpbroadcastb" | .w => "vpbroadcastw" | .d => "vpbroadcastd" | .q => "vpbroadcastq"
+  -- D430: `fp` chooses the FP spelling at `.d` and `.q`; at `.b` and `.w` no encoding sets it, and the integer name stands.
+  | .vexbcast fp sz .. | .vexbcast256 fp sz .. | .vexbcastm fp sz .. | .vexbcastm256 fp sz .. =>
+      match fp, sz with
+      | true, .d => "vbroadcastss" | true, .q => "vbroadcastsd"
+      | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
   | .vexbcast128m fp .. => if fp then "vbroadcastf128" else "vbroadcasti128"
   | .vexaes k .. => k.vexMnemonic
   | .vexclmul .. => "vpclmulqdq"
@@ -1739,7 +1751,7 @@ def VexOp.mnemonic : VexOp → String
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
   | .vexmovmskb .. | .vexmovmskb256 .. => "vpmovmskb"
-  | .vexshiftdq left .. => if left then "vpslldq" else "vpsrldq"
+  | .vexshiftdq left .. | .vexshiftdq256 left .. => if left then "vpslldq" else "vpsrldq"
   | .vexzeroupper => "vzeroupper"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
   | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
@@ -2172,6 +2184,11 @@ inductive Op where
   NO alignment check (unlike `vabsm`'s m128). Silicon-refereed: x86isa refuses every form (D427 §6). -/
   | pmovx (sx : Bool) (k : PmovKind) (dst src : XmmReg)
   | pmovxm (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D430 (§3 F3 (A)) — PBLENDW (legacy SSE4.1, 66 0F 3A 0E /r ib): word i of `dst` := `src`'s if imm8[i] is set, else
+  `dst`'s own; `vblendApply .w` with `dst` as SRC1, through `setXmm` (a LEGACY write: YMM bits 255:128 PRESERVED; D430
+  wrong rule (e) zeroes them). Register form only: the aligned m128 twin is not taken. Silicon-refereed (x86isa refuses
+  both forms, D430 §6). -/
+  | pblendw (dst src : XmmReg) (sel : BitVec 8)
   /-- ⭐⭐ P2 BATCH 36 — `movhlps` / `movlhps`, THE TWO CROSS HALF-MOVES.
   `0f 12` and `0f 16` at **mod=11**; 1,341 and 340 instructions.
 
@@ -3051,6 +3068,7 @@ def opOperands : Op → List Operand
   | .vabs .. => []
   | .pmovxm _ _ _ ea => [.mem ea]
   | .pmovx .. => []
+  | .pblendw .. => []
   -- `movhps` names an address exactly as `vload`/`vstore` do, so the segment and
   -- lock gates see it with no new rule.
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => [.mem ea]
@@ -3270,6 +3288,7 @@ def Op.anyLocked : Op → Bool
   | .vabs .. => false
   | .pmovxm _ _ _ ea => ea.lock
   | .pmovx .. => false
+  | .pblendw .. => false
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => ea.lock
   | .vmovhl .. | .vddupR .. => false
   | .vex v => v.anyLocked
@@ -3521,6 +3540,7 @@ def Op.mnemonic : Op → String
   | .vloadnt .. => "movntdqa"
   | .vabs w .. | .vabsm w .. => w.mnemonic
   | .pmovx sx k .. | .pmovxm sx k .. => PmovKind.mnemonic sx k
+  | .pblendw .. => "pblendw"
   -- ⚠️ THE SPELLING IS THE (half, prefix) PAIR, and both directions of a given
   -- pair print the same name: `0f 16` and `0f 17` are both `movhps`.
   | .vloadq h k _ _ | .vstoreq h k _ _ => quadMnemonic h k

@@ -591,6 +591,8 @@ def vblendApply (k : VBlendKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 12
   match k with
   | .d => vblendAux 32 a b sel.toNat 4
   | .w => vblendAux 16 a b sel.toNat 8
+  -- D430 (F4 (A)): VBLENDPS is VPBLENDD's bit function.
+  | .ps => vblendAux 32 a b sel.toNat 4
 
 /-- ⭐ D426 — one candidate lane of VPERM2I128, by a 2-bit selector: 0 is SRC1's low lane, 1 its high lane, 2 SRC2's low
 lane and 3 its high lane (SDM Vol. 2C VPERM2I128, `SELECT4`). -/
@@ -1314,6 +1316,10 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (valignrApply (s.getXmm src1) (s.getXmm src) imm)).setRip nr
   | .vexshiftdq left dst src cnt =>
       (s.setXmmVex128 dst (vshiftdqApply left (s.getXmm src) cnt.toNat)).setRip nr
+  -- ⭐ D430 — the VEX.256 byte shifts: the VEX.128 function on each lane, one count.
+  | .vexshiftdq256 left dst src cnt =>
+      (s.setYmm dst (vshiftdqApply left (s.getXmm src) cnt.toNat)
+                    (vshiftdqApply left (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⭐⭐ D369 — VZEROUPPER: every upper half to zero, the low halves and everything else kept.
   | .vexzeroupper =>
       ({ s with xmm := { s.xmm with hi := {} } }).setRip nr
@@ -1453,14 +1459,15 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                       (vbinApply k (s.getYmmHi src1) (s.readMem128 (a + 16)))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} m256: a VEX.256 memory twin not taken (D350)")
   -- ⭐ D425: the element width is `sz` (V8c's VPBROADCASTD is `.d`); a memory source reads `sz.bytes` bytes.
-  | .vexbcast sz dst src =>
+  -- D430: `fp` (VBROADCASTSS/SD) is the spelling only; the bit function is the integer broadcast's.
+  | .vexbcast _ sz dst src =>
       (s.setXmmVex128 dst (bcast sz ((s.getXmm src).setWidth 64))).setRip nr
-  | .vexbcast256 sz dst src =>
+  | .vexbcast256 _ sz dst src =>
       let b := bcast sz ((s.getXmm src).setWidth 64)
       (s.setYmm dst b b).setRip nr
-  | .vexbcastm sz dst ea =>
+  | .vexbcastm _ sz dst ea =>
       (s.setXmmVex128 dst (bcast sz (s.readMem sz (ea.addr s nr)))).setRip nr
-  | .vexbcastm256 sz dst ea =>
+  | .vexbcastm256 _ sz dst ea =>
       let b := bcast sz (s.readMem sz (ea.addr s nr))
       (s.setYmm dst b b).setRip nr
   -- ⭐ D425 — VBROADCASTI128/F128: the 16 bytes at `ea` into BOTH lanes (never 32 bytes, D425 wrong rule (e)).
@@ -1699,6 +1706,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       else (s.setXmm dst (vabsApply w (s.readMem128 a))).setRip nr
   -- ⭐ D427 — PMOVZX/PMOVSX: a LEGACY write through `setXmm`; the memory form reads 128·f/t bits, NO alignment check.
   | .pmovx sx k dst src => (s.setXmm dst ((vpmovxApply sx k (s.getXmm src)).setWidth 128)).setRip nr
+  -- ⭐ D430 — PBLENDW: a LEGACY write through `setXmm`; DEST is also SRC1.
+  | .pblendw dst src sel => (s.setXmm dst (vblendApply .w (s.getXmm dst) (s.getXmm src) sel)).setRip nr
   | .pmovxm sx k dst ea =>
       let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (128 * k.fromBits / k.toBits))
       (s.setXmm dst (r.setWidth 128)).setRip nr

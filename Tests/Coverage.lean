@@ -117,7 +117,7 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .maddwd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .mulhrsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .maddubsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packssdw .x3 .x1 .x2)).mnemonic,
       -- D350 (V8c): VPBROADCASTD.
-      (Op.vex (.vexbcast .d .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast false .d .x3 .x2)).mnemonic,
       -- D374: the VEX twins of eleven modelled kinds.
       (Op.vex (.vexbin .addsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .minsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subusb .x3 .x1 .x2)).mnemonic,
@@ -193,8 +193,8 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexpermq .x3 .x2 0)).mnemonic, (Op.vex (.vexblend .d .x3 .x1 .x2 0)).mnemonic,
       (Op.vex (.vexblend .w .x3 .x1 .x2 0)).mnemonic,
       -- D425: the broadcasts, one row per mnemonic (`vexbcast` widened by `Size`; the two 128-bit spellings by `fp`).
-      (Op.vex (.vexbcast .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast .w .x3 .x2)).mnemonic,
-      (Op.vex (.vexbcast .q .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast false .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast false .w .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast false .q .x3 .x2)).mnemonic,
       (Op.vex (.vexbcast128m false .x3 { base := some .rbx })).mnemonic,
       (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic,
       -- D426: the two lane selects, one row per mnemonic (`fp` chooses the spelling).
@@ -221,7 +221,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexload .lddqu .x3 { base := some .rbx })).mnemonic,
       -- D429: the variable blends, one row per mnemonic.
       (Op.vex (.vexblendv .b .x3 .x1 .x2 .x3)).mnemonic, (Op.vex (.vexblendv .ps .x3 .x1 .x2 .x3)).mnemonic,
-      (Op.vex (.vexblendv .pd .x3 .x1 .x2 .x3)).mnemonic] := by decide
+      (Op.vex (.vexblendv .pd .x3 .x1 .x2 .x3)).mnemonic,
+      -- D430 part A: the FP broadcasts (`fp` on D425's constructors), the legacy PBLENDW and VBLENDPS (a kind).
+      (Op.vex (.vexbcast true .d .x3 .x2)).mnemonic, (Op.vex (.vexbcast256 true .q .x3 .x2)).mnemonic,
+      (Op.pblendw .x3 .x2 0).mnemonic, (Op.vex (.vexblend .ps .x3 .x1 .x2 0)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1268,6 +1271,7 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vabs .. | .vabsm .. => false
     -- D427: `pmovzx`/`pmovsx` write an XMM register; the memory operand is a SOURCE.
     | .pmovx .. | .pmovxm .. => false
+    | .pblendw .. => false
     -- ⭐ P2 BATCH 36, added in the SAME COMMIT as the constructors, which is what
     -- this function's own doc comment asks for.  NONE of the three is a memory
     -- destination: the cross moves have no memory operand at all, and
@@ -1280,7 +1284,7 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vex v => (match v with
       | .vexmov .. | .vexddup .. | .vexbin .. | .vexbinm .. => false
       -- V4 (D342): the AES-NI / CLMUL / VEX-shuffle register forms write an XMM register, never memory.
-      | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
+      | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
       -- V6 (D344): the VEX.256 register twins write a YMM register, never memory.
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.
