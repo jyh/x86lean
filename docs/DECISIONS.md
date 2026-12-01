@@ -29057,3 +29057,129 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
   - `silicon_mem` **+35** (dav1d 21 · ffmpeg 12 · glibc 2). `silicon_mem_modelled` **+0**.
   - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
 - **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors and a three-valued enum, and the heartbeat scope above).
+
+## D430 — STATUS-paris row 117: THE RE-RANK AFTER D429, AND THE PRICE OF WHAT IS LEFT; part A (vpsrldq/vpslldq ymm, vbroadcastss/sd, pblendw, vblendps; 433 instructions, existing functions at new shapes) SEALED, refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D429's record `831af1b`, userland columns only, D423 §0's rule and both keys)
+- **Residue 72,678 = representable 9,586 + AVX-512/x87 63,092.**
+  - Control: the same script at `113cc61` reads 90,554 = 27,462 + 63,092, which is D423 §0's figures exactly.
+  - The fall, 17,876, is exactly the userland credit of D419-D429's models: D423-D429 give 12,820 and D419-D422 give
+    5,056. D419-D422's models were built after `113cc61` was censused.
+- **The head of the rank is now FP, state or hard:**
+  - FP: vfmaddsub213ps 560 · vfmsubadd213ps 556 · vaddsubps 407 · vfmaddsd 405 (AMD FMA4) · vfmadd213sd 376 · vfmadd132sd
+    307 · vfmadd213pd 260 · vcomisd 252.
+  - State: syscall 544 · stmxcsr 169 · ldmxcsr 143 · cpuid 146.
+  - Hard: vpgatherdd 228 · pcmpistri 204.
+- Row 117's "cheap ones" (vpermd 181, stmxcsr 169) are not the cheapest. Re-read by family:
+
+  | family | instructions | x86isa (listing, BY OPCODE) | the model has |
+  |---|---|---|---|
+  | vpsrldq/vpslldq ymm | 184 | NIL | `vshiftdqApply` (VEX.128 `vexshiftdq`) |
+  | vbroadcastss/sd | 153 | NIL | `bcast .d`/`.q` (D425's `vexbcast`) |
+  | pblendw (legacy) | 86 | NIL | `vblendApply .w` (D424) |
+  | vblendps | 10 | NIL | `vblendApply .d` |
+  | vpermd/vpermps | 200 | NIL | nothing: a cross-lane VARIABLE dword permute |
+  | vpermilps (all 136 the VARIABLE form, 0F38 0C) | 136 | NIL | nothing: a per-lane variable select |
+  | vpackusdw/packusdw | 167 | NIL | nothing: `vpackus` packs words to bytes only |
+  | ldmxcsr/stmxcsr | 312 | `X86-LDMXCSR/STMXCSR-OP/EN-M` | the MXCSR field |
+  | vldmxcsr/vstmxcsr | 72 | NIL | the MXCSR field |
+  | movmskps/pd, vmovmskps/pd | 265 | `X86-MOVMSKP{S,D}-SSE`, `X86-VMOVMSKP{S,D}-VEX` | `movmskps` (declared unclaimed) |
+
+- **The listing reader has CONTROLS, and its first version failed them.** PADDD, VPADDD and VZEROUPPER must resolve to
+  their functions, and VPSHUFB (refused by execution, D423 §7) must read NIL.
+  - My first regex was upper-case only. It read VPADDD and VZEROUPPER as NIL: the listing spells some functions in lower
+    case (`x86-vpaddb/vpaddw/vpaddd/vpaddq-vex`). Every NIL above was re-read case-insensitively, with the controls passing.
+- **Shapes, from the disassembly** (LLVM `objdump -d --no-show-raw-insn` over the census's userland ELF set):
+  - Every candidate's total equals the census's to the instruction. EVEX is classified by `%zmm`, a mask or a register
+    numbered 16-31.
+  - The control mnemonic vpbroadcastw reads ymm 660 (memory 416), D425 §0's figures. Its VEX.128 register cell reads 2
+    over, which I take to be GPR-source forms that are EVEX-only; no candidate has such a form.
+  - ⚠️ My first counter read EVERY candidate as 0. LLVM objdump prints `addr:\tmnemonic\toperands`, and I had taken the
+    last field as the instruction. A zero across a whole set is the instrument.
+
+### 1. THE SPLIT: four batches, by referee and by whether the semantics exist
+- **Part A, SEALED here:** vpsrldq/vpslldq ymm, vbroadcastss/sd, pblendw, vblendps. 433 instructions; every 128-bit
+  function exists.
+- **Part B, priced, sealed as its own note after part A's step (c):** vpermd/vpermps, vpermilps (variable) and
+  vpackusdw/packusdw. 503 instructions, three new functions.
+- **The differential families, priced, NOT on this route:** ldmxcsr/stmxcsr (312) with vldmxcsr/vstmxcsr (72, NIL), and
+  the movmsk family (265).
+  - x86isa names a function for each legacy form, and for vmovmskp{s,d}. So their referee is the DIFFERENTIAL, which
+    runs `x86lean-diff` against ACL2 on yukon, and a rebuilt `x86lean-diff` there waits on the disk brake.
+  - They are the largest buys per constructor left (movmskps is implemented already) and the first batch once yukon can
+    build. A step (i) by execution comes first, because a named function is not an executing one.
+
+### 2. THE MEMBERS AND THEIR RULES (part A)
+- **vpsrldq / vpslldq ymm** (VEX.256.66.0F.WIG 73 /3 ib, /7 ib; VEX.vvvv = DEST): `vshiftdqApply` on each 128-bit lane
+  with ONE imm8. Each lane shifts within itself, and is 0 at imm8 > 15 (SDM Vol. 2C VPSRLDQ, VEX.256). Register only:
+  vpsrldq ymm 141, vpslldq ymm 43.
+- **vbroadcastss / vbroadcastsd** (VEX.{128,256}.66.0F38.W0 18 / VEX.256 19): VPBROADCASTD's / VPBROADCASTQ's bit
+  function under the FP spelling (SDM Vol. 2C VBROADCAST). Its source is an xmm register (AVX2) or m32/m64 (AVX), with
+  no alignment check.
+  - vbroadcastss: VEX.128 m32 8 · ymm m32 123.
+  - vbroadcastsd: ymm m64 8 · ymm register 14.
+- **pblendw** (legacy SSE4.1, 66 0F3A 0E /r ib): `vblendApply .w dst src imm`, a LEGACY write (YMM 255:128 PRESERVED).
+  The memory form is m128 aligned, else #GP(0); the corpus holds register forms only (86).
+- **vblendps** (VEX.{128,256}.66.0F3A.WIG 0C /r ib): VPBLENDD's rule under the FP spelling; the VEX.256 high lane reads
+  imm8[7:4]. The corpus holds 10, all ymm register.
+
+### 3. THE FORKS (part A)
+- **F1, vpsrldq/vpslldq ymm:**
+  - (A) `VexOp.vexshiftdq256 (left) (dst src) (cnt)`, one constructor.
+  - (B) Widen `vexshiftdq` by a length field. No VEX family carries one (D427 §3 (B)).
+  - **REC (A).**
+- **F2, vbroadcastss/sd:**
+  - (A) WIDEN D425's four `vexbcast*` constructors by `(fp : Bool)`, which only the mnemonic reads (the
+    `vexbcast128m fp` precedent). No constructor; AnchorsVexSilC's and AnchorsVexSilW's blocks are re-keyed to
+    `false`.
+  - (B) Two FP constructors.
+  - **REC (A).**
+- **F3, pblendw:**
+  - (A) `Op.pblendw (dst src) (sel)`, register only. One legacy constructor, 86 instances.
+  - (B) Plus `pblendwm`, for no demand.
+  - **REC (A).**
+- **F4, vblendps:**
+  - (A) `VBlendKind.ps`, whose function and `hiSel` are `.d`'s. No constructor.
+  - **REC (A).**
+- **Part A costs two constructors and one kind.** That is 216 instructions per constructor, against D428's 528 and
+  D429's 196.
+
+### 4. PREDICTIONS (part A)
+1. **Execution:** every form above REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpsrldq and vpslldq at
+   VEX.256; vbroadcastss VEX.128 m32, VEX.256 m32 and VEX.256 register; vbroadcastsd VEX.256 m64 and register; pblendw
+   register and m128; vblendps at VEX.128 and VEX.256.
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpbroadcastd %xmm2,
+     %ymm3` (the modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AB, 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128] (vbroadcastss xmm, vblendps 128);
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpsrldq ymm as ONE 256-bit shift (bytes crossing the lanes);
+   - (d) vbroadcastsd reading a dword;
+   - (e) legacy pblendw zeroing DEST[255:128];
+   - (f) vblendps's high lane reading imm8[3:0];
+   - (g) a memory operand read from the aligned address.
+4. **Census:** silicon **+433 exactly**, covered +0, total +0. Kernel column +0 (none of the four is in it).
+   - By column: ffmpeg 151 · vpx 115 · dav1d 108 · x264 59.
+   - By mnemonic: vpsrldq 141 · vbroadcastss 131 · pblendw 86 · vpslldq 43 · vbroadcastsd 22 · vblendps 10.
+   - By extension: ymm 339 · SSE-legacy 86 · VEX.128 8.
+   - `silicon_mem` and `silicon_mem_modelled` **+139 each** (vbroadcastss 131 · vbroadcastsd 8), provided set AB probes
+     both memory shapes. A memory form probed but not modelled is D428 §8's lesson.
+   - The AVX-512 forms stay in the residue: vpsrldq 20 · vpslldq 14 · vbroadcastss 3 · vbroadcastsd 1.
+   - A delta against the census at the commit before part A's model step.
+5. **Kernel cost:**
+   - Two constructors, one `VexOp` and one legacy `Op`. Four constructors re-parametrized, and one kind.
+   - `step` gains one arm and `stepVex` one, so O88's step-keyed records are re-read at K1.
+   - `Tests.Coverage` gains 4 `siliconTable` rows, and its row-quadratic theorems were scoped at D428/D429 (D428 §8,
+     D429 §8). The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 20 min (twelve forms in one ACL2 run, D423 §7's driver). Set AB: about 1.5 h (four families, register and
+  memory), plus one hwprobe run.
+- The model: about 2 h (two constructors, the F2 widening and its re-keyed blocks, one kind, the gates, 4 `siliconTable`
+  rows, and vpsrldq/vpslldq's notes widened to VEX.256). The anchor unit: about 1 h. The census: about 30 min.
+- **Part B, priced for its own note:** vpermd/vpermps (`vpermdApply idx src`, cross-lane; register 196 · memory 4) ·
+  vpermilps variable (per-lane; register 52 · memory 84) · vpackusdw/packusdw (a dword-to-word `vpackus` width; legacy 39
+  · VEX.128 40 · ymm 88). That is three new functions and about 4-6 constructors.
+- It rides jaoquin, as D419-D429 did. The branch stacks on D429's record (`831af1b`).
