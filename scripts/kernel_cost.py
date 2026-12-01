@@ -77,19 +77,27 @@ RUNNER_POOL = "runner-pool"
 # half carries the EC2-default hostname `ip-<n>-<n>-<n>-<n>` (#206's kernel-delta job 137336385208 ran on ip-10-0-131-128:
 # runner group "GitHub Actions", label ubuntu-latest, the repository has 0 self-hosted runners; systems @108,967,892).
 # A FULL match on four decimal groups, never the prefix `ip-10-`: GitHub's VPC block can change, and a prefix would also
-# take `ip-10-foo`. ⚠️ LIMIT: n = 2 AWS jobs. The first (#206, job 137336385208, ip-10-0-131-128) read 0.82-0.86x Azure's
-#   time over 34 units (range 0.70-0.97) against Azure jobs at OTHER heads. The second is a SAME-HEAD PAIR (#207 at
-#   14d94e6: Azure job 137452575396 on runnervm0hi8g, AWS job 137539562033 on ip-10-0-135-5): units >= 50 ms, n = 45,
-#   AWS/Azure median 0.787, range 0.699-0.913 (row 83, re-read 2026-11-23). Two AWS jobs ran on two different hosts.
-#   THE PRICE, BOTH WAYS: a 3x ceiling read on AZURE is 3/0.913-3/0.699 = 3.29-4.29x of an AWS reading, so on an AWS
-#   draw it hides a regression of up to 43 % (1/0.699 - 1) beyond the 3x: the QUIET direction, present at EVERY ratio
-#   under 1 (1/ratio - 1). A 3x ceiling read on AWS leaves Azure at least 3 x 0.699 = 2.1x, so the headroom shrinks.
+# take `ip-10-foo`. ⚠️ LIMIT: n = 3 AWS jobs, on three hosts. The first (#206, job 137336385208, ip-10-0-131-128) read
+#   0.82-0.86x Azure's time over 34 units (range 0.70-0.97) against Azure jobs at OTHER heads. The other two are SAME-TREE
+#   PAIRS, read as AWS/Azure over the units whose Azure reading is >= 50 ms (FLOOR_MS):
+#     #207: Azure job 137452575396 on runnervm0hi8g and AWS job 137539562033 on ip-10-0-135-5, both reading base
+#       1a0592671 and head 06d399fe6. Base n = 45, median 0.787, range 0.699-0.913; head n = 45, median 0.771, range
+#       0.653-0.894 (the head column was first read 2026-12-01).
+#     7c88e35b6: Azure job 142331130591 on runnervm3lb7s read it as HEAD, and AWS job 142399553848 on ip-10-0-135-96 as
+#       BASE. n = 41, median 1.360, range 1.256-1.509. AWS was SLOWER on this draw, so the ratio's direction belongs to
+#       the draw, not to the cloud (row 83, read 2026-12-01).
+#   THE PRICE, BOTH WAYS, over the span 0.653-1.509: a 3x line read on AZURE is 3/1.509-3/0.653 = 1.99-4.60x of an AWS
+#   reading, and a 3x line read on AWS is 3 x 0.653-3 x 1.509 = 1.96-4.53x of an Azure one. So a line read on either
+#   cloud can hide a regression beyond the 3x when the other cloud is drawn: up to 53 % (1/0.653 - 1) for an Azure-read
+#   line, up to 51 % (1.509 - 1) for an AWS-read one. That is the QUIET direction. It is present at EVERY ratio on the far
+#   side of 1: 1/ratio - 1 for an Azure-read line, ratio - 1 for an AWS-read one. In the other direction the headroom
+#   shrinks to about 2x.
 #   A FALSE REFUSAL needs an AWS/Azure ratio above 3 (an Azure-read line, measured on AWS) or below 1/3 (an AWS-read
-#   line, measured on Azure); neither is near the measured range (paper's NIT on #207, the earlier sentence was wrong).
+#   line, measured on Azure); neither is near the measured span (paper's NIT on #207, the earlier sentence was wrong).
 #   ⇒ No "register from Azure only" rule: the refusal prints the host it read on, and the registrant copies that host
 #   into the line's comment, so the source of every pool line is on record.
 #   WHAT WOULD SHOW THE CLASS WRONG: a same-head Azure/AWS job pair with any unit's ratio outside 1/3-3 (the headroom).
-#   A unit outside 0.699-0.913 widens this comment's range, nothing more; every kernel-delta job prints its host.
+#   A unit outside 0.653-1.509 widens this comment's range, nothing more; every kernel-delta job prints its host.
 _EC2_HOST = re.compile(r"ip-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}")  # [0-9], not \d: \d is Unicode-aware (paper's LOW on #207)
 
 
