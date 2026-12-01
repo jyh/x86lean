@@ -27606,3 +27606,64 @@ tree anyway, under the stack's K1s. It is not made now, for two reasons. (1) The
 holds new local builds on yukon below 25 GiB. (2) Editing `Tests/Coverage.lean` here would conflict with #222, which adds
 the theorem in that file. Until then, this note is where a reader of either comment finds the correction. Owed:
 STATUS-paris row 102.
+
+## D419 — STATUS-paris row 106, part A: the five D409 kinds at legacy XMM (paddsb paddusb paddusw psubsb packsswb, 2,104 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why this part first, and why row 106 is split.** Row 106 priced 3,354 instructions in three groups of different cost.
+- `paddsb` `paddusb` `paddusw` `psubsb` (1,754) need no new semantics. Their kinds exist since D409 (`addsb` `addusb`
+  `addusw` `subsb`), with `vbinApply`'s 128-bit definitions; the model REFUSES their XMM forms only through
+  `VBinKind.xmmTaken`, "until a referee runs the XMM form". D409's fifth kind, `packsswb` (350 at xmm), is in the same
+  state and joins them: **2,104 instructions for five names in one gate.**
+- `phaddw` `phaddd` (859) need new horizontal kinds. `movntdq` (741) needs a store form. Each is its own later part
+  (row 106 keeps them), so this one is not priced at the dearest member's cost.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Ten forms:** five kinds × {`xmm, xmm` (66 0F xx /r, register), `m128, xmm` (ModRM.rm memory)}. The opcodes are
+  `packsswb` 63, `paddusb` DC, `paddusw` DD, `psubsb` E8, `paddsb` EC.
+- **The rules (SDM Vol. 2B, PADDSB/PADDSW, PADDUSB/PADDUSW, PSUBSB/PSUBSW, PACKSSWB/PACKSSDW):** lane-wise on 16 bytes
+  (8 words for paddusw). DEST := sat(DEST op SRC): signed saturation for `paddsb`/`psubsb` (to 80H..7FH), unsigned for
+  `paddusb`/`paddusw` (to 00H..FFH, 0000H..FFFFH). `psubsb` subtracts SRC FROM DEST. `packsswb`: DEST's eight signed
+  words become the LOW eight bytes, SRC's the high eight, each saturated to a SIGNED byte.
+- A legacy-SSE m128 operand must be 16-byte aligned (#GP otherwise). That is `vbinm`'s existing rule and is not re-priced.
+  The silicon rows run the memory forms at aligned offsets, because a misaligned row faults the probe.
+- No flag is written; MXCSR is untouched.
+
+### 2. THE REFEREE
+- **x86isa:** `oracle_availability.P2_FORMS` already records all five REGISTER forms as `refuses` under BOTH CR4 arms
+  (measured: "x86isa has no saturating packed arithmetic at all"), beside `packuswb` and `paddd` executing in the same
+  run. The m128 forms are not yet asked, and step (i) asks them by execution. A member that executes leaves for a
+  differential batch.
+- **Silicon:** `hwprobe/mk_simda_rows.py --set-e` (set D's shape: its own `.S`, its seeds), with the rule from the SDM
+  and its textbook, run on both runner vendors. A new anchor unit pins every row.
+
+### 3. THE FORK: none
+The five already have kinds and 128-bit definitions, so there is no constructor to choose. The one edit is five names in
+`xmmTaken`'s positive list, plus five `siliconTable` rows. `step`'s body does not move (`xmmTaken` is its own definition),
+so O88's step-keyed records are NOT re-read for this batch. That is stated here so the PR's reader can check it.
+
+### 4. PREDICTIONS
+1. **Execution:** the five m128 forms (`<kind> (%rbx), %xmm0`) REFUSE on ACL2 x86isa at the pin under both CR4 arms, as
+   their register forms are recorded. Controls in the same run: `movl %ecx, (%rbx)` executes; `paddd (%rbx), %xmm0`
+   executes under CR4_ON; `paddsw (%rbx), %xmm0` (a silicon-refereed sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the ten forms. 0 disagreements. Each
+   leg's vendor is read from its model name.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) signedness flipped (paddsb as paddusb, paddusb as
+   paddsb); (b) wrap-around where saturation is due; (c) psubsb's operands reversed (SRC − DEST); (d) packsswb with
+   UNSIGNED saturation (`packuswb`'s); (e) packsswb's halves swapped (SRC's words in the low bytes); (f) paddusw at byte
+   width. The rows are built so that every kind has a lane that saturates at each end it can reach.
+4. **Census:** silicon **+2,104** exactly, covered +0, total +0. By column: ffmpeg 870 · vpx 686 · x264 298 · dav1d 250.
+   By mnemonic: paddsb 541 · paddusb 503 · paddusw 472 · packsswb 350 · psubsb 238. Extension: SSE-legacy xmm only. Kernel
+   column +0. Their VEX twins (vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52 = 575, VEX.128 and
+   ymm) stay in the residue: they are a later set. `silicon_mem` moves by the five's memory instances, measured at the
+   build and not predicted. `silicon_mem_modelled` rises by the same number, because set E carries the m128 forms.
+5. **Kernel cost:** no constructor. X86.Syntax gains five arms in one `match` and X86.Coverage five rows. Both stay
+   within their A′ bands at K1. The new anchor unit is refused at K1 by design and registered from its reading.
+
+### 5. PRICE
+- Step (i), the five m128 execution rows: about 30 min (ACL2, no Lean build).
+- The model, five names and five rows: about 30 min. Set E and its anchor unit: about 1 h. Census, COVERAGE and the
+  record: about 1 h.
+- One hwprobe run. One K1 on katmai, queued seventh, after D417's.
+- ⚠️ The model step and the anchor unit need a local Lean build. The helm's disk brake (bus @118,225,162) holds new
+  yukon builds below 25 GiB of Data, so step (b) waits on it. Step (i) and set E's generator do not build Lean.
+- The branch stacks on D418's tip (`5f8ad86`).
