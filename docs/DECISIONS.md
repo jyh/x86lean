@@ -29263,3 +29263,97 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
     shapes keyed.
 - **Owed:** prediction 5 at K1 on katmai (one `VexOp` and one legacy `Op` constructor, four constructors re-keyed, one
   kind). `step` and `stepVex` each gained an arm, so O88's step-keyed records are re-read there.
+
+## D431 — STATUS-paris row 119: D430's PART B (vpermd/vpermps, vpermilps variable, vpackusdw/packusdw; 503 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE MEMBERS, counted by two instruments
+- **503 instructions, userland, outside AVX-512.** The census of D430's record (`2e21455`) and D430 §0's objdump counter
+  agree on every mnemonic in every column, the EVEX forms included (dav1d vpermd 80 = ymm 46 + zmm 34; x264 vpermd 33 =
+  17 + 16; glibc vpermps 16 = 5 + 11).
+
+  | mnemonic | ymm register | ymm memory | VEX.128 | legacy | the model has |
+  |---|---|---|---|---|---|
+  | vpermd | 179 | 2 | — | — | nothing: a cross-lane VARIABLE dword permute |
+  | vpermps | 17 | 2 | — | — | the same function, the FP spelling |
+  | vpermilps (0F38 0C, all variable) | 52 | 84 | 0 | — | nothing: a per-lane variable dword select |
+  | vpackusdw | 88 | 0 | 40 | — | nothing: `vpackus` packs words to bytes only |
+  | packusdw | — | — | — | 39 | the same |
+
+  - By column: ffmpeg 272 · dav1d 135 · vpx 70 · x264 21 · glibc 5. Memory: 88 (ffmpeg 86, dav1d 2).
+  - The AVX-512 forms stay in the residue: vpermd 53 · vpermps 11 · vpackusdw 62.
+- **x86isa's listing is NIL for every member**, read BY OPCODE with D430 §0's controls. Step (i) asks it by execution.
+- No coverage table names any of the five; the same needle finds `"vpermq"` once.
+
+### 1. THE RULES (SDM Vol. 2C VPERMD/VPERMPS, VPERMILPS; Vol. 2B PACKUSDW)
+- **VPERMD / VPERMPS** (VEX.256.66.0F38.W0 36 / 16 /r; there is no VEX.128 form): `DEST.d[i] := SRC2.d[SRC1.d[i] & 7]`,
+  i = 0..7. SRC1 is VEX.vvvv (the INDICES) and SRC2 is ModRM.rm or m256 (the DATA), with no alignment check. Any output
+  dword can come from either lane.
+- **VPERMILPS, variable** (VEX.{128,256}.66.0F38.W0 0C /r): in each 128-bit lane, `DEST.d[i] := SRC1.d[lane·4 +
+  (SRC2.d[i] & 3)]`. SRC1 is VEX.vvvv (the DATA) and SRC2 is ModRM.rm or memory (the CONTROL). No dword crosses a lane.
+- **PACKUSDW / VPACKUSDW** (66 0F 38 2B /r; VEX.{128,256}.66.0F38.WIG 2B /r): each lane's words 0-3 are SRC1's four
+  dwords and words 4-7 are SRC2's, each SIGNED dword saturated to an UNSIGNED word (negative ⇒ 0, above FFFFh ⇒ FFFFh).
+  At VEX.256 each lane packs its own two sources' lanes. The legacy form's SRC1 is DEST, and its m128 is aligned, else
+  #GP(0).
+- VEX.128 zeroes DEST[255:128]; the legacy form preserves it.
+
+### 2. THE FORKS
+- **F1, vpermd/vpermps:**
+  - (A) `VexOp.vexpermd (fp) (dst idx src)` and `vexpermdm (fp) (dst idx) (ea)`, VEX.256 register and m256. `fp` is
+    read only by the mnemonic, as in `vexbcast128m` and D430's broadcasts. One new 256-bit function, `vpermdApply`.
+  - (B) Register only, leaving the 4 memory forms in `silicon_mem − silicon_mem_modelled`.
+  - **REC (A):** vpermq's precedent (D424 took `vexpermqm`), at the cost of one constructor and one frame theorem.
+- **F2, vpermilps (variable):**
+  - (A) `VBinKind.permilps`. Lane-wise, so `vexbin256`'s per-lane rule is the whole rule, and `vexbin`, `vexbinm` and
+    `vexbinm256` come with the kind. It is taken in `vexSilTaken` and `vexSilMemTaken`. `xmmTaken` is FALSE by decision:
+    VPERMILPS has no legacy encoding, `.shufb`'s case (D423). `mmxTaken` falls to its `_ => false`.
+  - (B) A constructor pair of its own.
+  - **REC (A):** no constructor. One new function in `vbinApply`.
+- **F3, packusdw:**
+  - (A) `VBinKind.packusdw`, taken in `xmmTaken` (exhaustive since D419, so the build makes its author say so) and in
+    `vexSilTaken`, NOT in `vexSilMemTaken` (no VEX memory demand). One new fold, `vpackus`'s shape at dword → word.
+  - ⚠️ `xmmTaken` gates the legacy memory twin `vbinm` too, so (A) also takes packusdw m128 (aligned, else #GP), which
+    has no demand. Set AC therefore PROBES it, in set Z's aligned frame (offsets 0 and 16), so the model takes no form a
+    processor has not refereed.
+  - (B) Split a legacy-memory gate off `xmmTaken`: a new gate on the kind for one form nobody uses.
+  - **REC (A).**
+- **Part B costs two constructors and two kinds.** That is 252 instructions per constructor, against D430's 216.
+
+### 3. PREDICTIONS
+1. **Execution:** every form REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpermd and vpermps at
+   VEX.256 register and m256; vpermilps (variable) at VEX.128 and VEX.256, register and memory; vpackusdw at VEX.128 and
+   VEX.256 register; packusdw register and m128. Fourteen forms.
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpermq $0x1b, %ymm2,
+     %ymm3` (a modelled sibling, D424) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AC, 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpermd selecting within each lane (index & 3 in its own lane);
+   - (d) vpermd with SRC1 and SRC2 swapped (the data as the indices);
+   - (e) vpermilps selecting across lanes (index & 7 over all 256 bits);
+   - (f) vpackusdw with SIGNED saturation (packssdw's);
+   - (g) vpackusdw at VEX.256 packing across lanes (SRC1's eight dwords, then SRC2's);
+   - (h) legacy packusdw zeroing DEST[255:128];
+   - (i) an unaligned memory operand read from the aligned address.
+4. **Census:** silicon **+503 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 272 · dav1d 135 · vpx 70 · x264 21 · glibc 5. The pooled assembly-class line moves +498, because
+     glibc is outside it.
+   - By mnemonic: vpermd 181 · vpermilps 136 · vpackusdw 128 · packusdw 39 · vpermps 19.
+   - By extension: ymm 424 · VEX.128 40 · SSE-legacy 39.
+   - `silicon_mem` and `silicon_mem_modelled` **+88 each** (ffmpeg 86, dav1d 2) under F1 (A); modelled +84 under (B).
+   - A delta against the census at `2e21455`.
+5. **Kernel cost:**
+   - Two `VexOp` constructors and two `VBinKind` kinds. Every exhaustive match on the kind gains an arm (`mnemonic`,
+     `xmmTaken`, `vbinApply`, the flags rule), and any theorem that cases over the kind gains two cases.
+   - `stepVex` gains two arms, so O88's step-keyed records are re-read at K1.
+   - `Tests.Coverage` gains 5 `siliconTable` rows. D428's 11 crossed `maxRecDepth` and D430's 4 crossed nothing, so 5 may
+     meet the next scope. Read the build's error line.
+   - The new anchor unit is refused at K1 by design.
+
+### 4. PRICE
+- Step (i): 20 min (fourteen forms in one ACL2 run, D430 §6's driver). Set AC: about 1.5 h (three families, register and
+  memory, the aligned legacy frame), plus one hwprobe run.
+- The model: about 2 h (two constructors and their frame theorem, two kinds through every gate, `vpermdApply`, the
+  permilps select and the packusdw fold, 5 `siliconTable` rows). The anchor unit: about 1 h. The census: about 30 min.
+- It rides jaoquin, as D419-D430 did. The branch stacks on D430's record (`2e21455`).
