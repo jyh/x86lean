@@ -501,6 +501,12 @@ inductive VBinKind where
   every legacy and VEX form (D420 (i), by execution), so each is refereed by silicon (`mk_simda_rows.py --set-f`,
   `mk_vexsilr_rows.py`). Two kinds and not one parametric kind: D420 §3's fork (A), D414's precedent. -/
   | haddw | haddd
+  /-- ⭐ D423 — PSHUFB as a KIND, for its VEX.256 form (D423 §3 fork 1 (A)): `vbinApply .shufb a b = vshufbApply a b`, the
+  data `a` and the control `b`, each control byte indexing its OWN 128-bit lane. Taken at VEX only (`vexSilTaken`,
+  `vexSilMemTaken`), so VPSHUFB ymm rides `vexbin256`/`vexbinm256`. NOT at `%xmm` (legacy pshufb is `Op.vshufb`) and NOT at
+  `%mm` (MMX pshufb indexes with 3 bits, D412). VEX.128 has two spellings, `vexbin .shufb` and `vexshufb`; the theorems
+  `vexbin_shufb_is_vexshufb` and `vexbinm_shufb_is_vexshufbm` state that `step` gives them the same transition. -/
+  | shufb
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -562,6 +568,8 @@ def VBinKind.mnemonic : VBinKind → String
   | .signb => "psignb" | .signw => "psignw" | .signd => "psignd"
   -- D420: silicon-refereed, `siliconTable`'s rows.
   | .haddw => "phaddw" | .haddd => "phaddd"
+  -- D423: the VEX spelling of `Op.vshufb`'s function (`vpshufb` through the `v` prefix).
+  | .shufb => "pshufb"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -1354,6 +1362,12 @@ inductive VexOp where
   Register forms only; silicon-refereed (x86isa refuses both lengths). -/
   | vexshufps (dst src1 src : XmmReg) (sel : BitVec 8)
   | vexshufps256 (dst src1 src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D423 — VPSHUFD / VPSHUFLW / VPSHUFHW (VEX.{128,256}.{66,F2,F3}.0F 70 /r ib, VEX.vvvv = 1111b): `vshufApply k`, the
+  legacy `0F 70` group's function, on `src`. VEX.128 zeroes the destination's bits 255:128; VEX.256 applies the SAME
+  imm8 to each 128-bit lane (vpshuflw/vpshufhw permute the low/high four words of EACH lane and copy the other
+  quadword of that lane). Register forms only (D423 §3 fork 2 (A)); silicon-refereed (x86isa refuses all six). -/
+  | vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
+  | vexshuf256 (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
   /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
   VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
   `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
@@ -1508,6 +1522,8 @@ def VexOp.operands : VexOp → List Operand
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
   | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
+  -- D423: the `0F 70` group at VEX is register-only.
+  | .vexshuf .. | .vexshuf256 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
@@ -1537,6 +1553,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
   | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+  | .vexshuf .. | .vexshuf256 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
 
@@ -1554,6 +1571,8 @@ def VexOp.mnemonic : VexOp → String
   | .vexalignr .. | .vexalignrm .. => "vpalignr"
   -- V7 (D345): the legacy spelling with a `v` in front, as V3's.
   | .vexshufps .. | .vexshufps256 .. => "vshufps"
+  -- D423: the legacy `0F 70` spelling with a `v` in front.
+  | .vexshuf k .. | .vexshuf256 k .. => "v" ++ k.mnemonic
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
@@ -2647,6 +2666,9 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd
   -- D420: refereed by silicon (`mk_simda_rows.py --set-f`).
   | .haddw | .haddd => true
+  -- ⭐ D423: NOT at `%xmm`, by decision: legacy PSHUFB is `Op.vshufb`, so `vbin .shufb` would be a second spelling no
+  -- encoding selects. The XMM gate has a member again, and this line is where its author had to say so (D419).
+  | .shufb => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -2693,6 +2715,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐ D422: the VEX twins of D419's five, refereed by silicon (`mk_vexsilt_rows.py`). VPACKSSWB at VEX.256 packs EACH
   -- lane's two sources into that lane (the SDM's pseudo-code), as VPACKUSWB and VPACKSSDW do, so the per-lane rule holds.
   | .addsb | .addusb | .addusw | .subsb | .packsswb => true
+  -- ⭐ D423: VPSHUFB at VEX.256 (and a second VEX.128 spelling), refereed by silicon (`mk_vexsilu_rows.py`); each control
+  -- byte indexes its own lane, so `vexbin256`'s per-lane rule is the whole rule.
+  | .shufb => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2730,6 +2755,8 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .haddw | .haddd => true
   -- D422: their memory twins, on the same word (set T's memory rows).
   | .addsb | .addusb | .addusw | .subsb | .packsswb => true
+  -- D423: VPSHUFB's m256 (and m128) control, on the same word (set U's memory rows, aligned and odd offsets).
+  | .shufb => true
   | _ => false
 
 /-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/

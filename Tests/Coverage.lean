@@ -182,7 +182,10 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D422: the VEX twins of D419's five, one row per mnemonic.
       (Op.vex (.vexbin .addsb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .addusb .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .addusw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subsb .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexbin .packsswb .x3 .x1 .x2)).mnemonic] := by decide
+      (Op.vex (.vexbin .packsswb .x3 .x1 .x2)).mnemonic,
+      -- D423: the `0F 70` group at VEX, one row per mnemonic (vpshufb's row is V4's, its note widened).
+      (Op.vex (.vexshuf .d .x3 .x2 0)).mnemonic, (Op.vex (.vexshuf .lw .x3 .x2 0)).mnemonic,
+      (Op.vex (.vexshuf .hw .x3 .x2 0)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1237,6 +1240,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.
       | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+      -- D423: the `0F 70` group at VEX writes a vector register, never memory.
+      | .vexshuf .. | .vexshuf256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => false

@@ -985,6 +985,8 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   -- ⭐ D420 — horizontal, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`).
   | .haddw    => vhadd 16 a b
   | .haddd    => vhadd 32 a b
+  -- ⭐ D423 — PSHUFB's function as a kind (VEX only: `vexSilTaken`), the data `a` and the control `b`.
+  | .shufb    => vshufbApply a b
 
 
 /-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else
@@ -1254,6 +1256,12 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexshufps256 dst src1 src sel =>
       (s.setYmm dst (vshufpApply .ps (s.getXmm src1) (s.getXmm src) sel)
                     (vshufpApply .ps (s.getYmmHi src1) (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D423 — the `0F 70` group at VEX: the legacy function on `src`, VEX.128 zeroing 255:128, VEX.256 per lane with the
+  -- same imm8.
+  | .vexshuf k dst src sel =>
+      (s.setXmmVex128 dst (vshufApply k (s.getXmm src) sel)).setRip nr
+  | .vexshuf256 k dst src sel =>
+      (s.setYmm dst (vshufApply k (s.getXmm src) sel) (vshufApply k (s.getYmmHi src) sel)).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>

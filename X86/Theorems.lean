@@ -2625,6 +2625,23 @@ theorem haddd_halves_and_pairs :
 
 end D420
 
+/-! ⭐ D423 — `VBinKind.shufb` gives VPSHUFB a second VEX.128 spelling beside `vexshufb`/`vexshufbm`. The two theorems
+below state that `step` gives both spellings the SAME transition, register and memory (D423 §3 fork 1). -/
+section D423
+
+theorem d423_shufb_not_minmax : VBinKind.shufb.isMinMax = false := by decide
+
+theorem vexbin_shufb_is_vexshufb (d s1 s2 : XmmReg) (h : Live s) :
+    step ⟨.vex (.vexbin .shufb d s1 s2), len⟩ s = step ⟨.vex (.vexshufb d s1 s2), len⟩ s := by
+  simp [step, h, VBinKind.vexTaken, VBinKind.vexSilTaken, vbinApply]
+
+theorem vexbinm_shufb_is_vexshufbm (d s1 : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false) :
+    step ⟨.vex (.vexbinm .shufb d s1 ea), len⟩ s = step ⟨.vex (.vexshufbm d s1 ea), len⟩ s := by
+  simp [step, h, hl, VBinKind.vexMemTaken, VBinKind.vexSilMemTaken, vbinApply, Op.lockIllegal, Op.anyLocked,
+        VexOp.anyLocked, Op.lockable]
+
+end D423
+
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all three

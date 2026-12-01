@@ -124,6 +124,9 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsils_anchors --check\n"; rc=1; fi
 # D422: the VEX twins of D419's five (set T, its own unit).
 if python3 hwprobe/mk_vexsilt_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilt_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilt_anchors --check\n"; rc=1; fi
+# D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, its own unit).
+if python3 hwprobe/mk_vexsilu_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilu_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilu_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

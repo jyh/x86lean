@@ -669,6 +669,10 @@ jobs:
           python3 hwprobe/mk_vexsilt_rows.py --selftest
           python3 hwprobe/mk_vexsilt_anchors.py --selftest
           python3 hwprobe/mk_vexsilt_anchors.py --check
+          # D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, vexsilu), its own unit.
+          python3 hwprobe/mk_vexsilu_rows.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
