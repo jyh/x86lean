@@ -28659,3 +28659,67 @@ only, both keys) and from the disassembly. Every mnemonic's bucket total matches
   (`DIFF vunpcklps256_r_s0`, `REFUSED x_vshufpd128_i0`, `DIFF vunpcklps128_r_s0`, rc 1 / 2 / 1). The legacy aligned
   memory rows ran without a fault on both.
 - **Owed:** the model, after D427's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+## D429 — STATUS-paris row 116: the VARIABLE BLENDS (vpblendvb, vblendvps, vblendvpd at VEX.128 and VEX.256; 393 of the family's 399), a FOURTH register operand, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** vpblendvb is 28th in D423 §0's representable rank (325), and its FP siblings and legacy forms complete a
+family of 399. It is the first batch here whose value per constructor is low: the operand shape (a mask REGISTER named
+by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
+- **Re-derived at `113cc61`** from the census (userland only, both keys) and from the disassembly. Every bucket matches:
+  - vpblendvb 325: VEX.128 45 + 1 memory, ymm 247 + 32 memory;
+  - vblendvpd 51: VEX.128 34, ymm 15 + 2 memory;
+  - vblendvps 17;
+  - legacy pblendvb 4 and blendvps 2 (implicit XMM0 mask).
+- By column: dav1d 296 · glibc 66 · ffmpeg 32 · x264 5. By extension: ymm 310 · VEX.128 83 · SSE-legacy 6. The kernel
+  column holds none of them.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **vpblendvb / vblendvps / vblendvpd** (VEX.{128,256}.66.0F3A.W0 4C / 4A / 4B /r /is4): element i of DEST := SRC2's
+  if the MASK register's element i has its TOP bit set, else SRC1's. The element is a byte, a dword or a qword. SRC2 may
+  be memory, with no alignment check. VEX.128 zeroes DEST[255:128] (SDM Vol. 2C VPBLENDVB, VBLENDVPS, VBLENDVPD).
+- The legacy forms (66 0F 38 10 / 14 / 15, mask = XMM0 implicitly) and the memory forms are priced in §3 and not
+  taken.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (`PADDD` resolves): VPBLENDVB, VBLENDVPS and VBLENDVPD at both
+  VEX lengths, and PBLENDVB, BLENDVPS and BLENDVPD, all have a NIL semantic field. Step (i) asks the VEX forms by
+  execution.
+- **Silicon:** set AA (the letters ran out at z), in D423's set-U frame. That frame loads YMM1-YMM3 only, so the mask
+  register is one of them: one function per (form, length, mask ∈ {YMM1, YMM2, YMM3}). With YMM3 as the mask, the
+  instruction reads its destination's old value.
+
+### 3. THE FORK
+- One function, `vblendvApply (k : .b .ps .pd) (a b m : BitVec 128)`, applied per lane at VEX.256 (no lane crosses).
+- (A) `VexOp.vexblendv (k) (dst src1 src msk : XmmReg)` and `vexblendv256`, register only: two constructors, 358
+  instances (179 each).
+- (B) Plus the memory twins: four constructors, 35 more.
+- (C) Plus the legacy forms, implicit XMM0: five constructors, 6 more.
+- **REC and DEFAULT: (A).** The 35 memory forms stay in `silicon_mem − silicon_mem_modelled`, and the 6 legacy forms in
+  the residue, until a batch makes them cheap.
+
+### 4. PREDICTIONS
+1. **Execution:** the three VEX forms at both lengths REFUSE on ACL2 x86isa at the pin under both CR4 arms, register and
+   memory. Controls: `movl %ecx, (%rbx)`; `vpaddd %ymm1, %ymm2, %ymm0` under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AA. 0 disagreements. The verdict
+   names its processors.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) the mask's LOW bit read in place of its top bit;
+   - (d) the select inverted (top bit takes SRC1);
+   - (e) the FP blends read at byte granularity (vpblendvb's rule);
+   - (f) the mask always taken from SRC1 (YMM1), whatever imm8[7:4] names. It is reachable on the rows whose mask is
+     YMM2 or YMM3. (A wrong NIBBLE is not computable here: clang encodes imm8[3:0] as 0, which names YMM0, a register
+     the frame does not load.)
+4. **Census:** silicon **+393 exactly** (the VEX forms; the census credits a mnemonic's memory forms with it), covered
+   +0, total +0. Kernel column +0.
+   - By column: dav1d 296 · glibc 66 · ffmpeg 26 · x264 5.
+   - `silicon_mem` +35, `silicon_mem_modelled` +0. The 6 legacy forms stay in the residue.
+   - A delta against the census at the commit before D429's model step.
+5. **Kernel cost:** two `VexOp` constructors and a three-valued enum. `step` gains two arms, so O88's step-keyed records
+   are re-read at K1.
+
+### 5. PRICE
+- Step (i): 20 min. Set AA: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h. The anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake after D428's model step. The branch stacks on D428's tip (`5ad4d09`).
