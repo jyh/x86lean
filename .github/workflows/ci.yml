@@ -677,6 +677,10 @@ jobs:
           python3 hwprobe/mk_vexsilv_rows.py --selftest
           python3 hwprobe/mk_vexsilv_anchors.py --selftest
           python3 hwprobe/mk_vexsilv_anchors.py --check
+          # D425: the AVX2 broadcasts (set W, vexsilw), its own unit.
+          python3 hwprobe/mk_vexsilw_rows.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

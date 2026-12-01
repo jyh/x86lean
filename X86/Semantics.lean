@@ -1363,15 +1363,20 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
         (s.setYmm dst (vbinApply k (s.getXmm src1) (s.readMem128 a))
                       (vbinApply k (s.getYmmHi src1) (s.readMem128 (a + 16)))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} m256: a VEX.256 memory twin not taken (D350)")
-  | .vexbcastd dst src =>
-      (s.setXmmVex128 dst (bcast32x4 ((s.getXmm src).setWidth 32))).setRip nr
-  | .vexbcastd256 dst src =>
-      let b := bcast32x4 ((s.getXmm src).setWidth 32)
+  -- ⭐ D425: the element width is `sz` (V8c's VPBROADCASTD is `.d`); a memory source reads `sz.bytes` bytes.
+  | .vexbcast sz dst src =>
+      (s.setXmmVex128 dst (bcast sz ((s.getXmm src).setWidth 64))).setRip nr
+  | .vexbcast256 sz dst src =>
+      let b := bcast sz ((s.getXmm src).setWidth 64)
       (s.setYmm dst b b).setRip nr
-  | .vexbcastdm dst ea =>
-      (s.setXmmVex128 dst (bcast32x4 ((s.readMem .d (ea.addr s nr)).setWidth 32))).setRip nr
-  | .vexbcastdm256 dst ea =>
-      let b := bcast32x4 ((s.readMem .d (ea.addr s nr)).setWidth 32)
+  | .vexbcastm sz dst ea =>
+      (s.setXmmVex128 dst (bcast sz (s.readMem sz (ea.addr s nr)))).setRip nr
+  | .vexbcastm256 sz dst ea =>
+      let b := bcast sz (s.readMem sz (ea.addr s nr))
+      (s.setYmm dst b b).setRip nr
+  -- ⭐ D425 — VBROADCASTI128/F128: the 16 bytes at `ea` into BOTH lanes (never 32 bytes, D425 wrong rule (e)).
+  | .vexbcast128m _ dst ea =>
+      let b := s.readMem128 (ea.addr s nr)
       (s.setYmm dst b b).setRip nr
   -- ⭐⭐⭐ V9b (D354) — THE MOVE MEMORY FORMS.  The value rule is the register twin's with memory on
   -- one side; the alignment rule is `vload`'s at the access's own width (`alignedVex`), checked on the

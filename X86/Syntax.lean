@@ -1423,13 +1423,18 @@ inductive VexOp where
   alignment check, as `vexbinm` (D342).  Taken for `VBinKind.vexSilMemTaken` (silicon-refereed, D350) and, since
   V9a (D353), `VBinKind.vexMemTaken` (differential). -/
   | vexbinm256 (k : VBinKind) (dst src1 : XmmReg) (ea : Ea)
-  /-- ⭐⭐ V8c (D350) — VPBROADCASTD (VEX 66 0F38 58 /r): every dword of `dst` := the source's low dword, from an
-  xmm register or from the 32 bits at `ea` (no alignment check).  Four dwords at VEX.128 (bits 255:128 zeroed),
-  eight at VEX.256.  Silicon-refereed. -/
-  | vexbcastd (dst src : XmmReg)
-  | vexbcastd256 (dst src : XmmReg)
-  | vexbcastdm (dst : XmmReg) (ea : Ea)
-  | vexbcastdm256 (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐ V8c (D350), widened by `Size` in D425 (§3 fork 1 (A), D417's `VShiftOp` precedent) — VPBROADCASTB/W/D/Q
+  (VEX 66 0F38 78 / 79 / 58 / 59 /r, VEX.vvvv = 1111b): every `sz` element of `dst` := the source's LOW `sz` element,
+  from an xmm register or from the `sz.bytes` bytes at `ea` (no alignment check). VEX.128 zeroes bits 255:128; VEX.256
+  fills both lanes. `bcast sz` is the 128-bit lane. Silicon-refereed (D350 for `.d`, D425 for `.b` `.w` `.q`). -/
+  | vexbcast (sz : Size) (dst src : XmmReg)
+  | vexbcast256 (sz : Size) (dst src : XmmReg)
+  | vexbcastm (sz : Size) (dst : XmmReg) (ea : Ea)
+  | vexbcastm256 (sz : Size) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D425 — VBROADCASTI128 / VBROADCASTF128 (VEX.256.66.0F38.W0 5A / 1A /r, memory only; VEX.L = 0 is #UD): both
+  128-bit lanes of `dst` := the 16 bytes at `ea`, no alignment check. One bit function at two opcodes; `fp` (the F
+  spelling) is read only by the mnemonic, `vexins128`'s reason. Silicon-refereed (x86isa refuses both, D425 §6). -/
+  | vexbcast128m (fp : Bool) (dst : XmmReg) (ea : Ea)
   /-- ⭐⭐⭐ V9b (D354) — THE VEX MEMORY FORMS OF THE SIX PACKED MOVES (`vmovdqa vmovdqu vmovaps vmovups
   vmovapd vmovupd`, SDM Vol. 2B), split load from store for D91's reason (no type that can spell a
   memory-to-memory move).  VEX.128 load: `dst[127:0] ← m128`, bits 255:128 ZEROED (`setXmmVex128`).
@@ -1521,8 +1526,8 @@ def VexOp.operands : VexOp → List Operand
   -- V3: the VEX.128 register twins name no address.
   | .vexmov .. | .vexddup .. | .vexbin .. => []
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => [.mem ea]
-  | .vexbcastdm _ ea | .vexbcastdm256 _ ea => [.mem ea]
-  | .vexbcastd .. | .vexbcastd256 .. => []
+  | .vexbcastm _ _ ea | .vexbcastm256 _ _ ea | .vexbcast128m _ _ ea => [.mem ea]
+  | .vexbcast .. | .vexbcast256 .. => []
   -- V9b (D354): the move memory forms name their one address.
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => [.mem ea]
   | .vexddupm _ ea | .vexddupm256 _ ea => [.mem ea]
@@ -1564,8 +1569,8 @@ def VexOp.operands : VexOp → List Operand
 def VexOp.anyLocked : VexOp → Bool
   | .vexmov .. | .vexddup .. | .vexbin .. => false
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => ea.lock
-  | .vexbcastdm _ ea | .vexbcastdm256 _ ea => ea.lock
-  | .vexbcastd .. | .vexbcastd256 .. => false
+  | .vexbcastm _ _ ea | .vexbcastm256 _ _ ea | .vexbcast128m _ _ ea => ea.lock
+  | .vexbcast .. | .vexbcast256 .. => false
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => ea.lock
   | .vexddupm _ ea | .vexddupm256 _ ea => ea.lock
   | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => ea.lock
@@ -1598,7 +1603,10 @@ def VexOp.mnemonic : VexOp → String
   | .vexload k .. | .vexstore k .. | .vexload256 k .. | .vexstore256 k .. => "v" ++ k.mnemonic
   | .vexddup .. | .vexddup256 .. | .vexddupm .. | .vexddupm256 .. => "vmovddup"
   | .vexbin k .. | .vexbinm k .. | .vexbin256 k .. | .vexbinm256 k .. => "v" ++ k.mnemonic
-  | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => "vpbroadcastd"
+  -- D425: the element width chooses the letter (D350's `vpbroadcastd` is `.d`).
+  | .vexbcast sz .. | .vexbcast256 sz .. | .vexbcastm sz .. | .vexbcastm256 sz .. =>
+      match sz with | .b => "vpbroadcastb" | .w => "vpbroadcastw" | .d => "vpbroadcastd" | .q => "vpbroadcastq"
+  | .vexbcast128m fp .. => if fp then "vbroadcastf128" else "vbroadcasti128"
   | .vexaes k .. => k.vexMnemonic
   | .vexclmul .. => "vpclmulqdq"
   | .vexshufb .. | .vexshufbm .. => "vpshufb"
@@ -2796,8 +2804,15 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .shufb => true
   | _ => false
 
-/-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/
-def bcast32x4 (d : BitVec 32) : BitVec 128 := d ++ d ++ d ++ d
+/-- ⭐ V8c (D350), widened by D425 — the low `sz` element of `x` replicated into every `sz` element of 128 bits
+(VPBROADCASTB/W/D/Q's lane). Written out per width rather than folded, so `.d` is V8c's `d ++ d ++ d ++ d` term
+exactly (D425 prediction 5: AnchorsVexSilC's kernel reading must not move). -/
+def bcast (sz : Size) (x : BitVec 64) : BitVec 128 :=
+  match sz with
+  | .b => let e := x.setWidth 8; let h := e ++ e ++ e ++ e; h ++ h ++ h ++ h
+  | .w => let e := x.setWidth 16; let h := e ++ e ++ e ++ e; h ++ h
+  | .d => let d := x.setWidth 32; d ++ d ++ d ++ d
+  | .q => let e := x.setWidth 64; e ++ e
 
 /-- P1 BATCH 14: which (kind, width) pairs of the bit-counting group EXIST.
 

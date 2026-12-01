@@ -114,7 +114,7 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .maddwd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .mulhrsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .maddubsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packssdw .x3 .x1 .x2)).mnemonic,
       -- D350 (V8c): VPBROADCASTD.
-      (Op.vex (.vexbcastd .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast .d .x3 .x2)).mnemonic,
       -- D374: the VEX twins of eleven modelled kinds.
       (Op.vex (.vexbin .addsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .minsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subusb .x3 .x1 .x2)).mnemonic,
@@ -188,7 +188,12 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexshuf .hw .x3 .x2 0)).mnemonic,
       -- D424: vpermq and the two immediate blends, one row per mnemonic.
       (Op.vex (.vexpermq .x3 .x2 0)).mnemonic, (Op.vex (.vexblend .d .x3 .x1 .x2 0)).mnemonic,
-      (Op.vex (.vexblend .w .x3 .x1 .x2 0)).mnemonic] := by decide
+      (Op.vex (.vexblend .w .x3 .x1 .x2 0)).mnemonic,
+      -- D425: the broadcasts, one row per mnemonic (`vexbcast` widened by `Size`; the two 128-bit spellings by `fp`).
+      (Op.vex (.vexbcast .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast .w .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast .q .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast128m false .x3 { base := some .rbx })).mnemonic,
+      (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1249,7 +1254,9 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexpermq .. | .vexpermqm .. | .vexblend .. | .vexblend256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
-      | .vexbinm256 .. | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => false
+      | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
+      -- D425: the 128-bit broadcasts READ memory and write a vector register.
+      | .vexbcast128m .. => false
       -- V9b (D354), in the SAME COMMIT as the constructors: the move memory forms split as batch 3's did,
       -- a STORE is a memory destination (16 or 32 bytes) and a LOAD is not.
       | .vexload .. | .vexload256 .. => false

@@ -1830,6 +1830,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDD" }
   , { mnemonic := "vpblendw", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
+  -- ⭐ D425: the AVX2 broadcasts, refereed by silicon (hwprobe `vexsilw`, `mk_vexsilw_rows.py`).
+  , { mnemonic := "vpbroadcastb", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every byte := the source's low byte, from an xmm register or the byte at the address · x86isa refuses it (D425)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vpbroadcastw", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every word := the source's low word, from an xmm register or the 2 bytes at the address, unaligned allowed · x86isa refuses it (D425)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vpbroadcastq", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every quadword := the source's low quadword, from an xmm register or the 8 bytes at the address, unaligned allowed · x86isa refuses it (D425)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vbroadcasti128", shapes := "y,m", note := "VEX.256 only, memory only: both 128-bit lanes of dst := the 16 bytes at the address, unaligned allowed · x86isa refuses it (D425)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
+  , { mnemonic := "vbroadcastf128", shapes := "y,m", note := "VEX.256 only, memory only: VBROADCASTI128's bit function at opcode 1A, both lanes := the 16 bytes at the address · x86isa refuses it (D425)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
