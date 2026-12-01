@@ -554,6 +554,41 @@ def vshufpApply (k : VShufpKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 12
       ((a.extractLsb' ((sel.toNat % 2) * 64) 64).setWidth 128)
         ||| (((b.extractLsb' (((sel.toNat >>> 1) % 2) * 64) 64).setWidth 128) <<< 64)
 
+/-- ⭐ D424 — VPERMQ's fold, from the top down: output quadword `i` is quadword `sel[2i+1:2i]` of the WHOLE 256-bit
+`src`. The index ranges over all four quadwords; nothing here knows where one 128-bit lane ends. -/
+def vpermqAux (src : BitVec 256) (sel : Nat) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      (vpermqAux src sel i)
+        ||| (((src.extractLsb' (((sel >>> (2 * i)) % 4) * 64) 64).setWidth 256) <<< (i * 64))
+
+/-- ⭐ D424 — VPERMQ (SDM Vol. 2C): `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`, i = 0..3. The source is given as its two 128-bit
+lanes and the result returned as its (low, high) lanes, for `setYmm`.
+
+⛔ THIS IS NOT A 128-BIT FUNCTION APPLIED PER LANE, unlike every VEX.256 arm before it: an output quadword in the low
+lane may come from the high lane and the reverse. A per-lane model (`SRC.q[2·lane + imm8 bit]`, D424 wrong rule (e))
+agrees with this one whenever every 2-bit field selects within its own lane, so set V's imm8 values put every value 0-3
+in every field. -/
+def vpermqApply (lo hi : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitVec 128 :=
+  let r := vpermqAux (hi ++ lo) sel.toNat 4
+  (r.setWidth 128, (r >>> 128).setWidth 128)
+
+/-- ⭐ D424 — the blend's fold, from the top down: element `i` (`w` bits) from `b` where bit `i` of `sel` is set, else
+from `a`. -/
+def vblendAux (w : Nat) (a b : BitVec 128) (sel : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      let src := if (sel >>> i) % 2 = 1 then b else a
+      (vblendAux w a b sel i) ||| (((src.extractLsb' (i * w) w).setWidth 128) <<< (i * w))
+
+/-- ⭐ D424 — one 128-bit lane of VPBLENDD / VPBLENDW (SDM Vol. 2C VPBLENDD; Vol. 2B PBLENDW): four dwords read imm8[3:0]
+(imm8[7:4] is not read by this lane), eight words read imm8[7:0]. `a` is SRC1 (VEX.vvvv) and `b` SRC2; a SET bit takes
+`b` (D424 wrong rule (g) inverts it). The VEX.256 high lane is this function at `VBlendKind.hiSel`. -/
+def vblendApply (k : VBlendKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 128 :=
+  match k with
+  | .d => vblendAux 32 a b sel.toNat 4
+  | .w => vblendAux 16 a b sel.toNat 8
+
 /-! ### D336 (V1b) — PSHUFB, PALIGNR, PINSRD/Q, PEXTRD/Q
 
 x86isa refuses all six (`scripts/oracle_availability.py`), so each is refereed by a
@@ -1262,6 +1297,21 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (vshufApply k (s.getXmm src) sel)).setRip nr
   | .vexshuf256 k dst src sel =>
       (s.setYmm dst (vshufApply k (s.getXmm src) sel) (vshufApply k (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D424 — VPERMQ, the first ACROSS-lane arm: both source lanes go into ONE function and both result lanes come out.
+  -- The memory form reads the 32 bytes at `a` as `vexbinm256` does (bytes 15:0 low, 31:16 high), no alignment check.
+  | .vexpermq dst src sel =>
+      let r := vpermqApply (s.getXmm src) (s.getYmmHi src) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexpermqm dst ea sel =>
+      let a := ea.addr s nr
+      let r := vpermqApply (s.readMem128 a) (s.readMem128 (a + 16)) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D424 — VPBLENDD / VPBLENDW: VEX.128 zeroing 255:128; VEX.256 per lane, the high lane at `k.hiSel sel`.
+  | .vexblend k dst src1 src sel =>
+      (s.setXmmVex128 dst (vblendApply k (s.getXmm src1) (s.getXmm src) sel)).setRip nr
+  | .vexblend256 k dst src1 src sel =>
+      (s.setYmm dst (vblendApply k (s.getXmm src1) (s.getXmm src) sel)
+                    (vblendApply k (s.getYmmHi src1) (s.getYmmHi src) (k.hiSel sel))).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>

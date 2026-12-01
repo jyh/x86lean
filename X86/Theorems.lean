@@ -2642,6 +2642,28 @@ theorem vexbinm_shufb_is_vexshufbm (d s1 : XmmReg) (ea : Ea) (h : Live s) (hl : 
 
 end D423
 
+/-! ⭐ D424 — VPERMQ is the model's first function that moves data ACROSS the 128-bit lane boundary, and the VEX.256
+blends' high lane reads an imm8 that depends on the kind. The theorems below STATE each on concrete values: a per-lane
+VPERMQ (D424 wrong rule (e)) falsifies the first, and a `hiSel` with the kinds swapped (wrong rules (c), (d)) the third. -/
+section D424
+
+/-- imm8 = 0xaa puts 2 in every field, so every output quadword is source quadword 2, the HIGH lane's low quadword: the
+result's LOW lane holds what was only in the high lane. -/
+theorem vpermq_low_lane_reads_high_lane : (vpermqApply 0 1 0xaa).1 = 1 ||| (1 <<< 64) := by decide
+
+/-- imm8 = 0x4e (fields 2, 3, 0, 1 from quadword 0 up) exchanges the two lanes, on lanes that differ. -/
+theorem vpermq_0x4e_swaps_lanes : vpermqApply 1 2 0x4e = (2, 1) := by decide
+
+/-- VPBLENDD's high lane reads imm8[7:4]; VPBLENDW's reads the same imm8. -/
+theorem vblend_hiSel_by_kind : VBlendKind.hiSel .d 0x5a = 0x05 ∧ VBlendKind.hiSel .w 0x5a = 0x5a := by decide
+
+/-- A set bit takes SRC2 (`b`) and a clear bit SRC1 (`a`): imm8 = 0x05 takes dwords 0 and 2 from `b` (D424 wrong rule (g)
+inverts this). -/
+theorem vblend_d_set_bit_takes_src2 :
+    vblendApply .d 0 (-1) 0x05 = 0x00000000ffffffff00000000ffffffff := by decide
+
+end D424
+
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all three

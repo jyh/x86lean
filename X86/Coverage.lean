@@ -1823,6 +1823,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFLW" }
   , { mnemonic := "vpshufhw", shapes := "x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFHW on src, per lane (the high four words permuted, the low quadword copied) · register form only · x86isa refuses it (D423)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFHW" }
+  -- ⭐ D424: vpermq and the immediate blends, refereed by silicon (hwprobe `vexsilv`, `mk_vexsilv_rows.py`).
+  , { mnemonic := "vpermq", shapes := "y,y,i · y,m,i", note := "VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMQ" }
+  , { mnemonic := "vpblendd", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register form only · x86isa refuses it (D424)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDD" }
+  , { mnemonic := "vpblendw", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

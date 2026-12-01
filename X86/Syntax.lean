@@ -762,6 +762,23 @@ width, so there is nothing here for a width to disagree with. -/
 def VShufKind.mnemonic : VShufKind → String
   | .d => "pshufd" | .lw => "pshuflw" | .hw => "pshufhw"
 
+/-- ⭐ D424 — the element width of the AVX2 immediate blends (D424 §3 fork 2 (A)): `d`, VPBLENDD (VEX.66.0F3A.W0 02 /r ib,
+32-bit elements, one imm8 bit per dword ACROSS BOTH LANES, so the high lane reads imm8[7:4]); `w`, VPBLENDW (VEX.66.0F3A
+0E /r ib, 16-bit elements, the imm8 REPEATED in each lane). VEX only: the model has no legacy PBLENDW. -/
+inductive VBlendKind where
+  | d | w
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The VEX spelling (there is no legacy `pblendd`, so the kind names the VEX mnemonic itself). -/
+def VBlendKind.mnemonic : VBlendKind → String
+  | .d => "vpblendd" | .w => "vpblendw"
+
+/-- ⭐ D424 — the imm8 the HIGH lane of a VEX.256 blend reads: VPBLENDD's dwords 7:4 take imm8[7:4]; VPBLENDW repeats the
+same imm8 (SDM Vol. 2C VPBLENDD; Vol. 2B PBLENDW, the VEX.256 pseudo-code). D424 wrong rules (c) and (d) swap these. -/
+def VBlendKind.hiSel : VBlendKind → BitVec 8 → BitVec 8
+  | .d, sel => sel >>> 4
+  | .w, sel => sel
+
 /-- ⭐⭐⭐ P2 BATCH 37 — THE TWO-SOURCE SHUFFLE, AND WHY IT IS NOT A `VShufKind`.
 
 `shufps` and `shufpd` are 88% of this batch's demand (1,545 + 70 of 1,833) and the
@@ -1368,6 +1385,18 @@ inductive VexOp where
   quadword of that lane). Register forms only (D423 §3 fork 2 (A)); silicon-refereed (x86isa refuses all six). -/
   | vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
   | vexshuf256 (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D424 — VPERMQ (VEX.256.66.0F3A.W1 00 /r ib, VEX.vvvv = 1111b): `vpermqApply`, `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`
+  over all FOUR quadwords, so an output quadword may come from either 128-bit lane. The model's first function that moves
+  data ACROSS the lane boundary: it is not a 128-bit function applied per lane. SRC is a ymm register or the 32 bytes at
+  `ea`, no alignment check (VEX Exception Type 4). There is no VEX.128 form. Silicon-refereed (x86isa refuses both). -/
+  | vexpermq (dst src : XmmReg) (sel : BitVec 8)
+  | vexpermqm (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D424 — VPBLENDD / VPBLENDW (VEX.{128,256}.66.0F3A 02 / 0E /r ib): `vblendApply k src1 src sel`, element `i` from
+  `src` where imm8 bit `i` is set, else from `src1` (VEX.vvvv). VEX.128 zeroes the destination's bits 255:128; VEX.256's
+  high lane reads `k.hiSel sel` (imm8[7:4] for dwords, the same imm8 for words). Register forms only (D424 §3 fork 2 (A));
+  silicon-refereed (x86isa refuses all four). -/
+  | vexblend (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexblend256 (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
   /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
   VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
   `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
@@ -1524,6 +1553,9 @@ def VexOp.operands : VexOp → List Operand
   | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
   -- D423: the `0F 70` group at VEX is register-only.
   | .vexshuf .. | .vexshuf256 .. => []
+  -- D424: vpermq's memory form names its address; its register form and the blends name none.
+  | .vexpermqm _ ea _ => [.mem ea]
+  | .vexpermq .. | .vexblend .. | .vexblend256 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
@@ -1554,6 +1586,8 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
   | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
   | .vexshuf .. | .vexshuf256 .. => false
+  | .vexpermqm _ ea _ => ea.lock
+  | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
 
@@ -1573,6 +1607,9 @@ def VexOp.mnemonic : VexOp → String
   | .vexshufps .. | .vexshufps256 .. => "vshufps"
   -- D423: the legacy `0F 70` spelling with a `v` in front.
   | .vexshuf k .. | .vexshuf256 k .. => "v" ++ k.mnemonic
+  -- D424: VEX-only, so the kind names the VEX spelling itself.
+  | .vexpermq .. | .vexpermqm .. => "vpermq"
+  | .vexblend k .. | .vexblend256 k .. => k.mnemonic
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
