@@ -56,6 +56,9 @@ theorem table_rows_distinct :
 
 theorem roster_size_matches : rosterP0.length = rosterSize := by decide
 
+-- ⭐ D429: this `decide` is siliconTable × tableP0 (the lambda re-maps `tableP0` per row) and crossed the default 200,000
+-- heartbeats at D429's rows (D429 §8); scoped here, `Tests.Program`'s 1,000,000. The kernel cost is K1's to meter.
+set_option maxHeartbeats 1000000 in
 /-- ⭐ D330 (W1b): a form refereed by a PROCESSOR is never also claimed as
 differentially tested.  `siliconTable`'s mnemonics are in neither `tableP0` nor
 `rosterP0`, and every one of them is a mnemonic `step` implements (the one-row
@@ -215,7 +218,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .unpckhpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshuf .shdup .x3 .x2 0)).mnemonic,
       (Op.vex (.vexshuf .sldup .x3 .x2 0)).mnemonic, (Op.vshuf .shdup .x3 .x2 0).mnemonic,
       (Op.vshuf .sldup .x3 .x2 0).mnemonic, (Op.vload .lddqu .x3 { base := some .rbx }).mnemonic,
-      (Op.vex (.vexload .lddqu .x3 { base := some .rbx })).mnemonic] := by decide
+      (Op.vex (.vexload .lddqu .x3 { base := some .rbx })).mnemonic,
+      -- D429: the variable blends, one row per mnemonic.
+      (Op.vex (.vexblendv .b .x3 .x1 .x2 .x3)).mnemonic, (Op.vex (.vexblendv .ps .x3 .x1 .x2 .x3)).mnemonic,
+      (Op.vex (.vexblendv .pd .x3 .x1 .x2 .x3)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1289,6 +1295,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexperm2 .. | .vexperm2m .. => false
       -- D427: the VEX extension moves write a vector register, never memory.
       | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
+      -- D429: the variable blends write a vector register and name no address.
+      | .vexblendv .. | .vexblendv256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false

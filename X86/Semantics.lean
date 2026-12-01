@@ -619,6 +619,19 @@ later elements, never from a second application to the high lane. -/
 def vpmovxApply (sx : Bool) (k : PmovKind) (src : BitVec 128) : BitVec 256 :=
   vpmovxAux sx k.fromBits k.toBits src (256 / k.toBits)
 
+/-- ⭐ D429 — the variable blend's fold, from the top down: element `i` (`w` bits) from `b` if the TOP bit of `m`'s element
+`i` is set, else from `a`. -/
+def vblendvAux (w : Nat) (a b m : BitVec 128) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      let src := if m.getLsbD ((i + 1) * w - 1) then b else a
+      (vblendvAux w a b m i) ||| (((src.extractLsb' (i * w) w).setWidth 128) <<< (i * w))
+
+/-- ⭐ D429 — one 128-bit lane of VPBLENDVB / VBLENDVPS / VBLENDVPD (SDM Vol. 2C): `a` is SRC1, `b` SRC2 and `m` the MASK;
+the element width is the kind's (wrong rule (e) reads the FP blends at byte granularity). -/
+def vblendvApply (k : VBlendvKind) (a b m : BitVec 128) : BitVec 128 :=
+  vblendvAux k.bits a b m (128 / k.bits)
+
 /-- ⭐ D427 — the source a PMOVX memory form reads: exactly `bits` bits (16, 32, 64 or 128) at `a`, zero above. -/
 def pmovxRead (s : Cpu) (a : BitVec 64) (bits : Nat) : BitVec 128 :=
   if bits = 16 then (s.readMem .w a).setWidth 128
@@ -1382,6 +1395,12 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexpmovxm256 sx k dst ea =>
       let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (256 * k.fromBits / k.toBits))
       (s.setYmm dst (r.setWidth 128) ((r >>> 128).setWidth 128)).setRip nr
+  -- ⭐ D429 — the variable blends: the mask register's element top bits select; per lane at VEX.256.
+  | .vexblendv k dst src1 src msk =>
+      (s.setXmmVex128 dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))).setRip nr
+  | .vexblendv256 k dst src1 src msk =>
+      (s.setYmm dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))
+                    (vblendvApply k (s.getYmmHi src1) (s.getYmmHi src) (s.getYmmHi msk))).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>

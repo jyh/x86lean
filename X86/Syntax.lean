@@ -817,6 +817,20 @@ def PmovKind.toBits : PmovKind → Nat
   | .bd | .wd => 32
   | .bq | .wq | .dq => 64
 
+/-- ⭐ D429 — the element of the VEX variable blends (SDM Vol. 2C VPBLENDVB, VBLENDVPS, VBLENDVPD): `b` a byte, `ps` a
+dword, `pd` a qword. The mask register's element i selects by its TOP bit. -/
+inductive VBlendvKind where
+  | b | ps | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The element width in bits. -/
+def VBlendvKind.bits : VBlendvKind → Nat
+  | .b => 8 | .ps => 32 | .pd => 64
+
+/-- The VEX spelling (the legacy forms, with the implicit XMM0 mask, are not taken: D429 §3). -/
+def VBlendvKind.mnemonic : VBlendvKind → String
+  | .b => "vpblendvb" | .ps => "vblendvps" | .pd => "vblendvpd"
+
 /-- The legacy spelling, `pmovzxbw` … `pmovsxdq`; a VEX form prefixes `v`. -/
 def PmovKind.mnemonic (sx : Bool) (k : PmovKind) : String :=
   "pmov" ++ (if sx then "sx" else "zx") ++
@@ -1471,6 +1485,12 @@ inductive VexOp where
   | vexpmovx256 (sx : Bool) (k : PmovKind) (dst src : XmmReg)
   | vexpmovxm (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
   | vexpmovxm256 (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D429 — VPBLENDVB / VBLENDVPS / VBLENDVPD (VEX.{128,256}.66.0F3A.W0 4C / 4A / 4B /r /is4): element i of `dst` :=
+  `src`'s (ModRM.rm) if the TOP bit of `msk`'s element i is set, else `src1`'s (VEX.vvvv); `msk` is the register named
+  by imm8[7:4]. VEX.128 zeroes bits 255:128; VEX.256 applies the same rule to each lane (no element crosses a lane).
+  Register forms only (D429 §3 (A)); silicon-refereed (x86isa refuses all twelve, D429 §6). -/
+  | vexblendv (k : VBlendvKind) (dst src1 src msk : XmmReg)
+  | vexblendv256 (k : VBlendvKind) (dst src1 src msk : XmmReg)
   /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
   VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
   `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
@@ -1644,6 +1664,8 @@ def VexOp.operands : VexOp → List Operand
   -- D427: the extension moves' memory forms name their address.
   | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => [.mem ea]
   | .vexpmovx .. | .vexpmovx256 .. => []
+  -- D429: the variable blends are register-only.
+  | .vexblendv .. | .vexblendv256 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
@@ -1682,6 +1704,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexperm2 .. => false
   | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => ea.lock
   | .vexpmovx .. | .vexpmovx256 .. => false
+  | .vexblendv .. | .vexblendv256 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
 
@@ -1711,6 +1734,7 @@ def VexOp.mnemonic : VexOp → String
   | .vexperm2 fp .. | .vexperm2m fp .. => if fp then "vperm2f128" else "vperm2i128"
   -- D427: the legacy spelling with a `v` in front.
   | .vexpmovx sx k .. | .vexpmovx256 sx k .. | .vexpmovxm sx k .. | .vexpmovxm256 sx k .. => "v" ++ PmovKind.mnemonic sx k
+  | .vexblendv k .. | .vexblendv256 k .. => k.mnemonic
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false

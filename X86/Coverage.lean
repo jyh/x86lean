@@ -1918,6 +1918,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
   , { mnemonic := "vlddqu", shapes := "x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (32 bytes), memory only: an unaligned load · x86isa refuses it (D428)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
+  -- ⭐ D429: the variable blends, refereed by silicon (hwprobe `vexsilaa`, `mk_vexsilaa_rows.py`).
+  , { mnemonic := "vpblendvb", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDVB" }
+  , { mnemonic := "vblendvps", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPS" }
+  , { mnemonic := "vblendvpd", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
