@@ -193,7 +193,9 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbcast .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast .w .x3 .x2)).mnemonic,
       (Op.vex (.vexbcast .q .x3 .x2)).mnemonic,
       (Op.vex (.vexbcast128m false .x3 { base := some .rbx })).mnemonic,
-      (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic] := by decide
+      (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic,
+      -- D426: the two lane selects, one row per mnemonic (`fp` chooses the spelling).
+      (Op.vex (.vexperm2 false .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexperm2 true .x3 .x1 .x2 0)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1252,6 +1254,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexshuf .. | .vexshuf256 .. => false
       -- D424: vpermq (register and m256 source) and the blends write a vector register, never memory.
       | .vexpermq .. | .vexpermqm .. | .vexblend .. | .vexblend256 .. => false
+      -- D426: vperm2 (register and m256 source) writes a vector register, never memory.
+      | .vexperm2 .. | .vexperm2m .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false

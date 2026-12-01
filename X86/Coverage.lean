@@ -1841,6 +1841,11 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
   , { mnemonic := "vbroadcastf128", shapes := "y,m", note := "VEX.256 only, memory only: VBROADCASTI128's bit function at opcode 1A, both lanes := the 16 bytes at the address · x86isa refuses it (D425)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
+  -- ⭐ D426: the 128-bit lane selects, refereed by silicon (hwprobe `vexsilx`, `mk_vexsilx_rows.py`).
+  , { mnemonic := "vperm2i128", shapes := "y,y,y,i · y,y,m,i", note := "VEX.256 only: each 128-bit lane of dst := one of src1's or src2's two lanes (imm8[1:0] low, imm8[5:4] high), zeroed by imm8[3] / imm8[7] · register and m256 forms, unaligned allowed · x86isa refuses it (D426)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERM2I128" }
+  , { mnemonic := "vperm2f128", shapes := "y,y,y,i · y,y,m,i", note := "VEX.256 only: VPERM2I128's bit function at opcode 06 · register and m256 forms, unaligned allowed · x86isa refuses it (D426)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERM2F128" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

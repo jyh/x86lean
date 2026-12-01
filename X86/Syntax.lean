@@ -1397,6 +1397,13 @@ inductive VexOp where
   silicon-refereed (x86isa refuses all four). -/
   | vexblend (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
   | vexblend256 (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D426 — VPERM2I128 / VPERM2F128 (VEX.256.66.0F3A.W0 46 / 06 /r ib; there is no VEX.128 form): each 128-bit lane of
+  `dst` is one of four candidates, `src1`'s low or high lane or `src`'s low or high lane (`vperm2Apply`). The low lane
+  takes candidate imm8[1:0] and is zeroed if imm8[3]; the high lane takes imm8[5:4] and is zeroed if imm8[7]; imm8 bits
+  2 and 6 are ignored. `src` is a ymm register or the 32 bytes at `ea`, no alignment check. `fp` (the F spelling) is
+  read only by the mnemonic, `vexins128`'s reason. Silicon-refereed (x86isa refuses all four, D426 §6). -/
+  | vexperm2 (fp : Bool) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexperm2m (fp : Bool) (dst src1 : XmmReg) (ea : Ea) (sel : BitVec 8)
   /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
   VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
   `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
@@ -1561,6 +1568,9 @@ def VexOp.operands : VexOp → List Operand
   -- D424: vpermq's memory form names its address; its register form and the blends name none.
   | .vexpermqm _ ea _ => [.mem ea]
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => []
+  -- D426: vperm2's memory form names its address.
+  | .vexperm2m _ _ _ ea _ => [.mem ea]
+  | .vexperm2 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
@@ -1593,6 +1603,8 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexshuf .. | .vexshuf256 .. => false
   | .vexpermqm _ ea _ => ea.lock
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
+  | .vexperm2m _ _ _ ea _ => ea.lock
+  | .vexperm2 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
 
@@ -1618,6 +1630,8 @@ def VexOp.mnemonic : VexOp → String
   -- D424: VEX-only, so the kind names the VEX spelling itself.
   | .vexpermq .. | .vexpermqm .. => "vpermq"
   | .vexblend k .. | .vexblend256 k .. => k.mnemonic
+  -- D426: one function at two opcodes; `fp` chooses the spelling.
+  | .vexperm2 fp .. | .vexperm2m fp .. => if fp then "vperm2f128" else "vperm2i128"
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false

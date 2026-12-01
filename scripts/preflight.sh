@@ -133,6 +133,9 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilv_anchors --check\n"; rc=1; fi
 # D425: the AVX2 broadcasts (set W, its own unit).
 if python3 hwprobe/mk_vexsilw_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilw_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilw_anchors --check\n"; rc=1; fi
+# D426: VPERM2I128/VPERM2F128 (set X, its own unit).
+if python3 hwprobe/mk_vexsilx_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilx_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilx_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

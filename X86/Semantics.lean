@@ -589,6 +589,18 @@ def vblendApply (k : VBlendKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 12
   | .d => vblendAux 32 a b sel.toNat 4
   | .w => vblendAux 16 a b sel.toNat 8
 
+/-- ⭐ D426 — one candidate lane of VPERM2I128, by a 2-bit selector: 0 is SRC1's low lane, 1 its high lane, 2 SRC2's low
+lane and 3 its high lane (SDM Vol. 2C VPERM2I128, `SELECT4`). -/
+def vperm2Pick (a0 a1 b0 b1 : BitVec 128) (k : Nat) : BitVec 128 :=
+  if k % 4 = 0 then a0 else if k % 4 = 1 then a1 else if k % 4 = 2 then b0 else b1
+
+/-- ⭐ D426 — VPERM2I128 / VPERM2F128 (SDM Vol. 2C): SRC1 as its lanes `a0 a1` and SRC2 as `b0 b1`; the result as its
+(low, high) lanes for `setYmm`. The low lane is candidate imm8[1:0], or zero if imm8[3]; the high lane is candidate
+imm8[5:4], or zero if imm8[7]. Bits 2 and 6 are read by neither (D426 set X asks both). -/
+def vperm2Apply (a0 a1 b0 b1 : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitVec 128 :=
+  (if sel.getLsbD 3 then 0 else vperm2Pick a0 a1 b0 b1 sel.toNat,
+   if sel.getLsbD 7 then 0 else vperm2Pick a0 a1 b0 b1 (sel.toNat >>> 4))
+
 /-! ### D336 (V1b) — PSHUFB, PALIGNR, PINSRD/Q, PEXTRD/Q
 
 x86isa refuses all six (`scripts/oracle_availability.py`), so each is refereed by a
@@ -1312,6 +1324,15 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexblend256 k dst src1 src sel =>
       (s.setYmm dst (vblendApply k (s.getXmm src1) (s.getXmm src) sel)
                     (vblendApply k (s.getYmmHi src1) (s.getYmmHi src) (k.hiSel sel))).setRip nr
+  -- ⭐ D426 — VPERM2I128/F128: a lane select from both sources' four lanes; the memory form reads SRC2's 32 bytes as
+  -- `vexbinm256` does (never 16, D426 wrong rule (e)), no alignment check.
+  | .vexperm2 _ dst src1 src sel =>
+      let r := vperm2Apply (s.getXmm src1) (s.getYmmHi src1) (s.getXmm src) (s.getYmmHi src) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexperm2m _ dst src1 ea sel =>
+      let a := ea.addr s nr
+      let r := vperm2Apply (s.getXmm src1) (s.getYmmHi src1) (s.readMem128 a) (s.readMem128 (a + 16)) sel
+      (s.setYmm dst r.1 r.2).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>

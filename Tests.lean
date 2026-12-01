@@ -43,6 +43,7 @@ import Tests.AnchorsVexSilT
 import Tests.AnchorsVexSilU
 import Tests.AnchorsVexSilV
 import Tests.AnchorsVexSilW
+import Tests.AnchorsVexSilX
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP
 import Tests.AnchorsVexSilQ
