@@ -420,6 +420,10 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `phaddd` | x,x · x,m — legacy SSSE3: DEST's two adjacent dword pairs summed to the LOW two dwords, SRC's to the high two, wrapping; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
 | `vphaddw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDW's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
 | `vphaddd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDD's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
+| `movntdq` | m,x — legacy SSE2, store only: the 16 bytes of xmm to m128; m128 16-byte aligned, else #GP(0); the non-temporal hint is not state · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTDQ |
+| `movntps` | m,x — legacy SSE, store only: movntdq's store at 0F 2B; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTPS |
+| `vmovntdq` | m,x — VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTDQ |
+| `vmovntps` | m,x — VEX.128 (16 bytes, 16-aligned) and VEX.256 (32 bytes, 32-aligned), store only, else #GP(0) · x86isa refuses it (D421) | T-exact | XED (trusted) | — | Vol. 2B MOVNTPS |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

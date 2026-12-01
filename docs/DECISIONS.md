@@ -27944,6 +27944,34 @@ that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in 
   `vmovntdq256_c0_o32`, one at `movntdq_c0_o16`, `REFUSED x_movntdq`. The SDM rule matches two processors before any
   model work.
 
+### 8. RESULT, STEP (b): THE MODEL, and §4.5's PLACE FOR THE GATE DOES NOT EXIST (built on jaoquin)
+- **Fork (A), as sealed:** `VMovKind.ntdq` (`movntdq`) and `.ntps` (`movntps`), both `aligned`. The stores ride `vstore`,
+  `vexstore` and `vexstore256` unchanged, so the alignment fault is the existing rule at the access's width.
+- **The gate, `VMovKind.storeOnly`** (exhaustive): `step`'s `vmov` and `vload` arms and `stepVex`'s `vexmov`, `vexmov256`,
+  `vexload` and `vexload256` arms halt (`illegalOperands`, "has no register form" / "has no load form") on a store-only
+  kind, as `xmmTaken` refuses a kind at `%xmm`.
+- ⛔ **§4.5 placed the gate "in `illegalOperands` (outside `step`)". There is no such place:** `illegalOperands` is a halt
+  REASON (`X86/State.lean`), not a function, and the legacy register and load arms live in `step`. So `step`'s body MOVES
+  at two arms, and O88's step-keyed records ARE re-read at K1, as §4.5's own fallback sentence provided. The VEX arms are
+  in `stepVex`.
+- **What the gate cost the theorems** (each a hypothesis `k.storeOnly = false` where a form needs a register or load
+  meaning): `step_vmov`, `step_vmov_flags`, `step_vload_aligned`, `step_vexmov`, `vexmov_zeroes_upper`,
+  `vmov_preserves_upper`, `vexload_aligned16_runs`, and `vmov_kind_irrelevant` (no longer `rfl`: it ranges over the six
+  kinds that have a register form). The fault theorems need no hypothesis: a store-only kind is aligned and halts one test
+  earlier, so `vload_unaligned_faults` and the VEX twins hold of it too (proved by cases). `step_vmov_store_only` states the
+  gate. `vmov_store_only_is_by_kind` is the partition over `VMovKind.all` (exactly ntdq and ntps; every store-only kind
+  aligned), and `vmov_alignment_is_by_kind` now reads 5 aligned of 8.
+- `kind_mnemonics_are_named_or_declared` read `rosterP0` (the differential roster) only, so a silicon-refereed kind
+  mnemonic was neither named nor declared. It now also accepts a `siliconTable` row, which is where a processor-refereed
+  form is claimed.
+- `siliconTable` +4 rows. NEW unit `Tests.AnchorsVexSilS` (6 theorems, 80 rows, the new `mk_vexsils_anchors.py`, D376's
+  machinery). Each pin reads the buffer from one qword BEFORE the stored bytes to one AFTER them, so §4.3's arms (c) and
+  (d) are read in the kernel as well as on silicon.
+- **The build:** jaoquin, `../saltbuild.sh x86lean-diff` at `ef1f86a`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The unit and every theorem the gate touched elaborate in the full build at the D422 tip (`13cc476`, the same Lean as this branch's successors): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors; `Tests.AnchorsVexSilS` 5.9 s, `Tests.CoverageVexMov` 7.1 s, `Tests.Coverage` 42 s on jaoquin; the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
+- **Prediction 4:** **HELD exactly, by column.** silicon **+932**: vlc-video_chroma 690 · glibc 164 · x264 78; by mnemonic movntdq 741 · movntps 99 · vmovntdq 74 · vmovntps 18. The pooled assembly-class line moves +768, because glibc is outside that pool (690 + 78). `silicon_mem` and `silicon_mem_modelled` both +932: every member is a memory form, as sealed. vmovntdq's 84 zmm forms (glibc 60 · x264 24) are now filed `vmovntdq (vector operand)`, the out-of-scope key, because the mnemonic is the model's: §1's 84 exactly, never credited. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, with O88's step-keyed records re-read.
+
 ## D422 — STATUS-paris row 108: the VEX twins of D419's five (vpaddsb vpaddusb vpaddusw vpsubsb vpacksswb, 575 instructions), refereed by SILICON: predictions and price BEFORE any model work
 
 **Why now.** These are the next set after D419, priced at the D417 tip. D419 gives the five kinds a legacy-XMM meaning, and
