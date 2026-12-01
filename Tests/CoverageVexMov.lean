@@ -96,9 +96,10 @@ theorem vexload_unaligned_kind_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (len :
         VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore_unaligned_kind_runs (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
-    (hl : ea.lock = false) (hk : k.aligned = false) :
+    (hl : ea.lock = false) (hk : k.aligned = false) (ho : k.loadOnly = false) :
     (step ⟨.vex (.vexstore k ea r), len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.writeMem128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+  -- ⭐ D428: over the kinds with a store form; the load-only `lddqu` (unaligned) halts there.
+  simp [step, h, hl, hk, ho, Cpu.writeMem128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
         VexOp.anyLocked, Op.lockable]
 
 theorem vexload256_unaligned_kind_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
@@ -109,9 +110,9 @@ theorem vexload256_unaligned_kind_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (le
         VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vexstore256_unaligned_kind_runs (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
-    (hl : ea.lock = false) (hk : k.aligned = false) :
+    (hl : ea.lock = false) (hk : k.aligned = false) (ho : k.loadOnly = false) :
     (step ⟨.vex (.vexstore256 k ea r), len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.writeMem128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+  simp [step, h, hl, hk, ho, Cpu.writeMem128, Cpu.setRip, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
         VexOp.anyLocked, Op.lockable]
 
 /-! ### 7. The 32 is not the 16. -/

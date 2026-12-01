@@ -29,11 +29,12 @@ variable {s : Cpu} {len : Nat}
 
 /-! ## 1. Step equations -/
 
-theorem step_vexmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
+theorem step_vexmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     step ⟨.vex (.vexmov k d s'), len⟩ s =
       { s with xmm := s.xmm.setVex128 d (s.getXmm s'),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, hs, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
+  simp [step, h, hs, hlo, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
 theorem step_vexddup (d s' : XmmReg) (h : Live s) :
     step ⟨.vex (.vexddup d s'), len⟩ s =
@@ -68,18 +69,20 @@ theorem vexbin_keeps_other_upper (k : VBinKind) (d s1 s2 r : XmmReg) (h : Live s
     (step ⟨.vex (.vexbin k d s1 s2), len⟩ s).getYmmHi r = s.getYmmHi r := by
   rw [step_vexbin k d s1 s2 h hk]; simp [Cpu.getYmmHi, hr]
 
-theorem vexmov_zeroes_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
+theorem vexmov_zeroes_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vex (.vexmov k d s'), len⟩ s).getYmmHi d = 0 := by
-  rw [step_vexmov k d s' h hs]; simp [Cpu.getYmmHi]
+  rw [step_vexmov k d s' h hs hlo]; simp [Cpu.getYmmHi]
 
 theorem vexddup_zeroes_upper (d s' : XmmReg) (h : Live s) :
     (step ⟨.vex (.vexddup d s'), len⟩ s).getYmmHi d = 0 := by
   rw [step_vexddup d s' h]; simp [Cpu.getYmmHi]
 
 /-- ⭐ AND THE LEGACY FORMS PRESERVE EVERY UPPER HALF, the destination's included. -/
-theorem vmov_preserves_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
+theorem vmov_preserves_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vmov k d s', len⟩ s).xmm.hi = s.xmm.hi := by
-  rw [step_vmov k d s' h hs]; simp
+  rw [step_vmov k d s' h hs hlo]; simp
 
 theorem vbin_preserves_upper (k : VBinKind) (d s' : XmmReg) (h : Live s)
     (hk : k.isMinMax = false) (hx : k.xmmTaken = true) :

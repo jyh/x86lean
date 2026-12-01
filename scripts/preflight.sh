@@ -139,6 +139,9 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilx_anchors --check\n"; rc=1; fi
 # D427: PMOVZX/PMOVSX (set Y, its own unit).
 if python3 hwprobe/mk_vexsily_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsily_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsily_anchors --check\n"; rc=1; fi
+# D428: the cheap remainder (set Z, its own unit).
+if python3 hwprobe/mk_vexsilz_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilz_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilz_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

@@ -30,6 +30,9 @@ theorem vex_table_size : vexTable.length = 34 := by decide
 /-- 1. The rows are distinct. -/
 theorem vex_rows_distinct : vexMnemonics.eraseDups.length = vexTable.length := by decide
 
+-- ⭐ D428: `siliconTable` passed the default recursion depth for this `decide` at its 11 rows (D428 §8); scoped here, as
+-- `Tests.Coverage`'s file-wide value is.
+set_option maxRecDepth 4000 in
 /-- 2. No VEX row is a row of either other table. -/
 theorem vex_rows_not_in_other_tables :
     (vexMnemonics.all fun m =>

@@ -45,7 +45,7 @@ def instr(form, L, bs, imm):
     n = len(bytearray.fromhex(bs))
     w = "" if L == 128 else "256"
     if form == "vshufps":
-        op = ".vexshufps%s .x3 .x1 .x2 0x%02x" % (w, imm)
+        op = ".vexshufp%s .ps .x3 .x1 .x2 0x%02x" % (w, imm)
     elif form in ("vpsrad_x", "vpsraw_x"):
         op = ".vexshiftx%s .sra %s .x3 .x1 .x2" % (w, ".w32" if form == "vpsrad_x" else ".w16")
     elif form in ("vpsrad_i", "vpsraw_i"):

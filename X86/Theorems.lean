@@ -685,11 +685,13 @@ loudly. -/
 /-- Any of the four 128-bit moves between registers: XMM and RIP move, and
 NOTHING ELSE.  ⭐ STATED OVER THE KIND rather than over each mnemonic, which is
 what makes `vmov_kind_irrelevant` a corollary rather than a second proof. -/
-theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
+theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     step ⟨.vmov k d s', len⟩ s =
       { s with xmm := s.xmm.set d (s.getXmm s'),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, hs, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
+  -- ⭐ D428: over the kinds that HAVE a register form, so neither store-only nor load-only (`lddqu`).
+  simp [step, h, hs, hlo, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
 
 /-- ⭐ D421 — THE STORE-ONLY GATE, stated: `movntdq`/`movntps` between registers HALT (no such form exists). -/
 theorem step_vmov_store_only (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = true) :
@@ -746,9 +748,10 @@ rather than assumed. -/
       <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
-@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false) :
+@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vmov k d s', len⟩ s).flags = s.flags := by
-  rw [step_vmov k d s' h hs]
+  rw [step_vmov k d s' h hs hlo]
 
 /-! ### ⭐⭐⭐ MOVD / MOVQ across the register files — P2 vector wave, batch 5 -/
 
@@ -2663,6 +2666,18 @@ theorem vblend_d_set_bit_takes_src2 :
     vblendApply .d 0 (-1) 0x05 = 0x00000000ffffffff00000000ffffffff := by decide
 
 end D424
+
+/-! ⭐ D428 — MOVSHDUP and MOVSLDUP are `VShufKind`s whose selector is FIXED (F3 (A)): the constructor carries an imm8 that
+no encoding of theirs has, and the two theorems below state that `vshufApply` does not read it. -/
+section D428
+
+theorem vshuf_shdup_ignores_imm (src : BitVec 128) (a b : BitVec 8) :
+    vshufApply .shdup src a = vshufApply .shdup src b := rfl
+
+theorem vshuf_sldup_ignores_imm (src : BitVec 128) (a b : BitVec 8) :
+    vshufApply .sldup src a = vshufApply .sldup src b := rfl
+
+end D428
 
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 

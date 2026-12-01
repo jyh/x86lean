@@ -195,6 +195,10 @@ inductive VMovKind where
   | ntdq
   /-- ⭐ D421 — `movntps` — `0f 2b`, a STORE ONLY, as `ntdq`. Aligned. -/
   | ntps
+  /-- ⭐ D428 — `lddqu` — `f2 0f f0`, a LOAD ONLY (no register form, no store opcode): an UNALIGNED 16-byte load (32 at
+  VEX.256), movdqu's value; its cache-line behaviour is not state here. Refereed by silicon (`mk_vexsilz_rows.py`);
+  `VMovKind.loadOnly` refuses its register and store forms (D421's store-only gate mirrored, D428 F4 (A)). -/
+  | lddqu
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐⭐ P2 BATCH 22 — the PREFETCH locality hint (SDM Vol. 2B, PREFETCHh).
@@ -229,7 +233,7 @@ def PrefetchHint.mnemonic : PrefetchHint → String
 MOVDQA / MOVAPS: #GP(0) otherwise). ⚠️ DERIVED, never stored beside the kind. -/
 def VMovKind.aligned : VMovKind → Bool
   | .dqa | .aps | .apd | .ntdq | .ntps => true
-  | .dqu | .ups | .upd => false
+  | .dqu | .ups | .upd | .lddqu => false
 
 /-- ⭐ D421 — THE KINDS WITH NO REGISTER AND NO LOAD FORM: MOVNTDQ and MOVNTPS exist only as stores (SDM Vol. 2B). `step`
 and `stepVex` REFUSE them (`illegalOperands`) at `vmov`, `vload`, `vexmov`, `vexmov256`, `vexload` and `vexload256`, as
@@ -237,13 +241,22 @@ and `stepVex` REFUSE them (`illegalOperands`) at `vmov`, `vload`, `vexmov`, `vex
 EXHAUSTIVELY, so a new kind is a missing case here rather than a silent `false`. -/
 def VMovKind.storeOnly : VMovKind → Bool
   | .ntdq | .ntps => true
-  | .dqa | .dqu | .aps | .ups | .apd | .upd => false
+  | .dqa | .dqu | .aps | .ups | .apd | .upd | .lddqu => false
+
+/-- ⭐ D428 — THE KINDS WITH NO REGISTER AND NO STORE FORM: LDDQU exists only as a load (SDM Vol. 2A LDDQU). `step` and
+`stepVex` REFUSE it (`illegalOperands`) at `vmov`, `vstore`, `vexmov`, `vexmov256`, `vexstore` and `vexstore256`, mirroring
+`storeOnly`. Every load-only kind is UNALIGNED (`vmov_load_only_is_by_kind`), so a store arm may test it after the
+alignment check without changing any outcome. Written EXHAUSTIVELY, as `storeOnly`. -/
+def VMovKind.loadOnly : VMovKind → Bool
+  | .lddqu => true
+  | .dqa | .dqu | .aps | .ups | .apd | .upd | .ntdq | .ntps => false
 
 /-- The mnemonic a disassembler prints for this kind. -/
 def VMovKind.mnemonic : VMovKind → String
   | .dqa => "movdqa" | .dqu => "movdqu" | .aps => "movaps" | .ups => "movups"
   | .apd => "movapd" | .upd => "movupd"
   | .ntdq => "movntdq" | .ntps => "movntps"
+  | .lddqu => "lddqu"
 
 /-- ⭐⭐ P2 BATCH 35 — EVERY KIND, so a claim about the alignment rule can be made
 about the TYPE rather than about a list of literals someone remembered to update.
@@ -259,7 +272,7 @@ below, whose `cases` is exhaustive by construction, the enumeration now cannot
 fall behind the type: a seventh kind fails to compile rather than passing
 unmentioned.  [[feedback-a-declared-list-inherits-its-default]]
 [[feedback-a-citation-is-an-ungated-claim]] -/
-def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd, .ntdq, .ntps]
+def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd, .ntdq, .ntps, .lddqu]
 
 /-- ⭐⭐ P2 BATCH 36 — WHICH QUADWORD OF THE DESTINATION A HALF-MOVE WRITES.
 
@@ -754,6 +767,11 @@ inductive VShufKind where
   through.  ⚠️ `lw` and `hw` consume DISJOINT halves, so no pre-state whose two
   halves agree can tell them apart. -/
   | hw
+  /-- ⭐ D428 — `movshdup` (`F3 0F 16 /r`): dword j := the source's dword (j | 1), PSHUFD's function at the FIXED selector
+  F5H. The constructor's imm8 is not read (`vshuf_shdup_ignores_imm`). -/
+  | shdup
+  /-- ⭐ D428 — `movsldup` (`F3 0F 12 /r`): dword j := the source's dword (j & ~1), PSHUFD's function at A0H. -/
+  | sldup
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The assembler spelling.  One mnemonic per kind and no suffix table: unlike
@@ -761,6 +779,7 @@ the shifts, the letter in the name (`d`/`lw`/`hw`) is the KIND and not a lane
 width, so there is nothing here for a width to disagree with. -/
 def VShufKind.mnemonic : VShufKind → String
   | .d => "pshufd" | .lw => "pshuflw" | .hw => "pshufhw"
+  | .shdup => "movshdup" | .sldup => "movsldup"
 
 /-- ⭐ D424 — the element width of the AVX2 immediate blends (D424 §3 fork 2 (A)): `d`, VPBLENDD (VEX.66.0F3A.W0 02 /r ib,
 32-bit elements, one imm8 bit per dword ACROSS BOTH LANES, so the high lane reads imm8[7:4]); `w`, VPBLENDW (VEX.66.0F3A
@@ -844,6 +863,13 @@ def VShufpKind.all : List VShufpKind := [.ps, .pd]
 reason: this is walked character by character inside a kernel `decide`). -/
 def VShufpKind.mnemonic : VShufpKind → String
   | .ps => "shufps" | .pd => "shufpd"
+
+/-- ⭐ D428 — the imm8 the HIGH lane of a VEX.256 two-source shuffle reads: VSHUFPS repeats its imm8 in each lane, while
+VSHUFPD's high lane reads imm8[3:2] (SDM Vol. 2C VSHUFPD, the VEX.256 pseudo-code; set Z's mutant reading imm8[1:0] is
+refused by the rule). `VBlendKind.hiSel`'s device. -/
+def VShufpKind.hiSel : VShufpKind → BitVec 8 → BitVec 8
+  | .ps, sel => sel
+  | .pd, sel => sel >>> 2
 
 /-- D338 (V2): WHICH SHA-NI SHA-256 STEP — three mnemonics (SDM Vol. 2B), one
 operand shape each (`NP 0F 38 CC/CD/CB /r`, legacy SSE), so they are KINDS on one
@@ -1398,17 +1424,26 @@ inductive VexOp where
   halves of `src1` and `src`.  Every kind `VBinKind.vexTaken` lists is lane-wise, so
   this is the whole 256-bit rule. -/
   | vexbin256 (k : VBinKind) (dst src1 src : XmmReg)
-  /-- ⭐⭐ V7 (D345) — VSHUFPS (VEX.128 / VEX.256 0F C6 /r ib): `vshufpApply .ps src1 src sel`, `src1`
-  (VEX.vvvv) in the legacy destination's place.  At VEX.256 the SAME imm8 selects WITHIN each lane.
-  Register forms only; silicon-refereed (x86isa refuses both lengths). -/
-  | vexshufps (dst src1 src : XmmReg) (sel : BitVec 8)
-  | vexshufps256 (dst src1 src : XmmReg) (sel : BitVec 8)
+  /-- ⭐⭐ V7 (D345), widened by `VShufpKind` in D428 (F1 (A)) — VSHUFPS / VSHUFPD (VEX.128 / VEX.256 [66] 0F C6 /r ib):
+  `vshufpApply k src1 src sel`, `src1` (VEX.vvvv) in the legacy destination's place. At VEX.256 each lane selects WITHIN
+  itself, the high lane at `k.hiSel sel` (the same imm8 for `ps`, imm8[3:2] for `pd`). Register forms only;
+  silicon-refereed (x86isa refuses every length, D345 and D428). -/
+  | vexshufp (k : VShufpKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexshufp256 (k : VShufpKind) (dst src1 src : XmmReg) (sel : BitVec 8)
   /-- ⭐ D423 — VPSHUFD / VPSHUFLW / VPSHUFHW (VEX.{128,256}.{66,F2,F3}.0F 70 /r ib, VEX.vvvv = 1111b): `vshufApply k`, the
   legacy `0F 70` group's function, on `src`. VEX.128 zeroes the destination's bits 255:128; VEX.256 applies the SAME
   imm8 to each 128-bit lane (vpshuflw/vpshufhw permute the low/high four words of EACH lane and copy the other
   quadword of that lane). Register forms only (D423 §3 fork 2 (A)); silicon-refereed (x86isa refuses all six). -/
   | vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
   | vexshuf256 (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D428 — the memory forms of `vexshuf`/`vexshuf256`: `vshufApply k` on the 16 (32) bytes at `ea`, no alignment check
+  (VEX Exception Type 4). Taken for VMOVSHDUP/VMOVSLDUP because set Z probes them (D428 §8's fork); the 0F 70 group's
+  memory forms ride the same constructors. Silicon-refereed. -/
+  | vexshufm (k : VShufKind) (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  | vexshufm256 (k : VShufKind) (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D428 — VPALIGNR ymm (VEX.256.66.0F3A.WIG 0F /r ib): `valignrApply` on each 128-bit lane with the SAME imm8, each
+  lane's own concatenation (never one 512-bit one, D428 wrong rule (g)). Register form only (F5 (A)). Silicon-refereed. -/
+  | vexalignr256 (dst src1 src : XmmReg) (imm : BitVec 8)
   /-- ⭐ D424 — VPERMQ (VEX.256.66.0F3A.W1 00 /r ib, VEX.vvvv = 1111b): `vpermqApply`, `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`
   over all FOUR quadwords, so an output quadword may come from either 128-bit lane. The model's first function that moves
   data ACROSS the lane boundary: it is not a 128-bit function applied per lane. SRC is a ymm register or the 32 bytes at
@@ -1594,7 +1629,10 @@ def VexOp.operands : VexOp → List Operand
   -- V6: the VEX.256 register twins name no address.
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
-  | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
+  | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
+  -- D428: the shuffle's memory forms name their address; vpalignr ymm names none.
+  | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => [.mem ea]
+  | .vexalignr256 .. => []
   -- D423: the `0F 70` group at VEX is register-only.
   | .vexshuf .. | .vexshuf256 .. => []
   -- D424: vpermq's memory form names its address; its register form and the blends name none.
@@ -1634,7 +1672,9 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexins128 .. | .vexext128 .. => false
   | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
-  | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+  | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+  | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => ea.lock
+  | .vexalignr256 .. => false
   | .vexshuf .. | .vexshuf256 .. => false
   | .vexpermqm _ ea _ => ea.lock
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
@@ -1659,11 +1699,11 @@ def VexOp.mnemonic : VexOp → String
   | .vexaes k .. => k.vexMnemonic
   | .vexclmul .. => "vpclmulqdq"
   | .vexshufb .. | .vexshufbm .. => "vpshufb"
-  | .vexalignr .. | .vexalignrm .. => "vpalignr"
+  | .vexalignr .. | .vexalignrm .. | .vexalignr256 .. => "vpalignr"
   -- V7 (D345): the legacy spelling with a `v` in front, as V3's.
-  | .vexshufps .. | .vexshufps256 .. => "vshufps"
+  | .vexshufp k .. | .vexshufp256 k .. => "v" ++ k.mnemonic
   -- D423: the legacy `0F 70` spelling with a `v` in front.
-  | .vexshuf k .. | .vexshuf256 k .. => "v" ++ k.mnemonic
+  | .vexshuf k .. | .vexshuf256 k .. | .vexshufm k .. | .vexshufm256 k .. => "v" ++ k.mnemonic
   -- D424: VEX-only, so the kind names the VEX spelling itself.
   | .vexpermq .. | .vexpermqm .. => "vpermq"
   | .vexblend k .. | .vexblend256 k .. => k.mnemonic
@@ -2822,6 +2862,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐ D423: VPSHUFB at VEX.256 (and a second VEX.128 spelling), refereed by silicon (`mk_vexsilu_rows.py`); each control
   -- byte indexes its own lane, so `vexbin256`'s per-lane rule is the whole rule.
   | .shufb => true
+  -- ⭐ D428 (F2): the FP unpacks at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilz_rows.py`); each lane interleaves
+  -- its own halves (SDM VUNPCKLPS ymm), so the per-lane rule is the whole rule.
+  | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2861,6 +2904,8 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .addsb | .addusb | .addusw | .subsb | .packsswb => true
   -- D423: VPSHUFB's m256 (and m128) control, on the same word (set U's memory rows, aligned and odd offsets).
   | .shufb => true
+  -- D428: the FP unpacks' memory twins, on the same word (set Z's memory rows).
+  | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
   | _ => false
 
 /-- ⭐ V8c (D350), widened by D425 — the low `sz` element of `x` replicated into every `sz` element of 128 bits

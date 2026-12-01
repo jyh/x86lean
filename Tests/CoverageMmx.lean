@@ -23,6 +23,9 @@ theorem mmx_twins_are_not_main_rows :
     (twinMnemonics.all fun m => !(tableP0.any (·.mnemonic == m))) = true := by
   decide
 
+-- ⭐ D428: the same `siliconTable` scan as `mmx_rows_are_main_rows`, which EXCEEDED the default depth at D428's rows; this
+-- one had not yet, and is scoped in the same act (D428 §8).
+set_option maxRecDepth 4000 in
 /-- Each twin's mnemonic is a processor-refereed row (the D405 split). D409's five MMX-only mnemonics were the exception
 (no XMM row in any table, twins BY NAME, D409 §2) until D419 gave each an XMM row on a processor's word, so the exception
 list is now EMPTY. It stays an equation over the table, so a twin added without a silicon row reds it. -/
@@ -54,6 +57,8 @@ theorem mmx_table_size : mmxTable.length = 31 := by decide
 
 theorem mmx_rows_distinct : mmxMnemonics.eraseDups.length = mmxTable.length := by decide
 
+-- ⭐ D428: `siliconTable` passed the default recursion depth for this `decide` at its 11 rows (D428 §8); scoped here.
+set_option maxRecDepth 4000 in
 /-- Each row's mnemonic is a main-table row and not a processor-refereed one: the row is the MMX form of a differential
 mnemonic, and the twins of the processor-refereed ones are `mmxTwinTable`'s. -/
 theorem mmx_rows_are_main_rows :

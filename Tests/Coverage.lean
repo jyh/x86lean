@@ -97,7 +97,7 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexalignr .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftdq true .x3 .x1 0)).mnemonic,
       (Op.vex (.vexshiftdq false .x3 .x1 0)).mnemonic,
       -- D345 (V7): the silicon-refereed VEX twins, one row per mnemonic.
-      (Op.vex (.vexshufps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftx .sra .w32 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshufp .ps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftx .sra .w32 .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexshiftx .sra .w16 .x3 .x1 .x2)).mnemonic,
       -- D417: the VEX logical shifts, in the table's order (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq).
       (Op.vex (.vexshiftx .srl .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .srl .w32 .x3 .x1 .x2)).mnemonic,
@@ -208,7 +208,14 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexpmovx false .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .dq .x3 .x2)).mnemonic,
       (Op.vex (.vexpmovx true .bw .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .bd .x3 .x2)).mnemonic,
       (Op.vex (.vexpmovx true .bq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .wd .x3 .x2)).mnemonic,
-      (Op.vex (.vexpmovx true .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .dq .x3 .x2)).mnemonic] := by decide
+      (Op.vex (.vexpmovx true .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .dq .x3 .x2)).mnemonic,
+      -- D428: the cheap remainder, one row per mnemonic.
+      (Op.vex (.vexshufp .pd .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexbin .unpcklps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .unpckhps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpcklpd .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .unpckhpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshuf .shdup .x3 .x2 0)).mnemonic,
+      (Op.vex (.vexshuf .sldup .x3 .x2 0)).mnemonic, (Op.vshuf .shdup .x3 .x2 0).mnemonic,
+      (Op.vshuf .sldup .x3 .x2 0).mnemonic, (Op.vload .lddqu .x3 { base := some .rbx }).mnemonic,
+      (Op.vex (.vexload .lddqu .x3 { base := some .rbx })).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -419,10 +426,11 @@ register pair, so it is stated. On the day the memory forms land, this theorem
 is the one that must GAIN a hypothesis — and it will fail loudly rather than
 quietly licence a wrong `movdqa`. -/
 theorem vmov_kind_irrelevant (k k' : VMovKind) (d s' : XmmReg) (n : Nat) (c : Cpu)
-    (hk : k.storeOnly = false) (hk' : k'.storeOnly = false) :
+    (hk : k.storeOnly = false) (hk' : k'.storeOnly = false) (ho : k.loadOnly = false) (ho' : k'.loadOnly = false) :
     step ⟨.vmov k d s', n⟩ c = step ⟨.vmov k' d s', n⟩ c := by
   -- ⭐ D421: over the kinds that HAVE a register form; the store-only two halt there (`step_vmov_store_only`).
-  simp [step, hk, hk']
+  -- ⭐ D428: and the load-only one (`lddqu`) too.
+  simp [step, hk, hk', ho, ho']
 
 /-- ⭐⭐ THE ENUMERATION IS COMPLETE BY CONSTRUCTION. `cases` is exhaustive, so a
 new `VMovKind` constructor makes THIS fail to compile — which is what lets the
@@ -485,14 +493,20 @@ theorem quad_store_spelling_is_inert (h : VHalf) (k k' : VQuadKind)
 
 theorem vmov_alignment_is_by_kind :
     (VMovKind.all.filter VMovKind.aligned == [.dqa, .aps, .apd, .ntdq, .ntps]
-     && VMovKind.all.filter (fun k => !k.aligned) == [.dqu, .ups, .upd]
-     && VMovKind.all.length == 8) = true := by decide
+     && VMovKind.all.filter (fun k => !k.aligned) == [.dqu, .ups, .upd, .lddqu]
+     && VMovKind.all.length == 9) = true := by decide
 
 /-- ⭐ D421 — THE STORE-ONLY PARTITION, over the type (`vmov_kinds_are_all_listed`): exactly `movntdq` and `movntps` are
 store-only, and every store-only kind is aligned, so the unaligned kinds are all load-and-store kinds. -/
 theorem vmov_store_only_is_by_kind :
     (VMovKind.all.filter VMovKind.storeOnly == [.ntdq, .ntps]
      && (VMovKind.all.filter VMovKind.storeOnly).all VMovKind.aligned) = true := by decide
+
+/-- ⭐ D428 — THE LOAD-ONLY PARTITION, over the type: exactly `lddqu` is load-only, it is not also store-only, and every
+load-only kind is UNALIGNED, which is what lets a store arm test `loadOnly` after the alignment check. -/
+theorem vmov_load_only_is_by_kind :
+    (VMovKind.all.filter VMovKind.loadOnly == [.lddqu]
+     && (VMovKind.all.filter VMovKind.loadOnly).all (fun k => !k.aligned && !k.storeOnly)) = true := by decide
 
 /-! ### ⛔ THE PRODUCT THAT WAS GROWING, AND WHAT IT ACTUALLY WAS
 
@@ -1264,7 +1278,9 @@ def isMemDestVector (v : Vec) : Bool :=
       -- V6 (D344): the VEX.256 register twins write a YMM register, never memory.
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.
-      | .vexshufps .. | .vexshufps256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+      | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+      -- D428: the shuffle's memory forms READ memory; vpalignr ymm names none; both write a vector register.
+      | .vexshufm .. | .vexshufm256 .. | .vexalignr256 .. => false
       -- D423: the `0F 70` group at VEX writes a vector register, never memory.
       | .vexshuf .. | .vexshuf256 .. => false
       -- D424: vpermq (register and m256 source) and the blends write a vector register, never memory.

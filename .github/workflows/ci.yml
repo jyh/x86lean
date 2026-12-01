@@ -689,6 +689,10 @@ jobs:
           python3 hwprobe/mk_vexsily_rows.py --selftest
           python3 hwprobe/mk_vexsily_anchors.py --selftest
           python3 hwprobe/mk_vexsily_anchors.py --check
+          # D428: the cheap remainder (set Z, vexsilz), its own unit.
+          python3 hwprobe/mk_vexsilz_rows.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

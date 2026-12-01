@@ -1541,7 +1541,7 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCLMULQDQ" }
   , { mnemonic := "vpshufb", shapes := "x,x,x · x,x,m", note := "VEX.128 PSHUFB: bytes of src1 (VEX.vvvv, the data) selected by src's control bytes (bit 7 zeroes; bits 3:0 index); YMM bits 255:128 of dst zeroed; and VEX.256 (D423): each control byte indexes its OWN 128-bit lane · m128/m256 control, no alignment · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFB" }
-  , { mnemonic := "vpalignr", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 PALIGNR: ((src1 << 128) | src) >> 8·imm8, low 128 bits, 0 at imm8 ≥ 32; YMM bits 255:128 of dst zeroed · register form only · x86isa refuses it",
+  , { mnemonic := "vpalignr", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 PALIGNR: ((src1 << 128) | src) >> 8·imm8, low 128 bits, 0 at imm8 ≥ 32; YMM bits 255:128 of dst zeroed; and VEX.256 (D428): the same rule on each 128-bit lane with one imm8, register form · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PALIGNR" }
   , { mnemonic := "vpslldq", shapes := "x,x,i", note := "VEX.128 byte shift left of src (ModRM.rm) into dst (VEX.vvvv), 0 at imm8 > 15; YMM bits 255:128 of dst zeroed · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLDQ" }
@@ -1895,6 +1895,29 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
   , { mnemonic := "vpmovsxdq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's dword, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  -- ⭐ D428: the cheap remainder, refereed by silicon (hwprobe `vexsilz`, `mk_vexsilz_rows.py`).
+  , { mnemonic := "vshufpd", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: SHUFPD's rule with src1 as DEST, the high lane reading imm8[3:2] · register form only · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SHUFPD" }
+  , { mnemonic := "vunpcklps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): UNPCKLPS's rule with src1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKLPS" }
+  , { mnemonic := "vunpckhps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): UNPCKHPS's rule with src1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKHPS" }
+  , { mnemonic := "vunpcklpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): UNPCKLPD's rule with src1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKLPD" }
+  , { mnemonic := "vunpckhpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): UNPCKHPD's rule with src1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKHPD" }
+  , { mnemonic := "vmovshdup", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword j := src dword (j | 1) · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSHDUP" }
+  , { mnemonic := "vmovsldup", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword j := src dword (j & ~1) · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSLDUP" }
+  , { mnemonic := "movshdup", shapes := "x,x · x,m", note := "legacy SSE3: dword j := src dword (j | 1); YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSHDUP" }
+  , { mnemonic := "movsldup", shapes := "x,x · x,m", note := "legacy SSE3: dword j := src dword (j & ~1); YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSLDUP" }
+  , { mnemonic := "lddqu", shapes := "x,m", note := "legacy SSE3, memory only: an unaligned 16-byte load, movdqu's value; YMM bits 255:128 PRESERVED · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
+  , { mnemonic := "vlddqu", shapes := "x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (32 bytes), memory only: an unaligned load · x86isa refuses it (D428)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

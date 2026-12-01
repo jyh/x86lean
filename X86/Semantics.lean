@@ -518,6 +518,9 @@ def vshufApply (k : VShufKind) (src : BitVec 128) (sel : BitVec 8) : BitVec 128 
   -- cannot collide with the quadword beside it.
   | .lw => vselect 16 src sel.toNat 0 ||| ((src >>> 64) <<< 64)
   | .hw => vselect 16 src sel.toNat 4 ||| ((src <<< 64) >>> 64)
+  -- ⭐ D428: MOVSHDUP / MOVSLDUP, PSHUFD's function at a FIXED selector (F5H, A0H); `sel` is not read.
+  | .shdup => vselect 32 src 0xf5 0
+  | .sldup => vselect 32 src 0xa0 0
 
 /-- ⭐⭐⭐ P2 BATCH 37 — `shufps`, folded lane by lane.  Lanes 0-1 are read from
 `a` (the DESTINATION) and lanes 2-3 from `b` (the SOURCE); lane `i`'s 2-bit
@@ -1269,7 +1272,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- the whole difference from the legacy arm, by construction.
   -- ⭐ D421: a store-only kind has no register form (`VMovKind.storeOnly`), at either length.
   | .vexmov k dst src =>
-      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
       else (s.setXmmVex128 dst (s.getXmm src)).setRip nr
   | .vexddup dst src =>
       let lo := ((s.getXmm src).setWidth 64).setWidth 128
@@ -1306,7 +1309,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
   -- function as the low one is the lane rule, by construction.
   | .vexmov256 k dst src =>
-      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
       else (s.setYmm dst (s.getXmm src) (s.getYmmHi src)).setRip nr
   | .vexddup256 dst src =>
       let dup := fun (x : BitVec 128) => let lo := (x.setWidth 64).setWidth 128; (lo <<< 64) ||| lo
@@ -1320,17 +1323,28 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- function with `src1` (VEX.vvvv) in the legacy destination's place, written through
   -- `setXmmVex128`; each VEX.256 arm applies that SAME function to the low and the high halves and
   -- writes through `setYmm`.  No arm here has arithmetic of its own (D345 prediction 3).
-  | .vexshufps dst src1 src sel =>
-      (s.setXmmVex128 dst (vshufpApply .ps (s.getXmm src1) (s.getXmm src) sel)).setRip nr
-  | .vexshufps256 dst src1 src sel =>
-      (s.setYmm dst (vshufpApply .ps (s.getXmm src1) (s.getXmm src) sel)
-                    (vshufpApply .ps (s.getYmmHi src1) (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D428: widened by `VShufpKind`; the high lane reads `k.hiSel sel` (VSHUFPD's imm8[3:2]).
+  | .vexshufp k dst src1 src sel =>
+      (s.setXmmVex128 dst (vshufpApply k (s.getXmm src1) (s.getXmm src) sel)).setRip nr
+  | .vexshufp256 k dst src1 src sel =>
+      (s.setYmm dst (vshufpApply k (s.getXmm src1) (s.getXmm src) sel)
+                    (vshufpApply k (s.getYmmHi src1) (s.getYmmHi src) (k.hiSel sel))).setRip nr
   -- ⭐ D423 — the `0F 70` group at VEX: the legacy function on `src`, VEX.128 zeroing 255:128, VEX.256 per lane with the
   -- same imm8.
   | .vexshuf k dst src sel =>
       (s.setXmmVex128 dst (vshufApply k (s.getXmm src) sel)).setRip nr
   | .vexshuf256 k dst src sel =>
       (s.setYmm dst (vshufApply k (s.getXmm src) sel) (vshufApply k (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D428 — the memory forms: the 16 (32) bytes at `ea`, no alignment check.
+  | .vexshufm k dst ea sel =>
+      (s.setXmmVex128 dst (vshufApply k (s.readMem128 (ea.addr s nr)) sel)).setRip nr
+  | .vexshufm256 k dst ea sel =>
+      let a := ea.addr s nr
+      (s.setYmm dst (vshufApply k (s.readMem128 a) sel) (vshufApply k (s.readMem128 (a + 16)) sel)).setRip nr
+  -- ⭐ D428 — VPALIGNR ymm: each lane's own concatenation, one imm8.
+  | .vexalignr256 dst src1 src imm =>
+      (s.setYmm dst (valignrApply (s.getXmm src1) (s.getXmm src) imm)
+                    (valignrApply (s.getYmmHi src1) (s.getYmmHi src) imm)).setRip nr
   -- ⭐ D424 — VPERMQ, the first ACROSS-lane arm: both source lanes go into ONE function and both result lanes come out.
   -- The memory form reads the 32 bytes at `a` as `vexbinm256` does (bytes 15:0 low, 31:16 high), no alignment check.
   | .vexpermq dst src sel =>
@@ -1455,6 +1469,8 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let a := ea.addr s nr
       if k.aligned && !alignedVex false a then
         s.halt (.byDesign "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))")
+      -- ⭐ D428: a load-only kind has no store form (`VMovKind.loadOnly`; every such kind is unaligned).
+      else if k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no store form")
       else (s.writeMem128 a (s.getXmm src)).setRip nr
   | .vexload256 k dst ea =>
       if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no load form") else
@@ -1466,6 +1482,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let a := ea.addr s nr
       if k.aligned && !alignedVex true a then
         s.halt (.byDesign "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))")
+      else if k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no store form")
       else ((s.writeMem128 a (s.getXmm src)).writeMem128 (a + 16) (s.getYmmHi src)).setRip nr
   -- ⭐⭐ V10 (D361) — the VEX memory twins of the silicon rows: each arm is its register twin's with ModRM.rm read from
   -- memory (`readMem128` at `a`, and at `a + 16` for a VEX.256 high lane), no alignment check.  No arithmetic of its own.
@@ -1616,7 +1633,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- `vmov_aligned_irrelevant` — and not this comment.
   -- ⭐ D421: a store-only kind (`movntdq`, `movntps`) has no register form, so it halts (`VMovKind.storeOnly`).
   | .vmov k dst src =>
-      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no register form")
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no register form")
       else (s.setXmm dst (s.getXmm src)).setRip nr
 
   -- PADD* / PSUB* / PXOR / PAND / POR (SDM Vol. 2B).  DEST := DEST op SRC, and
@@ -2294,6 +2311,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       let a := ea.addr s nr
       if k.aligned && !aligned16 a then
         s.halt (.byDesign "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))")
+      -- ⭐ D428: a load-only kind has no store form (`VMovKind.loadOnly`).
+      else if k.loadOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no store form")
       else (s.writeMem128 a (s.getXmm src)).setRip nr
 
   -- MOV (SDM Vol. 2A, MOV): "Flags Affected: None."
