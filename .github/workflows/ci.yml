@@ -685,6 +685,10 @@ jobs:
           python3 hwprobe/mk_vexsilx_rows.py --selftest
           python3 hwprobe/mk_vexsilx_anchors.py --selftest
           python3 hwprobe/mk_vexsilx_anchors.py --check
+          # D427: PMOVZX/PMOVSX at legacy, VEX.128 and VEX.256 (set Y, vexsily), its own unit.
+          python3 hwprobe/mk_vexsily_rows.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

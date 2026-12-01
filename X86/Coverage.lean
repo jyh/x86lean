@@ -1846,6 +1846,55 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERM2I128" }
   , { mnemonic := "vperm2f128", shapes := "y,y,y,i · y,y,m,i", note := "VEX.256 only: VPERM2I128's bit function at opcode 06 · register and m256 forms, unaligned allowed · x86isa refuses it (D426)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERM2F128" }
+  -- ⭐ D427: the extension moves, legacy then VEX, refereed by silicon (hwprobe `vexsily`, `mk_vexsily_rows.py`).
+  , { mnemonic := "pmovzxbw", shapes := "x,x · x,m", note := "legacy SSE4.1: 8 words, each := the source's byte, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovzxbd", shapes := "x,x · x,m", note := "legacy SSE4.1: 4 dwords, each := the source's byte, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovzxbq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's byte, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovzxwd", shapes := "x,x · x,m", note := "legacy SSE4.1: 4 dwords, each := the source's word, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovzxwq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's word, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovzxdq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's dword, zero-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "pmovsxbw", shapes := "x,x · x,m", note := "legacy SSE4.1: 8 words, each := the source's byte, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "pmovsxbd", shapes := "x,x · x,m", note := "legacy SSE4.1: 4 dwords, each := the source's byte, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "pmovsxbq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's byte, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "pmovsxwd", shapes := "x,x · x,m", note := "legacy SSE4.1: 4 dwords, each := the source's word, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "pmovsxwq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's word, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "pmovsxdq", shapes := "x,x · x,m", note := "legacy SSE4.1: 2 quadwords, each := the source's dword, sign-extended; YMM bits 255:128 PRESERVED; memory form, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovzxbw", shapes := "x,x · x,m", note := "VEX.128 (8 words; YMM bits 255:128 of dst zeroed) and VEX.256 (16, NOT per lane): each word := the source's byte, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxbd", shapes := "x,x · x,m", note := "VEX.128 (4 dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (8, NOT per lane): each dword := the source's byte, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxbq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's byte, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxwd", shapes := "x,x · x,m", note := "VEX.128 (4 dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (8, NOT per lane): each dword := the source's word, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxwq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's word, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxdq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's dword, zero-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovsxbw", shapes := "x,x · x,m", note := "VEX.128 (8 words; YMM bits 255:128 of dst zeroed) and VEX.256 (16, NOT per lane): each word := the source's byte, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxbd", shapes := "x,x · x,m", note := "VEX.128 (4 dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (8, NOT per lane): each dword := the source's byte, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxbq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's byte, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxwd", shapes := "x,x · x,m", note := "VEX.128 (4 dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (8, NOT per lane): each dword := the source's word, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxwq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's word, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxdq", shapes := "x,x · x,m", note := "VEX.128 (2 quadwords; YMM bits 255:128 of dst zeroed) and VEX.256 (4, NOT per lane): each quadword := the source's dword, sign-extended · register and memory forms, no alignment check · x86isa refuses it (D427)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

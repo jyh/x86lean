@@ -601,6 +601,28 @@ def vperm2Apply (a0 a1 b0 b1 : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitV
   (if sel.getLsbD 3 then 0 else vperm2Pick a0 a1 b0 b1 sel.toNat,
    if sel.getLsbD 7 then 0 else vperm2Pick a0 a1 b0 b1 (sel.toNat >>> 4))
 
+/-- ⭐ D427 — the extension fold, from the top down: destination element `i` (`t` bits) is source element `i` (`f` bits),
+sign-extended if `sx` else zero-extended. -/
+def vpmovxAux (sx : Bool) (f t : Nat) (src : BitVec 128) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      let e := src.extractLsb' (i * f) f
+      let x : BitVec t := if sx then e.signExtend t else e.setWidth t
+      (vpmovxAux sx f t src i) ||| ((x.setWidth 256) <<< (i * t))
+
+/-- ⭐ D427 — PMOVZX / PMOVSX (SDM Vol. 2B): all 256/t destination elements from the source's low elements. A legacy or
+VEX.128 form keeps the low 128 bits (128/t elements); VEX.256 keeps all 256, so its HIGH lane comes from the source's
+later elements, never from a second application to the high lane. -/
+def vpmovxApply (sx : Bool) (k : PmovKind) (src : BitVec 128) : BitVec 256 :=
+  vpmovxAux sx k.fromBits k.toBits src (256 / k.toBits)
+
+/-- ⭐ D427 — the source a PMOVX memory form reads: exactly `bits` bits (16, 32, 64 or 128) at `a`, zero above. -/
+def pmovxRead (s : Cpu) (a : BitVec 64) (bits : Nat) : BitVec 128 :=
+  if bits = 16 then (s.readMem .w a).setWidth 128
+  else if bits = 32 then (s.readMem .d a).setWidth 128
+  else if bits = 64 then (s.readMem .q a).setWidth 128
+  else s.readMem128 a
+
 /-! ### D336 (V1b) — PSHUFB, PALIGNR, PINSRD/Q, PEXTRD/Q
 
 x86isa refuses all six (`scripts/oracle_availability.py`), so each is refereed by a
@@ -1333,6 +1355,19 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let a := ea.addr s nr
       let r := vperm2Apply (s.getXmm src1) (s.getYmmHi src1) (s.readMem128 a) (s.readMem128 (a + 16)) sel
       (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D427 — VPMOVZX/VPMOVSX: one 256-bit function of the source's low elements; VEX.128 keeps its low lane (bits
+  -- 255:128 zeroed), VEX.256 both lanes. A memory form reads (elements × f) bits: 128·f/t at VEX.128, 256·f/t at VEX.256.
+  | .vexpmovx sx k dst src =>
+      (s.setXmmVex128 dst ((vpmovxApply sx k (s.getXmm src)).setWidth 128)).setRip nr
+  | .vexpmovx256 sx k dst src =>
+      let r := vpmovxApply sx k (s.getXmm src)
+      (s.setYmm dst (r.setWidth 128) ((r >>> 128).setWidth 128)).setRip nr
+  | .vexpmovxm sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (128 * k.fromBits / k.toBits))
+      (s.setXmmVex128 dst (r.setWidth 128)).setRip nr
+  | .vexpmovxm256 sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (256 * k.fromBits / k.toBits))
+      (s.setYmm dst (r.setWidth 128) ((r >>> 128).setWidth 128)).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>
@@ -1626,6 +1661,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       if !aligned16 a then
         s.halt (.byDesign "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else (s.setXmm dst (vabsApply w (s.readMem128 a))).setRip nr
+  -- ⭐ D427 — PMOVZX/PMOVSX: a LEGACY write through `setXmm`; the memory form reads 128·f/t bits, NO alignment check.
+  | .pmovx sx k dst src => (s.setXmm dst ((vpmovxApply sx k (s.getXmm src)).setWidth 128)).setRip nr
+  | .pmovxm sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (128 * k.fromBits / k.toBits))
+      (s.setXmm dst (r.setWidth 128)).setRip nr
 
   -- ⭐⭐ MOVHPS (SDM Vol. 2B) — the HIGH quadword moves and the LOW one is UNTOUCHED.
   --

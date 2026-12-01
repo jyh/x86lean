@@ -195,7 +195,20 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbcast128m false .x3 { base := some .rbx })).mnemonic,
       (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic,
       -- D426: the two lane selects, one row per mnemonic (`fp` chooses the spelling).
-      (Op.vex (.vexperm2 false .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexperm2 true .x3 .x1 .x2 0)).mnemonic] := by decide
+      (Op.vex (.vexperm2 false .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexperm2 true .x3 .x1 .x2 0)).mnemonic,
+      -- D427: the extension moves, legacy then VEX, one row per mnemonic.
+      (Op.pmovx false .bw .x3 .x2).mnemonic, (Op.pmovx false .bd .x3 .x2).mnemonic,
+      (Op.pmovx false .bq .x3 .x2).mnemonic, (Op.pmovx false .wd .x3 .x2).mnemonic,
+      (Op.pmovx false .wq .x3 .x2).mnemonic, (Op.pmovx false .dq .x3 .x2).mnemonic,
+      (Op.pmovx true .bw .x3 .x2).mnemonic, (Op.pmovx true .bd .x3 .x2).mnemonic,
+      (Op.pmovx true .bq .x3 .x2).mnemonic, (Op.pmovx true .wd .x3 .x2).mnemonic,
+      (Op.pmovx true .wq .x3 .x2).mnemonic, (Op.pmovx true .dq .x3 .x2).mnemonic,
+      (Op.vex (.vexpmovx false .bw .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .bd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx false .bq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .wd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx false .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .dq .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .bw .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .bd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .bq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .wd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .dq .x3 .x2)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1233,6 +1246,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vloadnt .. => false
     -- D379, in the SAME COMMIT as the constructors: `pabs` writes an XMM register; its memory operand is a SOURCE.
     | .vabs .. | .vabsm .. => false
+    -- D427: `pmovzx`/`pmovsx` write an XMM register; the memory operand is a SOURCE.
+    | .pmovx .. | .pmovxm .. => false
     -- ⭐ P2 BATCH 36, added in the SAME COMMIT as the constructors, which is what
     -- this function's own doc comment asks for.  NONE of the three is a memory
     -- destination: the cross moves have no memory operand at all, and
@@ -1256,6 +1271,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexpermq .. | .vexpermqm .. | .vexblend .. | .vexblend256 .. => false
       -- D426: vperm2 (register and m256 source) writes a vector register, never memory.
       | .vexperm2 .. | .vexperm2m .. => false
+      -- D427: the VEX extension moves write a vector register, never memory.
+      | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
