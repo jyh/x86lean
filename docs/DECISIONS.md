@@ -28247,3 +28247,86 @@ VEX forms by execution, and every one refused under both CR4 arms.
   and on the i7-8700B. The header read `rows 112 · operations 53 · lines 165`, and the three plants read as designed
   (`DIFF vpermq256_i1b_s0`, `REFUSED x_vpermq256_i00`, `DIFF vpblendd128_i5a_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after D423's and after the disk brake lifts. The anchor units are generated from these rows.
+
+## D425 — STATUS-paris row 112: the AVX2 BROADCASTS (vpbroadcastb vpbroadcastw vpbroadcastq at VEX.128 and VEX.256, vbroadcasti128 and vbroadcastf128 at VEX.256; 2,230 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are next by D423 §0's rank after parts A and B: vpbroadcastw 5th (784), vbroadcasti128 9th (680),
+vpbroadcastq 14th (510) and vpbroadcastb 37th (235). vbroadcastf128 (21) is vbroadcasti128's bit function. vperm2i128 and
+vperm2f128 (1,157) come next as their own note: they are two-source lane selects, new semantics.
+- **Re-derived at `113cc61`** from the census JSON (userland only, both keys) and from the disassembly. Every bucket
+  matches:
+
+  | form | VEX.128 | ymm | of which memory (VEX.128 / ymm) |
+  |---|---|---|---|
+  | vpbroadcastb | 63 | 172 | 42 / 94 |
+  | vpbroadcastw | 124 | 660 | 88 / 416 |
+  | vpbroadcastq | 30 | 480 | 30 / 449 |
+  | vbroadcasti128 | — | 680 | all |
+  | vbroadcastf128 | — | 21 | all |
+
+  The kernel column holds none of them. Memory carries 1,820 of the 2,230 (82 %), so D423's register-only rule does
+  not carry over.
+- **VPBROADCASTD is already modelled** (V8c D350: `vexbcastd`, `vexbcastd256`, `vexbcastdm`, `vexbcastdm256`), and its
+  representable residue is 0.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **vpbroadcastb / w / q** (VEX.{128,256}.66.0F38.W0 78 / 79 / 59 /r, VEX.vvvv = 1111b): every element of DEST gets the
+  source's LOW element (8, 16 or 64 bits), from an xmm register or from the 1, 2 or 8 bytes at `ea`, with no alignment.
+  VEX.128 zeroes DEST[255:128]. This is VPBROADCASTD's rule at another element width (SDM Vol. 2C VPBROADCAST).
+- **vbroadcasti128 / vbroadcastf128** (VEX.256.66.0F38.W0 5A / 1A /r, memory only): both lanes of DEST get the 16 bytes
+  at `ea`, with no alignment. There is no register form, and VEX.L = 0 is #UD (SDM Vol. 2C VBROADCAST). The two have
+  the same bit function; the integer/FP split is a domain hint the model does not observe.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with a reader that has controls (`VPADDD` → `x86-vpaddb/vpaddw/vpaddd/vpaddq-vex`,
+  `VZEROUPPER` → `x86-vzeroupper`). VPBROADCASTB (0F38 78), VPBROADCASTW (79), VPBROADCASTQ (59), VBROADCASTI128 (5A)
+  and VBROADCASTF128 (1A) have a NIL semantic field at every VEX length. So does VPBROADCASTD (58), which D350 refereed by
+  silicon. Step (i) asks them by execution.
+- **Silicon:** set W, in D423's set-U frame. Register rows at both lengths, and memory rows at offset 0 and at odd
+  offsets. Each row is derived twice, and there is an anchor unit.
+
+### 3. THE FORKS
+- **FORK 1, vpbroadcastb/w/q:**
+  - (A) WIDEN `vexbcastd`'s four constructors by element width, which is D417's `VShiftOp` precedent. Rename them
+    `vexbcast (sz : Size)`, `vexbcast256`, `vexbcastm`, `vexbcastm256`. `bcast sz` replaces `bcast32x4`, and
+    `readMem sz` replaces `readMem .d`. `Size` already exists (b w d q). No new constructor.
+    - The cost: `step`'s four arms move, the mnemonic is chosen by `sz`, and AnchorsVexSilC's eight uses and
+      Tests/Coverage.lean's two are re-keyed to `.d`.
+  - (B) Twelve new constructors.
+  - **REC and DEFAULT: (A).** Zero constructors buy 1,529. It is reversible: re-split by width.
+- **FORK 2, the 128-bit broadcasts:**
+  - (A) One constructor, `VexOp.vexbcast128m (fp : Bool) (dst : XmmReg) (ea : Ea)`, with the mnemonic chosen by `fp`.
+    701 instances.
+  - (B) Two constructors, one per mnemonic.
+  - **REC and DEFAULT: (A).**
+
+### 4. PREDICTIONS
+1. **Execution:** every VEX form REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpbroadcastb, w and q at
+   VEX.128 and VEX.256, register and memory, plus vbroadcasti128 and vbroadcastf128 (m128).
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpbroadcastd %xmm2,
+     %ymm3` (the modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set W. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM3[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) the dword rule at another width (vpbroadcastd's element);
+   - (d) the source's element 1 broadcast instead of element 0;
+   - (e) vbroadcasti128 reading 32 bytes (the high lane from `ea + 16`);
+   - (f) the memory operand read from the aligned address.
+   The register rows' sources differ between elements 0 and 1, so (c) and (d) are reachable.
+4. **Census:** silicon **+2,230 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: dav1d 1,572 · ffmpeg 396 · x264 169 · vpx 75 · glibc 18.
+   - By extension: ymm 2,013 · VEX.128 217.
+   - By mnemonic: vpbroadcastw 784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235 · vbroadcastf128 21.
+   - The AVX-512 forms stay in the residue (vpbroadcastq 352 · vpbroadcastw 202 · vpbroadcastb 101).
+   - `silicon_mem` and `silicon_mem_modelled` +1,820 each, since every memory form is taken.
+   - A delta against the census at the commit before D425's model step.
+   - vpbroadcastd's credit must not move: it is the widening's control.
+5. **Kernel cost:** one new `VexOp` constructor and four re-parametrized ones. O88's step-keyed records are re-read at
+   K1, and AnchorsVexSilC's K1 reading must be unchanged within its noise. The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 30 min. Set W: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h (the widening and rename, `bcast`, the new constructor, the gates, five `siliconTable` rows). The
+  anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake after D424's model step. The branch stacks on D424's tip (`348fb57`).
