@@ -21,7 +21,8 @@ x86-64 semantics that SaltBench's x86 assembly suite verifies against: a task in
 that suite asks for code meeting a natural-language requirement, and the referee
 is x86lean's kernel-checked `step` — a theorem about the resulting machine
 state, which no model can game. A pilot of that suite (CRC-32) has run and its
-records are public in SaltBench; the full suite is not yet built. Its problems
+records are public in SaltBench, and SaltBench's O60 run over twenty scalar
+primitives used x86lean as its referee too; the full suite is not yet built. Its problems
 will land here and in SaltBench together.
 
 ## What this is
@@ -48,8 +49,8 @@ co-simulates it against K's test suite — so agreement with it would test the
 translator, not a second semantics. K has never been executed here. **One
 executable oracle has actually been run, and this paragraph used to call it
 three.** The whole main tier
-depends on exactly the three standard Lean axioms and nothing else, gated per
-declaration in CI.
+depends on no axiom beyond the three standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`), gated per declaration in CI.
 
 ### What it covers
 
@@ -90,9 +91,10 @@ declaration in CI.
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
-- **Refereed by a processor, not differentially (D330, D334, D335, D336, D338).**
-  30 more mnemonics are implemented that ACL2 x86isa refuses to execute, so no
-  differential vector can exist for them: `mulx`, the BMI group and `movnti`;
+- **Refereed by a processor, not differentially (from D330 on).**
+  Over a hundred more mnemonics are implemented that ACL2 x86isa refuses to
+  execute, so no differential vector can exist for them; `docs/COVERAGE.md`'s
+  processor tables list them. The first were `mulx`, the BMI group and `movnti`;
   six SSSE3/SSE4.1 legacy-SSE shuffle, align, insert and extract mnemonics —
   `pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`; eleven SSE-legacy
   packed-integer arithmetic mnemonics at both xmm shapes —
@@ -103,8 +105,8 @@ declaration in CI.
   180-4's "abc" block computed by a textbook SHA-256. Each is checked by
   `hwprobe/` — rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
-  are chosen, not swept over the pre-states, and none is counted in the 199
-  above; `docs/COVERAGE.md` lists them in their own table.
+  are chosen, not swept over the pre-states, and none is counted in the 200
+  above.
 
 ### What it does not cover — yet
 
@@ -124,7 +126,7 @@ declaration in CI.
   above (`pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`, and the SSSE3
   `pmaddubsw` `pmulhrsw`), the SHA extensions beyond the three SHA-256
   mnemonics above (no `sha1*`), x87, MMX beyond
-  `movd`/`movq` and twenty-three packed operations (D402, D404), the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged
+  the forms `docs/COVERAGE.md` lists (D402-D410), the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged
   and system instructions, interrupts and exceptions beyond the faults named
   below, memory ordering and multi-threading, 32-bit and 16-bit modes. The
   vectors' SIMD content by class is derived, not written here:
@@ -277,7 +279,7 @@ toolchain is pinned in `lean-toolchain`.
 
 | gate | what it asserts |
 |---|---|
-| `scripts/axiom_gate.sh` | every declaration in `X86` depends on exactly `propext`, `Classical.choice`, `Quot.sound` |
+| `scripts/axiom_gate.sh` | every declaration in `X86` depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
 | `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture |
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
