@@ -4391,9 +4391,10 @@
   "total": 3116986,
   "covered": 3017302,
   "pct": 96.80191056360215,
-  "silicon": 56085,
-  "silicon_pct": 1.799334356971767,
+  "silicon": 56140,
+  "silicon_pct": 1.801098882061068,
   "silicon_all": {
+   "emms": 55,
    "vshufps": 4340,
    "vinsertf128": 75,
    "vmovd": 640,
@@ -4668,6 +4669,7 @@
    ]
   ],
   "miss_all": {
+   "emms": 55,
    "vshufps": 4340,
    "vinsertf128": 75,
    "vmovd": 640,
@@ -4780,7 +4782,6 @@
    "movntdqa": 4,
    "vmovddup": 6,
    "cmpltss": 27,
-   "emms": 55,
    "cmpnless": 12,
    "cmpless": 1,
    "cmpnltss": 11,
@@ -6132,11 +6133,12 @@
   "total": 112104,
   "covered": 106060,
   "pct": 94.60857774923285,
-  "silicon": 5312,
-  "silicon_pct": 4.738457146934989,
+  "silicon": 5336,
+  "silicon_pct": 4.759865838863912,
   "silicon_all": {
    "pshufb": 256,
    "movntdqa": 1984,
+   "emms": 24,
    "psubsw": 384,
    "pmulhw": 1152,
    "paddsw": 1344,
@@ -6190,13 +6192,13 @@
   "miss_all": {
    "pshufb": 256,
    "movntdqa": 1984,
+   "emms": 24,
    "psubsw": 384,
    "pmulhw": 1152,
    "paddsw": 1344,
    "psubusb": 192,
    "movntdq": 690,
    "mfence": 8,
-   "emms": 24,
    "sfence": 10
   },
   "attribution": {
@@ -6273,8 +6275,8 @@
   "total": 722331,
   "covered": 658283,
   "pct": 91.13315086850766,
-  "silicon": 52912,
-  "silicon_pct": 7.325173639231876,
+  "silicon": 52914,
+  "silicon_pct": 7.325450520606204,
   "silicon_all": {
    "pmuludq": 2332,
    "pmullw": 2707,
@@ -6335,7 +6337,8 @@
    "vpmulld": 8,
    "psadbw": 4426,
    "vpsadbw": 326,
-   "pmulld": 70
+   "pmulld": 70,
+   "emms": 2
   },
   "vex": 7832,
   "vex_pct": 1.0842674618699737,
@@ -6611,6 +6614,7 @@
    "vpsubd": 64,
    "vpsadbw": 326,
    "pmulld": 70,
+   "emms": 2,
    "wait": 1,
    "fnstcw": 1,
    "fldcw": 2,
@@ -6682,7 +6686,6 @@
    "packusdw": 22,
    "pminud": 24,
    "phaddd": 9,
-   "emms": 2,
    "movdq2q": 3,
    "prefetcht2": 4,
    "vpshufb (vector operand)": 229,
@@ -7288,9 +7291,10 @@
   "total": 377330,
   "covered": 348508,
   "pct": 92.36159330029417,
-  "silicon": 15302,
-  "silicon_pct": 4.05533617788143,
+  "silicon": 15385,
+  "silicon_pct": 4.077332838629316,
   "silicon_all": {
+   "emms": 83,
    "pmaxsw": 1562,
    "pminsw": 210,
    "pshufw": 437,
@@ -7560,6 +7564,7 @@
    ]
   ],
   "miss_all": {
+   "emms": 83,
    "pmaxsw": 1562,
    "pminsw": 210,
    "pshufw": 437,
@@ -7664,7 +7669,6 @@
    "pmulld": 41,
    "vpmulld": 20,
    "vpcmpgtd": 4,
-   "emms": 83,
    "pminub": 40,
    "cmplesd": 28,
    "pmovmskb": 25,
@@ -8937,8 +8941,8 @@
   "total": 4784269,
   "covered": 4477543,
   "pct": 93.58886383687874,
-  "silicon": 167623,
-  "silicon_pct": 3.5036282449837164,
+  "silicon": 167787,
+  "silicon_pct": 3.507056145881429,
   "vex": 68366,
   "vex_pct": 1.4289748339819521,
   "ext": {
@@ -8964,9 +8968,10 @@
   "total": 2781898,
   "covered": 2776187,
   "pct": 99.79470850476905,
-  "silicon": 23,
-  "silicon_pct": 0.0008267736631609067,
+  "silicon": 24,
+  "silicon_pct": 0.0008627203441679026,
   "silicon_all": {
+   "emms": 1,
    "pshufb": 4,
    "vmovd": 1,
    "vextracti128": 2,
@@ -9145,6 +9150,7 @@
    ]
   ],
   "miss_all": {
+   "emms": 1,
    "pshufb": 4,
    "vmovdqu": 8,
    "vmovd": 1,
@@ -9192,7 +9198,6 @@
    "fxsave64": 4,
    "ldmxcsr": 1,
    "fnclex": 1,
-   "emms": 1,
    "fildl": 1,
    "xrstor64": 8,
    "fxrstor64": 5,

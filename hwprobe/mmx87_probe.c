@@ -21,7 +21,7 @@
  * CONTROLS, which must hold or the probe REFUSES (exit 2) and says nothing about the stores:
  *   a load (movd r32 -> mm) and movq mm -> mm, where both models agree: (0x0000, 0) from either state;
  *   a non-MMX add, which must leave the state unchanged;
- *   EMMS, whose tag word must read 0xFFFF (its TOP is not judged: nothing here depends on it).
+ *   EMMS, whose tag word must read 0xFFFF (its TOP is not judged here; D410's `emms_j7` line judges it).
  * PLANT (-DPLANT): the load control's instruction becomes a NOP, so its control must fail and the run
  * must refuse. That is what shows the controls can fail.
  *
@@ -94,6 +94,18 @@ ROW(nonmmx_p7, P7, "add %%ecx, %%eax")
 ROW(emms_p0, P0, "emms")
 ROW(emms_p7, P7, "emms")
 
+/* D410: EMMS JUDGED, TOP included (the controls above judge only the tag word). From P7 (TOP 7, one register valid) the rule
+   is: every tag empty AND TOP 0. (D410 §1 first predicted TOP KEPT, x86isa's rule; run 46404610508 read TOP 0 on both vendors.)
+   Two plants: EMMS run as a touching MMX move (tags valid, TOP 0), and as FFREE ST(0), which empties every tag and KEEPS TOP 7,
+   so only the TOP judgement can catch it. */
+#if defined(PLANT_EMMS_TOUCH)
+ROW(emms_j7, P7, "movq %%mm1, %%mm0")
+#elif defined(PLANT_EMMS_TOPKEPT)
+ROW(emms_j7, P7, "ffree %%st(0)")
+#else
+ROW(emms_j7, P7, "emms")
+#endif
+
 static const X87 PRE0 = { 0xFFFF, 0 }, PRE7 = { 0x3FFF, 7 }, ZERO = { 0x0000, 0 };
 
 /* Equal in what the rule fixes: which registers are empty, and TOP. */
@@ -124,6 +136,12 @@ int main(int argc, char **argv) {
   ok &= control("emms_p0", emms_p0(), PRE0, 0);
   ok &= control("emms_p7", emms_p7(), PRE0, 0);
   if (!ok) { puts("REFUSED: a control failed, so no store reading is evidence"); return 2; }
+
+  /* D410: reported beside the store verdict, never folded into it (the exit code stays the stores'). */
+  static const X87 EMMS7 = { 0xFFFF, 0 };
+  X87 e = emms_j7();
+  printf("%s emms_j7 ftw=%04x empty=%02x top=%u   want empty=ff top=0 (D410)\n", eq(e, EMMS7) ? "RULE" : "DIFF", e.ftw,
+         empty_mask(e.ftw), e.top);
 
   struct { const char *name; X87 (*f)(void); X87 pre; } st[] = {
     { "st_movd_r_p0", st_movd_r_p0, PRE0 }, { "st_movd_r_p7", st_movd_r_p7, PRE7 },

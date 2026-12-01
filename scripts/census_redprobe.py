@@ -174,8 +174,8 @@ MUTATIONS = [
      "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)",  # ⭐ D405, D407, D409: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
-     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))",  # ⭐ D407, D409: re-anchored
-     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_rows(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))"),
+     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))",  # ⭐ D407, D409, D410: re-anchored
+     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))"),
     # ⭐ D407 (paper's LOW 1 on #214): the no-pooling reference forgets the processor-refereed MMX section.
     ("the no-pooling reference credits the processor-refereed MMX forms (D407)",
      "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),",
