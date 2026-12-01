@@ -111,6 +111,17 @@ MUTATIONS = [
     ("the MMX mapping credits every implemented name — `paddq %mm0,%mm1` counts as covered",
      "        if m not in mmx_of(model):\n            return None",
      "        if m not in names_of(model):\n            return None"),
+    # ⭐⭐ D416: the count-form bucket maps by the rows' SHAPES. Three ways to lose that: map every MMX row (an immediate-only
+    # row then claims its count forms), map nothing again (D406's None), or a no-pooling referee that does not read the shapes.
+    ("the MMX count-form bucket maps every MMX row, not only rows with both count shapes (D416)",
+     '        return m if m in getattr(model, "mmx_shift_count", ()) else None\n',
+     '        return m if m in mmx_of(model) else None\n'),
+    ("the MMX count-form bucket maps nothing again, as before D416",
+     '        return m if m in getattr(model, "mmx_shift_count", ()) else None\n',
+     '        return None\n'),
+    ("the no-pooling referee does not read the MMX count shapes (D416)",
+     "                 mmx_shift_count=mmx_shift_count_rows(cov))",
+     ")"),
     ("AVX2 is admitted into scope — a `%ymm` operand counts as covered",
      '    "AVX2/AVX (ymm)":                         False,',
      '    "AVX2/AVX (ymm)":                         True,'),
@@ -171,7 +182,8 @@ MUTATIONS = [
      "    return None"),
     ("the no-pooling reference is the model under test, so a pooled model referees itself",
      "    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),\n"
-     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split)",  # ⭐ D405, D407, D409, D411: re-anchored
+     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split,\n"
+     "                 mmx_shift_count=mmx_shift_count_rows(cov))",  # ⭐ D405, D407, D409, D411, D416: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
      "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411: re-anchored

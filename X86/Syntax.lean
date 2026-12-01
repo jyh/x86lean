@@ -2313,6 +2313,12 @@ inductive Op where
   psllw pslld psllq. By D406 §2 it is `low64 (vshiftApply op w (zext a) imm8)`, exact because every lane of the low 64 bits
   reads only its own bits. A kind `vshiftEncodable` declines (byte shifts, psraq) is REFUSED, as for `vshifti`. -/
   | mmshifti (op : VShiftOp) (w : VShiftW) (dst : MmReg) (cnt : BitVec 8)
+  /-- ⭐⭐ D416 — an MMX packed shift by a REGISTER count (`NP 0F D1-D3 / E1-E2 / F1-F3 /r`, mod = 11). The count is the WHOLE
+  64-bit source, as `vshiftx` reads `xmm[63:0]`, so the result is `low64 (vshiftApply op w (zext a) src)` by D406 §2's lane
+  argument. x86isa dispatches it (`X86-PS*-MM/M64-MMX`, D416 §6). -/
+  | mmshiftx (op : VShiftOp) (w : VShiftW) (dst src : MmReg)
+  /-- D416 — the same with an m64 count. MMX memory operands carry no alignment requirement. -/
+  | mmshiftm (op : VShiftOp) (w : VShiftW) (dst : MmReg) (ea : Ea)
   /-- ⭐⭐ D407 — `pshufw mm, mm/m64, imm8` (`NP 0F 70 /r ib`): four words of the source selected by the immediate's four 2-bit
   fields. By D407 §2 it is `low64 (vshufApply .lw (zext src) sel)`: pshuflw's low quadword is exactly this permute. -/
   | mmpshufw (dst src : MmReg) (sel : BitVec 8)
@@ -2818,6 +2824,8 @@ def opOperands : Op → List Operand
   | .mmbin .. => []
   | .mmbinm _ _ ea => [.mem ea]
   | .mmshifti .. => []
+  | .mmshiftx .. => []
+  | .mmshiftm _ _ _ ea => [.mem ea]
   | .mmpshufw .. => []
   | .mmpshufwm _ ea _ => [.mem ea]
   | .mmabs .. => []
@@ -3022,6 +3030,8 @@ def Op.anyLocked : Op → Bool
   | .mmbinm _ _ ea => ea.lock
   | .mmbin .. => false
   | .mmshifti .. => false
+  | .mmshiftx .. => false
+  | .mmshiftm _ _ _ ea => ea.lock
   | .mmpshufw .. => false
   | .mmpshufwm _ ea _ => ea.lock
   | .mmabs .. | .mmovmskb .. => false
@@ -3283,7 +3293,7 @@ def Op.mnemonic : Op → String
   | .mmovg _ sz .. | .mmovgld sz .. | .mmovgst sz .. => match sz with | .q => "movq" | _ => "movd"
   | .mmovq .. | .mmovqld .. | .mmovqst .. => "movq"
   | .mmbin k .. | .mmbinm k .. => k.mnemonic
-  | .mmshifti op w .. => op.mnemonic w
+  | .mmshifti op w .. | .mmshiftx op w .. | .mmshiftm op w .. => op.mnemonic w
   | .mmpshufw .. | .mmpshufwm .. => "pshufw"
   | .mmabs .. | .mmabsm .. => "pabsw"
   | .mmovmskb .. => "pmovmskb"

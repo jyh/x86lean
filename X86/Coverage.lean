@@ -1189,21 +1189,21 @@ def mmxTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTD" }
   , { mnemonic := "pandn", shapes := "mm,mm · mm,m", note := "the MMX form of the main-table row, 64-bit operands; differential (D404 d1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PANDN" }
-  , { mnemonic := "psllw", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 4 lanes of 16 bits; count ≥ 16 saturates; differential (D406)",
+  , { mnemonic := "psllw", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 4 lanes of 16 bits; count ≥ 16 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
-  , { mnemonic := "pslld", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 2 lanes of 32 bits; count ≥ 32 saturates; differential (D406)",
+  , { mnemonic := "pslld", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 2 lanes of 32 bits; count ≥ 32 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
-  , { mnemonic := "psllq", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 1 lane of 64 bits; count ≥ 64 saturates; differential (D406)",
+  , { mnemonic := "psllq", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 1 lane of 64 bits; count ≥ 64 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
-  , { mnemonic := "psrlw", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 4 lanes of 16 bits; count ≥ 16 saturates; differential (D406)",
+  , { mnemonic := "psrlw", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 4 lanes of 16 bits; count ≥ 16 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
-  , { mnemonic := "psrld", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 2 lanes of 32 bits; count ≥ 32 saturates; differential (D406)",
+  , { mnemonic := "psrld", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 2 lanes of 32 bits; count ≥ 32 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
-  , { mnemonic := "psrlq", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 1 lane of 64 bits; count ≥ 64 saturates; differential (D406)",
+  , { mnemonic := "psrlq", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 1 lane of 64 bits; count ≥ 64 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
-  , { mnemonic := "psraw", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 4 lanes of 16 bits; count ≥ 16 saturates; differential (D406)",
+  , { mnemonic := "psraw", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 4 lanes of 16 bits; count ≥ 16 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" }
-  , { mnemonic := "psrad", shapes := "mm,i", note := "the MMX form of the main-table row by immediate, 2 lanes of 32 bits; count ≥ 32 saturates; differential (D406)",
+  , { mnemonic := "psrad", shapes := "mm,i · mm,mm · mm,m", note := "the MMX form of the main-table row by immediate or mm/m64 count, 2 lanes of 32 bits; count ≥ 32 saturates; an mm/m64 count is the whole source; differential (D406, D416)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" } ]
 
 /-- ⭐⭐ D407 — the MMX forms that NEITHER reference model executes: x86isa's inst-listing names no handler for the NP forms of

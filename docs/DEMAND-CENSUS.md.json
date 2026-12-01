@@ -4447,8 +4447,8 @@
  },
  "ffmpeg": {
   "total": 3116986,
-  "covered": 3017302,
-  "pct": 96.80191056360215,
+  "covered": 3017323,
+  "pct": 96.80258429136352,
   "silicon": 57093,
   "silicon_pct": 1.8316732895175019,
   "silicon_all": {
@@ -4946,8 +4946,6 @@
    "vpshufhw": 60,
    "vpmovzxbw": 284,
    "vpermq": 178,
-   "pslld": 2,
-   "psraw": 18,
    "pmovsxbw": 308,
    "vpbroadcastw": 341,
    "vpmovsxbw": 116,
@@ -4980,7 +4978,6 @@
    "vpermpd": 54,
    "vmulpd": 35,
    "vshufpd": 53,
-   "psrlw": 1,
    "vphaddubq": 4,
    "pmulhrw": 4,
    "movshdup": 1,
@@ -5061,9 +5058,9 @@
     "AA": 227546
    },
    "cells_covered": {
-    "AA": 129605,
+    "AA": 129625,
     "CA": 133,
-    "AC": 126048,
+    "AC": 126049,
     "CC": 2746330,
     "U": 15186
    },
@@ -5077,7 +5074,6 @@
    "VEX-128 (v\u2026 xmm)": 33474,
    "AVX2/AVX (ymm)": 45395,
    "AVX (state)": 255,
-   "MMX shift, register/memory count (D406)": 21,
    "AVX-512 (zmm/k)": 236,
    "x87 (st)": 19,
    "SSE2 (fence)": 3,
@@ -5095,6 +5091,7 @@
    "BMI1": 139,
    "LOCK prefix (P2 addition 2)": 88,
    "MMX (mm)": 18440,
+   "MMX shift, register/memory count (D406)": 21,
    "BMI2": 2,
    "PREFETCH": 1
   },
@@ -5644,12 +5641,6 @@
    "vpinsrw": {
     "VEX-128 (v\u2026 xmm)": 61
    },
-   "pslld": {
-    "MMX shift, register/memory count (D406)": 2
-   },
-   "psraw": {
-    "MMX shift, register/memory count (D406)": 18
-   },
    "pmulhrsw": {
     "SSE-legacy (xmm)": 689,
     "MMX (mm)": 98
@@ -5832,9 +5823,6 @@
    "vpaddq": {
     "AVX2/AVX (ymm)": 2,
     "VEX-128 (v\u2026 xmm)": 8
-   },
-   "psrlw": {
-    "MMX shift, register/memory count (D406)": 1
    },
    "vphaddubq": {
     "VEX-128 (v\u2026 xmm)": 4
@@ -6080,10 +6068,10 @@
     "AVX2/AVX (ymm)": 2
    }
   },
-  "covered_mem": 1141845,
+  "covered_mem": 1141852,
   "silicon_mem": 13107,
   "vex_mem": 18510,
-  "covered_mem_modelled": 1141832,
+  "covered_mem_modelled": 1141839,
   "silicon_mem_modelled": 12769,
   "vex_mem_modelled": 18510,
   "class": "asm"
@@ -7391,8 +7379,8 @@
  },
  "x264": {
   "total": 377330,
-  "covered": 348508,
-  "pct": 92.36159330029417,
+  "covered": 348638,
+  "pct": 92.39604590146556,
   "silicon": 16034,
   "silicon_pct": 4.249330824477248,
   "silicon_all": {
@@ -7808,7 +7796,6 @@
    "vpmulld": 20,
    "vpcmpgtd": 4,
    "cmplesd": 28,
-   "psrlq": 22,
    "cpuid": 1,
    "xgetbv": 1,
    "sfence": 22,
@@ -7862,9 +7849,7 @@
    "kaddb": 17,
    "vpbroadcastq": 215,
    "vinserti32x4": 178,
-   "psraw": 30,
    "vpsllw": 43,
-   "psllq": 18,
    "vpshufd": 118,
    "movntps": 19,
    "movntdq": 23,
@@ -7957,7 +7942,6 @@
    "vpmovsxwd": 8,
    "vpermi2d": 6,
    "vmovdqa64": 4,
-   "psrad": 60,
    "vpandnd": 1,
    "vpsrlvw": 1,
    "vinserti64x4": 4,
@@ -8010,10 +7994,10 @@
     "AA": 72569
    },
    "cells_covered": {
-    "AA": 46692,
+    "AA": 46814,
     "CA": 535,
-    "AC": 30548,
-    "CC": 268937,
+    "AC": 30552,
+    "CC": 268941,
     "U": 1796
    },
    "name_route_asm": 105819,
@@ -8023,7 +8007,6 @@
   "ext": {
    "MMX (mm)": 2720,
    "SSE-legacy (xmm)": 6538,
-   "MMX shift, register/memory count (D406)": 130,
    "CPUID": 1,
    "XSAVE": 1,
    "SSE (fence)": 22,
@@ -8043,6 +8026,7 @@
    "LOCK prefix (P2 addition 2)": 2,
    "MMX (mm)": 12897,
    "486": 760,
+   "MMX shift, register/memory count (D406)": 130,
    "BMI1": 29,
    "LZCNT": 73,
    "BMI2": 27
@@ -8071,9 +8055,6 @@
    },
    "pmovmskb": {
     "MMX (mm)": 25
-   },
-   "psrlq": {
-    "MMX shift, register/memory count (D406)": 22
    },
    "paddsw": {
     "SSE-legacy (xmm)": 115
@@ -8539,16 +8520,10 @@
    "vinserti32x4": {
     "AVX-512 (zmm/k)": 178
    },
-   "psraw": {
-    "MMX shift, register/memory count (D406)": 30
-   },
    "vpsllw": {
     "AVX2/AVX (ymm)": 16,
     "VEX-128 (v\u2026 xmm)": 25,
     "AVX-512 (zmm/k)": 2
-   },
-   "psllq": {
-    "MMX shift, register/memory count (D406)": 18
    },
    "vpshufd": {
     "VEX-128 (v\u2026 xmm)": 111,
@@ -9005,9 +8980,6 @@
    "vpcmpgtw": {
     "VEX-128 (v\u2026 xmm)": 23
    },
-   "psrad": {
-    "MMX shift, register/memory count (D406)": 60
-   },
    "vpandnd": {
     "AVX-512 (zmm/k)": 1
    },
@@ -9060,8 +9032,8 @@
  },
  "_asm_pooled": {
   "total": 4784269,
-  "covered": 4477543,
-  "pct": 93.58886383687874,
+  "covered": 4477694,
+  "pct": 93.5920200139248,
   "silicon": 174658,
   "silicon_pct": 3.6506726523947544,
   "vex": 68366,
@@ -9076,7 +9048,6 @@
    "AVX-512 (zmm/k)": 38907,
    "BMI2": 400,
    "MMX (mm)": 4177,
-   "MMX shift, register/memory count (D406)": 151,
    "x87 (st)": 23,
    "SSE2 (fence)": 11,
    "TSC": 3,

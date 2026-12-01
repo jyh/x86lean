@@ -98,7 +98,7 @@ SILICON_PAIRS = "; ".join(" + ".join(rs) + " (" + d + ")" for d, rs in SILICON_R
 SILICON_LABEL = ("silicon-refereed only (AMD + Intel hwprobe: " + SILICON_PAIRS
                  + ") — NOT a semantic oracle")
 VEX_LABEL = ("Implemented in the VEX table only (VEX.128 and, since D344, VEX.256, differentially tested against "
-             "x86isa — D341; NOT in the published 199-mnemonic figures)")
+             "x86isa — D341; NOT in the published main-table figures)")
 
 
 class Model(frozenset):
@@ -108,7 +108,7 @@ class Model(frozenset):
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
-                mmx_split=None):
+                mmx_split=None, mmx_shift_count=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -158,6 +158,9 @@ class Model(frozenset):
         self.mmx = frozenset(mmx)
         self.mmx_silicon = msil_all
         self.mmx_split = split
+        # ⭐ D416: the MMX shift rows modelled at BOTH count shapes (`mm,mm` and `mm,m`), read from COVERAGE.md by
+        # `mmx_shift_count_rows`. Only these map a `MMX_SHIFT_COUNT` instruction, to the bare name (differential, D416 §7).
+        self.mmx_shift_count = frozenset(mmx_shift_count) & frozenset(mmx)
         return self
 
 
@@ -222,6 +225,28 @@ def mmx_only_rows(text):
         only = bool(shapes) and all("mm" in [o.strip() for o in shp.split(",")] for shp in shapes)
         rows[m] = rows.get(m, True) and only
     return {m for m, only in rows.items() if only}
+
+
+def mmx_shift_count_rows(text):
+    """⭐ D416: the MMX shift mnemonics (`_MMX_SHIFT_RE`) whose COVERAGE.md MMX row lists BOTH count shapes, `mm,mm` (a register
+    count) and `mm,m` (an m64 count). Read from the generated table, never a hand list. ⛔ A row listing exactly ONE of the two
+    REFUSES: the `MMX_SHIFT_COUNT` bucket does not split register from memory counts, so a half-modelled row could read neither
+    as covered nor, silently, as not (D416 §7)."""
+    out, half = set(), set()
+    for m, cell in re.findall(r'^\| `([a-z0-9]+)` \| ([^|]*)\|', text, re.M):
+        if not _MMX_SHIFT_RE.fullmatch(m):
+            continue
+        shapes = {shp.strip().replace(" ", "") for shp in cell.split(" — ", 1)[0].split("·")}
+        has = ("mm,mm" in shapes, "mm,m" in shapes)
+        if all(has):
+            out.add(m)
+        elif any(has):
+            half.add(m)
+    if half:
+        print(f"⛔ D416: {sorted(half)} list exactly one MMX count shape (mm,mm or mm,m); the count-form bucket cannot split them. "
+              "Refusing.")
+        sys.exit(2)
+    return out
 
 
 def mmx_silicon_rows(text):
@@ -367,7 +392,7 @@ def model_mnemonics():
               "referees for one (mnemonic, %mm) pair. Refusing.")
         sys.exit(2)
     return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
-                 mmx_split=mmx_split_rows(text) - set(sil))
+                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text))
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -453,9 +478,11 @@ def to_roster(m, ext=None, model=None):
     # would map `paddw %mm1, %mm0` to the XMM `paddw` row, which has no MMX form; it is unclaimed (None), so it
     # is counted in scope and NOT covered.
     # ⭐ D405: and a TWIN (an MMX row of a `siliconTable` mnemonic) maps to its own name, never the bare one.
-    # ⭐ D406: no roster row has a register- or memory-count MMX shift, so nothing maps here.
+    # ⭐ D406: no roster row had a register- or memory-count MMX shift, so nothing mapped here.
+    # ⭐ D416: a row modelled at BOTH count shapes maps to its bare name (differential: x86isa dispatches these, D416 §6);
+    # every other member of the bucket stays unmapped. A plain set (no attribute) maps nothing, as before.
     if ext == MMX_SHIFT_COUNT:
-        return None
+        return m if m in getattr(model, "mmx_shift_count", ()) else None
     if model is not None and ext == "MMX (mm)":
         if m not in mmx_of(model):
             return None
@@ -1956,8 +1983,11 @@ def differential_reference(model):
     _mx, _si, _ms = mmx_rows(cov), silicon_mnemonics(), mmx_silicon_rows(cov)
     _mo = mmx_only_rows(cov) - _si - _ms
     _split = mmx_split_rows(cov) - _si
+    # ⭐ D416: and the MMX shifts modelled at both count shapes, read fresh by the model's own reader: a referee without them
+    # would read every credited count-form shift as pooled.
     return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),
-                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split)
+                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split,
+                 mmx_shift_count=mmx_shift_count_rows(cov))
 
 
 def check_no_pooling(counts, ref, reported):
@@ -2299,6 +2329,54 @@ def selftest():
         f"({', '.join(sorted(_msr - _rsp))}) and no `mm:` name of any, and holds the split ({', '.join(sorted(_rsp)) or 'none'})"
         f" by its bare name", "D407:reference")
     d337 += 1
+    # ⭐⭐ D416 — the MMX shifts by a register or m64 count are DIFFERENTIAL (x86isa dispatches them, D416 §6) and map by the rows'
+    # SHAPES: a row listing both `mm,mm` and `mm,m` maps the `MMX_SHIFT_COUNT` bucket to its bare name; any other MMX row does not.
+    # (1) the reader, on a synthetic table: both shapes read, one shape REFUSES, the immediate-only row is not read.
+    _t16 = ("| `psrad` | mm,i · mm,mm · mm,m — x |\n| `psraw` | mm,i — y |\n| `psrad` | xmm,xmm · xmm,m · xmm,i — z |\n")
+    _r16 = mmx_shift_count_rows(_t16)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            mmx_shift_count_rows("| `psrlq` | mm,i · mm,mm — half |\n")
+        _h16 = "read"
+    except SystemExit as _e:
+        _h16 = f"rc {_e.code}"
+    arm(_r16 == {"psrad"} and _h16 == "rc 2",
+        f"D416: the count-shape reader reads {sorted(_r16)} (want ['psrad']: psraw is immediate-only, the XMM row is not MMX) and a "
+        f"row with one count shape -> {_h16} (want rc 2)", "D416:reader")
+    # (2) the mapping, on a synthetic model: psrad modelled at the count shapes maps at the bucket; psraw, an MMX row WITHOUT them,
+    # does not. The mutant "map whenever m is an MMX row" reds the second half.
+    _M16 = Model(_M.names, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | {"psrad", "psraw"},
+                 mmx_silicon=getattr(_M, "mmx_silicon", ()), mmx_only=getattr(_M, "mmx_only", ()),
+                 mmx_split=getattr(_M, "mmx_split", ()), mmx_shift_count={"psrad"})
+    _c16, _w16 = _decide("psrad", MMX_SHIFT_COUNT, _M16), _decide("psraw", MMX_SHIFT_COUNT, _M16)
+    _i16 = _decide("psraw", "MMX (mm)", _M16)
+    arm(_c16[:2] == ("psrad", True) and not _w16[1] and _w16[0] is None and _i16[:2] == ("psraw", True),
+        f"D416: at the count-form bucket psrad (both count shapes) -> {_c16}, psraw (immediate only) -> {_w16}; psraw by "
+        f"immediate stays {_i16}", "D416:map")
+    d337 += 2
+    # (3) the SHIPPED tree: every MMX shift row is modelled at both count shapes, the model carries them, and the no-pooling
+    # referee reads the same set FRESH (a referee without it reads every credited count-form shift as pooled).
+    _cov16 = open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()
+    _s16 = mmx_shift_count_rows(_cov16)
+    _ref16 = differential_reference(_M)
+    _eight = {"psllw", "pslld", "psllq", "psrlw", "psrld", "psrlq", "psraw", "psrad"}
+    arm(_s16 == _eight and getattr(_M, "mmx_shift_count", None) == _s16 and getattr(_ref16, "mmx_shift_count", None) == _s16,
+        f"D416: the shipped MMX shift rows at both count shapes {sorted(_s16)}; the model carries {len(getattr(_M, 'mmx_shift_count', ()))}, "
+        f"the referee {len(getattr(_ref16, 'mmx_shift_count', ()))} (want the eight, in both)", "D416:shipped")
+    # (4) the FIGURE, in report()'s own counts (D405 §4: an arm on the function missed the figure): 3 count-form and 2 immediate
+    # psrad land covered 5, silicon 0; the referee agrees (no pooling). Without the count set the 3 are not covered.
+    _fx16 = collections.Counter({("psrad", "vector", "AA", MMX_SHIFT_COUNT): 3, ("psrad", "vector", "AA", "MMX (mm)"): 2})
+    _M0 = Model(_M.names, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)),
+                mmx_silicon=getattr(_M, "mmx_silicon", ()), mmx_only=getattr(_M, "mmx_only", ()),
+                mmx_split=getattr(_M, "mmx_split", ()))
+    with contextlib.redirect_stdout(io.StringIO()):
+        _h16r = report("fixture16", _fx16, _M, io.StringIO(), {}, 1, 1)
+        _z16r = report("fixture16", _fx16, _M0, io.StringIO(), {}, 1, 1)
+    _why16 = check_no_pooling(_fx16, _ref16, _h16r)
+    arm(_why16 is None and _h16r["covered"] == 5 and _h16r["silicon"] == 0 and _z16r["covered"] == 2,
+        f"D416: report() covers {_h16r['covered']} of 5 psrad (3 by count, 2 by immediate; want 5), silicon {_h16r['silicon']}, "
+        f"no-pooling {_why16}; without the count set {_z16r['covered']} (want 2)", "D416:figure")
+    d337 += 2
     # ⭐ STATUS 7c — the operand-shape split, derived from synthetic objdump lines by the one loop and the one rule:
     # two silicon-VEX ymm forms (one register, one memory), three differential `mov`s (register, base+disp, and a
     # `%fs:` address with no parenthesis), and a `lea` (an addressing mode that reads no memory: SHAPE m, by design)
@@ -3268,7 +3346,7 @@ def main():
         if vex_of(model):
             fh.write(f"⭐ **D342 (a): a third population, {len(vex_of(model))} VEX-table mnemonics** (VEX.128, "
                      f"differentially tested against x86isa in the VEX table of `docs/COVERAGE.md`, D341, and NOT "
-                     f"in the 199-mnemonic figure). A VEX.128 instruction is outside the differential figure's scope, "
+                     f"in the main table's mnemonic figure). A VEX.128 instruction is outside the differential figure's scope, "
                      f"so one whose mnemonic is a VEX-table row is printed on a third labelled line, and one whose "
                      f"mnemonic is a `siliconTable` row on the silicon line; neither is summed into \"covered\".\n\n")
         fh.write(f"Every number below "

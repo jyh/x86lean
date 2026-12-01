@@ -1918,6 +1918,22 @@ def step (i : Instr) (s : Cpu) : Cpu :=
           "there is no packed byte shift, and no psraq outside AVX-512")
       else
         (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) cnt.toNat).setWidth 64)).setRip nr
+  -- ⭐⭐ D416 — the MMX packed shifts by a REGISTER or m64 count: D406's rule with the WHOLE 64-bit source as the count (the SDM's
+  -- COUNT := SRC; `vshiftx` reads xmm[63:0] the same way). No alignment requirement at m64, as `mmbinm`. x86isa's handler is
+  -- `X86-PS*-MM/M64-MMX` (D416 §6), whose macro calls `mmx-instruction-updates` once: the touch through `setMm`.
+  | .mmshiftx op w dst src =>
+      if !(vshiftEncodable op w) then
+        s.halt (.illegalOperands
+          "there is no packed byte shift, and no psraq outside AVX-512")
+      else
+        (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) (s.getMm src).toNat).setWidth 64)).setRip nr
+  | .mmshiftm op w dst ea =>
+      if !(vshiftEncodable op w) then
+        s.halt (.illegalOperands
+          "there is no packed byte shift, and no psraq outside AVX-512")
+      else
+        let a := ea.addr s nr
+        (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) (s.readMem .q a).toNat).setWidth 64)).setRip nr
   -- ⭐⭐ D407 — pshufw: pshuflw's low quadword on the zero-extended source (D407 §2). The destination is not read.
   | .mmpshufw dst src sel =>
       (s.setMm dst ((vshufApply .lw ((s.getMm src).setWidth 128) sel).setWidth 64)).setRip nr

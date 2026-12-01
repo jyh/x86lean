@@ -63,13 +63,14 @@ theorem mmx_rows_are_main_rows :
   decide
 
 set_option maxRecDepth 40000 in  -- `Tests.Coverage`'s file-wide value, scoped here
-/-- ⭐ D406 K1: the mnemonics of the packed MMX vectors of `vectors` (`mmbin`, `mmbinm`, `mmshifti`), read ONCE. The two
+/-- ⭐ D406 K1: the mnemonics of the packed MMX vectors of `vectors` (`mmbin`, `mmbinm`, `mmshifti`, and D416's `mmshiftx`,
+`mmshiftm`), read ONCE. The two
 theorems below used to scan `vectors` themselves, and `mmx_rows_have_vectors` did it once PER ROW (rows × vectors), so
 D406's 8 rows and 16 vectors cost the unit +1,505 ms against a 310 ms budget on katmai (K1, 6a12679 → ce83341): +35 %,
 the rows × vectors ratio. Both now read this one linear pass. -/
 def mmxVectorMnemonics : List String :=
   vectors.filterMap (fun v => match v.instr.op with
-    | .mmbin .. | .mmbinm .. | .mmshifti .. => some v.mnemonic
+    | .mmbin .. | .mmbinm .. | .mmshifti .. | .mmshiftx .. | .mmshiftm .. => some v.mnemonic
     | _ => none)
 
 set_option maxRecDepth 40000 in  -- the same scoped value
@@ -107,6 +108,40 @@ theorem emms_anchor :
     let s : Cpu := { mmx := { mm0 := 0x0123456789abcdef, fpTag := 0, fpTop := 3 } }
     let t := step ⟨.emms, 2⟩ s
     t.mmx.fpTag = 0xFFFF ∧ t.mmx.fpTop = 0 ∧ t.getMm .m0 = 0x0123456789abcdef ∧ t.stopped = false := by
+  decide
+
+/-! ## D416 — the MMX shifts by a register count, pinned at counts no pre-state reaches
+
+D416 §7 prediction 4′: `mmxPattern` gives no MMX register an in-range count, so x86isa referees the register form only at
+saturating counts (and 0). These pin the in-range lanes and the whole-64-bit count by the SDM rule (COUNT := SRC), by `decide`. -/
+
+/-- psrad mm0, mm1 at count 3: each dword shifts in its own sign bit. -/
+theorem d416_psrad_reg_count3 :
+    let s : Cpu := { mmx := { mm0 := 0x800000007FFFFFFF, mm1 := 3 } }
+    (step ⟨.mmshiftx .sra .w32 .m0 .m1, 3⟩ s).getMm .m0 = 0xF00000000FFFFFFF := by
+  decide
+
+/-- psrlw at count 15 keeps each word's top bit; at 16 (= w) every word is zero. -/
+theorem d416_psrlw_reg_count15_16 :
+    let s15 : Cpu := { mmx := { mm0 := 0xFFFF8000FFFF0001, mm1 := 15 } }
+    let s16 : Cpu := { mmx := { mm0 := 0xFFFF8000FFFF0001, mm1 := 16 } }
+    (step ⟨.mmshiftx .srl .w16 .m0 .m1, 3⟩ s15).getMm .m0 = 0x0001000100010000 ∧
+    (step ⟨.mmshiftx .srl .w16 .m0 .m1, 3⟩ s16).getMm .m0 = 0 := by
+  decide
+
+/-- psllq at count 63 moves bit 0 to bit 63; at 64 the quadword is zero. -/
+theorem d416_psllq_reg_count63_64 :
+    let s63 : Cpu := { mmx := { mm0 := 1, mm1 := 63 } }
+    let s64 : Cpu := { mmx := { mm0 := 1, mm1 := 64 } }
+    (step ⟨.mmshiftx .sll .w64 .m0 .m1, 3⟩ s63).getMm .m0 = 0x8000000000000000 ∧
+    (step ⟨.mmshiftx .sll .w64 .m0 .m1, 3⟩ s64).getMm .m0 = 0 := by
+  decide
+
+/-- The count is the WHOLE 64-bit source: 0x0000000100000003 saturates pslld, where a low-byte or a low-32-bit reading would
+shift by 3 (D416 arms (a) and (f)). -/
+theorem d416_pslld_reg_count_high_bits :
+    let s : Cpu := { mmx := { mm0 := 0x0000000100000001, mm1 := 0x0000000100000003 } }
+    (step ⟨.mmshiftx .sll .w32 .m0 .m1, 3⟩ s).getMm .m0 = 0 := by
   decide
 
 end X86.Tests.CoverageMmx

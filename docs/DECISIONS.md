@@ -27312,3 +27312,39 @@ word). It replaces §5's day: there is no table, no section, no probe set, and n
   `psrld_mmx` and `pslld_mmx` again, because a listing of the table I had cut at 40 lines did not show batch 30's two. The P2
   structure gate refused it before any reading ("a shared tag is a shared measurement"), and the rows were removed.*
 - ⇒ The referee is x86isa for all 16. P2_FORMS and P2-ROSTER do not change: no row was added.
+
+### 9. RESULTS, STEPS (ii)-(iii) (record 52, `docs/DIFFERENTIAL-P2-BATCH52.md`)
+- **The model (step ii):** two constructors, `Op.mmshiftx` and `Op.mmshiftm`, with their step arms, `opOperands`,
+  `Op.anyLocked`, `Op.mnemonic` and the memory-destination classifier (the m64 operand is the COUNT, a source). The eight
+  `mmxTable` shift rows have the shapes `mm,i · mm,mm · mm,m`. There are 16 vectors (count in mm1 into mm0; count at (%rbx)
+  into mm2, bytes from clang), and `mmxVectorMnemonics` extracts the two ops. Four SDM anchors by `decide` are in
+  `Tests.CoverageMmx`. `vector_count_is_1330`, and `Tests/VectorRuns.lean` and COVERAGE.md are regenerated.
+  `../saltbuild.sh`: EXIT=0, 0 tagged errors in both orders, at the second build. The first build went red on exactly the two
+  bookkeeping theorems (the count and the generated run index), as D406's did.
+- **Prediction 2′ HELD.** The whole run is record 51's declared line plus 1,408 cases (16 × 88), all matched, in every key
+  including `fptag`/`fptop`: cases=142472 matched=117826 explained=34407 unexplained=0 oracle-divergence=2441. On the main
+  table: 1,330 vectors, 117,040 cases, 0 unexplained.
+- **Prediction 3′, arms (a)-(e) HELD.** Each is caught in its field: (a) low byte 297 and (b) modulo 556 in `mm0`, (c)
+  zero-filled psra 142 in `mm0`, (d) the count from the destination 150 in `mm2`, (e) the touch dropped 1,344 in `fptag`.
+- **Prediction 3′ (f) REFUTED, in the direction that helps.** The low-32-bit reading was sealed as the vectors' blind spot
+  because, I argued, no pre-state has a count that is at least w with its low 32 bits under w. That holds for the REGISTER form
+  (0 of 88 states). But the m64 count mirrors RCX, and the adversarial values put 2^32 (states 14, 33, 47), 2^63 (16, 35, 49)
+  and 0xdeadbeef00000001 (68, 69) there, whose low 32 bits are 0 or 1. An independent computation of the SDM rule over `run/cases.lsp` (Python, not the model) found the two readings differ at
+  64 cases, 8 per memory vector. So (f) became a harness arm, field `mm2`, and the harness caught it at **64**
+  disagreements. The blind spot I declared did not exist, and I had reasoned about one operand form for both.
+- **Prediction 4′: register half HELD, memory half WRONG.** No pre-state puts mm1 in [1, w − 1]: 0 of 88, and none at 0. The
+  register form is therefore refereed only at saturating counts, and the four anchors carry its in-range lanes. For the memory
+  form I predicted one in-range state (`shiftCountStates`' first). The case file shows 10 (word kinds) or 13 (dword and
+  quadword kinds), plus 8 at count 0. The same RCX mirror is the cause, and I had looked only at the two states built for
+  counts.
+- **Prediction 5′ HELD exactly.** covered +151 (x264 130 · ffmpeg 21), silicon +0, total +0. The bucket's residue went
+  151 → 0, and `ext_covered["MMX (mm)"]` is unchanged in every column. The control: `covered_mem` ffmpeg +7, which with
+  144 register forms is D406 §0's split exactly. Census `--selftest` PASS (273 arms). The four D416 arms went red first
+  (`D416:shipped` and `D416:figure` read 0 and 2 of 5 before COVERAGE.md was regenerated). `census_redprobe` PASS, control
+  plus 47 mutations, three of them D416's: the bucket maps every MMX row; the bucket maps nothing; the referee does not read
+  the shapes.
+  ⚠️ The red probe first CRASHED, not red, on the pre-existing mutation "the reference is the model under test": my
+  `D416:shipped` arm read `.mmx_shift_count` from what that mutation returns, a plain frozenset. The arm now reads it with
+  `getattr`, so the mutation reds the arm instead of killing the harness, and that mutation's anchor is re-anchored over the
+  edited return.
+- **Owed:** prediction 6′ at K1 on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.

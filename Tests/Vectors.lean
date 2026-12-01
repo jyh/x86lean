@@ -3438,6 +3438,40 @@ def vectors : List Vec :=
     , bytes := "0f72e003", instr := ⟨.mmshifti .sra .w32 .m0 0x3, 4⟩ }
   , { id := "mmx_psrad_isat", mnemonic := "psrad", asm := "psrad $0x20, %mm0"
     , bytes := "0f72e020", instr := ⟨.mmshifti .sra .w32 .m0 0x20, 4⟩ }
+  -- ⭐⭐ D416 — THE MMX SHIFTS BY A REGISTER OR m64 COUNT (NP 0F D1-D3 / E1-E2 / F1-F3 /r), each kind with the count in mm1
+  -- and at (%rbx). The count is the whole 64-bit source; bytes from clang -arch x86_64.
+  , { id := "mmx_psllw_rr", mnemonic := "psllw", asm := "psllw %mm1, %mm0"
+    , bytes := "0ff1c1", instr := ⟨.mmshiftx .sll .w16 .m0 .m1, 3⟩ }
+  , { id := "mmx_psllw_rm", mnemonic := "psllw", asm := "psllw (%rbx), %mm2"
+    , bytes := "0ff113", instr := ⟨.mmshiftm .sll .w16 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_pslld_rr", mnemonic := "pslld", asm := "pslld %mm1, %mm0"
+    , bytes := "0ff2c1", instr := ⟨.mmshiftx .sll .w32 .m0 .m1, 3⟩ }
+  , { id := "mmx_pslld_rm", mnemonic := "pslld", asm := "pslld (%rbx), %mm2"
+    , bytes := "0ff213", instr := ⟨.mmshiftm .sll .w32 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psllq_rr", mnemonic := "psllq", asm := "psllq %mm1, %mm0"
+    , bytes := "0ff3c1", instr := ⟨.mmshiftx .sll .w64 .m0 .m1, 3⟩ }
+  , { id := "mmx_psllq_rm", mnemonic := "psllq", asm := "psllq (%rbx), %mm2"
+    , bytes := "0ff313", instr := ⟨.mmshiftm .sll .w64 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psrlw_rr", mnemonic := "psrlw", asm := "psrlw %mm1, %mm0"
+    , bytes := "0fd1c1", instr := ⟨.mmshiftx .srl .w16 .m0 .m1, 3⟩ }
+  , { id := "mmx_psrlw_rm", mnemonic := "psrlw", asm := "psrlw (%rbx), %mm2"
+    , bytes := "0fd113", instr := ⟨.mmshiftm .srl .w16 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psrld_rr", mnemonic := "psrld", asm := "psrld %mm1, %mm0"
+    , bytes := "0fd2c1", instr := ⟨.mmshiftx .srl .w32 .m0 .m1, 3⟩ }
+  , { id := "mmx_psrld_rm", mnemonic := "psrld", asm := "psrld (%rbx), %mm2"
+    , bytes := "0fd213", instr := ⟨.mmshiftm .srl .w32 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psrlq_rr", mnemonic := "psrlq", asm := "psrlq %mm1, %mm0"
+    , bytes := "0fd3c1", instr := ⟨.mmshiftx .srl .w64 .m0 .m1, 3⟩ }
+  , { id := "mmx_psrlq_rm", mnemonic := "psrlq", asm := "psrlq (%rbx), %mm2"
+    , bytes := "0fd313", instr := ⟨.mmshiftm .srl .w64 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psraw_rr", mnemonic := "psraw", asm := "psraw %mm1, %mm0"
+    , bytes := "0fe1c1", instr := ⟨.mmshiftx .sra .w16 .m0 .m1, 3⟩ }
+  , { id := "mmx_psraw_rm", mnemonic := "psraw", asm := "psraw (%rbx), %mm2"
+    , bytes := "0fe113", instr := ⟨.mmshiftm .sra .w16 .m2 { base := some .rbx }, 3⟩ }
+  , { id := "mmx_psrad_rr", mnemonic := "psrad", asm := "psrad %mm1, %mm0"
+    , bytes := "0fe2c1", instr := ⟨.mmshiftx .sra .w32 .m0 .m1, 3⟩ }
+  , { id := "mmx_psrad_rm", mnemonic := "psrad", asm := "psrad (%rbx), %mm2"
+    , bytes := "0fe213", instr := ⟨.mmshiftm .sra .w32 .m2 { base := some .rbx }, 3⟩ }
 
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 7 — THE UNPACK (INTERLEAVE) GROUP.  The first
   -- vector operations here that are a PERMUTATION rather than lane-wise

@@ -354,7 +354,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D404 d1 adds 38: nineteen packed MMX binary operations, register and memory source.
 -- ⭐ D404 d2 adds 8: the three high unpacks and packuswb.
 -- ⭐ D406 adds 16: the eight MMX shifts by immediate, at an in-range count and at the lane width.
-theorem vector_count_is_1314 : vectorCount = 1314 := by decide
+-- ⭐ D416 adds 16: the eight MMX shifts by a register count (mm1) and by an m64 count ((%rbx)).
+theorem vector_count_is_1330 : vectorCount = 1330 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1291,6 +1292,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- D404 d1: a packed MMX operation writes an MMX register at both shapes.
     | .mmbin .. | .mmbinm .. => false
     | .mmshifti .. => false
+    -- D416, in the same commit as the constructors: the memory operand of `mmshiftm` is the COUNT, a source (as `vshiftm`'s).
+    | .mmshiftx .. | .mmshiftm .. => false
     | .mmpshufw .. | .mmpshufwm .. => false
     -- ⭐ D411, in the same commit as the constructors: pabsw writes an MMX register at both shapes, pmovmskb a GPR;
     -- movntq is a memory destination, as `mmovqst` is.

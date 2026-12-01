@@ -4549,6 +4549,60 @@ def wrongMmxShiftOneLane (i : Instr) (s : Cpu) : Cpu :=
         (s.setMm dst ((vshiftApply op .w64 ((s.getMm dst).setWidth 128) c).setWidth 64)).setRip nr
   | _ => step i s
 
+/-- ⭐⭐ D416 — the pieces of an MMX shift by a register or m64 count: kind, width, destination, and the 64-bit count; `none` for
+every other op. Each D416 arm below changes ONE thing about how the count is read or applied, and shares the rest. -/
+def d416Count (i : Instr) (s : Cpu) : Option (VShiftOp × VShiftW × MmReg × BitVec 64) :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .mmshiftx op w dst src => some (op, w, dst, s.getMm src)
+  | .mmshiftm op w dst ea => some (op, w, dst, s.readMem .q (ea.addr s nr))
+  | _ => none
+
+/-- D416 — the model's result for a D416 form at a given count (no encodability check: the arms run only on the vectors). -/
+def d416Apply (i : Instr) (s : Cpu) (op : VShiftOp) (w : VShiftW) (dst : MmReg) (cnt : Nat) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) cnt).setWidth 64)).setRip nr
+
+/-- D416 ARM (a) — the count read from its low BYTE, the immediate form's width. -/
+def wrongMmxShiftCountLowByte (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.setWidth 8).toNat
+  | none => step i s
+
+/-- D416 ARM (b) — the count taken MODULO the lane width instead of saturating. -/
+def wrongMmxShiftCountModulo (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.toNat % w.bits)
+  | none => step i s
+
+/-- D416 ARM (c) — psraw/psrad by a register or m64 count filling ZEROS. -/
+def wrongMmxShiftCountSraZeroFill (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (.sra, w, d, c) => d416Apply i s .srl w d c.toNat
+  | _ => step i s
+
+/-- D416 ARM (d) — the count read from the DESTINATION (the operands' roles swapped). At a saturating count in both registers the
+two readings agree, so this arm is read on the memory vectors (`mm2`), where shiftCountStates' first state puts the count at 3. -/
+def wrongMmxShiftCountFromDest (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, _) => d416Apply i s op w d (s.getMm d).toNat
+  | none => step i s
+
+/-- D416 ARM (f) — the count read from its low 32 bits. SEALED AS "NOT CAUGHT" (D416 §7 3′) and REFUTED before it ran: the m64
+count mirrors RCX, and the adversarial pre-states put 2^63 and 2^32-sized values there (low 32 bits under w), so it is read on the
+memory vectors (`mm2`). An independent computation of the SDM rule over the case file found 64 differing cases (D416 §9). -/
+def wrongMmxShiftCountLow32 (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.setWidth 32).toNat
+  | none => step i s
+
+/-- D416 ARM (e) — an MMX shift by a register or m64 count that forgets the x87 side effect. -/
+def wrongMmxShiftCountNoTouch (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .mmshiftx .. | .mmshiftm .. => { t with mmx := { t.mmx with fpTag := s.mmx.fpTag, fpTop := s.mmx.fpTop } }
+  | _ => t
+
 /-- ⛔⛔ P2 BATCH 14, ARM 1 — THE PERMUTE'S FIELD ORDER REVERSED.  Destination
 lane `j` takes the immediate's field `3-j` instead of field `j`.
 
@@ -5202,6 +5256,13 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("MMX psra fills zeros", wrongMmxSraZeroFill, "mm0")
   , ("an MMX shift by immediate leaves the x87 tag word as it was", wrongMmxShiftNoTouch, "fptag")
   , ("an MMX word or dword shift treats the register as one lane", wrongMmxShiftOneLane, "mm0")
+  -- ⭐⭐ D416 — the MMX shifts by a register or m64 count (D416 §7 prediction 3′).
+  , ("an MMX shift by register/m64 count reads only the count's low byte", wrongMmxShiftCountLowByte, "mm0")
+  , ("an MMX shift by register/m64 count takes it modulo the lane width", wrongMmxShiftCountModulo, "mm0")
+  , ("MMX psra by register/m64 count fills zeros", wrongMmxShiftCountSraZeroFill, "mm0")
+  , ("an MMX shift by m64 count reads the count from the destination", wrongMmxShiftCountFromDest, "mm2")
+  , ("an MMX shift by register/m64 count leaves the x87 tag word as it was", wrongMmxShiftCountNoTouch, "fptag")
+  , ("an MMX shift by m64 count reads only the count's low 32 bits", wrongMmxShiftCountLow32, "mm2")
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS.  Four arms, and the
   -- first two are the batch: each is a model a careful reader would write, and
   -- each is bit-identical to the right one over a whole regime of counts.
