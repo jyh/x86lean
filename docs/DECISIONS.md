@@ -27710,6 +27710,29 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
 - **Waiting on the helm's disk brake:** the model (five names in `xmmTaken`, five `siliconTable` rows), the anchor unit
   `Tests.AnchorsSimdE`, the census and the K1. Each needs a local Lean build.
 
+### 8. RESULT, STEP (b): THE MODEL, and §3 FALSE AS WRITTEN (built on jaoquin, the second heavy slot)
+- **§3 said "the fork: none… the one edit is five names in `xmmTaken`'s positive list". That was short, and the model step
+  found it before the build:**
+  - The five were the XMM gate's LAST members. Named, `xmmTaken` holds of every `VBinKind`, and Lean refuses the
+    `_ => false` arm as a redundant alternative. So `xmmTaken` is now EXHAUSTIVE: a kind added later is a missing case
+    (the build stops until its author decides), where it was a silent refusal. `step_vbin_not_xmm_taken` stays stated for
+    that day.
+  - `xmmGateVectors` (`paddusb %xmm1, %xmm0`, `packsswb (%rbx), %xmm2`) are RETIRED. Their premise was "a refusal both
+    sides agree on"; with the model computing them they would be one-sided refusals against x86isa, the `refusal` class.
+  - The arm `wrongXmmGateComputes` is RETIRED. With no kind refused at `%xmm` it equals the model on every input: an arm
+    that cannot fire ([[feedback-an-implied-assertion-is-not-a-second-gate]] is the card for it).
+  - `mmx_twins_are_silicon_rows_but_d409s` becomes `mmx_twins_are_silicon_rows` (the exception list is `[]`), and
+    `d409_gates` says all six are taken at `%xmm`. The five `mmxTwinTable` notes lose "MMX only", and `x86lean-diff
+    coverage`'s "NO XMM row" sentence (derived, D409) is no longer printed.
+  - `step`'s body does not move (`xmmTaken` is its own definition), as §3 said, so O88's step-keyed records are not re-read.
+- **The model** (`aef51f5`): the five names in `xmmTaken`; `siliconTable` +5 rows; `Tests.AnchorsSimdE` (10 theorems, 180
+  rows, `mk_simda_anchors.py --set-e`, gated byte for byte, its selftest red on a plant).
+- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `aef51f5`, judged by its own line: `saltbuild EXIT=0`, 99 jobs, 0 tagged errors counted in both orders. The log names `Tests.AnchorsSimdE` and not set F's unit, so the tree built is this step's (a second job sharing the clone had checked out `fb70adc` for seconds before the build began; HEAD was restored to `aef51f5` first, and the log is the check). `x86lean-diff coverage` and `runs` regenerated `docs/COVERAGE.md` (+5 rows, the five notes, the derived sentence gone) and `Tests/VectorRuns.lean` (unchanged).
+- **Prediction 2 HELD by the kernel:** the anchor unit elaborates, so the model agrees with all 180 rows that two vendors'
+  processors agree with (§7).
+- **Prediction 4:** **HELD exactly.** `demand_census.py` regenerated after `COVERAGE.md`: silicon **+2,104** (ffmpeg 870 · vpx 686 · x264 298 · dav1d 250); by mnemonic paddsb 541 · paddusb 503 · paddusw 472 · packsswb 350 · psubsb 238, every count the seal's. Covered +0, total +0, the kernel column +0. `silicon_mem` and `silicon_mem_modelled` both +252 (dav1d 14 · ffmpeg 96 · vpx 51 · x264 91), equal, since set E carries every m128 form. `--check` CLEAN (358 mnemonics); `p2_roster --check` CLEAN, the roster unchanged.
+- **Owed:** prediction 5 at K1 on katmai, queued after D417's.
+
 ## D420 — STATUS-paris row 106, part B: PHADDW and PHADDD at legacy XMM, VEX.128 and VEX.256 (1,445 instructions), refereed by SILICON: predictions and price BEFORE any model work
 
 **Why now.** Row 106's part B (phaddw 362 · phaddd 497 at xmm). Their VEX twins are the same function per 128-bit lane,
