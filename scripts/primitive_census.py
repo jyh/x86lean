@@ -536,6 +536,10 @@ SILICON_PATHS = (
     # D384 (wave E): set C's legacy forms (`v_{psubsw,pavgw,pmuldq}_{xx,xm}`, disjoint from sets A and B) and their VEX
     # twins (`x_vp{subsw,avgw,muldq}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_simda_rows.py --set-c", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D414: set D's legacy forms (`v_{pminub,…,psignd}_{xx,xm}`, disjoint from sets A to C).
+    ("mk_simda_rows.py --set-d", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D414: set D's VEX twins (`x_vp{min,max}…{128,256}_{r,m}`, `x_vpsign{b,w,d}…`, disjoint from the paths above).
+    ("mk_vexsiln_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     ("mk_vexsilk_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D393 (wave F): the five VEX unpacks (`x_vpunpck{ldq,lqdq,hbw,hdq,hqdq}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsill_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),

@@ -107,6 +107,9 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilj_anchors --check\n"; rc=1; fi
 # D384: wave E's pins (set C and its VEX twins, one unit).
 if python3 hwprobe/mk_simda_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-c --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-c --check\n"; rc=1; fi
+# D414: part C at xmm (set D, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-d --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).
@@ -126,6 +129,11 @@ else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-c --check\n"; rc=1; fi
 # D412: set D (Tests/AnchorsMmxSilD.lean).
 if python3 hwprobe/mk_mmxsil_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-d --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-d --check\n"; rc=1; fi
+# D414: set E (part C at %mm) and set D's VEX twins, each its own unit.
+if python3 hwprobe/mk_mmxsil_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-e --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsiln_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsiln_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsiln_anchors --check\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-09-20 (paris): `mk_anchors --check` proves Tests/Anchors.lean matches the
 #   GENERATOR byte for byte. It proves NOTHING about whether the generator's PINNED set is still
 #   CORRECT -- PINNED is DECLARED, and its reach half is measured by a command nothing ran.

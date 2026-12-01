@@ -371,6 +371,28 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vdivsd` | x,x,x · x,x,m — VEX.128: DIVSD on the low 64 bits of src1 and src under MXCSR.RC, bits 127:64 from src1, YMM 255:128 zeroed, MXCSR flags as legacy · no alignment check · x86isa refuses it | T-exact | XED (trusted) | — | Vol. 2B DIVSD |
 | `vmovss` | x,x,x · x,m · m,x — VEX.128: x,x,x takes the low 32 bits from src and 127:32 from src1; m → x loads and zeroes 255:32; x → m writes 4 bytes; YMM 255:128 zeroed · x86isa refuses it | T-exact | XED (trusted) | — | Vol. 2B MOVSS |
 | `vmovsd` | x,x,x · x,m · m,x — VEX.128: x,x,x takes the low 64 bits from src and 127:64 from src1; m → x loads and zeroes 255:64; x → m writes 8 bytes; YMM 255:128 zeroed · x86isa refuses it | T-exact | XED (trusted) | — | Vol. 2B MOVSD |
+| `pminub` | x,x · x,m — legacy SSE2: sixteen bytes, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
+| `pmaxub` | x,x · x,m — legacy SSE2: sixteen bytes, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
+| `pminuw` | x,x · x,m — legacy SSE4.1: eight words, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
+| `pmaxuw` | x,x · x,m — legacy SSE4.1: eight words, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
+| `pminsd` | x,x · x,m — legacy SSE4.1: four dwords, each the SIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINSD |
+| `pmaxsd` | x,x · x,m — legacy SSE4.1: four dwords, each the SIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXSD |
+| `pminud` | x,x · x,m — legacy SSE4.1: four dwords, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUD |
+| `pmaxud` | x,x · x,m — legacy SSE4.1: four dwords, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUD |
+| `psignb` | x,x · x,m — legacy SSSE3: sixteen bytes: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `psignw` | x,x · x,m — legacy SSSE3: eight words, PSIGNB's rule; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `psignd` | x,x · x,m — legacy SSSE3: four dwords, PSIGNB's rule; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `vpminub` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
+| `vpmaxub` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
+| `vpminuw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
+| `vpmaxuw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
+| `vpminsd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINSD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINSD |
+| `vpmaxsd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXSD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXSD |
+| `vpminud` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUD |
+| `vpmaxud` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUD |
+| `vpsignb` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `vpsignw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
+| `vpsignd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGND's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
@@ -394,7 +416,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 
 ## MMX forms refereed by a processor (D407)
 
-15 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
+18 mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx (D410).
 
 | mnemonic | operand shapes | tier | decode trust | undefined bits | SDM |
 |---|---|---|---|---|---|
@@ -413,6 +435,9 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `movntq` | m,mm — the quadword stored, `movq m64, mm`'s meaning (the non-temporal hint has no architectural effect here); the x87 touch applies; refereed by a processor (D411) | T-exact | XED (trusted) | — | Vol. 2B MOVNTQ |
 | `pshufb` | mm,mm · mm,m — eight bytes, each 0 if bit 7 of the control byte is set, else the destination's ORIGINAL byte numbered by the control's low 3 bits (not the XMM rule's 4); refereed by a processor (D412) | T-exact | XED (trusted) | — | Vol. 2B PSHUFB |
 | `palignr` | mm,mm,i · mm,m,i — the 128-bit DEST:SRC shifted right by imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16; refereed by a processor (D412) | T-exact | XED (trusted) | — | Vol. 2B PALIGNR |
+| `pminub` | mm,mm · mm,m — eight bytes, each the UNSIGNED minimum; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PMINUB/PMINUW |
+| `pmaxub` | mm,mm · mm,m — eight bytes, each the UNSIGNED maximum; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PMAXUB/PMAXUW |
+| `psignw` | mm,mm · mm,m — four words: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; refereed by a processor (D414) | T-exact | XED (trusted) | — | Vol. 2B PSIGNB/PSIGNW/PSIGND |
 
 ## VEX.128 register twins, differentially tested (V3, D341)
 

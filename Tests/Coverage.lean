@@ -144,7 +144,19 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexarith .sub .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .sub .q .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexarith .mul .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .mul .q .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexarith .div .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .div .q .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexmovs .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexmovs .q .x3 .x1 .x2)).mnemonic] := by decide
+      (Op.vex (.vexmovs .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexmovs .q .x3 .x1 .x2)).mnemonic,
+      -- D414: part C at xmm, one row per mnemonic.
+      (Op.vbin .minub .x0 .x1).mnemonic, (Op.vbin .maxub .x0 .x1).mnemonic, (Op.vbin .minuw .x0 .x1).mnemonic,
+      (Op.vbin .maxuw .x0 .x1).mnemonic, (Op.vbin .minsd .x0 .x1).mnemonic, (Op.vbin .maxsd .x0 .x1).mnemonic,
+      (Op.vbin .minud .x0 .x1).mnemonic, (Op.vbin .maxud .x0 .x1).mnemonic, (Op.vbin .signb .x0 .x1).mnemonic,
+      (Op.vbin .signw .x0 .x1).mnemonic, (Op.vbin .signd .x0 .x1).mnemonic,
+      -- D414: set D's VEX twins, one row per mnemonic.
+      (Op.vex (.vexbin .minub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxub .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minuw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxuw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minsd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsd .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minud .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxud .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .signb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .signw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .signd .x3 .x1 .x2)).mnemonic] := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

@@ -646,6 +646,10 @@ jobs:
           # D384: wave E's pins, set C (mk_simda_rows.py --set-c) and its VEX twins (mk_vexsilk_rows.py), one unit.
           python3 hwprobe/mk_simda_anchors.py --set-c --selftest
           python3 hwprobe/mk_simda_anchors.py --set-c --check
+          # D414: part C at xmm, set D (mk_simda_rows.py --set-d), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-d --reach
+          python3 hwprobe/mk_simda_anchors.py --set-d --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-d --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
@@ -673,6 +677,13 @@ jobs:
           python3 hwprobe/mk_mmxsil_rows.py --set-d --reach
           python3 hwprobe/mk_mmxsil_anchors.py --set-d --selftest
           python3 hwprobe/mk_mmxsil_anchors.py --set-d --check
+          # D414: set E (part C at %mm) and set D's VEX twins (vexsiln), each its own unit.
+          python3 hwprobe/mk_mmxsil_rows.py --set-e --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --check
+          python3 hwprobe/mk_vexsiln_rows.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --check
           # The pins are only right if the RULE that selected them still is. `--check`
           # cannot see that: it compares the file to the generator, and PINNED is declared.
           # ARM 3 reds when a vector is added to a form without a STREAMS line, which is the

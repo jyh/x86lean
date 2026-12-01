@@ -1244,7 +1244,14 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pshufb", shapes := "mm,mm · mm,m", note := "eight bytes, each 0 if bit 7 of the control byte is set, else the destination's ORIGINAL byte numbered by the control's low 3 bits (not the XMM rule's 4); refereed by a processor (D412)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFB" }
   , { mnemonic := "palignr", shapes := "mm,mm,i · mm,m,i", note := "the 128-bit DEST:SRC shifted right by imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16; refereed by a processor (D412)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PALIGNR" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PALIGNR" }
+  -- ⭐ D414: D411 §1's part C at %mm, riding D414's XMM batch.
+  , { mnemonic := "pminub", shapes := "mm,mm · mm,m", note := "eight bytes, each the UNSIGNED minimum; refereed by a processor (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUB/PMINUW" }
+  , { mnemonic := "pmaxub", shapes := "mm,mm · mm,m", note := "eight bytes, each the UNSIGNED maximum; refereed by a processor (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
+  , { mnemonic := "psignw", shapes := "mm,mm · mm,m", note := "four words: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; refereed by a processor (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).
@@ -1679,7 +1686,54 @@ def siliconTable : List Row :=
   , { mnemonic := "vmovss", shapes := "x,x,x · x,m · m,x", note := "VEX.128: x,x,x takes the low 32 bits from src and 127:32 from src1; m → x loads and zeroes 255:32; x → m writes 4 bytes; YMM 255:128 zeroed · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSS" }
   , { mnemonic := "vmovsd", shapes := "x,x,x · x,m · m,x", note := "VEX.128: x,x,x takes the low 64 bits from src and 127:64 from src1; m → x loads and zeroes 255:64; x → m writes 8 bytes; YMM 255:128 zeroed · x86isa refuses it",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSD" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVSD" }
+  -- ⭐ D414: D411 §1's part C at xmm, refereed by silicon (hwprobe `simdd`, `mk_simda_rows.py --set-d`).
+  , { mnemonic := "pminub", shapes := "x,x · x,m", note := "legacy SSE2: sixteen bytes, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUB/PMINUW" }
+  , { mnemonic := "pmaxub", shapes := "x,x · x,m", note := "legacy SSE2: sixteen bytes, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
+  , { mnemonic := "pminuw", shapes := "x,x · x,m", note := "legacy SSE4.1: eight words, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUB/PMINUW" }
+  , { mnemonic := "pmaxuw", shapes := "x,x · x,m", note := "legacy SSE4.1: eight words, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
+  , { mnemonic := "pminsd", shapes := "x,x · x,m", note := "legacy SSE4.1: four dwords, each the SIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINSD" }
+  , { mnemonic := "pmaxsd", shapes := "x,x · x,m", note := "legacy SSE4.1: four dwords, each the SIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXSD" }
+  , { mnemonic := "pminud", shapes := "x,x · x,m", note := "legacy SSE4.1: four dwords, each the UNSIGNED minimum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUD" }
+  , { mnemonic := "pmaxud", shapes := "x,x · x,m", note := "legacy SSE4.1: four dwords, each the UNSIGNED maximum; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD" }
+  , { mnemonic := "psignb", shapes := "x,x · x,m", note := "legacy SSSE3: sixteen bytes: DEST negated (no saturation) where SRC < 0, 0 where SRC = 0, DEST where SRC > 0; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  , { mnemonic := "psignw", shapes := "x,x · x,m", note := "legacy SSSE3: eight words, PSIGNB's rule; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  , { mnemonic := "psignd", shapes := "x,x · x,m", note := "legacy SSSE3: four dwords, PSIGNB's rule; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  -- ⭐ D414: set D's VEX twins, refereed by silicon (hwprobe `vexsiln`, `mk_vexsiln_rows.py`).
+  , { mnemonic := "vpminub", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUB/PMINUW" }
+  , { mnemonic := "vpmaxub", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
+  , { mnemonic := "vpminuw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUB/PMINUW" }
+  , { mnemonic := "vpmaxuw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUB/PMAXUW" }
+  , { mnemonic := "vpminsd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINSD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINSD" }
+  , { mnemonic := "vpmaxsd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXSD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXSD" }
+  , { mnemonic := "vpminud", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMINUD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUD" }
+  , { mnemonic := "vpmaxud", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PMAXUD's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD" }
+  , { mnemonic := "vpsignb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNB's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  , { mnemonic := "vpsignw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGNW's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  , { mnemonic := "vpsignd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PSIGND's lane rule · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it (D414)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSIGNB/PSIGNW/PSIGND" }
+  ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table

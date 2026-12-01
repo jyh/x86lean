@@ -2561,6 +2561,31 @@ theorem avgb_rounds_up :
 
 end D373
 
+/-! ⭐ D414 — D411 §1's part C at xmm: eight integer min/max kinds and PSIGN, refereed by silicon
+(`hwprobe/mk_simda_rows.py --set-d`). None is `isMinMax` (that is the float rule of MINPS/MAXPS), so the frame
+theorems above apply. The equations pin the edges D414 §3's arms are about. -/
+section D414
+
+theorem d414_kinds_not_minmax :
+    [VBinKind.minub, .maxub, .minuw, .maxuw, .minsd, .maxsd, .minud, .maxud, .signb, .signw, .signd].all
+      (fun k => !k.isMinMax) = true := by decide
+
+/-- ⛔ SIGNEDNESS IS THE KIND: 80000000H is the SIGNED minimum against 7FFFFFFFH and the UNSIGNED maximum. -/
+theorem minsd_minud_signedness :
+    vbinApply .minsd 0x80000000800000008000000080000000 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF
+      = 0x80000000800000008000000080000000 ∧
+    vbinApply .minud 0x80000000800000008000000080000000 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF
+      = 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF := by decide
+
+/-- ⭐ PSIGN DOES NOT SATURATE: 80H under a negative source stays 80H (−(−128) wraps), and a zero source zeroes the
+lane whatever DEST holds. -/
+theorem signb_wraps_and_zeroes :
+    vbinApply .signb 0x80808080808080808080808080808080 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+      = 0x80808080808080808080808080808080 ∧
+    vbinApply .signw 0x12341234123412341234123412341234 0 = 0 := by decide
+
+end D414
+
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all three

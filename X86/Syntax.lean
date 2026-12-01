@@ -475,6 +475,12 @@ inductive VBinKind where
   Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
   `subus*` with the sum (UNSIGNED saturation, so FFH + 01H is FFH); `addsb`/`subsb` are `addsw`/`subsw` at bytes. -/
   | packsswb | addusb | addusw | addsb | subsb
+  /-- ⭐ D414 — D411 §1's PART C at xmm: eight integer min/max kinds and PSIGN (SDM Vol. 2B, PMINUB/PMINUW, PMINSD,
+  PMINUD, PMAXUB/PMAXUW, PMAXSD, PMAXUD, PSIGNB/PSIGNW/PSIGND). x86isa refuses every legacy form, register and m128
+  (D414 (i), by execution), so each is refereed by silicon (`hwprobe/mk_simda_rows.py --set-d`). `minsd`/`maxsd` are the
+  PACKED SIGNED dword min/max (PMINSD/PMAXSD), not the scalar double MINSD (`Op.vminmax`). `sign*` negate DEST's lane
+  (two's complement, no saturation) where SRC's is negative, zero it where SRC's is zero, and keep it otherwise. -/
+  | minub | maxub | minuw | maxuw | minsd | maxsd | minud | maxud | signb | signw | signd
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -530,6 +536,10 @@ def VBinKind.mnemonic : VBinKind → String
   -- D409: MMX-only kinds (their XMM forms refuse, `xmmTaken`).
   | .packsswb => "packsswb" | .addusb => "paddusb" | .addusw => "paddusw"
   | .addsb => "paddsb" | .subsb => "psubsb"
+  -- D414: silicon-refereed, `siliconTable`'s rows.
+  | .minub => "pminub" | .maxub => "pmaxub" | .minuw => "pminuw" | .maxuw => "pmaxuw"
+  | .minsd => "pminsd" | .maxsd => "pmaxsd" | .minud => "pminud" | .maxud => "pmaxud"
+  | .signb => "psignb" | .signw => "psignw" | .signd => "psignd"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -2546,6 +2556,9 @@ def VBinKind.mmxTaken : VBinKind → Bool
   -- ⭐ D409: the six MMX forms x86isa EXECUTES (a differential batch). The two packs take `packuswb`'s placement in
   -- `mmxApply` (D404 §5); the other four are lane-wise, so the default rule is exact.
   | .packssdw | .packsswb | .addusb | .addusw | .addsb | .subsb => true
+  -- ⭐ D414: D411 §1's part C at %mm, refereed by a processor (`mk_mmxsil_rows.py --set-e`); lane-wise, so the default
+  -- rule is exact (a zero-extended SRC lane is 0, and psign writes 0 there, above bit 63).
+  | .minub | .maxub | .signw => true
   | _ => false
 
 /-- ⭐ D409 — THE XMM GATE: the kinds whose legacy-SSE XMM forms (`Op.vbin`, `Op.vbinm`) are given a meaning; every other
@@ -2567,7 +2580,9 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .addsw | .subusw | .subusb | .maxsw | .sadbw | .packssdw
   | .minsw | .mulhw | .mulhuw | .avgb
   | .mulld
-  | .subsw | .avgw | .muldq => true
+  | .subsw | .avgw | .muldq
+  -- D414: D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
   | _ => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
@@ -2607,6 +2622,8 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐⭐ D393: wave F, the five unpacks D345 left, at VEX.128 and VEX.256 (x86isa refuses all ten, D393 P1; `vexsill`
   -- referees them).  Their lanes are the legacy ones (`vbinApply`'s `vunpack`), so nothing new is computed.
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
+  -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2638,6 +2655,8 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .subsw | .avgw | .muldq => true
   -- ⭐⭐ D393: wave F's memory twins, on the same word.
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
+  -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
   | _ => false
 
 /-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/

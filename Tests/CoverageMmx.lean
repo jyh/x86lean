@@ -88,7 +88,7 @@ Neither reference model executes these NP forms, so no `vectors` entry carries t
 
 def mmxSilMnemonics : List String := mmxSilTable.map (·.mnemonic)
 
-theorem mmx_sil_table_size : mmxSilTable.length = 15 := by decide
+theorem mmx_sil_table_size : mmxSilTable.length = 18 := by decide
 
 theorem mmx_sil_rows_distinct : mmxSilMnemonics.eraseDups.length = mmxSilTable.length := by decide
 

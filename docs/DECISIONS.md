@@ -26966,3 +26966,22 @@ branch stacks on D412's tip (`077a926`), so it lands after it.
 - VEX (`mk_vexsiln_rows.py --reach`, 561 rows): the wrapping arms (upper half kept 330, low lane only 225, operands swapped
   130, aligned read 131). The swapped-operands arm cannot reach the eight commutative min/max kinds, so its count comes
   from psign alone.
+
+**The model** (step (b)): eleven `VBinKind`s (`minub` … `signd`) with their `vbinApply` arms, named in `xmmTaken` (11),
+`mmxTaken` (`minub`, `maxub`, `signw`), `vexSilTaken` and `vexSilMemTaken` (11 each). `siliconTable` gains 22 rows (the
+eleven legacy forms and their eleven VEX twins), and `mmxSilTable` gains 3 (15 → 18). `d414_kinds_not_minmax`,
+`minsd_minud_signedness` and `signb_wraps_and_zeroes` pin the edges the arms are about. Three NEW anchor units:
+`Tests.AnchorsSimdD` (22 theorems, 396 rows), `Tests.AnchorsMmxSilE` (6, 108) and `Tests.AnchorsVexSilN` (44, 561). Each
+is gated byte for byte by its generator's `--check`, and each `--selftest` passes. `lean_route build`: 93 jobs, rc 0,
+0 tagged errors in both orders. The MMX unit's two warnings are the unused `i` that set B's generated pins also bind.
+
+**Prediction 4 HELD exactly.** `demand_census.py` regenerated from the corpus after `COVERAGE.md`. Before that, the census
+REFUSED on the stale `COVERAGE.md`, which did not yet list the new rows.
+- silicon **+4,137**: dav1d 2,479 · ffmpeg 583 · glibc 421 · vpx 344 · x264 310.
+- covered +0, total +0, kernel column +0.
+- By name it is exactly the pre-read's list (vpminsd 594 · vpmaxsd 593 · pminub 389 · pmaxub 382 · …). So no AVX-512
+  instruction was credited (vpminsd's 594 = 8 at VEX.128 + 586 at ymm, its 361 at zmm left in the residue).
+- `demand_census --check` CLEAN (340 mnemonics). `--selftest` 269 arms PASS. `p2_roster --check` rc 0, with the roster
+  unchanged, since silicon is not coverage.
+
+**Owed:** prediction 5 at K1 on katmai, after #222's K1 and D411+D412's, on bench's word (katmai is the Neon block's).

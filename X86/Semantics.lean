@@ -945,6 +945,20 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .addusw   => vlanes 16 (fun x y => if x + y < x then -1 else x + y) a b
   | .addsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 + y.signExtend 16)) a b
   | .subsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 - y.signExtend 16)) a b
+  -- ⭐ D414 — D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`). ⛔ `ult` for the unsigned kinds and
+  -- `slt` for the signed, in `minsw`/`maxsw`'s form (a tie gives the same value either way). `sign*` negate in the
+  -- lane's own width (two's complement, so 80H stays 80H), zero where SRC is zero, and keep DEST where SRC is positive.
+  | .minub    => vlanes 8  (fun x y => if x.ult y then x else y) a b
+  | .maxub    => vlanes 8  (fun x y => if y.ult x then x else y) a b
+  | .minuw    => vlanes 16 (fun x y => if x.ult y then x else y) a b
+  | .maxuw    => vlanes 16 (fun x y => if y.ult x then x else y) a b
+  | .minsd    => vlanes 32 (fun x y => if x.slt y then x else y) a b
+  | .maxsd    => vlanes 32 (fun x y => if y.slt x then x else y) a b
+  | .minud    => vlanes 32 (fun x y => if x.ult y then x else y) a b
+  | .maxud    => vlanes 32 (fun x y => if y.ult x then x else y) a b
+  | .signb    => vlanes 8  (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  | .signw    => vlanes 16 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  | .signd    => vlanes 32 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
 
 
 /-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else
