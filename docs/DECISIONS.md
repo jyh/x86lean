@@ -27842,6 +27842,21 @@ rule, and its demand prices no model work.
 - **Owed, behind the helm's disk brake:** the model (two kinds, the gates, four `siliconTable` rows), the anchor units,
   the census and the K1.
 
+### 9. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+- **Fork (A), as sealed:** `VBinKind.haddw` and `.haddd`, computed by `vhadd w` (the destination's adjacent pairs summed to
+  the LOW half, the source's to the high half, each sum wrapping in its element's width; the pair count `64 / w` derived,
+  `vlanes`' rule). Named in `xmmTaken` (exhaustive since D419, so the two are listed rather than defaulted),
+  `vexSilTaken` and `vexSilMemTaken`; NOT in `mmxTaken` (no MMX demand; `mmxApply`'s default would be wrong for a
+  horizontal kind, and the gate keeps it unreachable). `haddw_wraps` and `haddd_halves_and_pairs` pin arms (a), (b), (c).
+- `siliconTable` +4 rows (phaddw, phaddd, vphaddw, vphaddd). Two NEW units: `Tests.AnchorsSimdF` (4 theorems, 72 rows,
+  `mk_simda_anchors.py --set-f`) and `Tests.AnchorsVexSilR` (8, 102, the new `mk_vexsilr_anchors.py`, D414's machinery),
+  each gated byte for byte, each selftest red on a plant.
+- `step`'s body does not move, as §4.5 said.
+- **The build:** jaoquin, `../saltbuild.sh x86lean-diff` (the model library and the harness) at `fb70adc`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The two new units elaborate in the full build at the D422 tip (`13cc476`, the same Lean as `bbb038a`): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors, `Tests.AnchorsSimdF` 1.7 s and `Tests.AnchorsVexSilR` 2.8 s on jaoquin; its 126 warnings are D419's 126, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **Prediction 2 HELD by the kernel:** both units elaborate against the rows two vendors agree with (§8).
+- **Prediction 4:** **HELD exactly.** silicon **+1,445** (dav1d 1,296 · vpx 78 · x264 63 · ffmpeg 8); by mnemonic phaddd 497 · phaddw 362 · vphaddd 336 · vphaddw 250 (859 legacy + 586 VEX, the seal's split). Covered +0, total +0, the kernel column +0; phaddsw's 4 stay in the residue. `silicon_mem` and `silicon_mem_modelled` both +37 (dav1d 33 · vpx 4). `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, after D419's.
+
 ## D421 — STATUS-paris row 106, part C: the NON-TEMPORAL STORES movntdq and movntps at legacy XMM, VEX.128 and VEX.256 (932 instructions), refereed by SILICON: predictions and price BEFORE any model work
 
 **Why now.** Row 106's last part (movntdq 741 at xmm). Its siblings take the same store with another mnemonic and the

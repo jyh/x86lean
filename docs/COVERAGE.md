@@ -416,6 +416,10 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `paddusw` | x,x · x,m — legacy SSE2: eight words, unsigned add saturated to FFFFH; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419) | T-exact | XED (trusted) | — | Vol. 2B PADDUSB/PADDUSW |
 | `psubsb` | x,x · x,m — legacy SSE2: sixteen bytes, signed DEST - SRC saturated to [80H, 7FH]; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419) | T-exact | XED (trusted) | — | Vol. 2B PSUBSB/PSUBSW |
 | `packsswb` | x,x · x,m — legacy SSE2: DEST's eight words to the LOW eight bytes and SRC's to the high eight, each signed-saturated; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D419) | T-exact | XED (trusted) | — | Vol. 2B PACKSSWB/PACKSSDW |
+| `phaddw` | x,x · x,m — legacy SSSE3: DEST's four adjacent word pairs summed to the LOW four words, SRC's to the high four, wrapping; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
+| `phaddd` | x,x · x,m — legacy SSSE3: DEST's two adjacent dword pairs summed to the LOW two dwords, SRC's to the high two, wrapping; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
+| `vphaddw` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDW's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
+| `vphaddd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (each 128-bit lane from the sources' same lane): PHADDD's rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D420) | T-exact | XED (trusted) | — | Vol. 2B PHADDW/PHADDD |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
