@@ -181,9 +181,9 @@ enabled and x86isa raised #UD exactly as hardware would. Setting
 | | mnemonics | occurrences | share of the gap |
 |---|---|---|---|
 | the oracle EXECUTES | 137 | 61,530 | 20.1% |
-| the oracle REFUSES | 94 | 214,546 | 69.9% |
+| the oracle REFUSES | 104 | 215,807 | 70.4% |
 | the oracle STALLS | 3 | 243 | 0.1% |
-| **probed so far** | 234 | **276,319** | **90.1%** |
+| **probed so far** | 244 | **277,580** | **90.5%** |
 
 ⛔ **STALLS IS A THIRD ROW AND NOT A SHADE OF REFUSES** (D177). x86isa leaves RIP
 unadvanced with its refusal flag CLEAR, so the form neither refuses nor runs; it
@@ -203,13 +203,13 @@ question the differential actually depends on is whether the demand has a verdic
 | | pairs | occurrences | share of the gap |
 |---|---|---|---|
 | the oracle EXECUTES | 39 | 51,582 | 16.8% |
-| the oracle REFUSES | 113 | 173,727 | 56.6% |
+| the oracle REFUSES | 123 | 175,400 | 57.2% |
 | the oracle STALLS | 3 | 241 | 0.1% |
-| **probed so far** | 155 | **225,550** | **73.5%** |
-| not asked at its own bucket | | 81,176 | 26.5% |
+| **probed so far** | 165 | **227,223** | **74.1%** |
+| not asked at its own bucket | | 79,503 | 25.9% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
-50,769 instructions, 16.6% of the gap** — that is
+50,357 instructions, 16.4% of the gap** — that is
 exactly the demand attributed on a reading taken somewhere else. Every
 instruction is attributed once in the second table, and the generator refuses if
 the three rows do not sum to the vector demand.
@@ -221,8 +221,8 @@ pre-states, and not before it.
 ⛔ **A BATCH CANNOT BE PRICED FROM A SAMPLE OF ITS OWN MEMBERS.** Seven SSE forms
 were probed and all seven executed; the eighth, `pmaddwd`, refused — and it is
 rank 1 in the demand list, 6.78% of the whole gap, refusing in the same run in
-which `movdqa` beside it executes. The 94 the oracle does not have are
-`movntdq`, `movntdqa`, `movntq`, `pabsw`, `packssdw`, `packsswb`, `paddsb`, `paddsw`, `paddusb`, `paddusw`, `palignr`, `pavgb`, `pavgw`, `pextrw`, `pinsrw`, `pmaddubsw`, `pmaddwd`, `pmaxsd`, `pmaxsw`, `pmaxub`, `pmaxud`, `pmaxuw`, `pminsd`, `pminsw`, `pminub`, `pminud`, `pminuw`, `pmovmskb`, `pmuldq`, `pmulhrsw`, `pmulhuw`, `pmulhw`, `pmullw`, `pmuludq`, `psadbw`, `pshufb`, `pshufw`, `psignb`, `psignd`, `psignw`, `psubsb`, `psubsw`, `psubusb`, `psubusw`, `vaddps`, `vbroadcasti128`, `vextracti128`, `vinserti128`, `vmovd`, `vmovdqa32`, `vmovhps`, `vmovq`, `vmulps`, `vpabsw`, `vpackssdw`, `vpackuswb`, `vpaddsw`, `vpaddw`, `vpalignr`, `vpblendd`, `vpbroadcastd`, `vpbroadcastq`, `vpbroadcastw`, `vperm2f128`, `vpermq`, `vpmaddubsw`, `vpmaddwd`, `vpmaxsd`, `vpmaxsw`, `vpminsd`, `vpminsw`, `vpmovzxbw`, `vpmulhrsw`, `vpmulld`, `vpmullw`, `vpsadbw`, `vpshufb`, `vpshufd`, `vpsrad`, `vpsraw`, `vpsrld`, `vpsrlw`, `vpsubsw`, `vpsubusb`, `vpunpckhbw`, `vpunpckhdq`, `vpunpckhqdq`, `vpunpckhwd`, `vpunpcklbw`, `vpunpckldq`, `vpunpcklqdq`, `vpunpcklwd`, `vshufps`, `vsubps`.
+which `movdqa` beside it executes. The 104 the oracle does not have are
+`movntdq`, `movntdqa`, `movntq`, `pabsw`, `packssdw`, `packsswb`, `paddsb`, `paddsw`, `paddusb`, `paddusw`, `palignr`, `pavgb`, `pavgw`, `pextrb`, `pextrw`, `pinsrb`, `pinsrw`, `pmaddubsw`, `pmaddwd`, `pmaxsd`, `pmaxsw`, `pmaxub`, `pmaxud`, `pmaxuw`, `pminsd`, `pminsw`, `pminub`, `pminud`, `pminuw`, `pmovmskb`, `pmuldq`, `pmulhrsw`, `pmulhuw`, `pmulhw`, `pmullw`, `pmuludq`, `psadbw`, `pshufb`, `pshufw`, `psignb`, `psignd`, `psignw`, `psubsb`, `psubsw`, `psubusb`, `psubusw`, `vaddps`, `vbroadcasti128`, `vextracti128`, `vinserti128`, `vmovd`, `vmovdqa32`, `vmovhps`, `vmovq`, `vmulps`, `vpabsw`, `vpackssdw`, `vpackuswb`, `vpaddsw`, `vpaddw`, `vpalignr`, `vpblendd`, `vpbroadcastd`, `vpbroadcastq`, `vpbroadcastw`, `vperm2f128`, `vpermq`, `vpextrb`, `vpextrd`, `vpextrq`, `vpextrw`, `vpinsrb`, `vpinsrd`, `vpinsrq`, `vpinsrw`, `vpmaddubsw`, `vpmaddwd`, `vpmaxsd`, `vpmaxsw`, `vpminsd`, `vpminsw`, `vpmovzxbw`, `vpmulhrsw`, `vpmulld`, `vpmullw`, `vpsadbw`, `vpshufb`, `vpshufd`, `vpsrad`, `vpsraw`, `vpsrld`, `vpsrlw`, `vpsubsw`, `vpsubusb`, `vpunpckhbw`, `vpunpckhdq`, `vpunpckhqdq`, `vpunpckhwd`, `vpunpcklbw`, `vpunpckldq`, `vpunpcklqdq`, `vpunpcklwd`, `vshufps`, `vsubps`.
 
 ⚠️ **A mnemonic probed in two register classes gets ONE verdict** in the FIRST
 table, and where its buckets disagree the pessimistic one is taken. Conflicts on

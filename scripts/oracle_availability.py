@@ -1393,6 +1393,24 @@ P2_FORMS = [
     ("psignb",     "psignb %xmm1, %xmm0",         "660f3808c1",   "refuses", "refuses"),
     ("psignw",     "psignw %xmm1, %xmm0",         "660f3809c1",   "refuses", "refuses"),
     ("psignd",     "psignd %xmm1, %xmm0",         "660f380ac1",   "refuses", "refuses"),
+    # ⭐ D415 (i) — D411 §1 PART D: the register forms not yet asked (pinsrw xmm is a row above; pinsrw/pextrw mm are D411's;
+    #    pinsrd/q and pextrd/q are D336's). For the first time in this series the VEX register forms are asked too: x86isa
+    #    executes some VEX forms (`vxorps` at 0x600), so a VEX catalogue NIL is the same hypothesis as a legacy one. pextrw
+    #    has two encodings at a register (C5, and 3A 15 by `.byte` since assemblers choose C5); they fold into one published
+    #    key, measured separately and required to agree. Bytes from clang -arch x86_64. The memory forms are asked in the same
+    #    act by a scratch driver.
+    ("pinsrb",       "pinsrb $5, %ecx, %xmm0",          "660f3a20c105",   "refuses", "refuses"),
+    ("pextrb",       "pextrb $5, %xmm1, %eax",          "660f3a14c805",   "refuses", "refuses"),
+    ("pextrw",       "pextrw $3, %xmm1, %eax",          "660fc5c103",     "refuses", "refuses"),
+    ("pextrw_3a15",  "pextrw $3, %xmm1, %eax",          "660f3a15c803",   "refuses", "refuses"),
+    ("vpinsrb",      "vpinsrb $5, %ecx, %xmm2, %xmm0",  "c4e36920c105",   "refuses", "refuses"),
+    ("vpinsrw",      "vpinsrw $3, %ecx, %xmm2, %xmm0",  "c5e9c4c103",     "refuses", "refuses"),
+    ("vpinsrd",      "vpinsrd $1, %ecx, %xmm2, %xmm0",  "c4e36922c101",   "refuses", "refuses"),
+    ("vpinsrq",      "vpinsrq $1, %rcx, %xmm2, %xmm0",  "c4e3e922c101",   "refuses", "refuses"),
+    ("vpextrb",      "vpextrb $5, %xmm1, %eax",         "c4e37914c805",   "refuses", "refuses"),
+    ("vpextrw",      "vpextrw $3, %xmm1, %eax",         "c5f9c5c103",     "refuses", "refuses"),
+    ("vpextrd",      "vpextrd $1, %xmm1, %eax",         "c4e37916c801",   "refuses", "refuses"),
+    ("vpextrq",      "vpextrq $1, %xmm1, %rax",         "c4e3f916c801",   "refuses", "refuses"),
     # ⭐ THE CONTROLS, one in each direction, in BOTH arms.
     ("CONTROL:mov",    "movl %ecx, (%rbx)",       "890b",         "executes", "executes"),
     ("CONTROL:movnti", "movntil %ecx, (%rbx)",    "0fc30b",       "refuses",  "refuses"),

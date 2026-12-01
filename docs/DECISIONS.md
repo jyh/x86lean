@@ -27069,3 +27069,19 @@ home), an MMX set with a GPR read like set C's pmovmskb, the next `mk_vexsil*` s
 plant and the arms; (iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after
 #222's, D411+D412's and D414's, on bench's word. Value: 2,995 instructions, which closes D411 §1's C/D residue. The branch stacks
 on D414's tip (`29ada63`), so it lands after it.
+
+### 5. RESULTS (branch paris/d415-pinsr-pextr)
+**Prediction 1 HELD, by execution** (ACL2 x86isa at the pin, yukon, 2026-11-30):
+- The register forms: twelve rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. These are pinsrb,
+  pextrb, pextrw (C5), pextrw (3A 15, objdump decodes the `.byte` form as `pextrw $0x3,%xmm1,%eax`), and vpinsr{b,w,d,q} and
+  vpextr{b,w,d,q}. All twelve REFUSE under both CR4 arms. `mov` executes and `movnti` refuses beside them. `--p2` is CLEAN:
+  303 of 306 declarations match under both arms, and the three sealed refutations are the pre-existing ones. The structure
+  gate reports pextrw's two encodings as one published key (xmm), measured separately and required to agree. They agree.
+  The encodings gate is CLEAN.
+- The VEX register forms were asked by execution for the first time in this series. All eight refuse, so the catalogue's NIL
+  held at VEX as well as at legacy.
+- The memory forms: a scratch driver calls `measure_cr4` unmodified on pinsrb m8, pinsrw m16 (xmm and mm), pextrb m8 and
+  pextrw m16, with four controls. All five REFUSE under both arms. `mov` executes; `movnti` and `pminsw (%rbx)` refuse;
+  `paddd (%rbx)` refuses at CR4 = 0 and executes at 0x600, as its register row declares (D414 §5). 9 of 9 match as declared.
+- `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 113 → 123 (mnemonic, bucket) pairs, 173,727 → 175,400 instructions,
+  in the assembly-class table. `p2_roster --check` rc 0.
