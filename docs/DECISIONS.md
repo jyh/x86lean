@@ -32005,3 +32005,21 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
 - `Tests.AnchorsPcmp` is a new metered unit, unregistered in `scripts/kernel_ceilings.txt` beside the 31 the stack already
   carries; its registration rides K1 (desk AJX), as theirs does.
 - The string compares are COMPLETE on their referee (set AM). The gathers (STATUS-paris row 136) are next.
+
+### 12. RESULT, STEP (a) FOR THE GATHERS: THE KILL-CHECK, BEFORE ANY FORM (yukon, 2026-12-02 ~19:3xZ)
+- **The draft:** `gatherRule` (core Lean, memory as a parameter `rd`, so it moves into `X86` with the model's `readMem`;
+  seat shelf `paris-d438-GatherDraft.lean.txt`, `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors).
+- **The textbook:** Python from §2 (shelf `paris-d438-gather-ref.py.txt`), the memory a deterministic byte function of the
+  address on both sides. 2,200 rows: the five demanded kinds (`dd`, `dq`, `dpd`, `qpd`, `dps`) at VEX.128 and VEX.256,
+  masks all set, none set, alternate elements, LOW bits only (no element taken) and random; indices random and small
+  negatives; scales 1, 2, 4, 8; displacements 0, 8, 0x40, −16, INT32_MAX.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 2,200 | **0** |
+  | the same, with one wrong row planted last | 2,200 | **1: the plant** |
+
+- **Reach, by four wrong rules through the same rows:** the mask's LOW bit read 1,271 · the index zero-extended 795 · the
+  bits above `n × width` kept 1,100 · unmasked elements zeroed 1,712. Each is caught on hundreds of rows.
+- ⇒ Prediction 2 HELD for the gathers. Next: `VEa` (F1 (A)) and set AL, whose probe needs a buffer the indices reach
+  (set AF's frame holds 64 bytes): a new probe, not a renamed header.
