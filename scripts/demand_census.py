@@ -199,7 +199,7 @@ def mmx_rows(text):
     """⭐ D402: the COVERAGE.md rows whose SHAPES cell (before the ` — ` note) names an `mm` operand.
     Read from the generated table, never a hand list: a row that gains an MMX shape joins by regeneration."""
     out = set()
-    for m, cell in re.findall(r'^\| `([a-z0-9]+)` \| ([^|]*)\|', text, re.M):
+    for m, cell in re.findall(COVROW_CELL, text, re.M):
         shapes = cell.split(" — ", 1)[0]
         for shp in shapes.split("·"):
             if "mm" in [o.strip() for o in shp.strip().split(",")]:
@@ -220,7 +220,7 @@ def mmx_only_rows(text):
     the generated table, never a hand list. A mnemonic with any non-MMX row (an XMM main-table, silicon or VEX row) is not
     one: its bare name is the XMM form's, and stays the model's word for it."""
     rows = {}
-    for m, cell in re.findall(r'^\| `([a-z0-9]+)` \| ([^|]*)\|', text, re.M):
+    for m, cell in re.findall(COVROW_CELL, text, re.M):
         shapes = [shp.strip() for shp in cell.split(" — ", 1)[0].split("·") if shp.strip()]
         only = bool(shapes) and all("mm" in [o.strip() for o in shp.split(",")] for shp in shapes)
         rows[m] = rows.get(m, True) and only
@@ -233,7 +233,7 @@ def mmx_shift_count_rows(text):
     REFUSES: the `MMX_SHIFT_COUNT` bucket does not split register from memory counts, so a half-modelled row could read neither
     as covered nor, silently, as not (D416 §7)."""
     out, half = set(), set()
-    for m, cell in re.findall(r'^\| `([a-z0-9]+)` \| ([^|]*)\|', text, re.M):
+    for m, cell in re.findall(COVROW_CELL, text, re.M):
         if not _MMX_SHIFT_RE.fullmatch(m):
             continue
         shapes = {shp.strip().replace(" ", "") for shp in cell.split(" — ", 1)[0].split("·")}
@@ -257,7 +257,7 @@ def mmx_silicon_rows(text):
     if j < 0:
         return set()
     nxt = text.find("\n## ", j + 1)
-    out = set(re.findall(r'^\| `([a-z0-9]+)` \|', text[j:nxt if nxt >= 0 else len(text)], re.M))
+    out = set(re.findall(COVROW, text[j:nxt if nxt >= 0 else len(text)], re.M))
     if not out:
         print("⛔ D407: docs/COVERAGE.md has the processor-refereed MMX section and no rows in it — refusing, not reading zero")
         sys.exit(2)
@@ -272,7 +272,7 @@ def mmx_split_rows(text):
         return set()
     nxt = text.find("\n## ", j + 1)
     outside = text[:j] + (text[nxt:] if nxt >= 0 else "")
-    return mmx_silicon_rows(text) & set(re.findall(r'^\| `([a-z0-9]+)` \|', outside, re.M))
+    return mmx_silicon_rows(text) & set(re.findall(COVROW, outside, re.M))
 
 
 def silicon_of(model):
@@ -335,7 +335,7 @@ def lockable_mnemonics(text=None):
     if text is None:
         text = open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()
     lk = re.findall(r'^Lockable: (.*)$', text, re.M)
-    lockable = re.findall(r'`([a-z0-9]+)`', lk[0]) if len(lk) == 1 else []
+    lockable = re.findall(r'`([a-z0-9_]+)`', lk[0]) if len(lk) == 1 else []
     if not lockable:
         print("⛔ LOCK: docs/COVERAGE.md has no (or more than one) `Lockable:` line, or it names nothing — "
               "refusing, not reading zero. Regenerate: lake exe x86lean-diff coverage docs/COVERAGE.md")
@@ -357,11 +357,11 @@ def model_mnemonics():
     # own and NOT counted in this census's model. ⭐ D342 (a): they are now read — into the
     # Model's `.vex`, credited on a separately labelled line beside the silicon one, never in (a).
     text, _sep, vtext = text.partition("\n## VEX.128 register twins")
-    vex = re.findall(r'^\| `([a-z0-9]+)` \|', vtext, re.M)
+    vex = re.findall(COVROW, vtext, re.M)
     if _sep and not vex:
         print("⛔ VEX: docs/COVERAGE.md has a VEX section and no mnemonic rows in it — refusing, not reading zero")
         sys.exit(2)
-    ms = re.findall(r'^\| `([a-z0-9]+)` \|', text, re.M)
+    ms = re.findall(COVROW, text, re.M)
     if not ms:
         print("⛔ no mnemonics read from docs/COVERAGE.md; a census with no "
               "model to compare against is not a measurement.")
@@ -372,7 +372,7 @@ def model_mnemonics():
     # section's rows were counted as processor rows; D405's twin rows passed only because their mnemonics are siliconTable
     # members, and the D407 section's pshufw (no XMM row) made the check refuse a correct COVERAGE.md.
     _k = text.find("\n## ", i + 1) if i >= 0 else -1
-    sect = set(re.findall(r'^\| `([a-z0-9]+)` \|', text[i:_k if _k >= 0 else len(text)], re.M)) if i >= 0 else set()
+    sect = set(re.findall(COVROW, text[i:_k if _k >= 0 else len(text)], re.M)) if i >= 0 else set()
     if sect != set(sil) or not sil <= set(ms):
         print("⛔ silicon: docs/COVERAGE.md's processor section and `siliconTable` "
               f"disagree — only in COVERAGE.md: {sorted(sect - sil)}; only in "
@@ -1038,6 +1038,12 @@ import bisect
 # ⭐ D436 F6 (A): and their VEX spellings, whose AT&T source is the first operand too, so `vcvtsi2sd` no longer pools an
 # exact int32 conversion (18) with an inexact int64 one (3). Red first: the four VEX arms of the selftest failed alone.
 WIDTH_KEYED = ("cvtsi2sd", "cvtsi2ss", "vcvtsi2sd", "vcvtsi2ss")
+
+# ⭐ D436: a COVERAGE.md row's mnemonic, as every reader below reads it. It carries `_` since D436 (LLVM's predicate
+# spellings, `vcmplt_oqpd`); each reader matched `[a-z0-9]+` until then, so the first such row made the processor-section
+# check refuse a CORRECT COVERAGE.md (rc 2, the underscored names "only in siliconTable"). One constant, so they move together.
+COVROW = r'^\| `([a-z0-9_]+)` \|'
+COVROW_CELL = r'^\| `([a-z0-9_]+)` \| ([^|]*)\|'
 _GPR32_RE = re.compile(r"%(?:e(?:ax|bx|cx|dx|si|di|bp|sp)|r(?:[89]|1[0-5])d)")
 _GPR64_RE = re.compile(r"%(?:r(?:ax|bx|cx|dx|si|di|bp|sp)|r(?:[89]|1[0-5]))")
 
@@ -2928,6 +2934,12 @@ def selftest():
         # ⛔ and nothing else is renamed
         (("vcvtsd2ss", "%xmm2,%xmm1,%xmm0"), "vcvtsd2ss"), (("movq", "%rax,%rbx"), "movq"),
     ]
+    # ── D436: the COVERAGE.md row reader reads an underscored mnemonic, and the old needle does not ──
+    _rows = "| `vcmplt_oqpd` | x,x,x |\n| `vcmpltps` | x,x,x |\n"
+    got_rows = re.findall(COVROW, _rows, re.M)
+    ok = got_rows == ["vcmplt_oqpd", "vcmpltps"] and re.findall(r'^\| `([a-z0-9]+)` \|', _rows, re.M) == ["vcmpltps"]
+    print(("  ✔ " if ok else "  ⛔ ") + f"COVERAGE.md rows: an underscored mnemonic is read ({got_rows}); the pre-D436 needle drops it")
+    bad += [] if ok else ["covrow-underscore"]
     for (mn, ops), want in width_arms:
         got = width_key(mn, ops)
         ok = got == want
@@ -3126,7 +3138,9 @@ def selftest():
              # D337: the silicon class, its mapping, and the no-pooling plants
              d337 +
              # D388: the model-side bucket arm and the one-command arm (D385–D387's inline arms are NOT counted here)
-             2)
+             2 +
+             # D436: the COVERAGE.md row reader's underscore arm
+             1)
     print(f"demand-census selftest: PASS ({len(arms)+len(line_arms)+7+n_new} arms; "
           f"the width-changing/string-move trap in both directions, every "
           f"line-level rule that moved the number, and both routes of the "

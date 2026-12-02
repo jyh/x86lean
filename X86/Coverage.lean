@@ -1263,7 +1263,12 @@ def mmxSilTable : List Row :=
   , { mnemonic := "pinsrw", shapes := "mm,r,i · mm,m,i", note := "the source's low word replaces word imm[1:0]; the x87 touch; refereed by a processor (D415)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
   , { mnemonic := "pextrw", shapes := "r,mm,i", note := "word imm[1:0] to a GPR, zero-extended; the x87 touch applies though no MMX register is written; refereed by a processor (D415)",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" } ]
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" }
+  -- ⭐ D436 B4: the MMX<->XMM moves (hwprobe set AJ, mmxmov_probe.c; the transition by mmx87_probe.c, D436 §12).
+  , { mnemonic := "movq2dq", shapes := "x,mm", note := "XMM[63:0] := MM, XMM[127:64] ZEROED, YMM 255:128 PRESERVED; the x87 touch applies though no MMX register is written; refereed by a processor (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVQ2DQ" }
+  , { mnemonic := "movdq2q", shapes := "mm,x", note := "MM := XMM[63:0], with the x87 touch; refereed by a processor (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQ2Q" } ]
 
 /-- ⭐⭐⭐ V3 (D341): THE VEX.128 REGISTER TWINS — a THIRD population beside `tableP0` (the 199
 differentially tested mnemonics) and `siliconTable` (the forms only a processor referees).
@@ -2112,6 +2117,304 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD231PS" }
   , { mnemonic := "vfmsubadd231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD231PD" }
+  -- ⭐ D436, refereed by silicon alone (hwprobe `cmp`, `cvt`; mk_cmp_rows.py set AH, mk_cvt_rows.py set AI): x86isa refuses every
+  -- VEX compare, every packed int<->float conversion and every VEX scalar twin (D436 §1). One row per mnemonic the AST expresses.
+  , { mnemonic := "vcmpeqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 0 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 0 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 0 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpeqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 0 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpltps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 1 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpltpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 1 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpltss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 1 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpltsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 1 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpleps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 2 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmplepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 2 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpless", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 2 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmplesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 2 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpunordps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 3 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpunordpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 3 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpunordss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 3 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpunordsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 3 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpneqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 4 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 4 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 4 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpneqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 4 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpnltps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 5 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnltpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 5 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnltss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 5 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpnltsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 5 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpnleps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 6 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnlepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 6 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnless", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 6 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpnlesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 6 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpordps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 7 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpordpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 7 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpordss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 7 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpordsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 7 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpeq_uqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 8 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_uqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 8 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_uqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 8 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpeq_uqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 8 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpngeps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 9 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 9 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngess", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 9 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpngesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 9 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpngtps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 10 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngtpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 10 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngtss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 10 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpngtsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 10 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpfalseps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 11 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpfalsepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 11 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpfalsess", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 11 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpfalsesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 11 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpneq_oqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 12 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_oqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 12 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_oqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 12 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpneq_oqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 12 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpgeps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 13 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 13 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgess", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 13 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpgesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 13 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpgtps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 14 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgtpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 14 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgtss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 14 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpgtsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 14 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmptrueps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 15 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmptruepd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 15 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmptruess", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 15 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmptruesd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 15 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpeq_osps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 16 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_ospd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 16 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_osss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 16 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpeq_ossd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 16 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmplt_oqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 17 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmplt_oqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 17 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmplt_oqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 17 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmplt_oqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 17 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmple_oqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 18 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmple_oqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 18 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmple_oqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 18 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmple_oqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 18 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpunord_sps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 19 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpunord_spd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 19 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpunord_sss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 19 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpunord_ssd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 19 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpneq_usps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 20 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_uspd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 20 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_usss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 20 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpneq_ussd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 20 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpnlt_uqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 21 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnlt_uqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 21 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnlt_uqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 21 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpnlt_uqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 21 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpnle_uqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 22 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnle_uqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 22 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnle_uqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 22 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpnle_uqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 22 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpord_sps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 23 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpord_spd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 23 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpord_sss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 23 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpord_ssd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 23 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpeq_usps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 24 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_uspd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 24 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_usss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 24 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpeq_ussd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 24 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpnge_uqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 25 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnge_uqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 25 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnge_uqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 25 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpnge_uqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 25 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpngt_uqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 26 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngt_uqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 26 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngt_uqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 26 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpngt_uqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 26 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpfalse_osps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 27 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpfalse_ospd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 27 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpfalse_osss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 27 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpfalse_ossd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 27 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpneq_osps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 28 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_ospd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 28 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_osss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 28 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpneq_ossd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 28 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpge_oqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 29 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpge_oqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 29 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpge_oqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 29 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpge_oqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 29 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmpgt_oqps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 30 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgt_oqpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 30 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgt_oqss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 30 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmpgt_oqsd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 30 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "vcmptrue_usps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 31 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmptrue_uspd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256, predicate 31 (imm8 4:0, SDM Table 3-1 by cmpHolds): each lane all ones or zero, LANE-OR IE/DE · m128/m256 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmptrue_usss", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 31 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m32 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
+  , { mnemonic := "vcmptrue_ussd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 31 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "cvtdq2ps", shapes := "x,x · x,m", note := "legacy: int32 -> binary32 under MXCSR.RC, PE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
+  , { mnemonic := "cvtps2dq", shapes := "x,x · x,m", note := "legacy: binary32 -> int32 under MXCSR.RC, IE and 80000000H on a NaN, an infinity or an out-of-range ROUNDED value, PE, no DE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2DQ" }
+  , { mnemonic := "cvttps2dq", shapes := "x,x · x,m", note := "legacy: binary32 -> int32 truncated, IE and 80000000H out of range, PE, no DE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTPS2DQ" }
+  , { mnemonic := "cvtdq2pd", shapes := "x,x · x,m", note := "legacy: the two low int32 -> binary64, exact, LANE-OR flags; YMM bits 255:128 PRESERVED; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PD" }
+  , { mnemonic := "cvttpd2dq", shapes := "x,x · x,m", note := "legacy: two binary64 -> int32 truncated into bits 63:0, bits 127:64 ZEROED, IE/PE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTPD2DQ" }
+  , { mnemonic := "vcvtdq2ps", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): int32 -> binary32 under MXCSR.RC, PE, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
+  , { mnemonic := "vcvtps2dq", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): binary32 -> int32 under MXCSR.RC, IE and 80000000H on a NaN, an infinity or an out-of-range ROUNDED value, PE, no DE, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2DQ" }
+  , { mnemonic := "vcvttps2dq", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): binary32 -> int32 truncated, IE and 80000000H out of range, PE, no DE, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTPS2DQ" }
+  , { mnemonic := "vcvtdq2pd", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): the two low int32 -> binary64, exact, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PD" }
+  , { mnemonic := "vcvttpd2dq", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): two binary64 -> int32 truncated into bits 63:0, bits 127:64 ZEROED, IE/PE, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTPD2DQ" }
+  , { mnemonic := "vcvtps2pd", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): the two low binary32 -> binary64, exact, IE on an SNaN, DE, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
+  , { mnemonic := "vcvtpd2ps", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (256 -> 256, or 128 -> 256 widening, or 256 -> 128 narrowing with 255:128 zeroed): two binary64 -> binary32 under MXCSR.RC into bits 63:0, bits 127:64 ZEROED, LANE-OR flags; no alignment rule · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
+  , { mnemonic := "vcvtsi2sdl", shapes := "x,x,r", note := "VEX.LIG, VEX.W0: an int32 -> binary64 under MXCSR.RC (CVTSI2SD's rule), bits 127:w from SRC1, YMM 255:128 zeroed; PE · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSI2SD" }
+  , { mnemonic := "vcvtsi2sdq", shapes := "x,x,r", note := "VEX.LIG, VEX.W1: an int64 -> binary64 under MXCSR.RC (CVTSI2SD's rule), bits 127:w from SRC1, YMM 255:128 zeroed; PE · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSI2SD" }
+  , { mnemonic := "vcvtsi2ssl", shapes := "x,x,r", note := "VEX.LIG, VEX.W0: an int32 -> binary32 under MXCSR.RC (CVTSI2SS's rule), bits 127:w from SRC1, YMM 255:128 zeroed; PE · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSI2SS" }
+  , { mnemonic := "vcvtsi2ssq", shapes := "x,x,r", note := "VEX.LIG, VEX.W1: an int64 -> binary32 under MXCSR.RC (CVTSI2SS's rule), bits 127:w from SRC1, YMM 255:128 zeroed; PE · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSI2SS" }
+  , { mnemonic := "vcvtsd2ss", shapes := "x,x,x · x,x,m", note := "VEX.LIG: CVTSD2SS's rule (binary64 -> binary32 under MXCSR.RC, OE/UE/PE/IE/DE), bits 127:32 from SRC1, YMM 255:128 zeroed; m64 unaligned allowed · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSD2SS" }
+  , { mnemonic := "vcvtss2sd", shapes := "x,x,x", note := "VEX.LIG: CVTSS2SD's rule (binary32 -> binary64, exact, IE on an SNaN, DE), bits 127:64 from SRC1, YMM 255:128 zeroed; register form only · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTSS2SD" }
+  , { mnemonic := "vcvttsd2si", shapes := "r,x", note := "VEX.LIG, vvvv 1111b: CVTTSD2SI exactly (truncated into r32 zero-extended or r64 by VEX.W, IE and the indefinite, PE); register form only · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTSD2SI" }
+  , { mnemonic := "vcvttss2si", shapes := "r,x", note := "VEX.LIG, vvvv 1111b: CVTTSS2SI exactly (truncated into r32 zero-extended or r64 by VEX.W, IE and the indefinite, PE); register form only · x86isa refuses it (D436)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTSS2SI" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

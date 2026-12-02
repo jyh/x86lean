@@ -31247,3 +31247,44 @@ The one new rule is the predicate table, three bits checked against two readings
   `d436_cmpHolds_samples` at 69:82: `failed to synthesize Decidable` for an equation between two 11-deep Bool tuples.
   It is restated as two `List Bool`s; the samples are unchanged. The Theorems warning CI printed (line 630, an unused
   `Cpu.halt` simp argument) is an older theorem's, untouched here.
+
+### 16. THE COVERAGE ROWS AND THE CENSUS: prediction 7's part B half HELD EXACTLY
+- **The local full build is GREEN:** `saltbuild EXIT=0`, 0 tagged errors, 119 jobs. It was run on the tree with §15's
+  repair and the rows below. All three new units built (AnchorsCmp 64 s, AnchorsCvt 13 s, AnchorsMmxMov 0.5 s), and so
+  did `Tests.Coverage` and `Tests.CoverageMmx`.
+- **`siliconTable` +148** (one row per mnemonic the AST expresses, D435's precedent):
+  - the VEX compares at all 32 predicates × {ps, pd, ss, sd}, 128;
+  - the five legacy packed conversions x86isa refuses;
+  - the seven VEX packed conversions;
+  - the eight VEX scalar twins, `vcvtsi2s?` width-keyed (`l`/`q`).
+  - `silicon_rows_name_ast_mnemonics` names each row by its constructor, in order.
+- **`mmxSilTable` +2:** `movq2dq` and `movdq2q` (`mmx_sil_table_size` 20 → 22).
+  - The legacy compares and the CVTPS2PD register form are part A's differential rows; they come after part A.
+- COVERAGE.md was regenerated from the built binary (202 rows written; +148 processor rows, +2 MMX rows, the MMX
+  section's count 20 → 22). README's processor-refereed sentence went 305 → 453 and 216 → 359 by `check_readme_snapshot`
+  (453 = 305 + 148; 359 = 216 + the 143 rows spelled with a `v`).
+- ⚠️ **The census REFUSED the correct COVERAGE.md first** (rc 2): it read the underscored rows (`vcmpeq_ospd`, …) as
+  "only in siliconTable". Every COVERAGE.md row reader matched `` `([a-z0-9]+)` ``, and LLVM's predicate spellings are
+  the first mnemonics with a `_`.
+  - The nine readers now share `COVROW` / `COVROW_CELL` (`[a-z0-9_]+`).
+  - A selftest arm reads an underscored row and shows the old needle drops it; it is counted in the PASS figure (280
+    arms).
+  - The refusal was the red. The disassembly side already read these spellings (§0 counted `vcmplt_oqpd` 22).
+- **The census at this model** (660 mnemonics, `--check` CLEAN), against §14's at the same corpus:
+
+  | column | silicon | silicon_mem | silicon_mem_modelled | covered | total |
+  |---|---:|---:|---:|---:|---:|
+  | glibc | +291 | +56 | +56 | 0 | 0 |
+  | ffmpeg | +254 | +25 | +25 | 0 | 0 |
+  | dav1d | +184 | 0 | 0 | 0 | 0 |
+  | x264 | +102 | 0 | 0 | 0 | 0 |
+  | vlc-codec | +31 | 0 | 0 | 0 | 0 |
+  | vpx | +9 | 0 | 0 | 0 | 0 |
+  | **sum** | **+871** | **+81** | **+81** | **0** | **0** |
+
+  - Prediction 7's silicon half: +871 with every column's figure, +81 and +81, total +0. **HELD EXACTLY.** Its covered
+    half (+344, +56 mem) is part A's.
+  - The re-rank (seat shelf `paris-rank.py.txt`): 67,218 → **66,347 = 3,255 + 63,092**, exactly 871 down. Part A's
+    compares now head the representable residue (cmpltps 73, cmplesd 33, cmpltss 29, cmpltpd 28, …).
+- **Next:** part A (F7's reach census over the 88 first, `cmpStates`, the main-table rows and vectors, the differential
+  on yukon); K1 for D419-D436 on katmai.
