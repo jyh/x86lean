@@ -31460,7 +31460,7 @@ per-lane outcome and each flag condition:
   - ⚠️ The reader prints **0 for every operand-less form** (sfence, lfence, mfence, pause, vzeroall): its line pattern
     requires an operand after the mnemonic. Those five take their counts from the census alone.
 
-### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~14:3xZ)
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~14:0xZ; the reading file is stamped 06:04 PST)
 Bytes from clang through `oracle_availability.encode_forms`, each reading through `measure_cr4` by its own label, under
 both CR4 arms (seat shelf `paris-d437-exec-probe.py.txt`; reading `paris-d437-step-i-reading.txt`, 47 of 47 forms read):
 
