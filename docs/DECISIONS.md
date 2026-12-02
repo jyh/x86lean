@@ -31855,7 +31855,8 @@ D437 §1's probe (seat shelf `paris-d438-exec-probe.py.txt`, reading `paris-d438
 string compare (`pcmpistri` reg and mem, `pcmpestri`, `pcmpistrm`, VEX `vpcmpistri`) REFUSES under both CR4 arms.**
 Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses under both, `addpd`, C5 `vpaddd` and C4
 `{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON; the landed `pcmpeqb` executes under CR4_ON; `pcmpgtq` and
-`vpermq` refuse under both (each already silicon-refereed). ⇒ **Both families are SILICON-refereed alone.**
+`vpermq` refuse under both (each already silicon-refereed). *⛔ False for `pcmpgtq`, found 12-02 at D441 §9: no kind,
+row or vector for it exists anywhere in the model; `vpermq` is modelled (D424).* ⇒ **Both families are SILICON-refereed alone.**
 
 ### 2. THE RULES (SDM Vol. 2: VPGATHERDD/VPGATHERQD, VPGATHERDQ/VPGATHERQQ, VGATHERDPD/VGATHERQPD, VGATHERDPS/VGATHERQPS; PCMPESTRI, PCMPISTRI, PCMPISTRM and Vol. 2 §4.1's imm8 control)
 - **A gather** reads, for each element j from the lowest, when bit (w·j + w − 1) of the MASK register is set (the element's
@@ -32184,7 +32185,8 @@ instruction counts the rule reads (they sum to 1,962):
   suppresses the precision exception; scalar and packed, single and double, legacy and VEX) · MPSADBW (eight 4-byte sums of
   absolute differences, imm8 selecting the blocks) · PHMINPOSUW (the minimum unsigned word and its index). PHADDSW is
   PHADDW with signed saturation, beside the landed `phaddw`.
-- **Twins of landed rules:** `pblendvb`/`blendvps` (the legacy forms of the landed VEX `vblendv*`, XMM0 the implicit
+- **Twins of landed rules** *(⛔ not `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb`: no 128-bit rule for them exists, D441 §9)*:
+  `pblendvb`/`blendvps` (the legacy forms of the landed VEX `vblendv*`, XMM0 the implicit
   mask) · `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 · `vpermilpd` at VEX.128 · `sqrtps`/`sqrtpd` · `xlatb`.
 - **Price:** step (i) by execution, an hour; the three kill-checks, a day; one silicon set for the silicon half, a day;
   the model, the pins, the differential for x86isa's half, the census, a day and a half. **About three and a half days
@@ -32226,7 +32228,8 @@ form per demanded (mnemonic, shape, imm8 class):
   b2 = imm8[1:0]; VEX.256 does the same in the high lane with imm8[5:3].
 - **PHMINPOSUW:** bits 15:0 = the minimum unsigned word, bits 18:16 = its LOWEST index, every bit above zero.
 - **PHADDSW:** PHADDW (landed) with SIGNED SATURATION of each pair's sum.
-- **The twins of landed rules:** `pblendvb`/`blendvps` (legacy, XMM0 the implicit mask, the landed `vblendv*` rule) ·
+- **The twins of landed rules** *(⛔ three of these are NOT twins: `pcmpgtq`, `pcmpeqq` and `pmaxsb` have no 128-bit rule
+  in the model, D441 §9)*: `pblendvb`/`blendvps` (legacy, XMM0 the implicit mask, the landed `vblendv*` rule) ·
   `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 (the landed 128-bit rules, per lane) · `vpermilpd` imm8 at VEX.128 (qword
   i := src's qword imm8[i]) · `sqrtps` (the AST's `vsqrtps`, B7, D294) and `sqrtpd` (its binary64 twin) · `xlatb` (AL :=
   the byte at RBX + zero-extended AL).
@@ -32324,3 +32327,15 @@ form per demanded (mnemonic, shape, imm8 class):
   VPMAXSB are signed; the blends read the mask's sign bit; VPERMILPD reads imm8 bit i for qword i (the non-corpus 0x1
   function); XLATB keeps RAX 63:8.
 - Step (b), the model, is next (STATUS-paris row 138).
+
+### 9. A CORRECTION, MEASURED BEFORE STEP (b): THREE "TWINS" HAVE NO LANDED RULE
+- §2 and §4 (the price) called `vpcmpgtq`, `vpcmpeqq` and `vpmaxsb` at VEX.256 twins of landed 128-bit rules. **No kind,
+  row, vector or constructor for `pcmpgtq`, `pcmpeqq` or `pmaxsb` exists in the model** (`git grep -i` over `X86/`,
+  `Tests/`, `docs/COVERAGE.md`: 0 hits; `VBinKind` has `cmpeqb/w/d`, `cmpgtb/w/d`, `maxsw`, `maxub`, `maxsd` and no `q` or
+  `sb` member). The census agrees: none of the six spellings has silicon or VEX credit in any column.
+- D438 §1's "`pcmpgtq` … (each already silicon-refereed)" is false for the same reason; it is annotated where it stands.
+  The sentence was written from the probe's control labels, not from the model.
+- ⇒ step (b) adds three `VBinKind` members (`cmpgtq`, `cmpeqq`, `maxsb`, 128-bit rules applied per lane at VEX.256) beside
+  `haddsw`. Set AN's rows for `vpcmpgtq` and `vpmaxsb` are unchanged (they derive from §2's rule, not from a landed one).
+  `vpcmpeqq` is x86isa-executed (§1), so its referee is the differential. The price grows by these three kinds, about half
+  a day.
