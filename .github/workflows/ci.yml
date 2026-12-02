@@ -742,6 +742,8 @@ jobs:
           # D437: the cheap residue's FP half (set AK2, resfp), and its pins, its own unit.
           python3 hwprobe/mk_resfp_rows.py --selftest
           python3 hwprobe/mk_resfp_anchors.py --selftest
+          # D438: the string compares (set AM, pcmp).
+          python3 hwprobe/mk_pcmp_rows.py --selftest
           python3 hwprobe/mk_resfp_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest

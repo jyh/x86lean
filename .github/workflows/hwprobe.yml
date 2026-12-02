@@ -2519,6 +2519,55 @@ jobs:
           name: resfp-${{ matrix.os }}
           path: hwprobe/resfp*.out
 
+      # D438 set AM: the SSE4.2 string compares the corpus reads (PCMPISTRI at imm8 0x1a, 0x3a, 0x02, 0x12; PCMPISTRM at
+      # 0x02; PCMPESTRI at 0x00), register and memory. x86isa REFUSES every one (D438 §1), so this job is their only referee.
+      # The probe is set AF's (`vexfp_probe.c`, its rows header renamed); `pcmp_ops.S` maps the frame (mk_pcmp_rows.py).
+      # Most memory rows address an UNALIGNED m128: these instructions carry no alignment rule (D438 §2, prediction 3).
+      - name: String-compare rows (set AM), the rule and a string-function reading; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_pcmp_rows.py --selftest
+          python3 mk_pcmp_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_pcmp_rows.py ${v:+--$v} > pcmp_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"pcmp_rows${v:+_$v}.h\"/" vexfp_probe.c > pcmp_probe${v:+_$v}.c
+            gcc -O1 -Wall -o pcmp_probe${v:+_$v} pcmp_probe${v:+_$v}.c pcmp_ops.S
+          done
+
+      - name: String-compare controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./pcmp_probe_plant > pcmp_plant.out; echo "$?" > pcmp_plant.rc
+          ./pcmp_probe_plant-op > pcmp_plant-op.out; echo "$?" > pcmp_plant-op.rc
+          set -e
+          echo "pcmp plant rc=$(cat pcmp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' pcmp_plant.out) (want 1)"
+          test "$(cat pcmp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' pcmp_plant.out)" = 1
+          grep -q '^DIFF x_istri1a_r_s3 ' pcmp_plant.out
+          tail -3 pcmp_plant-op.out
+          echo "pcmp plant-op rc=$(cat pcmp_plant-op.rc) (want 2)"
+          test "$(cat pcmp_plant-op.rc)" = 2
+
+      - name: String-compare referee (set AM)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./pcmp_probe > pcmp.out; rc=$?
+          set -e
+          head -2 pcmp.out
+          grep -E '^DIFF|^REFUSED|^     flags' pcmp.out || true
+          tail -1 pcmp.out
+          echo "pcmp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: String-compare rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcmp-${{ matrix.os }}
+          path: hwprobe/pcmp*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

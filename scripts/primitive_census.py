@@ -612,6 +612,9 @@ SILICON_PATHS = (
     # `x_haddps_r`, `x_vhaddps{128,256}_r`); x86isa refuses every one (D437 §1). Its probe is set AF's. Registered WITH
     # the census (D433 §10).
     ("mk_resfp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D438: set AM, the string compares (`x_istri{1a,3a,02,12}_{r,m}`, `x_istrm02_r`, `x_estri00_{r,m}`); x86isa refuses
+    # every one under both CR4 arms (D438 §1). Its probe is set AF's, in its own frame. Registered WITH the census (D433 §10).
+    ("mk_pcmp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
