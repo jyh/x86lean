@@ -29932,3 +29932,68 @@ main table: cases=117424 matched=93474 explained=34407 unexplained=0 oracle-dive
 - **Found on the way, not fixed here:** the README's processor-refereed paragraph says "30 more mnemonics" and lists
   them as if exhaustive. `docs/COVERAGE.md`'s processor-refereed table holds 268 distinct mnemonics. No gate reads that
   figure. It is queued as its own item (STATUS-paris).
+
+## D433 — STATUS-paris row 120, part B: THE MOVMSK FAMILY (265 instructions), refereed by SILICON alone; predictions and price BEFORE any model work
+
+### 0. THE MEMBERS AND THEIR DEMAND (D432 §0's census at `556aa7e`, userland columns, both keys)
+| form | shape | demand | by column |
+|---|---|---|---|
+| movmskps | X, R32 | 123 | glibc 70 · ffmpeg 48 · x264 5 |
+| movmskpd | X, R32 | 55 | glibc 52 · coreutils 3 |
+| vmovmskps | X, R32 | 34 | glibc 10 · ffmpeg 24 |
+| vmovmskps | Y, R32 | 36 | glibc 34 · x264 2 |
+| vmovmskpd | Y, R32 | 17 | glibc 17 |
+
+Every shape writes a 32-bit GPR from a vector register. None has a memory form: ModRM.mod = 11 is the only encoding.
+
+### 1. THE REFEREE: SILICON ALONE (D432 §1, by execution)
+- x86isa STALLS on all six forms: no RIP write, and the source is read from ModRM.reg (`move-sse.lisp:1367`, `:1431`;
+  `move-vex.lisp:690`, `:787` at c8897a34). No POST is ever written, so there is no differential record and no
+  divergence to declare.
+- The model reads the destination GPR from ModRM.reg and the source register from ModRM.rm (SDM Vol. 2B, MOVMSKPS and
+  MOVMSKPD). The processor decides between the two readings, by a probe whose source and destination are distinct.
+
+### 2. THE RULES (SDM Vol. 2B MOVMSKPS / MOVMSKPD, and their VEX forms)
+- `ps`: bit i of r32 := the sign bit of the source's dword i (4 lanes; 8 at VEX.256). `pd`: bit i := the sign bit of
+  the source's qword i (2 lanes; 4 at VEX.256). Every higher bit of r32 is 0. The write is a 32-bit GPR write, so bits
+  63:32 of the 64-bit register are zeroed.
+- The sign bit is READ, not the value: a NaN, an infinity, a denormal and −0.0 each give their sign. No flag, no MXCSR
+  bit and no SIMD exception.
+- VEX.128 reads the low 128 bits only. VEX.vvvv must be 1111b, otherwise #UD (XED decode trust, as every VEX row).
+
+### 3. THE FORKS
+- **F1, movmskpd:** (A) a kind `VMovMskKind.pd`, `laneBits` 64; `vmovmsk`'s fold takes it unchanged. (B) Its own
+  constructor. **REC (A).**
+- **F2, the VEX forms:** (A) widen `vexmovmskb`/`vexmovmskb256` by a `VMovMskKind` and re-key vpmovmskb's anchor blocks
+  to `.b` (the D430 F2 precedent). The high lane's bits land at `128 / laneBits` (16 for `.b`, 4 for `.ps`, 2 for
+  `.pd`),
+  not at the fixed 16. (B) Two new `VexOp` constructors. **REC (A).**
+- **F3, movmskps's claim:** `VMovMskKind.ps` is implemented and was declared unclaimed (D170: x86isa stalls). It gains a
+  `siliconTable` row and leaves `declaredUnclaimedKindMnemonics`, whose orphan gate then requires the list to shrink.
+
+### 4. SET AE (step (c))
+- Six functions: movmskps and movmskpd at `%xmm1, %eax`; vmovmskps and vmovmskpd at `%xmm1, %eax` and `%ymm1, %eax`.
+  Each probe reads RAX back whole, with garbage seeded in it before the instruction.
+- Sources designed per lane: each lane's sign bit alone; all lanes; none; alternating. Each lane also carries a NaN, an
+  infinity, a denormal, −0.0, and garbage below the sign bit. At VEX.128 the YMM upper half is seeded non-zero.
+- Arms, each a wrong rule the generator must refuse and a row it must reach:
+  - (a) the operands reversed (x86isa's reading);
+  - (b) the lane width wrong (`ps` read as `pd`, and back);
+  - (c) VEX.256's high lane dropped;
+  - (d) VEX.128 reading the upper lane;
+  - (e) RAX's upper half kept;
+  - (f) bit 0 of each lane read instead of its sign.
+
+### 5. PREDICTIONS
+1. **Silicon:** every set AE row agrees on both vendors. Each plant reds exactly its rows, and a wrong declared byte
+   refuses the run.
+2. **The model:** `.pd` and the widened VEX operations reproduce every set AE row. The anchor unit pins every row,
+   because x86isa never reaches one.
+3. **Census:** silicon +265, covered +0, total +0, memory +0 (no memory form). By column: glibc 183 · ffmpeg 72 ·
+   x264 7 · coreutils 3.
+4. **Kernel cost:** `VMovMskKind` gains a member, so every `decide` over `VMovMskKind.all` re-reads it. Two `VexOp`
+   constructors change their arguments, so vpmovmskb's anchor blocks are re-keyed. K1 reads the movement.
+
+### 6. PRICE
+About a day: (c) set AE and its hwprobe run; (b) the model, the anchor unit and the census; K1 on katmai's queue.
+Value: 265 instructions for one kind and two widened constructors.
