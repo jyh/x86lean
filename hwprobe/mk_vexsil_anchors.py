@@ -55,7 +55,7 @@ def instr(form, L, bs, imm):
     elif form in BIN:
         op = ".vexbin%s %s .x3 .x1 .x2" % (w, BIN[form])
     elif form == "vpmovmskb":
-        op = ".vexmovmskb%s .rax .x1" % w
+        op = ".vexmovmskb%s .b .rax .x1" % w      # D433 F2 (A): the constructor carries its kind
     else:
         raise SystemExit("mk_vexsil_anchors: no Lean instruction for %s" % form)
     return "⟨.vex (%s), %d⟩" % (op, n), n

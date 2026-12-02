@@ -1320,6 +1320,16 @@ def pmovmskbLane (v : BitVec 128) : Val :=
   (List.range (128 / 8)).foldl
     (fun acc i => acc ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i)) 0
 
+/-- ⭐ D433 F2 (A) — the legacy `vmovmsk` arm's fold at ANY kind: bit i is the sign bit of lane i of `v`, lane width
+`k.laneBits`, `128 / k.laneBits` lanes.  The VEX twins of all three kinds compute through it, and
+`Tests.AnchorsVexSil` proves the legacy arm writes exactly this at every kind, so the two encodings share one rule.
+`pmovmskbLane` is this at `.b` (`movmskLane_b`); the MMX arm keeps it. -/
+def movmskLane (k : VMovMskKind) (v : BitVec 128) : Val :=
+  (List.range (128 / k.laneBits)).foldl
+    (fun acc i => acc ||| (((v >>> (k.laneBits * i + (k.laneBits - 1))) &&& 1).setWidth 64 <<< i)) 0
+
+theorem movmskLane_b (v : BitVec 128) : movmskLane .b v = pmovmskbLane v := rfl
+
 /-- ⭐⭐ D432 (§3, §4 F1 (A), F2 (A′) of §9) — THE MXCSR MOVE, the meaning `ldmxcsr`/`stmxcsr` and their VEX forms share.
 A LOAD takes the m32 at `a` into MXCSR whole, and is #GP(0) when the value sets a bit outside MXCSR_MASK. The #GP halts
 from the UNCHANGED state, as every #GP in this model does. The load raises no SIMD exception itself, even with a flag set
@@ -1521,12 +1531,13 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let plo := vparithAll op false rc (s.getXmm src1) (s.getXmm src)
       let phi := vparithAll op false rc (s.getYmmHi src1) (s.getYmmHi src)
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
-  -- The legacy `vmovmsk .b` fold, per lane; the high lane's sixteen bits land at 31:16.  `.d`, as the
-  -- legacy arm: the 32-bit write zero-extends to 64 (SDM Vol. 1 §3.4.1.1).
-  | .vexmovmskb dst src =>
-      (s.setReg .d dst (pmovmskbLane (s.getXmm src))).setRip nr
-  | .vexmovmskb256 dst src =>
-      (s.setReg .d dst (pmovmskbLane (s.getXmm src) ||| (pmovmskbLane (s.getYmmHi src) <<< 16))).setRip nr
+  -- The legacy `vmovmsk k` fold, per lane (`movmskLane`); at VEX.256 the high lane's bits land at `128 / laneBits`
+  -- (31:16 for `.b`, 7:4 for `.ps`, 3:2 for `.pd`; D433 F2 (A)).  `.d`, as the legacy arm: the 32-bit write
+  -- zero-extends to 64 (SDM Vol. 1 §3.4.1.1).  VEX.128 reads the low 128 bits only.
+  | .vexmovmskb k dst src =>
+      (s.setReg .d dst (movmskLane k (s.getXmm src))).setRip nr
+  | .vexmovmskb256 k dst src =>
+      (s.setReg .d dst (movmskLane k (s.getXmm src) ||| (movmskLane k (s.getYmmHi src) <<< (128 / k.laneBits)))).setRip nr
   -- ⭐⭐ V8c (D350) — the VEX.256 memory twin and VPBROADCASTD, silicon-refereed.  The memory twin is `vexbin256`'s
   -- per-lane rule with `readMem128` at `a` (the low lane) and at `a + 16` (the high lane); no alignment check.
   | .vexbinm256 k dst src1 ea =>

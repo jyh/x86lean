@@ -110,7 +110,7 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexparith .sub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpckhw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packuswb .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexmovmskb .rax .x1)).mnemonic,
+      (Op.vex (.vexmovmskb .b .rax .x1)).mnemonic,
       -- D371: VEX vmovd/vmovq, one row per mnemonic (the table's order).
       (Op.vex (.vexmovg true .d .x3 .rax)).mnemonic, (Op.vex (.vexmovg true .q .x3 .rax)).mnemonic,
       -- D348 (V8b): four D335 kinds' VEX twins, one row per mnemonic.
@@ -230,7 +230,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .permilps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packusdw .x3 .x1 .x2)).mnemonic,
       (Op.vbin .packusdw .x3 .x2).mnemonic,
       -- D432 part A: VLDMXCSR / VSTMXCSR (`store`).
-      (Op.vex (.vmxcsr false { base := some .rbx })).mnemonic, (Op.vex (.vmxcsr true { base := some .rbx })).mnemonic]
+      (Op.vex (.vmxcsr false { base := some .rbx })).mnemonic, (Op.vex (.vmxcsr true { base := some .rbx })).mnemonic,
+      -- D433: two `VMovMskKind` kinds on the legacy `vmovmsk`, and the same two on the widened VEX constructor.
+      (Op.vmovmsk .ps .rax .x1).mnemonic, (Op.vmovmsk .pd .rax .x1).mnemonic,
+      (Op.vex (.vexmovmskb .ps .rax .x1)).mnemonic, (Op.vex (.vexmovmskb .pd .rax .x1)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -268,10 +271,11 @@ a coverage row, a vector, a differential run); the day it lands, this list
 empties and `unclaimed_kind_mnemonics_are_exactly_the_declared_ones` fails until
 the entry is deleted — which is the point.  -/
 def declaredUnclaimedKindMnemonics : List String :=
-  -- 2026-09-06: implemented as a `VMovMskKind` kind (the batch-36 field change)
-  -- and never claimed. 53 instructions of demand; `p2_residue.py` prints it as
-  -- the WHOLE buildable-today residue.
-  ["movmskps"]
+  -- 2026-09-06: `movmskps` was implemented as a `VMovMskKind` kind (the batch-36 field change) and never claimed.
+  -- ⭐ 2026-12-01, D433: claimed as a `siliconTable` row (set AE's processors; x86isa stalls on it), so the entry is
+  -- deleted, and the orphan gate below now reads BOTH tables: it read `rosterP0` alone, so a silicon claim left the
+  -- entry standing green, and D433 §3 F3's "the orphan gate then requires the list to shrink" was false until then.
+  []
 
 /-- Every mnemonic the roster-bearing kind enums can produce is either NAMED by
 the roster or DECLARED above with a reason.  No wildcard: a new kind is in
@@ -292,7 +296,8 @@ the other direction, so an entry left behind after its batch lands is a RED and
 not a comment nobody re-reads.  This is the half that makes the exception list
 shrink on its own. -/
 theorem unclaimed_kind_mnemonics_are_exactly_the_declared_ones :
-    (declaredUnclaimedKindMnemonics.all (fun m => !(rosterP0.contains m))) = true := by
+    (declaredUnclaimedKindMnemonics.all (fun m => !(rosterP0.contains m)
+      && !(siliconTable.any (·.mnemonic == m)))) = true := by
   decide
 
 /-! ⚠️ AND ITS VACUITY IS THE RIGHT VACUITY, which is worth saying because the

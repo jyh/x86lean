@@ -974,16 +974,17 @@ SDM rows are one semantics AND one encoding here too.
 inductive VMovMskKind where
   /-- `pmovmskb` (`66 0F D7 /r`): one sign bit per BYTE, sixteen lanes. -/
   | b
-  /-- `movmskps` (`0F 50 /r`): one sign bit per 32-bit lane, four lanes.
-  ⚠️ `movmskpd` (`66 0F 50 /r`) is a third member this type does not have: it
-  has ZERO measured demand in the census, and an absence falls the way the default
-  points, so it is declined HERE in writing rather than left unmentioned. -/
+  /-- `movmskps` (`0F 50 /r`): one sign bit per 32-bit lane, four lanes. -/
   | ps
+  /-- ⭐ D433 F1 (A): `movmskpd` (`66 0F 50 /r`): one sign bit per 64-bit lane, two lanes.  It was declined here
+  in writing at ZERO measured demand; D432 §0's census at `556aa7e` read 55 (glibc 52 · coreutils 3), and the
+  fold takes it unchanged.  x86isa stalls on it (D433 §1), so set AE's processors are its referee. -/
+  | pd
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Every kind, so a claim can be made about the TYPE rather than about a list of
 literals someone remembered to update — `VMovKind.all`'s reason, and batch 35's. -/
-def VMovMskKind.all : List VMovMskKind := [.b, .ps]
+def VMovMskKind.all : List VMovMskKind := [.b, .ps, .pd]
 
 /-- The assembler spelling.
 
@@ -991,14 +992,14 @@ def VMovMskKind.all : List VMovMskKind := [.b, .ps]
 is walked character by character inside a kernel `decide`.
 [[feedback-prose-in-a-kernel-reduced-string-is-a-cost]] -/
 def VMovMskKind.mnemonic : VMovMskKind → String
-  | .b => "pmovmskb" | .ps => "movmskps"
+  | .b => "pmovmskb" | .ps => "movmskps" | .pd => "movmskpd"
 
 /-- The WIDTH OF ONE LANE in bits, which is the whole semantic content of the
 kind: the lane COUNT is `128 / laneBits` and the sign bit of lane `i` sits at
 `laneBits * i + (laneBits - 1)`.  Both are derived in `X86.Semantics` and written
 nowhere else. -/
 def VMovMskKind.laneBits : VMovMskKind → Nat
-  | .b => 8 | .ps => 32
+  | .b => 8 | .ps => 32 | .pd => 64
 
 /-- The one-operand mnemonics. -/
 inductive UnKind where
@@ -1531,9 +1532,12 @@ inductive VexOp where
   | vexparith256 (op : VArithOp) (dst src1 src : XmmReg)
   /-- ⭐⭐ V7 (D345) — VPMOVMSKB (VEX 66 0F D7 /r): the sign bit of each byte of `src` into the GPR `dst`,
   zero-extended to 64 bits; 16 bits at VEX.128, 32 at VEX.256 (bits 31:16 from the high lane).  No vector
-  register is written. -/
-  | vexmovmskb (dst : GPR) (src : XmmReg)
-  | vexmovmskb256 (dst : GPR) (src : XmmReg)
+  register is written.
+  ⭐ D433 F2 (A): WIDENED BY A `VMovMskKind`, the legacy arm's own field, so VMOVMSKPS (VEX 0F 50 /r) and VMOVMSKPD
+  (VEX 66 0F 50 /r) are the same reduction at 32- and 64-bit lanes.  The high lane's bits land at `128 / laneBits`
+  (16 for `.b`, 4 for `.ps`, 2 for `.pd`), never at a fixed 16.  VEX.vvvv must be 1111b (XED decode trust). -/
+  | vexmovmskb (k : VMovMskKind) (dst : GPR) (src : XmmReg)
+  | vexmovmskb256 (k : VMovMskKind) (dst : GPR) (src : XmmReg)
   /-- ⭐⭐ V8c (D350) — THE VEX.256 MEMORY TWIN of a packed binary operation: `vexbin256`'s per-lane value
   with the 32 bytes at `ea` as the second source, bytes 15:0 the low lane's and 31:16 the high lane's.  No
   alignment check, as `vexbinm` (D342).  Taken for `VBinKind.vexSilMemTaken` (silicon-refereed, D350) and, since
@@ -1778,7 +1782,8 @@ def VexOp.mnemonic : VexOp → String
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
   | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
-  | .vexmovmskb .. | .vexmovmskb256 .. => "vpmovmskb"
+  -- D433: the legacy kind's spelling with a `v` in front (vpmovmskb, vmovmskps, vmovmskpd).
+  | .vexmovmskb k .. | .vexmovmskb256 k .. => "v" ++ k.mnemonic
   | .vexshiftdq left .. | .vexshiftdq256 left .. => if left then "vpslldq" else "vpsrldq"
   | .vexzeroupper => "vzeroupper"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"

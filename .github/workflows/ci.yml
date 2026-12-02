@@ -709,6 +709,10 @@ jobs:
           python3 hwprobe/mk_mxcsr_rows.py --selftest
           python3 hwprobe/mk_mxcsr_anchors.py --selftest
           python3 hwprobe/mk_mxcsr_anchors.py --check
+          # D433: the movmsk family (set AE, movmsk), its own unit.
+          python3 hwprobe/mk_movmsk_rows.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

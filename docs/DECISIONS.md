@@ -30032,3 +30032,70 @@ Value: 265 instructions for one kind and two widened constructors.
   census taken before the model over-credits nothing.
 - The probe and its two plant variants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean). Nothing ran here.
 - **Owed:** hwprobe's verdict, naming its processors; then the model.
+
+### 8. RESULT, STEP (c): SET AE ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46792711413 at `86ba2d8`)
+- **AMD EPYC 9V74** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 114 disagreements 0`, `movmsk probe rc=0`
+  on each. Read at the forge, both jobs `success`.
+- The controls fired on both: `--plant` reds exactly its row (`rc=1 · DIFF 1`), and `--plant-op` refuses the run
+  (`REFUSED x_movmskps: the bytes at its _at label are not the declared instruction`, `rc=2`).
+- `mk_movmsk_rows.py --selftest` passed in the run, and `build` refused each of §4's six wrong rules on its first
+  reached row.
+- **Prediction 1 HELD:** every row agrees on both vendors, the plant reds exactly its row, and a wrong declared byte
+  refuses the run.
+
+### 9. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `VMovMskKind.pd`, `laneBits` 64, mnemonic `movmskpd`; `VMovMskKind.all` is `[.b, .ps, .pd]`. The legacy
+  `vmovmsk` arm's fold takes it unchanged. `movmsk_lane_counts_are_derived` now reads `[16, 4, 2]`, and two anchors
+  in `Tests.Anchors` pin `.pd` on batch 37's source (mask `0b11`) and require it to differ from `.ps` and `.b` there.
+- **F2 (A):** `vexmovmskb` and `vexmovmskb256` take a `VMovMskKind`. Their mnemonic is `"v" ++ k.mnemonic`.
+  - Both arms compute through `movmskLane k`, the legacy fold at any kind. At VEX.256 the high lane's bits land at
+    `128 / k.laneBits`.
+  - `movmskLane_b` proves `movmskLane .b = pmovmskbLane` by `rfl`; the MMX arm keeps `pmovmskbLane`.
+  - `legacy_vmovmsk_is_movmskLane` (`Tests.AnchorsVexSil`) proves the legacy arm writes exactly `movmskLane k` at
+    every kind, so the VEX twins share its rule as D345's theorem made them share it at `.b`.
+  - vpmovmskb's 24 VEX pins (12 at each width) are re-keyed to `.b` by their generator (`mk_vexsil_anchors.py`; `--check` byte-equal).
+- **F3, corrected:** §3 said removing `movmskps` from `declaredUnclaimedKindMnemonics` is "required" by the orphan gate.
+  It was not. `unclaimed_kind_mnemonics_are_exactly_the_declared_ones` read `rosterP0` alone, and a `siliconTable`
+  claim is not in `rosterP0`, so the entry would have stood green. The gate now reads both tables, and the list is
+  empty. Its vacuity is the one the block below it already names as the success condition.
+- **Rows:** `siliconTable` gains movmskps, movmskpd, vmovmskps and vmovmskpd (`r,x`, x86isa stalls), named by AST
+  constructors in `silicon_rows_name_ast_mnemonics`. No differential vector: x86isa writes no POST.
+- **Set AE's unit, `Tests/AnchorsMovmsk.lean`:** all 114 rows pinned by `hwprobe/mk_movmsk_anchors.py`, in 12
+  `decide`s of at most 11 rows. Each pin checks RAX whole, RCX, YMM0 and YMM1 in all 256 bits, RIP and no refusal.
+  - The generator's `--selftest` carries a planted RAX bit, a dropped row, the lost marker, and three checks on the
+    rows: all 114 pinned, RCX the pre-state's, RAX bits 63:8 clear.
+  - The unit is wired into `Tests.lean`, ci.yml and preflight.
+
+### 10. RESULT, STEP (b): THE MODEL ON YUKON, GREEN AT THE FIRST BUILD; the census
+- **The full build** (yukon, P2, about 70 min queued behind P1 work): **`saltbuild EXIT=0`**, 114 jobs (113 + the new
+  unit), 0 tagged errors in both orders. `Tests.AnchorsMovmsk` took 0.8 s, `Tests.AnchorsVexSil` 10 s (the re-keyed
+  pins and `legacy_vmovmsk_is_movmskLane`), `Tests.Anchors` 5.6 s and `Tests.Coverage` 79 s.
+  - Its `runs` and `coverage` steps wrote `Tests/VectorRuns.lean` cmp-equal (no vector moved) and `docs/COVERAGE.md`
+    with exactly the four new rows.
+- **A fast green is a suspect, so the unit was driven red.** Two mutants of `Tests/AnchorsMovmsk.lean` were
+  elaborated through `../saltbuild.sh`. Each gave `EXIT=1` with one error, at its own theorem's `decide` ("proved
+  that the proposition … is false"):
+  - one RAX bit flipped in the generator's plant row `vmovmskps256_sign_l5`, which reds `d433_vmovmskps256_pins_1`;
+  - the kind of `d433_movmskpd_pins_1`'s instruction changed from `.pd` to `.ps`, which reds that theorem.
+- **Prediction 2 HELD:** `.pd` and the widened VEX operations reproduce every set AE row, and all 114 are pinned.
+- **Census (prediction 3): HELD EXACTLY.** Regenerated with `--debug`, as the tracked census was. Delta against the
+  census at `07f534f`: 19 fields moved, every one a silicon field.
+
+  | column | silicon | members |
+  |---|---:|---|
+  | glibc | +183 | movmskps 70 · movmskpd 52 · vmovmskps 44 · vmovmskpd 17 |
+  | ffmpeg | +72 | movmskps 48 · vmovmskps 24 |
+  | x264 | +7 | movmskps 5 · vmovmskps 2 |
+  | coreutils | +3 | movmskpd 3 |
+
+  - Total: silicon +265; covered +0, total +0, memory +0. The census model reads 439 mnemonics (435 + 4).
+  - `demand_census --check` CLEAN. At `07f534f` it had read STALE: step (c) registered set AE's six probe forms
+    without a regeneration.
+- **Prediction 4 (kernel cost)** is K1's.
+- **Inherited reds on the stack, none of them D433's, each owed before the stack lands:**
+  - `check_citations`: D413 is #222's.
+  - `claimed_forms --check`: D432's four MXCSR vectors resolve to no P1 roster row and carry no exemption class. That
+    is D432's debt, from `4713fd5`.
+  - `demand_census --selftest`: 7 arms. Its fixtures name mnemonics as unmapped (`vpshufd`, `vpermq`, `phaddw`, …)
+    that stack batches have since implemented. Master passes it.
+  - Since `census_redprobe`'s control is that selftest, it cannot report green either.

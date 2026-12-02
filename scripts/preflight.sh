@@ -154,6 +154,9 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilac_anchors --check\n"; rc=1; fi
 # D432: part A (set AD, its own unit).
 if python3 hwprobe/mk_mxcsr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mxcsr_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mxcsr_anchors --check\n"; rc=1; fi
+# D433: the movmsk family (set AE, its own unit).
+if python3 hwprobe/mk_movmsk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_movmsk_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_movmsk_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

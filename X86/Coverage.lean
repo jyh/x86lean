@@ -1957,6 +1957,16 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B LDMXCSR" }
   , { mnemonic := "vstmxcsr", shapes := "m32(w)", note := "VEX.L0, vvvv 1111b: m32 := MXCSR, four bytes, no alignment rule · x86isa refuses it (D432)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STMXCSR" }
+  -- ⭐ D433 (part B of D432's re-rank), refereed by silicon alone (hwprobe `movmsk`, `mk_movmsk_rows.py`, set AE):
+  -- x86isa STALLS on all six forms (no RIP write; it reads the source from ModRM.reg), so no differential record exists.
+  , { mnemonic := "movmskps", shapes := "r,x", note := "legacy SSE: bit i of r32 := the sign bit of src's dword i (4 lanes), bits 31:4 zero, the 32-bit write zero-extends to 64; the sign is READ, so NaN, infinity, a denormal and -0.0 give theirs; no flag, no MXCSR bit · x86isa stalls on it (D433)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPS" }
+  , { mnemonic := "movmskpd", shapes := "r,x", note := "legacy SSE2: bit i of r32 := the sign bit of src's qword i (2 lanes), bits 31:2 zero, the 32-bit write zero-extends to 64; the sign is READ; no flag, no MXCSR bit · x86isa stalls on it (D433)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPD" }
+  , { mnemonic := "vmovmskps", shapes := "r,x", note := "VEX.128 (4 dword signs from the low 128 bits only) and VEX.256 (8, bits 7:4 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPS" }
+  , { mnemonic := "vmovmskpd", shapes := "r,x", note := "VEX.128 (2 qword signs from the low 128 bits only) and VEX.256 (4, bits 3:2 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

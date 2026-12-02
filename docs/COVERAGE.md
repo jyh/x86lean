@@ -493,6 +493,10 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `packusdw` | x,x · x,m — legacy SSE4.1: dst's then src's dwords as words, signed saturated to unsigned; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D431) | T-exact | XED (trusted) | — | Vol. 2B PACKUSDW |
 | `vldmxcsr` | m — VEX.L0, vvvv 1111b: MXCSR := m32, all 32 bits, no alignment rule · bit 16 or any of 31:18 set is #GP(0) · bit 17 alone REFUSED (vendor-dependent, D432 §9) · x86isa refuses it (D432) | T-exact | XED (trusted) | — | Vol. 2B LDMXCSR |
 | `vstmxcsr` | m32(w) — VEX.L0, vvvv 1111b: m32 := MXCSR, four bytes, no alignment rule · x86isa refuses it (D432) | T-exact | XED (trusted) | — | Vol. 2B STMXCSR |
+| `movmskps` | r,x — legacy SSE: bit i of r32 := the sign bit of src's dword i (4 lanes), bits 31:4 zero, the 32-bit write zero-extends to 64; the sign is READ, so NaN, infinity, a denormal and -0.0 give theirs; no flag, no MXCSR bit · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPS |
+| `movmskpd` | r,x — legacy SSE2: bit i of r32 := the sign bit of src's qword i (2 lanes), bits 31:2 zero, the 32-bit write zero-extends to 64; the sign is READ; no flag, no MXCSR bit · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPD |
+| `vmovmskps` | r,x — VEX.128 (4 dword signs from the low 128 bits only) and VEX.256 (8, bits 7:4 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPS |
+| `vmovmskpd` | r,x — VEX.128 (2 qword signs from the low 128 bits only) and VEX.256 (4, bits 3:2 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPD |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
