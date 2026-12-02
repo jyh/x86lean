@@ -238,9 +238,10 @@ FOREIGN_FIXTURES = {
 # shape as the `check_pr_descriptions.py` case above. CI's kernel-cost-selftest found it, again; the local
 # preflight still does not run this arm. `None` is read by the code that was already here (`prefix in
 # literals`), so no rule moved: a file that does not list it keeps R2. WHAT A `None` NAMES is every row
-# whose prefix reads None, and `scratch_producers` sets that for THREE cases: a bare call, a prefix that
-# is not a literal, and a file that does not parse. `()` has always excused the same three, so a `None`
-# widens nothing that `()` did not (systems' read of 5e13e8b9, claim 3). A `None` with no such row left
+# whose prefix reads None, and `scratch_producers` sets that for SEVERAL routes, among them a bare call, a
+# prefix that is not a literal, a file that does not parse, and a `scratch.mkdtemp()` whose default prefix
+# cannot be read from scratch.py. `()` has always excused every one of them, so a `None` widens nothing
+# that `()` did not (systems' reads of 5e13e8b9 and 6eac12cf). A `None` with no such row left
 # is STALE by name (`check_commit_trailers.py:None`).
 PORTED_VERBATIM = {
     "check_commit_trailers.py": (("selftest-victim-", None),
@@ -1794,8 +1795,8 @@ def conditions_selftest():
                    f"{_pv_off2} {_pv_stale2} / {_pv_off3}")))
 
     # ⭐ `None` AMONG THE DECLARED LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227): a bare call,
-    # and, as `()` always did, a non-literal prefix and a file that does not parse (this arm DRIVES the bare call
-    # only). A file that lists it has those rows excused as well as its literals, a `None` with no such row left is
+    # and, as `()` always did, every other route to a None prefix (this arm DRIVES the bare call only; the
+    # routes are listed above PORTED_VERBATIM). A file that lists it has those rows excused as well as its literals, a `None` with no such row left is
     # STALE by name, and a file that does not list it still has a bare call refused (R2, planted above and again here).
     _nones = [k for k, (lits, _w) in PORTED_VERBATIM.items() if None in lits]
     _nb_ok, _nb_got = False, "no declaration lists None"
