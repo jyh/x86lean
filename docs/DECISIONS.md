@@ -31440,7 +31440,7 @@ per-lane outcome and each flag condition:
   xtest 46 · rdtsc 31 · incsspq 28 · xgetbv 16 · rdsspq 12 · rdseed/rdrand · xsave*/xrstor/fxsave/fxrstor · rdpkru/wrpkru):
   not user-level state this model defines; FMA4 and XOP (vfmaddsd 405 · vpperm 100 · vfnmaddsd 80 · vphaddwq 55 · …): AMD-only,
   no referee this campaign reaches (D435); rcpps/vrcpps/rsqrtps/vrsqrtps/rcpss (151): vendor-approximate, priced apart; the
-  AVX2 gathers (278) and the SSE4.2 string compares (212): new semantics, D438's (STATUS row 133); the rounding forms
+  AVX2 gathers (278) and the SSE4.2 string compares (212): new semantics, a later decision's (STATUS row 133); the rounding forms
   (roundsd · roundss · vroundpd · …, 37) and the rest under 16 each: later.
 - **The family, 459 over 27** (seat shelf `paris-d437-split.py.txt`, reading `paris-d437-split-reading.txt`):
   - **Part A, 156 over 7:** prefetcht1 64 · sfence 51 · pause 19 · minpd 10 · maxpd 5 · prefetcht2 4 · lfence 3. By column:
