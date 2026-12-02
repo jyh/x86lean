@@ -2542,6 +2542,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EXTRACTPS" }
   , { mnemonic := "vpsllvd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: each dword of SRC1 shifted left by its own dword count, read whole (above 31: zero); register forms only · x86isa refuses it (D437)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSLLVD" }
+  -- ⭐⭐ D438 — THE SSE4.2 STRING COMPARES at the imm8 values the corpus reads (F3 (A)), refereed by SILICON alone (set AM).
+  , { mnemonic := "pcmpistri", shapes := "x,x,i · x,m,i", note := "imm8 0x1a 0x3a 0x02 0x12 (bytes; equal any, equal each; any polarity): index to ECX, CF ZF SF OF, AF PF 0; m128 unaligned; other imm8 refused · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPISTRI" }
+  , { mnemonic := "pcmpestri", shapes := "x,x,i · x,m,i", note := "as pcmpistri with lengths |EAX|, |EDX| saturated at 16; imm8 0x00 read · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPESTRI" }
+  , { mnemonic := "pcmpistrm", shapes := "x,x,i", note := "as pcmpistri, the bit mask to XMM0 (YMM 255:128 kept); imm8 0x02 read · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPISTRM" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

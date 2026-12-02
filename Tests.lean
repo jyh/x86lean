@@ -58,6 +58,7 @@ import Tests.AnchorsCvt
 import Tests.AnchorsMmxMov
 import Tests.AnchorsResid
 import Tests.AnchorsResFp
+import Tests.AnchorsPcmp
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP
 import Tests.AnchorsVexSilQ

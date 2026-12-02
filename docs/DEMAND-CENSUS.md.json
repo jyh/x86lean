@@ -3,11 +3,12 @@
   "total": 5379923,
   "covered": 5379798,
   "pct": 99.99767654667177,
-  "silicon": 15,
-  "silicon_pct": 0.00027881439938824405,
+  "silicon": 21,
+  "silicon_pct": 0.00039034015914354164,
   "silicon_all": {
    "pmuludq": 8,
    "pinsrw": 3,
+   "pcmpestri": 6,
    "pextrw": 4
   },
   "vex": 0,
@@ -62,6 +63,7 @@
   "miss_all": {
    "pmuludq": 8,
    "pinsrw": 3,
+   "pcmpestri": 6,
    "pextrw": 4,
    "cpuid": 51,
    "xgetbv": 1,
@@ -69,8 +71,7 @@
    "rdrandl": 2,
    "rdseedl": 8,
    "rdsspq": 12,
-   "incsspq": 28,
-   "pcmpestri": 6
+   "incsspq": 28
   },
   "attribution": {
    "cells": {
@@ -145,10 +146,10 @@
    }
   },
   "covered_mem": 1680670,
-  "silicon_mem": 3,
+  "silicon_mem": 9,
   "vex_mem": 0,
   "covered_mem_modelled": 1680668,
-  "silicon_mem_modelled": 3,
+  "silicon_mem_modelled": 9,
   "vex_mem_modelled": 0,
   "class": "compiler"
  },
@@ -703,8 +704,8 @@
   "total": 603554,
   "covered": 560571,
   "pct": 92.87835057012298,
-  "silicon": 11270,
-  "silicon_pct": 1.867272853796015,
+  "silicon": 11476,
+  "silicon_pct": 1.9014040168733866,
   "silicon_all": {
    "pmaxub": 12,
    "pminub": 146,
@@ -732,7 +733,9 @@
    "vpshufb": 1,
    "palignr": 309,
    "movntps": 80,
+   "pcmpistri": 204,
    "pshufb": 6,
+   "pcmpistrm": 2,
    "pminud": 9,
    "vfnmadd231sd": 24,
    "vmulsd": 1141,
@@ -1098,7 +1101,9 @@
    "vpshufb": 1,
    "palignr": 309,
    "movntps": 80,
+   "pcmpistri": 204,
    "pshufb": 6,
+   "pcmpistrm": 2,
    "pminud": 9,
    "vfnmadd231sd": 24,
    "vmulsd": 1141,
@@ -1307,8 +1312,6 @@
    "kmovq": 114,
    "kortestq": 9,
    "kortestw": 6,
-   "pcmpistri": 204,
-   "pcmpistrm": 2,
    "wait": 24,
    "fnclex": 16,
    "fdivrs": 1,
@@ -2786,10 +2789,10 @@
    }
   },
   "covered_mem": 199552,
-  "silicon_mem": 4015,
+  "silicon_mem": 4084,
   "vex_mem": 4189,
   "covered_mem_modelled": 199502,
-  "silicon_mem_modelled": 4013,
+  "silicon_mem_modelled": 4082,
   "vex_mem_modelled": 4189,
   "class": "compiler"
  },

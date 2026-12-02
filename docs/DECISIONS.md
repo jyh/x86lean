@@ -31980,3 +31980,28 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
 - Step (b), the model, is next: `Op.pcmpstr` (F4), `pcmpstrRule` moved from the step-(a) draft verbatim, the anchor unit
   pinning set AM's 260 rows, `siliconTable` +3, the census (prediction 4's string-compare half: silicon +212, glibc 206 ·
   cc1 6; `silicon_mem` +75).
+
+### 11. STEP (b), THE STRING-COMPARE MODEL: GREEN AT THE FIRST BUILD; the census half HELD EXACTLY
+- **As built:** `PcmpKind` {istri, estri, istrm} and **two** constructors, `Op.pcmpstr` (register) and `Op.pcmpstrm`
+  (m128), where F4 said one: the model has no register-or-memory XMM operand, and every legacy SSE form here pairs a
+  register constructor with a memory one (`vbin`/`vbinm`). **Op +2, where prediction 5 said +1.** `pcmpImplicitLen`,
+  `pcmpExplicitLen`, `PcmpRes` and `pcmpstrRule` moved from step (a)'s draft VERBATIM; `pcmpstrStep` applies it (CF ZF SF OF
+  written, AF PF cleared, DF kept; ECX by a 32-bit write, or XMM0 with YMM 255:128 kept; no MXCSR effect); the m128 is read
+  with NO alignment test (§10). The constructors' sites: `Syntax` (memory operands, `lock`, the mnemonic) and
+  `Tests/Coverage.lean`'s memory-destination match, in the same commit.
+- **The pins:** `hwprobe/mk_pcmp_anchors.py` → `Tests/AnchorsPcmp.lean`, 10 theorems over all 260 set-AM rows (every output
+  the probe reads: YMM0-2 in all 256 bits, RCX, RAX, RDX, MXCSR, the flags, RIP); `--check` byte for byte and `--selftest`
+  (a planted RCX, a dropped row, a lost marker) wired into `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone, `saltbuild EXIT=0`, 0 tagged errors; then the full build with
+  `siliconTable` +3 and `silicon_rows_name_ast_mnemonics` +3, **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`,
+  122 jobs**, `Tests.AnchorsPcmp` in 5.8 s: **all 260 pins hold at the first build.** The census selftest names none of the
+  three mnemonics (checked before the rows, the control `vrcpps` found twice).
+- COVERAGE.md regenerated (+3 rows); README's processor-refereed count 473 → **476** (none `v`-spelled, so 375 stands);
+  `check_readme_snapshot` CLEAN (14 of 14).
+- **Prediction 4, the string-compare half: HELD EXACTLY.** silicon **+212** (glibc 206 · cc1 6), `silicon_mem` and
+  `silicon_mem_modelled` **+75** (glibc 69 · cc1 6), covered +0, total +0; the other moved fields are `silicon_all` and
+  `silicon_pct`. `--check` CLEAN, `--selftest` PASS (281), `p2_roster --check` CLEAN. **The re-rank: 65,544 → 65,332 =
+  2,240 + 63,092.**
+- `Tests.AnchorsPcmp` is a new metered unit, unregistered in `scripts/kernel_ceilings.txt` beside the 31 the stack already
+  carries; its registration rides K1 (desk AJX), as theirs does.
+- The string compares are COMPLETE on their referee (set AM). The gathers (STATUS-paris row 136) are next.

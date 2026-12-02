@@ -358,7 +358,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.hintop .mfence).mnemonic, (Op.vex (.vexbin .maxps .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexshiftv .srl .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div false .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .maxpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div true .x3 .x1 .x2)).mnemonic,
-      (Op.vextr true .d (.reg .rax) .x3 0).mnemonic, (Op.vex (.vexshiftv .sll .x3 .x1 .x2)).mnemonic]
+      (Op.vextr true .d (.reg .rax) .x3 0).mnemonic, (Op.vex (.vexshiftv .sll .x3 .x1 .x2)).mnemonic,
+      -- D438: the three string compares, in the table's order.
+      (Op.pcmpstr .istri 0x1a .x1 .x2).mnemonic, (Op.pcmpstr .estri 0 .x1 .x2).mnemonic,
+      (Op.pcmpstr .istrm 2 .x1 .x2).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1597,6 +1600,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vcmp .. | .vcmpm .. | .vcvtpk .. | .vcvtpkm .. | .mmovx .. => false
     -- ⭐ D437, in the same commit as the constructors: the fences, HADDPS and PTEST name no memory.
     | .hintop .. | .vhaddps .. | .ptest .. => false
+    -- ⭐ D438, in the same commit as the constructors: the string compare's m128 is a SOURCE.
+    | .pcmpstr .. | .pcmpstrm .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

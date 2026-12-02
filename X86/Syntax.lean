@@ -239,6 +239,16 @@ inductive HintKind where
 def HintKind.mnemonic : HintKind → String
   | .sfence => "sfence" | .lfence => "lfence" | .mfence => "mfence" | .pause => "pause"
 
+/-- ⭐ D438 F4 — WHICH SSE4.2 STRING COMPARE: PCMPISTRI (implicit lengths, the index to ECX), PCMPESTRI (EAX and EDX the
+lengths, the index to ECX), PCMPISTRM (implicit lengths, the bit mask to XMM0). -/
+inductive PcmpKind where
+  | istri | estri | istrm
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The mnemonic a disassembler prints. -/
+def PcmpKind.mnemonic : PcmpKind → String
+  | .istri => "pcmpistri" | .estri => "pcmpestri" | .istrm => "pcmpistrm"
+
 /-- Whether this mnemonic requires a 16-byte-aligned memory operand (SDM Vol. 2B,
 MOVDQA / MOVAPS: #GP(0) otherwise). ⚠️ DERIVED, never stored beside the kind. -/
 def VMovKind.aligned : VMovKind → Bool
@@ -2822,6 +2832,14 @@ inductive Op where
   /-- ⭐⭐ D437 F9 — PTEST `xmm1, xmm2` (66 0F 38 17 /r, mod = 11): `ZF = (src AND dst) == 0`, `CF = (src AND NOT dst) ==
   0`, AF OF PF SF cleared; no register is written.  Register-only (the corpus's one shape); set AK1 referees it. -/
   | ptest (dst src : XmmReg)
+  /-- ⭐⭐ D438 F4 — PCMPISTRI / PCMPESTRI / PCMPISTRM `xmm1, xmm2, imm8` (66 0F 3A 63 / 61 / 62 /r ib, mod = 11): D438
+  F3 (A)'s demanded rule (`pcmpstrRule`) of `a` (the first operand) and `b`; the index to ECX (zero-extended) or the bit
+  mask to XMM0 (YMM 255:128 kept); CF ZF SF OF written, AF PF cleared. An imm8 outside the subset halts `.unimplemented`.
+  Set AM referees it (x86isa refuses every form, D438 §1). -/
+  | pcmpstr (k : PcmpKind) (imm : BitVec 8) (a b : XmmReg)
+  /-- D438 F4 — the same with an m128 second operand, which carries NO alignment rule (set AM: the unaligned m128 executes
+  on both vendors, D438 §10). -/
+  | pcmpstrm (k : PcmpKind) (imm : BitVec 8) (a : XmmReg) (ea : Ea)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
   shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
@@ -3483,6 +3501,9 @@ def opOperands : Op → List Operand
   | .vcmp .. | .vcvtpk .. | .mmovx .. => []
   -- D437: the fences, HADDPS and PTEST name no memory (all register-only or operand-less).
   | .hintop .. | .vhaddps .. | .ptest .. => []
+  -- D438: the string compare's m128 names its address.
+  | .pcmpstr .. => []
+  | .pcmpstrm _ _ _ ea => [.mem ea]
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
@@ -3687,6 +3708,8 @@ def Op.anyLocked : Op → Bool
   | .vparithm _ _ _ ea => ea.lock
   | .vcmp .. | .vcvtpk .. | .mmovx .. => false
   | .hintop .. | .vhaddps .. | .ptest .. => false
+  | .pcmpstr .. => false
+  | .pcmpstrm _ _ _ ea => ea.lock
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
@@ -3964,6 +3987,7 @@ def Op.mnemonic : Op → String
   | .hintop k => k.mnemonic
   | .vhaddps .. => "haddps"
   | .ptest .. => "ptest"
+  | .pcmpstr k .. | .pcmpstrm k .. => k.mnemonic
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"

@@ -1288,6 +1288,63 @@ def vmovhlApply (d : VHalf) (s1 s2 : BitVec 128) : BitVec 128 :=
 def ptestFlags (z c : Bool) (f : Flags) : Flags :=
   { f with zf := z, cf := c, af := false, of := false, pf := false, sf := false }
 
+/-- ⭐ D438 F3 (A), moved VERBATIM from step (a)'s draft (D438 §8). An implicit length (`pcmpistr*`): the index of the first zero byte, 16 when there is none. -/
+def pcmpImplicitLen (x : BitVec 128) : Nat :=
+  ((List.range 16).find? fun i => (x >>> (8 * i)).setWidth 8 == 0).getD 16
+
+/-- An explicit length (`pcmpestr*`): |EAX| or |EDX| (|RAX|, |RDX| under REX.W), saturated at 16 bytes. -/
+def pcmpExplicitLen (r : BitVec 64) (w : Bool) : Nat :=
+  let v : Int := if w then r.toInt else (r.setWidth 32).toInt
+  min 16 v.natAbs
+
+/-- The result of one string compare: IntRes2, the least-significant index (16 when none) and CF ZF SF OF. -/
+structure PcmpRes where
+  res : BitVec 16
+  idx : Nat
+  cf : Bool
+  zf : Bool
+  sf : Bool
+  of : Bool
+
+/-- ⭐ D438 F3 (A) — THE DEMANDED STRING-COMPARE RULE (SDM Vol. 2 PCMPxSTRx, §4.1's imm8): byte formats (imm8 1:0 = 0
+or 2), `equal any` (3:2 = 0) and `equal each` (3:2 = 2), every polarity (5:4), the least-significant index and the
+bit-mask output (6 = 0). `a` is the first operand (the register), `b` the second (register or m128); IntRes1 is indexed by
+`b`'s element. `none` for every other imm8: no instance in the corpus reads one (D438 §0). -/
+def pcmpstrRule (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) : Option PcmpRes :=
+  let fmt := imm.toNat % 4
+  let agg := imm.toNat / 4 % 4
+  let pol := imm.toNat / 16 % 4
+  let out := imm.toNat / 64 % 2
+  if !(fmt == 0 || fmt == 2) || !(agg == 0 || agg == 2) || out != 0 then none else
+  let byte (x : BitVec 128) (i : Nat) : BitVec 8 := (x >>> (8 * i)).setWidth 8
+  let hit (j : Nat) : Bool :=
+    if agg == 0 then j < lb && (List.range la).any fun i => byte a i == byte b j
+    else
+      let va := decide (j < la)
+      let vb := decide (j < lb)
+      if va && vb then byte a j == byte b j else (!va && !vb)
+  let r1 : BitVec 16 :=
+    (List.range 16).foldl (fun acc j => if hit j then acc ||| ((1 : BitVec 16) <<< j) else acc) 0
+  let r2 : BitVec 16 :=
+    if pol == 1 then ~~~r1
+    else if pol == 3 then r1 ^^^ (((1 : BitVec 16) <<< lb) - 1)
+    else r1
+  let idx := ((List.range 16).find? fun j => r2.getLsbD j).getD 16
+  some { res := r2, idx := idx, cf := r2 != 0, zf := decide (lb < 16), sf := decide (la < 16), of := r2.getLsbD 0 }
+
+/-- ⭐ D438 F4 — ONE STRING COMPARE's effect on the state: the lengths (implicit, or EAX and EDX at PCMPESTRI), the rule,
+CF ZF SF OF written and AF PF cleared (DF kept), then the index to ECX (a 32-bit write: RCX's upper half cleared) or the bit
+mask to XMM0. An imm8 outside D438 F3 (A)'s subset halts, naming it. No MXCSR effect: the comparisons are integer. -/
+def pcmpstrStep (k : PcmpKind) (imm : BitVec 8) (a b : BitVec 128) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let (la, lb) := if k == .estri then (pcmpExplicitLen (s.getReg .q .rax) false, pcmpExplicitLen (s.getReg .q .rdx) false)
+    else (pcmpImplicitLen a, pcmpImplicitLen b)
+  match pcmpstrRule imm a b la lb with
+  | none => s.halt (.unimplemented s!"{k.mnemonic} imm8 {imm.toNat}: outside D438 F3 (A)'s demanded subset")
+  | some r =>
+    let s := s.setFlags { s.flags with cf := r.cf, zf := r.zf, sf := r.sf, of := r.of, af := false, pf := false }
+    if k == .istrm then (s.setXmm .x0 (r.res.setWidth 128)).setRip nr
+    else (s.setReg .d .rcx (BitVec.ofNat 64 r.idx)).setRip nr
+
 /-- ⭐ D437 F11 — VPSRAVD / VPSRLVD / VPSLLVD on 128 bits: dword `i` of `a` shifted by the WHOLE dword `i` of `c`
 (`vshiftLane` at 32, whose guard gives 0, or the sign fill for `sra`, above 31). -/
 def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
@@ -2560,6 +2617,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       let d := s.getXmm dst
       let x := s.getXmm src
       (s.setFlags (ptestFlags ((x &&& d) == 0) ((x &&& ~~~d) == 0) s.flags)).setRip nr
+  -- ⭐⭐ D438 F4: the string compares, through `pcmpstrStep`; the m128 carries NO alignment rule (D438 §10).
+  | .pcmpstr k imm a b => pcmpstrStep k imm (s.getXmm a) (s.getXmm b) s nr
+  | .pcmpstrm k imm a ea => pcmpstrStep k imm (s.getXmm a) (s.readMem128 (ea.addr s nr)) s nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs

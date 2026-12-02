@@ -174,6 +174,8 @@ if python3 hwprobe/mk_resid_anchors.py --check >/dev/null 2>&1; then printf "  o
 else printf "  ⛔ FAIL hwprobe/mk_resid_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_resfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resfp_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_resfp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_pcmp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_pcmp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_pcmp_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

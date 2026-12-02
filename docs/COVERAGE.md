@@ -776,6 +776,9 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vdivpd` | x,x,x · y,y,y — VEX.128 (YMM 255:128 zeroed) and VEX.256: DIVSD's lane rule under MXCSR.RC (ZE before DE), LANE-OR over both halves; register forms only · x86isa refuses it (D437) | T-exact | XED (trusted) | — | Vol. 2A DIVPD |
 | `extractps` | m,x,i · r,x,i — the dword at imm8 1:0 (7:2 ignored), four bytes to m32 (no alignment) or r32 zero-extended; PEXTRD's bits · x86isa refuses it (D437) | T-exact | XED (trusted) | — | Vol. 2A EXTRACTPS |
 | `vpsllvd` | x,x,x · y,y,y — VEX.128 (YMM 255:128 zeroed) and VEX.256: each dword of SRC1 shifted left by its own dword count, read whole (above 31: zero); register forms only · x86isa refuses it (D437) | T-exact | XED (trusted) | — | Vol. 2C VPSLLVD |
+| `pcmpistri` | x,x,i · x,m,i — imm8 0x1a 0x3a 0x02 0x12 (bytes; equal any, equal each; any polarity): index to ECX, CF ZF SF OF, AF PF 0; m128 unaligned; other imm8 refused · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPISTRI |
+| `pcmpestri` | x,x,i · x,m,i — as pcmpistri with lengths |EAX|, |EDX| saturated at 16; imm8 0x00 read · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPESTRI |
+| `pcmpistrm` | x,x,i — as pcmpistri, the bit mask to XMM0 (YMM 255:128 kept); imm8 0x02 read · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPISTRM |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
