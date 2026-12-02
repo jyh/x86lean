@@ -88,6 +88,9 @@ def selftest():
         ("Instructions: mnemonics", "README.md", "", ""),
         ("Instructions: vectors",   "README.md", "", ""),
         ("XMM-operand mnemonics",   "README.md", "", ""),
+        ("Processor-refereed mnemonics", "README.md", "", ""),
+        ("Processor-refereed: `v` spellings", "README.md", "", ""),
+        ("Processor-refereed: `v` denominator", "README.md", "", ""),
         ("SOURCE: coverage table", "docs/COVERAGE.md",
          "differentially tested forms", "differentially tested forms "),
     ]
@@ -121,6 +124,12 @@ def selftest():
                 body = re.sub(r'(mnemonics in )(\d+)( differentially)', r'\g<1>7\g<3>', body, count=1)
             elif label == "XMM-operand mnemonics":
                 body = re.sub(r'(\d+)( of those\s+mnemonics take)', r'7\g<2>', body, count=1)
+            elif label == "Processor-refereed mnemonics":
+                body = re.sub(r'(\d+)( more mnemonics are implemented that ACL2)', r'7\g<2>', body, count=1)
+            elif label == "Processor-refereed: `v` spellings":
+                body = re.sub(r'(\d+)( of the\s+\d+ are vector forms spelled)', r'7\g<2>', body, count=1)
+            elif label == "Processor-refereed: `v` denominator":
+                body = re.sub(r'( of the\s+)(\d+)( are vector forms spelled)', r'\g<1>7\g<3>', body, count=1)
             else:
                 # mutate the GENERATED side instead: the gate must notice.
                 body = re.sub(r'(covering \*\*)(\d+)', r'\g<1>1', body, count=1)
@@ -260,6 +269,27 @@ if cov_xmm == 0:
     die("⛔ docs/COVERAGE.md yielded ZERO rows with an `x` operand. The table's "
         "shape column moved or the parse is broken; zero is not a count.", 2)
 
+# ⭐ 2026-12-01 (D432 §13, STATUS-paris row 124): THE PROCESSOR-REFEREED COUNT HAD NO READER EITHER. The paragraph
+# read "30 more mnemonics are implemented that ACL2 x86isa refuses to execute" and listed them as if exhaustive, while
+# COVERAGE's processor-refereed section held 230 rows: the number was written at D338 and the table grew by 200 rows
+# with nothing re-reading it. Two numbers are read now, both DERIVED from that section alone (up to the next `## `):
+# its row count, one mnemonic per row (a duplicate refuses, since the claim is a count of mnemonics), and how many of
+# them are spelled with a leading `v`. The rule is the SPELLING: mulx, andn, pdep and pext are VEX-encoded and are
+# not counted, because they are GPR instructions with no `v` form.
+sil_names = [l.split("|")[1].strip().strip("`") for l in cov.split(SIL_HEAD)[1].split("\n## ")[0].splitlines()
+             if l.startswith("| `")]
+if not sil_names:
+    die("⛔ docs/COVERAGE.md's processor-refereed section yielded ZERO rows. Zero is not a count.", 2)
+if len(set(sil_names)) != len(sil_names):
+    die("⛔ docs/COVERAGE.md's processor-refereed section names a mnemonic twice, and the README counts MNEMONICS: "
+        "say which count the paragraph means before this gate reads it.", 2)
+cov_sil, cov_sil_v = len(sil_names), sum(1 for n in sil_names if n.startswith("v"))
+pm_ = re.search(r'(\d+) more mnemonics are implemented that ACL2 x86isa', readme)
+pv_ = re.search(r'(\d+) of the\s+(\d+) are vector forms spelled', readme)
+if not (pm_ and pv_):
+    die("⛔ could not find the README's processor-refereed paragraph (`N more mnemonics are implemented that ACL2 "
+        "x86isa` and `N of the N are vector forms spelled`). A missing subject is not a pass.", 2)
+
 # ⭐ 2026-10-26 (paper's routed gap, STATUS row 29): THE VALIDATION BULLET'S CASE COUNT HAD NO READER.
 # `claimed_forms.py` declared it "owned by check_readme_snapshot.py" and this script read only the status
 # block's `N cases`, so `72068` survived in the bullet from P2 batch 9 until paper restored it by hand (#134).
@@ -273,6 +303,9 @@ claims = {
     "Instructions: mnemonics": (int(im.group(1)), cov_mnem, "docs/COVERAGE.md"),
     "Instructions: vectors":   (int(im.group(2)), cov_vecs, "docs/COVERAGE.md"),
     "XMM-operand mnemonics":   (int(xm.group(1)), cov_xmm,  "docs/COVERAGE.md rows with an `x` shape"),
+    "Processor-refereed mnemonics": (int(pm_.group(1)), cov_sil, "docs/COVERAGE.md's processor-refereed section"),
+    "Processor-refereed: `v` spellings": (int(pv_.group(1)), cov_sil_v, "that section's rows spelled with a leading v"),
+    "Processor-refereed: `v` denominator": (int(pv_.group(2)), cov_sil, "docs/COVERAGE.md's processor-refereed section"),
     "P1 batches landed": (int(rm.group(1)), n_p1, "docs/DIFFERENTIAL-P1-BATCH<N>.md count"),
     "P2 batches landed": (int(rm.group(2)), n_p2, "docs/DIFFERENTIAL-P2-BATCH<N>.md count"),
     "forms covered":   (int(fm.group(1)), cov_forms,  "docs/COVERAGE.md"),

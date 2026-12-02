@@ -90,21 +90,19 @@ declaration in CI.
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
-- **Refereed by a processor, not differentially (D330, D334, D335, D336, D338).**
-  30 more mnemonics are implemented that ACL2 x86isa refuses to execute, so no
-  differential vector can exist for them: `mulx`, the BMI group and `movnti`;
-  six SSSE3/SSE4.1 legacy-SSE shuffle, align, insert and extract mnemonics —
-  `pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`; eleven SSE-legacy
-  packed-integer arithmetic mnemonics at both xmm shapes —
-  `pmaddwd` `pmaddubsw` `pmullw` `pmulhrsw` `pmuludq` `paddsw` `psubusw`
-  `psubusb` `pmaxsw` `psadbw` `packssdw` (two of them SSSE3); and the three
-  SHA-NI SHA-256 mnemonics at both xmm shapes — `sha256msg1` `sha256msg2`
-  `sha256rnds2` (its implicit `%xmm0` included), whose rows also carry FIPS
-  180-4's "abc" block computed by a textbook SHA-256. Each is checked by
-  `hwprobe/` — rows derived from the SDM's rules, run on hosted x86-64 runners'
+- **Refereed by a processor, not differentially (D330 onward).**
+  234 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  stalls on, so no differential vector can exist for them. They began with
+  `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
+  and extract mnemonics; the legacy packed-integer arithmetic; and the three
+  SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
+  computed by a textbook SHA-256. 147 of the 234 are vector forms spelled
+  with a leading `v` (VEX.128 or VEX.256). Each is checked by `hwprobe/` —
+  rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
-  above; `docs/COVERAGE.md` lists them in their own table.
+  above; `docs/COVERAGE.md` lists every one in its own table, and both counts
+  here are read from it by `scripts/check_readme_snapshot.py`.
 
 ### What it does not cover — yet
 

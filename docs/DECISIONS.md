@@ -30099,3 +30099,16 @@ Value: 265 instructions for one kind and two widened constructors.
   - `demand_census --selftest`: 7 arms. Its fixtures name mnemonics as unmapped (`vpshufd`, `vpermq`, `phaddw`, …)
     that stack batches have since implemented. Master passes it.
   - Since `census_redprobe`'s control is that selftest, it cannot report green either.
+
+### 11. THE README'S PROCESSOR-REFEREED COUNT, GATED (STATUS-paris row 124, found at D432 §13)
+- The paragraph read "30 more mnemonics are implemented that ACL2 x86isa refuses to execute" and enumerated them as if
+  exhaustive. COVERAGE's processor-refereed section held 230 rows at D432's record, and holds 234 after D433. Nothing
+  read the figure: it was written at D338, and the table grew by 200 rows.
+- `check_readme_snapshot.py` now reads two numbers from that section alone (up to the next `## `). One is its row count,
+  one mnemonic per row, and a duplicate refuses. The other is how many of those rows are spelled with a leading `v`,
+  147. The rule is the spelling: mulx, andn, pdep and pext are VEX-encoded GPR instructions with no `v` form.
+- Red first: the new paragraph carrying the old 30 read rc 1 on both claims that use it, "README says 30, … section
+  says 234". With the true figures the gate is CLEAN at 14 numbers. Its `--selftest` mutates each of the three new
+  claims and catches each (rc 1). The old paragraph, with no such sentence, is refused as a missing subject (rc 2).
+- The paragraph no longer enumerates. It names the first families, states the `v` share and points at the table,
+  which is the complete list.
