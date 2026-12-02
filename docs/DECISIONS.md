@@ -32116,7 +32116,7 @@ row or vector for it exists anywhere in the model; `vpermq` is modelled (D424).*
   `|used| + |merged-in| == len(ledger)` and no unexplained row, and PRINTS the merged-in rows. A callable surface, so the
   selftest drives it.
 - **At the stack tip: 94 used exactly once + 2 merged in (`9ef34fd4e`, `390b466ed`) + 0 unexplained.** The two are
-  master's landing rows that came in through `d8b55ed`'s second parent.
+  master's landing rows that came in through merge `077a926`'s second parent, `d8b55ed`. *(⛔ Until D442 this read "through `d8b55ed`'s second parent": `d8b55ed` has ONE parent (evidence's read, LOW 2).*
 
 ### 3. BOTH WAYS, ON THE REAL HISTORY (`kernel_drift.py --selftest`, 124 arms, CLEAN)
 - **Control:** HEAD's first-parent chain has a merge whose second parent is off the chain (here `d8b55ed`), so the
@@ -32403,3 +32403,56 @@ form per demanded (mnemonic, shape, imm8 class):
 - **Left in D441: (b4), the DIFFERENTIAL half (4):** `sqrtps` 2 (the AST's `vsqrtps`, no row, no vector), `sqrtpd` 1 (a new
   constructor), `vpcmpeqq` at ymm 1 (a new `cmpeqq` kind): vectors, roster rows, the ACL2 differential record, the census
   (covered +3, `vpcmpeqq` in its class at ymm); then the re-rank reaches D441's 64,956 = 1,864 + 63,092.
+
+## D442 — STATUS-paris row 139 and evidence's non-author read of D439: a MERGED-IN row must be USED ON MASTER'S OWN WALK (the read's MED 1, its cure (ii)); `--gap` on a branch CUTS its window at the newest commit of HEAD's first-parent chain on master's and NAMES the branch's own `.lean` steps (D439 §5's REC (B), with the read's two conditions)
+
+### 1. THE READ (evidence, 321st head, at `fbd0df6`; fleet bus @121,494,486; its scripts and outputs are kept off this repo)
+- **Reproduced:** `--selftest` 124 of 124; the partition at the tip 94 + 2 + 0; each D439 mutant reds exactly its one arm.
+- **MED 1, the answer to D439's question is YES.** At master, 5 of 97 rows have a base OFF master's first-parent chain
+  (`e3428b4db`, `53f638ca9`, `847c23eaf`, `390b466ed`, `5d7e2b121`): master's own rows recorded on a topic branch, reaching
+  master through a merge's second parent, and USED there only because they SLIDE. Unslid (the head digest zeroed), each read
+  MERGED IN with D439's arm GREEN; the pre-D439 rule was red. D439 §4's "no writer here produces one" is true when the row is
+  written and false after the merge.
+- **LOW 1:** the "backwards" arm could not fail at the tip: the old rule was already red there before the plant.
+- **LOW 2 (text):** §2's "through `d8b55ed`'s second parent" — `d8b55ed` has ONE parent; the merge is `077a926`, whose second
+  parent is `d8b55ed`. Measured (`git log --format=%p`): `d8b55ed` → `796a47f`; `077a926` → `5426452 d8b55ed`. Annotated where
+  it stands.
+- **NOTE 1:** the merged-in plant did not assert that its base is new to the ledger.
+- **Step 10:** REC (B), on two conditions: (1) cut at the newest commit of HEAD's first-parent chain on MASTER'S first-parent
+  chain (`bb6ae6b` at the tip), never the merge-base (`d8b55ed`, OFF the tip's chain); (2) NO cut when HEAD or HEAD^1 is on
+  master's chain (`refs/pull/N/merge`, whose HEAD^1 is master's tip, would otherwise NAME the PR's own step instead of gating it).
+
+### 2. THE RULES (`scripts/kernel_drift.py`)
+- **`ledger_partition(…, master_used=)`**: a row is MERGED IN only when its base is an ancestor of HEAD off HEAD's
+  first-parent chain AND it is USED on master's own walk (`used_on(ledger, master_ref())`, for the SAME ledger); otherwise
+  UNEXPLAINED. At master itself a merged-in row is by definition not used, so this is the old strictness there: the read's
+  cure (i) is a special case of (ii). `master_ref()` is `origin/master`, else `master` (CI's kernel-delta checkout is
+  `fetch-depth: 0`); `master_used=None` is D439's rule, kept only to compute that set.
+- **`branch_cut(head_chain, parent1, master_chain)`** (pure) and **`split_at_cut`**: `--gap` prints the window it used. On a
+  branch the `.lean` steps after the cut are NAMED ("the branch's own, priced at its landing") and the ratchet judges the
+  rest; master, a PR's merge ref, and a history sharing no commit with master's chain keep the FULL window.
+- **The cost, measured:** on yukon under a load average of 62-113 (another seat's build holding the lock), one `gap(HEAD)` took
+  74.8 s and one master walk 53.6 s. The selftest grew by three walks (master's used set; the unslid plant's walk and its
+  master walk): 485 s on yukon at that load. CI ran the whole selftest in 63 s at `fbd0df6`; its new time is read at the
+  next dispatch.
+
+### 3. BOTH WAYS (`kernel_drift.py --selftest`: 139 arms, 139 green, rc 0)
+- **The partition at the tip, by D442's rule:** 94 used + 2 merged in (`9ef34fd4e`, `390b466ed`, both USED on master's walk:
+  the arm reads them MERGED IN under D442's rule; the read names their steps on master, → `86b718e43` and → `878775fff`) + 0 unexplained.
+- **D439's plant** (a row at a merge's second parent, `d8b55ed`, CONTROL: no row of the real ledger) is MERGED IN under D439's
+  rule and UNEXPLAINED under D442's: no walk of master uses it.
+- **LOW 1, repaired:** on the 94 USED rows alone the pre-D439 rule is GREEN (a CONTROL arm), and the plant reddens it.
+- **MED 1, on a real row:** `e3428b4db` is USED by sliding from a base off HEAD's chain (CONTROL: such a row exists).
+  Unslid, it reads MERGED IN under D439's rule (the hole, driven backwards) and UNEXPLAINED under D442's.
+- **`branch_cut`, five fixtures:** master itself → no cut; a PR merge ref (HEAD^1 = master's tip) → no cut; a branch → the
+  newest commit on master's chain; a branch that merged master later → the same commit, never one off HEAD's chain; no
+  shared commit → no cut. **`split_at_cut`:** the step ENDING at the cut stays gated, the steps after it are named; with no
+  cut everything is gated. **At the real HEAD:** gated + named is the whole `.lean` bucket, and the cut lies on both chains.
+
+### 4. `--gap` AT THE STACK TIP (`6ac0386`, rc 0)
+- `CUT at bb6ae6b93` (the read's commit); **0 `.lean` steps gated, 49 NAMED** (the read's 46 at `fbd0df6`, plus three since);
+  `✅ drift gap: 0 unrecorded .lean step(s), exactly the ceiling`. CI's step 10 on a stack dispatch is therefore green by the
+  rule, not by construction red; a 47th unrecorded step BEFORE the cut would red it.
+- ⚠️ **What D442 does not cover:** a step after the cut is not gated here; it is priced by the landing ritual (`--record`)
+  when the branch lands, and master's own `--gap` gates it then. A profiler-only step is not gated by `--gap` at all (the read's
+  note; unchanged).

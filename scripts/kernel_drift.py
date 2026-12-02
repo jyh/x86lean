@@ -908,9 +908,16 @@ def gap(ledger, head="HEAD", repo=ROOT, slid=None):
 #   MERGED-IN   its base is an ancestor of `head` that is NOT on head's first-parent chain — a row recorded on another line
 #               of history, pricing no step of this one; NAMED by the arm, never counted against it;
 #   UNEXPLAINED anything else (a base `head` cannot reach, a base on the chain that starts no recorded step): RED.
-def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT):
+# ⛔ D442 (evidence's non-author read of D439, MED 1): MERGED-IN WAS TOO WIDE. A row MASTER records on a topic branch
+# reaches master through a merge's second parent, so its base is off master's first-parent chain and it is USED there only
+# because it SLIDES (D372). Unslid (a lost or wrong reading digest), it read MERGED IN with the arm GREEN — at master and on
+# every branch — where the pre-D439 rule had been red. ⇒ a MERGED-IN row must also be USED ON MASTER'S OWN WALK
+# (`master_used`, from `used_on(ledger, master_ref())`, for the SAME ledger); anything else is UNEXPLAINED. At master itself
+# this is the old strictness (a merged-in row is by definition not used there), so evidence's cure (i) is a special case.
+def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, master_used=None):
     """(used, merged_in, unexplained) — the ledger's bases, each in exactly one class (above). `steps`, `buckets` and
-    `slid` are `gap()`'s, for the same `ledger` and `head`."""
+    `slid` are `gap()`'s, for the same `ledger` and `head`. `master_used` (D442): when given, a merged-in row must be in
+    it; `None` is D439's rule and is used only to COMPUTE that set on master's own walk."""
     missing = {b for v in buckets.values() for b, _ in v}
     by_target = {b: rb for rb, b, _h in slid}
     used = set()
@@ -923,8 +930,54 @@ def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT):
         if k in used:
             continue
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", k, head], cwd=repo, capture_output=True).returncode
-        (merged if (k not in chain and anc == 0) else other).append(k)
+        (merged if (k not in chain and anc == 0 and (master_used is None or k in master_used)) else other).append(k)
     return used, merged, other
+
+
+def master_ref(repo=ROOT):
+    """D442: the ref master's walk is read at — `origin/master` where it resolves (CI's `fetch-depth: 0` checkout, a seat's
+    clone), else `master`; None when neither does (the caller says so: it cannot partition by master's walk)."""
+    for r in ("origin/master", "master"):
+        if subprocess.run(["git", "rev-parse", "--verify", "-q", r + "^{commit}"], cwd=repo,
+                          capture_output=True).returncode == 0:
+            return r
+    return None
+
+
+def used_on(ledger, ref, repo=ROOT):
+    """D442: the ledger bases USED on `ref`'s own first-parent walk (`gap()` and D439's partition at `ref`)."""
+    slid = []
+    _a, steps, buckets = gap(ledger, ref, repo=repo, slid=slid)
+    return ledger_partition(ledger, steps, buckets, slid, head=ref, repo=repo)[0]
+
+
+# ⭐ D442 (STATUS-paris row 139; D439 §5's REC (B) with evidence's two conditions): `--gap` on a BRANCH. The branch's own
+# `.lean` steps are unrecorded until its landing ritual prices them, so the full window is RED BY CONSTRUCTION on any branch
+# that touches Lean (46 at the stack tip, 12-02) — and a red by construction hides a 47th step. The window is CUT, and the
+# steps after the cut are NAMED, not gated:
+#   (1) the cut is the NEWEST commit of HEAD's first-parent chain that is on MASTER's first-parent chain — never the
+#       merge-base, which can be off HEAD's chain (d8b55ed at the tip) and would leave master's own steps in the named half;
+#   (2) NO cut when HEAD or HEAD^1 is on master's chain: master itself, and a PR's `refs/pull/N/merge` (HEAD^1 = master's
+#       tip), whose own step must stay GATED, not named.
+def branch_cut(head_chain, parent1, master_chain):
+    """The cut commit, or None for the full window. `head_chain` is HEAD's first-parent chain, newest first; `parent1`
+    HEAD^1 (None for a root); `master_chain` master's first-parent chain. Pure, so its arms need no history."""
+    ms = set(master_chain)
+    if not head_chain or head_chain[0] in ms or (parent1 is not None and parent1 in ms):
+        return None
+    return next((c for c in head_chain if c in ms), None)
+
+
+def split_at_cut(lean_steps, head_chain, cut):
+    """(gated, named) — `lean_steps` [(base, head)] split at `cut`: a step whose head is NEWER than the cut on HEAD's
+    first-parent chain is the branch's own (named); every other step stays gated. `cut` None gates everything."""
+    if cut is None:
+        return list(lean_steps), []
+    pos = {c: i for i, c in enumerate(head_chain)}
+    k = pos[cut]
+    gated = [(b, h) for b, h in lean_steps if pos.get(h, k) >= k]
+    named = [(b, h) for b, h in lean_steps if pos.get(h, k) < k]
+    return gated, named
 
 
 # ⛔ A CALLABLE SURFACE, DELIBERATELY. D162 (this same session) found a gate that
@@ -1530,7 +1583,12 @@ def selftest():
     # read. [[feedback-a-gate-is-not-exempt-from-its-own-defect]]
     # ⭐ D439: the rows are PARTITIONED (`ledger_partition`), so a row merged in from another line of history is NAMED,
     # while every row of this walk is still used exactly once and an unexplained row is still red.
-    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid)
+    # ⭐ D442: a merged-in row must be USED ON MASTER'S OWN WALK, read for the same ledger.
+    mref = master_ref()
+    ok(mref is not None, "CONTROL — master's walk is readable (origin/master or master resolves), so D442's rule has a "
+                         "subject; a clone without it cannot partition by master's walk")
+    m_used = used_on(real, mref) if mref else set()
+    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid, master_used=m_used)
     ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(p_used)
        and len(p_used) + len(p_merged) == len(real) and not p_other,
        f"the {len(g_buckets)} buckets PARTITION the unrecorded steps — "
@@ -1551,15 +1609,71 @@ def selftest():
     ok(p2 is not None, "CONTROL — HEAD's first-parent chain has a merge whose second parent is off the chain, so the "
                        "merged-in plant below exists (a linear history would leave it nothing to test)")
     if p2 is not None:
+        # ⭐ D442 NOTE 1 (evidence): the plant must be NEW, or the arms below test a row the ledger already had.
+        ok(p2 not in real, f"CONTROL — the plant's base {p2[:9]} is no row of the real ledger")
         lp = dict(real)
         lp[p2] = _row(p2, fp[0], {"M": 1.0}, source="gate")
         u2, m2, o2 = ledger_partition(lp, g_steps, g_buckets, g_slid)
         ok(p2 in m2 and not (set(o2) - set(p_other)) and len(u2) == len(p_used),
-           f"a row whose base is a merge's second parent ({p2[:9]}) is MERGED IN — named, never counted, and the "
-           f"used rows do not move", plant="merged-in row")
-        ok(n_recorded != len(lp),
-           "…and THAT row reddens the PRE-D439 rule (`n_recorded == len(ledger)`): the plant creates the condition "
+           f"D439's rule: a row whose base is a merge's second parent ({p2[:9]}) is MERGED IN — named, never counted, "
+           f"and the used rows do not move", plant="merged-in row")
+        # the plant carries no reading digests, so it slides nowhere on master's walk either: `m_used` is its ledger's.
+        _u, m2b, o2b = ledger_partition(lp, g_steps, g_buckets, g_slid, master_used=m_used)
+        ok(p2 in o2b and p2 not in m2b,
+           "…and under D442 the SAME row is UNEXPLAINED: no walk of master uses it, so nothing prices it",
+           plant="merged-in row unused on master")
+        # ⭐ D442 LOW 1 (evidence): the backwards arm could not fail at a tip where the old rule is already red. Drive it
+        # on the USED rows alone: green there first, then red with the plant.
+        lu = {k: real[k] for k in p_used}
+        ok(n_recorded == len(lu), f"CONTROL — on the {len(lu)} USED rows alone the PRE-D439 rule is GREEN, so its red "
+                                  f"below is the plant's")
+        lu[p2] = lp[p2]
+        ok(n_recorded != len(lu),
+           "…and THE PLANT reddens the PRE-D439 rule (`n_recorded == len(ledger)`): the plant creates the condition "
            "the old arm failed on, so the arm above is about it", plant="old rule (backwards)")
+    # ⭐⭐ D442 MED 1 — THE HOLE, BOTH WAYS, ON A REAL ROW. A row USED only because it SLIDES, whose base is off HEAD's
+    # chain (master's own row recorded on a topic branch), loses its head digest: it can no longer slide, so it prices
+    # nothing. D439's rule names it MERGED IN (green); D442's reads it UNEXPLAINED (red).
+    k_slide = next((rb for rb, _b, _h in g_slid if rb in p_used and rb not in fps), None)
+    ok(k_slide is not None, "CONTROL — a real row is USED by SLIDING from a base off HEAD's first-parent chain (the "
+                            "shape D442 is about), so the plant below has a subject")
+    if k_slide is not None and mref:
+        lz = dict(real)
+        lz[k_slide] = dict(real[k_slide], head_reading=None)
+        z_slid = []
+        _za, z_steps, z_buckets = gap(lz, "HEAD", slid=z_slid)
+        _u, mz_old, oz_old = ledger_partition(lz, z_steps, z_buckets, z_slid)
+        ok(k_slide in mz_old, f"the row {k_slide[:9]} UNSLID reads MERGED IN under D439's rule — the hole evidence found",
+           plant="unslid row, D439 (backwards)")
+        _u, mz, oz = ledger_partition(lz, z_steps, z_buckets, z_slid, master_used=used_on(lz, mref))
+        ok(k_slide in oz and k_slide not in mz,
+           f"…and UNEXPLAINED under D442's: master's walk no longer uses it either, so the partition reddens",
+           plant="unslid row")
+    # ⭐ D442 (row 139) — `branch_cut` and `split_at_cut`, pure, on fixtures: master m1←m2←m3; a branch forked at m2.
+    _m = ["m3", "m2", "m1"]
+    ok(branch_cut(["m3", "m2", "m1"], "m2", _m) is None, "master itself: NO cut, the full window is gated")
+    ok(branch_cut(["pr", "m3", "m2"], "m3", _m) is None,
+       "a PR's merge ref (HEAD^1 = master's tip): NO cut, so the PR's own step stays GATED (evidence's condition 2)")
+    ok(branch_cut(["h3", "h2", "h1", "m2", "m1"], "h2", _m) == "m2",
+       "a branch: the cut is the newest commit of HEAD's first-parent chain on master's (evidence's condition 1)")
+    ok(branch_cut(["h3", "mg", "h1", "m2", "m1"], "mg", _m) == "m2",
+       "a branch that MERGED master later (mg, its second parent master's): still m2, never a commit off HEAD's chain")
+    ok(branch_cut(["x2", "x1"], "x1", _m) is None, "a history sharing no commit with master's chain: the full window")
+    _hc = ["h3", "h2", "h1", "m2", "m1"]
+    _ls = [("h2", "h3"), ("h1", "h2"), ("m2", "h1"), ("m1", "m2")]
+    _g, _n = split_at_cut(_ls, _hc, "m2")
+    ok(_g == [("m1", "m2")] and _n == [("h2", "h3"), ("h1", "h2"), ("m2", "h1")],
+       "split_at_cut: the step ENDING at the cut stays gated (master's), the three after it are named")
+    ok(split_at_cut(_ls, _hc, None) == (_ls, []), "…and with no cut every step is gated")
+    # ⭐ D442 at the REAL tip: whatever the cut, gated + named is the whole `.lean` bucket, and a cut lies on BOTH chains.
+    if mref:
+        _rc = kd.git("rev-list", "--first-parent", "HEAD").split()
+        _mc = kd.git("rev-list", "--first-parent", mref).split()
+        _cut = branch_cut(_rc, _rc[1] if len(_rc) > 1 else None, _mc)
+        _rg, _rn = split_at_cut(g_buckets["lean"], _rc, _cut)
+        ok(sorted(_rg + _rn) == sorted(g_buckets["lean"]) and (_cut is None or (_cut in _rc and _cut in set(_mc))),
+           f"at the real HEAD: cut {(_cut or 'none')[:9]}; {len(_rg)} `.lean` step(s) gated + {len(_rn)} named = "
+           f"{len(g_buckets['lean'])}, the whole bucket")
     for k, what in ((fp[0], "HEAD itself (on the chain, starting no step)"),
                     ("f" * 40, "a base no clone holds")):
         lp = dict(real)
@@ -2527,10 +2641,30 @@ def main():
               # window; a coverage loss nobody prints looks exactly like a pass.
               + (f"\n   ⚠️  {len(kd.git('rev-list', '--first-parent', anchor).splitlines()) - 1}"
                  f" commit(s) precede the anchor and are OUTSIDE this audit"))
+        # ⭐ D442: on a BRANCH the window is cut (`branch_cut`) and the branch's own `.lean` steps are NAMED, not gated.
+        g_head = kd.arg("--head", "HEAD")
+        mref = master_ref()
+        hc = kd.git("rev-list", "--first-parent", g_head).split()
+        cut = (branch_cut(hc, hc[1] if len(hc) > 1 else None, kd.git("rev-list", "--first-parent", mref).split())
+               if mref else None)
+        gated, named = split_at_cut(buckets["lean"], hc, cut)
+        print(f"   ⓘ  D442 window: " + (f"CUT at {cut[:9]}, the newest commit of {g_head}'s first-parent chain on "
+                                       f"{mref}'s; {len(named)} `.lean` step(s) after it are this branch's own, NAMED "
+                                       f"below and priced at its landing, not gated here" if cut else
+                                       (f"the FULL window ({g_head} or its first parent is on {mref}'s first-parent "
+                                        f"chain, or the two share none)" if mref else
+                                        "the FULL window (⚠️ neither origin/master nor master resolves, so no cut "
+                                        "could be computed)")))
+        nl = len(gated)
         print(f"   {nl:3d}  change a `.lean` file          ⇐ GATED: each needs a real "
               f"measurement")
-        for b, h in buckets["lean"]:
+        for b, h in gated:
             print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
+        if named:
+            print(f"   {len(named):3d}  change a `.lean` file AFTER THE CUT ⇐ NAMED (D442): the branch's own, priced at "
+                  f"its landing")
+            for b, h in named:
+                print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
         print(f"   {npr:3d}  change no `.lean` but DO change {' or '.join(PROFILER_PATHS)}")
         print(f"        ⚠️  these move the READING or the ALLOWANCE without moving "
               f"the code, so 'nothing to price' is FALSE for them")
