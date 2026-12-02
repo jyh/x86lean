@@ -597,6 +597,12 @@ SILICON_PATHS = (
     # VEX.128 and VEX.256, VCMPSS/SD at all 32: x86isa refuses every one, D436 §1). Its legacy `x_cmp…` functions are
     # part A's differential forms, silicon controls not keyed here (D432 set AD's rule). Registered WITH the census (D433 §10).
     ("mk_cmp_rows.py", "cmp_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), \{0x[0-9a-f]+ULL'),
+    # D436: set AI, the conversions. Keyed: every VEX function, and the legacy packed int<->float conversions x86isa
+    # refuses (cvtdq2ps, cvtps2dq, cvttps2dq, cvtdq2pd, cvttpd2dq; D436 §1). NOT keyed: legacy cvtpd2ps (landed, a
+    # differential form, D294) and legacy cvtps2pd (part A's differential form at a register; its memory form, which
+    # x86isa gave no reading for, is classed at the model step). Registered WITH the census (D433 §10).
+    ("mk_cvt_rows.py", "cvt_probe.c", "x_",
+     r'^  \{"[^"]+", (x_(?:v\w+|cvtdq2p[sd]_[rm]|cvtt?ps2dq_[rm]|cvttpd2dq_[rm])), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )

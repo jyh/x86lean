@@ -723,6 +723,8 @@ jobs:
           python3 hwprobe/mk_fma_anchors.py --check
           # D436: the compares (set AH, cmp); its anchors join at the model step.
           python3 hwprobe/mk_cmp_rows.py --selftest
+          # D436: the conversions (set AI, cvt); its anchors join at the model step.
+          python3 hwprobe/mk_cvt_rows.py --selftest
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

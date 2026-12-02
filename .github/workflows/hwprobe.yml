@@ -2326,6 +2326,57 @@ jobs:
           name: cmp-${{ matrix.os }}
           path: hwprobe/cmp*.out
 
+      # D436 set AI: the CONVERSIONS (53 functions: seven packed kinds at the legacy encoding, VEX.128 and VEX.256,
+      # register and memory, and the VEX scalar twins VCVTSI2SD/SS, VCVTSD2SS, VCVTSS2SD, VCVTTSD2SI/SS). x86isa REFUSES
+      # every VEX form and the legacy packed int<->float conversions (D436 §1), so this job is their only referee; the
+      # legacy cvtps2pd register form and cvtpd2ps are differential forms run here as controls. The probe is set AF's.
+      - name: Conversion rows (set AI), the rule and an independent textbook; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_cvt_rows.py --selftest
+          python3 mk_cvt_rows.py --reach
+          python3 mk_cvt_rows.py > cvt_rows.h
+          gcc -O1 -Wall -o cvt_probe cvt_probe.c cvt_ops.S
+          for v in plant plant-op; do
+            python3 mk_cvt_rows.py --$v > cvt_rows_$v.h
+            sed "s/\"cvt_rows.h\"/\"cvt_rows_$v.h\"/" cvt_probe.c > cvt_probe_$v.c
+            gcc -O1 -Wall -o cvt_probe_$v cvt_probe_$v.c cvt_ops.S
+          done
+
+      - name: Conversion controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cvt_probe_plant > cvt_plant.out; echo "$?" > cvt_plant.rc
+          ./cvt_probe_plant-op > cvt_plant-op.out; echo "$?" > cvt_plant-op.rc
+          set -e
+          echo "cvt plant rc=$(cat cvt_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' cvt_plant.out) (want 1)"
+          test "$(cat cvt_plant.rc)" = 1
+          test "$(grep -c '^DIFF' cvt_plant.out)" = 1
+          grep -q '^DIFF vcvtps2dq256_r_s3 ' cvt_plant.out
+          tail -3 cvt_plant-op.out
+          echo "cvt plant-op rc=$(cat cvt_plant-op.rc) (want 2)"
+          test "$(cat cvt_plant-op.rc)" = 2
+
+      - name: Conversion referee (set AI)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cvt_probe > cvt.out; rc=$?
+          set -e
+          head -2 cvt.out
+          grep -E '^DIFF|^REFUSED|^     flags' cvt.out || true
+          tail -1 cvt.out
+          echo "cvt probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Conversion rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cvt-${{ matrix.os }}
+          path: hwprobe/cvt*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
