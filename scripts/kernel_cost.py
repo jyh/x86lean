@@ -231,14 +231,17 @@ FOREIGN_FIXTURES = {
 # saltbench · x86lean), whose selftest names its three fixture repos `pr-gate-selftest-*` — was
 # an OFFENDER that no declaration could clear. CI's kernel-cost-selftest found it on PR #27; the
 # local preflight does not run this arm. The only other fix would edit the shared bytes here.
-# ⛔ A `None` LISTED AMONG THE LITERALS NAMES THE FILE'S BARE CALLS (2026-12-02, PR #227). The GIT_* victim
+# ⛔ A `None` LISTED AMONG THE LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227). The GIT_* victim
 # block of salt #882 gave `check_commit_trailers.py` a literal (`selftest-victim-`) beside the two bare
 # `TemporaryDirectory()` calls it already held, and a file that declares literals has no excuse left for a
 # bare call (the R2 rule in `scratch_convention`), so NO declaration could clear that file: the same
 # shape as the `check_pr_descriptions.py` case above. CI's kernel-cost-selftest found it, again; the local
 # preflight still does not run this arm. `None` is read by the code that was already here (`prefix in
-# literals`), so no rule moved: a file that does not list it keeps R2, and a `None` with no bare call
-# left is STALE by name (`check_commit_trailers.py:None`).
+# literals`), so no rule moved: a file that does not list it keeps R2. WHAT A `None` NAMES is every row
+# whose prefix reads None, and `scratch_producers` sets that for THREE cases: a bare call, a prefix that
+# is not a literal, and a file that does not parse. `()` has always excused the same three, so a `None`
+# widens nothing that `()` did not (systems' read of 5e13e8b9, claim 3). A `None` with no such row left
+# is STALE by name (`check_commit_trailers.py:None`).
 PORTED_VERBATIM = {
     "check_commit_trailers.py": (("selftest-victim-", None),
         "the fleet's trailer gate, byte-identical to salt/saltworks/saltbench; its two bare "
@@ -1775,7 +1778,7 @@ def conditions_selftest():
     _pv_off, _pv_stale = scratch_convention(_pv_base + [
         _pv_row("check_pr_descriptions.py", "pr-gate-selftest-other-", 9),
         _pv_row("a_native_tool.py", "pr-gate-selftest-", 7)])
-    _gone = next(lit for k, (lits, _w) in PORTED_VERBATIM.items() for lit in lits)
+    _gone = next(lit for k, (lits, _w) in PORTED_VERBATIM.items() for lit in lits if lit is not None)
     _pv_off2, _pv_stale2 = scratch_convention([r for r in _pv_base if r["prefix"] != _gone])
     # a bare mkdtemp in a ported file that DECLARES literals is an offender; in one that declares none, it is excused
     _pv_off3, _ = scratch_convention(_pv_base + [_pv_row("check_pr_descriptions.py", None, 11)])
@@ -1790,9 +1793,10 @@ def conditions_selftest():
                 + ("" if _pv_ok else f" — GOT offenders {_pv_off} stale {_pv_stale} / "
                    f"{_pv_off2} {_pv_stale2} / {_pv_off3}")))
 
-    # ⭐ A BARE CALL IS NAMED BY `None` AMONG THE DECLARED LITERALS (2026-12-02, PR #227): a file that lists it
-    # has its bare calls excused as well as its literals, a `None` with no bare call left is STALE by name, and a
-    # file that does not list it still has a bare call refused (R2, planted above and again here on another file).
+    # ⭐ `None` AMONG THE DECLARED LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227): a bare call,
+    # and, as `()` always did, a non-literal prefix and a file that does not parse (this arm DRIVES the bare call
+    # only). A file that lists it has those rows excused as well as its literals, a `None` with no such row left is
+    # STALE by name, and a file that does not list it still has a bare call refused (R2, planted above and again here).
     _nones = [k for k, (lits, _w) in PORTED_VERBATIM.items() if None in lits]
     _nb_ok, _nb_got = False, "no declaration lists None"
     if _nones:
@@ -1807,9 +1811,10 @@ def conditions_selftest():
                   and {o.split(" ")[0] for o in _nb_off3} == {f"{_no_none}:14"})
         _nb_got = f"GOT {_nb_off1} {_nb_stale1} / {_nb_off2} {_nb_stale2} / {_nb_off3}"
     out.append((_nb_ok,
-                "a ported file that lists `None` among its declared literals has its bare calls excused as "
-                "well as its literals, a `None` with no bare call left is STALE by name, and a file that does "
-                "not list it still has a bare call refused"
+                "a ported file that lists `None` among its declared literals has its prefix-None rows excused "
+                "as well as its literals (a bare call is driven here; `()` always excused a non-literal prefix "
+                "and an unparseable file too), a `None` with no such row left is STALE by name, and a file that "
+                "does not list it still has a bare call refused"
                 + ("" if _nb_ok else f" — {_nb_got}")))
 
     rows, files_excluded = scratch_producers()
