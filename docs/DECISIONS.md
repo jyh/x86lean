@@ -31918,3 +31918,30 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   buffer the indices reach), a day and a half; (b) the model, the anchors, the census, a day.
 - About five days for 490 instructions, the two largest representable families left after D437 (syscall 544 is system
   state; vfmaddsd 405 is FMA4, which no referee here runs, D435 §7).
+
+### 7. THE CENSUS CODE, READ BEFORE STEP (c) (prediction 4's memory column, as §5 owed)
+- `report`'s `silicon` sums `mapped` over the silicon set, and `_decide` puts a `silicon-vex` instance in `mapped` (D345
+  for `AVX2/AVX (ymm)` when the row is in `silicon256_of`, D437 §13's line for `VEX-128` when it is in `silicon_of`), so
+  the gathers count in `silicon` once their rows declare a 256-bit shape.
+- `shape_split` files a credited instance as memory by `is_mem_form`, which is `"(" in ops` (or a segment prefix): every
+  VSIB operand carries `(`. ⇒ **`silicon_mem` +353 stands** (278 + 75); `silicon_mem_modelled` depends on the model's form
+  probes reaching a VSIB shape, read at the census step.
+
+### 8. RESULT, STEP (a): THE KILL-CHECK ON THE STRING-COMPARE RULE, BEFORE ANY FORM (yukon, 2026-12-02 ~18:1xZ)
+- **The draft:** `pcmpImplicitLen`, `pcmpExplicitLen` and `pcmpstrRule` (F3 (A)), core Lean only, written once outside the
+  tree; nothing in the tree calls it, and step (b) moves it into `X86` verbatim (seat shelf `paris-d438-PcmpDraft.lean.txt`,
+  run by `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors).
+- **The textbook:** Python written from §2's prose, not from the draft (shelf `paris-d438-pcmp-ref.py.txt`), and the row
+  generator: 2,000 rows at each demanded `istr` imm8 (`0x1a`, `0x3a`, `0x02`, `0x12`; a small alphabet with bytes ≥ 0x80,
+  a zero at every position or none, equal strings), 2,000 `pcmpestri 0x00` rows (lengths 0, 1, 5, 15, 16, 17, 100, −1,
+  −15, −16, −17, INT_MIN, INT_MAX, with and without REX.W), and 45 rows at nine imm8 values outside the subset.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 10,045 | **0** |
+  | the same, with one wrong row planted last | 10,045 | **1: the plant** |
+
+- **Reach:** every ECX value 0-16 occurs (16 at 994 rows); the CF ZF SF OF patterns spread over all sixteen except
+  none-dominant. **The refusal agrees:** 40 rows read `none` on both sides, exactly the eight out-of-subset values × 5;
+  the ninth, `0x08` (unsigned bytes, equal each), is INSIDE F3 (A)'s subset and was computed, and agrees.
+- ⇒ Prediction 2 HELD for the string compares. Step (c), set AM on silicon, is next (STATUS-paris row 135).
