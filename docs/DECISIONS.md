@@ -30783,3 +30783,11 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
   - ⚠️ The selftest's summary still prints "273 arms" while 287 arm lines run. Its count is a hand-kept formula whose
     own comment says inline arms are not counted. It is pre-existing and left as it is.
 - **Prediction 6 (kernel cost)** is K1's, queued on katmai behind D419-D434.
+- **CI's second reading** (run 46854366256 at `e41915a`):
+  - build step 23 is now GREEN (the coverage and the census agree).
+  - Build **step 26** (`check_citations`) is red, and it is **INHERITED**. D413 is cited nine times and heads no section
+    here, because its entry lives on #222's branch. The same red reads at D434's tip `e67ca23`, and row 127's merge clears it.
+  - Steps 27-53 were skipped behind it in CI, so I **drove all 27 locally** at `e41915a`, each step's block as its own file.
+    **Every one read rc 0**, including the paper's Lean listings, the corpus prose, the K-derived P1/P2 rosters, every
+    hwprobe generator's pins (set AG's included) and the coverage derivations.
+  - kernel-delta is red at step 8 again, the inherited arm above.
