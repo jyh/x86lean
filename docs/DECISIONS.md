@@ -32135,6 +32135,19 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
 - The rule is shared by every branch that runs this selftest, so it waits on a read by a seat that did not write it
   (posted with this record).
 
+### 5. RESULT AT THE FIRST STACK DISPATCH (CI 46951717787 at `fbd0df6`): STEP 8 GREEN, AND THE STEP IT UNCOVERED IS RED BY CONSTRUCTION TOO
+- Step 8 ("Drift-gate arithmetic and ledger, driven red") passed, and kernel-delta reached step 10 ("The drift ledger is
+  still being kept", `kernel_drift.py --gap`) on a stack dispatch for the first time. **It reds: "46 unrecorded `.lean`
+  step(s) against a ceiling of 0"** (705 first-parent steps from the anchor `144e9a3cf`, 94 recorded).
+- The 46 are the stack's own commits. A branch's first-parent steps past its fork are not landings and can carry no
+  landing row until the branch lands, which here is one PR (STATUS row 127). On that PR's merge ref the stack is ONE step
+  whose row rides in the PR (D251), so the gate is right there and wrong on a branch tip. Step 8 had hidden this red.
+- **Two arms, not taken here** (the gate is shared, and the read of §2-§4 is routed): (A) `ci.yml` runs `--gap` only on
+  master and on `pull_request`, and prints SKIPPED with this reason on a branch dispatch; (B) `--gap` ends its window at
+  `merge-base(HEAD, origin/master)` when HEAD is not on master's chain, and NAMES the branch's own steps beyond it as
+  unlanded. **REC (B)**: it keeps the gate's answer on every ref and states what it leaves out, where (A) only silences it.
+  Filed as STATUS-paris row 139, behind the read.
+
 ## D440 — STATUS-paris row 137: THE RESIDUE AFTER D438 (1,962), PRICED BY REFEREE; no model work. 961 are system or environment state, 742 have no processor either runner is, 151 are vendor-approximate, 10 have one vendor; 98 over 21 mnemonics have a referee on both, and they are the next batch, the next decision's
 
 ### 0. THE RE-RANK AND ITS CLASSES (census at `e90c3b8`, userland columns; D434 §0's rule, seat shelf `paris-rank.py.txt`)
@@ -32180,3 +32193,65 @@ instruction counts the rule reads (they sum to 1,962):
   reason above.
 - **Predictions (stated now, read when that batch lands):** census covered + silicon move by 98 in total, the split between them set by
   step (i); total +0; the re-rank falls to **64,956 = 1,864 + 63,092**.
+
+## D441 — STATUS-paris row 138: D440's CLASS (5), THE LAST BOTH-VENDOR CLASS (98 over 21 mnemonics, every one a REGISTER form); x86isa executes FOUR (vpcmpeqq ymm 1, sqrtps 2, sqrtpd 1), so 94 are refereed by SILICON alone: predictions and price BEFORE any model work
+
+### 0. THE DEMAND (census at `bd6f099`; the corpus's own disassembly, seat shelf `paris-d441-forms.txt`, 99 lines)
+- 99 instructions read; one is AVX-512 (`vpcmpgtq` at zmm with a `%k` destination) and stays in the 63,092; **98** remain,
+  as D440 §0 counts them, and **all 98 are register forms** (no `(` in any operand).
+- **The imm8 values read:** the ROUND* forms 0x0 (nearest) · 0x4 (MXCSR.RC) · 0x8-0xB (nearest, down, up, toward zero, the
+  precision exception suppressed) · 0xC (MXCSR.RC, suppressed); `mpsadbw`/`vmpsadbw` 0x0 · 0x4 · 0x24; `vpermilpd` 0x3.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin, yukon, 2026-12-02 ~19:3xZ)
+D437 §1's probe (seat shelf `paris-d441-exec-probe.py.txt`, reading `paris-d441-step-i-reading.txt`, 33 of 33 read), one
+form per demanded (mnemonic, shape, imm8 class):
+- **EXECUTES under CR4_ON (refuses under CR4_OFF, as legacy SSE and VEX must):** `sqrtps`, `sqrtpd`, `vpcmpeqq` at ymm.
+  These **4** instructions can be refereed by the DIFFERENTIAL.
+- **REFUSES under both:** every ROUND* form (roundsd at 0x9 and 0x4, roundss, roundpd, vroundpd and vroundps at ymm,
+  vroundsd, vroundss), `mpsadbw`, `vmpsadbw` (VEX.128 and ymm), `phminposuw`, `vphminposuw`, `phaddsw`, `vphaddsw` (VEX.128
+  and ymm), `vpcmpgtq` and `vpmaxsb` at ymm, `pblendvb`, `blendvps`, `vpermilpd`, and **`xlatb`**, a GPR form, which x86isa
+  does not execute either. These **94** are refereed by SILICON alone.
+- **Controls as designed:** `movl %ecx, (%rbx)` executes under both, `movnti` refuses under both, `addpd`, C5 `vpaddd` and
+  C4 `{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON. The landed `sqrtss` executes under CR4_ON. The landed
+  `phaddw` and `pmaxsb` refuse under both, as their silicon rows already say.
+
+### 2. THE RULES (SDM Vol. 2B ROUNDPD/PS/SD/SS, MPSADBW, PHMINPOSUW, PHADDSW, PBLENDVB, BLENDVPS, SQRTPS/PD, XLAT; Vol. 2C VPERMILPD; the landed rules for the VEX.256 twins)
+- **ROUND\*:** each lane is rounded to an INTEGRAL VALUE in its own format, by imm8[1:0] (nearest-even, down, up, toward
+  zero) when imm8[2] = 0, else by MXCSR.RC; imm8[3] = 1 suppresses the precision exception. An SNaN source gives its QNaN
+  and IE; a QNaN passes; ±0, ±∞ and any value already integral (|x| ≥ 2^23 or 2^52) pass unchanged; the sign of a zero
+  result is the source's (round(−0.3) = −0.0). Scalar forms write the low lane and keep the rest of the destination
+  (legacy) or take it from SRC1 and zero 255:128 (VEX). Whether MXCSR.DAZ applies to the source is READ by the silicon
+  set, not assumed.
+- **MPSADBW:** for i = 0..7, word i = Σ_{k<4} |src1[o1 + i + k] − src2[4·b2 + k]| over unsigned bytes, o1 = 4·imm8[2],
+  b2 = imm8[1:0]; VEX.256 does the same in the high lane with imm8[5:3].
+- **PHMINPOSUW:** bits 15:0 = the minimum unsigned word, bits 18:16 = its LOWEST index, every bit above zero.
+- **PHADDSW:** PHADDW (landed) with SIGNED SATURATION of each pair's sum.
+- **The twins of landed rules:** `pblendvb`/`blendvps` (legacy, XMM0 the implicit mask, the landed `vblendv*` rule) ·
+  `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 (the landed 128-bit rules, per lane) · `vpermilpd` imm8 at VEX.128 (qword
+  i := src's qword imm8[i]) · `sqrtps` (the AST's `vsqrtps`, B7, D294) and `sqrtpd` (its binary64 twin) · `xlatb` (AL :=
+  the byte at RBX + zero-extended AL).
+
+### 3. THE FORKS
+- **F1, ROUND\*:** one rule `roundRule (dbl : Bool) (mode) (x)` on the bit pattern (exponent decides which fraction bits
+  are fractional; the mode decides the carry), used by four constructors: legacy scalar and packed, VEX scalar and packed
+  (×256). The alternative, routing through `SoftFloat`'s conversion to an integer, fails at |x| ≥ 2^31 and loses −0.
+  **REC: the bit-level rule, kill-checked against a textbook built on Python's exact `fractions`.**
+- **F2, the credit for `sqrtps`:** the AST has had `vsqrtps` since D294 with NO roster row and NO vector, so the census
+  could never credit it (D352: a form no row runs is not counted). **REC: vectors and a roster row, refereed by the
+  DIFFERENTIAL**, beside `sqrtpd`'s new constructor.
+- **F3, `xlatb`:** a GPR form inside a vector batch. Its silicon rows need a buffer the index reaches; set AL's probe frame
+  (D438 §13) has one. **REC: rows in that frame, not a new probe.**
+
+### 4. PREDICTIONS
+1. **Execution:** HELD at §1 (4 differential, 94 silicon).
+2. **The kill-checks** (ROUND\*, MPSADBW, PHMINPOSUW, PHADDSW): each drafted rule and a textbook from §2 agree on every
+   row, a planted row the only one reported.
+3. **Silicon:** one set over the 94 agrees on both vendors under §2's rules; DAZ's reach into ROUND\* is read, not assumed.
+4. **The differential:** `sqrtps` ×2, `sqrtpd` ×1 and `vpcmpeqq` ymm ×1, zero unexplained disagreements.
+5. **Census:** the 98 leave the residue in total: covered +3 (`sqrtps`, `sqrtpd`), `vpcmpeqq` at ymm in its VEX class
+   (`_decide`'s D344 line, READ at the census step), silicon +94; total +0. **The re-rank: 64,956 = 1,864 + 63,092.**
+
+### 5. PRICE
+- Step (a), four kill-checks, a day; step (c), one silicon set over 94 instructions (the ROUND\* rows carry MXCSR in and out),
+  a day and a half; step (b), the model, the pins, the differential record and the census, a day and a half. **About four
+  days**, half a day over D440 §2's estimate, which did not yet know `sqrtps` was uncredited or that `xlatb` is silicon-only.
