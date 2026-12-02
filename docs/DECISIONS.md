@@ -31240,3 +31240,10 @@ The one new rule is the predicate table, three bits checked against two readings
   `vcvtsi2sdl` 18 · `vcvtsi2sdq` 3 · `vcvtsi2ssl` 4 (two columns, 2 + 2), exactly F6 (A)'s figures. The total is
   603,554 instructions, unchanged. Only the distinct-key count moved, 696 → 697, because one key became two. The
   selftest passes (279 arms) and `--check` is CLEAN.
+
+### 15. THE FIRST BUILD (CI 46874434528 at `04d5084`): one error, in a sample theorem
+- CI built the model, `X86.Theorems` (with `mmovx_touches_x87`), `Tests.AnchorsCvt` (58 s, the three twin theorems
+  included), `Tests.AnchorsMmxMov` (1.0 s) and the 448 pin theorems of `Tests.AnchorsCmp`. The file's one error was
+  `d436_cmpHolds_samples` at 69:82: `failed to synthesize Decidable` for an equation between two 11-deep Bool tuples.
+  It is restated as two `List Bool`s; the samples are unchanged. The Theorems warning CI printed (line 630, an unused
+  `Cpu.halt` simp argument) is an older theorem's, untouched here.

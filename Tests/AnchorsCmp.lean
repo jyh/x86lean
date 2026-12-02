@@ -64,9 +64,9 @@ private def afAgrees (t : Cpu) (n : Nat) (y1 y2 w3 : BitVec 256) (wmx : BitVec 3
 /-- Each of the 32 predicates holds on exactly the outcomes its LLVM word names (D436 §2's check, in the kernel): EQ_OQ
 holds on `eq` alone, NEQ_UQ on everything but `eq`, and bit 3 moves only the unordered column. -/
 theorem d436_cmpHolds_samples :
-    (cmpHolds 0 .eq, cmpHolds 0 .unord, cmpHolds 4 .unord, cmpHolds 4 .eq, cmpHolds 8 .unord, cmpHolds 12 .unord,
-     cmpHolds 13 .gt, cmpHolds 13 .eq, cmpHolds 13 .unord, cmpHolds 3 .unord, cmpHolds 7 .unord) =
-    (true, false, true, false, true, false, true, true, false, true, false) := by decide
+    [cmpHolds 0 .eq, cmpHolds 0 .unord, cmpHolds 4 .unord, cmpHolds 4 .eq, cmpHolds 8 .unord, cmpHolds 12 .unord,
+     cmpHolds 13 .gt, cmpHolds 13 .eq, cmpHolds 13 .unord, cmpHolds 3 .unord, cmpHolds 7 .unord] =
+    [true, false, true, false, true, false, true, true, false, true, false] := by decide
 
 /-- Bit 4 toggles signalling and nothing else: predicate `p + 16` holds wherever `p` holds. -/
 theorem d436_bit4_only_signals :
