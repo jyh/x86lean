@@ -32042,3 +32042,18 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   A local x86_64 build of all three is clean.
 - Registered in `primitive_census.py` WITH the census's regeneration (D433 §10): only its forms stamp moved (probes 2061 →
   2071), the JSON byte-identical, `--check` CLEAN.
+
+### 14. RESULT, STEP (c): SET AL ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46944236268 at `fa48e69`)
+- **The first run** (46943641901 at `fb4d1c7`) never reached a processor: the workflow's `sed … gather_probe.c >
+  gather_probe.c` truncated the template before reading it (the pcmp block's template has another name), and both legs
+  linked an empty file ("undefined reference to `main'"). Fixed at `fa48e69` (the copy is `gather_build*.c`), the job's exact
+  command sequence replayed in a copy of `hwprobe/` first. My first local check had compiled a renamed copy, so it never ran
+  that command.
+- **AMD EPYC 9V45** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 180 disagreements 0`, probe rc 0, on
+  each; `--plant` red its one row (rc 1, one DIFF), `--plant-op` refused (rc 2), on each.
+- ⇒ **Prediction 3 HELD for the gathers**, and **the 30 rows with WILD indices on masked-off elements ran on both without a
+  fault**: a masked-off element is not read, as §2 says, and the model must not read it either.
+- Step (b), the gathers' model, is next (STATUS-paris row 136): `VEa` (F1 (A)), `VexOp.vgather` and its 256 twin, `gatherRule`
+  moved from step (a)'s draft with `readMem` for `rd`, the anchor unit (pinning set AL's 180 rows: only the bytes a taken
+  element reads need writing into the pre-state), `siliconTable` +5 with 256-bit shapes (the census's `silicon-vex` class
+  reads `silicon256_of`), the census (silicon +278, `silicon_mem` +278).
