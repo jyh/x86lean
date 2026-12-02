@@ -497,6 +497,17 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `movmskpd` | r,x — legacy SSE2: bit i of r32 := the sign bit of src's qword i (2 lanes), bits 31:2 zero, the 32-bit write zero-extends to 64; the sign is READ; no flag, no MXCSR bit · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPD |
 | `vmovmskps` | r,x — VEX.128 (4 dword signs from the low 128 bits only) and VEX.256 (8, bits 7:4 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPS |
 | `vmovmskpd` | r,x — VEX.128 (2 qword signs from the low 128 bits only) and VEX.256 (4, bits 3:2 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433) | T-exact | XED (trusted) | — | Vol. 2B MOVMSKPD |
+| `addsubps` | x,x — legacy SSE3: lane i := dst[i] - src[i] for even i, dst[i] + src[i] for odd i (4 binary32 lanes), rounded under MXCSR.RC, LANE-OR flags; YMM bits 255:128 PRESERVED; register form only · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDSUBPS |
+| `addsubpd` | x,x — legacy SSE3: lane 0 := dst - src, lane 1 := dst + src (binary64), rounded under MXCSR.RC, LANE-OR flags; YMM bits 255:128 PRESERVED; register form only · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDSUBPD |
+| `vaddsubps` | x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (eight lanes): subtract on even lanes, add on odd, rounded under MXCSR.RC, LANE-OR flags · register forms only · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDSUBPS |
+| `vaddsubpd` | x,x,x — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (four lanes): subtract on even lanes, add on odd, binary64 · register forms only · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDSUBPD |
+| `vcomiss` | x,x · x,m — VEX.LIG, vvvv 1111b: COMISS's rule (ZF PF CF from the ordered compare of the low binary32 lanes, OF SF AF cleared; IE on a QNaN or an SNaN; DE); no vector register written; m32 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A COMISS |
+| `vcomisd` | x,x · x,m — VEX.LIG, vvvv 1111b: COMISD's rule (binary64), IE on a QNaN or an SNaN; no vector register written · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A COMISD |
+| `vucomiss` | x,x · x,m — VEX.LIG, vvvv 1111b: UCOMISS's rule, IE on an SNaN only; no vector register written · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A UCOMISS |
+| `vucomisd` | x,x · x,m — VEX.LIG, vvvv 1111b: UCOMISD's rule (binary64), IE on an SNaN only; no vector register written · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A UCOMISD |
+| `vaddpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 + src2, rounded under MXCSR.RC, LANE-OR flags · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDPD |
+| `vsubpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 - src2 · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2B SUBPD |
+| `vmulpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 × src2 · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2B MULPD |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

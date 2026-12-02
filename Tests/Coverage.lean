@@ -106,8 +106,8 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexshiftx .srl .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .srl .w32 .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexshiftx .srl .w64 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w16 .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexshiftx .sll .w32 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w64 .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexparith .add .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexparith .sub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .add false .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .sub false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul false .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpckhw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packuswb .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexmovmskb .b .rax .x1)).mnemonic,
@@ -233,7 +233,14 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vmxcsr false { base := some .rbx })).mnemonic, (Op.vex (.vmxcsr true { base := some .rbx })).mnemonic,
       -- D433: two `VMovMskKind` kinds on the legacy `vmovmsk`, and the same two on the widened VEX constructor.
       (Op.vmovmsk .ps .rax .x1).mnemonic, (Op.vmovmsk .pd .rax .x1).mnemonic,
-      (Op.vex (.vexmovmskb .ps .rax .x1)).mnemonic, (Op.vex (.vexmovmskb .pd .rax .x1)).mnemonic]
+      (Op.vex (.vexmovmskb .ps .rax .x1)).mnemonic, (Op.vex (.vexmovmskb .pd .rax .x1)).mnemonic,
+      -- D434: addsub (legacy and VEX, one Bool), the VEX COMIS twins (two fields), and `vexparith` at `dbl`.
+      (Op.vaddsub false .x0 .x1).mnemonic, (Op.vaddsub true .x0 .x1).mnemonic,
+      (Op.vex (.vexaddsub false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexaddsub true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcomis true .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis true .q .x0 .x1)).mnemonic,
+      (Op.vex (.vexcomis false .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis false .q .x0 .x1)).mnemonic,
+      (Op.vex (.vexparith .add true .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .sub true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .mul true .x3 .x1 .x2)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1317,6 +1324,9 @@ def isMemDestVector (v : Vec) : Bool :=
       -- D429: the variable blends write a vector register and name no address.
       | .vexblendv .. | .vexblendv256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
+      -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
+      -- and its memory form READS its m32/m64.
+      | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. | .vexcomism .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
       -- D425: the 128-bit broadcasts READ memory and write a vector register.
@@ -1445,6 +1455,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- SUB-GROUP B5, in the same commit as the constructors: the packed arithmetic writes an
     -- XMM register at both shapes; the memory operand is its SOURCE.
     | .vparith .. | .vparithm .. => false
+    -- ⭐ D434, in the same commit as the constructor: legacy addsub writes an XMM register.
+    | .vaddsub .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

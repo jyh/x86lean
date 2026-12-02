@@ -1527,9 +1527,20 @@ inductive VexOp where
   | vexshifti256 (op : VShiftOp) (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
   /-- ⭐⭐⭐ V7 (D345) — VADDPS / VSUBPS / VMULPS (VEX 0F 58 / 5C / 59 /r): `vparithAll`'s binary32 lanes
   of `src1 op src`, rounded under MXCSR.RC; MXCSR's sticky flags are the OR over every lane (four at
-  VEX.128, EIGHT at VEX.256).  Only `add`, `sub` and `mul` are taken (D345); `div` is refused. -/
-  | vexparith (op : VArithOp) (dst src1 src : XmmReg)
-  | vexparith256 (op : VArithOp) (dst src1 src : XmmReg)
+  VEX.128, EIGHT at VEX.256).  Only `add`, `sub` and `mul` are taken (D345); `div` is refused.
+  ⭐ D434 F1 (A): WIDENED BY `dbl`, the legacy `Op.vparith`'s own field, so VADDPD / VSUBPD / VMULPD (VEX 66 0F 58 / 5C /
+  59 /r) are `vparithAll op true`: two binary64 lanes at VEX.128, four at VEX.256.  `div` stays refused at both. -/
+  | vexparith (op : VArithOp) (dbl : Bool) (dst src1 src : XmmReg)
+  | vexparith256 (op : VArithOp) (dbl : Bool) (dst src1 src : XmmReg)
+  /-- ⭐⭐ D434 F2 (A) — VADDSUBPS / VADDSUBPD (VEX F2 / 66 0F D0 /r): `vaddsubAll`, lane i `src1[i] - src[i]` for even i
+  and `src1[i] + src[i]` for odd i, rounded under MXCSR.RC, LANE-OR flags; VEX.128 zeroes YMM 255:128. -/
+  | vexaddsub (dbl : Bool) (dst src1 src : XmmReg)
+  | vexaddsub256 (dbl : Bool) (dst src1 src : XmmReg)
+  /-- ⭐⭐ D434 F3 (A) — VCOMISS / VCOMISD / VUCOMISS / VUCOMISD (VEX.LIG 0F 2F / 2E /r): the legacy `Op.vcomis` /
+  `vcomism` rule at a VEX encoding, no vector register written (`Tests.AnchorsVexFp` proves each equals its legacy twin's
+  step).  VEX.vvvv must be 1111b (XED decode trust). -/
+  | vexcomis (ordered : Bool) (sz : Size) (dst src : XmmReg)
+  | vexcomism (ordered : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
   /-- ⭐⭐ V7 (D345) — VPMOVMSKB (VEX 66 0F D7 /r): the sign bit of each byte of `src` into the GPR `dst`,
   zero-extended to 64 bits; 16 bits at VEX.128, 32 at VEX.256 (bits 31:16 from the high lane).  No vector
   register is written.
@@ -1583,8 +1594,8 @@ inductive VexOp where
   | vexalignrm (dst src1 : XmmReg) (ea : Ea) (imm : BitVec 8)
   /-- ⭐⭐ V10 (D361) — VADDPS / VSUBPS / VMULPS with the second source from memory: 16 bytes at VEX.128, 32 at
   VEX.256 (bytes 31:16 the high lane's).  The SIMD flags are the OR over both lanes, as `vexparith256`'s. -/
-  | vexparithm (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
-  | vexparithm256 (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
+  | vexparithm (op : VArithOp) (dbl : Bool) (dst src1 : XmmReg) (ea : Ea)
+  | vexparithm256 (op : VArithOp) (dbl : Bool) (dst src1 : XmmReg) (ea : Ea)
   /-- ⭐⭐ V10 (D361), widened by D417 — the packed shifts with the COUNT from memory.  ⛔ The count operand is
   `xmm3/m128` AT BOTH LENGTHS (SDM Vol. 2B, PSRLW/PSLLW/PSRAW and their D/Q rows): 16 bytes at `ea`, of which
   bits 63:0 are the count, never 32 bytes. -/
@@ -1659,7 +1670,10 @@ def VexOp.operands : VexOp → List Operand
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => [.mem ea]
   | .vexddupm _ ea | .vexddupm256 _ ea => [.mem ea]
   -- V10 (D361): the silicon rows' memory twins name their address.
-  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => [.mem ea]
+  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ _ ea | .vexparithm256 _ _ _ _ ea => [.mem ea]
+  -- D434: the VEX COMIS memory form names its address; addsub and the register COMIS have none.
+  | .vexcomism _ _ _ ea => [.mem ea]
+  | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => []
   | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => [.mem ea]
   -- D371: VEX movd/movq name their GPR or their address, as the legacy forms do.
   | .vexmovg _ _ _ r => [.reg r]
@@ -1714,7 +1728,9 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexbcast .. | .vexbcast256 .. => false
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => ea.lock
   | .vexddupm _ ea | .vexddupm256 _ ea => ea.lock
-  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => ea.lock
+  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ _ ea | .vexparithm256 _ _ _ _ ea => ea.lock
+  | .vexcomism _ _ _ ea => ea.lock
+  | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => false
   | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => ea.lock
   | .vexmovg .. => false
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => ea.lock
@@ -1781,7 +1797,11 @@ def VexOp.mnemonic : VexOp → String
   | .vexblendv k .. | .vexblendv256 k .. => k.mnemonic
   | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
   | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
-  | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
+  | .vexparith op dbl .. | .vexparith256 op dbl .. | .vexparithm op dbl .. | .vexparithm256 op dbl .. =>
+      "v" ++ op.mnemonicP dbl
+  -- D434: the legacy spellings with a `v` in front.
+  | .vexaddsub dbl .. | .vexaddsub256 dbl .. => if dbl then "vaddsubpd" else "vaddsubps"
+  | .vexcomis o sz _ _ | .vexcomism o sz _ _ => (if o then "vcomis" else "vucomis") ++ (if sz == .q then "d" else "s")
   -- D433: the legacy kind's spelling with a `v` in front (vpmovmskb, vmovmskps, vmovmskpd).
   | .vexmovmskb k .. | .vexmovmskb256 k .. => "v" ++ k.mnemonic
   | .vexshiftdq left .. | .vexshiftdq256 left .. => if left then "vpslldq" else "vpsrldq"
@@ -2469,6 +2489,9 @@ inductive Op where
   form's value and flags must come from ONE call (`varithLow`'s reason).
   LANE-OR and LANE-DE were read on silicon before this constructor existed (D281). -/
   | vparith (op : VArithOp) (dbl : Bool) (dst src : XmmReg)
+  /-- ⭐⭐ D434 F2 (A) — ADDSUBPS / ADDSUBPD (F2 / 66 0F D0 /r), register form: `vaddsubAll` of `dst` and `src`, lane i
+  subtracting for even i and adding for odd i; YMM 255:128 PRESERVED (legacy SSE). x86isa refuses it (D434 §1). -/
+  | vaddsub (dbl : Bool) (dst src : XmmReg)
   /-- SUB-GROUP B5 — the same at a MEMORY source (`m128`).  ⛔ ALIGNED: a legacy-SSE packed
   arithmetic operand not on a 16-byte boundary is #GP(0), exactly `vbinm`'s rule. -/
   | vparithm (op : VArithOp) (dbl : Bool) (dst : XmmReg) (ea : Ea)
@@ -3211,6 +3234,7 @@ def opOperands : Op → List Operand
   | .vcvtsd2ssm _ ea => [.mem ea]
   -- SUB-GROUP B5: the packed arithmetic's memory SOURCE names its address.
   | .vparith .. => []
+  | .vaddsub .. => []
   | .vparithm _ _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
@@ -3411,6 +3435,7 @@ def Op.anyLocked : Op → Bool
   | .vcvtsd2ssm _ ea => ea.lock
   -- SUB-GROUP B5: `lock mulps` is not a form the SDM lists.
   | .vparith .. => false
+  | .vaddsub .. => false
   | .vparithm _ _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
@@ -3675,6 +3700,7 @@ def Op.mnemonic : Op → String
   | .vcvtsd2ss .. | .vcvtsd2ssm .. => "cvtsd2ss"
   -- SUB-GROUP B5: both operand shapes print one name.
   | .vparith op dbl .. | .vparithm op dbl .. => op.mnemonicP dbl
+  | .vaddsub dbl .. => if dbl then "addsubpd" else "addsubps"
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"

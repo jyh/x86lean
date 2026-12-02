@@ -1249,6 +1249,17 @@ def vparithAll (op : VArithOp) (dbl : Bool) (rc : Nat) (a b : BitVec 128)
     let p := varithCall op f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
 
+/-- ⭐⭐ D434 F2 (A) — ADDSUBPS / ADDSUBPD's WRITE AND ITS FLAGS (SDM Vol. 2A): lane i is `varithCall` of lane i of `a` and of
+`b`, SUBTRACTING for even i and ADDING for odd i, rounded under `rc`; the flags are the OR of the lanes' (LANE-OR), each
+lane's from the ONE operation it performs (set AF's arm (h) refuses flags taken from both).  `vparithAll`'s fold with the
+operation chosen per lane, so the two cannot come to disagree about a lane's arithmetic. -/
+def vaddsubAll (dbl : Bool) (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let p := varithCall (if i % 2 == 0 then .sub else .add) f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
+    (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
+
 /-- ⭐⭐⭐ SUB-GROUP B7 — SQRTPS's WRITE AND ITS FLAGS (D295): lane `i` of the result is `SoftFloat.fsqrt` of lane `i` of
 `b` (binary32, four lanes), and the flags are the OR of the lanes' (LANE-OR, read on silicon: D294). -/
 def vsqrtpsAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
@@ -1521,15 +1532,15 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                       (vshiftApply op w (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⚠️ THE FLAGS ARE THE OR OVER BOTH LANES at VEX.256: `withSimd` sees `plo.2 ||| phi.2`, so a flag
   -- raised in the high lane alone is raised (D345 wrong rule (b) drops it).
-  | .vexparith op dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps: a VEX twin not taken (D345)") else
-      let p := vparithAll op false (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+  | .vexparith op dbl dst src1 src =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: a VEX twin not taken (D345, D434)") else
+      let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
-  | .vexparith256 op dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps ymm: a VEX.256 twin not taken (D345)") else
+  | .vexparith256 op dbl dst src1 src =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd ymm: a VEX.256 twin not taken (D345, D434)") else
       let rc := mxcsrRC s.mxcsr
-      let plo := vparithAll op false rc (s.getXmm src1) (s.getXmm src)
-      let phi := vparithAll op false rc (s.getYmmHi src1) (s.getYmmHi src)
+      let plo := vparithAll op dbl rc (s.getXmm src1) (s.getXmm src)
+      let phi := vparithAll op dbl rc (s.getYmmHi src1) (s.getYmmHi src)
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
   -- The legacy `vmovmsk k` fold, per lane (`movmskLane`); at VEX.256 the high lane's bits land at `128 / laneBits`
   -- (31:16 for `.b`, 7:4 for `.ps`, 3:2 for `.pd`; D433 F2 (A)).  `.d`, as the legacy arm: the 32-bit write
@@ -1604,17 +1615,41 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (vshufbApply (s.getXmm src1) (s.readMem128 (ea.addr s nr)))).setRip nr
   | .vexalignrm dst src1 ea imm =>
       (s.setXmmVex128 dst (valignrApply (s.getXmm src1) (s.readMem128 (ea.addr s nr)) imm)).setRip nr
-  | .vexparithm op dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps m128: a VEX memory twin not taken (D361)") else
-      let p := vparithAll op false (mxcsrRC s.mxcsr) (s.getXmm src1) (s.readMem128 (ea.addr s nr))
+  | .vexparithm op dbl dst src1 ea =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd m128: a VEX memory twin not taken (D361, D434)") else
+      let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.readMem128 (ea.addr s nr))
       s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
-  | .vexparithm256 op dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps m256: a VEX.256 memory twin not taken (D361)") else
+  | .vexparithm256 op dbl dst src1 ea =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd m256: a VEX.256 memory twin not taken (D361, D434)") else
       let a := ea.addr s nr
       let rc := mxcsrRC s.mxcsr
-      let plo := vparithAll op false rc (s.getXmm src1) (s.readMem128 a)
-      let phi := vparithAll op false rc (s.getYmmHi src1) (s.readMem128 (a + 16))
+      let plo := vparithAll op dbl rc (s.getXmm src1) (s.readMem128 a)
+      let phi := vparithAll op dbl rc (s.getYmmHi src1) (s.readMem128 (a + 16))
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D434 F2 (A): VADDSUBPS / VADDSUBPD, `vexparith`'s writes of `vaddsubAll` (VEX.128 zeroes YMM 255:128; VEX.256 is the
+  -- same rule per 128-bit lane, the flags the OR over both, as `vexparith256`'s).
+  | .vexaddsub dbl dst src1 src =>
+      let p := vaddsubAll dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexaddsub256 dbl dst src1 src =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := vaddsubAll dbl rc (s.getXmm src1) (s.getXmm src)
+      let phi := vaddsubAll dbl rc (s.getYmmHi src1) (s.getYmmHi src)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D434 F3 (A): VCOMISS / VCOMISD / VUCOMISS / VUCOMISD, the legacy `vcomis` / `vcomism` bodies VERBATIM (no vector
+  -- register is written, so VEX.LIG changes nothing); `Tests.AnchorsVexFp` proves each arm equals its legacy twin's step.
+  | .vexcomis ordered sz dst src =>
+      let f  := if sz == .q then SoftFloat.binary64 else SoftFloat.binary32
+      let a  := (s.getXmm dst).setWidth 64
+      let b  := (s.getXmm src).setWidth 64
+      s.withSimd (SoftFloat.preFlags f ordered a b) fun s =>
+        (s.setFlags (Flags.fcmpFlags (SoftFloat.fcmp f a b) s.flags)).setRip nr
+  | .vexcomism ordered sz dst ea =>
+      let f  := if sz == .q then SoftFloat.binary64 else SoftFloat.binary32
+      let a  := (s.getXmm dst).setWidth 64
+      let b  := s.readMem sz (ea.addr s nr)
+      s.withSimd (SoftFloat.preFlags f ordered a b) fun s =>
+        (s.setFlags (Flags.fcmpFlags (SoftFloat.fcmp f a b) s.flags)).setRip nr
   -- ⚠️ THE COUNT IS THE LOW 64 BITS OF THE m128 AT `a`, at BOTH lengths (D361 wrong rule (c) reads all 128).
   | .vexshiftxm op w dst src1 ea =>
       if !(vshiftEncodable op w) then
@@ -2038,6 +2073,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- halted `byDesign` exactly as `vbinm` is.
   | .vparith op dbl dst src =>
       let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D434 F2 (A): ADDSUBPS / ADDSUBPD, the legacy register form: `vparith`'s write (YMM 255:128 kept) of `vaddsubAll`.
+  | .vaddsub dbl dst src =>
+      let p := vaddsubAll dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
   | .vparithm op dbl dst ea =>
       let a := ea.addr s nr

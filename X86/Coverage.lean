@@ -1967,6 +1967,29 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPS" }
   , { mnemonic := "vmovmskpd", shapes := "r,x", note := "VEX.128 (2 qword signs from the low 128 bits only) and VEX.256 (4, bits 3:2 from the high lane), vvvv 1111b; into r32, zero-extended to 64 · x86isa stalls on it (D433)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVMSKPD" }
+  -- ⭐ D434, refereed by silicon alone (hwprobe `vexfp`, `mk_vexfp_rows.py`, set AF): x86isa refuses all of them (D434 §1).
+  , { mnemonic := "addsubps", shapes := "x,x", note := "legacy SSE3: lane i := dst[i] - src[i] for even i, dst[i] + src[i] for odd i (4 binary32 lanes), rounded under MXCSR.RC, LANE-OR flags; YMM bits 255:128 PRESERVED; register form only · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDSUBPS" }
+  , { mnemonic := "addsubpd", shapes := "x,x", note := "legacy SSE3: lane 0 := dst - src, lane 1 := dst + src (binary64), rounded under MXCSR.RC, LANE-OR flags; YMM bits 255:128 PRESERVED; register form only · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDSUBPD" }
+  , { mnemonic := "vaddsubps", shapes := "x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (eight lanes): subtract on even lanes, add on odd, rounded under MXCSR.RC, LANE-OR flags · register forms only · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDSUBPS" }
+  , { mnemonic := "vaddsubpd", shapes := "x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (four lanes): subtract on even lanes, add on odd, binary64 · register forms only · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDSUBPD" }
+  , { mnemonic := "vcomiss", shapes := "x,x · x,m", note := "VEX.LIG, vvvv 1111b: COMISS's rule (ZF PF CF from the ordered compare of the low binary32 lanes, OF SF AF cleared; IE on a QNaN or an SNaN; DE); no vector register written; m32 unaligned allowed · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A COMISS" }
+  , { mnemonic := "vcomisd", shapes := "x,x · x,m", note := "VEX.LIG, vvvv 1111b: COMISD's rule (binary64), IE on a QNaN or an SNaN; no vector register written · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A COMISD" }
+  , { mnemonic := "vucomiss", shapes := "x,x · x,m", note := "VEX.LIG, vvvv 1111b: UCOMISS's rule, IE on an SNaN only; no vector register written · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A UCOMISS" }
+  , { mnemonic := "vucomisd", shapes := "x,x · x,m", note := "VEX.LIG, vvvv 1111b: UCOMISD's rule (binary64), IE on an SNaN only; no vector register written · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A UCOMISD" }
+  , { mnemonic := "vaddpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 + src2, rounded under MXCSR.RC, LANE-OR flags · m128/m256 unaligned allowed · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDPD" }
+  , { mnemonic := "vsubpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 - src2 · m128/m256 unaligned allowed · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPD" }
+  , { mnemonic := "vmulpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 × src2 · m128/m256 unaligned allowed · x86isa refuses it (D434)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MULPD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

@@ -30300,3 +30300,68 @@ Value: 1,082 instructions for three forks, none of them new arithmetic.
   lesson). The probe forms read 1,293 → 1,319, all 26 found. No census figure moved: no table names the forms yet, so
   nothing is over-credited.
 - **Owed:** hwprobe's verdict, naming its processors; then the model.
+
+### 8. RESULT, STEP (c): SET AF ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46832858792 at `395ea5e`, four attempts)
+- **Every reading:** `rows 224 disagreements 0` and `vexfp probe rc=0`. The plant reds exactly `vaddpd256_r_s3`
+  (`rc=1 · DIFF 1`), and the byte plant refuses (`REFUSED x_addsubps_r …`, `rc=2`).
+
+  | attempt | ubuntu-latest | macos-15-intel |
+  |---|---|---|
+  | 1 | Intel Xeon Platinum 8573C | Intel i7-8700B |
+  | 2 | Intel Xeon Platinum 8370C | (not re-run) |
+  | 3 | Intel Xeon 6975P-C | (not re-run) |
+  | 4 | **AMD EPYC 9V74** | (not re-run) |
+
+- **Prediction 2 HELD:** every row agrees on both vendors, five processors in all. The first three draws were Intel
+  alone, so the ubuntu job was re-run, as the prediction said, until an AMD part was drawn.
+
+### 9. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `vexparith`, `vexparith256`, `vexparithm` and `vexparithm256` take `dbl`, and each arm calls
+  `vparithAll op dbl`. Their mnemonic is `"v" ++ op.mnemonicP dbl`, and `div` stays refused at both formats.
+  - Every existing site is re-keyed to `false`: two generated anchor blocks (`mk_vexsil_anchors.py`,
+    `mk_vexsile_anchors.py`, `--check` byte-equal), `v10_frame_parithm` and `v10_frame_parithm256` (now over any
+    `dbl`), and the Coverage name list.
+- **F2 (A):** `vaddsubAll dbl rc a b` is `vparithAll`'s fold with lane i's operation `.sub` for even i and `.add` for
+  odd i, with LANE-OR flags.
+  - `Op.vaddsub` (legacy, register; YMM 255:128 kept) and `VexOp.vexaddsub` / `vexaddsub256` (VEX.128 zeroes 255:128;
+    VEX.256 per lane, flags OR'ed over both) use `vparith`'s and `vexparith`'s writes.
+- **F3 (A):** `VexOp.vexcomis` and `vexcomism` carry the legacy `vcomis` / `vcomism` bodies verbatim.
+  `d434_vexcomis_is_legacy` and `d434_vexcomism_is_legacy` (`Tests.AnchorsVexFp`) prove each steps exactly as its
+  legacy twin at the same operands, the second whatever the address's lock bit.
+- **Rows:** `siliconTable` gains addsubps, addsubpd, vaddsubps, vaddsubpd, vcomiss, vcomisd, vucomiss, vucomisd, vaddpd,
+  vsubpd and vmulpd, each named by an AST constructor in `silicon_rows_name_ast_mnemonics`. `isMemDestVector` files
+  every new constructor `false`.
+- **Set AF's unit, `Tests/AnchorsVexFp.lean`:** all 224 rows pinned by `hwprobe/mk_vexfp_anchors.py`, one `decide`
+  per function (26).
+  - Each pin checks YMM3 whole, YMM1, YMM2, RAX, MXCSR, the six flags against the row's `wf`, RIP, and no refusal.
+  - The generator's `--selftest` carries a planted YMM3 bit, a dropped row, the lost marker, all 224 pinned, and a
+    COMIS row whose expected flags differ from its loaded ones, so the field is read and not copied.
+  - The unit is wired into `Tests.lean`, ci.yml and preflight.
+
+### 10. RESULT, STEP (b): THE MODEL ON YUKON, GREEN AT THE FIRST BUILD; the census
+- **The full build** (yukon, P2): **`saltbuild EXIT=0`**, 115 jobs (114 + the new unit), 0 tagged errors in both orders.
+  - `Tests.AnchorsVexFp` took 7.5 s, `Tests.AnchorsVexSilE` 33 s (the re-keyed m forms and the widened frame
+    theorems), `Tests.AnchorsVexSil` 8.7 s and `Tests.Coverage` 98 s.
+  - `Tests/VectorRuns.lean` is cmp-equal (no vector moved), and `docs/COVERAGE.md` gains exactly the 11 rows.
+- **Prediction 3 HELD:** the model reproduces every set AF row, and all 224 are pinned.
+- **Driven red, three mutants of `Tests/AnchorsVexFp.lean`** through `../saltbuild.sh`. Each gave `EXIT=1` with one
+  error, at its own theorem:
+  - bit 0 of `vaddpd256_r_s3`'s expected YMM3 flipped: `d434_vaddpd256_r_pins`, `decide` proved it false;
+  - the legacy addsubps theorem's instruction given `dbl = true`: `d434_addsubps_r_pins`, `decide` proved it false;
+  - `d434_vexcomis_is_legacy` restated against `vcomis (!o)`: unsolved goals. So the equality theorem's proof
+    genuinely depends on the ordering field, and is not a tautology.
+- **Census (prediction 4): HELD EXACTLY.** Regenerated with `--debug`; the delta against `395ea5e`'s census:
+
+  | column | silicon | silicon_mem / _modelled |
+  |---|---:|---:|
+  | glibc | +584 | +51 |
+  | ffmpeg | +498 | +35 |
+
+  - Total silicon +1,082 and memory +86 each, as predicted. Covered and total are unchanged.
+  - `miss_all` re-keys, and no total moves. Once vaddpd, vsubpd and vmulpd are model mnemonics, their AVX-512
+    instances are filed under `<m> (vector operand)`, the census's out-of-scope key (glibc vaddpd 175 = 88 + 87,
+    vmulpd 243 = 124 + 119, vsubpd 160 = 69 + 91).
+  - The re-rank reads 69,971 = 6,879 + 63,092, a fall of 1,082 exactly. The census model reads 450 mnemonics.
+- **README:** the processor-refereed gate (D433 §11) fired on this batch at its first real change: "234" against the
+  section's 245. The paragraph now reads 245 and 156 (`v`-spelled), from the section.
+- **Prediction 5 (kernel cost)** is K1's.

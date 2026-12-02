@@ -713,6 +713,10 @@ jobs:
           python3 hwprobe/mk_movmsk_rows.py --selftest
           python3 hwprobe/mk_movmsk_anchors.py --selftest
           python3 hwprobe/mk_movmsk_anchors.py --check
+          # D434: the cheap FP twins (set AF, vexfp), its own unit.
+          python3 hwprobe/mk_vexfp_rows.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
