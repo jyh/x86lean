@@ -31172,3 +31172,20 @@ The one new rule is the predicate table, three bits checked against two readings
   plant must give rc 1 with exactly `movq2dq_s3`; the referee rc 0. `ci.yml` runs the selftest.
 - This probe has no op table and no `*_ops.S`, so the census's forms stamp does not move (`--check` CLEAN). B4's
   classification comes from the model step's coverage rows.
+
+### 12. RESULT, B4 ON SILICON: part B's four sets are all read
+- **B4's x87 transition: prediction 5 HELD.** Read twice on two runs:
+  - hwprobe 46868638206 at `8336afb`, on Intel Core i7-8700B and AMD EPYC 7763;
+  - hwprobe 46868996201 at `d762749`, on Intel Core i7-8700B and AMD EPYC 9V74.
+  - In every reading, `movq2dq_j7` and `movdq2q_j7` read RULE from P7: empty mask 00 and TOP 0 (FTW 1556, as the other
+    touching rows read).
+  - The `PLANT_D436_NOTOUCH` build reads DIFF on both rows (empty 7f, TOP 7: the P7 state untouched), so the judgement can
+    fail.
+  - ⇒ MOVQ2DQ, which only READS an MMX register, makes the transition on both vendors, as `mmxTouch` states.
+- **Set AJ, B4's values: HELD.** At `d762749`, **28 of 28 rows agree** on AMD EPYC 9V74 and on Intel Core i7-8700B. The
+  plant reds exactly `movq2dq_s3` (rc 1), and the four `movq mm → mm` controls hold.
+  - ⇒ MOVQ2DQ zeroes XMM 127:64 and KEEPS YMM 255:128, and MOVDQ2Q reads the low quadword.
+- **Part B's referee is complete on both vendors:** AH 2,720 · AI 512 · AJ 28 · the transition 2 rows. Every row agrees,
+  and every plant reds alone.
+- **Next: the model (F1-F5).** Then the anchors and the coverage rows; F6's census key, red first; the census
+  (prediction 7); then part A (F7's reach census first).
