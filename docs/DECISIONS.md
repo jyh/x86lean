@@ -29507,6 +29507,8 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
 
 ### 3. THE MEMBERS AND THEIR RULES (part A)
 - **LDMXCSR m32** (NP 0F AE /2; VEX.LZ.0F.WIG AE /2): MXCSR ← m32. #GP(0) if any of bits 31:16 is set.
+  ⚠️ *Superseded for bit 17 by §9: the mask is a vendor fact (AMD reads 0x0002FFFF), so the model refuses a value
+  whose only reserved bit is 17 and #GPs on bit 16 and bits 31:18.*
   - The mask the processor applies is MXCSR_MASK (FXSAVE image bytes 28-31). The model takes it as 0x0000FFFF, which is
     the value on processors with DAZ; step (c) reads it on every runner.
   - The load raises no SIMD exception itself, even when a flag is set with its mask clear.
@@ -29683,3 +29685,61 @@ Value: 385 instructions for two constructors, and the model's first instruction 
   - hwprobe's verdict, naming its processors and re-run on a single-vendor draw;
   - at the differential, its run record's pre-states must reproduce `mxcsr_prestates.txt`'s columns;
   - then the model on jaoquin.
+
+### 9. RESULT, STEP (c), SET AD ON SILICON, RUN 1: prediction 3 REFUTED ON AMD; F2 amended to (A′)
+**hwprobe 46783105279 at `bc970dd`.**
+```
+  Intel Core i7-8700B (macos-15-intel)  MXCSR_MASK 0000ffff  rows 904 faulted 336 disagreements 0
+                                        plant: 336 DIFF, as designed
+  AMD EPYC 9V74 (ubuntu-latest)         MXCSR_MASK 0002ffff  plant: rows 904 faulted 328 DIFF 329
+                                        (the controls step failed, so the referee step did not run)
+```
+- **On AMD, MXCSR_MASK reads 0x0002FFFF. Bit 17 is legal there.** Exactly the 8 rows that load 0x00021F80 (4 load forms
+  × 2
+  offsets) RAN, and read the value back with bit 17 set. The other 328 reserved-bit rows faulted, and every non-fault
+  row
+  agreed. No derived value from the 88 pre-states has bit 17 as its only reserved bit, so all 26 derived reserved values
+  faulted on both vendors.
+- **Prediction 3 is REFUTED on AMD.** It said "MXCSR_MASK reads 0x0000FFFF" and "fault at every m32 with a bit of 31:16
+  set"
+  on every runner. The prediction stays as sealed (§5); this section records the refutation.
+- **The cause is documented, in a second source.** AMD's APM gives MXCSR bit 17 as MM, the misaligned-exception mask,
+  present iff CPUID 8000_0001h ECX[7] (MisAlignSse). With MM set, misaligned SSE memory operands stop faulting. The
+  SDM's
+  rule names MXCSR_MASK, which the processor reports. The SDM's value 0x0000FFFF is Intel's (with DAZ). §3 read the
+  value
+  as the rule. ⚠️ *The APM reading is from memory of its text and was not fetched this session. The probe's new CPUID
+  cross-check below is the measurement that can refute it.*
+- **The fork, decided here as internal (the council-08-30 rule: a seat makes a branch and goes):**
+  - (A) Keep Intel's mask: the model #GPs at bit 17. It is AMD-unfaithful there, and silent about it.
+  - **(A′) TAKEN.** #GP where both vendors agree, on bit 16 and bits 31:18. When bit 17 is the only reserved bit, REFUSE
+    (`unimplemented`) and claim neither. This is the undefined flags' treatment (D334: claim neither) for a case no
+    oracle
+    can draw. The model has no CPUID state, and AMD's MM also changes alignment faults, which nothing here models.
+  - (B) A CPUID-parameterised model. Refused: a new state field costs every record proof, for 8 probe rows and no
+    differential state.
+- **What moves.**
+  - `mxcsrMove`: `v &&& 0xFFFD0000 ≠ 0` → #GP (`byDesign`); else `v &&& 0x00020000 ≠ 0` → `unimplemented`; else load.
+  - The coverage notes of ldmxcsr and vldmxcsr, and the constructors' docstrings.
+  - The differential is unchanged: no pre-state and no F4 designed state loads bit 17 alone.
+  - **Set AD gains a third row class, the VENDOR row** (`fault` = 2): bit 17 is its only reserved bit, and it faults iff
+    the processor's FXSAVE mask lacks bit 17.
+    - The probe reads CPUID 8000_0001h ECX[7]. It requires the mask to be 0x0000FFFF, or 0x0000FFFF | bit 17, with bit
+      17
+      EQUAL to MisAlignSse; any other mask disagrees.
+    - That equality is a NEW PREDICTION, from the APM: **Intel 0 = 0, AMD EPYC 1 = 1.**
+    - Rows: 904, of them 328 fault rows and 8 vendor rows.
+    - The generator refuses two new wrong rules: bit 17 faults everywhere (Intel's mask) and bit 17 loads everywhere
+      (AMD's). Each reaches exactly the 8 vendor rows.
+    - `--plant` now changes only the 328 rows that fault on both vendors.
+    - A new `--plant-vendor` inverts the vendor rule. It must red exactly the 8 vendor rows, each marked, on EITHER
+      vendor.
+- ⚠️ **An expectation edited to fit?** No. The rows that disagreed are now decided by the processor's REPORTED mask,
+  under
+  a rule taken from the APM. That rule is checked against a second reading on the same processor (CPUID), and its
+  inverse
+  is planted so that it is shown able to fail on both legs. The 328 rows and the mask's base value are unchanged.
+- **Owed:**
+  - hwprobe run 2: both vendors green, the vendor plant red on exactly 8, and MisAlignSse equal to the mask's bit 17 on
+    both;
+  - the model (b) on jaoquin, with F2 (A′).

@@ -6,8 +6,11 @@
    A LOAD row: MXCSR := 0x1F80, the m32 at RBX+disp; it must fault (and write nothing) iff the row says so, else MXCSR after
    must equal the row's value. A STORE row: MXCSR := the value; the 64-byte buffer after must equal the row's, so a store of
    more or fewer than four bytes is a disagreement. RBX = &mem[off], off 0 or 3: an m32 has no alignment rule.
-   MXCSR_MASK is read by FXSAVE (image bytes 28-31; 0 there means the default 0x0000FFBF) and must equal MXMASK_WANT,
-   because every fault row's expectation assumes it.
+   MXCSR_MASK is read by FXSAVE (image bytes 28-31; 0 there means the default 0x0000FFBF). D432 §9: it is a VENDOR fact.
+   Intel reads 0x0000FFFF; AMD reads 0x0002FFFF where CPUID 8000_0001h ECX[7] (MisAlignSse) is set, bit 17 being the APM's
+   MM. So the mask must be MXMASK_BASE, or MXMASK_BASE | MXMASK_VENDOR_BIT, with bit 17 equal to MisAlignSse, or the run
+   disagrees. A row's `fault`: 0 runs, 1 faults, 2 (a VENDOR row: bit 17 is its only reserved bit) faults iff the mask
+   lacks bit 17, 3 (--plant-vendor) the vendor rule inverted.
    Exit 0: every row agrees and the mask matches. 1: a row or the mask disagrees (printed). 2: the harness is unusable (no
    rows, a declared instruction byte that is not the one assembled, a handler that cannot be installed, no CPUID).
    3: this processor or OS lacks AVX (the VEX forms). `--cpuid` stops after the feature check. */
@@ -59,8 +62,12 @@ static int install(void) {
   return 0;
 }
 
+static int misalign_sse = 0;   /* CPUID 8000_0001h ECX[7], AMD's MisAlignSse; 0 where the leaf or the bit is absent */
+
 static int features(void) {
   unsigned a = 0, b = 0, c = 0, d = 0;
+  unsigned ea = 0, eb = 0, ec = 0, ed = 0;
+  if (__get_cpuid(0x80000001u, &ea, &eb, &ec, &ed)) misalign_sse = (ec >> 7) & 1;
   if (!__get_cpuid(1, &a, &b, &c, &d)) {
     printf("REFUSED: CPUID leaf 1 is not available\n");
     return 2;
@@ -69,8 +76,8 @@ static int features(void) {
   unsigned xlo = 0, xhi = 0;
   if (osxsave) __asm__ volatile("xgetbv" : "=a"(xlo), "=d"(xhi) : "c"(0));
   int ymm_os = (xlo & 6u) == 6u;
-  printf("cpuid.01.ecx %08x cpuid.01.edx %08x xcr0 %08x  SSE=%d FXSR=%d AVX=%d OSXSAVE=%d XCR0.SSE+AVX=%d\n", c, d, xlo, sse,
-         fxsr, avx, osxsave, ymm_os);
+  printf("cpuid.01.ecx %08x cpuid.01.edx %08x xcr0 %08x  SSE=%d FXSR=%d AVX=%d OSXSAVE=%d XCR0.SSE+AVX=%d"
+         "  cpuid.80000001.ecx %08x MisAlignSse=%d\n", c, d, xlo, sse, fxsr, avx, osxsave, ymm_os, ec, misalign_sse);
   if (!(sse && fxsr && avx && osxsave && ymm_os)) {
     printf("REFUSED: this processor or OS lacks SSE, FXSR, AVX or the AVX register state\n");
     return 3;
@@ -107,8 +114,10 @@ int main(int argc, char **argv) {
   if (argc > 1 && strcmp(argv[1], "--cpuid") == 0) return 0;
   if (n == 0 || check_ops() || install()) return 2;
   unsigned mask = mxcsr_mask();
-  int mask_ok = mask == MXMASK_WANT;
-  printf("%s MXCSR_MASK %08x want %08x\n", mask_ok ? "ok  " : "DIFF", mask, MXMASK_WANT);
+  int has17 = (mask & MXMASK_VENDOR_BIT) != 0;
+  int mask_ok = (mask & ~MXMASK_VENDOR_BIT) == MXMASK_BASE && has17 == misalign_sse;
+  printf("%s MXCSR_MASK %08x want %08x%s (bit 17 %d, MisAlignSse %d)\n", mask_ok ? "ok  " : "DIFF", mask, MXMASK_BASE,
+         misalign_sse ? " | bit 17" : "", has17, misalign_sse);
   if (!mask_ok) bad++;
   unsigned mx0 = 0;
   __asm__ volatile("stmxcsr %0" : "=m"(mx0));
@@ -125,19 +134,20 @@ int main(int argc, char **argv) {
     int faulted = sig != 0;
     if (faulted) nfault++;
     int memok = memcmp(io.mem, r->wmem, 64) == 0;
+    int want_fault = r->fault == 1 || (r->fault == 2 && !has17) || (r->fault == 3 && has17);
     int ok;
-    if (r->fault) {
+    if (want_fault) {
       ok = faulted && memok;
-      printf("%s %-26s %s%s%s (want a fault)\n", ok ? "ok  " : "DIFF", r->name, faulted ? "faulted " : "RAN",
-             faulted ? signame(sig) : "", memok ? "" : "  MEMORY WRITTEN");
+      printf("%s %-26s %s%s%s (want a fault)%s\n", ok ? "ok  " : "DIFF", r->name, faulted ? "faulted " : "RAN",
+             faulted ? signame(sig) : "", memok ? "" : "  MEMORY WRITTEN", r->fault >= 2 ? " [vendor row]" : "");
     } else if (faulted) {
       ok = 0;
-      printf("DIFF %-26s FAULTED %s (want it to run)\n", r->name, signame(sig));
+      printf("DIFF %-26s FAULTED %s (want it to run)%s\n", r->name, signame(sig), r->fault >= 2 ? " [vendor row]" : "");
     } else {
       unsigned got = (unsigned)(io.mx_post & 0xffffffffu);
       ok = got == r->mx_want && memok;
-      printf("%s %-26s mxcsr %08x want %08x%s\n", ok ? "ok  " : "DIFF", r->name, got, r->mx_want,
-             memok ? "" : "  MEMORY");
+      printf("%s %-26s mxcsr %08x want %08x%s%s\n", ok ? "ok  " : "DIFF", r->name, got, r->mx_want,
+             memok ? "" : "  MEMORY", r->fault >= 2 ? " [vendor row]" : "");
     }
     if (!ok) bad++;
   }

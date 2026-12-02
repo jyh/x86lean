@@ -2057,8 +2057,11 @@ jobs:
 
       # ⭐ D432 step (c), SET AD: LDMXCSR / STMXCSR and their VEX forms. x86isa loads all 32 bits of an m32 with no #GP and
       # refuses both VEX forms, so this job is the only referee for the reserved-bit #GP (both encodings) and for the VEX
-      # forms at all. The plant carries x86isa's reading and must red EXACTLY the reserved-bit load rows, each by a fault;
-      # a wrong declared byte must refuse the run (exit 2). The count the plant must red is the generator's own.
+      # forms at all. The plant carries x86isa's reading and must red EXACTLY the rows that fault on both vendors, each by
+      # a fault; a wrong declared byte must refuse the run (exit 2). The count the plant must red is the generator's own.
+      # D432 §9: MXCSR_MASK is a VENDOR fact (Intel 0x0000FFFF; AMD 0x0002FFFF with CPUID 8000_0001h ECX[7] MisAlignSse,
+      # bit 17 the APM's MM), so a value whose only reserved bit is 17 is a vendor row, decided by the mask the processor
+      # reports; the vendor plant inverts that rule and must red exactly the vendor rows on either vendor.
       - name: MXCSR rows (set AD), derived from the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -2067,20 +2070,27 @@ jobs:
           python3 mk_mxcsr_rows.py --reach
           python3 mk_mxcsr_rows.py > mxcsr_rows.h
           gcc -O1 -Wall -o mxcsr_probe mxcsr_probe.c mxcsr_ops.S mxcsr_main.S
-          for v in plant plant-op; do
+          for v in plant plant-vendor plant-op; do
             python3 mk_mxcsr_rows.py --$v > mxcsr_rows_$v.h
             sed "s/\"mxcsr_rows.h\"/\"mxcsr_rows_$v.h\"/" mxcsr_probe.c > mxcsr_probe_$v.c
             gcc -O1 -Wall -o mxcsr_probe_$v mxcsr_probe_$v.c mxcsr_ops.S mxcsr_main.S
           done
 
-      - name: MXCSR controls (the plant reds exactly the reserved-bit rows; a wrong instruction refuses the run)
+      - name: MXCSR controls (each plant reds exactly its rows; a wrong instruction refuses the run)
         working-directory: hwprobe
         run: |
           ./mxcsr_probe --cpuid
           set +e
           ./mxcsr_probe_plant > mxcsr_plant.out; echo "$?" > mxcsr_plant.rc
+          ./mxcsr_probe_plant-vendor > mxcsr_plant-vendor.out; echo "$?" > mxcsr_plant-vendor.rc
           ./mxcsr_probe_plant-op > mxcsr_plant-op.out; echo "$?" > mxcsr_plant-op.rc
           set -e
+          grep -E '^(ok|DIFF) +MXCSR_MASK' mxcsr_plant.out
+          wv=$(python3 mk_mxcsr_rows.py --plant-vendor-count)
+          echo "mxcsr plant-vendor rc=$(cat mxcsr_plant-vendor.rc) (want 1) · DIFF $(grep -c '^DIFF' mxcsr_plant-vendor.out) (want $wv)"
+          test "$(cat mxcsr_plant-vendor.rc)" = 1
+          test "$(grep -c '^DIFF' mxcsr_plant-vendor.out)" = "$wv"
+          test "$(grep '^DIFF' mxcsr_plant-vendor.out | grep -c -F '[vendor row]')" = "$wv"
           want=$(python3 mk_mxcsr_rows.py --plant-count)
           echo "mxcsr plant rc=$(cat mxcsr_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' mxcsr_plant.out) (want $want)"
           test "$(cat mxcsr_plant.rc)" = 1
