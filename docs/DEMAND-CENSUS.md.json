@@ -1,8 +1,8 @@
 {
  "cc1": {
   "total": 5379923,
-  "covered": 5379794,
-  "pct": 99.99760219616526,
+  "covered": 5379798,
+  "pct": 99.99767654667177,
   "silicon": 15,
   "silicon_pct": 0.00027881439938824405,
   "silicon_all": {
@@ -43,10 +43,6 @@
     4
    ],
    [
-    "pause",
-    4
-   ],
-   [
     "pinsrw",
     3
    ],
@@ -72,7 +68,6 @@
    "hlt": 2,
    "rdrandl": 2,
    "rdseedl": 8,
-   "pause": 4,
    "rdsspq": 12,
    "incsspq": 28,
    "pcmpestri": 6
@@ -87,7 +82,7 @@
    "cells_covered": {
     "CA": 495,
     "AC": 136972,
-    "CC": 5215168,
+    "CC": 5215172,
     "U": 27159
    },
    "name_route_asm": 136972,
@@ -100,7 +95,6 @@
    "GPR/other (unclassified)": 42,
    "RDRAND": 2,
    "RDSEED": 8,
-   "SSE2 (pause)": 4,
    "SSE-legacy (xmm)": 21
   },
   "ext_covered": {
@@ -112,7 +106,8 @@
    "LOCK prefix (P2 addition 2)": 82,
    "486": 9,
    "CET-IBT": 1490,
-   "segment base %fs:/%gs: (P2 addition 1)": 4
+   "segment base %fs:/%gs: (P2 addition 1)": 4,
+   "SSE2 (pause)": 4
   },
   "miss_by_ext": {
    "cpuid": {
@@ -129,9 +124,6 @@
    },
    "rdseedl": {
     "RDSEED": 8
-   },
-   "pause": {
-    "SSE2 (pause)": 4
    },
    "rdsspq": {
     "GPR/other (unclassified)": 12
@@ -709,8 +701,8 @@
  },
  "glibc": {
   "total": 603554,
-  "covered": 560461,
-  "pct": 92.86012519178068,
+  "covered": 560571,
+  "pct": 92.87835057012298,
   "silicon": 11270,
   "silicon_pct": 1.867272853796015,
   "silicon_all": {
@@ -1285,8 +1277,6 @@
    "flds": 220,
    "fcomi": 154,
    "fdiv": 45,
-   "pause": 12,
-   "sfence": 19,
    "fildll": 11,
    "fsubrp": 169,
    "fstpl": 16,
@@ -1317,7 +1307,6 @@
    "kmovq": 114,
    "kortestq": 9,
    "kortestw": 6,
-   "prefetcht1": 64,
    "pcmpistri": 204,
    "pcmpistrm": 2,
    "wait": 24,
@@ -1366,9 +1355,7 @@
    "vfmsubsd": 15,
    "vpermilpd": 2,
    "rsqrtps": 9,
-   "minpd": 10,
    "sqrtpd": 1,
-   "maxpd": 5,
    "rcpps": 13,
    "roundpd": 4,
    "vrsqrtps": 10,
@@ -1511,10 +1498,10 @@
     "AA": 20563
    },
    "cells_covered": {
-    "AA": 16015,
+    "AA": 16098,
     "CA": 8989,
-    "AC": 40883,
-    "CC": 485793,
+    "AC": 40895,
+    "CC": 485808,
     "U": 8781
    },
    "name_route_asm": 76182,
@@ -1528,29 +1515,28 @@
    "XSAVE": 8,
    "CPUID": 52,
    "TSC": 28,
-   "SSE-legacy (xmm)": 1056,
+   "SSE-legacy (xmm)": 1041,
    "AVX-512 (zmm/k)": 8399,
    "VEX-128 (v\u2026 xmm)": 9827,
    "AVX2/AVX (ymm)": 8369,
-   "SSE2 (pause)": 12,
-   "SSE (fence)": 19,
    "AVX (state)": 708,
    "BMI2": 36,
    "BMI1": 64,
-   "PREFETCH": 64,
    "SSE (MXCSR state)": 72
   },
   "ext_covered": {
    "GPR/other (unclassified)": 488427,
    "CET-IBT": 85,
-   "SSE-legacy (xmm)": 62466,
+   "SSE-legacy (xmm)": 62481,
    "segment base %fs:/%gs: (P2 addition 1)": 6130,
    "486": 191,
    "mov imm64 / movabs (P2 addition 3)": 1415,
    "LOCK prefix (P2 addition 2)": 672,
    "SSE (MXCSR state)": 310,
    "BMI1": 480,
-   "PREFETCH": 132,
+   "SSE2 (pause)": 12,
+   "PREFETCH": 196,
+   "SSE (fence)": 19,
    "BMI2": 110,
    "MOVBE": 16,
    "LZCNT": 27
@@ -1778,14 +1764,8 @@
    "fdiv": {
     "x87 (st)": 45
    },
-   "pause": {
-    "SSE2 (pause)": 12
-   },
    "movntdq": {
     "SSE-legacy (xmm)": 28
-   },
-   "sfence": {
-    "SSE (fence)": 19
    },
    "fildll": {
     "x87 (st)": 11
@@ -1955,9 +1935,6 @@
     "AVX-512 (zmm/k)": 1898,
     "AVX2/AVX (ymm)": 416,
     "VEX-128 (v\u2026 xmm)": 7
-   },
-   "prefetcht1": {
-    "PREFETCH": 64
    },
    "vpshufb": {
     "VEX-128 (v\u2026 xmm)": 1
@@ -2275,14 +2252,8 @@
    "rsqrtps": {
     "SSE-legacy (xmm)": 9
    },
-   "minpd": {
-    "SSE-legacy (xmm)": 10
-   },
    "sqrtpd": {
     "SSE-legacy (xmm)": 1
-   },
-   "maxpd": {
-    "SSE-legacy (xmm)": 5
    },
    "rcpps": {
     "SSE-legacy (xmm)": 13
@@ -2814,10 +2785,10 @@
     "AVX-512 (zmm/k)": 1
    }
   },
-  "covered_mem": 199486,
+  "covered_mem": 199552,
   "silicon_mem": 4015,
   "vex_mem": 4189,
-  "covered_mem_modelled": 199436,
+  "covered_mem_modelled": 199502,
   "silicon_mem_modelled": 4013,
   "vex_mem_modelled": 4189,
   "class": "compiler"
@@ -4588,8 +4559,8 @@
  },
  "ffmpeg": {
   "total": 3116986,
-  "covered": 3017408,
-  "pct": 96.80531128468334,
+  "covered": 3017411,
+  "pct": 96.8054075315064,
   "silicon": 65442,
   "silicon_pct": 2.0995281980733953,
   "silicon_all": {
@@ -5258,7 +5229,6 @@
    "fnstsw": 2,
    "fstp": 2,
    "fld1": 1,
-   "lfence": 3,
    "rdtsc": 3,
    "wait": 1,
    "fnstenv": 1,
@@ -5293,7 +5263,7 @@
     "AA": 129643,
     "CA": 133,
     "AC": 126049,
-    "CC": 2746397,
+    "CC": 2746400,
     "U": 15186
    },
    "name_route_asm": 355174,
@@ -5308,7 +5278,6 @@
    "AVX (state)": 255,
    "AVX-512 (zmm/k)": 236,
    "x87 (st)": 19,
-   "SSE2 (fence)": 3,
    "TSC": 3,
    "CPUID": 1,
    "XSAVE": 1
@@ -5325,7 +5294,8 @@
    "MMX (mm)": 18440,
    "MMX shift, register/memory count (D406)": 21,
    "BMI2": 2,
-   "PREFETCH": 1
+   "PREFETCH": 1,
+   "SSE2 (fence)": 3
   },
   "miss_by_ext": {
    "emms": {
@@ -6189,9 +6159,6 @@
    "fld1": {
     "x87 (st)": 1
    },
-   "lfence": {
-    "SSE2 (fence)": 3
-   },
    "rdtsc": {
     "TSC": 3
    },
@@ -6395,8 +6362,8 @@
  },
  "vlc-video_chroma": {
   "total": 112104,
-  "covered": 106060,
-  "pct": 94.60857774923285,
+  "covered": 106070,
+  "pct": 94.61749803753658,
   "silicon": 6034,
   "silicon_pct": 5.382501962463427,
   "silicon_all": {
@@ -6447,10 +6414,6 @@
     24
    ],
    [
-    "sfence",
-    10
-   ],
-   [
     "mfence",
     8
    ]
@@ -6464,8 +6427,7 @@
    "psubsw": 384,
    "pmulhw": 1152,
    "paddsw": 1344,
-   "psubusb": 192,
-   "sfence": 10
+   "psubusb": 192
   },
   "attribution": {
    "cells": {
@@ -6474,8 +6436,8 @@
     "CA": 59515
    },
    "cells_covered": {
-    "CA": 54013,
-    "CC": 51775,
+    "CA": 54017,
+    "CC": 51781,
     "U": 272
    },
    "name_route_asm": 0,
@@ -6485,8 +6447,7 @@
   "ext": {
    "SSE-legacy (xmm)": 6002,
    "SSE2 (fence)": 8,
-   "MMX (mm)": 24,
-   "SSE (fence)": 10
+   "MMX (mm)": 24
   },
   "ext_covered": {
    "GPR/other (unclassified)": 58544,
@@ -6495,7 +6456,8 @@
    "SSE-legacy (xmm)": 39987,
    "mov imm64 / movabs (P2 addition 3)": 12,
    "MMX (mm)": 6967,
-   "PREFETCH": 237
+   "PREFETCH": 237,
+   "SSE (fence)": 10
   },
   "miss_by_ext": {
    "movntdq": {
@@ -6524,9 +6486,6 @@
    },
    "psubusb": {
     "SSE-legacy (xmm)": 192
-   },
-   "sfence": {
-    "SSE (fence)": 10
    }
   },
   "covered_mem": 42856,
@@ -6539,8 +6498,8 @@
  },
  "vpx": {
   "total": 722331,
-  "covered": 658289,
-  "pct": 91.13398151263064,
+  "covered": 658296,
+  "pct": 91.13495059744079,
   "silicon": 56146,
   "silicon_pct": 7.772890821520882,
   "silicon_all": {
@@ -7008,8 +6967,6 @@
    "vpord": 2,
    "vextracti32x8": 1,
    "vextracti32x4": 1,
-   "pause": 3,
-   "prefetcht2": 4,
    "vpsadbw (vector operand)": 4,
    "vpslldq (vector operand)": 2,
    "vpunpcklqdq (vector operand)": 1,
@@ -7027,8 +6984,8 @@
     "AA": 132391,
     "CA": 72621,
     "AC": 28778,
-    "CC": 410898,
-    "U": 13601
+    "CC": 410901,
+    "U": 13605
    },
    "name_route_asm": 213742,
    "body_route_asm": 263210,
@@ -7043,9 +7000,7 @@
    "AVX2/AVX (ymm)": 11592,
    "AVX (state)": 163,
    "AVX-512 (zmm/k)": 25,
-   "SSE2 (pause)": 3,
-   "MMX (mm)": 7,
-   "PREFETCH": 4
+   "MMX (mm)": 7
   },
   "ext_covered": {
    "GPR/other (unclassified)": 434487,
@@ -7054,9 +7009,10 @@
    "segment base %fs:/%gs: (P2 addition 1)": 1551,
    "mov imm64 / movabs (P2 addition 3)": 380,
    "486": 12,
+   "SSE2 (pause)": 3,
    "BMI1": 1,
    "MMX (mm)": 413,
-   "PREFETCH": 50
+   "PREFETCH": 54
   },
   "miss_by_ext": {
    "wait": {
@@ -7547,9 +7503,6 @@
    "vpextrd": {
     "VEX-128 (v\u2026 xmm)": 12
    },
-   "pause": {
-    "SSE2 (pause)": 3
-   },
    "cvtdq2pd": {
     "SSE-legacy (xmm)": 5
    },
@@ -7582,23 +7535,20 @@
    },
    "movdq2q": {
     "SSE-legacy (xmm)": 3
-   },
-   "prefetcht2": {
-    "PREFETCH": 4
    }
   },
-  "covered_mem": 239123,
+  "covered_mem": 239127,
   "silicon_mem": 6283,
   "vex_mem": 3780,
-  "covered_mem_modelled": 239123,
+  "covered_mem_modelled": 239127,
   "silicon_mem_modelled": 6283,
   "vex_mem_modelled": 3780,
   "class": "asm"
  },
  "x264": {
   "total": 377330,
-  "covered": 348666,
-  "pct": 92.40346646171785,
+  "covered": 348688,
+  "pct": 92.4092969019161,
   "silicon": 18256,
   "silicon_pct": 4.838205284498979,
   "silicon_all": {
@@ -8136,7 +8086,6 @@
    "vpcmpgtd": 4,
    "cpuid": 1,
    "xgetbv": 1,
-   "sfence": 22,
    "vpmacsww": 8,
    "vmovdqa32": 205,
    "kmovw": 32,
@@ -8290,10 +8239,10 @@
     "AA": 72569
    },
    "cells_covered": {
-    "AA": 46814,
+    "AA": 46819,
     "CA": 535,
-    "AC": 30552,
-    "CC": 268969,
+    "AC": 30568,
+    "CC": 268970,
     "U": 1796
    },
    "name_route_asm": 105819,
@@ -8305,7 +8254,6 @@
    "SSE-legacy (xmm)": 6510,
    "CPUID": 1,
    "XSAVE": 1,
-   "SSE (fence)": 22,
    "VEX-128 (v\u2026 xmm)": 13285,
    "AVX (state)": 144,
    "AVX2/AVX (ymm)": 3647,
@@ -8324,6 +8272,7 @@
    "486": 760,
    "MMX shift, register/memory count (D406)": 130,
    "BMI1": 29,
+   "SSE (fence)": 22,
    "LZCNT": 73,
    "BMI2": 27
   },
@@ -8368,9 +8317,6 @@
    },
    "xgetbv": {
     "XSAVE": 1
-   },
-   "sfence": {
-    "SSE (fence)": 22
    },
    "vmovdqa": {
     "VEX-128 (v\u2026 xmm)": 1476,
@@ -9325,8 +9271,8 @@
  },
  "_asm_pooled": {
   "total": 4784269,
-  "covered": 4477892,
-  "pct": 93.59615857720375,
+  "covered": 4477934,
+  "pct": 93.59703645426292,
   "silicon": 198338,
   "silicon_pct": 4.14562809908891,
   "vex": 68366,
@@ -9342,17 +9288,14 @@
    "BMI2": 400,
    "MMX (mm)": 4177,
    "x87 (st)": 23,
-   "SSE2 (fence)": 11,
    "TSC": 3,
-   "SSE (fence)": 32,
-   "SSE2 (pause)": 3,
-   "PREFETCH": 4
+   "SSE2 (fence)": 8
   }
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2776188,
-  "pct": 99.79474445145006,
+  "covered": 2776657,
+  "pct": 99.81160344484233,
   "silicon": 73,
   "silicon_pct": 0.0026241077135107037,
   "silicon_all": {
@@ -9400,10 +9343,6 @@
     394
    ],
    [
-    "pause",
-    314
-   ],
-   [
     "inb",
     198
    ],
@@ -9414,10 +9353,6 @@
    [
     "wrmsr",
     133
-   ],
-   [
-    "lfence",
-    125
    ],
    [
     "rdtsc",
@@ -9450,10 +9385,6 @@
    [
     "inl",
     38
-   ],
-   [
-    "sfence",
-    28
    ],
    [
     "vmmcall",
@@ -9534,6 +9465,18 @@
    [
     "xrstor64",
     8
+   ],
+   [
+    "xrstors64",
+    8
+   ],
+   [
+    "clflush",
+    8
+   ],
+   [
+    "vprord",
+    8
    ]
   ],
   "miss_all": {
@@ -9565,7 +9508,6 @@
    "xgetbv": 5,
    "int3": 1427,
    "rdtsc": 110,
-   "sfence": 28,
    "inw": 14,
    "inb": 198,
    "outw": 44,
@@ -9580,7 +9522,6 @@
    "larl": 2,
    "outb": 394,
    "serialize": 7,
-   "pause": 314,
    "verw": 12,
    "fninit": 6,
    "xsave64": 3,
@@ -9593,7 +9534,6 @@
    "xrstors64": 8,
    "xsetbv": 2,
    "xsaves64": 3,
-   "lfence": 125,
    "encls": 23,
    "inl": 38,
    "ljmpl": 1,
@@ -9614,7 +9554,6 @@
    "vpermi2d": 2,
    "vprord": 8,
    "cmpxchg16b": 13,
-   "prefetcht1": 2,
    "rdseedq": 2,
    "sidtq": 2,
    "cli": 411,
@@ -9653,7 +9592,7 @@
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2776188
+    "-": 2776657
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
@@ -9665,19 +9604,16 @@
    "RDRAND": 7,
    "XSAVE": 5,
    "TSC": 127,
-   "SSE (fence)": 28,
    "SYSCALL": 2,
-   "SSE2 (pause)": 314,
    "x87 (st)": 18,
    "MMX (mm)": 1,
-   "SSE2 (fence)": 168,
+   "SSE2 (fence)": 43,
    "SSE-legacy (xmm)": 4,
    "VEX-128 (v\u2026 xmm)": 44,
    "AVX2/AVX (ymm)": 8,
    "AVX-512 (zmm/k)": 10,
    "AVX (state)": 1,
    "LOCK prefix (P2 addition 2)": 6,
-   "PREFETCH": 2,
    "RDSEED": 2,
    "SSE2 (nt store)": 16,
    "segment base %fs:/%gs: (P2 addition 1)": 7
@@ -9688,9 +9624,12 @@
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
    "BMI1": 278,
+   "SSE (fence)": 28,
+   "SSE2 (pause)": 314,
    "SSE (MXCSR state)": 1,
+   "SSE2 (fence)": 125,
    "SSE-legacy (xmm)": 89,
-   "PREFETCH": 44,
+   "PREFETCH": 46,
    "486": 709,
    "BMI2": 252,
    "POPCNT": 39
@@ -9741,9 +9680,6 @@
    "rdtsc": {
     "TSC": 110
    },
-   "sfence": {
-    "SSE (fence)": 28
-   },
    "inw": {
     "GPR/other (unclassified)": 14
    },
@@ -9786,9 +9722,6 @@
    "serialize": {
     "GPR/other (unclassified)": 7
    },
-   "pause": {
-    "SSE2 (pause)": 314
-   },
    "verw": {
     "GPR/other (unclassified)": 12
    },
@@ -9827,9 +9760,6 @@
    },
    "xsaves64": {
     "GPR/other (unclassified)": 3
-   },
-   "lfence": {
-    "SSE2 (fence)": 125
    },
    "encls": {
     "GPR/other (unclassified)": 23
@@ -9926,9 +9856,6 @@
    "cmpxchg16b": {
     "LOCK prefix (P2 addition 2)": 6,
     "segment base %fs:/%gs: (P2 addition 1)": 7
-   },
-   "prefetcht1": {
-    "PREFETCH": 2
    },
    "rdseedq": {
     "RDSEED": 2
@@ -10030,10 +9957,10 @@
     "GPR/other (unclassified)": 1
    }
   },
-  "covered_mem": 787446,
+  "covered_mem": 787448,
   "silicon_mem": 16,
   "vex_mem": 12,
-  "covered_mem_modelled": 786170,
+  "covered_mem_modelled": 786172,
   "silicon_mem_modelled": 16,
   "vex_mem_modelled": 12,
   "class": "kernel"

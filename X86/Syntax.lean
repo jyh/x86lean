@@ -4294,7 +4294,9 @@ def rosterP0 : List String :=
    "cmpleps", "cmplepd", "cmpless", "cmplesd", "cmpunordps", "cmpunordpd", "cmpunordss", "cmpunordsd",
    "cmpneqps", "cmpneqpd", "cmpneqss", "cmpneqsd", "cmpnltps", "cmpnltpd", "cmpnltss", "cmpnltsd",
    "cmpnleps", "cmpnlepd", "cmpnless", "cmpnlesd", "cmpordps", "cmpordpd", "cmpordss", "cmpordsd",
-   "cvtps2pd"]
+   "cvtps2pd",
+   -- D437 part A: the binary64 packed min/max, the two remaining prefetch hints, two fences and PAUSE (the differential).
+   "minpd", "maxpd", "prefetcht1", "prefetcht2", "sfence", "lfence", "pause"]
 
 /-- ⭐ EVERY ASSEMBLER SPELLING OF THE TWO WIDTH-CHANGING MOVES, for the same
 reason `Cc.suffixes` exists: K's tree files `movzb`, `movzw`, `movsb`, `movsw`

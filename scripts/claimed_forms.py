@@ -926,6 +926,22 @@ CLAIMS_NO_ROW = {
     # ⭐ D436 part A: CVTPS2PD's two register vectors (`%xmm2`, `%xmm9`), the SIMD reason per member.
     "cvtps2pd_x2_x1": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "cvtps2pd_x9_x10": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    # ⭐ D437 part A. minpd/maxpd: every member takes an xmm operand, so the SIMD reason is true of each.
+    # prefetcht1/t2: batch 22's cache-hint reason, as their two siblings. sfence/lfence/pause: K's tree at the
+    # roster's commit (592380ae) has NO fence or pause rule — `find semantics -iname` on each name and `grep -rli`
+    # for each both return nothing, against minpd's 6 files and 7 (2026-12-02) — so no row, by derivation.
+    "minpd_x1_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "maxpd_x1_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "minpd_x9_x1": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "minpd_m": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "maxpd_m": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "prefetcht1_m": "P2 vector wave: PREFETCHh is a cache hint with no P1 roster row — it takes no register operand at all, so the SIMD exemption beside it would be a FALSE reason; counted in the P2 roster",
+    "prefetcht1_d16": "P2 vector wave: PREFETCHh is a cache hint with no P1 roster row — it takes no register operand at all, so the SIMD exemption beside it would be a FALSE reason; counted in the P2 roster",
+    "prefetcht2_m": "P2 vector wave: PREFETCHh is a cache hint with no P1 roster row — it takes no register operand at all, so the SIMD exemption beside it would be a FALSE reason; counted in the P2 roster",
+    "prefetcht2_d24": "P2 vector wave: PREFETCHh is a cache hint with no P1 roster row — it takes no register operand at all, so the SIMD exemption beside it would be a FALSE reason; counted in the P2 roster",
+    "sfence": "FENCE/PAUSE: K's tree has no sfence rule, so the P1 roster derived from it has no row",
+    "lfence": "FENCE/PAUSE: K's tree has no lfence rule, so the P1 roster derived from it has no row",
+    "pause": "FENCE/PAUSE: K's tree has no pause rule, so the P1 roster derived from it has no row",
 }
 
 SIB_BASE_EXEMPT = set(CLAIMS_NO_ROW)

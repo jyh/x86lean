@@ -1166,6 +1166,22 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
   , { mnemonic := "cvtps2pd", shapes := "x,x", note := "the two low binary32 lanes widened exactly into two binary64 lanes; IE on an SNaN (quieted), DE on a denormal, flags ORed; YMM 255:128 kept · the m64 form is set AI's (silicon): x86isa gives no reading there (D436 §1); D436",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
+  -- ⭐⭐ D437 part A — refereed by the DIFFERENTIAL (x86isa executes all seven, D437 §1); minpd/maxpd also by
+  -- `minmaxStates` (D437 §12). MFENCE is `siliconTable`'s (x86isa refuses it).
+  , { mnemonic := "minpd", shapes := "x,x · x,m", note := "two binary64 lanes, each as minsd; m128 16-byte aligned; D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPD" }
+  , { mnemonic := "maxpd", shapes := "x,x · x,m", note := "two binary64 lanes, each as maxsd; m128 16-byte aligned; D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPD" }
+  , { mnemonic := "prefetcht1", shapes := "m", note := "as prefetchnta; D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PREFETCHh" }
+  , { mnemonic := "prefetcht2", shapes := "m", note := "as prefetchnta; D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PREFETCHh" }
+  , { mnemonic := "sfence", shapes := "no operands", note := "RIP only (single-threaded); D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SFENCE" }
+  , { mnemonic := "lfence", shapes := "no operands", note := "RIP only (single-threaded); D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LFENCE" }
+  , { mnemonic := "pause", shapes := "no operands (F3 90)", note := "RIP only (single-threaded); D437",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PAUSE" }
   ]
 
 

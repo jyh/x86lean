@@ -4631,6 +4631,39 @@ def vectors : List Vec :=
     , bytes := "0f5aca", instr := ⟨.vcvtpk .ps2pd .x1 .x2, 3⟩ }
   , { id := "cvtps2pd_x9_x10", mnemonic := "cvtps2pd", asm := "cvtps2pd %xmm9, %xmm10"
     , bytes := "450f5ad1", instr := ⟨.vcvtpk .ps2pd .x10 .x9, 4⟩ }
+  -- ⭐⭐⭐ D437 part A — MINPD/MAXPD at binary64, minps' shapes (batch 38): `%xmm1, %xmm0`, `%xmm9, %xmm1` (opposite signs,
+  -- REX.B) and `0x10(%rbx), %xmm0` (0x2010 holds `a ^^^ c`: the 88's only NaN source, D437 §12). maxpd at minps'
+  -- maxps pair: no demand reads maxpd's memory form, but its row claims `x,m`, so a vector exercises it. These five ALONE
+  -- also run `minmaxStates` (D437 §12's REC), the SNaN, NaN-source, two-payload, ±0 and lane-1-only cases the 88 never
+  -- present.
+  , { id := "minpd_x1_x0", mnemonic := "minpd", asm := "minpd %xmm1, %xmm0"
+    , bytes := "660f5dc1", instr := ⟨.vbin .minpd .x0 .x1, 4⟩ }
+  , { id := "maxpd_x1_x0", mnemonic := "maxpd", asm := "maxpd %xmm1, %xmm0"
+    , bytes := "660f5fc1", instr := ⟨.vbin .maxpd .x0 .x1, 4⟩ }
+  , { id := "minpd_x9_x1", mnemonic := "minpd", asm := "minpd %xmm9, %xmm1"
+    , bytes := "66410f5dc9", instr := ⟨.vbin .minpd .x1 .x9, 5⟩ }
+  , { id := "minpd_m", mnemonic := "minpd", asm := "minpd 0x10(%rbx), %xmm0"
+    , bytes := "660f5d4310", instr := ⟨.vbinm .minpd .x0 { base := some .rbx, disp := 0x10 }, 5⟩ }
+  , { id := "maxpd_m", mnemonic := "maxpd", asm := "maxpd 0x10(%rbx), %xmm0"
+    , bytes := "660f5f4310", instr := ⟨.vbinm .maxpd .x0 { base := some .rbx, disp := 0x10 }, 5⟩ }
+  -- ⭐ D437 part A — PREFETCHT1/T2, batch 22's reading: RIP only, so the vectors witness the length path and that nothing
+  -- else moves; no arm for the hint (D91). A base and a displacement each, as the landed pair.
+  , { id := "prefetcht1_m", mnemonic := "prefetcht1", asm := "prefetcht1 (%rbx)"
+    , bytes := "0f1813", instr := ⟨.prefetch .t1 { base := some .rbx }, 3⟩ }
+  , { id := "prefetcht1_d16", mnemonic := "prefetcht1", asm := "prefetcht1 0x10(%rbx)"
+    , bytes := "0f185310", instr := ⟨.prefetch .t1 { base := some .rbx, disp := 0x10 }, 4⟩ }
+  , { id := "prefetcht2_m", mnemonic := "prefetcht2", asm := "prefetcht2 (%rbx)"
+    , bytes := "0f181b", instr := ⟨.prefetch .t2 { base := some .rbx }, 3⟩ }
+  , { id := "prefetcht2_d24", mnemonic := "prefetcht2", asm := "prefetcht2 0x18(%rbx)"
+    , bytes := "0f185b18", instr := ⟨.prefetch .t2 { base := some .rbx, disp := 0x18 }, 4⟩ }
+  -- ⭐ D437 part A — SFENCE, LFENCE, PAUSE (F2 (A), `Op.hintop`): RIP only in a single-threaded model. MFENCE is not here:
+  -- x86isa refuses it (D437 §1), so it is `siliconTable`'s row.
+  , { id := "sfence", mnemonic := "sfence", asm := "sfence"
+    , bytes := "0faef8", instr := ⟨.hintop .sfence, 3⟩ }
+  , { id := "lfence", mnemonic := "lfence", asm := "lfence"
+    , bytes := "0faee8", instr := ⟨.hintop .lfence, 3⟩ }
+  , { id := "pause", mnemonic := "pause", asm := "pause"
+    , bytes := "f390", instr := ⟨.hintop .pause, 2⟩ }
   ]
 
 
@@ -5937,6 +5970,50 @@ def isCvtps2pdVec (v : Vec) : Bool :=
   | .vcvtpk .ps2pd .. => true
   | _ => false
 
+/-- ⭐⭐ D437 §12 — MINPD/MAXPD's DESIGNED LANES (binary64), the cases the 88 never present at a binary64 min/max lane: an
+SNaN in X alone, in each lane; a QNaN in Y alone, in each lane; two NaNs of different payloads (the SOURCE's returned), in
+each lane; zeros of OPPOSITE sign (the only zero case that tells the operands apart), in each lane and each order; a
+denormal in lane 1 ONLY and an SNaN in Y's lane 1 ONLY (MXCSR's flags are the OR over the lanes). Each pair is (X, Y),
+lane 1 above lane 0; the other lane is an ordinary normal pair. -/
+def minmaxOperands : List (BitVec 128 × BitVec 128) :=
+  let p (a1 a0 : BitVec 64) : BitVec 128 := (a1.setWidth 128 <<< 64) ||| a0.setWidth 128
+  let one : BitVec 64 := 0x3FF0000000000000
+  let two : BitVec 64 := 0x4000000000000000
+  let qn  : BitVec 64 := 0x7FF8000000000123
+  let qn2 : BitVec 64 := 0xFFF8000000000456
+  let sn  : BitVec 64 := 0x7FF0000000000789
+  let pz  : BitVec 64 := 0
+  let nz  : BitVec 64 := 0x8000000000000000
+  let dn  : BitVec 64 := 0x0000000000000001
+  [ (p one sn,  p two one)    -- an SNaN in X, lane 0
+  , (p sn one,  p one two)    -- an SNaN in X, lane 1
+  , (p two one, p one qn)     -- a QNaN in Y, lane 0
+  , (p two one, p qn one)     -- a QNaN in Y, lane 1
+  , (p one qn,  p two qn2)    -- two NaNs, different payloads, lane 0
+  , (p qn one,  p qn2 two)    -- two NaNs, lane 1
+  , (p one pz,  p two nz)     -- +0 against -0, lane 0
+  , (p nz one,  p pz two)     -- -0 against +0, lane 1
+  , (p dn one,  p two one)    -- a denormal in lane 1 ONLY (DE from lane 1 alone)
+  , (p one two, p sn one) ]   -- an SNaN in Y's lane 1 ONLY, lane 0 normal (IE from lane 1 alone)
+
+/-- The designed states, indexed from `base`: `cmpStates`' construction over `minmaxOperands`, X in x0 and x9, Y in x1 and
+in the sixteen bytes at RBX + 0x10 (0x2010, minpd_m's operand; the window at 0x2000 stays `mkPre`'s). So `%xmm1, %xmm0` and
+`0x10(%rbx), %xmm0` read (DEST X, SRC Y) and `%xmm9, %xmm1` reads (DEST Y, SRC X): every case in both roles. MXCSR is RC by
+index with every exception masked and NO sticky flag preset, as `cmpStates`. -/
+def minmaxStates (base : Nat) : List Cpu :=
+  minmaxOperands.zipIdx.map fun ((x, y), j) =>
+    let s := mkPre (x.setWidth 64) (y.setWidth 64) j
+    let xs := ((s.xmm.set .x0 x).set .x1 y).set .x9 x
+    let mem := (s.mem.writeSize .q 0x2010 (y.setWidth 64)).writeSize .q 0x2018 ((y >>> 64).setWidth 64)
+    { s with mem := mem, mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13)
+           , xmm := ymmHiPattern xs (base + j) }
+
+/-- ⭐ D437 part A: MINPD/MAXPD's vectors, the only ones that run `minmaxStates`. -/
+def isMinMaxPdVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .vbin .minpd .. | .vbin .maxpd .. | .vbinm .minpd .. | .vbinm .maxpd .. => true
+  | _ => false
+
 /-- ⭐ D436 F7 (A): the legacy compares, the only vectors that run `cmpStates`. -/
 def isCmpVec (v : Vec) : Bool :=
   match v.instr.op with
@@ -5945,13 +6022,14 @@ def isCmpVec (v : Vec) : Bool :=
 
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
-run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. Every other vector's case
-list is byte-identical to what it was. -/
+run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
+MAXPD's five run `minmaxStates`, at 88-97. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
   else if isCmpVec v then ps ++ cmpStates ps.length
   else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
+  else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
   else ps
 
 end X86.Tests
