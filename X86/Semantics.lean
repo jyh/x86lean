@@ -1747,8 +1747,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .vbin k dst src =>
       if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
       else
-      s.withSimd (vbinFlags k (s.getXmm dst) (s.getXmm src)) fun s =>
-        (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
+      let go := fun (s : Cpu) => (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
+      -- ⭐ D432 §12: ONLY THE FLOAT KINDS (min/max) ENTER `withSimd`, whose DAZ/FTZ refusal (F3 (B)) is for an arm that
+      -- computes a float. An integer kind raises nothing (`vbinFlags` = 0) and MXCSR's flush bits cannot touch it.
+      if k.isMinMax then s.withSimd (vbinFlags k (s.getXmm dst) (s.getXmm src)) go else go s
 
   -- ⭐⭐⭐ MOVDQA / MOVDQU AT MEMORY — the forms where `aligned` finally bites.
   --
@@ -2413,8 +2415,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else
         let b := s.readMem128 a
-        s.withSimd (vbinFlags k (s.getXmm dst) b) fun s =>
-          (s.setXmm dst (vbinApply k (s.getXmm dst) b)).setRip nr
+        let go := fun (s : Cpu) => (s.setXmm dst (vbinApply k (s.getXmm dst) b)).setRip nr
+        -- ⭐ D432 §12: as `vbin`, only the float kinds enter `withSimd`.
+        if k.isMinMax then s.withSimd (vbinFlags k (s.getXmm dst) b) go else go s
 
   | .vstore k ea src =>
       let a := ea.addr s nr
