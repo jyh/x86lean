@@ -32255,3 +32255,31 @@ form per demanded (mnemonic, shape, imm8 class):
 - Step (a), four kill-checks, a day; step (c), one silicon set over 94 instructions (the ROUND\* rows carry MXCSR in and out),
   a day and a half; step (b), the model, the pins, the differential record and the census, a day and a half. **About four
   days**, half a day over D440 §2's estimate, which did not yet know `sqrtps` was uncredited or that `xlatb` is silicon-only.
+
+### 6. RESULT, STEP (a): THE FOUR KILL-CHECKS, BEFORE ANY FORM (yukon, 2026-12-02 ~19:5xZ; every draft run by `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors)
+- **ROUND\*** (seat shelf `paris-d441-RoundDraft.lean.txt`, textbook `paris-d441-round-ref.py.txt` on exact `fractions`):
+  `roundLane (dbl) (mode) (x)` on the bit pattern, returning the lane and IE/PE. **No DAZ arm:** the model halts by design
+  under MXCSR.DAZ or FTZ (`Cpu.withSimd`), so the silicon set pins that refusal instead of a flush rule. 10,576 rows:
+  binary32 and binary64, all four modes, every exponent from bias − 3 to bias + m + 2 with designed fractions, both zeros,
+  denormals, both infinities, quiet and signalling NaNs, the exact halves n + ½ for n < 64, and 800 random patterns.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 10,576 | **0** |
+  | the same, with one wrong row planted last | 10,576 | **1: the plant** |
+
+  Reach: IE on 36 rows, PE on 6,864, neither on 3,676; 6,900 rows change the value. Five wrong rules, each caught (seat
+  shelf `paris-d441-round-wrong.py.txt`): ties away from zero 147 · down and up exchanged 3,432 · a zero result's sign taken
+  from its value 832 · an SNaN kept, no IE 36 · PE on every non-zero source 3,584.
+- **MPSADBW, PHMINPOSUW, PHADDSW** (shelf `paris-d441-MiscDraft.lean.txt`, textbook `paris-d441-misc-ref.py.txt`): 8,304
+  rows (MPSADBW at all eight 3-bit selectors on random and edge bytes; PHMINPOSUW with the minimum repeated at 2-8
+  positions; PHADDSW on the saturation edges).
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the drafts vs the textbook | 8,304 | **0** |
+  | the same, with one wrong row planted last | 8,304 | **1: the plant** |
+
+  Five wrong rules, each caught: MPSADBW ignoring the SRC1 offset 2,400 of 4,800 · differences read as signed 4,799 ·
+  PHMINPOSUW read as signed 1,303 of 1,504 · the HIGHEST index on a tie 273 · PHADDSW wrapping 1,858 of 2,000.
+- ⇒ **Prediction 2 HELD.** Step (c), the silicon set over the 94, is next.
