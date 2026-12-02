@@ -231,29 +231,51 @@ FOREIGN_FIXTURES = {
 # saltbench · x86lean), whose selftest names its three fixture repos `pr-gate-selftest-*` — was
 # an OFFENDER that no declaration could clear. CI's kernel-cost-selftest found it on PR #27; the
 # local preflight does not run this arm. The only other fix would edit the shared bytes here.
+# ⛔ A `None` LISTED AMONG THE LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227). The GIT_* victim
+# block of salt #882 gave `check_commit_trailers.py` a literal (`selftest-victim-`) beside the two bare
+# `TemporaryDirectory()` calls it already held, and a file that declares literals has no excuse left for a
+# bare call (the R2 rule in `scratch_convention`), so NO declaration could clear that file: the same
+# shape as the `check_pr_descriptions.py` case above. CI's kernel-cost-selftest found it, again; the local
+# preflight still does not run this arm. `None` is read by the code that was already here (`prefix in
+# literals`), so no rule moved: a file that does not list it keeps R2. WHAT A `None` NAMES is every row
+# whose prefix reads None, and `scratch_producers` sets that for SEVERAL routes, among them a bare call, a
+# prefix that is not a literal, a file that does not parse, and a `scratch.mkdtemp()` whose default prefix
+# cannot be read from scratch.py. `()` has always excused every one of them, so a `None` widens nothing
+# that `()` did not (systems' reads of 5e13e8b9 and 6eac12cf). A `None` with no such row left
+# is STALE by name (`check_commit_trailers.py:None`).
 PORTED_VERBATIM = {
-    "check_commit_trailers.py": ((),
-        "the fleet's trailer gate, byte-identical to salt/saltworks/saltbench; its one "
-        "`TemporaryDirectory()` holds a git-only fixture repo (no `lean` ever runs there) and "
+    "check_commit_trailers.py": (("selftest-victim-", None),
+        "the fleet's trailer gate, byte-identical to salt/saltworks/saltbench; its two bare "
+        "`TemporaryDirectory()`s (named by `None`) and its `selftest-victim-` `mkdtemp` (the GIT_* victim "
+        "block of salt #882, PR #227) each hold a git-only fixture repo (no `lean` ever runs there) and "
         "an `x86lean-` prefix would fork a shared port for a name that is wrong in the other three"),
     "check_pr_descriptions.py": (("pr-gate-selftest-", "pr-gate-selftest-empty-",
-                                  "pr-gate-selftest-shallow-", "pr-gate-selftest-wf-"),
+                                  "pr-gate-selftest-shallow-", "pr-gate-selftest-wf-",
+                                  "selftest-victim-"),
         "the fleet's forge-prose gate (desk QA), byte-identical to salt/saltworks/saltbench; its "
         "three `mkdtemp`s hold git-only fixture repos and a clone (no `lean` ever runs there), and "
-        "renaming them here would fork the shared port"),
-    "check_verification_claims.py": (("vclaims-",),
+        "renaming them here would fork the shared port; the GIT_* victim block of salt #882 (PR #227) "
+        "adds `selftest-victim-`, a git-only fixture too"),
+    "check_verification_claims.py": (("vclaims-", "selftest-victim-"),
         "the claim-citation gate (council 2026-10-06 ruling 1, desk AAN), byte-identical in "
         "salt/saltworks/saltbench/jas; its self-test's `mkdtemp` holds git-only fixture repos "
-        "(no `lean` ever runs there), and renaming it here would fork the shared port"),
+        "(no `lean` ever runs there), and renaming it here would fork the shared port; the GIT_* "
+        "victim block of salt #882 (PR #227) adds `selftest-victim-`, a git-only fixture too"),
     "check_prose_lean.py": (("prose-lean-", "prose-lean-base-", "prose-lean-bview-",
-                             "prose-lean-headthird-", "prose-lean-head-"),
+                             "prose-lean-headthird-", "prose-lean-head-", "selftest-victim-"),
         "the prose-claim gate (council 2026-10-20 ruling 1b, desk AAN's sibling), byte-identical in "
         "salt/saltworks/saltbench/jas; its self-test's `mkdtemp` holds git-only fixture repos "
         "(no `lean` ever runs there), and renaming it here would fork the shared port; since epoch 3 "
         "(#124) its ratchet also checks out the base tree into `prose-lean-base-` and `prose-lean-bview-` "
         "(git-only, no `lean`), declared here when master's kernel-cost-selftest went red on them; "
         "epoch 4 (desk AEG) adds `prose-lean-headthird-` and `prose-lean-head-` (the sandboxed "
-        "head-checker fixtures, git-only, no `lean`), declared in the same change that brings them"),
+        "head-checker fixtures, git-only, no `lean`), declared in the same change that brings them; "
+        "the GIT_* victim block of salt #882 (PR #227) adds `selftest-victim-`, a git-only fixture too"),
+    "check_private_paths.py": (("selftest-victim-",),
+        "x86lean's own private-paths gate (its bytes are not saltworks's or saltbench's), whose every "
+        "other temp prefix already starts `x86lean-`; the one exception is the GIT_* victim block of "
+        "salt #882 (PR #227), whose `selftest-victim-` `mkdtemp` holds a git-only fixture (no `lean` "
+        "ever runs there), declared in the same change that brings it; a bare call here stays an offender"),
 }
 _DIR_PRODUCERS = ("mkdtemp", "TemporaryDirectory")
 _FILE_PRODUCERS = ("mkstemp", "NamedTemporaryFile", "SpooledTemporaryFile", "TemporaryFile")
@@ -1757,7 +1779,7 @@ def conditions_selftest():
     _pv_off, _pv_stale = scratch_convention(_pv_base + [
         _pv_row("check_pr_descriptions.py", "pr-gate-selftest-other-", 9),
         _pv_row("a_native_tool.py", "pr-gate-selftest-", 7)])
-    _gone = next(lit for k, (lits, _w) in PORTED_VERBATIM.items() for lit in lits)
+    _gone = next(lit for k, (lits, _w) in PORTED_VERBATIM.items() for lit in lits if lit is not None)
     _pv_off2, _pv_stale2 = scratch_convention([r for r in _pv_base if r["prefix"] != _gone])
     # a bare mkdtemp in a ported file that DECLARES literals is an offender; in one that declares none, it is excused
     _pv_off3, _ = scratch_convention(_pv_base + [_pv_row("check_pr_descriptions.py", None, 11)])
@@ -1771,6 +1793,30 @@ def conditions_selftest():
                 "file no longer produces is STALE by name"
                 + ("" if _pv_ok else f" — GOT offenders {_pv_off} stale {_pv_stale} / "
                    f"{_pv_off2} {_pv_stale2} / {_pv_off3}")))
+
+    # ⭐ `None` AMONG THE DECLARED LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227): a bare call,
+    # and, as `()` always did, every other route to a None prefix (this arm DRIVES the bare call only; the
+    # routes are listed above PORTED_VERBATIM). A file that lists it has those rows excused as well as its literals, a `None` with no such row left is
+    # STALE by name, and a file that does not list it still has a bare call refused (R2, planted above and again here).
+    _nones = [k for k, (lits, _w) in PORTED_VERBATIM.items() if None in lits]
+    _nb_ok, _nb_got = False, "no declaration lists None"
+    if _nones:
+        _nf = _nones[0]
+        _no_none = next(k for k, (lits, _w) in PORTED_VERBATIM.items() if lits and None not in lits)
+        _nb_off1, _nb_stale1 = scratch_convention(_pv_base + [_pv_row(_nf, None, 13)])
+        _nb_off2, _nb_stale2 = scratch_convention(
+            [r for r in _pv_base if not (r["file"] == _nf and r["prefix"] is None)])
+        _nb_off3, _ = scratch_convention(_pv_base + [_pv_row(_no_none, None, 14)])
+        _nb_ok = (not _nb_off1 and not _nb_stale1 and not _nb_off2
+                  and f"{_nf}:None" in _nb_stale2
+                  and {o.split(" ")[0] for o in _nb_off3} == {f"{_no_none}:14"})
+        _nb_got = f"GOT {_nb_off1} {_nb_stale1} / {_nb_off2} {_nb_stale2} / {_nb_off3}"
+    out.append((_nb_ok,
+                "a ported file that lists `None` among its declared literals has its prefix-None rows excused "
+                "as well as its literals (a bare call is driven here; `()` always excused a non-literal prefix "
+                "and an unparseable file too), a `None` with no such row left is STALE by name, and a file that "
+                "does not list it still has a bare call refused"
+                + ("" if _nb_ok else f" — {_nb_got}")))
 
     rows, files_excluded = scratch_producers()
     offenders, stale = scratch_convention(rows)
