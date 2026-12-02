@@ -119,11 +119,11 @@ Cumulative share is over the whole uncovered gap (306,575 instructions), so a ro
 | 39 | `movntdqa` | 1,988 | 0.65% | 66.9% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm` |
 | 40 | `vmovhps` | 1,987 | 0.65% | 67.5% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `xxm` |
 
-- The joined set — **283 mnemonics K has semantics for AND the corpus executes** — accounts for **288,422 instructions (94.1% of the gap)**.
+- The joined set — **284 mnemonics K has semantics for AND the corpus executes** — accounts for **288,426 instructions (94.1% of the gap)**.
 
 ## The two residues
 
-### ⛔ Demand without supply — 183 mnemonics, 18,153 instructions (5.9% of the gap)
+### ⛔ Demand without supply — 182 mnemonics, 18,149 instructions (5.9% of the gap)
 
 The corpus executes these and **K has no rule for them**, so they cannot be priced from the coverage target list at all. A roster that listed only the join would price P2 this much too low.
 
@@ -155,13 +155,13 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 24 | `kmovb` | 96 | 0.03% | — |
 | 25 | `kmovw` | 93 | 0.03% | — |
 
-### Supply without demand — 295 mnemonics
+### Supply without demand — 294 mnemonics
 
 K has semantics for these and the corpus never executes one. Cheap to model; worth nothing to model first.
 
 `addpd`, `addps`, `addsd`, `addss`, `addsubpd`, `andnpd`, `andnps`, `andpd`, `andps`, `blendpd`, `blendps`, `blendvpd`, `cmppd`, `cmpps`, `cmpsd`, `cmpss`, `cmpxchg16b`, `comisd`, `comiss`, `cvtpd2dq`, `cvtpd2ps`, `cvtpi2pd`, `cvtpi2ps`, `cvtps2pd`, `cvtsd2si`, `cvtsd2ss`, `cvtsi2sdl`, `cvtsi2sdq`, `cvtsi2ssl`, `cvtsi2ssq`, `cvtss2sd`, `cvtss2si`, `cvttsd2si`, `cvttss2si`, `divpd`, `divps`, `divsd`, `divss`, `dppd`, `dpps`, `haddpd`, `hsubpd`, `hsubps`, `insertps`, `maskmovdqu`, `maxpd`, `maxps`, `maxsd`, `maxss`, `minpd`, `minps`, `minsd`, `minss`, `movapd`, `movaps`, `movd`, `movddup`, `movdqa`, `movdqu`, `movhlps`
 
-…and 235 more.
+…and 234 more.
 
 ## What the oracle can answer — measured, not read
 

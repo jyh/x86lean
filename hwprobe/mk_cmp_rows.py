@@ -865,7 +865,7 @@ def measure():
     words = {}
     with tempfile.TemporaryDirectory(prefix="x86lean-cmpword-") as td:
         src, obj = os.path.join(td, "w.s"), os.path.join(td, "w.o")
-        open(src, "w").write("    .text\n" + "".join("    vcmpps $%d, %%ymm1, %%ymm2, %%ymm0\n" % p for p in range(32)))
+        open(src, "w", encoding="utf-8").write("    .text\n" + "".join("    vcmpps $%d, %%ymm1, %%ymm2, %%ymm0\n" % p for p in range(32)))
         subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", src, "-o", obj], check=True)
         dis = subprocess.run(["objdump", "-d", "--no-show-raw-insn", obj], capture_output=True, text=True).stdout
         got = [ln.split()[1] for ln in dis.splitlines() if "vcmp" in ln]

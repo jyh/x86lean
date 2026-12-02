@@ -31315,3 +31315,21 @@ per-lane outcome and each flag condition:
 - **So `cmpStates` (F7 (A)) must supply, per format:** an SNaN lane in each operand (alone, and beside a QNaN in the
   other lane), and a denormal beside a NaN. ±0 against ∓0 and two negatives are worth a designed lane too (set AH's arms
   (e) and (f) at the differential). Every other vector's 88 stay byte-identical, as D432 F4 (C) did for the MXCSR moves.
+
+### 18. CI's FIRST FULL READING, and the build job's later steps run here
+- **CI 46879348690 at `2bb5b69`:** `Build everything` SUCCESS, and the axiom allowlist and its red-first drive SUCCESS.
+  So the model, the three anchor units and §15's repair are green on a runner too. The job's one red was the **Encoding**
+  gate, on `hwprobe/mk_cmp_rows.py:868` (`open(src, 'w')`), **inherited from set AH's commit `600bf86`**. No `ci.yml`
+  run had been dispatched since, and the hwprobe runs do not run it. That red SKIPPED steps 17-50. It is fixed here by
+  `check_encoding.py --fix` (0 offenders), and the rows' selftest still passes.
+- **`ci_local.py --job build --from 16 --to 50`** (this box), so the skipped steps are read before the next run. It
+  reports 4 of 35 steps failed:
+  - **"P2 roster is DERIVED from K + the census": MINE, F6's consequence.** `vcvtsi2ssl` (2 + 2) now matches K's
+    suffixed name, which the pooled `vcvtsi2ss` did not. The joined set went 283 → 284 mnemonics (+4 instructions),
+    demand without supply 183 → 182, supply without demand 295 → 294. `docs/P2-ROSTER.md` was regenerated in this
+    commit, and `--check` is CLEAN. §14 should have regenerated it with F6; it did not, and this step is what saw it.
+  - **Demand-census mapping (step 20):** it calls `sudo` (a runner install) and cannot run here. CI reads it.
+  - **check_citations:** the dangling D413, INHERITED, as D435 §12 recorded.
+  - **The packed-shift guard probe's CONTROL:** its output must be exactly `true`. Here it also carried lake's
+    REPLAYED warnings (X86/Value.lean:266 and X86/Syntax.lean:1758, neither written by D436), which the wrapper route
+    prints. It is not attributed to D436; whether CI's bare-lake route prints them too is the next run's reading.
