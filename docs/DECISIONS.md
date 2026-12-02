@@ -29865,3 +29865,70 @@ ones):
   136. `filtered selftest: PASS`, 10 of 10 arms (the five D266 MXCSR-flag arms the filter also selects included).
 - Which states catch (c) is not read here; §5.4's "only at the designed states" is a claim about the 88, and this run
   uses n = 4.
+
+### 13. RESULT: THE COMPARE, AND THE COMPARATOR'S REFUSAL BRANCH; record 53
+**The full build at `3c5aafa`** (yukon, P2 by the helm's WRONG-IF @119,778,045): **`saltbuild EXIT=0`**, 113 jobs, 0 tagged
+errors in both orders. `Tests.Coverage` (`roster_size_is_202`) and `Tests.CoverageVex` (scoped `maxRecDepth 4000`)
+built. The build's `runs` and `coverage` wrote `Tests/VectorRuns.lean` and `docs/COVERAGE.md` cmp-equal to the tracked
+files.
+
+**Prediction 2 is REFUTED as sealed, by the comparator, not the model.** `compare` with F5's 86 entries read:
+```
+cases=142680 matched=117952 explained=34407 unexplained=82 oracle-divergence=2910 oracle-leaks=0 missing=0
+  spec: 0 · refusal: 82 · …          ⛔ DECLARED ORACLE DIVERGENCES THAT DID NOT OCCUR: ldmxcsr_m / refused · ldmxcsr_m4 / refused
+```
+- Every one of the 82 is `refused: lean=1 oracle=0`. The other 469 disagreements (rip 82, mxcsr.ctl 82, the six flags
+  305) were each classed by their generated entry, so 2,910 = 2,441 + 469.
+- `classify` tested `k == "refused"` → `refusal` BEFORE the divergence test, so no entry on `refused` could ever match.
+  F5 (A)'s REC assumed a mechanism `classify` did not have. The entries were right; the seal did not read the function
+  that would consume them. [[feedback-a-shared-helper-refusing-my-case]]
+- D91's position stood behind the ordering: a one-sided refusal is a finding and is counted unexplained, so no such
+  vector was ever shipped. D432 is the first batch to ship one deliberately, with silicon (set AD) and the SDM as its
+  sources.
+
+**The fork, taken on its REC and posted @119,853,035:**
+- (A) REC, taken: `refusedDeclared`. A `refused` disagreement is re-classed `oracle-divergence` only when the model
+  refuses and the oracle runs (`1`/`0`), the entry's `pair` is written as `("1", "0")`, and its `states` list this case's
+  pre-state. An empty list excuses nothing here (the general match reads it as "every state"). The oracle refusing
+  where the model runs, an oracle stall's shape, is never excusable. Every other field of a refused case still needs
+  its own entry, and D331's gate covers the branch: if x86isa gains the #GP, the entry stops occurring and `compare`
+  FAILS.
+- (B) D91's: drop the reserved-bit states from the two load vectors, keep the comparator, and carry the #GP by set AD
+  and theorem. It loses 82 cases of differential reach and needs a per-vector state filter.
+- F5 (B), rejected at the seal (a class excusing a whole refused case), is not this. (A) excuses one field, at listed
+  states, in one direction.
+
+**Its arms, nine `#guard`s after `classify` in `Main.lean`,** checked at every build of the file. One fixture case
+`v/3`, model refused, oracle ran, and one entry scoped to it. Guard 1 classes it declared. Guards 2-9 each change one
+thing (no entry · another state · another vector · no states · no pair · the stall direction, with and without a
+matching pair · another field) and require `refusal`. **Red backwards:** eight mutants of `Main.lean`, each removing or
+widening one clause, elaborated through `../saltbuild.sh`. Predicted before the run, and each HELD:
+
+| mutant | guards red (line) |
+|---|---|
+| M1 the direction check dropped | 8 (913) |
+| M2 the pair check dropped | 6 (910) |
+| M3 states read as the general match (`isEmpty ‖ contains`) | 5 (908) |
+| M4 the field check dropped | 9 (915) |
+| M5 the vector check dropped | 4 (906) |
+| M6 the branch removed (always `refusal`) | 1 (900) |
+| M7 the states check dropped | 3, 5 (904, 908) |
+| M8 always declared | 2-9, every guard but 1 |
+
+Each mutant: `saltbuild EXIT=1`, its only errors the named guards' `Expression … did not evaluate to true`. A first
+draft carried `!d.states.isEmpty` beside `contains`. That clause is redundant (`contains` on an empty list is already
+false), so no arm could catch its removal; it was dropped, and M3 plants the general rule's form instead.
+
+**The compare, with the fixed binary (`x86lean-diff` built at this tree, `saltbuild EXIT=0`, 0 tagged errors):**
+```
+cases=142680 matched=117952 explained=34407 unexplained=0 oracle-divergence=2992 oracle-leaks=0 missing=0   (rc 0)
+main table: cases=117424 matched=93474 explained=34407 unexplained=0 oracle-divergence=1950 …              (rc 1, the split)
+```
+- 2,992 = 2,441 + 551, as §12 predicted. The main table's 1,950 = record 52's 1,399 + 551, and its rc 1 is the VEX and
+  MMX entries the split removes, as in records 49-52, with no MXCSR entry among them.
+- **Record 53** is `docs/DIFFERENTIAL-P2-BATCH53.md`. The README's snapshot moves to 202 mnemonics, 1,334 vectors,
+  117,424 cases and 53 P2 batches; `check_readme_snapshot` CLEAN.
+- **Prediction 6 (kernel cost)** is left to K1 on katmai's queue.
+- **Found on the way, not fixed here:** the README's processor-refereed paragraph says "30 more mnemonics" and lists
+  them as if exhaustive. `docs/COVERAGE.md`'s processor-refereed table holds 268 distinct mnemonics. No gate reads that
+  figure. It is queued as its own item (STATUS-paris).
