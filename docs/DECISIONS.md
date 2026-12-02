@@ -30586,3 +30586,107 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
   would refuse every row. **No referee this fleet can reach is predicted to run it.**
 - The arithmetic is F1's `ffma`, so the model would be cheap once FMA3 lands. The blocker is the REFEREE, not the
   work. Unless prediction 7 fails, FMA4 stays out of scope with that reason, and the record says so.
+
+### 8. RESULT, STEP (a): THE KILL-CHECK, BEFORE ANY FORM (yukon, 2026-12-02 ~08:3xZ)
+- **The draft:** `ffma` written once, outside the tree, on `X86.SoftFloat`'s own `roundPack` and `sig` (§3 F1 (A)). Nothing
+  in the tree calls it; step (b) moves it into `X86/SoftFloat.lean` verbatim. Its sources are on the seat shelf
+  (`paris-d435-FmaDraft.lean.txt`, `paris-d435-fma-ref.py.txt`, `paris-d435-fma-fpu.py.txt`).
+- **The reference:** SDM Vol. 1 Table 14-17 row by row, written from the tables and not from the draft. Values come from
+  D434's silicon-refereed `exact_round`. Flags come from a rounding at an UNBOUNDED exponent, computed in the reference.
+- **Three readings, each with a planted wrong row placed last:**
+
+  | check | cells | disagreements |
+  |---|---:|---:|
+  | the draft (`#eval`, through the fleet route) vs the reference | 56,721 rows | **1: the plant** |
+  | the reference vs this box's FPU (arm64 `fma`/`fmaf` under `fesetround`; values only, no NaN row) | 50,863 | **1: the plant** |
+  | the FPU's mode control: `fma(1, 1, 2^-60)` up vs down | 2 | differ, so the mode reaches `fma` |
+
+  - The rows cover both formats, all four modes and all four kinds (np, nz): every special triple of 21 values
+    (zeros, denormals, ±1, the extremes, ±∞, four NaN payloads), random rows with close exponents, cancellation,
+    tininess, overflow and double-rounding candidates. NaN results 5,858; IE 2,884; DE 10,114; OE 817; UE 1,324; PE 42,158.
+- ⚠️ **The first run's green did not test the sticky thresholds, and its reach census showed it.**
+  - My first threshold rows set the gap in VALUE exponents, while `ffma` compares UNIT (LSB) exponents, `mw` apart. So
+    they missed the boundaries.
+  - Rebuilt to target the gaps exactly, plus two corners: a NARROW product (one factor a subnormal of 1-3 bits) and a
+    power-of-two addend, each under effective subtraction.
+  - **Reach, finite rows:** 33,343 exact · 5,980 z-sticky · 9,116 product-sticky. At the z threshold, gaps `mw+3 · mw+4
+    · mw+5` read 1,533 · 1,464 · 1,472 rows; at the product threshold, `−(2mw+4) · −(2mw+5) · −(2mw+6)` read 1,713 ·
+    1,649 · 1,603.
+- **Mutants of the draft, each a parameter of one copy whose control (the true parameters) reads 0:**
+
+  | mutant | rows refusing it |
+  |---|---:|
+  | M1: the z-sticky at a gap of `mw+1` | 310 |
+  | M2: the product-sticky at `2mw+2` | 1,441 |
+  | M3: the sticky one place up (`<<< 1`) | 4,467 |
+  | M6: the z-sticky at `mw+2` | 50 |
+  | **M4: the z-sticky at `mw+3`** | **0** |
+  | M7: the product-sticky at `2mw+3` | 265 |
+  | **M5: the product-sticky at `2mw+4`** | **0** |
+
+  - ⚠️ **M1 SURVIVED the first rebuilt run (0 rows), with the thresholds reached.** It is wrong only where the product
+    is narrow and the subtraction crosses a binade, and no row had built that. The corner rows were added for it, and
+    they kill it (310).
+  - ⭐ **The thresholds are TIGHT ONE STEP BELOW the draft's, and the rows find exactly that.** §3's argument needs a far
+    operand under `2^(eX − 2)` only, not `2^(eX − 3)`, so `mw+3` and `2mw+4` are still exact (M4 and M5 are
+    equivalent mutants, 0 rows each). One step lower is wrong, and the rows kill it (M6 50, M7 265). The draft's
+    `mw+4` and `2mw+5` keep one bit of slack, `faddsub`'s own choice (`d > mw + 3`).
+- **Prediction 2: HELD**, on both sources, with the plant the only row reported.
+- **The kernel cost** (100 cells through `decide`, beside the same cells' `fmul` as the control) is queued on the fleet
+  lock; its reading follows.
+
+### 9. STEP (c), SET AG (before the model)
+- **192 functions in `hwprobe/fma_ops.S`**, in D361's frame: YMM3 = DEST = operand 1, YMM1 = operand 2 (VEX.vvvv),
+  YMM2 or `&mem[off]` = operand 3.
+  - Packed: six kinds × 132/213/231 × ps/pd × VEX.128/VEX.256 × register/memory (144).
+  - Scalar: four kinds × 132/213/231 × ss/sd × register/memory (48).
+- **The bytes are derived from the SDM** (C4 E2, W 1110 L 01, the kind's opcode + 0x00/0x10/0x20 by order, +1 for
+  scalar, ModRM DA or 1B) and equal clang's for all 192. The comparison table was MEASURED by
+  `oracle_availability.encode_forms` and written into the generator by script.
+- **1,440 rows from `hwprobe/mk_fma_rows.py`**: 6 per packed function and 12 per scalar function (one lane each).
+  - Lanes come from designed (x, y, z) cases, each placed at the operand positions its order reads:
+    - NaN payloads distinct in x, y and z, singly, in pairs and all three;
+    - `∞ × 0` with a finite, denormal, QNaN and SNaN addend; `∞ × denormal − ∞`;
+    - exact zeros under every sign pattern; the fused signature; the largest finite and overflow; tiny products;
+    - both sticky arms at their thresholds.
+  - Random rows follow, with RC rotating over all four modes and the flags seeded. Every DEST upper bit is seeded
+    non-zero, so a kept or zeroed half is read.
+- **Two derivations, every lane.** The RULE is Table 14-17 in `mk_rows.py`'s idiom, rounded once by `ref_mul.round_to`
+  (the rounding the legacy twins were refereed by) with UE from `mk_rows.tiny_after`. The TEXTBOOK is §8's reference,
+  rounded by D434's `exact_round`, and calls nothing in `mk_rows` or `ref_mul`. They agree on 7,344 lane and form
+  results, and `build` refuses any row where they differ.
+- **The arms**, by `--reach` (each a wrong rule the rows refuse). §4 named eleven; two more were built:
+
+  | arm | rows |
+  |---|---:|
+  | (a) two roundings | 655 |
+  | (b) NaN priority by operand position | 236 |
+  | (c) IE on `0 × ∞ + QNaN` | 36 |
+  | (d) the negated forms negate a NaN | 253 |
+  | (e) maddsub and msubadd swapped | 244 |
+  | (f) the order digits misread (213 as 132) | 410 |
+  | (g) an exact zero sum ignores RC | 41 |
+  | (h) DE beside IE on an invalid operation | 98 |
+  | (i) pd and sd read as ps and ss | 708 |
+  | (j) VEX.128 and scalar forms keep DEST[255:128] | 1,008 |
+  | (k) only lane 0's flags reach MXCSR | 411 |
+  | (l) a scalar form zeroes DEST[127:w] (new) | 576 |
+
+  - ⚠️ **Arm (a) was first built WRONG, and still reached 754 rows.** `mk_rows.mul` takes the rounding mode as a
+    STRING (`MODES[rc]`) where `arith` takes the integer, and my arm passed the integer: `ref_mul` read 0 as round-up.
+    The selftest's anchor caught it. At `x = y = 1 + 2^-30`, `z = −(1 + 2^-29)` the fused result is `2^-60` exactly, and
+    two roundings give +0 with PE. The broken arm gave `2^-52` with PE. Repaired, it reaches 655. A reach count says an
+    arm differs from the rule, never that the arm is the wrong rule it is named for.
+- **The probe, `hwprobe/fma_probe.c`,** is D434's `vexfp_probe.c` with two changes in `features`. It refuses (rc 3)
+  without CPUID.01H:ECX.FMA[12], and it prints CPUID.80000001H:ECX.FMA4[16] for §5 prediction 7. FMA writes no
+  arithmetic flag, so `wf` is `f` in every row.
+  - It and both plants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean).
+  - Under Rosetta 2 it prints both CPUID lines (FMA=0, FMA4=0) and refuses with rc 3. **No row has run on a processor
+    yet.**
+- **Wired into `hwprobe.yml`:**
+  - selftest, `--reach`, the probe and its two plants;
+  - the controls: `--plant` reds exactly `vfmadd213pd256_r_s5`, and `--plant-op` refuses with rc 2;
+  - the referee step, with both CPUID lines in its log, and an artifact.
+- **Census:** `SILICON_PATHS` registers the set in the same commit as the census's regeneration (D433 §10). The probe
+  forms read 1,319 → 1,511, all 192 found. No census figure moved, and `demand_census --check` reads CLEAN.
+- **Owed:** hwprobe's verdict, naming its processors and their FMA4 bit; then the model.

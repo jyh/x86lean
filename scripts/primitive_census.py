@@ -589,6 +589,10 @@ SILICON_PATHS = (
     # all 26 are silicon forms (x86isa refuses every one, D434 §1). Registered WITH the census's regeneration, in one commit
     # (D433 §10: step (c) registered set AE without one, and `demand_census --check` read STALE until the model step).
     ("mk_vexfp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D435: set AG, FMA3 (`x_vf{madd,msub,nmadd,nmsub,maddsub,msubadd}{132,213,231}p{s,d}{128,256}_{r,m}` and
+    # `x_vf{madd,msub,nmadd,nmsub}{132,213,231}s{s,d}_{r,m}`); all 192 are silicon forms (x86isa refuses every one while
+    # the C4 prefix and the VEX 0F38 map are live, D435 §1). Registered WITH the census's regeneration (D433 §10).
+    ("mk_fma_rows.py", "fma_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )

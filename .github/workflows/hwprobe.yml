@@ -2224,6 +2224,57 @@ jobs:
           name: vexfp-${{ matrix.os }}
           path: hwprobe/vexfp*.out
 
+      # D435 set AG: FMA3, every form D435 F2 (A) expresses (192 functions: six kinds x 132/213/231 x ps/pd at VEX.128 and
+      # VEX.256, and four kinds x 132/213/231 x ss/sd, register and memory). x86isa REFUSES all of them under both CR4
+      # arms while the C4 prefix and the VEX 0F38 map are live there (D435 §1), so this job is their only referee. The
+      # probe is set AF's with CPUID.01H:ECX.FMA required and CPUID.80000001H:ECX.FMA4 printed (D435 §5 prediction 7).
+      - name: FMA rows (set AG), derived from SDM Table 14-17 twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_fma_rows.py --selftest
+          python3 mk_fma_rows.py --reach
+          python3 mk_fma_rows.py > fma_rows.h
+          gcc -O1 -Wall -o fma_probe fma_probe.c fma_ops.S
+          for v in plant plant-op; do
+            python3 mk_fma_rows.py --$v > fma_rows_$v.h
+            sed "s/\"fma_rows.h\"/\"fma_rows_$v.h\"/" fma_probe.c > fma_probe_$v.c
+            gcc -O1 -Wall -o fma_probe_$v fma_probe_$v.c fma_ops.S
+          done
+
+      - name: FMA controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./fma_probe_plant > fma_plant.out; echo "$?" > fma_plant.rc
+          ./fma_probe_plant-op > fma_plant-op.out; echo "$?" > fma_plant-op.rc
+          set -e
+          echo "fma plant rc=$(cat fma_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' fma_plant.out) (want 1)"
+          test "$(cat fma_plant.rc)" = 1
+          test "$(grep -c '^DIFF' fma_plant.out)" = 1
+          grep -q '^DIFF vfmadd213pd256_r_s5 ' fma_plant.out
+          tail -3 fma_plant-op.out
+          echo "fma plant-op rc=$(cat fma_plant-op.rc) (want 2)"
+          test "$(cat fma_plant-op.rc)" = 2
+
+      - name: FMA referee (set AG)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./fma_probe > fma.out; rc=$?
+          set -e
+          head -2 fma.out
+          grep -E '^DIFF|^REFUSED|^     flags' fma.out || true
+          tail -1 fma.out
+          echo "fma probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: FMA rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fma-${{ matrix.os }}
+          path: hwprobe/fma*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
