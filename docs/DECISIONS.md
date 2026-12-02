@@ -26726,3 +26726,94 @@ done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
   is a reading against yukon's line (879 ms), which only a run on yukon judges.
 - D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
   sealed.
+
+## D413 — The integer forms at the registers no vector names (rbp, rsi, rdi, r8–r15, and the REX byte registers), for vir's S3: predictions and price BEFORE any vector
+
+⚖️ Asked by vir (O95, row 507, bus @117,143,124): is each 64-bit form the modular layer's S3 emits in the differentially tested set
+at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But the answer holds only at the roster's grain
+(mnemonic, shape, width). The roster has no register column, and the vectors show the gap.
+
+### 1. THE GAP, MEASURED over the 1314 vectors at `077a926` (by AT&T text, and again by REX bits)
+- The integer vectors name only rax, rcx, rdx, rbx and rsp, with their sub-registers and ah/ch. **Zero** name rbp, rsi, rdi or
+  r8–r15. REX.R or REX.B is set in 40 vectors, all SIMD-adjacent; one writes a GPR (`cvttsd2si %xmm5, %r10d`).
+  *(This read 45, a sum of the two bits' counts, until the same day: 5 vectors carry both. The bus post @117,160,514
+  carries the 45 and is corrected in the next post.)*
+- `setcc` (33 vectors) writes only %al, (%rbx) or %ah. None writes spl/bpl/sil/dil, which need a bare REX `40`: without it the same
+  register field means ah/ch/dh/bh.
+- `jcc rel32` (16 vectors) is always `.+200`, as is `jmp rel32`. The only backward branch is `loop .-2` (rel8).
+  *(This read "17 vectors", counting `jmp`, until the same day; the bus post carries the 17.)*
+- **And the pre-states could not have seen it.** `mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi. r8–r15 are 0 in every state,
+  rbp in all but the two frame states, and rsi/rdi hold the fixed string pointers, so `addq %r9, %r8` would add 0 to 0, and a
+  model that swapped r8 and r9 would pass. *(This read "rbp and r8–r15 are 0 in every state" until the same day: the two frame
+  states set rbp, and rsi/rdi are never 0. paper's LOW-1 on #222.)* A vector alone is not the fix.
+- The model runs the hand-written AST (TRUSTBASE.md, "Decode trust"). So these vectors test the model's register access at
+  indices 5–15 against x86isa, the encoding cross-check (AST → AT&T text → the assembler's bytes) at those names, and
+  `asm_front.py`, whose selftest translates every vector's encoding and so has never parsed `%r9` or `%sil` in an integer form.
+
+### 2. THE DESIGN
+- **Three pre-states, `extRegStates`, appended AFTER the random tail**, so every existing (vector, state) pair keeps its index,
+  its MXCSR and its upper-YMM pattern, and is byte-identical. Each sets rbp and r8–r15, each register distinct from every other:
+  E1, byte j of register k is `(k << 4) | j` (sign bit set); E2, the complements (sign bit clear), flags seed 63; E3, small values
+  (r8..r14 = 8..14) with r15 = all ones and rbp = 0x7ff0, so `div` by r15 has a non-faulting path.
+- **59 vectors**, every byte string taken from the assembler, never typed. Each S3 form with both register fields extended
+  (r8–r15) and again with rbp/rsi/rdi; cmp by imm8 and imm32; movabs and mov imm32 into r15/r10; neg, not, mul, div, idiv;
+  shl/shr/sar by imm, by 1 and by cl; setcc into spl, bpl, sil, dil, r8b, r15b; jo/jb/jae/je/jne at `.-200`; mov to and from
+  `-8(%rsp)` and `disp(%rbx)` with r8–r15 as the data register.
+- **Out of scope, declared:** a base or index register other than rbx, rsp, rsi or rdi. Every vector runs on every pre-state, and
+  only those four hold a fixed address in all of them. An `(%r12)` operand is the same AST base index the register vectors test;
+  its SIB-forced encoding is on the decode-trust line.
+
+### 3. PREDICTIONS
+1. **Differential:** 0 unexplained disagreements, over the 59 new vectors on every state AND every existing vector on the three
+   new states (the stronger half: each must now preserve nonzero r8–r15).
+2. **Encoding cross-check** (`claimed_forms.py`): CLEAN at every new name (spl..dil, r8b..r15b, `.-200`).
+3. **`asm_front.py --selftest`:** translates all 59 to their hand-written AST. This is the prediction I hold least firmly.
+4. **Arms, red backwards:** each is silent (0 disagreements in its field) on master's vectors and fires on D413's:
+   (a) r8–r15 operands aliased to rax–rdi (REX.B/REX.R ignored) in mov, bin, un, shift, muldiv, imulr and setcc;
+   (b) a byte operand at spl/bpl/sil/dil read and written as ah/ch/dh/bh (bare REX ignored);
+   (c) a 6-byte jcc's displacement taken as an unsigned 32-bit value.
+5. **Census:** claimed rows 504 of 525, machine forms 355 of 374, spelled 379: all unchanged, because every new vector spells a
+   row an existing vector already spells. Vectors +59.
+6. **Kernel cost:** no `X86/` module changes; `Tests.Vectors` and `Main` move, and no unit is new.
+   **6′ (amended 2026-11-30 15:11, commit `f431d6b`, BEFORE any kernel reading):** `Tests.Coverage` moves too, and 6 did not name it.
+   Nine of its kernel decides walk EVERY pre-state (`(preStates 1 8).all` and `.map`, including
+   `segmentedAddressesAreCanonical`), and `extRegStates` adds 3 states to 88, about +3.4 % of those decides' share. If
+   K1 refuses it, that is a design hint (D409's lesson): scope each decide to the states its claim needs.
+   **6″ (2026-11-30, committed with this line, still BEFORE any kernel reading; paper's LOW-3):** 6′'s subject grew after it
+   was written. `Tests.Coverage` now also carries `stackAddressesAreCanonical` (a tenth all-state decide, 17 vectors × 91
+   states) and `some_vectors_touch_the_stack`, so a K1 reading of that unit measures them too; their share is read apart
+   from the +3 states' if the unit moves past its allowance.
+7. **Demand census** (added 2026-11-30 before its run, after predictions 2–4 were read): covered +0, silicon +0,
+   total +0 in every corpus, because D413 names no form the census does not already credit; only the
+   `census-forms` stamp moves, vectors 1589 → 1648.
+8. **(added 2026-11-30 15:12, commit `55e2010`, before its build) `stackAddressesAreCanonical`** — the implicit stack addresses of the
+   17 stack-touching vectors (push, pop, call, ret; rbp for `leave`) are canonical in every pre-state — HOLDS at
+   D413's states, and goes RED (the kernel `decide` fails) with E1's rbp put back to its first, non-canonical value.
+   This is row 102's arm (A): it makes `Ea.addr`'s "unreachable in this harness" true through the stack as well.
+
+### 4. PRICE
+About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
+gates and one differential run here; then a K1 on katmai, queued behind the two K-cycles already in flight there. It adds no semantics, so a
+disagreement is a defect in the model, the harness or the front end, filed with its class.
+
+### 5. RESULTS (record 52, `docs/DIFFERENTIAL-P2-BATCH52.md`)
+- **1. Differential: REFUTED as first run, HELD after a declared repair.** The first whole run read 22 unexplained, every
+  one an EXISTING vector at a NEW state and none of the 59: `leaveq` at a non-canonical rbp (x86isa refuses, the model
+  executes; the documented canonicity gap made reachable, and the oracle, not `segmentedAddressesAreCanonical`, went red
+  first) and two declared x86isa defects at indices their `states` lists predate. Repair: rbp canonical in E1/E2; the
+  measured indices added to six declaration entries (two pmaddwd, four `fptop`). Re-run: main table `1373 vectors · 91 pre-states · 124943 cases ·
+  0 unexplained · 0 oracle leaks`. The gap is queued as its own model batch.
+- **2. Encoding: HELD** (1,648 forms CLEAN). **3. asm_front: HELD.**
+- **4. Arms: HELD, red backwards.** 0 / 0 / 0 on master's vectors; 36 in `r8`, 86 in `rsi`, 198 in `rip` on D413's.
+- **5. claimed_forms: HELD after an instrument repair.** 39 unresolved as first run (its banks span 3 register bits);
+  `norex` clears REX's operand bits beside `nopfx`; mutant without it: rc 1, 36 unresolved. 504/525, 379, 355/374
+  unchanged; 3 vectors exempt under existing reasons.
+- **6. Kernel cost:** owed to the K1.
+- **7. Demand census: HELD.** JSON byte-identical; stamp 1589 → 1648 on master, 1603 → 1662 on D409's tree.
+- **The tree:** rebased onto D409's head `5d7e2b1` (record 51 precedes 52). There D409's two all-states declarations
+  (packsswb, packssdw) diverged at the new states too, and were extended from `List.range 88` to `List.range 91`.
+- Bundled: the `kernel_drift.py` row-87 comment no longer claims its arm tests `_touches` (paper's LOW on #213).
+- **8. `stackAddressesAreCanonical`: HELD both ways.** Green at D413's states; red at that theorem alone with E1's
+  first rbp planted back, while `segmentedAddressesAreCanonical` stayed green. Row 102's arm (A), landed here.
+- `Tests.Coverage`'s two per-batch facts moved, as every vector batch's do: `vector_count_is_1373` and the regenerated
+  run certificate (465 runs). Neither the differential nor preflight builds that module; the default build does.

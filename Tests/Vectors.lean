@@ -4315,6 +4315,127 @@ def vectors : List Vec :=
   , { id := "lock_btsl_neg", mnemonic := "bts", asm := "lock btsl %edx, 0x10(%rbx)"
     , bytes := "f00fab5310"
     , instr := ⟨.bit .bts .d (.mem { base := some .rbx, disp := 0x10, lock := true }) (R .rdx), 5⟩ }
+  -- ⭐ D413: THE INTEGER FORMS AT THE REGISTERS NO VECTOR NAMED (rbp, rsi, rdi, r8–r15, and the REX byte
+  -- registers spl/bpl/sil/dil). Every byte string is the assembler's (D413 §2); `extRegStates` gives these
+  -- registers nonzero, distinct values, without which `addq %r9, %r8` adds 0 to 0.
+  , { id := "xr_mov_r8_r9", mnemonic := "mov", asm := "movq %r9, %r8"
+    , bytes := "4d89c8", instr := ⟨.mov .q (R .r8) (R .r9), 3⟩ }
+  , { id := "xr_add_r10_r11", mnemonic := "add", asm := "addq %r11, %r10"
+    , bytes := "4d01da", instr := ⟨.bin .add .q (R .r10) (R .r11), 3⟩ }
+  , { id := "xr_sub_r12_r13", mnemonic := "sub", asm := "subq %r13, %r12"
+    , bytes := "4d29ec", instr := ⟨.bin .sub .q (R .r12) (R .r13), 3⟩ }
+  , { id := "xr_and_r14_r15", mnemonic := "and", asm := "andq %r15, %r14"
+    , bytes := "4d21fe", instr := ⟨.bin .and .q (R .r14) (R .r15), 3⟩ }
+  , { id := "xr_or_r9_r8", mnemonic := "or", asm := "orq %r8, %r9"
+    , bytes := "4d09c1", instr := ⟨.bin .or .q (R .r9) (R .r8), 3⟩ }
+  , { id := "xr_xor_r11_r10", mnemonic := "xor", asm := "xorq %r10, %r11"
+    , bytes := "4d31d3", instr := ⟨.bin .xor .q (R .r11) (R .r10), 3⟩ }
+  , { id := "xr_cmp_r13_r12", mnemonic := "cmp", asm := "cmpq %r12, %r13"
+    , bytes := "4d39e5", instr := ⟨.bin .cmp .q (R .r13) (R .r12), 3⟩ }
+  , { id := "xr_test_r15_r14", mnemonic := "test", asm := "testq %r14, %r15"
+    , bytes := "4d85f7", instr := ⟨.bin .test .q (R .r15) (R .r14), 3⟩ }
+  , { id := "xr_mov_rbp_rsi", mnemonic := "mov", asm := "movq %rsi, %rbp"
+    , bytes := "4889f5", instr := ⟨.mov .q (R .rbp) (R .rsi), 3⟩ }
+  , { id := "xr_add_rdi_rbp", mnemonic := "add", asm := "addq %rbp, %rdi"
+    , bytes := "4801ef", instr := ⟨.bin .add .q (R .rdi) (R .rbp), 3⟩ }
+  , { id := "xr_sub_rsi_rdi", mnemonic := "sub", asm := "subq %rdi, %rsi"
+    , bytes := "4829fe", instr := ⟨.bin .sub .q (R .rsi) (R .rdi), 3⟩ }
+  , { id := "xr_and_rbp_r8", mnemonic := "and", asm := "andq %r8, %rbp"
+    , bytes := "4c21c5", instr := ⟨.bin .and .q (R .rbp) (R .r8), 3⟩ }
+  , { id := "xr_or_r9_rdi", mnemonic := "or", asm := "orq %rdi, %r9"
+    , bytes := "4909f9", instr := ⟨.bin .or .q (R .r9) (R .rdi), 3⟩ }
+  , { id := "xr_xor_rsi_rbp", mnemonic := "xor", asm := "xorq %rbp, %rsi"
+    , bytes := "4831ee", instr := ⟨.bin .xor .q (R .rsi) (R .rbp), 3⟩ }
+  , { id := "xr_cmp_rdi_rsi", mnemonic := "cmp", asm := "cmpq %rsi, %rdi"
+    , bytes := "4839f7", instr := ⟨.bin .cmp .q (R .rdi) (R .rsi), 3⟩ }
+  , { id := "xr_test_rbp_rdi", mnemonic := "test", asm := "testq %rdi, %rbp"
+    , bytes := "4885fd", instr := ⟨.bin .test .q (R .rbp) (R .rdi), 3⟩ }
+  , { id := "xr_imul_r12_r9", mnemonic := "imul", asm := "imulq %r9, %r12"
+    , bytes := "4d0fafe1", instr := ⟨.imulr .q .r12 (R .r9) none, 4⟩ }
+  , { id := "xr_imul_rsi_rbp", mnemonic := "imul", asm := "imulq %rbp, %rsi"
+    , bytes := "480faff5", instr := ⟨.imulr .q .rsi (R .rbp) none, 4⟩ }
+  , { id := "xr_cmp_r11_i8", mnemonic := "cmp", asm := "cmpq $-1, %r11"
+    , bytes := "4983fbff", instr := ⟨.bin .cmp .q (R .r11) (.imm 0xffffffffffffffff), 4⟩ }
+  , { id := "xr_cmp_r12_i32", mnemonic := "cmp", asm := "cmpq $0x12345678, %r12"
+    , bytes := "4981fc78563412", instr := ⟨.bin .cmp .q (R .r12) (.imm 0x12345678), 7⟩ }
+  , { id := "xr_movabs_r15", mnemonic := "mov", asm := "movabsq $0x1122334455667788, %r15"
+    , bytes := "49bf8877665544332211", instr := ⟨.mov .q (R .r15) (.imm 0x1122334455667788), 10⟩ }
+  , { id := "xr_mov_r10_i32", mnemonic := "mov", asm := "movq $0x12345678, %r10"
+    , bytes := "49c7c278563412", instr := ⟨.mov .q (R .r10) (.imm 0x12345678), 7⟩ }
+  , { id := "xr_neg_r13", mnemonic := "neg", asm := "negq %r13"
+    , bytes := "49f7dd", instr := ⟨.un .neg .q (R .r13), 3⟩ }
+  , { id := "xr_not_r14", mnemonic := "not", asm := "notq %r14"
+    , bytes := "49f7d6", instr := ⟨.un .not .q (R .r14), 3⟩ }
+  , { id := "xr_mul_r15", mnemonic := "mul", asm := "mulq %r15"
+    , bytes := "49f7e7", instr := ⟨.muldiv .mul .q (R .r15), 3⟩ }
+  , { id := "xr_div_r15", mnemonic := "div", asm := "divq %r15"
+    , bytes := "49f7f7", instr := ⟨.muldiv .div .q (R .r15), 3⟩ }
+  , { id := "xr_idiv_r14", mnemonic := "idiv", asm := "idivq %r14"
+    , bytes := "49f7fe", instr := ⟨.muldiv .idiv .q (R .r14), 3⟩ }
+  , { id := "xr_neg_rbp", mnemonic := "neg", asm := "negq %rbp"
+    , bytes := "48f7dd", instr := ⟨.un .neg .q (R .rbp), 3⟩ }
+  , { id := "xr_not_rsi", mnemonic := "not", asm := "notq %rsi"
+    , bytes := "48f7d6", instr := ⟨.un .not .q (R .rsi), 3⟩ }
+  , { id := "xr_mul_rdi", mnemonic := "mul", asm := "mulq %rdi"
+    , bytes := "48f7e7", instr := ⟨.muldiv .mul .q (R .rdi), 3⟩ }
+  , { id := "xr_div_rbp", mnemonic := "div", asm := "divq %rbp"
+    , bytes := "48f7f5", instr := ⟨.muldiv .div .q (R .rbp), 3⟩ }
+  , { id := "xr_idiv_rsi", mnemonic := "idiv", asm := "idivq %rsi"
+    , bytes := "48f7fe", instr := ⟨.muldiv .idiv .q (R .rsi), 3⟩ }
+  , { id := "xr_shl_r8_i5", mnemonic := "shl", asm := "shlq $5, %r8"
+    , bytes := "49c1e005", instr := ⟨.shift .shl .q (R .r8) (.imm8 5), 4⟩ }
+  , { id := "xr_shr_r9_i5", mnemonic := "shr", asm := "shrq $5, %r9"
+    , bytes := "49c1e905", instr := ⟨.shift .shr .q (R .r9) (.imm8 5), 4⟩ }
+  , { id := "xr_sar_r10_i5", mnemonic := "sar", asm := "sarq $5, %r10"
+    , bytes := "49c1fa05", instr := ⟨.shift .sar .q (R .r10) (.imm8 5), 4⟩ }
+  , { id := "xr_shl_r11_one", mnemonic := "shl", asm := "shlq %r11"
+    , bytes := "49d1e3", instr := ⟨.shift .shl .q (R .r11) (.imm8 1), 3⟩ }
+  , { id := "xr_shr_r12_one", mnemonic := "shr", asm := "shrq %r12"
+    , bytes := "49d1ec", instr := ⟨.shift .shr .q (R .r12) (.imm8 1), 3⟩ }
+  , { id := "xr_sar_r13_one", mnemonic := "sar", asm := "sarq %r13"
+    , bytes := "49d1fd", instr := ⟨.shift .sar .q (R .r13) (.imm8 1), 3⟩ }
+  , { id := "xr_shl_r14_cl", mnemonic := "shl", asm := "shlq %cl, %r14"
+    , bytes := "49d3e6", instr := ⟨.shift .shl .q (R .r14) .cl, 3⟩ }
+  , { id := "xr_shr_r15_cl", mnemonic := "shr", asm := "shrq %cl, %r15"
+    , bytes := "49d3ef", instr := ⟨.shift .shr .q (R .r15) .cl, 3⟩ }
+  , { id := "xr_sar_r8_cl", mnemonic := "sar", asm := "sarq %cl, %r8"
+    , bytes := "49d3f8", instr := ⟨.shift .sar .q (R .r8) .cl, 3⟩ }
+  , { id := "xr_shl_rbp_i3", mnemonic := "shl", asm := "shlq $3, %rbp"
+    , bytes := "48c1e503", instr := ⟨.shift .shl .q (R .rbp) (.imm8 3), 4⟩ }
+  , { id := "xr_shr_rsi_i3", mnemonic := "shr", asm := "shrq $3, %rsi"
+    , bytes := "48c1ee03", instr := ⟨.shift .shr .q (R .rsi) (.imm8 3), 4⟩ }
+  , { id := "xr_sar_rdi_i3", mnemonic := "sar", asm := "sarq $3, %rdi"
+    , bytes := "48c1ff03", instr := ⟨.shift .sar .q (R .rdi) (.imm8 3), 4⟩ }
+  , { id := "xr_sete_sil", mnemonic := "setcc", asm := "sete %sil"
+    , bytes := "400f94c6", instr := ⟨.setcc .e (R .rsi), 4⟩ }
+  , { id := "xr_setb_dil", mnemonic := "setcc", asm := "setb %dil"
+    , bytes := "400f92c7", instr := ⟨.setcc .b (R .rdi), 4⟩ }
+  , { id := "xr_setbe_bpl", mnemonic := "setcc", asm := "setbe %bpl"
+    , bytes := "400f96c5", instr := ⟨.setcc .be (R .rbp), 4⟩ }
+  , { id := "xr_setl_spl", mnemonic := "setcc", asm := "setl %spl"
+    , bytes := "400f9cc4", instr := ⟨.setcc .l (R .rsp), 4⟩ }
+  , { id := "xr_setle_r8b", mnemonic := "setcc", asm := "setle %r8b"
+    , bytes := "410f9ec0", instr := ⟨.setcc .le (R .r8), 4⟩ }
+  , { id := "xr_setne_r15b", mnemonic := "setcc", asm := "setne %r15b"
+    , bytes := "410f95c7", instr := ⟨.setcc .ne (R .r15), 4⟩ }
+  , { id := "xr_jo_back32", mnemonic := "jcc", asm := "jo .-200"
+    , bytes := "0f8032ffffff", instr := ⟨.jcc .o 0xffffffffffffff32, 6⟩ }
+  , { id := "xr_jb_back32", mnemonic := "jcc", asm := "jb .-200"
+    , bytes := "0f8232ffffff", instr := ⟨.jcc .b 0xffffffffffffff32, 6⟩ }
+  , { id := "xr_jae_back32", mnemonic := "jcc", asm := "jae .-200"
+    , bytes := "0f8332ffffff", instr := ⟨.jcc .ae 0xffffffffffffff32, 6⟩ }
+  , { id := "xr_je_back32", mnemonic := "jcc", asm := "je .-200"
+    , bytes := "0f8432ffffff", instr := ⟨.jcc .e 0xffffffffffffff32, 6⟩ }
+  , { id := "xr_jne_back32", mnemonic := "jcc", asm := "jne .-200"
+    , bytes := "0f8532ffffff", instr := ⟨.jcc .ne 0xffffffffffffff32, 6⟩ }
+  , { id := "xr_mov_r12_spm8", mnemonic := "mov", asm := "movq -8(%rsp), %r12"
+    , bytes := "4c8b6424f8", instr := ⟨.mov .q (R .r12) (.mem { base := some .rsp, disp := 0xfffffffffffffff8 }), 5⟩ }
+  , { id := "xr_mov_spm8_r13", mnemonic := "mov", asm := "movq %r13, -8(%rsp)"
+    , bytes := "4c896c24f8", instr := ⟨.mov .q (.mem { base := some .rsp, disp := 0xfffffffffffffff8 }) (R .r13), 5⟩ }
+  , { id := "xr_mov_r14_bx16", mnemonic := "mov", asm := "movq 0x10(%rbx), %r14"
+    , bytes := "4c8b7310", instr := ⟨.mov .q (R .r14) (.mem { base := some .rbx, disp := 0x10 }), 4⟩ }
+  , { id := "xr_mov_bx8_r9", mnemonic := "mov", asm := "movq %r9, 8(%rbx)"
+    , bytes := "4c894b08", instr := ⟨.mov .q (.mem { base := some .rbx, disp := 8 }) (R .r9), 4⟩ }
   ]
 
 
@@ -5512,11 +5633,48 @@ def ymmHiPattern (xs : Xmms) (n : Nat) : Xmms :=
       let w0 : BitVec 64 := ~~~(lo.setWidth 64)
       ys.set r ((w1.setWidth 128 <<< 64) ||| w0.setWidth 128)) xs.hi }
 
+/-- ⭐⭐ D413: THE STATES THAT GIVE rbp AND r8–r15 SOMETHING TO HOLD.
+
+`mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi, so r8–r15 are 0 in every other
+pre-state, rbp in all but the two frame states, and rsi/rdi hold the fixed string pointers. A vector naming them would compute on zeros there, and a model that
+swapped r8 and r9, or read r12 as rax, would agree with x86isa on every one.
+
+Each state gives the nine registers values distinct from each other and from the seeded
+seven. In E1, byte j of register k is `(k <<< 4) ||| j`, so an index mix-up shows in
+every byte. E2 holds their complements (r8–r15 with the sign bit clear), with every flag
+in the seed set. ⛔ EXCEPT rbp's top two bytes, which are 0x0000 in E1 and 0xFFFF in
+E2, so rbp is CANONICAL in every state: `leave` pops from rbp, and this model checks
+canonicity on branch targets and the bit-string byte only (`Ea.addr`'s note). The first
+run with the pattern values made that gap reachable for the first time: x86isa refused
+`leaveq` at E1 and E2 and the model executed it (D413 §5). E3 holds small values (r8..r14 = 8..14) with r15 = all ones and
+rbp = 0x7ff0: rdx = ~~~rax there and in E2 is below r15, so `divq %r15` has a
+non-faulting path, and in E1 it faults.
+
+⛔ APPENDED AFTER THE RANDOM TAIL, never before it: `preStates` gives each state an
+MXCSR and an upper-YMM pattern by INDEX, so a state inserted earlier would move every
+random state's and change existing (vector, state) pairs. Appended, every existing pair
+keeps its index and is byte-identical. -/
+def extRegStates : List Cpu :=
+  let set (s : Cpu) (vs : List (GPR × Val)) : Cpu :=
+    vs.foldl (fun s (r, v) => s.setReg .q r v) s
+  [ set (mkPre 0x0123456789ABCDEF 0x0F1E2D3C4B5A6978 0)
+      [ (.rbp, 0x0000555453525150), (.r8, 0x8786858483828180), (.r9, 0x9796959493929190)
+      , (.r10, 0xA7A6A5A4A3A2A1A0), (.r11, 0xB7B6B5B4B3B2B1B0), (.r12, 0xC7C6C5C4C3C2C1C0)
+      , (.r13, 0xD7D6D5D4D3D2D1D0), (.r14, 0xE7E6E5E4E3E2E1E0), (.r15, 0xF7F6F5F4F3F2F1F0) ]
+  , set (mkPre 0xFEDCBA9876543210 0x00000000000000C3 63)
+      [ (.rbp, 0xFFFFAAABACADAEAF), (.r8, 0x78797A7B7C7D7E7F), (.r9, 0x68696A6B6C6D6E6F)
+      , (.r10, 0x58595A5B5C5D5E5F), (.r11, 0x48494A4B4C4D4E4F), (.r12, 0x38393A3B3C3D3E3F)
+      , (.r13, 0x28292A2B2C2D2E2F), (.r14, 0x18191A1B1C1D1E1F), (.r15, 0x08090A0B0C0D0E0F) ]
+  , set (mkPre 0x0000000000001234 0x0000000000000003 5)
+      [ (.rbp, 0x7ff0), (.r8, 8), (.r9, 9), (.r10, 10), (.r11, 11), (.r12, 12)
+      , (.r13, 13), (.r14, 14), (.r15, 0xFFFFFFFFFFFFFFFF) ] ]
+
 /-- The pre-states for one vector: every adversarial pair on the diagonal and
 its neighbours, the carry boundary, the two DF states, the two `addr32`
 counter states, the two stack frames, the two string-pointer boundaries, the
 four `cmpxchg8b` branch states, the two in-range shift counts, then a
-pseudo-random tail. -/
+pseudo-random tail, then the three `extRegStates` (D413), after the tail so no
+existing state's index moves. -/
 def preStates (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let adv := adversarial
   let diag := adv.map (fun a => mkPre a a 0)
@@ -5527,7 +5685,7 @@ def preStates (seed : UInt64) (nRandom : Nat) : List Cpu :=
     (fun ((a, c), i) => mkPre a c i)
   (diag ++ pairs ++ pairs2 ++ carryBoundary ++ dfStates ++ loopCounterStates
     ++ frameStates ++ stringBoundaryStates ++ cmpxchg8bStates ++ shiftCountStates
-    ++ rnd).zipIdx.map (fun (s, i) =>
+    ++ rnd ++ extRegStates).zipIdx.map (fun (s, i) =>
       { s with mxcsr := mxcsrFor i, xmm := ymmHiPattern s.xmm i })
 
 end X86.Tests
