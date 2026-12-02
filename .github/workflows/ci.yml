@@ -737,6 +737,8 @@ jobs:
           python3 hwprobe/mk_mmxmov_rows.py --selftest
           # D437: the cheap residue's integer half (set AK1, resid).
           python3 hwprobe/mk_resid_rows.py --selftest
+          # D437: the cheap residue's FP half (set AK2, resfp).
+          python3 hwprobe/mk_resfp_rows.py --selftest
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

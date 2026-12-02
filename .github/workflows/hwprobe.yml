@@ -2470,6 +2470,55 @@ jobs:
           name: resid-${{ matrix.os }}
           path: hwprobe/resid*.out
 
+      # D437 set AK2: the floating-point half of the cheap residue's part B (17 functions: VMINPS/VMINPD/VMAXPS/VMAXPD,
+      # VDIVPS/VDIVPD, HADDPS and VHADDPS). x86isa REFUSES every one (D437 §1), so this job is their only referee. The probe
+      # is set AF's (`vexfp_probe.c`, its rows header renamed). Rows 6 and 7 of each HADDPS function put two different NaNs
+      # in every pair, so the result names which addend is FIRST (D437 §2).
+      - name: Residue FP rows (set AK2), the rule and an exact-rational textbook; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_resfp_rows.py --selftest
+          python3 mk_resfp_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_resfp_rows.py ${v:+--$v} > resfp_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"resfp_rows${v:+_$v}.h\"/" vexfp_probe.c > resfp_probe${v:+_$v}.c
+            gcc -O1 -Wall -o resfp_probe${v:+_$v} resfp_probe${v:+_$v}.c resfp_ops.S
+          done
+
+      - name: Residue FP controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resfp_probe_plant > resfp_plant.out; echo "$?" > resfp_plant.rc
+          ./resfp_probe_plant-op > resfp_plant-op.out; echo "$?" > resfp_plant-op.rc
+          set -e
+          echo "resfp plant rc=$(cat resfp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' resfp_plant.out) (want 1)"
+          test "$(cat resfp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' resfp_plant.out)" = 1
+          grep -q '^DIFF vminps256_r_s3 ' resfp_plant.out
+          tail -3 resfp_plant-op.out
+          echo "resfp plant-op rc=$(cat resfp_plant-op.rc) (want 2)"
+          test "$(cat resfp_plant-op.rc)" = 2
+
+      - name: Residue FP referee (set AK2)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resfp_probe > resfp.out; rc=$?
+          set -e
+          head -2 resfp.out
+          grep -E '^DIFF|^REFUSED|^     flags' resfp.out || true
+          tail -1 resfp.out
+          echo "resfp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Residue FP rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resfp-${{ matrix.os }}
+          path: hwprobe/resfp*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
