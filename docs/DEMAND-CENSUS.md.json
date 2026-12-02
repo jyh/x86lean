@@ -1291,13 +1291,14 @@
    "vfnmaddsd": 80,
    "vfmsubsd": 15,
    "vcvttsd2si": 36,
-   "vcvtsi2sd": 21,
+   "vcvtsi2sdl": 18,
    "vcmpltsd": 19,
    "vcmpnlesd": 6,
    "vcmpnltsd": 6,
    "vcmplesd": 3,
    "vcvtss2sd": 11,
    "vcvtsd2ss": 18,
+   "vcvtsi2sdq": 3,
    "vcvtpd2ps": 29,
    "vextractps": 3,
    "vpermilpd": 2,
@@ -2145,8 +2146,8 @@
     "AVX2/AVX (ymm)": 26,
     "AVX-512 (zmm/k)": 22
    },
-   "vcvtsi2sd": {
-    "VEX-128 (v\u2026 xmm)": 21
+   "vcvtsi2sdl": {
+    "VEX-128 (v\u2026 xmm)": 18
    },
    "vcmpltsd": {
     "VEX-128 (v\u2026 xmm)": 19
@@ -2196,6 +2197,9 @@
    },
    "vdivss": {
     "VEX-128 (v\u2026 xmm)": 1
+   },
+   "vcvtsi2sdq": {
+    "VEX-128 (v\u2026 xmm)": 3
    },
    "vmovddup": {
     "VEX-128 (v\u2026 xmm)": 3
@@ -5188,7 +5192,7 @@
    "cmpnltsd": 2,
    "sqrtps": 2,
    "cvttps2dq": 1,
-   "vcvtsi2ss": 2,
+   "vcvtsi2ssl": 2,
    "vminps": 1,
    "vcvttps2dq": 1,
    "haddps": 9,
@@ -5356,7 +5360,7 @@
     "VEX-128 (v\u2026 xmm)": 137,
     "AVX2/AVX (ymm)": 4203
    },
-   "vcvtsi2ss": {
+   "vcvtsi2ssl": {
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vinsertf128": {
@@ -8226,7 +8230,7 @@
    "cvttps2dq": 4,
    "vcvttps2dq": 8,
    "vcvttss2si": 2,
-   "vcvtsi2ss": 2,
+   "vcvtsi2ssl": 2,
    "vbroadcastf32x4": 4,
    "vphadddq": 12,
    "vpmadcswd": 24,
@@ -9106,7 +9110,7 @@
    "vcvttss2si": {
     "VEX-128 (v\u2026 xmm)": 2
    },
-   "vcvtsi2ss": {
+   "vcvtsi2ssl": {
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vbroadcastf32x4": {

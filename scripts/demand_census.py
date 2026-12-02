@@ -1035,13 +1035,15 @@ import bisect
 # ⚠️ ONLY THE KEY MOVES.  `is_packed` and `isa_bucket` still read the PRINTED
 # mnemonic, so function-origin attribution cannot change through this rule.
 # ⛔ FAILS CLOSED: a source this does not recognise keeps the bare, unjoined name.
-WIDTH_KEYED = ("cvtsi2sd", "cvtsi2ss")
+# ⭐ D436 F6 (A): and their VEX spellings, whose AT&T source is the first operand too, so `vcvtsi2sd` no longer pools an
+# exact int32 conversion (18) with an inexact int64 one (3). Red first: the four VEX arms of the selftest failed alone.
+WIDTH_KEYED = ("cvtsi2sd", "cvtsi2ss", "vcvtsi2sd", "vcvtsi2ss")
 _GPR32_RE = re.compile(r"%(?:e(?:ax|bx|cx|dx|si|di|bp|sp)|r(?:[89]|1[0-5])d)")
 _GPR64_RE = re.compile(r"%(?:r(?:ax|bx|cx|dx|si|di|bp|sp)|r(?:[89]|1[0-5]))")
 
 def width_key(mn, ops):
     """The census key for one instruction line: the printed mnemonic, except a
-    bare `cvtsi2sd`/`cvtsi2ss` takes `l`/`q` from its REGISTER source."""
+    bare `cvtsi2sd`/`cvtsi2ss` (and, since D436, `vcvtsi2sd`/`vcvtsi2ss`) takes `l`/`q` from its REGISTER source."""
     if mn not in WIDTH_KEYED:
         return mn
     src = ops.split(",", 1)[0].strip()
@@ -2918,8 +2920,13 @@ def selftest():
         # ⛔ FAILS CLOSED: a source it does not recognise keeps the bare name
         (("cvtsi2sd", "(%rbx),%xmm0"), "cvtsi2sd"), (("cvtsi2sd", "%ax,%xmm0"), "cvtsi2sd"),
         (("cvtsi2sd", "%r1,%xmm0"), "cvtsi2sd"), (("cvtsi2sd", "%r16,%xmm0"), "cvtsi2sd"),
-        # ⛔ and nothing else is renamed — not even the VEX spelling of the same family
-        (("vcvtsi2sd", "%eax,%xmm1,%xmm0"), "vcvtsi2sd"), (("movq", "%rax,%rbx"), "movq"),
+        # ⭐ D436 F6 (A): the VEX spellings are width-keyed too (the AT&T source is the first operand at VEX as well), so
+        # an exact int32 -> binary64 conversion is not pooled with an inexact int64 one (D257's defect, again)
+        (("vcvtsi2sd", "%eax,%xmm1,%xmm0"), "vcvtsi2sdl"), (("vcvtsi2sd", "%rax,%xmm1,%xmm0"), "vcvtsi2sdq"),
+        (("vcvtsi2ss", "%ecx,%xmm1,%xmm0"), "vcvtsi2ssl"), (("vcvtsi2ss", "%r9,%xmm1,%xmm0"), "vcvtsi2ssq"),
+        (("vcvtsi2sdl", "(%rbx),%xmm1,%xmm0"), "vcvtsi2sdl"), (("vcvtsi2sd", "(%rbx),%xmm1,%xmm0"), "vcvtsi2sd"),
+        # ⛔ and nothing else is renamed
+        (("vcvtsd2ss", "%xmm2,%xmm1,%xmm0"), "vcvtsd2ss"), (("movq", "%rax,%rbx"), "movq"),
     ]
     for (mn, ops), want in width_arms:
         got = width_key(mn, ops)

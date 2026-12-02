@@ -31228,3 +31228,15 @@ The one new rule is the predicate table, three bits checked against two readings
     labelled YMM3. The plant now parses the tuple from its end, and the flipped field was checked by index.
 - **The build:** the local `saltbuild X86` is queued behind a P1 holder, so CI is dispatched as the first builder
   (D435's precedent). The coverage rows, F6's key, the census and README follow the first green build.
+
+### 14. F6, THE CENSUS KEY (red first): HELD, no total moved
+- **Red first:** six width-key arms were added to the selftest at VEX (`vcvtsi2sd`/`vcvtsi2ss` from %eax, %rax, %ecx and
+  %r9; a suffixed memory spelling passes through; a bare memory spelling keeps its name). Before the rule moved, the four
+  register arms failed, and nothing else did (`demand-census selftest: FAIL (4 arms)`).
+- **The rule:** `WIDTH_KEYED` gains `vcvtsi2sd` and `vcvtsi2ss`. All 20 width arms then pass. The shipped census then
+  read STALE on the mapping alone (rules `bfff7d4db467812c` → `054cf74ac15b2eb9`, model sha unchanged), because
+  `model_stamp` hashes `width_key` (D257). That is the stamp seeing the rule move.
+- **Regenerated at the model of record** (the coverage rows set aside, so this commit moves the key alone):
+  `vcvtsi2sdl` 18 · `vcvtsi2sdq` 3 · `vcvtsi2ssl` 4 (two columns, 2 + 2), exactly F6 (A)'s figures. The total is
+  603,554 instructions, unchanged. Only the distinct-key count moved, 696 → 697, because one key became two. The
+  selftest passes (279 arms) and `--check` is CLEAN.
