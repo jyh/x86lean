@@ -2119,6 +2119,59 @@ jobs:
           name: mxcsr-${{ matrix.os }}
           path: hwprobe/mxcsr*.out
 
+      # ⭐ D433 step (c), SET AE: MOVMSKPS/MOVMSKPD and their VEX forms. x86isa STALLS on all six and reads the operands the
+      # other way round (D432 §1), so this job is their only referee. YMM0 and RCX carry distinct values, so x86isa's
+      # reversed reading (source YMM0, destination RCX) would be a different row. The plant flips one row's expected RAX
+      # and must red exactly that row; a wrong declared byte must refuse the run (exit 2).
+      - name: MOVMSK rows (set AE), derived from the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_movmsk_rows.py --selftest
+          python3 mk_movmsk_rows.py --refuse-wrong
+          python3 mk_movmsk_rows.py --reach
+          python3 mk_movmsk_rows.py > movmsk_rows.h
+          gcc -O1 -Wall -o movmsk_probe movmsk_probe.c movmsk_ops.S
+          for v in plant plant-op; do
+            python3 mk_movmsk_rows.py --$v > movmsk_rows_$v.h
+            sed "s/\"movmsk_rows.h\"/\"movmsk_rows_$v.h\"/" movmsk_probe.c > movmsk_probe_$v.c
+            gcc -O1 -Wall -o movmsk_probe_$v movmsk_probe_$v.c movmsk_ops.S
+          done
+
+      - name: MOVMSK controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./movmsk_probe --cpuid
+          set +e
+          ./movmsk_probe_plant > movmsk_plant.out; echo "$?" > movmsk_plant.rc
+          ./movmsk_probe_plant-op > movmsk_plant-op.out; echo "$?" > movmsk_plant-op.rc
+          set -e
+          echo "movmsk plant rc=$(cat movmsk_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' movmsk_plant.out) (want 1)"
+          test "$(cat movmsk_plant.rc)" = 1
+          test "$(grep -c '^DIFF' movmsk_plant.out)" = 1
+          grep -q '^DIFF vmovmskps256_sign_l5 ' movmsk_plant.out
+          tail -3 movmsk_plant-op.out
+          echo "movmsk plant-op rc=$(cat movmsk_plant-op.rc) (want 2)"
+          test "$(cat movmsk_plant-op.rc)" = 2
+
+      - name: MOVMSK referee (set AE)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./movmsk_probe > movmsk.out; rc=$?
+          set -e
+          head -1 movmsk.out
+          grep -E '^DIFF|^REFUSED' movmsk.out || true
+          tail -1 movmsk.out
+          echo "movmsk probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MOVMSK rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movmsk-${{ matrix.os }}
+          path: hwprobe/movmsk*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

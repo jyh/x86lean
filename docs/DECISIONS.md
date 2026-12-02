@@ -29997,3 +29997,38 @@ Every shape writes a 32-bit GPR from a vector register. None has a memory form: 
 ### 6. PRICE
 About a day: (c) set AE and its hwprobe run; (b) the model, the anchor unit and the census; K1 on katmai's queue.
 Value: 265 instructions for one kind and two widened constructors.
+
+### 7. STEP (c), SET AE (before the model)
+- **Six functions in `hwprobe/movmsk_ops.S`**, the census's shapes: movmskps and movmskpd at `%xmm1, %eax`, and
+  vmovmskps
+  and vmovmskpd at `%xmm1, %eax` and `%ymm1, %eax`. All six are silicon forms, so all are in an `_ops.S` file.
+  - YMM1 is the source and RAX the destination.
+  - YMM0 is YMM1 complemented and XORed with 0x5A…, and RCX holds a second garbage value. x86isa's reversed reading
+    (source YMM0, destination RCX) is therefore a different row.
+  - RAX starts as 0xDEADBEEFCAFEF00D, and RAX and RCX are read back whole.
+- **114 rows from `hwprobe/mk_movmsk_rows.py`.** Per lane width the sources are:
+  - zero and all ones; each lane's sign bit alone; two alternations; every bit but the sign;
+  - NaN, ±infinity, ±denormal and ±0 in two rotations;
+  - six xorshift values.
+- Each expectation is computed twice, by lane arithmetic and from the top byte of each lane in YMM1's byte list. `build`
+  refuses all six of §4's wrong rules, each reaching rows:
+
+  | wrong rule | rows reached |
+  |---|---|
+  | (a) reversed operands | 114 |
+  | (b) lane width | 93 |
+  | (c) high lane dropped | 27 |
+  | (d) 128-bit reads the upper lane | 54 |
+  | (e) RAX upper half kept | 114 |
+  | (f) bit 0 instead of the sign | 82 |
+
+- **The bytes equal clang's for all six functions.** The probe refuses (exit 2) unless the bytes at each `_at` label are
+  the declared ones.
+- **The controls:** `--plant` flips bit 0 of `vmovmskps256_sign_l5`'s expected RAX and must red exactly that row;
+  `--plant-op` must refuse the run.
+- **Census:** `SILICON_PATHS` registers the set. Its regex finds all 114 rows over the 6 functions. `silicon_forms` keys
+  none of set AE's forms, because no table names the four mnemonics yet; its set-V control is found in the same run. So
+  a
+  census taken before the model over-credits nothing.
+- The probe and its two plant variants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean). Nothing ran here.
+- **Owed:** hwprobe's verdict, naming its processors; then the model.
