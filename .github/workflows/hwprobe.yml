@@ -2568,6 +2568,54 @@ jobs:
           name: pcmp-${{ matrix.os }}
           path: hwprobe/pcmp*.out
 
+      # D438 set AL: the AVX2 gathers the corpus reads (VPGATHERDD, VPGATHERDQ, VGATHERDPD, VGATHERQPD, VGATHERDPS). x86isa
+      # REFUSES every one (D438 §1), so this job is their only referee. A NEW probe (`gather_probe.c`): the indices reach a
+      # 4096-byte buffer; 30 rows put WILD indices on masked-off elements, which must not be read.
+      - name: Gather rows (set AL), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_gather_rows.py --selftest
+          python3 mk_gather_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_gather_rows.py ${v:+--$v} > gather_rows${v:+_$v}.h
+            sed "s/\"gather_rows.h\"/\"gather_rows${v:+_$v}.h\"/" gather_probe.c > gather_probe${v:+_$v}.c
+            gcc -O1 -Wall -o gather_probe${v:+_$v} gather_probe${v:+_$v}.c gather_ops.S
+          done
+
+      - name: Gather controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./gather_probe_plant > gather_plant.out; echo "$?" > gather_plant.rc
+          ./gather_probe_plant-op > gather_plant-op.out; echo "$?" > gather_plant-op.rc
+          set -e
+          echo "gather plant rc=$(cat gather_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' gather_plant.out) (want 1)"
+          test "$(cat gather_plant.rc)" = 1
+          test "$(grep -c '^DIFF' gather_plant.out)" = 1
+          grep -q '^DIFF x_vpgatherdd256_s1_s2 ' gather_plant.out
+          tail -3 gather_plant-op.out
+          echo "gather plant-op rc=$(cat gather_plant-op.rc) (want 2)"
+          test "$(cat gather_plant-op.rc)" = 2
+
+      - name: Gather referee (set AL)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./gather_probe > gather.out; rc=$?
+          set -e
+          head -2 gather.out
+          grep -E '^DIFF|^REFUSED' gather.out || true
+          tail -1 gather.out
+          echo "gather probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Gather rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gather-${{ matrix.os }}
+          path: hwprobe/gather*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
