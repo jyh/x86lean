@@ -30690,3 +30690,38 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
 - **Census:** `SILICON_PATHS` registers the set in the same commit as the census's regeneration (D433 §10). The probe
   forms read 1,319 → 1,511, all 192 found. No census figure moved, and `demand_census --check` reads CLEAN.
 - **Owed:** hwprobe's verdict, naming its processors and their FMA4 bit; then the model.
+
+### 10. RESULT, STEP (c): SET AG ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46845731453 at `64f2bf4`)
+- **Every reading:** `rows 1440 disagreements 0` and `fma probe rc=0`. The plant reds exactly `vfmadd213pd256_r_s5`
+  (`rc=1 · DIFF 1`), and the byte plant refuses (`rc=2`).
+
+  | runner | processor | FMA | FMA4 (CPUID.80000001H:ECX[16]) |
+  |---|---|---|---|
+  | macos-15-intel | Intel Core i7-8700B | 1 | **0** (ecx `00000121`) |
+  | ubuntu-latest | **AMD EPYC 7763** | 1 | **0** (ecx `004003f7`) |
+
+- **Prediction 3 HELD:** every row agrees on both vendors.
+  - That includes arm (b)'s 236 rows, (c)'s 36 and (h)'s 98. So SDM Table 14-17's NaN priority by the digits, its
+    Q(z) without IE on `0 × ∞ + QNaN`, and §4.9.2's IE without DE are AMD's reading as well as Intel's. Forks F3-F5
+    stay at (A), with no vendor fork to declare.
+  - Both vendors came in the first draw, so no re-run was needed.
+- **Prediction 7 HELD on both processors drawn:** FMA4 reads 0 on an Intel part and on a Zen 3 EPYC. FMA4 (509
+  instructions) stays out of scope for §7's reason: no referee this fleet can reach runs it.
+
+### 11. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `SoftFloat.ffma` is §8's draft, moved into `X86/SoftFloat.lean` verbatim (the kill-checked text).
+- **F2 (A):**
+  - `FmaKind` (six kinds, `lane i` gives a lane's `(np, nz)`) and `FmaOrd` (`xyz` gives `(x, y, z)` from operand
+    positions 1, 2 and 3) in `X86/Syntax.lean`.
+  - Six `VexOp` constructors: `vexfma` / `vexfma256` / `vexfmam` / `vexfmam256` / `vexfmas` / `vexfmasm`.
+  - `fmaAll` (packed, LANE-OR) and `fmaLow` (scalar, the destination's bits 127:w kept) in `X86/Semantics.lean`.
+    The order is applied once, in those two functions.
+  - The scalar arms refuse `maddsub`/`msubadd` (`illegalOperands`): no such instruction exists.
+- **Rows:** `siliconTable` gains the 60 mnemonics, each named by its constructor in `silicon_rows_name_ast_mnemonics`,
+  and `isMemDestVector` files the six constructors `false`. The notes are short, because a kernel-reduced string is a
+  cost.
+- **Set AG's unit, `Tests/AnchorsFma.lean`:** all 1,440 rows pinned by `hwprobe/mk_fma_anchors.py` (D434's generator
+  with the instruction builder replaced), one `decide` per function (192).
+  - Its `--selftest` refuses a planted YMM3 bit, a dropped row and a lost marker. It also requires all 1,440 rows
+    pinned, 576 of them scalar.
+  - It is wired into `Tests.lean`, ci.yml and preflight.

@@ -1990,6 +1990,128 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPD" }
   , { mnemonic := "vmulpd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 × src2 · m128/m256 unaligned allowed · x86isa refuses it (D434)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MULPD" }
+  -- ⭐ D435, refereed by silicon alone (hwprobe `fma`, `mk_fma_rows.py`, set AG): x86isa refuses every FMA3 form while the C4
+  -- prefix and the VEX 0F38 map are live (D435 §1). One row per mnemonic; the rule is `SoftFloat.ffma` (one rounding).
+  , { mnemonic := "vfmadd132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD132PS" }
+  , { mnemonic := "vfmadd132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD132PD" }
+  , { mnemonic := "vfmadd132ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD132SS" }
+  , { mnemonic := "vfmadd132sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD132SD" }
+  , { mnemonic := "vfmadd213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213PS" }
+  , { mnemonic := "vfmadd213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213PD" }
+  , { mnemonic := "vfmadd213ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213SS" }
+  , { mnemonic := "vfmadd213sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213SD" }
+  , { mnemonic := "vfmadd231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231PS" }
+  , { mnemonic := "vfmadd231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231PD" }
+  , { mnemonic := "vfmadd231ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231SS" }
+  , { mnemonic := "vfmadd231sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231SD" }
+  , { mnemonic := "vfmsub132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB132PS" }
+  , { mnemonic := "vfmsub132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB132PD" }
+  , { mnemonic := "vfmsub132ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB132SS" }
+  , { mnemonic := "vfmsub132sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB132SD" }
+  , { mnemonic := "vfmsub213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213PS" }
+  , { mnemonic := "vfmsub213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213PD" }
+  , { mnemonic := "vfmsub213ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213SS" }
+  , { mnemonic := "vfmsub213sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213SD" }
+  , { mnemonic := "vfmsub231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231PS" }
+  , { mnemonic := "vfmsub231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231PD" }
+  , { mnemonic := "vfmsub231ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231SS" }
+  , { mnemonic := "vfmsub231sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231SD" }
+  , { mnemonic := "vfnmadd132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD132PS" }
+  , { mnemonic := "vfnmadd132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD132PD" }
+  , { mnemonic := "vfnmadd132ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD132SS" }
+  , { mnemonic := "vfnmadd132sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD132SD" }
+  , { mnemonic := "vfnmadd213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213PS" }
+  , { mnemonic := "vfnmadd213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213PD" }
+  , { mnemonic := "vfnmadd213ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213SS" }
+  , { mnemonic := "vfnmadd213sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213SD" }
+  , { mnemonic := "vfnmadd231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231PS" }
+  , { mnemonic := "vfnmadd231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231PD" }
+  , { mnemonic := "vfnmadd231ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231SS" }
+  , { mnemonic := "vfnmadd231sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231SD" }
+  , { mnemonic := "vfnmsub132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB132PS" }
+  , { mnemonic := "vfnmsub132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB132PD" }
+  , { mnemonic := "vfnmsub132ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB132SS" }
+  , { mnemonic := "vfnmsub132sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB132SD" }
+  , { mnemonic := "vfnmsub213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB213PS" }
+  , { mnemonic := "vfnmsub213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB213PD" }
+  , { mnemonic := "vfnmsub213ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB213SS" }
+  , { mnemonic := "vfnmsub213sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB213SD" }
+  , { mnemonic := "vfnmsub231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PS" }
+  , { mnemonic := "vfnmsub231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PD" }
+  , { mnemonic := "vfnmsub231ss", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231SS" }
+  , { mnemonic := "vfnmsub231sd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231SD" }
+  , { mnemonic := "vfmaddsub132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB132PS" }
+  , { mnemonic := "vfmaddsub132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB132PD" }
+  , { mnemonic := "vfmaddsub213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB213PS" }
+  , { mnemonic := "vfmaddsub213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB213PD" }
+  , { mnemonic := "vfmaddsub231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB231PS" }
+  , { mnemonic := "vfmaddsub231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADDSUB231PD" }
+  , { mnemonic := "vfmsubadd132ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD132PS" }
+  , { mnemonic := "vfmsubadd132pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD132PD" }
+  , { mnemonic := "vfmsubadd213ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD213PS" }
+  , { mnemonic := "vfmsubadd213pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD213PD" }
+  , { mnemonic := "vfmsubadd231ps", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD231PS" }
+  , { mnemonic := "vfmsubadd231pd", shapes := "x,x,x · x,x,m", note := "FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUBADD231PD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

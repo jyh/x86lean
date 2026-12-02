@@ -240,7 +240,38 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexcomis true .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis true .q .x0 .x1)).mnemonic,
       (Op.vex (.vexcomis false .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis false .q .x0 .x1)).mnemonic,
       (Op.vex (.vexparith .add true .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .sub true .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexparith .mul true .x3 .x1 .x2)).mnemonic]
+      (Op.vex (.vexparith .mul true .x3 .x1 .x2)).mnemonic,
+      -- D435: FMA3, one constructor per mnemonic (`vexfma` packed, `vexfmas` scalar), kind x order x format.
+      (Op.vex (.vexfma .madd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .madd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .madd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o231 true .x3 .x1 .x2)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1327,6 +1358,8 @@ def isMemDestVector (v : Vec) : Bool :=
       -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
       -- and its memory form READS its m32/m64.
       | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. | .vexcomism .. => false
+      -- ⭐ D435, in the SAME COMMIT as the constructors: FMA writes a vector register; its memory forms READ.
+      | .vexfma .. | .vexfma256 .. | .vexfmam .. | .vexfmam256 .. | .vexfmas .. | .vexfmasm .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
       -- D425: the 128-bit broadcasts READ memory and write a vector register.

@@ -1385,6 +1385,45 @@ def DShiftKind.mnemonic : DShiftKind → String
   | .shld => "shld" | .shrd => "shrd"
 
 def DShiftKind.all : List DShiftKind := [.shld, .shrd]
+
+/-- ⭐⭐ D435 F2 (A) — THE FMA3 KIND (SDM Vol. 1 §14.5.2): which of `(x·y) + z`, `(x·y) − z`, `−(x·y) + z`, `−(x·y) − z`
+a lane computes, and for the two ALTERNATING kinds which of them an even and an odd lane compute (Vol. 2 VFMADDSUB…:
+even lanes SUBTRACT z, odd lanes ADD it; VFMSUBADD… the reverse).  The scalar forms take the first four only. -/
+inductive FmaKind where
+  | madd | msub | nmadd | nmsub | maddsub | msubadd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The kind's spelling inside `vf…`: six literals. -/
+def FmaKind.mnemonic : FmaKind → String
+  | .madd => "madd" | .msub => "msub" | .nmadd => "nmadd" | .nmsub => "nmsub"
+  | .maddsub => "maddsub" | .msubadd => "msubadd"
+
+/-- An alternating kind: packed only (no scalar instruction exists). -/
+def FmaKind.alt : FmaKind → Bool
+  | .maddsub | .msubadd => true
+  | _ => false
+
+/-- Lane `i`'s `(np, nz)`: whether the product, and whether the addend, enter the sum negated. -/
+def FmaKind.lane (k : FmaKind) (i : Nat) : Bool × Bool :=
+  match k with
+  | .madd => (false, false) | .msub => (false, true) | .nmadd => (true, false) | .nmsub => (true, true)
+  | .maddsub => (false, i % 2 == 0) | .msubadd => (false, i % 2 == 1)
+
+/-- ⭐⭐ D435 F2 (A) — THE FMA3 OPERAND ORDER (SDM Vol. 1 §14.5.1): the digits name the operand positions (1 the
+destination, 2 VEX.vvvv, 3 ModRM.rm) of the multiplicand x, the multiplier y and the addend z.  NaN priority follows
+x, y, z (Table 14-17), so the order is observable beyond the commutative product. -/
+inductive FmaOrd where
+  | o132 | o213 | o231
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The digits: three literals. -/
+def FmaOrd.digits : FmaOrd → String
+  | .o132 => "132" | .o213 => "213" | .o231 => "231"
+
+/-- `(x, y, z)` from the operands at positions 1, 2 and 3, written once for every lane and every form. -/
+def FmaOrd.xyz {α : Type} (o : FmaOrd) (p1 p2 p3 : α) : α × α × α :=
+  match o with
+  | .o132 => (p1, p3, p2) | .o213 => (p2, p1, p3) | .o231 => (p2, p3, p1)
 /-- ⭐⭐ V5 (D343) — THE NINE VEX.128 FORMS, NESTED UNDER ONE `Op.vex`.  The constructors are
 V3's and V4's verbatim (D341, D342); only their home moved.  `X86.Syntax`'s kernel cost is
 STRUCTURAL over `Op`'s constructor count (`Op.noConfusion`, the derived `match_on_same_ctor`s,
@@ -1541,6 +1580,19 @@ inductive VexOp where
   step).  VEX.vvvv must be 1111b (XED decode trust). -/
   | vexcomis (ordered : Bool) (sz : Size) (dst src : XmmReg)
   | vexcomism (ordered : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D435 F2 (A) — FMA3 (VEX.66.0F38, W0 binary32 / W1 binary64 by `dbl`): lane `i` of `dst` becomes
+  `SoftFloat.ffma` of `(x, y, z) = o.xyz dst src2 src3` with `k.lane i`'s signs, ROUNDED ONCE under MXCSR.RC, LANE-OR
+  flags (`fmaAll`).  `dst` is operand 1, `src2` VEX.vvvv, `src3` ModRM.rm.  VEX.128 zeroes YMM 255:128; VEX.256 is the
+  rule per 128-bit lane.  The memory forms read m128 / m256 (no alignment rule). -/
+  | vexfma (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfma256 (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfmam (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
+  | vexfmam256 (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D435 F2 (A) — the SCALAR FMA3 forms (`ss` / `sd`, VEX.LIG): the low lane only (`fmaLow`); `dst`'s bits
+  127:w are KEPT and YMM 255:128 zeroed.  The memory form reads m32 / m64.  `maddsub` / `msubadd` are REFUSED: no scalar
+  instruction exists. -/
+  | vexfmas (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfmasm (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
   /-- ⭐⭐ V7 (D345) — VPMOVMSKB (VEX 66 0F D7 /r): the sign bit of each byte of `src` into the GPR `dst`,
   zero-extended to 64 bits; 16 bits at VEX.128, 32 at VEX.256 (bits 31:16 from the high lane).  No vector
   register is written.
@@ -1674,6 +1726,9 @@ def VexOp.operands : VexOp → List Operand
   -- D434: the VEX COMIS memory form names its address; addsub and the register COMIS have none.
   | .vexcomism _ _ _ ea => [.mem ea]
   | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => []
+  -- D435: the FMA memory forms name their address; the register forms none.
+  | .vexfmam _ _ _ _ _ ea | .vexfmam256 _ _ _ _ _ ea | .vexfmasm _ _ _ _ _ ea => [.mem ea]
+  | .vexfma .. | .vexfma256 .. | .vexfmas .. => []
   | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => [.mem ea]
   -- D371: VEX movd/movq name their GPR or their address, as the legacy forms do.
   | .vexmovg _ _ _ r => [.reg r]
@@ -1731,6 +1786,8 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ _ ea | .vexparithm256 _ _ _ _ ea => ea.lock
   | .vexcomism _ _ _ ea => ea.lock
   | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => false
+  | .vexfmam _ _ _ _ _ ea | .vexfmam256 _ _ _ _ _ ea | .vexfmasm _ _ _ _ _ ea => ea.lock
+  | .vexfma .. | .vexfma256 .. | .vexfmas .. => false
   | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => ea.lock
   | .vexmovg .. => false
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => ea.lock
@@ -1802,6 +1859,10 @@ def VexOp.mnemonic : VexOp → String
   -- D434: the legacy spellings with a `v` in front.
   | .vexaddsub dbl .. | .vexaddsub256 dbl .. => if dbl then "vaddsubpd" else "vaddsubps"
   | .vexcomis o sz _ _ | .vexcomism o sz _ _ => (if o then "vcomis" else "vucomis") ++ (if sz == .q then "d" else "s")
+  -- D435: `vf` + the kind + the digits + `p` or `s` + the format (60 spellings; `siliconTable` names each one).
+  | .vexfma k o dbl .. | .vexfma256 k o dbl .. | .vexfmam k o dbl .. | .vexfmam256 k o dbl .. =>
+      "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "pd" else "ps")
+  | .vexfmas k o dbl .. | .vexfmasm k o dbl .. => "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "sd" else "ss")
   -- D433: the legacy kind's spelling with a `v` in front (vpmovmskb, vmovmskps, vmovmskpd).
   | .vexmovmskb k .. | .vexmovmskb256 k .. => "v" ++ k.mnemonic
   | .vexshiftdq left .. | .vexshiftdq256 left .. => if left then "vpslldq" else "vpsrldq"

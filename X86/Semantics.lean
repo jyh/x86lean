@@ -1260,6 +1260,31 @@ def vaddsubAll (dbl : Bool) (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec
     let p := varithCall (if i % 2 == 0 then .sub else .add) f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
 
+/-- ⭐⭐⭐ D435 F2 (A) — FMA3's PACKED WRITE AND ITS FLAGS (SDM Vol. 1 §14.5.2; Vol. 2 VFMADD… … VFMSUBADD…): lane `i`
+of the result is `SoftFloat.ffma` of `(x, y, z) = o.xyz` of lane `i` of the three operands, with `k.lane i`'s signs,
+ROUNDED ONCE under `rc`; the flags are the OR of the lanes' (LANE-OR, `vparithAll`'s fold).  The order is applied ONCE, here,
+for every lane and every form.  ⚠️ At VEX.256 the high 128 bits are a second call with `i` from 0: each half holds an
+even number of lanes, so a lane's parity (which decides the alternating kinds) is the same either way. -/
+def fmaAll (k : FmaKind) (o : FmaOrd) (dbl : Bool) (rc : Nat) (p1 p2 p3 : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let (x, y, z) := o.xyz ((p1 >>> (w * i)).setWidth 64) ((p2 >>> (w * i)).setWidth 64) ((p3 >>> (w * i)).setWidth 64)
+    let (np, nz) := k.lane i
+    let p := SoftFloat.ffma f rc np nz x y z
+    (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐⭐⭐ D435 F2 (A) — FMA3's SCALAR WRITE AND ITS FLAGS: the low lane of the result is `SoftFloat.ffma` of `o.xyz` of the
+three low lanes, and bits 127:w are operand 1's (the destination's), KEPT (Vol. 2 VFMADD132SD…: "Bits 127:64 of the
+destination are unchanged"). -/
+def fmaLow (k : FmaKind) (o : FmaOrd) (dbl : Bool) (rc : Nat) (p1 p2 p3 : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  let (x, y, z) := o.xyz (p1.setWidth 64) (p2.setWidth 64) (p3.setWidth 64)
+  let (np, nz) := k.lane 0
+  let (r, fl) := SoftFloat.ffma f rc np nz x y z
+  (((p1 >>> w) <<< w) ||| ((r.setWidth w).setWidth 128), fl)
+
 /-- ⭐⭐⭐ SUB-GROUP B7 — SQRTPS's WRITE AND ITS FLAGS (D295): lane `i` of the result is `SoftFloat.fsqrt` of lane `i` of
 `b` (binary32, four lanes), and the flags are the OR of the lanes' (LANE-OR, read on silicon: D294). -/
 def vsqrtpsAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
@@ -1650,6 +1675,35 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let b  := s.readMem sz (ea.addr s nr)
       s.withSimd (SoftFloat.preFlags f ordered a b) fun s =>
         (s.setFlags (Flags.fcmpFlags (SoftFloat.fcmp f a b) s.flags)).setRip nr
+  -- ⭐ D435 F2 (A): FMA3.  `dst` is operand 1, READ before it is written; `src2` VEX.vvvv; `src3` or the address ModRM.rm.
+  -- VEX.128 zeroes YMM 255:128 (`setXmmVex128`); VEX.256 is `fmaAll` per 128-bit half, the flags the OR over both.
+  | .vexfma k o dbl dst src2 src3 =>
+      let p := fmaAll k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfma256 k o dbl dst src2 src3 =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := fmaAll k o dbl rc (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      let phi := fmaAll k o dbl rc (s.getYmmHi dst) (s.getYmmHi src2) (s.getYmmHi src3)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  | .vexfmam k o dbl dst src2 ea =>
+      let p := fmaAll k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.readMem128 (ea.addr s nr))
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfmam256 k o dbl dst src2 ea =>
+      let a := ea.addr s nr
+      let rc := mxcsrRC s.mxcsr
+      let plo := fmaAll k o dbl rc (s.getXmm dst) (s.getXmm src2) (s.readMem128 a)
+      let phi := fmaAll k o dbl rc (s.getYmmHi dst) (s.getYmmHi src2) (s.readMem128 (a + 16))
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- The scalar forms: the low lane, `dst`'s bits 127:w kept, YMM 255:128 zeroed; the memory form reads m32 / m64.
+  | .vexfmas k o dbl dst src2 src3 =>
+      if k.alt then s.halt (.illegalOperands "vfmaddsub/vfmsubadd have no scalar form (D435 F2)") else
+      let p := fmaLow k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfmasm k o dbl dst src2 ea =>
+      if k.alt then s.halt (.illegalOperands "vfmaddsub/vfmsubadd have no scalar form (D435 F2)") else
+      let m := (s.readMem (if dbl then .q else .d) (ea.addr s nr)).setWidth 128
+      let p := fmaLow k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) m
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
   -- ⚠️ THE COUNT IS THE LOW 64 BITS OF THE m128 AT `a`, at BOTH lengths (D361 wrong rule (c) reads all 128).
   | .vexshiftxm op w dst src1 ea =>
       if !(vshiftEncodable op w) then

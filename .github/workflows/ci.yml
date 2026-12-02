@@ -717,6 +717,10 @@ jobs:
           python3 hwprobe/mk_vexfp_rows.py --selftest
           python3 hwprobe/mk_vexfp_anchors.py --selftest
           python3 hwprobe/mk_vexfp_anchors.py --check
+          # D435: FMA3 (set AG, fma), its own unit.
+          python3 hwprobe/mk_fma_rows.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
