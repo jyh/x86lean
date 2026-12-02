@@ -39,6 +39,9 @@ theorem vex_rows_not_in_other_tables :
       !(tableP0.any (·.mnemonic == m)) && !(siliconTable.any (·.mnemonic == m))) = true := by
   decide
 
+-- ⭐ D432: `tableP0` passed the default recursion depth for this `decide` at its 202 rows (ldmxcsr and stmxcsr, D432 §12);
+-- scoped here at D428's value for its sibling above.
+set_option maxRecDepth 4000 in
 /-- 3. Every VEX row names its legacy twin; the twin is a row of `tableP0`; and the VEX mnemonic is
 the twin's spelling with a `v` in front — OR (D369) the row is declared VEX-only in `vexNoTwin` and names no
 twin.  An unlisted row with no twin still fails. -/

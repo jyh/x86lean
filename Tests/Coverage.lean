@@ -351,7 +351,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 -- ⭐ D330 (W1b) adds TWO: `adcx`, `adox`, through `.adx`.  ⚠️ `mulx` (`.mulx`) is implemented
 --   and is NOT counted here: x86isa refuses it, so it has no vector; it is `siliconTable`'s row.
 -- ⭐ V8a (D347) adds ONE: `endbr64`, a NOP on this model's state, refereed differentially.
-theorem roster_size_is_200 : rosterSize = 200 := by decide
+-- ⭐ D432 adds TWO: `ldmxcsr`, `stmxcsr`, through `.mxcsr` (the reserved-bit #GP refereed by set AD's processors).
+theorem roster_size_is_202 : rosterSize = 202 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.

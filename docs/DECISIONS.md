@@ -29807,3 +29807,61 @@ Value: 385 instructions for two constructors, and the model's first instruction 
   - A vendor row pins the REFUSAL with the pre-state intact.
   - Wired into `Tests.lean`, ci.yml and preflight. The generator's `--selftest` carries a planted row, a dropped row,
     the lost marker, the split and the vendor rows' expectation.
+
+### 12. RESULT, STEP (b): THE MODEL ON YUKON (the second build host dark from ~17:10), two reds of mine, the census, the differential
+**Builds** (yukon, `../saltbuild.sh`, P1 by the helm's XF @119,739,391 and @119,778,045, after 3 h queued at P2):
+- `x86lean-diff` at `4713fd5`: **`saltbuild EXIT=1`**, three unsolved goals in `X86/Theorems.lean`: `step_vbin`,
+  `vbinm_aligned_runs` and `vbinm_is_vbin_with_a_loaded_operand`, all at `isMinMax = false`. **The theorems were
+  right.**
+  F3's guard sits in `withSimd`, and `vbin`/`vbinm` called it for EVERY kind (zero flags for the integer ones). So an
+  integer `paddb` would have refused under DAZ or FTZ, which silicon never does.
+  - §11's audit asked whether every float arm calls `withSimd`. It missed the converse: whether every caller of
+    `withSimd` computes a float. `vbin` and `vbinm` are the only callers generic over their kind; the other 30 are float
+    operations by opcode.
+  - Fixed at `8b48749`: both arms enter `withSimd` only when `k.isMinMax`, which picks out minps and maxps, the only
+    kinds
+    whose `vbinApply` branch calls `SoftFloat`.
+- `x86lean-diff` at `8b48749`: **`saltbuild EXIT=0`**, 42 jobs, 0 tagged errors in both orders. Its `runs` and
+  `coverage`
+  regenerated `Tests/VectorRuns.lean` and `docs/COVERAGE.md` (`42d83fd`): 202 mnemonics, 1,334 forms, T-exact 176.
+- The full build at `42d83fd`: **`saltbuild EXIT=1`**. 111 of 113 units built, **`Tests.AnchorsMxcsr` among them (9.9
+  s):
+  the 620 pins and both F3 theorems are kernel-checked**. Two reds, both fixed in this commit, the rebuild owed:
+  - `roster_size_is_200` is now `roster_size_is_202`;
+  - `CoverageVex.vex_twins_are_main_rows` passed the default recursion depth at `tableP0`'s 202 rows, so it is scoped
+    `maxRecDepth 4000`, D428's value for its sibling.
+
+**Census (prediction 5): HELD EXACTLY.** Delta against `63dea15`'s census:
+
+| field | moved | detail |
+|---|---|---|
+| covered | +313 | glibc 310 (ldmxcsr 143 · stmxcsr 167) · coreutils 2 · vmlinux-kernel 1 |
+| silicon | +72 | glibc: vldmxcsr 36 · vstmxcsr 36 |
+| silicon_mem, silicon_mem_modelled | +72 each | |
+| total | +0 | 32 fields moved, every one in the predicted direction |
+
+**The differential (prediction 2): HELD.** `run/` at `42d83fd`, ACL2 x86isa at `c8897a34`:
+```
+cases=142680 matched=117952 explained=34407 unexplained=551 oracle-divergence=2441 oracle-leaks=0 missing=0
+  ldmxcsr_m   disagree 43 of 96 · ldmxcsr_m4 disagree 39 of 96 · stmxcsr_m 0 of 96 · stmxcsr_m4 0 of 96
+  fields: refused 82 · rip 82 · mxcsr.ctl 82 · the six flags 305          (82 × 3 + 305 = 551, the run's whole unexplained)
+```
+- Against record 52 (`cases=142472 matched=117826 explained=34407 oracle-divergence=2441`), the run reconciles exactly:
+  - cases +208 = +384 (four vectors × 96) − 176 (D419's two retired xmm-gate vectors);
+  - matched +126 = 302 − 176;
+  - explained and oracle-divergence are unchanged.
+  - So every other case equals its last record.
+- The designed states 88–93 (RC 1–3, 0x4A95, DAZ, FTZ) agree on both load vectors; 94 and 95 (bit 16, bit 31) disagree,
+  as F2 predicts.
+- **F5 (A):** `d432MxcsrDivergences` holds 86 pair-scoped entries, one per (vector, field, x86lean value, oracle value),
+  its states the run's own. They were GENERATED from `run/lean.txt` and `run/oracle.txt`, never typed.
+  - **Owed:** `compare` with them, expecting `unexplained=0` and `oracle-divergence = 2441 + 551 = 2992`;
+  - the record doc (records 53), which the README snapshot gate needs: until then it reads COVERAGE's 1,334 against
+    record 52's 1,330 and refuses, rc 2.
+
+**Arms (prediction 4)**, by `x86lean-diff selftest mxcsr` on the `8b48749` binary (n = 4 states, plus the designed
+ones):
+- (a) is caught in `mxcsr.ctl` at 30 cases, (b) at 110 and (c) at 14. (d) is caught in `mem@…1fe0` at 160 and (e) at
+  136. `filtered selftest: PASS`, 10 of 10 arms (the five D266 MXCSR-flag arms the filter also selects included).
+- Which states catch (c) is not read here; §5.4's "only at the designed states" is a claim about the 88, and this run
+  uses n = 4.
