@@ -32310,3 +32310,17 @@ form per demanded (mnemonic, shape, imm8 class):
   refuses on this box (exit 3: Rosetta exposes no AVX), as designed.
 - Registered in `primitive_census.py` WITH the census's regeneration (D433 §10): only its forms stamp moved (probes 2071 →
   2108), the JSON byte-identical, `--check` CLEAN.
+
+### 8. RESULT, STEP (c): SET AN ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46955466011 at `d35f3dd`; its push-event twin 46955429025 green too)
+- **AMD EPYC 9V74** (ubuntu-latest, `cpuid.01.ecx feda3203`) and **Intel i7-8700B** (macos-15-intel): `rows 888 disagreements
+  0`, probe rc 0, on each. `--plant` red exactly `x_roundsd09_s3` (rc 1, one DIFF) and `--plant-op` refused the run (rc 2,
+  "the bytes at its _at label are not the declared instruction"), on each.
+- ⇒ **Prediction 3 HELD.** On both vendors: ROUND\* rounds to integral in the source's format with ties to even, takes
+  MXCSR.RC at imm8[2] = 1, raises IE for an SNaN (whose QNaN is the result) and PE when inexact unless imm8[3], keeps a zero
+  result's sign, and raises no DE for a denormal source (56 denormal source lanes across all 18 ROUND\* functions, every
+  row's MXCSR matched with DE clear); the legacy forms
+  keep YMM 255:128 and the VEX scalar forms take bits 127:w from SRC1. MPSADBW's SRC1 offset is imm8[2] and VMPSADBW's high
+  lane reads imm8[5:3] (the non-corpus 0x1d function); PHMINPOSUW takes the lowest index; PHADDSW saturates; VPCMPGTQ and
+  VPMAXSB are signed; the blends read the mask's sign bit; VPERMILPD reads imm8 bit i for qword i (the non-corpus 0x1
+  function); XLATB keeps RAX 63:8.
+- Step (b), the model, is next (STATUS-paris row 138).
