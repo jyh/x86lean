@@ -2275,6 +2275,57 @@ jobs:
           name: fma-${{ matrix.os }}
           path: hwprobe/fma*.out
 
+      # D436 set AH: the floating-point COMPARES, every form D436 F2 (A) expresses (448 functions: VCMPPS/VCMPPD at all 32
+      # predicates at VEX.128 and VEX.256, VCMPSS/VCMPSD at all 32, and CMPPS/CMPPD/CMPSS/CMPSD at predicates 0-7,
+      # register and memory). x86isa REFUSES every VEX form while the VEX paths are live (D436 §1), so this job is their
+      # only referee; the legacy 64 are silicon controls of part A's differential rule. The probe is set AF's.
+      - name: Compare rows (set AH), derived twice (the bit structure; Table 3-1 through LLVM's words); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_cmp_rows.py --selftest
+          python3 mk_cmp_rows.py --reach
+          python3 mk_cmp_rows.py > cmp_rows.h
+          gcc -O1 -Wall -o cmp_probe cmp_probe.c cmp_ops.S
+          for v in plant plant-op; do
+            python3 mk_cmp_rows.py --$v > cmp_rows_$v.h
+            sed "s/\"cmp_rows.h\"/\"cmp_rows_$v.h\"/" cmp_probe.c > cmp_probe_$v.c
+            gcc -O1 -Wall -o cmp_probe_$v cmp_probe_$v.c cmp_ops.S
+          done
+
+      - name: Compare controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cmp_probe_plant > cmp_plant.out; echo "$?" > cmp_plant.rc
+          ./cmp_probe_plant-op > cmp_plant-op.out; echo "$?" > cmp_plant-op.rc
+          set -e
+          echo "cmp plant rc=$(cat cmp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' cmp_plant.out) (want 1)"
+          test "$(cat cmp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' cmp_plant.out)" = 1
+          grep -q '^DIFF vcmplt_oqpd256_m_s1 ' cmp_plant.out
+          tail -3 cmp_plant-op.out
+          echo "cmp plant-op rc=$(cat cmp_plant-op.rc) (want 2)"
+          test "$(cat cmp_plant-op.rc)" = 2
+
+      - name: Compare referee (set AH)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cmp_probe > cmp.out; rc=$?
+          set -e
+          head -2 cmp.out
+          grep -E '^DIFF|^REFUSED|^     flags' cmp.out || true
+          tail -1 cmp.out
+          echo "cmp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Compare rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cmp-${{ matrix.os }}
+          path: hwprobe/cmp*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

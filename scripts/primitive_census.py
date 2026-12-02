@@ -593,6 +593,10 @@ SILICON_PATHS = (
     # `x_vf{madd,msub,nmadd,nmsub}{132,213,231}s{s,d}_{r,m}`); all 192 are silicon forms (x86isa refuses every one while
     # the C4 prefix and the VEX 0F38 map are live, D435 §1). Registered WITH the census's regeneration (D433 §10).
     ("mk_fma_rows.py", "fma_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D436: set AH, the compares. ONLY the `x_vcmp…` functions are silicon forms (VCMPPS/PD at all 32 predicates at
+    # VEX.128 and VEX.256, VCMPSS/SD at all 32: x86isa refuses every one, D436 §1). Its legacy `x_cmp…` functions are
+    # part A's differential forms, silicon controls not keyed here (D432 set AD's rule). Registered WITH the census (D433 §10).
+    ("mk_cmp_rows.py", "cmp_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
