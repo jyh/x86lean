@@ -31829,3 +31829,92 @@ classify as themselves (8 of 8). Counts are pre-states (of 88) at which the lane
   148 → 147, and **`Main.lean` 257 → 339: the old scanner silently skipped 82 of its declarations**, behind its many
   continued narrative strings. Main is an executable root, never ku-gated (`ku_modules`), so no verdict carried it.
   `ku_delta.py --selftest` 49 of 49.
+
+## D438 — STATUS-paris row 133: THE AVX2 GATHERS (278) AND THE SSE4.2 STRING COMPARES (212), refereed by SILICON alone; each is new semantics, so a kill-check on a drafted rule comes BEFORE any form: predictions and price BEFORE any model work
+
+### 0. THE DEMAND (record 55's census `529a292`, userland columns, the representable buckets only)
+Read from the corpus's own disassembly (seat shelf `paris-d438-forms.txt`, 620 lines; per column and mnemonic it equals
+the census's `miss_all` exactly, the extraction's control). AVX-512 instances (`%zmm`, `{%k}`) are in the 63,092 and are
+not priced here.
+- **The gathers, 278**, every one a VSIB memory form: `vpgatherdd` 228 (dav1d; `%ymm` mask and destination, index `%ymm`,
+  scale 1, 116 without a displacement and 112 with one) · `vgatherdpd` 30 (ffmpeg 24 at scale 8 and 2 VEX.128; glibc 4) ·
+  `vpgatherdq` 12 (dav1d; index `%xmm`, scales 1 and 2) · `vgatherqpd` 6 (glibc; index `%ymm`, scales 1 and 8, mostly
+  with a displacement) · `vgatherdps` 2 (ffmpeg).
+- **The string compares, 212**: `pcmpistri` 204 (glibc) · `pcmpestri` 6 (cc1) · `pcmpistrm` 2 (glibc). **Five imm8
+  values, all byte formats, two aggregations:** `0x1a` 132 (equal each, negative polarity: strcmp's) · `0x3a` 63 (equal
+  each, masked negative) · `0x02` 6 + `pcmpistrm 0x02` 2 (equal any) · `0x12` 3 (equal any, negative) · `pcmpestri 0x00`
+  6 (equal any, unsigned bytes). No instance reads `ranges` or `equal ordered`, a word format, the most-significant index
+  or the byte-mask output. **75 are memory forms** (66 at `0x1a`, cc1's 6, 2 at `0x12`, 1 at `0x02`) and 137 register.
+  ⚠️ My first tally read "all register forms": it judged a memory operand from ONE whitespace-split field, which holds
+  only `$0x1a,` in this objdump's spacing. cc1's raw bytes (`66 0f 3a 61 07 00`, `(%rdi)`) refuted it; the count above is
+  read from the whole operand.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 17:49Z; the reading file is stamped 09:49 PST)
+D437 §1's probe (seat shelf `paris-d438-exec-probe.py.txt`, reading `paris-d438-step-i-reading.txt`, 20 of 20 read):
+**every gather (`vpgatherdd` x and y, `vpgatherdq` y, `vgatherdpd` x and y, `vgatherqpd` y, `vgatherdps` y) and every
+string compare (`pcmpistri` reg and mem, `pcmpestri`, `pcmpistrm`, VEX `vpcmpistri`) REFUSES under both CR4 arms.**
+Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses under both, `addpd`, C5 `vpaddd` and C4
+`{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON; the landed `pcmpeqb` executes under CR4_ON; `pcmpgtq` and
+`vpermq` refuse under both (each already silicon-refereed). ⇒ **Both families are SILICON-refereed alone.**
+
+### 2. THE RULES (SDM Vol. 2: VPGATHERDD/VPGATHERQD, VPGATHERDQ/VPGATHERQQ, VGATHERDPD/VGATHERQPD, VGATHERDPS/VGATHERQPS; PCMPESTRI, PCMPISTRI, PCMPISTRM and Vol. 2 §4.1's imm8 control)
+- **A gather** reads, for each element j from the lowest, when bit (w·j + w − 1) of the MASK register is set (the element's
+  sign bit only), the element at `base + sign_extend(index_j) × scale + disp` into destination element j, and leaves
+  element j of the destination unchanged when that bit is clear; at completion the whole MASK register is zero. VEX.128
+  zeroes bits 255:128 of the destination and the mask. Index and data widths come from the mnemonic (`dd`: 32/32, `dq`:
+  32-bit index, 64-bit data, `qpd`: 64/64, `dps`: 32/32); at VEX.256 a `dq`/`dpd` index is an `%xmm`. #UD when the
+  destination, index and mask are not three distinct registers. A fault mid-gather leaves the completed elements written
+  and their mask bits cleared; this model has no page fault, so that rule is OUT OF SCOPE here, declared, not modelled.
+- **A string compare** (imm8 bits 1:0 the format, 3:2 the aggregation, 5:4 the polarity, 6 the output): each operand's
+  valid length is the index of its first zero element (`istr`) or |EAX| / |EDX| saturated at 16 bytes (`estr`); IntRes1
+  by the aggregation over valid elements (`equal any`: element i of the second operand equals ANY valid element of the
+  first; `equal each`: element i equals element i, both-invalid true, one-invalid false); IntRes2 by the polarity
+  (`negative` inverts all 16 bits, `masked negative` only the second operand's valid ones); output: ECX = the least
+  significant set bit of IntRes2, or 16 when none (bit 6 = 0), XMM0 = IntRes2 zero-extended (`pcmpistrm`, bit 6 = 0);
+  CF = IntRes2 ≠ 0, ZF = the second operand's length < 16, SF = the first's < 16, OF = IntRes2 bit 0, AF = PF = 0. The m128
+  operand carries NO 16-byte alignment rule, unlike every other legacy SSE m128 here: the silicon set tests it.
+
+### 3. THE FORKS
+- **F1, VSIB addressing:** (A) a `VEa` structure (base, vector index register, scale, displacement) carried ONLY by the
+  gather constructors; (B) a vector index inside `Ea`. **REC (A):** every match on `Ea` would move under (B), for 278
+  instructions that use it nowhere else.
+- **F2, the gathers:** `VexOp.vgather (idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)` and its 256 twin. **VexOp +2.**
+- **F3, the string compares:** (A) the DEMANDED rule: byte formats, `equal any` and `equal each`, all four polarities,
+  the least-significant index and the bit-mask output, register and m128; any other imm8 halts `.unimplemented`, naming
+  it. (B) the whole imm8 space (words, `ranges`, `equal ordered`, the most-significant index, the byte mask). **REC (A):**
+  212 of 212 instances read (A)'s subset; (B) adds four rules no instance reads and a silicon set about four times larger.
+  The refusal keeps the claim honest: the coverage row names the subset.
+- **F4:** `Op.pcmpstr (expl idx : Bool) (imm : BitVec 8) (dst : XmmReg) (src : XmmOrMem)`, one constructor for the three
+  mnemonics. **Op +1.**
+
+### 4. THE SETS (step (c), silicon, both vendors)
+- **Set AL, the gathers:** one function per demanded (mnemonic, width, index width, scale, displacement) shape, over a
+  buffer the indices address from its middle; designed masks (all set, none set, alternating, sign bits only against
+  low bits only), negative and repeated indices, every element's value distinct. Arms: the mask's LOW bit read; the mask
+  not cleared; unmasked elements zeroed instead of kept; the index zero-extended; VEX.128 keeping 255:128.
+- **Set AM, the string compares:** the five demanded imm8 values at register and memory, the memory form at an address
+  that is NOT 16-byte aligned; designed operands: a zero at every byte position of each operand (and none), equal and
+  unequal prefixes, bytes ≥ 0x80; `pcmpestri` at lengths 0, 15, 16, 17, negative and `INT_MIN`. Arms: equal each without
+  the both-invalid rule; `masked negative` read as `negative`; ZF and SF exchanged; ECX = 0 when nothing matches; the
+  explicit length unsaturated.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **The kill-checks:** each drafted rule and a textbook written from §2 (Python, not from the draft) agree on every row,
+   a planted row the only one reported.
+3. **Silicon:** sets AL and AM agree on both vendors under F1-F4 (A); the m128 string compare at an unaligned address
+   EXECUTES on both.
+4. **Census:** silicon **+490** (gathers 278: dav1d 240 · ffmpeg 28 · glibc 10; string compares 212: glibc 206 · cc1 6);
+   covered +0, total +0. The gathers' 278 sit in the out-of-scope `AVX2/AVX (ymm)` and `VEX-128` buckets, credited in the
+   `silicon-vex` class (D345, D437 §13's rule) once their rows exist; `silicon_mem` +353 if `_decide` and the memory
+   classifier read a VSIB operand as memory (278 + 75), to be READ in the census code before step (c) and re-stated here
+   if not. The re-rank falls to **65,054 = 1,962 + 63,092**.
+5. **Kernel cost:** VexOp +2, Op +1, one new structure (`VEa`); K1 reads it.
+
+### 6. PRICE
+- **The string compares first** (no new addressing): (a) the kill-check on a drafted `pcmpstrRule` (about 10,000 rows
+  over the five imm8 values), half a day; (c) set AM, a day; (b) the model, the anchor unit, the census, a day.
+- **Then the gathers:** (a) `VEa` and the drafted rule with its kill-check, half a day; (c) set AL (the probe must own a
+  buffer the indices reach), a day and a half; (b) the model, the anchors, the census, a day.
+- About five days for 490 instructions, the two largest representable families left after D437 (syscall 544 is system
+  state; vfmaddsd 405 is FMA4, which no referee here runs, D435 §7).
