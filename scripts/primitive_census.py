@@ -580,6 +580,9 @@ SILICON_PATHS = (
     ("mk_vexsilab_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D431: set AC, part B (`x_vperm{d,ps}256_*`, `x_vpermilps*`, `x_vpackusdw*`, `x_packusdw128_*`).
     ("mk_vexsilac_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D432: set AD, the VEX MXCSR forms (`x_v{ld,st}mxcsr_{r,d}`). Its rows open `x_fn, 0x…u, {`, and ONLY the `x_v`
+    # functions are silicon forms: its legacy `x_{ld,st}mxcsr_*` are main-table forms (the differential), not keyed here.
+    ("mk_mxcsr_rows.py", "mxcsr_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), 0x[0-9a-f]+u, \{'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )

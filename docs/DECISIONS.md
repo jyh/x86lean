@@ -29626,3 +29626,60 @@ Value: 385 instructions for two constructors, and the model's first instruction 
   no constructor and one kind.
 - The set probes the model's operand reading (destination ModRM.reg) against x86isa's reversed one, as an arm with
   distinct registers. The processor decides it even though x86isa never reaches it.
+
+### 8. STEP (c), SET AD (before the model)
+- **Eight functions, one per shape.** vldmxcsr and vstmxcsr at `(%rbx)` and `4(%rbx)` are in `hwprobe/mxcsr_ops.S`;
+  the census reads them as the probed shapes of the VEX rows (§5 prediction 5's `(r64)` and `d(r64)`). ldmxcsr and
+  stmxcsr at the same two shapes are in `hwprobe/mxcsr_main.S`, which is **deliberately not an `_ops.S` file**. They are
+  main-table forms that the differential referees, and they are probed only for the reserved-bit #GP that x86isa does
+  not raise. D409 kept its main-table packs out of the census's glob for the same reason.
+- **The values, by `mk_mxcsr_rows.py`.**
+  - Legal, designed: the power-up value, RC 1-3, flags with masks clear, DAZ alone, FTZ alone, all of 15:0, zero, and
+    each bit of 15:0 alone.
+  - Reserved, designed: each bit of 31:16 alone over 0x1F80, and all ones.
+  - **Derived:** every m32 the differential's ldmxcsr vectors load and every MXCSR its stmxcsr vectors store, at its
+    own 88 pre-states. They are read from `hwprobe/mxcsr_prestates.txt`, the verbatim output of the `#eval` its header
+    quotes, run at 556aa7e through `lean_route`. The generator refuses that file unless its count line reads 88 and 88
+    state lines follow in order, all at RBX = 0x2000. The selftest plants a copy missing its last line and sees the
+    refusal. The file gives 38 load values (26 reserved) and 20 store values. The states whose m32 sets a reserved bit
+    are 41 at RBX and 37 at RBX+4, the same as §1. Both readings come from one `#eval` output, so this is one origin,
+    not two witnesses.
+  - Each value is run at buffer offsets 0 and 3: an m32 has no alignment rule.
+- **904 rows, 336 of them fault rows.** Each expectation is computed by the rule (bit masks) and by a textbook (integer
+  comparison and byte lists), and `build` refuses a row on which the two differ. It refuses all six wrong rules. Each
+  rule reaches rows:
+
+  | wrong rule | rows reached |
+  |---|---|
+  | no #GP (x86isa's reading) | 336 |
+  | MXCSR_MASK 0xFFBF (no DAZ) | 48 |
+  | RC cleared | 64 |
+  | control half kept, flags taken | 232 |
+  | DAZ and FTZ dropped | 64 |
+  | eight-byte store | 328 |
+
+- **What a row checks.**
+  - A load row: MXCSR := 0x1F80, then the m32. It must fault and leave memory unwritten, or run and read back the value.
+  - A store row: MXCSR := the value. The whole 64-byte buffer is compared afterwards, so a store of any width other
+    than four bytes disagrees.
+  - MXCSR_MASK is read by FXSAVE (image bytes 28-31) and compared, because every fault row assumes 0x0000FFFF.
+- **The bytes equal clang's for all eight functions**, and the probe refuses (exit 2) unless the bytes at each `_at`
+  label are the declared ones.
+- **The controls.**
+  - `--plant` carries x86isa's reading. It must red exactly the fault rows, each one `FAULTED`; the workflow reads the
+    count from `--plant-count`, never a typed number.
+  - `--plant-op` flips a declared byte and must refuse the run (exit 2).
+- **Census.**
+  - `SILICON_PATHS` registers the `x_v` functions only. Its regex finds 268 rows and excludes the 268 legacy rows,
+    checked with a probe that had to find both.
+  - `silicon_forms` with set AD reads 653 forms and keys none of set AD's: no table names vldmxcsr or vstmxcsr yet. Its
+    set-V control (vpermq) is found in the same run. So a census taken before the model over-credits nothing.
+- **Rosetta 2, read here as an EMULATOR, not a referee.** It has no AVX, so the VEX rows did not run; only a scratch
+  build ran, with the VEX rows and the byte check removed. Legacy rows: all 168 reserved-bit load rows RAN (no #GP).
+  All six mask bits always read back set, so the 88 legal loads and 72 store rows that carry a clear mask bit disagree,
+  and every row with all masks set agrees, including all 20 derived store values. D266 §5's "Rosetta agreed with every
+  row" was a different set and must not be quoted for this family.
+- **Owed:**
+  - hwprobe's verdict, naming its processors and re-run on a single-vendor draw;
+  - at the differential, its run record's pre-states must reproduce `mxcsr_prestates.txt`'s columns;
+  - then the model on jaoquin.

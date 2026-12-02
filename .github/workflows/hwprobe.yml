@@ -2055,6 +2055,60 @@ jobs:
           test "$rc" = 0
           grep -E '^VERDICT rule: 54 of 54 rows agree' mmxsil_f.out
 
+      # ⭐ D432 step (c), SET AD: LDMXCSR / STMXCSR and their VEX forms. x86isa loads all 32 bits of an m32 with no #GP and
+      # refuses both VEX forms, so this job is the only referee for the reserved-bit #GP (both encodings) and for the VEX
+      # forms at all. The plant carries x86isa's reading and must red EXACTLY the reserved-bit load rows, each by a fault;
+      # a wrong declared byte must refuse the run (exit 2). The count the plant must red is the generator's own.
+      - name: MXCSR rows (set AD), derived from the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_mxcsr_rows.py --selftest
+          python3 mk_mxcsr_rows.py --refuse-wrong
+          python3 mk_mxcsr_rows.py --reach
+          python3 mk_mxcsr_rows.py > mxcsr_rows.h
+          gcc -O1 -Wall -o mxcsr_probe mxcsr_probe.c mxcsr_ops.S mxcsr_main.S
+          for v in plant plant-op; do
+            python3 mk_mxcsr_rows.py --$v > mxcsr_rows_$v.h
+            sed "s/\"mxcsr_rows.h\"/\"mxcsr_rows_$v.h\"/" mxcsr_probe.c > mxcsr_probe_$v.c
+            gcc -O1 -Wall -o mxcsr_probe_$v mxcsr_probe_$v.c mxcsr_ops.S mxcsr_main.S
+          done
+
+      - name: MXCSR controls (the plant reds exactly the reserved-bit rows; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./mxcsr_probe --cpuid
+          set +e
+          ./mxcsr_probe_plant > mxcsr_plant.out; echo "$?" > mxcsr_plant.rc
+          ./mxcsr_probe_plant-op > mxcsr_plant-op.out; echo "$?" > mxcsr_plant-op.rc
+          set -e
+          want=$(python3 mk_mxcsr_rows.py --plant-count)
+          echo "mxcsr plant rc=$(cat mxcsr_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' mxcsr_plant.out) (want $want)"
+          test "$(cat mxcsr_plant.rc)" = 1
+          test "$(grep -c '^DIFF' mxcsr_plant.out)" = "$want"
+          test "$(grep '^DIFF' mxcsr_plant.out | grep -c ' FAULTED ')" = "$want"
+          tail -3 mxcsr_plant-op.out
+          echo "mxcsr plant-op rc=$(cat mxcsr_plant-op.rc) (want 2)"
+          test "$(cat mxcsr_plant-op.rc)" = 2
+
+      - name: MXCSR referee (set AD)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./mxcsr_probe > mxcsr.out; rc=$?
+          set -e
+          head -2 mxcsr.out
+          grep -E '^DIFF|^REFUSED' mxcsr.out || true
+          tail -1 mxcsr.out
+          echo "mxcsr probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MXCSR rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mxcsr-${{ matrix.os }}
+          path: hwprobe/mxcsr*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
