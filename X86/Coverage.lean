@@ -2484,6 +2484,48 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTSD2SI" }
   , { mnemonic := "vcvttss2si", shapes := "r,x", note := "VEX.LIG, vvvv 1111b: CVTTSS2SI exactly (truncated into r32 zero-extended or r64 by VEX.W, IE and the indefinite, PE); register form only · x86isa refuses it (D436)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTTSS2SI" }
+  -- ⭐ D437 part B, refereed by silicon alone (hwprobe `resid`, `resfp`; mk_resid_rows.py set AK1, mk_resfp_rows.py set AK2):
+  -- x86isa refuses every form below under both CR4 arms (D437 §1). One row per mnemonic, in the re-rank's order (D437 §0).
+  , { mnemonic := "vpermpd", shapes := "y,y,i", note := "VEX.256.W1: VPERMQ's selection, DEST.q[i] := SRC.q[imm8 2i+1:2i] across both lanes; register form only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPD" }
+  , { mnemonic := "vzeroall", shapes := "no operands", note := "VEX.256: all 256 bits of YMM0-15 zeroed, every other bit of state kept, no flag written · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VZEROALL" }
+  , { mnemonic := "vmovhlps", shapes := "x,x,x", note := "VEX.128: DEST[63:0] := SRC2[127:64], DEST[127:64] := SRC1[127:64], YMM 255:128 zeroed · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVHLPS" }
+  , { mnemonic := "vextractps", shapes := "m,x,i · r,x,i", note := "VEX.128, vvvv 1111b: the dword at imm8 1:0 (7:2 ignored), four bytes to m32 (no alignment) or r32 zero-extended; VPEXTRD's bits · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EXTRACTPS" }
+  , { mnemonic := "vmovlhps", shapes := "x,x,x", note := "VEX.128: DEST[63:0] := SRC1[63:0], DEST[127:64] := SRC2[63:0], YMM 255:128 zeroed · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVLHPS" }
+  , { mnemonic := "vptest", shapes := "x,x · y,y", note := "VEX.128 / VEX.256: ZF := (SRC AND DEST) = 0, CF := (SRC AND NOT DEST) = 0 over all 128 / 256 bits, AF OF PF SF cleared, no register written; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PTEST" }
+  , { mnemonic := "vhaddps", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 per half: adjacent binary32 pairs of SRC1 then SRC2 added under MXCSR.RC, the LOW element first (silicon, D437 §9), LANE-OR; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A HADDPS" }
+  , { mnemonic := "vminps", shapes := "x,x,x · y,y,y · y,y,m", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: MINPS's lane rule with SRC1 first (the SOURCE on a NaN or two zeros), IE on any NaN, DE, LANE-OR over both halves; m256 unaligned allowed · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPS" }
+  , { mnemonic := "vminpd", shapes := "x,x,x · y,y,y · y,y,m", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: MINPD's lane rule with SRC1 first (the SOURCE on a NaN or two zeros), IE on any NaN, DE, LANE-OR over both halves; m256 unaligned allowed · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPD" }
+  , { mnemonic := "vpsravd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: each dword of SRC1 shifted right arithmetically by its own dword count, read whole (above 31: the sign fill); register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSRAVD" }
+  , { mnemonic := "ptest", shapes := "x,x", note := "ZF := (SRC AND DEST) = 0, CF := (SRC AND NOT DEST) = 0, AF OF PF SF cleared, no register written; register form only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PTEST" }
+  , { mnemonic := "haddps", shapes := "x,x", note := "adjacent binary32 pairs of DEST then SRC added under MXCSR.RC, the LOW element first (silicon, D437 §9), LANE-OR; YMM 255:128 PRESERVED; register form only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A HADDPS" }
+  , { mnemonic := "mfence", shapes := "no operands", note := "no architectural state of this single-threaded model changes: RIP only · x86isa refuses it, while it executes sfence and lfence (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MFENCE" }
+  , { mnemonic := "vmaxps", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: MAXPS's lane rule with SRC1 first (the SOURCE on a NaN or two zeros), IE on any NaN, DE, LANE-OR over both halves; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPS" }
+  , { mnemonic := "vpsrlvd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: each dword of SRC1 shifted right logically by its own dword count, read whole (above 31: zero); register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSRLVD" }
+  , { mnemonic := "vdivps", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: DIVSS's lane rule under MXCSR.RC (ZE before DE), LANE-OR over both halves; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPS" }
+  , { mnemonic := "vmaxpd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: MAXPD's lane rule with SRC1 first (the SOURCE on a NaN or two zeros), IE on any NaN, DE, LANE-OR over both halves; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPD" }
+  , { mnemonic := "vdivpd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: DIVSD's lane rule under MXCSR.RC (ZE before DE), LANE-OR over both halves; register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPD" }
+  , { mnemonic := "extractps", shapes := "m,x,i · r,x,i", note := "the dword at imm8 1:0 (7:2 ignored), four bytes to m32 (no alignment) or r32 zero-extended; PEXTRD's bits · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EXTRACTPS" }
+  , { mnemonic := "vpsllvd", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: each dword of SRC1 shifted left by its own dword count, read whole (above 31: zero); register forms only · x86isa refuses it (D437)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSLLVD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

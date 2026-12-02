@@ -347,7 +347,18 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexcvtsi2 true false .x3 .x1 .rax)).mnemonic, (Op.vex (.vexcvtsi2 true true .x3 .x1 .rax)).mnemonic,
       (Op.vex (.vexcvtsi2 false false .x3 .x1 .rax)).mnemonic, (Op.vex (.vexcvtsi2 false true .x3 .x1 .rax)).mnemonic,
       (Op.vex (.vexcvtsd2ss .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcvtss2sd .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexcvtt2si true false .rax .x2)).mnemonic, (Op.vex (.vexcvtt2si false false .rax .x2)).mnemonic]
+      (Op.vex (.vexcvtt2si true false .rax .x2)).mnemonic, (Op.vex (.vexcvtt2si false false .rax .x2)).mnemonic,
+      -- D437 part B: one constructor (and spelling) per row, in the table's order.
+      (Op.vex (.vexpermq true .x3 .x2 0)).mnemonic, (Op.vex .vzeroall).mnemonic,
+      (Op.vex (.vexmovhl .lo .x3 .x1 .x2)).mnemonic, (Op.vex (.vexextr true .d (.reg .rax) .x3 0)).mnemonic,
+      (Op.vex (.vexmovhl .hi .x3 .x1 .x2)).mnemonic, (Op.vex (.vexptest .x3 .x2)).mnemonic,
+      (Op.vex (.vexhaddps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .minps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftv .sra .x3 .x1 .x2)).mnemonic,
+      (Op.ptest .x3 .x2).mnemonic, (Op.vhaddps .x3 .x2).mnemonic,
+      (Op.hintop .mfence).mnemonic, (Op.vex (.vexbin .maxps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftv .srl .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div false .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .maxpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div true .x3 .x1 .x2)).mnemonic,
+      (Op.vextr true .d (.reg .rax) .x3 0).mnemonic, (Op.vex (.vexshiftv .sll .x3 .x1 .x2)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)

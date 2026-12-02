@@ -1505,6 +1505,10 @@ def _decide(m, ext, model):
         # ⭐ D369: and at `AVX (state)`, for the VEX-only rows (`vzeroupper`); the bucket's own scope ruling is unchanged.
         if ext == AVX_STATE and r in vex_of(model):
             return r, False, "vex"
+        # ⭐ D437: and a siliconTable row there (`vzeroall`, VEX.256 and operand-less) in the silicon class. Without it,
+        # VZEROALL's 46 glibc instructions read out-of-scope beside a row that models them (D437 §13).
+        if ext == AVX_STATE and r in silicon_of(model):
+            return r, False, "silicon-vex"
         if ext == VEX128 and r in silicon_of(model):
             return r, False, "silicon-vex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
@@ -2273,9 +2277,14 @@ def selftest():
                          ("vpxor",   "VEX-128 (v… xmm)", (False, "vex")),
                          ("vaesenc", "VEX-128 (v… xmm)", (False, "silicon-vex")),
                          # ⚠️ D345 moved `vmulps` from this arm's "unmapped" example into the silicon class; the
-                         # unmapped example is now `vdivps`, which no table names
+                         # unmapped example was `vdivps` until D437 gave it a siliconTable row (this arm reddened, the
+                         # third time a fixture named by "no table names it" did); it is now `vrcpps`, vendor-
+                         # approximate and priced apart (D437 §0), which no table names
                          ("vmulps",  "VEX-128 (v… xmm)", (False, "silicon-vex")),
-                         ("vdivps",  "VEX-128 (v… xmm)", (False, "unmapped")),
+                         ("vrcpps",  "VEX-128 (v… xmm)", (False, "unmapped")),
+                         # ⭐ D437: a siliconTable row in `AVX (state)` (VZEROALL, VEX.256 and operand-less) is the
+                         # silicon class there, as D369 made the VEX-table row `vzeroupper` the VEX class
+                         ("vzeroall", "AVX (state)",     (False, "silicon-vex")),
                          # D344: a VEX-table mnemonic at ymm is the same VEX class; a ymm spelling of none is not
                          ("vpxor",   "AVX2/AVX (ymm)",   (False, "vex")),
                          ("vpgatherdd", "AVX2/AVX (ymm)", (False, "unmapped")),   # D433 §10: was vpermq, now implemented
