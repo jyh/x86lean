@@ -30791,3 +30791,263 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
     **Every one read rc 0**, including the paper's Lean listings, the corpus prose, the K-derived P1/P2 rosters, every
     hwprobe generator's pins (set AG's included) and the coverage derivations.
   - kernel-delta is red at step 8 again, the inherited arm above.
+
+## D436 — STATUS-paris row 130: THE CONVERSIONS, THE COMPARES AND THE MMX<->XMM MOVES (69 mnemonics, 1,215 instructions); part A (344, the legacy compares and CVTPS2PD) refereed by the DIFFERENTIAL, part B (871) by SILICON alone; no new arithmetic, one new rule (the 32-predicate table): predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D435's record `e41915a`, userland columns only, both keys)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`). At `e41915a` it reads **67,218 = representable 4,126 +
+  AVX-512/x87 63,092**, D435 §12's figures exactly.
+- **The family is 1,215 over 69 mnemonics** (seat shelf `paris-d436-split.py.txt`): every `cvt` spelling, the compare
+  pseudo-ops at all 32 predicates, `movq2dq` and `movdq2q`, legacy and VEX.
+  - ⚠️ My first needle, `cmp[a-z]*p[sd]$`, read 962 over 41. It missed LLVM's underscored VEX predicates 8-31
+    (`vcmplt_oqpd` 22, `vcmpnle_uqpd` 11, …) and every scalar compare. The corrected needle is in the split script.
+  - Near the family and outside it, the representable residue holds only the string compares (pcmpistri 204 ·
+    pcmpestri 6 · pcmpistrm 2) and vpcmpgtq 8 · vpcmpeqq 1. No `cmpps $imm` spelling has demand.
+- **Shapes, from the disassembly**, by a reader that splits the register classes the shelf's reader lumps as `r`
+  (`z` zmm, `k` mask, `q` mm, `g32`/`g64` GPR). An instance with `z`, `k` or `{…}` is EVEX and belongs to the 63,092.
+  - **Every member's non-EVEX total equals the re-rank's count: 0 mismatches over 69.** The control, vpmovmskb by the
+    same reader, reads 1,072 = 1,030 + 42.
+
+  | part | sum | shapes (non-EVEX) | memory |
+  |---|---:|---|---:|
+  | **A** legacy compares (22) + cvtps2pd | **344** | x,x 288 · m,x 56 | 56 |
+  | **B1** packed int<->float, legacy and VEX (9) | 408 | x,x 246 · y,y 128 · m,x 21 · x,y 9 · m,y 4 | 25 |
+  | **B2** VEX twins of modelled scalar conversions (8) | 137 | x,g32 36 · x,x,x 28 · x,y 22 · g32,x,x 22 · y,x 20 · x,x 3 · g64,x,x 3 · x,g64 2 · m,x,x 1 | 1 |
+  | **B3** VEX compares, all 32 predicates (27) | 133 | m,y,y 55 · x,x,x 41 · y,y,y 37 | 55 |
+  | **B4** movq2dq · movdq2q | 193 | q,x 110 · x,q 83 | 0 |
+
+  - Part A: cmpltps 73 · cmplesd 33 · cmpltss 29 · cmpltpd 28 · cmpnlesd 27 · cmpnlepd 27 · cmpnleps 26 · cvtps2pd 21 ·
+    cmpnless 19 · cmpnltss 11 · cmpltsd 9 · cmpnltsd 8 · and 11 more of 1 to 5. By column: glibc 144 · ffmpeg 85 ·
+    dav1d 48 · vlc-codec 31 · x264 28 · vpx 6 · coreutils 2.
+  - B1: cvtdq2ps 108 · vcvtdq2ps 93 · cvtps2dq 74 · vcvtps2dq 56 · cvtdq2pd 30 · vcvtdq2pd 19 · cvttps2dq 18 ·
+    cvttpd2dq 5 · vcvttps2dq 5.
+  - B2: vcvttsd2si 36 (g32 34 · g64 2) · vcvtpd2ps 23 · vcvtps2pd 22 · vcvtsi2sd 21 (g32 18 · g64 3) · vcvtsd2ss 18 ·
+    vcvtss2sd 11 · vcvtsi2ss 4 · vcvttss2si 2.
+  - B3 by predicate (imm8, mapped through LLVM's own spellings, §2): 0 eq 6 · 1 lt 24 · 2 le 3 · 4 neq 2 · 5 nlt 8 ·
+    6 nle 6 · 7 ord 4 · 17 lt_oq 33 · 18 le_oq 7 · 21 nlt_uq 7 · 22 nle_uq 20 · 25 nge_uq 2 · 26 ngt_uq 2 · 29 ge_oq 2 ·
+    30 gt_oq 7. **15 predicates have demand: 53 instructions at 0-7, none at 8-15, and 80 at 16-31.** Each of the eight
+    at 16-31 is the QUIET twin of a signalling predicate (17 = LT_OQ beside 1 = LT_OS), so the bit that toggles
+    signalling (imm8 bit 4) decides those 80 instructions' IE on a QNaN.
+  - Part A's 323 compares by predicate: 0 eq 6 · 1 lt 139 · 2 le 44 · 4 neq 4 · 5 nlt 27 · 6 nle 99 · 7 ord 4.
+  - ⚠️ My first draft of this line carried figures typed by hand (lt 30, nine predicates, 63 instructions); all three
+    were wrong, and the script that derived the ones above is what caught them.
+  - By column: part B glibc 291 · ffmpeg 254 · dav1d 184 · x264 102 · vlc-codec 31 · vpx 9.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~09:4xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms (seat shelf `paris-d436-exec-probe.py.txt`; readings `paris-d436-step-i-reading.txt`,
+`…-partA-perform.txt`, `…-compares.txt`).
+
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| all 16 legacy CMPPS/CMPPD predicates 0-7 · `cmpps $3` · cmpltps (%rbx) · cmpnlepd (%rbx) | refuses | **executes** |
+| cmpltss · cmplesd · cmpnless · cmpltsd · cmpnltsd · cmplesd (%rbx) | refuses | **executes** |
+| cvtps2pd x,x | refuses | **executes** |
+| cvtps2pd (%rbx) | refuses | **NO READING** |
+| cvtdq2ps (register and memory) · cvtps2dq · cvttps2dq · cvtdq2pd · cvttpd2dq | refuses | **refuses** |
+| vcvtdq2ps x,y · vcvtps2dq y · vcvttps2dq x · vcvtdq2pd y · vcvtps2pd y · vcvtpd2ps y | refuses | **refuses** |
+| vcvttsd2si · vcvttss2si · vcvtsi2sd · vcvtsi2ss · vcvtsd2ss · vcvtss2sd | refuses | **refuses** |
+| vcmpltps y · vcmpeqpd x · vcmpltsd · vcmpnltss · predicate 17 at x and y · 22, 25, 26, 29, 30 at y | refuses | **refuses** |
+| movq2dq · movdq2q | refuses | **refuses** |
+
+- **Controls, in the same runs:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both;
+  `addpd`, `paddd (%rbx)` and the C5 `vpaddd` refuse under CR4_OFF and execute under CR4_ON; the C4 `{vex3} vpaddd`
+  executes under CR4_ON; `shlx` executes under both; MMX `paddb` executes under both. The legacy twins of B2's
+  conversions (`cvtsi2sd`, `cvttsd2si`, `cvtpd2ps`, `comisd`) execute under CR4_ON.
+- ⇒ **Part A is DIFFERENTIAL:** x86isa executes every legacy compare at every predicate 0-7, register and memory, and
+  CVTPS2PD at a register. ⇒ **Part B is SILICON alone:** x86isa refuses every packed int<->float
+  conversion, every VEX form at every predicate, and both MMX<->XMM moves, while the VEX paths and the MMX path are live.
+- ⚠️ **`cvtps2pd (%rbx)` gives no reading under CR4_ON:** neither a refusal nor an execution. Its demand is 0, so part A
+  takes the register form alone, and set AI referees the memory form (§5). x86isa's behaviour there is unread.
+- **x86isa's compare, read at its source** (`machine/instructions/fp/cmp-spec.lisp:59-143`, `base.lisp:235`), is the
+  SDM's rule at predicates 0-7: the handler takes `(n03 imm)`, imm8 bits 2:0 (`logical.lisp:144, 268`); IE on an SNaN,
+  and on a QNaN exactly at LT, LE, NLT and NLE; DE only when no operand is a NaN; the unordered result true exactly at
+  UNORD, NEQ, NLT and NLE. So part A's referee implements the rule this note seals, and a disagreement is a finding.
+
+### 2. THE RULES (SDM Vol. 2A CMPPS/CMPPD/CMPSS/CMPSD with Table 3-1; CVTDQ2PS, CVTPS2DQ, CVTTPS2DQ, CVTDQ2PD, CVTTPD2DQ, CVTPS2PD, CVTPD2PS; Vol. 2B MOVQ2DQ, MOVDQ2Q)
+- **The compare (Table 3-1):** lane i of the result is all ones when the predicate holds for `fcmp src1[i] src2[i]`
+  (gt · lt · eq · unordered) and all zeros otherwise. The predicate is imm8 bits 4:0 at VEX and bits 2:0 at the legacy
+  encoding (bits 7:5 and 7:3 reserved). The table has a structure, and the model states it:
+  - bits 1:0 choose a base relation: 0 {eq} · 1 {lt} · 2 {lt, eq} · 3 {unordered};
+  - bit 2 complements it, and bit 3 toggles the unordered column;
+  - the predicate SIGNALS on a QNaN when bits 1:0 are 1 or 2, and bit 4 toggles that.
+  - ⇒ 0 EQ_OQ · 1 LT_OS · 2 LE_OS · 3 UNORD_Q · 4 NEQ_UQ · 5 NLT_US · 6 NLE_US · 7 ORD_Q · 8 EQ_UQ · 9 NGE_US ·
+    10 NGT_US · 11 FALSE_OQ · 12 NEQ_OQ · 13 GE_OS · 14 GT_OS · 15 TRUE_UQ, and 16-31 the same with signalling toggled.
+  - **Checked before this note (read-only):** the rule against LLVM's own spellings, derived by assembling `vcmpps $p`
+    for p = 0-31 and disassembling: the ordered relation of all 32 agrees with the name's base word, and the unordered
+    result and the signalling of the 18 suffixed names (`eq_uq`, `lt_oq`, `unord_s`, …) agree with the suffix. **0
+    disagreements**; a rule with bit 4 ignored disagrees at 16 predicates, and one with bit 3 ignored at 10. The
+    unordered result and signalling of 0-7 also stand on x86isa's source (§1); those of the six unsuffixed predicates
+    9-11 and 13-15 rest on Table 3-1 and the rule alone until silicon reads them.
+- **The compare's flags:** IE when an operand is an SNaN, or a QNaN and the predicate signals; DE when an operand is a
+  denormal and NO operand is a NaN (§4.9.2; `SoftFloat.preFlags f (signals p) a b`, D266's rule); LANE-OR. No
+  rounding, so no PE, OE or UE.
+- **The compare's writes:** legacy packed writes 127:0 and keeps YMM 255:128; legacy scalar writes the low lane and
+  KEEPS 127:w and 255:128 (the destination is SRC1). VEX packed: VEX.128 zeroes 255:128, VEX.256 writes all eight (four)
+  lanes. **VEX scalar: the low lane is `cmp(src1, src2)`, bits 127:w come from SRC1 (VEX.vvvv), not from the
+  destination, and 255:128 are zeroed.** Memory: legacy packed m128 is 16-byte ALIGNED (#GP otherwise); legacy scalar
+  m32/m64 and every VEX form state no alignment.
+- **The packed conversions, lane by lane, each through a function the model already has:**
+  - CVTDQ2PS: int32 → binary32 under MXCSR.RC (`i2f binary32 false`), PE only.
+  - CVTPS2DQ: binary32 → int32 under RC (`cvtToInt binary32 32`); IE and the indefinite 0x80000000 on a NaN, ±∞ or an
+    out-of-range ROUNDED value; PE; **no DE** (the SDM lists Invalid and Precision, as for CVTSS2SI, D287 §4).
+  - CVTTPS2DQ: the same, truncated (`truncToInt` + `truncFlags`), RC not read.
+  - CVTDQ2PD: the two LOW int32 → binary64, exact, no flag. CVTPS2PD: the two LOW binary32 → binary64 (`f32to64`), IE
+    on an SNaN (quieted), DE on a denormal (`cvtss2sdFlags`), exact.
+  - CVTTPD2DQ: two binary64 → int32 truncated into bits 63:0, **bits 127:64 ZEROED**. CVTPD2PS: `vcvtpd2psAll` (D295).
+  - **Geometry:** same-width (dq2ps, ps2dq, tps2dq) maps 128 → 128 (VEX.256: 256 → 256). Widening (dq2pd, ps2pd)
+    reads the low 64 bits (m64) into 128 (VEX.256: 128 / m128 → 256). Narrowing (tpd2dq, pd2ps) maps 128 → 63:0 with
+    127:64 zeroed (VEX.256: 256 / m256 → 127:0, 255:128 zeroed).
+  - **Writes:** legacy keeps YMM 255:128; VEX.128 zeroes 255:128 (narrowing: 255:64). Memory: a legacy 16-byte source
+    is ALIGNED (#GP otherwise, as `vcvtpd2psm`); an 8-byte source (dq2pd, ps2pd) states none; VEX states none.
+- **B2, the VEX scalar conversions:** the legacy lane rule (`i2f`, `f64to32`, `f32to64`, `truncToInt`) with VEX's write:
+  bits 127:w from SRC1 and 255:128 zeroed. `vcvttsd2si`/`vcvttss2si` write a GPR exactly as the legacy form (VEX.W the
+  width; VEX.vvvv must be 1111b). `vcvtsi2sd`/`vcvtsi2ss` read an int32 at VEX.W0 and an int64 at W1.
+- **MOVQ2DQ xmm, mm:** xmm[63:0] ← mm, xmm[127:64] ← 0, YMM 255:128 kept. **MOVDQ2Q mm, xmm:** mm ← xmm[63:0]. Both are
+  register-only, raise no SIMD exception, and **both make the x87 → MMX transition** (TOP ← 0, every tag valid): for
+  MOVDQ2Q that is `setMm`'s write, and for MOVQ2DQ, which only READS an MMX register, `mmxTouch` (D402), as the MMX
+  stores already do.
+- **Unmasked exceptions** halt, as every SIMD FP arm does (`withSimd`), and DAZ/FTZ refuse first (D432 F3 (B)).
+
+### 3. THE FORKS
+- **F1, the 32-predicate table:**
+  - (A) **The predicate as `p : BitVec 5` (VEX) and `BitVec 3` (legacy), stated by §2's structure:** `cmpHolds p r`
+    and `cmpSignals p`, one function each, called by every compare arm. The mnemonic's predicate word is a 32-entry
+    table DERIVED from LLVM by script (the spellings are irregular: `nge` but `nge_uq`), with a gate that re-derives it.
+  - (B) Table 3-1 typed in as 32 rows. Rejected: a typed table is correct-not-verified, and (A)'s three bits are what
+    the table encodes.
+  - (C) A 32-constructor inductive. Rejected: a `deriving DecidableEq` type of that size costs every exhaustive match
+    (D262 §3's 175 ku for one small type), and the encoding already IS a bit field.
+  - **REC (A).** The legacy AST carries 3 bits, so it expresses exactly the 8 predicates x86isa runs; `cmpps $8`-`$255`
+    (LLVM's spelling, no demand) is out of scope and stated.
+- **F2, the compare AST:**
+  - (A) `Op.vcmp (sc dbl : Bool) (p : BitVec 3) (dst src : XmmReg)` and `Op.vcmpm (sc dbl) (p) (dst) (ea)`: packed and
+    scalar share the legacy two-operand shape and differ in lanes and the write rule. VEX, in the FMA3 pattern:
+    `vexcmp` / `vexcmp256` / `vexcmpm` / `vexcmpm256` (packed) and `vexcmps` / `vexcmpsm` (scalar), each
+    `(dbl : Bool) (p : BitVec 5) (dst src1 …)`.
+  - (B) Four legacy constructors. Rejected: `Op`'s constructor count is `X86.Syntax`'s structural cost (D343), and these
+    are new, so no existing match is re-keyed by the fold.
+  - **REC (A): Op +2, VexOp +6.** Every (format, width, shape, predicate) the AST expresses is a set AH function.
+- **F3, the packed conversions:**
+  - (A) **One `CvtKind`** (dq2ps · ps2dq · tps2dq · dq2pd · tpd2dq · ps2pd · pd2ps), whose geometry is a function of
+    the kind, and one lane function `cvtpkAll k rc` with LANE-OR flags. `Op.vcvtpk k dst src` / `Op.vcvtpkm k dst ea`,
+    and `VexOp.vexcvtpk` / `vexcvtpk256` / `vexcvtpkm` / `vexcvtpkm256`. The legacy `.pd2ps` arms compute through
+    `vcvtpd2psAll`, and two theorems say they step exactly as the landed `Op.vcvtpd2ps` and `Op.vcvtpd2psm` (D434 F3's
+    twin rule), so no landed site is re-keyed.
+  - (B) Three constructor families, one per geometry. (C) One constructor per mnemonic (42). Rejected: (B) triples
+    every arm for a field the kind already determines; (C) is D435 F2 (B)'s 72-arm cost.
+  - **REC (A): Op +2, VexOp +4, one 7-member inductive.** CVTPD2DQ (rounding) has no demand and is not a kind; adding it
+    later is one constructor and its rows.
+- **F4, B2's VEX scalar conversions:**
+  - (A) Five VexOp constructors in D434 F3's twin pattern: `vexcvtsi2 (dbl wide) (dst src1 : XmmReg) (src : GPR)`,
+    `vexcvtsd2ss` / `vexcvtsd2ssm` (`dst src1`, a register or m64), `vexcvtss2sd (dst src1 src)`, and
+    `vexcvtt2si (dbl wide) (dst : GPR) (src : XmmReg)`. Each computes through the legacy lane function, and a theorem says
+    the VEX step equals the legacy step on the state whose destination holds SRC1, then zeroed above 127.
+  - (B) Fold sd2ss and ss2sd under a Bool. Rejected: they differ in read width and in flags (OE/UE/PE against IE/DE
+    only), and their legacy pair is two constructors (`vcvtsd2ss`, `vcvtss2sd`).
+  - **REC (A): VexOp +5.** Memory twins are taken where demand is (vcvtsd2ss m64, 1); the others have none.
+  - B2's two PACKED members, vcvtpd2ps (23) and vcvtps2pd (22), are F3's `vexcvtpk` / `vexcvtpk256` at `.pd2ps` and
+    `.ps2pd`, not F4's.
+- **F5, the MMX<->XMM moves:**
+  - (A) `Op.mmovx (toMm : Bool) (m : MmReg) (x : XmmReg)`, `mmovg`'s shape: `toMm` writes `m` through `setMm`, the
+    other direction applies `mmxTouch` and writes `x`'s low quadword with 127:64 zeroed and YMM 255:128 kept.
+  - (B) Two constructors. **REC (A): Op +1.**
+- **F6, the census key of `vcvtsi2s*`:** `WIDTH_KEYED` (`scripts/demand_census.py`, D257) width-keys the LEGACY
+  `cvtsi2sd`/`cvtsi2ss` only, so the VEX key `vcvtsi2sd` pools int32 (18) with int64 (3): one key holding an EXACT
+  conversion (int32 → binary64) and an INEXACT one, which is D257's defect again.
+  - (A) Add `vcvtsi2sd` and `vcvtsi2ss` to `WIDTH_KEYED` (the AT&T source is the first operand at VEX too), red-first, as
+    D257. The keys become `vcvtsi2sdl` 18 · `vcvtsi2sdq` 3 · `vcvtsi2ssl` 4, and no total moves.
+  - (B) Keep the pooled key, and print it bare from both widths. Rejected for D257's reason.
+  - **REC (A).** The model's spelling is read at the census's branch for the key before prediction 7 is checked (D432
+    F5's lesson).
+- **F7, part A's reach:** `xmmPattern` gives register i the quadwords `lo = c ^ i·0x1111…` and `hi = a + i`. For two
+  distinct registers i, j < 16, the two `lo`s differ in every 32-bit slice and the two `hi`s differ in their low 32 bits,
+  so **no binary64 lane and no binary32 lane 0-2 is ever equal**: a two-register `pd`, `sd` or `ss` compare cannot reach
+  `eq`. Only binary32 lane 3 (bits 127:96, the high halves of `a + i` and `a + j`) is equal, wherever adding i and j
+  carries alike. A memory form at xmm0 (the eight bytes at RBX carry `c`) or a same-register form reaches `eq` in the low
+  quadword, and nothing guarantees an SNaN lane.
+  - ⚠️ My first draft read "two distinct registers NEVER hold an equal lane". Lane 3 refutes it, and a `ps` reach
+    census would have shown `eq` reached and hidden that the `pd` and scalar forms never reach it.
+  - (A) Measure the reach FIRST: an `#eval` over the 88 pre-states per (vector, predicate, outcome, IE-by-SNaN,
+    IE-by-QNaN, DE), and add `cmpStates` (D432 F4 (C)'s `statesFor` mechanism) for the compare vectors alone, filling
+    exactly the unreached cells. Every other vector stays byte-identical.
+  - (B) The 88 alone, with the unreached cells declared. Rejected: it predicts a green whose `eq` column is empty, D432
+    F4's trap.
+  - **REC (A).** The vectors take, per mnemonic, the two-register form, a same-register form and the memory form.
+- **F8, set AH's breadth:**
+  - (A) Every combination F2 (A) expresses: VEX packed 32 × {ps, pd} × {128, 256} × {reg, mem} = 256, VEX scalar 32 ×
+    {ss, sd} × {reg, mem} = 128, and the legacy 8 × {ps, pd, ss, sd} × {reg, mem} = 64 as silicon controls of part A's
+    rule: **448 functions**.
+  - (B) The predicate axis at one shape and the shape axis at a few predicates. Rejected: the AST expresses every
+    combination, so the referee checks every combination (D434 F2's rule).
+  - **REC (A).** Its cost is the anchor unit: 448 `decide`s against set AG's 192 (64 s at D435). If K1 prices it above
+    its ceiling, the unit splits by format, and the rows stay whole.
+
+### 4. SET AH — THE COMPARES (step (c), silicon)
+- **The functions:** F8 (A)'s 448 in `hwprobe/cmp_ops.S`, in D361's frame (YMM3 = DEST, YMM1 = SRC1 = VEX.vvvv, YMM2 or
+  `&mem[off]` = SRC2; at legacy, YMM3 is also SRC1). The bytes derived from the SDM and compared with clang's by
+  `encode_forms`, by script.
+- **Rows from a generator, `hwprobe/mk_cmp_rows.py`**, each refused unless TWO derivations agree: §2's bit structure,
+  and Table 3-1 transcribed row by row with the LLVM-derived spellings as its key (§2's check, now in the generator).
+- **Designed lanes:** each of gt, lt, eq per predicate; ±0 against ∓0; equal non-zero values; two negatives (the
+  magnitude order reverses); a QNaN and an SNaN in each operand, singly and together; a denormal beside a normal, and
+  beside a QNaN; ±∞; and every lane of a row a different case, so a lane-order defect cannot hide.
+- **The arms,** each a wrong rule the rows must refuse, reached by `--reach`:
+  - (a) bit 4 ignored (16-31 signal as 0-15); (b) bit 3 ignored; (c) signalling read from bit 0 alone;
+  - (d) unordered false at every predicate; (e) ±0 unequal (bit equality); (f) negatives compared by magnitude;
+  - (g) DE beside a QNaN; (h) the VEX scalar's 127:w taken from DEST, not SRC1; (i) VEX.128 keeping 255:128;
+  - (j) the legacy scalar zeroing 127:w; (k) only lane 0's flags reach MXCSR; (l) pd read as ps.
+  - An arm that reaches 0 rows is a design defect repaired before the run (D434 (h)).
+- **The probe, `hwprobe/cmp_probe.c`,** is D434's `vexfp_probe.c` with the expected-flags field. The controls: a
+  `--plant` row reds alone, and a `--plant-op` byte refuses the run.
+
+### 5. SET AI — THE CONVERSIONS — AND THE MMX MOVES (step (c), silicon)
+- **Set AI's functions:** every (CvtKind × legacy reg · legacy mem · VEX.128 reg · mem · VEX.256 reg · mem) = 42, and
+  B2's twins: vcvtsi2sd/ss at W0 and W1 (4), vcvtsd2ss reg and m64 (2), vcvtss2sd (1), vcvttsd2si/ss at W0 and W1 (4):
+  **53**, in `hwprobe/cvt_ops.S`. Rows from `hwprobe/mk_cvt_rows.py` on D434's two FP references (exact rationals and
+  the integer-significand textbook), every rounding mode, with the integer edges designed: ±2^31 and its neighbours at
+  each mode (the range test is AFTER rounding), the half-way cases, the indefinite, a denormal source, ±0, an SNaN and a
+  QNaN, and int32/int64 values that are inexact in binary32.
+- **Set AI's arms:** (a) ps2dq truncating; (b) tps2dq rounding; (c) the indefinite saturated (0x7FFFFFFF);
+  (d) DE on a denormal source of ps2dq/tps2dq; (e) dq2ps never inexact; (f) dq2pd reading the high quadword;
+  (g) tpd2dq keeping 127:64; (h) ps2pd raising no DE; (i) a VEX.256 narrowing writing 255:128; (j) B2's 127:w from DEST,
+  not SRC1; (k) W1 read as int32; (l) vcvtt2si's W0 written as 64 bits.
+- **B4, two functions and two probes:** value rows in set AI (movq2dq zeroes 127:64 and keeps YMM 255:128; movdq2q reads
+  the low quadword), and four rows in `hwprobe/mmx87_probe.c` (each move from P0 and from P7), judged on the EMPTY MASK
+  and TOP (FNSTENV recomputes tags; D402). Arms: (m) movq2dq keeping 127:64; (n) zeroing YMM 255:128; (o) no transition
+  on movq2dq; (p) none on movdq2q; (q) movdq2q reading the high quadword.
+- **The probe, `hwprobe/cvt_probe.c`,** with the plant and plant-op controls. `SILICON_PATHS` registers sets AH and AI
+  in the same commit as the census's regeneration (D433 §10).
+
+### 6. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Part A, the differential:** after F7's reach census, every (predicate, outcome, flag) cell is reached, and the
+   model agrees with x86isa on every case, **0 unexplained disagreements**, legacy compares and cvtps2pd alike (OE is
+   never preset, so x86isa's binary32 → binary64 quirk is not reached; D266 §4).
+3. **Set AH:** every row agrees on both vendors; the legacy rows equal the VEX rows at predicates 0-7; at 16-31 IE on a
+   QNaN is exactly toggled. Each plant reds exactly its rows; a single-vendor draw is re-run.
+4. **Set AI:** every row agrees on both vendors. ⚠️ The riskiest vendor question is (d): **no DE on a denormal source
+   of CVTPS2DQ/CVTTPS2DQ**, predicted from the SDM's list and from D287 §4's scalar reading, not yet read packed.
+5. **B4:** both moves read empty mask 0x00 and TOP 0 from P0 and from P7, on both vendors.
+6. **The model:** F1-F5 reproduce every set AH and AI row, and the anchor units pin every row (x86isa reaches none of
+   part B).
+7. **Census:** after F6's key change (no total moves) and the differential record, **covered +344** (glibc 144 ·
+   ffmpeg 85 · dav1d 48 · vlc-codec 31 · x264 28 · vpx 6 · coreutils 2), **silicon +871** (glibc 291 · ffmpeg 254 ·
+   dav1d 184 · x264 102 · vlc-codec 31 · vpx 9), total +0. `covered_mem` +56; `silicon_mem` and
+   `silicon_mem_modelled` +81 each (B1 25 · B2 1 · B3 55). The re-rank falls 1,215 to **66,003 = 2,911 + 63,092**.
+   Once the 69 are model mnemonics, their EVEX instances are filed under `<m> (vector operand)`, and no total moves.
+8. **Kernel cost:** Op +5 (vcmp, vcmpm, vcvtpk, vcvtpkm, mmovx), VexOp +15, one 7-member inductive; every exhaustive
+   match moves, and K1 reads it. The two anchor units are metered against their own registrations.
+
+### 7. PRICE
+About five days, in this order:
+- **(c) part B's sets FIRST** (871 > 344): set AH (448 functions, the generator with its two derivations and twelve
+  arms, the probe) about a day; set AI and B4's rows about a day; the hwprobe runs.
+- **(b) the model** (F1-F5), the census key (F6, red-first), the anchor units, the census: about a day and a half.
+- **(a) part A:** F7's reach census and `cmpStates` (half a day), then the differential run on yukon and its record
+  (half a day).
+- K1 on katmai's queue, behind D419-D435.
+
+Value: 1,215 instructions, 29.4 % of the representable 4,126, for **no new arithmetic**: every lane rule is
+a SoftFloat function the model already has (`fcmp`, `preFlags`, `i2f`, `cvtToInt`, `truncToInt`, `f32to64`, `f64to32`).
+The one new rule is the predicate table, three bits checked against two readings before this note.
