@@ -29429,3 +29429,200 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
     of set AC's shapes keyed.
 - **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors, two `VBinKind` kinds through every exhaustive match,
   and two `stepVex` arms, so O88's step-keyed records are re-read there).
+
+## D432 — STATUS-paris row 120: THE DIFFERENTIAL FAMILIES, RE-RANKED AND ASKED BY EXECUTION; part A (ldmxcsr/stmxcsr and vldmxcsr/vstmxcsr, 384 instructions) SEALED, refereed by the DIFFERENTIAL and by SILICON; part B (the movmsk family, 265 instructions, which x86isa STALLS on) priced for SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D431's record `556aa7e`, userland columns only, both keys)
+- **The rule is D423 §0's with one repair: a `mm:<m>` key folds to `<m>`.**
+  - D430 §0's `rank.py` was lost with its scratchpad at the 12-01 reboot, so the rule was re-derived from D423 §0's text.
+  - Controls: at `831af1b` it reads 72,638 = 9,546 + 63,092, and at `113cc61` 90,514 = 27,422 + 63,092. Each is the
+    recorded figure (D430 §0's 72,678, D423 §0's 90,554) less **40**.
+  - The 40 is MMX `pmovmskb` (ffmpeg 15, x264 25). `silicon_all` credits it under D405's twin name `mm:pmovmskb`, while
+    `miss_all` files it bare. An unfolded join leaves +40 at `pmovmskb` and −40 at `mm:pmovmskb`, and dropping the
+    negative row reproduces both recorded figures exactly. So both recorded residues over-read by 40. Neither batch
+    choice moves.
+- **At `556aa7e`: residue 71,702 = representable 8,610 + AVX-512/x87 63,092.** The fall from `831af1b` is 936, which is
+  D430's +433 plus D431's +503 exactly.
+- The head is still FP, state or hard: vfmaddsub213ps 560 · vfmsubadd213ps 556 · syscall 544 · vaddsubps 407 ·
+  vfmaddsd 405 · vfmadd213sd 376 · vfmadd132sd 307 · vfmadd213pd 260 · vcomisd 252 · vpgatherdd 228 · pcmpistri 204.
+- **Row 120's families, with shapes from the disassembly** (LLVM `objdump -d` with raw bytes over the census's nine
+  userland columns, one entry per binary by `elf_targets`):
+
+  | form | instructions | shapes | columns |
+  |---|---|---|---|
+  | ldmxcsr | 143 | m32 `d(r64)` 143 | glibc |
+  | stmxcsr | 169 | m32 `d(r64)` 167 · `(r64)` 2 | glibc 167 · coreutils 2 |
+  | vldmxcsr | 36 | m32 `d(r64)` 36 | glibc |
+  | vstmxcsr | 36 | m32 `d(r64)` 30 · `(r64)` 6 | glibc |
+  | movmskps | 123 | xmm → r32 | glibc 70 · ffmpeg 48 · x264 5 |
+  | movmskpd | 55 | xmm → r32 | glibc 52 · coreutils 3 |
+  | vmovmskps | 70 | xmm → r32 34 · ymm → r32 36 | glibc 44 · ffmpeg 24 · x264 2 |
+  | vmovmskpd | 17 | ymm → r32 | glibc |
+
+  - Every total equals the census's to the instruction. The control, `vpmovmskb` counted by the same reader, reads 1,072:
+    the census's 42 + 1,030.
+  - No movmsk form has an r64 destination or a memory source. The kernel column holds one `ldmxcsr` and none of the
+    others.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~00:2xZ)
+- **The bytes came from clang through `encode_forms`, and each reading is read by its own label (a scratch driver over
+  `measure_cr4`).**
+
+  | form | bytes | CR4_OFF | CR4_ON |
+  |---|---|---|---|
+  | movmskps / movmskpd xmm → r32 | `0f50c1` · `660f50c1` | refuses | **STALLS** |
+  | vmovmskps xmm · ymm → r32 | `c5f850c1` · `c5fc50c1` | refuses | **STALLS** |
+  | vmovmskpd xmm · ymm → r32 | `c5f950c1` · `c5fd50c1` | refuses | **STALLS** |
+  | ldmxcsr · stmxcsr (%rbx) | `0fae13` · `0fae1b` | refuses | **executes** |
+  | vldmxcsr · vstmxcsr (%rbx) | `c5f8ae13` · `c5f8ae1b` | refuses | refuses |
+
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` and `paddd (%rbx), %xmm3` refuse under CR4_OFF and execute under CR4_ON. So the VEX.256
+    path, the legacy SSE path and an aligned RBX are all live.
+  - `pmovmskb %xmm1, %eax` executes under CR4_ON. So the movmsk SHAPE (an xmm source, a GPR destination) executes, and
+    the stall belongs to the four handlers.
+- ⛔ **THE STALL, AT ITS SOURCE.** Four bodies share two defects: `x86-movmskps-sse`
+  (`machine/instructions/move-sse.lisp:1367`), `x86-movmskpd-sse` (`:1431`), `x86-vmovmskps-vex` (`move-vex.lisp:690`)
+  and `x86-vmovmskpd-vex` (`:787`).
+  - Each body ends at `(wr64 reg-index dst x86)` and never calls `write-*ip`, so RIP never advances.
+  - Each reads its SOURCE xmm through `(reg-index reg rex-byte #.*r*)`, i.e. ModRM.reg, and writes its DESTINATION GPR
+    through ModRM.r/m. That is the reverse of the SDM's RM encoding (Vol. 2B MOVMSKPS: operand 1 ModRM:reg (w), operand 2
+    ModRM:r/m (r)).
+  - The stall hides the second defect from every differential.
+  - ⇒ **The movmsk family is NOT a differential batch; its referee is silicon.** D430 §1 routed 265 of its 649 to a
+    referee that cannot run them. D170 and D177 had recorded two of the six forms as stalls, and the cause is the same
+    for all six.
+- **`ldmxcsr` executes, but not by the SDM's rule.** `x86-ldmxcsr/stmxcsr-Op/En-M` (`instructions/fp/mxcsr.lisp:54`)
+  loads with `(!mxcsr mem x86)`: all 32 bits, with no #GP. SDM Vol. 2B LDMXCSR raises #GP(0) "for an attempt to set
+  reserved bits in MXCSR". STMXCSR is a 4-byte store, as the SDM says.
+
+### 2. THE SPLIT, by referee
+- **Part A, SEALED here: the MXCSR family, 384 instructions** (+1 in the kernel column).
+  - The legacy 312 are refereed by the DIFFERENTIAL, at every legal load and every store.
+  - The reserved-bit #GP, which x86isa does not raise, and the VEX 72, which x86isa refuses, are refereed by SILICON
+    (step (c), set AD).
+- **Part B, priced (§7), sealed as its own note after part A's step (c): the movmsk family, 265 instructions, by
+  SILICON alone.**
+
+### 3. THE MEMBERS AND THEIR RULES (part A)
+- **LDMXCSR m32** (NP 0F AE /2; VEX.LZ.0F.WIG AE /2): MXCSR ← m32. #GP(0) if any of bits 31:16 is set.
+  - The mask the processor applies is MXCSR_MASK (FXSAVE image bytes 28-31). The model takes it as 0x0000FFFF, which is
+    the value on processors with DAZ; step (c) reads it on every runner.
+  - The load raises no SIMD exception itself, even when a flag is set with its mask clear.
+- **STMXCSR m32** (NP 0F AE /3; VEX.LZ.0F.WIG AE /3): m32 ← MXCSR, four bytes, with no alignment rule.
+- The VEX forms are VEX.L = 0 with VEX.vvvv = 1111b, otherwise #UD (XED decode trust).
+- **What the state already has:** `Cpu.mxcsr : BitVec 32` (power-up 0x1F80).
+  - RC is read by every rounding arm (`mxcsrRC`), and the six masks by `withSimd` (D266).
+  - **DAZ (bit 6) and FTZ (bit 15) are read by NOTHING.** Until now no step could set them: no pre-state does
+    (`mxcsrFor` ORs at most 0x37 into bits 5:0) and no instruction wrote MXCSR's control half.
+
+### 4. THE FORKS (part A)
+- **F1, the constructors:**
+  - (A) `Op.mxcsr (store : Bool) (ea : Ea)` and `VexOp.vmxcsr (store : Bool) (ea : Ea)`, with the load and the store as
+    two shared helpers. This is the shape of x86isa's one function for both.
+  - (B) Four constructors.
+  - **REC (A): two constructors, 192 instructions each.**
+- **F2, the reserved bits:**
+  - (A) #GP(0) per the SDM. x86isa's load is then a declared divergence at the derived states, once set AD's processors
+    have read (D405's pattern).
+  - (B) x86isa's load.
+  - **REC (A).**
+- **F3, DAZ and FTZ:**
+  - (A) `ldmxcsr` halts when the loaded value sets either bit. Then at 15 of the 88 pre-states x86isa loads, correctly,
+    and the model refuses. No honest `source` can excuse that disagreement, because nothing independent agrees with
+    the refusal.
+  - (B) Load faithfully, and make `withSimd` halt `.byDesign` when MXCSR.DAZ or MXCSR.FTZ is set, as it already halts on
+    an unmasked exception. It is the call every SIMD FP arm makes (32 call sites in `X86/Semantics.lean`), so the scope
+    limit sits where the bits are READ. No FP vector moves, because no pre-state sets either bit.
+  - (C) Load with no guard. Then an FP arm computes IEEE results under a flush mode. Refused.
+  - **REC (B).** Its cost: `withSimd_zero` gains `s.mxcsr &&& 0x8040 = 0`; the `withSimd` proofs in `X86/Theorems.lean`
+    (737-1011) and `Tests/AnchorsVexSilE.lean` (83, 88) are re-checked; one audit confirms every arm that reads a float
+    calls `withSimd`.
+- **F4, the load's coverage.** Over the 88 pre-states, the m32 at RBX = 0x2000 (`c`'s low dword) reads 32 legal with
+  DAZ = FTZ = 0, 15 legal with DAZ or FTZ, and 41 with a reserved bit. At 0x2004 it reads 51 legal and 37 reserved.
+  **The loaded RC is 0 at every legal state in both**, so an arm that forces the LOADED RC to 0 agrees at all 88: a
+  predicted green that contains nothing. (Measured by `#eval` of `preStates 0x9E3779B97F4A7C15 8`, whose region of
+  `Tests/Vectors.lean` is unchanged since its build. A control line read count = 88, and a second run reproduced the
+  0x2000 split.)
+  - (A) Append a family to `preStates`. Every vector gains cases, and every record total moves.
+  - (B) The 88 alone, with the RC arm declared unreachable.
+  - (C) The MXCSR vectors alone run over `preStates ++ mxcsrLoadStates`, eight designed states at indices 88-95, and
+    every other vector stays byte-identical. Each state sets `c = v‖v`, one for each v in 0x3F80 · 0x5F80 · 0x7F80
+    (RC 1-3, masks set) · 0x4A95 (RC 2, three masks clear, three flags set) · 0x1FC0 (DAZ alone) · 0x9F80 (FTZ alone)
+    · 0x00011F80 (bit 16 alone) · 0x80001F80 (bit 31 alone).
+  - **REC (C).** Its cost: `emitAll`, its count line and the selftest's `emitAll step 4` path learn a per-vector list
+    of states.
+- **F5, the declaration.** A reserved-bit case disagrees in `refused`, in `rip`, and in each MXCSR field the load would
+  change, because a halted post renders the pre-state (`Cpu.render`).
+  - (A) One pair-scoped entry per field at the derived states (D266, D331), generated from the run's records and sourced
+    from the SDM and set AD's processors.
+  - (B) A new class that excuses a whole refused case. That is a mechanism change to the list `Main.lean:310` calls
+    the most dangerous in the repository.
+  - **REC (A).**
+- **Part A costs two constructors and one guard.**
+
+### 5. PREDICTIONS (part A)
+1. **Execution:** HELD at §1. The legacy forms execute under CR4_ON; the VEX forms refuse under both arms.
+2. **Differential.** Four vectors, `ldmxcsr (%rbx)`, `ldmxcsr 4(%rbx)`, `stmxcsr (%rbx)` and `stmxcsr 4(%rbx)`, each
+   over 96 states (88 + F4's 8):
+   - stmxcsr matches at 192 of 192.
+   - ldmxcsr (%rbx) matches at 53: the 47 legal loads of the 88 (DAZ and FTZ load under F3 (B)) plus 6 designed
+     states. It disagrees at 43: the 41 reserved-bit states plus bits 16 and 31.
+   - ldmxcsr 4(%rbx) matches at 57 (51 + 6) and disagrees at 39 (37 + 2).
+   - Every disagreement is in `refused`, `rip` and MXCSR fields, at exactly those 82 cases, and every other case of
+     the run equals its last record. Once F5's entries are declared, unexplained reads 0.
+3. **Silicon (set AD, step (c)).** On every runner processor:
+   - `ldmxcsr` and `vldmxcsr` FAULT (SIGSEGV) at every m32 with a bit of 31:16 set: at bits 16 and 31 alone, and at the
+     derived values of prediction 2.
+   - Every legal value loads and round-trips bit-exact through `stmxcsr`/`vstmxcsr`, DAZ and FTZ included.
+   - MXCSR_MASK reads 0x0000FFFF.
+   - A plant running x86isa's reading (load, no #GP) disagrees with every processor at every fault row. The verdict
+     names its processors, and a single-vendor draw is re-run.
+4. **Arms.** Each must catch, by `x86lean-diff selftest`:
+   - (a) ldmxcsr loads bits 5:0 only;
+   - (b) ldmxcsr keeps the pre-state's control half;
+   - (c) ldmxcsr forces the loaded RC to 0. This one is caught ONLY at F4 (C)'s states 88-90: the 88's declared ceiling;
+   - (d) stmxcsr stores the power-up 0x1F80;
+   - (e) stmxcsr stores eight bytes.
+   - Two arms are NOT differential arms. (f) Removing the #GP agrees with x86isa by construction, so its referee is set
+     AD. (g) For F3 (B)'s guard, the arm is a theorem: an FP arm refuses under DAZ or FTZ, and it reds when the guard
+     is removed.
+5. **Census:** covered **+313** (ldmxcsr 143 + stmxcsr 169 userland, and the kernel's one ldmxcsr), silicon **+72**
+   (vldmxcsr 36 · vstmxcsr 36), total +0.
+   - `silicon_mem` and `silicon_mem_modelled` +72 each, provided set AD probes both shapes, `(r64)` and `d(r64)`.
+   - By column: glibc 382 · coreutils 2 · vmlinux-kernel 1.
+   - A delta against the census at the commit before part A's model step.
+6. **Kernel cost:**
+   - Two constructors, one `Op` and one `VexOp`. `step` gains one arm and `stepVex` one, so O88's step-keyed records
+     are re-read at K1.
+   - F3's guard sits in `withSimd`, inside the module every unit imports. Its condition is evaluated in every SIMD FP
+     arm, so K1 reads whether the anchor units that evaluate FP arms at a concrete MXCSR move.
+   - `Tests.Coverage` gains 2 main-table rows and 2 `siliconTable` rows. Its row-quadratic decides were scoped at
+     D428/D429, and the build's error line, not a guess, says whether another crosses.
+
+### 6. PRICE (part A)
+About a day and a half:
+- (ii) the census rows, and F4's states with `emitAll`'s per-vector list;
+- (c) set AD: fault rows on `hwprobe/vexsild_probe.c`'s pattern, round trips, MXCSR_MASK by FXSAVE, and the plant;
+  then its hwprobe run;
+- (b) the model on jaoquin, then the census;
+- the differential: `x86lean-diff` rebuilt on yukon at the model's sha, run against ACL2, with F5's entries generated
+  from the run;
+- K1 on katmai's queue.
+
+Value: 385 instructions for two constructors, and the model's first instruction that writes MXCSR's control half.
+
+### 7. PART B, PRICED: the movmsk family (265), refereed by SILICON
+- **movmskps:** `VMovMskKind.ps` exists (D170: implemented, and unclaimed because x86isa stalls). It needs a
+  `siliconTable` row and no constructor.
+- **movmskpd:** a kind `VMovMskKind.pd` (`laneBits` 64). `vmovmsk`'s fold takes it unchanged.
+- **vmovmskps/pd at VEX.128 and VEX.256:**
+  - (A) Widen `vexmovmskb`/`vexmovmskb256` by a `VMovMskKind`, with vpmovmskb's anchor blocks re-keyed to `.b` (the
+    D430 F2 precedent). The high lane's bits land at 128/w, not at the fixed 16.
+  - (B) Two `VexOp` constructors.
+  - **REC (A).**
+- **Census:** silicon +265 (movmskps 123 · movmskpd 55 · vmovmskps 70 · vmovmskpd 17), mem +0. So 265 instructions for
+  no constructor and one kind.
+- The set probes the model's operand reading (destination ModRM.reg) against x86isa's reversed one, as an arm with
+  distinct registers. The processor decides it even though x86isa never reaches it.
