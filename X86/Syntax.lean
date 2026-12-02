@@ -4204,7 +4204,13 @@ def rosterP0 : List String :=
    -- (X86/Coverage.lean).
    "adcx", "adox",
    -- D432 part A: the MXCSR moves, refereed by the differential (the reserved-bit #GP by set AD's processors).
-   "ldmxcsr", "stmxcsr"]
+   "ldmxcsr", "stmxcsr",
+   -- D436 part A: the legacy compares at predicates 0-7 (GENERATED rows) and CVTPS2PD, refereed by the differential.
+   "cmpeqps", "cmpeqpd", "cmpeqss", "cmpeqsd", "cmpltps", "cmpltpd", "cmpltss", "cmpltsd",
+   "cmpleps", "cmplepd", "cmpless", "cmplesd", "cmpunordps", "cmpunordpd", "cmpunordss", "cmpunordsd",
+   "cmpneqps", "cmpneqpd", "cmpneqss", "cmpneqsd", "cmpnltps", "cmpnltpd", "cmpnltss", "cmpnltsd",
+   "cmpnleps", "cmpnlepd", "cmpnless", "cmpnlesd", "cmpordps", "cmpordpd", "cmpordss", "cmpordsd",
+   "cvtps2pd"]
 
 /-- ⭐ EVERY ASSEMBLER SPELLING OF THE TWO WIDTH-CHANGING MOVES, for the same
 reason `Cc.suffixes` exists: K's tree files `movzb`, `movzw`, `movsb`, `movsw`

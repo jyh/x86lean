@@ -471,7 +471,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 --   and is NOT counted here: x86isa refuses it, so it has no vector; it is `siliconTable`'s row.
 -- ⭐ V8a (D347) adds ONE: `endbr64`, a NOP on this model's state, refereed differentially.
 -- ⭐ D432 adds TWO: `ldmxcsr`, `stmxcsr`, through `.mxcsr` (the reserved-bit #GP refereed by set AD's processors).
-theorem roster_size_is_202 : rosterSize = 202 := by decide
+-- ⭐ D436 part A adds 33: the 32 legacy compares at predicates 0-7 (`.vcmp`/`.vcmpm`) and `cvtps2pd` (`.vcvtpk .ps2pd`).
+theorem roster_size_is_235 : rosterSize = 235 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -545,7 +546,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D406 adds 16: the eight MMX shifts by immediate, at an in-range count and at the lane width.
 -- ⭐ D416 adds 16: the eight MMX shifts by a register count (mm1) and by an m64 count ((%rbx)).
 -- ⭐ D432 adds 4: `ldmxcsr` and `stmxcsr` at `(%rbx)` and `0x4(%rbx)`.
-theorem vector_count_is_1334 : vectorCount = 1334 := by decide
+-- ⭐ D436 part A adds 130: the 32 legacy compares at four shapes each, and `cvtps2pd` from x2 and x9.
+theorem vector_count_is_1464 : vectorCount = 1464 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

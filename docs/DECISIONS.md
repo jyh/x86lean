@@ -31333,3 +31333,51 @@ per-lane outcome and each flag condition:
   - **The packed-shift guard probe's CONTROL:** its output must be exactly `true`. Here it also carried lake's
     REPLAYED warnings (X86/Value.lean:266 and X86/Syntax.lean:1758, neither written by D436), which the wrapper route
     prints. It is not attributed to D436; whether CI's bare-lake route prints them too is the next run's reading.
+
+### 19. PART A, STEP 2: the designed states, the 33 rows and 130 vectors, the arms (build pending)
+- **CI 46885565510 at `0c64570`** (read at this life's boot, still running then): `selftest-gate` SUCCESS. `kernel-delta`
+  is red at "Drift-gate arithmetic and ledger, driven red", arm "the 4 buckets PARTITION the unrecorded steps": the
+  INHERITED arm D435 §12 attributed, by its failing step's name and the arm's text.
+- **CVTPS2PD's reach census over the 88** (read from `run/cases.lsp`, record 53's emission; `preStates` has not moved
+  since), lanes 1:0 of each register's low quadword. Controls first (a ±0, an SNaN, a denormal, a QNaN, an ∞ and a
+  normal each classify as themselves):
+
+  | register | ±0 lane | SNaN | QNaN | denormal | ∞ |
+  |---|---:|---:|---:|---:|---:|
+  | x0 | 54 | 0 | 15 | 36 | 0 |
+  | x1 · x5 · x10 · x15 | 1 · 3 · 3 · 15 | 0 | 0 · 3 · 3 · 56 | 1 · 0 · 0 · 0 | 0 |
+  | x2 · x7 | 0 | 1 | 0 | 0 | 0 |
+  | x8 · x13 | 0 | 0 | 0 | 1 | 0 |
+  | x3 · x4 · x6 · x9 · x11 · x12 · x14 | 0 | 0 | 0 (x14: 1) | 0 | 0 |
+
+  - ⛔ x86isa ABORTS THE WHOLE RUN at a ±0 binary32 source (D258's `SSE-POST-COMP` guard), so a source must be zero-free
+    at all 88: x0, x1, x5, x10 and x15 are out. The zero-free registers reach at most ONE SNaN or ONE denormal. So
+    CVTPS2PD gets F7 (A)'s remedy too: **`cvtps2pdStates`**, six designed states, every lane non-zero (an SNaN beside a
+    denormal, a QNaN beside an SNaN, a negative denormal beside 1.0, +∞ beside −∞, the largest denormal beside the
+    smallest normal, an SNaN with the widest payload beside −1.5), in x2 and, lanes swapped, in x9.
+  - The vectors are `cvtps2pd %xmm2, %xmm1` and `cvtps2pd %xmm9, %xmm10` (REX.R and REX.B), D90's two pairs.
+- **`cmpStates`** (F7 (A)): twelve cases per format, binary32 then binary64, 24 states at indices 88-111: an SNaN in each
+  operand alone and beside a QNaN; a denormal beside a QNaN and beside an SNaN; ±0 against ∓0; two negatives whose
+  magnitudes order the other way; +∞ against −∞. Lane 0 is the case; the other lanes are normals that reach gt, lt and eq.
+  X goes in x0 and x9, Y in x1 and in the sixteen bytes at RBX, so the second pair (`%xmm9, %xmm1`) reads each case in
+  the other order. MXCSR: RC by index, every exception masked, **no sticky flag preset** (a preset IE or DE would hide the
+  flag these states exist to raise; `mxcsrFor` presets them on half its states).
+- **`statesFor`**: the compares alone run `preStates ++ cmpStates`, the two CVTPS2PD vectors `preStates ++
+  cvtps2pdStates`; every other vector's case list is byte-identical.
+- **The vectors (128 + 2)** and **the rows (32 + 1)**: the compares' are GENERATED (seat shelf
+  `paris-d436-partA-gen.py.txt`): the bytes through `oracle_availability.encode_forms`, and clang's imm8 checked equal to
+  the predicate for each of the 128 forms. Four shapes per mnemonic: `%xmm1, %xmm0`, `%xmm0, %xmm0`, `(%rbx), %xmm0` and
+  `%xmm9, %xmm1`. `rosterP0` +33 (`roster_size_is_235`), `vector_count_is_1464`, and `claimed_forms.py` one entry per
+  vector, the SIMD reason checked per member. CVTPS2PD's row is `x,x` only.
+- **The arms**, nine in `selftestArms`, every name carrying `D436 cmp` (one filter selects them; `cmp` alone would also
+  select the cmpxchg arms), each on `wrongCmpWith`, which keeps the alignment #GP and `withSimd`:
+  (c) a QNaN signals at imm8 bit 0 (`mxcsr.ie`) · (d) unordered false everywhere (`xmm0`) · (e) ±0 by their bits (`xmm0`)
+  · (f) two negatives by magnitude (`xmm0`) · (g) DE beside a NaN (`mxcsr.de`) · (m) an SNaN silent at a quiet predicate
+  (`mxcsr.ie`) · (j) the scalar form zeroing 127:w (`xmm0`) · (k) lane 0's flags only (`mxcsr.de`) · (l) binary64 read
+  as binary32 (`xmm0`).
+  - (a) bit 4 and (b) bit 3 ignored cannot be wrong at the legacy encoding (both bits are 0 there); (h) and (i) are VEX
+    writes. Set AH's processors carry those four.
+  - **Predicted:** (e), (g) and (m) are caught ONLY at `cmpStates`, because the 88 never present their lanes (§17).
+- **Owed, in order:** the build; the filtered selftest `D436 cmp` (each arm caught, in its field); an ACL2 pre-check of
+  the designed cases alone, before the full run (a guard violation aborts `x86l-run-all` and every later vector reads
+  `missing`); the differential (prediction 2), record 54; the census (prediction 7's covered half).

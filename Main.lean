@@ -5172,6 +5172,100 @@ def wrongStmxcsrPowerUp : Instr → Cpu → Cpu :=
 def wrongStmxcsrEightBytes : Instr → Cpu → Cpu :=
   wrongMxcsrWith (fun _ v => v) (fun s a => s.writeMem .q a (s.mxcsr.setWidth 64))
 
+/-- ⭐⭐⭐ D436 part A — THE LEGACY COMPARES' ARMS (§4's (c)-(g) and (j)-(l), the ones that apply at a 3-bit predicate,
+and (m), IE on an SNaN at a quiet predicate). `wrongCmpWith lane zeroHi lane0Only psForPd` is the legacy compare with its
+lane rule replaced by `lane`, the scalar form's bits 127:w zeroed (`zeroHi`), only lane 0's flags kept (`lane0Only`) and
+binary64 read as binary32 (`psForPd`); the alignment #GP and `withSimd` are kept, so only the arm under test differs.
+⚠️ (a) bit 4 ignored and (b) bit 3 ignored cannot be wrong at the legacy encoding, whose predicate is imm8 bits 2:0 (both
+bits are 0), and (h)/(i) are VEX writes: set AH's processors carry those. -/
+def wrongCmpWith (lane : SoftFloat.Fmt → Nat → BitVec 5 → BitVec 64 → BitVec 64 → BitVec 128 × BitVec 32)
+    (zeroHi lane0Only psForPd : Bool) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let fw (dbl : Bool) : SoftFloat.Fmt × Nat :=
+    if dbl && !psForPd then (SoftFloat.binary64, 64) else (SoftFloat.binary32, 32)
+  let all (dbl : Bool) (p : BitVec 5) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+    let (f, w) := fw dbl
+    (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) k =>
+      let q := lane f w p ((a >>> (w * k)).setWidth 64) ((b >>> (w * k)).setWidth 64)
+      (acc.1 ||| (q.1 <<< (w * k)), if lane0Only && k != 0 then acc.2 else acc.2 ||| q.2)) (0, 0)
+  let low (dbl : Bool) (p : BitVec 5) (d : BitVec 128) (b : BitVec 64) : BitVec 128 × BitVec 32 :=
+    let (f, w) := fw dbl
+    let q := lane f w p (d.setWidth 64) b
+    ((if zeroHi then 0 else (d >>> w) <<< w) ||| q.1, q.2)
+  if s.stopped || i.op.lockIllegal then step i s else
+  match i.op with
+  | .vcmp sc dbl p dst src =>
+      let r := if sc then low dbl (p.setWidth 5) (s.getXmm dst) ((s.getXmm src).setWidth 64)
+               else all dbl (p.setWidth 5) (s.getXmm dst) (s.getXmm src)
+      s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  | .vcmpm sc dbl p dst ea =>
+      let a := ea.addr s nr
+      if sc then
+        let r := low dbl (p.setWidth 5) (s.getXmm dst) (s.readMem (if dbl then .q else .d) a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+      else if !aligned16 a then step i s
+      else
+        let r := all dbl (p.setWidth 5) (s.getXmm dst) (s.readMem128 a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  | _ => step i s
+
+/-- A lane built from a comparison `c`, a holds rule `h` and a flags rule `fl`, each replaceable by one arm. -/
+def cmpLaneBy (c : SoftFloat.Fmt → BitVec 64 → BitVec 64 → SoftFloat.FCmp)
+    (h : BitVec 5 → SoftFloat.FCmp → Bool) (fl : SoftFloat.Fmt → BitVec 5 → BitVec 64 → BitVec 64 → BitVec 32)
+    (f : SoftFloat.Fmt) (w : Nat) (p : BitVec 5) (x y : BitVec 64) : BitVec 128 × BitVec 32 :=
+  ((if h p (c f x y) then ((1 : BitVec 128) <<< w) - 1 else 0), fl f p x y)
+
+/-- The right flags rule, `cmpLane`'s. -/
+def cmpFlagsRight (f : SoftFloat.Fmt) (p : BitVec 5) (x y : BitVec 64) : BitVec 32 :=
+  SoftFloat.preFlags f (cmpSignals p) x y
+
+/-- (c) the predicate signals on a QNaN when imm8 bit 0 is set (LT, UNORD, NLT, ORD), not when bits 1:0 are 1 or 2. -/
+def wrongCmpSignalsBit0 : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y => SoftFloat.preFlags f (p.getLsbD 0) x y))
+    false false false
+
+/-- (d) unordered is false at every predicate (UNORD, NEQ, NLT and NLE are true there). -/
+def wrongCmpUnordFalse : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp (fun p r => r != .unord && cmpHolds p r) cmpFlagsRight) false false false
+
+/-- (e) ±0 compared by their bits: −0 below +0. ⛔ No pre-state of the 88 presents ±0 against ∓0 in a compare lane;
+`cmpStates` 8 and 9 do. -/
+def wrongCmpSignedZeros : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy (fun f x y =>
+      if f.isZero x && f.isZero y && f.sign x != f.sign y then (if f.sign x then .lt else .gt)
+      else SoftFloat.fcmp f x y) cmpHolds cmpFlagsRight) false false false
+
+/-- (f) two negatives compared by their magnitudes, as if positive. -/
+def wrongCmpNegMagnitude : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy (fun f x y =>
+      if f.sign x && f.sign y then SoftFloat.fcmp f (f.mag x) (f.mag y) else SoftFloat.fcmp f x y)
+    cmpHolds cmpFlagsRight) false false false
+
+/-- (g) DE raised on a denormal beside a NaN. ⛔ No pre-state of the 88 has one in a compare lane; `cmpStates` 5-7 do. -/
+def wrongCmpDeBesideNaN : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y =>
+      cmpFlagsRight f p x y ||| (if f.isDenormal x || f.isDenormal y then SoftFloat.fDE else 0)))
+    false false false
+
+/-- (m) an SNaN raises IE only where the predicate signals: EQ, UNORD, NEQ and ORD stay silent. ⛔ No pre-state of the
+88 carries an SNaN in a compare lane; `cmpStates` 1-4 and 7 do. -/
+def wrongCmpSnanQuiet : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y =>
+      if cmpSignals p then cmpFlagsRight f p x y else cmpFlagsRight f p x y &&& ~~~SoftFloat.fIE))
+    false false false
+
+/-- (j) the scalar form zeroes bits 127:w. -/
+def wrongCmpScalarZeroesHi : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) true false false
+
+/-- (k) only lane 0's flags reach MXCSR. -/
+def wrongCmpLane0Flags : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) false true false
+
+/-- (l) binary64 read as binary32. -/
+def wrongCmpPdAsPs : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) false false true
+
 /-- THE ARMS, AS DATA: name, wrong model, and the field the bug must show in.
 Named once so the filtered probe mode and the full selftest cannot drift apart —
 a probe that ran a different set from the gate would be the exact defect the
@@ -5606,7 +5700,19 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("ldmxcsr keeps the pre-state's control half", wrongLdmxcsrKeepsControl, "mxcsr.ctl")
   , ("ldmxcsr forces the loaded RC to 0", wrongLdmxcsrRcZero, "mxcsr.ctl")
   , ("stmxcsr stores the power-up 0x1F80", wrongStmxcsrPowerUp, "mem@0000000000001fe0")
-  , ("stmxcsr stores eight bytes", wrongStmxcsrEightBytes, "mem@0000000000001fe0") ]
+  , ("stmxcsr stores eight bytes", wrongStmxcsrEightBytes, "mem@0000000000001fe0")
+  -- ⭐⭐⭐ D436 part A — the legacy compares, arms (c)-(g), (j)-(l) and (m). ⚠️ EVERY NAME CONTAINS `D436 cmp`, so one
+  -- filter selects all nine (`cmp` alone would also select the cmpxchg arms). (e), (g) and (m) are caught only at
+  -- `cmpStates` (F7 (A)): the 88 never present the lanes they need.
+  , ("D436 cmp: a QNaN signals at imm8 bit 0, not at bits 1:0 = 1 or 2", wrongCmpSignalsBit0, "mxcsr.ie")
+  , ("D436 cmp: unordered is false at every predicate", wrongCmpUnordFalse, "xmm0")
+  , ("D436 cmp: ±0 compared by their bits", wrongCmpSignedZeros, "xmm0")
+  , ("D436 cmp: two negatives compared by magnitude", wrongCmpNegMagnitude, "xmm0")
+  , ("D436 cmp: DE beside a NaN", wrongCmpDeBesideNaN, "mxcsr.de")
+  , ("D436 cmp: an SNaN is silent at a quiet predicate", wrongCmpSnanQuiet, "mxcsr.ie")
+  , ("D436 cmp: the scalar form zeroes bits 127:w", wrongCmpScalarZeroesHi, "xmm0")
+  , ("D436 cmp: only lane 0's flags reach MXCSR", wrongCmpLane0Flags, "mxcsr.de")
+  , ("D436 cmp: binary64 read as binary32", wrongCmpPdAsPs, "xmm0") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises

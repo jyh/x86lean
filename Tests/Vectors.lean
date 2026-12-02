@@ -4360,6 +4360,277 @@ def vectors : List Vec :=
     , bytes := "0fae1b", instr := ⟨.mxcsr true { base := some .rbx }, 3⟩ }
   , { id := "stmxcsr_m4", mnemonic := "stmxcsr", asm := "stmxcsr 0x4(%rbx)"
     , bytes := "0fae5b04", instr := ⟨.mxcsr true { base := some .rbx, disp := 4 }, 4⟩ }
+  -- ⭐⭐⭐ D436 part A — THE LEGACY COMPARES at predicates 0-7 (imm8 bits 2:0), every format, refereed by the DIFFERENTIAL.
+  -- GENERATED (seat shelf `paris-d436-partA-gen.py.txt`: bytes through `oracle_availability.encode_forms`, and clang's
+  -- imm8 checked equal to the predicate for every form). Four shapes per mnemonic (F7 (A)): `%xmm1, %xmm0` (the first
+  -- pair), `%xmm0, %xmm0` (the same register: `eq` in every lane), `(%rbx), %xmm0` (the memory form; legacy m128 at RBX is
+  -- aligned) and `%xmm9, %xmm1` (the second pair, D90; x1 against x9 presents OPPOSITE signs in every lane, D253 §3, and
+  -- REX.B). These vectors ALONE also run `cmpStates` (D436 F7 (A)), the SNaN, denormal-beside-a-NaN, ±0 and two-negative
+  -- lanes the 88 never supply.
+  , { id := "cmpeqps_x1_x0", mnemonic := "cmpeqps", asm := "cmpeqps %xmm1, %xmm0"
+    , bytes := "0fc2c100", instr := ⟨.vcmp false false 0 .x0 .x1, 4⟩ }
+  , { id := "cmpeqps_x0_x0", mnemonic := "cmpeqps", asm := "cmpeqps %xmm0, %xmm0"
+    , bytes := "0fc2c000", instr := ⟨.vcmp false false 0 .x0 .x0, 4⟩ }
+  , { id := "cmpeqps_m_x0", mnemonic := "cmpeqps", asm := "cmpeqps (%rbx), %xmm0"
+    , bytes := "0fc20300", instr := ⟨.vcmpm false false 0 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpeqps_x9_x1", mnemonic := "cmpeqps", asm := "cmpeqps %xmm9, %xmm1"
+    , bytes := "410fc2c900", instr := ⟨.vcmp false false 0 .x1 .x9, 5⟩ }
+  , { id := "cmpeqpd_x1_x0", mnemonic := "cmpeqpd", asm := "cmpeqpd %xmm1, %xmm0"
+    , bytes := "660fc2c100", instr := ⟨.vcmp false true 0 .x0 .x1, 5⟩ }
+  , { id := "cmpeqpd_x0_x0", mnemonic := "cmpeqpd", asm := "cmpeqpd %xmm0, %xmm0"
+    , bytes := "660fc2c000", instr := ⟨.vcmp false true 0 .x0 .x0, 5⟩ }
+  , { id := "cmpeqpd_m_x0", mnemonic := "cmpeqpd", asm := "cmpeqpd (%rbx), %xmm0"
+    , bytes := "660fc20300", instr := ⟨.vcmpm false true 0 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpeqpd_x9_x1", mnemonic := "cmpeqpd", asm := "cmpeqpd %xmm9, %xmm1"
+    , bytes := "66410fc2c900", instr := ⟨.vcmp false true 0 .x1 .x9, 6⟩ }
+  , { id := "cmpeqss_x1_x0", mnemonic := "cmpeqss", asm := "cmpeqss %xmm1, %xmm0"
+    , bytes := "f30fc2c100", instr := ⟨.vcmp true false 0 .x0 .x1, 5⟩ }
+  , { id := "cmpeqss_x0_x0", mnemonic := "cmpeqss", asm := "cmpeqss %xmm0, %xmm0"
+    , bytes := "f30fc2c000", instr := ⟨.vcmp true false 0 .x0 .x0, 5⟩ }
+  , { id := "cmpeqss_m_x0", mnemonic := "cmpeqss", asm := "cmpeqss (%rbx), %xmm0"
+    , bytes := "f30fc20300", instr := ⟨.vcmpm true false 0 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpeqss_x9_x1", mnemonic := "cmpeqss", asm := "cmpeqss %xmm9, %xmm1"
+    , bytes := "f3410fc2c900", instr := ⟨.vcmp true false 0 .x1 .x9, 6⟩ }
+  , { id := "cmpeqsd_x1_x0", mnemonic := "cmpeqsd", asm := "cmpeqsd %xmm1, %xmm0"
+    , bytes := "f20fc2c100", instr := ⟨.vcmp true true 0 .x0 .x1, 5⟩ }
+  , { id := "cmpeqsd_x0_x0", mnemonic := "cmpeqsd", asm := "cmpeqsd %xmm0, %xmm0"
+    , bytes := "f20fc2c000", instr := ⟨.vcmp true true 0 .x0 .x0, 5⟩ }
+  , { id := "cmpeqsd_m_x0", mnemonic := "cmpeqsd", asm := "cmpeqsd (%rbx), %xmm0"
+    , bytes := "f20fc20300", instr := ⟨.vcmpm true true 0 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpeqsd_x9_x1", mnemonic := "cmpeqsd", asm := "cmpeqsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c900", instr := ⟨.vcmp true true 0 .x1 .x9, 6⟩ }
+  , { id := "cmpltps_x1_x0", mnemonic := "cmpltps", asm := "cmpltps %xmm1, %xmm0"
+    , bytes := "0fc2c101", instr := ⟨.vcmp false false 1 .x0 .x1, 4⟩ }
+  , { id := "cmpltps_x0_x0", mnemonic := "cmpltps", asm := "cmpltps %xmm0, %xmm0"
+    , bytes := "0fc2c001", instr := ⟨.vcmp false false 1 .x0 .x0, 4⟩ }
+  , { id := "cmpltps_m_x0", mnemonic := "cmpltps", asm := "cmpltps (%rbx), %xmm0"
+    , bytes := "0fc20301", instr := ⟨.vcmpm false false 1 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpltps_x9_x1", mnemonic := "cmpltps", asm := "cmpltps %xmm9, %xmm1"
+    , bytes := "410fc2c901", instr := ⟨.vcmp false false 1 .x1 .x9, 5⟩ }
+  , { id := "cmpltpd_x1_x0", mnemonic := "cmpltpd", asm := "cmpltpd %xmm1, %xmm0"
+    , bytes := "660fc2c101", instr := ⟨.vcmp false true 1 .x0 .x1, 5⟩ }
+  , { id := "cmpltpd_x0_x0", mnemonic := "cmpltpd", asm := "cmpltpd %xmm0, %xmm0"
+    , bytes := "660fc2c001", instr := ⟨.vcmp false true 1 .x0 .x0, 5⟩ }
+  , { id := "cmpltpd_m_x0", mnemonic := "cmpltpd", asm := "cmpltpd (%rbx), %xmm0"
+    , bytes := "660fc20301", instr := ⟨.vcmpm false true 1 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpltpd_x9_x1", mnemonic := "cmpltpd", asm := "cmpltpd %xmm9, %xmm1"
+    , bytes := "66410fc2c901", instr := ⟨.vcmp false true 1 .x1 .x9, 6⟩ }
+  , { id := "cmpltss_x1_x0", mnemonic := "cmpltss", asm := "cmpltss %xmm1, %xmm0"
+    , bytes := "f30fc2c101", instr := ⟨.vcmp true false 1 .x0 .x1, 5⟩ }
+  , { id := "cmpltss_x0_x0", mnemonic := "cmpltss", asm := "cmpltss %xmm0, %xmm0"
+    , bytes := "f30fc2c001", instr := ⟨.vcmp true false 1 .x0 .x0, 5⟩ }
+  , { id := "cmpltss_m_x0", mnemonic := "cmpltss", asm := "cmpltss (%rbx), %xmm0"
+    , bytes := "f30fc20301", instr := ⟨.vcmpm true false 1 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpltss_x9_x1", mnemonic := "cmpltss", asm := "cmpltss %xmm9, %xmm1"
+    , bytes := "f3410fc2c901", instr := ⟨.vcmp true false 1 .x1 .x9, 6⟩ }
+  , { id := "cmpltsd_x1_x0", mnemonic := "cmpltsd", asm := "cmpltsd %xmm1, %xmm0"
+    , bytes := "f20fc2c101", instr := ⟨.vcmp true true 1 .x0 .x1, 5⟩ }
+  , { id := "cmpltsd_x0_x0", mnemonic := "cmpltsd", asm := "cmpltsd %xmm0, %xmm0"
+    , bytes := "f20fc2c001", instr := ⟨.vcmp true true 1 .x0 .x0, 5⟩ }
+  , { id := "cmpltsd_m_x0", mnemonic := "cmpltsd", asm := "cmpltsd (%rbx), %xmm0"
+    , bytes := "f20fc20301", instr := ⟨.vcmpm true true 1 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpltsd_x9_x1", mnemonic := "cmpltsd", asm := "cmpltsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c901", instr := ⟨.vcmp true true 1 .x1 .x9, 6⟩ }
+  , { id := "cmpleps_x1_x0", mnemonic := "cmpleps", asm := "cmpleps %xmm1, %xmm0"
+    , bytes := "0fc2c102", instr := ⟨.vcmp false false 2 .x0 .x1, 4⟩ }
+  , { id := "cmpleps_x0_x0", mnemonic := "cmpleps", asm := "cmpleps %xmm0, %xmm0"
+    , bytes := "0fc2c002", instr := ⟨.vcmp false false 2 .x0 .x0, 4⟩ }
+  , { id := "cmpleps_m_x0", mnemonic := "cmpleps", asm := "cmpleps (%rbx), %xmm0"
+    , bytes := "0fc20302", instr := ⟨.vcmpm false false 2 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpleps_x9_x1", mnemonic := "cmpleps", asm := "cmpleps %xmm9, %xmm1"
+    , bytes := "410fc2c902", instr := ⟨.vcmp false false 2 .x1 .x9, 5⟩ }
+  , { id := "cmplepd_x1_x0", mnemonic := "cmplepd", asm := "cmplepd %xmm1, %xmm0"
+    , bytes := "660fc2c102", instr := ⟨.vcmp false true 2 .x0 .x1, 5⟩ }
+  , { id := "cmplepd_x0_x0", mnemonic := "cmplepd", asm := "cmplepd %xmm0, %xmm0"
+    , bytes := "660fc2c002", instr := ⟨.vcmp false true 2 .x0 .x0, 5⟩ }
+  , { id := "cmplepd_m_x0", mnemonic := "cmplepd", asm := "cmplepd (%rbx), %xmm0"
+    , bytes := "660fc20302", instr := ⟨.vcmpm false true 2 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmplepd_x9_x1", mnemonic := "cmplepd", asm := "cmplepd %xmm9, %xmm1"
+    , bytes := "66410fc2c902", instr := ⟨.vcmp false true 2 .x1 .x9, 6⟩ }
+  , { id := "cmpless_x1_x0", mnemonic := "cmpless", asm := "cmpless %xmm1, %xmm0"
+    , bytes := "f30fc2c102", instr := ⟨.vcmp true false 2 .x0 .x1, 5⟩ }
+  , { id := "cmpless_x0_x0", mnemonic := "cmpless", asm := "cmpless %xmm0, %xmm0"
+    , bytes := "f30fc2c002", instr := ⟨.vcmp true false 2 .x0 .x0, 5⟩ }
+  , { id := "cmpless_m_x0", mnemonic := "cmpless", asm := "cmpless (%rbx), %xmm0"
+    , bytes := "f30fc20302", instr := ⟨.vcmpm true false 2 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpless_x9_x1", mnemonic := "cmpless", asm := "cmpless %xmm9, %xmm1"
+    , bytes := "f3410fc2c902", instr := ⟨.vcmp true false 2 .x1 .x9, 6⟩ }
+  , { id := "cmplesd_x1_x0", mnemonic := "cmplesd", asm := "cmplesd %xmm1, %xmm0"
+    , bytes := "f20fc2c102", instr := ⟨.vcmp true true 2 .x0 .x1, 5⟩ }
+  , { id := "cmplesd_x0_x0", mnemonic := "cmplesd", asm := "cmplesd %xmm0, %xmm0"
+    , bytes := "f20fc2c002", instr := ⟨.vcmp true true 2 .x0 .x0, 5⟩ }
+  , { id := "cmplesd_m_x0", mnemonic := "cmplesd", asm := "cmplesd (%rbx), %xmm0"
+    , bytes := "f20fc20302", instr := ⟨.vcmpm true true 2 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmplesd_x9_x1", mnemonic := "cmplesd", asm := "cmplesd %xmm9, %xmm1"
+    , bytes := "f2410fc2c902", instr := ⟨.vcmp true true 2 .x1 .x9, 6⟩ }
+  , { id := "cmpunordps_x1_x0", mnemonic := "cmpunordps", asm := "cmpunordps %xmm1, %xmm0"
+    , bytes := "0fc2c103", instr := ⟨.vcmp false false 3 .x0 .x1, 4⟩ }
+  , { id := "cmpunordps_x0_x0", mnemonic := "cmpunordps", asm := "cmpunordps %xmm0, %xmm0"
+    , bytes := "0fc2c003", instr := ⟨.vcmp false false 3 .x0 .x0, 4⟩ }
+  , { id := "cmpunordps_m_x0", mnemonic := "cmpunordps", asm := "cmpunordps (%rbx), %xmm0"
+    , bytes := "0fc20303", instr := ⟨.vcmpm false false 3 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpunordps_x9_x1", mnemonic := "cmpunordps", asm := "cmpunordps %xmm9, %xmm1"
+    , bytes := "410fc2c903", instr := ⟨.vcmp false false 3 .x1 .x9, 5⟩ }
+  , { id := "cmpunordpd_x1_x0", mnemonic := "cmpunordpd", asm := "cmpunordpd %xmm1, %xmm0"
+    , bytes := "660fc2c103", instr := ⟨.vcmp false true 3 .x0 .x1, 5⟩ }
+  , { id := "cmpunordpd_x0_x0", mnemonic := "cmpunordpd", asm := "cmpunordpd %xmm0, %xmm0"
+    , bytes := "660fc2c003", instr := ⟨.vcmp false true 3 .x0 .x0, 5⟩ }
+  , { id := "cmpunordpd_m_x0", mnemonic := "cmpunordpd", asm := "cmpunordpd (%rbx), %xmm0"
+    , bytes := "660fc20303", instr := ⟨.vcmpm false true 3 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpunordpd_x9_x1", mnemonic := "cmpunordpd", asm := "cmpunordpd %xmm9, %xmm1"
+    , bytes := "66410fc2c903", instr := ⟨.vcmp false true 3 .x1 .x9, 6⟩ }
+  , { id := "cmpunordss_x1_x0", mnemonic := "cmpunordss", asm := "cmpunordss %xmm1, %xmm0"
+    , bytes := "f30fc2c103", instr := ⟨.vcmp true false 3 .x0 .x1, 5⟩ }
+  , { id := "cmpunordss_x0_x0", mnemonic := "cmpunordss", asm := "cmpunordss %xmm0, %xmm0"
+    , bytes := "f30fc2c003", instr := ⟨.vcmp true false 3 .x0 .x0, 5⟩ }
+  , { id := "cmpunordss_m_x0", mnemonic := "cmpunordss", asm := "cmpunordss (%rbx), %xmm0"
+    , bytes := "f30fc20303", instr := ⟨.vcmpm true false 3 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpunordss_x9_x1", mnemonic := "cmpunordss", asm := "cmpunordss %xmm9, %xmm1"
+    , bytes := "f3410fc2c903", instr := ⟨.vcmp true false 3 .x1 .x9, 6⟩ }
+  , { id := "cmpunordsd_x1_x0", mnemonic := "cmpunordsd", asm := "cmpunordsd %xmm1, %xmm0"
+    , bytes := "f20fc2c103", instr := ⟨.vcmp true true 3 .x0 .x1, 5⟩ }
+  , { id := "cmpunordsd_x0_x0", mnemonic := "cmpunordsd", asm := "cmpunordsd %xmm0, %xmm0"
+    , bytes := "f20fc2c003", instr := ⟨.vcmp true true 3 .x0 .x0, 5⟩ }
+  , { id := "cmpunordsd_m_x0", mnemonic := "cmpunordsd", asm := "cmpunordsd (%rbx), %xmm0"
+    , bytes := "f20fc20303", instr := ⟨.vcmpm true true 3 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpunordsd_x9_x1", mnemonic := "cmpunordsd", asm := "cmpunordsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c903", instr := ⟨.vcmp true true 3 .x1 .x9, 6⟩ }
+  , { id := "cmpneqps_x1_x0", mnemonic := "cmpneqps", asm := "cmpneqps %xmm1, %xmm0"
+    , bytes := "0fc2c104", instr := ⟨.vcmp false false 4 .x0 .x1, 4⟩ }
+  , { id := "cmpneqps_x0_x0", mnemonic := "cmpneqps", asm := "cmpneqps %xmm0, %xmm0"
+    , bytes := "0fc2c004", instr := ⟨.vcmp false false 4 .x0 .x0, 4⟩ }
+  , { id := "cmpneqps_m_x0", mnemonic := "cmpneqps", asm := "cmpneqps (%rbx), %xmm0"
+    , bytes := "0fc20304", instr := ⟨.vcmpm false false 4 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpneqps_x9_x1", mnemonic := "cmpneqps", asm := "cmpneqps %xmm9, %xmm1"
+    , bytes := "410fc2c904", instr := ⟨.vcmp false false 4 .x1 .x9, 5⟩ }
+  , { id := "cmpneqpd_x1_x0", mnemonic := "cmpneqpd", asm := "cmpneqpd %xmm1, %xmm0"
+    , bytes := "660fc2c104", instr := ⟨.vcmp false true 4 .x0 .x1, 5⟩ }
+  , { id := "cmpneqpd_x0_x0", mnemonic := "cmpneqpd", asm := "cmpneqpd %xmm0, %xmm0"
+    , bytes := "660fc2c004", instr := ⟨.vcmp false true 4 .x0 .x0, 5⟩ }
+  , { id := "cmpneqpd_m_x0", mnemonic := "cmpneqpd", asm := "cmpneqpd (%rbx), %xmm0"
+    , bytes := "660fc20304", instr := ⟨.vcmpm false true 4 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpneqpd_x9_x1", mnemonic := "cmpneqpd", asm := "cmpneqpd %xmm9, %xmm1"
+    , bytes := "66410fc2c904", instr := ⟨.vcmp false true 4 .x1 .x9, 6⟩ }
+  , { id := "cmpneqss_x1_x0", mnemonic := "cmpneqss", asm := "cmpneqss %xmm1, %xmm0"
+    , bytes := "f30fc2c104", instr := ⟨.vcmp true false 4 .x0 .x1, 5⟩ }
+  , { id := "cmpneqss_x0_x0", mnemonic := "cmpneqss", asm := "cmpneqss %xmm0, %xmm0"
+    , bytes := "f30fc2c004", instr := ⟨.vcmp true false 4 .x0 .x0, 5⟩ }
+  , { id := "cmpneqss_m_x0", mnemonic := "cmpneqss", asm := "cmpneqss (%rbx), %xmm0"
+    , bytes := "f30fc20304", instr := ⟨.vcmpm true false 4 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpneqss_x9_x1", mnemonic := "cmpneqss", asm := "cmpneqss %xmm9, %xmm1"
+    , bytes := "f3410fc2c904", instr := ⟨.vcmp true false 4 .x1 .x9, 6⟩ }
+  , { id := "cmpneqsd_x1_x0", mnemonic := "cmpneqsd", asm := "cmpneqsd %xmm1, %xmm0"
+    , bytes := "f20fc2c104", instr := ⟨.vcmp true true 4 .x0 .x1, 5⟩ }
+  , { id := "cmpneqsd_x0_x0", mnemonic := "cmpneqsd", asm := "cmpneqsd %xmm0, %xmm0"
+    , bytes := "f20fc2c004", instr := ⟨.vcmp true true 4 .x0 .x0, 5⟩ }
+  , { id := "cmpneqsd_m_x0", mnemonic := "cmpneqsd", asm := "cmpneqsd (%rbx), %xmm0"
+    , bytes := "f20fc20304", instr := ⟨.vcmpm true true 4 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpneqsd_x9_x1", mnemonic := "cmpneqsd", asm := "cmpneqsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c904", instr := ⟨.vcmp true true 4 .x1 .x9, 6⟩ }
+  , { id := "cmpnltps_x1_x0", mnemonic := "cmpnltps", asm := "cmpnltps %xmm1, %xmm0"
+    , bytes := "0fc2c105", instr := ⟨.vcmp false false 5 .x0 .x1, 4⟩ }
+  , { id := "cmpnltps_x0_x0", mnemonic := "cmpnltps", asm := "cmpnltps %xmm0, %xmm0"
+    , bytes := "0fc2c005", instr := ⟨.vcmp false false 5 .x0 .x0, 4⟩ }
+  , { id := "cmpnltps_m_x0", mnemonic := "cmpnltps", asm := "cmpnltps (%rbx), %xmm0"
+    , bytes := "0fc20305", instr := ⟨.vcmpm false false 5 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpnltps_x9_x1", mnemonic := "cmpnltps", asm := "cmpnltps %xmm9, %xmm1"
+    , bytes := "410fc2c905", instr := ⟨.vcmp false false 5 .x1 .x9, 5⟩ }
+  , { id := "cmpnltpd_x1_x0", mnemonic := "cmpnltpd", asm := "cmpnltpd %xmm1, %xmm0"
+    , bytes := "660fc2c105", instr := ⟨.vcmp false true 5 .x0 .x1, 5⟩ }
+  , { id := "cmpnltpd_x0_x0", mnemonic := "cmpnltpd", asm := "cmpnltpd %xmm0, %xmm0"
+    , bytes := "660fc2c005", instr := ⟨.vcmp false true 5 .x0 .x0, 5⟩ }
+  , { id := "cmpnltpd_m_x0", mnemonic := "cmpnltpd", asm := "cmpnltpd (%rbx), %xmm0"
+    , bytes := "660fc20305", instr := ⟨.vcmpm false true 5 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnltpd_x9_x1", mnemonic := "cmpnltpd", asm := "cmpnltpd %xmm9, %xmm1"
+    , bytes := "66410fc2c905", instr := ⟨.vcmp false true 5 .x1 .x9, 6⟩ }
+  , { id := "cmpnltss_x1_x0", mnemonic := "cmpnltss", asm := "cmpnltss %xmm1, %xmm0"
+    , bytes := "f30fc2c105", instr := ⟨.vcmp true false 5 .x0 .x1, 5⟩ }
+  , { id := "cmpnltss_x0_x0", mnemonic := "cmpnltss", asm := "cmpnltss %xmm0, %xmm0"
+    , bytes := "f30fc2c005", instr := ⟨.vcmp true false 5 .x0 .x0, 5⟩ }
+  , { id := "cmpnltss_m_x0", mnemonic := "cmpnltss", asm := "cmpnltss (%rbx), %xmm0"
+    , bytes := "f30fc20305", instr := ⟨.vcmpm true false 5 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnltss_x9_x1", mnemonic := "cmpnltss", asm := "cmpnltss %xmm9, %xmm1"
+    , bytes := "f3410fc2c905", instr := ⟨.vcmp true false 5 .x1 .x9, 6⟩ }
+  , { id := "cmpnltsd_x1_x0", mnemonic := "cmpnltsd", asm := "cmpnltsd %xmm1, %xmm0"
+    , bytes := "f20fc2c105", instr := ⟨.vcmp true true 5 .x0 .x1, 5⟩ }
+  , { id := "cmpnltsd_x0_x0", mnemonic := "cmpnltsd", asm := "cmpnltsd %xmm0, %xmm0"
+    , bytes := "f20fc2c005", instr := ⟨.vcmp true true 5 .x0 .x0, 5⟩ }
+  , { id := "cmpnltsd_m_x0", mnemonic := "cmpnltsd", asm := "cmpnltsd (%rbx), %xmm0"
+    , bytes := "f20fc20305", instr := ⟨.vcmpm true true 5 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnltsd_x9_x1", mnemonic := "cmpnltsd", asm := "cmpnltsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c905", instr := ⟨.vcmp true true 5 .x1 .x9, 6⟩ }
+  , { id := "cmpnleps_x1_x0", mnemonic := "cmpnleps", asm := "cmpnleps %xmm1, %xmm0"
+    , bytes := "0fc2c106", instr := ⟨.vcmp false false 6 .x0 .x1, 4⟩ }
+  , { id := "cmpnleps_x0_x0", mnemonic := "cmpnleps", asm := "cmpnleps %xmm0, %xmm0"
+    , bytes := "0fc2c006", instr := ⟨.vcmp false false 6 .x0 .x0, 4⟩ }
+  , { id := "cmpnleps_m_x0", mnemonic := "cmpnleps", asm := "cmpnleps (%rbx), %xmm0"
+    , bytes := "0fc20306", instr := ⟨.vcmpm false false 6 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpnleps_x9_x1", mnemonic := "cmpnleps", asm := "cmpnleps %xmm9, %xmm1"
+    , bytes := "410fc2c906", instr := ⟨.vcmp false false 6 .x1 .x9, 5⟩ }
+  , { id := "cmpnlepd_x1_x0", mnemonic := "cmpnlepd", asm := "cmpnlepd %xmm1, %xmm0"
+    , bytes := "660fc2c106", instr := ⟨.vcmp false true 6 .x0 .x1, 5⟩ }
+  , { id := "cmpnlepd_x0_x0", mnemonic := "cmpnlepd", asm := "cmpnlepd %xmm0, %xmm0"
+    , bytes := "660fc2c006", instr := ⟨.vcmp false true 6 .x0 .x0, 5⟩ }
+  , { id := "cmpnlepd_m_x0", mnemonic := "cmpnlepd", asm := "cmpnlepd (%rbx), %xmm0"
+    , bytes := "660fc20306", instr := ⟨.vcmpm false true 6 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnlepd_x9_x1", mnemonic := "cmpnlepd", asm := "cmpnlepd %xmm9, %xmm1"
+    , bytes := "66410fc2c906", instr := ⟨.vcmp false true 6 .x1 .x9, 6⟩ }
+  , { id := "cmpnless_x1_x0", mnemonic := "cmpnless", asm := "cmpnless %xmm1, %xmm0"
+    , bytes := "f30fc2c106", instr := ⟨.vcmp true false 6 .x0 .x1, 5⟩ }
+  , { id := "cmpnless_x0_x0", mnemonic := "cmpnless", asm := "cmpnless %xmm0, %xmm0"
+    , bytes := "f30fc2c006", instr := ⟨.vcmp true false 6 .x0 .x0, 5⟩ }
+  , { id := "cmpnless_m_x0", mnemonic := "cmpnless", asm := "cmpnless (%rbx), %xmm0"
+    , bytes := "f30fc20306", instr := ⟨.vcmpm true false 6 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnless_x9_x1", mnemonic := "cmpnless", asm := "cmpnless %xmm9, %xmm1"
+    , bytes := "f3410fc2c906", instr := ⟨.vcmp true false 6 .x1 .x9, 6⟩ }
+  , { id := "cmpnlesd_x1_x0", mnemonic := "cmpnlesd", asm := "cmpnlesd %xmm1, %xmm0"
+    , bytes := "f20fc2c106", instr := ⟨.vcmp true true 6 .x0 .x1, 5⟩ }
+  , { id := "cmpnlesd_x0_x0", mnemonic := "cmpnlesd", asm := "cmpnlesd %xmm0, %xmm0"
+    , bytes := "f20fc2c006", instr := ⟨.vcmp true true 6 .x0 .x0, 5⟩ }
+  , { id := "cmpnlesd_m_x0", mnemonic := "cmpnlesd", asm := "cmpnlesd (%rbx), %xmm0"
+    , bytes := "f20fc20306", instr := ⟨.vcmpm true true 6 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpnlesd_x9_x1", mnemonic := "cmpnlesd", asm := "cmpnlesd %xmm9, %xmm1"
+    , bytes := "f2410fc2c906", instr := ⟨.vcmp true true 6 .x1 .x9, 6⟩ }
+  , { id := "cmpordps_x1_x0", mnemonic := "cmpordps", asm := "cmpordps %xmm1, %xmm0"
+    , bytes := "0fc2c107", instr := ⟨.vcmp false false 7 .x0 .x1, 4⟩ }
+  , { id := "cmpordps_x0_x0", mnemonic := "cmpordps", asm := "cmpordps %xmm0, %xmm0"
+    , bytes := "0fc2c007", instr := ⟨.vcmp false false 7 .x0 .x0, 4⟩ }
+  , { id := "cmpordps_m_x0", mnemonic := "cmpordps", asm := "cmpordps (%rbx), %xmm0"
+    , bytes := "0fc20307", instr := ⟨.vcmpm false false 7 .x0 { base := some .rbx }, 4⟩ }
+  , { id := "cmpordps_x9_x1", mnemonic := "cmpordps", asm := "cmpordps %xmm9, %xmm1"
+    , bytes := "410fc2c907", instr := ⟨.vcmp false false 7 .x1 .x9, 5⟩ }
+  , { id := "cmpordpd_x1_x0", mnemonic := "cmpordpd", asm := "cmpordpd %xmm1, %xmm0"
+    , bytes := "660fc2c107", instr := ⟨.vcmp false true 7 .x0 .x1, 5⟩ }
+  , { id := "cmpordpd_x0_x0", mnemonic := "cmpordpd", asm := "cmpordpd %xmm0, %xmm0"
+    , bytes := "660fc2c007", instr := ⟨.vcmp false true 7 .x0 .x0, 5⟩ }
+  , { id := "cmpordpd_m_x0", mnemonic := "cmpordpd", asm := "cmpordpd (%rbx), %xmm0"
+    , bytes := "660fc20307", instr := ⟨.vcmpm false true 7 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpordpd_x9_x1", mnemonic := "cmpordpd", asm := "cmpordpd %xmm9, %xmm1"
+    , bytes := "66410fc2c907", instr := ⟨.vcmp false true 7 .x1 .x9, 6⟩ }
+  , { id := "cmpordss_x1_x0", mnemonic := "cmpordss", asm := "cmpordss %xmm1, %xmm0"
+    , bytes := "f30fc2c107", instr := ⟨.vcmp true false 7 .x0 .x1, 5⟩ }
+  , { id := "cmpordss_x0_x0", mnemonic := "cmpordss", asm := "cmpordss %xmm0, %xmm0"
+    , bytes := "f30fc2c007", instr := ⟨.vcmp true false 7 .x0 .x0, 5⟩ }
+  , { id := "cmpordss_m_x0", mnemonic := "cmpordss", asm := "cmpordss (%rbx), %xmm0"
+    , bytes := "f30fc20307", instr := ⟨.vcmpm true false 7 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpordss_x9_x1", mnemonic := "cmpordss", asm := "cmpordss %xmm9, %xmm1"
+    , bytes := "f3410fc2c907", instr := ⟨.vcmp true false 7 .x1 .x9, 6⟩ }
+  , { id := "cmpordsd_x1_x0", mnemonic := "cmpordsd", asm := "cmpordsd %xmm1, %xmm0"
+    , bytes := "f20fc2c107", instr := ⟨.vcmp true true 7 .x0 .x1, 5⟩ }
+  , { id := "cmpordsd_x0_x0", mnemonic := "cmpordsd", asm := "cmpordsd %xmm0, %xmm0"
+    , bytes := "f20fc2c007", instr := ⟨.vcmp true true 7 .x0 .x0, 5⟩ }
+  , { id := "cmpordsd_m_x0", mnemonic := "cmpordsd", asm := "cmpordsd (%rbx), %xmm0"
+    , bytes := "f20fc20307", instr := ⟨.vcmpm true true 7 .x0 { base := some .rbx }, 5⟩ }
+  , { id := "cmpordsd_x9_x1", mnemonic := "cmpordsd", asm := "cmpordsd %xmm9, %xmm1"
+    , bytes := "f2410fc2c907", instr := ⟨.vcmp true true 7 .x1 .x9, 6⟩ }
+  -- ⭐⭐⭐ D436 part A — CVTPS2PD's register form (the memory form: x86isa gives no reading, D436 §1; set AI's silicon
+  -- referees it). Bytes from clang (`encode_forms`). ⛔ x86isa ABORTS THE WHOLE RUN at a ±0 source lane (D258's guard), so
+  -- each source is ZERO-FREE in lanes 1:0 at all 88 (x2 and x9, by the reach census of D436 §19), where the 88 reach one
+  -- SNaN or one denormal at most; these two vectors ALONE also run `cvtps2pdStates`, which supply them.
+  , { id := "cvtps2pd_x2_x1", mnemonic := "cvtps2pd", asm := "cvtps2pd %xmm2, %xmm1"
+    , bytes := "0f5aca", instr := ⟨.vcvtpk .ps2pd .x1 .x2, 3⟩ }
+  , { id := "cvtps2pd_x9_x10", mnemonic := "cvtps2pd", asm := "cvtps2pd %xmm9, %xmm10"
+    , bytes := "450f5ad1", instr := ⟨.vcvtpk .ps2pd .x10 .x9, 4⟩ }
   ]
 
 
@@ -5593,11 +5864,94 @@ def isMxcsrVec (v : Vec) : Bool :=
   | .mxcsr .. => true
   | _ => false
 
+/-- ⭐⭐⭐ D436 F7 (A) — THE COMPARE LANES THE 88 NEVER SUPPLY. §17's reach census over the 88: no pre-state carries an
+SNaN in any compare lane (x0, x1, the m128 at RBX), and none a denormal beside a NaN, so the differential could not tell
+IE-on-an-SNaN from no IE at all, nor whether DE is suppressed beside a NaN; and the two-register pd/ss/sd forms never
+reach `eq`. Each case is (X, Y), lane 0 of the two operands in one format: an SNaN in each operand alone (1, 2) and
+beside a QNaN (3, 4); a denormal beside a QNaN (5, 6) and beside an SNaN (7); ±0 against ∓0 (8, 9); two negatives,
+whose magnitudes order the other way (10, 11); +∞ against −∞ (12). The signs and payloads vary. Binary32 first. -/
+def cmpCases32 : List (BitVec 32 × BitVec 32) :=
+  [ (0x7F800001, 0x3F800000), (0x3F800000, 0xFFA00000), (0x7F800001, 0x7FC00000), (0xFFC12345, 0xFFA00000)
+  , (0x00000001, 0x7FC00000), (0xFFC12345, 0x80400000), (0x7F800001, 0x00000001), (0x00000000, 0x80000000)
+  , (0x80000000, 0x00000000), (0xC0000000, 0xBF800000), (0xBF800000, 0xC0000000), (0x7F800000, 0xFF800000) ]
+
+/-- The same twelve cases in binary64. -/
+def cmpCases64 : List (BitVec 64 × BitVec 64) :=
+  [ (0x7FF0000000000001, 0x3FF0000000000000), (0x3FF0000000000000, 0xFFF4000000000000)
+  , (0x7FF0000000000001, 0x7FF8000000000000), (0xFFF8000000012345, 0xFFF4000000000000)
+  , (0x0000000000000001, 0x7FF8000000000000), (0xFFF8000000012345, 0x8008000000000000)
+  , (0x7FF0000000000001, 0x0000000000000001), (0x0000000000000000, 0x8000000000000000)
+  , (0x8000000000000000, 0x0000000000000000), (0xC000000000000000, 0xBFF0000000000000)
+  , (0xBFF0000000000000, 0xC000000000000000), (0x7FF0000000000000, 0xFFF0000000000000) ]
+
+/-- The two 128-bit operands of a designed case: lane 0 is the case; the other lanes are ordinary normals, so a packed
+form also reaches gt, lt and eq beside it and raises no flag of their own. Binary32 lanes 1-3: (2, 1) · (1, 2) · (3, 3).
+Binary64 lane 1, by the case's index `k`: (2, 1), (1, 2) or (3, 3). -/
+def cmpOperands : List (BitVec 128 × BitVec 128) :=
+  let w32 (l0 l1 l2 l3 : BitVec 32) : BitVec 128 :=
+    (l3.setWidth 128 <<< 96) ||| (l2.setWidth 128 <<< 64) ||| (l1.setWidth 128 <<< 32) ||| l0.setWidth 128
+  let w64 (l0 l1 : BitVec 64) : BitVec 128 := (l1.setWidth 128 <<< 64) ||| l0.setWidth 128
+  let side (k : Nat) : BitVec 64 × BitVec 64 :=
+    if k % 3 == 0 then (0x4000000000000000, 0x3FF0000000000000)
+    else if k % 3 == 1 then (0x3FF0000000000000, 0x4000000000000000)
+    else (0x4008000000000000, 0x4008000000000000)
+  (cmpCases32.map fun (x, y) => (w32 x 0x40000000 0x3F800000 0x40400000, w32 y 0x3F800000 0x40000000 0x40400000))
+  ++ (cmpCases64.zipIdx.map fun ((x, y), k) => (w64 x (side k).1, w64 y (side k).2))
+
+/-- ⭐⭐⭐ D436 F7 (A) — THE DESIGNED STATES, indexed from `base`, one per operand pair: X in x0 and x9, Y in x1 and in
+the sixteen bytes at RBX. So `cmp… %xmm1, %xmm0` and `cmp… (%rbx), %xmm0` compare X with Y, `cmp… %xmm9, %xmm1`
+compares Y with X (each case in the other order), and `cmp… %xmm0, %xmm0` X with itself. The rest of the state is
+`mkPre`'s, with the YMM upper halves `preStates`' function of the index. ⛔ MXCSR is RC by index with every exception
+MASKED and NO STICKY FLAG PRESET (`mxcsrFor` presets them on half its states, and a preset IE or DE would hide the very
+flag these states exist to raise). -/
+def cmpStates (base : Nat) : List Cpu :=
+  cmpOperands.zipIdx.map fun ((x, y), j) =>
+    let s := mkPre (x.setWidth 64) (y.setWidth 64) j
+    let xs := ((s.xmm.set .x0 x).set .x1 y).set .x9 x
+    let mem := (s.mem.writeSize .q 0x2000 (y.setWidth 64)).writeSize .q 0x2008 ((y >>> 64).setWidth 64)
+    { s with mem := mem, mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13)
+           , xmm := ymmHiPattern xs (base + j) }
+
+/-- ⭐⭐ D436 part A — CVTPS2PD's DESIGNED SOURCES, lanes (0, 1) in binary32, every one NON-ZERO (x86isa aborts the run
+at a ±0 source lane, D258): an SNaN beside a denormal (IE and DE), a QNaN beside an SNaN, a negative denormal beside 1.0,
++∞ beside −∞, the largest denormal beside the smallest normal, an SNaN with the widest payload beside −1.5. -/
+def cvtps2pdCases : List (BitVec 32 × BitVec 32) :=
+  [ (0x7F800001, 0x00000001), (0xFFC12345, 0xFFA00000), (0x80400000, 0x3F800000), (0x7F800000, 0xFF800000)
+  , (0x007FFFFF, 0x00800000), (0x7FBFFFFF, 0xBFC00000) ]
+
+/-- The designed states, indexed from `base`: x2's low quadword holds the case's lanes (0, 1) and x9's holds them in the
+other order, so each value is read in both lanes; the rest is `mkPre`'s, and MXCSR is `cmpStates`' (RC by index, every
+exception masked, NO sticky flag preset, so IE and DE are the conversion's own). -/
+def cvtps2pdStates (base : Nat) : List Cpu :=
+  cvtps2pdCases.zipIdx.map fun ((l0, l1), j) =>
+    let q (a b : BitVec 32) : BitVec 64 := (b.setWidth 64 <<< 32) ||| a.setWidth 64
+    let s := mkPre (q l0 l1) (q l1 l0) j
+    let put (r : XmmReg) (v : BitVec 64) (xs : Xmms) : Xmms :=
+      xs.set r (((xs.get r >>> 64) <<< 64) ||| v.setWidth 128)
+    let xs := put .x9 (q l1 l0) (put .x2 (q l0 l1) s.xmm)
+    { s with mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13), xmm := ymmHiPattern xs (base + j) }
+
+/-- ⭐ D436 part A: CVTPS2PD's register vectors, the only ones that run `cvtps2pdStates`. -/
+def isCvtps2pdVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .vcvtpk .ps2pd .. => true
+  | _ => false
+
+/-- ⭐ D436 F7 (A): the legacy compares, the only vectors that run `cmpStates`. -/
+def isCmpVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .vcmp .. | .vcmpm .. => true
+  | _ => false
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
-`mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. Every other vector's case list is
-byte-identical to what it was. -/
+`mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
+run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. Every other vector's case
+list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
-  if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length else ps
+  if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
+  else if isCmpVec v then ps ++ cmpStates ps.length
+  else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
+  else ps
 
 end X86.Tests
