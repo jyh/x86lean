@@ -899,6 +899,34 @@ def gap(ledger, head="HEAD", repo=ROOT, slid=None):
     return anchor, steps, out
 
 
+# ⭐ STATUS-paris row 134 (D439 §1) — THE LEDGER'S ROWS, PARTITIONED, NOT COUNTED. The selftest's PARTITION arm read
+# `n_recorded == len(ledger)`, which holds on master and on a PR-shaped merge and is RED BY CONSTRUCTION on a branch that
+# merged master after a landing: master's `source=gate` rows price MASTER's first-parent steps, which the branch reaches
+# only through the merge's second parent (measured 12-02: 94 recorded vs 96 rows at the stack tip; 97 = 97 at master).
+# ⇒ each row is in exactly one class, and the arm keeps its strict equality for the first:
+#   USED        it records a step of this walk (its own base's, or the step it slid onto: D372, D390);
+#   MERGED-IN   its base is an ancestor of `head` that is NOT on head's first-parent chain — a row recorded on another line
+#               of history, pricing no step of this one; NAMED by the arm, never counted against it;
+#   UNEXPLAINED anything else (a base `head` cannot reach, a base on the chain that starts no recorded step): RED.
+def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT):
+    """(used, merged_in, unexplained) — the ledger's bases, each in exactly one class (above). `steps`, `buckets` and
+    `slid` are `gap()`'s, for the same `ledger` and `head`."""
+    missing = {b for v in buckets.values() for b, _ in v}
+    by_target = {b: rb for rb, b, _h in slid}
+    used = set()
+    for b, _h in steps:
+        if b not in missing:
+            used.add(by_target.get(b, b))
+    chain = set(kd.git("rev-list", "--first-parent", head, cwd=repo).split())
+    merged, other = [], []
+    for k in ledger:
+        if k in used:
+            continue
+        anc = subprocess.run(["git", "merge-base", "--is-ancestor", k, head], cwd=repo, capture_output=True).returncode
+        (merged if (k not in chain and anc == 0) else other).append(k)
+    return used, merged, other
+
+
 # ⛔ A CALLABLE SURFACE, DELIBERATELY. D162 (this same session) found a gate that
 # shipped RED for four hours because it was an inline block in `main()` and a
 # selftest has nothing to call. Writing the next gate the same way would be the
@@ -1490,7 +1518,8 @@ def selftest():
     print("\nB3. THE GAP — measured on the REAL first-parent chain, and its "
           "ratchet driven BOTH ways:")
     real = load_ledger(LEDGER)
-    g_anchor, g_steps, g_buckets = gap(real, "HEAD")
+    g_slid = []
+    g_anchor, g_steps, g_buckets = gap(real, "HEAD", slid=g_slid)
     n_missing = sum(len(v) for v in g_buckets.values())
     n_recorded = len(g_steps) - n_missing
     ok(g_anchor in {b for b, _ in g_steps} | {g_steps[0][0]},
@@ -1499,10 +1528,45 @@ def selftest():
     # ⛔ AN INVARIANT, NOT A LITERAL. The chain grows with every commit, so an arm
     # asserting `51` would be red by tomorrow and would be *edited* rather than
     # read. [[feedback-a-gate-is-not-exempt-from-its-own-defect]]
-    ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(real),
+    # ⭐ D439: the rows are PARTITIONED (`ledger_partition`), so a row merged in from another line of history is NAMED,
+    # while every row of this walk is still used exactly once and an unexplained row is still red.
+    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid)
+    ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(p_used)
+       and len(p_used) + len(p_merged) == len(real) and not p_other,
        f"the {len(g_buckets)} buckets PARTITION the unrecorded steps — "
-       f"{n_recorded} recorded + {n_missing} missing = {len(g_steps)} steps, and "
-       f"every ledger row is used exactly once")
+       f"{n_recorded} recorded + {n_missing} missing = {len(g_steps)} steps; and the "
+       f"{len(real)} ledger rows PARTITION as {len(p_used)} used exactly once + {len(p_merged)} merged in (an "
+       f"ancestor of HEAD off its first-parent chain: it prices no step of this walk) + {len(p_other)} unexplained"
+       + (f" {[k[:9] for k in p_other][:5]}" if p_other else ""))
+    if p_merged:
+        print(f"     merged-in rows (named, not counted): {', '.join(k[:9] for k in p_merged[:8])}"
+              + (" …" if len(p_merged) > 8 else ""))
+    # ⭐ D439 — BOTH WAYS, ON THE REAL HISTORY. A second parent of a first-parent merge that is not itself on the chain
+    # is the merged-in shape; HEAD (on the chain, starting no step) and a sha no clone holds are the unexplained shapes.
+    # A planted row carries no reading digests, so it slides nowhere and moves no step: `gap()`'s answer stands for it.
+    fp = kd.git("rev-list", "--first-parent", "HEAD").split()
+    fps = set(fp)
+    p2 = next((q for m in kd.git("rev-list", "--first-parent", "--merges", "HEAD").split()
+               for q in kd.git("rev-list", "--parents", "-n", "1", m).split()[2:] if q not in fps), None)
+    ok(p2 is not None, "CONTROL — HEAD's first-parent chain has a merge whose second parent is off the chain, so the "
+                       "merged-in plant below exists (a linear history would leave it nothing to test)")
+    if p2 is not None:
+        lp = dict(real)
+        lp[p2] = _row(p2, fp[0], {"M": 1.0}, source="gate")
+        u2, m2, o2 = ledger_partition(lp, g_steps, g_buckets, g_slid)
+        ok(p2 in m2 and not (set(o2) - set(p_other)) and len(u2) == len(p_used),
+           f"a row whose base is a merge's second parent ({p2[:9]}) is MERGED IN — named, never counted, and the "
+           f"used rows do not move", plant="merged-in row")
+        ok(n_recorded != len(lp),
+           "…and THAT row reddens the PRE-D439 rule (`n_recorded == len(ledger)`): the plant creates the condition "
+           "the old arm failed on, so the arm above is about it", plant="old rule (backwards)")
+    for k, what in ((fp[0], "HEAD itself (on the chain, starting no step)"),
+                    ("f" * 40, "a base no clone holds")):
+        lp = dict(real)
+        lp[k] = _row(k, fp[0], {"M": 1.0}, source="gate")
+        _u, m3, o3 = ledger_partition(lp, g_steps, g_buckets, g_slid)
+        ok(k in o3 and k not in m3, f"a row at {what} is UNEXPLAINED, so the partition reddens",
+           plant="unexplained row")
     # a ledger disjoint from the branch is a WRONG ledger, not an empty gap.
     try:
         gap({("f" * 40): _row("f" * 40, "e" * 40, {"M": 1.0})}, "HEAD")

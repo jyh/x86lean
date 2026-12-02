@@ -32096,3 +32096,41 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   63,092.**
 - ⇒ **D438 is COMPLETE: the string compares (212) and the gathers (278), 490 instructions, each refereed by silicon on both
   vendors and pinned in the kernel.**
+
+## D439 — STATUS-paris row 134: kernel_drift's PARTITION arm PARTITIONS THE LEDGER'S ROWS instead of counting them; a row merged in from another line of history is NAMED, every row of the walk is still used exactly once, and an unexplained row is still red
+
+### 1. THE DEFECT, MEASURED (12-02, CI kernel-delta step "Drift-gate arithmetic and ledger, driven red")
+- The arm read `n_recorded == len(ledger)`: every ledger row prices exactly one recorded step of HEAD's first-parent walk.
+  That holds on master and on a PR-shaped merge, and is **RED BY CONSTRUCTION** on a branch that merged master after a
+  landing: master's `source=gate` rows price MASTER's first-parent steps, which the branch reaches only through the merge's
+  second parent. Readings: 94 vs 96 at `98a37dc` and at the merge-base `d8b55ed`; 97 = 97 at master `daaaaa1` and at a
+  scratch merge with master first; **94 recorded vs 96 rows at the stack tip `e90c3b8`, the one failing arm of 119.**
+- Cost: the kernel-delta job's later steps (the delta among them) SKIP on every dispatch of the stack, so the stack's
+  delta was read only by a PR.
+
+### 2. THE RULE
+- `ledger_partition(ledger, steps, buckets, slid)` puts every row in exactly one class: **USED** (it records a step of
+  this walk: its own base's, or the one it slid onto, D372/D390), **MERGED-IN** (its base is an ancestor of HEAD that is
+  NOT on HEAD's first-parent chain), **UNEXPLAINED** (anything else). The arm requires `n_recorded == |used|`,
+  `|used| + |merged-in| == len(ledger)` and no unexplained row, and PRINTS the merged-in rows. A callable surface, so the
+  selftest drives it.
+- **At the stack tip: 94 used exactly once + 2 merged in (`9ef34fd4e`, `390b466ed`) + 0 unexplained.** The two are
+  master's landing rows that came in through `d8b55ed`'s second parent.
+
+### 3. BOTH WAYS, ON THE REAL HISTORY (`kernel_drift.py --selftest`, 124 arms, CLEAN)
+- **Control:** HEAD's first-parent chain has a merge whose second parent is off the chain (here `d8b55ed`), so the
+  merged-in plant exists. A planted row carries no reading digests, so it slides nowhere and `gap()`'s answer stands.
+- **Merged in:** a row at that second parent is MERGED-IN, named, and moves no used row. **Backwards:** the same ledger
+  reddens the pre-D439 rule, so the plant creates the condition the old arm failed on.
+- **Unexplained:** a row at HEAD itself (on the chain, starting no step) and a row at a sha no clone holds are each
+  UNEXPLAINED, and the partition reddens.
+- **A mutant without the off-chain clause** (`merged` if HEAD reaches the base at all): `--selftest` rc 1, exactly one
+  arm red, the HEAD-row plant. **The pre-D439 arm at this tip:** rc 1, exactly one arm red, the PARTITION arm (94 vs 96).
+
+### 4. WHAT IT DOES NOT SEE
+- A merged-in row is NAMED, never checked: the arm does not ask whether it prices its own line correctly (master's
+  selftest, where it is a USED row, does).
+- A row whose base is an ancestor through a second parent but was written for THIS walk by mistake would read as merged in.
+  No writer here produces one: `--record` keys a row on a first-parent base of the branch it runs on.
+- The rule is shared by every branch that runs this selftest, so it waits on a read by a seat that did not write it
+  (posted with this record).
