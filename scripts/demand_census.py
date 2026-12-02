@@ -1059,7 +1059,10 @@ def is_mem_form(ops):
     """⭐ STATUS 7c — True when an instruction's operands carry an ADDRESSING MODE: a parenthesised base/index
     (`(%rbx)`, `0x8(%rip)`) or a segment-relative address (`%fs:0x28`). That is the operand SHAPE `m` in this
     repository's coverage rows. It says nothing about whether memory is touched (`lea` names an address and reads
-    none); it classifies the FORM, which is what a credited figure claims."""
+    none); it classifies the FORM, which is what a credited figure claims.
+    ⭐ D435: the operands END at LLVM's annotation (` # …`). An FMA line carries `# xmm1 = (xmm1 * xmm3) + xmm2`, whose
+    parenthesis is not an addressing mode; read with it, every FMA register form was filed as a memory form."""
+    ops = ops.split("#", 1)[0]
     return "(" in ops or bool(SEGMENT_RE.search(ops))
 
 
@@ -2402,6 +2405,13 @@ def selftest():
         f"7c: differential memory-form = 3 (0x8(%rbx), %fs:0x28, lea's 0x10(%rip)); got {_cm}", "7c:diff")
     arm(is_mem_form("%fs:0x28, %rax") and not is_mem_form("%ecx, %eax") and is_mem_form("0x10(%rip), %rax"),
         "7c: is_mem_form reads a segment address and a base/disp as memory-form, two registers as not", "7c:rule")
+    # ⭐ D435: LLVM objdump ANNOTATES an FMA line (`# xmm1 = (xmm1 * xmm3) + xmm2`), and the annotation's parenthesis is not
+    # an addressing mode. Reading the operands WITH it filed every FMA register form as a memory form (glibc 1,501 of
+    # 1,501, where its operands give 850), found when D435's silicon_mem read +2,753 against a predicted +921.
+    arm(not is_mem_form("%xmm3, %xmm2, %xmm1 # xmm1 = (xmm1 * xmm3) + xmm2")
+        and is_mem_form("0x4f4b0(%rip), %xmm2, %xmm1 # xmm1 = (xmm1 * mem) + xmm2"),
+        "D435: an FMA register form's annotation `# … = (… * …) + …` is not memory-form; its memory form still is",
+        "D435:annot")
     # red arm: a rule that never sees memory-form must change the reading, or the arms above prove nothing
     _orig = is_mem_form
     try:

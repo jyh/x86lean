@@ -30632,8 +30632,19 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
     equivalent mutants, 0 rows each). One step lower is wrong, and the rows kill it (M6 50, M7 265). The draft's
     `mw+4` and `2mw+5` keep one bit of slack, `faddsub`'s own choice (`d > mw + 3`).
 - **Prediction 2: HELD**, on both sources, with the plant the only row reported.
-- **The kernel cost** (100 cells through `decide`, beside the same cells' `fmul` as the control) is queued on the fleet
-  lock; its reading follows.
+- **The kernel cost**, one file, one run, through the fleet route (yukon, ~09:1xZ, after a 30-minute lock wait). It is
+  measured on the IN-TREE `ffma`, because step (b) had moved the draft in by then, and the same 100 finite cells are
+  checked through `decide` beside the in-tree `fmul` on the cells' `(x, y, rc)` as the control:
+
+  | theorem (100 cells) | `decide` tactic | kernel type checking |
+  |---|---:|---:|
+  | control: `fmul` | 397 ms | 236 ms |
+  | `ffma` | 834 ms | 428 ms |
+
+  - **An `ffma` cell costs 1.8× a multiply cell in the kernel** (2.1× in the tactic), under §6's ceiling of 3×, so step
+    (b) is not re-priced.
+  - ⚠️ It is ONE pass, not D262's seven, and the absolute figures are not comparable with D262's (another Lean, another
+    route, `decide`'s kernel path). The ratio, read in one file in one run, is the reading.
 
 ### 9. STEP (c), SET AG (before the model)
 - **192 functions in `hwprobe/fma_ops.S`**, in D361's frame: YMM3 = DEST = operand 1, YMM1 = operand 2 (VEX.vvvv),
@@ -30725,3 +30736,50 @@ Value: 2,753 instructions, the largest representable family left, for one new ar
   - Its `--selftest` refuses a planted YMM3 bit, a dropped row and a lost marker. It also requires all 1,440 rows
     pinned, 576 of them scalar.
   - It is wired into `Tests.lean`, ci.yml and preflight.
+
+### 12. RESULT, STEP (b): THE MODEL, GREEN AT THE FIRST BUILD ON BOTH BUILDERS; the census, and a census defect it exposed
+- **CI first** (run 46847662143 at `d0b6045`, dispatched because the fleet lock was held by a tier-1 chain):
+  - "Build everything (model, native tier, tests, executables)" read SUCCESS, and so did the axiom allowlist over the
+    model library.
+  - Two steps were red, and each was read at its own error text:
+    - **build step 23** (the demand census) refused because `siliconTable` named 60 mnemonics that the un-regenerated
+      `docs/COVERAGE.md` lacked. That is expected at a build-pending commit, and this commit repairs it. The steps after
+      23 did not run, so the next run reads them.
+    - **kernel-delta step 8** (the drift-gate selftest): the arm "the 4 buckets PARTITION the unrecorded steps" fails.
+      It is INHERITED from the unlanded stack, not D435's, and was attributed by driving the same selftest at three
+      commits:
+
+      | commit | the arm |
+      |---|---|
+      | master `9b5bb4d` | ✔ 97 recorded + 421 missing = 518 |
+      | D434's tip `e67ca23` | ✘ 94 recorded + 569 missing = 663 |
+      | D435 `d0b6045` | ✘ 94 recorded + 572 missing = 666 (my three commits) |
+
+      The stack took `origin/master` in as a second parent (`9a03b4c`, `e8fe1bf`), so ledger rows recorded on master lie
+      off HEAD's first-parent chain. It clears with row 127's merge of master into the stack.
+- **The local build** (yukon, through the fleet route, after a 40-minute lock wait): **116 jobs, route rc 0, 0 tagged
+  errors in both orders.**
+  - `Tests.AnchorsFma` took 64 s for 192 decides over 1,440 rows, and `Tests.Coverage` 123 s (98 s at D434).
+  - `X86.Syntax:c.o` took 373 s, a C compile with no earlier reading recorded to compare it with; K1 is the reading of
+    record.
+- **Prediction 4: HELD.** The model reproduces every set AG row, and all 1,440 are pinned.
+- **`docs/COVERAGE.md`** gains exactly the 60 rows and loses none. README's processor-refereed count reads 305 and 216
+  (`v`-spelled), from the section, and its gate is CLEAN.
+- **Census (prediction 5).** Regenerated with `--debug`; the delta against `d0b6045`'s census:
+  - **silicon +2,753 EXACTLY** (glibc +1,501 · ffmpeg +1,248 · x264 +4). Covered and total are unchanged.
+  - The re-rank falls 2,753 exactly, to **67,218 = 4,126 + 63,092**, as predicted. The census model reads 510
+    mnemonics (450 + 60).
+  - ⚠️ **`silicon_mem` FIRST READ +2,753, NOT +921, AND THE CENSUS WAS WRONG.**
+    - LLVM objdump appends an annotation to every FMA line (`# xmm1 = (xmm1 * xmm3) + xmm2`). `is_mem_form` tested
+      the operand string WITH it, so the annotation's parenthesis filed every FMA register form as a memory form: glibc
+      1,501 of 1,501, where its operands give 850.
+    - It was invisible until now. No FMA mnemonic had a credited figure, and D434's forms carry no parenthesised
+      annotation.
+    - Repaired red-first: a selftest arm with an FMA register line read FAIL alone, and `is_mem_form` now ends the
+      operands at ` #`. The census selftest PASSes, and `census_redprobe` PASSes (control + 47 mutations).
+    - Regenerated: **`silicon_mem` and `silicon_mem_modelled` read +921 each** (glibc +850 · ffmpeg +71), prediction 5's
+      figure exactly, and NO other census figure moved. So no other credited mnemonic in the corpus had been mis-filed
+      by an annotation. **Prediction 5: HELD**, once the instrument was repaired.
+  - ⚠️ The selftest's summary still prints "273 arms" while 287 arm lines run. Its count is a hand-kept formula whose
+    own comment says inline arms are not counted. It is pre-existing and left as it is.
+- **Prediction 6 (kernel cost)** is K1's, queued on katmai behind D419-D434.

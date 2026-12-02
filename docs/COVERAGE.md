@@ -508,6 +508,66 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vaddpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 + src2, rounded under MXCSR.RC, LANE-OR flags · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2A ADDPD |
 | `vsubpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 - src2 · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2B SUBPD |
 | `vmulpd` | x,x,x · x,x,m — VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: per binary64 lane src1 × src2 · m128/m256 unaligned allowed · x86isa refuses it (D434) | T-exact | XED (trusted) | — | Vol. 2B MULPD |
+| `vfmadd132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD132PS |
+| `vfmadd132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD132PD |
+| `vfmadd132ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD132SS |
+| `vfmadd132sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD132SD |
+| `vfmadd213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD213PS |
+| `vfmadd213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD213PD |
+| `vfmadd213ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD213SS |
+| `vfmadd213sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD213SD |
+| `vfmadd231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD231PS |
+| `vfmadd231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD231PD |
+| `vfmadd231ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD231SS |
+| `vfmadd231sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADD231SD |
+| `vfmsub132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB132PS |
+| `vfmsub132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB132PD |
+| `vfmsub132ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB132SS |
+| `vfmsub132sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB132SD |
+| `vfmsub213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB213PS |
+| `vfmsub213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB213PD |
+| `vfmsub213ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB213SS |
+| `vfmsub213sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB213SD |
+| `vfmsub231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB231PS |
+| `vfmsub231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB231PD |
+| `vfmsub231ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB231SS |
+| `vfmsub231sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUB231SD |
+| `vfnmadd132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD132PS |
+| `vfnmadd132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD132PD |
+| `vfnmadd132ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD132SS |
+| `vfnmadd132sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD132SD |
+| `vfnmadd213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD213PS |
+| `vfnmadd213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD213PD |
+| `vfnmadd213ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD213SS |
+| `vfnmadd213sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD213SD |
+| `vfnmadd231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD231PS |
+| `vfnmadd231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD231PD |
+| `vfnmadd231ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD231SS |
+| `vfnmadd231sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMADD231SD |
+| `vfnmsub132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB132PS |
+| `vfnmsub132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB132PD |
+| `vfnmsub132ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB132SS |
+| `vfnmsub132sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB132SD |
+| `vfnmsub213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB213PS |
+| `vfnmsub213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB213PD |
+| `vfnmsub213ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB213SS |
+| `vfnmsub213sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB213SD |
+| `vfnmsub231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB231PS |
+| `vfnmsub231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB231PD |
+| `vfnmsub231ss` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB231SS |
+| `vfnmsub231sd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), low lane, dst 127:w kept · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFNMSUB231SD |
+| `vfmaddsub132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB132PS |
+| `vfmaddsub132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB132PD |
+| `vfmaddsub213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB213PS |
+| `vfmaddsub213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB213PD |
+| `vfmaddsub231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB231PS |
+| `vfmaddsub231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMADDSUB231PD |
+| `vfmsubadd132ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD132PS |
+| `vfmsubadd132pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD132PD |
+| `vfmsubadd213ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD213PS |
+| `vfmsubadd213pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD213PD |
+| `vfmsubadd231ps` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD231PS |
+| `vfmsubadd231pd` | x,x,x · x,x,m — FMA3, one rounding (SDM Vol. 1 Table 14-17), VEX.128 and VEX.256, LANE-OR flags · x86isa refuses it (D435) | T-exact | XED (trusted) | — | Vol. 2C VFMSUBADD231PD |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 
