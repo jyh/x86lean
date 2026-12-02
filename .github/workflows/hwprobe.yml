@@ -2419,6 +2419,57 @@ jobs:
           name: mmxmov-${{ matrix.os }}
           path: hwprobe/mmxmov*.out
 
+      # D437 set AK1: the integer half of the cheap residue's part B (22 functions: VZEROALL, MFENCE, VMOVHLPS/VMOVLHPS,
+      # EXTRACTPS/VEXTRACTPS at m32 and r32, PTEST and VPTEST, VPERMPD, VPSRAVD/VPSRLVD/VPSLLVD). x86isa REFUSES every one
+      # under both CR4 arms (D437 §1), so this job is their only referee. Its probe expects EVERY output (YMM1, YMM2, the
+      # flags, the buffer), since VZEROALL, PTEST and EXTRACTPS write what D361's probe holds unchanged.
+      - name: Residue rows (set AK1), derived twice (the rule; a byte-list textbook); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_resid_rows.py --selftest
+          python3 mk_resid_rows.py --reach
+          python3 mk_resid_rows.py > resid_rows.h
+          gcc -O1 -Wall -o resid_probe resid_probe.c resid_ops.S
+          for v in plant plant-op; do
+            python3 mk_resid_rows.py --$v > resid_rows_$v.h
+            sed "s/\"resid_rows.h\"/\"resid_rows_$v.h\"/" resid_probe.c > resid_probe_$v.c
+            gcc -O1 -Wall -o resid_probe_$v resid_probe_$v.c resid_ops.S
+          done
+
+      - name: Residue controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resid_probe_plant > resid_plant.out; echo "$?" > resid_plant.rc
+          ./resid_probe_plant-op > resid_plant-op.out; echo "$?" > resid_plant-op.rc
+          set -e
+          echo "resid plant rc=$(cat resid_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' resid_plant.out) (want 1)"
+          test "$(cat resid_plant.rc)" = 1
+          test "$(grep -c '^DIFF' resid_plant.out)" = 1
+          grep -q '^DIFF vpermpd256_1b_s0 ' resid_plant.out
+          tail -3 resid_plant-op.out
+          echo "resid plant-op rc=$(cat resid_plant-op.rc) (want 2)"
+          test "$(cat resid_plant-op.rc)" = 2
+
+      - name: Residue referee (set AK1)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resid_probe > resid.out; rc=$?
+          set -e
+          head -2 resid.out
+          grep -E '^DIFF|^REFUSED|NOT AS EXPECTED' resid.out || true
+          tail -1 resid.out
+          echo "resid probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Residue rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resid-${{ matrix.os }}
+          path: hwprobe/resid*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

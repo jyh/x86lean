@@ -603,6 +603,11 @@ SILICON_PATHS = (
     # x86isa gave no reading for, is classed at the model step). Registered WITH the census (D433 §10).
     ("mk_cvt_rows.py", "cvt_probe.c", "x_",
      r'^  \{"[^"]+", (x_(?:v\w+|cvtdq2p[sd]_[rm]|cvtt?ps2dq_[rm]|cvttpd2dq_[rm])), \{0x[0-9a-f]+ULL'),
+    # D437: set AK1, the cheap residue's integer half (`x_vzeroall`, `x_mfence`, `x_vmov{hl,lh}ps128_r`,
+    # `x_{,v}extractps_{m,r}_<imm8>`, `x_ptest128_r`, `x_vptest{128,256}_r`, `x_vpermpd256_<imm8>`,
+    # `x_vps{rav,rlv,llv}d{128,256}_r`); x86isa refuses every one under both CR4 arms (D437 §1). Its probe expects every
+    # output, so its rows carry more fields; they open as the paths above do. Registered WITH the census (D433 §10).
+    ("mk_resid_rows.py", "resid_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
