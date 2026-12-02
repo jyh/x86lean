@@ -31189,3 +31189,42 @@ The one new rule is the predicate table, three bits checked against two readings
   and every plant reds alone.
 - **Next: the model (F1-F5).** Then the anchors and the coverage rows; F6's census key, red first; the census
   (prediction 7); then part A (F7's reach census first).
+
+### 13. STEP (b), THE MODEL (F1-F5), build pending
+- **F1 (A):** `cmpHolds p r` and `cmpSignals p` on `p : BitVec 5` (`X86/Semantics.lean`), §2's structure in three bits;
+  one lane function `cmpLane` (the mask, and `preFlags` with the predicate's signalling) under every compare arm.
+  - The mnemonic's word is `cmpWords` in `X86/Syntax.lean`, between generated markers. `hwprobe/mk_cmp_anchors.py`
+    writes it from `mk_cmp_rows.WORD` (measured), and `--check` gates it byte for byte. ⚠️ I first wrote the block by
+    hand; the generator's output was byte-equal to it before any build, and the selftest reds a typed `nge` for `nge_uq`.
+- **F2 (A): Op +2** (`vcmp`, `vcmpm`; `sc dbl`, `p : BitVec 3`, zero-extended to the VEX field) **and VexOp +6**
+  (`vexcmp`, `vexcmp256`, `vexcmpm`, `vexcmpm256`, `vexcmps`, `vexcmpsm`). `cmpAll` is LANE-OR. `cmpLow` keeps bits
+  127:w of its first operand: the destination at legacy, SRC1 at VEX. Legacy packed m128 is aligned (#GP otherwise);
+  every other memory form is not.
+- **F3 (A): `CvtKind`** (seven members; `widens`, `narrows`), **`CvtKind.lane`** (each kind through the function its
+  scalar twin is refereed by), **`cvtpkAll`** (one 128-bit unit) and **`cvtpk256`** (VEX.256's geometry). **Op +2**
+  (`vcvtpk`, `vcvtpkm`) and **VexOp +4** (`vexcvtpk`, `vexcvtpk256`, `vexcvtpkm`, `vexcvtpkm256`).
+  - `cvtpkAll_pd2ps` (`rfl`): `.pd2ps` IS `vcvtpd2psAll`.
+  - `d436_vcvtpk_pd2ps_is_landed` and `d436_vcvtpkm_pd2ps_is_landed` (`Tests/AnchorsCvt.lean`): the legacy arms step
+    exactly as the landed `vcvtpd2ps` and `vcvtpd2psm`, the alignment fault included. No landed site is re-keyed.
+- **F4 (A): VexOp +5** (`vexcvtsi2`, `vexcvtsd2ss`, `vexcvtsd2ssm`, `vexcvtss2sd`, `vexcvtt2si`). Each computes through
+  its legacy lane function (`cvtsi2Low`, `vcvtsd2ssLow`, `vcvt2sdLow` with `cvtss2sdFlags`, `cvttLane` with
+  `cvttFlags`), with SRC1 in the destination's place, and writes through `setXmmVex128`.
+  - ⚠️ **F4's theorem as written is FALSE, so it is stated only where it holds.** F4 said "the VEX step equals the legacy
+    step on the state whose destination holds SRC1". At a refusal (`withSimd`'s #XM or DAZ/FTZ arm), `halt` returns
+    its pre-state, and the two pre-states differ at the destination. So the step-level twin is stated for
+    `vexcvtt2si` alone, which reads no SRC1 (`d436_vexcvtt2si_is_legacy`). The three merging forms share the legacy
+    lane function by construction, and set AI's rows pin all of them.
+- **F5 (A): Op +1** (`mmovx toMm m x`). MOVDQ2Q writes through `setMm`. MOVQ2DQ writes `setXmm` (YMM 255:128 kept),
+  then `mmxTouch`. `mmovx_touches_x87` (`X86/Theorems.lean`) states the transition for both directions.
+- **Totals: Op +5, VexOp +15, one 7-member inductive** (prediction 8's count). `isMemDestVector` takes all twenty in
+  the same commit.
+- **Three new anchor units, every row pinned:**
+  - `Tests/AnchorsCmp.lean` (448 theorems, 2,720 rows);
+  - `Tests/AnchorsCvt.lean` (53 theorems, 512 rows, RAX carried in and checked out);
+  - `Tests/AnchorsMmxMov.lean` (3 theorems, 28 rows). Its pre-state writes the MMX registers without the touch and
+    sets TOP to 7, so each row's "tag 0, TOP 0" is the model's transition.
+  - Each generator's `--check` and `--selftest` run in CI and in preflight. The selftests' plant first indexed fields
+    after a split on ", " that shifts when a row is not last in its list: cmp and cvt flipped MXCSR and RAX while
+    labelled YMM3. The plant now parses the tuple from its end, and the flipped field was checked by index.
+- **The build:** the local `saltbuild X86` is queued behind a P1 holder, so CI is dispatched as the first builder
+  (D435's precedent). The coverage rows, F6's key, the census and README follow the first green build.

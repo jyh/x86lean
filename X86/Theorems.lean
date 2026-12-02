@@ -878,6 +878,15 @@ theorem mmovqst_touches_x87 (ea : Ea) (m : MmReg) (h : Live s) (hl : ea.lock = f
     (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTop = 0 := by
   simp [step, h, hl, Cpu.mmxTouch, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐⭐ D436 F5 — MOVDQ2Q and MOVQ2DQ BOTH leave the tag word all-valid and TOP at 0: MOVDQ2Q writes an MMX register
+(`setMm`), MOVQ2DQ only READS one (`mmxTouch`).  Read on silicon from P7 on Intel and AMD (D436 §12: `movq2dq_j7` and
+`movdq2q_j7` RULE, the no-touch plant DIFF), so a refactor cannot drop the read-only direction's touch silently. -/
+theorem mmovx_touches_x87 (toMm : Bool) (m : MmReg) (x : XmmReg) (h : Live s) :
+    (step ⟨.mmovx toMm m x, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovx toMm m x, len⟩ s).mmx.fpTop = 0 := by
+  cases toMm <;>
+    simp [step, h, Cpu.setMm, Cpu.setXmm, Cpu.mmxTouch, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked,
+      Op.lockable]
+
 /-- ⭐⭐ D411 — `movntq` is `mmovqst`'s meaning, stated: the same machine after the step, whatever the state. The
 non-temporal hint has no architectural effect in this model, and this is what stops a refactor giving it one silently. -/
 theorem mmovntq_is_mmovqst (ea : Ea) (m : MmReg) :

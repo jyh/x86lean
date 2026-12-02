@@ -1360,6 +1360,11 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. | .vexcomism .. => false
       -- ⭐ D435, in the SAME COMMIT as the constructors: FMA writes a vector register; its memory forms READ.
       | .vexfma .. | .vexfma256 .. | .vexfmam .. | .vexfmam256 .. | .vexfmas .. | .vexfmasm .. => false
+      -- ⭐ D436, in the SAME COMMIT as the constructors: the compares and conversions write a vector register (VCVTT?2SI
+      -- a GPR); every memory operand is a SOURCE.
+      | .vexcmp .. | .vexcmp256 .. | .vexcmpm .. | .vexcmpm256 .. | .vexcmps .. | .vexcmpsm .. => false
+      | .vexcvtpk .. | .vexcvtpk256 .. | .vexcvtpkm .. | .vexcvtpkm256 .. => false
+      | .vexcvtsi2 .. | .vexcvtsd2ss .. | .vexcvtsd2ssm .. | .vexcvtss2sd .. | .vexcvtt2si .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
       | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
       -- D425: the 128-bit broadcasts READ memory and write a vector register.
@@ -1490,6 +1495,9 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vparith .. | .vparithm .. => false
     -- ⭐ D434, in the same commit as the constructor: legacy addsub writes an XMM register.
     | .vaddsub .. => false
+    -- ⭐ D436, in the same commit as the constructors: a compare or a packed conversion writes an XMM register, its memory
+    -- operand a SOURCE; MOVQ2DQ / MOVDQ2Q name no memory at all.
+    | .vcmp .. | .vcmpm .. | .vcvtpk .. | .vcvtpkm .. | .mmovx .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

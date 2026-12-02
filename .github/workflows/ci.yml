@@ -721,9 +721,17 @@ jobs:
           python3 hwprobe/mk_fma_rows.py --selftest
           python3 hwprobe/mk_fma_anchors.py --selftest
           python3 hwprobe/mk_fma_anchors.py --check
-          # D436: the compares (set AH, cmp); its anchors join at the model step.
+          # D436: the compares (set AH), the conversions (set AI) and the MMX<->XMM moves (set AJ), each its own unit;
+          # mk_cmp_anchors.py --check also gates X86/Syntax.lean's predicate words.
+          python3 hwprobe/mk_cmp_anchors.py --selftest
+          python3 hwprobe/mk_cmp_anchors.py --check
+          python3 hwprobe/mk_cvt_anchors.py --selftest
+          python3 hwprobe/mk_cvt_anchors.py --check
+          python3 hwprobe/mk_mmxmov_anchors.py --selftest
+          python3 hwprobe/mk_mmxmov_anchors.py --check
+          # D436: the compares' rows (set AH, cmp); its anchors are above.
           python3 hwprobe/mk_cmp_rows.py --selftest
-          # D436: the conversions (set AI, cvt); its anchors join at the model step.
+          # D436: the conversions' rows (set AI, cvt); its anchors are above.
           python3 hwprobe/mk_cvt_rows.py --selftest
           # D436 B4: the MMX<->XMM moves' values (set AJ, mmxmov).
           python3 hwprobe/mk_mmxmov_rows.py --selftest
