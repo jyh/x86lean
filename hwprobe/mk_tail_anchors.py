@@ -52,6 +52,29 @@ def round_op(fn, a):
 MODELLED.update({fn: round_op(fn, a) for fn, a, _bs in M.OPS if fn.startswith(("x_round", "x_vround"))})
 
 
+def b3_op(fn, a):
+    """(b3): the Lean op, DERIVED from the instruction's own text (mnemonic, imm8)."""
+    mn, imm = a.split()[0], M.imm_of((fn, a, ""))
+    if mn == "mpsadbw":
+        return ".mpsadbw 0x%02x .x3 .x2" % imm
+    if mn == "vmpsadbw":
+        return ".vex (.vexmpsadbw%s 0x%02x .x3 .x1 .x2)" % ("256" if "%ymm" in a else "", imm)
+    if mn == "phminposuw":
+        return ".phminposuw .x3 .x2"
+    if mn == "vphminposuw":
+        return ".vex (.vexphminposuw .x3 .x2)"
+    if mn in ("pblendvb", "blendvps"):
+        return ".vblendvx %s .x3 .x2" % (".b" if mn == "pblendvb" else ".ps")
+    if mn == "vpermilpd":
+        return ".vex (.vexpermilpdi 0x%02x .x3 .x2)" % imm
+    if mn == "xlatb":
+        return ".xlat"
+    return None
+
+
+MODELLED.update({fn: b3_op(fn, a) for fn, a, _bs in M.OPS if b3_op(fn, a)})
+
+
 def pending():
     return [op[0] for op in M.OPS if op[0] not in MODELLED]
 
@@ -75,7 +98,8 @@ def block():
                   "  ([  -- all %d of hwprobe's %s rows · x86isa refuses %s" % (len(rows), fn, a.split()[0])]
         for i, (nm, _op, y1, y2, y3, f, mx, rax, mem, off, w3, wrax, mxo) in enumerate(rows):
             sep = "," if i + 1 < len(rows) else ""
-            span = range(off // 8, off // 8 + 1) if fn == "x_xlatb" else range(0)
+            # XLATB reads ONE byte, at off + AL: the qword holding it is the row's whole memory
+            span = [(off + (rax & 0xFF)) // 8] if fn == "x_xlatb" else []
             qs = "[" + ", ".join("(%d, %s)" % (j, hx((mem >> (64 * j)) & M.M64, 16)) for j in span) + "]"
             lines.append("    (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)%s  -- %s" % (
                 hx(y1, 64), hx(y2, 64), hx(y3, 64), hx(f, 3), hx(mx, 4), hx(rax, 16), qs, hx(off, 2), hx(w3, 64),

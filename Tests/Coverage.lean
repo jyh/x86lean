@@ -375,7 +375,12 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vround true false 9 .x3 .x2).mnemonic, (Op.vround false false 9 .x3 .x2).mnemonic,
       (Op.vround true true 0 .x3 .x2).mnemonic, (Op.vex (.vexrounds true 9 .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexrounds false 9 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexround256 true 0 .x3 .x2)).mnemonic,
-      (Op.vex (.vexround256 false 0 .x3 .x2)).mnemonic]
+      (Op.vex (.vexround256 false 0 .x3 .x2)).mnemonic,
+      -- D441 (b3): in the table's order.
+      (Op.mpsadbw 0 .x3 .x2).mnemonic, (Op.vex (.vexmpsadbw 0 .x3 .x1 .x2)).mnemonic,
+      (Op.phminposuw .x3 .x2).mnemonic, (Op.vex (.vexphminposuw .x3 .x2)).mnemonic,
+      (Op.vblendvx .b .x3 .x2).mnemonic, (Op.vblendvx .ps .x3 .x2).mnemonic,
+      (Op.vex (.vexpermilpdi 1 .x3 .x2)).mnemonic, Op.xlat.mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1505,6 +1510,7 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vgather .. | .vgather256 .. => false
       -- ⭐ D441, in the same commit as the constructors: ROUND* writes a register.
       | .vexrounds .. | .vexround256 .. => false
+      | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1622,6 +1628,7 @@ def isMemDestVector (v : Vec) : Bool :=
     | .pcmpstr .. | .pcmpstrm .. => false
     -- ⭐ D441, in the same commit as the constructor: ROUND* writes a register.
     | .vround .. => false
+    | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

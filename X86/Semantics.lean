@@ -1409,6 +1409,32 @@ def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVe
     let r := roundLane dbl mode ((x >>> (w * j)).setWidth 64)
     (acc.1 ||| (((r.1.setWidth w).setWidth 128) <<< (w * j)), acc.2 ||| r.2)) (0, 0)
 
+/-- ⭐ D441 — MPSADBW on 128 bits (SDM Vol. 2B): `sel` is imm8[2:0] (VEX.256's high lane passes imm8[5:3]); word i (0..7)
+is Σ_{k<4} |a[o + i + k] − b[4·blk + k]| over unsigned bytes, o = 4·sel[2], blk = sel[1:0]. Moved VERBATIM from step (a)'s
+draft (D441 §6). -/
+def mpsadbwLane (sel : Nat) (a b : BitVec 128) : BitVec 128 :=
+  let byte (x : BitVec 128) (i : Nat) : Nat := ((x >>> (8 * i)).setWidth 8).toNat
+  let o := 4 * (sel / 4 % 2)
+  let blk := 4 * (sel % 4)
+  (List.range 8).foldl (fun acc i =>
+    let sad := (List.range 4).foldl (fun t k =>
+      let p := byte a (o + i + k)
+      let q := byte b (blk + k)
+      t + (if p ≥ q then p - q else q - p)) 0
+    acc ||| (BitVec.ofNat 128 sad <<< (16 * i))) 0
+
+/-- ⭐ D441 — PHMINPOSUW (SDM Vol. 2B): bits 15:0 the minimum unsigned word of `x`, bits 18:16 its LOWEST index, the rest 0.
+Moved VERBATIM from step (a)'s draft (D441 §6). -/
+def phminposuwRule (x : BitVec 128) : BitVec 128 :=
+  let wd (i : Nat) : Nat := ((x >>> (16 * i)).setWidth 16).toNat
+  let best := (List.range 8).foldl (fun (b : Nat × Nat) i => if wd i < b.1 then (wd i, i) else b) (wd 0, 0)
+  BitVec.ofNat 128 (best.1 + best.2 * 65536)
+
+/-- ⭐ D441 — VPERMILPD with an imm8 (VEX.128): qword i := `x`'s qword imm8[i]. -/
+def permilpdImm (imm : BitVec 8) (x : BitVec 128) : BitVec 128 :=
+  let q (i : Nat) : BitVec 128 := ((x >>> (64 * (if imm.getLsbD i then 1 else 0))).setWidth 64).setWidth 128
+  q 0 ||| (q 1 <<< 64)
+
 /-- D441 — the low lane of `src` rounded, bits 127:w from `up` (the legacy destination, or VEX's SRC1). -/
 def roundScalar (dbl : Bool) (mode : Nat) (up src : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -1783,6 +1809,14 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let lo := roundPacked dbl mode (s.getXmm src)
       let hi := roundPacked dbl mode (s.getYmmHi src)
       s.withSimd (roundFlags imm (lo.2 ||| hi.2)) fun s => (s.setYmm dst lo.1 hi.1).setRip nr
+  -- ⭐⭐ D441 (b3) — VMPSADBW (VEX.256's high lane at imm8[5:3]), VPHMINPOSUW, VPERMILPD imm8.
+  | .vexmpsadbw imm dst src1 src =>
+      (s.setXmmVex128 dst (mpsadbwLane (imm.toNat % 8) (s.getXmm src1) (s.getXmm src))).setRip nr
+  | .vexmpsadbw256 imm dst src1 src =>
+      (s.setYmm dst (mpsadbwLane (imm.toNat % 8) (s.getXmm src1) (s.getXmm src))
+                    (mpsadbwLane (imm.toNat / 8 % 8) (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
+  | .vexphminposuw dst src => (s.setXmmVex128 dst (phminposuwRule (s.getXmm src))).setRip nr
+  | .vexpermilpdi imm dst src => (s.setXmmVex128 dst (permilpdImm imm (s.getXmm src))).setRip nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
@@ -2747,6 +2781,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       let mode := roundMode imm s.mxcsr
       let p := if packed then roundPacked dbl mode (s.getXmm src) else roundScalar dbl mode (s.getXmm dst) (s.getXmm src)
       s.withSimd (roundFlags imm p.2) fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐⭐ D441 (b3) — MPSADBW, PHMINPOSUW, the legacy blends (XMM0 the mask), XLATB; `setXmm` keeps YMM 255:128.
+  | .mpsadbw imm dst src => (s.setXmm dst (mpsadbwLane (imm.toNat % 8) (s.getXmm dst) (s.getXmm src))).setRip nr
+  | .phminposuw dst src => (s.setXmm dst (phminposuwRule (s.getXmm src))).setRip nr
+  | .vblendvx k dst src => (s.setXmm dst (vblendvApply k (s.getXmm dst) (s.getXmm src) (s.getXmm .x0))).setRip nr
+  | .xlat => (s.setReg .b .rax (s.readMem .b (s.getReg .q .rbx + (s.getReg .q .rax &&& 0xff)))).setRip nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs

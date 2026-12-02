@@ -2584,6 +2584,23 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDPD" }
   , { mnemonic := "vroundps", shapes := "y,y,i", note := "VEX.256: all eight binary32 lanes rounded as roundss, the flags OR over both halves · register form only · x86isa refuses it (D441)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDPS" }
+  -- ⭐⭐ D441 (b3) — the rest of D440's class (5) that set AN referees.
+  , { mnemonic := "mpsadbw", shapes := "x,x,i", note := "legacy SSE4.1: eight word sums of absolute byte differences, DEST's sliding window at 4·imm8[2] against SRC's block imm8[1:0]; YMM 255:128 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MPSADBW" }
+  , { mnemonic := "vmpsadbw", shapes := "x,x,x,i · y,y,y,i", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 (the high lane at imm8[5:3]): as mpsadbw with SRC1 for DEST · register forms only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MPSADBW" }
+  , { mnemonic := "phminposuw", shapes := "x,x", note := "legacy SSE4.1: bits 15:0 the minimum unsigned word, 18:16 its lowest index, 127:19 zero; YMM 255:128 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHMINPOSUW" }
+  , { mnemonic := "vphminposuw", shapes := "x,x", note := "VEX.128: as phminposuw, YMM 255:128 zeroed · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHMINPOSUW" }
+  , { mnemonic := "pblendvb", shapes := "x,x,<xmm0>", note := "legacy SSE4.1: byte i := XMM0's byte i has its top bit set ? SRC : DEST; YMM 255:128 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDVB" }
+  , { mnemonic := "blendvps", shapes := "x,x,<xmm0>", note := "legacy SSE4.1: as pblendvb per dword · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B BLENDVPS" }
+  , { mnemonic := "vpermilpd", shapes := "x,x,i", note := "VEX.128, the IMMEDIATE form: qword i := SRC's qword imm8[i], YMM 255:128 zeroed · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMILPD" }
+  , { mnemonic := "xlatb", shapes := "—", note := "AL := the byte at RBX + zero-extended AL; RAX 63:8 and the flags kept · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B XLAT/XLATB" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

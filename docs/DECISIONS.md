@@ -32383,3 +32383,23 @@ form per demanded (mnemonic, shape, imm8 class):
   63,092.**
 - **Next, (b3):** MPSADBW (Op +1; VexOp +2 with VEX.256's high lane at imm8[5:3]), PHMINPOSUW (Op +1, VexOp +1), the legacy
   blends (Op +1, XMM0 the mask), VPERMILPD imm8 (VexOp +1), XLATB (Op +1): 14 functions, 336 rows, census +36.
+
+### 12. SUB-BATCH (b3): THE REST OF SET AN — GREEN AT THE FIRST BUILD, ALL 888 PINS HOLD; SET AN COMPLETE, the census HELD EXACTLY
+- **As built:** `Op.mpsadbw (imm) (dst src)`, `Op.phminposuw (dst src)`, `Op.vblendvx (k) (dst src)` (the legacy blends, XMM0
+  the mask, the VEX rule `vblendvApply`; `VBlendvKind.legacyMnemonic`), `Op.xlat` (AL := the byte at RBX + zero-extended AL;
+  its address is not an `Ea`); `VexOp.vexmpsadbw`, `vexmpsadbw256` (the high lane at imm8[5:3]), `vexphminposuw`,
+  `vexpermilpdi` (qword i := `src`'s qword imm8[i]). **Op +4, VexOp +4.** `mpsadbwLane` and `phminposuwRule` moved VERBATIM
+  from step (a)'s draft. Each pin's Lean op is derived from its instruction text, never typed.
+- **The pins:** `Tests/AnchorsTail.lean`, **37 theorems over all 888 set-AN rows; PENDING 0.** XLATB's pre-state holds the
+  one qword its table byte lies in.
+- **The build** (yukon): `X86` EXIT=0, then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`,
+  124 jobs: every pin holds at the first build.** `Tests.AnchorsTail` is a new metered unit, unregistered (K1, desk AJX).
+- `siliconTable` +8 (`mpsadbw`, `vmpsadbw` (its note names VEX.256), `phminposuw`, `vphminposuw`, `pblendvb`, `blendvps`,
+  `vpermilpd`, `xlatb`, the census mapping `xlatb` to itself, read before the row) and `silicon_rows_name_ast_mnemonics` +8;
+  the census selftest names none (the control found twice). COVERAGE regenerated; README 492 → **500**, `v`-spelled 387 →
+  **390**; every gate CLEAN.
+- **The census, (b3)'s share: HELD EXACTLY.** silicon **+36** (x264 26 · ffmpeg 6 · glibc 3 · dav1d 1), covered +0, total +0.
+  **The re-rank: 64,996 → 64,960 = 1,868 + 63,092.** Over (b1)-(b3): silicon +94 = D441 prediction 5's silicon half.
+- **Left in D441: (b4), the DIFFERENTIAL half (4):** `sqrtps` 2 (the AST's `vsqrtps`, no row, no vector), `sqrtpd` 1 (a new
+  constructor), `vpcmpeqq` at ymm 1 (a new `cmpeqq` kind): vectors, roster rows, the ACL2 differential record, the census
+  (covered +3, `vpcmpeqq` in its class at ymm); then the re-rank reaches D441's 64,956 = 1,864 + 63,092.

@@ -889,6 +889,10 @@ def VBlendvKind.bits : VBlendvKind → Nat
 def VBlendvKind.mnemonic : VBlendvKind → String
   | .b => "vpblendvb" | .ps => "vblendvps" | .pd => "vblendvpd"
 
+/-- ⭐ D441 (b3): the legacy spelling (XMM0 the implicit mask, `Op.vblendvx`). -/
+def VBlendvKind.legacyMnemonic : VBlendvKind → String
+  | .b => "pblendvb" | .ps => "blendvps" | .pd => "blendvpd"
+
 /-- The legacy spelling, `pmovzxbw` … `pmovsxdq`; a VEX form prefixes `v`. -/
 def PmovKind.mnemonic (sx : Bool) (k : PmovKind) : String :=
   "pmov" ++ (if sx then "sx" else "zx") ++
@@ -1862,6 +1866,13 @@ inductive VexOp where
   The flags LANE-OR over both halves. The corpus reads these shapes alone (D441 §0). Set AN referees them. -/
   | vexrounds (dbl : Bool) (imm : BitVec 8) (dst src1 src : XmmReg)
   | vexround256 (dbl : Bool) (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — VMPSADBW (VEX.128 at imm8[2:0], YMM 255:128 zeroed; VEX.256 the high lane at imm8[5:3]),
+  VPHMINPOSUW (VEX.128), VPERMILPD `xmm1, xmm2, imm8` (VEX.128.66.0F3A 05: qword i := `src`'s qword imm8[i]). Set AN
+  referees them. -/
+  | vexmpsadbw (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexmpsadbw256 (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexphminposuw (dst src : XmmReg)
+  | vexpermilpdi (imm : BitVec 8) (dst src : XmmReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1940,6 +1951,7 @@ def VexOp.operands : VexOp → List Operand
   -- D438: a VSIB address is not an `Ea`, so it names no `Operand` (no segment, no lock: `VEa`'s reason).
   | .vgather .. | .vgather256 .. => []
   | .vexrounds .. | .vexround256 .. => []
+  | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => []
   | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1994,6 +2006,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexshiftv .. | .vexshiftv256 .. => false
   | .vgather .. | .vgather256 .. => false
   | .vexrounds .. | .vexround256 .. => false
+  | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
 
 /-- V5 (D343) — `Op.mnemonic` over the nested VEX forms: V3's and V4's arms, verbatim.
 V3: every VEX.128 twin is its legacy spelling with a `v` in front. -/
@@ -2068,6 +2081,9 @@ def VexOp.mnemonic : VexOp → String
   -- D441: `v` + the legacy spelling.
   | .vexrounds dbl .. => "vrounds" ++ (if dbl then "d" else "s")
   | .vexround256 dbl .. => "vroundp" ++ (if dbl then "d" else "s")
+  | .vexmpsadbw .. | .vexmpsadbw256 .. => "vmpsadbw"
+  | .vexphminposuw .. => "vphminposuw"
+  | .vexpermilpdi .. => "vpermilpd"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
   | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
   | .vexextr ps sz .. =>
@@ -2892,6 +2908,18 @@ inductive Op where
   imm8[1:0] or, at imm8[2] = 1, MXCSR.RC; IE for an SNaN, PE when inexact unless imm8[3]. A scalar form keeps bits 127:w of
   `dst`; every form keeps YMM 255:128. Set AN referees it (x86isa refuses every form, D441 §1). -/
   | vround (dbl packed : Bool) (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — MPSADBW `xmm1, xmm2, imm8` (66 0F 3A 42 /r ib, mod = 11): `mpsadbwLane` (step (a)'s draft) of `dst`
+  and `src` at imm8[2:0]; YMM 255:128 kept. Set AN referees it. -/
+  | mpsadbw (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — PHMINPOSUW `xmm1, xmm2` (66 0F 38 41 /r, mod = 11): `phminposuwRule` (step (a)'s draft) of `src`; YMM
+  255:128 kept. Set AN referees it. -/
+  | phminposuw (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — PBLENDVB / BLENDVPS / BLENDVPD `xmm1, xmm2, <XMM0>` (66 0F 38 10 / 14 / 15 /r, mod = 11): the VEX
+  rule `vblendvApply` with `dst` as SRC1 and XMM0 the mask; YMM 255:128 kept. Set AN referees the corpus's two. -/
+  | vblendvx (k : VBlendvKind) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — XLATB (D7): AL := the byte at RBX + zero-extended AL (DS, base 0 in 64-bit mode); RAX 63:8 and the
+  flags kept. Its address is not an `Ea` (AL is no index register), so it names no `Operand`. Set AN referees it. -/
+  | xlat
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
   shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
@@ -3564,6 +3592,7 @@ def opOperands : Op → List Operand
   | .pcmpstrm _ _ _ ea => [.mem ea]
   -- D441: ROUND* at a register source names no memory.
   | .vround .. => []
+  | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => []
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
@@ -3771,6 +3800,7 @@ def Op.anyLocked : Op → Bool
   | .pcmpstr .. => false
   | .pcmpstrm _ _ _ ea => ea.lock
   | .vround .. => false
+  | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
@@ -4050,6 +4080,10 @@ def Op.mnemonic : Op → String
   | .ptest .. => "ptest"
   | .pcmpstr k .. | .pcmpstrm k .. => k.mnemonic
   | .vround dbl packed .. => "round" ++ (if packed then "p" else "s") ++ (if dbl then "d" else "s")
+  | .mpsadbw .. => "mpsadbw"
+  | .phminposuw .. => "phminposuw"
+  | .vblendvx k .. => k.legacyMnemonic
+  | .xlat => "xlatb"
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"
