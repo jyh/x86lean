@@ -782,6 +782,16 @@ CLAIMS_NO_ROW = {
     "movupd_load_m": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "movupd_load_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "movupd_store_m": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    # ⭐ D432 part A: LDMXCSR and STMXCSR.  ENDBR64's and ADX's reason, measured the same way and per member: K's tree
+    # at the commit `p1/roster.tsv` is generated from has NO ldmxcsr or stmxcsr rule — `grep -rliE 'ldmxcsr|stmxcsr'
+    # semantics` returns 0 files, against `movmskps`'s 7 (2026-12-01; K names them only in tests/ and docs/) — so the
+    # roster has no row to claim, by derivation.  Neither takes an xmm operand (m32 only), so the SIMD reason above
+    # would be FALSE of them.  The four entries landed with D432's model (`4713fd5`) owing exactly this, and the gate
+    # read red at the stack tip until they did (D433 §10).  Two-way, as ADX.
+    "ldmxcsr_m":  "MXCSR: K's tree has no ldmxcsr/stmxcsr rule, so the P1 roster derived from it has no row",
+    "ldmxcsr_m4": "MXCSR: K's tree has no ldmxcsr/stmxcsr rule, so the P1 roster derived from it has no row",
+    "stmxcsr_m":  "MXCSR: K's tree has no ldmxcsr/stmxcsr rule, so the P1 roster derived from it has no row",
+    "stmxcsr_m4": "MXCSR: K's tree has no ldmxcsr/stmxcsr rule, so the P1 roster derived from it has no row",
 }
 
 SIB_BASE_EXEMPT = set(CLAIMS_NO_ROW)
