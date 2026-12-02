@@ -49,7 +49,7 @@ def instr(mn, L, shape, imm, bs):
     """The Lean instruction vexsilv_ops.S executes; its length the declared bytes'."""
     n = len(bytearray.fromhex(bs))
     if mn == "vpermq":
-        op = (".vexpermq .x3 .x2 0x%02x" % imm if shape == "r" else ".vexpermqm .x3 %s 0x%02x" % (EA, imm))
+        op = (".vexpermq false .x3 .x2 0x%02x" % imm if shape == "r" else ".vexpermqm .x3 %s 0x%02x" % (EA, imm))
     else:
         if shape != "r":
             raise SystemExit("mk_vexsilv_anchors: %s has no memory form in the model (D424 fork 2 (A))" % mn)

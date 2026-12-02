@@ -79,7 +79,7 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D336 (V1b): PSHUFB, PALIGNR, and PINSR/PEXTR at each width (one row per mnemonic).
       (Op.vshufb .x0 .x1).mnemonic, (Op.valignr .x0 .x1 0).mnemonic,
       (Op.vinsr .d .x0 (.reg .rcx) 0).mnemonic, (Op.vinsr .q .x0 (.reg .rcx) 0).mnemonic,
-      (Op.vextr .d (.reg .rax) .x1 0).mnemonic, (Op.vextr .q (.reg .rax) .x1 0).mnemonic,
+      (Op.vextr false .d (.reg .rax) .x1 0).mnemonic, (Op.vextr false .q (.reg .rax) .x1 0).mnemonic,
       -- D335 (V1a): one `VBinKind` kind per row, on `Op.vbin`.
       (Op.vbin .maddwd .x0 .x1).mnemonic, (Op.vbin .maddubsw .x0 .x1).mnemonic,
       (Op.vbin .mullw .x0 .x1).mnemonic, (Op.vbin .mulhrsw .x0 .x1).mnemonic,
@@ -167,11 +167,11 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexbin .signd .x3 .x1 .x2)).mnemonic,
       -- D415: part D, the legacy narrow widths, then the VEX.128 twins at all four widths, one row per mnemonic.
       (Op.vinsr .b .x0 (.reg .rcx) 0).mnemonic, (Op.vinsr .w .x0 (.reg .rcx) 0).mnemonic,
-      (Op.vextr .b (.reg .rax) .x1 0).mnemonic, (Op.vextr .w (.reg .rax) .x1 0).mnemonic,
+      (Op.vextr false .b (.reg .rax) .x1 0).mnemonic, (Op.vextr false .w (.reg .rax) .x1 0).mnemonic,
       (Op.vex (.vexinsr .b .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .w .x3 .x2 (.reg .rax) 0)).mnemonic,
       (Op.vex (.vexinsr .d .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .q .x3 .x2 (.reg .rax) 0)).mnemonic,
-      (Op.vex (.vexextr .b (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .w (.reg .rax) .x1 0)).mnemonic,
-      (Op.vex (.vexextr .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr .q (.reg .rax) .x1 0)).mnemonic,
+      (Op.vex (.vexextr false .b (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr false .w (.reg .rax) .x1 0)).mnemonic,
+      (Op.vex (.vexextr false .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr false .q (.reg .rax) .x1 0)).mnemonic,
       -- D419: D409's five at xmm, one row per mnemonic.
       (Op.vbin .addsb .x0 .x1).mnemonic, (Op.vbin .addusb .x0 .x1).mnemonic, (Op.vbin .addusw .x0 .x1).mnemonic,
       (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic,
@@ -190,7 +190,7 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexshuf .d .x3 .x2 0)).mnemonic, (Op.vex (.vexshuf .lw .x3 .x2 0)).mnemonic,
       (Op.vex (.vexshuf .hw .x3 .x2 0)).mnemonic,
       -- D424: vpermq and the two immediate blends, one row per mnemonic.
-      (Op.vex (.vexpermq .x3 .x2 0)).mnemonic, (Op.vex (.vexblend .d .x3 .x1 .x2 0)).mnemonic,
+      (Op.vex (.vexpermq false .x3 .x2 0)).mnemonic, (Op.vex (.vexblend .d .x3 .x1 .x2 0)).mnemonic,
       (Op.vex (.vexblend .w .x3 .x1 .x2 0)).mnemonic,
       -- D425: the broadcasts, one row per mnemonic (`vexbcast` widened by `Size`; the two 128-bit spellings by `fp`).
       (Op.vex (.vexbcast false .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast false .w .x3 .x2)).mnemonic,
@@ -1463,8 +1463,12 @@ def isMemDestVector (v : Vec) : Bool :=
       -- ⭐ D415, in the SAME COMMIT as the constructors: vpinsr writes an XMM register (its memory operand is a SOURCE);
       -- vpextr to memory is a memory destination, to a GPR not.
       | .vexinsr .. => false
-      | .vexextr _ (.mem _) _ _ => true
+      | .vexextr _ _ (.mem _) _ _ => true
       | .vexextr .. => false
+      -- ⭐ D437, in the SAME COMMIT as the constructors: VZEROALL, VHADDPS, VMOVHLPS/VMOVLHPS, VPTEST and the variable
+      -- shifts are register-only (or operand-less), so none is a memory destination.
+      | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
+      | .vexshiftv .. | .vexshiftv256 .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1576,6 +1580,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- ⭐ D436, in the same commit as the constructors: a compare or a packed conversion writes an XMM register, its memory
     -- operand a SOURCE; MOVQ2DQ / MOVDQ2Q name no memory at all.
     | .vcmp .. | .vcmpm .. | .vcvtpk .. | .vcvtpkm .. | .mmovx .. => false
+    -- ⭐ D437, in the same commit as the constructors: the fences, HADDPS and PTEST name no memory.
+    | .hintop .. | .vhaddps .. | .ptest .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

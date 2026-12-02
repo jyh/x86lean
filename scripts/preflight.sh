@@ -169,6 +169,11 @@ if python3 hwprobe/mk_cvt_anchors.py --check >/dev/null 2>&1; then printf "  ok 
 else printf "  ⛔ FAIL hwprobe/mk_cvt_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_mmxmov_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxmov_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mmxmov_anchors --check\n"; rc=1; fi
+# D437: sets AK1 and AK2's pins, each its own unit.
+if python3 hwprobe/mk_resid_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resid_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resid_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_resfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resfp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resfp_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).

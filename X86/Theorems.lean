@@ -2428,7 +2428,7 @@ end W1c
 by `hwprobe/` and pinned in `Tests/AnchorsShuf.lean`; these theorems state the frame
 and the rules' edge cases as equations. -/
 section V1b
-variable {sz : Size} {len : Nat} {s : Cpu}
+variable {sz : Size} {len : Nat} {s : Cpu} {ps : Bool}
 
 /-- PSHUFB between registers: the destination's ORIGINAL value shuffled by the
 source's control bytes; no flag, no oracle bit, no GPR written. -/
@@ -2493,7 +2493,7 @@ theorem vlaneSel_q (imm : BitVec 8) : vlaneSel .q imm = imm.toNat % 2 := rfl
 `.d` it zero-extends, by `setReg`), nothing else written. -/
 theorem step_vextr (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
     (hsz : sz = .d ∨ sz = .q) :
-    step ⟨.vextr sz (.reg r) x imm, len⟩ s =
+    step ⟨.vextr ps sz (.reg r) x imm, len⟩ s =
       (s.setReg sz r (vextrApply sz (s.getXmm x) imm)).setRip (s.rip + BitVec.ofNat 64 len) := by
   rcases hsz with rfl | rfl <;>
     simp [step, h, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm, Cpu.writeOperand]
@@ -2502,7 +2502,7 @@ theorem step_vextr (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
 written at the operand's address at width `sz`, and nothing else is written. -/
 theorem step_vextr_mem (h : Live s) (ea : Ea) (x : XmmReg) (imm : BitVec 8)
     (hl : ea.lock = false) (hsz : sz = .d ∨ sz = .q) :
-    step ⟨.vextr sz (.mem ea) x imm, len⟩ s =
+    step ⟨.vextr ps sz (.mem ea) x imm, len⟩ s =
       (s.writeMem sz (ea.addr s (s.rip + BitVec.ofNat 64 len)) (vextrApply sz (s.getXmm x) imm)).setRip
         (s.rip + BitVec.ofNat 64 len) := by
   rcases hsz with rfl | rfl <;>
@@ -2511,7 +2511,7 @@ theorem step_vextr_mem (h : Live s) (ea : Ea) (x : XmmReg) (imm : BitVec 8)
 /-- ⛔ NO FLAG: PSHUFB, PALIGNR, PINSR* and PEXTR* leave RFLAGS as they found it. -/
 theorem step_vextr_flags (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
     (hsz : sz = .d ∨ sz = .q) :
-    (step ⟨.vextr sz (.reg r) x imm, len⟩ s).flags = s.flags := by
+    (step ⟨.vextr ps sz (.reg r) x imm, len⟩ s).flags = s.flags := by
   rw [step_vextr h r x imm hsz]; simp
 
 /-- ⭐ D415 — PEXTRB/PEXTRW TO A REGISTER ZERO-EXTEND: the lane is written at 32 bits, so the GPR's bits above it are
@@ -2519,7 +2519,7 @@ zeroed, never kept as an 8- or 16-bit GPR write would keep them (SDM Vol. 2B: "t
 zeroed"). It REPLACES D336's `step_vextr_narrow_refuses`, which stated that these widths refuse. -/
 theorem step_vextr_narrow_zero_extends (r : GPR) (x : XmmReg) (imm : BitVec 8) (h : Live s)
     (hsz : sz = .b ∨ sz = .w) :
-    step ⟨.vextr sz (.reg r) x imm, len⟩ s =
+    step ⟨.vextr ps sz (.reg r) x imm, len⟩ s =
       (s.setReg .d r (vextrApply sz (s.getXmm x) imm)).setRip (s.rip + BitVec.ofNat 64 len) := by
   rcases hsz with rfl | rfl <;>
     simp [step, h, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm]
@@ -2654,7 +2654,8 @@ theorem d423_shufb_not_minmax : VBinKind.shufb.isMinMax = false := by decide
 
 theorem vexbin_shufb_is_vexshufb (d s1 s2 : XmmReg) (h : Live s) :
     step ⟨.vex (.vexbin .shufb d s1 s2), len⟩ s = step ⟨.vex (.vexshufb d s1 s2), len⟩ s := by
-  simp [step, h, VBinKind.vexTaken, VBinKind.vexSilTaken, vbinApply]
+  -- D437 F4: `vexbin` now tests `isMinMax` before choosing `withSimd`, so the kind's answer is named here.
+  simp [step, h, VBinKind.vexTaken, VBinKind.vexSilTaken, vbinApply, d423_shufb_not_minmax]
 
 theorem vexbinm_shufb_is_vexshufbm (d s1 : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false) :
     step ⟨.vex (.vexbinm .shufb d s1 ea), len⟩ s = step ⟨.vex (.vexshufbm d s1 ea), len⟩ s := by

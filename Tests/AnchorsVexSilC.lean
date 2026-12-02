@@ -74,7 +74,8 @@ theorem v8c_frame_binm (k : VBinKind) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s :
 theorem v8c_frame_binm256 (k : VBinKind) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
     (step ⟨.vex (.vexbinm256 k d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
-  split <;> simp_all [Cpu.halt, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked] <;> split <;> simp
+  -- D437 F4: the arm gained VMINPS/VMINPD's m256 branch through `withSimd`, so set E's frame recipe (`v10_frame_parithm256`).
+  split <;> simp_all [Cpu.halt, Cpu.withSimd, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked, apply_ite Cpu.mem]
 
 theorem v8c_frame_bcastdm (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
     (step ⟨.vex (.vexbcastm false .d d ea), len⟩ s).mem = s.mem := by

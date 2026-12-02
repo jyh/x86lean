@@ -521,7 +521,7 @@ theorem vo_vpextrb_ext_i0_pins :
     (0x4fad0d018c3df8c933590bc59c9b2bed183480027abc223fc85d0a9fde45d3d4, 0xb2a2f15e5d4a30900e8e36079f5f38012c5907498e31d65f35dd55c851eca279, 0xa8bb6ce6ba102886c80cd8787bada0ab4271f7394c8a56c52a98e771af44ec61, 0x8d5, 0xc28f9045fcd4f9ff, [], 0x00, 0xa8bb6ce6ba102886c80cd8787bada0ab4271f7394c8a56c52a98e771af44ec61, 0x00000000000000d4, [])  -- vpextrb_ext_i0_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -533,7 +533,7 @@ theorem vo_vpextrb_ext_i9_pins :
     (0xa1f935e7c0aa2dcf8255e23b930de6e3e355a3972842a55cd2b67b79db3785e6, 0x3f79558a5b0bebe1dedae45dcbea1ee750dfbbdb4327cd6c28ddada235d4551b, 0x3027f0cea6d196914f2285bd4d043ca5bd207ffbaf6231ef46f195f5b2cbef6f, 0x8d5, 0xce24761bff878f50, [], 0x00, 0x3027f0cea6d196914f2285bd4d043ca5bd207ffbaf6231ef46f195f5b2cbef6f, 0x00000000000000a5, [])  -- vpextrb_ext_i9_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.reg .rax) .x1 9), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.reg .rax) .x1 9), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -545,7 +545,7 @@ theorem vo_vpextrb_ext_i15_pins :
     (0x7decc3912bd8afe48274affe187d9f4981f316613366039b77b40ed5c5b62e2a, 0xe02cf8df41eb09f3a322dbca7edd17175bd1fe595310db47ce499b6a50bbfd71, 0xd9d2e3f65b28ccb138d8dde4a21ee32d2b9b37a1861e6d4bf63a40f72d9ddcab, 0x8d5, 0x921e65d9875091ee, [], 0x00, 0xd9d2e3f65b28ccb138d8dde4a21ee32d2b9b37a1861e6d4bf63a40f72d9ddcab, 0x0000000000000081, [])  -- vpextrb_ext_i15_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.reg .rax) .x1 15), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.reg .rax) .x1 15), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -557,7 +557,7 @@ theorem vo_vpextrb_ext_i21_pins :
     (0x8ce8e6b54c9fa9074bc99ee721741e3f9a34ba769bf92ccfd751d450cabefab9, 0x4c2ad2931d984e489aedf4b239e54a31c4c54b545d7f57a9c57e26146a80bd5d, 0x79aa5174df2fc2b8ba05111780ab1bffc6d76a2374c65515f411edfc459873a3, 0x8d5, 0xd8b01e478592ddce, [], 0x00, 0x79aa5174df2fc2b8ba05111780ab1bffc6d76a2374c65515f411edfc459873a3, 0x00000000000000d4, [])  -- vpextrb_ext_i21_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.reg .rax) .x1 21), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.reg .rax) .x1 21), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -569,7 +569,7 @@ theorem vo_vpextrw_ext_i0_pins :
     (0x7d1f8357f597cbbd56ef214d4532a27d1065e0a00cede9ab0cb0b70d301d4df5, 0x97b8eecce0931bfd9d1834a18ac2d601edd815bdf91f5059b1037fdd718856cb, 0xf228efc5fc2c184aad35ca02a730c3cdbdd371e6ed033d7bbca8f98a4a226efb, 0x8d5, 0xd7166691ca4cddc1, [], 0x00, 0xf228efc5fc2c184aad35ca02a730c3cdbdd371e6ed033d7bbca8f98a4a226efb, 0x0000000000004df5, [])  -- vpextrw_ext_i0_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 0), 5⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 0), 5⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 5 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -581,7 +581,7 @@ theorem vo_vpextrw_ext_i3_pins :
     (0x9271d6bf05606828516c43f220aea47380e8c15dd5d2dd5e9fd3ee8aed2565c5, 0x860886fb3e3948d6f36b6ea44c22f273cd86f99b8d2d838ce2cdf21fa8c283db, 0xabece58013e4b2a03f5c55fc2e43bda3240d706ae75593f9aa7bab5433cb53c9, 0x8d5, 0xa353bd1ddddaf756, [], 0x00, 0xabece58013e4b2a03f5c55fc2e43bda3240d706ae75593f9aa7bab5433cb53c9, 0x0000000000009fd3, [])  -- vpextrw_ext_i3_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 3), 5⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 3), 5⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 5 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -593,7 +593,7 @@ theorem vo_vpextrw_ext_i7_pins :
     (0xb9e00bc1dffeedf45853fd31963e536556c2eb235a52814b9ddffc51b219a4f0, 0x0a44093f42d7480952e5ecabf5d3d40fcae93e74a5d6fef32bad4e221688c58d, 0x45ad062720b8a76bf157ce6ec7d4bfdb5ab5481cce549c95401d7f2f6d685161, 0x8d5, 0xe9db6ff3d695f52b, [], 0x00, 0x45ad062720b8a76bf157ce6ec7d4bfdb5ab5481cce549c95401d7f2f6d685161, 0x00000000000056c2, [])  -- vpextrw_ext_i7_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 7), 5⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 7), 5⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 5 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -605,7 +605,7 @@ theorem vo_vpextrw_ext_i13_pins :
     (0x4139a0cffef2ab9ea7b010f8692a5e1920f2f04c24a25195e53539638dd22af3, 0xc87400c4ad71868ecdf0718a3161b85fac233b9160ebda8699997c0c78c828a9, 0xa9bd64d5cc9815d26873621e8abf4ec11becf2d22e0924772de3e20512116d7f, 0x8d5, 0xe322fb41d7f5a738, [], 0x00, 0xa9bd64d5cc9815d26873621e8abf4ec11becf2d22e0924772de3e20512116d7f, 0x00000000000024a2, [])  -- vpextrw_ext_i13_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 13), 5⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 13), 5⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 5 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -617,7 +617,7 @@ theorem vo_vpextrd_ext_i0_pins :
     (0x5124ebbacfb22d0c90fcac7eae56df9d9e9a14ef266849374f7d2472af999a9c, 0x4734e886e6f8969f820180616c7c1b39a9ced81fe7a6b066f21ef52aa3534117, 0x970cd88a50cae890ade7850bdbcc8d29fa70e0b40487f669e1d79a3e7f7d1b51, 0x8d5, 0xee350451aab3cf20, [], 0x00, 0x970cd88a50cae890ade7850bdbcc8d29fa70e0b40487f669e1d79a3e7f7d1b51, 0x00000000af999a9c, [])  -- vpextrd_ext_i0_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -629,7 +629,7 @@ theorem vo_vpextrd_ext_i1_pins :
     (0x207a49aaf63d618e2dfb71bbf44fa3054321e0e855edb375f1923c65459683a3, 0xbadafcbe7c0273de1cd20ec4553c3f6114e350f5bd56d838ca97dbe20f025c53, 0xaf2c2a8f493628fa0bec0a64a13c3371b4c6360a80933e07244a6c837c005d47, 0x8d5, 0xca4d426f915c83b4, [], 0x00, 0xaf2c2a8f493628fa0bec0a64a13c3371b4c6360a80933e07244a6c837c005d47, 0x00000000f1923c65, [])  -- vpextrd_ext_i1_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.reg .rax) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.reg .rax) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -641,7 +641,7 @@ theorem vo_vpextrd_ext_i3_pins :
     (0x7f2f34f3fc2f64d8ba6c0aaee6af227d12297604f743eaca413a3a0d10fb2aa4, 0xa2c20011bdcdb13ac97bd136d4e1dbc74f556c94ffd42458ecbc8c42d2fe50f1, 0xdc7ad4cc70929c9a8659683802840edff13266f80986a81d5d50cc2f8d9f5365, 0x8d5, 0xcde4f143e6ad8b31, [], 0x00, 0xdc7ad4cc70929c9a8659683802840edff13266f80986a81d5d50cc2f8d9f5365, 0x0000000012297604, [])  -- vpextrd_ext_i3_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.reg .rax) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.reg .rax) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -653,7 +653,7 @@ theorem vo_vpextrd_ext_i6_pins :
     (0xa7f695f55171feed99a17359ce71d4e391706ff0afe5cfb4c5e12af1d41c79c0, 0xabe4fe50b9a28bdea85bb9241d6593abc1dc129a4648b77be9f97c7c5733da95, 0x0c71b145a1557f43266be6e11a5ef1871d823653b03bcd57f7fd923c7836b769, 0x8d5, 0xd916f24cb8c3c116, [], 0x00, 0x0c71b145a1557f43266be6e11a5ef1871d823653b03bcd57f7fd923c7836b769, 0x00000000afe5cfb4, [])  -- vpextrd_ext_i6_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.reg .rax) .x1 6), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.reg .rax) .x1 6), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -665,7 +665,7 @@ theorem vo_vpextrq_ext_i0_pins :
     (0x4f41214307120cefa430d9afcb2d65c30c1c0e718be223aaa66523a174250a5d, 0xdb52efdfc53e5c5badda39bd00c447d905081a6d3544ba848d98739cc11c3f23, 0x983eac0a893b8a44fb0e33f021a157ed27218585963729593ef7ced3e74e5ca3, 0x8d5, 0xfa92577391e5abd6, [], 0x00, 0x983eac0a893b8a44fb0e33f021a157ed27218585963729593ef7ced3e74e5ca3, 0xa66523a174250a5d, [])  -- vpextrq_ext_i0_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -677,7 +677,7 @@ theorem vo_vpextrq_ext_i1_pins :
     (0xa91bb3856789e9e8bda2cb7109e409b31ed9cdaf6afbf32c15c726db3770fecf, 0x275930441fa4cd4ed23fef43e5f3d9672ecd1cc8ab0a56131145459db1bfd771, 0x7676fc47bba4c36d0dab6ad46144c88de0257cbcec2f1cd9bec8d0f9cfd83375, 0x8d5, 0xdab53114b1c4ad20, [], 0x00, 0x7676fc47bba4c36d0dab6ad46144c88de0257cbcec2f1cd9bec8d0f9cfd83375, 0x1ed9cdaf6afbf32c, [])  -- vpextrq_ext_i1_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.reg .rax) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.reg .rax) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -689,7 +689,7 @@ theorem vo_vpextrq_ext_i2_pins :
     (0x2472d4d6b46ba71b4daa5c05c843c4f3744f301e7cc8828c60968fda53d3fb89, 0x455798e19d47b0c364402df9bec502a52945a11448684bca872d48ff4a568da9, 0x3179031fa18c906f8578a385443d02d3181dfe71c1bfcf09c9196dbd5202d705, 0x8d5, 0xac8eda31d584f9c4, [], 0x00, 0x3179031fa18c906f8578a385443d02d3181dfe71c1bfcf09c9196dbd5202d705, 0x60968fda53d3fb89, [])  -- vpextrq_ext_i2_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.reg .rax) .x1 2), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.reg .rax) .x1 2), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -701,7 +701,7 @@ theorem vo_vpextrq_ext_i255_pins :
     (0x6cfb82812a587e7ffc97360d4cf042dd7b2b0372b2a4c25c9fb51e138e1e3ef4, 0x565b6e108ae071324f0144cc696e7849e04602fbddb1a0f64625f2e7d9f8bc47, 0x16d0bfcd3e3f55bfdf4eec4a6d155d25c129afae0724fbadb191651bc18f4d17, 0x8d5, 0xa47df1099946c971, [], 0x00, 0x16d0bfcd3e3f55bfdf4eec4a6d155d25c129afae0724fbadb191651bc18f4d17, 0x7b2b0372b2a4c25c, [])  -- vpextrq_ext_i255_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.reg .rax) .x1 255), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.reg .rax) .x1 255), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -713,7 +713,7 @@ theorem vo_vpextrw_ext3_i0_pins :
     (0x5b1855b2d493c063e58535591be62131888cc34218f211aab9b6852070169208, 0x3b0b3eaf3dcc3928b0a3a1ce1a0e3435d94e150bb6580146af53974afe908e6f, 0x0f7d9fc07f17f87b258593fad09b4f69ac440e8a3b6def6912d174e9372fe42b, 0x8d5, 0xc1219cf4be799909, [], 0x00, 0x0f7d9fc07f17f87b258593fad09b4f69ac440e8a3b6def6912d174e9372fe42b, 0x0000000000009208, [])  -- vpextrw_ext3_i0_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -725,7 +725,7 @@ theorem vo_vpextrw_ext3_i3_pins :
     (0xe5cbc74790a1326f43fde5e623e7351d1645fc70a449e17eb22b46b3243a3754, 0x1755b60041279fcc16e3c022482695754e0a471843fce8dcd3bbc928d8f46945, 0xd87ea00b0159422d637aa5afe080c999719d69163866416fa75fb92e0b0e7293, 0x8d5, 0xf49a7025e893db5c, [], 0x00, 0xd87ea00b0159422d637aa5afe080c999719d69163866416fa75fb92e0b0e7293, 0x000000000000b22b, [])  -- vpextrw_ext3_i3_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -737,7 +737,7 @@ theorem vo_vpextrw_ext3_i7_pins :
     (0x08b88759a2e424a49254b04277a7daed30943ea58ffe050d8d46f1b5b52b2efd, 0xf186ed9aa5c5f793987154e8086282179af38c586a5ac10a74cd64da90a6a73b, 0xd204d3cf98aad8ba09e2e3790a42c9739004cd35c91f789d0b2fbb5180a5103d, 0x8d5, 0x871405faa5e8a527, [], 0x00, 0xd204d3cf98aad8ba09e2e3790a42c9739004cd35c91f789d0b2fbb5180a5103d, 0x0000000000003094, [])  -- vpextrw_ext3_i7_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 7), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 7), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -749,7 +749,7 @@ theorem vo_vpextrw_ext3_i13_pins :
     (0xf9660eaf806a05555a738c4ed985dcb19a210aa2a99233f40a8473038b1e094d, 0x6006f5eeb013ed00fc281ebf4a4406e7791403b9572d666941a21519de19024f, 0x37063885d218a0f455c1131a5c3dbd9df732fe875542d71b802eb8c43c4e7b2f, 0x8d5, 0xe672c63e96d0bdc7, [], 0x00, 0x37063885d218a0f455c1131a5c3dbd9df732fe875542d71b802eb8c43c4e7b2f, 0x000000000000a992, [])  -- vpextrw_ext3_i13_rand_r
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.reg .rax) .x1 13), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.reg .rax) .x1 13), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -765,7 +765,7 @@ theorem vo_vpextrb_extm_i0_pins :
     (0x0f9ffd2992fa8b98ca1fba736ecec3c74e92ad6837fadd2ef9a19ca43dee30ae, 0xff81c94b253923023acf86138bf6eb951151e5742fb8804c475e356606b58e15, 0x40b93c7b1ad4d3bf7edef621895afc57581b840e17c4367d789a0c9ba16896df, 0x8d5, 0xc99205c6b0bb958b, [(3, 0xb720a2457af559c7)], 0x1d, 0x40b93c7b1ad4d3bf7edef621895afc57581b840e17c4367d789a0c9ba16896df, 0xc99205c6b0bb958b, [(3, 0xb720ae457af559c7)])  -- vpextrb_extm_i0_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -781,7 +781,7 @@ theorem vo_vpextrb_extm_i9_pins :
     (0xf3cdd40c8fbe353f511b0d91725effafc6fdfdf02521f19ae3c42d176e59d1f2, 0x1e5f4f00bd5f31284033b0e71b75f353b0bfa7621f1118822c6872c9064ad6f1, 0xb8f0afdeb0ee6a30f414136c2d9087652dc1e415ecf9b91be79257e92e1668e5, 0x8d5, 0xd57cbff4c69fa1b4, [(3, 0x49c68789fabbb937)], 0x1d, 0xb8f0afdeb0ee6a30f414136c2d9087652dc1e415ecf9b91be79257e92e1668e5, 0xd57cbff4c69fa1b4, [(3, 0x49c6f189fabbb937)])  -- vpextrb_extm_i9_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.mem { base := some .rbx }) .x1 9), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.mem { base := some .rbx }) .x1 9), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -797,7 +797,7 @@ theorem vo_vpextrb_extm_i15_pins :
     (0x34676654e22a317e258786e95a9d03dbbcd6430639b46f0e328010fd953060ef, 0x1ef9a117df85e5f2ece359c1fa68296d851ec9b06ab486ccb92c032405e0527f, 0x3a9e9cf115ca52b2ac7ea4cdbf1378fd5762dbdda520654b0ae39ea7c6bb26a1, 0x8d5, 0xce3a9991efd6bb1f, [(3, 0x3452187b4fed919b)], 0x1d, 0x3a9e9cf115ca52b2ac7ea4cdbf1378fd5762dbdda520654b0ae39ea7c6bb26a1, 0xce3a9991efd6bb1f, [(3, 0x3452bc7b4fed919b)])  -- vpextrb_extm_i15_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.mem { base := some .rbx }) .x1 15), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.mem { base := some .rbx }) .x1 15), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -813,7 +813,7 @@ theorem vo_vpextrb_extm_i21_pins :
     (0x01dba115109be065bfdc056314426e130060a791e48360255a86acc0bb35747a, 0xa4ff17b194cff256f0a55d594e0f9c41cde492d19d8095fa5b176929386164a7, 0x494235ee41643178d73e73f61b0f75278d35f7170c0116b107a283570dae21b5, 0x8d5, 0x94089a138cd58ba3, [(3, 0x3bd8468ffa9cd243)], 0x1d, 0x494235ee41643178d73e73f61b0f75278d35f7170c0116b107a283570dae21b5, 0x94089a138cd58ba3, [(3, 0x3bd8ac8ffa9cd243)])  -- vpextrb_extm_i21_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .b (.mem { base := some .rbx }) .x1 21), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .b (.mem { base := some .rbx }) .x1 21), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -829,7 +829,7 @@ theorem vo_vpextrw_extm_i0_pins :
     (0x662df2b516473e629df423970f27b5673ca60be300bb08c7550ad93662a1bb77, 0x0671d46137e460b47be4b2fbcd5fc2eb9aa0b2be89131b06d172978110a24a9b, 0xf42aa4737fa879e70f45d59a770ebb3db9b28339d72937a954931bc5c1ed68ad, 0x8d5, 0xa71d3d4a9113df0e, [(3, 0xb5cbfe9098f7db70)], 0x1d, 0xf42aa4737fa879e70f45d59a770ebb3db9b28339d72937a954931bc5c1ed68ad, 0xa71d3d4a9113df0e, [(3, 0xb5bb779098f7db70)])  -- vpextrw_extm_i0_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -845,7 +845,7 @@ theorem vo_vpextrw_extm_i3_pins :
     (0xc25beb0179140804ec4faca8c5b53bf3c6e9a83b3a81aed495eed28d9e24061c, 0x5dbd28bc52f866462acafcfcb831a7e96aa8505ea86504a0679c8bb781988f57, 0x6ad9d189820938f971ba378c3922b309853aa92c101f2dad7c565e7f79fca133, 0x8d5, 0x84812ab79feb8727, [(3, 0x6d1167796997d9a2)], 0x1d, 0x6ad9d189820938f971ba378c3922b309853aa92c101f2dad7c565e7f79fca133, 0x84812ab79feb8727, [(3, 0x6d95ee796997d9a2)])  -- vpextrw_extm_i3_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.mem { base := some .rbx }) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.mem { base := some .rbx }) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -861,7 +861,7 @@ theorem vo_vpextrw_extm_i7_pins :
     (0x3356e0ebb7c9834515ea53a0cdb85d1733466e4a96f3cc48157a9453baac325b, 0x5dace14a32e7ddcca61be1f787f91babd8b681de82e1a2b94804ba9f8f5785e9, 0x47c94d05bd2a74604b49d2e4c7f4a52b7fb94425f25c6d8b1735fa5890f34057, 0x8d5, 0xa377ec598837c9b2, [(3, 0x102efe2311a6c2ff)], 0x1d, 0x47c94d05bd2a74604b49d2e4c7f4a52b7fb94425f25c6d8b1735fa5890f34057, 0xa377ec598837c9b2, [(3, 0x1033462311a6c2ff)])  -- vpextrw_extm_i7_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.mem { base := some .rbx }) .x1 7), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.mem { base := some .rbx }) .x1 7), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -877,7 +877,7 @@ theorem vo_vpextrw_extm_i13_pins :
     (0x284312bb6ba16cd5995101cf9540a4593324d4139081eca770e2748f5ed85bd6, 0x2a4a9e841f045580b4d3417269110a4785ec17cdd0c0b7fa056bf4ed3afb61af, 0x804b59d58462852b378aa33482c1abbda88530e22759414344f66c6731cf3623, 0x8d5, 0x943711ecd5bbdbae, [(3, 0x6863e251345f41d5)], 0x1d, 0x804b59d58462852b378aa33482c1abbda88530e22759414344f66c6731cf3623, 0x943711ecd5bbdbae, [(3, 0x68908151345f41d5)])  -- vpextrw_extm_i13_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .w (.mem { base := some .rbx }) .x1 13), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .w (.mem { base := some .rbx }) .x1 13), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -893,7 +893,7 @@ theorem vo_vpextrd_extm_i0_pins :
     (0xe1911c3a4e9a9042e1d6e2e0d92e49ff360952e08240e2daad8aca68ad6290c8, 0xf1c3090053a8519c215dd6d97b553a89136d22ed2bd57994a6950f97aed28fb5, 0x3ea5580cd20b0660c1d273e913e1bf25b2f1e280753112872f40d19f6d5270dd, 0x8d5, 0x915f427fec67c7c1, [(3, 0x9662598e23b0f54e), (4, 0x58ecea41b41160f8)], 0x1d, 0x3ea5580cd20b0660c1d273e913e1bf25b2f1e280753112872f40d19f6d5270dd, 0x915f427fec67c7c1, [(3, 0x6290c88e23b0f54e), (4, 0x58ecea41b41160ad)])  -- vpextrd_extm_i0_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -909,7 +909,7 @@ theorem vo_vpextrd_extm_i1_pins :
     (0x820af7c89996ef6fa1a6e9d778d45da3be41d378d50c540cd5ae1ae5e928732a, 0xace36dc9728cf86641944cf74dbeb2619dc0d112b791ff965ac7e31321eea55d, 0xba207228baf6c1c63c434ab7895aa60331ac7f57b6655a75fc77d9864e674afd, 0x8d5, 0xeb4ddd24d620ad2b, [(3, 0x8db42e4d0b99475d), (4, 0x7b7dd53e3dd51bb4)], 0x1d, 0xba207228baf6c1c63c434ab7895aa60331ac7f57b6655a75fc77d9864e674afd, 0xeb4ddd24d620ad2b, [(3, 0xae1ae54d0b99475d), (4, 0x7b7dd53e3dd51bd5)])  -- vpextrd_extm_i1_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.mem { base := some .rbx }) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.mem { base := some .rbx }) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -925,7 +925,7 @@ theorem vo_vpextrd_extm_i3_pins :
     (0xc630348e7c9361b6f8d03e8cd3d9c243f51661365ee704c08644c86e3a12a9c8, 0x68e9a08ed0e2c39b073d6b84d40170b9e3c399bd295a7cda1dc80e5d204fba85, 0x7f2f0cb041db16c01b3a9020611360b5027ed397a81e389fb68a8afa3e64de6d, 0x8d5, 0xbcc8cfbab34ec99e, [(3, 0xd339404ca3eaf080), (4, 0x4faabb3e6d4ab7f3)], 0x1d, 0x7f2f0cb041db16c01b3a9020611360b5027ed397a81e389fb68a8afa3e64de6d, 0xbcc8cfbab34ec99e, [(3, 0x1661364ca3eaf080), (4, 0x4faabb3e6d4ab7f5)])  -- vpextrd_extm_i3_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.mem { base := some .rbx }) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.mem { base := some .rbx }) .x1 3), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -941,7 +941,7 @@ theorem vo_vpextrd_extm_i6_pins :
     (0xb3bec4dae44230aeccffd9300a31149956ff0ec35b2c1abeefe118e9a06a3f0e, 0x848cb76ba71ab7a7036307e11222ca1bcfdb3d215d3e79ff2c9f17b34e164b03, 0x195a1ef05516f56fd70ab4eaf96b164dd8d71210c42b52374eb9d735c9dc3f8f, 0x8d5, 0xbfc7b40d9d2beb0a, [(3, 0x681d05b40780e746), (4, 0x84cf710cbdd2ed35)], 0x1d, 0x195a1ef05516f56fd70ab4eaf96b164dd8d71210c42b52374eb9d735c9dc3f8f, 0xbfc7b40d9d2beb0a, [(3, 0x2c1abeb40780e746), (4, 0x84cf710cbdd2ed5b)])  -- vpextrd_extm_i6_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .d (.mem { base := some .rbx }) .x1 6), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .d (.mem { base := some .rbx }) .x1 6), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -957,7 +957,7 @@ theorem vo_vpextrq_extm_i0_pins :
     (0xb02ca825065dcbfe30f2dcaacd01517b68087bee0d34546bf872f288acae231b, 0x0f747e73c9c5f5a126c0bbe3bfadcf0b8c4649fa322c49f7ef1266226d706717, 0x0ee23842b0907863edc79bbaba257c8ba33fb8be548b13353bb3fdd1d339940f, 0x8d5, 0xdd57701f9fded725, [(3, 0x7b8faaa3a3f972ba), (4, 0xadaaa79f815a45a9)], 0x1d, 0x0ee23842b0907863edc79bbaba257c8ba33fb8be548b13353bb3fdd1d339940f, 0xdd57701f9fded725, [(3, 0xae231ba3a3f972ba), (4, 0xadaaa7f872f288ac)])  -- vpextrq_extm_i0_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.mem { base := some .rbx }) .x1 0), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -973,7 +973,7 @@ theorem vo_vpextrq_extm_i1_pins :
     (0xb6bb79414d65a6c1e50dc61a0b17034d46818c9ace086e74b6b73263e337e11b, 0x5d5ea4d143d169de93e02b357167d4c9796263a43cf64e0c2330be2a140acb43, 0xe9f990ebf28b1308369d7a48213c563d686577bed4a7c5657c5e2c30a07cca85, 0x8d5, 0xafb2655ce686c932, [(3, 0x7bc8a3c906db930c), (4, 0x78b8725d7fbeb9f8)], 0x1d, 0xe9f990ebf28b1308369d7a48213c563d686577bed4a7c5657c5e2c30a07cca85, 0xafb2655ce686c932, [(3, 0x086e74c906db930c), (4, 0x78b87246818c9ace)])  -- vpextrq_extm_i1_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.mem { base := some .rbx }) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.mem { base := some .rbx }) .x1 1), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -989,7 +989,7 @@ theorem vo_vpextrq_extm_i2_pins :
     (0xfac008a6063abc3cc14f26189cd632f9ff9e9a86f6690134a8e362cdcf1e6d24, 0x61f940e83e747a92d083b402d348e6bf9623b19bd437e28e844028436f204f6f, 0xac001a93b2f98fbe1eed16fce5f7ca73cb2f9e447a66cc2169422be51cf19399, 0x8d5, 0xf290399cb6208551, [(3, 0xe572affe84e17e6d), (4, 0xfece608a97bfce39)], 0x1d, 0xac001a93b2f98fbe1eed16fce5f7ca73cb2f9e447a66cc2169422be51cf19399, 0xf290399cb6208551, [(3, 0x1e6d24fe84e17e6d), (4, 0xfece60a8e362cdcf)])  -- vpextrq_extm_i2_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.mem { base := some .rbx }) .x1 2), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.mem { base := some .rbx }) .x1 2), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -1005,7 +1005,7 @@ theorem vo_vpextrq_extm_i255_pins :
     (0xec55296436669e6c8064af7d5756a103b0086e4232591129d2492d7377a8a280, 0x2ce71f61bf0a825fa74cb366e45a08853bfb41feba81fd93da65de30b8d30af5, 0x94d28357e1266f42c066de0ee782dd65b269344a7542524b59c5f9f4fa70ff1b, 0x8d5, 0xb62cf18ec75ccf0d, [(3, 0x4b4c9b1648d94033), (4, 0xe9dbe0ee8b991389)], 0x1d, 0x94d28357e1266f42c066de0ee782dd65b269344a7542524b59c5f9f4fa70ff1b, 0xb62cf18ec75ccf0d, [(3, 0x5911291648d94033), (4, 0xe9dbe0b0086e4232)])  -- vpextrq_extm_i255_rand_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × List (Nat × BitVec 64))).all
     (fun (y1, y2, y3, f, rax, mem, off, w3, wrax, wq) =>
-      let t := step ⟨.vex (.vexextr .q (.mem { base := some .rbx }) .x1 255), 6⟩ (voPre y1 y2 y3 f rax mem off)
+      let t := step ⟨.vex (.vexextr false .q (.mem { base := some .rbx }) .x1 255), 6⟩ (voPre y1 y2 y3 f rax mem off)
       voAgrees t 6 y1 y2 f w3 wrax wq) = true := by decide
 
 -- ⟦D415 VEX-PINSR/PEXTR PINS END⟧

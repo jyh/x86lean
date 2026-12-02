@@ -68,7 +68,7 @@ theorem d424_vpermq256_i00_pins :
     (0xf1a701d0f9da85970099f298b73bebe195ab527349e8a43d8aadac298a31752f, 0xbddbaf42f273e2f010c7fc3a57640a3749b38b63c60ae1a049286c96cdffa861, 0x25a57f23a5e657f375cf0697996fbb0fa9e2723a6d96eac63b441363e5fb842b, 0x8d5, 0x1f80, 0x93f62c4f5ae0a677, [], 0x00, 0x49286c96cdffa86149286c96cdffa86149286c96cdffa86149286c96cdffa861, 0x93f62c4f5ae0a677, 0x1f80)  -- vpermq256_i00_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x00), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x00), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -78,7 +78,7 @@ theorem d424_vpermq256_i55_pins :
     (0x7ac20fee806c16650d1f650403a17c85770010361ef4a13121df3b879416a7dd, 0x890b1ba02175d973b05104ece2c5b2e571fb2769c87b27102cdf6e781346c1d3, 0x49cccfeec70326698a77bd0a0196d4e9ff316f8b8b335fc0c44a99f99ba5af41, 0x8d5, 0x1f80, 0xbac3cea01683d52d, [], 0x00, 0x71fb2769c87b271071fb2769c87b271071fb2769c87b271071fb2769c87b2710, 0xbac3cea01683d52d, 0x1f80)  -- vpermq256_i55_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x55), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x55), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -88,7 +88,7 @@ theorem d424_vpermq256_iaa_pins :
     (0x7b027933281fb33d75faa10780cab1058db38efc5ed4d25812dc023caec2f0eb, 0x1512d53abea4675bee0eb3fdf1d4b803afd46f4e7d2e188cb2d5984b30451e3b, 0xe6f672a564c87aac504dc2a2c93e245106cf3effe3fe09b7a6367c7068f2b557, 0x8d5, 0x1f80, 0xe9148e4c21f60fcb, [], 0x00, 0xee0eb3fdf1d4b803ee0eb3fdf1d4b803ee0eb3fdf1d4b803ee0eb3fdf1d4b803, 0xe9148e4c21f60fcb, 0x1f80)  -- vpermq256_iaa_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0xaa), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0xaa), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -98,7 +98,7 @@ theorem d424_vpermq256_iff_pins :
     (0x0556505aaad9e5f0aef431ad304069ed2e82df9be904cea17a453c773c51e1bd, 0x2ea8975dcc909ad5d6a62b9dbb80a777fcaf323f15e0cd4449731c669d5a4f41, 0x60cd9ca6c81723e96fa24b21450c011fd188d8d456cd89669922ec0db260eeeb, 0x8d5, 0x1f80, 0x98e06b93d80fe635, [], 0x00, 0x2ea8975dcc909ad52ea8975dcc909ad52ea8975dcc909ad52ea8975dcc909ad5, 0x98e06b93d80fe635, 0x1f80)  -- vpermq256_iff_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0xff), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0xff), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -108,7 +108,7 @@ theorem d424_vpermq256_i1b_pins :
     (0x2332f096d2415fb915ccbe139c320b7b2678e088cf5deaf1262e339167be8727, 0x0a05e04938978a4b619b0774130a106d472ea80d2a0860df478d3880f09ea4dd, 0xee2693d833364347d3016344ec5e87a59384b2679f253c1e3fc3b2cbd2bfa445, 0x8d5, 0x1f80, 0xab91dd89c0f90c19, [], 0x00, 0x478d3880f09ea4dd472ea80d2a0860df619b0774130a106d0a05e04938978a4b, 0xab91dd89c0f90c19, 0x1f80)  -- vpermq256_i1b_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x1b), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x1b), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -118,7 +118,7 @@ theorem d424_vpermq256_ie4_pins :
     (0x7bdf0f185a666f8703668ca4d488a7611a7ebf6f4a8ad97cb5a4e314de4d5c35, 0xf5fe01b983f6e8f1695fd0ea447b1c1d90132139b1581bc32b50f798025ee861, 0xf5de05f6eb55a08e8f7879f05ad99f49e800700c1adf83c11e21adccd6a1eb39, 0x8d5, 0x1f80, 0x903cc735500adf03, [], 0x00, 0xf5fe01b983f6e8f1695fd0ea447b1c1d90132139b1581bc32b50f798025ee861, 0x903cc735500adf03, 0x1f80)  -- vpermq256_ie4_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0xe4), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0xe4), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -128,7 +128,7 @@ theorem d424_vpermq256_i4e_pins :
     (0x6439d50831839c9b8354af82fd31c1d377d7d99111a41e898dc0c65fa39a98e1, 0x0e59221bdbe468ff29816b6be008eddfe650c64e3a760c12d6d9f734f587155f, 0x97365ff23169d7284110d5e500c56773a26c518c31bebc815161ad6647937d9f, 0x8d5, 0x1f80, 0xfef55e1ae6a17bd2, [], 0x00, 0xe650c64e3a760c12d6d9f734f587155f0e59221bdbe468ff29816b6be008eddf, 0xfef55e1ae6a17bd2, 0x1f80)  -- vpermq256_i4e_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x4e), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x4e), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -138,7 +138,7 @@ theorem d424_vpermq256_ib1_pins :
     (0x3aacf971ddfda66817cf99edfbc96bfd4f66849efc5fb9bab8af91f3e4b97901, 0x6aa6c71a7c7a2303114059cc0c55cdcb0e74ed55ba1852693d1e0c1cbcf031d3, 0x0f6af788199c91ea7d464344f3975ea31ac33966c4e63a7c4e47fc28fdb0938d, 0x8d5, 0x1f80, 0xa58824548f124633, [], 0x00, 0x114059cc0c55cdcb6aa6c71a7c7a23033d1e0c1cbcf031d30e74ed55ba185269, 0xa58824548f124633, 0x1f80)  -- vpermq256_ib1_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0xb1), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0xb1), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -148,7 +148,7 @@ theorem d424_vpermq256_i8d_pins :
     (0x37295136478f5ee20d28f30b7dc86c8f97798991c8ee4a14f4a8a0546182c76f, 0xa311019ec7992b058366b71d9ce27ef5b81867211508c55eb9778c44f6bf5ecb, 0xd7c20803823f516357828c64e88f7ef761b07b5dbdd56a17b9b20c80b1c223b9, 0x8d5, 0x1f80, 0xf9ea54ea144c043a, [], 0x00, 0x8366b71d9ce27ef5b9778c44f6bf5ecba311019ec7992b05b81867211508c55e, 0xf9ea54ea144c043a, 0x1f80)  -- vpermq256_i8d_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x8d), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x8d), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -158,7 +158,7 @@ theorem d424_vpermq256_i72_pins :
     (0xef6cfa33e2e8d2aa1838b04f24eeeb551b9f647768a311ba443c00b9dff6d02d, 0x5128f4d614fd05b3362d2ddbd6b108cb069e823b6e24fc6af17688e91d074279, 0x3f196202435b802510daf21c2a8c96c519efb73663957030b50c7e23deb16789, 0x8d5, 0x1f80, 0xc14f3ac98f6210d5, [], 0x00, 0x069e823b6e24fc6a5128f4d614fd05b3f17688e91d074279362d2ddbd6b108cb, 0xc14f3ac98f6210d5, 0x1f80)  -- vpermq256_i72_s1
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexpermq .x3 .x2 0x72), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexpermq false .x3 .x2 0x72), 6⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 6 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in

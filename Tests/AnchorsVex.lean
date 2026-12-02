@@ -44,11 +44,16 @@ theorem step_vexddup (d s' : XmmReg) (h : Live s) :
                rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
+/-- ⭐ D437 F4: no kind the DIFFERENTIAL takes at VEX is a float kind, so `vexbin`'s `withSimd` branch never applies to
+one; decided per constructor (a kind added to `vexTaken` that is also min/max fails here). -/
+private theorem vexTaken_not_minmax (k : VBinKind) (hk : k.vexTaken = true) : k.isMinMax = false := by
+  revert hk; cases k <;> decide
+
 theorem step_vexbin (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s) (hk : k.vexTaken = true) :
     step ⟨.vex (.vexbin k d s1 s2), len⟩ s =
       { s with xmm := s.xmm.setVex128 d (vbinApply k (s.getXmm s1) (s.getXmm s2)),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, Cpu.stopped, hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
+  simp [step, h, Cpu.stopped, hk, vexTaken_not_minmax k hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
 /-- A kind whose VEX twin is not taken is REFUSED, never given a semantics. -/
 theorem step_vexbin_not_taken (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)

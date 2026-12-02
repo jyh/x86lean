@@ -1060,6 +1060,9 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
                             (x.setWidth 64) (y.setWidth 64)).setWidth 32) a b
   | .maxps => vlanes 32 (fun x y => (SoftFloat.fmax SoftFloat.binary32
                             (x.setWidth 64) (y.setWidth 64)).setWidth 32) a b
+  -- ⭐ D437 F4 (A) — MINPD / MAXPD: two binary64 lanes, `a`'s lane first (MINSD's rule per lane).
+  | .minpd => vlanes 64 (fun x y => SoftFloat.fmin SoftFloat.binary64 x y) a b
+  | .maxpd => vlanes 64 (fun x y => SoftFloat.fmax SoftFloat.binary64 x y) a b
   -- ⭐⭐ D335 (V1a) — refereed by silicon (`hwprobe/mk_simda_rows.py`), never by a vector.
   | .maddwd   => vlanes 32 vmaddwdLane a b
   | .maddubsw => vlanes 16 vmaddubswLane a b
@@ -1260,6 +1263,38 @@ def vaddsubAll (dbl : Bool) (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec
     let p := varithCall (if i % 2 == 0 then .sub else .add) f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
 
+/-! ### ⭐⭐ D437 — THE CHEAP RESIDUE: no new arithmetic (each lane is a landed lane function), four new shapes. -/
+
+/-- ⭐⭐ D437 F6 (A) — HADDPS's WRITE AND ITS FLAGS (SDM Vol. 2A HADDPS): result lane `i` is the ADDSS rule (`varithCall
+.add` at binary32 under `rc`) of the ADJACENT pair `2j`, `2j + 1` of `a` (lanes 0, 1) or `b` (lanes 2, 3), `j = i % 2`,
+the LOW element the FIRST addend: which NaN a two-NaN pair returns is decided by that order, and silicon decided it (D437
+§9: set AK2's nine two-NaN rows on Intel and AMD; the high-first order is its arm (f)).  The flags are LANE-OR. -/
+def vhaddpsAll (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  (List.range 4).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let v := if i < 2 then a else b
+    let j := 2 * (i % 2)
+    let p := varithCall .add SoftFloat.binary32 rc ((v >>> (32 * j)).setWidth 64) ((v >>> (32 * (j + 1))).setWidth 64)
+    (acc.1 ||| (((p.1.setWidth 32).setWidth 128) <<< (32 * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐ D437 F7 — VMOVHLPS (`.lo`) / VMOVLHPS (`.hi`) on 128 bits: `.lo` gives `s2[127:64]` low and `s1[127:64]` high; `.hi`
+gives `s1[63:0]` low and `s2[63:0]` high.  The legacy `vmovhl d` is this with `s1` its own destination. -/
+def vmovhlApply (d : VHalf) (s1 s2 : BitVec 128) : BitVec 128 :=
+  match d with
+  | .lo => ((((s1 >>> 64).setWidth 64).setWidth 128) <<< 64) ||| (((s2 >>> 64).setWidth 64).setWidth 128)
+  | .hi => (((s2.setWidth 64).setWidth 128) <<< 64) ||| ((s1.setWidth 64).setWidth 128)
+
+/-- ⭐ D437 F9 — PTEST's flags (SDM Vol. 2B PTEST): ZF and CF as computed by the caller (`z` = `(src AND dst) = 0`, `c` =
+`(src AND NOT dst) = 0`, over all 128 or 256 bits), AF, OF, PF and SF cleared, DF kept. -/
+def ptestFlags (z c : Bool) (f : Flags) : Flags :=
+  { f with zf := z, cf := c, af := false, of := false, pf := false, sf := false }
+
+/-- ⭐ D437 F11 — VPSRAVD / VPSRLVD / VPSLLVD on 128 bits: dword `i` of `a` shifted by the WHOLE dword `i` of `c`
+(`vshiftLane` at 32, whose guard gives 0, or the sign fill for `sra`, above 31). -/
+def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
+  (List.range 4).foldl (fun (acc : BitVec 128) i =>
+    acc ||| (((vshiftLane op 32 ((a >>> (32 * i)).setWidth 32) ((c >>> (32 * i)).setWidth 32).toNat).setWidth 128)
+      <<< (32 * i))) 0
+
 /-- ⭐⭐⭐ D435 F2 (A) — FMA3's PACKED WRITE AND ITS FLAGS (SDM Vol. 1 §14.5.2; Vol. 2 VFMADD… … VFMSUBADD…): lane `i`
 of the result is `SoftFloat.ffma` of `(x, y, z) = o.xyz` of lane `i` of the three operands, with `k.lane i`'s signs,
 ROUNDED ONCE under `rc`; the flags are the OR of the lanes' (LANE-OR, `vparithAll`'s fold).  The order is applied ONCE, here,
@@ -1322,12 +1357,22 @@ def vminmaxFlags (sz : Size) (d : BitVec 128) (b : BitVec 64) : BitVec 32 :=
 
 -- ⚠️ AN EQUALITY TEST, NOT A MATCH: a wildcard match over `VBinKind`'s many
 -- constructors cost 197 ku here (D266 §9), the same mechanism as K4's `RC` inductive.
-def VBinKind.isMinMax (k : VBinKind) : Bool := k == .minps || k == .maxps
+def VBinKind.isMinMax (k : VBinKind) : Bool := k == .minps || k == .maxps || k == .minpd || k == .maxpd
 
-/-- MINPS/MAXPS: `vminmaxFlags`' rule ORed over the four binary32 lanes. Every other
-packed kind raises nothing ("Flags Affected: None", and no SIMD exception). -/
+/-- ⭐ D437 F4 — the min/max kinds whose VEX.256 MEMORY twin is taken: VMINPS and VMINPD at m256, the corpus's two memory
+shapes and the only ones set AK2 probes (`mk_resfp_rows.py`'s `x_vmin*256_m`). Not `vexSilMemTaken`, which would also
+take the VEX.128 m128 twin and VMAX's, neither of which any processor has read here (D431's rule for VPACKUSDW).  An
+equality test, `isMinMax`'s reason. -/
+def VBinKind.vexMinM256 (k : VBinKind) : Bool := k == .minps || k == .minpd
+
+/-- MINPS/MAXPS: `vminmaxFlags`' rule ORed over the four binary32 lanes; ⭐ D437 F4: MINPD/MAXPD the same over the two
+binary64 lanes. Every other packed kind raises nothing ("Flags Affected: None", and no SIMD exception). -/
 def vbinFlags (k : VBinKind) (a b : BitVec 128) : BitVec 32 :=
   if k.isMinMax then
+    if k == .minpd || k == .maxpd then
+      (List.range 2).foldl (fun acc i => acc ||| SoftFloat.preFlags SoftFloat.binary64 true
+        ((a >>> (64 * i)).setWidth 64) ((b >>> (64 * i)).setWidth 64)) 0#32
+    else
     (List.range 4).foldl (fun acc i => acc ||| SoftFloat.preFlags SoftFloat.binary32 true
       ((a >>> (32 * i)).setWidth 64) ((b >>> (32 * i)).setWidth 64)) 0#32
   else 0#32
@@ -1490,9 +1535,14 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexddup dst src =>
       let lo := ((s.getXmm src).setWidth 64).setWidth 128
       (s.setXmmVex128 dst ((lo <<< 64) ||| lo)).setRip nr
+  -- ⭐ D437 F4: the float kinds (VMIN/VMAX) enter `withSimd` with `vbinFlags` of SRC1 and SRC2, as the legacy `vbin`
+  -- does (D432 §12); every other kind raises nothing and is written exactly as before.
   | .vexbin k dst src1 src =>
       if k.vexTaken || k.vexSilTaken then
-        (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
+        if k.isMinMax then
+          s.withSimd (vbinFlags k (s.getXmm src1) (s.getXmm src)) fun s =>
+            (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
+        else (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic}: a VEX twin not taken (D339)")
   -- ⭐⭐ V4 (D342) — the VEX.128 memory twin: `vexbin`'s value with the m128 at `ea` as the
   -- second source, and NO alignment check (VEX Exception Type 4; `vbinm` keeps the legacy #GP).
@@ -1521,6 +1571,39 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- ⭐⭐ D369 — VZEROUPPER: every upper half to zero, the low halves and everything else kept.
   | .vexzeroupper =>
       ({ s with xmm := { s.xmm with hi := {} } }).setRip nr
+  -- ⭐ D437 F3 — VZEROALL: all 256 bits of every YMM register to zero, everything else kept.
+  | .vzeroall =>
+      ({ s with xmm := {} }).setRip nr
+  -- ⭐⭐ D437 F6 (A) — VHADDPS: `vhaddpsAll` with SRC1 for the legacy destination; VEX.256 per 128-bit half, LANE-OR over both.
+  | .vexhaddps dst src1 src =>
+      let p := vhaddpsAll (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexhaddps256 dst src1 src =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := vhaddpsAll rc (s.getXmm src1) (s.getXmm src)
+      let phi := vhaddpsAll rc (s.getYmmHi src1) (s.getYmmHi src)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D437 F7 — VMOVHLPS / VMOVLHPS: `vmovhlApply`, YMM 255:128 zeroed.
+  | .vexmovhl d dst src1 src2 =>
+      (s.setXmmVex128 dst (vmovhlApply d (s.getXmm src1) (s.getXmm src2))).setRip nr
+  -- ⭐ D437 F9 — VPTEST: PTEST's flags over 128 bits, or over both halves at VEX.256; no register written.
+  | .vexptest dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      (s.setFlags (ptestFlags ((x &&& d) == 0) ((x &&& ~~~d) == 0) s.flags)).setRip nr
+  | .vexptest256 dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      let dh := s.getYmmHi dst
+      let xh := s.getYmmHi src
+      (s.setFlags (ptestFlags ((x &&& d) == 0 && (xh &&& dh) == 0)
+                              ((x &&& ~~~d) == 0 && (xh &&& ~~~dh) == 0) s.flags)).setRip nr
+  -- ⭐ D437 F11 — the variable dword shifts: `vshiftvApply`, VEX.128 zeroing 255:128, VEX.256 per half.
+  | .vexshiftv op dst src1 cnt =>
+      (s.setXmmVex128 dst (vshiftvApply op (s.getXmm src1) (s.getXmm cnt))).setRip nr
+  | .vexshiftv256 op dst src1 cnt =>
+      (s.setYmm dst (vshiftvApply op (s.getXmm src1) (s.getXmm cnt))
+                    (vshiftvApply op (s.getYmmHi src1) (s.getYmmHi cnt))).setRip nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
@@ -1531,8 +1614,14 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexddup256 dst src =>
       let dup := fun (x : BitVec 128) => let lo := (x.setWidth 64).setWidth 128; (lo <<< 64) ||| lo
       (s.setYmm dst (dup (s.getXmm src)) (dup (s.getYmmHi src))).setRip nr
+  -- ⭐ D437 F4: the float kinds' flags are the OR over BOTH halves (`vexparith256`'s rule).
   | .vexbin256 k dst src1 src =>
       if k.vexTaken || k.vexSilTaken then
+        if k.isMinMax then
+          s.withSimd (vbinFlags k (s.getXmm src1) (s.getXmm src) ||| vbinFlags k (s.getYmmHi src1) (s.getYmmHi src))
+            fun s => (s.setYmm dst (vbinApply k (s.getXmm src1) (s.getXmm src))
+                                   (vbinApply k (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
+        else
         (s.setYmm dst (vbinApply k (s.getXmm src1) (s.getXmm src))
                       (vbinApply k (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} ymm: a VEX.256 twin not taken (D344)")
@@ -1564,7 +1653,8 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                     (valignrApply (s.getYmmHi src1) (s.getYmmHi src) imm)).setRip nr
   -- ⭐ D424 — VPERMQ, the first ACROSS-lane arm: both source lanes go into ONE function and both result lanes come out.
   -- The memory form reads the 32 bytes at `a` as `vexbinm256` does (bytes 15:0 low, 31:16 high), no alignment check.
-  | .vexpermq dst src sel =>
+  -- ⭐ D437 F10: `fp` (VPERMPD) is the spelling only.
+  | .vexpermq _ dst src sel =>
       let r := vpermqApply (s.getXmm src) (s.getYmmHi src) sel
       (s.setYmm dst r.1 r.2).setRip nr
   | .vexpermqm dst ea sel =>
@@ -1640,12 +1730,12 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                       (vshiftApply op w (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⚠️ THE FLAGS ARE THE OR OVER BOTH LANES at VEX.256: `withSimd` sees `plo.2 ||| phi.2`, so a flag
   -- raised in the high lane alone is raised (D345 wrong rule (b) drops it).
+  -- ⭐ D437 F5: `div` is TAKEN at the register forms (VDIVPS / VDIVPD, set AK2 on silicon): `vparithAll .div`, the
+  -- landed legacy lanes. The memory forms keep their refusal below (no corpus shape, no row).
   | .vexparith op dbl dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: a VEX twin not taken (D345, D434)") else
       let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
   | .vexparith256 op dbl dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd ymm: a VEX.256 twin not taken (D345, D434)") else
       let rc := mxcsrRC s.mxcsr
       let plo := vparithAll op dbl rc (s.getXmm src1) (s.getXmm src)
       let phi := vparithAll op dbl rc (s.getYmmHi src1) (s.getYmmHi src)
@@ -1659,11 +1749,18 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setReg .d dst (movmskLane k (s.getXmm src) ||| (movmskLane k (s.getYmmHi src) <<< (128 / k.laneBits)))).setRip nr
   -- ⭐⭐ V8c (D350) — the VEX.256 memory twin and VPBROADCASTD, silicon-refereed.  The memory twin is `vexbin256`'s
   -- per-lane rule with `readMem128` at `a` (the low lane) and at `a + 16` (the high lane); no alignment check.
+  -- ⭐ D437 F4: VMINPS / VMINPD at m256 (`vexMinM256`), the flags the OR over both halves, as `vexbin256`.
   | .vexbinm256 k dst src1 ea =>
       if k.vexMemTaken || k.vexSilMemTaken then
         let a := ea.addr s nr
         (s.setYmm dst (vbinApply k (s.getXmm src1) (s.readMem128 a))
                       (vbinApply k (s.getYmmHi src1) (s.readMem128 (a + 16)))).setRip nr
+      else if k.vexMinM256 then
+        let a := ea.addr s nr
+        let lo := s.readMem128 a
+        let hi := s.readMem128 (a + 16)
+        s.withSimd (vbinFlags k (s.getXmm src1) lo ||| vbinFlags k (s.getYmmHi src1) hi) fun s =>
+          (s.setYmm dst (vbinApply k (s.getXmm src1) lo) (vbinApply k (s.getYmmHi src1) hi)).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} m256: a VEX.256 memory twin not taken (D350)")
   -- ⭐ D425: the element width is `sz` (V8c's VPBROADCASTD is `.d`); a memory source reads `sz.bytes` bytes.
   -- D430: `fp` (VBROADCASTSS/SD) is the spelling only; the bit function is the integer broadcast's.
@@ -1880,7 +1977,8 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       else match src with
       | .reg _ true => s.halt (.illegalOperands "vpinsr*'s source is r32/r64 or memory, never a high-byte register")
       | _ => (s.setXmmVex128 dst (vinsrApply sz (s.getXmm src1) (s.readOperand sz nr src) imm)).setRip nr
-  | .vexextr sz dst src imm =>
+  -- D437 F8: `ps` (VEXTRACTPS) is the spelling only.
+  | .vexextr _ sz dst src imm =>
       if dst.isImm then s.halt (.illegalOperands "vpextr* with an immediate destination")
       else match dst with
       | .reg _ true => s.halt (.illegalOperands "vpextr*'s destination is r32/r64 or memory, never a high-byte register")
@@ -2450,6 +2548,18 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .mmovx toMm m x =>
       if toMm then (s.setMm m ((s.getXmm x).setWidth 64)).setRip nr
       else ((s.setXmm x ((s.getMm m).setWidth 128)).mmxTouch).setRip nr
+  -- ⭐ D437 F2 (A): the fences and PAUSE change nothing a single-threaded model holds; RIP advances.
+  | .hintop _ => s.setRip nr
+  -- ⭐⭐ D437 F6 (A): HADDPS, `vhaddpsAll` of the destination and the source, under MXCSR.RC and through `withSimd`; the
+  -- legacy write keeps YMM 255:128.
+  | .vhaddps dst src =>
+      let p := vhaddpsAll (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D437 F9: PTEST writes the flags and nothing else.
+  | .ptest dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      (s.setFlags (ptestFlags ((x &&& d) == 0) ((x &&& ~~~d) == 0) s.flags)).setRip nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs
@@ -2656,7 +2766,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       | _ => (s.setXmm dst (vinsrApply sz (s.getXmm dst) (s.readOperand sz nr src) imm)).setRip nr
   -- ⭐ D415: every width. At a register the lane is written at 32 bits (64 for `.q`), so a narrow lane ZERO-EXTENDS
   -- ("the upper bits of r32 or r64 are zeroed"); at memory it is written at its own width.
-  | .vextr sz dst src imm =>
+  -- D437 F8: `ps` (EXTRACTPS) is the spelling only.
+  | .vextr _ sz dst src imm =>
       if dst.isImm then s.halt (.illegalOperands "pextr* with an immediate destination")
       else match dst with
       | .reg _ true => s.halt (.illegalOperands "pextr*'s destination is r32/r64 or memory, never a high-byte register")

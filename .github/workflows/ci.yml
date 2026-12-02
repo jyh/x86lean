@@ -735,10 +735,14 @@ jobs:
           python3 hwprobe/mk_cvt_rows.py --selftest
           # D436 B4: the MMX<->XMM moves' values (set AJ, mmxmov).
           python3 hwprobe/mk_mmxmov_rows.py --selftest
-          # D437: the cheap residue's integer half (set AK1, resid).
+          # D437: the cheap residue's integer half (set AK1, resid), and its pins (the model step), its own unit.
           python3 hwprobe/mk_resid_rows.py --selftest
-          # D437: the cheap residue's FP half (set AK2, resfp).
+          python3 hwprobe/mk_resid_anchors.py --selftest
+          python3 hwprobe/mk_resid_anchors.py --check
+          # D437: the cheap residue's FP half (set AK2, resfp), and its pins, its own unit.
           python3 hwprobe/mk_resfp_rows.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check

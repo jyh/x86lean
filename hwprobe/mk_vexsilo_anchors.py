@@ -47,9 +47,9 @@ def instr(form, w, imm, bs):
     sz = SZ[w]
     op = {"ins": ".vexinsr %s .x3 .x2 (.reg .rax) %d" % (sz, imm),
           "insm": ".vexinsr %s .x3 .x2 (.mem %s) %d" % (sz, EA, imm),
-          "ext": ".vexextr %s (.reg .rax) .x1 %d" % (sz, imm),
-          "ext3": ".vexextr %s (.reg .rax) .x1 %d" % (sz, imm),
-          "extm": ".vexextr %s (.mem %s) .x1 %d" % (sz, EA, imm)}[form]
+          "ext": ".vexextr false %s (.reg .rax) .x1 %d" % (sz, imm),
+          "ext3": ".vexextr false %s (.reg .rax) .x1 %d" % (sz, imm),
+          "extm": ".vexextr false %s (.mem %s) .x1 %d" % (sz, EA, imm)}[form]
     return "⟨.vex (%s), %d⟩" % (op, n), n
 
 

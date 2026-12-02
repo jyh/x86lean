@@ -31645,3 +31645,52 @@ representable 2,911, for no new arithmetic.
   of each pair first (`DEST[31:0] := SRC1[31:0] + SRC1[63:32]`), which decides the NaN a two-NaN pair returns. §2 had it;
   §8 overrode it from an unread recollection of the manual; §9 restored it. The model's HADDPS (F6) follows §9.
 - **Next:** the model (F1-F11), part A's vectors and the differential (record 55), the census (prediction 4).
+
+### 11. STEP (b), THE MODEL (F1-F11), and sets AK1 and AK2 pinned in the kernel
+- **F4's precondition, read first (the last bank's order):** `vexbin` did NOT route a min/max kind through `withSimd`. It
+  computed `vbinApply` unguarded for every taken kind, and none of `.minps`/`.maxps` was VEX-taken, so nothing computed a
+  float unguarded before today. F4 adds the routing at `vexbin`, `vexbin256` and the m256 arm, as D432 made `vbin` do: the
+  flags are `vbinFlags` of SRC1 and SRC2, the OR over both halves at VEX.256; every other kind is written as before.
+- **The forks, as built** (each its §3 recommendation unless a line says otherwise):
+  - F1 (A): `PrefetchHint` +`.t1` `.t2`; batch 22's "absent for zero demand" comment is replaced. The mnemonic's two new
+    arms sit on their OWN line: `kernel_delta.py`'s constructor plant anchors on the line `| .nta => … | .t0 =>
+    "prefetcht0"` byte for byte, and extending that line would have made the plant refuse (rc 2) at its next run.
+  - F2 (A): `HintKind` {sfence, lfence, mfence, pause} and `Op.hintop`, RIP only.
+  - F3: `VexOp.vzeroall`, `{ s with xmm := {} }`.
+  - F4 (A): `VBinKind` +`.minpd` `.maxpd` (`vlanes 64` of `fmin`/`fmax` at binary64; `vbinFlags` over two binary64
+    lanes); `xmmTaken` takes both (part A); `vexSilTaken` takes all four min/max kinds. ⚠️ **NOT `vexSilMemTaken`:** that
+    would take the VEX.128 m128 twin and VMAX's m256, which no processor has read here (D431's rule for VPACKUSDW). The m256
+    of VMINPS/VMINPD alone (set AK2's two memory functions) is `VBinKind.vexMinM256`, an equality test (`isMinMax`'s
+    reason), read by `vexbinm256` after the two lists.
+  - F5: `div` is taken at `vexparith`/`vexparith256` (no new constructor); the memory twins keep their refusal (no shape,
+    no row).
+  - F6 (A): `Op.vhaddps` and `VexOp.vexhaddps`/`vexhaddps256` over `vhaddpsAll` (`varithCall .add` at binary32 per adjacent
+    pair, the LOW element first, §9). Named `vhaddps`, not §3's `vhadd`, which is already PHADDW's lane function.
+    ⚠️ **`Op.vhaddps` is register-only**, where §3 said "register and m128": the corpus reads no memory form, x86isa refuses
+    HADDPS, and set AK2 has no m128 row, so an m128 meaning would have no referee.
+  - F7: `VexOp.vexmovhl (d : VHalf)`, the legacy `vmovhl`'s field and meaning with SRC1 in the destination's place
+    (`vmovhlApply`).
+  - F8 (A): `vextr` and `vexextr` gain `ps : Bool` (first, as `fp` is everywhere else), read only by the mnemonic. 91
+    generated anchor lines (`AnchorsShuf`, `AnchorsShufM`, `AnchorsShufN`, `AnchorsVexSilO`) and four theorem sites take
+    the field; each generator's `--check` and `--selftest` pass at the change.
+  - F9: `Op.ptest` and `VexOp.vexptest`/`vexptest256` through `ptestFlags` (ZF, CF; AF OF PF SF cleared; DF kept).
+  - F10: `vexpermq` gains `fp` (VPERMPD). ⚠️ `vexpermqm` does NOT: VPERMPD m256 has no demand and no row.
+  - F11: `VexOp.vexshiftv`/`vexshiftv256` over `vshiftvApply` (`vshiftLane` at 32 per dword, each with its own count).
+- **Prediction 5 against the tree:** VexOp **+8** (at its ceiling); `PrefetchHint` +2 and `VBinKind` +2 as predicted; and
+  **Op +3, where prediction 5 said +2.** §3's own forks sum to three (F2, F6 and F9 each say "Op +1"), so the prediction
+  miscounted its forks; nothing was added beyond them. It also omitted F2 (A)'s new enum, `HintKind` (4 members), and the
+  three constructor fields (F8 twice, F10). K1 meters the whole.
+- **The pins:** `hwprobe/mk_resid_anchors.py` → `Tests/AnchorsResid.lean` (set AK1: 22 theorems, 132 rows, every output
+  the probe reads, the WHOLE 64-byte buffer at a memory form so an over-wide EXTRACTPS write is visible) and
+  `hwprobe/mk_resfp_anchors.py` → `Tests/AnchorsResFp.lean` (set AK2: 17 theorems, 136 rows, set AF's frame). Each
+  `--check` is byte for byte and each `--selftest` refuses a planted row, a dropped row and a lost marker; wired into
+  `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone first, `saltbuild EXIT=0`, 0 tagged errors (the model, `Theorems`
+  with `d423_shufb_not_minmax` named in `vexbin_shufb_is_vexshufb`'s simp set). The full build then read `saltbuild
+  EXIT=1`, **two** tagged errors, both proofs over an arm F4 widened and neither a pin: `step_vexbin` (`AnchorsVex`, over
+  every `vexTaken` kind) now meets the `isMinMax` branch, so a local `vexTaken_not_minmax` (decided per constructor: a kind
+  later added to `vexTaken` that is also min/max fails there) is named in its simp set; and `v8c_frame_binm256`
+  (`AnchorsVexSilC`) meets the m256 `withSimd` branch, so it takes set E's frame recipe (`v10_frame_parithm256`'s:
+  `Cpu.withSimd`, `apply_ite Cpu.mem`). **`AnchorsResid` and `AnchorsResFp` built at the first build: all 268 pins hold.**
+  The rebuild: **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 121 jobs.** `docs/COVERAGE.md`
+  regenerated by the new binary is byte-identical (the model alone moves no row).

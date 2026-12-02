@@ -68,9 +68,9 @@ def instr(fn, bs, mn, shape, imm):
     elif mn in ("pextrd", "pextrq", "pextrb", "pextrw"):
         sz = SZ[mn]
         if shape in ("rr", "r3"):   # D415: pextrw's two register encodings are ONE instruction, at two lengths
-            op = ".vextr %s (.reg .rax) .x1 %d" % (sz, imm)
+            op = ".vextr false %s (.reg .rax) .x1 %d" % (sz, imm)
         else:            # D362: to memory, from XMM0 (shuf_ops.S: never XMM1, whose value is already at [RBX])
-            op = ".vextr %s (.mem %s) .x0 %d" % (sz, MEM, imm)
+            op = ".vextr false %s (.mem %s) .x0 %d" % (sz, MEM, imm)
     else:
         raise SystemExit("mk_shuf_anchors: no Lean instruction for %s" % fn)
     return "⟨%s, %d⟩" % (op, n), n
