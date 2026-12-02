@@ -31941,7 +31941,8 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   | the draft vs the textbook | 10,045 | **0** |
   | the same, with one wrong row planted last | 10,045 | **1: the plant** |
 
-- **Reach:** every ECX value 0-16 occurs (16 at 994 rows); the CF ZF SF OF patterns spread over all sixteen except
-  none-dominant. **The refusal agrees:** 40 rows read `none` on both sides, exactly the eight out-of-subset values × 5;
+- **Reach:** every ECX value 0-16 occurs (16 at 994 rows); 12 of the 16 CF ZF SF OF patterns occur (110 to 3,488 rows
+  each), and the four absent ones are the four with CF = 0 and OF = 1, which the rule cannot produce (OF is IntRes2
+  bit 0, and any set bit makes CF 1). **The refusal agrees:** 40 rows read `none` on both sides, exactly the eight out-of-subset values × 5;
   the ninth, `0x08` (unsigned bytes, equal each), is INSIDE F3 (A)'s subset and was computed, and agrees.
 - ⇒ Prediction 2 HELD for the string compares. Step (c), set AM on silicon, is next (STATUS-paris row 135).
