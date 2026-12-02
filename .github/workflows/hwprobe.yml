@@ -2618,6 +2618,55 @@ jobs:
           name: gather-${{ matrix.os }}
           path: hwprobe/gather*.out
 
+      # D441 set AN: D440's class (5), the last userland class with a referee on both runners (ROUND*, MPSADBW, PHMINPOSUW,
+      # PHADDSW, VPCMPGTQ/VPMAXSB at VEX.256, PBLENDVB/BLENDVPS, VPERMILPD imm8, XLATB), register forms. x86isa REFUSES every
+      # one (D441 §1), so this job is their only referee. The probe is set AF's (`vexfp_probe.c`, its rows header renamed;
+      # the renamed copy is `tail_probe*.c`, never the template's own name); `tail_ops.S` maps the frame (mk_tail_rows.py).
+      - name: Tail rows (set AN), the rules; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_tail_rows.py --selftest
+          python3 mk_tail_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_tail_rows.py ${v:+--$v} > tail_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"tail_rows${v:+_$v}.h\"/" vexfp_probe.c > tail_probe${v:+_$v}.c
+            gcc -O1 -Wall -o tail_probe${v:+_$v} tail_probe${v:+_$v}.c tail_ops.S
+          done
+
+      - name: Tail controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./tail_probe_plant > tail_plant.out; echo "$?" > tail_plant.rc
+          ./tail_probe_plant-op > tail_plant-op.out; echo "$?" > tail_plant-op.rc
+          set -e
+          echo "tail plant rc=$(cat tail_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' tail_plant.out) (want 1)"
+          test "$(cat tail_plant.rc)" = 1
+          test "$(grep -c '^DIFF' tail_plant.out)" = 1
+          grep -q '^DIFF x_roundsd09_s3 ' tail_plant.out
+          tail -3 tail_plant-op.out
+          echo "tail plant-op rc=$(cat tail_plant-op.rc) (want 2)"
+          test "$(cat tail_plant-op.rc)" = 2
+
+      - name: Tail referee (set AN)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./tail_probe > tail.out; rc=$?
+          set -e
+          head -2 tail.out
+          grep -E '^DIFF|^REFUSED|^     flags' tail.out || true
+          tail -1 tail.out
+          echo "tail probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Tail rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tail-${{ matrix.os }}
+          path: hwprobe/tail*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

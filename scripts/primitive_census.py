@@ -618,6 +618,10 @@ SILICON_PATHS = (
     # D438: set AL, the gathers (`x_vpgatherd{d,q}256_*`, `x_vgather{dpd,qpd,dps}{128,256}_*`); x86isa refuses every one
     # under both CR4 arms (D438 §1). Its own probe (a buffer the indices reach). Registered WITH the census (D433 §10).
     ("mk_gather_rows.py", "gather_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D441: set AN, D440's class (5) (`x_round{sd,ss}*`, `x_roundpd00`, `x_vround*`, `x_{v,}mpsadbw*`, `x_{v,}phminposuw`,
+    # `x_{v,}phaddsw*`, `x_vpcmpgtq256`, `x_vpmaxsb256`, `x_pblendvb`, `x_blendvps`, `x_vpermilpd128_*`, `x_xlatb`); x86isa
+    # refuses every one under both CR4 arms (D441 §1). Its probe is set AF's, in its own frame. Registered WITH the census.
+    ("mk_tail_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
