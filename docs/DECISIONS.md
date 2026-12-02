@@ -30365,3 +30365,224 @@ Value: 1,082 instructions for three forks, none of them new arithmetic.
 - **README:** the processor-refereed gate (D433 §11) fired on this batch at its first real change: "234" against the
   section's 245. The paragraph now reads 245 and 156 (`v`-spelled), from the section.
 - **Prediction 5 (kernel cost)** is K1's.
+
+## D435 — STATUS-paris row 129: FMA3, THE FUSED MULTIPLY-ADD (29 mnemonics with demand, 2,753 instructions), refereed by SILICON alone; the arithmetic is new, so a kill-check on a drafted `ffma` comes BEFORE any form: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D434's record `e67ca23`, userland columns only, both keys)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`).
+  - Control: at `556aa7e` it reads **71,702 = 8,610 + 63,092**, D432 §0's figures exactly.
+  - At `e67ca23` it reads **69,971 = representable 6,879 + AVX-512/x87 63,092**, D434 §10's figures.
+- **The head is FMA.** The representable FMA demand is two families:
+
+  | family | mnemonics with demand | sum | by column |
+  |---|---:|---:|---|
+  | FMA3 (VEX 66 0F38, three operands) | 29 | **2,753** | glibc 1,501 · ffmpeg 1,248 · x264 4 |
+  | FMA4 (AMD, VEX 66 0F3A, four operands) | 6 | 509 | glibc 501 · ffmpeg 4 · x264 4 |
+
+  - FMA4 is vfmaddsd 405 · vfnmaddsd 80 · vfmsubsd 15 · vfmaddps 4 · vfnmaddps 4 · vfmaddss 1. It is priced apart in §7: no
+    referee this fleet can reach is predicted to run it.
+- **FMA3's shapes, from the disassembly** (the shelf's `paris-d434-shapes.py.txt`, LLVM objdump over the nine userland
+  columns). VEX forms only; the EVEX spellings (zmm, `{rn-sae}`) are the 63,092's.
+
+  | form | VEX shapes | sum |
+  |---|---|---:|
+  | vfmaddsub213ps | y,y,y 560 | 560 |
+  | vfmsubadd213ps | y,y,y 556 | 556 |
+  | vfmadd213sd | m,x,x 375 · x,x,x 1 | 376 |
+  | vfmadd132sd | x,x,x 214 · m,x,x 93 | 307 |
+  | vfmadd213pd | m,y,y 141 · y,y,y 113 · m,x,x 6 | 260 |
+  | vfmadd213ps | m,y,y 109 · y,y,y 64 · x,x,x 4 · m,x,x 1 | 178 |
+  | vfmadd231ps | m,y,y 36 · y,y,y 33 · x,x,x 11 · m,x,x 4 | 84 |
+  | vfmsub132sd | x,x,x 74 · m,x,x 1 | 75 |
+  | vfnmadd132sd | x,x,x 57 · m,x,x 11 | 68 |
+  | vfmadd231sd | x,x,x 37 · m,x,x 30 | 67 |
+  | vfnmadd231ps · vfmadd132ps | y,y,y 15 · m,y,y 12 — m,y,y 26 · y,y,y 1 | 27 · 27 |
+  | vfnmadd231pd | y,y,y 15 · m,y,y 8 · x,x,x 2 | 25 |
+  | vfnmadd231sd | m,x,x 20 · x,x,x 4 | 24 |
+  | vfmadd231pd | y,y,y 9 · m,y,y 7 · x,x,x 4 | 20 |
+  | the other 14 | (scalar and packed, 1 to 18 each) | 107 |
+
+  - Every VEX total equals the re-rank's count. The control, vpmovmskb by the same reader, reads 1,072 = 1,030 + 42,
+    D432 §0's figure.
+  - **Memory forms: 921** (glibc 850 · ffmpeg 71; x264 0).
+  - The demand has three populations: ffmpeg's ymm `maddsub`/`msubadd` (1,118), glibc's scalar binary64 libm (943, 549
+    of them memory) and packed (692).
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~08:0xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms. The probe is the D434 shelf probe with a new form list.
+
+| form | bytes | CR4_OFF | CR4_ON |
+|---|---|---|---|
+| vfmaddsub213ps y · x · vfmsubadd213ps y | `c4e26da6c1` · `c4e269a6c1` · `c4e26da7c1` | refuses | **refuses** |
+| vfmadd213sd · 132sd · 231sd · vfmadd213sd (%rbx) | `c4e2e9a9c1` · `c4e2e999c1` · `c4e2e9b9c1` · `c4e2e9a903` | refuses | **refuses** |
+| vfmadd213ss · vfmadd213pd y · vfmadd213ps y · x · vfmadd231ps y | `c4e269a9c1` · `c4e2eda8c1` · `c4e26da8c1` · `c4e269a8c1` · `c4e26db8c1` | refuses | **refuses** |
+| vfmsub132sd · vfnmadd132sd · vfnmsub213sd | `c4e2e99bc1` · `c4e2e99dc1` · `c4e2e9afc1` | refuses | **refuses** |
+| FMA4 vfmaddsd · vfnmaddsd · vfmaddps y | `c4e3f16bc320` · `c4e3f17bc320` · `c4e3f568c320` | refuses | **refuses** |
+
+- **Controls, in the same run:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both;
+  `addpd`, `mulsd`, `paddd (%rbx)` and `vpaddd` at xmm and ymm refuse under CR4_OFF and execute under CR4_ON; `vmulpd`
+  refuses under both (D434 §1's reading).
+- ⚠️ **Every live VEX control above is a two-byte (C5) encoding, and every FMA form is three-byte (C4).** So a C4
+  refusal could be the PREFIX's, not FMA's. Three more runs, each with `movl` and a C5 `vpaddd` as controls:
+  - **The C4 prefix is live:** `{vex3} vpaddd` at xmm and ymm, `{vex3} vpsubd`, and `vpsubd %xmm9, …` (VEX.B̄ forces
+    C4: `c4c169fac1`) all refuse under CR4_OFF and execute under CR4_ON. (`vpaddd %xmm9, …` is NOT a C4 control: clang
+    swapped the commutative operands into VEX.vvvv and emitted `c5b1fec2`.)
+  - **The VEX 0F38 map is live:** `shlx` (`c4e271f7c2`) executes under both arms. andn, blsr, bzhi, pdep, vpshufb,
+    vpmaxsd, vpbroadcastd and vpermd (VEX 0F38) refuse under both, and so do the legacy 0F38 forms pshufb and pmaxsd.
+  - **No 0F3A form executes, legacy or VEX: 17 of 17 refuse under both arms** (vinsertf128, vextractf128, vperm2f128,
+    vblendps, vroundsd, vpextrd, vpinsrd, vpermq, vpblendd, vpalignr, rorx; pextrd, pinsrd, roundsd, blendps, palignr,
+    pcmpistri). In the same run, `shufps` (legacy 0F) refuses under CR4_OFF and executes under CR4_ON.
+- ⇒ **All 15 FMA3 forms refuse under CR4_ON while the C4 prefix and the VEX 0F38 map are live: x86isa has no FMA3.
+  The batch's referee is SILICON alone**, as D434's was.
+- ⇒ **The three FMA4 refusals cannot be attributed:** x86isa executes nothing in the 0F3A map, so they say nothing
+  about FMA4 itself. They do say x86isa is not FMA4's referee either.
+
+### 2. THE RULES (SDM Vol. 1 §14.5.1–14.5.2 with Tables 14-16 and 14-17, §4.9.2; Vol. 2 VFMADD…/VFMSUB…/VFNMADD…/VFNMSUB…/VFMADDSUB…/VFMSUBADD…)
+- **The operation (Vol. 1 §14.5.2):** `r = (x*y) + z`, `(x*y) − z`, `−(x*y) + z` or `−(x*y) − z`. The product is formed
+  at infinite precision, the third value is added at infinite precision, and the sum is ROUNDED ONCE under MXCSR.RC, with
+  a bounded exponent.
+- **The operands (§14.5.1):** the three digits name the operand positions of x (the multiplicand), y (the multiplier)
+  and z (the addend). Position 1 is the destination, 2 is VEX.vvvv, 3 is ModRM.rm (register or memory).
+  - 132: x = op1, y = op3, z = op2.  213: x = op2, y = op1, z = op3.  231: x = op2, y = op3, z = op1.
+- **NaN (Table 14-17):** Q(x) if x is a NaN, else Q(y) if y is, else Q(z). A QNaN is returned as it is, and an SNaN
+  quieted. **The negated forms do not negate a NaN:** the table's four columns read Q(·) alike. IE is raised exactly
+  when some operand is an SNaN.
+  - ⇒ **`0 × ∞ + QNaN` is Q(z) with NO IE** (the table's third row, and §4.9.2 item 2: a QNaN operand outranks the
+    other invalid operations). IEEE 754-2008 §7.2 leaves this case to the implementation, so the SDM's choice is a
+    rule for silicon to referee, not a consequence of IEEE.
+- **Invalid (Table 14-17):** `∞ × 0` (either order) with a non-NaN z, and an infinite product meeting an infinite z of
+  the opposite effective sign, give the QNaN indefinite (sign set) and IE.
+- **Infinities:** an infinite product with a finite z is ∞, signed by x·y and the form's negation. A finite product with
+  an infinite z is z, signed by the form's negation of z.
+- **Zeros (Tables 14-16, 14-17):** a zero product with a non-zero finite z returns ±z exactly. A non-zero product with a
+  zero z returns the product rounded once. **An exact zero sum is +0, and −0 under round-down; a sum of two zeros of
+  the SAME effective sign keeps that sign in every mode.** That is IEEE 754 §6.3 applied to the signed product `±(x·y)`
+  and the signed addend `±z`, and it reproduces Table 14-16's 24 cells.
+- **DE:** an operand is a denormal and no operand is a NaN (§4.9.2: a QNaN outranks DE). **An invalid operation
+  outranks DE** (§4.9.2 items 3 and 4; masked, "the processor handles the higher-priority exception only"), so
+  `∞ × 0 + denormal` and `∞ × denormal − ∞` raise IE alone. `∞ × denormal + finite` is ∞ with DE, as `fmul`'s
+  `∞ × denormal`.
+- **OE, UE, PE:** from the one rounding, by `roundPack`'s rule (tininess after rounding, D266 §3).
+- **Lanes:** packed forms apply the rule per lane with LANE-OR flags. `maddsub` subtracts z on even lanes and adds it on
+  odd lanes; `msubadd` is the reverse (Vol. 2 VFMADDSUB…/VFMSUBADD…, the Operation sections).
+- **Writes:** VEX.128 packed forms zero YMM 255:128; VEX.256 forms write all 256 bits. **Scalar forms write the low
+  lane, KEEP bits 127:N of the destination** (it is op1) and zero 255:128 (Vol. 2 VFMADD132SD…: "Bits 127:64 of the
+  destination are unchanged. Bits MAXVL-1:128 of the destination register are zeroed.").
+- **Format:** VEX.W0 is binary32 (`ps`/`ss`), W1 binary64 (`pd`/`sd`). Scalar forms are VEX.LIG.
+- **Memory:** m128/m256 for packed and m32/m64 for scalar, no alignment rule (exception class Type 2 / Type 3).
+- **Unmasked exceptions** halt, as every SIMD FP arm does (`withSimd`), and DAZ/FTZ refuse first (D432 F3 (B)).
+
+### 3. THE FORKS
+- **F1, the arithmetic:**
+  - (A) **`SoftFloat.ffma f rc np nz x y z`**, the value `(−1)^np·(x·y) + (−1)^nz·z` rounded once by `roundPack`. The
+    product is the exact `Nat` product of the significands. The sum is aligned exactly when the operands are close,
+    and the far operand is replaced by a STICKY unit (`faddsub`'s device, re-derived for an addend of `2·mw + 2` bits):
+    With P = the significands' product at exponent eP (at most `2·mw + 2` bits) and Z = z's significand at eZ (at most
+    `mw + 1` bits):
+    - z far below the product, `eP − eZ ≥ mw + 4` (so Z·2^eZ < 2^(eP − 3)): `(P <<< 3) ± 1` at `eP − 3`;
+    - the product far below z, `eZ − eP ≥ 2·mw + 5` (so P·2^eP < 2^(eZ − 3)): `(Z <<< 3) ± 1` at `eZ − 3`;
+    - otherwise one exact `Int` sum. The widest is P shifted by at most `2·mw + 4`: 214 bits for binary64, under
+      D262's 256.
+    - ⚠️ WHY THE STICKY IS EXACT: let X be the kept operand, with unit `2^eX`. The result's unit is at least
+      `2^(eX − 1)`: the far operand cancels at most one leading bit; when X is a normal z its top bit is `eX + mw`;
+      when X is a subnormal z, eX is already the format's least unit; when X is a product with a normal factor, P has at
+      least `mw + 1` bits; and a product of two subnormals sits far below the least unit. So every representable value
+      and midpoint near the result is a multiple of `2^(eX − 2)`. In units of `2^(eX − 3)`, the exact `8X ± Y'`
+      (`0 < Y' < 1`) and the sticky `8X ± 1` lie in the same open cell between consecutive multiples of 2, so they
+      round alike and are inexact alike. ⚠️ TININESS is read at an UNBOUNDED exponent, whose grid is finer than
+      `2^(eX − 2)` when X is a subnormal z, so the cell argument does not cover it there. The result is then within
+      `2^(eX − 3)` of a subnormal z and at least `2^eX` below the least normal, so it is tiny either way, but that is a
+      second argument, and the kill-check's subnormal-z rows test it. Neither claim is taken on the argument alone.
+  - (B) Two roundings through `fmul` and `faddsub`. **Rejected: it is the wrong rule** (set AG's arm (a) is built to
+    refuse it).
+  - **REC (A).**
+- **F2, the AST:**
+  - (A) Six `VexOp` constructors in the house pattern, each carrying `(k : FmaKind) (o : FmaOrd) (dbl : Bool)`:
+    `vexfma` / `vexfma256` (register), `vexfmam` / `vexfmam256` (memory), `vexfmas` / `vexfmasm` (scalar, register and
+    memory). `FmaKind` is `madd · msub · nmadd · nmsub · maddsub · msubadd`, and `FmaOrd` is `o132 · o213 · o231`.
+    The scalar arms refuse `maddsub`/`msubadd` (`illegalOperands`, as `vshiftEncodable`): there is no such
+    instruction. One function `fmaAll k dbl rc x y z` per 128-bit lane, and the order is ONE permutation of
+    `(op1, op2, op3)` into `(x, y, z)`, written once.
+  - (B) 72 constructors, one per mnemonic. Rejected: every frame theorem and exhaustive match would carry 72 arms.
+  - (C) `k` as three Bools (`np nz alt`). Rejected: `alt` with `np` names no instruction, so the AST would express
+    forms no referee checks. Its saving is the two inductives' cost, which D262 §3 measured at 175 ku for one
+    `deriving DecidableEq, Repr` type; K1 reads what (A) pays.
+  - **REC (A).** Every (kind, order, format, width, shape) the AST expresses is a set AG function, so the AST
+    expresses no form a referee does not check (D434 F2's rule).
+- **F3, NaN priority:** (A) Table 14-17's x, then y, then z, by the mnemonic's digits. (B) By operand position, op1
+  then op2 then op3. **REC (A)**, from the SDM. A vendor that reads (B) is a FINDING (a vendor fork, declared), not a
+  re-fit.
+- **F4, `0 × ∞ + QNaN`:** (A) Q(z), no IE (Table 14-17). (B) Q(z) with IE, which IEEE permits. **REC (A).**
+- **F5, invalid beside a denormal:** (A) IE alone (§4.9.2). (B) IE and DE. **REC (A).**
+
+### 4. SET AG (step (c))
+- **The functions:** every combination F2 (A) expresses. Packed: 6 kinds × 3 orders × 2 formats × 2 widths × register
+  and memory = 144. Scalar: 4 kinds × 3 orders × 2 formats × register and memory = 48. **192 functions** in
+  `hwprobe/fma_ops.S`, in D361's frame (YMM3 = op1 = DEST, YMM1 = op2 = VEX.vvvv, YMM2 or `&mem[off]` = op3). The bytes
+  are derived from the SDM (C4, R̄X̄B̄ m-mmmm = 00010, W vvvv̄ L pp = 01, the opcode, ModRM) and compared with clang's
+  by `oracle_availability.encode_forms`, by script.
+- **Rows from a generator, `hwprobe/mk_fma_rows.py`**, each refused unless TWO derivations agree:
+  - the RULE: §2 as a case split (Table 14-17 row by row), with an exact-`Fraction` value for the finite case,
+    rounded per IEEE 754 §4.3 for both formats;
+  - the TEXTBOOK: D434's `exact_round` (exact rationals), with the NaN, invalid and zero rows re-derived from the
+    tables, calling nothing in the rule.
+- **Designed lanes,** beside random rows with RC rotating over all four modes and the flags seeded: an exact result;
+  inexact; a DOUBLE-ROUNDING case (x·y inexact and `round(round(x·y) + z) ≠ round(x·y + z)`); total cancellation to 0
+  at each mode and each sign pattern of Table 14-16; overflow; tininess-after; a subnormal result; z far below the
+  product and the product far below z (both sticky arms, at the boundary `±1` of each threshold); ∞ × 0 with z finite,
+  denormal and QNaN; ∞ − ∞; and NaN payloads that differ in each of x, y and z, singly, in pairs and all three.
+- **The arms**, each a wrong rule the rows must refuse, reached by `--reach`:
+  - (a) two roundings (F1 (B));
+  - (b) NaN priority by operand position (F3 (B));
+  - (c) IE on `0 × ∞ + QNaN` (F4 (B));
+  - (d) the negated forms negate a NaN;
+  - (e) `maddsub` and `msubadd` swapped;
+  - (f) the order digits misread (213 computed as 132);
+  - (g) an exact zero sum that ignores RC;
+  - (h) DE beside IE (F5 (B));
+  - (i) pd read as ps;
+  - (j) VEX.128 keeps YMM 255:128, and a scalar form zeroes 127:N;
+  - (k) only lane 0's flags reach MXCSR.
+  - An arm that reaches 0 rows is a design defect to repair before the run, as D434 (h) was.
+- **The probe, `hwprobe/fma_probe.c`,** is D434's `vexfp_probe.c` with the expected-flags field. It reads
+  CPUID.01H:ECX.FMA[12] before any row and refuses (rc 3) without it, and it prints CPUID.80000001H:ECX.FMA4[16] (§7).
+- **The controls:** a `--plant` row reds alone, and a `--plant-op` byte refuses the run. `SILICON_PATHS` registers the
+  set in the same commit as the census's regeneration (D433 §10).
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **The kill-check (§6 (a)):** the drafted `ffma` and the textbook agree on every row of at least 24,000 (both
+   formats, all four modes, the four kinds, NaN and invalid rows included). The textbook and this box's FPU (arm64,
+   `fma`/`fmaf` under `fesetround`) agree on every non-NaN value; the FPU's NaN rules are not SSE's (D262 §1), so no NaN
+   row is read from it. A planted row is the only one reported.
+3. **Silicon (set AG):** every row agrees on both vendors under F3-F5 (A); each plant reds exactly its rows; a
+   single-vendor draw is re-run.
+4. **The model:** F1-F2 (A) reproduce every set AG row, and the anchor unit pins every row (x86isa reaches none).
+5. **Census:** silicon **+2,753** (glibc 1,501 · ffmpeg 1,248 · x264 4), covered +0, total +0. `silicon_mem` and
+   `silicon_mem_modelled` **+921** each (glibc 850 · ffmpeg 71). The re-rank falls by 2,753 exactly, to 67,218 =
+   4,126 + 63,092. Once the 29 are model mnemonics, their EVEX instances are filed under `<m> (vector operand)`, and no
+   total moves.
+6. **Kernel cost:** `VexOp` gains six constructors and two small inductives arrive, so every exhaustive match moves;
+   K1 reads it. The anchor unit is metered against its own registration.
+7. **FMA4:** CPUID.80000001H:ECX.FMA4 reads **0** on every processor set AG draws.
+
+### 6. PRICE
+About three days, in this order:
+- **(a) the kill-check, FIRST, before any form** (D262's shape): `ffma` drafted in `X86/SoftFloat.lean` with nothing
+  calling it; the textbook in Python; the 24,000-row cross-check; the FPU check; and one anchor of about 100 cells,
+  measured through the fleet route beside a verbatim `mulsd_rounding` as the control. **The 215-bit sum is the new
+  cost.** A cell is predicted at no more than 3× a multiply cell (D262: 0.32 ms); a reading above that re-prices
+  step (b) before it starts. About half a day.
+- **(c)** set AG: 192 functions, the generator with eleven arms, the probe, the hwprobe run. About a day.
+- **(b)** the model (F1-F2), the anchor unit (one `decide` per function, 192), the census. About a day.
+- K1 on katmai's queue, behind D419-D434.
+
+Value: 2,753 instructions, the largest representable family left, for one new arithmetic function.
+
+### 7. FMA4, PRICED APART (509 instructions)
+- x86isa does not run it (§1), and the attribution is open: no 0F3A form runs there.
+- FMA4 is AMD's, and it is predicted absent on every processor the hosted runners draw (§5 prediction 7), so silicon
+  would refuse every row. **No referee this fleet can reach is predicted to run it.**
+- The arithmetic is F1's `ffma`, so the model would be cheap once FMA3 lands. The blocker is the REFEREE, not the
+  work. Unless prediction 7 fails, FMA4 stays out of scope with that reason, and the record says so.
