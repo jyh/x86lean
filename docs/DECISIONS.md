@@ -31430,3 +31430,123 @@ per-lane outcome and each flag condition:
   script parses it. The binary with it emits `run/lean.txt` and `run/cases.lsp` byte-identical to the run's.
 - **D436 is complete on both referees:** part A by the differential (record 54), part B by silicon (sets AH, AI, AJ, the
   transition rows). Prediction 8 (kernel cost) is K1's, on katmai's queue (desk AJX).
+
+## D437 — STATUS-paris row 131: THE CHEAP RESIDUE (27 mnemonics, 459 instructions) after record 54; part A (156: the prefetch hints, sfence, lfence, pause, minpd, maxpd) refereed by the DIFFERENTIAL, part B (303) by SILICON alone; no new arithmetic: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at record 54's commit `90abe74`, userland columns only)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`). At `90abe74` it reads **66,003 = representable 2,911 + AVX-512/x87
+  63,092** over 96 representable mnemonics, D436 §20's figures exactly.
+- **Out of this family, each with its reason:** the system and non-deterministic forms (syscall 544 · cpuid 146 · hlt 113 ·
+  xtest 46 · rdtsc 31 · incsspq 28 · xgetbv 16 · rdsspq 12 · rdseed/rdrand · xsave*/xrstor/fxsave/fxrstor · rdpkru/wrpkru):
+  not user-level state this model defines; FMA4 and XOP (vfmaddsd 405 · vpperm 100 · vfnmaddsd 80 · vphaddwq 55 · …): AMD-only,
+  no referee this campaign reaches (D435); rcpps/vrcpps/rsqrtps/vrsqrtps/rcpss (151): vendor-approximate, priced apart; the
+  AVX2 gathers (278) and the SSE4.2 string compares (212): new semantics, D438's (STATUS row 133); the rounding forms
+  (roundsd · roundss · vroundpd · …, 37) and the rest under 16 each: later.
+- **The family, 459 over 27** (seat shelf `paris-d437-split.py.txt`, reading `paris-d437-split-reading.txt`):
+  - **Part A, 156 over 7:** prefetcht1 64 · sfence 51 · pause 19 · minpd 10 · maxpd 5 · prefetcht2 4 · lfence 3. By column:
+    glibc 110 · x264 22 · vlc-video_chroma 10 · vpx 7 · cc1 4 · ffmpeg 3.
+  - **Part B, 303 over 20:** vpermpd 54 · vzeroall 46 · vmovhlps 36 · vextractps 27 · vmovlhps 20 · vptest 15 · vhaddps 12 ·
+    vminps 11 · vminpd 10 · vpsravd 10 · ptest 9 · haddps 9 · mfence 8 · vmaxps 8 · vpsrlvd 8 · vdivps 7 · vmaxpd 5 · vdivpd 4 ·
+    extractps 3 · vpsllvd 1. By column: ffmpeg 174 · glibc 86 · x264 24 · vlc-video_chroma 8 · dav1d 7 · vpx 4.
+- **Shapes, from the disassembly** (D436's reader, seat shelf `paris-d436-shapes2.py.txt`; reading
+  `paris-d437-shapes-reading.txt`), non-EVEX: prefetcht1/t2 `m` 68 · vpermpd `i,y,y` 54 · vmovhlps/vmovlhps `x,x,x` 56 ·
+  vextractps `i,x,m` 27 and extractps `i,x,m` 3 (every instance a MEMORY destination) · vptest `y,y` 9 `x,x` 6 · ptest `x,x` 9 ·
+  vminpd `y,y,y` 8 `m,y,y` 2 · vminps `y,y,y` 9 `m,y,y` 2 · vmaxps `y,y,y` 6 `x,x,x` 2 · vmaxpd `y,y,y` 5 · minpd `x,x` 8
+  `m,x` 2 · maxpd `x,x` 5 · haddps `x,x` 9 · vhaddps `x,x,x` 12 · vdivps `x,x,x` 4 `y,y,y` 3 · vdivpd `y,y,y` 4 · vpsravd `y,y,y`
+  10 · vpsrlvd `x,x,x` 4 `y,y,y` 4 · vpsllvd `y,y,y` 1.
+  - **Every member's non-EVEX total equals the re-rank's, but one:** vpsrlvd reads 9 against the rank's 8. The census files
+    one dav1d instance as AVX-512 by its PREFIX BYTE; the shape reader sorts by OPERAND TEXT, and an EVEX.128 form on
+    xmm0-15 prints exactly as a VEX one. The census is right; the reader's EVEX test is a LIMIT, stated.
+  - ⚠️ The reader prints **0 for every operand-less form** (sfence, lfence, mfence, pause, vzeroall): its line pattern
+    requires an operand after the mnemonic. Those five take their counts from the census alone.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~14:3xZ)
+Bytes from clang through `oracle_availability.encode_forms`, each reading through `measure_cr4` by its own label, under
+both CR4 arms (seat shelf `paris-d437-exec-probe.py.txt`; reading `paris-d437-step-i-reading.txt`, 47 of 47 forms read):
+
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| prefetcht1 (%rbx) · prefetcht2 (%rbx) · sfence · lfence · pause | **executes** | **executes** |
+| minpd x,x · minpd (%rbx) · maxpd x,x | refuses | **executes** |
+| mfence · vzeroall | refuses | **refuses** |
+| vmovhlps · vmovlhps · extractps (reg and mem) · vextractps (reg and mem) · ptest · vptest (x and y) | refuses | **refuses** |
+| vminps (x, y) · vminpd y · vmaxps y · vmaxpd x · haddps · vhaddps (x, y) · vdivps y · vdivpd x | refuses | **refuses** |
+| vpermpd · vpsravd (x, y) · vpsrlvd x · vpsllvd y | refuses | **refuses** |
+
+- **Controls, in the same runs:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both; `addpd`, the
+  C5 `vpaddd` and the C4 `{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON. Landed neighbours read as their rows
+  say: `prefetcht0` executes under both; `movhlps`, `minps` and `divps` execute under CR4_ON; `vzeroupper` executes under
+  CR4_ON; `pextrd`, `vpermq` and VEX `vpsrad` refuse under both (each is silicon-refereed here already).
+- ⇒ **Part A is DIFFERENTIAL**, **part B is SILICON alone.** Two readings are worth naming: x86isa executes `sfence` and
+  `lfence` but REFUSES `mfence`, and executes `movhlps` but refuses legacy `haddps`.
+
+### 2. THE RULES (SDM Vol. 2A/2B, each form's page)
+- **The hints and fences:** PREFETCHT1 / PREFETCHT2 (`0F 18 /2`, `/3`) name an address and change no architectural state
+  (a prefetch "from an illegal address" is ignored), as the landed `prefetcht0` / `prefetchnta`. SFENCE / LFENCE / MFENCE
+  (`NP 0F AE F8 / E8 / F0`) and PAUSE (`F3 90`) change no architectural state of this single-threaded model: RIP only.
+- **VZEROALL** (`VEX.256.0F.WIG 77`): every YMM register 0-15 zeroed, all 256 bits.
+- **MINPD / MAXPD:** lane-wise the MINSD / MAXSD rule (the SOURCE when either is a NaN or both are zeros), IE on any NaN, DE,
+  LANE-OR; m128 16-byte aligned; YMM 255:128 kept. VEX VMINPS/VMINPD/VMAXPS/VMAXPD: the same lanes, SRC1 for the legacy
+  destination, VEX.128 zeroes 255:128, no alignment.
+- **VDIVPS / VDIVPD:** lane-wise DIVSS/DIVSD under MXCSR.RC (the landed `vparith .div` lanes), LANE-OR.
+- **HADDPS** (`F2 0F 7C`): `d[31:0] = a[31:0] + a[63:32]`, `d[63:32] = a[95:64] + a[127:96]`, `d[95:64] = b[31:0] + b[63:32]`,
+  `d[127:96] = b[95:64] + b[127:96]` (a the destination, b the source), each the ADDSS rule under RC, LANE-OR. ⚠️ **Which
+  addend is the FIRST operand decides the NaN a two-NaN lane returns**, and the SDM's pseudo-code and its prose order the
+  pair differently between editions. That is the riskiest row of the family, and set AK's rows decide it on silicon.
+  VHADDPS: SRC1 for `a`, VEX.128 zeroes 255:128, VEX.256 the same per 128-bit half.
+- **VMOVHLPS** (VEX.128): `d[63:0] = src2[127:64]`, `d[127:64] = src1[127:64]`, 255:128 zeroed. **VMOVLHPS:** `d[63:0] =
+  src1[63:0]`, `d[127:64] = src2[63:0]`, 255:128 zeroed. The legacy pair is landed.
+- **EXTRACTPS / VEXTRACTPS r/m32, xmm, imm8:** the dword at imm8 1:0, imm8 7:2 ignored; to a GPR zero-extended to 64 bits; to
+  m32 four bytes, no alignment. VEX.L0 and VEX.vvvv 1111b. Bit for bit, PEXTRD's result.
+- **PTEST / VPTEST:** `ZF = (src AND dst) == 0`, `CF = (src AND NOT dst) == 0`, AF, OF, PF, SF cleared; no register written.
+  VEX.256 reads all 256 bits.
+- **VPERMPD ymm, ymm/m256, imm8:** VPERMQ's selection on the same bits (VEX.256.W1 only).
+- **VPSRAVD / VPSRLVD / VPSLLVD:** each dword of SRC1 shifted by the dword of the count operand at its own lane; a count above
+  31 gives 0 (logical) or the sign fill (arithmetic). VEX.128 zeroes 255:128.
+
+### 3. THE FORKS
+- **F1, the prefetch hints:** (A) `PrefetchHint` gains `.t1` and `.t2`, the comment that says their absence is demand
+  measured is replaced by this note. (B) A second constructor. **REC (A):** one enum, two members; every match on the hint
+  moves, and K1 reads it.
+- **F2, the fences and PAUSE:** (A) one `Op.hintop (k : HintKind)` with {sfence, lfence, mfence, pause}, RIP only. (B) Four
+  constructors. **REC (A): Op +1.** `mfence`'s row is `siliconTable`'s (x86isa refuses it); the other three are
+  differential rows.
+- **F3, VZEROALL:** `VexOp.vzeroall`, `vzeroupper`'s neighbour. **VexOp +1.**
+- **F4, the packed min/max at binary64 and their VEX twins:** (A) `VBinKind` gains `minpd` / `maxpd` (through `vbin` /
+  `vbinm`), and `vexbin` / `vexbin256` / `vexbinm` / `vexbinm256` admit the four min/max kinds. (B) New constructors.
+  **REC (A)** if `vexbin`'s kind admission is a table the model already reads; the model step reads it before choosing.
+- **F5, VDIVPS / VDIVPD:** the VEX twins of the landed `vparith .div` (D434's VEX packed add/sub/mul pattern). **No new
+  constructor** if D434's VEX packed form carries its op; else VexOp +2.
+- **F6, HADDPS:** (A) `Op.vhadd` (register and m128) and `VexOp.vexhadd` / `vexhadd256` (+ memory twins only where demand is:
+  none). (B) A `VBinKind`. Rejected: its lanes read across a pair, not lane to lane. **REC (A): Op +1, VexOp +2.**
+- **F7, VMOVHLPS / VMOVLHPS:** `VexOp.vexmovhl (lh : Bool) (dst src1 src2)`. **VexOp +1.**
+- **F8, EXTRACTPS:** (A) the landed PEXTRD constructor gains the spelling (a Bool), since the result is bit-identical. (B) Its
+  own constructor. **REC (A)** if PEXTRD's constructor carries an m32 destination; the model step reads it.
+- **F9, PTEST / VPTEST:** `Op.ptest (dst src)`, `VexOp.vexptest` / `vexptest256`. **Op +1, VexOp +2.**
+- **F10, VPERMPD:** `vexpermq` gains `fp : Bool` (its result is the same bits). **REC: no new constructor.**
+- **F11, the variable shifts:** `VexOp.vexshiftv (op : VShiftOp) (dst src1 cnt)` and its 256 twin, dword lanes only (the qword
+  forms have no demand). **VexOp +2.**
+
+### 4. SET AK — PART B ON SILICON (step (c))
+Functions for every (form, width, shape) the corpus reads, rows from a generator with two derivations each (the rule; and
+a textbook: Python's IEEE floats for the FP lanes, plain integers for the rest), designed lanes for each rule's edges (min/max
+at NaN pairs and ±0; HADDPS at a NaN in each addend and in both, and at a cancellation under each RC; the shifts at counts 0,
+31, 32 and 2^32-1; EXTRACTPS at each imm8 1:0 with 7:2 set; PTEST at the four ZF/CF combinations; VZEROALL with every
+register non-zero first), and arms per rule (min/max returning the destination; HADDPS's addends exchanged; a shift count
+masked to 5 bits; EXTRACTPS reading imm8 2:0; PTEST's CF from `dst AND NOT src`; VZEROALL keeping 255:128; VEX.128 keeping
+255:128). `mfence` is a row that executes and changes nothing.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Part A, the differential:** 0 unexplained over the new vectors; the existing cases unchanged.
+3. **Set AK:** every row agrees on both vendors, except possibly HADDPS's two-NaN lanes (§2), which decide the rule.
+4. **Census:** covered **+156** (glibc 110 · x264 22 · vlc-video_chroma 10 · vpx 7 · cc1 4 · ffmpeg 3), `covered_mem` +70
+   (the prefetch hints 68, minpd 2); silicon **+303** (ffmpeg 174 · glibc 86 · x264 24 · vlc-video_chroma 8 · dav1d 7 · vpx 4),
+   `silicon_mem` +34 (vextractps 27, extractps 3, vminps 2, vminpd 2); total +0. The re-rank falls 459 to **65,544 = 2,452 +
+   63,092**.
+5. **Kernel cost:** Op +2, VexOp +8 at most, two enums +2 and +2 members; K1 reads it.
+
+### 6. PRICE
+About four days: set AK (the generator, its arms, the probe) a day and a half; the model and its anchors a day; part A's
+vectors and the differential half a day; the census and the record half a day. Value: 459 instructions, 15.8 % of the
+representable 2,911, for no new arithmetic.
