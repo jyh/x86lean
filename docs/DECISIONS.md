@@ -32339,3 +32339,27 @@ form per demanded (mnemonic, shape, imm8 class):
   `haddsw`. Set AN's rows for `vpcmpgtq` and `vpmaxsb` are unchanged (they derive from §2's rule, not from a landed one).
   `vpcmpeqq` is x86isa-executed (§1), so its referee is the differential. The price grows by these three kinds, about half
   a day.
+
+### 10. STEP (b), SUB-BATCH (b1): THE VBinKind HALF — GREEN, 120 PINS HOLD, the census HELD EXACTLY; the model lands in sub-batches
+- **Why sub-batches:** the whole model is Op +6, VexOp +6 and VBinKind +4 (§9 added three), more than one life carries
+  under its trigger. Each sub-batch lands whole: its constructors, its pins over EVERY row of its functions, its
+  `siliconTable` rows and the census. `mk_tail_anchors.py` names the functions it pins (`MODELLED`) and prints the rest as
+  PENDING; its selftest refuses a function in neither. The set is complete when PENDING is empty.
+- **(b1), as built:** `VBinKind` +3: `haddsw` (`phaddswRule`, moved VERBATIM from step (a)'s draft), `cmpgtq` and `maxsb`
+  (`vlanes` at 64 and 8, the signed compare and maximum, as `cmpgtd`/`maxsw` are written). `xmmTaken`: `haddsw` true,
+  `cmpgtq`/`maxsb` false (no legacy demand, no row). `vexSilTaken`: all three true, so they ride `vexbin` and `vexbin256`.
+  VPCMPGTQ/VPMAXSB at VEX.128 apply the same lane rule and are not read on silicon; their rows say so.
+- **The pins:** `Tests/AnchorsTail.lean`, 5 theorems over all 120 rows of `x_phaddsw`, `x_vphaddsw128`, `x_vphaddsw256`,
+  `x_vpcmpgtq256`, `x_vpmaxsb256` (YMM3 in 256 bits, YMM1/YMM2 unchanged, RAX, MXCSR, the six flags, RIP); PENDING: 32 of 37.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone EXIT=0; the first full build **red on one error of mine**, a
+  structure literal split across lines in the unit's pre-state helper (`51:103`, the five theorems' `decide` failures
+  following from it); fixed, `Tests.AnchorsTail` EXIT=0, then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines
+  holding `error`, 124 jobs: all 120 pins hold.** A new metered unit, unregistered (K1, desk AJX).
+- `siliconTable` +4 (`phaddsw`, `vphaddsw`, `vpcmpgtq`, `vpmaxsb`; the three VEX notes name VEX.256) and
+  `silicon_rows_name_ast_mnemonics` +4; the census selftest names none of the six spellings (the control `vpgatherqd` found
+  twice). COVERAGE regenerated; README 481 → **485**, `v`-spelled 380 → **383**; readme, citations, paths, route, census
+  `--check`/`--selftest` (282 PASS), `p2_roster --check` all CLEAN.
+- **The census, (b1)'s share: HELD EXACTLY.** silicon **+21** (vpx 8 · dav1d 5 · ffmpeg 8: phaddsw 4, vphaddsw 6, vpcmpgtq 8,
+  vpmaxsb 3), all register forms (`silicon_mem` +0), covered +0, total +0. **The re-rank: 65,054 → 65,033 = 1,941 + 63,092.**
+- **Next, (b2):** ROUND\* (Op +1 legacy; VexOp +2: the scalar with SRC1 and the VEX.256 packed), `roundLane` moved verbatim
+  from the shelf, IE/PE through `withSimd` (PE dropped at imm8[3]); 18 functions, 432 rows; census +37 by the rule.

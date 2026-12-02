@@ -986,6 +986,16 @@ is DERIVED, `64 / w`, as `vlanes` derives its lane count. -/
 def vhadd (w : Nat) (dst src : BitVec 128) : BitVec 128 :=
   vhaddAux w dst 0 (64 / w) ||| vhaddAux w src (64 / w) (64 / w)
 
+/-- ⭐ D441 — PHADDSW (SDM Vol. 2B): PHADDW's pairing (DEST's four adjacent word pairs to the low four words, SRC's to the
+high four) with each sum SIGNED-SATURATED to [−32768, 32767]. Moved VERBATIM from step (a)'s draft (D441 §6). -/
+def phaddswRule (d s : BitVec 128) : BitVec 128 :=
+  let sw (x : BitVec 128) (i : Nat) : Int := ((x >>> (16 * i)).setWidth 16).toInt
+  let sat (v : Int) : BitVec 128 := BitVec.ofInt 16 (max (-32768) (min 32767 v)) |>.setWidth 128
+  (List.range 8).foldl (fun acc i =>
+    let src := if i < 4 then d else s
+    let j := i % 4
+    acc ||| (sat (sw src (2 * j) + sw src (2 * j + 1)) <<< (16 * i))) 0
+
 /-- The packed binary operations.  ⚠️ NO FLAG IS WRITTEN BY ANY OF THEM — SDM
 Vol. 2B gives "Flags Affected: None" for every entry here, and the easiest way to
 get a packed operation wrong is to reach for `BinKind`'s flag machinery by
@@ -1119,6 +1129,10 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   -- ⭐ D420 — horizontal, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`).
   | .haddw    => vhadd 16 a b
   | .haddd    => vhadd 32 a b
+  -- ⭐ D441 — refereed by silicon (set AN). PHADDSW's rule is step (a)'s draft, moved verbatim (`phaddswRule`).
+  | .haddsw   => phaddswRule a b
+  | .cmpgtq   => vlanes 64 (fun x y => if y.slt x then -1 else 0) a b
+  | .maxsb    => vlanes 8 (fun x y => if y.slt x then x else y) a b
   -- ⭐ D423 — PSHUFB's function as a kind (VEX only: `vexSilTaken`), the data `a` and the control `b`.
   | .shufb    => vshufbApply a b
   -- D431: `a` the data and `b` the control; `a` SRC1's dwords packed first.

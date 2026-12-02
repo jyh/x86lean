@@ -367,7 +367,10 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vgather256 true false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
       (Op.vex (.vgather256 false false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
       (Op.vex (.vgather256 true true true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
-      (Op.vex (.vgather256 true false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic]
+      (Op.vex (.vgather256 true false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      -- D441 (b1): the VBinKind half, in the table's order.
+      (Op.vbin .haddsw .x0 .x1).mnemonic, (Op.vex (.vexbin .haddsw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .cmpgtq .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsb .x3 .x1 .x2)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)

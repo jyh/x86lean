@@ -552,6 +552,11 @@ inductive VBinKind where
   every legacy and VEX form (D420 (i), by execution), so each is refereed by silicon (`mk_simda_rows.py --set-f`,
   `mk_vexsilr_rows.py`). Two kinds and not one parametric kind: D420 §3's fork (A), D414's precedent. -/
   | haddw | haddd
+  /-- ⭐ D441 — PHADDSW (SDM Vol. 2B): PHADDW's pairing with each sum SIGNED-SATURATED (`phaddswRule`, step (a)'s draft,
+  D441 §6). VPCMPGTQ and VPMAXSB (SDM Vol. 2B PCMPGTQ, PMAXSB): the signed quadword greater-than mask and the signed byte
+  maximum, lane-wise. x86isa refuses every one (D441 §1); set AN referees PHADDSW (legacy, VEX.128, VEX.256) and the other
+  two at VEX.256, the corpus's only shapes; legacy PCMPGTQ/PMAXSB have no demand and are NOT taken (`xmmTaken`). -/
+  | haddsw | cmpgtq | maxsb
   /-- ⭐ D423 — PSHUFB as a KIND, for its VEX.256 form (D423 §3 fork 1 (A)): `vbinApply .shufb a b = vshufbApply a b`, the
   data `a` and the control `b`, each control byte indexing its OWN 128-bit lane. Taken at VEX only (`vexSilTaken`,
   `vexSilMemTaken`), so VPSHUFB ymm rides `vexbin256`/`vexbinm256`. NOT at `%xmm` (legacy pshufb is `Op.vshufb`) and NOT at
@@ -628,6 +633,8 @@ def VBinKind.mnemonic : VBinKind → String
   | .signb => "psignb" | .signw => "psignw" | .signd => "psignd"
   -- D420: silicon-refereed, `siliconTable`'s rows.
   | .haddw => "phaddw" | .haddd => "phaddd"
+  -- D441: the legacy spellings (the VEX ones put a `v` in front).
+  | .haddsw => "phaddsw" | .cmpgtq => "pcmpgtq" | .maxsb => "pmaxsb"
   -- D423: the VEX spelling of `Op.vshufb`'s function (`vpshufb` through the `v` prefix).
   | .shufb => "pshufb"
   -- D431: `vpermilps` through the `v` prefix (no legacy spelling exists); `packusdw` is SSE4.1's.
@@ -3206,6 +3213,9 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .shufb => false
   -- D431 (F2 (A)): VPERMILPS has no legacy encoding at all.
   | .permilps => false
+  -- ⭐ D441: legacy PHADDSW is set AN's; legacy PCMPGTQ and PMAXSB have no demand and no row, so they are not taken.
+  | .haddsw => true
+  | .cmpgtq | .maxsb => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -3265,6 +3275,9 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- `mk_resfp_rows.py`). Each lane is the legacy lane rule with SRC1 first; `vexbin`/`vexbin256` route them through
   -- `withSimd` (the flags LANE-OR, over both halves at VEX.256), as the legacy `vbin` does since D432.
   | .minps | .maxps | .minpd | .maxpd => true
+  -- ⭐ D441: VPHADDSW (VEX.128, VEX.256), VPCMPGTQ and VPMAXSB (VEX.256), refereed by silicon (set AN, `mk_tail_rows.py`).
+  -- VPCMPGTQ/VPMAXSB at VEX.128 apply the same lane rule through `setXmmVex128` and are not read on silicon.
+  | .haddsw | .cmpgtq | .maxsb => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are

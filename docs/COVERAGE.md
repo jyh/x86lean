@@ -784,6 +784,10 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpgatherdq` | y,vm32x,y — VEX.256: as vpgatherdd, dword indices and qword elements · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VPGATHERDQ |
 | `vgatherqpd` | y,vm64y,y — VEX.256: as vpgatherdd, qword indices and qword elements · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VGATHERQPD |
 | `vgatherdps` | y,vm32y,y — VEX.256: as vpgatherdd, single-precision elements (bits, no arithmetic) · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VGATHERDPS |
+| `phaddsw` | x,x — legacy SSSE3: phaddw's pairing (DEST's pairs to the low four words, SRC's to the high four) with each sum SIGNED-saturated; YMM 255:128 kept; register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PHADDSW |
+| `vphaddsw` | x,x,x · y,y,y — VEX.128 (YMM 255:128 zeroed) and VEX.256 (per 128-bit lane): phaddsw with SRC1 for DEST · register forms only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PHADDSW |
+| `vpcmpgtq` | y,y,y — VEX.256: each SIGNED quadword of SRC1 greater than SRC2's ? all ones : 0 (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PCMPGTQ |
+| `vpmaxsb` | y,y,y — VEX.256: each SIGNED byte the maximum of SRC1's and SRC2's (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PMAXSB |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

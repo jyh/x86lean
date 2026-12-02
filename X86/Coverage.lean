@@ -2560,6 +2560,15 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPD" }
   , { mnemonic := "vgatherdps", shapes := "y,vm32y,y", note := "VEX.256: as vpgatherdd, single-precision elements (bits, no arithmetic) · x86isa refuses it (D438)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS" }
+  -- ⭐⭐ D441 (b1) — D440's class (5), the VBinKind half, refereed by SILICON alone (set AN).
+  , { mnemonic := "phaddsw", shapes := "x,x", note := "legacy SSSE3: phaddw's pairing (DEST's pairs to the low four words, SRC's to the high four) with each sum SIGNED-saturated; YMM 255:128 kept; register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDSW" }
+  , { mnemonic := "vphaddsw", shapes := "x,x,x · y,y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 (per 128-bit lane): phaddsw with SRC1 for DEST · register forms only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PHADDSW" }
+  , { mnemonic := "vpcmpgtq", shapes := "y,y,y", note := "VEX.256: each SIGNED quadword of SRC1 greater than SRC2's ? all ones : 0 (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTQ" }
+  , { mnemonic := "vpmaxsb", shapes := "y,y,y", note := "VEX.256: each SIGNED byte the maximum of SRC1's and SRC2's (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXSB" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

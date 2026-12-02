@@ -60,6 +60,7 @@ import Tests.AnchorsResid
 import Tests.AnchorsResFp
 import Tests.AnchorsPcmp
 import Tests.AnchorsGather
+import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP
 import Tests.AnchorsVexSilQ
