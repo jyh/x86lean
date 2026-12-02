@@ -585,6 +585,10 @@ SILICON_PATHS = (
     ("mk_mxcsr_rows.py", "mxcsr_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), 0x[0-9a-f]+u, \{'),
     # D433: set AE, the movmsk family (`x_movmskp{s,d}`, `x_vmovmskp{s,d}{128,256}`); all six are silicon forms.
     ("mk_movmsk_rows.py", "movmsk_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D434: set AF, the cheap FP twins (`x_{v,}addsubp{s,d}*`, `x_v{u,}comis{s,d}_{r,m}`, `x_v{add,sub,mul}pd{128,256}_{r,m}`);
+    # all 26 are silicon forms (x86isa refuses every one, D434 §1). Registered WITH the census's regeneration, in one commit
+    # (D433 §10: step (c) registered set AE without one, and `demand_census --check` read STALE until the model step).
+    ("mk_vexfp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )

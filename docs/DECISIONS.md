@@ -30248,3 +30248,55 @@ About a day and a half:
 - K1 on katmai's queue.
 
 Value: 1,082 instructions for three forks, none of them new arithmetic.
+
+### 7. STEP (c), SET AF (before the model)
+- **26 functions in `hwprobe/vexfp_ops.S`**, in D361's frame:
+  - addsubps and addsubpd at legacy xmm, VEX.128 and VEX.256;
+  - vcomiss, vcomisd, vucomiss and vucomisd at a register and a memory source;
+  - vaddpd, vsubpd and vmulpd at VEX.128 and VEX.256, register and memory.
+  - YMM1 = SRC1, YMM2 or `&mem[off]` = SRC2, YMM3 = DEST. For the legacy addsub and every COMIS, YMM3 is also the
+    first operand.
+- **The bytes are derived from the SDM** (VEX C5, R̄ vvvv̄ L pp, the opcode, ModRM DA or 1B) and equal clang's for all
+  26. The comparison table was MEASURED by `oracle_availability.encode_forms` and written into the generator by script.
+  My first draft carried a hand-typed table, which was replaced before it was used.
+- **224 rows from `hwprobe/mk_vexfp_rows.py`**: 8 per arithmetic function and 10 per COMIS function.
+  - Arithmetic lanes are drawn from a designed list of 16 values per format: ±0, ±1, a denormal, the largest finite,
+    ±∞, a QNaN, an SNaN, 1 − ulp, a small step, the smallest normal, a negative denormal-boundary value, ±π. There are
+    also random rows, with RC rotating over all four modes and the flags seeded.
+  - COMIS rows run lt, gt, eq, ±0, a QNaN on either side, an SNaN, a denormal, ±∞ and a random pair.
+- **Two derivations.** The rule is `mk_rows.py`'s B-series rule (`arith`, `mul`, `comis`, per lane), which refereed
+  the legacy twins on silicon. The textbook is `exact_round`, exact rationals rounded per IEEE 754 §4.3, written
+  in this file for both formats and calling nothing in `mk_rows` or `ref_mul`; it also re-derives COMIS from the
+  values. The two agree on 295 lane values and COMIS results, and `build` refuses any row where they differ.
+  - A mutant `exact_round` with up and down swapped is refused at its first row (`addsubps_r_s1` lane 2:
+    7f7ffffe vs 7f7fffff).
+- **The arms**, by `--reach` (each a wrong rule the rows refuse):
+
+  | arm | rows |
+  |---|---:|
+  | (a) addsub with the lanes swapped | 43 |
+  | (b) pd read as ps | 90 |
+  | (c) VEX.128 keeps DEST[255:128] | 64 |
+  | (d) COMIS raises no IE on a QNaN | 8 |
+  | (e) UCOMIS raises IE on a QNaN | 8 |
+  | (f) COMIS leaves OF, SF and AF | 73 |
+  | (g) only lane 0's flags reach MXCSR | 55 |
+  | (h) addsub's flags from both operations on every lane | 6 |
+
+  - (h) first reached **0 rows**, because no designed lane made the unselected operation raise a flag the selected
+    one did not. As built it would have been a false entry. One designed row now carries (+∞, −∞) in each even lane
+    and (+∞, +∞) in each odd lane, where only the unselected operation would raise IE.
+- **The probe, `hwprobe/vexfp_probe.c`,** is D361's with one field added, `wf`, the six arithmetic flags' expected
+  value. It is compared in place of "the flags as loaded", because COMIS writes them; for every other form `wf` is the
+  row's `f`.
+  - It and both plants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean).
+  - Under Rosetta 2 it refuses with rc 3 (no AVX exposed), which is its own refusal path. **No row has run on a
+    processor yet.**
+- **Wired into `hwprobe.yml`:**
+  - selftest, `--reach`, the probe and its two plants;
+  - the controls: `--plant` reds exactly `vaddpd256_r_s3`, and `--plant-op` refuses with rc 2;
+  - the referee step, and an artifact.
+- **Census:** `SILICON_PATHS` registers the set, in the same commit as the census's regeneration (D433 §10's
+  lesson). The probe forms read 1,293 → 1,319, all 26 found. No census figure moved: no table names the forms yet, so
+  nothing is over-credited.
+- **Owed:** hwprobe's verdict, naming its processors; then the model.
