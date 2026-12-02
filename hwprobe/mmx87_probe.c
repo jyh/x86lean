@@ -62,7 +62,7 @@ static uint64_t mem64 = 0x0123456789abcdefULL;
     __asm__ volatile(PRE "\n\t" INSN "\n\tfnstenv %0\n\temms"                    \
                      : "=m"(env), "+m"(scratch), "+m"(mem64)                       \
                      : "r"((uint64_t)0x1122334455667788ULL)                        \
-                     : "rax", "rcx", "mm0", "mm1", "mm3", "memory");               \
+                     : "rax", "rcx", "mm0", "mm1", "mm3", "xmm0", "xmm1", "memory"); \
     return decode(env);                                                            \
   }
 
@@ -126,6 +126,16 @@ ROW(pextrw_j7, P7, "add %%ecx, %%eax")
 ROW(pinsrw_j7, P7, "pinsrw $1, %%ecx, %%mm0")
 ROW(pextrw_j7, P7, "pextrw $1, %%mm1, %%ecx")
 #endif
+/* D436 §5 (o)/(p): MOVQ2DQ (READS %mm1, writes %xmm0) and MOVDQ2Q (writes %mm0 from %xmm1), each from P7. The model applies
+   the touch to both (`mmovx`: `mmxTouch` for the read, `setMm` for the write): every tag valid AND TOP 0. The plant runs a
+   non-MMX add in both places, so both must read DIFF. `xmm0` and `xmm1` are clobbers of every row for these two. */
+#if defined(PLANT_D436_NOTOUCH)
+ROW(movq2dq_j7, P7, "add %%ecx, %%eax")
+ROW(movdq2q_j7, P7, "add %%ecx, %%eax")
+#else
+ROW(movq2dq_j7, P7, "movq2dq %%mm1, %%xmm0")
+ROW(movdq2q_j7, P7, "movdq2q %%xmm1, %%mm0")
+#endif
 
 static const X87 PRE0 = { 0xFFFF, 0 }, PRE7 = { 0x3FFF, 7 }, ZERO = { 0x0000, 0 };
 
@@ -175,6 +185,12 @@ int main(int argc, char **argv) {
          pi.ftw, empty_mask(pi.ftw), pi.top);
   printf("%s pextrw_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D415)\n", eq(px, ZERO) ? "RULE" : "DIFF",
          px.ftw, empty_mask(px.ftw), px.top);
+  /* D436: the same judgement for MOVQ2DQ and MOVDQ2Q. */
+  X87 q2 = movq2dq_j7(), d2 = movdq2q_j7();
+  printf("%s movq2dq_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D436)\n", eq(q2, ZERO) ? "RULE" : "DIFF",
+         q2.ftw, empty_mask(q2.ftw), q2.top);
+  printf("%s movdq2q_j7 ftw=%04x empty=%02x top=%u   want empty=00 top=0 (D436)\n", eq(d2, ZERO) ? "RULE" : "DIFF",
+         d2.ftw, empty_mask(d2.ftw), d2.top);
 
   struct { const char *name; X87 (*f)(void); X87 pre; } st[] = {
     { "st_movd_r_p0", st_movd_r_p0, PRE0 }, { "st_movd_r_p7", st_movd_r_p7, PRE7 },

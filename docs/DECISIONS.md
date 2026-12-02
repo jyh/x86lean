@@ -31135,3 +31135,24 @@ The one new rule is the predicate table, three bits checked against two readings
 - ⚠️ **B4's value rows are NOT in set AI**, though §5 placed them there. D361's frame loads no MMX register, so movq2dq
   and movdq2q need the MMX frame (D407's `mmxsil` probe). They become their own small set, with the `mmx87_probe.c` rows
   §5 named. This changes WHERE the rows live, not what they check.
+
+### 10. RESULT, SET AI ON SILICON; B4's TRANSITION ROWS
+- **Set AI: prediction 4 HELD on both vendors.** hwprobe run 46867955848 at `865efe0`:
+  - **512 of 512 rows agree** on AMD EPYC 9V45 (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel), at the first
+    draw.
+  - Each leg: the plant reds exactly `vcvtps2dq256_r_s3` (rc 1, one DIFF), and the plant-op refuses the run (rc 2).
+  - ⇒ **The riskiest vendor question, (d), reads NO DE on a denormal source of CVTPS2DQ/CVTTPS2DQ** on both vendors. The
+    arm reaches 21 rows, so the reading is not vacuous. The packed form follows the SDM's list and D287 §4's scalar
+    reading.
+  - The rest also holds on silicon: CVTDQ2PS raises PE alone; CVTDQ2PD and CVTPS2PD are exact (CVTPS2PD with DE on a
+    denormal); the range test reads after rounding; CVTTPD2DQ and the VEX.256 narrowings zero what §2 says; the VEX
+    scalar twins take 127:w from SRC1, and W1 reads an int64; VCVTT*2SI at W0 writes EAX zero-extended.
+- **B4's transition rows** (§5 (o)/(p)) are in `hwprobe/mmx87_probe.c`, in D411/D415's pattern:
+  - `movq2dq_j7` and `movdq2q_j7`, each from P7, judged against the touch (no register empty, TOP 0), REPORTED beside the
+    store verdict.
+  - A `PLANT_D436_NOTOUCH` build runs a non-MMX add in both places and must read DIFF on both.
+  - The row macro now declares `xmm0` and `xmm1` as clobbers, because these two move through them.
+  - Both builds cross-compile for x86-64 under `-Wall`. This box's Rosetta REFUSES the probe on its controls (rc 2), and
+    HEAD's unmodified probe refuses identically, so that is Rosetta's x87 emulation, not the edit. The reading is CI's.
+- **B4's value rows** (movq2dq's 127:64 zeroed and YMM 255:128 kept; movdq2q's low quadword) are owed as set AJ, in an
+  inline-asm probe of their own (§9's last bullet).

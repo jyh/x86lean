@@ -1867,6 +1867,17 @@ jobs:
           grep -E '^(RULE|DIFF) (pinsrw|pextrw)_j7 ' mmx87_nt415.out
           grep -q '^DIFF pinsrw_j7 ' mmx87_nt415.out
           grep -q '^DIFF pextrw_j7 ' mmx87_nt415.out
+          # ⭐ D436 §5 (o)/(p): the touch after MOVQ2DQ (reads %mm1) and MOVDQ2Q (writes %mm0), from P7. REPORTED like
+          # D415's; the plant runs a non-MMX add in both places and must read DIFF on both.
+          grep -E '^(RULE|DIFF) movq2dq_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) movdq2q_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D436_NOTOUCH -o mmx87_probe_nt436 mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt436 > mmx87_nt436.out
+          set -e
+          grep -E '^(RULE|DIFF) (movq2dq|movdq2q)_j7 ' mmx87_nt436.out
+          grep -q '^DIFF movq2dq_j7 ' mmx87_nt436.out
+          grep -q '^DIFF movdq2q_j7 ' mmx87_nt436.out
 
       # ⭐⭐ D405 §4 — MMX PMADDWD, the model against x86isa (chunk size 16 where its own doc says 32 for MMX). Rows are
       # generated from the differential's record files; paddw controls must hold (else rc 2); the plant runs paddw in
