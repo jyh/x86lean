@@ -31596,8 +31596,9 @@ representable 2,911, for no new arithmetic.
     the SOURCE on a NaN or a pair of zeros. It re-derived **485 lane values**, every one equal to the rule.
   - **Red first** (scratch copies): `build` REFUSES under each of the rule's MAX returning DEST on equality (caught at a
     ±0 pair), the textbook's division reversed, and the rule's SRC2 pairs exchanged in HADDPS.
-- ⚠️ **HADDPS's addend order.** §2 wrote `d[31:0] = a[31:0] + a[63:32]` (low first). The generator follows the SDM
-  pseudo-code, `DEST[31:0] := SRC1[63:32] + SRC1[31:0]` (the HIGH element first), which is what decides the NaN a two-NaN
+- ⚠️ **HADDPS's addend order** (⛔ the generator's choice below was WRONG; §9 records silicon's reading and the repair).
+  §2 wrote `d[31:0] = a[31:0] + a[63:32]` (low first). The generator followed "the SDM pseudo-code", `DEST[31:0] :=
+  SRC1[63:32] + SRC1[31:0]` (the HIGH element first), a sentence written from memory, not from the manual, which is what decides the NaN a two-NaN
   pair returns. Rows 6 and 7 of each HADDPS function put two different NaNs in every pair (a QNaN beside another, an SNaN
   beside a QNaN), and arm (f) reaches 9 rows. So silicon decides the order, and §2's sentence stands corrected by whichever
   reading lands.
@@ -31609,3 +31610,27 @@ representable 2,911, for no new arithmetic.
   `hwprobe.yml` (selftest, reach, both plants: `--plant` reds exactly `vminps256_r_s3`, `--plant-op` refuses) and `ci.yml`
   (selftest). `SILICON_PATHS` registers the 17, and the census is regenerated in the same commit: only the forms stamp
   moved (probes 2,034 → 2,051), the JSON is byte-identical, `--check` CLEAN.
+
+### 9. RESULT, SETS AK1 AND AK2 ON SILICON; HADDPS's addend order decided
+- **Set AK1: HELD on both vendors, twice.** hwprobe 46900634249 at `b810f7e`: **132 of 132 rows agree** on AMD EPYC 7763
+  (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel), two vendors at the first draw. Each leg's plant reds exactly
+  `vpermpd256_1b_s0` (rc 1, one DIFF), and the plant-op refuses the run (rc 2). Read again at `b1517bb` (hwprobe
+  46901559054) on Intel i7-8700B and AMD EPYC 9V74: 132 of 132, both controls as designed.
+  - ⇒ VZEROALL zeroes all 256 bits of every register; MFENCE changes nothing; VMOVHLPS/VMOVLHPS take the halves §2 says
+    and zero 255:128; EXTRACTPS/VEXTRACTPS select by imm8 1:0 alone and write four bytes, a GPR zero-extended; PTEST /
+    VPTEST set ZF and CF by §2's rule and clear AF, OF, PF, SF, reading all 256 bits at VEX.256; VPERMPD is VPERMQ's
+    selection; the variable shifts read each count whole (above 31: 0, or the sign fill).
+- **Set AK2: the controls step went RED at `b1517bb`, and it is the question §2 flagged.** The plant run listed 10 DIFFs
+  where 1 was wanted, so the referee step never ran. The nine unplanted rows are every HADDPS / VHADDPS row with two
+  NaNs in a pair (row 2 from the special values, rows 6 and 7 designed), the SAME nine on Intel i7-8700B and AMD EPYC
+  9V74.
+  - Silicon returns the LOW element's NaN, so the FIRST addend is the low element: `DEST[31:0] := SRC1[31:0] +
+    SRC1[63:32]`. That is §2's own sentence. **§8 overrode it** with "the SDM pseudo-code, the HIGH element first", a
+    recollection of the manual I did not open, and the generator followed §8.
+  - Arm (f), then "low + high", reached exactly those nine rows, and its values equal silicon's YMM3 and MXCSR at all 24
+    HADDPS rows on both legs (read from the artifact listings). So the arm was the rule.
+  - **The rule is corrected to the low element first**, and arm (f) is now "high + low" (9 rows). The ops are unchanged.
+    Against the readings already in hand, the corrected rule equals silicon's YMM3 and MXCSR on **136 of 136** rows on
+    both legs. The re-run of the referee on the corrected rows is owed.
+- **Every other AK2 row agreed** on both vendors at the first reading: VMIN/VMAX return the SOURCE on a NaN or a pair of
+  zeros and raise IE on a QNaN; VDIVPS/VDIVPD are DIVSS/DIVSD lane by lane; HADDPS's non-NaN sums round under RC.

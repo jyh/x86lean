@@ -13,11 +13,13 @@ THE FRAME is D361's (`vexsiln_ops.S`'s PRE/POST, copied unchanged): YMM1 = SRC1 
 
 THE RULE is `mk_rows.py`'s, the one the LEGACY twins were refereed by on silicon, per lane: `fmin` (MINSD's rule: the
 SOURCE when the destination is not strictly less, so on a NaN or a pair of zeros; IE on any NaN, DE), its mirror for MAX,
-`arith("div")` and `arith("add")`, LANE-OR. HADDPS pairs ADJACENT lanes of each source, in the SDM pseudo-code's order:
-DEST[31:0] := SRC1[63:32] + SRC1[31:0], DEST[63:32] := SRC1[127:96] + SRC1[95:64], DEST[95:64] := SRC2[63:32] +
-SRC2[31:0], DEST[127:96] := SRC2[127:96] + SRC2[95:64]; VHADDPS.256 the same in each 128-bit half. The FIRST addend is the
-HIGH element of a pair, and that decides which NaN a two-NaN pair returns: arm (f) exchanges them, and rows 6 and 7 of
-each HADDPS function carry two different NaNs in a pair, so silicon decides the order (D437 §2).
+`arith("div")` and `arith("add")`, LANE-OR. HADDPS pairs ADJACENT lanes of each source, the LOW element first:
+DEST[31:0] := SRC1[31:0] + SRC1[63:32], DEST[63:32] := SRC1[95:64] + SRC1[127:96], DEST[95:64] := SRC2[31:0] +
+SRC2[63:32], DEST[127:96] := SRC2[95:64] + SRC2[127:96]; VHADDPS.256 the same in each 128-bit half. The first addend
+decides which NaN a two-NaN pair returns, and SILICON decided it (D437 §9): this generator first put the HIGH element
+first, from an unread recollection of the SDM's pseudo-code, and on hwprobe 46901559054 all nine rows with two NaNs in a
+pair disagreed on Intel and AMD alike, each equal to the low-first arm. Rows 6 and 7 of each HADDPS function carry two
+different NaNs in every pair; arm (f) is now the high-first rule.
 THE SECOND DERIVATION (`textbook`) re-derives every finite lane from exact rationals (`exact_round`, IEEE 754 §4.3,
 written here and calling nothing in mk_rows) and MIN/MAX from the decoded values, with the SOURCE returned on a NaN or a
 pair of zeros; `build` REFUSES a row on which the two differ.
@@ -107,7 +109,7 @@ def hadd_pairs(A, Bv, swap=False, cross=False):
     """The (first addend, second addend) of each output lane of one 128-bit unit: SRC1's pairs, then SRC2's."""
     if cross:
         A, Bv = Bv, A
-    ps = [(A[1], A[0]), (A[3], A[2]), (Bv[1], Bv[0]), (Bv[3], Bv[2])]
+    ps = [(A[0], A[1]), (A[2], A[3]), (Bv[0], Bv[1]), (Bv[2], Bv[3])]
     return [(y, x) for x, y in ps] if swap else ps
 
 
@@ -273,7 +275,7 @@ def w_lane0_flags(fam, mn, w, e, shape, y1, y2, y3, f, mx, mem, off):       # (e
     return r[0], mx | g, r[2]
 
 
-def w_hadd_swapped(fam, mn, w, e, shape, y1, y2, y3, f, mx, mem, off):      # (f) HADDPS adding low + high
+def w_hadd_swapped(fam, mn, w, e, shape, y1, y2, y3, f, mx, mem, off):      # (f) HADDPS adding high + low
     return rule(fam, mn, w, e, shape, y1, y2, y3, f, mx, mem, off, hswap=True)
 
 
@@ -292,7 +294,7 @@ def _hadd256_cross(mn, y1, y2, y3, f, mx):
     rc = (mx >> 13) & 3
     A, Bv = lanes(y1, 32, 8), lanes(y2, 32, 8)
     out, fl = [], 0
-    for x, y in [(A[2 * i + 1], A[2 * i]) for i in range(4)] + [(Bv[2 * i + 1], Bv[2 * i]) for i in range(4)]:
+    for x, y in [(A[2 * i], A[2 * i + 1]) for i in range(4)] + [(Bv[2 * i], Bv[2 * i + 1]) for i in range(4)]:
         r, g = lane_rule(mn, 32, rc, x, y)
         out.append(r)
         fl |= g
@@ -319,7 +321,7 @@ def w_snan_only(fam, mn, w, e, shape, y1, y2, y3, f, mx, mem, off):         # (j
 
 WRONG = [("(a) min/max returning SRC1 on a NaN or two zeros", w_dest_on_nan), ("(b) MAX computed as MIN", w_max_as_min),
          ("(c) pd read as ps", w_pd_as_ps), ("(d) VEX.128 keeps DEST[255:128]", w_vex_keeps),
-         ("(e) only lane 0's flags reach MXCSR", w_lane0_flags), ("(f) HADDPS adding low + high", w_hadd_swapped),
+         ("(e) only lane 0's flags reach MXCSR", w_lane0_flags), ("(f) HADDPS adding high + low", w_hadd_swapped),
          ("(g) HADDPS with SRC1 and SRC2 exchanged", w_hadd_sources), ("(h) VHADDPS.256 pairing across halves",
                                                                       w_hadd_cross),
          ("(i) VDIV with the operands reversed", w_div_reversed), ("(j) min/max raising IE on an SNaN only", w_snan_only)]
