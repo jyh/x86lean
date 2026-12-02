@@ -27710,7 +27710,7 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
 - **Waiting on the helm's disk brake:** the model (five names in `xmmTaken`, five `siliconTable` rows), the anchor unit
   `Tests.AnchorsSimdE`, the census and the K1. Each needs a local Lean build.
 
-### 8. RESULT, STEP (b): THE MODEL, and §3 FALSE AS WRITTEN (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL, and §3 FALSE AS WRITTEN (built on the second build host)
 - **§3 said "the fork: none… the one edit is five names in `xmmTaken`'s positive list". That was short, and the model step
   found it before the build:**
   - The five were the XMM gate's LAST members. Named, `xmmTaken` holds of every `VBinKind`, and Lean refuses the
@@ -27727,7 +27727,7 @@ so O88's step-keyed records are NOT re-read for this batch. That is stated here 
   - `step`'s body does not move (`xmmTaken` is its own definition), as §3 said, so O88's step-keyed records are not re-read.
 - **The model** (`aef51f5`): the five names in `xmmTaken`; `siliconTable` +5 rows; `Tests.AnchorsSimdE` (10 theorems, 180
   rows, `mk_simda_anchors.py --set-e`, gated byte for byte, its selftest red on a plant).
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `aef51f5`, judged by its own line: `saltbuild EXIT=0`, 99 jobs, 0 tagged errors counted in both orders. The log names `Tests.AnchorsSimdE` and not set F's unit, so the tree built is this step's (a second job sharing the clone had checked out `fb70adc` for seconds before the build began; HEAD was restored to `aef51f5` first, and the log is the check). `x86lean-diff coverage` and `runs` regenerated `docs/COVERAGE.md` (+5 rows, the five notes, the derived sentence gone) and `Tests/VectorRuns.lean` (unchanged).
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `aef51f5`, judged by its own line: `saltbuild EXIT=0`, 99 jobs, 0 tagged errors counted in both orders. The log names `Tests.AnchorsSimdE` and not set F's unit, so the tree built is this step's (a second job sharing the clone had checked out `fb70adc` for seconds before the build began; HEAD was restored to `aef51f5` first, and the log is the check). `x86lean-diff coverage` and `runs` regenerated `docs/COVERAGE.md` (+5 rows, the five notes, the derived sentence gone) and `Tests/VectorRuns.lean` (unchanged).
 - **Prediction 2 HELD by the kernel:** the anchor unit elaborates, so the model agrees with all 180 rows that two vendors'
   processors agree with (§7).
 - **Prediction 4:** **HELD exactly.** `demand_census.py` regenerated after `COVERAGE.md`: silicon **+2,104** (ffmpeg 870 · vpx 686 · x264 298 · dav1d 250); by mnemonic paddsb 541 · paddusb 503 · paddusw 472 · packsswb 350 · psubsb 238, every count the seal's. Covered +0, total +0, the kernel column +0. `silicon_mem` and `silicon_mem_modelled` both +252 (dav1d 14 · ffmpeg 96 · vpx 51 · x264 91), equal, since set E carries every m128 form. `--check` CLEAN (358 mnemonics); `p2_roster --check` CLEAN, the roster unchanged.
@@ -27842,7 +27842,7 @@ rule, and its demand prices no model work.
 - **Owed, behind the helm's disk brake:** the model (two kinds, the gates, four `siliconTable` rows), the anchor units,
   the census and the K1.
 
-### 9. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 9. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **Fork (A), as sealed:** `VBinKind.haddw` and `.haddd`, computed by `vhadd w` (the destination's adjacent pairs summed to
   the LOW half, the source's to the high half, each sum wrapping in its element's width; the pair count `64 / w` derived,
   `vlanes`' rule). Named in `xmmTaken` (exhaustive since D419, so the two are listed rather than defaulted),
@@ -27852,7 +27852,7 @@ rule, and its demand prices no model work.
   `mk_simda_anchors.py --set-f`) and `Tests.AnchorsVexSilR` (8, 102, the new `mk_vexsilr_anchors.py`, D414's machinery),
   each gated byte for byte, each selftest red on a plant.
 - `step`'s body does not move, as §4.5 said.
-- **The build:** jaoquin, `../saltbuild.sh x86lean-diff` (the model library and the harness) at `fb70adc`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The two new units elaborate in the full build at the D422 tip (`13cc476`, the same Lean as `bbb038a`): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors, `Tests.AnchorsSimdF` 1.7 s and `Tests.AnchorsVexSilR` 2.8 s on jaoquin; its 126 warnings are D419's 126, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **The build:** the second build host, `../saltbuild.sh x86lean-diff` (the model library and the harness) at `fb70adc`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The two new units elaborate in the full build at the D422 tip (`13cc476`, the same Lean as `bbb038a`): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors, `Tests.AnchorsSimdF` 1.7 s and `Tests.AnchorsVexSilR` 2.8 s on the second build host (unmetered); its 126 warnings are D419's 126, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
 - **Prediction 2 HELD by the kernel:** both units elaborate against the rows two vendors agree with (§8).
 - **Prediction 4:** **HELD exactly.** silicon **+1,445** (dav1d 1,296 · vpx 78 · x264 63 · ffmpeg 8); by mnemonic phaddd 497 · phaddw 362 · vphaddd 336 · vphaddw 250 (859 legacy + 586 VEX, the seal's split). Covered +0, total +0, the kernel column +0; phaddsw's 4 stay in the residue. `silicon_mem` and `silicon_mem_modelled` both +37 (dav1d 33 · vpx 4). `--check` CLEAN; `p2_roster --check` CLEAN.
 - **Owed:** prediction 5 at K1 on katmai, after D419's.
@@ -27944,7 +27944,7 @@ that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in 
   `vmovntdq256_c0_o32`, one at `movntdq_c0_o16`, `REFUSED x_movntdq`. The SDM rule matches two processors before any
   model work.
 
-### 8. RESULT, STEP (b): THE MODEL, and §4.5's PLACE FOR THE GATE DOES NOT EXIST (built on jaoquin)
+### 8. RESULT, STEP (b): THE MODEL, and §4.5's PLACE FOR THE GATE DOES NOT EXIST (built on the second build host)
 - **Fork (A), as sealed:** `VMovKind.ntdq` (`movntdq`) and `.ntps` (`movntps`), both `aligned`. The stores ride `vstore`,
   `vexstore` and `vexstore256` unchanged, so the alignment fault is the existing rule at the access's width.
 - **The gate, `VMovKind.storeOnly`** (exhaustive): `step`'s `vmov` and `vload` arms and `stepVex`'s `vexmov`, `vexmov256`,
@@ -27967,7 +27967,7 @@ that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in 
 - `siliconTable` +4 rows. NEW unit `Tests.AnchorsVexSilS` (6 theorems, 80 rows, the new `mk_vexsils_anchors.py`, D376's
   machinery). Each pin reads the buffer from one qword BEFORE the stored bytes to one AFTER them, so §4.3's arms (c) and
   (d) are read in the kernel as well as on silicon.
-- **The build:** jaoquin, `../saltbuild.sh x86lean-diff` at `ef1f86a`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The unit and every theorem the gate touched elaborate in the full build at the D422 tip (`13cc476`, the same Lean as this branch's successors): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors; `Tests.AnchorsVexSilS` 5.9 s, `Tests.CoverageVexMov` 7.1 s, `Tests.Coverage` 42 s on jaoquin; the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **The build:** the second build host, `../saltbuild.sh x86lean-diff` at `ef1f86a`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The unit and every theorem the gate touched elaborate in the full build at the D422 tip (`13cc476`, the same Lean as this branch's successors): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors; `Tests.AnchorsVexSilS` 5.9 s, `Tests.CoverageVexMov` 7.1 s, `Tests.Coverage` 42 s on the second build host (unmetered); the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
 - **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
 - **Prediction 4:** **HELD exactly, by column.** silicon **+932**: vlc-video_chroma 690 · glibc 164 · x264 78; by mnemonic movntdq 741 · movntps 99 · vmovntdq 74 · vmovntps 18. The pooled assembly-class line moves +768, because glibc is outside that pool (690 + 78). `silicon_mem` and `silicon_mem_modelled` both +932: every member is a memory form, as sealed. vmovntdq's 84 zmm forms (glibc 60 · x264 24) are now filed `vmovntdq (vector operand)`, the out-of-scope key, because the mnemonic is the model's: §1's 84 exactly, never credited. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
 - **Owed:** prediction 5 at K1 on katmai, with O88's step-keyed records re-read.
@@ -28040,7 +28040,7 @@ not move, so O88's records are not re-read.
   and the i7-8700B. The verdict line read `255 · operations 20 · lines 275`, and the three plants read as designed
   (`vpaddsb256_r_p0`, `REFUSED x_vpaddsb128_r`, `vpaddsb128_r_edge0`).
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **As sealed, no fork:** the five names in `vexSilTaken` and `vexSilMemTaken`. `vexbin`/`vexbin256` and their memory twins
   carry the VEX wrapping; VPACKSSWB at VEX.256 packs each lane's two sources into that lane, which is `vexbin256`'s
   per-lane rule.
@@ -28048,7 +28048,7 @@ not move, so O88's records are not re-read.
   (20 theorems, 255 rows, the new `mk_vexsilt_anchors.py`: set R's machinery with set E's kinds), gated byte for byte, its
   selftest red on a plant.
 - `step`'s body does not move, as §3 said.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `13cc476`, the same Lean as this commit: `saltbuild EXIT=0`, 103 jobs, 0 tagged errors in both orders; `Tests.AnchorsVexSilT` 8.2 s on jaoquin; the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +5 rows; `Tests/VectorRuns.lean` unchanged. The README's runnable block, checked on jaoquin at that tip (`check_readme_lean.py`): CLEAN.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `13cc476`, the same Lean as this commit: `saltbuild EXIT=0`, 103 jobs, 0 tagged errors in both orders; `Tests.AnchorsVexSilT` 8.2 s on the second build host (unmetered); the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +5 rows; `Tests/VectorRuns.lean` unchanged. The README's runnable block, checked on the second build host at that tip (`check_readme_lean.py`): CLEAN.
 - **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
 - **Prediction 4:** **HELD exactly.** silicon **+575** (ffmpeg 219 · dav1d 197 · x264 125 · vpx 34); by mnemonic vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52. The 208 AVX-512 forms stay in the residue, now keyed `<m> (vector operand)` (dav1d 204 · x264 4), the seal's 208 exactly. `silicon_mem` and `silicon_mem_modelled` both +90. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
 - **Owed:** prediction 5 at K1 on katmai, after D421's.
@@ -28240,7 +28240,7 @@ not move, so O88's records are not re-read.
 - **Owed:** the model, after the disk brake lifts and after D419-D422's model steps. The anchor units are generated from
   these rows.
 
-### 9. RESULT, STEP (b): THE MODEL, part A (built on jaoquin, the second heavy slot)
+### 9. RESULT, STEP (b): THE MODEL, part A (built on the second build host)
 - **Fork 1, (A) as sealed:** `VBinKind.shufb`, `vbinApply .shufb = vshufbApply`, named in `vexSilTaken` and
   `vexSilMemTaken`, so VPSHUFB ymm (register and m256) rides `vexbin256`/`vexbinm256`. NOT in `mmxTaken` (wildcard), and
   NOT in `xmmTaken`, which D419 made exhaustive: so `| .shufb => false` is written there, and the XMM gate has a member
@@ -28256,7 +28256,7 @@ not move, so O88's records are not re-read.
   and vpshufb's row now names VEX.256 and its m128/m256 control. NEW unit `Tests.AnchorsVexSilU` (62 theorems, 150 rows,
   the new `mk_vexsilu_anchors.py`, D414's machinery with set U's row layout), gated byte for byte, its selftest red on a
   plant.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `7a4162c`: `saltbuild EXIT=0`, 104 jobs, 0 tagged errors in both orders, in about 2 min. (A first build at `e6244b0` read the same; that commit carried two docstring sentences with the claim word "proved" and no non-author read, which the prose-lean gate reds, so the commit was rewritten with the sentences naming the theorems instead and built again; COVERAGE.md and VectorRuns.lean regenerated byte-identical.) `Tests.AnchorsVexSilU` 2.7 s, `X86.Theorems` (the two equivalence theorems) 3.7 s on jaoquin. Its 126 warnings are D422's set exactly. `x86lean-diff coverage`: +3 rows and vpshufb's note; `Tests/VectorRuns.lean` unchanged.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `7a4162c`: `saltbuild EXIT=0`, 104 jobs, 0 tagged errors in both orders, in about 2 min. (A first build at `e6244b0` read the same; that commit carried two docstring sentences with the claim word "proved" and no non-author read, which the prose-lean gate reds, so the commit was rewritten with the sentences naming the theorems instead and built again; COVERAGE.md and VectorRuns.lean regenerated byte-identical.) `Tests.AnchorsVexSilU` 2.7 s, `X86.Theorems` (the two equivalence theorems) 3.7 s on the second build host (unmetered). Its 126 warnings are D422's set exactly. `x86lean-diff coverage`: +3 rows and vpshufb's note; `Tests/VectorRuns.lean` unchanged.
 - **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§8).
 - **Prediction 4:** **HELD exactly, on every axis.** silicon **+3,265** = userland 3,259 + vmlinux-kernel 6: dav1d 1,743 · ffmpeg 864 · x264 350 · vpx 277 · coreutils 15 · glibc 10 · vmlinux-kernel 6. By mnemonic vpshufb 1,733 · vpshufd 938 + 6 · vpshuflw 498 · vpshufhw 90. `silicon_mem` **+286** and `silicon_mem_modelled` **+273** (vpshufb's m256 forms only; the 13 `0F 70` memory forms stay unmodelled, as §2 declined them). The AVX-512 forms stay in the residue under the `(vector operand)` key: vpshufb 737 · vpshufd 100 · vpshuflw 7 · vpshufhw 1, the seal's four counts. The pooled assembly-class line moves +3,234 (coreutils, glibc and the kernel are outside it). Covered +0, total +0. `--check` CLEAN; `p2_roster --check` CLEAN.
 - **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors and one `VBinKind` on row 79's dimension).
@@ -28348,7 +28348,7 @@ VEX forms by execution, and every one refused under both CR4 arms.
   (`DIFF vpermq256_i1b_s0`, `REFUSED x_vpermq256_i00`, `DIFF vpblendd128_i5a_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after D423's and after the disk brake lifts. The anchor units are generated from these rows.
 
-### 7. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 7. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **Fork 1, (A) as sealed:** `VexOp.vexpermq (dst src) (sel)` and `vexpermqm (dst) (ea) (sel)`. `vpermqApply lo hi sel`
   folds `vpermqAux` over the whole 256-bit `hi ++ lo` and returns the two result lanes for `setYmm`. The memory form
   reads the 32 bytes at `ea` as `vexbinm256` does (`readMem128` at `a` and `a + 16`), with no alignment check. This is
@@ -28368,7 +28368,7 @@ VEX forms by execution, and every one refused under both CR4 arms.
 - NEW unit `Tests.AnchorsVexSilV`: 53 theorems over 112 rows, generated by the new `mk_vexsilv_anchors.py` (D423's
   machinery with set V's `instr`). It is gated byte for byte, its selftest is red on a plant, and it is wired into CI and
   preflight.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `e9cd678`: `saltbuild EXIT=0`, 105 jobs (104 + the
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `e9cd678`: `saltbuild EXIT=0`, 105 jobs (104 + the
   new unit), 0 tagged errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilV` took 1.7 s
   and `X86.Theorems` 3.8 s. Its 126 warnings match D423's count, 23 of them the constructor-name linter's as before.
   `x86lean-diff coverage`: +3 rows. `Tests/VectorRuns.lean` is unchanged.
@@ -28492,7 +28492,7 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
   (`DIFF vpbroadcastw256_r_s0`, `REFUSED x_vpbroadcastb128_r`, `DIFF vpbroadcastw128_r_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after D424's and after the disk brake lifts. The anchor unit is generated from these rows.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **Fork 1, (A) as sealed:** V8c's four VPBROADCASTD constructors take an element width, D417's `VShiftOp` precedent:
   `vexbcast`, `vexbcast256`, `vexbcastm` and `vexbcastm256`, each `(sz : Size)`. `bcast sz` replaces `bcast32x4`. It is
   written out per width rather than folded, so `.d` is V8c's `d ++ d ++ d ++ d` term. A memory source reads
@@ -28509,7 +28509,7 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
   span is its element's bytes, which is all the form reads. The unit also has three memory-frame theorems stated at every
   width: `vexbcastm sz`, `vexbcastm256 sz` and `vexbcast128m fp`. It is gated byte for byte, its selftest is red on a
   plant, and it is wired into CI and preflight.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `2bc6ef6`: `saltbuild EXIT=0`, 106 jobs, 0 tagged
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `2bc6ef6`: `saltbuild EXIT=0`, 106 jobs, 0 tagged
   errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilW` took 0.66 s. Its 126 warnings
   match D424's count.
   - `Tests.AnchorsVexSilC` read 7.3 s, against 7.1 s at D424's build and 7.6 s at D423's on the same machine. This is a
@@ -28610,7 +28610,7 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
   9V45 and again on the i7-8700B, plants as designed. Set X has now agreed with three processors, both vendors.
 - **Owed:** the model, after D425's and after the disk brake lifts. The anchor unit is generated from these rows.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **The fork, (A) as sealed:** `VexOp.vexperm2 (fp) (dst src1 src) (sel)` and `vexperm2m (fp) (dst src1) (ea) (sel)`.
   `vperm2Apply a0 a1 b0 b1 sel` (with `vperm2Pick`, the SDM's `SELECT4`):
   - the low lane is candidate imm8[1:0] of (src1 low, src1 high, src2 low, src2 high), or zero if imm8[3];
@@ -28622,7 +28622,7 @@ vperm2f128 (1,157) come next as their own note: they are two-source lane selects
 - NEW unit `Tests.AnchorsVexSilX`: 30 pins over 72 rows, generated by the new `mk_vexsilx_anchors.py`, plus a
   memory-frame theorem for `vexperm2m`. It is gated byte for byte, its selftest is red on a plant, and it is wired into CI
   and preflight.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `05311f8`: `saltbuild EXIT=0`, 107 jobs, 0 tagged
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `05311f8`: `saltbuild EXIT=0`, 107 jobs, 0 tagged
   errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilX` took 1.4 s. 126 warnings, as
   before. `x86lean-diff coverage`: +2 rows. `Tests/VectorRuns.lean` is unchanged.
 - **Prediction 2 HELD by the kernel:** the unit elaborates against the rows three processors of both vendors agree with
@@ -28739,7 +28739,7 @@ parameters (signedness, source width, destination width), so it is priced as one
   YMM3[255:128] on both processors, so the KEPT rule is read on silicon.
 - **Owed:** the model, after D426's and after the disk brake lifts. The anchor units are generated from these rows.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **The fork, (A) as sealed:** `PmovKind` (bw bd bq wd wq dq, with `fromBits`, `toBits` and the mnemonic). Its six
   constructors are `Op.pmovx`/`Op.pmovxm` and `VexOp.vexpmovx`, `vexpmovx256`, `vexpmovxm`, `vexpmovxm256`, each
   `(sx : Bool) (k : PmovKind)`.
@@ -28757,7 +28757,7 @@ parameters (signedness, source width, destination width), so it is priced as one
   memory row's span is its (elements × f)-bit operand. The unit also has three memory-frame theorems, at every
   signedness and kind (legacy, VEX.128, VEX.256). It is gated byte for byte, its selftest is red on a plant, and it is
   wired into CI and preflight.
-- **The build:** jaoquin, `../saltbuild.sh` (the default targets) at `19d66ef`: `saltbuild EXIT=0`, 108 jobs, 0 tagged
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `19d66ef`: `saltbuild EXIT=0`, 108 jobs, 0 tagged
   errors in both orders and 0 lines with `error`, in about 2.5 min. `Tests.AnchorsVexSilY` took 1.3 s. 126 warnings, as
   before.
   - ⚠️ `Tests.Coverage` read **48 s, against 42 s at D426's build** on the same machine. This is a wall time, not K1.
@@ -28887,7 +28887,7 @@ only, both keys) and from the disassembly. Every mnemonic's bucket total matches
   memory rows ran without a fault on both.
 - **Owed:** the model, after D427's and after the disk brake lifts. The anchor unit is generated from these rows.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot), and ONE FORK TAKEN
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host), and ONE FORK TAKEN
 - **⚖️ THE FORK, posted on the bus before the edit and taken on my recommendation.** F3 (A) as sealed keeps vmovshdup and
   vmovsldup register-only ("the 12 VEX memory forms stay out"). Step (c) (§7), written after the seal, PROBES those
   memory forms (`x_vmov{s,l}dup{128,256}_m`, 8 rows). The census reads every `hwprobe/*_ops.S` form as one the model
@@ -29028,7 +29028,7 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
   (`DIFF vpblendvb256_k3_s0`, `REFUSED x_vpblendvb128_k1`, `DIFF vpblendvb128_k3_s0`, rc 1 / 2 / 1).
 - **Owed:** the model, after D428's and after the disk brake lifts. The anchor unit is generated from these rows.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **The fork, (A) as sealed:** `VBlendvKind` (`.b` `.ps` `.pd`, with `bits` and the VEX mnemonic). Its two constructors
   are `VexOp.vexblendv (k) (dst src1 src msk)` and `vexblendv256`, register only.
   - `vblendvApply k a b m` folds `vblendvAux` over 16, 4 or 2 elements: element i is `b`'s (SRC2) if the TOP bit of
@@ -29182,7 +29182,7 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
 - **Part B, priced for its own note:** vpermd/vpermps (`vpermdApply idx src`, cross-lane; register 196 · memory 4) ·
   vpermilps variable (per-lane; register 52 · memory 84) · vpackusdw/packusdw (a dword-to-word `vpackus` width; legacy 39
   · VEX.128 40 · ymm 88). That is three new functions and about 4-6 constructors.
-- It rides jaoquin, as D419-D429 did. The branch stacks on D429's record (`831af1b`).
+- It rides the second build host, as D419-D429 did. The branch stacks on D429's record (`831af1b`).
 
 ### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~19:3xZ)
 - **12 of 12 REFUSE under both CR4 arms:**
@@ -29233,9 +29233,9 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
     `vbroadcastss128_m_s0`, and `--plant-op` refuses the run at `x_vpsrldq256_i00` (rc 1 · 1 · 2).
   - So the rule this file states agrees with both processors on every row. Whether the MODEL agrees is the anchor unit's
     question, at the model step.
-- **Owed:** the model on jaoquin (§3's forks), its anchor unit from this set, and the census at its record.
+- **Owed:** the model on the second build host (§3's forks), its anchor unit from this set, and the census at its record.
 
-### 8. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **The forks, each (A) as sealed:**
   - F1: `VexOp.vexshiftdq256 (left) (dst src) (cnt)`. `vshiftdqApply` runs on each 128-bit lane with the one imm8,
     through `setYmm`. `dst` is VEX.vvvv and `src` is ModRM.rm, as at VEX.128.
@@ -29356,7 +29356,7 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
   memory, the aligned legacy frame), plus one hwprobe run.
 - The model: about 2 h (two constructors and their frame theorem, two kinds through every gate, `vpermdApply`, the
   permilps select and the packusdw fold, 5 `siliconTable` rows). The anchor unit: about 1 h. The census: about 30 min.
-- It rides jaoquin, as D419-D430 did. The branch stacks on D430's record (`2e21455`).
+- It rides the second build host, as D419-D430 did. The branch stacks on D430's record (`2e21455`).
 
 ### 5. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~20:2xZ)
 - **14 of 14 REFUSE under both CR4 arms:**
@@ -29403,7 +29403,7 @@ by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
   - On every runner the plants behave as designed: `--plant` reds exactly `vpermd256_r_s0`, `--plant-hi` exactly
     `vpermilps128_r_s0`, and `--plant-op` refuses the run at `x_vpermd256_r` (rc 1 · 1 · 2).
 
-### 7. RESULT, STEP (b): THE MODEL (built on jaoquin, the second heavy slot)
+### 7. RESULT, STEP (b): THE MODEL (built on the second build host)
 - **The forks, each (A) as sealed:**
   - F1: `VexOp.vexpermd (fp) (dst idx src)` and `vexpermdm (fp) (dst idx) (ea)`. `vpermdApply` is `vpermqApply`'s
     shape at dwords, with the indices taken from VEX.vvvv: one fold over all 256 bits, so nothing in it knows where a
@@ -29608,7 +29608,7 @@ About a day and a half:
 - (ii) the census rows, and F4's states with `emitAll`'s per-vector list;
 - (c) set AD: fault rows on `hwprobe/vexsild_probe.c`'s pattern, round trips, MXCSR_MASK by FXSAVE, and the plant;
   then its hwprobe run;
-- (b) the model on jaoquin, then the census;
+- (b) the model on the second build host, then the census;
 - the differential: `x86lean-diff` rebuilt on yukon at the model's sha, run against ACL2, with F5's entries generated
   from the run;
 - K1 on katmai's queue.
@@ -29684,7 +29684,7 @@ Value: 385 instructions for two constructors, and the model's first instruction 
 - **Owed:**
   - hwprobe's verdict, naming its processors and re-run on a single-vendor draw;
   - at the differential, its run record's pre-states must reproduce `mxcsr_prestates.txt`'s columns;
-  - then the model on jaoquin.
+  - then the model on the second build host.
 
 ### 9. RESULT, STEP (c), SET AD ON SILICON, RUN 1: prediction 3 REFUTED ON AMD; F2 amended to (A′)
 **hwprobe 46783105279 at `bc970dd`.**
@@ -29742,7 +29742,7 @@ Value: 385 instructions for two constructors, and the model's first instruction 
 - **Owed:**
   - hwprobe run 2: both vendors green, the vendor plant red on exactly 8, and MisAlignSse equal to the mask's bit 17 on
     both;
-  - the model (b) on jaoquin, with F2 (A′).
+  - the model (b) on the second build host, with F2 (A′).
 
 ### 10. RESULT, STEP (c), RUN 2: the vendor rule HELD on both vendors (hwprobe 46784616631 at `63dea15`)
 ```
@@ -29756,7 +29756,7 @@ Value: 385 instructions for two constructors, and the model's first instruction 
   included, and every store wrote exactly four bytes, at offsets 0 and 3, at both shapes, on both vendors.
 - Prediction 3's remaining clauses HELD: the derived values fault, and the legal values round-trip.
 
-### 11. STEP (b), THE MODEL, AS WRITTEN (built on jaoquin next; its record follows the build)
+### 11. STEP (b), THE MODEL, AS WRITTEN (built on the second build host next; its record follows the build)
 - **F1 (A):** `Op.mxcsr (store) (ea)` and `VexOp.vmxcsr (store) (ea)`, one shared `mxcsrMove`. Their arms: operands,
   `anyLocked`, the mnemonics, and `isMemDestVector` (the store is a memory destination, the load is not).
 - **F2 (A′), §9:** a #GP (`byDesign`) on bit 16 or 31:18, and `unimplemented` on bit 17 alone.
