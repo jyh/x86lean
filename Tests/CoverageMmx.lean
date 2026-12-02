@@ -18,6 +18,9 @@ theorem mmx_twin_table_size : mmxTwinTable.length = 13 := by decide
 
 theorem mmx_twin_rows_distinct : twinMnemonics.eraseDups.length = mmxTwinTable.length := by decide
 
+-- ⭐ D436: `tableP0` passed the default recursion depth for this `decide` at its 235 rows (D436 §19); scoped here at
+-- D428's value, as its siblings are.
+set_option maxRecDepth 4000 in
 /-- No twin's mnemonic is a main-table row: a main-table mnemonic's MMX form is `mmxTable`'s. -/
 theorem mmx_twins_are_not_main_rows :
     (twinMnemonics.all fun m => !(tableP0.any (·.mnemonic == m))) = true := by
@@ -96,6 +99,8 @@ theorem mmx_sil_table_size : mmxSilTable.length = 22 := by decide
 
 theorem mmx_sil_rows_distinct : mmxSilMnemonics.eraseDups.length = mmxSilTable.length := by decide
 
+-- ⭐ D436: the same `tableP0` scan, past the default depth at 235 rows (D436 §19); scoped at D428's value.
+set_option maxRecDepth 4000 in
 /-- No D407 row is one of D404's or D405's MMX rows: one referee per MMX row. And the main table shares a mnemonic with
 exactly ONE of them, `pmovmskb` (D411): its XMM form is differential (P2 batch 23) and its MMX form is processor-refereed. Two
 rows, two referees, one per row. The census files the MMX form under its own name `mm:pmovmskb`, so the XMM row stays covered.

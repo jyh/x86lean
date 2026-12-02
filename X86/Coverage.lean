@@ -1164,6 +1164,8 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
   , { mnemonic := "cmpordsd", shapes := "x,x · x,m", note := "imm8 7 ORD_Q: the low binary64 lane, bits 127:64 KEPT all ones when ordered, else 0; unordered false; IE on an SNaN; DE on a denormal only when no operand is a NaN; flags ORed; m64 unaligned; D436",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
+  , { mnemonic := "cvtps2pd", shapes := "x,x", note := "the two low binary32 lanes widened exactly into two binary64 lanes; IE on an SNaN (quieted), DE on a denormal, flags ORed; YMM 255:128 kept · the m64 form is set AI's (silicon): x86isa gives no reading there (D436 §1); D436",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
   ]
 
 
@@ -2442,8 +2444,6 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
   , { mnemonic := "vcmptrue_ussd", shapes := "x,x,x · x,x,m", note := "VEX.LIG predicate 31 (imm8 4:0, SDM Table 3-1 by cmpHolds): the low lane all ones or zero, bits 127:w from SRC1, YMM 255:128 zeroed; IE on an SNaN or a signalling QNaN, DE; m64 unaligned allowed · x86isa refuses it (D436)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
-  , { mnemonic := "cvtps2pd", shapes := "x,x", note := "the two low binary32 lanes widened exactly into two binary64 lanes; IE on an SNaN (quieted), DE on a denormal, flags ORed; YMM 255:128 kept · the m64 form is set AI's (silicon): x86isa gives no reading there (D436 §1); D436",
-      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
   , { mnemonic := "cvtdq2ps", shapes := "x,x · x,m", note := "legacy: int32 -> binary32 under MXCSR.RC, PE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
   , { mnemonic := "cvtps2dq", shapes := "x,x · x,m", note := "legacy: binary32 -> int32 under MXCSR.RC, IE and 80000000H on a NaN, an infinity or an out-of-range ROUNDED value, PE, no DE, LANE-OR flags; YMM bits 255:128 PRESERVED; m128 16-byte aligned, else #GP(0) · x86isa refuses it (D436)",

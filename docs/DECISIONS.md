@@ -31378,6 +31378,55 @@ per-lane outcome and each flag condition:
   - (a) bit 4 and (b) bit 3 ignored cannot be wrong at the legacy encoding (both bits are 0 there); (h) and (i) are VEX
     writes. Set AH's processors carry those four.
   - **Predicted:** (e), (g) and (m) are caught ONLY at `cmpStates`, because the 88 never present their lanes (§17).
+- **The first local build** (`x86lean-diff` at `4ea5096`, through the lock): `saltbuild EXIT=0`, 0 tagged errors, 42 jobs.
+  ⚠️ **Its `coverage` wrote 234 rows against a roster of 235.** CVTPS2PD's row had been inserted after the LAST line
+  reading `sdm := "Vol. 2A CMPSD"`, and the last one is a VEX scalar compare in `siliconTable`, not `cmpordsd` in
+  `tableP0`. Every other insertion in this step asserted its anchor occurs exactly once; this one took the last match.
+  The row is moved to `tableP0` after `cmpordsd` (`table_row_count` would have refused the tree at `Tests.Coverage`).
+  It moves `X86.Coverage` alone: `emit`, `emit-acl2` and the arms do not read the table, so they run from a copy of the
+  `4ea5096` binary while the corrected one builds.
 - **Owed, in order:** the build; the filtered selftest `D436 cmp` (each arm caught, in its field); an ACL2 pre-check of
   the designed cases alone, before the full run (a guard violation aborts `x86l-run-all` and every later vector reads
   `missing`); the differential (prediction 2), record 54; the census (prediction 7's covered half).
+
+### 20. RESULT: PART A, record 54 — prediction 2 HELD, prediction 7's covered half HELD EXACTLY
+- **The build at the corrected tree** (yukon, `../saltbuild.sh`, full): first run `saltbuild EXIT=1`, two tagged errors,
+  both `maximum recursion depth` in `Tests/CoverageMmx.lean` (`mmx_twins_are_not_main_rows`, and
+  `mmx_sil_rows_are_not_differential` at `tableP0`'s 235 rows). CI 46889876364 at `4ea5096` read the first of them, beside
+  `Tests.Coverage`'s five false `decide`s (the misplaced row, §19, and `VectorRuns.lean` not yet regenerated). Both
+  theorems are scoped `maxRecDepth 4000`, D428's value for their siblings. The rebuild: **`saltbuild EXIT=0`, 0 tagged
+  errors, 0 lines holding `error`, 119 jobs.** `Tests.Coverage` (`roster_size_is_235`, `vector_count_is_1464`,
+  `table_row_count`, `vectorCoverage`) built at the regenerated `VectorRuns.lean` (464 runs over 1,464 vectors) and
+  `docs/COVERAGE.md` (235 rows).
+- **The ACL2 pre-check** of the designed cases alone (3,084, and 130 case-0 controls): 3,214 CASE records for 3,214 cases,
+  so no guard violation. Then the oracle-availability and driver-CR4 gates: both CLEAN.
+- **The differential (prediction 2): HELD.** ACL2 x86isa at `c8897a34`, the binary built at this tree:
+  ```
+  whole run:   cases=157204 matched=132476 explained=34407 unexplained=0 oracle-divergence=2992 oracle-leaks=0 missing=0
+  main table:  cases=131948 matched=107998 explained=34407 unexplained=0 oracle-divergence=1950 …   (rc 1, the split)
+  ```
+  - Against record 53: cases and matched +14,524 each (130 × 88 + 128 × 24 + 2 × 6), explained and oracle-divergence
+    unchanged. Every new case matched; every old case equals its record. D436 declares no divergence.
+  - The main table's rc 1 is the 12 declared entries the split removes (MMX packs, VEX `vandps`), as in records 49-53.
+  - The corrected binary's emit-acl2 is byte-identical to the `4ea5096` copy's.
+  - **Record 54** is `docs/DIFFERENTIAL-P2-BATCH54.md`. Its §3 is the reach at the run's own pre-states: the 88 columns
+    reproduce §17's Lean census exactly, and the designed states reach every column §17 found empty, in every format.
+- **The arms: 9 of 9 caught** in their fields (record 54 §4). (e), (g) and (m) can disagree only at the designed states,
+  derived from the reach table: each wrong model differs only on a lane the 88 never present.
+- **The census (prediction 7's covered half): HELD EXACTLY.** covered +344 (glibc 144 · ffmpeg 85 · dav1d 48 · vlc-codec 31
+  · x264 28 · vpx 6 · coreutils 2), `covered_mem` and `covered_mem_modelled` +56 each, total +0; only those fields and
+  `pct` moved. `--check` CLEAN. The re-rank: 66,347 → **66,003 = 2,911 + 63,092**.
+- README's snapshot: 235 mnemonics, 1,464 vectors, 144 XMM-operand mnemonics, 131,948 cases, 54 P2 batches;
+  `check_readme_snapshot` CLEAN (14 of 14).
+- **`ci_local.py --job build --from 16 --to 60`** on the uncommitted tree read 7 of 35 steps failed. Mine: the coverage
+  prose had no batch-54 sentence (added in Main.lean; COVERAGE.md regenerated), and `docs/P2-ROSTER.md` was not what it
+  derives (regenerated, `--check` CLEAN; the gap 306,575 → 306,377, all 198 from demand-without-supply, 182 → 169
+  mnemonics). Two read the uncommitted tree against HEAD (`VectorRuns.lean` and COVERAGE.md "GENERATED": the `-` side is
+  HEAD's 202, the `+` side the regenerated 235), re-read after the commit. Inherited: check_citations' dangling D413
+  (11 citations, identical at HEAD; this diff adds none), the census mapping step (it calls `sudo`), and the packed-shift
+  guard's control under the wrapper route (§18). ⚠️ A line `DECISIONS.md has 913 fence lines, an ODD number` in that log is
+  `check_citations --selftest`'s own planted arm 6, not a finding; I read it as one first, and the real count is even.
+- The emit line said `MXCSR designed cases` for every designed case; it now says `designed cases (statesFor: …)`. No
+  script parses it. The binary with it emits `run/lean.txt` and `run/cases.lsp` byte-identical to the run's.
+- **D436 is complete on both referees:** part A by the differential (record 54), part B by silicon (sets AH, AI, AJ, the
+  transition rows). Prediction 8 (kernel cost) is K1's, on katmai's queue (desk AJX).
