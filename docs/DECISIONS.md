@@ -31288,3 +31288,30 @@ The one new rule is the predicate table, three bits checked against two readings
     compares now head the representable residue (cmpltps 73, cmplesd 33, cmpltss 29, cmpltpd 28, …).
 - **Next:** part A (F7's reach census over the 88 first, `cmpStates`, the main-table rows and vectors, the differential
   on yukon); K1 for D419-D436 on katmai.
+
+### 17. PART A, STEP 1: F7's REACH CENSUS OVER THE 88, before any part A vector
+Seat shelf `paris-d436-reach.lean.txt`, an `#eval` over `preStates 0x9E3779B97F4A7C15 8` (the 88 `emit` and `emit-acl2`
+run). Reading `paris-d436-reach-reading.txt`; `saltbuild EXIT=0`. For each legacy format and each shape a part A vector
+will take (two registers x0,x1 · the same register x0,x0 · memory x0,[RBX]), it counts the states that reach each
+per-lane outcome and each flag condition:
+
+| form | lt | eq | gt | unord | IE by SNaN | IE by a QNaN alone | DE | DE beside a NaN |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ps x0,x1 · same · mem | 79 · 0 · 4 | 76 · 86 · 79 | 25 · 0 · 79 | 26 · 26 · 26 | **0** · **0** · **0** | 26 · 26 · 26 | 58 · 44 · 44 | **0** · **0** · **0** |
+| pd x0,x1 · same · mem | 78 · 0 · 2 | **0** · 86 · 79 | 23 · 0 · 77 | 16 · 16 · 16 | **0** · **0** · **0** | 16 · 16 · 16 | 59 · 50 · 50 | **0** · **0** · **0** |
+| ss x0,x1 · same · mem | 60 · 0 · 0 | **0** · 73 · 73 | 13 · 0 · 0 | 15 · 15 · 15 | **0** · **0** · **0** | 15 · 15 · 15 | 34 · 33 · 33 | **0** · **0** · **0** |
+| sd x0,x1 · same · mem | 66 · 0 · 0 | **0** · 79 · 79 | 13 · 0 · 0 | 9 · 9 · 9 | **0** · **0** · **0** | 9 · 9 · 9 | 44 · 43 · 43 | **0** · **0** · **0** |
+
+- **Controls, in the same file:** a binary32 SNaN lane gives IE-by-SNaN 1, and a binary64 denormal beside a QNaN gives
+  DE-beside-NaN 1. So the zeros are the population's, not the detector's.
+- ⇒ **F7 (B) would have shipped two empty columns.** No pre-state carries an SNaN in any compare lane. So the differential
+  could not tell IE-on-SNaN from no IE at all, nor whether DE is suppressed beside a NaN. Those are the two flag rules
+  x86isa's source states (§1) and part A exists to referee.
+- **F7's outcome prediction HELD:**
+  - the two-register pd, ss and sd forms never reach `eq`;
+  - only ps's lane 3 makes x0,x1 equal (eq 76);
+  - the same-register and memory forms reach `eq`, and each mnemonic's three shapes together reach all four outcomes.
+  - The scalar memory form reaches only eq and unord, because RBX's eight bytes carry `c`, which is x0's low quadword.
+- **So `cmpStates` (F7 (A)) must supply, per format:** an SNaN lane in each operand (alone, and beside a QNaN in the
+  other lane), and a denormal beside a NaN. ±0 against ∓0 and two negatives are worth a designed lane too (set AH's arms
+  (e) and (f) at the differential). Every other vector's 88 stay byte-identical, as D432 F4 (C) did for the MXCSR moves.
