@@ -31970,3 +31970,13 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
 - **Controls in the job:** `--plant` reds exactly `x_istri1a_r_s3`; `--plant-op` refuses the run (exit 2). A local
   x86_64 build of all three is clean; Rosetta on this box exposes no AVX, so the probe refused there (exit 3), as designed.
 - Registered in `primitive_census.py` WITH the census's regeneration (D433 §10), which moved only its forms stamp.
+
+### 10. RESULT, STEP (c): SET AM ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46939330195 at `e002cd7`)
+- **AMD EPYC 9V45** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 260 disagreements 0`, probe rc 0, on
+  each. `--plant` red exactly `x_istri1a_r_s3` (rc 1, one DIFF) and `--plant-op` refused the run (rc 2), on each.
+- ⇒ **Prediction 3 HELD:** every row agrees under F3 (A) on both vendors, and **the 88 memory rows at an UNALIGNED m128
+  executed on both** (a #GP would have ended the probe): the string compares carry no alignment rule, as §2 says, and the
+  model must not give them the legacy m128's.
+- Step (b), the model, is next: `Op.pcmpstr` (F4), `pcmpstrRule` moved from the step-(a) draft verbatim, the anchor unit
+  pinning set AM's 260 rows, `siliconTable` +3, the census (prediction 4's string-compare half: silicon +212, glibc 206 ·
+  cc1 6; `silicon_mem` +75).
