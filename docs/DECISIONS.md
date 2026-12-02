@@ -32057,3 +32057,42 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   moved from step (a)'s draft with `readMem` for `rd`, the anchor unit (pinning set AL's 180 rows: only the bytes a taken
   element reads need writing into the pre-state), `siliconTable` +5 with 256-bit shapes (the census's `silicon-vex` class
   reads `silicon256_of`), the census (silicon +278, `silicon_mem` +278).
+
+### 15. STEP (b), THE GATHERS' MODEL: GREEN AT THE FIRST BUILD, ALL 180 SET-AL PINS HOLD; the census half HELD EXACTLY
+- **As built:** `VEa` (F1 (A)): a GPR base, a vector index register, the scale and a 64-bit displacement already
+  sign-extended (`Ea.disp`'s convention); no segment, no lock, no base-less form, because all 278 instances name a GPR base
+  (`%r9` 240, `%rdx` 32, `%rax` 6) and no override. `VexOp.vgather` and `vgather256 (fp idxQ dataQ) (dst mask) (a : VEa)`:
+  **VexOp +2, Op +0, one structure, as prediction 5 said.** `fp` is a third Bool F2 did not name: the integer and FP
+  spellings share a rule (`vpgatherdd`/`vgatherdps` are 32/32, `vpgatherdq`/`vgatherdpd` 32/64), so it chooses only the
+  mnemonic, and one formula spells all eight AVX2 gathers. A VSIB address is not an `Ea`, so `operands` names none and
+  `anyLocked` is false (`Op.anyLocked_eq` holds by its existing proof).
+- **`gatherRule` moved from step (a)'s draft with ONE change:** `disp : BitVec 32` became `BitVec 64` and the draft's
+  `disp.signExtend 64` became `disp`, because `VEa.disp` arrives sign-extended. Re-checked on the MOVED copy: step (a)'s
+  2,200 textbook rows through `X86.gatherRule` (the driver sign-extends each 32-bit displacement, as the decoder does;
+  `saltbuild EXIT=0`): **0 disagreements; with the planted row, 1, the plant.** `gatherStep`: #UD (`illegalOperands`)
+  unless the destination, mask and index are three distinct registers; else the rule over the three whole YMM registers,
+  `readMem` (4 or 8 bytes) for `rd`, and the destination and mask written whole through `setYmm` (VEX.128's zeroing of
+  255:128 is the rule's own). No flag, no MXCSR effect, no memory written.
+- **The pins:** `hwprobe/mk_gather_anchors.py` → `Tests/AnchorsGather.lean`, 10 theorems over all 180 set-AL rows (YMM0 in
+  256 bits, YMM1 unchanged, YMM2 zero, RBX, MXCSR, the six flags, RIP). The pre-state holds ONLY the bytes each taken
+  element reads (118 rows carry at least one), so a model that read a masked-off element would read zero there and
+  disagree; the 30 WILD rows are pinned with the rest. `--check` byte for byte and `--selftest` (a planted YMM0, a dropped
+  row, a lost marker, rows carrying memory, the WILD rows present) wired into `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone, `saltbuild EXIT=0`, no warning on a new line; then the full build,
+  **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 123 jobs**, `Tests.AnchorsGather` in 4.5 s: **all 180 pins
+  hold at the first build.** `Tests.AnchorsGather` is a new metered unit, unregistered in `scripts/kernel_ceilings.txt`
+  beside the stack's 32; its registration rides K1 (desk AJX).
+- **The census fixture a batch falsified, the fourth time:** `demand_census.py --selftest` named `vpgatherdd` as the ymm
+  spelling no table names (twice). It is now `vpgatherqd`, a gather the corpus does not read, and a new class arm reads
+  `vpgatherdd` at ymm as `silicon-vex` (281 → **282 arms, PASS**). Found by the grep before the rows, as D437 §13 asks.
+- `siliconTable` +5 (each note names VEX.256, so `silicon256_of` reads them; `vgatherdpd` also VEX.128) and
+  `silicon_rows_name_ast_mnemonics` +5. COVERAGE.md regenerated (+5 rows); README's processor-refereed count 476 → **481**,
+  `v`-spelled 375 → **380**; `check_readme_snapshot` CLEAN (14 of 14). `docs/P2-ROSTER.md` regenerated: its rank-13 row
+  `vpgatherdd` now reads "implemented, silicon-refereed"; `--check` CLEAN, `--selftest` PASS (81).
+- **Prediction 4, the gathers' half: HELD EXACTLY.** silicon **+278** (dav1d 240 · ffmpeg 28 · glibc 10), `silicon_mem`
+  **+278**, and `silicon_mem_modelled` **+278** (set AL's ten probe lines reach every VSIB shape the corpus reads); covered
+  +0, total +0. The AVX-512 gathers (`{%k}`, `%zmm`) re-key from the bare mnemonic to `(vector operand)` in `miss_all`
+  (dav1d 42 + 54, glibc 23 + 5 + 6, x264 4), count unchanged. `--check` CLEAN. **The re-rank: 65,332 → 65,054 = 1,962 +
+  63,092.**
+- ⇒ **D438 is COMPLETE: the string compares (212) and the gathers (278), 490 instructions, each refereed by silicon on both
+  vendors and pinned in the kernel.**

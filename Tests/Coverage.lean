@@ -361,7 +361,13 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vextr true .d (.reg .rax) .x3 0).mnemonic, (Op.vex (.vexshiftv .sll .x3 .x1 .x2)).mnemonic,
       -- D438: the three string compares, in the table's order.
       (Op.pcmpstr .istri 0x1a .x1 .x2).mnemonic, (Op.pcmpstr .estri 0 .x1 .x2).mnemonic,
-      (Op.pcmpstr .istrm 2 .x1 .x2).mnemonic]
+      (Op.pcmpstr .istrm 2 .x1 .x2).mnemonic,
+      -- D438: the five gathers, in the table's order (`fp idxQ dataQ`).
+      (Op.vex (.vgather256 false false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 false false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true true true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1487,6 +1493,8 @@ def isMemDestVector (v : Vec) : Bool :=
       -- shifts are register-only (or operand-less), so none is a memory destination.
       | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
       | .vexshiftv .. | .vexshiftv256 .. => false
+      -- ⭐ D438, in the SAME COMMIT as the constructors: a gather READS memory and writes two vector registers.
+      | .vgather .. | .vgather256 .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false

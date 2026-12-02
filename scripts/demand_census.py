@@ -2096,8 +2096,10 @@ def selftest():
         ("vdpps",   "VEX-128 (v… xmm)",  None),
         # ⭐ D344 (V6): a VEX-table spelling at ymm maps to itself; a ymm spelling of no VEX-table row does not
         ("vpaddd",  "AVX2/AVX (ymm)",    "vpaddd"),
-        # ⚠️ D433 §10: `vpermq` until a stack batch implemented it; a gather is the example now
-        ("vpgatherdd", "AVX2/AVX (ymm)", None),
+        # ⚠️ D433 §10: `vpermq` until a stack batch implemented it; then `vpgatherdd`, until D438 gave it a siliconTable row
+        # (the fourth fixture named by "no table names it" that a batch falsified); it is now `vpgatherqd`, a gather the
+        # corpus does not read (D438 §0), which no table names
+        ("vpgatherqd", "AVX2/AVX (ymm)", None),
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 maps to itself at ymm; a silicon row that is
         # VEX.128 only (`vaesenc`) maps by name but is NOT the silicon class there (the class arm below)
         ("vshufps", "AVX2/AVX (ymm)",    "vshufps"),
@@ -2287,7 +2289,10 @@ def selftest():
                          ("vzeroall", "AVX (state)",     (False, "silicon-vex")),
                          # D344: a VEX-table mnemonic at ymm is the same VEX class; a ymm spelling of none is not
                          ("vpxor",   "AVX2/AVX (ymm)",   (False, "vex")),
-                         ("vpgatherdd", "AVX2/AVX (ymm)", (False, "unmapped")),   # D433 §10: was vpermq, now implemented
+                         # D433 §10: was vpermq, then vpgatherdd (D438 gave it a row): `vpgatherqd`, no demand, no row
+                         ("vpgatherqd", "AVX2/AVX (ymm)", (False, "unmapped")),
+                         # ⭐ D438: a gather the model implements at VEX.256 is the silicon class at ymm
+                         ("vpgatherdd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          # D345: a silicon row modelled at VEX.256 is the silicon class at ymm; a VEX.128-only one
                          # stays "a name the model has, in a form it cannot represent"
                          ("vmulps",  "AVX2/AVX (ymm)",   (False, "silicon-vex")),

@@ -1345,6 +1345,42 @@ def pcmpstrStep (k : PcmpKind) (imm : BitVec 8) (a b : BitVec 128) (s : Cpu) (nr
     if k == .istrm then (s.setXmm .x0 (r.res.setWidth 128)).setRip nr
     else (s.setReg .d .rcx (BitVec.ofNat 64 r.idx)).setRip nr
 
+/-- ⭐ D438 F2 — THE GATHER RULE (SDM VPGATHERDD/DQ, VGATHERDPD/QPD/DPS), moved from step (a)'s draft (D438 §12) with ONE
+change: `disp` arrives as `VEa.disp`, already sign-extended to 64 bits, so the draft's `disp.signExtend 64` is `disp`
+(D438 §15).  `n` = the vector length over the wider of the data and index widths; for each element `j` from the lowest
+whose MASK element has its SIGN bit set, the data element at `base + sign_extend(index_j) × scale + disp` replaces
+destination element `j`; every other element is kept; the bits at and above `n × data width` are zeroed; the mask is zero
+at completion.  `rd a k` reads `k` bytes at `a`. -/
+def gatherRule (dataQ idxQ l256 : Bool) (dst mask idx : BitVec 256) (rd : BitVec 64 → Nat → BitVec 64)
+    (base : BitVec 64) (scale : Nat) (disp : BitVec 64) : BitVec 256 × BitVec 256 :=
+  let wd := if dataQ then 64 else 32
+  let wi := if idxQ then 64 else 32
+  let n := (if l256 then 256 else 128) / (if dataQ || idxQ then 64 else 32)
+  let keep : BitVec 256 := dst &&& (((1 : BitVec 256) <<< (n * wd)) - 1)
+  let out := (List.range n).foldl (fun (acc : BitVec 256) j =>
+    if mask.getLsbD (wd * j + wd - 1) then
+      let ix : BitVec 64 := ((idx >>> (wi * j)).setWidth wi).signExtend 64
+      let a := base + ix * BitVec.ofNat 64 scale + disp
+      let lane : BitVec 256 := ((1 : BitVec 256) <<< wd) - 1
+      (acc &&& ~~~(lane <<< (wd * j))) ||| (((rd a (wd / 8)).setWidth 256) <<< (wd * j))
+    else acc) keep
+  (out, 0)
+
+/-- ⭐ D438 F2 — ONE GATHER's effect on the state: #UD (`illegalOperands`) unless the destination, the mask and the index
+are three distinct registers; else `gatherRule` over the three whole YMM registers, `readMem` (4 or 8 bytes) for `rd` and
+the base register's value for `base`, and the destination and the mask written whole through `setYmm`.  VEX.128's zeroing
+of 255:128 is the rule's own (its result is zero at and above n × width, and the mask is zero).  No flag, no MXCSR effect,
+no memory written.  A masked-off element's address is never formed, so it cannot be read (set AL's 30 WILD rows, D438 §14). -/
+def gatherStep (l256 idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if dst == mask || dst == a.index || mask == a.index then
+    s.halt (.illegalOperands "a gather's destination, mask and index must be three distinct registers (#UD)")
+  else
+    let ymm (r : XmmReg) : BitVec 256 := ((s.getYmmHi r).setWidth 256 <<< 128) ||| (s.getXmm r).setWidth 256
+    let r := gatherRule dataQ idxQ l256 (ymm dst) (ymm mask) (ymm a.index)
+      (fun ad k => s.readMem (if k == 8 then .q else .d) ad) (s.getReg .q a.base) a.scale.toVal.toNat a.disp
+    ((s.setYmm dst (r.1.setWidth 128) ((r.1 >>> 128).setWidth 128)).setYmm mask (r.2.setWidth 128)
+      ((r.2 >>> 128).setWidth 128)).setRip nr
+
 /-- ⭐ D437 F11 — VPSRAVD / VPSRLVD / VPSLLVD on 128 bits: dword `i` of `a` shifted by the WHOLE dword `i` of `c`
 (`vshiftLane` at 32, whose guard gives 0, or the sign fill for `sra`, above 31). -/
 def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
@@ -1661,6 +1697,9 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexshiftv256 op dst src1 cnt =>
       (s.setYmm dst (vshiftvApply op (s.getXmm src1) (s.getXmm cnt))
                     (vshiftvApply op (s.getYmmHi src1) (s.getYmmHi cnt))).setRip nr
+  -- ⭐⭐ D438 F2 — THE GATHERS, through `gatherStep`; `fp` chooses only the spelling.
+  | .vgather _ idxQ dataQ dst mask a => gatherStep false idxQ dataQ dst mask a s nr
+  | .vgather256 _ idxQ dataQ dst mask a => gatherStep true idxQ dataQ dst mask a s nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME

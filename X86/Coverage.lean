@@ -2549,6 +2549,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPESTRI" }
   , { mnemonic := "pcmpistrm", shapes := "x,x,i", note := "as pcmpistri, the bit mask to XMM0 (YMM 255:128 kept); imm8 0x02 read · x86isa refuses it (D438)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPISTRM" }
+  -- ⭐⭐ D438 — THE AVX2 GATHERS at the shapes the corpus reads (F1 (A), F2), refereed by SILICON alone (set AL).
+  , { mnemonic := "vpgatherdd", shapes := "y,vm32y,y", note := "VEX.256: each dword whose mask sign bit is set read at base + sext(index) × scale + disp, the rest kept; the mask zeroed; a masked-off element not read · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDD" }
+  , { mnemonic := "vgatherdpd", shapes := "x,vm32x,x · y,vm32x,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256: as vpgatherdd, dword indices and qword elements · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPD" }
+  , { mnemonic := "vpgatherdq", shapes := "y,vm32x,y", note := "VEX.256: as vpgatherdd, dword indices and qword elements · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDQ" }
+  , { mnemonic := "vgatherqpd", shapes := "y,vm64y,y", note := "VEX.256: as vpgatherdd, qword indices and qword elements · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPD" }
+  , { mnemonic := "vgatherdps", shapes := "y,vm32y,y", note := "VEX.256: as vpgatherdd, single-precision elements (bits, no arithmetic) · x86isa refuses it (D438)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

@@ -779,6 +779,11 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `pcmpistri` | x,x,i · x,m,i — imm8 0x1a 0x3a 0x02 0x12 (bytes; equal any, equal each; any polarity): index to ECX, CF ZF SF OF, AF PF 0; m128 unaligned; other imm8 refused · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPISTRI |
 | `pcmpestri` | x,x,i · x,m,i — as pcmpistri with lengths |EAX|, |EDX| saturated at 16; imm8 0x00 read · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPESTRI |
 | `pcmpistrm` | x,x,i — as pcmpistri, the bit mask to XMM0 (YMM 255:128 kept); imm8 0x02 read · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2B PCMPISTRM |
+| `vpgatherdd` | y,vm32y,y — VEX.256: each dword whose mask sign bit is set read at base + sext(index) × scale + disp, the rest kept; the mask zeroed; a masked-off element not read · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VPGATHERDD |
+| `vgatherdpd` | x,vm32x,x · y,vm32x,y — VEX.128 (YMM 255:128 zeroed) and VEX.256: as vpgatherdd, dword indices and qword elements · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VGATHERDPD |
+| `vpgatherdq` | y,vm32x,y — VEX.256: as vpgatherdd, dword indices and qword elements · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VPGATHERDQ |
+| `vgatherqpd` | y,vm64y,y — VEX.256: as vpgatherdd, qword indices and qword elements · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VGATHERQPD |
+| `vgatherdps` | y,vm32y,y — VEX.256: as vpgatherdd, single-precision elements (bits, no arithmetic) · x86isa refuses it (D438) | T-exact | XED (trusted) | — | Vol. 2C VGATHERDPS |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

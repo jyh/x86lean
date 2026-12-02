@@ -105,6 +105,20 @@ instance compared (the proof field is a proposition, so two `Ea`s with equal dat
 instance : BEq Ea := ⟨fun a b => a.base == b.base && a.index == b.index && a.scale == b.scale && a.disp == b.disp &&
   a.ripRel == b.ripRel && a.seg == b.seg && a.lock == b.lock⟩
 
+/-- ⭐⭐ D438 F1 (A) — A VSIB ADDRESS (SDM Vol. 2A, "Vector SIB (VSIB) Memory Addressing"): for each element `j` of the
+VECTOR register `index`, `base + sign_extend(index_j) × scale + disp`.  Carried ONLY by the gathers (`VexOp.vgather`), so
+no match on `Ea` moves for 278 instructions that use it nowhere else (F1's reason).  Every corpus instance names a GPR base
+and no segment override (D438 §0's 278: `%r9`, `%rdx`, `%rax`), so neither a base-less nor a segmented VSIB form is
+representable.  No `lock`: LOCK on a gather is #UD at decode, which this post-decode AST does not describe (`Ea.lock`'s
+reason). -/
+structure VEa where
+  base : GPR
+  index : XmmReg
+  scale : Scale := .s1
+  /-- The displacement, ALREADY sign-extended to 64 bits by the decoder (`Ea.disp`'s convention). -/
+  disp : Val := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- An operand.  The operand WIDTH is not here: it is one datum on the
 instruction, because these forms all have a single operand size. -/
 inductive Operand where
@@ -1827,6 +1841,15 @@ inductive VexOp where
   YMM 255:128.  Dword lanes only (the qword forms have no demand). -/
   | vexshiftv (op : VShiftOp) (dst src1 cnt : XmmReg)
   | vexshiftv256 (op : VShiftOp) (dst src1 cnt : XmmReg)
+  /-- ⭐⭐ D438 F2 — THE AVX2 GATHERS (VEX.128/256.66.0F38 90 / 91 / 92 / 93 /r, W the data width, a VSIB operand):
+  VPGATHERDD/DQ/QD/QQ (`fp = false`) and VGATHERDPS/DPD/QPS/QPD (`fp = true`); `idxQ` a 64-bit index (`q·`), `dataQ` a
+  64-bit element (`·q`, `·pd`).  `gatherRule` (D438 §12's kill-checked draft): each element whose MASK sign bit is set is
+  read from memory, every other element of `dst` kept, the bits at and above n × width zeroed (VEX.128: 255:128), the mask
+  zero at completion.  #UD (`illegalOperands`) unless `dst`, `mask` and the index are three distinct registers.  A fault
+  mid-gather (completed elements kept, their mask bits cleared) is OUT OF SCOPE: this model has no page fault (D438 §2).
+  Set AL referees it (x86isa refuses every form, D438 §1). -/
+  | vgather (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
+  | vgather256 (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1902,6 +1925,8 @@ def VexOp.operands : VexOp → List Operand
   -- D437: VZEROALL, VHADDPS, VMOVHLPS/VMOVLHPS, VPTEST and the variable shifts are register-only (or operand-less).
   | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => []
   | .vexshiftv .. | .vexshiftv256 .. => []
+  -- D438: a VSIB address is not an `Ea`, so it names no `Operand` (no segment, no lock: `VEa`'s reason).
+  | .vgather .. | .vgather256 .. => []
   | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1954,6 +1979,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexzeroupper => false
   | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
   | .vexshiftv .. | .vexshiftv256 .. => false
+  | .vgather .. | .vgather256 .. => false
 
 /-- V5 (D343) — `Op.mnemonic` over the nested VEX forms: V3's and V4's arms, verbatim.
 V3: every VEX.128 twin is its legacy spelling with a `v` in front. -/
@@ -2021,6 +2047,10 @@ def VexOp.mnemonic : VexOp → String
   | .vexptest .. | .vexptest256 .. => "vptest"
   | .vexshiftv op .. | .vexshiftv256 op .. =>
       match op with | .sll => "vpsllvd" | .srl => "vpsrlvd" | .sra => "vpsravd"
+  -- D438: `vpgather` + the index letter + the element letter, or `vgather` + the index letter + `ps`/`pd`.
+  | .vgather fp idxQ dataQ .. | .vgather256 fp idxQ dataQ .. =>
+      if fp then "vgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "pd" else "ps")
+      else "vpgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "q" else "d")
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
   | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
   | .vexextr ps sz .. =>

@@ -747,8 +747,10 @@ jobs:
           python3 hwprobe/mk_pcmp_rows.py --selftest
           python3 hwprobe/mk_pcmp_anchors.py --selftest
           python3 hwprobe/mk_pcmp_anchors.py --check
-          # D438: the gathers (set AL, gather).
+          # D438: the gathers (set AL), and their pins, their own unit.
           python3 hwprobe/mk_gather_rows.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
