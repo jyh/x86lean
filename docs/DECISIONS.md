@@ -32134,3 +32134,49 @@ Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses 
   No writer here produces one: `--record` keys a row on a first-parent base of the branch it runs on.
 - The rule is shared by every branch that runs this selftest, so it waits on a read by a seat that did not write it
   (posted with this record).
+
+## D440 — STATUS-paris row 137: THE RESIDUE AFTER D438 (1,962), PRICED BY REFEREE; no model work. 961 are system or environment state, 742 have no processor either runner is, 151 are vendor-approximate, 10 have one vendor; 98 over 21 mnemonics have a referee on both, and they are the next batch, the next decision's
+
+### 0. THE RE-RANK AND ITS CLASSES (census at `e90c3b8`, userland columns; D434 §0's rule, seat shelf `paris-rank.py.txt`)
+**65,054 = representable 1,962 + AVX-512/x87 63,092**, over 61 representable mnemonics. Each class's members, with the
+instruction counts the rule reads (they sum to 1,962):
+
+| class | instructions | members |
+|---|---:|---|
+| (1) system or environment state, or non-deterministic | **961** | syscall 544 · cpuid 146 · hlt 113 · xtest 46 · rdtsc 31 · incsspq 28 · xgetbv 16 · rdsspq 12 · rdseedl 8 · xrstor 4 · rdrandl 2 · fxsave 2 · fxrstor 2 · xsave 2 · xsavec 2 · rdpkru 2 · wrpkru 1 |
+| (2) no processor either runner is: FMA4, XOP, 3DNow! | **742** | FMA4 509 (vfmaddsd 405 · vfnmaddsd 80 · vfmsubsd 15 · vfnmaddps 4 · vfmaddps 4 · vfmaddss 1) · XOP 229 (vpperm 100 · vphaddwq 55 · vpmadcswd 24 · vphadduwq 18 · vphadddq 12 · vpmacsww 8 · vpmacsdql 4 · vphaddubq 4 · vphadduwd 4) · 3DNow! 4 (pmulhrw 4) |
+| (3) vendor-approximate | **151** | rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2 |
+| (4) one vendor | **10** | vpclmulqdq at ymm 10 (VPCLMULQDQ) |
+| (5) a referee on BOTH runners | **98** | the rounding forms 37 (vroundpd 10 · roundsd 8 · roundss 8 · roundpd 4 · vroundsd 4 · vroundss 2 · vroundps 1) · vmpsadbw 10 · mpsadbw 6 · vphminposuw 7 · phminposuw 4 · vphaddsw 6 · phaddsw 4 · vpcmpgtq 8 · pblendvb 4 · vpmaxsb 3 · blendvps 2 · vpermilpd 2 · sqrtps 2 · sqrtpd 1 · vpcmpeqq 1 · xlatb 1 |
+
+### 1. WHAT EACH CLASS RESTS ON
+- **(1)** D437 §0's reason, unchanged: not user-level state this model defines (a kernel's answer, a time, an entropy
+  source, the shadow stack, XCR0 or PKRU, a whole saved-state image). `hlt` (113, coreutils 105) is #GP(0) at CPL 3 and
+  could be modelled as that fault; it stays here until a decision says the model refuses with the processor's exception.
+- **(2) FMA4 and XOP: MEASURED ABSENT.** hwprobe 46944236268 prints `cpuid.80000001.ecx` on both legs: AMD EPYC 9V45
+  `004003f7`, Intel i7-8700B `00000121`; FMA4 (bit 16) = 0 and XOP (bit 11) = 0 on each. **3DNow! is NOT READ** (bit 31 of
+  `80000001h.EDX`, D404's row says the same): AMD removed it after family 10h, so I expect 0. The read is owed before
+  pmulhrw's 4 are filed for good.
+- **(3)** The SDM bounds these results (relative error ≤ 1.5 × 2^-12) and does not define them. Two vendors give two
+  tables, so an exact model of either is a model of a part, not of the ISA. A bound tier, priced apart.
+- **(4)** `vpclmulqdq` at VEX.256 needs CPUID.(EAX=07H,ECX=0):ECX bit 10. **NOT READ on either runner.** Coffee Lake (the
+  i7-8700B) predates it, so I expect one vendor. Its VEX.128 form (26) is already modelled; these 10 wait for a second
+  processor, or for a ruling that one vendor referees.
+- **(5)** Every member is SSE4.1/SSSE3/SSE2/AVX/AVX2, and both runners report all of those features (the probes refuse
+  without them). x86isa may execute some (the legacy SSE4.1 rounding, `sqrtps`/`sqrtpd`, `xlatb`); the next decision's step (i) reads it
+  BY EXECUTION, as D437 §1 and D438 §1 did, and splits the class into differential and silicon.
+
+### 2. THE NEXT BATCH, PRICED: CLASS (5), 98 instructions over 21 mnemonics
+- **New arithmetic, each with a kill-check before any form:** ROUND* (imm8 bits 1:0 the mode, bit 2 MXCSR.RC instead, bit 3
+  suppresses the precision exception; scalar and packed, single and double, legacy and VEX) · MPSADBW (eight 4-byte sums of
+  absolute differences, imm8 selecting the blocks) · PHMINPOSUW (the minimum unsigned word and its index). PHADDSW is
+  PHADDW with signed saturation, beside the landed `phaddw`.
+- **Twins of landed rules:** `pblendvb`/`blendvps` (the legacy forms of the landed VEX `vblendv*`, XMM0 the implicit
+  mask) · `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 · `vpermilpd` at VEX.128 · `sqrtps`/`sqrtpd` · `xlatb`.
+- **Price:** step (i) by execution, an hour; the three kill-checks, a day; one silicon set for the silicon half, a day;
+  the model, the pins, the differential for x86isa's half, the census, a day and a half. **About three and a half days
+  for 98 instructions**: the last representable class with a referee on both vendors. After it, the userland residue the
+  model can reach without a new referee or a scope ruling is **zero**, and what remains is classes (1)-(4), each with its
+  reason above.
+- **Predictions (stated now, read when that batch lands):** census covered + silicon move by 98 in total, the split between them set by
+  step (i); total +0; the re-rank falls to **64,956 = 1,864 + 63,092**.
