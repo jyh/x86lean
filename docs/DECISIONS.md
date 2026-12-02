@@ -30112,3 +30112,139 @@ Value: 265 instructions for one kind and two widened constructors.
   claims and catches each (rc 1). The old paragraph, with no such sentence, is refused as a missing subject (rc 2).
 - The paragraph no longer enumerates. It names the first families, states the `v` share and points at the table,
   which is the complete list.
+
+## D434 — STATUS-paris row 128: THE CHEAP FP TWINS (addsub, the VEX COMIS/UCOMIS forms, VEX packed-double add/sub/mul; 1,082 instructions), refereed by SILICON alone: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D433's record `7a7d745`, userland columns only, both keys)
+- **The rule is D423 §0's with D432 §0's `mm:` fold, re-implemented from their text** (D430's `rank.py` died with its
+  scratchpad, so this one is on the seat shelf as `paris-rank.py.txt`).
+  - Control: at `556aa7e` it reads **71,702 = 8,610 + 63,092**, D432 §0's figures exactly.
+  - At `7a7d745` it reads **71,053 = representable 7,961 + AVX-512/x87 63,092**. The fall is 649: D432's 384
+    userland instructions and D433's 265, exactly.
+  - A first run read AVX-512/x87 0. That was a needle defect of mine: `miss_by_ext` is keyed mnemonic → bucket, not
+    bucket → mnemonic. It was caught by the control before any number was used.
+- **The head is FMA**: vfmaddsub213ps 560 · vfmsubadd213ps 556 · vfmadd213sd 376 · vfmadd132sd 307 · vfmadd213pd 260 ·
+  vfmadd213ps 178, with AMD's FMA4 vfmaddsd 405. The model has no fused multiply-add, so FMA is priced as its own batch (STATUS-paris row 129).
+- **This batch is the demand beside the head that reuses arithmetic the model already has:**
+
+  | family | members (representable demand) | sum |
+  |---|---|---:|
+  | addsub | vaddsubps 407 · addsubps 18 · addsubpd 0 · vaddsubpd 0 | 425 |
+  | VEX COMIS/UCOMIS | vcomisd 252 · vucomisd 41 · vcomiss 7 · vucomiss 4 | 304 |
+  | VEX packed double | vmulpd 159 · vaddpd 120 · vsubpd 74 | 353 |
+
+  - By column: glibc 584 · ffmpeg 498.
+  - Left out: vdivpd 4 and vdivps 7 (D345 refuses `div` at VEX, and D345's reason stands); vmaxpd 5 and vminpd 10 (a
+    `VBinKind` question, not this one).
+- **Shapes, from the disassembly** (LLVM objdump over the nine userland columns, the census's `elf_targets`). VEX forms
+  only; the AVX-512 spellings of the pd three are the 63,092's.
+
+  | form | shapes |
+  |---|---|
+  | addsubps | x,x 18 |
+  | vaddsubps | y,y,y 392 · x,x,x 15 |
+  | vcomisd · vucomisd | x,x 240 · m,x 12 · x,x 35 · m,x 6 |
+  | vcomiss · vucomiss | x,x 6 · m,x 1 · x,x 3 · m,x 1 |
+  | vaddpd | y,y,y 90 · m,y,y 20 · m,x,x 8 · x,x,x 2 |
+  | vsubpd | y,y,y 63 · m,y,y 8 · x,x,x 3 |
+  | vmulpd | y,y,y 111 · m,y,y 29 · x,x,x 18 · m,x,x 1 |
+
+  - Every VEX total equals the re-rank's count. The control, vpmovmskb by the same reader, reads 1,072 = 42 + 1,030,
+    D432 §0's figure.
+  - Memory forms: 86 (COMIS 20, pd 66).
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~07:5xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms.
+
+| form | bytes | CR4_OFF | CR4_ON |
+|---|---|---|---|
+| addsubps · addsubpd x,x | `f20fd0c1` · `660fd0c1` | refuses | **refuses** |
+| vaddsubps x · y · vaddsubpd y | `c5ebd0c1` · `c5efd0c1` · `c5edd0c1` | refuses | **refuses** |
+| vcomiss · vcomisd · vucomiss · vucomisd x,x | `c5f82fc1` · `c5f92fc1` · `c5f82ec1` · `c5f92ec1` | refuses | **refuses** |
+| vcomisd (%rbx) | `c5f92f03` | refuses | **refuses** |
+| vaddpd x · y · vsubpd y | `c5e958c1` · `c5ed58c1` · `c5ed5cc1` | refuses | **refuses** |
+| vmulpd x · y · (%rbx) y | `c5e959c1` · `c5ed59c1` · `c5ed5903` | refuses | **refuses** |
+
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms, and `movnti` refuses under both.
+  - The legacy twins `comisd %xmm1, %xmm0` and `addpd %xmm1, %xmm0`, and `paddd (%rbx), %xmm3`, refuse under CR4_OFF
+    and execute under CR4_ON.
+  - `vpaddd` at xmm and at ymm refuses under CR4_OFF and executes under CR4_ON. So the VEX.128 and VEX.256 paths, the
+    legacy SSE path and an aligned RBX are all live.
+  - My first VEX control, `vaddps %ymm1, %ymm2, %ymm0`, refused under both arms. That is D345's known refusal, so it
+    could not show a VEX path live, and it was replaced by `vpaddd` before anything was read.
+- ⇒ **All 16 forms refuse under CR4_ON while their legacy twins and the VEX integer forms execute. The batch's
+  referee is SILICON alone**, as D345's was.
+
+### 2. THE RULES (SDM Vol. 2A ADDSUBPS / ADDSUBPD, Vol. 2A COMISS / COMISD / UCOMISS / UCOMISD, Vol. 2A ADDPD / SUBPD / MULPD)
+- **ADDSUB:** lane i of the result is `dst[i] − src[i]` for even i and `dst[i] + src[i]` for odd i. That is binary32
+  lanes for `ps` and binary64 for `pd`, rounded under MXCSR.RC. The flags are the OR of the lanes' flags; a masked
+  exception writes its default result and an unmasked one halts, as every packed arm here does (`withSimd`).
+  - VEX.128 zeroes YMM 255:128 of the destination. VEX.256 applies the rule to all eight (four) lanes.
+  - The legacy form has no alignment exception at a register operand, and the batch takes no memory form (no demand).
+- **VEX COMIS/UCOMIS:** exactly the legacy rule (the model's `Op.vcomis`/`vcomism`).
+  - ZF, PF and CF come from the unordered/greater/less/equal compare of the low lanes, and OF, SF and AF are cleared.
+  - IE is set for an SNaN operand, and for a QNaN under the ordered (COMIS) form.
+  - No vector register is written. VEX.LIG; VEX.vvvv must be 1111b.
+- **VEX ADDPD / SUBPD / MULPD:** the legacy packed rule (`vparithAll op true`, LANE-OR flags) at VEX.128 (YMM 255:128
+  zeroed) and VEX.256 (four binary64 lanes). The memory forms take m128 / m256 with no alignment rule.
+
+### 3. THE FORKS
+- **F1, VEX packed double:**
+  - (A) Widen `vexparith`, `vexparith256`, `vexparithm` and `vexparithm256` by `dbl : Bool`, the legacy `Op.vparith`'s
+    own field, so each arm calls `vparithAll op dbl`. This is D433 F2's precedent. `div` stays refused at both widths.
+  - (B) Four new constructors.
+  - **REC (A).** Its cost is that every existing `vexparith…` site and anchor is re-keyed to `false`.
+- **F2, addsub:**
+  - (A) A function `vaddsubAll dbl rc a b`, lane i through `varithCall (if i even then .sub else .add)`, with LANE-OR
+    flags. The constructors are `Op.vaddsub dbl dst src` (legacy, register only) and `VexOp.vexaddsub` /
+    `vexaddsub256 dbl dst src1 src`.
+  - (B) A fifth `VArithOp` kind. It is rejected because `VArithOp` is shared with the scalar forms (addss, …), where
+    addsub has no meaning, so every scalar arm would need a refusal.
+  - **REC (A).** Both values of `dbl` are refereed: addsubpd and vaddsubpd are set AF rows at zero demand, so the AST
+    expresses no form a referee does not check.
+- **F3, VEX COMIS/UCOMIS:**
+  - (A) `VexOp.vexcomis ordered sz dst src` and `vexcomism ordered sz dst ea`, computing through the legacy arm. A
+    theorem says each VEX arm equals its legacy twin's step at the same operands (D345's "no new arithmetic"), so the
+    two encodings share one rule.
+  - (B) The legacy `Op` at a VEX encoding. It is rejected because the `vcomisd` mnemonic must come from an AST
+    constructor (`silicon_rows_name_ast_mnemonics`).
+  - **REC (A).**
+
+### 4. SET AF (step (c))
+- **Rows from a generator,** `hwprobe/mk_vexfp_rows.py`, on `mk_vexsil_rows.py`'s two FP references (exact rationals
+  and an integer-significand textbook, each row refused unless they agree), extended to binary64. Every rounding mode,
+  and per-lane flag cases (an exact result, inexact, overflow, tininess-after, a QNaN and an SNaN operand, ±0, ±∞).
+- **The forms:** all 16 forms of §1's table plus vaddsubpd x and the m,x COMIS forms. Register and memory forms of the
+  pd three at both widths. RAX and the flags are seeded with garbage; the destination's upper YMM is seeded non-zero at
+  VEX.128.
+- **The arms**, each a wrong rule `build` must refuse and a row it must reach:
+  - (a) addsub with the lanes swapped (add on even);
+  - (b) pd read as ps;
+  - (c) VEX.128 keeping YMM 255:128;
+  - (d) COMIS raising no IE on a QNaN;
+  - (e) UCOMIS raising IE on a QNaN;
+  - (f) COMIS leaving OF/SF/AF;
+  - (g) a lane's flags dropped from the OR;
+  - (h) addsub's flags taken from both operations on every lane.
+- **The controls:** a `--plant` row reds alone, and a `--plant-op` byte refuses the run.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Silicon (set AF):** every row agrees on both vendors; each plant reds exactly its rows; a single-vendor draw is
+   re-run.
+3. **The model:** F1-F3 reproduce every set AF row, and the anchor unit pins every row (x86isa reaches none).
+4. **Census:** silicon **+1,082** (glibc 584 · ffmpeg 498), covered +0, total +0. `silicon_mem` and
+   `silicon_mem_modelled` +86 each, provided set AF probes the memory shapes.
+5. **Kernel cost:** four `VexOp` constructors gain an argument, so every anchor unit that builds a `vexparith…`
+   instruction is re-keyed. `VexOp` gains four constructors and `Op` one, so every exhaustive match moves; K1 reads
+   it. The new unit is metered against its own registration.
+
+### 6. PRICE
+About a day and a half:
+- (c) `mk_vexfp_rows.py` with its binary64 extension and arms, the probe, the hwprobe run;
+- (b) the model (F1-F3), the re-keys, the anchor unit, the census;
+- K1 on katmai's queue.
+
+Value: 1,082 instructions for three forks, none of them new arithmetic.
