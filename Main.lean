@@ -89,9 +89,16 @@ def caseLines (v : Vec) (idx : Nat) (pre : Cpu) (stepFn : Instr → Cpu → Cpu)
 
 def emitAll (stepFn : Instr → Cpu → Cpu) (nRandom : Nat) : List String :=
   -- ⭐ V3 (D341): `allVectors` — the main table's vectors, then the VEX twins' (`vexVectors`).
+  -- ⭐ D432 F4 (C): each vector's OWN states (`statesFor`): the 88 for every vector, and for the four MXCSR moves the
+  -- eight designed load states after them. Every other vector's cases are byte-identical.
   (allVectors.flatMap fun v =>
-    (preStates preStateSeed nRandom).zipIdx.flatMap fun (pre, i) =>
+    (statesFor v preStateSeed nRandom).zipIdx.flatMap fun (pre, i) =>
       caseLines v i pre stepFn)
+
+/-- ⭐ D432 F4 (C): the case count of an emission, summed per vector, since the vectors no longer share one state list.
+The count lines below print it beside the old product, so a reader sees both. -/
+def caseCount (nRandom : Nat) : Nat :=
+  allVectors.foldl (fun acc v => acc + (statesFor v preStateSeed nRandom).length) 0
 
 /-! ## Emission for the ACL2 side
 
@@ -1662,7 +1669,7 @@ register any form declares undefined is its own destination, which
 def measuredUndefinedTokens (n : Nat) : List (String × List String) := Id.run do
   let mut acc : List (String × List String) := []
   for v in vectors do
-    for pre in preStates preStateSeed n do
+    for pre in statesFor v preStateSeed n do
       let fs := (undefinedFlags v.instr pre).map String.toUpper
       let rs := if (undefinedRegs v.instr pre).isEmpty then [] else ["DEST"]
       let cur := (acc.lookup v.mnemonic).getD []
@@ -1713,7 +1720,7 @@ def cursorPlantCounts (n : Nat) : Nat × Nat × Nat := Id.run do
   let mut fires := 0
   -- ⭐ V3 (D341): `allVectors`, the same population `emitAll` walks, so the count is comparable.
   for v in allVectors do
-    for pre in preStates preStateSeed n do
+    for pre in statesFor v preStateSeed n do
       cases := cases + 1
       if (step v.instr { pre with oracle := zeroOracle }).oracle.cursor != 0 then
         draws := draws + 1
@@ -4876,6 +4883,44 @@ def wrongPackuswbUnsignedSource (i : Instr) (s : Cpu) : Cpu :=
       else (s.setXmm dst (un (s.getXmm dst) (s.readMem128 a))).setRip nr
   | _ => step i s
 
+/-- ⭐⭐⭐ D432 §5.4 — THE MXCSR MOVES' ARMS. `wrongMxcsrWith ld st` is `mxcsrMove` with the LOAD's result
+replaced by `ld s v` and the STORE's write by `st s a`; the #GP and the bit-17 refusal are kept, so only the arm under
+test differs. Every other form is `step`. -/
+def wrongMxcsrWith (ld : Cpu → BitVec 32 → BitVec 32) (st : Cpu → BitVec 64 → Cpu) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  if s.stopped || i.op.lockIllegal then step i s else
+  match i.op with
+  | .mxcsr store ea =>
+      let a := ea.addr s nr
+      if store then (st s a).setRip nr
+      else
+        let v := (s.readMem .d a).setWidth 32
+        if v &&& 0xFFFF0000#32 != 0#32 then step i s
+        else ({ s with mxcsr := ld s v } : Cpu).setRip nr
+  | _ => step i s
+
+/-- (a) ldmxcsr loads bits 5:0 only (the flags), every control bit cleared. -/
+def wrongLdmxcsrFlagsOnly : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v &&& 0x3F#32) (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (b) ldmxcsr keeps the pre-state's control half and takes only the flags. -/
+def wrongLdmxcsrKeepsControl : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun s v => (s.mxcsr &&& ~~~0x3F#32) ||| (v &&& 0x3F#32))
+    (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (c) ldmxcsr forces the LOADED RC to 0. ⛔ The 88 cannot catch it (RC is 0 at every legal m32 there, D432 F4); only
+`mxcsrLoadStates`' RC 1-3 states can, which is what F4 (C) bought. -/
+def wrongLdmxcsrRcZero : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v &&& ~~~0x6000#32) (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (d) stmxcsr stores the power-up value 0x1F80, not MXCSR. -/
+def wrongStmxcsrPowerUp : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v) (fun s a => s.writeMem .d a 0x1F80)
+
+/-- (e) stmxcsr stores EIGHT bytes, MXCSR zero-extended. -/
+def wrongStmxcsrEightBytes : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v) (fun s a => s.writeMem .q a (s.mxcsr.setWidth 64))
+
 /-- THE ARMS, AS DATA: name, wrong model, and the field the bug must show in.
 Named once so the filtered probe mode and the full selftest cannot drift apart —
 a probe that ran a different set from the gate would be the exact defect the
@@ -5302,7 +5347,15 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("andn complements its SOURCE instead of its destination",
      wrongAndnComplementsSource, "xmm0")
   , ("andn is read as NAND, complementing the result instead of the destination",
-     wrongAndnNand, "xmm0") ]
+     wrongAndnNand, "xmm0")
+  -- ⭐⭐⭐ D432 §5.4 — the MXCSR moves, arms (a)-(e). ⚠️ EVERY NAME CONTAINS `mxcsr`, so one filter selects all five
+  -- (D116 §5); (c) is caught ONLY at `mxcsrLoadStates` (F4 (C)), and (f) (no #GP) and (g) (the DAZ/FTZ guard) are not
+  -- differential arms: set AD's plant and a theorem carry them.
+  , ("ldmxcsr loads the flags only (bits 5:0), every control bit cleared", wrongLdmxcsrFlagsOnly, "mxcsr.ctl")
+  , ("ldmxcsr keeps the pre-state's control half", wrongLdmxcsrKeepsControl, "mxcsr.ctl")
+  , ("ldmxcsr forces the loaded RC to 0", wrongLdmxcsrRcZero, "mxcsr.ctl")
+  , ("stmxcsr stores the power-up 0x1F80", wrongStmxcsrPowerUp, "mem@0000000000001fe0")
+  , ("stmxcsr stores eight bytes", wrongStmxcsrEightBytes, "mem@0000000000001fe0") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises
@@ -5517,17 +5570,17 @@ def main (args : List String) : IO UInt32 := do
       let n := 8
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
-= {allVectors.length * (preStates 1 n).length} cases → {out}"
++ {caseCount n - allVectors.length * (preStates 1 n).length} MXCSR designed cases = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
       let cases := allVectors.flatMap fun v =>
-        (preStates preStateSeed n).zipIdx.map fun (pre, i) => acl2Case v i pre windows
+        (statesFor v preStateSeed n).zipIdx.map fun (pre, i) => acl2Case v i pre windows
       let hdr := ["; GENERATED by `x86lean-diff emit-acl2`. Do not edit.",
                   "; The differential cases as ACL2 data; scripts/x86isa_driver.lisp maps over it.",
                   "(in-package \"X86ISA\")", "", "(defconst *x86lean-cases*", " '("]
       writeLines out (hdr ++ cases ++ ["  ))"])
-      IO.println s!"emitted {allVectors.length * (preStates 1 n).length} ACL2 cases → {out}"
+      IO.println s!"emitted {caseCount n} ACL2 cases → {out}"
       return 0
   -- ⭐ V3 (D341): the three encoding modes walk the MAIN table's `vectors` by default — the
   -- population `claimed_forms.py`, `primitive_census.py` and `asm_front.py` count — and
@@ -6482,7 +6535,7 @@ Lockable: " ++ String.intercalate " " (lockMns.map (fun m => "`" ++ m ++ "`")) +
       IO.println s!"vectors={vectors.length} mnemonics={(vectors.map Vec.mnemonic).eraseDups.length} \
 vex-vectors={vexVectors.length} vex-mnemonics={(vexVectors.map Vec.mnemonic).eraseDups.length} \
 vex256-vectors={vex256Vectors.length} vexmem-vectors={vexMemVectors.length} vexmov-vectors={vexMovVectors.length} \
-pre-states={(preStates 1 n).length} cases={allVectors.length * (preStates 1 n).length}"
+pre-states={(preStates 1 n).length} cases={caseCount n}"
       return 0
   | _ =>
       IO.eprintln "usage: x86lean-diff (emit <out> | emit-asm <out> | expected-lengths <out> | \

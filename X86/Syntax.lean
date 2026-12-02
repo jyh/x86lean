@@ -1638,6 +1638,10 @@ inductive VexOp where
   | vexmovs (sz : Size) (dst src1 src : XmmReg)
   | vexmovsld (sz : Size) (dst : XmmReg) (ea : Ea)
   | vexmovsst (sz : Size) (ea : Ea) (src : XmmReg)
+  /-- ⭐⭐ D432 (§4 F1 (A)) — `vldmxcsr m32` / `vstmxcsr m32` (`VEX.LZ.0F.WIG AE /2`, `/3`): `Op.mxcsr`'s meaning,
+  `mxcsrMove`, the same #GP(0) and the same bit-17 refusal. VEX.L = 0 and VEX.vvvv = 1111b, so no register is named. Silicon-refereed:
+  x86isa refuses both (D432 §1), and set AD's processors read them. -/
+  | vmxcsr (store : Bool) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1696,6 +1700,7 @@ def VexOp.operands : VexOp → List Operand
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
+  | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
 def VexOp.anyLocked : VexOp → Bool
@@ -1729,6 +1734,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
   | .vexpermdm _ _ _ ea => ea.lock
   | .vexpermd .. => false
+  | .vmxcsr _ ea => ea.lock
   | .vexperm2m _ _ _ ea _ => ea.lock
   | .vexperm2 .. => false
   | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => ea.lock
@@ -1762,6 +1768,7 @@ def VexOp.mnemonic : VexOp → String
   -- D424: VEX-only, so the kind names the VEX spelling itself.
   | .vexpermq .. | .vexpermqm .. => "vpermq"
   | .vexpermd fp .. | .vexpermdm fp .. => if fp then "vpermps" else "vpermd"
+  | .vmxcsr st _ => if st then "vstmxcsr" else "vldmxcsr"
   | .vexblend k .. | .vexblend256 k .. => k.mnemonic
   -- D426: one function at two opcodes; `fp` chooses the spelling.
   | .vexperm2 fp .. | .vexperm2m fp .. => if fp then "vperm2f128" else "vperm2i128"
@@ -2586,6 +2593,10 @@ inductive Op where
   /-- ⭐⭐ D411 — `movntq m64, mm` (`NP 0F E7 /r`): `mmovqst`'s meaning (the non-temporal hint has no architectural effect
   here, as for `movnti`, D334); its own constructor so the encoding survives a round trip. -/
   | mmovntq (ea : Ea) (src : MmReg)
+  /-- ⭐⭐ D432 (§4 F1 (A)) — `ldmxcsr m32` / `stmxcsr m32` (`NP 0F AE /2`, `/3`): `mxcsrMove`, the meaning both encodings
+  share. A load takes the m32 into MXCSR whole: #GP(0) on bit 16 or 31:18, refused on bit 17 alone (D432 §9); a store writes MXCSR's
+  four bytes. No alignment rule. `store` picks the direction, as x86isa's one function for both (`fp/mxcsr.lisp`). -/
+  | mxcsr (store : Bool) (ea : Ea)
   /-- ⭐⭐ D412 — `pshufb mm, mm/m64` (`NP 0F 38 00 /r`): `mmxShufb`, a 64-bit definition of its own (3-bit indices; D412 §1). -/
   | mmpshufb (dst src : MmReg)
   /-- D412 — the same with an m64 source (the CONTROL bytes). -/
@@ -3134,6 +3145,7 @@ def opOperands : Op → List Operand
   | .mmabsm _ ea => [.mem ea]
   | .mmovmskb .. => []   -- as `vmovmsk`: two register files, no address
   | .mmovntq ea _ => [.mem ea]
+  | .mxcsr _ ea => [.mem ea]
   | .mmpshufb .. | .mmpalignr .. => []
   | .mmpshufbm _ ea | .mmpalignrm _ ea _ => [.mem ea]
   | .mmpinsrw _ src _ => [src]
@@ -3341,6 +3353,7 @@ def Op.anyLocked : Op → Bool
   | .mmpshufwm _ ea _ => ea.lock
   | .mmabs .. | .mmovmskb .. => false
   | .mmabsm _ ea | .mmovntq ea _ => ea.lock
+  | .mxcsr _ ea => ea.lock
   | .mmpshufb .. | .mmpalignr .. => false
   | .mmpshufbm _ ea | .mmpalignrm _ ea _ => ea.lock
   | .mmpinsrw _ src _ => src.locked
@@ -3605,6 +3618,7 @@ def Op.mnemonic : Op → String
   | .mmabs .. | .mmabsm .. => "pabsw"
   | .mmovmskb .. => "pmovmskb"
   | .mmovntq .. => "movntq"
+  | .mxcsr st _ => if st then "stmxcsr" else "ldmxcsr"
   | .mmpshufb .. | .mmpshufbm .. => "pshufb"
   | .mmpalignr .. | .mmpalignrm .. => "palignr"
   | .mmpinsrw .. => "pinsrw"
@@ -3978,7 +3992,9 @@ def rosterP0 : List String :=
    -- carries).  ⚠️ `mulx` is implemented and is NOT here: this list is what the
    -- DIFFERENTIAL covers, and x86isa refuses `mulx`; it is `siliconTable`'s row
    -- (X86/Coverage.lean).
-   "adcx", "adox"]
+   "adcx", "adox",
+   -- D432 part A: the MXCSR moves, refereed by the differential (the reserved-bit #GP by set AD's processors).
+   "ldmxcsr", "stmxcsr"]
 
 /-- ⭐ EVERY ASSEMBLER SPELLING OF THE TWO WIDTH-CHANGING MOVES, for the same
 reason `Cc.suffixes` exists: K's tree files `movzb`, `movzw`, `movsb`, `movsw`

@@ -1090,6 +1090,13 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADCX" }
   , { mnemonic := "adox", shapes := "r,r · r,m", note := "l/q only · OF in and out, every other flag unmodified",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADOX" }
+  -- ⭐⭐ D432 part A — THE MXCSR MOVES, refereed by the DIFFERENTIAL at every legal load and every store. The
+  -- reserved-bit #GP, which x86isa does not raise, is refereed by set AD's processors and declared at the derived
+  -- states (D432 F5).
+  , { mnemonic := "ldmxcsr", shapes := "m", note := "MXCSR := m32, all 32 bits, no alignment rule · bit 16 or any of 31:18 set is #GP(0) on both vendors (set AD), which x86isa does not raise (declared, D432) · bit 17 alone REFUSED: Intel #GP, AMD's MM with MisAlignSse (D432 §9) · raises no SIMD exception itself",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B LDMXCSR" }
+  , { mnemonic := "stmxcsr", shapes := "m32(w)", note := "m32 := MXCSR, four bytes, no alignment rule",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STMXCSR" }
   ]
 
 
@@ -1945,6 +1952,11 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKUSDW" }
   , { mnemonic := "packusdw", shapes := "x,x · x,m", note := "legacy SSE4.1: dst's then src's dwords as words, signed saturated to unsigned; YMM bits 255:128 PRESERVED; m 16-byte aligned, else #GP(0) · x86isa refuses it (D431)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKUSDW" }
+  -- ⭐ D432 part A, refereed by silicon (hwprobe `mxcsr`, `mk_mxcsr_rows.py`, set AD).
+  , { mnemonic := "vldmxcsr", shapes := "m", note := "VEX.L0, vvvv 1111b: MXCSR := m32, all 32 bits, no alignment rule · bit 16 or any of 31:18 set is #GP(0) · bit 17 alone REFUSED (vendor-dependent, D432 §9) · x86isa refuses it (D432)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B LDMXCSR" }
+  , { mnemonic := "vstmxcsr", shapes := "m32(w)", note := "VEX.L0, vvvv 1111b: m32 := MXCSR, four bytes, no alignment rule · x86isa refuses it (D432)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STMXCSR" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

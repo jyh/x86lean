@@ -1320,6 +1320,28 @@ def pmovmskbLane (v : BitVec 128) : Val :=
   (List.range (128 / 8)).foldl
     (fun acc i => acc ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i)) 0
 
+/-- ⭐⭐ D432 (§3, §4 F1 (A), F2 (A′) of §9) — THE MXCSR MOVE, the meaning `ldmxcsr`/`stmxcsr` and their VEX forms share.
+A LOAD takes the m32 at `a` into MXCSR whole, and is #GP(0) when the value sets a bit outside MXCSR_MASK. The #GP halts
+from the UNCHANGED state, as every #GP in this model does. The load raises no SIMD exception itself, even with a flag set
+under a clear mask (SDM Vol. 2B, LDMXCSR). A STORE writes MXCSR's four bytes at `a`. Neither has an alignment rule.
+⭐⭐ THE MASK IS A VENDOR FACT (D432 §9, set AD's first run): Intel reads 0x0000FFFF and AMD 0x0002FFFF, bit 17 being the
+APM's MM, present iff CPUID 8000_0001h ECX[7] (MisAlignSse). So the model claims what both vendors do — #GP on bit 16
+and on bits 31:18 — and CLAIMS NEITHER when bit 17 is the only reserved bit: it refuses (`unimplemented`), because the
+answer is the processor's, and with MM set AMD also stops faulting misaligned SSE accesses, which nothing here models.
+That is the undefined flags' treatment (D334: draw, claim neither) for a case no oracle can draw.
+⛔ x86isa loads all 32 bits with no #GP (`instructions/fp/mxcsr.lisp:54` at c8897a34): a declared divergence at the
+derived states (D432 F5), refereed by set AD's processors. -/
+def mxcsrMove (store : Bool) (s : Cpu) (a nr : BitVec 64) : Cpu :=
+  if store then (s.writeMem .d a (s.mxcsr.setWidth 64)).setRip nr
+  else
+    let v := (s.readMem .d a).setWidth 32
+    if v &&& 0xFFFD0000#32 != 0#32 then
+      s.halt (.byDesign "ldmxcsr of a value with a bit of 31:18 or bit 16 set, reserved on every vendor (#GP(0))")
+    else if v &&& 0x00020000#32 != 0#32 then
+      s.halt (.unimplemented "ldmxcsr of a value whose only reserved bit is 17: #GP(0) on Intel, AMD's MM where \
+CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)")
+    else ({ s with mxcsr := v } : Cpu).setRip nr
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -1677,6 +1699,8 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexabsm256 w dst ea =>
       let a := ea.addr s nr
       (s.setYmm dst (vabsApply w (s.readMem128 a)) (vabsApply w (s.readMem128 (a + 16)))).setRip nr
+  -- ⭐ D432 — VLDMXCSR / VSTMXCSR: the legacy forms' meaning (`mxcsrMove`); a VEX encoding changes nothing here.
+  | .vmxcsr st ea => mxcsrMove st s (ea.addr s nr) nr
 
 /-- The small-step transition.  A stopped model does not move. -/
 def step (i : Instr) (s : Cpu) : Cpu :=
@@ -2221,6 +2245,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .mmovntq ea src =>
       let a := ea.addr s nr
       ((s.writeMem .q a (s.getMm src)).mmxTouch).setRip nr
+  -- ⭐⭐ D432 — LDMXCSR / STMXCSR: `mxcsrMove`, shared with the VEX forms.
+  | .mxcsr st ea => mxcsrMove st s (ea.addr s nr) nr
 
   -- ⭐⭐⭐ THE PACKED SHIFTS (SDM Vol. 2B), all three count shapes.  DEST is
   -- shifted lane-wise by ONE count; "Flags Affected: None".

@@ -228,7 +228,10 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D431 part B: VPERMD/VPERMPS (`fp`), and two `VBinKind` kinds through `vexbin` and the legacy `vbin`.
       (Op.vex (.vexpermd false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexpermd true .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .permilps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packusdw .x3 .x1 .x2)).mnemonic,
-      (Op.vbin .packusdw .x3 .x2).mnemonic] := by decide
+      (Op.vbin .packusdw .x3 .x2).mnemonic,
+      -- D432 part A: VLDMXCSR / VSTMXCSR (`store`).
+      (Op.vex (.vmxcsr false { base := some .rbx })).mnemonic, (Op.vex (.vmxcsr true { base := some .rbx })).mnemonic]
+      := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -421,7 +424,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D404 d2 adds 8: the three high unpacks and packuswb.
 -- ⭐ D406 adds 16: the eight MMX shifts by immediate, at an in-range count and at the lane width.
 -- ⭐ D416 adds 16: the eight MMX shifts by a register count (mm1) and by an m64 count ((%rbx)).
-theorem vector_count_is_1330 : vectorCount = 1330 := by decide
+-- ⭐ D432 adds 4: `ldmxcsr` and `stmxcsr` at `(%rbx)` and `0x4(%rbx)`.
+theorem vector_count_is_1334 : vectorCount = 1334 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1341,7 +1345,9 @@ def isMemDestVector (v : Vec) : Bool :=
       -- D394, in the SAME COMMIT as the constructors: the scalar FP STORE writes 4 or 8 bytes of memory; the arithmetic
       -- and the other moves write a vector register, and their memory operand is a SOURCE.
       | .vexarith .. | .vexarithm .. | .vexmovs .. | .vexmovsld .. => false
-      | .vexmovsst .. => true)
+      | .vexmovsst .. => true
+      -- ⭐ D432, in the SAME COMMIT as the constructor: the MXCSR store writes 4 bytes of memory; the load READS them.
+      | .vmxcsr st _ => st)
     | .vaes .. => false
     -- ⭐ P2 BATCH 22 — `prefetch` names an address and WRITES NOTHING, so it is
     -- not a memory destination.  It is the first form here that names an `Ea` it
@@ -1399,6 +1405,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- movntq is a memory destination, as `mmovqst` is.
     | .mmabs .. | .mmabsm .. | .mmovmskb .. => false
     | .mmovntq .. => true
+    -- ⭐ D432, in the same commit as the constructor: stmxcsr writes 4 bytes of memory; ldmxcsr READS them.
+    | .mxcsr st _ => st
     -- ⭐ D412, in the same commit as the constructors: pshufb and palignr write an MMX register at both shapes.
     | .mmpshufb .. | .mmpshufbm .. | .mmpalignr .. | .mmpalignrm .. => false
     -- ⭐ D415, in the same commit as the constructors: pinsrw writes an MMX register (its m16 is a SOURCE), pextrw a GPR.

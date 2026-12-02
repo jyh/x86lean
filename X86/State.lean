@@ -411,15 +411,22 @@ came to blow a heartbeat limit. -/
 /-- ⭐⭐ RAISE SIMD EXCEPTION FLAGS, THEN CONTINUE (D266). `fl` is ORed into MXCSR's
 sticky bits and `k` runs on the result. If a raised flag is UNMASKED (mask bit = flag
 bit + 7), the step refuses instead, from the UNCHANGED state: #XM is not modelled, and
-x86isa halts there too, so the two agree on the refusal. No pre-state unmasks. -/
+x86isa halts there too, so the two agree on the refusal. No pre-state unmasks.
+⭐⭐ D432 (§4 F3 (B)): AND IT REFUSES UNDER MXCSR.DAZ (bit 6) OR MXCSR.FTZ (bit 15), first. `ldmxcsr` can set
+either bit from D432 on, and no arithmetic here flushes a denormal, so an FP arm would compute IEEE results
+under a flush mode. Every SIMD FP arm calls this, so the scope limit sits where the bits are READ (D432's audit).
+No differential pre-state and no probe row sets either bit. -/
 def withSimd (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) : Cpu :=
-  if fl &&& ~~~(s.mxcsr >>> 7) &&& 0x3F#32 != 0#32 then
+  if s.mxcsr &&& 0x8040#32 != 0#32 then
+    s.halt (.byDesign "a SIMD floating-point operation under MXCSR.DAZ or MXCSR.FTZ (a flush mode, not modelled)")
+  else if fl &&& ~~~(s.mxcsr >>> 7) &&& 0x3F#32 != 0#32 then
     s.halt (.byDesign "unmasked SIMD floating-point exception (#XM)")
   else k { s with mxcsr := s.mxcsr ||| fl }
 
-/-- A form that raises nothing is its continuation, exactly. -/
-@[simp] theorem withSimd_zero (s : Cpu) (k : Cpu → Cpu) : s.withSimd 0#32 k = k s := by
-  simp [withSimd]
+/-- A form that raises nothing is its continuation, exactly, outside a flush mode (D432 F3 (B)). -/
+@[simp] theorem withSimd_zero (s : Cpu) (k : Cpu → Cpu) (h : s.mxcsr &&& 0x8040#32 = 0#32) :
+    s.withSimd 0#32 k = k s := by
+  simp [withSimd, h]
 
 end Cpu
 end X86

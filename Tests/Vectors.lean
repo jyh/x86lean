@@ -4349,6 +4349,17 @@ def vectors : List Vec :=
   , { id := "lock_btsl_neg", mnemonic := "bts", asm := "lock btsl %edx, 0x10(%rbx)"
     , bytes := "f00fab5310"
     , instr := ⟨.bit .bts .d (.mem { base := some .rbx, disp := 0x10, lock := true }) (R .rdx), 5⟩ }
+  -- ⭐⭐ D432 part A — THE MXCSR MOVES, at both shapes the census reads, `(r64)` and `d(r64)`. A load reads the m32 at
+  -- RBX (`c`'s low dword) or RBX+4 (its high dword); a store writes the pre-state's MXCSR there. These four vectors
+  -- ALONE also run `mxcsrLoadStates` (D432 F4 (C), `statesFor`), the designed states the 88 cannot supply.
+  , { id := "ldmxcsr_m", mnemonic := "ldmxcsr", asm := "ldmxcsr (%rbx)"
+    , bytes := "0fae13", instr := ⟨.mxcsr false { base := some .rbx }, 3⟩ }
+  , { id := "ldmxcsr_m4", mnemonic := "ldmxcsr", asm := "ldmxcsr 0x4(%rbx)"
+    , bytes := "0fae5304", instr := ⟨.mxcsr false { base := some .rbx, disp := 4 }, 4⟩ }
+  , { id := "stmxcsr_m", mnemonic := "stmxcsr", asm := "stmxcsr (%rbx)"
+    , bytes := "0fae1b", instr := ⟨.mxcsr true { base := some .rbx }, 3⟩ }
+  , { id := "stmxcsr_m4", mnemonic := "stmxcsr", asm := "stmxcsr 0x4(%rbx)"
+    , bytes := "0fae5b04", instr := ⟨.mxcsr true { base := some .rbx, disp := 4 }, 4⟩ }
   ]
 
 
@@ -5559,5 +5570,34 @@ def preStates (seed : UInt64) (nRandom : Nat) : List Cpu :=
     ++ frameStates ++ stringBoundaryStates ++ cmpxchg8bStates ++ shiftCountStates
     ++ rnd).zipIdx.map (fun (s, i) =>
       { s with mxcsr := mxcsrFor i, xmm := ymmHiPattern s.xmm i })
+
+/-- ⭐⭐ D432 F4 (C) — THE VALUES THE MXCSR LOADS NEED AND THE 88 NEVER SUPPLY. Over `preStates`, the m32 at RBX and at
+RBX+4 has RC = 0 at EVERY legal state, so a load that forced the loaded RC to 0 agrees at all 88: a predicted green with
+nothing in it. One value each: RC 1, 2 and 3 with every mask set; RC 2 with three masks clear and three flags set (each
+set flag's mask SET, so no SIMD exception is pending); DAZ alone; FTZ alone; bit 16 alone; bit 31 alone. -/
+def mxcsrLoadValues : List (BitVec 32) :=
+  [0x3F80, 0x5F80, 0x7F80, 0x4A95, 0x1FC0, 0x9F80, 0x00011F80, 0x80001F80]
+
+/-- The designed states, indexed from `base` (the length of the list they follow): `c = v‖v`, so a load at RBX and one
+at RBX+4 read the same `v`; MXCSR and the YMM upper halves are `preStates`' own functions of the index, so a store
+vector stores a pre-state value of the same family. -/
+def mxcsrLoadStates (base : Nat) : List Cpu :=
+  mxcsrLoadValues.zipIdx.map fun (v, j) =>
+    let c : BitVec 64 := (v.setWidth 64 <<< 32) ||| v.setWidth 64
+    let s := mkPre c c j
+    { s with mxcsr := mxcsrFor (base + j), xmm := ymmHiPattern s.xmm (base + j) }
+
+/-- ⭐ D432 F4 (C): the four MXCSR moves, the only vectors that run `mxcsrLoadStates`. -/
+def isMxcsrVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .mxcsr .. => true
+  | _ => false
+
+/-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
+`mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. Every other vector's case list is
+byte-identical to what it was. -/
+def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
+  let ps := preStates seed nRandom
+  if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length else ps
 
 end X86.Tests

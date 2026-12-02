@@ -729,12 +729,13 @@ theorem step_emms (h : Live s) :
 /-- ⭐ D266: `minps`/`maxps` write XMM and RIP as every packed kind does, AND OR their
 exception flags into MXCSR, when every flag they raise is masked. -/
 theorem step_vbin_minmax (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = true)
+    (hz : s.mxcsr &&& 0x8040#32 = 0#32)
     (hm : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32) :
     step ⟨.vbin k d s', len⟩ s =
       { s with xmm := s.xmm.set d (vbinApply k (s.getXmm d) (s.getXmm s')),
                rip := s.rip + BitVec.ofNat 64 len,
                mxcsr := s.mxcsr ||| vbinFlags k (s.getXmm d) (s.getXmm s') } := by
-  simp [step, h, hx, Cpu.withSimd, hm, Cpu.setXmm, Cpu.setRip]
+  simp [step, h, hx, Cpu.withSimd, hz, hm, Cpu.setXmm, Cpu.setRip]
   rfl
 
 /-- ⭐ NO PACKED FORM TOUCHES A FLAG.  "Flags Affected: None" is on every SDM
@@ -744,8 +745,9 @@ rather than assumed. -/
 @[simp] theorem step_vbin_flags (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).flags = s.flags := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
@@ -904,7 +906,9 @@ theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, 
   unfold Cpu.withSimd
   split
   · unfold Cpu.halt; split <;> rfl
-  · exact hk _
+  · split
+    · unfold Cpu.halt; split <;> rfl
+    · exact hk _
 
 /-- ⭐ D357 — A COMIS/UCOMIS WITH A MEMORY SOURCE WRITES NO GENERAL REGISTER. -/
 @[simp] theorem step_vcomism_regs (o : Bool) (sz : Size) (d : XmmReg) (ea : Ea) (h : Live s)
@@ -1000,15 +1004,17 @@ frame, stated in the direction a downstream proof needs it. -/
 @[simp] theorem step_vbin_regs (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).regs = s.regs := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_vbin_mem (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).mem = s.mem := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_mov_flags (sz : Size) (r r' : GPR) (h : Live s) :
