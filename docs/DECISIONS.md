@@ -31634,3 +31634,14 @@ representable 2,911, for no new arithmetic.
     both legs. The re-run of the referee on the corrected rows is owed.
 - **Every other AK2 row agreed** on both vendors at the first reading: VMIN/VMAX return the SOURCE on a NaN or a pair of
   zeros and raise IE on a QNaN; VDIVPS/VDIVPD are DIVSS/DIVSD lane by lane; HADDPS's non-NaN sums round under RC.
+
+### 10. RESULT: PART B's REFEREE COMPLETE ON BOTH VENDORS (hwprobe 46903055699 at `9117d90`)
+- **Set AK2 at the corrected rule (HADDPS low first): 136 of 136 rows agree** on AMD EPYC 7763 (ubuntu-latest) and Intel
+  Core i7-8700B (macos-15-intel), at the first draw. Each leg's plant reds exactly `vminps256_r_s3` (rc 1, one DIFF), and the
+  plant-op refuses the run (rc 2). The offline reading of §9 (136/136 against the earlier run's listing) is confirmed by the
+  probe itself.
+- **Set AK1: 132 of 132** for the third time, on both legs, both controls as designed.
+- ⇒ **Prediction 3 HELD for all of part B, with one correction made by the referee:** HADDPS / VHADDPS add the LOW element
+  of each pair first (`DEST[31:0] := SRC1[31:0] + SRC1[63:32]`), which decides the NaN a two-NaN pair returns. §2 had it;
+  §8 overrode it from an unread recollection of the manual; §9 restored it. The model's HADDPS (F6) follows §9.
+- **Next:** the model (F1-F11), part A's vectors and the differential (record 55), the census (prediction 4).
