@@ -37,6 +37,21 @@ MODELLED = {
 }
 
 
+def round_op(fn, a):
+    """(b2): the ROUND* functions' Lean op, DERIVED from the instruction's own text (mnemonic, imm8, operand count)."""
+    mn, imm = a.split()[0], M.imm_of((fn, a, ""))
+    dbl, packed = mn.endswith("d"), mn[-2] == "p"
+    b = lambda x: "true" if x else "false"
+    if not mn.startswith("v"):
+        return ".vround %s %s 0x%02x .x3 .x2" % (b(dbl), b(packed), imm)
+    if packed:
+        return ".vex (.vexround256 %s 0x%02x .x3 .x2)" % (b(dbl), imm)
+    return ".vex (.vexrounds %s 0x%02x .x3 .x1 .x2)" % (b(dbl), imm)
+
+
+MODELLED.update({fn: round_op(fn, a) for fn, a, _bs in M.OPS if fn.startswith(("x_round", "x_vround"))})
+
+
 def pending():
     return [op[0] for op in M.OPS if op[0] not in MODELLED]
 

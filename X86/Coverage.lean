@@ -2569,6 +2569,21 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTQ" }
   , { mnemonic := "vpmaxsb", shapes := "y,y,y", note := "VEX.256: each SIGNED byte the maximum of SRC1's and SRC2's (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXSB" }
+  -- ⭐⭐ D441 (b2) — ROUND*, refereed by SILICON alone (set AN): each lane rounded to an integral value in its own format.
+  , { mnemonic := "roundsd", shapes := "x,x,i", note := "legacy SSE4.1: the low binary64 lane rounded to integral by imm8[1:0] (nearest-even, down, up, toward zero) or MXCSR.RC at imm8[2]; IE for an SNaN, PE if inexact unless imm8[3]; bits 255:64 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDSD" }
+  , { mnemonic := "roundss", shapes := "x,x,i", note := "as roundsd on the low binary32 lane; bits 255:32 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDSS" }
+  , { mnemonic := "roundpd", shapes := "x,x,i", note := "as roundsd on both binary64 lanes, the flags OR; YMM 255:128 kept · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDPD" }
+  , { mnemonic := "vroundsd", shapes := "x,x,x,i", note := "VEX.128: as roundsd with bits 127:64 from SRC1, YMM 255:128 zeroed · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDSD" }
+  , { mnemonic := "vroundss", shapes := "x,x,x,i", note := "VEX.128: as roundss with bits 127:32 from SRC1, YMM 255:128 zeroed · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDSS" }
+  , { mnemonic := "vroundpd", shapes := "y,y,i", note := "VEX.256: as roundpd on all four binary64 lanes, the flags OR over both halves · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDPD" }
+  , { mnemonic := "vroundps", shapes := "y,y,i", note := "VEX.256: all eight binary32 lanes rounded as roundss, the flags OR over both halves · register form only · x86isa refuses it (D441)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ROUNDPS" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

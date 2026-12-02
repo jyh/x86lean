@@ -1857,6 +1857,11 @@ inductive VexOp where
   Set AL referees it (x86isa refuses every form, D438 §1). -/
   | vgather (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
   | vgather256 (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
+  /-- ⭐⭐ D441 (b2) — VROUNDSS / VROUNDSD (VEX.128, `src1` = VEX.vvvv): the low lane of `src` rounded as `Op.vround`, bits
+  127:w from `src1`, YMM 255:128 zeroed; VROUNDPS / VROUNDPD at VEX.256: every lane of `src` rounded, all 256 bits written.
+  The flags LANE-OR over both halves. The corpus reads these shapes alone (D441 §0). Set AN referees them. -/
+  | vexrounds (dbl : Bool) (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexround256 (dbl : Bool) (imm : BitVec 8) (dst src : XmmReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1934,6 +1939,7 @@ def VexOp.operands : VexOp → List Operand
   | .vexshiftv .. | .vexshiftv256 .. => []
   -- D438: a VSIB address is not an `Ea`, so it names no `Operand` (no segment, no lock: `VEa`'s reason).
   | .vgather .. | .vgather256 .. => []
+  | .vexrounds .. | .vexround256 .. => []
   | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1987,6 +1993,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
   | .vexshiftv .. | .vexshiftv256 .. => false
   | .vgather .. | .vgather256 .. => false
+  | .vexrounds .. | .vexround256 .. => false
 
 /-- V5 (D343) — `Op.mnemonic` over the nested VEX forms: V3's and V4's arms, verbatim.
 V3: every VEX.128 twin is its legacy spelling with a `v` in front. -/
@@ -2058,6 +2065,9 @@ def VexOp.mnemonic : VexOp → String
   | .vgather fp idxQ dataQ .. | .vgather256 fp idxQ dataQ .. =>
       if fp then "vgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "pd" else "ps")
       else "vpgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "q" else "d")
+  -- D441: `v` + the legacy spelling.
+  | .vexrounds dbl .. => "vrounds" ++ (if dbl then "d" else "s")
+  | .vexround256 dbl .. => "vroundp" ++ (if dbl then "d" else "s")
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
   | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
   | .vexextr ps sz .. =>
@@ -2877,6 +2887,11 @@ inductive Op where
   /-- D438 F4 — the same with an m128 second operand, which carries NO alignment rule (set AM: the unaligned m128 executes
   on both vendors, D438 §10). -/
   | pcmpstrm (k : PcmpKind) (imm : BitVec 8) (a : XmmReg) (ea : Ea)
+  /-- ⭐⭐ D441 (b2) — ROUNDSS / ROUNDSD / ROUNDPS / ROUNDPD `xmm1, xmm2, imm8` (66 0F 3A 0A / 0B / 08 / 09 /r ib, mod = 11):
+  each lane of `src` rounded to an integral value in its own format (`roundLane`, step (a)'s kill-checked draft), by
+  imm8[1:0] or, at imm8[2] = 1, MXCSR.RC; IE for an SNaN, PE when inexact unless imm8[3]. A scalar form keeps bits 127:w of
+  `dst`; every form keeps YMM 255:128. Set AN referees it (x86isa refuses every form, D441 §1). -/
+  | vround (dbl packed : Bool) (imm : BitVec 8) (dst src : XmmReg)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
   shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
@@ -3547,6 +3562,8 @@ def opOperands : Op → List Operand
   -- D438: the string compare's m128 names its address.
   | .pcmpstr .. => []
   | .pcmpstrm _ _ _ ea => [.mem ea]
+  -- D441: ROUND* at a register source names no memory.
+  | .vround .. => []
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
@@ -3753,6 +3770,7 @@ def Op.anyLocked : Op → Bool
   | .hintop .. | .vhaddps .. | .ptest .. => false
   | .pcmpstr .. => false
   | .pcmpstrm _ _ _ ea => ea.lock
+  | .vround .. => false
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
@@ -4031,6 +4049,7 @@ def Op.mnemonic : Op → String
   | .vhaddps .. => "haddps"
   | .ptest .. => "ptest"
   | .pcmpstr k .. | .pcmpstrm k .. => k.mnemonic
+  | .vround dbl packed .. => "round" ++ (if packed then "p" else "s") ++ (if dbl then "d" else "s")
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"

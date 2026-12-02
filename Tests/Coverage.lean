@@ -370,7 +370,12 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vgather256 true false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
       -- D441 (b1): the VBinKind half, in the table's order.
       (Op.vbin .haddsw .x0 .x1).mnemonic, (Op.vex (.vexbin .haddsw .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexbin .cmpgtq .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsb .x3 .x1 .x2)).mnemonic]
+      (Op.vex (.vexbin .cmpgtq .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsb .x3 .x1 .x2)).mnemonic,
+      -- D441 (b2): ROUND*, in the table's order.
+      (Op.vround true false 9 .x3 .x2).mnemonic, (Op.vround false false 9 .x3 .x2).mnemonic,
+      (Op.vround true true 0 .x3 .x2).mnemonic, (Op.vex (.vexrounds true 9 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexrounds false 9 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexround256 true 0 .x3 .x2)).mnemonic,
+      (Op.vex (.vexround256 false 0 .x3 .x2)).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1498,6 +1503,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexshiftv .. | .vexshiftv256 .. => false
       -- ⭐ D438, in the SAME COMMIT as the constructors: a gather READS memory and writes two vector registers.
       | .vgather .. | .vgather256 .. => false
+      -- ⭐ D441, in the same commit as the constructors: ROUND* writes a register.
+      | .vexrounds .. | .vexround256 .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1613,6 +1620,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .hintop .. | .vhaddps .. | .ptest .. => false
     -- ⭐ D438, in the same commit as the constructors: the string compare's m128 is a SOURCE.
     | .pcmpstr .. | .pcmpstrm .. => false
+    -- ⭐ D441, in the same commit as the constructor: ROUND* writes a register.
+    | .vround .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

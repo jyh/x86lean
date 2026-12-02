@@ -788,6 +788,13 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vphaddsw` | x,x,x · y,y,y — VEX.128 (YMM 255:128 zeroed) and VEX.256 (per 128-bit lane): phaddsw with SRC1 for DEST · register forms only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PHADDSW |
 | `vpcmpgtq` | y,y,y — VEX.256: each SIGNED quadword of SRC1 greater than SRC2's ? all ones : 0 (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PCMPGTQ |
 | `vpmaxsb` | y,y,y — VEX.256: each SIGNED byte the maximum of SRC1's and SRC2's (VEX.128 by the same lane rule, not read on silicon) · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B PMAXSB |
+| `roundsd` | x,x,i — legacy SSE4.1: the low binary64 lane rounded to integral by imm8[1:0] (nearest-even, down, up, toward zero) or MXCSR.RC at imm8[2]; IE for an SNaN, PE if inexact unless imm8[3]; bits 255:64 kept · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDSD |
+| `roundss` | x,x,i — as roundsd on the low binary32 lane; bits 255:32 kept · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDSS |
+| `roundpd` | x,x,i — as roundsd on both binary64 lanes, the flags OR; YMM 255:128 kept · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDPD |
+| `vroundsd` | x,x,x,i — VEX.128: as roundsd with bits 127:64 from SRC1, YMM 255:128 zeroed · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDSD |
+| `vroundss` | x,x,x,i — VEX.128: as roundss with bits 127:32 from SRC1, YMM 255:128 zeroed · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDSS |
+| `vroundpd` | y,y,i — VEX.256: as roundpd on all four binary64 lanes, the flags OR over both halves · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDPD |
+| `vroundps` | y,y,i — VEX.256: all eight binary32 lanes rounded as roundss, the flags OR over both halves · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B ROUNDPS |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

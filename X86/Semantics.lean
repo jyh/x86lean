@@ -1359,6 +1359,63 @@ def pcmpstrStep (k : PcmpKind) (imm : BitVec 8) (a b : BitVec 128) (s : Cpu) (nr
     if k == .istrm then (s.setXmm .x0 (r.res.setWidth 128)).setRip nr
     else (s.setReg .d .rcx (BitVec.ofNat 64 r.idx)).setRip nr
 
+/-- ⭐ D441 F1 — ONE LANE OF ROUNDSS/SD/PS/PD (SDM Vol. 2B), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in
+the low 32 bits), `mode` is imm8[1:0] or MXCSR.RC (0 nearest-even, 1 down, 2 up, 3 toward zero). Returns the lane and
+the MXCSR flags it raises: IE (bit 0) for an SNaN source, whose QNaN is the result; PE (bit 5) when the result differs
+from the source. ±0, ±∞, a QNaN and any value already integral pass unchanged, raising nothing. Moved VERBATIM from step
+(a)'s draft (D441 §6: 0 of 10,576 against an exact-rational textbook). -/
+def roundLane (dbl : Bool) (mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) % 2 == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  let mag := v % 2 ^ (w - 1)
+  let sgn := if neg then 2 ^ (w - 1) else 0
+  let one := bias * 2 ^ m
+  if e == emax then
+    if f != 0 && f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if mag == 0 || e ≥ bias + m then (BitVec.ofNat 64 v, 0)
+  else if e < bias then
+    let up := match mode with
+      | 0 => e == bias - 1 && f != 0
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + (if up then one else 0)), 0x20)
+  else
+    let k := m - (e - bias)
+    let fr := mag % 2 ^ k
+    if fr == 0 then (BitVec.ofNat 64 v, 0) else
+    let tr := mag - fr
+    let half := 2 ^ (k - 1)
+    let up := match mode with
+      | 0 => fr > half || (fr == half && tr / 2 ^ k % 2 == 1)
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + tr + (if up then 2 ^ k else 0)), 0x20)
+
+/-- D441 — the flags a ROUND* form raises: PE dropped when imm8[3] suppresses it. -/
+def roundFlags (imm : BitVec 8) (fl : BitVec 32) : BitVec 32 := if imm.getLsbD 3 then fl &&& ~~~0x20#32 else fl
+
+/-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
+def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) j =>
+    let r := roundLane dbl mode ((x >>> (w * j)).setWidth 64)
+    (acc.1 ||| (((r.1.setWidth w).setWidth 128) <<< (w * j)), acc.2 ||| r.2)) (0, 0)
+
+/-- D441 — the low lane of `src` rounded, bits 127:w from `up` (the legacy destination, or VEX's SRC1). -/
+def roundScalar (dbl : Bool) (mode : Nat) (up src : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let r := roundLane dbl mode (src.setWidth 64)
+  let mask : BitVec 128 := ((1 : BitVec 128) <<< w) - 1
+  ((up &&& ~~~mask) ||| ((r.1.setWidth w).setWidth 128), r.2)
+
 /-- ⭐ D438 F2 — THE GATHER RULE (SDM VPGATHERDD/DQ, VGATHERDPD/QPD/DPS), moved from step (a)'s draft (D438 §12) with ONE
 change: `disp` arrives as `VEa.disp`, already sign-extended to 64 bits, so the draft's `disp.signExtend 64` is `disp`
 (D438 §15).  `n` = the vector length over the wider of the data and index widths; for each element `j` from the lowest
@@ -1444,6 +1501,9 @@ def vcvtpd2psAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
 /-- MXCSR.RC, bits 13–14, as the `Nat` `SoftFloat.roundPack` reads (0 nearest · 1 down · 2 up ·
 3 toward zero, SDM Vol. 1 §10.2.3). -/
 def mxcsrRC (m : BitVec 32) : Nat := ((m >>> 13) &&& 3#32).toNat
+
+/-- D441 — the rounding mode of a ROUND* form: MXCSR.RC when imm8[2] is set, else imm8[1:0]. -/
+def roundMode (imm : BitVec 8) (mx : BitVec 32) : Nat := if imm.getLsbD 2 then mxcsrRC mx else imm.toNat % 4
 
 /-- ⭐⭐⭐ SUB-GROUP B3 — CVTSD2SS's WRITE AND ITS FLAGS, ONE PAIR (SDM Vol. 2A): the low binary32
 lane of the destination becomes `SoftFloat.f64to32` of `b`, rounded under `rc`, and **every bit
@@ -1714,6 +1774,15 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- ⭐⭐ D438 F2 — THE GATHERS, through `gatherStep`; `fp` chooses only the spelling.
   | .vgather _ idxQ dataQ dst mask a => gatherStep false idxQ dataQ dst mask a s nr
   | .vgather256 _ idxQ dataQ dst mask a => gatherStep true idxQ dataQ dst mask a s nr
+  -- ⭐⭐ D441 (b2) — VROUNDSS/SD (SRC1's upper bits, YMM 255:128 zeroed) and VROUNDPS/PD at VEX.256 (each half, flags LANE-OR).
+  | .vexrounds dbl imm dst src1 src =>
+      let p := roundScalar dbl (roundMode imm s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd (roundFlags imm p.2) fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexround256 dbl imm dst src =>
+      let mode := roundMode imm s.mxcsr
+      let lo := roundPacked dbl mode (s.getXmm src)
+      let hi := roundPacked dbl mode (s.getYmmHi src)
+      s.withSimd (roundFlags imm (lo.2 ||| hi.2)) fun s => (s.setYmm dst lo.1 hi.1).setRip nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
@@ -2673,6 +2742,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- ⭐⭐ D438 F4: the string compares, through `pcmpstrStep`; the m128 carries NO alignment rule (D438 §10).
   | .pcmpstr k imm a b => pcmpstrStep k imm (s.getXmm a) (s.getXmm b) s nr
   | .pcmpstrm k imm a ea => pcmpstrStep k imm (s.getXmm a) (s.readMem128 (ea.addr s nr)) s nr
+  -- ⭐⭐ D441 (b2): ROUND* (legacy), through `roundLane`; `setXmm` keeps YMM 255:128.
+  | .vround dbl packed imm dst src =>
+      let mode := roundMode imm s.mxcsr
+      let p := if packed then roundPacked dbl mode (s.getXmm src) else roundScalar dbl mode (s.getXmm dst) (s.getXmm src)
+      s.withSimd (roundFlags imm p.2) fun s => (s.setXmm dst p.1).setRip nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs

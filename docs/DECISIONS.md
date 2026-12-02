@@ -32363,3 +32363,23 @@ form per demanded (mnemonic, shape, imm8 class):
   vpmaxsb 3), all register forms (`silicon_mem` +0), covered +0, total +0. **The re-rank: 65,054 → 65,033 = 1,941 + 63,092.**
 - **Next, (b2):** ROUND\* (Op +1 legacy; VexOp +2: the scalar with SRC1 and the VEX.256 packed), `roundLane` moved verbatim
   from the shelf, IE/PE through `withSimd` (PE dropped at imm8[3]); 18 functions, 432 rows; census +37 by the rule.
+
+### 11. SUB-BATCH (b2): ROUND* — GREEN AT THE FIRST BUILD, ALL 432 ROUND* PINS HOLD; the census HELD EXACTLY
+- **As built:** `Op.vround (dbl packed) (imm) (dst src)` (legacy ROUNDSS/SD/PS/PD; `setXmm` keeps YMM 255:128) and
+  `VexOp.vexrounds (dbl) (imm) (dst src1 src)` (VROUNDSS/SD: bits 127:w from SRC1, YMM 255:128 zeroed) and `vexround256 (dbl)
+  (imm) (dst src)` (VROUNDPS/PD at VEX.256, the flags LANE-OR over both halves): **Op +1, VexOp +2**. `roundLane` moved
+  VERBATIM from step (a)'s draft; `roundMode` (MXCSR.RC at imm8[2], else imm8[1:0]), `roundFlags` (PE dropped at imm8[3]),
+  `roundPacked`, `roundScalar`; IE and PE reach MXCSR through `withSimd`, which halts under DAZ/FTZ by design.
+- **The pins:** `mk_tail_anchors.py` derives each ROUND\* function's Lean op from its own instruction text (mnemonic, imm8,
+  operand count), never typed: 18 more theorems, **552 rows pinned over 23 functions; PENDING 14 of 37.**
+- **The build** (yukon, `../saltbuild.sh`): `X86` EXIT=0 (after one ordering fix of mine: `roundMode` sat above
+  `mxcsrRC`), then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 124 jobs: every pin holds
+  at the first build.**
+- `siliconTable` +7 (`roundsd`, `roundss`, `roundpd`, `vroundsd`, `vroundss`, `vroundpd`, `vroundps`; the two packed VEX notes
+  name VEX.256) and `silicon_rows_name_ast_mnemonics` +7; the census selftest names none of the eight ROUND spellings (the
+  control found twice). COVERAGE regenerated; README 485 → **492**, `v`-spelled 383 → **387**; every gate CLEAN.
+- **The census, (b2)'s share: HELD EXACTLY.** silicon **+37**, all glibc (roundsd 8 · roundss 8 · vroundpd 10 · roundpd 4 ·
+  vroundsd 4 · vroundss 2 · vroundps 1), register forms, covered +0, total +0. **The re-rank: 65,033 → 64,996 = 1,904 +
+  63,092.**
+- **Next, (b3):** MPSADBW (Op +1; VexOp +2 with VEX.256's high lane at imm8[5:3]), PHMINPOSUW (Op +1, VexOp +1), the legacy
+  blends (Op +1, XMM0 the mask), VPERMILPD imm8 (VexOp +1), XLATB (Op +1): 14 functions, 336 rows, census +36.
