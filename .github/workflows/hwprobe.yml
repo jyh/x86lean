@@ -2388,6 +2388,37 @@ jobs:
           name: cvt-${{ matrix.os }}
           path: hwprobe/cvt*.out
 
+      # D436 B4, set AJ: MOVQ2DQ and MOVDQ2Q's VALUES (x86isa refuses both, D436 §1): YMM0 read back WHOLE after movq2dq
+      # (127:64 zeroed, 255:128 kept), MM0 after movdq2q; `movq %mm1, %mm0` controls refuse the run if the harness is wrong.
+      # Their x87 transition is mmx87_probe.c's movq2dq_j7 / movdq2q_j7 (D436 §10).
+      - name: MMX<->XMM move rows (set AJ), the bit rule and the bytes; the probe, its plant and its verdict
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxmov_rows.py --selftest
+          python3 mk_mmxmov_rows.py > mmxmov_rows.h
+          python3 mk_mmxmov_rows.py --plant > mmxmov_rows_plant.h
+          gcc -O1 -Wall -o mmxmov_probe mmxmov_probe.c
+          gcc -O1 -Wall -DPLANT -o mmxmov_probe_plant mmxmov_probe.c
+          set +e
+          ./mmxmov_probe_plant > mmxmov_plant.out; prc=$?
+          ./mmxmov_probe > mmxmov.out; rc=$?
+          set -e
+          echo "mmxmov plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' mmxmov_plant.out) (want 1)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' mmxmov_plant.out)" = 1
+          grep -q '^DIFF movq2dq_s3 ' mmxmov_plant.out
+          grep -E '^DIFF|^REFUSED' mmxmov.out || true
+          tail -1 mmxmov.out
+          echo "mmxmov probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MMX<->XMM move rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmxmov-${{ matrix.os }}
+          path: hwprobe/mmxmov*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4

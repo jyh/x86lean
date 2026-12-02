@@ -31156,3 +31156,19 @@ The one new rule is the predicate table, three bits checked against two readings
     HEAD's unmodified probe refuses identically, so that is Rosetta's x87 emulation, not the edit. The reading is CI's.
 - **B4's value rows** (movq2dq's 127:64 zeroed and YMM 255:128 kept; movdq2q's low quadword) are owed as set AJ, in an
   inline-asm probe of their own (§9's last bullet).
+
+### 11. STEP (c), SET AJ: B4's VALUES
+- **`hwprobe/mk_mmxmov_rows.py` and `hwprobe/mmxmov_probe.c`**, an inline-asm probe in D411 set C's style, because
+  D361's frame loads no MMX register:
+  - movq2dq preloads YMM0 WHOLE and reads it back whole, so 127:64 kept or 255:128 zeroed is seen;
+  - movdq2q preloads MM0 with a value unlike the expectation;
+  - `movq %mm1, %mm0` CONTROL rows refuse the run (rc 2) if the harness is wrong.
+- **28 rows** (12 movq2dq · 12 movdq2q · 4 controls), each refused unless the bit rule and a byte-wise derivation agree.
+  - Red first: the control builds, and a mutant on each side (the rule keeping 127:64; the bytes reading movdq2q's high
+    quadword) makes `build` refuse.
+  - Arms: (m) movq2dq keeping 127:64, (n) zeroing YMM 255:128 and (q) movdq2q reading the high quadword each disagree on
+    all 12 rows of their form.
+- Both builds (rows, `-DPLANT`) cross-compile for x86-64 under `-Wall`. They are wired into `hwprobe.yml`: selftest; the
+  plant must give rc 1 with exactly `movq2dq_s3`; the referee rc 0. `ci.yml` runs the selftest.
+- This probe has no op table and no `*_ops.S`, so the census's forms stamp does not move (`--check` CLEAN). B4's
+  classification comes from the model step's coverage rows.
