@@ -2076,11 +2076,13 @@ def selftest():
         ("psubq",  "MMX (mm)",           None),
         # ⭐ the form P2 batch 3 landed and nothing mapped
         ("movabsq", "mov imm64 / movabs (P2 addition 3)", "mov"),
-        # ⛔ a VEX spelling the model does not name is still not a roster name
-        ("vpshufd", "VEX-128 (v… xmm)",  None),
+        # ⛔ a VEX spelling the model does not name is still not a roster name.  ⚠️ D433 §10: this read `vpshufd` until a stack
+        # batch gave vpshufd a siliconTable row and the arm reddened unrun; the example is now `vdpps`, which no table names
+        ("vdpps",   "VEX-128 (v… xmm)",  None),
         # ⭐ D344 (V6): a VEX-table spelling at ymm maps to itself; a ymm spelling of no VEX-table row does not
         ("vpaddd",  "AVX2/AVX (ymm)",    "vpaddd"),
-        ("vpermq",  "AVX2/AVX (ymm)",    None),
+        # ⚠️ D433 §10: `vpermq` until a stack batch implemented it; a gather is the example now
+        ("vpgatherdd", "AVX2/AVX (ymm)", None),
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 maps to itself at ymm; a silicon row that is
         # VEX.128 only (`vaesenc`) maps by name but is NOT the silicon class there (the class arm below)
         ("vshufps", "AVX2/AVX (ymm)",    "vshufps"),
@@ -2252,8 +2254,9 @@ def selftest():
                          ("andnl",   "BMI1",             (False, "silicon")),
                          ("adcxq",   "ADX",              (True,  "mapped")),
                          # ⚠️ D379 moved `pmulld` from this arm's "unmapped" example into the silicon class; the
-                         # unmapped example is now `phaddw`, which no table names at the stack's top (pmuldq is mapped by a later wave of the stack)
-                         ("phaddw",  "SSE-legacy (xmm)", (False, "unmapped")),
+                         # unmapped example became `phaddw`, and a stack batch then gave phaddw a siliconTable row, so the arm
+                         # reddened unrun (D433 §10); it is now `dpps`, an FP dot product no table names
+                         ("dpps",    "SSE-legacy (xmm)", (False, "unmapped")),
                          # D342 (a): a VEX-table mnemonic at VEX-128 is its own class; a VEX siliconTable
                          # mnemonic is silicon; a VEX spelling of neither is still out of scope
                          ("vpxor",   "VEX-128 (v… xmm)", (False, "vex")),
@@ -2264,7 +2267,7 @@ def selftest():
                          ("vdivps",  "VEX-128 (v… xmm)", (False, "unmapped")),
                          # D344: a VEX-table mnemonic at ymm is the same VEX class; a ymm spelling of none is not
                          ("vpxor",   "AVX2/AVX (ymm)",   (False, "vex")),
-                         ("vpermq",  "AVX2/AVX (ymm)",   (False, "unmapped")),
+                         ("vpgatherdd", "AVX2/AVX (ymm)", (False, "unmapped")),   # D433 §10: was vpermq, now implemented
                          # D345: a silicon row modelled at VEX.256 is the silicon class at ymm; a VEX.128-only one
                          # stays "a name the model has, in a form it cannot represent"
                          ("vmulps",  "AVX2/AVX (ymm)",   (False, "silicon-vex")),
@@ -2279,7 +2282,11 @@ def selftest():
     # never enters the differential set and its XMM form stays unmapped. A synthetic model, because the shipped tree may not
     # have such a row yet. RED FIRST, measured: before (A) the bare name was in the set, and `paddusb %xmm` read
     # ('paddusb', True, 'mapped'): COVERED.
-    _Mo = Model(_M.names | {"paddusb"}, _M.silicon, _M.vex, _M.silicon256, _M.lockable, set(mmx_of(_M)) | {"paddusb"},
+    # ⚠️ D433 §10: a stack batch (D419) then gave paddusb an XMM siliconTable row, so the shipped model is no longer
+    # MMX-only in it and this arm reddened unrun. The fixture stays paddusb and becomes synthetic in the silicon set too:
+    # its XMM silicon row is REMOVED here, which is the condition the arm describes.
+    _Mo = Model(_M.names | {"paddusb"}, _M.silicon - {"paddusb"}, _M.vex, _M.silicon256, _M.lockable,
+                set(mmx_of(_M)) | {"paddusb"},
                 mmx_silicon=getattr(_M, "mmx_silicon", ()),
                 mmx_only={"paddusb"})
     _om, _ox = _decide("paddusb", "MMX (mm)", _Mo), _decide("paddusb", "SSE-legacy (xmm)", _Mo)
@@ -2478,7 +2485,7 @@ def selftest():
                               ("pmaddwd", "vector", "AA", "SSE-legacy (xmm)"): 30,
                               ("andnl",   "plain",  "CC", "BMI1"):             5,
                               ("paddq",   "vector", "AA", "MMX (mm)"):         4,
-                              ("phaddw",  "vector", "AA", "SSE-legacy (xmm)"): 2,  # D379: was pmulld
+                              ("dpps",    "vector", "AA", "SSE-legacy (xmm)"): 2,  # D433 §10: was phaddw (D379: was pmulld)
                               # ⭐ D405: a shipped MMX twin, (a) in report()'s OWN figures, not only in `_decide`'s
                               ("pmaddwd", "vector", "AA", "MMX (mm)"):         7})
     ref = differential_reference(_M)
