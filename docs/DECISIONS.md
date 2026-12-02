@@ -31812,3 +31812,20 @@ classify as themselves (8 of 8). Counts are pre-states (of 88) at which the lane
   `emit-acl2` are byte-identical (`cmp`) to the run's `run/lean.txt` and `run/cases.lsp`.
 - **D437 is complete on both referees:** part A by the differential (record 55), part B by silicon (sets AK1, AK2).
   Prediction 5 (kernel cost) is K1's, on katmai's queue (desk AJX).
+
+### 16. CI's ku-delta red on the stack, read by text: a string continued by `\` shifted the rewriter's comment scanner
+- **The text** (CI 46914018164 at `c8ab031`, ku-delta and ku-delta-redfirst, and 46897434787 at `90abe74` the same):
+  `⛔ the rewriter wrapped 148 declarations and 147 reported.  missing=['about']`. The module after `X86.Program` in the
+  walk is `X86.Semantics`; its line 1524 is a doc comment's last prose line, `theorem about a VEX form keeps its proof, …`.
+- **The cause, reproduced without Lean:** `deterministic_cost.code_lines` records a line's state at its first character;
+  inside a string its escape branch stepped TWO characters at a backslash, and Lean continues a string with `\` + newline.
+  The skipped newline lost one line start, so every later line's flag was the NEXT line's. D432's ldmxcsr message
+  (`X86/Semantics.lean:1515`, `4713fd5`, 2026-12-01, on this stack only) is the first such string in a ku-gated module,
+  so ku-delta has been red on every stack run since and green on master.
+- **Repaired red first:** a `--selftest` arm (a continued string, then a doc comment whose prose line starts `theorem
+  about`) read `['msg', 'about', 'after']` against the old scanner, 39 of 40 arms; the escape branch now steps one
+  character when the next is a newline, 40 of 40. `X86/Semantics.lean` wraps 147, its `about` line excluded and printed.
+- **The population the fix moves** (old scanner against new, all 94 tracked `.lean` files): two. `X86/Semantics.lean`
+  148 → 147, and **`Main.lean` 257 → 339: the old scanner silently skipped 82 of its declarations**, behind its many
+  continued narrative strings. Main is an executable root, never ku-gated (`ku_modules`), so no verdict carried it.
+  `ku_delta.py --selftest` 49 of 49.

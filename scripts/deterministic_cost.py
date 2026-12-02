@@ -226,7 +226,9 @@ def code_lines(text):
             continue
         if in_str:
             if c == "\\":
-                i += 2
+                # ⛔ D437 §16: never step OVER a newline. Lean continues a string with `\` + newline, and skipping two
+                # characters there lost that line's start, so every later line's flag was the next line's.
+                i += 1 if text.startswith("\n", i + 1) else 2
                 continue
             if c == '"':
                 in_str = False
@@ -993,6 +995,16 @@ def selftest():
                            'def after := 1\n')
     arm("a `/-` inside a STRING does not open a comment",
         names == ["s", "after"], names)
+
+    # ⛔ D437 §16: A STRING CONTINUED BY `\` + NEWLINE (Lean's line continuation). The escape branch stepped two
+    # characters, the second being the NEWLINE, so that line's start was never recorded and every later line's flag
+    # was the NEXT line's. In X86/Semantics.lean (D432's ldmxcsr message, 2026-12-01) a doc comment's last prose line,
+    # `theorem about a VEX form …`, then read as live code and was wrapped: CI's ku-delta reported "wrapped 148, 147
+    # reported, missing=['about']" on every stack run since, and no arm here had a continued string.
+    _t, names = instrument('import X86\ndef msg : String := "one \\\n  two"\n'
+                           '/-- doc\ntheorem about the doc -/\ndef after := 1\n')
+    arm("a string continued by `\\` + newline keeps every later line's flag in step (no `about` from the doc)",
+        names == ["msg", "after"], names)
 
     # ⛔ A NEGATIVE ARM: a file with no import must be REFUSED, not silently
     # emitted without the header (which would elaborate and report nothing).
