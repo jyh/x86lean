@@ -34064,5 +34064,6 @@ summary line, every one `disagreements 0`:
   processor read that has SHA agree, and AMD's manual and its three processors read do not fault. `\src` gains
   `scripts/check_align_probe_theorems.py`, D463 and D464. The probe sentence's hash moves, so kent's -020/-021/-022 go
   STALE and one non-author read is owed; the SHA sentence carries no claim word and is offered for the same read.
-- NOT read here: the two hwprobe runs at `3d9e9b3` (47139964234, 47140088238), in progress when this was written; a part
-  they draw would raise the counts above, never lower them.
+- **The two runs at `3d9e9b3`, read after the first push of this entry:** 47139964234 drew the AMD EPYC 7763 (rows 35,
+  fault 26, run 9) and the i7-8700B; 47140088238 drew the Xeon 6975P-C again (rows 35, fault 29, run 6: the SHA rows
+  FAULT a second time) and the i7-8700B; every leg `disagreements 0`. No new part, so the counts above stand.
