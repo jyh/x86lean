@@ -33190,3 +33190,23 @@ the next demand is the out-of-scope bucket: AVX-512 47,399 and x87 15,693 (row 7
 - (c) The price per wave: the register-file wave by demand; then opmasks; then broadcast and rounding.
 - Then a REC to the helm. ⛔ **Building any of it is the Captain's word** (row 77: a new scope for O4). x87 (row 151) is
   priced after this one.
+
+### 7. PART 2 (b), MEASURED FROM RUNS ALREADY ON THE FORGE: both vendors' referees have AVX-512 with the OS's state on
+Set AG's `fma_probe` has printed `cpuid.07.ebx`, `xcr0` and `cpuid.07.0.ecx` on every leg since D443. No new probe was
+needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:EBX bit 16), the OS's opmask and ZMM state
+(XCR0 bits 7:5), and in 07H.0:ECX VBMI (bit 1), VBMI2 (6), GFNI (8), VNNI (11), BITALG (12) and VPOPCNTDQ (14).
+
+| part (the job's `/proc/cpuinfo` model name) | run | 07H.0:EBX | AVX512F | XCR0 | 7:5 | 07H.0:ECX | VBMI · VNNI · GFNI |
+|---|---|---|---|---|---|---|---|
+| AMD EPYC 9V74 | 47024132989 | `f1bf07a9` | 1 | `000000e7` | on | `00405fc6` | 1 · 1 · 1 |
+| AMD EPYC 9V45 | 47024841875 | `f1bf07a9` | 1 | `000000e7` | on | `00405fc6` | 1 · 1 · 1 |
+| Intel Xeon Platinum 8573C | 47024852090 | `f1bf2fbb` | 1 | `000000e7` | on | `00415f46` | 1 · 1 · 1 |
+| Intel Xeon 6975P-C | 47039375613 | `f1bf27eb` | 1 | `000602e7` | on | `1b407f7e` | 1 · 1 · 1 |
+| Intel i7-8700B (macos-15-intel) | 47039375613 | `029c6fbf` | 0 | `00000007` | off | `00000000` | 0 · 0 · 0 |
+
+- **Both vendors can referee AVX-512**, the VNNI (`vpdpwssd`) and VBMI (`vpermb`) heads of §2 included. The i7-8700B leg
+  refuses, as it refused VPCLMULQDQ at ymm (D446), and the refusal becomes a CPUID-conditioned arm of the set.
+- ⚠️ **The ubuntu leg's draw decides which vendor a run reads.** Every ubuntu draw in these five runs was an AVX-512 part:
+  the 9V74 twice (47024132989, 47039949609), the 9V45, the 8573C and the 6975P-C. But earlier sets drew the EPYC 7763
+  (Zen 3, which has none). A set therefore reads both vendors across runs, as D446 did.
+- **Left in part 2:** (a) the field's Δku (§6); (c) the price per wave; then the REC.
