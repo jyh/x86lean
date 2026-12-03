@@ -26712,8 +26712,25 @@ plant touch (movq):    DIFF ... empty=00 top=0                  plant fninit: DI
   unchanged (`VERDICT rule`, 8 of 8).
 - Rosetta cannot pre-read this probe: the UNEDITED probe refuses there too (rc 2, the four load/movq controls read the
   pre-state), because Rosetta does not apply the MMX x87 touch. The two CI processors are its only readers, as for D402.
+- **The judged row is GATED in CI from this note's §5 edit on** (paper's read of #223, LOW-2). Before, `hwprobe.yml` required
+  only that a `RULE` or `DIFF` line for `emms_j7` was printed, so a runner keeping TOP would have left hwprobe green. The step
+  now requires `RULE emms_j7`. The probe's own exit code still leaves the row out; the workflow step is the gate.
+- **Scope** (paper, NOTE-2): the model's x87 state is `fpTag` and `fpTop` only (`X86/Basic.lean`), with no status word. So
+  EMMS's #MF on a pending x87 exception, which x86isa raises, is outside the model's state space, and `step_emms`'s
+  "nothing else moves" is over that state. This holds for every MMX form, not only EMMS.
 
-**Prediction 4, kernel cost: NOT YET RUN** (after D409's).
+**Prediction 4, kernel cost: REFUTED in its subject, as D409's was.** K1 (katmai, `5d7e2b1 → 796a47f`, `--repeats 6`, both arms,
+done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
+- The ms delta gate read CLEAN (MS-EXIT=0). X86.Syntax's median went 1,010 → 1,040 ms against an allowance of 189 (18.7 %);
+  X86.Theorems 2,210 → 2,270; X86.Basic 111.5 → 112.5.
+- A′ read CLEAN. Its ku half: X86.Syntax 56,089 → 56,298 (+209), X86.Theorems +290, Tests.CoverageMmx +11,392, no new module.
+  Its ms half: X86.Syntax 1,020 ms against 2,991.
+- The prediction named X86.Syntax, and K1 did not name it. The cause is in the prediction, not the change. katmai has no A′
+  line in `ku_delta_budget.txt` (only yukon.lan and runnervmlun5p do), so A′ judges it against a ceiling derived from the BASE
+  tree, base × 3, and prints that this ceiling is blind to a cost the base already carries. Row 79's "over its yukon ceiling"
+  is a reading against yukon's line (879 ms), which only a run on yukon judges.
+- D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
+  sealed.
 
 ## D411 — D408 §1 class (iii), 382 MMX forms, partitioned by what each one needs; the next batch is the three that reuse an existing function (161 instructions), refereed by SILICON: predictions and price BEFORE any model work
 
