@@ -21,7 +21,11 @@ statements made BY NAME (kent's NOTE 2 on D462 unit 3). This gate makes the mapp
 
 A FAULT row (the F, FV and MS macros: a row with an aligned twin; MS rows are the SHA rows, a FAULT on Intel, whose
 rule the model keeps) must be covered by at least one theorem; a RUN row (R, RV: no twin) by none. Which macro is
-which is read from the macros' own field lists.
+which is read from the macros' own field lists. ⭐ AND THE REVERSE (D463 §2, kent's NOTE 1 on D464): every
+`*_unaligned_faults` statement must be reached by at least one FAULT row, because the paper's conclusion says of
+these faults "a theorem states it and the processor probe asks it". Until §2 an unreached statement was printed in the
+count line and the verdict stayed CLEAN (kent's plant: pabsb's trusted class declared `vloadnt` left
+`vabsm_unaligned_faults` unreached, CLEAN).
 
 Exit 0: every row agrees. 1: a finding (printed). 2: REFUSED (a source could not be read as this gate reads it:
 the gate cannot judge, and says what it could not read).
@@ -527,6 +531,8 @@ def check(files):
     n_split = sum(1 for r in rows if r["split"])
     n_run = sum(1 for r in rows if not r["fault"])
     unreached = sorted(t["name"] for t in thms if t["name"] not in fault_thms | split_thms)
+    for u in unreached:
+        findings.append(f"{u} is reached by no FAULT row: no processor row asks the fault it states")
     summary = (f"{len(rows)} rows: {n_fault} FAULT → {len(fault_thms)} theorems; {n_split} vendor-split (FAULT on "
                f"Intel, the model's rule) → {', '.join(sorted(split_thms)) or 'none'}; {n_run} RUN under none; "
                f"{n_vec} of {len(rows)} classes checked against a "
@@ -591,6 +597,8 @@ def selftest(root):
          "FAULT row vmovdqa_yl", "RBX+0x20 is aligned under alignedVex true"),
         ("an aligned kind declared unaligned (vector AND side condition)", TSV, "movdqa_ld\tvload .dqa",
          "movdqa_ld\tvload .dqu", 1, "vector movdqa_load_m", "k.aligned = false at .dqu"),
+        ("a statement no row reaches (kent's plant: a trusted class re-declared)", TSV, "pabsb\tvabsm .b",
+         "pabsb\tvloadnt", 1, "vabsm_unaligned_faults is reached by no FAULT row"),
         ("a two-kind side condition false (psllb has no encoding)", TSV, "psllw\tvshiftm .sll .w16",
          "psllw\tvshiftm .sll .w8", 1, "vshiftEncodable op w = false at .sll .w8", "FAULT row psllw"),
         ("a kind predicate the gate cannot find", SYNTAX, "def CvtKind.widens : CvtKind → Bool",

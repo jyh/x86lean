@@ -34067,3 +34067,13 @@ summary line, every one `disagreements 0`:
 - **The two runs at `3d9e9b3`, read after the first push of this entry:** 47139964234 drew the AMD EPYC 7763 (rows 35,
   fault 26, run 9) and the i7-8700B; 47140088238 drew the Xeon 6975P-C again (rows 35, fault 29, run 6: the SHA rows
   FAULT a second time) and the i7-8700B; every leg `disagreements 0`. No new part, so the counts above stand.
+
+### D463 §2. The reverse direction is a finding now (kent's NOTE 1 on D464, bus 07:49)
+- Kent's plant re-declared pabsb's TRUSTED class as `vloadnt`: the row was still covered (by `vloadnt_unaligned_faults`),
+  `vabsm_unaligned_faults` was reached by no row, and the verdict stayed CLEAN with "18 theorems" in the count line.
+  The paper's conclusion says of these faults "a theorem states it and the processor probe asks it", which is the
+  reverse direction: every statement asked by some row.
+- `check_align_probe_theorems.py` now reports each `*_unaligned_faults` statement no FAULT row reaches as a finding.
+  At this tree all 20 are reached, so it stays CLEAN. His plant is a selftest arm (15 of 15, control first), and a
+  mutant that drops the finding reds exactly that arm.
+- His NOTE 2 (he ran and planted against the script without reading its code) stands as he wrote it.
