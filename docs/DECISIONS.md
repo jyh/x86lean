@@ -26761,3 +26761,13 @@ success, from 10-30) with every CI `pull_request` run (523):
   with a comment saying why, and check 10 holds the step AS YAML PARSES IT to naming the group with its quotes
   balanced; a plant that puts the hash back reds on "quotes". Driven again after this commit (D465 §2 below).
 - Read back on the first real merge after this lands, whose close log prints `merged true`.
+
+### D465 §2. Drive 2, the echo fixed: both halves read on a MERGED close
+- Throwaway #229 (head `07d31a1`, base `paris/drive-close-base`), merged at 15:54:32Z while its CI run 47144085775 was in
+  progress. The run ended `cancelled`: "Canceling since a higher priority waiting request for
+  ci-run-refs/pull/229/merge exists". The close run 47144225244 ended `success` and printed "closed PR 229 (merged
+  true, github.ref refs/heads/paris/drive-close-base); CI's run in group ci-run-refs/pull/229/merge is cancelled".
+- That line is the cause, printed by the workflow itself on the case D370 never drove: on a merged close
+  `github.ref` is the base branch, and the PR number keys the group the run is in.
+- The three throwaway branches are deleted; #228 and #229 stay in the PR list as merged into a branch that no longer
+  exists, like #146.
