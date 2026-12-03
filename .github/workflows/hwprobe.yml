@@ -2130,6 +2130,40 @@ jobs:
           name: mxcsr-${{ matrix.os }}
           path: hwprobe/mxcsr*.out
 
+      # ⭐ D444 step (c), SET AO: HLT at CPL 3, #GP(0). x86isa refuses HLT under both CR4 arms (D444 §1), so this job is its
+      # only referee. The probe reads the faulting RIP and the registers from the signal context: a fault AT the HLT, with the
+      # fourteen general registers and the six arithmetic flags as loaded. The signal number is the OS's and is printed only.
+      - name: HLT at CPL 3 (set AO); build the probe and its plant-op
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o hlt_probe hlt_probe.c hlt_ops.S
+          gcc -O1 -Wall -DPLANT_OP -o hlt_probe_plant-op hlt_probe.c hlt_ops.S
+
+      - name: HLT controls (the NOP plant reds every row; a wrong declared byte refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./hlt_probe --cpuid
+          set +e
+          ./hlt_probe --plant > hlt_plant.out; echo "$?" > hlt_plant.rc
+          ./hlt_probe_plant-op > hlt_plant-op.out; echo "$?" > hlt_plant-op.rc
+          set -e
+          echo "hlt plant rc=$(cat hlt_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' hlt_plant.out) (want 3)"
+          test "$(cat hlt_plant.rc)" = 1
+          test "$(grep -c '^DIFF' hlt_plant.out)" = 3
+          tail -1 hlt_plant-op.out
+          echo "hlt plant-op rc=$(cat hlt_plant-op.rc) (want 2)"
+          test "$(cat hlt_plant-op.rc)" = 2
+
+      - name: HLT referee (set AO)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./hlt_probe > hlt.out; rc=$?
+          set -e
+          cat hlt.out
+          echo "hlt probe rc=$rc (want 0)"
+          test "$rc" = 0
+
       # ⭐ D433 step (c), SET AE: MOVMSKPS/MOVMSKPD and their VEX forms. x86isa STALLS on all six and reads the operands the
       # other way round (D432 §1), so this job is their only referee. YMM0 and RCX carry distinct values, so x86isa's
       # reversed reading (source YMM0, destination RCX) would be a different row. The plant flips one row's expected RAX

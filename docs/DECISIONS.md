@@ -32552,6 +32552,22 @@ form per demanded (mnemonic, shape, imm8 class):
    (Coffee Lake predates it, Ice Lake added it); AVX2 = 1 on both. Then D440's 10 have exactly ONE vendor, and whether one
    vendor referees is a question for a ruling, posted as a fork, not decided here.
 
+### 3. RESULT (hwprobe 47013397048 at `fb90f37`, success on both legs): THE RUN DREW TWO INTEL PROCESSORS, so prediction 1's subject was ABSENT
+- **The legs, read from the job logs, not assumed:** ubuntu-latest drew an **Intel Xeon 6975P-C** (`cpuid.80000001.ecx
+  00000121`, Intel's value; D440's AMD leg read `004003f7`); macos-15-intel the **Intel i7-8700B**. D443 §2 assumed the
+  ubuntu leg was the AMD EPYC that D440 and D441 §8 drew. It was not: the ubuntu pool hands out BOTH vendors.
+- **Controls:** LM = 1 and AVX2 = 1 on both legs, so the two leaves were read from the right registers.
+- **3DNow! = 0 on both legs: NOT a test of prediction 1.** Both are Intel, and Intel never implemented 3DNow!; the AMD read
+  D440 (2) owes is STILL OWED (an accurate measurement of the wrong subject). It is re-driven on the next run that draws an
+  AMD leg; set AO's run prints the same CPUID line beside the processor name.
+- **VPCLMULQDQ: 1 on the Xeon 6975P-C, 0 on the i7-8700B.** Prediction 2's Intel i7 half HELD; its AMD half was not
+  tested. **And D440 (4)'s premise is FALSE:** "one vendor" was a reading of the i7-8700B alone, and an INTEL Xeon runner
+  implements it, so the 10 instructions can be refereed by Intel silicon today and by AMD (Zen 3 and later, per AMD's
+  manual) on a run that draws an EPYC: two vendors ACROSS runs, which no set has used yet. Priced when the queue reaches it.
+- ⚠️ **Every "both vendors" claim is a claim about ONE RUN's draw.** The records that say AMD + Intel read the processor
+  names in their own runs (D441 §8, D438 §14), so they stand; a set that lands on a two-Intel draw must say so, never
+  inherit the phrase.
+
 ## D444 — STATUS-paris row 141: HLT (113 userland, 9 kernel) PRICED as the processor's exception at CPL 3, #GP(0); x86isa REFUSES it under both CR4 arms, so its referee is SILICON alone; predictions and price BEFORE any model work
 
 ### 0. THE DEMAND (census at `dd4139a`)
@@ -32591,6 +32607,22 @@ processor's exception"; this is that decision.
 
 ### 5. PRICE
 The probe and its two plants, half a day; the constructor, the pin and the census, a quarter of a day.
+
+### 6. STEP (c), SET AO (before the run)
+- `hwprobe/hlt_ops.S` (`x_hlt`: the callee-saved registers saved, RFLAGS and fourteen general registers loaded from a struct,
+  HLT at `x_hlt_at`; `x_nop` the same with a NOP, its label written WITHOUT `AT(…)` so the census never reads it) and
+  `hwprobe/hlt_probe.c` (an `SA_SIGINFO` handler for SIGSEGV, SIGBUS and SIGILL reads the faulting RIP, the registers and
+  RFLAGS from the context; Linux `gregs`, macOS `__ss`). **Three rows**, distinct register patterns, the six arithmetic flags
+  set in rows 0 and 2 and clear in row 1. The probe prints the processor's brand string and D443's two CPUID leaves.
+- **Controls, driven on this box under Rosetta 2 (NOT silicon):** the run reads 3/3, signal 11 at the HLT's own address,
+  registers and flags unchanged; `--plant` (the NOP) reds 3/3, rc 1; `PLANT_OP` (the declared byte 0x90) refuses, rc 2.
+  **Two mutants of the ops file, each must red:** `incq %rax` before the HLT reds RAX on 3/3 rows; `cmc` reds the flags on
+  3/3. So the register and flag arms can fail, not only pass.
+- ⚠️ **Measured on the way:** the setup macro was first named `LOAD`, and the census's form parser reads the line after a
+  `LOAD`/`LOAD4` line as a probed form (D360's idiom): it read THREE forms (`AT(x_hlt_at)`, `.globl SYM(x_nop_at)`, `hlt`).
+  Renamed `SETUP`: one form, `hlt`; the census's forms stamp 2,108 → 2,109 probe forms, regenerated in the same commit.
+- **A stated limit:** set AO is not a `primitive_census.py` `SILICON_PATHS` entry, because that table reads a generator's
+  output and AO's three rows are written in the probe; the primitive census does not count it.
 
 ## D445 — STATUS-paris row 142: THE VENDOR-APPROXIMATE CLASS (151: rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2) PRICED as a BOUND tier; x86isa REFUSES all five forms, so the referee is silicon alone; no model work
 
