@@ -132,8 +132,8 @@ o88-2026-12-03-005	README.md	f5967466a2e8	X86/Coverage.lean::Tier	11b63684eb49	p
 o88-2026-12-03-007	paper/x86lean-semantics.tex	2ccd2ec85d8c	X86/State.lean::getXmm_setXmm_same	3388da3dd2e5	paper	kent	2026-12-03
 o88-2026-12-03-009	paper/x86lean-semantics.tex	957924e64c78	X86/Theorems.lean::step_dshift_mem_undefined_refuses	1db64be4ab90	paper	kent	2026-12-03
 o88-2026-12-03-010	paper/x86lean-semantics.tex	df3dce9db543	X86/Theorems.lean::step_dshift_mem_undefined_refuses	1db64be4ab90	paper	kent	2026-12-03
-o88-2026-12-03-011	paper/x86lean-semantics.tex	95d9f479274f	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paper	kent	2026-12-03
 o88-2026-12-03-013	docs/DECISIONS.md	ed1d2eecb0a3	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	paper	2026-12-03
-o88-2026-12-03-015	paper/x86lean-semantics.tex	1d6439ea0028	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	kent	2026-12-03
 o88-2026-12-03-016	paper/x86lean-semantics.tex	1bbe043181b4	X86/Semantics.lean::Ea.addr_eq_segBase_add	d62309e518f5	paris	kent	2026-12-03
-o88-2026-12-03-014	paper/x86lean-semantics.tex	eac32f7a386c	X86/Theorems.lean::vparithm_unaligned_faults	aeabe713678f	paris	kent	2026-12-03
+o88-2026-12-03-017	paper/x86lean-semantics.tex	df605a6b55b6	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	kent	2026-12-03
+o88-2026-12-03-018	paper/x86lean-semantics.tex	da6fc3c1971a	X86/Theorems.lean::vparithm_unaligned_faults	aeabe713678f	paris	kent	2026-12-03
+o88-2026-12-03-019	paper/x86lean-semantics.tex	bdf760a989f0	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	kent	2026-12-03
