@@ -33248,7 +33248,7 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   (Zen 3, which has none). A set therefore reads both vendors across runs, as D446 did.
 - **Left in part 2:** (a) the field's Δku (§6); (c) the price per wave; then the REC.
 
-### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku IS UNMEASURED (the instrument refused on jaoquin, and said why)
+### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku REFUSED ON JAOQUIN (the instrument said why), WAS FIXED, AND IS MEASURED IN §10
 - **The draft**, `paris/d450-zmm-draft` `94fa13f` on `6829924` (both tiers; a measurement draft, never to merge):
   - `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all of ZMM16-31, both in `Xmms`; `KMasks` k0-7 is in `Cpu`.
   - `Xmms.setVex128` and `setVex256` zero `ZmmHi` for their register: MAXVL = 512.
@@ -33304,9 +33304,9 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     mutant (skip unparseable lines) reds that arm alone.
   - **On the real artifact** (jaoquin's captured stream, 844 lines, re-wrapped in the wrapper's grammar), the OLD door
     refuses as on jaoquin (`unparseable line: ⚠ [4/97] Replayed X86.Value`). The NEW door hands the reader 2 JSON lines,
-    which it reads, and it cuts 842 lines to stderr; cut + body equals the capture exactly.
-  - **NOT YET MEASURED:** the Δku of the draft itself. That is the jaoquin run (base `6829924`, head `94fa13f`), and it
-    goes in its own section.
+    which it reads, and it cuts 842 lines (onto `.prebuild`; to stderr at `1b0703d`); cut + body equals the capture
+    exactly.
+  - **The Δku of the draft itself is §10** (the jaoquin run, base `6829924`, head `94fa13f`).
 
 ### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
 - **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census
@@ -33327,8 +33327,9 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   - B is a declared list. Its every target is a VEX.256 row, checked by the scan, which prints any that is not.
 - **The waves, if commissioned:**
   - **Z1** = the register-file state + A + B: **35,162 instructions, 74.2% of the AVX-512 bucket, 141 mnemonics, NO new
-    lane semantics.** Its price is (1) the state (Δku UNMEASURED, §8; D400's MMX field read +2.0% on X86.Theorems, and
-    this one also writes in the VEX setters); (2) EVEX in the harness's decode path (XED's trust, as today);
+    lane semantics.** Its price is (1) the state (Δku **+3,733 over 98 modules, X86.Theorems +1.57%**, §10; D400's MMX
+    field read +2.0% on X86.Theorems; this one also writes in the VEX setters. ⛔ *This read "Δku UNMEASURED, §8" until
+    §10.*); (2) EVEX in the harness's decode path (XED's trust, as today);
     (3) a hwprobe set refereed on both vendors (§7). Estimate: a week, most of it the state's record proofs and the set.
   - **Z2** = the opmask (4,826: k0-7, merge and zero masking).
   - **Z3** = C's new semantics by demand (VNNI, VBMI, the 512-bit shuffles).
@@ -33339,6 +33340,43 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   - (2) Then Z1, if he wants the coverage. It is 74% of the remaining bucket for no new lane semantics, with silicon
     referees on both vendors.
   - **DEFAULT if no word:** no build; row 151 (x87) is priced the same way, read-only.
+
+### 10. PART 2 (a), MEASURED: THE DRAFT FIELD COSTS +3,733 KERNEL UNFOLDINGS OVER 98 MODULES (+0.0025%)
+- **The run:** `ku_delta.py --arm a --base 6829924 --head 94fa13f`, on jaoquin through its own lock, from jaoquin's
+  checkout at `1b0703d` (§8's fix). 23:06 to 23:55 PST, load 1.6-2.6. The run READ, where the 22:27 run had refused.
+  Its rc 1 is one gate finding, below, and not a refusal.
+- **Totals over the 98 modules the profiler derived on both trees:** base 146,958,177, head 146,961,910, **Δku +3,733
+  (+0.0025%)**. 23 modules moved, none fell, and 75 read +0.
+- **Where it lands:**
+
+| module | base ku | head ku | Δku | share of base | allowance |
+|---|---:|---:|---:|---:|---:|
+| X86.Theorems | 188,281 | 191,236 | +2,955 | +1.57% | 34,455 |
+| X86.Effects | 65,418 | 65,652 | +234 | +0.36% | 15,242 |
+| X86.YmmHi | 75 | 246 | +171 | +228% | 17 ⛔ |
+| Tests.CoverageVexMov | 929,416 | 929,482 | +66 | +0.007% | 216,554 |
+| Tests.LogicMemRel | 5,226 | 5,267 | +41 | +0.78% | 1,218 |
+| X86.Program | 63,020 | 63,054 | +34 | +0.05% | 14,684 |
+| 17 others, each +4 to +31 | | | +232 | | each within |
+
+- **X86.Theorems reads +1.57%, against D400's MMX field at +2.0%.** That is the comparison §9 needed for Z1's price
+  (1). The two fields were measured on different base trees, so the two figures compare in size only. Neither explains
+  the other.
+- **THE ONE FINDING, X86.YmmHi, +171 against an allowance of 17** (23.3% of a base of 75, floor 10). This module holds
+  the VEX setters. Under MAXVL = 512 each one now also zeroes `ZmmHi` for its register, so the module's cost tripled
+  from a base small enough that the floor sets its allowance. The cost is real: it is 4.6% of the run's Δku and
+  0.0001% of its total ku.
+  - **What a landing would owe:** Z1's state cannot land with the gate red. Its landing either registers X86.YmmHi's
+    relative budget from a measured head (`kernel_delta_budget.txt`, the rule every new unit follows), or changes how
+    the setters zero. That is part of Z1's price, not a reason against it.
+  - **Not done here:** the draft never merges (§8), so no budget row is written for it.
+- **ms readings, declared and not judged:** ARM A judges Δku only. jaoquin has no registered ceilings, so A′ would
+  refuse there. X86.Basic 81 ms, X86.Syntax 1,540 ms and X86.Theorems 2,160 ms read 33-34% of base × 3.
+- **Limits:**
+  - One run on one box. The ku counter reads exactly zero on a no-op (D146, D148). Its machine independence was recorded
+    as unmeasured (D150's item 3), so this number is jaoquin's; a CI or katmai reading of the same pair would test it.
+  - The run measures the STATE alone. Z1's semantics (A + B, §9) would add their own Δku when built.
+  - The records `d450-ku.json` and `d450-ku.md` are on the seat's shelf, as for §3's scan.
 
 ## D451 — STATUS-paris row 151: x87, PRICED READ-ONLY (D450's method); building it is the Captain's word
 
