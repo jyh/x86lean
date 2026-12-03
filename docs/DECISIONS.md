@@ -26726,3 +26726,91 @@ done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
   is a reading against yukon's line (879 ms), which only a run on yukon judges.
 - D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
   sealed.
+
+## D465 — Row 33: the close workflow cancelled nothing when a PR merged; its group is now keyed by the PR number
+D370 left one read owed: "a MERGED pull request's `closed` event was not driven; it is read back at the first merge
+after this lands". Nobody read it back. Read on 2026-12-03 from the forge, by joining every `CI close` run (84, all
+success, from 10-30) with every CI `pull_request` run (523):
+- **21 PRs were closed while a CI run on their branch was still going** (it ended more than 60 s after the close), and
+  **none of those runs was cancelled**: each ran to success or failure, kent/l32-selftest-git-env's 46889268770 for
+  2 h 25 m past its close (attempt 1; its last job completed 17:39:46, the close at 15:14:10). The one cancel in the
+  whole join is the 10-30 drive, #146.
+- **The cause, at the object:** the close job echoes its group. On merged PRs it printed "closed refs/heads/master;
+  CI's run in group ci-run-refs/heads/master is cancelled" (46912090200, 46670070456): on a MERGED pull request's
+  `closed` event `github.ref` is the BASE branch. No CI run is in that group (master's runs key by run_id). #146 was
+  closed UNMERGED, the one case where `github.ref` is the PR's own `refs/pull/146/merge` (its log: "ref=refs/pull/146/
+  merge action=closed"), so the drive read the case that works and the merge case was extrapolated from it.
+- **Check 10 certified it.** It held the close group's EXPRESSION to ci.yml's (`ci-run-${{ github.ref }}` against
+  ci.yml's pull_request branch of the same expression), and the two evaluate apart by event. D370's own last line
+  named the exposure: "the drive is the only evidence that GitHub evaluates the group the way check 10 assumes".
+- **The repair:** `ci-close.yml`'s group is `ci-run-refs/pull/${{ github.event.pull_request.number }}/merge`, which
+  every pull_request event carries the same, and which equals ci.yml's group on an opened or pushed PR (#146's cancel
+  message named "ci-run-refs/pull/146/merge"). The close job now echoes the number, `merged` and `github.ref`, so the
+  next read sees which case it was. Check 10 derives the expected group from ci.yml's prefix plus that key and refuses
+  `github.ref` in the close group with the reason. `ci.yml`'s comment and the close workflow's header say so.
+- **Red first:** a new plant puts D370's group back and must red on "base branch"; it does. Two mutants of the check:
+  D370's derivation of the expected group (control 10 reds, the real file no longer matching) and the `github.ref`
+  clause removed (the new plant reds, its needle absent). `check_ci_shards --selftest` rc 0, the gate CLEAN.
+- **DRIVEN on a MERGED close, before landing (master untouched):** throwaway #228 (head = this fix at `b27a37d`, base
+  `paris/drive-close-base` = master `daaaaa1`) was merged at 15:51:45Z while its CI run 47143412998 was in progress.
+  The run ended `cancelled`, annotated "Canceling since a higher priority waiting request for
+  ci-run-refs/pull/228/merge exists". So the PR-number group reaches the run on a merge, the case D370 never drove.
+- **And the drive found a defect of mine:** the close run 47143663928 itself FAILED. Its echo began `closed #${{ … }}`,
+  YAML read the space and hash as a comment, and bash got `echo "closed` (an open quote, exit 2). The cancel is the
+  group's and happened anyway, but every merge would have left a red `CI close` run. The echo now says `closed PR`,
+  with a comment saying why, and check 10 holds the step AS YAML PARSES IT to naming the group with its quotes
+  balanced; a plant that puts the hash back reds on "quotes". Driven again after this commit (D465 §2 below).
+- Read back on the first real merge after this lands, whose close log prints `merged true`.
+
+### D465 §2. Drive 2, the echo fixed: both halves read on a MERGED close
+- Throwaway #229 (head `07d31a1`, base `paris/drive-close-base`), merged at 15:54:32Z while its CI run 47144085775 was in
+  progress. The run ended `cancelled`: "Canceling since a higher priority waiting request for
+  ci-run-refs/pull/229/merge exists". The close run 47144225244 ended `success` and printed "closed PR 229 (merged
+  true, github.ref refs/heads/paris/drive-close-base); CI's run in group ci-run-refs/pull/229/merge is cancelled".
+- That line is the cause, printed by the workflow itself on the case D370 never drove: on a merged close
+  `github.ref` is the base branch, and the PR number keys the group the run is in.
+- The three throwaway branches are deleted; #228 and #229 stay in the PR list as merged into a branch that no longer
+  exists, like #146.
+
+## D466 — Row 21: preflight runs the build job's `.sh` probes and `--selftest` lines, read from ci.yml (built 10-25, carried 12-03)
+- **Why.** Preflight's `--check` reader (10-18) and its bare `check_*` census (#208, row 81) read only those two
+  shapes. On 10-25, `segment_redprobe.sh` went stale under D355 and only CI saw it. That day 19 of the build job's 47
+  `run:` steps carried a command preflight never ran. Re-measured 12-03: the build job's `--selftest` lines preflight
+  did not run had grown to about 65, nearly all hwprobe row generators added since (`mk_*_rows.py --selftest`).
+- **What.** A third reader takes the BUILD job's `./scripts/<x>.sh` lines and `python3 <x>.py --selftest…` lines from
+  ci.yml. It skips three by name, printing why (the two axiom gates build the whole library; `setup_k_roster.sh`
+  fetches K's tree), and runs the rest: 72 read, 69 run. [The 69 was my test harness's count, not preflight's;
+  preflight's own census is in §2 below.]
+- **Carried onto master** from `paris/preflight-ci-steps` (`5a39040`, never opened), with one repair. It predated
+  `ran_cmds`, so `check_claims --selftest` (98 s on 11-21) and `label_fit --selftest` ran twice: once here, once in the
+  D250 loop. A stub run (each command replaced by `true`) counts 2 runs under the original and 1 under the repair;
+  the loop now prints "ran above" and points at the line that holds the verdict.
+- **Measured in a fresh worktree:** 69 run in 79 s, 9 FAIL. All nine are a missing prerequisite, each read from its
+  own error: a built tree (`asm_front` "build first", the three red probes and `check_readme_lean` "unknown module
+  prefix 'X86'", and `p2_roster`, `p2_residue`, `claimed_forms` with no `x86lean-diff` binary), or K's tree
+  (`k_roster`). As with the `--check` reader's binary warning, these are not skipped: two warnings name the
+  prerequisite when it is absent, so a FAIL arrives with its reason.
+- ⚠️ **That run also took a route it must not.** This scratch worktree had no `../saltbuild.sh`, so `lean_route` fell
+  back to bare `lake` on a shared box (it says so: "a defect on a shared seat"). It failed at import resolution with
+  nothing built, so no heavy job ran. The link was added before any further Lean was routed from that directory.
+
+### D466 §2. Kent's read (bus 08:23): the reader missed four commands; cured on this head
+- **LOW 1:** the reader took 72 of the build job's 76 command lines and its census line said nothing of the other
+  four. Three put a flag BEFORE `--selftest` (`mk_simda_anchors.py --set-b` and `--set-c`,
+  `mk_mmxsil_anchors.py --set-b`), and one sits after `;` with a redirect (`rc=0; python3 scripts/demand_census.py
+  --selftest > "$RUNNER_TEMP/…" || rc=$?`). Kent found them on a second axis: a plain needle over the build job finds
+  87 lines, = 72 + 11 comments + 4.
+- **Cure:**
+  - A command is now taken at any command position (line start, `run:`, or after `;` `&&` `||`), with flags before
+    or after `--selftest`, ending at end of line or a shell operator; its own redirect is dropped.
+  - Comment lines are never taken.
+  - A build-job line naming a selftest or a `.sh` probe that no shape takes is PRINTED as a count with its text
+    (DECLARED UNCOVERED), so the next new shape is a number, not a silence.
+  - Now 76 read, 0 uncovered (87 = 76 + 11 comments).
+  - A plant in a copy of ci.yml (`env PLANT=1 python3 … --selftest`, and a commented command) reads 76 and 1
+    UNCOVERED with its text, and does not take the comment.
+  - The four new commands pass here (`demand_census --selftest` in 1 s).
+- **NOTE 1:** the skip "already run above" keyed on the script's TEXT, comments included, and was not counted.
+  - It now reads only non-comment lines and counts its skips.
+  - The census line reads "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above" (`reach_table.py
+    --selftest-static`, which line 142 runs), and the four parts sum, checked in a stub run.
