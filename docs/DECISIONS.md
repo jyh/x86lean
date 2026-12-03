@@ -26835,3 +26835,16 @@ success, from 10-30) with every CI `pull_request` run (523):
 - On master's ci.yml: 76 read, 1 ran above (`reach_table.py --selftest-static`, exact), 0 uncovered, 2 outside. The
   stubbed block reads "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above" and the parts sum.
   `check_ci_shards --selftest` rc 0, CLEAN.
+
+## D470 — Paper's NOTE on #232: every "ran above" command is named, so a quoted command cannot hide
+- "Ran above" is decided by TEXT (D468 b). A non-comment line above `ci_more=` that only QUOTES a command, such as a
+  printf hint, marks it ABOVE. It is then neither run here nor named, only counted. That is latent: 0 such lines today.
+- Cure: preflight prints each ABOVE command beside the count ("ran above, not here: <command>"). A quoted command now
+  shows up by name, and a reader sees exactly which command it did not run here.
+- Driven under /bin/bash 3.2 (the block extracted from the script, commands stubbed):
+  - On master's ci.yml: "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above", plus the one name
+    (`reach_table.py --selftest-static`).
+  - Plant (a copy tree): a printf hint quoting `python3 hwprobe/mk_sha_rows.py --selftest`, a command the build job
+    really runs, reads 2 ran above, and both are named.
+  - My first plant quoted `mk_cvt_rows.py --selftest`, which ci.yml does not run, so it could not reach and changed
+    nothing. A plant's subject has to be in the population.

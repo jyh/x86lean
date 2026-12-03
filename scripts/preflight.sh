@@ -249,7 +249,7 @@ if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 
 # their FAIL arrives with the reason beside it, as the --check reader's binary warning does above.
 [ -d .lake/build/lib/lean/X86 ] || printf "  ⚠️  no built library in this checkout: asm_front --selftest, the three red probes, check_readme_lean\n      --selftest and the binary readers (p2_roster, p2_residue, claimed_forms) will FAIL here for that reason, not a code red\n"
 [ -d vendor/k-x86-64/semantics ] || printf "  ⚠️  no K tree (vendor/k-x86-64): k_roster --selftest will FAIL here; scripts/setup_k_roster.sh fetches it (skipped below)\n"
-n_more_ran=0; n_more_skip=0; n_more_above=0
+n_more_ran=0; n_more_skip=0; n_more_above=0; above_names=""
 while IFS= read -r cmd; do
   [ -n "$cmd" ] || continue
   case "$cmd" in
@@ -260,7 +260,7 @@ while IFS= read -r cmd; do
       printf "  SKIP %s   (from ci.yml: fetches K's tree over the network)\n" "$cmd"
       n_more_skip=$((n_more_skip+1)); continue ;;
   esac
-  case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); continue ;; esac
+  case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); above_names="$above_names|${cmd#ABOVE }"; continue ;; esac
   case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); continue ;; esac
   ran_cmds="$ran_cmds|$cmd|"
   n_more_ran=$((n_more_ran+1))
@@ -268,6 +268,11 @@ while IFS= read -r cmd; do
   else printf "  ⛔ FAIL %s   (from ci.yml)\n" "$cmd"; rc=1; fi
 done <<< "$ci_more"
 printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, %s ran above\n" "$n_more" "$n_more_ran" "$n_more_skip" "$n_more_above"
+# D470 (paper's NOTE 1 on #232): "ran above" is decided by TEXT, so a line that only QUOTES a command (a printf hint)
+# would mark it ABOVE. Each ABOVE command is NAMED here, so a reader sees which command was not run here and why.
+if [ -n "$above_names" ]; then
+  printf "%s\n" "$above_names" | tr '|' '\n' | sed '/^$/d; s/^/       ran above, not here: /'
+fi
 n_uncov=$(printf "%s\n" "$ci_uncov" | grep -c '^UNCOVERED ' || true)
 if [ "$n_uncov" -gt 0 ]; then
   printf "  ⚠️  %s build-job line(s) name a selftest or a .sh probe in a shape this reader does not take (CI runs them):\n" "$n_uncov"
