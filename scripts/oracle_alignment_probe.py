@@ -73,6 +73,8 @@ def variant(base, cid, hexs):
 
 
 def main():
+    from portable import strict_flags  # an unknown flag refuses instead of running the oracle (check_flag_strictness)
+    strict_flags(__file__)
     args = sys.argv[1:]
     if not args or args[0].startswith('-'):
         sys.exit(__doc__)
