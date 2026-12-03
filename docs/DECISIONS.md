@@ -33576,6 +33576,9 @@ records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTI
   verified clean.
 - **The katmai hour's order becomes:** the stack's K1, then the stack lands (with §6's five re-reads), then #222's
   bring-current and its K2.
-- **Found beside it, not fixed here:** `check_readme_snapshot.py:207` reads "batches landed" as the MAX record number,
-  while its docstring and its own report label say COUNT. The two agree only while the records are contiguous, which
-  `check_coverage_prose.py` enforces, so it is latent.
+- **Found beside it:** `check_readme_snapshot.py:207` read "batches landed" as the MAX record number, while its docstring
+  and its own report label say COUNT. The two agree only while the records are contiguous, which `check_coverage_prose.py`
+  enforces, so the defect was latent. **FIXED as row 155 (the helm's row @122,886,613), red first:** a new selftest arm
+  moves one middle P2 record out of `docs/` for one run. On the old code the gate stayed green (`BATCH29.md` moved out,
+  selftest rc 1). On the new code it is caught, rc 1, and the selftest passes 17 of 17. The real gate is unchanged
+  today (rc 0), because the count equals the max.

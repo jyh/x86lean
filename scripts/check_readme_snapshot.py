@@ -149,6 +149,25 @@ def selftest():
     finally:
         for f, body in saved.items():
             open(f, "w", encoding="utf-8").write(body)
+    # ⭐ D453 §8 (row 155): "batches landed" is a COUNT of record files, as this file's docstring and the report label
+    # say. Plant a GAP by moving one middle P2 record out of docs/ for one run: the README's figure is then false, and a
+    # gate reading the MAX record number would still agree with it. (Contiguity is check_coverage_prose's to enforce.)
+    p2 = [f for (p, _b, f) in _records() if p == 2]
+    mid = p2[len(p2) // 2]
+    hold = tempfile.mkdtemp(prefix="x86lean-snapgap-")
+    held = os.path.join(hold, os.path.basename(mid))
+    shutil.move(mid, held)
+    try:
+        r = subprocess.run([sys.executable, __file__], capture_output=True, text=True)
+        if r.returncode == 0:
+            print(f"  ✖ a GAP in the P2 records ({os.path.basename(mid)} moved out) and the gate stayed green: "
+                  f"it reads the highest number, not the count")
+            ok = False
+        else:
+            print(f"  ✔ a gap in the P2 records ({os.path.basename(mid)} moved out): caught (rc {r.returncode})")
+    finally:
+        shutil.move(held, mid)
+        shutil.rmtree(hold, ignore_errors=True)
     # and the missing-subject path: a gate that cannot find its subject must
     # FAIL, not pass.  (D45's other half: silence is not agreement.)
     saved_r = open("README.md", encoding="utf-8").read()
@@ -204,8 +223,10 @@ recs = _records()
 if not recs:
     die("⛔ no docs/DIFFERENTIAL-P<p>-BATCH<n>.md files found. A gate that cannot "
         "find its anchor reports a failure, not a pass.", 2)
-n_p1 = max([b for (p, b, _) in recs if p == 1], default=0)
-n_p2 = max([b for (p, b, _) in recs if p == 2], default=0)
+# "batches landed" is the COUNT of record files per phase (the docstring and the report label below). It read the
+# HIGHEST NUMBER until D453 §8, which agrees with the count only while the records are contiguous.
+n_p1 = len([b for (p, b, _) in recs if p == 1])
+n_p2 = len([b for (p, b, _) in recs if p == 2])
 latest_path = recs[-1][2]
 
 latest = open(latest_path, encoding="utf-8").read()
