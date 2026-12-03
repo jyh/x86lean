@@ -32744,3 +32744,10 @@ which is the honest label; for the differential it is unexecutable, and `rdrand`
   processor with CET_SS = 1 (CR4.CET or SH_STK_EN is 0 for this process). (3) On a processor with CET_SS = 0 (the i7-8700B)
   the outcome is READ: a NOP there and #UD elsewhere would make INCSSPQ processor-dependent, hence class (1), and only
   RDSSPQ would be modelled.
+- **RESULT (hwprobe 47017983911 at `f50d169`, success; the processors read from the logs): AMD EPYC 9V45 (CET_SS = 1) and
+  Intel i7-8700B (CET_SS = 0).** RDSSPQ: NO FAULT with RAX unchanged at both inputs on both legs. **Prediction 1 HELD.**
+  INCSSPQ: SIGILL at its own address at both inputs on both legs. **Prediction 2 HELD** on the AMD leg, and **(3) READ: the
+  pre-CET i7-8700B ALSO raises #UD**, so INCSSPQ has ONE answer on both vendors, not a processor-dependent one.
+- ⇒ Under the declared environment (shadow stacks off for the process), the CET pair is modellable on both vendors' word:
+  RDSSPQ a NOP (its destination unchanged), INCSSPQ #UD. The next step is the model with that environment in its rows'
+  notes, and set AQ turned from a measurement into a referee (each row compared), then the census (40 instructions).
