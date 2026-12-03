@@ -33719,3 +33719,47 @@ D454 named eight `step` arms whose 16-byte `#GP` was carried only by the model's
   allowance of 28,061 in CI run 47078412833). K1 reads the final landing tree, these theorems included, once this branch
   merges into it.
 - No vector was added. Every one of these faults is still untested by any run.
+
+## D456 — Row 161, step 1: WHICH FORMS THE REFERENCE MODEL REFUSES ONLY WHEN UNALIGNED, asked by execution before any vector
+
+D454 §2 split D455's eight forms by READING x86isa's source. Row 161 would build unaligned vectors on that split, and a
+vector built on a wrong split is a mutual refusal scored as agreement (the D110 trap). So the cheap experiment that
+could refute the split ran first, on the other axis: the reference model itself.
+
+### 1. The probe: `scripts/oracle_alignment_probe.py CASES.lsp`
+- Two CONTROLS cut verbatim from a run's emitted cases: `pand_m_unal/0` (must refuse, D110) and `addps_m0/0` (aligned,
+  must execute). Each form is asked twice at ONE pre-state, a copy of `addps_m0/0` with only its instruction bytes
+  changed: at `0x8(%rbx)` = 0x2008, and at an aligned address.
+- CVTPD2PS's aligned twin is at `-0x10(%rbx)` = 0x1ff0. The pre-state holds zero quadwords at 0x2000 and 0x2010, and a
+  zero operand raises x86isa's RTL guard (`SSE-POST-COMP`, U ≠ 0): no reading at all, which ABORTS every case after it.
+  Found by running: the first aligned twin at 0x2010 returned 15 records of 18.
+- Red first, two mutants of the probe itself: a control expected wrong ⇒ rc 1 "CONTROL MISREAD"; CVTPD2PS's twin
+  moved back to 0x2010 ⇒ rc 1 "a case yielded no record". Real run: rc 0, 18 cases, 18 records, 0 ACL2 errors.
+
+### 2. The result (yukon, vendor acl2 at the pin, cases from `run/cases.lsp` of 12-02)
+```
+  form      unaligned aligned  verdict
+  ADDPS     1         0        REFUSES ONLY UNALIGNED: the rule is implemented, a run can test it
+  ADDPD     1         0        REFUSES ONLY UNALIGNED
+  SQRTPS    1         0        REFUSES ONLY UNALIGNED
+  CMPPS     1         0        REFUSES ONLY UNALIGNED
+  CMPPD     1         0        REFUSES ONLY UNALIGNED
+  CVTPD2PS  1         0        REFUSES ONLY UNALIGNED
+  SHUFPS    0         0        EXECUTES BOTH: the rule is not implemented
+  CVTDQ2PS  1         1        REFUSES BOTH: not executed, a mutual refusal would be silence
+```
+- **D454 §2's reading HOLDS on the second axis**, row for row: the six forms whose `def-inst` carries `(mod addr 16)`
+  refuse only when unaligned, SHUFPS (`inst-ac?` only) executes an unaligned operand, and CVTDQ2PS (NIL) refuses at
+  both addresses.
+
+### 3. What row 161 may build on it
+- **Run-backable: ADDPS, ADDPD, SQRTPS, CMPPS, CMPPD, CVTPD2PS** (six x86isa functions: the PS and PD arithmetic
+  bodies, SQRTPS, the two compares and CVTPD2PS). One unaligned vector per FUNCTION, as D110 reasoned for the logical
+  forms (one body is one test), each with a planted model that ignores the alignment (the `wrongVbinmIgnoresAlignment`
+  pattern) so that mutual refusal is priced.
+- **NOT run-backable:** SHUFPS/SHUFPD (the reference model executes, so a vector is a one-sided refusal counted
+  UNEXPLAINED, the D91 shape) and every NIL form (CVTDQ2PS and siblings, PABS, MOVNTDQA). These stay carried by
+  D455's theorems alone, and their second source can only be silicon (row 162).
+- **Where it lands:** the vectors make a differential record, and records are numbered. Under order (C) the stack lands,
+  then #222 as record 57, so this batch is record 58, built on the post-#222 tree. Until then this branch carries the
+  probe and this entry only.
