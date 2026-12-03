@@ -33963,3 +33963,22 @@ executes MOVDQA unaligned. Set AS reads them the same way.
 - Its copyright line and its own "No license … is granted" sentence, verbatim; the PDF's sha256/16; and its role: the
   documentary half of the declared SHA vendor difference. No rule of the model is taken from it. `check_citations`,
   `check_positioning_table`, `check_corpus_claims` CLEAN.
+
+## D462 — Row 167: the paper says what set AS read, and states the SHA vendor difference
+Set AS (D457–D461) changed what the alignment class rests on: a processor now reads the fault the theorems state. Four
+units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas-prose` off the landing `7538a7a`.
+- **The weakest-claim sentence** (was o88-2026-12-03-011's unit): it rests on the manual, the proof, "and, where the
+  processor probe below asks the rule, on a processor faulting too" (was "and nothing else").
+- **The body paragraph** (was -014's): "so in the differential they too are carried by theorem alone".
+- **The processor-probe paragraph gains two sentences:** 26 legacy and VEX memory forms whose fault a theorem states raise
+  it at their own address on AMD and Intel processors with nothing written, while the aligned twins and the forms with no
+  such rule complete; and the SHA-256 exception (the manual classes them with the faulting forms and the model follows it;
+  AMD's manual lists no such fault and three AMD processors execute them misaligned). The 26 is a CLAIMS row,
+  `alignment_fault_rows`, derived from `hwprobe/align_probe.c` at `7bd6c3c` (`check_claims` CLEAN, 115; "value found
+  beside its citation").
+- **The conclusion** (was -015's): the fault "has no differential run, because …; a theorem states it and the processor
+  probe asks it, and for the SHA-256 forms the model follows Intel's manual, which AMD's processors do not".
+- `check_prose_lean` FAIL 7: STALE-CLAIM o88-2026-12-03-011, -014, -015; UNREAD df605a6b55b6 (weakest-claim),
+  da6fc3c1971a (body), 334f28537f54 (the new probe sentence), bdf760a989f0 (conclusion). Four non-author reads owed.
+  `check_claims`, `check_listings`, `check_citations`, `check_coverage_prose`, `check_readme_snapshot` CLEAN; the paper
+  compiles, 20 pages.
