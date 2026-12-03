@@ -33872,3 +33872,9 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   source; the prose waits in any case for kent's three reads at row157 `0b41657`.
 - **What would settle it:** AMD's APM entry for SHA256MSG1/MSG2/RNDS2; an Intel SHA-capable leg (ubuntu-latest has drawn
   Intel Xeon parts on earlier runs, D267). Row 164.
+- **ADDENDUM, the confirming run (hwprobe 47109962082 at `fe62014`, success on both legs):** ubuntu-latest drew an AMD
+  EPYC 7763 (a different AMD part from the 9V45 of the finding), and its MEASURE line reads
+  `sha256msg1 unaligned: NO FAULT (completed); aligned twin: completed`. **Two AMD parts agree**, so the reading is AMD's
+  behaviour on these parts rather than one processor's. The Intel leg (i7-8700B) SKIPs it by CPUID, as before. Every
+  compared row: `rows 24 (fault 21, run 3, measured 1) disagreements 0` on AMD, `(fault 21, run 3, skipped 1) 0` on
+  Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading.
