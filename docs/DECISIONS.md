@@ -33298,3 +33298,35 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   - (2) Then Z1, if he wants the coverage. It is 74% of the remaining bucket for no new lane semantics, with silicon
     referees on both vendors.
   - **DEFAULT if no word:** no build; row 151 (x87) is priced the same way, read-only.
+
+## D451 — STATUS-paris row 151: x87, PRICED READ-ONLY (D450's method); building it is the Captain's word
+
+- **Demand** (the census JSON, the nine userland columns): **15,693** instructions over 77 mnemonics, all in the `x87 (st)`
+  bucket. By column: glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4. This is `long double` code: libm, printf, strtod.
+- **Split by what each needs** (by mnemonic family). Its rules are a DECLARED list, kept with the scan on the seat's shelf:
+
+| class | instructions | share | mnemonics | head |
+|---|---:|---:|---:|---|
+| X1: exact movement (register stores and pops, 80-bit load/store, exchange, loads that widen, constants, `fabs`/`fchs`, integer loads) | 10,794 | 68.8% | 24 | fstp 2,548 · fldt 2,532 · fxch 1,712 · fstpt 1,276 · fld 982 · fabs 354 · fldz 315 · flds 293 |
+| X2: control and status (the control and status words, `fxam`, the environment) | 892 | 5.7% | 8 | fldcw 297 · fnstsw 194 · fxam 162 · fnstcw 123 |
+| X3: narrowing stores, which round under the control word | 143 | 0.9% | 4 | fistpll 94 · fistpl 20 · fstpl 19 · fstps 10 |
+| X4: 80-bit arithmetic, compares, transcendentals | 3,864 | 24.6% | 41 | fmul 647 · faddp 498 · fucomi 349 · fucompi 313 · fmulp 311 |
+
+- ⚠️ **Limit:** a bare `fstp` or `fld` is read as objdump's REGISTER spelling, because AT&T prints a memory operand's size
+  as a suffix (`fstps`, `fstpl`, `fstpt`). That is an assumption about the printer, NOT measured per instruction. The
+  pipeline wrapper of D450 §3 can measure it before any build.
+- **State:** much of it is in place. The MMX field (D400, D401) carries mm0-7 (the significands of st0-7), `fpTag` and
+  `fpTop`. Still needed: each register's 16-bit sign and exponent, the status word's C0-C3, and the control word (the
+  precision and rounding controls).
+- **Referee: silicon on EVERY runner.** Every x86-64 part has x87, the i7-8700B included. x86isa implements none of the
+  x87 arithmetic, only FXSAVE/FXRSTOR in that space (row 77), so there is no differential partner.
+- **Price:**
+  - X1 needs no arithmetic, only the 80-bit format's fields and the stack discipline (TOP, tags, the exchange);
+    `fild` normalizes an integer exactly.
+  - X2 adds the two words.
+  - X3 and X4 need an 80-bit `SoftFloat` format (an explicit integer bit, precision control at 24/53/64 bits): a project
+    of its own.
+- **REC (row 77's order holds):** X1 + X2 = 11,686 for no float arithmetic, refereed on both vendors by any runner draw.
+  AVX-512's Z1 (D450 §9) is three times its demand and also needs no new lane semantics. So if he commissions one, Z1
+  first. **DEFAULT if no word: neither is built**; the queue returns to the stack's landing (rows 127, 148, 149) at
+  katmai's release.
