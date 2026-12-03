@@ -33880,6 +33880,10 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading.
 - **ADDENDUM 2: SHA256MSG2 and SHA256RNDS2 added as MEASURE rows** (destination XMM1, since RNDS2 reads XMM0 implicitly),
   so the next SHA-capable leg reads whether the exemption covers the family. Census forms stamp 2151 → 2153.
+  **Read (hwprobe 47111459072 at `5e71002`, success on both legs): on the AMD EPYC 7763 all three, SHA256MSG1, SHA256MSG2
+  and SHA256RNDS2, complete at an unaligned m128, each aligned twin completing too.** So AMD's exemption covers the SHA-256
+  family on these parts, not one opcode. Intel's leg SKIPs all three by CPUID. The 21 compared rows: 0 disagreements on
+  both legs.
 
 ### D459 §2. Paper's plain-cite census (bus 04:58, its x86lean LOW), taken here
 - `X86/Theorems.lean` (`step_movx_memsrc`'s docstring; :1056 at master, :1126 here) cited `X86/Semantics.lean:52`,
