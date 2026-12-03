@@ -32725,3 +32725,10 @@ refusal.
 - **REC:** price the CET pair as one set (a probe that reads RAX before and after each, and whether a fault arrives), on both
   vendors, with the environment declared in the rows' notes; everything else stays class (1) with its reason printed.
   Value 40 instructions; about half a day.
+
+### 3. `rdrand`'s NO-READING, DIAGNOSED (row 147): x86isa's RDRAND is NON-EXECUTABLE
+The same drive, re-run alone with its ACL2 output kept: `ACL2 Error [Evaluation] in TOP-LEVEL: ACL2 cannot ev the call of
+non-executable function CREATE-UNDEF on argument list: (0)`. x86isa models RDRAND's value as an UNDEFINED value
+(`create-undef`, which has no executable body in this image), so the evaluation stops before the probe's `P2RESULT` line,
+and the control beside it executes. The third state was the instrument reporting an evaluation error as "no reading",
+which is the honest label; for the differential it is unexecutable, and `rdrand` stays class (1) as entropy.
