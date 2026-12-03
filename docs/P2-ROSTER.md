@@ -7,7 +7,7 @@ P1's roster counted forms. This one counts what runs them.
 The supply side is K's own tree: the **1,665 variants**
 `scripts/k_roster.py` drops as SIMD/FP, over **578 distinct
 mnemonics**. The demand side is the assembly column class of
-`docs/DEMAND-CENSUS.md` — **306,335 instructions the model does
+`docs/DEMAND-CENSUS.md` — **306,333 instructions the model does
 not cover**, across 6 codec columns, never pooled with compiler
 output or with the kernel.
 
@@ -74,7 +74,7 @@ not by this table's sort — but the row count is DERIVED now, and it is
 
 ## The vector roster, ranked by measured demand
 
-Cumulative share is over the whole uncovered gap (306,335 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
+Cumulative share is over the whole uncovered gap (306,333 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
 
 | rank | mnemonic | occurrences | share | cumulative | of it, MMX | oracle | K operand shapes |
 |---|---|---|---|---|---|---|---|
@@ -119,7 +119,7 @@ Cumulative share is over the whole uncovered gap (306,335 instructions), so a ro
 | 39 | `movntdqa` | 1,988 | 0.65% | 66.9% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `xm` |
 | 40 | `vmovhps` | 1,987 | 0.65% | 67.6% | — | ⛔ **REFUSES** · ⚙ implemented, silicon-refereed (`siliconTable`, AMD + Intel hwprobe; NOT differential, D337) | `mx`, `xxm` |
 
-- The joined set — **284 mnemonics K has semantics for AND the corpus executes** — accounts for **288,426 instructions (94.2% of the gap)**.
+- The joined set — **283 mnemonics K has semantics for AND the corpus executes** — accounts for **288,424 instructions (94.2% of the gap)**.
 
 ## The two residues
 
@@ -155,13 +155,13 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 24 | `kmovb` | 96 | 0.03% | — |
 | 25 | `kmovw` | 93 | 0.03% | — |
 
-### Supply without demand — 294 mnemonics
+### Supply without demand — 295 mnemonics
 
 K has semantics for these and the corpus never executes one. Cheap to model; worth nothing to model first.
 
 `addpd`, `addps`, `addsd`, `addss`, `addsubpd`, `andnpd`, `andnps`, `andpd`, `andps`, `blendpd`, `blendps`, `blendvpd`, `cmppd`, `cmpps`, `cmpsd`, `cmpss`, `cmpxchg16b`, `comisd`, `comiss`, `cvtpd2dq`, `cvtpd2ps`, `cvtpi2pd`, `cvtpi2ps`, `cvtps2pd`, `cvtsd2si`, `cvtsd2ss`, `cvtsi2sdl`, `cvtsi2sdq`, `cvtsi2ssl`, `cvtsi2ssq`, `cvtss2sd`, `cvtss2si`, `cvttsd2si`, `cvttss2si`, `divpd`, `divps`, `divsd`, `divss`, `dppd`, `dpps`, `haddpd`, `hsubpd`, `hsubps`, `insertps`, `maskmovdqu`, `maxpd`, `maxps`, `maxsd`, `maxss`, `minpd`, `minps`, `minsd`, `minss`, `movapd`, `movaps`, `movd`, `movddup`, `movdqa`, `movdqu`, `movhlps`
 
-…and 234 more.
+…and 235 more.
 
 ## What the oracle can answer — measured, not read
 
@@ -180,10 +180,10 @@ enabled and x86isa raised #UD exactly as hardware would. Setting
 
 | | mnemonics | occurrences | share of the gap |
 |---|---|---|---|
-| the oracle EXECUTES | 137 | 61,379 | 20.0% |
+| the oracle EXECUTES | 137 | 61,377 | 20.0% |
 | the oracle REFUSES | 104 | 215,807 | 70.4% |
 | the oracle STALLS | 3 | 243 | 0.1% |
-| **probed so far** | 244 | **277,429** | **90.6%** |
+| **probed so far** | 244 | **277,427** | **90.6%** |
 
 ⛔ **STALLS IS A THIRD ROW AND NOT A SHADE OF REFUSES** (D177). x86isa leaves RIP
 unadvanced with its refusal flag CLEAR, so the form neither refuses nor runs; it
@@ -202,10 +202,10 @@ question the differential actually depends on is whether the demand has a verdic
 
 | | pairs | occurrences | share of the gap |
 |---|---|---|---|
-| the oracle EXECUTES | 33 | 51,431 | 16.8% |
+| the oracle EXECUTES | 32 | 51,429 | 16.8% |
 | the oracle REFUSES | 123 | 175,400 | 57.3% |
 | the oracle STALLS | 3 | 241 | 0.1% |
-| **probed so far** | 159 | **227,072** | **74.1%** |
+| **probed so far** | 158 | **227,070** | **74.1%** |
 | not asked at its own bucket | | 79,263 | 25.9% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
@@ -257,7 +257,7 @@ class shares it. Within a batch the order is by demand.
 | batch | bucket | occurrences | share of the gap | cumulative |
 |---|---|---|---|---|
 | 1 | AVX2/AVX (ymm) | 105,258 | 34.36% | 34.4% |
-| 2 | SSE-legacy (xmm) | 95,767 | 31.26% | 65.6% |
+| 2 | SSE-legacy (xmm) | 95,765 | 31.26% | 65.6% |
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.76% | 85.4% |
 | 4 | AVX-512 (zmm/k) | 38,907 | 12.70% | 98.1% |
 | 5 | MMX (mm) | 4,177 | 1.36% | 99.4% |

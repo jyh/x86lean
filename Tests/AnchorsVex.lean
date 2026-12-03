@@ -96,19 +96,18 @@ theorem vbin_preserves_upper (k : VBinKind) (d s' : XmmReg) (h : Live s)
 
 /-- ⭐ THE TWIN, STATED: on the LOW half a VEX.128 twin computes exactly what the legacy form
 computes when the legacy destination holds `src1` — for `dst ≠ src2`, since the legacy form
-reads a source that IS its destination after the copy. -/
+reads a source that IS its destination after the copy.
+⛔ D441 §13: `hx` is the theorem's OWN hypothesis. Until then it was DERIVED from `vexTaken` ("every kind with a taken
+VEX.128 twin has a taken XMM form"), which `cmpeqq` ended: x86isa executes VPCMPEQQ and refuses legacy PCMPEQQ, so the
+legacy form is not taken and halts, and the equation is false for it. D409's siblings (`step_vbin`, `vbin_preserves_upper`)
+take the same hypothesis. -/
 theorem vexbin_low_is_legacy (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
-    (hk : k.vexTaken = true) (hm : k.isMinMax = false) (hd : d ≠ s2) :
+    (hk : k.vexTaken = true) (hm : k.isMinMax = false) (hx : k.xmmTaken = true) (hd : d ≠ s2) :
     (step ⟨.vex (.vexbin k d s1 s2), len⟩ s).getXmm d
       = (step ⟨.vbin k d s2, len⟩ (s.setXmm d (s.getXmm s1))).getXmm d := by
   have hl : Live (s.setXmm d (s.getXmm s1)) := by
     show (s.setXmm d (s.getXmm s1)).ms = none
     rw [Cpu.setXmm_ms]; exact h
-  -- ⭐ D409: every kind with a taken VEX.128 twin has a taken XMM form (`xmmTaken` refused only D409's five; none since D419).
-  -- ⭐ D409 K1: `rfl` per kind, not `decide` over the implication. Arm A′ refused `cases k <;> decide` here
-  -- (Tests.AnchorsVex +1,471 ku against 1,348; this theorem alone read 1,482). The module reads 7,257 → 6,046 with this form.
-  have hx : k.xmmTaken = true := by
-    cases k <;> first | rfl | exact (Bool.false_ne_true hk).elim
   rw [step_vexbin k d s1 s2 h hk, step_vbin k d s2 hl hm hx]
   simp [Cpu.getXmm, Cpu.setXmm, Xmms.get_set_ne _ _ _ _ hd]
 

@@ -23,9 +23,9 @@ open X86 X86.Tests
 
 def vexMnemonics : List String := vexTable.map (·.row.mnemonic)
 
-/-- The VEX table has 34 rows: the 33 twins x86isa executes, as D339 measured, and (D369) `vzeroupper`, the one
-VEX-only row (`vexNoTwin`). -/
-theorem vex_table_size : vexTable.length = 34 := by decide
+/-- The VEX table has 35 rows: the 33 twins x86isa executes, as D339 measured, (D369) `vzeroupper`, the one VEX-only
+row (`vexNoTwin`), and (D441 §13) `vpcmpeqq`, whose legacy twin x86isa refuses (`vexTwinRefused`). -/
+theorem vex_table_size : vexTable.length = 35 := by decide
 
 /-- 1. The rows are distinct. -/
 theorem vex_rows_distinct : vexMnemonics.eraseDups.length = vexTable.length := by decide
@@ -44,11 +44,14 @@ theorem vex_rows_not_in_other_tables :
 set_option maxRecDepth 4000 in
 /-- 3. Every VEX row names its legacy twin; the twin is a row of `tableP0`; and the VEX mnemonic is
 the twin's spelling with a `v` in front — OR (D369) the row is declared VEX-only in `vexNoTwin` and names no
-twin.  An unlisted row with no twin still fails. -/
+twin — OR (D441 §13) the row is declared in `vexTwinRefused`, names its twin with the `v` rule, and that twin is NOT a
+row of `tableP0` (so the declaration goes red the day the twin gains a row).  An unlisted row with no twin still fails. -/
 theorem vex_twins_are_main_rows :
     (vexTable.all fun r =>
       (tableP0.any (·.mnemonic == r.twin) && r.row.mnemonic == "v" ++ r.twin)
-      || (vexNoTwin.contains r.row.mnemonic && r.twin == "")) = true := by
+      || (vexNoTwin.contains r.row.mnemonic && r.twin == "")
+      || (vexTwinRefused.contains r.row.mnemonic && r.row.mnemonic == "v" ++ r.twin
+          && !(tableP0.any (·.mnemonic == r.twin)))) = true := by
   decide
 
 /-- 4. Every VEX row has a vector, and every VEX vector's mnemonic is a VEX row. -/

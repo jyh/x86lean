@@ -702,8 +702,8 @@
  },
  "glibc": {
   "total": 603554,
-  "covered": 560571,
-  "pct": 92.87835057012298,
+  "covered": 560572,
+  "pct": 92.87851625538063,
   "silicon": 11526,
   "silicon_pct": 1.9096882797562438,
   "silicon_all": {
@@ -1374,7 +1374,6 @@
    "vfnmaddsd": 80,
    "vfmsubsd": 15,
    "rsqrtps": 9,
-   "sqrtpd": 1,
    "rcpps": 13,
    "vrsqrtps": 10,
    "vrcpps": 13,
@@ -1514,7 +1513,7 @@
     "AA": 20563
    },
    "cells_covered": {
-    "AA": 16098,
+    "AA": 16099,
     "CA": 8989,
     "AC": 40895,
     "CC": 485808,
@@ -1531,7 +1530,7 @@
    "XSAVE": 8,
    "CPUID": 52,
    "TSC": 28,
-   "SSE-legacy (xmm)": 1041,
+   "SSE-legacy (xmm)": 1040,
    "AVX-512 (zmm/k)": 8399,
    "VEX-128 (v\u2026 xmm)": 9827,
    "AVX2/AVX (ymm)": 8369,
@@ -1543,7 +1542,7 @@
   "ext_covered": {
    "GPR/other (unclassified)": 488427,
    "CET-IBT": 85,
-   "SSE-legacy (xmm)": 62481,
+   "SSE-legacy (xmm)": 62482,
    "segment base %fs:/%gs: (P2 addition 1)": 6130,
    "486": 191,
    "mov imm64 / movabs (P2 addition 3)": 1415,
@@ -2267,9 +2266,6 @@
    },
    "rsqrtps": {
     "SSE-legacy (xmm)": 9
-   },
-   "sqrtpd": {
-    "SSE-legacy (xmm)": 1
    },
    "rcpps": {
     "SSE-legacy (xmm)": 13
@@ -4583,8 +4579,8 @@
  },
  "ffmpeg": {
   "total": 3116986,
-  "covered": 3017411,
-  "pct": 96.8054075315064,
+  "covered": 3017413,
+  "pct": 96.8054716960551,
   "silicon": 65484,
   "silicon_pct": 2.1008756535961344,
   "silicon_all": {
@@ -5226,7 +5222,6 @@
    "vgatherdps": 2,
    "vfmaddsub231ps": 2,
    "vblendps": 2,
-   "sqrtps": 2,
    "rcpss": 2,
    "rsqrtps": 4,
    "vpmacsdql": 4,
@@ -5291,7 +5286,7 @@
    "cells_covered": {
     "AA": 129643,
     "CA": 133,
-    "AC": 126049,
+    "AC": 126051,
     "CC": 2746400,
     "U": 15186
    },
@@ -5301,7 +5296,7 @@
   },
   "ext": {
    "MMX (mm)": 1426,
-   "SSE-legacy (xmm)": 18765,
+   "SSE-legacy (xmm)": 18763,
    "VEX-128 (v\u2026 xmm)": 33474,
    "AVX2/AVX (ymm)": 45395,
    "AVX (state)": 255,
@@ -5315,7 +5310,7 @@
    "GPR/other (unclassified)": 2781708,
    "CET-IBT": 11236,
    "segment base %fs:/%gs: (P2 addition 1)": 27187,
-   "SSE-legacy (xmm)": 166198,
+   "SSE-legacy (xmm)": 166200,
    "486": 9449,
    "mov imm64 / movabs (P2 addition 3)": 2939,
    "BMI1": 139,
@@ -5329,9 +5324,6 @@
   "miss_by_ext": {
    "emms": {
     "MMX (mm)": 55
-   },
-   "sqrtps": {
-    "SSE-legacy (xmm)": 2
    },
    "cvttps2dq": {
     "SSE-legacy (xmm)": 1
@@ -7746,8 +7738,8 @@
    "pmulld": 41,
    "vpmulld": 20
   },
-  "vex": 7798,
-  "vex_pct": 2.0666260302652852,
+  "vex": 7799,
+  "vex_pct": 2.066891050274296,
   "vex_all": {
    "vmovdqa": 1858,
    "vpaddw": 1750,
@@ -7759,6 +7751,7 @@
    "vpor": 184,
    "vpand": 178,
    "vpaddb": 24,
+   "vpcmpeqq": 1,
    "vpsubb": 18,
    "vmovups": 20,
    "vmovaps": 63,
@@ -8011,6 +8004,7 @@
    "vpaddb": 26,
    "vpermd": 17,
    "vpermq": 70,
+   "vpcmpeqq": 1,
    "pavgb": 272,
    "pmaxub": 10,
    "vpblendvb": 5,
@@ -8145,7 +8139,6 @@
    "vpermt2q": 1,
    "vpscatterqq": 1,
    "vpperm": 100,
-   "vpcmpeqq": 1,
    "vpermw": 3,
    "vpermi2w": 2,
    "vpermt2w": 8,
@@ -9306,16 +9299,16 @@
  },
  "_asm_pooled": {
   "total": 4784269,
-  "covered": 4477934,
-  "pct": 93.59703645426292,
+  "covered": 4477936,
+  "pct": 93.59707825793241,
   "silicon": 198660,
   "silicon_pct": 4.1523584898758825,
-  "vex": 68366,
-  "vex_pct": 1.4289748339819521,
+  "vex": 68367,
+  "vex_pct": 1.4289957358166943,
   "ext": {
    "CPUID": 15,
    "XSAVE": 11,
-   "SSE-legacy (xmm)": 95767,
+   "SSE-legacy (xmm)": 95765,
    "AVX2/AVX (ymm)": 105258,
    "VEX-128 (v\u2026 xmm)": 60525,
    "AVX (state)": 1241,

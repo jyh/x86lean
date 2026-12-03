@@ -942,6 +942,11 @@ CLAIMS_NO_ROW = {
     "sfence": "FENCE/PAUSE: K's tree has no sfence rule, so the P1 roster derived from it has no row",
     "lfence": "FENCE/PAUSE: K's tree has no lfence rule, so the P1 roster derived from it has no row",
     "pause": "FENCE/PAUSE: K's tree has no pause rule, so the P1 roster derived from it has no row",
+    # ⭐ D441 §13: SQRTPS/SQRTPD's four register vectors; every member takes an xmm operand, so the SIMD reason is true of each.
+    "sqrtps_x0_x1": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "sqrtps_x0_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "sqrtpd_x0_x1": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "sqrtpd_x10_x13": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
 }
 
 SIB_BASE_EXEMPT = set(CLAIMS_NO_ROW)

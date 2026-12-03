@@ -921,6 +921,13 @@ acc,imm · rh"
   , { mnemonic := "cvtpd2ps",
       shapes := "x,x · x,m", note := "two binary64 lanes narrowed under MXCSR.RC into the low two binary32 lanes, bits 127:64 zeroed, flags ORed; m128 16-byte aligned (#GP); D294, D295",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
+  -- ⭐ D441 §13: the packed square roots, register form only (no demand reads the m128; `vsqrtpsm` stays unclaimed).
+  , { mnemonic := "sqrtps",
+      shapes := "x,x", note := "every binary32 lane (four) square-rooted under MXCSR.RC, flags ORed across lanes; a negative lane gives the signed indefinite and IE, which x86isa reads sign-less at any lane (declared lane-wise, D441 §13); D294, D295",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SQRTPS" }
+  , { mnemonic := "sqrtpd",
+      shapes := "x,x", note := "every binary64 lane (two) square-rooted under MXCSR.RC, flags ORed across lanes; a negative lane gives the signed indefinite and IE, which x86isa reads sign-less at any lane (declared lane-wise, D441 §13)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SQRTPD" }
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFT GROUP.
   --
   -- ⚠️ `x,m` HERE IS A COUNT SOURCE, NOT A DESTINATION.  These rows must not
@@ -1510,6 +1517,11 @@ def vexTable : List VexRow :=
       row := { mnemonic := "vpcmpgtd", shapes := "x,x,x · x,x,m",
                note := "VEX.128: dst := src1 op src, the legacy function with src1 (VEX.vvvv) in the destination's place; YMM bits 255:128 of dst zeroed; the m128 and m256 forms (V9a, D353) have NO alignment check",
                tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTD" } }
+  -- ⭐ D441 §13: a twin x86isa REFUSES (`vexTwinRefused`): legacy PCMPEQQ is not taken, so it is no `tableP0` row.
+  , { twin := "pcmpeqq",
+      row := { mnemonic := "vpcmpeqq", shapes := "x,x,x",
+               note := "VEX.128: dst := src1 op src, each quadword equal ? all ones : 0; YMM bits 255:128 of dst zeroed; VEX.256 lane by lane · register forms only (no demand reads a memory form) · its legacy twin PCMPEQQ is REFUSED by x86isa and not taken (D441 §13)",
+               tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPEQQ" } }
   -- ⭐⭐ D369: the one row with no legacy twin (`vexNoTwin`).
   , { twin := "",
       row := { mnemonic := "vzeroupper", shapes := "no operands",
@@ -1522,6 +1534,12 @@ same mnemonic (`vzeroupper` at VEX.L = 1 is `vzeroall`).  `Tests.CoverageVex`'s 
 `Tests.CoverageVex256`'s per-row vector theorem each exempt exactly these, by name; a row with no twin that is
 NOT listed here still fails both. -/
 def vexNoTwin : List String := ["vzeroupper"]
+
+/-- ⭐ D441 §13: the `vexTable` rows whose legacy twin EXISTS but is REFUSED by the differential's oracle and taken by no
+referee, so it is no `tableP0` row. A different fact from `vexNoTwin` (`vzeroupper` has no twin at all): `vpcmpeqq` names
+its twin `pcmpeqq`, which x86isa refuses under both CR4 settings (D441 §13, by execution) while it executes VEX.128 and
+VEX.256. `Tests.CoverageVex`'s twin theorem reads this list; a row with an absent twin that is NOT listed still fails. -/
+def vexTwinRefused : List String := ["vpcmpeqq"]
 
 /-- ⭐⭐ D330 (W1b): FORMS THIS MODEL IMPLEMENTS THAT THE DIFFERENTIAL CANNOT TEST.
 

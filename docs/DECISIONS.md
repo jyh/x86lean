@@ -32404,6 +32404,80 @@ form per demanded (mnemonic, shape, imm8 class):
   constructor), `vpcmpeqq` at ymm 1 (a new `cmpeqq` kind): vectors, roster rows, the ACL2 differential record, the census
   (covered +3, `vpcmpeqq` in its class at ymm); then the re-rank reaches D441's 64,956 = 1,864 + 63,092.
 
+### 13. SUB-BATCH (b4), BEFORE ANY FORM: TWO PREMISES OF §2/§3 ARE FALSE AT THE OBJECT, so (b4) needs two small mechanisms, not rows alone
+- **F2's premise, measured false.** §3 F2 recommended `sqrtps` "vectors and a roster row, refereed by the DIFFERENTIAL" and
+  did not read why it had none: `rosterP0`'s own comment and D295 §2 say *"no pre-state source avoids a declared-
+  inexpressible divergence"*. x86isa's QNaN indefinite has no sign bit (D265 §3, D292), so the square root of a negative lane
+  reads `7fc00000`/`7ff8…` where the SDM and both vendors read `ffc00000`/`fff8…` (D294), and D266's `pair` excuses the LOW
+  lane only (`pairMatches` is a suffix match). **Re-measured at the 88 pre-states of record 55's emission** (a census
+  script kept on the seat's shelf, off this repo): a negative non-zero non-NaN lane ABOVE lane 0 occurs at every one of the 16 registers, in
+  18-76 states as binary32 and 12-18 as binary64. The demanded sources: `%xmm0` as binary32 18 states, `%xmm10` as binary64
+  76 (18 of them above lane 0). No pre-state sets DAZ or FTZ (MXCSR.ctl 1f80/3f80/5f80/7f80, 22 states each).
+- **`vpcmpeqq`'s premise, measured false.** A `vexTable` row needs its legacy twin in `tableP0` (`vex_twins_are_main_rows`),
+  and §1 read only the ymm form. **Step (i) re-run for the twins** (D441 §1's probe with the twins' forms; probe and reading kept on the seat's
+  shelf, off this repo; 17 of 17 read): **legacy `pcmpeqq` REFUSES under both** (register and m128);
+  `vpcmpeqq` EXECUTES under CR4_ON at VEX.128, VEX.256, the corpus's own `%ymm5, %ymm0, %ymm0` and VEX.128 m128; `sqrtps`
+  at `%xmm0, %xmm1`, `%xmm0, %xmm0` and m128, `sqrtpd` at `%xmm10, %xmm13` and m128, all execute under CR4_ON. Controls as
+  designed (`movl` executes under both, `movnti` refuses under both, `addpd`, `pcmpeqd`, `vpaddd` and `vpcmpeqd` ymm refuse
+  under CR4_OFF and execute under CR4_ON). So no differential twin row can exist for `vpcmpeqq`.
+- **F4, the indefinite at an upper lane.** (A) **an opt-in LANE-WISE pair** (`KnownDivergence.anyLane`): the two values,
+  cut into lanes of the pair's width, may differ ONLY at lanes where this model reads `pair.1` and the oracle `pair.2`;
+  every other lane must agree, and D331's `states` still lists the diverging pre-states (derived, so `compare` FAILS if
+  one stops diverging). Opt-in, so no low-lane entry widens. (B) D295's arm: leave `sqrtps`/`sqrtpd` the named residue
+  (3 instructions) and close D441 at 64,959. (C) a whole-field D331 entry (no pair) at the derived states: excuses every
+  lane there, including a defect in a positive lane. **REC (A):** it excuses exactly the measured defect and nothing
+  beside it; D295 declined it for two instructions, and this is the last step of the class. `#guard` arms in `Main.lean`
+  beside `refusedDeclared`'s, each red when its clause is removed.
+- **F5, `vpcmpeqq`'s row.** (A) a `vexTable` row naming its twin `pcmpeqq`, with the twin declared REFUSED in a new
+  list `vexTwinRefused` that `vex_twins_are_main_rows` reads beside `vexNoTwin` (a different fact: `vzeroupper` has no
+  twin; `vpcmpeqq` has one x86isa refuses, and no demand asks for); `cmpeqq` is `vexTaken` (VEX.128 and VEX.256, register),
+  NOT `xmmTaken` and NOT `vexMemTaken` (no demand; a register twin does not silently gain a memory one). (B) silicon for
+  one instruction (a new hwprobe set). **REC (A):** the census credits a `vexTable` mnemonic at ymm in its VEX class
+  (`_decide`'s D344 line, read), and x86isa executes every form taken.
+- **What (b4) takes:** `Op.vsqrtpd` (register only; `vsqrtpdAll`, `SoftFloat.fsqrt` over two binary64 lanes, LANE-OR
+  flags); `VBinKind.cmpeqq` (`vlanes 64`, equality); `tableP0` +2 (`sqrtps` and `sqrtpd` at `x,x`: the m128 form
+  `vsqrtpsm` stays implemented and unclaimed, as since D295, and `sqrtpd` has no memory constructor; no demand reads
+  either); `vexTable` +1. **Vectors** (main +4, VEX +3): `sqrtps` at `%xmm0, %xmm1` and `%xmm0, %xmm0`; `sqrtpd` at
+  `%xmm0, %xmm1` (a negative lane in 16 states, so its lanes compute a real root far more often than `%xmm10`'s, negative
+  in 76) and `%xmm10, %xmm13` (REX.R + REX.B, the demand's); `vpcmpeqq` at `%xmm1, %xmm2, %xmm0`, `%ymm1, %ymm2, %ymm0`, and `%ymm1, %ymm1, %ymm0` (src1 = src: every
+  quadword equal, the only vector that reaches the all-ones branch, since no pre-state has two equal quadwords in
+  distinct registers).
+- **The divergence entries, predicted from the 88** (anyLane, derived states): `sqrtps_x0_x1`/`xmm1` and
+  `sqrtps_x0_x0`/`xmm0` at the 18 states [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 82, 84, 85, 86, 87];
+  `sqrtpd_x0_x1`/`xmm1` at 16 (the same less 82 and 84); `sqrtpd_x10_x13`/`xmm13` at 76.
+- **The arms** (`x86lean-diff selftest "D441 b4"`, each must disagree in its field): `sqrtpd` read as binary32 (`xmm1`) ·
+  `sqrtpd` lane 0 only (`xmm1`) · `sqrtps`/`sqrtpd` ignore MXCSR.RC (`xmm1`) · **the sign-less indefinite returned**
+  (`xmm1`: the defect the entries excuse must still be OBSERVABLE, since `driveWrong` passes no declarations) ·
+  `vpcmpeqq` compares dwords (`xmm0`: the patterned states' high quadwords agree in their top dword alone) · `vpcmpeqq`
+  never equal (`xmm0`, at the src1 = src vector alone) · `vpcmpeqq` at ymm keeps the high lane (`ymmhi0`).
+- **Predictions, sealed:** (1) the differential: cases +616 (7 × 88), matched +488, oracle-divergence +128 (18 + 18 + 16 +
+  76), explained +0, **unexplained 0**, missing 0; no entry stale. (2) Every arm caught in its field. (3) The census: covered
+  +3 (`sqrtps` 2, `sqrtpd` 1), `vpcmpeqq` ymm 1 in the VEX class, total +0. **The re-rank: 64,960 → 64,956 = 1,864 +
+  63,092.** (4) The ACL2 pre-check of the seven vectors alone matches every case (no guard aborts the run).
+- **Price:** the two mechanisms and the model, half a day; the build, the run and the census, half a day.
+
+### 14. RESULT, SUB-BATCH (b4): RECORD 56 — EVERY PREDICTION OF §13 HELD EXACTLY; D441 IS COMPLETE and D440's class (5), the last both-vendor class, is CLOSED
+- **Prediction 4, the ACL2 pre-check** of the seven vectors alone (616 cases) and five case-0 controls: 621 CASE records for
+  621 cases, no guard abort; compared, matched 493 (488 + 5), oracle-divergence 128, unexplained 0, missing 0, and none of
+  the four `anyLane` entries stale, so every derived state diverged exactly once (18 + 18 + 16 + 76).
+- **Prediction 1, the differential** (record 56, `acl2@c8897a34`, the binary built at this tree): whole run `cases=158926
+  matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 missing=0`, rc 0 (no declared entry stale): against
+  record 55 +616 · +488 · +0 · +128, as sealed. Main table 133,406 cases (+352), matched 109,328 (+224), divergence 2,078
+  (+128); its rc 1 is the 12 entries the split removes, as in records 49-55. The gates (reference revision, oracle
+  availability, driver CR4) CLEAN; the script's own `lean_route build` step was withdrawn from a starved lock queue (the
+  binary was current), and its retired kernel-cost readings were not taken.
+- **Prediction 2, the arms:** 7 of 7 caught in their fields (70 · 76 · 44 · 30 · 168 · 84 · 168); the sign-less indefinite
+  is observable to the harness (30), and "never equal" is caught at `vpcmpeqq_y1y1y0` alone (84, its states).
+- **Prediction 3, the census: HELD EXACTLY.** covered +3 (ffmpeg `sqrtps` 2, glibc `sqrtpd` 1), x264 `vpcmpeqq` at ymm +1
+  in the VEX class, silicon +0, total +0. **The re-rank: 64,960 → 64,956 = 1,864 + 63,092.** `--check` CLEAN, `--selftest`
+  282 PASS; P2-ROSTER regenerated, CLEAN.
+- **One theorem the batch falsified, found by the full build:** `Tests.AnchorsVex.vexbin_low_is_legacy` DERIVED `xmmTaken`
+  from `vexTaken` ("every kind with a taken VEX.128 twin has a taken XMM form", true from D419 to here). `cmpeqq` ends it:
+  its legacy form is not taken and halts, so the equation is false for it. The hypothesis is now the theorem's own, as
+  D409's siblings (`step_vbin`, `vbin_preserves_upper`) take it; the per-kind `cases k` proof is gone with it.
+- `rosterP0` 242 → 244, vectors 1,476 → 1,480 (VEX.128 +1, VEX.256 +2), `vexTable` 34 → 35, COVERAGE 244 rows, the README
+  snapshot (14 of 14) CLEAN; the batch-56 narrative sentence in the coverage generator.
+
 ## D442 — STATUS-paris row 139 and evidence's non-author read of D439: a MERGED-IN row must be USED ON MASTER'S OWN WALK (the read's MED 1, its cure (ii)); `--gap` on a branch CUTS its window at the newest commit of HEAD's first-parent chain on master's and NAMES the branch's own `.lean` steps (D439 §5's REC (B), with the read's two conditions)
 
 ### 1. THE READ (evidence, 321st head, at `fbd0df6`; fleet bus @121,494,486; its scripts and outputs are kept off this repo)

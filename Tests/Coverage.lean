@@ -507,7 +507,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 -- ⭐ D436 part A adds 33: the 32 legacy compares at predicates 0-7 (`.vcmp`/`.vcmpm`) and `cvtps2pd` (`.vcvtpk .ps2pd`).
 -- ⭐ D437 part A adds 7: `minpd`, `maxpd` (`.vbin`/`.vbinm`), `prefetcht1`, `prefetcht2` (`.prefetch`), `sfence`,
 --   `lfence`, `pause` (`.hintop`). `mfence` is `siliconTable`'s row (x86isa refuses it).
-theorem roster_size_is_242 : rosterSize = 242 := by decide
+-- ⭐ D441 §13 adds 2: `sqrtps` (`.vsqrtps`, since D295) and `sqrtpd` (`.vsqrtpd`), register forms.
+theorem roster_size_is_244 : rosterSize = 244 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -584,7 +585,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D436 part A adds 130: the 32 legacy compares at four shapes each, and `cvtps2pd` from x2 and x9.
 -- ⭐ D437 part A adds 12: minpd at three shapes, maxpd at two, the two hints at a base and a displacement, and the
 --   three no-operand forms.
-theorem vector_count_is_1476 : vectorCount = 1476 := by decide
+-- ⭐ D441 §13 adds 4: sqrtps at `%xmm0, %xmm1` and `%xmm0, %xmm0`, sqrtpd at `%xmm0, %xmm1` and `%xmm10, %xmm13`.
+theorem vector_count_is_1480 : vectorCount = 1480 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1608,6 +1610,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vsqrt .. | .vsqrtm .. => false
     -- SUB-GROUP B7, in the same commit as the constructors: both write an XMM register; the memory operand is the SOURCE.
     | .vsqrtps .. | .vsqrtpsm .. | .vcvtpd2ps .. | .vcvtpd2psm .. => false
+    -- ⭐ D441 §13, in the same commit as the constructor: SQRTPD writes an XMM register; it names no memory.
+    | .vsqrtpd .. => false
     -- SUB-GROUP B1, in the same commit as the constructors: a multiply writes an
     -- XMM register at both shapes; the memory operand is its SOURCE.
     | .varith .. | .varithm .. => false

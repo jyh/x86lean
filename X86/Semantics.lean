@@ -1133,6 +1133,8 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .haddsw   => phaddswRule a b
   | .cmpgtq   => vlanes 64 (fun x y => if y.slt x then -1 else 0) a b
   | .maxsb    => vlanes 8 (fun x y => if y.slt x then x else y) a b
+  -- ⭐ D441 §13 — VPCMPEQQ, refereed by the differential at VEX.128 and VEX.256 (`vexTaken`); `cmpeqd`'s rule at 64.
+  | .cmpeqq   => vlanes 64 (fun x y => if x == y then -1 else 0) a b
   -- ⭐ D423 — PSHUFB's function as a kind (VEX only: `vexSilTaken`), the data `a` and the control `b`.
   | .shufb    => vshufbApply a b
   -- D431: `a` the data and `b` the control; `a` SRC1's dwords packed first.
@@ -1516,6 +1518,13 @@ def vsqrtpsAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
   (List.range 4).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
     let p := SoftFloat.fsqrt SoftFloat.binary32 rc ((b >>> (32 * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth 32).setWidth 128) <<< (32 * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐ D441 §13 — SQRTPD's WRITE AND ITS FLAGS: `vsqrtpsAll` at binary64, two lanes, each `SoftFloat.fsqrt` (SQRTSD's own
+call), the flags LANE-OR. -/
+def vsqrtpdAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  (List.range 2).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let p := SoftFloat.fsqrt SoftFloat.binary64 rc ((b >>> (64 * i)).setWidth 64)
+    (acc.1 ||| ((p.1.setWidth 128) <<< (64 * i)), acc.2 ||| p.2)) (0, 0)
 
 /-- ⭐⭐⭐ SUB-GROUP B7 — CVTPD2PS's WRITE AND ITS FLAGS (D295): the two binary64 lanes of `b`, each by
 `SoftFloat.f64to32` (CVTSD2SS's own call), become the low two binary32 lanes; bits 127:64 are ZERO. -/
@@ -2607,6 +2616,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       else
         let p := vsqrtpsAll (mxcsrRC s.mxcsr) (s.readMem128 a)
         s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D441 §13 — SQRTPD, register form: the whole destination written, as `vsqrtps`.
+  | .vsqrtpd dst src =>
+      let p := vsqrtpdAll (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
   | .vcvtpd2ps dst src =>
       let p := vcvtpd2psAll (mxcsrRC s.mxcsr) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr

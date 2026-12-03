@@ -3237,6 +3237,19 @@ def vectors : List Vec :=
   , { id := "cvtpd2ps_mN10_x1", mnemonic := "cvtpd2ps", asm := "cvtpd2ps -0x10(%rbx), %xmm1"
     , bytes := "660f5a4bf0", instr := ⟨.vcvtpd2psm .x1 { base := some .rbx, disp := -0x10 }, 5⟩ }
 
+  -- ⭐ D441 §13 — SQRTPS / SQRTPD, register forms. Every source register has a negative lane above lane 0 in some
+  -- pre-state, where x86isa's indefinite is sign-less: declared LANE-WISE (`KnownDivergence.anyLane`) at the derived
+  -- states, so every other lane of those states is still compared. `%xmm0` and `%xmm0, %xmm0` are the corpus's sqrtps
+  -- shapes; sqrtpd at `%xmm0` (negative in 16 states) and at the corpus's `%xmm10, %xmm13` (REX.R + REX.B, 76).
+  , { id := "sqrtps_x0_x1", mnemonic := "sqrtps", asm := "sqrtps %xmm0, %xmm1"
+    , bytes := "0f51c8", instr := ⟨.vsqrtps .x1 .x0, 3⟩ }
+  , { id := "sqrtps_x0_x0", mnemonic := "sqrtps", asm := "sqrtps %xmm0, %xmm0"
+    , bytes := "0f51c0", instr := ⟨.vsqrtps .x0 .x0, 3⟩ }
+  , { id := "sqrtpd_x0_x1", mnemonic := "sqrtpd", asm := "sqrtpd %xmm0, %xmm1"
+    , bytes := "660f51c8", instr := ⟨.vsqrtpd .x1 .x0, 4⟩ }
+  , { id := "sqrtpd_x10_x13", mnemonic := "sqrtpd", asm := "sqrtpd %xmm10, %xmm13"
+    , bytes := "66450f51ea", instr := ⟨.vsqrtpd .x13 .x10, 5⟩ }
+
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 5 — MOVD / MOVQ ACROSS THE REGISTER FILES.
   -- Rank 4 and rank 8 of the measured demand list.  Both directions of each
   -- width, so the zeroing is observable in BOTH files:
@@ -4772,6 +4785,9 @@ def vexVectors : List Vec :=
   -- ⭐⭐ D369: vzeroupper, the VEX-only row; every pre-state's sixteen upper halves are non-zero, so it is not vacuous.
   , { id := "vzeroupper", mnemonic := "vzeroupper", asm := "vzeroupper"
     , bytes := "c5f877", instr := ⟨.vex .vexzeroupper, 3⟩ }
+  -- ⭐ D441 §13: VPCMPEQQ at VEX.128 (x86isa executes it; its legacy twin it refuses, `vexTwinRefused`).
+  , { id := "vpcmpeqq_xxx", mnemonic := "vpcmpeqq", asm := "vpcmpeqq %xmm1, %xmm2, %xmm0"
+    , bytes := "c4e26929c1", instr := ⟨.vex (.vexbin .cmpeqq .x0 .x2 .x1), 5⟩ }
   ]
 
 /-- ⭐⭐⭐ V6 (D344): THE 39 VEX.256 (VEX.L = 1) REGISTER TWINS — V3's 39 register rows, operand for operand,
@@ -4863,6 +4879,13 @@ def vex256Vectors : List Vec :=
     , bytes := "c50ddfcb", instr := ⟨.vex (.vexbin256 .andn .x9 .x14 .x3), 4⟩ }
   , { id := "vpcmpgtb_y15y5y8", mnemonic := "vpcmpgtb", asm := "vpcmpgtb %ymm8, %ymm5, %ymm15"
     , bytes := "c4415564f8", instr := ⟨.vex (.vexbin256 .cmpgtb .x15 .x5 .x8), 5⟩ }
+  -- ⭐ D441 §13: VPCMPEQQ at VEX.256, the corpus's one demanded form's operation. `vpcmpeqq_yyy` is the V6 twin of
+  -- `vpcmpeqq_xxx`; no pre-state has two equal quadwords in distinct registers, so `vpcmpeqq_y1y1y0` (src1 = src, every
+  -- quadword equal) is the ONLY vector that reaches the all-ones branch, in both lanes.
+  , { id := "vpcmpeqq_yyy", mnemonic := "vpcmpeqq", asm := "vpcmpeqq %ymm1, %ymm2, %ymm0"
+    , bytes := "c4e26d29c1", instr := ⟨.vex (.vexbin256 .cmpeqq .x0 .x2 .x1), 5⟩ }
+  , { id := "vpcmpeqq_y1y1y0", mnemonic := "vpcmpeqq", asm := "vpcmpeqq %ymm1, %ymm1, %ymm0"
+    , bytes := "c4e27529c1", instr := ⟨.vex (.vexbin256 .cmpeqq .x0 .x1 .x1), 5⟩ }
   ]
 
 

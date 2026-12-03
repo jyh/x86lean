@@ -557,6 +557,11 @@ inductive VBinKind where
   maximum, lane-wise. x86isa refuses every one (D441 §1); set AN referees PHADDSW (legacy, VEX.128, VEX.256) and the other
   two at VEX.256, the corpus's only shapes; legacy PCMPGTQ/PMAXSB have no demand and are NOT taken (`xmmTaken`). -/
   | haddsw | cmpgtq | maxsb
+  /-- ⭐ D441 §13 — VPCMPEQQ (SDM Vol. 2B PCMPEQQ): each quadword of SRC1 equal to SRC2's ? all ones : 0, lane-wise. x86isa
+  EXECUTES it at VEX.128 and VEX.256 and REFUSES legacy PCMPEQQ under both CR4 settings (D441 §13, by execution), so it is a
+  DIFFERENTIAL kind at VEX only (`vexTaken`); the legacy form is NOT taken (`xmmTaken`), and the `vexTable` row names its
+  refused twin in `vexTwinRefused`. -/
+  | cmpeqq
   /-- ⭐ D423 — PSHUFB as a KIND, for its VEX.256 form (D423 §3 fork 1 (A)): `vbinApply .shufb a b = vshufbApply a b`, the
   data `a` and the control `b`, each control byte indexing its OWN 128-bit lane. Taken at VEX only (`vexSilTaken`,
   `vexSilMemTaken`), so VPSHUFB ymm rides `vexbin256`/`vexbinm256`. NOT at `%xmm` (legacy pshufb is `Op.vshufb`) and NOT at
@@ -635,6 +640,8 @@ def VBinKind.mnemonic : VBinKind → String
   | .haddw => "phaddw" | .haddd => "phaddd"
   -- D441: the legacy spellings (the VEX ones put a `v` in front).
   | .haddsw => "phaddsw" | .cmpgtq => "pcmpgtq" | .maxsb => "pmaxsb"
+  -- D441 §13: the legacy spelling; only `vpcmpeqq` is taken.
+  | .cmpeqq => "pcmpeqq"
   -- D423: the VEX spelling of `Op.vshufb`'s function (`vpshufb` through the `v` prefix).
   | .shufb => "pshufb"
   -- D431: `vpermilps` through the `v` prefix (no legacy spelling exists); `packusdw` is SSE4.1's.
@@ -2736,6 +2743,10 @@ inductive Op where
   | vsqrtps (dst src : XmmReg)
   /-- SUB-GROUP B7 — the same at a 16-byte-ALIGNED memory source (#GP otherwise), as `vparithm`. -/
   | vsqrtpsm (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D441 §13 — SQRTPD (SDM Vol. 2B), register source: each binary64 lane of `dst` becomes `SoftFloat.fsqrt` of the
+  same lane of `src`, rounded under MXCSR.RC, the flags ORed across lanes; `vsqrtps`'s binary64 twin (`vsqrtpdAll`).
+  Register form only: no demand reads the m128 form. -/
+  | vsqrtpd (dst src : XmmReg)
   /-- ⭐⭐⭐ SUB-GROUP B7 — CVTPD2PS (SDM Vol. 2A), register source: the two binary64 lanes of `src`, each narrowed by
   `SoftFloat.f64to32` under MXCSR.RC, become the LOW two binary32 lanes of `dst`, and **bits 127:64 are ZEROED** (D294). -/
   | vcvtpd2ps (dst src : XmmReg)
@@ -3259,6 +3270,8 @@ def VBinKind.xmmTaken : VBinKind → Bool
   -- ⭐ D441: legacy PHADDSW is set AN's; legacy PCMPGTQ and PMAXSB have no demand and no row, so they are not taken.
   | .haddsw => true
   | .cmpgtq | .maxsb => false
+  -- ⭐ D441 §13: legacy PCMPEQQ is REFUSED by x86isa under both CR4 settings and no demand asks for it, so it is not taken.
+  | .cmpeqq => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -3269,6 +3282,9 @@ def VBinKind.vexTaken : VBinKind → Bool
   | .xor | .and | .or | .andn | .andnps | .andnpd => true
   | .andps | .andpd | .orps | .orpd | .xorps | .xorpd => true
   | .cmpeqb | .cmpeqw | .cmpeqd | .cmpgtb | .cmpgtw | .cmpgtd => true
+  -- ⭐ D441 §13: VPCMPEQQ at VEX.128 and VEX.256, register form; x86isa executes both (and the VEX.128 m128, which no
+  -- demand reads, so `vexMemTaken` does not list it).
+  | .cmpeqq => true
   | _ => false
 
 /-- ⭐⭐ V7 (D345) — the packed binary kinds whose VEX.128 and VEX.256 register twins are taken on
@@ -3574,7 +3590,7 @@ def opOperands : Op → List Operand
   | .varithm _ _ _ ea => [.mem ea]
   | .vsqrt .. => []
   | .vsqrtm _ _ ea => [.mem ea]
-  | .vsqrtps .. | .vcvtpd2ps .. => []
+  | .vsqrtps .. | .vsqrtpd .. | .vcvtpd2ps .. => []
   | .vsqrtpsm _ ea | .vcvtpd2psm _ ea => [.mem ea]
   -- SUB-GROUP B3: the narrowing conversion's memory SOURCE names its address.
   | .vcvtsd2ss .. => []
@@ -3786,7 +3802,7 @@ def Op.anyLocked : Op → Bool
   | .varithm _ _ _ ea => ea.lock
   | .vsqrt .. => false
   | .vsqrtm _ _ ea => ea.lock
-  | .vsqrtps .. | .vcvtpd2ps .. => false
+  | .vsqrtps .. | .vsqrtpd .. | .vcvtpd2ps .. => false
   | .vsqrtpsm _ ea | .vcvtpd2psm _ ea => ea.lock
   -- SUB-GROUP B3: `lock cvtsd2ss` is not a form the SDM lists.
   | .vcvtsd2ss .. => false
@@ -4062,6 +4078,7 @@ def Op.mnemonic : Op → String
   | .varith op sz .. | .varithm op sz .. => op.mnemonic sz
   | .vsqrt sz .. | .vsqrtm sz .. => if sz == .q then "sqrtsd" else "sqrtss"
   | .vsqrtps .. | .vsqrtpsm .. => "sqrtps"
+  | .vsqrtpd .. => "sqrtpd"
   | .vcvtpd2ps .. | .vcvtpd2psm .. => "cvtpd2ps"
   -- SUB-GROUP B3: both operand shapes print one name.
   | .vcvtsd2ss .. | .vcvtsd2ssm .. => "cvtsd2ss"
@@ -4336,9 +4353,13 @@ def rosterP0 : List String :=
    "cvtsd2si", "cvtss2si",
    -- ⭐⭐⭐ SUB-GROUP B6b: the square roots, TWO rows, `vsqrt`/`vsqrtm` (D291, D292).
    "sqrtsd", "sqrtss",
-   -- ⭐⭐⭐ SUB-GROUP B7: the packed narrowing, ONE row, `vcvtpd2ps`/`vcvtpd2psm` (D294, D295). `sqrtps` has a shape
-   -- and no row: no pre-state source avoids a declared-inexpressible divergence (D295 §2).
+   -- ⭐⭐⭐ SUB-GROUP B7: the packed narrowing, ONE row, `vcvtpd2ps`/`vcvtpd2psm` (D294, D295). ⛔ *Until D441 §13 this
+   -- comment read "`sqrtps` has a shape and no row: no pre-state source avoids a declared-inexpressible divergence (D295
+   -- §2)". D441 §13 made the divergence expressible (`KnownDivergence.anyLane`), so `sqrtps` has its row below.*
    "cvtpd2ps",
+   -- ⭐ D441 §13: the packed square roots, TWO rows at `x,x`, `vsqrtps` (since D295) and `vsqrtpd`, refereed by the
+   -- differential; x86isa's sign-less indefinite at ANY lane is declared lane-wise, at the derived states.
+   "sqrtps", "sqrtpd",
    -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13: the packed SHIFT group.  EIGHT rows for the
    -- eight encodable (operation, lane) pairs — `vshiftEncodable` is what says
    -- there are eight and not twelve, and `Tests/Coverage.lean` asserts that this
