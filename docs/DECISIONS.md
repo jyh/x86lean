@@ -32958,3 +32958,27 @@ the census class: half a day. **About two and a half days**, half a day over D44
   kernel registration joins the stack's other unregistered units at K1.
 - **Left in D449:** (b2) RSQRT (`rsqrtWithin`, `rsqrtCanon` via `Nat.sqrt`, its theorem; the case equations by `rw`,
   never `simp`); (b3) the five forms' constructors and their pins; (c) set AP; then the census class and COVERAGE's tier.
+
+### 8. STEP (b2): THE RSQRT HALF — PREDICTION 1 HELD FOR BOTH
+- **Added to `X86.Bound`:** `rsqrtWithin` (§2: 8189²·2^k ≤ 2^26·P ≤ 8195²·2^k, P = m_r²·m_x), the even-exponent significand
+  `rsqrtM2` (m, or 2m at an odd biased exponent), `rsqrtQ0` = ⌊√⌊2^72/m2⌋⌋ through Lean core's `Nat.sqrt`, `rsqrtCanon`
+  (q0, or ⌊q0/2⌋ one binade up when q0 has 25 bits, at biased exponent 189 − (E − E mod 2)/2), and `rsqrtLane` (the
+  special cases of §1 and §4 prediction 2).
+- **`rsqrt_core`**, over the significand alone: q0 ∈ [2^23, 2^25), and q0²·M (or 4⌊q0/2⌋²·M) is within the bound of
+  2^72, from `Nat.sqrt_le`, `Nat.lt_succ_sqrt` and the quotient's remainder, every product a named atom for `omega`.
+  **`rsqrtCanon_within`**: every normal source, four cases (exponent parity × the renormalizing shift, k = 72, 71, 70, 69).
+  The predicate reads the magnitude only, so the theorem needs no sign hypothesis; `rsqrtLane` routes a negative source
+  to the indefinite first.
+- **Red, and at the right place:** a mutant canonical (2^70 for 2^72) red, but at the proof's own `rfl` restatement, which
+  says nothing about the bound; so both theorems were run with the CLAIM made false instead (the lower constant raised to
+  "never below the true value", 8189 → 8192 and 8189² → 8192², in the definition and its characterization lemma alike):
+  RCP reds at exactly the general case's lower bound (its power-of-two case is exact and stays green, as it should);
+  RSQRT at exactly the four lower bounds. A first attempt changing the definition alone red in the characterization
+  lemmas, which also says nothing about the bound.
+- **The build** (jaoquin's lock, `2975911` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors, no warning in
+  `X86/Bound.lean`. **Axiom receipt:** that build line; the audit importing `X86.Bound`, `EXIT=0`: `rcpCanon_within`,
+  `rsqrtCanon_within` and `rsqrt_core` each on [propext, Classical.choice, Quot.sound]; the imported control
+  `Lean.reduceBool` printing `Lean.trustCompiler`. **§4 prediction 1 HELD** for both.
+- **Left in D449:** (b3) the five forms' constructors on these lanes (rcpps, vrcpps xmm/ymm, rsqrtps, vrsqrtps xmm/ymm,
+  rcpss), with pins of the canonical values and of the special cases; (c) set AP on silicon; the census class and
+  COVERAGE's `T-bound`.

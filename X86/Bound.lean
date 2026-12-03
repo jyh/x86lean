@@ -10,9 +10,9 @@ satisfies the claim (`rcpCanon_within`), on the three standard axioms. `rcpLane`
 ⚠️ What T-bound does NOT claim: that any processor returns the canonical bits, or that two processors agree. A program
 whose behaviour depends on the last bits of an estimate is not determined by this model (D449 §2).
 
-RSQRT (`rsqrtWithin`, `rsqrtCanon`, its theorem) is D449 step (b2), still to land.
+RSQRT is the same shape (`rsqrtWithin`, `rsqrtCanon` through `Nat.sqrt`, `rsqrtLane`, `rsqrtCanon_within`), D449 (b2).
 
-LANE. Personal lane, public sources only (SDM Vol. 2B RCPPS, RCPSS).
+LANE. Personal lane, public sources only (SDM Vol. 2B RCPPS, RCPSS, RSQRTPS, RSQRTSS).
 -/
 namespace X86.Bound
 
@@ -158,5 +158,237 @@ theorem rcpCanon_within (x : Nat) (hx : x < 4294967296) (h1 : 1 ≤ bexp x) (h2 
       · rw [hm']
       · exact hs'
       · simp only [rcpL]; omega
+
+/-! ## RSQRT (D449 (b2)) -/
+
+/-- D449 §2, `rsqrtWithin` for a finite POSITIVE normal source: `r` a positive normal with
+(1 − 3·2^-13)² ≤ r²·x ≤ (1 + 3·2^-13)², i.e. 8189²·2^k ≤ 2^26·P ≤ 8195²·2^k with P = m_r²·m_x and r²·x = P·2^-k. -/
+def rsqrtWithin (x r : Nat) : Bool :=
+  sgn r == 0 && decide (1 ≤ bexp r) && decide (bexp r ≤ 254) && decide (2 * bexp r + bexp x ≤ 450)
+    && decide (67059721 * 2 ^ (450 - 2 * bexp r - bexp x) ≤ 67108864 * (mant r * mant r * mant x))
+    && decide (67108864 * (mant r * mant r * mant x) ≤ 67158025 * 2 ^ (450 - 2 * bexp r - bexp x))
+
+/-- The significand with the exponent made even: m, or 2m at an odd biased exponent. -/
+def rsqrtM2 (x : Nat) : Nat := if bexp x % 2 = 1 then 2 * mant x else mant x
+/-- ⌊√⌊2^72 / m2⌋⌋, between 2^23 and 2^25. -/
+def rsqrtQ0 (x : Nat) : Nat := Nat.sqrt (4722366482869645213696 / rsqrtM2 x)
+
+/-- D449 §3 (A), the canonical reciprocal square root of a positive normal source: q0, or ⌊q0/2⌋ one binade up when q0
+has 25 bits, at biased exponent 189 − (E − E mod 2)/2 (+ 1). -/
+def rsqrtCanon (x : Nat) : Nat :=
+  if rsqrtQ0 x < 16777216 then (189 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x - 8388608)
+  else (190 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x / 2 - 8388608)
+
+
+/-- The model's RSQRT lane (binary32): the SDM's exact special cases, and `rsqrtCanon` for a positive normal source. A
+zero or a denormal source (treated as 0.0 of its sign) gives ∞ of its sign; a negative value other than −0.0 (−∞
+included) gives the indefinite `0xFFC00000`; +∞ gives +0 (not stated by the SDM: D449 §4 prediction 2); a NaN gives its
+QNaN. -/
+def rsqrtLane (x : Nat) : Nat :=
+  if bexp x = 0 then sgn x * 2147483648 + 255 * 8388608
+  else if bexp x = 255 then
+    (if frac x = 0 then (if sgn x = 0 then 0 else 0xFFC00000) else x ||| 4194304)
+  else if sgn x = 1 then 0xFFC00000
+  else rsqrtCanon x
+
+theorem fields0 (e f : Nat) (he : e < 256) (hf : f < 8388608) :
+    sgn (e * 8388608 + f) = 0 ∧ bexp (e * 8388608 + f) = e ∧ frac (e * 8388608 + f) = f := by
+  simp only [sgn, bexp, frac]
+  refine ⟨?_, ?_, ?_⟩ <;> omega
+
+theorem sqrt_bounds (n : Nat) :
+    Nat.sqrt n * Nat.sqrt n ≤ n ∧ n < Nat.sqrt n * Nat.sqrt n + 2 * Nat.sqrt n + 1 := by
+  have h1 := Nat.sqrt_le n
+  have h2 := Nat.lt_succ_sqrt n
+  have e : Nat.succ (Nat.sqrt n) * Nat.succ (Nat.sqrt n)
+      = Nat.sqrt n * Nat.sqrt n + 2 * Nat.sqrt n + 1 := by
+    simp only [Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.one_mul]; omega
+  exact ⟨h1, by omega⟩
+
+/-- The core of the RSQRT bound, over the even-exponent significand `M ∈ [2^23, 2^25)`: q0 = ⌊√⌊2^72/M⌋⌋ lies in
+[2^23, 2^25), and q0²·M (or 4⌊q0/2⌋²·M when q0 has 25 bits) is within (1 ± 3·2^-13)² of 2^72. -/
+theorem rsqrt_core (M : Nat) (h1 : 8388608 ≤ M) (h2 : M < 33554432) :
+    8388608 ≤ Nat.sqrt (4722366482869645213696 / M) ∧ Nat.sqrt (4722366482869645213696 / M) < 33554432
+    ∧ (Nat.sqrt (4722366482869645213696 / M) < 16777216 →
+        67059721 * 4722366482869645213696 ≤ 67108864 * (Nat.sqrt (4722366482869645213696 / M)
+          * Nat.sqrt (4722366482869645213696 / M) * M)
+        ∧ Nat.sqrt (4722366482869645213696 / M) * Nat.sqrt (4722366482869645213696 / M) * M
+          ≤ 4722366482869645213696)
+    ∧ (16777216 ≤ Nat.sqrt (4722366482869645213696 / M) →
+        67059721 * 4722366482869645213696 ≤ 67108864 * (4 * (Nat.sqrt (4722366482869645213696 / M) / 2
+          * (Nat.sqrt (4722366482869645213696 / M) / 2) * M))
+        ∧ 4 * (Nat.sqrt (4722366482869645213696 / M) / 2 * (Nat.sqrt (4722366482869645213696 / M) / 2) * M)
+          ≤ 4722366482869645213696) := by
+  have hM : 0 < M := by omega
+  generalize hN : 4722366482869645213696 / M = N
+  have hd := Nat.div_add_mod 4722366482869645213696 M
+  have hr := Nat.mod_lt 4722366482869645213696 hM
+  rw [hN] at hd
+  have hNlo : 140737488355328 ≤ N := by
+    rw [← hN]; exact (Nat.le_div_iff_mul_le hM).2 (by omega)
+  have hNhi : N < 562949953421313 := by
+    rw [← hN]; exact (Nat.div_lt_iff_lt_mul hM).2 (by omega)
+  obtain ⟨hs1, hs2⟩ := sqrt_bounds N
+  generalize hq : Nat.sqrt N = q at hs1 hs2 ⊢
+  -- q < 2^25: else q² ≥ 2^50 > N
+  have hq2 : q < 33554432 := by
+    refine Nat.lt_of_not_le (fun h => ?_)
+    have := Nat.mul_le_mul h h
+    omega
+  -- q ≥ 2^23: else (q + 1)² ≤ 2^46 < N
+  have hq1 : 8388608 ≤ q := by
+    refine Nat.le_of_not_lt (fun h => ?_)
+    have h' : q + 1 ≤ 8388608 := h
+    have := Nat.mul_le_mul h' h'
+    have e : (q + 1) * (q + 1) = q * q + 2 * q + 1 := by
+      simp only [Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.one_mul]; omega
+    omega
+  -- the products, as atoms with their linear facts
+  have hNM : N * M = M * N := Nat.mul_comm N M
+  have hA : q * q * M ≤ N * M := Nat.mul_le_mul_right M hs1
+  have hB : N * M < (q * q + 2 * q + 1) * M := Nat.mul_lt_mul_of_pos_right hs2 hM
+  have eB : (q * q + 2 * q + 1) * M = q * q * M + 2 * (q * M) + M := by
+    simp only [Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
+  have hC : q * M < 1125899906842624 := by
+    have := Nat.mul_lt_mul_of_le_of_lt (Nat.le_of_lt hq2) h2 (by omega : 0 < 33554432)
+    omega
+  refine ⟨hq1, hq2, fun _ => ?_, fun h16 => ?_⟩
+  · generalize q * q * M = A at hA hB eB ⊢
+    generalize N * M = B at hA hB hNM ⊢
+    generalize q * M = C at hC eB ⊢
+    constructor <;> omega
+  · -- q = 2h + b: 4·h²·M ≤ q²·M and q²·M ≤ 4·h²·M + (4h + 1)·M
+    generalize hh : q / 2 = h
+    have hqh : 2 * h ≤ q ∧ q ≤ 2 * h + 1 := by omega
+    have hlo : 4 * (h * h * M) ≤ q * q * M := by
+      have := Nat.mul_le_mul hqh.1 hqh.1
+      have e : 2 * h * (2 * h) = 4 * (h * h) := by
+        simp only [Nat.mul_assoc, Nat.mul_left_comm h 2 h]; omega
+      have := Nat.mul_le_mul_right M this
+      rw [e, Nat.mul_assoc 4] at this
+      exact this
+    have hhi : q * q * M ≤ 4 * (h * h * M) + 4 * (h * M) + M := by
+      have := Nat.mul_le_mul hqh.2 hqh.2
+      have e : (2 * h + 1) * (2 * h + 1) = 4 * (h * h) + 4 * h + 1 := by
+        simp only [Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.one_mul, Nat.mul_assoc, Nat.mul_left_comm h 2 h]; omega
+      have := Nat.mul_le_mul_right M this
+      rw [e] at this
+      have e2 : (4 * (h * h) + 4 * h + 1) * M = 4 * (h * h * M) + 4 * (h * M) + M := by
+        simp only [Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
+      omega
+    have hD : h * M < 562949953421312 := by
+      have : h < 16777216 := by omega
+      have := Nat.mul_lt_mul_of_le_of_lt (Nat.le_of_lt this) h2 (by omega : 0 < 16777216)
+      omega
+    generalize h * h * M = E at hlo hhi ⊢
+    generalize q * q * M = A at hA hB eB hlo hhi
+    generalize N * M = B at hA hB hNM
+    generalize q * M = C at hC eB
+    generalize h * M = D at hD hhi
+    constructor <;> omega
+
+
+theorem rsqrt_of (x r : Nat) (hs : sgn r = 0) (h1 : 1 ≤ bexp r) (h2 : bexp r ≤ 254) (h3 : 2 * bexp r + bexp x ≤ 450)
+    (h4 : 67059721 * 2 ^ (450 - 2 * bexp r - bexp x) ≤ 67108864 * (mant r * mant r * mant x))
+    (h5 : 67108864 * (mant r * mant r * mant x) ≤ 67158025 * 2 ^ (450 - 2 * bexp r - bexp x)) :
+    rsqrtWithin x r = true := by
+  simp [rsqrtWithin, hs, h1, h2, h3, h4, h5]
+
+/-- ⭐ D449 §4 prediction 1 (RSQRT): the canonical value of every normal binary32 source satisfies `rsqrtWithin`
+(which reads the magnitude only; `rsqrtLane` sends a negative source to the indefinite before this is reached). -/
+theorem rsqrtCanon_within (x : Nat) (h1 : 1 ≤ bexp x) (h2 : bexp x ≤ 254) :
+    rsqrtWithin x (rsqrtCanon x) = true := by
+  have hF : frac x < 8388608 := by simp only [frac]; omega
+  have hmant : mant x = 8388608 + frac x := rfl
+  have hMb : 8388608 ≤ rsqrtM2 x ∧ rsqrtM2 x < 33554432 := by
+    unfold rsqrtM2; split <;> omega
+  obtain ⟨hq1, hq2, hlo, hhi⟩ := rsqrt_core (rsqrtM2 x) hMb.1 hMb.2
+  have hQ : rsqrtQ0 x = Nat.sqrt (4722366482869645213696 / rsqrtM2 x) := rfl
+  rw [← hQ] at hq1 hq2 hlo hhi
+  have hp2 : bexp x % 2 = 0 ∨ bexp x % 2 = 1 := by omega
+  by_cases hsh : rsqrtQ0 x < 16777216
+  · have hc : rsqrtCanon x = (189 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x - 8388608) := by
+      unfold rsqrtCanon; rw [if_pos hsh]
+    obtain ⟨hA, hA'⟩ := hlo hsh
+    rw [hc]
+    generalize hq : rsqrtQ0 x = q at hq1 hq2 hsh hA hA'
+    obtain ⟨hs', he', hf'⟩ := fields0 (189 - (bexp x - bexp x % 2) / 2) (q - 8388608) (by omega) (by omega)
+    have hmr : mant ((189 - (bexp x - bexp x % 2) / 2) * 8388608 + (q - 8388608)) = q := by
+      simp only [mant, hf']; omega
+    apply rsqrt_of
+    · exact hs'
+    · rw [he']; omega
+    · rw [he']; omega
+    · rw [he']; omega
+    all_goals rw [he', hmr]
+    all_goals rcases hp2 with hp | hp
+    · -- even exponent: M = m, k = 72
+      have hM : rsqrtM2 x = mant x := by unfold rsqrtM2; rw [if_neg (by omega)]
+      rw [hM] at hA hA'
+      have hk : 450 - 2 * (189 - (bexp x - bexp x % 2) / 2) - bexp x = 72 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize q * q * mant x = P at hA hA' ⊢
+      omega
+    · -- odd exponent: M = 2m, k = 71
+      have hM : rsqrtM2 x = 2 * mant x := by unfold rsqrtM2; rw [if_pos hp]
+      rw [hM, Nat.mul_left_comm (q * q) 2 (mant x)] at hA hA'
+      have hk : 450 - 2 * (189 - (bexp x - bexp x % 2) / 2) - bexp x = 71 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize q * q * mant x = P at hA hA' ⊢
+      omega
+    · have hM : rsqrtM2 x = mant x := by unfold rsqrtM2; rw [if_neg (by omega)]
+      rw [hM] at hA hA'
+      have hk : 450 - 2 * (189 - (bexp x - bexp x % 2) / 2) - bexp x = 72 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize q * q * mant x = P at hA hA' ⊢
+      omega
+    · have hM : rsqrtM2 x = 2 * mant x := by unfold rsqrtM2; rw [if_pos hp]
+      rw [hM, Nat.mul_left_comm (q * q) 2 (mant x)] at hA hA'
+      have hk : 450 - 2 * (189 - (bexp x - bexp x % 2) / 2) - bexp x = 71 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize q * q * mant x = P at hA hA' ⊢
+      omega
+  · have hsh' : 16777216 ≤ rsqrtQ0 x := by omega
+    have hc : rsqrtCanon x = (190 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x / 2 - 8388608) := by
+      unfold rsqrtCanon; rw [if_neg hsh]
+    obtain ⟨hA, hA'⟩ := hhi hsh'
+    rw [hc]
+    generalize hq : rsqrtQ0 x = q at hq1 hq2 hsh hsh' hA hA'
+    generalize hh : q / 2 = h at hA hA'
+    have hh1 : 8388608 ≤ h ∧ h < 16777216 := by omega
+    obtain ⟨hs', he', hf'⟩ := fields0 (190 - (bexp x - bexp x % 2) / 2) (h - 8388608) (by omega) (by omega)
+    have hmr : mant ((190 - (bexp x - bexp x % 2) / 2) * 8388608 + (h - 8388608)) = h := by
+      simp only [mant, hf']; omega
+    apply rsqrt_of
+    · exact hs'
+    · rw [he']; omega
+    · rw [he']; omega
+    · rw [he']; omega
+    all_goals rw [he', hmr]
+    all_goals rcases hp2 with hp | hp
+    · have hM : rsqrtM2 x = mant x := by unfold rsqrtM2; rw [if_neg (by omega)]
+      rw [hM] at hA hA'
+      have hk : 450 - 2 * (190 - (bexp x - bexp x % 2) / 2) - bexp x = 70 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize h * h * mant x = P at hA hA' ⊢
+      omega
+    · have hM : rsqrtM2 x = 2 * mant x := by unfold rsqrtM2; rw [if_pos hp]
+      rw [hM, Nat.mul_left_comm (h * h) 2 (mant x)] at hA hA'
+      have hk : 450 - 2 * (190 - (bexp x - bexp x % 2) / 2) - bexp x = 69 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize h * h * mant x = P at hA hA' ⊢
+      omega
+    · have hM : rsqrtM2 x = mant x := by unfold rsqrtM2; rw [if_neg (by omega)]
+      rw [hM] at hA hA'
+      have hk : 450 - 2 * (190 - (bexp x - bexp x % 2) / 2) - bexp x = 70 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize h * h * mant x = P at hA hA' ⊢
+      omega
+    · have hM : rsqrtM2 x = 2 * mant x := by unfold rsqrtM2; rw [if_pos hp]
+      rw [hM, Nat.mul_left_comm (h * h) 2 (mant x)] at hA hA'
+      have hk : 450 - 2 * (190 - (bexp x - bexp x % 2) / 2) - bexp x = 69 := by omega
+      rw [hk]; simp only [Nat.reducePow]
+      generalize h * h * mant x = P at hA hA' ⊢
+      omega
 
 end X86.Bound
