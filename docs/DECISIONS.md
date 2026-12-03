@@ -33485,7 +33485,10 @@ conflicting files**, where row 127 counted 9 at `4e054fc` on 12-01.
   52-56 (D416, D432, D436, D437, D441), not two.
 - **No D-number collides.** Master's side adds only D413; the stack adds D411-D452 without it.
 
-### 2. THE RECORD FORK: ARM (B), the helm CONCUR (@122,754,621)
+### 2. THE RECORD FORK: ARM (B), the helm CONCUR (@122,754,621) — ⛔ REVERSED THE SAME NIGHT: (B) was refuted, and (C) is taken (§8)
+⛔ *(B)'s premise, "a needle search found no contiguity gate", was a false zero. `check_coverage_prose.py:62` expects
+records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTIAL-P2-BATCH`, which cannot match its glob
+`DIFFERENTIAL-P*-BATCH*`. The arms below are kept as written.*
 - (A) #222 keeps 52, and the stack renumbers 52-56 to 53-57: 5 files and at least 50 citing lines. Every changed sentence
   also changes the hash that prose-Lean read records key on.
 - **(B), taken:** #222's record becomes **57** at its bring-current (row 152), and the stack keeps 52-56. One file and
@@ -33533,3 +33536,46 @@ conflicting files**, where row 127 counted 9 at `4e054fc` on 12-01.
 - **The differential is running on yukon at `49d5555`:** the same steps as `run_differential.sh` through `compare`, without
   its trailing kernel_cost readings. The worktree reaches the fleet wrapper through a symlink beside it, and
   `lean_route --route` prints that route.
+
+### 6. WHAT ONLY THE MERGED TREE SHOWS: 5 READ RECORDS GO STALE (Scrub on the pre-cut branch, runs 47065241286 and 47066060846)
+- **The failing step, first:** on both runs, only the prose-Lean job's "every prose claim about a machine-checked result is
+  read against its Lean statement" fails. `check_prose_lean` reports FAIL with 10 findings.
+- **The 10 are 5 records counted twice.** Five records are STALE-STATEMENT, and the five sentences they cover are each
+  UNREAD, because each one's only record is stale:
+  - 4 on `X86/Semantics.lean::step` (read at `5296953a8eac`, now `2a4989ddfa86`): o88-2026-12-01-001 and -002 (README),
+    -004 and -008 (the paper);
+  - 1 on `X86/Coverage.lean::Tier` (read at `10abd29c26aa`, now `11b63684eb49`): o88-2026-10-26-007 (README).
+- **Why neither branch alone reds:** master's checker since #226 (O88's body cut) hashes a definition's WHOLE body, and
+  master's records were re-keyed to master's bodies. The stack changed both bodies (`step` with its new forms, `Tier` with
+  `bound`, D449), while the stack's own checker predates the body cut.
+- **So the stack's landing owes 5 non-author re-reads** against the stack's `step` and `Tier`. The readers of record are
+  paper for the four and math for `Tier`'s. Posted @122,777,717. Routing them is the helm's call: now, on bodies that
+  move before the merge only if the stack lands new forms, or in the katmai hour.
+
+### 7. THE DECLARATIONS REGENERATED, AND THE MERGED DIFFERENTIAL IS CLEAN (pre-cut `fd2fb33`)
+- **The run, yukon (the oracle), at `49d5555`:** 1,829 vectors × 91 pre-states + 3,166 designed cases = **169,605 cases**.
+  ACL2 took 40 s. It found 33 unexplained and 18 declared entries that did not occur. All 33 are in the classes §4
+  predicted, and none is new:
+  - **at #222's three new pre-states (88-90):** 8 lanes of the square roots (x86isa's sign-less indefinite, D441's class),
+    and `ldmxcsr_m`/`_m4` at 88 (a reserved-bit load: the model raises #GP, x86isa loads; D432's class);
+  - **at 97-98, the old 94-95 shifted +3:** `ldmxcsr`, the mirror of the 18 entries that did not occur.
+- **Regenerated, never hand-shifted:**
+  - D432 F5 by its shelf generator from this run: 86 → **88 entries over 84 cases**.
+  - D441's derived states by its census on the new emission. The census reproduced each old list as its prefix (the
+    control), then added `s32` +[88, 89], `s64x0` +[89] and `s64x10` +[88, 89, 90].
+- **compare, on the same records with the regenerated declarations** (jaoquin, because yukon's lock held back-to-back
+  P1 rounds; its emission is byte-identical with yukon's, sha256/16 `1e5c0c08c8f58e0f`, and the oracle records hash-match):
+  **169,605 cases, 142,240 matched, 37,677 explained, 0 unexplained, 3,197 declared, 0 oracle leaks, 0 missing.**
+
+### 8. THE ORDER, RE-DECIDED: (C) LAND THE STACK FIRST (posted @122,881,366)
+- **A trial merge of master `daaaaa1` alone into the stack `bc13c12` conflicts in 3 files:** README, DECISIONS and
+  `lean_route.py`, each already resolved in substance by §3. There is no record collision, no state shift and no
+  regeneration.
+- **#222 then lands LAST.** At its bring-current onto the post-stack master it takes record 57, with no gap at any moment
+  and no gate changed, and it absorbs the hard half: §3's resolutions mirrored (rerere), and §7's regenerations, already
+  verified clean.
+- **The katmai hour's order becomes:** the stack's K1, then the stack lands (with §6's five re-reads), then #222's
+  bring-current and its K2.
+- **Found beside it, not fixed here:** `check_readme_snapshot.py:207` reads "batches landed" as the MAX record number,
+  while its docstring and its own report label say COUNT. The two agree only while the records are contiguous, which
+  `check_coverage_prose.py` enforces, so it is latent.
