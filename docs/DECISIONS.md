@@ -33938,3 +33938,18 @@ executes MOVDQA unaligned. Set AS reads them the same way.
 - **The vendor split's first run (hwprobe 47114337513 at `4a22a02`, success):** AMD EPYC 7763, `rows 35 (fault 26, run 9)
   disagreements 0`, the three SHA rows now COMPARED as RUN rows ("RUN row (AMD): the unaligned form completed"); Intel
   i7-8700B, `rows 32 (fault 26, run 6, skipped 3) disagreements 0`. Plant: DIFF 26 = fault 26 on both; RUN ok 9 and 6.
+
+## D461 — Row 168: set AS reads WHICH exception on Linux (si_code, si_addr), closing D457 §4's "excluded by setup"
+- The handler now keeps `si_code` and `si_addr`. **On Linux every FAULT row must carry the #GP signature: SIGSEGV with
+  `si_code == SI_KERNEL` and `si_addr == 0`.** A #PF would arrive as SEGV_MAPERR/SEGV_ACCERR with the faulting address, and
+  a #AC as SIGBUS/BUS_ADRALN, so on Linux the signature IS the exception and it is compared (a mismatch is a DIFF line).
+  macOS prints the pair beside each row, uncompared (its mapping is not documented to the same grain).
+- The Linux branch is compiled only on the runner (the dev box has no Linux headers); a defect there reds the BUILD step,
+  which is its own step, before any row runs.
+- **Pending its first run:** pushed to the `local` tier only, under the push pause of the bus post @05:2x (no origin push
+  until row157's -014 lands), so the silicon reading follows the merge.
+
+### D459 §4. PROVENANCE.md now lists the AMD64 APM Volume 4 (26568 rev 3.22) as a reading-only source
+- Its copyright line and its own "No license … is granted" sentence, verbatim; the PDF's sha256/16; and its role: the
+  documentary half of the declared SHA vendor difference. No rule of the model is taken from it. `check_citations`,
+  `check_positioning_table`, `check_corpus_claims` CLEAN.

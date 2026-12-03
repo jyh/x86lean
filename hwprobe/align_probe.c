@@ -25,7 +25,9 @@
    and every RUN row must not (exit 1; the DIFF count equals the "fault N" the summary line prints).
    PLANT_OP (a compile-time define) declares a wrong byte for addps: the run must refuse (exit 2).
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. `--cpuid` prints the processor line.
-   NOT READ: which exception the OS mapped (#GP vs #AC: RFLAGS.AC is clear in every row, so #AC cannot arise); any address
+   D461: WHICH EXCEPTION is read on Linux: a #GP arrives as SIGSEGV with si_code SI_KERNEL and si_addr 0 (a #PF would carry
+   the faulting address, a #AC SIGBUS/BUS_ADRALN), and every FAULT row must show that signature; macOS prints it, uncompared.
+   NOT READ: which exception on macOS (RFLAGS.AC is clear in every row, so #AC cannot arise there by setup); any address
    but 0x8 past a 16-byte boundary; the VEX forms (no alignment rule but VMOVNTDQA's and the aligned moves'). */
 #define _GNU_SOURCE
 #include <cpuid.h>
@@ -100,13 +102,15 @@ static const char *NAMES[14] = {"rax", "rbx", "rcx", "rdx", "rsi", "rdi", "r8", 
 #define ARITH 0x8D5u /* CF PF AF ZF SF OF */
 
 static sigjmp_buf jb;
-static volatile uint64_t got_rip, got_r[14], got_fl;
+static volatile uint64_t got_rip, got_r[14], got_fl, got_addr;
+static volatile int got_code;
 static volatile uint8_t got_x0[16];
 static _Alignas(64) uint8_t buf[128]; /* RBX = buf + 16: 16-aligned, not 32 */
 static void fill(void) { for (int i = 0; i < 128; i++) buf[i] = (uint8_t)(0x41 + i); } /* no zero byte: every lane normal */
 
 static void on_fault(int sig, siginfo_t *si, void *ctx) {
-  (void)si;
+  got_code = si->si_code;                       /* D461: which exception, as far as the OS says */
+  got_addr = (uint64_t)(uintptr_t)si->si_addr;
   ucontext_t *uc = (ucontext_t *)ctx;
   const uint8_t *x;
 #ifdef __APPLE__
@@ -283,14 +287,24 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 16; i++)
       if (got_x0[i] != p.x0[i]) { printf("DIFF %-9s XMM0 byte %d is %02x in the context, %02x loaded\n", w->name, i,
                                          got_x0[i], p.x0[i]); ok = 0; break; }
+#ifdef __linux__
+    /* D461: Linux delivers #GP as SIGSEGV with si_code SI_KERNEL and si_addr 0; a #PF carries SEGV_MAPERR/ACCERR and the
+       faulting address, and #AC is SIGBUS/BUS_ADRALN. So on Linux the signature IS the exception, and it is compared. */
+    if (!(sig == SIGSEGV && got_code == SI_KERNEL && got_addr == 0)) {
+      printf("DIFF %-9s not the #GP signature: signal %d si_code %d si_addr %016llx (want SIGSEGV, SI_KERNEL, 0)\n", w->name,
+             sig, got_code, (unsigned long long)got_addr);
+      ok = 0;
+    }
+#endif
+    int code_f = got_code; uint64_t addr_f = got_addr;
     for (int i = 0; i < 128; i++) /* a faulting STORE wrote nothing */
       if (buf[i] != (uint8_t)(0x41 + i)) { printf("DIFF %-9s buffer byte %d is %02x after the fault, %02x before\n",
                                                   w->name, i, buf[i], (uint8_t)(0x41 + i)); ok = 0; break; }
     int sig_a = run(w->fa, &p, r);
     if (sig_a) { printf("DIFF %-9s the ALIGNED twin faulted too (signal %d): the fault is not about the address\n",
                         w->name, sig_a); ok = 0; }
-    if (ok) printf("ok   %-9s FAULT row: signal %d at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; "
-                   "the aligned twin completed\n", w->name, sig);
+    if (ok) printf("ok   %-9s FAULT row: signal %d (si_code %d, si_addr %llx) at its own address, 14 registers, 6 flags, XMM0 "
+                   "and memory unchanged; the aligned twin completed\n", w->name, sig, code_f, (unsigned long long)addr_f);
     else ndiff++;
   }
   printf("rows %d (fault %d, run %d, measured %d, skipped %d) disagreements %d\n", NROWS - nskip - nmeas, nfault,
