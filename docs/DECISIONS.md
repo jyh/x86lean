@@ -9079,6 +9079,8 @@ reads 3.59× and 3.49× bigger), so this is not the quiet of an instrument that 
    remains the only candidate that reads *exactly* zero on a no-op; its problem is the opposite one
    — no budget and no second machine.
 3. **Machine independence is unmeasured**, exactly as for every other candidate.
+   ⇒ *Measured for the ku counter in D452 (2026-12-03): 96 of 96 modules with unchanged source read exactly equal on
+   arm64 macOS and x86-64 Linux.*
 
 ### 4. WHAT `--threads 1` ACTUALLY BOUGHT, SO THE ROUTE IS CLOSED WITH A NUMBER
 
@@ -33373,8 +33375,8 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
 - **ms readings, declared and not judged:** ARM A judges Δku only. jaoquin has no registered ceilings, so A′ would
   refuse there. X86.Basic 81 ms, X86.Syntax 1,540 ms and X86.Theorems 2,160 ms read 33-34% of base × 3.
 - **Limits:**
-  - One run on one box. The ku counter reads exactly zero on a no-op (D146, D148). Its machine independence was recorded
-    as unmeasured (D150's item 3), so this number is jaoquin's; a CI or katmai reading of the same pair would test it.
+  - One run on one box. The ku counter reads exactly zero on a no-op (D146, D148). Its machine independence, unmeasured
+    in D150's item 3, is measured in D452: 96 of 96 modules agree exactly between jaoquin and a CI runner.
   - The run measures the STATE alone. Z1's semantics (A + B, §9) would add their own Δku when built.
   - The records `d450-ku.json` and `d450-ku.md` are on the seat's shelf, as for §3's scan.
 
@@ -33409,3 +33411,49 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   AVX-512's Z1 (D450 §9) is three times its demand and also needs no new lane semantics. So if he commissions one, Z1
   first. **DEFAULT if no word: neither is built**; the queue returns to the stack's landing (rows 127, 148, 149) at
   katmai's release.
+
+## D452 — STATUS-paris row 153: THE ku COUNTER IS MACHINE-INDEPENDENT ON 96 OF 96 MODULES (arm64 macOS vs x86-64 Linux), read from two runs already taken
+
+D150's item 3 recorded the counter's machine independence as unmeasured. Two readings of nearly one Lean tree already
+existed, so this decision ran no new elaboration.
+
+### 1. THE TWO READINGS
+| | A: jaoquin | B: CI |
+|---|---|---|
+| run | D450 §10's `ku_delta --arm a`, its BASE column | ci.yml 47049787628, job `ku-delta` (`--arm a-prime`), its HEAD column |
+| tree | `6829924` | `90fd3a0` |
+| box | arm64 macOS 27.2.1, 18 cpus (the log's BOX line) | `ubuntu-latest`, Linux x86_64, 4 cpus (the log's BOX line); Lean reports `x86_64-unknown-linux-gnu` |
+| route | the wrapper: `LEAN_NUM_THREADS=4`, `-M 24000` | bare `lake`; ci.yml sets no `LEAN_NUM_THREADS`, so Lean's default on 4 cpus |
+
+- **The trees differ in exactly two files**, `X86/Bound.lean` and `Tests/AnchorsBound.lean` (`git diff --name-only
+  6829924 90fd3a0 -- '*.lean' lakefile.toml lake-manifest.json lean-toolchain`). Both runs use toolchain v4.32.0-rc1.
+- **Both logs are parsed by the same rule:** every `  ku <module> <n>` line under its `base tree:` or `head tree:` header.
+  "No such module" rows are skipped, and a module read twice refuses. The parser was first run on an older CI log (run
+  46989540105, `6eb059f`) to check its format: 95 rows read.
+
+### 2. RESULT
+- **Both logs read 98 modules, and both read the same 98 names.**
+- **The two modules whose source changed DIFFER:** `X86.Bound` 770,667 → 797,510 and `Tests.AnchorsBound` 412,197 →
+  417,687. This is the method's positive control: it sees a difference where the source has one.
+- **All 96 others agree EXACTLY:** 145,775,313 unfoldings summed, the largest `Tests.Coverage` at 21,204,927.
+  - **12 of them are clean by construction.** Their import closures, read from the source's header imports at
+    `90fd3a0`, contain neither changed module: Tests.VectorRuns, X86.Basic, X86.Coverage, X86.Flags, X86.Memory,
+    X86.Oracle, X86.SoftFloat, X86.State, X86.Syntax, X86.Value, X86.Vex, X86.YmmHi. Total 125,099 on both boxes.
+  - **84 import `X86.Bound` and agree anyway.** Their equality says both things at once: the counter agrees across the
+    boxes, and §14's `bsqrt` change unfolds into none of their kernel checks.
+- **What varied between A and B:** the architecture (arm64 vs x86-64), the OS, the compiled Lean binary, and the route
+  (the wrapper's `-M` cap). The counter was invariant to all of them together on this population, and this does not
+  separate them. The thread count probably did NOT vary: 4 set on A, and B's default on a 4-cpu runner (not printed).
+
+### 3. WHAT IT CHANGES
+- **K1's ku half (row 149) can be read on any box.** CI's own `ku-delta` already prints every new module's head ku in its
+  NEW-module findings (39 of the 49 on this run). Only the ms ceilings are machine-calibrated, and they stay on katmai.
+- **D450 §10's Δku is not jaoquin's alone.** A runner reading the same pair would read the same numbers.
+- **The run's other 10 findings are the stack's growth over master** (X86.Theorems, X86.Syntax, Tests.Coverage and
+  others, each over its relative allowance). That is K1's class, read per job as expected, and nothing new.
+
+### 4. LIMITS
+- **One pair of boxes and one toolchain** (v4.32.0-rc1). Nothing here says ku survives a toolchain change; each pin
+  moves the claim.
+- **Equal counts are not equal work.** The counter counts kernel unfoldings; this says nothing about time.
+- **The records are on the seat's shelf:** the comparison script, its output, and the CI log.
