@@ -129,7 +129,6 @@ o88-2026-11-28-005	paper/x86lean-semantics.tex	c0af3d955c9e	Tests/Program.lean::
 o88-2026-11-28-006	paper/x86lean-semantics.tex	02b38d253e10	Tests/Program.lean::memcpy_safe	9d7e2f9ed7e8	paris	paper	2026-11-28
 o88-2026-11-28-007	paper/x86lean-semantics.tex	485a8cbf758d	cite:afp-x86	ef3d27468454	paris	paper	2026-11-28
 o88-2026-12-01-003	paper/x86lean-semantics.tex	7f737688cd50	X86/Theorems.lean::step_dshift_mem_undefined_refuses	1db64be4ab90	paris	paper	2026-12-01
-o88-2026-12-01-005	paper/x86lean-semantics.tex	2ccd2ec85d8c	X86/State.lean::getXmm_setXmm_same	3388da3dd2e5	paris	paper	2026-12-01
 o88-2026-12-01-006	paper/x86lean-semantics.tex	2f934e7e2acd	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paris	paper	2026-12-01
 o88-2026-12-01-007	paper/x86lean-semantics.tex	3938795d3623	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paris	paper	2026-12-01
 o88-2026-12-03-001	README.md	84aab050bc9f	X86/Semantics.lean::step	2a4989ddfa86	math	h2c	2026-12-03
@@ -137,3 +136,4 @@ o88-2026-12-03-002	README.md	7287b3eb7e6a	X86/Semantics.lean::step	2a4989ddfa86	
 o88-2026-12-03-003	paper/x86lean-semantics.tex	4c20d7c934bb	X86/Semantics.lean::step	2a4989ddfa86	paper	math	2026-12-03
 o88-2026-12-03-004	paper/x86lean-semantics.tex	0d40e8eab76f	X86/Semantics.lean::step	2a4989ddfa86	paris	paper	2026-12-03
 o88-2026-12-03-005	README.md	f5967466a2e8	X86/Coverage.lean::Tier	11b63684eb49	paper	math	2026-12-03
+o88-2026-12-03-007	paper/x86lean-semantics.tex	2ccd2ec85d8c	X86/State.lean::getXmm_setXmm_same	3388da3dd2e5	paper	kent	2026-12-03
