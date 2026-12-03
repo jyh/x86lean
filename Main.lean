@@ -369,15 +369,16 @@ structure KnownDivergence where
   anyLane : Bool := false
   deriving Repr, Inhabited
 
-/-- D432 F5's one source string, shared by its 86 entries. -/
+/-- D432 F5's one source string, shared by its 88 entries. -/
 def d432Source : String :=
   "SDM Vol. 2B LDMXCSR: #GP(0) when the value sets a bit outside MXCSR_MASK; set AD (hwprobe 46784616631 at 63dea15) FAULTS at every such value on Intel i7-8700B and AMD EPYC 9V74; x86isa fp/mxcsr.lisp:54 (c8897a34) loads all 32 bits with no #GP"
 
 /-- ⭐⭐ D432 F5 (A) — THE RESERVED-BIT #GP, DECLARED AT THE DERIVED STATES. The model halts (#GP(0)) where x86isa
 loads a value with a reserved bit, so each such case disagrees in `refused`, `rip` and every MXCSR field the load
 would change. One pair-scoped entry per (vector, field, x86lean value, oracle value), its states the run's own:
-GENERATED from the D432 run's records (`run/lean.txt`, `run/oracle.txt` at 42d83fd), 86 entries over 82 cases
-(ldmxcsr_m 43, ldmxcsr_m4 39, the designed states 94 and 95 included), never typed. `compare` fails if a listed
+GENERATED from the D432 run's records (`run/lean.txt`, `run/oracle.txt` at 42d83fd), 86 entries over 82 cases;
+REGENERATED at the merge with #222 (D453 §7: its 3 pre-states make the designed states 91 on), 88 entries
+over 84 cases (ldmxcsr_m 44, ldmxcsr_m4 40, the designed states 97 and 98 and the new pre-state(s) [88] included), never typed. `compare` fails if a listed
 state stops diverging (D331). -/
 def d432MxcsrDivergences : List KnownDivergence :=
   [ { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "0000"), states := [12]
@@ -388,6 +389,8 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "5540"), states := [52]
     , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "6940"), states := [88]
+    , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "e280"), states := [80]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "ffc0"), states := [32, 36, 44, 48, 64]
@@ -395,6 +398,8 @@ def d432MxcsrDivergences : List KnownDivergence :=
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "0000"), states := [45]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "0f00"), states := [77]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "1f80"), states := [97]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "8080"), states := [85]
     , source := d432Source, note := "D432" }
@@ -410,7 +415,7 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "1000"), states := [86]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [94]
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [98]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "5540"), states := [38]
     , source := d432Source, note := "D432" }
@@ -426,8 +431,6 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "1f00"), states := [83]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "1f80"), states := [95]
-    , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "43c0"), states := [87]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "5540"), states := [19]
@@ -440,33 +443,35 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.de", pair := some ("0", "1"), states := [11, 13, 17, 18, 32, 34, 36, 37, 44, 48, 50, 51, 64, 65, 67, 72, 74, 76, 77, 80, 81, 83, 85]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.de", pair := some ("1", "0"), states := [31, 38, 71, 94, 95]
+  , { vec := "ldmxcsr_m", field := "mxcsr.de", pair := some ("1", "0"), states := [31, 38, 71]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ie", pair := some ("0", "1"), states := [11, 17, 19, 30, 32, 34, 36, 38, 44, 46, 48, 50, 52, 64, 65, 67, 70, 72, 74, 76, 80, 82, 83, 84, 86]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ie", pair := some ("1", "0"), states := [31, 37, 45, 71, 79, 85, 95]
+  , { vec := "ldmxcsr_m", field := "mxcsr.ie", pair := some ("1", "0"), states := [31, 37, 45, 71, 79, 85]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.oe", pair := some ("0", "1"), states := [11, 13, 15, 17, 18, 30, 32, 34, 36, 37, 44, 46, 48, 50, 51, 64, 65, 67, 70, 72, 74, 76, 77, 80, 81, 84, 85, 86, 87]
+  , { vec := "ldmxcsr_m", field := "mxcsr.oe", pair := some ("0", "1"), states := [11, 13, 15, 17, 18, 30, 32, 34, 36, 37, 44, 46, 48, 50, 51, 64, 65, 67, 70, 72, 74, 76, 77, 80, 81, 84, 85, 86, 87, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("0", "1"), states := [11, 17, 18, 30, 32, 34, 37, 44, 48, 50, 51, 64, 65, 67, 71, 73, 75, 87]
+  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("0", "1"), states := [11, 17, 18, 30, 32, 34, 37, 44, 48, 50, 51, 64, 65, 67, 71, 73, 75, 87, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("1", "0"), states := [12, 31, 38, 76, 77, 79, 86, 95]
+  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("1", "0"), states := [12, 31, 38, 76, 77, 79, 86]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("0", "1"), states := [11, 13, 15, 17, 19, 32, 34, 46, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 82, 84, 85, 86]
+  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("0", "1"), states := [11, 13, 15, 17, 19, 32, 34, 46, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 82, 84, 85, 86, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("1", "0"), states := [12, 31, 37, 70, 76, 94, 95]
+  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("1", "0"), states := [12, 31, 37, 70, 76]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m", field := "mxcsr.ze", pair := some ("0", "1"), states := [11, 13, 15, 17, 19, 32, 34, 48, 50, 64, 65, 67, 72, 74, 77, 81, 82, 85, 87]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "mxcsr.ze", pair := some ("1", "0"), states := [12, 94]
+  , { vec := "ldmxcsr_m", field := "mxcsr.ze", pair := some ("1", "0"), states := [12]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "refused", pair := some ("1", "0"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+  , { vec := "ldmxcsr_m", field := "refused", pair := some ("1", "0"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 97, 98]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m", field := "rip", pair := some ("0000000000400000", "0000000000400003"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+  , { vec := "ldmxcsr_m", field := "rip", pair := some ("0000000000400000", "0000000000400003"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 97, 98]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "0000"), states := [16]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "0f00"), states := [72, 76]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "2d00"), states := [88]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "4e80"), states := [80]
     , source := d432Source, note := "D432" }
@@ -482,6 +487,8 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "0f00"), states := [77]
     , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "1f80"), states := [97]
+    , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "a9c0"), states := [81]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "aa80"), states := [37]
@@ -496,7 +503,7 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "0f00"), states := [70, 74]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [94]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [98]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "5540"), states := [38]
     , source := d432Source, note := "D432" }
@@ -512,8 +519,6 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "1100"), states := [79]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "1f80"), states := [95]
-    , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "5040"), states := [87]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "5540"), states := [19]
@@ -528,29 +533,29 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.de", pair := some ("0", "1"), states := [17, 18, 34, 36, 37, 48, 50, 51, 64, 65, 67, 68, 69, 72, 74, 76, 77, 81, 82, 83, 85]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.de", pair := some ("1", "0"), states := [38, 71, 79, 86, 87, 94, 95]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.de", pair := some ("1", "0"), states := [38, 71, 79, 86, 87]
     , source := d432Source, note := "D432" }
   , { vec := "ldmxcsr_m4", field := "mxcsr.ie", pair := some ("0", "1"), states := [17, 19, 34, 36, 38, 48, 50, 52, 64, 65, 67, 68, 70, 72, 74, 76, 80, 81, 82, 83]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ie", pair := some ("1", "0"), states := [37, 71, 95]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ie", pair := some ("1", "0"), states := [37, 71]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.oe", pair := some ("0", "1"), states := [15, 17, 18, 34, 36, 37, 48, 50, 51, 64, 65, 67, 68, 69, 70, 72, 74, 76, 77, 82, 84, 85, 86, 87]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.oe", pair := some ("0", "1"), states := [15, 17, 18, 34, 36, 37, 48, 50, 51, 64, 65, 67, 68, 69, 70, 72, 74, 76, 77, 82, 84, 85, 86, 87, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("0", "1"), states := [17, 18, 34, 37, 48, 50, 51, 64, 65, 67, 68, 71, 73, 75, 82, 87]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("0", "1"), states := [17, 18, 34, 37, 48, 50, 51, 64, 65, 67, 68, 71, 73, 75, 82, 87, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("1", "0"), states := [38, 76, 77, 79, 95]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("1", "0"), states := [38, 76, 77, 79]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 81, 82, 84, 85]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 81, 82, 84, 85, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("1", "0"), states := [37, 68, 69, 70, 76, 94, 95]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("1", "0"), states := [37, 68, 69, 70, 76]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 64, 65, 67, 69, 72, 74, 77, 80, 82, 83]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 64, 65, 67, 69, 72, 74, 77, 80, 82, 83, 88]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("1", "0"), states := [84, 86, 94]
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("1", "0"), states := [84, 86]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "refused", pair := some ("1", "0"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+  , { vec := "ldmxcsr_m4", field := "refused", pair := some ("1", "0"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 97, 98]
     , source := d432Source, note := "D432" }
-  , { vec := "ldmxcsr_m4", field := "rip", pair := some ("0000000000400000", "0000000000400004"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+  , { vec := "ldmxcsr_m4", field := "rip", pair := some ("0000000000400000", "0000000000400004"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 97, 98]
     , source := d432Source, note := "D432" }
   ]
 
@@ -757,11 +762,11 @@ def knownDivergences : List KnownDivergence :=
   -- compared, and at the DERIVED states only (D331: `compare` fails if a listed state does not diverge). The states are
   -- those whose source has a negative non-zero non-NaN lane, computed from record 55's emission of the 88 before the run
   -- (a census script kept on the seat's shelf, off this repo); no pre-state sets DAZ or FTZ, so none halts.
-  (let s32 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 82, 84, 85, 86, 87]
-   let s64x0 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 85, 86, 87]
+  (let s32 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89]
+   let s64x0 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 85, 86, 87, 89]
    let s64x10 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27,
      28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 53, 54, 55, 56, 57, 58, 59, 60, 61,
-     62, 63, 66, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 87]
+     62, 63, 66, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 87, 88, 89, 90]
    [("sqrtps_x0_x1", "xmm1", "ffc00000", "7fc00000", s32),
     ("sqrtps_x0_x0", "xmm0", "ffc00000", "7fc00000", s32),
     ("sqrtpd_x0_x1", "xmm1", "fff8000000000000", "7ff8000000000000", s64x0),
