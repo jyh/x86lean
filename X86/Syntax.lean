@@ -1884,6 +1884,12 @@ inductive VexOp where
   | vexmpsadbw256 (imm : BitVec 8) (dst src1 src : XmmReg)
   | vexphminposuw (dst src : XmmReg)
   | vexpermilpdi (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D449 (b3b) — VRCPPS / VRSQRTPS (`rsq`) `xmm1, xmm2` (VEX.128, YMM 255:128 zeroed) and `ymm1, ymm2` (VEX.256, all
+  eight lanes): each binary32 lane through `Bound.rcpLane` / `Bound.rsqrtLane`. Tier T-BOUND: the processor's value is
+  claimed only to satisfy `Bound.rcpWithin` / `Bound.rsqrtWithin`; the special cases and the frame are exact. Set AP
+  referees them (x86isa refuses every form, D445 §1). -/
+  | vexrcp (rsq : Bool) (dst src : XmmReg)
+  | vexrcp256 (rsq : Bool) (dst src : XmmReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1964,6 +1970,7 @@ def VexOp.operands : VexOp → List Operand
   | .vgather .. | .vgather256 .. => []
   | .vexrounds .. | .vexround256 .. => []
   | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => []
+  | .vexrcp .. | .vexrcp256 .. => []
   | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -2020,6 +2027,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vgather .. | .vgather256 .. => false
   | .vexrounds .. | .vexround256 .. => false
   | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
+  | .vexrcp .. | .vexrcp256 .. => false
 
 /-- V5 (D343) — `Op.mnemonic` over the nested VEX forms: V3's and V4's arms, verbatim.
 V3: every VEX.128 twin is its legacy spelling with a `v` in front. -/
@@ -2097,6 +2105,7 @@ def VexOp.mnemonic : VexOp → String
   | .vexmpsadbw .. | .vexmpsadbw256 .. => "vmpsadbw"
   | .vexphminposuw .. => "vphminposuw"
   | .vexpermilpdi .. => "vpermilpd"
+  | .vexrcp rsq .. | .vexrcp256 rsq .. => if rsq then "vrsqrtps" else "vrcpps"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
   | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
   | .vexextr ps sz .. =>
@@ -2937,6 +2946,11 @@ inductive Op where
   /-- ⭐⭐ D441 (b3) — XLATB (D7): AL := the byte at RBX + zero-extended AL (DS, base 0 in 64-bit mode); RAX 63:8 and the
   flags kept. Its address is not an `Ea` (AL is no index register), so it names no `Operand`. Set AN referees it. -/
   | xlat
+  /-- ⭐⭐ D449 (b3b) — RCPPS / RCPSS / RSQRTPS / RSQRTSS `xmm1, xmm2` (NP 0F 53 / F3 0F 53 / NP 0F 52 / F3 0F 52 /r,
+  mod = 11): each binary32 lane (`scalar`: lane 0 only, bits 127:32 of `dst` kept) through `Bound.rcpLane` /
+  `Bound.rsqrtLane` (`rsq`); YMM 255:128 kept; no flag and no MXCSR bit moves. Tier T-BOUND (D449 §2). Set AP referees
+  rcpps, rcpss and rsqrtps; RSQRTSS has no demand in the corpus, no coverage row and no silicon reading. -/
+  | vrcp (rsq scalar : Bool) (dst src : XmmReg)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
   shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
@@ -3628,6 +3642,7 @@ def opOperands : Op → List Operand
   -- D441: ROUND* at a register source names no memory.
   | .vround .. => []
   | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => []
+  | .vrcp .. => []
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
@@ -3838,6 +3853,7 @@ def Op.anyLocked : Op → Bool
   | .pcmpstrm _ _ _ ea => ea.lock
   | .vround .. => false
   | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
+  | .vrcp .. => false
   | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
@@ -4124,6 +4140,7 @@ def Op.mnemonic : Op → String
   | .phminposuw .. => "phminposuw"
   | .vblendvx k .. => k.legacyMnemonic
   | .xlat => "xlatb"
+  | .vrcp rsq scalar .. => (if rsq then "rsqrt" else "rcp") ++ (if scalar then "ss" else "ps")
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"

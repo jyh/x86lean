@@ -33047,3 +33047,84 @@ the census class: half a day. **About two and a half days**, half a day over D44
 - **Left in D449:** (b3b) the seven forms' constructors on these lanes, `Tier.bound` and the coverage rows; the census's
   T-bound class (§4 prediction 5).
 
+
+### 13. STEP (b3b): THE SEVEN FORMS IN THE MODEL, `Tier.bound`, AND THE CENSUS CLASS — PREDICTION 5 HELD EXACTLY; D449 COMPLETE
+- **The model.** `Op.vrcp (rsq scalar)` (RCPPS, RCPSS, RSQRTPS; RSQRTSS gets the same meaning and no row: no corpus demand,
+  no silicon reading), `VexOp.vexrcp rsq` (VEX.128, YMM 255:128 zeroed) and `VexOp.vexrcp256 rsq` (both halves), register
+  forms only. Each lane goes through `X86.Bound.boundLaneN` (`rcpLane` or `rsqrtLane`). `boundPacked` writes all four
+  binary32 lanes. `boundScalar` writes lane 0 and keeps bits 127:32 of the legacy destination. Both are written over
+  `Nat`, so "each lane of the result is the lane function of the SAME source lane" is a theorem `omega` closes:
+  `boundPacked_lanes` and `boundScalar_lanes`. Its premise is that a lane function returns a binary32 pattern
+  (`rcpLane_lt`, `rsqrtLane_lt` through `rcpCanon_lt`, `rsqrtCanon_lt` and `or_lt`), so no lane carries into the next.
+- **The step pins** (`Tests.AnchorsBound`, outside the generated block): `step_rcp_packed`, `step_rcp_scalar`,
+  `step_vexrcp` and `step_vexrcp256` state each constructor's write as an equation. `rcp_frame` and `vexrcp_frame` follow
+  from those equations: no flag, MXCSR bit, GPR, byte, MMX register or halt state moves, and the legacy forms keep YMM
+  255:128. `bound_rows_name_ast_mnemonics` ties `boundTable`'s five rows to the AST (VEX.256 spells the VEX.128 mnemonic).
+  `bound_rows_are_in_no_other_table` holds them out of `tableP0`, the roster, `siliconTable` and the VEX table. Both gates
+  live in this unit rather than `Tests.Coverage`, so the metered unit moves only by two `isMemDestVector` arms.
+- **`Tier.bound` ("T-bound")** and `boundTable` (X86/Coverage.lean, its own table): five rows, `rcpps` `rcpss` `rsqrtps`
+  `x,x`, `vrcpps` `vrsqrtps` `x,x · y,y`. Each note carries the limit beside the tier, as §2 asked: no processor's bits
+  are claimed, nor that two processors agree. COVERAGE.md publishes them in a section of their own, BEFORE the VEX
+  section, because the census reads every row after the VEX heading as a VEX row. README's tier sentence names the tier.
+- **The build** (jaoquin's own lock, `aae5823` + this step): the first run read `saltbuild EXIT=1`, **4** tagged errors.
+  All four were the `s.stopped = true` branch of the four step equations: `simp [step, h, …]` did not derive
+  `stopped = false` from `Live s` in this unit, so the proofs now pass `stopped_of_live h`. The rebuild read
+  `saltbuild EXIT=0`, 128 jobs, 0 tagged errors in both orders, and no warning in a touched module beyond the
+  pre-existing ones (the `VAbsW.w` shadowing and Main's unused variables). COVERAGE.md was regenerated with that build's
+  binary: +12 lines (the section and its five rows); the main table is unchanged at 244 rows.
+- **The axiom receipt, as a triple:** (1) the build line, `X86.Bound` + `Tests.AnchorsBound`, `saltbuild EXIT=0`, 21 jobs,
+  0 tagged; (2) the audit importing both, `saltbuild EXIT=0`, 0 tagged. In it, `or_lt`, `rcpCanon_lt`, `rcpLane_lt` and
+  all six step and frame theorems are on [propext, Quot.sound]. `rsqrtCanon_lt`, `rsqrtLane_lt`, `boundLaneN_lt`,
+  `boundPacked_lanes` and `boundScalar_lanes` are on [propext, Classical.choice, Quot.sound]. The mnemonic gate is on
+  [propext], and the disjointness gate uses no axiom. (3) The imported control in the same log: `Lean.reduceBool`
+  printing `Lean.trustCompiler`.
+- **Red, each at its own theorem** (jaoquin, each `saltbuild EXIT=1` with exactly 1 tagged error):
+  - lane 1 reading source lane 2: `boundPacked_lanes`' `omega` (X86/Bound.lean:523);
+  - an RCP NaN lane setting bit 32: `rcpLane_lt` (:466);
+  - VRCPPS at VEX.128 keeping YMM 255:128: `step_vexrcp` (Tests/AnchorsBound.lean:490);
+  - RCPSS taking its upper lanes from the source: `step_rcp_scalar` (:485).
+- **The census class** (`scripts/demand_census.py`):
+  - `Model.bound` is read from `boundTable` and cross-checked against COVERAGE.md's section. A T-bound mnemonic that is
+    a row of any other table is refused.
+  - The rows leave the differential set as the silicon rows do. `_decide` files them as class `"bound"` in the three
+    buckets the table names (legacy xmm, VEX.128, VEX.256), before the scope ruling. An AVX-512 spelling keeps its
+    bucket's ruling.
+  - The report prints a labelled T-bound line per column and in the assembly pool, never summed into covered, silicon
+    or VEX. The JSON carries `bound`, `bound_pct` and `bound_all`.
+  - The no-pooling referee subtracts `boundTable`, read FRESH from the tree.
+  - Selftest: the `vrcpps` "unmapped" fixture is now `vdpps` (the fourth such move); six class arms, two reader arms,
+    and the conservation arm now has four parts. **287 arms PASS; `--check` CLEAN** (757 mnemonics, sha
+    `cde97021b45450c5`, rules `0d988c29af7bb2bb`).
+- **§4 prediction 5 HELD EXACTLY.** T-bound **151** = glibc 45 (rcpps 13 · rsqrtps 9 · vrcpps 13 · vrsqrtps 10) ·
+  dav1d 92 (rcpps 48 · vrcpps 44) · ffmpeg 6 (rsqrtps 4 · rcpss 2) · x264 8 (rcpps 2 · vrcpps 6). Total, covered, silicon
+  and VEX moved by +0 in every column. **The re-rank: 64,793 → 64,642 = 1,550 + 63,092.** The rank rule (D423 §0)
+  subtracts `bound_all` beside `silicon_all` and `vex_all`. Its control at `aae5823`'s JSON still reads 64,793.
+- ⭐ **Red backwards, and why the class is not bookkeeping.** The committed census code, run against this tree, files
+  legacy `rcpps`, `rcpss` and `rsqrtps` as `(True, "mapped")`, i.e. **78 instructions credited as DIFFERENTIALLY
+  COVERED**, and files the VEX forms out of scope. Its selftest reds at the `vrcpps` fixture. The cause: every
+  COVERAGE.md row before the VEX heading is a model name. D337's no-pooling referee (names − silicon) would have credited
+  the same 78, so the check built to catch pooling could not have seen it: the referee shared the subject's blind spot.
+  The referee is now taught the class from the tree, not from the model.
+- **Gates:** preflight's 15 static gates; every ci.yml check command (206 in the main pass, 9 more after it); and
+  `mk_bound_rows.py --anchors --check-anchors` (the generated block byte-identical). `kernel_cost.py --selftest` was
+  stopped by its own seat: it profiles Lean files one by one through yukon's shared lock and tests nothing this step
+  touches. It is CI's, UNMEASURED here.
+- **The sibling sweep of `siliconTable`'s consumers:**
+  - `claimed_forms.py` and `p2_roster.py` never meet the five mnemonics, because K's roster has none of them.
+  - `census_redprobe.py` read **ANCHOR MISSING** on three of its mutations, because this step's census edits moved the
+    lines they anchor on. That would have reddened CI's redprobe. They are re-anchored.
+  - Four new mutations cover the class: dropped from `_decide`, pooled into covered, left in the differential set, and
+    the no-pooling referee not taught it. The probe reads **PASS: the control and all 51 mutations caught**.
+- **Scrub's prose-Lean gate** reddened this commit's first push (run 47046268922). README's tier sentence, which carries
+  a non-author read record (o88-2026-10-26-007), had been edited. The sentence is restored byte for byte, and the tier
+  is a bullet of its own that makes no proof claim (`check_prose_lean` 0 findings). The fix was made by AMENDING the
+  commit, as the law asks, so the push replacing the first `98c3210` was a declared force-push.
+- **Declined from the bank's plan, with its reason:** a `primitive_census.py` path for set AP. That census's silicon column
+  reads `siliconTable` alone. Its subject is public scalar primitives, which contain no T-bound form, and it is not
+  regenerated in CI (PRIMITIVE-CENSUS.md, 11-04). A path there would read zero forms.
+- **K1:** `X86.Bound` (grown), `Tests.AnchorsBound` (grown), and the X86.Syntax and X86.Semantics deltas join row 149's K1
+  on katmai.
+- **Price, against §5:** the constructors, the pins, the tier, the table and the census class took one working session
+  (40 minutes of wall time by `date`, boot 21:16 to this note 21:56 PST, the builds on jaoquin), inside §5's half day. **D449 is COMPLETE**: the tier is stated
+  (§2), proved for every normal source (§7, §8), refereed on three processors (§10, §11), tied to its referee (§12), in
+  the model, and counted on its own line (§13).

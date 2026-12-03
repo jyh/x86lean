@@ -86,6 +86,11 @@ declaration in CI.
   and drawn from the oracle), and a decode-trust column. The table is checked
   against the AST by [`Tests/Coverage.lean`](Tests/Coverage.lean), and the tiers'
   behavioural theorems are in [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean).
+- **A bounded tier.** Five vendor-approximate mnemonics (`rcpps`, `rcpss`,
+  `rsqrtps`, `vrcpps`, `vrsqrtps`) are `T-bound` (D449): the SDM bounds their
+  result and does not define it, so two vendors return different bits, and a
+  processor's value is claimed only to lie inside the bound. They have a section
+  of their own in `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** Every form is run against ACL2 x86isa on 133406 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by

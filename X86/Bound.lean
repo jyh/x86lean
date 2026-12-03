@@ -391,4 +391,146 @@ theorem rsqrtCanon_within (x : Nat) (h1 : 1 ≤ bexp x) (h2 : bexp x ≤ 254) :
       generalize h * h * mant x = P at hA hA' ⊢
       omega
 
+/-! ## The lanes in a register (D449 (b3b))
+
+The seven forms' step arms (`Op.vrcp`, `VexOp.vexrcp`, `VexOp.vexrcp256`) write `boundPacked` (every binary32 lane of the
+source through the lane function) or `boundScalar` (lane 0 only, bits 127:32 kept). Both are written over `Nat` so that
+"each lane of the result is the lane function of the source's lane" is a theorem `omega` closes (`boundPacked_lanes`,
+`boundScalar_lanes`), given that a lane function returns a binary32 pattern (`rcpLane_lt`, `rsqrtLane_lt`). -/
+
+/-- One binary32 lane of RCP* (`false`) or RSQRT* (`true`). -/
+def boundLaneN : Bool → Nat → Nat
+  | false, x => rcpLane x
+  | true, x => rsqrtLane x
+
+theorem or_lt (x : Nat) (hx : x < 4294967296) : x ||| 4194304 < 4294967296 := by
+  have h32 : (4294967296 : Nat) = 2 ^ 32 := by decide
+  rw [h32] at hx ⊢
+  exact Nat.or_lt_two_pow hx (by decide)
+
+theorem rcpCanon_lt (x : Nat) (hx : x < 4294967296) : rcpCanon x < 4294967296 := by
+  have hsb : sgn x ≤ 1 := by simp only [sgn]; omega
+  have hF : frac x < 8388608 := by simp only [frac]; omega
+  have hmant : mant x = 8388608 + frac x := rfl
+  by_cases hf0 : frac x = 0
+  · by_cases hE3 : bexp x ≤ 253
+    · have hc : rcpCanon x = sgn x * 2147483648 + (254 - bexp x) * 8388608 := by
+        unfold rcpCanon; rw [if_pos hf0, if_pos hE3]
+      rw [hc]; omega
+    · have hc : rcpCanon x = sgn x * 2147483648 := by
+        unfold rcpCanon; rw [if_pos hf0, if_neg hE3]
+      rw [hc]; omega
+  · by_cases hE : bexp x ≤ 252
+    · have hc : rcpCanon x
+          = sgn x * 2147483648 + (253 - bexp x) * 8388608 + (140737488355328 / mant x - 8388608) := by
+        unfold rcpCanon; rw [if_neg hf0, if_pos hE]
+      have hq := (quot_bounds (mant x) (by omega) (by omega)).2.1
+      rw [hc]
+      generalize 140737488355328 / mant x = q at hq ⊢
+      omega
+    · have hc : rcpCanon x = sgn x * 2147483648 := by
+        unfold rcpCanon; rw [if_neg hf0, if_neg hE]
+      rw [hc]; omega
+
+theorem rsqrtCanon_lt (x : Nat) : rsqrtCanon x < 4294967296 := by
+  have hF : frac x < 8388608 := by simp only [frac]; omega
+  have hmant : mant x = 8388608 + frac x := rfl
+  have hMb : 8388608 ≤ rsqrtM2 x ∧ rsqrtM2 x < 33554432 := by
+    unfold rsqrtM2; split <;> omega
+  obtain ⟨_, hq2, _, _⟩ := rsqrt_core (rsqrtM2 x) hMb.1 hMb.2
+  have hQ : rsqrtQ0 x = Nat.sqrt (4722366482869645213696 / rsqrtM2 x) := rfl
+  rw [← hQ] at hq2
+  by_cases hsh : rsqrtQ0 x < 16777216
+  · have hc : rsqrtCanon x = (189 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x - 8388608) := by
+      unfold rsqrtCanon; rw [if_pos hsh]
+    rw [hc]
+    generalize rsqrtQ0 x = q at hsh ⊢
+    omega
+  · have hc : rsqrtCanon x = (190 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x / 2 - 8388608) := by
+      unfold rsqrtCanon; rw [if_neg hsh]
+    rw [hc]
+    generalize rsqrtQ0 x = q at hq2 ⊢
+    omega
+
+/-- The RCP lane returns a binary32 pattern. -/
+theorem rcpLane_lt (x : Nat) (hx : x < 4294967296) : rcpLane x < 4294967296 := by
+  have hsb : sgn x ≤ 1 := by simp only [sgn]; omega
+  unfold rcpLane
+  by_cases h0 : bexp x = 0
+  · rw [if_pos h0]; omega
+  · rw [if_neg h0]
+    by_cases h255 : bexp x = 255
+    · rw [if_pos h255]
+      by_cases hf : frac x = 0
+      · rw [if_pos hf]; omega
+      · rw [if_neg hf]; exact or_lt x hx
+    · rw [if_neg h255]; exact rcpCanon_lt x hx
+
+/-- The RSQRT lane returns a binary32 pattern. -/
+theorem rsqrtLane_lt (x : Nat) (hx : x < 4294967296) : rsqrtLane x < 4294967296 := by
+  have hsb : sgn x ≤ 1 := by simp only [sgn]; omega
+  unfold rsqrtLane
+  by_cases h0 : bexp x = 0
+  · rw [if_pos h0]; omega
+  · rw [if_neg h0]
+    by_cases h255 : bexp x = 255
+    · rw [if_pos h255]
+      by_cases hf : frac x = 0
+      · rw [if_pos hf]
+        by_cases hs : sgn x = 0
+        · rw [if_pos hs]; omega
+        · rw [if_neg hs]; omega
+      · rw [if_neg hf]; exact or_lt x hx
+    · rw [if_neg h255]
+      by_cases hs : sgn x = 1
+      · rw [if_pos hs]; omega
+      · rw [if_neg hs]; exact rsqrtCanon_lt x
+
+theorem boundLaneN_lt (rsq : Bool) (x : Nat) (hx : x < 4294967296) : boundLaneN rsq x < 4294967296 := by
+  cases rsq
+  · exact rcpLane_lt x hx
+  · exact rsqrtLane_lt x hx
+
+/-- RCPPS / RSQRTPS (and their VEX forms, per 128-bit half): each of the four binary32 lanes through the lane function. -/
+def boundPacked (rsq : Bool) (x : BitVec 128) : BitVec 128 :=
+  BitVec.ofNat 128 (boundLaneN rsq (x.toNat % 4294967296)
+    + 4294967296 * boundLaneN rsq (x.toNat / 4294967296 % 4294967296)
+    + 18446744073709551616 * boundLaneN rsq (x.toNat / 18446744073709551616 % 4294967296)
+    + 79228162514264337593543950336 * boundLaneN rsq (x.toNat / 79228162514264337593543950336 % 4294967296))
+
+/-- RCPSS / RSQRTSS: lane 0 through the lane function, bits 127:32 from `up` (the legacy destination). -/
+def boundScalar (rsq : Bool) (up src : BitVec 128) : BitVec 128 :=
+  BitVec.ofNat 128 (up.toNat / 4294967296 * 4294967296 + boundLaneN rsq (src.toNat % 4294967296))
+
+/-- ⭐ D449 (b3b): each lane of `boundPacked` is the lane function of the source's lane, no lane carrying into the next. -/
+theorem boundPacked_lanes (rsq : Bool) (x : BitVec 128) :
+    (boundPacked rsq x).toNat % 4294967296 = boundLaneN rsq (x.toNat % 4294967296)
+    ∧ (boundPacked rsq x).toNat / 4294967296 % 4294967296
+        = boundLaneN rsq (x.toNat / 4294967296 % 4294967296)
+    ∧ (boundPacked rsq x).toNat / 18446744073709551616 % 4294967296
+        = boundLaneN rsq (x.toNat / 18446744073709551616 % 4294967296)
+    ∧ (boundPacked rsq x).toNat / 79228162514264337593543950336
+        = boundLaneN rsq (x.toNat / 79228162514264337593543950336 % 4294967296) := by
+  have h0 := boundLaneN_lt rsq (x.toNat % 4294967296) (Nat.mod_lt _ (by decide))
+  have h1 := boundLaneN_lt rsq (x.toNat / 4294967296 % 4294967296) (Nat.mod_lt _ (by decide))
+  have h2 := boundLaneN_lt rsq (x.toNat / 18446744073709551616 % 4294967296) (Nat.mod_lt _ (by decide))
+  have h3 := boundLaneN_lt rsq (x.toNat / 79228162514264337593543950336 % 4294967296) (Nat.mod_lt _ (by decide))
+  simp only [boundPacked, BitVec.toNat_ofNat, Nat.reducePow]
+  generalize boundLaneN rsq (x.toNat % 4294967296) = a at h0 ⊢
+  generalize boundLaneN rsq (x.toNat / 4294967296 % 4294967296) = b at h1 ⊢
+  generalize boundLaneN rsq (x.toNat / 18446744073709551616 % 4294967296) = c at h2 ⊢
+  generalize boundLaneN rsq (x.toNat / 79228162514264337593543950336 % 4294967296) = d at h3 ⊢
+  omega
+
+/-- ⭐ D449 (b3b): `boundScalar`'s lane 0 is the lane function of the source's lane 0, and bits 127:32 are `up`'s. -/
+theorem boundScalar_lanes (rsq : Bool) (up src : BitVec 128) :
+    (boundScalar rsq up src).toNat % 4294967296 = boundLaneN rsq (src.toNat % 4294967296)
+    ∧ (boundScalar rsq up src).toNat / 4294967296 = up.toNat / 4294967296 := by
+  have h0 := boundLaneN_lt rsq (src.toNat % 4294967296) (Nat.mod_lt _ (by decide))
+  have hu := up.isLt
+  simp only [boundScalar, BitVec.toNat_ofNat, Nat.reducePow] at hu ⊢
+  generalize boundLaneN rsq (src.toNat % 4294967296) = a at h0 ⊢
+  generalize up.toNat = u at hu ⊢
+  omega
+
 end X86.Bound

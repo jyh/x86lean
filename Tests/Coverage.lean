@@ -1518,6 +1518,8 @@ def isMemDestVector (v : Vec) : Bool :=
       -- ⭐ D441, in the same commit as the constructors: ROUND* writes a register.
       | .vexrounds .. | .vexround256 .. => false
       | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
+      -- ⭐ D449, in the same commit as the constructors: RCP*/RSQRT* write a register.
+      | .vexrcp .. | .vexrcp256 .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1642,6 +1644,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- ⭐ D441, in the same commit as the constructor: ROUND* writes a register.
     | .vround .. => false
     | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
+    -- ⭐ D449, in the same commit as the constructor: RCP*/RSQRT* write a register.
+    | .vrcp .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

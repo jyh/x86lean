@@ -37,6 +37,7 @@ each case.
 -/
 import X86.Flags
 import X86.Vex
+import X86.Bound
 
 namespace X86
 
@@ -1830,6 +1831,11 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
                     (mpsadbwLane (imm.toNat / 8 % 8) (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
   | .vexphminposuw dst src => (s.setXmmVex128 dst (phminposuwRule (s.getXmm src))).setRip nr
   | .vexpermilpdi imm dst src => (s.setXmmVex128 dst (permilpdImm imm (s.getXmm src))).setRip nr
+  -- ⭐⭐ D449 (b3b) — VRCPPS / VRSQRTPS, T-BOUND: every binary32 lane through the lane function (`Bound.boundPacked`);
+  -- VEX.128 zeroes YMM 255:128, VEX.256 computes both halves. No flag and no MXCSR bit moves.
+  | .vexrcp rsq dst src => (s.setXmmVex128 dst (Bound.boundPacked rsq (s.getXmm src))).setRip nr
+  | .vexrcp256 rsq dst src =>
+      (s.setYmm dst (Bound.boundPacked rsq (s.getXmm src)) (Bound.boundPacked rsq (s.getYmmHi src))).setRip nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
@@ -2803,6 +2809,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .phminposuw dst src => (s.setXmm dst (phminposuwRule (s.getXmm src))).setRip nr
   | .vblendvx k dst src => (s.setXmm dst (vblendvApply k (s.getXmm dst) (s.getXmm src) (s.getXmm .x0))).setRip nr
   | .xlat => (s.setReg .b .rax (s.readMem .b (s.getReg .q .rbx + (s.getReg .q .rax &&& 0xff)))).setRip nr
+  -- ⭐⭐ D449 (b3b) — RCPPS / RCPSS / RSQRTPS (/ RSQRTSS), T-BOUND: the lanes through `Bound.boundPacked` (or lane 0 through
+  -- `Bound.boundScalar`, bits 127:32 of the destination kept); `setXmm` keeps YMM 255:128. No flag and no MXCSR bit moves.
+  | .vrcp rsq scalar dst src =>
+      (s.setXmm dst (if scalar then Bound.boundScalar rsq (s.getXmm dst) (s.getXmm src)
+                     else Bound.boundPacked rsq (s.getXmm src))).setRip nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs

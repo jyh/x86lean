@@ -7060,8 +7060,21 @@ Each mnemonic below has at least one differentially tested vector whose form `Op
 `lock` prefix on that form is legal and the model executes it. `scripts/demand_census.py` reads this line to \
 credit LOCK-prefixed instructions; a mnemonic not listed stays in its residue.\n\n\
 Lockable: " ++ String.intercalate " " (lockMns.map (fun m => "`" ++ m ++ "`")) ++ "\n"
+      -- ⭐⭐ D449: the T-BOUND rows, a section of their own BEFORE the VEX one (the census reads every row after the VEX
+      -- heading as a VEX row) and after the processor sections (each of which its reader ends at the next heading). The
+      -- title is a CONTRACT with scripts/demand_census.py's BOUND_SECTION.
+      let bound := "\n## Implemented to a BOUND, refereed by a processor (T-bound, D449)\n\n" ++
+        toString boundTable.length ++ " mnemonics whose result the SDM BOUNDS and does not define (relative error at most \
+1.5 · 2^-12), so two vendors give two tables, NOT counted in the roster figure above nor in any exact figure. The model \
+writes a canonical value (`X86/Bound.lean`) and claims of a processor only that its value satisfies the bound; the special \
+cases and the frame are exact. Both are checked on the CI runners by hwprobe/bound_probe.c, refereed by \
+`hwprobe/mk_bound_rows.py --check` (a Python mirror of `X86.Bound`'s predicates, tied to the Lean definitions by \
+`Tests/AnchorsBound.lean`), and the canonical value of every normal source is proved inside the bound \
+(`Bound.rcpCanon_within`, `Bound.rsqrtCanon_within`). ⚠️ A program that depends on an estimate's last bits is not \
+determined by this model.\n\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
-        ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
+        ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

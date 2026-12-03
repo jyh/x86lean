@@ -108,7 +108,7 @@ class Model(frozenset):
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
-                mmx_split=None, mmx_shift_count=()):
+                mmx_split=None, mmx_shift_count=(), bound=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -136,7 +136,12 @@ class Model(frozenset):
         # Derived from `mmx & silicon` unless given: the D337 reference has no silicon and passes them read fresh.
         twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil_all) | mo) if mmx_twins is None
                  else frozenset(mmx_twins))
-        self = super().__new__(cls, (frozenset(names) - sil - mo) | twins)
+        # ⭐ D449: the T-BOUND rows (COVERAGE.md's T-bound section, `boundTable`) are implemented and refereed by a processor
+        # to a BOUND, not exactly: they leave the differential set as the silicon rows do, and are credited on their own
+        # labelled line (`_decide`'s "bound" class), never in (a), (b) or the VEX line.
+        bnd = frozenset(bound)
+        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)
+        self.bound = bnd
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -279,6 +284,11 @@ def silicon_of(model):
     return getattr(model, "silicon", frozenset())
 
 
+def bound_of(model):
+    """⭐ D449: the T-bound mnemonics, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "bound", frozenset())
+
+
 def silicon256_of(model):
     """⭐ D345: the silicon rows modelled at VEX.256, or nothing for a plain set."""
     return getattr(model, "silicon256", frozenset())
@@ -327,6 +337,42 @@ def silicon256_mnemonics():
 
 
 SILICON_SECTION = "## Implemented, refereed by a processor, NOT differentially tested"
+# ⭐ D449: the T-bound section's title, a CONTRACT with Main.lean's `bound` string; its rows are `boundTable`'s.
+BOUND_SECTION = "## Implemented to a BOUND, refereed by a processor (T-bound, D449)"
+BOUND_LABEL = ("implemented to a BOUND (T-bound, D449: the SDM bounds the result and does not define it; set AP's "
+               "processors referee the bound, the special cases and the frame) — a processor's bits are NOT claimed")
+# ⭐ D449: the buckets a T-bound row is credited in (legacy xmm, VEX.128, VEX.256). Any other spelling of its mnemonic (an
+# AVX-512 `%zmm` one) keeps its bucket's ruling.
+BOUND_EXT = frozenset({"SSE-legacy (xmm)", "VEX-128 (v… xmm)", "AVX2/AVX (ymm)"})
+
+
+def bound_mnemonics():
+    """⭐ D449: the `mnemonic := "…"` strings of `def boundTable` (X86/Coverage.lean), by `silicon_mnemonics`' rule (the
+    definition runs to its first blank line). Absent or empty REFUSES: the T-bound class is read, never assumed empty."""
+    src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
+    m = re.search(r'^def boundTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
+    if not m or not m.group(0).rstrip().endswith("]"):
+        print("⛔ D449: `def boundTable` not found in X86/Coverage.lean")
+        sys.exit(2)
+    mn = re.findall(r'mnemonic := "([^"]+)"', m.group(0))
+    if not mn:
+        print("⛔ D449: `boundTable` has no rows — refusing, not reading zero")
+        sys.exit(2)
+    return frozenset(mn)
+
+
+def bound_section_rows(text):
+    """⭐ D449: the mnemonics of COVERAGE.md's T-bound section (to the next heading); absent reads as the empty set, a
+    section with no rows REFUSES."""
+    j = text.find(BOUND_SECTION)
+    if j < 0:
+        return set()
+    nxt = text.find("\n## ", j + 1)
+    out = set(re.findall(COVROW, text[j:nxt if nxt >= 0 else len(text)], re.M))
+    if not out:
+        print("⛔ D449: docs/COVERAGE.md has the T-bound section and no rows in it — refusing, not reading zero")
+        sys.exit(2)
+    return out
 
 def lockable_mnemonics(text=None):
     """⭐ D367: the `Lockable:` line of the GENERATED COVERAGE.md (derived from `Op.lockable` over the vectors).
@@ -391,8 +437,22 @@ def model_mnemonics():
         print(f"⛔ D407/D411: {sorted(_bad)} are in the processor-refereed MMX section AND have an MMX row elsewhere: two "
               "referees for one (mnemonic, %mm) pair. Refusing.")
         sys.exit(2)
+    # ⭐ D449: the T-bound section must be exactly `boundTable`, and no T-bound mnemonic may be a row of any other referee.
+    bnd = bound_mnemonics()
+    bsect = bound_section_rows(text)
+    if bsect != set(bnd) or not bnd <= set(ms):
+        print("⛔ D449: docs/COVERAGE.md's T-bound section and `boundTable` disagree — only in COVERAGE.md: "
+              f"{sorted(bsect - bnd)}; only in boundTable: {sorted(set(bnd) - bsect)}. Regenerate COVERAGE.md.")
+        sys.exit(2)
+    _j = text.find(BOUND_SECTION)
+    _k = text.find("\n## ", _j + 1)
+    _rest = re.findall(COVROW, text[:_j] + text[_k:], re.M)
+    _dup = bnd & (set(_rest) | set(sil) | set(vex))
+    if _dup:
+        print(f"⛔ D449: {sorted(_dup)} are T-bound rows AND rows of another table: two referees for one form. Refusing.")
+        sys.exit(2)
     return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
-                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text))
+                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd)
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -1493,6 +1553,10 @@ def _decide(m, ext, model):
     # differentially); the bucket's own ruling stays False, so every other locked form is still refused.
     if ext == LOCK_BUCKET and r in lockable_of(model) and r in model:
         return r, True, "mapped"
+    # ⭐ D449: a T-bound row is its own class in each bucket its table names (legacy xmm, VEX.128, VEX.256), before the
+    # scope ruling: credited on its own labelled line, never in (a), the silicon line (b) or the VEX line.
+    if ext in BOUND_EXT and r in bound_of(model):
+        return r, False, "bound"
     if not form_in_scope(ext):
         # ⭐ D342 (a): a VEX.128 instruction is outside (a)'s scope (the model's VEX forms are not in the
         # published figures), but one whose mnemonic is a VEX-table row or a siliconTable row is credited
@@ -1870,7 +1934,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     # ⭐ D342 (a): the VEX table's line, carved out the same way and never added to (a)
     vex_set = vex_of(model)
     vexn = sum(k for r, k in mapped.items() if r in vex_set and r not in sil_set)
-    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn
+    # ⭐ D449: the T-bound line, carved out the same way and never added to any exact figure
+    bnd_set = bound_of(model)
+    boundn = sum(k for r, k in mapped.items() if r in bnd_set)
+    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn
     unk     = sum(unmapped.values())
     oos     = sum(outscope.values())
     # ⭐ STATUS 7c: the operand-shape split of each credited figure, or nothing when no tally was kept
@@ -1901,6 +1968,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"mnemonic is a VEX-table row, credited by mnemonic within the bucket (memory forms included, "
                  f"modelled or not: the 'of which' figure is the modelled part, D352); counted as NOT covered above, printed beside it and "
                  f"never summed into it (D342, D344).\n")
+    if bnd_set:
+        fh.write(f"- ⚙ **Implemented to a BOUND (T-bound, D449): {boundn:,} ({100.0*boundn/tot:.2f}%)** — legacy, VEX.128 and "
+                 f"VEX.256 instructions whose mnemonic is a `boundTable` row ({BOUND_LABEL}); counted as NOT covered above, "
+                 f"printed beside it and never summed into it or into the silicon or VEX line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
                  "mnemonic is credited within its bucket WHATEVER its operand form, so a memory-form count beside a "
@@ -1937,6 +2008,7 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
         # table showed `vpaddd` 4,078 (ymm 2,975 + zmm 1,103, all unmapped) under that label.
         yes = ("—" if m.endswith("*(unmapped)*")
                else "✅" if plain in model else "⚙ silicon only" if plain in sil_set
+               else "⚙ T-bound only" if plain in bnd_set
                else "⚙ VEX table only" if plain in vex_set else "—")
         fh.write(f"| {i} | `{plain}` | {k:,} | {100.0*k/tot:.2f}% | {yes} |\n")
     fh.write(f"\n**The ranked list of mnemonics the model does NOT cover** "
@@ -1952,6 +2024,7 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
         miss[m] += k
     for i, (m, k) in enumerate(miss.most_common(25), 1):
         ref = ("⚙ silicon (hwprobe), implemented" if (m in sil_set or mm_twin(m) in sil_set)
+               else "⚙ T-bound (hwprobe, to a bound, D449), implemented" if m in bnd_set
                else "⚙ VEX table (differential, D341), implemented" if m in vex_set else "—")
         fh.write(f"| {i} | `{m}` | {k:,} | {100.0*k/tot:.2f}% | {ref} |\n")
     att = attribution(name, counts, model, fns or {}, n, n_sym, fh)
@@ -1965,6 +2038,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                 silicon_all={r: k for r, k in mapped.items() if r in sil_set},
                 vex=vexn, vex_pct=100.0*vexn/tot,
                 vex_all={r: k for r, k in mapped.items() if r in vex_set and r not in sil_set},
+                bound=boundn, bound_pct=100.0*boundn/tot,
+                bound_all={r: k for r, k in mapped.items() if r in bnd_set},
                 miss=miss.most_common(40), miss_all=dict(miss),
                 attribution=att, ext=ext, ext_covered=ext_covered,
                 miss_by_ext=miss_by_ext,
@@ -2000,7 +2075,9 @@ def differential_reference(model):
     _split = mmx_split_rows(cov) - _si
     # ⭐ D416: and the MMX shifts modelled at both count shapes, read fresh by the model's own reader: a referee without them
     # would read every credited count-form shift as pooled.
-    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),
+    # ⭐ D449: and the T-bound rows, read FRESH from `boundTable` (never the model's own set): they are no differential form, so
+    # a referee that kept them would credit them in (a) and read the model's correct figure as pooled (D409 (A)'s shape).
+    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),
                  mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split,
                  mmx_shift_count=mmx_shift_count_rows(cov))
 
@@ -2234,6 +2311,14 @@ def selftest():
     arm(_pc == _sil, f"siliconTable read here ({len(_sil)}) == primitive_census's reader", "reader")
     arm({"mulx", "pmaddwd", "andn"} <= _sil and not ({"paddd", "adcx", "mov"} & _sil),
         "siliconTable holds mulx/pmaddwd/andn and no differential row (paddd, adcx, mov)", "content")
+    # ⭐ D449: the T-bound class, read from `boundTable` and COVERAGE.md's section alike, is in no other set of the model and
+    # not in the no-pooling referee's differential set.
+    _bnd = bound_mnemonics()
+    _cov_t = open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()
+    arm(_bnd == frozenset({"rcpps", "rcpss", "rsqrtps", "vrcpps", "vrsqrtps"}) and bound_section_rows(_cov_t) == set(_bnd)
+        and bound_of(_M) == _bnd, f"boundTable read ({len(_bnd)}) == COVERAGE.md's T-bound section == the model's", "bound-reader")
+    arm(not (_bnd & _M) and not (_bnd & _sil) and not (_bnd & vex_of(_M)) and not (_bnd & differential_reference(_M)),
+        "no T-bound mnemonic is differential, silicon, VEX, or in the no-pooling referee's set", "bound-disjoint")
     _tw = mmx_twins_of(_M)
     # ⭐ D407: the silicon set is siliconTable PLUS the processor-refereed MMX section (pshufw has no siliconTable row), and
     # no twin is named for a mnemonic in that section.
@@ -2245,11 +2330,13 @@ def selftest():
     _sl = _sil | (_msi - _spl) | _spn
     # ⭐ D409 (A): an MMX-ONLY mnemonic is implemented, is neither a bare differential name nor silicon, and is a twin by name.
     _mo = frozenset(getattr(_M, "mmx_only", frozenset()))
-    arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and (set(_M) - _tw) | (_sl - _spn) | _mo == set(_M.names)
+    # ⭐ D449: and the T-bound rows, a fourth part of the implemented set, disjoint from the other three.
+    arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and not (_bnd & (_sl | _mo))
+        and (set(_M) - _tw) | (_sl - _spn) | _mo | _bnd == set(_M.names)
         and _spl <= set(_M) and _tw == {mm_twin(m) for m in ((mmx_of(_M) & _sil) - _msi) | _mo},
         f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
-        f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section, {len(_spl)} split as mm:<m>, D411); "
-        f"{len(_M.names)} implemented, disjoint", "model-split")
+        f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section, {len(_spl)} split as mm:<m>, D411) + "
+        f"{len(_bnd)} T-bound (D449); {len(_M.names)} implemented, disjoint", "model-split")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),
@@ -2280,10 +2367,17 @@ def selftest():
                          ("vaesenc", "VEX-128 (v… xmm)", (False, "silicon-vex")),
                          # ⚠️ D345 moved `vmulps` from this arm's "unmapped" example into the silicon class; the
                          # unmapped example was `vdivps` until D437 gave it a siliconTable row (this arm reddened, the
-                         # third time a fixture named by "no table names it" did); it is now `vrcpps`, vendor-
-                         # approximate and priced apart (D437 §0), which no table names
+                         # third time a fixture named by "no table names it" did); it was `vrcpps` until D449 gave it a
+                         # boundTable row (the fourth time); it is now `vdpps`, an FP dot product no table names
                          ("vmulps",  "VEX-128 (v… xmm)", (False, "silicon-vex")),
-                         ("vrcpps",  "VEX-128 (v… xmm)", (False, "unmapped")),
+                         ("vdpps",   "VEX-128 (v… xmm)", (False, "unmapped")),
+                         # ⭐ D449: a boundTable row is the T-bound class in each bucket its table names (legacy xmm,
+                         # VEX.128, VEX.256), and an AVX-512 spelling of it keeps that bucket's ruling
+                         ("rcpps",   "SSE-legacy (xmm)", (False, "bound")),
+                         ("rcpss",   "SSE-legacy (xmm)", (False, "bound")),
+                         ("vrcpps",  "VEX-128 (v… xmm)", (False, "bound")),
+                         ("vrsqrtps", "AVX2/AVX (ymm)",  (False, "bound")),
+                         ("vrcpps",  "AVX-512 (zmm/k)",  (False, "outscope")),
                          # ⭐ D437: a siliconTable row in `AVX (state)` (VZEROALL, VEX.256 and operand-less) is the
                          # silicon class there, as D369 made the VEX-table row `vzeroupper` the VEX class
                          ("vzeroall", "AVX (state)",     (False, "silicon-vex")),
@@ -3441,6 +3535,7 @@ def main():
                 cov = sum(results[g]["covered"] for g in cols if g in results)
                 sil_n = sum(results[g]["silicon"] for g in cols if g in results)
                 vex_n = sum(results[g].get("vex", 0) for g in cols if g in results)
+                bnd_n = sum(results[g].get("bound", 0) for g in cols if g in results)
                 fh.write(f"\n### The assembly class, pooled\n\n")
                 fh.write(f"- **{tot:,} instructions**, covered by the model "
                          f"(differentially tested mnemonics) "
@@ -3452,6 +3547,9 @@ def main():
                 if vex_of(model):
                     fh.write(f"- ⚙ **{VEX_LABEL}: {vex_n:,} ({100.0*vex_n/tot:.2f}%)** — inside the "
                              f"not-covered figure below, never added to the line above (D342).\n")
+                if bound_of(model):
+                    fh.write(f"- ⚙ **Implemented to a BOUND (T-bound, D449): {bnd_n:,} ({100.0*bnd_n/tot:.2f}%)** — inside the "
+                             f"not-covered figure below, never added to the line above or to the silicon or VEX line.\n")
                 fh.write(f"- ⛔ Pooled ACROSS the codec columns and never with "
                          f"compiler output: the two are different demands, which "
                          f"is why this class exists.\n\n")

@@ -17,6 +17,9 @@
   "vex": 0,
   "vex_pct": 0.0,
   "vex_all": {},
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "cpuid",
@@ -190,6 +193,9 @@
    "vpaddq": 13,
    "vpcmpeqb": 2
   },
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "fstp",
@@ -909,6 +915,14 @@
    "vpaddd": 45,
    "vpaddq": 23
   },
+  "bound": 45,
+  "bound_pct": 0.007455836594571488,
+  "bound_all": {
+   "rsqrtps": 9,
+   "rcpps": 13,
+   "vrsqrtps": 10,
+   "vrcpps": 13
+  },
   "miss": [
    [
     "fldt",
@@ -1175,6 +1189,8 @@
    "vinsertf128": 190,
    "vmovupd": 357,
    "vmovups": 2321,
+   "rsqrtps": 9,
+   "rcpps": 13,
    "pmuludq": 39,
    "roundpd": 4,
    "pextrd": 6,
@@ -1183,6 +1199,7 @@
    "vminpd": 10,
    "vcmpnge_uqpd": 1,
    "vcmpnlt_uqpd": 4,
+   "vrsqrtps": 10,
    "vcvtps2pd": 22,
    "vaddpd": 88,
    "vfmsub213pd": 18,
@@ -1195,6 +1212,7 @@
    "vfnmadd231pd": 21,
    "vmaxpd": 5,
    "vpsrlq": 37,
+   "vrcpps": 13,
    "vpsubq": 9,
    "vroundpd": 10,
    "vextractf128": 48,
@@ -1378,10 +1396,6 @@
    "fsubrl": 1,
    "vfnmaddsd": 80,
    "vfmsubsd": 15,
-   "rsqrtps": 9,
-   "rcpps": 13,
-   "vrsqrtps": 10,
-   "vrcpps": 13,
    "vinserti64x4": 52,
    "vrsqrt14pd": 5,
    "kmovw": 246,
@@ -2999,6 +3013,12 @@
    "vpcmpgtb": 59,
    "vpsubb": 98
   },
+  "bound": 92,
+  "bound_pct": 0.03028009084027252,
+  "bound_all": {
+   "vrcpps": 44,
+   "rcpps": 48
+  },
   "miss": [
    [
     "vmovdqa",
@@ -3308,6 +3328,7 @@
    "vpaddsb": 56,
    "vbroadcastss": 11,
    "vcvtdq2ps": 44,
+   "vrcpps": 44,
    "vmulps": 44,
    "vcvtps2dq": 44,
    "vpmulhw": 156,
@@ -3328,6 +3349,7 @@
    "paddusb": 29,
    "psubsb": 40,
    "cvtdq2ps": 48,
+   "rcpps": 48,
    "cvtps2dq": 48,
    "pextrw": 5,
    "phaddsw": 1,
@@ -3421,8 +3443,6 @@
    "vprold": 7,
    "ktestw": 2,
    "vpermi2d": 9,
-   "vrcpps": 44,
-   "rcpps": 48,
    "vpermi2w": 24,
    "vpsrlvw": 27,
    "vpermt2w": 45,
@@ -4829,6 +4849,12 @@
    "vpcmpgtd": 16,
    "vmovddup": 6
   },
+  "bound": 6,
+  "bound_pct": 0.0001924936461055648,
+  "bound_all": {
+   "rcpss": 2,
+   "rsqrtps": 4
+  },
   "miss": [
    [
     "vmovaps",
@@ -5045,6 +5071,8 @@
    "vbroadcasti128": 18,
    "vpshufb": 560,
    "pavgb": 919,
+   "rcpss": 2,
+   "rsqrtps": 4,
    "pmaxsw": 1099,
    "blendvps": 2,
    "pblendvb": 4,
@@ -5227,8 +5255,6 @@
    "vgatherdps": 2,
    "vfmaddsub231ps": 2,
    "vblendps": 2,
-   "rcpss": 2,
-   "rsqrtps": 4,
    "vpmacsdql": 4,
    "vpermb": 39,
    "vpdpbusd": 34,
@@ -6289,6 +6315,9 @@
   "vex": 0,
   "vex_pct": 0.0,
   "vex_all": {},
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "pmuludq",
@@ -6406,6 +6435,9 @@
   "vex": 0,
   "vex_pct": 0.0,
   "vex_all": {},
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "movntdqa",
@@ -6678,6 +6710,9 @@
    "vpcmpgtd": 14,
    "vpsubd": 64
   },
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "psubusw",
@@ -7772,6 +7807,12 @@
    "vpaddq": 13,
    "vpcmpgtd": 4
   },
+  "bound": 8,
+  "bound_pct": 0.0021201600720854425,
+  "bound_all": {
+   "rcpps": 2,
+   "vrcpps": 6
+  },
   "miss": [
    [
     "vmovdqa",
@@ -8041,12 +8082,14 @@
    "mpsadbw": 6,
    "vmpsadbw": 10,
    "cvtdq2ps": 20,
+   "rcpps": 2,
    "cvtps2dq": 2,
    "vmovss": 4,
    "vpminsw": 53,
    "vpmaddwd": 289,
    "vcvtdq2ps": 36,
    "vpsubd": 194,
+   "vrcpps": 6,
    "vmulps": 41,
    "vaddps": 16,
    "vcvtps2dq": 6,
@@ -8161,9 +8204,7 @@
    "vmovdqu16": 12,
    "vbroadcasti32x8": 9,
    "kshiftrd": 9,
-   "rcpps": 2,
    "vfmaddps": 2,
-   "vrcpps": 6,
    "vfnmaddps": 2,
    "vpandd": 7,
    "vpmovsdw": 4,
@@ -9351,6 +9392,9 @@
    "vpaddd": 12,
    "vzeroupper": 1
   },
+  "bound": 0,
+  "bound_pct": 0.0,
+  "bound_all": {},
   "miss": [
    [
     "int3",

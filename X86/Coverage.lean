@@ -35,12 +35,19 @@ inductive Tier where
   | frame
   /-- Refused: the model stops rather than guess. -/
   | absent
+  /-- ⭐ D449 — BOUNDED: the SDM bounds the result and does not define it (RCP*, RSQRT*: relative error at most
+  1.5 · 2^-12), so two vendors give two tables. The frame and every special case are exact; for a normal source the
+  model writes a canonical value (`X86.Bound`) and claims of a processor ONLY that its value satisfies the bound
+  (`Bound.rcpWithin`, `Bound.rsqrtWithin`). ⚠️ It does not claim any processor's bits, nor that two processors agree, so a
+  program that depends on an estimate's last bits is not determined by the model. These rows are `boundTable`'s alone. -/
+  | bound
   deriving DecidableEq, Repr, Inhabited, BEq
 
 def Tier.toString : Tier → String
   | .exact => "T-exact"
   | .frame => "T-frame"
   | .absent => "T-absent"
+  | .bound => "T-bound"
 
 /-- How this model came to trust the DECODING of a form.  At P0 every row is
 `xed`: the AST is built from Intel XED's structured output and NOTHING in this
@@ -2627,6 +2634,24 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B RDSSPD/RDSSPQ" }
   , { mnemonic := "incsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · #UD, a fault, nothing changes (both vendors, a pre-CET processor included) · x86isa refuses it (D448)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INCSSPD/INCSSPQ" }
+  ]
+
+/-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
+and refereed by a PROCESSOR (set AP: every normal lane inside the bound and every special case and frame bit exact, on two
+Intel parts and an AMD part, which differ from each other on 642 of 819 lines). x86isa refuses every form (D445 §1). A table
+of its own, so no exact figure (the main table's, `siliconTable`'s, the census's covered or silicon line) can count these
+rows; `docs/COVERAGE.md` publishes it in its own section and the demand census credits it on its own labelled line. -/
+def boundTable : List Row :=
+  [ { mnemonic := "rcpps", shapes := "x,x", note := "legacy SSE: each binary32 lane an approximate reciprocal (`Bound.rcpLane`); YMM 255:128 kept · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RCPPS" }
+  , { mnemonic := "rcpss", shapes := "x,x", note := "legacy SSE: lane 0 as rcpps; bits 127:32 and YMM 255:128 kept · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RCPSS" }
+  , { mnemonic := "rsqrtps", shapes := "x,x", note := "legacy SSE: each binary32 lane an approximate reciprocal square root (`Bound.rsqrtLane`); a negative source other than -0.0 (-inf included) the indefinite, +inf to +0; YMM 255:128 kept · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RSQRTPS" }
+  , { mnemonic := "vrcpps", shapes := "x,x · y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 (all eight lanes): as rcpps · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RCPPS" }
+  , { mnemonic := "vrsqrtps", shapes := "x,x · y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 (all eight lanes): as rsqrtps · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RSQRTPS" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

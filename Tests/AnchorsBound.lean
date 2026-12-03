@@ -464,4 +464,80 @@ theorem d449_rsqrt_q_pins :
 
 -- ⟦D449 BOUND PINS END⟧
 
+/-! ## D449 (b3b) — THE SEVEN FORMS IN `step`: the write, the frame, and each lane the lane function
+
+`step` on each constructor is the register write named in its equation and nothing else (`step_rcp_packed`,
+`step_rcp_scalar`, `step_vexrcp`, `step_vexrcp256`). Through it, `*_frame` states what does not move: the flags, MXCSR,
+the GPRs, memory, the MMX file and the halt state, and for the legacy forms YMM 255:128 (VEX.128 zeroes it by
+`setXmmVex128`; VEX.256 writes it by the same function from the source's high half). Which value each lane holds is
+`Bound.boundPacked_lanes` / `Bound.boundScalar_lanes`: the lane function of the source's lane, which `d449_lane_pins`
+pins on set AP's 156 sources and `Bound.rcpCanon_within` / `Bound.rsqrtCanon_within` bound for every normal source. -/
+section D449Step
+variable {s : Cpu} {len : Nat}
+
+theorem step_rcp_packed (rsq : Bool) (d x : XmmReg) (h : Live s) :
+    step ⟨.vrcp rsq false d x, len⟩ s =
+      (s.setXmm d (boundPacked rsq (s.getXmm x))).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, stopped_of_live h, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem step_rcp_scalar (rsq : Bool) (d x : XmmReg) (h : Live s) :
+    step ⟨.vrcp rsq true d x, len⟩ s =
+      (s.setXmm d (boundScalar rsq (s.getXmm d) (s.getXmm x))).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, stopped_of_live h, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem step_vexrcp (rsq : Bool) (d x : XmmReg) (h : Live s) :
+    step ⟨.vex (.vexrcp rsq d x), len⟩ s =
+      (s.setXmmVex128 d (boundPacked rsq (s.getXmm x))).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, stopped_of_live h, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+
+theorem step_vexrcp256 (rsq : Bool) (d x : XmmReg) (h : Live s) :
+    step ⟨.vex (.vexrcp256 rsq d x), len⟩ s =
+      (s.setYmm d (boundPacked rsq (s.getXmm x)) (boundPacked rsq (s.getYmmHi x))).setRip
+        (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, stopped_of_live h, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+
+/-- The legacy forms' frame: no flag, MXCSR bit, GPR, byte, MMX register or YMM upper half moves, and the model does not
+stop. -/
+theorem rcp_frame (rsq sc : Bool) (d x : XmmReg) (h : Live s) :
+    (step ⟨.vrcp rsq sc d x, len⟩ s).flags = s.flags ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).mxcsr = s.mxcsr
+    ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).regs = s.regs ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).mem = s.mem
+    ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).mmx = s.mmx ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).ms = s.ms
+    ∧ (step ⟨.vrcp rsq sc d x, len⟩ s).xmm.hi = s.xmm.hi := by
+  cases sc
+  · rw [step_rcp_packed rsq d x h]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Cpu.setXmm_hi _ _ _⟩
+  · rw [step_rcp_scalar rsq d x h]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Cpu.setXmm_hi _ _ _⟩
+
+/-- The VEX forms' frame (VEX.128 and VEX.256): no flag, MXCSR bit, GPR, byte or MMX register moves, and the model does
+not stop. -/
+theorem vexrcp_frame (rsq : Bool) (d x : XmmReg) (h : Live s) :
+    (step ⟨.vex (.vexrcp rsq d x), len⟩ s).flags = s.flags ∧ (step ⟨.vex (.vexrcp rsq d x), len⟩ s).mxcsr = s.mxcsr
+    ∧ (step ⟨.vex (.vexrcp rsq d x), len⟩ s).regs = s.regs ∧ (step ⟨.vex (.vexrcp rsq d x), len⟩ s).mem = s.mem
+    ∧ (step ⟨.vex (.vexrcp rsq d x), len⟩ s).mmx = s.mmx ∧ (step ⟨.vex (.vexrcp rsq d x), len⟩ s).ms = s.ms
+    ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).flags = s.flags
+    ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).mxcsr = s.mxcsr
+    ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).regs = s.regs ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).mem = s.mem
+    ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).mmx = s.mmx ∧ (step ⟨.vex (.vexrcp256 rsq d x), len⟩ s).ms = s.ms := by
+  rw [step_vexrcp rsq d x h, step_vexrcp256 rsq d x h]
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+end D449Step
+
+
+/-- ⭐ D449 (b3b): every `boundTable` row is a mnemonic the AST produces, one constructor (and key) per row in the table's
+order, and no `boundTable` mnemonic is a row of the main table, the roster, `siliconTable` or the VEX table: a T-bound
+form is never also claimed exact, by any referee. -/
+theorem bound_rows_name_ast_mnemonics :
+    boundTable.map Row.mnemonic = [(Op.vrcp false false .x3 .x2).mnemonic, (Op.vrcp false true .x3 .x2).mnemonic,
+      (Op.vrcp true false .x3 .x2).mnemonic, (Op.vex (.vexrcp false .x3 .x2)).mnemonic,
+      (Op.vex (.vexrcp true .x3 .x2)).mnemonic]
+    ∧ (Op.vex (.vexrcp256 false .x3 .x2)).mnemonic = (Op.vex (.vexrcp false .x3 .x2)).mnemonic
+    ∧ (Op.vex (.vexrcp256 true .x3 .x2)).mnemonic = (Op.vex (.vexrcp true .x3 .x2)).mnemonic
+    ∧ boundTable.all (fun r => r.tier == .bound) = true := by decide
+
+set_option maxRecDepth 4000 in
+theorem bound_rows_are_in_no_other_table :
+    boundTable.all (fun r => !(tableP0.any (·.mnemonic == r.mnemonic)) && !rosterP0.contains r.mnemonic
+      && !(siliconTable.any (·.mnemonic == r.mnemonic)) && !(vexTable.any (·.row.mnemonic == r.mnemonic))) = true := by
+  decide
+
 end X86.Tests.Bound
