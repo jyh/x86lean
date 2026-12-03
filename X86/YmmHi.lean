@@ -38,4 +38,58 @@ structure YmmHi where
   hi15 : BitVec 128 := 0
   deriving DecidableEq, Repr, Inhabited, BEq
 
+
+/-! ## D450 part 2 (a) — DRAFT, for the field's Δku only (not a model of AVX-512): the state an AVX-512 wave would
+need. `ZmmHi` holds bits 511:256 of registers 0-15, `ZmmExt` all of registers 16-31, `KMasks` the opmask registers. -/
+
+/-- D450 draft — bits 511:256 of ZMM0-15. -/
+structure ZmmHi where
+  z0 : BitVec 256 := 0
+  z1 : BitVec 256 := 0
+  z2 : BitVec 256 := 0
+  z3 : BitVec 256 := 0
+  z4 : BitVec 256 := 0
+  z5 : BitVec 256 := 0
+  z6 : BitVec 256 := 0
+  z7 : BitVec 256 := 0
+  z8 : BitVec 256 := 0
+  z9 : BitVec 256 := 0
+  z10 : BitVec 256 := 0
+  z11 : BitVec 256 := 0
+  z12 : BitVec 256 := 0
+  z13 : BitVec 256 := 0
+  z14 : BitVec 256 := 0
+  z15 : BitVec 256 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+/-- D450 draft — ZMM16-31, all 512 bits (unread by every form today). -/
+structure ZmmExt where
+  zx16 : BitVec 512 := 0
+  zx17 : BitVec 512 := 0
+  zx18 : BitVec 512 := 0
+  zx19 : BitVec 512 := 0
+  zx20 : BitVec 512 := 0
+  zx21 : BitVec 512 := 0
+  zx22 : BitVec 512 := 0
+  zx23 : BitVec 512 := 0
+  zx24 : BitVec 512 := 0
+  zx25 : BitVec 512 := 0
+  zx26 : BitVec 512 := 0
+  zx27 : BitVec 512 := 0
+  zx28 : BitVec 512 := 0
+  zx29 : BitVec 512 := 0
+  zx30 : BitVec 512 := 0
+  zx31 : BitVec 512 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+/-- D450 draft — the opmask registers k0-7 (unread by every form today). -/
+structure KMasks where
+  k0 : BitVec 64 := 0
+  k1 : BitVec 64 := 0
+  k2 : BitVec 64 := 0
+  k3 : BitVec 64 := 0
+  k4 : BitVec 64 := 0
+  k5 : BitVec 64 := 0
+  k6 : BitVec 64 := 0
+  k7 : BitVec 64 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 end X86

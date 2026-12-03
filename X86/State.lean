@@ -114,6 +114,8 @@ structure Cpu where
   nested field by D71's lesson. No instruction in the roster writes it yet, so by D27 it is a
   constant per case, and the channel's teeth are the planted red (D401). -/
   mmx : Mmxs := {}
+  /-- D450 DRAFT (Δku only): the opmask registers. -/
+  kmask : KMasks := {}
   oracle : Oracle := Oracle.zero
   ms : Option MsErr := none
 
