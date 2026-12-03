@@ -33613,3 +33613,56 @@ records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTI
   which the helm can route against this branch now.
 - **What remains before it lands:** K1 on katmai reads THIS tree (the ms ceilings, plus the ku rows, which D452 lets any box
   read), the 5 re-reads, and CI's matrix (dispatched on this branch).
+
+## D454 — Rows 157/158: kent's two LOWs on the conclusion's code-only list, cured with the body's copy; and row 158's "sum of the two"
+
+**Kent's read of o38-2026-11-15-011 at `be801be` (the conclusion's alignment sentence, claim d20ea9ed1c3e) was CONCUR with
+two LOWs.** Both are true at the code and at the reference model's source, and one of kent's proposed rewordings would
+itself have been false.
+
+### 1. LOW 1 (completeness): two integer forms are in the code-only class
+- **At the code (`be801be`):** sixteen `step` arms halt on `!aligned16 a`. Eight have an `_unaligned_faults` theorem
+  (`vload`, `vstore`, `vshufm`, `vshiftm`, `vbinm`, `vshufbm`, `valignrm`, `vsham`). The other eight have none:
+  `.vparithm`, `.vsqrtpsm`, `.vcvtpd2psm`, `.vcmpm` (packed branch), `.vcvtpkm` (non-widening kinds), `.vshufpm`,
+  **`.vabsm` (PABSB/W/D m128) and `.vloadnt` (MOVNTDQA)**. The tex named the first six and not the last two.
+- **No unaligned vector or row for the two:** `Tests/Vectors.lean` has no `_unal` row for either, and their processor
+  rows (`Tests/AnchorsVexSilJ.lean` D379, `Tests/AnchorsVexSilI.lean` D376) are headed "aligned m128" and are the only
+  check (x86isa refuses both encodings).
+
+### 2. LOW 2 (attachment): the list was attached to "a rule the reference model does not implement"
+- **Read at the pinned reference model (acl2 `c8897a34`), each form's own `def-inst`:**
+  - CARRIES an explicit, unconditional 16-byte check (`(mod addr 16)` → `:memory-address-is-not-16-byte-aligned`):
+    ADD/SUB/MUL/DIV/MAX/MIN PS and PD, SQRTPS/PD (`fp/arithmetic.lisp`, 4), CMPPS/CMPPD (`fp/logical.lisp`, 2), and
+    CVTPD2PS (`fp/convert.lisp`, 1).
+  - DOES NOT: SHUFPS and SHUFPD pass only `inst-ac? = t` (`fp/shuffle-and-unpack.lisp`, with the comment "This should be
+    nil according to the manual"), and `x86-operand-from-modr/m-and-sib-bytes` checks alignment only when
+    `alignment-checking-enabled-p` (the #AC conditions, CR0.AM and RFLAGS.AC), never the 16-byte #GP. CVTDQ2PS, CVTPS2DQ,
+    CVTTPS2DQ, PABS and MOVNTDQA have a NIL semantic function in `machine/inst-listing.lisp`: refused outright.
+- **So the class is mixed, and kent's proposed wording ("where the reference model implements it but no unaligned
+  vector ships (the packed floating-point ... forms)") would have been false** for SHUFPS/SHUFPD and three of the five
+  conversions. What every member shares is the absence of a theorem and of an unaligned vector.
+
+### 3. The cure, and its copies
+- **Conclusion (tex §7):** one sentence still, so one record: "... is carried by theorem alone; for the packed
+  floating-point arithmetic, SQRTPS, the packed compares, the packed conversions that do not widen, and the SHUFPS,
+  SHUFPD, PABS and MOVNTDQA memory forms, the same fault is carried only by the model's code, with no theorem and no
+  unaligned vector, whether or not the reference model implements it."
+- **The census of copies (desk ADZ):** the class list lives in exactly two live units, this one and the body paragraph
+  that closes the MOVDQA class (record o88-2026-12-03-006, math's read). The body paragraph gains "the integer PABSB, PABSW,
+  PABSD and MOVNTDQA memory forms", and its `\src` names `.vabsm`, `.vloadnt` and the aligned processor rows. DECISIONS'
+  hits (D351, the 10-21 log) are dated records and stay as written.
+- **Not changed, noted:** the "stated by theorem" list above them names the loads/stores and the packed binary, shuffle,
+  byte-shuffle, align and shift operations, and not SHA (`vsham_unaligned_faults` exists). That is an under-claim, not a
+  false sentence, in the paragraph kent read today (o88-2026-12-03-011 on the landing), so it is left for a later row
+  rather than re-staling a read the same morning.
+
+### 4. Row 158 (kent's LOW on o88-2026-12-03-008)
+- "a theorem states the address as the sum of the two" → "... as the sum of the segment base and the offset", which is
+  `Ea.addr_eq_segBase_add`'s statement (`ea.addr s nr = s.segBase ea.seg + ea.offset s nr`).
+
+### 5. What the gate reads, and what is owed
+- `check_prose_lean` on this branch: FAIL, 6 findings, all on the three edited units: STALE-CLAIM o38-2026-11-15-011,
+  o88-2026-12-03-006 and -008; UNREAD 7cbeb41fe471 (conclusion), 846169ea05a2 (body) and 22d092531bc8 (§3 Memory).
+  No other unit moved. `check_claims` CLEAN (114), `check_listings` CLEAN (7); the paper compiles, 20 pages before and after.
+- **Owed: three non-author re-reads** (paris wrote all three edits), each replacing its stale line. Kent offered to take
+  -011's at once, and holds -008's LOW.
