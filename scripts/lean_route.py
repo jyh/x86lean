@@ -38,7 +38,7 @@ THE WRAPPER'S STDOUT GRAMMAR, which `unwrap` reads and REFUSES when it does not 
     (saltqueue:… | saltbuild:…)*          before Lean starts; after a `saltqueue: still queued`
                                            line, indented census rows until the next prefixed line
     [Lake's prebuild stdout, through       only after `saltbuild: audit: building the imports first:`
-     `Build completed successfully …`]     (a .lean audit); CUT to the result's stderr (D450 §8 (b))
+     `Build completed successfully …`]     (a .lean audit); CUT, onto the result's `.prebuild` (D450 §8 (b))
     <Lean's own stdout, byte for byte>
     saltbuild EXIT=<rc>                   last line, and <rc> is the process's exit status
   Exit 75/76 means THE WRAPPER NEVER STARTED LEAN (lock-wait abort / refused configuration):
@@ -165,7 +165,10 @@ def unwrap_parts(stdout, returncode):
         build`), Lean never ran, and Lake's error text is the caller's only evidence. It stays in the body.
       * AN OPENER WITH NEITHER LINE IS REFUSED (rc 2): Lake's grammar has changed, and a guessed cut could eat
         Lean's output — the same rule as the trailer's.
-      * THE CUT TEXT IS RETURNED, NEVER DISCARDED: `run` puts it on the result's stderr, ahead of Lean's own.
+      * THE CUT TEXT IS RETURNED, NEVER DISCARDED, AND NEVER MIXED INTO LEAN'S: `run` hangs it on the result as
+        `.prebuild` and says so once per process. It is kept out of stderr too, so the wrapper route returns what
+        the bare route (a CI runner) returns: callers that search stdout + stderr for `error` or `sorry`
+        (`check_readme_lean`) would otherwise read every import's replayed messages, on a shared box only.
     """
     lines = stdout.split("\n")
     end = len(lines)
@@ -208,6 +211,9 @@ def _joined(ls):
 
 
 _said = set()
+PREBUILD_NOTE = ("lean-route: an audit's prebuild output (Lake's replayed messages of the file's IMPORTS, through "
+                 "`Build completed successfully`) is cut from Lean's stdout and stderr, so this route returns what "
+                 "bare `lake env lean` returns; it rides on each result as `.prebuild` (D450 §8 (b))")
 
 
 def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
@@ -217,9 +223,14 @@ def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
         _said.add((how, cmd[0]))
         print(describe(how, cmd[0]), file=sys.stderr, flush=True)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    pre = ""
     if how == "wrapper":
         body, pre = unwrap_parts(r.stdout, r.returncode)
-        r = subprocess.CompletedProcess(r.args, r.returncode, body, pre + r.stderr)
+        r = subprocess.CompletedProcess(r.args, r.returncode, body, r.stderr)
+        if pre and announce and "prebuild" not in _said:
+            _said.add("prebuild")
+            print(PREBUILD_NOTE, file=sys.stderr, flush=True)
+    r.prebuild = pre
     return r
 
 
@@ -380,11 +391,10 @@ def selftest() -> int:
             "exit 0\n")
         os.chmod(w, 0o755)
         r = safe_run("lean", ["--json", "P.lean"], root=repo, announce=False)
-        arm("run: the prebuild's lines leave stdout and are KEPT, on stderr ahead of Lean's own",
-            r.stdout == '{"severity":"information","data":"x"}\n'
-            and r.stderr.startswith("⚠ [4/97] Replayed X86.Value\n")
-            and "Build completed successfully (97 jobs).\n" in r.stderr
-            and r.stderr.endswith("lean-err\n") and r.returncode == 0)
+        arm("run: the prebuild leaves stdout AND stderr (the bare route's output) and is KEPT as .prebuild",
+            r.stdout == '{"severity":"information","data":"x"}\n' and r.stderr == "lean-err\n"
+            and getattr(r, "prebuild", "").startswith("⚠ [4/97] Replayed X86.Value\n")
+            and r.prebuild.endswith("Build completed successfully (97 jobs).\n") and r.returncode == 0)
         open(w, "w", encoding="utf-8").write("#!/bin/sh\necho 'saltbuild EXIT=75 (LOCK-WAIT ABORT)'\nexit 75\n")
         arm("run: a wrapper abort surfaces as RouteRefused",
             refuses(lambda: run("build", ["X86"], root=repo, announce=False), "NEVER STARTED"))
