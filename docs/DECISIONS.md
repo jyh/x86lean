@@ -33468,3 +33468,68 @@ existed, so this decision ran no new elaboration.
   moves the claim.
 - **Equal counts are not equal work.** The counter counts kernel unfoldings; this says nothing about time.
 - **The records are on the seat's shelf:** the comparison script, its output, and the CI log.
+
+## D453 — STATUS-paris row 154: row 127's merge (master + #222 into the stack), PRE-CUT on a branch so the hour katmai frees replays it
+
+The stack (`paris/d437-price`, 217 commits off master's `d8b55ed`) lands by ONE merge of master into it after #222
+lands (row 127). That waits on katmai (rows 148, 152). The merge itself waits on nothing, so it is cut now on
+`paris/d437-merge-precut` (both tiers) and recorded in this repository's `git rerere` cache. The branch is never a PR
+and never lands; it is re-cut onto the real master when #222 lands.
+
+### 1. THE CONFLICT SET, RE-MEASURED AT TODAY'S TIPS
+Master `daaaaa1` + #222's head `8876e78` (merged with no conflict as `0dec0ce`), merged into the stack at `7f95d5f`: **10
+conflicting files**, where row 127 counted 9 at `4e054fc` on 12-01.
+- **The tenth is `scripts/lean_route.py`, and it was a finding (D450 §8's correction):** master's #220 (11-30) already
+  makes the audit-prebuild cut that the stack's fix (b) re-derived.
+- **The P2 record numbers collide on more than row 127 saw.** #222's D413 is record 52, and the stack now holds records
+  52-56 (D416, D432, D436, D437, D441), not two.
+- **No D-number collides.** Master's side adds only D413; the stack adds D411-D452 without it.
+
+### 2. THE RECORD FORK: ARM (B), the helm CONCUR (@122,754,621)
+- (A) #222 keeps 52, and the stack renumbers 52-56 to 53-57: 5 files and at least 50 citing lines. Every changed sentence
+  also changes the hash that prose-Lean read records key on.
+- **(B), taken:** #222's record becomes **57** at its bring-current (row 152), and the stack keeps 52-56. One file and
+  two citing lines move. The record line says that 52-56 are absent on master from its landing until the stack's.
+  Chronology is the cost: D413 was written before D416.
+
+### 3. THE RESOLUTIONS (rules on the seat's shelf, each asserting its hunk's shape before acting)
+- `scripts/lean_route.py`: **master's file whole** (#220, read by paper), with only `.prebuild` layered on, plus its `run`
+  arm: 32/32. Two mutants, discard and merge-into-stderr, each red that arm.
+- `Main.lean`, 3 hunks:
+  - the arm definitions: both sides kept. Git factored the shared closing arm `| _ => step i s` out of the hunk, so the
+    stack's last match gets its own copy before D413's definitions begin;
+  - the arms list: one list;
+  - the record roster: the stack's text, with D413's entry appended as 57.
+- `Tests/Vectors.lean`: both blocks of vectors, the stack's first.
+- `Tests/Coverage.lean`: **1,314 + 166 + 59 = 1,539** (`vector_count_is_1539`, checked by `decide` at the build).
+- `docs/DECISIONS.md`: the stack's text, with D413 at its numeric slot (before D414).
+- `docs/DIFFERENTIAL-P2-BATCH52.md` (add/add): the stack's D416. D413's record is written as `BATCH57.md`.
+- **Not resolved, but REGENERATED:** `Tests/VectorRuns.lean` and `docs/COVERAGE.md` (`x86lean-diff runs` /
+  `coverage`), `docs/DEMAND-CENSUS.md` (`demand_census.py`), and README's counts, which need the differential.
+  **rerere has FORGOTTEN these four,** so a replay leaves them conflicted (the loud direction), never silently stale.
+  It keeps 6 real resolutions.
+
+### 4. THE STATE SHIFT, THE STEP THAT NEEDS THE ORACLE (yukon)
+- `statesFor` appends each vector's designed states after the pre-states, and #222 adds 3 pre-states (`extRegStates`)
+  after the random tail. Indices below 88 do not move. **Every designed state moves +3** (D432's MXCSR states, D436's
+  compare and cvtps2pd states, D437's min/max states). So every state-scoped declared divergence at 88 or above stops
+  matching: D432's F5 among them (`paris-d432-f5gen.py.txt` regenerates it from a run), and D441's lane-wise ones at their
+  derived states.
+- All 1,539 vectors also meet the 3 new pre-states (4,617 cases). Only the run classifies them.
+- **So the differential re-run on yukon (the oracle image is there and nowhere else) is the pre-cut's next step.** The
+  declared lists are regenerated from its output, never by a hand shift of +3, and README's counts are read from the
+  generated files after it.
+
+### 5. THE MERGED TREE BUILDS (jaoquin, its own lock, at the pre-cut's `f179263`)
+- `saltbuild x86lean-diff` **EXIT=0, 0 tagged errors** (both orders). `Tests.Vectors` and `Main` were rebuilt, not replayed.
+- Regenerated from the binary: `x86lean-diff runs` gives **519 runs over 1,539 vectors**, and `coverage` gives **244 rows**,
+  unchanged, because D413 adds no row. Both are committed as `49d5555`.
+- `saltbuild X86 Tests X86Native` **EXIT=0, 0 tagged errors**. `Tests.Coverage` was rebuilt (76 s) against the regenerated
+  run index, so `vector_count_is_1539` and the vector-coverage certificate hold in the kernel.
+- **Still stale, on purpose:**
+  - `docs/DEMAND-CENSUS.md`: `demand_census.py --check` reds, because the model's forms moved (vectors 1,770 → 1,829 in its
+    stamp). It needs the corpus (`~/x86lean-corpus`, yukon) and runs after the differential.
+  - README's counts, which are read from the regenerated files after the differential.
+- **The differential is running on yukon at `49d5555`:** the same steps as `run_differential.sh` through `compare`, without
+  its trailing kernel_cost readings. The worktree reaches the fleet wrapper through a symlink beside it, and
+  `lean_route --route` prints that route.
