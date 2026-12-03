@@ -56,22 +56,30 @@ static int features(void) {
   unsigned xlo = 0, xhi = 0;
   if (osxsave) __asm__ volatile("xgetbv" : "=a"(xlo), "=d"(xhi) : "c"(0));
   int ymm_os = (xlo & 6u) == 6u;
-  unsigned b7 = 0;
+  unsigned b7 = 0, c7 = 0;
   int avx2 = 0;
   if (__get_cpuid_max(0, 0) >= 7) {
     __cpuid_count(7, 0, a, b, c, d);
     b7 = b;
+    c7 = c;
     avx2 = (b >> 5) & 1;
   }
   int fma = (c1 >> 12) & 1;
-  unsigned e1c = 0;
+  unsigned e1c = 0, e1d = 0;
   if (__get_cpuid_max(0x80000000u, 0) >= 0x80000001u) {
     __cpuid(0x80000001u, a, b, c, d);
     e1c = c;
+    e1d = d;
   }
   printf("cpuid.01.ecx %08x cpuid.07.ebx %08x xcr0 %08x  AVX=%d OSXSAVE=%d XCR0.SSE+AVX=%d AVX2=%d FMA=%d\n", c1, b7, xlo,
          avx, osxsave, ymm_os, avx2, fma);
   printf("cpuid.80000001.ecx %08x  FMA4=%d\n", e1c, (e1c >> 16) & 1);
+  /* D443 (STATUS-paris row 140): D440 §1's two NOT-READ cells. Each is printed beside a CONTROL bit of the SAME call that
+     every x86-64 processor sets, so a wrong leaf, a wrong register or a dropped call reads as a control failure, not as
+     an absence: 80000001h.EDX bit 29 (LM, long mode) for 3DNow! (bit 31); 07h.0 EBX bit 5 (AVX2, required above) for
+     VPCLMULQDQ (07h.0 ECX bit 10). */
+  printf("cpuid.80000001.edx %08x  3DNOW=%d  CONTROL LM=%d\n", e1d, (e1d >> 31) & 1, (e1d >> 29) & 1);
+  printf("cpuid.07.0.ecx %08x  VPCLMULQDQ=%d VAES=%d  CONTROL AVX2(ebx)=%d\n", c7, (c7 >> 10) & 1, (c7 >> 9) & 1, avx2);
   if (!(avx && osxsave && ymm_os && avx2 && fma)) {
     printf("REFUSED: this processor or OS lacks AVX, AVX2, FMA or the AVX register state\n");
     return 3;

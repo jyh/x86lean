@@ -32530,3 +32530,24 @@ form per demanded (mnemonic, shape, imm8 class):
 - ⚠️ **What D442 does not cover:** a step after the cut is not gated here; it is priced by the landing ritual (`--record`)
   when the branch lands, and master's own `--gap` gates it then. A profiler-only step is not gated by `--gap` at all (the read's
   note; unchanged).
+
+## D443 — STATUS-paris row 140: D440 §1's two NOT-READ CPUID cells, read on both runners in one probe — 3DNow! (`80000001h.EDX` bit 31) and VPCLMULQDQ (`07h.0:ECX` bit 10); predictions BEFORE the run
+
+### 1. WHY, AND THE INSTRUMENT
+- D440 (2) filed FMA4 and XOP as measured absent and left **3DNow! NOT READ** ("the read is owed before pmulhrw's 4 are
+  filed for good"); D440 (4) left **VPCLMULQDQ at VEX.256 NOT READ on either runner** (10 instructions that wait for a
+  second processor or a ruling that one vendor referees).
+- Set AG's probe (`hwprobe/fma_probe.c`) already prints `cpuid.80000001.ecx` on both legs. It now also prints
+  `80000001h.EDX` (3DNow! bit 31) and `07h.0:ECX` (VPCLMULQDQ bit 10, VAES bit 9), each beside a **CONTROL bit of the same
+  call** that every runner sets: LM (`80000001h.EDX` bit 29) and AVX2 (`07h.0:EBX` bit 5, which the probe already
+  requires). A wrong leaf, a wrong register or a dropped call reads as a control failure, never as an absence.
+- Replayed in a copy of `hwprobe/` (clang `-arch x86_64`, the job's own commands): builds clean under `-Wall`; under
+  Rosetta the LM control reads 1 and the probe refuses (exit 3: no AVX), as designed. The census's forms digest reads
+  only `*_ops.S`, so it does not move.
+
+### 2. PREDICTIONS, SEALED
+1. **3DNow! = 0 on both legs** (AMD dropped it after family 10h; Intel never had it), LM = 1 on both. Then pmulhrw's 4
+   are filed for good as "no runner processor".
+2. **VPCLMULQDQ: 1 on the AMD leg** (Zen 3 and later, which the EPYC 9V-series runners are), **0 on the Intel i7-8700B**
+   (Coffee Lake predates it, Ice Lake added it); AVX2 = 1 on both. Then D440's 10 have exactly ONE vendor, and whether one
+   vendor referees is a question for a ruling, posted as a fork, not decided here.
