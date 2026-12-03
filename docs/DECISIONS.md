@@ -32716,6 +32716,38 @@ Half a day (the constructor and pins, the set and its plant, the CI rule), plus 
 Predictions: every row agrees on each leg that runs them; the i7-8700B leg refuses with exit 3; census silicon +10, re-rank
 −10.
 
+### 4. STEP (c), SET AR BEFORE THE RUN (predictions SEALED here, before any model work)
+- **The set:** `hwprobe/mk_aes_rows.py --set-y`, 41 rows over 8 functions `e_vpclmulqdq256_<imm8>` (the base set's eight
+  imm8 values; per function an edge pair, a random pair, a `lo_only` and a `hi_only` row whose other lane's sources are
+  zero; four more random at imm8 00; the white paper's five vectors as KAT rows, low lane as published, high lane with
+  SRC1 and SRC2 swapped). The rule is the VEX.128 rule per lane with one imm8, and the whole YMM3 is compared. Without
+  the flag every output of the generator is byte-identical to D342's (checked: six outputs, `cmp`).
+- **Four wrong rules, each REFUSED by a KAT row** (`--refuse-wrong`) and each reaching rows (`--reach`): VEX.256 read as
+  VEX.128 (33 of 41), the high lane from the low lane's sources (32), the high lane's selectors one bit up (21), and
+  D342's imm8[1:0] misreading on both lanes (18). ⚠️ The swapped KAT lane equals the low lane at imm8 00 and 11 (the
+  low-by-low and high-by-high products are symmetric), so those two KAT rows cannot see a lane-crossing model; the
+  `lo_only`/`hi_only` rows and the imm8 01 and 10 KAT rows can.
+- **The probe:** `aes_probe.c` built with `-DCLMUL256` (no new probe source). It reads CPUID.(07H,0) itself, prints
+  the processor's brand string and `07H.0:ECX` beside AVX2 (EBX bit 5, the same call) as the CONTROL, and exits 2 if the
+  control reads 0, 3 if ECX[10] reads 0. Built locally under `-Wall` (clean); all 8 assembled encodings equal the
+  declared bytes (`c4 e3 75 44 da <imm8>`); under Rosetta it refuses before leaf 7 (no AVX), as the base probe does.
+- **The CI rule (`hwprobe.yml`):** the guard step reads the probe's rc beside the OS's own report (`/proc/cpuinfo`'s
+  `vpclmulqdq`, macOS's `leaf7_features`), a second mechanism: rc 0 needs the OS to report the feature, rc 3 is accepted
+  only where the OS does not AND the control reads 1, anything else fails. The controls (plant in bit 192 of row 0,
+  plant-op, plant-hi zeroing one row's upper lane) and the referee run only where it passed; the referee's row count is
+  derived from `--summary`. Each leg writes `aesy_leg.out` (RAN or REFUSED, with the brand), and a new job,
+  `clmul256-ran`, fails the run unless at least one leg says RAN.
+- **The census:** the forms stamp moved 2,111 → 2,119 (the eight functions; regenerated against the corpus, nothing else
+  moved; `--check` CLEAN). The path is registered in `primitive_census.py` WITH the model step, where the credit moves.
+
+**Predictions, SEALED before the first run:**
+1. Every leg whose CPUID reads `07H.0:ECX[10] = 1` reads **rows 41 disagreements 0**; the plant reds exactly
+   `vpclmulqdq256_00_edge` (rc 1), plant-op refuses `e_vpclmulqdq256_00` (rc 2), plant-hi reds exactly that row (rc 1).
+2. The i7-8700B leg refuses with **exit 3**, the OS reporting no VPCLMULQDQ and the control AVX2 = 1.
+3. Referee (A): the set is dispatched at ONE commit until the ubuntu leg has drawn an AMD and an Intel processor, each
+   named from its own run's log; both read prediction 1.
+4. At the model step: census silicon **+10**, re-rank **64,803 → 64,793 = 1,701 + 63,092**.
+
 ## D447 — STATUS-paris row 145: the rest of class (1) after HLT, PRICED; step (i) by execution; no model work
 
 ### 1. STEP (i), BY EXECUTION (D437 §1's probe; 13 of 14 read)

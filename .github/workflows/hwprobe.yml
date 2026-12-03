@@ -82,6 +82,13 @@ jobs:
           else
             sysctl -n machdep.cpu.features | tr ' ' '\n' | grep -x -e AES -e PCLMULQDQ -e AVX1.0 || echo "AES/PCLMULQDQ/AVX: NOT REPORTED"
           fi
+          # D446: set AR (VPCLMULQDQ at VEX.256) needs CPUID.(07H,0):ECX[10]. Printed as the OS reports it; the guard step
+          # below reads it again beside the probe's OWN CPUID read, and the two must agree.
+          if [ -r /proc/cpuinfo ]; then
+            grep -m1 -ow vpclmulqdq /proc/cpuinfo || echo "vpclmulqdq: NOT REPORTED"
+          else
+            sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ || echo "VPCLMULQDQ: NOT REPORTED"
+          fi
 
       - name: Rows, derived from the rules (never typed)
         working-directory: hwprobe
@@ -151,6 +158,14 @@ jobs:
           python3 mk_aes_rows.py --plant > aes_rows_plant.h
           python3 mk_aes_rows.py --plant-op > aes_rows_badop.h
           python3 mk_aes_rows.py --plant-hi > aes_rows_hi.h
+          # D446: set AR, VPCLMULQDQ at VEX.256 (its own rows, functions and controls; built with -DCLMUL256 below).
+          python3 mk_aes_rows.py --set-y --selftest
+          python3 mk_aes_rows.py --set-y --refuse-wrong
+          python3 mk_aes_rows.py --set-y --reach
+          python3 mk_aes_rows.py --set-y > aesy_rows.h
+          python3 mk_aes_rows.py --set-y --plant > aesy_rows_plant.h
+          python3 mk_aes_rows.py --set-y --plant-op > aesy_rows_badop.h
+          python3 mk_aes_rows.py --set-y --plant-hi > aesy_rows_hi.h
           python3 mk_vexsil_rows.py --selftest
           python3 mk_vexsil_rows.py --refuse-wrong
           python3 mk_vexsil_rows.py --reach
@@ -416,6 +431,11 @@ jobs:
           for v in plant badop hi; do
             sed "s/\"aes_rows.h\"/\"aes_rows_$v.h\"/" aes_probe.c > aes_probe_$v.c
             gcc -O1 -o aes_probe_$v aes_probe_$v.c aes_ops.S
+          done
+          # D446: set AR, the same probe source with -DCLMUL256 (the leaf-7 feature check and the brand line).
+          for v in "" _plant _badop _hi; do
+            sed "s/\"aes_rows.h\"/\"aesy_rows$v.h\"/" aes_probe.c > aesy_probe$v.c
+            gcc -O1 -DCLMUL256 -o aesy_probe$v aesy_probe$v.c aes_ops.S
           done
           gcc -O1 -o vexsil_probe vexsil_probe.c vexsil_ops.S
           for v in plant badop hi; do
@@ -966,6 +986,75 @@ jobs:
           grep -v '^ok  ' aes.out || true
           echo "aes rc=$rc"
           test "$rc" = 0
+
+      # D446 (set AR): VPCLMULQDQ AT VEX.256. ⚠️ ITS FEATURE IS NOT ON EVERY LEG: CPUID.(07H,0):ECX[10] reads 0 on the
+      # i7-8700B and 1 on every ubuntu-latest draw read so far (Intel Xeon 6975P-C and Platinum 8370C, AMD EPYC 9V74; D443).
+      # The probe decides by its OWN CPUID read, so its refusal is checked against a SECOND mechanism, the OS's report
+      # (/proc/cpuinfo's `vpclmulqdq`, macOS's leaf7_features): rc 0 is required where the OS reports the feature, rc 3 is
+      # accepted only where it does not AND the probe's control bit (AVX2, the same CPUID call) reads 1, and anything else
+      # fails. A refusal on EVERY leg is not green either: the `clmul256-ran` job below fails a run in which no leg read
+      # the rows (a set that refused everywhere is unarmed). Each leg names its processor in `aesy_leg.out`.
+      - name: VPCLMULQDQ ymm guard (CPUID beside the OS's report; rc 3 accepted only where both say absent)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./aesy_probe --cpuid > aesy_cpuid.out; rc=$?
+          set -e
+          cat aesy_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw vpclmulqdq /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' aesy_cpuid.out)
+          echo "aesy cpuid rc=$rc (0 = present, 3 = absent) · the OS reports VPCLMULQDQ $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "CLMUL256=present" >> "$GITHUB_ENV"
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'VPCLMULQDQ=0 AVX2(control)=1' aesy_cpuid.out; then
+            echo "::notice title=VPCLMULQDQ ymm absent::${{ matrix.os }} ($brand) refused set AR by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "CLMUL256=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > aesy_leg.out
+          else
+            echo "⛔ aesy_probe --cpuid rc=$rc with the OS reporting $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      - name: VPCLMULQDQ ymm controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.CLMUL256 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./aesy_probe_plant > aesy_plant.out; rc_plant=$?
+          ./aesy_probe_badop > aesy_badop.out; rc_badop=$?
+          ./aesy_probe_hi > aesy_hi.out; rc_hi=$?
+          set -e
+          grep '^DIFF' aesy_plant.out; cat aesy_badop.out; grep '^DIFF' aesy_hi.out
+          echo "aesy plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' aesy_plant.out)" = 1
+          grep -q '^DIFF vpclmulqdq256_00_edge ' aesy_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED e_vpclmulqdq256_00:' aesy_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' aesy_hi.out)" = 1
+          grep -q '^DIFF vpclmulqdq256_00_edge ' aesy_hi.out
+
+      - name: VPCLMULQDQ ymm referee (the row count derived from the generator, never typed)
+        if: env.CLMUL256 == 'present'
+        working-directory: hwprobe
+        run: |
+          n=$(python3 mk_aes_rows.py --set-y --summary | sed -n 's/^rows \([0-9]*\) functions.*/\1/p')
+          test -n "$n"
+          set +e
+          ./aesy_probe > aesy.out; rc=$?
+          set -e
+          head -3 aesy.out
+          grep -v '^ok  ' aesy.out || true
+          echo "aesy rc=$rc (the generator declares $n rows)"
+          test "$rc" = 0
+          grep -qx "rows $n disagreements 0" aesy.out
+          echo "RAN $(sed -n 's/^brand //p' aesy.out)" > aesy_leg.out
+          cat aesy_leg.out
 
       # D345 (V7): THE VEX TWINS OF ELEVEN MAIN-TABLE FORMS (vshufps vpsrad vpsraw vaddps vsubps vmulps vpunpcklwd
       # vpunpckhwd vpunpcklbw vpackuswb vpmovmskb, VEX.128 and VEX.256), which x86isa refuses (D345 P1). D345 predicts
@@ -2753,3 +2842,22 @@ jobs:
         with:
           name: aes-${{ matrix.os }}
           path: hwprobe/aes*.out
+
+  # ⭐ D446 (set AR): its rows run only where CPUID.(07H,0):ECX[10] is set, so a leg may refuse them honestly. A RUN in
+  # which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green. This job reads each
+  # leg's `aesy_leg.out` (inside the `aes-<os>` artifacts above) and fails unless at least one leg says RAN.
+  clmul256-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aes-*
+          path: legs
+      - name: At least one leg read set AR (VPCLMULQDQ at VEX.256)
+        run: |
+          find legs -name aesy_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/aesy_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set AR: ${n:-0}"
+          test "${n:-0}" -ge 1
