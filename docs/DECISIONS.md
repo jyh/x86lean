@@ -33868,7 +33868,7 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   there was aligned (`&p->b`), so the rule was never read on a processor until set AS.
 - **What one processor says:** AMD EPYC 9V45 completes it at 0x8 past a 16-byte boundary. The same processor faults every
   other form in the set, so MXCSR.MM (AMD's misaligned-SSE mode) is off; the difference is specific to SHA256MSG1.
-- **What is NOT known:** Intel SHA silicon (the only Intel leg, i7-8700B, has no SHA-NI); AMD's documented rule (the APM
+- **What is NOT known:** Intel SHA silicon (the only Intel leg, i7-8700B, has no SHA-NI) [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]; AMD's documented rule (the APM
   text was not retrieved: a web search found only the Intel SDM's "Type 4" pointer); MSG2 and RNDS2 (not probed); any
   other AMD part.
 - **DECIDED (internal, reversible): SHA256MSG1 becomes a MEASURE row** — printed per processor with its vendor, and as a
@@ -33887,7 +33887,7 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   `sha256msg1 unaligned: NO FAULT (completed); aligned twin: completed`. **Two AMD parts agree**, so the reading is AMD's
   behaviour on these parts rather than one processor's. The Intel leg (i7-8700B) SKIPs it by CPUID, as before. Every
   compared row: `rows 24 (fault 21, run 3, measured 1) disagreements 0` on AMD, `(fault 21, run 3, skipped 1) 0` on
-  Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading.
+  Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading. [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]
 - **ADDENDUM 2: SHA256MSG2 and SHA256RNDS2 added as MEASURE rows** (destination XMM1, since RNDS2 reads XMM0 implicitly),
   so the next SHA-capable leg reads whether the exemption covers the family. Census forms stamp 2151 → 2153.
   **Read (hwprobe 47111459072 at `5e71002`, success on both legs): on the AMD EPYC 7763 all three, SHA256MSG1, SHA256MSG2
@@ -33935,7 +33935,7 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   same table format:** ADDPS lists "#GP … Non-aligned memory operand while MXCSR.MM = 0". So AMD documents no 16-byte #GP
   for the SHA-256 family, and three AMD parts (EPYC 9V45, 7763, 9V74) behave as documented.
 - **Intel's SDM puts the three in Exception Type 4** (the legacy-SSE 16-byte #GP), D110's source. Intel SHA silicon is
-  still unread (row 164's remaining half).
+  still unread (row 164's remaining half). [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]
 - **DECIDED (internal, reversible):**
   - **The model keeps Intel's rule, DECLARED** in `vsham_unaligned_faults`' docstring: "on AMD this theorem describes the
     model, not the processor" (the D448 precedent: a vendor difference is stated as a declared environment, not split
@@ -34033,3 +34033,36 @@ now makes it per row, in CI's build job and in preflight, Python only (no Lean c
   {base RBX, disp d} is read as RBX + d; `Live s` is assumed.
 - The paper's sentence is not changed here (its hash would move and its read with it): citing this gate there is
   batched with kent's NOTE 1 (row 169), the count of processors per vendor, as one prose change and one read.
+
+## D464 — Rows 169 and 164: set AS read on five processors; an Intel processor with SHA faults on all three SHA forms
+Kent's NOTE 1 on D462's unit 3 (bus 07:03): the probe sentence said "on AMD and Intel processors" while the run it was
+pinned to (hwprobe 47112818132) read one part per vendor. Every hwprobe run since `align_probe.c`'s row set was fixed
+(`7bd6c3c`; `4a22a02` and `47a588d` changed the SHA rows' vendor handling and the printed signature, not the 26 + 6
+rows) reads set AS on whatever processors the runners draw. Read from the job logs, each leg's own `cpu` line and its
+summary line, every one `disagreements 0`:
+
+| run | pin | ubuntu-latest leg | macos-15-intel leg |
+|---|---|---|---|
+| 47112818132 | `7bd6c3c` | AMD EPYC 9V74: rows 32 (fault 26, run 6, measured 3) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47114337513 | `4a22a02` | AMD EPYC 7763: rows 35 (fault 26, run 9) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47115998472 | `7538a7a` | AMD EPYC 9V45: rows 35 (fault 26, run 9) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47116162814 | `7538a7a` | Intel Xeon 6975P-C (SHA=1): rows 35 (fault 29, run 6) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+
+- **So the 26 FAULT rows and the 6 RUN rows were read on three AMD parts (9V74, 7763, 9V45) and two Intel parts
+  (i7-8700B, Xeon 6975P-C).** The paper now says "on three AMD and two Intel processors".
+- **Row 164's open half is READ (no dispatch: the landing's own run drew the part).** On the Xeon 6975P-C,
+  GenuineIntel with CPUID.07H:EBX.SHA = 1, SHA256MSG1, SHA256MSG2 and SHA256RNDS2 are each a FAULT row and each prints
+  "signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned
+  twin completed", the #GP signature D461 compares. Intel's SDM rule, which the model keeps (`vsham_unaligned_faults`,
+  D459), now has Intel silicon beside it. The three earlier sentences that said Intel SHA silicon was unread are
+  annotated in place (D458's two, D459's one).
+- **The AMD SHA count is now three parts for all three instructions:** the 9V74's three MEASURE lines read "NO FAULT
+  (completed)" (47112818132), and the 7763 and 9V45 compare all three as RUN rows, ok (47114337513, 47115998472). The
+  paper said MSG2 and RNDS2 on two parts; it now says the three AMD processors read execute all three misaligned.
+- **The paper's paragraph, re-worded in my words:** the probe sentence names the processor count and that a CI check
+  (D463's) pairs each FAULT form with its theorem; the SHA sentence says Intel's manual, the model and the one Intel
+  processor read that has SHA agree, and AMD's manual and its three processors read do not fault. `\src` gains
+  `scripts/check_align_probe_theorems.py`, D463 and D464. The probe sentence's hash moves, so kent's -020/-021/-022 go
+  STALE and one non-author read is owed; the SHA sentence carries no claim word and is offered for the same read.
+- NOT read here: the two hwprobe runs at `3d9e9b3` (47139964234, 47140088238), in progress when this was written; a part
+  they draw would raise the counts above, never lower them.

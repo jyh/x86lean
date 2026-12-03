@@ -683,16 +683,17 @@ pinned to the same rows by \lean{decide}. It referees 110 mnemonics that no diff
 insert, extract and absolute-value forms, SSE packed-integer arithmetic, their VEX forms, and VEX floating point) on AMD and Intel processors. Its rows are chosen rather than swept and are never counted with the differential
 figures; a processor can refute a reading of the manual, but cannot show that an undefined bit is defined.
 \src{docs/CLAIMS.tsv[silicon\_mnemonics]; X86/Coverage.lean siliconTable; hwprobe/; docs/DECISIONS.md D330, D334--D336}
-The probe also asks the alignment rule. Each of 26 legacy and VEX memory forms whose fault a theorem states is run with
-its operand 8 bytes past a 16-byte boundary (the VEX.256 VMOVDQA load and VMOVAPS store with theirs 16 bytes past a 32-byte
-one), and on AMD and Intel processors each faults at the address of the instruction itself, leaving the general registers,
-the arithmetic flags, XMM0 and the probed buffer as they were, while its aligned twin completes; 6 memory forms that carry
-no such rule complete at the misaligned address. The SHA-256 forms are the exception: the manual classes them with the
-faulting forms and the model follows it, but AMD's manual lists no such fault, and AMD processors execute SHA256MSG1
-misaligned on the three parts read and SHA256MSG2 and SHA256RNDS2 on two.
-\src{docs/CLAIMS.tsv[alignment\_fault\_rows, alignment\_run\_rows]; hwprobe/align\_probe.c (set AS) and the hwprobe workflow; X86/Theorems.lean
-vsham\_unaligned\_faults docstring; AMD64 APM vol.~4 (26568 rev.~3.22), SHA256MSG1/MSG2/RNDS2 and ADDPS exception tables;
-docs/DECISIONS.md D457--D461}
+The probe also asks the alignment rule. Each of 26 legacy and VEX memory forms whose fault a theorem states (a CI check
+pairs each with that theorem) is run with its operand 8 bytes past a 16-byte boundary (the VEX.256 VMOVDQA load and VMOVAPS
+store with theirs 16 bytes past a 32-byte one), and on three AMD and two Intel processors each faults at the address of the
+instruction itself, leaving the general registers, the arithmetic flags, XMM0 and the probed buffer as they were, while its
+aligned twin completes; 6 memory forms that carry no such rule complete at the misaligned address. The SHA-256 forms are
+the exception: Intel's manual classes them with the faulting forms, the model follows it, and the one Intel processor read
+that has them faults on all three; AMD's manual lists no such fault, and the three AMD processors read execute all three
+misaligned.
+\src{docs/CLAIMS.tsv[alignment\_fault\_rows, alignment\_run\_rows]; hwprobe/align\_probe.c (set AS) and the hwprobe workflow;
+scripts/check\_align\_probe\_theorems.py; X86/Theorems.lean vsham\_unaligned\_faults docstring; AMD64 APM vol.~4 (26568
+rev.~3.22), SHA256MSG1/MSG2/RNDS2 and ADDPS exception tables; docs/DECISIONS.md D457--D461, D463, D464}
 The probe also found a defect in the reference model. For BT, BTS, BTR and BTC with a memory bit base and
 a negative register offset, x86isa selects bit $|\mathit{off}| \bmod 8$ where the manual selects
 $\mathit{off} \mathbin{\&} 7$; of 2{,}944 probe rows the two rules differ on 852, and every processor read
