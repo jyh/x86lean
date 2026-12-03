@@ -33967,7 +33967,7 @@ executes MOVDQA unaligned. Set AS reads them the same way.
 ## D462 — Row 167: the paper says what set AS read, and states the SHA vendor difference
 Set AS (D457–D461) changed what the alignment class rests on: a processor now reads the fault the theorems state. Four
 units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas-prose` off the landing `7538a7a`.
-- **The weakest-claim sentence** (was o88-2026-12-03-011's unit): it rests on the manual, the proof, "and, where the
+- **The "rests on our reading of the manual" sentence** (was o88-2026-12-03-011's unit): it rests on the manual, the proof, "and, where the
   processor probe below asks the rule, on a processor faulting too" (was "and nothing else").
 - **The body paragraph** (was -014's): "so in the differential they too are carried by theorem alone".
 - **The processor-probe paragraph gains two sentences:** 26 legacy and VEX memory forms whose fault a theorem states raise
@@ -33978,7 +33978,10 @@ units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas
   beside its citation").
 - **The conclusion** (was -015's): the fault "has no differential run, because …; a theorem states it and the processor
   probe asks it, and for the SHA-256 forms the model follows Intel's manual, which AMD's processors do not".
-- `check_prose_lean` FAIL 7: STALE-CLAIM o88-2026-12-03-011, -014, -015; UNREAD df605a6b55b6 (weakest-claim),
+- `check_prose_lean` FAIL 7: STALE-CLAIM o88-2026-12-03-011, -014, -015; UNREAD df605a6b55b6 (the "rests on" sentence),
   da6fc3c1971a (body), 334f28537f54 (the new probe sentence), bdf760a989f0 (conclusion). Four non-author reads owed.
   `check_claims`, `check_listings`, `check_citations`, `check_coverage_prose`, `check_readme_snapshot` CLEAN; the paper
   compiles, 20 pages.
+- Pushed first at FAIL 9, not 7: a lexicon word (the superlative the paper uses for its lowest-ranked claim)
+  appeared twice in this entry's own text and made two DECISIONS units into claims, the slip D455 made this morning:
+  the gate was run before the entry was written. Re-worded; the gate is now run after the last write.
