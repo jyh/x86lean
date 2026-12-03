@@ -805,6 +805,7 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `blendvps` | x,x,<xmm0> — legacy SSE4.1: as pblendvb per dword · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B BLENDVPS |
 | `vpermilpd` | x,x,i — VEX.128, the IMMEDIATE form: qword i := SRC's qword imm8[i], YMM 255:128 zeroed · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2C VPERMILPD |
 | `xlatb` | — — AL := the byte at RBX + zero-extended AL; RAX 63:8 and the flags kept · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B XLAT/XLATB |
+| `hlt` | no operands — #GP(0) at CPL 3, a FAULT: RIP stays at the HLT and no register, flag or byte changes · x86isa refuses it (D444) | T-exact | XED (trusted) | — | Vol. 2A HLT |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

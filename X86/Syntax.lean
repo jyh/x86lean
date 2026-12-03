@@ -2987,6 +2987,10 @@ inductive Op where
   It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
   | emms
+  /-- ⭐ D444 — HLT (`F4`) at CPL 3 is #GP(0) (SDM Vol. 2A HLT: "#GP(0) If the current privilege level is not 0"), and a
+  user-level model runs at CPL 3: a FAULT, so no register, flag or byte changes and RIP stays at the HLT. x86isa refuses
+  it under both CR4 arms (D444 §1); the processor referees it (set AO, `hwprobe/hlt_probe.c`). -/
+  | hlt
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS AT AN IMMEDIATE COUNT
   (`66 0F 71/72/73 /r ib`), and the first operation in this model whose RESULT
   IS NOT A FUNCTION OF ITS OPERANDS LANE BY LANE: one count is applied to every
@@ -3542,6 +3546,7 @@ def opOperands : Op → List Operand
   | .mmpinsrw _ src _ => [src]
   | .mmpextrw .. => []   -- as `mmovmskb`: two register files, no address
   | .emms => []
+  | .hlt => []
   | .vmovq .. => []
   | .vmovs .. => []
   -- ⭐ P2 BATCH 13.  The immediate and register count shapes name no `Operand`
@@ -3762,6 +3767,7 @@ def Op.anyLocked : Op → Bool
   | .mmpinsrw _ src _ => src.locked
   | .mmpextrw .. => false
   | .emms => false
+  | .hlt => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
   -- refusing it is what makes it #UD — the memory shape reports its `Ea` here
@@ -4035,6 +4041,7 @@ def Op.mnemonic : Op → String
   | .mmpinsrw .. => "pinsrw"
   | .mmpextrw .. => "pextrw"
   | .emms => "emms"
+  | .hlt => "hlt"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the
   -- operands, not in the name.  That is the opposite of `movss`/`movsd`, where

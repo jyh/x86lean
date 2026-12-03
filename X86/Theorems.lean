@@ -719,6 +719,13 @@ theorem vbinm_not_xmm_taken (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (
     (step ⟨.vbinm k d ea, len⟩ s).stopped = true := by
   simp [step, h, hl, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐ D444 — HLT at CPL 3, set AO's three claims in one equation: from a live state `step` HALTS by design with the #GP(0)
+reason and changes nothing else, so (a) it faults, (b) RIP stays at the HLT, (c) every register, flag and byte is the
+pre-state's. -/
+theorem step_hlt_faults (h : Live s) :
+    step ⟨.hlt, len⟩ s = { s with ms := some (.byDesign "HLT at CPL 3 (#GP(0))") } := by
+  simp [step, h, Cpu.halt]
+
 /-- ⭐ D410 — EMMS, characterized: the tag word becomes FFFFH (all empty), TOP becomes 0, and RIP advances; nothing else moves
 (not the MMX registers, not memory). TOP := 0 is the processor's reading on two vendors (D410 §5). -/
 theorem step_emms (h : Live s) :

@@ -32568,6 +32568,14 @@ form per demanded (mnemonic, shape, imm8 class):
   names in their own runs (D441 §8, D438 §14), so they stand; a set that lands on a two-Intel draw must say so, never
   inherit the phrase.
 
+### 4. RESULT ON ITS REAL SUBJECT (hwprobe 47016520094 at `23ba818`, the third run of the day): an AMD EPYC 9V74 DRAWN
+- Two more dispatches were needed: 47015469899 drew an Intel Xeon Platinum 8370C (VPCLMULQDQ 1); 47016520094 drew an
+  **AMD EPYC 9V74** beside the i7-8700B. Controls LM = 1 and AVX2 = 1 on every leg of all three runs.
+- **3DNow! = 0 on the AMD EPYC 9V74** (`80000001h.EDX 2fd3fbff`). **Prediction 1 HELD** on its subject: pmulhrw's 4 are
+  filed for good as "no runner processor".
+- **VPCLMULQDQ = 1 on the AMD EPYC 9V74** (`07h.0:ECX 00405fc6`). **Prediction 2 HELD** in both halves (AMD 1, i7-8700B 0),
+  and with the two Intel Xeons the feature is on BOTH vendors' silicon: class (4) is D446's.
+
 ## D444 — STATUS-paris row 141: HLT (113 userland, 9 kernel) PRICED as the processor's exception at CPL 3, #GP(0); x86isa REFUSES it under both CR4 arms, so its referee is SILICON alone; predictions and price BEFORE any model work
 
 ### 0. THE DEMAND (census at `dd4139a`)
@@ -32623,6 +32631,19 @@ The probe and its two plants, half a day; the constructor, the pin and the censu
   Renamed `SETUP`: one form, `hlt`; the census's forms stamp 2,108 → 2,109 probe forms, regenerated in the same commit.
 - **A stated limit:** set AO is not a `primitive_census.py` `SILICON_PATHS` entry, because that table reads a generator's
   output and AO's three rows are written in the probe; the primitive census does not count it.
+
+### 7. RESULT, STEP (c) AND THE MODEL: SET AO GREEN ON BOTH VENDORS; prediction 1 HELD
+- **Three runs at `23ba818`, every leg 3/3** (a fault at the HLT's own address, signal 11, the fourteen registers and six flags
+  as loaded; the NOP plant red 3/3; the wrong declared byte refused, rc 2): Intel Xeon 6975P-C and i7-8700B (47014672983),
+  Intel Xeon Platinum 8370C and i7-8700B (47015469899), **AMD EPYC 9V74** and i7-8700B (47016520094). The model was built and
+  HELD until the AMD leg read, by D440 (4)'s own rule (one vendor is not yet a referee).
+- **The model:** `Op.hlt`, whose step is `s.halt (.byDesign "HLT at CPL 3 (#GP(0))")`; the `siliconTable` row `hlt`; the pin
+  `X86.step_hlt_faults` (from a live state, `step` is the state with `ms := some (.byDesign …)` and nothing else changed:
+  F2's claims (a), (b), (c) in one equation). The full build `saltbuild EXIT=0`, 124 jobs, 0 tagged errors. COVERAGE
+  regenerated; README's processor-refereed count 500 → **501**, `check_readme_snapshot` CLEAN.
+- **Prediction 3, the census: HELD EXACTLY, with no census rule (F3 confirmed: the identity rule credits the row).**
+  silicon +113 userland (coreutils 105 · glibc 6 · cc1 2), the kernel column +9, covered and total +0. **The re-rank:
+  64,956 → 64,843 = 1,751 + 63,092.** `--check` CLEAN (750 model mnemonics), `--selftest` PASS (282 arms).
 
 ## D445 — STATUS-paris row 142: THE VENDOR-APPROXIMATE CLASS (151: rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2) PRICED as a BOUND tier; x86isa REFUSES all five forms, so the referee is silicon alone; no model work
 

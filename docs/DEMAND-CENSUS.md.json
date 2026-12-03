@@ -3,9 +3,10 @@
   "total": 5379923,
   "covered": 5379798,
   "pct": 99.99767654667177,
-  "silicon": 21,
-  "silicon_pct": 0.00039034015914354164,
+  "silicon": 23,
+  "silicon_pct": 0.0004275154123953075,
   "silicon_all": {
+   "hlt": 2,
    "pmuludq": 8,
    "pinsrw": 3,
    "pcmpestri": 6,
@@ -61,13 +62,13 @@
    ]
   ],
   "miss_all": {
+   "hlt": 2,
    "pmuludq": 8,
    "pinsrw": 3,
    "pcmpestri": 6,
    "pextrw": 4,
    "cpuid": 51,
    "xgetbv": 1,
-   "hlt": 2,
    "rdrandl": 2,
    "rdseedl": 8,
    "rdsspq": 12,
@@ -157,9 +158,10 @@
   "total": 879551,
   "covered": 877157,
   "pct": 99.72781566958596,
-  "silicon": 102,
-  "silicon_pct": 0.0115968261078664,
+  "silicon": 207,
+  "silicon_pct": 0.0235347353365524,
   "silicon_all": {
+   "hlt": 105,
    "vmovd": 2,
    "vpclmulqdq": 26,
    "vpsrldq": 6,
@@ -349,6 +351,7 @@
    ]
   ],
   "miss_all": {
+   "hlt": 105,
    "vmovd": 2,
    "vmovdqu": 5,
    "vpxor": 52,
@@ -370,7 +373,6 @@
    "vpmovzxbw": 2,
    "vpmovzxwd": 4,
    "vpmovzxdq": 8,
-   "hlt": 105,
    "cpuid": 28,
    "xgetbv": 2,
    "fildll": 131,
@@ -704,9 +706,10 @@
   "total": 603554,
   "covered": 560572,
   "pct": 92.87851625538063,
-  "silicon": 11526,
-  "silicon_pct": 1.9096882797562438,
+  "silicon": 11532,
+  "silicon_pct": 1.9106823913021866,
   "silicon_all": {
+   "hlt": 6,
    "pmaxub": 12,
    "pminub": 146,
    "vpmovmskb": 1030,
@@ -1067,6 +1070,7 @@
    ]
   ],
   "miss_all": {
+   "hlt": 6,
    "pmaxub": 12,
    "pminub": 146,
    "vmovdqa": 593,
@@ -1270,7 +1274,6 @@
    "cpuid": 52,
    "xgetbv": 2,
    "rdtsc": 28,
-   "hlt": 6,
    "vmovdqa64": 401,
    "fld": 879,
    "fabs": 354,
@@ -9324,9 +9327,10 @@
   "total": 2781898,
   "covered": 2776657,
   "pct": 99.81160344484233,
-  "silicon": 73,
-  "silicon_pct": 0.0026241077135107037,
+  "silicon": 82,
+  "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
+   "hlt": 9,
    "emms": 1,
    "mfence": 43,
    "pshufb": 4,
@@ -9475,11 +9479,11 @@
     12
    ],
    [
-    "vmovdqa",
+    "hlt",
     9
    ],
    [
-    "hlt",
+    "vmovdqa",
     9
    ],
    [
@@ -9508,6 +9512,7 @@
    ]
   ],
   "miss_all": {
+   "hlt": 9,
    "emms": 1,
    "mfence": 43,
    "pshufb": 4,
@@ -9529,7 +9534,6 @@
    "popfq": 14,
    "pushfq": 476,
    "rdrandq": 7,
-   "hlt": 9,
    "iretq": 12,
    "lidtq": 4,
    "vmmcall": 27,

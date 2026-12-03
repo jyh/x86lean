@@ -2619,6 +2619,9 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMILPD" }
   , { mnemonic := "xlatb", shapes := "—", note := "AL := the byte at RBX + zero-extended AL; RAX 63:8 and the flags kept · x86isa refuses it (D441)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B XLAT/XLATB" }
+  -- ⭐ D444: HLT at CPL 3, refereed by silicon (set AO): a fault with the state unchanged.
+  , { mnemonic := "hlt", shapes := "no operands", note := "#GP(0) at CPL 3, a FAULT: RIP stays at the HLT and no register, flag or byte changes · x86isa refuses it (D444)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A HLT" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
