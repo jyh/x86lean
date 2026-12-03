@@ -26771,3 +26771,24 @@ success, from 10-30) with every CI `pull_request` run (523):
   `github.ref` is the base branch, and the PR number keys the group the run is in.
 - The three throwaway branches are deleted; #228 and #229 stay in the PR list as merged into a branch that no longer
   exists, like #146.
+
+## D466 — Row 21: preflight runs the build job's `.sh` probes and `--selftest` lines, read from ci.yml (built 10-25, carried 12-03)
+- **Why.** Preflight's `--check` reader (10-18) and its bare `check_*` census (#208, row 81) read only those two
+  shapes. On 10-25, `segment_redprobe.sh` went stale under D355 and only CI saw it. That day 19 of the build job's 47
+  `run:` steps carried a command preflight never ran. Re-measured 12-03: the build job's `--selftest` lines preflight
+  did not run had grown to about 65, nearly all hwprobe row generators added since (`mk_*_rows.py --selftest`).
+- **What.** A third reader takes the BUILD job's `./scripts/<x>.sh` lines and `python3 <x>.py --selftest…` lines from
+  ci.yml. It skips three by name, printing why (the two axiom gates build the whole library; `setup_k_roster.sh`
+  fetches K's tree), and runs the rest: 72 read, 69 run.
+- **Carried onto master** from `paris/preflight-ci-steps` (`5a39040`, never opened), with one repair. It predated
+  `ran_cmds`, so `check_claims --selftest` (98 s on 11-21) and `label_fit --selftest` ran twice: once here, once in the
+  D250 loop. A stub run (each command replaced by `true`) counts 2 runs under the original and 1 under the repair;
+  the loop now prints "ran above" and points at the line that holds the verdict.
+- **Measured in a fresh worktree:** 69 run in 79 s, 9 FAIL. All nine are a missing prerequisite, each read from its
+  own error: a built tree (`asm_front` "build first", the three red probes and `check_readme_lean` "unknown module
+  prefix 'X86'", and `p2_roster`, `p2_residue`, `claimed_forms` with no `x86lean-diff` binary), or K's tree
+  (`k_roster`). As with the `--check` reader's binary warning, these are not skipped: two warnings name the
+  prerequisite when it is absent, so a FAIL arrives with its reason.
+- ⚠️ **That run also took a route it must not.** This scratch worktree had no `../saltbuild.sh`, so `lean_route` fell
+  back to bare `lake` on a shared box (it says so: "a defect on a shared seat"). It failed at import resolution with
+  nothing built, so no heavy job ran. The link was added before any further Lean was routed from that directory.
