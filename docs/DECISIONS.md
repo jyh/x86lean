@@ -33935,3 +33935,6 @@ executes MOVDQA unaligned. Set AS reads them the same way.
     rows; on an Intel SHA leg the plant reds them like every FAULT row.
 - **Still owed:** the paper's sentence that groups "the SHA-256 forms" with the theorem-carried faults should state the
   vendor difference; that waits for row157's last read (-014) and lands with set AS's prose on this branch.
+- **The vendor split's first run (hwprobe 47114337513 at `4a22a02`, success):** AMD EPYC 7763, `rows 35 (fault 26, run 9)
+  disagreements 0`, the three SHA rows now COMPARED as RUN rows ("RUN row (AMD): the unaligned form completed"); Intel
+  i7-8700B, `rows 32 (fault 26, run 6, skipped 3) disagreements 0`. Plant: DIFF 26 = fault 26 on both; RUN ok 9 and 6.
