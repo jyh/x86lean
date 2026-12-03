@@ -32655,3 +32655,26 @@ The tier and its theorem, half a day; the range-comparing probe (set AP: every s
 range, both widths), with a plant OUTSIDE the bound that must red and one INSIDE it that must not, one day; the census class
 and COVERAGE's tier, half a day. **About two days for 151 instructions**, the dearest per instruction of the residue.
 Prediction for the re-rank, when it lands: 1,751 → 1,600 after D444, or 1,864 → 1,713 alone.
+
+## D446 — STATUS-paris row 144: CLASS (4), VPCLMULQDQ at VEX.256 (10), PRICED as a referee ACROSS RUNS; no model work
+
+### 1. WHAT D443 §3 CHANGED
+D440 (4) filed the 10 as "one vendor" from the i7-8700B alone. Three runs today read CPUID.(07H,0):ECX[10] = 1 on two INTEL
+Xeons (6975P-C, Platinum 8370C) and 0 on the i7-8700B; AMD documents it from Zen 3, and no run today drew an AMD leg. So the
+feature exists on both vendors' silicon, and the question is no longer "a second processor" but "a second run".
+
+### 2. THE SHAPE
+- **The model:** VEX.256 VPCLMULQDQ is the VEX.128 rule (D342, `aes_probe.c`'s set) applied to each 128-bit lane with the
+  same imm8 (SDM Vol. 2B PCLMULQDQ, VEX.256: `DEST[255:128] ← PCLMUL(SRC1[255:128], SRC2[255:128], imm8)`), one constructor.
+- **The probe:** the ymm rows in their own set with their OWN feature check (07H.0:ECX[10] and the AVX state), which exits 3
+  (REFUSED, the convention) where the bit is clear, so the i7-8700B leg refuses those rows and nothing else.
+- **The CI rule:** the step requires rc 0 on every leg whose CPUID line reads the bit set, accepts rc 3 only where it reads
+  clear, and FAILS if no leg ran the rows (a set that refused everywhere is unarmed, not green).
+- **The referee rule (the fork):** (A) two vendors ACROSS runs at the SAME commit, each run's processor named in the record
+  from its own log; (B) a single run that drew both. **REC (A):** the pool decides the draw, not the set; a record that
+  names its processors per run says exactly what was read.
+
+### 3. PRICE AND PREDICTIONS
+Half a day (the constructor and pins, the set and its plant, the CI rule), plus however many dispatches an AMD draw takes.
+Predictions: every row agrees on each leg that runs them; the i7-8700B leg refuses with exit 3; census silicon +10, re-rank
+−10.
