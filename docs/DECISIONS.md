@@ -32982,3 +32982,25 @@ the census class: half a day. **About two and a half days**, half a day over D44
 - **Left in D449:** (b3) the five forms' constructors on these lanes (rcpps, vrcpps xmm/ymm, rsqrtps, vrsqrtps xmm/ymm,
   rcpss), with pins of the canonical values and of the special cases; (c) set AP on silicon; the census class and
   COVERAGE's `T-bound`.
+
+### 9. STEP (c), SET AP BEFORE THE RUN: THE PROBE MEASURES, THE PREDICATE REFEREES
+- **The set:** `hwprobe/bound_ops.S` (the seven forms as the corpus spells them: rcpps, rcpss, rsqrtps; vrcpps and
+  vrsqrtps at xmm and ymm; DEST %xmm0/%ymm0, SRC %xmm1/%ymm1), `bound_probe.c`, `mk_bound_rows.py`. 156 source values
+  (the special cases; the RCP window at L − 1, L, L + 1, 2^126, U − 1, U, U + 1 and two negatives; biased exponents 1, 2,
+  63, 64, 125-129, 190, 191, 250-254 at four fractions; 64 random normals) in 39 groups of four, each group read in a low
+  lane once and an upper lane once, each row at MXCSR.RC 00, 01 and 11: **117 rows × 7 forms**. ⚠️ RCPSS reads lane 0
+  only, so it reads one value in four.
+- **The probe judges nothing:** it prints the destination's whole 256 bits and MXCSR after, per (form, row); refuses
+  without AVX (exit 3) or on a wrong declared byte (exit 2). **`mk_bound_rows.py --check` referees:** special cases and
+  the frame (legacy keeps 255:128, RCPSS keeps lanes 1-7, VEX.128 zeroes 255:128) exactly; every normal lane by the
+  Python mirror of `X86.Bound`'s predicate; MXCSR unchanged; the RC 01 and 11 rows identical to the RC 00 row.
+- **Its selftest drives the referee:** a simulated canonical processor passes the check and reads 0 in exact mode; a
+  simulated vendor 37 ulps off passes the RANGE and reds in exact mode; the plant (one lane moved 16,384 ulps) reds that
+  lane alone (its RC siblings then differ, which is reported and expected); a legacy form zeroing its upper half reds as
+  FRAME; both predicates flip exactly at the SDM's bound on 80 of 80 walked edges. Built locally under `-Wall`; under
+  Rosetta it refuses (exit 3, no AVX), as designed.
+- **The CI rule:** probe rc 0 and plant-op rc 2 on every leg; range check rc 0; exact mode rc 1 (§4 prediction 4); plant
+  rc 1 with exactly one lane out of its bound. The census's forms stamp moved with the seven forms (nothing else).
+- §4's predictions 2-4 are read on this set's first run; the Lean pins tying the Python predicate to `X86.Bound`'s are
+  step (b3)'s.
+

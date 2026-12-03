@@ -166,6 +166,10 @@ jobs:
           python3 mk_aes_rows.py --set-y --plant > aesy_rows_plant.h
           python3 mk_aes_rows.py --set-y --plant-op > aesy_rows_badop.h
           python3 mk_aes_rows.py --set-y --plant-hi > aesy_rows_hi.h
+          # D449: set AP, the vendor-approximate forms (measured by the probe, refereed by mk_bound_rows.py --check).
+          python3 mk_bound_rows.py --selftest
+          python3 mk_bound_rows.py > bound_rows.h
+          python3 mk_bound_rows.py --plant-op > bound_rows_badop.h
           python3 mk_vexsil_rows.py --selftest
           python3 mk_vexsil_rows.py --refuse-wrong
           python3 mk_vexsil_rows.py --reach
@@ -437,6 +441,10 @@ jobs:
             sed "s/\"aes_rows.h\"/\"aesy_rows$v.h\"/" aes_probe.c > aesy_probe$v.c
             gcc -O1 -DCLMUL256 -o aesy_probe$v aesy_probe$v.c aes_ops.S
           done
+          # D449: set AP.
+          gcc -O1 -o bound_probe bound_probe.c bound_ops.S
+          sed 's/"bound_rows.h"/"bound_rows_badop.h"/' bound_probe.c > bound_probe_badop.c
+          gcc -O1 -o bound_probe_badop bound_probe_badop.c bound_ops.S
           gcc -O1 -o vexsil_probe vexsil_probe.c vexsil_ops.S
           for v in plant badop hi; do
             sed "s/\"vexsil_rows.h\"/\"vexsil_rows_$v.h\"/" vexsil_probe.c > vexsil_probe_$v.c
@@ -986,6 +994,35 @@ jobs:
           grep -v '^ok  ' aes.out || true
           echo "aes rc=$rc"
           test "$rc" = 0
+
+      # D449 (set AP): RCPPS, RCPSS, RSQRTPS, VRCPPS and VRSQRTPS (VEX.128 and VEX.256). The SDM BOUNDS these results
+      # (relative error at most 1.5 * 2^-12) and does not define them, so the probe only MEASURES (every row through
+      # every form, the whole destination and MXCSR printed) and mk_bound_rows.py --check REFEREES: special cases and the
+      # frame exactly, every normal lane by D449 §2's predicate, MXCSR unchanged, the result independent of MXCSR.RC.
+      # Every leg has AVX, so a refusal (exit 3) is accepted on none. Three arms beside the check: --exact compares
+      # each normal lane with the model's CANONICAL value and must red (a vendor is not the canonical function, D449 §4
+      # prediction 4); --plant moves one lane 16,384 ulps and must red exactly that lane; plant-op must refuse.
+      - name: Vendor-approximate forms (set AP), measured, then refereed by RANGE
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./bound_probe > bound.out; rc=$?
+          ./bound_probe_badop > bound_badop.out; rc_badop=$?
+          python3 mk_bound_rows.py --check bound.out > bound_check.out; rc_check=$?
+          python3 mk_bound_rows.py --check bound.out --exact > bound_exact.out; rc_exact=$?
+          python3 mk_bound_rows.py --check bound.out --plant > bound_plant.out; rc_plant=$?
+          set -e
+          head -2 bound.out; tail -1 bound.out; grep '^REFUSED' bound_badop.out || true
+          grep -v '^OUT .* differs from its RC=00 row' bound_check.out | tail -5
+          tail -1 bound_exact.out; grep -E '\(bound\)$|^plant:' bound_plant.out
+          echo "probe rc=$rc (want 0) · badop rc=$rc_badop (want 2) · range check rc=$rc_check (want 0) · exact rc=$rc_exact (want 1) · plant rc=$rc_plant (want 1)"
+          test "$rc" = 0
+          test "$rc_badop" = 2
+          grep -q '^REFUSED b_rcpps:' bound_badop.out
+          test "$rc_check" = 0
+          test "$rc_exact" = 1
+          test "$rc_plant" = 1
+          test "$(grep -c '(bound)$' bound_plant.out)" = 1
 
       # D446 (set AR): VPCLMULQDQ AT VEX.256. ⚠️ ITS FEATURE IS NOT ON EVERY LEG: CPUID.(07H,0):ECX[10] reads 0 on the
       # i7-8700B and 1 on every ubuntu-latest draw read so far (Intel Xeon 6975P-C and Platinum 8370C, AMD EPYC 9V74; D443).
@@ -2842,6 +2879,13 @@ jobs:
         with:
           name: aes-${{ matrix.os }}
           path: hwprobe/aes*.out
+
+      - name: Vendor-approximate forms (set AP), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bound-${{ matrix.os }}
+          path: hwprobe/bound*.out
 
   # ⭐ D446 (set AR): its rows run only where CPUID.(07H,0):ECX[10] is set, so a leg may refuse them honestly. A RUN in
   # which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green. This job reads each
