@@ -1049,6 +1049,19 @@ def selftest():
         arm("an elaboration error refuses the whole reading", False, "accepted")
     except SystemExit as e:
         arm("an elaboration error refuses the whole reading", "boom" in str(e), str(e)[:120])
+    # ⛔ THE READER STAYS STRICT (D450 §8 (b)): Lake's prebuild lines are cut at the DOOR, by grammar
+    # (`lean_route.unwrap_parts`), never skipped here. If the door's cut is ever short, what it leaves
+    # must still refuse, so a non-JSON line in the stream is a refusal even when every name reports.
+    open(p, "w", encoding="utf-8").write(
+        "⚠ [4/97] Replayed X86.Value\n"
+        + json.dumps({"data": "HBCOUNT a 5", "severity": "information",
+                      "pos": {"line": 1, "column": 0}, "endPos": {"line": 2, "column": 0}}) + "\n")
+    try:
+        read_messages(p, ["a"])
+        arm("a Lake replay line left in the stream refuses (the reader never skips one)", False, "accepted")
+    except SystemExit as e:
+        arm("a Lake replay line left in the stream refuses (the reader never skips one)",
+            "unparseable line: ⚠ [4/97] Replayed" in str(e), str(e)[:120])
     # ⛔⛔ CONSERVATION ACROSS A REPEATED NAME (D229): two declarations both called `get`, each
     # owning a [kernel] count, must sum — the dict comprehension this replaced kept the last.
     diag = "[diag] Diagnostics\n  [kernel] unfolded declarations (max: 1, num: 1):\n    Nat.rec ↦ {}\n"

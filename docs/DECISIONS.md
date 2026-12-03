@@ -33279,6 +33279,27 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     - (b) `lean_route` or `read_messages` drop the non-JSON lines BEFORE lean's first JSON line, only on a run whose
       prebuild exited 0. A plant must show that a lean `error` is never among the dropped lines.
     - (c) the tree's warnings are removed. That is cheap, but it does not hold: the next warning breaks it again.
+- **FIX (b) LANDED, at the door (`scripts/lean_route.py`, `unwrap_parts`), red first.** The reader is unchanged.
+  - **The cut is by grammar, not content.** It applies only after the wrapper's own `saltbuild: audit: building the imports
+    first:` line, and it runs through the FIRST line starting `Build completed successfully`. A green prebuild always
+    prints that line before Lean starts, so the first one is never Lean's. A later one can be Lean's (a text-mode run).
+    No line is judged by whether it parses as JSON, and replayed free text can look like JSON.
+  - **A failed prebuild is not cut** (the wrapper's `the imports did NOT build` line). An opener with neither line is
+    REFUSED, rc 2. The cut text is moved to the result's stderr, ahead of Lean's own, and never discarded.
+  - **It serves every routed Lean run** (`kernel_cost`, `ku_module_census`, `check_readme_lean` and the rest), not only
+    the `--json` reader. A cut placed in `read_messages` would have served only the JSON reader.
+  - **Red first:** 8 new arms, 6 red on the old code (27/33). The 2 that stayed green assert unchanged behaviour.
+    Green: 33/33.
+  - **Red backwards, 7 mutants, each killed by a named arm:** cut at the LAST success line; cut with no opener (7 arms);
+    cut a FAILED prebuild; cut at the first JSON line (4 arms); discard the cut; drop a Lean `error` after the cut (the
+    plant); pass through when there is no success line.
+  - **The reader's strictness is now an arm** in `deterministic_cost`: a replay line left in the stream refuses. Its
+    mutant (skip unparseable lines) reds that arm alone.
+  - **On the real artifact** (jaoquin's captured stream, 844 lines, re-wrapped in the wrapper's grammar), the OLD door
+    refuses as on jaoquin (`unparseable line: ⚠ [4/97] Replayed X86.Value`). The NEW door hands the reader 2 JSON lines,
+    which it reads, and it cuts 842 lines to stderr; cut + body equals the capture exactly.
+  - **NOT YET MEASURED:** the Δku of the draft itself. That is the jaoquin run (base `6829924`, head `94fa13f`), and it
+    goes in its own section.
 
 ### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
 - **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census

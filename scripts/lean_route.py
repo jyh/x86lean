@@ -37,6 +37,8 @@ picks one of two paths reports the same green for both.
 THE WRAPPER'S STDOUT GRAMMAR, which `unwrap` reads and REFUSES when it does not hold:
     (saltqueue:… | saltbuild:…)*          before Lean starts; after a `saltqueue: still queued`
                                            line, indented census rows until the next prefixed line
+    [Lake's prebuild stdout, through       only after `saltbuild: audit: building the imports first:`
+     `Build completed successfully …`]     (a .lean audit); CUT to the result's stderr (D450 §8 (b))
     <Lean's own stdout, byte for byte>
     saltbuild EXIT=<rc>                   last line, and <rc> is the process's exit status
   Exit 75/76 means THE WRAPPER NEVER STARTED LEAN (lock-wait abort / refused configuration):
@@ -67,6 +69,10 @@ NEVER_STARTED = (75, 76)
 _PREFIXES = ("saltqueue:", "saltbuild:")
 _CENSUS_OPENER = "saltqueue: still queued"
 _TRAILER = re.compile(r"^saltbuild EXIT=(\d+)\b")
+# the audit arm's prebuild (desk AHM), read by `unwrap_parts`: the wrapper's two lines and Lake's terminal one
+_AUDIT_OPENER = "saltbuild: audit: building the imports first:"
+_PREBUILD_FAILED = "saltbuild: ⛔ the imports did NOT build"
+_LAKE_OK = re.compile(r"^Build completed successfully\b")
 
 
 class RouteRefused(SystemExit):
@@ -139,6 +145,28 @@ def argv(kind, args, root=ROOT):
 
 def unwrap(stdout, returncode):
     """Lean's own stdout out of the wrapper's. Refuses when the grammar does not hold."""
+    return unwrap_parts(stdout, returncode)[0]
+
+
+def unwrap_parts(stdout, returncode):
+    """(Lean's own stdout, the audit prebuild's stdout). Refuses when the grammar does not hold.
+
+    THE AUDIT ARM'S PREBUILD (desk AHM, 2026-11-25; diagnosed here as D450 §8, fixed as its (b)): for a `.lean`
+    argument the wrapper prints `saltbuild: audit: building the imports first: <mods>`, runs `lake build <mods>`
+    on THE SAME STDOUT, and only on a green prebuild runs `lake env lean`. So Lean's stdout arrives behind Lake's:
+    `⚠ [n/N] Replayed M` lines, each replayed message's FREE TEXT (it can look like anything, JSON included), and
+    Lake's terminal `Build completed successfully (N jobs).` A strict reader (`deterministic_cost.read_messages`)
+    refused the whole stream on jaoquin, and would on any shared box whose tree carries one warning.
+      * THE CUT IS GRAMMAR, NOT CONTENT: only after the wrapper's own opener line, and through the FIRST line
+        that starts `Build completed successfully`. A green prebuild always prints that line, and it precedes
+        everything Lean prints, so the first one can never be Lean's — while a later one may be (a text-mode run
+        whose file prints it), which is why the cut is never at the last. Nothing is judged by whether it parses.
+      * A FAILED PREBUILD IS NOT CUT: the wrapper says so on its own line (`saltbuild: ⛔ the imports did NOT
+        build`), Lean never ran, and Lake's error text is the caller's only evidence. It stays in the body.
+      * AN OPENER WITH NEITHER LINE IS REFUSED (rc 2): Lake's grammar has changed, and a guessed cut could eat
+        Lean's output — the same rule as the trailer's.
+      * THE CUT TEXT IS RETURNED, NEVER DISCARDED: `run` puts it on the result's stderr, ahead of Lean's own.
+    """
     lines = stdout.split("\n")
     end = len(lines)
     while end > 0 and lines[end - 1] == "":
@@ -153,16 +181,30 @@ def unwrap(stdout, returncode):
         raise RouteRefused(f"the wrapper's last stdout line is not `saltbuild EXIT={returncode}` — its "
                            f"output grammar has changed, and a guessed strip could eat Lean's output. "
                            f"Last lines seen:\n{tail}")
-    i, census = 0, False
+    i, census, audit = 0, False, False
     while i < end - 1:
         ln = lines[i]
         if ln.startswith(_PREFIXES):
             census = ln.startswith(_CENSUS_OPENER)
+            audit = audit or ln.startswith(_AUDIT_OPENER)
         elif not (census and ln.startswith("  ")):
             break
         i += 1
-    body = lines[i:end - 1]
-    return "\n".join(body) + ("\n" if body else "")
+    body, pre = lines[i:end - 1], []
+    if audit and not any(ln.startswith(_PREBUILD_FAILED) for ln in body):
+        done = next((k for k, ln in enumerate(body) if _LAKE_OK.match(ln)), None)
+        if done is None:
+            tail = "\n".join(body[:5]) or "(nothing after the opener)"
+            raise RouteRefused(f"the wrapper announced an audit prebuild, and neither Lake's `Build completed "
+                               f"successfully` line nor the wrapper's `the imports did NOT build` line follows "
+                               f"— Lake's output grammar has changed, and a guessed cut could eat Lean's output. "
+                               f"First lines after the opener:\n{tail}")
+        pre, body = body[:done + 1], body[done + 1:]
+    return _joined(body), _joined(pre)
+
+
+def _joined(ls):
+    return "\n".join(ls) + ("\n" if ls else "")
 
 
 _said = set()
@@ -176,7 +218,8 @@ def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
         print(describe(how, cmd[0]), file=sys.stderr, flush=True)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     if how == "wrapper":
-        r = subprocess.CompletedProcess(r.args, r.returncode, unwrap(r.stdout, r.returncode), r.stderr)
+        body, pre = unwrap_parts(r.stdout, r.returncode)
+        r = subprocess.CompletedProcess(r.args, r.returncode, body, pre + r.stderr)
     return r
 
 
@@ -194,6 +237,20 @@ def selftest() -> int:
         except RouteRefused as e:
             return needle in str(e)
         return False
+
+    def safe_run(*a, **k):
+        # likewise for `run`: a refusal becomes a result no arm can mistake for a pass
+        try:
+            return run(*a, **k)
+        except RouteRefused as e:
+            return subprocess.CompletedProcess(a, 2, f"REFUSED: {e}", f"REFUSED: {e}")
+
+    def u(stdout, rc):
+        # an unwrap whose REFUSAL is a value, so a mutant that refuses reds the arm by name, never the run
+        try:
+            return unwrap(stdout, rc)
+        except RouteRefused as e:
+            return f"REFUSED: {e}"
 
     with tempfile.TemporaryDirectory(prefix="x86lean-leanroute-") as tmp:
         repo = os.path.join(tmp, "repo")
@@ -229,7 +286,7 @@ def selftest() -> int:
 
         # UNWRAP — every mutation asserts its own difference from the control
         plain = "saltqueue: ticket P2 seat=root pid=1\n{\"data\":\"42\"}\nsaltbuild EXIT=0\n"
-        arm("unwrap: control — ticket, one line, trailer", unwrap(plain, 0) == "{\"data\":\"42\"}\n")
+        arm("unwrap: control — ticket, one line, trailer", u(plain, 0) == "{\"data\":\"42\"}\n")
         queued = ("saltqueue: ticket P2 seat=root pid=1\n"
                   "saltqueue: QUEUED behind 1 ticket(s) — waiting (no timeout, by ruling)\n"
                   "saltqueue: still queued (300s) —\n"
@@ -241,14 +298,14 @@ def selftest() -> int:
                   "done\n"
                   "saltbuild EXIT=1\n")
         arm("unwrap: census rows removed, an INDENTED Lean line after them kept",
-            unwrap(queued, 1) == "  type checking 12ms\ndone\n")
+            u(queued, 1) == "  type checking 12ms\ndone\n")
         indented_first = "saltqueue: ticket P2 seat=root pid=1\n  indented lean line\nsaltbuild EXIT=0\n"
         arm("unwrap: an indented FIRST Lean line is kept when no census opened",
-            unwrap(indented_first, 0) == "  indented lean line\n")
+            u(indented_first, 0) == "  indented lean line\n")
         arm("unwrap: silent Lean -> empty string",
-            unwrap("saltqueue: ticket P2 seat=root pid=1\nsaltbuild EXIT=0\n", 0) == "")
+            u("saltqueue: ticket P2 seat=root pid=1\nsaltbuild EXIT=0\n", 0) == "")
         no_queue = "saltbuild: saltqueue.sh NOT FOUND at /x — running UNQUEUED\nout\nsaltbuild EXIT=0\n"
-        arm("unwrap: the unqueued banner is a wrapper line", unwrap(no_queue, 0) == "out\n")
+        arm("unwrap: the unqueued banner is a wrapper line", u(no_queue, 0) == "out\n")
         arm("unwrap: trailer rc DISAGREES with the process rc -> refuse",
             refuses(lambda: unwrap(plain, 1), "grammar has changed"))
         arm("unwrap: no trailer -> refuse", refuses(lambda: unwrap("out\n", 0), "grammar has changed"))
@@ -257,6 +314,42 @@ def selftest() -> int:
                  "NEVER STARTED - this is NOT a build failure; RETRY the same command)\n")
         arm("unwrap: rc 75 -> NEVER STARTED, not a tree failure", refuses(lambda: unwrap(abort, 75), "NEVER STARTED"))
         arm("unwrap: rc 76 with an empty stdout -> NEVER STARTED", refuses(lambda: unwrap("", 76), "NEVER STARTED"))
+
+        # THE AUDIT ARM'S PREBUILD (D450 §8 (b)): the wrapper runs `lake build <imports>` before `lake env lean`,
+        # on the same stdout. Fixtures in the shape of jaoquin's refused run (22:49 PST 2026-12-02, 842 Lake lines).
+        opener = "saltqueue: ticket P2 seat=root pid=1\nsaltbuild: audit: building the imports first: X86 Tests\n"
+        lake_ok = ("⚠ [4/97] Replayed X86.Value\n"
+                   "warning: X86/Value.lean:266:10: This simp argument is unused:\n"
+                   "  writeView_getLsbD_b\n"
+                   "\n"
+                   "Hint: Omit it from the simp argument list.\n"
+                   "  simp [w̵r̵i̵t̵e̵V̵i̵e̵w̵, writeView_q]\n"
+                   "{\"severity\":\"error\",\"data\":\"free text in a replayed message\"}\n"
+                   "Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n"
+                   "Build completed successfully (97 jobs).\n")
+        j_info = '{"data":"HBCOUNT a 5","severity":"information","pos":{"line":1,"column":0}}\n'
+        j_err = '{"data":"boom","severity":"error","pos":{"line":9,"column":0}}\n'
+        arm("prebuild: Lake's lines through its success line are cut; Lean's JSON is kept",
+            u(opener + lake_ok + j_info + "saltbuild EXIT=0\n", 0) == j_info)
+        arm("prebuild: an up-to-date prebuild (the success line alone) is cut",
+            u(opener + "Build completed successfully (97 jobs).\n" + j_info + "saltbuild EXIT=0\n", 0) == j_info)
+        arm("PLANT: a Lean ERROR after the cut is never dropped (rc 1, error first)",
+            u(opener + lake_ok + j_err + j_info + "saltbuild EXIT=1\n", 1) == j_err + j_info)
+        arm("PLANT: the cut is at the FIRST success line; Lean text that repeats it is kept",
+            u(opener + lake_ok + "Build completed successfully (fake)\nlean says\nsaltbuild EXIT=0\n", 0)
+            == "Build completed successfully (fake)\nlean says\n")
+        failed = ("✖ [5/97] Building X86.Value\nerror: X86/Value.lean:1:0: boom\nerror: build failed\n"
+                  "saltbuild: ⛔ the imports did NOT build (lake rc 1): the audit did NOT run, because it would "
+                  "read stale or missing oleans\n")
+        got_failed = u(opener + failed + "saltbuild EXIT=1\n", 1)
+        arm("prebuild FAILED (the wrapper's ⛔ line): nothing is cut, Lake's error reaches the caller",
+            got_failed == failed)
+        arm("prebuild opener, rc 0, NO success line -> REFUSED (Lake's grammar changed)",
+            refuses(lambda: unwrap(opener + "⚠ [4/97] Replayed X86.Value\n" + j_info + "saltbuild EXIT=0\n", 0),
+                    "Build completed successfully"))
+        arm("CONTROL: no audit opener (the build arm) -> Lake's success line is Lean-side output, kept",
+            u("saltqueue: ticket P2 seat=root pid=1\nBuild completed successfully (3 jobs).\nsaltbuild EXIT=0\n", 0)
+            == "Build completed successfully (3 jobs).\n")
 
         # END TO END through a fake wrapper that records its argv and speaks the grammar
         rec = os.path.join(tmp, "argv.txt")
@@ -269,11 +362,29 @@ def selftest() -> int:
             "echo 'saltbuild EXIT=3'\n"
             "exit 3\n")
         os.chmod(w, 0o755)
-        r = run("lean", ["-D", "a=b", "P.lean"], root=repo, announce=False)
+        r = safe_run("lean", ["-D", "a=b", "P.lean"], root=repo, announce=False)
         arm("run: stdout unwrapped, stderr passed through, rc preserved",
             (r.stdout, r.stderr, r.returncode) == ("payload-out\n", "payload-err\n", 3))
         arm("run: the wrapper received the file first",
             open(rec, encoding="utf-8").read().split("\n")[:3] == ["P.lean", "-D", "a=b"])
+        open(w, "w", encoding="utf-8").write(
+            "#!/bin/sh\n"
+            "echo 'saltqueue: ticket P2 seat=root pid=1'\n"
+            "echo 'saltbuild: audit: building the imports first: X86'\n"
+            "echo '⚠ [4/97] Replayed X86.Value'\n"
+            "echo 'warning: X86/Value.lean:266:10: unused'\n"
+            "echo 'Build completed successfully (97 jobs).'\n"
+            "echo '{\"severity\":\"information\",\"data\":\"x\"}'\n"
+            "echo lean-err >&2\n"
+            "echo 'saltbuild EXIT=0'\n"
+            "exit 0\n")
+        os.chmod(w, 0o755)
+        r = safe_run("lean", ["--json", "P.lean"], root=repo, announce=False)
+        arm("run: the prebuild's lines leave stdout and are KEPT, on stderr ahead of Lean's own",
+            r.stdout == '{"severity":"information","data":"x"}\n'
+            and r.stderr.startswith("⚠ [4/97] Replayed X86.Value\n")
+            and "Build completed successfully (97 jobs).\n" in r.stderr
+            and r.stderr.endswith("lean-err\n") and r.returncode == 0)
         open(w, "w", encoding="utf-8").write("#!/bin/sh\necho 'saltbuild EXIT=75 (LOCK-WAIT ABORT)'\nexit 75\n")
         arm("run: a wrapper abort surfaces as RouteRefused",
             refuses(lambda: run("build", ["X86"], root=repo, announce=False), "NEVER STARTED"))
