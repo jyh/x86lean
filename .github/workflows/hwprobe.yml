@@ -2301,6 +2301,8 @@ jobs:
       # D458 adds MOVDQA's own class (aligned loads and stores, PADDB, PSHUFD, PSHUFB, PALIGNR, PSLLW m128, SHA256MSG1);
       # SHA256MSG1 is read only where CPUID reports SHA-NI and is printed SKIP elsewhere (the i7-8700B leg has none).
       # D460 adds the VEX aligned moves at both widths (VEX.256 at an address 16-aligned and not 32-aligned), AVX-gated.
+      # D459 §3: the SHA-256 rows are VENDOR-SPLIT, FAULT rows on GenuineIntel (SDM Type 4) and RUN rows on AuthenticAMD
+      # (APM 26568 lists no misalignment #GP for them, and three AMD parts execute them unaligned).
       - name: SSE alignment faults (set AS); build the probe and its plant-op
         working-directory: hwprobe
         run: |

@@ -12,9 +12,10 @@
    D458 adds MOVDQA's own class, whose theorems predate D455: the aligned loads (MOVDQA, MOVAPS, MOVAPD) and stores (MOVDQA,
    MOVAPS; a faulting store must leave memory unchanged, which every FAULT row now checks), PADDB, PSHUFD, PSHUFB, PALIGNR,
    PSLLW with an m128 count, and SHA256MSG1, read only where CPUID reports SHA-NI (else printed SKIP, never counted).
-   ⚠️ D459: SHA256MSG1 is a MEASURE row, printed per processor and never compared. Its first silicon reading (AMD EPYC
-   9V45, hwprobe 47109028963) COMPLETED at the unaligned address, against the model's Type-4 rule; until a second source
-   settles each vendor's rule, the probe reports and does not referee it. SHA256MSG2 and SHA256RNDS2 are MEASURE rows
+   ⚠️ D459: the SHA-256 rows are VENDOR-SPLIT. Intel's SDM puts SHA256MSG1/MSG2/RNDS2 in Exception Type 4 (#GP on a
+   misaligned m128); AMD's APM (26568 rev 3.22) lists no misalignment #GP for them (ADDPS's table, the control, does), and
+   three AMD parts execute them unaligned (EPYC 9V45, 7763, 9V74). So on GenuineIntel each is a FAULT row, on AuthenticAMD a
+   RUN row, and on any other vendor a MEASURE row (printed, never compared). x86lean models Intel's rule (declared). SHA256MSG2 and SHA256RNDS2 are MEASURE rows
    too (their destination is XMM1, since RNDS2 reads XMM0 implicitly; the XMM0 check is the loaded value either way).
    D460 adds the VEX aligned moves (`vexload`/`vexstore`[256]`_unaligned_faults`, the 16-byte rule at VEX.128 and the
    32-byte rule at VEX.256): VMOVDQA xmm load and VMOVAPS xmm store at 0x8; VMOVDQA ymm load and VMOVAPS ymm store at 0x20,
@@ -67,7 +68,8 @@ struct row {
   fn_t *fu; const unsigned char *at_u;
   fn_t *fa; const unsigned char *at_a; /* NULL for a RUN row */
   int need_sha;                        /* run only where CPUID.07H:EBX.SHA[29] is set; otherwise SKIPPED, printed */
-  int measure;                         /* D459: printed per processor, NEVER compared (no settled expectation) */
+  int measure;                         /* D459: VENDOR-SPLIT. GenuineIntel: a FAULT row (SDM Type 4); AuthenticAMD: a RUN
+                                          row (APM 26568: no misalignment #GP for SHA); any other vendor: MEASURE, printed */
   int need_avx;                        /* D460: run only where CPUID reports AVX and XCR0 enables XMM and YMM state */
 };
 #define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0, 0, 0}
@@ -145,6 +147,8 @@ static int install(void) {
   return 0;
 }
 
+static char vendor[13];
+
 static void cpu_line(void) {
   unsigned a = 0, b = 0, c = 0, d = 0;
   char brand[49] = {0};
@@ -157,7 +161,6 @@ static void cpu_line(void) {
   }
   unsigned c1 = 0;
   if (__get_cpuid_max(0, 0) >= 1) { __cpuid(1, a, b, c, d); c1 = c; }
-  char vendor[13] = {0};
   __cpuid(0, a, b, c, d);
   memcpy(vendor, &b, 4); memcpy(vendor + 4, &d, 4); memcpy(vendor + 8, &c, 4);
   printf("cpu \"%s\" vendor %s  cpuid.01.ecx %08x SSSE3=%d SSE4.1=%d\n", brand, vendor, c1, (c1 >> 9) & 1, (c1 >> 19) & 1);
@@ -221,14 +224,23 @@ int main(int argc, char **argv) {
     }
   }
   if (install()) return 2;
-  int ndiff = 0, nfault = 0, nskip = 0, nmeas = 0;
+  int ndiff = 0, nfault = 0, nskip = 0, nmeas = 0, nrun_v = 0;
   for (int r = 0; r < NROWS; r++) {
     const struct row *w = &ROWS[r];
     struct aio p;
     int ok = 1;
     if (w->need_sha && !has_sha) { printf("SKIP %-9s SHA-NI absent by CPUID: not read on this processor\n", w->name); nskip++; continue; }
     if (w->need_avx && !has_avx) { printf("SKIP %-9s AVX absent or disabled: not read on this processor\n", w->name); nskip++; continue; }
-    if (w->measure) { /* D459: the reading is printed, never compared */
+    int is_intel = strcmp(vendor, "GenuineIntel") == 0, is_amd = strcmp(vendor, "AuthenticAMD") == 0;
+    if (w->measure && is_amd) { /* D459: AMD documents no misalignment #GP for SHA: a RUN row here */
+      int sig = run(w->fu, &p, r);
+      if (sig) { printf("DIFF %-9s RUN row (AMD): signal %d at %016llx — the unaligned form FAULTED\n", w->name, sig,
+                        (unsigned long long)got_rip); ndiff++; }
+      else printf("ok   %-9s RUN row (AMD): the unaligned form completed\n", w->name);
+      nrun_v++;
+      continue;
+    }
+    if (w->measure && !is_intel) { /* D459: a vendor with no documented rule here: printed, never compared */
       nmeas++;
       int su = run(w->fu, &p, r);
       uint64_t rip = got_rip;
@@ -283,5 +295,6 @@ int main(int argc, char **argv) {
   }
   printf("rows %d (fault %d, run %d, measured %d, skipped %d) disagreements %d\n", NROWS - nskip - nmeas, nfault,
          NROWS - nskip - nmeas - nfault, nmeas, nskip, ndiff);
+  (void)nrun_v;
   return ndiff ? 1 : 0;
 }

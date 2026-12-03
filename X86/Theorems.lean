@@ -2739,7 +2739,9 @@ theorem step_vsha_flags (h : Live s) (k : ShaKind) (d x : XmmReg) :
     (step ⟨.vsha k d x, len⟩ s).flags = s.flags := by
   rw [step_vsha h k d x]; simp
 
-/-- ⛔⭐ AN UNALIGNED SHA m128 FAULTS (Exception Type 4, D110). -/
+/-- ⛔⭐ AN UNALIGNED SHA m128 FAULTS (Exception Type 4, D110). ⚠️ INTEL'S RULE, DECLARED (D459): AMD's APM
+(26568 rev 3.22) lists no misalignment #GP for SHA256MSG1/MSG2/RNDS2, and three AMD parts execute them unaligned
+(hwprobe set AS). x86lean models the SDM's Type 4; on AMD this theorem describes the model, not the processor. -/
 theorem vsham_unaligned_faults (k : ShaKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vsham k d ea, len⟩ s).stopped = true := by

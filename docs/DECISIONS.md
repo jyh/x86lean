@@ -33916,3 +33916,22 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   **VMOVDQA/VMOVAPS ymm at a 16-aligned, not-32-aligned address fault on BOTH vendors**, so `alignedVex true`'s 32 is the
   processors' rule, not only the SDM's. The three VEX RUN rows complete on both. Plant: DIFF 26 = fault 26, RUN ok 6 = run 6.
 - **D459, a THIRD AMD part:** the EPYC 9V74's three SHA MEASURE rows read `NO FAULT (completed)` too (9V45, 7763, 9V74).
+
+### D459 §3. THE SECOND SOURCE FOR AMD: its manual agrees with its silicon, so the vendors DIFFER BY DOCUMENT
+- **AMD64 APM Volume 4, publication 26568, revision 3.22 (May 2018)**, read from a public university mirror (amd.com
+  served a CAPTCHA page): the exception tables of SHA256MSG1, SHA256MSG2 and SHA256RNDS2 list #GP ONLY for "Memory address
+  exceeding data segment limit or non-canonical" and "Null data segment used to reference memory"; their alignment entry
+  is #AC, "Memory operand not 16-byte aligned when alignment checking enabled and MXCSR.MM = 1". **Control, same volume,
+  same table format:** ADDPS lists "#GP … Non-aligned memory operand while MXCSR.MM = 0". So AMD documents no 16-byte #GP
+  for the SHA-256 family, and three AMD parts (EPYC 9V45, 7763, 9V74) behave as documented.
+- **Intel's SDM puts the three in Exception Type 4** (the legacy-SSE 16-byte #GP), D110's source. Intel SHA silicon is
+  still unread (row 164's remaining half).
+- **DECIDED (internal, reversible):**
+  - **The model keeps Intel's rule, DECLARED** in `vsham_unaligned_faults`' docstring: "on AMD this theorem describes the
+    model, not the processor" (the D448 precedent: a vendor difference is stated as a declared environment, not split
+    into two models). `X86.Theorems` builds, EXIT=0, 0 tagged errors.
+  - **The probe's SHA rows are VENDOR-SPLIT:** FAULT rows on GenuineIntel, RUN rows on AuthenticAMD (the APM is the second
+    source a gate's allowance needs, beside three readings), MEASURE on any other vendor. A plant on AMD leaves them as RUN
+    rows; on an Intel SHA leg the plant reds them like every FAULT row.
+- **Still owed:** the paper's sentence that groups "the SHA-256 forms" with the theorem-carried faults should state the
+  vendor difference; that waits for row157's last read (-014) and lands with set AS's prose on this branch.
