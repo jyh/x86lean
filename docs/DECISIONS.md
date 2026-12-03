@@ -32551,3 +32551,43 @@ form per demanded (mnemonic, shape, imm8 class):
 2. **VPCLMULQDQ: 1 on the AMD leg** (Zen 3 and later, which the EPYC 9V-series runners are), **0 on the Intel i7-8700B**
    (Coffee Lake predates it, Ice Lake added it); AVX2 = 1 on both. Then D440's 10 have exactly ONE vendor, and whether one
    vendor referees is a question for a ruling, posted as a fork, not decided here.
+
+## D444 — STATUS-paris row 141: HLT (113 userland, 9 kernel) PRICED as the processor's exception at CPL 3, #GP(0); x86isa REFUSES it under both CR4 arms, so its referee is SILICON alone; predictions and price BEFORE any model work
+
+### 0. THE DEMAND (census at `dd4139a`)
+`hlt` in bucket `GPR/other (unclassified)`, which is IN the census's scope (`form_in_scope`): coreutils 105 · glibc 6 · cc1 2
+= **113 userland** (the largest class-(1) member after `syscall` 544 and `cpuid` 146), and vmlinux-kernel 9 outside the re-rank.
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe, the same day): `hlt` REFUSES under both CR4 arms
+Controls as designed (`movl` executes under both, `movnti` refuses under both, `addpd` refuses under CR4_OFF and executes
+under CR4_ON); `cpuid` and `rdtsc`, read beside it, EXECUTE under both (their values are the environment's, D437 §0, and
+stay class (1)). The driver's "refuses" cannot say whether x86isa halts the machine or raises #GP; either way no
+differential vector can exist, so **the referee is silicon alone**.
+
+### 2. THE RULE (SDM Vol. 2A HLT, Protected Mode Exceptions: "#GP(0) If the current privilege level is not 0")
+A user-level model runs at CPL 3, so HLT ALWAYS faults: a FAULT, so RIP stays at the HLT, no register, flag or byte of memory
+changes, and the exception is #GP(0). D440 (1) kept it in class (1) "until a decision says the model refuses with the
+processor's exception"; this is that decision.
+
+### 3. THE FORKS
+- **F1:** (A) `Op.hlt` whose step is `s.halt (.byDesign "#GP(0): HLT at CPL 3")`, as the Type-4 alignment faults are written;
+  (B) leave it in class (1). **REC (A):** the outcome at CPL 3 is defined by the ISA and identical on every processor, which
+  is the opposite of class (1)'s reason (a kernel's answer, a time, an entropy source).
+- **F2, what silicon can read:** a user-mode HLT raises #GP and the OS delivers a signal (Linux: SIGSEGV, `si_code`
+  SI_KERNEL; macOS: its own mapping, READ rather than assumed). The probe runs HLT under an `SA_SIGINFO` handler and reads
+  (a) a signal arrived, (b) the faulting RIP from the context equals the HLT's own address (a fault, not a trap), (c) the
+  general registers and the flags in the context equal the ones loaded before it. The signal NUMBER is the OS's, not the
+  ISA's, and is printed, never compared.
+- **F3, the census:** a `siliconTable` row `hlt` should be credited as silicon by the identity rule, with no new census
+  rule (its bucket is in scope, unlike D437 §13's VZEROALL). READ at the census step, before any rule is written.
+
+### 4. PREDICTIONS
+1. **Silicon (set AO, both legs):** a signal at the HLT's own address with every loaded register and flag unchanged,
+   on AMD and Intel; a plant that replaces HLT with a NOP reds (no fault), and a wrong-instruction plant refuses the run.
+2. **The model:** one constructor, one `siliconTable` row, a pin per F2 (a, b, c) stated as `step` halting with the state
+   unchanged.
+3. **The census:** silicon +113 userland (coreutils 105 · glibc 6 · cc1 2), total +0, kernel +9 outside the re-rank. **The
+   re-rank: 64,956 → 64,843 = 1,751 + 63,092.**
+
+### 5. PRICE
+The probe and its two plants, half a day; the constructor, the pin and the census, a quarter of a day.
