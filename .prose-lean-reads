@@ -137,3 +137,6 @@ o88-2026-12-03-016	paper/x86lean-semantics.tex	1bbe043181b4	X86/Semantics.lean::
 o88-2026-12-03-017	paper/x86lean-semantics.tex	df605a6b55b6	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	kent	2026-12-03
 o88-2026-12-03-018	paper/x86lean-semantics.tex	da6fc3c1971a	X86/Theorems.lean::vparithm_unaligned_faults	aeabe713678f	paris	kent	2026-12-03
 o88-2026-12-03-019	paper/x86lean-semantics.tex	bdf760a989f0	X86/Theorems.lean::vbinm_unaligned_faults	aa4c7514398f	paris	kent	2026-12-03
+o88-2026-12-03-020	paper/x86lean-semantics.tex	c5a3374c289b	X86/Theorems.lean::vparithm_unaligned_faults	aeabe713678f	paris	kent	2026-12-03
+o88-2026-12-03-021	paper/x86lean-semantics.tex	c5a3374c289b	Tests/CoverageVexMov.lean::vexload256_unaligned_faults	f10b103d73d8	paris	kent	2026-12-03
+o88-2026-12-03-022	paper/x86lean-semantics.tex	c5a3374c289b	Tests/CoverageVexMov.lean::vexstore256_unaligned_faults	752736438cf3	paris	kent	2026-12-03
