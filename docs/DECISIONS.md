@@ -26726,3 +26726,31 @@ done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
   is a reading against yukon's line (879 ms), which only a run on yukon judges.
 - D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
   sealed.
+
+## D465 — Row 33: the close workflow cancelled nothing when a PR merged; its group is now keyed by the PR number
+D370 left one read owed: "a MERGED pull request's `closed` event was not driven; it is read back at the first merge
+after this lands". Nobody read it back. Read on 2026-12-03 from the forge, by joining every `CI close` run (84, all
+success, from 10-30) with every CI `pull_request` run (523):
+- **21 PRs were closed while a CI run on their branch was still going** (it ended more than 60 s after the close), and
+  **none of those runs was cancelled**: each ran to success or failure, kent/l32-selftest-git-env's 46889268770 for
+  2 h 25 m past its close (attempt 1; its last job completed 17:39:46, the close at 15:14:10). The one cancel in the
+  whole join is the 10-30 drive, #146.
+- **The cause, at the object:** the close job echoes its group. On merged PRs it printed "closed refs/heads/master;
+  CI's run in group ci-run-refs/heads/master is cancelled" (46912090200, 46670070456): on a MERGED pull request's
+  `closed` event `github.ref` is the BASE branch. No CI run is in that group (master's runs key by run_id). #146 was
+  closed UNMERGED, the one case where `github.ref` is the PR's own `refs/pull/146/merge` (its log: "ref=refs/pull/146/
+  merge action=closed"), so the drive read the case that works and the merge case was extrapolated from it.
+- **Check 10 certified it.** It held the close group's EXPRESSION to ci.yml's (`ci-run-${{ github.ref }}` against
+  ci.yml's pull_request branch of the same expression), and the two evaluate apart by event. D370's own last line
+  named the exposure: "the drive is the only evidence that GitHub evaluates the group the way check 10 assumes".
+- **The repair:** `ci-close.yml`'s group is `ci-run-refs/pull/${{ github.event.pull_request.number }}/merge`, which
+  every pull_request event carries the same, and which equals ci.yml's group on an opened or pushed PR (#146's cancel
+  message named "ci-run-refs/pull/146/merge"). The close job now echoes the number, `merged` and `github.ref`, so the
+  next read sees which case it was. Check 10 derives the expected group from ci.yml's prefix plus that key and refuses
+  `github.ref` in the close group with the reason. `ci.yml`'s comment and the close workflow's header say so.
+- **Red first:** a new plant puts D370's group back and must red on "base branch"; it does. Two mutants of the check:
+  D370's derivation of the expected group (control 10 reds, the real file no longer matching) and the `github.ref`
+  clause removed (the new plant reds, its needle absent). `check_ci_shards --selftest` rc 0, the gate CLEAN.
+- **NOT yet read:** a merged close with this group, in the field. It is driven before this lands, by merging a
+  throwaway PR into a throwaway BASE branch while its CI runs (master untouched), and read back on the first real
+  merge after it lands, whose close log now prints `merged true`.
