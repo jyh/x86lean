@@ -273,9 +273,12 @@ def term_class(term, sig):
         raise Refused(f"cannot read the term {term!r}")
     head = toks[0][1:]
     if head == "vex":
-        if len(toks) != 2 or not toks[1].startswith("("):
+        if len(toks) == 2 and re.fullmatch(r"\.\w+", toks[1]):
+            inner = [toks[1]]                     # a nullary VexOp, unparenthesized: `.vex .vexzeroupper`
+        elif len(toks) != 2 or not toks[1].startswith("("):
             raise Refused(f"cannot read the VEX term {term!r}")
-        inner = split_top(toks[1][1:-1])
+        else:
+            inner = split_top(toks[1][1:-1])
         key, args, name = ("VexOp", inner[0][1:]), inner[1:], "vex." + inner[0][1:]
     else:
         key, args, name = ("Op", head), toks[1:], head
@@ -496,23 +499,43 @@ def check(files, anc=None):
         if x not in decl:
             findings.append(f"{PROBE}: row {x} has no line in {TSV}")
 
-    vecs = {}
-    for vid, vb, term in re.findall(r'id := "([^"]+)",[^\n]*\n\s*, bytes := "([0-9a-f]+)", instr := ⟨(.*?), \d+⟩ \}',
-                                    files[VECTORS]):
-        bs = [int(vb[q:q + 2], 16) for q in range(0, len(vb), 2)]
+    # ⭐ D469 (kent's LOW on D463's code, bus 12-03 08:46): read each vector RECORD by its fields, not by a one-line
+    # shape. The old regex needed `bytes := …, instr := ⟨…⟩` on one line and silently skipped 147 of 1,770 records
+    # whose `instr` sits on the next line (two of them share a key with a set AS row). A record is the text from one
+    # `id := "` to the next. One whose bytes or AST cannot be read is COUNTED as unread and printed, and an unread
+    # record whose bytes share a row's opcode key REFUSES: that row's evidence was not read.
+    text = files[VECTORS]
+    starts = [m.start() for m in re.finditer(r'\bid := "', text)]
+    vecs, n_vread, unread = {}, 0, []
+    for a, b in zip(starts, starts[1:] + [len(text)]):
+        rec = text[a:b]
+        vid = re.match(r'id := "([^"]+)"', rec).group(1)
+        mb = re.search(r'\bbytes := "([0-9a-f]+)"', rec)
+        mt = re.search(r'\binstr := ⟨(.*?), (\d+)⟩', rec, flags=re.S)
+        try:
+            cls = term_class(mt.group(1), sig)[:2] if (mb and mt) else None
+        except Refused:
+            cls = None
+        if cls is None:
+            unread.append((vid, mb.group(1) if mb else None))
+            continue
+        n_vread += 1
+        bs = [int(mb.group(1)[q:q + 2], 16) for q in range(0, len(mb.group(1)), 2)]
         j = modrm_at(bs)
         if j is None or bs[j] >> 6 == 3:
             continue
-        try:
-            cls = term_class(term, sig)[:2]
-        except Refused:
-            continue  # a vector whose term this reader cannot parse is not evidence either way
         vecs.setdefault(opcode_key(bs), []).append((vid, cls))
+    if not starts:
+        raise Refused(f"{VECTORS}: zero vector records (no `id := \"`)")
     anc = anchors(ROOT, sig) if anc is None else anc
     if not vecs:
         raise Refused(f"{VECTORS}: zero memory-form vectors read")
 
     fault_thms, split_thms, n_vec = set(), set(), 0
+    row_keys = {opcode_key(r["bytes"]) for r in rows}
+    for vid, vb in unread:
+        if vb and opcode_key([int(vb[q:q + 2], 16) for q in range(0, len(vb), 2)]) in row_keys:
+            raise Refused(f"{VECTORS}: vector {vid} shares a set AS row's opcode key and its AST could not be read")
     for r in rows:
         if r["name"] not in decl:
             continue
@@ -613,7 +636,9 @@ def check(files, anc=None):
     summary = (f"{len(rows)} rows: {n_fault} FAULT → {len(fault_thms)} theorems; {n_split} vendor-split (FAULT on "
                f"Intel, the model's rule) → {', '.join(sorted(split_thms)) or 'none'}; {n_run} RUN under none; "
                f"{n_vec} of {len(rows)} classes checked against a "
-               f"vector or a silicon anchor, {len(rows) - n_vec} declared; RBX ≡ {k} mod {n}; {len(thms)} *_unaligned_faults theorems read"
+               f"vector or a silicon anchor, {len(rows) - n_vec} declared; vectors read {n_vread} of {len(starts)}"
+               + (f" (unread: {', '.join(v for v, _ in unread[:5])}{' …' if len(unread) > 5 else ''})" if unread else "")
+               + "; RBX ≡ {k} mod {n}; {len(thms)} *_unaligned_faults theorems read"
                + (f", {len(unreached)} not reached by a row: {', '.join(unreached)}" if unreached else ""))
     return findings, report, summary
 
@@ -697,11 +722,23 @@ def selftest(root):
         ("the CVTPD2PS alias removed (two constructors for one instruction)", TSV,
          "@alias\tvcvtpd2psm\tvcvtpkm .pd2ps\tcvtpkAll_pd2ps\n", "", 1, "anchor mk_cvt_anchors:x_cvtpd2ps_m"),
         ("an alias naming no lemma", TSV, "\tcvtpkAll_pd2ps\n", "\tcvtpkAll_pd2ps_nope\n", 1, "is no theorem"),
+        # D469: a record laid out over two lines (its `instr` on the next line) is READ, so a disagreeing one reds; the
+        # old one-line reader skipped it and stayed CLEAN.
+        ("a two-line vector record is read (kent's LOW on D463's code)", VECTORS,
+         "instr := ⟨.vload .dqu .x0 { base := some .rbx, disp := 8 }, 5⟩",
+         "instr := ⟨.vload .dqa .x0 { base := some .rbx, disp := 8 }, 5⟩", 1, "vector movdqu_load_unal"),
+        ("an unreadable vector on a row's opcode key REFUSES", VECTORS,
+         "instr := ⟨.vload .dqu .x0 { base := some .rbx, disp := 8 }, 5⟩",
+         "instr := ⟨.no_such_ctor .x0, 5⟩", 2, "movdqu_load_unal"),
     ]
     results = [drive(*a) for a in arms]
     # Two arms on functions, not files. ⛔ opcode_key at the PINSRW/PEXTRW opcodes (0F C4 / 0F C5), which a reader that
     # takes any C4/C5 before the ModRM as VEX mis-keys (D467); and an anchor generator that cannot be read REFUSES.
-    for label, got, want in (("opcode_key: 66 0F C4 is PINSRW, not VEX", opcode_key([0x66, 0x0F, 0xC4, 0x03, 0x05]),
+    for label, got, want in (("modrm_at: 66 0F 3A 0F (PALIGNR) puts the ModRM at +4",
+                              modrm_at([0x66, 0x0F, 0x3A, 0x0F, 0x43, 0x08, 0x04]), 4),
+                             ("modrm_at: C4 (3-byte VEX) puts the ModRM at +4",
+                              modrm_at([0xC4, 0xE2, 0x79, 0x00, 0xC1]), 4),
+                             ("opcode_key: 66 0F C4 is PINSRW, not VEX", opcode_key([0x66, 0x0F, 0xC4, 0x03, 0x05]),
                               "66 0f c4"),
                              ("opcode_key: 66 0F C5 is PEXTRW, not VEX", opcode_key([0x66, 0x0F, 0xC5, 0xC1, 0x05]),
                               "66 0f c5")):

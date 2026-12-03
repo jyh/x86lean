@@ -34117,3 +34117,24 @@ summary line, every one `disagreements 0`:
   the two opcode keys, and an unreadable generator refused. Selftest 21 of 21, control first. Five code mutants each
   red it on their own arm: no anchor arm, no lemma check, the old opcode_key, the refusal swallowed, an alias accepting
   any pair.
+
+## D469 — Kent's read of D463's code (bus 12-03 08:46): the vector reader read 1,623 of 1,770 records, silently
+- **LOW 1.** The reader needed `bytes := …, instr := ⟨…⟩` on ONE line, so 147 records with `instr` on the next line
+  were never read, and the gate never printed the vector population. Kent measured it. Two of the 147 share an opcode
+  key with a set AS row (`movdqu_load_unal` with movdqu, `pshufd_mw_rev` with pshufd), and both agree with the
+  declared class, so no verdict changed. But the docstring's "CHECKED against every differential vector … whose
+  encoding has the row's opcode bytes" was not literally true. A second silent drop sat beside it: a record whose AST
+  the reader could not parse was skipped.
+- **Cure:**
+  - A record is the text from one `id := "` to the next, and its fields are read within it, whatever the line layout.
+  - The summary prints "vectors read X of Y" and names up to five unread records.
+  - An unread record whose bytes share a row's opcode key REFUSES (rc 2): that row's evidence was not read.
+  - A nullary VEX term (`.vex .vexzeroupper`), the one record still unread after the field reader, is now parsed.
+  - Result: vectors read 1,770 of 1,770. movdqu and pshufd each show a second agreeing vector (`(+1)`), and the gate
+    stays CLEAN.
+- **Red first.** Arms: a two-line record re-declared to disagree reds as a vector mismatch, and an unreadable record on
+  a row's key refuses. Mutants: the old one-line shape inside the new reader makes the REAL tree refuse
+  (`movdqu_load_unal` unread on movdqu's key), so every arm reds; the refusal dropped reds exactly its arm.
+- **NOTE 2 taken:** `modrm_at` is pinned on a 0F 3A form (PALIGNR, +4) and a 3-byte VEX (+4). Selftest 25 of 25.
+- **NOTE 1 stands as written:** `anchors()` imports the generators of the tree it checks, which is declared in
+  ANCHOR_SOURCES' comment.
