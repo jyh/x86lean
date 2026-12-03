@@ -33910,3 +33910,9 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   RUN-ok count equals `run N` (≥ 6). Both hosted legs have AVX, so a leg that skipped the VEX rows reds.
 - Census forms stamp 2153 → 2161; `--check`, `check_claims`, `check_readme_snapshot` CLEAN.
 - NOT MODELLED, so not probed: VEX VMOVNTDQA (no `VexOp` for it).
+- **THE RUN (hwprobe 47112818132 at `7bd6c3c`, success): CLEAN on both legs, `rows 32 (fault 26, run 6) disagreements 0`.**
+  ubuntu-latest drew an AMD EPYC 9V74 and macos-15-intel the Intel i7-8700B, both with AVX (XCR0[2:1] = 11b). All five VEX
+  FAULT rows fault at their own address with registers, flags, XMM0 and memory unchanged, and their twins complete.
+  **VMOVDQA/VMOVAPS ymm at a 16-aligned, not-32-aligned address fault on BOTH vendors**, so `alignedVex true`'s 32 is the
+  processors' rule, not only the SDM's. The three VEX RUN rows complete on both. Plant: DIFF 26 = fault 26, RUN ok 6 = run 6.
+- **D459, a THIRD AMD part:** the EPYC 9V74's three SHA MEASURE rows read `NO FAULT (completed)` too (9V45, 7763, 9V74).
