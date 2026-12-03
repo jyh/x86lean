@@ -33274,6 +33274,16 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   strips only the wrapper's own lines (its grammar).
   - **So the refusal is not jaoquin's.** It is any box running the wrapper on a tree whose modules carry a warning. The
     stack carries one (X86/Value.lean:266, an unused simp argument).
+  - ⛔ **CORRECTED 2026-12-03, at the merge pre-cut (row 154): the defect was the STACK's, never master's.** Master has
+    carried this same repair since 2026-11-30: #220 (`8168028` + `0f70b9e`, read by paper). It uses the same opener, the
+    same cut at Lake's first success line, and a refusal when that line is missing. The stack branched at `d8b55ed`, before
+    it, so "any box running the wrapper" was true only of trees without #220. **Fix (b) below re-derived a repair master
+    already had.** I did not read `git log origin/master -- scripts/lean_route.py` before writing it.
+    - Two differences remain. #220 discards the cut text, where (b) keeps it as `.prebuild`. #220 refuses (rc 2) on a failed
+      prebuild, where (b) passes Lake's error through.
+    - **At the merge, master's file is taken whole and only `.prebuild` is layered on**, with its `run` arm (32/32; two
+      mutants, discard and merge-into-stderr, each red that arm). #220's refusal on a failed prebuild stands, because a
+      non-author read it.
   - **CI's ku-delta job runs bare `lake`, so it is unaffected.**
   - ⚠️ **Row 149's K1 on katmai runs this same reader through the same wrapper**, so expect the same refusal there.
   - **The fix to choose, red first with a plant:**
@@ -33282,6 +33292,7 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
       prebuild exited 0. A plant must show that a lean `error` is never among the dropped lines.
     - (c) the tree's warnings are removed. That is cheap, but it does not hold: the next warning breaks it again.
 - **FIX (b) LANDED, at the door (`scripts/lean_route.py`, `unwrap_parts`), red first.** The reader is unchanged.
+  ⚠️ *Read the correction above first: master's #220 already did this cut. This is the stack's copy until the merge.*
   - **The cut is by grammar, not content.** It applies only after the wrapper's own `saltbuild: audit: building the imports
     first:` line, and it runs through the FIRST line starting `Build completed successfully`. A green prebuild always
     prints that line before Lean starts, so the first one is never Lean's. A later one can be Lean's (a text-mode run).
