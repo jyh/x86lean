@@ -29,4 +29,7 @@ jobs:
   close:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "closed #${{ github.event.pull_request.number }} (merged ${{ github.event.pull_request.merged }}, github.ref ${{ github.ref }}); CI's run in group ci-run-refs/pull/${{ github.event.pull_request.number }}/merge is cancelled"
+      # ⛔ NO " #" ON THIS LINE: YAML reads a space and a hash as a comment, so `echo "closed #${{ … }}` was cut to
+      # `echo "closed` and bash failed on the open quote (the first drive's close run, 47143663928). check 10 holds
+      # the parsed command to naming the group.
+      - run: echo "closed PR ${{ github.event.pull_request.number }} (merged ${{ github.event.pull_request.merged }}, github.ref ${{ github.ref }}); CI's run in group ci-run-refs/pull/${{ github.event.pull_request.number }}/merge is cancelled"

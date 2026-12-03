@@ -26751,6 +26751,13 @@ success, from 10-30) with every CI `pull_request` run (523):
 - **Red first:** a new plant puts D370's group back and must red on "base branch"; it does. Two mutants of the check:
   D370's derivation of the expected group (control 10 reds, the real file no longer matching) and the `github.ref`
   clause removed (the new plant reds, its needle absent). `check_ci_shards --selftest` rc 0, the gate CLEAN.
-- **NOT yet read:** a merged close with this group, in the field. It is driven before this lands, by merging a
-  throwaway PR into a throwaway BASE branch while its CI runs (master untouched), and read back on the first real
-  merge after it lands, whose close log now prints `merged true`.
+- **DRIVEN on a MERGED close, before landing (master untouched):** throwaway #228 (head = this fix at `b27a37d`, base
+  `paris/drive-close-base` = master `daaaaa1`) was merged at 15:51:45Z while its CI run 47143412998 was in progress.
+  The run ended `cancelled`, annotated "Canceling since a higher priority waiting request for
+  ci-run-refs/pull/228/merge exists". So the PR-number group reaches the run on a merge, the case D370 never drove.
+- **And the drive found a defect of mine:** the close run 47143663928 itself FAILED. Its echo began `closed #${{ … }}`,
+  YAML read the space and hash as a comment, and bash got `echo "closed` (an open quote, exit 2). The cancel is the
+  group's and happened anyway, but every merge would have left a red `CI close` run. The echo now says `closed PR`,
+  with a comment saying why, and check 10 holds the step AS YAML PARSES IT to naming the group with its quotes
+  balanced; a plant that puts the hash back reds on "quotes". Driven again after this commit (D465 §2 below).
+- Read back on the first real merge after this lands, whose close log prints `merged true`.

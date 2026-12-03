@@ -217,6 +217,11 @@ def check_close_group(ci_text, close_text):
     if c.get("cancel-in-progress") is not True:
         out.append(f"the close workflow's cancel-in-progress is {c.get('cancel-in-progress')!r}, not true: "
                    f"it would wait for the CI run instead of ending it")
+    runs = [str(st.get("run", "")) for j in (d.get("jobs") or {}).values() if isinstance(j, dict)
+            for st in (j.get("steps") or []) if isinstance(st, dict)]
+    if not any(want.split("${{", 1)[0] in r and r.count('"') % 2 == 0 for r in runs):
+        out.append(f"the close workflow's step, AS YAML PARSES IT ({runs!r}), does not name the group with its quotes "
+                   f"balanced: a space and a hash start a YAML comment and cut the command (D465's first drive)")
     if d.get("permissions") != {}:
         out.append(f"the close workflow's permissions are {d.get('permissions')!r}, not {{}}: the cancel is the "
                    f"group's and needs none")
@@ -334,6 +339,9 @@ def _skip_seam_selftest():
         cd = copy.deepcopy(cbase); cd["concurrency"]["cancel-in-progress"] = False
         arm("PLANT 10: cancel-in-progress false is caught", base_text, True,
             "not true", check=c10(base_text, dump(cd)))
+        cut = close_text.replace("closed PR ${{", "closed #${{", 1)
+        arm("PLANT 10: a ' #' in the echo (YAML cuts the command there) is caught", base_text, True,
+            "quotes", check=c10(base_text, cut))
         cd = copy.deepcopy(cbase); cd["permissions"] = {"actions": "write"}
         arm("PLANT 10: a permission grant is caught", base_text, True,
             "needs none", check=c10(base_text, dump(cd)))
