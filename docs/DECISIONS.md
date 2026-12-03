@@ -34150,3 +34150,21 @@ summary line, every one `disagreements 0`:
   `shell_scratch_producers`) on this tree read 89 rows, 0 offenders, 0 stale; CI's log at 19b1606 is the red.
 - Why my local sweep missed it: the arm lives in `kernel_cost.py --selftest`, which profiles and is not in my local
   gate list. The static arm is what I should have run.
+
+### D453 §10. The landing's ci.yml at `19b1606` (run 47129355822), read job by job: three K1-class reds and one of mine
+The bank predicted "ku-delta only, the K1 class". Read at the forge by job and failing step, the run says more:
+- **ku-delta FAILED, the K1 class.** "ku-delta gate (a-prime): FAILED — 49 finding(s)". `X86.Theorems` reads 153,339
+  → 190,605 ku, +37,266 against its 28,061 allowance. Against the earlier landing run's +34,942 (47078412833, before
+  D455), **D455's eight `*_unaligned_faults` theorems cost +2,324 ku**.
+- **kernel-delta FAILED, the K1 class.** "delta gate FAILED". **39 NEW units REFUSED** (no budget yet: the stack's anchor
+  and coverage modules, among them Tests.AnchorsAesY, AnchorsBound, AnchorsCmp, AnchorsFma, AnchorsGather, AnchorsSimdD)
+  and **13 existing units OVER BUDGET** (Tests.Coverage +59,800 ms, its `@residue` +55,125, X86.Syntax +1,995,
+  X86.Theorems +1,635, X86.Semantics +56.7, among them). The base is itself over 9 of the ceilings, as the run prints.
+  These are a runner's ms; the ceilings and budgets are registered on katmai, at K1.
+- **kernel-cost-selftest FAILED, 2 of 45 arms.** The CONTROL arm (the real tree against a 100x probe) reds on the same
+  UNREGISTERED units, the K1 class. The scratch-convention arm named my D456 script, repaired in D456 §2.
+- **Every other job SUCCESS:** build, selftest-gate, harness-pin-v4270 and the 20 selftest shards. **kernel-delta-redfirst was CANCELLED by GitHub's 6-hour job cap**
+  (started 14:40:31Z, ended 20:40:47Z in its step "Delta gate driven on real trees"): NO verdict, UNMEASURED, not green.
+  Run conclusion: 24 success, 3 failure, 1 cancelled.
+- So K1 owes, in one act on katmai: the ku allowances (49 findings), the 39 new units' ms ceilings and budgets, and
+  the 13 over-budget units re-registered. The landing's PR runs after it.
