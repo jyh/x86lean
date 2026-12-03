@@ -33985,3 +33985,15 @@ units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas
 - Pushed first at FAIL 9, not 7: a lexicon word (the superlative the paper uses for its lowest-ranked claim)
   appeared twice in this entry's own text and made two DECISIONS units into claims, the slip D455 made this morning:
   the gate was run before the entry was written. Re-worded; the gate is now run after the last write.
+
+### D462 §2. Kent's reads (bus 06:12): units 1, 2 and 4 CONCUR (-017, -018, -019 landed); unit 3, three LOWs, cured
+- **LOW 1:** "no register, flag or byte of memory changed" was wider than a FAULT row reads (the fourteen general
+  registers, the six arithmetic flags, XMM0, the 128-byte buffer). Now: "leaving the general registers, the arithmetic
+  flags, XMM0 and the probed buffer as they were".
+- **LOW 2:** "16 past a 32-byte one for the VEX.256 moves" held for two of the three VEX.256 rows (VMOVAPD ymm is at 0x8).
+  Now the two are named: "the VEX.256 VMOVDQA load and VMOVAPS store".
+- **LOW 3:** "three AMD processors" held for SHA256MSG1 only; MSG2 and RNDS2 were read on two parts (the 7763 and the
+  9V74; the 9V45 run predates those rows). Now a count per instruction.
+- **NOTES taken:** "at the address of the instruction itself" (not the operand's: a #GP's si_addr is 0, D461); "6 memory
+  forms that carry no such rule" (the six RUN rows), with a CLAIMS row, `alignment_run_rows`, derived like the 26.
+- The cure is in my words; the senses are kent's. Gate run after the last write: see the commit.
