@@ -2292,6 +2292,45 @@ jobs:
           echo "hlt probe rc=$rc (want 0)"
           test "$rc" = 0
 
+      # ⭐ D457, SET AS: the 16-byte #GP of eleven legacy SSE memory forms (D455's theorems), and three unaligned forms that
+      # must run (MOVDQU; CVTPS2PD and CMPSS, the side conditions of D455's two conditional theorems). For SHUFPS/SHUFPD,
+      # the conversions but CVTPD2PS, PABS and MOVNTDQA the reference model cannot referee (D456), so this job is the only
+      # run of their fault. Per FAULT row: a signal at the instruction's own address, 14 registers, 6 flags and XMM0
+      # unchanged in the context, and the aligned twin completes. The signal number is the OS's and is printed only.
+      # ⚠️ An emulator is not a referee: under Rosetta every FAULT row completes (measured on the arm64 dev box, D457).
+      - name: SSE alignment faults (set AS); build the probe and its plant-op
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o align_probe align_probe.c align_ops.S
+          gcc -O1 -Wall -DPLANT_OP -o align_probe_plant-op align_probe.c align_ops.S
+
+      - name: SSE alignment controls (the aligned-twin plant reds every FAULT row and no RUN row; a wrong declared byte refuses)
+        working-directory: hwprobe
+        run: |
+          ./align_probe --cpuid
+          set +e
+          ./align_probe --plant > align_plant.out; echo "$?" > align_plant.rc
+          ./align_probe_plant-op > align_plant-op.out; echo "$?" > align_plant-op.rc
+          set -e
+          cat align_plant.out
+          echo "align plant rc=$(cat align_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' align_plant.out) (want 11) · RUN ok $(grep -c '^ok .*RUN row' align_plant.out) (want 3)"
+          test "$(cat align_plant.rc)" = 1
+          test "$(grep -c '^DIFF' align_plant.out)" = 11
+          test "$(grep -c '^ok .*RUN row' align_plant.out)" = 3
+          tail -1 align_plant-op.out
+          echo "align plant-op rc=$(cat align_plant-op.rc) (want 2)"
+          test "$(cat align_plant-op.rc)" = 2
+
+      - name: SSE alignment referee (set AS)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./align_probe > align.out; rc=$?
+          set -e
+          cat align.out
+          echo "align probe rc=$rc (want 0)"
+          test "$rc" = 0
+
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
       # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.
