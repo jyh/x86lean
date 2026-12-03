@@ -33599,3 +33599,17 @@ records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTI
   moves one middle P2 record out of `docs/` for one run. On the old code the gate stayed green (`BATCH29.md` moved out,
   selftest rc 1). On the new code it is caught, rc 1, and the selftest passes 17 of 17. The real gate is unchanged
   today (rc 0), because the count equals the max.
+
+### 9. THE LANDING BRANCH UNDER (C): `paris/d437-landing` `19ea264` (both tiers), row 156
+- **The stack + ONE merge of master `daaaaa1`. It conflicted in 3 files:**
+  - `lean_route.py`, by the pre-cut's recorded resolution (rerere replayed it; byte-equal to the pre-cut's, 32/32);
+  - README, which keeps the stack's gated paragraph. Master's #224 change there replaced stale numbers with "over a
+    hundred", the staleness the stack's snapshot gate already prevents;
+  - DECISIONS, where master's D410 §5 replaces the stack's "Prediction 4: NOT YET RUN" line.
+- **Master changed no Lean file since the merge base**, so this tree's Lean is the stack's byte for byte (0 differing
+  `.lean`/lake files). The stack's build and its record 56 describe it, and nothing is regenerated. The snapshot,
+  coverage-prose and census (`--check`) gates are CLEAN.
+- **Every local gate is clean except prose-Lean:** its 10 findings are §6's 5 stale records, the owed non-author re-reads,
+  which the helm can route against this branch now.
+- **What remains before it lands:** K1 on katmai reads THIS tree (the ms ceilings, plus the ku rows, which D452 lets any box
+  read), the 5 re-reads, and CI's matrix (dispatched on this branch).
