@@ -33030,3 +33030,20 @@ the census class: half a day. **About two and a half days**, half a day over D44
   the canonical values and the special cases, and Lean pins tying the Python predicate to `X86.Bound`'s (the same
   `(x, r)` pairs, in and out of the bound, decided by both); then the census's T-bound class (§4 prediction 5).
 
+### 12. STEP (b3a): THE PYTHON REFEREE TIED TO `X86.Bound` (a new unit, `Tests.AnchorsBound`)
+- **`d449_within_pins`:** at twelve sources, for each predicate, the canonical value and the last accepted and first
+  refused value on each side of the bound (walked in Python), and six window cases: 126 `(x, r)` pairs, each Lean verdict
+  equal to Python's. **`d449_lane_pins`:** `rcpLane` on all 156 of set AP's source values, and `rsqrtLane` wherever it stops
+  before `Nat.sqrt`. **`d449_rsqrt_q_pins`:** for each positive normal source, Python's q meets √'s defining
+  inequalities (q² ≤ ⌊2^72/m2⌋ < (q + 1)²) and the lane assembled from q is Python's; `sqrt_unique` and `rsqrtCanon_eq`
+  (proved in the unit) make that a statement about `rsqrtCanon` itself.
+- ⚠️ **Why the RSQRT pins take that route:** the first build red at `d449_lane_pins`, because `Nat.sqrt` is defined by
+  well-founded recursion (`termination_by`) and the kernel does not reduce it inside `decide`. So no pin can EVALUATE the
+  RSQRT canonical value, but a pin can check a given q's inequalities, and uniqueness carries the rest.
+- **The build** (jaoquin's lock, `5bfb8a5` + the unit): `Tests.AnchorsBound` `saltbuild EXIT=0`, 0 tagged errors.
+  **Red at the right theorems:** one within-verdict flipped reds `d449_within_pins` alone; `rcpLane` of an infinity mutated
+  to ∞ reds `d449_lane_pins` alone. The generator gates the block byte for byte (`--anchors --check-anchors`, in CI and
+  `preflight.sh`); its kernel registration joins K1.
+- **Left in D449:** (b3b) the seven forms' constructors on these lanes, `Tier.bound` and the coverage rows; the census's
+  T-bound class (§4 prediction 5).
+

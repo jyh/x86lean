@@ -25,6 +25,7 @@ import Tests.AnchorsSimdF
 import Tests.AnchorsSha
 import Tests.AnchorsAes
 import Tests.AnchorsAesY
+import Tests.AnchorsBound
 import Tests.AnchorsVexSil
 import Tests.AnchorsVexSilB
 import Tests.AnchorsVexSilC

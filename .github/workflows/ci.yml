@@ -607,6 +607,9 @@ jobs:
           python3 hwprobe/mk_aes_rows.py --set-y --selftest
           python3 hwprobe/mk_aes_anchors.py --set-y --selftest
           python3 hwprobe/mk_aes_anchors.py --set-y --check
+          # D449: set AP's referee and the T-bound pins (Tests/AnchorsBound.lean).
+          python3 hwprobe/mk_bound_rows.py --selftest
+          python3 hwprobe/mk_bound_rows.py --anchors --check-anchors
           # D345: the VEX-silicon pins are hwprobe's VEX-silicon rows (mk_vexsil_rows.py), same rule; the generator's
           # selftest holds every row's rule to an independent textbook and both FP references to the host's binary32.
           python3 hwprobe/mk_vexsil_rows.py --selftest
