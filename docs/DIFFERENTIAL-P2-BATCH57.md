@@ -1,6 +1,6 @@
 # D413 — the integer forms at the registers no vector named
 
-Record 57 (numbered 52 on #222's branch; renumbered at the merge with the stack, whose records 52-56 were already cited: arm (B) of the fork at the merge, D453, the helm CONCUR @122,754,621). The numbers 52-56 are absent on master from this record's landing until the stack's. Decision note: D413 (predictions and price committed before any vector, §5 the results).
+Record 57 (numbered 52 on #222's branch; renumbered at its bring-current onto the master the stack landed on, whose records 52-56 came first: order (C), D453 §8). Decision note: D413 (predictions and price committed before any vector, §5 the results).
 
 Asked by vir for the modular layer's S3: is each 64-bit form it emits differentially tested? At the roster's grain
 (mnemonic, shape, width) all 39 were. At the register grain none were: no integer vector named rbp, rsi, rdi, r8–r15
