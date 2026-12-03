@@ -34138,3 +34138,15 @@ summary line, every one `disagreements 0`:
 - **NOTE 2 taken:** `modrm_at` is pinned on a 0F 3A form (PALIGNR, +4) and a 3-byte VEX (+4). Selftest 25 of 25.
 - **NOTE 1 stands as written:** `anchors()` imports the generators of the tree it checks, which is declared in
   ANCHOR_SOURCES' comment.
+
+### D456 §2. The landing CI's kernel-cost-selftest red on D456's own script (read 12-03 by job and step)
+- CI 47129355822 at `19b1606`, job `kernel-cost-selftest`, step "Kernel-cost gate selftest …": FAIL, 2 of 45 arms.
+  - The CONTROL arm (the real tree against a 100x probe of the ceilings) reds on UNREGISTERED units. That is the K1
+    class: the stack's new units are registered at K1.
+  - The scratch-convention arm names one offender: `oracle_alignment_probe.py:86 tempfile.mkdtemp`, literal
+    'oracle_alignment_probe.'. D456's script made its temp directory without the `x86lean-` prefix the house rule
+    requires.
+- Repaired: prefix `x86lean-oracle-alignment-`. The arm's own functions (`scratch_producers`, `scratch_convention`,
+  `shell_scratch_producers`) on this tree read 89 rows, 0 offenders, 0 stale; CI's log at 19b1606 is the red.
+- Why my local sweep missed it: the arm lives in `kernel_cost.py --selftest`, which profiles and is not in my local
+  gate list. The static arm is what I should have run.

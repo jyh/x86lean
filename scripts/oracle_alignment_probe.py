@@ -83,7 +83,7 @@ def main():
     cases = [ctl['pand_m_unal/0'], ctl['addps_m0/0']]
     for form, un, al in PROBES:
         cases += [variant(ctl['addps_m0/0'], f'{form}_unal', un), variant(ctl['addps_m0/0'], f'{form}_al', al)]
-    tmp = tempfile.mkdtemp(prefix='oracle_alignment_probe.')
+    tmp = tempfile.mkdtemp(prefix='x86lean-oracle-alignment-')
     cpath, dpath = os.path.join(tmp, 'cases.lsp'), os.path.join(tmp, 'drive.lsp')
     with open(cpath, 'w', encoding='utf-8') as f:
         f.write('(in-package "X86ISA")\n\n(defconst *x86lean-cases*\n \'(\n' + ''.join(cases) + '))\n')
