@@ -32762,3 +32762,6 @@ which is the honest label; for the differential it is unexecutable, and `rdrand`
   1,711 + 63,092.**
 - **Census: HELD EXACTLY.** cc1 silicon +40, total +0, no census rule; `--check` CLEAN (752 model mnemonics), `--selftest`
   282 PASS, P2-ROSTER CLEAN. **The re-rank: 64,843 → 64,803 = 1,711 + 63,092.**
+- **Set AQ's first REFEREE run** (hwprobe 47019719897 at `802069d`, success): Intel Xeon 6975P-C (it reads CET_SS = 0 there,
+  a hypervisor's mask or the part's) and the i7-8700B, `rows 4 disagreements 0` on each, the inverting plant `DIFF 4`, rc 1,
+  on each. The AMD EPYC 9V45 reading of the same four outcomes is the measurement run 47017983911 above.
