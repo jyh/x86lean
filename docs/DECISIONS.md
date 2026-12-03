@@ -26779,7 +26779,8 @@ success, from 10-30) with every CI `pull_request` run (523):
   did not run had grown to about 65, nearly all hwprobe row generators added since (`mk_*_rows.py --selftest`).
 - **What.** A third reader takes the BUILD job's `./scripts/<x>.sh` lines and `python3 <x>.py --selftest…` lines from
   ci.yml. It skips three by name, printing why (the two axiom gates build the whole library; `setup_k_roster.sh`
-  fetches K's tree), and runs the rest: 72 read, 69 run.
+  fetches K's tree), and runs the rest: 72 read, 69 run. [The 69 was my test harness's count, not preflight's;
+  preflight's own census is in §2 below.]
 - **Carried onto master** from `paris/preflight-ci-steps` (`5a39040`, never opened), with one repair. It predated
   `ran_cmds`, so `check_claims --selftest` (98 s on 11-21) and `label_fit --selftest` ran twice: once here, once in the
   D250 loop. A stub run (each command replaced by `true`) counts 2 runs under the original and 1 under the repair;
@@ -26792,3 +26793,24 @@ success, from 10-30) with every CI `pull_request` run (523):
 - ⚠️ **That run also took a route it must not.** This scratch worktree had no `../saltbuild.sh`, so `lean_route` fell
   back to bare `lake` on a shared box (it says so: "a defect on a shared seat"). It failed at import resolution with
   nothing built, so no heavy job ran. The link was added before any further Lean was routed from that directory.
+
+### D466 §2. Kent's read (bus 08:23): the reader missed four commands; cured on this head
+- **LOW 1:** the reader took 72 of the build job's 76 command lines and its census line said nothing of the other
+  four. Three put a flag BEFORE `--selftest` (`mk_simda_anchors.py --set-b` and `--set-c`,
+  `mk_mmxsil_anchors.py --set-b`), and one sits after `;` with a redirect (`rc=0; python3 scripts/demand_census.py
+  --selftest > "$RUNNER_TEMP/…" || rc=$?`). Kent found them on a second axis: a plain needle over the build job finds
+  87 lines, = 72 + 11 comments + 4.
+- **Cure:**
+  - A command is now taken at any command position (line start, `run:`, or after `;` `&&` `||`), with flags before
+    or after `--selftest`, ending at end of line or a shell operator; its own redirect is dropped.
+  - Comment lines are never taken.
+  - A build-job line naming a selftest or a `.sh` probe that no shape takes is PRINTED as a count with its text
+    (DECLARED UNCOVERED), so the next new shape is a number, not a silence.
+  - Now 76 read, 0 uncovered (87 = 76 + 11 comments).
+  - A plant in a copy of ci.yml (`env PLANT=1 python3 … --selftest`, and a commented command) reads 76 and 1
+    UNCOVERED with its text, and does not take the comment.
+  - The four new commands pass here (`demand_census --selftest` in 1 s).
+- **NOTE 1:** the skip "already run above" keyed on the script's TEXT, comments included, and was not counted.
+  - It now reads only non-comment lines and counts its skips.
+  - The census line reads "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above" (`reach_table.py
+    --selftest-static`, which line 142 runs), and the four parts sum, checked in a stub run.

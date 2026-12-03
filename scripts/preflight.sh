@@ -195,22 +195,39 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
         continue
     if not in_build:
         continue                                       # the BUILD job only: the others profile or shard
-    m = (re.match(r"\s*(?:run:\s*)?(\./scripts/[\w.-]+\.sh)\s*$", line)
-         or re.match(r"\s*(?:run:\s*)?(python3\s+\S+\.py\s+--selftest[\w-]*)\s*$", line))
-    if m and m.group(1) not in seen:
-        seen.append(m.group(1))
+    if line.lstrip().startswith("#"):
+        continue
+    # kent's LOW on #231 (bus 12-03 08:23): flags may come BEFORE `--selftest` (mk_simda_anchors.py --set-b --selftest),
+    # and a command may sit after `;` with a redirect behind it (`rc=0; python3 scripts/demand_census.py --selftest >
+    # "$RUNNER_TEMP/..." || rc=$?`). A command is taken only at a COMMAND POSITION (line start, `run:`, or after ; && ||)
+    # and ends at end of line or a shell operator; its own redirect is dropped (this script discards output anyway).
+    m = re.match(r"\s*(?:-\s*)?(?:run:\s*)?(\./scripts/[\w.-]+\.sh)\s*$", line)
+    cmds = [m.group(1)] if m else re.findall(
+        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--selftest[\w-]*(?:\s+--[\w-]+)*)"
+        r"(?=\s*(?:$|[;&|>]))", line)
+    for c in cmds:
+        if c not in seen:
+            seen.append(c)
+    # DECLARED UNCOVERED: a build-job command line naming a selftest or a .sh probe that no shape above took is
+    # printed as a number with its text, so the next new shape is visible instead of silent.
+    if not cmds and ("--selftest" in line or re.search(r"scripts/[\w.-]+\.sh", line)):
+        seen.append("UNCOVERED " + line.strip())
 print("\n".join(seen))
 PYEOF
 )
+ci_uncov=$(printf "%s\n" "$ci_more" | grep '^UNCOVERED ' || true)
+ci_more=$(printf "%s\n" "$ci_more" | grep -v '^UNCOVERED ' || true)
 n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--selftest' || true)
 if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 commands read (the parse found nothing)\n"; rc=1; fi
-self_text=$(sed -n '1,/^ci_more=/p' "$0")
+# This script's OWN commands above, comments excluded (kent's NOTE 1: a comment quoting a command exactly would
+# otherwise skip it silently).
+self_text=$(sed -n '1,/^ci_more=/p' "$0" | grep -v '^[[:space:]]*#')
 # Two prerequisites CI provides before these lines and a checkout may lack (measured 2026-12-03 in a fresh worktree:
 # 9 of 69 FAILED for exactly these, none for a code red). They are not skipped: in a built checkout they run, and here
 # their FAIL arrives with the reason beside it, as the --check reader's binary warning does above.
 [ -d .lake/build/lib/lean/X86 ] || printf "  ⚠️  no built library in this checkout: asm_front --selftest, the three red probes, check_readme_lean\n      --selftest and the binary readers (p2_roster, p2_residue, claimed_forms) will FAIL here for that reason, not a code red\n"
 [ -d vendor/k-x86-64/semantics ] || printf "  ⚠️  no K tree (vendor/k-x86-64): k_roster --selftest will FAIL here; scripts/setup_k_roster.sh fetches it (skipped below)\n"
-n_more_ran=0; n_more_skip=0
+n_more_ran=0; n_more_skip=0; n_more_above=0
 while IFS= read -r cmd; do
   [ -n "$cmd" ] || continue
   case "$cmd" in
@@ -221,14 +238,19 @@ while IFS= read -r cmd; do
       printf "  SKIP %s   (from ci.yml: fetches K's tree over the network)\n" "$cmd"
       n_more_skip=$((n_more_skip+1)); continue ;;
   esac
-  if printf "%s" "$self_text" | grep -qF -- "${cmd#python3 }"; then continue; fi
-  case "$ran_cmds" in *"|$cmd|"*) continue ;; esac
+  if printf "%s" "$self_text" | grep -qF -- "${cmd#python3 }"; then n_more_above=$((n_more_above+1)); continue; fi
+  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); continue ;; esac
   ran_cmds="$ran_cmds|$cmd|"
   n_more_ran=$((n_more_ran+1))
   if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml)\n" "$cmd"
   else printf "  ⛔ FAIL %s   (from ci.yml)\n" "$cmd"; rc=1; fi
 done <<< "$ci_more"
-printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, the rest ran above\n" "$n_more" "$n_more_ran" "$n_more_skip"
+printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, %s ran above\n" "$n_more" "$n_more_ran" "$n_more_skip" "$n_more_above"
+n_uncov=$(printf "%s\n" "$ci_uncov" | grep -c '^UNCOVERED ' || true)
+if [ "$n_uncov" -gt 0 ]; then
+  printf "  ⚠️  %s build-job line(s) name a selftest or a .sh probe in a shape this reader does not take (CI runs them):\n" "$n_uncov"
+  printf "%s\n" "$ci_uncov" | sed 's/^UNCOVERED /       /'
+fi
 # ⛔ ADDED 2026-09-12 (D215): the drift gate's selftest reads the REAL window, so a new
 #   top-level directory with no exemption rule reds CI's kernel-delta job. It was not on
 #   this list, and `d7dbd58` met the refusal in CI after the push. ~17 s together.
