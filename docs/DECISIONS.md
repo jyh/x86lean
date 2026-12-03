@@ -33720,6 +33720,16 @@ D454 named eight `step` arms whose 16-byte `#GP` was carried only by the model's
   merges into it.
 - No vector was added. Every one of these faults is still untested by any run.
 
+### D455 §5. Kent's reads at `0b41657` (bus 05:02): units 1 and 3 TRUE, 0 findings (-015, -016 landed); unit 2, one LOW, cured
+- **The LOW, in unit 2's `\src` clause, two parts:** "the processor rows for PABS, MOVNTDQA and SHA-256 … are all at
+  aligned addresses" is true of the LEGACY rows only (`AnchorsVexSilJ` also holds the VEX `vpabs*_m` rows at offsets 1, 7,
+  13 and 33, unaligned by design), and "the only unaligned vectors are the five `_m_unal` rows" is true only of the forms
+  bound by the 16-byte rule (`Tests/` holds 139 unaligned rows, kent's count, of forms without it).
+- **The cure, in my words** (kent's proposed sense, not his phrase): "among the forms bound by the alignment rule, the only
+  unaligned vectors are the five `_m_unal` rows, and the legacy-SSE processor rows … are all at aligned addresses (the VEX
+  PABS rows beside them are not, and their forms carry no such rule)". New claim `eac32f7a386c`; -014 waits for kent's
+  read of it. Each new phrase reads 0 on the whole bus (control: kent's phrase reads 1).
+
 ## D456 — Row 161, step 1: WHICH FORMS THE REFERENCE MODEL REFUSES ONLY WHEN UNALIGNED, asked by execution before any vector
 
 D454 §2 split D455's eight forms by READING x86isa's source. Row 161 would build unaligned vectors on that split, and a

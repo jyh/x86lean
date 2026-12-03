@@ -669,9 +669,10 @@ the SHA-256 forms; no unaligned vector tests any of them, so they too are carrie
 vcmpm\_packed\_unaligned\_faults (the packed branch only; the scalar form reads its m32 or m64 unaligned),
 vcvtpkm\_unaligned\_faults (every kind but the two that widen, CvtKind.widens), vshufpm\_unaligned\_faults,
 vabsm\_unaligned\_faults and vloadnt\_unaligned\_faults, each red when its arm's aligned16 check is removed; and
-vsham\_unaligned\_faults; the only unaligned vectors are the five \_m\_unal rows, and the processor rows for PABS,
-MOVNTDQA and SHA-256 (Tests/AnchorsVexSilJ.lean, Tests/AnchorsVexSilI.lean, Tests/AnchorsSha.lean) are all at aligned
-addresses; docs/DECISIONS.md D454, D455}
+vsham\_unaligned\_faults; among the forms bound by the alignment rule, the only unaligned vectors are the five
+\_m\_unal rows, and the legacy-SSE processor rows for PABS, MOVNTDQA and SHA-256 (Tests/AnchorsVexSilJ.lean,
+Tests/AnchorsVexSilI.lean, Tests/AnchorsSha.lean) are all at aligned addresses (the VEX PABS rows beside them are not,
+and their forms carry no such rule); docs/DECISIONS.md D454, D455}
 Agreement with a reference model that does not implement a rule is not evidence about the rule.
 
 \paragraph{A processor where the reference model refuses.}
