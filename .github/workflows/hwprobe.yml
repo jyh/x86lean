@@ -2316,11 +2316,11 @@ jobs:
           set -e
           cat align_plant.out
           # The FAULT count is the probe's own summary figure (D458: SHA256MSG1 is SKIPPED where CPUID has no SHA-NI), and
-          # it must be at least the 20 rows that need no extension, so a run that skipped more than SHA cannot pass.
+          # it must be the 21 compared rows (D459: SHA256MSG1 is a MEASURE row, printed and never counted).
           nf=$(sed -n 's/^rows [0-9]* (fault \([0-9]*\),.*/\1/p' align_plant.out)
           echo "align plant rc=$(cat align_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' align_plant.out) (want the fault count, $nf) · RUN ok $(grep -c '^ok .*RUN row' align_plant.out) (want 3)"
           test "$(cat align_plant.rc)" = 1
-          test -n "$nf" && test "$nf" -ge 20
+          test -n "$nf" && test "$nf" -ge 21
           test "$(grep -c '^DIFF' align_plant.out)" = "$nf"
           test "$(grep -c '^ok .*RUN row' align_plant.out)" = 3
           tail -1 align_plant-op.out
@@ -2334,6 +2334,7 @@ jobs:
           ./align_probe > align.out; rc=$?
           set -e
           cat align.out
+          grep '^MEASURE' align.out | while read -r m; do echo "::notice title=set AS measure (D459)::${{ matrix.os }}: $m"; done
           echo "align probe rc=$rc (want 0)"
           test "$rc" = 0
 

@@ -33840,3 +33840,35 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   cannot pass.
 - Census forms stamp 2140 → 2151 (sha `58ebab3621db934d`), no coverage number moved; `--check`, `check_claims`,
   `check_readme_snapshot`, `check_encoding` CLEAN.
+
+### 3. THE RUN (hwprobe 47109028963 at `cc48796`): 21 of 22 compared rows CLEAN on two vendors, and ONE FINDING
+- **macos-15-intel, Intel Core i7-8700B (SHA=0):** `rows 24 (fault 21, run 3, skipped 1) disagreements 0`. SHA256MSG1
+  SKIPPED by CPUID.
+- **ubuntu-latest, AMD EPYC 9V45 (SHA=1):** all 21 non-SHA FAULT rows ok (loads, stores with memory unchanged, PADDB,
+  PSHUFD, PSHUFB, PALIGNR, PSLLW, and D457's eleven again), the 3 RUN rows ok, and
+  **`DIFF sha256msg1 FAULT row: NO FAULT — the instruction ... completed`**: rc 1. Controls passed on both legs (the plant
+  reds the fault count, 22 and 21; plant-op refuses).
+- The run's only failing step is that referee; every other set in the workflow is green on both legs.
+
+## D459 — FINDING: an AMD EPYC 9V45 EXECUTES SHA256MSG1 with an unaligned m128; the model faults it (Type 4)
+
+- **What the model says and why:** `vsham_unaligned_faults` (D110's batch) halts the m128 form at a misaligned EA, by the
+  Intel SDM's classification of SHA256MSG1 as Exception Type 4 (Table 2-21), the same legacy-SSE 16-byte rule as every
+  other 128-bit memory operand. The SHA batch's "prediction 3 (alignment): HELD" was about the MODEL: every silicon row
+  there was aligned (`&p->b`), so the rule was never read on a processor until set AS.
+- **What one processor says:** AMD EPYC 9V45 completes it at 0x8 past a 16-byte boundary. The same processor faults every
+  other form in the set, so MXCSR.MM (AMD's misaligned-SSE mode) is off; the difference is specific to SHA256MSG1.
+- **What is NOT known:** Intel SHA silicon (the only Intel leg, i7-8700B, has no SHA-NI); AMD's documented rule (the APM
+  text was not retrieved: a web search found only the Intel SDM's "Type 4" pointer); MSG2 and RNDS2 (not probed); any
+  other AMD part.
+- **DECIDED (internal, reversible): SHA256MSG1 becomes a MEASURE row** — printed per processor with its vendor, and as a
+  CI notice, never compared — until a second source fixes each vendor's rule. The 21 rows that have one (the theorem, the
+  SDM, and now both vendors' silicon) stay compared. Rejected: encoding AMD's reading as the AMD expectation (one reading
+  is not a rule: a gate's allowance needs a second source); leaving the row red (it would red every push for a question
+  no push can answer).
+- **The model is NOT changed:** it follows the Intel SDM's Type-4 class, which is a declared choice, and the D448
+  precedent (CET) states a vendor difference as a declared environment rather than splitting the model. Whether to
+  declare it so, and the paper's sentence (D455 §3: the SHA forms' fault is carried by theorem), wait for the second
+  source; the prose waits in any case for kent's three reads at row157 `0b41657`.
+- **What would settle it:** AMD's APM entry for SHA256MSG1/MSG2/RNDS2; an Intel SHA-capable leg (ubuntu-latest has drawn
+  Intel Xeon parts on earlier runs, D267). Row 164.

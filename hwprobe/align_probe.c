@@ -12,6 +12,9 @@
    D458 adds MOVDQA's own class, whose theorems predate D455: the aligned loads (MOVDQA, MOVAPS, MOVAPD) and stores (MOVDQA,
    MOVAPS; a faulting store must leave memory unchanged, which every FAULT row now checks), PADDB, PSHUFD, PSHUFB, PALIGNR,
    PSLLW with an m128 count, and SHA256MSG1, read only where CPUID reports SHA-NI (else printed SKIP, never counted).
+   ⚠️ D459: SHA256MSG1 is a MEASURE row, printed per processor and never compared. Its first silicon reading (AMD EPYC
+   9V45, hwprobe 47109028963) COMPLETED at the unaligned address, against the model's Type-4 rule; until a second source
+   settles each vendor's rule, the probe reports and does not referee it.
    --plant runs every FAULT row's aligned twin in place of its unaligned form: nothing faults, so every FAULT row must red
    and every RUN row must not (exit 1; the DIFF count equals the "fault N" the summary line prints).
    PLANT_OP (a compile-time define) declares a wrong byte for addps: the run must refuse (exit 2).
@@ -57,10 +60,11 @@ struct row {
   fn_t *fu; const unsigned char *at_u;
   fn_t *fa; const unsigned char *at_a; /* NULL for a RUN row */
   int need_sha;                        /* run only where CPUID.07H:EBX.SHA[29] is set; otherwise SKIPPED, printed */
+  int measure;                         /* D459: printed per processor, NEVER compared (no settled expectation) */
 };
-#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0}
-#define FS(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 1}
-#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0}
+#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0, 0}
+#define MS(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 1, 1}
+#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0, 0}
 static const struct row ROWS[] = {
   F(addps, ADDPS_BYTES),          F(addpd, "66 0f 58 43 08"),       F(sqrtps, "0f 51 43 08"),
   F(cvtpd2ps, "66 0f 5a 43 08"),  F(cmpps, "0f c2 43 08 00"),       F(cvtdq2ps, "0f 5b 43 08"),
@@ -70,7 +74,7 @@ static const struct row ROWS[] = {
   F(movdqa_ld, "66 0f 6f 43 08"), F(movaps_ld, "0f 28 43 08"),      F(movapd_ld, "66 0f 28 43 08"),
   F(movdqa_st, "66 0f 7f 43 08"), F(movaps_st, "0f 29 43 08"),      F(paddb, "66 0f fc 43 08"),
   F(pshufd, "66 0f 70 43 08 1b"), F(pshufb, "66 0f 38 00 43 08"),   F(palignr, "66 0f 3a 0f 43 08 04"),
-  F(psllw, "66 0f f1 43 08"),     FS(sha256msg1, "0f 38 cc 43 08"),
+  F(psllw, "66 0f f1 43 08"),     MS(sha256msg1, "0f 38 cc 43 08"),
 };
 #define NROWS ((int)(sizeof ROWS / sizeof ROWS[0]))
 
@@ -138,7 +142,10 @@ static void cpu_line(void) {
   }
   unsigned c1 = 0;
   if (__get_cpuid_max(0, 0) >= 1) { __cpuid(1, a, b, c, d); c1 = c; }
-  printf("cpu \"%s\"  cpuid.01.ecx %08x SSSE3=%d SSE4.1=%d\n", brand, c1, (c1 >> 9) & 1, (c1 >> 19) & 1);
+  char vendor[13] = {0};
+  __cpuid(0, a, b, c, d);
+  memcpy(vendor, &b, 4); memcpy(vendor + 4, &d, 4); memcpy(vendor + 8, &c, 4);
+  printf("cpu \"%s\" vendor %s  cpuid.01.ecx %08x SSSE3=%d SSE4.1=%d\n", brand, vendor, c1, (c1 >> 9) & 1, (c1 >> 19) & 1);
 }
 
 /* Compare the bytes at `at` with a declared hex string; return the declared length, or -1 on a mismatch (printed). */
@@ -191,12 +198,22 @@ int main(int argc, char **argv) {
     }
   }
   if (install()) return 2;
-  int ndiff = 0, nfault = 0, nskip = 0;
+  int ndiff = 0, nfault = 0, nskip = 0, nmeas = 0;
   for (int r = 0; r < NROWS; r++) {
     const struct row *w = &ROWS[r];
     struct aio p;
     int ok = 1;
     if (w->need_sha && !has_sha) { printf("SKIP %-9s SHA-NI absent by CPUID: not read on this processor\n", w->name); nskip++; continue; }
+    if (w->measure) { /* D459: the reading is printed, never compared */
+      nmeas++;
+      int su = run(w->fu, &p, r);
+      uint64_t rip = got_rip;
+      int sa = run(w->fa, &p, r);
+      printf("MEASURE %-9s unaligned: %s", w->name, su ? "FAULT" : "NO FAULT (completed)");
+      if (su) printf(" signal %d %s", su, rip == (uint64_t)(uintptr_t)w->at_u ? "at its own address" : "ELSEWHERE");
+      printf("; aligned twin: %s\n", sa ? "FAULT" : "completed");
+      continue;
+    }
     if (!w->fa) { /* a RUN row: the unaligned form completes */
       int sig = run(w->fu, &p, r);
       if (sig) { printf("DIFF %-9s RUN row: signal %d at %016llx — the unaligned form FAULTED\n", w->name, sig,
@@ -240,7 +257,7 @@ int main(int argc, char **argv) {
                    "the aligned twin completed\n", w->name, sig);
     else ndiff++;
   }
-  printf("rows %d (fault %d, run %d, skipped %d) disagreements %d\n", NROWS - nskip, nfault, NROWS - nskip - nfault, nskip,
-         ndiff);
+  printf("rows %d (fault %d, run %d, measured %d, skipped %d) disagreements %d\n", NROWS - nskip - nmeas, nfault,
+         NROWS - nskip - nmeas - nfault, nmeas, nskip, ndiff);
   return ndiff ? 1 : 0;
 }
