@@ -34077,3 +34077,18 @@ summary line, every one `disagreements 0`:
   At this tree all 20 are reached, so it stays CLEAN. His plant is a selftest arm (15 of 15, control first), and a
   mutant that drops the finding reds exactly that arm.
 - His NOTE 2 (he ran and planted against the script without reading its code) stands as he wrote it.
+
+### D463 §3. A second axis: the kernel applies every match the gate makes (a scratch file, not committed)
+- The gate's theorem match is its reading of the statements' TEXT. To test that reading on another axis, a generator
+  reusing the gate's own functions wrote one Lean `example` per FAULT row. Each states that the row's AST (its declared
+  class, RBX + its displacement, ModRM's register, its immediate) halts under the theorem's own alignment hypothesis,
+  closed by `apply <the matched theorem>` with `Live s`, `hU` and `rfl` for the side conditions. That is 29
+  applications (26 FAULT + 3 SHA), plus 4 `rfl` facts for the RUN rows' failing side conditions (`.dqu` and `.ups` not
+  aligned, `.ps2pd` widening).
+- `../saltbuild.sh` audit run at `7538a7a` (Lean identical to this tree, `git diff --stat` over `*.lean` empty):
+  `saltbuild EXIT=0`, 0 tagged errors in both orders. The audit log records file sha256 `cf3630583ed8`.
+- CONTROL, the same pipeline: movdqu's RUN row applied to `vload_unaligned_faults` must fail. It did: `EXIT=1`, one
+  error, at `case hk`: "`VMovKind.dqu.aligned` is not definitionally equal to … `true`" (sha256 `7ac8c4b3f4e1`).
+- So all 29 matches the gate reads from text, the kernel accepts. The generator and both files are kept in the seat's
+  own record (the audited bytes, by the hashes above) for row 171, which would commit this as a generated block with a
+  `--check`.
