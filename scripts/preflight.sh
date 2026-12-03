@@ -75,6 +75,9 @@ else printf "  ⛔ FAIL hwprobe/mk_sha_anchors --check\n"; rc=1; fi
 # D342: the AES-NI / VPCLMULQDQ / VEX-shuffle pins, from hwprobe's AES rows.
 if python3 hwprobe/mk_aes_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --check\n"; rc=1; fi
+# D446: set AR (VPCLMULQDQ at VEX.256), its own unit.
+if python3 hwprobe/mk_aes_anchors.py --set-y --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --set-y --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --set-y --check\n"; rc=1; fi
 # D345: the VEX-silicon pins, from hwprobe's VEX-silicon rows.
 if python3 hwprobe/mk_vexsil_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsil_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsil_anchors --check\n"; rc=1; fi

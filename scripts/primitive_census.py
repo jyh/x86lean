@@ -510,6 +510,9 @@ SILICON_PATHS = (
     ("mk_sha_rows.py", "sha_probe.c", "h_", r'^  \{"[^"]+", (h_\w+), \{'),
     # D342 (V4): the AES-NI / VPCLMULQDQ / VEX-shuffle path, its functions `e_*`.
     ("mk_aes_rows.py", "aes_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), [13], \{'),
+    # D446: set AR, VPCLMULQDQ at VEX.256 (`e_vpclmulqdq256_*`, disjoint from D342's `e_*`), the same probe built with
+    # -DCLMUL256; its rows open the same way. Registered WITH the census's regeneration (D433 §10).
+    ("mk_aes_rows.py --set-y", "aes_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), [13], \{'),
     # D345 (V7): the VEX-silicon path, its functions `x_*`. ⚠️ The row regex pins the `ULL` payload: an operation line
     # (`{"x_…", x_…_at, 5, {0xc5, …}}`) also reads `x_\w+, N, {` and would be counted as a row.
     ("mk_vexsil_rows.py", "vexsil_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \d+, \{0x[0-9a-f]+ULL'),

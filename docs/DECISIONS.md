@@ -32579,7 +32579,8 @@ form per demanded (mnemonic, shape, imm8 class):
 - **VPCLMULQDQ: 1 on the Xeon 6975P-C, 0 on the i7-8700B.** Prediction 2's Intel i7 half HELD; its AMD half was not
   tested. **And D440 (4)'s premise is FALSE:** "one vendor" was a reading of the i7-8700B alone, and an INTEL Xeon runner
   implements it, so the 10 instructions can be refereed by Intel silicon today and by AMD (Zen 3 and later, per AMD's
-  manual) on a run that draws an EPYC: two vendors ACROSS runs, which no set has used yet. Priced when the queue reaches it.
+  manual) on a run that draws an EPYC: two vendors ACROSS runs, which no set has used yet *(⚠️ false, D446 §6: D338's SHA-NI set did, its Intel
+  reading from separate ubuntu-latest runs)*. Priced when the queue reaches it.
 - ⚠️ **Every "both vendors" claim is a claim about ONE RUN's draw.** The records that say AMD + Intel read the processor
   names in their own runs (D441 §8, D438 §14), so they stand; a set that lands on a two-Intel draw must say so, never
   inherit the phrase.
@@ -32747,6 +32748,52 @@ Predictions: every row agrees on each leg that runs them; the i7-8700B leg refus
 3. Referee (A): the set is dispatched at ONE commit until the ubuntu leg has drawn an AMD and an Intel processor, each
    named from its own run's log; both read prediction 1.
 4. At the model step: census silicon **+10**, re-rank **64,803 → 64,793 = 1,701 + 63,092**.
+
+### 5. STEP (i), BY EXECUTION, AND SET AR's FIRST RUN (hwprobe 47024132989 at `3e8ee7f`, the push)
+- **Step (i):** ACL2 x86isa at the pin, through `oracle_availability`'s `encode_forms` + `measure_cr4` (a script kept on
+  the seat's shelf, off this repo, as D445's): VPCLMULQDQ at VEX.256 (`$0`, `$0x11`, and `$0x01, %ymm1, %ymm0,
+  %ymm0`, the destination also a source), at VEX.128 and legacy PCLMULQDQ **REFUSE under both CR4 arms**; the controls as designed
+  (mov executes on both, movnti refuses on both, addpd refuses under CR4_OFF and executes under CR4_ON); 8 of 8 read. So
+  the coverage note's "x86isa refuses it" is measured for the VEX.256 form, not inherited from D342's VEX.128 reading.
+- **The ubuntu leg drew an AMD EPYC 9V74** (`/proc/cpuinfo`, and set AR's own brand line): `07H.0:ECX 00405fc6`,
+  VPCLMULQDQ = 1, control AVX2 = 1, the OS reporting the feature; **rows 41 disagreements 0**; plant rc 1 with exactly
+  `vpclmulqdq256_00_edge`, plant-op rc 2 (`REFUSED e_vpclmulqdq256_00`), plant-hi rc 1 with exactly that row.
+  **Prediction 1 HELD** on this leg.
+- **The macos-15-intel leg, the i7-8700B:** `07H.0:ECX 00000000`, VPCLMULQDQ = 0, AVX2 = 1, the OS reporting no
+  VPCLMULQDQ; the probe refused with **exit 3**, its controls and referee skipped and said so. **Prediction 2 HELD.**
+- **`clmul256-ran`:** one leg RAN (the EPYC), green. Its red arm was driven locally with the step's own commands under
+  `bash -eo pipefail`: both legs REFUSED → rc 1 ("0"), no leg files → rc 1, one RAN → rc 0.
+- Prediction 3 needed an INTEL draw with the feature at this commit; two more dispatches at `3e8ee7f` followed (§6).
+
+### 6. THE REFEREE ACROSS RUNS (rule (A)), ALL THREE AT `3e8ee7f`: PREDICTION 3 HELD
+| run | ubuntu-latest drew (its own log) | set AR | the i7-8700B leg |
+|---|---|---|---|
+| 47024132989 (push) | AMD EPYC 9V74 | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent, AVX2 1 |
+| 47024841875 (dispatch) | AMD EPYC 9V45 | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent |
+| 47024852090 (dispatch) | **Intel Xeon Platinum 8573C** | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent |
+
+`clmul256-ran` green on each (one leg RAN, named). So set AR is refereed by TWO VENDORS ACROSS RUNS at one commit, each
+processor named from its own run: AMD (two EPYC parts) and Intel (a Xeon), no run drawing both, since the i7-8700B leg
+lacks the feature.
+
+### 7. THE MODEL STEP: D446 COMPLETE, PREDICTION 4 HELD EXACTLY
+- **The model:** `VexOp.vexclmul256 (dst src1 src) (imm)`, one constructor: `pclmulApply` on each 128-bit lane with the
+  one imm8, through `setYmm` (both halves written); register form only, no address, no lock, mnemonic `vpclmulqdq`. The
+  `siliconTable` row's note now declares VEX.256 (the census's `silicon256` reads that word), its shapes unchanged.
+- **The pins:** a new unit `Tests.AnchorsAesY` (8 theorems over all 41 of set AR's rows, `hwprobe/mk_aes_anchors.py
+  --set-y`, `--check` byte for byte, and its selftest). CI's selftest list and `preflight.sh` carry the three
+  lines. Its kernel registration joins the stack's other unregistered units at K1.
+- **The build** (jaoquin's own lock, `3e8ee7f` + this step's patch, the checkout restored after): `saltbuild EXIT=0`,
+  125 jobs, 0 tagged errors in both orders; `Tests.AnchorsAesY` built in 859 ms. The yukon ticket was withdrawn by pid
+  after 33 minutes queued, never having started Lean.
+- **Red, both ways, on the same box:** (1) one pin's expected value changed (`vpclmulqdq256_01_kat_wp3`): `saltbuild
+  EXIT=1`, 1 tagged error, at that function's theorem; (2) the semantics read as VEX.128 (`setXmmVex128` of the low
+  lane): `saltbuild EXIT=1`, **8** tagged errors, at the `decide` line of each of the 8 functions' theorems. So every function's pins see the high lane.
+- **COVERAGE** regenerated with the binary that build made: one row moved (`vpclmulqdq`'s note); the run index
+  unchanged (475 runs over 1,480 vectors).
+- **Prediction 4, the census: HELD EXACTLY.** The path registered in `primitive_census.py` (`mk_aes_rows.py --set-y`)
+  with the regeneration: coreutils `vpclmulqdq` silicon 26 → 36 (its "vector operand" residue 20 → 10), silicon +10,
+  nothing else moved. **The re-rank: 64,803 → 64,793 = 1,701 + 63,092.** D440's class (4) is CLOSED.
 
 ## D447 — STATUS-paris row 145: the rest of class (1) after HLT, PRICED; step (i) by execution; no model work
 

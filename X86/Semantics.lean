@@ -1760,6 +1760,10 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (aesRound k.last (s.getXmm src1) (s.getXmm src))).setRip nr
   | .vexclmul dst src1 src imm =>
       (s.setXmmVex128 dst (pclmulApply (s.getXmm src1) (s.getXmm src) imm)).setRip nr
+  -- ⭐ D446 — VPCLMULQDQ at VEX.256: the VEX.128 product on each lane, one imm8, both halves written.
+  | .vexclmul256 dst src1 src imm =>
+      (s.setYmm dst (pclmulApply (s.getXmm src1) (s.getXmm src) imm)
+                    (pclmulApply (s.getYmmHi src1) (s.getYmmHi src) imm)).setRip nr
   | .vexshufb dst src1 src =>
       (s.setXmmVex128 dst (vshufbApply (s.getXmm src1) (s.getXmm src))).setRip nr
   | .vexalignr dst src1 src imm =>

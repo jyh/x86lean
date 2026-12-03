@@ -1652,7 +1652,7 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A AESENC" }
   , { mnemonic := "vaesenclast", shapes := "x,x,x", note := "VEX.128 last AES round (no MixColumns): state = src1 (VEX.vvvv), round key = src; YMM bits 255:128 of dst zeroed · register form only · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A AESENCLAST" }
-  , { mnemonic := "vpclmulqdq", shapes := "x,x,x,i", note := "VEX.128 carry-less 64×64 product of src1's quadword imm8[0] and src's quadword imm8[4] (other imm8 bits ignored; bit 127 = 0); YMM bits 255:128 of dst zeroed · register form only · x86isa refuses it",
+  , { mnemonic := "vpclmulqdq", shapes := "x,x,x,i", note := "VEX.128 carry-less 64×64 product of src1's quadword imm8[0] and src's quadword imm8[4] (other imm8 bits ignored; bit 127 = 0); YMM bits 255:128 of dst zeroed; and VEX.256 (D446): the same product on each 128-bit lane with one imm8, both halves written (its own CPUID bit, 07H.0:ECX[10]) · register form only · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCLMULQDQ" }
   , { mnemonic := "vpshufb", shapes := "x,x,x · x,x,m", note := "VEX.128 PSHUFB: bytes of src1 (VEX.vvvv, the data) selected by src's control bytes (bit 7 zeroes; bits 3:0 index); YMM bits 255:128 of dst zeroed; and VEX.256 (D423): each control byte indexes its OWN 128-bit lane · m128/m256 control, no alignment · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFB" }

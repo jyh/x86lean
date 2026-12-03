@@ -1458,6 +1458,7 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexmov .. | .vexddup .. | .vexbin .. | .vexbinm .. => false
       -- V4 (D342): the AES-NI / CLMUL / VEX-shuffle register forms write an XMM register, never memory.
       | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
+      | .vexclmul256 .. => false
       -- V6 (D344): the VEX.256 register twins write a YMM register, never memory.
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.

@@ -1558,6 +1558,10 @@ inductive VexOp where
   quadword imm8[0] and `src`'s quadword imm8[4] (the other imm8 bits ignored), written through
   `setXmmVex128`.  Register form only; silicon-refereed. -/
   | vexclmul (dst src1 src : XmmReg) (imm : BitVec 8)
+  /-- ⭐ D446 (STATUS-paris row 144) — VPCLMULQDQ at VEX.256 (VEX.256.66.0F3A.WIG 44 /r ib): `vexclmul`'s product on EACH
+  128-bit lane with the ONE imm8 (`src1`'s quadword imm8[0] and `src`'s quadword imm8[4] of that lane), through `setYmm`
+  (both halves written).  Register form only; silicon-refereed (set AR, its own CPUID bit, 07H.0:ECX[10]). -/
+  | vexclmul256 (dst src1 src : XmmReg) (imm : BitVec 8)
   /-- ⭐ V4 (D342) — VPSHUFB (VEX.128 66 0F38 00 /r): `vshufbApply src1 src` — `src1` the DATA (where
   the legacy form reads its destination) and `src` the control — through `setXmmVex128`. -/
   | vexshufb (dst src1 src : XmmReg)
@@ -1927,6 +1931,7 @@ def VexOp.operands : VexOp → List Operand
   | .vexabs .. | .vexabs256 .. => []
   | .vexins128 .. | .vexext128 .. => []
   | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => []
+  | .vexclmul256 .. => []
   -- V6: the VEX.256 register twins name no address.
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
@@ -1992,6 +1997,7 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexabs .. | .vexabs256 .. => false
   | .vexins128 .. | .vexext128 .. => false
   | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
+  | .vexclmul256 .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
   | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
   | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => ea.lock
@@ -2030,7 +2036,7 @@ def VexOp.mnemonic : VexOp → String
       | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
   | .vexbcast128m fp .. => if fp then "vbroadcastf128" else "vbroadcasti128"
   | .vexaes k .. => k.vexMnemonic
-  | .vexclmul .. => "vpclmulqdq"
+  | .vexclmul .. | .vexclmul256 .. => "vpclmulqdq"
   | .vexshufb .. | .vexshufbm .. => "vpshufb"
   | .vexalignr .. | .vexalignrm .. | .vexalignr256 .. => "vpalignr"
   -- V7 (D345): the legacy spelling with a `v` in front, as V3's.

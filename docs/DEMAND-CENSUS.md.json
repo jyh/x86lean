@@ -160,12 +160,12 @@
   "total": 879551,
   "covered": 877157,
   "pct": 99.72781566958596,
-  "silicon": 207,
-  "silicon_pct": 0.0235347353365524,
+  "silicon": 217,
+  "silicon_pct": 0.024671679072617733,
   "silicon_all": {
    "hlt": 105,
    "vmovd": 2,
-   "vpclmulqdq": 26,
+   "vpclmulqdq": 36,
    "vpsrldq": 6,
    "vpinsrd": 6,
    "vpshufb": 30,
@@ -268,6 +268,10 @@
     38
    ],
    [
+    "vpclmulqdq",
+    36
+   ],
+   [
     "fucompi",
     35
    ],
@@ -288,10 +292,6 @@
     28
    ],
    [
-    "vpclmulqdq",
-    26
-   ],
-   [
     "vmovdqa64",
     25
    ],
@@ -302,10 +302,6 @@
    [
     "vpaddq",
     21
-   ],
-   [
-    "vpclmulqdq (vector operand)",
-    20
    ],
    [
     "vpshufb (vector operand)",
@@ -329,6 +325,10 @@
    ],
    [
     "fchs",
+    10
+   ],
+   [
+    "vpclmulqdq (vector operand)",
     10
    ],
    [
@@ -358,7 +358,7 @@
    "vmovdqu": 5,
    "vpxor": 52,
    "vmovdqa": 66,
-   "vpclmulqdq": 26,
+   "vpclmulqdq": 36,
    "vzeroupper": 13,
    "vpand": 6,
    "vpsrldq": 6,
@@ -424,7 +424,7 @@
    "kmovq": 1,
    "vextracti64x4": 8,
    "vpshufb (vector operand)": 15,
-   "vpclmulqdq (vector operand)": 20,
+   "vpclmulqdq (vector operand)": 10,
    "vpabsb (vector operand)": 1,
    "vpmovzxbw (vector operand)": 2,
    "vpmovzxwd (vector operand)": 4,
