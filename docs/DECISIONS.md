@@ -32699,3 +32699,29 @@ feature exists on both vendors' silicon, and the question is no longer "a second
 Half a day (the constructor and pins, the set and its plant, the CI rule), plus however many dispatches an AMD draw takes.
 Predictions: every row agrees on each leg that runs them; the i7-8700B leg refuses with exit 3; census silicon +10, re-rank
 −10.
+
+## D447 — STATUS-paris row 145: the rest of class (1) after HLT, PRICED; step (i) by execution; no model work
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe; 13 of 14 read)
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| `rdtsc`, `cpuid` | executes | executes |
+| `xtest`, `xgetbv`, `rdpkru`, `wrpkru`, `rdsspq`, `incsspq`, `rdseed`, `syscall` | refuses | refuses |
+| `rdrand` | **NO-READING** | **NO-READING** |
+Controls as designed. ⚠️ **`rdrand` produced no reading on either arm**: a third state, neither "executes" nor "refuses",
+filed as a finding about the INSTRUMENT until its cause is read (a stall, an unparseable post, or a driver gap), never as a
+refusal.
+
+### 2. WHAT EACH MEMBER RESTS ON
+- **Stay class (1), by their own definition:** `syscall` (a kernel's answer), `rdtsc` (a time), `rdseed`/`rdrand` (entropy),
+  `cpuid` and `xgetbv` (the processor's and the OS's configuration), `rdpkru`/`wrpkru` (#UD unless the OS set CR4.PKE),
+  `xtest` (#UD where the processor lacks RTM and HLE, ZF = 1 outside a transaction where it has them: a CPUID-conditioned
+  answer this model has no CPUID to condition on).
+- **Candidates, under a DECLARED environment (CET shadow stacks OFF for the process), the CET pair:** `rdsspq` (12) is in
+  the hint-NOP space (`F3 REX.W 0F 1E /1`) and leaves its destination unchanged where shadow stacks are off, which is how
+  glibc probes for them; `incsspq` (28) is NOT in that space, and whether it is a NOP or #UD with shadow stacks off is READ
+  on silicon, never assumed. Both answers depend on the OS's choice per process, so the tier names the environment it
+  assumes, as no row does today.
+- **REC:** price the CET pair as one set (a probe that reads RAX before and after each, and whether a fault arrives), on both
+  vendors, with the environment declared in the rows' notes; everything else stays class (1) with its reason printed.
+  Value 40 instructions; about half a day.
