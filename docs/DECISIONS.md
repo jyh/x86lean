@@ -33892,3 +33892,21 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   record names `step_movx_memsrc`. `X86.Theorems` builds, EXIT=0, 0 tagged errors.
 - `docs/COSIM-DESIGN.md` :291 and :308 cite `Tests/Vectors.lean:3295`/`:3258` at the P1 seal (`ac25095`). The page is a
   dated design and each cite names its identifier (`windows`, `adversarial`) beside the line, so both are left as written.
+
+## D460 — Row 165: set AS, part 3, the VEX aligned moves on silicon, at BOTH widths
+
+`vexload`/`vexstore`(`256`)`_unaligned_faults` (Tests/CoverageVexMov.lean, D354) state the SDM's rule "aligned on a 16
+(VEX.128) / 32 (VEX.256)-byte boundary" through `alignedVex`, and no processor had read the fault.
+- **FAULT rows, five:** VMOVDQA xmm load and VMOVAPS xmm store at `0x8(%rbx)` (the 16-byte rule); VMOVDQA ymm load and
+  VMOVAPS ymm store at **`0x20(%rbx)`, which is 16-aligned and NOT 32-aligned**: the one address where the 32-byte rule
+  faults and the 16-byte rule would not, so these two rows tell the widths apart; and VMOVAPD ymm at `0x8`. Twins at
+  `0x10` (VEX.128) and `0x30` (VEX.256), both aligned to their width. The buffer grows to 128 bytes; RBX = buf + 16.
+- **RUN rows, three:** VMOVDQU ymm load and VMOVUPS xmm store at `0x8` (the unaligned kinds,
+  `vexload_unaligned_kind_runs` and its store), and VPADDB `0x8(%rbx), %xmm1, %xmm0` (the model's VEX binary memory form
+  carries no alignment rule).
+- **AVX-gated** (CPUID.01H:ECX.AVX and OSXSAVE, then XGETBV XCR0[2:1] = 11b), else SKIP. Under Rosetta AVX reads 0 and
+  all eight SKIP; their declared bytes pass the label check. The twin check now admits 0x20 → 0x30 beside 0x08 → 0x10.
+- **CI** now derives both counts from the probe's own summary: the plant's DIFF count equals `fault N` (N ≥ 26) and its
+  RUN-ok count equals `run N` (≥ 6). Both hosted legs have AVX, so a leg that skipped the VEX rows reds.
+- Census forms stamp 2153 → 2161; `--check`, `check_claims`, `check_readme_snapshot` CLEAN.
+- NOT MODELLED, so not probed: VEX VMOVNTDQA (no `VexOp` for it).

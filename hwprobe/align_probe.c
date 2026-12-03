@@ -16,6 +16,10 @@
    9V45, hwprobe 47109028963) COMPLETED at the unaligned address, against the model's Type-4 rule; until a second source
    settles each vendor's rule, the probe reports and does not referee it. SHA256MSG2 and SHA256RNDS2 are MEASURE rows
    too (their destination is XMM1, since RNDS2 reads XMM0 implicitly; the XMM0 check is the loaded value either way).
+   D460 adds the VEX aligned moves (`vexload`/`vexstore`[256]`_unaligned_faults`, the 16-byte rule at VEX.128 and the
+   32-byte rule at VEX.256): VMOVDQA xmm load and VMOVAPS xmm store at 0x8; VMOVDQA ymm load and VMOVAPS ymm store at 0x20,
+   which is 16-aligned and NOT 32-aligned, the case only the 32-byte rule faults; VMOVAPD ymm at 0x8; and three RUN rows,
+   VMOVDQU ymm, a VMOVUPS xmm store and VPADDB (the model's VEX binary memory form has no alignment rule). AVX-gated.
    --plant runs every FAULT row's aligned twin in place of its unaligned form: nothing faults, so every FAULT row must red
    and every RUN row must not (exit 1; the DIFF count equals the "fault N" the summary line prints).
    PLANT_OP (a compile-time define) declares a wrong byte for addps: the run must refuse (exit 2).
@@ -49,6 +53,8 @@ DECL(pabsb) DECL(movntdqa) DECLR(movdqu) DECLR(cvtps2pd) DECLR(cmpss)
    vsham _unaligned_faults) */
 DECL(movdqa_ld) DECL(movaps_ld) DECL(movapd_ld) DECL(movdqa_st) DECL(movaps_st) DECL(paddb) DECL(pshufd) DECL(pshufb)
 DECL(palignr) DECL(psllw) DECL(sha256msg1) DECL(sha256msg2) DECL(sha256rnds2)
+/* D460: the VEX aligned moves (vexload/vexstore[256]_unaligned_faults), AVX-gated */
+DECL(vmovdqa_xl) DECL(vmovaps_xs) DECL(vmovdqa_yl) DECL(vmovaps_ys) DECL(vmovapd_yl) DECLR(vmovdqu_yl) DECLR(vmovups_xs) DECLR(vpaddb_x)
 
 #ifdef PLANT_OP
 #define ADDPS_BYTES "0f 59 43 08" /* the wrong declaration (mulps): the run must refuse */
@@ -62,10 +68,13 @@ struct row {
   fn_t *fa; const unsigned char *at_a; /* NULL for a RUN row */
   int need_sha;                        /* run only where CPUID.07H:EBX.SHA[29] is set; otherwise SKIPPED, printed */
   int measure;                         /* D459: printed per processor, NEVER compared (no settled expectation) */
+  int need_avx;                        /* D460: run only where CPUID reports AVX and XCR0 enables XMM and YMM state */
 };
-#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0, 0}
-#define MS(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 1, 1}
-#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0, 0}
+#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0, 0, 0}
+#define MS(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 1, 1, 0}
+#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0, 0, 0}
+#define FV(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0, 0, 1}
+#define RV(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0, 0, 1}
 static const struct row ROWS[] = {
   F(addps, ADDPS_BYTES),          F(addpd, "66 0f 58 43 08"),       F(sqrtps, "0f 51 43 08"),
   F(cvtpd2ps, "66 0f 5a 43 08"),  F(cmpps, "0f c2 43 08 00"),       F(cvtdq2ps, "0f 5b 43 08"),
@@ -77,6 +86,10 @@ static const struct row ROWS[] = {
   F(pshufd, "66 0f 70 43 08 1b"), F(pshufb, "66 0f 38 00 43 08"),   F(palignr, "66 0f 3a 0f 43 08 04"),
   F(psllw, "66 0f f1 43 08"),     MS(sha256msg1, "0f 38 cc 43 08"),
   MS(sha256msg2, "0f 38 cd 4b 08"), MS(sha256rnds2, "0f 38 cb 4b 08"), /* D459: MSG2, RNDS2 (XMM0 implicit), dest XMM1 */
+  /* D460: VEX.128 at 0x8 (16-rule); VEX.256 at 0x20, 16-aligned but NOT 32 (the 32-rule's own case); VMOVAPD ymm at 0x8 */
+  FV(vmovdqa_xl, "c5 f9 6f 43 08"), FV(vmovaps_xs, "c5 f8 29 43 08"), FV(vmovdqa_yl, "c5 fd 6f 43 20"),
+  FV(vmovaps_ys, "c5 fc 29 43 20"), FV(vmovapd_yl, "c5 fd 28 43 08"),
+  RV(vmovdqu_yl, "c5 fe 6f 43 08"), RV(vmovups_xs, "c5 f8 11 43 08"), RV(vpaddb_x, "c5 f1 fc 43 08"),
 };
 #define NROWS ((int)(sizeof ROWS / sizeof ROWS[0]))
 
@@ -87,8 +100,8 @@ static const char *NAMES[14] = {"rax", "rbx", "rcx", "rdx", "rsi", "rdi", "r8", 
 static sigjmp_buf jb;
 static volatile uint64_t got_rip, got_r[14], got_fl;
 static volatile uint8_t got_x0[16];
-static _Alignas(64) uint8_t buf[64];
-static void fill(void) { for (int i = 0; i < 64; i++) buf[i] = (uint8_t)(0x41 + i); } /* no zero byte: every lane normal */
+static _Alignas(64) uint8_t buf[128]; /* RBX = buf + 16: 16-aligned, not 32 */
+static void fill(void) { for (int i = 0; i < 128; i++) buf[i] = (uint8_t)(0x41 + i); } /* no zero byte: every lane normal */
 
 static void on_fault(int sig, siginfo_t *si, void *ctx) {
   (void)si;
@@ -185,16 +198,24 @@ int main(int argc, char **argv) {
   if (__get_cpuid_max(0, 0) >= 7) __cpuid_count(7, 0, a7, b7, c7, d7);
   int has_sha = (b7 >> 29) & 1;
   printf("cpuid.07.0.ebx %08x SHA=%d\n", b7, has_sha);
+  unsigned a1 = 0, b1 = 0, c1x = 0, d1 = 0, xlo = 0, xhi = 0;
+  __cpuid(1, a1, b1, c1x, d1);
+  int has_avx = ((c1x >> 28) & 1) && ((c1x >> 27) & 1);
+  if (has_avx) { __asm__ volatile("xgetbv" : "=a"(xlo), "=d"(xhi) : "c"(0)); has_avx = (xlo & 6u) == 6u; }
+  printf("AVX=%d (cpuid.01.ecx.AVX, OSXSAVE, XCR0[2:1] %x)\n", has_avx, (xlo >> 1) & 3u);
   for (int r = 0; r < NROWS; r++) {
     int len = check_bytes(ROWS[r].name, ROWS[r].at_u, ROWS[r].bytes);
     if (len < 0) return 2;
     if (ROWS[r].fa) { /* the twin is the same encoding with ONE byte changed: the displacement 0x08 -> 0x10 */
       int nd = 0, good = 0;
       for (int i = 0; i < len; i++)
-        if (ROWS[r].at_a[i] != ROWS[r].at_u[i]) { nd++; good = ROWS[r].at_u[i] == 0x08 && ROWS[r].at_a[i] == 0x10; }
+        if (ROWS[r].at_a[i] != ROWS[r].at_u[i]) {
+          nd++;
+          good = (ROWS[r].at_u[i] == 0x08 && ROWS[r].at_a[i] == 0x10) || (ROWS[r].at_u[i] == 0x20 && ROWS[r].at_a[i] == 0x30);
+        }
       if (nd != 1 || !good) {
         printf("REFUSED %s: its aligned twin differs from the unaligned form in %d byte(s), not exactly the 0x08 -> 0x10 "
-               "displacement\n", ROWS[r].name, nd);
+               "(or 0x20 -> 0x30) displacement\n", ROWS[r].name, nd);
         return 2;
       }
     }
@@ -206,6 +227,7 @@ int main(int argc, char **argv) {
     struct aio p;
     int ok = 1;
     if (w->need_sha && !has_sha) { printf("SKIP %-9s SHA-NI absent by CPUID: not read on this processor\n", w->name); nskip++; continue; }
+    if (w->need_avx && !has_avx) { printf("SKIP %-9s AVX absent or disabled: not read on this processor\n", w->name); nskip++; continue; }
     if (w->measure) { /* D459: the reading is printed, never compared */
       nmeas++;
       int su = run(w->fu, &p, r);
@@ -249,7 +271,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 16; i++)
       if (got_x0[i] != p.x0[i]) { printf("DIFF %-9s XMM0 byte %d is %02x in the context, %02x loaded\n", w->name, i,
                                          got_x0[i], p.x0[i]); ok = 0; break; }
-    for (int i = 0; i < 64; i++) /* a faulting STORE wrote nothing (and no row writes memory but the two stores) */
+    for (int i = 0; i < 128; i++) /* a faulting STORE wrote nothing */
       if (buf[i] != (uint8_t)(0x41 + i)) { printf("DIFF %-9s buffer byte %d is %02x after the fault, %02x before\n",
                                                   w->name, i, buf[i], (uint8_t)(0x41 + i)); ok = 0; break; }
     int sig_a = run(w->fa, &p, r);

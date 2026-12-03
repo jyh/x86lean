@@ -387,3 +387,86 @@ FN(x_sha256rnds2_a)
 SYM(x_sha256rnds2_a_at):
         sha256rnds2 %xmm0, 0x10(%rbx), %xmm1
         RESTORE
+
+FN(x_vmovdqa_xl_u)
+        SETUP
+AT(x_vmovdqa_xl_u_at)
+        vmovdqa 0x8(%rbx), %xmm0
+        RESTORE
+
+FN(x_vmovdqa_xl_a)
+        SETUP
+        .globl SYM(x_vmovdqa_xl_a_at)
+SYM(x_vmovdqa_xl_a_at):
+        vmovdqa 0x10(%rbx), %xmm0
+        RESTORE
+
+FN(x_vmovaps_xs_u)
+        SETUP
+AT(x_vmovaps_xs_u_at)
+        vmovaps %xmm0, 0x8(%rbx)
+        RESTORE
+
+FN(x_vmovaps_xs_a)
+        SETUP
+        .globl SYM(x_vmovaps_xs_a_at)
+SYM(x_vmovaps_xs_a_at):
+        vmovaps %xmm0, 0x10(%rbx)
+        RESTORE
+
+FN(x_vmovdqa_yl_u)
+        SETUP
+AT(x_vmovdqa_yl_u_at)
+        vmovdqa 0x20(%rbx), %ymm0
+        RESTORE
+
+FN(x_vmovdqa_yl_a)
+        SETUP
+        .globl SYM(x_vmovdqa_yl_a_at)
+SYM(x_vmovdqa_yl_a_at):
+        vmovdqa 0x30(%rbx), %ymm0
+        RESTORE
+
+FN(x_vmovaps_ys_u)
+        SETUP
+AT(x_vmovaps_ys_u_at)
+        vmovaps %ymm0, 0x20(%rbx)
+        RESTORE
+
+FN(x_vmovaps_ys_a)
+        SETUP
+        .globl SYM(x_vmovaps_ys_a_at)
+SYM(x_vmovaps_ys_a_at):
+        vmovaps %ymm0, 0x30(%rbx)
+        RESTORE
+
+FN(x_vmovapd_yl_u)
+        SETUP
+AT(x_vmovapd_yl_u_at)
+        vmovapd 0x8(%rbx), %ymm0
+        RESTORE
+
+FN(x_vmovapd_yl_a)
+        SETUP
+        .globl SYM(x_vmovapd_yl_a_at)
+SYM(x_vmovapd_yl_a_at):
+        vmovapd 0x10(%rbx), %ymm0
+        RESTORE
+
+FN(x_vmovdqu_yl_u)
+        SETUP
+AT(x_vmovdqu_yl_u_at)
+        vmovdqu 0x8(%rbx), %ymm0
+        RESTORE
+
+FN(x_vmovups_xs_u)
+        SETUP
+AT(x_vmovups_xs_u_at)
+        vmovups %xmm0, 0x8(%rbx)
+        RESTORE
+
+FN(x_vpaddb_x_u)
+        SETUP
+AT(x_vpaddb_x_u_at)
+        vpaddb 0x8(%rbx), %xmm1, %xmm0
+        RESTORE
