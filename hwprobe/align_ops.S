@@ -361,3 +361,29 @@ FN(x_sha256msg1_a)
 SYM(x_sha256msg1_a_at):
         sha256msg1 0x10(%rbx), %xmm0
         RESTORE
+
+FN(x_sha256msg2_u)
+        SETUP
+AT(x_sha256msg2_u_at)
+        sha256msg2 0x8(%rbx), %xmm1
+        RESTORE
+
+FN(x_sha256msg2_a)
+        SETUP
+        .globl SYM(x_sha256msg2_a_at)
+SYM(x_sha256msg2_a_at):
+        sha256msg2 0x10(%rbx), %xmm1
+        RESTORE
+
+FN(x_sha256rnds2_u)
+        SETUP
+AT(x_sha256rnds2_u_at)
+        sha256rnds2 %xmm0, 0x8(%rbx), %xmm1
+        RESTORE
+
+FN(x_sha256rnds2_a)
+        SETUP
+        .globl SYM(x_sha256rnds2_a_at)
+SYM(x_sha256rnds2_a_at):
+        sha256rnds2 %xmm0, 0x10(%rbx), %xmm1
+        RESTORE

@@ -33878,3 +33878,13 @@ executes MOVDQA unaligned. Set AS reads them the same way.
   behaviour on these parts rather than one processor's. The Intel leg (i7-8700B) SKIPs it by CPUID, as before. Every
   compared row: `rows 24 (fault 21, run 3, measured 1) disagreements 0` on AMD, `(fault 21, run 3, skipped 1) 0` on
   Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading.
+- **ADDENDUM 2: SHA256MSG2 and SHA256RNDS2 added as MEASURE rows** (destination XMM1, since RNDS2 reads XMM0 implicitly),
+  so the next SHA-capable leg reads whether the exemption covers the family. Census forms stamp 2151 → 2153.
+
+### D459 §2. Paper's plain-cite census (bus 04:58, its x86lean LOW), taken here
+- `X86/Theorems.lean` (`step_movx_memsrc`'s docstring; :1056 at master, :1126 here) cited `X86/Semantics.lean:52`,
+  which moved to :53 on 10-15. It is now cited by NAME: "`Ea.addr` reads it, through `Ea.offset`'s `ripRel` branch". The
+  old sentence also had the wrong subject: `Ea.offset` reads `nextRip`, and `Ea.addr` reads it through `Ea.offset`. No
+  record names `step_movx_memsrc`. `X86.Theorems` builds, EXIT=0, 0 tagged errors.
+- `docs/COSIM-DESIGN.md` :291 and :308 cite `Tests/Vectors.lean:3295`/`:3258` at the P1 seal (`ac25095`). The page is a
+  dated design and each cite names its identifier (`windows`, `adversarial`) beside the line, so both are left as written.

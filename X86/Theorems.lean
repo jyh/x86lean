@@ -1122,8 +1122,8 @@ first missing piece of the CRC-32 proof's interface: the routine's table walk be
 of that instruction has to unfold `step` itself, which is exactly what the proof interface exists
 to stop.
 
-⚠️ THE ADDRESS CARRIES `nextRip`, AND THAT IS NOT DECORATION: `Ea.addr` reads it for a RIP-relative
-operand (`X86/Semantics.lean:52`), so the effect of a load genuinely depends on the instruction's
+⚠️ THE ADDRESS CARRIES `nextRip`, AND THAT IS NOT DECORATION: `Ea.addr` reads it, through `Ea.offset`'s
+`ripRel` branch (`if ea.ripRel then nextRip + ea.disp`), so the effect of a load genuinely depends on the instruction's
 own length. Stating it with a bare `ea.addr s s.rip` would be false for every `ripRel` source and
 would typecheck.
 

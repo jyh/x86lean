@@ -14,7 +14,8 @@
    PSLLW with an m128 count, and SHA256MSG1, read only where CPUID reports SHA-NI (else printed SKIP, never counted).
    ⚠️ D459: SHA256MSG1 is a MEASURE row, printed per processor and never compared. Its first silicon reading (AMD EPYC
    9V45, hwprobe 47109028963) COMPLETED at the unaligned address, against the model's Type-4 rule; until a second source
-   settles each vendor's rule, the probe reports and does not referee it.
+   settles each vendor's rule, the probe reports and does not referee it. SHA256MSG2 and SHA256RNDS2 are MEASURE rows
+   too (their destination is XMM1, since RNDS2 reads XMM0 implicitly; the XMM0 check is the loaded value either way).
    --plant runs every FAULT row's aligned twin in place of its unaligned form: nothing faults, so every FAULT row must red
    and every RUN row must not (exit 1; the DIFF count equals the "fault N" the summary line prints).
    PLANT_OP (a compile-time define) declares a wrong byte for addps: the run must refuse (exit 2).
@@ -47,7 +48,7 @@ DECL(pabsb) DECL(movntdqa) DECLR(movdqu) DECLR(cvtps2pd) DECLR(cmpss)
 /* D458: MOVDQA's own class, whose theorems predate D455 (vload, vstore, vbinm, vshufm, vshufbm, valignrm, vshiftm,
    vsham _unaligned_faults) */
 DECL(movdqa_ld) DECL(movaps_ld) DECL(movapd_ld) DECL(movdqa_st) DECL(movaps_st) DECL(paddb) DECL(pshufd) DECL(pshufb)
-DECL(palignr) DECL(psllw) DECL(sha256msg1)
+DECL(palignr) DECL(psllw) DECL(sha256msg1) DECL(sha256msg2) DECL(sha256rnds2)
 
 #ifdef PLANT_OP
 #define ADDPS_BYTES "0f 59 43 08" /* the wrong declaration (mulps): the run must refuse */
@@ -75,6 +76,7 @@ static const struct row ROWS[] = {
   F(movdqa_st, "66 0f 7f 43 08"), F(movaps_st, "0f 29 43 08"),      F(paddb, "66 0f fc 43 08"),
   F(pshufd, "66 0f 70 43 08 1b"), F(pshufb, "66 0f 38 00 43 08"),   F(palignr, "66 0f 3a 0f 43 08 04"),
   F(psllw, "66 0f f1 43 08"),     MS(sha256msg1, "0f 38 cc 43 08"),
+  MS(sha256msg2, "0f 38 cd 4b 08"), MS(sha256rnds2, "0f 38 cb 4b 08"), /* D459: MSG2, RNDS2 (XMM0 implicit), dest XMM1 */
 };
 #define NROWS ((int)(sizeof ROWS / sizeof ROWS[0]))
 
