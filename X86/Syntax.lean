@@ -2991,6 +2991,13 @@ inductive Op where
   user-level model runs at CPL 3: a FAULT, so no register, flag or byte changes and RIP stays at the HLT. x86isa refuses
   it under both CR4 arms (D444 §1); the processor referees it (set AO, `hwprobe/hlt_probe.c`). -/
   | hlt
+  /-- ⭐ D448 — RDSSPQ (`F3 REX.W 0F 1E /1`) with CET SHADOW STACKS OFF for the process, the environment this model DECLARES:
+  a NOP, its destination unchanged (it is in the hint-NOP space; how glibc probes for shadow stacks). Refereed by silicon on
+  both vendors (set AQ); x86isa refuses it (D447 §1). -/
+  | rdssp (dst : GPR)
+  /-- ⭐ D448 — INCSSPQ (`F3 REX.W 0F AE /5`) with shadow stacks OFF: #UD (SDM: CR4.CET or IA32_U_CET.SH_STK_EN is 0), a
+  FAULT, so nothing changes. Silicon reads #UD on both vendors, a pre-CET processor included (set AQ). -/
+  | incssp (src : GPR)
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS AT AN IMMEDIATE COUNT
   (`66 0F 71/72/73 /r ib`), and the first operation in this model whose RESULT
   IS NOT A FUNCTION OF ITS OPERANDS LANE BY LANE: one count is applied to every
@@ -3547,6 +3554,7 @@ def opOperands : Op → List Operand
   | .mmpextrw .. => []   -- as `mmovmskb`: two register files, no address
   | .emms => []
   | .hlt => []
+  | .rdssp .. | .incssp .. => []
   | .vmovq .. => []
   | .vmovs .. => []
   -- ⭐ P2 BATCH 13.  The immediate and register count shapes name no `Operand`
@@ -3768,6 +3776,7 @@ def Op.anyLocked : Op → Bool
   | .mmpextrw .. => false
   | .emms => false
   | .hlt => false
+  | .rdssp .. | .incssp .. => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
   -- refusing it is what makes it #UD — the memory shape reports its `Ea` here
@@ -4042,6 +4051,7 @@ def Op.mnemonic : Op → String
   | .mmpextrw .. => "pextrw"
   | .emms => "emms"
   | .hlt => "hlt"
+  | .rdssp .. => "rdsspq" | .incssp .. => "incsspq"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the
   -- operands, not in the name.  That is the opposite of `movss`/`movsd`, where

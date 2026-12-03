@@ -726,6 +726,15 @@ theorem step_hlt_faults (h : Live s) :
     step ⟨.hlt, len⟩ s = { s with ms := some (.byDesign "HLT at CPL 3 (#GP(0))") } := by
   simp [step, h, Cpu.halt]
 
+/-- ⭐ D448 — the CET pair with shadow stacks OFF (set AQ's two readings): RDSSPQ advances RIP and changes nothing else; INCSSPQ
+halts by design (#UD) and changes nothing else. -/
+theorem step_rdssp_nop (d : GPR) (h : Live s) : step ⟨.rdssp d, len⟩ s = s.setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h]
+
+theorem step_incssp_faults (r : GPR) (h : Live s) :
+    step ⟨.incssp r, len⟩ s = { s with ms := some (.byDesign "INCSSP with shadow stacks off (#UD)") } := by
+  simp [step, h, Cpu.halt]
+
 /-- ⭐ D410 — EMMS, characterized: the tag word becomes FFFFH (all empty), TOP becomes 0, and RIP advances; nothing else moves
 (not the MMX registers, not memory). TOP := 0 is the processor's reading on two vendors (D410 §5). -/
 theorem step_emms (h : Live s) :

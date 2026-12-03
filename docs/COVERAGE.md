@@ -806,6 +806,8 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 | `vpermilpd` | x,x,i — VEX.128, the IMMEDIATE form: qword i := SRC's qword imm8[i], YMM 255:128 zeroed · register form only · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2C VPERMILPD |
 | `xlatb` | — — AL := the byte at RBX + zero-extended AL; RAX 63:8 and the flags kept · x86isa refuses it (D441) | T-exact | XED (trusted) | — | Vol. 2B XLAT/XLATB |
 | `hlt` | no operands — #GP(0) at CPL 3, a FAULT: RIP stays at the HLT and no register, flag or byte changes · x86isa refuses it (D444) | T-exact | XED (trusted) | — | Vol. 2A HLT |
+| `rdsspq` | r — ENVIRONMENT: shadow stacks off for the process · a NOP, the destination unchanged (the hint-NOP space) · x86isa refuses it (D448) | T-exact | XED (trusted) | — | Vol. 2B RDSSPD/RDSSPQ |
+| `incsspq` | r — ENVIRONMENT: shadow stacks off for the process · #UD, a fault, nothing changes (both vendors, a pre-CET processor included) · x86isa refuses it (D448) | T-exact | XED (trusted) | — | Vol. 2A INCSSPD/INCSSPQ |
 
 ## MMX register twins of processor-refereed rows, differentially tested (D405)
 

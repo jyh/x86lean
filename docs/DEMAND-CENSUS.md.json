@@ -3,10 +3,12 @@
   "total": 5379923,
   "covered": 5379798,
   "pct": 99.99767654667177,
-  "silicon": 23,
-  "silicon_pct": 0.0004275154123953075,
+  "silicon": 63,
+  "silicon_pct": 0.001171020477430625,
   "silicon_all": {
    "hlt": 2,
+   "rdsspq": 12,
+   "incsspq": 28,
    "pmuludq": 8,
    "pinsrw": 3,
    "pcmpestri": 6,
@@ -63,6 +65,8 @@
   ],
   "miss_all": {
    "hlt": 2,
+   "rdsspq": 12,
+   "incsspq": 28,
    "pmuludq": 8,
    "pinsrw": 3,
    "pcmpestri": 6,
@@ -70,9 +74,7 @@
    "cpuid": 51,
    "xgetbv": 1,
    "rdrandl": 2,
-   "rdseedl": 8,
-   "rdsspq": 12,
-   "incsspq": 28
+   "rdseedl": 8
   },
   "attribution": {
    "cells": {

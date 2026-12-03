@@ -2822,6 +2822,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       ({ s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 } }).setRip nr
   -- ⭐ D444 — HLT at CPL 3: #GP(0), a FAULT (RIP stays, nothing changes); refereed by silicon (set AO).
   | .hlt => s.halt (.byDesign "HLT at CPL 3 (#GP(0))")
+  -- ⭐ D448 — the CET pair with shadow stacks OFF (the declared environment), refereed by silicon (set AQ).
+  | .rdssp _ => s.setRip nr
+  | .incssp _ => s.halt (.byDesign "INCSSP with shadow stacks off (#UD)")
   | .mmshifti op w dst cnt =>
       if !(vshiftEncodable op w) then
         s.halt (.illegalOperands

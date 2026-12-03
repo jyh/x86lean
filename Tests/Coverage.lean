@@ -382,7 +382,9 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vblendvx .b .x3 .x2).mnemonic, (Op.vblendvx .ps .x3 .x2).mnemonic,
       (Op.vex (.vexpermilpdi 1 .x3 .x2)).mnemonic, Op.xlat.mnemonic,
       -- D444: HLT at CPL 3, #GP(0) (set AO).
-      Op.hlt.mnemonic]
+      Op.hlt.mnemonic,
+      -- D448: the CET pair with shadow stacks off (set AQ).
+      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1597,6 +1599,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .emms => false
     -- ⭐ D444, in the same commit as the constructor: HLT names no operand.
     | .hlt => false
+    -- ⭐ D448, in the same commit as the constructors: the CET pair names no memory.
+    | .rdssp .. | .incssp .. => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max
     -- writes an XMM register at both shapes; the memory operand is its SOURCE.
     | .vminmax .. | .vminmaxm .. => false

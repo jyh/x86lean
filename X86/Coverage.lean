@@ -2622,6 +2622,11 @@ def siliconTable : List Row :=
   -- ⭐ D444: HLT at CPL 3, refereed by silicon (set AO): a fault with the state unchanged.
   , { mnemonic := "hlt", shapes := "no operands", note := "#GP(0) at CPL 3, a FAULT: RIP stays at the HLT and no register, flag or byte changes · x86isa refuses it (D444)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A HLT" }
+  -- ⭐ D448: the CET pair, under the DECLARED environment (shadow stacks off for the process), refereed by silicon (set AQ).
+  , { mnemonic := "rdsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · a NOP, the destination unchanged (the hint-NOP space) · x86isa refuses it (D448)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B RDSSPD/RDSSPQ" }
+  , { mnemonic := "incsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · #UD, a fault, nothing changes (both vendors, a pre-CET processor included) · x86isa refuses it (D448)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INCSSPD/INCSSPQ" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

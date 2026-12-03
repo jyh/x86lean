@@ -32751,3 +32751,14 @@ which is the honest label; for the differential it is unexecutable, and `rdrand`
 - ⇒ Under the declared environment (shadow stacks off for the process), the CET pair is modellable on both vendors' word:
   RDSSPQ a NOP (its destination unchanged), INCSSPQ #UD. The next step is the model with that environment in its rows'
   notes, and set AQ turned from a measurement into a referee (each row compared), then the census (40 instructions).
+- **THE MODEL (this commit), under the DECLARED environment:** `Op.rdssp` (step: RIP advances, nothing else changes) and
+  `Op.incssp` (step: `s.halt (.byDesign "INCSSP with shadow stacks off (#UD)")`); two `siliconTable` rows whose notes open with
+  `ENVIRONMENT: shadow stacks off for the process`, the first rows of this model to name an environment; the pins
+  `X86.step_rdssp_nop` and `X86.step_incssp_faults`. Full build `saltbuild EXIT=0`, 124 jobs, 0 tagged errors. Set AQ is now a
+  REFEREE (each row compared with the model's answer; `--plant` inverts every expectation and reds 4/4, rc 1, under Rosetta);
+  its first referee run is the push of this commit. README's processor-refereed count 501 → 503.
+- **Census prediction, sealed before its run:** silicon +40, all cc1 (rdsspq 12, incsspq 28: the statically linked unwinder's
+  shadow-stack code), total +0, by the identity rule (the bucket is in scope, as `hlt`'s). **The re-rank: 64,843 → 64,803 =
+  1,711 + 63,092.**
+- **Census: HELD EXACTLY.** cc1 silicon +40, total +0, no census rule; `--check` CLEAN (752 model mnemonics), `--selftest`
+  282 PASS, P2-ROSTER CLEAN. **The re-rank: 64,843 → 64,803 = 1,711 + 63,092.**
