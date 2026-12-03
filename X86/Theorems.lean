@@ -2831,4 +2831,64 @@ theorem step_bt_mem_reg_noncanonical (sz : Size) (ea : Ea) (r : GPR) (h8 : Bool)
       s.halt (.unimplemented "non-canonical bit-string byte address (#GP(0) in hardware)") := by
   simp [step, h, hl, hc]
 
+
+/-! ### D455 — THE CODE-ONLY ALIGNMENT CLASS, STATED
+
+Eight `step` arms halt on `!aligned16` and, until this section, no theorem said so (D454 §1): the packed
+floating-point arithmetic, SQRTPS, CVTPD2PS, the packed branch of CMPPS/CMPPD, the non-widening packed
+conversions, SHUFPS/SHUFPD, PABSB/W/D and MOVNTDQA, each at a 128-bit memory source. Each statement is
+`vsham_unaligned_faults`'s, with the arm's own side condition where its check is conditional: the SCALAR
+compare reads an unaligned m32/m64 (`sc = false` below) and a WIDENING conversion reads an unaligned m64
+(`k.widens = false`). No vector tests any of these faults; the statements are about the model only. -/
+section D455
+variable {len : Nat} {s : Cpu}
+
+theorem vparithm_unaligned_faults (op : VArithOp) (dbl : Bool) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vparithm op dbl d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vsqrtpsm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vsqrtpsm d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vcvtpd2psm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcvtpd2psm d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- The PACKED compare only: the scalar form (`sc = true`) reads an m32/m64 with no alignment rule. -/
+theorem vcmpm_packed_unaligned_faults (dbl : Bool) (p : BitVec 3) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcmpm false dbl p d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- Every kind that does not widen: a widening kind reads an m64 with no alignment rule. -/
+theorem vcvtpkm_unaligned_faults (k : CvtKind) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false) (hk : k.widens = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcvtpkm k d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hk, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vshufpm_unaligned_faults (k : VShufpKind) (d : XmmReg) (ea : Ea) (sel : BitVec 8) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vshufpm k d ea sel, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vabsm_unaligned_faults (k : VAbsW) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vabsm k d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vloadnt d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+end D455
+
 end X86

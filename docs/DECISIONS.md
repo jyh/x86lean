@@ -33666,3 +33666,56 @@ itself have been false.
   No other unit moved. `check_claims` CLEAN (114), `check_listings` CLEAN (7); the paper compiles, 20 pages before and after.
 - **Owed: three non-author re-reads** (paris wrote all three edits), each replacing its stale line. Kent offered to take
   -011's at once, and holds -008's LOW.
+
+## D455 — Row 160: the eight code-only alignment arms STATED by theorem, so the class D454 named is empty
+
+D454 named eight `step` arms whose 16-byte `#GP` was carried only by the model's code. Each has the shape
+`vsham_unaligned_faults` already proves with one `simp`, so the row was cheaper than the prose that described the gap.
+
+### 1. The eight theorems (`X86/Theorems.lean`, section D455)
+- `vparithm_unaligned_faults`, `vsqrtpsm_unaligned_faults`, `vcvtpd2psm_unaligned_faults`, `vshufpm_unaligned_faults`,
+  `vabsm_unaligned_faults`, `vloadnt_unaligned_faults`: unconditional, as the arm's check is.
+- `vcmpm_packed_unaligned_faults` states `.vcmpm false …` (the packed branch). The scalar branch reads its m32/m64
+  with no alignment rule, and is not stated.
+- `vcvtpkm_unaligned_faults` takes `k.widens = false`. The two widening kinds read an m64 with no alignment rule.
+- Each statement: `Live s`, `ea.lock = false`, `aligned16 (ea.addr s (s.rip + len)) = false` ⇒ `(step …).stopped = true`.
+
+### 2. Receipts (yukon, through `../saltbuild.sh`, in a worktree carrying the main checkout's `.lake` by APFS clone)
+- **Build:** `X86.Theorems` after the last source write: `saltbuild EXIT=0`, 0 tagged errors (both orders). The
+  section has no warning; the one linter warning of the first build, `w` shadowing `VAbsW.w`, was renamed away.
+- **Axioms:** an audit file of `#print axioms` for the eight, `saltbuild EXIT=0`, 0 tagged errors. Each of the
+  eight reads `[propext, Quot.sound]`. The imported control `Lean.reduceBool` reads `[Lean.trustCompiler]`.
+- **Red backwards (the mutant):** each arm's `!aligned16 a` replaced by `false` in `X86/Semantics.lean`, all eight at
+  once. `saltbuild EXIT=1`, exactly 8 tagged errors (`unsolved goals`), one at each new theorem's `by` line and at no
+  other theorem in the module. That no older theorem reddened is a second reading of D454 §1's "no theorem".
+  Restored byte-equal (sha256 checked; `git diff` clean); the rebuild after it reads `EXIT=0`, 0 tagged errors.
+  ⚠️ My first count of the mutant's errors read 0: its regex had one of the two error orders, and this build prints
+  the other (`error: X86/Theorems.lean:N:C:`). The count of 8 is from the two-order needle, which matched the log's 8 lines.
+
+### 3. The prose, rewritten once more (the re-reads asked at b337a87 were held for this, bus @123,498,677)
+- **The body paragraph** that closes the MOVDQA class: the eight forms "fault the same way in the model, and a theorem
+  states the fault for each, as one does for the SHA-256 forms; no unaligned vector tests any of them, so they too are
+  carried by theorem alone". Its `\src` names the eight, the packed-only and non-widening side conditions, the mutant,
+  `vsham_unaligned_faults`, and the aligned processor rows (PABS, MOVNTDQA, SHA-256). This also cures D454 §3's noted
+  SHA under-claim, without touching the paragraph kent read this morning.
+- **The conclusion:** "The alignment fault of many legacy SSE memory forms is carried by theorem alone, because the
+  reference model does not implement it or because no unaligned vector tests it." No list is left to be incomplete
+  (LOW 1). The sentence no longer says the reference model lacks the rule for forms where it has it (LOW 2). It holds
+  for both halves D454 §2 measured.
+
+### 3b. Row 158's wording, re-worded in mine (kent @123,525,777)
+- D454's cure adopted kent's proposed phrase verbatim ("the sum of the segment base and the offset", first on the bus
+  in his post of 03:30), which by the helm's authorship ruling made kent an author of the unit he was to read. The
+  sentence now builds on its own clause ("the address, which adds the FS or GS base"): "a theorem states that the
+  address is the offset plus that base." `Ea.addr_eq_segBase_add` is `ea.addr s nr = s.segBase ea.seg + ea.offset s nr`.
+- 🔑 A reviewer's proposed wording, adopted verbatim, moves the reviewer into the author cell. Cure a LOW in my own words.
+
+### 4. Gates and limits
+- `check_prose_lean`: FAIL 6, all on the three edited units. The stale records are o38-2026-11-15-011,
+  o88-2026-12-03-006 and -008; the unread claims are 1d6439ea0028 (conclusion), 348fd1d79639 (body) and the §3
+  Memory unit's new claim (§3b). `check_claims` CLEAN (114), `check_listings` CLEAN (7), `check_coverage_prose`
+  CLEAN, `check_lean_route` rc 0; the paper compiles, 20 pages.
+- **NOT MEASURED: the eight's Δku.** `X86.Theorems` is already in the landing's K1 growth set (+34,942 against an
+  allowance of 28,061 in CI run 47078412833). K1 reads the final landing tree, these theorems included, once this branch
+  merges into it.
+- No vector was added. Every one of these faults is still untested by any run.
