@@ -32591,3 +32591,35 @@ processor's exception"; this is that decision.
 
 ### 5. PRICE
 The probe and its two plants, half a day; the constructor, the pin and the census, a quarter of a day.
+
+## D445 — STATUS-paris row 142: THE VENDOR-APPROXIMATE CLASS (151: rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2) PRICED as a BOUND tier; x86isa REFUSES all five forms, so the referee is silicon alone; no model work
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe, the same day)
+`rcpps`, `rcpss`, `rsqrtps` and `vrcpps`/`vrsqrtps` at ymm all REFUSE under both CR4 arms; `sqrtps` beside them refuses
+under CR4_OFF and executes under CR4_ON, and the three controls are as designed. **Silicon alone.**
+
+### 2. WHY NO EXISTING TIER FITS
+The SDM BOUNDS the result (RCPPS, RSQRTPS: relative error at most 1.5 × 2^-12) and does not DEFINE it, so two vendors give
+two tables (D440 (3)). T-exact would model one vendor's table, which is a model of a part, not of the ISA; T-frame declares
+UNDEFINED BITS drawn from an oracle, and no bit of these results is undefined: the value is constrained, not free.
+
+### 3. THE FORK, AND WHAT EACH ARM CLAIMS
+- **(A) a T-bound tier.** The step writes a canonical value (the correctly rounded 1/x or 1/√x, through `SoftFloat`), and
+  a stated predicate `withinBound x r` (relative error ≤ 1.5 × 2^-12 for a normal finite x; EXACT for the special cases
+  the SDM fixes: ±0 → ±∞, ±∞ → ±0, a negative source to RSQRTPS → the QNaN indefinite, a NaN → its QNaN, a denormal source
+  read as zero; no MXCSR flag raised) is what the tier CLAIMS of the processor. The canonical value satisfies it by theorem.
+  The silicon referee checks each vendor's result lies INSIDE the bound (a range comparison, a new probe shape: today's
+  probes compare bytes), and the special cases EXACTLY. COVERAGE prints `T-bound`; the census credits a labelled class
+  beside silicon, so no published exact figure counts it.
+- **(B) leave the 151 as the named residue,** with D440 (3)'s reason printed.
+- **What (A) cannot claim:** that any processor returns the canonical bits; a program whose behaviour depends on the last
+  bits of an estimate (a Newton step's final ulp, an equality test against a constant) is NOT determined by the model.
+  That limit rides in the row's note, beside the tier.
+- **REC (A)** when the queue reaches it, its tier statement sealed first: the tier says exactly what the ISA says, and its
+  limit is stated where the claim is.
+
+### 4. PRICE
+The tier and its theorem, half a day; the range-comparing probe (set AP: every special case, values across the exponent
+range, both widths), with a plant OUTSIDE the bound that must red and one INSIDE it that must not, one day; the census class
+and COVERAGE's tier, half a day. **About two days for 151 instructions**, the dearest per instruction of the residue.
+Prediction for the re-rank, when it lands: 1,751 → 1,600 after D444, or 1,864 → 1,713 alone.
