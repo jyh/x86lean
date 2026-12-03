@@ -291,17 +291,29 @@ def selftest():
     # fires on a residue pair named by NEITHER list, so any residue member will
     # do, whichever list currently declares it.  And an EMPTY residue is stated
     # rather than passed — a plant that cannot be armed has proved nothing.
+    # ⛔⛔ AND IT HAPPENED AGAIN, ONE LEVEL UP (2026-12-02, D441 (b4)): `sqrtps`, the
+    # last residue pair of all, landed, the residue went EMPTY, and the "stated
+    # rather than passed" branch made the selftest 3 of 4 — red, as it should be,
+    # because an arm that cannot fire proves nothing. ⇒ THE FIXTURE NOW COMES FROM
+    # THE UNIVERSE, NOT THE BACKLOG: with no residue pair to drop, a CLAIMED pair is
+    # put back into the residue (the census as it would read had the roster lost
+    # it) and dropped from both lists — the same defect, on a real member.
     saved_n, saved_r = dict(NO_ROUNDING), dict(ROUNDING)
     try:
         drop = next(iter(sorted(res)), None)
+        res2, how = res, "a residue pair no list names"
         if drop is None:
-            print("  ⚠️ plant 2 CANNOT BE ARMED: the residue is empty, so no pair "
-                  "can be made unclassified — said rather than counted as fired")
+            drop = next(iter(sorted(uni)), None)
+            res2, how = dict(res, **({drop: uni[drop]} if drop else {})), \
+                "a CLAIMED pair put back in the empty residue, no list naming it"
+        if drop is None:
+            print("  ⚠️ plant 2 CANNOT BE ARMED: the UNIVERSE is empty — said rather "
+                  "than counted as fired")
         else:
             NO_ROUNDING.pop(drop, None); ROUNDING.pop(drop, None)
-            if any("unclassified" in b for b in check(uni, res, verbose=False)):
+            if any("unclassified" in b for b in check(uni, res2, verbose=False)):
                 fired += 1
-                print(f"  ✔ plant 2 caught: a residue pair no list names ({drop})")
+                print(f"  ✔ plant 2 caught: {how} ({drop})")
             else:
                 print("  ⛔ plant 2 NOT caught: an unclassified pair passed")
     finally:

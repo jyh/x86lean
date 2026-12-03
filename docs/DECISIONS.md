@@ -32478,6 +32478,22 @@ form per demanded (mnemonic, shape, imm8 class):
 - `rosterP0` 242 → 244, vectors 1,476 → 1,480 (VEX.128 +1, VEX.256 +2), `vexTable` 34 → 35, COVERAGE 244 rows, the README
   snapshot (14 of 14) CLEAN; the batch-56 narrative sentence in the coverage generator.
 
+### 15. A CORRECTION FOUND AT THE NEXT BOOT: (b4) LEFT CI's `build` JOB RED, AND AN EXPECTED RED HID IT
+- **What:** `p2_residue.py --check` (CI `build`, "The buildable residue's rounding split, driven red-first") read
+  *"sub-group B: census says 26 pairs / 0, the commission publishes 26 / 2"*. `docs/SOFT-FLOAT-COMMISSION.md` §2 still said
+  sub-group B had 2 instructions unclaimed, *"sqrtps ALONE, by design (D295 §2)"*, and (b4) landed exactly those 2. The
+  red stood on ci.yml 47017283457 at `9ce9aac` and hid the four `build` steps behind it (skipped, never run). The bank
+  handed that run over as "ku-delta's red is K1's known class": the known red was read, the job's other red was not.
+- **And the selftest went red with it:** the residue is now EMPTY (`sqrtps` was the last buildable SSE-legacy pair), so
+  plant 2, whose fixture was a residue pair, could not arm ("3 of 4 distinct arms fired"), the second time this arm's
+  fixture was the backlog (D177 the first).
+- **The repair:** the commission's sub-group B now reads 0 unclaimed, how the 2 landed, and SUB-GROUP B IS COMPLETE; the
+  QUEUE's P3 header is annotated where it said "complete to its named residue". Plant 2 takes a CLAIMED universe pair
+  back into the residue when the residue is empty. Red backwards: the old total reds `--check` (the line above); a
+  mutant with gate 2 disabled reads plant 2 NOT caught, 3 of 4. The four steps the red had skipped (`p2_batch_size.py
+  --check`, the `runs` and `coverage` regenerations, `claimed_forms.py --selftest/--check`) were run locally at this tree:
+  rc 0 each, no diff.
+
 ## D442 — STATUS-paris row 139 and evidence's non-author read of D439: a MERGED-IN row must be USED ON MASTER'S OWN WALK (the read's MED 1, its cure (ii)); `--gap` on a branch CUTS its window at the newest commit of HEAD's first-parent chain on master's and NAMES the branch's own `.lean` steps (D439 §5's REC (B), with the read's two conditions)
 
 ### 1. THE READ (evidence, 321st head, at `fbd0df6`; fleet bus @121,494,486; its scripts and outputs are kept off this repo)
