@@ -32674,7 +32674,8 @@ two tables (D440 (3)). T-exact would model one vendor's table, which is a model 
 UNDEFINED BITS drawn from an oracle, and no bit of these results is undefined: the value is constrained, not free.
 
 ### 3. THE FORK, AND WHAT EACH ARM CLAIMS
-- **(A) a T-bound tier.** The step writes a canonical value (the correctly rounded 1/x or 1/√x, through `SoftFloat`), and
+- **(A) a T-bound tier.** The step writes a canonical value (the correctly rounded 1/x or 1/√x, through `SoftFloat` *(⚠️ AMENDED by D449 §3: an integer construction, whose
+  bound has an elementary proof; SoftFloat has no theorems)*), and
   a stated predicate `withinBound x r` (relative error ≤ 1.5 × 2^-12 for a normal finite x; EXACT for the special cases
   the SDM fixes: ±0 → ±∞, ±∞ → ±0, a negative source to RSQRTPS → the QNaN indefinite, a NaN → its QNaN, a denormal source
   read as zero; no MXCSR flag raised) is what the tier CLAIMS of the processor. The canonical value satisfies it by theorem.
@@ -32860,3 +32861,80 @@ which is the honest label; for the differential it is unexecutable, and `rdrand`
 - **Set AQ's first REFEREE run** (hwprobe 47019719897 at `802069d`, success): Intel Xeon 6975P-C (it reads CET_SS = 0 there,
   a hypervisor's mask or the part's) and the i7-8700B, `rows 4 disagreements 0` on each, the inverting plant `DIFF 4`, rc 1,
   on each. The AMD EPYC 9V45 reading of the same four outcomes is the measurement run 47017983911 above.
+
+## D449 — STATUS-paris row 143: D445's T-BOUND TIER, ITS STATEMENT SEALED before any model work (rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2 = 151, every one a REGISTER form); one amendment to D445 §3 (the canonical value), with its reason
+
+### 1. THE SUBJECT, MEASURED
+- **The forms** (the corpus disassembled, each count re-summing to the census's): rcpps xmm 63 · vrcpps xmm 13 and ymm 50 ·
+  rsqrtps xmm 13 · vrsqrtps xmm 5 and ymm 5 · rcpss xmm 2. No memory form. x86isa refuses all five mnemonics under both CR4
+  arms (D445 §1), so the referee is silicon alone.
+- **The SDM** (Vol. 2B RCPPS, RCPSS, RSQRTPS, RSQRTSS, read through a public HTML rendering dated December 2023; Vol. 2
+  itself not opened this session): relative error at most 1.5 × 2^-12; a 0.0 source returns ∞ of its sign; a denormal
+  source is treated as 0.0 of the same sign; an SNaN is converted to a QNaN and a QNaN source is returned; RSQRT* of a
+  negative value other than −0.0 returns the floating-point indefinite; MXCSR.RC has no effect; SIMD exceptions: None.
+  Legacy RCPSS keeps the destination's bits 127:32 (and the YMM upper half); VEX.128 zeroes bits 255:128.
+- **Not stated by the SDM:** an ∞ source. The model's answer for it is a PREDICTION, read exactly on silicon (§4).
+- ⚠️ **The tiny-result sentence (RCP* only), as rendered, pairs its words against its numbers:** "Input values greater
+  than or equal to |1.11111111110100000000000B∗2^125| are guaranteed to not produce tiny results; input values less than
+  or equal to |1.00000000000110000000001B∗2^126| are guaranteed to produce tiny results". The first number is
+  L = 2^126·(1 − 1.5·2^-12), the second U = 2^126·(1 + 1.5·2^-12 + 2^-23), and L < U, so read literally every x in
+  [L, U] is guaranteed both. The ARITHMETIC is unambiguous: 1/x is below 2^-126 exactly when x > 2^126, and the bound moves
+  that by 1.5·2^-12 either way, which is the window (L, U). **The model follows the arithmetic: |x| ≤ L never tiny,
+  |x| ≥ U always tiny (±0), strictly between, either.** Rows at L, L + 1 ulp, U − 1 ulp and U referee it.
+
+### 2. THE TIER STATEMENT (what `T-bound` claims, and what it does not)
+- **`Tier.bound` ("T-bound")**: the frame is exact (which registers and lanes are written, what is preserved or zeroed,
+  that no flag and no MXCSR bit moves); every SPECIAL CASE of §1 is exact; for a finite non-zero normal source the model
+  writes a CANONICAL value and claims of a PROCESSOR only that its value satisfies the predicate:
+  - `rcpWithin x r`: r is a normal binary32 of x's sign with |r·x − 1| ≤ 3·2^-13, in integers: with P = m_r·m_x and
+    T = 2^k (k from the two exponents), 8189·T ≤ 2^13·P ≤ 8195·T; inside (L, U) a ±0 of x's sign also satisfies it; at or
+    above U only ±0 does.
+  - `rsqrtWithin x r`: for x > 0 normal, r is a positive normal with |r·√x − 1| ≤ 3·2^-13, which for positive r and x is
+    exactly (1 − 3·2^-13)² ≤ r²·x ≤ (1 + 3·2^-13)², in integers 8189²·T ≤ 2^26·P ≤ 8195²·T with P = m_r²·m_x.
+  Both are `Bool` functions (decidable, so a pin can evaluate them) over the bit patterns, with no real numbers.
+- **What T-bound does NOT claim:** that any processor returns the canonical bits, or that two processors agree. A program
+  whose behaviour depends on the last bits of an estimate (a Newton step's final ulp, an equality test against a constant)
+  is not determined by this model. That limit rides in each row's note, beside the tier.
+
+### 3. THE FORK: THE CANONICAL VALUE (an AMENDMENT to D445 §3, which said "the correctly rounded 1/x or 1/√x, through SoftFloat")
+- **(A) an integer construction with an elementary proof.** RCP: q = ⌊2^47 / m_x⌋ (at a power of two q = 2^24,
+  renormalized to 2^23 at biased exponent 254 − E), so q·m ≤ 2^47 < (q + 1)·m and the error is below 2^-23; RSQRT: m_r from `Nat.sqrt` of a scaled quotient
+  (Lean core's `Nat.sqrt_le` and `Nat.lt_succ_sqrt` bound it). Both theorems, `∀ x, rcpWithin x (rcpCanon x)` and
+  `∀ x, rsqrtWithin x (rsqrtCanon x)`, are proved over `Nat` on the three standard axioms, with no mathlib (D1).
+- **(B) D445's correctly rounded value through `SoftFloat.fdiv`/`fsqrt`.** `X86/SoftFloat.lean` carries no theorems, so
+  the universal bound would need a rounding-correctness proof of `fdiv` and `fsqrt` first: a project of its own.
+- **REC (A).** The tier claims the BOUND, and its canonical value is a witness that the bound is satisfiable by a
+  definite function the kernel has checked; which in-bound value the witness is changes no claim. (B) costs a proof the
+  claim does not need. D445 §3's sentence is annotated where it stands.
+
+### 4. PREDICTIONS, SEALED
+1. **The theorems:** both proved for all 2^32 inputs; `axiom_gate.sh` CLEAN (the three standard axioms; no `decide` over
+   the input space, no `bv_decide`).
+2. **Set AP on silicon** (a RANGE-comparing probe, its own set; every leg has SSE and AVX, so the i7-8700B leg runs it):
+   every normal row satisfies the predicate on every leg drawn, and every SPECIAL case is exact on both vendors:
+   ±0 → ±∞; a denormal → ∞ of its sign; an SNaN → its QNaN; a QNaN → itself; RSQRT of a negative normal or −∞ → the
+   indefinite (`0xffc00000`); and the two unstated ones, **RCP(±∞) = ±0 and RSQRT(+∞) = +0**. No MXCSR bit changes.
+3. **The window:** at L and below a normal in-bound result, at U and above ±0, on both vendors; strictly inside, READ.
+4. **The reason the tier exists, as a measurement:** on each vendor some normal row's result differs from the canonical
+   bits (an EXACT-mode run of the same rows reds), and the two vendors differ from each other on at least one row.
+5. **The census:** the 151 move into a labelled T-bound class beside silicon, no published exact figure counting them;
+   **re-rank 64,793 → 64,642 = 1,550 + 63,092.**
+
+### 5. PRICE
+The tier, the two predicates and their theorems: one day (the RSQRT proof is most of it). Set AP (special cases at both
+widths, values across the exponent range, the four window rows, a plant OUTSIDE the bound that must red and an exact-mode
+arm that shows the vendors' bits): one day. The five forms' constructors, pins on the canonical values, COVERAGE's tier and
+the census class: half a day. **About two and a half days**, half a day over D445 §4, which priced no window and no
+∞ cases.
+
+### 6. STEP (a), THE KILL-CHECK OF THIS SEAL'S ARITHMETIC (before any Lean; scripts kept on the seat's shelf, off this repo)
+- Both canonical constructions (§3 (A); RSQRT as q = ⌊√(⌊2^72 / m′⌋)⌋ with m′ = m or 2m to make the exponent even, one
+  renormalizing shift) and both integer predicates (§2) in Python: the canonical value satisfies its predicate on every
+  edge class (each sign, biased exponents 1, 2, 125-128, 251-254, fractions 0, 1, 2^22, 2^23 − 1) and on 297,757 RCP and
+  148,553 RSQRT random normal inputs: **0 fails**; RSQRT's worst |R²·x − 1| is 2.4·10^-7 against a region of 7.3·10^-4.
+- **The predicates' edges, in exact rationals:** from the canonical value of 800 random inputs, walking ulps up and down
+  until the predicate refuses, the last accepted value is inside the SDM's bound and the first refused one outside it,
+  **1,600 of 1,600** (e.g. +5,379/−5,378 ulps for RCP at 1.142, +4,343/−4,341 for RSQRT at 8.009). So the integer forms are exactly
+  "relative error ≤ 1.5 · 2^-12", not a tighter or a looser proxy.
+- ⚠️ My first control expected +4,000 ulps to be outside the RCP bound at 1.142: it is inside (2.7·10^-4 < 3.7·10^-4).
+  The control's expectation was written from intent; the edge walk replaced it with a derived one.
