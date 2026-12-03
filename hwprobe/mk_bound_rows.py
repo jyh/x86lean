@@ -315,7 +315,7 @@ def anchors_block():
                                                   "," if i + 1 < len(pairs) else ""))
     ls += ["  ] : List (Bool × Nat × Nat × Bool)).all", "    (fun (k, x, r, v) => (if k then rcpWithin x r else rsqrtWithin x r) == v) = true := by decide",
            "", "theorem d449_lane_pins :",
-           "  ([  -- (x, the RCP lane, the RSQRT lane or 0 where it reaches Nat.sqrt): the Python special cases and values"]
+           "  ([  -- (x, the RCP lane, the RSQRT lane or 0 where it reaches the root): the Python special cases and values"]
     for i, x in enumerate(lanes):
         rs = canon("rsqrt", x) if special("rsqrt", x) is not None else 0
         ls.append("    (0x%08x, 0x%08x, 0x%08x)%s" % (x, canon("rcp", x), rs, "," if i + 1 < len(lanes) else ""))

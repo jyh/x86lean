@@ -10,7 +10,7 @@ satisfies the claim (`rcpCanon_within`), on the three standard axioms. `rcpLane`
 ⚠️ What T-bound does NOT claim: that any processor returns the canonical bits, or that two processors agree. A program
 whose behaviour depends on the last bits of an estimate is not determined by this model (D449 §2).
 
-RSQRT is the same shape (`rsqrtWithin`, `rsqrtCanon` through `Nat.sqrt`, `rsqrtLane`, `rsqrtCanon_within`), D449 (b2).
+RSQRT is the same shape (`rsqrtWithin`, `rsqrtCanon` through `bsqrt`, `rsqrtLane`, `rsqrtCanon_within`), D449 (b2).
 
 LANE. Personal lane, public sources only (SDM Vol. 2B RCPPS, RCPSS, RSQRTPS, RSQRTSS).
 -/
@@ -161,6 +161,49 @@ theorem rcpCanon_within (x : Nat) (hx : x < 4294967296) (h1 : 1 ≤ bexp x) (h2 
 
 /-! ## RSQRT (D449 (b2)) -/
 
+/-! ### The integer square root, in this module (D449 §14)
+
+`bsqrt n = ⌊√n⌋` by a binary search on `[lo, hi)` that keeps `lo² ≤ n < hi²`, structural on its fuel. It replaced Lean
+core's `Nat.sqrt` (well-founded), which does not exist on SaltBench's harness pin, Lean v4.27.0: the model library must
+elaborate there (ci.yml `harness-pin-v4270`, desk `PE`). Being structural, the kernel also reduces it. -/
+
+/-- One step of the search per unit of fuel; it returns `lo` once the interval holds one integer. -/
+def bsqrtGo : Nat → Nat → Nat → Nat → Nat
+  | 0, _, lo, _ => lo
+  | f + 1, n, lo, hi =>
+    if lo + 1 < hi then
+      (if (lo + hi) / 2 * ((lo + hi) / 2) ≤ n then bsqrtGo f n ((lo + hi) / 2) hi else bsqrtGo f n lo ((lo + hi) / 2))
+    else lo
+
+/-- `⌊√n⌋`: the search on `[0, n + 1)` with `n + 1` units of fuel (each step shrinks the interval by at least one). -/
+def bsqrt (n : Nat) : Nat := bsqrtGo (n + 1) n 0 (n + 1)
+
+/-- The search's invariant carries to its result: `lo² ≤ n < hi²`, `lo < hi` and an interval no wider than the fuel
+plus one give a root `r` with `r² ≤ n < (r + 1)²`. -/
+theorem bsqrtGo_spec (n : Nat) : ∀ (f lo hi : Nat), lo * lo ≤ n → n < hi * hi → lo < hi → hi ≤ lo + f + 1 →
+    bsqrtGo f n lo hi * bsqrtGo f n lo hi ≤ n ∧ n < (bsqrtGo f n lo hi + 1) * (bsqrtGo f n lo hi + 1)
+  | 0, lo, hi, h1, h2, h3, h4 => by
+    have e : hi = lo + 1 := by omega
+    subst e; exact ⟨h1, h2⟩
+  | f + 1, lo, hi, h1, h2, h3, h4 => by
+    unfold bsqrtGo
+    by_cases hc : lo + 1 < hi
+    · rw [if_pos hc]
+      generalize hm : (lo + hi) / 2 = m
+      by_cases hmm : m * m ≤ n
+      · rw [if_pos hmm]
+        exact bsqrtGo_spec n f m hi hmm h2 (by omega) (by omega)
+      · rw [if_neg hmm]
+        exact bsqrtGo_spec n f lo m h1 (Nat.lt_of_not_le hmm) (by omega) (by omega)
+    · rw [if_neg hc]
+      have e : hi = lo + 1 := by omega
+      subst e; exact ⟨h1, h2⟩
+
+/-- ⭐ D449 §14: `bsqrt n` is the integer square root. -/
+theorem bsqrt_spec (n : Nat) : bsqrt n * bsqrt n ≤ n ∧ n < (bsqrt n + 1) * (bsqrt n + 1) :=
+  bsqrtGo_spec n (n + 1) 0 (n + 1) (Nat.zero_le _)
+    (Nat.lt_of_lt_of_le (Nat.lt_succ_self n) (Nat.le_mul_self (n + 1))) (by omega) (by omega)
+
 /-- D449 §2, `rsqrtWithin` for a finite POSITIVE normal source: `r` a positive normal with
 (1 − 3·2^-13)² ≤ r²·x ≤ (1 + 3·2^-13)², i.e. 8189²·2^k ≤ 2^26·P ≤ 8195²·2^k with P = m_r²·m_x and r²·x = P·2^-k. -/
 def rsqrtWithin (x r : Nat) : Bool :=
@@ -171,7 +214,7 @@ def rsqrtWithin (x r : Nat) : Bool :=
 /-- The significand with the exponent made even: m, or 2m at an odd biased exponent. -/
 def rsqrtM2 (x : Nat) : Nat := if bexp x % 2 = 1 then 2 * mant x else mant x
 /-- ⌊√⌊2^72 / m2⌋⌋, between 2^23 and 2^25. -/
-def rsqrtQ0 (x : Nat) : Nat := Nat.sqrt (4722366482869645213696 / rsqrtM2 x)
+def rsqrtQ0 (x : Nat) : Nat := bsqrt (4722366482869645213696 / rsqrtM2 x)
 
 /-- D449 §3 (A), the canonical reciprocal square root of a positive normal source: q0, or ⌊q0/2⌋ one binade up when q0
 has 25 bits, at biased exponent 189 − (E − E mod 2)/2 (+ 1). -/
@@ -197,27 +240,25 @@ theorem fields0 (e f : Nat) (he : e < 256) (hf : f < 8388608) :
   refine ⟨?_, ?_, ?_⟩ <;> omega
 
 theorem sqrt_bounds (n : Nat) :
-    Nat.sqrt n * Nat.sqrt n ≤ n ∧ n < Nat.sqrt n * Nat.sqrt n + 2 * Nat.sqrt n + 1 := by
-  have h1 := Nat.sqrt_le n
-  have h2 := Nat.lt_succ_sqrt n
-  have e : Nat.succ (Nat.sqrt n) * Nat.succ (Nat.sqrt n)
-      = Nat.sqrt n * Nat.sqrt n + 2 * Nat.sqrt n + 1 := by
-    simp only [Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.one_mul]; omega
+    bsqrt n * bsqrt n ≤ n ∧ n < bsqrt n * bsqrt n + 2 * bsqrt n + 1 := by
+  obtain ⟨h1, h2⟩ := bsqrt_spec n
+  have e : (bsqrt n + 1) * (bsqrt n + 1) = bsqrt n * bsqrt n + 2 * bsqrt n + 1 := by
+    simp only [Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.one_mul]; omega
   exact ⟨h1, by omega⟩
 
 /-- The core of the RSQRT bound, over the even-exponent significand `M ∈ [2^23, 2^25)`: q0 = ⌊√⌊2^72/M⌋⌋ lies in
 [2^23, 2^25), and q0²·M (or 4⌊q0/2⌋²·M when q0 has 25 bits) is within (1 ± 3·2^-13)² of 2^72. -/
 theorem rsqrt_core (M : Nat) (h1 : 8388608 ≤ M) (h2 : M < 33554432) :
-    8388608 ≤ Nat.sqrt (4722366482869645213696 / M) ∧ Nat.sqrt (4722366482869645213696 / M) < 33554432
-    ∧ (Nat.sqrt (4722366482869645213696 / M) < 16777216 →
-        67059721 * 4722366482869645213696 ≤ 67108864 * (Nat.sqrt (4722366482869645213696 / M)
-          * Nat.sqrt (4722366482869645213696 / M) * M)
-        ∧ Nat.sqrt (4722366482869645213696 / M) * Nat.sqrt (4722366482869645213696 / M) * M
+    8388608 ≤ bsqrt (4722366482869645213696 / M) ∧ bsqrt (4722366482869645213696 / M) < 33554432
+    ∧ (bsqrt (4722366482869645213696 / M) < 16777216 →
+        67059721 * 4722366482869645213696 ≤ 67108864 * (bsqrt (4722366482869645213696 / M)
+          * bsqrt (4722366482869645213696 / M) * M)
+        ∧ bsqrt (4722366482869645213696 / M) * bsqrt (4722366482869645213696 / M) * M
           ≤ 4722366482869645213696)
-    ∧ (16777216 ≤ Nat.sqrt (4722366482869645213696 / M) →
-        67059721 * 4722366482869645213696 ≤ 67108864 * (4 * (Nat.sqrt (4722366482869645213696 / M) / 2
-          * (Nat.sqrt (4722366482869645213696 / M) / 2) * M))
-        ∧ 4 * (Nat.sqrt (4722366482869645213696 / M) / 2 * (Nat.sqrt (4722366482869645213696 / M) / 2) * M)
+    ∧ (16777216 ≤ bsqrt (4722366482869645213696 / M) →
+        67059721 * 4722366482869645213696 ≤ 67108864 * (4 * (bsqrt (4722366482869645213696 / M) / 2
+          * (bsqrt (4722366482869645213696 / M) / 2) * M))
+        ∧ 4 * (bsqrt (4722366482869645213696 / M) / 2 * (bsqrt (4722366482869645213696 / M) / 2) * M)
           ≤ 4722366482869645213696) := by
   have hM : 0 < M := by omega
   generalize hN : 4722366482869645213696 / M = N
@@ -229,7 +270,7 @@ theorem rsqrt_core (M : Nat) (h1 : 8388608 ≤ M) (h2 : M < 33554432) :
   have hNhi : N < 562949953421313 := by
     rw [← hN]; exact (Nat.div_lt_iff_lt_mul hM).2 (by omega)
   obtain ⟨hs1, hs2⟩ := sqrt_bounds N
-  generalize hq : Nat.sqrt N = q at hs1 hs2 ⊢
+  generalize hq : bsqrt N = q at hs1 hs2 ⊢
   -- q < 2^25: else q² ≥ 2^50 > N
   have hq2 : q < 33554432 := by
     refine Nat.lt_of_not_le (fun h => ?_)
@@ -303,7 +344,7 @@ theorem rsqrtCanon_within (x : Nat) (h1 : 1 ≤ bexp x) (h2 : bexp x ≤ 254) :
   have hMb : 8388608 ≤ rsqrtM2 x ∧ rsqrtM2 x < 33554432 := by
     unfold rsqrtM2; split <;> omega
   obtain ⟨hq1, hq2, hlo, hhi⟩ := rsqrt_core (rsqrtM2 x) hMb.1 hMb.2
-  have hQ : rsqrtQ0 x = Nat.sqrt (4722366482869645213696 / rsqrtM2 x) := rfl
+  have hQ : rsqrtQ0 x = bsqrt (4722366482869645213696 / rsqrtM2 x) := rfl
   rw [← hQ] at hq1 hq2 hlo hhi
   have hp2 : bexp x % 2 = 0 ∨ bexp x % 2 = 1 := by omega
   by_cases hsh : rsqrtQ0 x < 16777216
@@ -438,7 +479,7 @@ theorem rsqrtCanon_lt (x : Nat) : rsqrtCanon x < 4294967296 := by
   have hMb : 8388608 ≤ rsqrtM2 x ∧ rsqrtM2 x < 33554432 := by
     unfold rsqrtM2; split <;> omega
   obtain ⟨_, hq2, _, _⟩ := rsqrt_core (rsqrtM2 x) hMb.1 hMb.2
-  have hQ : rsqrtQ0 x = Nat.sqrt (4722366482869645213696 / rsqrtM2 x) := rfl
+  have hQ : rsqrtQ0 x = bsqrt (4722366482869645213696 / rsqrtM2 x) := rfl
   rw [← hQ] at hq2
   by_cases hsh : rsqrtQ0 x < 16777216
   · have hc : rsqrtCanon x = (189 - (bexp x - bexp x % 2) / 2) * 8388608 + (rsqrtQ0 x - 8388608) := by

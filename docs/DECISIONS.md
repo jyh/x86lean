@@ -33129,6 +33129,43 @@ the census class: half a day. **About two and a half days**, half a day over D44
   (§2), proved for every normal source (§7, §8), refereed on three processors (§10, §11), tied to its referee (§12), in
   the model, and counted on its own line (§13).
 
+### 14. A RED NOBODY SAW SINCE (b2): THE MODEL LIBRARY STOPPED ELABORATING ON SALTBENCH'S HARNESS PIN; `Nat.sqrt` REPLACED
+- **Found** by reading every job of ci.yml 47047344131 at `9f4b341`, not only the expected ones. `harness-pin-v4270`
+  ("the model library elaborates on the harness pin", desk `PE`) reads `Unknown constant Nat.sqrt` and `Nat.sqrt_le` in
+  X86/Bound.lean. Lean core added `Nat.sqrt` after v4.27.0. Every error is one of those two or a consequence of them.
+- **Since when:** (b2) `7c4180f` introduced `Nat.sqrt`. The last ci.yml run before it (47035188019 at `18883ae`) reads
+  this job green. No ci.yml run was dispatched between, so the stack has carried this red, unseen, since (b2).
+- **The repair:** `X86.Bound.bsqrt`, an integer square root in the module itself. It is a binary search on `[lo, hi)`
+  keeping lo² ≤ n < hi², structural on its fuel (n + 1 units, each step shrinking the interval by at least one).
+  - `bsqrtGo_spec` carries the invariant to the result. It is proved by induction on the fuel with a LINEAR invariant
+    (`hi ≤ lo + f + 1`), so `omega` closes each step.
+  - `bsqrt_spec`: bsqrt n² ≤ n < (bsqrt n + 1)².
+  - `sqrt_bounds`, `rsqrt_core`, `rsqrtQ0`, `rsqrtCanon_within`, `rsqrtCanon_lt` and `Tests.AnchorsBound.sqrt_unique`
+    now read `bsqrt`, with their statements otherwise unchanged.
+  - A comment in the generated pin block named `Nat.sqrt`. It now says "the root", in the generator and the block alike.
+- **A gain beside the repair:** being structural, `bsqrt` REDUCES in the kernel, which core's well-founded `Nat.sqrt` did
+  not (§12's reason for its workaround). `Tests.AnchorsBound.bsqrt_kernel_reduces` decides it at 1,000,000 and 999,999,
+  and at RSQRT's two extreme radicands ⌊2^72/2^23⌋ and ⌊2^72/(2^24 − 1)⌋. The expected roots are Python's `math.isqrt`,
+  not typed: a first draft carried a hand-typed radicand that was wrong, and it was replaced before any build. §12's pins
+  are unchanged.
+- **The builds** (jaoquin's own lock, `6829924` + this step):
+  - full, `saltbuild EXIT=0`, 128 jobs, 0 tagged errors;
+  - then `X86.Bound` + `Tests.AnchorsBound`, `saltbuild EXIT=0`, 21 jobs, 0 tagged (the triple's build line).
+- **Axioms:** the audit read `saltbuild EXIT=0`, 0 tagged.
+  - `bsqrtGo_spec`, `bsqrt_spec`, `sqrt_bounds`, `sqrt_unique` and `rsqrtCanon_eq` are on [propext, Quot.sound].
+  - `rsqrt_core`, `rsqrtCanon_within` and `rsqrtCanon_lt` are on [propext, Classical.choice, Quot.sound].
+  - `bsqrt_kernel_reduces` is on NO axiom: it is a kernel decision.
+  - The control `Lean.reduceBool` printed `Lean.trustCompiler`.
+- **Red:**
+  - (m2) one witness root moved by one (1000 → 1001): `EXIT=1`, 1 tagged error, at `bsqrt_kernel_reduces` ("decide
+    proved that the proposition … is false").
+  - (m1) the search's `≤ n` made `< n`: `EXIT=1`, 2 tagged errors, inside `bsqrtGo_spec`. But the first is a `rw` that
+    no longer finds the condition. That is the proof's coupling to the definition, not the bound, so m1 says nothing
+    about the claim (card: a mutant reds at the first mention). The claim is held by m2 and by the four agreements with
+    `math.isqrt`.
+- **The harness pin itself** is CI's to read (jaoquin has no v4.27.0 toolchain, and installing one on a shared heavy slot
+  was not needed). `harness-pin-v4270`'s verdict on the next dispatch is the reading; its red at `9f4b341` is the control.
+
 ## D450 — STATUS-paris row 150: AVX-512, the next scope, PRICED READ-ONLY. Part 1: the demand split by what each instruction needs, measured through the census's own pipeline. Commissioning it is the Captain's word.
 
 ### 1. WHY NOW

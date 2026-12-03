@@ -5,7 +5,8 @@
 pins decide the same values with the Lean definitions, so the two cannot drift apart: at twelve sources, the canonical
 value and the last accepted and first refused value on each side of the bound (walked in Python), and the window's zero
 cases (`d449_within_pins`); and both lane functions on all 156 of set AP's source values, special cases included
-(`d449_lane_pins`; `rsqrtLane` only where it stops before `Nat.sqrt`, which is well-founded and so beyond `decide`). For a
+(`d449_lane_pins`; `rsqrtLane` only where it stops before the square root, which was Lean core's well-founded
+`Nat.sqrt` when these pins were written; `bsqrt`, since D449 §14, is structural and the kernel reduces it). For a
 positive normal source the RSQRT pin decides Python's q against √'s defining inequalities and the lane assembled from it
 (`d449_rsqrt_q_pins`); `rsqrtCanon_eq` (through `sqrt_unique`) makes that a statement about `rsqrtCanon` itself. The block
 between the markers is GENERATED (`--anchors --check-anchors` gates it byte for byte).
@@ -23,22 +24,28 @@ def rsqrtFromQ (x q : Nat) : Nat :=
   else (190 - (bexp x - bexp x % 2) / 2) * 8388608 + (q / 2 - 8388608)
 
 /-- The integer square root is the unique q with q² ≤ n < (q + 1)². -/
-theorem sqrt_unique (n q : Nat) (h1 : q * q ≤ n) (h2 : n < (q + 1) * (q + 1)) : Nat.sqrt n = q := by
-  have a := Nat.sqrt_le n
-  have b := Nat.lt_succ_sqrt n
-  simp only [Nat.succ_eq_add_one] at b
-  rcases Nat.lt_trichotomy (Nat.sqrt n) q with h | h | h
+theorem sqrt_unique (n q : Nat) (h1 : q * q ≤ n) (h2 : n < (q + 1) * (q + 1)) : bsqrt n = q := by
+  have a := (bsqrt_spec n).1
+  have b := (bsqrt_spec n).2
+  rcases Nat.lt_trichotomy (bsqrt n) q with h | h | h
   · exfalso
-    have c := Nat.mul_le_mul (show Nat.sqrt n + 1 ≤ q from h) (show Nat.sqrt n + 1 ≤ q from h)
-    generalize (Nat.sqrt n + 1) * (Nat.sqrt n + 1) = A at b c
+    have c := Nat.mul_le_mul (show bsqrt n + 1 ≤ q from h) (show bsqrt n + 1 ≤ q from h)
+    generalize (bsqrt n + 1) * (bsqrt n + 1) = A at b c
     generalize q * q = B at c h1
     omega
   · exact h
   · exfalso
-    have c := Nat.mul_le_mul (show q + 1 ≤ Nat.sqrt n from h) (show q + 1 ≤ Nat.sqrt n from h)
+    have c := Nat.mul_le_mul (show q + 1 ≤ bsqrt n from h) (show q + 1 ≤ bsqrt n from h)
     generalize (q + 1) * (q + 1) = A at c h2
-    generalize Nat.sqrt n * Nat.sqrt n = B at a c
+    generalize bsqrt n * bsqrt n = B at a c
     omega
+
+/-- ⭐ D449 §14: the kernel REDUCES `bsqrt` (structural on its fuel), which it could not do for core's well-founded
+`Nat.sqrt`: decided at a perfect square and its predecessor, and at RSQRT's two extreme radicands, ⌊2^72 / 2^23⌋ and
+⌊2^72 / (2^24 − 1)⌋. The expected roots are Python's `math.isqrt`. -/
+theorem bsqrt_kernel_reduces :
+    bsqrt 1000000 = 1000 ∧ bsqrt 999999 = 999 ∧ bsqrt 562949953421312 = 23726566
+      ∧ bsqrt 281474993487873 = 16777216 := by decide
 
 /-- So a q meeting the inequalities IS `rsqrtCanon`'s square root, and `rsqrtCanon x` is its assembly. -/
 theorem rsqrtCanon_eq (x q : Nat) (h1 : q * q ≤ 4722366482869645213696 / rsqrtM2 x)
@@ -180,7 +187,7 @@ theorem d449_within_pins :
     (fun (k, x, r, v) => (if k then rcpWithin x r else rsqrtWithin x r) == v) = true := by decide
 
 theorem d449_lane_pins :
-  ([  -- (x, the RCP lane, the RSQRT lane or 0 where it reaches Nat.sqrt): the Python special cases and values
+  ([  -- (x, the RCP lane, the RSQRT lane or 0 where it reaches the root): the Python special cases and values
     (0x00000000, 0x7f800000, 0x7f800000),
     (0x80000000, 0xff800000, 0xff800000),
     (0x00000001, 0x7f800000, 0x7f800000),
