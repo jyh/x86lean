@@ -33247,3 +33247,22 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   the 9V74 twice (47024132989, 47039949609), the 9V45, the 8573C and the 6975P-C. But earlier sets drew the EPYC 7763
   (Zen 3, which has none). A set therefore reads both vendors across runs, as D446 did.
 - **Left in part 2:** (a) the field's Δku (§6); (c) the price per wave; then the REC.
+
+### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku IS UNMEASURED (the instrument refused on jaoquin, and said why)
+- **The draft**, `paris/d450-zmm-draft` `94fa13f` on `6829924` (both tiers; a measurement draft, never to merge):
+  - `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all of ZMM16-31, both in `Xmms`; `KMasks` k0-7 is in `Cpu`.
+  - `Xmms.setVex128` and `setVex256` zero `ZmmHi` for their register: MAXVL = 512.
+  - **It builds: `saltbuild EXIT=0`, 128 jobs, 0 tagged errors** (jaoquin's own lock). Like D400's MMX field, the state
+    breaks no proof, the zeroing VEX writes included.
+- **The Δku run REFUSED, rc 1.** It was `ku_delta.py --arm a --base 6829924 --head 94fa13f` on jaoquin, 22:27 to 22:49
+  PST, load 1.9-4.3. Its reader (`deterministic_cost.read_messages`) requires every line of the instrumented
+  `lean --json` stream to be JSON. On jaoquin that stream also carried Lake's `⚠ [4/97] Replayed X86.Value` and the replayed
+  warning text (an unused simp argument at X86/Value.lean:266), and the reader refused rather than read around them. CI's
+  ku-delta job produced readings at `18883ae`, so the difference is the environment, not the tree. UNMEASURED, not zero.
+- **Two remedies, the next head's to choose:**
+  - (i) run the same command where the tool has produced readings: katmai, after kent's "katmai free" (desk AJX), or
+    yukon off-peak;
+  - (ii) teach `read_messages` to skip Lake's replay lines, with a plant proving that a skipped line cannot hide an
+    `error` (my card: a parser is correct only where its producer is).
+  (ii) also serves every future jaoquin K-measurement.
+- **Left in D450:** 2(a)'s reading; (c) the price per wave from §3's split; the REC. Building is the Captain's word.
