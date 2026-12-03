@@ -32938,3 +32938,23 @@ the census class: half a day. **About two and a half days**, half a day over D44
   "relative error ≤ 1.5 · 2^-12", not a tighter or a looser proxy.
 - ⚠️ My first control expected +4,000 ulps to be outside the RCP bound at 1.142: it is inside (2.7·10^-4 < 3.7·10^-4).
   The control's expectation was written from intent; the edge walk replaced it with a derived one.
+
+### 7. STEP (b1): THE RCP HALF IN `X86/Bound.lean` — PREDICTION 1 HELD FOR RCP
+- **The module:** `X86.Bound` (imported by `X86`), over bit patterns as `Nat`s below 2^32: the fields (`sgn`, `bexp`,
+  `frac`, `mag`, `mant`), the window `rcpL = 0x7E7FE800` and `rcpU = 0x7E800C01` (each re-derived from the SDM's binary
+  number and checked equal to it in exact rationals), `rcpWithin` (§2), `rcpCanon` (§3 (A)) and `rcpLane` (the special
+  cases of §1 and §4 prediction 2). Not yet called by any step: the constructors are step (b3).
+- **The theorem `rcpCanon_within`:** for every `x < 2^32` with biased exponent 1..254, `rcpWithin x (rcpCanon x)`. Four
+  cases (a power of two, exact at k = 46; the general quotient at k = 47, from `quot_bounds`: 2^23 ≤ ⌊2^47/m⌋ < 2^24 and
+  it misses 2^47 by less than m; and the two tiny cases, ±0 above L), closed by `omega` over atoms.
+- **The proof's one obstacle, recorded for (b2):** `simp [rcpCanon, …]` proved each case equation and the KERNEL then
+  failed with "deep recursion detected" on the theorem (found by testing the candidate steps as separate theorems:
+  only the `simp` case equation recursed); `unfold rcpCanon; rw [if_pos …, if_neg …]` replaces it.
+- **Red:** the canonical value mutated to ⌊2^46/m⌋ (half the reciprocal) fails the proof (`saltbuild EXIT=1`).
+- **The build** (jaoquin's lock, `2293a43` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors; `X86.Bound` built.
+  **The axiom receipt, as a triple:** that build line; then an audit importing `X86.Bound`, `saltbuild EXIT=0`:
+  `rcpCanon_within` depends on [propext, Classical.choice, Quot.sound], `quot_bounds` and `fields` on [propext,
+  Quot.sound]; and the imported control `Lean.reduceBool` printing `Lean.trustCompiler` in the same log. The module's
+  kernel registration joins the stack's other unregistered units at K1.
+- **Left in D449:** (b2) RSQRT (`rsqrtWithin`, `rsqrtCanon` via `Nat.sqrt`, its theorem; the case equations by `rw`,
+  never `simp`); (b3) the five forms' constructors and their pins; (c) set AP; then the census class and COVERAGE's tier.
