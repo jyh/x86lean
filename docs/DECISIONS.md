@@ -33266,3 +33266,35 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     `error` (my card: a parser is correct only where its producer is).
   (ii) also serves every future jaoquin K-measurement.
 - **Left in D450:** 2(a)'s reading; (c) the price per wave from §3's split; the REC. Building is the Captain's word.
+
+### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
+- **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census
+  `Model`'s `.vex` and `.silicon256`, read from COVERAGE.md. The scan is on the seat's shelf; the control reproduces
+  40,889 over 210 mnemonics.
+
+| class | instructions | share | mnemonics | head |
+|---|---:|---:|---:|---|
+| A: a VEX.256 row of the model, reused across four 128-bit lanes | 24,702 | 60.4% | 126 | vmovups 1,898 · vpaddw 1,878 · vpmulhrsw 1,805 · vpbroadcastd 1,410 · vpaddd 1,276 |
+| B: an EVEX-only spelling whose UNMASKED meaning is a VEX.256 row (a DECLARED list, printed with the scan) | 10,460 | 25.6% | 15 | vmovdqa32 6,160 · vmovdqu64 818 · vmovdqu32 681 · vinserti32x4 660 · vextracti32x4 619 |
+| C: no VEX.256 row (new semantics, or a VEX.128-only row at registers 16-31) | 5,727 | 14.0% | 69 | vpdpwssd 1,147 · vpermb 757 · vshufi32x4 617 · vinserti32x8 471 · vpdpbusd 358 |
+
+- ⚠️ **Limits:**
+  - A's "reuse" holds for the lane-wise kinds. A kind that crosses 128-bit lanes (vpermq, vpermd) is not the VEX.256
+    function on twice the lanes, and is re-priced per kind.
+  - C holds some VEX.128-only rows at registers 16-31 (vmovq 279, vmovhps 160). A join against VEX.128 rows moves them
+    to A, so C is an UPPER bound on new semantics.
+  - B is a declared list. Its every target is a VEX.256 row, checked by the scan, which prints any that is not.
+- **The waves, if commissioned:**
+  - **Z1** = the register-file state + A + B: **35,162 instructions, 74.2% of the AVX-512 bucket, 141 mnemonics, NO new
+    lane semantics.** Its price is (1) the state (Δku UNMEASURED, §8; D400's MMX field read +2.0% on X86.Theorems, and
+    this one also writes in the VEX setters); (2) EVEX in the harness's decode path (XED's trust, as today);
+    (3) a hwprobe set refereed on both vendors (§7). Estimate: a week, most of it the state's record proofs and the set.
+  - **Z2** = the opmask (4,826: k0-7, merge and zero masking).
+  - **Z3** = C's new semantics by demand (VNNI, VBMI, the 512-bit shuffles).
+  - **Z4** = broadcast and embedded rounding (1,547).
+- **REC to the helm, for his word (row 77: a new scope for O4):**
+  - (1) Land the 210-commit stack first (rows 127, 148, 149: they wait only on katmai). A new state field on an unlanded
+    stack multiplies the landing's re-measurement.
+  - (2) Then Z1, if he wants the coverage. It is 74% of the remaining bucket for no new lane semantics, with silicon
+    referees on both vendors.
+  - **DEFAULT if no word:** no build; row 151 (x87) is priced the same way, read-only.
