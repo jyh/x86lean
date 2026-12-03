@@ -2298,6 +2298,8 @@ jobs:
       # run of their fault. Per FAULT row: a signal at the instruction's own address, 14 registers, 6 flags and XMM0
       # unchanged in the context, and the aligned twin completes. The signal number is the OS's and is printed only.
       # ⚠️ An emulator is not a referee: under Rosetta every FAULT row completes (measured on the arm64 dev box, D457).
+      # D458 adds MOVDQA's own class (aligned loads and stores, PADDB, PSHUFD, PSHUFB, PALIGNR, PSLLW m128, SHA256MSG1);
+      # SHA256MSG1 is read only where CPUID reports SHA-NI and is printed SKIP elsewhere (the i7-8700B leg has none).
       - name: SSE alignment faults (set AS); build the probe and its plant-op
         working-directory: hwprobe
         run: |
@@ -2313,9 +2315,13 @@ jobs:
           ./align_probe_plant-op > align_plant-op.out; echo "$?" > align_plant-op.rc
           set -e
           cat align_plant.out
-          echo "align plant rc=$(cat align_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' align_plant.out) (want 11) · RUN ok $(grep -c '^ok .*RUN row' align_plant.out) (want 3)"
+          # The FAULT count is the probe's own summary figure (D458: SHA256MSG1 is SKIPPED where CPUID has no SHA-NI), and
+          # it must be at least the 20 rows that need no extension, so a run that skipped more than SHA cannot pass.
+          nf=$(sed -n 's/^rows [0-9]* (fault \([0-9]*\),.*/\1/p' align_plant.out)
+          echo "align plant rc=$(cat align_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' align_plant.out) (want the fault count, $nf) · RUN ok $(grep -c '^ok .*RUN row' align_plant.out) (want 3)"
           test "$(cat align_plant.rc)" = 1
-          test "$(grep -c '^DIFF' align_plant.out)" = 11
+          test -n "$nf" && test "$nf" -ge 20
+          test "$(grep -c '^DIFF' align_plant.out)" = "$nf"
           test "$(grep -c '^ok .*RUN row' align_plant.out)" = 3
           tail -1 align_plant-op.out
           echo "align plant-op rc=$(cat align_plant-op.rc) (want 2)"

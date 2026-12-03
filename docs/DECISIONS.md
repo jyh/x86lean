@@ -33816,3 +33816,27 @@ every address). A processor is the only second source left for those, so this se
   and CMPSS (scalar) run unaligned on both.
 - Limits, from §4: one misalignment (8 past a boundary), one register (XMM0), one processor per vendor and per run;
   the signal number (11, SIGSEGV on both OSes) is the OS's mapping and was not compared.
+
+## D458 — Row 163: set AS, part 2, MOVDQA's OWN theorem-only class on silicon, built before the run
+
+The forms "carried by theorem alone" before D455 (tex: the aligned loads and stores and the packed binary, shuffle,
+byte-shuffle, align and shift operations, plus SHA) have theorems and no run either: D91 showed the reference model
+executes MOVDQA unaligned. Set AS reads them the same way.
+
+### 1. Eleven FAULT rows added (each at 0x8 past a 16-byte boundary, with its aligned twin at 0x10)
+- MOVDQA, MOVAPS, MOVAPD loads (`vload_unaligned_faults`); MOVDQA, MOVAPS stores (`vstore_unaligned_faults`); PADDB
+  (`vbinm`); PSHUFD $0x1b (`vshufm`); PSHUFB (`vshufbm`); PALIGNR $4 (`valignrm`); PSLLW with an m128 count (`vshiftm`);
+  SHA256MSG1 (`vsham`). MOVDQU's RUN row (D457) is `vload_unaligned_movdqu_runs`' silicon half.
+- **Every FAULT row now also checks MEMORY:** the 64-byte buffer is refilled before each run, and after a fault it must
+  be unchanged. For the two stores this is the point: a fault writes nothing.
+- **SHA256MSG1 is read only where `CPUID.07H:EBX.SHA[29]` is set**, else printed `SKIP` and not counted. The macos-15-intel
+  leg's i7-8700B has no SHA-NI (the SHA set's own record), so that row is one vendor's at most.
+
+### 2. Controls, red first (dev box, Rosetta, harness only)
+- Under Rosetta SHA reads absent (SKIP), and all 21 FAULT rows red; Rosetta does not fault even MOVDQA. The plant reds
+  21 with the 3 RUN rows ok; PLANT_OP refuses rc 2.
+- **The CI assertion no longer carries a literal:** the plant's DIFF count must equal the `fault N` of the probe's own
+  summary line, and N must be at least 20 (every row that needs no extension), so a run that skipped more than SHA
+  cannot pass.
+- Census forms stamp 2140 → 2151 (sha `58ebab3621db934d`), no coverage number moved; `--check`, `check_claims`,
+  `check_readme_snapshot`, `check_encoding` CLEAN.

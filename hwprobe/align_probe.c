@@ -9,8 +9,11 @@
    (d) the ALIGNED twin (`x_<name>_a`, at 0x10) completes, so (a) is about the address and not the form. Per RUN row: the
    unaligned form completes. The RUN rows are the side conditions of D455's two conditional theorems (CVTPS2PD widens,
    CMPSS is scalar) and MOVDQU, the unaligned load. The signal NUMBER is the OS's mapping of #GP, printed, never compared.
+   D458 adds MOVDQA's own class, whose theorems predate D455: the aligned loads (MOVDQA, MOVAPS, MOVAPD) and stores (MOVDQA,
+   MOVAPS; a faulting store must leave memory unchanged, which every FAULT row now checks), PADDB, PSHUFD, PSHUFB, PALIGNR,
+   PSLLW with an m128 count, and SHA256MSG1, read only where CPUID reports SHA-NI (else printed SKIP, never counted).
    --plant runs every FAULT row's aligned twin in place of its unaligned form: nothing faults, so every FAULT row must red
-   and every RUN row must not (exit 1, "disagreements 11").
+   and every RUN row must not (exit 1; the DIFF count equals the "fault N" the summary line prints).
    PLANT_OP (a compile-time define) declares a wrong byte for addps: the run must refuse (exit 2).
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. `--cpuid` prints the processor line.
    NOT READ: which exception the OS mapped (#GP vs #AC: RFLAGS.AC is clear in every row, so #AC cannot arise); any address
@@ -38,6 +41,10 @@ typedef void fn_t(struct aio *);
 #define DECLR(n) extern fn_t x_##n##_u; extern const unsigned char x_##n##_u_at[];
 DECL(addps) DECL(addpd) DECL(sqrtps) DECL(cvtpd2ps) DECL(cmpps) DECL(cvtdq2ps) DECL(cvttpd2dq) DECL(shufps) DECL(shufpd)
 DECL(pabsb) DECL(movntdqa) DECLR(movdqu) DECLR(cvtps2pd) DECLR(cmpss)
+/* D458: MOVDQA's own class, whose theorems predate D455 (vload, vstore, vbinm, vshufm, vshufbm, valignrm, vshiftm,
+   vsham _unaligned_faults) */
+DECL(movdqa_ld) DECL(movaps_ld) DECL(movapd_ld) DECL(movdqa_st) DECL(movaps_st) DECL(paddb) DECL(pshufd) DECL(pshufb)
+DECL(palignr) DECL(psllw) DECL(sha256msg1)
 
 #ifdef PLANT_OP
 #define ADDPS_BYTES "0f 59 43 08" /* the wrong declaration (mulps): the run must refuse */
@@ -49,15 +56,21 @@ struct row {
   const char *name, *bytes; /* the unaligned form's declared encoding */
   fn_t *fu; const unsigned char *at_u;
   fn_t *fa; const unsigned char *at_a; /* NULL for a RUN row */
+  int need_sha;                        /* run only where CPUID.07H:EBX.SHA[29] is set; otherwise SKIPPED, printed */
 };
-#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at}
-#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0}
+#define F(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 0}
+#define FS(n, b) {#n, b, x_##n##_u, x_##n##_u_at, x_##n##_a, x_##n##_a_at, 1}
+#define R(n, b) {#n, b, x_##n##_u, x_##n##_u_at, 0, 0, 0}
 static const struct row ROWS[] = {
   F(addps, ADDPS_BYTES),          F(addpd, "66 0f 58 43 08"),       F(sqrtps, "0f 51 43 08"),
   F(cvtpd2ps, "66 0f 5a 43 08"),  F(cmpps, "0f c2 43 08 00"),       F(cvtdq2ps, "0f 5b 43 08"),
   F(cvttpd2dq, "66 0f e6 43 08"), F(shufps, "0f c6 43 08 00"),      F(shufpd, "66 0f c6 43 08 00"),
   F(pabsb, "66 0f 38 1c 43 08"),  F(movntdqa, "66 0f 38 2a 43 08"),
   R(movdqu, "f3 0f 6f 43 08"),    R(cvtps2pd, "0f 5a 43 08"),       R(cmpss, "f3 0f c2 43 08 00"),
+  F(movdqa_ld, "66 0f 6f 43 08"), F(movaps_ld, "0f 28 43 08"),      F(movapd_ld, "66 0f 28 43 08"),
+  F(movdqa_st, "66 0f 7f 43 08"), F(movaps_st, "0f 29 43 08"),      F(paddb, "66 0f fc 43 08"),
+  F(pshufd, "66 0f 70 43 08 1b"), F(pshufb, "66 0f 38 00 43 08"),   F(palignr, "66 0f 3a 0f 43 08 04"),
+  F(psllw, "66 0f f1 43 08"),     FS(sha256msg1, "0f 38 cc 43 08"),
 };
 #define NROWS ((int)(sizeof ROWS / sizeof ROWS[0]))
 
@@ -69,6 +82,7 @@ static sigjmp_buf jb;
 static volatile uint64_t got_rip, got_r[14], got_fl;
 static volatile uint8_t got_x0[16];
 static _Alignas(64) uint8_t buf[64];
+static void fill(void) { for (int i = 0; i < 64; i++) buf[i] = (uint8_t)(0x41 + i); } /* no zero byte: every lane normal */
 
 static void on_fault(int sig, siginfo_t *si, void *ctx) {
   (void)si;
@@ -147,6 +161,7 @@ static int run(fn_t *fn, struct aio *p, int row) {
   p->r[1] = (uint64_t)(uintptr_t)(buf + 16); /* RBX: 16-byte aligned; 0x8(%rbx) is not, 0x10(%rbx) is */
   p->fl = (row & 1) ? 0x2u : (0x2u | ARITH);  /* RFLAGS.AC (bit 18) clear in every row: no #AC */
   for (int i = 0; i < 16; i++) p->x0[i] = (uint8_t)(0xa0 + 3 * row + i);
+  fill(); /* every run starts from the same buffer: an aligned STORE twin writes it */
   got_rip = 0;
   int sig = sigsetjmp(jb, 1);
   if (sig == 0) { fn(p); return 0; }
@@ -157,7 +172,10 @@ int main(int argc, char **argv) {
   int plant = argc > 1 && strcmp(argv[1], "--plant") == 0;
   cpu_line();
   if (argc > 1 && strcmp(argv[1], "--cpuid") == 0) return 0;
-  for (int i = 0; i < 64; i++) buf[i] = (uint8_t)(0x41 + i); /* no zero byte: every double and single is normal */
+  unsigned a7 = 0, b7 = 0, c7 = 0, d7 = 0;
+  if (__get_cpuid_max(0, 0) >= 7) __cpuid_count(7, 0, a7, b7, c7, d7);
+  int has_sha = (b7 >> 29) & 1;
+  printf("cpuid.07.0.ebx %08x SHA=%d\n", b7, has_sha);
   for (int r = 0; r < NROWS; r++) {
     int len = check_bytes(ROWS[r].name, ROWS[r].at_u, ROWS[r].bytes);
     if (len < 0) return 2;
@@ -173,11 +191,12 @@ int main(int argc, char **argv) {
     }
   }
   if (install()) return 2;
-  int ndiff = 0, nfault = 0;
+  int ndiff = 0, nfault = 0, nskip = 0;
   for (int r = 0; r < NROWS; r++) {
     const struct row *w = &ROWS[r];
     struct aio p;
     int ok = 1;
+    if (w->need_sha && !has_sha) { printf("SKIP %-9s SHA-NI absent by CPUID: not read on this processor\n", w->name); nskip++; continue; }
     if (!w->fa) { /* a RUN row: the unaligned form completes */
       int sig = run(w->fu, &p, r);
       if (sig) { printf("DIFF %-9s RUN row: signal %d at %016llx — the unaligned form FAULTED\n", w->name, sig,
@@ -211,13 +230,17 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 16; i++)
       if (got_x0[i] != p.x0[i]) { printf("DIFF %-9s XMM0 byte %d is %02x in the context, %02x loaded\n", w->name, i,
                                          got_x0[i], p.x0[i]); ok = 0; break; }
+    for (int i = 0; i < 64; i++) /* a faulting STORE wrote nothing (and no row writes memory but the two stores) */
+      if (buf[i] != (uint8_t)(0x41 + i)) { printf("DIFF %-9s buffer byte %d is %02x after the fault, %02x before\n",
+                                                  w->name, i, buf[i], (uint8_t)(0x41 + i)); ok = 0; break; }
     int sig_a = run(w->fa, &p, r);
     if (sig_a) { printf("DIFF %-9s the ALIGNED twin faulted too (signal %d): the fault is not about the address\n",
                         w->name, sig_a); ok = 0; }
-    if (ok) printf("ok   %-9s FAULT row: signal %d at its own address, 14 registers, 6 flags and XMM0 unchanged; "
+    if (ok) printf("ok   %-9s FAULT row: signal %d at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; "
                    "the aligned twin completed\n", w->name, sig);
     else ndiff++;
   }
-  printf("rows %d (fault %d, run %d) disagreements %d\n", NROWS, nfault, NROWS - nfault, ndiff);
+  printf("rows %d (fault %d, run %d, skipped %d) disagreements %d\n", NROWS - nskip, nfault, NROWS - nskip - nfault, nskip,
+         ndiff);
   return ndiff ? 1 : 0;
 }
