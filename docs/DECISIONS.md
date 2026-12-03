@@ -33004,3 +33004,29 @@ the census class: half a day. **About two and a half days**, half a day over D44
 - §4's predictions 2-4 are read on this set's first run; the Lean pins tying the Python predicate to `X86.Bound`'s are
   step (b3)'s.
 
+### 10. SET AP's FIRST RUN (hwprobe 47039375613 at `9096d5f`): TWO INTEL PARTS, PREDICTIONS 2-3 HELD, 4 HELD ON ITS FIRST HALF
+- **The draw:** ubuntu-latest an **Intel Xeon 6975P-C**, macos-15-intel the **Intel i7-8700B** (each named by set AP's
+  own brand line). No AMD part.
+- **The range check, on both legs: lanes 3,861, out 0.** Every special case exact (±0 and denormals to ∞ of their sign;
+  SNaNs quieted, QNaNs returned; RSQRT of a negative value and of −∞ the indefinite; and the two the SDM does not state,
+  **RCP(±∞) = ±0 and RSQRT(+∞) = +0**); every normal lane inside the bound; the frame exact on all seven forms; MXCSR
+  unchanged; every RC 01 and RC 11 row identical to its RC 00 row. **Predictions 2 and 3 HELD** on Intel, the window
+  rows included (L and below normal, U and above ±0).
+- **Exact mode reds on both legs:** 3,072 of the 3,252 normal lanes differ from the canonical value (180 agree). The
+  plant reds exactly its lane (`b_rcpps g07_rc0` lane 0), plant-op refuses (`REFUSED b_rcpps`, rc 2). **Prediction 4's
+  first half HELD:** the vendor is not the canonical function.
+- **And a reading the seal did not predict:** the Xeon 6975P-C and the i7-8700B, a server part and a 2018 desktop part, wrote
+  **byte-identical** outputs on all 819 (form, row) lines (the two `bound.out` artifacts compared). So Intel's tables
+  are one function across these parts; prediction 4's second half (the two VENDORS differ) waits on an AMD draw.
+
+### 11. SET AP's SECOND RUN (hwprobe 47039949609 at `9096d5f`): AN AMD EPYC 9V74 — PREDICTION 4 HELD IN FULL
+- **The ubuntu leg drew an AMD EPYC 9V74** (brand line and `/proc/cpuinfo`): **lanes 3,861, out 0**; every special case
+  exact (the two unstated ones included), the frame, MXCSR and RC-independence exact; exact mode reds (2,796 of 3,252
+  normal lanes differ from the canonical value); plant and plant-op as designed. **Predictions 2 and 3 HELD on AMD.**
+- **The two vendors differ:** against the Xeon 6975P-C's output (§10), 642 of the 819 (form, row) lines differ, 1,677
+  lanes, while both stay inside the bound everywhere. **Prediction 4 HELD in both halves:** the bound is what the ISA
+  fixes, and the vendors' tables are two functions inside it, which is the case for the tier.
+- **Left in D449:** (b3) the seven forms' constructors on `rcpLane`/`rsqrtLane`, `Tier.bound`, the coverage rows, pins of
+  the canonical values and the special cases, and Lean pins tying the Python predicate to `X86.Bound`'s (the same
+  `(x, r)` pairs, in and out of the bound, decided by both); then the census's T-bound class (§4 prediction 5).
+
