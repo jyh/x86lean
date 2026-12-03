@@ -33804,3 +33804,15 @@ every address). A processor is the only second source left for those, so this se
 - Any misalignment but 8 past a 16-byte boundary; the VEX forms; MOVDQA's own class (the loads, stores, packed binary,
   shuffle, shift and SHA forms, whose theorems predate D455). Those are the next rows if this set reads clean.
 - Which exception: #GP and #AC both arrive as a signal. RFLAGS.AC is clear, so #AC is excluded by setup, not by reading.
+
+### 5. THE RUN: CLEAN on two vendors in one run (hwprobe 47107799096 at `a32c10f`, push-triggered, conclusion success)
+- **ubuntu-latest drew an AMD EPYC 7763; macos-15-intel an Intel Core i7-8700B.** On each: `rows 14 (fault 11, run 3)
+  disagreements 0`, rc 0. Every FAULT row reads "signal 11 at its own address, 14 registers, 6 flags and XMM0
+  unchanged; the aligned twin completed"; every RUN row "the unaligned form completed".
+- Controls on each leg: plant rc 1, DIFF 11, RUN ok 3; plant-op rc 2.
+- **So each of D455's eleven theorems now has a second source on silicon:** the fault is at the instruction, nothing
+  retires, and the aligned twin runs. For SHUFPS/SHUFPD, CVTDQ2PS, CVTTPD2DQ, PABSB and MOVNTDQA this is the ONLY
+  second source (D456). The side conditions of the two conditional theorems are the processor's: CVTPS2PD (widening)
+  and CMPSS (scalar) run unaligned on both.
+- Limits, from §4: one misalignment (8 past a boundary), one register (XMM0), one processor per vendor and per run;
+  the signal number (11, SIGSEGV on both OSes) is the OS's mapping and was not compared.
