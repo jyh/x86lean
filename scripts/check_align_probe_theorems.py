@@ -8,8 +8,10 @@ statements made BY NAME (kent's NOTE 2 on D462 unit 3). This gate makes the mapp
   1. the row's AST CLASS (constructor + the arguments that select a kind), DECLARED in
      `hwprobe/align_probe_theorems.tsv`, one line per ROWS entry, and CHECKED against every differential vector
      in `Tests/Vectors.lean` whose encoding has the row's opcode bytes and a memory operand (the vectors' bytes are
-     clang's: check_encodings.py). x86lean has no decoder, so where no such vector exists the class is TRUSTED,
-     and the report says which rows those are;
+     clang's: check_encodings.py), and (D467) against every silicon ANCHOR whose generator pairs those opcode bytes
+     with the model's AST (ANCHOR_SOURCES below). x86lean has no decoder, so where neither exists the class is
+     TRUSTED, and the report says which rows those are. Two constructors the model gives one instruction are an
+     `@alias` line in the TSV, naming the lemma that equates them;
   2. each `theorem *_unaligned_faults` in `X86/` and `Tests/` (the population is found, not listed): its subject's
      constructor, the literals in its kind positions, and its side conditions (`k.aligned = true`,
      `k.widens = false`, `ea.lock = false`), each EVALUATED for the row: a kind predicate by its defining
@@ -59,7 +61,8 @@ VECTORS = "Tests/Vectors.lean"
 THEOREM_DIRS = ("X86", "Tests")
 
 LIMITS = ("NOT checked: that a theorem's statement is right (the kernel proves it; this gate reads its text); that a "
-          "declared class is what a processor decodes where no vector has the row's opcode bytes; that Ea.addr of "
+          "declared class is what a processor decodes where no vector and no anchor has the row's opcode bytes; that an "
+          "@alias's two step arms are equal beyond the lemma it names; that Ea.addr of "
           "{base RBX, disp d} is RBX + d; Live s (assumed)")
 
 
@@ -160,30 +163,27 @@ def modrm_at(bs):
 
 
 def opcode_key(bs):
-    """The bytes that select the form, registers masked out: REX keeps W; VEX keeps map, W, L and pp (not R/X/B/vvvv)."""
+    """The bytes that select the form, registers masked out: REX keeps W; VEX keeps map, W, L and pp (not R/X/B/vvvv).
+
+    ⛔ A C4/C5 byte is a VEX prefix ONLY where `modrm_at` reads one, after the legacy prefixes and a REX: `0F C4` is
+    PINSRW and `0F C5` PEXTRW. Until D467 this read any C4/C5 before the ModRM as VEX, which mis-keyed those forms (an
+    anchor's `66 0f c4 …` raised IndexError; a vector's would have been mis-keyed silently)."""
     j = modrm_at(bs)
     if j is None:
         return None
-    out = []
-    i = 0
-    while i < j:
-        b = bs[i]
-        if 0x40 <= b <= 0x4F and (i == 0 or bs[i - 1] in LEGACY_PREFIX):
-            if b & 0x08:
-                out.append("W")
-            i += 1
-            continue
-        if b == 0xC5:
-            out += ["c5", "%02x" % (bs[i + 1] & 0x07), "%02x" % bs[i + 2]]
-            i += 3
-            continue
-        if b == 0xC4:
-            out += ["c4", "%02x" % (bs[i + 1] & 0x1F), "%02x" % (bs[i + 2] & 0x87), "%02x" % bs[i + 3]]
-            i += 4
-            continue
-        out.append("%02x" % b)
+    out, i = [], 0
+    while i < len(bs) and bs[i] in LEGACY_PREFIX:
+        out.append("%02x" % bs[i])
         i += 1
-    return " ".join(out)
+    if i < len(bs) and 0x40 <= bs[i] <= 0x4F:
+        if bs[i] & 0x08:
+            out.append("W")
+        i += 1
+    if bs[i] == 0xC5:
+        return " ".join(out + ["c5", "%02x" % (bs[i + 1] & 0x07), "%02x" % bs[i + 2]])
+    if bs[i] == 0xC4:
+        return " ".join(out + ["c4", "%02x" % (bs[i + 1] & 0x1F), "%02x" % (bs[i + 2] & 0x87), "%02x" % bs[i + 3]])
+    return " ".join(out + ["%02x" % b for b in bs[i:j]])
 
 
 def row_address(r):
@@ -410,7 +410,53 @@ def covers(thm, rclass, rfull, rbytes, files):
 
 # ── the check ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def check(files):
+# ⭐ ROW 173 (D467): A SECOND SOURCE FOR THE DECLARED CLASSES, the silicon anchor generators. Each pairs a probe's
+# declared bytes with the model's AST through its OWN `instr()`, from its rows module's static OPS table; the generated
+# pins then hold that AST to the processor's reading of those bytes. One line per generator: its module, the OPS tables,
+# where an OPS row keeps its function name and its bytes, and how its `instr` is called. A generator this cannot import
+# or call REFUSES (rc 2): the evidence it would give is not silently dropped.
+ANCHOR_SOURCES = (
+    ("mk_cvt_anchors", ("OPS",), 0, 5, lambda G, o: G.instr(o[0], o[1], o[2], o[3], o[4], o[5])),
+    ("mk_sha_anchors", ("OPS",), 1, 2, lambda G, o: G.instr(o[1], o[2], o[3], o[4])),
+    ("mk_shuf_anchors", ("OPS", "OPS_N"), 0, 1, lambda G, o: G.instr(o[0], o[1], o[2], o[3], o[4])),
+    ("mk_vexsili_anchors", ("OPS",), 0, 4, lambda G, o: G.instr(o[1], o[2], o[3], o[4])),
+    ("mk_vexsilj_anchors", ("OPS",), 0, 5, lambda G, o: G.instr(o[2], o[3], o[4], o[5])),
+)
+
+
+def anchors(root, sig):
+    """{opcode key: [(label, class)]} over every memory-form OPS row of the anchor generators."""
+    import importlib
+    for d in ("hwprobe", "scripts"):
+        q = os.path.join(root, d)
+        if q not in sys.path:
+            sys.path.insert(0, q)
+    out = {}
+    for mod, attrs, fi, bi, call in ANCHOR_SOURCES:
+        try:
+            G = importlib.import_module(mod)
+            rows = [o for a in attrs for o in getattr(G.M, a)]
+        except Exception as e:  # noqa: BLE001 -- any failure to read a source is a refusal, named
+            raise Refused(f"hwprobe/{mod}.py: cannot read its OPS tables ({type(e).__name__}: {e})")
+        if not rows:
+            raise Refused(f"hwprobe/{mod}.py: its OPS tables are empty")
+        for o in rows:
+            bs = [int(o[bi][q:q + 2], 16) for q in range(0, len(o[bi]), 2)]
+            j = modrm_at(bs)
+            if j is None or bs[j] >> 6 == 3:
+                continue
+            try:
+                ins = call(G, o)[0]
+            except Exception as e:  # noqa: BLE001
+                raise Refused(f"hwprobe/{mod}.py: its instr() refused {o[fi]} ({type(e).__name__}: {e})")
+            m = re.fullmatch(r"⟨(.*), \d+⟩", ins.strip(), flags=re.S)
+            if not m:
+                raise Refused(f"hwprobe/{mod}.py: {o[fi]}'s instruction {ins!r} is not ⟨term, length⟩")
+            out.setdefault(opcode_key(bs), []).append((f"{mod}:{o[fi]}", term_class(m.group(1), sig)[:2]))
+    return out
+
+
+def check(files, anc=None):
     c = files[PROBE]
     rows = probe_rows(c)
     k, n = probe_rbx(c)
@@ -419,9 +465,23 @@ def check(files):
     mask = masks(files[SEMANTICS])
     thms = theorems(files, sig)
 
-    decl, findings, report = {}, [], []
+    decl, findings, report, alias = {}, [], [], {}
     for i, ln in enumerate(files[TSV].split("\n"), 1):
         if not ln.strip() or ln.startswith("#"):
+            continue
+        if ln.startswith("@alias\t"):
+            # @alias <class A> <class B> <lemma>: two constructors the model gives the SAME instruction (D467: CVTPD2PS's
+            # memory form is `vcvtpd2psm` in the differential and `vcvtpkm .pd2ps` in D436's anchors). The lemma must
+            # exist as a theorem in the sources read; the step-level equality beyond it is READ, not proven.
+            a = ln.split("\t")
+            if len(a) != 4:
+                raise Refused(f"{TSV}:{i}: an @alias line is `@alias<TAB>class A<TAB>class B<TAB>lemma`")
+            if not any(re.search(r"^theorem " + re.escape(a[3]) + r"\b", t, flags=re.M)
+                       for q, t in files.items() if q.endswith(".lean")):
+                findings.append(f"{TSV}:{i}: the alias {a[1]} = {a[2]} names {a[3]}, which is no theorem in the sources read")
+            ca = (a[1].split()[0], tuple(a[1].split()[1:]))
+            cb = (a[2].split()[0], tuple(a[2].split()[1:]))
+            alias[(ca, cb)] = alias[(cb, ca)] = a[3]
             continue
         parts = ln.split("\t")
         if len(parts) != 2:
@@ -448,6 +508,7 @@ def check(files):
         except Refused:
             continue  # a vector whose term this reader cannot parse is not evidence either way
         vecs.setdefault(opcode_key(bs), []).append((vid, cls))
+    anc = anchors(ROOT, sig) if anc is None else anc
     if not vecs:
         raise Refused(f"{VECTORS}: zero memory-form vectors read")
 
@@ -478,15 +539,31 @@ def check(files):
             continue
         okey = opcode_key(r["bytes"])
         vs = vecs.get(okey, [])
-        vnote = "declared (no vector has these opcode bytes)"
+        vnote = "declared (no vector and no anchor has these opcode bytes)"
         if vs:
             n_vec += 1
-            bad = [(vid, cl) for vid, cl in vs if cl != rclass]
+            bad = [(vid, cl) for vid, cl in vs if cl != rclass and (cl, rclass) not in alias]
             if bad:
                 vid, cl = bad[0]
                 findings.append(f"{r['name']}: declared {dname} {' '.join(dkinds)}, but vector {vid} with the same "
                                 f"opcode bytes is {cl[0]} {' '.join(cl[1])}")
             vnote = f"= vector {vs[0][0]}" + (f" (+{len(vs) - 1})" if len(vs) > 1 else "")
+        an = anc.get(okey, [])
+        if an:
+            bad = [(lab, cl) for lab, cl in an if cl != rclass and (cl, rclass) not in alias]
+            if bad:
+                lab, cl = bad[0]
+                findings.append(f"{r['name']}: declared {dname} {' '.join(dkinds)}, but anchor {lab} with the same "
+                                f"opcode bytes is {cl[0]} {' '.join(cl[1])}")
+            if not vs:
+                n_vec += 1
+                vnote = f"= anchor {an[0][0]}" + (f" (+{len(an) - 1})" if len(an) > 1 else "")
+            else:
+                vnote += f", anchor {an[0][0]}"
+            for lab, cl in an:
+                if cl != rclass and (cl, rclass) in alias:
+                    vnote += f" [alias {cl[0]} {' '.join(cl[1])} by {alias[(cl, rclass)]}]"
+                    break
         addr_u = (k + disp) % n
         hit, why_not = [], []
         for t in thms:
@@ -536,7 +613,7 @@ def check(files):
     summary = (f"{len(rows)} rows: {n_fault} FAULT → {len(fault_thms)} theorems; {n_split} vendor-split (FAULT on "
                f"Intel, the model's rule) → {', '.join(sorted(split_thms)) or 'none'}; {n_run} RUN under none; "
                f"{n_vec} of {len(rows)} classes checked against a "
-               f"vector, {len(rows) - n_vec} declared; RBX ≡ {k} mod {n}; {len(thms)} *_unaligned_faults theorems read"
+               f"vector or a silicon anchor, {len(rows) - n_vec} declared; RBX ≡ {k} mod {n}; {len(thms)} *_unaligned_faults theorems read"
                + (f", {len(unreached)} not reached by a row: {', '.join(unreached)}" if unreached else ""))
     return findings, report, summary
 
@@ -614,10 +691,38 @@ def selftest(root):
         ("the vector cross-check alone (op is a variable)", TSV, "addps\tvparithm .add false",
          "addps\tvparithm .mul false", 1, "vector addps_m0"),
     ]
+    arms += [
+        ("the anchor arm alone (pabsb has no vector)", TSV, "pabsb\tvabsm .b", "pabsb\tvabsm .w", 1,
+         "anchor mk_vexsilj_anchors:x_pabsb_m"),
+        ("the CVTPD2PS alias removed (two constructors for one instruction)", TSV,
+         "@alias\tvcvtpd2psm\tvcvtpkm .pd2ps\tcvtpkAll_pd2ps\n", "", 1, "anchor mk_cvt_anchors:x_cvtpd2ps_m"),
+        ("an alias naming no lemma", TSV, "\tcvtpkAll_pd2ps\n", "\tcvtpkAll_pd2ps_nope\n", 1, "is no theorem"),
+    ]
     results = [drive(*a) for a in arms]
+    # Two arms on functions, not files. ⛔ opcode_key at the PINSRW/PEXTRW opcodes (0F C4 / 0F C5), which a reader that
+    # takes any C4/C5 before the ModRM as VEX mis-keys (D467); and an anchor generator that cannot be read REFUSES.
+    for label, got, want in (("opcode_key: 66 0F C4 is PINSRW, not VEX", opcode_key([0x66, 0x0F, 0xC4, 0x03, 0x05]),
+                              "66 0f c4"),
+                             ("opcode_key: 66 0F C5 is PEXTRW, not VEX", opcode_key([0x66, 0x0F, 0xC5, 0xC1, 0x05]),
+                              "66 0f c5")):
+        ok = got == want
+        print(f"  {'ok ' if ok else '⛔ '} arm {label}: {got!r}" + ("" if ok else f" (wanted {want!r})"))
+        results.append(ok)
+    global ANCHOR_SOURCES
+    saved = ANCHOR_SOURCES
+    ANCHOR_SOURCES = saved + (("mk_no_such_anchors", ("OPS",), 0, 1, lambda G, o: None),)
+    try:
+        anchors(root, constructors(real[SYNTAX]))
+        ok, text = False, "no refusal"
+    except Refused as e:
+        ok, text = "mk_no_such_anchors" in str(e), str(e)
+    finally:
+        ANCHOR_SOURCES = saved
+    print(f"  {'ok ' if ok else '⛔ '} arm an anchor generator that cannot be read REFUSES" + ("" if ok else f": {text[:200]}"))
+    results.append(ok)
     n = sum(results)
     verdict = "OK" if all(results) else "FAIL"
-    print(f"check_align_probe_theorems --selftest: {verdict} ({n} of {len(arms)} arms, the control first)")
+    print(f"check_align_probe_theorems --selftest: {verdict} ({n} of {len(results)} arms, the control first)")
     return 0 if all(results) else 1
 
 

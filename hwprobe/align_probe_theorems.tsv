@@ -4,8 +4,8 @@
 # left out, because every alignment theorem quantifies over them. A VEX form is written `vex.<VexOp constructor>`.
 # ⛔ THIS COLUMN IS DECLARED: x86lean has no decoder (TRUSTBASE.md, "Decode trust"), so "these bytes are this
 # constructor" is trusted. scripts/check_align_probe_theorems.py checks it against every differential vector whose
-# encoding has the row's opcode bytes (the vectors' bytes are clang's, check_encodings.py), and prints which rows had
-# no such vector. Everything else the check reports (the theorem, its literals, its side conditions, the address
+# encoding has the row's opcode bytes (the vectors' bytes are clang's, check_encodings.py) and, since D467, every
+# silicon anchor whose generator pairs those bytes with the model's AST; it prints which rows had neither. Everything else the check reports (the theorem, its literals, its side conditions, the address
 # predicate at RBX + the displacement) it derives from the Lean source and from align_probe.c.
 addps	vparithm .add false
 addpd	vparithm .add true
@@ -42,3 +42,7 @@ vmovapd_yl	vex.vexload256 .apd
 vmovdqu_yl	vex.vexload256 .dqu
 vmovups_xs	vex.vexstore .ups
 vpaddb_x	vex.vexbinm .addb
+# ⭐ D467: an ALIAS is two constructors the model gives the SAME instruction. CVTPD2PS's memory form is `vcvtpd2psm` in
+# the differential vectors (D294) and `vcvtpkm .pd2ps` in D436's silicon anchors; D436 made `.pd2ps` the landed
+# function (`cvtpkAll_pd2ps`, rfl on the lane function), and the two step arms apply the same alignment rule and writes.
+@alias	vcvtpd2psm	vcvtpkm .pd2ps	cvtpkAll_pd2ps

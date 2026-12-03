@@ -34092,3 +34092,28 @@ summary line, every one `disagreements 0`:
 - So all 29 matches the gate reads from text, the kernel accepts. The generator and both files are kept in the seat's
   own record (the audited bytes, by the hashes above) for row 171, which would commit this as a generated block with a
   `--check`.
+
+## D467 — Row 173: the declared classes checked against the silicon anchors; one instruction, two constructors
+- **Why.** D463 declared each set AS row's AST class and checked it against differential vectors. 11 rows had none:
+  sqrtps, cvtdq2ps, cvttpd2dq, pabsb, movntdqa, cvtps2pd, pshufb, palignr and the three SHA rows. Ten of those forms
+  are pinned to a processor by a generated anchor module, and its generator pairs the probe's declared bytes with the
+  model's AST through its own `instr()`, from its rows module's static OPS table.
+- **What.** `check_align_probe_theorems.py` reads five generators (cvt, sha, shuf, vexsili, vexsilj), one line each in
+  `ANCHOR_SOURCES`. It checks every row against every memory-form anchor with the row's opcode bytes, as it checks
+  vectors. A generator it cannot import or call REFUSES (rc 2). Result: **34 of 35 classes checked against a vector or
+  an anchor**; only sqrtps (`vsqrtpsm`, unclaimed by D441) stays declared.
+- **A FINDING, from the new arm: CVTPD2PS's memory form has two constructors.** The differential vector
+  (`cvtpd2ps_mN10_x1`, D294) is `.vcvtpd2psm`; D436's anchor (`x_cvtpd2ps_m`) is `.vcvtpkm .pd2ps`. D436 made the kind
+  the landed function: `cvtpkAll_pd2ps : cvtpkAll .pd2ps rc b = vcvtpd2psAll rc b := rfl`. The two `step` arms apply
+  the same alignment rule and the same writes, read side by side, not proven at the `step` level. So the instruction is
+  validated through two model nodes, x86isa on one and the processor on the other. The TSV declares the pair as an
+  `@alias` naming the lemma. The gate checks the lemma exists, accepts the pair, and prints the alias on the row. A
+  `step`-level lemma for the pair is owed with row 171's Lean.
+- **A defect of mine in D463, found the same way.** `opcode_key` read ANY C4/C5 byte before the ModRM as a VEX prefix,
+  but `0F C4` is PINSRW and `0F C5` PEXTRW. An anchor's `66 0f c4 …` raised IndexError, and a vector's would have been
+  mis-keyed silently. It is harmless for today's rows (none has those opcodes) and wrong. It now reads a VEX prefix
+  only where `modrm_at` does, after the legacy prefixes and a REX.
+- **Red first.** New arms: the anchor arm alone (pabsb re-declared `.w`), the alias removed, an alias naming no lemma,
+  the two opcode keys, and an unreadable generator refused. Selftest 21 of 21, control first. Five code mutants each
+  red it on their own arm: no anchor arm, no lemma check, the old opcode_key, the refusal swallowed, an alias accepting
+  any pair.
