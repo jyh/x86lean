@@ -33128,3 +33128,65 @@ the census class: half a day. **About two and a half days**, half a day over D44
   (40 minutes of wall time by `date`, boot 21:16 to this note 21:56 PST, the builds on jaoquin), inside §5's half day. **D449 is COMPLETE**: the tier is stated
   (§2), proved for every normal source (§7, §8), refereed on three processors (§10, §11), tied to its referee (§12), in
   the model, and counted on its own line (§13).
+
+## D450 — STATUS-paris row 150: AVX-512, the next scope, PRICED READ-ONLY. Part 1: the demand split by what each instruction needs, measured through the census's own pipeline. Commissioning it is the Captain's word.
+
+### 1. WHY NOW
+At `9f4b341` the re-rank reads 64,642 = 1,550 + 63,092. The 1,550 is class (1), forms whose answer is the kernel's, a
+clock, entropy or the configuration, which stay unmodelled by their own definition (D447 §2). It is also class (2), FMA4
+and XOP, measured absent on every processor the referees run (D440). So no representable form is left uncredited, and
+the next demand is the out-of-scope bucket: AVX-512 47,399 and x87 15,693 (row 77's figures, unchanged).
+
+### 2. THE DEMAND (`docs/DEMAND-CENSUS.md.json`, the nine userland columns, the re-rank's population)
+- **47,399 instructions over 341 mnemonics.** By column: dav1d 36,320 · glibc 8,399 · x264 2,326 · ffmpeg 236 · coreutils 93 ·
+  vpx 25.
+- **The head:** vmovdqa32 6,231 · vmovups 1,898 · vpaddw 1,888 · vpmulhrsw 1,861 · vpdpwssd 1,589 · vpbroadcastd 1,559 ·
+  vpaddd 1,332 · vpsrad 902 · vpmulld 873 · vmovdqu64 828.
+- **Concentration:** the top 10 mnemonics are 40.0%, the top 40 are 72.2%, and the top 80 are 87.6%.
+
+### 3. THE SPLIT BY NEED (measured; the scan is kept on the seat's shelf, off this repo)
+- **The instrument:** `demand_census.isa_bucket` wrapped, so every instruction the census itself files as AVX-512 records
+  its operand features. The census's own objdump, EVEX detection (D388) and bucket rule are used unchanged.
+- **The control:** the scan reproduces **47,399** exactly, through the census's `census()` over the same files.
+
+| needs | instructions | share |
+|---|---:|---:|
+| the 512-bit or 16-31 register file only (zmm and/or xmm/ymm/zmm16-31; no mask, broadcast or embedded rounding) | 40,889 | 86.3% |
+| an opmask (`%k`), in any combination | 4,826 | 10.2% |
+| embedded rounding or SAE (`{rn-sae}`, `{sae}`), unmasked | 868 | 1.8% |
+| a broadcast (`{1toN}`), unmasked | 679 | 1.4% |
+| nothing new: EVEX at xmm/ymm 0-15, of a mnemonic with a model row | 22 | 0.05% |
+| no new state, but no model row (vmovdqa32/64, vinserti32x4, vpermb, …) | 115 | 0.2% |
+
+- **REFUTED: the hypothesis that a large part of the bucket is an EVEX re-encoding of forms the model already has.**
+  Without any new state, at most 137 (0.3%) could be credited.
+- **The first wave by need:** the register file alone serves 40,889. Its head is the same moves and lane-wise integer
+  operations the model has at VEX.256 (vmovdqa32, vpaddw, vpmulhrsw, vpbroadcastd, vpaddd at zmm), plus VNNI `vpdpwssd`,
+  which is new semantics.
+
+### 4. THE STATE, PRICED BY DESIGN (not yet measured)
+- **zmm0-31**, 32 × 512 bits. `Xmms` holds 16 × (128 + 128) today. New are bits 511:256 of registers 0-15 and all of
+  registers 16-31. **k0-7**, 8 × 64 bits, is needed for the opmask 4,826.
+- ⚠️ **It is NOT an unread field, as MMX's was (D400).** Every VEX write zeroes bits MAXVL−1:128 (VEX.128) or MAXVL−1:256
+  (VEX.256). So `Xmms.setVex128` and `setVex256` each gain a write to the new field, and every theorem that reads through
+  them pays for it.
+- **MAXVL is a DECLARED environment.** Today the model's VEX claims are true for MAXVL = 256, an AVX2 machine. With the
+  field, MAXVL = 512 becomes a declaration, as D448 declared shadow stacks off.
+- **The differential:** x86isa carries zmm state but implements 0 of its 1,375 EVEX entries (row 77). So the comparator
+  gains a channel and the forms gain no referee there.
+
+### 5. THE REFEREE: SILICON ONLY, AND BOTH VENDORS LOOK REACHABLE (by public part specification, NOT yet read)
+- **AVX-512F by specification:** the Intel Xeon 6975P-C and Xeon Platinum 8573C, and the AMD EPYC 9V74 (Zen 4) and
+  9V45 (Zen 5), all of which earlier sets drew.
+- **Without it:** the AMD EPYC 7763 (Zen 3) and the Intel i7-8700B.
+- ⚠️ **A specification is not a reading.** The next measurement is two cells in set AG's probe: CPUID 07H.0:EBX[16]
+  (AVX512F) and XCR0[7:5] (the OS has enabled the opmask and ZMM state). A part that has the feature with the state off
+  refuses, as the i7-8700B refused VPCLMULQDQ ymm by CPUID (D446).
+
+### 6. PART 2, MEASURED BEFORE ANY REC
+- (a) The field's Δku per module by D400's method on jaoquin: the field and the two VEX writes against the same tree
+  without them.
+- (b) The CPUID and XCR0 cells on runner draws, with a part named for each vendor.
+- (c) The price per wave: the register-file wave by demand; then opmasks; then broadcast and rounding.
+- Then a REC to the helm. ⛔ **Building any of it is the Captain's word** (row 77: a new scope for O4). x87 (row 151) is
+  priced after this one.
