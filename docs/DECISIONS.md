@@ -32732,3 +32732,15 @@ non-executable function CREATE-UNDEF on argument list: (0)`. x86isa models RDRAN
 (`create-undef`, which has no executable body in this image), so the evaluation stops before the probe's `P2RESULT` line,
 and the control beside it executes. The third state was the instrument reporting an evaluation error as "no reading",
 which is the honest label; for the differential it is unexecutable, and `rdrand` stays class (1) as entropy.
+
+## D448 — STATUS-paris row 146: D447's CET pair on silicon, set AQ, a MEASUREMENT before any model; predictions sealed
+- **The probe** (`hwprobe/cet_ops.S`, `hwprobe/cet_probe.c`): RDSSPQ with RAX 0 and a pattern, INCSSPQ with RAX 1 and 0x55;
+  each row prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
+  processor's brand and CPUID.(07H,0):ECX[7] (CET_SS). No expectation is compared: rc 0 means every row was read. Under
+  Rosetta 2 (NOT silicon): RDSSPQ NO FAULT with RAX unchanged; INCSSPQ signal 4 (SIGILL) at its own address. The census
+  reads the two forms (probe forms 2,109 → 2,111, its stamp regenerated in this commit).
+- **Predictions:** (1) RDSSPQ is a NOP with RAX unchanged on EVERY processor drawn (the hint-NOP space where shadow stacks
+  are off; the runners' processes are not started with them). (2) INCSSPQ raises #UD (SIGILL at its own address) on every
+  processor with CET_SS = 1 (CR4.CET or SH_STK_EN is 0 for this process). (3) On a processor with CET_SS = 0 (the i7-8700B)
+  the outcome is READ: a NOP there and #UD elsewhere would make INCSSPQ processor-dependent, hence class (1), and only
+  RDSSPQ would be modelled.

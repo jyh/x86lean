@@ -2164,6 +2164,20 @@ jobs:
           echo "hlt probe rc=$rc (want 0)"
           test "$rc" = 0
 
+      # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
+      # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
+      # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.
+      - name: CET pair at CPL 3 (set AQ), a measurement
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o cet_probe cet_probe.c cet_ops.S
+          set +e
+          ./cet_probe > cet.out; rc=$?
+          set -e
+          cat cet.out
+          echo "cet probe rc=$rc (want 0)"
+          test "$rc" = 0
+
       # ⭐ D433 step (c), SET AE: MOVMSKPS/MOVMSKPD and their VEX forms. x86isa STALLS on all six and reads the operands the
       # other way round (D432 §1), so this job is their only referee. YMM0 and RCX carry distinct values, so x86isa's
       # reversed reading (source YMM0, destination RCX) would be a different row. The plant flips one row's expected RAX
