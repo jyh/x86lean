@@ -26814,3 +26814,24 @@ success, from 10-30) with every CI `pull_request` run (523):
   - It now reads only non-comment lines and counts its skips.
   - The census line reads "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above" (`reach_table.py
     --selftest-static`, which line 142 runs), and the four parts sum, checked in a stub run.
+
+## D468 — Row 174: the four latent notes on #230 and #231, one follow-up (0 instances on today's ci.yml)
+- **(a) A PARTIAL line is declared** (paper's LOW on #231, kent's NOTE 2). UNCOVERED fired only for a line that yielded
+  no command. Now a line whose `--self-test`/`--selftest`/`scripts/*.sh` tokens outnumber the commands taken is
+  printed as `UNCOVERED (partial)`. Plants in a copy of ci.yml: `plant_a --selftest; plant_b --set x --selftest-x`
+  (a flag with a value, a refused shape) and `plant_c --selftest; env Q=1 plant_d --selftest`. Each prints as partial;
+  under the old rule (a mutant) neither did.
+- **(b) "Ran above" has a boundary** (paper's NOTE). The test moved into the parser: this script's own non-comment text
+  before `ci_more=`, matched with a non-[\w-] character (or the end) after the hit. A planted `reach_table.py
+  --selftest` (a prefix of line 142's `--selftest-static`) is now read as its own command. With the boundary removed (a
+  mutant) it was marked ABOVE. The unused `self_text` assignment is gone.
+- **(c) `--self-test` counts, and the binary subcommands are declared** (kent's NOTE 1). A command may spell the flag
+  `--self-test` (a plant is taken; a mutant without it is not). The build job's two built-tree binary subcommands
+  (`x86lean-diff selftest-shards 20`, `compare-index-selftest`) need a build and lake and are outside a script reader:
+  they print as a count ("2 build-job line(s) run a built-tree binary's selftest subcommand"), never run.
+- **(d) check 10's `github.ref` is word-bounded** (kent's NOTE 2 on #230). `ci-run-${{ github.ref_name }}` now reds only
+  as a group that cancels nothing, and its text does not name the base branch (two plant arms). D370's own group still
+  reds on "base branch".
+- On master's ci.yml: 76 read, 1 ran above (`reach_table.py --selftest-static`, exact), 0 uncovered, 2 outside. The
+  stubbed block reads "76 command(s) read, 72 run here, 3 skipped by name, 1 ran above" and the parts sum.
+  `check_ci_shards --selftest` rc 0, CLEAN.

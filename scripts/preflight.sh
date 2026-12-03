@@ -187,6 +187,19 @@ printf "  ci.yml --check census: %s command(s) read, %s run here, the rest ran a
 #   no command runs twice.
 ci_more=$(python3 - <<'PYEOF'
 import re
+# (D468 b) THIS script's own commands above `ci_more=`, comment lines excluded: a ci.yml command found there is
+# marked ABOVE and not run twice. The match needs a non-[\w-] character (or the end) after it, so
+# `x.py --selftest` is not taken as run by a line running `x.py --selftest-static` (paper's NOTE on #231).
+own = []
+for ln in open("scripts/preflight.sh", encoding="utf-8"):
+    if ln.startswith("ci_more="):
+        break
+    if not ln.lstrip().startswith("#"):
+        own.append(ln)
+own = "".join(own)
+def above(c):
+    t = c[len("python3 "):] if c.startswith("python3 ") else c
+    return re.search(re.escape(t) + r"(?![\w-])", own) is not None
 seen, in_build = [], False
 for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     j = re.match(r"^  ([a-z][\w-]*):\s*$", line)     # a job key, two spaces in under `jobs:`
@@ -203,25 +216,34 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     # and ends at end of line or a shell operator; its own redirect is dropped (this script discards output anyway).
     m = re.match(r"\s*(?:-\s*)?(?:run:\s*)?(\./scripts/[\w.-]+\.sh)\s*$", line)
     cmds = [m.group(1)] if m else re.findall(
-        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--selftest[\w-]*(?:\s+--[\w-]+)*)"
+        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--self-?test[\w-]*(?:\s+--[\w-]+)*)"
         r"(?=\s*(?:$|[;&|>]))", line)
     for c in cmds:
+        c = ("ABOVE " + c) if above(c) else c
         if c not in seen:
             seen.append(c)
     # DECLARED UNCOVERED: a build-job command line naming a selftest or a .sh probe that no shape above took is
     # printed as a number with its text, so the next new shape is visible instead of silent.
-    if not cmds and ("--selftest" in line or re.search(r"scripts/[\w.-]+\.sh", line)):
-        seen.append("UNCOVERED " + line.strip())
+    # (D468 a) PARTIAL: a line whose selftest/probe tokens outnumber the commands taken from it is declared too, so a
+    # second command in a shape the regex refuses is not silent (paper's LOW, kent's NOTE 2 on #231). (c) `--self-test`
+    # counts as a selftest token.
+    toks = len(re.findall(r"--self-?test|scripts/[\w.-]+\.sh", line))
+    if toks > len(cmds):
+        seen.append(("UNCOVERED " if not cmds else "UNCOVERED (partial) ") + line.strip())
+    # (D468 c) a built-tree BINARY's selftest subcommand (`lake env .lake/build/bin/x86lean-diff selftest-shards 20`)
+    # needs a build and lake, so it is outside a script reader: declared, never run (kent's NOTE 1 on #231).
+    if re.search(r"x86lean-diff\s+\S*selftest", line):
+        seen.append("OUTSIDE " + line.strip())
 print("\n".join(seen))
 PYEOF
 )
 ci_uncov=$(printf "%s\n" "$ci_more" | grep '^UNCOVERED ' || true)
-ci_more=$(printf "%s\n" "$ci_more" | grep -v '^UNCOVERED ' || true)
-n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--selftest' || true)
+ci_outside=$(printf "%s\n" "$ci_more" | grep '^OUTSIDE ' || true)
+ci_more=$(printf "%s\n" "$ci_more" | grep -v -e '^UNCOVERED ' -e '^OUTSIDE ' || true)
+n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test' || true)
 if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 commands read (the parse found nothing)\n"; rc=1; fi
-# This script's OWN commands above, comments excluded (kent's NOTE 1: a comment quoting a command exactly would
-# otherwise skip it silently).
-self_text=$(sed -n '1,/^ci_more=/p' "$0" | grep -v '^[[:space:]]*#')
+# "Ran above" is decided in the parser (an ABOVE line): this script's own non-comment text before `ci_more=`, with a
+# boundary after the hit (D468 b).
 # Two prerequisites CI provides before these lines and a checkout may lack (measured 2026-12-03 in a fresh worktree:
 # 9 of 69 FAILED for exactly these, none for a code red). They are not skipped: in a built checkout they run, and here
 # their FAIL arrives with the reason beside it, as the --check reader's binary warning does above.
@@ -238,7 +260,7 @@ while IFS= read -r cmd; do
       printf "  SKIP %s   (from ci.yml: fetches K's tree over the network)\n" "$cmd"
       n_more_skip=$((n_more_skip+1)); continue ;;
   esac
-  if printf "%s" "$self_text" | grep -qF -- "${cmd#python3 }"; then n_more_above=$((n_more_above+1)); continue; fi
+  case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); continue ;; esac
   case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); continue ;; esac
   ran_cmds="$ran_cmds|$cmd|"
   n_more_ran=$((n_more_ran+1))
@@ -250,6 +272,10 @@ n_uncov=$(printf "%s\n" "$ci_uncov" | grep -c '^UNCOVERED ' || true)
 if [ "$n_uncov" -gt 0 ]; then
   printf "  ⚠️  %s build-job line(s) name a selftest or a .sh probe in a shape this reader does not take (CI runs them):\n" "$n_uncov"
   printf "%s\n" "$ci_uncov" | sed 's/^UNCOVERED /       /'
+fi
+n_out=$(printf "%s\n" "$ci_outside" | grep -c '^OUTSIDE ' || true)
+if [ "$n_out" -gt 0 ]; then
+  printf "  ·    %s build-job line(s) run a built-tree binary's selftest subcommand: outside a script reader, CI runs them\n" "$n_out"
 fi
 # ⛔ ADDED 2026-09-12 (D215): the drift gate's selftest reads the REAL window, so a new
 #   top-level directory with no exemption rule reds CI's kernel-delta job. It was not on

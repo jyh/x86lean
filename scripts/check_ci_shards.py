@@ -207,7 +207,7 @@ def check_close_group(ci_text, close_text):
                    f"cancels a pull request's CI on every open or push")
     c = d.get("concurrency") if isinstance(d.get("concurrency"), dict) else {}
     cg = str(c.get("group", ""))
-    if "github.ref" in cg.replace(" ", ""):
+    if re.search(r"github\.ref(?![\w])", cg):   # D468 (d): word-bounded, so `github.ref_name` is not this finding
         out.append(f"⛔⛔ the close workflow's group {cg!r} is keyed on github.ref, which on a MERGED pull request's "
                    f"closed event is the base branch (refs/heads/master), so it cancels nothing when a PR merges "
                    f"(D465); key it {want!r}")
@@ -323,6 +323,11 @@ def _skip_seam_selftest():
         cd = copy.deepcopy(cbase); cd["concurrency"]["group"] = "ci-run-${{ github.ref }}"
         arm("⛔ PLANT 10: D370's group (github.ref: the base branch on a MERGED close) is caught and named",
             base_text, True, "base branch", check=c10(base_text, dump(cd)))
+        cd = copy.deepcopy(cbase); cd["concurrency"]["group"] = "ci-run-${{ github.ref_name }}"
+        arm("PLANT 10: github.ref_name is not the github.ref finding (D468 d), only a group that cancels nothing",
+            base_text, True, "cancel nothing", check=c10(base_text, dump(cd)))
+        arm("PLANT 10: …and its text does NOT name the base branch", base_text, False,
+            check=lambda _t: [f for f in c10(base_text, dump(cd))(None) if "base branch" in f])
         cd = copy.deepcopy(cbase); cd["concurrency"]["group"] = "ci-run-${{ github.head_ref }}"
         arm("PLANT 10: a group keyed on head_ref (not ci.yml's ref) is caught", base_text, True,
             "cancel nothing", check=c10(base_text, dump(cd)))
