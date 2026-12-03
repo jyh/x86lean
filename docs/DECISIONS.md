@@ -33997,3 +33997,39 @@ units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas
 - **NOTES taken:** "at the address of the instruction itself" (not the operand's: a #GP's si_addr is 0, D461); "6 memory
   forms that carry no such rule" (the six RUN rows), with a CLAIMS row, `alignment_run_rows`, derived like the 26.
 - The cure is in my words; the senses are kent's. Gate run after the last write: see the commit.
+
+## D463 — Row 170: each FAULT row of set AS is matched to the theorem that states its fault, by a gate
+Kent's NOTE 2 on D462's unit 3 (bus 07:03): "whose fault a theorem states" rested on a mapping from the 26 FAULT rows
+of `hwprobe/align_probe.c` to the `*_unaligned_faults` statements made by name. `scripts/check_align_probe_theorems.py`
+now makes it per row, in CI's build job and in preflight, Python only (no Lean changed, so no new metered unit).
+- **The class of each row is DECLARED** in `hwprobe/align_probe_theorems.tsv` (constructor + the kind arguments), one line
+  per ROWS entry, because x86lean has no decoder (TRUSTBASE.md). It is CHECKED against every differential vector whose
+  encoding has the row's opcode bytes (registers masked: REX keeps W, VEX keeps map, W, L and pp) and a memory operand:
+  24 of 35 rows have such a vector and agree; 11 are declared only (sqrtps, cvtdq2ps, cvttpd2dq, pabsb, movntdqa,
+  cvtps2pd, pshufb, palignr and the three SHA rows), and the report says so per row.
+- **Everything else is DERIVED.** FAULT vs RUN from the row macros' own field lists (a twin = FAULT; `measure` = the SHA
+  vendor split, a FAULT under the model's Intel rule). The theorems are found by name pattern in `X86/` and `Tests/` (20).
+  A theorem covers a row when its subject's constructor equals the row's, each literal in a kind position equals the
+  row's argument, each side condition holds for the row (`k.aligned`, `k.widens`, `vshiftEncodable op w` evaluated by
+  their defining equations in the Lean source, first match; `ea.lock = false` as the absence of F0 in the row's bytes),
+  and its alignment predicate (`aligned16` / `alignedVex w`, masks read from `X86/Semantics.lean`) is false at
+  RBX + disp and true at the aligned twin's RBX + disp′, with RBX ≡ 16 mod 64 read from the probe (`_Alignas(64) buf`,
+  `buf + 16`) and the twin pairs (0x08→0x10, 0x20→0x30) from the probe's own byte check.
+- **Result:** 26 FAULT rows → 19 theorems (21 legacy rows → 15, 5 VEX rows → 4, as kent counted by name), the 3 SHA
+  rows → `vsham_unaligned_faults`; the 6 RUN rows under none, each with the reason the near theorem does not reach it
+  (movdqu, vmovdqu ymm, vmovups: `k.aligned = false`; cvtps2pd: `k.widens = true`; cmpss: the scalar flag; VEX vpaddb:
+  no alignment statement for `vexbinm`). Every one of the 20 statements is reached by a row.
+- **Red first, both ways.** The selftest drives 13 mutants of the inputs through the real path, each required to red
+  (or refuse) with its own reason's text, the control first: 14 of 14. Six mutants of the gate's own code were run
+  against the selftest (cover everything, no address check, no vector check, no twin check, no literal check, no side
+  condition): all six red it. The first run of those, the no-address-check mutant SURVIVED: the RBX arm's needle named
+  only the row, and `buf + 0` also reds the twin check (the VEX.256 twins at 0x30 fall off the 32-byte rule), so the arm
+  was green for the wrong reason. Its needle is now the address finding's own text, and the mutant reds it.
+- **Refusals, not guesses.** A side condition of a shape the gate cannot read refused the first run (rc 2, naming
+  `vshiftEncodable op w = true`); it is now read. An empty ROWS, a kind function it cannot find, or a conclusion not of
+  the form `(step ⟨…, len⟩ s).stopped = true` refuse with rc 2.
+- **Limits, printed with every verdict:** the theorem match is this gate's reading of the statements' text (the kernel
+  proves each statement; it applies none of them to these rows); the 11 declared classes are trusted; `Ea.addr` of
+  {base RBX, disp d} is read as RBX + d; `Live s` is assumed.
+- The paper's sentence is not changed here (its hash would move and its read with it): citing this gate there is
+  batched with kent's NOTE 1 (row 169), the count of processors per vendor, as one prose change and one read.

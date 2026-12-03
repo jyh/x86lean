@@ -574,6 +574,15 @@ jobs:
           python3 scripts/check_mmx_format.py --selftest
           python3 scripts/check_mmx_format.py
 
+      # ⭐ ROW 170 (D463). Set AS's FAULT rows are forms "whose fault a theorem states": each row's AST class
+      # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
+      # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
+      # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+        run: |
+          python3 scripts/check_align_probe_theorems.py --selftest
+          python3 scripts/check_align_probe_theorems.py
+
       # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
       # checks the model against it and the hwprobe job checks the rows against a processor.
