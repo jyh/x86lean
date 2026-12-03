@@ -33266,6 +33266,19 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     `error` (my card: a parser is correct only where its producer is).
   (ii) also serves every future jaoquin K-measurement.
 - **Left in D450:** 2(a)'s reading; (c) the price per wave from §3's split; the REC. Building is the Captain's word.
+- **DIAGNOSED at the source, 22:5x (read, not driven):** `saltbuild.sh`'s audit arm (desk AHM) runs `lake build <the
+  file's header imports>` BEFORE `lake env lean`. Lake's build output goes to the same stdout that `lean_route` captures
+  for `read_messages`: its `⚠ [n/N] Replayed …` lines and each replayed warning's text, which is free text. `lean_route`
+  strips only the wrapper's own lines (its grammar).
+  - **So the refusal is not jaoquin's.** It is any box running the wrapper on a tree whose modules carry a warning. The
+    stack carries one (X86/Value.lean:266, an unused simp argument).
+  - **CI's ku-delta job runs bare `lake`, so it is unaffected.**
+  - ⚠️ **Row 149's K1 on katmai runs this same reader through the same wrapper**, so expect the same refusal there.
+  - **The fix to choose, red first with a plant:**
+    - (a) the wrapper sends the prebuild's stdout to stderr. It is fleet-wide, so the owner's word is needed.
+    - (b) `lean_route` or `read_messages` drop the non-JSON lines BEFORE lean's first JSON line, only on a run whose
+      prebuild exited 0. A plant must show that a lean `error` is never among the dropped lines.
+    - (c) the tree's warnings are removed. That is cheap, but it does not hold: the next warning breaks it again.
 
 ### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
 - **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census
