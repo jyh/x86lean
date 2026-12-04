@@ -609,3 +609,87 @@ Tests.AnchorsMmxSilB 3855 @on katmai
 # D408, runner, 2026-11-28: the line PR #217's kernel-delta job PRINTED on refusing its NEW unit (run 46172571630, job
 # 141064051431, head f8ab0cd: Tests.AnchorsMmxSilB head 2230.0 ms on runnervm3lb7s, max(x 3, 50)), copied, not retyped.
 Tests.AnchorsMmxSilB 6690 @on runner-pool
+# D473 (the stack's landing, STATUS row 149): the 39 NEW units' katmai ceilings, the lines
+# kernel_delta printed on refusing them at K1 (5af7cc4 → 22db313, katmai, --repeats 6, 2026-12-04), copied by
+# script (paris-d473-register.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsAesY 1284 @on katmai
+Tests.AnchorsBound 3750 @on katmai
+Tests.AnchorsCmp 117450 @on katmai
+Tests.AnchorsCvt 19230 @on katmai
+Tests.AnchorsFma 87750 @on katmai
+Tests.AnchorsGather 9180 @on katmai
+Tests.AnchorsMmxMov 129 @on katmai
+Tests.AnchorsMmxSilC 1017 @on katmai
+Tests.AnchorsMmxSilD 1212 @on katmai
+Tests.AnchorsMmxSilE 2302 @on katmai
+Tests.AnchorsMmxSilF 572 @on katmai
+Tests.AnchorsMovmsk 1094 @on katmai
+Tests.AnchorsMxcsr 13320 @on katmai
+Tests.AnchorsPcmp 12240 @on katmai
+Tests.AnchorsResFp 5745 @on katmai
+Tests.AnchorsResid 10425 @on katmai
+Tests.AnchorsShufN 4740 @on katmai
+Tests.AnchorsSimdD 19815 @on katmai
+Tests.AnchorsSimdE 10410 @on katmai
+Tests.AnchorsSimdF 3360 @on katmai
+Tests.AnchorsTail 13560 @on katmai
+Tests.AnchorsVexFp 9675 @on katmai
+Tests.AnchorsVexSilAA 808 @on katmai
+Tests.AnchorsVexSilAB 1632 @on katmai
+Tests.AnchorsVexSilAC 2558 @on katmai
+Tests.AnchorsVexSilN 36000 @on katmai
+Tests.AnchorsVexSilO 9285 @on katmai
+Tests.AnchorsVexSilP 7005 @on katmai
+Tests.AnchorsVexSilQ 13500 @on katmai
+Tests.AnchorsVexSilR 6045 @on katmai
+Tests.AnchorsVexSilS 12150 @on katmai
+Tests.AnchorsVexSilT 19110 @on katmai
+Tests.AnchorsVexSilU 3960 @on katmai
+Tests.AnchorsVexSilV 3090 @on katmai
+Tests.AnchorsVexSilW 1209 @on katmai
+Tests.AnchorsVexSilX 2570 @on katmai
+Tests.AnchorsVexSilY 3300 @on katmai
+Tests.AnchorsVexSilZ 4095 @on katmai
+X86.Bound 6030 @on katmai
+# D473, runner: the lines the landing's own kernel-delta job PRINTED on refusing the same 39
+# NEW units (run 47129355822, job 144334538819, head 19b1606 on ip-10-0-139-0; its Lean inputs equal K1's head), copied by script, not retyped.
+# In D396's pool form.
+Tests.AnchorsAesY 1828 @on runner-pool
+Tests.AnchorsBound 5715 @on runner-pool
+Tests.AnchorsCmp 184650 @on runner-pool
+Tests.AnchorsCvt 29055 @on runner-pool
+Tests.AnchorsFma 133500 @on runner-pool
+Tests.AnchorsGather 14055 @on runner-pool
+Tests.AnchorsMmxMov 192 @on runner-pool
+Tests.AnchorsMmxSilC 1512 @on runner-pool
+Tests.AnchorsMmxSilD 1791 @on runner-pool
+Tests.AnchorsMmxSilE 3375 @on runner-pool
+Tests.AnchorsMmxSilF 828 @on runner-pool
+Tests.AnchorsMovmsk 1548 @on runner-pool
+Tests.AnchorsMxcsr 20775 @on runner-pool
+Tests.AnchorsPcmp 19515 @on runner-pool
+Tests.AnchorsResFp 8895 @on runner-pool
+Tests.AnchorsResid 16785 @on runner-pool
+Tests.AnchorsShufN 6540 @on runner-pool
+Tests.AnchorsSimdD 30000 @on runner-pool
+Tests.AnchorsSimdE 16635 @on runner-pool
+Tests.AnchorsSimdF 5115 @on runner-pool
+Tests.AnchorsTail 20670 @on runner-pool
+Tests.AnchorsVexFp 14580 @on runner-pool
+Tests.AnchorsVexSilAA 1221 @on runner-pool
+Tests.AnchorsVexSilAB 2644 @on runner-pool
+Tests.AnchorsVexSilAC 3870 @on runner-pool
+Tests.AnchorsVexSilN 56700 @on runner-pool
+Tests.AnchorsVexSilO 13890 @on runner-pool
+Tests.AnchorsVexSilP 11250 @on runner-pool
+Tests.AnchorsVexSilQ 20700 @on runner-pool
+Tests.AnchorsVexSilR 9825 @on runner-pool
+Tests.AnchorsVexSilS 20310 @on runner-pool
+Tests.AnchorsVexSilT 31200 @on runner-pool
+Tests.AnchorsVexSilU 6405 @on runner-pool
+Tests.AnchorsVexSilV 4590 @on runner-pool
+Tests.AnchorsVexSilW 1947 @on runner-pool
+Tests.AnchorsVexSilX 3945 @on runner-pool
+Tests.AnchorsVexSilY 5145 @on runner-pool
+Tests.AnchorsVexSilZ 6120 @on runner-pool
+X86.Bound 8220 @on runner-pool
