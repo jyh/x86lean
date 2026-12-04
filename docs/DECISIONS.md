@@ -34168,6 +34168,8 @@ The bank predicted "ku-delta only, the K1 class". Read at the forge by job and f
   Run conclusion: 24 success, 3 failure, 1 cancelled.
 - So K1 owes, in one act on katmai: the ku allowances (49 findings), the 39 new units' ms ceilings and budgets, and
   the 13 over-budget units re-registered. The landing's PR runs after it.
+  ⛔ *Corrected in D473: a NEW unit has no budget line to write (it falls to `@default`), and nothing registers an
+  OVER unit; the 13 are the growth of a 33-batch window, checked against its summed allowance there.*
 
 ## D465 — Row 33: the close workflow cancelled nothing when a PR merged; its group is now keyed by the PR number
 D370 left one read owed: "a MERGED pull request's `closed` event was not driven; it is read back at the first merge
@@ -34322,3 +34324,64 @@ success, from 10-30) with every CI `pull_request` run (523):
 - NOT fixed here: the 41 commit messages. Rewording them rewrites 270 public commits and every sha this log cites, and
   the standing default is to rewrite no public history; that choice is asked for a ruling. A message arm ported to this
   repository reads them in this branch's range.
+
+## D473 — The landing's K1: 39 NEW units registered from the lines the tools printed; the 13 over-budget units are the window's growth, not a registration
+- **K1** (katmai, `5af7cc4` → `22db313`, `--repeats 6`, both arms, 2026-12-04, kernel_delta 03:40:37 to 07:14:47 PST, pass-start load1 1.45-7.97; the 7.97 was
+  the first pass's start, right after the builds): **39 NEW units REFUSED as designed, 13 units OVER BUDGET, the
+  other 50 ok, none UNMEASURABLE.** The 13 are exactly the 13 the landing's runner run read OVER (47129355822). The ku
+  arm (ku_delta, to 09:04:04 PST): **49 findings, the same 49 as CI**: 39 NEW modules and 10 growth rows,
+  every growth count equal to the runner's (D452).
+  - Pass times: base 730-750 s, head 1,336-1,346 s, except each side's FIRST pass (base 852.6 s, head 1,588.8 s), a
+    cold start.
+  - Two outside windows, each disclosed by its owner and each with no Lean:
+    - evidence's 1 s of metadata-only work at 03:41:10-03:41:11 PST, inside pass 1 (base, 03:40:37-03:54:50);
+    - bench's staging at 04:19:24-04:30:42 PST, over the last 2 min of pass 2 and the first 9 min of pass 3.
+    Pass 3 read 1,344.8 s, inside the other head passes' 1,336-1,346; pass 2's 1,588.8 s is the cold first head pass,
+    whose excess predates the window. All passes are kept.
+  - Master moved to `34cb6ab` (#234) during K1. It changed no Lean input (`git diff --name-only 5af7cc4 34cb6ab --
+    '*.lean' lakefile.toml lake-manifest.json lean-toolchain` is empty), so K1 still reads the landing's Lean subject
+    against master's.
+- **Registered, copied by script, not retyped** (`paris-d473-register.py`, kept on the seat's shelf). The script
+  refuses unless K1's katmai ceilings, K1's @ku counts, the landing CI's runner ceilings and its @ku counts name the
+  same units once each, and unless every @ku count is equal on katmai and on the runner (D452). Driven red first: a
+  missing unit, a mismatched count and an empty log each refuse, and a second apply refuses as already registered.
+  - `scripts/kernel_ceilings.txt`: 39 `@on katmai` lines from K1, and 39 `@on runner-pool` lines from the landing's own
+    kernel-delta job (run 47129355822, job 144334538819, head `19b1606` on an AWS-half runner). `19b1606`'s Lean inputs
+    equal `22db313`'s.
+  - `scripts/ku_delta_budget.txt`: 39 `@ku` lines; every count equals the runner's.
+  - Read back, not assumed: K1's own readings and the F2 dispatch's merged runner readings, replayed through the
+    verdict with these files, refuse 0 NEW units (each reads `NEW ok (ceiling ...)`), and only the 13 OVER rows remain.
+    `ku_delta --check-registry` OK.
+- **F1: the 13 units OVER their budget are not registered, because nothing registers them.**
+  - D453 §10 said K1 owes "the 39 new units' ms ceilings and budgets, and the 13 over-budget units re-registered".
+    Both halves were wrong. A NEW unit falls to `@default` (its "budget" is not a line anyone writes).
+    `scripts/kernel_delta_budget.txt` is DERIVED from committed readings (ci.yml diffs it against its derivation). The
+    gate prints "DO NOT WIDEN THE BUDGET". `refusal_record` never touches an exit 1.
+  - The cause is structural. kernel-delta and ku-delta judge ONE batch against ONE per-unit allowance, and this landing
+    is 33 batches: the stack's decisions that changed a `.lean` file (D411-D459, counted by `git log --no-merges
+    5af7cc4..85176cb -- '*.lean'`).
+  - The repository's own rule for a k-batch window is kernel_drift's: the SUM of each batch's allowance against its
+    own base. Those bases were never measured, so `paris-d473-window.py` uses the flat spelling k × (the allowance at
+    the window's base). kernel_drift measured that spelling's bias on the 09-04 walk: the true sum is up to 1.185× it.
+    Each unit is reported against flat / 1.185 too, and one over that would be a finding to restructure.
+  - On the landing CI's runner numbers: 13 ms rows and 10 ku rows. The worst is 0.63 of the strict window allowance
+    (Tests.Vectors' ku, +3,653 against 207 per batch); Tests.Coverage's ms is 0.45 (+59,800 ms against 4,802.4).
+    On K1's katmai numbers: the same 13 ms rows; the worst is Tests.Coverage at 0.46 of the strict window allowance
+    (+39,750 ms against 3,132 per batch). The 10 ku rows equal the
+    runner's, so their shares are the CI figures above.
+  - Controls: k = 1 reds (20.9× the allowance); an empty log refuses.
+  - ⇒ The landing's PR run and master's merge-push run will read kernel-delta OVER and ku-delta FAILED on these units.
+    Neither is a required check. The next master push compares only its own step. Posted as F1 (bus @126,595,692, the
+    helm's word to reverse).
+- **The infra-name gate on the landing**, after #234 merged (`34cb6ab`):
+  - `acce6eb`: the landing's 40 commit messages that name the second build box enter
+    `infra_names_message_baseline.tsv`. That is 42 (sha, part) rows, 18 SUBJECT and 24 BODY, as predicted before the
+    run.
+  - `85176cb`: `--history` reds on the same commits' blobs, 37 (commit, file) pairs (36 DECISIONS.md, 1
+    lean_route.py), 62 occurrences, accepted the same way.
+  - Both are ruled residue (the helm, ledger 126: the fleet rewrites no public history; his to reverse). Every sha is
+    an ancestor of the pushed landing ref; a control, the unpushed merge, reads rc 1. All four Scrub arms then read OK.
+- **What is still owed before the merge:** K2 at the registered head against master `34cb6ab`, and its drift-ledger row
+  (`kernel_drift --record`). K1's row cannot price the step: #234 moved `scripts/kernel_cost.py`, a PROFILER_PATH, so
+  the reading digests of `5af7cc4` and `34cb6ab` differ (D372's slide refuses). This commit moves `kernel_ceilings.txt`
+  too.
