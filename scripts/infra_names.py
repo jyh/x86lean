@@ -29,6 +29,7 @@ FORBIDDEN = [
     "claude-account-" + "ja" + "son",   # an account's config-directory name
     "claude-acct-" + "ja" + "son",      # the same account's second config-directory spelling
     "salt" + "forge",                   # an account
+    "oto" + "rongo",                    # the NAS (refused by the sibling repositories since 2026-10-24); not a measurement box
 ]
 
 # Permitted by this repository's convention: the machines its measurements are taken on. Used by the self-test only.
