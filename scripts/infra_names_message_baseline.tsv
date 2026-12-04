@@ -1,0 +1,4 @@
+# infra_names_message_baseline.tsv -- ACCEPTED commit messages that carry an infrastructure name and were
+# already pushed (history; the fleet rewrites none). One row per (commit, part): <40-hex sha><TAB><SUBJECT|BODY>.
+# No text is ever written here. Read by check_infra_names.py --range; appended by --range R --write-baseline.
+2cb0f860665125a248d3e7893ec8a6affd063ff9	BODY

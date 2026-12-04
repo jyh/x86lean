@@ -220,3 +220,28 @@ jobs:
           BASE=""
           if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="--base origin/${{ github.base_ref }}"; fi
           python3 scripts/check_prose_lean.py --verbose $BASE
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # INFRASTRUCTURE NAMES (ported 2026-12-04 from jyh/saltbench's check_infra_names.py, with its MESSAGE arm).
+  # ⚖️ THE LIST IS x86lean's OWN, scripts/infra_names.py: it refuses the accounts, the account config-dir shapes, the
+  # machine that is not a measurement box and the NAS, and ALLOWS the measurement boxes (ruled 2026-10-18; a timing
+  # figure without its machine is not comparable). The self-test proves each allowed box passes every arm.
+  # ⭐ THE STRONG FORM, as the trailers job: --range HEAD reads every added line, every added path and EVERY COMMIT
+  # MESSAGE from the root. A pushed message that carries a refused name is history (the fleet rewrites none), so it is
+  # accepted BY SHA in scripts/infra_names_message_baseline.tsv, never by text; a new one fails here. --history reads
+  # what each commit's diff added, against scripts/infra_names_history_baseline.tsv.
+  infra-names:
+    name: no refused infrastructure name (x86lean's list) in the tree, the history or a commit message
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gate self-test (every arm driven, the allowed boxes included, before any scan may pass)
+        run: python3 scripts/check_infra_names.py --self-test
+      - name: Tree
+        run: python3 scripts/check_infra_names.py --tree
+      - name: History (what each commit added)
+        run: python3 scripts/check_infra_names.py --history
+      - name: Every line, path and commit message from the root (--range HEAD)
+        run: python3 scripts/check_infra_names.py --range HEAD
