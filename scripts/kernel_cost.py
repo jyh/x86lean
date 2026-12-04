@@ -86,7 +86,7 @@ RUNNER_POOL = "runner-pool"
 #     7c88e35b6: Azure job 142331130591 on runnervm3lb7s read it as HEAD, and AWS job 142399553848 on ip-10-0-135-96 as
 #       BASE. n = 41, median 1.360, range 1.256-1.509. AWS was SLOWER on this draw, so the ratio's direction belongs to
 #       the draw, not to the cloud (row 83, read 2026-12-01).
-#   THE PRICE, BOTH WAYS, over the span 0.653-1.509: a 3x line read on AZURE is 3/1.509-3/0.653 = 1.99-4.60x of an AWS
+#   THE PRICE, BOTH WAYS, over the span 0.653-1.509: a 3x line read on AZURE is 3/1.509-3/0.653 = 1.99-4.59x of an AWS
 #   reading, and a 3x line read on AWS is 3 x 0.653-3 x 1.509 = 1.96-4.53x of an Azure one. So a line read on either
 #   cloud can hide a regression beyond the 3x when the other cloud is drawn: up to 53 % (1/0.653 - 1) for an Azure-read
 #   line, up to 51 % (1.509 - 1) for an AWS-read one. That is the QUIET direction. It is present at EVERY ratio on the far
@@ -96,7 +96,7 @@ RUNNER_POOL = "runner-pool"
 #   line, measured on Azure); neither is near the measured span (paper's NIT on #207, the earlier sentence was wrong).
 #   ⇒ No "register from Azure only" rule: the refusal prints the host it read on, and the registrant copies that host
 #   into the line's comment, so the source of every pool line is on record.
-#   WHAT WOULD SHOW THE CLASS WRONG: a same-head Azure/AWS job pair with any unit's ratio outside 1/3-3 (the headroom).
+#   WHAT WOULD SHOW THE CLASS WRONG: a same-tree Azure/AWS job pair with any unit's ratio outside 1/3-3 (the headroom).
 #   A unit outside 0.653-1.509 widens this comment's range, nothing more; every kernel-delta job prints its host.
 _EC2_HOST = re.compile(r"ip-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}")  # [0-9], not \d: \d is Unicode-aware (paper's LOW on #207)
 
