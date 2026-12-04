@@ -632,9 +632,10 @@ def judge_delta(bs, hs, budget_ms):
             "n": n_side, "margin": d - budget_ms}
 
 
-def profile(worktree, decl_mods):
+def profile(worktree, decl_mods, shard=None):
     r = subprocess.run([sys.executable, KCOST, "--emit-json", "--root", worktree,
-                        "--decl-modules", ",".join(decl_mods)],
+                        "--decl-modules", ",".join(decl_mods)]
+                       + (["--shard", shard] if shard else []),
                        capture_output=True, text=True)
     if r.returncode != 0:
         # ⛔ A GATE THAT REFUSES MUST SAY WHAT IT SAW (D94): a refusal with no
@@ -801,7 +802,7 @@ def box_stamp():
             f"{time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
 
 
-def measure(base_rev, head_rev, repeats, keep=None, plant=None):
+def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
     """Alternating passes over two detached worktrees. Returns a readings dict.
 
     ⚠️ THE ALTERNATION IS THE METHOD AND NOT A FLOURISH. Profiling one tree three
@@ -825,6 +826,11 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None):
     [[feedback-a-citation-is-an-ungated-claim]]"""
     decl_map = gated_declarations()
     decl_mods = sorted(decl_map)
+    if shard:
+        # D474: a gated declaration is read in the shard that reads its module, and only there.
+        _i, _n = kernel_cost.parse_shard(shard)
+        _pn, _explicit = kernel_cost.read_shard_plan()
+        decl_mods = [m for m in decl_mods if kernel_cost.shard_of(m, _pn, _explicit) == _i]
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-delta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
     made = []
@@ -840,7 +846,7 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None):
         for rep in range(repeats):
             for side, wt in (pair if rep % 2 == 0 else pair[::-1]):
                 t0 = time.time()
-                r = profile(wt, decl_mods)
+                r = profile(wt, decl_mods, shard)
                 r["secs"] = round(time.time() - t0, 1)
                 # ⛔ THE GLOBAL PASS INDEX, STAMPED RATHER THAN RECONSTRUCTED
                 # (D171). `readings` is grouped BY SIDE, so the wall-clock order
@@ -852,10 +858,14 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None):
                 r["pass"] = len(readings["base"]) + len(readings["head"]) + 1
                 r["side"] = side
                 readings[side].append(r)
+                _read = set(r["modules"]) | set(r.get("unread") or [])
                 print(f"  pass {side:<4} load1={fmt_load(r['load1'])}  {r['secs']:>4.0f}s  "
-                      f"Tests.Coverage={r['modules'].get('Tests.Coverage', 0):.0f}  "
+                      # D474: a module another shard reads prints `other shard`, never 0
+                      + ("Tests.Coverage=other shard  " if shard and "Tests.Coverage" not in _read
+                         else f"Tests.Coverage={r['modules'].get('Tests.Coverage', 0):.0f}  ")
                       # an unread pass prints `-`, never 0.0: the number is what gets copied (paper, 11-13)
-                      + ("X86.Syntax=-" if "X86.Syntax" in (r.get("unread") or [])
+                      + ("X86.Syntax=other shard" if shard and "X86.Syntax" not in _read
+                         else "X86.Syntax=-" if "X86.Syntax" in (r.get("unread") or [])
                          else f"X86.Syntax={r['modules'].get('X86.Syntax', 0):.1f}")
                       + (f"  ⛔ UNREAD (omitted, not 0): {','.join(r['unread'])}" if r.get("unread") else ""),
                       flush=True)
@@ -863,7 +873,8 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None):
                 "head_rev": git("rev-parse", head_rev),
                 "planted": bool(plant), "box": box_stamp(),
                 "machine": socket.gethostname(),
-                "decl_map": decl_map, "readings": readings}
+                "decl_map": decl_map, "readings": readings,
+                **({"shard": shard} if shard else {})}
     finally:
         if keep is None:
             for wt in made:
@@ -1696,6 +1707,256 @@ def bias_cut_arms(units=23, trials=40000):
     return names, bad
 
 
+# ⭐⭐ D474 (F2): SHARDED MEASUREMENT, ONE VERDICT. Each `kernel-delta-shard (i)` job runs this gate with
+# `--shard i/N --out <file>`: it measures only its modules (both trees, ABBA, the same repeats) and JUDGES NOTHING.
+# The `kernel-delta` job then runs `--sharded-verdict <dir>`: it merges the N files and runs the one verdict below
+# over them, so every reader of that job's name and log (refusal_record, ci_verdict_receipt, selftest_skip) is
+# unchanged. Per unit nothing moves: a unit's base and head readings come from one shard, one VM, one session.
+# ⛔ A MERGE IS REFUSED, NEVER PADDED: a missing shard, a duplicate, a module read by two shards, different revs,
+# pass counts or machine classes each refuse (rc 2) and say which. A missing shard is not a zero.
+def merge_shards(datas):
+    """(merged, problems) for the readings of the N shards of one run. problems non-empty ⇒ merged is None."""
+    probs = []
+    if not datas:
+        return None, ["no shard readings at all: an empty set is not a merged reading of nothing"]
+    specs = []
+    for d in datas:
+        try:
+            specs.append(kernel_cost.parse_shard(d.get("shard") or ""))
+        except ValueError as e:
+            probs.append(f"a readings file that is not a shard's ({e})")
+    if probs:
+        return None, probs
+    ns = sorted({n for _i, n in specs})
+    if len(ns) != 1:
+        return None, [f"shards of different plans (N = {ns})"]
+    n = ns[0]
+    idx = sorted(i for i, _n in specs)
+    if idx != list(range(1, n + 1)):
+        probs.append(f"shards present {idx}; the plan needs exactly 1..{n} once each (a missing or "
+                     f"duplicate shard is not a zero)")
+    for key in ("base_rev", "head_rev", "planted"):
+        vals = sorted({str(d.get(key)) for d in datas})
+        if len(vals) != 1:
+            probs.append(f"shards disagree on {key}: {vals}")
+    if len({json.dumps(d.get("decl_map", {}), sort_keys=True) for d in datas}) != 1:
+        probs.append("shards disagree on decl_map")
+    classes = sorted({str(machine_class(d.get("machine")) or d.get("machine")) for d in datas})
+    if len(classes) != 1:
+        probs.append(f"shards ran on different machine classes {classes}: a NEW unit's ceiling is per class")
+    for side in ("base", "head"):
+        lens = sorted({len(d["readings"][side]) for d in datas})
+        if len(lens) != 1:
+            probs.append(f"shards took different numbers of {side} passes: {lens}")
+    owner = {}
+    for (i, _n), d in zip(specs, datas):
+        for side in ("base", "head"):
+            for r in d["readings"][side]:
+                for m in set(r.get("modules", {})) | set(r.get("unread") or []):
+                    if owner.setdefault(m, i) != i:
+                        probs.append(f"{m} read by shard {owner[m]} AND shard {i}")
+    if probs:
+        return None, sorted(set(probs))
+    ordered = [d for _s, d in sorted(zip([i for i, _n in specs], datas), key=lambda t: t[0])]
+    readings = {}
+    for side in ("base", "head"):
+        out = []
+        for j in range(len(ordered[0]["readings"][side])):
+            parts = [d["readings"][side][j] for d in ordered]
+            if len({p.get("pass") for p in parts}) != 1:
+                return None, [f"{side} pass {j + 1}: the shards' pass numbers differ "
+                              f"{[p.get('pass') for p in parts]} (the ABBA order is not shared)"]
+            nums = [p.get("load1") for p in parts if isinstance(p.get("load1"), (int, float))]
+            r = {"modules": {}, "decls": {}, "unread": [], "cpu": {},
+                 "load1": max(nums) if nums else -1.0,
+                 "secs": round(sum(p.get("secs") or 0 for p in parts), 1),
+                 "pass": parts[0].get("pass"), "side": side}
+            for p in parts:
+                r["modules"].update(p.get("modules", {}))
+                r["decls"].update(p.get("decls", {}))
+                r["unread"].extend(p.get("unread") or [])
+                r["cpu"].update(p.get("cpu", {}))
+            out.append(r)
+        readings[side] = out
+    hosts = [str(d.get("machine")) for d in ordered]
+    merged = {k: ordered[0][k] for k in ("base_rev", "head_rev", "planted", "decl_map")}
+    merged.update({"box": f"{ordered[0]['box']}  [shard 1 of {n}; the others on {', '.join(hosts[1:]) or '-'}]",
+                   "machine": ordered[0].get("machine"), "machines": hosts,
+                   "shard": f"merged {n}/{n}", "readings": readings})
+    return merged, []
+
+
+def shard_plan(path, n):
+    """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
+    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms."""
+    data = json.load(open(path, encoding="utf-8"))
+    passes = data["readings"]["head"]
+    mods = sorted(set().union(*[set(r.get("modules", {})) for r in passes]))
+    w = {}
+    for m in mods:
+        xs = [r["cpu"][m]["real_s"] for r in passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
+        w[m] = statistics.median(xs) if xs else statistics.median(
+            [r["modules"][m] / 1000.0 for r in passes if m in r.get("modules", {})])
+    load = [0.0] * n
+    plan = {}
+    for m in sorted(mods, key=lambda x: (-w[x], x)):
+        k = min(range(n), key=lambda s: (load[s], s))
+        plan[m] = k + 1
+        load[k] += w[m]
+    return plan, load, w
+
+
+def _print_null_pair(base, hrev, _skip):
+    print(f"── NOT measuring the delta {base[:9]} → {hrev[:9]}")
+    print("⏭️  SKIP — NULL PAIR: this range changes nothing `lake` reads, so the "
+          "kernel delta is ZERO BY CONSTRUCTION and there is nothing here for "
+          "this gate to resolve.")
+    if isinstance(_skip, str):
+        print(f"     {_skip}")
+    else:
+        for _path, _why in _skip:
+            print(f"     {_path}")
+            print(f"       └─ {_why[:96]}")
+        print(f"   ⇒ {len(_skip)} changed path(s), every one carrying a STATED reason "
+              f"from `kernel_drift.EXEMPT_RULES`. A `.lean`, a PROFILER_PATH, or ANY "
+              f"unclassified path would have measured instead — the default is "
+              f"inverted, so a path nobody has argued about is never skipped.")
+    print("⚠️  THIS IS A STATED NON-MEASUREMENT, NOT A PASS. Nothing was profiled and "
+          "no reading was taken; rc 0 means 'there was no question here', not "
+          "'the answer was good'.")
+
+
+def sharded_verdict(dirpath, default_ms, budgets, floor):
+    """The `kernel-delta` job's verdict over its shards' readings (D474). rc as the unsharded gate's."""
+    import glob as _glob
+    head = arg("--head", "HEAD")
+    base = arg("--base") or resolve_base(head)
+    hrev = git("rev-parse", head)
+    _skip = null_pair_reason(base, hrev)
+    if _skip is not None:
+        _print_null_pair(base, hrev, _skip)
+        return 0
+    files = sorted(_glob.glob(os.path.join(dirpath, "*.json")))
+    datas = []
+    for f in files:
+        try:
+            datas.append(json.load(open(f, encoding="utf-8")))
+        except (OSError, ValueError) as e:
+            print(f"⛔ kernel-delta REFUSES: {f} is not readable JSON ({e}); a shard that cannot be read is missing.")
+            return 2
+    merged, probs = merge_shards(datas)
+    if probs:
+        print(f"⛔ kernel-delta REFUSES: the {len(files)} shard file(s) in {dirpath} do not make one reading:")
+        for p_ in probs:
+            print(f"   · {p_}")
+        print("   This is NOT a verdict on the commit in either direction.")
+        return 2
+    brev = git("rev-parse", base)
+    if merged["base_rev"] != brev or merged["head_rev"] != hrev:
+        print(f"⛔ kernel-delta REFUSES: the shards measured {merged['base_rev'][:9]} → {merged['head_rev'][:9]}, "
+              f"and this job's subject is {brev[:9]} → {hrev[:9]}. A reading of another pair is not this one's.")
+        return 2
+    print(f"── measuring the delta {base[:9]} → {hrev[:9]}   (read by {len(files)} shard jobs, judged here)")
+    rc, lines = verdict(merged, default_ms, budgets, floor, ceilings=read_ceilings())
+    absolute_readings(merged)
+    _ident = identity_reason(base, hrev)
+    if _ident is not None:
+        return identity_finish(rc, _ident, base, hrev)
+    if "--refusal-by-record" in sys.argv:
+        import refusal_record
+        rc = refusal_record.apply(rc, lines, base, hrev)
+    return rc
+
+
+def shard_arms():
+    """D474's arms: the merge refuses every way it could pad, and a merged reading judges exactly as one."""
+    names, bad = [], []
+
+    def arm(name, ok, detail=""):
+        names.append(name)
+        print(("  ✔ " if ok else "  ⛔ ") + name + ("" if ok else f"   ({detail})"))
+        if not ok:
+            bad.append(name)
+
+    def part(i, n, vals_b, vals_h, machine="runnervmaaaa1"):
+        d = _synthetic(vals_b, vals_h)
+        for side in ("base", "head"):
+            for j, r in enumerate(d["readings"][side]):
+                r["pass"] = (1, 4, 2, 3)[j] if side == "base" else (2, 3, 1, 4)[j]
+                r["secs"] = 10.0
+        d.update({"shard": f"{i}/{n}", "machine": machine})
+        return d
+
+    a = part(1, 2, {"A": 100.0}, {"A": 110.0})
+    b = part(2, 2, {"B": 100.0}, {"B": 200.0}, machine="ip-10-0-1-2")
+    whole = _synthetic({"A": 100.0, "B": 100.0}, {"A": 110.0, "B": 200.0})
+    budgets = {"A": ("abs", 50.0), "B": ("abs", 50.0)}
+    m, probs = merge_shards([b, a])
+    arm("control: two complete, disjoint shards merge (in any file order)", m is not None and not probs, probs)
+    if m is not None:
+        rc_m, l_m = verdict(m, None, budgets, quiet=True)
+        rc_w, l_w = verdict(whole, None, budgets, quiet=True)
+        rows = lambda ls: [x for x in ls if x.startswith(("A ", "B "))]
+        arm("a merged reading judges EXACTLY as the unsharded one (rc and every unit row)",
+            rc_m == rc_w == 1 and rows(l_m) == rows(l_w), f"rc {rc_m} vs {rc_w}")
+    _m, p = merge_shards([a])
+    arm("RED: a MISSING shard refuses (it is not a zero)", _m is None and any("1..2" in x for x in p), p)
+    _m, p = merge_shards([a, part(1, 2, {"B": 1.0}, {"B": 1.0})])
+    arm("RED: a DUPLICATE shard refuses", _m is None and any("1..2" in x for x in p), p)
+    _m, p = merge_shards([a, part(2, 2, {"A": 100.0}, {"A": 110.0})])
+    arm("RED: a module read by TWO shards refuses", _m is None and any("read by shard" in x for x in p), p)
+    c = part(2, 2, {"B": 100.0}, {"B": 200.0})
+    c["head_rev"] = "2" * 40
+    _m, p = merge_shards([a, c])
+    arm("RED: shards of different head revs refuse", _m is None and any("head_rev" in x for x in p), p)
+    c = part(2, 2, {"B": 100.0}, {"B": 200.0}, machine="katmai")
+    _m, p = merge_shards([a, c])
+    arm("RED: shards on different machine classes refuse", _m is None and any("machine classes" in x for x in p), p)
+    _m, p = merge_shards([])
+    arm("RED: no shard files at all refuses", _m is None and bool(p), p)
+    _m, p = merge_shards([_synthetic({"A": 1.0}, {"A": 1.0})])
+    arm("RED: an unsharded readings file refuses", _m is None and any("not a shard" in x for x in p), p)
+    # the plan: a total function, so a module no line names is still in exactly one shard
+    import tempfile as _tf
+    with _tf.TemporaryDirectory(prefix="x86lean-shardplan-") as td:
+        pf = os.path.join(td, "plan.txt")
+        open(pf, "w").write("@shards 3\nX86.Syntax 2\n")
+        n, ex = kernel_cost.read_shard_plan(pf)
+        mods = [f"M{k}" for k in range(200)] + ["X86.Syntax"]
+        got = {mm: kernel_cost.shard_of(mm, n, ex) for mm in mods}
+        arm("the plan is TOTAL: 201 modules each land in exactly one of 1..3, the listed one where listed",
+            all(1 <= v <= 3 for v in got.values()) and got["X86.Syntax"] == 2
+            and {v for v in got.values()} == {1, 2, 3}, got.get("X86.Syntax"))
+        files = [f"X86/M{k}.lean" for k in range(40)]
+        union = []
+        for i in (1, 2, 3):
+            union += kernel_cost.shard_files(files, f"{i}/3", pf)
+        arm("conservation: the three shards' file lists partition the tree (union = all, no repeats)",
+            sorted(union) == sorted(files), len(union))
+        for body, want in (("X86.Syntax 2\n", "no `@shards"), ("@shards 3\nX86.Syntax 4\n", "outside 1..3"),
+                           ("@shards 3\nX86.Syntax 1\nX86.Syntax 2\n", "listed twice"),
+                           ("@shards 3\nX86.Syntax\n", "not `<module>")):
+            open(pf, "w").write(body)
+            try:
+                kernel_cost.read_shard_plan(pf)
+                arm(f"RED: a bad plan refuses ({want})", False, "it was accepted")
+            except ValueError as e:
+                arm(f"RED: a bad plan refuses ({want})", want in str(e), str(e))
+        open(pf, "w").write("@shards 3\n")
+        try:
+            kernel_cost.shard_files(files, "1/2", pf)
+            arm("RED: a --shard N that is not the plan's refuses", False, "accepted")
+        except ValueError as e:
+            arm("RED: a --shard N that is not the plan's refuses", "@shards 3" in str(e), str(e))
+        for spec in ("0/3", "4/3", "x", ""):
+            try:
+                kernel_cost.parse_shard(spec)
+                arm(f"RED: --shard {spec!r} refuses", False, "accepted")
+            except ValueError:
+                arm(f"RED: --shard {spec!r} refuses", True)
+    return names, bad
+
+
 def selftest():
     """⛔ EVERY WAY THE COMPARISON COULD STOP LOOKING, DRIVEN SEPARATELY.
 
@@ -2407,6 +2668,10 @@ def selftest():
     arms.extend(jn)
     bad.extend(jb)
 
+    sn, sb = shard_arms()
+    arms.extend(sn)
+    bad.extend(sb)
+
     if bad:
         print(f"delta-gate selftest: FAIL ({len(bad)} of {len(arms)} arms)")
         return 1
@@ -2463,6 +2728,15 @@ def selftest_measure():
     measured spread rather than from a number I liked, so the arm cannot pass by
     being large enough to beat a budget that was never resolvable."""
     repeats = int(arg("--repeats", "2"))
+    # D474: `--shard of:<module>` measures only the plan's shard holding <module> (the plant lands in X86.Syntax,
+    # so CI passes of:X86.Syntax). ⚠️ The identical-trees control then covers THAT shard's modules only: declared.
+    shard = arg("--shard")
+    if shard and shard.startswith("of:"):
+        _pn, _ex = kernel_cost.read_shard_plan()
+        shard = f"{kernel_cost.shard_of(shard[3:], _pn, _ex)}/{_pn}"
+    if shard:
+        kernel_cost.parse_shard(shard)
+        print(f"   D474: measuring shard {shard} of the plan only (the identical-trees control covers its modules)")
     default_ms, budgets, floor = read_budgets(arg("--budget", BUDGET_FILE))
     head = arg("--head", "HEAD")
     bad = []
@@ -2474,7 +2748,7 @@ def selftest_measure():
     # would be a different afternoon.
     save = arg("--save-readings")
     print("── arm 1 (NEGATIVE CONTROL): base and head are the SAME commit")
-    d0 = measure(head, head, repeats)
+    d0 = measure(head, head, repeats, shard=shard)
     if save:
         json.dump(d0, open(os.path.join(save, "arm1-identical.json"), "w", encoding="utf-8"))
     rc0, lines0 = verdict(d0, default_ms, budgets, floor, quiet=True,
@@ -2676,7 +2950,7 @@ def selftest_measure():
     # is a plant sized by a model nobody checked. The over-shoot (18x the budget)
     # is the right direction for a probe and it is stated rather than trimmed.
     n = int(arg("--plant", "512"))
-    d1 = measure(head, head, repeats, plant=plant_constructors(n))
+    d1 = measure(head, head, repeats, plant=plant_constructors(n), shard=shard)
     if save:
         json.dump(d1, open(os.path.join(save, "arm2-planted.json"), "w", encoding="utf-8"))
     rc1, lines1 = verdict(d1, default_ms, budgets, floor, quiet=True,
@@ -2732,9 +3006,11 @@ def selftest_measure():
 # [[feedback-a-gate-that-refuses-must-say-what-it-saw]]
 KNOWN_FLAGS = {"--selftest", "--selftest-measure", "--budget", "--readings",
                "--head", "--base", "--repeats", "--out", "--save-readings",
-               "--plant", "--help", "-h", "--refusal-by-record"}
+               "--plant", "--help", "-h", "--refusal-by-record",
+               "--shard", "--sharded-verdict", "--shard-plan"}
 VALUED_FLAGS = {"--budget", "--readings", "--head", "--base", "--repeats",
-                "--out", "--save-readings", "--plant"}
+                "--out", "--save-readings", "--plant",
+                "--shard", "--sharded-verdict", "--shard-plan"}
 
 
 def check_argv(argv=None):
@@ -2784,6 +3060,19 @@ def main():
     if "--selftest-measure" in sys.argv:
         return selftest_measure()
     default_ms, budgets, floor = read_budgets(arg("--budget", BUDGET_FILE))
+    if arg("--shard-plan"):
+        # D474: `--shard-plan <readings.json> --shard <N>` prints the balanced plan's lines; nothing is written.
+        _n = int(arg("--shard", "3").split("/")[-1])
+        plan, load, w = shard_plan(arg("--shard-plan"), _n)
+        print(f"@shards {_n}")
+        for m in sorted(plan, key=lambda x: (plan[x], -w[x], x)):
+            print(f"{m} {plan[m]}")
+        print(f"# estimated wall per pass, from {arg('--shard-plan')}'s head passes: "
+              + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
+              + f" (one unsharded pass {sum(load):.0f} s)")
+        return 0
+    if arg("--sharded-verdict"):
+        return sharded_verdict(arg("--sharded-verdict"), default_ms, budgets, floor)
     saved = arg("--readings")
     if saved:
         data = json.load(open(saved, encoding="utf-8"))
@@ -2798,28 +3087,28 @@ def main():
     # the thing it is declining to trust.
     _skip = null_pair_reason(base, git("rev-parse", head))
     if _skip is not None:
-        print(f"── NOT measuring the delta {base[:9]} → {git('rev-parse', head)[:9]}")
-        print("⏭️  SKIP — NULL PAIR: this range changes nothing `lake` reads, so the "
-              "kernel delta is ZERO BY CONSTRUCTION and there is nothing here for "
-              "this gate to resolve.")
-        # ⛔ THE RECEIPT NAMES WHAT IT SKIPPED AND WHY, PATH BY PATH. A bare
-        # "skipped" is a green that means "did not look", and this file already
-        # carries the lesson that a tool with no concept of "not applicable" must
-        # print what it excluded and on whose authority.
-        # [[feedback-a-tool-has-no-concept-of-not-applicable]]
-        if isinstance(_skip, str):
-            print(f"     {_skip}")
-        else:
-            for _path, _why in _skip:
-                print(f"     {_path}")
-                print(f"       └─ {_why[:96]}")
-            print(f"   ⇒ {len(_skip)} changed path(s), every one carrying a STATED reason "
-                  f"from `kernel_drift.EXEMPT_RULES`. A `.lean`, a PROFILER_PATH, or ANY "
-                  f"unclassified path would have measured instead — the default is "
-                  f"inverted, so a path nobody has argued about is never skipped.")
-        print("⚠️  THIS IS A STATED NON-MEASUREMENT, NOT A PASS. Nothing was profiled and "
-              "no reading was taken; rc 0 means 'there was no question here', not "
-              "'the answer was good'.")
+        # ⛔ THE RECEIPT NAMES WHAT IT SKIPPED AND WHY, PATH BY PATH (one printer since D474, which the
+        # sharded verdict calls too). [[feedback-a-tool-has-no-concept-of-not-applicable]]
+        _print_null_pair(base, git("rev-parse", head), _skip)
+        return 0
+    shard = arg("--shard")
+    if shard:
+        # D474: a shard MEASURES and SAVES; the `kernel-delta` job judges the merged readings.
+        try:
+            kernel_cost.parse_shard(shard)
+        except ValueError as e:
+            print(f"⛔ {e}")
+            return 2
+        if not arg("--out"):
+            print("⛔ --shard measures and judges nothing, so its readings are useful only saved: pass --out.")
+            return 2
+        print(f"── measuring SHARD {shard} of the delta {base[:9]} → {git('rev-parse', head)[:9]} "
+              f"(no verdict here: the kernel-delta job judges all shards together)")
+        data = measure(base, head, int(arg("--repeats", "3")), shard=shard)
+        json.dump(data, open(arg("--out"), "w", encoding="utf-8"))
+        units = sorted(set().union(*[set(r["modules"]) for r in data["readings"]["head"]]))
+        print(f"readings → {arg('--out')}: shard {shard}, {len(units)} module(s), "
+              f"{len(data['readings']['base'])}+{len(data['readings']['head'])} passes. NOT a verdict.")
         return 0
     print(f"── measuring the delta {base[:9]} → {git('rev-parse', head)[:9]}")
     data = measure(base, head, int(arg("--repeats", "3")))

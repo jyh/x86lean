@@ -1083,7 +1083,50 @@ jobs:
   # `actions/checkout`'s default shallow clone has no parent commit to check out —
   # the gate would refuse (it does not invent a base), and a refusal every run is
   # a gate nobody reads.
+  # ⭐⭐ D474 (F2): THE MEASUREMENT, SHARDED. At the stack's landing this job's single run took 5 h 26 m (run
+  # 47129355822: 12 base passes at a 502 s mean, 12 head passes at 1,106 s); once master carries that tree both
+  # sides are ~1,106 s, and 24 passes need ~7.4 h against GitHub's 360-min job cap, so every later run would be
+  # CANCELLED with no verdict. A pass is one `lean --profile` per module file, so the module files are partitioned
+  # (scripts/kernel_delta_shards.txt, a TOTAL function: a module no line names is measured in its hash shard) and
+  # each shard measures its own files on both trees, ABBA, at the same repeats, and JUDGES NOTHING. The
+  # `kernel-delta` job below merges the readings and gives the one verdict, so its name and log are unchanged
+  # for every reader (refusal_record, ci_verdict_receipt, selftest_skip). Per unit nothing moves: a unit's base
+  # and head readings come from one shard, one VM, one session.
+  kernel-delta-shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    permissions:
+      contents: read
+    concurrency:
+      group: ci-${{ github.workflow }}-kernel-delta-shard-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+      - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/3 --out kd-shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kd-shard-${{ matrix.shard }}
+          path: kd-shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   kernel-delta:
+    # D474: the VERDICT over the shards' readings. `always()` so a failed or cancelled shard is reported here as a
+    # REFUSAL that names it, never as a skipped job nobody reads.
+    needs: kernel-delta-shard
+    if: always()
     runs-on: ubuntu-latest
     # ⚖️ D381: `actions: read` lets a master push run read its PR run and its previous master run (the record and
     # the two-in-a-row count). Nothing here writes.
@@ -1291,13 +1334,23 @@ jobs:
       # ⚠️ ONE CLAUSE REMOVED AS FALSE: this comment said "this account's Actions
       # refuse every job for billing, desk FH". That was STRUCK 2026-09-09 — Actions
       # runs here, and the jobs that looked refused were UNREACHABLE by trigger.
+      - uses: actions/download-artifact@v4
+        # a null pair uploads nothing; the verdict SKIPs before it reads a file, and a failed download is a
+        # missing shard, which the verdict REFUSES by name
+        continue-on-error: true
+        with:
+          pattern: kd-shard-*
+          path: kd-shards
+          merge-multiple: true
       - name: Kernel-time DELTA against this change's base (two trees, one machine)
         # ⚖️ D381: on a MASTER PUSH run only, an exit 3 is decided by the record (scripts/refusal_record.py);
         # a PR run passes no flag and is unchanged.
         env:
           GH_TOKEN: ${{ github.token }}
           REFUSAL_FLAG: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') && '--refusal-by-record' || '' }}
-        run: python3 scripts/kernel_delta.py --repeats 12 $REFUSAL_FLAG
+        run: |
+          mkdir -p kd-shards
+          python3 scripts/kernel_delta.py --sharded-verdict kd-shards $REFUSAL_FLAG
 
   # ⭐⭐ THE ARM THE HELM ASKED FOR BY NAME — *"a planted constructor that doubles
   # the delta must fail"* — in its own job because it needs FOUR builds and eight
@@ -1354,7 +1407,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          python3 scripts/kernel_delta.py --selftest-measure --repeats 4 2>&1 | tee /tmp/redfirst.txt
+          python3 scripts/kernel_delta.py --selftest-measure --repeats 4 --shard of:X86.Syntax 2>&1 | tee /tmp/redfirst.txt
           rc=${PIPESTATUS[0]}
           set -e
           case "$rc" in

@@ -1,0 +1,5 @@
+# kernel_delta_shards.txt -- D474: which shard of kernel-delta's CI measurement reads each module file.
+# `@shards N`, then `<module> <shard>` lines. A module with no line is measured in shard crc32(name) mod N + 1
+# (kernel_cost.shard_of), so the plan is total: a missing line costs balance, never coverage.
+# The lines are DERIVED, not chosen: `python3 scripts/kernel_delta.py --shard-plan <readings.json> --shard N`.
+@shards 3
