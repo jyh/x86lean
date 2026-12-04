@@ -34322,3 +34322,72 @@ success, from 10-30) with every CI `pull_request` run (523):
 - NOT fixed here: the 41 commit messages. Rewording them rewrites 270 public commits and every sha this log cites, and
   the standing default is to rewrite no public history; that choice is asked for a ruling. A message arm ported to this
   repository reads them in this branch's range.
+
+## D474 — kernel-delta outgrew GitHub's 6-hour job cap at the stack's landing; it now measures in three shards and judges once
+- **The finding (F2, 2026-12-04, from the landing's own run 47129355822 at `19b1606`).** The `kernel-delta` job ran
+  5 h 26 m (14:40:31 to 20:06:58Z). Its 12 base passes averaged 502 s and its 12 head passes 1,106 s. Once master
+  carries the landing, both sides of every later PR are the large tree, so 24 passes need about 7.4 h. ci.yml sets no
+  `timeout-minutes`, so the ceiling is GitHub's 360 minutes. Every later run would be CANCELLED with no verdict: the
+  gate would go unmeasured without one red. `kernel-delta-redfirst` had already been cancelled at 6 h on that run.
+  ci.yml's own comment still priced n=12 at ~82 min, which was measured on the 09-era tree.
+- **Why sharding changes no verdict.** A pass is one `lean --profile` per module file (`kernel_cost.emit_json`), run in
+  sequence. A unit's base and head readings, its band and its budget all come from that unit's own file. Partition the
+  files across jobs, and each unit is still measured on one VM, in one session, on both trees, in ABBA order, at the
+  same repeats. Only the wall clock is divided.
+- **What changed.**
+  - `kernel_cost.emit_json --shard i/N` profiles only the files of shard i. The plan is `scripts/kernel_delta_shards.txt`:
+    `@shards N` and `<module> <i>` lines. It is a TOTAL function: a module with no line goes to crc32(name) mod N, so a
+    module nobody listed is still measured, and a forgotten line costs balance, never coverage. A plan that cannot be
+    read (no `@shards`, a shard outside 1..N, a module listed twice, a malformed line) refuses. An empty shard refuses.
+  - `kernel_delta.py --shard i/N --out F` measures one shard and judges nothing. `--sharded-verdict DIR` merges the N
+    files and runs the one verdict, then the identity, refusal-by-record and absolute-readings steps the unsharded path
+    runs. The merge REFUSES (rc 2), naming the reason, on a missing or duplicate shard, a module read by two shards,
+    different revs, pass counts, pass numbers or machine classes, or a file that is not a shard's. A missing shard is
+    not a zero. A null pair SKIPs before any file is read, as before. The subject is checked: the shards' base and head
+    must be this job's.
+  - `--shard-plan READINGS --shard N` prints a balanced plan (longest module first, each to the least-loaded shard),
+    weighted by each module's median wall seconds in the readings' head passes.
+  - `--selftest-measure --shard of:X86.Syntax` measures the plan's shard holding X86.Syntax, where the planted
+    constructor's cost lands.
+  - ci.yml: a `kernel-delta-shard` matrix job (shards 1..3) measures and uploads its readings. The `kernel-delta` job
+    `needs` it with `always()`, downloads the readings and gives the verdict, so its name and log are unchanged for
+    every reader (refusal_record, ci_verdict_receipt, selftest_skip). `kernel-delta-redfirst` runs on X86.Syntax's shard.
+- **Red first.** 24 new selftest arms (111 → 135): a control merge in either file order, a merged reading judged EXACTLY
+  as the unsharded one (rc and every unit row), and refusals for a missing shard, a duplicate shard, a module in two
+  shards, different head revs, different machine classes, no files, an unsharded file, four bad plans, an N that is not
+  the plan's and four bad specs; and the conservation arm against the TREE (a control, a module of the tree no
+  shard read, a module the tree lacks, `modules_at` against this tree), which the `kernel-delta` job runs on the
+  merged reading at both revs before its verdict. The plan is total over 201 names, and the three shards partition a 40-file tree.
+  Five mutants, each run against the whole suite, each red its arm: the completeness check removed, the disjointness
+  check removed, the hash fallback off by one (0..N-1), the merge keeping only one shard's modules, and the left-out
+  check removed.
+- **Driven on real trees before any PR** (dispatch 47331877959 on this branch at `a1edbdb`, base master `34cb6ab`;
+  both sides' Lean inputs equal those of the unsharded run 47129355822, `daaaaa1` → `19b1606`):
+  - The three shard jobs, under the all-hash plan, took 1 h 38 m, 2 h 22 m and 2 h 39 m. The `kernel-delta` job merged
+    them and judged in 7 m. The unsharded job had taken 5 h 26 m.
+  - `kernel-delta-redfirst` on X86.Syntax's shard: SUCCESS in 1 h 58 m. On 47129355822 it was cancelled at 6 h.
+  - The merged verdict against the unsharded one, unit by unit: the same 102 units; the same 39 NEW, refused; the same
+    verdict class on 100 of 102. The two that moved sit at their line, and the VM moved them: Tests.AnchorsVex's base
+    read 70.4 ms on the unsharded run's VM and 124.5 ms here, so its relative budget went from 16.4 to 29 ms while its
+    delta stayed about 20 (OVER → ok); Tests.AnchorsVexSilB's band (±63.7 ms) straddled its 116 ms budget (ok →
+    UNMEASURABLE). Absolute ms differ between the runs as row 82's cloud spread predicts (X86.Syntax's head 3,770 → 4,895
+    ms).
+  - Observed, not designed for: the three concurrent shard jobs all reported the host name `runnervm5g69j`, so an Azure
+    runner's host name does not identify its VM. Nothing here keys on it; the merged BOX line prints what was reported.
+  - The dispatch also found a defect of mine: the build job's Encoding gate red on three fixture writes in the shard
+    arms with no `encoding=`. Fixed at `55ea1b6`; every build step after Encoding went unrun on that dispatch and is
+    read by preflight on the fixed head.
+- **The plan**, derived by `--shard-plan` from that dispatch's merged readings (12 head passes, weighted by each
+  module's median wall seconds): 98 lines, every module of the tree; an estimated 344 s per shard per head pass
+  against 1,032 s unsharded. Once master carries the landing, a shard job projects to about 24 × 344 s plus its builds,
+  ~2.7 h.
+- **Limits.**
+  - The shards run on different VMs. A unit's comparison is still within one VM, but the job's load line now joins N
+    boxes. The merged BOX line names shard 1's box and lists the others.
+  - The identical-trees control of `kernel-delta-redfirst` now covers one shard's modules.
+  - The plan's balance is a forecast from one reading. A module added later goes to its hash shard until a line
+    places it.
+  - A NEW unit's refusal names shard 1's host even when another shard read it. The pool line is per class, so the
+    registration it asks for is unaffected.
+- **This step is a method-only change** (kernel_cost.py, kernel_delta.py; ci.yml and the plan file are exempt paths),
+  so its own kernel-delta run is an IDENTITY (row 85): measured, sharded, and passed by construction.
