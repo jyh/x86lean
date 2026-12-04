@@ -34290,3 +34290,19 @@ success, from 10-30) with every CI `pull_request` run (523):
     really runs, reads 2 ran above, and both are named.
   - My first plant quoted `mk_cvt_rows.py --selftest`, which ci.yml does not run, so it could not reach and changed
     nothing. A plant's subject has to be in the population.
+
+## D471 — Paper's NOTE 1 on #233: the second "ran above" arm names its command too
+- D470 named every ABOVE command. The preflight census has a second "ran above" arm: a command that `ran_cmds` already
+  holds (one a loop above the census ran) is counted and skipped, and that arm did not name it. So D470's heading,
+  "every 'ran above' command is named", held only while that arm was dead (paper's NOTE 1 on #233, bus 12-03 16:05).
+  It is dead today. `ran_cmds` holds the static loop's argument-free `python3 scripts/<g>.py` lines, and the census
+  reads only `.sh` probes and `--selftest` commands.
+- Cure: that arm appends its command to `above_names` too, so the count and the names cannot part.
+- Driven under /bin/bash 3.2. The block runs from `ci_more=` to the naming `fi`, with command execution stubbed. It reads
+  the landing's ci.yml (142 commands):
+  - Control, no plant: 138 run here, 3 skipped by name, 1 ran above, 1 named (`reach_table.py --selftest-static`).
+    The same before and after the cure.
+  - Plant 1: `ran_cmds` seeded with `python3 hwprobe/mk_sha_rows.py --selftest`, a build-job command (ci.yml:608). It
+    reaches: run here 138 → 137, ran above 1 → 2. Before the cure 1 of the 2 is named, and the seed is neither run nor
+    named. After the cure both are named.
+  - Plant 2, a `.sh` probe: `./scripts/check_tier_isolation.sh` (ci.yml:157). The same: 1 of 2 named before, 2 after.

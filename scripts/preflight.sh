@@ -361,7 +361,7 @@ while IFS= read -r cmd; do
       n_more_skip=$((n_more_skip+1)); continue ;;
   esac
   case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); above_names="$above_names|${cmd#ABOVE }"; continue ;; esac
-  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); continue ;; esac
+  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); above_names="$above_names|$cmd"; continue ;; esac
   ran_cmds="$ran_cmds|$cmd|"
   n_more_ran=$((n_more_ran+1))
   if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml)\n" "$cmd"
@@ -370,6 +370,8 @@ done <<< "$ci_more"
 printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, %s ran above\n" "$n_more" "$n_more_ran" "$n_more_skip" "$n_more_above"
 # D470 (paper's NOTE 1 on #232): "ran above" is decided by TEXT, so a line that only QUOTES a command (a printf hint)
 # would mark it ABOVE. Each ABOVE command is NAMED here, so a reader sees which command was not run here and why.
+# D471 (paper's NOTE 1 on #233): the count has TWO arms, an ABOVE line and a `ran_cmds` hit (a command a loop above
+# ran), and both name, so the count and the names cannot part; dead today (ran_cmds holds no .sh or --selftest yet).
 if [ -n "$above_names" ]; then
   printf "%s\n" "$above_names" | tr '|' '\n' | sed '/^$/d; s/^/       ran above, not here: /'
 fi
