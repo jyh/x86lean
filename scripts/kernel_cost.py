@@ -271,6 +271,13 @@ PORTED_VERBATIM = {
         "epoch 4 (desk AEG) adds `prose-lean-headthird-` and `prose-lean-head-` (the sandboxed "
         "head-checker fixtures, git-only, no `lean`), declared in the same change that brings them; "
         "the GIT_* victim block of salt #882 (PR #227) adds `selftest-victim-`, a git-only fixture too"),
+    "check_infra_names.py": (("selftest-victim-", "infra-names-memarm-", "infra-names-selftest-"),
+        "the fleet's infra-name gate (saltbench's, ported 2026-12-04 with its message arm), byte-identical in "
+        "the family except its needle list, which it imports from this repository's infra_names.py; its "
+        "self-test's `infra-names-selftest-` and `infra-names-memarm-` directories hold git-only fixture repos "
+        "(no `lean` ever runs there), the GIT_* victim block of salt #882 adds `selftest-victim-`, a git-only "
+        "fixture too, and an `x86lean-` prefix would fork a shared port; declared in the same change that "
+        "brings the file (kernel-cost-selftest went red on it at x86lean#234's first head)"),
     "check_private_paths.py": (("selftest-victim-",),
         "x86lean's own private-paths gate (its bytes are not saltworks's or saltbench's), whose every "
         "other temp prefix already starts `x86lean-`; the one exception is the GIT_* victim block of "
