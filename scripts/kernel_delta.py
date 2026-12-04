@@ -1786,6 +1786,34 @@ def merge_shards(datas):
     return merged, []
 
 
+def modules_at(rev, cwd=None):
+    """kernel_cost.modules()'s file set at `rev`, as module names, read from git (no checkout needed)."""
+    out = git("ls-tree", "--name-only", rev, "--", "X86/", "Tests/", "X86.lean", "X86Native.lean", "Tests.lean",
+              cwd=cwd or ROOT)
+    names = set()
+    for f in out.split("\n"):
+        f = f.strip()
+        if f.endswith(".lean") and f.count("/") <= 1:
+            names.add(kernel_cost.mod_name(f))
+    return names
+
+
+def coverage_problems(expected_by_side, merged):
+    """D474's CONSERVATION ARM against the TREE: every module of each side's tree was read (a reading, or named
+    unread) by some shard, and no shard read a module the tree does not have. [] when whole."""
+    probs = []
+    for side in ("base", "head"):
+        got = set()
+        for r in merged["readings"][side]:
+            got |= set(r.get("modules", {})) | set(r.get("unread") or [])
+        want = expected_by_side[side]
+        if want - got:
+            probs.append(f"{side}: {len(want - got)} module(s) of the tree read by NO shard: {sorted(want - got)[:8]}")
+        if got - want:
+            probs.append(f"{side}: {len(got - want)} module(s) read that the tree does not have: {sorted(got - want)[:8]}")
+    return probs
+
+
 def shard_plan(path, n):
     """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
     least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms."""
@@ -1852,6 +1880,12 @@ def sharded_verdict(dirpath, default_ms, budgets, floor):
         print("   This is NOT a verdict on the commit in either direction.")
         return 2
     brev = git("rev-parse", base)
+    cov = coverage_problems({"base": modules_at(brev), "head": modules_at(hrev)}, merged)
+    if cov:
+        print("⛔ kernel-delta REFUSES: the shards do not cover the trees (a left-out module is not a zero):")
+        for p_ in cov:
+            print(f"   · {p_}")
+        return 2
     if merged["base_rev"] != brev or merged["head_rev"] != hrev:
         print(f"⛔ kernel-delta REFUSES: the shards measured {merged['base_rev'][:9]} → {merged['head_rev'][:9]}, "
               f"and this job's subject is {brev[:9]} → {hrev[:9]}. A reading of another pair is not this one's.")
@@ -1914,6 +1948,18 @@ def shard_arms():
     arm("RED: shards on different machine classes refuse", _m is None and any("machine classes" in x for x in p), p)
     _m, p = merge_shards([])
     arm("RED: no shard files at all refuses", _m is None and bool(p), p)
+    if m is not None:
+        want = {"base": {"A", "B"}, "head": {"A", "B"}}
+        arm("control: the merged reading covers its trees", coverage_problems(want, m) == [],
+            coverage_problems(want, m))
+        cp = coverage_problems({"base": {"A", "B", "C"}, "head": {"A", "B", "C"}}, m)
+        arm("RED: a module of the tree that NO shard read refuses (a left-out module is not a zero)",
+            any("read by NO shard" in x and "'C'" in x for x in cp), cp)
+        cp = coverage_problems({"base": {"A"}, "head": {"A"}}, m)
+        arm("RED: a module read that the tree does not have refuses", any("does not have" in x for x in cp), cp)
+    _here = modules_at("HEAD")
+    arm("modules_at reads this tree's modules as kernel_cost.modules() does (X86.Syntax, Tests.Coverage, no path)",
+        {"X86.Syntax", "Tests.Coverage", "X86"} <= _here and not any("/" in x for x in _here), sorted(_here)[:5])
     _m, p = merge_shards([_synthetic({"A": 1.0}, {"A": 1.0})])
     arm("RED: an unsharded readings file refuses", _m is None and any("not a shard" in x for x in p), p)
     # the plan: a total function, so a module no line names is still in exactly one shard
