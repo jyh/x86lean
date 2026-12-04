@@ -32803,7 +32803,7 @@ lacks the feature.
 - **The pins:** a new unit `Tests.AnchorsAesY` (8 theorems over all 41 of set AR's rows, `hwprobe/mk_aes_anchors.py
   --set-y`, `--check` byte for byte, and its selftest). CI's selftest list and `preflight.sh` carry the three
   lines. Its kernel registration joins the stack's other unregistered units at K1.
-- **The build** (jaoquin's own lock, `3e8ee7f` + this step's patch, the checkout restored after): `saltbuild EXIT=0`,
+- **The build** (the second build box's own lock, `3e8ee7f` + this step's patch, the checkout restored after): `saltbuild EXIT=0`,
   125 jobs, 0 tagged errors in both orders; `Tests.AnchorsAesY` built in 859 ms. The yukon ticket was withdrawn by pid
   after 33 minutes queued, never having started Lean.
 - **Red, both ways, on the same box:** (1) one pin's expected value changed (`vpclmulqdq256_01_kat_wp3`): `saltbuild
@@ -32970,7 +32970,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
   failed with "deep recursion detected" on the theorem (found by testing the candidate steps as separate theorems:
   only the `simp` case equation recursed); `unfold rcpCanon; rw [if_pos …, if_neg …]` replaces it.
 - **Red:** the canonical value mutated to ⌊2^46/m⌋ (half the reciprocal) fails the proof (`saltbuild EXIT=1`).
-- **The build** (jaoquin's lock, `2293a43` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors; `X86.Bound` built.
+- **The build** (the second build box's lock, `2293a43` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors; `X86.Bound` built.
   **The axiom receipt, as a triple:** that build line; then an audit importing `X86.Bound`, `saltbuild EXIT=0`:
   `rcpCanon_within` depends on [propext, Classical.choice, Quot.sound], `quot_bounds` and `fields` on [propext,
   Quot.sound]; and the imported control `Lean.reduceBool` printing `Lean.trustCompiler` in the same log. The module's
@@ -32994,7 +32994,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
   RCP reds at exactly the general case's lower bound (its power-of-two case is exact and stays green, as it should);
   RSQRT at exactly the four lower bounds. A first attempt changing the definition alone red in the characterization
   lemmas, which also says nothing about the bound.
-- **The build** (jaoquin's lock, `2975911` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors, no warning in
+- **The build** (the second build box's lock, `2975911` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors, no warning in
   `X86/Bound.lean`. **Axiom receipt:** that build line; the audit importing `X86.Bound`, `EXIT=0`: `rcpCanon_within`,
   `rsqrtCanon_within` and `rsqrt_core` each on [propext, Classical.choice, Quot.sound]; the imported control
   `Lean.reduceBool` printing `Lean.trustCompiler`. **§4 prediction 1 HELD** for both.
@@ -33059,7 +33059,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
 - ⚠️ **Why the RSQRT pins take that route:** the first build red at `d449_lane_pins`, because `Nat.sqrt` is defined by
   well-founded recursion (`termination_by`) and the kernel does not reduce it inside `decide`. So no pin can EVALUATE the
   RSQRT canonical value, but a pin can check a given q's inequalities, and uniqueness carries the rest.
-- **The build** (jaoquin's lock, `5bfb8a5` + the unit): `Tests.AnchorsBound` `saltbuild EXIT=0`, 0 tagged errors.
+- **The build** (the second build box's lock, `5bfb8a5` + the unit): `Tests.AnchorsBound` `saltbuild EXIT=0`, 0 tagged errors.
   **Red at the right theorems:** one within-verdict flipped reds `d449_within_pins` alone; `rcpLane` of an infinity mutated
   to ∞ reds `d449_lane_pins` alone. The generator gates the block byte for byte (`--anchors --check-anchors`, in CI and
   `preflight.sh`); its kernel registration joins K1.
@@ -33085,7 +33085,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
   `x,x`, `vrcpps` `vrsqrtps` `x,x · y,y`. Each note carries the limit beside the tier, as §2 asked: no processor's bits
   are claimed, nor that two processors agree. COVERAGE.md publishes them in a section of their own, BEFORE the VEX
   section, because the census reads every row after the VEX heading as a VEX row. README's tier sentence names the tier.
-- **The build** (jaoquin's own lock, `aae5823` + this step): the first run read `saltbuild EXIT=1`, **4** tagged errors.
+- **The build** (the second build box's own lock, `aae5823` + this step): the first run read `saltbuild EXIT=1`, **4** tagged errors.
   All four were the `s.stopped = true` branch of the four step equations: `simp [step, h, …]` did not derive
   `stopped = false` from `Live s` in this unit, so the proofs now pass `stopped_of_live h`. The rebuild read
   `saltbuild EXIT=0`, 128 jobs, 0 tagged errors in both orders, and no warning in a touched module beyond the
@@ -33097,7 +33097,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
   `boundPacked_lanes` and `boundScalar_lanes` are on [propext, Classical.choice, Quot.sound]. The mnemonic gate is on
   [propext], and the disjointness gate uses no axiom. (3) The imported control in the same log: `Lean.reduceBool`
   printing `Lean.trustCompiler`.
-- **Red, each at its own theorem** (jaoquin, each `saltbuild EXIT=1` with exactly 1 tagged error):
+- **Red, each at its own theorem** (the second build box, each `saltbuild EXIT=1` with exactly 1 tagged error):
   - lane 1 reading source lane 2: `boundPacked_lanes`' `omega` (X86/Bound.lean:523);
   - an RCP NaN lane setting bit 32: `rcpLane_lt` (:466);
   - VRCPPS at VEX.128 keeping YMM 255:128: `step_vexrcp` (Tests/AnchorsBound.lean:490);
@@ -33144,7 +33144,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
 - **K1:** `X86.Bound` (grown), `Tests.AnchorsBound` (grown), and the X86.Syntax and X86.Semantics deltas join row 149's K1
   on katmai.
 - **Price, against §5:** the constructors, the pins, the tier, the table and the census class took one working session
-  (40 minutes of wall time by `date`, boot 21:16 to this note 21:56 PST, the builds on jaoquin), inside §5's half day. **D449 is COMPLETE**: the tier is stated
+  (40 minutes of wall time by `date`, boot 21:16 to this note 21:56 PST, the builds on the second build box), inside §5's half day. **D449 is COMPLETE**: the tier is stated
   (§2), proved for every normal source (§7, §8), refereed on three processors (§10, §11), tied to its referee (§12), in
   the model, and counted on its own line (§13).
 
@@ -33167,7 +33167,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
   and at RSQRT's two extreme radicands ⌊2^72/2^23⌋ and ⌊2^72/(2^24 − 1)⌋. The expected roots are Python's `math.isqrt`,
   not typed: a first draft carried a hand-typed radicand that was wrong, and it was replaced before any build. §12's pins
   are unchanged.
-- **The builds** (jaoquin's own lock, `6829924` + this step):
+- **The builds** (the second build box's own lock, `6829924` + this step):
   - full, `saltbuild EXIT=0`, 128 jobs, 0 tagged errors;
   - then `X86.Bound` + `Tests.AnchorsBound`, `saltbuild EXIT=0`, 21 jobs, 0 tagged (the triple's build line).
 - **Axioms:** the audit read `saltbuild EXIT=0`, 0 tagged.
@@ -33182,7 +33182,7 @@ the census class: half a day. **About two and a half days**, half a day over D44
     no longer finds the condition. That is the proof's coupling to the definition, not the bound, so m1 says nothing
     about the claim (card: a mutant reds at the first mention). The claim is held by m2 and by the four agreements with
     `math.isqrt`.
-- **The harness pin itself** is CI's to read (jaoquin has no v4.27.0 toolchain, and installing one on a shared heavy slot
+- **The harness pin itself** is CI's to read (the second build box has no v4.27.0 toolchain, and installing one on a shared heavy slot
   was not needed). `harness-pin-v4270`'s verdict on the next dispatch is the reading; its red at `9f4b341` is the control.
 
 ## D450 — STATUS-paris row 150: AVX-512, the next scope, PRICED READ-ONLY. Part 1: the demand split by what each instruction needs, measured through the census's own pipeline. Commissioning it is the Captain's word.
@@ -33240,7 +33240,7 @@ the next demand is the out-of-scope bucket: AVX-512 47,399 and x87 15,693 (row 7
   refuses, as the i7-8700B refused VPCLMULQDQ ymm by CPUID (D446).
 
 ### 6. PART 2, MEASURED BEFORE ANY REC
-- (a) The field's Δku per module by D400's method on jaoquin: the field and the two VEX writes against the same tree
+- (a) The field's Δku per module by D400's method on the second build box: the field and the two VEX writes against the same tree
   without them.
 - (b) The CPUID and XCR0 cells on runner draws, with a part named for each vendor.
 - (c) The price per wave: the register-file wave by demand; then opmasks; then broadcast and rounding.
@@ -33267,15 +33267,15 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   (Zen 3, which has none). A set therefore reads both vendors across runs, as D446 did.
 - **Left in part 2:** (a) the field's Δku (§6); (c) the price per wave; then the REC.
 
-### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku REFUSED ON JAOQUIN (the instrument said why), WAS FIXED, AND IS MEASURED IN §10
+### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku REFUSED ON THE SECOND BUILD BOX (the instrument said why), WAS FIXED, AND IS MEASURED IN §10
 - **The draft**, `paris/d450-zmm-draft` `94fa13f` on `6829924` (both tiers; a measurement draft, never to merge):
   - `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all of ZMM16-31, both in `Xmms`; `KMasks` k0-7 is in `Cpu`.
   - `Xmms.setVex128` and `setVex256` zero `ZmmHi` for their register: MAXVL = 512.
-  - **It builds: `saltbuild EXIT=0`, 128 jobs, 0 tagged errors** (jaoquin's own lock). Like D400's MMX field, the state
+  - **It builds: `saltbuild EXIT=0`, 128 jobs, 0 tagged errors** (the second build box's own lock). Like D400's MMX field, the state
     breaks no proof, the zeroing VEX writes included.
-- **The Δku run REFUSED, rc 1.** It was `ku_delta.py --arm a --base 6829924 --head 94fa13f` on jaoquin, 22:27 to 22:49
+- **The Δku run REFUSED, rc 1.** It was `ku_delta.py --arm a --base 6829924 --head 94fa13f` on the second build box, 22:27 to 22:49
   PST, load 1.9-4.3. Its reader (`deterministic_cost.read_messages`) requires every line of the instrumented
-  `lean --json` stream to be JSON. On jaoquin that stream also carried Lake's `⚠ [4/97] Replayed X86.Value` and the replayed
+  `lean --json` stream to be JSON. On the second build box that stream also carried Lake's `⚠ [4/97] Replayed X86.Value` and the replayed
   warning text (an unused simp argument at X86/Value.lean:266), and the reader refused rather than read around them. CI's
   ku-delta job produced readings at `18883ae`, so the difference is the environment, not the tree. UNMEASURED, not zero.
 - **Two remedies, the next head's to choose:**
@@ -33283,13 +33283,13 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     yukon off-peak;
   - (ii) teach `read_messages` to skip Lake's replay lines, with a plant proving that a skipped line cannot hide an
     `error` (my card: a parser is correct only where its producer is).
-  (ii) also serves every future jaoquin K-measurement.
+  (ii) also serves every future K-measurement on the second build box.
 - **Left in D450:** 2(a)'s reading; (c) the price per wave from §3's split; the REC. Building is the Captain's word.
 - **DIAGNOSED at the source, 22:5x (read, not driven):** `saltbuild.sh`'s audit arm (desk AHM) runs `lake build <the
   file's header imports>` BEFORE `lake env lean`. Lake's build output goes to the same stdout that `lean_route` captures
   for `read_messages`: its `⚠ [n/N] Replayed …` lines and each replayed warning's text, which is free text. `lean_route`
   strips only the wrapper's own lines (its grammar).
-  - **So the refusal is not jaoquin's.** It is any box running the wrapper on a tree whose modules carry a warning. The
+  - **So the refusal is not the second build box's.** It is any box running the wrapper on a tree whose modules carry a warning. The
     stack carries one (X86/Value.lean:266, an unused simp argument).
   - ⛔ **CORRECTED 2026-12-03, at the merge pre-cut (row 154): the defect was the STACK's, never master's.** Master has
     carried this same repair since 2026-11-30: #220 (`8168028` + `0f70b9e`, read by paper). It uses the same opener, the
@@ -33332,11 +33332,11 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     `error` after the cut (the plant); pass through when there is no success line.
   - **The reader's strictness is now an arm** in `deterministic_cost`: a replay line left in the stream refuses. Its
     mutant (skip unparseable lines) reds that arm alone.
-  - **On the real artifact** (jaoquin's captured stream, 844 lines, re-wrapped in the wrapper's grammar), the OLD door
-    refuses as on jaoquin (`unparseable line: ⚠ [4/97] Replayed X86.Value`). The NEW door hands the reader 2 JSON lines,
+  - **On the real artifact** (the second build box's captured stream, 844 lines, re-wrapped in the wrapper's grammar), the OLD door
+    refuses as on the second build box (`unparseable line: ⚠ [4/97] Replayed X86.Value`). The NEW door hands the reader 2 JSON lines,
     which it reads, and it cuts 842 lines (onto `.prebuild`; to stderr at `1b0703d`); cut + body equals the capture
     exactly.
-  - **The Δku of the draft itself is §10** (the jaoquin run, base `6829924`, head `94fa13f`).
+  - **The Δku of the draft itself is §10** (the second build box's run, base `6829924`, head `94fa13f`).
 
 ### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
 - **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census
@@ -33372,7 +33372,7 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
   - **DEFAULT if no word:** no build; row 151 (x87) is priced the same way, read-only.
 
 ### 10. PART 2 (a), MEASURED: THE DRAFT FIELD COSTS +3,733 KERNEL UNFOLDINGS OVER 98 MODULES (+0.0025%)
-- **The run:** `ku_delta.py --arm a --base 6829924 --head 94fa13f`, on jaoquin through its own lock, from jaoquin's
+- **The run:** `ku_delta.py --arm a --base 6829924 --head 94fa13f`, on the second build box through its own lock, from the second build box's
   checkout at `1b0703d` (§8's fix). 23:06 to 23:55 PST, load 1.6-2.6. The run READ, where the 22:27 run had refused.
   Its rc 1 is one gate finding, below, and not a refusal.
 - **Totals over the 98 modules the profiler derived on both trees:** base 146,958,177, head 146,961,910, **Δku +3,733
@@ -33400,11 +33400,11 @@ needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:E
     relative budget from a measured head (`kernel_delta_budget.txt`, the rule every new unit follows), or changes how
     the setters zero. That is part of Z1's price, not a reason against it.
   - **Not done here:** the draft never merges (§8), so no budget row is written for it.
-- **ms readings, declared and not judged:** ARM A judges Δku only. jaoquin has no registered ceilings, so A′ would
+- **ms readings, declared and not judged:** ARM A judges Δku only. The second build box has no registered ceilings, so A′ would
   refuse there. X86.Basic 81 ms, X86.Syntax 1,540 ms and X86.Theorems 2,160 ms read 33-34% of base × 3.
 - **Limits:**
   - One run on one box. The ku counter reads exactly zero on a no-op (D146, D148). Its machine independence, unmeasured
-    in D150's item 3, is measured in D452: 96 of 96 modules agree exactly between jaoquin and a CI runner.
+    in D150's item 3, is measured in D452: 96 of 96 modules agree exactly between the second build box and a CI runner.
   - The run measures the STATE alone. Z1's semantics (A + B, §9) would add their own Δku when built.
   - The records `d450-ku.json` and `d450-ku.md` are on the seat's shelf, as for §3's scan.
 
@@ -33446,7 +33446,7 @@ D150's item 3 recorded the counter's machine independence as unmeasured. Two rea
 existed, so this decision ran no new elaboration.
 
 ### 1. THE TWO READINGS
-| | A: jaoquin | B: CI |
+| | A: the second build box | B: CI |
 |---|---|---|
 | run | D450 §10's `ku_delta --arm a`, its BASE column | ci.yml 47049787628, job `ku-delta` (`--arm a-prime`), its HEAD column |
 | tree | `6829924` | `90fd3a0` |
@@ -33476,7 +33476,7 @@ existed, so this decision ran no new elaboration.
 ### 3. WHAT IT CHANGES
 - **K1's ku half (row 149) can be read on any box.** CI's own `ku-delta` already prints every new module's head ku in its
   NEW-module findings (39 of the 49 on this run). Only the ms ceilings are machine-calibrated, and they stay on katmai.
-- **D450 §10's Δku is not jaoquin's alone.** A runner reading the same pair would read the same numbers.
+- **D450 §10's Δku is not the second build box's alone.** A runner reading the same pair would read the same numbers.
 - **The run's other 10 findings are the stack's growth over master** (X86.Theorems, X86.Syntax, Tests.Coverage and
   others, each over its relative allowance). That is K1's class, read per job as expected, and nothing new.
 
@@ -33540,7 +33540,7 @@ records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTI
   declared lists are regenerated from its output, never by a hand shift of +3, and README's counts are read from the
   generated files after it.
 
-### 5. THE MERGED TREE BUILDS (jaoquin, its own lock, at the pre-cut's `f179263`)
+### 5. THE MERGED TREE BUILDS (the second build box, its own lock, at the pre-cut's `f179263`)
 - `saltbuild x86lean-diff` **EXIT=0, 0 tagged errors** (both orders). `Tests.Vectors` and `Main` were rebuilt, not replayed.
 - Regenerated from the binary: `x86lean-diff runs` gives **519 runs over 1,539 vectors**, and `coverage` gives **244 rows**,
   unchanged, because D413 adds no row. Both are committed as `49d5555`.
@@ -33580,7 +33580,7 @@ records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTI
   - D432 F5 by its shelf generator from this run: 86 → **88 entries over 84 cases**.
   - D441's derived states by its census on the new emission. The census reproduced each old list as its prefix (the
     control), then added `s32` +[88, 89], `s64x0` +[89] and `s64x10` +[88, 89, 90].
-- **compare, on the same records with the regenerated declarations** (jaoquin, because yukon's lock held back-to-back
+- **compare, on the same records with the regenerated declarations** (the second build box, because yukon's lock held back-to-back
   P1 rounds; its emission is byte-identical with yukon's, sha256/16 `1e5c0c08c8f58e0f`, and the oracle records hash-match):
   **169,605 cases, 142,240 matched, 37,677 explained, 0 unexplained, 3,197 declared, 0 oracle leaks, 0 missing.**
 
@@ -34306,3 +34306,19 @@ success, from 10-30) with every CI `pull_request` run (523):
     reaches: run here 138 → 137, ran above 1 → 2. Before the cure 1 of the 2 is named, and the seed is neither run nor
     named. After the cure both are named.
   - Plant 2, a `.sh` probe: `./scripts/check_tier_isolation.sh` (ci.yml:157). The same: 1 of 2 named before, 2 after.
+
+## D472 — A build box that is not a measurement box was named in this log and in commit messages; the log now names its role
+- The convention (2026-10-18, `scripts/infra_names.py`): this repository names the machines its TIMINGS are measured
+  on, because a timing without its machine is not comparable; every other host is refused. From 2026-12-01 the stack's
+  Lean builds and Δku runs went to a second build box, a shared heavy slot that is not a measurement box here. Its host
+  name went into 26 lines of this log (D449 to D453) and into 41 commit messages (40 on this branch, the first
+  `aef51f5`, 2026-12-01). No gate saw it: the repository's infrastructure-name list was read only by the PR-body arm.
+- Nothing measured needs the name. Those lines carry build verdicts, kernel-unfolding counts (machine-independent:
+  D452 reads 96 of 96 modules equal on that box and on a CI runner) and ms readings declared and not judged. The log
+  now says "the second build box"; the list is unchanged.
+- Found 2026-12-04 by a census of every public branch with `infra_names.FORBIDDEN` (messages, and the tree at each
+  tip), with controls: a refused name hits, an allowed box does not. Exposure window: the branches are public from the
+  first such push on 2026-12-01; the tree mentions end at this commit.
+- NOT fixed here: the 41 commit messages. Rewording them rewrites 270 public commits and every sha this log cites, and
+  the standing default is to rewrite no public history; that choice is asked for a ruling. A message arm ported to this
+  repository reads them in this branch's range.
