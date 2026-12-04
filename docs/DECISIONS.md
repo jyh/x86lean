@@ -34507,3 +34507,26 @@ success, from 10-30) with every CI `pull_request` run (523):
   - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
 - K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
   39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
+
+## D476 — Preflight judges `kernel_drift --selftest` on the synthetic merge when the branch head reds it (F3, found at D475's landing)
+
+- **The finding.** At the landing's head `c45490f`, preflight read `⛔ FAIL kernel_drift --selftest`. Two B3 arms are red:
+  - the ledger partition, 98 rows = 94 used + 3 merged in + 1 unexplained (`cdc65a1`);
+  - the merged-in plant's control, "the plant's base `cdc65a1` is no row of the real ledger".
+  On the synthetic merge with origin/master, the same selftest is CLEAN: 98 rows, each used exactly once, 0 unexplained.
+  CI's pull_request run checks out that merge (actions/checkout's default ref), so CI is green and preflight was not.
+- **The cause.** The landing is MERGE-SHAPED: it merged master in, so master's tip `cdc65a1` is a second parent, off the
+  branch head's first-parent chain. The landing's own row is keyed on `cdc65a1` because it prices the step master takes
+  at this branch's merge. At the head, D442 reads it UNEXPLAINED: no walk of master uses it yet. The plant (the newest
+  off-chain second parent) is that same `cdc65a1`. Every merge-shaped landing that carries its row meets this.
+- **The repair, D264's shape for the selftest.** `scripts/kernel_drift_selftest_gate.sh`, which preflight calls:
+  - HEAD first;
+  - on a red, and only on a branch, the same command on the synthetic merge with origin/master, in a temporary
+    worktree removed after the run;
+  - a CLEAN merge is ok, and the head's red arms are PRINTED beside it;
+  - a red on the merge too is a FAIL naming both sets;
+  - a red on master's own history, a conflicting merge, or an unresolvable origin/master is a FAIL.
+- **Not changed:** the selftest and D439/D442's partition. A `workflow_dispatch` run of a merge-shaped branch still reds
+  those arms; the gate prints that limit with its ok. Teaching the partition a PENDING class (a row keyed on master's
+  tip whose head is in HEAD's history) would fix that run too; it is a larger change to rules kent has read, and is not
+  taken here.
