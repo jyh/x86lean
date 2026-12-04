@@ -1966,7 +1966,7 @@ def shard_arms():
     import tempfile as _tf
     with _tf.TemporaryDirectory(prefix="x86lean-shardplan-") as td:
         pf = os.path.join(td, "plan.txt")
-        open(pf, "w").write("@shards 3\nX86.Syntax 2\n")
+        open(pf, "w", encoding="utf-8").write("@shards 3\nX86.Syntax 2\n")
         n, ex = kernel_cost.read_shard_plan(pf)
         mods = [f"M{k}" for k in range(200)] + ["X86.Syntax"]
         got = {mm: kernel_cost.shard_of(mm, n, ex) for mm in mods}
@@ -1982,13 +1982,13 @@ def shard_arms():
         for body, want in (("X86.Syntax 2\n", "no `@shards"), ("@shards 3\nX86.Syntax 4\n", "outside 1..3"),
                            ("@shards 3\nX86.Syntax 1\nX86.Syntax 2\n", "listed twice"),
                            ("@shards 3\nX86.Syntax\n", "not `<module>")):
-            open(pf, "w").write(body)
+            open(pf, "w", encoding="utf-8").write(body)
             try:
                 kernel_cost.read_shard_plan(pf)
                 arm(f"RED: a bad plan refuses ({want})", False, "it was accepted")
             except ValueError as e:
                 arm(f"RED: a bad plan refuses ({want})", want in str(e), str(e))
-        open(pf, "w").write("@shards 3\n")
+        open(pf, "w", encoding="utf-8").write("@shards 3\n")
         try:
             kernel_cost.shard_files(files, "1/2", pf)
             arm("RED: a --shard N that is not the plan's refuses", False, "accepted")
