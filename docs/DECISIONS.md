@@ -34385,3 +34385,56 @@ success, from 10-30) with every CI `pull_request` run (523):
   (`kernel_drift --record`). K1's row cannot price the step: #234 moved `scripts/kernel_cost.py`, a PROFILER_PATH, so
   the reading digests of `5af7cc4` and `34cb6ab` differ (D372's slide refuses). This commit moves `kernel_ceilings.txt`
   too.
+  ⚠️ CORRECTED BY D475: plain `kernel_drift --record` REFUSES this step. D251's landing rule never records an ms
+  conviction, and the 13 OVER units are one. The row is written by `--record --window-landing`. K2 ran against master
+  `cdc65a1`; #235 moved no reading input after `34cb6ab`.
+
+## D475 — The landing's drift-ledger row: `kernel_drift --record` gains a declared WINDOW mode, because the mode F1 (A) named refuses a k-decision step
+
+- **The finding.** D473's F1 (A) said K2's readings become the landing's drift-ledger row by `kernel_drift --record`.
+  That was never run before the helm concurred. Driven on K2's readings (`cdc65a1` → `e1a89f1`, katmai, `--repeats 4`):
+  rc 2 with D251's text, *"the ms delta gate FAILED … Do not record this row"*, and the scratch ledger still 97 rows.
+  The 13 OVER units are an ms rc 1, and D251 refuses rc 1 by design.
+- **Why a row is still owed.** Without one, `kernel_drift --gap` reds on master after the merge (`lean_missing_max 0`,
+  a CI step and preflight's merge arm). Worse, `accumulated_allowance` refuses every later drift window that spans the
+  landing (*"a missing step is not a cheaper window"*), forever.
+- **The fork** (bus @127,326,017, the helm's CONCUR @127,341,341):
+  - (A), taken: a declared window mode. The window rule is this file's own: a k-batch window is entitled to the sum of
+    its batches' allowances.
+  - (B), rejected: no row and a ratchet of 1. That leaves the landing unpriced, and the slack is where the next
+    unrecorded landing would hide.
+  - (C), rejected: a plain row that bypasses the rule. It would carry ONE batch's allowance and convict every later
+    window across the landing (Tests.Coverage +40,050 ms against 3,124.8).
+- **The mode,** `--record --readings R.json --window-landing`:
+  - k is DERIVED: the distinct leading decision ids (`D` and three or more digits) of the non-merge commits in
+    base..head that change a `.lean` file. Commits are the wrong unit: here 58 commits carry 33 decisions.
+  - A `.lean` commit with no leading id makes k UNDERIVABLE, and the mode refuses.
+  - k = 1 refuses and names the plain rule.
+  - A step whose per-batch verdict is CLEAN refuses, so k allowances are claimed only by a step that needed them.
+  - PLANTED readings refuse. `--a-prime` beside it refuses (A′ is a per-batch arm).
+  - It licenses only on the SHIPPED verdict (`kernel_delta.verdict`, its noise band and NEW-unit ceilings unchanged)
+    at k / 1.185 × each unit's per-batch allowance. The registry is scaled with its floor, so every allowance scales
+    exactly. The flat spelling's measured bias is charged against the landing.
+  - The row then records k × the allowance (the flat sum). Its `landed_on` carries the verdict `window`, both rcs, k,
+    the decisions, the commit count, the bias and the worst share. `landed_on` stays dead to every verdict path; only
+    `allowance` prices later windows.
+  - LIMITS, printed with the verdict: the flat sum is under the walk's true sum in 30.8 % of cases and over it in
+    12.3 %; each decision counts once whatever its size; only `.lean` commits are counted; a subject naming two
+    decisions at its head counts its first (an undercount, so fewer allowances). None of the 58 subjects here leads
+    with two ids: each leading token is a single `D` id.
+- **Red first:** the shipped `--record` refuses K2's readings (above). Arms in the selftest's new section G:
+  - the per-batch control refuses; the same step as 5 decisions records (worst share 0.474);
+  - the strict factor BINDS (+140 against a flat 150 and a strict 126.6 refuses);
+  - k = 1, an unlabelled `.lean` commit, a CLEAN step and a PLANTED probe each refuse;
+  - the row is k × the allowance with the floor scaled (18 = 3 × 6, 150 = 3 × 50);
+  - k from a real throwaway repo (D9601, D9601 again, a docs-only D9602, D9603, D96030 ⇒ 3 from 4 commits);
+  - an unlabelled commit is returned, never dropped.
+  - The mutants that revert each guard, the control first: see the commit message.
+- **The row.** K2's readings, recorded by the new mode into `docs/delta-allowance-ledger.jsonl`:
+  - per-batch rc 1, window rc 0 at 27.85 × the per-batch allowance;
+  - k = 33, the same 33 decisions D473 counted by hand;
+  - worst share 0.46 (Tests.Coverage, +40,050 ms against 33 / 1.185 × 3,124.8). That equals D473's log-parsing script on
+    the same K2 log, a second method;
+  - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
+- K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
+  39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.

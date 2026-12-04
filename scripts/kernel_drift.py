@@ -110,6 +110,7 @@ different registries prices one thing with another's rule.
 usage:
   kernel_drift.py --anchor <rev> [--head HEAD] [--repeats N]   the gate
   kernel_drift.py --record --readings <kernel_delta --out json> [--ledger P]
+  kernel_drift.py --record --readings <R.json> --window-landing     a k-decision landing (D475)
   kernel_drift.py --backfill <walk.jsonl> [--ledger P]
   kernel_drift.py --gap [--ratchet P] [--write-ratchet]        the landing ritual's gate
   kernel_drift.py --selftest
@@ -119,6 +120,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -1126,6 +1128,116 @@ def _a_prime_refusal(ms_data, ku, ku_rc):
         return (f"⛔ ARM A′ FAILED on this step (rc {ku_rc}). A supplied A′ conviction "
                 f"stands whatever the ms verdict (D251), so this step does not land:\n{found}")
     return None
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# THE WINDOW LANDING (D475) — one first-parent step that carries k decisions
+# ══════════════════════════════════════════════════════════════════════════════
+# ⛔⛔ D251's rule judges a step against ONE batch's allowance, and a landing that
+# carries k decisions in one merge is k batches. Judged per batch it convicts by
+# arithmetic (the d437 landing: 33 decisions, Tests.Coverage +40,050 ms against
+# 3,125 for one batch), so `--record` refused it, and the row F1 (A) named could
+# not be written. Without a row, `--gap` reds on master and every later drift
+# window across the landing REFUSES ("a missing step is not a cheaper window"),
+# forever. A plain row bypassing the rule would carry ONE batch's allowance and
+# convict every later window across the landing instead.
+# ⇒ The window rule is this file's own: a k-batch window is entitled to the SUM
+# of its batches' allowances. The landing's inner bases were never measured, so
+# the sum is spelled FLAT (k x the allowance at the landing's base) and the
+# measured bias of that spelling (the true sum is up to FLAT_BIAS x it on the
+# 09-04 walk) is charged AGAINST the landing: it licenses at k / FLAT_BIAS, and
+# its row then records k x the allowance, the flat sum, so the windows that span
+# it are priced by the rule that let it land.
+# ⛔ k IS DERIVED, NEVER TYPED: the distinct leading decision ids of the
+# non-merge commits in base..head that change a `.lean` file. Commits are the
+# wrong unit (the d437 landing: 58 commits, 33 decisions); a `.lean` commit with
+# no leading id makes k underivable, and that REFUSES rather than guessing.
+# ⛔ It never inflates a step the per-batch gate passes: a CLEAN per-batch verdict
+# REFUSES here, so k allowances are claimed only by a step that needed them.
+# LIMITS, printed with the verdict: the flat spelling under-states the sum for
+# 30.8 % of the walk's cases and over-states it for 12.3 %; a decision is counted
+# whatever its size; only `.lean` commits are counted; a subject naming two
+# decisions at its head counts its first (an undercount: fewer allowances).
+FLAT_BIAS = 1.185
+LANDED_WINDOW = "window"
+_DECISION_ID = re.compile(r"^(D\d{3,})(?![0-9])")
+
+
+def scale_budgets(default_ms, budgets, floor, c):
+    """(default_ms, budgets, floor) with every allowance multiplied by `c`.
+    `effective` is max(rel% x base, floor) or abs, so scaling the value AND the
+    floor by c scales every allowance by exactly c."""
+    def sc(b):
+        return None if b is None else (b[0], b[1] * c)
+    return (sc(default_ms), {u: sc(b) for u, b in budgets.items()},
+            None if floor is None else floor * c)
+
+
+def window_batches(base, head, repo=ROOT):
+    """(ids, n_commits, unlabelled) over the non-merge `.lean` commits base..head:
+    the sorted distinct leading decision ids, how many commits were read, and the
+    shas whose subject carries no leading id."""
+    out = kd.git("log", "--no-merges", "--format=%H%x09%s", f"{base}..{head}",
+                 "--", "*.lean", cwd=repo)
+    ids, n, unlabelled = set(), 0, []
+    for line in out.splitlines():
+        sha, _, subj = line.partition("\t")
+        n += 1
+        m = _DECISION_ID.match(subj)
+        if m:
+            ids.add(m.group(1))
+        else:
+            unlabelled.append(sha)
+    return sorted(ids), n, unlabelled
+
+
+def window_allowance(base_med, default_ms, budgets, floor, k):
+    """The row's allowance for a k-batch landing: k x each unit's per-batch
+    allowance at the landing's base (the flat sum)."""
+    return allowances_for(base_med, *scale_budgets(default_ms, budgets, floor, k))
+
+
+def window_landing_rule(ms_data, default_ms, budgets, floor, ceilings, batches):
+    """(the row's landed_on record, None) when a k-decision landing may record its
+    row, or (None, the refusal). `batches` is `window_batches`' triple."""
+    if ms_data.get("planted"):
+        return None, ("⛔ the readings are a PLANTED probe (`planted: true`). A probe "
+                      "measures the gate; it is never a landing.")
+    ids, n, unlabelled = batches
+    if unlabelled:
+        return None, (f"⛔ k is UNDERIVABLE: {len(unlabelled)} of {n} `.lean` commit(s) in "
+                      f"base..head carry no leading decision id, so the decisions this "
+                      f"landing carries cannot be counted:\n"
+                      + "".join(f"   {s[:9]}\n" for s in unlabelled[:10]))
+    k = len(ids)
+    if k < 2:
+        return None, (f"⛔ a window of k = {k} decision(s) is one batch. The per-batch "
+                      f"rule (plain --record) judges it.")
+    batch_rc, _ = kd.verdict(ms_data, default_ms, budgets, floor, quiet=True,
+                             ceilings=ceilings)
+    if batch_rc == 0:
+        return None, ("⛔ the per-batch verdict is CLEAN. Record it plainly: a window row "
+                      f"would claim {k} allowances for a step that needed one.")
+    c = k / FLAT_BIAS
+    window_rc, _ = kd.verdict(ms_data, *scale_budgets(default_ms, budgets, floor, c),
+                              quiet=True, ceilings=ceilings)
+    if window_rc != 0:
+        return None, (f"⛔ the WINDOW verdict is rc {window_rc}: judged at k / {FLAT_BIAS} = "
+                      f"{c:.2f} x each unit's per-batch allowance ({k} decisions), a unit is "
+                      f"still over or cannot be resolved. That is a finding to restructure "
+                      f"the landing, not a window.")
+    sides = {s: [kd.units_of(r, ms_data["decl_map"]) for r in ms_data["readings"][s]]
+             for s in ("base", "head")}
+    med = {s: {u: statistics.median([x[u] for x in sides[s] if u in x])
+               for u in set().union(*sides[s])} for s in ("base", "head")}
+    alw = allowances_for(med["base"], default_ms, budgets, floor)
+    shares = {u: (med["head"][u] - med["base"][u]) / (c * alw[u])
+              for u in med["base"] if u in med["head"] and alw.get(u)}
+    worst = max(shares, key=shares.get) if shares else None
+    return ({"verdict": LANDED_WINDOW, "ms_rc": batch_rc, "window_rc": window_rc,
+             "k": k, "decisions": ids, "lean_commits": n, "flat_bias": FLAT_BIAS,
+             "worst_unit": worst,
+             "worst_share": None if worst is None else round(shares[worst], 3)}, None)
 
 
 def recompute_verdicts(ms_data, ku, default_ms, budgets, floor, ceilings):
@@ -2485,6 +2597,78 @@ def selftest():
     finally:
         kud.BUDGET_FILE = saved_reg
 
+    # ── G. THE WINDOW LANDING (D475) — k decisions in one first-parent step ──────
+    # ⭐ The fixtures are F's, judged by the SHIPPED verdict at a scaled registry, and
+    # k comes from a real throwaway repo, because `window_batches` reads git.
+    print("\nG. THE WINDOW LANDING — a k-decision step judged at its window (D475):")
+    wb = {"M": ("abs", 50.0)}
+    w_over = kd._synthetic({"M": 100.0}, {"M": 200.0})       # +100 vs 50 per batch
+    w_mid = kd._synthetic({"M": 100.0}, {"M": 240.0})        # +140: under flat 150, over strict 126.6
+    w_clean = kd._synthetic({"M": 100.0}, {"M": 110.0})
+    ids5 = (["D9001", "D9002", "D9003", "D9004", "D9005"], 7, [])
+
+    def wrule(data, batches):
+        return window_landing_rule(data, None, wb, None, {}, batches)
+
+    ok(kd.verdict(w_over, None, wb, None, quiet=True, ceilings={})[0] == 1
+       and landing_rule(1, w_over)[0] is None,
+       "CONTROL — the per-batch rule (D251) REFUSES the fixture: +100 ms against one batch's 50")
+    rec, why = wrule(w_over, ids5)
+    ok(why is None and rec["verdict"] == LANDED_WINDOW and rec["k"] == 5 and rec["ms_rc"] == 1
+       and rec["window_rc"] == 0 and rec["worst_unit"] == "M"
+       and abs(rec["worst_share"] - round(100 / (5 / FLAT_BIAS * 50), 3)) < 1e-9,
+       "⭐ the same step as 5 decisions RECORDS on the window verdict, k and the worst share "
+       "(100 / (5/1.185 x 50) = 0.474) written into landed_on", plant="window refused")
+    on, why = wrule(w_mid, (["D9001", "D9002", "D9003"], 3, []))
+    ok(on is None and "WINDOW verdict is rc 1" in (why or ""),
+       "the strict factor BINDS: +140 is under the flat 3 x 50 = 150 and over 150 / 1.185 = "
+       "126.6, so it REFUSES", plant="flat spelling licenses (bias not charged)")
+    on, why = wrule(w_over, (["D9001"], 4, []))
+    ok(on is None and "one batch" in (why or ""),
+       "k = 1 REFUSES and names the plain rule", plant="k = 1 window")
+    on, why = wrule(w_over, (["D9001", "D9002", "D9003", "D9004", "D9005"], 7, ["a" * 40]))
+    ok(on is None and "UNDERIVABLE" in (why or ""),
+       "a `.lean` commit with no leading decision id makes k UNDERIVABLE and REFUSES",
+       plant="unlabelled commit ignored")
+    on, why = wrule(w_clean, ids5)
+    ok(on is None and "Record it plainly" in (why or ""),
+       "a step the per-batch gate passes is never inflated to k allowances",
+       plant="clean step windowed")
+    on, why = wrule(dict(w_over, planted=True), ids5)
+    ok(on is None and "PLANTED" in (why or ""),
+       "a PLANTED probe never records as a window", plant="planted window")
+    rb = {"M": ("rel", 5.0)}
+    ok(window_allowance({"M": 100.0, "N": 1000.0}, ("rel", 5.0), rb, 6.0, 3) == {"M": 18.0, "N": 150.0}
+       and allowances_for({"M": 100.0, "N": 1000.0}, ("rel", 5.0), rb, 6.0) == {"M": 6.0, "N": 50.0},
+       "the row's allowance is k x the per-batch allowance, the floor scaled with it "
+       "(3 x 6 = 18 at the floor, 3 x 50 = 150 above it)", plant="row priced at one batch")
+    _dw = scratch.mkdtemp("x86lean-drift-window-")
+
+    def _g(*a):
+        return subprocess.run(a, cwd=_dw, capture_output=True, text=True)
+    _g("git", "init", "-q", "."); _g("git", "config", "user.email", "t@t"); _g("git", "config", "user.name", "t")
+    os.makedirs(os.path.join(_dw, "X86")); os.makedirs(os.path.join(_dw, "docs"))
+
+    def _commit(path, text, subj):
+        with open(os.path.join(_dw, path), "a", encoding="utf-8") as fh:
+            fh.write(text)
+        _g("git", "add", "-A"); _g("git", "commit", "-qm", subj)
+        return _g("git", "rev-parse", "HEAD").stdout.strip()
+    _wb0 = _commit("X86/A.lean", "def a := 0\n", "base")
+    _commit("X86/A.lean", "def b := 1\n", "D9601: one decision, first commit")
+    _commit("X86/A.lean", "def c := 2\n", "D9601 §2: the same decision again")
+    _commit("docs/N.md", "n\n", "D9602: docs only, no `.lean`")
+    _commit("X86/B.lean", "def d := 3\n", "D9603: a second decision")
+    _wb1 = _commit("X86/B.lean", "def e := 4\n", "D96030: a longer id is its own decision")
+    ids, n, unl = window_batches(_wb0, _wb1, repo=_dw)
+    ok((ids, n, unl) == (["D9601", "D9603", "D96030"], 4, []),
+       f"k is DERIVED from git: distinct leading ids of the `.lean` commits ({ids}, from {n} "
+       f"commits; the docs-only D9602 not counted)", plant="commits counted, not decisions")
+    _wb2 = _commit("X86/A.lean", "def f := 5\n", "a fix with no decision id")
+    ok(window_batches(_wb0, _wb2, repo=_dw)[2] == [_wb2],
+       "...and a `.lean` commit with no leading id is RETURNED as unlabelled, never dropped",
+       plant="unlabelled dropped")
+
     # ── ROW 87: a renamed `.lean` must stay visible to `_changed_paths` and `_touches` ──
     import tempfile as _tf, shutil as _shu
     _d = _tf.mkdtemp(prefix="x86lean-drift-rename-")
@@ -2723,24 +2907,50 @@ def main():
             # ⚖️ THE LANDING RULE (D251), BEFORE ANYTHING IS PRICED OR WRITTEN.
             ku_path = kd.arg("--a-prime")
             ku = json.load(open(ku_path, encoding="utf-8")) if ku_path else None
-            ms_rc, ku_rc = recompute_verdicts(data, ku, default_ms, budgets, floor,
-                                              kd.read_ceilings())
-            landed_on, why = landing_rule(ms_rc, data, ku, ku_rc)
-            if why:
-                refuse(why)
-            print(f"landing rule (D251): ms verdict rc {ms_rc}"
-                  + ("" if ku is None else f" · ARM A′ rc {ku_rc} on {ku.get('machine')}")
-                  + f" ⇒ this step lands on the {landed_on} verdict")
+            window = "--window-landing" in sys.argv
+            if window:
+                # ⚖️ D475: a k-decision landing, judged at the window (see THE WINDOW LANDING).
+                if ku is not None:
+                    refuse("⛔ --window-landing judges the ms readings at the window; ARM A′ "
+                           "is a per-batch arm and is not combined with it. Drop --a-prime.")
+                batches = window_batches(data["base_rev"], data["head_rev"])
+                rec, why = window_landing_rule(data, default_ms, budgets, floor,
+                                               kd.read_ceilings(), batches)
+                if why:
+                    refuse(why)
+                k = rec["k"]
+                print(f"landing rule (D475, window): per-batch ms verdict rc {rec['ms_rc']} · "
+                      f"window verdict rc {rec['window_rc']} at k / {FLAT_BIAS} = "
+                      f"{k / FLAT_BIAS:.2f} x the per-batch allowance; k = {k} decisions "
+                      f"({', '.join(rec['decisions'])}) from {rec['lean_commits']} `.lean` "
+                      f"commits; worst share {rec['worst_share']} ({rec['worst_unit']})")
+                print(f"   ⚠️ LIMITS: the row records the FLAT sum, k x the allowance at the base "
+                      f"(the walk's true sum is up to {FLAT_BIAS}x it in 30.8 % of cases and "
+                      f"under it in 12.3 %); each decision counts once whatever its size; only "
+                      f"`.lean` commits are counted; a subject naming two decisions at its head "
+                      f"counts its first")
+            else:
+                ms_rc, ku_rc = recompute_verdicts(data, ku, default_ms, budgets, floor,
+                                                  kd.read_ceilings())
+                landed_on, why = landing_rule(ms_rc, data, ku, ku_rc)
+                if why:
+                    refuse(why if "does not overrule a conviction" not in why else
+                           why + "\n   ⓘ  a landing that carries several decisions in one "
+                           "step is judged at its window: add --window-landing (D475).")
+                print(f"landing rule (D251): ms verdict rc {ms_rc}"
+                      + ("" if ku is None else f" · ARM A′ rc {ku_rc} on {ku.get('machine')}")
+                      + f" ⇒ this step lands on the {landed_on} verdict")
             base_units = {}
             for r in data["readings"]["base"]:
                 for u, v in kd.units_of(r, data.get("decl_map", decl_map)).items():
                     base_units.setdefault(u, []).append(v)
             med = {u: statistics.median(v) for u, v in base_units.items()}
             rows.append(_row(data["base_rev"], data["head_rev"],
-                             allowances_for(med, default_ms, budgets, floor),
+                             (window_allowance(med, default_ms, budgets, floor, k) if window
+                              else allowances_for(med, default_ms, budgets, floor)),
                              base_ms=med, digest=digest, source="gate",
                              conditions=kd.pass_conditions(data)))
-            rows[-1]["landed_on"] = landing_record(landed_on, ms_rc, ku)
+            rows[-1]["landed_on"] = rec if window else landing_record(landed_on, ms_rc, ku)
             # D372: the digests that let this row slide across a master move that
             # touches no reading input, written while both commits exist here.
             stamp_readings(rows[-1], data["base_rev"], data["head_rev"])
