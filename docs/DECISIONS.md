@@ -35472,3 +35472,24 @@ the largest family.
 - **The control in the same run, as sealed:** the ten VEX twin rows (`V6:vmovaps256`, `V6:vmovups256`,
   `V9:vmov{ups,aps}{128,256}_{ld,st}`) execute at 88 of 88. The gate reads CLEAN, with both of its own controls executed.
   So the harness can report an executed move in the run that refused all 42.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexmova_rows.py` derives set AX: **138 rows over 54 functions, 18 of them FAULT** (the `aps`
+  and `ntdq` rows at the misaligned address), every row from set AT's textbook, IMPORTED, not copied. Clang's bytes for
+  all 54 functions are embedded and re-assembled by the selftest, and every one is EVEX (62). The 14 xmm/ymm functions
+  whose registers are all in 0-15 carry `{evex}`, because these mnemonics have VEX forms there and clang chose VEX until
+  it was written. The probe refuses a run whose bytes differ, so an assembler that ignored `{evex}` would refuse, not
+  pass. Every register write below 512 bits reads its upper bits zero over a non-zero seed (52 of 52). **`--refuse-wrong`
+  refuses all seven wrong rules,** each on named rows: set AT's (a) 52, (b) 26, (c) 6, (d) 72 and (e) 14, plus (f) on
+  exactly the 12 `aps` FAULT rows and (g) on exactly the 4 `ntdq` EVEX.256/512 FAULT rows, as sealed.
+- **Set AT's generator is widened, and its output did not move.** `aligned_kind` became a table (`ALIGNED_KINDS`). `ops`,
+  `build`, `disagreements`, `asm` and `header` gained parameters whose defaults are set AT's, and `ops` gained the
+  `{evex}` option. The two new wrong rules live in its `step`. Before and after the edit, every output was compared byte
+  for byte: the rows header, `--plant`, `--plant-fault`, `--plant-op`, `--summary`, `--refuse-wrong` and `--asm` are
+  identical. Set AT's selftest, `mk_evexmov_anchors.py --check` and its selftest, and the selftests of sets AU, AV and AW
+  (which import it) all pass.
+- **The probe:** set AT's, unchanged. Compiled for x86-64 with set AX's header and its three plants, it gives 0 warnings
+  under `-Wall`. Under Rosetta, which has no AVX-512, it refuses by CPUID (exit 3) and runs no row.
+- **CI:** `hwprobe.yml` gains set AX's four steps (the rule, the three plants, the referee, the artifact), on set AT's
+  `EVEXMOV` gate. The selftest reads the three plant names from the workflow (D487 §6), and it reddened on all three
+  before the steps existed. ci.yml's EVEX step runs the generator's selftest.

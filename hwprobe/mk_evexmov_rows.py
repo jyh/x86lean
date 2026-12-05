@@ -35,24 +35,36 @@ PLANT_ROW = "e_dqa32_z_r_18_1_s0"
 PLANT_FAULT = ("e_dqa64_y_l_18_mis", "e_dqu32_z_s_17_mis")    # a FAULT row declared RUN, a RUN row declared FAULT
 
 
+# ⭐ Z1-6 (D488 §2.3): the aligned kinds as a TABLE, so set AX (`mk_evexmova_rows.py`, family A3) imports this textbook
+# instead of copying it: `aps` and `ntdq` are aligned at their length, `ups` is not. Set AT's own kinds are unchanged.
+ALIGNED_KINDS = ("dqa32", "dqa64", "aps", "ntdq")
+
+
 def aligned_kind(kind):
-    return kind.startswith("dqa")
+    return kind in ALIGNED_KINDS
 
 
-def ops():
+def ops(kinds=KINDS, pre="e_", store_only=(), evex_pre=False):
     """(function, kind, len, shape, dst, src, asm). Shape r: dst <- src; l: dst <- m(len); s: m(len) <- src. dst and src
-    each in either half: the full product D483 §2.5 declares."""
+    each in either half: the full product D483 §2.5 declares. A kind in `store_only` gets the store shape alone (set AX's
+    `ntdq`, D488 §2.1). `evex_pre` writes `{evex}` on an xmm or ymm function whose registers are all in 0-15: set AX's
+    mnemonics have VEX forms there, which an assembler would choose (set AT's have none, so it never needs it)."""
     out = []
-    for kind in KINDS:
-        mn = "vmov" + kind
+    for kind in kinds:
         for ln, t, w in LENS:
-            for d in (2, 18):
-                for s in (1, 17):
-                    out.append(("e_%s_%s_r_%d_%d" % (kind, t, d, s), kind, ln, "r", d, s, "%s %%%s%d, %%%s%d" % (mn, w, s, w, d)))
-            for d in (2, 18):
-                out.append(("e_%s_%s_l_%d" % (kind, t, d), kind, ln, "l", d, None, "%s (%%rbx), %%%s%d" % (mn, w, d)))
+            lo_mn = ("{evex} vmov" if evex_pre and w != "zmm" else "vmov") + kind
+            mn = "vmov" + kind
+            if kind not in store_only:
+                for d in (2, 18):
+                    for s in (1, 17):
+                        out.append(("%s%s_%s_r_%d_%d" % (pre, kind, t, d, s), kind, ln, "r", d, s,
+                                    "%s %%%s%d, %%%s%d" % (lo_mn if d < 16 and s < 16 else mn, w, s, w, d)))
+                for d in (2, 18):
+                    out.append(("%s%s_%s_l_%d" % (pre, kind, t, d), kind, ln, "l", d, None,
+                                "%s (%%rbx), %%%s%d" % (lo_mn if d < 16 else mn, w, d)))
             for s in (1, 17):
-                out.append(("e_%s_%s_s_%d" % (kind, t, s), kind, ln, "s", None, s, "%s %%%s%d, (%%rbx)" % (mn, w, s)))
+                out.append(("%s%s_%s_s_%d" % (pre, kind, t, s), kind, ln, "s", None, s,
+                            "%s %%%s%d, (%%rbx)" % (lo_mn if s < 16 else mn, w, s)))
     return out
 
 
@@ -173,8 +185,11 @@ def step(op, regs, buf, off, defect=None):
     buf = bytearray(buf)
     alias = (lambda r: r - 16 if r >= 16 else r) if defect == "alias-hi" else (lambda r: r)
     a = MID + off
-    if shape != "r" and aligned_kind(kind):
+    # D488 P2's two wrong rules live here with set AT's, so set AX's arms run through this one textbook.
+    if shape != "r" and aligned_kind(kind) and not (defect == "aps-unaligned" and kind == "aps"):
         unit = 32 if (defect == "align512-32" and ln == 512) else nb
+        if defect == "ntdq-align16" and kind == "ntdq":
+            unit = 16
         if a % unit:
             return None
     def write(r, v):
@@ -207,11 +222,13 @@ ROWS = []
 REF = bytes(byte(k) for k in range(4096))
 
 
-def build():
-    """(name, op, off, seeds {reg: 64 bytes}, flags, want) with want = None (FAULT) or (regs', buf')."""
-    ROWS.clear()
-    rnd = random.Random(4834)
-    for op in OPS:
+def build(ops_=None, seed=4834, rows=None):
+    """(name, op, off, seeds {reg: 64 bytes}, flags, want) with want = None (FAULT) or (regs', buf'). Set AT's by default;
+    set AX passes its own functions, seed and list (D488)."""
+    ROWS_ = ROWS if rows is None else rows
+    ROWS_.clear()
+    rnd = random.Random(seed)
+    for op in (OPS if ops_ is None else ops_):
         _fn, kind, ln, shape, *_r = op
         if shape == "r":
             offs = [("s0", 0), ("s1", 0)]
@@ -220,12 +237,13 @@ def build():
         for tag, off in offs:
             seeds = {r: bytes(rnd.getrandbits(8) | (1 if i == 0 else 0) for i in range(64)) for r in REGS}
             f = 0x8d5 if rnd.getrandbits(1) else 0
-            ROWS.append(("%s_%s" % (op[0], tag), op, off, seeds, f, step(op, seeds, REF, off)))
+            ROWS_.append(("%s_%s" % (op[0], tag), op, off, seeds, f, step(op, seeds, REF, off)))
+    return ROWS_
 
 
-def disagreements(defect):
+def disagreements(defect, rows=None):
     out = []
-    for name, op, off, seeds, _f, want in ROWS:
+    for name, op, off, seeds, _f, want in (ROWS if rows is None else rows):
         got = step(op, seeds, REF, off, defect)
         if (got is None) != (want is None) or (got is not None and (got[0] != want[0] or got[1] != want[1])):
             out.append(name)
@@ -281,13 +299,16 @@ PRE_POST = r"""#ifdef __APPLE__
 """
 
 
-def asm():
-    out = ["/* hwprobe/evexmov_ops.S — D483 set AT: the four EVEX integer moves in evexmov_probe.c's frame: ZMM1-3 and",
-           "   ZMM17-19 seeded from the frame and read back, RBX = an address in the probe's buffer. GENERATED by",
-           "   `mk_evexmov_rows.py --asm`; its selftest refuses a committed copy that differs, and the probe refuses the run",
-           "   unless each function's bytes are the ones the generator declares. */", "", PRE_POST]
-    for fn, *_r, a in OPS:
-        bs = BYTES[fn]
+ASM_HEAD = ["/* hwprobe/evexmov_ops.S — D483 set AT: the four EVEX integer moves in evexmov_probe.c's frame: ZMM1-3 and",
+            "   ZMM17-19 seeded from the frame and read back, RBX = an address in the probe's buffer. GENERATED by",
+            "   `mk_evexmov_rows.py --asm`; its selftest refuses a committed copy that differs, and the probe refuses the run",
+            "   unless each function's bytes are the ones the generator declares. */"]
+
+
+def asm(ops_=None, bytes_=None, head=None):
+    out = (ASM_HEAD if head is None else head) + ["", PRE_POST]
+    for fn, *_r, a in (OPS if ops_ is None else ops_):
+        bs = (BYTES if bytes_ is None else bytes_)[fn]
         out += ["FN(%s)" % fn, "        PRE", "AT(%s_at)" % fn,
                 "        %-34s/* %s */" % (a, " ".join(bs[i:i + 2] for i in range(0, len(bs), 2))), "        POST", ""]
     return "\n".join(out)
@@ -337,20 +358,27 @@ def selftest():
     return 0 if ok else 1
 
 
-def header(plant=False, plant_fault=False, plant_op=False):
-    out = ["/* GENERATED by hwprobe/mk_evexmov_rows.py%s. Do not edit. */" % "".join(
-        f for f, on in ((" --plant", plant), (" --plant-fault", plant_fault), (" --plant-op", plant_op)) if on)]
-    for op in OPS:
+def header(plant=False, plant_fault=False, plant_op=False, ops_=None, rows=None, bytes_=None, plant_row=None,
+           plant_faults=None, gen="mk_evexmov_rows.py"):
+    """Set AT's rows header by default; set AX passes its own functions, rows, bytes, plants and name (D488)."""
+    OPS_ = OPS if ops_ is None else ops_
+    ROWS_ = ROWS if rows is None else rows
+    BYTES_ = BYTES if bytes_ is None else bytes_
+    PLANT_ROW_ = PLANT_ROW if plant_row is None else plant_row
+    PLANT_FAULT_ = PLANT_FAULT if plant_faults is None else plant_faults
+    out = ["/* GENERATED by hwprobe/%s%s. Do not edit. */" % (gen, "".join(
+        f for f, on in ((" --plant", plant), (" --plant-fault", plant_fault), (" --plant-op", plant_op)) if on))]
+    for op in OPS_:
         out.append("void %s(struct zio *, unsigned char *);" % op[0])
         out.append("extern const unsigned char %s_at[];" % op[0])
     out.append("static const struct zrow ZROWS[] = {")
-    for name, op, off, seeds, f, want in ROWS:
+    for name, op, off, seeds, f, want in ROWS_:
         fault = want is None
-        if plant_fault and name in PLANT_FAULT:
+        if plant_fault and name in PLANT_FAULT_:
             fault = not fault
         regs = want[0] if want is not None else seeds
         o = b"".join(bytes(regs[r]) for r in REGS)
-        if plant and name == PLANT_ROW:
+        if plant and name == PLANT_ROW_:
             o = o[:64] + bytes([o[64] ^ 1]) + o[65:]
         z = b"".join(seeds[r] for r in REGS)
         woff, wlen, wb = 0, 0, bytes(64)
@@ -361,8 +389,8 @@ def header(plant=False, plant_fault=False, plant_op=False):
                    % (name, op[0], op[0], off, int(fault), f, q(z), q(o), woff, wlen, q(wb)))
     out.append("};")
     out.append("static const struct zop ZOPS[] = {")
-    for i, op in enumerate(OPS):
-        bb = bytearray.fromhex(BYTES[op[0]])
+    for i, op in enumerate(OPS_):
+        bb = bytearray.fromhex(BYTES_[op[0]])
         if plant_op and i == 0:
             bb[-1] ^= 0x01
         out.append('  {"%s", %s_at, %d, {%s}},' % (op[0], op[0], len(bb), ", ".join("0x%02x" % x for x in bb)))

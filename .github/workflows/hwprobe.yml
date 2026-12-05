@@ -3183,6 +3183,64 @@ jobs:
           name: evexs-${{ matrix.os }}
           path: hwprobe/evexs*.out
 
+      # D488 (set AX): class A's family A3, the moves (vmovaps, vmovups, vmovntdq; ntdq store only) at EVEX.128/256/512 and
+      # registers 0-31; x86isa REFUSES all of them (D488 P1). Its generator IMPORTS set AT's textbook (`mk_evexmov_rows.py`),
+      # and its rows run in set AT's probe and frame (the copy is `evexmova_probe*.c`). Aligned kinds FAULT at the
+      # misaligned address, so it has set AT's three plants. It runs where set AT's guard read AVX512F, DQ, BW and VL
+      # present, so `evexmov-ran` covers it.
+      - name: EVEX class-A family A3 rows (set AX), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexmova_rows.py --selftest
+          python3 mk_evexmova_rows.py --refuse-wrong
+          for v in "" plant plant-fault plant-op; do
+            python3 mk_evexmova_rows.py ${v:+--$v} > evexmova_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexmova_rows${v:+_$v}.h\"/" evexmov_probe.c > evexmova_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexmova_probe${v:+_$v} evexmova_probe${v:+_$v}.c evexmova_ops.S
+          done
+
+      - name: EVEX class-A family A3 controls (each plant reds exactly its rows; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexmova_probe_plant > evexmova_plant.out; rc_plant=$?
+          ./evexmova_probe_plant-fault > evexmova_plant-fault.out; rc_pf=$?
+          ./evexmova_probe_plant-op > evexmova_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexmova_plant.out evexmova_plant-fault.out || true
+          grep '^REFUSED' evexmova_plant-op.out || true
+          echo "evexmova plant rc=$rc_plant (want 1) · plant-fault rc=$rc_pf (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexmova_plant.out)" = 1
+          grep -q '^DIFF m_aps_z_r_18_1_s0 ' evexmova_plant.out
+          test "$rc_pf" = 1
+          test "$(grep -c '^DIFF' evexmova_plant-fault.out)" = 2
+          grep -q '^DIFF m_aps_y_l_18_mis .*RUN want: FAULTED' evexmova_plant-fault.out
+          grep -q '^DIFF m_ups_z_s_17_mis .*FAULT want: signal 0' evexmova_plant-fault.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED m_aps_x_r_2_1:' evexmova_plant-op.out
+
+      - name: EVEX class-A family A3 referee (set AX)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexmova_probe > evexmova.out; rc=$?
+          set -e
+          head -2 evexmova.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexmova.out || true
+          tail -1 evexmova.out
+          echo "evexmova probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: EVEX class-A family A3 (set AX), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexmova-${{ matrix.os }}
+          path: hwprobe/evexmova*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

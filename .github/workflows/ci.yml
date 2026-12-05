@@ -784,6 +784,8 @@ jobs:
           python3 hwprobe/mk_evexs_rows.py --selftest
           python3 hwprobe/mk_evexs_anchors.py --selftest
           python3 hwprobe/mk_evexs_anchors.py --check
+          # D488: set AX, class A's family A3 (Z1-6), the moves; its generator imports set AT's textbook. Its pins join at P4.
+          python3 hwprobe/mk_evexmova_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
