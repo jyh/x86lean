@@ -34869,3 +34869,11 @@ By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · v
   processor-refereed mnemonics, 405 spelled with a `v` (its gate CLEAN), and README and TRUSTBASE name class B's
   fifteen. `docs/P2-ROSTER.md` regenerated (five referee labels). Set AU joins primitive_census's SILICON_PATHS, and
   the eleven are probed (the same seven older rows still refuse, D483 §6).
+- **P6 HELD.** The full differential at 32deecf's binary (the build after the last write) reads `cases=158926
+  matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 oracle-leaks=0 missing=0`, Z1-0's and Z1-2's line
+  field for field.
+- **P3, the AMD half.** hwprobe 47500192698 and 47501135371 each drew an **AMD EPYC 9V74**: set AU `rows 316 (fault 0,
+  run 316) disagreements 0`, its plant (rc 1, exactly `b_vpxord_z_r_18_17_19_s0`) and op control (rc 2) as asserted. Set
+  AT read 240/240 in both runs again. Two other draws (47499730896, 47500741294) were a Zen 3 EPYC 7763 with the i7-8700B:
+  both legs refused by CPUID, and `evexmov-ran` failed them, by design. **The Intel reading is OWED** (D446: a set reads
+  both vendors across runs).
