@@ -37096,3 +37096,45 @@ the census or a probe. The scans are on the seat's shelf, off this repo.
   rule over every EVEX row already credited. That is also where an element suffix (d/q, 32x4/64x2) first changes a
   bit, so Z2 after Z3 masks C's rows in the same pass rather than a second one.
 - **DEFAULT if no word:** no build beyond Z1. Z1's close (the Ks, #238) continues, and Z2, Z3 and Z4 stay priced and unbuilt.
+
+## D496 — Row 199: #238's PRE-CUT. Record 58's bring-current (8f7e535 = master d7cbe66 + #222 + record 58) merged into Z1 at 4c1a960, so the three Ks chain on katmai before any of the three PRs lands
+
+**Why now.** Each K is about 3.5 h on katmai and the window closes Sun 04:30 PST. Chained on merges (#222 merges, then
+record 58's K, then its merge, then Z1-0's K), Z1's K would miss it. x86lean lands by true merge commits, so master
+after #222 has 5c69ab1's tree plus a docs-only drift row, and so on down the chain. Each K can therefore run on the
+pre-merge head of its predecessor. This is the fork posted on the bus with both arms, arm (b) taken on my
+recommendation. It costs katmai time and two local branches, nothing else.
+
+### 1. The two bring-currents
+- **Record 58 onto #222's head:** `paris/d478-unal-vectors` 5d133e2 + 5c69ab1 = **8f7e535**. One conflict, DECISIONS.md:
+  both sides appended (D476-D477 from master, D478-D480 here), resolved in number order by a script that asserts each
+  side's D-numbers. `5d133e2..8f7e535` changes no `.lean`, because record 58 was already stacked on #222 (D478's
+  "post-#222 tree"), so its build was incremental: `saltbuild EXIT=0`, 129 jobs, 0 tagged errors.
+- **Z1 onto record 58's bring-current:** 4c1a960 + 8f7e535 = **169001b** on `paris/z1-precut`. Four conflicts, each
+  resolved by a script that asserts the hunk's shape before acting (seat shelf `paris-z20-resz1-*`):
+  - `Main.lean`: both sides appended to `selftestArms`. #222's D413 arms and record 58's D478 arms come first, Z1-0's
+    two arms last. `shardIndices` strides over the list's length, so no arm is keyed to an index.
+  - `Tests/Vectors.lean`: both definitions are kept. `preStates` appends `extRegStates` (#222) after the random tail
+    AND applies `zmmHiPattern` (Z1-0) to every state, so #222's three states now carry seeded ZMM bits 511:256 too.
+  - `docs/DECISIONS.md`: D476-D480 first, then D481-D485 and D487-D495. D486 is #239's.
+  - `docs/DEMAND-CENSUS.md`: generated, so regenerated from the merged tree with `--debug`. Against 4c1a960 only the
+    `census-forms` stamp moves (vectors 1,770 → 1,835, #222's). The body and the `.json` are unchanged, because #222
+    adds vectors and no modelled mnemonic.
+
+### 2. The merged tree, measured (12-05 PST, yukon)
+- **Build:** `saltbuild EXIT=0`, 143 jobs (Z1's 142 plus record 58's `Tests.AlignProbeTheorems`), 0 tagged errors.
+- **Differential:** D453 §4's pre-cut script with the reference model at its pin, the oracle-availability gate CLEAN
+  and the CR4 gate passing. 1,835 vectors × 91 pre-states + 3,214 designed cases = **170,199 cases, 0 unexplained,
+  3,197 declared, 0 oracle leaks, 0 missing** (matched 142,834, explained 37,677). Against D453's merged line (169,605
+  cases, 3,197 declared) the difference is +594 = Z1's six new vectors × 91 + its 48 new designed cases. Explained and
+  declared are unchanged, so no declaration was regenerated: the ZMM seed reaches no field that D432 F5 or D441's
+  derived states read (those are MXCSR and the low lanes), and D441's lists already carried #222's states 88-90
+  (master's D453 §7).
+
+### 3. The chain (katmai, staged 12-05 ~11:3x PST)
+- #222's K (base d7cbe66 → head 5c69ab1), then record 58's (5c69ab1 → 8f7e535), then Z1-0's with Z1-2..Z1-10's units
+  (8f7e535 → 169001b). Each link is a detached script that waits on its predecessor's pid and REFUSES unless the
+  predecessor's log carries its END line.
+- **The check that would show this wrong:** at each landing, `git diff <that K's base> origin/master -- '*.lean'` must be
+  empty. If it is not, that K is re-run on the landed base. The same test applies to this pre-cut: after #222 and
+  record 58 land, merging master into 169001b should bring only their merge commits and drift rows.
