@@ -36331,3 +36331,11 @@ the largest family.
 - **§6, completed by count after every leg ended:** the sixth run (47543069858) reds exactly `evexmov-ran` and
   `evexsh-ran`, as designed; so `evexmov-ran` covers set BB both ways, green on the five runs a leg read and red on the
   one where none did.
+
+### 8. P6's result (12-05 PST, yukon, the binary of d20f60e, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D492 §8's. In the same run
+  the reference model is checked at `acl2@c8897a34`, the oracle-availability gate is CLEAN (P1's 144 rows refuse at 88
+  of 88 again, beside D492's 48 and D490's 156) and the driver's CR4 gate passes. The run's kernel-cost step reds, as it
+  must until P7 (the new units are unregistered). Every D493 prediction is now measured except P7 (the K): row 195,
+  Z1-9, is complete but its Ks.
