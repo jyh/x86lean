@@ -35953,3 +35953,7 @@ the largest family.
   shapes + 13 arms + 9 D491 arms)`.
 - **What this does not do:** the tool is still not in CI, and its full run needs the pinned sources (`--src`), which this
   entry did not run; the join is the part row 193 named.
+- **The rule's sibling sweep** (every `scripts/` and `hwprobe/` file naming `cvtsi2s`): `claimed_forms.py`,
+  `p2_residue.py`, `p2_roster.py`, `resolve_names.py`, `reach_table.py` and `rows_on_x86isa.py` read census keys, spell
+  the suffixed forms or handle the case by name; none joins raw register-source objdump text to `siliconTable`, so none
+  needs the rule. Read by grep and by each hit's line, not driven.
