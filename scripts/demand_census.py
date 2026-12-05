@@ -2577,6 +2577,13 @@ def selftest():
                          ("vpbroadcastw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vbroadcastsd", AVX512_REG, (False, "silicon-evex")),
                          ("vbroadcastsd", AVX512_FEAT, (False, "outscope")),
+                         # ⭐ Z1-8 (D490): family A5, a siliconTable row (`outscope` before) and the VEX-table row vmovddup
+                         # (`unmapped` before, `vex` at ymm); a masked or broadcast spelling stays out of the credit
+                         ("vpabsw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpabsw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vmovddup", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovddup", "AVX2/AVX (ymm)", (False, "vex")),
+                         ("vmovddup", AVX512_FEAT, (False, "unmapped")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2590,6 +2597,7 @@ def selftest():
                            ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
                            ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
                            ("vpbroadcastw", AVX512_REG, "evex:vpbroadcastw"),  # D489
+                           ("vpabsw", AVX512_REG, "evex:vpabsw"), ("vmovddup", AVX512_REG, "evex:vmovddup"),  # D490
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

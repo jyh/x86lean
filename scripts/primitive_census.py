@@ -646,6 +646,9 @@ SILICON_PATHS = (
     # D489: set AY, class A's family A4, the broadcasts (`c_<mnemonic>_{x,y,z}_{x,m,g}_*`); x86isa refuses every EVEX
     # encoding (D489 P1). Set AT's probe and row format; a GPR function loads RCX before its `_at` label.
     ("mk_evexbc_rows.py", "evexmov_probe.c", "c_", r'^  \{"[^"]+", (c_\w+), c_\w+_at, '),
+    # D490: set AZ, class A's family A5, the in-lane imm shuffles, dups, abs and clmul (`h_<mnemonic>_{x,y,z}_{r,m}_*`);
+    # x86isa refuses every EVEX encoding (D490 P1). Set AT's probe and row format; its header also requires VPCLMULQDQ.
+    ("mk_evexsh_rows.py", "evexmov_probe.c", "h_", r'^  \{"[^"]+", (h_\w+), h_\w+_at, '),
 )
 
 
