@@ -34589,3 +34589,62 @@ pand/por/pxor as the only by-run vectors grows to nine, and so does the paper's 
 - **Copies corrected in the same act** (the old sentence "no unaligned vector tests any of them"): the D455 section
   docstring in `X86/Theorems.lean` and the paper's alignment paragraph and its source note. The paper edit owes a
   non-author re-read. `scripts/claimed_forms.py` carries the six with the SIMD exemption the other `_m_unal` rows carry.
+
+## D479 — Row 171: D463's Lean twin, a generated module in which the kernel applies each theorem the gate matched to its set AS row; PREDICTIONS SEALED before any generator code
+
+D463's gate matches each FAULT row of `hwprobe/align_probe.c` to a `*_unaligned_faults` theorem by reading the
+statements' TEXT, and its limits say so: "the kernel applies none of the theorems to these rows". D463 §3 tested that
+reading once, in a scratch file (29 applications, `saltbuild EXIT=0`). Row 171 commits it: the gate EMITS a Lean block
+from its own matches, `--check` holds the tracked module equal to that output (the `mk_*_anchors` rule), and a build
+of the module is the kernel applying every match. This entry is committed before the generator, the module or the CI
+line exist.
+
+### 1. What is built
+- `scripts/check_align_probe_theorems.py --emit` prints the block and `--check` exits 1 unless
+  `Tests/AlignProbeTheorems.lean` carries it byte for byte. The block is generated from the same functions the
+  verdict uses (`probe_rows`, `probe_rbx`, `probe_twins`, `theorems`, `covers`), so a match the gate makes and the
+  kernel refuses cannot pass both.
+- **A step past D463 §3: the address becomes a kernel fact too.** §3 took the theorem's alignment hypothesis as a
+  hypothesis. Here each application assumes only `Live s` and RBX's residue as the probe sets it (`probeRbx s`,
+  generated from `_Alignas(64) buf` and `RBX = buf + 16`). The alignment hypothesis at RBX + disp is DERIVED, by three
+  hand-written lemmas in the module's header: `Ea.addr` of `{base RBX, disp d}` is RBX + d mod 2^64, `aligned16 a`
+  and `alignedVex w a` are `a mod 16 (32) == 0`. A scratch audit of the three (and four address facts) read
+  `saltbuild EXIT=0`, each on `propext`, `Classical.choice`, `Quot.sound` at most.
+- `--check` joins the gate's step in ci.yml's build job, and preflight.
+
+### 2. Predictions, sealed (each derived from the tree at 797ec7a, not from a run)
+- **P1, the population.** The block carries: `probeRbx` (RBX ≡ 16 mod 64); 4 unaligned-address facts, one per
+  distinct (predicate, displacement) the matches use: (aligned16, 0x8), (alignedVex false, 0x8), (alignedVex true,
+  0x8), (alignedVex true, 0x20); 4 twin facts, each predicate TRUE at its aligned twin: (aligned16, 0x10), (alignedVex
+  false, 0x10), (alignedVex true, 0x10), (alignedVex true, 0x30); **29 applications** (26 FAULT rows and the 3 MS
+  rows) of 20 distinct theorems (16 in `X86/Theorems.lean`, 4 in `Tests/CoverageVexMov.lean`); and **4 RUN facts by
+  `rfl`**, the side condition that keeps each from its near theorem: `.dqu` not aligned (movdqu, vmovdqu_yl), `.ups`
+  not aligned (vmovups_xs), `.ps2pd` widens (cvtps2pd). cmpss (the theorem's scalar literal differs) and vpaddb (no
+  alignment theorem has `vexbinm`) state nothing, and the gate prints why. 41 theorems in the block.
+- **P2, the elaboration.** `Tests.AlignProbeTheorems` builds, `saltbuild EXIT=0`, 0 tagged errors in both orders, and
+  each of its theorems depends on the three standard axioms at most (no `sorryAx`, no `Lean.ofReduceBool`).
+- **P3, red first for the kernel, two controls through the same generator.** (a) movdqu's RUN row applied to
+  `vload_unaligned_faults` FAILS at its `aligned` side condition (D463 §3's control, re-run). (b) The block generated
+  with RBX ≡ 0 mod 64 (the probe's `buf + 0`) FAILS at vmovdqa_yl's address fact: RBX + 0x20 is 32-byte aligned, so
+  `omega` cannot close `alignedVex true … = false`. Each `EXIT=1`, its error at its own theorem.
+- **P4, the gate.** `--check` CLEAN on the committed module; new selftest arms, each red: a block line changed, a line
+  dropped, the END marker lost. The verdict stays CLEAN (35 rows, 20 theorems, all reached).
+- **P5, D467's alias.** D467 says the CVTPD2PS pair is "not proven at the `step` level" and a `step`-level lemma "is
+  owed with row 171's Lean". **That is false at this tree:** D436 proved it, `d436_vcvtpkm_pd2ps_is_landed`
+  (`Tests/AnchorsCvt.lean:73`), `step ⟨.vcvtpkm .pd2ps d ea, len⟩ s = step ⟨.vcvtpd2psm d ea, len⟩ s`. So nothing is
+  added to the Lean for it. The gate's alias check is STRENGTHENED to require that the named lemma states `step`
+  of one class equal to `step` of the other, on the same remaining arguments. Prediction: at today's TSV (the alias
+  names `cvtpkAll_pd2ps`, a lane-function lemma) the strengthened check REDS (red first), and naming D436's lemma
+  clears it. The census for the old sentence runs in the same act.
+- **P6, a defect found while pricing this.** The verdict's summary has printed the literal text `RBX ≡ {k} mod {n};
+  {len(thms)} *_unaligned_faults theorems read` since D463: that segment has no `f` prefix. Fixed, it prints `RBX ≡ 16
+  mod 64; 20 *_unaligned_faults theorems read`. The file is swept for the same shape.
+- **P7, the price.** One new metered unit, `Tests.AlignProbeTheorems`; no `X86/` file changes, so no `X86.*` unit
+  moves and the differential is untouched (record 58's figures stand). Each application is one `apply` with `rfl`,
+  `exact` and an address `omega`, and `step` is never unfolded. **Ceiling: the module elaborates in under 60 s of wall
+  on yukon under `../saltbuild.sh`.** Its ms and ku join record 58's K, one act on katmai.
+
+### 3. What rides elsewhere
+- Row 183 (a), kent's `if: ${{ !cancelled() }}` LOW, cannot ride this ci.yml change: `kernel-delta`'s `if: always()`
+  arrives with #237 and is not on this branch. It rides record 58's PR, after master (with #237) is merged in, named
+  there.
