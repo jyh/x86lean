@@ -35124,3 +35124,20 @@ the largest family.
   that line (150 to 151), and the command it now runs read rc 1 on 1648c40's tree.
 - **Result:** census `--selftest` PASS (304 arms); `--check` CLEAN (rules `b93386b8ecb7b3b4`, unchanged, since
   `_decide` is untouched); `census_redprobe.py` PASS, control + 58 mutations, every one caught by a semantic arm.
+
+### 11. P3's result: set AV HELD on both vendors (12-05 PST; hosted runners, `hwprobe.yml`)
+- **P3 HELD.** Set AV reads `rows 616 (fault 0, run 616) disagreements 0` on four AVX-512 parts, two per vendor. Each
+  part passes the widened guard: `AVX512F=1 DQ=1 BW=1 VL=1`, with XCR0's SSE, AVX, opmask and ZMM state.
+
+| part | CPUID 07H.0:EBX | run · job | tree |
+|---|---|---|---|
+| AMD EPYC 9V45 | f1bf07a9 | 47507875194 · 145636201313 | a953dfe |
+| AMD EPYC 9V74 | f1bf07a9 | 47507936875 · 145636399757; 47512284946 · 145650074216 | a953dfe; fbbe2e9 |
+| Intel Xeon Platinum 8370C | f1bf2fbb | 47512287399 · 145650081683 | fbbe2e9 |
+| Intel Xeon 6975P-C | f1bf27eb | 47512289900 · 145650088411 | fbbe2e9 |
+
+  `hwprobe/` is byte-identical from a953dfe to fbbe2e9, so the four readings are of one set. The draws that read
+  nothing: an AMD EPYC 7763 (Zen 3, no AVX-512) on runs 47508700992 and 47508706669, beside an Intel i7-8700B on the
+  macOS leg, which never has AVX-512. Those two runs red only on the summary step "at least one leg read set AT", and
+  neither shows a disagreement.
+- **Every D485 prediction is now measured but P7** (the K, owed at katmai after "B7 sitting DONE").
