@@ -780,6 +780,8 @@ jobs:
           python3 hwprobe/mk_evexa_rows.py --selftest
           python3 hwprobe/mk_evexa_anchors.py --selftest
           python3 hwprobe/mk_evexa_anchors.py --check
+          # D487: set AW, class A's family A2 (Z1-5), the shifts; its pins join with the model (P4).
+          python3 hwprobe/mk_evexs_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

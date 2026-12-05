@@ -35250,3 +35250,26 @@ the largest family.
 - **The controls in the same run:** `V7:vpsrad256`, `V7:vpsrad256i`, `V7:vpsraw256` and `V7:vpsraw256i` refuse as
   declared. 127 `FORMS` rows execute at 88 of 88, among them the V6 VEX.256 rows (`V6:vmovdqa256` …). The gate's two
   controls execute, and it reads CLEAN. So the harness can report an executed row in the run that refused all 66.
+
+### 6. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexs_rows.py` derives set AW: **597 rows over 269 functions**, every row from the textbook.
+  Clang's bytes for all 269 functions are embedded and re-assembled by the selftest; every one is EVEX (62) and fits
+  the probe's 8-byte slot. Every register write below 512 bits reads its upper bits zero over a non-zero seed (162 of
+  162). The eleven textbook controls hold, among them `psrlq` by 2^32+1 writing zero and `psrldq` by 16 and by 255
+  writing zero. **`--refuse-wrong` refuses all eight wrong rules,** each on named rows: (a) 435 rows, (b) 229, (c) 160,
+  (d) 112, (e) 60, (f) 28, (g) 160, (h) 15.
+- **Measured against §2.5 before it was recorded:** the first build carried counts {5, w−1, w, 255} and no register
+  variants on the memory and xmm-count forms (347 rows). That is short of the seal's counts (0, 1 and w+1 were missing)
+  and of its register variants (all in 16-31, all at 0-15, the destination or `src1` alone). The rows recorded here are
+  the widened set. Every arm reds on both.
+- **The probe gains a seed.** Set AT's buffer is fixed (`buf := ref` per row). On it a count-from-memory row reads
+  whatever qword the byte function puts at RBX, which is almost always past the width, so every lane writes zero.
+  Under that buffer wrong rules (c) and (d) agree with the textbook on every row. `struct zrow` therefore gains
+  `soff`, `slen` and `sb`: written before the instruction and folded into the expected buffer, on the run path and the
+  fault path. Sets AT, AU and AV use positional initializers, so their rows zero-fill the new fields and run unchanged.
+  Compiled for x86-64 with set AV's header and with set AW's three (rows, plant, plant-op): 0 warnings under `-Wall`.
+  Under Rosetta, which has no AVX-512, the set AW probe refuses by CPUID (exit 3) and runs no row. Sets AT, AU and AV
+  reading unchanged on silicon at the next hwprobe run is the regression check for the probe change.
+- **CI:** `hwprobe.yml` gains set AW's four steps (the rule, the plants, the referee, the artifact), on set AT's
+  `EVEXMOV` gate. ci.yml's EVEX step runs the generator's selftest. The anchors join at P4, and `primitive_census`'s
+  path at P5, with the table rows it serves.

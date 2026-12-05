@@ -47,6 +47,10 @@ struct zrow {
   uint64_t z[48], w[48];  /* the six registers' seeds and expected values, 8 words each, frame order */
   int woff, wlen;    /* a store's bytes: buf[woff .. woff + wlen) := wb */
   uint64_t wb[8];
+  /* D487 (set AW): a SEED, buf[soff .. soff + slen) := sb before the instruction, folded into the expected buffer. A row
+     that leaves these out (sets AT, AU, AV: positional initializers) zero-fills them, so slen = 0 and nothing changes. */
+  int soff, slen;
+  uint64_t sb[8];
 };
 
 struct zop {
@@ -153,6 +157,7 @@ int main(int argc, char **argv) {
     static struct zio io;
     memset(&io, 0, sizeof io);
     memcpy(buf, ref, sizeof buf);
+    if (r->slen) memcpy(buf + r->soff, r->sb, (size_t)r->slen);
     memcpy(io.z, r->z, sizeof io.z);
     io.f = r->f;
     got_rip = 0; got_addr = 0; got_code = 0;
@@ -161,7 +166,9 @@ int main(int argc, char **argv) {
     int memok;
     if (r->fault) {
       nfault++;
-      memok = memcmp(buf, ref, sizeof buf) == 0;
+      memcpy(want, ref, sizeof want);
+      if (r->slen) memcpy(want + r->soff, r->sb, (size_t)r->slen);
+      memok = memcmp(buf, want, sizeof buf) == 0;
       int at = sig != 0 && got_rip == (uint64_t)(uintptr_t)r->at;
 #ifdef __APPLE__
       int gp = 1; /* printed, never compared (this leg refuses by CPUID before any row) */
@@ -182,6 +189,7 @@ int main(int argc, char **argv) {
       continue;
     }
     memcpy(want, ref, sizeof want);
+    if (r->slen) memcpy(want + r->soff, r->sb, (size_t)r->slen);
     if (r->wlen) memcpy(want + r->woff, r->wb, (size_t)r->wlen);
     memok = memcmp(buf, want, sizeof buf) == 0;
     int regok = memcmp(io.o, r->w, sizeof io.o) == 0;
