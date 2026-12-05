@@ -788,6 +788,8 @@ jobs:
           python3 hwprobe/mk_evexmova_rows.py --selftest
           python3 hwprobe/mk_evexmova_anchors.py --selftest
           python3 hwprobe/mk_evexmova_anchors.py --check
+          # D489: set AY, class A's family A4 (Z1-7), the broadcasts. Its pins join at P4.
+          python3 hwprobe/mk_evexbc_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

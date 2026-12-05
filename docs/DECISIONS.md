@@ -35639,3 +35639,19 @@ the largest family.
   with 2 disassemblers. `--check` over 88 pre-states: all 92 read `0 executed, 88 refused, 0 stalled`.
 - **The control in the same run, as sealed:** the four `V8c:vpbroadcastd{128,256}{r,m}` twins refuse as declared, and
   the gate's own controls behave (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses). The gate reads CLEAN.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexbc_rows.py` derives set AY: **252 rows over 126 functions**, every row from its own
+  byte-array textbook, and none FAULT. Clang's bytes for all 126 functions are embedded and re-assembled by the selftest.
+  Every one is EVEX (62), `{evex}` included, and fits the probe's 8-byte slot. Every register write below 512 bits reads
+  its upper bits zero over a non-zero seed. Every GPR function has a row whose source qword has a non-zero high half,
+  so (c) and (g) can be seen. **`--refuse-wrong` refuses all seven wrong rules,** each on named rows: (a) 88, (b) 164,
+  (c) 36, (d) 68, (e) 68, (f) 126, (g) 12. The selftest checks that (c) disagrees only on GPR rows and (g) only on
+  vpbroadcastq's GPR rows. Three textbook controls hold: vpbroadcastb replicates byte 0, vbroadcastss is vpbroadcastd's
+  bit function, and a memory source at an odd offset reads exactly its element.
+- **The GPR source, as sealed:** each GPR function's body loads RCX with `movq (%rbx), %rcx` between set AT's PRE and the
+  `_at` label. The probe compares only the bytes at `_at`, and the textbook reads the same qword from the buffer.
+- **The probe:** set AT's, unchanged. Compiled for x86-64 with set AY's header and its two plants, it gives 0 warnings
+  under `-Wall`. Under Rosetta it refuses by CPUID (exit 3).
+- **CI:** `hwprobe.yml` gains set AY's four steps on set AT's `EVEXMOV` gate. The selftest reads both plant names from
+  the workflow, and it reddened on both before the steps existed. ci.yml's EVEX step runs the generator's selftest.
