@@ -34770,3 +34770,57 @@ clang's, compressed disp8×N included.
   (a re-read, never a false green). Any new `Op` constructor costs it. The three re-reads are owed by a non-author at
   Z1-0/Z1-2's PR. The other tree gates are CLEAN: private paths, infra names, citations, README snapshot, lean route,
   coverage prose and the census staleness check.
+
+## D484 — Row 176, Z1-3: the rest of class B (the EVEX logic ops, vinserti32x4, vextracti32x4, vbroadcasti32x4) at every width and registers 0-31, refereed by silicon (set AU); PREDICTIONS SEALED before any model, row or hardware work
+
+**Why these.** D483 took 8,072 of class B's 10,460. The other eleven mnemonics are 2,388 instructions, and each is
+an EVEX-only spelling of a VEX.256 row the model already has: `vpxor`/`vpand`/`vpor`/`vpandn` (`vbinApply`'s `.xor`,
+`.and`, `.or`, `.andn`), `vinserti128`, `vextracti128` and `vbroadcasti128` (D425, D426). So Z1-3 adds no lane
+semantics. Z1-2 completes class B.
+
+### 1. The demand by form (D483 §1's scan, the same run: register-file bucket, controls 40,889 and 10,460 exact)
+| family | n | cells (shape, width, registers) |
+|---|---:|---|
+| logic (vpxord 276 · vpord 120 · vpxorq 107 · vpandd 89 · vpandnd 42 · vpandq 29 · vporq 8 · vpandnq 6) | 677 | reg zmm 16-31 331 · reg zmm 0-15 159 · load ymm 16-31 54 · reg ymm 16-31 51 · reg xmm 16-31 39 · load zmm 0-15 35 · load zmm 16-31 8 |
+| vinserti32x4 | 660 | load zmm 16-31 292 · load ymm 16-31 184 · load zmm 0-15 142 · reg ymm 16-31 41 · reg zmm 16-31 1 |
+| vextracti32x4 | 619 | store zmm 16-31 198 · store zmm 0-15 154 · store ymm 16-31 110 · reg ymm 16-31 89 · reg zmm 16-31 66 · reg zmm 0-15 2 |
+| vbroadcasti32x4 | 432 | load zmm 16-31 293 · load ymm 16-31 106 · load zmm 0-15 33 |
+
+By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · vpx 2 = **2,388**, 41 cells.
+
+### 2. The design (D483's state, setter and census hook, reused unchanged)
+1. **`EvexOp` gains four families**, under the same `Op.evex`. (a) `logic k len dst src1 src2` and `logicm k len dst src1
+   ea`, where `k` is one of the eight spellings and its element size is read only by the mnemonic. Each 128-bit lane is
+   `vbinApply` of its VEX kind, lane by lane over len/128 lanes, written through `setZmmEvex`. `andn` keeps the SDM's
+   `(NOT src1) AND src2` (`vbinApply .andn`'s rule). (b) `ins32x4 len dst src1 src imm` and its memory form, at len 256
+   or 512: lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512) := the 128-bit source, every other lane from `src1`, bits
+   511:len zeroed. (c) `ext32x4 len dst src imm` (an EVEX.128 write, zeroing 511:128) and its store (16 bytes), where
+   len is the source's length and the lane index is imm8[0] or imm8[1:0]. (d) `bcast32x4 len dst ea`: the 16 bytes at
+   `ea` in every lane, 511:len zeroed. No form here has an alignment rule (EVEX full-vector loads and stores other than
+   the aligned moves).
+2. **A source in 16-31 is read through `getZmm`.** That includes `src1`, which EVEX encodes in vvvv plus V′.
+3. **The census:** the eleven mnemonics join `siliconTable` with D483's note token `EVEX.128/256/512`, and nothing else
+   in the census changes.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** x86isa refuses one encoding per mnemonic at each width the corpus uses,
+  at registers 0-15 and 16-31, at every pre-state. The VEX.256 twins (`vpxor`, `vinserti128`) are the control: one
+  executes, the other is already a declared refusal.
+- **P2, the generator.** A byte-array textbook reproduces every row. `--refuse-wrong` refuses six wrong rules, each on
+  a named row:
+  - (a) the EVEX.512 insert lane taken from imm8[0] only (VEX.256's index);
+  - (b) the EVEX.512 extract lane taken from imm8[0] only;
+  - (c) the EVEX.512 broadcast filling bits 255:0 only;
+  - (d) the EVEX.512 logic op leaving lanes 3:2 unwritten (VEX.256's function, no lane reuse);
+  - (e) `andn` complementing src2 instead of src1;
+  - (f) src1 in 16-31 aliased onto 0-15 (EVEX.V′ dropped).
+- **P3, silicon.** Every row agrees on every AVX-512 part read; parts without it refuse by CPUID (exit 3). Both vendors
+  are read before the claim (D446).
+- **P4, the model.** No new lane arithmetic: every arm calls `vbinApply` or moves 128-bit lanes. All rows are pinned
+  by `decide` in a NEW unit; no existing proof is edited; `saltbuild EXIT=0`, 0 tagged errors. Red backwards: mutants
+  (a) and (d) in the model each red exactly the theorems the generator's (a) and (d) predict, derived before the build.
+- **P5, the census.** The EVEX line rises by **exactly 2,388**, the per-column figures above summing to 10,460
+  (class B whole). Every other key is byte-equal outside the eleven mnemonics' own entries and the AVX-512 keys, and
+  the bucket's not-covered count does NOT move (D483 §6's refutation, now predicted rather than refuted).
+- **P6, the record.** The full differential's counts are unchanged.
+- **P7, kernel cost.** The new unit registered in both registries at its K; Δku owed there.
