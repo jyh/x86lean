@@ -34496,3 +34496,21 @@ the semantics second. A model and an oracle that both leave bits 511:256 alone a
 - **P7.** Every sentence that says MAXVL is 256, or that bits 511:256 are unmodelled, is found by a flattened census in
   the same act and corrected (TRUSTBASE.md, README, the paper, D341's clause 2). The census is owed; its count is not
   predicted.
+
+### 4. P4's sealed step, DERIVED from x86isa's source before any run (vendored `acl2` at the pin, `books/projects/x86isa/machine`)
+- **x86isa has 13 VEX instructions** (`def-inst x86-v…`, every file under `instructions/`). Two write a GPR
+  (`vmovmskps-vex`, `vmovmskpd-vex`). Ten write their XMM/YMM destination at the 10 sites that pass a VEX access type,
+  `(if (= operand-size 16) *vex-xmm-access* *ymm-access*)`: 8 through `!zmmi-size` (move-vex ×3, logical, pcmp ×2, padd,
+  psub) and 2 through `x86-operand-to-zmm/mem` (move-vex `-b` ×2). `!zmmi-size`'s own documentation says those types zero
+  the upper 512 − 128 and 512 − 256 bits. `vzeroupper` (`fp/non-arith.lisp`) rewrites ZMM0-15 at 64 bytes, masked to bits
+  127:0, and does not touch ZMM16-31.
+- **Legacy SSE writes go through `!xmmi-size`** (directly, or by `x86-operand-to-xmm/mem`), which preserves the ZMM upper
+  bits. No instruction calls `wz128`, `wz256` or `wz512` directly. (`x87.lisp` calls `wx128`, which preserves.)
+- **So P4's table has one row for every form, and it is AGREE.** On every VEX vector x86isa executes, both sides read
+  `zmmhi(dst) = 0` and every other `zmmhi` unchanged. On `vzeroupper`, both sides zero `zmmhi0-15`. On every form, both
+  sides leave ZMM16-31 at their seeds. P3 follows from the second bullet.
+- **A model change this forces, inside Z1-0:** the model's `vzeroupper` (D369) clears `hi` today. At MAXVL = 512 it must
+  clear `zhi` too, or `vzeroupper` disagrees on 16 fields.
+- **Limit, declared:** x86isa referees the channel only on the forms it executes (these 13). The zeroing rule on the
+  model's other VEX forms is unrefereed until a hwprobe set reads ZMM 511:256 on an AVX-512 part. That belongs to Z1-2's
+  sets, on the parts D450 §7 read.
