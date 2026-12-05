@@ -35551,3 +35551,11 @@ the largest family.
   03f0577, so ci.yml's census step could not pass from 03f0577 until this commit regenerated the census.
 - **`scripts/primitive_census.py`** gains set AX's path. Its parse reads 138 rows, 54 functions and 54 operations. Its
   silicon join still refuses on row 193's older seven mnemonics, so the path is checked at its parse, as set AW's is.
+
+### 8. P6's result (12-05 PST, yukon, the binary of e6f5dfd, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D487 §10's. In the same run
+  the oracle-availability gate is CLEAN (P1's 42 rows refuse at 88 of 88 again, and both controls execute), and the
+  driver's CR4 gate passes. Every D488 prediction is now measured except P7 (the K).
+- **CI read at the step before:** ci.yml 47520328478 at 18ca791 has a GREEN `build` job, so D487 §9's regenerated census
+  passes the census step in CI, as it did locally.
