@@ -772,6 +772,8 @@ jobs:
           python3 hwprobe/mk_evexmov_rows.py --selftest
           python3 hwprobe/mk_evexmov_anchors.py --selftest
           python3 hwprobe/mk_evexmov_anchors.py --check
+          # D484: set AU, the rest of class B (Z1-3); its pins land with the model.
+          python3 hwprobe/mk_evexb_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

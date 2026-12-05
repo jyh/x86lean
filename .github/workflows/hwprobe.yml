@@ -3027,6 +3027,58 @@ jobs:
           name: evexmov-${{ matrix.os }}
           path: hwprobe/evexmov*.out
 
+      # D484 (set AU): the rest of class B (the EVEX logic ops, VINSERTI32X4, VEXTRACTI32X4, VBROADCASTI32X4), x86isa
+      # REFUSES all of them (D484 P1). Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is
+      # `evexb_probe*.c`, never the template's own name) in set AT's frame; it runs where set AT's guard read the
+      # feature present, so set AT's `evexmov-ran` job is this set's too.
+      - name: EVEX class-B rows (set AU), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexb_rows.py --selftest
+          python3 mk_evexb_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexb_rows.py ${v:+--$v} > evexb_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexb_rows${v:+_$v}.h\"/" evexmov_probe.c > evexb_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexb_probe${v:+_$v} evexb_probe${v:+_$v}.c evexb_ops.S
+          done
+
+      - name: EVEX class-B controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexb_probe_plant > evexb_plant.out; rc_plant=$?
+          ./evexb_probe_plant-op > evexb_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexb_plant.out || true
+          grep '^REFUSED' evexb_plant-op.out || true
+          echo "evexb plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexb_plant.out)" = 1
+          grep -q '^DIFF b_vpxord_z_r_18_17_19_s0 ' evexb_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED b_vpxord_x_r_2_1_3:' evexb_plant-op.out
+
+      - name: EVEX class-B referee (set AU)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexb_probe > evexb.out; rc=$?
+          set -e
+          head -2 evexb.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexb.out || true
+          tail -1 evexb.out
+          echo "evexb probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: EVEX class-B (set AU), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexb-${{ matrix.os }}
+          path: hwprobe/evexb*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

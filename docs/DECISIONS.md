@@ -34836,3 +34836,16 @@ By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · v
   refused, 0 stalled`. In the same run the VEX.256 twins `V6:vpxor256`, `vpand256`, `vpandn256` and `vpor256` execute at
   88 of 88, and so do both controls. (The sealed control sentence named `vinserti128` as "already a declared refusal". It
   is, but no FORMS row carries it; the four logic twins are the executing control.)
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexb_rows.py`: 134 functions over the eleven mnemonics (the four `d` logic spellings at
+  every width with each operand in each half; the `q` spellings at one cell per width; insert and extract at every lane
+  index, plus an EVEX.512 imm8 of 0xfe, whose bits above 1:0 must be ignored; broadcast at both widths). The bytes are
+  clang's for all 134, and 316 rows, every one a RUN row (no form here has an alignment rule, so the 0x48 rows test
+  that none is invented). `--refuse-wrong` refuses all six wrong rules, each on a named row: (a) on 22 rows, first
+  `b_vinserti32x4_z_r_2_1_3_i2_s0`; (b) 22, `b_vextracti32x4_z_r_2_1_i2_s0`; (c) 6, `b_vbroadcasti32x4_z_m_2_a0`;
+  (d) 76, `b_vpxord_z_r_2_1_3_s0`; (e) 45, `b_vpandnd_x_r_2_1_3_s0`; (f) 140, `b_vpxord_x_r_18_17_19_s0`. Every register
+  write below 512 bits reads its upper bits zero over a non-zero seed (156 of 156).
+- **The probe is set AT's** (`evexmov_probe.c` with its rows header renamed, set AN's pattern). Its build is clean
+  under `-Wall`, and on the dev box it refuses by CPUID, rc 3 (a harness check, never a reading). The CI steps run it
+  where set AT's guard read AVX-512 present, so `evexmov-ran` covers both sets.
