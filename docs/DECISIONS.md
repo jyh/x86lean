@@ -34706,3 +34706,12 @@ register-file bucket is not "a zmm move". So the D-note is sealed on the measure
 The masked spellings, broadcast and rounding (Z2 and Z4); the other eleven class-B mnemonics (Z1-3 onward); class A;
 the no-new-state bucket's credit (§2.6); EVEX decode, which is XED's: the model takes the AST, and the rows' bytes are
 clang's, compressed disp8×N included.
+
+### 5. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** The 24 rows enter `oracle_availability.py`'s `FORMS` as `refuses`: one register form per mnemonic at
+  each length, at registers 0-15 and at 16-31, with clang's bytes. `--check` over 88 real pre-states (231 forms): every
+  one of the 24 reads `0 executed, 88 refused, 0 stalled`. In the same run `V6:vmovdqa256` (the VEX.256 twin) executes at
+  88 of 88, and so do both controls (`CONTROL:mov`, `CONTROL:cmpxchg8b`).
+- `--selftest` PASS (12 red arms over 231 forms; every row planted by some arm, the 24 included). `--check-encodings`
+  CLEAN (231 FORMS forms, two disassemblers, so the 24 rows' bytes are what clang and GNU objdump both read).
+  `claimed_forms.py --check` rc 0 (its UNAVAILABLE set reads `FORMS`; no roster row is named by a `Z1-2:` label).

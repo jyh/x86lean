@@ -326,6 +326,34 @@ FORMS = [
     ("UD:vmovddup_vvvv",    ".byte 0xc5,0xeb,0x12,0xc1",      "c5eb12c1",       "refuses"),
     ("UD:66_vpaddd",        ".byte 0x66,0xc5,0xe9,0xfe,0xc1", "66c5e9fec1",     "refuses"),
     ("UD:rex_vpaddd",       ".byte 0x40,0xc5,0xe9,0xfe,0xc1", "40c5e9fec1",     "refuses"),
+    # ⭐ Z1-2 (D483 P1): the four EVEX integer moves, one register form at each length, at registers 0-15 and at
+    # 16-31 (bytes: clang's). x86isa implements 0 of its 1,375 EVEX entries (D450 §4), so all 24 are declared to
+    # refuse; `V6:vmovdqa256` above is their control (the VEX.256 twin executes). An x86isa that starts executing one
+    # is a finding, and the ZMM16-31 record channel would then have a subject (D483 §2.7).
+    ("Z1-2:vmovdqa32_z", "vmovdqa32 %zmm1, %zmm0", "62f17d486fc1", "refuses"),
+    ("Z1-2:vmovdqa32_z_hi", "vmovdqa32 %zmm17, %zmm16", "62a17d486fc1", "refuses"),
+    ("Z1-2:vmovdqa32_y", "vmovdqa32 %ymm1, %ymm0", "62f17d286fc1", "refuses"),
+    ("Z1-2:vmovdqa32_y_hi", "vmovdqa32 %ymm17, %ymm16", "62a17d286fc1", "refuses"),
+    ("Z1-2:vmovdqa32_x", "vmovdqa32 %xmm1, %xmm0", "62f17d086fc1", "refuses"),
+    ("Z1-2:vmovdqa32_x_hi", "vmovdqa32 %xmm17, %xmm16", "62a17d086fc1", "refuses"),
+    ("Z1-2:vmovdqa64_z", "vmovdqa64 %zmm1, %zmm0", "62f1fd486fc1", "refuses"),
+    ("Z1-2:vmovdqa64_z_hi", "vmovdqa64 %zmm17, %zmm16", "62a1fd486fc1", "refuses"),
+    ("Z1-2:vmovdqa64_y", "vmovdqa64 %ymm1, %ymm0", "62f1fd286fc1", "refuses"),
+    ("Z1-2:vmovdqa64_y_hi", "vmovdqa64 %ymm17, %ymm16", "62a1fd286fc1", "refuses"),
+    ("Z1-2:vmovdqa64_x", "vmovdqa64 %xmm1, %xmm0", "62f1fd086fc1", "refuses"),
+    ("Z1-2:vmovdqa64_x_hi", "vmovdqa64 %xmm17, %xmm16", "62a1fd086fc1", "refuses"),
+    ("Z1-2:vmovdqu32_z", "vmovdqu32 %zmm1, %zmm0", "62f17e486fc1", "refuses"),
+    ("Z1-2:vmovdqu32_z_hi", "vmovdqu32 %zmm17, %zmm16", "62a17e486fc1", "refuses"),
+    ("Z1-2:vmovdqu32_y", "vmovdqu32 %ymm1, %ymm0", "62f17e286fc1", "refuses"),
+    ("Z1-2:vmovdqu32_y_hi", "vmovdqu32 %ymm17, %ymm16", "62a17e286fc1", "refuses"),
+    ("Z1-2:vmovdqu32_x", "vmovdqu32 %xmm1, %xmm0", "62f17e086fc1", "refuses"),
+    ("Z1-2:vmovdqu32_x_hi", "vmovdqu32 %xmm17, %xmm16", "62a17e086fc1", "refuses"),
+    ("Z1-2:vmovdqu64_z", "vmovdqu64 %zmm1, %zmm0", "62f1fe486fc1", "refuses"),
+    ("Z1-2:vmovdqu64_z_hi", "vmovdqu64 %zmm17, %zmm16", "62a1fe486fc1", "refuses"),
+    ("Z1-2:vmovdqu64_y", "vmovdqu64 %ymm1, %ymm0", "62f1fe286fc1", "refuses"),
+    ("Z1-2:vmovdqu64_y_hi", "vmovdqu64 %ymm17, %ymm16", "62a1fe286fc1", "refuses"),
+    ("Z1-2:vmovdqu64_x", "vmovdqu64 %xmm1, %xmm0", "62f1fe086fc1", "refuses"),
+    ("Z1-2:vmovdqu64_x_hi", "vmovdqu64 %xmm17, %xmm16", "62a1fe086fc1", "refuses"),
     # ⛔ D61's row, and the reason this file exists.
     ("movnti",  "movntil %ecx, (%rbx)",     "0fc30b",             "refuses"),
     # ⛔⛔ P2 BATCH 37 (D170) — MOVMSKPS IS NOT AVAILABLE WORK, and it is the
