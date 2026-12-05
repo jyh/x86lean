@@ -35710,3 +35710,10 @@ the largest family.
   changed.
 - **The stale-census window again,** from 4668710 (set AY's probe forms) until this commit. **`primitive_census.py`**
   gains set AY's path, which parses 252 rows, 126 functions and 126 operations. Its join still refuses on row 193's seven.
+
+### 8. P6's result (12-05 PST, yukon, the binary of 694df36, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D488 §8's. In the same run
+  the oracle-availability gate is CLEAN (P1's 92 rows refuse at 88 of 88 again) and the driver's CR4 gate passes. Every
+  D489 prediction is now measured except P7 (the K). Preflight at 694df36: 310 ok, and one FAIL, the synthetic merge with
+  origin/master (#238's owed bring-current).
