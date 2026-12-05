@@ -66,6 +66,25 @@ def set (zs : ZmmHi) : XmmReg → BitVec 256 → ZmmHi
   | .x14, v => { zs with z14 := v }
   | .x15, v => { zs with z15 := v }
 
+/-- Z1-0 (D481): read bits 511:256 of one ZMM register (0-15). -/
+def get (zs : ZmmHi) : XmmReg → BitVec 256
+  | .x0 => zs.z0
+  | .x1 => zs.z1
+  | .x2 => zs.z2
+  | .x3 => zs.z3
+  | .x4 => zs.z4
+  | .x5 => zs.z5
+  | .x6 => zs.z6
+  | .x7 => zs.z7
+  | .x8 => zs.z8
+  | .x9 => zs.z9
+  | .x10 => zs.z10
+  | .x11 => zs.z11
+  | .x12 => zs.z12
+  | .x13 => zs.z13
+  | .x14 => zs.z14
+  | .x15 => zs.z15
+
 end ZmmHi
 
 

@@ -144,6 +144,18 @@ def ymmhisToLisp (s : Cpu) : String :=
       let lo : BitVec 64 := v.setWidth 64
       s!"({r.index.val} . #x{hex64 hi}{hex64 lo})")) ++ ")"
 
+/-- ⭐⭐ Z1-0 (D481): bits 511:256 of ZMM0-15, by index, for the driver's `x86l-set-zmmhis`, which writes them AFTER
+`:ymmhis` through `wz512` so bits 255:0 are kept. -/
+def zmmhisToLisp (s : Cpu) : String :=
+  "(" ++ String.intercalate " "
+    (XmmReg.all.map (fun r =>
+      let v := s.xmm.zhi.get r
+      let a : BitVec 64 := (v >>> 192).setWidth 64
+      let b : BitVec 64 := (v >>> 128).setWidth 64
+      let c : BitVec 64 := (v >>> 64).setWidth 64
+      let d : BitVec 64 := v.setWidth 64
+      s!"({r.index.val} . #x{hex64 a}{hex64 b}{hex64 c}{hex64 d})")) ++ ")"
+
 /-- ⭐⭐ THE MMX ALIST (row 77 step b, D401), by register index, for the driver's
 `x86l-set-mmxs` (x86isa's `!mmx`, which also sets bits 79:64 to 0xFFFF). The tag word and TOP
 travel as `:fptag` and `:fptop`, and the driver loads all three on EVERY case: x86isa's
@@ -219,6 +231,7 @@ def acl2Case (v : Vec) (idx : Nat) (pre : Cpu) (ws : List Window) : String :=
    :fsbase #x{hex64 pre.fsBase} :gsbase #x{hex64 pre.gsBase}\n\
    :xmms {xmmsToLisp pre}\n\
    :ymmhis {ymmhisToLisp pre}\n\
+   :zmmhis {zmmhisToLisp pre}\n\
    :mxcsr #x{hexPad (pre.mxcsr.setWidth 64) 8}\n\
    :mmxs {mmxsToLisp pre} :fptag #x{hexPad (pre.mmx.fpTag.setWidth 64) 4} :fptop {pre.mmx.fpTop.toNat}\n\
    :rflags {rflagsToLisp pre.flags}\n\
@@ -5453,6 +5466,23 @@ def wrongSqrtpSignlessIndef : Instr → Cpu → Cpu :=
       let lane := (p.1 >>> (w * k)) &&& m
       acc ||| ((if lane == ind then sl else lane) <<< (w * k))) 0, p.2)
 
+/-- ⛔ Z1-0 (D481) P5, MUTANT 1: A VEX WRITE KEEPS BITS 511:256, the MAXVL = 256 behaviour the model had before Z1-0.
+Every pre-state seeds `zhi` non-zero (`zmmHiPattern`), so a VEX form that writes a register differs in its `zmmhiN`. -/
+def wrongVexKeepsZmmHi (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .vex _ => { t with xmm := { t.xmm with zhi := s.xmm.zhi } }
+  | _ => t
+
+/-- ⛔ Z1-0 (D481) P5, MUTANT 2: A LEGACY SSE WRITE ZEROES BITS 511:256 of its destination (the VEX rule applied to a
+legacy form). The destination is read as the register whose bits 127:0 changed. -/
+def wrongLegacyZeroesZmmHi (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .vex _ => t
+  | _ => { t with xmm := { t.xmm with zhi := XmmReg.all.foldl (fun zs r =>
+            if t.xmm.get r != s.xmm.get r then zs.set r 0 else zs) t.xmm.zhi } }
+
 /-- ⛔ VPCMPEQQ COMPARES DWORDS (`cmpeqd`'s rule) at VEX.128 and VEX.256. The patterned states' high quadwords agree in
 their top dword alone, so it differs there. -/
 def wrongVpcmpeqqDwords (i : Instr) (s : Cpu) : Cpu :=
@@ -5939,7 +5969,10 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("D441 b4: sqrtps/sqrtpd return the sign-less indefinite", wrongSqrtpSignlessIndef, "xmm1")
   , ("D441 b4: vpcmpeqq compares dwords", wrongVpcmpeqqDwords, "xmm0")
   , ("D441 b4: vpcmpeqq at ymm is never equal", wrongVpcmpeqqNeverEqual, "xmm0")
-  , ("D441 b4: vpcmpeqq at ymm keeps the high lane", wrongVpcmpeqqKeepsHigh, "ymmhi0") ]
+  , ("D441 b4: vpcmpeqq at ymm keeps the high lane", wrongVpcmpeqqKeepsHigh, "ymmhi0")
+  -- ⭐ Z1-0 (D481) P5: the MAXVL = 512 rule, each direction. ⚠️ BOTH NAMES CONTAIN `Z1-0`, so one filter selects them.
+  , ("Z1-0: a VEX write keeps ZMM bits 511:256", wrongVexKeepsZmmHi, "zmmhi0")
+  , ("Z1-0: a legacy SSE write zeroes ZMM bits 511:256", wrongLegacyZeroesZmmHi, "zmmhi0") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises

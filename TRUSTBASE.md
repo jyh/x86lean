@@ -100,6 +100,15 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
+## MAXVL = 512: the ZMM upper bits are state, and no EVEX form exists (Z1-0, D481)
+
+`Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
+register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
+§14.1.2 at MAXVL = 512). Until Z1-0 the model's VEX claims were true for MAXVL = 256, an AVX2 machine (D341).
+**Declared, not modelled:** no EVEX-encoded form, no opmask register (k0-7 is wave Z2's), and no form that reads or
+writes ZMM16-31. The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
+record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
+
 ## What is validated, not proven
 Agreement with ACL2 x86isa is EVIDENCE gathered by execution (the differential runs recorded in
 `docs/DIFFERENTIAL-*.md`), never a theorem about that system.

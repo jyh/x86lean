@@ -34514,3 +34514,37 @@ the semantics second. A model and an oracle that both leave bits 511:256 alone a
 - **Limit, declared:** x86isa referees the channel only on the forms it executes (these 13). The zeroing rule on the
   model's other VEX forms is unrefereed until a hwprobe set reads ZMM 511:256 on an AVX-512 part. That belongs to Z1-2's
   sets, on the parts D450 §7 read.
+
+### 5. Z1-0's result (built and run 12-04 PST on yukon; §3's predictions unchanged)
+- **P1 HELD.** The state (step (a), its own commit): `saltbuild EXIT=0`, 128 jobs, 0 tagged errors, 275 s, and no proof
+  edited. That includes the two rules the source read changed: `vzeroupper` clears `zhi`, and `vzeroall` keeps `zext`.
+- **P2 UNMEASURED here.** Δku needs `ku_delta.py --arm a` on a measurement box. katmai is reserved for the Captain's B7
+  sitting (helm @127,985,091), so it is owed at Z1-0's K, with its two parts: the total against the draft's +3,733, and
+  `X86.YmmHi`'s budget row.
+- **P3 and P4 HELD, read at the records, not only from the verdict.** The full differential at the channel tree:
+  `cases=158926 matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 oracle-leaks=0 missing=0`. That is
+  master's record 56 field for field (its whole-run line), so no case changed except by the new fields, and every one of
+  those agrees. Sampled at POST: `vpaddd_xxx/0` reads `zmmhi0` = 0 and `zmmhi1` = its seed on both sides (a VEX.128
+  write zeroes its destination only); `paddd_xx/0` reads `zmmhi0` = its seed on both sides (legacy keeps it).
+  ⚠️ My first sample read the PRE line of `lean.txt`, whose layout is CASE, PRE, POST where `oracle.txt`'s is CASE, POST,
+  and looked like a model that kept the bits. It was a reading error, found by parsing the records instead of
+  counting lines; the model was right.
+- **P5 HELD.** Two wrong models in the selftest's table (`x86lean-diff selftest Z1-0`, 2 of 262 arms, PASS): "a VEX
+  write keeps ZMM bits 511:256" is caught by 11,928 disagreements in `zmmhi0` (20,412 unexplained in all), and "a legacy
+  SSE write zeroes ZMM bits 511:256" by 29,130 (35,626). So the comparator reads the new field. Each mutant compares
+  model against model over the record (`driveWrong`), which proves the channel can see the rule, in both directions.
+- **P6 HELD.** Same counts as record 56; no vector added; the census is untouched.
+- **P7 DONE.** The flattened census of tracked files (DECISIONS and the vectors file excluded) found three sentences
+  that describe MAXVL = 256 or unmodelled bits 511:256: `X86/Basic.lean`'s `Xmms` docstring (annotated in place),
+  README's "Not in scope" line (no ZMM register; now no EVEX form and no mask register), and TRUSTBASE.md, which
+  carried no declaration at all and gains a section beside SSE's and MXCSR's.
+- **§2's design, AMENDED before the build, declared:** clause 3's `zmmN=` channel for ZMM16-31 is NOT built in Z1-0.
+  It would add about 2 KB of hex per record per side (the run's Lean text is already 1.08 GB over 158,926 cases) to
+  test nothing: no executed form reads or writes ZMM16-31, and the one rule that rebuilds `Xmms` from scratch
+  (`vzeroall`) is refused by x86isa (D437 §1), so the channel would be a constant on both sides. Two kernel theorems
+  check the rules instead (`Tests/CoverageVex.lean`): `z1_vzeroall_keeps_zext` and `z1_vzeroupper_keeps_zext`. Red
+  backwards: the pre-Z1-0 `vzeroall` body, `{ s with xmm := {} }`, fails the statement (`EXIT=1`, one error). The
+  `zmmN=` channel joins the record at Z1-2, with the first form that names those registers.
+- **The format gate** (`check_xmm_format.py`) holds the `zmmhiN=` fields across the boundary: red first on the Lean half
+  before it existed, then agrees; selftest +8 arms (the name, the width, each side's call, the seed's shape and its
+  order).

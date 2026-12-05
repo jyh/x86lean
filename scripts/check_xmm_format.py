@@ -121,6 +121,54 @@ def ymm_compare(lean_text, lisp_text):
     return out
 
 
+def lean_zmm_spec(text):
+    """(prefix, hex-digit count) from `Cpu.renderZmmHis` (Z1-0, D481): bits 511:256 as four 64-bit words."""
+    m = re.search(r'def Cpu\.renderZmmHis.*?let v := s\.xmm\.zhi\.get r.*?'
+                  r's!"(zmmhi)\{r\.index\.val\}=\{(\w+) a\}\{(\w+) b\}\{(\w+) c\}\{(\w+) d\}"', text, re.S)
+    if not m or len({m.group(k) for k in (2, 3, 4, 5)}) != 1 or m.group(2) != "hex64":
+        return None
+    return (m.group(1), 4 * 16)
+
+
+def lisp_zmm_spec(text):
+    """(prefix, hex-digit count) from `x86l-zmmhis`: bits 511:256 of `rz512`."""
+    m = re.search(r'\(defun x86l-zmmhis\s.*?"\s*(zmmhi)"\s*.*?'
+                  r'\(x86l-hex \(ash \(rz512 i x86\) -256\) (\d+)\)', text, re.S)
+    if not m:
+        return None
+    return (m.group(1), int(m.group(2)))
+
+
+def zmm_compare(lean_text, lisp_text):
+    """Z1-0 (D481): the `zmmhiN=` fields (bits 511:256 of ZMM0-15), held across the boundary as D341 held `ymmhiN=`."""
+    out = []
+    ls, ps = lean_zmm_spec(lean_text), lisp_zmm_spec(lisp_text)
+    if ls is None:
+        out.append("could not parse Cpu.renderZmmHis (four hex64 words of s.xmm.zhi) in " + LEAN)
+    if ps is None:
+        out.append("could not parse x86l-zmmhis (rz512 >> 256) in " + LISP)
+    if ls and ps:
+        if ls[0] != ps[0]:
+            out.append(f"zmm upper NAME prefix differs: Lean {ls[0]!r}, Lisp {ps[0]!r}")
+        if ls[1] != ps[1]:
+            out.append(f"zmm upper WIDTH differs: Lean {ls[1]} hex digits, Lisp {ps[1]}")
+    m = re.search(r'\(defun x86l-zmmhis\s.*?\(>= i (\d+)\)', lisp_text, re.S)
+    if not m or int(m.group(1)) != 16:
+        out.append("the Lisp side does not walk 16 zmm upper parts")
+    # ⛔ ORDER: the zmmhi fields come right AFTER the ymmhi fields on BOTH sides.
+    if not re.search(r'\(x86l-ymmhis 0 "" x86\)\s*\(x86l-zmmhis 0 "" x86\)', lisp_text):
+        out.append("the Lisp POST line does not call x86l-zmmhis right after x86l-ymmhis")
+    if not re.search(r's\.renderYmmHis, s\.renderZmmHis,', lean_text):
+        out.append("the Lean record does not call renderZmmHis right after renderYmmHis")
+    # ⛔ THE SEED: through wz512, keeping bits 255:0 (rz256), applied right after the ymmhi seed.
+    if not re.search(r'\(wz512 i \(logior \(ash \(loghead 256 hi\) 256\) \(rz256 i x86\)\) x86\)', lisp_text):
+        out.append("x86l-set-zmmhis no longer writes (hi << 256) | rz256 through wz512 — the seed would clobber bits 255:0")
+    if not re.search(r'\(x86 \(x86l-set-ymmhis 0 ymmhis x86\)\)\s*(;;[^\n]*\n\s*)*\(x86 \(x86l-set-zmmhis 0 zmmhis x86\)\)',
+                     lisp_text):
+        out.append("x86l-set-zmmhis is not applied right after x86l-set-ymmhis")
+    return out
+
+
 def count_spec(text, pat):
     m = re.search(pat, text)
     return int(m.group(1)) if m else None
@@ -164,6 +212,7 @@ def compare(lean_text, lisp_text):
         out.append("the Lean record no longer calls renderXmms — the "
                    "registers would silently leave the record")
     out += ymm_compare(lean_text, lisp_text)
+    out += zmm_compare(lean_text, lisp_text)
     return out
 
 
@@ -202,6 +251,24 @@ def selftest():
                                                  "(ash (n128 hi) 128)")))))
     arms.append(("ymm: the seed is never applied",
                  bool(compare(lean, lisp.replace("(x86 (x86l-set-ymmhis 0 ymmhis x86))", "")))))
+    # ⭐ Z1-0 (D481): the zmm upper arms, each side mutated separately.
+    arms.append(("zmm: the Lisp side reads 32 hex digits (half width)",
+                 bool(compare(lean, lisp.replace("(rz512 i x86) -256) 64", "(rz512 i x86) -256) 32")))))
+    arms.append(("zmm: the Lisp side reads bits 255:0 (no shift)",
+                 bool(compare(lean, lisp.replace("(ash (rz512 i x86) -256)", "(rz256 i x86)")))))
+    arms.append(("zmm: the Lean side prints the ymm upper half instead",
+                 bool(compare(lean.replace("let v := s.xmm.zhi.get r", "let v := s.xmm.hi.get r"), lisp))))
+    arms.append(("zmm: the Lean side prints three words (192 bits)",
+                 bool(compare(lean.replace("={hex64 a}{hex64 b}{hex64 c}{hex64 d}", "={hex64 b}{hex64 c}{hex64 d}"), lisp))))
+    arms.append(("zmm: the Lisp POST line stops CALLING it",
+                 bool(compare(lean, lisp.replace('(x86l-zmmhis 0 "" x86)', '""')))))
+    arms.append(("zmm: the Lean record stops CALLING it",
+                 bool(compare(lean.replace("s.renderZmmHis,", ""), lisp))))
+    arms.append(("zmm: the seed writes bits 511:256 alone (clobbers 255:0)",
+                 bool(compare(lean, lisp.replace("(logior (ash (loghead 256 hi) 256) (rz256 i x86))",
+                                                 "(ash (loghead 256 hi) 256)")))))
+    arms.append(("zmm: the seed is never applied",
+                 bool(compare(lean, lisp.replace("(x86 (x86l-set-zmmhis 0 zmmhis x86))", "")))))
     for name, good in arms:
         print(("  ✔ " if good else "  ✖ ") + name)
         ok = ok and good
@@ -221,5 +288,5 @@ if bad:
     print("   Any drift here makes every rendered record differ and the whole "
           "differential run come back as disagreement.")
     sys.exit(1)
-print("✅ xmm record format agrees: 16 registers and 16 ymm upper halves, 32 hex "
-      "digits each, on both sides of the oracle boundary")
+print("✅ xmm record format agrees: 16 registers and 16 ymm upper halves (32 hex digits each) and 16 zmm upper "
+      "parts (64 hex digits each), on both sides of the oracle boundary")

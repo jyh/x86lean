@@ -112,8 +112,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded (AVX-512: no ZMM or mask
-  register), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
+- **Not in scope.** Everything EVEX-encoded (AVX-512: no EVEX form and no mask
+  register; the ZMM upper bits are state since Z1-0, D481, for the MAXVL = 512
+  rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the
   six packed moves, loads and stores (V9b) and `vmovddup`'s memory source (D359)
