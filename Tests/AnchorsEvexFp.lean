@@ -50,6 +50,89 @@ theorem d494_div_halts (dbl : Bool) (len : EvexLen) (d a b : ZReg) (ea : Ea) (s 
       s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") :=
   ⟨rfl, rfl⟩
 
+/-- D494 §2.2: `evexLaneTable`'s rows 108-156 (the census's credit for family A8) are the 49 kinds as `Op.evex` spells
+them, in the corpus's demand order (D494 §1), the 24 with no demand after them by name, with no row after them. -/
+theorem d494_table_is_the_kinds :
+    (evexLaneTable.drop 107).map Row.mnemonic =
+      ([Op.evex (.fma .madd .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .madd .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.parith .sub true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.parith .mul true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.parith .add true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.parith .mul false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.cvtpk .dq2ps .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.parith .sub false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.cvtpk .ps2pd .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.fma .msub .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.cvtpk .dq2pd .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.fma .madd .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.parith .add false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.cvtpk .pd2ps .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.cvtpk .tps2dq .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.fma .madd .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .madd .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmadd .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .madd .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.cvtpk .ps2dq .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.cvtpk .tpd2dq .l512 (.lo .x0) (.lo .x1)),
+        Op.evex (.fma .maddsub .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .maddsub .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .maddsub .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .maddsub .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .maddsub .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .maddsub .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msub .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msub .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msub .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msub .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msub .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .msubadd .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o132 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o132 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o213 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o213 false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o231 true .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
+        Op.evex (.fma .nmsub .o231 false .l512 (.lo .x0) (.lo .x1) (.lo .x2))] : List Op).map Op.mnemonic := by
+  decide
+
+/-- D494 §2.2, the other direction, one theorem per arm family: every taken kind has its row in 108-156, from either arm.
+`div` is not taken, so it has none. -/
+theorem d494_every_arith_kind_has_its_row (op : VArithOp) (dbl : Bool) :
+    op ≠ .div → ((evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.parith op dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true ∧
+     (evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.parithm op dbl .l512 (.lo .x0) (.lo .x1) { base := some .rbx })).mnemonic) = true) := by
+  cases op <;> cases dbl <;> decide
+
+theorem d494_every_fma_kind_has_its_row (k : FmaKind) (o : FmaOrd) (dbl : Bool) :
+    (evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.fma k o dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true ∧
+    (evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.fmam k o dbl .l512 (.lo .x0) (.lo .x1) { base := some .rbx })).mnemonic) = true := by
+  cases k <;> cases o <;> cases dbl <;> decide
+
+theorem d494_every_cvt_kind_has_its_row (c : CvtKind) :
+    (evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.cvtpk c .l512 (.lo .x0) (.lo .x1))).mnemonic) = true ∧
+    (evexLaneTable.drop 107).any (fun r => r.mnemonic ==
+      (Op.evex (.cvtpkm c .l512 (.lo .x0) { base := some .rbx })).mnemonic) = true := by
+  cases c <;> decide
+
+/-- D494 §2.2: no row of 108-156 is VDIVPS or VDIVPD (the kind not taken). -/
+theorem d494_div_has_no_row :
+    (evexLaneTable.drop 107).all (fun r => r.mnemonic != "vdivps" && r.mnemonic != "vdivpd") = true := by
+  decide
+
 -- ⟦D494 SET-BC PINS BEGIN — GENERATED by hwprobe/mk_evexfp_anchors.py; change mk_evexfp_rows.py and regenerate⟧
 
 set_option maxRecDepth 8000 in

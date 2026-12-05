@@ -26,9 +26,10 @@ rules, lane reuse among them) — are the only check of these forms, and every r
 The pre-state and the agreement are set AT's (`Tests/AnchorsEvexMov.lean`: `emPre`, `emAgrees`). -/
 
 /-- D493 §2.2: `evexLaneTable`'s rows 96-107 (the census's credit for family A7) are the 12 kinds as `Op.evex` spells them,
-in the corpus's demand order (D493 §1), the six with no demand after them by name, with no row after them. -/
+in the corpus's demand order (D493 §1), the six with no demand after them by name (D494 restated it over `take 12`
+when family A8's rows followed). -/
 theorem d493_table_is_the_kinds :
-    (evexLaneTable.drop 95).map Row.mnemonic =
+    ((evexLaneTable.drop 95).take 12).map Row.mnemonic =
       ([(false, .bw), (false, .wd), (false, .bq), (false, .dq), (false, .bd), (true, .bw), (true, .bd), (true, .bq),
         (true, .dq), (true, .wd), (true, .wq), (false, .wq)] : List (Bool × PmovKind)).map
         (fun (sx, k) => (Op.evex (.pmovx sx k .l512 (.lo .x0) (.lo .x1))).mnemonic) := by

@@ -7108,8 +7108,9 @@ determined by this model.\n\n"
       -- ⭐ Z1-4 (D485 §7): the EVEX lane table as ONE line, LAST: a table-row section would be read by the census's row
       -- reader as names (and after the VEX heading as VEX rows). The line is a CONTRACT with demand_census.evex_lane_line.
       -- Z1-5 (D487): family A2's 13 shifts join after A1's 56, on their own helpers and set AW; Z1-6 (D488): A3's 3 moves;
-      -- Z1-7 (D489): A4's 6 broadcasts; Z1-9 (D492): A6's 4 cross-lane permutes, the first family that is not lane reuse; Z1-9 (D493): A7's 12 widening moves.
-      let evexLane := "\n## Implemented at EVEX, refereed by a processor (class A, Z1-4 to Z1-9, D485, D487, D488, D489, D490, D492 and D493)\n\n\
+      -- Z1-7 (D489): A4's 6 broadcasts; Z1-9 (D492): A6's 4 cross-lane permutes, the first family that is not lane reuse; Z1-9 (D493): A7's 12 widening moves;
+      -- Z1-10 (D494): A8's 49 FP kinds, the first family that reads and writes MXCSR.
+      let evexLane := "\n## Implemented at EVEX, refereed by a processor (class A, Z1-4 to Z1-10, D485, D487, D488, D489, D490, D492, D493 and D494)\n\n\
 Each mnemonic below is a VEX.256 row of the model that it also computes at EVEX (at the EVEX lengths the SDM defines for \
 it) and registers 0-31, unmasked, with bits 511:VL zeroed. In families A1 to A5 each 128-bit lane is the VEX.256 row's \
 own function (lane reuse). The first 56 are family A1 (`vbinApply`; \
@@ -7124,8 +7125,12 @@ imm8[2i+1:2i]; set AZ, hwprobe/mk_evexsh_rows.py; D490), then 4 of family A6, th
 lane reuse (`vpermqApply` on each 256-bit half for VPERMQ and VPERMPD by imm8; one new fold, `vpermvAux`, for the \
 variable VPERMD, VPERMPS, VPERMQ and VPERMPD; EVEX.256 and EVEX.512 only; set BA, hwprobe/mk_evexperm_rows.py; D492), \
 then 12 of family A7, the widening moves, NOT lane reuse either (all 12 VPMOVSX/VPMOVZX kinds at every length on one new \
-fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmovx_rows.py; D493). \
-Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1). Their AVX-512 instances are credited on the \
+fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmovx_rows.py; D493), \
+then 49 of family A8, FP arithmetic, the 36 packed FMA3 kinds and the 7 packed conversions, the first family that \
+reads MXCSR.RC and writes its sticky flags (the OR over every lane; `vparithAll` and `fmaAll` per lane, `cvtpkAll` per \
+unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; VDIVPS/VDIVPD not taken; set BC, \
+hwprobe/mk_evexfp_rows.py; D494). \
+Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
 EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable

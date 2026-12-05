@@ -36538,3 +36538,29 @@ the largest family.
   D493's integer unit costs about 300 ms a pin too). **The seal's residue rule is applied here, before the K:** the
   pins are split by sub-family into `Tests/AnchorsEvexFma.lean` (288 functions) and `Tests/AnchorsEvexFp.lean` (104).
   P7 is recorded at the K with the number katmai measures.
+
+### 7. P5's result (12-05 PST, yukon)
+- **P5 HELD, every clause.** The 49 rows join `evexLaneTable` as rows 108-156, in §2.2's order. Each row's `sdm` is read
+  from the model's own VEX row for that mnemonic, never typed. The census ran before the table edit, on the untouched
+  table, and after the full build and the regenerated `docs/COVERAGE.md` (its `EVEX lane:` line names all 156). The EVEX
+  line rises by **exactly 469** (glibc 4,197 → 4,640 · x264 1,438 → 1,464 · every other column unchanged), from 34,693
+  to **35,162, Z1's whole line** (A + B over 141 mnemonics, D450 §9): every class-A and class-B instruction of the
+  register-file bucket is now credited. Per column, "cannot represent" falls by exactly that column's credit (glibc 443,
+  x264 26), and "Not mapped at all" does not move. Every other key is EQUAL once the 49 mnemonics' AVX-512 keys and the
+  `silicon_evex` keys are removed, and a planted +1 is seen. Conservation holds for the 49: bare + `(vector operand)` is
+  unchanged, the `(vector operand)` drop equals the `evex:` credit, and the 24 with no demand change neither key. No
+  top-40 row moves.
+- **The gates.** `demand_census.py --selftest` PASSES (347 arms; four new class arms: vfmadd213pd in the register file
+  and at ymm, vfmsubadd132ps with no demand, and VDIVPS staying `outscope`, the kind not taken; one new key arm,
+  `evex:vmulpd`). `--check` is CLEAN. The shipped `docs/DEMAND-CENSUS.md` differs from the previous one in exactly 6
+  line pairs: the model's rules hash, the probe count (3,706 → 4,098, set BC's 392 functions), and glibc's and x264's EVEX
+  and cannot-represent lines. `primitive_census.py` joins set BC through its new SILICON_PATHS line (290 forms; the
+  selftest passes; the three standing exclusions only).
+- **A condition, stated:** the census reads cc1's symbol maps from `--debug ~/x86lean-corpus/debug`. My before and
+  after runs both omitted it, so they share that condition and their comparison stands. The shipped document was
+  regenerated with it, as the previous one was (without it, cc1's attribution table reads "0 of 2 objects", which is the
+  flag's absence, not a change).
+- **The table theorems** (in `Tests/AnchorsEvexFp.lean`): rows 108-156 are the 49 kinds as `Op.evex` spells them, in
+  order and with no row after them; every taken kind has its row, from either arm, in three theorems by arm family (the
+  arithmetic one for `op ≠ .div`); and no row is VDIVPS or VDIVPD. D493's table theorem is restated over
+  `(drop 95).take 12`. `saltbuild EXIT=0`, 142 jobs, 0 tagged errors. README and TRUSTBASE name family A8 and the 156.

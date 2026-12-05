@@ -2594,6 +2594,12 @@ def selftest():
                          ("vpmovzxbw", AVX512_REG, (False, "silicon-evex")),
                          ("vpmovzxbw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpmovsxwq", AVX512_REG, (False, "silicon-evex")),
+                         # ⭐ Z1-10 (D494): family A8, siliconTable rows (`outscope` before), one with demand and one without;
+                         # VDIVPS is not taken (D494 §2.1), so it stays `outscope`
+                         ("vfmadd213pd", AVX512_REG, (False, "silicon-evex")),
+                         ("vfmadd213pd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vfmsubadd132ps", AVX512_REG, (False, "silicon-evex")),
+                         ("vdivps", AVX512_REG, (False, "outscope")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2610,6 +2616,7 @@ def selftest():
                            ("vpabsw", AVX512_REG, "evex:vpabsw"), ("vmovddup", AVX512_REG, "evex:vmovddup"),  # D490
                            ("vpermq", AVX512_REG, "evex:vpermq"), ("vpermps", AVX512_REG, "evex:vpermps"),  # D492
                            ("vpmovzxwd", AVX512_REG, "evex:vpmovzxwd"),  # D493
+                           ("vmulpd", AVX512_REG, "evex:vmulpd"),  # D494
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
