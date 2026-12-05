@@ -36145,3 +36145,11 @@ the largest family.
   `check_readme_snapshot`, `check_coverage_prose`, `check_claims` and the private-paths tree arm are CLEAN.
   **`primitive_census.py`** gains set BA's path (prefix `r_`). The silicon join passes: 1,680 forms (1,663 before), the
   three printed exclusions.
+
+### 8. P6's result (12-05 PST, yukon, the binary of 694c450, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D490 §8's. In the same run
+  the reference model is checked at `acl2@c8897a34`, the oracle-availability gate is CLEAN (P1's 48 rows refuse at 88 of
+  88 again, and D490's 156) and the driver's CR4 gate passes. The run's kernel-cost step reds, as it must until P7: the
+  new units, `Tests.AnchorsEvexPerm` among them, are not yet registered. Every D492 prediction is now measured except P7
+  (the K).
