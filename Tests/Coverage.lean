@@ -1466,6 +1466,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- register move and a load write a vector register only.
     | .evex e => (match e with
       | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. => false
+      -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.
+      | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. | .shiftdq .. | .shiftdqm .. => false
       | .store .. | .ext32x4m .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.

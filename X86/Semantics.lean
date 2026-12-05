@@ -1790,6 +1790,37 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z1-5 (D487): class A's family A2, the shifts. Each lane is the VEX.256 row's own 128-bit helper (`vshiftApply`,
+  -- `vshiftvApply`, `vshiftdqApply`) on all len/128 lanes; the setter zeroes bits 511:len. The xmm/m128 count is ONE count,
+  -- bits 63:0, for every lane (16 bytes read at every width). VPSRAQ (`vshiftEncodable` false) halts: it is class C.
+  | .shifti op w len dst src imm =>
+      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
+  | .shiftim op w len dst ea imm =>
+      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
+  | .shiftx op w len dst src1 cnt =>
+      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      let a := s.getZmm src1
+      let c := ((s.getZmm cnt).setWidth 64).toNat
+      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) c)).setRip nr
+  | .shiftxm op w len dst src1 ea =>
+      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      let a := s.getZmm src1
+      let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
+      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) c)).setRip nr
+  | .shiftv op len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vshiftvApply op (zlane a i) (zlane b i))).setRip nr
+  | .shiftdq left len dst src imm =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
+  | .shiftdqm left len dst ea imm =>
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

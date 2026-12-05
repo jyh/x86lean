@@ -65,6 +65,7 @@ import Tests.AnchorsGather
 import Tests.AnchorsEvexMov
 import Tests.AnchorsEvexB
 import Tests.AnchorsEvexA
+import Tests.AnchorsEvexShift
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP

@@ -2215,17 +2215,36 @@ inductive EvexOp where
   | bin (k : VBinKind) (len : EvexLen) (dst src1 src2 : ZReg)
   /-- Z1-4 (D485): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
   | binm (k : VBinKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-5 (D487): `vpsrlw`… by imm8 from a register: each lane := `vshiftApply op w` of src's lane, bits 511:len zeroed;
+  `vshiftEncodable` false (VPSRAQ, class C) halts. `dst` is EVEX.vvvv (with V′): the imm forms are NDD. -/
+  | shifti (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-5 (D487): the same with the source the len/8 bytes at `ea` (EVEX-only; no alignment rule). -/
+  | shiftim (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-5 (D487): by ONE count, bits 63:0 of `cnt`, for every lane. `src1` is EVEX.vvvv (with V′). -/
+  | shiftx (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src1 cnt : ZReg)
+  /-- Z1-5 (D487): the same with the count bits 63:0 of the 16 bytes at `ea` (16 at every width). -/
+  | shiftxm (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-5 (D487): VPSRAVD/VPSLLVD/VPSRLVD: each lane := `vshiftvApply op` of src1's and src2's lanes. -/
+  | shiftv (op : VShiftOp) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-5 (D487): VPSLLDQ/VPSRLDQ: each 128-bit lane by imm8 bytes (`vshiftdqApply`). `dst` is EVEX.vvvv (with V′). -/
+  | shiftdq (left : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-5 (D487): the same from the len/8 bytes at `ea` (EVEX-only). -/
+  | shiftdqm (left : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
 def EvexOp.operands : EvexOp → List Operand
   | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => []
+  | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => []
+  | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
   | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => false
+  | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => false
+  | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
@@ -2237,6 +2256,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .ext32x4 .. | .ext32x4m .. => "vextracti32x4"
   | .bcast32x4 .. => "vbroadcasti32x4"
   | .bin k .. | .binm k .. => "v" ++ k.mnemonic
+  | .shifti op w .. | .shiftim op w .. | .shiftx op w .. | .shiftxm op w .. => "v" ++ op.mnemonic w
+  | .shiftv op .. => match op with | .sll => "vpsllvd" | .srl => "vpsrlvd" | .sra => "vpsravd"
+  | .shiftdq left .. | .shiftdqm left .. => if left then "vpslldq" else "vpsrldq"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
