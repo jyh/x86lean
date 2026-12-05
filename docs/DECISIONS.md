@@ -36245,3 +36245,28 @@ the largest family.
   stalled`, and D492's 48 and D490's 156 still refuse.
 - **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
   reads CLEAN.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexpmovx_rows.py` derives set BB: **336 rows over 168 functions** (14 per kind, all 12
+  kinds), every row from its own byte-array textbook written from the SDM's PMOVSX and PMOVZX Operation sections
+  (`widen`: element i of t bits := source element i of f bits, sign- or zero-extended, over the len/t elements, from the
+  register's low len·f/t bits or the len·f/t/8 bytes at RBX), and none FAULT. The function prefix is `t_`, used by no
+  other generator. Clang's bytes for all 168 functions are embedded and re-assembled by the selftest; every one is EVEX
+  (62) and fits the probe's 8-byte slot, and exactly 48 carry `{evex}` (the low-register EVEX.128/256 rows, 4 per kind).
+  Every EVEX.128/256 write reads bits 511:len zero over a non-zero seed (192 of 192).
+- **`--refuse-wrong` refuses all nine wrong rules,** each on named rows and each inside its declared reach, eight of them
+  at their FULL reach counted from the function list: (a) 144 (every EVEX.512 row), (b) 192 (every EVEX.128/256 row), (c)
+  96 (every register source in 16-31), (d) 168 (every destination in 16-31), (e) 144 (every EVEX.512 row), (f) LANE
+  REUSE 240 (every EVEX.256/512 row), (h) 48 (every EVEX.512 memory row), (i) 72 (every odd-offset memory row); (g), sign
+  and zero swapped, disagrees on 323 of 336, because it can differ only where a source element has its top bit set.
+  The selftest checks each reach, and that (a), (e), (f) and (g) are each seen on all 12 kinds. Four textbook controls
+  hold (zx bw of 0xff is 0x00ff and sx bw 0xffff; sx dq of 0x80000000; the operand sizes at each length; zx bw at
+  EVEX.512 widening the source's 32 low bytes in order, output lane 1 from bytes 8-15).
+- **No guard change, as sealed:** no A7 form needs a CPUID bit beyond set AT's four, so the rows header defines no
+  `ZREQ_ECX7` (a selftest arm) and `evexmov_probe.c` is untouched. Compiled for x86-64 with set BB's header and its two
+  plants, the probe gives 0 warnings under `-Wall`; under Rosetta it refuses by CPUID (exit 3).
+- **CI:** `hwprobe.yml` gains set BB's four steps on set AT's `EVEXMOV` gate (build, the plants, the referee, the
+  listing), so `evexmov-ran` covers it. ci.yml's EVEX step runs the generator's selftest. **Red first:** against HEAD's
+  `hwprobe.yml` the selftest red exactly its two arms that read it (the plant row and the plant-op function), rc 1.
+- **The stale-census window opens here:** set BB's 168 probe functions move the forms digest at this commit, and ci.yml's
+  census step cannot pass until P5 regenerates the census.
