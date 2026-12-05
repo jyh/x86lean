@@ -34569,3 +34569,23 @@ CVTPD2PS. Row 161's step 2 builds the vectors that carry the 16-byte rule for th
 Six vectors, four plants, `Tests/Coverage.lean`'s count to 1,545, record 58, README's counts; one build, one
 differential, the selftest's four new arms. The theorems' docstring at `X86/Theorems.lean` that names
 pand/por/pxor as the only by-run vectors grows to nine, and so does the paper's by-run set: a prose re-read owed.
+
+### 4. RESULTS (record 58, `docs/DIFFERENTIAL-P2-BATCH58.md`)
+- **P1 CONFIRMED.** RBX = 0x2000 in every new case's PRE line, `extRegStates` included (state 90 read).
+- **P2 CONFIRMED.** `x86lean-diff stats`: cases=170199 before the oracle ran; main table 1,545 ids, 143,809 cases;
+  3,214 designed.
+- **P3 CONFIRMED.** Whole run 170,199 cases, matched +594 (142,240 → 142,834), explained 37,677 and divergences
+  3,197 unchanged, 0 unexplained, 0 missing, 0 leaks, rc 0. The emission minus the six vectors' records is
+  byte-identical to record 57's (sha256/16 `1e5c0c08c8f58e0f`).
+- **P4 CONFIRMED, by count and by mutant.** 174, 87, 87 and 222 disagreements in `refused` = every `driveWrong`
+  state of each plant's own vectors (87 per plain vector, 111 per compare). With the six vectors cut, the four arms
+  read ZERO unexplained each: no plant disagrees with `step` on any other vector, in any field.
+- **P5:** neither refutation occurred.
+- ⚠️ **ONE SENTENCE OF §1 WAS FALSE AS SEALED, found before any vector was written:** "the six mnemonics are covered by
+  aligned vectors already". SQRTPS has NO memory vector at all, aligned or not. The coverage row is unaffected (its
+  shape string is written in `X86/Coverage.lean` as `x,x` and claims no `x,m`), so `sqrtps_m_unal` carries the
+  fault alone and the m128 COMPUTATION is still untested by run. An aligned twin is a vector with D441's sign-less
+  indefinite divergences to declare per lane, so it is priced here, not built.
+- **Copies corrected in the same act** (the old sentence "no unaligned vector tests any of them"): the D455 section
+  docstring in `X86/Theorems.lean` and the paper's alignment paragraph and its source note. The paper edit owes a
+  non-author re-read. `scripts/claimed_forms.py` carries the six with the SIMD exemption the other `_m_unal` rows carry.

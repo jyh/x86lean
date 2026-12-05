@@ -2841,7 +2841,12 @@ floating-point arithmetic, SQRTPS, CVTPD2PS, the packed branch of CMPPS/CMPPD, t
 conversions, SHUFPS/SHUFPD, PABSB/W/D and MOVNTDQA, each at a 128-bit memory source. Each statement is
 `vsham_unaligned_faults`'s, with the arm's own side condition where its check is conditional: the SCALAR
 compare reads an unaligned m32/m64 (`sc = false` below) and a WIDENING conversion reads an unaligned m64
-(`k.widens = false`). No vector tests any of these faults; the statements are about the model only. -/
+(`k.widens = false`). No vector tested any of these faults when this section was written; the statements are
+about the model only. ⛔ D478 (record 58) adds a RUN for four of the eight: the reference model refuses an unaligned
+operand and executes an aligned one at the PS and PD arithmetic bodies, SQRTPS, CMPPS, CMPPD and CVTPD2PS (asked by
+execution, D456), so `addps_m_unal`, `addpd_m_unal`, `sqrtps_m_unal`, `cmpps_m_unal`, `cmppd_m_unal` and
+`cvtpd2ps_m_unal` have both sides refuse, priced by four plants that ignore the rule. The other four (the
+non-widening conversions, SHUFPS/SHUFPD, PABS, MOVNTDQA) stay theorem-only. -/
 section D455
 variable {len : Nat} {s : Cpu}
 
