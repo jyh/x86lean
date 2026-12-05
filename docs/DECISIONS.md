@@ -35379,3 +35379,87 @@ the largest family.
   oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D485 §9's. In the same run
   the oracle-availability gate is CLEAN (P1's 66 rows refuse at 88 of 88 again, and both controls execute), and the
   driver's CR4 gate passes. Every D487 prediction is now measured except P7 (the K).
+
+## D488 — Row 191, Z1-6: class A's family A3 (the moves, 2,132 over 3 mnemonics) at every width and registers 0-31, refereed by silicon (set AX); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand (D485 §1's scan, re-read by cell through the census's own pipeline; the cells are on the seat's shelf, off this repo)
+- **A3 is 2,132 instructions over 3 mnemonics:** glibc 2,104 · x264 28 · dav1d, ffmpeg, vpx and coreutils 0. vmovups
+  1,898 · vmovaps 150 · vmovntdq 84. The scan's controls read the register-file bucket 40,889, class A 24,702 over 126
+  mnemonics and class B 10,460 over 15, as D485 §1 read them.
+- **By cell** (shape, width, and `hi` when an operand is a register in 16-31):
+
+| mnemonic | n | cells |
+|---|---:|---|
+| vmovups | 1,898 | load zmm lo 797 · store zmm hi 384 · load zmm hi 384 · store zmm lo 333 |
+| vmovaps | 150 | reg zmm lo 124 · load zmm lo 11 · store zmm lo 10 · store zmm hi 4 · reg zmm hi 1 |
+| vmovntdq | 84 | store zmm hi 40 · store ymm hi 28 · store zmm lo 16 |
+
+- **Each is a VEX.256 row of the model:** `vmovaps` and `vmovups` are VEX-table rows (`VMovKind.aps`/`.ups`, D354 V9b
+  at both lengths), and `vmovntdq` is a `siliconTable` VEX.128/VEX.256 row (D421, store only). None is in
+  `evexLaneTable` or an EVEX `siliconTable` row (read from the census's model at the P5 tree of D487, 18ca791).
+
+### 2. Z1-6's design
+1. **`EvexMovKind` gains `aps`, `ups` and `ntdq`**, and nothing else is added: D483's `EvexOp.mov`, `load` and `store`
+   already compute a move at EVEX.128/256/512 and registers 0-31, writing bits 511:len zero. No new `EvexOp` arm and no
+   new lane arithmetic.
+   - `aligned`: `aps` and `ntdq` true, `ups` false. An aligned kind's memory access at an address that is not a multiple
+     of len/8 is #GP(0) (SDM Vol. 2B MOVAPS and MOVNTDQ, each at its EVEX.128/256/512 boundary of 16, 32 or 64 bytes),
+     through D483's `alignedEvex`, unchanged.
+   - **A new `EvexMovKind.storeOnly`:** `ntdq` true. `.mov` and `.load` at a store-only kind HALT (`illegalOperands`),
+     as `VMovKind.storeOnly` does at VEX (D421). MOVNTDQ has no register or load form.
+   - The non-temporal hint changes no value a single thread reads back (it is a memory-type and ordering hint, SDM
+     Vol. 1 §10.4.6.2). The model writes it as a store. Its ordering against other agents is outside this model's
+     single-thread scope, and this note DECLARES it rather than models it.
+2. **The credit:** the 3 rows join `evexLaneTable` as rows 70-72 in demand order (vmovups, vmovaps, vmovntdq), because
+   the table is the census's attribute for class A (a mnemonic modelled at VEX.256, credited at EVEX). Their "lane"
+   function is the identity. They are NOT EVEX `siliconTable` rows: that token would carve `vmovntdq`'s VEX credit out of
+   the silicon set (D485 §3.3). D487's two table theorems are restated over `(evexLaneTable.drop 56).take 13`. Two new
+   theorems pin rows 70-72 to `(Op.evex (.mov k …)).mnemonic` for the three kinds, both ways: the table names exactly
+   the class-A move kinds, and no class-B kind (`dqa32` … `dqu64`, credited through `siliconTable`) is in the table.
+   COVERAGE.md's `EVEX lane:` line gains the 3, and its paragraph names the moves (D483's arms).
+3. **The referee is silicon only, set AX** (`hwprobe/mk_evexmova_rows.py`). It IMPORTS set AT's generator (its
+   textbook `step`, its frame, its buffer and its wrong rules); it does not copy them. Set AT's `aligned_kind` is widened
+   to a table that names `aps` and `ntdq`, and set AT's own output must stay byte-identical (its selftest and `--check`).
+   The product is set AT's: each kind at each length with `dst` and `src` in either half (register form), a load into
+   either half and a store from either half, and `ntdq` store only. That is **54 functions** (aps 24, ups 24, ntdq 6).
+   Register rows run twice; memory rows run at two aligned addresses and at set AT's MISALIGNED one (aligned to len/16 and
+   not to len/8), which is a FAULT row for `aps` and `ntdq` and a RUN row for `ups`. So **138 rows, 18 of them FAULT**.
+   The probe is set AT's, under the D485 guard (F, DQ, BW, VL).
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 42 rows join `oracle_availability.py`'s `FORMS` as `refuses`: each of the
+  21 (mnemonic, shape, width) cells the model gains (aps and ups: register, load and store at x, y and z; ntdq: store
+  at x, y and z), once with a register in 16-31 and once in EVEX form at registers 0-15. Every one reads `0 executed, 88
+  refused`. **The control in the same run:** the ten VEX `FORMS` rows of the twins (`V6:vmovaps256`, `V6:vmovups256`,
+  and `V9:vmov{ups,aps}{128,256}_{ld,st}`) are declared `executes` and execute at 88 of 88. (Read from `FORMS` itself
+  before this seal, at 18ca791: lines 152-153 and 304-311.)
+- **P2, the generator.** The textbook reproduces every row. Every register write below 512 bits reads its upper bits
+  zero over a non-zero seed. `--refuse-wrong` refuses set AT's five wrong rules on set AX's rows, each on a named row,
+  and two more:
+  - (f) `vmovaps` with NO alignment rule (the `ups` habit), which disagrees on exactly the 12 `aps` FAULT rows;
+  - (g) `vmovntdq` aligned to 16 bytes at every length (its legacy SSE rule), which disagrees on exactly its 4
+    EVEX.256 and EVEX.512 FAULT rows (set AT's misaligned EVEX.128 address, 0x48 past a 64-byte boundary, is not
+    16-aligned either, so its 2 EVEX.128 FAULT rows agree).
+  Set AT's selftest and `mk_evexmov_anchors.py --check` stay byte-identical after its `aligned_kind` is widened.
+- **P3, silicon.** Every row agrees on every AVX-512 part read, on both vendors before the claim (D446), and every FAULT
+  row faults (#GP, the probe's SIGSEGV path) with the frame unchanged. A part without the four features refuses by CPUID
+  (exit 3) and never disagrees.
+- **P4, the model.** No new `EvexOp` arm and no new lane arithmetic. Every row is pinned by `decide` in a NEW unit,
+  `Tests/AnchorsEvexMovA.lean`, generated with `--check` and a selftest. A theorem in the unit says `.mov` and `.load` at
+  `ntdq` halt. No existing proof is edited except D487's two table theorems (§2.2). `saltbuild EXIT=0`, 0 tagged errors
+  (both orders). **Red backwards:** model mutant (f′), `aps` unaligned, reds **12** theorems, and mutant (g′), `ntdq`
+  unaligned, reds **6** (one theorem per function, and these are the memory functions with a FAULT row of each kind).
+  Each set must EQUAL the one the anchors generator's `--predict` derives before the clean build. They run as audit runs
+  with `-DmaxErrors=5000`.
+- **P5, the census.** The EVEX line rises by **exactly 2,132** (glibc 2,104 · x264 28 · every other column 0), from
+  29,430 to **31,562**. `total`, `covered`, `silicon`, `vex`, `bound` and their maps are equal in every column, including
+  the 3 mnemonics' VEX credit (`vex_all` for vmovups and vmovaps, `silicon_all` for vmovntdq). **Where the credit comes
+  from differs by table, read from the census at 18ca791 before this seal:** a VEX-table mnemonic at the register-file
+  bucket is UNMAPPED today (D485's `to_roster` note), filed under its bare key, while a `siliconTable` mnemonic is
+  "a form it cannot represent", filed under `<m> (vector operand)`. So, per column, the report's "Not mapped at all"
+  figure falls by exactly the vmovups + vmovaps credit (glibc 1,898 + 146 = 2,044, x264 4) and its "cannot represent"
+  figure by exactly the vmovntdq credit (glibc 60, x264 24). D487 §9's conservation arm holds for all 3 (bare +
+  `(vector operand)` unchanged per column), and for vmovntdq the `(vector operand)` drop equals its `evex:` credit. The
+  census red probe stays PASS.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
