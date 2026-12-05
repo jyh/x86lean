@@ -34875,5 +34875,7 @@ By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · v
 - **P3, the AMD half.** hwprobe 47500192698 and 47501135371 each drew an **AMD EPYC 9V74**: set AU `rows 316 (fault 0,
   run 316) disagreements 0`, its plant (rc 1, exactly `b_vpxord_z_r_18_17_19_s0`) and op control (rc 2) as asserted. Set
   AT read 240/240 in both runs again. Two other draws (47499730896, 47500741294) were a Zen 3 EPYC 7763 with the i7-8700B:
-  both legs refused by CPUID, and `evexmov-ran` failed them, by design. **The Intel reading is OWED** (D446: a set reads
-  both vendors across runs).
+  both legs refused by CPUID, and `evexmov-ran` failed them, by design.
+- **P3 HELD, on both vendors.** hwprobe 47501522712 drew an **Intel Xeon 6975P-C**: set AU `rows 316 (fault 0, run 316)
+  disagreements 0`, its plant (rc 1) and op control (rc 2) as asserted, and set AT 240/240 in the same run. Every D484
+  prediction but P7 (the K) is measured.
