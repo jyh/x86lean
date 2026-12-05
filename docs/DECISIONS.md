@@ -35077,3 +35077,8 @@ the largest family.
 - **The byte table moved into the generator** (`mk_evexa_rows.py`'s `BYTES`, as set AU keeps its own).
   `check_flag_strictness` reads every tracked `.py` as a script and reddened `mk_evexa_bytes.py` (no unknown-flag
   refusal). The embedded table equals `--bytes`' output, and the selftest still re-assembles all 448 encodings.
+
+### 9. P6's result (12-05 PST, yukon, the binary of a953dfe, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's, Z1-2's and Z1-3's line field for field. In the
+  same run `oracle_availability`'s 242 new rows refuse at 88 of 88 again, and the driver's CR4 gate passes.
