@@ -579,10 +579,14 @@ jobs:
       # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
       # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
       # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      # ⭐ ROW 171 (D479): --check holds Tests/AlignProbeTheorems.lean to the gate's own --emit output, so the build
+      # (the `Tests` target, above) is the KERNEL applying every match the gate reads from text, with the address
+      # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
       - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
         run: |
           python3 scripts/check_align_probe_theorems.py --selftest
           python3 scripts/check_align_probe_theorems.py
+          python3 scripts/check_align_probe_theorems.py --check
 
       # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
@@ -1123,7 +1127,58 @@ jobs:
   # `actions/checkout`'s default shallow clone has no parent commit to check out —
   # the gate would refuse (it does not invent a base), and a refusal every run is
   # a gate nobody reads.
+  # ⭐⭐ D474 (F2): THE MEASUREMENT, SHARDED. At the stack's landing this job's single run took 5 h 26 m (run
+  # 47129355822: 12 base passes at a 502 s mean, 12 head passes at 1,106 s); once master carries that tree both
+  # sides are ~1,106 s, and 24 passes need ~7.4 h against GitHub's 360-min job cap, so every later run would be
+  # CANCELLED with no verdict. A pass is one `lean --profile` per module file, so the module files are partitioned
+  # (scripts/kernel_delta_shards.txt, a TOTAL function: a module no line names is measured in its hash shard) and
+  # each shard measures its own files on both trees, ABBA, at the same repeats, and JUDGES NOTHING. The
+  # `kernel-delta` job below merges the readings and gives the one verdict, so its name and log are unchanged
+  # for every reader (refusal_record, ci_verdict_receipt, selftest_skip). Per unit nothing moves: a unit's base
+  # and head readings come from one shard, one VM, one session.
+  # ⛔ D477: every step of this job and of kernel-delta, kernel-delta-redfirst, ku-delta, ku-delta-redfirst and
+  # kernel-cost-selftest carries a STEP-level `timeout-minutes`, summing to at most 350 per job (check_ci_shards.py
+  # check 11). A JOB-level one would end the job CANCELLED, as the 360-minute cap does; a step's ends it FAILED,
+  # naming the step. A new step in these jobs needs its own, and the measuring step's budget is what remains.
+  kernel-delta-shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    permissions:
+      contents: read
+    concurrency:
+      group: ci-${{ github.workflow }}-kernel-delta-shard-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
+        with:
+          auto-config: false
+          build: false
+          test: false
+      - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
+        timeout-minutes: 300
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/3 --out kd-shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 10
+        if: always()
+        with:
+          name: kd-shard-${{ matrix.shard }}
+          path: kd-shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   kernel-delta:
+    # D474: the VERDICT over the shards' readings. `always()` so a failed or cancelled shard is reported here as a
+    # REFUSAL that names it, never as a skipped job nobody reads.
+    needs: kernel-delta-shard
+    if: always()
     runs-on: ubuntu-latest
     # ⚖️ D381: `actions: read` lets a master push run read its PR run and its previous master run (the record and
     # the two-in-a-row count). Nothing here writes.
@@ -1135,9 +1190,11 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
         with:
           auto-config: false
           build: false
@@ -1153,10 +1210,12 @@ jobs:
       # a label nothing derives is the thing that goes stale while the list stays
       # right. The command prints its own count.
       - name: Delta-gate comparison and budget file, driven red
+        timeout-minutes: 10
         run: python3 scripts/kernel_delta.py --selftest
 
       # ⚖️ D381: the record-decided refusal's own arms (no network: the forge is injected).
       - name: A refusal decided by the record, driven red
+        timeout-minutes: 10
         run: python3 scripts/refusal_record.py --selftest
 
       # ⭐⭐ ARM A′ (the helm's ruling of 2026-09-13 on D229 §3). Two CHEAP arms,
@@ -1178,6 +1237,7 @@ jobs:
       # runnervmlun5p` in `kernel_ceilings.txt`. The measured arm was driven on the
       # developer box (D240) and moves here in the commit that registers them.
       - name: ARM A′ registry and verdict, driven red
+        timeout-minutes: 10
         run: python3 scripts/ku_delta.py --selftest
 
       # ⭐ THE TWO REGISTRIES MUST NOT DIVERGE IN THE DIRECTION THAT MATTERS. A′'s
@@ -1186,6 +1246,7 @@ jobs:
       # this is what says so. It is what replaces putting a reading and a verdict
       # for the same unit in one file.
       - name: ARM A′ ceilings cross-checked against the reading registry
+        timeout-minutes: 10
         run: python3 scripts/ku_delta.py --check-registry
 
       # ⭐⭐ THE SECOND GATE'S OWN RED-FIRST DRIVE (D154). The drift gate judges a
@@ -1196,6 +1257,7 @@ jobs:
       # one for the direction that happens to be commoner.
       # ⛔ NO ARM COUNT IN THIS NAME — the command prints its own.
       - name: Drift-gate arithmetic and ledger, driven red
+        timeout-minutes: 10
         run: python3 scripts/kernel_drift.py --selftest
 
       # ⭐ THE LEDGER IS DERIVED, AND THIS SAYS SO. Every backfilled allowance is
@@ -1212,6 +1274,7 @@ jobs:
       # follows each ROW's own `source` tag instead, so a walk added tomorrow is
       # covered without editing this file, and a row whose walk is GONE refuses.
       - name: Drift allowance ledger is DERIVED from the committed readings
+        timeout-minutes: 10
         run: python3 scripts/kernel_drift.py --verify-ledger-all
 
       # ⭐⭐ THE LANDING RITUAL'S OWN GATE (D164). Everything above judges kernel
@@ -1226,6 +1289,7 @@ jobs:
       # and goes red. Both directions refuse: slack in the ceiling is exactly
       # where the next unrecorded landing would hide.
       - name: The drift ledger is still being kept (the --no-ff landing ritual)
+        timeout-minutes: 10
         run: python3 scripts/kernel_drift.py --gap
 
       # 2026-09-09, the helm's item. `kernel_delta_history.py` had NO callable
@@ -1239,6 +1303,7 @@ jobs:
       # reading 14 under the default order — the same readings, arriving in a
       # different order. Both are build-free and read committed corpora only.
       - name: Walk order, and the early one-sided form of the usability gate
+        timeout-minutes: 10
         run: |
           python3 scripts/kernel_delta_history.py --selftest
           python3 scripts/score_calibration_night.py --selftest
@@ -1249,6 +1314,7 @@ jobs:
       # between what the repository merges on and what it prices — and nothing was
       # watching for it. "Not on the gate list" is where a red hides.
       - name: Delta repair pricing agrees with the gate it prices, driven red
+        timeout-minutes: 10
         run: python3 scripts/delta_repair_price.py --selftest
 
       # ⭐ THE FREE NUMBER IN THE RULE, GATED (D141). `K_SIGMA` decides how far
@@ -1260,6 +1326,7 @@ jobs:
       # two of the seven bounds are liveness for exactly that reason. No tree is
       # profiled; it runs in ~22 s on the developer box.
       - name: The band's constant delivers the error rates its docstring claims
+        timeout-minutes: 10
         run: python3 scripts/delta_band_calibration.py --check
 
       # ⭐ THE BUDGET FILE IS GENERATED, AND THIS IS WHAT SAYS SO. Same discipline
@@ -1270,6 +1337,7 @@ jobs:
       # the file matches the script, never that the script is right. The rule it
       # applies is printed inside the file for that reason.
       - name: Delta budget is DERIVED from the committed readings, not written
+        timeout-minutes: 10
         run: |
           python3 scripts/kernel_delta_history.py --register-budget /tmp/budget.txt \
             --readings docs/kernel-delta-history-2026-09-04.jsonl
@@ -1325,19 +1393,36 @@ jobs:
       # ~46 min (observed 44.6 — the model is calibrated against the object) and
       # n=12 to ~82 min. ⇒ Still under `selftest (6)` at 98.2 min, and 157 min
       # under the critical path, so this buys resolution and no wall clock.
-      # No `timeout-minutes` is set on any job here, so the ceiling is GitHub's
-      # 360 min default and 70 is not near it.
+      # ⛔ CORRECTED BY D477 (2026-12-04): this said no `timeout-minutes` is set, so
+      # the ceiling is GitHub's 360 min default. At that cap a job ends CANCELLED
+      # and reads nothing (this job on #236's run). Every step of this job, and of
+      # each job `check_ci_shards.py` check 11 names, now carries a STEP-level
+      # `timeout-minutes`, at most 350 per job, so a run that outgrows the cap
+      # FAILS and names its step. The n=12 price above is the 09-era tree's; at the
+      # stack's landing the unsharded job took 5 h 26 m (D474).
       #
       # ⚠️ ONE CLAUSE REMOVED AS FALSE: this comment said "this account's Actions
       # refuse every job for billing, desk FH". That was STRUCK 2026-09-09 — Actions
       # runs here, and the jobs that looked refused were UNREACHABLE by trigger.
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 10
+        # a null pair uploads nothing; the verdict SKIPs before it reads a file, and a failed download is a
+        # missing shard, which the verdict REFUSES by name
+        continue-on-error: true
+        with:
+          pattern: kd-shard-*
+          path: kd-shards
+          merge-multiple: true
       - name: Kernel-time DELTA against this change's base (two trees, one machine)
+        timeout-minutes: 190
         # ⚖️ D381: on a MASTER PUSH run only, an exit 3 is decided by the record (scripts/refusal_record.py);
         # a PR run passes no flag and is unchanged.
         env:
           GH_TOKEN: ${{ github.token }}
           REFUSAL_FLAG: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') && '--refusal-by-record' || '' }}
-        run: python3 scripts/kernel_delta.py --repeats 12 $REFUSAL_FLAG
+        run: |
+          mkdir -p kd-shards
+          python3 scripts/kernel_delta.py --sharded-verdict kd-shards $REFUSAL_FLAG
 
   # ⭐⭐ THE ARM THE HELM ASKED FOR BY NAME — *"a planted constructor that doubles
   # the delta must fail"* — in its own job because it needs FOUR builds and eight
@@ -1362,14 +1447,17 @@ jobs:
       checks: write
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
         with:
           auto-config: false
           build: false
           test: false
       - name: Delta gate driven on real trees (identical-trees control + planted constructor)
+        timeout-minutes: 310
         # ⛔ `--repeats 2` UNTIL 09/06 (D171), AND AT TWO THE NEGATIVE CONTROL IS
         # BLIND: the family-wise cut over 23 units is 16.9 estimated SEs, so the
         # smallest bias arm 1 could report is ~32x one pass's own spread. Measured
@@ -1394,7 +1482,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          python3 scripts/kernel_delta.py --selftest-measure --repeats 4 2>&1 | tee /tmp/redfirst.txt
+          python3 scripts/kernel_delta.py --selftest-measure --repeats 4 --shard of:X86.Syntax 2>&1 | tee /tmp/redfirst.txt
           rc=${PIPESTATUS[0]}
           set -e
           case "$rc" in
@@ -1461,9 +1549,11 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
         with:
           auto-config: false
           build: false
@@ -1483,6 +1573,7 @@ jobs:
       # ⇒ 🔑 AN EXTRACTION WRITTEN AGAINST ONE ARM'S OUTPUT SHAPE DIES WITH THE ARM, AND IT DIES
       # QUIETLY: "no lines matched" and "nothing to report" print the same empty block.
       - name: Deterministic kernel-work delta against this change's base (Δku, every module)
+        timeout-minutes: 310
         run: |
           set +e
           python3 scripts/ku_delta.py --arm a-prime --summary /tmp/kusummary.md 2>&1 | tee /tmp/kudelta.txt
@@ -1520,14 +1611,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
         with:
           auto-config: false
           build: false
           test: false
       - name: ARM A′ measured red-first (identical-trees control, then a ku-blind plant A must pass and A′ must refuse)
+        timeout-minutes: 310
         run: |
           set +e
           python3 scripts/ku_delta.py --selftest-measure 2>&1 | tee /tmp/kuredfirst.txt
@@ -1566,14 +1660,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
+        timeout-minutes: 30
         with:
           auto-config: false
           build: true
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
+        timeout-minutes: 310
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY

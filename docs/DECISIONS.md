@@ -26890,6 +26890,97 @@ D412). Value: 121 instructions (32 % of class (iii)). This leaves C and D (100 M
   probe 44 of 44 caught. P2-ROSTER is unchanged.
 - **Owed:** prediction 4 at K1, after D411's K-cycle.
 
+## D413 — The integer forms at the registers no vector names (rbp, rsi, rdi, r8–r15, and the REX byte registers), for vir's S3: predictions and price BEFORE any vector
+
+⚖️ Asked by vir (O95, row 507, bus @117,143,124): is each 64-bit form the modular layer's S3 emits in the differentially tested set
+at `6f85116`? Answered @117,160,514: all 39 are, by vector, at 64-bit width. But the answer holds only at the roster's grain
+(mnemonic, shape, width). The roster has no register column, and the vectors show the gap.
+
+### 1. THE GAP, MEASURED over the 1314 vectors at `077a926` (by AT&T text, and again by REX bits)
+- The integer vectors name only rax, rcx, rdx, rbx and rsp, with their sub-registers and ah/ch. **Zero** name rbp, rsi, rdi or
+  r8–r15. REX.R or REX.B is set in 40 vectors, all SIMD-adjacent; one writes a GPR (`cvttsd2si %xmm5, %r10d`).
+  *(This read 45, a sum of the two bits' counts, until the same day: 5 vectors carry both. The bus post @117,160,514
+  carries the 45 and is corrected in the next post.)*
+- `setcc` (33 vectors) writes only %al, (%rbx) or %ah. None writes spl/bpl/sil/dil, which need a bare REX `40`: without it the same
+  register field means ah/ch/dh/bh.
+- `jcc rel32` (16 vectors) is always `.+200`, as is `jmp rel32`. The only backward branch is `loop .-2` (rel8).
+  *(This read "17 vectors", counting `jmp`, until the same day; the bus post carries the 17.)*
+- **And the pre-states could not have seen it.** `mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi. r8–r15 are 0 in every state,
+  rbp in all but the two frame states, and rsi/rdi hold the fixed string pointers, so `addq %r9, %r8` would add 0 to 0, and a
+  model that swapped r8 and r9 would pass. *(This read "rbp and r8–r15 are 0 in every state" until the same day: the two frame
+  states set rbp, and rsi/rdi are never 0. paper's LOW-1 on #222.)* A vector alone is not the fix.
+- The model runs the hand-written AST (TRUSTBASE.md, "Decode trust"). So these vectors test the model's register access at
+  indices 5–15 against x86isa, the encoding cross-check (AST → AT&T text → the assembler's bytes) at those names, and
+  `asm_front.py`, whose selftest translates every vector's encoding and so has never parsed `%r9` or `%sil` in an integer form.
+
+### 2. THE DESIGN
+- **Three pre-states, `extRegStates`, appended AFTER the random tail**, so every existing (vector, state) pair keeps its index,
+  its MXCSR and its upper-YMM pattern, and is byte-identical. Each sets rbp and r8–r15, each register distinct from every other:
+  E1, byte j of register k is `(k << 4) | j` (sign bit set); E2, the complements (sign bit clear), flags seed 63; E3, small values
+  (r8..r14 = 8..14) with r15 = all ones and rbp = 0x7ff0, so `div` by r15 has a non-faulting path.
+- **59 vectors**, every byte string taken from the assembler, never typed. Each S3 form with both register fields extended
+  (r8–r15) and again with rbp/rsi/rdi; cmp by imm8 and imm32; movabs and mov imm32 into r15/r10; neg, not, mul, div, idiv;
+  shl/shr/sar by imm, by 1 and by cl; setcc into spl, bpl, sil, dil, r8b, r15b; jo/jb/jae/je/jne at `.-200`; mov to and from
+  `-8(%rsp)` and `disp(%rbx)` with r8–r15 as the data register.
+- **Out of scope, declared:** a base or index register other than rbx, rsp, rsi or rdi. Every vector runs on every pre-state, and
+  only those four hold a fixed address in all of them. An `(%r12)` operand is the same AST base index the register vectors test;
+  its SIB-forced encoding is on the decode-trust line.
+
+### 3. PREDICTIONS
+1. **Differential:** 0 unexplained disagreements, over the 59 new vectors on every state AND every existing vector on the three
+   new states (the stronger half: each must now preserve nonzero r8–r15).
+2. **Encoding cross-check** (`claimed_forms.py`): CLEAN at every new name (spl..dil, r8b..r15b, `.-200`).
+3. **`asm_front.py --selftest`:** translates all 59 to their hand-written AST. This is the prediction I hold least firmly.
+4. **Arms, red backwards:** each is silent (0 disagreements in its field) on master's vectors and fires on D413's:
+   (a) r8–r15 operands aliased to rax–rdi (REX.B/REX.R ignored) in mov, bin, un, shift, muldiv, imulr and setcc;
+   (b) a byte operand at spl/bpl/sil/dil read and written as ah/ch/dh/bh (bare REX ignored);
+   (c) a 6-byte jcc's displacement taken as an unsigned 32-bit value.
+5. **Census:** claimed rows 504 of 525, machine forms 355 of 374, spelled 379: all unchanged, because every new vector spells a
+   row an existing vector already spells. Vectors +59.
+6. **Kernel cost:** no `X86/` module changes; `Tests.Vectors` and `Main` move, and no unit is new.
+   **6′ (amended 2026-11-30 15:11, commit `f431d6b`, BEFORE any kernel reading):** `Tests.Coverage` moves too, and 6 did not name it.
+   Nine of its kernel decides walk EVERY pre-state (`(preStates 1 8).all` and `.map`, including
+   `segmentedAddressesAreCanonical`), and `extRegStates` adds 3 states to 88, about +3.4 % of those decides' share. If
+   K1 refuses it, that is a design hint (D409's lesson): scope each decide to the states its claim needs.
+   **6″ (2026-11-30, committed with this line, still BEFORE any kernel reading; paper's LOW-3):** 6′'s subject grew after it
+   was written. `Tests.Coverage` now also carries `stackAddressesAreCanonical` (a tenth all-state decide, 17 vectors × 91
+   states) and `some_vectors_touch_the_stack`, so a K1 reading of that unit measures them too; their share is read apart
+   from the +3 states' if the unit moves past its allowance.
+7. **Demand census** (added 2026-11-30 before its run, after predictions 2–4 were read): covered +0, silicon +0,
+   total +0 in every corpus, because D413 names no form the census does not already credit; only the
+   `census-forms` stamp moves, vectors 1589 → 1648.
+8. **(added 2026-11-30 15:12, commit `55e2010`, before its build) `stackAddressesAreCanonical`** — the implicit stack addresses of the
+   17 stack-touching vectors (push, pop, call, ret; rbp for `leave`) are canonical in every pre-state — HOLDS at
+   D413's states, and goes RED (the kernel `decide` fails) with E1's rbp put back to its first, non-canonical value.
+   This is row 102's arm (A): it makes `Ea.addr`'s "unreachable in this harness" true through the stack as well.
+
+### 4. PRICE
+About half a day of model-free work: the states, the 59 vectors (asm text in, bytes from clang), the three arms, the build, the
+gates and one differential run here; then a K1 on katmai, queued behind the two K-cycles already in flight there. It adds no semantics, so a
+disagreement is a defect in the model, the harness or the front end, filed with its class.
+
+### 5. RESULTS (record 57, `docs/DIFFERENTIAL-P2-BATCH57.md`; record 52 on #222's branch, renumbered at the merge)
+- **1. Differential: REFUTED as first run, HELD after a declared repair.** The first whole run read 22 unexplained, every
+  one an EXISTING vector at a NEW state and none of the 59: `leaveq` at a non-canonical rbp (x86isa refuses, the model
+  executes; the documented canonicity gap made reachable, and the oracle, not `segmentedAddressesAreCanonical`, went red
+  first) and two declared x86isa defects at indices their `states` lists predate. Repair: rbp canonical in E1/E2; the
+  measured indices added to six declaration entries (two pmaddwd, four `fptop`). Re-run: main table `1373 vectors · 91 pre-states · 124943 cases ·
+  0 unexplained · 0 oracle leaks`. The gap is queued as its own model batch.
+- **2. Encoding: HELD** (1,648 forms CLEAN). **3. asm_front: HELD.**
+- **4. Arms: HELD, red backwards.** 0 / 0 / 0 on master's vectors; 36 in `r8`, 86 in `rsi`, 198 in `rip` on D413's.
+- **5. claimed_forms: HELD after an instrument repair.** 39 unresolved as first run (its banks span 3 register bits);
+  `norex` clears REX's operand bits beside `nopfx`; mutant without it: rc 1, 36 unresolved. 504/525, 379, 355/374
+  unchanged; 3 vectors exempt under existing reasons.
+- **6. Kernel cost:** owed to the K1.
+- **7. Demand census: HELD.** JSON byte-identical; stamp 1589 → 1648 on master, 1603 → 1662 on D409's tree.
+- **The tree:** rebased onto D409's head `5d7e2b1` (record 51 precedes 52). There D409's two all-states declarations
+  (packsswb, packssdw) diverged at the new states too, and were extended from `List.range 88` to `List.range 91`.
+- Bundled: the `kernel_drift.py` row-87 comment no longer claims its arm tests `_touches` (paper's LOW on #213).
+- **8. `stackAddressesAreCanonical`: HELD both ways.** Green at D413's states; red at that theorem alone with E1's
+  first rbp planted back, while `segmentedAddressesAreCanonical` stayed green. Row 102's arm (A), landed here.
+- `Tests.Coverage`'s two per-batch facts moved, as every vector batch's do: `vector_count_is_1373` and the regenerated
+  run certificate (465 runs). Neither the differential nor preflight builds that module; the default build does.
+
 ## D414 — D411 §1's part C as an XMM batch: eight min/max kinds and psign b/w/d (4,137 instructions at mm, xmm, VEX.128 and VEX.256), refereed by SILICON: predictions and price BEFORE any model work
 
 ⚖️ Queue row 103. D411 §1 priced parts C and D as XMM batches with their MMX forms riding, because C and D are 100
@@ -34030,7 +34121,9 @@ now makes it per row, in CI's build job and in preflight, Python only (no Lean c
   the form `(step ⟨…, len⟩ s).stopped = true` refuse with rc 2.
 - **Limits, printed with every verdict:** the theorem match is this gate's reading of the statements' text (the kernel
   proves each statement; it applies none of them to these rows); the 11 declared classes are trusted; `Ea.addr` of
-  {base RBX, disp d} is read as RBX + d; `Live s` is assumed.
+  {base RBX, disp d} is read as RBX + d; `Live s` is assumed. *(D479: the kernel now applies every match, in
+  `Tests/AlignProbeTheorems.lean`, generated by this gate and held to its output by `--check`; `Ea.addr` of
+  {base RBX, disp d} is proven there, `ea_rbx_toNat`.)*
 - The paper's sentence is not changed here (its hash would move and its read with it): citing this gate there is
   batched with kent's NOTE 1 (row 169), the count of processors per vendor, as one prose change and one read.
 
@@ -34108,7 +34201,9 @@ summary line, every one `disagreements 0`:
   the same alignment rule and the same writes, read side by side, not proven at the `step` level. So the instruction is
   validated through two model nodes, x86isa on one and the processor on the other. The TSV declares the pair as an
   `@alias` naming the lemma. The gate checks the lemma exists, accepts the pair, and prints the alias on the row. A
-  `step`-level lemma for the pair is owed with row 171's Lean.
+  `step`-level lemma for the pair is owed with row 171's Lean. *(D479: FALSE when written. D436 had proven it,
+  `d436_vcvtpkm_pd2ps_is_landed` in `Tests/AnchorsCvt.lean`; the TSV's alias now names that lemma, and the gate requires
+  the named lemma to state the step equation.)*
 - **A defect of mine in D463, found the same way.** `opcode_key` read ANY C4/C5 byte before the ModRM as a VEX prefix,
   but `0F C4` is PINSRW and `0F C5` PEXTRW. An anchor's `66 0f c4 …` raised IndexError, and a vector's would have been
   mis-keyed silently. It is harmless for today's rows (none has those opcodes) and wrong. It now reads a VEX prefix
@@ -34389,6 +34484,75 @@ success, from 10-30) with every CI `pull_request` run (523):
   conviction, and the 13 OVER units are one. The row is written by `--record --window-landing`. K2 ran against master
   `cdc65a1`; #235 moved no reading input after `34cb6ab`.
 
+## D474 — kernel-delta outgrew GitHub's 6-hour job cap at the stack's landing; it now measures in three shards and judges once
+- **The finding (F2, 2026-12-04, from the landing's own run 47129355822 at `19b1606`).** The `kernel-delta` job ran
+  5 h 26 m (14:40:31 to 20:06:58Z). Its 12 base passes averaged 502 s and its 12 head passes 1,106 s. Once master
+  carries the landing, both sides of every later PR are the large tree, so 24 passes need about 7.4 h. ci.yml sets no
+  `timeout-minutes`, so the ceiling is GitHub's 360 minutes. Every later run would be CANCELLED with no verdict: the
+  gate would go unmeasured without one red. `kernel-delta-redfirst` had already been cancelled at 6 h on that run.
+  ci.yml's own comment still priced n=12 at ~82 min, which was measured on the 09-era tree.
+- **Why sharding changes no verdict.** A pass is one `lean --profile` per module file (`kernel_cost.emit_json`), run in
+  sequence. A unit's base and head readings, its band and its budget all come from that unit's own file. Partition the
+  files across jobs, and each unit is still measured on one VM, in one session, on both trees, in ABBA order, at the
+  same repeats. Only the wall clock is divided.
+- **What changed.**
+  - `kernel_cost.emit_json --shard i/N` profiles only the files of shard i. The plan is `scripts/kernel_delta_shards.txt`:
+    `@shards N` and `<module> <i>` lines. It is a TOTAL function: a module with no line goes to crc32(name) mod N, so a
+    module nobody listed is still measured, and a forgotten line costs balance, never coverage. A plan that cannot be
+    read (no `@shards`, a shard outside 1..N, a module listed twice, a malformed line) refuses. An empty shard refuses.
+  - `kernel_delta.py --shard i/N --out F` measures one shard and judges nothing. `--sharded-verdict DIR` merges the N
+    files and runs the one verdict, then the identity, refusal-by-record and absolute-readings steps the unsharded path
+    runs. The merge REFUSES (rc 2), naming the reason, on a missing or duplicate shard, a module read by two shards,
+    different revs, pass counts, pass numbers or machine classes, or a file that is not a shard's. A missing shard is
+    not a zero. A null pair SKIPs before any file is read, as before. The subject is checked: the shards' base and head
+    must be this job's.
+  - `--shard-plan READINGS --shard N` prints a balanced plan (longest module first, each to the least-loaded shard),
+    weighted by each module's median wall seconds in the readings' head passes.
+  - `--selftest-measure --shard of:X86.Syntax` measures the plan's shard holding X86.Syntax, where the planted
+    constructor's cost lands.
+  - ci.yml: a `kernel-delta-shard` matrix job (shards 1..3) measures and uploads its readings. The `kernel-delta` job
+    `needs` it with `always()`, downloads the readings and gives the verdict, so its name and log are unchanged for
+    every reader (refusal_record, ci_verdict_receipt, selftest_skip). `kernel-delta-redfirst` runs on X86.Syntax's shard.
+- **Red first.** 24 new selftest arms (111 → 135): a control merge in either file order, a merged reading judged EXACTLY
+  as the unsharded one (rc and every unit row), and refusals for a missing shard, a duplicate shard, a module in two
+  shards, different head revs, different machine classes, no files, an unsharded file, four bad plans, an N that is not
+  the plan's and four bad specs; and the conservation arm against the TREE (a control, a module of the tree no
+  shard read, a module the tree lacks, `modules_at` against this tree), which the `kernel-delta` job runs on the
+  merged reading at both revs before its verdict. The plan is total over 201 names, and the three shards partition a 40-file tree.
+  Five mutants, each run against the whole suite, each red its arm: the completeness check removed, the disjointness
+  check removed, the hash fallback off by one (0..N-1), the merge keeping only one shard's modules, and the left-out
+  check removed.
+- **Driven on real trees before any PR** (dispatch 47331877959 on this branch at `a1edbdb`, base master `34cb6ab`;
+  both sides' Lean inputs equal those of the unsharded run 47129355822, `daaaaa1` → `19b1606`):
+  - The three shard jobs, under the all-hash plan, took 1 h 38 m, 2 h 22 m and 2 h 39 m. The `kernel-delta` job merged
+    them and judged in 7 m. The unsharded job had taken 5 h 26 m.
+  - `kernel-delta-redfirst` on X86.Syntax's shard: SUCCESS in 1 h 58 m. On 47129355822 it was cancelled at 6 h.
+  - The merged verdict against the unsharded one, unit by unit: the same 102 units; the same 39 NEW, refused; the same
+    verdict class on 100 of 102. The two that moved sit at their line, and the VM moved them: Tests.AnchorsVex's base
+    read 70.4 ms on the unsharded run's VM and 124.5 ms here, so its relative budget went from 16.4 to 29 ms while its
+    delta stayed about 20 (OVER → ok); Tests.AnchorsVexSilB's band (±63.7 ms) straddled its 116 ms budget (ok →
+    UNMEASURABLE). Absolute ms differ between the runs as row 82's cloud spread predicts (X86.Syntax's head 3,770 → 4,895
+    ms).
+  - Observed, not designed for: the three concurrent shard jobs all reported the host name `runnervm5g69j`, so an Azure
+    runner's host name does not identify its VM. Nothing here keys on it; the merged BOX line prints what was reported.
+  - The dispatch also found a defect of mine: the build job's Encoding gate red on three fixture writes in the shard
+    arms with no `encoding=`. Fixed at `55ea1b6`; every build step after Encoding went unrun on that dispatch and is
+    read by preflight on the fixed head.
+- **The plan**, derived by `--shard-plan` from that dispatch's merged readings (12 head passes, weighted by each
+  module's median wall seconds): 98 lines, every module of the tree; an estimated 344 s per shard per head pass
+  against 1,032 s unsharded. Once master carries the landing, a shard job projects to about 24 × 344 s plus its builds,
+  ~2.7 h.
+- **Limits.**
+  - The shards run on different VMs. A unit's comparison is still within one VM, but the job's load line now joins N
+    boxes. The merged BOX line names shard 1's box and lists the others.
+  - The identical-trees control of `kernel-delta-redfirst` now covers one shard's modules.
+  - The plan's balance is a forecast from one reading. A module added later goes to its hash shard until a line
+    places it.
+  - A NEW unit's refusal names shard 1's host even when another shard read it. The pool line is per class, so the
+    registration it asks for is unaffected.
+- **This step is a method-only change** (kernel_cost.py, kernel_delta.py; ci.yml and the plan file are exempt paths),
+  so its own kernel-delta run is an IDENTITY (row 85): measured, sharded, and passed by construction.
+
 ## D475 — The landing's drift-ledger row: `kernel_drift --record` gains a declared WINDOW mode, because the mode F1 (A) named refuses a k-decision step
 
 - **The finding.** D473's F1 (A) said K2's readings become the landing's drift-ledger row by `kernel_drift --record`.
@@ -34438,6 +34602,260 @@ success, from 10-30) with every CI `pull_request` run (523):
   - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
 - K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
   39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
+
+## D476 — Preflight judges `kernel_drift --selftest` on the synthetic merge when the branch head reds it (F3, found at D475's landing)
+
+- **The finding.** At the landing's head `c45490f`, preflight read `⛔ FAIL kernel_drift --selftest`. Two B3 arms are red:
+  - the ledger partition, 98 rows = 94 used + 3 merged in + 1 unexplained (`cdc65a1`);
+  - the merged-in plant's control, "the plant's base `cdc65a1` is no row of the real ledger".
+  On the synthetic merge with origin/master, the same selftest is CLEAN: 98 rows, each used exactly once, 0 unexplained.
+  CI's pull_request run checks out that merge (actions/checkout's default ref), so CI is green and preflight was not.
+- **The cause.** The landing is MERGE-SHAPED: it merged master in, so master's tip `cdc65a1` is a second parent, off the
+  branch head's first-parent chain. The landing's own row is keyed on `cdc65a1` because it prices the step master takes
+  at this branch's merge. At the head, D442 reads it UNEXPLAINED: no walk of master uses it yet. The plant (the newest
+  off-chain second parent) is that same `cdc65a1`. Every merge-shaped landing that carries its row meets this.
+- **The repair, D264's shape for the selftest.** `scripts/kernel_drift_selftest_gate.sh`, which preflight calls:
+  - HEAD first;
+  - on a red, and only on a branch, the same command on the synthetic merge with origin/master, in a temporary
+    worktree removed after the run;
+  - a CLEAN merge is ok, and the head's red arms are PRINTED beside it;
+  - a red on the merge too is a FAIL naming both sets;
+  - a red on master's own history, a conflicting merge, or an unresolvable origin/master is a FAIL.
+- **Not changed:** the selftest and D439/D442's partition. A `workflow_dispatch` run of a merge-shaped branch still reds
+  those arms; the gate prints that limit with its ok. Teaching the partition a PENDING class (a row keyed on master's
+  tip whose head is in HEAD's history) would fix that run too; it is a larger change to rules kent has read, and is not
+  taken here.
+
+## D477 — GitHub's 360-minute cap ends a long job as a FAILURE that names its step, never as a CANCEL: step-level timeouts on the six capped jobs, gated (the helm's order at #236's merge)
+
+- **The finding.** On #236's run 47428536749, `kernel-delta` and `kernel-delta-redfirst` ended CANCELLED at GitHub's
+  360-minute cap and read nothing. ci.yml set no `timeout-minutes`, so the ceiling was the default, and a conclusion
+  reader sees `cancelled`, the word for a superseded run. The merge went ahead on two other readings (the helm's arm A).
+  The helm's order at the relight: `timeout-minutes` on those jobs, "so a cap is a named red and never a silent cancel".
+- **Driven before building on it** (probe run 47480383319, a throwaway branch deleted once it read; four jobs, one
+  `sleep 150` each):
+  - a control job: success;
+  - job-level `timeout-minutes: 1`: the job ends **CANCELLED**, annotation "The job has exceeded the maximum execution
+    time of 1m0s". That is the shape of the default cap, so the job-level key would not have met the order;
+  - step-level `timeout-minutes: 1`: the step and the job end **FAILURE**, annotation "The action '<step name>' has
+    timed out after 1 minutes", and an `if: always()` step after it still runs;
+  - a shell `timeout 60`: FAILURE, rc 124, with the `::error::` the step prints.
+- **What changed.**
+  - ci.yml: every step of six jobs carries a STEP-level `timeout-minutes` (31 steps), and no job sets a job-level one.
+    Per job the steps sum to 350 = the 360 cap minus 10 for "Set up job", the actions' post steps and "Complete job",
+    which no key bounds. checkout, upload and download get 10; lean-action 30 (its longest reading is 14.6 min, in
+    kernel-cost-selftest, which builds there); each other short step 10 (kernel-delta's eleven selftest steps read at
+    most 3.5 min); the measuring step gets what remains. Inserted by script at the YAML nodes' positions, with a
+    conservation check: the new file parses to the old one plus exactly those 31 keys.
+  - The six jobs and their measuring steps (longest reading over runs 47331877959, 47428536749, 47129355822):
+
+    | job | measuring step's budget | longest reading |
+    |---|---|---|
+    | kernel-delta-shard | 300 | 158.9 (shard 3) |
+    | kernel-delta | 190 | 354.1 unsharded; the sharded verdict job took 7 min |
+    | kernel-delta-redfirst | 310 | 359.8 unsharded (cancelled); 117.6 on its shard |
+    | ku-delta | 310 | 101.9 |
+    | ku-delta-redfirst | 310 | 268.7 |
+    | kernel-cost-selftest | 310 | 164.7 |
+
+  - `scripts/check_ci_shards.py`, check 11: for each job in CAPPED_JOBS, every step has a positive integer
+    `timeout-minutes`, the sum is at most 350, and there is no job-level one. A job the list names and ci.yml lacks is
+    a finding, so a rename cannot read CLEAN over nothing. The CLEAN line declares the jobs it does not bound: build,
+    selftest-gate, selftest, harness-pin-v4270 (their longest walls over the same three runs: 31.4, 0.3, 37.4 and
+    1.6 min).
+  - The docstring said the gate checks EIGHT things; it checked ten. It now lists eleven. The ci.yml comment that said
+    "No `timeout-minutes` is set on any job here" is corrected in place.
+- **Red first.** check 11 on the unbounded ci.yml: rc 1 with 31 findings, every step of the six jobs; the selftest rc 1
+  on exactly its two controls (the real file, and the boundary at a sum of 350). After the edit: rc 0, and the selftest
+  41/41 (27 before: 14 new arms, and the PyYAML-refusal arm now drives check 11 too). The new arms: a control; the
+  measuring step unbounded, once per job; a job-level timeout; a sum of 351; the boundary 350 passing; an expression;
+  YAML `true`; a zero; a capped job renamed away. Each plant is derived from the real file.
+- **Mutants**, each against the whole selftest, the control first (rc 0, 0 reds): the job-level test removed, the sum
+  test removed, `isinstance` for `type` (YAML `true` would pass), a missing job read as clean, and a zero allowed. Each
+  reds exactly its own arm (rc 1, 1 red).
+- **Limits.**
+  - The budgets name the cap; they are not a performance budget. A step that slows inside its budget is not flagged.
+  - ku-delta-redfirst reads 268.7 min against its 310. If it grows past that it fails by name, which is the purpose;
+    then it wants D474's sharding.
+  - A shard that times out leaves no readings file, and the verdict job refuses the missing shard by name (D474); the
+    shard's own annotation names its step.
+  - A sibling not changed here: `artifact-image.yml` sets a JOB-level `timeout-minutes: 350` on its two jobs, which the
+    probe shows ends CANCELLED. It is the CAV artifact's hand-dispatched measurement on its own branch, read by its
+    dispatcher; the same step-level form applies if it ever runs unattended.
+- **This step is a method-only change** (`.github/`, a gate under `scripts/` that is no PROFILER_PATH, `docs/`), so its
+  kernel-delta run is an IDENTITY (row 85).
+
+## D478 — Row 161, step 2: six unaligned vectors on the post-#222 tree, one per reference-model function that refuses only when unaligned, each priced by a plant; PREDICTIONS SEALED before any vector
+
+D456 asked x86isa by execution which of D455's forms refuse ONLY when unaligned: ADDPS, ADDPD, SQRTPS, CMPPS, CMPPD,
+CVTPD2PS. Row 161's step 2 builds the vectors that carry the 16-byte rule for those six by RUN, after pand/por/pxor
+(D110), the only three until now. It is record 58 under order (C), so it is built on #222's bring-current (record
+57). This entry is committed before any vector exists.
+
+### 1. The batch
+- Six vectors, every address `0x8(%rbx)`, the byte strings from clang:
+  `addps_m_unal` (`.vparithm .add false`), `addpd_m_unal` (`.vparithm .add true`), `sqrtps_m_unal` (`.vsqrtpsm`),
+  `cmpps_m_unal` and `cmppd_m_unal` (`.vcmpm` packed, predicate 0), `cvtpd2ps_m_unal` (`.vcvtpd2psm`).
+- Four plants, one per model constructor whose aligned branch these vectors reach. Each is that branch with the
+  alignment check removed: `vparithm` (ADDPS and ADDPD), `vsqrtpsm`, `vcvtpd2psm`, `vcmpm` packed (CMPPS and CMPPD).
+  Each reports in `refused`, as `wrongVbinmIgnoresAlignment` does, because the vectors test the halt and not a value.
+- No new semantics, no new coverage row: the six mnemonics are covered by aligned vectors already.
+
+### 2. Predictions, sealed (each derived from the tree, not from a run)
+- **P1, the address.** `mkPre` is the only assignment of RBX in `Tests/Vectors.lean` (0x2000), and `extRegStates`
+  and the designed states keep it. So the operand address is 0x2008 at every state of every new vector.
+- **P2, the case count.** `statesFor` gives four of the vectors the 91 `preStates`, and `isCmpVec` (which matches
+  `.vcmpm`) gives the two compares D436's 24 `cmpStates` as well: 4 × 91 + 2 × 115 = **594 new cases**. Main table
+  1,539 → **1,545 vectors, 143,215 → 143,809 cases** (= 1,545 × 91 + 3,214 designed); whole run 169,605 →
+  **170,199**.
+- **P3, the run.** All 594 new cases refuse on BOTH sides (the model's Type-4 `#GP(0)` halt, x86isa's
+  `(mod addr 16)` refusal, which D456 read at one state and which no state can move, by P1), and `bothRefused`
+  scores each as agreement: matched +594, explained and declared divergences unchanged, **0 unexplained, 0 missing,
+  0 oracle leaks**. No old case changes: the old vectors' emission is byte-identical.
+- **P4, the plants.** Each plant is caught in `refused`; every disagreement lies on its own vectors' rows (the
+  `vparithm` and `vcmpm` plants on two vectors each, the other two on one), at every one of those vectors' states
+  in `driveWrong`'s emission. No other vector's row disagrees, because every existing memory vector of the four
+  constructors is aligned.
+- **P5, the refutation each one admits.** A case of the six that EXECUTES on x86isa refutes P1 or P3 (and at
+  CVTPD2PS could abort the run's remaining cases, D456 §1: read `missing`). A plant that is caught on another vector
+  refutes P4's "every existing memory vector is aligned".
+
+### 3. Price
+Six vectors, four plants, `Tests/Coverage.lean`'s count to 1,545, record 58, README's counts; one build, one
+differential, the selftest's four new arms. The theorems' docstring at `X86/Theorems.lean` that names
+pand/por/pxor as the only by-run vectors grows to nine, and so does the paper's by-run set: a prose re-read owed.
+
+### 4. RESULTS (record 58, `docs/DIFFERENTIAL-P2-BATCH58.md`)
+- **P1 CONFIRMED.** RBX = 0x2000 in every new case's PRE line, `extRegStates` included (state 90 read).
+- **P2 CONFIRMED.** `x86lean-diff stats`: cases=170199 before the oracle ran; main table 1,545 ids, 143,809 cases;
+  3,214 designed.
+- **P3 CONFIRMED.** Whole run 170,199 cases, matched +594 (142,240 → 142,834), explained 37,677 and divergences
+  3,197 unchanged, 0 unexplained, 0 missing, 0 leaks, rc 0. The emission minus the six vectors' records is
+  byte-identical to record 57's (sha256/16 `1e5c0c08c8f58e0f`).
+- **P4 CONFIRMED, by count and by mutant.** 174, 87, 87 and 222 disagreements in `refused` = every `driveWrong`
+  state of each plant's own vectors (87 per plain vector, 111 per compare). With the six vectors cut, the four arms
+  read ZERO unexplained each: no plant disagrees with `step` on any other vector, in any field.
+- **P5:** neither refutation occurred.
+- ⚠️ **ONE SENTENCE OF §1 WAS FALSE AS SEALED, found before any vector was written:** "the six mnemonics are covered by
+  aligned vectors already". SQRTPS has NO memory vector at all, aligned or not. The coverage row is unaffected (its
+  shape string is written in `X86/Coverage.lean` as `x,x` and claims no `x,m`), so `sqrtps_m_unal` carries the
+  fault alone and the m128 COMPUTATION is still untested by run. An aligned twin is a vector with D441's sign-less
+  indefinite divergences to declare per lane, so it is priced here, not built.
+- **Copies corrected in the same act** (the old sentence "no unaligned vector tests any of them"): the D455 section
+  docstring in `X86/Theorems.lean` and the paper's alignment paragraph and its source note. The paper edit owes a
+  non-author re-read. `scripts/claimed_forms.py` carries the six with the SIMD exemption the other `_m_unal` rows carry.
+
+## D479 — Row 171: D463's Lean twin, a generated module in which the kernel applies each theorem the gate matched to its set AS row; PREDICTIONS SEALED before any generator code
+
+D463's gate matches each FAULT row of `hwprobe/align_probe.c` to a `*_unaligned_faults` theorem by reading the
+statements' TEXT, and its limits say so: "the kernel applies none of the theorems to these rows". D463 §3 tested that
+reading once, in a scratch file (29 applications, `saltbuild EXIT=0`). Row 171 commits it: the gate EMITS a Lean block
+from its own matches, `--check` holds the tracked module equal to that output (the `mk_*_anchors` rule), and a build
+of the module is the kernel applying every match. This entry is committed before the generator, the module or the CI
+line exist.
+
+### 1. What is built
+- `scripts/check_align_probe_theorems.py --emit` prints the block and `--check` exits 1 unless
+  `Tests/AlignProbeTheorems.lean` carries it byte for byte. The block is generated from the same functions the
+  verdict uses (`probe_rows`, `probe_rbx`, `probe_twins`, `theorems`, `covers`), so a match the gate makes and the
+  kernel refuses cannot pass both.
+- **A step past D463 §3: the address becomes a kernel fact too.** §3 took the theorem's alignment hypothesis as a
+  hypothesis. Here each application assumes only `Live s` and RBX's residue as the probe sets it (`probeRbx s`,
+  generated from `_Alignas(64) buf` and `RBX = buf + 16`). The alignment hypothesis at RBX + disp is DERIVED, by three
+  hand-written lemmas in the module's header: `Ea.addr` of `{base RBX, disp d}` is RBX + d mod 2^64, `aligned16 a`
+  and `alignedVex w a` are `a mod 16 (32) == 0`. A scratch audit of the three (and four address facts) read
+  `saltbuild EXIT=0`, each on `propext`, `Classical.choice`, `Quot.sound` at most.
+- `--check` joins the gate's step in ci.yml's build job, and preflight.
+
+### 2. Predictions, sealed (each derived from the tree at 797ec7a, not from a run)
+- **P1, the population.** The block carries: `probeRbx` (RBX ≡ 16 mod 64); 4 unaligned-address facts, one per
+  distinct (predicate, displacement) the matches use: (aligned16, 0x8), (alignedVex false, 0x8), (alignedVex true,
+  0x8), (alignedVex true, 0x20); 4 twin facts, each predicate TRUE at its aligned twin: (aligned16, 0x10), (alignedVex
+  false, 0x10), (alignedVex true, 0x10), (alignedVex true, 0x30); **29 applications** (26 FAULT rows and the 3 MS
+  rows) of 20 distinct theorems (16 in `X86/Theorems.lean`, 4 in `Tests/CoverageVexMov.lean`); and **4 RUN facts by
+  `rfl`**, the side condition that keeps each from its near theorem: `.dqu` not aligned (movdqu, vmovdqu_yl), `.ups`
+  not aligned (vmovups_xs), `.ps2pd` widens (cvtps2pd). cmpss (the theorem's scalar literal differs) and vpaddb (no
+  alignment theorem has `vexbinm`) state nothing, and the gate prints why. 41 theorems in the block.
+- **P2, the elaboration.** `Tests.AlignProbeTheorems` builds, `saltbuild EXIT=0`, 0 tagged errors in both orders, and
+  each of its theorems depends on the three standard axioms at most (no `sorryAx`, no `Lean.ofReduceBool`).
+- **P3, red first for the kernel, two controls through the same generator.** (a) movdqu's RUN row applied to
+  `vload_unaligned_faults` FAILS at its `aligned` side condition (D463 §3's control, re-run). (b) The block generated
+  with RBX ≡ 0 mod 64 (the probe's `buf + 0`) FAILS at vmovdqa_yl's address fact: RBX + 0x20 is 32-byte aligned, so
+  `omega` cannot close `alignedVex true … = false`. Each `EXIT=1`, its error at its own theorem.
+- **P4, the gate.** `--check` CLEAN on the committed module; new selftest arms, each red: a block line changed, a line
+  dropped, the END marker lost. The verdict stays CLEAN (35 rows, 20 theorems, all reached).
+- **P5, D467's alias.** D467 says the CVTPD2PS pair is "not proven at the `step` level" and a `step`-level lemma "is
+  owed with row 171's Lean". **That is false at this tree:** D436 proved it, `d436_vcvtpkm_pd2ps_is_landed`
+  (`Tests/AnchorsCvt.lean:73`), `step ⟨.vcvtpkm .pd2ps d ea, len⟩ s = step ⟨.vcvtpd2psm d ea, len⟩ s`. So nothing is
+  added to the Lean for it. The gate's alias check is TIGHTENED to require that the named lemma states `step`
+  of one class equal to `step` of the other, on the same remaining arguments. Prediction: at today's TSV (the alias
+  names `cvtpkAll_pd2ps`, a lane-function lemma) the tightened check REDS (red first), and naming D436's lemma
+  clears it. The census for the old sentence runs in the same act.
+- **P6, a defect found while pricing this.** The verdict's summary has printed the literal text `RBX ≡ {k} mod {n};
+  {len(thms)} *_unaligned_faults theorems read` since D463: that segment has no `f` prefix. Fixed, it prints `RBX ≡ 16
+  mod 64; 20 *_unaligned_faults theorems read`. The file is swept for the same shape.
+- **P7, the price.** One new metered unit, `Tests.AlignProbeTheorems`; no `X86/` file changes, so no `X86.*` unit
+  moves and the differential is untouched (record 58's figures stand). Each application is one `apply` with `rfl`,
+  `exact` and an address `omega`, and `step` is never unfolded. **Ceiling: the module elaborates in under 60 s of wall
+  on yukon under `../saltbuild.sh`.** Its ms and ku join record 58's K, one act on katmai.
+
+### 3. What rides elsewhere
+- Row 183 (a), kent's `if: ${{ !cancelled() }}` LOW, cannot ride this ci.yml change: `kernel-delta`'s `if: always()`
+  arrives with #237 and is not on this branch. It rides record 58's PR, after master (with #237) is merged in, named
+  there.
+
+### 4. The result (built and read 12-04 22:2x PST, yukon; the predictions above unchanged)
+- **P1 HELD.** `--emit` writes 288 lines: `probeRbx` (RBX ≡ 16 mod 64), the 3 header lemmas, 4 unaligned and 4 twin
+  address facts (exactly the 8 pairs listed), **29 applications** of 20 theorems (qualified by the namespace each is
+  declared in, e.g. `X86.Batch14.vparithm_unaligned_faults`, `X86.Tests.CoverageVexMov.vexload_unaligned_faults`), and
+  4 RUN facts. cmpss and vpaddb_x are printed as comments with the gate's reason. `Tests/AlignProbeTheorems.lean`,
+  sha256/12 `584cd7d4bf51`.
+- **P2 HELD.** `../saltbuild.sh Tests.AlignProbeTheorems`: `saltbuild EXIT=0`, 0 tagged errors in both orders, the
+  module built in 310 ms (audit log 22:24:13, HEAD e1adb3d). The axiom audit (scratch `axioms.lean`, sha256/12
+  `151735850f13`, `EXIT=0`, 0 tagged errors) prints all 44 theorems: 39 on `[propext, Classical.choice, Quot.sound]`,
+  2 on `[propext]`, 3 on none; no `sorryAx`, no `Lean.ofReduceBool`. Its imported control, `Lean.reduceBool`, prints
+  `[Lean.trustCompiler]`.
+- **P3 HELD, and (b) under-predicted.** Both controls are the generator's own output (`--control-run`,
+  `--control-rbx0`), audited at HEAD e1adb3d:
+  - (a) `EXIT=1`, ONE tagged error, at `movdqu_control` line 292: "`VMovKind.dqu.aligned` is not definitionally equal
+    to … `true`" (sha256/12 `49fd81a8ca87`).
+  - (b) `EXIT=1`, THREE tagged errors, each "omega could not prove the goal": `unal_alignedVex_true_0x20` (the
+    vmovdqa_yl fact P3 named) and the two twin facts `twin_alignedVex_true_0x10` and `twin_alignedVex_true_0x30`
+    (sha256/12 `7d93c6023912`). I predicted one. The arithmetic gives three: at RBX ≡ 0, RBX + 0x10 and RBX + 0x30 are
+    16 mod 32, so neither twin is 32-byte aligned. The file differs from the module ONLY in the residue (diffed). The
+    applications that use a failed fact do not error, because Lean adds a failed theorem with `sorryAx`: the `EXIT`
+    line is the verdict, never a count of failing applications.
+- **P4 HELD.** `--check` CLEAN (288 lines). The selftest reads 33 of 33, control first (25 before): the five
+  `--check` arms (control; a changed line; a dropped statement line; the marker lost; an input moved, RBX = buf + 48),
+  the two alias arms below, and the summary arm. Seven code mutants each red it on their own arm: alias by name only
+  (2 arms), alias with any classes (1), `compare` always clean (the 4 red `--check` arms), the summary without `f` (1),
+  `qualname` flat (the `--check` control), the module without twin facts (the `--check` control), `load` skipping the
+  alias lemma's file (the tree's control and 1 alias arm).
+- **P5 HELD, red first.** With the TSV unchanged, the tightened check read `FAIL (1 finding)`: "the alias vcvtpd2psm
+  = vcvtpkm .pd2ps names cvtpkAll_pd2ps, which does not state `step ⟨vcvtpd2psm …, len⟩ s = step ⟨vcvtpkm .pd2ps …,
+  len⟩ s`". The TSV's alias now names `d436_vcvtpkm_pd2ps_is_landed`: CLEAN. `load` reads an alias lemma's file
+  wherever it lives. **The old sentence's copies, found by a flattened census of every tracked file:** D467's paragraph
+  (annotated in place), the TSV comment (rewritten), and the gate's `LIMITS` (rewritten). The paper carries none.
+- **P6 HELD.** The summary now prints "RBX ≡ 16 mod 64; 20 *_unaligned_faults theorems read". The sibling sweep (the file's
+  526 string tokens by Python's tokenizer, every non-`f` one carrying `{name}`): 0 hits; its positive control, the
+  D463 line restored, hits line 692. An arm holds the summary to the residue it read.
+- **P7 HELD, far under its ceiling:** 310 ms against 60 s. No `X86/` file changed. The new unit joins record 58's K.
+  katmai is reserved for the Captain's B7 sitting from Sat 05:00 PST until the helm posts it DONE (helm @127,985,091),
+  so that K waits on the sitting.
+- **Also corrected:** D463's limits paragraph ("it applies none of them to these rows") is annotated in place.
+- **One word of §2 changed after the seal, declared:** in P5, the word `check_prose_lean.py`'s lexicon lists as class 3 (a claim about a Lean result) now reads "tightened", twice. These sentences describe a Python check. The sealed bytes are at `e1adb3d`.
+
+## D480 — Row 181 (kent's N1 on o38-077): the paper's gloss of SaltBench uses the cited entry's own words
+- **Why.** The "Uses." sentence glossed SaltBench as "a benchmark for machine-checked program construction". The cited
+  entry (`paper/x86lean-semantics.bib`, `saltbench`) is titled "A Referee-Gated Protocol for Measuring Method Effects in
+  Machine-Checked Software Work", and saltbench's README has no "program construction".
+- **What.** The gloss now reads "a referee-gated protocol for measuring method effects", the title's words.
+- **Pages, measured with tectonic before and after** (scratch builds of this tree, `pdftotext -layout`): 21 pages both;
+  the paragraph keeps its 4 lines on page 2; the text of pages 3 to 21 is identical; Data Availability still opens at
+  page 19, line 27. A first wording, "… for machine-checked software work", added a line to page 2 and moved two lines
+  onto page 3, so it was not used.
+- **Owed:** o38-2026-11-15-077 is STALE and its sentence UNREAD (`check_prose_lean.py`), so a non-author re-read is
+  owed. It rides record 58's PR with o88-2026-12-03-018 (D478's paragraph): one read act for kent.
 
 ## D481 — Row 176, WAVE Z1 (the AVX-512 register file, commissioned at council 12-03): the plan, and Z1-0 (the ZMM state and a record that can see it), PREDICTIONS SEALED before any model change
 

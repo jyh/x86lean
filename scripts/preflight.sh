@@ -51,6 +51,9 @@ for g in check_claims check_positioning_table check_citations check_coverage_pro
   if python3 "scripts/$g.py" >/dev/null 2>&1; then printf "  ok   %s\n" "$g"
   else printf "  ⛔ FAIL %s\n" "$g"; rc=1; fi
 done
+# D479 (row 171): the set AS Lean twin is the gate's own --emit output; CI's build job runs this beside the gate.
+if python3 scripts/check_align_probe_theorems.py --check >/dev/null 2>&1; then printf "  ok   check_align_probe_theorems --check\n"
+else printf "  ⛔ FAIL check_align_probe_theorems --check\n"; rc=1; fi
 # B0 (D266): the kernel pins are hwprobe's rows, generated; CI's build job runs this beside the format gates.
 if python3 hwprobe/mk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_anchors --check\n"; rc=1; fi
@@ -448,7 +451,10 @@ while IFS= read -r cmd; do
   else printf "  ⛔ FAIL %s   (from ci.yml, bare)\n" "${cmd#python3 }"; rc=1; fi
 done <<< "$bare_checks"
 printf "  ci.yml bare check_* census: %s command(s) read, %s run here, %s already run above\n" "$n_bare" "$n_bran" "$n_bskip"
-for a in --selftest --gap; do
+# ⛔ D476: the selftest goes through its gate, which judges a merge-shaped branch on the synthetic merge CI's
+#   pull_request run checks (a branch's own landing row reads unexplained at the head), and prints the head's reds.
+bash scripts/kernel_drift_selftest_gate.sh || rc=1
+for a in --gap; do
   if python3 scripts/kernel_drift.py $a >/dev/null 2>&1; then printf "  ok   kernel_drift %s\n" "$a"
   else printf "  ⛔ FAIL kernel_drift %s\n" "$a"; rc=1; fi
 done

@@ -344,13 +344,6 @@ def selftest_decision_numbers():
 NOT_A_DECISION_NUMBER = {
     "D0":   "an OPCODE byte, not a decision. The shift block is written `D0`-`D3` "
             "in docs/DIFFERENTIAL-P1-BATCH8.md. Decision numbers start at D1.",
-    # ⏳ A decision that heads its section on ANOTHER BRANCH, not a non-decision. The
-    # anti-rot arm below fails this entry the moment D413 resolves here, so it
-    # cannot outlive its condition: delete it in the merge that brings D413 in.
-    "D413": "PENDING, not a non-decision: D413 heads its section on "
-            "paris/d413-ext-reg-vectors (#222, open), and the paris/d4xx stack "
-            "cites it ahead of that landing; it resolves at the stack's merge "
-            "of master after #222 lands (STATUS row 127).",
 }
 
 D_CITE = re.compile(r'\bD(\d{1,3})\b')
