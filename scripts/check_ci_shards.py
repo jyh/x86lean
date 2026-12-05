@@ -17,7 +17,8 @@ says PASS, because each shard really did pass.
 THE ORCHESTRATOR**, where none of this repository's other gates can see it. This
 file is the gate for that one seam.
 
-It checks EIGHT things, and each one is a way the seam has to fail:
+It checks ELEVEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
+were added with their own docstrings below and the count here was never moved.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -44,6 +45,11 @@ arm and no Python selftest can see it.
 ⇒ 🔑 ***5-8 GUARD A GATE WITH A PERMITTING PATH. 1-4 GUARD ONE WITH ONLY A
 MEASURING PATH.*** The failure modes are not the same size and the checks are not
 written as if they were.
+  9. the workflow-level concurrency group cancels a superseded PR run, never a master run (2026-10-29);
+ 10. ci-close.yml joins that group on a closed PR (D370, D465);
+ 11. every step of the jobs in CAPPED_JOBS carries a step-level `timeout-minutes`, summing to at most 350 per job,
+     with no job-level one, so GitHub's 360-minute cap ends such a job as a FAILURE naming a step, never as a
+     CANCEL that reads nothing (D477).
 
 LANE.  Personal lane; nothing here touches an employer-lane tree.
 """
@@ -228,6 +234,60 @@ def check_close_group(ci_text, close_text):
     return out
 
 
+GH_CAP_MIN = 360        # GitHub's job cap on a hosted runner, which is also the default job-level timeout-minutes
+UNBOUNDED_MIN = 10      # "Set up job", the actions' post steps and "Complete job": no YAML key bounds them
+STEP_BUDGET_MIN = GH_CAP_MIN - UNBOUNDED_MIN
+# The jobs whose wall clock has come within reach of the cap (D477 lists each one's measured step times).
+CAPPED_JOBS = ("kernel-delta-shard", "kernel-delta", "kernel-delta-redfirst",
+               "ku-delta", "ku-delta-redfirst", "kernel-cost-selftest")
+
+
+def _yaml_jobs(text):
+    """The job names of a workflow, in file order (the CLEAN line declares the ones check 11 does not bound)."""
+    import yaml
+    return list(((yaml.safe_load(text) or {}).get("jobs") or {}).keys())
+
+
+def check_step_timeouts(text):
+    """11. D477 (2026-12-04): a job that can reach GitHub's 360-minute cap ends at it as a FAILURE THAT NAMES A STEP.
+
+    Driven at the object (D477's probe, run 47480383319): a JOB-level `timeout-minutes` ends the job CANCELLED ("The
+    job has exceeded the maximum execution time"), as the default cap cancelled kernel-delta on #236's run. A
+    STEP-level one ends the step and the job as FAILURE ("The action '<step>' has timed out after N minutes"), and
+    an `if: always()` step after it still runs. So, for each job in CAPPED_JOBS: every step carries an integer
+    `timeout-minutes`, the job's steps sum to at most STEP_BUDGET_MIN, and the job sets no job-level
+    `timeout-minutes`. Then no run of the job can reach the cap before one of its own steps' timeouts fires.
+    ⛔ A job named here and missing from ci.yml is a finding: a renamed job would otherwise read CLEAN over nothing."""
+    try:
+        import yaml
+    except ImportError:
+        return ["check 11 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
+    jobs = (yaml.safe_load(text) or {}).get("jobs") or {}
+    out = []
+    for jn in CAPPED_JOBS:
+        j = jobs.get(jn)
+        if not isinstance(j, dict):
+            out.append(f"check 11: ci.yml has no job `{jn}`, which CAPPED_JOBS names, so its bound is unverified "
+                       f"(renamed? name the new job in CAPPED_JOBS)")
+            continue
+        if "timeout-minutes" in j:
+            out.append(f"⛔ `{jn}` sets a JOB-level timeout-minutes ({j['timeout-minutes']!r}): at it the job ends "
+                       f"CANCELLED, the silent shape of the 360-minute cap (D477); bound its steps instead")
+        total = 0
+        for i, st in enumerate(j.get("steps") or [], 1):
+            nm = str(st.get("name") or st.get("uses") or str(st.get("run", "")).split("\n")[0])
+            t = st.get("timeout-minutes")
+            if type(t) is not int or t < 1:     # `type` and not isinstance: YAML's `true` is a bool, and a bool is an int
+                out.append(f"`{jn}` step {i} ({nm[:60]!r}) has no positive integer timeout-minutes ({t!r}): at the "
+                           f"cap the job would end CANCELLED, naming nothing")
+            else:
+                total += t
+        if total > STEP_BUDGET_MIN:
+            out.append(f"`{jn}`'s step timeouts sum to {total} min, over {STEP_BUDGET_MIN} ({GH_CAP_MIN} cap minus "
+                       f"{UNBOUNDED_MIN} for the steps no key bounds): the cap could still fire first")
+    return out
+
+
 def _skip_seam_selftest():
     """Drive checks 5-8 both ways.  A gate watched only passing has been probed
     for NOISE and not for SILENCE, and an arm that cannot fire is
@@ -351,6 +411,42 @@ def _skip_seam_selftest():
         arm("PLANT 10: a permission grant is caught", base_text, True,
             "needs none", check=c10(base_text, dump(cd)))
 
+    # ── 11. THE CAP IS A NAMED RED (D477), both ways. Every plant is derived from the real file, never typed.
+    arm("control 11: the REAL ci.yml bounds every step of every capped job", base_text, False,
+        check=check_step_timeouts)
+
+    def longest(job):      # the step with the largest budget: the one that measures
+        return max(job["steps"], key=lambda s: s.get("timeout-minutes") if type(s.get("timeout-minutes")) is int else 0)
+
+    for jn in CAPPED_JOBS:
+        if jn not in base.get("jobs", {}):
+            continue        # control 11 has already named it
+        d = copy.deepcopy(base); longest(d["jobs"][jn]).pop("timeout-minutes", None)
+        arm(f"PLANT 11: `{jn}`'s measuring step with no timeout is caught", d, True,
+            "no positive integer", check=check_step_timeouts)
+    jn = CAPPED_JOBS[0]
+    d = copy.deepcopy(base); d["jobs"][jn]["timeout-minutes"] = GH_CAP_MIN - 1
+    arm("⛔ PLANT 11: a JOB-level timeout (it ends CANCELLED) is caught and named", d, True,
+        "JOB-level", check=check_step_timeouts)
+    d = copy.deepcopy(base); j = d["jobs"][jn]; s = longest(j)
+    s["timeout-minutes"] = s.get("timeout-minutes", 0) + STEP_BUDGET_MIN + 1 - sum(x.get("timeout-minutes", 0) for x in j["steps"])
+    arm(f"PLANT 11: steps summing to {STEP_BUDGET_MIN + 1} are caught", d, True, "sum to", check=check_step_timeouts)
+    d = copy.deepcopy(base); j = d["jobs"][jn]; s = longest(j)
+    s["timeout-minutes"] = s.get("timeout-minutes", 0) + STEP_BUDGET_MIN - sum(x.get("timeout-minutes", 0) for x in j["steps"])
+    arm(f"CONTROL 11: steps summing to exactly {STEP_BUDGET_MIN} pass (the boundary)", d, False,
+        check=check_step_timeouts)
+    d = copy.deepcopy(base); longest(d["jobs"][jn])["timeout-minutes"] = "${{ 300 }}"
+    arm("PLANT 11: an expression (its sum cannot be checked) is caught", d, True,
+        "no positive integer", check=check_step_timeouts)
+    d = copy.deepcopy(base); longest(d["jobs"][jn])["timeout-minutes"] = True
+    arm("PLANT 11: YAML `true` (a bool, which Python counts as an int) is caught", d, True,
+        "no positive integer", check=check_step_timeouts)
+    d = copy.deepcopy(base); longest(d["jobs"][jn])["timeout-minutes"] = 0
+    arm("PLANT 11: a zero timeout is caught", d, True, "no positive integer", check=check_step_timeouts)
+    d = copy.deepcopy(base); d["jobs"][jn + "-renamed"] = d["jobs"].pop(jn)
+    arm("⛔ PLANT 11: a capped job renamed away is caught, not read as clean", d, True,
+        "has no job", check=check_step_timeouts)
+
     # ⛔ AND THE REFUSAL PATH ITSELF, DRIVEN.  A refusal that has never fired is
     # a branch nobody has executed, and this one decides whether a missing parser
     # reads as "clean" or as "unverified".
@@ -360,13 +456,16 @@ def _skip_seam_selftest():
     try:
         out = check_skip_seam(base_text)
         ok = len(out) == 1 and "COULD NOT RUN" in out[0] and "REFUSAL" in out[0]
+        out11 = check_step_timeouts(base_text)
+        ok = ok and len(out11) == 1 and "COULD NOT RUN" in out11[0] and "REFUSAL" in out11[0]
+        out = out + out11
     finally:
         if _saved == "__absent__":
             _sys.modules.pop("yaml", None)
         else:
             _sys.modules["yaml"] = _saved
     arms.append("refusal path")
-    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ REFUSES (not a silent pass)"
+    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8 and 11 REFUSE (not a silent pass)"
           + ("" if ok else f"   -> {out}"))
     if not ok:
         red += 1
@@ -434,6 +533,8 @@ bad += check_run_concurrency(text)
 # ── 10: the close workflow (D370, 2026-10-30).
 bad += check_close_group(text, open(CLOSE_WORKFLOW, encoding="utf-8").read()
                          if os.path.exists(CLOSE_WORKFLOW) else None)
+# ── 11: the cap is a named red (D477, 2026-12-04).
+bad += check_step_timeouts(text)
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -446,4 +547,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"asserts the same {n}, and the skip seam is wired in the permitting "
       f"direction with fetch-depth 0, the run-level group cancels a superseded "
       f"pull-request run only, and ci-close.yml joins that group, keyed by the PR number, on a closed PR "
-      f"(merged or not)")
+      f"(merged or not); and every step of the {len(CAPPED_JOBS)} capped jobs ({', '.join(CAPPED_JOBS)}) carries "
+      f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
+      f"one as a FAILURE naming a step. NOT BOUNDED, declared: "
+      f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

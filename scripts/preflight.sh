@@ -441,7 +441,10 @@ while IFS= read -r cmd; do
   else printf "  ⛔ FAIL %s   (from ci.yml, bare)\n" "${cmd#python3 }"; rc=1; fi
 done <<< "$bare_checks"
 printf "  ci.yml bare check_* census: %s command(s) read, %s run here, %s already run above\n" "$n_bare" "$n_bran" "$n_bskip"
-for a in --selftest --gap; do
+# ⛔ D476: the selftest goes through its gate, which judges a merge-shaped branch on the synthetic merge CI's
+#   pull_request run checks (a branch's own landing row reads unexplained at the head), and prints the head's reds.
+bash scripts/kernel_drift_selftest_gate.sh || rc=1
+for a in --gap; do
   if python3 scripts/kernel_drift.py $a >/dev/null 2>&1; then printf "  ok   kernel_drift %s\n" "$a"
   else printf "  ⛔ FAIL kernel_drift %s\n" "$a"; rc=1; fi
 done
