@@ -804,8 +804,10 @@ jobs:
           python3 hwprobe/mk_evexpmovx_rows.py --selftest
           python3 hwprobe/mk_evexpmovx_anchors.py --selftest
           python3 hwprobe/mk_evexpmovx_anchors.py --check
-          # D494: set BC, class A's family A8 (Z1-10), FP arithmetic, FMA3 and the packed conversions. Its pins join at P4.
+          # D494: set BC, class A's family A8 (Z1-10), FP arithmetic, FMA3 and the packed conversions, and its pins, their own unit.
           python3 hwprobe/mk_evexfp_rows.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

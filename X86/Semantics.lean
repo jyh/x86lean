@@ -1784,6 +1784,35 @@ def vpmovxAux512 (sx : Bool) (f t : Nat) (src : BitVec 512) : Nat → BitVec 512
 def pmovxReadEvex (s : Cpu) (a : BitVec 64) (bits : Nat) : BitVec 512 :=
   if bits = 256 then s.readEvex .l256 a else (pmovxRead s a bits).setWidth 512
 
+/-- ⭐ Z1-10 (D494 §2.1): class A's family A8, lane reuse WITH FLAGS: the VEX.256 row's own per-128-bit-lane function
+(`vparithAll`, `fmaAll`) on each of the `u` = len/128 lanes of the length, lane 0 lowest, and MXCSR's sticky flags the OR
+over those `u` lanes only. A lane above the length is neither in the result nor in the flags. -/
+def evexLanesFl (u : Nat) (f : Nat → BitVec 128 × BitVec 32) : BitVec 512 × BitVec 32 :=
+  (List.range u).foldl (fun (acc : BitVec 512 × BitVec 32) i =>
+    let p := f i
+    (acc.1 ||| ((p.1.setWidth 512) <<< (128 * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐ Z1-10 (D494 §2.1) — the packed conversions' GEOMETRY at EVEX: `cvtpk256`'s over one, two or four 128-bit units
+(`u` = len/128), each unit by `cvtpkAll`. A same-width kind maps unit i to unit i. A widening kind's unit i comes from the
+source's quadword i (bits 64i+63:64i, so a len/2-bit source). A narrowing kind's unit i lands in bits 64i+63:64i (a
+len/2-bit result). The flags are the OR over the `u` units. The ONE new arithmetic of family A8 (D494 P4). -/
+def cvtpkEvex (k : CvtKind) (rc : Nat) (u : Nat) (src : BitVec 512) : BitVec 512 × BitVec 32 :=
+  (List.range u).foldl (fun (acc : BitVec 512 × BitVec 32) i =>
+    let x : BitVec 128 := if k.widens then (src >>> (64 * i)).setWidth 128 else zlane src i
+    let p := cvtpkAll k rc x
+    let r : BitVec 512 :=
+      if k.narrows then ((p.1.setWidth 64).setWidth 512) <<< (64 * i) else (p.1.setWidth 512) <<< (128 * i)
+    (acc.1 ||| r, acc.2 ||| p.2)) (0, 0)
+
+/-- Z1-10 (D494 §2.1): a packed conversion's memory source at EVEX: the len/8 bytes at `a` (`readEvex`), and a widening
+kind's len/16 (32 bytes at EVEX.512, 16 at EVEX.256, 8 at EVEX.128). No alignment rule. -/
+def cvtReadEvex (s : Cpu) (k : CvtKind) (len : EvexLen) (a : BitVec 64) : BitVec 512 :=
+  if !k.widens then s.readEvex len a
+  else match len with
+    | .l512 => s.readEvex .l256 a
+    | .l256 => s.readEvex .l128 a
+    | .l128 => (s.readMem .q a).setWidth 512
+
 /-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
 writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
 arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
@@ -1935,6 +1964,43 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .pmovxm sx k len dst ea =>
       let v := pmovxReadEvex s (ea.addr s nr) (len.bits * k.fromBits / k.toBits)
       (s.setZmmEvex len dst (vpmovxAux512 sx k.fromBits k.toBits v (len.bits / k.toBits))).setRip nr
+  -- ⭐ Z1-10 (D494): class A's family A8. The arithmetic and FMA3 arms are the VEX.256 rows' own lane functions on all
+  -- len/128 lanes (lane reuse), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
+  -- exception and DAZ/FTZ refuse, D266/D432). The conversions run `cvtpkEvex`. The setter zeroes bits 511:len.
+  | .parith op dbl len dst src1 src2 =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
+      let rc := mxcsrRC s.mxcsr
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl rc (zlane a i) (zlane b i)
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  | .parithm op dbl len dst src1 ea =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
+      let rc := mxcsrRC s.mxcsr
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl rc (zlane a i) (zlane b i)
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  | .fma k o dbl len dst src2 src3 =>
+      let rc := mxcsrRC s.mxcsr
+      let d := s.getZmm dst
+      let b := s.getZmm src2
+      let c := s.getZmm src3
+      let p := evexLanesFl (len.bits / 128) fun i => fmaAll k o dbl rc (zlane d i) (zlane b i) (zlane c i)
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  | .fmam k o dbl len dst src2 ea =>
+      let rc := mxcsrRC s.mxcsr
+      let d := s.getZmm dst
+      let b := s.getZmm src2
+      let c := s.readEvex len (ea.addr s nr)
+      let p := evexLanesFl (len.bits / 128) fun i => fmaAll k o dbl rc (zlane d i) (zlane b i) (zlane c i)
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  | .cvtpk k len dst src =>
+      let p := cvtpkEvex k (mxcsrRC s.mxcsr) (len.bits / 128) (s.getZmm src)
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  | .cvtpkm k len dst ea =>
+      let p := cvtpkEvex k (mxcsrRC s.mxcsr) (len.bits / 128) (cvtReadEvex s k len (ea.addr s nr))
+      s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

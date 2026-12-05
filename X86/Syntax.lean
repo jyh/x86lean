@@ -2339,6 +2339,23 @@ inductive EvexOp where
   | pmovx (sx : Bool) (k : PmovKind) (len : EvexLen) (dst src : ZReg)
   /-- Z1-9 (D493): the same from the len·f/t/8 bytes at `ea` (2 to 32; no alignment rule; `pmovxReadEvex`). -/
   | pmovxm (sx : Bool) (k : PmovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): VADDP/VSUBP/VMULP S/D (`dbl`): each lane := `vparithAll op dbl rc` of src1's and src2's lanes, rounded
+  under MXCSR.RC, MXCSR's flags the OR over every lane of the length; bits 511:len zeroed. `div` halts (D494 §2.1).
+  `src1` is EVEX.vvvv (with V′). -/
+  | parith (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-10 (D494): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | parithm (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): the 36 packed FMA3 kinds: each lane := `fmaAll k o dbl rc` of (dst, src2, src3)'s lanes, rounded once
+  under MXCSR.RC, the flags the OR over every lane; bits 511:len zeroed. `dst` is operand 1, READ before it is written;
+  `src2` is EVEX.vvvv (with V′), `src3` the ModRM.rm operand. -/
+  | fma (k : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst src2 src3 : ZReg)
+  /-- Z1-10 (D494): the same with src3 the len/8 bytes at `ea` (no alignment rule). -/
+  | fmam (k : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst src2 : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): the 7 packed conversions (`cvtpkEvex`): same-width len → len, widening len/2 → len (the source's low
+  len/2 bits), narrowing len → len/2; bits above the result zeroed; the flags the OR over every element. -/
+  | cvtpk (k : CvtKind) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-10 (D494): the same from memory: len/8 bytes at `ea`, a widening's len/16 (`cvtReadEvex`; no alignment rule). -/
+  | cvtpkm (k : CvtKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2370,6 +2387,8 @@ def EvexOp.operands : EvexOp → List Operand
   | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => [.mem ea]
   | .pmovx .. => []
   | .pmovxm _ _ _ _ ea => [.mem ea]
+  | .parith .. | .fma .. | .cvtpk .. => []
+  | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
@@ -2386,6 +2405,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => ea.lock
   | .pmovx .. => false
   | .pmovxm _ _ _ _ ea => ea.lock
+  | .parith .. | .fma .. | .cvtpk .. => false
+  | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
@@ -2407,6 +2428,10 @@ def EvexOp.mnemonic : EvexOp → String
   | .permi fp .. | .permim fp .. => permiMnemonic fp
   | .permv k .. | .permvm k .. => k.mnemonic
   | .pmovx sx k .. | .pmovxm sx k .. => "v" ++ PmovKind.mnemonic sx k
+  -- Z1-10 (D494): spelled as the VEX twins are (`vexparith256`, `vexfma256`, `vexcvtpk256`).
+  | .parith op dbl .. | .parithm op dbl .. => "v" ++ op.mnemonicP dbl
+  | .fma k o dbl .. | .fmam k o dbl .. => "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "pd" else "ps")
+  | .cvtpk k .. | .cvtpkm k .. => "v" ++ k.mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
