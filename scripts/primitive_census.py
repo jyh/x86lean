@@ -666,13 +666,58 @@ def silicon_mnemonics():
     return mn
 
 
+def width_keyed(f):
+    """⭐ D491 (row 193): D257's and D436 F6's width key, read from the FORM. objdump prints a REGISTER-source
+    `cvtsi2s*`/`vcvtsi2s*` bare and the memory form suffixed, and `siliconTable` spells the suffixed row (`vcvtsi2sdl`), so
+    a register form takes `l`/`q` from its source's class. The spellings that carry it are the census's own list
+    (`demand_census.WIDTH_KEYED`), imported, so the two tools cannot disagree about which ones do. Fails closed: any other
+    source class keeps the printed name."""
+    import demand_census as DC
+    mn, ops = f
+    if mn in DC.WIDTH_KEYED and ops and ops[0] in ("r32", "r64"):
+        return mn + ("l" if ops[0] == "r32" else "q")
+    return mn
+
+
 def silicon_key(f, mn):
-    """The `siliconTable` mnemonic a form belongs to, or None: its printed mnemonic if that is a row, else its
-    width-erased one (D336)."""
-    if f[0] in mn:
-        return f[0]
+    """The `siliconTable` mnemonic a form belongs to, or None: its printed mnemonic (width-keyed, D491) if that is a row,
+    else its width-erased one (D336)."""
+    k = width_keyed(f)
+    if k in mn:
+        return k
     w = widthless(f)[0]
     return w if w in mn else None
+
+
+# ⭐ D491 (row 193): `siliconTable` rows whose referee is a processor probe with NO rows-header generator, so no
+# SILICON_PATHS entry can parse a form for them. Each names its referee's files; the join PRINTS every exclusion on every
+# run, and refuses an exclusion that is stale (the mnemonic now has a probed form, is no longer a row, or its referee's
+# files are gone): an exclusion is a claim, and a wrong one would hide the next unprobed row of the same name.
+SILICON_UNPARSED = {
+    "hlt": (("hwprobe/hlt_probe.c", "hwprobe/hlt_ops.S"), "D444: HLT at CPL 3 is #GP(0), a fault probe"),
+    "incsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
+    "rdsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
+}
+
+
+def check_silicon_join(got, mn, excl=None, root=None):
+    """None when every `siliconTable` mnemonic has a probed form or a live exclusion, else the refusal. `got` is the set
+    of mnemonics the probes' forms key to, `mn` the table's. Pure, so the selftest arms it with synthetic sets."""
+    excl = SILICON_UNPARSED if excl is None else excl
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if root is None else root
+    stale = sorted(set(excl) & got)
+    if stale:
+        return "excluded mnemonic(s) now have a probed form, drop the exclusion: " + ", ".join(stale)
+    notrow = sorted(set(excl) - set(mn))
+    if notrow:
+        return "excluded mnemonic(s) are not siliconTable rows: " + ", ".join(notrow)
+    gone = sorted(m for m, (files, _why) in excl.items() if not all(os.path.exists(os.path.join(root, p)) for p in files))
+    if gone:
+        return "excluded mnemonic(s) whose referee files are gone: " + ", ".join(gone)
+    missing = sorted(set(mn) - got - set(excl))
+    if missing:
+        return "siliconTable mnemonic(s) with no probed form: " + ", ".join(missing)
+    return None
 
 
 def silicon_forms(work):
@@ -739,9 +784,11 @@ def silicon_forms(work):
         if key is not None:
             forms[f].append(strip_us(fn))
     got = {silicon_key(f, mn) for f in forms}
-    if got != mn:
-        raise SystemExit("⛔ silicon: siliconTable mnemonic(s) with no probed form: "
-                         + ", ".join(sorted(mn - got)))
+    why = check_silicon_join(got, mn)
+    if why:
+        raise SystemExit("⛔ silicon: " + why)
+    for m, (files, reason) in sorted(SILICON_UNPARSED.items()):
+        print(f"  silicon: {m} EXCLUDED from the join (no rows-header generator; refereed by {' + '.join(files)}; {reason})")
     return dict(forms)
 
 
@@ -1432,7 +1479,35 @@ def selftest():
         print(f"⛔ D342 VEX classification: why={why} with_silicon={got}"); bad += 1
     if [r["id"] for r in classify_silicon(rs, sil) if r["with_silicon"]] != []:
         print("⛔ D342: without the VEX table, a VEX-only row read COVERED WITH SILICON"); bad += 1
-    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 13 arms)")
+    # ⭐ D491 (row 193): the join's width key and its exclusions. Each arm is a case the old join got wrong, or a plant of
+    # one refusal; the count printed below is this list's length, never a typed number.
+    T = {"vcvtsi2sdl", "vcvtsi2sdq", "hlt", "pshufb"}
+    ex = {"hlt": (("hwprobe/hlt_probe.c",), "fixture")}
+    d491 = [
+        ("a register-source vcvtsi2sd keys to its suffixed row by its source's width",
+         silicon_key(("vcvtsi2sd", ("r32", "xmm", "xmm")), T) == "vcvtsi2sdl"
+         and silicon_key(("vcvtsi2sd", ("r64", "xmm", "xmm")), T) == "vcvtsi2sdq"),
+        ("a memory-source form keeps its printed suffix",
+         silicon_key(("vcvtsi2sdl", ("m", "xmm", "xmm")), T) == "vcvtsi2sdl"),
+        ("a mnemonic outside the census's WIDTH_KEYED takes no suffix", width_keyed(("pshufb", ("r32", "xmm"))) == "pshufb"),
+        ("control: probed forms plus a live exclusion cover the table",
+         check_silicon_join({"vcvtsi2sdl", "pshufb"}, {"vcvtsi2sdl", "pshufb", "hlt"}, ex) is None),
+        ("an unprobed row with no exclusion refuses",
+         "no probed form: hlt" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"}, {}) or "")),
+        ("a stale exclusion (the mnemonic now has a probed form) refuses",
+         "now have a probed form" in (check_silicon_join({"hlt", "pshufb"}, {"pshufb", "hlt"}, ex) or "")),
+        ("an exclusion of a mnemonic that is not a row refuses",
+         "not siliconTable rows" in (check_silicon_join({"pshufb"}, {"pshufb"}, ex) or "")),
+        ("an exclusion whose referee files are gone refuses",
+         "referee files are gone" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"},
+                                                          {"hlt": (("hwprobe/no_such_probe.c",), "fixture")}) or "")),
+        ("the shipped exclusions name files that exist",
+         all(os.path.exists(os.path.join(ROOT, p)) for files, _why in SILICON_UNPARSED.values() for p in files)),
+    ]
+    for name, good in d491:
+        if not good:
+            print(f"⛔ D491 arm: {name}"); bad += 1
+    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 13 arms + {len(d491)} D491 arms)")
     return 1 if bad else 0
 
 

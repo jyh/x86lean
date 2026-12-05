@@ -35909,3 +35909,47 @@ the largest family.
   is set sha's too; the two sets' function names do not overlap, 0 of 6). Its join still refuses on row 193's seven.
 - **§6, corrected by count:** `evexsh-ran` was red on FOUR runs with no reading leg, not three: 47531239662 (an EPYC 7763)
   ended after §6 was written. Each of the four reds only `evexmov-ran` and `evexsh-ran`.
+
+### 8. P6's result (12-05 PST, yukon, the binary of 6e4a252, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D489 §8's. In the same run
+  the reference model is checked at `acl2@c8897a34`, the oracle-availability gate is CLEAN (P1's 156 rows refuse at 88
+  of 88 again) and the driver's CR4 gate passes. Every D490 prediction is now measured except P7 (the K).
+
+## D491 — Row 193: primitive_census.py's silicon join refused since 2026-12-02 on seven `siliconTable` rows; four lacked a width key the census already had, three are refereed by probes with no rows-header generator. Fixed by importing the census's rule and printing a self-checking exclusion
+
+### 1. The red, the bisect and the diagnosis (12-05 PST, at 6e4a252)
+- **The red:** `silicon_forms`, called directly (no `--src` needed), refuses: "siliconTable mnemonic(s) with no probed
+  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI, so nothing had
+  reddened; every SILICON_PATHS entry since (sets AT-AZ) was checked at its parse only.
+- **The bisect** (`git log -S` on each row in `X86/Coverage.lean`): all seven entered on 2026-12-02. The four VEX
+  conversions came with D436 §16 (023483b), `hlt` with D444 (9ce9aac), `incsspq` and `rdsspq` with D448 (802069d).
+- **The four conversions are a missing shared rule, not a missing probe.** `mk_cvt_rows.py` is on SILICON_PATHS and
+  probes them, but objdump prints a register-source `vcvtsi2sd`/`vcvtsi2ss` bare (the memory form suffixed), and the
+  table spells the suffixed row. The census keys them by the source's width (`width_key`, D257, widened to the VEX
+  spellings by D436 F6); `silicon_key` never got that rule, so the four register forms keyed to nothing and were dropped.
+- **The other three have referees but no form a path can parse:** `hlt` is a fault probe (`hwprobe/hlt_probe.c` +
+  `hlt_ops.S`, D444: #GP(0) at CPL 3), and the CET pair runs under a declared environment (`hwprobe/cet_probe.c` +
+  `cet_ops.S`, D448, set AQ). Neither has a rows-header generator, which is the only shape SILICON_PATHS reads.
+
+### 2. The fix
+- `width_keyed(form)` applies D257's rule from the FORM (the source's class, `r32` → `l`, `r64` → `q`), over the census's
+  own list, `demand_census.WIDTH_KEYED`, imported, so the two tools cannot disagree about which spellings carry it.
+  `silicon_key` tries the width-keyed name first. Measured over the join's 1,663 forms: exactly four keys move, each from
+  unkeyed to its suffixed row (`vcvtsi2sd` r32 → `vcvtsi2sdl`, r64 → `vcvtsi2sdq`, and the two `vcvtsi2ss`); no other form
+  moves.
+- `SILICON_UNPARSED` names `hlt`, `incsspq` and `rdsspq` with their referees' files and D-notes. The join PRINTS every
+  exclusion on every run. `check_silicon_join` (pure, so the selftest can arm it) refuses a stale exclusion: the
+  mnemonic now has a probed form, is not a row, or its referee's files are gone.
+
+### 3. Red first and red backwards
+- **The red was the refusal** (§1), at 6e4a252 before any edit. After the fix the join passes, 1,663 forms, with the
+  three exclusions printed.
+- **Red backwards on the real join, in one process, each mutant alone:** the width rule removed refuses exactly the four
+  conversions; `hlt`'s exclusion removed refuses exactly `hlt`; a stale exclusion planted (`vpshufd`, which set V7
+  probes) refuses as stale. The controls before and after read JOIN OK.
+- **The selftest** gains 9 arms, counted from their own list: the width key both ways, the memory form's suffix kept, no
+  suffix outside the census's list, the join's control, and a plant for each of its four refusals. It reads `OK (18
+  shapes + 13 arms + 9 D491 arms)`.
+- **What this does not do:** the tool is still not in CI, and its full run needs the pinned sources (`--src`), which this
+  entry did not run; the join is the part row 193 named.
