@@ -34879,3 +34879,113 @@ By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · v
 - **P3 HELD, on both vendors.** hwprobe 47501522712 drew an **Intel Xeon 6975P-C**: set AU `rows 316 (fault 0, run 316)
   disagreements 0`, its plant (rc 1) and op control (rc 2) as asserted, and set AT 240/240 in the same run. Every D484
   prediction but P7 (the K) is measured.
+
+## D485 — Row 187, Z1-4: class A cut into families by the model constructor that computes each mnemonic at VEX.256, and family A1 (the 56 `vbinApply` kinds) at every width and registers 0-31, refereed by silicon (set AV); PREDICTIONS SEALED before any model, row or hardware work
+
+**Why these.** Class B is whole (D484). Class A is 24,702 instructions over 126 mnemonics, each one a VEX.256 row the
+model already computes (D450 §9's rule). Row 187 orders class A by family. Each family is one model constructor reused
+across four 128-bit lanes, except where §1 says it is not. This entry cuts the families, prices them, and seals Z1-4,
+the largest family.
+
+### 1. The demand by family (measured 12-05 PST on yukon; the scan is on the seat's shelf, off this repo)
+- **The instrument:** D483 §1's scan (`isa_bucket` wrapped, keyed on its own `AVX512_REG` return, nine userland columns),
+  with class A defined as a register-file mnemonic that is in `vex_of` or `silicon256_of` of the model, and class B's
+  15 removed by name. **Controls, all exact:** the bucket 40,889; A 24,702 over 126; B 10,460 over 15; C 5,727 over 69.
+- **A defect in the shape cut, found here and fixed:** objdump appends comments such as `# zmm5 = (zmm3 * zmm5) + mem`,
+  and the parentheses in an FMA comment read as a memory operand (vfmadd213pd read "store 114"). The cut now strips
+  everything after `#`. **D483 §1's and D484 §1's tables are unaffected:** the class-B scan re-run with the fix prints
+  byte-identical output. The positive control is the FMA cells, which move (vfmadd213pd now reads load 64 · reg 51).
+- **The families** (each mnemonic in exactly one; the partition is checked and sums to 24,702):
+
+| family | model constructor at VEX.256 | n | mn | by column |
+|---|---|---:|---:|---|
+| A1 binary, lane-wise | `vexbin256`/`vexbinm256` (`vbinApply` per 128-bit lane) | 16,720 | 56 | dav1d 15,577 · x264 626 · glibc 457 · ffmpeg 26 · coreutils 23 · vpx 11 |
+| A2 shifts | `vexshifti/x/v256`, `vexshiftdq256` | 2,250 | 13 | dav1d 2,029 · glibc 141 · x264 73 · ffmpeg 5 · vpx 2 |
+| A3 moves | `vexmov/load/store256` | 2,132 | 3 | glibc 2,104 · x264 28 |
+| A4 broadcasts | `vexbcast*256` | 1,831 | 6 | dav1d 1,729 · x264 45 · glibc 35 · ffmpeg 22 |
+| A5 in-lane imm shuffles, dups, abs, clmul | `vexshuf/shufp/alignr/ddup/abs/clmul256` | 633 | 13 | dav1d 564 · x264 59 · coreutils 10 |
+| A8 FP arithmetic, FMA, conversions | `vexparith256`, `vexfma256`, `vexcvtpk256` | 469 | 25 | glibc 443 · x264 26 |
+| A6 cross-lane permutes | `vexpermq`, `vexpermd` | 416 | 4 | dav1d 374 · x264 26 · glibc 13 · ffmpeg 3 |
+| A7 widening moves | `vexpmovx256` | 251 | 6 | dav1d 208 · x264 23 · coreutils 14 · glibc 6 |
+
+- **Class A is not all lane reuse.** Read by operand-kind signature, three families carry an EVEX-only SPELLING, a form
+  with no VEX twin. **A2:** a shift by imm8 whose source is memory, 12 (vpsrlq 8, vpsrld 3, vpsrlw 1). **A4:** a
+  broadcast from a GPR, 202 (vpbroadcastw 95, vpbroadcastb 65, vpbroadcastd 42). **A6:** the three-operand
+  variable-index `vpermq` (275: register 203, memory 72) and `vpermpd` (2). The census credits by (mnemonic, bucket)
+  (D482), so each family is credited only after its EVEX-only spellings are modelled too. **A1 has none:** every A1
+  instruction is three registers, or memory plus two registers, all at one width.
+- **A1's cells:** 27 mnemonics at xmm, ymm and zmm; 11 at ymm and zmm; 18 at zmm only. Of the 56, 36 need AVX512BW
+  (byte and word elements), 8 need AVX512DQ (`vandps`, `vandpd`, `vorps`, `vorpd`, `vxorps`, `vxorpd`, `vandnps`,
+  `vandnpd`), and 12 need AVX512F alone. AVX512VL is needed at 128 and 256 bits.
+
+### 2. The plan for class A (each step seals its own predictions; this entry seals Z1-4's)
+- **Z1-4 = A1** (this entry, 16,720). Then the rest by demand. **A2**: its 12 memory-source shifts are a new spelling.
+  **A3**: `vmovaps` and `vmovntdq` take a 64-byte alignment rule at EVEX.512. **A4**: its 202 GPR sources are a new
+  spelling. **A5**: `vpclmulqdq` at EVEX needs the VPCLMULQDQ feature (CPUID 07H.0:ECX[10]). **A8**: MXCSR at EVEX
+  without embedded rounding, which stays Z4's. **A6**: priced on its own (D450 §9's limit). EVEX.512 `vpermq` with an
+  imm8 permutes within each 256-bit half, and the variable-index forms are new semantics. **A7**: the source is half
+  the width.
+- After A1, the EVEX line would read 27,180 of Z1's 35,162.
+
+### 3. Z1-4's design
+1. **`EvexOp` gains `bin k len dst src1 src2` and `binm k len dst src1 ea`**, with `k : VBinKind`, under the same
+   `Op.evex`. Each 128-bit lane is `vbinApply k` of the two sources' lanes over len/128 lanes (D484's `zlanes`), written
+   through `setZmmEvex len dst`. A source in 16-31 is read through `getZmm`, including `src1`, which EVEX encodes in
+   vvvv plus V′. The memory form reads len/8 bytes as 128-bit lanes (D483's read). No A1 form has an alignment rule.
+2. **A guard, `VBinKind.evexLane`, true on exactly the 56 kinds.** Any other kind halts `.unimplemented`. That covers a
+   kind EVEX does not encode (`psign*`, `phadd*`, and `pcmpeq*`/`pcmpgt*`, whose EVEX forms write an opmask) and a kind
+   left to another step. `k.isMinMax` is false on all 56 (the eight FP kinds are bitwise), so no arm here touches MXCSR.
+   That is checked by `decide` in the new unit.
+3. **The census credit, RE-DECIDED from row 187's "by D483's note token", because the token cannot reach these rows.**
+   Measured: 40 of the 56 are `siliconTable` rows whose note declares VEX.256 (11,993 instructions), and 16 are
+   VEX-table rows with no `siliconTable` row at all (4,727: `vpadd*`, `vpsub*` and the eight FP logic spellings, which
+   x86isa executes). D483's token CARVES its row out of `.silicon` and `silicon256` (`Model.__new__`: `sil = sil -
+   sevx`). On the 40 it would therefore drop their VEX.128 and VEX.256 credit, and the 16 have no row to carry it.
+   **So A1 is credited by a new table, `evexLaneTable`** (X86/Coverage.lean, rows shaped like `siliconTable`'s). The
+   census reads it by `silicon_mnemonics`' rule into a new `Model` attribute, `evex_lane`. That attribute is carved out
+   of nothing, as `silicon256` is an attribute of the silicon rows. `_decide` credits a member in `AVX-512 (register
+   file)` only, on the same `silicon-evex` line. The census REFUSES a member with no VEX.256 row (`silicon256 ∪ vex`) or
+   one that is also a `silicon_evex` row. COVERAGE.md gains the table as a section, and the census refuses if the section
+   and the table disagree (D449's rule for `boundTable`). primitive_census reads the table, and set AV joins its
+   SILICON_PATHS.
+4. **The referee is silicon only, set AV** (x86isa implements 0 of its 1,375 EVEX entries, D450 §4). The generator is
+   `hwprobe/mk_evexa_rows.py`, with a textbook per kind written from the SDM's Operation sections on byte arrays,
+   independently of the model and of the older sets' generators. Per kind there are six functions: EVEX.512 register
+   with all three operands in 16-31; EVEX.512 register at 0-15; EVEX.512 load, at a 64-byte-aligned address and at
+   0x48 past one; EVEX.256 and EVEX.128 register in 16-31; and `src1` alone in 16-31 at one width (the V′ bit). Every
+   lane of every source differs, and every ZMM register read is seeded whole. The probe is set AT's, with its rows
+   header renamed. **Its CPUID guard widens from AVX512F to F, DQ, BW and VL (07H.0:EBX bits 16, 17, 30, 31), for every
+   set it runs.** Measured in the logs: both parts that have read sets AT and AU carry all four (Intel Xeon 6975P-C,
+   EBX f1bf27eb, 47501522712; AMD EPYC 9V74, f1bf07a9, 47501135371). So the widening refuses nothing that has run, and a
+   part with F but without VL refuses instead of faulting on set AT's EVEX.128/256 rows.
+
+### 4. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 242 rows join `oracle_availability.py`'s `FORMS` as `refuses`: one per A1
+  mnemonic at each width the corpus uses, once with a register in 16-31 and once in EVEX form at registers 0-15
+  (`{evex}` where clang would otherwise choose VEX). Every one reads `0 executed, 88 refused`. In the same run the
+  VEX.256 twins `V6:vpaddb256` … `V6:vpsubq256` and `V6:vandps256`/`vandpd256` execute at 88 of 88.
+- **P2, the generator.** The textbook reproduces every row. Every write below 512 bits reads its upper bits zero over a
+  non-zero seed. `--refuse-wrong` refuses six wrong rules, each on a named row:
+  - (a) the EVEX.512 form leaving lanes 3:2 unwritten (VEX.256's function, without the lane reuse);
+  - (b) EVEX.128/256 preserving bits 511:len (the legacy rule);
+  - (c) `src1` in 16-31 aliased onto 0-15 (EVEX.V′ dropped);
+  - (d) the EVEX.512 memory form reading 32 bytes and reusing them for lanes 3:2;
+  - (e) the packs and unpacks computed across the whole 512-bit vector instead of within each 128-bit lane;
+  - (f) `vpshufb` indexing the whole vector with six index bits (VPERMB's rule) instead of each lane with four.
+- **P3, silicon.** Every row agrees on every AVX-512 part read. A part without the four features refuses by CPUID
+  (exit 3) and never disagrees. Both vendors are read before the claim (D446).
+- **P4, the model.** No new lane arithmetic: both arms call `vbinApply k` on every lane. Every row is pinned by `decide`
+  in a NEW unit, `Tests/AnchorsEvexA.lean`, generated by `mk_evexa_anchors.py` with `--check` and a selftest, through
+  set AT's helpers. No existing proof is edited, and `saltbuild EXIT=0` with 0 tagged errors (both orders). **Red
+  backwards:** model mutant (a), lanes 3:2 unwritten at EVEX.512, and mutant (c), `src1` read at `.lo`, each red exactly
+  the theorems the generator's (a) and (c) predict over the rows. That set is derived before the build.
+- **P5, the census.** The EVEX line rises by **exactly 16,720** (coreutils 23 · glibc 457 · dav1d 15,577 · ffmpeg 26 ·
+  vpx 11 · x264 626), to **27,180**. The bucket's not-covered count does not move (D337, D484 §6). Every other key is
+  byte-equal once the AVX-512 keys, the `silicon_evex*` keys and the 56 mnemonics' own AVX-512 entries are removed, and
+  a planted +1 is seen. That includes the 56 mnemonics' VEX.128 and VEX.256 credit on the `silicon-vex` and `vex` lines,
+  which is the clause §3.3's design exists for. `siliconTable`'s rows and README's 518 processor-refereed mnemonics do
+  not move.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`),
+  because no differential vector is added.
+- **P7, kernel cost.** The new unit is registered in both registries at its K, and Δku is owed there (katmai, after "B7
+  sitting DONE").
