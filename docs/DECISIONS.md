@@ -35225,3 +35225,28 @@ the largest family.
   semantic arm (D485 §10).
 - **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
 - **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
+
+### 4. One amendment, declared before P1 runs (12-05 PST)
+- **P1's control clause was wrong at the seal.** It read *"each A2 mnemonic's VEX.256 twin that `FORMS` carries
+  executes at 88 of 88"*, D485 P1's control copied across. A1's twins were VEX-table rows, which x86isa executes. A2's
+  13 are all `siliconTable` rows (§1, measured before the seal). They are refereed by silicon because x86isa executes no
+  VEX.256 shift, and `FORMS` already declares the twins it carries `refuses`: `V7:vpsrad256`, `V7:vpsrad256i`,
+  `V7:vpsraw256` and `V7:vpsraw256i` (D345 P1). The clause was written from D485's intent, not from A2's rows, and as
+  sealed it would have failed for a reason that says nothing about A2.
+- **P1's control, as amended:** in the same run the legacy SSE shifts that `FORMS` declares `executes` (`psrad`,
+  `psllw`, `psrlw_i`, `psraw_i`, `psrld_i` and their siblings) execute at 88 of 88, and the four `V7:` twins refuse as
+  declared. The 66 rows' clause is unchanged: every one reads `0 executed, 88 refused`.
+- ⚠️ **Corrected after the run: the control named just above is not in the run.** `psrad`, `psllw`, `psrlw_i`,
+  `psraw_i` and `psrld_i` are rows of the pre-state history table that follows `FORMS` in `oracle_availability.py`,
+  not `FORMS` rows, so `--check` never reads them. The table was misread from a search hit's line number. No legacy or
+  VEX shift in `FORMS` executes. What the run does show executing is in §5.
+
+### 5. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 66 rows join `FORMS` as `refuses`: the 33 cells, each at registers 17 → 16 (18, 17 → 16 for three
+  registers; the imm forms' destination is EVEX.vvvv plus V′) and in EVEX form at 1 → 0. The 16 low-register rows at
+  xmm or ymm carry `{evex}`. The bytes are clang's, from one assembly unit, each read back as EVEX (62) and as its own
+  mnemonic. `--check-encodings` is CLEAN over 599 `FORMS` rows with 2 disassemblers. `--check` over 88 pre-states: all
+  66 read `0 executed, 88 refused, 0 stalled`.
+- **The controls in the same run:** `V7:vpsrad256`, `V7:vpsrad256i`, `V7:vpsraw256` and `V7:vpsraw256i` refuse as
+  declared. 127 `FORMS` rows execute at 88 of 88, among them the V6 VEX.256 rows (`V6:vmovdqa256` …). The gate's two
+  controls execute, and it reads CLEAN. So the harness can report an executed row in the run that refused all 66.
