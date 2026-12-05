@@ -36472,3 +36472,29 @@ the largest family.
   passes over the widened table (12 red arms; the rotation plants all 1,669 rows).
 - **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
   reads CLEAN.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexfp_rows.py` derives set BC: **784 rows over 392 functions** (8 per kind, all 49 kinds),
+  prefix `u_`, none FAULT. Each element comes from the imported lane rule, and `build` checked it against its set's
+  second derivation on **6,310 elements, with no disagreement**. The second derivation has no say on 114 elements (a
+  NaN result of a float-to-float conversion, or an arithmetic NaN, infinity or exact zero), as in sets AF and AI.
+  Every write narrower than 512 bits reads its bits 511:len (a narrowing's 511:len/2) zero over a non-zero seed (408 of
+  408). Every s0 row raises a flag (384), except VCVTDQ2PD's, which raises none by IEEE. The s1 rows cycle the three
+  directed RCs. The 392 encodings are clang's, every one EVEX with its L'L equal to its length; 49 carry `{evex}`.
+- **The nine wrong rules are refused, each inside its declared reach** (counted by `--refuse-wrong`): (a) 392, every
+  EVEX.512 row; (b) 392, every EVEX.128/256 row; (c) 552 of the 560 rows whose `src1` or conversion source is in 16-31
+  (the 8 it misses are EVEX.128 FMA3 s0 rows, where a NaN in another operand decides every element); (d) 490, every row
+  whose destination is in 16-31; (e) 98, every EVEX.512 memory row; (f) 192, every EVEX.512 s0 row but VCVTDQ2PD's;
+  (g) 177 of the 180 EVEX.512 s1 rows of the 45 kinds that read MXCSR.RC (in 3 pd rows the upper elements round alike
+  under both modes); (h) 16, every widening EVEX.512 row; (i) 16, every narrowing EVEX.512 row. (a), (b) and (d) are
+  seen on all 49 kinds, (f) on all but VCVTDQ2PD, (g) on all 45 that read RC.
+- **The probe is new, `hwprobe/evexfp_probe.c`**: set AT's, with `mx`, `mxo` and `mxd` appended to the frame (offsets
+  784, 788, 792, so no field of set AT's moves) and `mx` and `wmx` in each row. The PRE macro loads MXCSR just before
+  the instruction, and POST stores it just after and reloads 0x1F80. Its diff against `evexmov_probe.c` is those fields,
+  the header name, and the compare and print of MXCSR. All three builds (rows, plant, plant-op) compile and link for
+  x86-64 with no warning. Under Rosetta (`uname -m` read x86_64) the probe reaches its guard and refuses by CPUID,
+  exit 3, as designed.
+- hwprobe.yml runs set BC with its two plants on set AT's EVEXMOV gate. The unplanted build compiles the committed
+  probe itself, so `sed` never writes over its own input. ci.yml runs the generator's selftest (48 arms). **Red first:**
+  the two plant-name arms read red against the tree before hwprobe.yml carried the steps.
+- The shipped census is stale from this commit (a new `_ops.S`) until P5, by construction.
