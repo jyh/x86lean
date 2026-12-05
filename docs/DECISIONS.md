@@ -36460,3 +36460,15 @@ the largest family.
   ceiling 87,750 ms at ×3, so about 20 ms a row) scaled by the mean lane count (2.75 here against 1.5). **The residue:**
   above 50 s the unit is split by sub-family (the FMA functions are 288 of 392) before the K is recorded, and that
   split is a §-note, not a re-seal.
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 588 rows join `FORMS` as `refuses`, labelled `Z1-10:`: the 294 cells, each with the vector destination
+  in 16-31 and in EVEX form at registers 0-15. The 196 low-register EVEX.128 and EVEX.256 rows carry `{evex}`. A
+  conversion's register is sized to its operand, and the 8 narrowing memory rows at 128 and 256 bits are spelled with
+  the x/y suffix (`vcvtpd2psx`, `vcvttpd2dqy`, …), which objdump prints back. The bytes are clang's, from one assembly
+  unit, each read back as EVEX (62) and as its own mnemonic. `--check-encodings` is CLEAN over 1,669 `FORMS` rows (and
+  308 `P2_FORMS`) with 2 disassemblers. `--check` over 88 pre-states: all 588 read `0 executed, 88 refused, 0 stalled`,
+  counted per population in the run's output, and D493's 144, D492's 48 and D490's 156 still refuse. The selftest
+  passes over the widened table (12 red arms; the rotation plants all 1,669 rows).
+- **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
+  reads CLEAN.
