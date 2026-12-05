@@ -35957,3 +35957,83 @@ the largest family.
   `p2_residue.py`, `p2_roster.py`, `resolve_names.py`, `reach_table.py` and `rows_on_x86isa.py` read census keys, spell
   the suffixed forms or handle the case by name; none joins raw register-source objdump text to `siliconTable`, so none
   needs the rule. Read by grep and by each hit's line, not driven.
+
+## D492 — Row 195, Z1-9 (first half): class A's family A6, the cross-lane permutes (416 over 4 mnemonics), at EVEX.256 and EVEX.512, registers 0-31, both sources, with the EVEX-only variable-index VPERMQ/VPERMPD, refereed by silicon (set BA); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand, priced by cell (the census's own pipeline, by signature and column; the cells are on the seat's shelf, off this repo)
+- **A6 is 416 instructions over 4 mnemonics:** dav1d 374 · x264 26 · glibc 13 · ffmpeg 3, D485 §1's row. vpermq 354 ·
+  vpermd 49 · vpermps 11 · vpermpd 2. Row 195 also names family A7 (251, the widening moves); it is its own entry next,
+  because it needs other new arithmetic (a 512-bit widening fold) and A6 comes first by demand.
+- **94% of A6 is new arithmetic, not lane reuse** (each cell classed by what the model must add):
+
+| class | n | cells |
+|---|---:|---|
+| the variable-index form, EVEX-only (index & 3 at 256 bits, & 7 at 512) | 277 | vpermq zzz 203 · vpermq mzz 72 · vpermpd mzz 2 |
+| sixteen dwords at EVEX.512 (index & 15) | 57 | vpermd zzz 35 · vpermd mzz 11 · vpermps mzz 11 |
+| the imm8 form at EVEX.512 (the imm8 on each 256-bit half) | 39 | vpermq izz 35 · vpermq imz 4 |
+| an exact VEX.256 twin (`vpermqApply`, `vpermdApply`) | 43 | vpermq iyy 20 · vpermq imy 20 · vpermd yyy 3 |
+
+- **How the census files each one, asked before this seal** (`_decide` at f5813e3): all four are `siliconTable` VEX.256
+  rows (D424, D431, D437 F10) and read `outscope` in the register file (`silicon-vex` at ymm). None is in
+  `evexLaneTable` (91 rows, A1-A5).
+- **`FORMS` carries no A6 VEX twin** (read before this seal: no row spells `vpermq`, `vpermd`, `vpermps` or `vpermpd`), and
+  D424 and D431 recorded that x86isa refuses every VEX form, so no twin could be an executing control.
+
+### 2. Z1-9's design (A6)
+1. **Two kinds of arm, four `EvexOp` arms; EVEX.128 halts on every one** (#UD: none of the four has an EVEX.128 form).
+   - `permi fp len dst src sel` and `permim fp len dst ea sel`: VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8. At
+     EVEX.256 the VEX row's own `vpermqApply`; at EVEX.512 `vpermqApply` on EACH 256-bit half with the one imm8 (SDM Vol. 2C
+     VPERMQ, the imm8 control forms: an output qword never leaves its half).
+   - `permv k len dst idx src` and `permvm k len dst idx ea`, `k : EvexPermV` = `d` (VPERMD), `ps` (VPERMPS), `q` and `pd`
+     (the variable VPERMQ/VPERMPD, EVEX-only): output element i := the data's element (idx.elem[i] mod n), n = len/w, w =
+     32 or 64. The index is EVEX.vvvv (with V′) and the data ModRM.rm (or the len/8 bytes at `ea`), the SDM's order. The
+     fold is ONE new function, `vpermvAux w n`, `vpermdAux`'s shape over 512 bits with the element width and count as
+     parameters; it is used at both widths, so VPERMD's EVEX.256 form runs the same fold at n = 8.
+   - Writes through `setZmmEvex`, so bits 511:len are zeroed by the setter. No A6 form has an alignment rule.
+2. **The credit:** the 4 rows join `evexLaneTable` as rows 92-95, in §1's demand order (vpermq, vpermd, vpermps,
+   vpermpd). D490's table theorem over `evexLaneTable.drop 78` is restated over `(drop 78).take 13`. New theorems pin rows
+   92-95 to the arms' spellings both ways (VPERMQ and VPERMPD are each spelled by two arms, imm8 and variable).
+3. **The referee is silicon only, set BA** (a byte-array textbook written from the SDM's VPERMQ, VPERMPD, VPERMD and
+   VPERMPS Operation sections, independent of the model and of sets AT-AZ), on set AT's probe and frame (registers 1-3 and
+   17-19, RBX into the buffer). Per imm8 mnemonic, 10 functions: EVEX.512 register at (dst, src) = (17, 18), (1, 2),
+   (1, 18), (17, 2); EVEX.256 register at (17, 18) and, `{evex}`, at (1, 2); a memory source at each width into 17 and
+   into 1. Per variable mnemonic, 11: EVEX.512 register at (dst, idx, src) = (17, 18, 19), (1, 2, 3), (1, 18, 19), (1, 18,
+   3), (1, 2, 19); EVEX.256 register at (17, 18, 19) and at (1, 2, 3) (`{evex}` for VPERMD and VPERMPS, which have a VEX
+   spelling); a memory source at each width with (dst, idx) = (17, 18) and (1, 2). That is 2 × 10 + 4 × 11 = **64
+   functions**; each runs twice (two seeds, or two offsets, one of them odd, for a memory source), so **128 rows**, none
+   of them FAULT. The index registers carry random seeds, so every index bit the masks read (and the bits they must
+   ignore) varies.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 48 rows join `FORMS` as `refuses`: each of the 24 (mnemonic, form, source,
+  width) cells the model gains (VPERMQ and VPERMPD by imm8 and by a variable index, VPERMD, VPERMPS; register and memory;
+  EVEX.256 and EVEX.512), once with the vector destination in 16-31 and once in EVEX form at registers 0-15 (`{evex}` where
+  clang would choose VEX). Every one reads `0 executed, 88 refused`. The control is the gate's own (`mov` and `cmpxchg8b`
+  execute, `movnti` refuses), because `FORMS` carries no A6 twin (§1).
+- **P2, the generator.** The textbook reproduces every row, and every EVEX.256 write reads bits 511:256 zero over a
+  non-zero seed. `--refuse-wrong` refuses ten wrong rules, each on a named row:
+  - (a) the EVEX.512 form leaving lanes 3:2 unwritten;
+  - (b) EVEX.256 preserving bits 511:256 (the legacy rule);
+  - (c) the ModRM.rm source in 16-31 aliased onto 0-15;
+  - (d) the index (EVEX.vvvv) in 16-31 aliased onto 0-15 (EVEX.V′ dropped);
+  - (e) a destination in 16-31 aliased onto 0-15;
+  - (f) the imm8 form at EVEX.512 permuting the low 256-bit half only and repeating its result in the high half;
+  - (g) VPERMD/VPERMPS at EVEX.512 masking each index with 7 (VEX.256's rule) instead of 15;
+  - (h) the variable VPERMQ/VPERMPD at EVEX.512 masking each index with 3 instead of 7;
+  - (i) the variable forms taking the index from ModRM.rm and the data from EVEX.vvvv (the roles swapped);
+  - (j) the EVEX.512 memory form reading 32 bytes and reusing them for lanes 3:2.
+- **P3, silicon.** Every row agrees on every AVX-512 part read, on both vendors before the claim (D446).
+- **P4, the model.** The new arithmetic is `vpermvAux` and nothing else; the imm8 forms call `vpermqApply`. Every row is
+  pinned by `decide` in a NEW unit, `Tests/AnchorsEvexPerm.lean`, generated with `--check` and a selftest, plus a theorem
+  that every A6 arm halts at EVEX.128. No existing proof is edited except D490's table theorem. `saltbuild EXIT=0`, 0 tagged
+  errors. **Red backwards:** model mutant (a), lanes 3:2 unwritten, and mutant (g), VPERMD/VPERMPS at index & 7 at
+  EVEX.512, each red exactly the theorems the anchors generator's `--predict` derives from the textbook's own rules
+  before the build.
+- **P5, the census.** The EVEX line rises by **exactly 416** (dav1d 374 · x264 26 · glibc 13 · ffmpeg 3 · every other
+  column 0), from 34,026 to **34,442**. All four file `outscope`, so per column "cannot represent" falls by exactly that
+  column's credit and "Not mapped at all" does not move. The conservation arm holds for the 4 (bare + `(vector operand)`
+  unchanged; the `(vector operand)` drop equals the `evex:` credit). The other keys are equal, the 4's VEX credit
+  included; a top-40 `miss` shift is read and prefix-compared, never stripped. The census red probe stays PASS. The
+  shipped census is stale between P2 and P5 by construction.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
