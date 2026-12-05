@@ -35517,3 +35517,37 @@ the largest family.
   its run and beyond the seal: (h′), the `.mov` guard dropped, reds `d488_ntdq_is_store_only` alone (2 tagged errors,
   both inside it), so that theorem can fail. No run reached the error cap. The clean `X86/Semantics.lean` was restored
   byte-identical after each (sha256/16 `4b716531aa381b35`).
+
+### 7. P5's result, the census credit (12-05 PST, yukon)
+- **P5 HELD, every clause.** The 3 rows join `evexLaneTable` as rows 70-72, in §1's demand order. The census ran before
+  (at e532f3e) and after, over one corpus and one debug tree. The EVEX line rises by the sealed figure in every column:
+  glibc 2,039 → 4,143 (+2,104), x264 1,257 → 1,285 (+28), and every other column by 0, so the line reads 29,430 →
+  **31,562**. `total`, `covered`, `silicon`, `vex` and `bound`, and their maps, are EQUAL in every column, which
+  includes the 3 mnemonics' VEX credit. After D485's strip of the 3's residue keys, everything else is EQUAL, with no
+  top-40 entry displaced this time.
+- **Each credit left the population the seal named.** Per column, the report's "Not mapped at all" figure falls by
+  exactly the vmovups + vmovaps credit (glibc 19,654 → 17,610, −2,044; x264 694 → 690, −4), and its "cannot represent"
+  figure by exactly the vmovntdq credit (glibc 1,667 → 1,607, −60; x264 602 → 578, −24). Every other column's two
+  figures are unchanged. The conservation arm holds for all 3 in all nine columns: bare + `(vector operand)` is
+  unchanged, vmovntdq's `(vector operand)` drop equals its `evex:` credit, and vmovups and vmovaps have no `(vector
+  operand)` key before or after. A planted +1 is seen. Comparer sha256/16 `c3837d7197c3cd77`; runs `61a8983da5e5ee89`
+  (before, byte-identical to D487 §9's after run: set AX's 54 probe forms moved the document's stamp and no figure, as
+  measured, not argued) and `6e3db625c4eff322` (after, byte-identical to the regenerated `docs/DEMAND-CENSUS.md` JSON).
+- **The table theorems (§2.2).** D487's two are restated over `(evexLaneTable.drop 56).take 13`. Two new theorems sit in
+  `Tests/AnchorsEvexMovA.lean`, outside the generated block. `d488_table_is_the_guard` says rows 70-72, and nothing after
+  them, are `.ups`, `.aps` and `.ntdq` as `Op.evex` spells them, all class A. `d488_guard_admits_only_the_table` says
+  every class-A kind has its row there and no class-B kind has a row anywhere in the table. **Red first** on three
+  mutant tables (scratch sha256/16 `1c2acc5d3f0ab1dc`): family A3 cut to 2 rows, a `vmovdqa32` row appended, and a move
+  swapped into row 69. For each one `decide` proves its claim FALSE: 3 errors, and the controls elaborate.
+- **The full build after the last Lean write:** 135 jobs, `saltbuild EXIT=0`, 0 tagged errors in both orders, and no
+  warning on a line this step wrote (`Tests.AnchorsEvexMovA` 41 s, `Tests.AnchorsEvexShift` 143 s, `Tests.Coverage`
+  137 s). `docs/COVERAGE.md` is regenerated: its `EVEX lane:` line names 72.
+- **The census gates.** `--selftest` PASSES (320 arms). It has four new class arms (`vmovups` and `vmovntdq`, one per
+  source table, each in the register-file bucket and at ymm) and two new key arms (`evex:vmovups`, `evex:vmovntdq`).
+  **Red first:** against e532f3e's table the selftest reds the four new register-file arms, reading `unmapped` for
+  vmovups and `outscope` for vmovntdq, the two populations the seal named. `--check` is CLEAN. The red probe catches 58
+  of 58 mutations. No census rule changed.
+- **The same stale-census window as D487's, closed here:** set AX's 54 probe functions moved the forms digest at
+  03f0577, so ci.yml's census step could not pass from 03f0577 until this commit regenerated the census.
+- **`scripts/primitive_census.py`** gains set AX's path. Its parse reads 138 rows, 54 functions and 54 operations. Its
+  silicon join still refuses on row 193's older seven mnemonics, so the path is checked at its parse, as set AW's is.

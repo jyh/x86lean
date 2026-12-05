@@ -640,6 +640,9 @@ SILICON_PATHS = (
     # D487: set AW, class A's family A2, the shifts (`s_<mnemonic>_{x,y,z}_{i,im,x,xm,v,dq,dqm}_*`, at registers 0-31);
     # x86isa refuses every EVEX encoding (D487 P1). Set AT's probe and row format (its rows carry a buffer seed after).
     ("mk_evexs_rows.py", "evexmov_probe.c", "s_", r'^  \{"[^"]+", (s_\w+), s_\w+_at, '),
+    # D488: set AX, class A's family A3, the moves (`m_{aps,ups,ntdq}_{x,y,z}_{r,l,s}_*`, ntdq store only); x86isa refuses
+    # every EVEX encoding (D488 P1). Set AT's generator (imported), probe and row format.
+    ("mk_evexmova_rows.py", "evexmov_probe.c", "m_", r'^  \{"[^"]+", (m_\w+), m_\w+_at, '),
 )
 
 

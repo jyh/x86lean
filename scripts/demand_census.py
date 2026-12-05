@@ -2566,6 +2566,12 @@ def selftest():
                          ("vpsrldq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpsrad", AVX512_NONEW, (False, "outscope")),
                          ("vpsrlw", AVX512_FEAT, (False, "outscope")),  # D487 §9: the 45 masked instances stay out
+                         # ⭐ Z1-6 (D488): family A3, one move per source table (a VEX-table row, a siliconTable row),
+                         # credited in the register-file bucket while its VEX credit stays its own
+                         ("vmovups", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovups", "AVX2/AVX (ymm)", (False, "vex")),
+                         ("vmovntdq", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovntdq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2577,6 +2583,7 @@ def selftest():
     for m, ext, want_r in (("vpaddw", AVX512_REG, "evex:vpaddw"), ("vpaddw", "AVX2/AVX (ymm)", "vpaddw"),
                            ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
                            ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
+                           ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

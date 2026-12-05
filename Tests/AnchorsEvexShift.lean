@@ -31,9 +31,10 @@ there, and `shiftim`/`shiftdqm` their len/8-byte source. Every row is a RUN row 
 admits, each spelled as `Op.evex` spells it, in the corpus's demand order (D487 §1): the eight (operation, width) pairs
 `vshiftEncodable` admits, the three variable shifts (`shiftv` has no guard) and the two byte shifts (`shiftdq`). The
 second conjunct says the table names no pair the guard refuses (VPSRAQ, a byte shift). With the theorem below, a shift
-admitted by one and not the other is a kernel error. -/
+admitted by one and not the other is a kernel error. ⚠️ Over `drop 56` until D488 (Z1-6) appended family A3's
+3 moves as rows 70-72, which `Tests/AnchorsEvexMovA.lean` ties to their own kinds. -/
 theorem d487_table_is_the_guard :
-    (evexLaneTable.drop 56).map Row.mnemonic =
+    ((evexLaneTable.drop 56).take 13).map Row.mnemonic =
       ([.shifti .sra .w32 .l512 (.lo .x0) (.lo .x1) 0, .shifti .srl .w16 .l512 (.lo .x0) (.lo .x1) 0,
         .shifti .sll .w32 .l512 (.lo .x0) (.lo .x1) 0, .shifti .sra .w16 .l512 (.lo .x0) (.lo .x1) 0,
         .shifti .srl .w32 .l512 (.lo .x0) (.lo .x1) 0, .shiftv .sra .l512 (.lo .x0) (.lo .x1) (.lo .x2),
@@ -52,11 +53,11 @@ theorem d487_guard_admits_only_the_table :
     (∀ (op : VShiftOp) (w : VShiftW), vshiftEncodable op w = true →
       ([.shifti op w .l512 (.lo .x0) (.lo .x1) 0, .shiftim op w .l512 (.lo .x0) { base := some .rbx } 0,
         .shiftx op w .l512 (.lo .x0) (.lo .x1) (.lo .x2), .shiftxm op w .l512 (.lo .x0) (.lo .x1) { base := some .rbx }] :
-        List EvexOp).all (fun e => (evexLaneTable.drop 56).any (fun r => r.mnemonic == (Op.evex e).mnemonic)) = true) ∧
-    (∀ op : VShiftOp, (evexLaneTable.drop 56).any
+        List EvexOp).all (fun e => ((evexLaneTable.drop 56).take 13).any (fun r => r.mnemonic == (Op.evex e).mnemonic)) = true) ∧
+    (∀ op : VShiftOp, ((evexLaneTable.drop 56).take 13).any
       (fun r => r.mnemonic == (Op.evex (.shiftv op .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true) ∧
     (∀ left : Bool, ([.shiftdq left .l512 (.lo .x0) (.lo .x1) 0, .shiftdqm left .l512 (.lo .x0) { base := some .rbx } 0] :
-        List EvexOp).all (fun e => (evexLaneTable.drop 56).any (fun r => r.mnemonic == (Op.evex e).mnemonic)) = true) := by
+        List EvexOp).all (fun e => ((evexLaneTable.drop 56).take 13).any (fun r => r.mnemonic == (Op.evex e).mnemonic)) = true) := by
   refine ⟨fun op w h => ?_, fun op => ?_, fun left => ?_⟩
   · cases op <;> cases w <;> first | decide | exact absurd h (by decide)
   · cases op <;> decide

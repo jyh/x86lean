@@ -2693,12 +2693,13 @@ def boundTable : List Row :=
 and registers 0-31 by lane reuse (`EvexOp.bin`/`binm`: each 128-bit lane the VEX.256 row's own `vbinApply`), refereed by
 silicon alone (set AV, `hwprobe/mk_evexa_rows.py`; x86isa refuses every EVEX encoding, D485 P1), then (Z1-5, D487, rows
 57-69) family A2's 13 shifts (the seven `EvexOp` shift arms on `vshiftApply`, `vshiftvApply` and `vshiftdqApply`, set
-AW, `hwprobe/mk_evexs_rows.py`; D487 P1). `Tests/AnchorsEvexA.lean` and `Tests/AnchorsEvexShift.lean` tie each family's
-rows to its guard in both directions. An ATTRIBUTE of
+AW, `hwprobe/mk_evexs_rows.py`; D487 P1), then (Z1-6, D488, rows 70-72) family A3's 3 moves (D483's arms at three more
+`EvexMovKind`s, set AX, `hwprobe/mk_evexmova_rows.py`; D488 P1). `Tests/AnchorsEvexA.lean`, `Tests/AnchorsEvexShift.lean`
+and `Tests/AnchorsEvexMovA.lean` tie each family's rows to its guard in both directions. An ATTRIBUTE of
 mnemonics the model already implements at VEX.256 (a `siliconTable` VEX.256 row or a VEX-table row), so it is NOT part of
 `siliconTable`, whose EVEX token would carve the row out of the silicon set (D485 §3.3). The demand census reads it into
 `evex_lane` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line; `docs/COVERAGE.md`
-publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1). -/
+publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1, D488 §1). -/
 def evexLaneTable : List Row :=
   [ { mnemonic := "vpaddw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDW" }
@@ -2840,6 +2841,14 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSLLVD" }
   , { mnemonic := "vpsrlvd", shapes := "x,x,x · y,y,y · z,z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftvApply`), each element's count its own; register forms only; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSRLVD" }
+  -- ⭐ Z1-6 (D488): class A's family A3, the moves (rows 70-72), in the corpus's demand order (D488 §1): three
+  -- `EvexMovKind`s on D483's `mov`/`load`/`store` arms, refereed by set AX (`hwprobe/mk_evexmova_rows.py`).
+  , { mnemonic := "vmovups", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-6, D488): D483's move arms at an `EvexMovKind` of its own (`.ups`), the len/8 bytes moved, DEST[511:VL] := 0 on a register write; no alignment rule · x86isa refuses every EVEX encoding (D488 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVUPS" }
+  , { mnemonic := "vmovaps", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-6, D488): D483's move arms at an `EvexMovKind` of its own (`.aps`), the len/8 bytes moved, DEST[511:VL] := 0 on a register write; a memory access must be len/8-byte aligned (16, 32, 64), else #GP(0) · x86isa refuses every EVEX encoding (D488 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVAPS" }
+  , { mnemonic := "vmovntdq", shapes := "m,x · m,y · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-6, D488): D483's move arms at an `EvexMovKind` of its own (`.ntdq`), STORE ONLY: the len/8 bytes written, len/8-byte aligned (16, 32, 64), else #GP(0); the non-temporal hint changes no value this model reads back (D488 §2.1) · x86isa refuses every EVEX encoding (D488 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTDQ" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
