@@ -2238,6 +2238,25 @@ def EvexLane1.mnemonic : EvexLane1 → String
 def EvexLane2.mnemonic : EvexLane2 → String
   | .shufp .ps => "vshufps" | .shufp .pd => "vshufpd" | .alignr => "vpalignr" | .clmul => "vpclmulqdq"
 
+/-- ⭐ Z1-9 (D492 §2.1): class A's family A6, the variable-index cross-lane permutes: output element i := the data's element
+(idx.elem[i] mod n), n = len/w (`vpermvAux`). `d` is VPERMD and `ps` VPERMPS (w = 32; VEX.256 rows `vpermdApply`), `q` and
+`pd` the variable VPERMQ and VPERMPD (w = 64), which are EVEX-only. None has an EVEX.128 form (#UD, D492 §2.1). -/
+inductive EvexPermV where
+  | d | ps | q | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Literals (`quadMnemonic`'s reason). -/
+def EvexPermV.mnemonic : EvexPermV → String
+  | .d => "vpermd" | .ps => "vpermps" | .q => "vpermq" | .pd => "vpermpd"
+
+/-- The element width in bits: 32 for VPERMD/VPERMPS, 64 for VPERMQ/VPERMPD (the FP spellings move the same bits). -/
+def EvexPermV.width : EvexPermV → Nat
+  | .d | .ps => 32
+  | .q | .pd => 64
+
+/-- Literals: VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8. -/
+def permiMnemonic (fp : Bool) : String := if fp then "vpermpd" else "vpermq"
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2303,6 +2322,17 @@ inductive EvexOp where
   | lane2 (k : EvexLane2) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z1-8 (D490): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
   | lane2m (k : EvexLane2) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-9 (D492): VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8: the VEX.256 row's `vpermqApply` on each 256-bit
+  half with the one imm8 (an output qword never leaves its half), bits 511:len zeroed. EVEX.128 halts (#UD). -/
+  | permi (fp : Bool) (len : EvexLen) (dst src : ZReg) (sel : BitVec 8)
+  /-- Z1-9 (D492): the same from the len/8 bytes at `ea` (no alignment rule). -/
+  | permim (fp : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (sel : BitVec 8)
+  /-- Z1-9 (D492): the variable-index permutes (`EvexPermV`): element i := `src`'s element (`idx`'s element i mod n),
+  n = len/w (`vpermvAux`), bits 511:len zeroed. `idx` is EVEX.vvvv (with V′), `src` the ModRM.rm operand (the SDM's order).
+  EVEX.128 halts (#UD). -/
+  | permv (k : EvexPermV) (len : EvexLen) (dst idx src : ZReg)
+  /-- Z1-9 (D492): the same with the data the len/8 bytes at `ea` (no alignment rule). -/
+  | permvm (k : EvexPermV) (len : EvexLen) (dst idx : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2330,6 +2360,8 @@ def EvexOp.operands : EvexOp → List Operand
   | .bcastm _ _ _ _ ea => [.mem ea]
   | .lane1 .. | .lane2 .. => []
   | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => [.mem ea]
+  | .permi .. | .permv .. => []
+  | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
@@ -2342,6 +2374,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .bcastm _ _ _ _ ea => ea.lock
   | .lane1 .. | .lane2 .. => false
   | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => ea.lock
+  | .permi .. | .permv .. => false
+  | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
@@ -2360,6 +2394,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .bcastg sz .. => bcastMnemonic false sz
   | .lane1 k .. | .lane1m k .. => k.mnemonic
   | .lane2 k .. | .lane2m k .. => k.mnemonic
+  | .permi fp .. | .permim fp .. => permiMnemonic fp
+  | .permv k .. | .permvm k .. => k.mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

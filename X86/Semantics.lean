@@ -1743,6 +1743,27 @@ def evexLane2Apply : EvexLane2 → Nat → BitVec 128 → BitVec 128 → BitVec 
   | .alignr, _, a, b, imm => valignrApply a b imm
   | .clmul, _, a, b, imm => pclmulApply a b imm
 
+/-- ⭐ Z1-9 (D492 §2.1): VPERMQ/VPERMPD by imm8 at EVEX: the VEX.256 row's own `vpermqApply` on EACH 256-bit half with the
+one imm8 (SDM Vol. 2C VPERMQ, the EVEX imm8 control forms: an output qword never leaves its half). At EVEX.256 the high
+half is computed and the setter discards it. -/
+def evexPermqApply (a : BitVec 512) (sel : BitVec 8) : BitVec 512 :=
+  let p := vpermqApply (zlane a 0) (zlane a 1) sel
+  let q := vpermqApply (zlane a 2) (zlane a 3) sel
+  zlanes fun i => if i == 0 then p.1 else if i == 1 then p.2 else if i == 2 then q.1 else q.2
+
+/-- ⭐ Z1-9 (D492 §2.1) — the variable-index permute's fold, from the top down: output element `i` (of `w` bits) is element
+`idx.elem[i] mod n` of the WHOLE `src` (`vpermdAux`'s shape over 512 bits, with the element width and count as
+parameters). n = len/w: the SDM's EVEX Operation sections read SRC1[2:0] (VPERMD at 256), [3:0] (at 512), [1:0] (the
+variable VPERMQ at 256) and [2:0] (at 512). The ONE new arithmetic of family A6 (D492 P4). -/
+def vpermvAux (w n : Nat) (src idx : BitVec 512) : Nat → BitVec 512
+  | 0 => 0
+  | i + 1 =>
+      (vpermvAux w n src idx i)
+        ||| (((src.extractLsb' (((idx.extractLsb' (i * w) w).toNat % n) * w) w).setWidth 512) <<< (i * w))
+
+/-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
+def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
+
 /-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
 writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
 arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
@@ -1870,6 +1891,23 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
+  -- ⭐ Z1-9 (D492): class A's family A6, the cross-lane permutes. None of the four has an EVEX.128 form (#UD). The imm8 forms
+  -- are `vpermqApply` on each 256-bit half; the variable forms `vpermvAux` over len/w elements, the index from EVEX.vvvv
+  -- (`idx`) and the data from ModRM.rm (`src` or the len/8 bytes at `ea`). The setter zeroes 511:len.
+  | .permi fp len dst src sel =>
+      if len == .l128 then s.halt (.illegalOperands s!"{permiMnemonic fp} has no EVEX.128 form (#UD)") else
+      (s.setZmmEvex len dst (evexPermqApply (s.getZmm src) sel)).setRip nr
+  | .permim fp len dst ea sel =>
+      if len == .l128 then s.halt (.illegalOperands s!"{permiMnemonic fp} has no EVEX.128 form (#UD)") else
+      (s.setZmmEvex len dst (evexPermqApply (s.readEvex len (ea.addr s nr)) sel)).setRip nr
+  | .permv k len dst idx src =>
+      if len == .l128 then s.halt (.illegalOperands s!"{k.mnemonic} has no EVEX.128 form (#UD)") else
+      let n := permvCount k len
+      (s.setZmmEvex len dst (vpermvAux k.width n (s.getZmm src) (s.getZmm idx) n)).setRip nr
+  | .permvm k len dst idx ea =>
+      if len == .l128 then s.halt (.illegalOperands s!"{k.mnemonic} has no EVEX.128 form (#UD)") else
+      let n := permvCount k len
+      (s.setZmmEvex len dst (vpermvAux k.width n (s.readEvex len (ea.addr s nr)) (s.getZmm idx) n)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
