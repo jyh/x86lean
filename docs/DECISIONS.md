@@ -34389,6 +34389,75 @@ success, from 10-30) with every CI `pull_request` run (523):
   conviction, and the 13 OVER units are one. The row is written by `--record --window-landing`. K2 ran against master
   `cdc65a1`; #235 moved no reading input after `34cb6ab`.
 
+## D474 — kernel-delta outgrew GitHub's 6-hour job cap at the stack's landing; it now measures in three shards and judges once
+- **The finding (F2, 2026-12-04, from the landing's own run 47129355822 at `19b1606`).** The `kernel-delta` job ran
+  5 h 26 m (14:40:31 to 20:06:58Z). Its 12 base passes averaged 502 s and its 12 head passes 1,106 s. Once master
+  carries the landing, both sides of every later PR are the large tree, so 24 passes need about 7.4 h. ci.yml sets no
+  `timeout-minutes`, so the ceiling is GitHub's 360 minutes. Every later run would be CANCELLED with no verdict: the
+  gate would go unmeasured without one red. `kernel-delta-redfirst` had already been cancelled at 6 h on that run.
+  ci.yml's own comment still priced n=12 at ~82 min, which was measured on the 09-era tree.
+- **Why sharding changes no verdict.** A pass is one `lean --profile` per module file (`kernel_cost.emit_json`), run in
+  sequence. A unit's base and head readings, its band and its budget all come from that unit's own file. Partition the
+  files across jobs, and each unit is still measured on one VM, in one session, on both trees, in ABBA order, at the
+  same repeats. Only the wall clock is divided.
+- **What changed.**
+  - `kernel_cost.emit_json --shard i/N` profiles only the files of shard i. The plan is `scripts/kernel_delta_shards.txt`:
+    `@shards N` and `<module> <i>` lines. It is a TOTAL function: a module with no line goes to crc32(name) mod N, so a
+    module nobody listed is still measured, and a forgotten line costs balance, never coverage. A plan that cannot be
+    read (no `@shards`, a shard outside 1..N, a module listed twice, a malformed line) refuses. An empty shard refuses.
+  - `kernel_delta.py --shard i/N --out F` measures one shard and judges nothing. `--sharded-verdict DIR` merges the N
+    files and runs the one verdict, then the identity, refusal-by-record and absolute-readings steps the unsharded path
+    runs. The merge REFUSES (rc 2), naming the reason, on a missing or duplicate shard, a module read by two shards,
+    different revs, pass counts, pass numbers or machine classes, or a file that is not a shard's. A missing shard is
+    not a zero. A null pair SKIPs before any file is read, as before. The subject is checked: the shards' base and head
+    must be this job's.
+  - `--shard-plan READINGS --shard N` prints a balanced plan (longest module first, each to the least-loaded shard),
+    weighted by each module's median wall seconds in the readings' head passes.
+  - `--selftest-measure --shard of:X86.Syntax` measures the plan's shard holding X86.Syntax, where the planted
+    constructor's cost lands.
+  - ci.yml: a `kernel-delta-shard` matrix job (shards 1..3) measures and uploads its readings. The `kernel-delta` job
+    `needs` it with `always()`, downloads the readings and gives the verdict, so its name and log are unchanged for
+    every reader (refusal_record, ci_verdict_receipt, selftest_skip). `kernel-delta-redfirst` runs on X86.Syntax's shard.
+- **Red first.** 24 new selftest arms (111 → 135): a control merge in either file order, a merged reading judged EXACTLY
+  as the unsharded one (rc and every unit row), and refusals for a missing shard, a duplicate shard, a module in two
+  shards, different head revs, different machine classes, no files, an unsharded file, four bad plans, an N that is not
+  the plan's and four bad specs; and the conservation arm against the TREE (a control, a module of the tree no
+  shard read, a module the tree lacks, `modules_at` against this tree), which the `kernel-delta` job runs on the
+  merged reading at both revs before its verdict. The plan is total over 201 names, and the three shards partition a 40-file tree.
+  Five mutants, each run against the whole suite, each red its arm: the completeness check removed, the disjointness
+  check removed, the hash fallback off by one (0..N-1), the merge keeping only one shard's modules, and the left-out
+  check removed.
+- **Driven on real trees before any PR** (dispatch 47331877959 on this branch at `a1edbdb`, base master `34cb6ab`;
+  both sides' Lean inputs equal those of the unsharded run 47129355822, `daaaaa1` → `19b1606`):
+  - The three shard jobs, under the all-hash plan, took 1 h 38 m, 2 h 22 m and 2 h 39 m. The `kernel-delta` job merged
+    them and judged in 7 m. The unsharded job had taken 5 h 26 m.
+  - `kernel-delta-redfirst` on X86.Syntax's shard: SUCCESS in 1 h 58 m. On 47129355822 it was cancelled at 6 h.
+  - The merged verdict against the unsharded one, unit by unit: the same 102 units; the same 39 NEW, refused; the same
+    verdict class on 100 of 102. The two that moved sit at their line, and the VM moved them: Tests.AnchorsVex's base
+    read 70.4 ms on the unsharded run's VM and 124.5 ms here, so its relative budget went from 16.4 to 29 ms while its
+    delta stayed about 20 (OVER → ok); Tests.AnchorsVexSilB's band (±63.7 ms) straddled its 116 ms budget (ok →
+    UNMEASURABLE). Absolute ms differ between the runs as row 82's cloud spread predicts (X86.Syntax's head 3,770 → 4,895
+    ms).
+  - Observed, not designed for: the three concurrent shard jobs all reported the host name `runnervm5g69j`, so an Azure
+    runner's host name does not identify its VM. Nothing here keys on it; the merged BOX line prints what was reported.
+  - The dispatch also found a defect of mine: the build job's Encoding gate red on three fixture writes in the shard
+    arms with no `encoding=`. Fixed at `55ea1b6`; every build step after Encoding went unrun on that dispatch and is
+    read by preflight on the fixed head.
+- **The plan**, derived by `--shard-plan` from that dispatch's merged readings (12 head passes, weighted by each
+  module's median wall seconds): 98 lines, every module of the tree; an estimated 344 s per shard per head pass
+  against 1,032 s unsharded. Once master carries the landing, a shard job projects to about 24 × 344 s plus its builds,
+  ~2.7 h.
+- **Limits.**
+  - The shards run on different VMs. A unit's comparison is still within one VM, but the job's load line now joins N
+    boxes. The merged BOX line names shard 1's box and lists the others.
+  - The identical-trees control of `kernel-delta-redfirst` now covers one shard's modules.
+  - The plan's balance is a forecast from one reading. A module added later goes to its hash shard until a line
+    places it.
+  - A NEW unit's refusal names shard 1's host even when another shard read it. The pool line is per class, so the
+    registration it asks for is unaffected.
+- **This step is a method-only change** (kernel_cost.py, kernel_delta.py; ci.yml and the plan file are exempt paths),
+  so its own kernel-delta run is an IDENTITY (row 85): measured, sharded, and passed by construction.
+
 ## D475 — The landing's drift-ledger row: `kernel_drift --record` gains a declared WINDOW mode, because the mode F1 (A) named refuses a k-decision step
 
 - **The finding.** D473's F1 (A) said K2's readings become the landing's drift-ledger row by `kernel_drift --record`.
@@ -34438,3 +34507,85 @@ success, from 10-30) with every CI `pull_request` run (523):
   - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
 - K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
   39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
+
+## D476 — Preflight judges `kernel_drift --selftest` on the synthetic merge when the branch head reds it (F3, found at D475's landing)
+
+- **The finding.** At the landing's head `c45490f`, preflight read `⛔ FAIL kernel_drift --selftest`. Two B3 arms are red:
+  - the ledger partition, 98 rows = 94 used + 3 merged in + 1 unexplained (`cdc65a1`);
+  - the merged-in plant's control, "the plant's base `cdc65a1` is no row of the real ledger".
+  On the synthetic merge with origin/master, the same selftest is CLEAN: 98 rows, each used exactly once, 0 unexplained.
+  CI's pull_request run checks out that merge (actions/checkout's default ref), so CI is green and preflight was not.
+- **The cause.** The landing is MERGE-SHAPED: it merged master in, so master's tip `cdc65a1` is a second parent, off the
+  branch head's first-parent chain. The landing's own row is keyed on `cdc65a1` because it prices the step master takes
+  at this branch's merge. At the head, D442 reads it UNEXPLAINED: no walk of master uses it yet. The plant (the newest
+  off-chain second parent) is that same `cdc65a1`. Every merge-shaped landing that carries its row meets this.
+- **The repair, D264's shape for the selftest.** `scripts/kernel_drift_selftest_gate.sh`, which preflight calls:
+  - HEAD first;
+  - on a red, and only on a branch, the same command on the synthetic merge with origin/master, in a temporary
+    worktree removed after the run;
+  - a CLEAN merge is ok, and the head's red arms are PRINTED beside it;
+  - a red on the merge too is a FAIL naming both sets;
+  - a red on master's own history, a conflicting merge, or an unresolvable origin/master is a FAIL.
+- **Not changed:** the selftest and D439/D442's partition. A `workflow_dispatch` run of a merge-shaped branch still reds
+  those arms; the gate prints that limit with its ok. Teaching the partition a PENDING class (a row keyed on master's
+  tip whose head is in HEAD's history) would fix that run too; it is a larger change to rules kent has read, and is not
+  taken here.
+
+## D477 — GitHub's 360-minute cap ends a long job as a FAILURE that names its step, never as a CANCEL: step-level timeouts on the six capped jobs, gated (the helm's order at #236's merge)
+
+- **The finding.** On #236's run 47428536749, `kernel-delta` and `kernel-delta-redfirst` ended CANCELLED at GitHub's
+  360-minute cap and read nothing. ci.yml set no `timeout-minutes`, so the ceiling was the default, and a conclusion
+  reader sees `cancelled`, the word for a superseded run. The merge went ahead on two other readings (the helm's arm A).
+  The helm's order at the relight: `timeout-minutes` on those jobs, "so a cap is a named red and never a silent cancel".
+- **Driven before building on it** (probe run 47480383319, a throwaway branch deleted once it read; four jobs, one
+  `sleep 150` each):
+  - a control job: success;
+  - job-level `timeout-minutes: 1`: the job ends **CANCELLED**, annotation "The job has exceeded the maximum execution
+    time of 1m0s". That is the shape of the default cap, so the job-level key would not have met the order;
+  - step-level `timeout-minutes: 1`: the step and the job end **FAILURE**, annotation "The action '<step name>' has
+    timed out after 1 minutes", and an `if: always()` step after it still runs;
+  - a shell `timeout 60`: FAILURE, rc 124, with the `::error::` the step prints.
+- **What changed.**
+  - ci.yml: every step of six jobs carries a STEP-level `timeout-minutes` (31 steps), and no job sets a job-level one.
+    Per job the steps sum to 350 = the 360 cap minus 10 for "Set up job", the actions' post steps and "Complete job",
+    which no key bounds. checkout, upload and download get 10; lean-action 30 (its longest reading is 14.6 min, in
+    kernel-cost-selftest, which builds there); each other short step 10 (kernel-delta's eleven selftest steps read at
+    most 3.5 min); the measuring step gets what remains. Inserted by script at the YAML nodes' positions, with a
+    conservation check: the new file parses to the old one plus exactly those 31 keys.
+  - The six jobs and their measuring steps (longest reading over runs 47331877959, 47428536749, 47129355822):
+
+    | job | measuring step's budget | longest reading |
+    |---|---|---|
+    | kernel-delta-shard | 300 | 158.9 (shard 3) |
+    | kernel-delta | 190 | 354.1 unsharded; the sharded verdict job took 7 min |
+    | kernel-delta-redfirst | 310 | 359.8 unsharded (cancelled); 117.6 on its shard |
+    | ku-delta | 310 | 101.9 |
+    | ku-delta-redfirst | 310 | 268.7 |
+    | kernel-cost-selftest | 310 | 164.7 |
+
+  - `scripts/check_ci_shards.py`, check 11: for each job in CAPPED_JOBS, every step has a positive integer
+    `timeout-minutes`, the sum is at most 350, and there is no job-level one. A job the list names and ci.yml lacks is
+    a finding, so a rename cannot read CLEAN over nothing. The CLEAN line declares the jobs it does not bound: build,
+    selftest-gate, selftest, harness-pin-v4270 (their longest walls over the same three runs: 31.4, 0.3, 37.4 and
+    1.6 min).
+  - The docstring said the gate checks EIGHT things; it checked ten. It now lists eleven. The ci.yml comment that said
+    "No `timeout-minutes` is set on any job here" is corrected in place.
+- **Red first.** check 11 on the unbounded ci.yml: rc 1 with 31 findings, every step of the six jobs; the selftest rc 1
+  on exactly its two controls (the real file, and the boundary at a sum of 350). After the edit: rc 0, and the selftest
+  41/41 (27 before: 14 new arms, and the PyYAML-refusal arm now drives check 11 too). The new arms: a control; the
+  measuring step unbounded, once per job; a job-level timeout; a sum of 351; the boundary 350 passing; an expression;
+  YAML `true`; a zero; a capped job renamed away. Each plant is derived from the real file.
+- **Mutants**, each against the whole selftest, the control first (rc 0, 0 reds): the job-level test removed, the sum
+  test removed, `isinstance` for `type` (YAML `true` would pass), a missing job read as clean, and a zero allowed. Each
+  reds exactly its own arm (rc 1, 1 red).
+- **Limits.**
+  - The budgets name the cap; they are not a performance budget. A step that slows inside its budget is not flagged.
+  - ku-delta-redfirst reads 268.7 min against its 310. If it grows past that it fails by name, which is the purpose;
+    then it wants D474's sharding.
+  - A shard that times out leaves no readings file, and the verdict job refuses the missing shard by name (D474); the
+    shard's own annotation names its step.
+  - A sibling not changed here: `artifact-image.yml` sets a JOB-level `timeout-minutes: 350` on its two jobs, which the
+    probe shows ends CANCELLED. It is the CAV artifact's hand-dispatched measurement on its own branch, read by its
+    dispatcher; the same step-level form applies if it ever runs unattended.
+- **This step is a method-only change** (`.github/`, a gate under `scripts/` that is no PROFILER_PATH, `docs/`), so its
+  kernel-delta run is an IDENTITY (row 85).

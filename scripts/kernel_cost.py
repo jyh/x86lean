@@ -86,7 +86,7 @@ RUNNER_POOL = "runner-pool"
 #     7c88e35b6: Azure job 142331130591 on runnervm3lb7s read it as HEAD, and AWS job 142399553848 on ip-10-0-135-96 as
 #       BASE. n = 41, median 1.360, range 1.256-1.509. AWS was SLOWER on this draw, so the ratio's direction belongs to
 #       the draw, not to the cloud (row 83, read 2026-12-01).
-#   THE PRICE, BOTH WAYS, over the span 0.653-1.509: a 3x line read on AZURE is 3/1.509-3/0.653 = 1.99-4.60x of an AWS
+#   THE PRICE, BOTH WAYS, over the span 0.653-1.509: a 3x line read on AZURE is 3/1.509-3/0.653 = 1.99-4.59x of an AWS
 #   reading, and a 3x line read on AWS is 3 x 0.653-3 x 1.509 = 1.96-4.53x of an Azure one. So a line read on either
 #   cloud can hide a regression beyond the 3x when the other cloud is drawn: up to 53 % (1/0.653 - 1) for an Azure-read
 #   line, up to 51 % (1.509 - 1) for an AWS-read one. That is the QUIET direction. It is present at EVERY ratio on the far
@@ -96,7 +96,7 @@ RUNNER_POOL = "runner-pool"
 #   line, measured on Azure); neither is near the measured span (paper's NIT on #207, the earlier sentence was wrong).
 #   ⇒ No "register from Azure only" rule: the refusal prints the host it read on, and the registrant copies that host
 #   into the line's comment, so the source of every pool line is on record.
-#   WHAT WOULD SHOW THE CLASS WRONG: a same-head Azure/AWS job pair with any unit's ratio outside 1/3-3 (the headroom).
+#   WHAT WOULD SHOW THE CLASS WRONG: a same-tree Azure/AWS job pair with any unit's ratio outside 1/3-3 (the headroom).
 #   A unit outside 0.653-1.509 widens this comment's range, nothing more; every kernel-delta job prints its host.
 _EC2_HOST = re.compile(r"ip-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}")  # [0-9], not \d: \d is Unicode-aware (paper's LOW on #207)
 
@@ -781,6 +781,71 @@ def modules():
          + sorted(glob.glob("Tests/*.lean")) + ["Tests.lean"]
     return [f for f in fs if os.path.exists(f)]
 
+
+# ⭐ D474 (F2): THE SHARD PLAN. kernel-delta's runner job ran 5 h 26 m at the stack's landing (run 47129355822:
+# 12 base passes at a 502 s mean, 12 head passes at 1,106 s), and once master carries that tree both sides are
+# ~1,106 s, so 24 passes need ~7.4 h against GitHub's 360-min job cap: every later run would be CANCELLED, a gate
+# disabled without one red. A pass is one `lean --profile` per module FILE (emit_json below), so a partition of the
+# files across jobs leaves every unit's readings, band and verdict unchanged; only the wall clock is divided.
+# ⛔ THE PARTITION IS A TOTAL FUNCTION, SO NO MODULE CAN FALL OUT OF EVERY SHARD: an explicit `<module> <i>` line
+# in kernel_delta_shards.txt if there is one, else crc32(name) mod N. A module nobody listed is still MEASURED (in
+# its hash shard); a forgotten line can only cost balance, never coverage. The explicit lines exist for balance.
+SHARD_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernel_delta_shards.txt")
+
+
+def parse_shard(spec):
+    """`i/N` -> (i, N), 1 <= i <= N. Anything else raises ValueError naming the spec."""
+    m = re.fullmatch(r"([0-9]+)/([0-9]+)", spec or "")
+    if not m or not (1 <= int(m.group(1)) <= int(m.group(2))):
+        raise ValueError(f"--shard takes i/N with 1 <= i <= N, not {spec!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def read_shard_plan(path=SHARD_FILE):
+    """(N, {module: shard}). Refuses (ValueError) a file with no `@shards N`, a shard outside 1..N, a module
+    listed twice, or a line of any other shape: a plan that cannot be read is not a plan with defaults."""
+    n, explicit = None, {}
+    with open(path, encoding="utf-8") as fh:
+        for k, line in enumerate(fh, 1):
+            s = line.split("#", 1)[0].strip()
+            if not s:
+                continue
+            m = re.fullmatch(r"@shards ([0-9]+)", s)
+            if m:
+                if n is not None:
+                    raise ValueError(f"{path}:{k}: a second @shards line")
+                n = int(m.group(1))
+                continue
+            m = re.fullmatch(r"([A-Za-z0-9_.]+) ([0-9]+)", s)
+            if not m:
+                raise ValueError(f"{path}:{k}: not `<module> <shard>` or `@shards N`: {s!r}")
+            if m.group(1) in explicit:
+                raise ValueError(f"{path}:{k}: {m.group(1)} listed twice")
+            explicit[m.group(1)] = int(m.group(2))
+    if not n or n < 1:
+        raise ValueError(f"{path}: no `@shards N` line (N >= 1)")
+    bad = sorted(mod for mod, i in explicit.items() if not 1 <= i <= n)
+    if bad:
+        raise ValueError(f"{path}: shard outside 1..{n} for {bad}")
+    return n, explicit
+
+
+def shard_of(mod, n, explicit):
+    """The one shard a module is measured in: its explicit line, else crc32(name) mod N + 1."""
+    import zlib
+    if mod in explicit:
+        return explicit[mod]
+    return zlib.crc32(mod.encode("utf-8")) % n + 1
+
+
+def shard_files(files, spec, path=SHARD_FILE):
+    """The files of `files` in shard `spec`. Refuses (ValueError) an N that is not the plan's own."""
+    i, n = parse_shard(spec)
+    plan_n, explicit = read_shard_plan(path)
+    if n != plan_n:
+        raise ValueError(f"--shard {spec}: the plan in {os.path.basename(path)} has @shards {plan_n}, not {n}")
+    return [f for f in files if shard_of(mod_name(f), n, explicit) == i]
+
 def mod_name(f):
     """`X86/Basic.lean` -> `X86.Basic`. A LOGICAL name, not a path.
 
@@ -1183,10 +1248,26 @@ def coverage_growth_denominator():
 # the caller has to decide what it means; a skip here would decide it silently
 # in the direction of "no difference".
 def emit_json():
-    want = []
+    want, shard = [], None
     for i, a in enumerate(sys.argv):
         if a == "--decl-modules" and i + 1 < len(sys.argv):
             want = [x for x in sys.argv[i + 1].split(",") if x]
+        if a == "--shard" and i + 1 < len(sys.argv):
+            shard = sys.argv[i + 1]
+    files = modules()
+    if shard is not None:
+        # D474: the plan is read from THIS script's tree (the current one), so both sides of a delta share it.
+        try:
+            files = shard_files(files, shard)
+        except ValueError as e:
+            sys.stderr.write(f"⛔ {e}\n")
+            return 2
+        if not files:
+            sys.stderr.write(f"⛔ --shard {shard}: no module of {os.getcwd()} is in this shard. An empty pass is "
+                             f"not a reading of nothing; it is a plan that cannot cover this tree.\n")
+            return 2
+        names = {mod_name(f) for f in files}
+        want = [m for m in want if m in names]
     b = lean_route.run("build", ["X86", "Tests", "X86Native"])
     if b.returncode != 0:
         sys.stderr.write(f"⛔ {os.getcwd()}: `lake build` failed, so every reading "
@@ -1200,7 +1281,7 @@ def emit_json():
     # cannot say which minute the number belongs to; two bound it.
     cond_before = conditions()
     mods, cpu, decls, missing, unread = {}, {}, {}, [], []
-    for f in modules():
+    for f in files:
         r = profile_module(f)
         if r["ms"] is None:                 # row 61: omitted and NAMED, never written as 0.0
             unread.append(mod_name(f))
@@ -1243,7 +1324,9 @@ def emit_json():
                       # ⭐ desk MB, additive: the route is a CONDITION — the wrapper caps
                       # LEAN_NUM_THREADS at 4, so readings on either side of 2026-09-14
                       # are different conditions and this field says which.
-                      "lean_route": lean_route.route()[0]}))
+                      "lean_route": lean_route.route()[0],
+                      # D474, additive: which shard of the plan this pass read (None = every module).
+                      "shard": shard}))
     return 0
 
 
