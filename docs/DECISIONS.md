@@ -34548,3 +34548,36 @@ the semantics second. A model and an oracle that both leave bits 511:256 alone a
 - **The format gate** (`check_xmm_format.py`) holds the `zmmhiN=` fields across the boundary: red first on the Lean half
   before it existed, then agrees; selftest +8 arms (the name, the width, each side's call, the seed's shape and its
   order).
+
+## D482 — Row 176, Z1-1: the census's AVX-512 bucket split by what an instruction needs, so Z1's forms can be credited without crediting their masked spellings; PREDICTIONS SEALED before any census change
+
+**Why.** `demand_census._decide` rules on a (mnemonic, bucket) PAIR: it never sees an operand. Today every EVEX
+instruction lands in one bucket, `AVX-512 (zmm/k)`, so a masked `vmovdqa32 … {%k1}` and an unmasked one are the same
+cell. Crediting Z1's forms by mnemonic in that bucket would credit their masked spellings too, which are wave Z2's. The
+split has to happen where the operands are visible, in `isa_bucket`, as D450 §3's scan did it (the instrument the
+splits below come from).
+
+### 1. The design
+- `isa_bucket` returns one of THREE buckets for an AVX-512 instruction, each name beginning `AVX-512 (`, so a consumer
+  that tests the prefix keeps working:
+  - `AVX-512 (register file)`: a `%zmm` operand or a register 16-31, and no `%k`, `{1toN}` or `{…sae}`;
+  - `AVX-512 (EVEX, no new state)`: EVEX at xmm/ymm 0-15 with none of those features;
+  - `AVX-512 (opmask, broadcast or rounding)`: everything else.
+- `EXT_SCOPE` rules all three `False`, exactly as the one bucket today, so Z1-1 by itself credits NOTHING.
+- The credit hook comes with Z1-2's first form, by D345's pattern: a `siliconTable` row whose note declares `EVEX.512`
+  is credited in `AVX-512 (register file)` only. Its masked spellings stay in the opmask bucket, refused.
+- Every exact-name consumer of `AVX-512 (zmm/k)` is found by a census and moved in the same act. The census at
+  `44b26fe` already names `scripts/p2_oracle_support.py:70` and the fixtures in `demand_census.py`'s and `p2_roster.py`'s
+  selftests.
+
+### 2. Predictions (from D450 §3's scan, re-run at `5cac2c3` in D481)
+- **P1, the partition.** The nine userland columns' 47,399 split as **40,889** register file + **137** EVEX with no new
+  state + **6,373** opmask, broadcast or rounding (4,826 + 868 + 679). The sum is exact, by construction.
+- **P2, nothing else moves.** Every column's covered, in-scope and out-of-scope totals are unchanged, byte for byte
+  outside the AVX-512 keys. The conservation arm (covered + buckets = column total) holds. The re-rank's 64,642 is
+  unchanged.
+- **P3, the head.** `vmovdqa32`'s 6,231 split as 6,160 register file + 71 elsewhere; `vpdpwssd`'s 1,589 as 1,147
+  register file + 442 elsewhere (D450 §9's class-C head), at dav1d's column and pooled.
+- **P4, red first.** A selftest arm classifies `vmovdqa32 %zmm1, %zmm0 {%k1}` into the opmask bucket and
+  `vpaddd %zmm2, %zmm1, %zmm0` into the register file. Under the old one-bucket rule, both read `AVX-512 (zmm/k)` and the
+  arm reds.
