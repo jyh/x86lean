@@ -1736,8 +1736,12 @@ that is not a multiple of 16, 32 or 64 bytes halts with #GP(0), checked before a
 AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepVex`'s reason. -/
 @[simp] def stepEvex (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   match e with
-  | .mov _ len dst src => (s.setZmmEvex len dst (s.getZmm src)).setRip nr
+  | .mov k len dst src =>
+      -- Z1-6 (D488): MOVNTDQ has no register form.
+      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} is a store only (D488 §2.1)") else
+      (s.setZmmEvex len dst (s.getZmm src)).setRip nr
   | .load k len dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} is a store only (D488 §2.1)") else
       let a := ea.addr s nr
       if k.aligned && !alignedEvex len a then
         s.halt (.byDesign "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))")

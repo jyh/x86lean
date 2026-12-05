@@ -32,12 +32,13 @@ TY = ("BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × Bit
       "BitVec 512 × Bool")
 ZREG = {1: ".lo .x1", 2: ".lo .x2", 3: ".lo .x3", 17: ".hi .x1", 18: ".hi .x2", 19: ".hi .x3"}
 LEN = {128: ".l128", 256: ".l256", 512: ".l512"}
-KIND = {"dqa32": ".dqa32", "dqa64": ".dqa64", "dqu32": ".dqu32", "dqu64": ".dqu64"}
+KIND = {"dqa32": ".dqa32", "dqa64": ".dqa64", "dqu32": ".dqu32", "dqu64": ".dqu64",
+        "aps": ".aps", "ups": ".ups", "ntdq": ".ntdq"}   # Z1-6 (D488): set AX's kinds, through `mk_evexmova_anchors.py`
 
 
-def instr(op):
+def instr(op, bytes_=None):
     fn, kind, ln, shape, d, s, _a = op
-    n = len(M.BYTES[fn]) // 2
+    n = len((M.BYTES if bytes_ is None else bytes_)[fn]) // 2
     k, l = KIND[kind], LEN[ln]
     if shape == "r":
         e = ".mov %s %s (%s) (%s)" % (k, l, ZREG[d], ZREG[s])
@@ -52,20 +53,23 @@ def hx(b):
     return "0x%0128x" % int.from_bytes(bytes(b) + bytes(64 - len(b)), "little")
 
 
-def block():
-    M.build()
-    rs = list(M.ROWS)
-    lines = [BEGIN]
+def block(G=None, begin=BEGIN, end=END, tag="d483", who="mk_evexmov_anchors"):
+    """Set AT's block by default. ⭐ Z1-6 (D488): set AX passes its generator `G` (its OPS, ROWS, BYTES and `build`), its
+    markers and its theorem prefix; the frame, the buffer and the row tuple are set AT's (`M`)."""
+    G = M if G is None else G
+    G.build()
+    rs = list(G.ROWS)
+    lines = [begin]
     used = 0
-    for op in M.OPS:
+    for op in G.OPS:
         fn, kind, ln, shape, d, _s, a = op
-        ins, n = instr(op)
+        ins, n = instr(op, G.BYTES)
         rows = [r for r in rs if r[1][0] == fn]
         if not rows:
-            raise SystemExit("mk_evexmov_anchors: %s has no rows" % fn)
+            raise SystemExit("%s: %s has no rows" % (who, fn))
         used += len(rows)
         dst = "(some (%s))" % ZREG[d] if shape != "s" else "none"
-        lines += ["", "set_option maxRecDepth 8000 in", "theorem d483_%s_pins :" % fn[2:],
+        lines += ["", "set_option maxRecDepth 8000 in", "theorem %s_%s_pins :" % (tag, fn[2:]),
                   "  ([  -- all %d of hwprobe's %s rows · %s · x86isa refuses it" % (len(rows), fn, a)]
         for i, (nm, _op, off, seeds, f, want) in enumerate(rows):
             sep = "," if i + 1 < len(rows) else ""
@@ -85,23 +89,23 @@ def block():
                   "      let s := emPre z1 z2 z3 z17 z18 z19 f off %s mi" % LEN[ln],
                   "      emAgrees (step %s s) s %d %s %s off w flt) = true := by decide" % (ins, n, LEN[ln], dst)]
     if used != len(rs):
-        raise SystemExit("mk_evexmov_anchors: %d of mk_evexmov_rows.py's rows are not pinned" % (len(rs) - used))
-    lines += ["", END]
+        raise SystemExit("%s: %d of the generator's rows are not pinned" % (who, len(rs) - used))
+    lines += ["", end]
     return lines
 
 
-def extract(text):
+def extract(text, begin=BEGIN, end=END):
     ls = text.split("\n")
-    if BEGIN not in ls or END not in ls:
+    if begin not in ls or end not in ls:
         return None
-    i, j = ls.index(BEGIN), ls.index(END)
+    i, j = ls.index(begin), ls.index(end)
     return ls[i:j + 1] if i < j else None
 
 
-def compare(text, want):
-    got = extract(text)
+def compare(text, want, begin=BEGIN, end=END, where="Tests/AnchorsEvexMov.lean", d="D483"):
+    got = extract(text, begin, end)
     if got is None:
-        return ["the generated block's markers (D483) are missing from Tests/AnchorsEvexMov.lean"]
+        return ["the generated block's markers (%s) are missing from %s" % (d, where)]
     if got == want:
         return []
     bad = [k for k in range(max(len(got), len(want))) if k >= len(got) or k >= len(want) or got[k] != want[k]]

@@ -2140,21 +2140,38 @@ inductive EvexLen where
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-2 (D483): the four EVEX integer moves. The element size is read only by the mnemonic: it matters only under a
-mask (wave Z2), so unmasked `vmovdqa32` and `vmovdqa64` are one function (`vexins128`'s reason). -/
+mask (wave Z2), so unmasked `vmovdqa32` and `vmovdqa64` are one function (`vexins128`'s reason).
+⭐ Z1-6 (D488): class A's family A3, the moves with VEX.256 rows (`vmovaps`, `vmovups`, `vmovntdq`), are three more
+kinds of the same three arms: unmasked, a move does not read its element type either. `ntdq` is a STORE ONLY. -/
 inductive EvexMovKind where
   | dqa32 | dqa64 | dqu32 | dqu64
+  | aps | ups | ntdq
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- The aligned kinds: a memory access at an address that is not a multiple of the length in bytes is #GP(0). -/
+/-- The aligned kinds: a memory access at an address that is not a multiple of the length in bytes is #GP(0) (SDM Vol.
+2B MOVDQA32, MOVAPS and MOVNTDQ, each at its EVEX.128/256/512 boundary of 16, 32 or 64 bytes). -/
 def EvexMovKind.aligned : EvexMovKind → Bool
-  | .dqa32 | .dqa64 => true
-  | .dqu32 | .dqu64 => false
+  | .dqa32 | .dqa64 | .aps | .ntdq => true
+  | .dqu32 | .dqu64 | .ups => false
+
+/-- Z1-6 (D488): the kinds with no register or load form (MOVNTDQ is `m, x` only). `stepEvex` HALTS `.mov` and `.load`
+at one, as `VMovKind.storeOnly` does at VEX (D421). -/
+def EvexMovKind.storeOnly : EvexMovKind → Bool
+  | .ntdq => true
+  | _ => false
 
 def EvexMovKind.mnemonic : EvexMovKind → String
   | .dqa32 => "vmovdqa32" | .dqa64 => "vmovdqa64" | .dqu32 => "vmovdqu32" | .dqu64 => "vmovdqu64"
+  | .aps => "vmovaps" | .ups => "vmovups" | .ntdq => "vmovntdq"
 
 /-- Every `EvexMovKind`, so a consumer enumerates the type rather than a literal list. -/
-def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64]
+def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64, .aps, .ups, .ntdq]
+
+/-- Z1-6 (D488): class A's move kinds (credited through `evexLaneTable`), as against class B's four (EVEX `siliconTable`
+rows). A kind in both places would be two credits for one instance; `Tests/AnchorsEvexMovA.lean` pins the split. -/
+def EvexMovKind.classA : EvexMovKind → Bool
+  | .aps | .ups | .ntdq => true
+  | _ => false
 
 /-- Z1-3 (D484): the eight EVEX logic spellings. The element size is read only by the mnemonic (unmasked, `vpxord` and
 `vpxorq` are one function); each is its VEX kind's 128-bit function on every lane (`vbin`). -/
