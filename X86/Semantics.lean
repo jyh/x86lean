@@ -1825,6 +1825,19 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .shiftdqm left len dst ea imm =>
       let a := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
+  -- ⭐ Z1-7 (D489): class A's family A4, the broadcasts. Every lane is the VEX row's own `bcast sz` of the source's low
+  -- element (an xmm register 0-31, the `sz` bytes at `ea`, or, EVEX-only, a GPR's low bits); the setter zeroes 511:len.
+  | .bcast fp sz len dst src =>
+      if !(bcastEncodable fp sz len) then s.halt (.illegalOperands "no such EVEX broadcast (D489 §2.2)") else
+      let b := bcast sz ((s.getZmm src).setWidth 64)
+      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+  | .bcastm fp sz len dst ea =>
+      if !(bcastEncodable fp sz len) then s.halt (.illegalOperands "no such EVEX broadcast (D489 §2.2)") else
+      let b := bcast sz (s.readMem sz (ea.addr s nr))
+      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+  | .bcastg sz len dst src =>
+      let b := bcast sz (s.getReg (if sz == .q then .q else .d) src)
+      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

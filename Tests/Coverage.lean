@@ -1465,7 +1465,7 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z1-2 (D483): nested under `Op.evex`, matched one level down for the same reason. A store writes memory; a
     -- register move and a load write a vector register only.
     | .evex e => (match e with
-      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. => false
+      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
       -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.
       | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. | .shiftdq .. | .shiftdqm .. => false
       | .store .. | .ext32x4m .. => true)

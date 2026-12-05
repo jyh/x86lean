@@ -2247,13 +2247,40 @@ inductive EvexOp where
   | shiftdq (left : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
   /-- Z1-5 (D487): the same from the len/8 bytes at `ea` (EVEX-only). -/
   | shiftdqm (left : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-7 (D489): VPBROADCASTB/W/D/Q and VBROADCASTSS/SD from an xmm register 0-31: every `sz` element := `src`'s low
+  element (`bcast sz`, the VEX row's own lane) on all len/128 lanes, bits 511:len zeroed; `bcastEncodable` false halts.
+  `fp` is read only by the mnemonic (D430's reason). -/
+  | bcast (fp : Bool) (sz : Size) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-7 (D489): the same from the `sz` bytes at `ea` (no alignment rule). -/
+  | bcastm (fp : Bool) (sz : Size) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-7 (D489): VPBROADCASTB/W/D/Q from a GPR (EVEX-only, EVEX.66.0F38 7A/7B/7C): the low `sz` bits of `src`, read as
+  r32 for b, w and d and as r64 for q (EVEX.W1). No FP spelling exists. -/
+  | bcastg (sz : Size) (len : EvexLen) (dst : ZReg) (src : GPR)
   deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
+(VBROADCASTSD), and VBROADCASTSD has no EVEX.128 form (#UD), as at VEX. -/
+def bcastEncodable (fp : Bool) (sz : Size) (len : EvexLen) : Bool :=
+  match fp, sz, len with
+  | true, .q, .l128 => false
+  | true, .d, _ => true
+  | true, .q, _ => true
+  | true, _, _ => false
+  | false, _, _ => true
+
+/-- Z1-7 (D489): the broadcasts' spelling, shared by the three arms. -/
+def bcastMnemonic (fp : Bool) (sz : Size) : String :=
+  match fp, sz with
+  | true, .d => "vbroadcastss" | true, .q => "vbroadcastsd"
+  | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
 
 /-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
 def EvexOp.operands : EvexOp → List Operand
   | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => []
   | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => []
   | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => [.mem ea]
+  | .bcast .. | .bcastg .. => []
+  | .bcastm _ _ _ _ ea => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
@@ -2262,6 +2289,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => false
   | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => false
   | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => ea.lock
+  | .bcast .. | .bcastg .. => false
+  | .bcastm _ _ _ _ ea => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
@@ -2276,6 +2305,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .shifti op w .. | .shiftim op w .. | .shiftx op w .. | .shiftxm op w .. => "v" ++ op.mnemonic w
   | .shiftv op .. => match op with | .sll => "vpsllvd" | .srl => "vpsrlvd" | .sra => "vpsravd"
   | .shiftdq left .. | .shiftdqm left .. => if left then "vpslldq" else "vpsrldq"
+  | .bcast fp sz .. | .bcastm fp sz .. => bcastMnemonic fp sz
+  | .bcastg sz .. => bcastMnemonic false sz
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
