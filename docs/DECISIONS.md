@@ -36572,3 +36572,109 @@ the largest family.
   oracle-availability gate is CLEAN (P1's 588 rows refuse at 88 of 88 again, beside D493's 144, D492's 48 and D490's
   156), and the driver's CR4 gate passes. 371 s. Every D494 prediction is now measured except P7 (the K), whose sealed
   range §6 already reads as in doubt: row 196, Z1-10, is complete but its K.
+
+## D495 — Row 197: class C (5,727 over 69, the register-file mnemonics with no VEX.256 row) cut into eleven families and PRICED BY CELL, read-only. It is wave Z3 of D450 §9, and commissioning it is the Captain's word (council 12-03 item 5: anything beyond Z1 is priced when Z1 closes)
+
+**Why now.** Z1's line is whole: A + B = 35,162 (D494 §7). Class C is what the register-file bucket leaves. This entry
+prices it the way D494 §1 priced A8: by cell, against what the model already computes. Nothing here changes the model,
+the census or a probe. The scans are on the seat's shelf, off this repo.
+
+### 1. The demand by family (measured 12-05 PST on yukon, the census's own pipeline)
+- **The instrument:** D485 §1's scan, keyed on `isa_bucket`'s own `AVX512_REG` return over the nine userland columns.
+  Class C is a register-file mnemonic in neither `vex_of` nor `silicon256_of`, with class B's 15 removed by name. Each
+  instruction is keyed by (mnemonic, operand-kind signature, column). **Controls, both exact:** A 24,702 over 126 and
+  C 5,727 over 69, in 122 (mnemonic, shape) cells. A + B + C = 40,889, D450 §3's register-file class. No C instruction
+  carries an opmask, a broadcast or embedded rounding. That holds by the bucket's own definition (D482).
+- **The families.** Each mnemonic is in exactly one family. The partition is checked and sums to 5,727.
+
+| family | n | mn | by column | what the model must add (§2) |
+|---|---:|---:|---|---|
+| C2 full-width variable permutes, one and two tables | 1,541 | 14 | dav1d 1,401 · glibc 64 · x264 41 · ffmpeg 35 | vpermb/vpermw: new instances of `vpermvAux` (878); vpermi2*/vpermt2*: two tables, new (663) |
+| C1 VNNI dot products | 1,505 | 2 | dav1d 1,473 · ffmpeg 32 | vpdpwssd: a composition of two rows (1,147); vpdpbusd: new (358) |
+| C3 128- and 256-bit block moves | 1,484 | 13 | dav1d 1,337 · x264 70 · glibc 66 · coreutils 8 · ffmpeg 2 · vpx 1 | class B's arms re-spelled (22); on a 256-bit half (841); vshufi32x4/vshuff32x4, new (621) |
+| C4 EVEX.128 scalar and half moves, inserts, extracts | 579 | 7 | dav1d 478 · x264 68 · glibc 31 · ffmpeg 2 | nothing new in the semantics: a VEX.128 row at registers 0-31 |
+| C5 bitwise ternary | 167 | 2 | glibc 91 · dav1d 65 · coreutils 6 · x264 3 · ffmpeg 2 | new, bitwise (vpternlogd 144, vpternlogq 23) |
+| C6 concatenating shifts (VBMI2) | 148 | 6 | dav1d 148 | new, per element |
+| C7 narrowing moves | 81 | 7 | glibc 39 · dav1d 18 · x264 16 · ffmpeg 8 | a narrowing geometry; truncating, or saturating |
+| C8 variable word shifts and rotates | 80 | 6 | dav1d 67 · x264 8 · ffmpeg 5 | the dword rows' rule at words (63); rotates, new (17) |
+| C11 the rest | 55 | 5 | dav1d 41 · glibc 10 · x264 4 | vgf2p8affineqb 26, vpmultishiftqb 15, vpmullq 10, vpconflictd 2, vplzcntd 2: each new |
+| C9 element align | 47 | 1 | dav1d 47 | valignq: new |
+| C10 FP approximations and rounding | 40 | 6 | glibc 40 | D449's bound tier (31); vrndscalepd (6); vrcp28pd DECLARED (3) |
+
+### 2. What each family reuses (asked of the model at 653656d, before any design)
+- **C4 answers D450 §9's limit.** All 7 mnemonics (vmovq 279, vmovhps 160, vpextrd 75, vmovd 61, vmovlps 2, vpinsrb 1,
+  vpinsrw 1) are in the census `Model`'s `silicon` set (VEX.128 rows) and none is in `silicon256`. These instructions
+  exist only at 128 bits, so they have no VEX.256 row. Every demanded shape is a modelled VEX.128 shape (`X86/Coverage.lean`: vmovq and vmovd
+  `x,r · r,x · x,m · m,x`; vmovhps and vmovlps `x,x,m · m,x`; vpextrd `r,x,i · m,x,i`; vpinsrb/w `x,x,r,i · x,x,m,i`).
+  The join against VEX.128 rows moves exactly **579 over 7** to reuse. So class C's new semantics is at most **5,148
+  over 62**. The model adds only the EVEX.128 decode rows (XED's trust, as in Z1) and registers 16-31 through
+  `setZmmEvex .l128`.
+- **C3.** Class B's arms (`.ins32x4`, `.ext32x4`, `.bcast32x4`) work on 128-bit `zlane`s. Unmasked, an element size
+  changes no bit. So vinserti64x2 10, vbroadcasti64x2 8 and vbroadcastf32x4 4 are class B's arms under new spellings.
+  The 32x8 and 64x4 forms (vinserti32x8 471, vextracti32x8 243, vinserti64x4 56, vbroadcasti32x8 54, vextracti64x4 8,
+  vbroadcasti64x4 4, vextractf32x8 3, vinsertf32x8 2; 841) are the same arms on a 256-bit half, at EVEX.512 only: a new
+  geometry. vshufi32x4 617 and vshuff32x4 4 choose 128-bit blocks from two sources by imm8: new semantics, small.
+- **C1.** By the SDM's pseudocode, VPDPWSSD adds two signed word products to the accumulator dword without saturation
+  (VPDPWSSDS is the saturating one). VPMADDWD's single overflow case (all four words 8000H) wraps to 80000000H, which is
+  the same residue mod 2^32. So vpdpwssd = vpaddd(dst, vpmaddwd(src1, src2)) per dword. Both are `evex_lane` rows. This
+  is derived from the pseudocode and has not been run: a P2 textbook would be its second derivation. vpdpbusd sums four
+  u8 × s8 products without saturation. `vpmaddubsw` saturates pairs to 16 bits, so it is not reused, and vpdpbusd is new.
+- **C2.** `vpermvAux (w n : Nat)` takes the element width and count. vpermb (w = 8, VBMI) and vpermw (w = 16, BW) are
+  new instances, and both have EVEX.128 forms, which `permvCount` does not read today. The two-table forms vpermi2b/w/d/q/ps/pd
+  and vpermt2b/w/d/q/ps/pd are new: index bit log2(n) chooses the table, i2 overwrites the index register, t2 the first
+  table, and ps/pd are d/q bitwise.
+- **C7.** The narrowing geometry is D494's vcvtpd2ps `zy` shape. vpmovqd, vpmovdw, vpmovqw and vpmovwb truncate (68).
+  vpmovsdw is packssdw's signed-saturation rule per element (5). vpmovusdw and vpmovuswb (8) read the source as
+  UNSIGNED, unlike packusdw and packuswb, so their rule is new. Thirteen are stores of a narrowed vector (`zm`, `ym`).
+- **C8.** vpsrlvw 28, vpsravw 18 and vpsllvw 17 are the dword rows' rule (`vpsrlvd`, `vpsravd`, `vpsllvd`, all
+  `evex_lane`) at word elements (BW). vprold 10, vprord 5 and vprolq 2 are new and trivial.
+- **C10.** vrcp14pd 13, vrcp14ps 8, vrsqrt14pd 5 and vrsqrt14ps 5 are approximate within an SDM bound (relative error
+  below 2^-14). That is the case of `rcpps` and `rsqrtps`, which D449 put in the bound tier (`X86/Bound.lean`): the
+  model claims the bound, never a value. They price as that tier's EVEX.512 extension, credited on the bound line.
+  vrndscalepd 6 is vroundpd's rule plus a scale field, imm8[7:4]. **All six demanded ones carry imm8 = 08H** (objdump
+  over the glibc column: libmvec, 11 vrndscalepd in all, the other 5 written `{sae}` and so in the braces bucket, Z4's).
+  08H is scale 0, the precision exception suppressed, and round to nearest from imm8[1:0]. With scale 0 the rule is
+  VROUNDPD's at the same imm8, so the demanded rows are lane reuse. A row with a nonzero scale would halt until it is
+  modelled. vrcp28pd 3 is AVX512ER. By public part specification no referee of D450 §7 has ER, which shipped on Xeon Phi
+  only, so it is DECLARED with no referee and is outside any build.
+- **C5, C6, C9, C11** have no row to reuse. Each kind is a small function of its own: vpternlog's imm8 truth table
+  (d and q are identical unmasked), vpshld/vpshrd's concatenate-and-shift, valignq's two-source qword shift across the
+  whole length, GF(2) affine, the multishift's 8-bit fields, the low 64 bits of a 64-bit product, and conflict and
+  leading-zero counts.
+
+### 3. The referee
+- x86isa implements 0 of its 1,375 EVEX entries (D481 §1), so silicon is the only referee, as for Z1.
+- **CPUID beyond set AT's F, DQ, BW and VL:** VNNI (07H.0:ECX[11]) for C1. VBMI (ECX[1]) for vpermb, vpermi2b,
+  vpermt2b and vpmultishiftqb. VBMI2 (ECX[6]) for C6. GFNI (ECX[8]) for vgf2p8affineqb. CD (EBX[28]) for vpconflictd and
+  vplzcntd. ER (EBX[27]) for vrcp28pd.
+- ⚠️ **NOT READ.** By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
+  hwprobe records none of them: it reads sse2, ssse3, sse4_1, bmi1, bmi2, adx, sha_ni and vpclmulqdq from
+  `/proc/cpuinfo`, and AVX512F through its own probe. Each family's guard therefore reads its own bits and refuses when
+  one is absent. That is set AZ's `ZREQ_ECX7` shape for VPCLMULQDQ. A leg without the feature is then a CPUID-conditioned arm (D446), never a
+  silent pass.
+
+### 4. The price
+- **Seat time.** Z1's ten family steps (Z1-2 to Z1-10, with Z1-9 in two halves) each ran from seal to their last HELD
+  in 36 to 103 min, 62.5 min on average (sum 625 min), from 23:37 on 12-04 to 10:57 on 12-05 PST, measured from the
+  commits' own times. Every one of them was lane
+  reuse. Class C is about 11 steps. C4 and C3's re-spelled arms should run at Z1's rate. The new-semantics families add a
+  model function per kind, beside the textbook every Z1 step already derived, at 1 to 3 h each. Total: **15 to 25 h of
+  seat time**. ⚠️ **The ceiling, declared with the forecast:** it prices steps that HOLD. A vendor disagreement (any
+  approximate rule, C10's above all) is a fork, not a cost, and is outside the forecast.
+- **Kernel.** D494 pinned 784 rows over 49 kinds, 16 a kind. At that rate class C is about 1,100 pins over 69 kinds.
+  D494 §6's cost probe read 120 to 350 ms of kernel a pin for the EVEX frame. So class C adds **+130 to 390 s of
+  kernel** across new units, before any family's own probe. Each family's first act is that probe on 5 pins, which is
+  D494 §6's lesson.
+- **Credit.** The order below is by credit per cost. C4 + C3 + C1 + C2 = 5,109 would take the EVEX line from 35,162 to
+  40,271. All of class C takes the register-file class to 40,889 of the bucket's 47,399 (86.3%). C10's 31
+  approximations are credited on the bound line, not the EVEX line, and vrcp28pd's 3 stay declared.
+
+### 5. REC to the helm, for the pack at Z1's close (row 77's form: a new scope for O4)
+- **(1) Close Z1 first.** #222's K, then record 58's K, then Z1-0's K with Z1-2..Z1-10's units, then #238 brought current
+  and landed. No class C work goes on an unlanded #238, for D450 §9 (1)'s reason: re-measurement multiplies.
+- **(2) Then Z3, if he wants the coverage:** 5,727 instructions (12.1% of the bucket), in this order: C4 · C3 · C1 ·
+  C2 · C5 · C6 · C7 · C8 · C11 · C9 · C10.
+- **Why Z3 before Z2 (the opmask, 4,826):** Z3 is the larger credit and needs no new state. Z2 adds k0-7 and a masking
+  rule over every EVEX row already credited. That is also where an element suffix (d/q, 32x4/64x2) first changes a
+  bit, so Z2 after Z3 masks C's rows in the same pass rather than a second one.
+- **DEFAULT if no word:** no build beyond Z1. Z1's close (the Ks, #238) continues, and Z2, Z3 and Z4 stay priced and unbuilt.
