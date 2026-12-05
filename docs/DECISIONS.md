@@ -35463,3 +35463,12 @@ the largest family.
   census red probe stays PASS.
 - **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
 - **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 42 rows join `FORMS` as `refuses`: the 21 cells, each with every register in 16-31 (17 → 16) and in EVEX
+  form at registers 1 → 0. The 14 low-register rows at xmm or ymm carry `{evex}`. The bytes are clang's, from one
+  assembly unit, each read back as EVEX (62) and as its own mnemonic. `--check-encodings` is CLEAN over 641 `FORMS` rows
+  with 2 disassemblers. `--check` over 88 pre-states: all 42 read `0 executed, 88 refused, 0 stalled`.
+- **The control in the same run, as sealed:** the ten VEX twin rows (`V6:vmovaps256`, `V6:vmovups256`,
+  `V9:vmov{ups,aps}{128,256}_{ld,st}`) execute at 88 of 88. The gate reads CLEAN, with both of its own controls executed.
+  So the harness can report an executed move in the run that refused all 42.
