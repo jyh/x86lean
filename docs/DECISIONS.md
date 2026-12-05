@@ -36153,3 +36153,84 @@ the largest family.
   88 again, and D490's 156) and the driver's CR4 gate passes. The run's kernel-cost step reds, as it must until P7: the
   new units, `Tests.AnchorsEvexPerm` among them, are not yet registered. Every D492 prediction is now measured except P7
   (the K).
+
+## D493 — Row 195, Z1-9 (second half): class A's family A7, the widening moves (251 over 6 mnemonics; the model takes all 12 VPMOVSX/VPMOVZX kinds), at EVEX.128, EVEX.256 and EVEX.512, registers 0-31, both sources, refereed by silicon (set BB); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand, priced by cell (the census's own pipeline, by signature and column; the cells are on the seat's shelf, off this repo)
+- **A7 is 251 instructions over 6 mnemonics:** dav1d 208 · x264 23 · coreutils 14 · glibc 6, D485 §1's row.
+  vpmovzxbw 160 · vpmovzxwd 39 · vpmovzxbq 23 · vpmovzxdq 16 · vpmovzxbd 11 · vpmovsxbw 2. The other six kinds
+  (vpmovsxbd, vpmovsxbq, vpmovsxwd, vpmovsxwq, vpmovsxdq, vpmovzxwq) have no demand in the corpus.
+- **97% of A7 is new arithmetic, not lane reuse** (each cell classed by what the model must add):
+
+| class | n | cells |
+|---|---:|---|
+| a 512-bit output, from a 256-, 128- or 64-bit source (EVEX.512) | 243 | vpmovzxbw mz 147, yz 6 · vpmovzxwd mz 24, yz 15 · vpmovzxbq mz 21, xz 2 · vpmovzxdq yz 15, mz 1 · vpmovzxbd mz 10 · vpmovsxbw mz 2 |
+| an exact VEX.256 twin (`vpmovxApply`, EVEX.256) | 8 | vpmovzxbw xy 7 · vpmovzxbd my 1 |
+
+- **How the census files each one, asked before this seal** (`_decide` at 694c450, all 12 kinds): every one is a
+  `siliconTable` VEX.256 row (D427) and reads `outscope` in the register file; none is in `evexLaneTable` (95 rows,
+  A1-A6). The controls read `silicon-evex` (vpbroadcastd, vpaddw, vpsrlq).
+- **No executing twin exists:** `FORMS` carries one A7 row, `vpmovzxbw_y` (VEX.256), which refuses, and D427 recorded
+  that x86isa refuses the legacy SSE4.1 forms too. So P1's control is the gate's own, as D492's was.
+- **Not lane reuse, and the reason is the source:** a widening move's output lane i reads source elements from lane
+  i·f/t of the source, never its own lane (D427: VEX.256's high lane "comes from the source's later elements, never from a
+  second application to the high lane"). At EVEX.512 the source is 256 bits for bw, wd and dq, which no VEX form reads.
+
+### 2. Z1-9's design (A7)
+1. **Two `EvexOp` arms over all 12 kinds** (`sx : Bool`, `k : PmovKind`), at every EVEX length (the SDM defines all
+   three for every kind): `pmovx sx k len dst src` and `pmovxm sx k len dst ea`. Output element i (t bits) := source
+   element i (f bits), sign-extended if `sx`, for the n = len/t elements of the length. The source is the register's low
+   len·f/t bits (`getZmm src`, so a source in 16-31 is read through EVEX.V′/X) or the len·f/t/8 bytes at `ea` (2 to 32
+   bytes; no alignment rule).
+   - **ONE new fold, `vpmovxAux512 sx f t`,** `vpmovxAux`'s shape over a 512-bit source and a 512-bit output, used at all
+     three lengths (so EVEX.128 and EVEX.256 run the same fold the VEX rows' `vpmovxApply` runs, at n = 128/t and 256/t).
+   - **The memory read:** `pmovxRead` (16 to 128 bits, D427) where len·f/t ≤ 128; `readEvex .l256` where it is 256 (bw, wd
+     and dq at EVEX.512).
+   - Writes through `setZmmEvex`, so bits 511:len are zeroed by the setter. No A7 form has an alignment rule.
+2. **The credit:** the 12 rows join `evexLaneTable` as rows 96-107, in §1's demand order, the six with no demand after
+   them by name (vpmovzxbw, vpmovzxwd, vpmovzxbq, vpmovzxdq, vpmovzxbd, vpmovsxbw, vpmovsxbd, vpmovsxbq, vpmovsxdq,
+   vpmovsxwd, vpmovsxwq, vpmovzxwq). D492's table theorem over `evexLaneTable.drop 91` is restated over `(drop 91).take 4`.
+   New theorems pin rows 96-107 to the arms' spellings both ways (every (sx, k) has its row; each row is a kind's).
+3. **The referee is silicon only, set BB** (a byte-array textbook written from the SDM's PMOVSX and PMOVZX Operation
+   sections, independent of the model and of sets AT-BA), on set AT's probe and frame (registers 1-3 and 17-19, RBX into
+   the buffer). Per kind, 14 functions (set AZ's one-source shape): EVEX.512 register at (dst, src) = (17, 18), (1, 2),
+   (1, 18), (17, 2); EVEX.256 and EVEX.128 register at (17, 18) and, `{evex}`, at (1, 2); a memory source at each width
+   into 17 and into 1 (`{evex}` at 128 and 256). 12 × 14 = **168 functions**; each runs twice (two seeds, or two
+   offsets, one of them odd, for a memory source), so **336 rows**, none of them FAULT. The generator's prefix is `t_`,
+   used by no other generator.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 144 rows join `FORMS` as `refuses`: each of the 72 (kind, source, width)
+  cells the model gains (12 kinds; register and memory; EVEX.128, EVEX.256 and EVEX.512), once with the vector
+  destination in 16-31 and once in EVEX form at registers 0-15 (`{evex}` where clang would choose VEX). Every one reads
+  `0 executed, 88 refused`. The control is the gate's own (`mov` and `cmpxchg8b` execute, `movnti` refuses), and D492's
+  48 and D490's 156 still refuse.
+- **P2, the generator.** The textbook reproduces every row, and every EVEX.128/256 write reads bits 511:len zero over a
+  non-zero seed. `--refuse-wrong` refuses nine wrong rules, each on a named row and inside its declared reach:
+  - (a) the EVEX.512 form leaving bits 511:256 unwritten (VEX.256's output width);
+  - (b) EVEX.128/256 preserving bits 511:len (the legacy rule);
+  - (c) the source register in 16-31 aliased onto 0-15;
+  - (d) a destination in 16-31 aliased onto 0-15;
+  - (e) EVEX.512 computing VEX.256's result (`vpmovxApply` of the source's low 128 bits) and repeating it in the high
+    half (VEX.256's function reused; reach: every EVEX.512 row);
+  - (f) LANE REUSE: each 128-bit output lane widened from its OWN source lane's low elements (the A1-A5 rule; reach:
+    every EVEX.256 and EVEX.512 row);
+  - (g) sign and zero extension swapped;
+  - (h) the EVEX.512 memory form reading the VEX.256 operand size and reusing it for the high half;
+  - (i) a memory source at an odd offset read from its address rounded down to the operand size (an alignment rule no
+    A7 form has; reach: the odd-offset memory rows).
+- **P3, silicon.** Every row agrees on every AVX-512 part read, on both vendors before the claim (D446).
+- **P4, the model.** The new arithmetic is `vpmovxAux512` (with its 256-bit memory read) and nothing else. Every row is
+  pinned by `decide` in a NEW unit, `Tests/AnchorsEvexPmovx.lean`, generated with `--check` and a selftest. No existing
+  proof is edited except D492's table theorem. `saltbuild EXIT=0`, 0 tagged errors. **Red backwards:** model mutant (a),
+  bits 511:256 unwritten at EVEX.512, and mutant (f), lane reuse, each red exactly the theorems the anchors generator's
+  `--predict` derives from the textbook's own rules before the build.
+- **P5, the census.** The EVEX line rises by **exactly 251** (dav1d 208 · x264 23 · coreutils 14 · glibc 6 · every
+  other column 0), from 34,442 to **34,693**. All 12 file `outscope`, so per column "cannot represent" falls by exactly
+  that column's credit and "Not mapped at all" does not move. The conservation arm holds for the 12 (bare +
+  `(vector operand)` unchanged; the `(vector operand)` drop equals the `evex:` credit, which is 0 for the six with no
+  demand, so both their keys are unchanged). The other keys are equal, the 12's VEX credit included; a top-40 `miss` shift is read and
+  prefix-compared, never stripped. The census red probe stays PASS. The shipped census is stale between P2 and P5 by
+  construction.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
