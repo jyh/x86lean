@@ -34824,3 +34824,11 @@ By column: dav1d 1,857 · x264 258 · glibc 243 · ffmpeg 26 · coreutils 2 · v
   the bucket's not-covered count does NOT move (D483 §6's refutation, now predicted rather than refuted).
 - **P6, the record.** The full differential's counts are unchanged.
 - **P7, kernel cost.** The new unit registered in both registries at its K; Δku owed there.
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 60 rows join `oracle_availability.py`'s `FORMS` as `refuses`, one per mnemonic at each width the corpus
+  uses, at registers 0-15 and 16-31, with clang's bytes: the eight logic spellings at xmm/ymm/zmm, and vinserti32x4,
+  vextracti32x4 and vbroadcasti32x4 at ymm/zmm. `--check` over 88 pre-states (291 forms): every one reads `0 executed, 88
+  refused, 0 stalled`. In the same run the VEX.256 twins `V6:vpxor256`, `vpand256`, `vpandn256` and `vpor256` execute at
+  88 of 88, and so do both controls. (The sealed control sentence named `vinserti128` as "already a declared refusal". It
+  is, but no FORMS row carries it; the four logic twins are the executing control.)
