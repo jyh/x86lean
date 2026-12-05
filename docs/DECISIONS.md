@@ -35559,3 +35559,74 @@ the largest family.
   driver's CR4 gate passes. Every D488 prediction is now measured except P7 (the K).
 - **CI read at the step before:** ci.yml 47520328478 at 18ca791 has a GREEN `build` job, so D487 §9's regenerated census
   passes the census step in CI, as it did locally.
+
+## D489 — Row 192, Z1-7: class A's family A4 (the broadcasts, 1,831 over 6 mnemonics) at every width and registers 0-31, with the EVEX-only GPR source, refereed by silicon (set AY); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand (D485 §1's scan, re-read by operand-kind signature through the census's own pipeline; the cells are on the seat's shelf, off this repo)
+- **A4 is 1,831 instructions over 6 mnemonics:** dav1d 1,729 · x264 45 · glibc 35 · ffmpeg 22 · vpx and coreutils 0.
+  vpbroadcastd 1,410 · vpbroadcastw 195 · vpbroadcastq 125 · vpbroadcastb 97 · vbroadcastss 3 · vbroadcastsd 1. The
+  scan's control reads class A 24,702 over 126 mnemonics, as D485 §1 read it.
+- **By source** (summed by script from the signature cells; the three sum to 1,831):
+
+| source | n | by mnemonic | its VEX.256 twin in the model |
+|---|---:|---|---|
+| memory, one element | 1,591 | d 1,348 · q 123 · w 91 · b 26 · ss 2 · sd 1 | `vexbcastm256` |
+| an xmm register's low element | 38 | d 20 · w 9 · b 6 · q 2 · ss 1 | `vexbcast256` |
+| a GPR's low bits | 202 | w 95 · b 65 · d 42 | none: an EVEX-only spelling |
+
+- **Each is a VEX.256 row of the model:** all six are `siliconTable` rows declared at VEX.256 (`silicon256`: D350, D425,
+  D430). None is in `evexLaneTable` or an EVEX `siliconTable` row. Asked of the census at cd22df6 before this seal, each
+  reads `outscope` at the register-file bucket, so its credit will leave the report's "cannot represent" figure.
+
+### 2. Z1-7's design
+1. **`EvexOp` gains three arms**, each writing `bcast sz x` (the VEX row's own 128-bit lane, V8c/D425) on all len/128
+   lanes through `setZmmEvex len dst`, so bits 511:len are zeroed by the setter. None adds lane arithmetic.
+   - `bcast fp sz len dst src`: x := the low 64 bits of `src`, a register 0-31 read through `getZmm`.
+   - `bcastm fp sz len dst ea`: x := the `sz.bytes` bytes at `ea`, with no alignment rule.
+   - `bcastg sz len dst src`: x := the GPR `src` (its low 32 bits for b, w and d, all 64 for q, EVEX.W1), and `fp`
+     does not exist: VPBROADCASTB/W/D/Q r32/r64 (EVEX.66.0F38 7A/7B/7C) has no FP spelling. EVEX-only.
+2. **The guard, `bcastEncodable fp sz len`:** `fp` only at d (vbroadcastss) and q (vbroadcastsd), and vbroadcastsd has
+   no EVEX.128 form (#UD), as at VEX. A refused triple halts.
+3. **The credit:** the 6 rows join `evexLaneTable` as rows 73-78 in demand order. D488's two theorems are restated over
+   `(evexLaneTable.drop 69).take 3`. Two new theorems pin rows 73-78 to the arms' mnemonics as `Op.evex` spells them,
+   both ways (every triple the guard admits, at each arm that takes it, has its row, and the table names nothing the
+   guard refuses).
+4. **The referee is silicon only, set AY** (`hwprobe/mk_evexbc_rows.py`, a byte-array textbook written from the SDM's
+   VPBROADCAST and VBROADCAST Operation sections, independent of the model and of sets AT-AX). It uses set AT's probe
+   and frame. A GPR row's function loads its source with `movq (%rbx), %rcx` before the `_at` label, so the source is
+   the qword the buffer holds at RBX (row-dependent through the offset), and its high half is non-zero on some row of
+   each GPR function. The product: each (fp, sz) at each length it has (b, w, d and q: x, y, z; ss: x, y, z; sd: y, z),
+   with the xmm source as every (dst, src) pair of halves, and the memory and GPR sources (integer only) with `dst` in
+   either half. That is **126 functions**; each runs twice (two seeds, or two offsets, one of them odd, for a memory or
+   GPR source), so **252 rows**, none of them FAULT.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 92 rows join `FORMS` as `refuses`: each of the 46 (mnemonic, source,
+  width) cells the model gains, once with the vector destination in 16-31 and once in EVEX form at registers 0-15
+  (`{evex}` where clang would choose VEX). Every one reads `0 executed, 88 refused`. **The control in the same run,
+  read from `FORMS` before this seal:** the four VEX twins it carries (`V8c:vpbroadcastd{128,256}{r,m}`) are declared
+  `refuses` and refuse, and the gate's own two controls behave (`mov` executes, `movnti` refuses). No VEX broadcast in
+  `FORMS` executes, so no twin can be the executing control (D487 §4's error, not repeated).
+- **P2, the generator.** The textbook reproduces every row, and every write below 512 bits reads its upper bits zero
+  over a non-zero seed. `--refuse-wrong` refuses seven wrong rules, each on a named row:
+  - (a) the EVEX.512 form leaving lanes 3:2 unwritten;
+  - (b) EVEX.128/256 preserving bits 511:len (the legacy rule);
+  - (c) a GPR source's element taken from the wrong end of the register (bits 31:24 for b, 31:16 for w, 63:32 for d);
+  - (d) a memory source reading 16 bytes and repeating them per lane (vbroadcasti32x4's rule);
+  - (e) an xmm source in 16-31 aliased onto 0-15;
+  - (f) a destination in 16-31 aliased onto 0-15;
+  - (g) vpbroadcastq from a GPR reading 32 bits (EVEX.W ignored).
+- **P3, silicon.** Every row agrees on every AVX-512 part read, on both vendors before the claim (D446).
+- **P4, the model.** No new lane arithmetic. Every row is pinned by `decide` in a NEW unit, `Tests/AnchorsEvexBcast.lean`,
+  generated with `--check` and a selftest, plus a theorem that the guard refuses exactly fp at b and w, and
+  vbroadcastsd at EVEX.128. No existing proof is edited except D488's two table theorems. `saltbuild EXIT=0`, 0 tagged
+  errors. **Red backwards:** model mutant (a), lanes 3:2 unwritten, and mutant (g), q from a GPR's low 32 bits, each red
+  exactly the theorems the anchors generator's `--predict` derives before the build.
+- **P5, the census.** The EVEX line rises by **exactly 1,831** (dav1d 1,729 · x264 45 · glibc 35 · ffmpeg 22 · every
+  other column 0), from 31,562 to **33,393**. Per column the report's "cannot represent" figure falls by exactly that
+  column's credit and "Not mapped at all" does not move. The conservation arm holds for the 6 (bare + `(vector
+  operand)` unchanged; the `(vector operand)` drop equals the `evex:` credit, though the key does not reach zero: it
+  also holds these mnemonics' instances in other buckets). The other keys are equal, the 6's VEX credit included. The
+  census red probe stays PASS.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
