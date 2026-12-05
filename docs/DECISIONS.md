@@ -35141,3 +35141,87 @@ the largest family.
   macOS leg, which never has AVX-512. Those two runs red only on the summary step "at least one leg read set AT", and
   neither shows a disagreement.
 - **Every D485 prediction is now measured but P7** (the K, owed at katmai after "B7 sitting DONE").
+
+## D487 — Row 190, Z1-5: class A's family A2 (the shifts, 2,250 over 13 mnemonics) at every width and registers 0-31, refereed by silicon (set AW); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand (D485 §1's scan, re-read by operand-kind signature; the cells are on the seat's shelf, off this repo)
+- **A2 is 2,250 instructions over 13 mnemonics:** dav1d 2,029 · glibc 141 · x264 73 · ffmpeg 5 · vpx 2 · coreutils 0.
+  vpsrad 901 · vpsrlw 229 · vpslld 199 · vpsraw 195 · vpsrld 182 · vpsravd 166 · vpsrlq 161 · vpsllw 147 · vpsllq 30 ·
+  vpsrldq 20 · vpslldq 14 · vpsllvd 5 · vpsrlvd 1. All 13 are `siliconTable` rows declared at VEX.256 (`silicon256`),
+  none is a VEX-table row, and none is yet in `evexLaneTable` or an EVEX `siliconTable` row (read from the census's
+  model at e6c20a1).
+- **By the arm that computes it** (summed by script from the signature cells; the arms sum to 2,250):
+
+| arm | spelling | n | its VEX.256 twin in the model |
+|---|---|---:|---|
+| shift by imm8, register source | `$i, %zmm, %zmm` (and ymm, xmm) | 2,016 | `vexshifti256` |
+| per-element (variable) shift | `%zmm, %zmm, %zmm` | 172 | `vexshiftv256` |
+| byte shift within each 128-bit lane | `vpsrldq`/`vpslldq $i, %zmm, %zmm` | 34 | `vexshiftdq256` |
+| count from memory (m128) | `0x80(%r9), %zmm, %zmm` | 16 | `vexshiftxm256` |
+| shift by imm8, MEMORY source | `$i, mem, %zmm` | 12 | none: an EVEX-only spelling |
+
+  33 distinct (mnemonic, spelling, width) cells. No instance counts from a register (`vexshiftx256`'s spelling), takes a
+  per-element count from memory, or byte-shifts a memory source.
+
+### 2. Z1-5's design
+1. **`EvexOp` gains seven arms**, each per 128-bit lane over len/128 lanes (D484's `zlanes`), written through
+   `setZmmEvex len dst`, every source in 16-31 read through `getZmm`. None adds lane arithmetic: each calls the VEX.256
+   twin's own helper.
+   - `shifti op w len dst src imm` and `shiftim op w len dst ea imm`: `vshiftApply op w lane imm`. The memory source is
+     len/8 bytes (D483's read), with no alignment rule. **`dst` is EVEX.vvvv plus V′** (the imm forms are NDD), so a
+     destination in 16-31 is the V′ bit's case.
+   - `shiftx op w len dst src1 cnt` and `shiftxm op w len dst src1 ea`: ONE count, bits 63:0 of the xmm register or of
+     the 16 bytes at `ea` (16 at every width), applied to every lane. `shiftx` has no instance. It is modelled because
+     the census credits by (mnemonic, bucket), so a count from a register would otherwise be credited unmodelled.
+   - `shiftv op len dst src1 src2`: `vshiftvApply op` lane by lane, each element's count its own (VPSRAVD, VPSLLVD,
+     VPSRLVD, EVEX.W0).
+   - `shiftdq left len dst src imm` and `shiftdqm left len dst ea imm`: `vshiftdqApply` per 128-bit lane. `shiftdqm` is
+     EVEX-only and has no instance. It is modelled for the same (mnemonic, bucket) reason.
+2. **The guard is `vshiftEncodable`, unchanged:** no byte-element shift, and `psraq` halts. EVEX encodes VPSRAQ, but it
+   has no VEX twin, so it is class C and a later step's. A variable shift from memory is not modelled at EVEX, as it is
+   not at VEX. The census credits it by name at both, and this note declares it rather than closing it.
+3. **The front end** (`asm_front.py`) maps each spelling by operand kind. Two memory spellings share mnemonics and
+   differ only in where the immediate stands: `vpsrlw 0x80(%r9), %zmm0, %zmm2` reads a 16-byte COUNT, and `vpsrlw $0x4,
+   0x79175(%rip), %zmm16` reads a len/8-byte SOURCE. Each has a front-end selftest arm, and set AW carries both.
+4. **The credit:** the 13 rows join `evexLaneTable`, after A1's 56 and in demand order. D485's two theorems are
+   restated over the table's first 56 rows (`evexLaneTable.take 56`). Two new theorems pin rows 57-69 to the seven arms'
+   mnemonics, each spelled as `Op.evex` spells it: the table names exactly the shifts the guard admits, and the guard
+   admits only those. The census's rule for the table does not change. COVERAGE.md's `EVEX lane:` line gains the 13.
+5. **The referee is silicon only, set AW** (`hwprobe/mk_evexs_rows.py`). The textbook is written from the SDM's
+   Operation sections for PSRLW/D/Q, PSRAW/D, PSLLW/D/Q, PSRLDQ/PSLLDQ and VPSRAVD/VPSLLVD/VPSRLVD on byte arrays,
+   independently of the model and of set AV's generator. For each of the 33 cells there are functions with every
+   register in 16-31, at 0-15, and with only the destination (or `src1`) in 16-31, plus, for each memory spelling, an
+   address 64-byte aligned and one 0x48 past it. The counts include 0, 1, width−1, width, width+1 and 255. For the
+   count-from-memory form they include 2^32+1 and 2^63, whose low 8 bits read as a small count. The probe is set AT's,
+   under the D485 guard (F, DQ, BW, VL).
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 66 rows join `oracle_availability.py`'s `FORMS` as `refuses`: each of the
+  33 cells once with a register in 16-31 and once in EVEX form at registers 0-15. Every one reads `0 executed, 88
+  refused`. In the same run each A2 mnemonic's VEX.256 twin that `FORMS` carries executes at 88 of 88.
+- **P2, the generator.** The textbook reproduces every row. Every write below 512 bits reads its upper bits zero over a
+  non-zero seed. `--refuse-wrong` refuses eight wrong rules, each on a named row:
+  - (a) the EVEX.512 form leaving lanes 3:2 unwritten;
+  - (b) a count of at least the element width taken modulo the width (the scalar shift's rule), where the logical
+    shifts write zero and the arithmetic ones fill with the sign;
+  - (c) the count-from-memory form taking each 128-bit lane's count from that lane of a len/8-byte read, instead of one
+    count from bits 63:0 for every lane;
+  - (d) that count read from its low 8 bits alone (the immediate's habit), so 2^32+1 shifts by one;
+  - (e) the memory-source imm form reading 16 bytes (an xmm/m128 habit) and reusing them for every lane;
+  - (f) the byte shift moving bytes across 128-bit lanes (a whole-vector shift);
+  - (g) the destination of an imm form in 16-31 aliased onto 0-15 (EVEX.V′ dropped);
+  - (h) the variable shift taking every element's count from element 0.
+- **P3, silicon.** Every row agrees on every AVX-512 part read, on both vendors before the claim (D446). A part
+  without the four features refuses by CPUID (exit 3) and never disagrees.
+- **P4, the model.** No new lane arithmetic. Every row is pinned by `decide` in a NEW unit,
+  `Tests/AnchorsEvexShift.lean`, generated with `--check` and a selftest. No existing proof is edited except D485's two
+  table theorems (§2.4), and `saltbuild EXIT=0` with 0 tagged errors (both orders). **Red backwards:** model mutant (a),
+  lanes 3:2 unwritten, and mutant (c), a per-lane count, each red exactly the theorems the generator's (a) and (c)
+  derive before the build, run as audit runs with `-DmaxErrors=5000` (D485 §8).
+- **P5, the census.** The EVEX line rises by **exactly 2,250** (dav1d 2,029 · glibc 141 · x264 73 · ffmpeg 5 · vpx 2 ·
+  coreutils 0), from 27,180 to **29,430**. Every other key is byte-equal once the AVX-512 keys, the `silicon_evex*` keys
+  and the 13 mnemonics' own AVX-512 entries are removed, and a planted +1 is seen. That includes the 13 mnemonics'
+  VEX.128 and VEX.256 credit on the `silicon-vex` line. The census red probe stays PASS, every mutant caught by a
+  semantic arm (D485 §10).
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
