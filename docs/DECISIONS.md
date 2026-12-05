@@ -36564,3 +36564,11 @@ the largest family.
   order and with no row after them; every taken kind has its row, from either arm, in three theorems by arm family (the
   arithmetic one for `op ≠ .div`); and no row is VDIVPS or VDIVPD. D493's table theorem is restated over
   `(drop 95).take 12`. `saltbuild EXIT=0`, 142 jobs, 0 tagged errors. README and TRUSTBASE name family A8 and the 156.
+
+### 8. P6's result (12-05 PST, yukon)
+- **P6 HELD.** The full differential at 73bf00e's binary (built by `../saltbuild.sh`, EXIT=0, 142 jobs) reads
+  `cases=158926 matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 oracle-leaks=0 missing=0`, which is
+  Z1-0's line field for field and D493 §8's. In the same run the reference model is checked at `acl2@c8897a34`, the
+  oracle-availability gate is CLEAN (P1's 588 rows refuse at 88 of 88 again, beside D493's 144, D492's 48 and D490's
+  156), and the driver's CR4 gate passes. 371 s. Every D494 prediction is now measured except P7 (the K), whose sealed
+  range §6 already reads as in doubt: row 196, Z1-10, is complete but its K.
