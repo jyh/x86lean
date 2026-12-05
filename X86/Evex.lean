@@ -80,6 +80,16 @@ def readEvex (s : Cpu) (len : EvexLen) (a : BitVec 64) : BitVec 512 :=
   | .l256 => (s.readMem128 (a + 16) ++ s.readMem128 a).setWidth 512
   | .l512 => (s.readMem128 (a + 48) ++ s.readMem128 (a + 32)) ++ (s.readMem128 (a + 16) ++ s.readMem128 a)
 
+/-- Z1-8 (D490 §2.1): VMOVDDUP's memory source at EVEX. Lane k's low quadword is the 8 bytes at `a + 16k`, for the len/128
+lanes the operand has (EVEX.128's operand is m64); each lane's high quadword, and every lane above len, is zero, and
+`EvexLane1.ddup` reads only the low quadword. `vexddupm256`'s reads, extended to four lanes. -/
+def readDdupEvex (s : Cpu) (len : EvexLen) (a : BitVec 64) : BitVec 512 :=
+  let q := fun (b : BitVec 64) => (s.readMem .q b).setWidth 128
+  match len with
+  | .l128 => (q a).setWidth 512
+  | .l256 => (q (a + 16) ++ q a).setWidth 512
+  | .l512 => (q (a + 48) ++ q (a + 32)) ++ (q (a + 16) ++ q a)
+
 /-- Z1-2 (D483): write bits len−1:0 of `v` to the len/8 bytes at `a` (lane k to bytes 16k+15:16k). -/
 def writeEvex (s : Cpu) (len : EvexLen) (a : BitVec 64) (v : BitVec 512) : Cpu :=
   match len with

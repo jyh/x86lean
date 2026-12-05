@@ -1729,6 +1729,20 @@ def zlanes (f : Nat → BitVec 128) : BitVec 512 := (f 3 ++ f 2) ++ (f 1 ++ f 0)
 /-- Z1-3 (D484): the lane an EVEX insert or extract selects: imm8[0] at EVEX.256, imm8[1:0] at EVEX.512. -/
 def zlaneIdx (len : EvexLen) (imm : BitVec 8) : Nat := if len == .l256 then imm.toNat % 2 else imm.toNat % 4
 
+/-- ⭐ Z1-8 (D490 §2.1): class A's family A5, one source: the VEX.256 row's own 128-bit function of one lane
+(`vexshuf256`, `vexddup256`, `vexabs256`). -/
+def evexLane1Apply : EvexLane1 → BitVec 128 → BitVec 128
+  | .shuf k imm, x => vshufApply k x imm
+  | .ddup, x => let lo := (x.setWidth 64).setWidth 128; (lo <<< 64) ||| lo
+  | .abs w, x => vabsApply w x
+
+/-- ⭐ Z1-8 (D490 §2.1): two sources and an imm8, lane `i` (`vexshufp256`, `vexalignr256`, `vexclmul256`). The one rule
+that is not lane reuse is VSHUFPD's selector, `k.laneSel i` (imm8[2i+1:2i]). -/
+def evexLane2Apply : EvexLane2 → Nat → BitVec 128 → BitVec 128 → BitVec 8 → BitVec 128
+  | .shufp k, i, a, b, imm => vshufpApply k a b (k.laneSel i imm)
+  | .alignr, _, a, b, imm => valignrApply a b imm
+  | .clmul, _, a, b, imm => pclmulApply a b imm
+
 /-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
 writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
 arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
@@ -1838,6 +1852,24 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .bcastg sz len dst src =>
       let b := bcast sz (s.getReg (if sz == .q then .q else .d) src)
       (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+  -- ⭐ Z1-8 (D490): class A's family A5. Each lane is the VEX.256 row's own 128-bit function on all len/128 lanes, with the
+  -- one imm8 (VSHUFPD's lane i at imm8[2i+1:2i], `VShufpKind.laneSel`); the setter zeroes 511:len. No guard: every kind
+  -- exists at every width. VMOVDDUP's memory source reads each lane's low quadword (`readDdupEvex`).
+  | .lane1 k len dst src =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i => evexLane1Apply k (zlane a i))).setRip nr
+  | .lane1m k len dst ea =>
+      let a := ea.addr s nr
+      let v := if k == .ddup then s.readDdupEvex len a else s.readEvex len a
+      (s.setZmmEvex len dst (zlanes fun i => evexLane1Apply k (zlane v i))).setRip nr
+  | .lane2 k len dst src1 src2 imm =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
+  | .lane2m k len dst src1 ea imm =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
