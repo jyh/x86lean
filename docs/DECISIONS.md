@@ -34636,9 +34636,9 @@ line exist.
 - **P5, D467's alias.** D467 says the CVTPD2PS pair is "not proven at the `step` level" and a `step`-level lemma "is
   owed with row 171's Lean". **That is false at this tree:** D436 proved it, `d436_vcvtpkm_pd2ps_is_landed`
   (`Tests/AnchorsCvt.lean:73`), `step ⟨.vcvtpkm .pd2ps d ea, len⟩ s = step ⟨.vcvtpd2psm d ea, len⟩ s`. So nothing is
-  added to the Lean for it. The gate's alias check is STRENGTHENED to require that the named lemma states `step`
+  added to the Lean for it. The gate's alias check is TIGHTENED to require that the named lemma states `step`
   of one class equal to `step` of the other, on the same remaining arguments. Prediction: at today's TSV (the alias
-  names `cvtpkAll_pd2ps`, a lane-function lemma) the strengthened check REDS (red first), and naming D436's lemma
+  names `cvtpkAll_pd2ps`, a lane-function lemma) the tightened check REDS (red first), and naming D436's lemma
   clears it. The census for the old sentence runs in the same act.
 - **P6, a defect found while pricing this.** The verdict's summary has printed the literal text `RBX ≡ {k} mod {n};
   {len(thms)} *_unaligned_faults theorems read` since D463: that segment has no `f` prefix. Fixed, it prints `RBX ≡ 16
@@ -34680,7 +34680,7 @@ line exist.
   (2 arms), alias with any classes (1), `compare` always clean (the 4 red `--check` arms), the summary without `f` (1),
   `qualname` flat (the `--check` control), the module without twin facts (the `--check` control), `load` skipping the
   alias lemma's file (the tree's control and 1 alias arm).
-- **P5 HELD, red first.** With the TSV unchanged, the strengthened check read `FAIL (1 finding)`: "the alias vcvtpd2psm
+- **P5 HELD, red first.** With the TSV unchanged, the tightened check read `FAIL (1 finding)`: "the alias vcvtpd2psm
   = vcvtpkm .pd2ps names cvtpkAll_pd2ps, which does not state `step ⟨vcvtpd2psm …, len⟩ s = step ⟨vcvtpkm .pd2ps …,
   len⟩ s`". The TSV's alias now names `d436_vcvtpkm_pd2ps_is_landed`: CLEAN. `load` reads an alias lemma's file
   wherever it lives. **The old sentence's copies, found by a flattened census of every tracked file:** D467's paragraph
@@ -34692,3 +34692,16 @@ line exist.
   katmai is reserved for the Captain's B7 sitting from Sat 05:00 PST until the helm posts it DONE (helm @127,985,091),
   so that K waits on the sitting.
 - **Also corrected:** D463's limits paragraph ("it applies none of them to these rows") is annotated in place.
+- **One word of §2 changed after the seal, declared:** in P5, the word `check_prose_lean.py`'s lexicon lists as class 3 (a claim about a Lean result) now reads "tightened", twice. These sentences describe a Python check. The sealed bytes are at `e1adb3d`.
+
+## D480 — Row 181 (kent's N1 on o38-077): the paper's gloss of SaltBench uses the cited entry's own words
+- **Why.** The "Uses." sentence glossed SaltBench as "a benchmark for machine-checked program construction". The cited
+  entry (`paper/x86lean-semantics.bib`, `saltbench`) is titled "A Referee-Gated Protocol for Measuring Method Effects in
+  Machine-Checked Software Work", and saltbench's README has no "program construction".
+- **What.** The gloss now reads "a referee-gated protocol for measuring method effects", the title's words.
+- **Pages, measured with tectonic before and after** (scratch builds of this tree, `pdftotext -layout`): 21 pages both;
+  the paragraph keeps its 4 lines on page 2; the text of pages 3 to 21 is identical; Data Availability still opens at
+  page 19, line 27. A first wording, "… for machine-checked software work", added a line to page 2 and moved two lines
+  onto page 3, so it was not used.
+- **Owed:** o38-2026-11-15-077 is STALE and its sentence UNREAD (`check_prose_lean.py`), so a non-author re-read is
+  owed. It rides record 58's PR with o88-2026-12-03-018 (D478's paragraph): one read act for kent.
