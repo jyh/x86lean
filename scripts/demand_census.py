@@ -2584,6 +2584,12 @@ def selftest():
                          ("vmovddup", AVX512_REG, (False, "silicon-evex")),
                          ("vmovddup", "AVX2/AVX (ymm)", (False, "vex")),
                          ("vmovddup", AVX512_FEAT, (False, "unmapped")),
+                         # ⭐ Z1-9 (D492): family A6, siliconTable rows (`outscope` before); the imm8-only VEX row vpermpd
+                         # and the VEX row vpermd, each in the register file and at ymm
+                         ("vpermq", AVX512_REG, (False, "silicon-evex")),
+                         ("vpermq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpermd", AVX512_REG, (False, "silicon-evex")),
+                         ("vpermpd", AVX512_REG, (False, "silicon-evex")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2598,6 +2604,7 @@ def selftest():
                            ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
                            ("vpbroadcastw", AVX512_REG, "evex:vpbroadcastw"),  # D489
                            ("vpabsw", AVX512_REG, "evex:vpabsw"), ("vmovddup", AVX512_REG, "evex:vmovddup"),  # D490
+                           ("vpermq", AVX512_REG, "evex:vpermq"), ("vpermps", AVX512_REG, "evex:vpermps"),  # D492
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

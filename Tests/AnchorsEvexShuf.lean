@@ -31,9 +31,11 @@ theorem d490_laneSel_one_is_hiSel (k : VShufpKind) (sel : BitVec 8) : k.laneSel 
   cases k <;> rfl
 
 /-- D490 §2.3: `evexLaneTable`'s rows 79-91 (the census's credit for family A5) are the 13 mnemonics as `Op.evex` spells
-them through `lane1` and `lane2`, in the corpus's demand order (D490 §1, a tie broken by name), with no row after them. -/
+them through `lane1` and `lane2`, in the corpus's demand order (D490 §1, a tie broken by name). ⚠️ Over `drop 78` ("with no
+row after them") until D492 (Z1-9) appended family A6's 4 as rows 92-95, which `Tests/AnchorsEvexPerm.lean` ties to their
+arms. -/
 theorem d490_table_is_the_kinds :
-    (evexLaneTable.drop 78).map Row.mnemonic =
+    ((evexLaneTable.drop 78).take 13).map Row.mnemonic =
       ([Op.evex (.lane1 (.abs .w) .l512 (.lo .x0) (.lo .x1)),
         Op.evex (.lane2 .alignr .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0),
         Op.evex (.lane1 (.shuf .d 0) .l512 (.lo .x0) (.lo .x1)),

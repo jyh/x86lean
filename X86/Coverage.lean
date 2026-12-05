@@ -2697,14 +2697,17 @@ AW, `hwprobe/mk_evexs_rows.py`; D487 P1), then (Z1-6, D488, rows 70-72) family A
 `EvexMovKind`s, set AX, `hwprobe/mk_evexmova_rows.py`; D488 P1), then (Z1-7, D489, rows 73-78) family A4's 6 broadcasts
 (three `EvexOp` arms on `bcast`, set AY, `hwprobe/mk_evexbc_rows.py`; D489 P1), then (Z1-8, D490, rows 79-91) family
 A5's 13 in-lane imm shuffles, dups, abs and clmul (four `EvexOp` arms over `EvexLane1` and `EvexLane2`, set AZ,
-`hwprobe/mk_evexsh_rows.py`; D490 P1). `Tests/AnchorsEvexA.lean`, `Tests/AnchorsEvexShift.lean`,
-`Tests/AnchorsEvexMovA.lean`, `Tests/AnchorsEvexBcast.lean` and `Tests/AnchorsEvexShuf.lean` tie each family's rows to
-its guard (A5: its kinds) in both directions. An ATTRIBUTE of
+`hwprobe/mk_evexsh_rows.py`; D490 P1), then (Z1-9, D492, rows 92-95) family A6's 4 cross-lane permutes (four `EvexOp`
+arms over the imm8 and `EvexPermV`, set BA, `hwprobe/mk_evexperm_rows.py`; D492 P1), which are NOT lane reuse: the imm8
+forms are VEX.256's `vpermqApply` on each 256-bit half, the variable forms one new fold, `vpermvAux`.
+`Tests/AnchorsEvexA.lean`, `Tests/AnchorsEvexShift.lean`, `Tests/AnchorsEvexMovA.lean`, `Tests/AnchorsEvexBcast.lean`,
+`Tests/AnchorsEvexShuf.lean` and `Tests/AnchorsEvexPerm.lean` tie each family's rows to its guard (A5, A6: its kinds)
+in both directions. An ATTRIBUTE of
 mnemonics the model already implements at VEX.256 (a `siliconTable` VEX.256 row or a VEX-table row), so it is NOT part of
 `siliconTable`, whose EVEX token would carve the row out of the silicon set (D485 §3.3). The demand census reads it into
 `evex_lane` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line; `docs/COVERAGE.md`
 publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1, D488 §1, D489 §1,
-D490 §1). -/
+D490 §1, D492 §1). -/
 def evexLaneTable : List Row :=
   [ { mnemonic := "vpaddw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDW" }
@@ -2897,6 +2900,17 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFHW" }
   , { mnemonic := "vpshuflw", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-8, D490): each 128-bit lane is the VEX.256 row's own function (`vshufApply .lw`: that lane's low four words selected, its high quadword copied), with the one imm8; the source a register or the len/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D490 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFLW" }
+  -- ⭐ Z1-9 (D492): class A's family A6, the cross-lane permutes (rows 92-95), in the corpus's demand order (D492
+  -- §1): four `EvexOp` arms (`permi`/`permim` on `vpermqApply` per 256-bit half, `permv`/`permvm` on the one new fold
+  -- `vpermvAux`), refereed by set BA (`hwprobe/mk_evexperm_rows.py`).
+  , { mnemonic := "vpermq", shapes := "y,y,i · y,m,i · z,z,i · z,m,i · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.256/512 at registers 0-31, unmasked (Z1-9, D492; NOT lane reuse): by imm8, the VEX.256 row's own `vpermqApply` on each 256-bit half with the one imm8 (a qword never leaves its half); by a variable index (EVEX-only), qword i := the data's qword (idx.q[i] mod len/64) (`vpermvAux`), idx = EVEX.vvvv, the data a register or the len/8 bytes at m (no alignment rule); no EVEX.128 form (#UD); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D492 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMQ" }
+  , { mnemonic := "vpermd", shapes := "y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.256/512 at registers 0-31, unmasked (Z1-9, D492; NOT lane reuse): dword i := the data's dword (idx.d[i] mod len/32) (`vpermvAux`: & 7 at EVEX.256, VEX.256's rule; & 15 at EVEX.512), idx = EVEX.vvvv, the data a register or the len/8 bytes at m (no alignment rule); no EVEX.128 form (#UD); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D492 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMD" }
+  , { mnemonic := "vpermps", shapes := "y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.256/512 at registers 0-31, unmasked (Z1-9, D492; NOT lane reuse): VPERMD's rule under the FP spelling: dword i := the data's dword (idx.d[i] mod len/32) (`vpermvAux`: & 7 at EVEX.256, VEX.256's rule; & 15 at EVEX.512), idx = EVEX.vvvv, the data a register or the len/8 bytes at m (no alignment rule); no EVEX.128 form (#UD); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D492 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPS" }
+  , { mnemonic := "vpermpd", shapes := "y,y,i · y,m,i · z,z,i · z,m,i · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.256/512 at registers 0-31, unmasked (Z1-9, D492; NOT lane reuse): by imm8, VPERMQ's `vpermqApply` (the VEX.256.W1 row) on each 256-bit half with the one imm8 (a qword never leaves its half); by a variable index (EVEX-only), qword i := the data's qword (idx.q[i] mod len/64) (`vpermvAux`), idx = EVEX.vvvv, the data a register or the len/8 bytes at m (no alignment rule); no EVEX.128 form (#UD); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D492 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

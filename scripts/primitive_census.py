@@ -649,6 +649,9 @@ SILICON_PATHS = (
     # D490: set AZ, class A's family A5, the in-lane imm shuffles, dups, abs and clmul (`h_<mnemonic>_{x,y,z}_{r,m}_*`);
     # x86isa refuses every EVEX encoding (D490 P1). Set AT's probe and row format; its header also requires VPCLMULQDQ.
     ("mk_evexsh_rows.py", "evexmov_probe.c", "h_", r'^  \{"[^"]+", (h_\w+), h_\w+_at, '),
+    # D492: set BA, class A's family A6, the cross-lane permutes (`r_<mnemonic>_{i,v}_{y,z}_{r,m}_*`, a prefix no other
+    # generator uses); x86isa refuses every EVEX encoding (D492 P1). Set AT's probe and row format.
+    ("mk_evexperm_rows.py", "evexmov_probe.c", "r_", r'^  \{"[^"]+", (r_\w+), r_\w+_at, '),
 )
 
 
