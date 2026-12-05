@@ -36339,3 +36339,124 @@ the largest family.
   of 88 again, beside D492's 48 and D490's 156) and the driver's CR4 gate passes. The run's kernel-cost step reds, as it
   must until P7 (the new units are unregistered). Every D493 prediction is now measured except P7 (the K): row 195,
   Z1-9, is complete but its Ks.
+
+## D494 — Row 196, Z1-10: class A's family A8, FP arithmetic, FMA and the packed conversions (469 over 25 mnemonics; the model takes 49 kinds), at EVEX.128, EVEX.256 and EVEX.512, registers 0-31, both sources, MXCSR read and written, refereed by silicon (set BC); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand, priced by cell (the census's own pipeline, by signature and column; the cells are on the seat's shelf, off this repo)
+- **A8 is 469 instructions over 25 mnemonics:** glibc 443 · x264 26, D485 §1's row (control in the same run: class A
+  24,702 over 126, exact). Every one is EVEX.512: 30 cells, shapes `zzz` and `mzz` (15 each), `zz` 3, `yz` 2, `zy` 1. By
+  sub-family: FMA 258 (13 mnemonics; vfmadd213pd 115, vfmadd213ps 61), arithmetic 174 (vsubpd 48, vmulpd 46, vaddpd 38,
+  vmulps 26, vsubps 12, vaddps 4), conversions 37 (vcvtdq2ps 12, vcvtps2pd 8, vcvtdq2pd 7, vcvtpd2ps 4, vcvttps2dq 4,
+  vcvtps2dq 2).
+- **96% of A8 is lane reuse** (each cell classed by what the model must add):
+
+| class | n | cells |
+|---|---:|---|
+| lane reuse at EVEX.512: the VEX.256 per-128-bit-lane function over four lanes, MXCSR's flags the OR over all four | 450 | every arithmetic and FMA cell; vcvtdq2ps zz 12 · vcvttps2dq zz 4 · vcvtps2dq zz 2 |
+| a new geometry: widening, a 256-bit source to 512 bits | 15 | vcvtps2pd yz 8 · vcvtdq2pd yz 7 |
+| a new geometry: narrowing, 512 bits to 255:0, bits 511:256 zeroed | 4 | vcvtpd2ps zy 4 |
+
+- **No instruction in A8 carries an opmask, an embedded broadcast or embedded rounding.** Counted by `{` in the operand
+  text: 0 of 469. Positive control in the same run: 3,606 instructions with braces, every one in the bucket "AVX-512
+  (opmask, broadcast or rounding)", 791 of them A8 mnemonics. Those 791 stay outside Z1 (D485 §2: MXCSR at EVEX
+  WITHOUT embedded rounding is A8's; embedded rounding stays Z4's).
+- **How the census files each one, asked before this seal** (`_decide` at d660284, all 51 candidate kinds, the 25
+  demanded among them): every one is a `siliconTable` VEX.256 row and reads `outscope` in the
+  register file; none is in `evexLaneTable` (107 rows, A1-A7) or in `silicon_evex` (15 rows, class B). The controls
+  read `silicon-evex` (vpbroadcastd, vpmovzxbw).
+- **No executing twin exists:** `FORMS` carries `V7:vaddps128/256`, `vsubps128/256` and `vmulps128/256`, which refuse,
+  and x86isa refuses the VEX pd arithmetic (D434 §1), every FMA3 form (D435 §1) and the VEX conversions (D436 §1). So
+  P1's control is the gate's own, as D492's and D493's were.
+- **The flag and fault rows (row 196's question).** A1-A7 never touch MXCSR (D485 §3.2: no A1 kind is `isMinMax`). A8
+  is the first EVEX family whose lanes read MXCSR.RC and write its sticky flags, so every arm goes through `withSimd`.
+  The new fact at EVEX.512 is the flag OR over FOUR lanes, and that is what the rows are built to separate (§2.3).
+  **Fault rows: none.** `withSimd` refuses an unmasked exception (#XM, D266) and refuses under MXCSR.DAZ or FTZ
+  (D432), so a fault or flush row would read a refusal against a processor's signal, not a value. Every row runs with
+  all six exceptions masked, as sets AF, AG and AI did. Both limits are carried unchanged, not widened here.
+
+### 2. Z1-10's design (A8)
+1. **Six `EvexOp` arms**, each at every EVEX length (the SDM defines all three for every kind taken), spelled as the
+   VEX twins are:
+   - `parith op dbl len dst src1 src2` and `parithm op dbl len dst src1 ea`: 128-bit lane i is `vparithAll op dbl rc`
+     of the two sources' lanes, over len/128 lanes (`zlanes`).
+   - `fma k o dbl len dst src2 src3` and `fmam k o dbl len dst src2 ea`: lane i is `fmaAll k o dbl rc` of
+     (dst, src2, src3)'s lanes. `dst` is operand 1 and is READ through `getZmm` before it is written.
+   - `cvtpk k len dst src` and `cvtpkm k len dst ea`: `cvtpkAll k rc` per 128-bit unit, in **the ONE new fold,
+     `cvtpkEvex k len`**, `cvtpk256`'s geometry over one, two or four units. Same-width kinds map len to len. A widening
+     kind reads the source's low len/2 bits (a register) or len/16 bytes (8, 16 or 32 at `ea`). A narrowing kind writes
+     the low len/2 bits.
+   `rc` is `mxcsrRC s.mxcsr` (no embedded rounding). MXCSR's flags are the OR over every lane of the length, raised
+   through `withSimd`. Every write goes through `setZmmEvex len dst`, so bits 511:len, and a narrowing's bits
+   511:len/2, are zero. A source in 16-31 is read through `getZmm`, `src1` through vvvv plus V′. The memory forms read
+   len/8 bytes (`readEvex`), except a widening's len/16. No A8 form has an alignment rule.
+   - **Kinds taken: 49** = arithmetic 6 (`add`, `sub`, `mul` × ps, pd) + FMA 36 (6 `FmaKind` × 3 `FmaOrd` × ps, pd) +
+     conversions 7 (every `CvtKind`). **`div` is NOT taken** (decided here; the other arm is on the bus): vdivps and
+     vdivpd have no class-A demand, and their VEX memory twin refuses `div` (D437 F5), so the memory form would have no
+     twin to reuse. `parith .div` and `parithm .div` halt `.unimplemented`.
+2. **The credit:** the 49 rows join `evexLaneTable` as rows 108-156, the 25 in §1's demand order and then the 24 with no
+   demand by name. D493's table theorem over `evexLaneTable.drop 95` is restated over `(drop 95).take 12`. New
+   theorems pin rows 108-156 to the arms' spellings both ways (every kind taken has its row; each row is a taken kind).
+3. **The referee is silicon only, set BC.** `hwprobe/mk_evexfp_rows.py`, prefix `u_` (used by no other generator).
+   **The lane arithmetic is IMPORTED, the geometry is NEW** (decided here; the other arm is on the bus). Each element is
+   computed by the refereed lane rules of sets AF, AG and AI (`mk_rows`'s B-series `arith` and `mul`, `mk_fma_rows`'s
+   `lane_rule`, `mk_cvt_rows`'s `lane_rule`), and `build` refuses a row on which any element differs from the
+   second derivation those sets already carry (`exact_round`, `mk_fma_rows.lane_textbook`, `mk_cvt_rows.lane_textbook`).
+   What is written fresh, from the SDM's Operation sections on byte arrays and independently of the model, is
+   everything EVEX adds: the lanes of each length, registers 0-31, the zeroing of 511:len, the memory read sizes, the
+   widening and narrowing geometry, and the flag OR over every element. **The independence limit, stated:** the
+   generator and the model share each lane rule's provenance (both were refereed against silicon at VEX). A defect
+   they share would still disagree with a processor on any row that exercises it, and every row runs on a processor.
+   - **The probe is new, `evexfp_probe.c`:** set AT's probe and frame (ZMM1-3 and ZMM17-19 seeded with 512 random bits
+     and read back whole, RBX into a 4096-byte buffer) with the FP probes' two fields added: MXCSR in (`mx`, 0x1F80 with
+     RC in bits 14:13) and MXCSR expected (`wmx`, `mx` OR the sticky flags). Its CPUID guard is set AT's (AVX512F, DQ,
+     BW, VL); A8 needs only F and VL.
+   - **Per kind, 8 functions:** EVEX.512 register with every vector operand in 16-31 (17, 18, 19); EVEX.512 register at
+     0-15 (1, 2, 3); EVEX.512 register with `src1` alone in 16-31 (1, 18, 3), or for a conversion its source alone
+     (1, 18); EVEX.256 and EVEX.128 register in 16-31; a memory source at EVEX.512 and EVEX.256 into 17, and at EVEX.128
+     into 1 (`{evex}`). 49 × 8 = **392 functions**.
+   - **Two rows per function, 784 rows, none of them FAULT.** Row s0 runs at RC = nearest with every IEEE special
+     (NaN, infinity, denormal, zero) confined to the top 128-bit lane of the length, so the flags it raises come from
+     that lane alone. Row s1 runs at a directed RC (down, up, toward zero, cycling by function), with lane values that
+     round inexactly in every lane. A memory source is read at offset 0 in s0 and at an ODD offset in s1.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 588 rows join `FORMS` as `refuses`, labelled `Z1-10:`: each of the 294
+  (kind, source, width) cells the model gains (49 kinds; register and memory; EVEX.128, EVEX.256, EVEX.512), once with
+  the vector destination in 16-31 and once in EVEX form at registers 0-15 (`{evex}` at 128 and 256, 196 rows). Every
+  one reads `0 executed, 88 refused`. The control is the gate's own (`mov` and `cmpxchg8b` execute, `movnti` refuses),
+  and D493's 144, D492's 48 and D490's 156 still refuse.
+- **P2, the generator.** Every element agrees with the second derivation. Every EVEX.128/256 write reads bits 511:len
+  zero over a non-zero seed. MXCSR's expected value is `mx` OR the union of every element's flags. `--refuse-wrong`
+  refuses nine wrong rules, each on a named row and inside its declared reach:
+  - (a) the EVEX.512 form leaving bits 511:256 unwritten (VEX.256's width; reach: every EVEX.512 row);
+  - (b) EVEX.128/256 preserving bits 511:len (the legacy rule);
+  - (c) `src1`, or a conversion's source, in 16-31 aliased onto 0-15;
+  - (d) the destination in 16-31 aliased onto 0-15, read and written (FMA reads it as operand 1);
+  - (e) the EVEX.512 memory form reading VEX.256's operand size and reusing it for the upper half;
+  - (f) MXCSR's flags the OR over lanes 1:0 only (VEX.256's OR at EVEX.512; reach: the EVEX.512 s0 rows whose top lane
+    raises a flag the low lanes do not);
+  - (g) lanes 3:2 rounded to nearest whatever MXCSR.RC (reach: the EVEX.512 s1 rows);
+  - (h) a widening at EVEX.512 reading the source's low 128 bits, VEX.256's read (reach: every widening EVEX.512 row);
+  - (i) a narrowing at EVEX.512 writing bits 127:0 only, VEX.256's output width (reach: every narrowing EVEX.512 row).
+- **P3, silicon.** Every row agrees on every AVX-512 part read, values and MXCSR, on both vendors before the claim
+  (D446).
+- **P4, the model.** The new arithmetic is `cvtpkEvex` (with its len/16-byte widening read) and nothing else. Every
+  other arm calls `vparithAll` or `fmaAll` on every lane. Every row is pinned by `decide` in a NEW unit,
+  `Tests/AnchorsEvexFp.lean`, generated by `mk_evexfp_anchors.py` with `--check`, `--predict` and a selftest. No
+  existing proof is edited except D493's table theorem. `saltbuild EXIT=0`, 0 tagged errors (both orders). **Red
+  backwards:** model mutant (a), bits 511:256 unwritten at EVEX.512, and mutant (f), the flags OR'd over lanes 1:0
+  only, each red exactly the theorems `--predict` derives from the textbook's own wrong rules before the build.
+- **P5, the census.** The EVEX line rises by **exactly 469** (glibc 443 · x264 26 · every other column 0), from 34,693
+  to **35,162**, which is Z1's whole line (A + B over 141 mnemonics, D450 §9 and D481): every class-A and class-B instruction of
+  the register-file bucket is then credited, and class C (5,727 over 69) is all that bucket leaves. All 49 file
+  `outscope`, so per column "cannot represent" falls by exactly that column's credit and "Not mapped at all" does not
+  move. The conservation arm holds for the 49 (the 24 with no demand change neither key). The other keys are equal, the
+  49's VEX credit included; a top-40 `miss` shift is read and prefix-compared, never stripped. The census red probe
+  stays PASS. The shipped census is stale between P2 and P5 by construction.
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`),
+  because no differential vector is added.
+- **P7, kernel cost, with its ceiling declared now.** The new unit is registered in both registries at its K (katmai).
+  Predicted kernel time on katmai: **20 to 50 s**, from `Tests.AnchorsFma` (1,440 rows at VEX.128/256, registered
+  ceiling 87,750 ms at ×3, so about 20 ms a row) scaled by the mean lane count (2.75 here against 1.5). **The residue:**
+  above 50 s the unit is split by sub-family (the FMA functions are 288 of 392) before the K is recorded, and that
+  split is a §-note, not a re-seal.
