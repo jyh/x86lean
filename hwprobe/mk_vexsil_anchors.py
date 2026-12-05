@@ -45,17 +45,17 @@ def instr(form, L, bs, imm):
     n = len(bytearray.fromhex(bs))
     w = "" if L == 128 else "256"
     if form == "vshufps":
-        op = ".vexshufps%s .x3 .x1 .x2 0x%02x" % (w, imm)
+        op = ".vexshufp%s .ps .x3 .x1 .x2 0x%02x" % (w, imm)
     elif form in ("vpsrad_x", "vpsraw_x"):
-        op = ".vexsrax%s %s .x3 .x1 .x2" % (w, ".w32" if form == "vpsrad_x" else ".w16")
+        op = ".vexshiftx%s .sra %s .x3 .x1 .x2" % (w, ".w32" if form == "vpsrad_x" else ".w16")
     elif form in ("vpsrad_i", "vpsraw_i"):
-        op = ".vexsrai%s %s .x3 .x1 0x%02x" % (w, ".w32" if form == "vpsrad_i" else ".w16", imm)
+        op = ".vexshifti%s .sra %s .x3 .x1 0x%02x" % (w, ".w32" if form == "vpsrad_i" else ".w16", imm)
     elif form in ARITH:
-        op = ".vexparith%s %s .x3 .x1 .x2" % (w, ARITH[form])
+        op = ".vexparith%s %s false .x3 .x1 .x2" % (w, ARITH[form])   # D434 F1: binary32
     elif form in BIN:
         op = ".vexbin%s %s .x3 .x1 .x2" % (w, BIN[form])
     elif form == "vpmovmskb":
-        op = ".vexmovmskb%s .rax .x1" % w
+        op = ".vexmovmskb%s .b .rax .x1" % w      # D433 F2 (A): the constructor carries its kind
     else:
         raise SystemExit("mk_vexsil_anchors: no Lean instruction for %s" % form)
     return "⟨.vex (%s), %d⟩" % (op, n), n

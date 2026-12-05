@@ -49,9 +49,9 @@ def instr(form, L, bs, imm):
     n = len(bytearray.fromhex(bs))
     w = "" if L == 128 else "256"
     if form == "vpbroadcastd_r":
-        op = ".vexbcastd%s .x3 .x2" % w
+        op = ".vexbcast%s false .d .x3 .x2" % w
     elif form == "vpbroadcastd_m":
-        op = ".vexbcastdm%s .x3 %s" % (w, EA)
+        op = ".vexbcastm%s false .d .x3 %s" % (w, EA)
     elif M.mnemonic(form) in BIN:
         op = ".vexbinm%s %s .x3 .x1 %s" % (w, BIN[M.mnemonic(form)], EA)
     else:

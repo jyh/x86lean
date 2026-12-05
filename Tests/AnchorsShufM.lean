@@ -51,7 +51,7 @@ theorem d362_pextrd_mr_i0_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0011223389abcdef)  -- pextrd_mr_i0_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 0, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 0, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrd_mr_i1_pins :
@@ -62,7 +62,7 @@ theorem d362_pextrd_mr_i1_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0011223301234567)  -- pextrd_mr_i1_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 1, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 1, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrd_mr_i2_pins :
@@ -73,7 +73,7 @@ theorem d362_pextrd_mr_i2_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0011223376543210)  -- pextrd_mr_i2_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 2, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 2, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrd_mr_i3_pins :
@@ -84,7 +84,7 @@ theorem d362_pextrd_mr_i3_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff00112233fedcba98)  -- pextrd_mr_i3_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 3, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 3, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrd_mr_i5_pins :
@@ -95,7 +95,7 @@ theorem d362_pextrd_mr_i5_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0011223301234567)  -- pextrd_mr_i5_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 5, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 5, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrd_mr_i255_pins :
@@ -106,7 +106,7 @@ theorem d362_pextrd_mr_i255_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff00112233fedcba98)  -- pextrd_mr_i255_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .d (.mem { base := some .rbx }) .x0 255, 6⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .d (.mem { base := some .rbx }) .x0 255, 6⟩ (v1bPre a b g f)
       v362Agrees t 6 f wr wax wm) = true := by decide
 
 theorem d362_pextrq_mr_i0_pins :
@@ -117,7 +117,7 @@ theorem d362_pextrq_mr_i0_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0123456789abcdef)  -- pextrq_mr_i0_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .q (.mem { base := some .rbx }) .x0 0, 7⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .q (.mem { base := some .rbx }) .x0 0, 7⟩ (v1bPre a b g f)
       v362Agrees t 7 f wr wax wm) = true := by decide
 
 theorem d362_pextrq_mr_i1_pins :
@@ -128,7 +128,7 @@ theorem d362_pextrq_mr_i1_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeefffedcba9876543210)  -- pextrq_mr_i1_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .q (.mem { base := some .rbx }) .x0 1, 7⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .q (.mem { base := some .rbx }) .x0 1, 7⟩ (v1bPre a b g f)
       v362Agrees t 7 f wr wax wm) = true := by decide
 
 theorem d362_pextrq_mr_i3_pins :
@@ -139,7 +139,7 @@ theorem d362_pextrq_mr_i3_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeefffedcba9876543210)  -- pextrq_mr_i3_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .q (.mem { base := some .rbx }) .x0 3, 7⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .q (.mem { base := some .rbx }) .x0 3, 7⟩ (v1bPre a b g f)
       v362Agrees t 7 f wr wax wm) = true := by decide
 
 theorem d362_pextrq_mr_i128_pins :
@@ -150,7 +150,7 @@ theorem d362_pextrq_mr_i128_pins :
     (0xfedcba98765432100123456789abcdef, 0x8899aabbccddeeff0011223344556677, 0x7fffffff80000001, 0x8d5, 0xfedcba98765432100123456789abcdef, 0xc3c3c3c3c3c3c3c3, 0x8899aabbccddeeff0123456789abcdef)  -- pextrq_mr_i128_p2_set
   ] : List (BitVec 128 × BitVec 128 × BitVec 64 × BitVec 64 × BitVec 128 × BitVec 64 × BitVec 128)).all
     (fun (a, b, g, f, wr, wax, wm) =>
-      let t := step ⟨.vextr .q (.mem { base := some .rbx }) .x0 128, 7⟩ (v1bPre a b g f)
+      let t := step ⟨.vextr false .q (.mem { base := some .rbx }) .x0 128, 7⟩ (v1bPre a b g f)
       v362Agrees t 7 f wr wax wm) = true := by decide
 
 theorem d362_pinsrq_rm_i0_pins :

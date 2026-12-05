@@ -63,6 +63,15 @@ Usage: mk_aes_rows.py [--plant | --plant-op | --plant-hi | --summary | --reach |
   --reach         per form, how many rows a named WRONG rule disagrees on (0 would be a vacuous row set)
   --refuse-wrong  builds the rows under each wrong rule D342 names and shows `build` REFUSE it on a KAT row
   --selftest      the textbooks against the published values, every KAT row against the rule, the refusals, the plants
+
+⭐ SET AR (D446, `--set-y`): VPCLMULQDQ at VEX.256 (VEX.256.66.0F3A.WIG 44 /r ib), the eight imm8 values above, its own
+rows, functions (`e_vpclmulqdq256_*`) and controls; every other flag above applies to it. The rule (SDM Vol. 2B
+PCLMULQDQ, the VEX.256 operation) is the VEX.128 rule on EACH 128-bit lane with the ONE imm8, and the whole YMM is
+written (nothing zeroed). Its feature is its own, CPUID.(EAX=07H,ECX=0):ECX[10], which the i7-8700B lacks (D443), so it
+runs in its own binary (`aes_probe.c` built with -DCLMUL256), which refuses with exit 3 where the bit is clear. Its KAT
+rows put a white-paper vector in the low lane and the same vector with SRC1 and SRC2 swapped in the high lane. Its
+plants: `--plant` flips bit 192 (the HIGH lane's high quadword); `--plant-hi` zeroes one row's upper lane (the VEX.128
+reading). Without the flag every output of this file is byte-identical to D342's.
 """
 import os
 import random
@@ -509,14 +518,152 @@ def selftest():
     return 1 if bad else 0
 
 
+# ── ⭐ D446 (STATUS-paris row 144): SET AR, VPCLMULQDQ AT VEX.256 (`--set-y`) ──────────────────────────────────────────
+# SDM Vol. 2B PCLMULQDQ, VEX.256 (VEX.256.66.0F3A.WIG 44 /r ib):
+#   DEST[127:0]   := PCLMUL128(SRC1[127:0],   SRC2[127:0],   imm8)
+#   DEST[255:128] := PCLMUL128(SRC1[255:128], SRC2[255:128], imm8)
+# Bytes: VEX.L = 1 turns the third byte 71 into 75 (vvvv = xmm1, pp = 66); ModRM da as above (reg xmm3, rm xmm2).
+OPS_Y = [("e_vpclmulqdq256_%02x" % _i, "vpclmulqdq", True, "c4e37544da%02x" % _i, _i) for _i in CLMUL_IMMS]
+PLANT_HI_Y = "vpclmulqdq256_00_edge"
+EDGE_Y = (ymm((M64 << 64) | 0x8000000000000001, 0x00000000000000ff8000000000000003),
+          ymm(0x00000000000000ff8000000000000003, (M64 << 64) | 0x8000000000000001))
+
+
+def rule256(a, b, imm):
+    """SET AR's rule: the VEX.128 rule on each lane, one imm8; 256 bits in, 256 bits out."""
+    return ymm(pclmul(a & M128, b & M128, imm), pclmul(a >> 128, b >> 128, imm))
+
+
+# THE WRONG RULES SET AR MUST REFUSE, each a whole substitute for `rule256`: a model that read the VEX.256 form as the
+# VEX.128 one (upper lane zeroed), one whose high lane reads the LOW lane's sources, one whose high lane takes its
+# selectors one bit up (imm8[1] and imm8[5]), and D342's imm8[1:0] misreading applied to both lanes.
+def _y_as_128(a, b, imm):
+    return ymm(pclmul(a & M128, b & M128, imm), 0)
+
+
+def _y_low_lane_twice(a, b, imm):
+    lo = pclmul(a & M128, b & M128, imm)
+    return ymm(lo, lo)
+
+
+def _y_hi_sel_up(a, b, imm):
+    return ymm(pclmul(a & M128, b & M128, imm), pclmul(a >> 128, b >> 128, (imm >> 1) & 0x11))
+
+
+def _y_sel_low_bits(a, b, imm):
+    return ymm(_sel_low_bits("vpclmulqdq", a & M128, b & M128, imm),
+               _sel_low_bits("vpclmulqdq", a >> 128, b >> 128, imm))
+
+
+WRONG_Y = [
+    ("VEX.256 read as VEX.128 (the upper lane zeroed)", _y_as_128),
+    ("the high lane computed from the LOW lane's sources", _y_low_lane_twice),
+    ("the high lane's selectors read at imm8[1] and imm8[5]", _y_hi_sel_up),
+    ("PCLMULQDQ's selectors read as imm8[1:0], on both lanes", _y_sel_low_bits),
+]
+
+
+def _tb_lane(x1, x2, imm):
+    return textbook_clmul((x1 >> 64) if imm & 1 else x1 & M64, (x2 >> 64) if imm & 0x10 else x2 & M64)
+
+
+def kat_rows_y():
+    """(name, a256, b256, imm, want256) — the white paper's five vectors, the low lane as published and the high lane
+    with SRC1 and SRC2 swapped; expectations from `textbook_clmul` only."""
+    return [("kat_wp%d" % (i + 1), ymm(x1, x2), ymm(x2, x1), imm, ymm(_tb_lane(x1, x2, imm), _tb_lane(x2, x1, imm)))
+            for i, (x1, x2, imm, _res) in enumerate(CLMUL_WP)]
+
+
+def build_y(rl=None):
+    """Build set AR's rows into ROWS. `rl` substitutes `rule256`; a KAT row that disagrees REFUSES."""
+    rl = rl or rule256
+    ROWS.clear()
+    for k, (fn, mn, vex, _bs, imm) in enumerate(OPS_Y):
+        rng = random.Random(446000 + k)
+        cases = [("edge", EDGE_Y[0], EDGE_Y[1], None),
+                 ("rand", rng.getrandbits(256), rng.getrandbits(256), None),
+                 # one lane's sources zero: a lane that reads the other lane's sources disagrees here
+                 ("lo_only", rng.getrandbits(128), rng.getrandbits(128), None),
+                 ("hi_only", rng.getrandbits(128) << 128, rng.getrandbits(128) << 128, None)]
+        if imm == 0x00:
+            cases += [("rand%d" % i, rng.getrandbits(256), rng.getrandbits(256), None) for i in range(1, 5)]
+        for nm, a, b, kimm, want in kat_rows_y():
+            if kimm == imm:
+                got = rl(a, b, imm)
+                if got != want:
+                    raise SystemExit("mk_aes_rows: ⛔ set AR KAT %s imm %02x: the RULE gives %064x, the textbook %064x"
+                                     % (nm, imm, got, want))
+                cases.append((nm, a, b, want))
+        for i, (nm, a, b, want) in enumerate(cases):
+            y3 = rng.getrandbits(256) | (1 << 128) | 1
+            f = ARITH if i % 2 else 0
+            ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, vex, a, b, y3, imm, f, rl(a, b, imm) if want is None else want))
+
+
+def wrong_reach_y(rl):
+    """(disagreeing rows, rows) for a substitute 256-bit rule over set AR's built rows."""
+    return sum(rl(y1, y2, imm) != w for _n, _fn, _mn, _v, y1, y2, _y3, imm, _f, w in ROWS), len(ROWS)
+
+
+def refusals_y(quiet=False):
+    missed = 0
+    for label, rl in WRONG_Y:
+        try:
+            build_y(rl)
+        except SystemExit as e:
+            if not quiet:
+                print("  ✔ refused — %s:\n      %s" % (label, str(e)))
+            continue
+        missed += 1
+        if not quiet:
+            print("  ✖ NOT refused — %s" % label)
+    build_y()
+    return missed
+
+
+def selftest_y():
+    bad = 0
+
+    def say(ok, msg):
+        nonlocal bad
+        print(("  ✔ " if ok else "  ✖ ") + msg)
+        bad += not ok
+
+    for x1, x2, imm, res in CLMUL_WP:
+        say(_tb_lane(x1, x2, imm) == res, "textbook CLMUL, white paper imm %02x = %032x" % (imm, res))
+    build_y()
+    kat = [r for r in ROWS if "_kat_" in r[0]]
+    say(len(kat) == len(CLMUL_WP), "%d KAT rows, every one equal under the rule and the textbook" % len(kat))
+    say(all((w >> 128) != 0 and (w & M128) != 0 for *_x, w in kat), "every KAT row's expectation is non-zero in BOTH "
+        "lanes (the high lane is read, not assumed)")
+    say(refusals_y(quiet=True) == 0, "each of the %d wrong rules is REFUSED by a KAT row" % len(WRONG_Y))
+    say(all(wrong_reach_y(rl)[0] > 0 for _l, rl in WRONG_Y), "each wrong rule disagrees on at least one row")
+    say(all((r[6] >> 128) and (r[6] & M128) for r in ROWS), "every row seeds YMM3 non-zero in both lanes (the whole "
+        "destination is compared)")
+    lo = [r for r in ROWS if r[0].endswith("_lo_only")]
+    hi = [r for r in ROWS if r[0].endswith("_hi_only")]
+    say(len(lo) == len(hi) == len(OPS_Y) and all(r[4] >> 128 == 0 and r[9] >> 128 == 0 for r in lo)
+        and all(r[4] & M128 == 0 and r[9] & M128 == 0 for r in hi),
+        "a lo_only and a hi_only row per function, each lane's result zero where its sources are")
+    pk = [r for r in ROWS if r[0] == PLANT_HI_Y]
+    say(len(pk) == 1 and (pk[0][9] >> 128) != 0, "--plant-hi's row exists once and its true upper lane is non-zero")
+    say({r[1] for r in ROWS} == {o[0] for o in OPS_Y} and len({o[3] for o in OPS_Y}) == len(OPS_Y),
+        "the rows call exactly set AR's %d functions, each with its own bytes" % len(OPS_Y))
+    print("✅ mk_aes_rows --set-y selftest" if not bad else "⛔ mk_aes_rows --set-y selftest FAILED")
+    return 1 if bad else 0
+
+
 def main():
     P.strict_flags(__file__)
+    y = "--set-y" in sys.argv
     if "--selftest" in sys.argv:
-        return selftest()
+        return selftest_y() if y else selftest()
     if "--refuse-wrong" in sys.argv:
-        m = refusals()
-        print("wrong rules refused %d of %d" % (len(WRONG) - m, len(WRONG)))
+        m = refusals_y() if y else refusals()
+        print("wrong rules refused %d of %d" % (len(WRONG_Y if y else WRONG) - m, len(WRONG_Y if y else WRONG)))
         return 1 if m else 0
+    if y:
+        return main_y()
     build()
     if "--summary" in sys.argv:
         for mn in MNEMONICS:
@@ -549,6 +696,43 @@ def main():
     print("};")
     print("static const struct eop EOPS[] = {")
     for i, (fn, _mn, _v, bs, _imm) in enumerate(OPS):
+        bb = bytearray.fromhex(bs)
+        if "--plant-op" in sys.argv and i == 0:
+            bb[-1] ^= 0x01         # the control: the declared instruction is not the one in aes_ops.S
+        print('  {"%s", %s_at, %d, {%s}},' % (fn, fn, len(bb), ", ".join("0x%02x" % x for x in bb)))
+    print("};")
+    return 0
+
+
+def main_y():
+    """Set AR's outputs, in the base set's C form (so `aes_probe.c` and the census read them unchanged)."""
+    build_y()
+    if "--summary" in sys.argv:
+        print("%-14s %d" % ("vpclmulqdq256", len(ROWS)))
+        print("rows %d functions %d" % (len(ROWS), len(OPS_Y)))
+        return 0
+    if "--reach" in sys.argv:
+        bad = 0
+        for label, rl in WRONG_Y:
+            n, t = wrong_reach_y(rl)
+            print("%s\n  vpclmulqdq256 disagrees on %3d of %3d rows" % (label, n, t))
+            bad += n == 0
+        return 1 if bad else 0
+    plant, plant_hi = "--plant" in sys.argv, "--plant-hi" in sys.argv
+    print("/* GENERATED by hwprobe/mk_aes_rows.py %s. Do not edit. */" % " ".join(sys.argv[1:]))
+    for fn, _mn, _v, _b, _i in OPS_Y:
+        print("void %s(struct eio *);" % fn)
+        print("extern const unsigned char %s_at[];" % fn)
+    print("static const struct erow EROWS[] = {")
+    for i, (name, fn, _mn, _vex, y1, y2, y3, _imm, f, w) in enumerate(ROWS):
+        if plant and i == 0:
+            w ^= 1 << 192          # the control: one expectation made wrong on purpose, in the HIGH lane
+        if plant_hi and name == PLANT_HI_Y:
+            w &= M128              # the control: the upper lane zeroed, as the VEX.128 form would leave it
+        print('  {"%s", %s, 3, {%s}, {%s}, {%s}, 0x%03x, {%s}},' % (name, fn, q4(y1), q4(y2), q4(y3), f, q4(w)))
+    print("};")
+    print("static const struct eop EOPS[] = {")
+    for i, (fn, _mn, _v, bs, _imm) in enumerate(OPS_Y):
         bb = bytearray.fromhex(bs)
         if "--plant-op" in sys.argv and i == 0:
             bb[-1] ^= 0x01         # the control: the declared instruction is not the one in aes_ops.S

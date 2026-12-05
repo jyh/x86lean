@@ -56,6 +56,9 @@ theorem table_rows_distinct :
 
 theorem roster_size_matches : rosterP0.length = rosterSize := by decide
 
+-- ⭐ D429: this `decide` is siliconTable × tableP0 (the lambda re-maps `tableP0` per row) and crossed the default 200,000
+-- heartbeats at D429's rows (D429 §8); scoped here, `Tests.Program`'s 1,000,000. The kernel cost is K1's to meter.
+set_option maxHeartbeats 1000000 in
 /-- ⭐ D330 (W1b): a form refereed by a PROCESSOR is never also claimed as
 differentially tested.  `siliconTable`'s mnemonics are in neither `tableP0` nor
 `rosterP0`, and every one of them is a mnemonic `step` implements (the one-row
@@ -76,7 +79,7 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D336 (V1b): PSHUFB, PALIGNR, and PINSR/PEXTR at each width (one row per mnemonic).
       (Op.vshufb .x0 .x1).mnemonic, (Op.valignr .x0 .x1 0).mnemonic,
       (Op.vinsr .d .x0 (.reg .rcx) 0).mnemonic, (Op.vinsr .q .x0 (.reg .rcx) 0).mnemonic,
-      (Op.vextr .d (.reg .rax) .x1 0).mnemonic, (Op.vextr .q (.reg .rax) .x1 0).mnemonic,
+      (Op.vextr false .d (.reg .rax) .x1 0).mnemonic, (Op.vextr false .q (.reg .rax) .x1 0).mnemonic,
       -- D335 (V1a): one `VBinKind` kind per row, on `Op.vbin`.
       (Op.vbin .maddwd .x0 .x1).mnemonic, (Op.vbin .maddubsw .x0 .x1).mnemonic,
       (Op.vbin .mullw .x0 .x1).mnemonic, (Op.vbin .mulhrsw .x0 .x1).mnemonic,
@@ -97,19 +100,24 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexalignr .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftdq true .x3 .x1 0)).mnemonic,
       (Op.vex (.vexshiftdq false .x3 .x1 0)).mnemonic,
       -- D345 (V7): the silicon-refereed VEX twins, one row per mnemonic.
-      (Op.vex (.vexshufps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexsrax .w32 .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexsrax .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .add .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexparith .sub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshufp .ps .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexshiftx .sra .w32 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .sra .w16 .x3 .x1 .x2)).mnemonic,
+      -- D417: the VEX logical shifts, in the table's order (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq).
+      (Op.vex (.vexshiftx .srl .w16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .srl .w32 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .srl .w64 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w16 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftx .sll .w32 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftx .sll .w64 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .add false .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .sub false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .mul false .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpckhw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .unpcklb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packuswb .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexmovmskb .rax .x1)).mnemonic,
+      (Op.vex (.vexmovmskb .b .rax .x1)).mnemonic,
       -- D371: VEX vmovd/vmovq, one row per mnemonic (the table's order).
       (Op.vex (.vexmovg true .d .x3 .rax)).mnemonic, (Op.vex (.vexmovg true .q .x3 .rax)).mnemonic,
       -- D348 (V8b): four D335 kinds' VEX twins, one row per mnemonic.
       (Op.vex (.vexbin .maddwd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .mulhrsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .maddubsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packssdw .x3 .x1 .x2)).mnemonic,
       -- D350 (V8c): VPBROADCASTD.
-      (Op.vex (.vexbcastd .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast false .d .x3 .x2)).mnemonic,
       -- D374: the VEX twins of eleven modelled kinds.
       (Op.vex (.vexbin .addsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsw .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexbin .minsw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subusb .x3 .x1 .x2)).mnemonic,
@@ -144,7 +152,240 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.vex (.vexarith .sub .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .sub .q .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexarith .mul .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .mul .q .x3 .x1 .x2)).mnemonic,
       (Op.vex (.vexarith .div .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexarith .div .q .x3 .x1 .x2)).mnemonic,
-      (Op.vex (.vexmovs .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexmovs .q .x3 .x1 .x2)).mnemonic] := by decide
+      (Op.vex (.vexmovs .d .x3 .x1 .x2)).mnemonic, (Op.vex (.vexmovs .q .x3 .x1 .x2)).mnemonic,
+      -- D414: part C at xmm, one row per mnemonic.
+      (Op.vbin .minub .x0 .x1).mnemonic, (Op.vbin .maxub .x0 .x1).mnemonic, (Op.vbin .minuw .x0 .x1).mnemonic,
+      (Op.vbin .maxuw .x0 .x1).mnemonic, (Op.vbin .minsd .x0 .x1).mnemonic, (Op.vbin .maxsd .x0 .x1).mnemonic,
+      (Op.vbin .minud .x0 .x1).mnemonic, (Op.vbin .maxud .x0 .x1).mnemonic, (Op.vbin .signb .x0 .x1).mnemonic,
+      (Op.vbin .signw .x0 .x1).mnemonic, (Op.vbin .signd .x0 .x1).mnemonic,
+      -- D414: set D's VEX twins, one row per mnemonic.
+      (Op.vex (.vexbin .minub .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxub .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minuw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxuw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minsd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsd .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minud .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxud .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .signb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .signw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .signd .x3 .x1 .x2)).mnemonic,
+      -- D415: part D, the legacy narrow widths, then the VEX.128 twins at all four widths, one row per mnemonic.
+      (Op.vinsr .b .x0 (.reg .rcx) 0).mnemonic, (Op.vinsr .w .x0 (.reg .rcx) 0).mnemonic,
+      (Op.vextr false .b (.reg .rax) .x1 0).mnemonic, (Op.vextr false .w (.reg .rax) .x1 0).mnemonic,
+      (Op.vex (.vexinsr .b .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .w .x3 .x2 (.reg .rax) 0)).mnemonic,
+      (Op.vex (.vexinsr .d .x3 .x2 (.reg .rax) 0)).mnemonic, (Op.vex (.vexinsr .q .x3 .x2 (.reg .rax) 0)).mnemonic,
+      (Op.vex (.vexextr false .b (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr false .w (.reg .rax) .x1 0)).mnemonic,
+      (Op.vex (.vexextr false .d (.reg .rax) .x1 0)).mnemonic, (Op.vex (.vexextr false .q (.reg .rax) .x1 0)).mnemonic,
+      -- D419: D409's five at xmm, one row per mnemonic.
+      (Op.vbin .addsb .x0 .x1).mnemonic, (Op.vbin .addusb .x0 .x1).mnemonic, (Op.vbin .addusw .x0 .x1).mnemonic,
+      (Op.vbin .subsb .x0 .x1).mnemonic, (Op.vbin .packsswb .x0 .x1).mnemonic,
+      -- D420: PHADDW/PHADDD at xmm, then their VEX twins, one row per mnemonic.
+      (Op.vbin .haddw .x0 .x1).mnemonic, (Op.vbin .haddd .x0 .x1).mnemonic,
+      (Op.vex (.vexbin .haddw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .haddd .x3 .x1 .x2)).mnemonic,
+      -- D421: the non-temporal stores, legacy then VEX, one row per mnemonic.
+      (Op.vstore .ntdq { base := some .rbx } .x1).mnemonic, (Op.vstore .ntps { base := some .rbx } .x1).mnemonic,
+      (Op.vex (.vexstore .ntdq { base := some .rbx } .x1)).mnemonic,
+      (Op.vex (.vexstore .ntps { base := some .rbx } .x1)).mnemonic,
+      -- D422: the VEX twins of D419's five, one row per mnemonic.
+      (Op.vex (.vexbin .addsb .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .addusb .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .addusw .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .subsb .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .packsswb .x3 .x1 .x2)).mnemonic,
+      -- D423: the `0F 70` group at VEX, one row per mnemonic (vpshufb's row is V4's, its note widened).
+      (Op.vex (.vexshuf .d .x3 .x2 0)).mnemonic, (Op.vex (.vexshuf .lw .x3 .x2 0)).mnemonic,
+      (Op.vex (.vexshuf .hw .x3 .x2 0)).mnemonic,
+      -- D424: vpermq and the two immediate blends, one row per mnemonic.
+      (Op.vex (.vexpermq false .x3 .x2 0)).mnemonic, (Op.vex (.vexblend .d .x3 .x1 .x2 0)).mnemonic,
+      (Op.vex (.vexblend .w .x3 .x1 .x2 0)).mnemonic,
+      -- D425: the broadcasts, one row per mnemonic (`vexbcast` widened by `Size`; the two 128-bit spellings by `fp`).
+      (Op.vex (.vexbcast false .b .x3 .x2)).mnemonic, (Op.vex (.vexbcast false .w .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast false .q .x3 .x2)).mnemonic,
+      (Op.vex (.vexbcast128m false .x3 { base := some .rbx })).mnemonic,
+      (Op.vex (.vexbcast128m true .x3 { base := some .rbx })).mnemonic,
+      -- D426: the two lane selects, one row per mnemonic (`fp` chooses the spelling).
+      (Op.vex (.vexperm2 false .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexperm2 true .x3 .x1 .x2 0)).mnemonic,
+      -- D427: the extension moves, legacy then VEX, one row per mnemonic.
+      (Op.pmovx false .bw .x3 .x2).mnemonic, (Op.pmovx false .bd .x3 .x2).mnemonic,
+      (Op.pmovx false .bq .x3 .x2).mnemonic, (Op.pmovx false .wd .x3 .x2).mnemonic,
+      (Op.pmovx false .wq .x3 .x2).mnemonic, (Op.pmovx false .dq .x3 .x2).mnemonic,
+      (Op.pmovx true .bw .x3 .x2).mnemonic, (Op.pmovx true .bd .x3 .x2).mnemonic,
+      (Op.pmovx true .bq .x3 .x2).mnemonic, (Op.pmovx true .wd .x3 .x2).mnemonic,
+      (Op.pmovx true .wq .x3 .x2).mnemonic, (Op.pmovx true .dq .x3 .x2).mnemonic,
+      (Op.vex (.vexpmovx false .bw .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .bd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx false .bq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .wd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx false .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx false .dq .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .bw .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .bd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .bq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .wd .x3 .x2)).mnemonic,
+      (Op.vex (.vexpmovx true .wq .x3 .x2)).mnemonic, (Op.vex (.vexpmovx true .dq .x3 .x2)).mnemonic,
+      -- D428: the cheap remainder, one row per mnemonic.
+      (Op.vex (.vexshufp .pd .x3 .x1 .x2 0)).mnemonic, (Op.vex (.vexbin .unpcklps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .unpckhps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .unpcklpd .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .unpckhpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshuf .shdup .x3 .x2 0)).mnemonic,
+      (Op.vex (.vexshuf .sldup .x3 .x2 0)).mnemonic, (Op.vshuf .shdup .x3 .x2 0).mnemonic,
+      (Op.vshuf .sldup .x3 .x2 0).mnemonic, (Op.vload .lddqu .x3 { base := some .rbx }).mnemonic,
+      (Op.vex (.vexload .lddqu .x3 { base := some .rbx })).mnemonic,
+      -- D429: the variable blends, one row per mnemonic.
+      (Op.vex (.vexblendv .b .x3 .x1 .x2 .x3)).mnemonic, (Op.vex (.vexblendv .ps .x3 .x1 .x2 .x3)).mnemonic,
+      (Op.vex (.vexblendv .pd .x3 .x1 .x2 .x3)).mnemonic,
+      -- D430 part A: the FP broadcasts (`fp` on D425's constructors), the legacy PBLENDW and VBLENDPS (a kind).
+      (Op.vex (.vexbcast true .d .x3 .x2)).mnemonic, (Op.vex (.vexbcast256 true .q .x3 .x2)).mnemonic,
+      (Op.pblendw .x3 .x2 0).mnemonic, (Op.vex (.vexblend .ps .x3 .x1 .x2 0)).mnemonic,
+      -- D431 part B: VPERMD/VPERMPS (`fp`), and two `VBinKind` kinds through `vexbin` and the legacy `vbin`.
+      (Op.vex (.vexpermd false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexpermd true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .permilps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .packusdw .x3 .x1 .x2)).mnemonic,
+      (Op.vbin .packusdw .x3 .x2).mnemonic,
+      -- D432 part A: VLDMXCSR / VSTMXCSR (`store`).
+      (Op.vex (.vmxcsr false { base := some .rbx })).mnemonic, (Op.vex (.vmxcsr true { base := some .rbx })).mnemonic,
+      -- D433: two `VMovMskKind` kinds on the legacy `vmovmsk`, and the same two on the widened VEX constructor.
+      (Op.vmovmsk .ps .rax .x1).mnemonic, (Op.vmovmsk .pd .rax .x1).mnemonic,
+      (Op.vex (.vexmovmskb .ps .rax .x1)).mnemonic, (Op.vex (.vexmovmskb .pd .rax .x1)).mnemonic,
+      -- D434: addsub (legacy and VEX, one Bool), the VEX COMIS twins (two fields), and `vexparith` at `dbl`.
+      (Op.vaddsub false .x0 .x1).mnemonic, (Op.vaddsub true .x0 .x1).mnemonic,
+      (Op.vex (.vexaddsub false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexaddsub true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcomis true .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis true .q .x0 .x1)).mnemonic,
+      (Op.vex (.vexcomis false .d .x0 .x1)).mnemonic, (Op.vex (.vexcomis false .q .x0 .x1)).mnemonic,
+      (Op.vex (.vexparith .add true .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .sub true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexparith .mul true .x3 .x1 .x2)).mnemonic,
+      -- D435: FMA3, one constructor per mnemonic (`vexfma` packed, `vexfmas` scalar), kind x order x format.
+      (Op.vex (.vexfma .madd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .madd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .madd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .madd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .madd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .madd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .msub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .msub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmadd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmadd .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .nmsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .nmsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfmas .nmsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfmas .nmsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .maddsub .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .maddsub .o231 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o132 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o132 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o213 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o213 true .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexfma .msubadd .o231 false .x3 .x1 .x2)).mnemonic, (Op.vex (.vexfma .msubadd .o231 true .x3 .x1 .x2)).mnemonic,
+      -- D436: the VEX compares at all 32 predicates (ps pd ss sd), the refused legacy and the VEX packed conversions, the VEX
+      -- scalar twins (VCVTSI2S? width-keyed), one constructor per row.
+      (Op.vex (.vexcmp false 0 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 0 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 0 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 0 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 1 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 1 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 1 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 1 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 2 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 2 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 2 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 2 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 3 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 3 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 3 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 3 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 4 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 4 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 4 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 4 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 5 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 5 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 5 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 5 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 6 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 6 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 6 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 6 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 7 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 7 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 7 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 7 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 8 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 8 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 8 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 8 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 9 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 9 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 9 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 9 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 10 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 10 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 10 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 10 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 11 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 11 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 11 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 11 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 12 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 12 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 12 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 12 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 13 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 13 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 13 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 13 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 14 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 14 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 14 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 14 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 15 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 15 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 15 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 15 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 16 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 16 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 16 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 17 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 17 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 17 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 17 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 18 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 18 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 18 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 18 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 19 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 19 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 19 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 19 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 20 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 20 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 20 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 20 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 21 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 21 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 21 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 21 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 22 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 22 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 22 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 22 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 23 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 23 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 23 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 23 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 24 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 24 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 24 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 24 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 25 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 25 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 25 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 25 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 26 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 26 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 26 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 26 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 27 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 27 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 27 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 27 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 28 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 28 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 28 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 28 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 29 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 29 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 29 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 29 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 30 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 30 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 30 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 30 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmp false 31 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmp true 31 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcmps false 31 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcmps true 31 .x3 .x1 .x2)).mnemonic,
+      (Op.vcvtpk .dq2ps .x3 .x2).mnemonic, (Op.vcvtpk .ps2dq .x3 .x2).mnemonic,
+      (Op.vcvtpk .tps2dq .x3 .x2).mnemonic, (Op.vcvtpk .dq2pd .x3 .x2).mnemonic,
+      (Op.vcvtpk .tpd2dq .x3 .x2).mnemonic, (Op.vex (.vexcvtpk .dq2ps .x3 .x2)).mnemonic,
+      (Op.vex (.vexcvtpk .ps2dq .x3 .x2)).mnemonic, (Op.vex (.vexcvtpk .tps2dq .x3 .x2)).mnemonic,
+      (Op.vex (.vexcvtpk .dq2pd .x3 .x2)).mnemonic, (Op.vex (.vexcvtpk .tpd2dq .x3 .x2)).mnemonic,
+      (Op.vex (.vexcvtpk .ps2pd .x3 .x2)).mnemonic, (Op.vex (.vexcvtpk .pd2ps .x3 .x2)).mnemonic,
+      (Op.vex (.vexcvtsi2 true false .x3 .x1 .rax)).mnemonic, (Op.vex (.vexcvtsi2 true true .x3 .x1 .rax)).mnemonic,
+      (Op.vex (.vexcvtsi2 false false .x3 .x1 .rax)).mnemonic, (Op.vex (.vexcvtsi2 false true .x3 .x1 .rax)).mnemonic,
+      (Op.vex (.vexcvtsd2ss .x3 .x1 .x2)).mnemonic, (Op.vex (.vexcvtss2sd .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexcvtt2si true false .rax .x2)).mnemonic, (Op.vex (.vexcvtt2si false false .rax .x2)).mnemonic,
+      -- D437 part B: one constructor (and spelling) per row, in the table's order.
+      (Op.vex (.vexpermq true .x3 .x2 0)).mnemonic, (Op.vex .vzeroall).mnemonic,
+      (Op.vex (.vexmovhl .lo .x3 .x1 .x2)).mnemonic, (Op.vex (.vexextr true .d (.reg .rax) .x3 0)).mnemonic,
+      (Op.vex (.vexmovhl .hi .x3 .x1 .x2)).mnemonic, (Op.vex (.vexptest .x3 .x2)).mnemonic,
+      (Op.vex (.vexhaddps .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .minps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .minpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexshiftv .sra .x3 .x1 .x2)).mnemonic,
+      (Op.ptest .x3 .x2).mnemonic, (Op.vhaddps .x3 .x2).mnemonic,
+      (Op.hintop .mfence).mnemonic, (Op.vex (.vexbin .maxps .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexshiftv .srl .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div false .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .maxpd .x3 .x1 .x2)).mnemonic, (Op.vex (.vexparith .div true .x3 .x1 .x2)).mnemonic,
+      (Op.vextr true .d (.reg .rax) .x3 0).mnemonic, (Op.vex (.vexshiftv .sll .x3 .x1 .x2)).mnemonic,
+      -- D438: the three string compares, in the table's order.
+      (Op.pcmpstr .istri 0x1a .x1 .x2).mnemonic, (Op.pcmpstr .estri 0 .x1 .x2).mnemonic,
+      (Op.pcmpstr .istrm 2 .x1 .x2).mnemonic,
+      -- D438: the five gathers, in the table's order (`fp idxQ dataQ`).
+      (Op.vex (.vgather256 false false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 false false true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true true true .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      (Op.vex (.vgather256 true false false .x0 .x2 { base := .rbx, index := .x1 })).mnemonic,
+      -- D441 (b1): the VBinKind half, in the table's order.
+      (Op.vbin .haddsw .x0 .x1).mnemonic, (Op.vex (.vexbin .haddsw .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexbin .cmpgtq .x3 .x1 .x2)).mnemonic, (Op.vex (.vexbin .maxsb .x3 .x1 .x2)).mnemonic,
+      -- D441 (b2): ROUND*, in the table's order.
+      (Op.vround true false 9 .x3 .x2).mnemonic, (Op.vround false false 9 .x3 .x2).mnemonic,
+      (Op.vround true true 0 .x3 .x2).mnemonic, (Op.vex (.vexrounds true 9 .x3 .x1 .x2)).mnemonic,
+      (Op.vex (.vexrounds false 9 .x3 .x1 .x2)).mnemonic, (Op.vex (.vexround256 true 0 .x3 .x2)).mnemonic,
+      (Op.vex (.vexround256 false 0 .x3 .x2)).mnemonic,
+      -- D441 (b3): in the table's order.
+      (Op.mpsadbw 0 .x3 .x2).mnemonic, (Op.vex (.vexmpsadbw 0 .x3 .x1 .x2)).mnemonic,
+      (Op.phminposuw .x3 .x2).mnemonic, (Op.vex (.vexphminposuw .x3 .x2)).mnemonic,
+      (Op.vblendvx .b .x3 .x2).mnemonic, (Op.vblendvx .ps .x3 .x2).mnemonic,
+      (Op.vex (.vexpermilpdi 1 .x3 .x2)).mnemonic, Op.xlat.mnemonic,
+      -- D444: HLT at CPL 3, #GP(0) (set AO).
+      Op.hlt.mnemonic,
+      -- D448: the CET pair with shadow stacks off (set AQ).
+      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic]
+      := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -181,10 +422,11 @@ a coverage row, a vector, a differential run); the day it lands, this list
 empties and `unclaimed_kind_mnemonics_are_exactly_the_declared_ones` fails until
 the entry is deleted — which is the point.  -/
 def declaredUnclaimedKindMnemonics : List String :=
-  -- 2026-09-06: implemented as a `VMovMskKind` kind (the batch-36 field change)
-  -- and never claimed. 53 instructions of demand; `p2_residue.py` prints it as
-  -- the WHOLE buildable-today residue.
-  ["movmskps"]
+  -- 2026-09-06: `movmskps` was implemented as a `VMovMskKind` kind (the batch-36 field change) and never claimed.
+  -- ⭐ 2026-12-01, D433: claimed as a `siliconTable` row (set AE's processors; x86isa stalls on it), so the entry is
+  -- deleted, and the orphan gate below now reads BOTH tables: it read `rosterP0` alone, so a silicon claim left the
+  -- entry standing green, and D433 §3 F3's "the orphan gate then requires the list to shrink" was false until then.
+  []
 
 /-- Every mnemonic the roster-bearing kind enums can produce is either NAMED by
 the roster or DECLARED above with a reason.  No wildcard: a new kind is in
@@ -196,7 +438,8 @@ theorem kind_mnemonics_are_named_or_declared :
       ++ RepPrefix.all.map RepPrefix.mnemonic
       ++ MulDivKind.all.map MulDivKind.mnemonic
       ++ DShiftKind.all.map DShiftKind.mnemonic).all (fun m =>
-        rosterP0.contains m || declaredUnclaimedKindMnemonics.contains m)) = true := by
+        rosterP0.contains m || siliconTable.any (·.mnemonic == m)
+          || declaredUnclaimedKindMnemonics.contains m)) = true := by
   decide
 
 /-- ⭐ AND THE DECLARED LIST IS EXACTLY THE UNCLAIMED ONES — gated for ORPHANS in
@@ -204,7 +447,8 @@ the other direction, so an entry left behind after its batch lands is a RED and
 not a comment nobody re-reads.  This is the half that makes the exception list
 shrink on its own. -/
 theorem unclaimed_kind_mnemonics_are_exactly_the_declared_ones :
-    (declaredUnclaimedKindMnemonics.all (fun m => !(rosterP0.contains m))) = true := by
+    (declaredUnclaimedKindMnemonics.all (fun m => !(rosterP0.contains m)
+      && !(siliconTable.any (·.mnemonic == m)))) = true := by
   decide
 
 /-! ⚠️ AND ITS VACUITY IS THE RIGHT VACUITY, which is worth saying because the
@@ -263,7 +507,12 @@ register file, so a row for it would claim a form the model cannot execute. -/
 -- ⭐ D330 (W1b) adds TWO: `adcx`, `adox`, through `.adx`.  ⚠️ `mulx` (`.mulx`) is implemented
 --   and is NOT counted here: x86isa refuses it, so it has no vector; it is `siliconTable`'s row.
 -- ⭐ V8a (D347) adds ONE: `endbr64`, a NOP on this model's state, refereed differentially.
-theorem roster_size_is_200 : rosterSize = 200 := by decide
+-- ⭐ D432 adds TWO: `ldmxcsr`, `stmxcsr`, through `.mxcsr` (the reserved-bit #GP refereed by set AD's processors).
+-- ⭐ D436 part A adds 33: the 32 legacy compares at predicates 0-7 (`.vcmp`/`.vcmpm`) and `cvtps2pd` (`.vcvtpk .ps2pd`).
+-- ⭐ D437 part A adds 7: `minpd`, `maxpd` (`.vbin`/`.vbinm`), `prefetcht1`, `prefetcht2` (`.prefetch`), `sfence`,
+--   `lfence`, `pause` (`.hintop`). `mfence` is `siliconTable`'s row (x86isa refuses it).
+-- ⭐ D441 §13 adds 2: `sqrtps` (`.vsqrtps`, since D295) and `sqrtpd` (`.vsqrtpd`), register forms.
+theorem roster_size_is_244 : rosterSize = 244 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -335,9 +584,15 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D404 d1 adds 38: nineteen packed MMX binary operations, register and memory source.
 -- ⭐ D404 d2 adds 8: the three high unpacks and packuswb.
 -- ⭐ D406 adds 16: the eight MMX shifts by immediate, at an in-range count and at the lane width.
+-- ⭐ D416 adds 16: the eight MMX shifts by a register count (mm1) and by an m64 count ((%rbx)).
+-- ⭐ D432 adds 4: `ldmxcsr` and `stmxcsr` at `(%rbx)` and `0x4(%rbx)`.
+-- ⭐ D436 part A adds 130: the 32 legacy compares at four shapes each, and `cvtps2pd` from x2 and x9.
+-- ⭐ D437 part A adds 12: minpd at three shapes, maxpd at two, the two hints at a base and a displacement, and the
+--   three no-operand forms.
+-- ⭐ D441 §13 adds 4: sqrtps at `%xmm0, %xmm1` and `%xmm0, %xmm0`, sqrtpd at `%xmm0, %xmm1` and `%xmm10, %xmm13`.
 -- ⭐ D413 adds 59: vir's S3 forms at rbp/rsi/rdi and r8–r15, setcc into the REX byte registers,
 -- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
-theorem vector_count_is_1373 : vectorCount = 1373 := by decide
+theorem vector_count_is_1539 : vectorCount = 1539 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -354,8 +609,12 @@ PROSE (D65). It is cheap to state as a theorem over both flag values and every
 register pair, so it is stated. On the day the memory forms land, this theorem
 is the one that must GAIN a hypothesis — and it will fail loudly rather than
 quietly licence a wrong `movdqa`. -/
-theorem vmov_kind_irrelevant (k k' : VMovKind) (d s' : XmmReg) (n : Nat) (c : Cpu) :
-    step ⟨.vmov k d s', n⟩ c = step ⟨.vmov k' d s', n⟩ c := rfl
+theorem vmov_kind_irrelevant (k k' : VMovKind) (d s' : XmmReg) (n : Nat) (c : Cpu)
+    (hk : k.storeOnly = false) (hk' : k'.storeOnly = false) (ho : k.loadOnly = false) (ho' : k'.loadOnly = false) :
+    step ⟨.vmov k d s', n⟩ c = step ⟨.vmov k' d s', n⟩ c := by
+  -- ⭐ D421: over the kinds that HAVE a register form; the store-only two halt there (`step_vmov_store_only`).
+  -- ⭐ D428: and the load-only one (`lddqu`) too.
+  simp [step, hk, hk', ho, ho']
 
 /-- ⭐⭐ THE ENUMERATION IS COMPLETE BY CONSTRUCTION. `cases` is exhaustive, so a
 new `VMovKind` constructor makes THIS fail to compile — which is what lets the
@@ -417,9 +676,21 @@ theorem quad_store_spelling_is_inert (h : VHalf) (k k' : VQuadKind)
   cases h <;> rfl
 
 theorem vmov_alignment_is_by_kind :
-    (VMovKind.all.filter VMovKind.aligned == [.dqa, .aps, .apd]
-     && VMovKind.all.filter (fun k => !k.aligned) == [.dqu, .ups, .upd]
-     && VMovKind.all.length == 6) = true := by decide
+    (VMovKind.all.filter VMovKind.aligned == [.dqa, .aps, .apd, .ntdq, .ntps]
+     && VMovKind.all.filter (fun k => !k.aligned) == [.dqu, .ups, .upd, .lddqu]
+     && VMovKind.all.length == 9) = true := by decide
+
+/-- ⭐ D421 — THE STORE-ONLY PARTITION, over the type (`vmov_kinds_are_all_listed`): exactly `movntdq` and `movntps` are
+store-only, and every store-only kind is aligned, so the unaligned kinds are all load-and-store kinds. -/
+theorem vmov_store_only_is_by_kind :
+    (VMovKind.all.filter VMovKind.storeOnly == [.ntdq, .ntps]
+     && (VMovKind.all.filter VMovKind.storeOnly).all VMovKind.aligned) = true := by decide
+
+/-- ⭐ D428 — THE LOAD-ONLY PARTITION, over the type: exactly `lddqu` is load-only, it is not also store-only, and every
+load-only kind is UNALIGNED, which is what lets a store arm test `loadOnly` after the alignment check. -/
+theorem vmov_load_only_is_by_kind :
+    (VMovKind.all.filter VMovKind.loadOnly == [.lddqu]
+     && (VMovKind.all.filter VMovKind.loadOnly).all (fun k => !k.aligned && !k.storeOnly)) = true := by decide
 
 /-! ### ⛔ THE PRODUCT THAT WAS GROWING, AND WHAT IT ACTUALLY WAS
 
@@ -1173,6 +1444,9 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vloadnt .. => false
     -- D379, in the SAME COMMIT as the constructors: `pabs` writes an XMM register; its memory operand is a SOURCE.
     | .vabs .. | .vabsm .. => false
+    -- D427: `pmovzx`/`pmovsx` write an XMM register; the memory operand is a SOURCE.
+    | .pmovx .. | .pmovxm .. => false
+    | .pblendw .. => false
     -- ⭐ P2 BATCH 36, added in the SAME COMMIT as the constructors, which is what
     -- this function's own doc comment asks for.  NONE of the three is a memory
     -- destination: the cross moves have no memory operand at all, and
@@ -1185,14 +1459,40 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vex v => (match v with
       | .vexmov .. | .vexddup .. | .vexbin .. | .vexbinm .. => false
       -- V4 (D342): the AES-NI / CLMUL / VEX-shuffle register forms write an XMM register, never memory.
-      | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
+      | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
+      | .vexclmul256 .. => false
       -- V6 (D344): the VEX.256 register twins write a YMM register, never memory.
       | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
       -- V7 (D345): the silicon-refereed twins write a vector register or (vpmovmskb) a GPR, never memory.
-      | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => false
+      | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+      -- D428: the shuffle's memory forms READ memory; vpalignr ymm names none; both write a vector register.
+      | .vexshufm .. | .vexshufm256 .. | .vexalignr256 .. => false
+      -- D423: the `0F 70` group at VEX writes a vector register, never memory.
+      | .vexshuf .. | .vexshuf256 .. => false
+      -- D424: vpermq (register and m256 source) and the blends write a vector register, never memory.
+      | .vexpermq .. | .vexpermqm .. | .vexblend .. | .vexblend256 .. => false
+      | .vexpermd .. | .vexpermdm .. => false
+      -- D426: vperm2 (register and m256 source) writes a vector register, never memory.
+      | .vexperm2 .. | .vexperm2m .. => false
+      -- D427: the VEX extension moves write a vector register, never memory.
+      | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
+      -- D429: the variable blends write a vector register and name no address.
+      | .vexblendv .. | .vexblendv256 .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
+      -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
+      -- and its memory form READS its m32/m64.
+      | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. | .vexcomism .. => false
+      -- ⭐ D435, in the SAME COMMIT as the constructors: FMA writes a vector register; its memory forms READ.
+      | .vexfma .. | .vexfma256 .. | .vexfmam .. | .vexfmam256 .. | .vexfmas .. | .vexfmasm .. => false
+      -- ⭐ D436, in the SAME COMMIT as the constructors: the compares and conversions write a vector register (VCVTT?2SI
+      -- a GPR); every memory operand is a SOURCE.
+      | .vexcmp .. | .vexcmp256 .. | .vexcmpm .. | .vexcmpm256 .. | .vexcmps .. | .vexcmpsm .. => false
+      | .vexcvtpk .. | .vexcvtpk256 .. | .vexcvtpkm .. | .vexcvtpkm256 .. => false
+      | .vexcvtsi2 .. | .vexcvtsd2ss .. | .vexcvtsd2ssm .. | .vexcvtss2sd .. | .vexcvtt2si .. => false
       -- V8c (D350): the memory twin and the broadcasts READ memory and write a vector register.
-      | .vexbinm256 .. | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => false
+      | .vexbinm256 .. | .vexbcast .. | .vexbcast256 .. | .vexbcastm .. | .vexbcastm256 .. => false
+      -- D425: the 128-bit broadcasts READ memory and write a vector register.
+      | .vexbcast128m .. => false
       -- V9b (D354), in the SAME COMMIT as the constructors: the move memory forms split as batch 3's did,
       -- a STORE is a memory destination (16 or 32 bytes) and a LOAD is not.
       | .vexload .. | .vexload256 .. => false
@@ -1201,11 +1501,27 @@ def isMemDestVector (v : Vec) : Bool :=
       -- D369, in the SAME COMMIT as the constructor: vzeroupper writes the YMM upper halves, never memory.
       | .vexzeroupper => false
       -- V10 (D361): the silicon rows' memory twins READ memory and write a vector register.
-      | .vexshufbm .. | .vexalignrm .. | .vexparithm .. | .vexparithm256 .. | .vexsraxm .. | .vexsraxm256 .. => false
+      | .vexshufbm .. | .vexalignrm .. | .vexparithm .. | .vexparithm256 .. | .vexshiftxm .. | .vexshiftxm256 .. => false
       -- D371, in the SAME COMMIT as the constructors: the VEX movd/movq STORE is a memory destination; the GPR and
       -- load forms are not.
       | .vexmovg .. | .vexmovgld .. => false
       | .vexmovgst .. => true
+      -- ⭐ D415, in the SAME COMMIT as the constructors: vpinsr writes an XMM register (its memory operand is a SOURCE);
+      -- vpextr to memory is a memory destination, to a GPR not.
+      | .vexinsr .. => false
+      | .vexextr _ _ (.mem _) _ _ => true
+      | .vexextr .. => false
+      -- ⭐ D437, in the SAME COMMIT as the constructors: VZEROALL, VHADDPS, VMOVHLPS/VMOVLHPS, VPTEST and the variable
+      -- shifts are register-only (or operand-less), so none is a memory destination.
+      | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
+      | .vexshiftv .. | .vexshiftv256 .. => false
+      -- ⭐ D438, in the SAME COMMIT as the constructors: a gather READS memory and writes two vector registers.
+      | .vgather .. | .vgather256 .. => false
+      -- ⭐ D441, in the same commit as the constructors: ROUND* writes a register.
+      | .vexrounds .. | .vexround256 .. => false
+      | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
+      -- ⭐ D449, in the same commit as the constructors: RCP*/RSQRT* write a register.
+      | .vexrcp .. | .vexrcp256 .. => false
       -- D375, in the SAME COMMIT as the constructors: an extract to memory is a 16-byte memory destination; the
       -- insert from memory READS it, and the register forms name none.
       | .vexins128 .. | .vexins128m .. | .vexext128 .. => false
@@ -1218,7 +1534,9 @@ def isMemDestVector (v : Vec) : Bool :=
       -- D394, in the SAME COMMIT as the constructors: the scalar FP STORE writes 4 or 8 bytes of memory; the arithmetic
       -- and the other moves write a vector register, and their memory operand is a SOURCE.
       | .vexarith .. | .vexarithm .. | .vexmovs .. | .vexmovsld .. => false
-      | .vexmovsst .. => true)
+      | .vexmovsst .. => true
+      -- ⭐ D432, in the SAME COMMIT as the constructor: the MXCSR store writes 4 bytes of memory; the load READS them.
+      | .vmxcsr st _ => st)
     | .vaes .. => false
     -- ⭐ P2 BATCH 22 — `prefetch` names an address and WRITES NOTHING, so it is
     -- not a memory destination.  It is the first form here that names an `Ea` it
@@ -1269,9 +1587,25 @@ def isMemDestVector (v : Vec) : Bool :=
     -- D404 d1: a packed MMX operation writes an MMX register at both shapes.
     | .mmbin .. | .mmbinm .. => false
     | .mmshifti .. => false
+    -- D416, in the same commit as the constructors: the memory operand of `mmshiftm` is the COUNT, a source (as `vshiftm`'s).
+    | .mmshiftx .. | .mmshiftm .. => false
     | .mmpshufw .. | .mmpshufwm .. => false
+    -- ⭐ D411, in the same commit as the constructors: pabsw writes an MMX register at both shapes, pmovmskb a GPR;
+    -- movntq is a memory destination, as `mmovqst` is.
+    | .mmabs .. | .mmabsm .. | .mmovmskb .. => false
+    | .mmovntq .. => true
+    -- ⭐ D432, in the same commit as the constructor: stmxcsr writes 4 bytes of memory; ldmxcsr READS them.
+    | .mxcsr st _ => st
+    -- ⭐ D412, in the same commit as the constructors: pshufb and palignr write an MMX register at both shapes.
+    | .mmpshufb .. | .mmpshufbm .. | .mmpalignr .. | .mmpalignrm .. => false
+    -- ⭐ D415, in the same commit as the constructors: pinsrw writes an MMX register (its m16 is a SOURCE), pextrw a GPR.
+    | .mmpinsrw .. | .mmpextrw .. => false
     -- ⭐ D410, in the same commit as the constructor: `emms` has no operand at all.
     | .emms => false
+    -- ⭐ D444, in the same commit as the constructor: HLT names no operand.
+    | .hlt => false
+    -- ⭐ D448, in the same commit as the constructors: the CET pair names no memory.
+    | .rdssp .. | .incssp .. => false
     -- P2 BATCH 38, in the same commit as the constructors: a scalar min/max
     -- writes an XMM register at both shapes; the memory operand is its SOURCE.
     | .vminmax .. | .vminmaxm .. => false
@@ -1289,6 +1623,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vsqrt .. | .vsqrtm .. => false
     -- SUB-GROUP B7, in the same commit as the constructors: both write an XMM register; the memory operand is the SOURCE.
     | .vsqrtps .. | .vsqrtpsm .. | .vcvtpd2ps .. | .vcvtpd2psm .. => false
+    -- ⭐ D441 §13, in the same commit as the constructor: SQRTPD writes an XMM register; it names no memory.
+    | .vsqrtpd .. => false
     -- SUB-GROUP B1, in the same commit as the constructors: a multiply writes an
     -- XMM register at both shapes; the memory operand is its SOURCE.
     | .varith .. | .varithm .. => false
@@ -1298,6 +1634,20 @@ def isMemDestVector (v : Vec) : Bool :=
     -- SUB-GROUP B5, in the same commit as the constructors: the packed arithmetic writes an
     -- XMM register at both shapes; the memory operand is its SOURCE.
     | .vparith .. | .vparithm .. => false
+    -- ⭐ D434, in the same commit as the constructor: legacy addsub writes an XMM register.
+    | .vaddsub .. => false
+    -- ⭐ D436, in the same commit as the constructors: a compare or a packed conversion writes an XMM register, its memory
+    -- operand a SOURCE; MOVQ2DQ / MOVDQ2Q name no memory at all.
+    | .vcmp .. | .vcmpm .. | .vcvtpk .. | .vcvtpkm .. | .mmovx .. => false
+    -- ⭐ D437, in the same commit as the constructors: the fences, HADDPS and PTEST name no memory.
+    | .hintop .. | .vhaddps .. | .ptest .. => false
+    -- ⭐ D438, in the same commit as the constructors: the string compare's m128 is a SOURCE.
+    | .pcmpstr .. | .pcmpstrm .. => false
+    -- ⭐ D441, in the same commit as the constructor: ROUND* writes a register.
+    | .vround .. => false
+    | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
+    -- ⭐ D449, in the same commit as the constructor: RCP*/RSQRT* write a register.
+    | .vrcp .. => false
     | .bin _ _ d _ => d.isMem
     | .mov _ d _ => d.isMem
     | .un _ _ d => d.isMem

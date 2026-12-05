@@ -114,7 +114,8 @@ on:
 # behind the account-wide job cap. This group acts on the RUN. Off pull_request it is keyed by run_id, so no master
 # run shares a group and none is ever cancelled (D224's reason, and the 10-13 rule, untouched). The per-job groups
 # stay. `check_ci_shards.py` check 9 holds this shape. A MERGED or closed PR's still-running run has no newer run to
-# supersede it: `ci-close.yml` joins this group on `closed` and cancels it (D370; check 10 holds the two strings).
+# supersede it: `ci-close.yml` joins this group on `closed`, keyed by the PR NUMBER, and cancels it (D370; D465: keyed
+# by `github.ref` it joined the BASE branch's group on a merge and cancelled nothing; check 10 derives it from this).
 concurrency:
   group: ci-run-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -574,6 +575,15 @@ jobs:
           python3 scripts/check_mmx_format.py --selftest
           python3 scripts/check_mmx_format.py
 
+      # ⭐ ROW 170 (D463). Set AS's FAULT rows are forms "whose fault a theorem states": each row's AST class
+      # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
+      # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
+      # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+        run: |
+          python3 scripts/check_align_probe_theorems.py --selftest
+          python3 scripts/check_align_probe_theorems.py
+
       # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
       # checks the model against it and the hwprobe job checks the rows against a processor.
@@ -603,6 +613,13 @@ jobs:
           python3 hwprobe/mk_aes_rows.py --selftest
           python3 hwprobe/mk_aes_anchors.py --selftest
           python3 hwprobe/mk_aes_anchors.py --check
+          # D446: set AR (VPCLMULQDQ at VEX.256), its own rows and its own unit (Tests/AnchorsAesY.lean).
+          python3 hwprobe/mk_aes_rows.py --set-y --selftest
+          python3 hwprobe/mk_aes_anchors.py --set-y --selftest
+          python3 hwprobe/mk_aes_anchors.py --set-y --check
+          # D449: set AP's referee and the T-bound pins (Tests/AnchorsBound.lean).
+          python3 hwprobe/mk_bound_rows.py --selftest
+          python3 hwprobe/mk_bound_rows.py --anchors --check-anchors
           # D345: the VEX-silicon pins are hwprobe's VEX-silicon rows (mk_vexsil_rows.py), same rule; the generator's
           # selftest holds every row's rule to an independent textbook and both FP references to the host's binary32.
           python3 hwprobe/mk_vexsil_rows.py --selftest
@@ -646,6 +663,115 @@ jobs:
           # D384: wave E's pins, set C (mk_simda_rows.py --set-c) and its VEX twins (mk_vexsilk_rows.py), one unit.
           python3 hwprobe/mk_simda_anchors.py --set-c --selftest
           python3 hwprobe/mk_simda_anchors.py --set-c --check
+          # D414: part C at xmm, set D (mk_simda_rows.py --set-d), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-d --reach
+          python3 hwprobe/mk_simda_anchors.py --set-d --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-d --check
+          # D419: D409's five at xmm, set E (mk_simda_rows.py --set-e), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-e --reach
+          python3 hwprobe/mk_simda_anchors.py --set-e --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-e --check
+          # D420: PHADDW/PHADDD at xmm (set F) and their VEX twins (set R, vexsilr), each its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-f --reach
+          python3 hwprobe/mk_simda_anchors.py --set-f --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilr_rows.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --check
+          # D421: the non-temporal stores (set S, vexsils), its own unit.
+          python3 hwprobe/mk_vexsils_rows.py --selftest
+          python3 hwprobe/mk_vexsils_anchors.py --selftest
+          python3 hwprobe/mk_vexsils_anchors.py --check
+          # D422: the VEX twins of D419's five (set T, vexsilt), its own unit.
+          python3 hwprobe/mk_vexsilt_rows.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --check
+          # D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, vexsilu), its own unit.
+          python3 hwprobe/mk_vexsilu_rows.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --check
+          # D424: VPERMQ and the immediate blends (set V, vexsilv), its own unit.
+          python3 hwprobe/mk_vexsilv_rows.py --selftest
+          python3 hwprobe/mk_vexsilv_anchors.py --selftest
+          python3 hwprobe/mk_vexsilv_anchors.py --check
+          # D425: the AVX2 broadcasts (set W, vexsilw), its own unit.
+          python3 hwprobe/mk_vexsilw_rows.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --check
+          # D426: VPERM2I128/VPERM2F128 (set X, vexsilx), its own unit.
+          python3 hwprobe/mk_vexsilx_rows.py --selftest
+          python3 hwprobe/mk_vexsilx_anchors.py --selftest
+          python3 hwprobe/mk_vexsilx_anchors.py --check
+          # D427: PMOVZX/PMOVSX at legacy, VEX.128 and VEX.256 (set Y, vexsily), its own unit.
+          python3 hwprobe/mk_vexsily_rows.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --check
+          # D428: the cheap remainder (set Z, vexsilz), its own unit.
+          python3 hwprobe/mk_vexsilz_rows.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --check
+          # D429: the variable blends (set AA, vexsilaa), its own unit.
+          python3 hwprobe/mk_vexsilaa_rows.py --selftest
+          python3 hwprobe/mk_vexsilaa_anchors.py --selftest
+          python3 hwprobe/mk_vexsilaa_anchors.py --check
+          # D430: part A (set AB, vexsilab), its own unit.
+          python3 hwprobe/mk_vexsilab_rows.py --selftest
+          python3 hwprobe/mk_vexsilab_anchors.py --selftest
+          python3 hwprobe/mk_vexsilab_anchors.py --check
+          # D431: part B (set AC, vexsilac), its own unit.
+          python3 hwprobe/mk_vexsilac_rows.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --check
+          # D432: part A (set AD, mxcsr), its own unit.
+          python3 hwprobe/mk_mxcsr_rows.py --selftest
+          python3 hwprobe/mk_mxcsr_anchors.py --selftest
+          python3 hwprobe/mk_mxcsr_anchors.py --check
+          # D433: the movmsk family (set AE, movmsk), its own unit.
+          python3 hwprobe/mk_movmsk_rows.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --check
+          # D434: the cheap FP twins (set AF, vexfp), its own unit.
+          python3 hwprobe/mk_vexfp_rows.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --check
+          # D435: FMA3 (set AG, fma), its own unit.
+          python3 hwprobe/mk_fma_rows.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --check
+          # D436: the compares (set AH), the conversions (set AI) and the MMX<->XMM moves (set AJ), each its own unit;
+          # mk_cmp_anchors.py --check also gates X86/Syntax.lean's predicate words.
+          python3 hwprobe/mk_cmp_anchors.py --selftest
+          python3 hwprobe/mk_cmp_anchors.py --check
+          python3 hwprobe/mk_cvt_anchors.py --selftest
+          python3 hwprobe/mk_cvt_anchors.py --check
+          python3 hwprobe/mk_mmxmov_anchors.py --selftest
+          python3 hwprobe/mk_mmxmov_anchors.py --check
+          # D436: the compares' rows (set AH, cmp); its anchors are above.
+          python3 hwprobe/mk_cmp_rows.py --selftest
+          # D436: the conversions' rows (set AI, cvt); its anchors are above.
+          python3 hwprobe/mk_cvt_rows.py --selftest
+          # D436 B4: the MMX<->XMM moves' values (set AJ, mmxmov).
+          python3 hwprobe/mk_mmxmov_rows.py --selftest
+          # D437: the cheap residue's integer half (set AK1, resid), and its pins (the model step), its own unit.
+          python3 hwprobe/mk_resid_rows.py --selftest
+          python3 hwprobe/mk_resid_anchors.py --selftest
+          python3 hwprobe/mk_resid_anchors.py --check
+          # D437: the cheap residue's FP half (set AK2, resfp), and its pins, its own unit.
+          python3 hwprobe/mk_resfp_rows.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --check
+          # D438: the string compares (set AM, pcmp), and their pins, their own unit.
+          python3 hwprobe/mk_pcmp_rows.py --selftest
+          python3 hwprobe/mk_pcmp_anchors.py --selftest
+          python3 hwprobe/mk_pcmp_anchors.py --check
+          # D438: the gathers (set AL), and their pins, their own unit.
+          python3 hwprobe/mk_gather_rows.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --check
+          # D441: set AN, D440's class (5) (tail).
+          python3 hwprobe/mk_tail_rows.py --selftest
+          python3 hwprobe/mk_tail_anchors.py --selftest
+          python3 hwprobe/mk_tail_anchors.py --check
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
@@ -665,6 +791,35 @@ jobs:
           python3 hwprobe/mk_mmxsil_anchors.py --check
           python3 hwprobe/mk_mmxsil_anchors.py --set-b --selftest
           python3 hwprobe/mk_mmxsil_anchors.py --set-b --check
+          # D411: set C (Tests/AnchorsMmxSilC.lean), the same rule.
+          python3 hwprobe/mk_mmxsil_rows.py --set-c --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-c --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-c --check
+          # D412: set D (Tests/AnchorsMmxSilD.lean), the same rule.
+          python3 hwprobe/mk_mmxsil_rows.py --set-d --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-d --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-d --check
+          # D414: set E (part C at %mm) and set D's VEX twins (vexsiln), each its own unit.
+          python3 hwprobe/mk_mmxsil_rows.py --set-e --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --check
+          python3 hwprobe/mk_vexsiln_rows.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --check
+          # D415: set F (part D at %mm) and the VEX.128 vpinsr/vpextr rows (vexsilo), each its own unit; set N's legacy
+          # rows are mk_shuf_anchors.py's third block, checked by its --check/--selftest above.
+          python3 hwprobe/mk_mmxsil_rows.py --set-f --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilo_rows.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --check
+          # D417 step (c): the VEX logical shifts, set p (register count, imm8) and set q (m128 count), each its own unit.
+          python3 hwprobe/mk_vexsilp_rows.py --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --check
+          python3 hwprobe/mk_vexsilp_anchors.py --set-q --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --set-q --check
           # The pins are only right if the RULE that selected them still is. `--check`
           # cannot see that: it compares the file to the generator, and PINNED is declared.
           # ARM 3 reds when a vector is added to a form without a STREAMS line, which is the

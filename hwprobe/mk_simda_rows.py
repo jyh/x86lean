@@ -45,7 +45,30 @@ SET B (D373, `--set-b`): PMINSW PMULHW PMULHUW PAVGB, the same row construction 
   PMULHUW    the same with both words UNSIGNED.
   PAVGB      byte i := (DEST.b[i] + SRC.b[i] + 1) >> 1, both unsigned, the sum taken in 9 bits.
 
-Usage: mk_simda_rows.py [--set-b] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
+SET D (D414, `--set-d`): D411 §1's part C at xmm, its own `.S` (`simdd_ops.S`) and seeds (414000 + k):
+  PMINUB PMAXUB      byte i := the UNSIGNED min / max of DEST.b[i] and SRC.b[i].
+  PMINUW PMAXUW      the same at UNSIGNED words (SSE4.1).
+  PMINSD PMAXSD      the same at SIGNED dwords (SSE4.1).
+  PMINUD PMAXUD      the same at UNSIGNED dwords (SSE4.1).
+  PSIGNB PSIGNW PSIGND   lane i := −DEST[i] if SRC[i] < 0 (signed), 0 if SRC[i] = 0, DEST[i] if SRC[i] > 0 (SSSE3). The
+                     negation is two's complement with no saturation: a DEST lane of 80H under a negative SRC stays 80H.
+  `--reach` on set D counts every one of D414 §3's six arms (a)-(f) that applies to the mnemonic, each must be non-zero.
+
+SET E (D419, `--set-e`): D409's five kinds at xmm (their MMX forms are differential since D409), its own `.S`
+(`simde_ops.S`) and seeds (419000 + k):
+  PADDSB PSUBSB      byte i := DEST.b[i] + SRC.b[i] (− for PSUBSB: SRC from DEST), both SIGNED, saturated to 80H..7FH.
+  PADDUSB PADDUSW    byte (word) i := DEST + SRC, both UNSIGNED, saturated to FFH (FFFFH).
+  PACKSSWB           bytes 7:0 := DEST's eight SIGNED words, bytes 15:8 := SRC's, each saturated to a SIGNED byte.
+  Every set-E row is derived TWICE: `rule` slices integers, `textbook_e` moves byte lists with
+  `int.from_bytes(signed=…)`, and `build` refuses a row where they differ. `--reach` counts every one of D419 §4.3's
+  arms (a)-(f) that applies to the mnemonic; each must be non-zero.
+
+SET F (D420, `--set-f`): PHADDW and PHADDD at xmm (SSSE3), its own `.S` (`simdf_ops.S`) and seeds (420000 + k):
+  PHADDW     words 0-3 := DEST.w[0]+DEST.w[1], …, DEST.w[6]+DEST.w[7]; words 4-7 := the same pairs of SRC; wrapping.
+  PHADDD     dwords 0-1 := DEST.d[0]+DEST.d[1], DEST.d[2]+DEST.d[3]; dwords 2-3 := the same of SRC; wrapping.
+  Derived twice, as set E (`textbook_f`), and `--reach` counts D420 §4.3's arms (a), (b), (c) and (f) that apply.
+
+Usage: mk_simda_rows.py [--set-b | --set-c | --set-d | --set-e | --set-f] [--plant | --plant-op | --summary | --reach]   writes C rows on stdout.
   --plant     flips bit 64 (the HIGH quadword) of ONE expectation: exactly that row must disagree (exit 1)
   --plant-op  declares ONE instruction byte wrong: the probe must refuse to run (exit 2)
   --summary   prints the per-form row counts, not C
@@ -91,7 +114,37 @@ MNEMONICS_C = [
     ("pavgw", 16, "660fe3"),
     ("pmuldq", 32, "660f3828"),
 ]
-SEED = {"a": 335000, "b": 373000, "c": 384000}
+# D414: set D, D411 §1's part C (SDM Vol. 2B). PMINUB/PMAXUB are SSE2, PSIGN* SSSE3 (tested by CPUID), the other six
+# SSE4.1 (not tested, as PMULDQ: #UD on a processor without it is a crash, never a reading).
+MNEMONICS_D = [
+    ("pminub", 8, "660fda"),
+    ("pmaxub", 8, "660fde"),
+    ("pminuw", 16, "660f383a"),
+    ("pmaxuw", 16, "660f383e"),
+    ("pminsd", 32, "660f3839"),
+    ("pmaxsd", 32, "660f383d"),
+    ("pminud", 32, "660f383b"),
+    ("pmaxud", 32, "660f383f"),
+    ("psignb", 8, "660f3808"),
+    ("psignw", 16, "660f3809"),
+    ("psignd", 32, "660f380a"),
+]
+SSSE3 |= {"psignb", "psignw", "psignd"}
+# D419: set E, D409's five kinds at xmm, all SSE2 (SDM Vol. 2B PADDSB, PADDUSB/PADDUSW, PSUBSB, PACKSSWB).
+MNEMONICS_E = [
+    ("paddsb", 8, "660fec"),
+    ("paddusb", 8, "660fdc"),
+    ("paddusw", 16, "660fdd"),
+    ("psubsb", 8, "660fe8"),
+    ("packsswb", 16, "660f63"),
+]
+# D420: set F, the horizontal adds at xmm (SSSE3, tested by CPUID, as set D's psign).
+MNEMONICS_F = [
+    ("phaddw", 16, "660f3801"),
+    ("phaddd", 32, "660f3802"),
+]
+SSSE3 |= {"phaddw", "phaddd"}
+SEED = {"a": 335000, "b": 373000, "c": 384000, "d": 414000, "e": 419000, "f": 420000}
 SET = "a"
 
 OPS = []   # (form, function, declared bytes hex, mnemonic, shape)
@@ -101,7 +154,7 @@ def select(name):
     """Make set `name` ("a": D335's eleven, "b": D373's four) the module's MNEMONICS and OPS."""
     global MNEMONICS, SET
     SET = name
-    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C}[name]
+    MNEMONICS = {"a": MNEMONICS_A, "b": MNEMONICS_B, "c": MNEMONICS_C, "d": MNEMONICS_D, "e": MNEMONICS_E, "f": MNEMONICS_F}[name]
     OPS.clear()
     for _mn, _w, _op in MNEMONICS:
         OPS.append((_mn + "_xx", "v_" + _mn + "_xx", _op + "c1", _mn, "xx"))
@@ -189,7 +242,154 @@ def rule(mn, a, b):
     if mn == "pmuldq":
         x, y = lanes(a, 32), lanes(b, 32)
         return join([sx(x[0], 32) * sx(y[0], 32), sx(x[2], 32) * sx(y[2], 32)], 64)
+    if mn in SAT_E:
+        return satop(a, b, *SAT_E[mn])
+    if mn == "packsswb":
+        return packss(a, b, signed=True)
+    if mn in HADD_F:
+        return hadd(a, b, HADD_F[mn])
+    if mn in MINMAX_D:
+        return minmax(a, b, *MINMAX_D[mn])
+    if mn in SIGN_D:
+        return psign(a, b, SIGN_D[mn])
     raise SystemExit("mk_simda_rows: no rule for %s" % mn)
+
+
+# D414: set D's rules, each a function of (signed, is-max, lane width) or of the lane width alone, so that the arms below
+# are the same functions with one argument changed.
+MINMAX_D = {"pminub": (False, False, 8), "pmaxub": (False, True, 8), "pminuw": (False, False, 16),
+            "pmaxuw": (False, True, 16), "pminsd": (True, False, 32), "pmaxsd": (True, True, 32),
+            "pminud": (False, False, 32), "pmaxud": (False, True, 32)}
+SIGN_D = {"psignb": 8, "psignw": 16, "psignd": 32}
+
+
+def minmax(a, b, signed, is_max, w):
+    key = (lambda v: sx(v, w)) if signed else (lambda v: v)
+    pick = max if is_max else min
+    return join([pick(p, q, key=key) for p, q in zip(lanes(a, w), lanes(b, w))], w)
+
+
+def psign(a, b, w, zero_keeps=False, saturate=False):
+    out = []
+    for d, s in zip(lanes(a, w), lanes(b, w)):
+        if sx(s, w) < 0:
+            n = -sx(d, w)
+            out.append(min(n, (1 << (w - 1)) - 1) if saturate else n)
+        elif s == 0:
+            out.append(d if zero_keeps else 0)
+        else:
+            out.append(d)
+    return join(out, w)
+
+
+def wrong_d(mn):
+    """D414 §3's arms that apply to `mn`: [(label, fn(a, b))]. Each must disagree with the rule on at least one row."""
+    if mn in MINMAX_D:
+        sg, mx, w = MINMAX_D[mn]
+        narrow = {8: 16, 16: 8, 32: 16}[w]
+        return [("(a) signedness flipped", lambda a, b: minmax(a, b, not sg, mx, w)),
+                ("(b) min and max swapped", lambda a, b: minmax(a, b, sg, not mx, w)),
+                ("(c) lanes of %d bits" % narrow, lambda a, b: minmax(a, b, sg, mx, narrow))]
+    w = SIGN_D[mn]
+    return [("(d) SRC = 0 keeps DEST", lambda a, b: psign(a, b, w, zero_keeps=True)),
+            ("(e) a saturating negation", lambda a, b: psign(a, b, w, saturate=True)),
+            ("(f) the roles swapped", lambda a, b: psign(b, a, w))]
+
+
+# D419: set E's rules, each a function of (lane width, signed, subtract), or of the saturation's signedness, so that the
+# arms below are the same functions with one argument changed.
+SAT_E = {"paddsb": (8, True, False), "paddusb": (8, False, False), "paddusw": (16, False, False),
+         "psubsb": (8, True, True)}
+
+
+def satop(a, b, w, signed, sub, wrap=False):
+    lo, hi = (-(1 << (w - 1)), (1 << (w - 1)) - 1) if signed else (0, (1 << w) - 1)
+    out = []
+    for p, q in zip(lanes(a, w), lanes(b, w)):
+        x, y = (sx(p, w), sx(q, w)) if signed else (p, q)
+        v = x - y if sub else x + y
+        out.append(v if wrap else max(lo, min(hi, v)))
+    return join(out, w)
+
+
+def packss(a, b, signed):
+    lo, hi = (-128, 127) if signed else (0, 255)
+    return join([max(lo, min(hi, sx(d, 16))) for d in lanes(a, 16) + lanes(b, 16)], 8)
+
+
+def wrong_e(mn):
+    """D419 §4.3's arms that apply to `mn`: [(label, fn(a, b))]. Each must disagree with the rule on at least one row."""
+    if mn == "packsswb":
+        return [("(d) unsigned saturation (packuswb's)", lambda a, b: packss(a, b, signed=False)),
+                ("(e) the halves swapped", lambda a, b: packss(b, a, signed=True))]
+    w, sg, sub = SAT_E[mn]
+    arms = [("(a) signedness flipped", lambda a, b: satop(a, b, w, not sg, sub)),
+            ("(b) wrap-around, no saturation", lambda a, b: satop(a, b, w, sg, sub, wrap=True))]
+    if sub:
+        arms.append(("(c) SRC - DEST", lambda a, b: satop(b, a, w, sg, sub)))
+    if w == 16:
+        arms.append(("(f) at byte width", lambda a, b: satop(a, b, 8, sg, sub)))
+    return arms
+
+
+def textbook_e(mn, a, b):
+    """Set E's second derivation: the SDM's pseudo-code over byte lists, with `int.from_bytes` doing the signedness."""
+    A, B = list(a.to_bytes(16, "little")), list(b.to_bytes(16, "little"))
+    out = []
+    if mn == "packsswb":
+        for src in (A, B):
+            for i in range(0, 16, 2):
+                v = int.from_bytes(bytes(src[i:i + 2]), "little", signed=True)
+                out += list(max(-128, min(127, v)).to_bytes(1, "little", signed=True))
+        return int.from_bytes(bytes(out), "little")
+    n = 2 if mn == "paddusw" else 1
+    signed = mn in ("paddsb", "psubsb")
+    lo, hi = (-(1 << (8 * n - 1)), (1 << (8 * n - 1)) - 1) if signed else (0, (1 << (8 * n)) - 1)
+    for i in range(0, 16, n):
+        x = int.from_bytes(bytes(A[i:i + n]), "little", signed=signed)
+        y = int.from_bytes(bytes(B[i:i + n]), "little", signed=signed)
+        v = x - y if mn == "psubsb" else x + y
+        out += list(max(lo, min(hi, v)).to_bytes(n, "little", signed=signed))
+    return int.from_bytes(bytes(out), "little")
+
+
+# D420: set F's rule, a function of the lane width, and its arms as the same function with one argument changed.
+HADD_F = {"phaddw": 16, "phaddd": 32}
+
+
+def hadd(a, b, w, sat=False, offset=False):
+    """Pairs (2j, 2j+1) of DEST, then of SRC. `sat`: arm (a), a signed saturating sum. `offset`: arm (c), the pairs
+    taken one element along (2j+1, 2j+2) over DEST's elements followed by SRC's, the last pair wrapping to DEST's first."""
+    xs = lanes(a, w) + lanes(b, w)
+    if offset:
+        xs = xs[1:] + xs[:1]
+    out = []
+    for j in range(len(xs) // 2):
+        p, q = xs[2 * j], xs[2 * j + 1]
+        out.append(max(-(1 << (w - 1)), min((1 << (w - 1)) - 1, sx(p, w) + sx(q, w))) if sat else p + q)
+    return join(out, w)
+
+
+def wrong_f(mn):
+    """D420 §4.3's arms that apply to `mn` at legacy xmm: (a), (b), (c), and (f) for phaddd. (d) and (e) are VEX-only."""
+    w = HADD_F[mn]
+    arms = [("(a) saturating sums", lambda a, b: hadd(a, b, w, sat=True)),
+            ("(b) the halves swapped", lambda a, b: hadd(b, a, w)),
+            ("(c) pairs one element along", lambda a, b: hadd(a, b, w, offset=True))]
+    if w == 32:
+        arms.append(("(f) summed at word width", lambda a, b: hadd(a, b, 16)))
+    return arms
+
+
+def textbook_f(mn, a, b):
+    """Set F's second derivation: the pairs read as byte slices, summed as integers, the sum truncated by `to_bytes`."""
+    n = HADD_F[mn] // 8
+    src = list(a.to_bytes(16, "little")) + list(b.to_bytes(16, "little"))
+    out = []
+    for i in range(0, 32, 2 * n):
+        v = int.from_bytes(bytes(src[i:i + n]), "little") + int.from_bytes(bytes(src[i + n:i + 2 * n]), "little")
+        out += list((v % (1 << (8 * n))).to_bytes(n, "little"))
+    return int.from_bytes(bytes(out), "little")
 
 
 # --reach: one named WRONG rule per mnemonic — the mistake a reader most plausibly makes. A row set on which it agrees
@@ -280,7 +480,12 @@ def build():
                 continue
             for i, (nm, a, b) in enumerate(ops):
                 f = ARITH if i % 2 else 0
-                ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, a, b, f, rule(mn, a, b) & M128))
+                want = rule(mn, a, b) & M128
+                tb = textbook_e if SET == "e" else textbook_f if SET == "f" else None
+                if tb is not None and tb(mn, a, b) != want:
+                    raise SystemExit("mk_simda_rows: ⛔ row %s_%s: the rule gives %032x, the textbook %032x" % (
+                        fn[2:], nm, want, tb(mn, a, b)))
+                ROWS.append(("%s_%s" % (fn[2:], nm), fn, mn, a, b, f, want))
 
 
 def q2(v):
@@ -293,6 +498,12 @@ def main():
         select("b")
     if "--set-c" in sys.argv:
         select("c")
+    if "--set-d" in sys.argv:
+        select("d")
+    if "--set-e" in sys.argv:
+        select("e")
+    if "--set-f" in sys.argv:
+        select("f")
     build()
     if "--summary" in sys.argv:
         for _form, fn, _bs, _mn, _sh in OPS:
@@ -303,6 +514,12 @@ def main():
         bad = 0
         for mn, _w, _op in MNEMONICS:
             rs = [r for r in ROWS if r[2] == mn]
+            if SET in ("d", "e", "f"):
+                for label, wf in {"d": wrong_d, "e": wrong_e, "f": wrong_f}[SET](mn):
+                    n = sum(1 for r in rs if wf(r[3], r[4]) & M128 != r[6])
+                    print("%-10s %-28s disagrees on %3d of %3d rows" % (mn, label, n, len(rs)))
+                    bad += n == 0
+                continue
             n = sum(1 for r in rs if wrong(mn, r[3], r[4]) & M128 != r[6])
             print("%-10s wrong rule disagrees on %3d of %3d rows" % (mn, n, len(rs)))
             bad += n == 0

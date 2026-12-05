@@ -1,97 +1,70 @@
-# D413 — the integer forms at the registers no vector named
+# D416 — the MMX shifts by a register or m64 count
 
-Record 52. Decision note: D413 (predictions and price committed before any vector, §5 the results).
+Record 52. Decision note: D416 (sealed at `489cd5f`, its premise refuted and the batch re-sealed at `326cc09` before any model
+work; §9 the results).
 
-Asked by vir for the modular layer's S3: is each 64-bit form it emits differentially tested? At the roster's grain
-(mnemonic, shape, width) all 39 were. At the register grain none were: no integer vector named rbp, rsi, rdi, r8–r15
-or spl/bpl/sil/dil; r8–r15 were 0 in every pre-state, rbp in all but the two frame states, and rsi/rdi held the fixed
-string pointers. P2 batch 32 (record 32's note in `docs/COVERAGE.md`)
-had declared the REX.R half of this: *"NO SCALAR VECTOR HAS EVER EXERCISED REX.R, declared here rather than covered."*
+D416 gives the eight MMX shifts by a REGISTER count (`NP 0F D1-D3 / E1-E2 / F1-F3 /r`, mod = 11: psrlw psrld psrlq psraw psrad
+psllw pslld psllq) and by an m64 count a meaning: `low64 (vshiftApply op w (zext a) cnt)`, with `cnt` the WHOLE 64-bit source,
+through two new constructors, `Op.mmshiftx` and `Op.mmshiftm`, written through `setMm` (the x87 touch). The eight `X86.mmxTable`
+shift rows gain the shapes `mm,mm · mm,m` beside D406's `mm,i`: one row, one referee. There are 16 vectors in `vectors`, each
+kind with its count in mm1 into mm0 and with its count at (%rbx) into mm2.
 
-D413 adds no semantics: 59 vectors in `vectors` (every byte string from clang), three pre-states `extRegStates`
-appended after the random tail (rbp and r8–r15 distinct and nonzero), and three arms.
+x86isa DISPATCHES these forms (`X86-PSRL-MM/M64-MMX`, `X86-PSRA-MM/M64-MMX`, `X86-PSLL-MM/M64-MMX` at the pin). D406 §1 said it
+did not, and the batch was first sealed as a silicon batch on that sentence. D416 §6 records the refutation.
 
 ## 1. THE RUN
-The differential at this record's tree (`scripts/run_differential.sh`), split to the main table as records 42–50 were
-(`artifact/main_table.py run`: 1,373 ids, 124,943 cases kept from each side, then `x86lean-diff compare`):
+The differential at this record's tree (`scripts/run_differential.sh`), split to the main table as records 42–51 were
+(`artifact/main_table.py run`: 1,330 ids, 117,040 cases kept from each side, then `x86lean-diff compare`):
 ```
 reference-model: acl2@c8897a34d3efc37eb466d7ee50a2e3861c6e82db
-cases=124943 matched=98603 explained=37677 unexplained=0 oracle-divergence=1433 oracle-leaks=0 missing=0
-1373 vectors · 91 pre-states · 124943 cases · 0 unexplained · 0 oracle leaks
-  spec: 0 · refusal: 0 · harness: 0 · undefined-region: 37677 · oracle-divergence: 1433
+cases=117040 matched=93172 explained=34407 unexplained=0 oracle-divergence=1399 oracle-leaks=0 missing=0
+1330 vectors · 88 pre-states · 117040 cases · 0 unexplained · 0 oracle leaks
 ```
-The compare's rc 1 is the declared divergences, as in records 49–51. The whole run reads
-`cases=151242 matched=124097 explained=37677 unexplained=0 oracle-divergence=2511 oracle-leaks=0 missing=0` (rc 0).
+- That is record 51's main-table line plus 1,408 cases (16 vectors × 88), all of them matched. The explained and
+  oracle-divergence counts are record 51's exactly.
+- The compare's rc 1 is the declared divergences the split removes, as in records 49–51.
 
-### The tree, and the runs before it
-This record's tree is D413 on D409's head `5d7e2b1` (record 51), because records are numbered in landing order. D413
-was first built on master `05821b6`, and two whole runs were taken there (§1's first run and §2's re-run, which read
-main table and whole run 0 unexplained); that tree is `a2a3a73`. Rebased, the whole run read 12 unexplained, every one
-D409's packsswb/packssdw at 88–90 (§2). The Lean records and the ACL2 cases were re-emitted after §2's last change and
-are byte-identical to that run's, so the figures above are that run re-compared, not a fourth oracle run.
+The whole run, at the same tree and reference model (rc 0):
+```
+emitted 1619 vectors × 88 pre-states = 142472 cases
+cases=142472 matched=117826 explained=34407 unexplained=0 oracle-divergence=2441 oracle-leaks=0 missing=0
+  spec: 0 · refusal: 0 · harness: 0 · undefined-region: 34407 · oracle-divergence: 2441
+```
+This is record 51's declared line (141,064 cases, 116,418 matched) plus the same 1,408 cases, all matched, `fptag`/`fptop`
+included: x86isa's `mm/m64` macro calls `mmx-instruction-updates` once, as the model's `setMm` touch does.
 
-### The first run, which this record supersedes and does not hide
-The first whole run (same tree, before §2's repair) read `unexplained=22`. **Every one was an EXISTING vector at a NEW
-state (indices 88–90); none of the 59 new vectors disagreed with x86isa in any field outside its undefined flags.**
-- `leaveq` at E1 and E2 (8): those states held a NON-CANONICAL rbp (`0x5756…`, `0xA8A9…`). `leave` pops from rbp, so
-  x86isa raised the stack fault and REFUSED, and the model executed. The model checks canonicity only on branch targets
-  and the bit-string byte; `Ea.addr`'s note says so, says the gap is unreachable in this harness, and says that
-  `segmentedAddressesAreCanonical` goes red before the oracle does. **The oracle went red first**, because the theorem
-  ranges over Ea operands and `leave`'s address is implicit. Queued as its own model batch.
-- `mmx_pmaddwd_rr` / `_rm` at 88–90 (6): D405's declared x86isa defect, at indices its `states` list predates.
-- The four MMX store moves' `fptop` at 89–90 (8): D403's declared x86isa defect (it skips the TOP reset), at the two
-  new states whose TOP is non-zero; at 88 TOP is 0 and they agree, exactly as the rule predicts.
+## 2. WHAT THE VECTORS REACH (counted from `run/cases.lsp`, the case file the oracle ran)
+| form | states | count 0 | count in [1, w − 1] | count ≥ w |
+|---|---:|---:|---:|---:|
+| register (`%mm1`), each of the eight | 88 | 0 | **0** | 88 |
+| m64 (`(%rbx)`), the word kinds | 88 | 8 | 10 | 70 |
+| m64 (`(%rbx)`), the dword and quadword kinds | 88 | 8 | 13 | 67 |
 
-## 2. THE REPAIR (after the first run, declared)
-- E1's and E2's rbp keep their low six bytes and take `0x0000` / `0xFFFF` on top, so rbp is canonical in every state.
-  D413 does not close the gap; it stops reaching it, and the queued model batch owns it.
-- Six declaration entries (two pmaddwd, four `fptop`) gain the new indices where the first run MEASURED them diverging: 88, 89, 90 for both
-  pmaddwd entries; 89, 90 for the four `fptop` entries. `compare` fails if a listed state stops diverging, so each
-  addition is checked in both directions by the re-run.
-- Re-run on master's tree: unexplained 22 → 0; oracle-divergence 2,133 → 2,147 (+14, the six and the eight); matched
-  +2 (the two `leaveq` cases).
-- On D409's tree, the same pattern for D409's own two x86isa defects: `mmx_packsswb_rr`/`_rm` and `mmx_packssdw_rr`/`_rm`
-  are declared at EVERY state (`List.range 88`), and diverged at 88, 89 and 90 too (12). Now `List.range 91`, so each
-  entry still fails if any state stops diverging. Oracle divergence 2,499 → 2,511.
+- `mmxPattern` makes every MMX register `~c + i·0x0101010101010101`, which is never a small count at these pre-states. So **x86isa
+  referees the register form at saturating counts only.** Its in-range lanes are pinned by four SDM anchors by `decide` in
+  `Tests.CoverageMmx` (`d416_psrad_reg_count3`, `d416_psrlw_reg_count15_16`, `d416_psllq_reg_count63_64`,
+  `d416_pslld_reg_count_high_bits`), not by a reference model. This is a limit declared beside the green.
+- The m64 count mirrors RCX (`memory_operand_mirrors_rcx`), and the adversarial values put it at 0, in range, and saturating.
+  So the memory form is refereed across all three regimes.
 
-## 3. AGAINST THE PREDICTIONS (D413 §3)
-1. **Differential: REFUTED as first run, HELD after the declared repair** (§1, §2). The prediction's stronger half
-   (every existing vector on the new states) is the half that failed, and it failed on the model's own documented gap
-   and on two oracle defects, never on a register.
-2. **Encoding cross-check: HELD.** `claimed_forms.py`: CLEAN over 1,648 forms, including every new name (spl..dil,
-   r8b..r15b, r8–r15) and `.-200`.
-3. **`asm_front.py --selftest`: HELD** (green). Its register table already carried every name.
-4. **Arms: HELD, red backwards.** On master's vectors each arm read ZERO unexplained disagreements (`x86lean-diff
-   selftest D413`, rc 1, "The comparator does not work" ×3). On D413's: (a) REX.R/REX.B ignored, 36 in `r8` (4,654
-   total) · (b) bare REX ignored, 86 in `rsi` (506) · (c) rel32 unsigned, 198 in `rip` (198). Unchanged by §2.
-5. **Census (claimed_forms): HELD, after an instrument repair.** 504 of 525 rows, 379 spelled, 355 of 374 machine forms,
-   unchanged; vectors 1,314 → 1,373. As first run the gate exited 1: 39 of the 59 were UNRESOLVED, because its register
-   banks span indices 1–7 and every skeleton froze REX.R/X/B. `norex` (beside `nopfx`) now tries the bytes with REX's
-   operand bits cleared, and the parse still proposes every candidate. Mutant (norex disabled): rc 1, 36 unresolved.
-   The 3 left are exempt under existing reasons (movabs; an `%rsp` base forces SIB).
-6. **Kernel cost:** owed to the K1 on katmai, after the two K-cycles already in flight there. Prediction 6 was amended before any reading
-   (6′: `Tests.Coverage` moves too, through nine decides that walk every pre-state).
-7. **Demand census: HELD.** `docs/DEMAND-CENSUS.md.json` is byte-identical to its base's (every column +0), on master
-   and again on D409's tree. The `census-forms` stamp moves by the 59: 1589 → 1648 on master (as predicted), 1603 → 1662
-   here (sha `7a4f25873b2bedad`). `p2_roster.py --check` CLEAN.
+## 3. THE ARMS (`x86lean-diff selftest "m64 count"`, each must disagree in its field)
+| arm | field | disagreements |
+|---|---|---:|
+| (a) the count read from its low byte | `mm0` | 297 |
+| (b) the count taken modulo the lane width | `mm0` | 556 |
+| (c) psra filling zeros | `mm0` | 142 |
+| (d) the count read from the destination | `mm2` | 150 |
+| (e) the x87 touch dropped | `fptag` | 1,344 |
+| (f) the count read from its low 32 bits | `mm2` | 64 |
 
-8. **`stackAddressesAreCanonical`: HELD both ways** (added before its build, row 102's arm A). The implicit stack
-   addresses of the 17 stack-touching vectors are canonical in all 91 states (`Tests.Coverage` builds), and with E1's
-   rbp put back to its first value the build fails at that theorem and nowhere else. `segmentedAddressesAreCanonical`
-   stayed green under the same plant, which is the blind spot the new theorem closes.
+(d) is read on the memory vectors because a register count saturates in every state, and two saturating counts agree. (f) was
+sealed as NOT CAUGHT and is caught (D416 §9).
 
-### `Tests.Coverage`, which no gate above builds
-Its first build at this tree failed twice, at the two facts every vector batch moves: `vector_count_is_1314` (now
-`vector_count_is_1373`) and the generated run certificate (`Tests/VectorRuns.lean`, regenerated by `x86lean-diff runs`:
-465 runs over 1,373 vectors and 200 rows). Neither the differential nor preflight elaborates `Tests.Coverage`; the
-default build (CI's) does.
-
-## 4. WHAT A READER CAN NOW SAY
-For vir's S3 at this record's tree: each of its 39 forms is differentially tested at 64-bit width with both register
-fields extended (r8–r15) and again at rbp/rsi/rdi; setcc into spl, bpl, sil, dil, r8b and r15b; jcc rel32 backward; and
-mov to and from `-8(%rsp)` and `disp(%rbx)` with an extended data register. Out of scope and declared: a base or index
-register other than rbx, rsp, rsi or rdi (D413 §2).
-
-"Tested at rbp/rsi/rdi" means register IDENTITY, not a sweep of those registers' values (paper's NOTE-2): rsi and rdi
-hold the fixed string pointers in 89 of 91 states, rbp is nonzero in 5, and `divq %rbp` takes its non-faulting path in
-one state (E2). The values are distinct from every other register's, which is what an index mix-up needs.
+## 4. THE CENSUS (record 52's demand, regenerated after COVERAGE.md)
+- covered **+151**: x264 130 · ffmpeg 21. silicon +0, total +0.
+- The `MMX shift, register/memory count (D406)` bucket's residue goes 151 → 0. `ext_covered["MMX (mm)"]` is unchanged in every
+  column, so the 2,671 immediate forms stay covered under their bare names.
+- `covered_mem`: ffmpeg +7, x264 +0. That is the memory-count share, and with 144 register forms it is D406 §0's objdump split
+  exactly.
+- `demand_census --check` CLEAN; `--selftest` PASS (273 arms); `census_redprobe` PASS (control + 47 mutations, three of them
+  D416's).

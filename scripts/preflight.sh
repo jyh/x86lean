@@ -46,7 +46,7 @@ echo "── local gates ──────────────────�
 for g in check_claims check_positioning_table check_citations check_coverage_prose \
          check_readme_snapshot check_readme_lean check_ci_shards check_corpus_claims \
          check_record_revision check_flag_strictness check_source_roles check_lean_route check_encoding \
-         check_mxcsr_format check_mmx_format; do
+         check_mxcsr_format check_mmx_format check_align_probe_theorems; do
   ran_cmds="$ran_cmds|python3 scripts/$g.py|"
   if python3 "scripts/$g.py" >/dev/null 2>&1; then printf "  ok   %s\n" "$g"
   else printf "  ⛔ FAIL %s\n" "$g"; rc=1; fi
@@ -75,6 +75,12 @@ else printf "  ⛔ FAIL hwprobe/mk_sha_anchors --check\n"; rc=1; fi
 # D342: the AES-NI / VPCLMULQDQ / VEX-shuffle pins, from hwprobe's AES rows.
 if python3 hwprobe/mk_aes_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --check\n"; rc=1; fi
+# D449: the T-bound pins, their own unit.
+if python3 hwprobe/mk_bound_rows.py --anchors --check-anchors >/dev/null 2>&1; then printf "  ok   hwprobe/mk_bound_rows --check-anchors\n"
+else printf "  ⛔ FAIL hwprobe/mk_bound_rows --check-anchors\n"; rc=1; fi
+# D446: set AR (VPCLMULQDQ at VEX.256), its own unit.
+if python3 hwprobe/mk_aes_anchors.py --set-y --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --set-y --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --set-y --check\n"; rc=1; fi
 # D345: the VEX-silicon pins, from hwprobe's VEX-silicon rows.
 if python3 hwprobe/mk_vexsil_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsil_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsil_anchors --check\n"; rc=1; fi
@@ -107,6 +113,79 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilj_anchors --check\n"; rc=1; fi
 # D384: wave E's pins (set C and its VEX twins, one unit).
 if python3 hwprobe/mk_simda_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-c --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-c --check\n"; rc=1; fi
+# D414: part C at xmm (set D, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-d --check\n"; rc=1; fi
+# D419: D409's five at xmm (set E, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-e --check\n"; rc=1; fi
+# D420: PHADDW/PHADDD at xmm (set F) and their VEX twins (set R), each its own unit.
+if python3 hwprobe/mk_simda_anchors.py --set-f --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-f --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-f --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilr_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilr_anchors --check\n"; rc=1; fi
+# D421: the non-temporal stores (set S, its own unit).
+if python3 hwprobe/mk_vexsils_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsils_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsils_anchors --check\n"; rc=1; fi
+# D422: the VEX twins of D419's five (set T, its own unit).
+if python3 hwprobe/mk_vexsilt_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilt_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilt_anchors --check\n"; rc=1; fi
+# D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, its own unit).
+if python3 hwprobe/mk_vexsilu_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilu_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilu_anchors --check\n"; rc=1; fi
+# D424: VPERMQ and the immediate blends (set V, its own unit).
+if python3 hwprobe/mk_vexsilv_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilv_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilv_anchors --check\n"; rc=1; fi
+# D425: the AVX2 broadcasts (set W, its own unit).
+if python3 hwprobe/mk_vexsilw_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilw_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilw_anchors --check\n"; rc=1; fi
+# D426: VPERM2I128/VPERM2F128 (set X, its own unit).
+if python3 hwprobe/mk_vexsilx_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilx_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilx_anchors --check\n"; rc=1; fi
+# D427: PMOVZX/PMOVSX (set Y, its own unit).
+if python3 hwprobe/mk_vexsily_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsily_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsily_anchors --check\n"; rc=1; fi
+# D428: the cheap remainder (set Z, its own unit).
+if python3 hwprobe/mk_vexsilz_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilz_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilz_anchors --check\n"; rc=1; fi
+# D429: the variable blends (set AA, its own unit).
+if python3 hwprobe/mk_vexsilaa_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilaa_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilaa_anchors --check\n"; rc=1; fi
+# D430: part A (set AB, its own unit).
+if python3 hwprobe/mk_vexsilab_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilab_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilab_anchors --check\n"; rc=1; fi
+# D431: part B (set AC, its own unit).
+if python3 hwprobe/mk_vexsilac_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilac_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilac_anchors --check\n"; rc=1; fi
+# D432: part A (set AD, its own unit).
+if python3 hwprobe/mk_mxcsr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mxcsr_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mxcsr_anchors --check\n"; rc=1; fi
+# D433: the movmsk family (set AE, its own unit).
+if python3 hwprobe/mk_movmsk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_movmsk_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_movmsk_anchors --check\n"; rc=1; fi
+# D434: the cheap FP twins (set AF, its own unit).
+if python3 hwprobe/mk_vexfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexfp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexfp_anchors --check\n"; rc=1; fi
+# D435: FMA3 (set AG, its own unit).
+if python3 hwprobe/mk_fma_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_fma_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_fma_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_cmp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_cmp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_cmp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_cvt_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_cvt_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_cvt_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_mmxmov_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxmov_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxmov_anchors --check\n"; rc=1; fi
+# D437: sets AK1 and AK2's pins, each its own unit.
+if python3 hwprobe/mk_resid_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resid_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resid_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_resfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resfp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resfp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_pcmp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_pcmp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_pcmp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_gather_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_gather_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_gather_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_tail_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_tail_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_tail_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).
@@ -120,6 +199,27 @@ if python3 hwprobe/mk_mmxsil_anchors.py --check >/dev/null 2>&1; then printf "  
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_mmxsil_anchors.py --set-b --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-b --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-b --check\n"; rc=1; fi
+# D411: set C (Tests/AnchorsMmxSilC.lean).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-c --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-c --check\n"; rc=1; fi
+# D412: set D (Tests/AnchorsMmxSilD.lean).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-d --check\n"; rc=1; fi
+# D414: set E (part C at %mm) and set D's VEX twins, each its own unit.
+if python3 hwprobe/mk_mmxsil_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-e --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsiln_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsiln_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsiln_anchors --check\n"; rc=1; fi
+# D415: set F (part D at %mm) and the VEX.128 vpinsr/vpextr rows, each its own unit (set N rides mk_shuf_anchors).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-f --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-f --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-f --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilo_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilo_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilo_anchors --check\n"; rc=1; fi
+# D417 step (c): the VEX logical shifts, set p (register count, imm8) and set q (m128 count), each its own unit.
+if python3 hwprobe/mk_vexsilp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilp_anchors.py --set-q --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --set-q --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --set-q --check\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-09-20 (paris): `mk_anchors --check` proves Tests/Anchors.lean matches the
 #   GENERATOR byte for byte. It proves NOTHING about whether the generator's PINNED set is still
 #   CORRECT -- PINNED is DECLARED, and its reach half is measured by a command nothing ran.
@@ -174,6 +274,116 @@ while IFS= read -r cmd; do
   else printf "  ⛔ FAIL %s   (from ci.yml)\n" "$name"; rc=1; fi
 done <<< "$ci_checks"
 printf "  ci.yml --check census: %s command(s) read, %s run here, the rest ran above by name\n" "$n_ci" "$n_ran"
+# ⛔⛔ ADDED 2026-10-25 (paris, the #132 red, STATUS row 21): the reader above sees only `python3 <x>.py … --check…`
+#   lines, so a `.sh` red probe and every `--selftest` in ci.yml were invisible to it. MEASURED that day: 19 of the
+#   build job's 47 `run:` steps carried a command this script never ran, and `segment_redprobe.sh` (a literal count D355
+#   made stale) reddened CI with this script green. This second reader takes `./scripts/<x>.sh` lines and
+#   `python3 <x>.py --selftest…` lines from ci.yml's BUILD job (the others profile, shard or need a runner), skips one this script already runs (its text appears above), and
+#   SKIPS BY NAME, printing why, the ones too heavy or too external for a local gate. A parse that finds nothing refuses.
+#   ⛔ CARRIED ONTO MASTER 2026-12-03 (row 21; built 10-25 and never opened): re-measured that day, the build job's
+#   `--selftest` lines this script did not run had grown from 19 to about 65, nearly all hwprobe row generators added
+#   since (mk_*_rows.py --selftest). Since row 81 the script keeps `ran_cmds`, so this reader records what it runs there
+#   and skips what is already in it, and the check_claims/label_fit loop and the bare census below skip what it ran:
+#   no command runs twice.
+ci_more=$(python3 - <<'PYEOF'
+import re
+# (D468 b) THIS script's own commands above `ci_more=`, comment lines excluded: a ci.yml command found there is
+# marked ABOVE and not run twice. The match needs a non-[\w-] character (or the end) after it, so
+# `x.py --selftest` is not taken as run by a line running `x.py --selftest-static` (paper's NOTE on #231).
+own = []
+for ln in open("scripts/preflight.sh", encoding="utf-8"):
+    if ln.startswith("ci_more="):
+        break
+    if not ln.lstrip().startswith("#"):
+        own.append(ln)
+own = "".join(own)
+def above(c):
+    t = c[len("python3 "):] if c.startswith("python3 ") else c
+    return re.search(re.escape(t) + r"(?![\w-])", own) is not None
+seen, in_build = [], False
+for line in open(".github/workflows/ci.yml", encoding="utf-8"):
+    j = re.match(r"^  ([a-z][\w-]*):\s*$", line)     # a job key, two spaces in under `jobs:`
+    if j:
+        in_build = j.group(1) == "build"
+        continue
+    if not in_build:
+        continue                                       # the BUILD job only: the others profile or shard
+    if line.lstrip().startswith("#"):
+        continue
+    # kent's LOW on #231 (bus 12-03 08:23): flags may come BEFORE `--selftest` (mk_simda_anchors.py --set-b --selftest),
+    # and a command may sit after `;` with a redirect behind it (`rc=0; python3 scripts/demand_census.py --selftest >
+    # "$RUNNER_TEMP/..." || rc=$?`). A command is taken only at a COMMAND POSITION (line start, `run:`, or after ; && ||)
+    # and ends at end of line or a shell operator; its own redirect is dropped (this script discards output anyway).
+    m = re.match(r"\s*(?:-\s*)?(?:run:\s*)?(\./scripts/[\w.-]+\.sh)\s*$", line)
+    cmds = [m.group(1)] if m else re.findall(
+        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--self-?test[\w-]*(?:\s+--[\w-]+)*)"
+        r"(?=\s*(?:$|[;&|>]))", line)
+    for c in cmds:
+        c = ("ABOVE " + c) if above(c) else c
+        if c not in seen:
+            seen.append(c)
+    # DECLARED UNCOVERED: a build-job command line naming a selftest or a .sh probe that no shape above took is
+    # printed as a number with its text, so the next new shape is visible instead of silent.
+    # (D468 a) PARTIAL: a line whose selftest/probe tokens outnumber the commands taken from it is declared too, so a
+    # second command in a shape the regex refuses is not silent (paper's LOW, kent's NOTE 2 on #231). (c) `--self-test`
+    # counts as a selftest token.
+    toks = len(re.findall(r"--self-?test|scripts/[\w.-]+\.sh", line))
+    if toks > len(cmds):
+        seen.append(("UNCOVERED " if not cmds else "UNCOVERED (partial) ") + line.strip())
+    # (D468 c) a built-tree BINARY's selftest subcommand (`lake env .lake/build/bin/x86lean-diff selftest-shards 20`)
+    # needs a build and lake, so it is outside a script reader: declared, never run (kent's NOTE 1 on #231).
+    if re.search(r"x86lean-diff\s+\S*selftest", line):
+        seen.append("OUTSIDE " + line.strip())
+print("\n".join(seen))
+PYEOF
+)
+ci_uncov=$(printf "%s\n" "$ci_more" | grep '^UNCOVERED ' || true)
+ci_outside=$(printf "%s\n" "$ci_more" | grep '^OUTSIDE ' || true)
+ci_more=$(printf "%s\n" "$ci_more" | grep -v -e '^UNCOVERED ' -e '^OUTSIDE ' || true)
+n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test' || true)
+if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 commands read (the parse found nothing)\n"; rc=1; fi
+# "Ran above" is decided in the parser (an ABOVE line): this script's own non-comment text before `ci_more=`, with a
+# boundary after the hit (D468 b).
+# Two prerequisites CI provides before these lines and a checkout may lack (measured 2026-12-03 in a fresh worktree:
+# 9 of 69 FAILED for exactly these, none for a code red). They are not skipped: in a built checkout they run, and here
+# their FAIL arrives with the reason beside it, as the --check reader's binary warning does above.
+[ -d .lake/build/lib/lean/X86 ] || printf "  ⚠️  no built library in this checkout: asm_front --selftest, the three red probes, check_readme_lean\n      --selftest and the binary readers (p2_roster, p2_residue, claimed_forms) will FAIL here for that reason, not a code red\n"
+[ -d vendor/k-x86-64/semantics ] || printf "  ⚠️  no K tree (vendor/k-x86-64): k_roster --selftest will FAIL here; scripts/setup_k_roster.sh fetches it (skipped below)\n"
+n_more_ran=0; n_more_skip=0; n_more_above=0; above_names=""
+while IFS= read -r cmd; do
+  [ -n "$cmd" ] || continue
+  case "$cmd" in
+    ./scripts/axiom_gate.sh|./scripts/axiom_gate_selftest.sh)
+      printf "  SKIP %s   (from ci.yml: builds the whole library; run it before a release, not at every preflight)\n" "$cmd"
+      n_more_skip=$((n_more_skip+1)); continue ;;
+    ./scripts/setup_k_roster.sh)
+      printf "  SKIP %s   (from ci.yml: fetches K's tree over the network)\n" "$cmd"
+      n_more_skip=$((n_more_skip+1)); continue ;;
+  esac
+  case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); above_names="$above_names|${cmd#ABOVE }"; continue ;; esac
+  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); above_names="$above_names|$cmd"; continue ;; esac
+  ran_cmds="$ran_cmds|$cmd|"
+  n_more_ran=$((n_more_ran+1))
+  if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml)\n" "$cmd"
+  else printf "  ⛔ FAIL %s   (from ci.yml)\n" "$cmd"; rc=1; fi
+done <<< "$ci_more"
+printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, %s ran above\n" "$n_more" "$n_more_ran" "$n_more_skip" "$n_more_above"
+# D470 (paper's NOTE 1 on #232): "ran above" is decided by TEXT, so a line that only QUOTES a command (a printf hint)
+# would mark it ABOVE. Each ABOVE command is NAMED here, so a reader sees which command was not run here and why.
+# D471 (paper's NOTE 1 on #233): the count has TWO arms, an ABOVE line and a `ran_cmds` hit (a command a loop above
+# ran), and both name, so the count and the names cannot part; dead today (ran_cmds holds no .sh or --selftest yet).
+if [ -n "$above_names" ]; then
+  printf "%s\n" "$above_names" | tr '|' '\n' | sed '/^$/d; s/^/       ran above, not here: /'
+fi
+n_uncov=$(printf "%s\n" "$ci_uncov" | grep -c '^UNCOVERED ' || true)
+if [ "$n_uncov" -gt 0 ]; then
+  printf "  ⚠️  %s build-job line(s) name a selftest or a .sh probe in a shape this reader does not take (CI runs them):\n" "$n_uncov"
+  printf "%s\n" "$ci_uncov" | sed 's/^UNCOVERED /       /'
+fi
+n_out=$(printf "%s\n" "$ci_outside" | grep -c '^OUTSIDE ' || true)
+if [ "$n_out" -gt 0 ]; then
+  printf "  ·    %s build-job line(s) run a built-tree binary's selftest subcommand: outside a script reader, CI runs them\n" "$n_out"
+fi
 # ⛔ ADDED 2026-09-12 (D215): the drift gate's selftest reads the REAL window, so a new
 #   top-level directory with no exemption rule reds CI's kernel-delta job. It was not on
 #   this list, and `d7dbd58` met the refusal in CI after the push. ~17 s together.
@@ -193,6 +403,7 @@ fi
 #   PAPER's text, so rewording a sentence can break an arm while every derivation stays green: D250 reworded the
 #   coverage sentence, preflight read rc 0, and CI's build went red on the plant. A paper edit is a gate edit here.
 for t in check_claims label_fit; do
+  case "$ran_cmds" in *"|python3 scripts/$t.py --selftest|"*) printf "  ·    %s --selftest   (ran above, from ci.yml: its verdict is that line)\n" "$t"; continue ;; esac
   ran_cmds="$ran_cmds|python3 scripts/$t.py --selftest|"
   if python3 "scripts/$t.py" --selftest >/dev/null 2>&1; then printf "  ok   %s --selftest\n" "$t"
   else printf "  ⛔ FAIL %s --selftest\n" "$t"; rc=1; fi

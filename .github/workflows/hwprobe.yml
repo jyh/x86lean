@@ -82,6 +82,13 @@ jobs:
           else
             sysctl -n machdep.cpu.features | tr ' ' '\n' | grep -x -e AES -e PCLMULQDQ -e AVX1.0 || echo "AES/PCLMULQDQ/AVX: NOT REPORTED"
           fi
+          # D446: set AR (VPCLMULQDQ at VEX.256) needs CPUID.(07H,0):ECX[10]. Printed as the OS reports it; the guard step
+          # below reads it again beside the probe's OWN CPUID read, and the two must agree.
+          if [ -r /proc/cpuinfo ]; then
+            grep -m1 -ow vpclmulqdq /proc/cpuinfo || echo "vpclmulqdq: NOT REPORTED"
+          else
+            sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ || echo "VPCLMULQDQ: NOT REPORTED"
+          fi
 
       - name: Rows, derived from the rules (never typed)
         working-directory: hwprobe
@@ -107,6 +114,11 @@ jobs:
           python3 mk_shuf_rows.py --plant-zx > shuf_rows_zx.h
           python3 mk_shuf_rows.py --plant-mem > shuf_rows_mem.h
           python3 mk_shuf_rows.py --refuse-wrong
+          python3 mk_shuf_rows.py --set-n --refuse-wrong
+          python3 mk_shuf_rows.py --set-n > shufn_rows.h
+          python3 mk_shuf_rows.py --set-n --plant > shufn_rows_plant.h
+          python3 mk_shuf_rows.py --set-n --plant-zxb > shufn_rows_zxb.h
+          python3 mk_shuf_rows.py --set-n --plant-op > shufn_rows_badop.h
           python3 mk_simda_rows.py --reach
           python3 mk_simda_rows.py > simda_rows.h
           python3 mk_simda_rows.py --plant > simda_rows_plant.h
@@ -119,6 +131,20 @@ jobs:
           python3 mk_simda_rows.py --set-c > simdc_rows.h
           python3 mk_simda_rows.py --set-c --plant > simdc_rows_plant.h
           python3 mk_simda_rows.py --set-c --plant-op > simdc_rows_badop.h
+          python3 mk_simda_rows.py --set-d --reach
+          python3 mk_simda_rows.py --set-d > simdd_rows.h
+          python3 mk_simda_rows.py --set-d --plant > simdd_rows_plant.h
+          python3 mk_simda_rows.py --set-d --plant-op > simdd_rows_badop.h
+          # D419: set E, D409's five kinds at xmm (paddsb paddusb paddusw psubsb packsswb).
+          python3 mk_simda_rows.py --set-e --reach
+          python3 mk_simda_rows.py --set-e > simde_rows.h
+          python3 mk_simda_rows.py --set-e --plant > simde_rows_plant.h
+          python3 mk_simda_rows.py --set-e --plant-op > simde_rows_badop.h
+          # D420: set F, PHADDW and PHADDD at xmm.
+          python3 mk_simda_rows.py --set-f --reach
+          python3 mk_simda_rows.py --set-f > simdf_rows.h
+          python3 mk_simda_rows.py --set-f --plant > simdf_rows_plant.h
+          python3 mk_simda_rows.py --set-f --plant-op > simdf_rows_badop.h
           python3 mk_sha_rows.py --selftest
           python3 mk_sha_rows.py --reach
           python3 mk_sha_rows.py > sha_rows.h
@@ -132,6 +158,18 @@ jobs:
           python3 mk_aes_rows.py --plant > aes_rows_plant.h
           python3 mk_aes_rows.py --plant-op > aes_rows_badop.h
           python3 mk_aes_rows.py --plant-hi > aes_rows_hi.h
+          # D446: set AR, VPCLMULQDQ at VEX.256 (its own rows, functions and controls; built with -DCLMUL256 below).
+          python3 mk_aes_rows.py --set-y --selftest
+          python3 mk_aes_rows.py --set-y --refuse-wrong
+          python3 mk_aes_rows.py --set-y --reach
+          python3 mk_aes_rows.py --set-y > aesy_rows.h
+          python3 mk_aes_rows.py --set-y --plant > aesy_rows_plant.h
+          python3 mk_aes_rows.py --set-y --plant-op > aesy_rows_badop.h
+          python3 mk_aes_rows.py --set-y --plant-hi > aesy_rows_hi.h
+          # D449: set AP, the vendor-approximate forms (measured by the probe, refereed by mk_bound_rows.py --check).
+          python3 mk_bound_rows.py --selftest
+          python3 mk_bound_rows.py > bound_rows.h
+          python3 mk_bound_rows.py --plant-op > bound_rows_badop.h
           python3 mk_vexsil_rows.py --selftest
           python3 mk_vexsil_rows.py --refuse-wrong
           python3 mk_vexsil_rows.py --reach
@@ -179,6 +217,12 @@ jobs:
           python3 mk_vexsilk_rows.py --plant > vexsilk_rows_plant.h
           python3 mk_vexsilk_rows.py --plant-op > vexsilk_rows_badop.h
           python3 mk_vexsilk_rows.py --plant-hi > vexsilk_rows_hi.h
+          python3 mk_vexsiln_rows.py --selftest
+          python3 mk_vexsiln_rows.py --reach
+          python3 mk_vexsiln_rows.py > vexsiln_rows.h
+          python3 mk_vexsiln_rows.py --plant > vexsiln_rows_plant.h
+          python3 mk_vexsiln_rows.py --plant-op > vexsiln_rows_badop.h
+          python3 mk_vexsiln_rows.py --plant-hi > vexsiln_rows_hi.h
           python3 mk_vexsill_rows.py --selftest
           python3 mk_vexsill_rows.py --reach
           python3 mk_vexsill_rows.py > vexsill_rows.h
@@ -199,6 +243,103 @@ jobs:
           python3 mk_vexsilf_rows.py --plant-op > vexsilf_rows_badop.h
           python3 mk_vexsilf_rows.py --plant-hi > vexsilf_rows_hi.h
           python3 mk_vexsilf_rows.py --plant-mem > vexsilf_rows_mem.h
+          python3 mk_vexsilo_rows.py --selftest
+          python3 mk_vexsilo_rows.py --reach
+          python3 mk_vexsilo_rows.py > vexsilo_rows.h
+          python3 mk_vexsilo_rows.py --plant > vexsilo_rows_plant.h
+          python3 mk_vexsilo_rows.py --plant-op > vexsilo_rows_badop.h
+          python3 mk_vexsilo_rows.py --plant-zx > vexsilo_rows_zx.h
+          python3 mk_vexsilo_rows.py --plant-mem > vexsilo_rows_mem.h
+          # D417 step (c): the VEX logical shifts, set p (register count and imm8) and set q (m128 count) in one row file.
+          python3 mk_vexsilp_rows.py --selftest
+          python3 mk_vexsilp_rows.py --reach
+          python3 mk_vexsilp_rows.py > vexsilp_rows.h
+          python3 mk_vexsilp_rows.py --plant > vexsilp_rows_plant.h
+          python3 mk_vexsilp_rows.py --plant-op > vexsilp_rows_badop.h
+          python3 mk_vexsilp_rows.py --plant-hi > vexsilp_rows_hi.h
+          # D420: set R, the VEX twins of set F (vphaddw vphaddd), register and memory.
+          python3 mk_vexsilr_rows.py --selftest
+          python3 mk_vexsilr_rows.py --reach
+          python3 mk_vexsilr_rows.py > vexsilr_rows.h
+          python3 mk_vexsilr_rows.py --plant > vexsilr_rows_plant.h
+          python3 mk_vexsilr_rows.py --plant-op > vexsilr_rows_badop.h
+          python3 mk_vexsilr_rows.py --plant-hi > vexsilr_rows_hi.h
+          # D422: set T, the VEX twins of set E (the five saturating kinds), register and memory.
+          python3 mk_vexsilt_rows.py --selftest
+          python3 mk_vexsilt_rows.py --reach
+          python3 mk_vexsilt_rows.py > vexsilt_rows.h
+          python3 mk_vexsilt_rows.py --plant > vexsilt_rows_plant.h
+          python3 mk_vexsilt_rows.py --plant-op > vexsilt_rows_badop.h
+          python3 mk_vexsilt_rows.py --plant-hi > vexsilt_rows_hi.h
+          # D423: set U, vpshufb at VEX.256 (register, m256) and the 0F 70 group at VEX.128/256 (one function per imm8).
+          python3 mk_vexsilu_rows.py --selftest
+          python3 mk_vexsilu_rows.py --reach
+          python3 mk_vexsilu_rows.py > vexsilu_rows.h
+          python3 mk_vexsilu_rows.py --plant > vexsilu_rows_plant.h
+          python3 mk_vexsilu_rows.py --plant-op > vexsilu_rows_badop.h
+          python3 mk_vexsilu_rows.py --plant-hi > vexsilu_rows_hi.h
+          # D424: set V, vpermq (register and m256) and vpblendd/vpblendw at VEX.128/256 (register), one function per imm8.
+          python3 mk_vexsilv_rows.py --selftest
+          python3 mk_vexsilv_rows.py --reach
+          python3 mk_vexsilv_rows.py > vexsilv_rows.h
+          python3 mk_vexsilv_rows.py --plant > vexsilv_rows_plant.h
+          python3 mk_vexsilv_rows.py --plant-op > vexsilv_rows_badop.h
+          python3 mk_vexsilv_rows.py --plant-hi > vexsilv_rows_hi.h
+          # D425: set W, vpbroadcastb/w/q at VEX.128/256 (register and memory) and vbroadcasti128/f128 (memory).
+          python3 mk_vexsilw_rows.py --selftest
+          python3 mk_vexsilw_rows.py --reach
+          python3 mk_vexsilw_rows.py > vexsilw_rows.h
+          python3 mk_vexsilw_rows.py --plant > vexsilw_rows_plant.h
+          python3 mk_vexsilw_rows.py --plant-op > vexsilw_rows_badop.h
+          python3 mk_vexsilw_rows.py --plant-hi > vexsilw_rows_hi.h
+          # D426: set X, vperm2i128 and vperm2f128 (register and m256), one function per imm8.
+          python3 mk_vexsilx_rows.py --selftest
+          python3 mk_vexsilx_rows.py --reach
+          python3 mk_vexsilx_rows.py > vexsilx_rows.h
+          python3 mk_vexsilx_rows.py --plant > vexsilx_rows_plant.h
+          python3 mk_vexsilx_rows.py --plant-op > vexsilx_rows_badop.h
+          # D427: set Y, PMOVZX/PMOVSX (twelve kinds) at legacy, VEX.128 and VEX.256, register and memory.
+          python3 mk_vexsily_rows.py --selftest
+          python3 mk_vexsily_rows.py --reach
+          python3 mk_vexsily_rows.py > vexsily_rows.h
+          python3 mk_vexsily_rows.py --plant > vexsily_rows_plant.h
+          python3 mk_vexsily_rows.py --plant-op > vexsily_rows_badop.h
+          python3 mk_vexsily_rows.py --plant-hi > vexsily_rows_hi.h
+          # D428: set Z, the cheap remainder (vshufpd, FP unpacks, (v)movs{h,l}dup, (v)lddqu, vpalignr ymm).
+          python3 mk_vexsilz_rows.py --selftest
+          python3 mk_vexsilz_rows.py --reach
+          python3 mk_vexsilz_rows.py > vexsilz_rows.h
+          python3 mk_vexsilz_rows.py --plant > vexsilz_rows_plant.h
+          python3 mk_vexsilz_rows.py --plant-op > vexsilz_rows_badop.h
+          python3 mk_vexsilz_rows.py --plant-hi > vexsilz_rows_hi.h
+          # D429: set AA, the VEX variable blends (vpblendvb, vblendvps, vblendvpd), one function per mask register.
+          python3 mk_vexsilaa_rows.py --selftest
+          python3 mk_vexsilaa_rows.py --reach
+          python3 mk_vexsilaa_rows.py > vexsilaa_rows.h
+          python3 mk_vexsilaa_rows.py --plant > vexsilaa_rows_plant.h
+          python3 mk_vexsilaa_rows.py --plant-op > vexsilaa_rows_badop.h
+          python3 mk_vexsilaa_rows.py --plant-hi > vexsilaa_rows_hi.h
+          # D430: set AB, part A (vpsrldq/vpslldq ymm, vbroadcastss/sd, legacy pblendw, vblendps), one function per imm8.
+          python3 mk_vexsilab_rows.py --selftest
+          python3 mk_vexsilab_rows.py --reach
+          python3 mk_vexsilab_rows.py > vexsilab_rows.h
+          python3 mk_vexsilab_rows.py --plant > vexsilab_rows_plant.h
+          python3 mk_vexsilab_rows.py --plant-op > vexsilab_rows_badop.h
+          python3 mk_vexsilab_rows.py --plant-hi > vexsilab_rows_hi.h
+          # D431: set AC, part B (vpermd/vpermps, vpermilps variable, vpackusdw, legacy packusdw), one function per shape.
+          python3 mk_vexsilac_rows.py --selftest
+          python3 mk_vexsilac_rows.py --reach
+          python3 mk_vexsilac_rows.py > vexsilac_rows.h
+          python3 mk_vexsilac_rows.py --plant > vexsilac_rows_plant.h
+          python3 mk_vexsilac_rows.py --plant-op > vexsilac_rows_badop.h
+          python3 mk_vexsilac_rows.py --plant-hi > vexsilac_rows_hi.h
+          # D421: set S, the non-temporal stores (movntdq movntps vmovntdq vmovntps), with an expected buffer.
+          python3 mk_vexsils_rows.py --selftest
+          python3 mk_vexsils_rows.py --reach
+          python3 mk_vexsils_rows.py > vexsils_rows.h
+          python3 mk_vexsils_rows.py --plant > vexsils_rows_plant.h
+          python3 mk_vexsils_rows.py --plant-op > vexsils_rows_badop.h
+          python3 mk_vexsils_rows.py --plant-mem > vexsils_rows_mem.h
           python3 mk_vexsilh_rows.py --selftest
           python3 mk_vexsilh_rows.py --reach
           python3 mk_vexsilh_rows.py > vexsilh_rows.h
@@ -250,6 +391,11 @@ jobs:
             sed "s/\"shuf_rows.h\"/\"shuf_rows_$v.h\"/" shuf_probe.c > shuf_probe_$v.c
             gcc -O1 -o shuf_probe_$v shuf_probe_$v.c shuf_ops.S
           done
+          # D415: set N, D336's probe source compiled against its own rows and functions.
+          for v in "" _plant _zxb _badop; do
+            sed "s/\"shuf_rows.h\"/\"shufn_rows$v.h\"/" shuf_probe.c > shufn_probe$v.c
+            gcc -O1 -o shufn_probe$v shufn_probe$v.c shufn_ops.S
+          done
           gcc -O1 -o simda_probe simda_probe.c simda_ops.S
           for v in plant badop; do
             sed "s/\"simda_rows.h\"/\"simda_rows_$v.h\"/" simda_probe.c > simda_probe_$v.c
@@ -265,6 +411,21 @@ jobs:
             sed "s/\"simda_rows.h\"/\"simdc_rows$v.h\"/" simda_probe.c > simdc_probe$v.c
             gcc -O1 -o simdc_probe$v simdc_probe$v.c simdc_ops.S
           done
+          # D414: set D (D411 §1's part C at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simdd_rows$v.h\"/" simda_probe.c > simdd_probe$v.c
+            gcc -O1 -o simdd_probe$v simdd_probe$v.c simdd_ops.S
+          done
+          # D419: set E (D409's five kinds at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simde_rows$v.h\"/" simda_probe.c > simde_probe$v.c
+            gcc -O1 -o simde_probe$v simde_probe$v.c simde_ops.S
+          done
+          # D420: set F (PHADDW, PHADDD at xmm), the same probe source again.
+          for v in "" _plant _badop; do
+            sed "s/\"simda_rows.h\"/\"simdf_rows$v.h\"/" simda_probe.c > simdf_probe$v.c
+            gcc -O1 -o simdf_probe$v simdf_probe$v.c simdf_ops.S
+          done
           gcc -O1 -o sha_probe sha_probe.c sha_ops.S
           for v in plant badop wk; do
             sed "s/\"sha_rows.h\"/\"sha_rows_$v.h\"/" sha_probe.c > sha_probe_$v.c
@@ -275,6 +436,15 @@ jobs:
             sed "s/\"aes_rows.h\"/\"aes_rows_$v.h\"/" aes_probe.c > aes_probe_$v.c
             gcc -O1 -o aes_probe_$v aes_probe_$v.c aes_ops.S
           done
+          # D446: set AR, the same probe source with -DCLMUL256 (the leaf-7 feature check and the brand line).
+          for v in "" _plant _badop _hi; do
+            sed "s/\"aes_rows.h\"/\"aesy_rows$v.h\"/" aes_probe.c > aesy_probe$v.c
+            gcc -O1 -DCLMUL256 -o aesy_probe$v aesy_probe$v.c aes_ops.S
+          done
+          # D449: set AP.
+          gcc -O1 -o bound_probe bound_probe.c bound_ops.S
+          sed 's/"bound_rows.h"/"bound_rows_badop.h"/' bound_probe.c > bound_probe_badop.c
+          gcc -O1 -o bound_probe_badop bound_probe_badop.c bound_ops.S
           gcc -O1 -o vexsil_probe vexsil_probe.c vexsil_ops.S
           for v in plant badop hi; do
             sed "s/\"vexsil_rows.h\"/\"vexsil_rows_$v.h\"/" vexsil_probe.c > vexsil_probe_$v.c
@@ -300,6 +470,11 @@ jobs:
             sed "s/\"vexsile_rows.h\"/\"vexsile_rows_$v.h\"/" vexsile_probe.c > vexsile_probe_$v.c
             gcc -O1 -o vexsile_probe_$v vexsile_probe_$v.c vexsile_ops.S
           done
+          # D415: D371's probe source, compiled against the VEX.128 vpinsr / vpextr rows.
+          for v in "" _plant _badop _zx _mem; do
+            sed "s/\"vexsilf_rows.h\"/\"vexsilo_rows$v.h\"/" vexsilf_probe.c > vexsilo_probe$v.c
+            gcc -O1 -o vexsilo_probe$v vexsilo_probe$v.c vexsilo_ops.S
+          done
           # D376: D371's probe source, compiled against the movntdqa / VEX half-move rows.
           for v in "" _plant _badop _hi _mem; do
             sed "s/\"vexsilf_rows.h\"/\"vexsili_rows$v.h\"/" vexsilf_probe.c > vexsili_probe$v.c
@@ -324,6 +499,76 @@ jobs:
           for v in "" _plant _badop _hi; do
             sed "s/\"vexsile_rows.h\"/\"vexsilk_rows$v.h\"/" vexsile_probe.c > vexsilk_probe$v.c
             gcc -O1 -o vexsilk_probe$v vexsilk_probe$v.c vexsilk_ops.S
+          done
+          # D414: the same probe source, compiled against set D's VEX-twin rows and their own .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsiln_rows$v.h\"/" vexsile_probe.c > vexsiln_probe$v.c
+            gcc -O1 -o vexsiln_probe$v vexsiln_probe$v.c vexsiln_ops.S
+          done
+          # D417: the same probe source, compiled against the VEX logical-shift rows (sets p and q) and their generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilp_rows$v.h\"/" vexsile_probe.c > vexsilp_probe$v.c
+            gcc -O1 -o vexsilp_probe$v vexsilp_probe$v.c vexsilp_ops.S
+          done
+          # D420: the same probe source, compiled against set R's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilr_rows$v.h\"/" vexsile_probe.c > vexsilr_probe$v.c
+            gcc -O1 -o vexsilr_probe$v vexsilr_probe$v.c vexsilr_ops.S
+          done
+          # D422: the same probe source, compiled against set T's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilt_rows$v.h\"/" vexsile_probe.c > vexsilt_probe$v.c
+            gcc -O1 -o vexsilt_probe$v vexsilt_probe$v.c vexsilt_ops.S
+          done
+          # D423: the same probe source, compiled against set U's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilu_rows$v.h\"/" vexsile_probe.c > vexsilu_probe$v.c
+            gcc -O1 -o vexsilu_probe$v vexsilu_probe$v.c vexsilu_ops.S
+          done
+          # D424: the same probe source, compiled against set V's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilv_rows$v.h\"/" vexsile_probe.c > vexsilv_probe$v.c
+            gcc -O1 -o vexsilv_probe$v vexsilv_probe$v.c vexsilv_ops.S
+          done
+          # D425: the same probe source, compiled against set W's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilw_rows$v.h\"/" vexsile_probe.c > vexsilw_probe$v.c
+            gcc -O1 -o vexsilw_probe$v vexsilw_probe$v.c vexsilw_ops.S
+          done
+          # D426: the same probe source, compiled against set X's rows and its generated .S (no VEX.128 form, so no _hi).
+          for v in "" _plant _badop; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilx_rows$v.h\"/" vexsile_probe.c > vexsilx_probe$v.c
+            gcc -O1 -o vexsilx_probe$v vexsilx_probe$v.c vexsilx_ops.S
+          done
+          # D427: the same probe source, compiled against set Y's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsily_rows$v.h\"/" vexsile_probe.c > vexsily_probe$v.c
+            gcc -O1 -o vexsily_probe$v vexsily_probe$v.c vexsily_ops.S
+          done
+          # D428: the same probe source, compiled against set Z's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilz_rows$v.h\"/" vexsile_probe.c > vexsilz_probe$v.c
+            gcc -O1 -o vexsilz_probe$v vexsilz_probe$v.c vexsilz_ops.S
+          done
+          # D429: the same probe source, compiled against set AA's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilaa_rows$v.h\"/" vexsile_probe.c > vexsilaa_probe$v.c
+            gcc -O1 -o vexsilaa_probe$v vexsilaa_probe$v.c vexsilaa_ops.S
+          done
+          # D430: the same probe source, compiled against set AB's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilab_rows$v.h\"/" vexsile_probe.c > vexsilab_probe$v.c
+            gcc -O1 -o vexsilab_probe$v vexsilab_probe$v.c vexsilab_ops.S
+          done
+          # D431: the same probe source, compiled against set AC's rows and its generated .S.
+          for v in "" _plant _badop _hi; do
+            sed "s/\"vexsile_rows.h\"/\"vexsilac_rows$v.h\"/" vexsile_probe.c > vexsilac_probe$v.c
+            gcc -O1 -o vexsilac_probe$v vexsilac_probe$v.c vexsilac_ops.S
+          done
+          # D421: D371's probe source (an EXPECTED buffer), compiled against set S's rows and its generated .S.
+          for v in "" _plant _badop _mem; do
+            sed "s/\"vexsilf_rows.h\"/\"vexsils_rows$v.h\"/" vexsilf_probe.c > vexsils_probe$v.c
+            gcc -O1 -o vexsils_probe$v vexsils_probe$v.c vexsils_ops.S
           done
           # D393: the same probe source, compiled against wave F's VEX-unpack rows and their own (generated) .S.
           for v in "" _plant _badop _hi; do
@@ -481,6 +726,29 @@ jobs:
           test "$rc" = 0
           grep -q '^rows 276 disagreements 0$' shuf.out
 
+      # D415: set N (pinsrb, pinsrw, pextrb, pextrw at legacy xmm; pextrw in both register encodings), D336's probe. The plant
+      # flips row 0's high quadword; the zxb plant puts a bit just above a PEXTRB row's byte (the zero-extension is compared).
+      - name: D415 shuffle set N controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./shufn_probe_plant > shn_plant.out; rc_plant=$?
+          ./shufn_probe_zxb > shn_zxb.out; rc_zxb=$?
+          ./shufn_probe_badop > shn_badop.out; rc_badop=$?
+          ./shufn_probe > shufn.out; rc=$?
+          set -e
+          grep '^DIFF' shn_plant.out shn_zxb.out; cat shn_badop.out
+          echo "shufn plant rc=$rc_plant · zxb rc=$rc_zxb · badop rc=$rc_badop (want 1 1 2)"
+          test "$rc_plant" = 1 && test "$(grep -c '^DIFF' shn_plant.out)" = 1
+          grep -q '^DIFF pinsrb_rr_i0_p1 ' shn_plant.out
+          test "$rc_zxb" = 1 && test "$(grep -c '^DIFF' shn_zxb.out)" = 1
+          grep -q '^DIFF pextrb_rr_i1_p1 ' shn_zxb.out
+          test "$rc_badop" = 2 && grep -q '^REFUSED s_pinsrb_rr_i0:' shn_badop.out
+          head -1 shufn.out; grep -v '^ok  ' shufn.out || true
+          echo "shufn rc=$rc"
+          test "$rc" = 0
+          grep -q '^rows 172 disagreements 0$' shufn.out
+
       # D335: THE PACKED-INTEGER ARITHMETIC PATH (PMADDWD … PACKSSDW, xmm and m128), with its OWN pair of controls — a plant
       # in any other path says nothing about this 128-bit comparison. A wrong expectation (bit 64, the HIGH quadword, of row
       # 0) must red exactly that row, and a wrong declared instruction byte must refuse the run.
@@ -551,6 +819,81 @@ jobs:
           grep -v '^ok  ' simdc.out || true
           echo "simdc rc=$rc"
           test "$rc" = 0
+
+      # D414: set D (D411 §1's part C at xmm: eight min/max kinds and psign b/w/d), the same controls and referee.
+      - name: Packed-integer set D controls and referee (D414)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simdd_probe_plant > simdd_plant.out; rc_plant=$?
+          ./simdd_probe_badop > simdd_badop.out; rc_badop=$?
+          ./simdd_probe > simdd.out; rc=$?
+          set -e
+          head -1 simdd_plant.out; grep '^DIFF' simdd_plant.out; tail -1 simdd_plant.out; cat simdd_badop.out
+          echo "simdd plant rc=$rc_plant (want 1) · simdd badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simdd_plant.out)" = 1
+          grep -q '^DIFF pminub_xx_edge0 ' simdd_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_pminub_xx:' simdd_badop.out
+          head -1 simdd.out
+          grep -v '^ok  ' simdd.out || true
+          echo "simdd rc=$rc"
+          test "$rc" = 0
+
+      # D419: set E (D409's five kinds at xmm: paddsb paddusb paddusw psubsb packsswb), the same controls and referee. The
+      # row count the verdict asserts is read from the header: a ROW line opens `{"<name>", v_<fn>, {0x`, an operation
+      # line `{"v_<fn>", v_<fn>_at, …` does not, and the two must partition the header's lines (D417's lesson).
+      - name: Packed-integer set E controls and referee (D419)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simde_probe_plant > simde_plant.out; rc_plant=$?
+          ./simde_probe_badop > simde_badop.out; rc_badop=$?
+          ./simde_probe > simde.out; rc=$?
+          set -e
+          head -1 simde_plant.out; grep '^DIFF' simde_plant.out; tail -1 simde_plant.out; cat simde_badop.out
+          echo "simde plant rc=$rc_plant (want 1) · simde badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simde_plant.out)" = 1
+          grep -q '^DIFF paddsb_xx_edge0 ' simde_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_paddsb_xx:' simde_badop.out
+          head -1 simde.out
+          grep -v '^ok  ' simde.out || true
+          echo "simde rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", v_[a-z0-9_]*, {0x' simde_rows.h)
+          ops=$(grep -c '^  {"v_[a-z0-9_]*", v_[a-z0-9_]*_at, ' simde_rows.h)
+          echo "simde rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' simde_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' simde_rows.h)"
+          grep -q "^rows $n disagreements 0\$" simde.out
+
+      # D420: set F (PHADDW and PHADDD at xmm, SSSE3), the same controls and referee, the row count read from the header.
+      - name: Packed-integer set F controls and referee (D420)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./simdf_probe_plant > simdf_plant.out; rc_plant=$?
+          ./simdf_probe_badop > simdf_badop.out; rc_badop=$?
+          ./simdf_probe > simdf.out; rc=$?
+          set -e
+          head -1 simdf_plant.out; grep '^DIFF' simdf_plant.out; tail -1 simdf_plant.out; cat simdf_badop.out
+          echo "simdf plant rc=$rc_plant (want 1) · simdf badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' simdf_plant.out)" = 1
+          grep -q '^DIFF phaddw_xx_edge0 ' simdf_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED v_phaddw_xx:' simdf_badop.out
+          head -1 simdf.out
+          grep -v '^ok  ' simdf.out || true
+          echo "simdf rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", v_[a-z0-9_]*, {0x' simdf_rows.h)
+          ops=$(grep -c '^  {"v_[a-z0-9_]*", v_[a-z0-9_]*_at, ' simdf_rows.h)
+          echo "simdf rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' simdf_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' simdf_rows.h)"
+          grep -q "^rows $n disagreements 0\$" simdf.out
 
       # D338: THE SHA-NI PATH (SHA256MSG1, SHA256MSG2, SHA256RNDS2, xmm and m128). ⚠️ NOT EVERY LEG HAS THE EXTENSION:
       # `macos-15-intel` is an i7-8700B (Coffee Lake), which has no SHA-NI, and sha_probe REFUSES there by CPUID with its
@@ -651,6 +994,104 @@ jobs:
           grep -v '^ok  ' aes.out || true
           echo "aes rc=$rc"
           test "$rc" = 0
+
+      # D449 (set AP): RCPPS, RCPSS, RSQRTPS, VRCPPS and VRSQRTPS (VEX.128 and VEX.256). The SDM BOUNDS these results
+      # (relative error at most 1.5 * 2^-12) and does not define them, so the probe only MEASURES (every row through
+      # every form, the whole destination and MXCSR printed) and mk_bound_rows.py --check REFEREES: special cases and the
+      # frame exactly, every normal lane by D449 §2's predicate, MXCSR unchanged, the result independent of MXCSR.RC.
+      # Every leg has AVX, so a refusal (exit 3) is accepted on none. Three arms beside the check: --exact compares
+      # each normal lane with the model's CANONICAL value and must red (a vendor is not the canonical function, D449 §4
+      # prediction 4); --plant moves one lane 16,384 ulps and must red exactly that lane; plant-op must refuse.
+      - name: Vendor-approximate forms (set AP), measured, then refereed by RANGE
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./bound_probe > bound.out; rc=$?
+          ./bound_probe_badop > bound_badop.out; rc_badop=$?
+          python3 mk_bound_rows.py --check bound.out > bound_check.out; rc_check=$?
+          python3 mk_bound_rows.py --check bound.out --exact > bound_exact.out; rc_exact=$?
+          python3 mk_bound_rows.py --check bound.out --plant > bound_plant.out; rc_plant=$?
+          set -e
+          head -2 bound.out; tail -1 bound.out; grep '^REFUSED' bound_badop.out || true
+          grep -v '^OUT .* differs from its RC=00 row' bound_check.out | tail -5
+          tail -1 bound_exact.out; grep -E '\(bound\)$|^plant:' bound_plant.out
+          echo "probe rc=$rc (want 0) · badop rc=$rc_badop (want 2) · range check rc=$rc_check (want 0) · exact rc=$rc_exact (want 1) · plant rc=$rc_plant (want 1)"
+          test "$rc" = 0
+          test "$rc_badop" = 2
+          grep -q '^REFUSED b_rcpps:' bound_badop.out
+          test "$rc_check" = 0
+          test "$rc_exact" = 1
+          test "$rc_plant" = 1
+          test "$(grep -c '(bound)$' bound_plant.out)" = 1
+
+      # D446 (set AR): VPCLMULQDQ AT VEX.256. ⚠️ ITS FEATURE IS NOT ON EVERY LEG: CPUID.(07H,0):ECX[10] reads 0 on the
+      # i7-8700B and 1 on every ubuntu-latest draw read so far (Intel Xeon 6975P-C and Platinum 8370C, AMD EPYC 9V74; D443).
+      # The probe decides by its OWN CPUID read, so its refusal is checked against a SECOND mechanism, the OS's report
+      # (/proc/cpuinfo's `vpclmulqdq`, macOS's leaf7_features): rc 0 is required where the OS reports the feature, rc 3 is
+      # accepted only where it does not AND the probe's control bit (AVX2, the same CPUID call) reads 1, and anything else
+      # fails. A refusal on EVERY leg is not green either: the `clmul256-ran` job below fails a run in which no leg read
+      # the rows (a set that refused everywhere is unarmed). Each leg names its processor in `aesy_leg.out`.
+      - name: VPCLMULQDQ ymm guard (CPUID beside the OS's report; rc 3 accepted only where both say absent)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./aesy_probe --cpuid > aesy_cpuid.out; rc=$?
+          set -e
+          cat aesy_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw vpclmulqdq /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' aesy_cpuid.out)
+          echo "aesy cpuid rc=$rc (0 = present, 3 = absent) · the OS reports VPCLMULQDQ $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "CLMUL256=present" >> "$GITHUB_ENV"
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'VPCLMULQDQ=0 AVX2(control)=1' aesy_cpuid.out; then
+            echo "::notice title=VPCLMULQDQ ymm absent::${{ matrix.os }} ($brand) refused set AR by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "CLMUL256=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > aesy_leg.out
+          else
+            echo "⛔ aesy_probe --cpuid rc=$rc with the OS reporting $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      - name: VPCLMULQDQ ymm controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.CLMUL256 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./aesy_probe_plant > aesy_plant.out; rc_plant=$?
+          ./aesy_probe_badop > aesy_badop.out; rc_badop=$?
+          ./aesy_probe_hi > aesy_hi.out; rc_hi=$?
+          set -e
+          grep '^DIFF' aesy_plant.out; cat aesy_badop.out; grep '^DIFF' aesy_hi.out
+          echo "aesy plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' aesy_plant.out)" = 1
+          grep -q '^DIFF vpclmulqdq256_00_edge ' aesy_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED e_vpclmulqdq256_00:' aesy_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' aesy_hi.out)" = 1
+          grep -q '^DIFF vpclmulqdq256_00_edge ' aesy_hi.out
+
+      - name: VPCLMULQDQ ymm referee (the row count derived from the generator, never typed)
+        if: env.CLMUL256 == 'present'
+        working-directory: hwprobe
+        run: |
+          n=$(python3 mk_aes_rows.py --set-y --summary | sed -n 's/^rows \([0-9]*\) functions.*/\1/p')
+          test -n "$n"
+          set +e
+          ./aesy_probe > aesy.out; rc=$?
+          set -e
+          head -3 aesy.out
+          grep -v '^ok  ' aesy.out || true
+          echo "aesy rc=$rc (the generator declares $n rows)"
+          test "$rc" = 0
+          grep -qx "rows $n disagreements 0" aesy.out
+          echo "RAN $(sed -n 's/^brand //p' aesy.out)" > aesy_leg.out
+          cat aesy_leg.out
 
       # D345 (V7): THE VEX TWINS OF ELEVEN MAIN-TABLE FORMS (vshufps vpsrad vpsraw vaddps vsubps vmulps vpunpcklwd
       # vpunpckhwd vpunpcklbw vpackuswb vpmovmskb, VEX.128 and VEX.256), which x86isa refuses (D345 P1). D345 predicts
@@ -850,6 +1291,33 @@ jobs:
           echo "vexsili rc=$rc"
           test "$rc" = 0
 
+      # D415: VEX.128 vpinsr{b,w,d,q} and vpextr{b,w,d,q} (vpextrw in both register encodings), D371's probe and controls.
+      - name: D415 VEX vpinsr and vpextr controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilo_probe --cpuid
+          set +e
+          ./vexsilo_probe_plant > vexsilo_plant.out; rc_plant=$?
+          ./vexsilo_probe_badop > vexsilo_badop.out; rc_badop=$?
+          ./vexsilo_probe_zx > vexsilo_zx.out; rc_zx=$?
+          ./vexsilo_probe_mem > vexsilo_mem.out; rc_mem=$?
+          ./vexsilo_probe > vexsilo.out; rc=$?
+          set -e
+          grep '^DIFF' vexsilo_plant.out vexsilo_zx.out vexsilo_mem.out; cat vexsilo_badop.out
+          echo "vexsilo plant rc=$rc_plant · badop rc=$rc_badop · zx rc=$rc_zx · mem rc=$rc_mem (want 1 2 1 1)"
+          test "$rc_plant" = 1 && test "$(grep -c '^DIFF' vexsilo_plant.out)" = 1
+          grep -q '^DIFF vpinsrb_ins_i9_ones_r ' vexsilo_plant.out
+          test "$rc_badop" = 2 && grep -q '^REFUSED x_vpinsrb_ins_i0:' vexsilo_badop.out
+          test "$rc_zx" = 1 && test "$(grep -c '^DIFF' vexsilo_zx.out)" = 1
+          grep -q '^DIFF vpextrb_ext_i9_ones_r ' vexsilo_zx.out
+          test "$rc_mem" = 1 && test "$(grep -c '^DIFF' vexsilo_mem.out)" = 1
+          grep -q '^DIFF vpextrb_extm_i9_ones_u ' vexsilo_mem.out
+          head -1 vexsilo.out
+          grep -v '^ok  ' vexsilo.out || true
+          echo "vexsilo rc=$rc"
+          test "$rc" = 0
+          grep -q '^rows 400 disagreements 0$' vexsilo.out
+
       # D379: pabs{b,w,d} and pmulld, legacy and VEX, D371's probe and controls.
       - name: D379 pabs and pmulld controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
         working-directory: hwprobe
@@ -953,6 +1421,432 @@ jobs:
           grep -v '^ok  ' vexsilk.out || true
           echo "vexsilk rc=$rc"
           test "$rc" = 0
+
+      # D414: the VEX twins of set D's eleven kinds (D411 §1's part C), D361's probe and controls.
+      - name: D414 VEX-twin controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsiln_probe --cpuid
+          set +e
+          ./vexsiln_probe_plant > vexsiln_plant.out; rc_plant=$?
+          ./vexsiln_probe_badop > vexsiln_badop.out; rc_badop=$?
+          ./vexsiln_probe_hi > vexsiln_hi.out; rc_hi=$?
+          ./vexsiln_probe > vexsiln.out; rc=$?
+          set -e
+          head -1 vexsiln_plant.out; grep '^DIFF' vexsiln_plant.out; cat vexsiln_badop.out; grep '^DIFF' vexsiln_hi.out
+          echo "vexsiln plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsiln_plant.out)" = 1
+          grep -q '^DIFF vpminub256_r_p0 ' vexsiln_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpminub128_r:' vexsiln_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsiln_hi.out)" = 1
+          grep -q '^DIFF vpminub128_r_edge0 ' vexsiln_hi.out
+          head -1 vexsiln.out
+          grep -v '^ok  ' vexsiln.out || true
+          echo "vexsiln rc=$rc"
+          test "$rc" = 0
+
+      # D417 step (c): the VEX logical shifts (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq) at VEX.128 and VEX.256, set p
+      # (xmm count, imm8) and set q (m128 count, at offset 0 and an odd offset), D361's probe and controls. The row count
+      # the verdict asserts is read from the generated header, never typed.
+      - name: D417 VEX logical-shift controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilp_probe --cpuid
+          set +e
+          ./vexsilp_probe_plant > vexsilp_plant.out; rc_plant=$?
+          ./vexsilp_probe_badop > vexsilp_badop.out; rc_badop=$?
+          ./vexsilp_probe_hi > vexsilp_hi.out; rc_hi=$?
+          ./vexsilp_probe > vexsilp.out; rc=$?
+          set -e
+          head -1 vexsilp_plant.out; grep '^DIFF' vexsilp_plant.out; cat vexsilp_badop.out; grep '^DIFF' vexsilp_hi.out
+          echo "vexsilp plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilp_plant.out)" = 1
+          grep -q '^DIFF vpsrlw256_x_c1_edge ' vexsilp_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpsrlw128_x:' vexsilp_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilp_hi.out)" = 1
+          grep -q '^DIFF vpsrlw128_x_c1_edge ' vexsilp_hi.out
+          head -1 vexsilp.out
+          grep -v '^ok  ' vexsilp.out || true
+          echo "vexsilp rc=$rc"
+          test "$rc" = 0
+          # A ROW line opens `{"<name>", x_<fn>, {0x`; an operation line `{"x_<fn>", x_<fn>_at, <len>, {` does not
+          # (the first run of this step counted both: 904 = 792 rows + 112 operations).
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilp_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilp_rows.h)
+          echo "vexsilp rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilp_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilp_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilp.out
+
+      # D420: set R, the VEX.128 and VEX.256 twins of PHADDW and PHADDD (register and memory), D361's probe and controls.
+      - name: D420 VEX horizontal-add controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilr_probe --cpuid
+          set +e
+          ./vexsilr_probe_plant > vexsilr_plant.out; rc_plant=$?
+          ./vexsilr_probe_badop > vexsilr_badop.out; rc_badop=$?
+          ./vexsilr_probe_hi > vexsilr_hi.out; rc_hi=$?
+          ./vexsilr_probe > vexsilr.out; rc=$?
+          set -e
+          head -1 vexsilr_plant.out; grep '^DIFF' vexsilr_plant.out; cat vexsilr_badop.out; grep '^DIFF' vexsilr_hi.out
+          echo "vexsilr plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilr_plant.out)" = 1
+          grep -q '^DIFF vphaddw256_r_p0 ' vexsilr_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vphaddw128_r:' vexsilr_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilr_hi.out)" = 1
+          grep -q '^DIFF vphaddw128_r_edge0 ' vexsilr_hi.out
+          head -1 vexsilr.out
+          grep -v '^ok  ' vexsilr.out || true
+          echo "vexsilr rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilr_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilr_rows.h)
+          echo "vexsilr rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilr_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilr_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilr.out
+
+      # D422: set T, the VEX.128 and VEX.256 twins of D419's five (register and memory), D361's probe and controls.
+      - name: D422 VEX saturating controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilt_probe --cpuid
+          set +e
+          ./vexsilt_probe_plant > vexsilt_plant.out; rc_plant=$?
+          ./vexsilt_probe_badop > vexsilt_badop.out; rc_badop=$?
+          ./vexsilt_probe_hi > vexsilt_hi.out; rc_hi=$?
+          ./vexsilt_probe > vexsilt.out; rc=$?
+          set -e
+          head -1 vexsilt_plant.out; grep '^DIFF' vexsilt_plant.out; cat vexsilt_badop.out; grep '^DIFF' vexsilt_hi.out
+          echo "vexsilt plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilt_plant.out)" = 1
+          grep -q '^DIFF vpaddsb256_r_p0 ' vexsilt_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpaddsb128_r:' vexsilt_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilt_hi.out)" = 1
+          grep -q '^DIFF vpaddsb128_r_edge0 ' vexsilt_hi.out
+          head -1 vexsilt.out
+          grep -v '^ok  ' vexsilt.out || true
+          echo "vexsilt rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilt_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilt_rows.h)
+          echo "vexsilt rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilt_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilt_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilt.out
+
+      # D423: set U, vpshufb at VEX.256 and the 0F 70 group at VEX.128 and VEX.256, D361's probe and controls.
+      - name: D423 AVX2 shuffle controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilu_probe --cpuid
+          set +e
+          ./vexsilu_probe_plant > vexsilu_plant.out; rc_plant=$?
+          ./vexsilu_probe_badop > vexsilu_badop.out; rc_badop=$?
+          ./vexsilu_probe_hi > vexsilu_hi.out; rc_hi=$?
+          ./vexsilu_probe > vexsilu.out; rc=$?
+          set -e
+          head -1 vexsilu_plant.out; grep '^DIFF' vexsilu_plant.out; cat vexsilu_badop.out; grep '^DIFF' vexsilu_hi.out
+          echo "vexsilu plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilu_plant.out)" = 1
+          grep -q '^DIFF vpshufb256_r_p0 ' vexsilu_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpshufb256_r:' vexsilu_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilu_hi.out)" = 1
+          grep -q '^DIFF vpshufd128_i1b_s0 ' vexsilu_hi.out
+          head -1 vexsilu.out
+          grep -v '^ok  ' vexsilu.out || true
+          echo "vexsilu rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilu_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilu_rows.h)
+          echo "vexsilu rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilu_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilu_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilu.out
+
+      # D424: set V, vpermq and the AVX2 dword/word blends, D361's probe and controls.
+      - name: D424 AVX2 permute and blend controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilv_probe --cpuid
+          set +e
+          ./vexsilv_probe_plant > vexsilv_plant.out; rc_plant=$?
+          ./vexsilv_probe_badop > vexsilv_badop.out; rc_badop=$?
+          ./vexsilv_probe_hi > vexsilv_hi.out; rc_hi=$?
+          ./vexsilv_probe > vexsilv.out; rc=$?
+          set -e
+          head -1 vexsilv_plant.out; grep '^DIFF' vexsilv_plant.out; cat vexsilv_badop.out; grep '^DIFF' vexsilv_hi.out
+          echo "vexsilv plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilv_plant.out)" = 1
+          grep -q '^DIFF vpermq256_i1b_s0 ' vexsilv_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpermq256_i00:' vexsilv_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilv_hi.out)" = 1
+          grep -q '^DIFF vpblendd128_i5a_s0 ' vexsilv_hi.out
+          head -1 vexsilv.out
+          grep -v '^ok  ' vexsilv.out || true
+          echo "vexsilv rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilv_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilv_rows.h)
+          echo "vexsilv rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilv_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilv_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilv.out
+
+      # D425: set W, the AVX2 broadcasts, D361's probe and controls.
+      - name: D425 AVX2 broadcast controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilw_probe --cpuid
+          set +e
+          ./vexsilw_probe_plant > vexsilw_plant.out; rc_plant=$?
+          ./vexsilw_probe_badop > vexsilw_badop.out; rc_badop=$?
+          ./vexsilw_probe_hi > vexsilw_hi.out; rc_hi=$?
+          ./vexsilw_probe > vexsilw.out; rc=$?
+          set -e
+          head -1 vexsilw_plant.out; grep '^DIFF' vexsilw_plant.out; cat vexsilw_badop.out; grep '^DIFF' vexsilw_hi.out
+          echo "vexsilw plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilw_plant.out)" = 1
+          grep -q '^DIFF vpbroadcastw256_r_s0 ' vexsilw_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpbroadcastb128_r:' vexsilw_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilw_hi.out)" = 1
+          grep -q '^DIFF vpbroadcastw128_r_s0 ' vexsilw_hi.out
+          head -1 vexsilw.out
+          grep -v '^ok  ' vexsilw.out || true
+          echo "vexsilw rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilw_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilw_rows.h)
+          echo "vexsilw rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilw_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilw_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilw.out
+
+      # D426: set X, vperm2i128 and vperm2f128, D361's probe and controls.
+      - name: D426 AVX2 lane-select controls and referee (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilx_probe --cpuid
+          set +e
+          ./vexsilx_probe_plant > vexsilx_plant.out; rc_plant=$?
+          ./vexsilx_probe_badop > vexsilx_badop.out; rc_badop=$?
+          ./vexsilx_probe > vexsilx.out; rc=$?
+          set -e
+          head -1 vexsilx_plant.out; grep '^DIFF' vexsilx_plant.out; cat vexsilx_badop.out
+          echo "vexsilx plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilx_plant.out)" = 1
+          grep -q '^DIFF vperm2i128_i20_s0 ' vexsilx_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vperm2i128_i00:' vexsilx_badop.out
+          head -1 vexsilx.out
+          grep -v '^ok  ' vexsilx.out || true
+          echo "vexsilx rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilx_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilx_rows.h)
+          echo "vexsilx rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilx_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilx_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilx.out
+
+      # D427: set Y, the extension moves at legacy and VEX, D361's probe and controls.
+      - name: D427 extension-move controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsily_probe --cpuid
+          set +e
+          ./vexsily_probe_plant > vexsily_plant.out; rc_plant=$?
+          ./vexsily_probe_badop > vexsily_badop.out; rc_badop=$?
+          ./vexsily_probe_hi > vexsily_hi.out; rc_hi=$?
+          ./vexsily_probe > vexsily.out; rc=$?
+          set -e
+          head -1 vexsily_plant.out; grep '^DIFF' vexsily_plant.out; cat vexsily_badop.out; grep '^DIFF' vexsily_hi.out
+          echo "vexsily plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsily_plant.out)" = 1
+          grep -q '^DIFF vpmovzxbw256_r_s0 ' vexsily_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_pmovzxbw128_r:' vexsily_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsily_hi.out)" = 1
+          grep -q '^DIFF vpmovzxbw128_r_s0 ' vexsily_hi.out
+          head -1 vexsily.out
+          grep -v '^ok  ' vexsily.out || true
+          echo "vexsily rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsily_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsily_rows.h)
+          echo "vexsily rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsily_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsily_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsily.out
+
+      # D428: set Z, the cheap remainder at legacy and VEX, D361's probe and controls.
+      - name: D428 cheap-remainder controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilz_probe --cpuid
+          set +e
+          ./vexsilz_probe_plant > vexsilz_plant.out; rc_plant=$?
+          ./vexsilz_probe_badop > vexsilz_badop.out; rc_badop=$?
+          ./vexsilz_probe_hi > vexsilz_hi.out; rc_hi=$?
+          ./vexsilz_probe > vexsilz.out; rc=$?
+          set -e
+          head -1 vexsilz_plant.out; grep '^DIFF' vexsilz_plant.out; cat vexsilz_badop.out; grep '^DIFF' vexsilz_hi.out
+          echo "vexsilz plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilz_plant.out)" = 1
+          grep -q '^DIFF vunpcklps256_r_s0 ' vexsilz_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vshufpd128_i0:' vexsilz_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilz_hi.out)" = 1
+          grep -q '^DIFF vunpcklps128_r_s0 ' vexsilz_hi.out
+          head -1 vexsilz.out
+          grep -v '^ok  ' vexsilz.out || true
+          echo "vexsilz rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilz_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilz_rows.h)
+          echo "vexsilz rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilz_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilz_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilz.out
+
+      # D429: set AA, the VEX variable blends, D361's probe and controls.
+      - name: D429 variable-blend controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilaa_probe --cpuid
+          set +e
+          ./vexsilaa_probe_plant > vexsilaa_plant.out; rc_plant=$?
+          ./vexsilaa_probe_badop > vexsilaa_badop.out; rc_badop=$?
+          ./vexsilaa_probe_hi > vexsilaa_hi.out; rc_hi=$?
+          ./vexsilaa_probe > vexsilaa.out; rc=$?
+          set -e
+          head -1 vexsilaa_plant.out; grep '^DIFF' vexsilaa_plant.out; cat vexsilaa_badop.out; grep '^DIFF' vexsilaa_hi.out
+          echo "vexsilaa plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilaa_plant.out)" = 1
+          grep -q '^DIFF vpblendvb256_k3_s0 ' vexsilaa_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpblendvb128_k1:' vexsilaa_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilaa_hi.out)" = 1
+          grep -q '^DIFF vpblendvb128_k3_s0 ' vexsilaa_hi.out
+          head -1 vexsilaa.out
+          grep -v '^ok  ' vexsilaa.out || true
+          echo "vexsilaa rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilaa_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilaa_rows.h)
+          echo "vexsilaa rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilaa_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilaa_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilaa.out
+
+      # D430: set AB, part A (vpsrldq/vpslldq ymm, vbroadcastss/sd, legacy pblendw, vblendps), D361's probe and controls.
+      - name: D430 part-A controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilab_probe --cpuid
+          set +e
+          ./vexsilab_probe_plant > vexsilab_plant.out; rc_plant=$?
+          ./vexsilab_probe_badop > vexsilab_badop.out; rc_badop=$?
+          ./vexsilab_probe_hi > vexsilab_hi.out; rc_hi=$?
+          ./vexsilab_probe > vexsilab.out; rc=$?
+          set -e
+          head -1 vexsilab_plant.out; grep '^DIFF' vexsilab_plant.out; cat vexsilab_badop.out; grep '^DIFF' vexsilab_hi.out
+          echo "vexsilab plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilab_plant.out)" = 1
+          grep -q '^DIFF vpsrldq256_i03_s0 ' vexsilab_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpsrldq256_i00:' vexsilab_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilab_hi.out)" = 1
+          grep -q '^DIFF vbroadcastss128_m_s0 ' vexsilab_hi.out
+          head -1 vexsilab.out
+          grep -v '^ok  ' vexsilab.out || true
+          echo "vexsilab rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilab_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilab_rows.h)
+          echo "vexsilab rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilab_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilab_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilab.out
+
+      # D431: set AC, part B (vpermd/vpermps, vpermilps variable, vpackusdw, legacy packusdw), D361's probe and controls.
+      - name: D431 part-B controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsilac_probe --cpuid
+          set +e
+          ./vexsilac_probe_plant > vexsilac_plant.out; rc_plant=$?
+          ./vexsilac_probe_badop > vexsilac_badop.out; rc_badop=$?
+          ./vexsilac_probe_hi > vexsilac_hi.out; rc_hi=$?
+          ./vexsilac_probe > vexsilac.out; rc=$?
+          set -e
+          head -1 vexsilac_plant.out; grep '^DIFF' vexsilac_plant.out; cat vexsilac_badop.out; grep '^DIFF' vexsilac_hi.out
+          echo "vexsilac plant rc=$rc_plant (want 1) · badop rc=$rc_badop (want 2) · hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilac_plant.out)" = 1
+          grep -q '^DIFF vpermd256_r_s0 ' vexsilac_plant.out
+          test "$rc_badop" = 2
+          grep -q '^REFUSED x_vpermd256_r:' vexsilac_badop.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilac_hi.out)" = 1
+          grep -q '^DIFF vpermilps128_r_s0 ' vexsilac_hi.out
+          head -1 vexsilac.out
+          grep -v '^ok  ' vexsilac.out || true
+          echo "vexsilac rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsilac_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsilac_rows.h)
+          echo "vexsilac rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsilac_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsilac_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsilac.out
+
+      # D421: set S, the non-temporal stores at legacy xmm, VEX.128 and VEX.256, D371's probe (an expected buffer).
+      - name: D421 non-temporal store controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./vexsils_probe --cpuid
+          set +e
+          ./vexsils_probe_plant > vexsils_plant.out; rc_plant=$?
+          ./vexsils_probe_badop > vexsils_badop.out; rc_badop=$?
+          ./vexsils_probe_mem > vexsils_mem.out; rc_mem=$?
+          ./vexsils_probe > vexsils.out; rc=$?
+          set -e
+          grep '^DIFF' vexsils_plant.out vexsils_mem.out; cat vexsils_badop.out
+          echo "vexsils plant rc=$rc_plant · badop rc=$rc_badop · mem rc=$rc_mem (want 1 2 1)"
+          test "$rc_plant" = 1 && test "$(grep -c '^DIFF' vexsils_plant.out)" = 1
+          grep -q '^DIFF vmovntdq256_c0_o32 ' vexsils_plant.out
+          test "$rc_badop" = 2 && grep -q '^REFUSED x_movntdq:' vexsils_badop.out
+          test "$rc_mem" = 1 && test "$(grep -c '^DIFF' vexsils_mem.out)" = 1
+          grep -q '^DIFF movntdq_c0_o16 ' vexsils_mem.out
+          head -1 vexsils.out
+          grep -v '^ok  ' vexsils.out || true
+          echo "vexsils rc=$rc"
+          test "$rc" = 0
+          n=$(grep -c '^  {"[^"]*", x_[a-z0-9_]*, {0x' vexsils_rows.h)
+          ops=$(grep -c '^  {"x_[a-z0-9_]*", x_[a-z0-9_]*_at, ' vexsils_rows.h)
+          echo "vexsils rows in the header: $n · operations: $ops · lines: $(grep -c '^  {"' vexsils_rows.h)"
+          test "$((n + ops))" = "$(grep -c '^  {"' vexsils_rows.h)"
+          grep -q "^rows $n disagreements 0\$" vexsils.out
 
       # D393: the VEX twins of wave F's five unpacks (vpunpck{l,h}dq vpunpck{l,h}qdq vpunpckhbw), D361's probe and controls.
       - name: D393 VEX-unpack controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
@@ -1079,6 +1973,39 @@ jobs:
           grep -E '^(RULE|DIFF) emms_j7 ' mmx87_et.out mmx87_e0.out
           grep -q '^DIFF emms_j7 ' mmx87_et.out
           grep -q '^DIFF emms_j7 ' mmx87_e0.out
+          # ⭐ D411 prediction 3: the touch after PMOVMSKB and MOVNTQ (no MMX register written), from P7. REPORTED like emms_j7;
+          # the plant runs a non-MMX add in both places and must read DIFF on both, or the judgement cannot fail.
+          grep -E '^(RULE|DIFF) pmovmskb_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) movntq_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D411_NOTOUCH -o mmx87_probe_nt mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt > mmx87_nt.out
+          set -e
+          grep -E '^(RULE|DIFF) (pmovmskb|movntq)_j7 ' mmx87_nt.out
+          grep -q '^DIFF pmovmskb_j7 ' mmx87_nt.out
+          grep -q '^DIFF movntq_j7 ' mmx87_nt.out
+          # ⭐ D415 prediction 3 (f): the touch after PINSRW (writes %mm0) and PEXTRW (writes a GPR), from P7. REPORTED like
+          # D411's; the plant runs a non-MMX add in both places and must read DIFF on both.
+          grep -E '^(RULE|DIFF) pinsrw_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) pextrw_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D415_NOTOUCH -o mmx87_probe_nt415 mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt415 > mmx87_nt415.out
+          set -e
+          grep -E '^(RULE|DIFF) (pinsrw|pextrw)_j7 ' mmx87_nt415.out
+          grep -q '^DIFF pinsrw_j7 ' mmx87_nt415.out
+          grep -q '^DIFF pextrw_j7 ' mmx87_nt415.out
+          # ⭐ D436 §5 (o)/(p): the touch after MOVQ2DQ (reads %mm1) and MOVDQ2Q (writes %mm0), from P7. REPORTED like
+          # D415's; the plant runs a non-MMX add in both places and must read DIFF on both.
+          grep -E '^(RULE|DIFF) movq2dq_j7 ' mmx87.out
+          grep -E '^(RULE|DIFF) movdq2q_j7 ' mmx87.out
+          gcc -O0 -Wall -DPLANT_D436_NOTOUCH -o mmx87_probe_nt436 mmx87_probe.c
+          set +e
+          ./mmx87_probe_nt436 > mmx87_nt436.out
+          set -e
+          grep -E '^(RULE|DIFF) (movq2dq|movdq2q)_j7 ' mmx87_nt436.out
+          grep -q '^DIFF movq2dq_j7 ' mmx87_nt436.out
+          grep -q '^DIFF movdq2q_j7 ' mmx87_nt436.out
 
       # ⭐⭐ D405 §4 — MMX PMADDWD, the model against x86isa (chunk size 16 where its own doc says 32 for MMX). Rows are
       # generated from the differential's record files; paddw controls must hold (else rc 2); the plant runs paddw in
@@ -1174,6 +2101,804 @@ jobs:
           test "$rc" = 0
           grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_b.out
 
+      # ⭐⭐ D411 — set C (pabsw, pmovmskb into a preloaded GPR read whole, movntq over a preloaded m64), the same probe built
+      # with -DSETC. The plant flips bit 63 of one pabsw expectation and must report exactly one disagreement (rc 1); paddw
+      # controls must hold (else rc 2).
+      - name: D411 MMX silicon, set C (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-c --reach
+          python3 mk_mmxsil_rows.py --set-c > mmxsil_rows_c.h
+          python3 mk_mmxsil_rows.py --set-c --plant > mmxsil_rows_c_plant.h
+          cc -O1 -Wall -DSETC -o mmxsil_probe_c mmxsil_probe.c
+          cc -O1 -Wall -DSETC -DPLANT -o mmxsil_probe_c_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_c_plant > mmxsil_c_plant.out; rc_plant=$?
+          ./mmxsil_probe_c > mmxsil_c.out; rc=$?
+          set -e
+          cat mmxsil_c_plant.out
+          cat mmxsil_c.out
+          echo "mmxsil set C plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_c_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_c.out
+
+      # ⭐⭐ D412 — set D (pshufb, palignr at %mm; palignr's imm8 dispatched by the header's generated switch), the same probe
+      # built with -DSETD. The plant flips bit 63 of one pshufb expectation and must report exactly one disagreement (rc 1).
+      - name: D412 MMX silicon, set D (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-d --reach
+          python3 mk_mmxsil_rows.py --set-d > mmxsil_rows_d.h
+          python3 mk_mmxsil_rows.py --set-d --plant > mmxsil_rows_d_plant.h
+          cc -O1 -Wall -DSETD -o mmxsil_probe_d mmxsil_probe.c
+          cc -O1 -Wall -DSETD -DPLANT -o mmxsil_probe_d_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_d_plant > mmxsil_d_plant.out; rc_plant=$?
+          ./mmxsil_probe_d > mmxsil_d.out; rc=$?
+          set -e
+          cat mmxsil_d_plant.out
+          cat mmxsil_d.out
+          echo "mmxsil set D plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_d_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_d.out
+
+      # ⭐⭐ D414 — set E (pminub, pmaxub, psignw at %mm: D411 §1's part C riding D414's XMM batch), the same probe built
+      # with -DSETE. The plant flips bit 63 of one pminub expectation and must report exactly one disagreement (rc 1).
+      - name: D414 MMX silicon, set E (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-e --reach
+          python3 mk_mmxsil_rows.py --set-e > mmxsil_rows_e.h
+          python3 mk_mmxsil_rows.py --set-e --plant > mmxsil_rows_e_plant.h
+          cc -O1 -Wall -DSETE -o mmxsil_probe_e mmxsil_probe.c
+          cc -O1 -Wall -DSETE -DPLANT -o mmxsil_probe_e_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_e_plant > mmxsil_e_plant.out; rc_plant=$?
+          ./mmxsil_probe_e > mmxsil_e.out; rc=$?
+          set -e
+          cat mmxsil_e_plant.out
+          cat mmxsil_e.out
+          echo "mmxsil set E plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_e_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: [0-9]+ of [0-9]+ rows agree' mmxsil_e.out
+
+      # ⭐⭐ D415 — set F (pinsrw from a GPR and m16, pextrw into a preloaded GPR, at %mm: D411 §1's part D), the same probe
+      # built with -DSETF. The plant flips bit 63 of one pinsrw expectation and must report exactly one disagreement (rc 1).
+      - name: D415 MMX silicon, set F (controls, plant, verdict)
+        if: ${{ !cancelled() }}
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxsil_rows.py --set-f --reach
+          python3 mk_mmxsil_rows.py --set-f > mmxsil_rows_f.h
+          python3 mk_mmxsil_rows.py --set-f --plant > mmxsil_rows_f_plant.h
+          cc -O1 -Wall -DSETF -o mmxsil_probe_f mmxsil_probe.c
+          cc -O1 -Wall -DSETF -DPLANT -o mmxsil_probe_f_plant mmxsil_probe.c
+          set +e
+          ./mmxsil_probe_f_plant > mmxsil_f_plant.out; rc_plant=$?
+          ./mmxsil_probe_f > mmxsil_f.out; rc=$?
+          set -e
+          cat mmxsil_f_plant.out
+          cat mmxsil_f.out
+          echo "mmxsil set F plant rc=$rc_plant (want 1) · probe rc=$rc (want 0)"
+          test "$rc_plant" = 1
+          grep -q '^VERDICT disagree: 1 of ' mmxsil_f_plant.out
+          test "$rc" = 0
+          grep -E '^VERDICT rule: 54 of 54 rows agree' mmxsil_f.out
+
+      # ⭐ D432 step (c), SET AD: LDMXCSR / STMXCSR and their VEX forms. x86isa loads all 32 bits of an m32 with no #GP and
+      # refuses both VEX forms, so this job is the only referee for the reserved-bit #GP (both encodings) and for the VEX
+      # forms at all. The plant carries x86isa's reading and must red EXACTLY the rows that fault on both vendors, each by
+      # a fault; a wrong declared byte must refuse the run (exit 2). The count the plant must red is the generator's own.
+      # D432 §9: MXCSR_MASK is a VENDOR fact (Intel 0x0000FFFF; AMD 0x0002FFFF with CPUID 8000_0001h ECX[7] MisAlignSse,
+      # bit 17 the APM's MM), so a value whose only reserved bit is 17 is a vendor row, decided by the mask the processor
+      # reports; the vendor plant inverts that rule and must red exactly the vendor rows on either vendor.
+      - name: MXCSR rows (set AD), derived from the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_mxcsr_rows.py --selftest
+          python3 mk_mxcsr_rows.py --refuse-wrong
+          python3 mk_mxcsr_rows.py --reach
+          python3 mk_mxcsr_rows.py > mxcsr_rows.h
+          gcc -O1 -Wall -o mxcsr_probe mxcsr_probe.c mxcsr_ops.S mxcsr_main.S
+          for v in plant plant-vendor plant-op; do
+            python3 mk_mxcsr_rows.py --$v > mxcsr_rows_$v.h
+            sed "s/\"mxcsr_rows.h\"/\"mxcsr_rows_$v.h\"/" mxcsr_probe.c > mxcsr_probe_$v.c
+            gcc -O1 -Wall -o mxcsr_probe_$v mxcsr_probe_$v.c mxcsr_ops.S mxcsr_main.S
+          done
+
+      - name: MXCSR controls (each plant reds exactly its rows; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./mxcsr_probe --cpuid
+          set +e
+          ./mxcsr_probe_plant > mxcsr_plant.out; echo "$?" > mxcsr_plant.rc
+          ./mxcsr_probe_plant-vendor > mxcsr_plant-vendor.out; echo "$?" > mxcsr_plant-vendor.rc
+          ./mxcsr_probe_plant-op > mxcsr_plant-op.out; echo "$?" > mxcsr_plant-op.rc
+          set -e
+          grep -E '^(ok|DIFF) +MXCSR_MASK' mxcsr_plant.out
+          wv=$(python3 mk_mxcsr_rows.py --plant-vendor-count)
+          echo "mxcsr plant-vendor rc=$(cat mxcsr_plant-vendor.rc) (want 1) · DIFF $(grep -c '^DIFF' mxcsr_plant-vendor.out) (want $wv)"
+          test "$(cat mxcsr_plant-vendor.rc)" = 1
+          test "$(grep -c '^DIFF' mxcsr_plant-vendor.out)" = "$wv"
+          test "$(grep '^DIFF' mxcsr_plant-vendor.out | grep -c -F '[vendor row]')" = "$wv"
+          want=$(python3 mk_mxcsr_rows.py --plant-count)
+          echo "mxcsr plant rc=$(cat mxcsr_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' mxcsr_plant.out) (want $want)"
+          test "$(cat mxcsr_plant.rc)" = 1
+          test "$(grep -c '^DIFF' mxcsr_plant.out)" = "$want"
+          test "$(grep '^DIFF' mxcsr_plant.out | grep -c ' FAULTED ')" = "$want"
+          tail -3 mxcsr_plant-op.out
+          echo "mxcsr plant-op rc=$(cat mxcsr_plant-op.rc) (want 2)"
+          test "$(cat mxcsr_plant-op.rc)" = 2
+
+      - name: MXCSR referee (set AD)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./mxcsr_probe > mxcsr.out; rc=$?
+          set -e
+          head -2 mxcsr.out
+          grep -E '^DIFF|^REFUSED' mxcsr.out || true
+          tail -1 mxcsr.out
+          echo "mxcsr probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MXCSR rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mxcsr-${{ matrix.os }}
+          path: hwprobe/mxcsr*.out
+
+      # ⭐ D444 step (c), SET AO: HLT at CPL 3, #GP(0). x86isa refuses HLT under both CR4 arms (D444 §1), so this job is its
+      # only referee. The probe reads the faulting RIP and the registers from the signal context: a fault AT the HLT, with the
+      # fourteen general registers and the six arithmetic flags as loaded. The signal number is the OS's and is printed only.
+      - name: HLT at CPL 3 (set AO); build the probe and its plant-op
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o hlt_probe hlt_probe.c hlt_ops.S
+          gcc -O1 -Wall -DPLANT_OP -o hlt_probe_plant-op hlt_probe.c hlt_ops.S
+
+      - name: HLT controls (the NOP plant reds every row; a wrong declared byte refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./hlt_probe --cpuid
+          set +e
+          ./hlt_probe --plant > hlt_plant.out; echo "$?" > hlt_plant.rc
+          ./hlt_probe_plant-op > hlt_plant-op.out; echo "$?" > hlt_plant-op.rc
+          set -e
+          echo "hlt plant rc=$(cat hlt_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' hlt_plant.out) (want 3)"
+          test "$(cat hlt_plant.rc)" = 1
+          test "$(grep -c '^DIFF' hlt_plant.out)" = 3
+          tail -1 hlt_plant-op.out
+          echo "hlt plant-op rc=$(cat hlt_plant-op.rc) (want 2)"
+          test "$(cat hlt_plant-op.rc)" = 2
+
+      - name: HLT referee (set AO)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./hlt_probe > hlt.out; rc=$?
+          set -e
+          cat hlt.out
+          echo "hlt probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      # ⭐ D457, SET AS: the 16-byte #GP of eleven legacy SSE memory forms (D455's theorems), and three unaligned forms that
+      # must run (MOVDQU; CVTPS2PD and CMPSS, the side conditions of D455's two conditional theorems). For SHUFPS/SHUFPD,
+      # the conversions but CVTPD2PS, PABS and MOVNTDQA the reference model cannot referee (D456), so this job is the only
+      # run of their fault. Per FAULT row: a signal at the instruction's own address, 14 registers, 6 flags and XMM0
+      # unchanged in the context, and the aligned twin completes. The signal number is the OS's and is printed only.
+      # ⚠️ An emulator is not a referee: under Rosetta every FAULT row completes (measured on the arm64 dev box, D457).
+      # D458 adds MOVDQA's own class (aligned loads and stores, PADDB, PSHUFD, PSHUFB, PALIGNR, PSLLW m128, SHA256MSG1);
+      # SHA256MSG1 is read only where CPUID reports SHA-NI and is printed SKIP elsewhere (the i7-8700B leg has none).
+      # D460 adds the VEX aligned moves at both widths (VEX.256 at an address 16-aligned and not 32-aligned), AVX-gated.
+      # D459 §3: the SHA-256 rows are VENDOR-SPLIT, FAULT rows on GenuineIntel (SDM Type 4) and RUN rows on AuthenticAMD
+      # (APM 26568 lists no misalignment #GP for them, and three AMD parts execute them unaligned).
+      - name: SSE alignment faults (set AS); build the probe and its plant-op
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o align_probe align_probe.c align_ops.S
+          gcc -O1 -Wall -DPLANT_OP -o align_probe_plant-op align_probe.c align_ops.S
+
+      - name: SSE alignment controls (the aligned-twin plant reds every FAULT row and no RUN row; a wrong declared byte refuses)
+        working-directory: hwprobe
+        run: |
+          ./align_probe --cpuid
+          set +e
+          ./align_probe --plant > align_plant.out; echo "$?" > align_plant.rc
+          ./align_probe_plant-op > align_plant-op.out; echo "$?" > align_plant-op.rc
+          set -e
+          cat align_plant.out
+          # The FAULT count is the probe's own summary figure (D458: SHA256MSG1 is SKIPPED where CPUID has no SHA-NI), and
+          # it must be at least the 26 compared rows of an AVX machine (D459: the SHA rows are MEASURE rows, never counted;
+          # D460: the VEX rows are AVX-gated, and both hosted legs have AVX, so a leg that skipped them reds here).
+          nf=$(sed -n 's/^rows [0-9]* (fault \([0-9]*\),.*/\1/p' align_plant.out)
+          nr=$(sed -n 's/^rows [0-9]* (fault [0-9]*, run \([0-9]*\),.*/\1/p' align_plant.out)
+          echo "align plant rc=$(cat align_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' align_plant.out) (want the fault count, $nf) · RUN ok $(grep -c '^ok .*RUN row' align_plant.out) (want the run count, $nr)"
+          test "$(cat align_plant.rc)" = 1
+          test -n "$nf" && test "$nf" -ge 26
+          test -n "$nr" && test "$nr" -ge 6
+          test "$(grep -c '^DIFF' align_plant.out)" = "$nf"
+          test "$(grep -c '^ok .*RUN row' align_plant.out)" = "$nr"
+          tail -1 align_plant-op.out
+          echo "align plant-op rc=$(cat align_plant-op.rc) (want 2)"
+          test "$(cat align_plant-op.rc)" = 2
+
+      - name: SSE alignment referee (set AS)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./align_probe > align.out; rc=$?
+          set -e
+          cat align.out
+          grep '^MEASURE' align.out | while read -r m; do echo "::notice title=set AS measure (D459)::${{ matrix.os }}: $m"; done
+          echo "align probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
+      # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
+      # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.
+      - name: CET pair at CPL 3 (set AQ), the referee and its inverting plant
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o cet_probe cet_probe.c cet_ops.S
+          set +e
+          ./cet_probe --plant > cet_plant.out; prc=$?
+          ./cet_probe > cet.out; rc=$?
+          set -e
+          echo "cet plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' cet_plant.out) (want 4)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' cet_plant.out)" = 4
+          cat cet.out
+          echo "cet probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      # ⭐ D433 step (c), SET AE: MOVMSKPS/MOVMSKPD and their VEX forms. x86isa STALLS on all six and reads the operands the
+      # other way round (D432 §1), so this job is their only referee. YMM0 and RCX carry distinct values, so x86isa's
+      # reversed reading (source YMM0, destination RCX) would be a different row. The plant flips one row's expected RAX
+      # and must red exactly that row; a wrong declared byte must refuse the run (exit 2).
+      - name: MOVMSK rows (set AE), derived from the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_movmsk_rows.py --selftest
+          python3 mk_movmsk_rows.py --refuse-wrong
+          python3 mk_movmsk_rows.py --reach
+          python3 mk_movmsk_rows.py > movmsk_rows.h
+          gcc -O1 -Wall -o movmsk_probe movmsk_probe.c movmsk_ops.S
+          for v in plant plant-op; do
+            python3 mk_movmsk_rows.py --$v > movmsk_rows_$v.h
+            sed "s/\"movmsk_rows.h\"/\"movmsk_rows_$v.h\"/" movmsk_probe.c > movmsk_probe_$v.c
+            gcc -O1 -Wall -o movmsk_probe_$v movmsk_probe_$v.c movmsk_ops.S
+          done
+
+      - name: MOVMSK controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./movmsk_probe --cpuid
+          set +e
+          ./movmsk_probe_plant > movmsk_plant.out; echo "$?" > movmsk_plant.rc
+          ./movmsk_probe_plant-op > movmsk_plant-op.out; echo "$?" > movmsk_plant-op.rc
+          set -e
+          echo "movmsk plant rc=$(cat movmsk_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' movmsk_plant.out) (want 1)"
+          test "$(cat movmsk_plant.rc)" = 1
+          test "$(grep -c '^DIFF' movmsk_plant.out)" = 1
+          grep -q '^DIFF vmovmskps256_sign_l5 ' movmsk_plant.out
+          tail -3 movmsk_plant-op.out
+          echo "movmsk plant-op rc=$(cat movmsk_plant-op.rc) (want 2)"
+          test "$(cat movmsk_plant-op.rc)" = 2
+
+      - name: MOVMSK referee (set AE)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./movmsk_probe > movmsk.out; rc=$?
+          set -e
+          head -1 movmsk.out
+          grep -E '^DIFF|^REFUSED' movmsk.out || true
+          tail -1 movmsk.out
+          echo "movmsk probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MOVMSK rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movmsk-${{ matrix.os }}
+          path: hwprobe/movmsk*.out
+
+      # ⭐ D434 step (c), SET AF: ADDSUBPS/PD (legacy, VEX.128, VEX.256), VCOMISS/SD and VUCOMISS/SD (register and memory),
+      # VADDPD/VSUBPD/VMULPD (VEX.128 and VEX.256, register and memory). x86isa REFUSES all of them under both CR4 arms
+      # (D434 §1), so this job is their only referee. The probe is D361's with an expected-flags field, because COMIS
+      # writes the six flags. The plant flips one row's expected YMM3 and must red exactly that row; a wrong declared byte
+      # must refuse the run (exit 2).
+      - name: VEXFP rows (set AF), derived from the rule and a textbook; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_vexfp_rows.py --selftest
+          python3 mk_vexfp_rows.py --reach
+          python3 mk_vexfp_rows.py > vexfp_rows.h
+          gcc -O1 -Wall -o vexfp_probe vexfp_probe.c vexfp_ops.S
+          for v in plant plant-op; do
+            python3 mk_vexfp_rows.py --$v > vexfp_rows_$v.h
+            sed "s/\"vexfp_rows.h\"/\"vexfp_rows_$v.h\"/" vexfp_probe.c > vexfp_probe_$v.c
+            gcc -O1 -Wall -o vexfp_probe_$v vexfp_probe_$v.c vexfp_ops.S
+          done
+
+      - name: VEXFP controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./vexfp_probe_plant > vexfp_plant.out; echo "$?" > vexfp_plant.rc
+          ./vexfp_probe_plant-op > vexfp_plant-op.out; echo "$?" > vexfp_plant-op.rc
+          set -e
+          echo "vexfp plant rc=$(cat vexfp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' vexfp_plant.out) (want 1)"
+          test "$(cat vexfp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' vexfp_plant.out)" = 1
+          grep -q '^DIFF vaddpd256_r_s3 ' vexfp_plant.out
+          tail -3 vexfp_plant-op.out
+          echo "vexfp plant-op rc=$(cat vexfp_plant-op.rc) (want 2)"
+          test "$(cat vexfp_plant-op.rc)" = 2
+
+      - name: VEXFP referee (set AF)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./vexfp_probe > vexfp.out; rc=$?
+          set -e
+          head -1 vexfp.out
+          grep -E '^DIFF|^REFUSED|^     flags' vexfp.out || true
+          tail -1 vexfp.out
+          echo "vexfp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: VEXFP rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexfp-${{ matrix.os }}
+          path: hwprobe/vexfp*.out
+
+      # D435 set AG: FMA3, every form D435 F2 (A) expresses (192 functions: six kinds x 132/213/231 x ps/pd at VEX.128 and
+      # VEX.256, and four kinds x 132/213/231 x ss/sd, register and memory). x86isa REFUSES all of them under both CR4
+      # arms while the C4 prefix and the VEX 0F38 map are live there (D435 §1), so this job is their only referee. The
+      # probe is set AF's with CPUID.01H:ECX.FMA required and CPUID.80000001H:ECX.FMA4 printed (D435 §5 prediction 7).
+      - name: FMA rows (set AG), derived from SDM Table 14-17 twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_fma_rows.py --selftest
+          python3 mk_fma_rows.py --reach
+          python3 mk_fma_rows.py > fma_rows.h
+          gcc -O1 -Wall -o fma_probe fma_probe.c fma_ops.S
+          for v in plant plant-op; do
+            python3 mk_fma_rows.py --$v > fma_rows_$v.h
+            sed "s/\"fma_rows.h\"/\"fma_rows_$v.h\"/" fma_probe.c > fma_probe_$v.c
+            gcc -O1 -Wall -o fma_probe_$v fma_probe_$v.c fma_ops.S
+          done
+
+      - name: FMA controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./fma_probe_plant > fma_plant.out; echo "$?" > fma_plant.rc
+          ./fma_probe_plant-op > fma_plant-op.out; echo "$?" > fma_plant-op.rc
+          set -e
+          echo "fma plant rc=$(cat fma_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' fma_plant.out) (want 1)"
+          test "$(cat fma_plant.rc)" = 1
+          test "$(grep -c '^DIFF' fma_plant.out)" = 1
+          grep -q '^DIFF vfmadd213pd256_r_s5 ' fma_plant.out
+          tail -3 fma_plant-op.out
+          echo "fma plant-op rc=$(cat fma_plant-op.rc) (want 2)"
+          test "$(cat fma_plant-op.rc)" = 2
+
+      - name: FMA referee (set AG)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./fma_probe > fma.out; rc=$?
+          set -e
+          head -2 fma.out
+          grep -E '^DIFF|^REFUSED|^     flags' fma.out || true
+          tail -1 fma.out
+          echo "fma probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: FMA rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fma-${{ matrix.os }}
+          path: hwprobe/fma*.out
+
+      # D436 set AH: the floating-point COMPARES, every form D436 F2 (A) expresses (448 functions: VCMPPS/VCMPPD at all 32
+      # predicates at VEX.128 and VEX.256, VCMPSS/VCMPSD at all 32, and CMPPS/CMPPD/CMPSS/CMPSD at predicates 0-7,
+      # register and memory). x86isa REFUSES every VEX form while the VEX paths are live (D436 §1), so this job is their
+      # only referee; the legacy 64 are silicon controls of part A's differential rule. The probe is set AF's.
+      - name: Compare rows (set AH), derived twice (the bit structure; Table 3-1 through LLVM's words); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_cmp_rows.py --selftest
+          python3 mk_cmp_rows.py --reach
+          python3 mk_cmp_rows.py > cmp_rows.h
+          gcc -O1 -Wall -o cmp_probe cmp_probe.c cmp_ops.S
+          for v in plant plant-op; do
+            python3 mk_cmp_rows.py --$v > cmp_rows_$v.h
+            sed "s/\"cmp_rows.h\"/\"cmp_rows_$v.h\"/" cmp_probe.c > cmp_probe_$v.c
+            gcc -O1 -Wall -o cmp_probe_$v cmp_probe_$v.c cmp_ops.S
+          done
+
+      - name: Compare controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cmp_probe_plant > cmp_plant.out; echo "$?" > cmp_plant.rc
+          ./cmp_probe_plant-op > cmp_plant-op.out; echo "$?" > cmp_plant-op.rc
+          set -e
+          echo "cmp plant rc=$(cat cmp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' cmp_plant.out) (want 1)"
+          test "$(cat cmp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' cmp_plant.out)" = 1
+          grep -q '^DIFF vcmplt_oqpd256_m_s1 ' cmp_plant.out
+          tail -3 cmp_plant-op.out
+          echo "cmp plant-op rc=$(cat cmp_plant-op.rc) (want 2)"
+          test "$(cat cmp_plant-op.rc)" = 2
+
+      - name: Compare referee (set AH)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cmp_probe > cmp.out; rc=$?
+          set -e
+          head -2 cmp.out
+          grep -E '^DIFF|^REFUSED|^     flags' cmp.out || true
+          tail -1 cmp.out
+          echo "cmp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Compare rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cmp-${{ matrix.os }}
+          path: hwprobe/cmp*.out
+
+      # D436 set AI: the CONVERSIONS (53 functions: seven packed kinds at the legacy encoding, VEX.128 and VEX.256,
+      # register and memory, and the VEX scalar twins VCVTSI2SD/SS, VCVTSD2SS, VCVTSS2SD, VCVTTSD2SI/SS). x86isa REFUSES
+      # every VEX form and the legacy packed int<->float conversions (D436 §1), so this job is their only referee; the
+      # legacy cvtps2pd register form and cvtpd2ps are differential forms run here as controls. The probe is set AF's.
+      - name: Conversion rows (set AI), the rule and an independent textbook; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_cvt_rows.py --selftest
+          python3 mk_cvt_rows.py --reach
+          python3 mk_cvt_rows.py > cvt_rows.h
+          gcc -O1 -Wall -o cvt_probe cvt_probe.c cvt_ops.S
+          for v in plant plant-op; do
+            python3 mk_cvt_rows.py --$v > cvt_rows_$v.h
+            sed "s/\"cvt_rows.h\"/\"cvt_rows_$v.h\"/" cvt_probe.c > cvt_probe_$v.c
+            gcc -O1 -Wall -o cvt_probe_$v cvt_probe_$v.c cvt_ops.S
+          done
+
+      - name: Conversion controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cvt_probe_plant > cvt_plant.out; echo "$?" > cvt_plant.rc
+          ./cvt_probe_plant-op > cvt_plant-op.out; echo "$?" > cvt_plant-op.rc
+          set -e
+          echo "cvt plant rc=$(cat cvt_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' cvt_plant.out) (want 1)"
+          test "$(cat cvt_plant.rc)" = 1
+          test "$(grep -c '^DIFF' cvt_plant.out)" = 1
+          grep -q '^DIFF vcvtps2dq256_r_s3 ' cvt_plant.out
+          tail -3 cvt_plant-op.out
+          echo "cvt plant-op rc=$(cat cvt_plant-op.rc) (want 2)"
+          test "$(cat cvt_plant-op.rc)" = 2
+
+      - name: Conversion referee (set AI)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./cvt_probe > cvt.out; rc=$?
+          set -e
+          head -2 cvt.out
+          grep -E '^DIFF|^REFUSED|^     flags' cvt.out || true
+          tail -1 cvt.out
+          echo "cvt probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Conversion rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cvt-${{ matrix.os }}
+          path: hwprobe/cvt*.out
+
+      # D436 B4, set AJ: MOVQ2DQ and MOVDQ2Q's VALUES (x86isa refuses both, D436 §1): YMM0 read back WHOLE after movq2dq
+      # (127:64 zeroed, 255:128 kept), MM0 after movdq2q; `movq %mm1, %mm0` controls refuse the run if the harness is wrong.
+      # Their x87 transition is mmx87_probe.c's movq2dq_j7 / movdq2q_j7 (D436 §10).
+      - name: MMX<->XMM move rows (set AJ), the bit rule and the bytes; the probe, its plant and its verdict
+        working-directory: hwprobe
+        run: |
+          python3 mk_mmxmov_rows.py --selftest
+          python3 mk_mmxmov_rows.py > mmxmov_rows.h
+          python3 mk_mmxmov_rows.py --plant > mmxmov_rows_plant.h
+          gcc -O1 -Wall -o mmxmov_probe mmxmov_probe.c
+          gcc -O1 -Wall -DPLANT -o mmxmov_probe_plant mmxmov_probe.c
+          set +e
+          ./mmxmov_probe_plant > mmxmov_plant.out; prc=$?
+          ./mmxmov_probe > mmxmov.out; rc=$?
+          set -e
+          echo "mmxmov plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' mmxmov_plant.out) (want 1)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' mmxmov_plant.out)" = 1
+          grep -q '^DIFF movq2dq_s3 ' mmxmov_plant.out
+          grep -E '^DIFF|^REFUSED' mmxmov.out || true
+          tail -1 mmxmov.out
+          echo "mmxmov probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: MMX<->XMM move rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmxmov-${{ matrix.os }}
+          path: hwprobe/mmxmov*.out
+
+      # D437 set AK1: the integer half of the cheap residue's part B (22 functions: VZEROALL, MFENCE, VMOVHLPS/VMOVLHPS,
+      # EXTRACTPS/VEXTRACTPS at m32 and r32, PTEST and VPTEST, VPERMPD, VPSRAVD/VPSRLVD/VPSLLVD). x86isa REFUSES every one
+      # under both CR4 arms (D437 §1), so this job is their only referee. Its probe expects EVERY output (YMM1, YMM2, the
+      # flags, the buffer), since VZEROALL, PTEST and EXTRACTPS write what D361's probe holds unchanged.
+      - name: Residue rows (set AK1), derived twice (the rule; a byte-list textbook); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_resid_rows.py --selftest
+          python3 mk_resid_rows.py --reach
+          python3 mk_resid_rows.py > resid_rows.h
+          gcc -O1 -Wall -o resid_probe resid_probe.c resid_ops.S
+          for v in plant plant-op; do
+            python3 mk_resid_rows.py --$v > resid_rows_$v.h
+            sed "s/\"resid_rows.h\"/\"resid_rows_$v.h\"/" resid_probe.c > resid_probe_$v.c
+            gcc -O1 -Wall -o resid_probe_$v resid_probe_$v.c resid_ops.S
+          done
+
+      - name: Residue controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resid_probe_plant > resid_plant.out; echo "$?" > resid_plant.rc
+          ./resid_probe_plant-op > resid_plant-op.out; echo "$?" > resid_plant-op.rc
+          set -e
+          echo "resid plant rc=$(cat resid_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' resid_plant.out) (want 1)"
+          test "$(cat resid_plant.rc)" = 1
+          test "$(grep -c '^DIFF' resid_plant.out)" = 1
+          grep -q '^DIFF vpermpd256_1b_s0 ' resid_plant.out
+          tail -3 resid_plant-op.out
+          echo "resid plant-op rc=$(cat resid_plant-op.rc) (want 2)"
+          test "$(cat resid_plant-op.rc)" = 2
+
+      - name: Residue referee (set AK1)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resid_probe > resid.out; rc=$?
+          set -e
+          head -2 resid.out
+          grep -E '^DIFF|^REFUSED|NOT AS EXPECTED' resid.out || true
+          tail -1 resid.out
+          echo "resid probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Residue rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resid-${{ matrix.os }}
+          path: hwprobe/resid*.out
+
+      # D437 set AK2: the floating-point half of the cheap residue's part B (17 functions: VMINPS/VMINPD/VMAXPS/VMAXPD,
+      # VDIVPS/VDIVPD, HADDPS and VHADDPS). x86isa REFUSES every one (D437 §1), so this job is their only referee. The probe
+      # is set AF's (`vexfp_probe.c`, its rows header renamed). Rows 6 and 7 of each HADDPS function put two different NaNs
+      # in every pair, so the result names which addend is FIRST (D437 §2).
+      - name: Residue FP rows (set AK2), the rule and an exact-rational textbook; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_resfp_rows.py --selftest
+          python3 mk_resfp_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_resfp_rows.py ${v:+--$v} > resfp_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"resfp_rows${v:+_$v}.h\"/" vexfp_probe.c > resfp_probe${v:+_$v}.c
+            gcc -O1 -Wall -o resfp_probe${v:+_$v} resfp_probe${v:+_$v}.c resfp_ops.S
+          done
+
+      - name: Residue FP controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resfp_probe_plant > resfp_plant.out; echo "$?" > resfp_plant.rc
+          ./resfp_probe_plant-op > resfp_plant-op.out; echo "$?" > resfp_plant-op.rc
+          set -e
+          echo "resfp plant rc=$(cat resfp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' resfp_plant.out) (want 1)"
+          test "$(cat resfp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' resfp_plant.out)" = 1
+          grep -q '^DIFF vminps256_r_s3 ' resfp_plant.out
+          tail -3 resfp_plant-op.out
+          echo "resfp plant-op rc=$(cat resfp_plant-op.rc) (want 2)"
+          test "$(cat resfp_plant-op.rc)" = 2
+
+      - name: Residue FP referee (set AK2)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./resfp_probe > resfp.out; rc=$?
+          set -e
+          head -2 resfp.out
+          grep -E '^DIFF|^REFUSED|^     flags' resfp.out || true
+          tail -1 resfp.out
+          echo "resfp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Residue FP rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resfp-${{ matrix.os }}
+          path: hwprobe/resfp*.out
+
+      # D438 set AM: the SSE4.2 string compares the corpus reads (PCMPISTRI at imm8 0x1a, 0x3a, 0x02, 0x12; PCMPISTRM at
+      # 0x02; PCMPESTRI at 0x00), register and memory. x86isa REFUSES every one (D438 §1), so this job is their only referee.
+      # The probe is set AF's (`vexfp_probe.c`, its rows header renamed); `pcmp_ops.S` maps the frame (mk_pcmp_rows.py).
+      # Most memory rows address an UNALIGNED m128: these instructions carry no alignment rule (D438 §2, prediction 3).
+      - name: String-compare rows (set AM), the rule and a string-function reading; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_pcmp_rows.py --selftest
+          python3 mk_pcmp_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_pcmp_rows.py ${v:+--$v} > pcmp_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"pcmp_rows${v:+_$v}.h\"/" vexfp_probe.c > pcmp_probe${v:+_$v}.c
+            gcc -O1 -Wall -o pcmp_probe${v:+_$v} pcmp_probe${v:+_$v}.c pcmp_ops.S
+          done
+
+      - name: String-compare controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./pcmp_probe_plant > pcmp_plant.out; echo "$?" > pcmp_plant.rc
+          ./pcmp_probe_plant-op > pcmp_plant-op.out; echo "$?" > pcmp_plant-op.rc
+          set -e
+          echo "pcmp plant rc=$(cat pcmp_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' pcmp_plant.out) (want 1)"
+          test "$(cat pcmp_plant.rc)" = 1
+          test "$(grep -c '^DIFF' pcmp_plant.out)" = 1
+          grep -q '^DIFF x_istri1a_r_s3 ' pcmp_plant.out
+          tail -3 pcmp_plant-op.out
+          echo "pcmp plant-op rc=$(cat pcmp_plant-op.rc) (want 2)"
+          test "$(cat pcmp_plant-op.rc)" = 2
+
+      - name: String-compare referee (set AM)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./pcmp_probe > pcmp.out; rc=$?
+          set -e
+          head -2 pcmp.out
+          grep -E '^DIFF|^REFUSED|^     flags' pcmp.out || true
+          tail -1 pcmp.out
+          echo "pcmp probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: String-compare rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcmp-${{ matrix.os }}
+          path: hwprobe/pcmp*.out
+
+      # D438 set AL: the AVX2 gathers the corpus reads (VPGATHERDD, VPGATHERDQ, VGATHERDPD, VGATHERQPD, VGATHERDPS). x86isa
+      # REFUSES every one (D438 §1), so this job is their only referee. A NEW probe (`gather_probe.c`): the indices reach a
+      # 4096-byte buffer; 30 rows put WILD indices on masked-off elements, which must not be read.
+      - name: Gather rows (set AL), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_gather_rows.py --selftest
+          python3 mk_gather_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_gather_rows.py ${v:+--$v} > gather_rows${v:+_$v}.h
+            # ⛔ the template IS gather_probe.c, so its renamed copy must not be: `> gather_probe.c` truncates the input
+            # before sed reads it (the first run linked an empty file: "undefined reference to `main'").
+            sed "s/\"gather_rows.h\"/\"gather_rows${v:+_$v}.h\"/" gather_probe.c > gather_build${v:+_$v}.c
+            gcc -O1 -Wall -o gather_probe${v:+_$v} gather_build${v:+_$v}.c gather_ops.S
+          done
+
+      - name: Gather controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./gather_probe_plant > gather_plant.out; echo "$?" > gather_plant.rc
+          ./gather_probe_plant-op > gather_plant-op.out; echo "$?" > gather_plant-op.rc
+          set -e
+          echo "gather plant rc=$(cat gather_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' gather_plant.out) (want 1)"
+          test "$(cat gather_plant.rc)" = 1
+          test "$(grep -c '^DIFF' gather_plant.out)" = 1
+          grep -q '^DIFF x_vpgatherdd256_s1_s2 ' gather_plant.out
+          tail -3 gather_plant-op.out
+          echo "gather plant-op rc=$(cat gather_plant-op.rc) (want 2)"
+          test "$(cat gather_plant-op.rc)" = 2
+
+      - name: Gather referee (set AL)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./gather_probe > gather.out; rc=$?
+          set -e
+          head -2 gather.out
+          grep -E '^DIFF|^REFUSED' gather.out || true
+          tail -1 gather.out
+          echo "gather probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Gather rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gather-${{ matrix.os }}
+          path: hwprobe/gather*.out
+
+      # D441 set AN: D440's class (5), the last userland class with a referee on both runners (ROUND*, MPSADBW, PHMINPOSUW,
+      # PHADDSW, VPCMPGTQ/VPMAXSB at VEX.256, PBLENDVB/BLENDVPS, VPERMILPD imm8, XLATB), register forms. x86isa REFUSES every
+      # one (D441 §1), so this job is their only referee. The probe is set AF's (`vexfp_probe.c`, its rows header renamed;
+      # the renamed copy is `tail_probe*.c`, never the template's own name); `tail_ops.S` maps the frame (mk_tail_rows.py).
+      - name: Tail rows (set AN), the rules; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_tail_rows.py --selftest
+          python3 mk_tail_rows.py --reach
+          for v in "" plant plant-op; do
+            python3 mk_tail_rows.py ${v:+--$v} > tail_rows${v:+_$v}.h
+            sed "s/\"vexfp_rows.h\"/\"tail_rows${v:+_$v}.h\"/" vexfp_probe.c > tail_probe${v:+_$v}.c
+            gcc -O1 -Wall -o tail_probe${v:+_$v} tail_probe${v:+_$v}.c tail_ops.S
+          done
+
+      - name: Tail controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./tail_probe_plant > tail_plant.out; echo "$?" > tail_plant.rc
+          ./tail_probe_plant-op > tail_plant-op.out; echo "$?" > tail_plant-op.rc
+          set -e
+          echo "tail plant rc=$(cat tail_plant.rc) (want 1) · DIFF $(grep -c '^DIFF' tail_plant.out) (want 1)"
+          test "$(cat tail_plant.rc)" = 1
+          test "$(grep -c '^DIFF' tail_plant.out)" = 1
+          grep -q '^DIFF x_roundsd09_s3 ' tail_plant.out
+          tail -3 tail_plant-op.out
+          echo "tail plant-op rc=$(cat tail_plant-op.rc) (want 2)"
+          test "$(cat tail_plant-op.rc)" = 2
+
+      - name: Tail referee (set AN)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./tail_probe > tail.out; rc=$?
+          set -e
+          head -2 tail.out
+          grep -E '^DIFF|^REFUSED|^     flags' tail.out || true
+          tail -1 tail.out
+          echo "tail probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: Tail rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tail-${{ matrix.os }}
+          path: hwprobe/tail*.out
+
       - name: Bit-string rows, full listing (artifact)
         if: always()
         uses: actions/upload-artifact@v4
@@ -1208,3 +2933,29 @@ jobs:
         with:
           name: aes-${{ matrix.os }}
           path: hwprobe/aes*.out
+
+      - name: Vendor-approximate forms (set AP), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bound-${{ matrix.os }}
+          path: hwprobe/bound*.out
+
+  # ⭐ D446 (set AR): its rows run only where CPUID.(07H,0):ECX[10] is set, so a leg may refuse them honestly. A RUN in
+  # which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green. This job reads each
+  # leg's `aesy_leg.out` (inside the `aes-<os>` artifacts above) and fails unless at least one leg says RAN.
+  clmul256-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aes-*
+          path: legs
+      - name: At least one leg read set AR (VPCLMULQDQ at VEX.256)
+        run: |
+          find legs -name aesy_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/aesy_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set AR: ${n:-0}"
+          test "${n:-0}" -ge 1

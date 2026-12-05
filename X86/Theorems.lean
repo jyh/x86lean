@@ -685,11 +685,18 @@ loudly. -/
 /-- Any of the four 128-bit moves between registers: XMM and RIP move, and
 NOTHING ELSE.  ⭐ STATED OVER THE KIND rather than over each mnemonic, which is
 what makes `vmov_kind_irrelevant` a corollary rather than a second proof. -/
-theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     step ⟨.vmov k d s', len⟩ s =
       { s with xmm := s.xmm.set d (s.getXmm s'),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
+  -- ⭐ D428: over the kinds that HAVE a register form, so neither store-only nor load-only (`lddqu`).
+  simp [step, h, hs, hlo, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
+
+/-- ⭐ D421 — THE STORE-ONLY GATE, stated: `movntdq`/`movntps` between registers HALT (no such form exists). -/
+theorem step_vmov_store_only (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = true) :
+    (step ⟨.vmov k d s', len⟩ s).stopped = true := by
+  simp [step, h, hs, Cpu.halt, Cpu.stopped]
 
 /-- The packed binary operations: DEST := DEST op SRC, in XMM only.
 ⚠️ D266: every kind but `minps`/`maxps`, which also raise MXCSR flags (below). -/
@@ -700,8 +707,9 @@ theorem step_vbin (k : VBinKind) (d s' : XmmReg) (h : Live s) (hk : k.isMinMax =
                rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, hk, hx, vbinFlags, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
 
-/-- ⭐ D409 — THE XMM GATE, stated: a kind `xmmTaken` does not name (D409's five, whose `66 0F` forms x86isa refuses)
-HALTS at `%xmm`, at both operand shapes, instead of computing `vbinApply`. -/
+/-- ⭐ D409 — THE XMM GATE, stated: a kind `xmmTaken` does not name HALTS at `%xmm`, at both operand shapes, instead of
+computing `vbinApply`. D409's five were its members until D419 named them; today no kind is, and the theorem stays stated
+for the kind a later batch adds without an XMM referee (`xmmTaken` is exhaustive, so that author must decide). -/
 theorem step_vbin_not_xmm_taken (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = false) :
     (step ⟨.vbin k d s', len⟩ s).stopped = true := by
   simp [step, h, hx, Cpu.halt, Cpu.stopped]
@@ -710,6 +718,22 @@ theorem vbinm_not_xmm_taken (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (
     (hx : k.xmmTaken = false) :
     (step ⟨.vbinm k d ea, len⟩ s).stopped = true := by
   simp [step, h, hl, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐ D444 — HLT at CPL 3, set AO's three claims in one equation: from a live state `step` HALTS by design with the #GP(0)
+reason and changes nothing else, so (a) it faults, (b) RIP stays at the HLT, (c) every register, flag and byte is the
+pre-state's. -/
+theorem step_hlt_faults (h : Live s) :
+    step ⟨.hlt, len⟩ s = { s with ms := some (.byDesign "HLT at CPL 3 (#GP(0))") } := by
+  simp [step, h, Cpu.halt]
+
+/-- ⭐ D448 — the CET pair with shadow stacks OFF (set AQ's two readings): RDSSPQ advances RIP and changes nothing else; INCSSPQ
+halts by design (#UD) and changes nothing else. -/
+theorem step_rdssp_nop (d : GPR) (h : Live s) : step ⟨.rdssp d, len⟩ s = s.setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h]
+
+theorem step_incssp_faults (r : GPR) (h : Live s) :
+    step ⟨.incssp r, len⟩ s = { s with ms := some (.byDesign "INCSSP with shadow stacks off (#UD)") } := by
+  simp [step, h, Cpu.halt]
 
 /-- ⭐ D410 — EMMS, characterized: the tag word becomes FFFFH (all empty), TOP becomes 0, and RIP advances; nothing else moves
 (not the MMX registers, not memory). TOP := 0 is the processor's reading on two vendors (D410 §5). -/
@@ -721,12 +745,13 @@ theorem step_emms (h : Live s) :
 /-- ⭐ D266: `minps`/`maxps` write XMM and RIP as every packed kind does, AND OR their
 exception flags into MXCSR, when every flag they raise is masked. -/
 theorem step_vbin_minmax (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = true)
+    (hmm : k.isMinMax = true) (hz : s.mxcsr &&& 0x8040#32 = 0#32)
     (hm : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32) :
     step ⟨.vbin k d s', len⟩ s =
       { s with xmm := s.xmm.set d (vbinApply k (s.getXmm d) (s.getXmm s')),
                rip := s.rip + BitVec.ofNat 64 len,
                mxcsr := s.mxcsr ||| vbinFlags k (s.getXmm d) (s.getXmm s') } := by
-  simp [step, h, hx, Cpu.withSimd, hm, Cpu.setXmm, Cpu.setRip]
+  simp [step, h, hx, hmm, Cpu.withSimd, hz, hm, Cpu.setXmm, Cpu.setRip]
   rfl
 
 /-- ⭐ NO PACKED FORM TOUCHES A FLAG.  "Flags Affected: None" is on every SDM
@@ -736,13 +761,16 @@ rather than assumed. -/
 @[simp] theorem step_vbin_flags (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).flags = s.flags := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hmm : k.isMinMax = true
+      <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
-@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+@[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vmov k d s', len⟩ s).flags = s.flags := by
-  rw [step_vmov k d s' h]
+  rw [step_vmov k d s' h hs hlo]
 
 /-! ### ⭐⭐⭐ MOVD / MOVQ across the register files — P2 vector wave, batch 5 -/
 
@@ -866,6 +894,37 @@ theorem mmovqst_touches_x87 (ea : Ea) (m : MmReg) (h : Live s) (hl : ea.lock = f
     (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovqst ea m, len⟩ s).mmx.fpTop = 0 := by
   simp [step, h, hl, Cpu.mmxTouch, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐⭐ D436 F5 — MOVDQ2Q and MOVQ2DQ BOTH leave the tag word all-valid and TOP at 0: MOVDQ2Q writes an MMX register
+(`setMm`), MOVQ2DQ only READS one (`mmxTouch`).  Read on silicon from P7 on Intel and AMD (D436 §12: `movq2dq_j7` and
+`movdq2q_j7` RULE, the no-touch plant DIFF), so a refactor cannot drop the read-only direction's touch silently. -/
+theorem mmovx_touches_x87 (toMm : Bool) (m : MmReg) (x : XmmReg) (h : Live s) :
+    (step ⟨.mmovx toMm m x, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovx toMm m x, len⟩ s).mmx.fpTop = 0 := by
+  cases toMm <;>
+    simp [step, h, Cpu.setMm, Cpu.setXmm, Cpu.mmxTouch, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked,
+      Op.lockable]
+
+/-- ⭐⭐ D411 — `movntq` is `mmovqst`'s meaning, stated: the same machine after the step, whatever the state. The
+non-temporal hint has no architectural effect in this model, and this is what stops a refactor giving it one silently. -/
+theorem mmovntq_is_mmovqst (ea : Ea) (m : MmReg) :
+    step ⟨.mmovntq ea m, len⟩ s = step ⟨.mmovqst ea m, len⟩ s := by
+  simp [step, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐ D412 — MMX PALIGNR at imm8 ≥ 16 is 0 (the whole 128-bit concatenation shifted out). -/
+theorem mmxAlignr_ge16 (d s : BitVec 64) (imm : BitVec 8) (h : 16 ≤ imm.toNat) : mmxAlignr d s imm = 0 := by
+  simp [mmxAlignr, h]
+
+/-- ⭐⭐ D411 — `pmovmskb` at `%mm` writes no MMX register and STILL leaves the tag word all-valid and TOP at 0, as the
+`movq` store does (D403). The model's side of D411's prediction 3, which the processor referees. -/
+theorem mmovmskb_touches_x87 (r : GPR) (m : MmReg) (h : Live s) :
+    (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmovmskb r m, len⟩ s).mmx.fpTop = 0 := by
+  simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐⭐ D415 — `pextrw` at `%mm` writes a GPR and no MMX register, and STILL leaves the tag word all-valid and TOP at 0,
+as `pmovmskb` does (D411). The model's side of D415's prediction 3 (f), which the processor referees. -/
+theorem mmpextrw_touches_x87 (r : GPR) (m : MmReg) (imm : BitVec 8) (h : Live s) :
+    (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTop = 0 := by
+  simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
 /-- ⭐ D357 — `withSimd` leaves the general registers alone whenever its continuation does, on both of
 its branches (the #XM halt and the continuation). -/
 theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, (k t).regs = t.regs) :
@@ -873,7 +932,9 @@ theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, 
   unfold Cpu.withSimd
   split
   · unfold Cpu.halt; split <;> rfl
-  · exact hk _
+  · split
+    · unfold Cpu.halt; split <;> rfl
+    · exact hk _
 
 /-- ⭐ D357 — A COMIS/UCOMIS WITH A MEMORY SOURCE WRITES NO GENERAL REGISTER. -/
 @[simp] theorem step_vcomism_regs (o : Bool) (sz : Size) (d : XmmReg) (ea : Ea) (h : Live s)
@@ -901,13 +962,14 @@ None"), stated for the same reason `step_vbin_flags` is. -/
 
 /-- An ALIGNED vector load: XMM and RIP move, nothing else. -/
 theorem step_vload_aligned (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s)
-    (hl : ea.lock = false)
+    (hl : ea.lock = false) (hs : k.storeOnly = false)
     (hA : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = true) :
     step ⟨.vload k d ea, len⟩ s =
       { s with xmm := s.xmm.set d (s.readMem128 (ea.addr s (s.rip + BitVec.ofNat 64 len))),
                rip := s.rip + BitVec.ofNat 64 len } := by
+  revert hs
   cases k <;> simp [step, h, hl, hA, Cpu.setXmm, Cpu.setRip, Op.lockIllegal,
-                    Op.anyLocked, Op.lockable, VMovKind.aligned]
+                    Op.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 /-- ⭐⭐ AN UNALIGNED `movdqa` FAULTS — the rule that makes `aligned` mean
 something, stated where a kernel can check it.
@@ -940,8 +1002,10 @@ theorem vload_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vload k d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+  -- ⭐ D421: a store-only kind (aligned) halts one test earlier, at the store-only gate; the claim holds of it too.
+  revert hk
+  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
+        Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 theorem vstore_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
@@ -956,23 +1020,29 @@ the address being rejected by something else. -/
 theorem vload_unaligned_movdqu_runs (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = false) :
     (step ⟨.vload k d ea, len⟩ s).stopped = false := by
-  simp [step, h, hl, hk, Cpu.setXmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal,
-        Op.anyLocked, Op.lockable]
+  -- ⭐ D421: every unaligned kind is a load kind (the store-only kinds are aligned), so the gate never fires here.
+  revert hk
+  cases k <;> simp [step, h, hl, Cpu.setXmm, Cpu.setRip, Cpu.stopped, Op.lockIllegal,
+        Op.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
 
 /-- ⭐ AND NO PACKED FORM TOUCHES A GENERAL-PURPOSE REGISTER OR MEMORY — the
 frame, stated in the direction a downstream proof needs it. -/
 @[simp] theorem step_vbin_regs (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).regs = s.regs := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hmm : k.isMinMax = true
+      <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_vbin_mem (k : VBinKind) (d s' : XmmReg) (h : Live s) :
     (step ⟨.vbin k d s', len⟩ s).mem = s.mem := by
   by_cases hx : k.xmmTaken = true
-  · by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+  · by_cases hmm : k.isMinMax = true
+      <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
+      <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_mov_flags (sz : Size) (r r' : GPR) (h : Live s) :
@@ -1052,8 +1122,8 @@ first missing piece of the CRC-32 proof's interface: the routine's table walk be
 of that instruction has to unfold `step` itself, which is exactly what the proof interface exists
 to stop.
 
-⚠️ THE ADDRESS CARRIES `nextRip`, AND THAT IS NOT DECORATION: `Ea.addr` reads it for a RIP-relative
-operand (`X86/Semantics.lean:52`), so the effect of a load genuinely depends on the instruction's
+⚠️ THE ADDRESS CARRIES `nextRip`, AND THAT IS NOT DECORATION: `Ea.addr` reads it, through `Ea.offset`'s
+`ripRel` branch (`if ea.ripRel then nextRip + ea.disp`), so the effect of a load genuinely depends on the instruction's
 own length. Stating it with a bare `ea.addr s s.rip` would be false for every `ripRel` source and
 would typecheck.
 
@@ -2374,7 +2444,7 @@ end W1c
 by `hwprobe/` and pinned in `Tests/AnchorsShuf.lean`; these theorems state the frame
 and the rules' edge cases as equations. -/
 section V1b
-variable {sz : Size} {len : Nat} {s : Cpu}
+variable {sz : Size} {len : Nat} {s : Cpu} {ps : Bool}
 
 /-- PSHUFB between registers: the destination's ORIGINAL value shuffled by the
 source's control bytes; no flag, no oracle bit, no GPR written. -/
@@ -2439,7 +2509,7 @@ theorem vlaneSel_q (imm : BitVec 8) : vlaneSel .q imm = imm.toNat % 2 := rfl
 `.d` it zero-extends, by `setReg`), nothing else written. -/
 theorem step_vextr (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
     (hsz : sz = .d ∨ sz = .q) :
-    step ⟨.vextr sz (.reg r) x imm, len⟩ s =
+    step ⟨.vextr ps sz (.reg r) x imm, len⟩ s =
       (s.setReg sz r (vextrApply sz (s.getXmm x) imm)).setRip (s.rip + BitVec.ofNat 64 len) := by
   rcases hsz with rfl | rfl <;>
     simp [step, h, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm, Cpu.writeOperand]
@@ -2448,7 +2518,7 @@ theorem step_vextr (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
 written at the operand's address at width `sz`, and nothing else is written. -/
 theorem step_vextr_mem (h : Live s) (ea : Ea) (x : XmmReg) (imm : BitVec 8)
     (hl : ea.lock = false) (hsz : sz = .d ∨ sz = .q) :
-    step ⟨.vextr sz (.mem ea) x imm, len⟩ s =
+    step ⟨.vextr ps sz (.mem ea) x imm, len⟩ s =
       (s.writeMem sz (ea.addr s (s.rip + BitVec.ofNat 64 len)) (vextrApply sz (s.getXmm x) imm)).setRip
         (s.rip + BitVec.ofNat 64 len) := by
   rcases hsz with rfl | rfl <;>
@@ -2457,15 +2527,18 @@ theorem step_vextr_mem (h : Live s) (ea : Ea) (x : XmmReg) (imm : BitVec 8)
 /-- ⛔ NO FLAG: PSHUFB, PALIGNR, PINSR* and PEXTR* leave RFLAGS as they found it. -/
 theorem step_vextr_flags (h : Live s) (r : GPR) (x : XmmReg) (imm : BitVec 8)
     (hsz : sz = .d ∨ sz = .q) :
-    (step ⟨.vextr sz (.reg r) x imm, len⟩ s).flags = s.flags := by
+    (step ⟨.vextr ps sz (.reg r) x imm, len⟩ s).flags = s.flags := by
   rw [step_vextr h r x imm hsz]; simp
 
-/-- ⛔ PINSR*/PEXTR* AT 8 OR 16 BITS ARE OTHER MNEMONICS, and `step` refuses them. -/
-theorem step_vextr_narrow_refuses (r : GPR) (x : XmmReg) (imm : BitVec 8) (h : Live s)
+/-- ⭐ D415 — PEXTRB/PEXTRW TO A REGISTER ZERO-EXTEND: the lane is written at 32 bits, so the GPR's bits above it are
+zeroed, never kept as an 8- or 16-bit GPR write would keep them (SDM Vol. 2B: "the upper bits of r32 or r64 are
+zeroed"). It REPLACES D336's `step_vextr_narrow_refuses`, which stated that these widths refuse. -/
+theorem step_vextr_narrow_zero_extends (r : GPR) (x : XmmReg) (imm : BitVec 8) (h : Live s)
     (hsz : sz = .b ∨ sz = .w) :
-    (step ⟨.vextr sz (.reg r) x imm, len⟩ s).stopped = true := by
-  rcases hsz with rfl | rfl <;> simp [step, h, Cpu.halt, Cpu.stopped, Op.lockIllegal,
-    Op.anyLocked, Op.lockable, Operand.isImm]
+    step ⟨.vextr ps sz (.reg r) x imm, len⟩ s =
+      (s.setReg .d r (vextrApply sz (s.getXmm x) imm)).setRip (s.rip + BitVec.ofNat 64 len) := by
+  rcases hsz with rfl | rfl <;>
+    simp [step, h, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm]
 
 end V1b
 
@@ -2545,6 +2618,102 @@ theorem avgb_rounds_up :
 
 end D373
 
+/-! ⭐ D414 — D411 §1's part C at xmm: eight integer min/max kinds and PSIGN, refereed by silicon
+(`hwprobe/mk_simda_rows.py --set-d`). None is `isMinMax` (that is the float rule of MINPS/MAXPS), so the frame
+theorems above apply. The equations pin the edges D414 §3's arms are about. -/
+section D414
+
+theorem d414_kinds_not_minmax :
+    [VBinKind.minub, .maxub, .minuw, .maxuw, .minsd, .maxsd, .minud, .maxud, .signb, .signw, .signd].all
+      (fun k => !k.isMinMax) = true := by decide
+
+/-- ⛔ SIGNEDNESS IS THE KIND: 80000000H is the SIGNED minimum against 7FFFFFFFH and the UNSIGNED maximum. -/
+theorem minsd_minud_signedness :
+    vbinApply .minsd 0x80000000800000008000000080000000 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF
+      = 0x80000000800000008000000080000000 ∧
+    vbinApply .minud 0x80000000800000008000000080000000 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF
+      = 0x7FFFFFFF7FFFFFFF7FFFFFFF7FFFFFFF := by decide
+
+/-- ⭐ PSIGN DOES NOT SATURATE: 80H under a negative source stays 80H (−(−128) wraps), and a zero source zeroes the
+lane whatever DEST holds. -/
+theorem signb_wraps_and_zeroes :
+    vbinApply .signb 0x80808080808080808080808080808080 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+      = 0x80808080808080808080808080808080 ∧
+    vbinApply .signw 0x12341234123412341234123412341234 0 = 0 := by decide
+
+end D414
+
+/-! ⭐ D420 — PHADDW/PHADDD, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`). Neither is
+`isMinMax`, so the frame theorems above apply. The equations pin the edges D420 §4's arms are about. -/
+section D420
+
+theorem d420_kinds_not_minmax : [VBinKind.haddw, .haddd].all (fun k => !k.isMinMax) = true := by decide
+
+/-- ⛔ THE SUMS WRAP (arm (a), PHADDSW's rule): 7FFFH + 7FFFH is FFFEH, not the saturated 7FFFH; and 8000H + 8000H is 0. -/
+theorem haddw_wraps :
+    vbinApply .haddw 0x80008000800080008000800080008000 0x7FFF7FFF7FFF7FFF7FFF7FFF7FFF7FFF
+      = 0xFFFEFFFEFFFEFFFE0000000000000000 := by decide
+
+/-- ⛔ THE DESTINATION'S PAIRS ARE THE LOW HALF (arm (b)), and the pairs are adjacent elements (arm (c)): DEST dwords
+1, 2 and 3, 4 sum to 3 and 7 in the low two dwords; SRC's 10, 30 and 20, 40 to 40 and 60 in the high two. -/
+theorem haddd_halves_and_pairs :
+    vbinApply .haddd 0x00000004000000030000000200000001 0x00000028000000140000001E0000000A
+      = 0x0000003C000000280000000700000003 := by decide
+
+end D420
+
+/-! ⭐ D423 — `VBinKind.shufb` gives VPSHUFB a second VEX.128 spelling beside `vexshufb`/`vexshufbm`. The two theorems
+below state that `step` gives both spellings the SAME transition, register and memory (D423 §3 fork 1). -/
+section D423
+
+theorem d423_shufb_not_minmax : VBinKind.shufb.isMinMax = false := by decide
+
+theorem vexbin_shufb_is_vexshufb (d s1 s2 : XmmReg) (h : Live s) :
+    step ⟨.vex (.vexbin .shufb d s1 s2), len⟩ s = step ⟨.vex (.vexshufb d s1 s2), len⟩ s := by
+  -- D437 F4: `vexbin` now tests `isMinMax` before choosing `withSimd`, so the kind's answer is named here.
+  simp [step, h, VBinKind.vexTaken, VBinKind.vexSilTaken, vbinApply, d423_shufb_not_minmax]
+
+theorem vexbinm_shufb_is_vexshufbm (d s1 : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false) :
+    step ⟨.vex (.vexbinm .shufb d s1 ea), len⟩ s = step ⟨.vex (.vexshufbm d s1 ea), len⟩ s := by
+  simp [step, h, hl, VBinKind.vexMemTaken, VBinKind.vexSilMemTaken, vbinApply, Op.lockIllegal, Op.anyLocked,
+        VexOp.anyLocked, Op.lockable]
+
+end D423
+
+/-! ⭐ D424 — VPERMQ is the model's first function that moves data ACROSS the 128-bit lane boundary, and the VEX.256
+blends' high lane reads an imm8 that depends on the kind. The theorems below STATE each on concrete values: a per-lane
+VPERMQ (D424 wrong rule (e)) falsifies the first, and a `hiSel` with the kinds swapped (wrong rules (c), (d)) the third. -/
+section D424
+
+/-- imm8 = 0xaa puts 2 in every field, so every output quadword is source quadword 2, the HIGH lane's low quadword: the
+result's LOW lane holds what was only in the high lane. -/
+theorem vpermq_low_lane_reads_high_lane : (vpermqApply 0 1 0xaa).1 = 1 ||| (1 <<< 64) := by decide
+
+/-- imm8 = 0x4e (fields 2, 3, 0, 1 from quadword 0 up) exchanges the two lanes, on lanes that differ. -/
+theorem vpermq_0x4e_swaps_lanes : vpermqApply 1 2 0x4e = (2, 1) := by decide
+
+/-- VPBLENDD's high lane reads imm8[7:4]; VPBLENDW's reads the same imm8. -/
+theorem vblend_hiSel_by_kind : VBlendKind.hiSel .d 0x5a = 0x05 ∧ VBlendKind.hiSel .w 0x5a = 0x5a := by decide
+
+/-- A set bit takes SRC2 (`b`) and a clear bit SRC1 (`a`): imm8 = 0x05 takes dwords 0 and 2 from `b` (D424 wrong rule (g)
+inverts this). -/
+theorem vblend_d_set_bit_takes_src2 :
+    vblendApply .d 0 (-1) 0x05 = 0x00000000ffffffff00000000ffffffff := by decide
+
+end D424
+
+/-! ⭐ D428 — MOVSHDUP and MOVSLDUP are `VShufKind`s whose selector is FIXED (F3 (A)): the constructor carries an imm8 that
+no encoding of theirs has, and the two theorems below state that `vshufApply` does not read it. -/
+section D428
+
+theorem vshuf_shdup_ignores_imm (src : BitVec 128) (a b : BitVec 8) :
+    vshufApply .shdup src a = vshufApply .shdup src b := rfl
+
+theorem vshuf_sldup_ignores_imm (src : BitVec 128) (a b : BitVec 8) :
+    vshufApply .sldup src a = vshufApply .sldup src b := rfl
+
+end D428
+
 /-! ## D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all three
@@ -2570,7 +2739,9 @@ theorem step_vsha_flags (h : Live s) (k : ShaKind) (d x : XmmReg) :
     (step ⟨.vsha k d x, len⟩ s).flags = s.flags := by
   rw [step_vsha h k d x]; simp
 
-/-- ⛔⭐ AN UNALIGNED SHA m128 FAULTS (Exception Type 4, D110). -/
+/-- ⛔⭐ AN UNALIGNED SHA m128 FAULTS (Exception Type 4, D110). ⚠️ INTEL'S RULE, DECLARED (D459): AMD's APM
+(26568 rev 3.22) lists no misalignment #GP for SHA256MSG1/MSG2/RNDS2, and three AMD parts execute them unaligned
+(hwprobe set AS). x86lean models the SDM's Type 4; on AMD this theorem describes the model, not the processor. -/
 theorem vsham_unaligned_faults (k : ShaKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vsham k d ea, len⟩ s).stopped = true := by
@@ -2661,5 +2832,65 @@ theorem step_bt_mem_reg_noncanonical (sz : Size) (ea : Ea) (r : GPR) (h8 : Bool)
     step ⟨.bit .bt sz (.mem ea) (.reg r h8), len⟩ s =
       s.halt (.unimplemented "non-canonical bit-string byte address (#GP(0) in hardware)") := by
   simp [step, h, hl, hc]
+
+
+/-! ### D455 — THE CODE-ONLY ALIGNMENT CLASS, STATED
+
+Eight `step` arms halt on `!aligned16` and, until this section, no theorem said so (D454 §1): the packed
+floating-point arithmetic, SQRTPS, CVTPD2PS, the packed branch of CMPPS/CMPPD, the non-widening packed
+conversions, SHUFPS/SHUFPD, PABSB/W/D and MOVNTDQA, each at a 128-bit memory source. Each statement is
+`vsham_unaligned_faults`'s, with the arm's own side condition where its check is conditional: the SCALAR
+compare reads an unaligned m32/m64 (`sc = false` below) and a WIDENING conversion reads an unaligned m64
+(`k.widens = false`). No vector tests any of these faults; the statements are about the model only. -/
+section D455
+variable {len : Nat} {s : Cpu}
+
+theorem vparithm_unaligned_faults (op : VArithOp) (dbl : Bool) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vparithm op dbl d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vsqrtpsm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vsqrtpsm d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vcvtpd2psm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcvtpd2psm d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- The PACKED compare only: the scalar form (`sc = true`) reads an m32/m64 with no alignment rule. -/
+theorem vcmpm_packed_unaligned_faults (dbl : Bool) (p : BitVec 3) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcmpm false dbl p d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- Every kind that does not widen: a widening kind reads an m64 with no alignment rule. -/
+theorem vcvtpkm_unaligned_faults (k : CvtKind) (d : XmmReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false) (hk : k.widens = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vcvtpkm k d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hk, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vshufpm_unaligned_faults (k : VShufpKind) (d : XmmReg) (ea : Ea) (sel : BitVec 8) (h : Live s)
+    (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vshufpm k d ea sel, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vabsm_unaligned_faults (k : VAbsW) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vabsm k d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    (step ⟨.vloadnt d ea, len⟩ s).stopped = true := by
+  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+end D455
 
 end X86

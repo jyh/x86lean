@@ -110,6 +110,7 @@ different registries prices one thing with another's rule.
 usage:
   kernel_drift.py --anchor <rev> [--head HEAD] [--repeats N]   the gate
   kernel_drift.py --record --readings <kernel_delta --out json> [--ledger P]
+  kernel_drift.py --record --readings <R.json> --window-landing     a k-decision landing (D475)
   kernel_drift.py --backfill <walk.jsonl> [--ledger P]
   kernel_drift.py --gap [--ratchet P] [--write-ratchet]        the landing ritual's gate
   kernel_drift.py --selftest
@@ -119,6 +120,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -899,6 +901,87 @@ def gap(ledger, head="HEAD", repo=ROOT, slid=None):
     return anchor, steps, out
 
 
+# ⭐ STATUS-paris row 134 (D439 §1) — THE LEDGER'S ROWS, PARTITIONED, NOT COUNTED. The selftest's PARTITION arm read
+# `n_recorded == len(ledger)`, which holds on master and on a PR-shaped merge and is RED BY CONSTRUCTION on a branch that
+# merged master after a landing: master's `source=gate` rows price MASTER's first-parent steps, which the branch reaches
+# only through the merge's second parent (measured 12-02: 94 recorded vs 96 rows at the stack tip; 97 = 97 at master).
+# ⇒ each row is in exactly one class, and the arm keeps its strict equality for the first:
+#   USED        it records a step of this walk (its own base's, or the step it slid onto: D372, D390);
+#   MERGED-IN   its base is an ancestor of `head` that is NOT on head's first-parent chain — a row recorded on another line
+#               of history, pricing no step of this one; NAMED by the arm, never counted against it;
+#   UNEXPLAINED anything else (a base `head` cannot reach, a base on the chain that starts no recorded step): RED.
+# ⛔ D442 (evidence's non-author read of D439, MED 1): MERGED-IN WAS TOO WIDE. A row MASTER records on a topic branch
+# reaches master through a merge's second parent, so its base is off master's first-parent chain and it is USED there only
+# because it SLIDES (D372). Unslid (a lost or wrong reading digest), it read MERGED IN with the arm GREEN — at master and on
+# every branch — where the pre-D439 rule had been red. ⇒ a MERGED-IN row must also be USED ON MASTER'S OWN WALK
+# (`master_used`, from `used_on(ledger, master_ref())`, for the SAME ledger); anything else is UNEXPLAINED. At master itself
+# this is the old strictness (a merged-in row is by definition not used there), so evidence's cure (i) is a special case.
+def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, master_used=None):
+    """(used, merged_in, unexplained) — the ledger's bases, each in exactly one class (above). `steps`, `buckets` and
+    `slid` are `gap()`'s, for the same `ledger` and `head`. `master_used` (D442): when given, a merged-in row must be in
+    it; `None` is D439's rule and is used only to COMPUTE that set on master's own walk."""
+    missing = {b for v in buckets.values() for b, _ in v}
+    by_target = {b: rb for rb, b, _h in slid}
+    used = set()
+    for b, _h in steps:
+        if b not in missing:
+            used.add(by_target.get(b, b))
+    chain = set(kd.git("rev-list", "--first-parent", head, cwd=repo).split())
+    merged, other = [], []
+    for k in ledger:
+        if k in used:
+            continue
+        anc = subprocess.run(["git", "merge-base", "--is-ancestor", k, head], cwd=repo, capture_output=True).returncode
+        (merged if (k not in chain and anc == 0 and (master_used is None or k in master_used)) else other).append(k)
+    return used, merged, other
+
+
+def master_ref(repo=ROOT):
+    """D442: the ref master's walk is read at — `origin/master` where it resolves (CI's `fetch-depth: 0` checkout, a seat's
+    clone), else `master`; None when neither does (the caller says so: it cannot partition by master's walk)."""
+    for r in ("origin/master", "master"):
+        if subprocess.run(["git", "rev-parse", "--verify", "-q", r + "^{commit}"], cwd=repo,
+                          capture_output=True).returncode == 0:
+            return r
+    return None
+
+
+def used_on(ledger, ref, repo=ROOT):
+    """D442: the ledger bases USED on `ref`'s own first-parent walk (`gap()` and D439's partition at `ref`)."""
+    slid = []
+    _a, steps, buckets = gap(ledger, ref, repo=repo, slid=slid)
+    return ledger_partition(ledger, steps, buckets, slid, head=ref, repo=repo)[0]
+
+
+# ⭐ D442 (STATUS-paris row 139; D439 §5's REC (B) with evidence's two conditions): `--gap` on a BRANCH. The branch's own
+# `.lean` steps are unrecorded until its landing ritual prices them, so the full window is RED BY CONSTRUCTION on any branch
+# that touches Lean (46 at the stack tip, 12-02) — and a red by construction hides a 47th step. The window is CUT, and the
+# steps after the cut are NAMED, not gated:
+#   (1) the cut is the NEWEST commit of HEAD's first-parent chain that is on MASTER's first-parent chain — never the
+#       merge-base, which can be off HEAD's chain (d8b55ed at the tip) and would leave master's own steps in the named half;
+#   (2) NO cut when HEAD or HEAD^1 is on master's chain: master itself, and a PR's `refs/pull/N/merge` (HEAD^1 = master's
+#       tip), whose own step must stay GATED, not named.
+def branch_cut(head_chain, parent1, master_chain):
+    """The cut commit, or None for the full window. `head_chain` is HEAD's first-parent chain, newest first; `parent1`
+    HEAD^1 (None for a root); `master_chain` master's first-parent chain. Pure, so its arms need no history."""
+    ms = set(master_chain)
+    if not head_chain or head_chain[0] in ms or (parent1 is not None and parent1 in ms):
+        return None
+    return next((c for c in head_chain if c in ms), None)
+
+
+def split_at_cut(lean_steps, head_chain, cut):
+    """(gated, named) — `lean_steps` [(base, head)] split at `cut`: a step whose head is NEWER than the cut on HEAD's
+    first-parent chain is the branch's own (named); every other step stays gated. `cut` None gates everything."""
+    if cut is None:
+        return list(lean_steps), []
+    pos = {c: i for i, c in enumerate(head_chain)}
+    k = pos[cut]
+    gated = [(b, h) for b, h in lean_steps if pos.get(h, k) >= k]
+    named = [(b, h) for b, h in lean_steps if pos.get(h, k) < k]
+    return gated, named
+
+
 # ⛔ A CALLABLE SURFACE, DELIBERATELY. D162 (this same session) found a gate that
 # shipped RED for four hours because it was an inline block in `main()` and a
 # selftest has nothing to call. Writing the next gate the same way would be the
@@ -1045,6 +1128,116 @@ def _a_prime_refusal(ms_data, ku, ku_rc):
         return (f"⛔ ARM A′ FAILED on this step (rc {ku_rc}). A supplied A′ conviction "
                 f"stands whatever the ms verdict (D251), so this step does not land:\n{found}")
     return None
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# THE WINDOW LANDING (D475) — one first-parent step that carries k decisions
+# ══════════════════════════════════════════════════════════════════════════════
+# ⛔⛔ D251's rule judges a step against ONE batch's allowance, and a landing that
+# carries k decisions in one merge is k batches. Judged per batch it convicts by
+# arithmetic (the d437 landing: 33 decisions, Tests.Coverage +40,050 ms against
+# 3,125 for one batch), so `--record` refused it, and the row F1 (A) named could
+# not be written. Without a row, `--gap` reds on master and every later drift
+# window across the landing REFUSES ("a missing step is not a cheaper window"),
+# forever. A plain row bypassing the rule would carry ONE batch's allowance and
+# convict every later window across the landing instead.
+# ⇒ The window rule is this file's own: a k-batch window is entitled to the SUM
+# of its batches' allowances. The landing's inner bases were never measured, so
+# the sum is spelled FLAT (k x the allowance at the landing's base) and the
+# measured bias of that spelling (the true sum is up to FLAT_BIAS x it on the
+# 09-04 walk) is charged AGAINST the landing: it licenses at k / FLAT_BIAS, and
+# its row then records k x the allowance, the flat sum, so the windows that span
+# it are priced by the rule that let it land.
+# ⛔ k IS DERIVED, NEVER TYPED: the distinct leading decision ids of the
+# non-merge commits in base..head that change a `.lean` file. Commits are the
+# wrong unit (the d437 landing: 58 commits, 33 decisions); a `.lean` commit with
+# no leading id makes k underivable, and that REFUSES rather than guessing.
+# ⛔ It never inflates a step the per-batch gate passes: a CLEAN per-batch verdict
+# REFUSES here, so k allowances are claimed only by a step that needed them.
+# LIMITS, printed with the verdict: the flat spelling under-states the sum for
+# 30.8 % of the walk's cases and over-states it for 12.3 %; a decision is counted
+# whatever its size; only `.lean` commits are counted; a subject naming two
+# decisions at its head counts its first (an undercount: fewer allowances).
+FLAT_BIAS = 1.185
+LANDED_WINDOW = "window"
+_DECISION_ID = re.compile(r"^(D\d{3,})(?![0-9])")
+
+
+def scale_budgets(default_ms, budgets, floor, c):
+    """(default_ms, budgets, floor) with every allowance multiplied by `c`.
+    `effective` is max(rel% x base, floor) or abs, so scaling the value AND the
+    floor by c scales every allowance by exactly c."""
+    def sc(b):
+        return None if b is None else (b[0], b[1] * c)
+    return (sc(default_ms), {u: sc(b) for u, b in budgets.items()},
+            None if floor is None else floor * c)
+
+
+def window_batches(base, head, repo=ROOT):
+    """(ids, n_commits, unlabelled) over the non-merge `.lean` commits base..head:
+    the sorted distinct leading decision ids, how many commits were read, and the
+    shas whose subject carries no leading id."""
+    out = kd.git("log", "--no-merges", "--format=%H%x09%s", f"{base}..{head}",
+                 "--", "*.lean", cwd=repo)
+    ids, n, unlabelled = set(), 0, []
+    for line in out.splitlines():
+        sha, _, subj = line.partition("\t")
+        n += 1
+        m = _DECISION_ID.match(subj)
+        if m:
+            ids.add(m.group(1))
+        else:
+            unlabelled.append(sha)
+    return sorted(ids), n, unlabelled
+
+
+def window_allowance(base_med, default_ms, budgets, floor, k):
+    """The row's allowance for a k-batch landing: k x each unit's per-batch
+    allowance at the landing's base (the flat sum)."""
+    return allowances_for(base_med, *scale_budgets(default_ms, budgets, floor, k))
+
+
+def window_landing_rule(ms_data, default_ms, budgets, floor, ceilings, batches):
+    """(the row's landed_on record, None) when a k-decision landing may record its
+    row, or (None, the refusal). `batches` is `window_batches`' triple."""
+    if ms_data.get("planted"):
+        return None, ("⛔ the readings are a PLANTED probe (`planted: true`). A probe "
+                      "measures the gate; it is never a landing.")
+    ids, n, unlabelled = batches
+    if unlabelled:
+        return None, (f"⛔ k is UNDERIVABLE: {len(unlabelled)} of {n} `.lean` commit(s) in "
+                      f"base..head carry no leading decision id, so the decisions this "
+                      f"landing carries cannot be counted:\n"
+                      + "".join(f"   {s[:9]}\n" for s in unlabelled[:10]))
+    k = len(ids)
+    if k < 2:
+        return None, (f"⛔ a window of k = {k} decision(s) is one batch. The per-batch "
+                      f"rule (plain --record) judges it.")
+    batch_rc, _ = kd.verdict(ms_data, default_ms, budgets, floor, quiet=True,
+                             ceilings=ceilings)
+    if batch_rc == 0:
+        return None, ("⛔ the per-batch verdict is CLEAN. Record it plainly: a window row "
+                      f"would claim {k} allowances for a step that needed one.")
+    c = k / FLAT_BIAS
+    window_rc, _ = kd.verdict(ms_data, *scale_budgets(default_ms, budgets, floor, c),
+                              quiet=True, ceilings=ceilings)
+    if window_rc != 0:
+        return None, (f"⛔ the WINDOW verdict is rc {window_rc}: judged at k / {FLAT_BIAS} = "
+                      f"{c:.2f} x each unit's per-batch allowance ({k} decisions), a unit is "
+                      f"still over or cannot be resolved. That is a finding to restructure "
+                      f"the landing, not a window.")
+    sides = {s: [kd.units_of(r, ms_data["decl_map"]) for r in ms_data["readings"][s]]
+             for s in ("base", "head")}
+    med = {s: {u: statistics.median([x[u] for x in sides[s] if u in x])
+               for u in set().union(*sides[s])} for s in ("base", "head")}
+    alw = allowances_for(med["base"], default_ms, budgets, floor)
+    shares = {u: (med["head"][u] - med["base"][u]) / (c * alw[u])
+              for u in med["base"] if u in med["head"] and alw.get(u)}
+    worst = max(shares, key=shares.get) if shares else None
+    return ({"verdict": LANDED_WINDOW, "ms_rc": batch_rc, "window_rc": window_rc,
+             "k": k, "decisions": ids, "lean_commits": n, "flat_bias": FLAT_BIAS,
+             "worst_unit": worst,
+             "worst_share": None if worst is None else round(shares[worst], 3)}, None)
 
 
 def recompute_verdicts(ms_data, ku, default_ms, budgets, floor, ceilings):
@@ -1490,7 +1683,8 @@ def selftest():
     print("\nB3. THE GAP — measured on the REAL first-parent chain, and its "
           "ratchet driven BOTH ways:")
     real = load_ledger(LEDGER)
-    g_anchor, g_steps, g_buckets = gap(real, "HEAD")
+    g_slid = []
+    g_anchor, g_steps, g_buckets = gap(real, "HEAD", slid=g_slid)
     n_missing = sum(len(v) for v in g_buckets.values())
     n_recorded = len(g_steps) - n_missing
     ok(g_anchor in {b for b, _ in g_steps} | {g_steps[0][0]},
@@ -1499,10 +1693,106 @@ def selftest():
     # ⛔ AN INVARIANT, NOT A LITERAL. The chain grows with every commit, so an arm
     # asserting `51` would be red by tomorrow and would be *edited* rather than
     # read. [[feedback-a-gate-is-not-exempt-from-its-own-defect]]
-    ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(real),
+    # ⭐ D439: the rows are PARTITIONED (`ledger_partition`), so a row merged in from another line of history is NAMED,
+    # while every row of this walk is still used exactly once and an unexplained row is still red.
+    # ⭐ D442: a merged-in row must be USED ON MASTER'S OWN WALK, read for the same ledger.
+    mref = master_ref()
+    ok(mref is not None, "CONTROL — master's walk is readable (origin/master or master resolves), so D442's rule has a "
+                         "subject; a clone without it cannot partition by master's walk")
+    m_used = used_on(real, mref) if mref else set()
+    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid, master_used=m_used)
+    ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(p_used)
+       and len(p_used) + len(p_merged) == len(real) and not p_other,
        f"the {len(g_buckets)} buckets PARTITION the unrecorded steps — "
-       f"{n_recorded} recorded + {n_missing} missing = {len(g_steps)} steps, and "
-       f"every ledger row is used exactly once")
+       f"{n_recorded} recorded + {n_missing} missing = {len(g_steps)} steps; and the "
+       f"{len(real)} ledger rows PARTITION as {len(p_used)} used exactly once + {len(p_merged)} merged in (an "
+       f"ancestor of HEAD off its first-parent chain: it prices no step of this walk) + {len(p_other)} unexplained"
+       + (f" {[k[:9] for k in p_other][:5]}" if p_other else ""))
+    if p_merged:
+        print(f"     merged-in rows (named, not counted): {', '.join(k[:9] for k in p_merged[:8])}"
+              + (" …" if len(p_merged) > 8 else ""))
+    # ⭐ D439 — BOTH WAYS, ON THE REAL HISTORY. A second parent of a first-parent merge that is not itself on the chain
+    # is the merged-in shape; HEAD (on the chain, starting no step) and a sha no clone holds are the unexplained shapes.
+    # A planted row carries no reading digests, so it slides nowhere and moves no step: `gap()`'s answer stands for it.
+    fp = kd.git("rev-list", "--first-parent", "HEAD").split()
+    fps = set(fp)
+    p2 = next((q for m in kd.git("rev-list", "--first-parent", "--merges", "HEAD").split()
+               for q in kd.git("rev-list", "--parents", "-n", "1", m).split()[2:] if q not in fps), None)
+    ok(p2 is not None, "CONTROL — HEAD's first-parent chain has a merge whose second parent is off the chain, so the "
+                       "merged-in plant below exists (a linear history would leave it nothing to test)")
+    if p2 is not None:
+        # ⭐ D442 NOTE 1 (evidence): the plant must be NEW, or the arms below test a row the ledger already had.
+        ok(p2 not in real, f"CONTROL — the plant's base {p2[:9]} is no row of the real ledger")
+        lp = dict(real)
+        lp[p2] = _row(p2, fp[0], {"M": 1.0}, source="gate")
+        u2, m2, o2 = ledger_partition(lp, g_steps, g_buckets, g_slid)
+        ok(p2 in m2 and not (set(o2) - set(p_other)) and len(u2) == len(p_used),
+           f"D439's rule: a row whose base is a merge's second parent ({p2[:9]}) is MERGED IN — named, never counted, "
+           f"and the used rows do not move", plant="merged-in row")
+        # the plant carries no reading digests, so it slides nowhere on master's walk either: `m_used` is its ledger's.
+        _u, m2b, o2b = ledger_partition(lp, g_steps, g_buckets, g_slid, master_used=m_used)
+        ok(p2 in o2b and p2 not in m2b,
+           "…and under D442 the SAME row is UNEXPLAINED: no walk of master uses it, so nothing prices it",
+           plant="merged-in row unused on master")
+        # ⭐ D442 LOW 1 (evidence): the backwards arm could not fail at a tip where the old rule is already red. Drive it
+        # on the USED rows alone: green there first, then red with the plant.
+        lu = {k: real[k] for k in p_used}
+        ok(n_recorded == len(lu), f"CONTROL — on the {len(lu)} USED rows alone the PRE-D439 rule is GREEN, so its red "
+                                  f"below is the plant's")
+        lu[p2] = lp[p2]
+        ok(n_recorded != len(lu),
+           "…and THE PLANT reddens the PRE-D439 rule (`n_recorded == len(ledger)`): the plant creates the condition "
+           "the old arm failed on, so the arm above is about it", plant="old rule (backwards)")
+    # ⭐⭐ D442 MED 1 — THE HOLE, BOTH WAYS, ON A REAL ROW. A row USED only because it SLIDES, whose base is off HEAD's
+    # chain (master's own row recorded on a topic branch), loses its head digest: it can no longer slide, so it prices
+    # nothing. D439's rule names it MERGED IN (green); D442's reads it UNEXPLAINED (red).
+    k_slide = next((rb for rb, _b, _h in g_slid if rb in p_used and rb not in fps), None)
+    ok(k_slide is not None, "CONTROL — a real row is USED by SLIDING from a base off HEAD's first-parent chain (the "
+                            "shape D442 is about), so the plant below has a subject")
+    if k_slide is not None and mref:
+        lz = dict(real)
+        lz[k_slide] = dict(real[k_slide], head_reading=None)
+        z_slid = []
+        _za, z_steps, z_buckets = gap(lz, "HEAD", slid=z_slid)
+        _u, mz_old, oz_old = ledger_partition(lz, z_steps, z_buckets, z_slid)
+        ok(k_slide in mz_old, f"the row {k_slide[:9]} UNSLID reads MERGED IN under D439's rule — the hole evidence found",
+           plant="unslid row, D439 (backwards)")
+        _u, mz, oz = ledger_partition(lz, z_steps, z_buckets, z_slid, master_used=used_on(lz, mref))
+        ok(k_slide in oz and k_slide not in mz,
+           f"…and UNEXPLAINED under D442's: master's walk no longer uses it either, so the partition reddens",
+           plant="unslid row")
+    # ⭐ D442 (row 139) — `branch_cut` and `split_at_cut`, pure, on fixtures: master m1←m2←m3; a branch forked at m2.
+    _m = ["m3", "m2", "m1"]
+    ok(branch_cut(["m3", "m2", "m1"], "m2", _m) is None, "master itself: NO cut, the full window is gated")
+    ok(branch_cut(["pr", "m3", "m2"], "m3", _m) is None,
+       "a PR's merge ref (HEAD^1 = master's tip): NO cut, so the PR's own step stays GATED (evidence's condition 2)")
+    ok(branch_cut(["h3", "h2", "h1", "m2", "m1"], "h2", _m) == "m2",
+       "a branch: the cut is the newest commit of HEAD's first-parent chain on master's (evidence's condition 1)")
+    ok(branch_cut(["h3", "mg", "h1", "m2", "m1"], "mg", _m) == "m2",
+       "a branch that MERGED master later (mg, its second parent master's): still m2, never a commit off HEAD's chain")
+    ok(branch_cut(["x2", "x1"], "x1", _m) is None, "a history sharing no commit with master's chain: the full window")
+    _hc = ["h3", "h2", "h1", "m2", "m1"]
+    _ls = [("h2", "h3"), ("h1", "h2"), ("m2", "h1"), ("m1", "m2")]
+    _g, _n = split_at_cut(_ls, _hc, "m2")
+    ok(_g == [("m1", "m2")] and _n == [("h2", "h3"), ("h1", "h2"), ("m2", "h1")],
+       "split_at_cut: the step ENDING at the cut stays gated (master's), the three after it are named")
+    ok(split_at_cut(_ls, _hc, None) == (_ls, []), "…and with no cut every step is gated")
+    # ⭐ D442 at the REAL tip: whatever the cut, gated + named is the whole `.lean` bucket, and a cut lies on BOTH chains.
+    if mref:
+        _rc = kd.git("rev-list", "--first-parent", "HEAD").split()
+        _mc = kd.git("rev-list", "--first-parent", mref).split()
+        _cut = branch_cut(_rc, _rc[1] if len(_rc) > 1 else None, _mc)
+        _rg, _rn = split_at_cut(g_buckets["lean"], _rc, _cut)
+        ok(sorted(_rg + _rn) == sorted(g_buckets["lean"]) and (_cut is None or (_cut in _rc and _cut in set(_mc))),
+           f"at the real HEAD: cut {(_cut or 'none')[:9]}; {len(_rg)} `.lean` step(s) gated + {len(_rn)} named = "
+           f"{len(g_buckets['lean'])}, the whole bucket")
+    for k, what in ((fp[0], "HEAD itself (on the chain, starting no step)"),
+                    ("f" * 40, "a base no clone holds")):
+        lp = dict(real)
+        lp[k] = _row(k, fp[0], {"M": 1.0}, source="gate")
+        _u, m3, o3 = ledger_partition(lp, g_steps, g_buckets, g_slid)
+        ok(k in o3 and k not in m3, f"a row at {what} is UNEXPLAINED, so the partition reddens",
+           plant="unexplained row")
     # a ledger disjoint from the branch is a WRONG ledger, not an empty gap.
     try:
         gap({("f" * 40): _row("f" * 40, "e" * 40, {"M": 1.0})}, "HEAD")
@@ -2307,6 +2597,78 @@ def selftest():
     finally:
         kud.BUDGET_FILE = saved_reg
 
+    # ── G. THE WINDOW LANDING (D475) — k decisions in one first-parent step ──────
+    # ⭐ The fixtures are F's, judged by the SHIPPED verdict at a scaled registry, and
+    # k comes from a real throwaway repo, because `window_batches` reads git.
+    print("\nG. THE WINDOW LANDING — a k-decision step judged at its window (D475):")
+    wb = {"M": ("abs", 50.0)}
+    w_over = kd._synthetic({"M": 100.0}, {"M": 200.0})       # +100 vs 50 per batch
+    w_mid = kd._synthetic({"M": 100.0}, {"M": 240.0})        # +140: under flat 150, over strict 126.6
+    w_clean = kd._synthetic({"M": 100.0}, {"M": 110.0})
+    ids5 = (["D9001", "D9002", "D9003", "D9004", "D9005"], 7, [])
+
+    def wrule(data, batches):
+        return window_landing_rule(data, None, wb, None, {}, batches)
+
+    ok(kd.verdict(w_over, None, wb, None, quiet=True, ceilings={})[0] == 1
+       and landing_rule(1, w_over)[0] is None,
+       "CONTROL — the per-batch rule (D251) REFUSES the fixture: +100 ms against one batch's 50")
+    rec, why = wrule(w_over, ids5)
+    ok(why is None and rec["verdict"] == LANDED_WINDOW and rec["k"] == 5 and rec["ms_rc"] == 1
+       and rec["window_rc"] == 0 and rec["worst_unit"] == "M"
+       and abs(rec["worst_share"] - round(100 / (5 / FLAT_BIAS * 50), 3)) < 1e-9,
+       "⭐ the same step as 5 decisions RECORDS on the window verdict, k and the worst share "
+       "(100 / (5/1.185 x 50) = 0.474) written into landed_on", plant="window refused")
+    on, why = wrule(w_mid, (["D9001", "D9002", "D9003"], 3, []))
+    ok(on is None and "WINDOW verdict is rc 1" in (why or ""),
+       "the strict factor BINDS: +140 is under the flat 3 x 50 = 150 and over 150 / 1.185 = "
+       "126.6, so it REFUSES", plant="flat spelling licenses (bias not charged)")
+    on, why = wrule(w_over, (["D9001"], 4, []))
+    ok(on is None and "one batch" in (why or ""),
+       "k = 1 REFUSES and names the plain rule", plant="k = 1 window")
+    on, why = wrule(w_over, (["D9001", "D9002", "D9003", "D9004", "D9005"], 7, ["a" * 40]))
+    ok(on is None and "UNDERIVABLE" in (why or ""),
+       "a `.lean` commit with no leading decision id makes k UNDERIVABLE and REFUSES",
+       plant="unlabelled commit ignored")
+    on, why = wrule(w_clean, ids5)
+    ok(on is None and "Record it plainly" in (why or ""),
+       "a step the per-batch gate passes is never inflated to k allowances",
+       plant="clean step windowed")
+    on, why = wrule(dict(w_over, planted=True), ids5)
+    ok(on is None and "PLANTED" in (why or ""),
+       "a PLANTED probe never records as a window", plant="planted window")
+    rb = {"M": ("rel", 5.0)}
+    ok(window_allowance({"M": 100.0, "N": 1000.0}, ("rel", 5.0), rb, 6.0, 3) == {"M": 18.0, "N": 150.0}
+       and allowances_for({"M": 100.0, "N": 1000.0}, ("rel", 5.0), rb, 6.0) == {"M": 6.0, "N": 50.0},
+       "the row's allowance is k x the per-batch allowance, the floor scaled with it "
+       "(3 x 6 = 18 at the floor, 3 x 50 = 150 above it)", plant="row priced at one batch")
+    _dw = scratch.mkdtemp("x86lean-drift-window-")
+
+    def _g(*a):
+        return subprocess.run(a, cwd=_dw, capture_output=True, text=True)
+    _g("git", "init", "-q", "."); _g("git", "config", "user.email", "t@t"); _g("git", "config", "user.name", "t")
+    os.makedirs(os.path.join(_dw, "X86")); os.makedirs(os.path.join(_dw, "docs"))
+
+    def _commit(path, text, subj):
+        with open(os.path.join(_dw, path), "a", encoding="utf-8") as fh:
+            fh.write(text)
+        _g("git", "add", "-A"); _g("git", "commit", "-qm", subj)
+        return _g("git", "rev-parse", "HEAD").stdout.strip()
+    _wb0 = _commit("X86/A.lean", "def a := 0\n", "base")
+    _commit("X86/A.lean", "def b := 1\n", "D9601: one decision, first commit")
+    _commit("X86/A.lean", "def c := 2\n", "D9601 §2: the same decision again")
+    _commit("docs/N.md", "n\n", "D9602: docs only, no `.lean`")
+    _commit("X86/B.lean", "def d := 3\n", "D9603: a second decision")
+    _wb1 = _commit("X86/B.lean", "def e := 4\n", "D96030: a longer id is its own decision")
+    ids, n, unl = window_batches(_wb0, _wb1, repo=_dw)
+    ok((ids, n, unl) == (["D9601", "D9603", "D96030"], 4, []),
+       f"k is DERIVED from git: distinct leading ids of the `.lean` commits ({ids}, from {n} "
+       f"commits; the docs-only D9602 not counted)", plant="commits counted, not decisions")
+    _wb2 = _commit("X86/A.lean", "def f := 5\n", "a fix with no decision id")
+    ok(window_batches(_wb0, _wb2, repo=_dw)[2] == [_wb2],
+       "...and a `.lean` commit with no leading id is RETURNED as unlabelled, never dropped",
+       plant="unlabelled dropped")
+
     # ── ROW 87: a renamed `.lean` must stay visible to `_changed_paths` (this arm cannot fail for `_touches`; paper, #213) ──
     import tempfile as _tf, shutil as _shu
     _d = _tf.mkdtemp(prefix="x86lean-drift-rename-")
@@ -2463,10 +2825,30 @@ def main():
               # window; a coverage loss nobody prints looks exactly like a pass.
               + (f"\n   ⚠️  {len(kd.git('rev-list', '--first-parent', anchor).splitlines()) - 1}"
                  f" commit(s) precede the anchor and are OUTSIDE this audit"))
+        # ⭐ D442: on a BRANCH the window is cut (`branch_cut`) and the branch's own `.lean` steps are NAMED, not gated.
+        g_head = kd.arg("--head", "HEAD")
+        mref = master_ref()
+        hc = kd.git("rev-list", "--first-parent", g_head).split()
+        cut = (branch_cut(hc, hc[1] if len(hc) > 1 else None, kd.git("rev-list", "--first-parent", mref).split())
+               if mref else None)
+        gated, named = split_at_cut(buckets["lean"], hc, cut)
+        print(f"   ⓘ  D442 window: " + (f"CUT at {cut[:9]}, the newest commit of {g_head}'s first-parent chain on "
+                                       f"{mref}'s; {len(named)} `.lean` step(s) after it are this branch's own, NAMED "
+                                       f"below and priced at its landing, not gated here" if cut else
+                                       (f"the FULL window ({g_head} or its first parent is on {mref}'s first-parent "
+                                        f"chain, or the two share none)" if mref else
+                                        "the FULL window (⚠️ neither origin/master nor master resolves, so no cut "
+                                        "could be computed)")))
+        nl = len(gated)
         print(f"   {nl:3d}  change a `.lean` file          ⇐ GATED: each needs a real "
               f"measurement")
-        for b, h in buckets["lean"]:
+        for b, h in gated:
             print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
+        if named:
+            print(f"   {len(named):3d}  change a `.lean` file AFTER THE CUT ⇐ NAMED (D442): the branch's own, priced at "
+                  f"its landing")
+            for b, h in named:
+                print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
         print(f"   {npr:3d}  change no `.lean` but DO change {' or '.join(PROFILER_PATHS)}")
         print(f"        ⚠️  these move the READING or the ALLOWANCE without moving "
               f"the code, so 'nothing to price' is FALSE for them")
@@ -2525,24 +2907,50 @@ def main():
             # ⚖️ THE LANDING RULE (D251), BEFORE ANYTHING IS PRICED OR WRITTEN.
             ku_path = kd.arg("--a-prime")
             ku = json.load(open(ku_path, encoding="utf-8")) if ku_path else None
-            ms_rc, ku_rc = recompute_verdicts(data, ku, default_ms, budgets, floor,
-                                              kd.read_ceilings())
-            landed_on, why = landing_rule(ms_rc, data, ku, ku_rc)
-            if why:
-                refuse(why)
-            print(f"landing rule (D251): ms verdict rc {ms_rc}"
-                  + ("" if ku is None else f" · ARM A′ rc {ku_rc} on {ku.get('machine')}")
-                  + f" ⇒ this step lands on the {landed_on} verdict")
+            window = "--window-landing" in sys.argv
+            if window:
+                # ⚖️ D475: a k-decision landing, judged at the window (see THE WINDOW LANDING).
+                if ku is not None:
+                    refuse("⛔ --window-landing judges the ms readings at the window; ARM A′ "
+                           "is a per-batch arm and is not combined with it. Drop --a-prime.")
+                batches = window_batches(data["base_rev"], data["head_rev"])
+                rec, why = window_landing_rule(data, default_ms, budgets, floor,
+                                               kd.read_ceilings(), batches)
+                if why:
+                    refuse(why)
+                k = rec["k"]
+                print(f"landing rule (D475, window): per-batch ms verdict rc {rec['ms_rc']} · "
+                      f"window verdict rc {rec['window_rc']} at k / {FLAT_BIAS} = "
+                      f"{k / FLAT_BIAS:.2f} x the per-batch allowance; k = {k} decisions "
+                      f"({', '.join(rec['decisions'])}) from {rec['lean_commits']} `.lean` "
+                      f"commits; worst share {rec['worst_share']} ({rec['worst_unit']})")
+                print(f"   ⚠️ LIMITS: the row records the FLAT sum, k x the allowance at the base "
+                      f"(the walk's true sum is up to {FLAT_BIAS}x it in 30.8 % of cases and "
+                      f"under it in 12.3 %); each decision counts once whatever its size; only "
+                      f"`.lean` commits are counted; a subject naming two decisions at its head "
+                      f"counts its first")
+            else:
+                ms_rc, ku_rc = recompute_verdicts(data, ku, default_ms, budgets, floor,
+                                                  kd.read_ceilings())
+                landed_on, why = landing_rule(ms_rc, data, ku, ku_rc)
+                if why:
+                    refuse(why if "does not overrule a conviction" not in why else
+                           why + "\n   ⓘ  a landing that carries several decisions in one "
+                           "step is judged at its window: add --window-landing (D475).")
+                print(f"landing rule (D251): ms verdict rc {ms_rc}"
+                      + ("" if ku is None else f" · ARM A′ rc {ku_rc} on {ku.get('machine')}")
+                      + f" ⇒ this step lands on the {landed_on} verdict")
             base_units = {}
             for r in data["readings"]["base"]:
                 for u, v in kd.units_of(r, data.get("decl_map", decl_map)).items():
                     base_units.setdefault(u, []).append(v)
             med = {u: statistics.median(v) for u, v in base_units.items()}
             rows.append(_row(data["base_rev"], data["head_rev"],
-                             allowances_for(med, default_ms, budgets, floor),
+                             (window_allowance(med, default_ms, budgets, floor, k) if window
+                              else allowances_for(med, default_ms, budgets, floor)),
                              base_ms=med, digest=digest, source="gate",
                              conditions=kd.pass_conditions(data)))
-            rows[-1]["landed_on"] = landing_record(landed_on, ms_rc, ku)
+            rows[-1]["landed_on"] = rec if window else landing_record(landed_on, ms_rc, ku)
             # D372: the digests that let this row slide across a master move that
             # touches no reading input, written while both commits exist here.
             stamp_readings(rows[-1], data["base_rev"], data["head_rev"])

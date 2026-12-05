@@ -37,6 +37,7 @@ each case.
 -/
 import X86.Flags
 import X86.Vex
+import X86.Bound
 
 namespace X86
 
@@ -518,6 +519,9 @@ def vshufApply (k : VShufKind) (src : BitVec 128) (sel : BitVec 8) : BitVec 128 
   -- cannot collide with the quadword beside it.
   | .lw => vselect 16 src sel.toNat 0 ||| ((src >>> 64) <<< 64)
   | .hw => vselect 16 src sel.toNat 4 ||| ((src <<< 64) >>> 64)
+  -- ⭐ D428: MOVSHDUP / MOVSLDUP, PSHUFD's function at a FIXED selector (F5H, A0H); `sel` is not read.
+  | .shdup => vselect 32 src 0xf5 0
+  | .sldup => vselect 32 src 0xa0 0
 
 /-- ⭐⭐⭐ P2 BATCH 37 — `shufps`, folded lane by lane.  Lanes 0-1 are read from
 `a` (the DESTINATION) and lanes 2-3 from `b` (the SOURCE); lane `i`'s 2-bit
@@ -553,6 +557,116 @@ def vshufpApply (k : VShufpKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 12
   | .pd =>
       ((a.extractLsb' ((sel.toNat % 2) * 64) 64).setWidth 128)
         ||| (((b.extractLsb' (((sel.toNat >>> 1) % 2) * 64) 64).setWidth 128) <<< 64)
+
+/-- ⭐ D424 — VPERMQ's fold, from the top down: output quadword `i` is quadword `sel[2i+1:2i]` of the WHOLE 256-bit
+`src`. The index ranges over all four quadwords; nothing here knows where one 128-bit lane ends. -/
+def vpermqAux (src : BitVec 256) (sel : Nat) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      (vpermqAux src sel i)
+        ||| (((src.extractLsb' (((sel >>> (2 * i)) % 4) * 64) 64).setWidth 256) <<< (i * 64))
+
+/-- ⭐ D424 — VPERMQ (SDM Vol. 2C): `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`, i = 0..3. The source is given as its two 128-bit
+lanes and the result returned as its (low, high) lanes, for `setYmm`.
+
+⛔ THIS IS NOT A 128-BIT FUNCTION APPLIED PER LANE, unlike every VEX.256 arm before it: an output quadword in the low
+lane may come from the high lane and the reverse. A per-lane model (`SRC.q[2·lane + imm8 bit]`, D424 wrong rule (e))
+agrees with this one whenever every 2-bit field selects within its own lane, so set V's imm8 values put every value 0-3
+in every field. -/
+def vpermqApply (lo hi : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitVec 128 :=
+  let r := vpermqAux (hi ++ lo) sel.toNat 4
+  (r.setWidth 128, (r >>> 128).setWidth 128)
+
+/-- ⭐ D431 — VPERMD's fold, from the top down: output dword `i` is dword `idx.d[i] & 7` of the WHOLE 256-bit `src`
+(`vpermqAux`'s shape, at dwords and with the selectors in a register). -/
+def vpermdAux (src idx : BitVec 256) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      (vpermdAux src idx i)
+        ||| (((src.extractLsb' (((idx.extractLsb' (i * 32) 32).toNat % 8) * 32) 32).setWidth 256) <<< (i * 32))
+
+/-- ⭐ D431 — VPERMD / VPERMPS (SDM Vol. 2C): `DEST.d[i] := SRC.d[IDX.d[i] & 7]`, i = 0..7, the indices and the source each
+given as their two 128-bit lanes and the result returned as its (low, high) lanes, for `setYmm`. Like `vpermqApply`, NOT a
+128-bit function per lane (D431 wrong rule (c) selects within each lane). -/
+def vpermdApply (ilo ihi lo hi : BitVec 128) : BitVec 128 × BitVec 128 :=
+  let r := vpermdAux (hi ++ lo) (ihi ++ ilo) 8
+  (r.setWidth 128, (r >>> 128).setWidth 128)
+
+/-- ⭐ D431 — VPERMILPS (variable)'s fold over one 128-bit lane, from the top down: dword `i` is `a`'s dword
+`ctl.d[i] & 3`. -/
+def vpermilAux (a ctl : BitVec 128) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vpermilAux a ctl i)
+        ||| (((a.extractLsb' (((ctl.extractLsb' (i * 32) 32).toNat % 4) * 32) 32).setWidth 128) <<< (i * 32))
+
+/-- ⭐ D431 — one 128-bit lane of VPERMILPS, the variable form (SDM Vol. 2C): `a` the data (VEX.vvvv), `ctl` the control. -/
+def vpermilApply (a ctl : BitVec 128) : BitVec 128 := vpermilAux a ctl 4
+
+/-- ⭐ D424 — the blend's fold, from the top down: element `i` (`w` bits) from `b` where bit `i` of `sel` is set, else
+from `a`. -/
+def vblendAux (w : Nat) (a b : BitVec 128) (sel : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      let src := if (sel >>> i) % 2 = 1 then b else a
+      (vblendAux w a b sel i) ||| (((src.extractLsb' (i * w) w).setWidth 128) <<< (i * w))
+
+/-- ⭐ D424 — one 128-bit lane of VPBLENDD / VPBLENDW (SDM Vol. 2C VPBLENDD; Vol. 2B PBLENDW): four dwords read imm8[3:0]
+(imm8[7:4] is not read by this lane), eight words read imm8[7:0]. `a` is SRC1 (VEX.vvvv) and `b` SRC2; a SET bit takes
+`b` (D424 wrong rule (g) inverts it). The VEX.256 high lane is this function at `VBlendKind.hiSel`. -/
+def vblendApply (k : VBlendKind) (a b : BitVec 128) (sel : BitVec 8) : BitVec 128 :=
+  match k with
+  | .d => vblendAux 32 a b sel.toNat 4
+  | .w => vblendAux 16 a b sel.toNat 8
+  -- D430 (F4 (A)): VBLENDPS is VPBLENDD's bit function.
+  | .ps => vblendAux 32 a b sel.toNat 4
+
+/-- ⭐ D426 — one candidate lane of VPERM2I128, by a 2-bit selector: 0 is SRC1's low lane, 1 its high lane, 2 SRC2's low
+lane and 3 its high lane (SDM Vol. 2C VPERM2I128, `SELECT4`). -/
+def vperm2Pick (a0 a1 b0 b1 : BitVec 128) (k : Nat) : BitVec 128 :=
+  if k % 4 = 0 then a0 else if k % 4 = 1 then a1 else if k % 4 = 2 then b0 else b1
+
+/-- ⭐ D426 — VPERM2I128 / VPERM2F128 (SDM Vol. 2C): SRC1 as its lanes `a0 a1` and SRC2 as `b0 b1`; the result as its
+(low, high) lanes for `setYmm`. The low lane is candidate imm8[1:0], or zero if imm8[3]; the high lane is candidate
+imm8[5:4], or zero if imm8[7]. Bits 2 and 6 are read by neither (D426 set X asks both). -/
+def vperm2Apply (a0 a1 b0 b1 : BitVec 128) (sel : BitVec 8) : BitVec 128 × BitVec 128 :=
+  (if sel.getLsbD 3 then 0 else vperm2Pick a0 a1 b0 b1 sel.toNat,
+   if sel.getLsbD 7 then 0 else vperm2Pick a0 a1 b0 b1 (sel.toNat >>> 4))
+
+/-- ⭐ D427 — the extension fold, from the top down: destination element `i` (`t` bits) is source element `i` (`f` bits),
+sign-extended if `sx` else zero-extended. -/
+def vpmovxAux (sx : Bool) (f t : Nat) (src : BitVec 128) : Nat → BitVec 256
+  | 0 => 0
+  | i + 1 =>
+      let e := src.extractLsb' (i * f) f
+      let x : BitVec t := if sx then e.signExtend t else e.setWidth t
+      (vpmovxAux sx f t src i) ||| ((x.setWidth 256) <<< (i * t))
+
+/-- ⭐ D427 — PMOVZX / PMOVSX (SDM Vol. 2B): all 256/t destination elements from the source's low elements. A legacy or
+VEX.128 form keeps the low 128 bits (128/t elements); VEX.256 keeps all 256, so its HIGH lane comes from the source's
+later elements, never from a second application to the high lane. -/
+def vpmovxApply (sx : Bool) (k : PmovKind) (src : BitVec 128) : BitVec 256 :=
+  vpmovxAux sx k.fromBits k.toBits src (256 / k.toBits)
+
+/-- ⭐ D429 — the variable blend's fold, from the top down: element `i` (`w` bits) from `b` if the TOP bit of `m`'s element
+`i` is set, else from `a`. -/
+def vblendvAux (w : Nat) (a b m : BitVec 128) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      let src := if m.getLsbD ((i + 1) * w - 1) then b else a
+      (vblendvAux w a b m i) ||| (((src.extractLsb' (i * w) w).setWidth 128) <<< (i * w))
+
+/-- ⭐ D429 — one 128-bit lane of VPBLENDVB / VBLENDVPS / VBLENDVPD (SDM Vol. 2C): `a` is SRC1, `b` SRC2 and `m` the MASK;
+the element width is the kind's (wrong rule (e) reads the FP blends at byte granularity). -/
+def vblendvApply (k : VBlendvKind) (a b m : BitVec 128) : BitVec 128 :=
+  vblendvAux k.bits a b m (128 / k.bits)
+
+/-- ⭐ D427 — the source a PMOVX memory form reads: exactly `bits` bits (16, 32, 64 or 128) at `a`, zero above. -/
+def pmovxRead (s : Cpu) (a : BitVec 64) (bits : Nat) : BitVec 128 :=
+  if bits = 16 then (s.readMem .w a).setWidth 128
+  else if bits = 32 then (s.readMem .d a).setWidth 128
+  else if bits = 64 then (s.readMem .q a).setWidth 128
+  else s.readMem128 a
 
 /-! ### D336 (V1b) — PSHUFB, PALIGNR, PINSRD/Q, PEXTRD/Q
 
@@ -599,6 +713,15 @@ width (a GPR write then zero-extends a 32-bit lane by the ordinary rule; a memor
 write stores `sz.bits / 8` bytes of it, D362). -/
 def vextrApply (sz : Size) (src : BitVec 128) (imm : BitVec 8) : Val :=
   (src.extractLsb' (sz.bits * vlaneSel sz imm) sz.bits).setWidth 64
+
+/-- ⭐ D415 — PINSRW at `%mm` (SDM Vol. 2B PINSRW, the 64-bit operand): word `imm[1:0]` of `dst` := `v[15:0]`, the
+other three kept. `vinsrApply` on the zero-extended register with the select masked to the four words. -/
+def mmxInsrw (dst : BitVec 64) (v : Val) (imm : BitVec 8) : BitVec 64 :=
+  (vinsrApply .w (dst.setWidth 128) v (imm &&& 3)).setWidth 64
+
+/-- ⭐ D415 — PEXTRW from `%mm`: word `imm[1:0]` of `src`, zero above. -/
+def mmxExtrw (src : BitVec 64) (imm : BitVec 8) : Val :=
+  vextrApply .w (src.setWidth 128) (imm &&& 3)
 
 /-! ### D338 (V2) — SHA256MSG1, SHA256MSG2, SHA256RNDS2 (SHA-NI, legacy SSE)
 
@@ -813,6 +936,24 @@ private def vpackssAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
 def vpackss (dst src : BitVec 128) : BitVec 128 :=
   vpackssAux dst 0 4 ||| vpackssAux src 4 4
 
+/-- ⭐ D431 — SaturateSignedDwordToUnsignedWord (SDM Vol. 2B, PACKUSDW): a negative dword gives 0, one above FFFFH gives
+FFFFH, else its low word. The second test is unsigned, and is reached only with the sign bit clear. -/
+def usatDW (v : BitVec 32) : BitVec 16 :=
+  if v.msb then 0
+  else if (0xFFFF : BitVec 32).ult v then 0xFFFF
+  else v.setWidth 16
+
+/-- One unsigned-saturated word of `packusdw`, folded from the top down (`vpackssAux`'s shape). -/
+private def vpackusdAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vpackusdAux src base i) ||| (((usatDW (src.extractLsb' (i * 32) 32)).setWidth 128) <<< ((base + i) * 16))
+
+/-- ⭐ D431 — `packusdw`: the DESTINATION's (SRC1's) four dwords become the LOW four words, the SOURCE's the high four,
+each saturated UNSIGNED (D431 wrong rule (f) is `vpackss`'s signed saturation). -/
+def vpackusd (dst src : BitVec 128) : BitVec 128 :=
+  vpackusdAux dst 0 4 ||| vpackusdAux src 4 4
+
 /-- ⭐ D409 — SaturateSignedWordToSignedByte (SDM Vol. 2B, PACKSSWB/PADDSB/PSUBSB), `ssatW` at bytes: a value held
 sign-extended in 16 bits below −128 gives 80H, above 127 gives 7FH, else the low byte. -/
 def ssatB (v : BitVec 16) : BitVec 8 :=
@@ -831,6 +972,30 @@ private def vpacksswbAux (src : BitVec 128) (base : Nat) : Nat → BitVec 128
 the two agree only on words in 0..127. -/
 def vpacksswb (dst src : BitVec 128) : BitVec 128 :=
   vpacksswbAux dst 0 8 ||| vpacksswbAux src 8 8
+
+/-- One horizontal sum of `phaddw`/`phaddd`, folded from the top down (`vpackssAux`'s shape): result element `base + i`
+is `src`'s elements `2i` and `2i + 1` summed in their own width (wrapping). -/
+private def vhaddAux (w : Nat) (src : BitVec 128) (base : Nat) : Nat → BitVec 128
+  | 0 => 0
+  | i + 1 =>
+      (vhaddAux w src base i) |||
+        (((src.extractLsb' (2 * i * w) w + src.extractLsb' ((2 * i + 1) * w) w).setWidth 128) <<< ((base + i) * w))
+
+/-- ⭐ D420 — PHADDW (`w` = 16) and PHADDD (`w` = 32), SDM Vol. 2B: the DESTINATION's adjacent pairs summed become the LOW
+half, the SOURCE's the high half (`vpackss`'s order), each sum wrapping in the element's width. The pair count per operand
+is DERIVED, `64 / w`, as `vlanes` derives its lane count. -/
+def vhadd (w : Nat) (dst src : BitVec 128) : BitVec 128 :=
+  vhaddAux w dst 0 (64 / w) ||| vhaddAux w src (64 / w) (64 / w)
+
+/-- ⭐ D441 — PHADDSW (SDM Vol. 2B): PHADDW's pairing (DEST's four adjacent word pairs to the low four words, SRC's to the
+high four) with each sum SIGNED-SATURATED to [−32768, 32767]. Moved VERBATIM from step (a)'s draft (D441 §6). -/
+def phaddswRule (d s : BitVec 128) : BitVec 128 :=
+  let sw (x : BitVec 128) (i : Nat) : Int := ((x >>> (16 * i)).setWidth 16).toInt
+  let sat (v : Int) : BitVec 128 := BitVec.ofInt 16 (max (-32768) (min 32767 v)) |>.setWidth 128
+  (List.range 8).foldl (fun acc i =>
+    let src := if i < 4 then d else s
+    let j := i % 4
+    acc ||| (sat (sw src (2 * j) + sw src (2 * j + 1)) <<< (16 * i))) 0
 
 /-- The packed binary operations.  ⚠️ NO FLAG IS WRITTEN BY ANY OF THEM — SDM
 Vol. 2B gives "Flags Affected: None" for every entry here, and the easiest way to
@@ -906,6 +1071,9 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
                             (x.setWidth 64) (y.setWidth 64)).setWidth 32) a b
   | .maxps => vlanes 32 (fun x y => (SoftFloat.fmax SoftFloat.binary32
                             (x.setWidth 64) (y.setWidth 64)).setWidth 32) a b
+  -- ⭐ D437 F4 (A) — MINPD / MAXPD: two binary64 lanes, `a`'s lane first (MINSD's rule per lane).
+  | .minpd => vlanes 64 (fun x y => SoftFloat.fmin SoftFloat.binary64 x y) a b
+  | .maxpd => vlanes 64 (fun x y => SoftFloat.fmax SoftFloat.binary64 x y) a b
   -- ⭐⭐ D335 (V1a) — refereed by silicon (`hwprobe/mk_simda_rows.py`), never by a vector.
   | .maddwd   => vlanes 32 vmaddwdLane a b
   | .maddubsw => vlanes 16 vmaddubswLane a b
@@ -937,7 +1105,7 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .subsw    => vlanes 16 (fun x y => ssatW (x.signExtend 32 - y.signExtend 32)) a b
   | .avgw     => vlanes 16 (fun x y => (x.setWidth 17 + y.setWidth 17 + 1).extractLsb' 1 16) a b
   | .muldq    => vlanes 64 (fun x y => (x.setWidth 32).signExtend 64 * (y.setWidth 32).signExtend 64) a b
-  -- ⭐ D409 — given only an MMX meaning (`xmmTaken` refuses their XMM forms), refereed by the differential at `%mm`.
+  -- ⭐ D409 — refereed by the differential at `%mm`; their XMM forms by a processor since D419 (`Tests.AnchorsSimdE`).
   -- Each sits beside the kind it mirrors: `packssdw` at bytes; `subus*` with the sum, whose unsigned overflow is exactly
   -- `x + y < x` mod 2^w (and then the lane is all ones, FFH/FFFFH); `addsw`/`subsw` at bytes through `ssatB`.
   | .packsswb => vpacksswb a b
@@ -945,6 +1113,49 @@ def vbinApply (k : VBinKind) (a b : BitVec 128) : BitVec 128 :=
   | .addusw   => vlanes 16 (fun x y => if x + y < x then -1 else x + y) a b
   | .addsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 + y.signExtend 16)) a b
   | .subsb    => vlanes 8  (fun x y => ssatB (x.signExtend 16 - y.signExtend 16)) a b
+  -- ⭐ D414 — D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`). ⛔ `ult` for the unsigned kinds and
+  -- `slt` for the signed, in `minsw`/`maxsw`'s form (a tie gives the same value either way). `sign*` negate in the
+  -- lane's own width (two's complement, so 80H stays 80H), zero where SRC is zero, and keep DEST where SRC is positive.
+  | .minub    => vlanes 8  (fun x y => if x.ult y then x else y) a b
+  | .maxub    => vlanes 8  (fun x y => if y.ult x then x else y) a b
+  | .minuw    => vlanes 16 (fun x y => if x.ult y then x else y) a b
+  | .maxuw    => vlanes 16 (fun x y => if y.ult x then x else y) a b
+  | .minsd    => vlanes 32 (fun x y => if x.slt y then x else y) a b
+  | .maxsd    => vlanes 32 (fun x y => if y.slt x then x else y) a b
+  | .minud    => vlanes 32 (fun x y => if x.ult y then x else y) a b
+  | .maxud    => vlanes 32 (fun x y => if y.ult x then x else y) a b
+  | .signb    => vlanes 8  (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  | .signw    => vlanes 16 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  | .signd    => vlanes 32 (fun x y => if y.slt 0 then -x else if y = 0 then 0 else x) a b
+  -- ⭐ D420 — horizontal, refereed by silicon (`mk_simda_rows.py --set-f`, `mk_vexsilr_rows.py`).
+  | .haddw    => vhadd 16 a b
+  | .haddd    => vhadd 32 a b
+  -- ⭐ D441 — refereed by silicon (set AN). PHADDSW's rule is step (a)'s draft, moved verbatim (`phaddswRule`).
+  | .haddsw   => phaddswRule a b
+  | .cmpgtq   => vlanes 64 (fun x y => if y.slt x then -1 else 0) a b
+  | .maxsb    => vlanes 8 (fun x y => if y.slt x then x else y) a b
+  -- ⭐ D441 §13 — VPCMPEQQ, refereed by the differential at VEX.128 and VEX.256 (`vexTaken`); `cmpeqd`'s rule at 64.
+  | .cmpeqq   => vlanes 64 (fun x y => if x == y then -1 else 0) a b
+  -- ⭐ D423 — PSHUFB's function as a kind (VEX only: `vexSilTaken`), the data `a` and the control `b`.
+  | .shufb    => vshufbApply a b
+  -- D431: `a` the data and `b` the control; `a` SRC1's dwords packed first.
+  | .permilps => vpermilApply a b
+  | .packusdw => vpackusd a b
+
+
+/-- ⭐⭐ D412 — MMX PSHUFB (`NP 0F 38 00 /r`) at 64 bits, from the SDM: DEST byte i := 0 if bit 7 of SRC byte i is set, else
+DEST's ORIGINAL byte numbered (SRC byte i AND 7). NOT `vshufbApply` on zero-extended operands, which indexes with 4 bits
+(D412 §1). -/
+def mmxShufb (d s : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun acc i =>
+    let c := (s >>> (8 * i)).setWidth 8
+    let b : BitVec 8 := if c.getLsbD 7 then 0 else (d >>> (8 * (c &&& 7).toNat)).setWidth 8
+    acc ||| (b.setWidth 64 <<< (8 * i))) 0
+
+/-- ⭐⭐ D412 — MMX PALIGNR (`NP 0F 3A 0F /r ib`) at 64 bits, from the SDM: the 128-bit DEST:SRC (DEST high) shifted right by
+imm8 bytes, the low 64 bits kept; 0 when imm8 ≥ 16. NOT `valignrApply` on zero-extended operands (D412 §1). -/
+def mmxAlignr (d s : BitVec 64) (imm : BitVec 8) : BitVec 64 :=
+  if imm.toNat ≥ 16 then 0 else ((d ++ s) >>> (8 * imm.toNat)).setWidth 64
 
 /-- ⭐⭐ D404 — THE 64-BIT MEANING OF A PACKED MMX KIND, in one place. For the lane-wise kinds and the low unpacks it is
 the XMM function on zero-extended operands, low 64 bits kept (D404 §1). ⛔ For the high unpacks and the pack that rule
@@ -1058,12 +1269,263 @@ def vparithAll (op : VArithOp) (dbl : Bool) (rc : Nat) (a b : BitVec 128)
     let p := varithCall op f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
 
+/-- ⭐⭐ D434 F2 (A) — ADDSUBPS / ADDSUBPD's WRITE AND ITS FLAGS (SDM Vol. 2A): lane i is `varithCall` of lane i of `a` and of
+`b`, SUBTRACTING for even i and ADDING for odd i, rounded under `rc`; the flags are the OR of the lanes' (LANE-OR), each
+lane's from the ONE operation it performs (set AF's arm (h) refuses flags taken from both).  `vparithAll`'s fold with the
+operation chosen per lane, so the two cannot come to disagree about a lane's arithmetic. -/
+def vaddsubAll (dbl : Bool) (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let p := varithCall (if i % 2 == 0 then .sub else .add) f rc ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
+    (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
+
+/-! ### ⭐⭐ D437 — THE CHEAP RESIDUE: no new arithmetic (each lane is a landed lane function), four new shapes. -/
+
+/-- ⭐⭐ D437 F6 (A) — HADDPS's WRITE AND ITS FLAGS (SDM Vol. 2A HADDPS): result lane `i` is the ADDSS rule (`varithCall
+.add` at binary32 under `rc`) of the ADJACENT pair `2j`, `2j + 1` of `a` (lanes 0, 1) or `b` (lanes 2, 3), `j = i % 2`,
+the LOW element the FIRST addend: which NaN a two-NaN pair returns is decided by that order, and silicon decided it (D437
+§9: set AK2's nine two-NaN rows on Intel and AMD; the high-first order is its arm (f)).  The flags are LANE-OR. -/
+def vhaddpsAll (rc : Nat) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  (List.range 4).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let v := if i < 2 then a else b
+    let j := 2 * (i % 2)
+    let p := varithCall .add SoftFloat.binary32 rc ((v >>> (32 * j)).setWidth 64) ((v >>> (32 * (j + 1))).setWidth 64)
+    (acc.1 ||| (((p.1.setWidth 32).setWidth 128) <<< (32 * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐ D437 F7 — VMOVHLPS (`.lo`) / VMOVLHPS (`.hi`) on 128 bits: `.lo` gives `s2[127:64]` low and `s1[127:64]` high; `.hi`
+gives `s1[63:0]` low and `s2[63:0]` high.  The legacy `vmovhl d` is this with `s1` its own destination. -/
+def vmovhlApply (d : VHalf) (s1 s2 : BitVec 128) : BitVec 128 :=
+  match d with
+  | .lo => ((((s1 >>> 64).setWidth 64).setWidth 128) <<< 64) ||| (((s2 >>> 64).setWidth 64).setWidth 128)
+  | .hi => (((s2.setWidth 64).setWidth 128) <<< 64) ||| ((s1.setWidth 64).setWidth 128)
+
+/-- ⭐ D437 F9 — PTEST's flags (SDM Vol. 2B PTEST): ZF and CF as computed by the caller (`z` = `(src AND dst) = 0`, `c` =
+`(src AND NOT dst) = 0`, over all 128 or 256 bits), AF, OF, PF and SF cleared, DF kept. -/
+def ptestFlags (z c : Bool) (f : Flags) : Flags :=
+  { f with zf := z, cf := c, af := false, of := false, pf := false, sf := false }
+
+/-- ⭐ D438 F3 (A), moved VERBATIM from step (a)'s draft (D438 §8). An implicit length (`pcmpistr*`): the index of the first zero byte, 16 when there is none. -/
+def pcmpImplicitLen (x : BitVec 128) : Nat :=
+  ((List.range 16).find? fun i => (x >>> (8 * i)).setWidth 8 == 0).getD 16
+
+/-- An explicit length (`pcmpestr*`): |EAX| or |EDX| (|RAX|, |RDX| under REX.W), saturated at 16 bytes. -/
+def pcmpExplicitLen (r : BitVec 64) (w : Bool) : Nat :=
+  let v : Int := if w then r.toInt else (r.setWidth 32).toInt
+  min 16 v.natAbs
+
+/-- The result of one string compare: IntRes2, the least-significant index (16 when none) and CF ZF SF OF. -/
+structure PcmpRes where
+  res : BitVec 16
+  idx : Nat
+  cf : Bool
+  zf : Bool
+  sf : Bool
+  of : Bool
+
+/-- ⭐ D438 F3 (A) — THE DEMANDED STRING-COMPARE RULE (SDM Vol. 2 PCMPxSTRx, §4.1's imm8): byte formats (imm8 1:0 = 0
+or 2), `equal any` (3:2 = 0) and `equal each` (3:2 = 2), every polarity (5:4), the least-significant index and the
+bit-mask output (6 = 0). `a` is the first operand (the register), `b` the second (register or m128); IntRes1 is indexed by
+`b`'s element. `none` for every other imm8: no instance in the corpus reads one (D438 §0). -/
+def pcmpstrRule (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) : Option PcmpRes :=
+  let fmt := imm.toNat % 4
+  let agg := imm.toNat / 4 % 4
+  let pol := imm.toNat / 16 % 4
+  let out := imm.toNat / 64 % 2
+  if !(fmt == 0 || fmt == 2) || !(agg == 0 || agg == 2) || out != 0 then none else
+  let byte (x : BitVec 128) (i : Nat) : BitVec 8 := (x >>> (8 * i)).setWidth 8
+  let hit (j : Nat) : Bool :=
+    if agg == 0 then j < lb && (List.range la).any fun i => byte a i == byte b j
+    else
+      let va := decide (j < la)
+      let vb := decide (j < lb)
+      if va && vb then byte a j == byte b j else (!va && !vb)
+  let r1 : BitVec 16 :=
+    (List.range 16).foldl (fun acc j => if hit j then acc ||| ((1 : BitVec 16) <<< j) else acc) 0
+  let r2 : BitVec 16 :=
+    if pol == 1 then ~~~r1
+    else if pol == 3 then r1 ^^^ (((1 : BitVec 16) <<< lb) - 1)
+    else r1
+  let idx := ((List.range 16).find? fun j => r2.getLsbD j).getD 16
+  some { res := r2, idx := idx, cf := r2 != 0, zf := decide (lb < 16), sf := decide (la < 16), of := r2.getLsbD 0 }
+
+/-- ⭐ D438 F4 — ONE STRING COMPARE's effect on the state: the lengths (implicit, or EAX and EDX at PCMPESTRI), the rule,
+CF ZF SF OF written and AF PF cleared (DF kept), then the index to ECX (a 32-bit write: RCX's upper half cleared) or the bit
+mask to XMM0. An imm8 outside D438 F3 (A)'s subset halts, naming it. No MXCSR effect: the comparisons are integer. -/
+def pcmpstrStep (k : PcmpKind) (imm : BitVec 8) (a b : BitVec 128) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let (la, lb) := if k == .estri then (pcmpExplicitLen (s.getReg .q .rax) false, pcmpExplicitLen (s.getReg .q .rdx) false)
+    else (pcmpImplicitLen a, pcmpImplicitLen b)
+  match pcmpstrRule imm a b la lb with
+  | none => s.halt (.unimplemented s!"{k.mnemonic} imm8 {imm.toNat}: outside D438 F3 (A)'s demanded subset")
+  | some r =>
+    let s := s.setFlags { s.flags with cf := r.cf, zf := r.zf, sf := r.sf, of := r.of, af := false, pf := false }
+    if k == .istrm then (s.setXmm .x0 (r.res.setWidth 128)).setRip nr
+    else (s.setReg .d .rcx (BitVec.ofNat 64 r.idx)).setRip nr
+
+/-- ⭐ D441 F1 — ONE LANE OF ROUNDSS/SD/PS/PD (SDM Vol. 2B), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in
+the low 32 bits), `mode` is imm8[1:0] or MXCSR.RC (0 nearest-even, 1 down, 2 up, 3 toward zero). Returns the lane and
+the MXCSR flags it raises: IE (bit 0) for an SNaN source, whose QNaN is the result; PE (bit 5) when the result differs
+from the source. ±0, ±∞, a QNaN and any value already integral pass unchanged, raising nothing. Moved VERBATIM from step
+(a)'s draft (D441 §6: 0 of 10,576 against an exact-rational textbook). -/
+def roundLane (dbl : Bool) (mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) % 2 == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  let mag := v % 2 ^ (w - 1)
+  let sgn := if neg then 2 ^ (w - 1) else 0
+  let one := bias * 2 ^ m
+  if e == emax then
+    if f != 0 && f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if mag == 0 || e ≥ bias + m then (BitVec.ofNat 64 v, 0)
+  else if e < bias then
+    let up := match mode with
+      | 0 => e == bias - 1 && f != 0
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + (if up then one else 0)), 0x20)
+  else
+    let k := m - (e - bias)
+    let fr := mag % 2 ^ k
+    if fr == 0 then (BitVec.ofNat 64 v, 0) else
+    let tr := mag - fr
+    let half := 2 ^ (k - 1)
+    let up := match mode with
+      | 0 => fr > half || (fr == half && tr / 2 ^ k % 2 == 1)
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + tr + (if up then 2 ^ k else 0)), 0x20)
+
+/-- D441 — the flags a ROUND* form raises: PE dropped when imm8[3] suppresses it. -/
+def roundFlags (imm : BitVec 8) (fl : BitVec 32) : BitVec 32 := if imm.getLsbD 3 then fl &&& ~~~0x20#32 else fl
+
+/-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
+def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) j =>
+    let r := roundLane dbl mode ((x >>> (w * j)).setWidth 64)
+    (acc.1 ||| (((r.1.setWidth w).setWidth 128) <<< (w * j)), acc.2 ||| r.2)) (0, 0)
+
+/-- ⭐ D441 — MPSADBW on 128 bits (SDM Vol. 2B): `sel` is imm8[2:0] (VEX.256's high lane passes imm8[5:3]); word i (0..7)
+is Σ_{k<4} |a[o + i + k] − b[4·blk + k]| over unsigned bytes, o = 4·sel[2], blk = sel[1:0]. Moved VERBATIM from step (a)'s
+draft (D441 §6). -/
+def mpsadbwLane (sel : Nat) (a b : BitVec 128) : BitVec 128 :=
+  let byte (x : BitVec 128) (i : Nat) : Nat := ((x >>> (8 * i)).setWidth 8).toNat
+  let o := 4 * (sel / 4 % 2)
+  let blk := 4 * (sel % 4)
+  (List.range 8).foldl (fun acc i =>
+    let sad := (List.range 4).foldl (fun t k =>
+      let p := byte a (o + i + k)
+      let q := byte b (blk + k)
+      t + (if p ≥ q then p - q else q - p)) 0
+    acc ||| (BitVec.ofNat 128 sad <<< (16 * i))) 0
+
+/-- ⭐ D441 — PHMINPOSUW (SDM Vol. 2B): bits 15:0 the minimum unsigned word of `x`, bits 18:16 its LOWEST index, the rest 0.
+Moved VERBATIM from step (a)'s draft (D441 §6). -/
+def phminposuwRule (x : BitVec 128) : BitVec 128 :=
+  let wd (i : Nat) : Nat := ((x >>> (16 * i)).setWidth 16).toNat
+  let best := (List.range 8).foldl (fun (b : Nat × Nat) i => if wd i < b.1 then (wd i, i) else b) (wd 0, 0)
+  BitVec.ofNat 128 (best.1 + best.2 * 65536)
+
+/-- ⭐ D441 — VPERMILPD with an imm8 (VEX.128): qword i := `x`'s qword imm8[i]. -/
+def permilpdImm (imm : BitVec 8) (x : BitVec 128) : BitVec 128 :=
+  let q (i : Nat) : BitVec 128 := ((x >>> (64 * (if imm.getLsbD i then 1 else 0))).setWidth 64).setWidth 128
+  q 0 ||| (q 1 <<< 64)
+
+/-- D441 — the low lane of `src` rounded, bits 127:w from `up` (the legacy destination, or VEX's SRC1). -/
+def roundScalar (dbl : Bool) (mode : Nat) (up src : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let r := roundLane dbl mode (src.setWidth 64)
+  let mask : BitVec 128 := ((1 : BitVec 128) <<< w) - 1
+  ((up &&& ~~~mask) ||| ((r.1.setWidth w).setWidth 128), r.2)
+
+/-- ⭐ D438 F2 — THE GATHER RULE (SDM VPGATHERDD/DQ, VGATHERDPD/QPD/DPS), moved from step (a)'s draft (D438 §12) with ONE
+change: `disp` arrives as `VEa.disp`, already sign-extended to 64 bits, so the draft's `disp.signExtend 64` is `disp`
+(D438 §15).  `n` = the vector length over the wider of the data and index widths; for each element `j` from the lowest
+whose MASK element has its SIGN bit set, the data element at `base + sign_extend(index_j) × scale + disp` replaces
+destination element `j`; every other element is kept; the bits at and above `n × data width` are zeroed; the mask is zero
+at completion.  `rd a k` reads `k` bytes at `a`. -/
+def gatherRule (dataQ idxQ l256 : Bool) (dst mask idx : BitVec 256) (rd : BitVec 64 → Nat → BitVec 64)
+    (base : BitVec 64) (scale : Nat) (disp : BitVec 64) : BitVec 256 × BitVec 256 :=
+  let wd := if dataQ then 64 else 32
+  let wi := if idxQ then 64 else 32
+  let n := (if l256 then 256 else 128) / (if dataQ || idxQ then 64 else 32)
+  let keep : BitVec 256 := dst &&& (((1 : BitVec 256) <<< (n * wd)) - 1)
+  let out := (List.range n).foldl (fun (acc : BitVec 256) j =>
+    if mask.getLsbD (wd * j + wd - 1) then
+      let ix : BitVec 64 := ((idx >>> (wi * j)).setWidth wi).signExtend 64
+      let a := base + ix * BitVec.ofNat 64 scale + disp
+      let lane : BitVec 256 := ((1 : BitVec 256) <<< wd) - 1
+      (acc &&& ~~~(lane <<< (wd * j))) ||| (((rd a (wd / 8)).setWidth 256) <<< (wd * j))
+    else acc) keep
+  (out, 0)
+
+/-- ⭐ D438 F2 — ONE GATHER's effect on the state: #UD (`illegalOperands`) unless the destination, the mask and the index
+are three distinct registers; else `gatherRule` over the three whole YMM registers, `readMem` (4 or 8 bytes) for `rd` and
+the base register's value for `base`, and the destination and the mask written whole through `setYmm`.  VEX.128's zeroing
+of 255:128 is the rule's own (its result is zero at and above n × width, and the mask is zero).  No flag, no MXCSR effect,
+no memory written.  A masked-off element's address is never formed, so it cannot be read (set AL's 30 WILD rows, D438 §14). -/
+def gatherStep (l256 idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if dst == mask || dst == a.index || mask == a.index then
+    s.halt (.illegalOperands "a gather's destination, mask and index must be three distinct registers (#UD)")
+  else
+    let ymm (r : XmmReg) : BitVec 256 := ((s.getYmmHi r).setWidth 256 <<< 128) ||| (s.getXmm r).setWidth 256
+    let r := gatherRule dataQ idxQ l256 (ymm dst) (ymm mask) (ymm a.index)
+      (fun ad k => s.readMem (if k == 8 then .q else .d) ad) (s.getReg .q a.base) a.scale.toVal.toNat a.disp
+    ((s.setYmm dst (r.1.setWidth 128) ((r.1 >>> 128).setWidth 128)).setYmm mask (r.2.setWidth 128)
+      ((r.2 >>> 128).setWidth 128)).setRip nr
+
+/-- ⭐ D437 F11 — VPSRAVD / VPSRLVD / VPSLLVD on 128 bits: dword `i` of `a` shifted by the WHOLE dword `i` of `c`
+(`vshiftLane` at 32, whose guard gives 0, or the sign fill for `sra`, above 31). -/
+def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
+  (List.range 4).foldl (fun (acc : BitVec 128) i =>
+    acc ||| (((vshiftLane op 32 ((a >>> (32 * i)).setWidth 32) ((c >>> (32 * i)).setWidth 32).toNat).setWidth 128)
+      <<< (32 * i))) 0
+
+/-- ⭐⭐⭐ D435 F2 (A) — FMA3's PACKED WRITE AND ITS FLAGS (SDM Vol. 1 §14.5.2; Vol. 2 VFMADD… … VFMSUBADD…): lane `i`
+of the result is `SoftFloat.ffma` of `(x, y, z) = o.xyz` of lane `i` of the three operands, with `k.lane i`'s signs,
+ROUNDED ONCE under `rc`; the flags are the OR of the lanes' (LANE-OR, `vparithAll`'s fold).  The order is applied ONCE, here,
+for every lane and every form.  ⚠️ At VEX.256 the high 128 bits are a second call with `i` from 0: each half holds an
+even number of lanes, so a lane's parity (which decides the alternating kinds) is the same either way. -/
+def fmaAll (k : FmaKind) (o : FmaOrd) (dbl : Bool) (rc : Nat) (p1 p2 p3 : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let (x, y, z) := o.xyz ((p1 >>> (w * i)).setWidth 64) ((p2 >>> (w * i)).setWidth 64) ((p3 >>> (w * i)).setWidth 64)
+    let (np, nz) := k.lane i
+    let p := SoftFloat.ffma f rc np nz x y z
+    (acc.1 ||| (((p.1.setWidth w).setWidth 128) <<< (w * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐⭐⭐ D435 F2 (A) — FMA3's SCALAR WRITE AND ITS FLAGS: the low lane of the result is `SoftFloat.ffma` of `o.xyz` of the
+three low lanes, and bits 127:w are operand 1's (the destination's), KEPT (Vol. 2 VFMADD132SD…: "Bits 127:64 of the
+destination are unchanged"). -/
+def fmaLow (k : FmaKind) (o : FmaOrd) (dbl : Bool) (rc : Nat) (p1 p2 p3 : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  let (x, y, z) := o.xyz (p1.setWidth 64) (p2.setWidth 64) (p3.setWidth 64)
+  let (np, nz) := k.lane 0
+  let (r, fl) := SoftFloat.ffma f rc np nz x y z
+  (((p1 >>> w) <<< w) ||| ((r.setWidth w).setWidth 128), fl)
+
 /-- ⭐⭐⭐ SUB-GROUP B7 — SQRTPS's WRITE AND ITS FLAGS (D295): lane `i` of the result is `SoftFloat.fsqrt` of lane `i` of
 `b` (binary32, four lanes), and the flags are the OR of the lanes' (LANE-OR, read on silicon: D294). -/
 def vsqrtpsAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
   (List.range 4).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
     let p := SoftFloat.fsqrt SoftFloat.binary32 rc ((b >>> (32 * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth 32).setWidth 128) <<< (32 * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐ D441 §13 — SQRTPD's WRITE AND ITS FLAGS: `vsqrtpsAll` at binary64, two lanes, each `SoftFloat.fsqrt` (SQRTSD's own
+call), the flags LANE-OR. -/
+def vsqrtpdAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  (List.range 2).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let p := SoftFloat.fsqrt SoftFloat.binary64 rc ((b >>> (64 * i)).setWidth 64)
+    (acc.1 ||| ((p.1.setWidth 128) <<< (64 * i)), acc.2 ||| p.2)) (0, 0)
 
 /-- ⭐⭐⭐ SUB-GROUP B7 — CVTPD2PS's WRITE AND ITS FLAGS (D295): the two binary64 lanes of `b`, each by
 `SoftFloat.f64to32` (CVTSD2SS's own call), become the low two binary32 lanes; bits 127:64 are ZERO. -/
@@ -1075,6 +1537,9 @@ def vcvtpd2psAll (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
 /-- MXCSR.RC, bits 13–14, as the `Nat` `SoftFloat.roundPack` reads (0 nearest · 1 down · 2 up ·
 3 toward zero, SDM Vol. 1 §10.2.3). -/
 def mxcsrRC (m : BitVec 32) : Nat := ((m >>> 13) &&& 3#32).toNat
+
+/-- D441 — the rounding mode of a ROUND* form: MXCSR.RC when imm8[2] is set, else imm8[1:0]. -/
+def roundMode (imm : BitVec 8) (mx : BitVec 32) : Nat := if imm.getLsbD 2 then mxcsrRC mx else imm.toNat % 4
 
 /-- ⭐⭐⭐ SUB-GROUP B3 — CVTSD2SS's WRITE AND ITS FLAGS, ONE PAIR (SDM Vol. 2A): the low binary32
 lane of the destination becomes `SoftFloat.f64to32` of `b`, rounded under `rc`, and **every bit
@@ -1095,12 +1560,22 @@ def vminmaxFlags (sz : Size) (d : BitVec 128) (b : BitVec 64) : BitVec 32 :=
 
 -- ⚠️ AN EQUALITY TEST, NOT A MATCH: a wildcard match over `VBinKind`'s many
 -- constructors cost 197 ku here (D266 §9), the same mechanism as K4's `RC` inductive.
-def VBinKind.isMinMax (k : VBinKind) : Bool := k == .minps || k == .maxps
+def VBinKind.isMinMax (k : VBinKind) : Bool := k == .minps || k == .maxps || k == .minpd || k == .maxpd
 
-/-- MINPS/MAXPS: `vminmaxFlags`' rule ORed over the four binary32 lanes. Every other
-packed kind raises nothing ("Flags Affected: None", and no SIMD exception). -/
+/-- ⭐ D437 F4 — the min/max kinds whose VEX.256 MEMORY twin is taken: VMINPS and VMINPD at m256, the corpus's two memory
+shapes and the only ones set AK2 probes (`mk_resfp_rows.py`'s `x_vmin*256_m`). Not `vexSilMemTaken`, which would also
+take the VEX.128 m128 twin and VMAX's, neither of which any processor has read here (D431's rule for VPACKUSDW).  An
+equality test, `isMinMax`'s reason. -/
+def VBinKind.vexMinM256 (k : VBinKind) : Bool := k == .minps || k == .minpd
+
+/-- MINPS/MAXPS: `vminmaxFlags`' rule ORed over the four binary32 lanes; ⭐ D437 F4: MINPD/MAXPD the same over the two
+binary64 lanes. Every other packed kind raises nothing ("Flags Affected: None", and no SIMD exception). -/
 def vbinFlags (k : VBinKind) (a b : BitVec 128) : BitVec 32 :=
   if k.isMinMax then
+    if k == .minpd || k == .maxpd then
+      (List.range 2).foldl (fun acc i => acc ||| SoftFloat.preFlags SoftFloat.binary64 true
+        ((a >>> (64 * i)).setWidth 64) ((b >>> (64 * i)).setWidth 64)) 0#32
+    else
     (List.range 4).foldl (fun acc i => acc ||| SoftFloat.preFlags SoftFloat.binary32 true
       ((a >>> (32 * i)).setWidth 64) ((b >>> (32 * i)).setWidth 64)) 0#32
   else 0#32
@@ -1122,12 +1597,127 @@ def cvttFlags (dbl wide : Bool) (b : BitVec 64) : BitVec 32 :=
   SoftFloat.truncFlags (if dbl then SoftFloat.binary64 else SoftFloat.binary32)
     (if wide then 64 else 32) b
 
+/-! ### ⭐⭐⭐ D436 — THE COMPARES, THE PACKED CONVERSIONS: no new arithmetic, one new rule (the predicate table). -/
+
+/-- ⭐⭐⭐ D436 F1 (A) — SDM TABLE 3-1 BY ITS STRUCTURE: does predicate `p` (imm8 bits 4:0) hold for the outcome `r`?
+Bits 1:0 choose a base relation (0 {eq} · 1 {lt} · 2 {lt, eq} · 3 {unordered}); bit 2 complements it; bit 3 toggles
+the unordered column.  Checked against LLVM's 32 spellings (0 disagreements) and on silicon at every predicate (D436 §2,
+§9); bit 4 does not enter, it decides signalling only. -/
+def cmpHolds (p : BitVec 5) (r : SoftFloat.FCmp) : Bool :=
+  let base :=
+    if p.getLsbD 1 then (if p.getLsbD 0 then r == .unord else (r == .lt || r == .eq))
+    else (if p.getLsbD 0 then r == .lt else r == .eq)
+  let t := if p.getLsbD 2 then !base else base
+  if p.getLsbD 3 && r == .unord then !t else t
+
+/-- ⭐⭐ D436 F1 (A) — does predicate `p` SIGNAL on a QNaN (raise IE)?  When bits 1:0 are 1 or 2 (LT, LE and their
+complements), and imm8 bit 4 toggles that. -/
+def cmpSignals (p : BitVec 5) : Bool := (p.getLsbD 0 != p.getLsbD 1) != p.getLsbD 4
+
+/-- One lane of a compare: the mask (all ones or zero) and the flags (`preFlags` with the predicate's signalling). -/
+def cmpLane (f : SoftFloat.Fmt) (w : Nat) (p : BitVec 5) (x y : BitVec 64) : BitVec 128 × BitVec 32 :=
+  ((if cmpHolds p (SoftFloat.fcmp f x y) then ((1 : BitVec 128) <<< w) - 1 else 0),
+   SoftFloat.preFlags f (cmpSignals p) x y)
+
+/-- ⭐⭐⭐ D436 F2 (A) — THE PACKED COMPARE'S WRITE AND ITS FLAGS: lane `i` is `cmpLane` of lane `i` of `a` and `b`
+(binary64 lanes when `dbl`, else binary32), the flags the OR of the lanes' (LANE-OR). -/
+def cmpAll (dbl : Bool) (p : BitVec 5) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let q := cmpLane f w p ((a >>> (w * i)).setWidth 64) ((b >>> (w * i)).setWidth 64)
+    (acc.1 ||| (q.1 <<< (w * i)), acc.2 ||| q.2)) (0, 0)
+
+/-- ⭐⭐⭐ D436 F2 (A) — THE SCALAR COMPARE'S WRITE AND ITS FLAGS: the low lane is `cmpLane` of `d`'s low lane and `b`,
+and bits 127:w are `d`'s, KEPT.  The legacy form passes the destination as `d`; the VEX form passes SRC1. -/
+def cmpLow (dbl : Bool) (p : BitVec 5) (d : BitVec 128) (b : BitVec 64) : BitVec 128 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  let q := cmpLane f w p (d.setWidth 64) b
+  (((d >>> w) <<< w) ||| q.1, q.2)
+
+/-- ⭐⭐⭐ D436 F3 (A) — ONE LANE OF A PACKED CONVERSION, each through the function its scalar twin is refereed by:
+`i2f` (CVTSI2S?), `cvtToInt` (CVTS?2SI: IE and the indefinite, PE, no DE), `truncToInt` + `truncFlags` (CVTTS?2SI),
+`f32to64` + `cvtss2sdFlags` (CVTSS2SD: IE on an SNaN, DE on a denormal, exact), `f64to32` (CVTSD2SS). -/
+def CvtKind.lane (k : CvtKind) (rc : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  match k with
+  | .dq2ps => SoftFloat.i2f SoftFloat.binary32 false rc x
+  | .ps2dq => SoftFloat.cvtToInt SoftFloat.binary32 32 rc x
+  | .tps2dq => (SoftFloat.truncToInt SoftFloat.binary32 32 x, SoftFloat.truncFlags SoftFloat.binary32 32 x)
+  | .dq2pd => SoftFloat.i2f SoftFloat.binary64 false rc x
+  | .tpd2dq => (SoftFloat.truncToInt SoftFloat.binary64 32 x, SoftFloat.truncFlags SoftFloat.binary64 32 x)
+  | .ps2pd => (SoftFloat.f32to64 x, cvtss2sdFlags x)
+  | .pd2ps => SoftFloat.f64to32 rc x
+
+/-- ⭐⭐⭐ D436 F3 (A) — THE PACKED CONVERSION OF ONE 128-BIT UNIT: lane `i` of `b` (32-bit lanes, or 64-bit for a
+narrowing kind) by `k.lane` into lane `i` of the result (64-bit lanes for a widening kind, else 32-bit); two lanes when
+the widths differ, so a widening reads bits 63:0 only and a narrowing leaves bits 127:64 ZERO.  LANE-OR flags.
+`.pd2ps` is `vcvtpd2psAll` (`cvtpkAll_pd2ps`). -/
+def cvtpkAll (k : CvtKind) (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  let sw := if k.narrows then 64 else 32
+  let dw := if k.widens then 64 else 32
+  (List.range (if k.widens || k.narrows then 2 else 4)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
+    let p := k.lane rc ((b >>> (sw * i)).setWidth 64)
+    (acc.1 ||| (((p.1.setWidth dw).setWidth 128) <<< (dw * i)), acc.2 ||| p.2)) (0, 0)
+
+/-- ⭐⭐ D436 F3 (A) — VEX.256's GEOMETRY over `cvtpkAll`: the source is `lo` (bits 127:0) and `hi` (255:128) and the
+result is (bits 127:0, bits 255:128, flags).  Same-width: each half alone.  Widening: the 128-bit source's two
+quadwords (`hi` is not read).  Narrowing: both halves into bits 127:0, bits 255:128 zero. -/
+def cvtpk256 (k : CvtKind) (rc : Nat) (lo hi : BitVec 128) : BitVec 128 × BitVec 128 × BitVec 32 :=
+  if k.widens then
+    let a := cvtpkAll k rc lo
+    let b := cvtpkAll k rc (lo >>> 64)
+    (a.1, b.1, a.2 ||| b.2)
+  else if k.narrows then
+    let a := cvtpkAll k rc lo
+    let b := cvtpkAll k rc hi
+    (a.1 ||| (b.1 <<< 64), 0, a.2 ||| b.2)
+  else
+    let a := cvtpkAll k rc lo
+    let b := cvtpkAll k rc hi
+    (a.1, b.1, a.2 ||| b.2)
+
+/-- ⭐ D436 F3 (A): the legacy `.pd2ps` kind IS the landed CVTPD2PS function, so no landed site is re-keyed. -/
+theorem cvtpkAll_pd2ps (rc : Nat) (b : BitVec 128) : cvtpkAll .pd2ps rc b = vcvtpd2psAll rc b := rfl
+
 /-- V7 (D345) — the sign bit of each of the sixteen bytes of `v`, at bits 15:0: the legacy `vmovmsk`
 arm's fold, with its lane width at `VMovMskKind.b`'s 8.  `Tests.AnchorsVexSil` proves the legacy
 `pmovmskb` writes exactly this, so the VEX twins share its arithmetic rather than restate it. -/
 def pmovmskbLane (v : BitVec 128) : Val :=
   (List.range (128 / 8)).foldl
     (fun acc i => acc ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i)) 0
+
+/-- ⭐ D433 F2 (A) — the legacy `vmovmsk` arm's fold at ANY kind: bit i is the sign bit of lane i of `v`, lane width
+`k.laneBits`, `128 / k.laneBits` lanes.  The VEX twins of all three kinds compute through it, and
+`Tests.AnchorsVexSil` proves the legacy arm writes exactly this at every kind, so the two encodings share one rule.
+`pmovmskbLane` is this at `.b` (`movmskLane_b`); the MMX arm keeps it. -/
+def movmskLane (k : VMovMskKind) (v : BitVec 128) : Val :=
+  (List.range (128 / k.laneBits)).foldl
+    (fun acc i => acc ||| (((v >>> (k.laneBits * i + (k.laneBits - 1))) &&& 1).setWidth 64 <<< i)) 0
+
+theorem movmskLane_b (v : BitVec 128) : movmskLane .b v = pmovmskbLane v := rfl
+
+/-- ⭐⭐ D432 (§3, §4 F1 (A), F2 (A′) of §9) — THE MXCSR MOVE, the meaning `ldmxcsr`/`stmxcsr` and their VEX forms share.
+A LOAD takes the m32 at `a` into MXCSR whole, and is #GP(0) when the value sets a bit outside MXCSR_MASK. The #GP halts
+from the UNCHANGED state, as every #GP in this model does. The load raises no SIMD exception itself, even with a flag set
+under a clear mask (SDM Vol. 2B, LDMXCSR). A STORE writes MXCSR's four bytes at `a`. Neither has an alignment rule.
+⭐⭐ THE MASK IS A VENDOR FACT (D432 §9, set AD's first run): Intel reads 0x0000FFFF and AMD 0x0002FFFF, bit 17 being the
+APM's MM, present iff CPUID 8000_0001h ECX[7] (MisAlignSse). So the model claims what both vendors do — #GP on bit 16
+and on bits 31:18 — and CLAIMS NEITHER when bit 17 is the only reserved bit: it refuses (`unimplemented`), because the
+answer is the processor's, and with MM set AMD also stops faulting misaligned SSE accesses, which nothing here models.
+That is the undefined flags' treatment (D334: draw, claim neither) for a case no oracle can draw.
+⛔ x86isa loads all 32 bits with no #GP (`instructions/fp/mxcsr.lisp:54` at c8897a34): a declared divergence at the
+derived states (D432 F5), refereed by set AD's processors. -/
+def mxcsrMove (store : Bool) (s : Cpu) (a nr : BitVec 64) : Cpu :=
+  if store then (s.writeMem .d a (s.mxcsr.setWidth 64)).setRip nr
+  else
+    let v := (s.readMem .d a).setWidth 32
+    if v &&& 0xFFFD0000#32 != 0#32 then
+      s.halt (.byDesign "ldmxcsr of a value with a bit of 31:18 or bit 16 set, reserved on every vendor (#GP(0))")
+    else if v &&& 0x00020000#32 != 0#32 then
+      s.halt (.unimplemented "ldmxcsr of a value whose only reserved bit is 17: #GP(0) on Intel, AMD's MM where \
+CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)")
+    else ({ s with mxcsr := v } : Cpu).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
@@ -1141,14 +1731,21 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- form's 128-bit value and writes it through `setXmmVex128`, which zeroes bits
   -- 255:128 of the destination's YMM register (SDM Vol. 1 §14.1.2).  That setter is
   -- the whole difference from the legacy arm, by construction.
-  | .vexmov _ dst src =>
-      (s.setXmmVex128 dst (s.getXmm src)).setRip nr
+  -- ⭐ D421: a store-only kind has no register form (`VMovKind.storeOnly`), at either length.
+  | .vexmov k dst src =>
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      else (s.setXmmVex128 dst (s.getXmm src)).setRip nr
   | .vexddup dst src =>
       let lo := ((s.getXmm src).setWidth 64).setWidth 128
       (s.setXmmVex128 dst ((lo <<< 64) ||| lo)).setRip nr
+  -- ⭐ D437 F4: the float kinds (VMIN/VMAX) enter `withSimd` with `vbinFlags` of SRC1 and SRC2, as the legacy `vbin`
+  -- does (D432 §12); every other kind raises nothing and is written exactly as before.
   | .vexbin k dst src1 src =>
       if k.vexTaken || k.vexSilTaken then
-        (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
+        if k.isMinMax then
+          s.withSimd (vbinFlags k (s.getXmm src1) (s.getXmm src)) fun s =>
+            (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
+        else (s.setXmmVex128 dst (vbinApply k (s.getXmm src1) (s.getXmm src))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic}: a VEX twin not taken (D339)")
   -- ⭐⭐ V4 (D342) — the VEX.128 memory twin: `vexbin`'s value with the m128 at `ea` as the
   -- second source, and NO alignment check (VEX Exception Type 4; `vbinm` keeps the legacy #GP).
@@ -1164,26 +1761,99 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (aesRound k.last (s.getXmm src1) (s.getXmm src))).setRip nr
   | .vexclmul dst src1 src imm =>
       (s.setXmmVex128 dst (pclmulApply (s.getXmm src1) (s.getXmm src) imm)).setRip nr
+  -- ⭐ D446 — VPCLMULQDQ at VEX.256: the VEX.128 product on each lane, one imm8, both halves written.
+  | .vexclmul256 dst src1 src imm =>
+      (s.setYmm dst (pclmulApply (s.getXmm src1) (s.getXmm src) imm)
+                    (pclmulApply (s.getYmmHi src1) (s.getYmmHi src) imm)).setRip nr
   | .vexshufb dst src1 src =>
       (s.setXmmVex128 dst (vshufbApply (s.getXmm src1) (s.getXmm src))).setRip nr
   | .vexalignr dst src1 src imm =>
       (s.setXmmVex128 dst (valignrApply (s.getXmm src1) (s.getXmm src) imm)).setRip nr
   | .vexshiftdq left dst src cnt =>
       (s.setXmmVex128 dst (vshiftdqApply left (s.getXmm src) cnt.toNat)).setRip nr
+  -- ⭐ D430 — the VEX.256 byte shifts: the VEX.128 function on each lane, one count.
+  | .vexshiftdq256 left dst src cnt =>
+      (s.setYmm dst (vshiftdqApply left (s.getXmm src) cnt.toNat)
+                    (vshiftdqApply left (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⭐⭐ D369 — VZEROUPPER: every upper half to zero, the low halves and everything else kept.
   | .vexzeroupper =>
       ({ s with xmm := { s.xmm with hi := {} } }).setRip nr
+  -- ⭐ D437 F3 — VZEROALL: all 256 bits of every YMM register to zero, everything else kept.
+  | .vzeroall =>
+      ({ s with xmm := {} }).setRip nr
+  -- ⭐⭐ D437 F6 (A) — VHADDPS: `vhaddpsAll` with SRC1 for the legacy destination; VEX.256 per 128-bit half, LANE-OR over both.
+  | .vexhaddps dst src1 src =>
+      let p := vhaddpsAll (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexhaddps256 dst src1 src =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := vhaddpsAll rc (s.getXmm src1) (s.getXmm src)
+      let phi := vhaddpsAll rc (s.getYmmHi src1) (s.getYmmHi src)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D437 F7 — VMOVHLPS / VMOVLHPS: `vmovhlApply`, YMM 255:128 zeroed.
+  | .vexmovhl d dst src1 src2 =>
+      (s.setXmmVex128 dst (vmovhlApply d (s.getXmm src1) (s.getXmm src2))).setRip nr
+  -- ⭐ D437 F9 — VPTEST: PTEST's flags over 128 bits, or over both halves at VEX.256; no register written.
+  | .vexptest dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      (s.setFlags (ptestFlags ((x &&& d) == 0) ((x &&& ~~~d) == 0) s.flags)).setRip nr
+  | .vexptest256 dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      let dh := s.getYmmHi dst
+      let xh := s.getYmmHi src
+      (s.setFlags (ptestFlags ((x &&& d) == 0 && (xh &&& dh) == 0)
+                              ((x &&& ~~~d) == 0 && (xh &&& ~~~dh) == 0) s.flags)).setRip nr
+  -- ⭐ D437 F11 — the variable dword shifts: `vshiftvApply`, VEX.128 zeroing 255:128, VEX.256 per half.
+  | .vexshiftv op dst src1 cnt =>
+      (s.setXmmVex128 dst (vshiftvApply op (s.getXmm src1) (s.getXmm cnt))).setRip nr
+  | .vexshiftv256 op dst src1 cnt =>
+      (s.setYmm dst (vshiftvApply op (s.getXmm src1) (s.getXmm cnt))
+                    (vshiftvApply op (s.getYmmHi src1) (s.getYmmHi cnt))).setRip nr
+  -- ⭐⭐ D438 F2 — THE GATHERS, through `gatherStep`; `fp` chooses only the spelling.
+  | .vgather _ idxQ dataQ dst mask a => gatherStep false idxQ dataQ dst mask a s nr
+  | .vgather256 _ idxQ dataQ dst mask a => gatherStep true idxQ dataQ dst mask a s nr
+  -- ⭐⭐ D441 (b2) — VROUNDSS/SD (SRC1's upper bits, YMM 255:128 zeroed) and VROUNDPS/PD at VEX.256 (each half, flags LANE-OR).
+  | .vexrounds dbl imm dst src1 src =>
+      let p := roundScalar dbl (roundMode imm s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd (roundFlags imm p.2) fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexround256 dbl imm dst src =>
+      let mode := roundMode imm s.mxcsr
+      let lo := roundPacked dbl mode (s.getXmm src)
+      let hi := roundPacked dbl mode (s.getYmmHi src)
+      s.withSimd (roundFlags imm (lo.2 ||| hi.2)) fun s => (s.setYmm dst lo.1 hi.1).setRip nr
+  -- ⭐⭐ D441 (b3) — VMPSADBW (VEX.256's high lane at imm8[5:3]), VPHMINPOSUW, VPERMILPD imm8.
+  | .vexmpsadbw imm dst src1 src =>
+      (s.setXmmVex128 dst (mpsadbwLane (imm.toNat % 8) (s.getXmm src1) (s.getXmm src))).setRip nr
+  | .vexmpsadbw256 imm dst src1 src =>
+      (s.setYmm dst (mpsadbwLane (imm.toNat % 8) (s.getXmm src1) (s.getXmm src))
+                    (mpsadbwLane (imm.toNat / 8 % 8) (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
+  | .vexphminposuw dst src => (s.setXmmVex128 dst (phminposuwRule (s.getXmm src))).setRip nr
+  | .vexpermilpdi imm dst src => (s.setXmmVex128 dst (permilpdImm imm (s.getXmm src))).setRip nr
+  -- ⭐⭐ D449 (b3b) — VRCPPS / VRSQRTPS, T-BOUND: every binary32 lane through the lane function (`Bound.boundPacked`);
+  -- VEX.128 zeroes YMM 255:128, VEX.256 computes both halves. No flag and no MXCSR bit moves.
+  | .vexrcp rsq dst src => (s.setXmmVex128 dst (Bound.boundPacked rsq (s.getXmm src))).setRip nr
+  | .vexrcp256 rsq dst src =>
+      (s.setYmm dst (Bound.boundPacked rsq (s.getXmm src)) (Bound.boundPacked rsq (s.getYmmHi src))).setRip nr
   -- ⭐⭐⭐ V6 (D344) — THE VEX.256 REGISTER TWINS.  Each lane is the VEX.128 twin's 128-bit
   -- function, applied to the low halves (`getXmm`) and to the high halves (`getYmmHi`)
   -- separately, and both are written through `setYmm`.  That the high lane uses the SAME
   -- function as the low one is the lane rule, by construction.
-  | .vexmov256 _ dst src =>
-      (s.setYmm dst (s.getXmm src) (s.getYmmHi src)).setRip nr
+  | .vexmov256 k dst src =>
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no register form")
+      else (s.setYmm dst (s.getXmm src) (s.getYmmHi src)).setRip nr
   | .vexddup256 dst src =>
       let dup := fun (x : BitVec 128) => let lo := (x.setWidth 64).setWidth 128; (lo <<< 64) ||| lo
       (s.setYmm dst (dup (s.getXmm src)) (dup (s.getYmmHi src))).setRip nr
+  -- ⭐ D437 F4: the float kinds' flags are the OR over BOTH halves (`vexparith256`'s rule).
   | .vexbin256 k dst src1 src =>
       if k.vexTaken || k.vexSilTaken then
+        if k.isMinMax then
+          s.withSimd (vbinFlags k (s.getXmm src1) (s.getXmm src) ||| vbinFlags k (s.getYmmHi src1) (s.getYmmHi src))
+            fun s => (s.setYmm dst (vbinApply k (s.getXmm src1) (s.getXmm src))
+                                   (vbinApply k (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
+        else
         (s.setYmm dst (vbinApply k (s.getXmm src1) (s.getXmm src))
                       (vbinApply k (s.getYmmHi src1) (s.getYmmHi src))).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} ymm: a VEX.256 twin not taken (D344)")
@@ -1191,71 +1861,154 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   -- function with `src1` (VEX.vvvv) in the legacy destination's place, written through
   -- `setXmmVex128`; each VEX.256 arm applies that SAME function to the low and the high halves and
   -- writes through `setYmm`.  No arm here has arithmetic of its own (D345 prediction 3).
-  | .vexshufps dst src1 src sel =>
-      (s.setXmmVex128 dst (vshufpApply .ps (s.getXmm src1) (s.getXmm src) sel)).setRip nr
-  | .vexshufps256 dst src1 src sel =>
-      (s.setYmm dst (vshufpApply .ps (s.getXmm src1) (s.getXmm src) sel)
-                    (vshufpApply .ps (s.getYmmHi src1) (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D428: widened by `VShufpKind`; the high lane reads `k.hiSel sel` (VSHUFPD's imm8[3:2]).
+  | .vexshufp k dst src1 src sel =>
+      (s.setXmmVex128 dst (vshufpApply k (s.getXmm src1) (s.getXmm src) sel)).setRip nr
+  | .vexshufp256 k dst src1 src sel =>
+      (s.setYmm dst (vshufpApply k (s.getXmm src1) (s.getXmm src) sel)
+                    (vshufpApply k (s.getYmmHi src1) (s.getYmmHi src) (k.hiSel sel))).setRip nr
+  -- ⭐ D423 — the `0F 70` group at VEX: the legacy function on `src`, VEX.128 zeroing 255:128, VEX.256 per lane with the
+  -- same imm8.
+  | .vexshuf k dst src sel =>
+      (s.setXmmVex128 dst (vshufApply k (s.getXmm src) sel)).setRip nr
+  | .vexshuf256 k dst src sel =>
+      (s.setYmm dst (vshufApply k (s.getXmm src) sel) (vshufApply k (s.getYmmHi src) sel)).setRip nr
+  -- ⭐ D428 — the memory forms: the 16 (32) bytes at `ea`, no alignment check.
+  | .vexshufm k dst ea sel =>
+      (s.setXmmVex128 dst (vshufApply k (s.readMem128 (ea.addr s nr)) sel)).setRip nr
+  | .vexshufm256 k dst ea sel =>
+      let a := ea.addr s nr
+      (s.setYmm dst (vshufApply k (s.readMem128 a) sel) (vshufApply k (s.readMem128 (a + 16)) sel)).setRip nr
+  -- ⭐ D428 — VPALIGNR ymm: each lane's own concatenation, one imm8.
+  | .vexalignr256 dst src1 src imm =>
+      (s.setYmm dst (valignrApply (s.getXmm src1) (s.getXmm src) imm)
+                    (valignrApply (s.getYmmHi src1) (s.getYmmHi src) imm)).setRip nr
+  -- ⭐ D424 — VPERMQ, the first ACROSS-lane arm: both source lanes go into ONE function and both result lanes come out.
+  -- The memory form reads the 32 bytes at `a` as `vexbinm256` does (bytes 15:0 low, 31:16 high), no alignment check.
+  -- ⭐ D437 F10: `fp` (VPERMPD) is the spelling only.
+  | .vexpermq _ dst src sel =>
+      let r := vpermqApply (s.getXmm src) (s.getYmmHi src) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexpermqm dst ea sel =>
+      let a := ea.addr s nr
+      let r := vpermqApply (s.readMem128 a) (s.readMem128 (a + 16)) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D431 — VPERMD / VPERMPS: across lanes, the indices in VEX.vvvv; the memory form reads 32 bytes, no alignment check.
+  | .vexpermd _ dst idx src =>
+      let r := vpermdApply (s.getXmm idx) (s.getYmmHi idx) (s.getXmm src) (s.getYmmHi src)
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexpermdm _ dst idx ea =>
+      let a := ea.addr s nr
+      let r := vpermdApply (s.getXmm idx) (s.getYmmHi idx) (s.readMem128 a) (s.readMem128 (a + 16))
+      (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D424 — VPBLENDD / VPBLENDW: VEX.128 zeroing 255:128; VEX.256 per lane, the high lane at `k.hiSel sel`.
+  | .vexblend k dst src1 src sel =>
+      (s.setXmmVex128 dst (vblendApply k (s.getXmm src1) (s.getXmm src) sel)).setRip nr
+  | .vexblend256 k dst src1 src sel =>
+      (s.setYmm dst (vblendApply k (s.getXmm src1) (s.getXmm src) sel)
+                    (vblendApply k (s.getYmmHi src1) (s.getYmmHi src) (k.hiSel sel))).setRip nr
+  -- ⭐ D426 — VPERM2I128/F128: a lane select from both sources' four lanes; the memory form reads SRC2's 32 bytes as
+  -- `vexbinm256` does (never 16, D426 wrong rule (e)), no alignment check.
+  | .vexperm2 _ dst src1 src sel =>
+      let r := vperm2Apply (s.getXmm src1) (s.getYmmHi src1) (s.getXmm src) (s.getYmmHi src) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  | .vexperm2m _ dst src1 ea sel =>
+      let a := ea.addr s nr
+      let r := vperm2Apply (s.getXmm src1) (s.getYmmHi src1) (s.readMem128 a) (s.readMem128 (a + 16)) sel
+      (s.setYmm dst r.1 r.2).setRip nr
+  -- ⭐ D427 — VPMOVZX/VPMOVSX: one 256-bit function of the source's low elements; VEX.128 keeps its low lane (bits
+  -- 255:128 zeroed), VEX.256 both lanes. A memory form reads (elements × f) bits: 128·f/t at VEX.128, 256·f/t at VEX.256.
+  | .vexpmovx sx k dst src =>
+      (s.setXmmVex128 dst ((vpmovxApply sx k (s.getXmm src)).setWidth 128)).setRip nr
+  | .vexpmovx256 sx k dst src =>
+      let r := vpmovxApply sx k (s.getXmm src)
+      (s.setYmm dst (r.setWidth 128) ((r >>> 128).setWidth 128)).setRip nr
+  | .vexpmovxm sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (128 * k.fromBits / k.toBits))
+      (s.setXmmVex128 dst (r.setWidth 128)).setRip nr
+  | .vexpmovxm256 sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (256 * k.fromBits / k.toBits))
+      (s.setYmm dst (r.setWidth 128) ((r >>> 128).setWidth 128)).setRip nr
+  -- ⭐ D429 — the variable blends: the mask register's element top bits select; per lane at VEX.256.
+  | .vexblendv k dst src1 src msk =>
+      (s.setXmmVex128 dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))).setRip nr
+  | .vexblendv256 k dst src1 src msk =>
+      (s.setYmm dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))
+                    (vblendvApply k (s.getYmmHi src1) (s.getYmmHi src) (s.getYmmHi msk))).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
-  | .vexsrax w dst src1 cnt =>
-      if !(vshiftEncodable .sra w) then
+  | .vexshiftx op w dst src1 cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.getXmm cnt).setWidth 64).toNat
-        (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src1) c)).setRip nr
-  | .vexsrax256 w dst src1 cnt =>
-      if !(vshiftEncodable .sra w) then
+        (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src1) c)).setRip nr
+  | .vexshiftx256 op w dst src1 cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.getXmm cnt).setWidth 64).toNat
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src1) c)
-                      (vshiftApply .sra w (s.getYmmHi src1) c)).setRip nr
-  | .vexsrai w dst src cnt =>
-      if !(vshiftEncodable .sra w) then
+        (s.setYmm dst (vshiftApply op w (s.getXmm src1) c)
+                      (vshiftApply op w (s.getYmmHi src1) c)).setRip nr
+  | .vexshifti op w dst src cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
-      else (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src) cnt.toNat)).setRip nr
-  | .vexsrai256 w dst src cnt =>
-      if !(vshiftEncodable .sra w) then
+      else (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src) cnt.toNat)).setRip nr
+  | .vexshifti256 op w dst src cnt =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src) cnt.toNat)
-                      (vshiftApply .sra w (s.getYmmHi src) cnt.toNat)).setRip nr
+        (s.setYmm dst (vshiftApply op w (s.getXmm src) cnt.toNat)
+                      (vshiftApply op w (s.getYmmHi src) cnt.toNat)).setRip nr
   -- ⚠️ THE FLAGS ARE THE OR OVER BOTH LANES at VEX.256: `withSimd` sees `plo.2 ||| phi.2`, so a flag
   -- raised in the high lane alone is raised (D345 wrong rule (b) drops it).
-  | .vexparith op dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps: a VEX twin not taken (D345)") else
-      let p := vparithAll op false (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+  -- ⭐ D437 F5: `div` is TAKEN at the register forms (VDIVPS / VDIVPD, set AK2 on silicon): `vparithAll .div`, the
+  -- landed legacy lanes. The memory forms keep their refusal below (no corpus shape, no row).
+  | .vexparith op dbl dst src1 src =>
+      let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
-  | .vexparith256 op dst src1 src =>
-      if op == .div then s.halt (.unimplemented "vdivps ymm: a VEX.256 twin not taken (D345)") else
+  | .vexparith256 op dbl dst src1 src =>
       let rc := mxcsrRC s.mxcsr
-      let plo := vparithAll op false rc (s.getXmm src1) (s.getXmm src)
-      let phi := vparithAll op false rc (s.getYmmHi src1) (s.getYmmHi src)
+      let plo := vparithAll op dbl rc (s.getXmm src1) (s.getXmm src)
+      let phi := vparithAll op dbl rc (s.getYmmHi src1) (s.getYmmHi src)
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
-  -- The legacy `vmovmsk .b` fold, per lane; the high lane's sixteen bits land at 31:16.  `.d`, as the
-  -- legacy arm: the 32-bit write zero-extends to 64 (SDM Vol. 1 §3.4.1.1).
-  | .vexmovmskb dst src =>
-      (s.setReg .d dst (pmovmskbLane (s.getXmm src))).setRip nr
-  | .vexmovmskb256 dst src =>
-      (s.setReg .d dst (pmovmskbLane (s.getXmm src) ||| (pmovmskbLane (s.getYmmHi src) <<< 16))).setRip nr
+  -- The legacy `vmovmsk k` fold, per lane (`movmskLane`); at VEX.256 the high lane's bits land at `128 / laneBits`
+  -- (31:16 for `.b`, 7:4 for `.ps`, 3:2 for `.pd`; D433 F2 (A)).  `.d`, as the legacy arm: the 32-bit write
+  -- zero-extends to 64 (SDM Vol. 1 §3.4.1.1).  VEX.128 reads the low 128 bits only.
+  | .vexmovmskb k dst src =>
+      (s.setReg .d dst (movmskLane k (s.getXmm src))).setRip nr
+  | .vexmovmskb256 k dst src =>
+      (s.setReg .d dst (movmskLane k (s.getXmm src) ||| (movmskLane k (s.getYmmHi src) <<< (128 / k.laneBits)))).setRip nr
   -- ⭐⭐ V8c (D350) — the VEX.256 memory twin and VPBROADCASTD, silicon-refereed.  The memory twin is `vexbin256`'s
   -- per-lane rule with `readMem128` at `a` (the low lane) and at `a + 16` (the high lane); no alignment check.
+  -- ⭐ D437 F4: VMINPS / VMINPD at m256 (`vexMinM256`), the flags the OR over both halves, as `vexbin256`.
   | .vexbinm256 k dst src1 ea =>
       if k.vexMemTaken || k.vexSilMemTaken then
         let a := ea.addr s nr
         (s.setYmm dst (vbinApply k (s.getXmm src1) (s.readMem128 a))
                       (vbinApply k (s.getYmmHi src1) (s.readMem128 (a + 16)))).setRip nr
+      else if k.vexMinM256 then
+        let a := ea.addr s nr
+        let lo := s.readMem128 a
+        let hi := s.readMem128 (a + 16)
+        s.withSimd (vbinFlags k (s.getXmm src1) lo ||| vbinFlags k (s.getYmmHi src1) hi) fun s =>
+          (s.setYmm dst (vbinApply k (s.getXmm src1) lo) (vbinApply k (s.getYmmHi src1) hi)).setRip nr
       else s.halt (.unimplemented s!"v{k.mnemonic} m256: a VEX.256 memory twin not taken (D350)")
-  | .vexbcastd dst src =>
-      (s.setXmmVex128 dst (bcast32x4 ((s.getXmm src).setWidth 32))).setRip nr
-  | .vexbcastd256 dst src =>
-      let b := bcast32x4 ((s.getXmm src).setWidth 32)
+  -- ⭐ D425: the element width is `sz` (V8c's VPBROADCASTD is `.d`); a memory source reads `sz.bytes` bytes.
+  -- D430: `fp` (VBROADCASTSS/SD) is the spelling only; the bit function is the integer broadcast's.
+  | .vexbcast _ sz dst src =>
+      (s.setXmmVex128 dst (bcast sz ((s.getXmm src).setWidth 64))).setRip nr
+  | .vexbcast256 _ sz dst src =>
+      let b := bcast sz ((s.getXmm src).setWidth 64)
       (s.setYmm dst b b).setRip nr
-  | .vexbcastdm dst ea =>
-      (s.setXmmVex128 dst (bcast32x4 ((s.readMem .d (ea.addr s nr)).setWidth 32))).setRip nr
-  | .vexbcastdm256 dst ea =>
-      let b := bcast32x4 ((s.readMem .d (ea.addr s nr)).setWidth 32)
+  | .vexbcastm _ sz dst ea =>
+      (s.setXmmVex128 dst (bcast sz (s.readMem sz (ea.addr s nr)))).setRip nr
+  | .vexbcastm256 _ sz dst ea =>
+      let b := bcast sz (s.readMem sz (ea.addr s nr))
+      (s.setYmm dst b b).setRip nr
+  -- ⭐ D425 — VBROADCASTI128/F128: the 16 bytes at `ea` into BOTH lanes (never 32 bytes, D425 wrong rule (e)).
+  | .vexbcast128m _ dst ea =>
+      let b := s.readMem128 (ea.addr s nr)
       (s.setYmm dst b b).setRip nr
   -- ⭐⭐⭐ V9b (D354) — THE MOVE MEMORY FORMS.  The value rule is the register twin's with memory on
   -- one side; the alignment rule is `vload`'s at the access's own width (`alignedVex`), checked on the
@@ -1269,6 +2022,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let dup := fun (q : BitVec 64) => let lo := q.setWidth 128; (lo <<< 64) ||| lo
       (s.setYmm dst (dup (s.readMem .q a)) (dup (s.readMem .q (a + 16)))).setRip nr
   | .vexload k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !alignedVex false a then
         s.halt (.byDesign "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))")
@@ -1277,8 +2031,11 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let a := ea.addr s nr
       if k.aligned && !alignedVex false a then
         s.halt (.byDesign "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))")
+      -- ⭐ D428: a load-only kind has no store form (`VMovKind.loadOnly`; every such kind is unaligned).
+      else if k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no store form")
       else (s.writeMem128 a (s.getXmm src)).setRip nr
   | .vexload256 k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !alignedVex true a then
         s.halt (.byDesign "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))")
@@ -1287,6 +2044,7 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       let a := ea.addr s nr
       if k.aligned && !alignedVex true a then
         s.halt (.byDesign "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))")
+      else if k.loadOnly then s.halt (.illegalOperands s!"v{k.mnemonic} has no store form")
       else ((s.writeMem128 a (s.getXmm src)).writeMem128 (a + 16) (s.getYmmHi src)).setRip nr
   -- ⭐⭐ V10 (D361) — the VEX memory twins of the silicon rows: each arm is its register twin's with ModRM.rm read from
   -- memory (`readMem128` at `a`, and at `a + 16` for a VEX.256 high lane), no alignment check.  No arithmetic of its own.
@@ -1294,31 +2052,143 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
       (s.setXmmVex128 dst (vshufbApply (s.getXmm src1) (s.readMem128 (ea.addr s nr)))).setRip nr
   | .vexalignrm dst src1 ea imm =>
       (s.setXmmVex128 dst (valignrApply (s.getXmm src1) (s.readMem128 (ea.addr s nr)) imm)).setRip nr
-  | .vexparithm op dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps m128: a VEX memory twin not taken (D361)") else
-      let p := vparithAll op false (mxcsrRC s.mxcsr) (s.getXmm src1) (s.readMem128 (ea.addr s nr))
+  | .vexparithm op dbl dst src1 ea =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd m128: a VEX memory twin not taken (D361, D434)") else
+      let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.readMem128 (ea.addr s nr))
       s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
-  | .vexparithm256 op dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps m256: a VEX.256 memory twin not taken (D361)") else
+  | .vexparithm256 op dbl dst src1 ea =>
+      if op == .div then s.halt (.unimplemented "vdivps/vdivpd m256: a VEX.256 memory twin not taken (D361, D434)") else
       let a := ea.addr s nr
       let rc := mxcsrRC s.mxcsr
-      let plo := vparithAll op false rc (s.getXmm src1) (s.readMem128 a)
-      let phi := vparithAll op false rc (s.getYmmHi src1) (s.readMem128 (a + 16))
+      let plo := vparithAll op dbl rc (s.getXmm src1) (s.readMem128 a)
+      let phi := vparithAll op dbl rc (s.getYmmHi src1) (s.readMem128 (a + 16))
       s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D434 F2 (A): VADDSUBPS / VADDSUBPD, `vexparith`'s writes of `vaddsubAll` (VEX.128 zeroes YMM 255:128; VEX.256 is the
+  -- same rule per 128-bit lane, the flags the OR over both, as `vexparith256`'s).
+  | .vexaddsub dbl dst src1 src =>
+      let p := vaddsubAll dbl (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexaddsub256 dbl dst src1 src =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := vaddsubAll dbl rc (s.getXmm src1) (s.getXmm src)
+      let phi := vaddsubAll dbl rc (s.getYmmHi src1) (s.getYmmHi src)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- ⭐ D434 F3 (A): VCOMISS / VCOMISD / VUCOMISS / VUCOMISD, the legacy `vcomis` / `vcomism` bodies VERBATIM (no vector
+  -- register is written, so VEX.LIG changes nothing); `Tests.AnchorsVexFp` proves each arm equals its legacy twin's step.
+  | .vexcomis ordered sz dst src =>
+      let f  := if sz == .q then SoftFloat.binary64 else SoftFloat.binary32
+      let a  := (s.getXmm dst).setWidth 64
+      let b  := (s.getXmm src).setWidth 64
+      s.withSimd (SoftFloat.preFlags f ordered a b) fun s =>
+        (s.setFlags (Flags.fcmpFlags (SoftFloat.fcmp f a b) s.flags)).setRip nr
+  | .vexcomism ordered sz dst ea =>
+      let f  := if sz == .q then SoftFloat.binary64 else SoftFloat.binary32
+      let a  := (s.getXmm dst).setWidth 64
+      let b  := s.readMem sz (ea.addr s nr)
+      s.withSimd (SoftFloat.preFlags f ordered a b) fun s =>
+        (s.setFlags (Flags.fcmpFlags (SoftFloat.fcmp f a b) s.flags)).setRip nr
+  -- ⭐ D435 F2 (A): FMA3.  `dst` is operand 1, READ before it is written; `src2` VEX.vvvv; `src3` or the address ModRM.rm.
+  -- VEX.128 zeroes YMM 255:128 (`setXmmVex128`); VEX.256 is `fmaAll` per 128-bit half, the flags the OR over both.
+  | .vexfma k o dbl dst src2 src3 =>
+      let p := fmaAll k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfma256 k o dbl dst src2 src3 =>
+      let rc := mxcsrRC s.mxcsr
+      let plo := fmaAll k o dbl rc (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      let phi := fmaAll k o dbl rc (s.getYmmHi dst) (s.getYmmHi src2) (s.getYmmHi src3)
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  | .vexfmam k o dbl dst src2 ea =>
+      let p := fmaAll k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.readMem128 (ea.addr s nr))
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfmam256 k o dbl dst src2 ea =>
+      let a := ea.addr s nr
+      let rc := mxcsrRC s.mxcsr
+      let plo := fmaAll k o dbl rc (s.getXmm dst) (s.getXmm src2) (s.readMem128 a)
+      let phi := fmaAll k o dbl rc (s.getYmmHi dst) (s.getYmmHi src2) (s.readMem128 (a + 16))
+      s.withSimd (plo.2 ||| phi.2) fun s => (s.setYmm dst plo.1 phi.1).setRip nr
+  -- The scalar forms: the low lane, `dst`'s bits 127:w kept, YMM 255:128 zeroed; the memory form reads m32 / m64.
+  | .vexfmas k o dbl dst src2 src3 =>
+      if k.alt then s.halt (.illegalOperands "vfmaddsub/vfmsubadd have no scalar form (D435 F2)") else
+      let p := fmaLow k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) (s.getXmm src3)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexfmasm k o dbl dst src2 ea =>
+      if k.alt then s.halt (.illegalOperands "vfmaddsub/vfmsubadd have no scalar form (D435 F2)") else
+      let m := (s.readMem (if dbl then .q else .d) (ea.addr s nr)).setWidth 128
+      let p := fmaLow k o dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src2) m
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  -- ⭐ D436 F2 (A): the VEX compares.  SRC1 is VEX.vvvv; VEX.128 zeroes YMM 255:128; VEX.256 is `cmpAll` per half; no
+  -- memory form states an alignment.  The scalar form takes bits 127:w from SRC1, not from the destination.
+  | .vexcmp dbl p dst src1 src2 =>
+      let r := cmpAll dbl p (s.getXmm src1) (s.getXmm src2)
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  | .vexcmp256 dbl p dst src1 src2 =>
+      let lo := cmpAll dbl p (s.getXmm src1) (s.getXmm src2)
+      let hi := cmpAll dbl p (s.getYmmHi src1) (s.getYmmHi src2)
+      s.withSimd (lo.2 ||| hi.2) fun s => (s.setYmm dst lo.1 hi.1).setRip nr
+  | .vexcmpm dbl p dst src1 ea =>
+      let r := cmpAll dbl p (s.getXmm src1) (s.readMem128 (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  | .vexcmpm256 dbl p dst src1 ea =>
+      let a := ea.addr s nr
+      let lo := cmpAll dbl p (s.getXmm src1) (s.readMem128 a)
+      let hi := cmpAll dbl p (s.getYmmHi src1) (s.readMem128 (a + 16))
+      s.withSimd (lo.2 ||| hi.2) fun s => (s.setYmm dst lo.1 hi.1).setRip nr
+  | .vexcmps dbl p dst src1 src2 =>
+      let r := cmpLow dbl p (s.getXmm src1) ((s.getXmm src2).setWidth 64)
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  | .vexcmpsm dbl p dst src1 ea =>
+      let r := cmpLow dbl p (s.getXmm src1) (s.readMem (if dbl then .q else .d) (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  -- ⭐ D436 F3 (A): the VEX packed conversions, `cvtpkAll` at VEX.128 and `cvtpk256`'s geometry at VEX.256.  A widening
+  -- VEX.128 memory form reads an m64, a widening VEX.256 one an m128; every other reads the whole vector.
+  | .vexcvtpk k dst src =>
+      let r := cvtpkAll k (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  | .vexcvtpk256 k dst src =>
+      let r := cvtpk256 k (mxcsrRC s.mxcsr) (s.getXmm src) (s.getYmmHi src)
+      s.withSimd r.2.2 fun s => (s.setYmm dst r.1 r.2.1).setRip nr
+  | .vexcvtpkm k dst ea =>
+      let a := ea.addr s nr
+      let b := if k.widens then (s.readMem .q a).setWidth 128 else s.readMem128 a
+      let r := cvtpkAll k (mxcsrRC s.mxcsr) b
+      s.withSimd r.2 fun s => (s.setXmmVex128 dst r.1).setRip nr
+  | .vexcvtpkm256 k dst ea =>
+      let a := ea.addr s nr
+      let r := cvtpk256 k (mxcsrRC s.mxcsr) (s.readMem128 a) (if k.widens then 0 else s.readMem128 (a + 16))
+      s.withSimd r.2.2 fun s => (s.setYmm dst r.1 r.2.1).setRip nr
+  -- ⭐ D436 F4 (A): the VEX scalar conversions, each through its legacy lane function with SRC1 in the destination's
+  -- place (bits 127:w from SRC1) and YMM 255:128 zeroed; VCVTT?2SI is the legacy form exactly.
+  | .vexcvtsi2 dbl wide dst src1 src =>
+      let p := cvtsi2Low dbl wide (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getReg (if wide then .q else .d) src)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexcvtsd2ss dst src1 src =>
+      let p := vcvtsd2ssLow (mxcsrRC s.mxcsr) (s.getXmm src1) ((s.getXmm src).setWidth 64)
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexcvtsd2ssm dst src1 ea =>
+      let p := vcvtsd2ssLow (mxcsrRC s.mxcsr) (s.getXmm src1) (s.readMem .q (ea.addr s nr))
+      s.withSimd p.2 fun s => (s.setXmmVex128 dst p.1).setRip nr
+  | .vexcvtss2sd dst src1 src =>
+      let b := (s.getXmm src).setWidth 64
+      let v := vcvt2sdLow (s.getXmm src1) b
+      s.withSimd (cvtss2sdFlags b) fun s => (s.setXmmVex128 dst v).setRip nr
+  | .vexcvtt2si dbl wide dst src =>
+      let b := (s.getXmm src).setWidth 64
+      s.withSimd (cvttFlags dbl wide b) fun s =>
+        (s.setReg (if wide then .q else .d) dst (cvttLane dbl wide b)).setRip nr
   -- ⚠️ THE COUNT IS THE LOW 64 BITS OF THE m128 AT `a`, at BOTH lengths (D361 wrong rule (c) reads all 128).
-  | .vexsraxm w dst src1 ea =>
-      if !(vshiftEncodable .sra w) then
+  | .vexshiftxm op w dst src1 ea =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
-        (s.setXmmVex128 dst (vshiftApply .sra w (s.getXmm src1) c)).setRip nr
-  | .vexsraxm256 w dst src1 ea =>
-      if !(vshiftEncodable .sra w) then
+        (s.setXmmVex128 dst (vshiftApply op w (s.getXmm src1) c)).setRip nr
+  | .vexshiftxm256 op w dst src1 ea =>
+      if !(vshiftEncodable op w) then
         s.halt (.illegalOperands "there is no packed byte shift, and no psraq outside AVX-512")
       else
         let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
-        (s.setYmm dst (vshiftApply .sra w (s.getXmm src1) c)
-                      (vshiftApply .sra w (s.getYmmHi src1) c)).setRip nr
+        (s.setYmm dst (vshiftApply op w (s.getXmm src1) c)
+                      (vshiftApply op w (s.getYmmHi src1) c)).setRip nr
   -- ⭐ D371 — VEX `vmovd`/`vmovq`: `vmovg`'s, `vmovgld`'s and `vmovgst`'s formulas with an XMM destination written
   -- through `setXmmVex128` (YMM bits 255:128 ZEROED). The GPR write and the store are the legacy ones exactly.
   | .vexmovg toXmm sz x r =>
@@ -1332,6 +2202,20 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexmovgst sz ea src =>
       let a := ea.addr s nr
       (s.writeMem sz a ((s.getXmm src).setWidth 64)).setRip nr
+  -- ⭐ D415 — VPINSR*: the legacy insert with `src1` in the destination's place, written through `setXmmVex128`;
+  -- VPEXTR*: the legacy extract exactly.
+  | .vexinsr sz dst src1 src imm =>
+      if src.isImm then s.halt (.illegalOperands "vpinsr* with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "vpinsr*'s source is r32/r64 or memory, never a high-byte register")
+      | _ => (s.setXmmVex128 dst (vinsrApply sz (s.getXmm src1) (s.readOperand sz nr src) imm)).setRip nr
+  -- D437 F8: `ps` (VEXTRACTPS) is the spelling only.
+  | .vexextr _ sz dst src imm =>
+      if dst.isImm then s.halt (.illegalOperands "vpextr* with an immediate destination")
+      else match dst with
+      | .reg _ true => s.halt (.illegalOperands "vpextr*'s destination is r32/r64 or memory, never a high-byte register")
+      | .reg r false => (s.setReg (match sz with | .q => .q | _ => .d) r (vextrApply sz (s.getXmm src) imm)).setRip nr
+      | _ => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
   -- ⭐⭐ D394 (wave G) — the VEX scalar floating-point forms. Each arm is its legacy twin's (`varith`, `varithm`, `vmovs`,
   -- `vmovsld`, `vmovsst`) with `src1` in the legacy destination's place and `setXmmVex128` in place of `setXmm`, so bits
   -- 127:sz come FROM `src1` and YMM bits 255:128 are ZEROED. No arm here has arithmetic of its own: the rounding and the
@@ -1387,6 +2271,8 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexabsm256 w dst ea =>
       let a := ea.addr s nr
       (s.setYmm dst (vabsApply w (s.readMem128 a)) (vabsApply w (s.readMem128 (a + 16)))).setRip nr
+  -- ⭐ D432 — VLDMXCSR / VSTMXCSR: the legacy forms' meaning (`mxcsrMove`); a VEX encoding changes nothing here.
+  | .vmxcsr st ea => mxcsrMove st s (ea.addr s nr) nr
 
 /-- The small-step transition.  A stopped model does not move. -/
 def step (i : Instr) (s : Cpu) : Cpu :=
@@ -1422,8 +2308,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- to (SDM Vol. 2B, MOVDQA: the alignment requirement is stated of a MEMORY
   -- operand).  This is a claim about the architecture, so it is a theorem —
   -- `vmov_aligned_irrelevant` — and not this comment.
-  | .vmov _ dst src =>
-      (s.setXmm dst (s.getXmm src)).setRip nr
+  -- ⭐ D421: a store-only kind (`movntdq`, `movntps`) has no register form, so it halts (`VMovKind.storeOnly`).
+  | .vmov k dst src =>
+      if k.storeOnly || k.loadOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no register form")
+      else (s.setXmm dst (s.getXmm src)).setRip nr
 
   -- PADD* / PSUB* / PXOR / PAND / POR (SDM Vol. 2B).  DEST := DEST op SRC, and
   -- "Flags Affected: None" — the flags are not read and not written.
@@ -1431,8 +2319,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .vbin k dst src =>
       if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
       else
-      s.withSimd (vbinFlags k (s.getXmm dst) (s.getXmm src)) fun s =>
-        (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
+      let go := fun (s : Cpu) => (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
+      -- ⭐ D432 §12: ONLY THE FLOAT KINDS (min/max) ENTER `withSimd`, whose DAZ/FTZ refusal (F3 (B)) is for an arm that
+      -- computes a float. An integer kind raises nothing (`vbinFlags` = 0) and MXCSR's flush bits cannot touch it.
+      if k.isMinMax then s.withSimd (vbinFlags k (s.getXmm dst) (s.getXmm src)) go else go s
 
   -- ⭐⭐⭐ MOVDQA / MOVDQU AT MEMORY — the forms where `aligned` finally bites.
   --
@@ -1449,6 +2339,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- differ, and it is the address the machine actually accesses that hardware
   -- checks.
   | .vload k dst ea =>
+      if k.storeOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no load form") else
       let a := ea.addr s nr
       if k.aligned && !aligned16 a then
         s.halt (.byDesign "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))")
@@ -1466,6 +2357,13 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       if !aligned16 a then
         s.halt (.byDesign "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else (s.setXmm dst (vabsApply w (s.readMem128 a))).setRip nr
+  -- ⭐ D427 — PMOVZX/PMOVSX: a LEGACY write through `setXmm`; the memory form reads 128·f/t bits, NO alignment check.
+  | .pmovx sx k dst src => (s.setXmm dst ((vpmovxApply sx k (s.getXmm src)).setWidth 128)).setRip nr
+  -- ⭐ D430 — PBLENDW: a LEGACY write through `setXmm`; DEST is also SRC1.
+  | .pblendw dst src sel => (s.setXmm dst (vblendApply .w (s.getXmm dst) (s.getXmm src) sel)).setRip nr
+  | .pmovxm sx k dst ea =>
+      let r := vpmovxApply sx k (pmovxRead s (ea.addr s nr) (128 * k.fromBits / k.toBits))
+      (s.setXmm dst (r.setWidth 128)).setRip nr
 
   -- ⭐⭐ MOVHPS (SDM Vol. 2B) — the HIGH quadword moves and the LOW one is UNTOUCHED.
   --
@@ -1702,6 +2600,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .vparith op dbl dst src =>
       let p := vparithAll op dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D434 F2 (A): ADDSUBPS / ADDSUBPD, the legacy register form: `vparith`'s write (YMM 255:128 kept) of `vaddsubAll`.
+  | .vaddsub dbl dst src =>
+      let p := vaddsubAll dbl (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
   | .vparithm op dbl dst ea =>
       let a := ea.addr s nr
       if !aligned16 a then
@@ -1724,6 +2626,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       else
         let p := vsqrtpsAll (mxcsrRC s.mxcsr) (s.readMem128 a)
         s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D441 §13 — SQRTPD, register form: the whole destination written, as `vsqrtps`.
+  | .vsqrtpd dst src =>
+      let p := vsqrtpdAll (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
   | .vcvtpd2ps dst src =>
       let p := vcvtpd2psAll (mxcsrRC s.mxcsr) (s.getXmm src)
       s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
@@ -1734,6 +2640,39 @@ def step (i : Instr) (s : Cpu) : Cpu :=
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else
         let p := vcvtpd2psAll (mxcsrRC s.mxcsr) (s.readMem128 a)
+        s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐⭐⭐ D436 F2 (A): CMPPS/CMPPD/CMPSS/CMPSD at predicates 0-7 (`p` zero-extended to the VEX field).  The packed form
+  -- writes 127:0 and its m128 is ALIGNED; the scalar form keeps 127:w and reads m32/m64 unaligned; YMM 255:128 kept.
+  | .vcmp sc dbl p dst src =>
+      let r := if sc then cmpLow dbl (p.setWidth 5) (s.getXmm dst) ((s.getXmm src).setWidth 64)
+               else cmpAll dbl (p.setWidth 5) (s.getXmm dst) (s.getXmm src)
+      s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  | .vcmpm sc dbl p dst ea =>
+      let a := ea.addr s nr
+      if sc then
+        let r := cmpLow dbl (p.setWidth 5) (s.getXmm dst) (s.readMem (if dbl then .q else .d) a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+      else if !aligned16 a then
+        s.halt (.byDesign
+          "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
+      else
+        let r := cmpAll dbl (p.setWidth 5) (s.getXmm dst) (s.readMem128 a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  -- ⭐⭐⭐ D436 F3 (A): the legacy packed conversions, YMM 255:128 kept.  A widening kind reads an m64 with no alignment
+  -- rule; every other kind an ALIGNED m128, as `vcvtpd2psm`.
+  | .vcvtpk k dst src =>
+      let p := cvtpkAll k (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  | .vcvtpkm k dst ea =>
+      let a := ea.addr s nr
+      if k.widens then
+        let p := cvtpkAll k (mxcsrRC s.mxcsr) ((s.readMem .q a).setWidth 128)
+        s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+      else if !aligned16 a then
+        s.halt (.byDesign
+          "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
+      else
+        let p := cvtpkAll k (mxcsrRC s.mxcsr) (s.readMem128 a)
         s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
 
   -- ⭐⭐⭐ CVTSD2SS (SDM Vol. 2A) — SUB-GROUP B3, the first CONVERSION that rounds under
@@ -1840,6 +2779,41 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .mmovqst ea src =>
       let a := ea.addr s nr
       ((s.writeMem .q a (s.getMm src)).mmxTouch).setRip nr
+  -- ⭐⭐ D436 F5 (A): MOVDQ2Q writes the MMX register through `setMm` (the transition); MOVQ2DQ only READS one, so the
+  -- transition is `mmxTouch` (read on silicon, D436 §12), and the XMM write is the legacy one (YMM 255:128 kept).
+  | .mmovx toMm m x =>
+      if toMm then (s.setMm m ((s.getXmm x).setWidth 64)).setRip nr
+      else ((s.setXmm x ((s.getMm m).setWidth 128)).mmxTouch).setRip nr
+  -- ⭐ D437 F2 (A): the fences and PAUSE change nothing a single-threaded model holds; RIP advances.
+  | .hintop _ => s.setRip nr
+  -- ⭐⭐ D437 F6 (A): HADDPS, `vhaddpsAll` of the destination and the source, under MXCSR.RC and through `withSimd`; the
+  -- legacy write keeps YMM 255:128.
+  | .vhaddps dst src =>
+      let p := vhaddpsAll (mxcsrRC s.mxcsr) (s.getXmm dst) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐ D437 F9: PTEST writes the flags and nothing else.
+  | .ptest dst src =>
+      let d := s.getXmm dst
+      let x := s.getXmm src
+      (s.setFlags (ptestFlags ((x &&& d) == 0) ((x &&& ~~~d) == 0) s.flags)).setRip nr
+  -- ⭐⭐ D438 F4: the string compares, through `pcmpstrStep`; the m128 carries NO alignment rule (D438 §10).
+  | .pcmpstr k imm a b => pcmpstrStep k imm (s.getXmm a) (s.getXmm b) s nr
+  | .pcmpstrm k imm a ea => pcmpstrStep k imm (s.getXmm a) (s.readMem128 (ea.addr s nr)) s nr
+  -- ⭐⭐ D441 (b2): ROUND* (legacy), through `roundLane`; `setXmm` keeps YMM 255:128.
+  | .vround dbl packed imm dst src =>
+      let mode := roundMode imm s.mxcsr
+      let p := if packed then roundPacked dbl mode (s.getXmm src) else roundScalar dbl mode (s.getXmm dst) (s.getXmm src)
+      s.withSimd (roundFlags imm p.2) fun s => (s.setXmm dst p.1).setRip nr
+  -- ⭐⭐ D441 (b3) — MPSADBW, PHMINPOSUW, the legacy blends (XMM0 the mask), XLATB; `setXmm` keeps YMM 255:128.
+  | .mpsadbw imm dst src => (s.setXmm dst (mpsadbwLane (imm.toNat % 8) (s.getXmm dst) (s.getXmm src))).setRip nr
+  | .phminposuw dst src => (s.setXmm dst (phminposuwRule (s.getXmm src))).setRip nr
+  | .vblendvx k dst src => (s.setXmm dst (vblendvApply k (s.getXmm dst) (s.getXmm src) (s.getXmm .x0))).setRip nr
+  | .xlat => (s.setReg .b .rax (s.readMem .b (s.getReg .q .rbx + (s.getReg .q .rax &&& 0xff)))).setRip nr
+  -- ⭐⭐ D449 (b3b) — RCPPS / RCPSS / RSQRTPS (/ RSQRTSS), T-BOUND: the lanes through `Bound.boundPacked` (or lane 0 through
+  -- `Bound.boundScalar`, bits 127:32 of the destination kept); `setXmm` keeps YMM 255:128. No flag and no MXCSR bit moves.
+  | .vrcp rsq scalar dst src =>
+      (s.setXmm dst (if scalar then Bound.boundScalar rsq (s.getXmm dst) (s.getXmm src)
+                     else Bound.boundPacked rsq (s.getXmm src))).setRip nr
 
   -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
   -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs
@@ -1861,18 +2835,73 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- first read the EMMS page, which names no TOP, the same way.
   | .emms =>
       ({ s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 } }).setRip nr
+  -- ⭐ D444 — HLT at CPL 3: #GP(0), a FAULT (RIP stays, nothing changes); refereed by silicon (set AO).
+  | .hlt => s.halt (.byDesign "HLT at CPL 3 (#GP(0))")
+  -- ⭐ D448 — the CET pair with shadow stacks OFF (the declared environment), refereed by silicon (set AQ).
+  | .rdssp _ => s.setRip nr
+  | .incssp _ => s.halt (.byDesign "INCSSP with shadow stacks off (#UD)")
   | .mmshifti op w dst cnt =>
       if !(vshiftEncodable op w) then
         s.halt (.illegalOperands
           "there is no packed byte shift, and no psraq outside AVX-512")
       else
         (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) cnt.toNat).setWidth 64)).setRip nr
+  -- ⭐⭐ D416 — the MMX packed shifts by a REGISTER or m64 count: D406's rule with the WHOLE 64-bit source as the count (the SDM's
+  -- COUNT := SRC; `vshiftx` reads xmm[63:0] the same way). No alignment requirement at m64, as `mmbinm`. x86isa's handler is
+  -- `X86-PS*-MM/M64-MMX` (D416 §6), whose macro calls `mmx-instruction-updates` once: the touch through `setMm`.
+  | .mmshiftx op w dst src =>
+      if !(vshiftEncodable op w) then
+        s.halt (.illegalOperands
+          "there is no packed byte shift, and no psraq outside AVX-512")
+      else
+        (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) (s.getMm src).toNat).setWidth 64)).setRip nr
+  | .mmshiftm op w dst ea =>
+      if !(vshiftEncodable op w) then
+        s.halt (.illegalOperands
+          "there is no packed byte shift, and no psraq outside AVX-512")
+      else
+        let a := ea.addr s nr
+        (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) (s.readMem .q a).toNat).setWidth 64)).setRip nr
   -- ⭐⭐ D407 — pshufw: pshuflw's low quadword on the zero-extended source (D407 §2). The destination is not read.
   | .mmpshufw dst src sel =>
       (s.setMm dst ((vshufApply .lw ((s.getMm src).setWidth 128) sel).setWidth 64)).setRip nr
   | .mmpshufwm dst ea sel =>
       let a := ea.addr s nr
       (s.setMm dst ((vshufApply .lw ((s.readMem .q a).setWidth 128) sel).setWidth 64)).setRip nr
+  -- ⭐⭐ D411 — pabsw: the XMM pabsw on the zero-extended source, low 64 bits kept (D411 §2). The destination is not read.
+  | .mmabs dst src =>
+      (s.setMm dst ((vabsApply .w ((s.getMm src).setWidth 128)).setWidth 64)).setRip nr
+  | .mmabsm dst ea =>
+      let a := ea.addr s nr
+      (s.setMm dst ((vabsApply .w ((s.readMem .q a).setWidth 128)).setWidth 64)).setRip nr
+  -- ⭐⭐ D411 — pmovmskb at `%mm`: the legacy byte-mask fold on the zero-extended source (D411 §2), a 32-bit GPR write
+  -- (bits 63:32 zeroed). No MMX register is written, so the x87 touch is applied as `mmovqst` applies it; the processor
+  -- referees that (D411 prediction 3).
+  | .mmovmskb dst src =>
+      ((s.setReg .d dst (pmovmskbLane ((s.getMm src).setWidth 128))).mmxTouch).setRip nr
+  -- ⭐⭐ D412 — pshufb and palignr at `%mm`: their own 64-bit definitions (D412 §1), DEST read in both.
+  | .mmpshufb dst src => (s.setMm dst (mmxShufb (s.getMm dst) (s.getMm src))).setRip nr
+  | .mmpshufbm dst ea =>
+      let a := ea.addr s nr
+      (s.setMm dst (mmxShufb (s.getMm dst) (s.readMem .q a))).setRip nr
+  | .mmpalignr dst src imm => (s.setMm dst (mmxAlignr (s.getMm dst) (s.getMm src) imm)).setRip nr
+  | .mmpalignrm dst ea imm =>
+      let a := ea.addr s nr
+      (s.setMm dst (mmxAlignr (s.getMm dst) (s.readMem .q a) imm)).setRip nr
+  -- ⭐⭐ D415 — pinsrw and pextrw at `%mm` (D415 §1): the four-word select; pinsrw writes `%mm` (the touch by `setMm`),
+  -- pextrw a GPR at 32 bits (zero-extended) with the touch applied as `mmovmskb` applies it.
+  | .mmpinsrw dst src imm =>
+      if src.isImm then s.halt (.illegalOperands "pinsrw with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "pinsrw's source is r32 or m16, never a high-byte register")
+      | _ => (s.setMm dst (mmxInsrw (s.getMm dst) (s.readOperand .w nr src) imm)).setRip nr
+  | .mmpextrw dst src imm => ((s.setReg .d dst (mmxExtrw (s.getMm src) imm)).mmxTouch).setRip nr
+  -- ⭐⭐ D411 — movntq: `mmovqst`'s meaning (the non-temporal hint has no architectural effect here).
+  | .mmovntq ea src =>
+      let a := ea.addr s nr
+      ((s.writeMem .q a (s.getMm src)).mmxTouch).setRip nr
+  -- ⭐⭐ D432 — LDMXCSR / STMXCSR: `mxcsrMove`, shared with the VEX forms.
+  | .mxcsr st ea => mxcsrMove st s (ea.addr s nr) nr
 
   -- ⭐⭐⭐ THE PACKED SHIFTS (SDM Vol. 2B), all three count shapes.  DEST is
   -- shifted lane-wise by ONE count; "Flags Affected: None".
@@ -1987,16 +3016,22 @@ def step (i : Instr) (s : Cpu) : Cpu :=
         s.halt (.byDesign
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else (s.setXmm dst (valignrApply (s.getXmm dst) (s.readMem128 a) imm)).setRip nr
+  -- ⭐ D415: every width (pinsrb/pinsrw/pinsrd/pinsrq). The source is r32/r64 or memory: a high-byte register names no
+  -- encoding of these instructions, so it is refused, as an immediate is.
   | .vinsr sz dst src imm =>
-      if src.isImm then s.halt (.illegalOperands "pinsrd/pinsrq with an immediate source")
-      else match sz with
-      | .d | .q => (s.setXmm dst (vinsrApply sz (s.getXmm dst) (s.readOperand sz nr src) imm)).setRip nr
-      | _ => s.halt (.illegalOperands "pinsr at an 8- or 16-bit width (pinsrb/pinsrw are other mnemonics)")
-  | .vextr sz dst src imm =>
-      if dst.isImm then s.halt (.illegalOperands "pextrd/pextrq with an immediate destination")
-      else match sz with
-      | .d | .q => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
-      | _ => s.halt (.illegalOperands "pextr at an 8- or 16-bit width (pextrb/pextrw are other mnemonics)")
+      if src.isImm then s.halt (.illegalOperands "pinsr* with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "pinsr*'s source is r32/r64 or memory, never a high-byte register")
+      | _ => (s.setXmm dst (vinsrApply sz (s.getXmm dst) (s.readOperand sz nr src) imm)).setRip nr
+  -- ⭐ D415: every width. At a register the lane is written at 32 bits (64 for `.q`), so a narrow lane ZERO-EXTENDS
+  -- ("the upper bits of r32 or r64 are zeroed"); at memory it is written at its own width.
+  -- D437 F8: `ps` (EXTRACTPS) is the spelling only.
+  | .vextr _ sz dst src imm =>
+      if dst.isImm then s.halt (.illegalOperands "pextr* with an immediate destination")
+      else match dst with
+      | .reg _ true => s.halt (.illegalOperands "pextr*'s destination is r32/r64 or memory, never a high-byte register")
+      | .reg r false => (s.setReg (match sz with | .q => .q | _ => .d) r (vextrApply sz (s.getXmm src) imm)).setRip nr
+      | _ => (s.writeOperand sz nr dst (vextrApply sz (s.getXmm src) imm)).setRip nr
 
   -- ⭐ D338 (V2): SHA256MSG1, SHA256MSG2, SHA256RNDS2.  x86isa refuses all three;
   -- `hwprobe/` referees them.  ⚠️ ALL THREE READ THE DESTINATION (SRC1), and RNDS2
@@ -2034,13 +3069,16 @@ def step (i : Instr) (s : Cpu) : Cpu :=
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
       else
         let b := s.readMem128 a
-        s.withSimd (vbinFlags k (s.getXmm dst) b) fun s =>
-          (s.setXmm dst (vbinApply k (s.getXmm dst) b)).setRip nr
+        let go := fun (s : Cpu) => (s.setXmm dst (vbinApply k (s.getXmm dst) b)).setRip nr
+        -- ⭐ D432 §12: as `vbin`, only the float kinds enter `withSimd`.
+        if k.isMinMax then s.withSimd (vbinFlags k (s.getXmm dst) b) go else go s
 
   | .vstore k ea src =>
       let a := ea.addr s nr
       if k.aligned && !aligned16 a then
         s.halt (.byDesign "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))")
+      -- ⭐ D428: a load-only kind has no store form (`VMovKind.loadOnly`).
+      else if k.loadOnly then s.halt (.illegalOperands s!"{k.mnemonic} has no store form")
       else (s.writeMem128 a (s.getXmm src)).setRip nr
 
   -- MOV (SDM Vol. 2A, MOV): "Flags Affected: None."

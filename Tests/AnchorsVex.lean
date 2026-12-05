@@ -29,11 +29,12 @@ variable {s : Cpu} {len : Nat}
 
 /-! ## 1. Step equations -/
 
-theorem step_vexmov (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+theorem step_vexmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     step ⟨.vex (.vexmov k d s'), len⟩ s =
       { s with xmm := s.xmm.setVex128 d (s.getXmm s'),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
+  simp [step, h, hs, hlo, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
 theorem step_vexddup (d s' : XmmReg) (h : Live s) :
     step ⟨.vex (.vexddup d s'), len⟩ s =
@@ -43,11 +44,16 @@ theorem step_vexddup (d s' : XmmReg) (h : Live s) :
                rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.stopped, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
+/-- ⭐ D437 F4: no kind the DIFFERENTIAL takes at VEX is a float kind, so `vexbin`'s `withSimd` branch never applies to
+one; decided per constructor (a kind added to `vexTaken` that is also min/max fails here). -/
+private theorem vexTaken_not_minmax (k : VBinKind) (hk : k.vexTaken = true) : k.isMinMax = false := by
+  revert hk; cases k <;> decide
+
 theorem step_vexbin (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s) (hk : k.vexTaken = true) :
     step ⟨.vex (.vexbin k d s1 s2), len⟩ s =
       { s with xmm := s.xmm.setVex128 d (vbinApply k (s.getXmm s1) (s.getXmm s2)),
                rip := s.rip + BitVec.ofNat 64 len } := by
-  simp [step, h, Cpu.stopped, hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
+  simp [step, h, Cpu.stopped, hk, vexTaken_not_minmax k hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
 /-- A kind whose VEX twin is not taken is REFUSED, never given a semantics. -/
 theorem step_vexbin_not_taken (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
@@ -68,18 +74,20 @@ theorem vexbin_keeps_other_upper (k : VBinKind) (d s1 s2 r : XmmReg) (h : Live s
     (step ⟨.vex (.vexbin k d s1 s2), len⟩ s).getYmmHi r = s.getYmmHi r := by
   rw [step_vexbin k d s1 s2 h hk]; simp [Cpu.getYmmHi, hr]
 
-theorem vexmov_zeroes_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+theorem vexmov_zeroes_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vex (.vexmov k d s'), len⟩ s).getYmmHi d = 0 := by
-  rw [step_vexmov k d s' h]; simp [Cpu.getYmmHi]
+  rw [step_vexmov k d s' h hs hlo]; simp [Cpu.getYmmHi]
 
 theorem vexddup_zeroes_upper (d s' : XmmReg) (h : Live s) :
     (step ⟨.vex (.vexddup d s'), len⟩ s).getYmmHi d = 0 := by
   rw [step_vexddup d s' h]; simp [Cpu.getYmmHi]
 
 /-- ⭐ AND THE LEGACY FORMS PRESERVE EVERY UPPER HALF, the destination's included. -/
-theorem vmov_preserves_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) :
+theorem vmov_preserves_upper (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
+    (hlo : k.loadOnly = false) :
     (step ⟨.vmov k d s', len⟩ s).xmm.hi = s.xmm.hi := by
-  rw [step_vmov k d s' h]; simp
+  rw [step_vmov k d s' h hs hlo]; simp
 
 theorem vbin_preserves_upper (k : VBinKind) (d s' : XmmReg) (h : Live s)
     (hk : k.isMinMax = false) (hx : k.xmmTaken = true) :
@@ -88,19 +96,18 @@ theorem vbin_preserves_upper (k : VBinKind) (d s' : XmmReg) (h : Live s)
 
 /-- ⭐ THE TWIN, STATED: on the LOW half a VEX.128 twin computes exactly what the legacy form
 computes when the legacy destination holds `src1` — for `dst ≠ src2`, since the legacy form
-reads a source that IS its destination after the copy. -/
+reads a source that IS its destination after the copy.
+⛔ D441 §13: `hx` is the theorem's OWN hypothesis. Until then it was DERIVED from `vexTaken` ("every kind with a taken
+VEX.128 twin has a taken XMM form"), which `cmpeqq` ended: x86isa executes VPCMPEQQ and refuses legacy PCMPEQQ, so the
+legacy form is not taken and halts, and the equation is false for it. D409's siblings (`step_vbin`, `vbin_preserves_upper`)
+take the same hypothesis. -/
 theorem vexbin_low_is_legacy (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
-    (hk : k.vexTaken = true) (hm : k.isMinMax = false) (hd : d ≠ s2) :
+    (hk : k.vexTaken = true) (hm : k.isMinMax = false) (hx : k.xmmTaken = true) (hd : d ≠ s2) :
     (step ⟨.vex (.vexbin k d s1 s2), len⟩ s).getXmm d
       = (step ⟨.vbin k d s2, len⟩ (s.setXmm d (s.getXmm s1))).getXmm d := by
   have hl : Live (s.setXmm d (s.getXmm s1)) := by
     show (s.setXmm d (s.getXmm s1)).ms = none
     rw [Cpu.setXmm_ms]; exact h
-  -- ⭐ D409: every kind with a taken VEX.128 twin has a taken XMM form (`xmmTaken` refuses only D409's five).
-  -- ⭐ D409 K1: `rfl` per kind, not `decide` over the implication. Arm A′ refused `cases k <;> decide` here
-  -- (Tests.AnchorsVex +1,471 ku against 1,348; this theorem alone read 1,482). The module reads 7,257 → 6,046 with this form.
-  have hx : k.xmmTaken = true := by
-    cases k <;> first | rfl | exact (Bool.false_ne_true hk).elim
   rw [step_vexbin k d s1 s2 h hk, step_vbin k d s2 hl hm hx]
   simp [Cpu.getXmm, Cpu.setXmm, Xmms.get_set_ne _ _ _ _ hd]
 

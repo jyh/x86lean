@@ -1888,7 +1888,20 @@ theorem movmsk_kinds_disagree_on_this_source :
 /-- ⛔ THE LANE COUNT IS DERIVED FROM `laneBits`, so state what it derives TO.
 A third kind cannot be added without this line being read. -/
 theorem movmsk_lane_counts_are_derived :
-    (VMovMskKind.all.map (fun k => 128 / k.laneBits)) = [16, 4] := by decide
+    (VMovMskKind.all.map (fun k => 128 / k.laneBits)) = [16, 4, 2] := by decide
+
+/-- ⭐ D433 F1 (A): MOVMSKPD, one sign bit per 64-bit lane, on the SAME source.  Its qwords are
+`0x800000007fffffff` (sign 1) and `0xffffffff00000001` (sign 1), so the mask is `0b11`, which neither the dword nor
+the byte reading gives.  Set AE's 114 rows on two vendors are its referee (`Tests.AnchorsMovmsk`); this anchor is
+the kind's own control beside batch 37's. -/
+theorem movmskpd_is_the_qword_sign_mask :
+    ((step ⟨.vmovmsk .pd .rax .x1, 4⟩ s_movmsk).regs.get .rax) = 0x3 := by decide
+
+theorem movmskpd_differs_from_both_other_kinds_on_this_source :
+    ((step ⟨.vmovmsk .pd .rax .x1, 4⟩ s_movmsk).regs.get .rax)
+        ≠ ((step ⟨.vmovmsk .ps .rax .x1, 3⟩ s_movmsk).regs.get .rax)
+      ∧ ((step ⟨.vmovmsk .pd .rax .x1, 4⟩ s_movmsk).regs.get .rax)
+        ≠ ((step ⟨.vmovmsk .b .rax .x1, 4⟩ s_movmsk).regs.get .rax) := by decide
 
 /-! ## ⭐⭐⭐ P2 BATCH 37 — SHUFPS AND SHUFPD, THE ONLY NEW SEMANTICS IN THE BATCH
 

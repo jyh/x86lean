@@ -149,6 +149,13 @@ def argv(kind, args, root=ROOT):
 
 def unwrap(stdout, returncode):
     """Lean's own stdout out of the wrapper's. Refuses when the grammar does not hold."""
+    return unwrap_parts(stdout, returncode)[0]
+
+
+def unwrap_parts(stdout, returncode):
+    """(Lean's own stdout, the audit prebuild's lines that were cut). `run` keeps the second as `.prebuild`:
+    the cut text leaves Lean's stdout AND stderr, so the wrapper route returns what bare `lake env lean` returns,
+    and it is never discarded (the stack's D450 §8 (b), layered on #220 at the merge)."""
     lines = stdout.split("\n")
     end = len(lines)
     while end > 0 and lines[end - 1] == "":
@@ -185,11 +192,19 @@ def unwrap(stdout, returncode):
             head = "\n".join(body[:5]) or "(nothing after the opener)"
             raise RouteRefused(f"the wrapper pre-built the imports but lake's terminal line (`{_PREBUILD_DONE}…`) "
                                f"never came, so where Lean's output begins cannot be read. First lines seen:\n{head}")
-        body = body[k + 1:]
-    return "\n".join(body) + ("\n" if body else "")
+        pre, body = body[:k + 1], body[k + 1:]
+        return _joined(body), _joined(pre)
+    return _joined(body), ""
+
+
+def _joined(ls):
+    return "\n".join(ls) + ("\n" if ls else "")
 
 
 _said = set()
+PREBUILD_NOTE = ("lean-route: an audit's prebuild output (Lake's replayed messages of the file's IMPORTS, through "
+                 "`Build completed successfully`) is cut from Lean's stdout and stderr, so this route returns what "
+                 "bare `lake env lean` returns; it rides on each result as `.prebuild`")
 
 
 def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
@@ -200,7 +215,14 @@ def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
         print(describe(how, cmd[0]), file=sys.stderr, flush=True)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     if how == "wrapper":
-        r = subprocess.CompletedProcess(r.args, r.returncode, unwrap(r.stdout, r.returncode), r.stderr)
+        body, pre = unwrap_parts(r.stdout, r.returncode)
+        r = subprocess.CompletedProcess(r.args, r.returncode, body, r.stderr)
+        if pre and announce and "prebuild" not in _said:
+            _said.add("prebuild")
+            print(PREBUILD_NOTE, file=sys.stderr, flush=True)
+    else:
+        pre = ""
+    r.prebuild = pre
     return r
 
 
@@ -328,6 +350,23 @@ def selftest() -> int:
             (r.stdout, r.stderr, r.returncode) == ("payload-out\n", "payload-err\n", 3))
         arm("run: the wrapper received the file first",
             open(rec, encoding="utf-8").read().split("\n")[:3] == ["P.lean", "-D", "a=b"])
+        open(w, "w", encoding="utf-8").write(
+            "#!/bin/sh\n"
+            "echo 'saltqueue: ticket P2 seat=root pid=1'\n"
+            "echo 'saltbuild: audit: building the imports first: X86'\n"
+            "echo '⚠ [4/97] Replayed X86.Value'\n"
+            "echo 'warning: X86/Value.lean:266:10: unused'\n"
+            "echo 'Build completed successfully (97 jobs).'\n"
+            "echo '{\"severity\":\"information\",\"data\":\"x\"}'\n"
+            "echo lean-err >&2\n"
+            "echo 'saltbuild EXIT=0'\n"
+            "exit 0\n")
+        os.chmod(w, 0o755)
+        r = run("lean", ["--json", "P.lean"], root=repo, announce=False)
+        arm("run: the prebuild leaves stdout AND stderr (the bare route's output) and is KEPT as .prebuild",
+            r.stdout == '{"severity":"information","data":"x"}\n' and r.stderr == "lean-err\n"
+            and getattr(r, "prebuild", "").startswith("⚠ [4/97] Replayed X86.Value\n")
+            and r.prebuild.endswith("Build completed successfully (97 jobs).\n") and r.returncode == 0)
         open(w, "w", encoding="utf-8").write("#!/bin/sh\necho 'saltbuild EXIT=75 (LOCK-WAIT ABORT)'\nexit 75\n")
         arm("run: a wrapper abort surfaces as RouteRefused",
             refuses(lambda: run("build", ["X86"], root=repo, announce=False), "NEVER STARTED"))

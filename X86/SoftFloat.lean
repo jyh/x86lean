@@ -479,6 +479,64 @@ def fdiv (f : Fmt) (rc : Nat) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=
     let (r, fl) := roundPack f rc neg (2 * q + s) (ea - eb - kk - 1)
     (r, fl ||| de)
 
+/-! ### ⭐⭐⭐ D435 — THE FUSED MULTIPLY-ADD, ONE ROUNDING (kill-checked BEFORE any form: D435 §8, 56,721 rows against an
+SDM Table 14-17 reference and 50,863 FPU cells, the sticky thresholds driven to their tight bound). -/
+
+/-- ⭐⭐ D435 F1 (A) — THE FUSED MULTIPLY-ADD (SDM Vol. 1 §14.5.2, Tables 14-16 and 14-17; §4.9.2): `(−1)^np·(x·y) +
+(−1)^nz·z` at infinite precision, ROUNDED ONCE by `roundPack` under `rc`, and its flags. `x` is the multiplicand, `y`
+the multiplier and `z` the addend, as the mnemonic's digits name them (fmadd `np nz` = false false · fmsub false true ·
+fnmadd true false · fnmsub true true).
+* **NaN** (Table 14-17): Q(x), else Q(y), else Q(z), quieted and NEVER negated. IE exactly when an operand is an SNaN,
+  so `0 × ∞ + QNaN` is Q(z) with NO IE (§4.9.2: a QNaN outranks the other invalid operations).
+* **∞ × 0** with a non-NaN `z`, and an infinite product meeting an infinite addend of the opposite effective sign: the
+  QNaN indefinite (sign SET) and IE ALONE (§4.9.2: an invalid operation outranks DE).
+* **An infinite product** with a finite addend is that ∞; **an infinite addend** with a finite product is that ∞.
+* **A zero product** with a non-zero finite addend is `±z` exactly. **Two zeros** sum by IEEE 754 §6.3 (Table 14-16):
+  their common effective sign, else +0, or −0 under round-down.
+* **DE** on a denormal operand when no NaN is present and the operation is not invalid.
+* Otherwise one exact `Int` sum, a far operand replaced by a STICKY unit three places below the kept one's unit
+  (D435 F1 (A)), rounded once by `roundPack`; an exact zero sum is +0, or −0 under round-down.
+* No power above 256 on any path: the product has at most `2·mw + 2` bits and is shifted by at most `2·mw + 4`. -/
+def ffma (f : Fmt) (rc : Nat) (np nz : Bool) (x y z : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let lane : BitVec 64 := (1 <<< f.w) - 1
+  let quiet : BitVec 64 := 1 <<< (f.mw - 1)
+  let infE : BitVec 64 := ((1 <<< f.ew) - 1) <<< f.mw
+  let sbit : BitVec 64 := 1 <<< (f.ew + f.mw)
+  let zs (s : Bool) : BitVec 64 := if s then sbit else 0
+  let sp := (f.sign x != f.sign y) != np
+  let sz := f.sign z != nz
+  let snan : BitVec 32 := if f.isSNaN x || f.isSNaN y || f.isSNaN z then fIE else 0
+  let de : BitVec 32 := if f.isDenormal x || f.isDenormal y || f.isDenormal z then fDE else 0
+  if f.isNaN x then ((x ||| quiet) &&& lane, snan)
+  else if f.isNaN y then ((y ||| quiet) &&& lane, snan)
+  else if f.isNaN z then ((z ||| quiet) &&& lane, snan)
+  else if (f.isInf x && f.isZero y) || (f.isZero x && f.isInf y) then (sbit ||| infE ||| quiet, fIE)
+  else if f.isInf x || f.isInf y then
+    (if f.isInf z && sz != sp then (sbit ||| infE ||| quiet, fIE) else (zs sp ||| infE, de))
+  else if f.isInf z then (zs sz ||| infE, de)
+  else if f.isZero x || f.isZero y then
+    (if f.isZero z then (zs (if sp == sz then sp else rc == 1), de) else (f.mag z ||| zs sz, de))
+  else
+    let (mx, ex) := sig f x
+    let (my, ey) := sig f y
+    let p := mx * my
+    let ep := ex + ey
+    if f.isZero z then
+      let (r, fl) := roundPack f rc sp p ep
+      (r, fl ||| de)
+    else
+      let (mz, ez) := sig f z
+      let (a, b, e) : Nat × Nat × Int :=
+        if ((f.mw + 4 : Nat) : Int) ≤ ep - ez then (p <<< 3, 1, ep - 3)
+        else if ((2 * f.mw + 5 : Nat) : Int) ≤ ez - ep then (1, mz <<< 3, ez - 3)
+        else if ep ≤ ez then (p, mz <<< (ez - ep).toNat, ep)
+        else (p <<< (ep - ez).toNat, mz, ez)
+      let v : Int := (if sp then -(a : Int) else a) + (if sz then -(b : Int) else b)
+      if v == 0 then (zs (rc == 1), de)
+      else
+        let (r, fl) := roundPack f rc (v < 0) v.natAbs e
+        (r, fl ||| de)
+
 /-- ⭐⭐ SUB-GROUP B3 — CVTSD2SS's LANE RULE AND FLAGS (SDM Vol. 2A CVTSD2SS: "Overflow, Underflow, Invalid,
 Precision, Denormal"; Vol. 1 §4.8.3.5 and Table 4-7): the binary64 `x` as a binary32 under RC `rc`, in the low 32
 bits of the result.

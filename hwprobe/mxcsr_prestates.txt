@@ -1,0 +1,107 @@
+# hwprobe/mxcsr_prestates.txt — D432 step (c): the m32 values the differential's ldmxcsr vectors load and the MXCSR values its
+# stmxcsr vectors store, at its own 88 pre-states (`preStates preStateSeed 8`, Main.lean:70 and emit's n = 8 at :5517).
+# MACHINE OUTPUT, never typed: the D432PRE lines below are the verbatim stdout of this `#eval`, run at 556aa7e through
+# `scripts/lean_route.py lean` (the fleet lock; no error line), and `mk_mxcsr_rows.py` refuses this file unless its count
+# line reads 88 and 88 state lines follow, every one at RBX = 0x2000. m32 is the dword at RBX (ldmxcsr (%rbx)), hi the
+# dword at RBX+4 (ldmxcsr 4(%rbx)), mxcsr the pre-state MXCSR (what stmxcsr stores). Owed at the differential: its run
+# record's pre-states must reproduce these columns.
+#
+#   import Tests.Vectors
+#   open X86 X86.Tests
+#   #eval do
+#     let ps := preStates 0x9E3779B97F4A7C15 8
+#     IO.println s!"D432PRE count={ps.length}"
+#     for (s, i) in ps.zipIdx do
+#       let m := s.readMem .d 0x2000
+#       let hi := s.readMem .d 0x2004
+#       let rbx := s.getReg .q .rbx
+#       IO.println s!"D432PRE i={i} rbx={rbx.toNat} m32={m.toNat} hi={hi.toNat} mxcsr={s.mxcsr.toNat}"
+D432PRE count=88
+D432PRE i=0 rbx=8192 m32=0 hi=0 mxcsr=8064
+D432PRE i=1 rbx=8192 m32=1 hi=0 mxcsr=16256
+D432PRE i=2 rbx=8192 m32=2 hi=0 mxcsr=24448
+D432PRE i=3 rbx=8192 m32=15 hi=0 mxcsr=32640
+D432PRE i=4 rbx=8192 m32=16 hi=0 mxcsr=8084
+D432PRE i=5 rbx=8192 m32=127 hi=0 mxcsr=16305
+D432PRE i=6 rbx=8192 m32=128 hi=0 mxcsr=24470
+D432PRE i=7 rbx=8192 m32=255 hi=0 mxcsr=32643
+D432PRE i=8 rbx=8192 m32=32767 hi=0 mxcsr=8064
+D432PRE i=9 rbx=8192 m32=32768 hi=0 mxcsr=16256
+D432PRE i=10 rbx=8192 m32=65535 hi=0 mxcsr=24448
+D432PRE i=11 rbx=8192 m32=2147483647 hi=0 mxcsr=32640
+D432PRE i=12 rbx=8192 m32=2147483648 hi=0 mxcsr=8116
+D432PRE i=13 rbx=8192 m32=4294967295 hi=0 mxcsr=16289
+D432PRE i=14 rbx=8192 m32=0 hi=1 mxcsr=24454
+D432PRE i=15 rbx=8192 m32=4294967295 hi=2147483647 mxcsr=32675
+D432PRE i=16 rbx=8192 m32=0 hi=2147483648 mxcsr=8064
+D432PRE i=17 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=16256
+D432PRE i=18 rbx=8192 m32=2863311530 hi=2863311530 mxcsr=24448
+D432PRE i=19 rbx=8192 m32=1431655765 hi=1431655765 mxcsr=32640
+D432PRE i=20 rbx=8192 m32=1 hi=0 mxcsr=8100
+D432PRE i=21 rbx=8192 m32=2 hi=0 mxcsr=16257
+D432PRE i=22 rbx=8192 m32=15 hi=0 mxcsr=24486
+D432PRE i=23 rbx=8192 m32=16 hi=0 mxcsr=32659
+D432PRE i=24 rbx=8192 m32=127 hi=0 mxcsr=8064
+D432PRE i=25 rbx=8192 m32=128 hi=0 mxcsr=16256
+D432PRE i=26 rbx=8192 m32=255 hi=0 mxcsr=24448
+D432PRE i=27 rbx=8192 m32=32767 hi=0 mxcsr=32640
+D432PRE i=28 rbx=8192 m32=32768 hi=0 mxcsr=8068
+D432PRE i=29 rbx=8192 m32=65535 hi=0 mxcsr=16305
+D432PRE i=30 rbx=8192 m32=2147483647 hi=0 mxcsr=24470
+D432PRE i=31 rbx=8192 m32=2147483648 hi=0 mxcsr=32691
+D432PRE i=32 rbx=8192 m32=4294967295 hi=0 mxcsr=8064
+D432PRE i=33 rbx=8192 m32=0 hi=1 mxcsr=16256
+D432PRE i=34 rbx=8192 m32=4294967295 hi=2147483647 mxcsr=24448
+D432PRE i=35 rbx=8192 m32=0 hi=2147483648 mxcsr=32640
+D432PRE i=36 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=8116
+D432PRE i=37 rbx=8192 m32=2863311530 hi=2863311530 mxcsr=16273
+D432PRE i=38 rbx=8192 m32=1431655765 hi=1431655765 mxcsr=24502
+D432PRE i=39 rbx=8192 m32=0 hi=0 mxcsr=32675
+D432PRE i=40 rbx=8192 m32=255 hi=0 mxcsr=8064
+D432PRE i=41 rbx=8192 m32=32767 hi=0 mxcsr=16256
+D432PRE i=42 rbx=8192 m32=32768 hi=0 mxcsr=24448
+D432PRE i=43 rbx=8192 m32=65535 hi=0 mxcsr=32640
+D432PRE i=44 rbx=8192 m32=2147483647 hi=0 mxcsr=8084
+D432PRE i=45 rbx=8192 m32=2147483648 hi=0 mxcsr=16257
+D432PRE i=46 rbx=8192 m32=4294967295 hi=0 mxcsr=24486
+D432PRE i=47 rbx=8192 m32=0 hi=1 mxcsr=32643
+D432PRE i=48 rbx=8192 m32=4294967295 hi=2147483647 mxcsr=8064
+D432PRE i=49 rbx=8192 m32=0 hi=2147483648 mxcsr=16256
+D432PRE i=50 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=24448
+D432PRE i=51 rbx=8192 m32=2863311530 hi=2863311530 mxcsr=32640
+D432PRE i=52 rbx=8192 m32=1431655765 hi=1431655765 mxcsr=8068
+D432PRE i=53 rbx=8192 m32=0 hi=0 mxcsr=16289
+D432PRE i=54 rbx=8192 m32=1 hi=0 mxcsr=24454
+D432PRE i=55 rbx=8192 m32=2 hi=0 mxcsr=32691
+D432PRE i=56 rbx=8192 m32=15 hi=0 mxcsr=8064
+D432PRE i=57 rbx=8192 m32=16 hi=0 mxcsr=16256
+D432PRE i=58 rbx=8192 m32=127 hi=0 mxcsr=24448
+D432PRE i=59 rbx=8192 m32=128 hi=0 mxcsr=32640
+D432PRE i=60 rbx=8192 m32=0 hi=0 mxcsr=8100
+D432PRE i=61 rbx=8192 m32=0 hi=0 mxcsr=16273
+D432PRE i=62 rbx=8192 m32=0 hi=0 mxcsr=24502
+D432PRE i=63 rbx=8192 m32=0 hi=0 mxcsr=32659
+D432PRE i=64 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=8064
+D432PRE i=65 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=16256
+D432PRE i=66 rbx=8192 m32=0 hi=0 mxcsr=24448
+D432PRE i=67 rbx=8192 m32=4294967295 hi=4294967295 mxcsr=32640
+D432PRE i=68 rbx=8192 m32=1 hi=3735928559 mxcsr=8084
+D432PRE i=69 rbx=8192 m32=1 hi=3735928559 mxcsr=16305
+D432PRE i=70 rbx=8192 m32=252645135 hi=252645135 mxcsr=24470
+D432PRE i=71 rbx=8192 m32=4042322160 hi=4042322160 mxcsr=32643
+D432PRE i=72 rbx=8192 m32=252645135 hi=252645135 mxcsr=8064
+D432PRE i=73 rbx=8192 m32=4042322160 hi=4042322160 mxcsr=16256
+D432PRE i=74 rbx=8192 m32=252645135 hi=252645135 mxcsr=24448
+D432PRE i=75 rbx=8192 m32=4042322160 hi=4042322160 mxcsr=32640
+D432PRE i=76 rbx=8192 m32=252645135 hi=252645135 mxcsr=8116
+D432PRE i=77 rbx=8192 m32=252645135 hi=252645135 mxcsr=16289
+D432PRE i=78 rbx=8192 m32=3 hi=0 mxcsr=24454
+D432PRE i=79 rbx=8192 m32=286331154 hi=286331153 mxcsr=32675
+D432PRE i=80 rbx=8192 m32=2966872715 hi=3718925957 mxcsr=8064
+D432PRE i=81 rbx=8192 m32=1229098382 hi=2408491475 mxcsr=16256
+D432PRE i=82 rbx=8192 m32=3102255893 hi=150238463 mxcsr=24448
+D432PRE i=83 rbx=8192 m32=1456938755 hi=783123783 mxcsr=32640
+D432PRE i=84 rbx=8192 m32=2913407485 hi=1438415352 mxcsr=8100
+D432PRE i=85 rbx=8192 m32=3594223774 hi=236962971 mxcsr=16257
+D432PRE i=86 rbx=8192 m32=1062866975 hi=3105987048 mxcsr=24486
+D432PRE i=87 rbx=8192 m32=4233970687 hi=3312865401 mxcsr=32659
