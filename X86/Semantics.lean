@@ -1764,6 +1764,26 @@ def vpermvAux (w n : Nat) (src idx : BitVec 512) : Nat → BitVec 512
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
 
+/-- Z1-9 (D493 §2.1): an EVEX length in bits. -/
+def EvexLen.bits : EvexLen → Nat
+  | .l128 => 128 | .l256 => 256 | .l512 => 512
+
+/-- ⭐ Z1-9 (D493 §2.1) — the widening fold over a 512-bit source and a 512-bit output, from the top down: element `i` (`t`
+bits) is the source's element `i` (`f` bits), sign-extended if `sx` else zero-extended (`vpmovxAux`'s shape, D427, at 512
+bits). The ONE new arithmetic of family A7 (D493 P4): EVEX.128 and EVEX.256 run it at n = 128/t and 256/t, EVEX.512 at
+512/t, whose source is 256 bits for bw, wd and dq, which no VEX form reads. -/
+def vpmovxAux512 (sx : Bool) (f t : Nat) (src : BitVec 512) : Nat → BitVec 512
+  | 0 => 0
+  | i + 1 =>
+      let e := src.extractLsb' (i * f) f
+      let x : BitVec t := if sx then e.signExtend t else e.setWidth t
+      (vpmovxAux512 sx f t src i) ||| ((x.setWidth 512) <<< (i * t))
+
+/-- Z1-9 (D493 §2.1): a widening move's memory source at EVEX, the `bits` = len·f/t bits at `a` (16 to 256): `pmovxRead`
+(D427) up to 128 bits, and the 32 bytes `readEvex .l256` reads at 256 (bw, wd and dq at EVEX.512). No alignment rule. -/
+def pmovxReadEvex (s : Cpu) (a : BitVec 64) (bits : Nat) : BitVec 512 :=
+  if bits = 256 then s.readEvex .l256 a else (pmovxRead s a bits).setWidth 512
+
 /-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
 writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
 arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
@@ -1908,6 +1928,13 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       if len == .l128 then s.halt (.illegalOperands s!"{k.mnemonic} has no EVEX.128 form (#UD)") else
       let n := permvCount k len
       (s.setZmmEvex len dst (vpermvAux k.width n (s.readEvex len (ea.addr s nr)) (s.getZmm idx) n)).setRip nr
+  -- ⭐ Z1-9 (D493): class A's family A7, the widening moves, all 12 kinds at every length: `vpmovxAux512` over the len/t
+  -- elements of the source's low len·f/t bits (a register, or `pmovxReadEvex`). NOT lane reuse. The setter zeroes 511:len.
+  | .pmovx sx k len dst src =>
+      (s.setZmmEvex len dst (vpmovxAux512 sx k.fromBits k.toBits (s.getZmm src) (len.bits / k.toBits))).setRip nr
+  | .pmovxm sx k len dst ea =>
+      let v := pmovxReadEvex s (ea.addr s nr) (len.bits * k.fromBits / k.toBits)
+      (s.setZmmEvex len dst (vpmovxAux512 sx k.fromBits k.toBits v (len.bits / k.toBits))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

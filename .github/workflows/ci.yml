@@ -800,8 +800,10 @@ jobs:
           python3 hwprobe/mk_evexperm_rows.py --selftest
           python3 hwprobe/mk_evexperm_anchors.py --selftest
           python3 hwprobe/mk_evexperm_anchors.py --check
-          # D493: set BB, class A's family A7 (Z1-9, second half), the widening moves. Its pins join at P4.
+          # D493: set BB, class A's family A7 (Z1-9, second half), the widening moves, and its pins, their own unit.
           python3 hwprobe/mk_evexpmovx_rows.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

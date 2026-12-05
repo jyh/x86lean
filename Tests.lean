@@ -70,6 +70,7 @@ import Tests.AnchorsEvexMovA
 import Tests.AnchorsEvexBcast
 import Tests.AnchorsEvexShuf
 import Tests.AnchorsEvexPerm
+import Tests.AnchorsEvexPmovx
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
 import Tests.AnchorsVexSilP

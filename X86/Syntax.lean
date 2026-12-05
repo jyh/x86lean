@@ -2333,6 +2333,12 @@ inductive EvexOp where
   | permv (k : EvexPermV) (len : EvexLen) (dst idx src : ZReg)
   /-- Z1-9 (D492): the same with the data the len/8 bytes at `ea` (no alignment rule). -/
   | permvm (k : EvexPermV) (len : EvexLen) (dst idx : ZReg) (ea : Ea)
+  /-- Z1-9 (D493): VPMOVSX (`sx` true) / VPMOVZX (`sx` false) at EVEX, all six `PmovKind`s at every length: element i (t
+  bits) := the source's element i (f bits), extended, for the len/t elements of the length (`vpmovxAux512`), the source the
+  register's low len·f/t bits; bits 511:len zeroed. NOT lane reuse: an output lane reads the source's elements in order. -/
+  | pmovx (sx : Bool) (k : PmovKind) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-9 (D493): the same from the len·f/t/8 bytes at `ea` (2 to 32; no alignment rule; `pmovxReadEvex`). -/
+  | pmovxm (sx : Bool) (k : PmovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2362,6 +2368,8 @@ def EvexOp.operands : EvexOp → List Operand
   | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => [.mem ea]
   | .permi .. | .permv .. => []
   | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => [.mem ea]
+  | .pmovx .. => []
+  | .pmovxm _ _ _ _ ea => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
@@ -2376,6 +2384,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => ea.lock
   | .permi .. | .permv .. => false
   | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => ea.lock
+  | .pmovx .. => false
+  | .pmovxm _ _ _ _ ea => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
@@ -2396,6 +2406,7 @@ def EvexOp.mnemonic : EvexOp → String
   | .lane2 k .. | .lane2m k .. => k.mnemonic
   | .permi fp .. | .permim fp .. => permiMnemonic fp
   | .permv k .. | .permvm k .. => k.mnemonic
+  | .pmovx sx k .. | .pmovxm sx k .. => "v" ++ PmovKind.mnemonic sx k
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

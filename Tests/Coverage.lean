@@ -1472,6 +1472,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .lane1 .. | .lane1m .. | .lane2 .. | .lane2m .. => false
       -- Z1-9 (D492): no A6 form writes memory; `permim`'s and `permvm`'s `Ea` is the DATA source.
       | .permi .. | .permim .. | .permv .. | .permvm .. => false
+      -- Z1-9 (D493): no A7 form writes memory; `pmovxm`'s `Ea` is the SOURCE.
+      | .pmovx .. | .pmovxm .. => false
       | .store .. | .ext32x4m .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
