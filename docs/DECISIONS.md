@@ -34529,3 +34529,43 @@ success, from 10-30) with every CI `pull_request` run (523):
   - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
 - K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
   39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
+
+## D478 — Row 161, step 2: six unaligned vectors on the post-#222 tree, one per reference-model function that refuses only when unaligned, each priced by a plant; PREDICTIONS SEALED before any vector
+
+D456 asked x86isa by execution which of D455's forms refuse ONLY when unaligned: ADDPS, ADDPD, SQRTPS, CMPPS, CMPPD,
+CVTPD2PS. Row 161's step 2 builds the vectors that carry the 16-byte rule for those six by RUN, after pand/por/pxor
+(D110), the only three until now. It is record 58 under order (C), so it is built on #222's bring-current (record
+57). This entry is committed before any vector exists.
+
+### 1. The batch
+- Six vectors, every address `0x8(%rbx)`, the byte strings from clang:
+  `addps_m_unal` (`.vparithm .add false`), `addpd_m_unal` (`.vparithm .add true`), `sqrtps_m_unal` (`.vsqrtpsm`),
+  `cmpps_m_unal` and `cmppd_m_unal` (`.vcmpm` packed, predicate 0), `cvtpd2ps_m_unal` (`.vcvtpd2psm`).
+- Four plants, one per model constructor whose aligned branch these vectors reach. Each is that branch with the
+  alignment check removed: `vparithm` (ADDPS and ADDPD), `vsqrtpsm`, `vcvtpd2psm`, `vcmpm` packed (CMPPS and CMPPD).
+  Each reports in `refused`, as `wrongVbinmIgnoresAlignment` does, because the vectors test the halt and not a value.
+- No new semantics, no new coverage row: the six mnemonics are covered by aligned vectors already.
+
+### 2. Predictions, sealed (each derived from the tree, not from a run)
+- **P1, the address.** `mkPre` is the only assignment of RBX in `Tests/Vectors.lean` (0x2000), and `extRegStates`
+  and the designed states keep it. So the operand address is 0x2008 at every state of every new vector.
+- **P2, the case count.** `statesFor` gives four of the vectors the 91 `preStates`, and `isCmpVec` (which matches
+  `.vcmpm`) gives the two compares D436's 24 `cmpStates` as well: 4 × 91 + 2 × 115 = **594 new cases**. Main table
+  1,539 → **1,545 vectors, 143,215 → 143,809 cases** (= 1,545 × 91 + 3,214 designed); whole run 169,605 →
+  **170,199**.
+- **P3, the run.** All 594 new cases refuse on BOTH sides (the model's Type-4 `#GP(0)` halt, x86isa's
+  `(mod addr 16)` refusal, which D456 read at one state and which no state can move, by P1), and `bothRefused`
+  scores each as agreement: matched +594, explained and declared divergences unchanged, **0 unexplained, 0 missing,
+  0 oracle leaks**. No old case changes: the old vectors' emission is byte-identical.
+- **P4, the plants.** Each plant is caught in `refused`; every disagreement lies on its own vectors' rows (the
+  `vparithm` and `vcmpm` plants on two vectors each, the other two on one), at every one of those vectors' states
+  in `driveWrong`'s emission. No other vector's row disagrees, because every existing memory vector of the four
+  constructors is aligned.
+- **P5, the refutation each one admits.** A case of the six that EXECUTES on x86isa refutes P1 or P3 (and at
+  CVTPD2PS could abort the run's remaining cases, D456 §1: read `missing`). A plant that is caught on another vector
+  refutes P4's "every existing memory vector is aligned".
+
+### 3. Price
+Six vectors, four plants, `Tests/Coverage.lean`'s count to 1,545, record 58, README's counts; one build, one
+differential, the selftest's four new arms. The theorems' docstring at `X86/Theorems.lean` that names
+pand/por/pxor as the only by-run vectors grows to nine, and so does the paper's by-run set: a prose re-read owed.
