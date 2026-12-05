@@ -1465,7 +1465,7 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z1-2 (D483): nested under `Op.evex`, matched one level down for the same reason. A store writes memory; a
     -- register move and a load write a vector register only.
     | .evex e => (match e with
-      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. => false
+      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. => false
       | .store .. | .ext32x4m .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.

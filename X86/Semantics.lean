@@ -1778,6 +1778,18 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       if len == .l128 then s.halt (.illegalOperands "vbroadcasti32x4 has no EVEX.128 form (#UD)") else
       let m := s.readMem128 (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun _ => m)).setRip nr
+  -- ⭐ Z1-4 (D485): class A's family A1. Each lane is `vbinApply k`, the VEX.256 row's own 128-bit function (`vexbin256`),
+  -- on all len/128 lanes; the setter zeroes bits 511:len. No A1 kind is `isMinMax`, so no arm here reads or writes MXCSR.
+  | .bin k len dst src1 src2 =>
+      if !k.evexLane then s.halt (.unimplemented s!"v{k.mnemonic}: no EVEX register-file form modelled (D485 §3.2)") else
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
+  | .binm k len dst src1 ea =>
+      if !k.evexLane then s.halt (.unimplemented s!"v{k.mnemonic}: no EVEX register-file form modelled (D485 §3.2)") else
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

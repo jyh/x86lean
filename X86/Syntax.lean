@@ -2170,6 +2170,21 @@ def EvexLogicKind.mnemonic : EvexLogicKind → String
   | .xord => "vpxord" | .xorq => "vpxorq" | .ord => "vpord" | .orq => "vporq"
   | .andd => "vpandd" | .andq => "vpandq" | .andnd => "vpandnd" | .andnq => "vpandnq"
 
+/-- ⭐ Z1-4 (D485 §3.2): the 56 `VBinKind`s the model computes at EVEX by lane reuse (class A's family A1): the VEX.256
+row is `vbinApply` per 128-bit lane, and EVEX.512 applies it to all four lanes. Every other kind halts at `EvexOp.bin`:
+a kind EVEX does not encode (`psign*`, `phadd*`; `pcmpeq*`/`pcmpgt*`, whose EVEX forms write an opmask), and a kind left
+to another step. Refereed by silicon (set AV); x86isa refuses every EVEX encoding (D485 P1). -/
+def VBinKind.evexLane : VBinKind → Bool
+  | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
+  | .addsb | .addsw | .subsb | .subsw | .addusb | .addusw | .subusb | .subusw
+  | .mullw | .mulhw | .mulhuw | .mulld | .mulhrsw | .maddwd | .maddubsw | .shufb
+  | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
+  | .packsswb | .packssdw | .packuswb | .packusdw
+  | .minsd | .maxsd | .minud | .minsw | .maxsw | .minuw | .maxuw | .minub | .maxub
+  | .sadbw | .avgb | .avgw
+  | .andps | .andpd | .orps | .orpd | .xorps | .xorpd | .andnps | .andnpd => true
+  | _ => false
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2195,19 +2210,24 @@ inductive EvexOp where
   | ext32x4m (len : EvexLen) (ea : Ea) (src : ZReg) (imm : BitVec 8)
   /-- Z1-3 (D484): `vbroadcasti32x4` (EVEX.256 or .512, memory only): the 16 bytes at `ea` in every lane, 511:len zeroed. -/
   | bcast32x4 (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-4 (D485): a class-A binary kind between registers: each lane := `vbinApply k` of src1's and src2's lanes, bits
+  511:len zeroed; `k.evexLane` false halts. `src1` is EVEX.vvvv (with V′). -/
+  | bin (k : VBinKind) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-4 (D485): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | binm (k : VBinKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
 def EvexOp.operands : EvexOp → List Operand
-  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. => []
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => []
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
-  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea => [.mem ea]
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
-  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. => false
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => false
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
-  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea => ea.lock
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2216,6 +2236,7 @@ def EvexOp.mnemonic : EvexOp → String
   | .ins32x4 .. | .ins32x4m .. => "vinserti32x4"
   | .ext32x4 .. | .ext32x4m .. => "vextracti32x4"
   | .bcast32x4 .. => "vbroadcasti32x4"
+  | .bin k .. | .binm k .. => "v" ++ k.mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

@@ -82,6 +82,18 @@ AT(a_vpaddb_z_m_18_17_at)
         vpaddb (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 fc 13 */
         POST
 
+FN(a_vpaddb_y_m_18_17)
+        PRE
+AT(a_vpaddb_y_m_18_17_at)
+        vpaddb (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 fc 13 */
+        POST
+
+FN(a_vpaddb_x_m_18_17)
+        PRE
+AT(a_vpaddb_x_m_18_17_at)
+        vpaddb (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 fc 13 */
+        POST
+
 FN(a_vpaddw_z_r_18_17_19)
         PRE
 AT(a_vpaddw_z_r_18_17_19_at)
@@ -116,6 +128,18 @@ FN(a_vpaddw_z_m_18_17)
         PRE
 AT(a_vpaddw_z_m_18_17_at)
         vpaddw (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 fd 13 */
+        POST
+
+FN(a_vpaddw_y_m_18_17)
+        PRE
+AT(a_vpaddw_y_m_18_17_at)
+        vpaddw (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 fd 13 */
+        POST
+
+FN(a_vpaddw_x_m_18_17)
+        PRE
+AT(a_vpaddw_x_m_18_17_at)
+        vpaddw (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 fd 13 */
         POST
 
 FN(a_vpaddd_z_r_18_17_19)
@@ -154,6 +178,18 @@ AT(a_vpaddd_z_m_18_17_at)
         vpaddd (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 fe 13 */
         POST
 
+FN(a_vpaddd_y_m_18_17)
+        PRE
+AT(a_vpaddd_y_m_18_17_at)
+        vpaddd (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 fe 13 */
+        POST
+
+FN(a_vpaddd_x_m_18_17)
+        PRE
+AT(a_vpaddd_x_m_18_17_at)
+        vpaddd (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 fe 13 */
+        POST
+
 FN(a_vpaddq_z_r_18_17_19)
         PRE
 AT(a_vpaddq_z_r_18_17_19_at)
@@ -188,6 +224,18 @@ FN(a_vpaddq_z_m_18_17)
         PRE
 AT(a_vpaddq_z_m_18_17_at)
         vpaddq (%rbx), %zmm17, %zmm18               /* 62 e1 f5 40 d4 13 */
+        POST
+
+FN(a_vpaddq_y_m_18_17)
+        PRE
+AT(a_vpaddq_y_m_18_17_at)
+        vpaddq (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 d4 13 */
+        POST
+
+FN(a_vpaddq_x_m_18_17)
+        PRE
+AT(a_vpaddq_x_m_18_17_at)
+        vpaddq (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 d4 13 */
         POST
 
 FN(a_vpsubb_z_r_18_17_19)
@@ -226,6 +274,18 @@ AT(a_vpsubb_z_m_18_17_at)
         vpsubb (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 f8 13 */
         POST
 
+FN(a_vpsubb_y_m_18_17)
+        PRE
+AT(a_vpsubb_y_m_18_17_at)
+        vpsubb (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 f8 13 */
+        POST
+
+FN(a_vpsubb_x_m_18_17)
+        PRE
+AT(a_vpsubb_x_m_18_17_at)
+        vpsubb (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 f8 13 */
+        POST
+
 FN(a_vpsubw_z_r_18_17_19)
         PRE
 AT(a_vpsubw_z_r_18_17_19_at)
@@ -260,6 +320,18 @@ FN(a_vpsubw_z_m_18_17)
         PRE
 AT(a_vpsubw_z_m_18_17_at)
         vpsubw (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 f9 13 */
+        POST
+
+FN(a_vpsubw_y_m_18_17)
+        PRE
+AT(a_vpsubw_y_m_18_17_at)
+        vpsubw (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 f9 13 */
+        POST
+
+FN(a_vpsubw_x_m_18_17)
+        PRE
+AT(a_vpsubw_x_m_18_17_at)
+        vpsubw (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 f9 13 */
         POST
 
 FN(a_vpsubd_z_r_18_17_19)
@@ -298,6 +370,18 @@ AT(a_vpsubd_z_m_18_17_at)
         vpsubd (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 fa 13 */
         POST
 
+FN(a_vpsubd_y_m_18_17)
+        PRE
+AT(a_vpsubd_y_m_18_17_at)
+        vpsubd (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 fa 13 */
+        POST
+
+FN(a_vpsubd_x_m_18_17)
+        PRE
+AT(a_vpsubd_x_m_18_17_at)
+        vpsubd (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 fa 13 */
+        POST
+
 FN(a_vpsubq_z_r_18_17_19)
         PRE
 AT(a_vpsubq_z_r_18_17_19_at)
@@ -332,6 +416,18 @@ FN(a_vpsubq_z_m_18_17)
         PRE
 AT(a_vpsubq_z_m_18_17_at)
         vpsubq (%rbx), %zmm17, %zmm18               /* 62 e1 f5 40 fb 13 */
+        POST
+
+FN(a_vpsubq_y_m_18_17)
+        PRE
+AT(a_vpsubq_y_m_18_17_at)
+        vpsubq (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 fb 13 */
+        POST
+
+FN(a_vpsubq_x_m_18_17)
+        PRE
+AT(a_vpsubq_x_m_18_17_at)
+        vpsubq (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 fb 13 */
         POST
 
 FN(a_vpaddsb_z_r_18_17_19)
@@ -370,6 +466,18 @@ AT(a_vpaddsb_z_m_18_17_at)
         vpaddsb (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 ec 13 */
         POST
 
+FN(a_vpaddsb_y_m_18_17)
+        PRE
+AT(a_vpaddsb_y_m_18_17_at)
+        vpaddsb (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 ec 13 */
+        POST
+
+FN(a_vpaddsb_x_m_18_17)
+        PRE
+AT(a_vpaddsb_x_m_18_17_at)
+        vpaddsb (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 ec 13 */
+        POST
+
 FN(a_vpaddsw_z_r_18_17_19)
         PRE
 AT(a_vpaddsw_z_r_18_17_19_at)
@@ -404,6 +512,18 @@ FN(a_vpaddsw_z_m_18_17)
         PRE
 AT(a_vpaddsw_z_m_18_17_at)
         vpaddsw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 ed 13 */
+        POST
+
+FN(a_vpaddsw_y_m_18_17)
+        PRE
+AT(a_vpaddsw_y_m_18_17_at)
+        vpaddsw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 ed 13 */
+        POST
+
+FN(a_vpaddsw_x_m_18_17)
+        PRE
+AT(a_vpaddsw_x_m_18_17_at)
+        vpaddsw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 ed 13 */
         POST
 
 FN(a_vpsubsb_z_r_18_17_19)
@@ -442,6 +562,18 @@ AT(a_vpsubsb_z_m_18_17_at)
         vpsubsb (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 e8 13 */
         POST
 
+FN(a_vpsubsb_y_m_18_17)
+        PRE
+AT(a_vpsubsb_y_m_18_17_at)
+        vpsubsb (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 e8 13 */
+        POST
+
+FN(a_vpsubsb_x_m_18_17)
+        PRE
+AT(a_vpsubsb_x_m_18_17_at)
+        vpsubsb (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 e8 13 */
+        POST
+
 FN(a_vpsubsw_z_r_18_17_19)
         PRE
 AT(a_vpsubsw_z_r_18_17_19_at)
@@ -476,6 +608,18 @@ FN(a_vpsubsw_z_m_18_17)
         PRE
 AT(a_vpsubsw_z_m_18_17_at)
         vpsubsw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 e9 13 */
+        POST
+
+FN(a_vpsubsw_y_m_18_17)
+        PRE
+AT(a_vpsubsw_y_m_18_17_at)
+        vpsubsw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 e9 13 */
+        POST
+
+FN(a_vpsubsw_x_m_18_17)
+        PRE
+AT(a_vpsubsw_x_m_18_17_at)
+        vpsubsw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 e9 13 */
         POST
 
 FN(a_vpaddusb_z_r_18_17_19)
@@ -514,6 +658,18 @@ AT(a_vpaddusb_z_m_18_17_at)
         vpaddusb (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 dc 13 */
         POST
 
+FN(a_vpaddusb_y_m_18_17)
+        PRE
+AT(a_vpaddusb_y_m_18_17_at)
+        vpaddusb (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 dc 13 */
+        POST
+
+FN(a_vpaddusb_x_m_18_17)
+        PRE
+AT(a_vpaddusb_x_m_18_17_at)
+        vpaddusb (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 dc 13 */
+        POST
+
 FN(a_vpaddusw_z_r_18_17_19)
         PRE
 AT(a_vpaddusw_z_r_18_17_19_at)
@@ -548,6 +704,18 @@ FN(a_vpaddusw_z_m_18_17)
         PRE
 AT(a_vpaddusw_z_m_18_17_at)
         vpaddusw (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 dd 13 */
+        POST
+
+FN(a_vpaddusw_y_m_18_17)
+        PRE
+AT(a_vpaddusw_y_m_18_17_at)
+        vpaddusw (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 dd 13 */
+        POST
+
+FN(a_vpaddusw_x_m_18_17)
+        PRE
+AT(a_vpaddusw_x_m_18_17_at)
+        vpaddusw (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 dd 13 */
         POST
 
 FN(a_vpsubusb_z_r_18_17_19)
@@ -586,6 +754,18 @@ AT(a_vpsubusb_z_m_18_17_at)
         vpsubusb (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 d8 13 */
         POST
 
+FN(a_vpsubusb_y_m_18_17)
+        PRE
+AT(a_vpsubusb_y_m_18_17_at)
+        vpsubusb (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 d8 13 */
+        POST
+
+FN(a_vpsubusb_x_m_18_17)
+        PRE
+AT(a_vpsubusb_x_m_18_17_at)
+        vpsubusb (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 d8 13 */
+        POST
+
 FN(a_vpsubusw_z_r_18_17_19)
         PRE
 AT(a_vpsubusw_z_r_18_17_19_at)
@@ -620,6 +800,18 @@ FN(a_vpsubusw_z_m_18_17)
         PRE
 AT(a_vpsubusw_z_m_18_17_at)
         vpsubusw (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 d9 13 */
+        POST
+
+FN(a_vpsubusw_y_m_18_17)
+        PRE
+AT(a_vpsubusw_y_m_18_17_at)
+        vpsubusw (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 d9 13 */
+        POST
+
+FN(a_vpsubusw_x_m_18_17)
+        PRE
+AT(a_vpsubusw_x_m_18_17_at)
+        vpsubusw (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 d9 13 */
         POST
 
 FN(a_vpmullw_z_r_18_17_19)
@@ -658,6 +850,18 @@ AT(a_vpmullw_z_m_18_17_at)
         vpmullw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 d5 13 */
         POST
 
+FN(a_vpmullw_y_m_18_17)
+        PRE
+AT(a_vpmullw_y_m_18_17_at)
+        vpmullw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 d5 13 */
+        POST
+
+FN(a_vpmullw_x_m_18_17)
+        PRE
+AT(a_vpmullw_x_m_18_17_at)
+        vpmullw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 d5 13 */
+        POST
+
 FN(a_vpmulhw_z_r_18_17_19)
         PRE
 AT(a_vpmulhw_z_r_18_17_19_at)
@@ -692,6 +896,18 @@ FN(a_vpmulhw_z_m_18_17)
         PRE
 AT(a_vpmulhw_z_m_18_17_at)
         vpmulhw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 e5 13 */
+        POST
+
+FN(a_vpmulhw_y_m_18_17)
+        PRE
+AT(a_vpmulhw_y_m_18_17_at)
+        vpmulhw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 e5 13 */
+        POST
+
+FN(a_vpmulhw_x_m_18_17)
+        PRE
+AT(a_vpmulhw_x_m_18_17_at)
+        vpmulhw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 e5 13 */
         POST
 
 FN(a_vpmulhuw_z_r_18_17_19)
@@ -730,6 +946,18 @@ AT(a_vpmulhuw_z_m_18_17_at)
         vpmulhuw (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 e4 13 */
         POST
 
+FN(a_vpmulhuw_y_m_18_17)
+        PRE
+AT(a_vpmulhuw_y_m_18_17_at)
+        vpmulhuw (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 e4 13 */
+        POST
+
+FN(a_vpmulhuw_x_m_18_17)
+        PRE
+AT(a_vpmulhuw_x_m_18_17_at)
+        vpmulhuw (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 e4 13 */
+        POST
+
 FN(a_vpmulld_z_r_18_17_19)
         PRE
 AT(a_vpmulld_z_r_18_17_19_at)
@@ -764,6 +992,18 @@ FN(a_vpmulld_z_m_18_17)
         PRE
 AT(a_vpmulld_z_m_18_17_at)
         vpmulld (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 40 13 */
+        POST
+
+FN(a_vpmulld_y_m_18_17)
+        PRE
+AT(a_vpmulld_y_m_18_17_at)
+        vpmulld (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 40 13 */
+        POST
+
+FN(a_vpmulld_x_m_18_17)
+        PRE
+AT(a_vpmulld_x_m_18_17_at)
+        vpmulld (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 40 13 */
         POST
 
 FN(a_vpmulhrsw_z_r_18_17_19)
@@ -802,6 +1042,18 @@ AT(a_vpmulhrsw_z_m_18_17_at)
         vpmulhrsw (%rbx), %zmm17, %zmm18            /* 62 e2 75 40 0b 13 */
         POST
 
+FN(a_vpmulhrsw_y_m_18_17)
+        PRE
+AT(a_vpmulhrsw_y_m_18_17_at)
+        vpmulhrsw (%rbx), %ymm17, %ymm18            /* 62 e2 75 20 0b 13 */
+        POST
+
+FN(a_vpmulhrsw_x_m_18_17)
+        PRE
+AT(a_vpmulhrsw_x_m_18_17_at)
+        vpmulhrsw (%rbx), %xmm17, %xmm18            /* 62 e2 75 00 0b 13 */
+        POST
+
 FN(a_vpmaddwd_z_r_18_17_19)
         PRE
 AT(a_vpmaddwd_z_r_18_17_19_at)
@@ -836,6 +1088,18 @@ FN(a_vpmaddwd_z_m_18_17)
         PRE
 AT(a_vpmaddwd_z_m_18_17_at)
         vpmaddwd (%rbx), %zmm17, %zmm18             /* 62 e1 75 40 f5 13 */
+        POST
+
+FN(a_vpmaddwd_y_m_18_17)
+        PRE
+AT(a_vpmaddwd_y_m_18_17_at)
+        vpmaddwd (%rbx), %ymm17, %ymm18             /* 62 e1 75 20 f5 13 */
+        POST
+
+FN(a_vpmaddwd_x_m_18_17)
+        PRE
+AT(a_vpmaddwd_x_m_18_17_at)
+        vpmaddwd (%rbx), %xmm17, %xmm18             /* 62 e1 75 00 f5 13 */
         POST
 
 FN(a_vpmaddubsw_z_r_18_17_19)
@@ -874,6 +1138,18 @@ AT(a_vpmaddubsw_z_m_18_17_at)
         vpmaddubsw (%rbx), %zmm17, %zmm18           /* 62 e2 75 40 04 13 */
         POST
 
+FN(a_vpmaddubsw_y_m_18_17)
+        PRE
+AT(a_vpmaddubsw_y_m_18_17_at)
+        vpmaddubsw (%rbx), %ymm17, %ymm18           /* 62 e2 75 20 04 13 */
+        POST
+
+FN(a_vpmaddubsw_x_m_18_17)
+        PRE
+AT(a_vpmaddubsw_x_m_18_17_at)
+        vpmaddubsw (%rbx), %xmm17, %xmm18           /* 62 e2 75 00 04 13 */
+        POST
+
 FN(a_vpshufb_z_r_18_17_19)
         PRE
 AT(a_vpshufb_z_r_18_17_19_at)
@@ -908,6 +1184,18 @@ FN(a_vpshufb_z_m_18_17)
         PRE
 AT(a_vpshufb_z_m_18_17_at)
         vpshufb (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 00 13 */
+        POST
+
+FN(a_vpshufb_y_m_18_17)
+        PRE
+AT(a_vpshufb_y_m_18_17_at)
+        vpshufb (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 00 13 */
+        POST
+
+FN(a_vpshufb_x_m_18_17)
+        PRE
+AT(a_vpshufb_x_m_18_17_at)
+        vpshufb (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 00 13 */
         POST
 
 FN(a_vpunpcklbw_z_r_18_17_19)
@@ -946,6 +1234,18 @@ AT(a_vpunpcklbw_z_m_18_17_at)
         vpunpcklbw (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 60 13 */
         POST
 
+FN(a_vpunpcklbw_y_m_18_17)
+        PRE
+AT(a_vpunpcklbw_y_m_18_17_at)
+        vpunpcklbw (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 60 13 */
+        POST
+
+FN(a_vpunpcklbw_x_m_18_17)
+        PRE
+AT(a_vpunpcklbw_x_m_18_17_at)
+        vpunpcklbw (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 60 13 */
+        POST
+
 FN(a_vpunpcklwd_z_r_18_17_19)
         PRE
 AT(a_vpunpcklwd_z_r_18_17_19_at)
@@ -980,6 +1280,18 @@ FN(a_vpunpcklwd_z_m_18_17)
         PRE
 AT(a_vpunpcklwd_z_m_18_17_at)
         vpunpcklwd (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 61 13 */
+        POST
+
+FN(a_vpunpcklwd_y_m_18_17)
+        PRE
+AT(a_vpunpcklwd_y_m_18_17_at)
+        vpunpcklwd (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 61 13 */
+        POST
+
+FN(a_vpunpcklwd_x_m_18_17)
+        PRE
+AT(a_vpunpcklwd_x_m_18_17_at)
+        vpunpcklwd (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 61 13 */
         POST
 
 FN(a_vpunpckldq_z_r_18_17_19)
@@ -1018,6 +1330,18 @@ AT(a_vpunpckldq_z_m_18_17_at)
         vpunpckldq (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 62 13 */
         POST
 
+FN(a_vpunpckldq_y_m_18_17)
+        PRE
+AT(a_vpunpckldq_y_m_18_17_at)
+        vpunpckldq (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 62 13 */
+        POST
+
+FN(a_vpunpckldq_x_m_18_17)
+        PRE
+AT(a_vpunpckldq_x_m_18_17_at)
+        vpunpckldq (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 62 13 */
+        POST
+
 FN(a_vpunpcklqdq_z_r_18_17_19)
         PRE
 AT(a_vpunpcklqdq_z_r_18_17_19_at)
@@ -1052,6 +1376,18 @@ FN(a_vpunpcklqdq_z_m_18_17)
         PRE
 AT(a_vpunpcklqdq_z_m_18_17_at)
         vpunpcklqdq (%rbx), %zmm17, %zmm18          /* 62 e1 f5 40 6c 13 */
+        POST
+
+FN(a_vpunpcklqdq_y_m_18_17)
+        PRE
+AT(a_vpunpcklqdq_y_m_18_17_at)
+        vpunpcklqdq (%rbx), %ymm17, %ymm18          /* 62 e1 f5 20 6c 13 */
+        POST
+
+FN(a_vpunpcklqdq_x_m_18_17)
+        PRE
+AT(a_vpunpcklqdq_x_m_18_17_at)
+        vpunpcklqdq (%rbx), %xmm17, %xmm18          /* 62 e1 f5 00 6c 13 */
         POST
 
 FN(a_vpunpckhbw_z_r_18_17_19)
@@ -1090,6 +1426,18 @@ AT(a_vpunpckhbw_z_m_18_17_at)
         vpunpckhbw (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 68 13 */
         POST
 
+FN(a_vpunpckhbw_y_m_18_17)
+        PRE
+AT(a_vpunpckhbw_y_m_18_17_at)
+        vpunpckhbw (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 68 13 */
+        POST
+
+FN(a_vpunpckhbw_x_m_18_17)
+        PRE
+AT(a_vpunpckhbw_x_m_18_17_at)
+        vpunpckhbw (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 68 13 */
+        POST
+
 FN(a_vpunpckhwd_z_r_18_17_19)
         PRE
 AT(a_vpunpckhwd_z_r_18_17_19_at)
@@ -1124,6 +1472,18 @@ FN(a_vpunpckhwd_z_m_18_17)
         PRE
 AT(a_vpunpckhwd_z_m_18_17_at)
         vpunpckhwd (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 69 13 */
+        POST
+
+FN(a_vpunpckhwd_y_m_18_17)
+        PRE
+AT(a_vpunpckhwd_y_m_18_17_at)
+        vpunpckhwd (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 69 13 */
+        POST
+
+FN(a_vpunpckhwd_x_m_18_17)
+        PRE
+AT(a_vpunpckhwd_x_m_18_17_at)
+        vpunpckhwd (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 69 13 */
         POST
 
 FN(a_vpunpckhdq_z_r_18_17_19)
@@ -1162,6 +1522,18 @@ AT(a_vpunpckhdq_z_m_18_17_at)
         vpunpckhdq (%rbx), %zmm17, %zmm18           /* 62 e1 75 40 6a 13 */
         POST
 
+FN(a_vpunpckhdq_y_m_18_17)
+        PRE
+AT(a_vpunpckhdq_y_m_18_17_at)
+        vpunpckhdq (%rbx), %ymm17, %ymm18           /* 62 e1 75 20 6a 13 */
+        POST
+
+FN(a_vpunpckhdq_x_m_18_17)
+        PRE
+AT(a_vpunpckhdq_x_m_18_17_at)
+        vpunpckhdq (%rbx), %xmm17, %xmm18           /* 62 e1 75 00 6a 13 */
+        POST
+
 FN(a_vpunpckhqdq_z_r_18_17_19)
         PRE
 AT(a_vpunpckhqdq_z_r_18_17_19_at)
@@ -1196,6 +1568,18 @@ FN(a_vpunpckhqdq_z_m_18_17)
         PRE
 AT(a_vpunpckhqdq_z_m_18_17_at)
         vpunpckhqdq (%rbx), %zmm17, %zmm18          /* 62 e1 f5 40 6d 13 */
+        POST
+
+FN(a_vpunpckhqdq_y_m_18_17)
+        PRE
+AT(a_vpunpckhqdq_y_m_18_17_at)
+        vpunpckhqdq (%rbx), %ymm17, %ymm18          /* 62 e1 f5 20 6d 13 */
+        POST
+
+FN(a_vpunpckhqdq_x_m_18_17)
+        PRE
+AT(a_vpunpckhqdq_x_m_18_17_at)
+        vpunpckhqdq (%rbx), %xmm17, %xmm18          /* 62 e1 f5 00 6d 13 */
         POST
 
 FN(a_vpacksswb_z_r_18_17_19)
@@ -1234,6 +1618,18 @@ AT(a_vpacksswb_z_m_18_17_at)
         vpacksswb (%rbx), %zmm17, %zmm18            /* 62 e1 75 40 63 13 */
         POST
 
+FN(a_vpacksswb_y_m_18_17)
+        PRE
+AT(a_vpacksswb_y_m_18_17_at)
+        vpacksswb (%rbx), %ymm17, %ymm18            /* 62 e1 75 20 63 13 */
+        POST
+
+FN(a_vpacksswb_x_m_18_17)
+        PRE
+AT(a_vpacksswb_x_m_18_17_at)
+        vpacksswb (%rbx), %xmm17, %xmm18            /* 62 e1 75 00 63 13 */
+        POST
+
 FN(a_vpackssdw_z_r_18_17_19)
         PRE
 AT(a_vpackssdw_z_r_18_17_19_at)
@@ -1268,6 +1664,18 @@ FN(a_vpackssdw_z_m_18_17)
         PRE
 AT(a_vpackssdw_z_m_18_17_at)
         vpackssdw (%rbx), %zmm17, %zmm18            /* 62 e1 75 40 6b 13 */
+        POST
+
+FN(a_vpackssdw_y_m_18_17)
+        PRE
+AT(a_vpackssdw_y_m_18_17_at)
+        vpackssdw (%rbx), %ymm17, %ymm18            /* 62 e1 75 20 6b 13 */
+        POST
+
+FN(a_vpackssdw_x_m_18_17)
+        PRE
+AT(a_vpackssdw_x_m_18_17_at)
+        vpackssdw (%rbx), %xmm17, %xmm18            /* 62 e1 75 00 6b 13 */
         POST
 
 FN(a_vpackuswb_z_r_18_17_19)
@@ -1306,6 +1714,18 @@ AT(a_vpackuswb_z_m_18_17_at)
         vpackuswb (%rbx), %zmm17, %zmm18            /* 62 e1 75 40 67 13 */
         POST
 
+FN(a_vpackuswb_y_m_18_17)
+        PRE
+AT(a_vpackuswb_y_m_18_17_at)
+        vpackuswb (%rbx), %ymm17, %ymm18            /* 62 e1 75 20 67 13 */
+        POST
+
+FN(a_vpackuswb_x_m_18_17)
+        PRE
+AT(a_vpackuswb_x_m_18_17_at)
+        vpackuswb (%rbx), %xmm17, %xmm18            /* 62 e1 75 00 67 13 */
+        POST
+
 FN(a_vpackusdw_z_r_18_17_19)
         PRE
 AT(a_vpackusdw_z_r_18_17_19_at)
@@ -1340,6 +1760,18 @@ FN(a_vpackusdw_z_m_18_17)
         PRE
 AT(a_vpackusdw_z_m_18_17_at)
         vpackusdw (%rbx), %zmm17, %zmm18            /* 62 e2 75 40 2b 13 */
+        POST
+
+FN(a_vpackusdw_y_m_18_17)
+        PRE
+AT(a_vpackusdw_y_m_18_17_at)
+        vpackusdw (%rbx), %ymm17, %ymm18            /* 62 e2 75 20 2b 13 */
+        POST
+
+FN(a_vpackusdw_x_m_18_17)
+        PRE
+AT(a_vpackusdw_x_m_18_17_at)
+        vpackusdw (%rbx), %xmm17, %xmm18            /* 62 e2 75 00 2b 13 */
         POST
 
 FN(a_vpminsd_z_r_18_17_19)
@@ -1378,6 +1810,18 @@ AT(a_vpminsd_z_m_18_17_at)
         vpminsd (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 39 13 */
         POST
 
+FN(a_vpminsd_y_m_18_17)
+        PRE
+AT(a_vpminsd_y_m_18_17_at)
+        vpminsd (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 39 13 */
+        POST
+
+FN(a_vpminsd_x_m_18_17)
+        PRE
+AT(a_vpminsd_x_m_18_17_at)
+        vpminsd (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 39 13 */
+        POST
+
 FN(a_vpmaxsd_z_r_18_17_19)
         PRE
 AT(a_vpmaxsd_z_r_18_17_19_at)
@@ -1412,6 +1856,18 @@ FN(a_vpmaxsd_z_m_18_17)
         PRE
 AT(a_vpmaxsd_z_m_18_17_at)
         vpmaxsd (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 3d 13 */
+        POST
+
+FN(a_vpmaxsd_y_m_18_17)
+        PRE
+AT(a_vpmaxsd_y_m_18_17_at)
+        vpmaxsd (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 3d 13 */
+        POST
+
+FN(a_vpmaxsd_x_m_18_17)
+        PRE
+AT(a_vpmaxsd_x_m_18_17_at)
+        vpmaxsd (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 3d 13 */
         POST
 
 FN(a_vpminud_z_r_18_17_19)
@@ -1450,6 +1906,18 @@ AT(a_vpminud_z_m_18_17_at)
         vpminud (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 3b 13 */
         POST
 
+FN(a_vpminud_y_m_18_17)
+        PRE
+AT(a_vpminud_y_m_18_17_at)
+        vpminud (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 3b 13 */
+        POST
+
+FN(a_vpminud_x_m_18_17)
+        PRE
+AT(a_vpminud_x_m_18_17_at)
+        vpminud (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 3b 13 */
+        POST
+
 FN(a_vpminsw_z_r_18_17_19)
         PRE
 AT(a_vpminsw_z_r_18_17_19_at)
@@ -1484,6 +1952,18 @@ FN(a_vpminsw_z_m_18_17)
         PRE
 AT(a_vpminsw_z_m_18_17_at)
         vpminsw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 ea 13 */
+        POST
+
+FN(a_vpminsw_y_m_18_17)
+        PRE
+AT(a_vpminsw_y_m_18_17_at)
+        vpminsw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 ea 13 */
+        POST
+
+FN(a_vpminsw_x_m_18_17)
+        PRE
+AT(a_vpminsw_x_m_18_17_at)
+        vpminsw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 ea 13 */
         POST
 
 FN(a_vpmaxsw_z_r_18_17_19)
@@ -1522,6 +2002,18 @@ AT(a_vpmaxsw_z_m_18_17_at)
         vpmaxsw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 ee 13 */
         POST
 
+FN(a_vpmaxsw_y_m_18_17)
+        PRE
+AT(a_vpmaxsw_y_m_18_17_at)
+        vpmaxsw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 ee 13 */
+        POST
+
+FN(a_vpmaxsw_x_m_18_17)
+        PRE
+AT(a_vpmaxsw_x_m_18_17_at)
+        vpmaxsw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 ee 13 */
+        POST
+
 FN(a_vpminuw_z_r_18_17_19)
         PRE
 AT(a_vpminuw_z_r_18_17_19_at)
@@ -1556,6 +2048,18 @@ FN(a_vpminuw_z_m_18_17)
         PRE
 AT(a_vpminuw_z_m_18_17_at)
         vpminuw (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 3a 13 */
+        POST
+
+FN(a_vpminuw_y_m_18_17)
+        PRE
+AT(a_vpminuw_y_m_18_17_at)
+        vpminuw (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 3a 13 */
+        POST
+
+FN(a_vpminuw_x_m_18_17)
+        PRE
+AT(a_vpminuw_x_m_18_17_at)
+        vpminuw (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 3a 13 */
         POST
 
 FN(a_vpmaxuw_z_r_18_17_19)
@@ -1594,6 +2098,18 @@ AT(a_vpmaxuw_z_m_18_17_at)
         vpmaxuw (%rbx), %zmm17, %zmm18              /* 62 e2 75 40 3e 13 */
         POST
 
+FN(a_vpmaxuw_y_m_18_17)
+        PRE
+AT(a_vpmaxuw_y_m_18_17_at)
+        vpmaxuw (%rbx), %ymm17, %ymm18              /* 62 e2 75 20 3e 13 */
+        POST
+
+FN(a_vpmaxuw_x_m_18_17)
+        PRE
+AT(a_vpmaxuw_x_m_18_17_at)
+        vpmaxuw (%rbx), %xmm17, %xmm18              /* 62 e2 75 00 3e 13 */
+        POST
+
 FN(a_vpminub_z_r_18_17_19)
         PRE
 AT(a_vpminub_z_r_18_17_19_at)
@@ -1628,6 +2144,18 @@ FN(a_vpminub_z_m_18_17)
         PRE
 AT(a_vpminub_z_m_18_17_at)
         vpminub (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 da 13 */
+        POST
+
+FN(a_vpminub_y_m_18_17)
+        PRE
+AT(a_vpminub_y_m_18_17_at)
+        vpminub (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 da 13 */
+        POST
+
+FN(a_vpminub_x_m_18_17)
+        PRE
+AT(a_vpminub_x_m_18_17_at)
+        vpminub (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 da 13 */
         POST
 
 FN(a_vpmaxub_z_r_18_17_19)
@@ -1666,6 +2194,18 @@ AT(a_vpmaxub_z_m_18_17_at)
         vpmaxub (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 de 13 */
         POST
 
+FN(a_vpmaxub_y_m_18_17)
+        PRE
+AT(a_vpmaxub_y_m_18_17_at)
+        vpmaxub (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 de 13 */
+        POST
+
+FN(a_vpmaxub_x_m_18_17)
+        PRE
+AT(a_vpmaxub_x_m_18_17_at)
+        vpmaxub (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 de 13 */
+        POST
+
 FN(a_vpsadbw_z_r_18_17_19)
         PRE
 AT(a_vpsadbw_z_r_18_17_19_at)
@@ -1700,6 +2240,18 @@ FN(a_vpsadbw_z_m_18_17)
         PRE
 AT(a_vpsadbw_z_m_18_17_at)
         vpsadbw (%rbx), %zmm17, %zmm18              /* 62 e1 75 40 f6 13 */
+        POST
+
+FN(a_vpsadbw_y_m_18_17)
+        PRE
+AT(a_vpsadbw_y_m_18_17_at)
+        vpsadbw (%rbx), %ymm17, %ymm18              /* 62 e1 75 20 f6 13 */
+        POST
+
+FN(a_vpsadbw_x_m_18_17)
+        PRE
+AT(a_vpsadbw_x_m_18_17_at)
+        vpsadbw (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 f6 13 */
         POST
 
 FN(a_vpavgb_z_r_18_17_19)
@@ -1738,6 +2290,18 @@ AT(a_vpavgb_z_m_18_17_at)
         vpavgb (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 e0 13 */
         POST
 
+FN(a_vpavgb_y_m_18_17)
+        PRE
+AT(a_vpavgb_y_m_18_17_at)
+        vpavgb (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 e0 13 */
+        POST
+
+FN(a_vpavgb_x_m_18_17)
+        PRE
+AT(a_vpavgb_x_m_18_17_at)
+        vpavgb (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 e0 13 */
+        POST
+
 FN(a_vpavgw_z_r_18_17_19)
         PRE
 AT(a_vpavgw_z_r_18_17_19_at)
@@ -1772,6 +2336,18 @@ FN(a_vpavgw_z_m_18_17)
         PRE
 AT(a_vpavgw_z_m_18_17_at)
         vpavgw (%rbx), %zmm17, %zmm18               /* 62 e1 75 40 e3 13 */
+        POST
+
+FN(a_vpavgw_y_m_18_17)
+        PRE
+AT(a_vpavgw_y_m_18_17_at)
+        vpavgw (%rbx), %ymm17, %ymm18               /* 62 e1 75 20 e3 13 */
+        POST
+
+FN(a_vpavgw_x_m_18_17)
+        PRE
+AT(a_vpavgw_x_m_18_17_at)
+        vpavgw (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 e3 13 */
         POST
 
 FN(a_vandps_z_r_18_17_19)
@@ -1810,6 +2386,18 @@ AT(a_vandps_z_m_18_17_at)
         vandps (%rbx), %zmm17, %zmm18               /* 62 e1 74 40 54 13 */
         POST
 
+FN(a_vandps_y_m_18_17)
+        PRE
+AT(a_vandps_y_m_18_17_at)
+        vandps (%rbx), %ymm17, %ymm18               /* 62 e1 74 20 54 13 */
+        POST
+
+FN(a_vandps_x_m_18_17)
+        PRE
+AT(a_vandps_x_m_18_17_at)
+        vandps (%rbx), %xmm17, %xmm18               /* 62 e1 74 00 54 13 */
+        POST
+
 FN(a_vandpd_z_r_18_17_19)
         PRE
 AT(a_vandpd_z_r_18_17_19_at)
@@ -1844,6 +2432,18 @@ FN(a_vandpd_z_m_18_17)
         PRE
 AT(a_vandpd_z_m_18_17_at)
         vandpd (%rbx), %zmm17, %zmm18               /* 62 e1 f5 40 54 13 */
+        POST
+
+FN(a_vandpd_y_m_18_17)
+        PRE
+AT(a_vandpd_y_m_18_17_at)
+        vandpd (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 54 13 */
+        POST
+
+FN(a_vandpd_x_m_18_17)
+        PRE
+AT(a_vandpd_x_m_18_17_at)
+        vandpd (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 54 13 */
         POST
 
 FN(a_vorps_z_r_18_17_19)
@@ -1882,6 +2482,18 @@ AT(a_vorps_z_m_18_17_at)
         vorps (%rbx), %zmm17, %zmm18                /* 62 e1 74 40 56 13 */
         POST
 
+FN(a_vorps_y_m_18_17)
+        PRE
+AT(a_vorps_y_m_18_17_at)
+        vorps (%rbx), %ymm17, %ymm18                /* 62 e1 74 20 56 13 */
+        POST
+
+FN(a_vorps_x_m_18_17)
+        PRE
+AT(a_vorps_x_m_18_17_at)
+        vorps (%rbx), %xmm17, %xmm18                /* 62 e1 74 00 56 13 */
+        POST
+
 FN(a_vorpd_z_r_18_17_19)
         PRE
 AT(a_vorpd_z_r_18_17_19_at)
@@ -1916,6 +2528,18 @@ FN(a_vorpd_z_m_18_17)
         PRE
 AT(a_vorpd_z_m_18_17_at)
         vorpd (%rbx), %zmm17, %zmm18                /* 62 e1 f5 40 56 13 */
+        POST
+
+FN(a_vorpd_y_m_18_17)
+        PRE
+AT(a_vorpd_y_m_18_17_at)
+        vorpd (%rbx), %ymm17, %ymm18                /* 62 e1 f5 20 56 13 */
+        POST
+
+FN(a_vorpd_x_m_18_17)
+        PRE
+AT(a_vorpd_x_m_18_17_at)
+        vorpd (%rbx), %xmm17, %xmm18                /* 62 e1 f5 00 56 13 */
         POST
 
 FN(a_vxorps_z_r_18_17_19)
@@ -1954,6 +2578,18 @@ AT(a_vxorps_z_m_18_17_at)
         vxorps (%rbx), %zmm17, %zmm18               /* 62 e1 74 40 57 13 */
         POST
 
+FN(a_vxorps_y_m_18_17)
+        PRE
+AT(a_vxorps_y_m_18_17_at)
+        vxorps (%rbx), %ymm17, %ymm18               /* 62 e1 74 20 57 13 */
+        POST
+
+FN(a_vxorps_x_m_18_17)
+        PRE
+AT(a_vxorps_x_m_18_17_at)
+        vxorps (%rbx), %xmm17, %xmm18               /* 62 e1 74 00 57 13 */
+        POST
+
 FN(a_vxorpd_z_r_18_17_19)
         PRE
 AT(a_vxorpd_z_r_18_17_19_at)
@@ -1988,6 +2624,18 @@ FN(a_vxorpd_z_m_18_17)
         PRE
 AT(a_vxorpd_z_m_18_17_at)
         vxorpd (%rbx), %zmm17, %zmm18               /* 62 e1 f5 40 57 13 */
+        POST
+
+FN(a_vxorpd_y_m_18_17)
+        PRE
+AT(a_vxorpd_y_m_18_17_at)
+        vxorpd (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 57 13 */
+        POST
+
+FN(a_vxorpd_x_m_18_17)
+        PRE
+AT(a_vxorpd_x_m_18_17_at)
+        vxorpd (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 57 13 */
         POST
 
 FN(a_vandnps_z_r_18_17_19)
@@ -2026,6 +2674,18 @@ AT(a_vandnps_z_m_18_17_at)
         vandnps (%rbx), %zmm17, %zmm18              /* 62 e1 74 40 55 13 */
         POST
 
+FN(a_vandnps_y_m_18_17)
+        PRE
+AT(a_vandnps_y_m_18_17_at)
+        vandnps (%rbx), %ymm17, %ymm18              /* 62 e1 74 20 55 13 */
+        POST
+
+FN(a_vandnps_x_m_18_17)
+        PRE
+AT(a_vandnps_x_m_18_17_at)
+        vandnps (%rbx), %xmm17, %xmm18              /* 62 e1 74 00 55 13 */
+        POST
+
 FN(a_vandnpd_z_r_18_17_19)
         PRE
 AT(a_vandnpd_z_r_18_17_19_at)
@@ -2060,4 +2720,16 @@ FN(a_vandnpd_z_m_18_17)
         PRE
 AT(a_vandnpd_z_m_18_17_at)
         vandnpd (%rbx), %zmm17, %zmm18              /* 62 e1 f5 40 55 13 */
+        POST
+
+FN(a_vandnpd_y_m_18_17)
+        PRE
+AT(a_vandnpd_y_m_18_17_at)
+        vandnpd (%rbx), %ymm17, %ymm18              /* 62 e1 f5 20 55 13 */
+        POST
+
+FN(a_vandnpd_x_m_18_17)
+        PRE
+AT(a_vandnpd_x_m_18_17_at)
+        vandnpd (%rbx), %xmm17, %xmm18              /* 62 e1 f5 00 55 13 */
         POST

@@ -7105,9 +7105,17 @@ cases and the frame are exact. Both are checked on the CI runners by hwprobe/bou
 `Tests/AnchorsBound.lean`), and the canonical value of every normal source is proved inside the bound \
 (`Bound.rcpCanon_within`, `Bound.rsqrtCanon_within`). ⚠️ A program that depends on an estimate's last bits is not \
 determined by this model.\n\n"
+      -- ⭐ Z1-4 (D485 §7): the EVEX lane table as ONE line, LAST: a table-row section would be read by the census's row
+      -- reader as names (and after the VEX heading as VEX rows). The line is a CONTRACT with demand_census.evex_lane_line.
+      let evexLane := "\n## Implemented at EVEX by lane reuse, refereed by a processor (class A, Z1-4, D485)\n\n\
+Each mnemonic below is a VEX.256 row of the model that it also computes at EVEX.128/256/512 and registers 0-31, unmasked: \
+each 128-bit lane is the VEX.256 row's own function (`vbinApply`) and bits 511:VL are zeroed. Refereed by silicon alone \
+(set AV, hwprobe/mk_evexa_rows.py); x86isa refuses every EVEX encoding (D485 P1). Its AVX-512 instances are credited on \
+the census's EVEX line, never in the figures above.\n\n\
+EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

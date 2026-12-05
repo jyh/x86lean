@@ -932,3 +932,9 @@ The reference model (ACL2 x86isa) refuses these forms at every pre-state, so no 
 Each mnemonic below has at least one differentially tested vector whose form `Op.lockable` accepts, so a `lock` prefix on that form is legal and the model executes it. `scripts/demand_census.py` reads this line to credit LOCK-prefixed instructions; a mnemonic not listed stays in its residue.
 
 Lockable: `adc` `add` `and` `btc` `btr` `bts` `cmpxchg` `cmpxchg8b` `dec` `inc` `neg` `not` `or` `sbb` `sub` `xadd` `xchg` `xor`
+
+## Implemented at EVEX by lane reuse, refereed by a processor (class A, Z1-4, D485)
+
+Each mnemonic below is a VEX.256 row of the model that it also computes at EVEX.128/256/512 and registers 0-31, unmasked: each 128-bit lane is the VEX.256 row's own function (`vbinApply`) and bits 511:VL are zeroed. Refereed by silicon alone (set AV, hwprobe/mk_evexa_rows.py); x86isa refuses every EVEX encoding (D485 P1). Its AVX-512 instances are credited on the census's EVEX line, never in the figures above.
+
+EVEX lane: `vpaddw` `vpmulhrsw` `vpaddd` `vpmulld` `vpmaddubsw` `vpshufb` `vpaddsw` `vpunpcklwd` `vpunpckhwd` `vpsubw` `vpsubd` `vpsubsw` `vpackssdw` `vpackuswb` `vpunpcklbw` `vpminsd` `vpmaxsd` `vpunpckhbw` `vpunpcklqdq` `vpunpckhqdq` `vpunpckldq` `vpmullw` `vpunpckhdq` `vpsubusb` `vpminub` `vpmaddwd` `vpsubb` `vpminsw` `vpmaxsw` `vpsadbw` `vpmulhw` `vpmaxub` `vpsubusw` `vpaddb` `vpaddsb` `vpavgw` `vpackusdw` `vpmaxuw` `vpminud` `vpminuw` `vandpd` `vpaddq` `vandps` `vpacksswb` `vpaddusw` `vpaddusb` `vorpd` `vxorpd` `vxorps` `vpavgb` `vpsubsb` `vorps` `vpmulhuw` `vandnps` `vandnpd` `vpsubq`
