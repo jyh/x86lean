@@ -10,8 +10,10 @@
    address aligned to len/16 and not len/8): a signal at the instruction's own address and the buffer unchanged; on Linux
    it must be set AS's #GP signature, SIGSEGV with si_code SI_KERNEL and si_addr 0 (D461); macOS prints it, uncompared.
    It refuses (exit 2) unless each function's bytes at its `_at` label are the declared instruction, and (exit 3) unless
-   CPUID 07H.0:EBX[16] (AVX512F) is set and XCR0 enables the SSE, AVX, opmask, ZMM_Hi256 and Hi16_ZMM state (bits 1, 2, 5,
-   6, 7). `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
+   CPUID 07H.0:EBX[16] (AVX512F), [17] (AVX512DQ), [30] (AVX512BW) and [31] (AVX512VL) are set and XCR0 enables the SSE,
+   AVX, opmask, ZMM_Hi256 and Hi16_ZMM state (bits 1, 2, 5, 6, 7). D485 widened the guard from AVX512F alone for every set
+   this probe runs: set AV's byte/word kinds need BW, its FP logic needs DQ, and every EVEX.128/256 row (sets AT, AU, AV)
+   needs VL. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0.
    NOT READ: masked, broadcast or rounding spellings (Z2, Z4); any address but the three offsets; which exception on
    macOS (that leg refuses by CPUID: the i7-8700B has no AVX-512, D450 section 7). */
@@ -108,17 +110,21 @@ static int features(void) {
   unsigned xlo = 0, xhi = 0;
   if (osxsave) __asm__ volatile("xgetbv" : "=a"(xlo), "=d"(xhi) : "c"(0));
   unsigned b7 = 0;
-  int avx512f = 0, avx2 = 0;
+  int avx512f = 0, dq = 0, bw = 0, vl = 0, avx2 = 0;
   if (__get_cpuid_max(0, 0) >= 7) {
     __cpuid_count(7, 0, a, b, c, d);
     b7 = b;
     avx512f = (b >> 16) & 1;
+    dq = (b >> 17) & 1;
+    bw = (b >> 30) & 1;
+    vl = (b >> 31) & 1;
     avx2 = (b >> 5) & 1;
   }
   int state = (xlo & 0xe6u) == 0xe6u;
-  printf("cpuid.07.ebx %08x xcr0 %08x  AVX512F=%d XCR0.SSE+AVX+K+ZMM=%d AVX2(control)=%d\n", b7, xlo, avx512f, state, avx2);
-  if (!(osxsave && avx512f && state)) {
-    printf("REFUSED: this processor or OS lacks AVX512F or the AVX-512 register state\n");
+  printf("cpuid.07.ebx %08x xcr0 %08x  AVX512F=%d DQ=%d BW=%d VL=%d XCR0.SSE+AVX+K+ZMM=%d AVX2(control)=%d\n", b7, xlo,
+         avx512f, dq, bw, vl, state, avx2);
+  if (!(osxsave && avx512f && dq && bw && vl && state)) {
+    printf("REFUSED: this processor or OS lacks AVX512F, DQ, BW or VL, or the AVX-512 register state\n");
     return 3;
   }
   return 0;

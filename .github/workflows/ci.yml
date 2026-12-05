@@ -776,6 +776,8 @@ jobs:
           python3 hwprobe/mk_evexb_rows.py --selftest
           python3 hwprobe/mk_evexb_anchors.py --selftest
           python3 hwprobe/mk_evexb_anchors.py --check
+          # D485: set AV, class A's family A1 (Z1-4), the 56 vbinApply kinds.
+          python3 hwprobe/mk_evexa_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

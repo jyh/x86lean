@@ -634,6 +634,9 @@ SILICON_PATHS = (
     # D484: set AU, the rest of class B (`b_vp{xor,or,and,andn}{d,q}_*`, `b_v{inserti,extracti,broadcasti}32x4_*`); x86isa
     # refuses every EVEX encoding (D484 P1). Set AT's probe and row format.
     ("mk_evexb_rows.py", "evexmov_probe.c", "b_", r'^  \{"[^"]+", (b_\w+), b_\w+_at, '),
+    # D485: set AV, class A's family A1 (`a_<kind>_{x,y,z}_{r,m}_*`, the 56 vbinApply kinds at registers 0-31); x86isa
+    # refuses every EVEX encoding (D485 P1). Set AT's probe and row format.
+    ("mk_evexa_rows.py", "evexmov_probe.c", "a_", r'^  \{"[^"]+", (a_\w+), a_\w+_at, '),
 )
 
 
