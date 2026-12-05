@@ -51,6 +51,9 @@ for g in check_claims check_positioning_table check_citations check_coverage_pro
   if python3 "scripts/$g.py" >/dev/null 2>&1; then printf "  ok   %s\n" "$g"
   else printf "  ⛔ FAIL %s\n" "$g"; rc=1; fi
 done
+# D479 (row 171): the set AS Lean twin is the gate's own --emit output; CI's build job runs this beside the gate.
+if python3 scripts/check_align_probe_theorems.py --check >/dev/null 2>&1; then printf "  ok   check_align_probe_theorems --check\n"
+else printf "  ⛔ FAIL check_align_probe_theorems --check\n"; rc=1; fi
 # B0 (D266): the kernel pins are hwprobe's rows, generated; CI's build job runs this beside the format gates.
 if python3 hwprobe/mk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_anchors --check\n"; rc=1; fi

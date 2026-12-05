@@ -579,10 +579,14 @@ jobs:
       # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
       # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
       # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      # ⭐ ROW 171 (D479): --check holds Tests/AlignProbeTheorems.lean to the gate's own --emit output, so the build
+      # (the `Tests` target, above) is the KERNEL applying every match the gate reads from text, with the address
+      # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
       - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
         run: |
           python3 scripts/check_align_probe_theorems.py --selftest
           python3 scripts/check_align_probe_theorems.py
+          python3 scripts/check_align_probe_theorems.py --check
 
       # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
