@@ -37116,7 +37116,8 @@ recommendation. It costs katmai time and two local branches, nothing else.
     two arms last. `shardIndices` strides over the list's length, so no arm is keyed to an index.
   - `Tests/Vectors.lean`: both definitions are kept. `preStates` appends `extRegStates` (#222) after the random tail
     AND applies `zmmHiPattern` (Z1-0) to every state, so #222's three states now carry seeded ZMM bits 511:256 too.
-  - `docs/DECISIONS.md`: D476-D480 first, then D481-D485 and D487-D495. D486 is #239's.
+  - `docs/DECISIONS.md`: D476-D480 first, then D481-D485 and D487-D495. The one number between them is #239's entry,
+    which is not on this branch.
   - `docs/DEMAND-CENSUS.md`: generated, so regenerated from the merged tree with `--debug`. Against 4c1a960 only the
     `census-forms` stamp moves (vectors 1,770 → 1,835, #222's). The body and the `.json` are unchanged, because #222
     adds vectors and no modelled mnemonic.
@@ -37135,6 +37136,11 @@ recommendation. It costs katmai time and two local branches, nothing else.
 - #222's K (base d7cbe66 → head 5c69ab1), then record 58's (5c69ab1 → 8f7e535), then Z1-0's with Z1-2..Z1-10's units
   (8f7e535 → 169001b). Each link is a detached script that waits on its predecessor's pid and REFUSES unless the
   predecessor's log carries its END line.
+- **The ledger rows these Ks write will be keyed on pre-merge bases** (5c69ab1, 8f7e535), and master's steps will be
+  merge commits. That is D390's case, a stacked PR measured from the PR below it: `effective_ledger` slides a row whose
+  base is on no step of the walk onto the step whose base and head reading digests match. So a Lean-equal base is
+  priced where it lands. Until the rows exist, preflight's merged drift-gap arm reads 1 unrecorded `.lean` step, red by
+  construction (measured on this pre-cut).
 - **The check that would show this wrong:** at each landing, `git diff <that K's base> origin/master -- '*.lean'` must be
   empty. If it is not, that K is re-run on the landed base. The same test applies to this pre-cut: after #222 and
   record 58 land, merging master into 169001b should bring only their merge commits and drift rows.
