@@ -34438,3 +34438,61 @@ success, from 10-30) with every CI `pull_request` run (523):
   - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
 - K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
   39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
+
+## D481 — Row 176, WAVE Z1 (the AVX-512 register file, commissioned at council 12-03): the plan, and Z1-0 (the ZMM state and a record that can see it), PREDICTIONS SEALED before any model change
+
+**Why now.** The Captain commissioned Z1 at council 12-03 (minute item 5: WAVE Z1 only, after the stack lands). The stack
+landed as #236 (`5cac2c3`). D450 §9's scan, re-run at `5cac2c3` through master's own census (`demand_census.census` over the
+nine userland columns, `isa_bucket` wrapped), reproduces D450 exactly. The register-file class is 40,889 = A 24,702 (126
+mnemonics, a VEX.256 row of the model) + B 10,460 (15, an EVEX-only spelling of one) + C 5,727 (69, new semantics). The
+census's AVX-512 bucket reads 47,399: dav1d 36,320 · glibc 8,399 · x264 2,326 · ffmpeg 236 · coreutils 93 · vpx 25.
+**Z1 = A + B = 35,162 instructions over 141 mnemonics.** As D341 did for bits 255:128, the record is designed first and
+the semantics second. A model and an oracle that both leave bits 511:256 alone agree without testing anything (D27).
+
+### 1. The plan (each step seals its own predictions; this entry seals Z1-0's)
+- **Z1-0, the state and the record** (this entry). No form changes.
+- **Z1-1, EVEX decode in the harness and the census's EVEX line.** An EVEX form is credited when it is unmasked,
+  unbroadcast and unrounded and its mnemonic is on the model's EVEX line. Its predictions are stated in `miss_by_ext`'s
+  AVX-512 bucket, never in `miss_all` by bare name (row 176's note: `miss_all` keys an out-of-scope form under a
+  decorated name).
+- **Z1-2 onward, the forms by demand.** B first (the EVEX-only moves and logic, 10,460), then A by family. Each step has a
+  hwprobe set refereed on both vendors: D450 §7 read AVX512F = 1 with XCR0[7:5] on for the EPYC 9V74 and 9V45 and the Xeon
+  8573C and 6975P-C. The i7-8700B refuses by CPUID, which becomes a CPUID-conditioned arm, as in D446. x86isa implements 0
+  of its 1,375 EVEX entries, so silicon is the only referee for these forms (SHA's precedent, D338).
+- A's cross-lane kinds (vpermq, vpermd) are priced on their own (D450 §9's limit). The opmask k0-7 is Z2's, so Z1-0 does
+  NOT add `KMasks` (D450's draft did).
+
+### 2. Z1-0's design
+1. **State.** `ZmmHi` (`z0 … z15 : BitVec 256`, bits 511:256 of ZMM0-15) and `ZmmExt` (ZMM16-31, `BitVec 512` each)
+   become two fields of `Xmms`, as in D450's draft without `KMasks`. `Cpu` does not grow.
+2. **MAXVL = 512, carried by which setter a rule calls.** `Xmms.setVex128` and `setVex256` zero `zhi r`, and `Xmms.set`
+   (legacy SSE) preserves it, as D341 did for `hi`. TRUSTBASE.md declares MAXVL = 512 where D341 said "our MAXVL is 256".
+3. **The record, on BOTH sides.** The driver reports `zmmhiN=<64 hex>` (N = 0-15) after the `ymmhiN` fields and
+   `zmmN=<128 hex>` (N = 16-31). It seeds them from new case keys `:zmmhis` and `:zmmexts` through x86isa's own `wz512`,
+   after `:xmms` and `:ymmhis`, so the low bits are kept. The Lean emitter prints the same fields. `check_xmm_format.py`
+   holds the two formats together, as D401 did for MMX. **Every pre-state seeds them NON-ZERO, differing per register and
+   per pre-state.**
+4. In Z1-0 no form reads or writes ZMM16-31, so that channel is a constant on both sides. That is declared, not a test. It
+   becomes live at Z1-2.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** No existing proof needs an edit. D450's draft built clean: 128 jobs, 0 tagged errors (D450 §8).
+- **P2.** The total Δku is at most the draft's +3,733, and `X86.Theorems` is at most +1.57% (the draft also carried
+  `KMasks`). `X86.YmmHi` reads over its floor allowance (+171 against 17 in the draft). It owes a budget row at its K, the
+  rule every new cost follows, not a raised ceiling.
+- **P3.** With `zmmhi` seeded non-zero, every legacy SSE row agrees on the new channel. x86isa's `!xmmi-size` preserves
+  the ZMM upper bits (`register-readers-and-writers.lisp`, its `:short`: "upper bits of the ZMM register are preserved"),
+  and so does `Xmms.set`.
+- **P4.** On every VEX.128 and VEX.256 form the model zeroes `zmmhi(dst)`. x86isa zeroes bits 511:128 or 511:256 only
+  through `!zmmi-size` with `*vex-xmm-access*` or `*ymm-access*`, and 8 call sites in 5 instruction files call it
+  (logical, move-vex, pcmp, padd, psub). **The per-form outcome is NOT predicted here.** It is a sealed step of its own:
+  before the run, a committed script reads x86isa's write path for every VEX form the model has and predicts agree
+  (zeroes) or disagree (preserves). A disagreement is x86isa's gap at MAXVL = 512 and is declared per form, not a model
+  change. The run must then match that table exactly.
+- **P5.** Two mutants, driven before any PR. `setVex*` not zeroing `zhi` is caught on every form P4's table marks
+  zeroing. `Xmms.set` zeroing `zhi` is caught across the legacy SSE rows.
+- **P6.** Z1-0 credits nothing. The AVX-512 bucket stays 47,399, and the main table's case count is unchanged (no new
+  vector).
+- **P7.** Every sentence that says MAXVL is 256, or that bits 511:256 are unmodelled, is found by a flattened census in
+  the same act and corrected (TRUSTBASE.md, README, the paper, D341's clause 2). The census is owed; its count is not
+  predicted.
