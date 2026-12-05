@@ -2556,6 +2556,16 @@ def selftest():
                          ("vpmulhrsw", AVX512_REG, (False, "silicon-evex")),
                          ("vpmulhrsw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpmulhrsw", AVX512_NONEW, (False, "outscope")),
+                         # ⭐ Z1-5 (D487): family A2, one shift per arm kind (imm/count, variable, byte), each credited in
+                         # the register-file bucket while its VEX.256 silicon credit stays its own
+                         ("vpsrad", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsrad", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsravd", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsravd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsrldq", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsrldq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsrad", AVX512_NONEW, (False, "outscope")),
+                         ("vpsrlw", AVX512_FEAT, (False, "outscope")),  # D487 §9: the 45 masked instances stay out
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2566,6 +2576,7 @@ def selftest():
     # (the red probe's bare-name mutant was caught by the staleness stamp alone).
     for m, ext, want_r in (("vpaddw", AVX512_REG, "evex:vpaddw"), ("vpaddw", "AVX2/AVX (ymm)", "vpaddw"),
                            ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
+                           ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

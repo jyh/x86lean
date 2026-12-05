@@ -100,15 +100,17 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's family A1 (Z1-4, D485)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 and A2 (Z1-4, Z1-5; D485, D487)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
 §14.1.2 at MAXVL = 512). Until Z1-0 the model's VEX claims were true for MAXVL = 256, an AVX2 machine (D341).
 **Declared, not modelled:** every EVEX form but class B's fifteen (D483: `vmovdqa32/64` and `vmovdqu32/64`, set AT;
 D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32x4`, set AU) and family A1's 56 (D485:
-the `vbinApply` kinds, each an EVEX spelling of a VEX.256 row computed per 128-bit lane, set AV; `docs/COVERAGE.md`'s
-`EVEX lane:` line), each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
+the `vbinApply` kinds, each an EVEX spelling of a VEX.256 row computed per 128-bit lane, set AV) and family A2's 13
+shifts (D487: `vshiftApply`, `vshiftvApply`, `vshiftdqApply` per 128-bit lane, an xmm or m128 count being ONE count,
+bits 63:0, for every lane; VPSRAQ is class C and halts; set AW; `docs/COVERAGE.md`'s `EVEX lane:` line names all 69),
+each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …
 and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the

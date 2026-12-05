@@ -2691,11 +2691,14 @@ def boundTable : List Row :=
 
 /-- ⭐⭐ Z1-4 (D485) — THE EVEX LANE TABLE: class A's family A1, the 56 `VBinKind`s the model computes at EVEX.128/256/512
 and registers 0-31 by lane reuse (`EvexOp.bin`/`binm`: each 128-bit lane the VEX.256 row's own `vbinApply`), refereed by
-silicon alone (set AV, `hwprobe/mk_evexa_rows.py`; x86isa refuses every EVEX encoding, D485 P1). An ATTRIBUTE of
+silicon alone (set AV, `hwprobe/mk_evexa_rows.py`; x86isa refuses every EVEX encoding, D485 P1), then (Z1-5, D487, rows
+57-69) family A2's 13 shifts (the seven `EvexOp` shift arms on `vshiftApply`, `vshiftvApply` and `vshiftdqApply`, set
+AW, `hwprobe/mk_evexs_rows.py`; D487 P1). `Tests/AnchorsEvexA.lean` and `Tests/AnchorsEvexShift.lean` tie each family's
+rows to its guard in both directions. An ATTRIBUTE of
 mnemonics the model already implements at VEX.256 (a `siliconTable` VEX.256 row or a VEX-table row), so it is NOT part of
 `siliconTable`, whose EVEX token would carve the row out of the silicon set (D485 §3.3). The demand census reads it into
 `evex_lane` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line; `docs/COVERAGE.md`
-publishes it as one `EVEX lane:` line. Ordered by the corpus's demand (D485 §1). -/
+publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1). -/
 def evexLaneTable : List Row :=
   [ { mnemonic := "vpaddw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDW" }
@@ -2809,6 +2812,34 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ANDNPD" }
   , { mnemonic := "vpsubq", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBQ" }
+  -- ⭐ Z1-5 (D487): class A's family A2, the shifts (rows 57-69), in the corpus's demand order (D487 §1): seven `EvexOp`
+  -- arms, each on its VEX.256 twin's own helper, refereed by set AW (`hwprobe/mk_evexs_rows.py`).
+  , { mnemonic := "vpsrad", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" }
+  , { mnemonic := "vpsrlw", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
+  , { mnemonic := "vpslld", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
+  , { mnemonic := "vpsraw", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" }
+  , { mnemonic := "vpsrld", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
+  , { mnemonic := "vpsravd", shapes := "x,x,x · y,y,y · z,z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftvApply`), each element's count its own; register forms only; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSRAVD" }
+  , { mnemonic := "vpsrlq", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLW/PSRLD/PSRLQ" }
+  , { mnemonic := "vpsllw", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
+  , { mnemonic := "vpsllq", shapes := "x,x,i · x,m,i · x,x,x · x,x,m · y,y,i · y,m,i · y,y,x · y,y,m · z,z,i · z,m,i · z,z,x · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftApply`), by imm8 (the source a register or the len/8 bytes at m) or by ONE count, bits 63:0 of an xmm register or of the 16 bytes at m128, for every lane; no alignment rule; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
+  , { mnemonic := "vpsrldq", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftdqApply`), each 128-bit lane by imm8 bytes (0 at imm8 > 15), the source a register or the len/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRLDQ" }
+  , { mnemonic := "vpslldq", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftdqApply`), each 128-bit lane by imm8 bytes (0 at imm8 > 15), the source a register or the len/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLDQ" }
+  , { mnemonic := "vpsllvd", shapes := "x,x,x · y,y,y · z,z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftvApply`), each element's count its own; register forms only; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSLLVD" }
+  , { mnemonic := "vpsrlvd", shapes := "x,x,x · y,y,y · z,z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-5, D487): each 128-bit lane is the VEX.256 row's own function (`vshiftvApply`), each element's count its own; register forms only; DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D487 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSRLVD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

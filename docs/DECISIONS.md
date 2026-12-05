@@ -35320,3 +35320,56 @@ the largest family.
   `shiftxm`, reds **40**. Each set EQUALS the one `mk_evexs_anchors.py --predict` derived before the clean build (files
   sha256/16 `b0f50110cf12964e` and `cc9fbb0c67662846`). No run reached the error cap. The clean `X86/Semantics.lean` was
   restored byte-identical after each (sha256/16 `ede2d17e2cb1023c`).
+
+### 9. P5's result, the census credit (12-05 PST, yukon)
+- **P5's EVEX line HELD, exactly.** The 13 rows join `evexLaneTable` as rows 57-69, in §1's demand order. The census ran
+  before (at ec10ace) and after, over one corpus and one debug tree. The EVEX line rises by the sealed figure in every
+  column: glibc 1,898 → 2,039 (+141), dav1d 23,920 → 25,949 (+2,029), x264 1,184 → 1,257 (+73), ffmpeg 106 → 111 (+5),
+  vpx 21 → 23 (+2), coreutils 51 → 51 (0), so the line reads 27,180 → **29,430**. `total`, `covered`, `silicon`, `vex`
+  and `bound`, and their per-mnemonic maps, are EQUAL in every column. So the 13 mnemonics' VEX.128 and VEX.256 credit on
+  the silicon-vex line has not moved (dav1d `vpsrad` 2,053 before and after).
+- **One sealed clause was wrong at the seal, and a comparer stricter than D485's found it.** P5 said every other key is
+  byte-equal once the 13's own AVX-512 entries are removed. That assumed the residue (`miss_all`, and the top-40 `miss`)
+  keeps an EVEX entry apart. It does not: since D485, `roster_mnemonic` strips `evex:`, so the residue is keyed by
+  MNEMONIC. A credited instance therefore moves from `<m> (vector operand)` to the bare key by construction (dav1d
+  `vpsrad`: 2,053 + 896 before, 2,949 + 0 after). D485's comparer stripped every residue key of its family, so it could
+  not see this. The first comparer here kept the bare keys and reddened on 48 of them. **What replaces the clause**, per
+  column and per mnemonic: bare + `(vector operand)` is unchanged, and the `(vector operand)` drop equals that mnemonic's
+  `evex:<m>` credit. That holds for all 13 in all nine userland columns, and a planted +1 on dav1d `vpsrad` is seen. With
+  D485's strip, everything else is equal except one entry. In x264's top-40 `miss`, `vpsrld`'s merged key (170 → 199)
+  enters the list and pushes out the 40th entry (`vpunpcklbw` 185); the first 39 agree. A planted +1 in dav1d's
+  SSE-legacy bucket is seen. Comparer sha256/16 `e47db27446f17fbf`; runs `1a556bce2442d841` (before) and
+  `61a8983da5e5ee89` (after). The after run is byte-identical to the regenerated `docs/DEMAND-CENSUS.md` and its JSON.
+- **What stays uncredited:** 45 instances of the 13 remain under `(vector operand)`. That is exactly each one's
+  `AVX-512 (opmask, broadcast or rounding)` bucket: dav1d `vpsrlw` 30, `vpsraw` 4 and `vpsllq` 1; glibc `vpslld` 4,
+  `vpsrad` 1 and `vpsrld` 1; x264 `vpsraw` 4. These are masked or broadcast spellings, outside Z1's scope (the opmask is
+  wave Z2's).
+- **The table theorems (§2.4).** D485's two are restated over `evexLaneTable.take 56`. Two new theorems sit in
+  `Tests/AnchorsEvexShift.lean`, outside the generated block. `d487_table_is_the_guard` says rows 57-69 are the 13
+  spellings of the seven arms as `Op.evex` spells them, and that the eight (operation, width) pairs it names all pass
+  `vshiftEncodable`. `d487_guard_admits_only_the_table` says that every pair the guard admits, at all four arms that
+  take one, has its row, as do the three variable shifts and both byte shifts at their register and memory arms.
+  **Red first**, on four mutant tables in a scratch file (sha256/16 `e15bc45d4f059ad4`): family A2 cut to 12 rows,
+  `vpsllq` removed, VPSRAQ in the pair list, and a shift swapped into row 56. For each one `decide` proves its claim
+  FALSE: 4 errors, one per mutant, and the controls on the real table elaborate.
+- **Builds after the last Lean write:** the two anchor units and `x86lean-diff` (49 jobs; `Tests.AnchorsEvexA` 153 s,
+  `Tests.AnchorsEvexShift` 129 s), then the full build: 134 jobs, `saltbuild EXIT=0`, 0 tagged errors in both orders, and
+  no warning on a line this step wrote (`Tests.Coverage` 103 s). `docs/COVERAGE.md` is regenerated: its `EVEX lane:` line
+  names 69, and its heading and paragraph name both families.
+- **The census gates.** `demand_census.py --selftest` PASSES (314 arms). It has eight new class arms: one shift per arm
+  kind (`vpsrad`, `vpsravd` and `vpsrldq`, each in the register-file bucket and at ymm), `vpsrad` in the EVEX
+  no-new-state bucket and `vpsrlw` in the opmask bucket (both `outscope`). It also has one new key arm (`vpsrad` →
+  `evex:vpsrad` in the register file, the bare name at ymm). **Red first:**
+  run against ec10ace's table, the selftest reds the four new register-file arms (`outscope` and the bare key). `--check`
+  is CLEAN. The red probe catches 58 of 58 mutations. No census rule changed, so no mutant is owed.
+- **A finding at ec10ace, closed here:** the shipped census had been STALE since d51395c. D487 P2's 269 set AW functions
+  moved the forms digest (probe forms 2,839 → 3,108). A fresh run at ec10ace wrote JSON byte-identical to the shipped
+  JSON, so only the stamp had moved. But the census step of ci.yml's `build` job runs `--selftest` (whose stamp-control
+  arm reds on a stale stamp) and `--check`, so that job cannot pass at f247847 or ec10ace. The same window opened in D485,
+  between its P2 (7d70e2c) and its P5 (a953dfe). A probe set that lands before its credit makes the census stale until the
+  credit lands.
+- **`scripts/primitive_census.py`** gains set AW's path. Its parse reads 597 rows, 269 functions and 269 operations. The
+  tool's silicon join refuses at ec10ace and after, with the same text: seven `siliconTable` mnemonics have no probed
+  form (`hlt`, `incsspq`, `rdsspq`, `vcvtsi2sdl`, `vcvtsi2sdq`, `vcvtsi2ssl`, `vcvtsi2ssq`). That refusal is older than
+  this step and is not this step's; it is filed as its own queue row. So the new path is checked at its parse, not end to
+  end.
