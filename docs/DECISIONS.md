@@ -35082,3 +35082,45 @@ the largest family.
 - **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
   oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's, Z1-2's and Z1-3's line field for field. In the
   same run `oracle_availability`'s 242 new rows refuse at 88 of 88 again, and the driver's CR4 gate passes.
+
+### 10. The census red probe: three anchors lost at D483 and D485, its verdict taught the staleness stamp, and the EVEX credits given arms (12-05 PST, yukon)
+- **FOUND by reading superseded CI job by job.** ci.yml's `build` job was red at 838dc43 (run 47498819024) and 32deecf
+  (47501105641), in its step "Demand-census mapping + scope partition + staleness (both halves) + red probe":
+  `census red probe: FAIL (2 of 51 mutations were not caught)`, each an `ANCHOR MISSING`. The needle of D409's and of
+  D449's arm is the differential-set line, which D483 §2.6 extended with `- sevx`. At 1648c40 it read 3 of 51, because
+  D485 §3.3's local `s256` renamed the silicon-split arm's needle too. Master d7cbe66's `build` is green, so the defect is
+  this branch's alone. The red sat in runs dispatched to be read job by job, beside the kernel-delta and ku-delta reds
+  that were expected (the Ks are owed), and only the expected reds were read.
+- **Re-anchored.** The three needles now read the current spellings, and each still breaks its own rule (51 of 51).
+- **The staleness stamp catches every mutant in `_decide`, right or wrong.** The rules stamp hashes `_decide`'s BEHAVIOUR
+  over a closed domain, so any behaviour change reds the stamp arms (`stamp-control`, `stamp-stale`). A mutant caught
+  only by them was caught because the document was not regenerated, and the arm for its rule is blind. With the seven new
+  mutants below, 54 of 58 were caught by a semantic arm. Two were caught by the stamp alone: x87's scope ruling, and an
+  `evex:<m>` credit under its bare name. One was caught by nothing: the EVEX line's report set losing the `evex:<m>` names,
+  which moves all of family A1's 16,720 instructions off the EVEX line with every arm green.
+- **The probe's verdict now reads which arms failed.** The selftest's FAIL line names its failed arms as a JSON list.
+  The first spelling joined them with ", ", and three mutants read "unreadable", because `packed:` and `raw:` tags carry
+  operand text. A mutant whose failed arms are all stamp arms is BLIND, as is one that leaves the selftest green. A
+  refusal before the summary line (the unruled-bucket exit) is still a catch, printed as a refusal. The classifier is
+  checked on six outputs whose verdict is known, and the five stamp tags are read from the census's own source (a rename
+  there would otherwise turn every stamp-only catch into a catch). **Red first:** before the selftest arms below, the new
+  probe read `FAIL (3 of 58)`, exactly the three above. **Red backwards:** three probe mutants each red the classifier
+  line, rc 1: any nonzero exit counted as caught (the old rule); a stamp tag the census never prints; and the old separator.
+- **Seven new mutants for the EVEX credits, which had none.** D483: the EVEX rows stay in the differential set; stay in
+  the silicon set; are pooled into covered. D485: a lane row is pooled into covered; is credited under its bare name; loses
+  its map rule at the register-file bucket; the report's EVEX set drops the `evex:<m>` names. Predictions were written
+  before the run. Five held. The bare-name mutant was predicted uncaught and read caught, but by the stamp alone, so the
+  class arms were blind to it as predicted. The report-set mutant was the one predicted likely blind.
+- **Three new selftest arms.** (i) `add` at `x87 (st)`: `fstp` is not a model mnemonic, so the old row read not-covered
+  whatever x87's ruling said, and the paragraph above the scope arms asks for a model mnemonic. (ii) The roster name of
+  five AVX-512 credits: `vpaddw` and `vpmulhrsw` at the register-file bucket are `evex:<m>`, at ymm the bare name, and
+  `vmovdqa32` its bare name. (iii) `report()`'s own EVEX line on a 28-instruction fixture: 10 = `vmovdqa32` 3 +
+  `evex:vpaddw` 5 + `evex:vpmulhrsw` 2, beside the VEX line's `vpaddw` 7 and the silicon line's `vpmulhrsw` 11.
+- **Why the local gates were green: preflight never ran the probe.** Its three ci.yml readers take `--check` lines,
+  `--selftest` and `.sh` lines, and bare `check_*` lines. `python3 scripts/census_redprobe.py` (ci.yml:342) is none of
+  those, and it carries neither a `--selftest` nor a `.sh` token, so the second reader did not even declare it
+  UNCOVERED. It is the only ci.yml command in that shape (measured 12-05). The second reader now takes a flagless
+  `python3 scripts|hwprobe/<x>.py` that is not `check_*`, and counts it toward UNCOVERED. Its command list gains exactly
+  that line (150 to 151), and the command it now runs read rc 1 on 1648c40's tree.
+- **Result:** census `--selftest` PASS (304 arms); `--check` CLEAN (rules `b93386b8ecb7b3b4`, unchanged, since
+  `_decide` is untouched); `census_redprobe.py` PASS, control + 58 mutations, every one caught by a semantic arm.

@@ -2348,6 +2348,9 @@ def selftest():
         ("movdqa",  AVX512_REG,                             False),
         ("movq",    "VEX-128 (v… xmm)",                       False),
         ("fstp",    "x87 (st)",                               False),
+        # ⭐ D485 §10: `fstp` is not a model mnemonic, so it reads not-covered whatever x87's ruling says, and the red probe's
+        # x87 mutant was caught by the staleness stamp alone. This row is the shape the paragraph above asks for.
+        ("add",     "x87 (st)",                               False),
         ("vzeroupper", "AVX (state)",                         False),
         # ⭐ the two P2 additions that LANDED and are therefore in scope
         ("movq",    "segment base %fs:/%gs: (P2 addition 1)", True),
@@ -2558,6 +2561,35 @@ def selftest():
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
         d337 += 1
+    # ⭐ D485 §10: the ROSTER NAME each AVX-512 credit lands under. `mapped` is keyed by name alone, so a lane row credited
+    # under its bare name lands on its VEX credit's key; the class arms above compare (covered, class) and never saw it
+    # (the red probe's bare-name mutant was caught by the staleness stamp alone).
+    for m, ext, want_r in (("vpaddw", AVX512_REG, "evex:vpaddw"), ("vpaddw", "AVX2/AVX (ymm)", "vpaddw"),
+                           ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
+                           ("vmovdqa32", AVX512_REG, "vmovdqa32")):
+        _r = _decide(m, ext, _M)[0]
+        arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
+            "evex-key:" + m + "/" + ext)
+        d337 += 1
+    # ⭐ D485 §10: and the EVEX line in report()'s OWN figures (D405 §4: an arm on the function missed the figure). Nothing
+    # pinned the line's set: a report that dropped the `evex:<m>` names moved D485's 16,720 to "not differentially covered"
+    # with every arm green. One instance per class, each beside the line it must not reach.
+    _fxe = collections.Counter({("vmovdqa32", "vector", "AA", AVX512_REG): 3,        # D483: an EVEX siliconTable row
+                                ("vpaddw",    "vector", "AA", AVX512_REG): 5,        # D485: a lane row, VEX-table twin
+                                ("vpaddw",    "vector", "AA", "AVX2/AVX (ymm)"): 7,  # its VEX credit, on the VEX line
+                                ("vpmulhrsw", "vector", "AA", AVX512_REG): 2,        # D485: a lane row, silicon twin
+                                ("vpmulhrsw", "vector", "AA", "AVX2/AVX (ymm)"): 11})  # its silicon credit
+    with contextlib.redirect_stdout(io.StringIO()):
+        _re = report("fixture-evex", _fxe, _M, io.StringIO(), {}, 1, 1)
+    _want_e = {"vmovdqa32": 3, "evex:vpaddw": 5, "evex:vpmulhrsw": 2}
+    arm(_re["silicon_evex"] == 10 and _re["silicon_evex_all"] == _want_e and _re["vex_all"] == {"vpaddw": 7}
+        and _re["silicon_all"] == {"vpmulhrsw": 11} and _re["covered"] == 0 and _re["total"] == 28
+        # `miss_all` is everything not in (a), the credited lines included (the honest arm's 41 carries its 35 silicon)
+        and sum(_re["miss_all"].values()) == 28,
+        f"D485: report()'s EVEX line {_re['silicon_evex']} = {_re['silicon_evex_all']} (want 10 = {_want_e}); VEX line "
+        f"{_re['vex_all']}, silicon {_re['silicon_all']}, covered {_re['covered']}, not in (a) "
+        f"{sum(_re['miss_all'].values())} of {_re['total']}", "evex-line")
+    d337 += 1
     # ⭐⭐ D405: an MMX twin of a processor-refereed row is class (a), and its XMM form stays (b). A synthetic model whose
     # MMX set also holds `pmullw` (a siliconTable mnemonic), because the shipped tree may not have the twin yet.
     # ⭐⭐ D409 (A): a mnemonic whose ONLY rows are MMX rows (no XMM row at all: paddusb) is a TWIN by name, so its bare name
@@ -3396,7 +3428,10 @@ def selftest():
         print(("  ✔ " if ok else "  ⛔ ") + "the document is byte-restored")
         bad += [] if ok else ["stamp-restore"]
     if bad:
-        print(f"demand-census selftest: FAIL ({len(bad)} arms)")
+        # ⭐ D485 §10: the failed arms are NAMED, so `census_redprobe.py` can tell a mutant caught by a semantic arm from one
+        # caught only by the staleness stamp (which moves on ANY behaviour change, right or wrong). As JSON: a tag may carry
+        # any separator (`packed:` and `raw:` tags carry operand text), and a joined list then cannot be split back.
+        print(f"demand-census selftest: FAIL ({len(bad)} arms: {json.dumps(bad)})")
         return 1
     n_new = (len(mmx_arms) + len(name_arms) + len(packed_arms) +
              len(body_arms) + len(ext_arms) + len(sym_arms) +

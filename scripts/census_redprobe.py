@@ -17,7 +17,7 @@ file ever exists on disk, so an interrupted probe cannot leave one behind
 harness, or a red proves only that the harness is broken
 ([[feedback-a-probe-must-create-its-condition]]).
 """
-import io, os, sys, contextlib
+import io, json, os, re, sys, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS — see portable.strict_flags.
 # A script that declares no flags is the SHARPEST case: it ignores anything and
@@ -186,8 +186,8 @@ MUTATIONS = [
      "                 mmx_shift_count=mmx_shift_count_rows(cov))",  # ⭐ D405, D407, D409, D411, D416, D449: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
-     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411: re-anchored
-     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
+     "    return Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411, D485: re-anchored
+     "    return Model(ms, (), vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
     # ⭐ D407 (paper's LOW 1 on #214): the no-pooling reference forgets the processor-refereed MMX section.
     ("the no-pooling reference credits the processor-refereed MMX forms (D407)",
      "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),",  # ⭐ D411, D449: re-anchored
@@ -198,8 +198,8 @@ MUTATIONS = [
      "        twins = (frozenset(mm_twin(m) for m in (frozenset(mmx) & sil) | mo) if mmx_twins is None"),
     # ⭐ D409 (A): an MMX-only mnemonic keeps its BARE name in the differential set, so its XMM form reads as covered.
     ("an MMX-only mnemonic keeps its bare name, crediting its XMM form (D409)",
-     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)",  # ⭐ D449: re-anchored
-     "        self = super().__new__(cls, (frozenset(names) - sil - bnd) | twins)"),
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd - sevx) | twins)",  # ⭐ D449, D483: re-anchored
+     "        self = super().__new__(cls, (frozenset(names) - sil - bnd - sevx) | twins)"),
     # ⭐ D449: the T-bound class, four ways. Each must red the selftest: the class dropped from `_decide`; the class pooled
     # into covered; the rows left in the differential set; the no-pooling reference not taught them (red-backwards measured:
     # the census code before D449 credited legacy rcpps/rcpss/rsqrtps, 78 instructions, as covered, and so did its referee).
@@ -210,11 +210,35 @@ MUTATIONS = [
      '    if ext in BOUND_EXT and r in bound_of(model):\n        return r, False, "bound"',
      '    if ext in BOUND_EXT and r in bound_of(model):\n        return r, True, "bound"'),
     ("the T-bound rows stay in the differential set (D449)",
-     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)",
-     "        self = super().__new__(cls, (frozenset(names) - sil - mo) | twins)"),
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd - sevx) | twins)",  # ⭐ D483: re-anchored
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - sevx) | twins)"),
     ("the no-pooling reference is not taught the T-bound rows, so it credits them (D449)",
      "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),",
      "    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),"),
+    # ⭐ Z1-2 (D483) and Z1-4 (D485): the AVX-512 credits, which reached this probe with NO arm (D485 §10: the probe lost
+    # three anchors at D483 and D485 and read FAIL on CI from 838dc43 on; nobody read the build job, its red sat behind
+    # the expected kernel-delta reds). Each breaks one rule the EVEX line rests on.
+    ("the EVEX siliconTable rows stay in the differential set (D483)",
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd - sevx) | twins)",
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)"),
+    ("the EVEX siliconTable rows stay in the silicon set as well (D483)",
+     "        sil = sil - sevx\n",
+     ""),
+    ("an EVEX siliconTable row is pooled into covered (D483)",
+     '        if ext == AVX512_REG and r in silicon_evex_of(model):\n            return r, False, "silicon-evex"',
+     '        if ext == AVX512_REG and r in silicon_evex_of(model):\n            return r, True, "silicon-evex"'),
+    ("an evexLaneTable row is pooled into covered (D485)",
+     '            return evex_name(r), False, "silicon-evex"',
+     '            return evex_name(r), True, "silicon-evex"'),
+    ("an evexLaneTable row is credited under its BARE name, onto its VEX credit's key (D485)",
+     '            return evex_name(r), False, "silicon-evex"',
+     '            return r, False, "silicon-evex"'),
+    ("an evexLaneTable row's own map rule at the register-file bucket is dropped (D485)",
+     "    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):\n        return m\n",
+     ""),
+    ("the EVEX line's report set drops the `evex:<m>` names (D485)",
+     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))",
+     "    evx_set = silicon_evex_of(model)"),
     # ⭐ D342 (a): the VEX-table class pooled into (a) — `_decide` files a VEX-table instruction as COVERED.
     ("the VEX-table class is pooled into covered (D342)",
      '        if ext == VEX128 and r in vex_of(model):\n            return r, False, "vex"',
@@ -250,6 +274,48 @@ MUTATIONS = [
 ]
 
 
+# ⭐ D485 §10: THE STALENESS STAMP'S ARMS. The rules stamp hashes `_decide`'s BEHAVIOUR over a closed domain, so ANY mutant
+# that changes behaviour reds them, right or wrong. A mutant caught ONLY by these was caught by "the document was not
+# regenerated", never by an arm that knows the rule, and that rule's arm is BLIND. Measured at 1648c40: 54 of 58 mutants
+# caught semantically, 2 by the stamp alone (x87's scope ruling; an `evex:<m>` credit under its bare name), and 1 by nothing.
+STAMP_TAGS = ("stamp-control", "stamp-stale", "stamp-missing", "stamp-parse", "stamp-restore")
+FAIL_RE = re.compile(r"^demand-census selftest: FAIL \((\d+) arms: (.*)\)$", re.M)
+
+
+def classify(code, out):
+    """(verdict, tags): 'caught' (a semantic arm failed), 'refused' (the census exited before its summary line, as its
+    unruled-bucket refusal does), 'stamp-only' (BLIND), 'blind' (green), or 'unreadable' (the FAIL line's names are not a
+    JSON list of its own count, so they cannot be trusted and the mutant is not credited)."""
+    if code == 0:
+        return "blind", []
+    m = FAIL_RE.search(out)
+    if m is None:
+        return "refused", []
+    try:
+        tags = json.loads(m.group(2))
+    except ValueError:
+        return "unreadable", []
+    if not isinstance(tags, list) or len(tags) != int(m.group(1)):
+        return "unreadable", tags if isinstance(tags, list) else []
+    return ("caught" if any(t not in STAMP_TAGS for t in tags) else "stamp-only"), tags
+
+
+def classifier_selfcheck(target_src):
+    """The classifier on outputs whose verdict is known, and the stamp's tag names read from the census itself (a rename
+    there would turn every stamp-only catch into 'caught' without a word)."""
+    cases = ((0, "demand-census selftest: PASS (1 arms)", "blind"),
+             (1, 'demand-census selftest: FAIL (2 arms: ["stamp-control", "stamp-stale"])', "stamp-only"),
+             (1, 'demand-census selftest: FAIL (2 arms: ["d337:class:vpaddw", "stamp-stale"])', "caught"),
+             (2, "  ⛔ `other` is an ISA bucket no one has ruled on.", "refused"),
+             # a tag carrying the old separator is still ONE name
+             (1, 'demand-census selftest: FAIL (2 arms: ["packed:addps%xmm1, %xmm0", "stamp-stale"])', "caught"),
+             (1, 'demand-census selftest: FAIL (3 arms: ["stamp-control", "stamp-stale"])', "unreadable"),
+             (1, "demand-census selftest: FAIL (2 arms: stamp-control, stamp-stale)", "unreadable"))
+    bad = [(c, o, w, classify(c, o)[0]) for c, o, w in cases if classify(c, o)[0] != w]
+    missing = [t for t in STAMP_TAGS if f'"{t}"' not in target_src]
+    return bad, missing
+
+
 def run(src):
     """Execute a source string as the census script with --selftest.
     Returns (exit_code, output)."""
@@ -272,6 +338,12 @@ def run(src):
 def main():
     src = open(TARGET, encoding="utf-8").read()
     bad = []
+    wrong, missing = classifier_selfcheck(src)
+    print(("  ✔ " if not (wrong or missing) else "  ⛔ ") + "CLASSIFIER: known outputs classed as known"
+          + (f"; WRONG {wrong}" if wrong else "") + (f"; stamp tags absent from the census: {missing}" if missing else ""))
+    if wrong or missing:
+        print("census red probe: FAIL — the classifier cannot tell a semantic catch from the stamp's.")
+        return 1
     code, out = run(src)
     ok = code == 0
     print(("  ✔ " if ok else "  ⛔ ") +
@@ -287,9 +359,14 @@ def main():
             bad.append(label)
             continue
         code, out = run(src.replace(needle, repl))
-        red = code != 0
-        print(("  ✔ " if red else "  ⛔ ") +
-              f"{label} -> selftest {'FAILS (caught)' if red else 'still PASSES — THE ARM IS BLIND'}")
+        verdict, tags = classify(code, out)
+        red = verdict in ("caught", "refused")
+        said = {"caught": "FAILS (caught)",
+                "refused": f"REFUSES before its summary, exit {code} (caught)",
+                "stamp-only": f"FAILS ONLY ON THE STALENESS STAMP ({', '.join(tags)}) — THE ARM IS BLIND",
+                "blind": "still PASSES — THE ARM IS BLIND",
+                "unreadable": f"FAILS, but its FAIL line cannot be read ({len(tags)} names) — NOT CREDITED"}[verdict]
+        print(("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}")
         if not red:
             bad.append(label)
     if bad:
