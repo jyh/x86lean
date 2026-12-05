@@ -35717,3 +35717,98 @@ the largest family.
   the oracle-availability gate is CLEAN (P1's 92 rows refuse at 88 of 88 again) and the driver's CR4 gate passes. Every
   D489 prediction is now measured except P7 (the K). Preflight at 694df36: 310 ok, and one FAIL, the synthetic merge with
   origin/master (#238's owed bring-current).
+
+## D490 — Row 194, Z1-8: class A's family A5 (the in-lane imm shuffles, dups, abs and clmul, 633 over 13 mnemonics) at every width, both sources and registers 0-31, refereed by silicon (set AZ); PREDICTIONS SEALED before any model, row or hardware work
+
+### 1. The demand (D485 §1's scan, re-read by operand-kind signature and by column through the census's own pipeline; the cells are on the seat's shelf, off this repo)
+- **A5 is 633 instructions over 13 mnemonics:** dav1d 564 · x264 59 · coreutils 10 · glibc, ffmpeg and vpx 0, which is
+  D485 §1's row. In demand order (a tie broken by name): vpabsw 194 · vpalignr 84 · vpshufd 84 · vshufpd 79 · vmovshdup
+  61 · vshufps 41 · vmovsldup 39 · vmovddup 28 · vpclmulqdq 10 · vpabsd 7 · vpabsb 4 · vpshufhw 1 · vpshuflw 1. The
+  scan's control reads class A 24,702 over 126 mnemonics, as D485 §1 read it.
+- **By source and width** (summed by script from the cells; each split sums to 633):
+
+| | n | by mnemonic |
+|---|---:|---|
+| register | 491 | vpabsw 191 · vpalignr 83 · vpshufd 79 · vshufpd 79 · vshufps 41 · vpclmulqdq 10 · vpabsb 4 · vpabsd 2 · vpshufhw 1 · vpshuflw 1 |
+| memory | 142 | vmovshdup 61 · vmovsldup 39 · vmovddup 28 · vpabsd 5 · vpshufd 5 · vpabsw 3 · vpalignr 1 |
+| EVEX.512 | 513 | vpabsw 177 · vpalignr 69 · vmovshdup 61 · vshufpd 61 · vpshufd 54 · vmovsldup 39 · vshufps 31 · vpclmulqdq 10 · vpabsd 7 · vpabsb 4 |
+| EVEX.256 | 101 | vmovddup 28 · vpshufd 21 · vshufpd 18 · vpabsw 17 · vshufps 9 · vpalignr 8 |
+| EVEX.128 | 19 | vpshufd 9 · vpalignr 7 · vpshufhw 1 · vpshuflw 1 · vshufps 1 |
+
+- **No EVEX-only spelling:** every A5 instruction is one register or memory source to one register (the shuffles by
+  imm8, the dups, the abs), or two sources and an imm8 (vshufps, vshufpd, vpalignr, vpclmulqdq), at one width. 27 of the
+  78 (mnemonic, source, width) cells have demand. The census credits by (mnemonic, bucket), so the model takes all 78.
+- **How the census files each one, asked before this seal** (`_decide(m, AVX512_REG, model)` at 632f8df, read-only): the
+  12 that are `siliconTable` rows declared at VEX.256 read `outscope`, the key `<m> (vector operand)`. **vmovddup is a
+  VEX-table row** (x86isa executes it, D341) with no `siliconTable` row, and reads `unmapped`, the bare key. None is in
+  `evexLaneTable` (78 rows, A1-A4). The control: `vpbroadcastd`, `vpaddw` and `vpsrlq` read `silicon-evex`.
+
+### 2. Z1-8's design
+1. **Two kinds and four `EvexOp` arms**, each lane the VEX.256 row's own 128-bit function, on all len/128 lanes, through
+   `setZmmEvex len dst`, so bits 511:len are zeroed by the setter. No lane arithmetic is new.
+   - `EvexLane1` (one source): `shuf (k : VShufKind) (imm : BitVec 8)` (`vshufApply k`, so vpshufd, vpshuflw, vpshufhw,
+     vmovshdup and vmovsldup, the last two not reading the imm8, as at VEX), `ddup` (vmovddup: each lane's low quadword
+     in both halves of that lane, `vexddup256`'s rule) and `abs (w : VAbsW)` (`vabsApply w`).
+   - `EvexLane2` (two sources and an imm8): `shufp (k : VShufpKind)` (`vshufpApply k`), `alignr` (`valignrApply`, each
+     lane's own concatenation) and `clmul` (`pclmulApply`).
+   - `lane1 k len dst src` and `lane1m k len dst ea`; `lane2 k len dst src1 src2 imm` and `lane2m k len dst src1 ea
+     imm`. A source in 16-31 is read through `getZmm`, `src1` from EVEX.vvvv with V′. No A5 form has an alignment rule.
+   - **The memory source:** len/8 bytes as 128-bit lanes (`readEvex`), except vmovddup, which reads each lane's low
+     quadword at `ea + 16i` (its EVEX.128 operand is m64; `vexddupm256`'s reads, extended to four lanes).
+   - **The one imm8 rule that is not lane reuse:** VSHUFPD's lane i reads imm8[2i+1:2i] (SDM Vol. 2B, the EVEX
+     Operation section), so lanes 2 and 3 read bits 5:4 and 7:6, which VEX.256 has no lane to read.
+     `VShufpKind.laneSel` gives lane i's selector (ps: the imm8 itself; pd: imm8 >>> 2i), and a theorem states
+     `laneSel 1 = hiSel`, so VEX.256's high lane is lane 1 of the same rule. VSHUFPS reads the same imm8 in every lane.
+2. **No guard.** Every (kind, length) the two types spell exists at EVEX (SDM: VPSHUFD, VMOVSHDUP, VMOVSLDUP, VMOVDDUP,
+   VPABSD, VSHUFPS and VSHUFPD under AVX512F; VPSHUFLW, VPSHUFHW, VPABSB, VPABSW and VPALIGNR under AVX512BW; VPCLMULQDQ
+   under VPCLMULQDQ with AVX512F; AVX512VL at 128 and 256 bits). So no A5 arm halts.
+3. **The credit:** the 13 rows join `evexLaneTable` as rows 79-91, in §1's demand order. Any table theorem over a tail of
+   the table is restated over the rows it means (D489's over `(evexLaneTable.drop 72).take 6`). Two new theorems pin
+   rows 79-91 to the arms' mnemonics, both ways (every kind of each type has its row, and the 13 rows name nothing else).
+4. **The referee is silicon only, set AZ** (`hwprobe/mk_evexsh_rows.py`, a byte-array textbook written from the SDM's
+   Operation sections, independent of the model and of sets AT-AY), on set AT's probe and frame (registers 1-3 and
+   17-19, RBX into the buffer). **Its guard adds CPUID 07H.0:ECX[10] (VPCLMULQDQ)**, by a macro set AZ's rows header
+   defines, so every other set's guard is unchanged. Per one-source mnemonic, 14 functions: EVEX.512 register at
+   (dst, src) = (17, 18), (1, 2), (1, 18) and (17, 2); EVEX.256 and EVEX.128 register at (17, 18) and, `{evex}`, at
+   (1, 2); a memory source at each width with dst 17 and with dst 1. Per two-source mnemonic, 15 functions: EVEX.512
+   register at (dst, src1, src2) = (17, 18, 19), (1, 2, 3), (1, 18, 19), (1, 18, 3) and (1, 2, 19); EVEX.256 and EVEX.128
+   register at (17, 18, 19) and, `{evex}`, at (1, 2, 3); a memory source at each width with (dst, src1) = (17, 18) and
+   (1, 2). That is 9 × 14 + 4 × 15 = **186 functions**; each runs twice (two seeds, or two offsets, one of them odd, for
+   a memory source), so **372 rows**, none of them FAULT. The imm8s are chosen per function so that every wrong rule in
+   P2 has a row to refuse it.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, before any model work.** 156 rows join `FORMS` as `refuses`: each of the 78 cells, once with the
+  vector destination in 16-31 and once in EVEX form at registers 0-15 (`{evex}` where clang would choose VEX). Every one
+  reads `0 executed, 88 refused`. **The control in the same run, read from `FORMS` before this seal:** the VEX twins it
+  carries behave as declared, both ways. `V6:vmovddup256` and `V6:vmovddup256_hi` EXECUTE at 88 of 88 (so the gate can
+  tell an executing twin from its refusing EVEX form, which D489's run could not), and `vpalignr`, `vpclmulqdq`,
+  `V7:vshufps128i` and `V7:vshufps256i` refuse. The gate's own controls behave (`mov` executes, `movnti` refuses).
+- **P2, the generator.** The textbook reproduces every row, and every write below 512 bits reads its upper bits zero
+  over a non-zero seed. `--refuse-wrong` refuses nine wrong rules, each on a named row:
+  - (a) the EVEX.512 form leaving lanes 3:2 unwritten;
+  - (b) EVEX.128/256 preserving bits 511:len (the legacy rule);
+  - (c) the ModRM.rm source in 16-31 aliased onto 0-15;
+  - (d) `src1` in 16-31 aliased onto 0-15 (EVEX.V′ dropped);
+  - (e) a destination in 16-31 aliased onto 0-15;
+  - (f) VSHUFPD's lanes 2 and 3 reading imm8[3:2] (VEX.256's high-lane rule reused);
+  - (g) VPALIGNR shifting one len-bit concatenation instead of each lane's own;
+  - (h) VMOVDDUP copying the vector's low quadword into every lane (D344's wrong rule);
+  - (i) the EVEX.512 memory form reading 32 bytes and reusing them for lanes 3:2.
+- **P3, silicon.** Every row agrees on every part read that carries the guard's features, on both vendors before the
+  claim (D446).
+- **P4, the model.** No new lane arithmetic. Every row is pinned by `decide` in a NEW unit, `Tests/AnchorsEvexShuf.lean`,
+  generated with `--check` and a selftest, plus the `laneSel 1 = hiSel` theorem. No existing proof is edited except a
+  table theorem over the table's tail. `saltbuild EXIT=0`, 0 tagged errors. **Red backwards:** model mutant (a), lanes
+  3:2 unwritten, and mutant (f), VSHUFPD's lanes 2 and 3 at imm8[3:2], each red exactly the theorems the anchors
+  generator's `--predict` derives before the build.
+- **P5, the census.** The EVEX line rises by **exactly 633** (dav1d 564 · x264 59 · coreutils 10 · every other column
+  0), from 33,393 to **34,026**. **The residue moves by the filing §1 read:** "cannot represent" falls by dav1d 564, x264
+  31 and coreutils 10, and "Not mapped at all" falls by x264 28 (vmovddup) and does not move elsewhere. The conservation
+  arm holds for the 12 `outscope` mnemonics (bare + `(vector operand)` unchanged; the `(vector operand)` drop equals the
+  `evex:` credit). For vmovddup, bare and `(vector operand)` are each unchanged: its key is bare before and after. The
+  other keys are equal, the 13's VEX credit included. A shift in a top-40 `miss` list is read and prefix-compared, never
+  stripped. The census red probe stays PASS. **Between P2 and P5 the shipped census is stale** (set AZ's probe forms move
+  its digest), so ci.yml's census step reds in that window by construction (D487-D489).
+- **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
+- **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
