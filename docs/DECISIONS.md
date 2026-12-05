@@ -35373,3 +35373,9 @@ the largest family.
   form (`hlt`, `incsspq`, `rdsspq`, `vcvtsi2sdl`, `vcvtsi2sdq`, `vcvtsi2ssl`, `vcvtsi2ssq`). That refusal is older than
   this step and is not this step's; it is filed as its own queue row. So the new path is checked at its parse, not end to
   end.
+
+### 10. P6's result (12-05 PST, yukon, the binary of 18ca791, built after the last source write)
+- **P6 HELD.** The full differential reads `cases=158926 matched=134070 explained=34407 unexplained=0
+  oracle-divergence=3120 oracle-leaks=0 missing=0`, which is Z1-0's line field for field and D485 §9's. In the same run
+  the oracle-availability gate is CLEAN (P1's 66 rows refuse at 88 of 88 again, and both controls execute), and the
+  driver's CR4 gate passes. Every D487 prediction is now measured except P7 (the K).
