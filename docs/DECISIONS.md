@@ -34770,6 +34770,10 @@ clang's, compressed disp8×N included.
   (a re-read, never a false green). Any new `Op` constructor costs it. The three re-reads are owed by a non-author at
   Z1-0/Z1-2's PR. The other tree gates are CLEAN: private paths, infra names, citations, README snapshot, lean route,
   coverage prose and the census staleness check.
+- **P6 HELD.** The full differential at 838dc43's binary (the build after the last write) reads `cases=158926
+  matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 oracle-leaks=0 missing=0`, Z1-0's line
+  (D481 §5) field for field. The reference model's pinned revision was checked first, and the oracle produced 158,926
+  records. No vector reaches `Op.evex`, as predicted. P7 (the K) is the one prediction still owed.
 
 ## D484 — Row 176, Z1-3: the rest of class B (the EVEX logic ops, vinserti32x4, vextracti32x4, vbroadcasti32x4) at every width and registers 0-31, refereed by silicon (set AU); PREDICTIONS SEALED before any model, row or hardware work
 
