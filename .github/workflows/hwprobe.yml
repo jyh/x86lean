@@ -3293,6 +3293,87 @@ jobs:
           name: evexbc-${{ matrix.os }}
           path: hwprobe/evexbc*.out
 
+      # D490 (set AZ): class A's family A5, the in-lane imm shuffles, dups, abs and clmul, at EVEX.128/256/512, registers
+      # 0-31, a register or a memory source; x86isa REFUSES all of them (D490 P1). Set AT's probe and frame (the copy is
+      # `evexsh_probe*.c`); its rows header defines ZREQ_ECX7, so this set alone also needs VPCLMULQDQ (07H.0:ECX[10]). A
+      # part with set AT's four features and no VPCLMULQDQ (Skylake-SP, Cascade Lake) refuses it honestly: the guard below
+      # accepts rc 3 only where the OS agrees and the probe printed VPCLMULQDQ=0, and the `evexsh-ran` job fails a run in
+      # which no leg read the rows. Each leg names its processor in `evexsh_leg.out`.
+      - name: EVEX class-A family A5 rows (set AZ), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexsh_rows.py --selftest
+          python3 mk_evexsh_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexsh_rows.py ${v:+--$v} > evexsh_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexsh_rows${v:+_$v}.h\"/" evexmov_probe.c > evexsh_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexsh_probe${v:+_$v} evexsh_probe${v:+_$v}.c evexsh_ops.S
+          done
+
+      - name: EVEX class-A family A5 guard (VPCLMULQDQ beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsh_probe --cpuid > evexsh_cpuid.out; rc=$?
+          set -e
+          cat evexsh_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw vpclmulqdq /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexsh_cpuid.out)
+          echo "evexsh cpuid rc=$rc (0 = present, 3 = absent) · the OS reports VPCLMULQDQ $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXSH=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexsh_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'VPCLMULQDQ=0' evexsh_cpuid.out; then
+            echo "::notice title=VPCLMULQDQ absent::${{ matrix.os }} ($brand) refused set AZ by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXSH=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexsh_leg.out
+          else
+            echo "⛔ evexsh_probe --cpuid rc=$rc with the OS reporting VPCLMULQDQ $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      - name: EVEX class-A family A5 controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXSH == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsh_probe_plant > evexsh_plant.out; rc_plant=$?
+          ./evexsh_probe_plant-op > evexsh_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexsh_plant.out || true
+          grep '^REFUSED' evexsh_plant-op.out || true
+          echo "evexsh plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexsh_plant.out)" = 1
+          grep -q '^DIFF h_vpshufd_z_r_17_18_s0 ' evexsh_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED h_vpshufd_z_r_17_18:' evexsh_plant-op.out
+
+      - name: EVEX class-A family A5 referee (set AZ)
+        if: env.EVEXSH == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsh_probe > evexsh.out; rc=$?
+          set -e
+          head -3 evexsh.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexsh.out || true
+          tail -1 evexsh.out
+          echo "evexsh probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: EVEX class-A family A5 (set AZ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexsh-${{ matrix.os }}
+          path: hwprobe/evexsh*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -3328,4 +3409,22 @@ jobs:
           find legs -name aesy_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/aesy_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set AR: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D490 (set AZ): its rows run only where set AT's four features AND VPCLMULQDQ are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexsh-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexsh-*
+          path: legs
+      - name: At least one leg read set AZ (class A's family A5)
+        run: |
+          find legs -name evexsh_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexsh_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set AZ: ${n:-0}"
           test "${n:-0}" -ge 1

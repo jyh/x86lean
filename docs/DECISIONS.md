@@ -35823,3 +35823,27 @@ the largest family.
   so the gate tells the executing VEX twin from its refusing EVEX forms (`Z1-8:vmovddup_*`, 12 rows, all refuse);
   `vpalignr`, `vpclmulqdq`, `V7:vshufps128i` and `V7:vshufps256i` refuse as declared; the gate's own controls behave
   (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses). The gate reads CLEAN.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexsh_rows.py` derives set AZ: **372 rows over 186 functions**, every row from its own
+  byte-array textbook (lane functions written from the SDM's Operation sections), and none FAULT. Clang's bytes for all
+  186 functions are embedded and re-assembled by the selftest; every one is EVEX (62), `{evex}` included, and fits the
+  probe's 8-byte slot. Every register write below 512 bits reads its upper bits zero over a non-zero seed (208 of 208).
+  **`--refuse-wrong` refuses all nine wrong rules,** each on named rows: (a) 164, (b) 208, (c) 106, (d) 62, (e) 174, (f)
+  14, (g) 22, (h) 20, (i) 52. The selftest checks each rule's reach: (d) only on two-source rows, (f) only on vshufpd's
+  EVEX.512 rows (all 14 of them), (g) only on vpalignr's EVEX.256/512 rows, (h) only on vmovddup's, (i) only on EVEX.512
+  memory rows, and (a) on all 13 mnemonics. Eight textbook controls hold (among them vpshufd $0x1b reversing the dwords,
+  vpabsb of -128 reading 0x80, 3 clmul 3 = 5, vpalignr at 0, 16 and 32, vshufpd's lane 3 at imm8[7:6], and vmovddup's
+  m64 at an odd offset reading exactly its 8 bytes).
+- **The guard, as sealed:** the rows header defines `ZREQ_ECX7 0x400u` (CPUID 07H.0:ECX[10], VPCLMULQDQ), and
+  `evexmov_probe.c` defaults it to 0 and refuses (exit 3) a part missing a required bit, printing its ECX line only when
+  a set requires one. So sets AT-AY build and print exactly as before (set AT's probe rebuilt beside it: 0 warnings).
+  Compiled for x86-64 with set AZ's header and its two plants, the probe gives 0 warnings under `-Wall` (the CI flags).
+  Under Rosetta it refuses by CPUID (exit 3).
+- **CI:** `hwprobe.yml` gains set AZ's five steps on set AT's `EVEXMOV` gate: build, a VPCLMULQDQ guard that accepts rc 3
+  only where the OS agrees and the probe printed `VPCLMULQDQ=0` (a Skylake-SP or Cascade Lake draw has set AT's four
+  features and refuses set AZ honestly), the plants, the referee and the listing; and an `evexsh-ran` job fails a run in
+  which no leg read set AZ. ci.yml's EVEX step runs the generator's selftest. **Red backwards:** against HEAD's
+  `hwprobe.yml` and `evexmov_probe.c` the selftest reds exactly its three arms that read them (the two plant names and
+  the guard), rc 1.
+- **The stale-census window opens here** (set AZ's probe forms move the census's digest) and closes at P5.

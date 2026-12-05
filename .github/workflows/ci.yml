@@ -792,6 +792,8 @@ jobs:
           python3 hwprobe/mk_evexbc_rows.py --selftest
           python3 hwprobe/mk_evexbc_anchors.py --selftest
           python3 hwprobe/mk_evexbc_anchors.py --check
+          # D490: set AZ, class A's family A5 (Z1-8), the in-lane imm shuffles, dups, abs and clmul. Its pins join at P4.
+          python3 hwprobe/mk_evexsh_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
