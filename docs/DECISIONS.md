@@ -36234,3 +36234,14 @@ the largest family.
   construction.
 - **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
 - **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 144 rows join `FORMS` as `refuses` (labelled `Z1-9b:`, so D492's 48 `Z1-9:` rows stay their own
+  population): the 72 cells, each with the vector destination in 16-31 (source at 17) and in EVEX form at registers 0-15.
+  The 48 low-register EVEX.128 and EVEX.256 rows carry `{evex}` (every kind has a VEX spelling at both); the source
+  register is spelled at the operand's size (ymm only for bw, wd and dq at EVEX.512). Counted in the rows file. The bytes
+  are clang's, from one assembly unit, each read back as EVEX (62) and as its own mnemonic. `--check-encodings` is CLEAN
+  over 1,081 `FORMS` rows with 2 disassemblers. `--check` over 88 pre-states: all 144 read `0 executed, 88 refused, 0
+  stalled`, and D492's 48 and D490's 156 still refuse.
+- **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
+  reads CLEAN.
