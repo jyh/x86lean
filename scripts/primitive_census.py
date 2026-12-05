@@ -644,11 +644,52 @@ def silicon_mnemonics():
     return mn
 
 
+# ⭐ Row 188: the processor probes written BY HAND, with no generator for `silicon_forms` to run. Each declares its
+# instruction's bytes in its own C text; the pattern here must match there, and the bytes then take the same clang +
+# objdump + `form_of` path as every generated set. (file, function or None, pattern): a named function reads ONE byte
+# constant; None reads the probe's row table, whose rows name their functions.
+SILICON_HAND = (
+    # the probe also declares its PLANT's byte (0x90) under the same name, so the pattern takes the one marked `HLT`
+    ("hlt_probe.c", "x_hlt", r'HLT_BYTE = (0x[0-9a-f]{2}); /\* HLT \*/'),                     # D444, set AO
+    ("cet_probe.c", None, r'^  \{"\w+", (x_\w+), x_\w+_at, (\d+), \{([^}]*)\}'),        # D448, set AQ
+)
+
+
+def hand_ops():
+    """[(function, length, bytes)] and {function: rows} for SILICON_HAND, REFUSING a probe whose declaration the pattern
+    no longer finds (a silent zero would drop its rows from the census)."""
+    ops, nrows = [], collections.Counter()
+    for cfile, fn, pat in SILICON_HAND:
+        txt = open(os.path.join(ROOT, "hwprobe", cfile), encoding="utf-8").read()
+        if fn:
+            b = re.findall(pat, txt)
+            if len(b) != 1:
+                raise SystemExit(f"⛔ silicon: hwprobe/{cfile} declares {len(b)} byte constants matching {pat!r}, not one")
+            ops.append((fn, "1", b[0]))
+            nrows[fn] += 1
+            continue
+        rows = re.findall(pat, txt, re.M)
+        if not rows:
+            raise SystemExit(f"⛔ silicon: no rows parsed from hwprobe/{cfile}")
+        for f, n, bs in rows:
+            if f not in nrows:
+                ops.append((f, n, bs))
+            nrows[f] += 1
+    return ops, nrows
+
+
 def silicon_key(f, mn):
     """The `siliconTable` mnemonic a form belongs to, or None: its printed mnemonic if that is a row, else its
     width-erased one (D336)."""
     if f[0] in mn:
         return f[0]
+    # ⭐ Row 188: at a GPR source objdump prints `vcvtsi2sd`/`vcvtsi2ss` with NO width suffix, while `siliconTable` names
+    # the rows by it (`vcvtsi2sdl` from r32, `vcvtsi2sdq` from r64). Only these two: no other row is keyed this way.
+    if f[0] in ("vcvtsi2sd", "vcvtsi2ss"):
+        for o in f[1]:
+            k = f[0] + {"r32": "l", "r64": "q"}.get(o, "?")
+            if k in mn:
+                return k
     w = widthless(f)[0]
     return w if w in mn else None
 
@@ -691,6 +732,10 @@ def silicon_forms(work):
             raise SystemExit(f"⛔ silicon: no operations/rows parsed from {gen}'s output")
         nrows.update(nr)
         ops += op
+    # ⭐ Row 188: and the hand-written probes, through the same path.
+    hops, hrows = hand_ops()
+    ops += hops
+    nrows.update(hrows)
     asm = [".text"]
     for fn, n, bs in ops:
         b = [x.strip() for x in bs.split(",")]
@@ -1410,7 +1455,36 @@ def selftest():
         print(f"⛔ D342 VEX classification: why={why} with_silicon={got}"); bad += 1
     if [r["id"] for r in classify_silicon(rs, sil) if r["with_silicon"]] != []:
         print("⛔ D342: without the VEX table, a VEX-only row read COVERED WITH SILICON"); bad += 1
-    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 13 arms)")
+    # ⭐ Row 188: `silicon_forms` over the TREE probes every `siliconTable` row (it refused on seven until row 188, and no
+    # CI job ran it, so the refusal sat unseen). RED FIRST, measured on master d7cbe66: it named hlt, incsspq, rdsspq and
+    # the four vcvtsi2s{d,s}{l,q}. A refuse-always control: with the hand-written probes dropped it must refuse, naming them.
+    import tempfile
+    mnset = set(silicon_mnemonics())
+    with tempfile.TemporaryDirectory(prefix="x86lean-silicon-") as td:
+        try:
+            got = {silicon_key(f, mnset) for f in silicon_forms(td)}
+            if got != mnset:
+                print(f"⛔ row 188: silicon_forms returned without {sorted(mnset - got)}"); bad += 1
+        except SystemExit as e:
+            print(f"⛔ row 188: silicon_forms refuses on the tree: {e}"); bad += 1
+    global SILICON_HAND
+    keep, SILICON_HAND = SILICON_HAND, ()
+    try:
+        with tempfile.TemporaryDirectory(prefix="x86lean-silicon-") as td:
+            silicon_forms(td)
+        print("⛔ row 188 control: with no hand-written probes, silicon_forms did NOT refuse"); bad += 1
+    except SystemExit as e:
+        if not all(m in str(e) for m in ("hlt", "incsspq", "rdsspq")):
+            print(f"⛔ row 188 control: the refusal does not name the hand-probed rows: {e}"); bad += 1
+    finally:
+        SILICON_HAND = keep
+    # the suffix rule: a GPR source names the row by its width, and only for the two mnemonics it is written for
+    sk = [(("vcvtsi2sd", ("r64", "xmm", "xmm")), "vcvtsi2sdq"), (("vcvtsi2ss", ("r32", "xmm", "xmm")), "vcvtsi2ssl"),
+          (("vcvtsi2sd", ("m", "xmm", "xmm")), None), (("addps", ("r32",)), None)]
+    for f, want in sk:
+        if silicon_key(f, mnset) != want:
+            print(f"⛔ row 188: silicon_key{f} = {silicon_key(f, mnset)!r}, want {want!r}"); bad += 1
+    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 16 arms)")
     return 1 if bad else 0
 
 

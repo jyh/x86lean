@@ -34589,3 +34589,31 @@ success, from 10-30) with every CI `pull_request` run (523):
     dispatcher; the same step-level form applies if it ever runs unattended.
 - **This step is a method-only change** (`.github/`, a gate under `scripts/` that is no PROFILER_PATH, `docs/`), so its
   kernel-delta run is an IDENTITY (row 85).
+
+## D486 — Row 188: `primitive_census.silicon_forms` refused on seven older `siliconTable` rows, and no CI job ran it; both causes fixed red first, and its selftest joins CI
+
+**The finding (row 188, made by a census step on the AVX-512 branch).** `silicon_forms` builds the primitive census's silicon column, and it refused on the tree:
+`siliconTable mnemonic(s) with no probed form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq`
+(measured again on master `d7cbe66`). It is in no CI job, so the refusal sat unseen from the rows' landing until a
+census step ran it by hand.
+
+### 1. Two causes, read from the code
+1. **`hlt`, `incsspq` and `rdsspq` have HAND-WRITTEN probes** (`hwprobe/hlt_probe.c`, D444, set AO; `cet_probe.c`,
+   D448, set AQ). `silicon_forms` reads only the generators named in SILICON_PATHS, so it had nothing to run for them.
+   **Fix:** a declared table, `SILICON_HAND`. Each entry is the probe's file and a pattern for the bytes that probe
+   itself declares: `cet_probe.c`'s row table, and `hlt_probe.c`'s `HLT_BYTE`. A pattern that matches nothing, or matches
+   more than one byte constant, REFUSES. The bytes then take the same clang, objdump and `form_of` path as every
+   generated set. The first pattern matched two constants (the probe also declares its plant's 0x90 under the same name),
+   and the refusal caught that; the pattern now takes the declaration marked `HLT`.
+2. **The `vcvtsi2s*` rows ARE on set AI's path** (`mk_cvt_rows.py`). But at a GPR source objdump prints `vcvtsi2sd`
+   with no width suffix, while `siliconTable` names the rows `vcvtsi2sdl`/`vcvtsi2sdq`. **Fix:** `silicon_key` keys these
+   two mnemonics, and only these two, by their GPR source's width (r32 → `l`, r64 → `q`).
+
+### 2. Result
+- On the tree, `silicon_forms` returns 1,379 forms and probes every `siliconTable` row, the seven included.
+- `primitive_census.py --selftest` gains three arms (16, from 13): the tree's coverage; a refuse-always control in which
+  the hand table is emptied and the refusal must name `hlt`, `incsspq` and `rdsspq`; and `silicon_key`'s suffix cases,
+  including a memory source and an unrelated mnemonic, which must stay unkeyed. **Red backwards:** with the suffix rule
+  removed, the tree arm reds naming exactly the four `vcvtsi2s*` rows, and both suffix cases red.
+- **The CI decision:** the selftest joins `ci.yml` beside the generators' selftests. It needs only clang and objdump,
+  which those already use, and a refusal of this kind can then never again sit unseen.

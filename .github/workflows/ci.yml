@@ -772,6 +772,9 @@ jobs:
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
           python3 hwprobe/mk_tail_anchors.py --check
+          # Row 188 (D486): the primitive census's silicon instrument over the tree -- every siliconTable row has a probed
+          # form (it refused on seven older rows, in no CI job, so the refusal sat unseen).
+          python3 scripts/primitive_census.py --selftest
           python3 hwprobe/mk_vexsilk_rows.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --selftest
           python3 hwprobe/mk_vexsilk_anchors.py --check
