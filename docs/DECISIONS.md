@@ -34530,3 +34530,62 @@ success, from 10-30) with every CI `pull_request` run (523):
   those arms; the gate prints that limit with its ok. Teaching the partition a PENDING class (a row keyed on master's
   tip whose head is in HEAD's history) would fix that run too; it is a larger change to rules kent has read, and is not
   taken here.
+
+## D477 — GitHub's 360-minute cap ends a long job as a FAILURE that names its step, never as a CANCEL: step-level timeouts on the six capped jobs, gated (the helm's order at #236's merge)
+
+- **The finding.** On #236's run 47428536749, `kernel-delta` and `kernel-delta-redfirst` ended CANCELLED at GitHub's
+  360-minute cap and read nothing. ci.yml set no `timeout-minutes`, so the ceiling was the default, and a conclusion
+  reader sees `cancelled`, the word for a superseded run. The merge went ahead on two other readings (the helm's arm A).
+  The helm's order at the relight: `timeout-minutes` on those jobs, "so a cap is a named red and never a silent cancel".
+- **Driven before building on it** (probe run 47480383319, a throwaway branch deleted once it read; four jobs, one
+  `sleep 150` each):
+  - a control job: success;
+  - job-level `timeout-minutes: 1`: the job ends **CANCELLED**, annotation "The job has exceeded the maximum execution
+    time of 1m0s". That is the shape of the default cap, so the job-level key would not have met the order;
+  - step-level `timeout-minutes: 1`: the step and the job end **FAILURE**, annotation "The action '<step name>' has
+    timed out after 1 minutes", and an `if: always()` step after it still runs;
+  - a shell `timeout 60`: FAILURE, rc 124, with the `::error::` the step prints.
+- **What changed.**
+  - ci.yml: every step of six jobs carries a STEP-level `timeout-minutes` (31 steps), and no job sets a job-level one.
+    Per job the steps sum to 350 = the 360 cap minus 10 for "Set up job", the actions' post steps and "Complete job",
+    which no key bounds. checkout, upload and download get 10; lean-action 30 (its longest reading is 14.6 min, in
+    kernel-cost-selftest, which builds there); each other short step 10 (kernel-delta's eleven selftest steps read at
+    most 3.5 min); the measuring step gets what remains. Inserted by script at the YAML nodes' positions, with a
+    conservation check: the new file parses to the old one plus exactly those 31 keys.
+  - The six jobs and their measuring steps (longest reading over runs 47331877959, 47428536749, 47129355822):
+
+    | job | measuring step's budget | longest reading |
+    |---|---|---|
+    | kernel-delta-shard | 300 | 158.9 (shard 3) |
+    | kernel-delta | 190 | 354.1 unsharded; the sharded verdict job took 7 min |
+    | kernel-delta-redfirst | 310 | 359.8 unsharded (cancelled); 117.6 on its shard |
+    | ku-delta | 310 | 101.9 |
+    | ku-delta-redfirst | 310 | 268.7 |
+    | kernel-cost-selftest | 310 | 164.7 |
+
+  - `scripts/check_ci_shards.py`, check 11: for each job in CAPPED_JOBS, every step has a positive integer
+    `timeout-minutes`, the sum is at most 350, and there is no job-level one. A job the list names and ci.yml lacks is
+    a finding, so a rename cannot read CLEAN over nothing. The CLEAN line declares the jobs it does not bound: build,
+    selftest-gate, selftest, harness-pin-v4270 (their longest walls over the same three runs: 31.4, 0.3, 37.4 and
+    1.6 min).
+  - The docstring said the gate checks EIGHT things; it checked ten. It now lists eleven. The ci.yml comment that said
+    "No `timeout-minutes` is set on any job here" is corrected in place.
+- **Red first.** check 11 on the unbounded ci.yml: rc 1 with 31 findings, every step of the six jobs; the selftest rc 1
+  on exactly its two controls (the real file, and the boundary at a sum of 350). After the edit: rc 0, and the selftest
+  41/41 (27 before: 14 new arms, and the PyYAML-refusal arm now drives check 11 too). The new arms: a control; the
+  measuring step unbounded, once per job; a job-level timeout; a sum of 351; the boundary 350 passing; an expression;
+  YAML `true`; a zero; a capped job renamed away. Each plant is derived from the real file.
+- **Mutants**, each against the whole selftest, the control first (rc 0, 0 reds): the job-level test removed, the sum
+  test removed, `isinstance` for `type` (YAML `true` would pass), a missing job read as clean, and a zero allowed. Each
+  reds exactly its own arm (rc 1, 1 red).
+- **Limits.**
+  - The budgets name the cap; they are not a performance budget. A step that slows inside its budget is not flagged.
+  - ku-delta-redfirst reads 268.7 min against its 310. If it grows past that it fails by name, which is the purpose;
+    then it wants D474's sharding.
+  - A shard that times out leaves no readings file, and the verdict job refuses the missing shard by name (D474); the
+    shard's own annotation names its step.
+  - A sibling not changed here: `artifact-image.yml` sets a JOB-level `timeout-minutes: 350` on its two jobs, which the
+    probe shows ends CANCELLED. It is the CAV artifact's hand-dispatched measurement on its own branch, read by its
+    dispatcher; the same step-level form applies if it ever runs unattended.
+- **This step is a method-only change** (`.github/`, a gate under `scripts/` that is no PROFILER_PATH, `docs/`), so its
+  kernel-delta run is an IDENTITY (row 85).
