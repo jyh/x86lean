@@ -11,6 +11,33 @@ had declared the REX.R half of this: *"NO SCALAR VECTOR HAS EVER EXERCISED REX.R
 D413 adds no semantics: 59 vectors in `vectors` (every byte string from clang), three pre-states `extRegStates`
 appended after the random tail (rbp and r8–r15 distinct and nonzero), and three arms.
 
+## 0. THE RUN AT THIS RECORD'S LANDING TREE (#222 brought current onto master `5cac2c3`, order (C), D453 §8)
+The differential at the merged tree (`scripts/run_differential.sh`'s gate, emit, drive and compare lines, from the
+binary built at `5050731`; the reference-revision, oracle-availability and driver-CR4 gates CLEAN in the same run; the
+script's own `lean_route build` step withdrawn, the binary being current; its retired kernel-cost readings not taken),
+split to the main table (`artifact/main_table.py run`: 1,539 ids, 143,215 cases kept from each side):
+```
+reference-model: acl2@c8897a34d3efc37eb466d7ee50a2e3861c6e82db
+cases=143215 matched=116655 explained=37677 unexplained=0 oracle-divergence=2119 oracle-leaks=0 missing=0
+1539 vectors · 91 pre-states · 143215 cases · 0 unexplained · 0 oracle leaks
+```
+- 1,539 = record 56's 1,480 + D413's 59; 91 pre-states = 88 + `extRegStates`' 3; 143,215 = 1,539 × 91 + 3,166 designed
+  cases.
+- The compare's rc 1 is the 12 declared divergences the split removes (packsswb, packssdw and pmaddwd at mm, and VEX
+  `vandps`), as in records 49-56.
+
+The whole run, at the same tree and reference model (rc 0, so no declared entry is stale):
+```
+emitted 169605 ACL2 cases
+cases=169605 matched=142240 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0
+```
+- Equal, figure for figure, to the pre-cut's compare (D453 §7), and the emission is byte-identical to the pre-cut's
+  (`run/lean.txt` sha256/16 `1e5c0c08c8f58e0f`): the merge with master's later commits changed no input of the run (of
+  the Lean files only `X86/Theorems.lean` differs from the pre-cut's).
+- The state-scoped declarations it is compared against are the pre-cut's regeneration (D432 F5, 88 entries over 84
+  cases; D441's derived states), carried in the merge.
+- §1 below is #222's own run on its branch (record 52 there), kept as it was read.
+
 ## 1. THE RUN
 The differential at this record's tree (`scripts/run_differential.sh`), split to the main table as records 42–50 were
 (`artifact/main_table.py run`: 1,373 ids, 124,943 cases kept from each side, then `x86lean-diff compare`):
