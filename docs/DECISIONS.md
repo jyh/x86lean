@@ -34989,3 +34989,12 @@ the largest family.
   because no differential vector is added.
 - **P7, kernel cost.** The new unit is registered in both registries at its K, and Δku is owed there (katmai, after "B7
   sitting DONE").
+
+### 5. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 242 rows join `oracle_availability.py`'s `FORMS` as `refuses`: each A1 mnemonic at each width the corpus
+  uses, once at registers 17, 18 → 16 and once in EVEX form at 1, 2 → 0. The 65 low-register rows at xmm or ymm carry
+  `{evex}` in their asm, so a reader re-assembling the line gets the same bytes. The bytes are clang's, from one
+  assembly unit, each read back as EVEX (62) and as its own mnemonic. `--check-encodings` is CLEAN over 533 FORMS rows
+  with 2 disassemblers. `--check` over 88 pre-states: all 242 read `0 executed, 88 refused, 0 stalled`. In the same run
+  `V6:vpaddb256` … `V6:vpsubq256`, `V6:vandps256` and `V6:vandpd256` execute at 88 of 88, and the gate reads CLEAN.
+
