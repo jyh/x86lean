@@ -113,7 +113,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B and class A's families A1 to A6 (AVX-512: no mask
+- **Not in scope.** Everything EVEX-encoded but class B and class A's families A1 to A7 (AVX-512: no mask
   register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -126,8 +126,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   in-lane imm shuffles, dups, abs and clmul (`vpshufd`/`vpshuflw`/`vpshufhw`, `vmovshdup`/`vmovsldup`/`vmovddup`,
   `vpabsb`/`vpabsw`/`vpabsd`, `vshufps`/`vshufpd`, `vpalignr`, `vpclmulqdq`) and the 4 cross-lane permutes of
   family A6 (`vpermq` and `vpermpd` by imm8 and by a variable index, `vpermd`, `vpermps`, at EVEX.256 and EVEX.512
-  only; `docs/COVERAGE.md`'s `EVEX lane:` line names all 95), which Z1-2 to Z1-9 model unmasked at every
-  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490 and D492; the ZMM upper bits are state
+  only) and the 12 widening moves of family A7 (`vpmovzx*`/`vpmovsx*`, every kind; `docs/COVERAGE.md`'s
+  `EVEX lane:` line names all 107), which Z1-2 to Z1-9 model unmasked at every
+  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492 and D493; the ZMM upper bits are state
   since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the

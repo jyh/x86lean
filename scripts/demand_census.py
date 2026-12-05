@@ -2590,6 +2590,10 @@ def selftest():
                          ("vpermq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpermd", AVX512_REG, (False, "silicon-evex")),
                          ("vpermpd", AVX512_REG, (False, "silicon-evex")),
+                         # ⭐ Z1-9 (D493): family A7, siliconTable rows (`outscope` before), one with demand and one without
+                         ("vpmovzxbw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpmovzxbw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpmovsxwq", AVX512_REG, (False, "silicon-evex")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2605,6 +2609,7 @@ def selftest():
                            ("vpbroadcastw", AVX512_REG, "evex:vpbroadcastw"),  # D489
                            ("vpabsw", AVX512_REG, "evex:vpabsw"), ("vmovddup", AVX512_REG, "evex:vmovddup"),  # D490
                            ("vpermq", AVX512_REG, "evex:vpermq"), ("vpermps", AVX512_REG, "evex:vpermps"),  # D492
+                           ("vpmovzxwd", AVX512_REG, "evex:vpmovzxwd"),  # D493
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

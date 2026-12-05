@@ -2699,15 +2699,18 @@ AW, `hwprobe/mk_evexs_rows.py`; D487 P1), then (Z1-6, D488, rows 70-72) family A
 A5's 13 in-lane imm shuffles, dups, abs and clmul (four `EvexOp` arms over `EvexLane1` and `EvexLane2`, set AZ,
 `hwprobe/mk_evexsh_rows.py`; D490 P1), then (Z1-9, D492, rows 92-95) family A6's 4 cross-lane permutes (four `EvexOp`
 arms over the imm8 and `EvexPermV`, set BA, `hwprobe/mk_evexperm_rows.py`; D492 P1), which are NOT lane reuse: the imm8
-forms are VEX.256's `vpermqApply` on each 256-bit half, the variable forms one new fold, `vpermvAux`.
+forms are VEX.256's `vpermqApply` on each 256-bit half, the variable forms one new fold, `vpermvAux`; then (Z1-9, D493,
+rows 96-107) family A7's 12 widening moves (two `EvexOp` arms over (sx, `PmovKind`), set BB,
+`hwprobe/mk_evexpmovx_rows.py`; D493 P1), NOT lane reuse either: one new fold, `vpmovxAux512`.
 `Tests/AnchorsEvexA.lean`, `Tests/AnchorsEvexShift.lean`, `Tests/AnchorsEvexMovA.lean`, `Tests/AnchorsEvexBcast.lean`,
-`Tests/AnchorsEvexShuf.lean` and `Tests/AnchorsEvexPerm.lean` tie each family's rows to its guard (A5, A6: its kinds)
+`Tests/AnchorsEvexShuf.lean`, `Tests/AnchorsEvexPerm.lean` and `Tests/AnchorsEvexPmovx.lean` tie each family's rows to
+its guard (A5, A6, A7: its kinds)
 in both directions. An ATTRIBUTE of
 mnemonics the model already implements at VEX.256 (a `siliconTable` VEX.256 row or a VEX-table row), so it is NOT part of
 `siliconTable`, whose EVEX token would carve the row out of the silicon set (D485 §3.3). The demand census reads it into
 `evex_lane` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line; `docs/COVERAGE.md`
 publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1, D488 §1, D489 §1,
-D490 §1, D492 §1). -/
+D490 §1, D492 §1, D493 §1). -/
 def evexLaneTable : List Row :=
   [ { mnemonic := "vpaddw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDW" }
@@ -2911,6 +2914,33 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPS" }
   , { mnemonic := "vpermpd", shapes := "y,y,i · y,m,i · z,z,i · z,m,i · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.256/512 at registers 0-31, unmasked (Z1-9, D492; NOT lane reuse): by imm8, VPERMQ's `vpermqApply` (the VEX.256.W1 row) on each 256-bit half with the one imm8 (a qword never leaves its half); by a variable index (EVEX-only), qword i := the data's qword (idx.q[i] mod len/64) (`vpermvAux`), idx = EVEX.vvvv, the data a register or the len/8 bytes at m (no alignment rule); no EVEX.128 form (#UD); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D492 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMPD" }
+  -- ⭐ Z1-9 (D493): class A's family A7, the widening moves (rows 96-107), in the corpus's demand order (D493 §1), the
+  -- six kinds with no demand after them by name: two `EvexOp` arms over (sx, `PmovKind`) on the one new fold
+  -- `vpmovxAux512`, refereed by set BB (`hwprobe/mk_evexpmovx_rows.py`).
+  , { mnemonic := "vpmovzxbw", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): word i := the source's byte i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxwd", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): dword i := the source's word i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxbq", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's byte i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxdq", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's dword i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovzxbd", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): dword i := the source's byte i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
+  , { mnemonic := "vpmovsxbw", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): word i := the source's byte i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxbd", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): dword i := the source's byte i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxbq", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's byte i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxdq", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's dword i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxwd", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): dword i := the source's word i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovsxwq", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's word i, sign-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVSX" }
+  , { mnemonic := "vpmovzxwq", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-9, D493; NOT lane reuse): qword i := the source's word i, zero-extended, for the len/t elements in order (`vpmovxAux512`), from the register's low len·f/t bits or the len·f/t/8 bytes at m (no alignment rule); DEST[511:VL] := 0 · x86isa refuses every EVEX encoding (D493 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVZX" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

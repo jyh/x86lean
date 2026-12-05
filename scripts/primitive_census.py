@@ -652,6 +652,9 @@ SILICON_PATHS = (
     # D492: set BA, class A's family A6, the cross-lane permutes (`r_<mnemonic>_{i,v}_{y,z}_{r,m}_*`, a prefix no other
     # generator uses); x86isa refuses every EVEX encoding (D492 P1). Set AT's probe and row format.
     ("mk_evexperm_rows.py", "evexmov_probe.c", "r_", r'^  \{"[^"]+", (r_\w+), r_\w+_at, '),
+    # D493: set BB, class A's family A7, the widening moves (`t_<mnemonic>_{x,y,z}_{r,m}_*`, a prefix no other generator
+    # uses); x86isa refuses every EVEX encoding (D493 P1). Set AT's probe and row format.
+    ("mk_evexpmovx_rows.py", "evexmov_probe.c", "t_", r'^  \{"[^"]+", (t_\w+), t_\w+_at, '),
 )
 
 

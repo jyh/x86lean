@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A6 (Z1-4 to Z1-9; D485, D487, D488, D489, D490, D492)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A7 (Z1-4 to Z1-9; D485, D487, D488, D489, D490, D492, D493)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -116,7 +116,9 @@ GPR; set AY) and family A5's 13 in-lane imm shuffles, dups, abs and clmul (D490:
 one imm8 for every lane except VSHUFPD's imm8[2i+1:2i]; set AZ, which also needs VPCLMULQDQ) and family A6's 4
 cross-lane permutes (D492, NOT lane reuse: VPERMQ/VPERMPD by imm8 are VEX.256's `vpermqApply` on each 256-bit half, and
 the variable VPERMD, VPERMPS, VPERMQ and VPERMPD are one fold, `vpermvAux`, over len/w elements, index from EVEX.vvvv;
-no EVEX.128 form; set BA; `docs/COVERAGE.md`'s `EVEX lane:` line names all 95),
+no EVEX.128 form; set BA) and family A7's 12 widening moves (D493, NOT lane reuse: all 12 VPMOVSX/VPMOVZX kinds at
+every length on one fold, `vpmovxAux512`, the source's elements in order; set BB; `docs/COVERAGE.md`'s `EVEX lane:`
+line names all 107),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

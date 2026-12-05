@@ -36,10 +36,11 @@ theorem d492_every_arm_halts_at_evex128 (s : Cpu) (fp : Bool) (k : EvexPermV) (d
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [stepEvex, h, if_true] <;> unfold Cpu.halt Cpu.stopped <;> split <;> simp_all
 
 /-- D492 §2.2: `evexLaneTable`'s rows 92-95 (the census's credit for family A6) are the four mnemonics as `Op.evex` spells
-them, in the corpus's demand order (D492 §1: vpermq 354, vpermd 49, vpermps 11, vpermpd 2), with no row after them. VPERMQ
-and VPERMPD are each spelled by two arms (imm8 and variable); the row is the mnemonic's, whichever arm. -/
+them, in the corpus's demand order (D492 §1: vpermq 354, vpermd 49, vpermps 11, vpermpd 2). VPERMQ and VPERMPD are each
+spelled by two arms (imm8 and variable); the row is the mnemonic's, whichever arm. ⚠️ Over `drop 91` ("with no row after
+them") until D493 (Z1-9) appended family A7's 12 as rows 96-107, which `Tests/AnchorsEvexPmovx.lean` ties to their kinds. -/
 theorem d492_table_is_the_kinds :
-    (evexLaneTable.drop 91).map Row.mnemonic =
+    ((evexLaneTable.drop 91).take 4).map Row.mnemonic =
       ([Op.evex (.permi false .l512 (.lo .x0) (.lo .x1) 0),
         Op.evex (.permv .d .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
         Op.evex (.permv .ps .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
