@@ -1775,12 +1775,14 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexshiftdq256 left dst src cnt =>
       (s.setYmm dst (vshiftdqApply left (s.getXmm src) cnt.toNat)
                     (vshiftdqApply left (s.getYmmHi src) cnt.toNat)).setRip nr
-  -- ⭐⭐ D369 — VZEROUPPER: every upper half to zero, the low halves and everything else kept.
+  -- ⭐⭐ D369 — VZEROUPPER: every upper half to zero, the low halves and everything else kept. Z1-0 (D481): at MAXVL = 512
+  -- "upper" is bits 511:128 of ZMM0-15, so `zhi` is cleared too; ZMM16-31 are not touched (SDM Vol. 2C VZEROUPPER).
   | .vexzeroupper =>
-      ({ s with xmm := { s.xmm with hi := {} } }).setRip nr
-  -- ⭐ D437 F3 — VZEROALL: all 256 bits of every YMM register to zero, everything else kept.
+      ({ s with xmm := { s.xmm with hi := {}, zhi := {} } }).setRip nr
+  -- ⭐ D437 F3 — VZEROALL: all 256 bits of every YMM register to zero, everything else kept. Z1-0 (D481): bits MAXVL−1:0 of
+  -- ZMM0-15 are zeroed and ZMM16-31 are KEPT (SDM Vol. 2C VZEROALL), so `zext` survives the reset.
   | .vzeroall =>
-      ({ s with xmm := {} }).setRip nr
+      ({ s with xmm := { zext := s.xmm.zext } }).setRip nr
   -- ⭐⭐ D437 F6 (A) — VHADDPS: `vhaddpsAll` with SRC1 for the legacy destination; VEX.256 per 128-bit half, LANE-OR over both.
   | .vexhaddps dst src1 src =>
       let p := vhaddpsAll (mxcsrRC s.mxcsr) (s.getXmm src1) (s.getXmm src)

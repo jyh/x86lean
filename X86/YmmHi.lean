@@ -38,4 +38,49 @@ structure YmmHi where
   hi15 : BitVec 128 := 0
   deriving DecidableEq, Repr, Inhabited, BEq
 
+
+/-! ## ⭐⭐ Z1-0 (D481) — THE ZMM STATE, MAXVL = 512. `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all 512 bits of
+ZMM16-31 (registers only EVEX can name). Both are fields of `Xmms`, so `Cpu` does not grow (D341's shape for `YmmHi`).
+The opmask k0-7 is Z2's, not here. Every VEX write zeroes its register's `ZmmHi` (SDM Vol. 1 §14.1.2, VEX-encoded
+instructions zero bits MAXVL−1:128 or MAXVL−1:256); a legacy SSE write leaves it alone. No form reads `ZmmExt` yet. -/
+
+/-- Z1-0 (D481): bits 511:256 of ZMM0-15. -/
+structure ZmmHi where
+  z0 : BitVec 256 := 0
+  z1 : BitVec 256 := 0
+  z2 : BitVec 256 := 0
+  z3 : BitVec 256 := 0
+  z4 : BitVec 256 := 0
+  z5 : BitVec 256 := 0
+  z6 : BitVec 256 := 0
+  z7 : BitVec 256 := 0
+  z8 : BitVec 256 := 0
+  z9 : BitVec 256 := 0
+  z10 : BitVec 256 := 0
+  z11 : BitVec 256 := 0
+  z12 : BitVec 256 := 0
+  z13 : BitVec 256 := 0
+  z14 : BitVec 256 := 0
+  z15 : BitVec 256 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+/-- Z1-0 (D481): ZMM16-31, all 512 bits. No form reads or writes them in Z1-0; `vzeroupper` and `vzeroall` keep them. -/
+structure ZmmExt where
+  zx16 : BitVec 512 := 0
+  zx17 : BitVec 512 := 0
+  zx18 : BitVec 512 := 0
+  zx19 : BitVec 512 := 0
+  zx20 : BitVec 512 := 0
+  zx21 : BitVec 512 := 0
+  zx22 : BitVec 512 := 0
+  zx23 : BitVec 512 := 0
+  zx24 : BitVec 512 := 0
+  zx25 : BitVec 512 := 0
+  zx26 : BitVec 512 := 0
+  zx27 : BitVec 512 := 0
+  zx28 : BitVec 512 := 0
+  zx29 : BitVec 512 := 0
+  zx30 : BitVec 512 := 0
+  zx31 : BitVec 512 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 end X86
