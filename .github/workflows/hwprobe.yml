@@ -3374,6 +3374,59 @@ jobs:
           name: evexsh-${{ matrix.os }}
           path: hwprobe/evexsh*.out
 
+      # D492 (set BA): class A's family A6, the cross-lane permutes (VPERMQ and VPERMPD by imm8 and by a variable index,
+      # VPERMD, VPERMPS) at EVEX.256/512, registers 0-31, a register or a memory source; x86isa REFUSES all of them (D492
+      # P1). Set AT's probe and frame (the copy is `evexperm_probe*.c`). No A6 form needs a CPUID bit beyond set AT's four,
+      # so its rows header defines no ZREQ_ECX7 and it runs where set AT's guard read AVX512F, DQ, BW and VL present:
+      # `evexmov-ran` covers it.
+      - name: EVEX class-A family A6 rows (set BA), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexperm_rows.py --selftest
+          python3 mk_evexperm_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexperm_rows.py ${v:+--$v} > evexperm_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexperm_rows${v:+_$v}.h\"/" evexmov_probe.c > evexperm_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexperm_probe${v:+_$v} evexperm_probe${v:+_$v}.c evexperm_ops.S
+          done
+
+      - name: EVEX class-A family A6 controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexperm_probe_plant > evexperm_plant.out; rc_plant=$?
+          ./evexperm_probe_plant-op > evexperm_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexperm_plant.out || true
+          grep '^REFUSED' evexperm_plant-op.out || true
+          echo "evexperm plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexperm_plant.out)" = 1
+          grep -q '^DIFF r_vpermq_i_z_r_17_18_s0 ' evexperm_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED r_vpermq_i_z_r_17_18:' evexperm_plant-op.out
+
+      - name: EVEX class-A family A6 referee (set BA)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexperm_probe > evexperm.out; rc=$?
+          set -e
+          head -2 evexperm.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexperm.out || true
+          tail -1 evexperm.out
+          echo "evexperm probe rc=$rc (want 0)"
+          test "$rc" = 0
+
+      - name: EVEX class-A family A6 (set BA), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexperm-${{ matrix.os }}
+          path: hwprobe/evexperm*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

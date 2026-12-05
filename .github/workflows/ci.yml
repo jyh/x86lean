@@ -796,6 +796,8 @@ jobs:
           python3 hwprobe/mk_evexsh_rows.py --selftest
           python3 hwprobe/mk_evexsh_anchors.py --selftest
           python3 hwprobe/mk_evexsh_anchors.py --check
+          # D492: set BA, class A's family A6 (Z1-9), the cross-lane permutes. Its pins join at P4.
+          python3 hwprobe/mk_evexperm_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

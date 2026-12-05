@@ -36047,3 +36047,33 @@ the largest family.
   pre-states: all 48 read `0 executed, 88 refused, 0 stalled`, and D490's 156 still refuse.
 - **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
   reads CLEAN.
+
+### 5. P2's result (12-05 PST; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexperm_rows.py` derives set BA: **128 rows over 64 functions** (10 per imm8 mnemonic, 11
+  per variable mnemonic, none at EVEX.128), every row from its own byte-array textbook written from the SDM's VPERMQ,
+  VPERMPD, VPERMD and VPERMPS Operation sections (`perm_imm` on each 256-bit half, `perm_var` over n elements of w bytes
+  with the index read from EVEX.vvvv), and none FAULT. The function prefix is `r_`, used by no other generator. Clang's
+  bytes for all 64 functions are embedded and re-assembled by the selftest; every one is EVEX (62) and fits the probe's
+  8-byte slot, and exactly 8 carry `{evex}` (the low-register EVEX.256 rows of the four forms with a VEX spelling; the
+  variable VPERMQ/VPERMPD are EVEX-only). Every EVEX.256 write reads bits 511:256 zero over a non-zero seed (48 of 48).
+  Over the variable rows' seeds, the last index bit each mask reads and the first it must ignore both take both values,
+  in each of the four (element width, count) classes.
+- **`--refuse-wrong` refuses all ten wrong rules,** each on named rows and each at its FULL declared reach (counted from
+  the function list, not sampled): (a) 80 (every EVEX.512 row), (b) 48 (every EVEX.256 row), (c) 44 (every register
+  source in 16-31), (d) 48 (every variable row whose index is in 16-31), (e) 52 (every destination in 16-31), (f) 24
+  (every imm8 EVEX.512 row), (g) 28 (every VPERMD/VPERMPS EVEX.512 row), (h) 28 (every variable VPERMQ/VPERMPD EVEX.512
+  row), (i) 88 (every variable row), (j) 24 (every EVEX.512 memory row). The selftest checks each rule stays inside its
+  reach, (a) on all six (mnemonic, form) kinds, and (g) and (h) on both of their mnemonics. Six textbook controls hold
+  (vpermq $0x1b reversing a half's qwords and $0xe4 the identity; the one imm8 applied to each half at EVEX.512; vpermd
+  at 512 with index k + 16 reading element k; vpermq at 256 with index k + 4 reading element k; vpermq at 512 with index
+  7 - k reversing the eight qwords; the variable form reading its index from vvvv and its data from ModRM.rm).
+- **No guard change, as sealed:** no A6 form needs a CPUID bit beyond set AT's four, so the rows header defines no
+  `ZREQ_ECX7` (a selftest arm) and `evexmov_probe.c` is untouched. Compiled for x86-64 with set BA's header and its two
+  plants, the probe gives 0 warnings under `-Wall` (the CI flags); under Rosetta it refuses by CPUID (exit 3).
+- **CI:** `hwprobe.yml` gains set BA's four steps on set AT's `EVEXMOV` gate (build, the plants, the referee, the
+  listing), so `evexmov-ran` covers it as it covers set AY. ci.yml's EVEX step runs the generator's selftest. **Red
+  first:** against HEAD's `hwprobe.yml` the selftest red exactly its two arms that read it (the plant row and the
+  plant-op function), rc 1, before the steps were added.
+- **The stale-census window opens here:** `demand_census.forms_inputs` reads every `hwprobe/*_ops.S`, so set BA's 64
+  probe functions move the forms digest at this commit, and ci.yml's census step cannot pass until P5 regenerates the
+  census (as sealed in §3 P5). `primitive_census.py`'s SILICON_PATHS line for set BA lands with P5.
