@@ -1720,6 +1720,15 @@ def mxcsrMove (store : Bool) (s : Cpu) (a nr : BitVec 64) : Cpu :=
 CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)")
     else ({ s with mxcsr := v } : Cpu).setRip nr
 
+/-- Z1-3 (D484): lane k (bits 128k+127:128k) of a 512-bit value. -/
+def zlane (v : BitVec 512) (k : Nat) : BitVec 128 := v.extractLsb' (128 * k) 128
+
+/-- Z1-3 (D484): a 512-bit value from its four lanes, lane 0 lowest. -/
+def zlanes (f : Nat → BitVec 128) : BitVec 512 := (f 3 ++ f 2) ++ (f 1 ++ f 0)
+
+/-- Z1-3 (D484): the lane an EVEX insert or extract selects: imm8[0] at EVEX.256, imm8[1:0] at EVEX.512. -/
+def zlaneIdx (len : EvexLen) (imm : BitVec 8) : Nat := if len == .l256 then imm.toNat % 2 else imm.toNat % 4
+
 /-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
 writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
 arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
@@ -1738,6 +1747,37 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       if k.aligned && !alignedEvex len a then
         s.halt (.byDesign "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))")
       else (s.writeEvex len a (s.getZmm src)).setRip nr
+  -- ⭐ Z1-3 (D484): the logic ops are `vbinApply` of their VEX kind on every lane (lanes above len are computed and then
+  -- zeroed by the setter); the 128-bit-lane moves move lanes; none has an alignment rule; EVEX.128 is #UD for the three
+  -- 32x4 forms.
+  | .logic k len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
+  | .logicm k len dst src1 ea =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
+  | .ins32x4 len dst src1 src imm =>
+      if len == .l128 then s.halt (.illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let v := (s.getZmm src).extractLsb' 0 128
+      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+  | .ins32x4m len dst src1 ea imm =>
+      if len == .l128 then s.halt (.illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let v := s.readMem128 (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+  | .ext32x4 len dst src imm =>
+      if len == .l128 then s.halt (.illegalOperands "vextracti32x4 has no EVEX.128 form (#UD)") else
+      (s.setZmmEvex .l128 dst ((zlane (s.getZmm src) (zlaneIdx len imm)).setWidth 512)).setRip nr
+  | .ext32x4m len ea src imm =>
+      if len == .l128 then s.halt (.illegalOperands "vextracti32x4 has no EVEX.128 form (#UD)") else
+      (s.writeMem128 (ea.addr s nr) (zlane (s.getZmm src) (zlaneIdx len imm))).setRip nr
+  | .bcast32x4 len dst ea =>
+      if len == .l128 then s.halt (.illegalOperands "vbroadcasti32x4 has no EVEX.128 form (#UD)") else
+      let m := s.readMem128 (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun _ => m)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

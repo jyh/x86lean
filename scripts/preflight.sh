@@ -186,6 +186,8 @@ if python3 hwprobe/mk_gather_anchors.py --check >/dev/null 2>&1; then printf "  
 else printf "  ⛔ FAIL hwprobe/mk_gather_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_evexmov_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_evexmov_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_evexmov_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_evexb_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_evexb_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_evexb_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_tail_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_tail_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_tail_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"

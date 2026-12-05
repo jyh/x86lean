@@ -35,14 +35,14 @@ zero. A FAULT row (a `dqa` access at an address that is not a multiple of len/8)
 the six registers and the window unchanged. -/
 
 /-- The six arithmetic flags of an RFLAGS image (CF PF AF ZF SF OF at bits 0 2 4 6 7 11); DF stays clear. -/
-private def emFlags (f : BitVec 64) : Flags :=
+def emFlags (f : BitVec 64) : Flags :=
   ⟨f.getLsbD 0, f.getLsbD 2, f.getLsbD 4, f.getLsbD 6, f.getLsbD 7, f.getLsbD 11, false⟩
 
 /-- Where the row's buffer lives in the model's memory: 64-byte aligned, as the probe's static buffer is. -/
-private def emBuf : BitVec 64 := 0x10000
+def emBuf : BitVec 64 := 0x10000
 
 /-- Load all 512 bits of a register 0-31, field by field. -/
-private def emSetZ (c : Cpu) (r : ZReg) (z : BitVec 512) : Cpu :=
+def emSetZ (c : Cpu) (r : ZReg) (z : BitVec 512) : Cpu :=
   match r with
   | .lo r =>
       let c := c.setXmm r (z.setWidth 128)
@@ -51,28 +51,28 @@ private def emSetZ (c : Cpu) (r : ZReg) (z : BitVec 512) : Cpu :=
   | .hi r => { c with xmm := { c.xmm with zext := c.xmm.zext.set r z } }
 
 /-- All 512 bits of a register 0-31, field by field. -/
-private def emZ (t : Cpu) (r : ZReg) : BitVec 512 :=
+def emZ (t : Cpu) (r : ZReg) : BitVec 512 :=
   match r with
   | .lo r => ((t.xmm.zhi.get r).setWidth 512 <<< 256) ||| ((t.xmm.hi.get r).setWidth 512 <<< 128)
                ||| (t.getXmm r).setWidth 512
   | .hi r => t.xmm.zext.get r
 
 /-- The 64 bytes at `a`, little-endian, four 128-bit reads. -/
-private def emMem (t : Cpu) (a : BitVec 64) : BitVec 512 :=
+def emMem (t : Cpu) (a : BitVec 64) : BitVec 512 :=
   ((t.readMem128 (a + 48)).setWidth 512 <<< 384) ||| ((t.readMem128 (a + 32)).setWidth 512 <<< 256)
     ||| ((t.readMem128 (a + 16)).setWidth 512 <<< 128) ||| (t.readMem128 a).setWidth 512
 
 /-- The bytes an access of this length touches, as a 512-bit mask. -/
-private def emMask : EvexLen → BitVec 512
+def emMask : EvexLen → BitVec 512
   | .l128 => (BitVec.allOnes 128).setWidth 512
   | .l256 => (BitVec.allOnes 256).setWidth 512
   | .l512 => BitVec.allOnes 512
 
 /-- The probe's six registers, in frame order. -/
-private def emRegs : List ZReg := [.lo .x1, .lo .x2, .lo .x3, .hi .x1, .hi .x2, .hi .x3]
+def emRegs : List ZReg := [.lo .x1, .lo .x2, .lo .x3, .hi .x1, .hi .x2, .hi .x3]
 
 /-- `evexmov_ops.S`'s pre-state at RIP 0x400000: the six registers, the flags, and the len/8 bytes of `mi` at RBX. -/
-private def emPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (off : Nat) (len : EvexLen) (mi : BitVec 512) :
+def emPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (off : Nat) (len : EvexLen) (mi : BitVec 512) :
     Cpu :=
   let c : Cpu := { flags := emFlags f, rip := 0x400000, mxcsr := 0x1F80, oracle := Oracle.zero }
   let c := emSetZ (emSetZ (emSetZ (emSetZ (emSetZ (emSetZ c (.lo .x1) z1) (.lo .x2) z2) (.lo .x3) z3) (.hi .x1) z17)
@@ -84,7 +84,7 @@ private def emPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (off : Nat
   c.setReg .q .rbx a
 
 /-- D483's agreement, as the module docstring states it. `dst` is `none` for a store. -/
-private def emAgrees (t s : Cpu) (n : Nat) (len : EvexLen) (dst : Option ZReg) (off : Nat) (w : BitVec 512)
+def emAgrees (t s : Cpu) (n : Nat) (len : EvexLen) (dst : Option ZReg) (off : Nat) (w : BitVec 512)
     (flt : Bool) : Bool :=
   let a := emBuf + 2048 + BitVec.ofNat 64 off
   let same := fun (r : ZReg) => emZ t r == emZ s r

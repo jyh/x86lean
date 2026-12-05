@@ -97,14 +97,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  507 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  518 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 394 of the 507 are vector forms spelled
-  with a leading `v` (VEX.128 or VEX.256, and since Z1-2 four EVEX moves,
-  D483). Each is checked by `hwprobe/` —
+  computed by a textbook SHA-256. 405 of the 518 are vector forms spelled
+  with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
+  EVEX forms, D483 and D484). Each is checked by `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
@@ -113,10 +113,11 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but four moves (AVX-512: no mask
+- **Not in scope.** Everything EVEX-encoded but class B (AVX-512: no mask
   register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
-  `vmovdqa32/64` and `vmovdqu32/64`, which Z1-2 models unmasked at every length and
-  registers 0-31, refereed by silicon alone, D483; the ZMM upper bits are state
+  the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
+  `vextracti32x4`, `vbroadcasti32x4`), which Z1-2 and Z1-3 model unmasked at every
+  length and registers 0-31, refereed by silicon alone, D483 and D484; the ZMM upper bits are state
   since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the

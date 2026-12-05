@@ -2156,6 +2156,20 @@ def EvexMovKind.mnemonic : EvexMovKind → String
 /-- Every `EvexMovKind`, so a consumer enumerates the type rather than a literal list. -/
 def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64]
 
+/-- Z1-3 (D484): the eight EVEX logic spellings. The element size is read only by the mnemonic (unmasked, `vpxord` and
+`vpxorq` are one function); each is its VEX kind's 128-bit function on every lane (`vbin`). -/
+inductive EvexLogicKind where
+  | xord | xorq | ord | orq | andd | andq | andnd | andnq
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The VEX kind whose 128-bit function each lane applies (`vbinApply`): `andn` keeps the SDM's (NOT src1) AND src2. -/
+def EvexLogicKind.vbin : EvexLogicKind → VBinKind
+  | .xord | .xorq => .xor | .ord | .orq => .or | .andd | .andq => .and | .andnd | .andnq => .andn
+
+def EvexLogicKind.mnemonic : EvexLogicKind → String
+  | .xord => "vpxord" | .xorq => "vpxorq" | .ord => "vpord" | .orq => "vporq"
+  | .andd => "vpandd" | .andq => "vpandq" | .andnd => "vpandnd" | .andnq => "vpandnq"
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2165,21 +2179,43 @@ inductive EvexOp where
   | load (k : EvexMovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
   /-- The store: the len/8 bytes at `ea` := src's bits len−1:0; no register is written. -/
   | store (k : EvexMovKind) (len : EvexLen) (ea : Ea) (src : ZReg)
+  /-- Z1-3 (D484): `vpxord`… between registers: each lane := `vbinApply k.vbin` of src1's and src2's lanes, bits 511:len
+  zeroed. `src1` is EVEX.vvvv (with V′). -/
+  | logic (k : EvexLogicKind) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-3 (D484): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | logicm (k : EvexLogicKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-3 (D484): `vinserti32x4` (EVEX.256 or .512; EVEX.128 is #UD): src1 with lane imm8[0] (256) or imm8[1:0] (512)
+  replaced by the 128-bit source, bits 511:len zeroed. -/
+  | ins32x4 (len : EvexLen) (dst src1 src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): the same with the 16 bytes at `ea` (no alignment rule). -/
+  | ins32x4m (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-3 (D484): `vextracti32x4` (source EVEX.256 or .512): lane imm8[0] / imm8[1:0] of src into an EVEX.128 write. -/
+  | ext32x4 (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): the same lane to the 16 bytes at `ea`; no register is written. -/
+  | ext32x4m (len : EvexLen) (ea : Ea) (src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): `vbroadcasti32x4` (EVEX.256 or .512, memory only): the 16 bytes at `ea` in every lane, 511:len zeroed. -/
+  | bcast32x4 (len : EvexLen) (dst : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
 def EvexOp.operands : EvexOp → List Operand
-  | .mov .. => []
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. => []
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
-  | .mov .. => false
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. => false
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
   | .mov k .. | .load k .. | .store k .. => k.mnemonic
+  | .logic k .. | .logicm k .. => k.mnemonic
+  | .ins32x4 .. | .ins32x4m .. => "vinserti32x4"
+  | .ext32x4 .. | .ext32x4m .. => "vextracti32x4"
+  | .bcast32x4 .. => "vbroadcasti32x4"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

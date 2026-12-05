@@ -631,6 +631,9 @@ SILICON_PATHS = (
     # refuses every EVEX encoding (D483 P1). Its own probe (six ZMM registers, a buffer). Its row lines carry the function
     # and its `_at` label, so the regex names both.
     ("mk_evexmov_rows.py", "evexmov_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), e_\w+_at, '),
+    # D484: set AU, the rest of class B (`b_vp{xor,or,and,andn}{d,q}_*`, `b_v{inserti,extracti,broadcasti}32x4_*`); x86isa
+    # refuses every EVEX encoding (D484 P1). Set AT's probe and row format.
+    ("mk_evexb_rows.py", "evexmov_probe.c", "b_", r'^  \{"[^"]+", (b_\w+), b_\w+_at, '),
 )
 
 

@@ -387,7 +387,14 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic,
       -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
       (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
-      (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic]
+      (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      -- D484: the rest of class B (set AU), in the table's order.
+      (Op.evex (.logic .xord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .xorq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .ord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .orq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .andd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .andnd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andnq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.ins32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1458,8 +1465,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z1-2 (D483): nested under `Op.evex`, matched one level down for the same reason. A store writes memory; a
     -- register move and a load write a vector register only.
     | .evex e => (match e with
-      | .mov .. | .load .. => false
-      | .store .. => true)
+      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. => false
+      | .store .. | .ext32x4m .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

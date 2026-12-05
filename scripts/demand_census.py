@@ -2408,8 +2408,10 @@ def selftest():
         f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
         f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section, {len(_spl)} split as mm:<m>, D411) + "
         f"{len(_bnd)} T-bound (D449) + {len(_sev)} EVEX (D483); {len(_M.names)} implemented, disjoint", "model-split")
-    # ⭐ Z1-2 (D483): the EVEX reader reads exactly the four moves' rows, and no other siliconTable note carries its token.
-    arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64"}),
+    # ⭐ Z1-2/Z1-3 (D483, D484): the EVEX reader reads exactly class B's fifteen rows (D450 §9's declared list as it was
+    # credited), and no other siliconTable note carries its token.
+    arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
+                           "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"}),
         f"siliconTable rows whose note declares {EVEX_NOTE}: {sorted(_sev)}", "evex-reader")
     d337 += 3
     # three classes, one decision each
@@ -2470,7 +2472,9 @@ def selftest():
                          ("vmovdqa32", AVX512_REG,   (False, "silicon-evex")),
                          ("vmovdqa32", AVX512_FEAT,  (False, "outscope")),
                          ("vmovdqa32", AVX512_NONEW, (False, "outscope")),
-                         ("vinserti32x4", AVX512_REG, (False, "unmapped"))):
+                         # D484: class B is whole, so the unmapped probe is a class-A EVEX mnemonic with no row
+                         ("vinserti32x4", AVX512_REG, (False, "silicon-evex")),
+                         ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
