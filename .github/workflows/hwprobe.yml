@@ -3161,7 +3161,7 @@ jobs:
           test "$(grep -c '^DIFF' evexs_plant.out)" = 1
           grep -q '^DIFF s_vpsrad_z_i_18_17_5_s0 ' evexs_plant.out
           test "$rc_op" = 2
-          grep -q '^REFUSED s_vpsrad_z_i_18_17_5:' evexs_plant-op.out
+          grep -q '^REFUSED s_vpsrad_z_i_18_17_0:' evexs_plant-op.out
 
       - name: EVEX class-A family A2 referee (set AW)
         if: env.EVEXMOV == 'present'

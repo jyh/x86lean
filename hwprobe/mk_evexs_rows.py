@@ -640,6 +640,19 @@ def selftest():
     for what, got_, want in tb:
         say(got_ == want, "textbook: %s" % what)
     say(any(r[0] == PLANT_ROW for r in ROWS), "--plant's row %s exists" % PLANT_ROW)
+    # ⭐ D487 §6: the two names hwprobe.yml's controls step greps for, READ FROM THE WORKFLOW. Measured on its first run:
+    # the counts were widened after the step was written, `--plant-op` then broke the FIRST function (imm 0, not imm 5),
+    # and the step reddened on silicon with both plants behaving. A literal typed from one build goes stale at the next.
+    import re as _re
+    try:
+        wf = open(os.path.join(os.path.dirname(HERE), ".github", "workflows", "hwprobe.yml"), encoding="utf-8").read()
+    except OSError:
+        wf = ""
+    d_ = _re.findall(r"grep -q '\^DIFF (\S+) ' evexs_plant\.out", wf)
+    r_ = _re.findall(r"grep -q '\^REFUSED (\S+):' evexs_plant-op\.out", wf)
+    say(d_ == [PLANT_ROW], "hwprobe.yml's plant step names the plant row %s (it names %s)" % (PLANT_ROW, d_))
+    say(r_ == [OPS[0][0]], "hwprobe.yml's plant-op step names the first function %s, which --plant-op breaks (it names %s)"
+        % (OPS[0][0], r_))
     try:
         committed = open(os.path.join(HERE, "evexs_ops.S"), encoding="utf-8").read()
     except OSError:

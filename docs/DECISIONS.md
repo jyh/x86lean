@@ -35273,6 +35273,12 @@ the largest family.
 - **CI:** `hwprobe.yml` gains set AW's four steps (the rule, the plants, the referee, the artifact), on set AT's
   `EVEXMOV` gate. ci.yml's EVEX step runs the generator's selftest. The anchors join at P4, and `primitive_census`'s
   path at P5, with the table rows it serves.
+- **The first silicon run (d51395c) reddened the controls step with both plants behaving:** DIFF on exactly the plant
+  row (rc 1), and the plant-op refused (rc 2). But the refusal named `s_vpsrad_z_i_18_17_0`, the first function after the
+  widening, and the step grepped for `…_5`, typed from the first build. Sets AT, AU and AV read 0 disagreements on both
+  AVX-512 legs (AMD EPYC 9V45, Intel Xeon 6975P-C), which is the probe change's regression check. Set AW's referee step
+  never ran. Fixed: the literal, and a selftest arm that reads both names from `hwprobe.yml` and compares them with
+  `PLANT_ROW` and the first function. Red backwards: the old literal put back for one run reds it (rc 1).
 
 ### 7. A second amendment, declared before P4 (12-05 PST)
 - **§2.3 named a component this pipeline does not use.** It read *"the front end (`asm_front.py`) maps each spelling by
