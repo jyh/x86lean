@@ -36037,3 +36037,13 @@ the largest family.
   shipped census is stale between P2 and P5 by construction.
 - **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
 - **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 48 rows join `FORMS` as `refuses`: the 24 cells, each with the vector destination in 16-31 (sources at 17
+  and 18) and in EVEX form at registers 0-15. The 8 low-register EVEX.256 rows of the forms with a VEX spelling (VPERMQ
+  and VPERMPD by imm8, VPERMD, VPERMPS; register and memory) carry `{evex}`; the variable VPERMQ/VPERMPD are EVEX-only and
+  need none. Counted in the rows file. The bytes are clang's, from one assembly unit, each read back as EVEX (62) and as
+  its own mnemonic. `--check-encodings` is CLEAN over 937 `FORMS` rows with 2 disassemblers. `--check` over 88
+  pre-states: all 48 read `0 executed, 88 refused, 0 stalled`, and D490's 156 still refuse.
+- **The control, as sealed:** the gate's own (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses); the gate
+  reads CLEAN.
