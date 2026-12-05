@@ -89,9 +89,16 @@ def caseLines (v : Vec) (idx : Nat) (pre : Cpu) (stepFn : Instr → Cpu → Cpu)
 
 def emitAll (stepFn : Instr → Cpu → Cpu) (nRandom : Nat) : List String :=
   -- ⭐ V3 (D341): `allVectors` — the main table's vectors, then the VEX twins' (`vexVectors`).
+  -- ⭐ D432 F4 (C): each vector's OWN states (`statesFor`): the 88 for every vector, and for the four MXCSR moves the
+  -- eight designed load states after them. Every other vector's cases are byte-identical.
   (allVectors.flatMap fun v =>
-    (preStates preStateSeed nRandom).zipIdx.flatMap fun (pre, i) =>
+    (statesFor v preStateSeed nRandom).zipIdx.flatMap fun (pre, i) =>
       caseLines v i pre stepFn)
+
+/-- ⭐ D432 F4 (C): the case count of an emission, summed per vector, since the vectors no longer share one state list.
+The count lines below print it beside the old product, so a reader sees both. -/
+def caseCount (nRandom : Nat) : Nat :=
+  allVectors.foldl (fun acc v => acc + (statesFor v preStateSeed nRandom).length) 0
 
 /-! ## Emission for the ACL2 side
 
@@ -355,7 +362,197 @@ structure KnownDivergence where
   entry naming the whole vector would also excuse every other disagreement in that
   field — including the very plant the vector exists to catch. -/
   states : List Nat := []
+  /-- ⭐ D441 §13: when set, `pair` is read LANE-WISE (`lanePairMatches`): the two values, cut into lanes of the pair's
+  width from the right, may differ ONLY at lanes where this model reads `pair.1` and the oracle `pair.2`, and every
+  other lane must agree. Without it `pair` names the LOW lane alone (D266). Opt-in, so no entry written for the low lane
+  widens: x86isa's sign-less indefinite at an UPPER lane of a packed square root (D295 §2) is the case it exists for. -/
+  anyLane : Bool := false
   deriving Repr, Inhabited
+
+/-- D432 F5's one source string, shared by its 86 entries. -/
+def d432Source : String :=
+  "SDM Vol. 2B LDMXCSR: #GP(0) when the value sets a bit outside MXCSR_MASK; set AD (hwprobe 46784616631 at 63dea15) FAULTS at every such value on Intel i7-8700B and AMD EPYC 9V74; x86isa fp/mxcsr.lisp:54 (c8897a34) loads all 32 bits with no #GP"
+
+/-- ⭐⭐ D432 F5 (A) — THE RESERVED-BIT #GP, DECLARED AT THE DERIVED STATES. The model halts (#GP(0)) where x86isa
+loads a value with a reserved bit, so each such case disagrees in `refused`, `rip` and every MXCSR field the load
+would change. One pair-scoped entry per (vector, field, x86lean value, oracle value), its states the run's own:
+GENERATED from the D432 run's records (`run/lean.txt`, `run/oracle.txt` at 42d83fd), 86 entries over 82 cases
+(ldmxcsr_m 43, ldmxcsr_m4 39, the designed states 94 and 95 included), never typed. `compare` fails if a listed
+state stops diverging (D331). -/
+def d432MxcsrDivergences : List KnownDivergence :=
+  [ { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "0000"), states := [12]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "0f00"), states := [72, 76]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "11c0"), states := [84]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "5540"), states := [52]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "e280"), states := [80]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("1f80", "ffc0"), states := [32, 36, 44, 48, 64]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "0000"), states := [45]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "0f00"), states := [77]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "8080"), states := [85]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "8d80"), states := [81]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "aa80"), states := [37]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "f0c0"), states := [73]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("3f80", "ffc0"), states := [13, 17, 65]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "0f00"), states := [70, 74]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "1000"), states := [86]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [94]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "5540"), states := [38]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "aa80"), states := [18]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "ab00"), states := [82]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("5f80", "ffc0"), states := [30, 34, 46, 50]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "0000"), states := [31]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "1100"), states := [79]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "1f00"), states := [83]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "1f80"), states := [95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "43c0"), states := [87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "5540"), states := [19]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "aa80"), states := [51]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "f0c0"), states := [71, 75]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ctl", pair := some ("7f80", "ffc0"), states := [11, 15, 67]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.de", pair := some ("0", "1"), states := [11, 13, 17, 18, 32, 34, 36, 37, 44, 48, 50, 51, 64, 65, 67, 72, 74, 76, 77, 80, 81, 83, 85]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.de", pair := some ("1", "0"), states := [31, 38, 71, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ie", pair := some ("0", "1"), states := [11, 17, 19, 30, 32, 34, 36, 38, 44, 46, 48, 50, 52, 64, 65, 67, 70, 72, 74, 76, 80, 82, 83, 84, 86]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ie", pair := some ("1", "0"), states := [31, 37, 45, 71, 79, 85, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.oe", pair := some ("0", "1"), states := [11, 13, 15, 17, 18, 30, 32, 34, 36, 37, 44, 46, 48, 50, 51, 64, 65, 67, 70, 72, 74, 76, 77, 80, 81, 84, 85, 86, 87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("0", "1"), states := [11, 17, 18, 30, 32, 34, 37, 44, 48, 50, 51, 64, 65, 67, 71, 73, 75, 87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.pe", pair := some ("1", "0"), states := [12, 31, 38, 76, 77, 79, 86, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("0", "1"), states := [11, 13, 15, 17, 19, 32, 34, 46, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 82, 84, 85, 86]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ue", pair := some ("1", "0"), states := [12, 31, 37, 70, 76, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ze", pair := some ("0", "1"), states := [11, 13, 15, 17, 19, 32, 34, 48, 50, 64, 65, 67, 72, 74, 77, 81, 82, 85, 87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "mxcsr.ze", pair := some ("1", "0"), states := [12, 94]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "refused", pair := some ("1", "0"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m", field := "rip", pair := some ("0000000000400000", "0000000000400003"), states := [11, 12, 13, 15, 17, 18, 19, 30, 31, 32, 34, 36, 37, 38, 44, 45, 46, 48, 50, 51, 52, 64, 65, 67, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "0000"), states := [16]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "0f00"), states := [72, 76]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "4e80"), states := [80]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "5540"), states := [52]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "79c0"), states := [84]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "bec0"), states := [68]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("1f80", "ffc0"), states := [36, 48, 64]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "0000"), states := [49]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "0f00"), states := [77]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "a9c0"), states := [81]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "aa80"), states := [37]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "bec0"), states := [69]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "c480"), states := [85]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "f0c0"), states := [73]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("3f80", "ffc0"), states := [17, 65]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "0f00"), states := [70, 74]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "1f80"), states := [94]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "5540"), states := [38]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "74c0"), states := [82]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "99c0"), states := [86]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "aa80"), states := [18]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("5f80", "ffc0"), states := [34, 50]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "0000"), states := [35]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "1100"), states := [79]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "1f80"), states := [95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "5040"), states := [87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "5540"), states := [19]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "8540"), states := [83]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "aa80"), states := [51]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "f0c0"), states := [71, 75]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ctl", pair := some ("7f80", "ffc0"), states := [15, 67]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.de", pair := some ("0", "1"), states := [17, 18, 34, 36, 37, 48, 50, 51, 64, 65, 67, 68, 69, 72, 74, 76, 77, 81, 82, 83, 85]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.de", pair := some ("1", "0"), states := [38, 71, 79, 86, 87, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ie", pair := some ("0", "1"), states := [17, 19, 34, 36, 38, 48, 50, 52, 64, 65, 67, 68, 70, 72, 74, 76, 80, 81, 82, 83]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ie", pair := some ("1", "0"), states := [37, 71, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.oe", pair := some ("0", "1"), states := [15, 17, 18, 34, 36, 37, 48, 50, 51, 64, 65, 67, 68, 69, 70, 72, 74, 76, 77, 82, 84, 85, 86, 87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("0", "1"), states := [17, 18, 34, 37, 48, 50, 51, 64, 65, 67, 68, 71, 73, 75, 82, 87]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.pe", pair := some ("1", "0"), states := [38, 76, 77, 79, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 52, 64, 65, 67, 71, 73, 75, 79, 81, 82, 84, 85]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ue", pair := some ("1", "0"), states := [37, 68, 69, 70, 76, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("0", "1"), states := [15, 17, 19, 34, 48, 50, 64, 65, 67, 69, 72, 74, 77, 80, 82, 83]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "mxcsr.ze", pair := some ("1", "0"), states := [84, 86, 94]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "refused", pair := some ("1", "0"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+    , source := d432Source, note := "D432" }
+  , { vec := "ldmxcsr_m4", field := "rip", pair := some ("0000000000400000", "0000000000400004"), states := [15, 16, 17, 18, 19, 34, 35, 36, 37, 38, 48, 49, 50, 51, 52, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 94, 95]
+    , source := d432Source, note := "D432" }
+  ]
 
 def knownDivergences : List KnownDivergence :=
   [ -- ⛔⛔ D409 — x86isa's MMX PACKSSWB/PACKSSDW saturate UNSIGNED, against their own documented rule and against silicon on
@@ -555,6 +752,24 @@ def knownDivergences : List KnownDivergence :=
     { vec := v, field := f, pair := some (ours, theirs)
     , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl sse-sqrt-spec: rtl::indef, no sign bit (D265 §3) · processor: hwprobe sqrtsd_negone / sqrtss_negone on an AMD EPYC 7763 and an Intel i7-8700B read the signed indefinite (D287 §4)"
     , note := "D292" }) ++
+  -- ⛔⛔ D441 §13 — THE SAME SIGN-LESS INDEFINITE at ANY LANE of a packed square root, where D266's low-lane `pair`
+  -- cannot reach (D295 §2's fork, now taken on arm (A)): declared LANE-WISE (`anyLane`), so every other lane is still
+  -- compared, and at the DERIVED states only (D331: `compare` fails if a listed state does not diverge). The states are
+  -- those whose source has a negative non-zero non-NaN lane, computed from record 55's emission of the 88 before the run
+  -- (a census script kept on the seat's shelf, off this repo); no pre-state sets DAZ or FTZ, so none halts.
+  (let s32 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 82, 84, 85, 86, 87]
+   let s64x0 : List Nat := [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 85, 86, 87]
+   let s64x10 : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27,
+     28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+     62, 63, 66, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 87]
+   [("sqrtps_x0_x1", "xmm1", "ffc00000", "7fc00000", s32),
+    ("sqrtps_x0_x0", "xmm0", "ffc00000", "7fc00000", s32),
+    ("sqrtpd_x0_x1", "xmm1", "fff8000000000000", "7ff8000000000000", s64x0),
+    ("sqrtpd_x10_x13", "xmm13", "fff8000000000000", "7ff8000000000000", s64x10)].map
+    fun (v, f, ours, theirs, st) =>
+    { vec := v, field := f, pair := some (ours, theirs), anyLane := true, states := st
+    , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl sse-sqrt-spec: rtl::indef, no sign bit (D265 §3, D292) · processor: hwprobe b7 rows sqrtps_indef@3 and sqrtps_negden_de on an AMD EPYC 7763 and an Intel i7-8700B read the signed indefinite at an UPPER lane (D294)"
+    , note := "D441 §13" }) ++
   -- ⛔⛔ D331 — x86isa's BIT-STRING BIT NUMBER IS `(mod (abs offset) 8)`: right for a
   -- non-negative offset, and for a negative one it selects the wrong bit of the right
   -- byte unless |offset| ≡ 0 or 4 (mod 8) — offset −1 is bit 7 of byte EA−1 by the SDM
@@ -610,6 +825,8 @@ def knownDivergences : List KnownDivergence :=
     { vec := v, field := f
     , source := "SDM Vol. 2B ANDPS, VEX.256 encoded version: DEST[255:0] ← SRC1[255:0] BITWISE AND SRC2[255:0], SRC2 a ymm register or m256 · x86isa's VEX.256 VANDPS row is the one D344 declares (`(operation . #x5)`); the memory form takes the same row · x86isa's own VEX.128 VANDPS memory form and VEX.256 VANDPD memory form compute AND (D353)"
     , note := "D353" })
+  -- ⭐⭐ D432 F5 (A): the reserved-bit #GP, at the derived states (`d432MxcsrDivergences`, generated from the run).
+  ++ d432MxcsrDivergences
 
 /-- ⭐ D331: the pre-state index of a case id, the number after its `/` (`bt_mr_w/17` ⇒
 17).  An id with no such suffix reads as a number no `states` list contains. -/
@@ -622,8 +839,64 @@ def pairMatches (p : String × String) (x y : String) : Bool :=
   x.endsWith p.1 && y.endsWith p.2
     && (x.take (x.length - p.1.length)).toString == (y.take (y.length - p.2.length)).toString
 
+/-- ⭐ D441 §13: does a declared pair describe this disagreement LANE BY LANE? Both values the same length, a whole
+number of the pair's lanes; every lane either agrees or is exactly (`p.1`, `p.2`). A lane differing in any other way,
+or a pair of unequal widths, is not described. -/
+def lanePairMatches (p : String × String) (x y : String) : Bool :=
+  let w := p.1.length
+  w > 0 && p.2.length == w && x.length == y.length && x.length % w == 0
+    && (List.range (x.length / w)).all fun i =>
+      let a := ((x.drop (i * w)).toString.take w).toString
+      let b := ((y.drop (i * w)).toString.take w).toString
+      a == b || (a == p.1 && b == p.2)
+
+/-! ### `lanePairMatches`' arms (D441 §13), checked at every build of this file. Each red when its clause is removed. -/
+-- an UPPER lane at the pair, the rest agreeing: described (the case the form exists for)
+#guard lanePairMatches ("ffc00000", "7fc00000") "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000"
+-- the same disagreement is NOT described by the low-lane form (the reason the form exists)
+#guard !pairMatches ("ffc00000", "7fc00000") "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000"
+-- two lanes at the pair: described
+#guard lanePairMatches ("ffc00000", "7fc00000") "ffc00000ffc000004000000040400000" "7fc000007fc000004000000040400000"
+-- a second lane differing in another way: NOT described
+#guard !lanePairMatches ("ffc00000", "7fc00000") "3f800000ffc000004000000040400001" "3f8000007fc000004000000040400000"
+-- the pair reversed at a lane (this model the sign-less one): NOT described
+#guard !lanePairMatches ("ffc00000", "7fc00000") "3f8000007fc000004000000040400000" "3f800000ffc000004000000040400000"
+-- a pair straddling two lanes (the same bytes, misaligned): NOT described
+#guard !lanePairMatches ("ffc00000", "7fc00000") "3f80ffc0000000004000000040400000" "3f807fc0000000004000000040400000"
+-- values of unequal length: NOT described
+#guard !lanePairMatches ("ffc00000", "7fc00000") "ffc00000" "7fc000000"
+-- an empty pair describes nothing
+#guard !lanePairMatches ("", "") "ffc00000" "7fc00000"
+
 def divergenceFor (id field : String) : Option KnownDivergence :=
   knownDivergences.find? (fun d => d.vec == id.takeWhile (· != '/') && d.field == field)
+
+/-- ⭐⭐ D432 §13: THE ONE SHAPE OF REFUSAL A DECLARATION MAY EXCUSE.
+
+`classify` gave `refused` the class `refusal` BEFORE it consulted the list, so a
+`refused` entry could never match. D432 F5 (A) generated two of them (the reserved-bit
+#GP of `ldmxcsr`, where x86isa loads and the SDM and both vendors' silicon fault, set
+AD) and the run read `unexplained=82` and "DECLARED … DID NOT OCCUR" for both: the
+fork's REC assumed a mechanism this function did not have.
+
+The branch is narrower than the general match on purpose. An entry excuses a
+`refused` disagreement only when ALL of these hold:
+* the MODEL refuses and the ORACLE executes (`x = "1"`, `y = "0"`). The other
+  direction is how an oracle STALL shows (D433: x86isa writes no POST for movmsk), and
+  a stall is never declarable;
+* the entry's `pair` is exactly `("1", "0")`, written, not defaulted;
+* the entry's `states` lists this case's pre-state. The general match reads an EMPTY
+  list as "every state" (`isEmpty ||`); here it reads as none, because a whole-vector
+  `refused` entry would excuse every one-sided refusal the vector will ever produce.
+
+The other fields of a refused case (`rip`, and whatever the halted post renders) still
+need their own entries. D331's both-direction gate covers this branch as every other:
+if x86isa gains the #GP, the entry stops occurring and `compare` FAILS. The `#guard`s
+below this function are its arms, each red when one clause is removed. -/
+def refusedDeclared (id x y : String) (d : KnownDivergence) : Bool :=
+  d.vec == id.takeWhile (· != '/') && d.field == "refused"
+    && x == "1" && y == "0" && d.pair == some ("1", "0")
+    && d.states.contains (caseState id)
 
 /-- ⚠️ `divs` IS A PARAMETER, NOT A GLOBAL, AND THE SCOPING IS THE POINT.  A
 declared divergence is a statement about **this model against the ORACLE**. The
@@ -642,7 +915,8 @@ def classify (divs : List KnownDivergence) (a b : Rec) : List Disagreement :=
     else
       let cls :=
         if x == "<missing>" || y == "<missing>" then "harness"
-        else if k == "refused" then "refusal"
+        else if k == "refused" then
+          if (divs.find? (refusedDeclared a.id x y)).isSome then "oracle-divergence" else "refusal"
         else if undefinableFields.contains k && a.undef.contains k then "undefined-region"
         -- ⭐ A DECLARED DIVERGENCE IS ITS OWN CLASS. It is NOT "matched" and NOT
         -- "explained": it is a disagreement this repository has measured, named
@@ -650,11 +924,68 @@ def classify (divs : List KnownDivergence) (a b : Rec) : List Disagreement :=
         -- run so it can never become invisible.
         else if (divs.find? (fun d =>
                    d.vec == a.id.takeWhile (· != '/') && d.field == k
-                     && (d.pair.map (pairMatches · x y)).getD true
+                     && (d.pair.map (fun p => if d.anyLane then lanePairMatches p x y else pairMatches p x y)).getD true
                      && (d.states.isEmpty || d.states.contains (caseState a.id)))).isSome then
           "oracle-divergence"
         else "spec"
       some { id := a.id, mnemonic := a.mnemonic, field := k, lhs := x, rhs := y, cls }
+
+/-! ### `refusedDeclared`'s arms (D432 §13), checked at every build of this file
+
+One fixture pair, a case `v/3` whose model side refused and whose oracle side ran, and
+one entry scoped to it. Each guard below changes ONE thing and must leave the case in
+`refusal`; the first must class it as declared. Removing any clause of
+`refusedDeclared` makes exactly the guard that names it fail. -/
+
+private def refusedFixture (id r : String) : Rec :=
+  { id, mnemonic := "fixture", post := [("refused", r)], undef := [], leak := false }
+
+private def refusedEntry : KnownDivergence :=
+  { vec := "v", field := "refused", pair := some ("1", "0"), states := [3],
+    source := "fixture", note := "D432 §13" }
+
+/-- The class `classify` gives the fixture's one disagreement. -/
+private def refusedClass (divs : List KnownDivergence) (id x y : String) : List String :=
+  (classify divs (refusedFixture id x) (refusedFixture id y)).map (·.cls)
+
+-- the scoped entry excuses its case
+#guard refusedClass [refusedEntry] "v/3" "1" "0" == ["oracle-divergence"]
+-- no entry: a one-sided refusal stays a finding
+#guard refusedClass [] "v/3" "1" "0" == ["refusal"]
+-- another pre-state of the same vector
+#guard refusedClass [refusedEntry] "v/4" "1" "0" == ["refusal"]
+-- another vector
+#guard refusedClass [refusedEntry] "w/3" "1" "0" == ["refusal"]
+-- a whole-vector entry (no states) excuses nothing
+#guard refusedClass [{ refusedEntry with states := [] }] "v/3" "1" "0" == ["refusal"]
+-- an entry with no pair excuses nothing
+#guard refusedClass [{ refusedEntry with pair := none }] "v/3" "1" "0" == ["refusal"]
+-- the oracle refusing where the model runs (a stall's shape) is never excused, whatever the entry says
+#guard refusedClass [{ refusedEntry with pair := some ("0", "1") }] "v/3" "0" "1" == ["refusal"]
+#guard refusedClass [refusedEntry] "v/3" "0" "1" == ["refusal"]
+-- an entry for another field does not reach `refused`
+#guard refusedClass [{ refusedEntry with field := "rip" }] "v/3" "1" "0" == ["refusal"]
+
+/-! ### `anyLane` through `classify` (D441 §13): one fixture, an upper lane at the indefinite pair, `xmm1` of case `v/3`. -/
+
+private def laneFixture (r : String) : Rec :=
+  { id := "v/3", mnemonic := "fixture", post := [("xmm1", r)], undef := [], leak := false }
+
+private def laneEntry (any : Bool) : KnownDivergence :=
+  { vec := "v", field := "xmm1", pair := some ("ffc00000", "7fc00000"), states := [3], anyLane := any,
+    source := "fixture", note := "D441 §13" }
+
+private def laneClass (divs : List KnownDivergence) (x y : String) : List String :=
+  (classify divs (laneFixture x) (laneFixture y)).map (·.cls)
+
+-- the lane-wise entry declares an upper-lane indefinite
+#guard laneClass [laneEntry true] "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000" == ["oracle-divergence"]
+-- the same entry without `anyLane` does not (D266's low lane only)
+#guard laneClass [laneEntry false] "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000" == ["spec"]
+-- a defect in another lane beside the indefinite is still `spec`
+#guard laneClass [laneEntry true] "3f800000ffc000004000000040400001" "3f8000007fc000004000000040400000" == ["spec"]
+-- outside its states the entry declares nothing
+#guard laneClass [{ laneEntry true with states := [4] }] "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000" == ["spec"]
 
 structure Report where
   cases : Nat := 0
@@ -1662,7 +1993,7 @@ register any form declares undefined is its own destination, which
 def measuredUndefinedTokens (n : Nat) : List (String × List String) := Id.run do
   let mut acc : List (String × List String) := []
   for v in vectors do
-    for pre in preStates preStateSeed n do
+    for pre in statesFor v preStateSeed n do
       let fs := (undefinedFlags v.instr pre).map String.toUpper
       let rs := if (undefinedRegs v.instr pre).isEmpty then [] else ["DEST"]
       let cur := (acc.lookup v.mnemonic).getD []
@@ -1713,7 +2044,7 @@ def cursorPlantCounts (n : Nat) : Nat × Nat × Nat := Id.run do
   let mut fires := 0
   -- ⭐ V3 (D341): `allVectors`, the same population `emitAll` walks, so the count is comparable.
   for v in allVectors do
-    for pre in preStates preStateSeed n do
+    for pre in statesFor v preStateSeed n do
       cases := cases + 1
       if (step v.instr { pre with oracle := zeroOracle }).oracle.cursor != 0 then
         draws := draws + 1
@@ -4499,21 +4830,10 @@ def wrongMmxPackSwapped (i : Instr) (s : Cpu) : Cpu :=
       if pack k then (s.setMm dst (mmxApply k (s.readMem .q (ea.addr s nr)) (s.getMm dst))).setRip nr else step i s
   | _ => step i s
 
-/-- ⭐ D409 ARM — THE XMM GATE REMOVED: an XMM form of a kind `xmmTaken` does not name computes `vbinApply` (the model before
-D409) instead of refusing. x86isa refuses those forms, and `xmmGateVectors` carry two of them. -/
-def wrongXmmGateComputes (i : Instr) (s : Cpu) : Cpu :=
-  let nr := s.rip + BitVec.ofNat 64 i.len
-  match i.op with
-  | .vbin k dst src =>
-      if k.xmmTaken then step i s
-      else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
-  | .vbinm k dst ea =>
-      if k.xmmTaken then step i s
-      else
-        let a := ea.addr s nr
-        if !aligned16 a then step i s
-        else (s.setXmm dst (vbinApply k (s.getXmm dst) (s.readMem128 a))).setRip nr
-  | _ => step i s
+/-! ⭐ D409's ARM `wrongXmmGateComputes` (an XMM form of a kind `xmmTaken` does not name computes instead of refusing) was
+RETIRED at D419 §8 with the gate vectors it was caught on: D419 named the last five kinds, so `xmmTaken` holds of every kind
+and the arm is EQUAL to the model on every input, an arm that cannot fire. The gate itself stays (`xmmTaken` exhaustive, so a
+new kind is a missing case until its author decides), and so does its theorem (`step_vbin_not_xmm_taken`). -/
 
 /-- ⭐⭐ D406 ARM (a) — an MMX shift by immediate that takes its count MODULO the lane width instead of saturating. -/
 def wrongMmxShiftModulo (i : Instr) (s : Cpu) : Cpu :=
@@ -4548,6 +4868,60 @@ def wrongMmxShiftOneLane (i : Instr) (s : Cpu) : Cpu :=
         let c := if cnt.toNat ≥ w.bits then 64 else cnt.toNat
         (s.setMm dst ((vshiftApply op .w64 ((s.getMm dst).setWidth 128) c).setWidth 64)).setRip nr
   | _ => step i s
+
+/-- ⭐⭐ D416 — the pieces of an MMX shift by a register or m64 count: kind, width, destination, and the 64-bit count; `none` for
+every other op. Each D416 arm below changes ONE thing about how the count is read or applied, and shares the rest. -/
+def d416Count (i : Instr) (s : Cpu) : Option (VShiftOp × VShiftW × MmReg × BitVec 64) :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .mmshiftx op w dst src => some (op, w, dst, s.getMm src)
+  | .mmshiftm op w dst ea => some (op, w, dst, s.readMem .q (ea.addr s nr))
+  | _ => none
+
+/-- D416 — the model's result for a D416 form at a given count (no encodability check: the arms run only on the vectors). -/
+def d416Apply (i : Instr) (s : Cpu) (op : VShiftOp) (w : VShiftW) (dst : MmReg) (cnt : Nat) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  (s.setMm dst ((vshiftApply op w ((s.getMm dst).setWidth 128) cnt).setWidth 64)).setRip nr
+
+/-- D416 ARM (a) — the count read from its low BYTE, the immediate form's width. -/
+def wrongMmxShiftCountLowByte (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.setWidth 8).toNat
+  | none => step i s
+
+/-- D416 ARM (b) — the count taken MODULO the lane width instead of saturating. -/
+def wrongMmxShiftCountModulo (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.toNat % w.bits)
+  | none => step i s
+
+/-- D416 ARM (c) — psraw/psrad by a register or m64 count filling ZEROS. -/
+def wrongMmxShiftCountSraZeroFill (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (.sra, w, d, c) => d416Apply i s .srl w d c.toNat
+  | _ => step i s
+
+/-- D416 ARM (d) — the count read from the DESTINATION (the operands' roles swapped). At a saturating count in both registers the
+two readings agree, so this arm is read on the memory vectors (`mm2`), where shiftCountStates' first state puts the count at 3. -/
+def wrongMmxShiftCountFromDest (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, _) => d416Apply i s op w d (s.getMm d).toNat
+  | none => step i s
+
+/-- D416 ARM (f) — the count read from its low 32 bits. SEALED AS "NOT CAUGHT" (D416 §7 3′) and REFUTED before it ran: the m64
+count mirrors RCX, and the adversarial pre-states put 2^63 and 2^32-sized values there (low 32 bits under w), so it is read on the
+memory vectors (`mm2`). An independent computation of the SDM rule over the case file found 64 differing cases (D416 §9). -/
+def wrongMmxShiftCountLow32 (i : Instr) (s : Cpu) : Cpu :=
+  match d416Count i s with
+  | some (op, w, d, c) => d416Apply i s op w d (c.setWidth 32).toNat
+  | none => step i s
+
+/-- D416 ARM (e) — an MMX shift by a register or m64 count that forgets the x87 side effect. -/
+def wrongMmxShiftCountNoTouch (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .mmshiftx .. | .mmshiftm .. => { t with mmx := { t.mmx with fpTag := s.mmx.fpTag, fpTop := s.mmx.fpTop } }
+  | _ => t
 
 /-- ⛔⛔ P2 BATCH 14, ARM 1 — THE PERMUTE'S FIELD ORDER REVERSED.  Destination
 lane `j` takes the immediate's field `3-j` instead of field `j`.
@@ -4831,6 +5205,276 @@ def wrongPackuswbUnsignedSource (i : Instr) (s : Cpu) : Cpu :=
       let a := ea.addr s nr
       if !aligned16 a then step i s
       else (s.setXmm dst (un (s.getXmm dst) (s.readMem128 a))).setRip nr
+  | _ => step i s
+
+/-- ⭐⭐⭐ D432 §5.4 — THE MXCSR MOVES' ARMS. `wrongMxcsrWith ld st` is `mxcsrMove` with the LOAD's result
+replaced by `ld s v` and the STORE's write by `st s a`; the #GP and the bit-17 refusal are kept, so only the arm under
+test differs. Every other form is `step`. -/
+def wrongMxcsrWith (ld : Cpu → BitVec 32 → BitVec 32) (st : Cpu → BitVec 64 → Cpu) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  if s.stopped || i.op.lockIllegal then step i s else
+  match i.op with
+  | .mxcsr store ea =>
+      let a := ea.addr s nr
+      if store then (st s a).setRip nr
+      else
+        let v := (s.readMem .d a).setWidth 32
+        if v &&& 0xFFFF0000#32 != 0#32 then step i s
+        else ({ s with mxcsr := ld s v } : Cpu).setRip nr
+  | _ => step i s
+
+/-- (a) ldmxcsr loads bits 5:0 only (the flags), every control bit cleared. -/
+def wrongLdmxcsrFlagsOnly : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v &&& 0x3F#32) (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (b) ldmxcsr keeps the pre-state's control half and takes only the flags. -/
+def wrongLdmxcsrKeepsControl : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun s v => (s.mxcsr &&& ~~~0x3F#32) ||| (v &&& 0x3F#32))
+    (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (c) ldmxcsr forces the LOADED RC to 0. ⛔ The 88 cannot catch it (RC is 0 at every legal m32 there, D432 F4); only
+`mxcsrLoadStates`' RC 1-3 states can, which is what F4 (C) bought. -/
+def wrongLdmxcsrRcZero : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v &&& ~~~0x6000#32) (fun s a => s.writeMem .d a (s.mxcsr.setWidth 64))
+
+/-- (d) stmxcsr stores the power-up value 0x1F80, not MXCSR. -/
+def wrongStmxcsrPowerUp : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v) (fun s a => s.writeMem .d a 0x1F80)
+
+/-- (e) stmxcsr stores EIGHT bytes, MXCSR zero-extended. -/
+def wrongStmxcsrEightBytes : Instr → Cpu → Cpu :=
+  wrongMxcsrWith (fun _ v => v) (fun s a => s.writeMem .q a (s.mxcsr.setWidth 64))
+
+/-- ⭐⭐⭐ D436 part A — THE LEGACY COMPARES' ARMS (§4's (c)-(g) and (j)-(l), the ones that apply at a 3-bit predicate,
+and (m), IE on an SNaN at a quiet predicate). `wrongCmpWith lane zeroHi lane0Only psForPd` is the legacy compare with its
+lane rule replaced by `lane`, the scalar form's bits 127:w zeroed (`zeroHi`), only lane 0's flags kept (`lane0Only`) and
+binary64 read as binary32 (`psForPd`); the alignment #GP and `withSimd` are kept, so only the arm under test differs.
+⚠️ (a) bit 4 ignored and (b) bit 3 ignored cannot be wrong at the legacy encoding, whose predicate is imm8 bits 2:0 (both
+bits are 0), and (h)/(i) are VEX writes: set AH's processors carry those. -/
+def wrongCmpWith (lane : SoftFloat.Fmt → Nat → BitVec 5 → BitVec 64 → BitVec 64 → BitVec 128 × BitVec 32)
+    (zeroHi lane0Only psForPd : Bool) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let fw (dbl : Bool) : SoftFloat.Fmt × Nat :=
+    if dbl && !psForPd then (SoftFloat.binary64, 64) else (SoftFloat.binary32, 32)
+  let all (dbl : Bool) (p : BitVec 5) (a b : BitVec 128) : BitVec 128 × BitVec 32 :=
+    let (f, w) := fw dbl
+    (List.range (128 / w)).foldl (fun (acc : BitVec 128 × BitVec 32) k =>
+      let q := lane f w p ((a >>> (w * k)).setWidth 64) ((b >>> (w * k)).setWidth 64)
+      (acc.1 ||| (q.1 <<< (w * k)), if lane0Only && k != 0 then acc.2 else acc.2 ||| q.2)) (0, 0)
+  let low (dbl : Bool) (p : BitVec 5) (d : BitVec 128) (b : BitVec 64) : BitVec 128 × BitVec 32 :=
+    let (f, w) := fw dbl
+    let q := lane f w p (d.setWidth 64) b
+    ((if zeroHi then 0 else (d >>> w) <<< w) ||| q.1, q.2)
+  if s.stopped || i.op.lockIllegal then step i s else
+  match i.op with
+  | .vcmp sc dbl p dst src =>
+      let r := if sc then low dbl (p.setWidth 5) (s.getXmm dst) ((s.getXmm src).setWidth 64)
+               else all dbl (p.setWidth 5) (s.getXmm dst) (s.getXmm src)
+      s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  | .vcmpm sc dbl p dst ea =>
+      let a := ea.addr s nr
+      if sc then
+        let r := low dbl (p.setWidth 5) (s.getXmm dst) (s.readMem (if dbl then .q else .d) a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+      else if !aligned16 a then step i s
+      else
+        let r := all dbl (p.setWidth 5) (s.getXmm dst) (s.readMem128 a)
+        s.withSimd r.2 fun s => (s.setXmm dst r.1).setRip nr
+  | _ => step i s
+
+/-- A lane built from a comparison `c`, a holds rule `h` and a flags rule `fl`, each replaceable by one arm. -/
+def cmpLaneBy (c : SoftFloat.Fmt → BitVec 64 → BitVec 64 → SoftFloat.FCmp)
+    (h : BitVec 5 → SoftFloat.FCmp → Bool) (fl : SoftFloat.Fmt → BitVec 5 → BitVec 64 → BitVec 64 → BitVec 32)
+    (f : SoftFloat.Fmt) (w : Nat) (p : BitVec 5) (x y : BitVec 64) : BitVec 128 × BitVec 32 :=
+  ((if h p (c f x y) then ((1 : BitVec 128) <<< w) - 1 else 0), fl f p x y)
+
+/-- The right flags rule, `cmpLane`'s. -/
+def cmpFlagsRight (f : SoftFloat.Fmt) (p : BitVec 5) (x y : BitVec 64) : BitVec 32 :=
+  SoftFloat.preFlags f (cmpSignals p) x y
+
+/-- (c) the predicate signals on a QNaN when imm8 bit 0 is set (LT, UNORD, NLT, ORD), not when bits 1:0 are 1 or 2. -/
+def wrongCmpSignalsBit0 : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y => SoftFloat.preFlags f (p.getLsbD 0) x y))
+    false false false
+
+/-- (d) unordered is false at every predicate (UNORD, NEQ, NLT and NLE are true there). -/
+def wrongCmpUnordFalse : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp (fun p r => r != .unord && cmpHolds p r) cmpFlagsRight) false false false
+
+/-- (e) ±0 compared by their bits: −0 below +0. ⛔ No pre-state of the 88 presents ±0 against ∓0 in a compare lane;
+`cmpStates` 8 and 9 do. -/
+def wrongCmpSignedZeros : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy (fun f x y =>
+      if f.isZero x && f.isZero y && f.sign x != f.sign y then (if f.sign x then .lt else .gt)
+      else SoftFloat.fcmp f x y) cmpHolds cmpFlagsRight) false false false
+
+/-- (f) two negatives compared by their magnitudes, as if positive. -/
+def wrongCmpNegMagnitude : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy (fun f x y =>
+      if f.sign x && f.sign y then SoftFloat.fcmp f (f.mag x) (f.mag y) else SoftFloat.fcmp f x y)
+    cmpHolds cmpFlagsRight) false false false
+
+/-- (g) DE raised on a denormal beside a NaN. ⛔ No pre-state of the 88 has one in a compare lane; `cmpStates` 5-7 do. -/
+def wrongCmpDeBesideNaN : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y =>
+      cmpFlagsRight f p x y ||| (if f.isDenormal x || f.isDenormal y then SoftFloat.fDE else 0)))
+    false false false
+
+/-- (m) an SNaN raises IE only where the predicate signals: EQ, UNORD, NEQ and ORD stay silent. ⛔ No pre-state of the
+88 carries an SNaN in a compare lane; `cmpStates` 1-4 and 7 do. -/
+def wrongCmpSnanQuiet : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds (fun f p x y =>
+      if cmpSignals p then cmpFlagsRight f p x y else cmpFlagsRight f p x y &&& ~~~SoftFloat.fIE))
+    false false false
+
+/-- (j) the scalar form zeroes bits 127:w. -/
+def wrongCmpScalarZeroesHi : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) true false false
+
+/-- (k) only lane 0's flags reach MXCSR. -/
+def wrongCmpLane0Flags : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) false true false
+
+/-- (l) binary64 read as binary32. -/
+def wrongCmpPdAsPs : Instr → Cpu → Cpu :=
+  wrongCmpWith (cmpLaneBy SoftFloat.fcmp cmpHolds cmpFlagsRight) false false true
+
+/-- ⭐⭐⭐ D437 part A — MINPD/MAXPD's ARMS. `wrongMinmaxPdWith lane flags psForPd` is the binary64 packed min/max with its
+lane rule replaced by `lane` (`mx` true for max), its MXCSR flags by `flags`, and binary64 read as binary32 (`psForPd`);
+the alignment #GP and `withSimd` are kept, so only the arm under test differs. Every other instruction is `step`'s. -/
+def wrongMinmaxPdWith (lane : Bool → SoftFloat.Fmt → BitVec 64 → BitVec 64 → BitVec 64)
+    (flags : VBinKind → BitVec 128 → BitVec 128 → BitVec 32) (psForPd : Bool) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let res (mx : Bool) (a b : BitVec 128) : BitVec 128 :=
+    if psForPd then
+      vlanes 32 (fun x y => (lane mx SoftFloat.binary32 (x.setWidth 64) (y.setWidth 64)).setWidth 32) a b
+    else vlanes 64 (fun x y => lane mx SoftFloat.binary64 x y) a b
+  if s.stopped || i.op.lockIllegal then step i s else
+  match i.op with
+  | .vbin k dst src =>
+      if k == .minpd || k == .maxpd then
+        let a := s.getXmm dst
+        let b := s.getXmm src
+        s.withSimd (flags k a b) fun s => (s.setXmm dst (res (k == .maxpd) a b)).setRip nr
+      else step i s
+  | .vbinm k dst ea =>
+      if k == .minpd || k == .maxpd then
+        let ad := ea.addr s nr
+        if !aligned16 ad then step i s else
+        let a := s.getXmm dst
+        let b := s.readMem128 ad
+        s.withSimd (flags k a b) fun s => (s.setXmm dst (res (k == .maxpd) a b)).setRip nr
+      else step i s
+  | _ => step i s
+
+/-- The right lane, `fmin`/`fmax`'s. -/
+def minmaxLaneRight (mx : Bool) (f : SoftFloat.Fmt) (a b : BitVec 64) : BitVec 64 :=
+  (if mx then SoftFloat.fmax else SoftFloat.fmin) f a b
+
+/-- (a) the DESTINATION is returned on a NaN or a tie, where the SDM gives the SOURCE. -/
+def wrongMinmaxPdDest : Instr → Cpu → Cpu :=
+  wrongMinmaxPdWith (fun mx f a b =>
+    let r := SoftFloat.fcmp f a b
+    if (if mx then r == .lt else r == .gt) then b else a) vbinFlags false
+
+/-- (b) binary64 read as binary32: four lanes, not two. -/
+def wrongMinmaxPdAsPs : Instr → Cpu → Cpu :=
+  wrongMinmaxPdWith minmaxLaneRight vbinFlags true
+
+/-- (c) only lane 0's flags reach MXCSR. ⛔ `minmaxStates` 9 (a denormal in lane 1 alone) and 10 (an SNaN in lane 1
+alone) are the designed states for it. -/
+def wrongMinmaxPdLane0Flags : Instr → Cpu → Cpu :=
+  wrongMinmaxPdWith minmaxLaneRight
+    (fun _ a b => SoftFloat.preFlags SoftFloat.binary64 true (a.setWidth 64) (b.setWidth 64)) false
+
+/-- (d) an SNaN SOURCE is returned QUIETED, where the SDM returns it as it is. ⛔ No pre-state of the 88 carries an SNaN
+in a binary64 min/max lane (D437 §12); `minmaxStates` 1, 2 and 10 do. -/
+def wrongMinmaxPdQuietsSnan : Instr → Cpu → Cpu :=
+  wrongMinmaxPdWith (fun mx f a b =>
+    let r := minmaxLaneRight mx f a b
+    if f.isSNaN r then r ||| ((1 : BitVec 64) <<< (f.mw - 1)) else r) vbinFlags false
+
+/-- (e) a zero pair read as IEEE-754 minNum/maxNum: `min` the negative zero, `max` the positive. ⛔ The 88 present ONE
+opposite-sign pair, at lane 0 of the memory shape (D437 §12); `minmaxStates` 7 and 8 present one in each lane. -/
+def wrongMinmaxPdSignedZeros : Instr → Cpu → Cpu :=
+  wrongMinmaxPdWith (fun mx f a b =>
+    if f.isZero a && f.isZero b && f.sign a != f.sign b then (if f.sign a == !mx then a else b)
+    else minmaxLaneRight mx f a b) vbinFlags false
+
+/-- ⭐ D437 part A — (f) a fence or PAUSE writes ZF, where each changes nothing but RIP. Every other instruction is
+`step`'s. -/
+def wrongHintopWritesZf (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .hintop _ => let t := step i s; t.setFlags { t.flags with zf := !t.flags.zf }
+  | _ => step i s
+
+/-! ### ⭐ D441 §13 — SQRTPS / SQRTPD / VPCMPEQQ's ARMS. ⚠️ EVERY NAME CONTAINS `D441 b4`, so one filter selects all. -/
+
+/-- SQRTPS/SQRTPD with the write-and-flags rule swapped out (`dbl` true for SQRTPD); every other form is `step`. -/
+def wrongSqrtpWith (rule : Bool → Nat → BitVec 128 → BitVec 128 × BitVec 32) (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .vsqrtps dst src =>
+      let p := rule false (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  | .vsqrtpd dst src =>
+      let p := rule true (mxcsrRC s.mxcsr) (s.getXmm src)
+      s.withSimd p.2 fun s => (s.setXmm dst p.1).setRip nr
+  | _ => step i s
+
+/-- The right rule, for the arms that change one thing. -/
+def sqrtpRight (dbl : Bool) (rc : Nat) (b : BitVec 128) : BitVec 128 × BitVec 32 :=
+  if dbl then vsqrtpdAll rc b else vsqrtpsAll rc b
+
+/-- ⛔ SQRTPD READ AS BINARY32: four lanes, not two. -/
+def wrongSqrtpdAsPs : Instr → Cpu → Cpu :=
+  wrongSqrtpWith fun _ rc b => vsqrtpsAll rc b
+
+/-- ⛔ SQRTPD ROOTS LANE 0 ONLY; the high binary64 lane is left zero. -/
+def wrongSqrtpdLane0 : Instr → Cpu → Cpu :=
+  wrongSqrtpWith fun dbl rc b =>
+    let p := sqrtpRight dbl rc b
+    if dbl then (p.1 &&& 0xFFFFFFFFFFFFFFFF, p.2) else p
+
+/-- ⛔ MXCSR.RC IS NOT READ (both mnemonics). -/
+def wrongSqrtpIgnoresRC : Instr → Cpu → Cpu :=
+  wrongSqrtpWith fun dbl _ b => sqrtpRight dbl 0 b
+
+/-- ⛔ x86isa's SIGN-LESS INDEFINITE RETURNED at every lane (both mnemonics): the defect the `anyLane` entries excuse
+against the ORACLE must still be observable to the harness, which passes `driveWrong` no declarations. -/
+def wrongSqrtpSignlessIndef : Instr → Cpu → Cpu :=
+  wrongSqrtpWith fun dbl rc b =>
+    let p := sqrtpRight dbl rc b
+    let w := if dbl then 64 else 32
+    let ind : BitVec 128 := if dbl then 0xfff8000000000000 else 0xffc00000
+    let sl : BitVec 128 := if dbl then 0x7ff8000000000000 else 0x7fc00000
+    let m : BitVec 128 := if dbl then 0xFFFFFFFFFFFFFFFF else 0xFFFFFFFF
+    ((List.range (128 / w)).foldl (fun acc k =>
+      let lane := (p.1 >>> (w * k)) &&& m
+      acc ||| ((if lane == ind then sl else lane) <<< (w * k))) 0, p.2)
+
+/-- ⛔ VPCMPEQQ COMPARES DWORDS (`cmpeqd`'s rule) at VEX.128 and VEX.256. The patterned states' high quadwords agree in
+their top dword alone, so it differs there. -/
+def wrongVpcmpeqqDwords (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .vex (.vexbin .cmpeqq d a b) => step { i with op := .vex (.vexbin .cmpeqd d a b) } s
+  | .vex (.vexbin256 .cmpeqq d a b) => step { i with op := .vex (.vexbin256 .cmpeqd d a b) } s
+  | _ => step i s
+
+/-- ⛔ VPCMPEQQ AT VEX.256 IS NEVER EQUAL: every quadword 0. Only `vpcmpeqq_y1y1y0` (src1 = src) reaches the all-ones
+branch, so it alone can catch this (D441 §13). -/
+def wrongVpcmpeqqNeverEqual (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .vex (.vexbin256 .cmpeqq d _ _) => (s.setYmm d 0 0).setRip nr
+  | _ => step i s
+
+/-- ⛔ VPCMPEQQ AT VEX.256 KEEPS THE DESTINATION'S HIGH LANE instead of comparing the high halves. -/
+def wrongVpcmpeqqKeepsHigh (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  match i.op with
+  | .vex (.vexbin256 .cmpeqq d a b) =>
+      (s.setYmm d (vbinApply .cmpeqq (s.getXmm a) (s.getXmm b)) (s.getYmmHi d)).setRip nr
   | _ => step i s
 
 /-- THE ARMS, AS DATA: name, wrong model, and the field the bug must show in.
@@ -5196,12 +5840,18 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   -- above were widened to paddus* and the two signed packs).
   , ("MMX paddsb/psubsb saturate unsigned", wrongMmxSignedSatUnsigned, "mm0")
   , ("an MMX signed pack swaps its operands' roles", wrongMmxPackSwapped, "mm0")
-  , ("an XMM form of an MMX-only kind computes instead of refusing (the XMM gate)", wrongXmmGateComputes, "refused")
   -- ⭐⭐ D406 — the MMX shifts by immediate (D406 §3 prediction 2).
   , ("an MMX shift by immediate takes its count modulo the lane width", wrongMmxShiftModulo, "mm0")
   , ("MMX psra fills zeros", wrongMmxSraZeroFill, "mm0")
   , ("an MMX shift by immediate leaves the x87 tag word as it was", wrongMmxShiftNoTouch, "fptag")
   , ("an MMX word or dword shift treats the register as one lane", wrongMmxShiftOneLane, "mm0")
+  -- ⭐⭐ D416 — the MMX shifts by a register or m64 count (D416 §7 prediction 3′).
+  , ("an MMX shift by register/m64 count reads only the count's low byte", wrongMmxShiftCountLowByte, "mm0")
+  , ("an MMX shift by register/m64 count takes it modulo the lane width", wrongMmxShiftCountModulo, "mm0")
+  , ("MMX psra by register/m64 count fills zeros", wrongMmxShiftCountSraZeroFill, "mm0")
+  , ("an MMX shift by m64 count reads the count from the destination", wrongMmxShiftCountFromDest, "mm2")
+  , ("an MMX shift by register/m64 count leaves the x87 tag word as it was", wrongMmxShiftCountNoTouch, "fptag")
+  , ("an MMX shift by m64 count reads only the count's low 32 bits", wrongMmxShiftCountLow32, "mm2")
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS.  Four arms, and the
   -- first two are the batch: each is a model a careful reader would write, and
   -- each is bit-identical to the right one over a whole regime of counts.
@@ -5253,7 +5903,43 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("andn complements its SOURCE instead of its destination",
      wrongAndnComplementsSource, "xmm0")
   , ("andn is read as NAND, complementing the result instead of the destination",
-     wrongAndnNand, "xmm0") ]
+     wrongAndnNand, "xmm0")
+  -- ⭐⭐⭐ D432 §5.4 — the MXCSR moves, arms (a)-(e). ⚠️ EVERY NAME CONTAINS `mxcsr`, so one filter selects all five
+  -- (D116 §5); (c) is caught ONLY at `mxcsrLoadStates` (F4 (C)), and (f) (no #GP) and (g) (the DAZ/FTZ guard) are not
+  -- differential arms: set AD's plant and a theorem carry them.
+  , ("ldmxcsr loads the flags only (bits 5:0), every control bit cleared", wrongLdmxcsrFlagsOnly, "mxcsr.ctl")
+  , ("ldmxcsr keeps the pre-state's control half", wrongLdmxcsrKeepsControl, "mxcsr.ctl")
+  , ("ldmxcsr forces the loaded RC to 0", wrongLdmxcsrRcZero, "mxcsr.ctl")
+  , ("stmxcsr stores the power-up 0x1F80", wrongStmxcsrPowerUp, "mem@0000000000001fe0")
+  , ("stmxcsr stores eight bytes", wrongStmxcsrEightBytes, "mem@0000000000001fe0")
+  -- ⭐⭐⭐ D436 part A — the legacy compares, arms (c)-(g), (j)-(l) and (m). ⚠️ EVERY NAME CONTAINS `D436 cmp`, so one
+  -- filter selects all nine (`cmp` alone would also select the cmpxchg arms). (e), (g) and (m) are caught only at
+  -- `cmpStates` (F7 (A)): the 88 never present the lanes they need.
+  , ("D436 cmp: a QNaN signals at imm8 bit 0, not at bits 1:0 = 1 or 2", wrongCmpSignalsBit0, "mxcsr.ie")
+  , ("D436 cmp: unordered is false at every predicate", wrongCmpUnordFalse, "xmm0")
+  , ("D436 cmp: ±0 compared by their bits", wrongCmpSignedZeros, "xmm0")
+  , ("D436 cmp: two negatives compared by magnitude", wrongCmpNegMagnitude, "xmm0")
+  , ("D436 cmp: DE beside a NaN", wrongCmpDeBesideNaN, "mxcsr.de")
+  , ("D436 cmp: an SNaN is silent at a quiet predicate", wrongCmpSnanQuiet, "mxcsr.ie")
+  , ("D436 cmp: the scalar form zeroes bits 127:w", wrongCmpScalarZeroesHi, "xmm0")
+  , ("D436 cmp: only lane 0's flags reach MXCSR", wrongCmpLane0Flags, "mxcsr.de")
+  , ("D436 cmp: binary64 read as binary32", wrongCmpPdAsPs, "xmm0")
+  -- ⭐⭐⭐ D437 part A — MINPD/MAXPD and the fences. ⚠️ EVERY NAME CONTAINS `D437 partA`, so one filter selects all six.
+  -- (d) and (e)'s lane 1 are caught only at `minmaxStates` (D437 §12: the 88 never present those lanes).
+  , ("D437 partA: minpd/maxpd return the destination on a NaN or a tie", wrongMinmaxPdDest, "xmm0")
+  , ("D437 partA: minpd/maxpd read binary64 as binary32", wrongMinmaxPdAsPs, "xmm0")
+  , ("D437 partA: minpd/maxpd raise only lane 0's flags", wrongMinmaxPdLane0Flags, "mxcsr.de")
+  , ("D437 partA: minpd/maxpd return an SNaN source quieted", wrongMinmaxPdQuietsSnan, "xmm0")
+  , ("D437 partA: minpd/maxpd read a zero pair as minNum/maxNum", wrongMinmaxPdSignedZeros, "xmm0")
+  , ("D437 partA: a fence or PAUSE writes ZF", wrongHintopWritesZf, "zf")
+  -- ⭐ D441 §13 — the packed square roots and VPCMPEQQ. ⚠️ EVERY NAME CONTAINS `D441 b4`, so one filter selects all seven.
+  , ("D441 b4: sqrtpd reads binary64 as binary32", wrongSqrtpdAsPs, "xmm1")
+  , ("D441 b4: sqrtpd roots lane 0 only", wrongSqrtpdLane0, "xmm1")
+  , ("D441 b4: sqrtps/sqrtpd ignore MXCSR.RC", wrongSqrtpIgnoresRC, "xmm1")
+  , ("D441 b4: sqrtps/sqrtpd return the sign-less indefinite", wrongSqrtpSignlessIndef, "xmm1")
+  , ("D441 b4: vpcmpeqq compares dwords", wrongVpcmpeqqDwords, "xmm0")
+  , ("D441 b4: vpcmpeqq at ymm is never equal", wrongVpcmpeqqNeverEqual, "xmm0")
+  , ("D441 b4: vpcmpeqq at ymm keeps the high lane", wrongVpcmpeqqKeepsHigh, "ymmhi0") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises
@@ -5401,7 +6087,9 @@ cannot fail"; ok := false
         let ysRev := ys.reverse
         -- paper's LOW 1 on #188: classify assigns harness / refusal / undefined-region BEFORE the divergence test,
         -- so an entry planted from one of those would class 0 alone with nothing wrong (a false RED).  Plant from
-        -- the `spec` disagreements only: the class a declared divergence can re-class.
+        -- the `spec` disagreements only: the class a declared divergence can re-class.  (Since D432 §13 a refusal
+        -- is re-classed too, but only by an entry in `refusedDeclared`'s shape, which `plantedDivergences` never
+        -- builds; that branch's arms are the `#guard`s after `classify`.)
         let planted := plantedDivergences (hotDs.filter (·.cls == "spec"))
         if planted.isEmpty then
           IO.println s!"  ⛔ {name} {lbl}: fewer than three disagreements (the third on a \
@@ -5468,17 +6156,18 @@ def main (args : List String) : IO UInt32 := do
       let n := 8
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
-= {allVectors.length * (preStates 1 n).length} cases → {out}"
++ {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
+CVTPS2PD, MINPD/MAXPD) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
       let cases := allVectors.flatMap fun v =>
-        (preStates preStateSeed n).zipIdx.map fun (pre, i) => acl2Case v i pre windows
+        (statesFor v preStateSeed n).zipIdx.map fun (pre, i) => acl2Case v i pre windows
       let hdr := ["; GENERATED by `x86lean-diff emit-acl2`. Do not edit.",
                   "; The differential cases as ACL2 data; scripts/x86isa_driver.lisp maps over it.",
                   "(in-package \"X86ISA\")", "", "(defconst *x86lean-cases*", " '("]
       writeLines out (hdr ++ cases ++ ["  ))"])
-      IO.println s!"emitted {allVectors.length * (preStates 1 n).length} ACL2 cases → {out}"
+      IO.println s!"emitted {caseCount n} ACL2 cases → {out}"
       return 0
   -- ⭐ V3 (D341): the three encoding modes walk the MAIN table's `vectors` by default — the
   -- population `claimed_forms.py`, `primitive_census.py` and `asm_front.py` count — and
@@ -6295,7 +6984,7 @@ constants would have scored it 88 of 88 and reported green about a model that \
 does not saturate at all ⇒ A WRONG MODEL'S SCORE IS A JOINT FACT ABOUT THE MODEL \
 AND THE PRE-STATES.  ⛔ And it is not `vlanes`: this is the first operation here \
 that NARROWS, so lane i of the result is not a function of lane i of the \
-operands (see D117); 16 — `movhps`, AND THE HALF THAT DOES NOT MOVE.  One roster row for BOTH directions (one mnemonic at two opcodes, `0f 16` and `0f 17`), 6 vectors, two constructors, NO new state, 3,672 instructions.  ⭐ THE FIRST MEMBER OF A GROUP THE RESIDUE HAD BEEN REPORTING AS ABSENT: batch 19 measured six never-asked scalar-SSE-FP mnemonics worth 26,757 instructions, which a bank's closing sentence had partitioned two ways — `refuses or VEX` — for a three-valued remainder, and a category with no slot in the sentence reads as EMPTY rather than as unhandled (D118).  `movhps` is the one of the six needing no floating-point arithmetic at all; the other five need a soft-float IEEE-754 layer over `BitVec` plus MXCSR, because Lean's `Float` is an opaque extern the kernel cannot reduce.  ⛔ THE CONTENT IS THE HALF THAT DOES NOT MOVE: the load writes `dst[127:64]` and PRESERVES `dst[63:0]`, so the plausible wrong model is the one that CLEARS the low half — the exact MIRROR of D93, where the oracle MERGED what the SDM clears, the direction of the plausible error reversing with the rule.  It is caught in 152 cases, and that number is a joint fact about the model and the PRE-STATES: what refutes it is `xmmPattern` giving xmm0 a non-zero low quadword, and a table that zeroed the destination would have scored it 0 and reported green about a model that destroys half the register on every load.  ⛔ NO ALIGNMENT RULE, MEASURED RATHER THAN ASSERTED: the operand is eight bytes (Type 5), and D110 is why that sentence is not left to a comment — there `NO ALIGNMENT CHECK … the absence is the rule` was written about a group that DID have one.  Both directions execute at 16-, 8- and 4-byte alignment in a run where `pand 0x8(%rbx)` REFUSES and `pand (%rbx)` EXECUTES, so the harness demonstrably CAN see an alignment refusal and this silence is a reading.  ⚠️ The unaligned vectors sit at displacement FOUR, not eight: eight is still 8-byte aligned and could not tell `no rule at all` from `an 8-byte rule` (see D119); 17 — `PREFETCHh`, THE FORM THAT CHANGES NOTHING.  `prefetchnta` and `prefetcht0` at a memory operand, two roster rows, 4 vectors, one constructor, no new state, 466 instructions — found by batch 21's CENSUS, which measured the unprobed remainder instead of declaring it empty, so nobody knew it was buildable.  ⚠️ WHAT THE VECTORS PROVE IS NARROW AND THE RECORD SAYS SO: the form changes no architectural state, so the differential can witness only that BOTH models leave every watched register, flag and window alone and advance RIP by the right length.  That is the claim `prefetch` makes, and a model that read the memory, faulted on it, or mis-computed the length breaks it — but a form that writes nothing is one whose vectors agree with almost any wrong model, so the two arms are what stop the agreement being vacuous.  ⛔ AND NO ARM IS PLANTED FOR THE LOCALITY HINT: it is architecturally invisible, so no vector that can exist would distinguish it, and an arm no vector can distinguish is a FALSE ENTRY in the gate's own inventory (D91).  The spellings are held apart by `check_encodings.py`, which assembles each `asm` and compares bytes — the instrument that can actually see a `/reg` field.  ⛔⛔ TWO ROWS AND NOT FOUR, AND THE KERNEL-COST GATE NAMED THE CHEAPER BUILD: four hints put `Tests.Coverage`'s residue 700 ms over its ceiling, and `prefetcht1`/`prefetcht2` have ZERO measured demand, so modelling them was completionism rather than demand — the instinct this roster declines at `pshufw`.  The refusal named a cheaper build and the cheaper build was the more honest one (see D121); 18 — `PMOVMSKB`, THE LAST FORM IN THE MEASURED RESIDUE NEEDING NO NEW VOCABULARY.  One roster row, 2 vectors, one constructor, no new state, 453 instructions.  ⭐⭐ NO WIDTH FIELD, ON TWO INDEPENDENT SOURCES: the SDM lists `r32` and `r64` rows, but K gives both the identical value and the ASSEMBLER emits the SAME BYTES (`660fd7c1`) for `%eax` and `%rax` — REX.W buys nothing when the result is zero-extended, so the two spellings are the same instruction and a width field would be one no encoding can set and no semantics can read.  The 32-bit write already zero-extends by SDM Vol. 1 3.4.1.1, so the rule is INHERITED rather than restated, and there is no r64 vector because it would be the first one under another name.  ⚠️ Two of its three arms score LOW for reasons about the PRE-STATES rather than the instruction — a reversed mask is invisible on a palindrome, and a merging model is invisible unless the destination already holds bits above 15.  ⛔⛔ IT WAS HELD OFF `master` BY AN IN-BAND RED — its differential was green and its kernel-cost gate refused, the `X86.Syntax` ceiling having TWO MILLISECONDS of headroom (the parent passing at 198 of 200) against a constructor costing eight.  ⚠️ IT HAS SINCE LANDED, and this sentence said otherwise for eleven batches: it read `THE BATCH IS NOT ON master` in the published coverage document while `pmovmskb` sat in the roster it tabulates.  A STATUS written in the past tense of a batch is a claim that keeps being asserted every time the document is generated, and nothing regenerates its truth — the absolute ceilings it appeals to were retired as a merge gate by the helm on 2026-09-04 and are readings now (see D122, D157); 19 — THE BITWISE COMPLEMENT, A GROUP THAT WAS NEVER BLOCKED.  `pandn`/`andnps`/`andnpd` and the `ps`/`pd` spellings of AND/OR/XOR: nine roster rows, 21 vectors, ONE new function, NO new constructor and NO new state, 3,556 instructions.  ⭐⭐⭐ THE GROUP WAS DERIVED AS THE COMPLEMENT OF A CORRECT PARTITION.  The P2 roster's ranked table prints its top FORTY rows, where every unclaimed row the oracle executes is either VEX or scalar FP, so the residue reads as blocked on one of two large additions.  It was not: of the 64 unclaimed SSE-legacy pairs that EXECUTE (47,965 instructions), 40 are the soft-float commission's, leaving 24 pairs and 11,040 instructions that need NO rounding rule at all ⇒ A CATEGORY NAMED FOR WHAT IT CONTAINS SAYS NOTHING ABOUT ITS COMPLEMENT, and these members read as FP in a ranked table only because their mnemonics end in `ps`/`pd`.  Being FP-TYPED is not being FP-VALUED: `xorps` reads no exponent and rounds nothing.  The split is DERIVED and GATED by `scripts/p2_residue.py`, whose third gate re-derives the commission's own published sub-group totals from the live census and refuses if they move.  ⛔⛔ `ANDN` IS ASYMMETRIC AND THAT IS THE WHOLE BATCH: `DEST <- (NOT DEST) AND SRC`, the DESTINATION complemented and not the source, confirmed on K before a line was written — `pandn_xmm_xmm.k` is `andMInt(negMInt(DEST), SRC)`, and `negMInt` is one's complement rather than arithmetic negation, read off `sbbb_rh_imm8.k` where `a + negMInt(b)` is the CF=1 arm of `a - b - CF`.  ⚠️ SIX OF THE NINE ARE NEW ENCODINGS OF AN OPERATION ALREADY HERE, separate KINDS because the BYTES differ (`pand` `66 0f db`, `andps` `0f 54`, `andpd` `66 0f 54`) — the `movdqa`/`movaps` rule and not the `pmovmskb` one, where identical bytes forbade a field.  Their semantics is shared by NOT branching, so nine kinds add three arms; and because NO differential vector tests a spelling against its sibling, the identity is a THEOREM, driven red by routing `.andps` to OR.  ⛔ AND THE BATCH'S OWN PROSE WAS WRONG ONCE, IN THE DIRECTION THAT EXPLAINS A MEASUREMENT NOT YET TAKEN: three comments said the swap arm is invisible on the DIAGONAL pre-states because `diag` sets xmm0 = xmm1.  `diag` equalises the two GENERAL-PURPOSE operand values; `xmmPattern` fills the XMM file per REGISTER INDEX, so xmm0 = xmm1 in ZERO of the twenty diagonal states and the swapped model disagrees in all twenty (see D157); 20 — THE `pd` SPELLINGS, AND A BATCH WHOSE OWN VECTORS ARE NOT ITS WITNESS.  `movapd` (`66 0f 28`/`66 0f 29`) and `movupd` (`66 0f 10`/`66 0f 11`), the packed-double spellings of the two 128-bit moves: two roster rows, 8 vectors, NO new constructor, NO new function and NO new state — two new `VMovKind` members, so `Op.vmov`/`vload`/`vstore` carried all three operand shapes already.  2,533 instructions of assembly-class demand (`movapd` 2,420 · `movupd` 113), a figure since RE-DERIVED from a corpus downloaded after the batch was written and reproducing EXACTLY.  ⛔⛔ THE DIFFERENTIAL IS GREEN AND IT IS ALMOST NO EVIDENCE ABOUT THIS BATCH: 86,680 cases, +704 of them new, every new case matched and the explained and divergence counts byte-identical to the run before — and a model that decoded `66 0f 28` as `movaps` would score IDENTICALLY on all 86,680, because the `66` selects a MNEMONIC and changes nothing the architecture can observe.  The witness is `check_encodings.py`, which assembles each vector's AT&T text and compares BYTES, and the `66` is exactly the byte it compares: CLEAN over 985 forms.  Same instrument and same reason as the `movdqa`/`movaps` spellings and the PREFETCHh hints.  ⭐⭐ AND THE BATCH'S REAL FINDING IS A GATE THAT SAID IT WAS EXHAUSTIVE AND WAS FOUR LITERALS: `Tests.vmov_alignment_is_by_kind` asserted the aligned/unaligned split over `dqa`/`aps`/`dqu`/`ups`, and its docstring said the claim was written about the derived flag rather than as four separate cases, SO A FIFTH MNEMONIC COULD NOT BE ADDED WITHOUT ANSWERING THE QUESTION.  A fifth and a sixth were added and the theorem stayed TRUE, GREEN and SILENT about both ⇒ PROSE ASSERTING THAT A CHECK IS EXHAUSTIVE READS AS THE EXHAUSTIVENESS CHECK, and a reader auditing whether the rule was gated would have read the sentence and stopped.  Repaired by quantifying over the TYPE — `VMovKind.all` with `vmov_kinds_are_all_listed`, proved by `cases`, which is exhaustive by construction — so a seventh kind now fails to COMPILE rather than passing silently; driven RED first by wiring a seventh kind through `aligned`/`mnemonic`/`all` so that only the gate under test could speak.; 21 — THE HALF-MOVE FAMILY, AND THE FIRST TIME THE ModRM `mod` FIELD SELECTS THE MNEMONIC.  `movhlps` (1,341) · `movhpd` (556) · `movddup` (506) · `movlhps` (340) · `movlpd` (274) · `movlps` (101) — six roster rows, 15 vectors, THREE new constructors and TWO NEW FIELDS on two existing ones, no new state, 3,118 instructions.  ⭐⭐ EVERY EARLIER SHARED OPCODE SHARED IT ACROSS OPERAND SHAPES OF ONE INSTRUCTION; THESE DO NOT: `0f 12` is FOUR mnemonics (`movlps` at memory, `movhlps` at a register, and both stores) and `0f 16` is two, so the `mod` field picks the instruction rather than the shape.  ⭐ AND THAT RETROACTIVELY JUSTIFIES A CHOICE ALREADY IN THE TREE: `movlps`/`movhps` have NO register-to-register encoding at all, so `vloadq`/`vstoreq` having no `x,x` shape is the ENCODING and not a convenience.  ⛔ THE FIELD CHANGE WAS PRICED BEFORE THE SEMANTICS WAS WRITTEN, as its own isolable commit, because the queue cited a hazard about two fields blowing three record proofs — and the citation was about a RECORD, where a whole-record `rfl` costs O(fields), while `vloadh` is a CONSTRUCTOR OF AN INDUCTIVE, where a match is compiled.  Measured: `X86.Syntax` −5.0, `X86.Semantics` −0.4, and `X86.Theorems` — the module holding the frame lemmas, the one place the hazard would have shown — −30.0.  The duplicated-rule fallback was not needed ⇒ A CITED HAZARD IS A CLAIM ABOUT A MECHANISM, AND A MECHANISM HAS A SUBJECT (see D160).  ⭐⭐ K DECIDED ALL EIGHT RULES BEFORE A LINE WAS WRITTEN, and its 256-bit parent shows the `ps` and `pd` members BIT-IDENTICAL IN ALL FOUR POSITIONS — which is the entire justification for `VQuadKind` being a kind, and simultaneously the reason no vector can witness it: a model decoding `66 0f 12` as `movlps` would score identically on all 88,000 cases.  So the spelling is held apart by `check_encodings.py` and held together by a THEOREM, `quad_spelling_is_inert`, over both types — batch 19's `andps`-routed-to-OR shape.  K also re-confirmed the INHERITED batch-16 `movhps` rule against a source that batch did not use.  ⭐⭐⭐ THE EVIDENCE IS SIX WRONG-MODEL ARMS, ALL CAUGHT (228 · 208 · 208 · 336 · 146 · 84), AND EVERY SILENT CASE IS DERIVED RATHER THAN SHRUGGED AT: `xmmPattern` gives register `r` the halves `a + index` and `c ^^^ (index * 0x1111111111111111)`, so the zeroing arm is blind exactly where `a = 0` (12 pre-states) and the two half-selection arms exactly where `a = c` (28 diagonal states, on the two vectors reading the window `mkPre` fills with `c`) ⇒ A COUNT WITH NO ACCOUNT OF ITS MISSES IS HALF A READING, and a predicate survives a later change to the pre-states where a bare total does not.  ⚠ TWO FINDINGS ABOUT THE INSTRUMENT RATHER THAN ABOUT x86: an arm's score is a LOWER BOUND on its reach, because `driveWrong` counts only its single declared `expectField` and one `movddup` vector writes %xmm5 (146 scored, 230 reached) — so `expectField` is a bet that every vector an arm reaches writes the same register, invisible while it holds; and D117's rule that a batch's arms share a substring has an unstated COST, since `driveWrong` recomputes the good model once per process, so naming these six after their own mnemonics made the batch need three filter invocations and pay that baseline three times; 22 — THE TWO-SOURCE SHUFFLES, FOUR INERT SPELLINGS, AND A FORM THE ORACLE NEVER RAN.  `shufps` (1,545) \u00b7 `shufpd` (70) \u00b7 `unpcklps` (64) \u00b7 `unpcklpd` (45) \u00b7 `unpckhps` (40) \u00b7 `unpckhpd` (16) \u2014 six roster rows, 12 vectors, one new kind, two new constructors, one new combinator, no new state, 1,780 instructions.  \u2b50\u2b50 FOUR OF THE SIX ARE BIT-IDENTICAL TO `VBinKind` MEMBERS ALREADY PRESENT and the identity is a THEOREM, because each spelling is tested only against the oracle and never against its sibling: a model decoding `0f 14` as `punpckldq` would score identically on all 89,056 cases.  \u26d4\u26d4 A TEXT DIFF OF K WOULD HAVE SPLIT THEM TWO AND TWO: whitespace-normalised, the `pd` pairs are byte-identical and the `ps` pairs differ at char 122 of 345, the difference being pure RE-ASSOCIATION of `concatenateMInt`, which is associative on bit strings.  Under the leaf-sequence normal form all four agree, with three controls differing \u21d2 A GENERATED FILE'S TEXT IS NOT ITS MEANING WHEN THE OPERATOR IS ASSOCIATIVE, and because the split fell along `ps`/`pd` a byte comparison offered a self-consistent WRONG design with its own explanation attached.  \u2b50 `shufps`/`shufpd` are 88% of the demand and the only new semantics; they needed a new CONSTRUCTOR and not a new `VShufKind` member, because every member of that kind selects from ONE source while these read BOTH operands \u2014 lanes 0-1 from the destination, 2-3 from the source.  K decided both and LLVM's disassembler confirmed the immediate's bit order independently.  \u26d4\u26d4\u26d4 AND THE BATCH'S SEVENTH MNEMONIC IS NOT HERE: `movmskps` (53) STALLS ON THE ORACLE \u2014 88/88 with RIP unadvanced and the refusal flag CLEAR, the only form in the table in that state \u2014 so the differential filed 464 field mismatches as this model being wrong about a rule x86isa never evaluated.  `pmovmskb` (same constructor, same shape) and `unpcklps` (also a NO-PREFIX SSE form) both executed 88/88 in the SAME run, so the stall is a fact about the MNEMONIC.  \u26d4 The gate built to prevent exactly this \u2014 `oracle_availability.py`, whose whole purpose is that the unavailable list be MEASURED rather than declared \u2014 reported `executes 88/88`, because its classifier was `if refused=1 then refused else EXECUTED` and `executed` was therefore a RESIDUAL \u21d2 A TWO-VALUED CLASSIFIER OVER A THREE-VALUED WORLD SCORES THE UNSEEN STATE AS WHICHEVER VALUE IS THE RESIDUAL, and here the residual was SUCCESS.  Repaired to three values (refuses \u00b7 executes \u00b7 stalls) with the ten BMI forms still reading `refuses` as the control; the model KEEPS `movmskps` and its five kernel-checked anchors but no longer CLAIMS it, because a roster row here means differentially tested (see D168, D169, D170); 23 — THE FP COMPARES, AND THE FIRST FLOATING-POINT SEMANTICS IN THIS MODEL — the seat's batch 32, built 2026-09-05 and held off `master` until 2026-09-15 by the drift ledger (see D251).  `comiss`/`comisd`/`ucomiss`/`ucomisd`: four roster rows, 8 vectors, one constructor, one new module, NO new state field, 2,256 instructions of assembly-class demand — sub-group A of the soft-float commission (D139), the part that needs no rounding.  ⛔ IT IS NOT `Float`: Lean's `Float` is a structure over `opaque floatSpec`, so the kernel has nothing to unfold, and propositional equality on it has no `Decidable` instance — so `native_decide` cannot close a `Float` equation either, and there is no route through it at ANY axiom price.  `X86/SoftFloat.lean` is Lean-core `BitVec` only, ONE `fcmp` serving both formats because `comiss` and `comisd` are the same ordering at different exponent and mantissa widths.  ⭐⭐ THE RULE WAS DIFFERENTIALLY VALIDATED AGAINST IEEE-754 BEFORE ANY INSTRUCTION USED IT: 818 kernel-decided cases, expectations computed from IEEE semantics rather than from the model, outcomes lt 304 · gt 294 · unord 188 · eq 32, `#print axioms` = [propext], and one expectation planted wrong so the green is not vacuous.  ⛔ THAT RUN WAS NEVER KEPT: no tracked file held it until 2026-09-15, when `fcmp_ieee_binary64`/`fcmp_ieee_binary32` in `Tests/Anchors.lean` replaced the citation, over the pairs the comis vectors cannot reach, executed on x86isa first (D254).  ⛔ THIS RECORD CLAIMED THAT `comis` AND `ucomis` WERE ONE FUNCTION HERE, and that was true only of a record with no MXCSR in it: they differ only in which NaN raises the invalid-operation flag, and since sub-group B0 the record carries that flag, so here they differ (record 27).  The EFLAGS half stands, checked not against a green run but against the ORACLE'S SOURCE, where `cmp-spec.lisp`'s NaN branch returns result 7 for both `*OP-COMI*` and `*OP-UCOMI*`, the identical EFLAGS — and where the listing dispatches COMIS as UCOMIS, which is why the IE half is pinned in the kernel (D266).  ⛔ WHAT THE VECTORS CANNOT REACH WAS COMPUTED BEFORE THE RUN: `xmmPattern` makes xmm0 and xmm1 differ by a fixed XOR, so `eq` is unreachable between them (lt 45 · gt 9 · unord 6 · eq 0) and `comisd_x0_x0` compares a register with ITSELF to reach that arm; `+0 = -0` needs two operands differing only in the sign bit and NO pre-state can produce one, so that branch is carried by the kernel differential and not by this table, which is said rather than left quiet (see D140).; 24 — MIN AND MAX, WITH THE VECTORS SHAPED BY WHAT THE PRE-STATES CAN REACH — the seat's batch 38 (D253).  `minss`/`minsd`/`maxss`/`maxsd`/`minps`/`maxps`: six roster rows, 15 vectors, two constructors and two packed kinds, NO new state field, 926 instructions of assembly-class demand — the min/max half of sub-group A.  The rule is ONE comparison on `fcmp` (`fmin` is `a` only when `a < b` strictly), and it is NOT COMMUTATIVE: a NaN in either operand, or two zeros of either sign, return the SOURCE.  ⛔ A REGISTER PAIR BELOW xmm8 NEVER PRESENTS OPPOSITE SIGNS — `xmmPattern`'s XOR is `(i^^^j)` in every nibble, and the sign differs only when `i^^^j ≥ 8` — so the second register pair is `x9,x1`, the first vectors here to name xmm8–xmm15; and a memory source at `0x10(%rbx)` holds `a ^^^ c`, which reaches −0/+0, NaN/NaN and opposite signs.  ⛔ NO SOURCE THESE VECTORS READ REACHES ±∞, a signalling NaN, or (+0, −0) (an unaligned offset does reach a signalling NaN — D258): those 80 pairs were EXECUTED on x86isa (160 cases, 0 disagreements with the SDM computed on IEEE values) and are pinned by two kernel `decide`s in `Tests/Anchors.lean`, planted wrong once.; 25 — THE EXACT WIDENINGS, AND AN ORACLE THAT CANNOT CONVERT ZERO — the seat's batch 39 (D258).  `cvtss2sd` and `cvtsi2sdl` (the census key for a 32-bit source at both shapes, D257): two roster rows, 10 vectors, three constructors, NO new state field, 4,385 instructions of assembly-class demand — the rest of sub-group A.  Both rules are EXACT, so neither reads MXCSR.RC, and ONE encoder (`SoftFloat.toBinary64`) places a non-zero integer significand at a known scale: a binary32 denormal is normalised by the same code as a normal, and an int32 goes through it too.  A signalling NaN is QUIETED and its payload shifted up.  ⛔⛔ x86isa's `cvtss2sd` AT A ±0 SOURCE IS AN ACL2 GUARD VIOLATION, AND INSIDE THE DIFFERENTIAL'S RUN LOOP IT ABORTS EVERY CASE AFTER IT — so every `cvtss2sd` source was chosen NON-ZERO IN ALL 88 PRE-STATES, and ±0 is carried by a kernel differential that was executed under Rosetta 2 as well as on x86isa's other rows.  ⭐ A SCALAR OPERAND HAS NO ALIGNMENT RULE, so the vectors read unaligned offsets: `-0x3(%rbx)` holds a signalling NaN in 28 of 88 states and `0xe(%rbx)` a denormal in 36 — classes the batch's own first reachability probe, reading two aligned offsets, had reported unreachable.  Nothing reaches ±∞; those rows are pinned by two kernel `decide`s in `Tests/Anchors.lean`, planted wrong once.; 26 — THE TRUNCATIONS, AND A RULE THE PRE-STATES CANNOT REACH — the seat's batch 40 (D261).  `cvttsd2si` and `cvttss2si`: two roster rows, each one census key at BOTH destination widths, 13 vectors, two constructors with a `wide` flag rather than a `Size` (the SDM lists exactly two widths), NO new state field, 930 instructions of assembly-class demand — the whole of sub-group A′, whose rounding the opcode fixes, so neither reads MXCSR.RC.  ONE function (`SoftFloat.truncToInt`) places the significand as an integer and shifts once; NaN, ±∞ and any result outside the destination's range give the integer indefinite, and INT_MIN itself is IN range.  ⛔⛔ THE RULE IS BARELY REACHABLE FROM THE PRE-STATES: over all 88, no source anywhere yields INT_MIN or INT_MAX, and a non-zero in-range binary64 result occurs in 3 states of one register — the random lanes are fractions or out of range.  So the binary64 truncation and both boundaries are pinned by two kernel `decide`s in `Tests/Anchors.lean` (44 values at two widths, executed on x86isa first, planted wrong once), and the vectors carry the indefinite, the zero, the REX.W width and the binary32 in-range rule.  ⭐ x86isa truncates at EVERY source, zeros included, unlike its `cvtss2sd` (D258).  ⭐ The census had filed the 32 memory-source forms under `GPR/other`, because their operands name no XMM register; D259 moved them before this batch was priced, so the price is 930 and not 898.; 27 — MXCSR IN THE RECORD, AND FOUR ORACLE DEFECTS FOUND BY VARYING IT — sub-group B0 (D266, D267).  NO NEW INSTRUCTION: one state field (`Cpu.mxcsr`), the sticky exception flags of all 14 landed FP mnemonics, and a record that prints each flag as its own key on both sides of the oracle boundary, so a declared divergence names ONE BIT.  The pre-states now vary the rounding mode and preset the sticky bits by index, and every earlier run had held both at their power-up values — so the same 1,058 vectors re-tested every landed FP form, and x86isa failed in two places no earlier pre-state could reach: `cvtss2sd` reads an accumulated OE as its own overflow, and `cvtsi2sd` of integer 0 gives −0 at round-down.  With COMIS dispatched as UCOMIS and a QNaN indefinite of the wrong sign (D265), that is four x86isa defects, and an AMD processor agreed with the SDM on every row where x86isa did not (174 of 174, `hwprobe/`).  ⛔ The comis IE and the zero sign are DECLARED DIVERGENCES AT EXACTLY THEIR SHAPE — an entry names the (x86lean, oracle) pair it excuses — so a model that forgot IE on a signalling NaN would still read `spec`.  ⛔ OE is never preset, because x86isa would turn every `cvtss2sd` into an overflow; every exception stays masked and DAZ/FZ stay clear, and TRUSTBASE says so.  The run moved exactly 50 cases from matched to declared divergence and nothing else.  What x86isa gets wrong or no vector reaches — COMIS at a QNaN, every signalling NaN at a comparison or min/max, a preset OE at `cvtss2sd`, integer 0 at round-down, INT_MIN exactly — is 40 kernel pins generated from the processor's rows, planted wrong once each.  ⛔ All 89 of those rows were pinned first and the kernel-cost gate refused them; 49 are rows the differential already carries (D267 §2).; 28 — THE SCALAR MULTIPLY, THE FIRST FORM HERE THAT ROUNDS UNDER MXCSR.RC — sub-group B1 (D268).  `mulss`/`mulsd`: two roster rows, 11 vectors, two constructors, NO new state field, 11,180 instructions of assembly-class demand.  One `Nat` multiply of the significands, rounded under MXCSR's two-bit RC field (no inductive) with no power above 256 on any path; PE, UE (tininess AFTER rounding), OE, IE and DE come out of the same pass as the value, and ∞ × 0 gives the indefinite with its sign bit SET.  ⭐ THE VECTORS WERE CHOSEN FROM WHAT THE PRE-STATES REACH, over every register pair and every window offset, before any was written: the random lanes overflow, underflow and round in most states, and RC is the state's index mod 4, so `mulsd %xmm1,%xmm0` alone is inexact in 68 of 88 states and moved by a non-nearest mode in 22.  ⛔ NO VECTOR REACHES ±∞, AND NO STATE SEPARATES TININESS BEFORE ROUNDING FROM AFTER: those, x86isa's POSITIVE indefinite, and every other class no vector reaches are 44 kernel pins generated from the processor's rows, planted wrong once each.  Nine wrong models, each scored before the run from the rules alone, were caught at exactly their predicted counts; the run added 968 cases and all 968 matched.  ⚠️ The table had reached the code generator's recursion limit, which any two new distinct vectors would have met; the limit is raised on that one declaration, with the measurement beside it.; 29 — ADD, SUBTRACT AND DIVIDE, THROUGH THE MULTIPLY's CONSTRUCTOR — sub-group B2 (D271).  `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`: six roster rows, 29 vectors, NO new constructor (the fold of D270 already made them expressible) and NO new state field.  An exact zero sum is +0 and −0 under round-down; x/0 is ±∞ with ZE, and a denormal dividend over zero raises ZE and NOT DE, which two processors read before the batch (D269); 0/0, ∞/∞ and ∞ − ∞ give the indefinite with its sign bit SET.  ⭐ THE VECTORS WERE CHOSEN BY B1's RULE, UNCHANGED, and reach 0/0, x/0, a denormal over zero and cancellation to −0 at round-down.  ⛔ NO VECTOR REACHES ±∞: that, x86isa's POSITIVE indefinite, and every other class no vector reaches are 39 kernel pins of the processor's 110 rows, planted wrong and failing exactly their own theorems.  Thirteen wrong models, each scored before the run from the rules alone, were caught at exactly their predicted counts, and B1's nine read identically through the refactor that made them possible; the run added 2,552 cases, 2,541 matched, and the 11 at 0/0 are x86isa's unsigned indefinite, DECLARED with the one (x86lean, oracle) pair each format can show.; 30 — CVTSD2SS, THE FIRST CONVERSION THAT ROUNDS — sub-group B3 (D273).  One roster row, 3 vectors, and TWO constructors rather than a fifth `VArithOp` member, because it reads 64 bits, writes 32 and takes one operand.  A NaN keeps its sign and the top of its payload, quieted; a binary64 denormal raises DE; tininess is detected after rounding.  Three processors read all 77 of its rows before the batch (D272).  ⛔ x86isa aborts at a ±0 source, so every vector's source is zero-free in all 88 pre-states, and it reads a preset OE as overflow: those rows, ±∞ and every other class no vector reaches are 32 kernel pins, planted wrong and failing exactly their own rows.  Twelve wrong models, scored before the Lean existed, were caught at exactly their predicted counts; the run added 264 cases and all 264 matched.; 31 — THE THREE REMAINING cvtsi2 PAIRINGS, AND THE WRONG MODELS CATCHING UP WITH THEIR OWN CONSTRUCTOR — sub-group B4 (D276).  `cvtsi2sdq` (int64 -> binary64), `cvtsi2ssl` (int32 -> binary32) and `cvtsi2ssq` (int64 -> binary32): three roster rows, 6 vectors, NO new constructor and NO new state field — D275's fold had already built the shape and deliberately claimed no coverage for these three, because no vector spelled them.  All three ROUND under MXCSR.RC and raise PE, where `cvtsi2sdl` alone is exact.  ⭐ EVERY ENCODING WAS MEASURED RATHER THAN DERIVED — clang then objdump, with the three landed bytes as controls sought in the vector table itself and one needle confirmed absent first — and all four pairings are independently EXECUTED ON REAL SILICON by `hwprobe/sse_ops.S` (488/488, two vendors, D274), which is the corroboration, because an assembler and a disassembler built from the same tables are one mechanism in two directions.  ⛔⛔ THE FIRST RUN WAS NOT CLEAN: 12 unexplained `spec` disagreements, every one of them the SIGN OF ZERO (this model +0, x86isa -0 at round-down), which record 27 already declares for `cvtsi2sdl` — the batch plan PREDICTED them exactly, said they would land explained, and the edit that would have made that true was never made ⇒ A DECISION RECORDED IN A PLAN IS NOT A DECISION LANDED IN A TREE, AND THE PLAN READS THE SAME EITHER WAY.  The declaration is extended at its exact existing shape, in TWO blocks and not one, because `pairMatches` requires the two values to END in the declared pair: a binary64 lane diverges in its 64-bit pair and a binary32 lane in its 32-bit one, so the older pair could never have matched three of the four vectors and a single block would have moved `spec` from 12 to 10 and read as mostly fixed.  Only the four vectors that actually reach zero at round-down are declared; the two wide memory forms are left out because a declaration that cannot fire is an untested claim.  ⛔ AND THE WRONG-MODEL FAMILY WAS ONE BATCH BEHIND ITS CONSTRUCTOR: the fold gave `vcvtsi2` its `dbl`/`wide` flags and `wrongCvtWith` kept reading a hard-coded 32-bit source and writing a hard-coded binary64 geometry, the second of which is wrong at BOTH `cvtsi2ss` pairings and therefore wrong even for the four arms whose defect is in the float path.  Repaired by copying the sibling family's shape, `wrongCvttWith` having bound those flags since batch 40; three arms are scoped to `wide=false` where their defect is not expressible, and `wrongCvtIgnoresRexW` is added as `wrongCvtWholeRegister`'s mirror, because that scoping would otherwise have left the two wide pairings with NO integer-path detector while reading as fully covered.  ⛔ THE SELFTEST CANNOT SEE ANY OF THAT: `driveWrong` passes an arm whose hit list is non-empty and the COUNT is printed but not gated, so it asks whether an arm is caught SOMEWHERE and never whether it is caught WHERE IT CLAIMS — declared here rather than fixed, since making the count load-bearing changes every arm's contract.  The run added 528 cases, 516 matched, and the 12 are the declared zero-sign divergence.; 32 — S1: THE FIVE FORMS THE CRC-32 ROUTINE EXECUTES AND NO VECTOR COVERED (desk PE, D278).  `mov .d` reg<-imm, `not .d` at a REGISTER, a base-less scaled-index LOAD and a POSITIVE rip-relative `lea`, plus the matching base-less scaled-index STORE — five vectors, NO new roster row and NO new coverage row, because every mnemonic was already carried, which is the batch’s whole point: this table binds at the MNEMONIC, so a full row set is not per-form evidence.  Each of the four absences was re-measured over the whole population with a firing control before a line was written, and the first parser used for that census saw 625 of 1,107 entries and nothing was read off it.  ⛔ THE INDEX IS RBX AND NOT THE ROUTINE’S RCX, AND IT IS FORCED: RCX carries a swept adversarial 64-bit value, so `rcx*4 + disp` lands outside both watched windows, where our `Mem` reads 0 and the driver renders an unmapped read as 00 — both models would agree on ZEROES and the vector would pass BY CONSTRUCTION, which is batch 12’s `leaveq` trap a third time.  RBX is fixed and the displacement compensates onto the swept data word, so the address is constant and the value loaded sweeps.  ⭐ The vectors also exposed a gap in `claimed_forms.py`: no addressing MODE could express a base-less scaled index, so two of them resolved to NO ROSTER ROW and the gate reported a finding about forms the roster genuinely covers; the mode is added with its index SPANNED rather than hard-coded, because the neighbouring mode freezes `%rcx` and the only pre-existing indexed vector happens to use `%rcx`, so that freeze had never been paid for.  Driven in isolation: 3 unresolved, then 1, then 0.  ⚠️ And `lea_rip_q` names `%rax` rather than the routine’s `%r8`, because REX.R is a prefix bit no register bank perturbs and is frozen in every skeleton — of 1,112 vectors exactly two name an extended register and the other is SIMD and exempt, so NO SCALAR VECTOR HAS EVER EXERCISED REX.R, declared here rather than covered.  The run added 440 cases: 396 matched and 44 explained, attributed per vector, the 44 being `xor`’s undefined AF in the half of its states where the two models happened to differ; 33 — THE PACKED ARITHMETIC, sub-group B5 (D281, D282, D283).  Eight roster rows (`mulps` `mulpd` `addps` `addpd` `subps` `subpd` `divps` `divpd`), 19 vectors, two new constructors `vparith`/`vparithm` over `VArithOp`, and 1,225 instructions.  Every lane is rounded by the scalar form's own `SoftFloat` call, factored out as `varithCall` so the two cannot disagree, and the flags are ORed across lanes (LANE-OR) with DE-SUPPRESS and ZE-BEFORE-DE held per lane (LANE-DE), both read on two x86-64 processors before any Lean existed, 84 packed rows at all 128 bits.  The vectors come from a reach census over the 88 pre-states, and every source is chosen to reach no indefinite, because x86isa's has no sign bit and a declared divergence can excuse only a low lane; that leaves `divps`'s IE, UE and ZE, and the packed indefinite itself, reached by no vector, declared rather than covered.  The run added 1,672 cases, all matched, 88 per vector on both sides and none refused; 34 — THE ROUNDING CONVERSIONS TO AN INTEGER, sub-group B6a (D287, D288, D289).  Two roster rows (`cvtsd2si` `cvtss2si`), 12 vectors, two new constructors `vcvt2si`/`vcvt2sim` beside the truncations, and 258 instructions.  `SoftFloat.cvtToInt` places the significand as `truncToInt` does and rounds the part shifted off by `roundsUp`, `roundPack`'s own decision; the range test comes after rounding, and IE alone, PE iff inexact, no DE, all read on an AMD and an Intel processor before any Lean (354 rows, 934/934).  ⛔ No pre-state puts a fraction of one half or more under RC = nearest for binary64, so no vector tells rounding to nearest from truncation; that direction is declared and left to the kernel pins, not claimed as covered.  The run added 1,056 cases, all matched, 88 per vector on both sides and none refused; 35 — THE SQUARE ROOTS, sub-group B6b (D287, D291, D292).  Two roster rows (`sqrtsd` `sqrtss`), 6 vectors, two new constructors `vsqrt`/`vsqrtm`, and 223 instructions.  `SoftFloat.fsqrt` hands a root with a sticky bit to `roundPack`, the rounding every B-form shares, and takes the root with a digit-by-digit square root that is STRUCTURAL so the kernel reduces it.  Every source that reaches DE or IE also reaches a negative one, where x86isa's indefinite has no sign bit, so the four register vectors carry a declared `pair` in the low lane, as `divsd_m10` does, and the two memory vectors meet no negative source at all.  The run added 528 cases, 480 matched and 48 declared divergences, 88 per vector on both sides and none refused; 36 — THE PACKED NARROWING, sub-group B7 (D294, D295).  One roster row (`cvtpd2ps`), 3 vectors, and constructors `vcvtpd2ps`/`vcvtpd2psm` folding CVTSD2SS's own call over the two binary64 lanes into the low half, bits 127:64 zeroed.  Every source avoids a zero lane, where x86isa aborts the run.  `sqrtps` has a shape and NO row: every source meets a negative lane above lane 0, where x86isa's sign-less indefinite cannot be declared, so sub-group B ends with 2 instructions named rather than claimed.; 37 — THE SIX WIDTH SIBLINGS THE PRIMITIVE CENSUS NAMED (D327).  `scripts/primitive_census.py` measured 57 public scalar primitives against the vectors' FORMS and found almost every scalar gap was a form already tested at another width; `cmovb`/`cmovae` at `.q`, `add`/`sub` reg-reg, `neg` and the by-one `shr` at `.d` take it from 23 to 40 ALL COVERED.  6 vectors, NO new row and NO constructor change — each resolves to its tested sibling's roster row — 88 per vector on both sides, `shr_r_one_d` 44 matched + 44 explained (AF), and a plant giving `add_d` the 64-bit rule reds 88 of 88.; 38 — THE FOUR REMAINING WIDTH SIBLINGS THE PRIMITIVE CENSUS NAMED (D329).  `movb imm,r8`, the by-one `roll`, `imull imm,m,r32` and `cmovnsq` — the last four forms the census marked as tested at another width — take it from 40 to 41 ALL COVERED (`xxh32`) and leave no width-sibling gap in its table.  4 vectors, NO new row and NO constructor change — each resolves to its tested sibling's roster row — 88 per vector on both sides; `imul3_ml` 0 matched cases with 176 explained disagreements (ZF and PF, undefined after `imul`, in every case, exactly as its `.q` sibling), and a plant giving `mov_ri_b` the zero-extending rule reds 59 of 88.  The run added 264 cases, all matched, 88 per vector on both sides and none refused; 39 — ADCX AND ADOX, AND MULX REFEREED BY A PROCESSOR (D330).  ACL2 x86isa was expected to refuse all three and was MEASURED: it executes `adcx` and `adox` (88 of 88) and refuses `mulx`.  So `adcx`/`adox` are two new rows over one constructor (`.adx`, keyed by which flag carries the chain), 8 vectors, 704 cases all matched; a plant carrying ADOX through CF reds 54 of 88.  `mulx` is modelled (`.mulx`) and is NOT a row: no vector can test it, so it is the one entry of the processor-refereed table below, checked by `hwprobe/` on an AMD EPYC 7763 and an Intel i7-8700B (384 of 384 rows each, identical) and pinned in the kernel row by row.  The census moves to 42 ALL COVERED (`vale-fadd`, after batch 38's `xxh32`); 40 — THE BIT STRING, D23 REVERSED (D331).  The four `m,r` rows of BT/BTS/BTR/BTC — a memory bit base with a REGISTER offset — are modelled: the offset is signed at the operand size and the bit is bit `offset AND 7` of the ONE byte at `EA + (offset SAR 3)`, read and (for BTS/BTR/BTC) written back, with a non-canonical byte address refused.  No new constructor: `step`'s `.bit` case dispatches on its operand pair.  28 vectors (RCX offsets at `(%rbx)`, RDX = ~RAX offsets at `0x10(%rbx)` that reach −1 … −256, three fixed far offsets of ±4096 and +1024 bytes, one LOCK form) take the residue from 25 to 21 and DECLINED to 0.  ⛔ The run found two things.  ACL2 x86isa selects bit `|offset| mod 8` for a negative offset, the wrong bit unless |offset| ≡ 0 or 4 (mod 8); a Rosetta 2 translation and the SDM agree with this model, and the 324 disagreements are declared per PRE-STATE (`KnownDivergence.states`, new), so the declaration excuses nothing at any other state.  And the oracle's memory PERSISTS between cases outside the watched windows: the first run read 284 out-of-window CFs as 1 that earlier cases had set, so the emitter now writes the bit-string byte into each case's pre-state.  Every per-vector prediction held on the second run, and the modulo plant D23 feared reds all 28 vectors; 41 — `endbr64`, THE CENSUS'S LARGEST UNCOVERED ROW (D347).  A NOP on every field this model carries (SDM Vol. 2A p. 3-288: a NOP when CET indirect branch tracking is not enabled), its own constructor so it prints and encodes as itself, one vector; the census covers 29,689 more instructions, each corpus by exactly its `endbr64` count, and a mutant writing RAX reds all 88 of its cases; 42 — THE SEGMENT-BASE REMAINDER (D355).  Twenty-three vectors and no model change: `sub` `cmp` `xchg` `test` through `%fs:`/`%gs:` (glibc's stack-canary check and errno test) and the kernel's per-CPU `inc` `dec` `xadd` `and` `or` `cmpxchg` `bt` `btr` `push` through `%gs:`, most of them segment base plus RIP-relative; the census's modelled memory-form figure rises by 20,542 user-space and 15,232 kernel, `btr_gs_q` meets D331's x86isa bit rule at `btr_mr_q`'s six states and is declared with them, and two plants (a swapped segment, a dropped RIP base) red only their own rows; 43 — `movd`/`movq` BETWEEN XMM AND MEMORY (D356).  Two constructors whose meaning is `vmovsld`'s and `vmovsst`'s, eight vectors; x86isa merges at `66 0f 6e` (D93, now through memory), so the two `movd` loads are declared in exactly the 83 and 88 states derived from the pre-states, and three mutants (a merging load, a 16-byte store, `movq` at 4 bytes) red the rows they name; the census's modelled memory-form figure rises by 41,343 user-space, and the `%xmm0` store rows are shown blind to their own store, which `%xmm9` carries; 44 — `comis*`/`ucomis*` WITH A MEMORY SOURCE (D357).  One constructor, eight vectors at `%xmm1`/`%xmm9` (never `%xmm0`), and x86isa's COMIS-as-UCOMIS IE gap declared in exactly the 42 states derived before the run; with it every corpus column's differential-class memory-form demand is modelled in full; 45 — THE `%xmm0` STORE BLIND SPOT (D358).  xmm0's low lane is the value at 0x2000 in every pre-state, so `movss`/`movsd`/`movlpd` stores from it could not see a dropped write; three `%xmm9` twins, and a dropped-store plant that reds them (and `movlps_store_x5`) at 88 of 88 while the four `%xmm0` rows read 0; 46 — THE MMX FILE AND ITS MOVES (D400–D403).  `Cpu` gains one nested `mmx` field (mm0–mm7, the x87 tag word, TOP), the record gains `mm0=`…`mm7=`, `fptag=` and `fptop=`, and six constructors model `movd`/`movq` between an MMX register and a GPR, memory, or another MMX register, every write through `setMm`.  The four store vectors disagree with x86isa in exactly the 564 places sealed beforehand: its two MMX store moves skip `mmx-instruction-updates`, and silicon on AMD and Intel reads the documented rule, so the 564 are declared; 47 — NINETEEN PACKED MMX OPERATIONS (D404 d1).  The price brief's `a width parameter` was checked per member against `vbinApply`: the lane-wise kinds and the low unpacks are the XMM function on zero-extended operands, low 64 bits kept, while `punpckh*` and `pack*` are not and are refused; 38 vectors agree with x86isa in every key, as sealed; 48 — THE MMX HIGH UNPACKS AND THE PACK (D404 d2).  The four forms the reuse rule reads or writes the wrong half of get their own placement in `mmxApply`, the arithmetic still `vbinApply`'s; the arm that builds them by the reuse rule is caught on every one of the eight vectors; 49 — THE MMX TWINS IN THE CENSUS, AND A TABLE OF THEIR OWN (D405).  The seven MMX twins of processor-refereed rows get their own roster name (`mm:<m>`) so the census files them differential, and D404's 23 MMX forms leave the main table's shapes column for `mmxTable`, because `memDestSweep` reads that column character by character; the differential and the census are unchanged; 50 — THE MMX SHIFTS BY IMMEDIATE (D406).  `low64 (vshiftApply op w (zext a) imm8)` for the eight kinds, 16 vectors that agree with x86isa in every key; the register- and memory-count forms have no x86isa handler and get a census bucket of their own, because the census first credited them by mnemonic (+2,822 where +2,671 was predicted); 51 — THE SIX MMX FORMS x86isa EXECUTES, AND THE TWO IT GETS WRONG (D409).  Five MMX-only kinds (packsswb paddusb paddusw paddsb psubsb) whose XMM forms the model refuses (`VBinKind.xmmTaken`), and packssdw's MMX twin; 14 vectors.  The four lane-wise forms agree with x86isa at every pre-state.  The two signed packs disagree at all 352 cases: x86isa's `packss-spec-one` saturates UNSIGNED against its own documentation, and a processor on each of two vendors reads the model's signed rule, so the 352 are declared divergences.  Census covered +578\n\n\
+operands (see D117); 16 — `movhps`, AND THE HALF THAT DOES NOT MOVE.  One roster row for BOTH directions (one mnemonic at two opcodes, `0f 16` and `0f 17`), 6 vectors, two constructors, NO new state, 3,672 instructions.  ⭐ THE FIRST MEMBER OF A GROUP THE RESIDUE HAD BEEN REPORTING AS ABSENT: batch 19 measured six never-asked scalar-SSE-FP mnemonics worth 26,757 instructions, which a bank's closing sentence had partitioned two ways — `refuses or VEX` — for a three-valued remainder, and a category with no slot in the sentence reads as EMPTY rather than as unhandled (D118).  `movhps` is the one of the six needing no floating-point arithmetic at all; the other five need a soft-float IEEE-754 layer over `BitVec` plus MXCSR, because Lean's `Float` is an opaque extern the kernel cannot reduce.  ⛔ THE CONTENT IS THE HALF THAT DOES NOT MOVE: the load writes `dst[127:64]` and PRESERVES `dst[63:0]`, so the plausible wrong model is the one that CLEARS the low half — the exact MIRROR of D93, where the oracle MERGED what the SDM clears, the direction of the plausible error reversing with the rule.  It is caught in 152 cases, and that number is a joint fact about the model and the PRE-STATES: what refutes it is `xmmPattern` giving xmm0 a non-zero low quadword, and a table that zeroed the destination would have scored it 0 and reported green about a model that destroys half the register on every load.  ⛔ NO ALIGNMENT RULE, MEASURED RATHER THAN ASSERTED: the operand is eight bytes (Type 5), and D110 is why that sentence is not left to a comment — there `NO ALIGNMENT CHECK … the absence is the rule` was written about a group that DID have one.  Both directions execute at 16-, 8- and 4-byte alignment in a run where `pand 0x8(%rbx)` REFUSES and `pand (%rbx)` EXECUTES, so the harness demonstrably CAN see an alignment refusal and this silence is a reading.  ⚠️ The unaligned vectors sit at displacement FOUR, not eight: eight is still 8-byte aligned and could not tell `no rule at all` from `an 8-byte rule` (see D119); 17 — `PREFETCHh`, THE FORM THAT CHANGES NOTHING.  `prefetchnta` and `prefetcht0` at a memory operand, two roster rows, 4 vectors, one constructor, no new state, 466 instructions — found by batch 21's CENSUS, which measured the unprobed remainder instead of declaring it empty, so nobody knew it was buildable.  ⚠️ WHAT THE VECTORS PROVE IS NARROW AND THE RECORD SAYS SO: the form changes no architectural state, so the differential can witness only that BOTH models leave every watched register, flag and window alone and advance RIP by the right length.  That is the claim `prefetch` makes, and a model that read the memory, faulted on it, or mis-computed the length breaks it — but a form that writes nothing is one whose vectors agree with almost any wrong model, so the two arms are what stop the agreement being vacuous.  ⛔ AND NO ARM IS PLANTED FOR THE LOCALITY HINT: it is architecturally invisible, so no vector that can exist would distinguish it, and an arm no vector can distinguish is a FALSE ENTRY in the gate's own inventory (D91).  The spellings are held apart by `check_encodings.py`, which assembles each `asm` and compares bytes — the instrument that can actually see a `/reg` field.  ⛔⛔ TWO ROWS AND NOT FOUR, AND THE KERNEL-COST GATE NAMED THE CHEAPER BUILD: four hints put `Tests.Coverage`'s residue 700 ms over its ceiling, and `prefetcht1`/`prefetcht2` have ZERO measured demand, so modelling them was completionism rather than demand — the instinct this roster declines at `pshufw`.  The refusal named a cheaper build and the cheaper build was the more honest one (see D121); 18 — `PMOVMSKB`, THE LAST FORM IN THE MEASURED RESIDUE NEEDING NO NEW VOCABULARY.  One roster row, 2 vectors, one constructor, no new state, 453 instructions.  ⭐⭐ NO WIDTH FIELD, ON TWO INDEPENDENT SOURCES: the SDM lists `r32` and `r64` rows, but K gives both the identical value and the ASSEMBLER emits the SAME BYTES (`660fd7c1`) for `%eax` and `%rax` — REX.W buys nothing when the result is zero-extended, so the two spellings are the same instruction and a width field would be one no encoding can set and no semantics can read.  The 32-bit write already zero-extends by SDM Vol. 1 3.4.1.1, so the rule is INHERITED rather than restated, and there is no r64 vector because it would be the first one under another name.  ⚠️ Two of its three arms score LOW for reasons about the PRE-STATES rather than the instruction — a reversed mask is invisible on a palindrome, and a merging model is invisible unless the destination already holds bits above 15.  ⛔⛔ IT WAS HELD OFF `master` BY AN IN-BAND RED — its differential was green and its kernel-cost gate refused, the `X86.Syntax` ceiling having TWO MILLISECONDS of headroom (the parent passing at 198 of 200) against a constructor costing eight.  ⚠️ IT HAS SINCE LANDED, and this sentence said otherwise for eleven batches: it read `THE BATCH IS NOT ON master` in the published coverage document while `pmovmskb` sat in the roster it tabulates.  A STATUS written in the past tense of a batch is a claim that keeps being asserted every time the document is generated, and nothing regenerates its truth — the absolute ceilings it appeals to were retired as a merge gate by the helm on 2026-09-04 and are readings now (see D122, D157); 19 — THE BITWISE COMPLEMENT, A GROUP THAT WAS NEVER BLOCKED.  `pandn`/`andnps`/`andnpd` and the `ps`/`pd` spellings of AND/OR/XOR: nine roster rows, 21 vectors, ONE new function, NO new constructor and NO new state, 3,556 instructions.  ⭐⭐⭐ THE GROUP WAS DERIVED AS THE COMPLEMENT OF A CORRECT PARTITION.  The P2 roster's ranked table prints its top FORTY rows, where every unclaimed row the oracle executes is either VEX or scalar FP, so the residue reads as blocked on one of two large additions.  It was not: of the 64 unclaimed SSE-legacy pairs that EXECUTE (47,965 instructions), 40 are the soft-float commission's, leaving 24 pairs and 11,040 instructions that need NO rounding rule at all ⇒ A CATEGORY NAMED FOR WHAT IT CONTAINS SAYS NOTHING ABOUT ITS COMPLEMENT, and these members read as FP in a ranked table only because their mnemonics end in `ps`/`pd`.  Being FP-TYPED is not being FP-VALUED: `xorps` reads no exponent and rounds nothing.  The split is DERIVED and GATED by `scripts/p2_residue.py`, whose third gate re-derives the commission's own published sub-group totals from the live census and refuses if they move.  ⛔⛔ `ANDN` IS ASYMMETRIC AND THAT IS THE WHOLE BATCH: `DEST <- (NOT DEST) AND SRC`, the DESTINATION complemented and not the source, confirmed on K before a line was written — `pandn_xmm_xmm.k` is `andMInt(negMInt(DEST), SRC)`, and `negMInt` is one's complement rather than arithmetic negation, read off `sbbb_rh_imm8.k` where `a + negMInt(b)` is the CF=1 arm of `a - b - CF`.  ⚠️ SIX OF THE NINE ARE NEW ENCODINGS OF AN OPERATION ALREADY HERE, separate KINDS because the BYTES differ (`pand` `66 0f db`, `andps` `0f 54`, `andpd` `66 0f 54`) — the `movdqa`/`movaps` rule and not the `pmovmskb` one, where identical bytes forbade a field.  Their semantics is shared by NOT branching, so nine kinds add three arms; and because NO differential vector tests a spelling against its sibling, the identity is a THEOREM, driven red by routing `.andps` to OR.  ⛔ AND THE BATCH'S OWN PROSE WAS WRONG ONCE, IN THE DIRECTION THAT EXPLAINS A MEASUREMENT NOT YET TAKEN: three comments said the swap arm is invisible on the DIAGONAL pre-states because `diag` sets xmm0 = xmm1.  `diag` equalises the two GENERAL-PURPOSE operand values; `xmmPattern` fills the XMM file per REGISTER INDEX, so xmm0 = xmm1 in ZERO of the twenty diagonal states and the swapped model disagrees in all twenty (see D157); 20 — THE `pd` SPELLINGS, AND A BATCH WHOSE OWN VECTORS ARE NOT ITS WITNESS.  `movapd` (`66 0f 28`/`66 0f 29`) and `movupd` (`66 0f 10`/`66 0f 11`), the packed-double spellings of the two 128-bit moves: two roster rows, 8 vectors, NO new constructor, NO new function and NO new state — two new `VMovKind` members, so `Op.vmov`/`vload`/`vstore` carried all three operand shapes already.  2,533 instructions of assembly-class demand (`movapd` 2,420 · `movupd` 113), a figure since RE-DERIVED from a corpus downloaded after the batch was written and reproducing EXACTLY.  ⛔⛔ THE DIFFERENTIAL IS GREEN AND IT IS ALMOST NO EVIDENCE ABOUT THIS BATCH: 86,680 cases, +704 of them new, every new case matched and the explained and divergence counts byte-identical to the run before — and a model that decoded `66 0f 28` as `movaps` would score IDENTICALLY on all 86,680, because the `66` selects a MNEMONIC and changes nothing the architecture can observe.  The witness is `check_encodings.py`, which assembles each vector's AT&T text and compares BYTES, and the `66` is exactly the byte it compares: CLEAN over 985 forms.  Same instrument and same reason as the `movdqa`/`movaps` spellings and the PREFETCHh hints.  ⭐⭐ AND THE BATCH'S REAL FINDING IS A GATE THAT SAID IT WAS EXHAUSTIVE AND WAS FOUR LITERALS: `Tests.vmov_alignment_is_by_kind` asserted the aligned/unaligned split over `dqa`/`aps`/`dqu`/`ups`, and its docstring said the claim was written about the derived flag rather than as four separate cases, SO A FIFTH MNEMONIC COULD NOT BE ADDED WITHOUT ANSWERING THE QUESTION.  A fifth and a sixth were added and the theorem stayed TRUE, GREEN and SILENT about both ⇒ PROSE ASSERTING THAT A CHECK IS EXHAUSTIVE READS AS THE EXHAUSTIVENESS CHECK, and a reader auditing whether the rule was gated would have read the sentence and stopped.  Repaired by quantifying over the TYPE — `VMovKind.all` with `vmov_kinds_are_all_listed`, proved by `cases`, which is exhaustive by construction — so a seventh kind now fails to COMPILE rather than passing silently; driven RED first by wiring a seventh kind through `aligned`/`mnemonic`/`all` so that only the gate under test could speak.; 21 — THE HALF-MOVE FAMILY, AND THE FIRST TIME THE ModRM `mod` FIELD SELECTS THE MNEMONIC.  `movhlps` (1,341) · `movhpd` (556) · `movddup` (506) · `movlhps` (340) · `movlpd` (274) · `movlps` (101) — six roster rows, 15 vectors, THREE new constructors and TWO NEW FIELDS on two existing ones, no new state, 3,118 instructions.  ⭐⭐ EVERY EARLIER SHARED OPCODE SHARED IT ACROSS OPERAND SHAPES OF ONE INSTRUCTION; THESE DO NOT: `0f 12` is FOUR mnemonics (`movlps` at memory, `movhlps` at a register, and both stores) and `0f 16` is two, so the `mod` field picks the instruction rather than the shape.  ⭐ AND THAT RETROACTIVELY JUSTIFIES A CHOICE ALREADY IN THE TREE: `movlps`/`movhps` have NO register-to-register encoding at all, so `vloadq`/`vstoreq` having no `x,x` shape is the ENCODING and not a convenience.  ⛔ THE FIELD CHANGE WAS PRICED BEFORE THE SEMANTICS WAS WRITTEN, as its own isolable commit, because the queue cited a hazard about two fields blowing three record proofs — and the citation was about a RECORD, where a whole-record `rfl` costs O(fields), while `vloadh` is a CONSTRUCTOR OF AN INDUCTIVE, where a match is compiled.  Measured: `X86.Syntax` −5.0, `X86.Semantics` −0.4, and `X86.Theorems` — the module holding the frame lemmas, the one place the hazard would have shown — −30.0.  The duplicated-rule fallback was not needed ⇒ A CITED HAZARD IS A CLAIM ABOUT A MECHANISM, AND A MECHANISM HAS A SUBJECT (see D160).  ⭐⭐ K DECIDED ALL EIGHT RULES BEFORE A LINE WAS WRITTEN, and its 256-bit parent shows the `ps` and `pd` members BIT-IDENTICAL IN ALL FOUR POSITIONS — which is the entire justification for `VQuadKind` being a kind, and simultaneously the reason no vector can witness it: a model decoding `66 0f 12` as `movlps` would score identically on all 88,000 cases.  So the spelling is held apart by `check_encodings.py` and held together by a THEOREM, `quad_spelling_is_inert`, over both types — batch 19's `andps`-routed-to-OR shape.  K also re-confirmed the INHERITED batch-16 `movhps` rule against a source that batch did not use.  ⭐⭐⭐ THE EVIDENCE IS SIX WRONG-MODEL ARMS, ALL CAUGHT (228 · 208 · 208 · 336 · 146 · 84), AND EVERY SILENT CASE IS DERIVED RATHER THAN SHRUGGED AT: `xmmPattern` gives register `r` the halves `a + index` and `c ^^^ (index * 0x1111111111111111)`, so the zeroing arm is blind exactly where `a = 0` (12 pre-states) and the two half-selection arms exactly where `a = c` (28 diagonal states, on the two vectors reading the window `mkPre` fills with `c`) ⇒ A COUNT WITH NO ACCOUNT OF ITS MISSES IS HALF A READING, and a predicate survives a later change to the pre-states where a bare total does not.  ⚠ TWO FINDINGS ABOUT THE INSTRUMENT RATHER THAN ABOUT x86: an arm's score is a LOWER BOUND on its reach, because `driveWrong` counts only its single declared `expectField` and one `movddup` vector writes %xmm5 (146 scored, 230 reached) — so `expectField` is a bet that every vector an arm reaches writes the same register, invisible while it holds; and D117's rule that a batch's arms share a substring has an unstated COST, since `driveWrong` recomputes the good model once per process, so naming these six after their own mnemonics made the batch need three filter invocations and pay that baseline three times; 22 — THE TWO-SOURCE SHUFFLES, FOUR INERT SPELLINGS, AND A FORM THE ORACLE NEVER RAN.  `shufps` (1,545) \u00b7 `shufpd` (70) \u00b7 `unpcklps` (64) \u00b7 `unpcklpd` (45) \u00b7 `unpckhps` (40) \u00b7 `unpckhpd` (16) \u2014 six roster rows, 12 vectors, one new kind, two new constructors, one new combinator, no new state, 1,780 instructions.  \u2b50\u2b50 FOUR OF THE SIX ARE BIT-IDENTICAL TO `VBinKind` MEMBERS ALREADY PRESENT and the identity is a THEOREM, because each spelling is tested only against the oracle and never against its sibling: a model decoding `0f 14` as `punpckldq` would score identically on all 89,056 cases.  \u26d4\u26d4 A TEXT DIFF OF K WOULD HAVE SPLIT THEM TWO AND TWO: whitespace-normalised, the `pd` pairs are byte-identical and the `ps` pairs differ at char 122 of 345, the difference being pure RE-ASSOCIATION of `concatenateMInt`, which is associative on bit strings.  Under the leaf-sequence normal form all four agree, with three controls differing \u21d2 A GENERATED FILE'S TEXT IS NOT ITS MEANING WHEN THE OPERATOR IS ASSOCIATIVE, and because the split fell along `ps`/`pd` a byte comparison offered a self-consistent WRONG design with its own explanation attached.  \u2b50 `shufps`/`shufpd` are 88% of the demand and the only new semantics; they needed a new CONSTRUCTOR and not a new `VShufKind` member, because every member of that kind selects from ONE source while these read BOTH operands \u2014 lanes 0-1 from the destination, 2-3 from the source.  K decided both and LLVM's disassembler confirmed the immediate's bit order independently.  \u26d4\u26d4\u26d4 AND THE BATCH'S SEVENTH MNEMONIC IS NOT HERE: `movmskps` (53) STALLS ON THE ORACLE \u2014 88/88 with RIP unadvanced and the refusal flag CLEAR, the only form in the table in that state \u2014 so the differential filed 464 field mismatches as this model being wrong about a rule x86isa never evaluated.  `pmovmskb` (same constructor, same shape) and `unpcklps` (also a NO-PREFIX SSE form) both executed 88/88 in the SAME run, so the stall is a fact about the MNEMONIC.  \u26d4 The gate built to prevent exactly this \u2014 `oracle_availability.py`, whose whole purpose is that the unavailable list be MEASURED rather than declared \u2014 reported `executes 88/88`, because its classifier was `if refused=1 then refused else EXECUTED` and `executed` was therefore a RESIDUAL \u21d2 A TWO-VALUED CLASSIFIER OVER A THREE-VALUED WORLD SCORES THE UNSEEN STATE AS WHICHEVER VALUE IS THE RESIDUAL, and here the residual was SUCCESS.  Repaired to three values (refuses \u00b7 executes \u00b7 stalls) with the ten BMI forms still reading `refuses` as the control; the model KEEPS `movmskps` and its five kernel-checked anchors but no longer CLAIMS it, because a roster row here means differentially tested (see D168, D169, D170); 23 — THE FP COMPARES, AND THE FIRST FLOATING-POINT SEMANTICS IN THIS MODEL — the seat's batch 32, built 2026-09-05 and held off `master` until 2026-09-15 by the drift ledger (see D251).  `comiss`/`comisd`/`ucomiss`/`ucomisd`: four roster rows, 8 vectors, one constructor, one new module, NO new state field, 2,256 instructions of assembly-class demand — sub-group A of the soft-float commission (D139), the part that needs no rounding.  ⛔ IT IS NOT `Float`: Lean's `Float` is a structure over `opaque floatSpec`, so the kernel has nothing to unfold, and propositional equality on it has no `Decidable` instance — so `native_decide` cannot close a `Float` equation either, and there is no route through it at ANY axiom price.  `X86/SoftFloat.lean` is Lean-core `BitVec` only, ONE `fcmp` serving both formats because `comiss` and `comisd` are the same ordering at different exponent and mantissa widths.  ⭐⭐ THE RULE WAS DIFFERENTIALLY VALIDATED AGAINST IEEE-754 BEFORE ANY INSTRUCTION USED IT: 818 kernel-decided cases, expectations computed from IEEE semantics rather than from the model, outcomes lt 304 · gt 294 · unord 188 · eq 32, `#print axioms` = [propext], and one expectation planted wrong so the green is not vacuous.  ⛔ THAT RUN WAS NEVER KEPT: no tracked file held it until 2026-09-15, when `fcmp_ieee_binary64`/`fcmp_ieee_binary32` in `Tests/Anchors.lean` replaced the citation, over the pairs the comis vectors cannot reach, executed on x86isa first (D254).  ⛔ THIS RECORD CLAIMED THAT `comis` AND `ucomis` WERE ONE FUNCTION HERE, and that was true only of a record with no MXCSR in it: they differ only in which NaN raises the invalid-operation flag, and since sub-group B0 the record carries that flag, so here they differ (record 27).  The EFLAGS half stands, checked not against a green run but against the ORACLE'S SOURCE, where `cmp-spec.lisp`'s NaN branch returns result 7 for both `*OP-COMI*` and `*OP-UCOMI*`, the identical EFLAGS — and where the listing dispatches COMIS as UCOMIS, which is why the IE half is pinned in the kernel (D266).  ⛔ WHAT THE VECTORS CANNOT REACH WAS COMPUTED BEFORE THE RUN: `xmmPattern` makes xmm0 and xmm1 differ by a fixed XOR, so `eq` is unreachable between them (lt 45 · gt 9 · unord 6 · eq 0) and `comisd_x0_x0` compares a register with ITSELF to reach that arm; `+0 = -0` needs two operands differing only in the sign bit and NO pre-state can produce one, so that branch is carried by the kernel differential and not by this table, which is said rather than left quiet (see D140).; 24 — MIN AND MAX, WITH THE VECTORS SHAPED BY WHAT THE PRE-STATES CAN REACH — the seat's batch 38 (D253).  `minss`/`minsd`/`maxss`/`maxsd`/`minps`/`maxps`: six roster rows, 15 vectors, two constructors and two packed kinds, NO new state field, 926 instructions of assembly-class demand — the min/max half of sub-group A.  The rule is ONE comparison on `fcmp` (`fmin` is `a` only when `a < b` strictly), and it is NOT COMMUTATIVE: a NaN in either operand, or two zeros of either sign, return the SOURCE.  ⛔ A REGISTER PAIR BELOW xmm8 NEVER PRESENTS OPPOSITE SIGNS — `xmmPattern`'s XOR is `(i^^^j)` in every nibble, and the sign differs only when `i^^^j ≥ 8` — so the second register pair is `x9,x1`, the first vectors here to name xmm8–xmm15; and a memory source at `0x10(%rbx)` holds `a ^^^ c`, which reaches −0/+0, NaN/NaN and opposite signs.  ⛔ NO SOURCE THESE VECTORS READ REACHES ±∞, a signalling NaN, or (+0, −0) (an unaligned offset does reach a signalling NaN — D258): those 80 pairs were EXECUTED on x86isa (160 cases, 0 disagreements with the SDM computed on IEEE values) and are pinned by two kernel `decide`s in `Tests/Anchors.lean`, planted wrong once.; 25 — THE EXACT WIDENINGS, AND AN ORACLE THAT CANNOT CONVERT ZERO — the seat's batch 39 (D258).  `cvtss2sd` and `cvtsi2sdl` (the census key for a 32-bit source at both shapes, D257): two roster rows, 10 vectors, three constructors, NO new state field, 4,385 instructions of assembly-class demand — the rest of sub-group A.  Both rules are EXACT, so neither reads MXCSR.RC, and ONE encoder (`SoftFloat.toBinary64`) places a non-zero integer significand at a known scale: a binary32 denormal is normalised by the same code as a normal, and an int32 goes through it too.  A signalling NaN is QUIETED and its payload shifted up.  ⛔⛔ x86isa's `cvtss2sd` AT A ±0 SOURCE IS AN ACL2 GUARD VIOLATION, AND INSIDE THE DIFFERENTIAL'S RUN LOOP IT ABORTS EVERY CASE AFTER IT — so every `cvtss2sd` source was chosen NON-ZERO IN ALL 88 PRE-STATES, and ±0 is carried by a kernel differential that was executed under Rosetta 2 as well as on x86isa's other rows.  ⭐ A SCALAR OPERAND HAS NO ALIGNMENT RULE, so the vectors read unaligned offsets: `-0x3(%rbx)` holds a signalling NaN in 28 of 88 states and `0xe(%rbx)` a denormal in 36 — classes the batch's own first reachability probe, reading two aligned offsets, had reported unreachable.  Nothing reaches ±∞; those rows are pinned by two kernel `decide`s in `Tests/Anchors.lean`, planted wrong once.; 26 — THE TRUNCATIONS, AND A RULE THE PRE-STATES CANNOT REACH — the seat's batch 40 (D261).  `cvttsd2si` and `cvttss2si`: two roster rows, each one census key at BOTH destination widths, 13 vectors, two constructors with a `wide` flag rather than a `Size` (the SDM lists exactly two widths), NO new state field, 930 instructions of assembly-class demand — the whole of sub-group A′, whose rounding the opcode fixes, so neither reads MXCSR.RC.  ONE function (`SoftFloat.truncToInt`) places the significand as an integer and shifts once; NaN, ±∞ and any result outside the destination's range give the integer indefinite, and INT_MIN itself is IN range.  ⛔⛔ THE RULE IS BARELY REACHABLE FROM THE PRE-STATES: over all 88, no source anywhere yields INT_MIN or INT_MAX, and a non-zero in-range binary64 result occurs in 3 states of one register — the random lanes are fractions or out of range.  So the binary64 truncation and both boundaries are pinned by two kernel `decide`s in `Tests/Anchors.lean` (44 values at two widths, executed on x86isa first, planted wrong once), and the vectors carry the indefinite, the zero, the REX.W width and the binary32 in-range rule.  ⭐ x86isa truncates at EVERY source, zeros included, unlike its `cvtss2sd` (D258).  ⭐ The census had filed the 32 memory-source forms under `GPR/other`, because their operands name no XMM register; D259 moved them before this batch was priced, so the price is 930 and not 898.; 27 — MXCSR IN THE RECORD, AND FOUR ORACLE DEFECTS FOUND BY VARYING IT — sub-group B0 (D266, D267).  NO NEW INSTRUCTION: one state field (`Cpu.mxcsr`), the sticky exception flags of all 14 landed FP mnemonics, and a record that prints each flag as its own key on both sides of the oracle boundary, so a declared divergence names ONE BIT.  The pre-states now vary the rounding mode and preset the sticky bits by index, and every earlier run had held both at their power-up values — so the same 1,058 vectors re-tested every landed FP form, and x86isa failed in two places no earlier pre-state could reach: `cvtss2sd` reads an accumulated OE as its own overflow, and `cvtsi2sd` of integer 0 gives −0 at round-down.  With COMIS dispatched as UCOMIS and a QNaN indefinite of the wrong sign (D265), that is four x86isa defects, and an AMD processor agreed with the SDM on every row where x86isa did not (174 of 174, `hwprobe/`).  ⛔ The comis IE and the zero sign are DECLARED DIVERGENCES AT EXACTLY THEIR SHAPE — an entry names the (x86lean, oracle) pair it excuses — so a model that forgot IE on a signalling NaN would still read `spec`.  ⛔ OE is never preset, because x86isa would turn every `cvtss2sd` into an overflow; every exception stays masked and DAZ/FZ stay clear, and TRUSTBASE says so.  The run moved exactly 50 cases from matched to declared divergence and nothing else.  What x86isa gets wrong or no vector reaches — COMIS at a QNaN, every signalling NaN at a comparison or min/max, a preset OE at `cvtss2sd`, integer 0 at round-down, INT_MIN exactly — is 40 kernel pins generated from the processor's rows, planted wrong once each.  ⛔ All 89 of those rows were pinned first and the kernel-cost gate refused them; 49 are rows the differential already carries (D267 §2).; 28 — THE SCALAR MULTIPLY, THE FIRST FORM HERE THAT ROUNDS UNDER MXCSR.RC — sub-group B1 (D268).  `mulss`/`mulsd`: two roster rows, 11 vectors, two constructors, NO new state field, 11,180 instructions of assembly-class demand.  One `Nat` multiply of the significands, rounded under MXCSR's two-bit RC field (no inductive) with no power above 256 on any path; PE, UE (tininess AFTER rounding), OE, IE and DE come out of the same pass as the value, and ∞ × 0 gives the indefinite with its sign bit SET.  ⭐ THE VECTORS WERE CHOSEN FROM WHAT THE PRE-STATES REACH, over every register pair and every window offset, before any was written: the random lanes overflow, underflow and round in most states, and RC is the state's index mod 4, so `mulsd %xmm1,%xmm0` alone is inexact in 68 of 88 states and moved by a non-nearest mode in 22.  ⛔ NO VECTOR REACHES ±∞, AND NO STATE SEPARATES TININESS BEFORE ROUNDING FROM AFTER: those, x86isa's POSITIVE indefinite, and every other class no vector reaches are 44 kernel pins generated from the processor's rows, planted wrong once each.  Nine wrong models, each scored before the run from the rules alone, were caught at exactly their predicted counts; the run added 968 cases and all 968 matched.  ⚠️ The table had reached the code generator's recursion limit, which any two new distinct vectors would have met; the limit is raised on that one declaration, with the measurement beside it.; 29 — ADD, SUBTRACT AND DIVIDE, THROUGH THE MULTIPLY's CONSTRUCTOR — sub-group B2 (D271).  `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`: six roster rows, 29 vectors, NO new constructor (the fold of D270 already made them expressible) and NO new state field.  An exact zero sum is +0 and −0 under round-down; x/0 is ±∞ with ZE, and a denormal dividend over zero raises ZE and NOT DE, which two processors read before the batch (D269); 0/0, ∞/∞ and ∞ − ∞ give the indefinite with its sign bit SET.  ⭐ THE VECTORS WERE CHOSEN BY B1's RULE, UNCHANGED, and reach 0/0, x/0, a denormal over zero and cancellation to −0 at round-down.  ⛔ NO VECTOR REACHES ±∞: that, x86isa's POSITIVE indefinite, and every other class no vector reaches are 39 kernel pins of the processor's 110 rows, planted wrong and failing exactly their own theorems.  Thirteen wrong models, each scored before the run from the rules alone, were caught at exactly their predicted counts, and B1's nine read identically through the refactor that made them possible; the run added 2,552 cases, 2,541 matched, and the 11 at 0/0 are x86isa's unsigned indefinite, DECLARED with the one (x86lean, oracle) pair each format can show.; 30 — CVTSD2SS, THE FIRST CONVERSION THAT ROUNDS — sub-group B3 (D273).  One roster row, 3 vectors, and TWO constructors rather than a fifth `VArithOp` member, because it reads 64 bits, writes 32 and takes one operand.  A NaN keeps its sign and the top of its payload, quieted; a binary64 denormal raises DE; tininess is detected after rounding.  Three processors read all 77 of its rows before the batch (D272).  ⛔ x86isa aborts at a ±0 source, so every vector's source is zero-free in all 88 pre-states, and it reads a preset OE as overflow: those rows, ±∞ and every other class no vector reaches are 32 kernel pins, planted wrong and failing exactly their own rows.  Twelve wrong models, scored before the Lean existed, were caught at exactly their predicted counts; the run added 264 cases and all 264 matched.; 31 — THE THREE REMAINING cvtsi2 PAIRINGS, AND THE WRONG MODELS CATCHING UP WITH THEIR OWN CONSTRUCTOR — sub-group B4 (D276).  `cvtsi2sdq` (int64 -> binary64), `cvtsi2ssl` (int32 -> binary32) and `cvtsi2ssq` (int64 -> binary32): three roster rows, 6 vectors, NO new constructor and NO new state field — D275's fold had already built the shape and deliberately claimed no coverage for these three, because no vector spelled them.  All three ROUND under MXCSR.RC and raise PE, where `cvtsi2sdl` alone is exact.  ⭐ EVERY ENCODING WAS MEASURED RATHER THAN DERIVED — clang then objdump, with the three landed bytes as controls sought in the vector table itself and one needle confirmed absent first — and all four pairings are independently EXECUTED ON REAL SILICON by `hwprobe/sse_ops.S` (488/488, two vendors, D274), which is the corroboration, because an assembler and a disassembler built from the same tables are one mechanism in two directions.  ⛔⛔ THE FIRST RUN WAS NOT CLEAN: 12 unexplained `spec` disagreements, every one of them the SIGN OF ZERO (this model +0, x86isa -0 at round-down), which record 27 already declares for `cvtsi2sdl` — the batch plan PREDICTED them exactly, said they would land explained, and the edit that would have made that true was never made ⇒ A DECISION RECORDED IN A PLAN IS NOT A DECISION LANDED IN A TREE, AND THE PLAN READS THE SAME EITHER WAY.  The declaration is extended at its exact existing shape, in TWO blocks and not one, because `pairMatches` requires the two values to END in the declared pair: a binary64 lane diverges in its 64-bit pair and a binary32 lane in its 32-bit one, so the older pair could never have matched three of the four vectors and a single block would have moved `spec` from 12 to 10 and read as mostly fixed.  Only the four vectors that actually reach zero at round-down are declared; the two wide memory forms are left out because a declaration that cannot fire is an untested claim.  ⛔ AND THE WRONG-MODEL FAMILY WAS ONE BATCH BEHIND ITS CONSTRUCTOR: the fold gave `vcvtsi2` its `dbl`/`wide` flags and `wrongCvtWith` kept reading a hard-coded 32-bit source and writing a hard-coded binary64 geometry, the second of which is wrong at BOTH `cvtsi2ss` pairings and therefore wrong even for the four arms whose defect is in the float path.  Repaired by copying the sibling family's shape, `wrongCvttWith` having bound those flags since batch 40; three arms are scoped to `wide=false` where their defect is not expressible, and `wrongCvtIgnoresRexW` is added as `wrongCvtWholeRegister`'s mirror, because that scoping would otherwise have left the two wide pairings with NO integer-path detector while reading as fully covered.  ⛔ THE SELFTEST CANNOT SEE ANY OF THAT: `driveWrong` passes an arm whose hit list is non-empty and the COUNT is printed but not gated, so it asks whether an arm is caught SOMEWHERE and never whether it is caught WHERE IT CLAIMS — declared here rather than fixed, since making the count load-bearing changes every arm's contract.  The run added 528 cases, 516 matched, and the 12 are the declared zero-sign divergence.; 32 — S1: THE FIVE FORMS THE CRC-32 ROUTINE EXECUTES AND NO VECTOR COVERED (desk PE, D278).  `mov .d` reg<-imm, `not .d` at a REGISTER, a base-less scaled-index LOAD and a POSITIVE rip-relative `lea`, plus the matching base-less scaled-index STORE — five vectors, NO new roster row and NO new coverage row, because every mnemonic was already carried, which is the batch’s whole point: this table binds at the MNEMONIC, so a full row set is not per-form evidence.  Each of the four absences was re-measured over the whole population with a firing control before a line was written, and the first parser used for that census saw 625 of 1,107 entries and nothing was read off it.  ⛔ THE INDEX IS RBX AND NOT THE ROUTINE’S RCX, AND IT IS FORCED: RCX carries a swept adversarial 64-bit value, so `rcx*4 + disp` lands outside both watched windows, where our `Mem` reads 0 and the driver renders an unmapped read as 00 — both models would agree on ZEROES and the vector would pass BY CONSTRUCTION, which is batch 12’s `leaveq` trap a third time.  RBX is fixed and the displacement compensates onto the swept data word, so the address is constant and the value loaded sweeps.  ⭐ The vectors also exposed a gap in `claimed_forms.py`: no addressing MODE could express a base-less scaled index, so two of them resolved to NO ROSTER ROW and the gate reported a finding about forms the roster genuinely covers; the mode is added with its index SPANNED rather than hard-coded, because the neighbouring mode freezes `%rcx` and the only pre-existing indexed vector happens to use `%rcx`, so that freeze had never been paid for.  Driven in isolation: 3 unresolved, then 1, then 0.  ⚠️ And `lea_rip_q` names `%rax` rather than the routine’s `%r8`, because REX.R is a prefix bit no register bank perturbs and is frozen in every skeleton — of 1,112 vectors exactly two name an extended register and the other is SIMD and exempt, so NO SCALAR VECTOR HAS EVER EXERCISED REX.R, declared here rather than covered.  The run added 440 cases: 396 matched and 44 explained, attributed per vector, the 44 being `xor`’s undefined AF in the half of its states where the two models happened to differ; 33 — THE PACKED ARITHMETIC, sub-group B5 (D281, D282, D283).  Eight roster rows (`mulps` `mulpd` `addps` `addpd` `subps` `subpd` `divps` `divpd`), 19 vectors, two new constructors `vparith`/`vparithm` over `VArithOp`, and 1,225 instructions.  Every lane is rounded by the scalar form's own `SoftFloat` call, factored out as `varithCall` so the two cannot disagree, and the flags are ORed across lanes (LANE-OR) with DE-SUPPRESS and ZE-BEFORE-DE held per lane (LANE-DE), both read on two x86-64 processors before any Lean existed, 84 packed rows at all 128 bits.  The vectors come from a reach census over the 88 pre-states, and every source is chosen to reach no indefinite, because x86isa's has no sign bit and a declared divergence can excuse only a low lane; that leaves `divps`'s IE, UE and ZE, and the packed indefinite itself, reached by no vector, declared rather than covered.  The run added 1,672 cases, all matched, 88 per vector on both sides and none refused; 34 — THE ROUNDING CONVERSIONS TO AN INTEGER, sub-group B6a (D287, D288, D289).  Two roster rows (`cvtsd2si` `cvtss2si`), 12 vectors, two new constructors `vcvt2si`/`vcvt2sim` beside the truncations, and 258 instructions.  `SoftFloat.cvtToInt` places the significand as `truncToInt` does and rounds the part shifted off by `roundsUp`, `roundPack`'s own decision; the range test comes after rounding, and IE alone, PE iff inexact, no DE, all read on an AMD and an Intel processor before any Lean (354 rows, 934/934).  ⛔ No pre-state puts a fraction of one half or more under RC = nearest for binary64, so no vector tells rounding to nearest from truncation; that direction is declared and left to the kernel pins, not claimed as covered.  The run added 1,056 cases, all matched, 88 per vector on both sides and none refused; 35 — THE SQUARE ROOTS, sub-group B6b (D287, D291, D292).  Two roster rows (`sqrtsd` `sqrtss`), 6 vectors, two new constructors `vsqrt`/`vsqrtm`, and 223 instructions.  `SoftFloat.fsqrt` hands a root with a sticky bit to `roundPack`, the rounding every B-form shares, and takes the root with a digit-by-digit square root that is STRUCTURAL so the kernel reduces it.  Every source that reaches DE or IE also reaches a negative one, where x86isa's indefinite has no sign bit, so the four register vectors carry a declared `pair` in the low lane, as `divsd_m10` does, and the two memory vectors meet no negative source at all.  The run added 528 cases, 480 matched and 48 declared divergences, 88 per vector on both sides and none refused; 36 — THE PACKED NARROWING, sub-group B7 (D294, D295).  One roster row (`cvtpd2ps`), 3 vectors, and constructors `vcvtpd2ps`/`vcvtpd2psm` folding CVTSD2SS's own call over the two binary64 lanes into the low half, bits 127:64 zeroed.  Every source avoids a zero lane, where x86isa aborts the run.  `sqrtps` has a shape and NO row: every source meets a negative lane above lane 0, where x86isa's sign-less indefinite cannot be declared, so sub-group B ends with 2 instructions named rather than claimed.; 37 — THE SIX WIDTH SIBLINGS THE PRIMITIVE CENSUS NAMED (D327).  `scripts/primitive_census.py` measured 57 public scalar primitives against the vectors' FORMS and found almost every scalar gap was a form already tested at another width; `cmovb`/`cmovae` at `.q`, `add`/`sub` reg-reg, `neg` and the by-one `shr` at `.d` take it from 23 to 40 ALL COVERED.  6 vectors, NO new row and NO constructor change — each resolves to its tested sibling's roster row — 88 per vector on both sides, `shr_r_one_d` 44 matched + 44 explained (AF), and a plant giving `add_d` the 64-bit rule reds 88 of 88.; 38 — THE FOUR REMAINING WIDTH SIBLINGS THE PRIMITIVE CENSUS NAMED (D329).  `movb imm,r8`, the by-one `roll`, `imull imm,m,r32` and `cmovnsq` — the last four forms the census marked as tested at another width — take it from 40 to 41 ALL COVERED (`xxh32`) and leave no width-sibling gap in its table.  4 vectors, NO new row and NO constructor change — each resolves to its tested sibling's roster row — 88 per vector on both sides; `imul3_ml` 0 matched cases with 176 explained disagreements (ZF and PF, undefined after `imul`, in every case, exactly as its `.q` sibling), and a plant giving `mov_ri_b` the zero-extending rule reds 59 of 88.  The run added 264 cases, all matched, 88 per vector on both sides and none refused; 39 — ADCX AND ADOX, AND MULX REFEREED BY A PROCESSOR (D330).  ACL2 x86isa was expected to refuse all three and was MEASURED: it executes `adcx` and `adox` (88 of 88) and refuses `mulx`.  So `adcx`/`adox` are two new rows over one constructor (`.adx`, keyed by which flag carries the chain), 8 vectors, 704 cases all matched; a plant carrying ADOX through CF reds 54 of 88.  `mulx` is modelled (`.mulx`) and is NOT a row: no vector can test it, so it is the one entry of the processor-refereed table below, checked by `hwprobe/` on an AMD EPYC 7763 and an Intel i7-8700B (384 of 384 rows each, identical) and pinned in the kernel row by row.  The census moves to 42 ALL COVERED (`vale-fadd`, after batch 38's `xxh32`); 40 — THE BIT STRING, D23 REVERSED (D331).  The four `m,r` rows of BT/BTS/BTR/BTC — a memory bit base with a REGISTER offset — are modelled: the offset is signed at the operand size and the bit is bit `offset AND 7` of the ONE byte at `EA + (offset SAR 3)`, read and (for BTS/BTR/BTC) written back, with a non-canonical byte address refused.  No new constructor: `step`'s `.bit` case dispatches on its operand pair.  28 vectors (RCX offsets at `(%rbx)`, RDX = ~RAX offsets at `0x10(%rbx)` that reach −1 … −256, three fixed far offsets of ±4096 and +1024 bytes, one LOCK form) take the residue from 25 to 21 and DECLINED to 0.  ⛔ The run found two things.  ACL2 x86isa selects bit `|offset| mod 8` for a negative offset, the wrong bit unless |offset| ≡ 0 or 4 (mod 8); a Rosetta 2 translation and the SDM agree with this model, and the 324 disagreements are declared per PRE-STATE (`KnownDivergence.states`, new), so the declaration excuses nothing at any other state.  And the oracle's memory PERSISTS between cases outside the watched windows: the first run read 284 out-of-window CFs as 1 that earlier cases had set, so the emitter now writes the bit-string byte into each case's pre-state.  Every per-vector prediction held on the second run, and the modulo plant D23 feared reds all 28 vectors; 41 — `endbr64`, THE CENSUS'S LARGEST UNCOVERED ROW (D347).  A NOP on every field this model carries (SDM Vol. 2A p. 3-288: a NOP when CET indirect branch tracking is not enabled), its own constructor so it prints and encodes as itself, one vector; the census covers 29,689 more instructions, each corpus by exactly its `endbr64` count, and a mutant writing RAX reds all 88 of its cases; 42 — THE SEGMENT-BASE REMAINDER (D355).  Twenty-three vectors and no model change: `sub` `cmp` `xchg` `test` through `%fs:`/`%gs:` (glibc's stack-canary check and errno test) and the kernel's per-CPU `inc` `dec` `xadd` `and` `or` `cmpxchg` `bt` `btr` `push` through `%gs:`, most of them segment base plus RIP-relative; the census's modelled memory-form figure rises by 20,542 user-space and 15,232 kernel, `btr_gs_q` meets D331's x86isa bit rule at `btr_mr_q`'s six states and is declared with them, and two plants (a swapped segment, a dropped RIP base) red only their own rows; 43 — `movd`/`movq` BETWEEN XMM AND MEMORY (D356).  Two constructors whose meaning is `vmovsld`'s and `vmovsst`'s, eight vectors; x86isa merges at `66 0f 6e` (D93, now through memory), so the two `movd` loads are declared in exactly the 83 and 88 states derived from the pre-states, and three mutants (a merging load, a 16-byte store, `movq` at 4 bytes) red the rows they name; the census's modelled memory-form figure rises by 41,343 user-space, and the `%xmm0` store rows are shown blind to their own store, which `%xmm9` carries; 44 — `comis*`/`ucomis*` WITH A MEMORY SOURCE (D357).  One constructor, eight vectors at `%xmm1`/`%xmm9` (never `%xmm0`), and x86isa's COMIS-as-UCOMIS IE gap declared in exactly the 42 states derived before the run; with it every corpus column's differential-class memory-form demand is modelled in full; 45 — THE `%xmm0` STORE BLIND SPOT (D358).  xmm0's low lane is the value at 0x2000 in every pre-state, so `movss`/`movsd`/`movlpd` stores from it could not see a dropped write; three `%xmm9` twins, and a dropped-store plant that reds them (and `movlps_store_x5`) at 88 of 88 while the four `%xmm0` rows read 0; 46 — THE MMX FILE AND ITS MOVES (D400–D403).  `Cpu` gains one nested `mmx` field (mm0–mm7, the x87 tag word, TOP), the record gains `mm0=`…`mm7=`, `fptag=` and `fptop=`, and six constructors model `movd`/`movq` between an MMX register and a GPR, memory, or another MMX register, every write through `setMm`.  The four store vectors disagree with x86isa in exactly the 564 places sealed beforehand: its two MMX store moves skip `mmx-instruction-updates`, and silicon on AMD and Intel reads the documented rule, so the 564 are declared; 47 — NINETEEN PACKED MMX OPERATIONS (D404 d1).  The price brief's `a width parameter` was checked per member against `vbinApply`: the lane-wise kinds and the low unpacks are the XMM function on zero-extended operands, low 64 bits kept, while `punpckh*` and `pack*` are not and are refused; 38 vectors agree with x86isa in every key, as sealed; 48 — THE MMX HIGH UNPACKS AND THE PACK (D404 d2).  The four forms the reuse rule reads or writes the wrong half of get their own placement in `mmxApply`, the arithmetic still `vbinApply`'s; the arm that builds them by the reuse rule is caught on every one of the eight vectors; 49 — THE MMX TWINS IN THE CENSUS, AND A TABLE OF THEIR OWN (D405).  The seven MMX twins of processor-refereed rows get their own roster name (`mm:<m>`) so the census files them differential, and D404's 23 MMX forms leave the main table's shapes column for `mmxTable`, because `memDestSweep` reads that column character by character; the differential and the census are unchanged; 50 — THE MMX SHIFTS BY IMMEDIATE (D406).  `low64 (vshiftApply op w (zext a) imm8)` for the eight kinds, 16 vectors that agree with x86isa in every key; the register- and memory-count forms get a census bucket of their own (D406 said x86isa has no handler for them; it has one, D416 §6), because the census first credited them by mnemonic (+2,822 where +2,671 was predicted); 51 — THE SIX MMX FORMS x86isa EXECUTES, AND THE TWO IT GETS WRONG (D409).  Five MMX-only kinds (packsswb paddusb paddusw paddsb psubsb) whose XMM forms the model refuses (`VBinKind.xmmTaken`), and packssdw's MMX twin; 14 vectors.  The four lane-wise forms agree with x86isa at every pre-state.  The two signed packs disagree at all 352 cases: x86isa's `packss-spec-one` saturates UNSIGNED against its own documentation, and a processor on each of two vendors reads the model's signed rule, so the 352 are declared divergences.  Census covered +578; 52 — THE MMX SHIFTS BY A REGISTER OR m64 COUNT (D416).  The eight shift rows gain `mm,mm` and `mm,m`, the count being the whole 64-bit source; 16 vectors that agree with x86isa in every key.  No pre-state puts an MMX register's count in range, so four SDM anchors by `decide` pin the register form's in-range lanes.  Census covered +151; 53 — `ldmxcsr` AND `stmxcsr`, AND THE FIRST DECLARED ONE-SIDED REFUSAL (D432).  The model's first write to MXCSR's control half: the load raises #GP(0) on a reserved bit, as the SDM and both vendors' processors do (set AD), and `withSimd` refuses under DAZ or FTZ, which no float arm implements.  Four vectors, each over the 88 pre-states and eight designed MXCSR values; x86isa loads every reserved-bit value without a fault, so its 82 cases are declared divergences, generated from the run.  Declaring them found the comparator could not: `classify` read a `refused` disagreement as a finding before it read the list, so `refusedDeclared` now admits exactly one shape, the model refusing where the oracle runs at listed pre-states, with nine compile-time arms.  `vldmxcsr` and `vstmxcsr` are refereed by silicon alone.  Census covered +313, silicon +72; 54 — THE LEGACY COMPARES AT PREDICATES 0-7, AND CVTPS2PD (D436 part A).  Thirty-two mnemonics, `cmp<pred>ps/pd/ss/sd`, through two constructors and one predicate rule stated by SDM Table 3-1's structure, each at four shapes; CVTPS2PD's register form from x2 and x9.  The 88 pre-states never carry an SNaN in a compare lane nor a denormal beside a NaN, so the compares also run 24 designed states and CVTPS2PD six (every lane non-zero: x86isa aborts the run at a zero source).  157,204 cases, every new one matched.  The VEX compares at all 32 predicates and the packed int<->float conversions are refereed by silicon alone (sets AH, AI).  Census covered +344; 55 — MINPD AND MAXPD, THE LAST TWO PREFETCH HINTS, SFENCE, LFENCE AND PAUSE (D437 part A).  Seven mnemonics through constructors the model already had; the 88 pre-states never carry an SNaN, a register NaN source or a lane-1 zero pair at a binary64 min/max lane, so the five min/max vectors also run ten designed states.  158,310 cases, every new one matched.  MFENCE and part B's twenty are refereed by silicon alone (sets AK1, AK2).  Census covered +156; 56 — SQRTPS, SQRTPD AND VPCMPEQQ, the last both-vendor class's differential four (D441 §13).  x86isa's sign-less indefinite at an UPPER lane of a packed square root, inexpressible to the low-lane pair since D295, is declared LANE-WISE at its derived states (`anyLane`), so every other lane is still compared; VPCMPEQQ is a VEX row whose legacy twin x86isa refuses (`vexTwinRefused`).  158,926 cases, 128 declared divergences, 0 unexplained.  Census covered +3 and VEX +1\n\n\
 The mnemonic count is `rosterSize` rather than a literal, so it cannot drift \
 from the AST the way the sentence it replaced had.\n\n\
 Tiers: T-exact " ++ toString e ++ " · T-frame " ++ toString f ++ " · T-absent " ++
@@ -6325,7 +7014,8 @@ theorem (D405 §6).\n\n"
       -- ⭐⭐ D405: the MMX twins of processor-refereed rows, published BETWEEN the processor section and the VEX one, so
       -- the census's processor-section reader sees them (they are silicon mnemonics) and its VEX reader does not.
       -- ⭐ D409: the twins with NO processor row, DERIVED from the two tables (never typed): their XMM forms are refused by
-      -- the reference model and by this one (`VBinKind.xmmTaken`), so no XMM row exists anywhere.
+      -- the reference model and by this one (`VBinKind.xmmTaken`), so no XMM row exists anywhere. ⭐ D419 gave D409's five
+      -- their processor rows, so the list is empty today and the sentence is not printed.
       let noXmmRows := (mmxTwinTable.filter fun r => !(siliconTable.any (·.mnemonic == r.mnemonic))).map (·.mnemonic)
       let noXmm := if noXmmRows.isEmpty then "" else
         toString noXmmRows.length ++ " (" ++ ", ".intercalate (noXmmRows.map (fun m => "`" ++ m ++ "`")) ++ ", D409) have \
@@ -6341,7 +7031,7 @@ differentially tested. " ++ noXmm ++ "Each row keeps one referee.\n\n"
         toString mmxSilTable.length ++ " mnemonics whose MMX form NEITHER reference model executes (x86isa's inst-listing \
 names no handler for the NP form, or, for `emms`, its handler stalls: D410), NOT counted in the roster figure above. Each is \
 refereed by a processor on the CI runners: hwprobe/mmxsil_probe.c, pinned row by row in Tests.AnchorsMmxSil (D407) and \
-Tests.AnchorsMmxSilB (D408); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx \
+Tests.AnchorsMmxSilB (D408), Tests.AnchorsMmxSilC (D411) and Tests.AnchorsMmxSilD (D412); `emms` by hwprobe/mmx87_probe.c, characterized by `step_emms` and anchored in Tests.CoverageMmx \
 (D410).\n\n"
       -- ⭐⭐⭐ V3 (D341): the VEX.128 twins, a THIRD population, published as their own table and
       -- their own count, never folded into the roster figure above.
@@ -6370,8 +7060,21 @@ Each mnemonic below has at least one differentially tested vector whose form `Op
 `lock` prefix on that form is legal and the model executes it. `scripts/demand_census.py` reads this line to \
 credit LOCK-prefixed instructions; a mnemonic not listed stays in its residue.\n\n\
 Lockable: " ++ String.intercalate " " (lockMns.map (fun m => "`" ++ m ++ "`")) ++ "\n"
+      -- ⭐⭐ D449: the T-BOUND rows, a section of their own BEFORE the VEX one (the census reads every row after the VEX
+      -- heading as a VEX row) and after the processor sections (each of which its reader ends at the next heading). The
+      -- title is a CONTRACT with scripts/demand_census.py's BOUND_SECTION.
+      let bound := "\n## Implemented to a BOUND, refereed by a processor (T-bound, D449)\n\n" ++
+        toString boundTable.length ++ " mnemonics whose result the SDM BOUNDS and does not define (relative error at most \
+1.5 · 2^-12), so two vendors give two tables, NOT counted in the roster figure above nor in any exact figure. The model \
+writes a canonical value (`X86/Bound.lean`) and claims of a processor only that its value satisfies the bound; the special \
+cases and the frame are exact. Both are checked on the CI runners by hwprobe/bound_probe.c, refereed by \
+`hwprobe/mk_bound_rows.py --check` (a Python mirror of `X86.Bound`'s predicates, tied to the Lean definitions by \
+`Tests/AnchorsBound.lean`), and the canonical value of every normal source is proved inside the bound \
+(`Bound.rcpCanon_within`, `Bound.rsqrtCanon_within`). ⚠️ A program that depends on an estimate's last bits is not \
+determined by this model.\n\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
-        ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
+        ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s
@@ -6432,7 +7135,7 @@ Lockable: " ++ String.intercalate " " (lockMns.map (fun m => "`" ++ m ++ "`")) +
       IO.println s!"vectors={vectors.length} mnemonics={(vectors.map Vec.mnemonic).eraseDups.length} \
 vex-vectors={vexVectors.length} vex-mnemonics={(vexVectors.map Vec.mnemonic).eraseDups.length} \
 vex256-vectors={vex256Vectors.length} vexmem-vectors={vexMemVectors.length} vexmov-vectors={vexMovVectors.length} \
-pre-states={(preStates 1 n).length} cases={allVectors.length * (preStates 1 n).length}"
+pre-states={(preStates 1 n).length} cases={caseCount n}"
       return 0
   | _ =>
       IO.eprintln "usage: x86lean-diff (emit <out> | emit-asm <out> | expected-lengths <out> | \

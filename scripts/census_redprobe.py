@@ -38,8 +38,8 @@ MUTATIONS = [
     # ⭐⭐ D405: the twin NAME removed, so an `%mm` form of a siliconTable mnemonic keys by the bare name and
     # every set test in `report` files it silicon (the census half's defect, as it stood at record 48).
     ("an MMX twin of a processor-refereed row keys by its bare name and is filed silicon (the D405 name removed)",
-     "        return mm_twin(m) if mm_twin(m) in mmx_twins_of(model) else m",
-     "        return m"),
+     "        if mm_twin(m) in mmx_twins_of(model):\n            return mm_twin(m)\n",  # ⭐ D411: re-anchored
+     ""),
     ("MMX is no longer excluded (the over-claim this class found)",
      r'%[xyz]mm|%mm[0-7]\b|%k[0-7]\b|%st', r'%[xyz]mm|%k[0-7]\b|%st'),
     ("a shipped symlink counts as a second binary",
@@ -111,6 +111,17 @@ MUTATIONS = [
     ("the MMX mapping credits every implemented name — `paddq %mm0,%mm1` counts as covered",
      "        if m not in mmx_of(model):\n            return None",
      "        if m not in names_of(model):\n            return None"),
+    # ⭐⭐ D416: the count-form bucket maps by the rows' SHAPES. Three ways to lose that: map every MMX row (an immediate-only
+    # row then claims its count forms), map nothing again (D406's None), or a no-pooling referee that does not read the shapes.
+    ("the MMX count-form bucket maps every MMX row, not only rows with both count shapes (D416)",
+     '        return m if m in getattr(model, "mmx_shift_count", ()) else None\n',
+     '        return m if m in mmx_of(model) else None\n'),
+    ("the MMX count-form bucket maps nothing again, as before D416",
+     '        return m if m in getattr(model, "mmx_shift_count", ()) else None\n',
+     '        return None\n'),
+    ("the no-pooling referee does not read the MMX count shapes (D416)",
+     "                 mmx_shift_count=mmx_shift_count_rows(cov))",
+     ")"),
     ("AVX2 is admitted into scope — a `%ymm` operand counts as covered",
      '    "AVX2/AVX (ymm)":                         False,',
      '    "AVX2/AVX (ymm)":                         True,'),
@@ -170,24 +181,40 @@ MUTATIONS = [
      "    ref = ref if isinstance(ref, Model) and not silicon_of(ref) else frozenset(ref)",
      "    return None"),
     ("the no-pooling reference is the model under test, so a pooled model referees itself",
-     "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),\n"
-     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo)",  # ⭐ D405, D407, D409: re-anchored
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),\n"
+     "                 mmx=_mx, mmx_twins={mm_twin(m) for m in ((_mx & _si) - _ms) | _mo}, mmx_only=_mo, mmx_split=_split,\n"
+     "                 mmx_shift_count=mmx_shift_count_rows(cov))",  # ⭐ D405, D407, D409, D411, D416, D449: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
-     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))",  # ⭐ D407, D409, D410: re-anchored
-     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text))"),
+     "    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411: re-anchored
+     "    return Model(ms, (), vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
     # ⭐ D407 (paper's LOW 1 on #214): the no-pooling reference forgets the processor-refereed MMX section.
     ("the no-pooling reference credits the processor-refereed MMX forms (D407)",
-     "    return Model(frozenset(names_of(model)) - _si - _ms, lockable=lockable_mnemonics(),",
-     "    return Model(frozenset(names_of(model)) - _si, lockable=lockable_mnemonics(),"),
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),",  # ⭐ D411, D449: re-anchored
+     "    return Model(frozenset(names_of(model)) - _si - bound_mnemonics(), lockable=lockable_mnemonics(),"),
     # ⭐ D407: a processor-refereed MMX form made a D405 twin — the twin set ignores `mmx_silicon`.
     ("a processor-refereed MMX form is made a differential twin (D407)",
-     "        twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil) | mo) if mmx_twins is None",  # D409: re-anchored
+     "        twins = (frozenset(mm_twin(m) for m in ((frozenset(mmx) & sil) - msil_all) | mo) if mmx_twins is None",  # D409, D411: re-anchored
      "        twins = (frozenset(mm_twin(m) for m in (frozenset(mmx) & sil) | mo) if mmx_twins is None"),
     # ⭐ D409 (A): an MMX-only mnemonic keeps its BARE name in the differential set, so its XMM form reads as covered.
     ("an MMX-only mnemonic keeps its bare name, crediting its XMM form (D409)",
-     "        self = super().__new__(cls, (frozenset(names) - sil - mo) | twins)",
-     "        self = super().__new__(cls, (frozenset(names) - sil) | twins)"),
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)",  # ⭐ D449: re-anchored
+     "        self = super().__new__(cls, (frozenset(names) - sil - bnd) | twins)"),
+    # ⭐ D449: the T-bound class, four ways. Each must red the selftest: the class dropped from `_decide`; the class pooled
+    # into covered; the rows left in the differential set; the no-pooling reference not taught them (red-backwards measured:
+    # the census code before D449 credited legacy rcpps/rcpss/rsqrtps, 78 instructions, as covered, and so did its referee).
+    ("the T-bound class is dropped from `_decide`, so a T-bound row is filed by the old rules (D449)",
+     '    if ext in BOUND_EXT and r in bound_of(model):\n        return r, False, "bound"',
+     '    if False:\n        return r, False, "bound"'),
+    ("the T-bound class is pooled into covered (D449)",
+     '    if ext in BOUND_EXT and r in bound_of(model):\n        return r, False, "bound"',
+     '    if ext in BOUND_EXT and r in bound_of(model):\n        return r, True, "bound"'),
+    ("the T-bound rows stay in the differential set (D449)",
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)",
+     "        self = super().__new__(cls, (frozenset(names) - sil - mo) | twins)"),
+    ("the no-pooling reference is not taught the T-bound rows, so it credits them (D449)",
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),",
+     "    return Model(frozenset(names_of(model)) - _si - (_ms - _split), lockable=lockable_mnemonics(),"),
     # ⭐ D342 (a): the VEX-table class pooled into (a) — `_decide` files a VEX-table instruction as COVERED.
     ("the VEX-table class is pooled into covered (D342)",
      '        if ext == VEX128 and r in vex_of(model):\n            return r, False, "vex"',
@@ -208,8 +235,18 @@ MUTATIONS = [
      '            "pext","rorx","movnti"}',
      '            }'),
     ("`miss_by_ext` keys a mapped residue by the printed mnemonic again (`andnl`, not `andn`)",
-     "        key = _r if (_r is not None and form_in_scope(ext)) else m",
+     "        key = roster_mnemonic(_r) if (_r is not None and form_in_scope(ext)) else m",  # ⭐ D411: re-anchored
      "        key = m"),
+    # ⭐⭐ D411: the SPLIT (a processor-refereed MMX row whose mnemonic has a differential XMM row), three ways back.
+    ("the split is dropped: pmovmskb's XMM row is refiled processor-refereed (D411)",
+     "        split = frozenset(mmx_split or ()) & msil_all if msil_all else frozenset(mmx_split or ())",
+     "        split = frozenset()"),
+    ("a split member's %mm spelling maps to its bare name and is credited as the XMM row's (D411)",
+     "        return mm_twin(m) if m in getattr(model, \"mmx_split\", ()) else m",
+     "        return m"),
+    ("the no-pooling reference is not taught the split, so it loses the XMM row (D411)",
+     "    _split = mmx_split_rows(cov) - _si",
+     "    _split = frozenset()"),
 ]
 
 

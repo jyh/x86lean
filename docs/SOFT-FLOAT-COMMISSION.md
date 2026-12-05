@@ -96,8 +96,11 @@ SUB-GROUP A′ — a FIXED rounding mode, independent of MXCSR.RC
    cvttsd2si 548 · cvttss2si 382     (truncation toward zero is not a mode choice)
 
 SUB-GROUP B — arithmetic and inexact conversions: MXCSR.RC-DEPENDENT
-   26 pairs,      2 instructions   UNCLAIMED — sqrtps ALONE, by design (D295 §2: every source meets a negative lane above
-                                    lane 0, where x86isa's sign-less indefinite cannot be declared); 3 before 2026-09-23, night,
+   26 pairs,      0 instructions   UNCLAIMED — 2 before 2026-12-02, when sqrtps (2) landed by the differential in D441
+                                    sub-batch (b4), record 56: the negative lanes above lane 0, where x86isa's sign-less
+                                    indefinite diverges (the reason D295 §2 left sqrtps alone, by design), are declared PER
+                                    LANE (`anyLane`, D441 §13 F4 (A)), every other lane compared. ⇒ SUB-GROUP B IS COMPLETE.
+                                    3 before 2026-09-23, night,
                                     when cvtpd2ps (1) landed as sub-group B7, P2 batch 50, D295; 226 before 2026-09-23, later still, when sqrtsd/sqrtss (223) landed as
                                     sub-group B6b, P2 batch 49, D292; 484 before 2026-09-23, later, when cvtsd2si/cvtss2si (258) landed as sub-group
                                     B6a, P2 batch 48, D289; 1,709 before 2026-09-23, when mulps/mulpd/addps/addpd/subps/subpd/divps/divpd

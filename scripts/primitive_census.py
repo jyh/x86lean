@@ -510,6 +510,9 @@ SILICON_PATHS = (
     ("mk_sha_rows.py", "sha_probe.c", "h_", r'^  \{"[^"]+", (h_\w+), \{'),
     # D342 (V4): the AES-NI / VPCLMULQDQ / VEX-shuffle path, its functions `e_*`.
     ("mk_aes_rows.py", "aes_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), [13], \{'),
+    # D446: set AR, VPCLMULQDQ at VEX.256 (`e_vpclmulqdq256_*`, disjoint from D342's `e_*`), the same probe built with
+    # -DCLMUL256; its rows open the same way. Registered WITH the census's regeneration (D433 §10).
+    ("mk_aes_rows.py --set-y", "aes_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), [13], \{'),
     # D345 (V7): the VEX-silicon path, its functions `x_*`. ⚠️ The row regex pins the `ULL` payload: an operation line
     # (`{"x_…", x_…_at, 5, {0xc5, …}}`) also reads `x_\w+, N, {` and would be counted as a row.
     ("mk_vexsil_rows.py", "vexsil_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \d+, \{0x[0-9a-f]+ULL'),
@@ -536,11 +539,94 @@ SILICON_PATHS = (
     # D384 (wave E): set C's legacy forms (`v_{psubsw,pavgw,pmuldq}_{xx,xm}`, disjoint from sets A and B) and their VEX
     # twins (`x_vp{subsw,avgw,muldq}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_simda_rows.py --set-c", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D414: set D's legacy forms (`v_{pminub,…,psignd}_{xx,xm}`, disjoint from sets A to C).
+    ("mk_simda_rows.py --set-d", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D414: set D's VEX twins (`x_vp{min,max}…{128,256}_{r,m}`, `x_vpsign{b,w,d}…`, disjoint from the paths above).
+    ("mk_vexsiln_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     ("mk_vexsilk_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D393 (wave F): the five VEX unpacks (`x_vpunpck{ldq,lqdq,hbw,hdq,hqdq}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsill_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D394 (wave G): the VEX scalar floating-point forms (`x_v{add,sub,mul,div}s{s,d}_{r,m}`, `x_vmovs{s,d}_{r,l,s}`).
     ("mk_vexsilm_rows.py", "vexsilm_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D415's two paths, registered by D417 step (c), which found them missing: with neither, `silicon_forms` refused on
+    # twelve siliconTable mnemonics (pinsrb pinsrw pextrb pextrw and their eight VEX.128 twins) from D415 step (b) on,
+    # and nothing noticed, because nothing runs this census on a schedule. Set N (`s_p{insr,extr}{b,w}…`, the shuffle
+    # path's `--set-n`) and the VEX.128 vpinsr/vpextr rows (`x_vp{insr,extr}{b,w,d,q}_…`, D371's probe).
+    ("mk_shuf_rows.py --set-n", "shuf_probe.c", "s_", r'^  \{"[^"]+", (s_\w+), 0x'),
+    ("mk_vexsilo_rows.py", "vexsilf_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D417 step (c): the VEX logical shifts, sets p and q (`x_vps{rl,ll}{w,d,q}{128,256}_{x,m}` and `…_i<imm>`, disjoint
+    # from the paths above); its rows open the same way.
+    ("mk_vexsilp_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D419: set E, D409's five kinds at xmm (`v_{paddsb,paddusb,paddusw,psubsb,packsswb}_{xx,xm}`, disjoint from sets A-D).
+    ("mk_simda_rows.py --set-e", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D420: set F, PHADDW and PHADDD at xmm (`v_phadd{w,d}_{xx,xm}`, disjoint from sets A-E).
+    ("mk_simda_rows.py --set-f", "simda_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), \{'),
+    # D420: set R, set F's VEX twins (`x_vphadd{w,d}{128,256}_{r,m}`, disjoint from the paths above).
+    ("mk_vexsilr_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D421: set S, the non-temporal stores (`x_movnt{dq,ps}`, `x_vmovnt{dq,ps}{128,256}`, disjoint from the paths above).
+    ("mk_vexsils_rows.py", "vexsilf_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D423: set U, vpshufb ymm and the VEX 0F 70 group (`x_vpshufb256_{r,m}`, `x_vpshuf{d,hw,lw}{128,256}_i..`).
+    ("mk_vexsilu_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D424: set V, vpermq and the VEX blends (`x_vpermq256_{i,m}..`, `x_vpblend{d,w}{128,256}_i..`).
+    ("mk_vexsilv_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D425: set W, the VEX broadcasts (`x_vpbroadcast{b,w,q}{128,256}_{r,m}`, `x_vbroadcast{i,f}128_m`).
+    ("mk_vexsilw_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D426: set X, vperm2i128 and vperm2f128 (`x_vperm2{i,f}128_{i,m}..`).
+    ("mk_vexsilx_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D427: set Y, the extension moves (`x_{v,}pmov{zx,sx}{bw,bd,bq,wd,wq,dq}{128,256}_{r,m}`).
+    ("mk_vexsily_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D428: set Z, the cheap remainder (`x_vshufpd*`, `x_vunpck*`, `x_{v,}movs{h,l}dup*`, `x_{v,}lddqu*`, `x_vpalignr256_*`).
+    ("mk_vexsilz_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D429: set AA, the VEX variable blends (`x_vpblendvb*`, `x_vblendvp{s,d}*`).
+    ("mk_vexsilaa_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D430: set AB, part A (`x_vps{r,l}ldq256_*`, `x_vbroadcasts{s,d}*`, `x_pblendw128_*`, `x_vblendps*`).
+    ("mk_vexsilab_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D431: set AC, part B (`x_vperm{d,ps}256_*`, `x_vpermilps*`, `x_vpackusdw*`, `x_packusdw128_*`).
+    ("mk_vexsilac_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D432: set AD, the VEX MXCSR forms (`x_v{ld,st}mxcsr_{r,d}`). Its rows open `x_fn, 0x…u, {`, and ONLY the `x_v`
+    # functions are silicon forms: its legacy `x_{ld,st}mxcsr_*` are main-table forms (the differential), not keyed here.
+    ("mk_mxcsr_rows.py", "mxcsr_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), 0x[0-9a-f]+u, \{'),
+    # D433: set AE, the movmsk family (`x_movmskp{s,d}`, `x_vmovmskp{s,d}{128,256}`); all six are silicon forms.
+    ("mk_movmsk_rows.py", "movmsk_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D434: set AF, the cheap FP twins (`x_{v,}addsubp{s,d}*`, `x_v{u,}comis{s,d}_{r,m}`, `x_v{add,sub,mul}pd{128,256}_{r,m}`);
+    # all 26 are silicon forms (x86isa refuses every one, D434 §1). Registered WITH the census's regeneration, in one commit
+    # (D433 §10: step (c) registered set AE without one, and `demand_census --check` read STALE until the model step).
+    ("mk_vexfp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D435: set AG, FMA3 (`x_vf{madd,msub,nmadd,nmsub,maddsub,msubadd}{132,213,231}p{s,d}{128,256}_{r,m}` and
+    # `x_vf{madd,msub,nmadd,nmsub}{132,213,231}s{s,d}_{r,m}`); all 192 are silicon forms (x86isa refuses every one while
+    # the C4 prefix and the VEX 0F38 map are live, D435 §1). Registered WITH the census's regeneration (D433 §10).
+    ("mk_fma_rows.py", "fma_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D436: set AH, the compares. ONLY the `x_vcmp…` functions are silicon forms (VCMPPS/PD at all 32 predicates at
+    # VEX.128 and VEX.256, VCMPSS/SD at all 32: x86isa refuses every one, D436 §1). Its legacy `x_cmp…` functions are
+    # part A's differential forms, silicon controls not keyed here (D432 set AD's rule). Registered WITH the census (D433 §10).
+    ("mk_cmp_rows.py", "cmp_probe.c", "x_", r'^  \{"[^"]+", (x_v\w+), \{0x[0-9a-f]+ULL'),
+    # D436: set AI, the conversions. Keyed: every VEX function, and the legacy packed int<->float conversions x86isa
+    # refuses (cvtdq2ps, cvtps2dq, cvttps2dq, cvtdq2pd, cvttpd2dq; D436 §1). NOT keyed: legacy cvtpd2ps (landed, a
+    # differential form, D294) and legacy cvtps2pd (part A's differential form at a register; its memory form, which
+    # x86isa gave no reading for, is classed at the model step). Registered WITH the census (D433 §10).
+    ("mk_cvt_rows.py", "cvt_probe.c", "x_",
+     r'^  \{"[^"]+", (x_(?:v\w+|cvtdq2p[sd]_[rm]|cvtt?ps2dq_[rm]|cvttpd2dq_[rm])), \{0x[0-9a-f]+ULL'),
+    # D437: set AK1, the cheap residue's integer half (`x_vzeroall`, `x_mfence`, `x_vmov{hl,lh}ps128_r`,
+    # `x_{,v}extractps_{m,r}_<imm8>`, `x_ptest128_r`, `x_vptest{128,256}_r`, `x_vpermpd256_<imm8>`,
+    # `x_vps{rav,rlv,llv}d{128,256}_r`); x86isa refuses every one under both CR4 arms (D437 §1). Its probe expects every
+    # output, so its rows carry more fields; they open as the paths above do. Registered WITH the census (D433 §10).
+    ("mk_resid_rows.py", "resid_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D437: set AK2, the FP half (`x_v{min,max}p{s,d}{128,256}_r`, `x_vminp{s,d}256_m`, `x_vdivp{s,d}{128,256}_r`,
+    # `x_haddps_r`, `x_vhaddps{128,256}_r`); x86isa refuses every one (D437 §1). Its probe is set AF's. Registered WITH
+    # the census (D433 §10).
+    ("mk_resfp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D438: set AM, the string compares (`x_istri{1a,3a,02,12}_{r,m}`, `x_istrm02_r`, `x_estri00_{r,m}`); x86isa refuses
+    # every one under both CR4 arms (D438 §1). Its probe is set AF's, in its own frame. Registered WITH the census (D433 §10).
+    ("mk_pcmp_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D438: set AL, the gathers (`x_vpgatherd{d,q}256_*`, `x_vgather{dpd,qpd,dps}{128,256}_*`); x86isa refuses every one
+    # under both CR4 arms (D438 §1). Its own probe (a buffer the indices reach). Registered WITH the census (D433 §10).
+    ("mk_gather_rows.py", "gather_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D441: set AN, D440's class (5) (`x_round{sd,ss}*`, `x_roundpd00`, `x_vround*`, `x_{v,}mpsadbw*`, `x_{v,}phminposuw`,
+    # `x_{v,}phaddsw*`, `x_vpcmpgtq256`, `x_vpmaxsb256`, `x_pblendvb`, `x_blendvps`, `x_vpermilpd128_*`, `x_xlatb`); x86isa
+    # refuses every one under both CR4 arms (D441 §1). Its probe is set AF's, in its own frame. Registered WITH the census.
+    ("mk_tail_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
+    ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
 )
 
 

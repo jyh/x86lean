@@ -46,7 +46,7 @@ echo "── local gates ──────────────────�
 for g in check_claims check_positioning_table check_citations check_coverage_prose \
          check_readme_snapshot check_readme_lean check_ci_shards check_corpus_claims \
          check_record_revision check_flag_strictness check_source_roles check_lean_route check_encoding \
-         check_mxcsr_format check_mmx_format; do
+         check_mxcsr_format check_mmx_format check_align_probe_theorems; do
   ran_cmds="$ran_cmds|python3 scripts/$g.py|"
   if python3 "scripts/$g.py" >/dev/null 2>&1; then printf "  ok   %s\n" "$g"
   else printf "  ⛔ FAIL %s\n" "$g"; rc=1; fi
@@ -75,6 +75,12 @@ else printf "  ⛔ FAIL hwprobe/mk_sha_anchors --check\n"; rc=1; fi
 # D342: the AES-NI / VPCLMULQDQ / VEX-shuffle pins, from hwprobe's AES rows.
 if python3 hwprobe/mk_aes_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --check\n"; rc=1; fi
+# D449: the T-bound pins, their own unit.
+if python3 hwprobe/mk_bound_rows.py --anchors --check-anchors >/dev/null 2>&1; then printf "  ok   hwprobe/mk_bound_rows --check-anchors\n"
+else printf "  ⛔ FAIL hwprobe/mk_bound_rows --check-anchors\n"; rc=1; fi
+# D446: set AR (VPCLMULQDQ at VEX.256), its own unit.
+if python3 hwprobe/mk_aes_anchors.py --set-y --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_aes_anchors --set-y --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_aes_anchors --set-y --check\n"; rc=1; fi
 # D345: the VEX-silicon pins, from hwprobe's VEX-silicon rows.
 if python3 hwprobe/mk_vexsil_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsil_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsil_anchors --check\n"; rc=1; fi
@@ -107,6 +113,79 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilj_anchors --check\n"; rc=1; fi
 # D384: wave E's pins (set C and its VEX twins, one unit).
 if python3 hwprobe/mk_simda_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-c --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-c --check\n"; rc=1; fi
+# D414: part C at xmm (set D, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-d --check\n"; rc=1; fi
+# D419: D409's five at xmm (set E, its own unit).
+if python3 hwprobe/mk_simda_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-e --check\n"; rc=1; fi
+# D420: PHADDW/PHADDD at xmm (set F) and their VEX twins (set R), each its own unit.
+if python3 hwprobe/mk_simda_anchors.py --set-f --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_simda_anchors --set-f --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_simda_anchors --set-f --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilr_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilr_anchors --check\n"; rc=1; fi
+# D421: the non-temporal stores (set S, its own unit).
+if python3 hwprobe/mk_vexsils_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsils_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsils_anchors --check\n"; rc=1; fi
+# D422: the VEX twins of D419's five (set T, its own unit).
+if python3 hwprobe/mk_vexsilt_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilt_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilt_anchors --check\n"; rc=1; fi
+# D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, its own unit).
+if python3 hwprobe/mk_vexsilu_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilu_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilu_anchors --check\n"; rc=1; fi
+# D424: VPERMQ and the immediate blends (set V, its own unit).
+if python3 hwprobe/mk_vexsilv_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilv_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilv_anchors --check\n"; rc=1; fi
+# D425: the AVX2 broadcasts (set W, its own unit).
+if python3 hwprobe/mk_vexsilw_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilw_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilw_anchors --check\n"; rc=1; fi
+# D426: VPERM2I128/VPERM2F128 (set X, its own unit).
+if python3 hwprobe/mk_vexsilx_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilx_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilx_anchors --check\n"; rc=1; fi
+# D427: PMOVZX/PMOVSX (set Y, its own unit).
+if python3 hwprobe/mk_vexsily_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsily_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsily_anchors --check\n"; rc=1; fi
+# D428: the cheap remainder (set Z, its own unit).
+if python3 hwprobe/mk_vexsilz_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilz_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilz_anchors --check\n"; rc=1; fi
+# D429: the variable blends (set AA, its own unit).
+if python3 hwprobe/mk_vexsilaa_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilaa_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilaa_anchors --check\n"; rc=1; fi
+# D430: part A (set AB, its own unit).
+if python3 hwprobe/mk_vexsilab_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilab_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilab_anchors --check\n"; rc=1; fi
+# D431: part B (set AC, its own unit).
+if python3 hwprobe/mk_vexsilac_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilac_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilac_anchors --check\n"; rc=1; fi
+# D432: part A (set AD, its own unit).
+if python3 hwprobe/mk_mxcsr_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mxcsr_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mxcsr_anchors --check\n"; rc=1; fi
+# D433: the movmsk family (set AE, its own unit).
+if python3 hwprobe/mk_movmsk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_movmsk_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_movmsk_anchors --check\n"; rc=1; fi
+# D434: the cheap FP twins (set AF, its own unit).
+if python3 hwprobe/mk_vexfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexfp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexfp_anchors --check\n"; rc=1; fi
+# D435: FMA3 (set AG, its own unit).
+if python3 hwprobe/mk_fma_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_fma_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_fma_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_cmp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_cmp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_cmp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_cvt_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_cvt_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_cvt_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_mmxmov_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxmov_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxmov_anchors --check\n"; rc=1; fi
+# D437: sets AK1 and AK2's pins, each its own unit.
+if python3 hwprobe/mk_resid_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resid_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resid_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_resfp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_resfp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_resfp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_pcmp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_pcmp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_pcmp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_gather_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_gather_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_gather_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_tail_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_tail_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_tail_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_vexsilk_anchors --check\n"; rc=1; fi
 # D393: wave F's pins (the five VEX unpacks, one unit).
@@ -120,6 +199,27 @@ if python3 hwprobe/mk_mmxsil_anchors.py --check >/dev/null 2>&1; then printf "  
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_mmxsil_anchors.py --set-b --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-b --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-b --check\n"; rc=1; fi
+# D411: set C (Tests/AnchorsMmxSilC.lean).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-c --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-c --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-c --check\n"; rc=1; fi
+# D412: set D (Tests/AnchorsMmxSilD.lean).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-d --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-d --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-d --check\n"; rc=1; fi
+# D414: set E (part C at %mm) and set D's VEX twins, each its own unit.
+if python3 hwprobe/mk_mmxsil_anchors.py --set-e --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-e --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-e --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsiln_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsiln_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsiln_anchors --check\n"; rc=1; fi
+# D415: set F (part D at %mm) and the VEX.128 vpinsr/vpextr rows, each its own unit (set N rides mk_shuf_anchors).
+if python3 hwprobe/mk_mmxsil_anchors.py --set-f --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_mmxsil_anchors --set-f --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_mmxsil_anchors --set-f --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilo_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilo_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilo_anchors --check\n"; rc=1; fi
+# D417 step (c): the VEX logical shifts, set p (register count, imm8) and set q (m128 count), each its own unit.
+if python3 hwprobe/mk_vexsilp_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_vexsilp_anchors.py --set-q --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilp_anchors --set-q --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --set-q --check\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-09-20 (paris): `mk_anchors --check` proves Tests/Anchors.lean matches the
 #   GENERATOR byte for byte. It proves NOTHING about whether the generator's PINNED set is still
 #   CORRECT -- PINNED is DECLARED, and its reach half is measured by a command nothing ran.
@@ -261,7 +361,7 @@ while IFS= read -r cmd; do
       n_more_skip=$((n_more_skip+1)); continue ;;
   esac
   case "$cmd" in ABOVE\ *) n_more_above=$((n_more_above+1)); above_names="$above_names|${cmd#ABOVE }"; continue ;; esac
-  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); continue ;; esac
+  case "$ran_cmds" in *"|$cmd|"*) n_more_above=$((n_more_above+1)); above_names="$above_names|$cmd"; continue ;; esac
   ran_cmds="$ran_cmds|$cmd|"
   n_more_ran=$((n_more_ran+1))
   if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml)\n" "$cmd"
@@ -270,6 +370,8 @@ done <<< "$ci_more"
 printf "  ci.yml probe/selftest census: %s command(s) read, %s run here, %s skipped by name, %s ran above\n" "$n_more" "$n_more_ran" "$n_more_skip" "$n_more_above"
 # D470 (paper's NOTE 1 on #232): "ran above" is decided by TEXT, so a line that only QUOTES a command (a printf hint)
 # would mark it ABOVE. Each ABOVE command is NAMED here, so a reader sees which command was not run here and why.
+# D471 (paper's NOTE 1 on #233): the count has TWO arms, an ABOVE line and a `ran_cmds` hit (a command a loop above
+# ran), and both name, so the count and the names cannot part; dead today (ran_cmds holds no .sh or --selftest yet).
 if [ -n "$above_names" ]; then
   printf "%s\n" "$above_names" | tr '|' '\n' | sed '/^$/d; s/^/       ran above, not here: /'
 fi

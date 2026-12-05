@@ -77,23 +77,23 @@ theorem v10_frame_alignrm (d s1 : XmmReg) (ea : Ea) (imm : BitVec 8) (len : Nat)
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.setXmmVex128, Cpu.setRip, VexOp.anyLocked, Op.anyLocked]
 
-theorem v10_frame_parithm (op : VArithOp) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexparithm op d s1 ea), len⟩ s).mem = s.mem := by
+theorem v10_frame_parithm (op : VArithOp) (dbl : Bool) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
+    (step ⟨.vex (.vexparithm op dbl d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.withSimd, Cpu.setXmmVex128, Cpu.setRip, VexOp.anyLocked, Op.anyLocked, apply_ite Cpu.mem]
 
-theorem v10_frame_parithm256 (op : VArithOp) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexparithm256 op d s1 ea), len⟩ s).mem = s.mem := by
+theorem v10_frame_parithm256 (op : VArithOp) (dbl : Bool) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
+    (step ⟨.vex (.vexparithm256 op dbl d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.withSimd, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked, apply_ite Cpu.mem]
 
 theorem v10_frame_sraxm (w : VShiftW) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexsraxm w d s1 ea), len⟩ s).mem = s.mem := by
+    (step ⟨.vex (.vexshiftxm .sra w d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.setXmmVex128, Cpu.setRip, VexOp.anyLocked, Op.anyLocked] <;> split <;> simp
 
 theorem v10_frame_sraxm256 (w : VShiftW) (d s1 : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s) (hl : ea.lock = false) :
-    (step ⟨.vex (.vexsraxm256 w d s1 ea), len⟩ s).mem = s.mem := by
+    (step ⟨.vex (.vexshiftxm256 .sra w d s1 ea), len⟩ s).mem = s.mem := by
   simp only [step, h, Cpu.stopped]
   split <;> simp_all [Cpu.halt, Cpu.setYmm, Cpu.setRip, VexOp.anyLocked, Op.anyLocked] <;> split <;> simp
 
@@ -214,7 +214,7 @@ theorem v10_vaddps128_m_pins :
     (0x5823511ec8c89e7aef3af218f05c88c388a7794a2d8826183c018b0b28e8aa97, 0xa9415fbf217f7a264c67736ea460a3b9d9367787dc5156ef691acf4f432d5217, 0x07e57771ba6f36e1129863567daa1aafcabb13d1029597e615e689023c71eb51, 0x000, 0x1f80, 0xf253994ba8dbd3e1, [(0, 0x8783d2f9ac3ca635), (1, 0x0f2a4b3c602c5e24), (2, 0x9d5710b5bb604c07)], 0x01, 0x00000000000000000000000000000000889594013c602c5e3c018b0bf9ac3ca6, 0xf253994ba8dbd3e1, 0x1fa0)  -- vaddps128_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm .add .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm .add false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -250,7 +250,7 @@ theorem v10_vaddps256_m_pins :
     (0xf550f8a75573f214f67fadcdd45ea9cbc0c7daa6c055e25225cd46feeafddeea, 0xc4c8b1153f285c7c8ddfa251ce68bd9b1f9f35e553b6684993f629ca34cb94f9, 0x811124edc35ff16362a5507f65d78183786097970f0ca82bfbd75bbc015a8eb5, 0x8d5, 0x1f80, 0xb2b409ca9390be4a, [(1, 0x933b43eade3fe58f), (2, 0x305a30254a6e090a), (3, 0x3740427768c44c2a), (4, 0x8527295481db74a0), (5, 0xd580402b4664a38d)], 0x0d, 0xf550f8a75573f214f67fadcdd45ea9cb7768c44cc055e25226193f01eafddeea, 0xb2b409ca9390be4a, 0x1fa0)  -- vaddps256_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm256 .add .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm256 .add false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -284,7 +284,7 @@ theorem v10_vsubps128_m_pins :
     (0xcf8155cea374ae5afdc79299ec46f331d7a6105e1b81a0df8f14ea6a0787e574, 0xe3f9e0edafdc3024556103eb443aad41d247331fe014eb15df3367e1b304e8ed, 0xab3453a5f8f56f87b62625213618e72d90c40f2e07491dc6a7be7ec406192b2b, 0x000, 0x1f80, 0xccf0fbe6edd5cb62, [(0, 0x8c3b424892fd07f9), (1, 0x41d7586c87676b33), (2, 0x806c7021bcb52367)], 0x01, 0x00000000000000000000000000000000e741d758ec87676bb38c3b42c892fd07, 0xccf0fbe6edd5cb62, 0x1fa0)  -- vsubps128_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm .sub .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm .sub false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -320,7 +320,7 @@ theorem v10_vsubps256_m_pins :
     (0xf52f88b154502601e177c7799b6a70b26d4549647dbe3ac9137f29cd72cfe664, 0xf147829860ee0bae3657e7bb1a90ee296f76084d228ec6020de123c52a9f86e5, 0xef6c930b061ac725508daeb4f8292ad3b6f5701aa9e06950d7b751c7c505e3f7, 0x8d5, 0x1f80, 0xcb613692d2634afb, [(1, 0x66ba4a098234422d), (2, 0xb1b59b641fe35882), (3, 0x5569044754b354ca), (4, 0x946f3959e9e6adb1), (5, 0x8a108227eeaf5479)], 0x0d, 0xf52f88b1f9946f39e177c94d315569046d4549647dbe3ac9e41fe35872cfe664, 0xcb613692d2634afb, 0x1fa0)  -- vsubps256_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm256 .sub .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm256 .sub false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -356,7 +356,7 @@ theorem v10_vmulps128_m_pins :
     (0x3d6f6e417976b5162abf1dae232e082930c0bdc8fcaf71bc8348e6482cd0e237, 0x8d1011bee2e1e0638d64ace625272a0dc8ef2542ce2bf696b65e65abd96a3731, 0xca06c87fe0c32f18f2d9448a935c5531cd6330298976c978d4ffe8055a3ea313, 0x8d5, 0x1f80, 0xb3bc798af3208750, [(1, 0x74516b8ee8fa8aa8), (2, 0x3429fe7b6c3c77b8), (3, 0x6541160bd8fbe2a2)], 0x0d, 0x00000000000000000000000000000000000146bc5f76f17fbf3963bea5c75a0b, 0xb3bc798af3208750, 0x1fb0)  -- vmulps128_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm .mul .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm .mul false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -396,7 +396,7 @@ theorem v10_vmulps256_m_pins :
     (0xa43d5f0e4ec04ef5779a8a89c0add6f75b5c7609dc74a96f48b4c04b4ab0f64c, 0x7b8348baa675b21dfbc938de8da82bb7e6a80a01d2db09747a97f4ede15702d1, 0xc2f16d72d1165e9ce21e7ade0a6b588f7f7d79cb7e5d3d965e5b19d53993c13b, 0x8d5, 0x1f80, 0xb6419c50ef447c29, [(3, 0xfe9f471d33970659), (4, 0x065b5d46f30ea1cd), (5, 0x9e8afc0219498bac), (6, 0x0dbec35bea251116), (7, 0x9d58dac4b18162aa)], 0x1d, 0x29834e6eb954f5947f80000097d7521b1e0401e149006801502b9cdbd9300279, 0xb6419c50ef447c29, 0x1fa8)  -- vmulps256_m_rand4_nearest_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexparithm256 .mul .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexparithm256 .mul false .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -432,7 +432,7 @@ theorem v10_vpsrad128_m_pins :
     (0x764f041b4e1f7765d2c7524280695cf700000001ffffffff7fffffff80000000, 0x4c6540d6511ef71cb33e243c6a4ec1d3cb77c77e2ed393c8cbe554f95930d851, 0x376ddcf1479e2b03c9ca6022c93c08d59905d55f4dd741f86ffc3d798d16a041, 0x8d5, 0x3f80, 0xd1c9bb60931f7044, [(1, 0xffffff282f6db0f7), (2, 0x5f6749ffffffffff), (3, 0xe7e42bb8fc401fb1)], 0x0d, 0x0000000000000000000000000000000000000000ffffffff00000000ffffffff, 0xd1c9bb60931f7044, 0x3f80)  -- vpsrad128_m_c13_edge_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexsraxm .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexshiftxm .sra .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in
@@ -468,7 +468,7 @@ theorem v10_vpsrad256_m_pins :
     (0x0000ffff8000000140000000c000000000000001ffffffff7fffffff80000000, 0xd40aba3bf0d8616e08b7fb9fec64b8f9526ba987fcd0103cf0d8a6ffc0103801, 0xd84be9dc330da0cf884d147862a09ec155d8d6f2f4d27355414aae7365ed989f, 0x8d5, 0x3f80, 0x9ad037d1e4421c9e, [(1, 0xffffff035c642d82), (2, 0x861063ffffffffff), (3, 0x7138914c79080f63)], 0x0d, 0x00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff, 0x9ad037d1e4421c9e, 0x3f80)  -- vpsrad256_m_c13_edge_u
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
-      let t := step ⟨.vex (.vexsraxm256 .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
+      let t := step ⟨.vex (.vexshiftxm256 .sra .w32 .x3 .x1 { base := some .rbx }), 4⟩ (v10Pre y1 y2 y3 f mx rax mem off)
       v10Agrees t 4 y1 y2 f w3 wrax wmx) = true := by decide
 
 set_option maxRecDepth 8000 in

@@ -1,0 +1,48 @@
+# hwprobe/align_probe_theorems.tsv — row 170 (D463): the AST class each row of hwprobe/align_probe.c (set AS) names.
+# One line per ROWS entry, in any order: the row's name, then its instruction's constructor with the arguments that
+# select a KIND (enum and Bool parameters, in the constructor's order); registers, the address and immediates are
+# left out, because every alignment theorem quantifies over them. A VEX form is written `vex.<VexOp constructor>`.
+# ⛔ THIS COLUMN IS DECLARED: x86lean has no decoder (TRUSTBASE.md, "Decode trust"), so "these bytes are this
+# constructor" is trusted. scripts/check_align_probe_theorems.py checks it against every differential vector whose
+# encoding has the row's opcode bytes (the vectors' bytes are clang's, check_encodings.py) and, since D467, every
+# silicon anchor whose generator pairs those bytes with the model's AST; it prints which rows had neither. Everything else the check reports (the theorem, its literals, its side conditions, the address
+# predicate at RBX + the displacement) it derives from the Lean source and from align_probe.c.
+addps	vparithm .add false
+addpd	vparithm .add true
+sqrtps	vsqrtpsm
+cvtpd2ps	vcvtpd2psm
+cmpps	vcmpm false false
+cvtdq2ps	vcvtpkm .dq2ps
+cvttpd2dq	vcvtpkm .tpd2dq
+shufps	vshufpm .ps
+shufpd	vshufpm .pd
+pabsb	vabsm .b
+movntdqa	vloadnt
+movdqu	vload .dqu
+cvtps2pd	vcvtpkm .ps2pd
+cmpss	vcmpm true false
+movdqa_ld	vload .dqa
+movaps_ld	vload .aps
+movapd_ld	vload .apd
+movdqa_st	vstore .dqa
+movaps_st	vstore .aps
+paddb	vbinm .addb
+pshufd	vshufm .d
+pshufb	vshufbm
+palignr	valignrm
+psllw	vshiftm .sll .w16
+sha256msg1	vsham .msg1
+sha256msg2	vsham .msg2
+sha256rnds2	vsham .rnds2
+vmovdqa_xl	vex.vexload .dqa
+vmovaps_xs	vex.vexstore .aps
+vmovdqa_yl	vex.vexload256 .dqa
+vmovaps_ys	vex.vexstore256 .aps
+vmovapd_yl	vex.vexload256 .apd
+vmovdqu_yl	vex.vexload256 .dqu
+vmovups_xs	vex.vexstore .ups
+vpaddb_x	vex.vexbinm .addb
+# ⭐ D467: an ALIAS is two constructors the model gives the SAME instruction. CVTPD2PS's memory form is `vcvtpd2psm` in
+# the differential vectors (D294) and `vcvtpkm .pd2ps` in D436's silicon anchors; D436 made `.pd2ps` the landed
+# function (`cvtpkAll_pd2ps`, rfl on the lane function), and the two step arms apply the same alignment rule and writes.
+@alias	vcvtpd2psm	vcvtpkm .pd2ps	cvtpkAll_pd2ps

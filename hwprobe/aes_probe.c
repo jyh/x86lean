@@ -11,7 +11,11 @@
    instruction byte that is not the one assembled, CPUID unavailable.
    Exit 3: this processor (or its OS) lacks AES-NI, PCLMULQDQ or AVX — CPUID.01H:ECX bits 25, 1, 28, OSXSAVE (27) and
    XCR0 bits 1-2 (SSE and AVX state enabled). D342 predicts every leg has all of them, so no workflow leg accepts it.
-   `--cpuid` stops after the feature check. */
+   `--cpuid` stops after the feature check.
+   ⭐ D446 (set AR): built with -DCLMUL256 and `aesy_rows.h` (mk_aes_rows.py --set-y), the same probe runs VPCLMULQDQ at
+   VEX.256 and ALSO requires CPUID.(EAX=07H,ECX=0):ECX[10], refusing with exit 3 where it is clear (the i7-8700B, D443).
+   AVX2 (EBX bit 5 of the same call) is the CONTROL every runner sets: a zero there is exit 2, so a wrong leaf or a
+   dropped call reads as a harness failure, never as an absence. That build prints the processor's brand string. */
 #include <cpuid.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -56,6 +60,33 @@ static int features(void) {
     printf("REFUSED: this processor or OS lacks AES-NI, PCLMULQDQ or AVX state\n");
     return 3;
   }
+#ifdef CLMUL256
+  {
+    unsigned a7 = 0, b7 = 0, c7 = 0, d7 = 0, br[13] = {0};
+    if (__get_cpuid_max(0x80000000u, 0) >= 0x80000004u)
+      for (unsigned k = 0; k < 3; k++)
+        __get_cpuid(0x80000002u + k, &br[4 * k], &br[4 * k + 1], &br[4 * k + 2], &br[4 * k + 3]);
+    const char *brand = (const char *)br;
+    while (*brand == ' ') brand++;
+    printf("brand %s\n", brand);
+    if (__get_cpuid_max(0, 0) < 7) {
+      printf("REFUSED: CPUID leaf 7 is not available\n");
+      return 2;
+    }
+    __cpuid_count(7, 0, a7, b7, c7, d7);
+    (void)a7; (void)d7;
+    int vpcl = (c7 >> 10) & 1, avx2 = (b7 >> 5) & 1;
+    printf("cpuid.07.0.ecx %08x ebx %08x  VPCLMULQDQ=%d AVX2(control)=%d\n", c7, b7, vpcl, avx2);
+    if (!avx2) {
+      printf("REFUSED: the control AVX2 (07H.0:EBX[5]) reads 0, so the leaf-7 read is not trusted\n");
+      return 2;
+    }
+    if (!vpcl) {
+      printf("REFUSED: this processor lacks VPCLMULQDQ at VEX.256 (07H.0:ECX[10] = 0)\n");
+      return 3;
+    }
+  }
+#endif
   return 0;
 }
 

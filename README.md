@@ -60,9 +60,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 200 mnemonics in 1314 differentially tested forms, covering
+- **Instructions.** 244 mnemonics in 1480 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
-  forms, and 149 of them are alias spellings of another row. 111 of those
+  forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
   `movss`/`movsd`, the packed integer add, subtract, bitwise and unpack groups,
   the packed shift group — eight lane-wise shifts at three count shapes each,
@@ -73,7 +73,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   of AND/OR/XOR, which are bit manipulation wearing a floating-point name —
   the cross-register-file `movd`/`movq`, and the first floating point: the
   compares `comiss`/`comisd`/`ucomiss`/`ucomisd`, `minss`/`minsd`/`maxss`/
-  `maxsd`/`minps`/`maxps`, the exact widenings `cvtss2sd`/`cvtsi2sdl`, the truncations `cvttsd2si`/`cvttss2si`, the first form that rounds under MXCSR.RC, the scalar multiply `mulss`/`mulsd`, the scalar add, subtract and divide `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`, and their packed forms `mulps`/`mulpd`/`addps`/`addpd`/`subps`/`subpd`/`divps`/`divpd`, every lane by the scalar rule with the flags ORed across lanes, the rounding conversions to an integer `cvtsd2si`/`cvtss2si`, the square roots `sqrtsd`/`sqrtss`, and the packed narrowing `cvtpd2ps`); the P1 roster excludes
+  `maxsd`/`minps`/`maxps`, the exact widenings `cvtss2sd`/`cvtsi2sdl`, the truncations `cvttsd2si`/`cvttss2si`, the first form that rounds under MXCSR.RC, the scalar multiply `mulss`/`mulsd`, the scalar add, subtract and divide `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`, and their packed forms `mulps`/`mulpd`/`addps`/`addpd`/`subps`/`subpd`/`divps`/`divpd`, every lane by the scalar rule with the flags ORed across lanes, the rounding conversions to an integer `cvtsd2si`/`cvtss2si`, the square roots `sqrtsd`/`sqrtss` and their packed forms `sqrtps`/`sqrtpd`, and the packed narrowing `cvtpd2ps`); the P1 roster excludes
   an `xmm` operand **by derivation**, so they claim no row in that 525 and are
   counted against the P2 roster instead. The moves, the ALU
   group at every width and operand shape including read-modify-write to memory,
@@ -87,26 +87,28 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   and drawn from the oracle), and a decode-trust column. The table is checked
   against the AST by [`Tests/Coverage.lean`](Tests/Coverage.lean), and the tiers'
   behavioural theorems are in [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean).
-- **Validation.** Every form is run against ACL2 x86isa on 115632 generated cases
+- **A bounded tier.** Five vendor-approximate mnemonics (`rcpps`, `rcpss`,
+  `rsqrtps`, `vrcpps`, `vrsqrtps`) are `T-bound` (D449): the SDM bounds their
+  result and does not define it, so two vendors return different bits, and a
+  processor's value is claimed only to lie inside the bound. They have a section
+  of their own in `docs/COVERAGE.md` and a line of their own in the demand census.
+- **Validation.** Every form is run against ACL2 x86isa on 133406 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
-- **Refereed by a processor, not differentially (from D330 on).**
-  Over a hundred more mnemonics are implemented that ACL2 x86isa refuses to
-  execute, so no differential vector can exist for them; `docs/COVERAGE.md`'s
-  processor tables list them. The first were `mulx`, the BMI group and `movnti`;
-  six SSSE3/SSE4.1 legacy-SSE shuffle, align, insert and extract mnemonics —
-  `pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`; eleven SSE-legacy
-  packed-integer arithmetic mnemonics at both xmm shapes —
-  `pmaddwd` `pmaddubsw` `pmullw` `pmulhrsw` `pmuludq` `paddsw` `psubusw`
-  `psubusb` `pmaxsw` `psadbw` `packssdw` (two of them SSSE3); and the three
-  SHA-NI SHA-256 mnemonics at both xmm shapes — `sha256msg1` `sha256msg2`
-  `sha256rnds2` (its implicit `%xmm0` included), whose rows also carry FIPS
-  180-4's "abc" block computed by a textbook SHA-256. Each is checked by
-  `hwprobe/` — rows derived from the SDM's rules, run on hosted x86-64 runners'
+- **Refereed by a processor, not differentially (D330 onward).**
+  503 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  stalls on, so no differential vector can exist for them. They began with
+  `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
+  and extract mnemonics; the legacy packed-integer arithmetic; and the three
+  SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
+  computed by a textbook SHA-256. 390 of the 503 are vector forms spelled
+  with a leading `v` (VEX.128 or VEX.256). Each is checked by `hwprobe/` —
+  rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
-  are chosen, not swept over the pre-states, and none is counted in the 200
-  above.
+  are chosen, not swept over the pre-states, and none is counted in the 202
+  above; `docs/COVERAGE.md` lists every one in its own table, and both counts
+  here are read from it by `scripts/check_readme_snapshot.py`.
 
 ### What it does not cover — yet
 
@@ -316,7 +318,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 51 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 56 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -327,7 +329,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1314 vectors · 88 pre-states · 115632 cases · 0 unexplained · 0 oracle leaks
+1480 vectors · 88 pre-states · 133406 cases · 0 unexplained · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

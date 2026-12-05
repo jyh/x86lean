@@ -127,6 +127,58 @@ AT(e_vpclmulqdq_ff_at)
         vpclmulqdq $255, %xmm2, %xmm1, %xmm3/* c4 e3 71 44 da ff */
         POST
 
+/* ⭐ D446 (set AR): VPCLMULQDQ at VEX.256, DEST = YMM3 (all 256 bits), SRC1 = YMM1 (VEX.vvvv), SRC2 = YMM2
+   (ModRM.rm). Called only by the -DCLMUL256 build of aes_probe.c, which refuses (exit 3) without
+   CPUID.(EAX=07H,ECX=0):ECX[10]; the base build declares none of these functions in its rows. */
+
+FN(e_vpclmulqdq256_00)
+        PRE
+AT(e_vpclmulqdq256_00_at)
+        vpclmulqdq $0, %ymm2, %ymm1, %ymm3  /* c4 e3 75 44 da 00 */
+        POST
+
+FN(e_vpclmulqdq256_01)
+        PRE
+AT(e_vpclmulqdq256_01_at)
+        vpclmulqdq $1, %ymm2, %ymm1, %ymm3  /* c4 e3 75 44 da 01 */
+        POST
+
+FN(e_vpclmulqdq256_10)
+        PRE
+AT(e_vpclmulqdq256_10_at)
+        vpclmulqdq $16, %ymm2, %ymm1, %ymm3 /* c4 e3 75 44 da 10 */
+        POST
+
+FN(e_vpclmulqdq256_11)
+        PRE
+AT(e_vpclmulqdq256_11_at)
+        vpclmulqdq $17, %ymm2, %ymm1, %ymm3 /* c4 e3 75 44 da 11 */
+        POST
+
+FN(e_vpclmulqdq256_02)
+        PRE
+AT(e_vpclmulqdq256_02_at)
+        vpclmulqdq $2, %ymm2, %ymm1, %ymm3  /* c4 e3 75 44 da 02 */
+        POST
+
+FN(e_vpclmulqdq256_20)
+        PRE
+AT(e_vpclmulqdq256_20_at)
+        vpclmulqdq $32, %ymm2, %ymm1, %ymm3 /* c4 e3 75 44 da 20 */
+        POST
+
+FN(e_vpclmulqdq256_ee)
+        PRE
+AT(e_vpclmulqdq256_ee_at)
+        vpclmulqdq $238, %ymm2, %ymm1, %ymm3/* c4 e3 75 44 da ee */
+        POST
+
+FN(e_vpclmulqdq256_ff)
+        PRE
+AT(e_vpclmulqdq256_ff_at)
+        vpclmulqdq $255, %ymm2, %ymm1, %ymm3/* c4 e3 75 44 da ff */
+        POST
+
 FN(e_vpalignr_0)
         PRE
 AT(e_vpalignr_0_at)

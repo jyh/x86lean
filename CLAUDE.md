@@ -128,6 +128,12 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   `lean_route` beside its conditions. Delta tools compare both trees under one route; A′'s yukon ceilings
   carry ×3. A timing taken before 2026-09-14 and one after are different conditions — say which.
 
+## CI on a branch with no PR — a push runs Scrub ALONE (homed 2026-12-02, D449 §14)
+- ⛔ `ci.yml` runs on a pull request or by hand (`gh workflow run ci.yml --ref <branch>`), never on a branch push. After
+  any `.lean` landing on a branch with no PR, DISPATCH it and read EVERY job's conclusion, not only the red you expect.
+  `harness-pin-v4270` (the model library must elaborate on SaltBench's Lean v4.27.0) sat red for five commits, from
+  D449 (b2) until a dispatch was read job by job. Through all five, the push-triggered Scrub read green.
+
 ## Axiom receipts — the gate enumerates; a scratch `#print axioms` does not (homed 2026-09-17, helm's routing of salt #152)
 - `scripts/axiom_gate.sh` builds before it scans and ENUMERATES the declarations, and since 2026-09-17 its CLEAN line
   carries the COUNT it read (4,057 at `paris/b1`). A scan of zero declarations is REFUSED, rc 2 (`x86lean-axioms X86`

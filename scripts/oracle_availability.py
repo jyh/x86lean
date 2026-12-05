@@ -1369,6 +1369,48 @@ P2_FORMS = [
     ("pmulhrsw_mmx",   "pmulhrsw %mm1, %mm0",     "0f380bc1",     "refuses",  "refuses"),
     ("pmaddubsw_mmx",  "pmaddubsw %mm1, %mm0",    "0f3804c1",     "refuses",  "refuses"),
     ("pmulhuw_mmx",    "pmulhuw %mm1, %mm0",      "0fe4c1",       "refuses",  "refuses"),
+    # ⭐ D411 §4 (i) — D408 §1 CLASS (iii), all ten, asked by execution in one act before any of them is refereed (part A's
+    #    three first, and B–D's seven measured once). The catalogue reads `'NIL` for each NP form. Bytes from clang -arch x86_64.
+    ("pabsw_mmx",      "pabsw %mm1, %mm0",        "0f381dc1",     "refuses",  "refuses"),
+    ("pmovmskb_mmx",   "pmovmskb %mm1, %eax",     "0fd7c1",       "refuses",  "refuses"),
+    ("movntq_mmx",     "movntq %mm0, (%rbx)",     "0fe703",       "refuses",  "refuses"),
+    ("pshufb_mmx",     "pshufb %mm1, %mm0",       "0f3800c1",     "refuses",  "refuses"),
+    ("palignr_mmx",    "palignr $3, %mm1, %mm0",  "0f3a0fc103",   "refuses",  "refuses"),
+    ("pinsrw_mmx",     "pinsrw $1, %eax, %mm0",   "0fc4c001",     "refuses",  "refuses"),
+    ("pextrw_mmx",     "pextrw $1, %mm1, %eax",   "0fc5c101",     "refuses",  "refuses"),
+    ("pminub_mmx",     "pminub %mm1, %mm0",       "0fdac1",       "refuses",  "refuses"),
+    ("pmaxub_mmx",     "pmaxub %mm1, %mm0",       "0fdec1",       "refuses",  "refuses"),
+    ("psignw_mmx",     "psignw %mm1, %mm0",       "0f3809c1",     "refuses",  "refuses"),
+    # ⭐ D414 (i) — D411 §1 PART C AS AN XMM BATCH: the 66-prefixed register forms, asked by execution before any referee is
+    #    fixed: nine here, because pminub and pmaxub are rows since P2 batch 16 (above). The catalogue reads NIL for each. Bytes from clang -arch x86_64. Their m128 forms are asked in
+    #    the same act by a scratch driver (one form per mnemonic here, by this table's rule).
+    ("pminuw",     "pminuw %xmm1, %xmm0",         "660f383ac1",   "refuses", "refuses"),
+    ("pmaxuw",     "pmaxuw %xmm1, %xmm0",         "660f383ec1",   "refuses", "refuses"),
+    ("pminsd",     "pminsd %xmm1, %xmm0",         "660f3839c1",   "refuses", "refuses"),
+    ("pmaxsd",     "pmaxsd %xmm1, %xmm0",         "660f383dc1",   "refuses", "refuses"),
+    ("pminud",     "pminud %xmm1, %xmm0",         "660f383bc1",   "refuses", "refuses"),
+    ("pmaxud",     "pmaxud %xmm1, %xmm0",         "660f383fc1",   "refuses", "refuses"),
+    ("psignb",     "psignb %xmm1, %xmm0",         "660f3808c1",   "refuses", "refuses"),
+    ("psignw",     "psignw %xmm1, %xmm0",         "660f3809c1",   "refuses", "refuses"),
+    ("psignd",     "psignd %xmm1, %xmm0",         "660f380ac1",   "refuses", "refuses"),
+    # ⭐ D415 (i) — D411 §1 PART D: the register forms not yet asked (pinsrw xmm is a row above; pinsrw/pextrw mm are D411's;
+    #    pinsrd/q and pextrd/q are D336's). For the first time in this series the VEX register forms are asked too: x86isa
+    #    executes some VEX forms (`vxorps` at 0x600), so a VEX catalogue NIL is the same hypothesis as a legacy one. Bytes
+    #    from clang -arch x86_64. The memory forms, AND pextrw's 0F 3A 15 register encoding, are asked in the same act by a
+    #    scratch driver: no assembler text produces 3A 15 at a register (it chooses C5), so a row here would fail the
+    #    encoding gate, whose `asm` must assemble to the `hx` that runs (it did, at a1ef030: declared 660f3a15c803,
+    #    assembler 660fc5c103). A `.byte` asm would publish the key `.byte`.
+    ("pinsrb",       "pinsrb $5, %ecx, %xmm0",          "660f3a20c105",   "refuses", "refuses"),
+    ("pextrb",       "pextrb $5, %xmm1, %eax",          "660f3a14c805",   "refuses", "refuses"),
+    ("pextrw",       "pextrw $3, %xmm1, %eax",          "660fc5c103",     "refuses", "refuses"),
+    ("vpinsrb",      "vpinsrb $5, %ecx, %xmm2, %xmm0",  "c4e36920c105",   "refuses", "refuses"),
+    ("vpinsrw",      "vpinsrw $3, %ecx, %xmm2, %xmm0",  "c5e9c4c103",     "refuses", "refuses"),
+    ("vpinsrd",      "vpinsrd $1, %ecx, %xmm2, %xmm0",  "c4e36922c101",   "refuses", "refuses"),
+    ("vpinsrq",      "vpinsrq $1, %rcx, %xmm2, %xmm0",  "c4e3e922c101",   "refuses", "refuses"),
+    ("vpextrb",      "vpextrb $5, %xmm1, %eax",         "c4e37914c805",   "refuses", "refuses"),
+    ("vpextrw",      "vpextrw $3, %xmm1, %eax",         "c5f9c5c103",     "refuses", "refuses"),
+    ("vpextrd",      "vpextrd $1, %xmm1, %eax",         "c4e37916c801",   "refuses", "refuses"),
+    ("vpextrq",      "vpextrq $1, %xmm1, %rax",         "c4e3f916c801",   "refuses", "refuses"),
     # ⭐ THE CONTROLS, one in each direction, in BOTH arms.
     ("CONTROL:mov",    "movl %ecx, (%rbx)",       "890b",         "executes", "executes"),
     ("CONTROL:movnti", "movntil %ecx, (%rbx)",    "0fc30b",       "refuses",  "refuses"),

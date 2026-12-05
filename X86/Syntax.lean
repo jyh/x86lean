@@ -105,6 +105,20 @@ instance compared (the proof field is a proposition, so two `Ea`s with equal dat
 instance : BEq Ea := ⟨fun a b => a.base == b.base && a.index == b.index && a.scale == b.scale && a.disp == b.disp &&
   a.ripRel == b.ripRel && a.seg == b.seg && a.lock == b.lock⟩
 
+/-- ⭐⭐ D438 F1 (A) — A VSIB ADDRESS (SDM Vol. 2A, "Vector SIB (VSIB) Memory Addressing"): for each element `j` of the
+VECTOR register `index`, `base + sign_extend(index_j) × scale + disp`.  Carried ONLY by the gathers (`VexOp.vgather`), so
+no match on `Ea` moves for 278 instructions that use it nowhere else (F1's reason).  Every corpus instance names a GPR base
+and no segment override (D438 §0's 278: `%r9`, `%rdx`, `%rax`), so neither a base-less nor a segmented VSIB form is
+representable.  No `lock`: LOCK on a gather is #UD at decode, which this post-decode AST does not describe (`Ea.lock`'s
+reason). -/
+structure VEa where
+  base : GPR
+  index : XmmReg
+  scale : Scale := .s1
+  /-- The displacement, ALREADY sign-extended to 64 bits by the decoder (`Ea.disp`'s convention). -/
+  disp : Val := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- An operand.  The operand WIDTH is not here: it is one datum on the
 instruction, because these forms all have a single operand size. -/
 inductive Operand where
@@ -189,6 +203,16 @@ inductive VMovKind where
   | apd
   /-- ⭐ P2 BATCH 35 — `movupd` — `66 0f 10` / `66 0f 11`. Unaligned permitted. -/
   | upd
+  /-- ⭐ D421 — `movntdq` — `66 0f e7`, a STORE ONLY (ModRM.mod = 11 is #UD, and no opcode loads under the name).
+  Aligned. The non-temporal hint and its weak ordering are not state here (`movnti`'s and `movntdqa`'s reading).
+  Refereed by silicon (`mk_vexsils_rows.py`); `VMovKind.storeOnly` refuses its register and load forms. -/
+  | ntdq
+  /-- ⭐ D421 — `movntps` — `0f 2b`, a STORE ONLY, as `ntdq`. Aligned. -/
+  | ntps
+  /-- ⭐ D428 — `lddqu` — `f2 0f f0`, a LOAD ONLY (no register form, no store opcode): an UNALIGNED 16-byte load (32 at
+  VEX.256), movdqu's value; its cache-line behaviour is not state here. Refereed by silicon (`mk_vexsilz_rows.py`);
+  `VMovKind.loadOnly` refuses its register and store forms (D421's store-only gate mirrored, D428 F4 (A)). -/
+  | lddqu
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐⭐ P2 BATCH 22 — the PREFETCH locality hint (SDM Vol. 2B, PREFETCHh).
@@ -204,31 +228,69 @@ inductive PrefetchHint where
   | nta
   /-- `prefetcht0` — `0f 18 /1`. All cache levels. -/
   | t0
-  -- ⛔ `/2` AND `/3` (`prefetcht1`, `prefetcht2`) ARE NOT HERE, and their absence
-  -- is demand, not oversight.  The census measures 315 instructions of
-  -- `prefetchnta` and 151 of `prefetcht0` and **none at all** of the other two,
-  -- and this roster is demand-driven — `pshufw` is declined on the same rule.
-  -- ⭐ THE KERNEL-COST GATE IS WHAT NAMED THIS: with four hints the batch put
-  -- `Tests.Coverage`'s residue 700 ms over its ceiling, because four roster rows
-  -- cost several `decide` theorems that are quadratic in the row count.  The
-  -- gate refused, the cheaper build was the demand-honest one, and it weakens
-  -- nothing ([[feedback-a-gate-that-refuses-names-a-cheaper-build]]).
+  /-- ⭐ D437 F1 (A) — `prefetcht1` (`0f 18 /2`) and `prefetcht2` (`0f 18 /3`).  Batch 22 left them out for zero demand
+  (and four roster rows then put `Tests.Coverage` 700 ms over its kernel-cost ceiling); record 54's census reads 64 and 4
+  (D437 §0), x86isa executes both (D437 §1), and K1 meters the two rows. -/
+  | t1
+  | t2
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The mnemonic a disassembler prints for this hint. -/
 def PrefetchHint.mnemonic : PrefetchHint → String
   | .nta => "prefetchnta" | .t0 => "prefetcht0"
+  -- ⚠️ D437: t1/t2 on their OWN line — `kernel_delta.py`'s constructor plant anchors on the line above, byte for byte.
+  | .t1 => "prefetcht1" | .t2 => "prefetcht2"
+
+/-- ⭐ D437 F2 (A) — THE FENCES AND PAUSE (SDM Vol. 2A/2B: SFENCE `NP 0F AE F8`, LFENCE `NP 0F AE E8`, MFENCE `NP 0F AE
+F0`, PAUSE `F3 90`).  Each orders or delays memory accesses, and none changes architectural state in a single-threaded
+model: RIP only (`Op.hintop`).  x86isa executes SFENCE, LFENCE and PAUSE (part A's differential) and REFUSES MFENCE
+(D437 §1), so `mfence` is `siliconTable`'s row (set AK1 reads it changing nothing). -/
+inductive HintKind where
+  | sfence | lfence | mfence | pause
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The mnemonic a disassembler prints. -/
+def HintKind.mnemonic : HintKind → String
+  | .sfence => "sfence" | .lfence => "lfence" | .mfence => "mfence" | .pause => "pause"
+
+/-- ⭐ D438 F4 — WHICH SSE4.2 STRING COMPARE: PCMPISTRI (implicit lengths, the index to ECX), PCMPESTRI (EAX and EDX the
+lengths, the index to ECX), PCMPISTRM (implicit lengths, the bit mask to XMM0). -/
+inductive PcmpKind where
+  | istri | estri | istrm
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The mnemonic a disassembler prints. -/
+def PcmpKind.mnemonic : PcmpKind → String
+  | .istri => "pcmpistri" | .estri => "pcmpestri" | .istrm => "pcmpistrm"
 
 /-- Whether this mnemonic requires a 16-byte-aligned memory operand (SDM Vol. 2B,
 MOVDQA / MOVAPS: #GP(0) otherwise). ⚠️ DERIVED, never stored beside the kind. -/
 def VMovKind.aligned : VMovKind → Bool
-  | .dqa | .aps | .apd => true
-  | .dqu | .ups | .upd => false
+  | .dqa | .aps | .apd | .ntdq | .ntps => true
+  | .dqu | .ups | .upd | .lddqu => false
+
+/-- ⭐ D421 — THE KINDS WITH NO REGISTER AND NO LOAD FORM: MOVNTDQ and MOVNTPS exist only as stores (SDM Vol. 2B). `step`
+and `stepVex` REFUSE them (`illegalOperands`) at `vmov`, `vload`, `vexmov`, `vexmov256`, `vexload` and `vexload256`, as
+`VBinKind.xmmTaken` refuses a kind at `%xmm`: the AST can spell those forms, and the model gives them no meaning. Written
+EXHAUSTIVELY, so a new kind is a missing case here rather than a silent `false`. -/
+def VMovKind.storeOnly : VMovKind → Bool
+  | .ntdq | .ntps => true
+  | .dqa | .dqu | .aps | .ups | .apd | .upd | .lddqu => false
+
+/-- ⭐ D428 — THE KINDS WITH NO REGISTER AND NO STORE FORM: LDDQU exists only as a load (SDM Vol. 2A LDDQU). `step` and
+`stepVex` REFUSE it (`illegalOperands`) at `vmov`, `vstore`, `vexmov`, `vexmov256`, `vexstore` and `vexstore256`, mirroring
+`storeOnly`. Every load-only kind is UNALIGNED (`vmov_load_only_is_by_kind`), so a store arm may test it after the
+alignment check without changing any outcome. Written EXHAUSTIVELY, as `storeOnly`. -/
+def VMovKind.loadOnly : VMovKind → Bool
+  | .lddqu => true
+  | .dqa | .dqu | .aps | .ups | .apd | .upd | .ntdq | .ntps => false
 
 /-- The mnemonic a disassembler prints for this kind. -/
 def VMovKind.mnemonic : VMovKind → String
   | .dqa => "movdqa" | .dqu => "movdqu" | .aps => "movaps" | .ups => "movups"
   | .apd => "movapd" | .upd => "movupd"
+  | .ntdq => "movntdq" | .ntps => "movntps"
+  | .lddqu => "lddqu"
 
 /-- ⭐⭐ P2 BATCH 35 — EVERY KIND, so a claim about the alignment rule can be made
 about the TYPE rather than about a list of literals someone remembered to update.
@@ -244,7 +306,7 @@ below, whose `cases` is exhaustive by construction, the enumeration now cannot
 fall behind the type: a seventh kind fails to compile rather than passing
 unmentioned.  [[feedback-a-declared-list-inherits-its-default]]
 [[feedback-a-citation-is-an-ungated-claim]] -/
-def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd]
+def VMovKind.all : List VMovKind := [.dqa, .dqu, .aps, .ups, .apd, .upd, .ntdq, .ntps, .lddqu]
 
 /-- ⭐⭐ P2 BATCH 36 — WHICH QUADWORD OF THE DESTINATION A HALF-MOVE WRITES.
 
@@ -439,6 +501,10 @@ inductive VBinKind where
   Kinds rather than a new constructor because the operand shapes, the alignment
   rule and the `#GP` branch are exactly `vbin`/`vbinm`'s. -/
   | minps | maxps
+  /-- ⭐ D437 F4 (A) — MINPD / MAXPD (SDM Vol. 2B, 66 0F 5D / 5F): the same rule on two binary64 lanes (MINSD's per lane:
+  the SOURCE on a NaN or a pair of zeros; IE on any NaN, DE; LANE-OR).  Legacy: x86isa executes both under CR4_ON (D437
+  §1), so they are part A's differential forms.  Their VEX twins, and VMINPS / VMAXPS, are `vexSilTaken` (set AK2). -/
+  | minpd | maxpd
   /-- ⭐⭐ D335 (V1a) — ELEVEN PACKED-INTEGER ARITHMETIC KINDS THE DIFFERENTIAL CANNOT
   REFEREE: ACL2 x86isa refuses every one at every pre-state
   (`scripts/oracle_availability.py`), so they are checked by `hwprobe/` on silicon
@@ -471,10 +537,45 @@ inductive VBinKind where
   | subsw | avgw | muldq
   /-- ⭐ D409 — FIVE KINDS GIVEN ONLY AN MMX MEANING (SDM Vol. 2B, PACKSSWB PADDUSB PADDUSW PADDSB PSUBSB). x86isa
   executes their MMX forms (88 of 88, D409) and refuses their 66-prefixed XMM forms (inst-listing `'NIL`), so each is
-  refereed by the differential at `%mm` and REFUSED at `%xmm` (`VBinKind.xmmTaken`) until a referee runs the XMM form.
-  Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
+  refereed by the differential at `%mm` and was REFUSED at `%xmm` (`VBinKind.xmmTaken`) until a referee ran the XMM form:
+  since D419 a processor does (`mk_simda_rows.py --set-e`, `Tests.AnchorsSimdE`). Each mirrors a kind above: `packsswb` is `packssdw` at bytes (signed words saturated to SIGNED bytes); `addus*` is
   `subus*` with the sum (UNSIGNED saturation, so FFH + 01H is FFH); `addsb`/`subsb` are `addsw`/`subsw` at bytes. -/
   | packsswb | addusb | addusw | addsb | subsb
+  /-- ⭐ D414 — D411 §1's PART C at xmm: eight integer min/max kinds and PSIGN (SDM Vol. 2B, PMINUB/PMINUW, PMINSD,
+  PMINUD, PMAXUB/PMAXUW, PMAXSD, PMAXUD, PSIGNB/PSIGNW/PSIGND). x86isa refuses every legacy form, register and m128
+  (D414 (i), by execution), so each is refereed by silicon (`hwprobe/mk_simda_rows.py --set-d`). `minsd`/`maxsd` are the
+  PACKED SIGNED dword min/max (PMINSD/PMAXSD), not the scalar double MINSD (`Op.vminmax`). `sign*` negate DEST's lane
+  (two's complement, no saturation) where SRC's is negative, zero it where SRC's is zero, and keep it otherwise. -/
+  | minub | maxub | minuw | maxuw | minsd | maxsd | minud | maxud | signb | signw | signd
+  /-- ⭐ D420 — PHADDW and PHADDD (SDM Vol. 2B), HORIZONTAL: the destination's adjacent pairs summed become the LOW half
+  of the result and the source's the high half, wrapping (no saturation; that is PHADDSW, not taken). x86isa refuses
+  every legacy and VEX form (D420 (i), by execution), so each is refereed by silicon (`mk_simda_rows.py --set-f`,
+  `mk_vexsilr_rows.py`). Two kinds and not one parametric kind: D420 §3's fork (A), D414's precedent. -/
+  | haddw | haddd
+  /-- ⭐ D441 — PHADDSW (SDM Vol. 2B): PHADDW's pairing with each sum SIGNED-SATURATED (`phaddswRule`, step (a)'s draft,
+  D441 §6). VPCMPGTQ and VPMAXSB (SDM Vol. 2B PCMPGTQ, PMAXSB): the signed quadword greater-than mask and the signed byte
+  maximum, lane-wise. x86isa refuses every one (D441 §1); set AN referees PHADDSW (legacy, VEX.128, VEX.256) and the other
+  two at VEX.256, the corpus's only shapes; legacy PCMPGTQ/PMAXSB have no demand and are NOT taken (`xmmTaken`). -/
+  | haddsw | cmpgtq | maxsb
+  /-- ⭐ D441 §13 — VPCMPEQQ (SDM Vol. 2B PCMPEQQ): each quadword of SRC1 equal to SRC2's ? all ones : 0, lane-wise. x86isa
+  EXECUTES it at VEX.128 and VEX.256 and REFUSES legacy PCMPEQQ under both CR4 settings (D441 §13, by execution), so it is a
+  DIFFERENTIAL kind at VEX only (`vexTaken`); the legacy form is NOT taken (`xmmTaken`), and the `vexTable` row names its
+  refused twin in `vexTwinRefused`. -/
+  | cmpeqq
+  /-- ⭐ D423 — PSHUFB as a KIND, for its VEX.256 form (D423 §3 fork 1 (A)): `vbinApply .shufb a b = vshufbApply a b`, the
+  data `a` and the control `b`, each control byte indexing its OWN 128-bit lane. Taken at VEX only (`vexSilTaken`,
+  `vexSilMemTaken`), so VPSHUFB ymm rides `vexbin256`/`vexbinm256`. NOT at `%xmm` (legacy pshufb is `Op.vshufb`) and NOT at
+  `%mm` (MMX pshufb indexes with 3 bits, D412). VEX.128 has two spellings, `vexbin .shufb` and `vexshufb`; the theorems
+  `vexbin_shufb_is_vexshufb` and `vexbinm_shufb_is_vexshufbm` state that `step` gives them the same transition. -/
+  | shufb
+  /-- ⭐ D431 (§2 F2 (A)) — VPERMILPS, the VARIABLE form (VEX.66.0F38.W0 0C /r): in each 128-bit lane, dword i := `a`'s
+  dword (`b`'s dword i & 3), `a` the data (VEX.vvvv) and `b` the control. Lane-wise, so it rides `vexbin`/`vexbin256` and
+  their memory twins. There is no legacy encoding, so it is NOT taken at `%xmm` (`xmmTaken`, `.shufb`'s case). -/
+  | permilps
+  /-- ⭐ D431 (§2 F3 (A)) — PACKUSDW (66 0F 38 2B /r, SSE4.1; VEX.66.0F38.WIG 2B /r): `a`'s four dwords become the low four
+  words and `b`'s the high four, each SIGNED dword saturated to an UNSIGNED word. Each lane packs its own sources at
+  VEX.256 (the SDM's pseudo-code), so the per-lane rule is the whole rule. -/
+  | packusdw
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- ⭐ D379 — the lane width of `pabs{b,w,d}` and its VEX twins. Its own type and not `VShiftW`, whose `w64` would
@@ -517,6 +618,7 @@ def VBinKind.mnemonic : VBinKind → String
   | .orps => "orps"    | .orpd => "orpd"
   | .xorps => "xorps"  | .xorpd => "xorpd"
   | .minps => "minps"  | .maxps => "maxps"
+  | .minpd => "minpd"  | .maxpd => "maxpd"
   -- D335 (V1a): silicon-refereed, `siliconTable`'s rows (never `rosterP0`).
   | .mulld => "pmulld"
   | .maddwd => "pmaddwd" | .maddubsw => "pmaddubsw" | .mullw => "pmullw"
@@ -527,9 +629,23 @@ def VBinKind.mnemonic : VBinKind → String
   | .minsw => "pminsw" | .mulhw => "pmulhw" | .mulhuw => "pmulhuw" | .avgb => "pavgb"
   -- D384: silicon-refereed, `siliconTable`'s rows.
   | .subsw => "psubsw" | .avgw => "pavgw" | .muldq => "pmuldq"
-  -- D409: MMX-only kinds (their XMM forms refuse, `xmmTaken`).
+  -- D409: differential at `%mm`; D419: their XMM forms silicon-refereed, `siliconTable`'s rows.
   | .packsswb => "packsswb" | .addusb => "paddusb" | .addusw => "paddusw"
   | .addsb => "paddsb" | .subsb => "psubsb"
+  -- D414: silicon-refereed, `siliconTable`'s rows.
+  | .minub => "pminub" | .maxub => "pmaxub" | .minuw => "pminuw" | .maxuw => "pmaxuw"
+  | .minsd => "pminsd" | .maxsd => "pmaxsd" | .minud => "pminud" | .maxud => "pmaxud"
+  | .signb => "psignb" | .signw => "psignw" | .signd => "psignd"
+  -- D420: silicon-refereed, `siliconTable`'s rows.
+  | .haddw => "phaddw" | .haddd => "phaddd"
+  -- D441: the legacy spellings (the VEX ones put a `v` in front).
+  | .haddsw => "phaddsw" | .cmpgtq => "pcmpgtq" | .maxsb => "pmaxsb"
+  -- D441 §13: the legacy spelling; only `vpcmpeqq` is taken.
+  | .cmpeqq => "pcmpeqq"
+  -- D423: the VEX spelling of `Op.vshufb`'s function (`vpshufb` through the `v` prefix).
+  | .shufb => "pshufb"
+  -- D431: `vpermilps` through the `v` prefix (no legacy spelling exists); `packusdw` is SSE4.1's.
+  | .permilps => "permilps" | .packusdw => "packusdw"
 
 /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS' OPERATION, HELD APART
 FROM THEIR LANE WIDTH.
@@ -714,6 +830,11 @@ inductive VShufKind where
   through.  ⚠️ `lw` and `hw` consume DISJOINT halves, so no pre-state whose two
   halves agree can tell them apart. -/
   | hw
+  /-- ⭐ D428 — `movshdup` (`F3 0F 16 /r`): dword j := the source's dword (j | 1), PSHUFD's function at the FIXED selector
+  F5H. The constructor's imm8 is not read (`vshuf_shdup_ignores_imm`). -/
+  | shdup
+  /-- ⭐ D428 — `movsldup` (`F3 0F 12 /r`): dword j := the source's dword (j & ~1), PSHUFD's function at A0H. -/
+  | sldup
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The assembler spelling.  One mnemonic per kind and no suffix table: unlike
@@ -721,6 +842,68 @@ the shifts, the letter in the name (`d`/`lw`/`hw`) is the KIND and not a lane
 width, so there is nothing here for a width to disagree with. -/
 def VShufKind.mnemonic : VShufKind → String
   | .d => "pshufd" | .lw => "pshuflw" | .hw => "pshufhw"
+  | .shdup => "movshdup" | .sldup => "movsldup"
+
+/-- ⭐ D424 — the element width of the AVX2 immediate blends (D424 §3 fork 2 (A)): `d`, VPBLENDD (VEX.66.0F3A.W0 02 /r ib,
+32-bit elements, one imm8 bit per dword ACROSS BOTH LANES, so the high lane reads imm8[7:4]); `w`, VPBLENDW (VEX.66.0F3A
+0E /r ib, 16-bit elements, the imm8 REPEATED in each lane); since D430 (§3 F4 (A)), `ps`, VBLENDPS (VEX.66.0F3A.WIG 0C /r
+ib), VPBLENDD's bit function under the FP spelling. The legacy PBLENDW is `Op.pblendw` (D430 F3 (A)), at `.w`'s function. -/
+inductive VBlendKind where
+  | d | w | ps
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The VEX spelling (there is no legacy `pblendd`, so the kind names the VEX mnemonic itself). -/
+def VBlendKind.mnemonic : VBlendKind → String
+  | .d => "vpblendd" | .w => "vpblendw" | .ps => "vblendps"
+
+/-- ⭐ D424 — the imm8 the HIGH lane of a VEX.256 blend reads: VPBLENDD's dwords 7:4 take imm8[7:4]; VPBLENDW repeats the
+same imm8 (SDM Vol. 2C VPBLENDD; Vol. 2B PBLENDW, the VEX.256 pseudo-code). D424 wrong rules (c) and (d) swap these. -/
+def VBlendKind.hiSel : VBlendKind → BitVec 8 → BitVec 8
+  | .d, sel => sel >>> 4
+  | .w, sel => sel
+  | .ps, sel => sel >>> 4
+
+/-- ⭐ D427 — the (source, destination) element widths of PMOVZX/PMOVSX (SDM Vol. 2B, D427 §3): `bw` byte to word, `bd`
+byte to dword, `bq` byte to quadword, `wd` word to dword, `wq` word to quadword, `dq` dword to quadword. All twelve
+(signedness × kind) pairs are taken, three of them with no demand in the corpus: the function is parametric. -/
+inductive PmovKind where
+  | bw | bd | bq | wd | wq | dq
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The source element width f, in bits. -/
+def PmovKind.fromBits : PmovKind → Nat
+  | .bw | .bd | .bq => 8
+  | .wd | .wq => 16
+  | .dq => 32
+
+/-- The destination element width t, in bits. -/
+def PmovKind.toBits : PmovKind → Nat
+  | .bw => 16
+  | .bd | .wd => 32
+  | .bq | .wq | .dq => 64
+
+/-- ⭐ D429 — the element of the VEX variable blends (SDM Vol. 2C VPBLENDVB, VBLENDVPS, VBLENDVPD): `b` a byte, `ps` a
+dword, `pd` a qword. The mask register's element i selects by its TOP bit. -/
+inductive VBlendvKind where
+  | b | ps | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The element width in bits. -/
+def VBlendvKind.bits : VBlendvKind → Nat
+  | .b => 8 | .ps => 32 | .pd => 64
+
+/-- The VEX spelling (the legacy forms, with the implicit XMM0 mask, are not taken: D429 §3). -/
+def VBlendvKind.mnemonic : VBlendvKind → String
+  | .b => "vpblendvb" | .ps => "vblendvps" | .pd => "vblendvpd"
+
+/-- ⭐ D441 (b3): the legacy spelling (XMM0 the implicit mask, `Op.vblendvx`). -/
+def VBlendvKind.legacyMnemonic : VBlendvKind → String
+  | .b => "pblendvb" | .ps => "blendvps" | .pd => "blendvpd"
+
+/-- The legacy spelling, `pmovzxbw` … `pmovsxdq`; a VEX form prefixes `v`. -/
+def PmovKind.mnemonic (sx : Bool) (k : PmovKind) : String :=
+  "pmov" ++ (if sx then "sx" else "zx") ++
+    (match k with | .bw => "bw" | .bd => "bd" | .bq => "bq" | .wd => "wd" | .wq => "wq" | .dq => "dq")
 
 /-- ⭐⭐⭐ P2 BATCH 37 — THE TWO-SOURCE SHUFFLE, AND WHY IT IS NOT A `VShufKind`.
 
@@ -763,6 +946,13 @@ def VShufpKind.all : List VShufpKind := [.ps, .pd]
 reason: this is walked character by character inside a kernel `decide`). -/
 def VShufpKind.mnemonic : VShufpKind → String
   | .ps => "shufps" | .pd => "shufpd"
+
+/-- ⭐ D428 — the imm8 the HIGH lane of a VEX.256 two-source shuffle reads: VSHUFPS repeats its imm8 in each lane, while
+VSHUFPD's high lane reads imm8[3:2] (SDM Vol. 2C VSHUFPD, the VEX.256 pseudo-code; set Z's mutant reading imm8[1:0] is
+refused by the rule). `VBlendKind.hiSel`'s device. -/
+def VShufpKind.hiSel : VShufpKind → BitVec 8 → BitVec 8
+  | .ps, sel => sel
+  | .pd, sel => sel >>> 2
 
 /-- D338 (V2): WHICH SHA-NI SHA-256 STEP — three mnemonics (SDM Vol. 2B), one
 operand shape each (`NP 0F 38 CC/CD/CB /r`, legacy SSE), so they are KINDS on one
@@ -841,16 +1031,17 @@ SDM rows are one semantics AND one encoding here too.
 inductive VMovMskKind where
   /-- `pmovmskb` (`66 0F D7 /r`): one sign bit per BYTE, sixteen lanes. -/
   | b
-  /-- `movmskps` (`0F 50 /r`): one sign bit per 32-bit lane, four lanes.
-  ⚠️ `movmskpd` (`66 0F 50 /r`) is a third member this type does not have: it
-  has ZERO measured demand in the census, and an absence falls the way the default
-  points, so it is declined HERE in writing rather than left unmentioned. -/
+  /-- `movmskps` (`0F 50 /r`): one sign bit per 32-bit lane, four lanes. -/
   | ps
+  /-- ⭐ D433 F1 (A): `movmskpd` (`66 0F 50 /r`): one sign bit per 64-bit lane, two lanes.  It was declined here
+  in writing at ZERO measured demand; D432 §0's census at `556aa7e` read 55 (glibc 52 · coreutils 3), and the
+  fold takes it unchanged.  x86isa stalls on it (D433 §1), so set AE's processors are its referee. -/
+  | pd
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Every kind, so a claim can be made about the TYPE rather than about a list of
 literals someone remembered to update — `VMovKind.all`'s reason, and batch 35's. -/
-def VMovMskKind.all : List VMovMskKind := [.b, .ps]
+def VMovMskKind.all : List VMovMskKind := [.b, .ps, .pd]
 
 /-- The assembler spelling.
 
@@ -858,14 +1049,14 @@ def VMovMskKind.all : List VMovMskKind := [.b, .ps]
 is walked character by character inside a kernel `decide`.
 [[feedback-prose-in-a-kernel-reduced-string-is-a-cost]] -/
 def VMovMskKind.mnemonic : VMovMskKind → String
-  | .b => "pmovmskb" | .ps => "movmskps"
+  | .b => "pmovmskb" | .ps => "movmskps" | .pd => "movmskpd"
 
 /-- The WIDTH OF ONE LANE in bits, which is the whole semantic content of the
 kind: the lane COUNT is `128 / laneBits` and the sign bit of lane `i` sits at
 `laneBits * i + (laneBits - 1)`.  Both are derived in `X86.Semantics` and written
 nowhere else. -/
 def VMovMskKind.laneBits : VMovMskKind → Nat
-  | .b => 8 | .ps => 32
+  | .b => 8 | .ps => 32 | .pd => 64
 
 /-- The one-operand mnemonics. -/
 inductive UnKind where
@@ -1251,6 +1442,82 @@ def DShiftKind.mnemonic : DShiftKind → String
   | .shld => "shld" | .shrd => "shrd"
 
 def DShiftKind.all : List DShiftKind := [.shld, .shrd]
+
+/-- ⭐⭐ D435 F2 (A) — THE FMA3 KIND (SDM Vol. 1 §14.5.2): which of `(x·y) + z`, `(x·y) − z`, `−(x·y) + z`, `−(x·y) − z`
+a lane computes, and for the two ALTERNATING kinds which of them an even and an odd lane compute (Vol. 2 VFMADDSUB…:
+even lanes SUBTRACT z, odd lanes ADD it; VFMSUBADD… the reverse).  The scalar forms take the first four only. -/
+inductive FmaKind where
+  | madd | msub | nmadd | nmsub | maddsub | msubadd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The kind's spelling inside `vf…`: six literals. -/
+def FmaKind.mnemonic : FmaKind → String
+  | .madd => "madd" | .msub => "msub" | .nmadd => "nmadd" | .nmsub => "nmsub"
+  | .maddsub => "maddsub" | .msubadd => "msubadd"
+
+/-- An alternating kind: packed only (no scalar instruction exists). -/
+def FmaKind.alt : FmaKind → Bool
+  | .maddsub | .msubadd => true
+  | _ => false
+
+/-- Lane `i`'s `(np, nz)`: whether the product, and whether the addend, enter the sum negated. -/
+def FmaKind.lane (k : FmaKind) (i : Nat) : Bool × Bool :=
+  match k with
+  | .madd => (false, false) | .msub => (false, true) | .nmadd => (true, false) | .nmsub => (true, true)
+  | .maddsub => (false, i % 2 == 0) | .msubadd => (false, i % 2 == 1)
+
+/-- ⭐⭐ D435 F2 (A) — THE FMA3 OPERAND ORDER (SDM Vol. 1 §14.5.1): the digits name the operand positions (1 the
+destination, 2 VEX.vvvv, 3 ModRM.rm) of the multiplicand x, the multiplier y and the addend z.  NaN priority follows
+x, y, z (Table 14-17), so the order is observable beyond the commutative product. -/
+inductive FmaOrd where
+  | o132 | o213 | o231
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The digits: three literals. -/
+def FmaOrd.digits : FmaOrd → String
+  | .o132 => "132" | .o213 => "213" | .o231 => "231"
+
+/-- `(x, y, z)` from the operands at positions 1, 2 and 3, written once for every lane and every form. -/
+def FmaOrd.xyz {α : Type} (o : FmaOrd) (p1 p2 p3 : α) : α × α × α :=
+  match o with
+  | .o132 => (p1, p3, p2) | .o213 => (p2, p1, p3) | .o231 => (p2, p3, p1)
+
+/-- ⭐⭐ D436 F3 (A) — THE PACKED CONVERSION KIND (SDM Vol. 2A CVTDQ2PS · CVTPS2DQ · CVTTPS2DQ · CVTDQ2PD · CVTTPD2DQ ·
+CVTPS2PD · CVTPD2PS).  The geometry is a function of the kind: `widens` (dq2pd, ps2pd: the low 64 bits into 128),
+`narrows` (tpd2dq, pd2ps: 128 into the low 64, bits 127:64 ZEROED), else same-width (128 into 128).  CVTPD2DQ (rounding)
+has no demand and is not a kind (D436 F3). -/
+inductive CvtKind where
+  | dq2ps | ps2dq | tps2dq | dq2pd | tpd2dq | ps2pd | pd2ps
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The legacy spelling: seven literals (the VEX forms put a `v` in front). -/
+def CvtKind.mnemonic : CvtKind → String
+  | .dq2ps => "cvtdq2ps" | .ps2dq => "cvtps2dq" | .tps2dq => "cvttps2dq" | .dq2pd => "cvtdq2pd"
+  | .tpd2dq => "cvttpd2dq" | .ps2pd => "cvtps2pd" | .pd2ps => "cvtpd2ps"
+
+/-- A WIDENING kind reads two 32-bit lanes (the low quadword, or an m64) and writes two 64-bit lanes. -/
+def CvtKind.widens : CvtKind → Bool
+  | .dq2pd | .ps2pd => true
+  | _ => false
+
+/-- A NARROWING kind reads two 64-bit lanes and writes two 32-bit lanes into bits 63:0, bits 127:64 zeroed. -/
+def CvtKind.narrows : CvtKind → Bool
+  | .tpd2dq | .pd2ps => true
+  | _ => false
+
+/-- ⭐⭐ D436 F1 (A) — THE COMPARE PREDICATE'S WORD: LLVM's spelling of imm8 `p` inside `cmp<word>ps` (`nge` but
+`nge_uq`, so it is not a function of the bits a reader would guess).  The 32 words are MEASURED from clang and objdump
+(`hwprobe/mk_cmp_rows.py --measure`, its `WORD`), written here by `hwprobe/mk_cmp_anchors.py`, and `--check` re-derives
+them byte for byte; never typed.  The legacy forms read entries 0-7. -/
+-- ⟦D436 CMP-WORD BEGIN — GENERATED by hwprobe/mk_cmp_anchors.py from mk_cmp_rows.WORD; regenerate, never edit⟧
+def cmpWords : List String :=
+  ["eq", "lt", "le", "unord", "neq", "nlt", "nle", "ord", "eq_uq", "nge", "ngt", "false", "neq_oq", "ge", "gt", "true",
+   "eq_os", "lt_oq", "le_oq", "unord_s", "neq_us", "nlt_uq", "nle_uq", "ord_s", "eq_us", "nge_uq", "ngt_uq", "false_os",
+   "neq_os", "ge_oq", "gt_oq", "true_us"]
+-- ⟦D436 CMP-WORD END⟧
+
+/-- The word of predicate `p` (imm8 bits 4:0). -/
+def cmpWord (p : BitVec 5) : String := cmpWords.getD p.toNat ""
 /-- ⭐⭐ V5 (D343) — THE NINE VEX.128 FORMS, NESTED UNDER ONE `Op.vex`.  The constructors are
 V3's and V4's verbatim (D341, D342); only their home moved.  `X86.Syntax`'s kernel cost is
 STRUCTURAL over `Op`'s constructor count (`Op.noConfusion`, the derived `match_on_same_ctor`s,
@@ -1291,6 +1558,10 @@ inductive VexOp where
   quadword imm8[0] and `src`'s quadword imm8[4] (the other imm8 bits ignored), written through
   `setXmmVex128`.  Register form only; silicon-refereed. -/
   | vexclmul (dst src1 src : XmmReg) (imm : BitVec 8)
+  /-- ⭐ D446 (STATUS-paris row 144) — VPCLMULQDQ at VEX.256 (VEX.256.66.0F3A.WIG 44 /r ib): `vexclmul`'s product on EACH
+  128-bit lane with the ONE imm8 (`src1`'s quadword imm8[0] and `src`'s quadword imm8[4] of that lane), through `setYmm`
+  (both halves written).  Register form only; silicon-refereed (set AR, its own CPUID bit, 07H.0:ECX[10]). -/
+  | vexclmul256 (dst src1 src : XmmReg) (imm : BitVec 8)
   /-- ⭐ V4 (D342) — VPSHUFB (VEX.128 66 0F38 00 /r): `vshufbApply src1 src` — `src1` the DATA (where
   the legacy form reads its destination) and `src` the control — through `setXmmVex128`. -/
   | vexshufb (dst src1 src : XmmReg)
@@ -1300,6 +1571,10 @@ inductive VexOp where
   /-- ⭐ V4 (D342) — VPSLLDQ / VPSRLDQ (VEX.128 66 0F 73 /7 ib, /3 ib): `dst` is VEX.vvvv and `src`
   the ModRM.rm register; `vshiftdqApply`'s value, through `setXmmVex128`. -/
   | vexshiftdq (left : Bool) (dst src : XmmReg) (cnt : BitVec 8)
+  /-- ⭐ D430 (§3 F1 (A)) — VPSLLDQ / VPSRLDQ at VEX.256 (VEX.256.66.0F.WIG 73 /7 ib, /3 ib): `dst` is VEX.vvvv and `src`
+  the ModRM.rm register; `vshiftdqApply` on EACH 128-bit lane with the ONE imm8, through `setYmm` (no byte crosses a lane;
+  D430 wrong rule (c) shifts all 256 bits). Silicon-refereed (x86isa refuses both, D430 §6). -/
+  | vexshiftdq256 (left : Bool) (dst src : XmmReg) (cnt : BitVec 8)
   /-- ⭐⭐⭐ V6 (D344) — THE VEX.256 TWIN OF A REGISTER MOVE: all 256 bits of `src`'s YMM
   register to `dst`'s, through `setYmm` (both halves WRITTEN).  Register forms only. -/
   | vexmov256 (k : VMovKind) (dst src : XmmReg)
@@ -1317,43 +1592,167 @@ inductive VexOp where
   halves of `src1` and `src`.  Every kind `VBinKind.vexTaken` lists is lane-wise, so
   this is the whole 256-bit rule. -/
   | vexbin256 (k : VBinKind) (dst src1 src : XmmReg)
-  /-- ⭐⭐ V7 (D345) — VSHUFPS (VEX.128 / VEX.256 0F C6 /r ib): `vshufpApply .ps src1 src sel`, `src1`
-  (VEX.vvvv) in the legacy destination's place.  At VEX.256 the SAME imm8 selects WITHIN each lane.
-  Register forms only; silicon-refereed (x86isa refuses both lengths). -/
-  | vexshufps (dst src1 src : XmmReg) (sel : BitVec 8)
-  | vexshufps256 (dst src1 src : XmmReg) (sel : BitVec 8)
-  /-- ⭐⭐ V7 (D345) — VPSRAW / VPSRAD with an XMM count (VEX 66 0F E1 / E2 /r): each element of `src1`
-  shifted by `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count
-  applies to both lanes (SDM Vol. 2B, the VEX.256 pseudo-code).  `w` is the legacy shift's lane width;
-  only `.w16` and `.w32` exist (`vshiftEncodable .sra`). -/
-  | vexsrax (w : VShiftW) (dst src1 cnt : XmmReg)
-  | vexsrax256 (w : VShiftW) (dst src1 cnt : XmmReg)
-  /-- ⭐⭐ V7 (D345) — VPSRAW / VPSRAD by imm8 (VEX 66 0F 71 /4 ib, 72 /4 ib): `dst` is VEX.vvvv and
-  `src` the ModRM.rm register, as `vexshiftdq`. -/
-  | vexsrai (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
-  | vexsrai256 (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
+  /-- ⭐⭐ V7 (D345), widened by `VShufpKind` in D428 (F1 (A)) — VSHUFPS / VSHUFPD (VEX.128 / VEX.256 [66] 0F C6 /r ib):
+  `vshufpApply k src1 src sel`, `src1` (VEX.vvvv) in the legacy destination's place. At VEX.256 each lane selects WITHIN
+  itself, the high lane at `k.hiSel sel` (the same imm8 for `ps`, imm8[3:2] for `pd`). Register forms only;
+  silicon-refereed (x86isa refuses every length, D345 and D428). -/
+  | vexshufp (k : VShufpKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexshufp256 (k : VShufpKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D423 — VPSHUFD / VPSHUFLW / VPSHUFHW (VEX.{128,256}.{66,F2,F3}.0F 70 /r ib, VEX.vvvv = 1111b): `vshufApply k`, the
+  legacy `0F 70` group's function, on `src`. VEX.128 zeroes the destination's bits 255:128; VEX.256 applies the SAME
+  imm8 to each 128-bit lane (vpshuflw/vpshufhw permute the low/high four words of EACH lane and copy the other
+  quadword of that lane). Register forms only (D423 §3 fork 2 (A)); silicon-refereed (x86isa refuses all six). -/
+  | vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
+  | vexshuf256 (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D428 — the memory forms of `vexshuf`/`vexshuf256`: `vshufApply k` on the 16 (32) bytes at `ea`, no alignment check
+  (VEX Exception Type 4). Taken for VMOVSHDUP/VMOVSLDUP because set Z probes them (D428 §8's fork); the 0F 70 group's
+  memory forms ride the same constructors. Silicon-refereed. -/
+  | vexshufm (k : VShufKind) (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  | vexshufm256 (k : VShufKind) (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D428 — VPALIGNR ymm (VEX.256.66.0F3A.WIG 0F /r ib): `valignrApply` on each 128-bit lane with the SAME imm8, each
+  lane's own concatenation (never one 512-bit one, D428 wrong rule (g)). Register form only (F5 (A)). Silicon-refereed. -/
+  | vexalignr256 (dst src1 src : XmmReg) (imm : BitVec 8)
+  /-- ⭐ D424 — VPERMQ (VEX.256.66.0F3A.W1 00 /r ib, VEX.vvvv = 1111b): `vpermqApply`, `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`
+  over all FOUR quadwords, so an output quadword may come from either 128-bit lane. The model's first function that moves
+  data ACROSS the lane boundary: it is not a 128-bit function applied per lane. SRC is a ymm register or the 32 bytes at
+  `ea`, no alignment check (VEX Exception Type 4). There is no VEX.128 form. Silicon-refereed (x86isa refuses both). -/
+  -- ⭐ D437 F10: `fp` is VPERMPD (VEX.256.66.0F3A.W1 01 /r ib), VPERMQ's selection bit for bit, read only by the mnemonic.
+  -- Register form only: VPERMPD's m256 has no demand and no row, so the memory constructor does not spell it.
+  | vexpermq (fp : Bool) (dst src : XmmReg) (sel : BitVec 8)
+  | vexpermqm (dst : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D431 (§2 F1 (A)) — VPERMD / VPERMPS (VEX.256.66.0F38.W0 36 / 16 /r): `vpermdApply`, `DEST.d[i] := SRC.d[IDX.d[i]
+  & 7]` over all EIGHT dwords, so an output dword may come from either lane. `idx` is VEX.vvvv; SRC is ModRM.rm or the 32
+  bytes at `ea`, no alignment check. `fp` (the PS spelling) is read only by the mnemonic. There is no VEX.128 form.
+  Silicon-refereed (x86isa refuses all four, D431 §5). -/
+  | vexpermd (fp : Bool) (dst idx src : XmmReg)
+  | vexpermdm (fp : Bool) (dst idx : XmmReg) (ea : Ea)
+  /-- ⭐ D424 — VPBLENDD / VPBLENDW (VEX.{128,256}.66.0F3A 02 / 0E /r ib): `vblendApply k src1 src sel`, element `i` from
+  `src` where imm8 bit `i` is set, else from `src1` (VEX.vvvv). VEX.128 zeroes the destination's bits 255:128; VEX.256's
+  high lane reads `k.hiSel sel` (imm8[7:4] for dwords, the same imm8 for words). Register forms only (D424 §3 fork 2 (A));
+  silicon-refereed (x86isa refuses all four). -/
+  | vexblend (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexblend256 (k : VBlendKind) (dst src1 src : XmmReg) (sel : BitVec 8)
+  /-- ⭐ D426 — VPERM2I128 / VPERM2F128 (VEX.256.66.0F3A.W0 46 / 06 /r ib; there is no VEX.128 form): each 128-bit lane of
+  `dst` is one of four candidates, `src1`'s low or high lane or `src`'s low or high lane (`vperm2Apply`). The low lane
+  takes candidate imm8[1:0] and is zeroed if imm8[3]; the high lane takes imm8[5:4] and is zeroed if imm8[7]; imm8 bits
+  2 and 6 are ignored. `src` is a ymm register or the 32 bytes at `ea`, no alignment check. `fp` (the F spelling) is
+  read only by the mnemonic, `vexins128`'s reason. Silicon-refereed (x86isa refuses all four, D426 §6). -/
+  | vexperm2 (fp : Bool) (dst src1 src : XmmReg) (sel : BitVec 8)
+  | vexperm2m (fp : Bool) (dst src1 : XmmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐ D427 — VPMOVZX / VPMOVSX (VEX.{128,256}.66.0F38.WIG 30-35 / 20-25 /r, VEX.vvvv = 1111b): `vpmovxApply sx k` on
+  the source's low elements, 128/t of them at VEX.128 (bits 255:128 ZEROED) and 256/t at VEX.256. ⛔ VEX.256 is NOT per
+  lane: the destination's high lane comes from the source's later elements (D427 wrong rule (c)). The memory forms read
+  exactly (elements × f) bits at `ea`, with no alignment check. Silicon-refereed (x86isa refuses every form, D427 §6). -/
+  | vexpmovx (sx : Bool) (k : PmovKind) (dst src : XmmReg)
+  | vexpmovx256 (sx : Bool) (k : PmovKind) (dst src : XmmReg)
+  | vexpmovxm (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
+  | vexpmovxm256 (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D429 — VPBLENDVB / VBLENDVPS / VBLENDVPD (VEX.{128,256}.66.0F3A.W0 4C / 4A / 4B /r /is4): element i of `dst` :=
+  `src`'s (ModRM.rm) if the TOP bit of `msk`'s element i is set, else `src1`'s (VEX.vvvv); `msk` is the register named
+  by imm8[7:4]. VEX.128 zeroes bits 255:128; VEX.256 applies the same rule to each lane (no element crosses a lane).
+  Register forms only (D429 §3 (A)); silicon-refereed (x86isa refuses all twelve, D429 §6). -/
+  | vexblendv (k : VBlendvKind) (dst src1 src msk : XmmReg)
+  | vexblendv256 (k : VBlendvKind) (dst src1 src msk : XmmReg)
+  /-- ⭐⭐ V7 (D345), widened to every `VShiftOp` by D417 — VPSRAW/VPSRAD (VEX 66 0F E1/E2 /r), and since D417
+  VPSRLW/D/Q (D1/D2/D3) and VPSLLW/D/Q (F1/F2/F3), with an XMM count: each element of `src1` shifted by
+  `cnt`'s low 64 bits, unsigned.  The count register is an XMM even at VEX.256, and ONE count applies to both
+  lanes (SDM Vol. 2B, the VEX.256 pseudo-code).  `w` is the legacy shift's lane width; `vshiftEncodable op w`
+  says which exist (no byte shift at any op, no `.sra .w64`). -/
+  | vexshiftx (op : VShiftOp) (w : VShiftW) (dst src1 cnt : XmmReg)
+  | vexshiftx256 (op : VShiftOp) (w : VShiftW) (dst src1 cnt : XmmReg)
+  /-- ⭐⭐ V7 (D345), widened by D417 — the packed shifts by imm8 (VEX 66 0F 71/72/73, ModRM.reg /2 `srl`,
+  /4 `sra`, /6 `sll`, ib): `dst` is VEX.vvvv and `src` the ModRM.rm register, as `vexshiftdq`. -/
+  | vexshifti (op : VShiftOp) (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
+  | vexshifti256 (op : VShiftOp) (w : VShiftW) (dst src : XmmReg) (cnt : BitVec 8)
   /-- ⭐⭐⭐ V7 (D345) — VADDPS / VSUBPS / VMULPS (VEX 0F 58 / 5C / 59 /r): `vparithAll`'s binary32 lanes
   of `src1 op src`, rounded under MXCSR.RC; MXCSR's sticky flags are the OR over every lane (four at
-  VEX.128, EIGHT at VEX.256).  Only `add`, `sub` and `mul` are taken (D345); `div` is refused. -/
-  | vexparith (op : VArithOp) (dst src1 src : XmmReg)
-  | vexparith256 (op : VArithOp) (dst src1 src : XmmReg)
+  VEX.128, EIGHT at VEX.256).  Only `add`, `sub` and `mul` are taken (D345); `div` is refused.
+  ⭐ D434 F1 (A): WIDENED BY `dbl`, the legacy `Op.vparith`'s own field, so VADDPD / VSUBPD / VMULPD (VEX 66 0F 58 / 5C /
+  59 /r) are `vparithAll op true`: two binary64 lanes at VEX.128, four at VEX.256.  `div` stays refused at both.
+  ⭐ D437 F5: `div` is now TAKEN at these two register forms (VDIVPS / VDIVPD, VEX 0F 5E, set AK2 on silicon); the memory
+  forms `vexparithm` / `vexparithm256` still refuse it. -/
+  | vexparith (op : VArithOp) (dbl : Bool) (dst src1 src : XmmReg)
+  | vexparith256 (op : VArithOp) (dbl : Bool) (dst src1 src : XmmReg)
+  /-- ⭐⭐ D434 F2 (A) — VADDSUBPS / VADDSUBPD (VEX F2 / 66 0F D0 /r): `vaddsubAll`, lane i `src1[i] - src[i]` for even i
+  and `src1[i] + src[i]` for odd i, rounded under MXCSR.RC, LANE-OR flags; VEX.128 zeroes YMM 255:128. -/
+  | vexaddsub (dbl : Bool) (dst src1 src : XmmReg)
+  | vexaddsub256 (dbl : Bool) (dst src1 src : XmmReg)
+  /-- ⭐⭐ D434 F3 (A) — VCOMISS / VCOMISD / VUCOMISS / VUCOMISD (VEX.LIG 0F 2F / 2E /r): the legacy `Op.vcomis` /
+  `vcomism` rule at a VEX encoding, no vector register written (`Tests.AnchorsVexFp` proves each equals its legacy twin's
+  step).  VEX.vvvv must be 1111b (XED decode trust). -/
+  | vexcomis (ordered : Bool) (sz : Size) (dst src : XmmReg)
+  | vexcomism (ordered : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D435 F2 (A) — FMA3 (VEX.66.0F38, W0 binary32 / W1 binary64 by `dbl`): lane `i` of `dst` becomes
+  `SoftFloat.ffma` of `(x, y, z) = o.xyz dst src2 src3` with `k.lane i`'s signs, ROUNDED ONCE under MXCSR.RC, LANE-OR
+  flags (`fmaAll`).  `dst` is operand 1, `src2` VEX.vvvv, `src3` ModRM.rm.  VEX.128 zeroes YMM 255:128; VEX.256 is the
+  rule per 128-bit lane.  The memory forms read m128 / m256 (no alignment rule). -/
+  | vexfma (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfma256 (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfmam (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
+  | vexfmam256 (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D435 F2 (A) — the SCALAR FMA3 forms (`ss` / `sd`, VEX.LIG): the low lane only (`fmaLow`); `dst`'s bits
+  127:w are KEPT and YMM 255:128 zeroed.  The memory form reads m32 / m64.  `maddsub` / `msubadd` are REFUSED: no scalar
+  instruction exists. -/
+  | vexfmas (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
+  | vexfmasm (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D436 F2 (A) — VCMPPS / VCMPPD at all 32 predicates (VEX 0F C2 /r ib, `p` = imm8 bits 4:0, SDM Table 3-1):
+  lane i of `dst` is all ones when `cmpHolds p (fcmp src1[i] src2[i])` and zero otherwise; IE on an SNaN, or a QNaN when
+  `cmpSignals p`; DE on a denormal when no operand is a NaN; LANE-OR (`cmpAll`).  VEX.128 zeroes YMM 255:128; VEX.256 is
+  the rule per 128-bit half.  The memory forms read m128 / m256 (no alignment rule).  x86isa refuses them (D436 §1). -/
+  | vexcmp (dbl : Bool) (p : BitVec 5) (dst src1 src2 : XmmReg)
+  | vexcmp256 (dbl : Bool) (p : BitVec 5) (dst src1 src2 : XmmReg)
+  | vexcmpm (dbl : Bool) (p : BitVec 5) (dst src1 : XmmReg) (ea : Ea)
+  | vexcmpm256 (dbl : Bool) (p : BitVec 5) (dst src1 : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D436 F2 (A) — VCMPSS / VCMPSD (VEX.LIG): the low lane is `cmpLow` of SRC1 and SRC2, bits 127:w come from
+  SRC1 (VEX.vvvv), NOT from the destination, and YMM 255:128 are zeroed.  The memory form reads m32 / m64. -/
+  | vexcmps (dbl : Bool) (p : BitVec 5) (dst src1 src2 : XmmReg)
+  | vexcmpsm (dbl : Bool) (p : BitVec 5) (dst src1 : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D436 F3 (A) — the VEX packed conversions (VEX.vvvv 1111b): `cvtpkAll k` per 128-bit unit.  VEX.128 zeroes
+  YMM 255:128 (a narrowing: 255:64).  VEX.256: same-width 256 → 256, widening 128 (or m128) → 256, narrowing 256 (or
+  m256) → 127:0 with 255:128 zeroed.  No memory form states an alignment.  x86isa refuses them (D436 §1). -/
+  | vexcvtpk (k : CvtKind) (dst src : XmmReg)
+  | vexcvtpk256 (k : CvtKind) (dst src : XmmReg)
+  | vexcvtpkm (k : CvtKind) (dst : XmmReg) (ea : Ea)
+  | vexcvtpkm256 (k : CvtKind) (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D436 F4 (A) — VCVTSI2SD / VCVTSI2SS: the legacy lane rule (`cvtsi2Low`) with SRC1 (VEX.vvvv) in the
+  destination's place, so bits 127:w come from SRC1, and YMM 255:128 zeroed.  VEX.W1 reads an int64. -/
+  | vexcvtsi2 (dbl wide : Bool) (dst src1 : XmmReg) (src : GPR)
+  /-- D436 F4 (A) — VCVTSD2SS (`vcvtsd2ssLow` with SRC1's bits 127:32), at a register or an m64. -/
+  | vexcvtsd2ss (dst src1 src : XmmReg)
+  | vexcvtsd2ssm (dst src1 : XmmReg) (ea : Ea)
+  /-- D436 F4 (A) — VCVTSS2SD (`vcvt2sdLow` and `cvtss2sdFlags` with SRC1's bits 127:64), at a register. -/
+  | vexcvtss2sd (dst src1 src : XmmReg)
+  /-- D436 F4 (A) — VCVTTSD2SI / VCVTTSS2SI: the legacy truncation into a GPR, exactly (VEX.W the width; VEX.vvvv
+  must be 1111b, XED decode trust).  `d436_vexcvtt2si_is_legacy` says it steps as `vcvtt2si`. -/
+  | vexcvtt2si (dbl wide : Bool) (dst : GPR) (src : XmmReg)
   /-- ⭐⭐ V7 (D345) — VPMOVMSKB (VEX 66 0F D7 /r): the sign bit of each byte of `src` into the GPR `dst`,
   zero-extended to 64 bits; 16 bits at VEX.128, 32 at VEX.256 (bits 31:16 from the high lane).  No vector
-  register is written. -/
-  | vexmovmskb (dst : GPR) (src : XmmReg)
-  | vexmovmskb256 (dst : GPR) (src : XmmReg)
+  register is written.
+  ⭐ D433 F2 (A): WIDENED BY A `VMovMskKind`, the legacy arm's own field, so VMOVMSKPS (VEX 0F 50 /r) and VMOVMSKPD
+  (VEX 66 0F 50 /r) are the same reduction at 32- and 64-bit lanes.  The high lane's bits land at `128 / laneBits`
+  (16 for `.b`, 4 for `.ps`, 2 for `.pd`), never at a fixed 16.  VEX.vvvv must be 1111b (XED decode trust). -/
+  | vexmovmskb (k : VMovMskKind) (dst : GPR) (src : XmmReg)
+  | vexmovmskb256 (k : VMovMskKind) (dst : GPR) (src : XmmReg)
   /-- ⭐⭐ V8c (D350) — THE VEX.256 MEMORY TWIN of a packed binary operation: `vexbin256`'s per-lane value
   with the 32 bytes at `ea` as the second source, bytes 15:0 the low lane's and 31:16 the high lane's.  No
   alignment check, as `vexbinm` (D342).  Taken for `VBinKind.vexSilMemTaken` (silicon-refereed, D350) and, since
   V9a (D353), `VBinKind.vexMemTaken` (differential). -/
   | vexbinm256 (k : VBinKind) (dst src1 : XmmReg) (ea : Ea)
-  /-- ⭐⭐ V8c (D350) — VPBROADCASTD (VEX 66 0F38 58 /r): every dword of `dst` := the source's low dword, from an
-  xmm register or from the 32 bits at `ea` (no alignment check).  Four dwords at VEX.128 (bits 255:128 zeroed),
-  eight at VEX.256.  Silicon-refereed. -/
-  | vexbcastd (dst src : XmmReg)
-  | vexbcastd256 (dst src : XmmReg)
-  | vexbcastdm (dst : XmmReg) (ea : Ea)
-  | vexbcastdm256 (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐ V8c (D350), widened by `Size` in D425 (§3 fork 1 (A), D417's `VShiftOp` precedent) — VPBROADCASTB/W/D/Q
+  (VEX 66 0F38 78 / 79 / 58 / 59 /r, VEX.vvvv = 1111b): every `sz` element of `dst` := the source's LOW `sz` element,
+  from an xmm register or from the `sz.bytes` bytes at `ea` (no alignment check). VEX.128 zeroes bits 255:128; VEX.256
+  fills both lanes. `bcast sz` is the 128-bit lane. Silicon-refereed (D350 for `.d`, D425 for `.b` `.w` `.q`).
+  Widened by `fp` in D430 (§3 F2 (A), `vexbcast128m`'s precedent): VBROADCASTSS (VEX 66 0F38 18, `fp` at `.d`) and
+  VBROADCASTSD (VEX.256 66 0F38 19, `fp` at `.q`) are VPBROADCASTD's / VPBROADCASTQ's bit function under the FP spelling,
+  so `fp` is read only by the mnemonic. No encoding gives `fp` at `.b` or `.w`, or VBROADCASTSD at VEX.128. -/
+  | vexbcast (fp : Bool) (sz : Size) (dst src : XmmReg)
+  | vexbcast256 (fp : Bool) (sz : Size) (dst src : XmmReg)
+  | vexbcastm (fp : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
+  | vexbcastm256 (fp : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D425 — VBROADCASTI128 / VBROADCASTF128 (VEX.256.66.0F38.W0 5A / 1A /r, memory only; VEX.L = 0 is #UD): both
+  128-bit lanes of `dst` := the 16 bytes at `ea`, no alignment check. One bit function at two opcodes; `fp` (the F
+  spelling) is read only by the mnemonic, `vexins128`'s reason. Silicon-refereed (x86isa refuses both, D425 §6). -/
+  | vexbcast128m (fp : Bool) (dst : XmmReg) (ea : Ea)
   /-- ⭐⭐⭐ V9b (D354) — THE VEX MEMORY FORMS OF THE SIX PACKED MOVES (`vmovdqa vmovdqu vmovaps vmovups
   vmovapd vmovupd`, SDM Vol. 2B), split load from store for D91's reason (no type that can spell a
   memory-to-memory move).  VEX.128 load: `dst[127:0] ← m128`, bits 255:128 ZEROED (`setXmmVex128`).
@@ -1379,12 +1778,13 @@ inductive VexOp where
   | vexalignrm (dst src1 : XmmReg) (ea : Ea) (imm : BitVec 8)
   /-- ⭐⭐ V10 (D361) — VADDPS / VSUBPS / VMULPS with the second source from memory: 16 bytes at VEX.128, 32 at
   VEX.256 (bytes 31:16 the high lane's).  The SIMD flags are the OR over both lanes, as `vexparith256`'s. -/
-  | vexparithm (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
-  | vexparithm256 (op : VArithOp) (dst src1 : XmmReg) (ea : Ea)
-  /-- ⭐⭐ V10 (D361) — VPSRAW/VPSRAD with the COUNT from memory.  ⛔ The count operand is `xmm3/m128` AT BOTH
-  LENGTHS (SDM Vol. 2B, PSRAW/PSRAD/PSRAQ): 16 bytes at `ea`, of which bits 63:0 are the count, never 32 bytes. -/
-  | vexsraxm (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
-  | vexsraxm256 (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
+  | vexparithm (op : VArithOp) (dbl : Bool) (dst src1 : XmmReg) (ea : Ea)
+  | vexparithm256 (op : VArithOp) (dbl : Bool) (dst src1 : XmmReg) (ea : Ea)
+  /-- ⭐⭐ V10 (D361), widened by D417 — the packed shifts with the COUNT from memory.  ⛔ The count operand is
+  `xmm3/m128` AT BOTH LENGTHS (SDM Vol. 2B, PSRLW/PSLLW/PSRAW and their D/Q rows): 16 bytes at `ea`, of which
+  bits 63:0 are the count, never 32 bytes. -/
+  | vexshiftxm (op : VShiftOp) (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
+  | vexshiftxm256 (op : VShiftOp) (w : VShiftW) (dst src1 : XmmReg) (ea : Ea)
   /-- ⭐ D371 — VEX `vmovd`/`vmovq` (VEX.128 only; VEX.L = 1 is #UD, SDM Vol. 2B MOVD/MOVQ): `vmovg`'s, `vmovgld`'s and
   `vmovgst`'s meanings with the VEX.128 write rule. An XMM destination is written through `setXmmVex128`, so YMM bits
   255:128 are ZEROED where the legacy forms leave them; a GPR destination is an ordinary write (`.d` zero-extends to
@@ -1392,6 +1792,13 @@ inductive VexOp where
   | vexmovg (toXmm : Bool) (sz : Size) (x : XmmReg) (r : GPR)
   | vexmovgld (sz : Size) (dst : XmmReg) (ea : Ea)
   | vexmovgst (sz : Size) (ea : Ea) (src : XmmReg)
+  /-- ⭐ D415 — VPINSRB/W/D/Q (VEX.128 NDS; SDM Vol. 2B, the PINSR* and PINSRW pages' VEX rows): `dst` := `src1` with
+  lane `vlaneSel sz imm` replaced by `src` (a GPR or memory), written through `setXmmVex128` (YMM bits 255:128 ZEROED).
+  Silicon-refereed: x86isa refuses every encoding (D415 P1). -/
+  | vexinsr (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8)
+  /-- ⭐ D415 — VPEXTRB/W/D/Q (VEX.128): `.vextr`'s meaning exactly (no vector register is written).  ⭐ D437 F8 (A): `ps`
+  is VEXTRACTPS (VEX.128.66.0F3A 17 /r ib), VPEXTRD's bits, read only by the mnemonic. -/
+  | vexextr (ps : Bool) (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8)
   /-- ⭐ D375 — the VEX.256 128-bit lane insert and extract (SDM Vol. 2C, VINSERTI128/VINSERTF128,
   VEXTRACTI128/VEXTRACTF128; VEX.L = 0 is #UD). `imm[0]` selects the lane and `imm[7:1]` are ignored. An insert writes
   all 256 bits of `dst` (`src1` with that lane replaced); an extract to a register writes its lane through
@@ -1431,6 +1838,58 @@ inductive VexOp where
   | vexmovs (sz : Size) (dst src1 src : XmmReg)
   | vexmovsld (sz : Size) (dst : XmmReg) (ea : Ea)
   | vexmovsst (sz : Size) (ea : Ea) (src : XmmReg)
+  /-- ⭐⭐ D432 (§4 F1 (A)) — `vldmxcsr m32` / `vstmxcsr m32` (`VEX.LZ.0F.WIG AE /2`, `/3`): `Op.mxcsr`'s meaning,
+  `mxcsrMove`, the same #GP(0) and the same bit-17 refusal. VEX.L = 0 and VEX.vvvv = 1111b, so no register is named. Silicon-refereed:
+  x86isa refuses both (D432 §1), and set AD's processors read them. -/
+  | vmxcsr (store : Bool) (ea : Ea)
+  /-- ⭐ D437 F3 — VZEROALL (VEX.256.0F.WIG 77): all 256 bits of YMM0–15 zeroed, every other bit of state kept, no flag
+  written (SDM Vol. 2C VZEROALL).  `vexzeroupper`'s neighbour; x86isa refuses it (D437 §1), set AK1 reads it. -/
+  | vzeroall
+  /-- ⭐⭐ D437 F6 (A) — VHADDPS (VEX.NDS.128/256.F2.0F 7C /r): `Op.vhaddps`'s 128-bit rule with SRC1 (VEX.vvvv) in the
+  destination's place, VEX.128 zeroing YMM 255:128; VEX.256 the same rule in each 128-bit half, the flags the OR over both.
+  Register-only (the corpus reads `x,x,x` alone; no memory twin, F6). -/
+  | vexhaddps (dst src1 src : XmmReg)
+  | vexhaddps256 (dst src1 src : XmmReg)
+  /-- ⭐ D437 F7 — VMOVHLPS (`d = .lo`, VEX.128.0F 12 /r, mod = 11): `dst[63:0] = src2[127:64]`, `dst[127:64] =
+  src1[127:64]`; VMOVLHPS (`d = .hi`, VEX.128.0F 16 /r, mod = 11): `dst[63:0] = src1[63:0]`, `dst[127:64] = src2[63:0]`;
+  YMM 255:128 zeroed.  The legacy `Op.vmovhl d` with SRC1 (VEX.vvvv) in the destination's place, `d` its meaning. -/
+  | vexmovhl (d : VHalf) (dst src1 src2 : XmmReg)
+  /-- ⭐ D437 F9 — VPTEST (VEX.128/256.66.0F38 17 /r, mod = 11): `Op.ptest`'s flags over all 128 (VEX.128) or 256
+  (VEX.256) bits; no register written. -/
+  | vexptest (dst src : XmmReg)
+  | vexptest256 (dst src : XmmReg)
+  /-- ⭐ D437 F11 — VPSRAVD / VPSRLVD / VPSLLVD (VEX.128/256.66.0F38.W0 46 / 45 / 47 /r): each dword of SRC1 shifted by the
+  dword of `cnt` at its own position, the WHOLE count read (above 31: zero, or the sign fill for `sra`); VEX.128 zeroes
+  YMM 255:128.  Dword lanes only (the qword forms have no demand). -/
+  | vexshiftv (op : VShiftOp) (dst src1 cnt : XmmReg)
+  | vexshiftv256 (op : VShiftOp) (dst src1 cnt : XmmReg)
+  /-- ⭐⭐ D438 F2 — THE AVX2 GATHERS (VEX.128/256.66.0F38 90 / 91 / 92 / 93 /r, W the data width, a VSIB operand):
+  VPGATHERDD/DQ/QD/QQ (`fp = false`) and VGATHERDPS/DPD/QPS/QPD (`fp = true`); `idxQ` a 64-bit index (`q·`), `dataQ` a
+  64-bit element (`·q`, `·pd`).  `gatherRule` (D438 §12's kill-checked draft): each element whose MASK sign bit is set is
+  read from memory, every other element of `dst` kept, the bits at and above n × width zeroed (VEX.128: 255:128), the mask
+  zero at completion.  #UD (`illegalOperands`) unless `dst`, `mask` and the index are three distinct registers.  A fault
+  mid-gather (completed elements kept, their mask bits cleared) is OUT OF SCOPE: this model has no page fault (D438 §2).
+  Set AL referees it (x86isa refuses every form, D438 §1). -/
+  | vgather (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
+  | vgather256 (fp idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)
+  /-- ⭐⭐ D441 (b2) — VROUNDSS / VROUNDSD (VEX.128, `src1` = VEX.vvvv): the low lane of `src` rounded as `Op.vround`, bits
+  127:w from `src1`, YMM 255:128 zeroed; VROUNDPS / VROUNDPD at VEX.256: every lane of `src` rounded, all 256 bits written.
+  The flags LANE-OR over both halves. The corpus reads these shapes alone (D441 §0). Set AN referees them. -/
+  | vexrounds (dbl : Bool) (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexround256 (dbl : Bool) (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — VMPSADBW (VEX.128 at imm8[2:0], YMM 255:128 zeroed; VEX.256 the high lane at imm8[5:3]),
+  VPHMINPOSUW (VEX.128), VPERMILPD `xmm1, xmm2, imm8` (VEX.128.66.0F3A 05: qword i := `src`'s qword imm8[i]). Set AN
+  referees them. -/
+  | vexmpsadbw (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexmpsadbw256 (imm : BitVec 8) (dst src1 src : XmmReg)
+  | vexphminposuw (dst src : XmmReg)
+  | vexpermilpdi (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D449 (b3b) — VRCPPS / VRSQRTPS (`rsq`) `xmm1, xmm2` (VEX.128, YMM 255:128 zeroed) and `ymm1, ymm2` (VEX.256, all
+  eight lanes): each binary32 lane through `Bound.rcpLane` / `Bound.rsqrtLane`. Tier T-BOUND: the processor's value is
+  claimed only to satisfy `Bound.rcpWithin` / `Bound.rsqrtWithin`; the special cases and the frame are exact. Set AP
+  referees them (x86isa refuses every form, D445 §1). -/
+  | vexrcp (rsq : Bool) (dst src : XmmReg)
+  | vexrcp256 (rsq : Bool) (dst src : XmmReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- V5 (D343) — `opOperands` over the nested VEX forms: V3's and V4's arms, verbatim. -/
@@ -1438,16 +1897,33 @@ def VexOp.operands : VexOp → List Operand
   -- V3: the VEX.128 register twins name no address.
   | .vexmov .. | .vexddup .. | .vexbin .. => []
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => [.mem ea]
-  | .vexbcastdm _ ea | .vexbcastdm256 _ ea => [.mem ea]
-  | .vexbcastd .. | .vexbcastd256 .. => []
+  | .vexbcastm _ _ _ ea | .vexbcastm256 _ _ _ ea | .vexbcast128m _ _ ea => [.mem ea]
+  | .vexbcast .. | .vexbcast256 .. => []
   -- V9b (D354): the move memory forms name their one address.
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => [.mem ea]
   | .vexddupm _ ea | .vexddupm256 _ ea => [.mem ea]
   -- V10 (D361): the silicon rows' memory twins name their address.
-  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => [.mem ea]
-  | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => [.mem ea]
+  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ _ ea | .vexparithm256 _ _ _ _ ea => [.mem ea]
+  -- D434: the VEX COMIS memory form names its address; addsub and the register COMIS have none.
+  | .vexcomism _ _ _ ea => [.mem ea]
+  | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => []
+  -- D435: the FMA memory forms name their address; the register forms none.
+  | .vexfmam _ _ _ _ _ ea | .vexfmam256 _ _ _ _ _ ea | .vexfmasm _ _ _ _ _ ea => [.mem ea]
+  | .vexfma .. | .vexfma256 .. | .vexfmas .. => []
+  -- D436: the compare and conversion memory forms name their address; VCVTSI2S? its GPR source, VCVTT?2SI its GPR
+  -- destination (as the legacy forms do); the register forms none.
+  | .vexcmpm _ _ _ _ ea | .vexcmpm256 _ _ _ _ ea | .vexcmpsm _ _ _ _ ea => [.mem ea]
+  | .vexcmp .. | .vexcmp256 .. | .vexcmps .. => []
+  | .vexcvtpkm _ _ ea | .vexcvtpkm256 _ _ ea | .vexcvtsd2ssm _ _ ea => [.mem ea]
+  | .vexcvtpk .. | .vexcvtpk256 .. | .vexcvtsd2ss .. | .vexcvtss2sd .. => []
+  | .vexcvtsi2 _ _ _ _ r => [.reg r]
+  | .vexcvtt2si _ _ r _ => [.reg r]
+  | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => [.mem ea]
   -- D371: VEX movd/movq name their GPR or their address, as the legacy forms do.
   | .vexmovg _ _ _ r => [.reg r]
+  -- D415: vpinsr names its source, vpextr its destination (a GPR or an address).
+  | .vexinsr _ _ _ src _ => [src]
+  | .vexextr _ _ dst _ _ => [dst]
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => [.mem ea]
   -- D394: the VEX scalar FP register forms name no address; the memory forms name theirs.
   | .vexarith .. | .vexmovs .. => []
@@ -1460,27 +1936,66 @@ def VexOp.operands : VexOp → List Operand
   | .vexabsm _ _ ea | .vexabsm256 _ _ ea => [.mem ea]
   | .vexabs .. | .vexabs256 .. => []
   | .vexins128 .. | .vexext128 .. => []
-  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => []
+  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => []
+  | .vexclmul256 .. => []
   -- V6: the VEX.256 register twins name no address.
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => []
   -- V7: the silicon-refereed VEX twins are register forms; none names an address.
-  | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => []
+  | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => []
+  -- D428: the shuffle's memory forms name their address; vpalignr ymm names none.
+  | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => [.mem ea]
+  | .vexalignr256 .. => []
+  -- D423: the `0F 70` group at VEX is register-only.
+  | .vexshuf .. | .vexshuf256 .. => []
+  -- D424: vpermq's memory form names its address; its register form and the blends name none.
+  | .vexpermqm _ ea _ => [.mem ea]
+  | .vexpermq .. | .vexblend .. | .vexblend256 .. => []
+  | .vexpermdm _ _ _ ea => [.mem ea]
+  | .vexpermd .. => []
+  -- D426: vperm2's memory form names its address.
+  | .vexperm2m _ _ _ ea _ => [.mem ea]
+  | .vexperm2 .. => []
+  -- D427: the extension moves' memory forms name their address.
+  | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => [.mem ea]
+  | .vexpmovx .. | .vexpmovx256 .. => []
+  -- D429: the variable blends are register-only.
+  | .vexblendv .. | .vexblendv256 .. => []
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => []
   -- D369: vzeroupper has no operand at all.
   | .vexzeroupper => []
+  -- D437: VZEROALL, VHADDPS, VMOVHLPS/VMOVLHPS, VPTEST and the variable shifts are register-only (or operand-less).
+  | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => []
+  | .vexshiftv .. | .vexshiftv256 .. => []
+  -- D438: a VSIB address is not an `Ea`, so it names no `Operand` (no segment, no lock: `VEa`'s reason).
+  | .vgather .. | .vgather256 .. => []
+  | .vexrounds .. | .vexround256 .. => []
+  | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => []
+  | .vexrcp .. | .vexrcp256 .. => []
+  | .vmxcsr _ ea => [.mem ea]
 
 /-- V5 (D343) — `Op.anyLocked` over the nested VEX forms: V3's and V4's arms, verbatim. -/
 def VexOp.anyLocked : VexOp → Bool
   | .vexmov .. | .vexddup .. | .vexbin .. => false
   | .vexbinm _ _ _ ea | .vexbinm256 _ _ _ ea => ea.lock
-  | .vexbcastdm _ ea | .vexbcastdm256 _ ea => ea.lock
-  | .vexbcastd .. | .vexbcastd256 .. => false
+  | .vexbcastm _ _ _ ea | .vexbcastm256 _ _ _ ea | .vexbcast128m _ _ ea => ea.lock
+  | .vexbcast .. | .vexbcast256 .. => false
   | .vexload _ _ ea | .vexstore _ ea _ | .vexload256 _ _ ea | .vexstore256 _ ea _ => ea.lock
   | .vexddupm _ ea | .vexddupm256 _ ea => ea.lock
-  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ ea | .vexparithm256 _ _ _ ea => ea.lock
-  | .vexsraxm _ _ _ ea | .vexsraxm256 _ _ _ ea => ea.lock
+  | .vexshufbm _ _ ea | .vexalignrm _ _ ea _ | .vexparithm _ _ _ _ ea | .vexparithm256 _ _ _ _ ea => ea.lock
+  | .vexcomism _ _ _ ea => ea.lock
+  | .vexaddsub .. | .vexaddsub256 .. | .vexcomis .. => false
+  | .vexfmam _ _ _ _ _ ea | .vexfmam256 _ _ _ _ _ ea | .vexfmasm _ _ _ _ _ ea => ea.lock
+  | .vexfma .. | .vexfma256 .. | .vexfmas .. => false
+  | .vexcmpm _ _ _ _ ea | .vexcmpm256 _ _ _ _ ea | .vexcmpsm _ _ _ _ ea => ea.lock
+  | .vexcvtpkm _ _ ea | .vexcvtpkm256 _ _ ea | .vexcvtsd2ssm _ _ ea => ea.lock
+  | .vexcmp .. | .vexcmp256 .. | .vexcmps .. | .vexcvtpk .. | .vexcvtpk256 .. | .vexcvtsd2ss .. | .vexcvtss2sd .. => false
+  | .vexcvtsi2 .. | .vexcvtt2si .. => false
+  | .vexshiftxm _ _ _ _ ea | .vexshiftxm256 _ _ _ _ ea => ea.lock
   | .vexmovg .. => false
   | .vexmovgld _ _ ea | .vexmovgst _ ea _ => ea.lock
+  -- D415: `Operand.locked`'s meaning, inlined (it is defined below `Op`, which nests this type).
+  | .vexinsr _ _ _ src _ => match src with | .mem e => e.lock | _ => false
+  | .vexextr _ _ dst _ _ => match dst with | .mem e => e.lock | _ => false
   | .vexarith .. | .vexmovs .. => false
   | .vexarithm _ _ _ _ ea | .vexmovsld _ _ ea | .vexmovsst _ ea _ => ea.lock
   | .vexins128m _ _ _ ea _ | .vexext128m _ ea _ _ => ea.lock
@@ -1488,11 +2003,31 @@ def VexOp.anyLocked : VexOp → Bool
   | .vexabsm _ _ ea | .vexabsm256 _ _ ea => ea.lock
   | .vexabs .. | .vexabs256 .. => false
   | .vexins128 .. | .vexext128 .. => false
-  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. => false
+  | .vexaes .. | .vexclmul .. | .vexshufb .. | .vexalignr .. | .vexshiftdq .. | .vexshiftdq256 .. => false
+  | .vexclmul256 .. => false
   | .vexmov256 .. | .vexddup256 .. | .vexbin256 .. => false
-  | .vexshufps .. | .vexshufps256 .. | .vexsrax .. | .vexsrax256 .. | .vexsrai .. | .vexsrai256 .. => false
+  | .vexshufp .. | .vexshufp256 .. | .vexshiftx .. | .vexshiftx256 .. | .vexshifti .. | .vexshifti256 .. => false
+  | .vexshufm _ _ ea _ | .vexshufm256 _ _ ea _ => ea.lock
+  | .vexalignr256 .. => false
+  | .vexshuf .. | .vexshuf256 .. => false
+  | .vexpermqm _ ea _ => ea.lock
+  | .vexpermq .. | .vexblend .. | .vexblend256 .. => false
+  | .vexpermdm _ _ _ ea => ea.lock
+  | .vexpermd .. => false
+  | .vmxcsr _ ea => ea.lock
+  | .vexperm2m _ _ _ ea _ => ea.lock
+  | .vexperm2 .. => false
+  | .vexpmovxm _ _ _ ea | .vexpmovxm256 _ _ _ ea => ea.lock
+  | .vexpmovx .. | .vexpmovx256 .. => false
+  | .vexblendv .. | .vexblendv256 .. => false
   | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
   | .vexzeroupper => false
+  | .vzeroall | .vexhaddps .. | .vexhaddps256 .. | .vexmovhl .. | .vexptest .. | .vexptest256 .. => false
+  | .vexshiftv .. | .vexshiftv256 .. => false
+  | .vgather .. | .vgather256 .. => false
+  | .vexrounds .. | .vexround256 .. => false
+  | .vexmpsadbw .. | .vexmpsadbw256 .. | .vexphminposuw .. | .vexpermilpdi .. => false
+  | .vexrcp .. | .vexrcp256 .. => false
 
 /-- V5 (D343) — `Op.mnemonic` over the nested VEX forms: V3's and V4's arms, verbatim.
 V3: every VEX.128 twin is its legacy spelling with a `v` in front. -/
@@ -1501,20 +2036,80 @@ def VexOp.mnemonic : VexOp → String
   | .vexload k .. | .vexstore k .. | .vexload256 k .. | .vexstore256 k .. => "v" ++ k.mnemonic
   | .vexddup .. | .vexddup256 .. | .vexddupm .. | .vexddupm256 .. => "vmovddup"
   | .vexbin k .. | .vexbinm k .. | .vexbin256 k .. | .vexbinm256 k .. => "v" ++ k.mnemonic
-  | .vexbcastd .. | .vexbcastd256 .. | .vexbcastdm .. | .vexbcastdm256 .. => "vpbroadcastd"
+  -- D425: the element width chooses the letter (D350's `vpbroadcastd` is `.d`).
+  -- D430: `fp` chooses the FP spelling at `.d` and `.q`; at `.b` and `.w` no encoding sets it, and the integer name stands.
+  | .vexbcast fp sz .. | .vexbcast256 fp sz .. | .vexbcastm fp sz .. | .vexbcastm256 fp sz .. =>
+      match fp, sz with
+      | true, .d => "vbroadcastss" | true, .q => "vbroadcastsd"
+      | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
+  | .vexbcast128m fp .. => if fp then "vbroadcastf128" else "vbroadcasti128"
   | .vexaes k .. => k.vexMnemonic
-  | .vexclmul .. => "vpclmulqdq"
+  | .vexclmul .. | .vexclmul256 .. => "vpclmulqdq"
   | .vexshufb .. | .vexshufbm .. => "vpshufb"
-  | .vexalignr .. | .vexalignrm .. => "vpalignr"
+  | .vexalignr .. | .vexalignrm .. | .vexalignr256 .. => "vpalignr"
   -- V7 (D345): the legacy spelling with a `v` in front, as V3's.
-  | .vexshufps .. | .vexshufps256 .. => "vshufps"
-  | .vexsrax w .. | .vexsrax256 w .. | .vexsrai w .. | .vexsrai256 w .. => "v" ++ VShiftOp.sra.mnemonic w
-  | .vexsraxm w .. | .vexsraxm256 w .. => "v" ++ VShiftOp.sra.mnemonic w
-  | .vexparith op .. | .vexparith256 op .. | .vexparithm op .. | .vexparithm256 op .. => "v" ++ op.mnemonicP false
-  | .vexmovmskb .. | .vexmovmskb256 .. => "vpmovmskb"
-  | .vexshiftdq left .. => if left then "vpslldq" else "vpsrldq"
+  | .vexshufp k .. | .vexshufp256 k .. => "v" ++ k.mnemonic
+  -- D423: the legacy `0F 70` spelling with a `v` in front.
+  | .vexshuf k .. | .vexshuf256 k .. | .vexshufm k .. | .vexshufm256 k .. => "v" ++ k.mnemonic
+  -- D424: VEX-only, so the kind names the VEX spelling itself.
+  | .vexpermq fp .. => if fp then "vpermpd" else "vpermq"
+  | .vexpermqm .. => "vpermq"
+  | .vexpermd fp .. | .vexpermdm fp .. => if fp then "vpermps" else "vpermd"
+  | .vmxcsr st _ => if st then "vstmxcsr" else "vldmxcsr"
+  | .vexblend k .. | .vexblend256 k .. => k.mnemonic
+  -- D426: one function at two opcodes; `fp` chooses the spelling.
+  | .vexperm2 fp .. | .vexperm2m fp .. => if fp then "vperm2f128" else "vperm2i128"
+  -- D427: the legacy spelling with a `v` in front.
+  | .vexpmovx sx k .. | .vexpmovx256 sx k .. | .vexpmovxm sx k .. | .vexpmovxm256 sx k .. => "v" ++ PmovKind.mnemonic sx k
+  | .vexblendv k .. | .vexblendv256 k .. => k.mnemonic
+  | .vexshiftx op w .. | .vexshiftx256 op w .. | .vexshifti op w .. | .vexshifti256 op w .. => "v" ++ op.mnemonic w
+  | .vexshiftxm op w .. | .vexshiftxm256 op w .. => "v" ++ op.mnemonic w
+  | .vexparith op dbl .. | .vexparith256 op dbl .. | .vexparithm op dbl .. | .vexparithm256 op dbl .. =>
+      "v" ++ op.mnemonicP dbl
+  -- D434: the legacy spellings with a `v` in front.
+  | .vexaddsub dbl .. | .vexaddsub256 dbl .. => if dbl then "vaddsubpd" else "vaddsubps"
+  | .vexcomis o sz _ _ | .vexcomism o sz _ _ => (if o then "vcomis" else "vucomis") ++ (if sz == .q then "d" else "s")
+  -- D435: `vf` + the kind + the digits + `p` or `s` + the format (60 spellings; `siliconTable` names each one).
+  | .vexfma k o dbl .. | .vexfma256 k o dbl .. | .vexfmam k o dbl .. | .vexfmam256 k o dbl .. =>
+      "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "pd" else "ps")
+  | .vexfmas k o dbl .. | .vexfmasm k o dbl .. => "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "sd" else "ss")
+  -- D436: `vcmp` + LLVM's predicate word + `p`/`s` + the format; the legacy conversion spellings with a `v` in front,
+  -- VCVTSI2S? width-keyed as the legacy census key is (D257; D436 F6).
+  | .vexcmp dbl p .. | .vexcmp256 dbl p .. | .vexcmpm dbl p .. | .vexcmpm256 dbl p .. =>
+      "vcmp" ++ cmpWord p ++ (if dbl then "pd" else "ps")
+  | .vexcmps dbl p .. | .vexcmpsm dbl p .. => "vcmp" ++ cmpWord p ++ (if dbl then "sd" else "ss")
+  | .vexcvtpk k .. | .vexcvtpk256 k .. | .vexcvtpkm k .. | .vexcvtpkm256 k .. => "v" ++ k.mnemonic
+  | .vexcvtsi2 dbl wide .. => "vcvtsi2" ++ (if dbl then "sd" else "ss") ++ (if wide then "q" else "l")
+  | .vexcvtsd2ss .. | .vexcvtsd2ssm .. => "vcvtsd2ss"
+  | .vexcvtss2sd .. => "vcvtss2sd"
+  | .vexcvtt2si dbl .. => if dbl then "vcvttsd2si" else "vcvttss2si"
+  -- D433: the legacy kind's spelling with a `v` in front (vpmovmskb, vmovmskps, vmovmskpd).
+  | .vexmovmskb k .. | .vexmovmskb256 k .. => "v" ++ k.mnemonic
+  | .vexshiftdq left .. | .vexshiftdq256 left .. => if left then "vpslldq" else "vpsrldq"
   | .vexzeroupper => "vzeroupper"
+  -- D437: five literals and the variable-shift spellings (`vpsravd`, `vpsrlvd`, `vpsllvd`: the shift's legacy dword name
+  -- with `v` in front and `v` before the `d`).
+  | .vzeroall => "vzeroall"
+  | .vexhaddps .. | .vexhaddps256 .. => "vhaddps"
+  | .vexmovhl d .. => match d with | .lo => "vmovhlps" | .hi => "vmovlhps"
+  | .vexptest .. | .vexptest256 .. => "vptest"
+  | .vexshiftv op .. | .vexshiftv256 op .. =>
+      match op with | .sll => "vpsllvd" | .srl => "vpsrlvd" | .sra => "vpsravd"
+  -- D438: `vpgather` + the index letter + the element letter, or `vgather` + the index letter + `ps`/`pd`.
+  | .vgather fp idxQ dataQ .. | .vgather256 fp idxQ dataQ .. =>
+      if fp then "vgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "pd" else "ps")
+      else "vpgather" ++ (if idxQ then "q" else "d") ++ (if dataQ then "q" else "d")
+  -- D441: `v` + the legacy spelling.
+  | .vexrounds dbl .. => "vrounds" ++ (if dbl then "d" else "s")
+  | .vexround256 dbl .. => "vroundp" ++ (if dbl then "d" else "s")
+  | .vexmpsadbw .. | .vexmpsadbw256 .. => "vmpsadbw"
+  | .vexphminposuw .. => "vphminposuw"
+  | .vexpermilpdi .. => "vpermilpd"
+  | .vexrcp rsq .. | .vexrcp256 rsq .. => if rsq then "vrsqrtps" else "vrcpps"
   | .vexmovg _ sz .. | .vexmovgld sz .. | .vexmovgst sz .. => match sz with | .q => "vmovq" | _ => "vmovd"
+  | .vexinsr sz .. => match sz with | .b => "vpinsrb" | .w => "vpinsrw" | .d => "vpinsrd" | .q => "vpinsrq"
+  | .vexextr ps sz .. =>
+      if ps then "vextractps" else match sz with | .b => "vpextrb" | .w => "vpextrw" | .d => "vpextrd" | .q => "vpextrq"
   -- D394: the scalar mnemonics, `v` before the legacy one; `vmovsd` here cannot collide with the string `movsd`.
   | .vexarith op sz .. | .vexarithm op sz .. => "v" ++ op.mnemonic sz
   | .vexmovs sz .. | .vexmovsld sz .. | .vexmovsst sz .. => match sz with | .q => "vmovsd" | _ => "vmovss"
@@ -1937,6 +2532,17 @@ inductive Op where
   (`vbinm`). Two constructors, `vload`/`vstore`'s reason. Silicon-refereed: x86isa refuses all three (D379 P1). -/
   | vabs (w : VAbsW) (dst src : XmmReg)
   | vabsm (w : VAbsW) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D427 — PMOVZX / PMOVSX (SSE4.1, 66 0F38 30-35 / 20-25 /r; SDM Vol. 2B): DEST element i := the source's element i,
+  zero- (`sx = false`) or sign-extended from `k.fromBits` to `k.toBits` bits, 128/t elements, through `setXmm` (a LEGACY
+  write: YMM bits 255:128 PRESERVED). The memory form reads exactly (elements × f) bits at `ea`, under 16 bytes, with
+  NO alignment check (unlike `vabsm`'s m128). Silicon-refereed: x86isa refuses every form (D427 §6). -/
+  | pmovx (sx : Bool) (k : PmovKind) (dst src : XmmReg)
+  | pmovxm (sx : Bool) (k : PmovKind) (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D430 (§3 F3 (A)) — PBLENDW (legacy SSE4.1, 66 0F 3A 0E /r ib): word i of `dst` := `src`'s if imm8[i] is set, else
+  `dst`'s own; `vblendApply .w` with `dst` as SRC1, through `setXmm` (a LEGACY write: YMM bits 255:128 PRESERVED; D430
+  wrong rule (e) zeroes them). Register form only: the aligned m128 twin is not taken. Silicon-refereed (x86isa refuses
+  both forms, D430 §6). -/
+  | pblendw (dst src : XmmReg) (sel : BitVec 8)
   /-- ⭐⭐ P2 BATCH 36 — `movhlps` / `movlhps`, THE TWO CROSS HALF-MOVES.
   `0f 12` and `0f 16` at **mod=11**; 1,341 and 340 instructions.
 
@@ -2152,6 +2758,10 @@ inductive Op where
   | vsqrtps (dst src : XmmReg)
   /-- SUB-GROUP B7 — the same at a 16-byte-ALIGNED memory source (#GP otherwise), as `vparithm`. -/
   | vsqrtpsm (dst : XmmReg) (ea : Ea)
+  /-- ⭐ D441 §13 — SQRTPD (SDM Vol. 2B), register source: each binary64 lane of `dst` becomes `SoftFloat.fsqrt` of the
+  same lane of `src`, rounded under MXCSR.RC, the flags ORed across lanes; `vsqrtps`'s binary64 twin (`vsqrtpdAll`).
+  Register form only: no demand reads the m128 form. -/
+  | vsqrtpd (dst src : XmmReg)
   /-- ⭐⭐⭐ SUB-GROUP B7 — CVTPD2PS (SDM Vol. 2A), register source: the two binary64 lanes of `src`, each narrowed by
   `SoftFloat.f64to32` under MXCSR.RC, become the LOW two binary32 lanes of `dst`, and **bits 127:64 are ZEROED** (D294). -/
   | vcvtpd2ps (dst src : XmmReg)
@@ -2184,6 +2794,23 @@ inductive Op where
   form's value and flags must come from ONE call (`varithLow`'s reason).
   LANE-OR and LANE-DE were read on silicon before this constructor existed (D281). -/
   | vparith (op : VArithOp) (dbl : Bool) (dst src : XmmReg)
+  /-- ⭐⭐ D434 F2 (A) — ADDSUBPS / ADDSUBPD (F2 / 66 0F D0 /r), register form: `vaddsubAll` of `dst` and `src`, lane i
+  subtracting for even i and adding for odd i; YMM 255:128 PRESERVED (legacy SSE). x86isa refuses it (D434 §1). -/
+  | vaddsub (dbl : Bool) (dst src : XmmReg)
+  /-- ⭐⭐⭐ D436 F2 (A) — CMPPS / CMPPD (`sc` false) and CMPSS / CMPSD (`sc` true) at predicates 0-7 (imm8 bits 2:0; the
+  legacy encoding reserves 7:3), register source: `cmpAll` / `cmpLow` of `dst` and `src` at `p` zero-extended.  The packed
+  form writes 127:0, the scalar form the low lane only (127:w KEPT); both keep YMM 255:128.  x86isa executes them, so
+  they are part A's differential forms (D436 §1); `cmpps $8`-`$255` (no demand) are out of scope. -/
+  | vcmp (sc dbl : Bool) (p : BitVec 3) (dst src : XmmReg)
+  /-- D436 F2 (A) — the same at a memory source: m128 16-byte ALIGNED for the packed form (#GP otherwise), m32 / m64
+  with no alignment rule for the scalar form. -/
+  | vcmpm (sc dbl : Bool) (p : BitVec 3) (dst : XmmReg) (ea : Ea)
+  /-- ⭐⭐⭐ D436 F3 (A) — the legacy packed conversions, register source: `cvtpkAll k` of `src`, YMM 255:128 KEPT (a
+  narrowing zeroes 127:64).  `.pd2ps` steps exactly as the landed `vcvtpd2ps` (`d436_vcvtpk_pd2ps_is_landed`). -/
+  | vcvtpk (k : CvtKind) (dst src : XmmReg)
+  /-- D436 F3 (A) — the same at a memory source: a widening kind reads an m64 with no alignment rule; every other kind
+  an m128, 16-byte ALIGNED (#GP otherwise), as `vcvtpd2psm`. -/
+  | vcvtpkm (k : CvtKind) (dst : XmmReg) (ea : Ea)
   /-- SUB-GROUP B5 — the same at a MEMORY source (`m128`).  ⛔ ALIGNED: a legacy-SSE packed
   arithmetic operand not on a 16-byte boundary is #GP(0), exactly `vbinm`'s rule. -/
   | vparithm (op : VArithOp) (dbl : Bool) (dst : XmmReg) (ea : Ea)
@@ -2279,6 +2906,51 @@ inductive Op where
   | mmovqld (dst : MmReg) (ea : Ea)
   /-- D402 — `movq mm, m64` (`NP 0F 7F /r`): a quadword store. -/
   | mmovqst (ea : Ea) (src : MmReg)
+  /-- ⭐⭐ D436 F5 (A) — MOVDQ2Q `mm, xmm` (`toMm`, F2 0F D6, mod = 11): `m` ← `x`[63:0] through `setMm` (the x87
+  transition).  MOVQ2DQ `xmm, mm` (F3 0F D6, mod = 11): `x`[63:0] ← `m`, `x`[127:64] ← 0, YMM 255:128 KEPT, and the
+  transition by `mmxTouch` though no MMX register is written (silicon, D436 §12).  Register-only. -/
+  | mmovx (toMm : Bool) (m : MmReg) (x : XmmReg)
+  /-- ⭐ D437 F2 (A) — SFENCE / LFENCE / MFENCE / PAUSE (`HintKind`): RIP advances and nothing else changes.  No operand,
+  so nothing to lock (`lock` is #UD: `lockable` is false and `anyLocked` reads nothing). -/
+  | hintop (k : HintKind)
+  /-- ⭐⭐ D437 F6 (A) — HADDPS `xmm1, xmm2` (F2 0F 7C /r, mod = 11): `d[31:0] = a[31:0] + a[63:32]`, `d[63:32] = a[95:64] +
+  a[127:96]`, `d[95:64] = b[31:0] + b[63:32]`, `d[127:96] = b[95:64] + b[127:96]` (`a` the destination, `b` the source),
+  the LOW element the FIRST addend (silicon, D437 §9), each the ADDSS rule under MXCSR.RC, the flags LANE-OR; YMM 255:128
+  KEPT.  Register-only: the corpus reads no memory form (D437 §0), and x86isa refuses HADDPS (§1), so set AK2 referees it. -/
+  | vhaddps (dst src : XmmReg)
+  /-- ⭐⭐ D437 F9 — PTEST `xmm1, xmm2` (66 0F 38 17 /r, mod = 11): `ZF = (src AND dst) == 0`, `CF = (src AND NOT dst) ==
+  0`, AF OF PF SF cleared; no register is written.  Register-only (the corpus's one shape); set AK1 referees it. -/
+  | ptest (dst src : XmmReg)
+  /-- ⭐⭐ D438 F4 — PCMPISTRI / PCMPESTRI / PCMPISTRM `xmm1, xmm2, imm8` (66 0F 3A 63 / 61 / 62 /r ib, mod = 11): D438
+  F3 (A)'s demanded rule (`pcmpstrRule`) of `a` (the first operand) and `b`; the index to ECX (zero-extended) or the bit
+  mask to XMM0 (YMM 255:128 kept); CF ZF SF OF written, AF PF cleared. An imm8 outside the subset halts `.unimplemented`.
+  Set AM referees it (x86isa refuses every form, D438 §1). -/
+  | pcmpstr (k : PcmpKind) (imm : BitVec 8) (a b : XmmReg)
+  /-- D438 F4 — the same with an m128 second operand, which carries NO alignment rule (set AM: the unaligned m128 executes
+  on both vendors, D438 §10). -/
+  | pcmpstrm (k : PcmpKind) (imm : BitVec 8) (a : XmmReg) (ea : Ea)
+  /-- ⭐⭐ D441 (b2) — ROUNDSS / ROUNDSD / ROUNDPS / ROUNDPD `xmm1, xmm2, imm8` (66 0F 3A 0A / 0B / 08 / 09 /r ib, mod = 11):
+  each lane of `src` rounded to an integral value in its own format (`roundLane`, step (a)'s kill-checked draft), by
+  imm8[1:0] or, at imm8[2] = 1, MXCSR.RC; IE for an SNaN, PE when inexact unless imm8[3]. A scalar form keeps bits 127:w of
+  `dst`; every form keeps YMM 255:128. Set AN referees it (x86isa refuses every form, D441 §1). -/
+  | vround (dbl packed : Bool) (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — MPSADBW `xmm1, xmm2, imm8` (66 0F 3A 42 /r ib, mod = 11): `mpsadbwLane` (step (a)'s draft) of `dst`
+  and `src` at imm8[2:0]; YMM 255:128 kept. Set AN referees it. -/
+  | mpsadbw (imm : BitVec 8) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — PHMINPOSUW `xmm1, xmm2` (66 0F 38 41 /r, mod = 11): `phminposuwRule` (step (a)'s draft) of `src`; YMM
+  255:128 kept. Set AN referees it. -/
+  | phminposuw (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — PBLENDVB / BLENDVPS / BLENDVPD `xmm1, xmm2, <XMM0>` (66 0F 38 10 / 14 / 15 /r, mod = 11): the VEX
+  rule `vblendvApply` with `dst` as SRC1 and XMM0 the mask; YMM 255:128 kept. Set AN referees the corpus's two. -/
+  | vblendvx (k : VBlendvKind) (dst src : XmmReg)
+  /-- ⭐⭐ D441 (b3) — XLATB (D7): AL := the byte at RBX + zero-extended AL (DS, base 0 in 64-bit mode); RAX 63:8 and the
+  flags kept. Its address is not an `Ea` (AL is no index register), so it names no `Operand`. Set AN referees it. -/
+  | xlat
+  /-- ⭐⭐ D449 (b3b) — RCPPS / RCPSS / RSQRTPS / RSQRTSS `xmm1, xmm2` (NP 0F 53 / F3 0F 53 / NP 0F 52 / F3 0F 52 /r,
+  mod = 11): each binary32 lane (`scalar`: lane 0 only, bits 127:32 of `dst` kept) through `Bound.rcpLane` /
+  `Bound.rsqrtLane` (`rsq`); YMM 255:128 kept; no flag and no MXCSR bit moves. Tier T-BOUND (D449 §2). Set AP referees
+  rcpps, rcpss and rsqrtps; RSQRTSS has no demand in the corpus, no coverage row and no silicon reading. -/
+  | vrcp (rsq scalar : Bool) (dst src : XmmReg)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
   shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
@@ -2289,15 +2961,63 @@ inductive Op where
   psllw pslld psllq. By D406 §2 it is `low64 (vshiftApply op w (zext a) imm8)`, exact because every lane of the low 64 bits
   reads only its own bits. A kind `vshiftEncodable` declines (byte shifts, psraq) is REFUSED, as for `vshifti`. -/
   | mmshifti (op : VShiftOp) (w : VShiftW) (dst : MmReg) (cnt : BitVec 8)
+  /-- ⭐⭐ D416 — an MMX packed shift by a REGISTER count (`NP 0F D1-D3 / E1-E2 / F1-F3 /r`, mod = 11). The count is the WHOLE
+  64-bit source, as `vshiftx` reads `xmm[63:0]`, so the result is `low64 (vshiftApply op w (zext a) src)` by D406 §2's lane
+  argument. x86isa dispatches it (`X86-PS*-MM/M64-MMX`, D416 §6). -/
+  | mmshiftx (op : VShiftOp) (w : VShiftW) (dst src : MmReg)
+  /-- D416 — the same with an m64 count. MMX memory operands carry no alignment requirement. -/
+  | mmshiftm (op : VShiftOp) (w : VShiftW) (dst : MmReg) (ea : Ea)
   /-- ⭐⭐ D407 — `pshufw mm, mm/m64, imm8` (`NP 0F 70 /r ib`): four words of the source selected by the immediate's four 2-bit
   fields. By D407 §2 it is `low64 (vshufApply .lw (zext src) sel)`: pshuflw's low quadword is exactly this permute. -/
   | mmpshufw (dst src : MmReg) (sel : BitVec 8)
   /-- D407 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
   | mmpshufwm (dst : MmReg) (ea : Ea) (sel : BitVec 8)
+  /-- ⭐⭐ D411 — `pabsw mm, mm/m64` (`NP 0F 38 1D /r`): four words, each its absolute value as an UNSIGNED result. By D411 §2
+  it is `low64 (vabsApply .w (zext src))`: each word lane reads only itself and |0| = 0. Only the word form is taken (D411's
+  demand); `pabsb`/`pabsd` at `%mm` have no constructor. -/
+  | mmabs (dst src : MmReg)
+  /-- D411 — the same with an m64 source (MMX memory operands carry no alignment requirement). -/
+  | mmabsm (dst : MmReg) (ea : Ea)
+  /-- ⭐⭐ D411 — `pmovmskb r32/r64, mm` (`NP 0F D7 /r`): the sign bit of each of the source's eight bytes into bits 7:0 of
+  the GPR, the rest zeroed. By D411 §2 it is `pmovmskbLane (zext src)`: a zero-extended byte is non-negative, so bits 15:8
+  are 0. No MMX register is written, so the x87 touch is applied explicitly, as `mmovqst` does. -/
+  | mmovmskb (dst : GPR) (src : MmReg)
+  /-- ⭐⭐ D411 — `movntq m64, mm` (`NP 0F E7 /r`): `mmovqst`'s meaning (the non-temporal hint has no architectural effect
+  here, as for `movnti`, D334); its own constructor so the encoding survives a round trip. -/
+  | mmovntq (ea : Ea) (src : MmReg)
+  /-- ⭐⭐ D432 (§4 F1 (A)) — `ldmxcsr m32` / `stmxcsr m32` (`NP 0F AE /2`, `/3`): `mxcsrMove`, the meaning both encodings
+  share. A load takes the m32 into MXCSR whole: #GP(0) on bit 16 or 31:18, refused on bit 17 alone (D432 §9); a store writes MXCSR's
+  four bytes. No alignment rule. `store` picks the direction, as x86isa's one function for both (`fp/mxcsr.lisp`). -/
+  | mxcsr (store : Bool) (ea : Ea)
+  /-- ⭐⭐ D412 — `pshufb mm, mm/m64` (`NP 0F 38 00 /r`): `mmxShufb`, a 64-bit definition of its own (3-bit indices; D412 §1). -/
+  | mmpshufb (dst src : MmReg)
+  /-- D412 — the same with an m64 source (the CONTROL bytes). -/
+  | mmpshufbm (dst : MmReg) (ea : Ea)
+  /-- ⭐⭐ D412 — `palignr mm, mm/m64, imm8` (`NP 0F 3A 0F /r ib`): `mmxAlignr`, the 128-bit DEST:SRC shifted right by imm8 bytes. -/
+  | mmpalignr (dst src : MmReg) (imm : BitVec 8)
+  /-- D412 — the same with an m64 source (the LOW half of the concatenation). -/
+  | mmpalignrm (dst : MmReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐⭐ D415 — `pinsrw mm, r32/m16, imm8` (`NP 0F C4 /r ib`): word `imm[1:0]` of `dst` := `src[15:0]` (`mmxInsrw`); the
+  x87 touch through `setMm`. Refereed by a processor (D415). -/
+  | mmpinsrw (dst : MmReg) (src : Operand) (imm : BitVec 8)
+  /-- ⭐⭐ D415 — `pextrw r32, mm, imm8` (`NP 0F C5 /r ib`, register only): word `imm[1:0]` of `src`, zero-extended into
+  the GPR (`mmxExtrw`); no MMX register is written and the x87 touch still applies (as `mmovmskb`, D411). -/
+  | mmpextrw (dst : GPR) (src : MmReg) (imm : BitVec 8)
   /-- ⭐ D410 — `emms` (`NP 0F 77`): every x87 tag becomes EMPTY (fpTag := FFFFH) and TOP := 0; the MMX registers are kept.
   It differs from `Mmxs.touch` in the tag word only. TOP := 0 is the processor's reading on two vendors (D410 §5), against
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
   | emms
+  /-- ⭐ D444 — HLT (`F4`) at CPL 3 is #GP(0) (SDM Vol. 2A HLT: "#GP(0) If the current privilege level is not 0"), and a
+  user-level model runs at CPL 3: a FAULT, so no register, flag or byte changes and RIP stays at the HLT. x86isa refuses
+  it under both CR4 arms (D444 §1); the processor referees it (set AO, `hwprobe/hlt_probe.c`). -/
+  | hlt
+  /-- ⭐ D448 — RDSSPQ (`F3 REX.W 0F 1E /1`) with CET SHADOW STACKS OFF for the process, the environment this model DECLARES:
+  a NOP, its destination unchanged (it is in the hint-NOP space; how glibc probes for shadow stacks). Refereed by silicon on
+  both vendors (set AQ); x86isa refuses it (D447 §1). -/
+  | rdssp (dst : GPR)
+  /-- ⭐ D448 — INCSSPQ (`F3 REX.W 0F AE /5`) with shadow stacks OFF: #UD (SDM: CR4.CET or IA32_U_CET.SH_STK_EN is 0), a
+  FAULT, so nothing changes. Silicon reads #UD on both vendors, a pre-CET processor included (set AQ). -/
+  | incssp (src : GPR)
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13 — THE PACKED SHIFTS AT AN IMMEDIATE COUNT
   (`66 0F 71/72/73 /r ib`), and the first operation in this model whose RESULT
   IS NOT A FUNCTION OF ITS OPERANDS LANE BY LANE: one count is applied to every
@@ -2448,8 +3168,9 @@ inductive Op where
   /-- D336 (V1b): PINSRD (`.d`, `66 0F 3A 22 /r ib`) and PINSRQ (`.q`, `66 REX.W 0F 3A
   22 /r ib`) (SDM Vol. 2B PINSRB/PINSRD/PINSRQ) — the `sz`-bit `src` (a GPR or a
   memory operand) replaces lane `imm[1:0]` (`.d`) or `imm[0]` (`.q`) of `dst`;
-  the other lanes keep their values.  Type 5: no alignment requirement.  `.b`/`.w`
-  are other mnemonics and refused here, as is an immediate `src`. -/
+  the other lanes keep their values.  Type 5: no alignment requirement.  D415: `.b` is
+  PINSRB (`66 0F 3A 20`, lane `imm[3:0]`) and `.w` PINSRW (`66 0F C4`, lane `imm[2:0]`).
+  An immediate `src`, and a high-byte register (no encoding names one here), are refused. -/
   | vinsr (sz : Size) (dst : XmmReg) (src : Operand) (imm : BitVec 8)
   /-- D336 (V1b): PEXTRD (`.d`, `66 0F 3A 16 /r ib`) and PEXTRQ (`.q`, `66 REX.W 0F 3A
   16 /r ib`) (SDM Vol. 2B PEXTRB/PEXTRD/PEXTRQ) — lane `imm[1:0]` (`.d`) or `imm[0]`
@@ -2457,8 +3178,13 @@ inductive Op where
   §3.4.1.1), as every 32-bit GPR write in this model does.  D362: `dst` is an
   `Operand`, as `.vinsr`'s source is; at memory the lane is written to its
   `sz.bits / 8` bytes and nothing else (Type 5: no alignment requirement).  An
-  immediate `dst` is refused. -/
-  | vextr (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8)
+  immediate `dst` is refused.  D415: `.b` is PEXTRB (`66 0F 3A 14`) and `.w` PEXTRW (`66 0F C5`
+  at a register, `66 0F 3A 15` at a register or m16: one instruction at two encodings); at a
+  register their lane is ZERO-EXTENDED ("the upper bits of r32 or r64 are zeroed"), never
+  merged as an 8- or 16-bit GPR write would merge it.  ⭐ D437 F8 (A): `ps` is EXTRACTPS (`66 0F 3A 17 /r ib`), PEXTRD's
+  result bit for bit (the dword at imm8 1:0, imm8 7:2 ignored; a GPR zero-extended; m32 four bytes, no alignment), so
+  it is read only by the mnemonic, `vexins128`'s `fp` reason; meaningful at `.d` alone (no encoding sets it elsewhere). -/
+  | vextr (ps : Bool) (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8)
   /-- D338 (V2): SHA256MSG1 / SHA256MSG2 / SHA256RNDS2 between registers (SDM Vol. 2B;
   `NP 0F 38 CC/CD/CB /r`) — `dst` is SRC1 and the destination, `src` is SRC2.
   ⚠️ The operand order is NOT symmetric for any kind, and `.rnds2` also reads XMM0
@@ -2525,15 +3251,26 @@ def VBinKind.mmxTaken : VBinKind → Bool
   -- ⭐ D409: the six MMX forms x86isa EXECUTES (a differential batch). The two packs take `packuswb`'s placement in
   -- `mmxApply` (D404 §5); the other four are lane-wise, so the default rule is exact.
   | .packssdw | .packsswb | .addusb | .addusw | .addsb | .subsb => true
+  -- ⭐ D414: D411 §1's part C at %mm, refereed by a processor (`mk_mmxsil_rows.py --set-e`); lane-wise, so the default
+  -- rule is exact (a zero-extended SRC lane is 0, and psign writes 0 there, above bit 63).
+  | .minub | .maxub | .signw => true
   | _ => false
 
 /-- ⭐ D409 — THE XMM GATE: the kinds whose legacy-SSE XMM forms (`Op.vbin`, `Op.vbinm`) are given a meaning; every other
 kind is REFUSED there (`illegalOperands`). `vbinApply` computes every kind, and the coverage roster is a hand list, so
 without this a kind added for its MMX form would silently give the model an XMM form no row lists and no referee has run.
-It mirrors `mmxTaken`: a POSITIVE list ending in `false`, so a kind added later is refused at `%xmm` until it is named
-here. The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
-`siliconTable` rows); D409's five are absent. -/
+The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
+`siliconTable` rows); D409's five were absent until D419.
+
+⭐ D419 — D409's five join, refereed by a processor (`mk_simda_rows.py --set-e`), so EVERY kind is now taken at `%xmm` and
+the list is EXHAUSTIVE, with no `_ => false` arm (Lean rejects a redundant alternative). That is a stronger gate than the
+default it replaces: a kind added later no longer falls silently to `false`, it is a missing case here, and the build
+stops until its author decides whether its XMM form has a referee. The `false` half (`step_vbin_not_xmm_taken`) stays
+stated for that day. The gate's differential vectors and its mutant arm are retired in the same change (D419 §8): with no
+member, the vectors' "both sides refuse" premise is false and the arm equals the model. -/
 def VBinKind.xmmTaken : VBinKind → Bool
+  -- D419: D409's five, refereed by silicon (`mk_simda_rows.py --set-e`, `Tests.AnchorsSimdE`).
+  | .addsb | .addusb | .addusw | .subsb | .packsswb
   | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
   | .xor | .and | .or
   | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
@@ -2542,12 +3279,30 @@ def VBinKind.xmmTaken : VBinKind → Bool
   | .packuswb
   | .andn | .andnps | .andnpd | .andps | .andpd | .orps | .orpd | .xorps | .xorpd
   | .minps | .maxps
+  -- D437 F4 (A): MINPD / MAXPD, refereed by the differential (x86isa executes both under CR4_ON, D437 §1).
+  | .minpd | .maxpd
   | .maddwd | .maddubsw | .mullw | .mulhrsw | .muludq
   | .addsw | .subusw | .subusb | .maxsw | .sadbw | .packssdw
   | .minsw | .mulhw | .mulhuw | .avgb
   | .mulld
-  | .subsw | .avgw | .muldq => true
-  | _ => false
+  | .subsw | .avgw | .muldq
+  -- D414: D411 §1's part C, refereed by silicon (`mk_simda_rows.py --set-d`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd
+  -- D420: refereed by silicon (`mk_simda_rows.py --set-f`).
+  | .haddw | .haddd => true
+  -- D431 (F3 (A)): PACKUSDW, refereed by silicon (`mk_vexsilac_rows.py`) at the register form AND the aligned m128 this
+  -- gate also takes through `vbinm`.
+  | .packusdw => true
+  -- ⭐ D423: NOT at `%xmm`, by decision: legacy PSHUFB is `Op.vshufb`, so `vbin .shufb` would be a second spelling no
+  -- encoding selects. The XMM gate has a member again, and this line is where its author had to say so (D419).
+  | .shufb => false
+  -- D431 (F2 (A)): VPERMILPS has no legacy encoding at all.
+  | .permilps => false
+  -- ⭐ D441: legacy PHADDSW is set AN's; legacy PCMPGTQ and PMAXSB have no demand and no row, so they are not taken.
+  | .haddsw => true
+  | .cmpgtq | .maxsb => false
+  -- ⭐ D441 §13: legacy PCMPEQQ is REFUSED by x86isa under both CR4 settings and no demand asks for it, so it is not taken.
+  | .cmpeqq => false
 
 /-- ⭐⭐ V3 (D341, D339) — the packed binary kinds whose VEX.128 register twin is TAKEN:
 integer add/sub, the bitwise group, and the integer compares.  Exactly the twins the
@@ -2558,6 +3313,9 @@ def VBinKind.vexTaken : VBinKind → Bool
   | .xor | .and | .or | .andn | .andnps | .andnpd => true
   | .andps | .andpd | .orps | .orpd | .xorps | .xorpd => true
   | .cmpeqb | .cmpeqw | .cmpeqd | .cmpgtb | .cmpgtw | .cmpgtd => true
+  -- ⭐ D441 §13: VPCMPEQQ at VEX.128 and VEX.256, register form; x86isa executes both (and the VEX.128 m128, which no
+  -- demand reads, so `vexMemTaken` does not list it).
+  | .cmpeqq => true
   | _ => false
 
 /-- ⭐⭐ V7 (D345) — the packed binary kinds whose VEX.128 and VEX.256 register twins are taken on
@@ -2586,6 +3344,30 @@ def VBinKind.vexSilTaken : VBinKind → Bool
   -- ⭐⭐ D393: wave F, the five unpacks D345 left, at VEX.128 and VEX.256 (x86isa refuses all ten, D393 P1; `vexsill`
   -- referees them).  Their lanes are the legacy ones (`vbinApply`'s `vunpack`), so nothing new is computed.
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
+  -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
+  -- ⭐ D420: VPHADDW/VPHADDD at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilr_rows.py`). Each 128-bit lane is
+  -- the legacy rule on the sources' same lane (SDM VPHADDW ymm), so `vexbin256`'s per-lane rule is the whole rule.
+  | .haddw | .haddd => true
+  -- ⭐ D422: the VEX twins of D419's five, refereed by silicon (`mk_vexsilt_rows.py`). VPACKSSWB at VEX.256 packs EACH
+  -- lane's two sources into that lane (the SDM's pseudo-code), as VPACKUSWB and VPACKSSDW do, so the per-lane rule holds.
+  | .addsb | .addusb | .addusw | .subsb | .packsswb => true
+  -- ⭐ D423: VPSHUFB at VEX.256 (and a second VEX.128 spelling), refereed by silicon (`mk_vexsilu_rows.py`); each control
+  -- byte indexes its own lane, so `vexbin256`'s per-lane rule is the whole rule.
+  | .shufb => true
+  -- ⭐ D428 (F2): the FP unpacks at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilz_rows.py`); each lane interleaves
+  -- its own halves (SDM VUNPCKLPS ymm), so the per-lane rule is the whole rule.
+  | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
+  -- ⭐ D431: VPERMILPS (variable) and VPACKUSDW at VEX.128 and VEX.256, refereed by silicon (`mk_vexsilac_rows.py`); each
+  -- lane selects or packs only its own sources, so the per-lane rule is the whole rule.
+  | .permilps | .packusdw => true
+  -- ⭐ D437 F4 (A): VMINPS / VMINPD / VMAXPS / VMAXPD at VEX.128 and VEX.256, refereed by silicon (set AK2,
+  -- `mk_resfp_rows.py`). Each lane is the legacy lane rule with SRC1 first; `vexbin`/`vexbin256` route them through
+  -- `withSimd` (the flags LANE-OR, over both halves at VEX.256), as the legacy `vbin` does since D432.
+  | .minps | .maxps | .minpd | .maxpd => true
+  -- ⭐ D441: VPHADDSW (VEX.128, VEX.256), VPCMPGTQ and VPMAXSB (VEX.256), refereed by silicon (set AN, `mk_tail_rows.py`).
+  -- VPCMPGTQ/VPMAXSB at VEX.128 apply the same lane rule through `setXmmVex128` and are not read on silicon.
+  | .haddsw | .cmpgtq | .maxsb => true
   | _ => false
 
 /-- ⭐ V4 (D342) — the packed binary kinds whose VEX MEMORY twins (`vexbinm`, and since V9a `vexbinm256`) are
@@ -2617,10 +3399,30 @@ def VBinKind.vexSilMemTaken : VBinKind → Bool
   | .subsw | .avgw | .muldq => true
   -- ⭐⭐ D393: wave F's memory twins, on the same word.
   | .unpckld | .unpcklq | .unpckhb | .unpckhd | .unpckhq => true
+  -- D414: set D's VEX twins, refereed by silicon (`mk_vexsiln_rows.py`).
+  | .minub | .maxub | .minuw | .maxuw | .minsd | .maxsd | .minud | .maxud | .signb | .signw | .signd => true
+  -- D420: their memory twins, on the same word (set R's memory rows, aligned and odd offsets).
+  | .haddw | .haddd => true
+  -- D422: their memory twins, on the same word (set T's memory rows).
+  | .addsb | .addusb | .addusw | .subsb | .packsswb => true
+  -- D423: VPSHUFB's m256 (and m128) control, on the same word (set U's memory rows, aligned and odd offsets).
+  | .shufb => true
+  -- D428: the FP unpacks' memory twins, on the same word (set Z's memory rows).
+  | .unpcklps | .unpckhps | .unpcklpd | .unpckhpd => true
+  -- D431: VPERMILPS's memory twins (the control from memory), on the same word (set AC's memory rows). VPACKUSDW's are
+  -- NOT taken: no demand, and set AC does not probe them.
+  | .permilps => true
   | _ => false
 
-/-- ⭐ V8c (D350) — a dword replicated into all four dwords of 128 bits (VPBROADCASTD's lane). -/
-def bcast32x4 (d : BitVec 32) : BitVec 128 := d ++ d ++ d ++ d
+/-- ⭐ V8c (D350), widened by D425 — the low `sz` element of `x` replicated into every `sz` element of 128 bits
+(VPBROADCASTB/W/D/Q's lane). Written out per width rather than folded, so `.d` is V8c's `d ++ d ++ d ++ d` term
+exactly (D425 prediction 5: AnchorsVexSilC's kernel reading must not move). -/
+def bcast (sz : Size) (x : BitVec 64) : BitVec 128 :=
+  match sz with
+  | .b => let e := x.setWidth 8; let h := e ++ e ++ e ++ e; h ++ h ++ h ++ h
+  | .w => let e := x.setWidth 16; let h := e ++ e ++ e ++ e; h ++ h
+  | .d => let d := x.setWidth 32; d ++ d ++ d ++ d
+  | .q => let e := x.setWidth 64; e ++ e
 
 /-- P1 BATCH 14: which (kind, width) pairs of the bit-counting group EXIST.
 
@@ -2729,6 +3531,9 @@ def opOperands : Op → List Operand
   | .vloadnt _ ea => [.mem ea]
   | .vabsm _ _ ea => [.mem ea]
   | .vabs .. => []
+  | .pmovxm _ _ _ ea => [.mem ea]
+  | .pmovx .. => []
+  | .pblendw .. => []
   -- `movhps` names an address exactly as `vload`/`vstore` do, so the segment and
   -- lock gates see it with no new rule.
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => [.mem ea]
@@ -2754,9 +3559,22 @@ def opOperands : Op → List Operand
   | .mmbin .. => []
   | .mmbinm _ _ ea => [.mem ea]
   | .mmshifti .. => []
+  | .mmshiftx .. => []
+  | .mmshiftm _ _ _ ea => [.mem ea]
   | .mmpshufw .. => []
   | .mmpshufwm _ ea _ => [.mem ea]
+  | .mmabs .. => []
+  | .mmabsm _ ea => [.mem ea]
+  | .mmovmskb .. => []   -- as `vmovmsk`: two register files, no address
+  | .mmovntq ea _ => [.mem ea]
+  | .mxcsr _ ea => [.mem ea]
+  | .mmpshufb .. | .mmpalignr .. => []
+  | .mmpshufbm _ ea | .mmpalignrm _ ea _ => [.mem ea]
+  | .mmpinsrw _ src _ => [src]
+  | .mmpextrw .. => []   -- as `mmovmskb`: two register files, no address
   | .emms => []
+  | .hlt => []
+  | .rdssp .. | .incssp .. => []
   | .vmovq .. => []
   | .vmovs .. => []
   -- ⭐ P2 BATCH 13.  The immediate and register count shapes name no `Operand`
@@ -2777,7 +3595,7 @@ def opOperands : Op → List Operand
   | .vshufb .. | .valignr .. => []
   | .vshufbm _ ea | .valignrm _ ea _ => [.mem ea]
   | .vinsr _ _ src _ => [src]
-  | .vextr _ dst _ _ => [dst]
+  | .vextr _ _ dst _ _ => [dst]
   -- D338 (V2): the register shape names no `Operand` (nor does the implicit XMM0);
   -- the memory SRC2 names its address.
   | .vsha .. => []
@@ -2805,14 +3623,27 @@ def opOperands : Op → List Operand
   | .varithm _ _ _ ea => [.mem ea]
   | .vsqrt .. => []
   | .vsqrtm _ _ ea => [.mem ea]
-  | .vsqrtps .. | .vcvtpd2ps .. => []
+  | .vsqrtps .. | .vsqrtpd .. | .vcvtpd2ps .. => []
   | .vsqrtpsm _ ea | .vcvtpd2psm _ ea => [.mem ea]
   -- SUB-GROUP B3: the narrowing conversion's memory SOURCE names its address.
   | .vcvtsd2ss .. => []
   | .vcvtsd2ssm _ ea => [.mem ea]
   -- SUB-GROUP B5: the packed arithmetic's memory SOURCE names its address.
   | .vparith .. => []
+  | .vaddsub .. => []
   | .vparithm _ _ _ ea => [.mem ea]
+  -- D436: the compare and conversion memory forms name their address; MOVQ2DQ / MOVDQ2Q name nothing.
+  | .vcmp .. | .vcvtpk .. | .mmovx .. => []
+  -- D437: the fences, HADDPS and PTEST name no memory (all register-only or operand-less).
+  | .hintop .. | .vhaddps .. | .ptest .. => []
+  -- D438: the string compare's m128 names its address.
+  | .pcmpstr .. => []
+  | .pcmpstrm _ _ _ ea => [.mem ea]
+  -- D441: ROUND* at a register source names no memory.
+  | .vround .. => []
+  | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => []
+  | .vrcp .. => []
+  | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => [.mem ea]
   | .mov _ dst src => [dst, src]
   | .bin _ _ dst src => [dst, src]
   | .un _ _ dst => [dst]
@@ -2936,6 +3767,9 @@ def Op.anyLocked : Op → Bool
   | .vloadnt _ ea => ea.lock
   | .vabsm _ _ ea => ea.lock
   | .vabs .. => false
+  | .pmovxm _ _ _ ea => ea.lock
+  | .pmovx .. => false
+  | .pblendw .. => false
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => ea.lock
   | .vmovhl .. | .vddupR .. => false
   | .vex v => v.anyLocked
@@ -2950,9 +3784,20 @@ def Op.anyLocked : Op → Bool
   | .mmbinm _ _ ea => ea.lock
   | .mmbin .. => false
   | .mmshifti .. => false
+  | .mmshiftx .. => false
+  | .mmshiftm _ _ _ ea => ea.lock
   | .mmpshufw .. => false
   | .mmpshufwm _ ea _ => ea.lock
+  | .mmabs .. | .mmovmskb .. => false
+  | .mmabsm _ ea | .mmovntq ea _ => ea.lock
+  | .mxcsr _ ea => ea.lock
+  | .mmpshufb .. | .mmpalignr .. => false
+  | .mmpshufbm _ ea | .mmpalignrm _ ea _ => ea.lock
+  | .mmpinsrw _ src _ => src.locked
+  | .mmpextrw .. => false
   | .emms => false
+  | .hlt => false
+  | .rdssp .. | .incssp .. => false
   | .vmovg .. | .vmovq .. | .vmovs .. => false
   -- P2 BATCH 13: `lock psrad` is not a form the SDM lists, so `lockable`
   -- refusing it is what makes it #UD — the memory shape reports its `Ea` here
@@ -2969,7 +3814,7 @@ def Op.anyLocked : Op → Bool
   | .vshufb .. | .valignr .. => false
   | .vshufbm _ ea | .valignrm _ ea _ => ea.lock
   | .vinsr _ _ src _ => src.locked
-  | .vextr _ dst _ _ => dst.locked
+  | .vextr _ _ dst _ _ => dst.locked
   -- D338 (V2): no SDM lock form for any SHA-NI instruction.
   | .vsha .. => false
   | .vsham _ _ ea => ea.lock
@@ -2993,14 +3838,23 @@ def Op.anyLocked : Op → Bool
   | .varithm _ _ _ ea => ea.lock
   | .vsqrt .. => false
   | .vsqrtm _ _ ea => ea.lock
-  | .vsqrtps .. | .vcvtpd2ps .. => false
+  | .vsqrtps .. | .vsqrtpd .. | .vcvtpd2ps .. => false
   | .vsqrtpsm _ ea | .vcvtpd2psm _ ea => ea.lock
   -- SUB-GROUP B3: `lock cvtsd2ss` is not a form the SDM lists.
   | .vcvtsd2ss .. => false
   | .vcvtsd2ssm _ ea => ea.lock
   -- SUB-GROUP B5: `lock mulps` is not a form the SDM lists.
   | .vparith .. => false
+  | .vaddsub .. => false
   | .vparithm _ _ _ ea => ea.lock
+  | .vcmp .. | .vcvtpk .. | .mmovx .. => false
+  | .hintop .. | .vhaddps .. | .ptest .. => false
+  | .pcmpstr .. => false
+  | .pcmpstrm _ _ _ ea => ea.lock
+  | .vround .. => false
+  | .mpsadbw .. | .phminposuw .. | .vblendvx .. | .xlat => false
+  | .vrcp .. => false
+  | .vcmpm _ _ _ _ ea | .vcvtpkm _ _ ea => ea.lock
   | .mov _ dst src => dst.locked || src.locked
   | .bin _ _ dst src => dst.locked || src.locked
   | .un _ _ dst => dst.locked
@@ -3178,6 +4032,8 @@ def Op.mnemonic : Op → String
   | .vload k .. | .vstore k .. => k.mnemonic
   | .vloadnt .. => "movntdqa"
   | .vabs w .. | .vabsm w .. => w.mnemonic
+  | .pmovx sx k .. | .pmovxm sx k .. => PmovKind.mnemonic sx k
+  | .pblendw .. => "pblendw"
   -- ⚠️ THE SPELLING IS THE (half, prefix) PAIR, and both directions of a given
   -- pair print the same name: `0f 16` and `0f 17` are both `movhps`.
   | .vloadq h k _ _ | .vstoreq h k _ _ => quadMnemonic h k
@@ -3205,9 +4061,19 @@ def Op.mnemonic : Op → String
   | .mmovg _ sz .. | .mmovgld sz .. | .mmovgst sz .. => match sz with | .q => "movq" | _ => "movd"
   | .mmovq .. | .mmovqld .. | .mmovqst .. => "movq"
   | .mmbin k .. | .mmbinm k .. => k.mnemonic
-  | .mmshifti op w .. => op.mnemonic w
+  | .mmshifti op w .. | .mmshiftx op w .. | .mmshiftm op w .. => op.mnemonic w
   | .mmpshufw .. | .mmpshufwm .. => "pshufw"
+  | .mmabs .. | .mmabsm .. => "pabsw"
+  | .mmovmskb .. => "pmovmskb"
+  | .mmovntq .. => "movntq"
+  | .mxcsr st _ => if st then "stmxcsr" else "ldmxcsr"
+  | .mmpshufb .. | .mmpshufbm .. => "pshufb"
+  | .mmpalignr .. | .mmpalignrm .. => "palignr"
+  | .mmpinsrw .. => "pinsrw"
+  | .mmpextrw .. => "pextrw"
   | .emms => "emms"
+  | .hlt => "hlt"
+  | .rdssp .. => "rdsspq" | .incssp .. => "incsspq"
   -- ⭐ P2 BATCH 13.  All three count shapes print the SAME mnemonic — `psrad`
   -- names the operation and the lane, and the count's provenance is in the
   -- operands, not in the name.  That is the opposite of `movss`/`movsd`, where
@@ -3223,8 +4089,10 @@ def Op.mnemonic : Op → String
   -- D336 (V1b): one mnemonic per family, the width spelled by the size at insert/extract.
   | .vshufb .. | .vshufbm .. => "pshufb"
   | .valignr .. | .valignrm .. => "palignr"
-  | .vinsr sz .. => if sz == .q then "pinsrq" else "pinsrd"
-  | .vextr sz .. => if sz == .q then "pextrq" else "pextrd"
+  | .vinsr sz .. => match sz with | .b => "pinsrb" | .w => "pinsrw" | .d => "pinsrd" | .q => "pinsrq"
+  -- D437 F8: `ps` is the EXTRACTPS spelling of PEXTRD's bits.
+  | .vextr ps sz .. =>
+      if ps then "extractps" else match sz with | .b => "pextrb" | .w => "pextrw" | .d => "pextrd" | .q => "pextrq"
   -- D338 (V2): both shapes print the kind's name, as `vbin`/`vbinm` do.
   | .vsha k .. | .vsham k .. => k.mnemonic
   | .vmovq .. => "movq"
@@ -3249,11 +4117,30 @@ def Op.mnemonic : Op → String
   | .varith op sz .. | .varithm op sz .. => op.mnemonic sz
   | .vsqrt sz .. | .vsqrtm sz .. => if sz == .q then "sqrtsd" else "sqrtss"
   | .vsqrtps .. | .vsqrtpsm .. => "sqrtps"
+  | .vsqrtpd .. => "sqrtpd"
   | .vcvtpd2ps .. | .vcvtpd2psm .. => "cvtpd2ps"
   -- SUB-GROUP B3: both operand shapes print one name.
   | .vcvtsd2ss .. | .vcvtsd2ssm .. => "cvtsd2ss"
   -- SUB-GROUP B5: both operand shapes print one name.
   | .vparith op dbl .. | .vparithm op dbl .. => op.mnemonicP dbl
+  | .vaddsub dbl .. => if dbl then "addsubpd" else "addsubps"
+  -- D436: `cmp` + LLVM's word for p (0-7) + `p`/`s` + the format (`cmpltps`, `cmpnlesd`); the conversion kind's spelling;
+  -- MOVQ2DQ / MOVDQ2Q by direction.
+  | .vcmp sc dbl p .. | .vcmpm sc dbl p .. =>
+      "cmp" ++ cmpWord (p.setWidth 5) ++ (if sc then "s" else "p") ++ (if dbl then "d" else "s")
+  | .vcvtpk k .. | .vcvtpkm k .. => k.mnemonic
+  | .mmovx toMm .. => if toMm then "movdq2q" else "movq2dq"
+  -- D437: the kind's spelling; the two literals.
+  | .hintop k => k.mnemonic
+  | .vhaddps .. => "haddps"
+  | .ptest .. => "ptest"
+  | .pcmpstr k .. | .pcmpstrm k .. => k.mnemonic
+  | .vround dbl packed .. => "round" ++ (if packed then "p" else "s") ++ (if dbl then "d" else "s")
+  | .mpsadbw .. => "mpsadbw"
+  | .phminposuw .. => "phminposuw"
+  | .vblendvx k .. => k.legacyMnemonic
+  | .xlat => "xlatb"
+  | .vrcp rsq scalar .. => (if rsq then "rsqrt" else "rcp") ++ (if scalar then "ss" else "ps")
   | .mov .. => "mov"
   | .bin k .. => match k with
     | .add => "add" | .sub => "sub" | .and => "and" | .or => "or"
@@ -3506,9 +4393,13 @@ def rosterP0 : List String :=
    "cvtsd2si", "cvtss2si",
    -- ⭐⭐⭐ SUB-GROUP B6b: the square roots, TWO rows, `vsqrt`/`vsqrtm` (D291, D292).
    "sqrtsd", "sqrtss",
-   -- ⭐⭐⭐ SUB-GROUP B7: the packed narrowing, ONE row, `vcvtpd2ps`/`vcvtpd2psm` (D294, D295). `sqrtps` has a shape
-   -- and no row: no pre-state source avoids a declared-inexpressible divergence (D295 §2).
+   -- ⭐⭐⭐ SUB-GROUP B7: the packed narrowing, ONE row, `vcvtpd2ps`/`vcvtpd2psm` (D294, D295). ⛔ *Until D441 §13 this
+   -- comment read "`sqrtps` has a shape and no row: no pre-state source avoids a declared-inexpressible divergence (D295
+   -- §2)". D441 §13 made the divergence expressible (`KnownDivergence.anyLane`), so `sqrtps` has its row below.*
    "cvtpd2ps",
+   -- ⭐ D441 §13: the packed square roots, TWO rows at `x,x`, `vsqrtps` (since D295) and `vsqrtpd`, refereed by the
+   -- differential; x86isa's sign-less indefinite at ANY lane is declared lane-wise, at the derived states.
+   "sqrtps", "sqrtpd",
    -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 13: the packed SHIFT group.  EIGHT rows for the
    -- eight encodable (operation, lane) pairs — `vshiftEncodable` is what says
    -- there are eight and not twelve, and `Tests/Coverage.lean` asserts that this
@@ -3576,7 +4467,17 @@ def rosterP0 : List String :=
    -- carries).  ⚠️ `mulx` is implemented and is NOT here: this list is what the
    -- DIFFERENTIAL covers, and x86isa refuses `mulx`; it is `siliconTable`'s row
    -- (X86/Coverage.lean).
-   "adcx", "adox"]
+   "adcx", "adox",
+   -- D432 part A: the MXCSR moves, refereed by the differential (the reserved-bit #GP by set AD's processors).
+   "ldmxcsr", "stmxcsr",
+   -- D436 part A: the legacy compares at predicates 0-7 (GENERATED rows) and CVTPS2PD, refereed by the differential.
+   "cmpeqps", "cmpeqpd", "cmpeqss", "cmpeqsd", "cmpltps", "cmpltpd", "cmpltss", "cmpltsd",
+   "cmpleps", "cmplepd", "cmpless", "cmplesd", "cmpunordps", "cmpunordpd", "cmpunordss", "cmpunordsd",
+   "cmpneqps", "cmpneqpd", "cmpneqss", "cmpneqsd", "cmpnltps", "cmpnltpd", "cmpnltss", "cmpnltsd",
+   "cmpnleps", "cmpnlepd", "cmpnless", "cmpnlesd", "cmpordps", "cmpordpd", "cmpordss", "cmpordsd",
+   "cvtps2pd",
+   -- D437 part A: the binary64 packed min/max, the two remaining prefetch hints, two fences and PAUSE (the differential).
+   "minpd", "maxpd", "prefetcht1", "prefetcht2", "sfence", "lfence", "pause"]
 
 /-- ⭐ EVERY ASSEMBLER SPELLING OF THE TWO WIDTH-CHANGING MOVES, for the same
 reason `Cc.suffixes` exists: K's tree files `movzb`, `movzw`, `movsb`, `movsw`

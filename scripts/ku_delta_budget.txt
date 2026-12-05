@@ -241,3 +241,44 @@ Tests.AnchorsMmxSil @ku 520925
 # D408: the NEW unit, the count ku_delta printed on refusing it at K1 (bb6ae6b → ae5a7d1, katmai), copied. The same
 # 716,160 was printed by PR #217's own ku-delta job on a GitHub runner (run 46129083415): ku is machine-independent.
 Tests.AnchorsMmxSilB @ku 716160
+# D473: the 39 NEW units, the counts ku_delta printed on refusing them at K1 (5af7cc4 → 22db313, katmai),
+# copied by script; each equals the count the landing's ku-delta job printed on a runner (run 47129355822, job 144334538660).
+Tests.AnchorsAesY @ku 262464
+Tests.AnchorsBound @ku 417687
+Tests.AnchorsCmp @ku 17705302
+Tests.AnchorsCvt @ku 2932147
+Tests.AnchorsFma @ku 14131009
+Tests.AnchorsGather @ku 1408418
+Tests.AnchorsMmxMov @ku 11053
+Tests.AnchorsMmxSilC @ku 174227
+Tests.AnchorsMmxSilD @ku 203464
+Tests.AnchorsMmxSilE @ku 417454
+Tests.AnchorsMmxSilF @ku 81671
+Tests.AnchorsMovmsk @ku 93791
+Tests.AnchorsMxcsr @ku 1874298
+Tests.AnchorsPcmp @ku 1805534
+Tests.AnchorsResFp @ku 960004
+Tests.AnchorsResid @ku 1514334
+Tests.AnchorsShufN @ku 760181
+Tests.AnchorsSimdD @ku 3332405
+Tests.AnchorsSimdE @ku 1827389
+Tests.AnchorsSimdF @ku 568856
+Tests.AnchorsTail @ku 2014593
+Tests.AnchorsVexFp @ku 1460879
+Tests.AnchorsVexSilAA @ku 119114
+Tests.AnchorsVexSilAB @ku 197759
+Tests.AnchorsVexSilAC @ku 415726
+Tests.AnchorsVexSilN @ku 5231000
+Tests.AnchorsVexSilO @ku 1330428
+Tests.AnchorsVexSilP @ku 846722
+Tests.AnchorsVexSilQ @ku 2003583
+Tests.AnchorsVexSilR @ku 876601
+Tests.AnchorsVexSilS @ku 1738427
+Tests.AnchorsVexSilT @ku 3015276
+Tests.AnchorsVexSilU @ku 572098
+Tests.AnchorsVexSilV @ku 463317
+Tests.AnchorsVexSilW @ku 158438
+Tests.AnchorsVexSilX @ku 383126
+Tests.AnchorsVexSilY @ku 472415
+Tests.AnchorsVexSilZ @ku 609490
+X86.Bound @ku 797510

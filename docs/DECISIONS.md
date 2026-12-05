@@ -9079,6 +9079,8 @@ reads 3.59× and 3.49× bigger), so this is not the quiet of an instrument that 
    remains the only candidate that reads *exactly* zero on a no-op; its problem is the opposite one
    — no budget and no second machine.
 3. **Machine independence is unmeasured**, exactly as for every other candidate.
+   ⇒ *Measured for the ku counter in D452 (2026-12-03): 96 of 96 modules with unchanged source read exactly equal on
+   arm64 macOS and x86-64 Linux.*
 
 ### 4. WHAT `--threads 1` ACTUALLY BOUGHT, SO THE ROUTE IS CLOSED WITH A NUMBER
 
@@ -26259,6 +26261,9 @@ re-sums to the census, psraw 772 + 6 + 42 = 820, psrlq 421 + 22 = 443, psrlw 328
 - It wires NO handler to the NP register/memory-count forms (`0F D1-D3`, `E1-E2`, `F1-F3`). ⚠️ pshift.lisp DEFINES the
   `mm/m64` count instruction (its macro, line 102, with its `mmx-instruction-updates` at 188), yet nothing dispatches it: a
   definition no opcode reaches. The 151 reg/mem forms are therefore a silicon item, not this batch.
+  ⛔ *FALSE, found 2026-12-01 (D416 §6): the listing at the pin wires all eight NP count forms (`0F D1-D3`, `E1-E2`,
+  `F1-F3`) to `X86-PSRL-MM/M64-MMX`, `X86-PSRA-MM/M64-MMX` and `X86-PSLL-MM/M64-MMX`, and P2_FORMS had declared and
+  measured all eight register forms EXECUTING since P2 batches 27-30. The 151 are a differential item.*
 - The immediate handler computes through the same `spec-fn` as the SSE form at operand size 8 (pshift.lisp:197-262) and
   calls `mmx-instruction-updates` once (line 261), so the x87 side effect matches the model's `setMm` touch.
 
@@ -26727,6 +26732,7445 @@ done 2026-11-30 16:37 PST; ledger row `09cbd3d`):
 - D410's §3 was sealed at `b0c3099` (02:26), before D409 §5 recorded the same refutation at `c74f530` (08:00). It is left as
   sealed.
 
+## D411 — D408 §1 class (iii), 382 MMX forms, partitioned by what each one needs; the next batch is the three that reuse an existing function (161 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Priced from the census at the D410 head `be8e655` (`docs/DEMAND-CENSUS.md.json`, `miss_by_ext[m][ext]` summed over
+the non-underscore columns). Class (iii) re-derives to **382**, as D408 §1 stated: pabsw 94 · palignr 61 · pshufb 60 ·
+pinsrw 53 · pmovmskb 40 · movntq 27 · pminub 26 · psignw 13 · pmaxub 6 · pextrw 2. Each NO-PREFIX form reads `'NIL` in
+x86isa's catalogue (D408 §1, read by script). A catalogue reading is a hypothesis (D330), so each batch measures its members
+by execution (`oracle_availability`, as D408 (iii) did) before it fixes a referee.
+
+### 1. THE PARTITION, BY WHAT THE MODEL ALREADY HAS
+Read at `be8e655` from `X86/Coverage.lean`'s rows and the census JSON's `silicon_all`. ⚠️ `miss` counts processor-refereed
+forms too (D407 §5), so "absent" below is a Coverage-row reading, not a `miss` reading.
+| part | members (MMX demand) | sum | the XMM side | what the MMX form needs |
+|---|---|---:|---|---|
+| **A. a reuse of an existing function, in a new op shape** | pabsw 94 · pmovmskb 40 · movntq 27 | **161** | pabsw silicon (D379); pmovmskb differential (P2 batch 23); movntq has no XMM form, but `mmovqst` is its meaning | three shapes (a unary MMX op, MMX → GPR, a store); no new definition |
+| B. a 64-bit definition of its own | pshufb 60 · palignr 61 | 121 | both silicon | two definitions: MMX pshufb indexes with 3 bits, and MMX palignr shifts the 128-bit `a:b` (D408 §1) |
+| C. no kind at any width | pminub 26 · pmaxub 6 · psignw 13 | 45 | ABSENT; XMM demand pminub 363 · pmaxub 376 · psignw 226, plus psignb 36 · psignd 120 | new `VBinKind`s |
+| D. no form at any width | pinsrw 53 · pextrw 2 | 55 | ABSENT; XMM demand pinsrw 1,150 · pextrw 504 | two GPR ↔ MMX word shapes with an immediate |
+161 + 121 + 45 + 55 = 382.
+- ⇒ **C and D are 100 MMX instructions beside 2,775 XMM ones that are absent at every width.** Built MMX-only, they would
+  pay for the kinds and shapes at 3.5 % of their own demand. So they are priced as XMM batches, with the MMX forms riding
+  along, not as class (iii) waves.
+- movntq's XMM sibling movntdq (741) is also absent and is a natural non-temporal-store batch. movntq rides A because its
+  meaning already exists.
+
+### 2. THE CLAIM, PER MEMBER OF PART A
+- **pabsw mm, mm/m64** (`NP 0F 38 1D /r`): `low64 (vabsApply .w (zext a))`. Each word lane reads only itself, a zero-extended
+  lane gives |0| = 0, and no lane crosses bit 63, so this is D404 §1's argument. `mmbin` is binary, so the form needs a unary
+  shape (register and m64).
+- **pmovmskb r32, mm** (`NP 0F D7 /r`): `pmovmskbLane (zext a)`. Its bits 7:0 are the sign bits of a's eight bytes, and its
+  bits 15:8 are 0 because a zero-extended byte is non-negative. That is the MMX result exactly, written as a 32-bit GPR
+  write, so the GPR's upper bits are zeroed. pmovmskb writes no MMX register, so `setMm` does not apply the x87 touch.
+  The model applies it as `mmovqst` does (`.mmxTouch`), and the processor decides whether that is right (prediction 3).
+- **movntq m64, mm** (`NP 0F E7 /r`): `mmovqst`'s meaning. The non-temporal hint has no architectural effect here (D334's
+  movnti precedent). It gets its own constructor so that its encoding survives a round trip.
+
+### 3. PREDICTIONS
+1. **Execution:** all three MMX forms REFUSE on x86isa at the pin under both CR4 arms, measured by `oracle_availability`
+   before the referee is fixed. A member that executes leaves this batch for a differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row of the three, register and memory forms;
+   0 disagreements. The processors are not named before the run.
+3. **The touch:** the processor applies the x87 touch (tags valid, TOP 0) after pmovmskb and after movntq, as after an MMX
+   register write, read by `hwprobe/mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags empty.
+4. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) pabsw saturating at 7FFFH (a signed result);
+   - (b) pmovmskb taking each byte's LOW bit;
+   - (c) pmovmskb keeping the GPR's bits 63:8;
+   - (d) movntq storing the destination's old quadword (the store dropped);
+   - (e) the touch dropped on pmovmskb and on movntq, which prediction 3's rows referee.
+5. **Census:** covered +0, silicon +161, total +0. ⚠️ pmovmskb's XMM form is a DIFFERENTIAL row and its MMX form will be a
+   silicon row. The census keys `silicon_all` by mnemonic alone (row 80), so the check is that the XMM pmovmskb's covered
+   figure does not move. If it moves, the per-mnemonic keying has misfiled it, and that is the first finding.
+6. **Kernel cost:** four `Op` constructors (`mmabs`, `mmabsm`, `mmovmskb`, `mmovntq`) cost X86.Syntax and every `Op`-wide
+   match. A NEW anchors unit (`Tests.AnchorsMmxSilC`) is refused at K1 as designed and then registered (D405 §6). After
+   D409's K1, a proof that decides over a whole inductive is priced before it is written. So the prediction is that A′ names
+   the new unit and nothing else.
+
+### 4. PRICE
+About two days, after D410's K-cycle (katmai is serial):
+- (i) `oracle_availability` rows by execution: the three, and the other seven of class (iii) in the same act, so that B–D's
+  referee is measured once;
+- (ii) four constructors and their step arms, with no new definition;
+- (iii) a set-C probe: pabsw rows like set B, plus new probe reads for pmovmskb's GPR and movntq's memory; and mmx87 rows for
+  the touch;
+- (iv) the vectors and the five arms;
+- (v) K1 → registration → K1b → the runner line → K2.
+The value is 161 instructions (42 % of class (iii)) for no new definition. B follows (121, two definitions). C and D wait for
+their XMM pricing (2,775 + 100).
+
+### 5. RESULTS SO FAR (branch paris/d411-mmx-class-iii; the processor's run and the K-cycle are owed)
+- **Prediction 1 HELD, by execution** (`034b5b8`). All ten class (iii) MMX forms REFUSE on ACL2 x86isa at the pin under both
+  CR4 arms, beside the controls: mov executes and movnti refuses. `oracle_availability --p2` is CLEAN: 282 of 285
+  declarations match, and the three sealed refutations (emms, movmskps, vmovmskps_v) are pre-existing. `docs/P2-ROSTER.md`
+  (`02f3381`): the oracle REFUSES 96 → 106 pairs, +382 instructions, exactly class (iii)'s demand.
+- **The model** (`92daf0d`): four constructors with no new definition, and two theorems.
+  - `mmovntq_is_mmovqst` holds in every state.
+  - `mmovmskb_touches_x87` is the model's side of prediction 3.
+  - axiom_gate is CLEAN over 6,709 declarations.
+- **Prediction 4 HELD as row reach** (`61c5cf7`, `mk_mmxsil_rows.py --set-c --reach`, PASS): (a) pabsw saturating 10/36;
+  (b) pmovmskb's low bit 16/18; (c) pmovmskb keeping bits 63:8 17/18; (d) movntq's store dropped 15/18. Arm (e), the touch,
+  is read by prediction 3's rows, not by these.
+- **The pins** (`Tests.AnchorsMmxSilC`, a NEW unit) hold by `decide` on all 72 SDM-derived rows (built, 755 ms on yukon).
+  Before the run, that is agreement with the SDM rules stated in `mk_mmxsil_rows.py`, not with a processor.
+- **Pre-read under Rosetta** (an emulator, not the referee): set C 72/72, controls 36/36, and the plant reports exactly its
+  row. `mmx87_probe.c` REFUSES under Rosetta (its controls need the touch, which Rosetta does not apply), so prediction 3
+  has only the two CI processors as readers, as for D402 and D410.
+- **Prediction 2 HELD, on silicon.** hwprobe 46477548270 (at `1587ca7`): on AMD EPYC 9V74 (ubuntu-latest) and Intel Core
+  i7-8700B (macos-15-intel), `VERDICT rule: 72 of 72 rows agree (controls 36/36)`. The plant reports exactly
+  `pabsw_rr_edge0` on both legs.
+- **Prediction 3 HELD, on silicon, the same run.** `RULE pmovmskb_j7` and `RULE movntq_j7` on both legs: from TOP 7 with
+  every tag but one empty, the processor leaves every tag valid and TOP 0 after an MMX instruction that writes no MMX
+  register. The no-touch plant reads DIFF on both lines on both legs.
+- **Prediction 5 HELD exactly, after a refusal the prediction named** (`ea772bf`). Covered +0, silicon +161 (ffmpeg 28,
+  x264 133), total +0, read from the JSON. XMM pmovmskb's coverage did not move in any column.
+  - ⛔ Both tools REFUSED the bare-name join before any figure moved: `mmx_sil_rows_are_not_differential` (no `tableP0`
+    mnemonic in the section) and D407's census guard (rc 2). That was the ⚠️ in prediction 5, met first by the gates.
+  - The rows are SPLIT by referee. The census files a section member that has a row outside the section as silicon
+    `mm:<m>` for its MMX row, and keeps its bare name for the XMM row. The Lean theorem states the one overlap as an
+    equation, `= ["pmovmskb"]`.
+  - The referee had to learn it in the same act, three times. (1) Untaught, it dropped the XMM row (cc1 one fewer, rc 3).
+    (2) Given the split as a section, it held a silicon set, which `check_no_pooling` demotes to a plain set (82 fewer).
+    (3) A split derived from `names` made the MMX-only members split and then twins (ffmpeg +205 credited). The split is
+    now READ from COVERAGE.md, by one helper, for both the model and the referee.
+  - The residue is keyed by mnemonic. Keyed `mm:pmovmskb`, `p2_roster` read a name K has no semantics for and moved the
+    pair from REFUSES to "not asked" (−40). P2-ROSTER is byte-identical to before: silicon is not coverage.
+  - Gates: census `--selftest` PASS 269; red probe control + 44 mutations, all caught (six re-anchored, three D411's,
+    each also driven red backwards).
+- **Owed:** prediction 6 at K1, after D410's K-cycle (katmai is serial).
+
+## D412 — D411's part B: MMX pshufb and palignr (121 instructions), each a 64-bit definition of its own, refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ D411 §1, part B: pshufb 60 · palignr 61 at `%mm`, from the census at `be8e655`. Both REFUSE on x86isa at the pin under both
+CR4 arms (D411 (i), by execution), so the processor referees. Their XMM forms are `siliconTable` rows (`vshufbApply`,
+`valignrApply`), so the MMX rows join the processor-refereed section under their bare names, as pabsw did. No split is needed.
+
+### 1. WHY NEITHER IS A REUSE (D408 §1, now as the definitions' reason)
+- **pshufb mm** (`NP 0F 38 00 /r`): DEST byte i := 0 if bit 7 of SRC byte i is set, else DEST's original byte (SRC byte i AND 7).
+  The XMM rule on zero-extended operands indexes with 4 bits, so an index with bit 3 set reads a zero high byte, not a DEST
+  byte.
+- **palignr mm** (`NP 0F 3A 0F /r ib`): the 128-bit DEST:SRC (DEST high) shifted right by imm8 bytes, low 64 kept; 0 when
+  imm8 ≥ 16. The XMM rule on zero-extended operands concatenates 256 bits whose bytes 8–15 are 0. For imm8 in 1..15 it
+  reads zeros where the MMX form reads DEST.
+- So two definitions, `mmxShufb (d s : BitVec 64)` and `mmxAlignr (d s : BitVec 64) (imm : BitVec 8)`, each stated from the SDM
+  at 64 bits. There are four constructors: register and m64 for each.
+
+### 2. PREDICTIONS
+1. **Silicon:** the model agrees with both runner processors on every anchor row of the two, register and memory sources,
+   every imm8 class of palignr (0, 1–7, 8, 9–15, ≥ 16); 0 disagreements. The processors are not named before the run.
+2. **Arms, each must disagree on at least one row:** (a) pshufb by the XMM rule on zero-extended operands (a 4-bit index);
+   (b) pshufb ignoring bit 7 (no zeroing); (c) palignr by the XMM rule on zero-extended operands; (d) palignr with SRC
+   high and DEST low; (e) palignr with imm8 taken mod 16 (no zeroing at ≥ 16).
+3. **Census:** covered +0, silicon +121, total +0 (by column, read from the JSON at the run); no split member, so D411's
+   split set is unchanged.
+4. **Kernel cost:** four `Op` constructors and two definitions cost X86.Syntax and X86.Semantics. A NEW anchors unit
+   (`Tests.AnchorsMmxSilD`) is refused at K1 as designed and then registered. No proof decides over a whole inductive.
+
+### 3. PRICE
+About two days: (i) the two definitions and four constructors, with a characterization lemma each for its imm8 or
+bit-7 edge; (ii) a set-D probe (palignr's imm8 dispatched by a generated switch, as pshufw's is) with a plant, and the arms;
+(iii) the pins; (iv) the rows and the census; (v) the K-cycle, after D411's (katmai is serial: D409 K1′ → D410 → D411 →
+D412). Value: 121 instructions (32 % of class (iii)). This leaves C and D (100 MMX) to ride with their 2,775 XMM.
+
+### 4. RESULTS (branch paris/d411-mmx-class-iii)
+- **The model** (`aacf6fc`): `mmxShufb` and `mmxAlignr`, four constructors, and `mmxAlignr_ge16`. A lemma for the
+  concatenation's two ends did not close by `bv_omega` and was dropped; the pins hold imm8 0 and 8 concretely.
+- **Prediction 1 HELD, on silicon, both vendors.** Two runs at `18fe823`, `VERDICT rule: 72 of 72 rows agree (controls 36/36)`
+  on every leg, and the plant exactly `pshufb_rr_edge0`:
+  - hwprobe 46494436189: Intel Xeon 6975P-C (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel).
+  - ⚠️ ubuntu-latest drew an INTEL part there, so that run alone was one vendor. Re-dispatched as hwprobe 46494975167,
+    which drew AMD EPYC 9V45 (ubuntu-latest) and the i7-8700B. Sets C and D, and D411's touch lines, read again on the AMD
+    part.
+- **Prediction 2 HELD as row reach** (`--set-d --reach`, PASS): (a) the XMM rule on zero-extended operands 28/36; (b) bit 7
+  ignored 32/36; (c) palignr by the XMM rule 28/36; (d) SRC high 26/36; (e) imm8 mod 16 8/36.
+- **Prediction 3 HELD exactly.** Covered +0, silicon +121 (ffmpeg 82, x264 39), total +0. No split member: pshufb and palignr
+  have `siliconTable` XMM rows. The census selftest's "unmapped at `%mm`" example moved from `pshufb` (now mapped) to `pabsd`.
+- `Tests.AnchorsMmxSilD` (NEW): 4 theorems over 72 rows, built (911 ms on yukon). Gates: census `--selftest` 269 and the red
+  probe 44 of 44 caught. P2-ROSTER is unchanged.
+- **Owed:** prediction 4 at K1, after D411's K-cycle.
+
+## D414 — D411 §1's part C as an XMM batch: eight min/max kinds and psign b/w/d (4,137 instructions at mm, xmm, VEX.128 and VEX.256), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Queue row 103. D411 §1 priced parts C and D as XMM batches with their MMX forms riding, because C and D are 100
+MMX instructions beside 2,775 XMM ones absent at every width. This is part C. Census: `docs/DEMAND-CENSUS.md.json` at
+`077a926`, absent = `miss_all − silicon_all` per mnemonic, AVX-512 out of scope. The figures were summed twice (by hand and
+by script), and the two agree.
+
+### 1. THE MEMBERS AND THEIR RULES
+Eleven `VBinKind`s, each lane-wise. Source: SDM Vol. 2B, the PMINUB/PMINUW, PMINSD, PMINUD, PMAXUB/PMAXUW, PMAXSD, PMAXUD and
+PSIGNB/PSIGNW/PSIGND pages. "Flags Affected: None" for all.
+| kind | lanes | rule | encodings (legacy) | widths opened |
+|---|---|---|---|---|
+| minub · maxub | 16 bytes | UNSIGNED min/max | `66 0F DA` · `66 0F DE` | mm, xmm, VEX.128/256 |
+| minuw · maxuw | 8 words | UNSIGNED min/max | `66 0F 38 3A` · `66 0F 38 3E` | xmm, VEX.128/256 |
+| minsd · maxsd | 4 dwords | SIGNED min/max | `66 0F 38 39` · `66 0F 38 3D` | xmm, VEX.128/256 |
+| minud · maxud | 4 dwords | UNSIGNED min/max | `66 0F 38 3B` · `66 0F 38 3F` | xmm, VEX.128/256 |
+| signb · signw · signd | bytes · words · dwords | lane := −DEST if SRC < 0 (signed), 0 if SRC = 0, DEST if SRC > 0 | `66 0F 38 08/09/0A` | mm (signw), xmm, VEX.128/256 |
+- The negation in psign is two's complement with no saturation, so a DEST lane of 80H with a negative SRC stays 80H. This is
+  read from the pseudocode, and arm (e) below puts it to the processor.
+- MMX: `NP 0F DA`, `NP 0F DE` and `NP 0F 38 09` take `mmxApply`'s default rule (the low 64 bits of the XMM function on
+  zero-extended operands). That rule is exact here: every lane reads only itself, and a zero-extended SRC lane is 0, so
+  psign writes 0 there and never reaches the low 64 bits.
+- Not members: pminsb and pmaxsb (3 instructions in scope, all `vpmaxsb` at ymm) and the MMX forms of psignb and psignd (0).
+  Each is a kind or a gate entry with nothing to credit.
+- Each width is opened by naming the kind in that width's POSITIVE gate (`mmxTaken`, `xmmTaken`, `vexSilTaken`,
+  `vexSilMemTaken`), as `.minsw` is (D373 for xmm, D374 for VEX). One function serves every width.
+
+### 2. THE REFEREE
+x86isa's catalogue (`machine/inst-listing.lisp` at the pin) has no semantic function at any of the family's legacy or VEX
+rows: 73 of 73 read NIL, AVX-512 rows not counted. The detector's control is PADDB (MMX and SSE), VPADDB (128 and 256) and
+PMADDWD's MMX form, each naming its function. My first two detectors failed that control (one read NIL, one did not parse),
+and both were fixed before any family reading was kept. A catalogue NIL is a hypothesis (D330), so step (i) asks by
+execution first. D411 (i) has already measured the MMX forms of pminub, pmaxub and psignw (REFUSE, `034b5b8`); they are not
+re-asked.
+
+### 3. PREDICTIONS
+1. **Execution:** the 22 legacy encodings (eleven kinds, register and m128) REFUSE on ACL2 x86isa at the pin under both CR4
+   arms, beside the controls (mov executes; `paddd %xmm1,%xmm0` executes). A member that executes leaves this batch for a
+   differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row: xmm register and m128, the three MMX
+   forms register and m64, VEX.128 and VEX.256 register and memory. 0 disagreements. Each leg's vendor is read from its model
+   name (D410: ubuntu-latest can draw an Intel part).
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) signedness flipped (an unsigned kind read signed, a signed
+   kind read unsigned); (b) min and max swapped; (c) the wrong lane width (minuw on bytes, minud on words); (d) psign keeping
+   DEST where SRC = 0; (e) psign with a saturating negation (80H → 7FH); (f) psign with the roles swapped (the sign read from
+   DEST). The rows are built so that (e) has an 80H lane under a negative SRC.
+4. **Census:** silicon **+4,137** exactly, covered +0, total +0. By column: dav1d 2,479 · ffmpeg 583 · glibc 421 · vpx 344 ·
+   x264 310. By extension: xmm 1,671 · ymm 2,223 · VEX.128 198 · mm 45. Kernel column +0. AVX-512's 1,199 stays in the
+   residue, and so do the 3 pmaxsb.
+5. **Kernel cost:** eleven `VBinKind` constructors cost X86.Syntax and every `decide` over the kinds. D373's four read
+   X86.Syntax +3.0 ms at K1. Predicted: X86.Syntax within its 18.7 % ms allowance, A′ CLEAN on every existing unit, and the
+   NEW anchor units refused at K1 as designed, then registered. If K1 refuses X86.Syntax, that is a design hint (one
+   parametric kind), not a re-pricing.
+
+### 4. PRICE
+About three days: (i) the execution rows; (ii) eleven kinds, their functions and gate entries, and the Coverage rows; (iii) a
+generator set per probe family (`mk_simda_rows`, `mk_mmxsil_rows`, the next `mk_vexsil*` set), each with a plant and the arms;
+(iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after D411+D412's (katmai
+is serial, and bench outranks). Value: 4,137 instructions, the larger half of the C/D residue (part D, 2,995, is next). The
+branch stacks on D412's tip (`077a926`), so it lands after it.
+
+### 5. RESULTS (branch paris/d414-minmax-sign)
+**Prediction 1 HELD, by execution** (ACL2 x86isa at the pin, yukon, 2026-11-30):
+- The register forms: nine rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. pminub and pmaxub are not
+  new: they have been rows since P2 batch 16 (`3769ea0`), and the structure gate refused my duplicates ("a shared tag is a
+  shared measurement") before any run. `--p2` is CLEAN: 291 of 294 declarations match under both CR4 arms, and the three
+  sealed refutations are the pre-existing ones. All eleven register forms REFUSE under both arms; `mov` executes and `movnti`
+  refuses beside them. The encodings gate is CLEAN: 297 P2_FORMS, 2 disassemblers, 4 red arms.
+- The m128 forms: a scratch driver calls `measure_cr4` unmodified on the eleven `(%rbx), %xmm0` forms and three controls. All
+  eleven REFUSE under both arms. `pminsw (%rbx)` refuses, and `mov` executes. `paddd (%rbx)` reads refuses at CR4 = 0 and
+  executes at CR4 = 0x600, which is its register row's own declaration (an SSE form is #UD without OSFXSR). I first wrote the
+  control as executing under both arms. So the arm that places the refusals on the opcode is CR4 = 0x600, where the
+  executing control executes.
+- `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 106 → 113 (mnemonic, bucket) pairs, 172,806 → 173,727 instructions
+  (+921). The census sum at xmm for the seven with demand is 932. The roster counts the assembly-class columns only, and
+  glibc carries exactly the other 11. `p2_roster --check` rc 0.
+
+**Prediction 2 HELD, on silicon, both vendors, at every width.** Each leg's processor read from its own model name:
+- xmm, set D (`mk_simda_rows.py --set-d`, `simdd_ops.S`): hwprobe 46551274523 at `24cf222`, AMD EPYC 7763 (ubuntu-latest)
+  and Intel Core i7-8700B (macos-15-intel), each `rows 396 disagreements 0`. The plant reds exactly `pminub_xx_edge0`
+  (rc 1) and the bad-op refuses (rc 2). A Rosetta run on yukon read the same 396/0 first; it is a translator, so it is not
+  counted.
+- mm, set E (`mk_mmxsil_rows.py --set-e`, `mmxsil_probe.c -DSETE`): hwprobe 46552080832 at `fe43953`, Intel Core i7-8700B
+  and AMD EPYC 7763, each `VERDICT rule: 108 of 108 rows agree (controls 36/36)`, the plant exactly one disagreement.
+- VEX.128 and VEX.256 (`mk_vexsiln_rows.py`, `vexsiln_ops.S`, D361's probe): hwprobe 46552565432 at `5ebcf4e`, AMD EPYC 9V74
+  and Intel Core i7-8700B, each `rows 561 disagreements 0`. The plant reds exactly `vpminub256_r_p0`, the upper-half plant
+  exactly `vpminub128_r_edge0`, and the bad-op refuses. Rosetta has no AVX here, so the runners are the only readers.
+- The VEX generator's SDM derivation equals clang's bytes at all 44 forms (`--selftest`).
+
+**Prediction 3 HELD as row reach** (each count is rows on which the arm disagrees):
+- xmm (`--set-d --reach`, 36 rows a mnemonic): (a) signedness flipped 28–32; (b) min and max swapped 30–34; (c) the wrong
+  lane width 26–30; (d) psign keeping DEST at SRC = 0: 14, 14, 6; (e) a saturating negation: 8, 8, 6; (f) the roles
+  swapped: 32, 28, 30.
+- mm (`--set-e --reach`, 36 rows a mnemonic): (a) 32, 32; (b) 34, 34; (c) 26, 24; psignw's (d) 6, (e) 2, (f) 28. The
+  saturating arm is the thinnest at 2 of 36.
+- VEX (`mk_vexsiln_rows.py --reach`, 561 rows): the wrapping arms (upper half kept 330, low lane only 225, operands swapped
+  130, aligned read 131). The swapped-operands arm cannot reach the eight commutative min/max kinds, so its count comes
+  from psign alone.
+
+**The model** (step (b)): eleven `VBinKind`s (`minub` … `signd`) with their `vbinApply` arms, named in `xmmTaken` (11),
+`mmxTaken` (`minub`, `maxub`, `signw`), `vexSilTaken` and `vexSilMemTaken` (11 each). `siliconTable` gains 22 rows (the
+eleven legacy forms and their eleven VEX twins), and `mmxSilTable` gains 3 (15 → 18). `d414_kinds_not_minmax`,
+`minsd_minud_signedness` and `signb_wraps_and_zeroes` pin the edges the arms are about. Three NEW anchor units:
+`Tests.AnchorsSimdD` (22 theorems, 396 rows), `Tests.AnchorsMmxSilE` (6, 108) and `Tests.AnchorsVexSilN` (44, 561). Each
+is gated byte for byte by its generator's `--check`, and each `--selftest` passes. `lean_route build`: 93 jobs, rc 0,
+0 tagged errors in both orders. The MMX unit's two warnings are the unused `i` that set B's generated pins also bind.
+
+**Prediction 4 HELD exactly.** `demand_census.py` regenerated from the corpus after `COVERAGE.md`. Before that, the census
+REFUSED on the stale `COVERAGE.md`, which did not yet list the new rows.
+- silicon **+4,137**: dav1d 2,479 · ffmpeg 583 · glibc 421 · vpx 344 · x264 310.
+- covered +0, total +0, kernel column +0.
+- By name it is exactly the pre-read's list (vpminsd 594 · vpmaxsd 593 · pminub 389 · pmaxub 382 · …). So no AVX-512
+  instruction was credited (vpminsd's 594 = 8 at VEX.128 + 586 at ymm, its 361 at zmm left in the residue).
+- `demand_census --check` CLEAN (340 mnemonics). `--selftest` 269 arms PASS. `p2_roster --check` rc 0, with the roster
+  unchanged, since silicon is not coverage.
+
+**Owed:** prediction 5 at K1 on katmai, after #222's K1 and D411+D412's, on bench's word (katmai is the Neon block's).
+
+## D415 — D411 §1's part D: pinsrb/pinsrw and pextrb/pextrw at mm and xmm, and the VEX.128 twins of all four widths (2,995 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+⚖️ Queue row 103, part D. D414 was part C. Census: `docs/DEMAND-CENSUS.md.json` at `29ada63`. Absent means `miss_by_ext`
+minus what is already silicon-credited (pinsrd 5, pinsrq 2 and pextrd 18 at legacy xmm, D336), with AVX-512 out of scope.
+That gives 2,995, the figure row 103 priced by hand at `077a926`. D414 moved none of these mnemonics, and the script total
+equals it.
+
+### 1. THE MEMBERS AND THEIR RULES
+The function exists. `vinsrApply` and `vextrApply` (D336) are already generic in the lane width: `vlaneSel sz imm` is
+`imm mod (128 / width)`, which is imm[3:0] for bytes and imm[2:0] for words. Part D opens the widths and shapes that the
+step function refuses today. Source: SDM Vol. 2B, the PINSRB/PINSRD/PINSRQ, PINSRW, PEXTRB/PEXTRD/PEXTRQ and PEXTRW pages.
+"Flags Affected: None" for all. ⚠️ I wrote the encodings below from the instruction pages before building anything. Each
+generator's `--selftest` compares its SDM-derived bytes with clang's (as D414's did), and no row is kept until it passes.
+| member | encodings | rule | demand (absent) |
+|---|---|---|---|
+| pinsrb xmm, r32/m8, imm | `66 0F 3A 20 /r ib` | byte imm[3:0] of DEST := SRC[7:0]; other bytes kept | xmm 10 |
+| pinsrw xmm, r32/m16, imm | `66 0F C4 /r ib` | word imm[2:0] := SRC[15:0] | xmm 1,150 |
+| pinsrw mm, r32/m16, imm | `NP 0F C4 /r ib` | word imm[1:0] of the 64-bit DEST; the x87 touch | mm 53 |
+| pextrb r32/r64/m8, xmm, imm | `66 0F 3A 14 /r ib` | byte imm[3:0]; at a register ZERO-EXTENDED to 64 | xmm 0 (opened with vpextrb) |
+| pextrw r32/r64, xmm, imm | `66 0F C5 /r ib` (register only) and `66 0F 3A 15 /r ib` (r/m16) | word imm[2:0]; at a register zero-extended | xmm 504 |
+| pextrw r32/r64, mm, imm | `NP 0F C5 /r ib` (register only) | word imm[1:0]; zero-extended; the x87 touch | mm 2 |
+| vpinsr{b,w,d,q} xmm1, xmm2, r/m, imm | `VEX.128.66.0F3A.W0 20` · `VEX.128.66.0F.W0 C4` · `VEX.128.66.0F3A.W0/W1 22` | DEST := SRC1 with the lane replaced; DEST[MAXVL−1:128] := 0 | VEX.128 51 · 164 · 223 · 37 |
+| vpextr{b,w,d,q} reg/m, xmm, imm | `VEX.128.66.0F3A.W0 14` · `VEX.128.66.0F.W0 C5` and `VEX.128.66.0F3A.W0 15` · `VEX.128.66.0F3A.W0/W1 16` | as the legacy form; VEX.L = 1 or VEX.vvvv ≠ 1111b is #UD | VEX.128 9 · 128 · 626 · 38 |
+- **The departure this batch turns on: a narrow extract ZERO-EXTENDS at a register.** pextrd's register write is a 32-bit
+  write, so the ordinary rule zero-extends it. A `.b`/`.w` write through `writeOperand` would keep bits 63:8 or 63:16 of the
+  GPR, because that is what an 8- or 16-bit GPR write does. PEXTRB and PEXTRW say "the upper bits of r32 or r64 are zeroed",
+  so the register arm writes the lane at 32 bits (`setReg .d`), which zero-extends to 64. Memory stores width/8 bytes and
+  nothing else. `step_vextr_narrow_refuses` (D336), which states that `.b`/`.w` refuse, is REPLACED by the zero-extension
+  theorem in the same commit. No refusal theorem survives the opening of the widths it refuses.
+- **The source of pinsrb and pinsrw is r32, never a byte register.** `Operand.reg r h8` can name AH/CH/DH/BH, but no
+  encoding of these instructions does, so `h8 = true` is refused at the source of pinsrb/pinsrw and at the destination of
+  pextrb/pextrw. %esi's low byte is SIL there, not DH.
+- **pextrw has two encodings and one rule.** `0F C5` puts the destination GPR in ModRM.reg and accepts only mod = 11.
+  `0F 3A 15` puts it in ModRM.r/m, so it can store to m16. objdump prints `pextrw` for both, and the census cannot tell them
+  apart, so the probe rows cover both at a register (the 3A 15 register form by `.byte`, since assemblers choose C5).
+- **The MMX forms are two new `Op`s (`mmpinsrw`, `mmpextrw`), each applying `mmxTouch`.** pinsrw writes an MMX register.
+  pextrw writes a GPR, like pmovmskb (D411 part A, where the processor applied the touch). The lane count is 4.
+- **The VEX.128 twins are two new `Op`s (`vexinsr`, `vexextr`) at all four widths.** VPINSR* merges into SRC1, not DEST, and
+  zeroes the destination's YMM upper half, as every VEX.128 write in this model does. VPEXTR* writes a GPR or memory and
+  touches no vector register. Its only difference from the legacy form is its encoding and its AVX state requirement.
+- Not members: the 77 AVX-512 instructions (vpextrd 75, vpinsrb 1, vpinsrw 1), out of scope. pextrq has no absent demand.
+
+### 2. THE REFEREE
+x86isa's catalogue (`machine/inst-listing.lisp` at the pin) reads NIL at every legacy and VEX row of both families (D411 §1's
+73, measured with a detector whose control names PADDB/VPADDB/PMADDWD's functions). Already measured by execution, and not
+re-asked: pinsrw xmm (register, P2_FORMS), pinsrw and pextrw at mm (D411 (i), `034b5b8`), and pinsrd/pinsrq/pextrd/pextrq
+(D336). A catalogue NIL is a hypothesis (D330), so step (i) asks the rest by execution. For the first time in this series
+that includes the VEX register forms, because x86isa executes some VEX forms (`vxorps` at CR4 = 0x600), so a VEX NIL is the
+same hypothesis as a legacy one. The expected referee is SILICON.
+
+### 3. PREDICTIONS
+1. **Execution:** every new reading REFUSES on ACL2 x86isa at the pin under both CR4 arms, beside the controls (mov executes;
+   `paddd %xmm1,%xmm0` executes at 0x600). The register forms join P2_FORMS: pinsrb, pextrb, pextrw (C5), pextrw (3A 15), and
+   vpinsr{b,w,d,q} and vpextr{b,w,d,q}, twelve in all. The memory forms go through a scratch driver over `measure_cr4`,
+   unmodified: pinsrb m8, pinsrw m16 at xmm and mm, pextrb m8 and pextrw m16, five in all. A member that executes leaves this
+   batch for a differential one.
+2. **Silicon:** the model agrees with both runner processors on every anchor row: legacy xmm at register and memory, both
+   pextrw encodings, the MMX forms at register (and pinsrw at m16), and VEX.128 at every width, register and memory. 0
+   disagreements. Each leg's vendor is read from its model name. Both pextrw encodings read the same value on every row.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) the select one bit too wide (imm[4:0] for bytes, imm[3:0]
+   for words, imm[2:0] at mm), on rows whose imm sets that bit; (b) a narrow extract MERGED into the GPR (bits 63:8 or 63:16
+   kept), on rows whose pre-state destination GPR is all ones above the lane; (c) the r32 source read as a legacy high-byte
+   register (DH for %esi, BH for %edi), on pinsrb rows whose source is %esi or %edi with distinct bytes 0 and 1; (d) the insert
+   zeroing the other lanes; (e) VEX: the merge read from DEST instead of SRC1, on rows where they differ, and the YMM upper half
+   kept; (f) the x87 touch dropped at pinsrw and pextrw mm, read by `mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags
+   empty, as in D411 prediction 3.
+4. **Census:** silicon **+2,995** exactly, covered +0, total +0. By column: dav1d 1,741 · vpx 701 · ffmpeg 260 · x264 167 ·
+   glibc 107 · coreutils 8 · cc1 7 · vlc-codec 4. By extension: xmm 1,664 · VEX.128 1,276 · mm 55. Kernel column +0. The 77
+   AVX-512 instructions stay in the residue.
+5. **Kernel cost:** four `Op` constructors. D410's one `Op` read, at K1 (`09cbd3d`): X86.Syntax 1,010 → 1,040 ms against an
+   allowance of 189 (18.7 %), and +209 ku. Linearly, four cost about +120 ms and +840 ku, so the ms gate is predicted CLEAN at
+   X86.Syntax with less margin than D410's. A′ is predicted CLEAN on every existing unit, and the NEW anchor units refused at K1
+   as designed, then registered. If K1 refuses X86.Syntax, that is a design hint, not a re-pricing: fold the two MMX `Op`s into
+   one with a direction flag, as `mmovg (toMm : Bool)` does.
+
+### 4. PRICE
+About three days: (i) the execution rows; (ii) the model: the narrow widths opened in `.vinsr`/`.vextr` (the zero-extending
+register write and the `h8` refusal), four constructors with their step arms and gate entries, the `siliconTable` and
+`mmxSilTable` rows, and the theorems; (iii) one generator set per probe family: the shuf set's legacy rows (D336's pinsrd/pextrd
+home), an MMX set with a GPR read like set C's pmovmskb, the next `mk_vexsil*` set, and mmx87 rows for the touch. Each has a
+plant and the arms; (iv) hwprobe runs on both vendors; (v) the anchor units; (vi) the census; (vii) the K-cycle on katmai, after
+#222's, D411+D412's and D414's, on bench's word. Value: 2,995 instructions, which closes D411 §1's C/D residue. The branch stacks
+on D414's tip (`29ada63`), so it lands after it.
+
+### 5. RESULTS (branch paris/d415-pinsr-pextr)
+**Prediction 1 HELD, by execution** (ACL2 x86isa at the pin, yukon, 2026-11-30):
+- The register forms: eleven rows join `oracle_availability`'s P2_FORMS, bytes from clang -arch x86_64. They are pinsrb,
+  pextrb, pextrw (C5), and vpinsr{b,w,d,q} and vpextr{b,w,d,q}. All eleven REFUSE under both CR4 arms. `mov` executes and
+  `movnti` refuses beside them. `--p2` is CLEAN: 302 of 305 declarations match under both arms, and the three sealed
+  refutations are the pre-existing ones. The encodings gate is CLEAN: 308 P2_FORMS and 207 FORMS forms, 2 disassemblers,
+  4 red arms.
+- ⚠️ *My first commit (`a1ef030`) had a twelfth row, pextrw's 0F 3A 15 encoding at a register, and the encoding gate
+  refused it in preflight (declared `660f3a15c803`, assembled `660fc5c103`). The gate requires the `asm` column to assemble
+  to the `hx` that runs, and no assembler text yields 3A 15 at a register, because assemblers choose C5. A `.byte` asm would
+  publish the key `.byte`. So that form, and its C5 twin beside it, are now asked by the scratch driver (next item). The
+  first `--p2` run's figures (303 of 306) included the row.*
+- The VEX register forms were asked by execution for the first time in this series. All eight refuse, so the catalogue's NIL
+  held at VEX as well as at legacy.
+- The memory forms and pextrw's 3A 15 register encoding: a scratch driver calls `measure_cr4` unmodified on pinsrb m8,
+  pinsrw m16 (xmm and mm), pextrb m8 and pextrw m16, and on pextrw at a register in both encodings (3A 15 and C5), with four
+  controls. All seven REFUSE under both arms. `mov` executes; `movnti` and `pminsw (%rbx)` refuse; `paddd (%rbx)` refuses at
+  CR4 = 0 and executes at 0x600, as its register row declares (D414 §5). 11 of 11 match as declared.
+- `docs/P2-ROSTER.md` regenerated: the oracle REFUSES 113 → 123 (mnemonic, bucket) pairs, 173,727 → 175,400 instructions,
+  in the assembly-class table. `p2_roster --check` rc 0.
+
+**Prediction 2 HELD, on silicon, three processors, every width.** Two hwprobe runs at `9325948` (the push run 46580116877
+and the dispatch 46580136617), each leg's processor read from its own model name: AMD EPYC 9V74 and Intel Core i7-8700B,
+then AMD EPYC 9V45 and Intel Core i7-8700B. On all four legs:
+- legacy xmm, set N (`mk_shuf_rows.py --set-n`, `shufn_ops.S`, D336's probe source): `rows 172 disagreements 0`. The plant
+  reds exactly `pinsrb_rr_i0_p1`, the zero-extension plant exactly `pextrb_rr_i1_p1`, and the bad-op refuses. Both pextrw
+  register encodings are rows (`pextrw_rr_*` by 0F C5, `pextrw_r3_*` by 0F 3A 15) and agree with the one rule. The default
+  set's output is byte-identical under every flag, and it read `rows 276 disagreements 0` beside it.
+- %mm, set F (`mk_mmxsil_rows.py --set-f`, `mmxsil_probe.c -DSETF`): `VERDICT rule: 54 of 54 rows agree (controls 36/36)`,
+  and the plant exactly one disagreement. Sets A to E are byte-identical.
+- VEX.128 (`mk_vexsilo_rows.py`, `vexsilo_ops.S`, D371's probe source): `rows 400 disagreements 0`. The plant reds exactly
+  `vpinsrb_ins_i9_ones_r` (the VEX.128 zeroing), the zero-extension plant exactly `vpextrb_ext_i9_ones_r`, the store plant
+  exactly `vpextrb_extm_i9_ones_u`, and the bad-op refuses. All 68 declared encodings equal clang's (read under Rosetta
+  by the probe's own byte check before any run; Rosetta has no AVX, so it read nothing else).
+- The touch (`mmx87_probe.c`, from P7): `RULE pinsrw_j7 … empty=00 top=0` and `RULE pextrw_j7 … empty=00 top=0` on all four
+  legs. The no-touch plant reads DIFF on both (`empty=7f top=7`).
+- Rosetta pre-read the legacy and MMX sets first (shuf 276/0, set N 172/0, set F 54/54, every plant exact). It is a
+  translator, so it is not counted.
+
+**Prediction 3 HELD as row reach** (rows on which each arm disagrees):
+- legacy xmm (`--set-n --refuse-wrong`, 172 rows): (a) the select one bit too wide: pinsrb 16, pinsrw 16, pextrb 16, pextrw 24;
+  (b) a narrow extract merged into RAX: pextrb 28, pextrw 48; (c) pinsrb's source read at bits 15:8: 28; (d) the insert
+  zeroing the other lanes: pinsrb 36, pinsrw 36.
+- %mm (`--set-f --reach`): (a) pinsrw 10 of 36, pextrw 9 of 18; (b) pextrw 18 of 18; (d) pinsrw 36 of 36.
+- VEX.128 (`--reach`, 400 rows): (a) 98, (b) 48, (d) 192, (e) the merge read from DEST 192, and the YMM upper half kept 192.
+- (f) the touch: the plant above.
+- ⚠️ *Arm (c) as sealed named %esi/%edi rows and DH/BH. I took it on set N's %ecx rows as the high byte of the source register
+  itself (bits 15:8, CH). That is the error this model's AST can make (`Operand.reg r true`). The %esi→DH form is a DECODER's
+  error, and this model has no decoder (XED decodes). It reached 28 rows. The model now also REFUSES a high-byte source or
+  destination outright, at every width and in both encodings.*
+
+**The model** (step (b)):
+- `.vinsr`/`.vextr` (D336) open `.b` and `.w`. `vinsrApply`/`vextrApply` were already generic in the width. A register
+  extract is now written at 32 bits (64 for `.q`), so a narrow lane ZERO-EXTENDS. A high-byte register (`Operand.reg r true`)
+  is REFUSED as a source or destination at every width, as an immediate is: no encoding of these instructions names one.
+  `step_vextr_narrow_refuses` is REPLACED by `step_vextr_narrow_zero_extends`, and `step_vextr`/`step_vinsr_reg` stand.
+- Two `Op`s, `mmpinsrw` and `mmpextrw` (`mmxInsrw`/`mmxExtrw`: the four-word select, `imm &&& 3`). pinsrw writes `%mm`
+  through `setMm` (the touch); pextrw writes a GPR at 32 bits and applies `mmxTouch`, as `mmovmskb` does
+  (`mmpextrw_touches_x87`).
+- Two `VexOp`s, `vexinsr` (the legacy insert with `src1` in the destination's place, through `setXmmVex128`) and `vexextr`
+  (the legacy extract exactly). ⚠️ *§1 and prediction 5 said "four `Op`s". The VEX twins are `VexOp` constructors
+  (`X86/Syntax.lean`'s `inductive VexOp`, nested in `Op` by `.vex`). Both inductives are X86.Syntax's, so prediction 5's
+  subject is unchanged.*
+- `siliconTable` gains 12 rows (pinsrb, pinsrw, pextrb, pextrw, and vpinsr/vpextr at four widths), and `mmxSilTable` 2
+  (18 → 20). `silicon_rows_name_ast_mnemonics` and `mmx_sil_table_size` follow.
+- Three NEW anchor units: `Tests.AnchorsShufN` (43 theorems, 172 rows), `Tests.AnchorsMmxSilF` (3, 54) and
+  `Tests.AnchorsVexSilO` (68, 400). Each is gated byte for byte by its generator's `--check`, and each `--selftest`
+  passes. My first set N selftest plant was a typed needle (`0xa1`, where the row's RAX is `0xb1`). Its own control arm
+  ("the plant really changes the row") refused it, and the plant is now derived from the row.
+- `../saltbuild.sh`: 96 jobs, EXIT=0, 0 tagged errors in both orders. Two earlier builds failed: `Operand.locked` is defined
+  below `Op`, so `VexOp.anyLocked` inlines it; and `if sz == .q` did not reduce under `simp`, so it is a `match`.
+
+**Prediction 4 HELD exactly.** `demand_census.py` regenerated from the corpus after `COVERAGE.md`.
+- silicon **+2,995**: dav1d 1,741 · vpx 701 · ffmpeg 260 · x264 167 · glibc 107 · coreutils 8 · cc1 7 · vlc-codec 4. These are
+  §3's figures column for column.
+- covered +0, total +0, kernel column +0.
+- By mnemonic: pinsrw 1,203 (xmm 1,150 + mm 53) · vpextrd 626 · pextrw 506 (504 + 2) · vpinsrd 223 · vpinsrw 164 · vpextrw 128 ·
+  vpinsrb 51 · vpextrq 38 · vpinsrq 37 · pinsrb 10 · vpextrb 9. By extension that is xmm 1,664 · VEX.128 1,276 · mm 55, as
+  predicted. vpextrd's 75 at zmm (and the two other AVX-512 spellings) stay in the residue.
+- `demand_census --check` is CLEAN (352 mnemonics, sha 49f2cf4829f8ddc4).
+
+**Owed:** prediction 5 at K1 on katmai, after #222's, D411+D412's and D414's, on bench's word.
+
+## D416 — STATUS-paris row 89: the 151 MMX shifts by REGISTER or MEMORY count (D406's bucket), refereed by SILICON, in a table of their own: the census and gate design, predictions and price BEFORE any model work
+
+⚖️ Priced from the census at the D415 head `5f16b58` (`docs/DEMAND-CENSUS.md.json`, `miss_by_ext[m]["MMX shift, register/memory
+count (D406)"]` summed over the non-underscore columns): **151 = psrad 60 · psraw 48 · psrlq 22 · psllq 18 · pslld 2 · psrlw 1**,
+by column **x264 130 · ffmpeg 21**. D406 §0's objdump pass split the same population as register count 144 · memory count 7 (at
+`b1ce64e`; the census does not key by form, so that split is re-read at the census step as a control, not predicted here).
+
+### 1. THE REFEREE, AND WHY THE ROW SAID "DESIGN FIRST"
+- **x86isa.** D406 §1 read `inst-listing.lisp`: the NP register/memory-count forms (`0F D1-D3`, `E1-E2`, `F1-F3`) are wired to
+  no handler, although pshift.lisp DEFINES one (its macro at line 102, with `mmx-instruction-updates` at 188). That is a
+  catalogue reading, and a catalogue reading is a hypothesis (D330), so step (i) measures it by EXECUTION before the referee is
+  fixed. If x86isa refuses them, the processor referees them, as for D407's section.
+  ⛔ *REFUTED before step (i) ran, by this repository's own record: see §6. Kept as sealed.*
+- **The model's members: all EIGHT kinds at both count forms** (psrlw psrld psrlq psraw psrad psllw pslld psllq; 16 forms),
+  although the demand names six. psllw and psrld cost no definition (the kind and the width are parameters), and modelling six
+  would leave a family modelled at some of its forms, which is D406's own lesson.
+- **The two guards that refuse this today, BY DESIGN.** The six mnemonics are `mmxTable` rows (differential, shape `mm,i`, D406).
+  A processor-refereed count form would be a SECOND referee for the same (mnemonic, `%mm`) pair, and both gates refuse exactly
+  that: `Tests.CoverageMmx.mmx_sil_rows_are_not_differential` (no `mmxSilTable` mnemonic is an `mmxTable` mnemonic), and
+  `model_mnemonics`' D407/D411 guard (*"two referees for one (mnemonic, %mm) pair. Refusing."*, rc 2). Both key a referee by
+  (mnemonic, register file). D406 found that key cannot see an operand FORM and gave the census a form key, the bucket
+  `MMX_SHIFT_COUNT`, which today maps to nothing (`to_roster` returns None).
+
+### 2. THE CLAIM, PER MEMBER: MMX(a, c) = low64 (vshiftApply op w (zext a) c), with c the WHOLE 64-bit source
+- The SDM's MMX operation reads COUNT from the full `mm/m64` source (`IF (COUNT > 15) THEN DEST[64:0] := 0` for the word
+  forms), exactly as the legacy XMM form reads `xmm/m128[63:0]`. `vshiftx` already computes its count as
+  `((getXmm src).setWidth 64).toNat`.
+- D406 §2's lane argument carries unchanged: lane i of the low 64 bits reads only lane i, and `vshiftLane`'s `cnt ≥ w` branch
+  (zero, or the sign fill for sra) applies alike at both widths. The only new content is the count's source: an MMX register or
+  an m64, 64 bits, with no alignment requirement (as `mmbinm`).
+- The destination is an MMX register write, so `setMm` applies the x87 touch (D402); the processor decides (prediction 3).
+
+### 3. THE FORK: where the count forms live, and how the census keys them
+- **(A) A population of its own** (D341's, D405 §1's and D405 §6's precedent). `X86.mmxShiftCountTable`, 8 rows, published in its
+  own COVERAGE.md section, `## MMX shifts by register or memory count, refereed by a processor (D416)`, AFTER D407's section and
+  BEFORE the VEX section (so D407's reader, which stops at the next heading, and `model_mnemonics`' pre-VEX reader both see it
+  where they already expect rows). The census reads the section with its own reader, and `to_roster` at the `MMX_SHIFT_COUNT`
+  bucket maps a member to its own roster name `mmc:<m>`, which joins the SILICON set. The bare name keeps the `mm,i` row and
+  stays differential. `roster_mnemonic` strips `mmc:` as it strips `mm:` (D411: keyed by an internal name, the residue moved
+  pairs from REFUSES to "not asked"). **Both existing guards stay exactly as they are**, because no new row is in D407's section.
+  The new section gets guards of its own: in Lean, each row's mnemonic is an `mmxTable` row with an `.mmshifti` vector (a count
+  form exists only beside its immediate form) and is not an `mmxSilTable` mnemonic; in the census, a section member that is not a
+  `_MMX_SHIFT_RE` mnemonic REFUSES, and a section with no rows REFUSES (D407's reader's rule).
+- **(B) Rows in `mmxSilTable` under their bare names.** The Lean equation would be widened to name six more overlaps, and the
+  census split would be keyed by bucket inside D411's split. D407's section would then hold two different kinds of overlap
+  (pmovmskb: the same mnemonic in another register file; the shifts: the same register file in another form), and the
+  `model_mnemonics` guard that refuses two referees for one (mnemonic, `%mm`) pair would have to be weakened to admit exactly
+  this case.
+- **REC and DEFAULT: (A).** One referee per row; every existing guard unweakened; reversible by deleting a table and a section.
+  It is built red-first, with arms on `report()`'s FIGURES, not on `to_roster` (D405 §4: an arm on the function missed the
+  figure). The fixture is `psrad %mm1,%mm0` beside `psrad $3,%mm0`: the first lands in silicon (as `mmc:psrad`), the second in
+  covered (as `psrad`). Two mutants must red it: the bucket rule removed (None again: silicon falls), and the map returning the
+  BARE name (the count forms read covered: an over-claim).
+
+### 4. PREDICTIONS
+1. **Execution:** all 16 forms REFUSE on x86isa at the pin under both CR4 arms (`oracle_availability`), beside an `mmshifti`
+   control that executes. A form that executes leaves this batch for a differential one.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the 16 forms, with counts below w, at w − 1,
+   at w, and above w only through bits 8-63; 0 disagreements. The processors are not named before the run.
+3. **The touch:** the processor applies the x87 touch (tags valid, TOP 0) after a count-form shift, register and memory, as after
+   every MMX register write, read by `hwprobe/mmx87_probe.c` from a pre-state with TOP ≠ 0 and the tags empty.
+4. **Arms, each must disagree on at least one row (`--reach`):** (a) the count read from its low 8 bits only (the immediate's
+   width), on rows whose count has a bit set in 8-63 and a low byte under w; (b) the count read from its low 32 bits only, on
+   rows with a bit set in 32-63; (c) the count masked to the lane (`cnt % w`) instead of saturating, on rows with w ≤ count < 2w;
+   (d) psra filling zeros, on a negative lane; (e) the source and destination swapped, on rows where they differ; (f) the touch
+   dropped, read by prediction 3's rows.
+5. **Census:** (a) with the table and section added and the bucket map still None, the census regenerates BYTE-IDENTICAL (the
+   readers ignore the new section); (b) with the map on: silicon **+151** exactly, **x264 130 · ffmpeg 21**, covered +0, total
+   +0, read by column from the JSON; `ext_covered["MMX (mm)"]` unchanged in every column (the 2,671 immediate forms stay
+   covered under their bare names). If covered moves, the split by bucket has misfiled, and that is the first finding.
+6. **Kernel cost:** two `Op` constructors (`mmshiftx`, `mmshiftm`, the MMX twins of `vshiftx`/`vshiftm`) cost X86.Syntax and every
+   `Op`-wide match. D410's one `Op` read +30 ms on X86.Syntax at K1 (1,010 → 1,040 against an allowance of 189), so two cost
+   about +60: the ms gate is predicted CLEAN there. `Tests.CoverageMmx` gains the new table's theorems over 8 rows and no
+   vectors, so no rows × vectors term (D406's K1). A′ is predicted CLEAN on every existing unit, and the NEW anchor unit
+   `Tests.AnchorsMmxSilG` refused at K1 as designed, then registered. If K1 refuses X86.Syntax, that is a design hint, not a
+   re-pricing: fold the two into one constructor over a register-or-memory source.
+
+### 5. PRICE
+About a day of work, then the K-cycle: (i) the 16 execution rows; (ii) the model: two constructors with their step arms, the
+encoder/decoder/renderer entries (each P2_FORMS `asm` must assemble to the `hx` that runs), `mmxShiftCountTable`, its
+COVERAGE.md section from the generator, and the theorems; (iii) the census: the section reader, the `mmc:` name, the guards, the
+selftest arms red-first, and the red probe's mutations; (iv) set G (`mk_mmxsil_rows.py --set-g`, rows from the SDM rule with
+counts chosen to reach every arm, and a plant) and the mmx87 rows, wired into hwprobe and run on the runner processors; (v) the
+anchor unit; (vi) the census; (vii) the K-cycle on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.
+Value: 151 instructions, which closes D406's bucket. The upstream half (an x86isa issue that pshift.lisp:102's handler is
+defined and never dispatched) is the Captain's hand, offered, never filed from here. The branch stacks on D415 (`5f16b58`).
+
+### 6. PREDICTION 1 REFUTED BEFORE STEP (i) RAN, BY THIS REPOSITORY'S OWN RECORD (2026-12-01, the hour of the seal)
+- Opening `oracle_availability.py` to add step (i)'s rows found all EIGHT register forms already there: `psraw_mmx` and
+  `psllw_mmx` (P2 batch 27, `ea08641`), `psrlq_mmx` and `psrlw_mmx` (batch 28, `b1f8313`), `psllq_mmx` and `psrad_mmx` (batch 29,
+  `d77fa1d`), `psrld_mmx` and `pslld_mmx` (batch 30, `e30526b`). Each is `ps* %mm1, %mm0`,
+  declared `executes` under both CR4 arms, and `--p2` has been CLEAN over them at every run since, last at D415 (i).
+- The listing at the pin (`c8897a34`) wires all eight NP opcodes, operands `(P Q) (Q Q)`, that is mm and mm/m64: `0F D1/D2/D3` to
+  `X86-PSRL-MM/M64-MMX`, `E1/E2` to `X86-PSRA-MM/M64-MMX`, and `F1/F2/F3` to `X86-PSLL-MM/M64-MMX`. Read by a script over the
+  INST forms, whose control (paddw's NP entry, `X86-PADDB/PADDW/PADDD/PADDQ-MMX`) printed its handler.
+- ⇒ **D406 §1's sentence is FALSE**, and this repository held its refutation since before D406 was written. Copies, each corrected
+  or annotated in this commit: D406 §1, record 50's opening paragraph, `demand_census.py`'s D406 comment, and §1 above. STATUS-paris
+  row 89 is corrected at the seat's bank.
+- **Siblings, swept:** the same script over every other MMX-silicon mnemonic (D407's section and D411/D414/D415's MMX rows, 20
+  in all) reads `NIL` at each NP entry. emms has `X86-EMMS`, the stall D410 measured. The defect is this one reading, not the
+  family's.
+- ⇒ §1's referee, §3's fork, §4's predictions 2-6 and §5's price (its upstream half included: the handler IS dispatched) are VOID: x86isa referees the count forms, so no (mnemonic, `%mm`) pair has
+  two referees to key apart. The sealed text above stays as written.
+
+### 7. THE DESIGN RE-SEALED: a DIFFERENTIAL batch, the count forms as SHAPES of the eight existing `mmxTable` rows
+- **The model:** two `Op` constructors, `mmshiftx op w dst src` and `mmshiftm op w dst ea` (the MMX twins of `vshiftx`/`vshiftm`).
+  The count is the whole 64-bit source, and the result is `low64 (vshiftApply op w (zext dst) cnt)`, written through `setMm`, so
+  the touch applies. `vshiftEncodable` refuses exactly what it refuses for `mmshifti`. §2's claim stands unchanged.
+- **The rows:** each of the eight `mmxTable` shift rows gains the shapes `mm,mm · mm,m` beside `mm,i`. That is one row and one
+  referee (x86isa), as every XMM shift row already models its three forms. No new table, no new section, and no guard is touched.
+- **The census:** the `MMX_SHIFT_COUNT` bucket stays, because it is the form key D406 needed. It maps `m` to its bare name iff `m`'s
+  MMX row lists BOTH count shapes. A row listing exactly one of them REFUSES (rc 2), naming it, so a partial model reads neither as
+  covered nor silently as not. Red first, with arms on `report()`'s figures: `psrad %mm1,%mm0` and `psrad 0x8(%rsp),%mm2` land
+  covered with the shapes and unmapped without them. The mutant "map whenever `m` is an MMX row" must red on a fixture whose row
+  lacks the count shapes.
+- **The vectors:** 16 in `vectors` (each kind with the count in mm1 into mm0, and with the count at (%rbx)). `mmxVectorMnemonics`
+  extracts the two new ops.
+- **No processor run** unless prediction 2′ fails. Then the processor decides, on D405 §3's pattern.
+
+**PREDICTIONS (re-sealed)**
+1′. **Execution:** all 16 forms EXECUTE on x86isa under both CR4 arms. The eight register rows are already in P2_FORMS (§6); the
+   eight memory forms go through a scratch driver over `measure_cr4`, unmodified, as in D415.
+2′. **Differential:** every vector of the 16 matches x86isa in every key at every pre-state, `fptag`/`fptop` included (x86isa's
+   `mm/m64` macro calls `mmx-instruction-updates` once, D404 §2); unexplained 0; no new declared divergence.
+3′. **Arms, each must catch on at least one vector:** (a) the count read from its low 8 bits; (b) the count masked to the lane
+   (`cnt % w`); (c) psra filling zeros; (d) the count read from the destination (the roles swapped); (e) the touch dropped.
+   And one arm PREDICTED NOT CAUGHT, declared as the vectors' blind spot: (f) the count read from its low 32 bits, which differs
+   from the model only at a count that is at least w with its low 32 bits under w.
+4′. **Reach:** no pre-state puts an MMX register's count in [1, w − 1]. `mmxPattern` makes mm_i = ~c + i·0x0101010101010101,
+   which this predicts is never that small. The memory form does reach one, at `shiftCountStates`' first state ([0x2000] = RCX = 3).
+   Counted at the run. If it holds, the register form's in-range lanes are pinned only by SDM anchor examples by `decide` in
+   `Tests.CoverageMmx` (counts 3, w − 1 and w at each width, and a negative psra lane), not by x86isa: a limit declared beside
+   the green. The remedy, a pre-state with an in-range MMX count, would renumber every later state and every state list derived
+   from them (D331), so it is priced on its own and never slipped in.
+5′. **Census:** covered **+151** exactly (**x264 130 · ffmpeg 21**), silicon +0, total +0. The bucket's residue goes 151 → 0, and
+   `ext_covered["MMX (mm)"]` is unchanged in every column. D406's objdump split (register 144 · memory 7) is re-read beside it as a
+   control.
+6′. **Kernel cost:** two `Op` constructors, about +60 ms on X86.Syntax by D410's +30 per `Op`, so CLEAN there. 16 vectors in
+   `vectors` cost the sweeps, as D406's 16 did. A′ is predicted CLEAN on every existing unit, and there is NO new unit.
+
+**PRICE (re-sealed):** about half a day, then the K-cycle (katmai, after #222's, D411+D412's, D414's and D415's K1s, on bench's
+word). It replaces §5's day: there is no table, no section, no probe set, and no new unit.
+
+### 8. RESULT, STEP (i): prediction 1′ HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 09:2xZ)
+- ⚠️ **The order, stated:** 1′ was written (in §7's text, in a scratch file) before this run and COMMITTED after it, in the same
+  commit as this result. So its seal is not a public timestamp, and it was informed by the listing read in §6 anyway. It is a
+  measurement, not a test of a prediction.
+- **The memory forms:** a scratch driver calls `measure_cr4` unmodified on psrlw, psrld, psrlq, psraw, psrad, psllw, pslld and psllq
+  at `(%rbx), %mm0`, bytes from clang -arch x86_64. All eight EXECUTE under both CR4 arms. Beside them are three register forms
+  (psrld, pslld and psrad at `%mm1, %mm0`, re-asked as a cross-check, executing) and three controls: `mov` executes, `movnti`
+  refuses, and `paddw (%rbx), %mm0` executes. 14 of 14 as declared.
+- **The register forms:** all eight are P2_FORMS rows already (§6). `--p2` at this tree is CLEAN: 302 of 305 declarations match
+  under both CR4 arms, the three sealed refutations are the pre-existing ones, and all eight read executes / executes. ⚠️ *My first edit added
+  `psrld_mmx` and `pslld_mmx` again, because a listing of the table I had cut at 40 lines did not show batch 30's two. The P2
+  structure gate refused it before any reading ("a shared tag is a shared measurement"), and the rows were removed.*
+- ⇒ The referee is x86isa for all 16. P2_FORMS and P2-ROSTER do not change: no row was added.
+
+### 9. RESULTS, STEPS (ii)-(iii) (record 52, `docs/DIFFERENTIAL-P2-BATCH52.md`)
+- **The model (step ii):** two constructors, `Op.mmshiftx` and `Op.mmshiftm`, with their step arms, `opOperands`,
+  `Op.anyLocked`, `Op.mnemonic` and the memory-destination classifier (the m64 operand is the COUNT, a source). The eight
+  `mmxTable` shift rows have the shapes `mm,i · mm,mm · mm,m`. There are 16 vectors (count in mm1 into mm0; count at (%rbx)
+  into mm2, bytes from clang), and `mmxVectorMnemonics` extracts the two ops. Four SDM anchors by `decide` are in
+  `Tests.CoverageMmx`. `vector_count_is_1330`, and `Tests/VectorRuns.lean` and COVERAGE.md are regenerated.
+  `../saltbuild.sh`: EXIT=0, 0 tagged errors in both orders, at the second build. The first build went red on exactly the two
+  bookkeeping theorems (the count and the generated run index), as D406's did.
+- **Prediction 2′ HELD.** The whole run is record 51's declared line plus 1,408 cases (16 × 88), all matched, in every key
+  including `fptag`/`fptop`: cases=142472 matched=117826 explained=34407 unexplained=0 oracle-divergence=2441. On the main
+  table: 1,330 vectors, 117,040 cases, 0 unexplained.
+- **Prediction 3′, arms (a)-(e) HELD.** Each is caught in its field: (a) low byte 297 and (b) modulo 556 in `mm0`, (c)
+  zero-filled psra 142 in `mm0`, (d) the count from the destination 150 in `mm2`, (e) the touch dropped 1,344 in `fptag`.
+- **Prediction 3′ (f) REFUTED, in the direction that helps.** The low-32-bit reading was sealed as the vectors' blind spot
+  because, I argued, no pre-state has a count that is at least w with its low 32 bits under w. That holds for the REGISTER form
+  (0 of 88 states). But the m64 count mirrors RCX, and the adversarial values put 2^32 (states 14, 33, 47), 2^63 (16, 35, 49)
+  and 0xdeadbeef00000001 (68, 69) there, whose low 32 bits are 0 or 1. An independent computation of the SDM rule over `run/cases.lsp` (Python, not the model) found the two readings differ at
+  64 cases, 8 per memory vector. So (f) became a harness arm, field `mm2`, and the harness caught it at **64**
+  disagreements. The blind spot I declared did not exist, and I had reasoned about one operand form for both.
+- **Prediction 4′: register half HELD, memory half WRONG.** No pre-state puts mm1 in [1, w − 1]: 0 of 88, and none at 0. The
+  register form is therefore refereed only at saturating counts, and the four anchors carry its in-range lanes. For the memory
+  form I predicted one in-range state (`shiftCountStates`' first). The case file shows 10 (word kinds) or 13 (dword and
+  quadword kinds), plus 8 at count 0. The same RCX mirror is the cause, and I had looked only at the two states built for
+  counts.
+- **Prediction 5′ HELD exactly.** covered +151 (x264 130 · ffmpeg 21), silicon +0, total +0. The bucket's residue went
+  151 → 0, and `ext_covered["MMX (mm)"]` is unchanged in every column. The control: `covered_mem` ffmpeg +7, which with
+  144 register forms is D406 §0's split exactly. Census `--selftest` PASS (273 arms). The four D416 arms went red first
+  (`D416:shipped` and `D416:figure` read 0 and 2 of 5 before COVERAGE.md was regenerated). `census_redprobe` PASS, control
+  plus 47 mutations, three of them D416's: the bucket maps every MMX row; the bucket maps nothing; the referee does not read
+  the shapes.
+  ⚠️ The red probe first CRASHED, not red, on the pre-existing mutation "the reference is the model under test": my
+  `D416:shipped` arm read `.mmx_shift_count` from what that mutation returns, a plain frozenset. The arm now reads it with
+  `getattr`, so the mutation reds the arm instead of killing the harness, and that mutation's anchor is re-anchored over the
+  edited return.
+- **Owed:** prediction 6′ at K1 on katmai, after #222's, D411+D412's, D414's and D415's, on bench's word.
+
+## D417 — STATUS-paris row 105: the VEX LOGICAL SHIFTS (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq, 2,718 instructions) at VEX.128 and VEX.256, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why this batch.** The demand census at the D416 tip (`a71e8a3`) has an unmodelled residue of 98,915 instructions. Ranked
+by the representable part (AVX-512 and x87 set aside, because the state has no `%zmm`, `%k` or `%st`), these six sit among
+the unmodelled AVX2 integer shuffles: `vpermq` 975, `vpshufd` 944 and `vpblendd` 868 rank above `vpsrlw` 847, and `int3`
+1,427 above all of them. They are taken first as a FAMILY: 2,718 together, and the semantics already exist. Their arithmetic siblings
+VPSRAW/VPSRAD are silicon-modelled at both widths, by imm8 and by count (V7 D345, V10 D361). Their legacy forms
+(`psrlw` … `psllq`) are differential. `vshiftApply` already takes the operation (`VShiftOp`: `sll`, `srl`, `sra`). Only the
+six VEX constructors hard-code `.sra`.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **36 forms:** six mnemonics × three count sources × two lengths.
+  - By imm8: VEX 66 0F 71/72/73, ModRM.reg /2 (srl) or /6 (sll), `dst` = VEX.vvvv, `src` = ModRM.rm register.
+    (73 /3 and 73 /7 are `vpsrldq`/`vpslldq`, the byte shifts `vexshiftdq` already holds.)
+  - By an xmm count: 66 0F D1/D2/D3 (srl), F1/F2/F3 (sll).
+  - By an m128 count: the same opcodes with ModRM.rm memory.
+  - At VEX.128 and at VEX.256 each.
+- **The claim, per lane:** VEX.128: `dst[127:0] := vshiftApply op w src c`, bits 255:128 zeroed (`setXmmVex128`). VEX.256:
+  the same function per 128-bit lane, with ONE count for both lanes.
+  - The count is the imm8, or bits 63:0 of the xmm/m128 count operand, unsigned, at both lengths. The m128 count is 16
+    bytes at both lengths, never 32 (SDM Vol. 2B PSRLW/PSLLW; D361's rule for `vexsraxm`).
+  - A count ≥ the lane width zeroes the lane. This is the logical rule; `sra` saturates to the sign instead.
+  - `vshiftEncodable` is unchanged: `w8` is declined for every op. `w64` exists for `srl` and `sll` (vpsrlq, vpsllq); only
+    `sra` declines it.
+- **Not in this batch:** an imm8 form whose SOURCE is memory (`vpsrlw $i, m256, %ymm`). The model has no such form for
+  vpsraw/vpsrad either. Its instances stay in `silicon_mem − silicon_mem_modelled`, as theirs do.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE:** `inst-listing.lisp` has 24 VEX entries this batch needs: 0F 71/72/73 /2 and /6, and 0F
+  D1-D3 and F1-F3, each at 128 and 256. All 24 have the semantic function `NIL`.
+  - Control: 0F FE (VPADDD) VEX names `x86-vpaddb/vpaddw/vpaddd/vpaddq-vex` at both lengths.
+  - The parser's rule: a quoted `'NIL` is also NIL. That rule agrees with `oracle_availability`'s MEASURED `refuses` on
+    PADDSW/PSUBUSW xmm.
+  - ⚠️ THE LISTING'S NAMES ARE WRONG at 0F 72: /2 is spelled "VPSLLD" (it is VPSRLD), /4 is spelled "VPSRAW" (VPSRAD), and
+    /6 is spelled "VPSLLW" (VPSLLD). A reading keyed by NAME therefore finds one VEX entry for VPSRLD and three for VPSLLW.
+    This is the first measurement of that; the opcode is the key.
+  - ⛔ A listing is read by OPCODE and confirmed by EXECUTION (D416 §6: a catalogue reading was false for three batches).
+    So prediction 1 is run, not cited.
+- **Silicon:** `hwprobe/mk_vexsil_rows.py` gains the six, with the logical reference (a count ≥ the lane width yields 0).
+  The model is pinned to every row by `decide` in an anchor module of its own.
+
+### 3. THE FORK: widen the six `.sra` constructors, or add six logical twins
+- **(A) Widen.** `vexsrax`, `vexsrai`, `vexsraxm` and their `256` twins take `(op : VShiftOp)`, and the guard reads
+  `vshiftEncodable op w`. They are renamed to drop "sra". The 82 existing use lines (4 files: Syntax, Semantics, Tests/Coverage,
+  Tests/AnchorsVexSil; `git grep -w -F -c` per name) gain `.sra`; that is mechanical.
+  No `VexOp` constructor is added.
+- **(B) Twins.** Six new `VexOp` constructors for `srl`/`sll`, beside the `sra` six. The existing uses are untouched.
+- **REC and DEFAULT: (A).** X86.Syntax is the module over its yukon A′ ceiling on master (STATUS-paris row 79). Constructors
+  are its expensive dimension, and (A) adds none. One equation then states all three operations, and the existing VPSRAW/
+  VPSRAD pins re-check under the widened constructor. Reversible: drop the field.
+
+### 4. PREDICTIONS
+1. **Execution:** all 36 forms REFUSE on ACL2 x86isa at the pin, under both CR4 arms (`oracle_availability`). The controls
+   are `vpsraw $2,%ymm1,%ymm0` (refuses, as recorded) and a mov (executes).
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the 36 forms, at both lengths. Rows
+   include counts below the lane width, at w − 1, at w, and above 255.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) `srl` computed as `sra` (sign fill);
+   - (b) `srl` and `sll` swapped;
+   - (c) an over-wide imm8 count taken modulo the lane width instead of zeroing;
+   - (d) the xmm count read from its low 8 bits only (a count ≥ 256 whose low byte is below w);
+   - (e) VEX.128 leaving bits 255:128 unzeroed;
+   - (f) VEX.256's high lane left unshifted;
+   - (g) `w64` zeroing at 32.
+   An arm the rows cannot reach is a FINDING about the rows: a directed row is added and named, never silence.
+4. **Census:** silicon **+2,718** exactly, covered +0, total +0.
+   - By column: dav1d 1,551 · ffmpeg 439 · x264 429 · vpx 173 · glibc 126.
+   - By extension: ymm 1,724 · VEX.128 994. Kernel column +0.
+   - The 984 AVX-512 instructions (vpsrlw 259 · vpslld 203 · vpsrld 183 · vpsrlq 161 · vpsllw 147 · vpsllq 31) stay in the
+     residue. They re-bucket from "not mapped" to "mapped, in a form the state cannot represent", as vpsraw's 203 and
+     vpsrad's 902 are.
+   - `silicon_mem` and `silicon_mem_modelled` move by the six's memory instances. That number is NOT predicted (the census
+     keeps no per-mnemonic memory split); it is measured at the build and stated beside this line.
+5. **Kernel cost:**
+   - (A) adds no constructor. X86.Syntax and X86.Semantics stay within their A′ bands at K1; the added cost is one field
+     on six constructors and the `.sra` arguments.
+   - The new anchor module is a NEW unit with no ceiling. It is refused at K1 by design and registered from its reading,
+     as D414's and D415's were.
+
+### 5. PRICE
+- Model: about 1 h (the widening, the encoder's /2 and /6 rows and six opcodes, the printer).
+- Rows and anchors: about 1 h (`mk_vexsil_rows.py`, the anchor module, Coverage rows).
+- Census, COVERAGE regeneration, README figures, the batch's narrative: about 1 h.
+- One CI run for the silicon rows. One K1 on katmai (about 4 h), queued sixth after #222, D411+D412, D414, D415 and D416.
+- Under the O88 body cut (#226), this batch moves `step`'s body, so its PR re-reads the four step-keyed records
+  (o88-2026-12-01-001, -002, -004, -008) inside the non-author read.
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-01 ~13:1xZ)
+- **The run:** a scratch driver called `oracle_availability.measure_cr4` unmodified, under `CR4_OFF` and `CR4_ON`, on all 36
+  forms. Bytes came from `encode_forms` (clang, x86_64-unknown-linux-gnu). The forms, for each of the six mnemonics:
+  - `$0x2, %xmm1, %xmm0` and `$0x2, %ymm1, %ymm0`;
+  - `%xmm2, %xmm1, %xmm0` and `%xmm2, %ymm1, %ymm0`;
+  - `(%rbx), %xmm1, %xmm0` and `(%rbx), %ymm1, %ymm0`.
+- **36 of 36 REFUSE under both CR4 arms**, as predicted. The controls, in the same run:
+  - `movl %ecx, (%rbx)` executes under both arms;
+  - `vpsraw $0x2, %ymm1, %ymm0` refuses under both arms, as `oracle_availability` already records;
+  - `vpaddd %ymm1, %ymm2, %ymm0` executes under `CR4_ON`. That is the control that matters: the VEX decode path is live, so
+    the 36 refusals belong to their opcodes, not to VEX.
+- ⚠️ **One declared expectation was mine and wrong.** I typed vpaddd's control as executes/executes, and it read
+  refuses/executes. With CR4 clear the oracle refuses every SSE/AVX form, which is the table's own convention (`shufps`:
+  refuses, executes). So the CR4_OFF arm carries no information about a VEX form, and the CR4_ON arm is the test. The reading
+  stands as it came; the expectation is corrected here, not re-run.
+- ⇒ The referee is silicon for all 36. The model work and `oracle_availability`'s permanent rows (one per mnemonic, the
+  file's rule, beside `vpsraw`'s) come with the build.
+
+### 7. RESULT, STEP (b): the model, the table rows and the census (no silicon rows yet: step (c))
+- **The widening, as (A):** `vexsrax`/`vexsrai`/`vexsraxm` and their `256` twins became `vexshiftx`/`vexshifti`/
+  `vexshiftxm` (+`256`), each taking `(op : VShiftOp)`.
+  - The six Semantics arms read `vshiftEncodable op w` and `vshiftApply op w`: 6 guards and 9 applications, counted at
+    the edit.
+  - The mnemonic printer is `"v" ++ op.mnemonic w`.
+  - 64 use lines were rewritten mechanically: 14 `..` patterns, 4 `_ _ _ ea` patterns, 44 terms at `.wN` and 2 with a
+    variable `w`. Every existing term carries `.sra`, so each VPSRAW/VPSRAD pin states what it stated before.
+  - No VexOp constructor was added.
+- **Six `siliconTable` rows** (vpsrlw vpsrld vpsrlq vpsllw vpslld vpsllq, shapes `x,x,x · x,x,i · x,x,m`). In
+  `silicon_rows_name_ast_mnemonics`, six constructor terms in table order, so the kernel checks that the AST spells each
+  row's mnemonic.
+- **Build:** the routed `lake build` completed, 96 of 96 jobs, 0 errors counted in both orders. The 23 warnings are D414's
+  pre-existing `vexabs` binder ("local variable 'w' resembles constructor 'VAbsW.w'"); none is on a D417 line.
+- **COVERAGE.md** regenerated from the binary: +6 rows, nothing else moved.
+- **Prediction 4 HELD EXACTLY** (census at this tree, `--corpus`/`--debug` as recorded, against `a71e8a3`'s JSON):
+  - silicon **+2,718**, by column dav1d 1,551 · ffmpeg 439 · x264 429 · vpx 173 · glibc 126 (equal to the seal, cell by
+    cell);
+  - covered +0, total +0, kernel column +0;
+  - the 984 AVX-512 instructions re-bucketed to "mapped, in a form the state cannot represent" exactly as sealed: vpsrlw
+    259 · vpslld 203 · vpsrld 183 · vpsrlq 161 · vpsllw 147 · vpsllq 31.
+- **The memory figures, MEASURED as §4.4 declared:** `silicon_mem` +121, `silicon_mem_modelled` +0.
+  - The +0 has its reason in the census's source. `modelled_mem` credits a memory form only where the model's OWN forms
+    (the differential vectors and `hwprobe/*_ops.S`) include one at that (name, bucket).
+  - D417's m128-count probe set does not exist yet; it is step (c)'s set `q`. When it lands, `silicon_mem_modelled` rises
+    by the m128-COUNT instances among the 121. The imm8 forms with a memory SOURCE stay unmodelled (§1).
+- `p2_roster --check`: CLEAN, byte-identical (these forms are not in K's roster population).
+- **Owed, step (c):**
+  - silicon set `p`: the register forms, `_x` and `_i` at 128 and 256. Clone `mk_vexsil_rows.py`'s shift rows without its
+    FP machinery; the logical reference zeroes at count ≥ w.
+  - silicon set `q`: the m128-count forms, set `e`'s probe path.
+  - their anchors, wired into hwprobe.yml and ci.yml;
+  - the arms (§4.3), each run red;
+  - then K1, sixth on katmai.
+
+### 8. RESULT, STEP (c): sets p and q, their two anchor units and the arms (the silicon run is the push's)
+- **One generator for both sets**, D414's shape (`mk_vexsiln_rows.py`: register and memory forms in one row file, D361's
+  probe source `vexsile_probe.c`), not two: `hwprobe/mk_vexsilp_rows.py`, its own rule and its own byte-list textbook, and
+  `vexsilp_ops.S` GENERATED by its `--asm` (the selftest refuses a committed copy that differs). Set p is the `x` and `i`
+  forms, set q the `m` forms. The bank's plan (two generators, set e's path for q) was a plan, not a seal; this is the
+  newer precedent and one rule cannot drift from a second copy of itself.
+  - 112 functions (12 `x`, 88 `i` (one per imm8), 12 `m`); **792 rows: set p 560, set q 232.**
+  - The bytes are derived from the SDM's VEX rule, and all 36 encodings equal clang's (`clang -target
+    x86_64-unknown-linux-gnu -c`, `objdump -d`, read 2026-12-01).
+  - Every `x` and `m` row carries junk in the count operand's bits 127:64; every memory row runs at offset 0 and at an
+    odd offset.
+- **Arms §4.3, each run red on the rows (`--reach`), and one carried:**
+
+  | arm | set p (560) | set q (232) |
+  |---|---|---|
+  | (a) srl as sra | 249 | 104 |
+  | (b) srl ↔ sll | 175 | 64 |
+  | (c) imm8 mod w | 71 | not its subject (no imm8 form in q, §1) |
+  | (d) low 8 bits of the count | 96 | 72 |
+  | (e) VEX.128 upper half kept | 280 | 116 |
+  | (f) VEX.256 high lane unshifted | 256 | 104 |
+  | (g) w64 zeroing at 32 | 39 | 24 |
+  | (h) the count read from 128 bits (D361's (c), carried) | 120 | 88 |
+
+  No arm needed a directed row. (c)'s set-q cell is printed as "not its subject", never as a 0 that reads as a miss.
+- **The two units.** `Tests.AnchorsVexSilP` (560 rows) and `Tests.AnchorsVexSilQ` (232 rows), generated by
+  `mk_vexsilp_anchors.py [--set-q]` and gated byte for byte (`--check`, `--selftest` in ci.yml and preflight). Q states
+  the memory frame for EVERY `VShiftOp` (`d417_frame_shiftxm`, `d417_frame_shiftxm256`); V10's frames are `.sra` only.
+  - The routed build: `saltbuild EXIT=0`, 21 jobs, 0 errors counted in both orders. P built in 3.4 s and Q in 6.8 s
+    (yukon wall, under the wrapper; NOT a K1 reading).
+  - The kernel's pins can fail: a scratch copy of P's `x_vpsrlw256_x` theorem with one row's expectation flipped at bit
+    128 (`vpsrlw256_x_c1_edge`, the probe's own plant row) reads `saltbuild EXIT=1`, 1 tagged error, "`decide` proved
+    that the proposition … is false". The unplanted theorem is in the green unit.
+- **The probe** compiles and links for x86-64 here (all four variants), and cannot run here: under Rosetta CPUID reports
+  no AVX, so it exits 3, as it should. **Prediction 2 is decided by hwprobe.yml on the push** (path-filtered on
+  `hwprobe/**`), at its new step: three plants (`vpsrlw256_x_c1_edge`, `x_vpsrlw128_x`, `vpsrlw128_x_c1_edge`) and a
+  verdict whose row count is read from the generated header, never typed.
+- **Prediction 2 HELD on two processors, both Intel** (hwprobe run 46658333034 on `4efa288`): `rows 792 disagreements
+  0` on an Intel Xeon 6975P-C (ubuntu-latest) and on the Intel Core i7-8700B (macos-15-intel). On both, the three plants
+  read as designed: `vpsrlw256_x_c1_edge` alone DIFF at bit 128, `REFUSED x_vpsrlw128_x`, `vpsrlw128_x_c1_edge` alone
+  DIFF in YMM3's upper half. The Linux leg drew Intel this time, so there is no AMD reading yet. A second vendor is a
+  property of a run (D267), and the next push draws again.
+  - ⚠️ **The step still went RED, on its own verdict line, not on a row.** `grep -c '^  {"'` counted 904 header lines:
+    the 792 rows plus the 112 operation lines, which open the same way. The step now counts rows by their payload
+    (`", x_<fn>, {0x`), counts the operations apart, and asserts that the two partition the lines. Driven here against
+    the generated header: rows 792, ops 112, lines 904. The red was the needle's; every later step of both jobs was
+    skipped behind it, so that run's other verdicts are unread and the next run carries them.
+- **Prediction 2 HELD on both vendors** (hwprobe run 46658931725 on `21ec5d7`, the corrected step): `rows 792
+  disagreements 0` on an AMD EPYC 7763 (ubuntu-latest) and on the i7-8700B again. The verdict line read `rows in the
+  header: 792 · operations: 112 · lines: 904`, the plants as designed, and the whole run green, every other set's steps
+  included. Three processors over two runs: Intel Xeon 6975P-C, AMD EPYC 7763, Intel Core i7-8700B.
+- **The census, regenerated after COVERAGE.md** (COVERAGE.md unchanged; `--corpus`/`--debug` as recorded):
+  - the model's probe forms 750 → 862, **+112, the functions exactly**;
+  - **`silicon_mem_modelled` +121** (dav1d 11,018 → 11,139). Nothing else in the JSON moved (covered, total, silicon and
+    the kernel column +0). `--check` and `p2_roster --check` are CLEAN.
+  - §7 said the rise would be the m128-COUNT instances among step (b)'s 121, which the census cannot split. **Second
+    method, by the prefix byte** (`objdump -d` of libdav1d, the six mnemonics with a memory operand): 147. Of these, 121
+    are VEX and every one takes its count from memory (vpsrlw ymm 104 · vpsllw xmm 9 · vpsrlq ymm 8). The 10 with an
+    imm8 and a memory SOURCE are all EVEX (62 …). So +121 is the m128-count demand exactly, and none of it is an imm8
+    form.
+  - ⚠️ **LIMIT, declared:** `modelled_mem` keys a memory form by (roster name, extension), which does not separate
+    `vpsrlw $i, m, ymm` from `vpsrlw m128, ymm, ymm`. At this corpus the first has no VEX instance, so nothing is
+    over-credited. A corpus that has one would be credited by set q's `m` probe without a word. The remedy, if ever
+    needed, is a count-operand bucket in `_classify`, not here.
+- **`primitive_census.py`** registers set p's path. **And two paths D415 omitted:** with neither, `silicon_forms`
+  refused on twelve siliconTable mnemonics (pinsrb pinsrw pextrb pextrw and their eight VEX.128 twins) from D415 step
+  (b) on, and on eighteen after D417 step (b). Nothing noticed, because nothing runs this census on a schedule. With set
+  N's and vexsilo's paths added it reads OK at 438 forms, and all 36 D417 forms are among them. Control: with the set-p
+  line removed it refuses on the six D417 mnemonics as well. `--selftest` OK.
+- **Owed:** hwprobe's verdict on this push (prediction 2); then K1, sixth on katmai (P and Q refused at K1 by design, then
+  registered from their readings); and the PR, whose non-author read re-reads O88's four step-keyed records.
+
+## D418 — STATUS-paris rows 102 and 107: data-address canonicity, arm B (a model check) DEFERRED by this recorded decision; and the two comments arm A left stale
+
+**The gap (row 102, found by D413's first run, 2026-11-30).** x86isa's `ea-to-la` faults on a non-canonical LINEAR
+address, for every memory access. This model checks canonicity on branch targets (D9) and on the bit-string byte (D331)
+only. `Ea.addr`'s note in `X86/Semantics.lean` calls the rest "unreachable in this harness by construction", and says
+`segmentedAddressesAreCanonical` "goes red before the oracle does". D413's first run refuted the second clause: at a
+non-canonical rbp, x86isa refused `leaveq` (its pop reads [rbp]) while the model executed it, and the ORACLE went red
+first. That theorem ranges over explicit `Ea` operands, and leave's [rbp] is an IMPLICIT stack address.
+
+**Arm A, landed in D413 (#222, open):** `stackAddressesAreCanonical`, the implicit stack addresses of the 17
+stack-touching vectors canonical in every pre-state, green at D413's states and red with E1's first rbp planted back.
+With it, "unreachable in this harness" is true through the stack as well.
+
+**Arm B, DEFERRED here.** Arm B is a pre-dispatch check in `step`: every explicit `Ea` and implicit stack address must be
+canonical, or the step halts with a reason, as `setRipChecked` does for branch targets.
+- Its price (row 102, read-only, 11-30): about a day plus a K-cycle on `X86.Semantics`, and a canonical hypothesis on
+  every memory-touching effects theorem. `readOperand` and `writeOperand` are total today; this change gives them a halt
+  path.
+- What it buys: agreement with silicon on programs that FAULT. A program reaches the gap only by accessing a
+  non-canonical data address, and the processor raises #GP or #SS there. So the model's extra behaviour lies past a
+  fault, on a run the processor does not continue.
+- Its consumers: row 102's recommendation (11-30) read that no consumer of record emits a program that reaches the gap,
+  vir's S3 (D413's subject) included, and none has asked for the fault. This note restates that reading; it does not
+  re-measure it. The re-open conditions below are how it gets tested.
+- **DECISION: defer arm B.** Row 102's done-when allows "declined by a recorded decision"; this is that record. The
+  departure stays NAMED in `Ea.addr`'s note and BOUNDED in the harness by two theorems
+  (`segmentedAddressesAreCanonical` over explicit `Ea`, `stackAddressesAreCanonical` over implicit stack addresses).
+- **RE-OPEN when any one holds:** a consumer needs a non-canonical data address to FAULT (a theorem about a fault, not
+  past it); vir asks for it for S3 or a later layer; a differential vector or swept state makes either theorem red, or
+  makes the oracle red first again.
+
+**The two comments arm A left stale, and their correction (owed, not done here).** Row 102 priced arm A as "the theorem,
+then correct the `Ea.addr` note". D413 landed the theorem and corrected no comment. Two copies of the stale claim,
+found by `git grep -F` for "before the oracle does" and "unreachable in this harness" (the only two hits):
+- `X86/Semantics.lean`, `Ea.addr`'s note (lines 74-85): it names `segmentedAddressesAreCanonical` as THE assertion and
+  says it "goes red before the oracle does". That is false through an implicit stack address (D413 §5.1).
+- `Tests/Coverage.lean`, the P2-item-1 docstring (lines 2134-2148): it says the same, and also "canonicity on branch
+  targets only (D9) and on no data address at all", which has been false since D331 (the bit-string byte).
+
+The correction is comment-only, but it moves `X86.Semantics` and with it every unit below. So it is made at the stack's
+rebase onto a master that carries D413, where `stackAddressesAreCanonical` exists to be named. That rebase rebuilds the
+tree anyway, under the stack's K1s. It is not made now, for two reasons. (1) The helm's disk brake (bus @118,225,162)
+holds new local builds on yukon below 25 GiB. (2) Editing `Tests/Coverage.lean` here would conflict with #222, which adds
+the theorem in that file. Until then, this note is where a reader of either comment finds the correction. Owed:
+STATUS-paris row 102.
+
+## D419 — STATUS-paris row 106, part A: the five D409 kinds at legacy XMM (paddsb paddusb paddusw psubsb packsswb, 2,104 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why this part first, and why row 106 is split.** Row 106 priced 3,354 instructions in three groups of different cost.
+- `paddsb` `paddusb` `paddusw` `psubsb` (1,754) need no new semantics. Their kinds exist since D409 (`addsb` `addusb`
+  `addusw` `subsb`), with `vbinApply`'s 128-bit definitions; the model REFUSES their XMM forms only through
+  `VBinKind.xmmTaken`, "until a referee runs the XMM form". D409's fifth kind, `packsswb` (350 at xmm), is in the same
+  state and joins them: **2,104 instructions for five names in one gate.**
+- `phaddw` `phaddd` (859) need new horizontal kinds. `movntdq` (741) needs a store form. Each is its own later part
+  (row 106 keeps them), so this one is not priced at the dearest member's cost.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Ten forms:** five kinds × {`xmm, xmm` (66 0F xx /r, register), `m128, xmm` (ModRM.rm memory)}. The opcodes are
+  `packsswb` 63, `paddusb` DC, `paddusw` DD, `psubsb` E8, `paddsb` EC.
+- **The rules (SDM Vol. 2B, PADDSB/PADDSW, PADDUSB/PADDUSW, PSUBSB/PSUBSW, PACKSSWB/PACKSSDW):** lane-wise on 16 bytes
+  (8 words for paddusw). DEST := sat(DEST op SRC): signed saturation for `paddsb`/`psubsb` (to 80H..7FH), unsigned for
+  `paddusb`/`paddusw` (to 00H..FFH, 0000H..FFFFH). `psubsb` subtracts SRC FROM DEST. `packsswb`: DEST's eight signed
+  words become the LOW eight bytes, SRC's the high eight, each saturated to a SIGNED byte.
+- A legacy-SSE m128 operand must be 16-byte aligned (#GP otherwise). That is `vbinm`'s existing rule and is not re-priced.
+  The silicon rows run the memory forms at aligned offsets, because a misaligned row faults the probe.
+- No flag is written; MXCSR is untouched.
+
+### 2. THE REFEREE
+- **x86isa:** `oracle_availability.P2_FORMS` already records all five REGISTER forms as `refuses` under BOTH CR4 arms
+  (measured: "x86isa has no saturating packed arithmetic at all"), beside `packuswb` and `paddd` executing in the same
+  run. The m128 forms are not yet asked, and step (i) asks them by execution. A member that executes leaves for a
+  differential batch.
+- **Silicon:** `hwprobe/mk_simda_rows.py --set-e` (set D's shape: its own `.S`, its seeds), with the rule from the SDM
+  and its textbook, run on both runner vendors. A new anchor unit pins every row.
+
+### 3. THE FORK: none
+The five already have kinds and 128-bit definitions, so there is no constructor to choose. The one edit is five names in
+`xmmTaken`'s positive list, plus five `siliconTable` rows. `step`'s body does not move (`xmmTaken` is its own definition),
+so O88's step-keyed records are NOT re-read for this batch. That is stated here so the PR's reader can check it.
+
+### 4. PREDICTIONS
+1. **Execution:** the five m128 forms (`<kind> (%rbx), %xmm0`) REFUSE on ACL2 x86isa at the pin under both CR4 arms, as
+   their register forms are recorded. Controls in the same run: `movl %ecx, (%rbx)` executes; `paddd (%rbx), %xmm0`
+   executes under CR4_ON; `paddsw (%rbx), %xmm0` (a silicon-refereed sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the ten forms. 0 disagreements. Each
+   leg's vendor is read from its model name.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) signedness flipped (paddsb as paddusb, paddusb as
+   paddsb); (b) wrap-around where saturation is due; (c) psubsb's operands reversed (SRC − DEST); (d) packsswb with
+   UNSIGNED saturation (`packuswb`'s); (e) packsswb's halves swapped (SRC's words in the low bytes); (f) paddusw at byte
+   width. The rows are built so that every kind has a lane that saturates at each end it can reach.
+4. **Census:** silicon **+2,104** exactly, covered +0, total +0. By column: ffmpeg 870 · vpx 686 · x264 298 · dav1d 250.
+   By mnemonic: paddsb 541 · paddusb 503 · paddusw 472 · packsswb 350 · psubsb 238. Extension: SSE-legacy xmm only. Kernel
+   column +0. Their VEX twins (vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52 = 575, VEX.128 and
+   ymm) stay in the residue: they are a later set. `silicon_mem` moves by the five's memory instances, measured at the
+   build and not predicted. `silicon_mem_modelled` rises by the same number, because set E carries the m128 forms.
+5. **Kernel cost:** no constructor. X86.Syntax gains five arms in one `match` and X86.Coverage five rows. Both stay
+   within their A′ bands at K1. The new anchor unit is refused at K1 by design and registered from its reading.
+
+### 5. PRICE
+- Step (i), the five m128 execution rows: about 30 min (ACL2, no Lean build).
+- The model, five names and five rows: about 30 min. Set E and its anchor unit: about 1 h. Census, COVERAGE and the
+  record: about 1 h.
+- One hwprobe run. One K1 on katmai, queued seventh, after D417's.
+- ⚠️ The model step and the anchor unit need a local Lean build. The helm's disk brake (bus @118,225,162) holds new
+  yukon builds below 25 GiB of Data, so step (b) waits on it. Step (i) and set E's generator do not build Lean.
+- The branch stacks on D418's tip (`5f8ad86`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~14:0xZ)
+- **The run:** a scratch driver called `oracle_availability.encode_forms` and `measure_cr4`, both unmodified, under `CR4_OFF`
+  and `CR4_ON`. Bytes from clang (x86_64-unknown-linux-gnu): `660f6303` `660fdc03` `660fdd03` `660fe803` `660fec03`
+  (ModRM 03 = `(%rbx), %xmm0`; RBX = 0x2000, 16-aligned).
+- **5 of 5 m128 forms REFUSE under both CR4 arms**, as predicted. The controls, in the same run:
+  - `movl %ecx, (%rbx)` executes under both arms;
+  - `paddd (%rbx), %xmm0` refuses under CR4_OFF and **executes under CR4_ON**. That is the control that matters (D417 §6:
+    with CR4 clear the oracle refuses every SSE form): the m128 decode path is live, so the five refusals are their
+    opcodes';
+  - `paddsw (%rbx), %xmm0` (the silicon-refereed sibling) refuses under both arms;
+  - `paddsb %xmm1, %xmm0` refuses under both, re-reading P2_FORMS's recorded row.
+- ⇒ The referee is silicon for all ten forms. P2_FORMS already carries one row per mnemonic (the register form), the
+  file's rule, so it gains no row.
+
+### 7. RESULT, STEP (c) FIRST HALF: set E on silicon, before the model (`81fd495`)
+- **Set E** (`mk_simda_rows.py --set-e`, `simde_ops.S`, D335's probe source `simda_probe.c`): 180 rows over the ten
+  forms (18 per form: set D's eight edge rows, four uniform, six random), the m128 rows reading the same 16-aligned
+  operand as the register rows.
+  - Each row is derived twice. `textbook_e` re-derives every row from byte lists, with `int.from_bytes(signed=…)` doing
+    the signedness, and `build` refuses a disagreement. Red first: a rule with packsswb's halves swapped is refused on
+    `packsswb_xx_edge1`.
+  - Sets A-D print byte-identical output (`--reach`, rows and `--plant`, before and after).
+- **Arms §4.3 reach** (each must be non-zero; every count is of 36 rows):
+
+  | arm | paddsb | paddusb | paddusw | psubsb | packsswb |
+  |---|---|---|---|---|---|
+  | (a) signedness flipped | 34 | 34 | 34 | 30 | — |
+  | (b) wrap-around | 28 | 34 | 32 | 28 | — |
+  | (c) SRC − DEST | — | — | — | 34 | — |
+  | (d) unsigned saturation | — | — | — | — | 36 |
+  | (e) halves swapped | — | — | — | — | 30 |
+  | (f) at byte width | — | — | 28 | — | — |
+- **The rows agree with silicon** (hwprobe run 46660497408 on `81fd495`): `rows 180 disagreements 0` on an AMD EPYC 9V74
+  (ubuntu-latest) and the Intel Core i7-8700B. The verdict line read `rows in the header: 180 · operations: 10 · lines:
+  190`. On both, the plant reds `paddsb_xx_edge0` alone, in its high quadword, and the bad-op plant refuses
+  `v_paddsb_xx`. This is the SDM rule against two processors. Prediction 2 (the MODEL against the rows) is the anchor
+  unit's, after the model step.
+- `primitive_census.py` registers set E's path; `silicon_forms` stays OK (the five enter it when their `siliconTable`
+  rows do).
+- **Waiting on the helm's disk brake:** the model (five names in `xmmTaken`, five `siliconTable` rows), the anchor unit
+  `Tests.AnchorsSimdE`, the census and the K1. Each needs a local Lean build.
+
+### 8. RESULT, STEP (b): THE MODEL, and §3 FALSE AS WRITTEN (built on the second build host)
+- **§3 said "the fork: none… the one edit is five names in `xmmTaken`'s positive list". That was short, and the model step
+  found it before the build:**
+  - The five were the XMM gate's LAST members. Named, `xmmTaken` holds of every `VBinKind`, and Lean refuses the
+    `_ => false` arm as a redundant alternative. So `xmmTaken` is now EXHAUSTIVE: a kind added later is a missing case
+    (the build stops until its author decides), where it was a silent refusal. `step_vbin_not_xmm_taken` stays stated for
+    that day.
+  - `xmmGateVectors` (`paddusb %xmm1, %xmm0`, `packsswb (%rbx), %xmm2`) are RETIRED. Their premise was "a refusal both
+    sides agree on"; with the model computing them they would be one-sided refusals against x86isa, the `refusal` class.
+  - The arm `wrongXmmGateComputes` is RETIRED. With no kind refused at `%xmm` it equals the model on every input: an arm
+    that cannot fire ([[feedback-an-implied-assertion-is-not-a-second-gate]] is the card for it).
+  - `mmx_twins_are_silicon_rows_but_d409s` becomes `mmx_twins_are_silicon_rows` (the exception list is `[]`), and
+    `d409_gates` says all six are taken at `%xmm`. The five `mmxTwinTable` notes lose "MMX only", and `x86lean-diff
+    coverage`'s "NO XMM row" sentence (derived, D409) is no longer printed.
+  - `step`'s body does not move (`xmmTaken` is its own definition), as §3 said, so O88's step-keyed records are not re-read.
+- **The model** (`aef51f5`): the five names in `xmmTaken`; `siliconTable` +5 rows; `Tests.AnchorsSimdE` (10 theorems, 180
+  rows, `mk_simda_anchors.py --set-e`, gated byte for byte, its selftest red on a plant).
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `aef51f5`, judged by its own line: `saltbuild EXIT=0`, 99 jobs, 0 tagged errors counted in both orders. The log names `Tests.AnchorsSimdE` and not set F's unit, so the tree built is this step's (a second job sharing the clone had checked out `fb70adc` for seconds before the build began; HEAD was restored to `aef51f5` first, and the log is the check). `x86lean-diff coverage` and `runs` regenerated `docs/COVERAGE.md` (+5 rows, the five notes, the derived sentence gone) and `Tests/VectorRuns.lean` (unchanged).
+- **Prediction 2 HELD by the kernel:** the anchor unit elaborates, so the model agrees with all 180 rows that two vendors'
+  processors agree with (§7).
+- **Prediction 4:** **HELD exactly.** `demand_census.py` regenerated after `COVERAGE.md`: silicon **+2,104** (ffmpeg 870 · vpx 686 · x264 298 · dav1d 250); by mnemonic paddsb 541 · paddusb 503 · paddusw 472 · packsswb 350 · psubsb 238, every count the seal's. Covered +0, total +0, the kernel column +0. `silicon_mem` and `silicon_mem_modelled` both +252 (dav1d 14 · ffmpeg 96 · vpx 51 · x264 91), equal, since set E carries every m128 form. `--check` CLEAN (358 mnemonics); `p2_roster --check` CLEAN, the roster unchanged.
+- **Owed:** prediction 5 at K1 on katmai, queued after D417's.
+
+## D420 — STATUS-paris row 106, part B: PHADDW and PHADDD at legacy XMM, VEX.128 and VEX.256 (1,445 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Row 106's part B (phaddw 362 · phaddd 497 at xmm). Their VEX twins are the same function per 128-bit lane,
+so they join it: vphaddd 336 · vphaddw 250. Together that is 1,445. phaddsw (4) is not taken: it has its own saturating
+rule, and its demand prices no model work.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Twelve forms:** {phaddw, phaddd} × {legacy `xmm, xmm` and `m128, xmm` (66 0F 38 01/02); VEX.128 and VEX.256 with
+  a register or memory SRC2 (VEX.66.0F38 01/02, VEX.vvvv = SRC1)}.
+- **The rule (SDM Vol. 2B PHADDW/PHADDD), per 128-bit lane, wrapping (no saturation):**
+  - PHADDW: DEST words 0-3 := A0+A1, A2+A3, A4+A5, A6+A7 (A = DEST at legacy, SRC1 at VEX); words 4-7 := the same pairs
+    of SRC (SRC2).
+  - PHADDD: DEST dwords 0-1 := A0+A1, A2+A3; dwords 2-3 := B0+B1, B2+B3.
+  - VEX.128 zeroes DEST[255:128]. VEX.256 applies the rule to each 128-bit lane, the high lane's pairs from the
+    sources' high lanes. A legacy m128 must be 16-aligned (#GP); a VEX m128/m256 need not be.
+- The MMX forms (NP 0F 38 01/02) have no demand and are not taken (`mmxTaken` stays false for both kinds).
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** (`inst-listing.lisp` at the pin): PHADDW and PHADDD at 0F 38 01/02 read `'NIL` at NP (MMX)
+  and at 66 (xmm), and VPHADDW/VPHADDD read `NIL` at VEX.128 and VEX.256.
+  - Control: the same file's VPADDD row names its function (D417 §2's control, the parser unchanged).
+  - A listing NIL is a hypothesis, so step (i) asks by execution: the legacy register and m128 forms and the four VEX
+    register forms.
+- **Silicon:**
+  - legacy: `mk_simda_rows.py --set-f`, set E's shape, with a byte-list textbook;
+  - VEX: a new VEX file in D414's shape, D361's probe, register and memory, each row derived twice. It is named set R,
+    because D417 already used "set q" for its m128 forms.
+  - Anchor units pin every row.
+
+### 3. THE FORK: two `VBinKind`s, or one parametric kind
+- **(A) Two kinds, `haddw` and `haddd`**, as D414's eleven were added. Each is an arm of `vbinApply`, a name in
+  `xmmTaken`, `vexSilTaken` and `vexSilMemTaken`, and a printer case. The VEX forms then ride `vexbin`/`vexbin256` and
+  their memory twins, whose per-lane rule is already this rule's.
+- **(B) One kind `hadd (w : …)`**: one constructor, but every `decide` over the kinds then ranges over a parameter, and no
+  kind so far carries one.
+- **REC and DEFAULT: (A).** X86.Syntax's cost dimension is constructors of `Op`, and `VBinKind` is an enum: D414's eleven
+  cost it inside its allowance (D414 §3 pred 5). Two more follow that precedent, and the decision is reversible.
+
+### 4. PREDICTIONS
+1. **Execution:** the four legacy forms and the four VEX register forms REFUSE on ACL2 x86isa at the pin under both CR4
+   arms. Controls: mov executes; `paddd (%rbx), %xmm0` executes under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0` executes under
+   CR4_ON. A member that executes leaves for a differential batch.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of the twelve forms. Each leg's vendor is
+   read from its model name.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) saturating sums (phaddsw's rule);
+   - (b) the sources' halves swapped (SRC's pairs low);
+   - (c) adjacent pairs taken across the 64-bit boundary (A3+A4 for word 2);
+   - (d) at VEX.256, the two lanes read as one 256-bit vector (the low result lane from both of SRC1's lanes);
+   - (e) VEX.128 leaving bits 255:128 unzeroed;
+   - (f) phaddd summed at word width.
+   The rows carry carries out of every element, so (a) is reached at both signs.
+4. **Census:** silicon **+1,445** exactly, covered +0, total +0.
+   - By column: dav1d 1,296 · vpx 78 · x264 63 · ffmpeg 8.
+   - By extension: xmm 859 · ymm 522 · VEX.128 64. Kernel column +0.
+   - phaddsw's 4 stay in the residue. The AVX-512 forms are not counted (none is in the census's miss for these).
+   - `silicon_mem` moves by the twelve forms' memory instances, measured at the build, and `silicon_mem_modelled` rises by
+     the same, because both sets carry memory forms.
+5. **Kernel cost:** two `VBinKind` constructors (X86.Syntax, and every `decide` over the kinds). D414's eleven are the
+   precedent. Predicted: X86.Syntax within its allowance, A′ CLEAN on every existing unit, the new anchor units refused at
+   K1 by design and registered.
+   - `step`'s body does not move: the kinds route through existing constructors. So O88's step-keyed records are NOT
+     re-read.
+
+### 5. PRICE
+- Step (i): 30 min (ACL2, no Lean).
+- Sets F and R with their arms: about 2 h, then one hwprobe run.
+- The model, two kinds and four `siliconTable` rows: about 1 h. The anchor units and census: about 1.5 h.
+- One K1 on katmai, queued after D419's.
+- ⚠️ The model step needs a local Lean build, held by the helm's disk brake (bus @118,225,162) below 25 GiB. The branch
+  stacks on D419's tip (`811a296`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~14:2xZ)
+- **The run:** D419's scratch driver with its form list changed, `encode_forms` and `measure_cr4` unmodified. The bytes
+  were `660f3801c1` `660f380103` `660f3802c1` `660f380203` and `c4e27101c2` `c4e27501c2` `c4e27102c2` `c4e27502c2`.
+- **8 of 8 REFUSE under both CR4 arms**: the legacy register and m128 forms of both, and the four VEX register forms.
+- Controls in the same run: `movl %ecx, (%rbx)` executes under both arms. `paddd (%rbx), %xmm0` and
+  `vpaddd %ymm1, %ymm2, %ymm0` refuse under CR4_OFF and **execute under CR4_ON**, so the legacy-m128 and VEX.256 decode
+  paths are live and the refusals are the opcodes'.
+- The VEX memory forms were not asked. Their opcodes refuse at the register forms, and the listing is NIL for both VEX
+  lengths; set R's memory rows referee them on silicon.
+
+### 7. STEP (c), FIRST PART: set F (legacy xmm), before the model
+- `mk_simda_rows.py --set-f` and `simdf_ops.S` (set E's shape; SSSE3, tested by CPUID): 72 rows over four forms. Each
+  row is derived twice (`textbook_f`, byte slices summed as integers), and `build` refuses a disagreement. Red first: a
+  rule with the halves swapped is refused on `phaddw_xx_edge1`. Sets A-E print byte-identical output.
+- **Arms reach** (of 36 rows each): phaddw (a) 34 · (b) 30 · (c) 32; phaddd (a) 14 · (b) 30 · (c) 34 · (f) 36.
+  - ⚠️ §4.3 (c)'s example names "A3+A4 for word 2". Under the one-element offset it describes, A3+A4 lands in word 1;
+    the arm is implemented as that offset (pairs (2j+1, 2j+2) over DEST's elements then SRC's, the last wrapping), and the
+    example's word index is the sentence's error, recorded here and not edited above.
+- Wired into hwprobe (generation, compile, a controls-and-referee step whose row count is read from the header) and
+  `primitive_census.py`. **Owed:** set R (the VEX forms, D414's shape), then the model and the anchor units, which wait
+  on the helm's disk brake.
+
+### 8. STEP (c), SILICON: sets F and R agree with two vendors, before the model
+- **Set F** (hwprobe run 46661465107 on `83541c7`, and again on `3afef7b`): `rows 72 disagreements 0` on an AMD EPYC
+  9V45 and the i7-8700B. The verdict line read `72 · operations 4 · lines 76`, and the plants read as designed.
+- **Set R** (`mk_vexsilr_rows.py`, a copy of D414's `mk_vexsiln_rows.py` with its kinds, clang table, seeds, plants and
+  arms changed; `vexsilr_ops.S` generated by `--asm` and refused by the selftest if it differs):
+  - 102 rows: 18 VEX.128 register, 9 VEX.256 register whose two lanes are two different pairs, and 6 memory cases at
+    offset 0 and an odd offset at each length, per kind.
+  - Arms reach: (a) VEX.128 upper half kept 60 · (b) VEX.256 low lane only 42 · (c) operands swapped 84 · (d) the aligned
+    address 24 · (d′) VEX.256 read as one 256-bit vector (§4.3 (d)) 42, all of 102.
+  - hwprobe run 46661836774 on `3afef7b`: `rows 102 disagreements 0` on the AMD EPYC 9V45 and the i7-8700B. The verdict
+    line read `102 · operations 8 · lines 110`, and all three plants read as designed.
+- §4.3 (e), VEX.128 upper half unzeroed, is set R's arm (a). (f), phaddd at word width, is set F's.
+- **Owed, behind the helm's disk brake:** the model (two kinds, the gates, four `siliconTable` rows), the anchor units,
+  the census and the K1.
+
+### 9. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **Fork (A), as sealed:** `VBinKind.haddw` and `.haddd`, computed by `vhadd w` (the destination's adjacent pairs summed to
+  the LOW half, the source's to the high half, each sum wrapping in its element's width; the pair count `64 / w` derived,
+  `vlanes`' rule). Named in `xmmTaken` (exhaustive since D419, so the two are listed rather than defaulted),
+  `vexSilTaken` and `vexSilMemTaken`; NOT in `mmxTaken` (no MMX demand; `mmxApply`'s default would be wrong for a
+  horizontal kind, and the gate keeps it unreachable). `haddw_wraps` and `haddd_halves_and_pairs` pin arms (a), (b), (c).
+- `siliconTable` +4 rows (phaddw, phaddd, vphaddw, vphaddd). Two NEW units: `Tests.AnchorsSimdF` (4 theorems, 72 rows,
+  `mk_simda_anchors.py --set-f`) and `Tests.AnchorsVexSilR` (8, 102, the new `mk_vexsilr_anchors.py`, D414's machinery),
+  each gated byte for byte, each selftest red on a plant.
+- `step`'s body does not move, as §4.5 said.
+- **The build:** the second build host, `../saltbuild.sh x86lean-diff` (the model library and the harness) at `fb70adc`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The two new units elaborate in the full build at the D422 tip (`13cc476`, the same Lean as `bbb038a`): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors, `Tests.AnchorsSimdF` 1.7 s and `Tests.AnchorsVexSilR` 2.8 s on the second build host (unmetered); its 126 warnings are D419's 126, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **Prediction 2 HELD by the kernel:** both units elaborate against the rows two vendors agree with (§8).
+- **Prediction 4:** **HELD exactly.** silicon **+1,445** (dav1d 1,296 · vpx 78 · x264 63 · ffmpeg 8); by mnemonic phaddd 497 · phaddw 362 · vphaddd 336 · vphaddw 250 (859 legacy + 586 VEX, the seal's split). Covered +0, total +0, the kernel column +0; phaddsw's 4 stay in the residue. `silicon_mem` and `silicon_mem_modelled` both +37 (dav1d 33 · vpx 4). `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, after D419's.
+
+## D421 — STATUS-paris row 106, part C: the NON-TEMPORAL STORES movntdq and movntps at legacy XMM, VEX.128 and VEX.256 (932 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Row 106's last part (movntdq 741 at xmm). Its siblings take the same store with another mnemonic and the
+same alignment rule: movntps 99 at xmm, vmovntdq 74 (ymm 66 · VEX.128 8) and vmovntps 18 (ymm 14 · VEX.128 4). Together
+that is 932. movntpd has no demand. The AVX-512 forms (vmovntdq zmm 84) stay in the residue.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Six forms, every one a STORE (ModRM.mod ≠ 11; a register form is #UD):**
+  - `movntdq m128, xmm` (66 0F E7 /r) and `movntps m128, xmm` (NP 0F 2B /r);
+  - `vmovntdq` and `vmovntps` at VEX.128 (m128) and VEX.256 (m256) (VEX.66.0F E7, VEX.0F 2B).
+- **The rule (SDM Vol. 2B MOVNTDQ, MOVNTPS):** the 16 (32) bytes of SRC are written at the address. The non-temporal hint
+  and its weak ordering have no architectural effect in this model's single-threaded state (`movnti`'s and `movntq`'s
+  reading). The address must be aligned to 16 (32) bytes, else #GP(0) (exception type 1). Nothing else changes.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** (`inst-listing.lisp` at the pin): MOVNTDQ (66 0F E7), MOVNTPS (NP 0F 2B) and MOVNTPD (66 0F 2B)
+  read `'NIL`; VMOVNTDQ and VMOVNTPS read `NIL` at VEX.128 and VEX.256. The control is MOVNTI, recorded `refuses` by
+  execution in `oracle_availability`, with a plain `mov` store at the same address executing. Step (i) asks all six by
+  execution.
+- **Silicon:** a store probe with an EXPECTED BUFFER: D371's `vexsilf_probe.c`, the path D376's `movntdqa` and D415's
+  stores used. A new set (S), each row derived twice. The rows store at aligned offsets only (an unaligned row would fault
+  the probe), and the alignment fault is the model's existing `aligned` rule.
+
+### 3. THE FORK: a store-only `VMovKind`, or a constructor of its own
+- **(A) Two `VMovKind`s, `ntdq` and `ntps`, aligned, STORE-ONLY.** The legacy and VEX forms ride `vstore`, `vexstore` and
+  `vexstore256`, which exist. A gate refuses the kinds wherever an encoding has no such form (`vmov`, `vload`, `vexmov`,
+  `vexload`, `vexload256`), as `xmmTaken` refuses a kind at %xmm. That adds no `Op` or `VexOp` constructor, and two
+  constructors to an enum that `VMovKind.all` and its partition theorems already range over.
+- **(B) Constructors of their own**, D376's `vloadnt` precedent ("a kind would make those spellable"): `Op.vstorent` and
+  `VexOp.vexstorent`/`…256`. That is three constructors in the two types whose constructors are X86.Syntax's expensive
+  dimension (row 79).
+- **REC and DEFAULT: (A).** The spellability (B) avoids is answered by a refusing gate, the shape D409 already uses for
+  kinds. A partition theorem over `VMovKind.all` must then say which kinds are store-only: the claim is made about the
+  type, as batch 35 requires. Reversible: drop the two kinds.
+
+### 4. PREDICTIONS
+1. **Execution:** the six forms REFUSE on ACL2 x86isa at the pin under both CR4 arms. Controls: `movl %ecx, (%rbx)` and
+   `movdqa %xmm0, (%rbx)` execute (the latter under CR4_ON); `vmovdqa %ymm0, (%rbx)` executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row: the buffer, all four registers'
+   256 bits, and the flags. The VEX.128 store writes 16 bytes and the VEX.256 store 32, and nothing else in the buffer
+   moves.
+3. **Arms, each must disagree on at least one row (`--reach`):** (a) VEX.256 storing 16 bytes; (b) the store's bytes
+   reversed; (c) the destination register's (or source's) upper half written to memory at VEX.128; (d) one byte past the
+   operand written (an off-by-one length). The rows' buffers are random outside the operand, so (c) and (d) are read.
+4. **Census:** silicon **+932** exactly, covered +0, total +0.
+   - By column: vlc-video_chroma 690 · glibc 164 · x264 78. By mnemonic: movntdq 741 · movntps 99 · vmovntdq 74 ·
+     vmovntps 18.
+   - `silicon_mem` and `silicon_mem_modelled` both rise by 932, since every member is a memory form and set S runs each.
+   - Kernel column +0.
+5. **Kernel cost:** two `VMovKind` constructors (X86.Syntax and every `decide` over `VMovKind.all`), and no `Op`/`VexOp`
+   constructor. X86.Syntax within its allowance, A′ CLEAN elsewhere, the new anchor unit refused at K1 by design.
+   `step`'s body moves only if the gate is placed in it. The gate is placed in `illegalOperands` (outside `step`), so
+   O88's records are not re-read. If it cannot be placed there, the PR re-reads them, and this line says which happened.
+
+### 5. PRICE
+- Step (i): 30 min.
+- Set S with its arms: about 2 h, one hwprobe run.
+- The model (two kinds, the gate, four `siliconTable` rows, the partition theorem): about 2 h. The anchor unit and
+  census: about 1.5 h.
+- One K1 on katmai after D420's. The model step waits on the helm's disk brake. The branch stacks on D420's tip.
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~14:4xZ)
+- **6 of 6 REFUSE under both CR4 arms:** `movntdq` `660fe703`, `movntps` `0f2b03`, `vmovntdq` `c5f9e703`/`c5fde703`,
+  `vmovntps` `c5f82b03`/`c5fc2b03` (each `%xmm0`/`%ymm0, (%rbx)`, RBX 0x2000, 32-aligned).
+- Controls in the same run: `movl %ecx, (%rbx)` executes under both arms. `movdqa %xmm0, (%rbx)` and
+  `vmovdqa %ymm0, (%rbx)` refuse under CR4_OFF and **execute under CR4_ON**, so the legacy and VEX.256 store paths are
+  live and the six refusals are the opcodes'. The oracle that refuses MOVNTI refuses these too.
+
+### 7. STEP (c), SET S (before the model)
+- `mk_vexsils_rows.py` (D376's `mk_vexsili_rows.py` shape, an expected buffer; D371's `vexsilf_probe.c`) and
+  `vexsils_ops.S` (generated by `--asm`; the selftest refuses a committed copy that differs).
+  - The six forms store SRC = XMM1/YMM1 (ModRM 0B). All six byte strings equal clang's.
+  - 80 rows: 4 cases × offsets 0/16/32/48 (the 16-byte stores) or 0/32 (the 32-byte ones), aligned only.
+  - Every YMM1 has a non-zero upper half, so a 32-byte write by a 16-byte form is read.
+  - Each row is derived twice (a byte-list splice). Red first: a rule writing one byte too many is refused on
+    `movntdq_c0_o0`.
+- **Arms reach** (of 80 rows): (a) a VEX.256 store of 16 bytes 16 · (b) bytes reversed 80 · (c) a 16-byte store writing
+  32 bytes 48 · (d) one byte past the operand 56.
+- Wired into hwprobe with three plants (one bit inside a VEX.256 row's 32 stored bytes; a wrong declared byte; one bit
+  just past a movntdq row's 16 bytes) and a verdict whose row count is read from the header. Registered in
+  `primitive_census.py`. **Owed:** hwprobe's verdict, then the model, the anchor unit, the census and the K1. The model
+  step waits on the helm's disk brake.
+- **Set S agrees with two vendors** (hwprobe run 46662858533 on `2805662`): `rows 80 disagreements 0` on an AMD EPYC 9V74
+  and the i7-8700B. The verdict line read `80 · operations 6 · lines 86`. The three plants read as designed: one DIFF at
+  `vmovntdq256_c0_o32`, one at `movntdq_c0_o16`, `REFUSED x_movntdq`. The SDM rule matches two processors before any
+  model work.
+
+### 8. RESULT, STEP (b): THE MODEL, and §4.5's PLACE FOR THE GATE DOES NOT EXIST (built on the second build host)
+- **Fork (A), as sealed:** `VMovKind.ntdq` (`movntdq`) and `.ntps` (`movntps`), both `aligned`. The stores ride `vstore`,
+  `vexstore` and `vexstore256` unchanged, so the alignment fault is the existing rule at the access's width.
+- **The gate, `VMovKind.storeOnly`** (exhaustive): `step`'s `vmov` and `vload` arms and `stepVex`'s `vexmov`, `vexmov256`,
+  `vexload` and `vexload256` arms halt (`illegalOperands`, "has no register form" / "has no load form") on a store-only
+  kind, as `xmmTaken` refuses a kind at `%xmm`.
+- ⛔ **§4.5 placed the gate "in `illegalOperands` (outside `step`)". There is no such place:** `illegalOperands` is a halt
+  REASON (`X86/State.lean`), not a function, and the legacy register and load arms live in `step`. So `step`'s body MOVES
+  at two arms, and O88's step-keyed records ARE re-read at K1, as §4.5's own fallback sentence provided. The VEX arms are
+  in `stepVex`.
+- **What the gate cost the theorems** (each a hypothesis `k.storeOnly = false` where a form needs a register or load
+  meaning): `step_vmov`, `step_vmov_flags`, `step_vload_aligned`, `step_vexmov`, `vexmov_zeroes_upper`,
+  `vmov_preserves_upper`, `vexload_aligned16_runs`, and `vmov_kind_irrelevant` (no longer `rfl`: it ranges over the six
+  kinds that have a register form). The fault theorems need no hypothesis: a store-only kind is aligned and halts one test
+  earlier, so `vload_unaligned_faults` and the VEX twins hold of it too (proved by cases). `step_vmov_store_only` states the
+  gate. `vmov_store_only_is_by_kind` is the partition over `VMovKind.all` (exactly ntdq and ntps; every store-only kind
+  aligned), and `vmov_alignment_is_by_kind` now reads 5 aligned of 8.
+- `kind_mnemonics_are_named_or_declared` read `rosterP0` (the differential roster) only, so a silicon-refereed kind
+  mnemonic was neither named nor declared. It now also accepts a `siliconTable` row, which is where a processor-refereed
+  form is claimed.
+- `siliconTable` +4 rows. NEW unit `Tests.AnchorsVexSilS` (6 theorems, 80 rows, the new `mk_vexsils_anchors.py`, D376's
+  machinery). Each pin reads the buffer from one qword BEFORE the stored bytes to one AFTER them, so §4.3's arms (c) and
+  (d) are read in the kernel as well as on silicon.
+- **The build:** the second build host, `../saltbuild.sh x86lean-diff` at `ef1f86a`: `saltbuild EXIT=0`, 42 jobs, 0 tagged errors in both orders. The unit and every theorem the gate touched elaborate in the full build at the D422 tip (`13cc476`, the same Lean as this branch's successors): `saltbuild EXIT=0`, 103 jobs, 0 tagged errors; `Tests.AnchorsVexSilS` 5.9 s, `Tests.CoverageVexMov` 7.1 s, `Tests.Coverage` 42 s on the second build host (unmetered); the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +4 rows; `Tests/VectorRuns.lean` unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
+- **Prediction 4:** **HELD exactly, by column.** silicon **+932**: vlc-video_chroma 690 · glibc 164 · x264 78; by mnemonic movntdq 741 · movntps 99 · vmovntdq 74 · vmovntps 18. The pooled assembly-class line moves +768, because glibc is outside that pool (690 + 78). `silicon_mem` and `silicon_mem_modelled` both +932: every member is a memory form, as sealed. vmovntdq's 84 zmm forms (glibc 60 · x264 24) are now filed `vmovntdq (vector operand)`, the out-of-scope key, because the mnemonic is the model's: §1's 84 exactly, never credited. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, with O88's step-keyed records re-read.
+
+## D422 — STATUS-paris row 108: the VEX twins of D419's five (vpaddsb vpaddusb vpaddusw vpsubsb vpacksswb, 575 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are the next set after D419, priced at the D417 tip. D419 gives the five kinds a legacy-XMM meaning, and
+their VEX.128 and VEX.256 twins are the same 128-bit function under the VEX wrapping that `vexbin`/`vexbin256` and their
+memory twins already carry. They need no new semantics: names in two gates, rows and a probe set.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **Twenty forms:** five kinds × {VEX.128, VEX.256} × {register SRC2, memory SRC2}, VEX.66.0F EC/DC/DD/E8/63 with
+  VEX.vvvv = SRC1.
+- **The rule:** the legacy rule (D419 §1) per 128-bit lane, with SRC1 in the destination's place. VEX.128 zeroes
+  DEST[255:128]. At VEX.256 VPACKSSWB packs EACH LANE's two sources into that lane (the SDM's VEX.256 pseudo-code), as
+  VPACKUSWB and VPACKSSDW already do here. A VEX memory operand needs no alignment.
+
+### 2. THE REFEREE
+- **x86isa:** P2_FORMS records "x86isa has no saturating packed arithmetic at all" at xmm, and D419 (i) measured the m128
+  forms. The VEX rows are read BY OPCODE at step (i) and asked by execution: the ten register forms, and one memory form
+  per kind at VEX.256.
+- **Silicon:** set T, a copy of D414's `mk_vexsiln_rows.py` with `mk_simda_rows`' set-E rules (the letter q is skipped
+  since D417). Register and memory rows, each derived twice, with an anchor unit.
+
+### 3. THE FORK: none
+The kinds exist and `vbinApply` computes them. The edit is five names in `VBinKind.vexSilTaken` and in `vexSilMemTaken`,
+plus ten `siliconTable` rows (five mnemonics; the VEX.128 and VEX.256 shapes share a row, as set n's do). `step`'s body does
+not move, so O88's records are not re-read.
+
+### 4. PREDICTIONS
+1. **Execution:** the ten VEX register forms and the five VEX.256 memory forms REFUSE on ACL2 x86isa at the pin under both
+   CR4 arms. Controls: mov executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpaddsw %ymm1, %ymm2, %ymm0` (a
+   silicon-modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):** set n's four ((a) VEX.128 keeps YMM3[255:128], (b) VEX.256
+   low lane only, (c) the operands swapped, (d) the memory operand read from the aligned address), and (e) VEX.256
+   VPACKSSWB packing across lanes (SRC1's sixteen words into the low lane).
+4. **Census:** silicon **+575** exactly, covered +0, total +0.
+   - By column: ffmpeg 219 · dav1d 197 · x264 125 · vpx 34.
+   - By extension: VEX.128 363 · ymm 212.
+   - By mnemonic: vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52.
+   - The 208 AVX-512 forms stay in the residue. Kernel column +0. `silicon_mem` and `silicon_mem_modelled` move by the
+     memory instances, measured.
+5. **Kernel cost:** no constructor. X86.Syntax gains ten names across two `match` lists, and X86.Coverage five rows. The
+   new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 30 min. Set T: about 1 h (a copy with its tables changed), one hwprobe run.
+- The model and the anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake with D419-D421, after D419's model step (the kinds' XMM meaning comes first in the record).
+  The branch stacks on D421's tip (`2ebab62`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~15:0xZ)
+- **15 of 15 REFUSE under both CR4 arms:** the ten VEX register forms (each kind at VEX.128 and VEX.256) and the five
+  VEX.256 memory forms (`(%rbx), %ymm1, %ymm0`).
+- Controls in the same run: `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON, so the VEX.256 path is live. `vpaddsw %ymm1, %ymm2, %ymm0` (a modelled sibling)
+  refuses under both.
+
+### 7. STEP (c), SET T (before the model)
+- `mk_vexsilt_rows.py`: D420's `mk_vexsilr_rows.py` with its kinds, clang table (all twenty byte strings equal clang's),
+  seeds, plants and set-specific arm changed. F is set E's rule, whose own textbook is `textbook_e` in `mk_simda_rows.py`.
+  This file's textbook re-derives the VEX wrapping, and a plant in the wrapping is refused (`vpaddsb256_r_p0`). A plant
+  inside F is NOT refused here, because both derivations share F; that check is set E's, by design (set n's too).
+- 255 rows. Arms reach: (a) 150 · (b) 105 · (c) 91 · (d) 60 · (e) VEX.256 VPACKSSWB packed across lanes 21.
+- `vexsilt_ops.S` is generated by `--asm` (20 functions, assembled and counted). Wired into hwprobe (three plants, the
+  row count from the header) and `primitive_census.py`. **Owed:** hwprobe's verdict, then the model with D419's (the
+  disk brake).
+- **Set T agrees with two vendors** (hwprobe run 46663899848 on `a27c1f3`): `rows 255 disagreements 0` on an AMD EPYC 9V74
+  and the i7-8700B. The verdict line read `255 · operations 20 · lines 275`, and the three plants read as designed
+  (`vpaddsb256_r_p0`, `REFUSED x_vpaddsb128_r`, `vpaddsb128_r_edge0`).
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **As sealed, no fork:** the five names in `vexSilTaken` and `vexSilMemTaken`. `vexbin`/`vexbin256` and their memory twins
+  carry the VEX wrapping; VPACKSSWB at VEX.256 packs each lane's two sources into that lane, which is `vexbin256`'s
+  per-lane rule.
+- `siliconTable` +5 rows (one per mnemonic, VEX.128 and VEX.256 sharing it, as set n's do). NEW unit `Tests.AnchorsVexSilT`
+  (20 theorems, 255 rows, the new `mk_vexsilt_anchors.py`: set R's machinery with set E's kinds), gated byte for byte, its
+  selftest red on a plant.
+- `step`'s body does not move, as §3 said.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `13cc476`, the same Lean as this commit: `saltbuild EXIT=0`, 103 jobs, 0 tagged errors in both orders; `Tests.AnchorsVexSilT` 8.2 s on the second build host (unmetered); the 126 warnings are D419's, file for file. `x86lean-diff coverage`: +5 rows; `Tests/VectorRuns.lean` unchanged. The README's runnable block, checked on the second build host at that tip (`check_readme_lean.py`): CLEAN.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
+- **Prediction 4:** **HELD exactly.** silicon **+575** (ffmpeg 219 · dav1d 197 · x264 125 · vpx 34); by mnemonic vpaddsb 161 · vpaddusb 159 · vpacksswb 145 · vpsubsb 58 · vpaddusw 52. The 208 AVX-512 forms stay in the residue, now keyed `<m> (vector operand)` (dav1d 204 · x264 4), the seal's 208 exactly. `silicon_mem` and `silicon_mem_modelled` both +90. Covered +0, total +0, the kernel column +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai, after D421's.
+
+## D423 — STATUS-paris row 109: the AVX2 shuffles, RE-RANKED and PRICED; part A (vpshufb at VEX.256, vpshufd/vpshuflw/vpshufhw at VEX.128 and VEX.256, 3,259 instructions) SEALED, refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at the D422 tip `113cc61`, userland columns only)
+- **The rule:** per column, `miss_all − silicon_all − vex_all`, summed over the nine userland columns. The representable
+  part is that residue less its AVX-512 and x87 buckets (`miss_by_ext`). Those buckets are never credited, because the
+  state has no `%zmm`, `%k` or `%st`. So the subtraction is exact. An out-of-scope row is keyed `<m> (vector operand)` in
+  `miss_all` and `<m>` in `miss_by_ext`, and the join reads both keys.
+- **Residue 90,554 = representable 27,462 + AVX-512/x87 63,092.** Control: the same rule at D417's base `a71e8a3` reads
+  93,272. The difference, 2,718, is exactly D417 (b)'s silicon credit.
+- ⛔ **D417 §"Why this batch" pooled the kernel.** Its 98,915 is userland 93,272 plus vmlinux-kernel's 5,643, which this
+  document's census forbids. Its `int3` 1,427 is vmlinux's alone; userland `miss_all` has no `int3`. Row 109's
+  `vpshufd` 944 is userland 938 plus vmlinux's 6 VEX.128 forms. None of this changes D417's batch, which stands on its
+  own demand.
+- **The representable ranks at `113cc61`:**
+
+  | rank | mnemonic | representable | buckets |
+  |---|---|---|---|
+  | 1 | vpshufb | 1,733 | ymm 1,733 (VEX.128 560 is already silicon) |
+  | 2 | vpermq | 975 | ymm 975 |
+  | 3 | vpshufd | 938 | VEX.128 461 · ymm 477 |
+  | 4 | vpblendd | 868 | VEX.128 89 · ymm 779 |
+  | 5 | vpbroadcastw | 784 | VEX.128 124 · ymm 660 |
+  | 6 | vpmovzxbw | 770 | VEX.128 108 · ymm 662 |
+  | 7 | movntdq | 741 | (D421's) |
+  | 8 | vperm2f128 · vbroadcasti128 | 680 each | ymm |
+
+  `vpshufb` at VEX.256 heads the list, and a rank keyed by the bare name misses it. Its residue is filed under
+  `vpshufb (vector operand)` because the mnemonic is in the model at VEX.128. Row 109 named the next three.
+- **Shapes, re-derived from the disassembly** (objdump over the same ELF set as the census; every bucket equals the
+  census's to the instruction):
+
+  | form | register | memory |
+  |---|---|---|
+  | vpshufb ymm | 1,460 | 273 |
+  | vpshufd xmm · ymm | 456 · 470 | 5 · 7 |
+  | vpshuflw xmm · ymm | 446 · 51 | 1 · 0 |
+  | vpshufhw xmm · ymm | 55 · 35 | 0 · 0 |
+  | vpermq ymm | 846 | 129 |
+  | vpblendd xmm · ymm | 76 · 706 | 13 · 73 |
+  | vpblendw xmm · ymm | 81 · 333 | 16 · 4 |
+
+  My first tally dropped every instruction of ten bytes or more. objdump pads its byte column with spaces only up to that
+  length, so a rip-relative memory form went unread. It was found by checking each bucket against the census.
+
+### 1. THE SPLIT: two batches, by whether the semantics exist
+- **Part A, this note (3,259):** vpshufb at VEX.256 (1,733), and vpshufd 938 · vpshuflw 498 · vpshufhw 90 at VEX.128
+  and VEX.256. Each is an existing 128-bit function applied per lane: `vshufbApply` (D336, VEX.128 since D342) and
+  `vshufApply` (P2 batch 14, the legacy `0F 70` group, differential).
+- **Part B, priced in §6 and sealed as its own note (2,277):** vpermq 975, vpblendd 868 and vpblendw 434. Each needs NEW
+  semantics. vpermq crosses lanes. vpblendd's VEX.256 immediate selects eight dwords and is not repeated per lane.
+
+### 2. THE MEMBERS AND THEIR RULES (part A)
+- **vpshufb ymm** (VEX.256.66.0F38.WIG 00 /r): `DEST[127:0] := vshufbApply SRC1[127:0] SRC2[127:0]` and
+  `DEST[255:128] := vshufbApply SRC1[255:128] SRC2[255:128]`. Each control byte indexes only its OWN lane: bits 3:0,
+  bit 7 zeroes, bits 6:4 ignored (SDM Vol. 2B PSHUFB). SRC2 may be m256, with no alignment.
+- **vpshufd / vpshuflw / vpshufhw** (VEX.{128,256}.{66,F2,F3}.0F.WIG 70 /r ib, VEX.vvvv = 1111b):
+  - VEX.128: `DEST[127:0] := vshufApply k SRC[127:0] imm8`, with DEST[255:128] zeroed.
+  - VEX.256: the same function on each lane with the SAME imm8. vpshuflw and vpshufhw permute the low (high) four words
+    of EACH lane and copy the other quadword of that lane.
+- **Not in this batch:** the 13 memory forms of vpshufd and vpshuflw (§3 fork 2). They stay in `silicon_mem −
+  silicon_mem_modelled`, as D417's imm8-from-memory shifts do.
+
+### 3. THE REFEREE, AND THE TWO FORKS
+- **x86isa, read BY OPCODE** in `inst-listing.lisp`. VPSHUFB is at 0F38 00 (VEX :128 and :256). VPSHUFD, VPSHUFHW and
+  VPSHUFLW are at 0F 70 (VEX :128 and :256). **Each VEX entry's semantic-function field is NIL.** The legacy PSHUFD,
+  PSHUFHW and PSHUFLW name `X86-PSHUFD`, `X86-PSHUFHW` and `X86-PSHUFLW`. Step (i) asks by execution.
+- **Silicon:** set U (the letter after D422's t; q stays skipped). It has two generators in D414's shape, register and
+  memory rows, each derived twice, with an anchor unit per generator.
+- **FORK 1, vpshufb at VEX.256:**
+  - (A) A `VBinKind` `.shufb`, with `vbinApply .shufb a b = vshufbApply a b`. It is named in `vexSilTaken` and
+    `vexSilMemTaken`, and NOT in `xmmTaken` or `mmxTaken`: legacy pshufb is `Op.vshufb`, and MMX pshufb has its own 3-bit
+    definition (D412), so `mmxApply`'s default rule would be wrong. The VEX.256 forms then ride `vexbin256` and
+    `vexbinm256`. VEX.128 gains a second spelling (`vexbin .shufb` beside `vexshufb`), and a theorem proves the two
+    spellings equal under `step`, register and memory. **No `Op` or `VexOp` constructor.**
+  - (B) `VexOp.vexshufb256` and `vexshufbm256`: two constructors on row 79's expensive dimension.
+  - (C) Retire `vexshufb`/`vexshufbm` into the kind. That is two constructors fewer, but it moves `step`'s body and
+    re-keys D342's and D361's anchor units.
+  - **REC and DEFAULT: (A).** It is D414's and D420's kind precedent. The duplicate spelling is a proved identity rather
+    than a hazard, and the choice is reversible (drop the kind).
+- **FORK 2, the `0F 70` group at VEX:**
+  - (A) `VexOp.vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)` and `vexshuf256`, register forms only. This
+    is `vexshufps`/`vexshufps256`'s precedent: separate VEX.128 and VEX.256 constructors.
+  - (B) As (A), plus the two memory twins: four constructors, for 13 more instances.
+  - (C) One constructor with a length field. There is no precedent; every VEX family here splits 128 from 256.
+  - **REC and DEFAULT: (A).** Two constructors buy 1,513 instances. Two more would buy 13.
+
+### 4. PREDICTIONS (part A)
+1. **Execution:** every VEX form of the batch REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpshufb ymm
+   (register, m256), and vpshufd, vpshuflw and vpshufhw at VEX.128 and VEX.256 (register), plus vpshufd's VEX.256 m256
+   form. Part B's forms are asked in the same run: vpermq ymm (register, m256) and vpblendd/vpblendw at both lengths
+   (register), plus vpblendd's VEX.256 m256 form.
+   - Controls: `movl %ecx, (%rbx)` executes. `pshufd $0x1b, %xmm1, %xmm0` executes, which is the same opcode's legacy
+     path through `X86-PSHUFD`. `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON. `vpshufb %xmm1, %xmm2, %xmm0` (the
+     silicon-modelled VEX.128 sibling) refuses.
+   - A member that executes leaves for a differential batch.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set U. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpshufb at VEX.256 indexing ACROSS lanes (control bits 4:0 into 32 bytes);
+   - (d) vpshufb's data and control swapped;
+   - (e) the `0F 70` group's high lane taking the low lane's result;
+   - (f) vpshuflw/vpshufhw at VEX.256 permuting the low lane only;
+   - (g) the memory operand read from the aligned address.
+   Set U's control bytes are drawn with bit 4 both set and clear, or (c) cannot be reached.
+4. **Census:** silicon **+3,265 exactly** (userland +3,259, kernel +6), covered +0, total +0.
+   - By column: dav1d 1,743 · ffmpeg 864 · x264 350 · vpx 277 · coreutils 15 · glibc 10 · vmlinux-kernel 6 (vpshufd
+     VEX.128).
+   - By extension: ymm 2,296 · VEX.128 963 (userland).
+   - By mnemonic: vpshufb 1,733 · vpshufd 938 + 6 · vpshuflw 498 · vpshufhw 90.
+   - The AVX-512 forms stay in the residue: vpshufb 737 · vpshufd 100 · vpshuflw 7 · vpshufhw 1.
+   - `silicon_mem` +286 (vpshufb 273 · vpshufd 12 · vpshuflw 1). `silicon_mem_modelled` +273: vpshufb's only, once its
+     m256 form is where `model_forms` reads it.
+   - The prediction is a delta against the census at the commit before part A's model step. D419-D422's credits are on
+     other mnemonics, so the order does not change the delta.
+5. **Kernel cost:** one `VBinKind` constructor (D414's and D420's precedent) and two `VexOp` constructors on row 79's
+   dimension. P2 batch 39's ~370 ku per constructor on X86.Syntax (DECISIONS.md:18541) is a projection, not a reading;
+   the module has grown about 3× since. K1 reads the cost, and a breach of a registered ceiling is a stop, posted.
+   - `step`'s body MOVES (two new arms), so O88's step-keyed records are re-read at K1.
+   - The equivalence theorem's cost is read at K1 too. The new anchor units are refused at K1 by design.
+
+### 5. PRICE (part A)
+- Step (i): 30 min. One ACL2 run on yukon covers both parts. The disk brake does not cover ACL2.
+- Set U: about 2 h, for two generators (a copy of set T's for vpshufb ymm, and an imm8 generator for the `0F 70` group in
+  `vexshufps`' shape), plus one hwprobe run.
+- The model: about 2 h (the kind, two constructors, the equivalence theorem, the gates, four `siliconTable` rows: vpshufb
+  gains VEX.256 in its note, and three are new). The anchor units: about 1 h. The census: about 30 min.
+- The model step rides the disk brake after D419-D422's. The branch stacks on D422's tip (`113cc61`).
+
+### 6. PART B, PRICED (to be sealed as its own note after part A's step (c))
+- **vpermq** (VEX.256.66.0F3A.W1 00 /r ib, 975: register 846, memory 129):
+  `DEST.q[i] := SRC.q[imm8[2i+1:2i]]` for i = 0..3, across both lanes.
+  - New: `vpermqApply`. Constructors `VexOp.vexpermq` and `vexpermqm`, both VEX.256 only.
+  - vpermpd (0F3A 01, 54) is the same bit function. Taking it as a `Bool` costs one field.
+- **vpblendd** (VEX.{128,256}.66.0F3A.W0 02 /r ib, 868) and **vpblendw** (0F3A 0E, 434):
+  - vpblendd: `DEST.d[i] := imm8[i] ? SRC2.d[i] : SRC1.d[i]`, i = 0..3 at VEX.128 and 0..7 at VEX.256. One immediate
+    covers both lanes, so it is not `vexbin256`'s per-lane rule.
+  - vpblendw: imm8[i mod 8] per word, the immediate REPEATED per lane.
+  - New: a `VBlendKind` (.d .w), and `VexOp.vexblend`/`vexblend256`. Registers: 1,196 instances. Memory twins
+    (`vexblendm`/`vexblendm256`): 106 more.
+- **Part B's price:** four constructors for 2,042 register instances (vpermq 846 · vpblendd 782 · vpblendw 414), and up
+  to two more for memory. vpermpd's 54 are not tallied by shape. x86isa's listing has a NIL semantic field for the VEX
+  entries of vpermq, vpblendd and vpblendw, so the referee is silicon, set V. About 1.5 days with K1.
+- **After B, by the same rank:** vperm2f128/vperm2i128 (1,157; a lane select, two sources), the broadcasts (vpbroadcastw
+  784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235) and vpmovzxbw 770.
+
+### 7. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~15:1xZ)
+- **16 of 16 REFUSE under both CR4 arms.**
+  - Part A, nine forms: vpshufb ymm (register `c4e26d00c1`, m256 `c4e26d0003`); vpshufd at VEX.128, VEX.256 and VEX.256
+    m256; vpshuflw and vpshufhw at VEX.128 and VEX.256 (`c5f970` … `c5fe70`, ModRM `c1`, imm8 `1b`).
+  - Part B, seven forms: vpermq register and m256 (`c4e3fd00`); vpblendd at VEX.128, VEX.256 and VEX.256 m256 (`c4e3..02`);
+    vpblendw at VEX.128 and VEX.256 (`c4e3..0e`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `pshufd $0x1b, %xmm1, %xmm0` executes under CR4_ON (the same `0F 70` opcode's legacy path, `X86-PSHUFD`) and refuses
+    under CR4_OFF.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpshufb %xmm1, %xmm2, %xmm0` (the silicon-modelled VEX.128 sibling) refuses under both.
+- Every byte string came from clang through `encode_forms`, and `measure_cr4` read each form by its own label. The driver
+  is a scratch script over `oracle_availability.measure_cr4`, the path D419-D422 used.
+- Part B's step (i) is therefore discharged here too. D424 cites this section and does not re-ask.
+
+### 8. STEP (c), SET U (before the model)
+- **`mk_vexsilu_rows.py`** is D422's `mk_vexsilt_rows.py` with two families in place of its kinds. Its frame, its probe
+  (`vexsile_probe.c`), its row struct and its plants are unchanged.
+  - **vpshufb at VEX.256**, register and m256: 18 + 12 rows. Its 128-bit function is `mk_aes_rows.pshufb`, the rule
+    V4's VEX.128 rows hold, with V4's eight controls. VEX.128 is not re-probed (sets aes and e referee it), and
+    `x_vpshufb128_m` is set e's name.
+  - **The `0F 70` group** (vpshufd, vpshufhw, vpshuflw) at VEX.128 and VEX.256, register: one function per imm8, ten
+    imm8 values that put every value 0-3 in every 2-bit field, two rows each, 120 rows. The rule is stated here from the
+    SDM. No hwprobe rule existed: the legacy forms are x86isa's, so differential.
+  - The second derivation re-reads every row from byte lists and calls no rule. Three mutants of the rule are each
+    refused by it (vpshuflw zeroing its high quadword; vpshufb ignoring bit 7; vpshufhw's fields reversed).
+  - The bytes are derived from the SDM's VEX rule and equal clang's for all eight (form, length) pairs. The `0F 70`
+    group's VEX.vvvv is 1111b.
+- **150 rows, 62 functions.** The arms reach (a) 60 · (b) 86 · (c) 22 · (d) 30 · (e) 60 · (f) 36 · (g) 6.
+- `vexsilu_ops.S` is generated by `--asm`. Set U is wired into hwprobe (three plants, and the row count read from the
+  header) and into `primitive_census.py`'s `SILICON_PATHS`.
+  - `silicon_forms` now lists both vpshufb ymm forms (`x_vpshufb256_r`, `x_vpshufb256_m`).
+  - The `0F 70` group joins that list when its `siliconTable` rows land, at the model step; the reader filters by
+    `siliconTable` mnemonic.
+- **Set U agrees with two vendors** (hwprobe run 46672976944 on `0f63f65`): `rows 150 disagreements 0` on an AMD EPYC 9V74
+  and on the i7-8700B. The header read `rows 150 · operations 62 · lines 212`, and the three plants read as designed
+  (`DIFF vpshufb256_r_p0`, `REFUSED x_vpshufb256_r`, `DIFF vpshufd128_i1b_s0`, rc 1 / 2 / 1).
+- **Owed:** the model, after the disk brake lifts and after D419-D422's model steps. The anchor units are generated from
+  these rows.
+
+### 9. RESULT, STEP (b): THE MODEL, part A (built on the second build host)
+- **Fork 1, (A) as sealed:** `VBinKind.shufb`, `vbinApply .shufb = vshufbApply`, named in `vexSilTaken` and
+  `vexSilMemTaken`, so VPSHUFB ymm (register and m256) rides `vexbin256`/`vexbinm256`. NOT in `mmxTaken` (wildcard), and
+  NOT in `xmmTaken`, which D419 made exhaustive: so `| .shufb => false` is written there, and the XMM gate has a member
+  again, by a line its author had to write. The second VEX.128 spelling is an identity the kernel checks: `vexbin_shufb_is_vexshufb`
+  (register) and `vexbinm_shufb_is_vexshufbm` (memory, an unlocked operand) equate the two under `step` on a live state.
+- **Fork 2, (A) as sealed:** `VexOp.vexshuf (k : VShufKind) dst src sel` and `vexshuf256`, the legacy `0F 70` function on
+  `src`; VEX.128 writes through `setXmmVex128`, VEX.256 applies the same imm8 to each lane through `setYmm`. Register forms
+  only: the 13 memory forms stay in `silicon_mem − silicon_mem_modelled`, as §2 says. `stepVex` gains the two arms (not
+  `step`, whose VEX arm delegates to it: §4.5's "`step`'s body MOVES" is true of `stepVex` only, and the K1 re-read of
+  O88's step-keyed records stands, conservatively); the constructor tables (`eas`, `anyLocked`, the printer, the memory-write list in
+  `Tests.Coverage`) each gain one line.
+- `siliconTable` +3 rows (vpshufd, vpshuflw, vpshufhw, each naming VEX.256, which is what the census credits `%ymm` from),
+  and vpshufb's row now names VEX.256 and its m128/m256 control. NEW unit `Tests.AnchorsVexSilU` (62 theorems, 150 rows,
+  the new `mk_vexsilu_anchors.py`, D414's machinery with set U's row layout), gated byte for byte, its selftest red on a
+  plant.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `7a4162c`: `saltbuild EXIT=0`, 104 jobs, 0 tagged errors in both orders, in about 2 min. (A first build at `e6244b0` read the same; that commit carried two docstring sentences with the claim word "proved" and no non-author read, which the prose-lean gate reds, so the commit was rewritten with the sentences naming the theorems instead and built again; COVERAGE.md and VectorRuns.lean regenerated byte-identical.) `Tests.AnchorsVexSilU` 2.7 s, `X86.Theorems` (the two equivalence theorems) 3.7 s on the second build host (unmetered). Its 126 warnings are D422's set exactly. `x86lean-diff coverage`: +3 rows and vpshufb's note; `Tests/VectorRuns.lean` unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§8).
+- **Prediction 4:** **HELD exactly, on every axis.** silicon **+3,265** = userland 3,259 + vmlinux-kernel 6: dav1d 1,743 · ffmpeg 864 · x264 350 · vpx 277 · coreutils 15 · glibc 10 · vmlinux-kernel 6. By mnemonic vpshufb 1,733 · vpshufd 938 + 6 · vpshuflw 498 · vpshufhw 90. `silicon_mem` **+286** and `silicon_mem_modelled` **+273** (vpshufb's m256 forms only; the 13 `0F 70` memory forms stay unmodelled, as §2 declined them). The AVX-512 forms stay in the residue under the `(vector operand)` key: vpshufb 737 · vpshufd 100 · vpshuflw 7 · vpshufhw 1, the seal's four counts. The pooled assembly-class line moves +3,234 (coreutils, glibc and the kernel are outside it). Covered +0, total +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors and one `VBinKind` on row 79's dimension).
+
+## D424 — STATUS-paris row 111: D423's part B (vpermq, vpblendd, vpblendw; 2,277 instructions), NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** D423 §0 ranks these second, fourth and twentieth among the representable residue at `113cc61`. D423 §6
+priced them. Unlike part A, none has a 128-bit function in the model: vpermq moves quadwords ACROSS lanes, and vpblendd's
+VEX.256 immediate selects eight dwords with one byte. Step (i) is already discharged: D423 §7 asked all seven of their
+VEX forms by execution, and every one refused under both CR4 arms.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **vpermq** (VEX.256.66.0F3A.W1 00 /r ib, VEX.vvvv = 1111b): `DEST.q[i] := SRC.q[imm8[2i+1:2i]]`, i = 0..3. Each output
+  quadword may come from either lane. SRC is a ymm register or m256, with no alignment. There is no VEX.128 form (SDM
+  Vol. 2C VPERMQ).
+- **vpblendd** (VEX.{128,256}.66.0F3A.W0 02 /r ib): `DEST.d[i] := imm8[i] ? SRC2.d[i] : SRC1.d[i]`, i = 0..3 at VEX.128
+  (imm8[7:4] ignored, DEST[255:128] zeroed) and i = 0..7 at VEX.256. One immediate covers both lanes: the high lane reads
+  imm8[7:4].
+- **vpblendw** (VEX.{128,256}.66.0F3A.WIG 0E /r ib): `DEST.w[i] := imm8[i mod 8] ? SRC2.w[i] : SRC1.w[i]`. At VEX.256 the
+  immediate is REPEATED in each lane. At VEX.128, DEST[255:128] is zeroed.
+- **Not in this batch:** vpermpd (VEX.256.66.0F3A.W1 01, 54 in ffmpeg). It has the same bit function as vpermq, and it
+  waits for a row of its own.
+
+### 2. THE REFEREE
+- **x86isa:** D423 §7. The seven VEX forms (vpermq register and m256; vpblendd at VEX.128, VEX.256 and VEX.256 m256;
+  vpblendw at VEX.128 and VEX.256) REFUSE under both CR4 arms. Every listing entry's semantic field is NIL.
+- **Silicon:** set V, in D423's set-U frame. vpermq and the blends take an imm8, so there is one function per (form,
+  length, imm8), with register and memory rows. Each row is derived twice, and there is an anchor unit.
+
+### 3. THE FORKS
+- **FORK 1, vpermq:**
+  - (A) `VexOp.vexpermq (dst src : XmmReg) (sel : BitVec 8)` and `vexpermqm (dst : XmmReg) (ea : Ea) (sel : BitVec 8)`:
+    two constructors, 975 instances.
+  - (B) Register only: one constructor, 846 instances.
+  - **REC and DEFAULT: (A).** The memory twin buys 129 for one constructor.
+- **FORK 2, the blends:**
+  - (A) A `VBlendKind` (.d .w), with `VexOp.vexblend (k) (dst src1 src : XmmReg) (sel : BitVec 8)` and `vexblend256`,
+    register only. One 128-bit function, `vblendApply k a b sel`. The VEX.256 arm passes `sel` to the low lane, and to
+    the high lane `sel >>> 4` for .d or `sel` for .w. Two constructors, 1,196 instances.
+  - (B) As (A), plus the memory twins: four constructors, 106 more instances.
+  - **REC and DEFAULT: (A).** By D423 fork 2's measure, two more constructors for 106 instances are not paid now. They
+    are priced again when the residue's top is memory-only, and the 106 stay in `silicon_mem − silicon_mem_modelled`.
+- **The decision the kernel cost reads:** four `VexOp` constructors on row 79's dimension, and one two-valued enum.
+
+### 4. PREDICTIONS
+1. **Execution:** HELD in advance by D423 §7. No form of this batch executes on x86isa.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set V. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM3[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpblendd's high lane reading imm8[3:0] (vpblendw's repeat);
+   - (d) vpblendw's high lane reading imm8 >> 4 (vpblendd's rule);
+   - (e) vpermq selecting within each lane (`SRC.q[2·lane + imm8 bit]`);
+   - (f) vpermq's 2-bit fields read in reverse order;
+   - (g) the blend's select inverted (imm8 bit 1 takes SRC1);
+   - (h) the memory operand read from the aligned address.
+   Set V's imm8 values must cover each case, or the arm cannot fire.
+4. **Census:** silicon **+2,277 exactly**, covered +0, total +0. Kernel column +0 (none of the three is in it).
+   - By column: dav1d 1,738 · ffmpeg 320 · x264 145 · vpx 74.
+   - By extension: ymm 2,091 · VEX.128 186.
+   - By mnemonic: vpermq 975 · vpblendd 868 · vpblendw 434.
+   - The AVX-512 forms stay in the residue (vpermq 354).
+   - `silicon_mem` +235 (vpermq 129 · vpblendd 86 · vpblendw 20). `silicon_mem_modelled` +129 (vpermq's only).
+   - A delta against the census at the commit before D424's model step.
+5. **Kernel cost:** four `VexOp` constructors and one enum. `step` gains four arms, so O88's step-keyed records are
+   re-read at K1. The new anchor units are refused at K1 by design.
+
+### 5. PRICE
+- Set V: about 2 h, one generator in set U's frame, plus one hwprobe run.
+- The model: about 3 h (two new functions and their lemmas, four constructors, the gates, three `siliconTable` rows).
+  The anchor units: about 1 h. The census: about 30 min.
+- It rides the disk brake after D423's model step. The branch stacks on D423's tip (`f6b8daa`).
+
+### 6. STEP (c), SET V (before the model)
+- **`mk_vexsilv_rows.py`** is D423's `mk_vexsilu_rows.py` with these three in place of its families. Its frame, probe
+  (`vexsile_probe.c`), row struct and plants are unchanged. There is one function per (form, length, imm8):
+  - vpermq register: ten imm8 values that put every value 0-3 in every 2-bit field.
+  - vpermq m256: three imm8 values, each at offset 0 twice and at offsets 3 and 13.
+  - vpblendd and vpblendw at VEX.128 and VEX.256, register: ten imm8 values, eight of them with nibbles that differ.
+- The rules are stated here from the SDM. The second derivation re-reads every row from byte lists, with the selectors
+  read out of the imm8 by division. Three mutants of the rule are each refused by it (vpermq selecting within lanes;
+  vpblendd repeating its imm8 per lane; vpblendw's select inverted).
+- The bytes are derived from the SDM's VEX rule and equal clang's for all six (form, length, shape) triples.
+- **112 rows, 53 functions.** The arms reach (a) 40 · (b) 72 · (c) 16 · (d) 18 · (e) 28 · (f) 24 · (g) 80 · (h) 6.
+- `vexsilv_ops.S` is generated by `--asm`. Set V is wired into hwprobe (three plants, and the row count read from the
+  header) and into `primitive_census.py`'s `SILICON_PATHS`.
+- **Set V agrees with two vendors** (hwprobe run 46677507802 on `7f5cd2e`): `rows 112 disagreements 0` on an AMD EPYC 9V74
+  and on the i7-8700B. The header read `rows 112 · operations 53 · lines 165`, and the three plants read as designed
+  (`DIFF vpermq256_i1b_s0`, `REFUSED x_vpermq256_i00`, `DIFF vpblendd128_i5a_s0`, rc 1 / 2 / 1).
+- **Owed:** the model, after D423's and after the disk brake lifts. The anchor units are generated from these rows.
+
+### 7. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **Fork 1, (A) as sealed:** `VexOp.vexpermq (dst src) (sel)` and `vexpermqm (dst) (ea) (sel)`. `vpermqApply lo hi sel`
+  folds `vpermqAux` over the whole 256-bit `hi ++ lo` and returns the two result lanes for `setYmm`. The memory form
+  reads the 32 bytes at `ea` as `vexbinm256` does (`readMem128` at `a` and `a + 16`), with no alignment check. This is
+  the model's first VEX.256 arm that is NOT a 128-bit function applied per lane.
+- **Fork 2, (A) as sealed:** `VBlendKind` (`.d` `.w`, its mnemonic the VEX spelling, since there is no legacy `pblendd`),
+  with `VexOp.vexblend k dst src1 src sel` and `vexblend256`, register only. One 128-bit function, `vblendApply`, folds
+  `vblendAux` over four dwords or eight words; a set bit takes `src`. VEX.128 writes through `setXmmVex128`. VEX.256's
+  high lane reads `VBlendKind.hiSel k sel`, which is `sel >>> 4` for `.d` and `sel` for `.w`. The 106 blend memory forms
+  stay in `silicon_mem − silicon_mem_modelled`, as fork 2 declined them.
+- `stepVex` gains the four arms (not `step`, whose VEX arm delegates to it, as D423 §9 found). `operands`,
+  `anyLocked`, the mnemonic printer and the memory-write list in `Tests.Coverage` each gain their lines.
+  `silicon_rows_name_ast_mnemonics` names the three new rows.
+- `siliconTable` +3 rows (vpermq, vpblendd, vpblendw). vpermq's note says "VEX.256 only" and the blends' notes name
+  VEX.256, so the census credits `%ymm` for all three. `X86.Theorems` section D424 has four theorems by `decide`. They
+  state the cross-lane read (imm8 0xaa fills the result's low lane from the source's high lane; 0x4e swaps the lanes),
+  `hiSel` by kind, and that a set imm8 bit takes SRC2.
+- NEW unit `Tests.AnchorsVexSilV`: 53 theorems over 112 rows, generated by the new `mk_vexsilv_anchors.py` (D423's
+  machinery with set V's `instr`). It is gated byte for byte, its selftest is red on a plant, and it is wired into CI and
+  preflight.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `e9cd678`: `saltbuild EXIT=0`, 105 jobs (104 + the
+  new unit), 0 tagged errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilV` took 1.7 s
+  and `X86.Theorems` 3.8 s. Its 126 warnings match D423's count, 23 of them the constructor-name linter's as before.
+  `x86lean-diff coverage`: +3 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§6).
+- **Prediction 4: HELD exactly, on every axis.** silicon **+2,277**: dav1d 1,738 · ffmpeg 320 · x264 145 · vpx 74. By
+  mnemonic vpermq 975 · vpblendd 868 · vpblendw 434. By extension ymm 2,091 · VEX.128 186 (read from `miss_by_ext` over
+  the userland columns). `silicon_mem` **+235** (dav1d 226 · vpx 9) and `silicon_mem_modelled` **+129** (vpermq's only).
+  The AVX-512 vpermq forms stay in the residue under the `(vector operand)` key: dav1d 340 + x264 14 = 354, the seal's
+  count. Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai (four `VexOp` constructors and one enum on row 79's dimension).
+
+## D425 — STATUS-paris row 112: the AVX2 BROADCASTS (vpbroadcastb vpbroadcastw vpbroadcastq at VEX.128 and VEX.256, vbroadcasti128 and vbroadcastf128 at VEX.256; 2,230 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are next by D423 §0's rank after parts A and B: vpbroadcastw 5th (784), vbroadcasti128 9th (680),
+vpbroadcastq 14th (510) and vpbroadcastb 37th (235). vbroadcastf128 (21) is vbroadcasti128's bit function. vperm2i128 and
+vperm2f128 (1,157) come next as their own note: they are two-source lane selects, new semantics.
+- **Re-derived at `113cc61`** from the census JSON (userland only, both keys) and from the disassembly. Every bucket
+  matches:
+
+  | form | VEX.128 | ymm | of which memory (VEX.128 / ymm) |
+  |---|---|---|---|
+  | vpbroadcastb | 63 | 172 | 42 / 94 |
+  | vpbroadcastw | 124 | 660 | 88 / 416 |
+  | vpbroadcastq | 30 | 480 | 30 / 449 |
+  | vbroadcasti128 | — | 680 | all |
+  | vbroadcastf128 | — | 21 | all |
+
+  The kernel column holds none of them. Memory carries 1,820 of the 2,230 (82 %), so D423's register-only rule does
+  not carry over.
+- **VPBROADCASTD is already modelled** (V8c D350: `vexbcastd`, `vexbcastd256`, `vexbcastdm`, `vexbcastdm256`), and its
+  representable residue is 0.
+
+### 1. THE MEMBERS AND THEIR RULES
+- **vpbroadcastb / w / q** (VEX.{128,256}.66.0F38.W0 78 / 79 / 59 /r, VEX.vvvv = 1111b): every element of DEST gets the
+  source's LOW element (8, 16 or 64 bits), from an xmm register or from the 1, 2 or 8 bytes at `ea`, with no alignment.
+  VEX.128 zeroes DEST[255:128]. This is VPBROADCASTD's rule at another element width (SDM Vol. 2C VPBROADCAST).
+- **vbroadcasti128 / vbroadcastf128** (VEX.256.66.0F38.W0 5A / 1A /r, memory only): both lanes of DEST get the 16 bytes
+  at `ea`, with no alignment. There is no register form, and VEX.L = 0 is #UD (SDM Vol. 2C VBROADCAST). The two have
+  the same bit function; the integer/FP split is a domain hint the model does not observe.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with a reader that has controls (`VPADDD` → `x86-vpaddb/vpaddw/vpaddd/vpaddq-vex`,
+  `VZEROUPPER` → `x86-vzeroupper`). VPBROADCASTB (0F38 78), VPBROADCASTW (79), VPBROADCASTQ (59), VBROADCASTI128 (5A)
+  and VBROADCASTF128 (1A) have a NIL semantic field at every VEX length. So does VPBROADCASTD (58), which D350 refereed by
+  silicon. Step (i) asks them by execution.
+- **Silicon:** set W, in D423's set-U frame. Register rows at both lengths, and memory rows at offset 0 and at odd
+  offsets. Each row is derived twice, and there is an anchor unit.
+
+### 3. THE FORKS
+- **FORK 1, vpbroadcastb/w/q:**
+  - (A) WIDEN `vexbcastd`'s four constructors by element width, which is D417's `VShiftOp` precedent. Rename them
+    `vexbcast (sz : Size)`, `vexbcast256`, `vexbcastm`, `vexbcastm256`. `bcast sz` replaces `bcast32x4`, and
+    `readMem sz` replaces `readMem .d`. `Size` already exists (b w d q). No new constructor.
+    - The cost: `step`'s four arms move, the mnemonic is chosen by `sz`, and AnchorsVexSilC's eight uses and
+      Tests/Coverage.lean's two are re-keyed to `.d`.
+  - (B) Twelve new constructors.
+  - **REC and DEFAULT: (A).** Zero constructors buy 1,529. It is reversible: re-split by width.
+- **FORK 2, the 128-bit broadcasts:**
+  - (A) One constructor, `VexOp.vexbcast128m (fp : Bool) (dst : XmmReg) (ea : Ea)`, with the mnemonic chosen by `fp`.
+    701 instances.
+  - (B) Two constructors, one per mnemonic.
+  - **REC and DEFAULT: (A).**
+
+### 4. PREDICTIONS
+1. **Execution:** every VEX form REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpbroadcastb, w and q at
+   VEX.128 and VEX.256, register and memory, plus vbroadcasti128 and vbroadcastf128 (m128).
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpbroadcastd %xmm2,
+     %ymm3` (the modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set W. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps YMM3[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) the dword rule at another width (vpbroadcastd's element);
+   - (d) the source's element 1 broadcast instead of element 0;
+   - (e) vbroadcasti128 reading 32 bytes (the high lane from `ea + 16`);
+   - (f) the memory operand read from the aligned address.
+   The register rows' sources differ between elements 0 and 1, so (c) and (d) are reachable.
+4. **Census:** silicon **+2,230 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: dav1d 1,572 · ffmpeg 396 · x264 169 · vpx 75 · glibc 18.
+   - By extension: ymm 2,013 · VEX.128 217.
+   - By mnemonic: vpbroadcastw 784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235 · vbroadcastf128 21.
+   - The AVX-512 forms stay in the residue (vpbroadcastq 352 · vpbroadcastw 202 · vpbroadcastb 101).
+   - `silicon_mem` and `silicon_mem_modelled` +1,820 each, since every memory form is taken.
+   - A delta against the census at the commit before D425's model step.
+   - vpbroadcastd's credit must not move: it is the widening's control.
+5. **Kernel cost:** one new `VexOp` constructor and four re-parametrized ones. O88's step-keyed records are re-read at
+   K1, and AnchorsVexSilC's K1 reading must be unchanged within its noise. The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 30 min. Set W: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h (the widening and rename, `bcast`, the new constructor, the gates, five `siliconTable` rows). The
+  anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake after D424's model step. The branch stacks on D424's tip (`348fb57`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~15:4xZ)
+- **14 of 14 REFUSE under both CR4 arms:**
+  - vpbroadcastb, w and q at VEX.128 and VEX.256, from a register and from `(%rbx)` (`c4e279..`/`c4e27d..`, opcodes 78, 79
+    and 59, ModRM `da`/`1b`);
+  - vbroadcasti128 (`c4e27d5a1b`) and vbroadcastf128 (`c4e27d1a1b`).
+- **Controls, in the same run:** `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON, so the VEX.256 path is live. `vpbroadcastd %xmm2, %ymm3` (the modelled sibling)
+  refuses under both.
+- The bytes came from clang through `encode_forms`, and the driver is a scratch script over `measure_cr4`, as for D423 §7.
+
+### 7. STEP (c), SET W (before the model)
+- **`mk_vexsilw_rows.py`** is D423's set-U generator with the broadcasts in place of its families. The frame, probe,
+  row struct and plants are unchanged. It has 14 functions:
+  - vpbroadcastb, w and q at VEX.128 and VEX.256, register and memory;
+  - vbroadcasti128 and vbroadcastf128 from memory.
+  Each function has four rows. The register sources have element 0 different from element 1, and the memory rows are at
+  offsets 0, 0 and two odd offsets.
+- The rules are stated here from the SDM. The second derivation re-reads every row from byte lists. Three mutants of the
+  rule are each refused by it: the 128-bit broadcast leaving its high lane zero, vpbroadcastq taking a dword, and VEX.128
+  not zeroing.
+- The bytes are derived from the SDM's VEX rule and equal clang's for all fourteen forms.
+- **56 rows, 14 functions.** The arms reach (a) 24 · (b) 32 · (c) 48 · (d) 48 · (e) 8 · (f) 16.
+- `vexsilw_ops.S` is generated by `--asm`, and set W is wired into hwprobe and `SILICON_PATHS`. `silicon_forms` runs with
+  it, at 440 forms: the b/w/q and 128-bit mnemonics join when their `siliconTable` rows land.
+- **Set W agrees with two vendors** (hwprobe run 46681044313 on `f2783cb`): `rows 56 disagreements 0` on an AMD EPYC 7763
+  and on the i7-8700B. The header read `rows 56 · operations 14 · lines 70`, and the three plants read as designed
+  (`DIFF vpbroadcastw256_r_s0`, `REFUSED x_vpbroadcastb128_r`, `DIFF vpbroadcastw128_r_s0`, rc 1 / 2 / 1).
+- **Owed:** the model, after D424's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **Fork 1, (A) as sealed:** V8c's four VPBROADCASTD constructors take an element width, D417's `VShiftOp` precedent:
+  `vexbcast`, `vexbcast256`, `vexbcastm` and `vexbcastm256`, each `(sz : Size)`. `bcast sz` replaces `bcast32x4`. It is
+  written out per width rather than folded, so `.d` is V8c's `d ++ d ++ d ++ d` term. A memory source reads
+  `readMem sz`, and the mnemonic is chosen by `sz`. No new constructor. The re-keying to `.d` touched:
+  - AnchorsVexSilC's four frame theorems;
+  - its generated block, through `mk_vexsilc_anchors.py` (its `--check` is green);
+  - Tests.Coverage's two uses.
+- **Fork 2, (A) as sealed:** `VexOp.vexbcast128m (fp) (dst) (ea)` puts the 16 bytes at `ea` into both lanes, with no
+  alignment check. `fp` chooses the mnemonic only.
+- `stepVex`'s four broadcast arms are rewritten and one is added. `operands`, `anyLocked`, the mnemonic printer and the
+  memory-write list each gain the new constructor. `siliconTable` +5 rows: vpbroadcastb/w/q, which name VEX.256, and
+  vbroadcasti128/f128, VEX.256 and memory only.
+- NEW unit `Tests.AnchorsVexSilW`: 14 pins over 56 rows, generated by the new `mk_vexsilw_anchors.py`. A memory row's
+  span is its element's bytes, which is all the form reads. The unit also has three memory-frame theorems stated at every
+  width: `vexbcastm sz`, `vexbcastm256 sz` and `vexbcast128m fp`. It is gated byte for byte, its selftest is red on a
+  plant, and it is wired into CI and preflight.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `2bc6ef6`: `saltbuild EXIT=0`, 106 jobs, 0 tagged
+  errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilW` took 0.66 s. Its 126 warnings
+  match D424's count.
+  - `Tests.AnchorsVexSilC` read 7.3 s, against 7.1 s at D424's build and 7.6 s at D423's on the same machine. This is a
+    wall time, not prediction 5's K1 reading; it is only consistent with that prediction.
+  - `x86lean-diff coverage`: +5 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows two vendors agree with (§7).
+- **Prediction 4: HELD exactly, on every axis.** silicon **+2,230**: dav1d 1,572 · ffmpeg 396 · x264 169 · vpx 75 ·
+  glibc 18. The pooled assembly-class line moves +2,212, because glibc is outside it.
+  - By mnemonic: vpbroadcastw 784 · vbroadcasti128 680 · vpbroadcastq 510 · vpbroadcastb 235 · vbroadcastf128 21.
+  - By extension: ymm 2,013 · VEX.128 217, read from `miss_by_ext` over the userland columns.
+  - `silicon_mem` and `silicon_mem_modelled` **+1,820 each**: dav1d 1,373 · ffmpeg 270 · x264 134 · vpx 43.
+  - The AVX-512 forms stay in the residue under the `(vector operand)` key: vpbroadcastq 352 · vpbroadcastw 202 ·
+    vpbroadcastb 101, the seal's counts.
+  - **vpbroadcastd's credit did not move.** No field naming it is in the delta, and it is the widening's control.
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai: one new `VexOp` constructor, four re-parametrized, and AnchorsVexSilC's reading.
+
+## D426 — STATUS-paris row 113: VPERM2I128 and VPERM2F128 (1,157 instructions), a lane select from two sources, NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** Next by D423 §0's rank after the broadcasts: vperm2f128 8th (680), vperm2i128 18th (477).
+- Re-derived at `113cc61` from the census (userland only, both keys) and from the disassembly. Every bucket matches:
+  vperm2f128 ymm 680 (register 268 · memory 412, all ffmpeg); vperm2i128 ymm 477 (register 476 · memory 1).
+- The kernel column holds neither. The two have one bit function; the integer/FP split is a domain hint the model does
+  not observe.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **vperm2i128 / vperm2f128** (VEX.256.66.0F3A.W0 46 / 06 /r ib; there is no VEX.128 form). Each 128-bit lane of DEST is
+  chosen from four candidates: SRC1[127:0], SRC1[255:128], SRC2[127:0] and SRC2[255:128].
+  - The low lane takes candidate imm8[1:0], and is zeroed if imm8[3].
+  - The high lane takes candidate imm8[5:4], and is zeroed if imm8[7].
+  - SRC2 is a ymm register or m256, with no alignment (SDM Vol. 2C VPERM2I128, VPERM2F128).
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (D425 §2): VPERM2I128 (0F3A 46) and VPERM2F128 (0F3A 06) have
+  a NIL semantic field. Step (i) asks both, register and m256, by execution.
+- **Silicon:** set X, in D423's set-U frame. There is one function per (form, shape, imm8), each row derived twice, and
+  an anchor unit.
+
+### 3. THE FORK
+- (A) `VexOp.vexperm2 (fp : Bool) (dst src1 src : XmmReg) (sel : BitVec 8)` and `vexperm2m (fp : Bool) (dst src1 :
+  XmmReg) (ea : Ea) (sel : BitVec 8)`, with the mnemonic chosen by `fp`. Two constructors, 1,157 instances.
+- (B) Register only: one constructor, 744 instances. 413 would stay in `silicon_mem − silicon_mem_modelled`.
+- **REC and DEFAULT: (A).** The memory twin buys 413 for one constructor.
+
+### 4. PREDICTIONS
+1. **Execution:** all four forms (each mnemonic, register and m256) REFUSE on ACL2 x86isa at the pin under both CR4 arms.
+   Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set X. 0 disagreements.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.256 writes the low lane only;
+   - (b) imm8[3] and imm8[7] ignored (no zeroing);
+   - (c) SRC1 and SRC2 swapped in the selector;
+   - (d) the high lane reading imm8[1:0];
+   - (e) the memory operand read as 16 bytes (SRC2[255:128] := 0);
+   - (f) the memory operand read from the aligned address.
+   Set X's imm8 values must cover every selector value in both fields and both zero bits.
+4. **Census:** silicon **+1,157 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 810 · dav1d 227 · vpx 109 · x264 11.
+   - By extension: ymm 1,157. By mnemonic: vperm2f128 680 · vperm2i128 477.
+   - `silicon_mem` and `silicon_mem_modelled` +413 each.
+   - A delta against the census at the commit before D426's model step.
+5. **Kernel cost:** two `VexOp` constructors on row 79's dimension. `step` gains two arms, so O88's step-keyed records are
+   re-read at K1. The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 20 min. Set X: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h (one new function, two constructors, the gates, two `siliconTable` rows). The anchor unit: about
+  1 h. The census: about 30 min.
+- It rides the disk brake after D425's model step. The branch stacks on D425's tip (`9169401`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:0xZ)
+- **4 of 4 REFUSE under both CR4 arms:** vperm2i128 register (`c4e37546da31`) and m256 (`c4e375461b31`); vperm2f128 register
+  (`c4e37506da31`) and m256 (`c4e375061b31`).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON.
+
+### 7. STEP (c), SET X (before the model)
+- **`mk_vexsilx_rows.py`** is D424's set-V generator with this pair in place of its three. The frame, probe, row struct and
+  plants are unchanged.
+  - It has 30 functions: twelve register imm8 values per form, which cover every selector in both fields, each zero bit
+    alone and together, and the ignored bits 2 and 6.
+  - Three m256 imm8 values per form read SRC2's high half, at offsets 0, 0, 3 and 13.
+  - There is no `--plant-hi`: neither form has a VEX.128 encoding.
+- The rule is stated here from the SDM. The second derivation re-reads every row from byte lists. Three mutants of the
+  rule are each refused by it: the zero bits ignored, the high lane reading imm8[1:0], and imm8[2]/[6] taken as zero
+  bits.
+  - My first mutant harness reported all three CAUGHT on a TypeError of its own. The re-run catches each by the
+    textbook's refusal at a named row.
+- The bytes are derived from the SDM's VEX rule and equal clang's for both forms and shapes.
+- **72 rows, 30 functions.** The arms reach (a) 64 · (b) 12 · (c) 68 · (d) 44 · (e) 24 · (f) 12 · (g) 16.
+- `vexsilx_ops.S` is generated by `--asm`, and set X is wired into hwprobe and `SILICON_PATHS`.
+- **Set X agrees with two processors** (hwprobe run 46683845656 on `880cac1`): `rows 72 disagreements 0` on an Intel Xeon
+  Platinum 8573C and on the i7-8700B. The header read `rows 72 · operations 30 · lines 102`, and both plants read as
+  designed (`DIFF vperm2i128_i20_s0`, `REFUSED x_vperm2i128_i00`, rc 1 / 2).
+  ⚠️ **Both are Intel.** The ubuntu runner drew a Xeon this time, so no AMD processor has run set X. A second run on the
+  same commit (46684337207, workflow_dispatch) asks for one.
+- **The second draw is AMD** (run 46684337207, workflow_dispatch, same commit): `rows 72 disagreements 0` on an AMD EPYC
+  9V45 and again on the i7-8700B, plants as designed. Set X has now agreed with three processors, both vendors.
+- **Owed:** the model, after D425's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **The fork, (A) as sealed:** `VexOp.vexperm2 (fp) (dst src1 src) (sel)` and `vexperm2m (fp) (dst src1) (ea) (sel)`.
+  `vperm2Apply a0 a1 b0 b1 sel` (with `vperm2Pick`, the SDM's `SELECT4`):
+  - the low lane is candidate imm8[1:0] of (src1 low, src1 high, src2 low, src2 high), or zero if imm8[3];
+  - the high lane is candidate imm8[5:4], or zero if imm8[7];
+  - bits 2 and 6 are read by neither.
+  The memory form reads SRC2's 32 bytes as `vexbinm256` does, with no alignment check. `fp` chooses the mnemonic only.
+- `stepVex` gains the two arms. `operands`, `anyLocked`, the mnemonic printer and the memory-write list gain their lines.
+  `siliconTable` +2 rows (vperm2i128, vperm2f128, each VEX.256 only).
+- NEW unit `Tests.AnchorsVexSilX`: 30 pins over 72 rows, generated by the new `mk_vexsilx_anchors.py`, plus a
+  memory-frame theorem for `vexperm2m`. It is gated byte for byte, its selftest is red on a plant, and it is wired into CI
+  and preflight.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `05311f8`: `saltbuild EXIT=0`, 107 jobs, 0 tagged
+  errors in both orders and 0 lines with `error`, in about 2 min. `Tests.AnchorsVexSilX` took 1.4 s. 126 warnings, as
+  before. `x86lean-diff coverage`: +2 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows three processors of both vendors agree with
+  (§7).
+- **Prediction 4: HELD exactly, on every axis.** silicon **+1,157**: ffmpeg 810 · dav1d 227 · vpx 109 · x264 11.
+  - By mnemonic: vperm2f128 680 · vperm2i128 477. By extension: ymm 1,157.
+  - `silicon_mem` and `silicon_mem_modelled` **+413 each** (ffmpeg 412 · dav1d 1).
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors on row 79's dimension).
+
+## D427 — STATUS-paris row 114: the EXTENSION MOVES PMOVZX/PMOVSX at legacy xmm, VEX.128 and VEX.256 (1,920 instructions), NEW semantics, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** These are next by D423 §0's rank after D426: vpmovzxbw 6th (770), then pmovsxbw 308, vpmovsxbw 285,
+vpmovzxwd 232, pmovzxbw 114 and nine smaller members. None is in the model. The family is one function of three
+parameters (signedness, source width, destination width), so it is priced as one batch.
+- **Re-derived at `113cc61`** from the census (userland only, both keys) and from the disassembly. Every mnemonic's
+  bucket total matches. The total is 1,920:
+  - legacy xmm 542: pmovsxbw 308 · pmovzxbw 114 · pmovzxdq 58 · pmovzxwd 47 · pmovsxwd 10 · pmovsxdq 4 · pmovsxwq 1;
+  - VEX.128 249 and ymm 1,129: vpmovzxbw 770 · vpmovsxbw 285 · vpmovzxwd 232 · vpmovsxwd 59 · vpmovzxdq 16 · vpmovzxbd
+    14 · vpmovzxwq 2.
+  - Memory carries 829 (43 %): 81 legacy and 748 VEX, of which vpmovzxbw ymm alone has 548.
+  - By column: ffmpeg 729 · dav1d 632 · vpx 455 · x264 90 · coreutils 14. The kernel column holds none, and 252 AVX-512
+    forms stay in the residue.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **PMOVZX / PMOVSX** (66 0F38 30-35 / 20-25 /r) and **VPMOVZX / VPMOVSX** (VEX.{128,256}.66.0F38.WIG, the same opcodes,
+  VEX.vvvv = 1111b).
+  - For a source element width f and a destination width t (bw bd bq wd wq dq): DEST element i := the source's element
+    i, zero- or sign-extended from f to t bits.
+  - There are 128/t elements at legacy and VEX.128, and 256/t at VEX.256. The source is the LOW (elements × f) bits of
+    an xmm register, or exactly that many bytes at `ea`, with no alignment check.
+  - VEX.128 zeroes DEST[255:128]. Legacy keeps it.
+- ⚠️ **VEX.256 is NOT per-lane.** `vpmovzxbw ymm, xmm/m128` widens all sixteen source bytes, so DEST's high lane comes
+  from source bytes 8-15. `vexbin256`'s lane rule (the same 128-bit function on each half) is wrong here, and is a named
+  arm below.
+- The model takes all twelve kinds, three of which have no demand here (zx bq, sx bd, sx bq): the function is
+  parametric, so they cost nothing extra.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (control: `PADDD` → `X86-PADDB/PADDW/PADDD/PADDQ-SSE`). PMOVZXBW
+  and PMOVSXBW have a NIL semantic field at legacy as well as VEX, and so does VPMOVZXBW at both VEX lengths. Step (i)
+  asks every (kind, encoding) by execution: a member that executes leaves for a differential batch.
+- **Silicon:** set Y. For the legacy forms that is D371's or set E's legacy-SSE frame, where step (c) names which; for
+  the VEX forms, D423's set-U frame. Register and memory rows, each derived twice, with an anchor unit per frame.
+
+### 3. THE FORK
+- One function, `vpmovxApply (sx : Bool) (k : PmovKind) (src : BitVec 128) : BitVec 256`, with `PmovKind` = bw bd bq
+  wd wq dq. Every encoding reads its low half or all of it.
+- (A) Six constructors: `Op.pmovx`/`Op.pmovxm` (legacy register, memory), and `VexOp.vexpmovx`, `vexpmovx256`,
+  `vexpmovxm`, `vexpmovxm256`. That is every other VEX family's 128/256 split.
+- (B) Four constructors: the VEX ones carry a length field. No VEX family does, and D423's fork 2 declined it for that
+  reason.
+- (C) Register only (three constructors). That leaves 829 instances, 43 %.
+- **REC and DEFAULT: (A).** Six constructors for 1,920 is 320 each, against D423 part A's 1,630 and D424's 570.
+
+### 4. PREDICTIONS
+1. **Execution:** every (kind, encoding) form refuses on ACL2 x86isa at the pin under both CR4 arms. That is the twelve
+   kinds at legacy register and memory, and at VEX.128 and VEX.256 register and memory.
+   - Controls: `movl %ecx, (%rbx)` executes; `paddd %xmm1, %xmm0` executes under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0`
+     executes under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set Y. 0 disagreements. Each
+   referee run must draw both vendors, or the record says which ran (D426 §7's lesson).
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) legacy zeroing DEST[255:128] (the VEX rule);
+   - (c) VEX.256 per-lane (`vexbin256`'s rule, both halves from source bytes 0-7);
+   - (d) signedness swapped;
+   - (e) the source read at the destination width (no extension);
+   - (f) the memory operand read as 16 bytes regardless of kind (source bytes beyond the operand used);
+   - (g) the memory operand read from the aligned address.
+   The rows' source elements must have their top bits both set and clear, so (d) is reachable.
+4. **Census:** silicon **+1,920 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 729 · dav1d 632 · vpx 455 · x264 90 · coreutils 14.
+   - By extension: ymm 1,129 · SSE-legacy 542 · VEX.128 249. By mnemonic: as in the list above.
+   - `silicon_mem` and `silicon_mem_modelled` +829 each.
+   - A delta against the census at the commit before D427's model step.
+5. **Kernel cost:** six constructors on row 79's dimension and one six-valued enum: the largest single addition in this
+   wave. `step` gains six arms, so O88's step-keyed records are re-read at K1. The new anchor units are refused at K1 by
+   design.
+
+### 5. PRICE
+- Step (i): 30 min, with 72 forms (twelve kinds × six encodings) in one ACL2 run. Set Y: about 3 h, for two frames, plus one hwprobe run per frame.
+- The model: about 3 h (the function and its lemmas, six constructors, the gates, 24 `siliconTable` rows: twelve legacy and twelve VEX mnemonics). The
+  anchor units: about 1.5 h. The census: about 30 min.
+- It rides the disk brake after D426's model step. The branch stacks on D426's tip (`90a9095`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:2xZ)
+- **72 of 72 REFUSE under both CR4 arms:** the twelve kinds (zx and sx × bw bd bq wd wq dq) at legacy xmm (register,
+  `(%rbx)`), VEX.128 and VEX.256 (register, `(%rbx)`). Sample bytes: `660f3830da` (pmovzxbw), `c4e27d301b` (vpmovzxbw
+  m128, ymm), `c4e27d25da` (vpmovsxdq ymm).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `paddd %xmm1, %xmm0` executes under CR4_ON.
+  `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON.
+
+### 7. STEP (c), SET Y (before the model)
+- **One frame, not two.** §2 left the legacy frame to this step. Set Y runs the legacy forms in D361's `vexsile` frame
+  beside the VEX ones. That frame reads all 256 bits of YMM3, so the legacy rule that DEST[255:128] is KEPT is read on
+  silicon. Set E's frame reads only XMM0 and could not see it.
+- **`mk_vexsily_rows.py`** is D423's set-U generator with this family in place of its two. It has 72 functions: twelve
+  kinds × {legacy, VEX.128, VEX.256} × {register, memory}. There are two rows each, and the memory rows are at offsets 0
+  and 5.
+- The rule is stated here from the SDM. The second derivation re-reads every row from byte lists, padding each element
+  with 00 or FF bytes by its top bit. Three mutants of the rule are each refused by it: VEX.256 per lane, vpmovsxdq's
+  sign ignored, and legacy zeroing its upper half.
+- **The bytes are derived from the SDM and equal clang's for all 72 forms**, and the selftest embeds the full table.
+- **144 rows, 72 functions.** The arms reach (a) 48 · (b) 48 · (c) 48 · (d) 129 · (e) 144 · (g) 36.
+- ⛔ **Prediction 3's arm (f) is FALSE AS WRITTEN: it cannot fire.** "The memory operand read as 16 bytes regardless of
+  kind" changes nothing the instruction uses: every element comes from the first n·f/8 bytes, and a wider read only
+  adds bytes no element reads. It is recorded here and not replaced: (g) already asks the memory operand's position, and
+  (e) asks its width.
+- `vexsily_ops.S` is generated by `--asm`, and set Y is wired into hwprobe and `SILICON_PATHS`.
+- **Set Y agrees with both vendors** (hwprobe run 46687321035 on `f2c9151`): `rows 144 disagreements 0` on an AMD EPYC 9V74
+  and on the i7-8700B. The header read `rows 144 · operations 72 · lines 216`, and the three plants read as designed
+  (`DIFF vpmovzxbw256_r_s0`, `REFUSED x_pmovzxbw128_r`, `DIFF vpmovzxbw128_r_s0`, rc 1 / 2 / 1). The legacy rows held
+  YMM3[255:128] on both processors, so the KEPT rule is read on silicon.
+- **Owed:** the model, after D426's and after the disk brake lifts. The anchor units are generated from these rows.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **The fork, (A) as sealed:** `PmovKind` (bw bd bq wd wq dq, with `fromBits`, `toBits` and the mnemonic). Its six
+  constructors are `Op.pmovx`/`Op.pmovxm` and `VexOp.vexpmovx`, `vexpmovx256`, `vexpmovxm`, `vexpmovxm256`, each
+  `(sx : Bool) (k : PmovKind)`.
+- **One function, `vpmovxApply sx k src : BitVec 256`**, folds `vpmovxAux` over all 256/t destination elements from the
+  source's low elements, zero- or sign-extended.
+  - Legacy writes the low 128 bits through `setXmm` (bits 255:128 kept). VEX.128 writes them through `setXmmVex128`.
+  - VEX.256 writes both lanes, so its high lane comes from the source's later elements, never from a per-lane
+    application.
+  - A memory form reads exactly (elements × f) bits through `pmovxRead` (16, 32, 64 or 128), with no alignment check at
+    any encoding. The legacy rows at offset 5 ran without a fault on silicon (§7).
+- `step` gains the two legacy arms and `stepVex` the four. `operands`, `anyLocked`, the mnemonic printers and both
+  memory-write lists gain their lines. `siliconTable` +24 rows, twelve legacy and twelve VEX, each VEX row naming
+  VEX.256.
+- NEW unit `Tests.AnchorsVexSilY`: 72 pins over 144 rows in one frame, generated by the new `mk_vexsily_anchors.py`. A
+  memory row's span is its (elements × f)-bit operand. The unit also has three memory-frame theorems, at every
+  signedness and kind (legacy, VEX.128, VEX.256). It is gated byte for byte, its selftest is red on a plant, and it is
+  wired into CI and preflight.
+- **The build:** the second build host, `../saltbuild.sh` (the default targets) at `19d66ef`: `saltbuild EXIT=0`, 108 jobs, 0 tagged
+  errors in both orders and 0 lines with `error`, in about 2.5 min. `Tests.AnchorsVexSilY` took 1.3 s. 126 warnings, as
+  before.
+  - ⚠️ `Tests.Coverage` read **48 s, against 42 s at D426's build** on the same machine. This is a wall time, not K1.
+    The likely source is the 24 rows in its row-quadratic `decide` theorems (the prefetch hints' lesson, P2 batch 22).
+    It is named here so that prediction 5's K1 reading meets it.
+  - `x86lean-diff coverage`: +24 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows both vendors agree with (§7).
+- **Prediction 4: HELD exactly, on every axis.** silicon **+1,920**: ffmpeg 729 · dav1d 632 · vpx 455 · x264 90 ·
+  coreutils 14. The pooled assembly-class line moves +1,906, because coreutils is outside it.
+  - By extension: ymm 1,129 · SSE-legacy 542 · VEX.128 249, read from `miss_by_ext` over the userland columns.
+  - By mnemonic, every count is §0's: pmovsxbw 308 · pmovzxbw 114 · pmovzxdq 58 · pmovzxwd 47 · pmovsxwd 10 · pmovsxdq
+    4 · pmovsxwq 1; vpmovzxbw 770 · vpmovsxbw 285 · vpmovzxwd 232 · vpmovsxwd 59 · vpmovzxdq 16 · vpmovzxbd 14 ·
+    vpmovzxwq 2.
+  - `silicon_mem` and `silicon_mem_modelled` **+829 each**: dav1d 442 · ffmpeg 279 · x264 72 · vpx 36.
+  - The 252 AVX-512 forms stay in the residue under the `(vector operand)` key.
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai (six constructors and one enum, and the `Tests.Coverage` wall time above).
+
+## D428 — STATUS-paris row 115: the CHEAP REMAINDER (vshufpd · vunpck{l,h}p{s,d} · vmovshdup/vmovsldup and their legacy forms · lddqu/vlddqu · vpalignr ymm; 1,584 instructions), existing functions at new shapes, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** After D427, D423 §0's representable rank is led by forms whose 128-bit function the model already has, or
+gets from D423, under a kind or a gate the model does not yet name. Re-derived at `113cc61` from the census (userland
+only, both keys) and from the disassembly. Every mnemonic's bucket total matches.
+- **By mnemonic:** vmovshdup 417 · vshufpd 237 · vunpcklpd 206 · lddqu 201 · vunpckhpd 192 · vpalignr ymm 176 · vmovsldup
+  43 · movsldup 34 · vunpcklps 30 · vlddqu 28 · vunpckhps 17 · movshdup 3. That is **1,584**.
+- **By column:** ffmpeg 999 · dav1d 257 · x264 242 · glibc 58 · vpx 28. The kernel column holds none of them.
+- **By extension:** ymm 1,256 · SSE-legacy 238 · VEX.128 90. AVX-512 stays: vshufpd 95 · vmovshdup 61 · vmovsldup 39.
+- **Not here:** vpblendvb (325) and pblendvb (4). Their selector is a register (VEX /is4, or the implicit XMM0), a new
+  operand shape, so they get a note of their own.
+
+### 1. THE MEMBERS, AND WHAT EACH RIDES
+- **vshufpd** (VEX.{128,256}.66.0F.WIG C6 /r ib; register only in the corpus): `vshufpApply .pd`, which legacy shufpd
+  already uses. `vexshufps`/`vexshufps256` hard-code `.ps`.
+- **vunpcklpd, vunpckhpd, vunpcklps, vunpckhps** (VEX.{128,256}.[66].0F 14/15): the `VBinKind`s exist and are
+  `xmmTaken`, but are in neither VEX gate.
+- **vmovshdup / vmovsldup** (VEX F3 0F 16 / 12) and **movshdup / movsldup** (F3 0F 16 / 12): DEST dword j := SRC dword
+  (j | 1) or (j & ~1). This is PSHUFD with the fixed selector F5H or A0H, per lane at VEX.256 (SDM Vol. 2B MOVSHDUP,
+  MOVSLDUP). The legacy memory form takes pshufd's alignment rule (16 bytes).
+- **lddqu / vlddqu** (F2 0F F0 /r, memory only): an UNALIGNED 16-byte (or 32-byte, VEX.256) load. Its value is movdqu's;
+  the cache-line behaviour is unobservable here.
+- **vpalignr ymm** (VEX.256.66.0F3A.WIG 0F /r ib; register only in the corpus): `valignrApply` per lane with one imm8.
+  `vexalignr` is VEX.128 only.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (`PADDD` → `X86-PADDB/PADDW/PADDD/PADDQ-SSE`). VSHUFPD,
+  VSHUFPS, VUNPCK{L,H}P{S,D}, MOVSHDUP, MOVSLDUP, VMOVSHDUP, VMOVSLDUP, LDDQU, VLDDQU and VPALIGNR have a NIL semantic
+  field at every encoding. Step (i) asks each by execution.
+- **Silicon:** set Z, in D423's set-U frame, with the legacy forms run in the same 256-bit frame (D427 §7). Register and
+  memory rows, each derived twice, with an anchor unit.
+
+### 3. THE FORKS (one recommendation each; all reversible)
+- **F1, vshufpd:** (A) WIDEN `vexshufps`/`vexshufps256` by `VShufpKind`, renamed `vexshufp`/`vexshufp256`: no new
+  constructor, D417's and D425's precedent. (B) Two new constructors. **REC (A).**
+- **F2, the FP unpacks:** four names in `vexSilTaken` and `vexSilMemTaken`. No fork: D414's and D422's precedent.
+- **F3, movshdup/movsldup:** (A) two `VShufKind`s, `.shdup` and `.sldup`, whose selector is fixed: the constructor's
+  imm8 is ignored, and a theorem says so. They ride legacy `vshuf`/`vshufm` and D423's `vexshuf`/`vexshuf256`. (B) New
+  constructors. **REC (A).** The 12 VEX memory forms stay out, as D423's do.
+- **F4, lddqu/vlddqu:** (A) a LOAD-ONLY `VMovKind` `.lddqu`, refused wherever an encoding has no load, which is D421's
+  store-only gate mirrored. It rides `vload`, `vexload` and `vexload256`. (B) A constructor. **REC (A).**
+- **F5, vpalignr ymm:** (A) `VexOp.vexalignr256`, register only (no memory demand at ymm). (B) Also `vexalignrm256`.
+  **REC (A).**
+- **The whole batch costs one new constructor.**
+
+### 4. PREDICTIONS
+1. **Execution:** every member's VEX and legacy forms in the corpus REFUSE on ACL2 x86isa at the pin under both CR4 arms.
+   That is vshufpd 128/256 register; vunpck{l,h}p{s,d} 128/256 register and memory; vmovshdup/vmovsldup 128/256 register
+   and memory; movshdup/movsldup register and memory; lddqu memory; vlddqu 128/256 memory; vpalignr 256 register.
+   Controls: `movl %ecx, (%rbx)`; `movdqu (%rbx), %xmm0` under CR4_ON; `vpaddd %ymm1, %ymm2, %ymm0` under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set Z. 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run (D426 §7).
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) legacy zeroes DEST[255:128];
+   - (c) VEX.256 writes the low lane only;
+   - (d) vshufpd read as vshufps;
+   - (e) an unpack's halves swapped (unpckl as unpckh);
+   - (f) movshdup and movsldup swapped;
+   - (g) vpalignr ymm across lanes (one 512-bit concatenation, not two 256-bit ones);
+   - (h) lddqu reading 16 bytes at VEX.256;
+   - (i) a memory operand read from the aligned address.
+4. **Census:** silicon **+1,584 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 999 · dav1d 257 · x264 242 · glibc 58 · vpx 28.
+   - By extension: ymm 1,256 · SSE-legacy 238 · VEX.128 90.
+   - `silicon_mem` +245 (lddqu 201 · vlddqu 28 · vmovsldup 9 · vmovshdup 3 · movsldup 2 · movshdup 2).
+     `silicon_mem_modelled` +233: everything but the 12 VEX memory forms of vmovshdup and vmovsldup.
+   - A delta against the census at the commit before D428's model step.
+5. **Kernel cost:** one `VexOp` constructor; two constructors re-parametrized (F1); a kind in each of `VShufKind` and
+   `VMovKind`; four gate names. `step` moves at the widened arms, so O88's step-keyed records are re-read at K1.
+
+### 5. PRICE
+- Step (i): 30 min. Set Z: about 3 h (six shapes), plus one hwprobe run.
+- The model: about 3 h, all of it gates, kinds, one constructor, eleven new `siliconTable` rows and vpalignr's note widened to VEX.256: no new
+  128-bit function.
+  The anchor unit: about 1.5 h. The census: about 30 min.
+- It rides the disk brake after D427's model step, and F3 needs D423's `vexshuf`. The branch stacks on D427's tip
+  (`552efab`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:2xZ)
+- **34 of 34 REFUSE under both CR4 arms:**
+  - vshufpd at VEX.128 and VEX.256 (register);
+  - the four FP unpacks at VEX.128 and VEX.256, register and memory;
+  - vmovshdup and vmovsldup at VEX.128 and VEX.256, register and memory;
+  - legacy movshdup and movsldup, register and memory;
+  - lddqu; vlddqu at VEX.128 and VEX.256;
+  - vpalignr at VEX.256.
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `movdqu (%rbx), %xmm0` executes under
+  CR4_ON. `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON.
+
+### 7. STEP (c), SET Z (before the model)
+- **`mk_vexsilz_rows.py`** is D423's set-U generator with five families in place of its two. The frame and probe are
+  unchanged, and the legacy forms run in the same 256-bit frame (D427 §7). It has 58 functions:
+  - vshufpd at both lengths × eight imm8 values;
+  - the four FP unpacks and vmovshdup/vmovsldup at both lengths, register and memory;
+  - legacy movshdup/movsldup, register and ALIGNED memory (offsets 0 and 16 of the 32-aligned buffer);
+  - lddqu; vlddqu at both lengths;
+  - vpalignr ymm × eleven imm8 values, from 0 to 255.
+  Each function has two rows.
+- The rules are stated here from the SDM. The second derivation re-reads every row from byte lists. Three mutants of the
+  rule are each refused by it: vshufpd's high lane reading imm8[1:0], vpalignr zeroing from imm8 16, and movsldup taking
+  dwords 0, 0, 1, 1.
+- **The bytes are derived from the SDM and equal clang's for all 58 functions**, and the selftest embeds the full table.
+- **116 rows.** The arms reach (a) 42 · (b) 10 · (c) 60 · (d) 32 · (e) 32 · (f) 24 · (g) 18 · (h) 2 · (i) 15.
+- `vexsilz_ops.S` is generated by `--asm`, and set Z is wired into hwprobe and `SILICON_PATHS`.
+- **Set Z agrees with both vendors** (hwprobe run 46690509519 on `a1f38a8`): `rows 116 disagreements 0` on an AMD EPYC 9V74
+  and on the i7-8700B. The header read `rows 116 · operations 58 · lines 174`, and the three plants read as designed
+  (`DIFF vunpcklps256_r_s0`, `REFUSED x_vshufpd128_i0`, `DIFF vunpcklps128_r_s0`, rc 1 / 2 / 1). The legacy aligned
+  memory rows ran without a fault on both.
+- **Owed:** the model, after D427's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host), and ONE FORK TAKEN
+- **⚖️ THE FORK, posted on the bus before the edit and taken on my recommendation.** F3 (A) as sealed keeps vmovshdup and
+  vmovsldup register-only ("the 12 VEX memory forms stay out"). Step (c) (§7), written after the seal, PROBES those
+  memory forms (`x_vmov{s,l}dup{128,256}_m`, 8 rows). The census reads every `hwprobe/*_ops.S` form as one the model
+  executes (`forms_inputs`). So the sealed model would make the census credit 12 memory instances as modelled when the
+  model could not run them, and leave 8 referee rows the anchor unit could not pin.
+  - **Taken:** `VexOp.vexshufm` and `vexshufm256` (VShufKind; the 16 or 32 bytes at `ea`, no alignment check). Every
+    probe form is then one the model executes, and every set Z row is pinned.
+  - **Rejected:** a declared exclusion in the census's probe reader and in the anchor generator. That edits an
+    instrument mid-step to protect a prediction.
+  - **The price:** two more constructors (three in all with `vexalignr256`), and prediction 4's `silicon_mem_modelled`
+    reads **+245 against the sealed +233**. That is a departure by decision, declared here, not a miss.
+- **F1 (A):** `vexshufps`/`vexshufps256` are widened to `vexshufp`/`vexshufp256 (k : VShufpKind)`. ⛔ The seal said
+  "no new constructor" and did not say the HIGH LANE DIFFERS: VSHUFPD's high lane reads imm8[3:2], while VSHUFPS repeats
+  its imm8. So `VShufpKind.hiSel` was added, `VBlendKind.hiSel`'s device. V7's generated block is re-keyed to `.ps`.
+- **F2:** `unpck{l,h}p{s,d}` are named in `vexSilTaken` and `vexSilMemTaken`.
+- **F3:** `VShufKind.shdup`/`.sldup` are PSHUFD's function at F5H and A0H. They ride legacy `vshuf`/`vshufm` (whose m128
+  keeps the 16-byte #GP), `vexshuf`/`vexshuf256` and the new memory forms. `vshuf_shdup_ignores_imm` and
+  `vshuf_sldup_ignores_imm` state, by `rfl`, that the imm8 is not read.
+- **F4 (A):** `VMovKind.lddqu` is unaligned and load-only. `VMovKind.loadOnly` (exhaustive) refuses its register forms,
+  together with `storeOnly`. It refuses its stores AFTER the alignment check, which changes no outcome:
+  `vmov_load_only_is_by_kind` states that every load-only kind is unaligned and not store-only.
+  - Eight statements gain `k.loadOnly = false`, each over the kinds the theorem is true of: `step_vmov`,
+    `step_vmov_flags`, `step_vexmov`, `vexmov_zeroes_upper`, `vmov_preserves_upper`, `vmov_kind_irrelevant`,
+    `vexstore_unaligned_kind_runs` and `vexstore256_unaligned_kind_runs`.
+  - `vmov_alignment_is_by_kind` now counts 9 kinds.
+- **F5 (A):** `vexalignr256` applies `valignrApply` to each lane with one imm8.
+- `siliconTable` +11 rows, and vpalignr's note is widened to VEX.256. NEW unit `Tests.AnchorsVexSilZ`: 58 pins over 116
+  rows, every row pinned, plus two memory-frame theorems. It is generated by the new `mk_vexsilz_anchors.py`.
+- **THE BUILD, red twice first, both reds mine and both read before any re-fire:**
+  - `7f74e81`: `saltbuild EXIT=1`, 2 tagged errors. "maximum recursion depth has been reached" at
+    `Tests/CoverageVex.lean:37` and `Tests/CoverageMmx.lean:61`, two `decide`s over `siliconTable.any`. D427's 24 rows
+    fit under the default depth; these 11 did not.
+    - The fix scopes `set_option maxRecDepth 4000 in` on both. That is the files' own precedent: `Tests.Coverage` is
+      file-wide 40000, and `CoverageMmx` scopes one.
+    - The fix also scopes the third theorem of the same shape, `mmx_twins_are_silicon_rows`, which had not yet failed.
+  - `fe339cd`: `EXIT=1`, a parse error. I had put the `set_option … in` between a docstring and its theorem; it goes
+    before the docstring.
+  - `9dffbfb` (each fix by amend, never on top): **`saltbuild EXIT=0`, 109 jobs, 0 tagged errors in both orders, 0 lines
+    with `error`, 126 warnings.** Lake rebuilt only the two changed units. Every other module's trace is that of the
+    `7f74e81` build of the same sources, in which `Tests.AnchorsVexSilZ` took 1.7 s, `Tests.AnchorsVexSil` (V7,
+    re-keyed) 4.9 s, `Tests.CoverageVexMov` 6.7 s and `Tests.Coverage` 48 s.
+  - `x86lean-diff coverage`: +11 rows and vpalignr's note. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows both vendors agree with (§7).
+- **Prediction 4: HELD exactly on every sealed axis but the one the fork moved.** silicon **+1,584**: ffmpeg 999 · dav1d
+  257 · x264 242 · glibc 58 · vpx 28. The pooled assembly-class line moves +1,526, because glibc is outside it.
+  - By mnemonic, every count is §0's: vmovshdup 417 · vshufpd 237 · vunpcklpd 206 · lddqu 201 · vunpckhpd 192 · vpalignr
+    ymm 176 · vmovsldup 43 · movsldup 34 · vunpcklps 30 · vlddqu 28 · vunpckhps 17 · movshdup 3.
+  - By extension: ymm 1,256 · SSE-legacy 238 · VEX.128 90.
+  - `silicon_mem` **+245** as sealed: x264 192 · vpx 28 · dav1d 16 · ffmpeg 9.
+  - `silicon_mem_modelled` **+245** (sealed +233; the fork above).
+  - The AVX-512 forms stay in the residue: vshufpd 95 · vmovshdup 61 · vmovsldup 39.
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai: three `VexOp` constructors, two re-parametrized, two kinds, four gate names,
+  the three `maxRecDepth` scopes and `Tests.Coverage`'s wall time.
+
+## D429 — STATUS-paris row 116: the VARIABLE BLENDS (vpblendvb, vblendvps, vblendvpd at VEX.128 and VEX.256; 393 of the family's 399), a FOURTH register operand, refereed by SILICON: predictions and price BEFORE any model work
+
+**Why now.** vpblendvb is 28th in D423 §0's representable rank (325), and its FP siblings and legacy forms complete a
+family of 399. It is the first batch here whose value per constructor is low: the operand shape (a mask REGISTER named
+by imm8[7:4], `/is4`) is new, so the family needs a constructor pair of its own.
+- **Re-derived at `113cc61`** from the census (userland only, both keys) and from the disassembly. Every bucket matches:
+  - vpblendvb 325: VEX.128 45 + 1 memory, ymm 247 + 32 memory;
+  - vblendvpd 51: VEX.128 34, ymm 15 + 2 memory;
+  - vblendvps 17;
+  - legacy pblendvb 4 and blendvps 2 (implicit XMM0 mask).
+- By column: dav1d 296 · glibc 66 · ffmpeg 32 · x264 5. By extension: ymm 310 · VEX.128 83 · SSE-legacy 6. The kernel
+  column holds none of them.
+
+### 1. THE MEMBERS AND THEIR RULE
+- **vpblendvb / vblendvps / vblendvpd** (VEX.{128,256}.66.0F3A.W0 4C / 4A / 4B /r /is4): element i of DEST := SRC2's
+  if the MASK register's element i has its TOP bit set, else SRC1's. The element is a byte, a dword or a qword. SRC2 may
+  be memory, with no alignment check. VEX.128 zeroes DEST[255:128] (SDM Vol. 2C VPBLENDVB, VBLENDVPS, VBLENDVPD).
+- The legacy forms (66 0F 38 10 / 14 / 15, mask = XMM0 implicitly) and the memory forms are priced in §3 and not
+  taken.
+
+### 2. THE REFEREE
+- **x86isa, read BY OPCODE** with the controlled reader (`PADDD` resolves): VPBLENDVB, VBLENDVPS and VBLENDVPD at both
+  VEX lengths, and PBLENDVB, BLENDVPS and BLENDVPD, all have a NIL semantic field. Step (i) asks the VEX forms by
+  execution.
+- **Silicon:** set AA (the letters ran out at z), in D423's set-U frame. That frame loads YMM1-YMM3 only, so the mask
+  register is one of them: one function per (form, length, mask ∈ {YMM1, YMM2, YMM3}). With YMM3 as the mask, the
+  instruction reads its destination's old value.
+
+### 3. THE FORK
+- One function, `vblendvApply (k : .b .ps .pd) (a b m : BitVec 128)`, applied per lane at VEX.256 (no lane crosses).
+- (A) `VexOp.vexblendv (k) (dst src1 src msk : XmmReg)` and `vexblendv256`, register only: two constructors, 358
+  instances (179 each).
+- (B) Plus the memory twins: four constructors, 35 more.
+- (C) Plus the legacy forms, implicit XMM0: five constructors, 6 more.
+- **REC and DEFAULT: (A).** The 35 memory forms stay in `silicon_mem − silicon_mem_modelled`, and the 6 legacy forms in
+  the residue, until a batch makes them cheap.
+
+### 4. PREDICTIONS
+1. **Execution:** the three VEX forms at both lengths REFUSE on ACL2 x86isa at the pin under both CR4 arms, register and
+   memory. Controls: `movl %ecx, (%rbx)`; `vpaddd %ymm1, %ymm2, %ymm0` under CR4_ON.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AA. 0 disagreements. The verdict
+   names its processors.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) the mask's LOW bit read in place of its top bit;
+   - (d) the select inverted (top bit takes SRC1);
+   - (e) the FP blends read at byte granularity (vpblendvb's rule);
+   - (f) the mask always taken from SRC1 (YMM1), whatever imm8[7:4] names. It is reachable on the rows whose mask is
+     YMM2 or YMM3. (A wrong NIBBLE is not computable here: clang encodes imm8[3:0] as 0, which names YMM0, a register
+     the frame does not load.)
+4. **Census:** silicon **+393 exactly** (the VEX forms; the census credits a mnemonic's memory forms with it), covered
+   +0, total +0. Kernel column +0.
+   - By column: dav1d 296 · glibc 66 · ffmpeg 26 · x264 5.
+   - `silicon_mem` +35, `silicon_mem_modelled` +0. The 6 legacy forms stay in the residue.
+   - A delta against the census at the commit before D429's model step.
+5. **Kernel cost:** two `VexOp` constructors and a three-valued enum. `step` gains two arms, so O88's step-keyed records
+   are re-read at K1.
+
+### 5. PRICE
+- Step (i): 20 min. Set AA: about 1.5 h, plus one hwprobe run.
+- The model: about 2 h. The anchor unit: about 1 h. The census: about 30 min.
+- It rides the disk brake after D428's model step. The branch stacks on D428's tip (`5ad4d09`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~16:3xZ)
+- **12 of 12 REFUSE under both CR4 arms:** vpblendvb, vblendvps and vblendvpd at VEX.128 and VEX.256, register and
+  `(%rbx)` (`c4e3{71,75}{4c,4a,4b}{da,1b}30`; mask YMM3).
+- Controls, in the same run: `movl %ecx, (%rbx)` executes under both arms. `vpaddd %ymm1, %ymm2, %ymm0` refuses under
+  CR4_OFF and executes under CR4_ON.
+
+### 7. STEP (c), SET AA (before the model)
+- **`mk_vexsilaa_rows.py`** (set AA: the single letters ran out at z) is D423's set-U generator with this family in
+  place of its two. It has 18 functions: three forms × two lengths × the mask register (YMM1, YMM2 or YMM3; the frame
+  loads no fourth). Each has three rows with every register random.
+- The rule is stated here from the SDM. The second derivation reads each element's top bit from its last byte. Three
+  mutants of the rule are each refused by it: the low bit, the select inverted, and the FP blends at byte granularity.
+- **The bytes are derived from the SDM and equal clang's for all 18 functions** (is4 = mask << 4), and the selftest
+  embeds the table.
+- **54 rows.** The arms reach (a) 27 · (b) 27 · (c) 48 · (d) 54 · (e) 36 · (f) 34.
+- `vexsilaa_ops.S` is generated by `--asm`, and set AA is wired into hwprobe and `SILICON_PATHS`.
+- **Set AA agrees with both vendors** (hwprobe run 46693674784 on `aa88094`): `rows 54 disagreements 0` on an AMD EPYC
+  9V45 and on the i7-8700B. The header read `rows 54 · operations 18 · lines 72`, and the three plants read as designed
+  (`DIFF vpblendvb256_k3_s0`, `REFUSED x_vpblendvb128_k1`, `DIFF vpblendvb128_k3_s0`, rc 1 / 2 / 1).
+- **Owed:** the model, after D428's and after the disk brake lifts. The anchor unit is generated from these rows.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **The fork, (A) as sealed:** `VBlendvKind` (`.b` `.ps` `.pd`, with `bits` and the VEX mnemonic). Its two constructors
+  are `VexOp.vexblendv (k) (dst src1 src msk)` and `vexblendv256`, register only.
+  - `vblendvApply k a b m` folds `vblendvAux` over 16, 4 or 2 elements: element i is `b`'s (SRC2) if the TOP bit of
+    `m`'s element i is set, else `a`'s (SRC1).
+  - VEX.128 writes through `setXmmVex128`. VEX.256 applies the rule to each lane.
+  - The mask is read from the pre-state, so a mask that is also DEST reads its old value. Set AA asks that on the rows
+    whose mask is YMM3.
+  - The 35 memory forms stay in `silicon_mem − silicon_mem_modelled`, and the 6 legacy forms stay in the residue.
+- `stepVex` gains the two arms. `operands`, `anyLocked`, the mnemonic printer and the memory-write list gain their lines.
+  `siliconTable` +3 rows. NEW unit `Tests.AnchorsVexSilAA`: 18 pins over 54 rows, generated by the new
+  `mk_vexsilaa_anchors.py` (D424's machinery; register rows, no memory). It is gated byte for byte, its selftest is red
+  on a plant, and it is wired into CI and preflight.
+- **THE BUILD, red once first:**
+  - `a8dc7eb`: `saltbuild EXIT=1`, 1 tagged error, a deterministic heartbeat timeout (200,000) at
+    `Tests/Coverage.lean:66`. That is `silicon_rows_are_not_differential_rows`, siliconTable × tableP0: its lambda
+    re-maps `tableP0` for every row, and D429's 3 rows crossed the default.
+  - The fix scopes `set_option maxHeartbeats 1000000 in` on that theorem, `Tests.Program`'s value, by amend. The
+    statement is unchanged, and K1 meters its kernel cost as before.
+  - `1a23b08`: **`saltbuild EXIT=0`, 110 jobs, 0 tagged errors in both orders, 0 lines with `error`, 126 warnings.**
+    `Tests.AnchorsVexSilAA` took 0.47 s (at `a8dc7eb`) and `Tests.Coverage` 42 s.
+  - `x86lean-diff coverage`: +3 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the rows both vendors agree with (§7).
+- **Prediction 4: HELD exactly.** silicon **+393**: dav1d 296 · glibc 66 · ffmpeg 26 · x264 5. The pooled
+  assembly-class line moves +327, because glibc is outside it.
+  - By mnemonic: vpblendvb 325 · vblendvpd 51 · vblendvps 17. By extension: ymm 310 · VEX.128 83.
+  - `silicon_mem` **+35** (dav1d 21 · ffmpeg 12 · glibc 2). `silicon_mem_modelled` **+0**.
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN.
+- **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors and a three-valued enum, and the heartbeat scope above).
+
+## D430 — STATUS-paris row 117: THE RE-RANK AFTER D429, AND THE PRICE OF WHAT IS LEFT; part A (vpsrldq/vpslldq ymm, vbroadcastss/sd, pblendw, vblendps; 433 instructions, existing functions at new shapes) SEALED, refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D429's record `831af1b`, userland columns only, D423 §0's rule and both keys)
+- **Residue 72,678 = representable 9,586 + AVX-512/x87 63,092.**
+  - Control: the same script at `113cc61` reads 90,554 = 27,462 + 63,092, which is D423 §0's figures exactly.
+  - The fall, 17,876, is exactly the userland credit of D419-D429's models: D423-D429 give 12,820 and D419-D422 give
+    5,056. D419-D422's models were built after `113cc61` was censused.
+- **The head of the rank is now FP, state or hard:**
+  - FP: vfmaddsub213ps 560 · vfmsubadd213ps 556 · vaddsubps 407 · vfmaddsd 405 (AMD FMA4) · vfmadd213sd 376 · vfmadd132sd
+    307 · vfmadd213pd 260 · vcomisd 252.
+  - State: syscall 544 · stmxcsr 169 · ldmxcsr 143 · cpuid 146.
+  - Hard: vpgatherdd 228 · pcmpistri 204.
+- Row 117's "cheap ones" (vpermd 181, stmxcsr 169) are not the cheapest. Re-read by family:
+
+  | family | instructions | x86isa (listing, BY OPCODE) | the model has |
+  |---|---|---|---|
+  | vpsrldq/vpslldq ymm | 184 | NIL | `vshiftdqApply` (VEX.128 `vexshiftdq`) |
+  | vbroadcastss/sd | 153 | NIL | `bcast .d`/`.q` (D425's `vexbcast`) |
+  | pblendw (legacy) | 86 | NIL | `vblendApply .w` (D424) |
+  | vblendps | 10 | NIL | `vblendApply .d` |
+  | vpermd/vpermps | 200 | NIL | nothing: a cross-lane VARIABLE dword permute |
+  | vpermilps (all 136 the VARIABLE form, 0F38 0C) | 136 | NIL | nothing: a per-lane variable select |
+  | vpackusdw/packusdw | 167 | NIL | nothing: `vpackus` packs words to bytes only |
+  | ldmxcsr/stmxcsr | 312 | `X86-LDMXCSR/STMXCSR-OP/EN-M` | the MXCSR field |
+  | vldmxcsr/vstmxcsr | 72 | NIL | the MXCSR field |
+  | movmskps/pd, vmovmskps/pd | 265 | `X86-MOVMSKP{S,D}-SSE`, `X86-VMOVMSKP{S,D}-VEX` | `movmskps` (declared unclaimed) |
+
+- **The listing reader has CONTROLS, and its first version failed them.** PADDD, VPADDD and VZEROUPPER must resolve to
+  their functions, and VPSHUFB (refused by execution, D423 §7) must read NIL.
+  - My first regex was upper-case only. It read VPADDD and VZEROUPPER as NIL: the listing spells some functions in lower
+    case (`x86-vpaddb/vpaddw/vpaddd/vpaddq-vex`). Every NIL above was re-read case-insensitively, with the controls passing.
+- **Shapes, from the disassembly** (LLVM `objdump -d --no-show-raw-insn` over the census's userland ELF set):
+  - Every candidate's total equals the census's to the instruction. EVEX is classified by `%zmm`, a mask or a register
+    numbered 16-31.
+  - The control mnemonic vpbroadcastw reads ymm 660 (memory 416), D425 §0's figures. Its VEX.128 register cell reads 2
+    over, which I take to be GPR-source forms that are EVEX-only; no candidate has such a form.
+  - ⚠️ My first counter read EVERY candidate as 0. LLVM objdump prints `addr:\tmnemonic\toperands`, and I had taken the
+    last field as the instruction. A zero across a whole set is the instrument.
+
+### 1. THE SPLIT: four batches, by referee and by whether the semantics exist
+- **Part A, SEALED here:** vpsrldq/vpslldq ymm, vbroadcastss/sd, pblendw, vblendps. 433 instructions; every 128-bit
+  function exists.
+- **Part B, priced, sealed as its own note after part A's step (c):** vpermd/vpermps, vpermilps (variable) and
+  vpackusdw/packusdw. 503 instructions, three new functions.
+- **The differential families, priced, NOT on this route:** ldmxcsr/stmxcsr (312) with vldmxcsr/vstmxcsr (72, NIL), and
+  the movmsk family (265).
+  - x86isa names a function for each legacy form, and for vmovmskp{s,d}. So their referee is the DIFFERENTIAL, which
+    runs `x86lean-diff` against ACL2 on yukon, and a rebuilt `x86lean-diff` there waits on the disk brake.
+  - They are the largest buys per constructor left (movmskps is implemented already) and the first batch once yukon can
+    build. A step (i) by execution comes first, because a named function is not an executing one.
+
+### 2. THE MEMBERS AND THEIR RULES (part A)
+- **vpsrldq / vpslldq ymm** (VEX.256.66.0F.WIG 73 /3 ib, /7 ib; VEX.vvvv = DEST): `vshiftdqApply` on each 128-bit lane
+  with ONE imm8. Each lane shifts within itself, and is 0 at imm8 > 15 (SDM Vol. 2C VPSRLDQ, VEX.256). Register only:
+  vpsrldq ymm 141, vpslldq ymm 43.
+- **vbroadcastss / vbroadcastsd** (VEX.{128,256}.66.0F38.W0 18 / VEX.256 19): VPBROADCASTD's / VPBROADCASTQ's bit
+  function under the FP spelling (SDM Vol. 2C VBROADCAST). Its source is an xmm register (AVX2) or m32/m64 (AVX), with
+  no alignment check.
+  - vbroadcastss: VEX.128 m32 8 · ymm m32 123.
+  - vbroadcastsd: ymm m64 8 · ymm register 14.
+- **pblendw** (legacy SSE4.1, 66 0F3A 0E /r ib): `vblendApply .w dst src imm`, a LEGACY write (YMM 255:128 PRESERVED).
+  The memory form is m128 aligned, else #GP(0); the corpus holds register forms only (86).
+- **vblendps** (VEX.{128,256}.66.0F3A.WIG 0C /r ib): VPBLENDD's rule under the FP spelling; the VEX.256 high lane reads
+  imm8[7:4]. The corpus holds 10, all ymm register.
+
+### 3. THE FORKS (part A)
+- **F1, vpsrldq/vpslldq ymm:**
+  - (A) `VexOp.vexshiftdq256 (left) (dst src) (cnt)`, one constructor.
+  - (B) Widen `vexshiftdq` by a length field. No VEX family carries one (D427 §3 (B)).
+  - **REC (A).**
+- **F2, vbroadcastss/sd:**
+  - (A) WIDEN D425's four `vexbcast*` constructors by `(fp : Bool)`, which only the mnemonic reads (the
+    `vexbcast128m fp` precedent). No constructor; AnchorsVexSilC's and AnchorsVexSilW's blocks are re-keyed to
+    `false`.
+  - (B) Two FP constructors.
+  - **REC (A).**
+- **F3, pblendw:**
+  - (A) `Op.pblendw (dst src) (sel)`, register only. One legacy constructor, 86 instances.
+  - (B) Plus `pblendwm`, for no demand.
+  - **REC (A).**
+- **F4, vblendps:**
+  - (A) `VBlendKind.ps`, whose function and `hiSel` are `.d`'s. No constructor.
+  - **REC (A).**
+- **Part A costs two constructors and one kind.** That is 216 instructions per constructor, against D428's 528 and
+  D429's 196.
+
+### 4. PREDICTIONS (part A)
+1. **Execution:** every form above REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpsrldq and vpslldq at
+   VEX.256; vbroadcastss VEX.128 m32, VEX.256 m32 and VEX.256 register; vbroadcastsd VEX.256 m64 and register; pblendw
+   register and m128; vblendps at VEX.128 and VEX.256.
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpbroadcastd %xmm2,
+     %ymm3` (the modelled sibling) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AB, 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128] (vbroadcastss xmm, vblendps 128);
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpsrldq ymm as ONE 256-bit shift (bytes crossing the lanes);
+   - (d) vbroadcastsd reading a dword;
+   - (e) legacy pblendw zeroing DEST[255:128];
+   - (f) vblendps's high lane reading imm8[3:0];
+   - (g) a memory operand read from the aligned address.
+4. **Census:** silicon **+433 exactly**, covered +0, total +0. Kernel column +0 (none of the four is in it).
+   - By column: ffmpeg 151 · vpx 115 · dav1d 108 · x264 59.
+   - By mnemonic: vpsrldq 141 · vbroadcastss 131 · pblendw 86 · vpslldq 43 · vbroadcastsd 22 · vblendps 10.
+   - By extension: ymm 339 · SSE-legacy 86 · VEX.128 8.
+   - `silicon_mem` and `silicon_mem_modelled` **+139 each** (vbroadcastss 131 · vbroadcastsd 8), provided set AB probes
+     both memory shapes. A memory form probed but not modelled is D428 §8's lesson.
+   - The AVX-512 forms stay in the residue: vpsrldq 20 · vpslldq 14 · vbroadcastss 3 · vbroadcastsd 1.
+   - A delta against the census at the commit before part A's model step.
+5. **Kernel cost:**
+   - Two constructors, one `VexOp` and one legacy `Op`. Four constructors re-parametrized, and one kind.
+   - `step` gains one arm and `stepVex` one, so O88's step-keyed records are re-read at K1.
+   - `Tests.Coverage` gains 4 `siliconTable` rows, and its row-quadratic theorems were scoped at D428/D429 (D428 §8,
+     D429 §8). The new anchor unit is refused at K1 by design.
+
+### 5. PRICE
+- Step (i): 20 min (twelve forms in one ACL2 run, D423 §7's driver). Set AB: about 1.5 h (four families, register and
+  memory), plus one hwprobe run.
+- The model: about 2 h (two constructors, the F2 widening and its re-keyed blocks, one kind, the gates, 4 `siliconTable`
+  rows, and vpsrldq/vpslldq's notes widened to VEX.256). The anchor unit: about 1 h. The census: about 30 min.
+- **Part B, priced for its own note:** vpermd/vpermps (`vpermdApply idx src`, cross-lane; register 196 · memory 4) ·
+  vpermilps variable (per-lane; register 52 · memory 84) · vpackusdw/packusdw (a dword-to-word `vpackus` width; legacy 39
+  · VEX.128 40 · ymm 88). That is three new functions and about 4-6 constructors.
+- It rides the second build host, as D419-D429 did. The branch stacks on D429's record (`831af1b`).
+
+### 6. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~19:3xZ)
+- **12 of 12 REFUSE under both CR4 arms:**
+  - vpsrldq and vpslldq at VEX.256 (`c5e573da05`, `c5e573fa05`);
+  - vbroadcastss VEX.128 m32 and register, VEX.256 m32 and register (`c4e27{9,d}18{1b,da}`);
+  - vbroadcastsd VEX.256 m64 and register (`c4e27d19{1b,da}`);
+  - pblendw register and m128 (`660f3a0e{da,1b}5a`);
+  - vblendps at VEX.128 and VEX.256 (`c4e3{71,75}0cda5a`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpbroadcastd %xmm2, %ymm3` (the modelled sibling) refuses under both.
+- The bytes came from clang through `encode_forms`. The driver is a scratch script over `measure_cr4`, and each reading is
+  read by its own label.
+- **Owed:** step (c), set AB (`mk_vexsilab_rows.py`, D424's set-V frame), and its hwprobe run, before the model.
+
+### 7. STEP (c), SET AB (before the model)
+- **`mk_vexsilab_rows.py`** (set AB) is D424's set-V generator with part A's four families in place of its three. It
+  keeps V's row layout, so the anchor generator can be copied from V's. It has 54 functions:
+  - vpsrldq and vpslldq at VEX.256, one per imm8 in 0, 1, 3, 7, 8, 15, 16, 17 and 255 (both edges of the clamp at 16);
+  - vbroadcastss at VEX.128 and VEX.256, and vbroadcastsd at VEX.256, each with a register and a memory source;
+  - legacy pblendw, and vblendps at VEX.128 and VEX.256, one per imm8 in D424's IMM_B (00, FF and eight whose nibbles
+    differ).
+- **It probes exactly the shapes the forks take** (D428 §8's lesson: the census reads every probed form as modelled).
+  pblendw is register only (F3 (A)). vbroadcastss's register forms are probed because F2 (A) widens all four of D425's
+  constructors, register ones included.
+- The rule is stated here from the SDM. The second derivation works on byte lists: the shift count by comparison, the
+  selectors by division. It refuses four mutants of the rule: a shift that crosses lanes (32 rows), vbroadcastsd at a
+  dword (8), vblendps's high lane repeating imm8[3:0] (16), and legacy zeroing (20).
+- **The bytes are derived from the SDM and equal clang's for all eleven shapes** (mnemonic × length × source), and the
+  selftest embeds the table.
+- **120 rows.** The arms reach (a) 28 · (b) 60 · (c) 32 · (d) 8 · (e) 20 · (f) 16 · (g) 6. Arm (b) cannot see the twelve
+  shift rows at a count of 16 or more, where both lanes are zero; arm (c) does.
+- `vexsilab_ops.S` is generated by `--asm`, and set AB is wired into hwprobe and `SILICON_PATHS`. `silicon_forms` runs with
+  it: 632 forms. **Two of set AB's forms are keyed already: vpsrldq and vpslldq at `(imm, ymm, ymm)`, nine functions
+  each,** because D342's VEX.128 rows name both mnemonics and `siliconTable` is keyed by mnemonic. The other four are
+  not keyed until the model adds their rows.
+  - ⇒ **Do not regenerate the census between this step and the model's record.** A census taken here would credit the
+    184 ymm shifts to silicon while `step` still refuses them: D428 §8's class, at a register shape.
+  - ⚠️ **CORRECTION.** I first wrote "none of set AB's is keyed", and `f885835`'s message says so. That was the
+    instrument: my filter compared function names without their `x_` prefix, so it could match nothing. The re-drive
+    carries a control (a set-V function must be found, and is).
+- The probe and its three plant variants compile for x86-64 here (clang, Mach-O). Nothing ran here: the referee is the
+  runner's processor.
+- **hwprobe's verdict at `f885835` (run 46728435556), on BOTH vendors: `rows 120 disagreements 0`.**
+  - The processors: AMD EPYC 7763 (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel).
+  - On each, the plants behave as designed: `--plant` reds exactly `vpsrldq256_i03_s0`, `--plant-hi` reds exactly
+    `vbroadcastss128_m_s0`, and `--plant-op` refuses the run at `x_vpsrldq256_i00` (rc 1 · 1 · 2).
+  - So the rule this file states agrees with both processors on every row. Whether the MODEL agrees is the anchor unit's
+    question, at the model step.
+- **Owed:** the model on the second build host (§3's forks), its anchor unit from this set, and the census at its record.
+
+### 8. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **The forks, each (A) as sealed:**
+  - F1: `VexOp.vexshiftdq256 (left) (dst src) (cnt)`. `vshiftdqApply` runs on each 128-bit lane with the one imm8,
+    through `setYmm`. `dst` is VEX.vvvv and `src` is ModRM.rm, as at VEX.128.
+  - F2: D425's four broadcast constructors take `fp`, which only the mnemonic reads: vbroadcastss at `.d`, vbroadcastsd
+    at `.q`. AnchorsVexSilC's and AnchorsVexSilW's generated blocks are re-keyed to `false`. C's four frame theorems are
+    keyed to `false`; W's two are widened over `fp`, so they now state the memory frame for the FP forms too.
+  - F3: `Op.pblendw (dst src) (sel)` is `vblendApply .w` with `dst` as SRC1, through `setXmm`, so YMM bits 255:128
+    are preserved. Register only.
+  - F4: `VBlendKind.ps` takes `.d`'s function and `hiSel`, with the mnemonic vblendps.
+- `step` gains the pblendw arm and `stepVex` the vexshiftdq256 arm. `operands`, `anyLocked`, the mnemonic printers and
+  the memory-write lists gain their lines. `siliconTable` +4 rows (vbroadcastss, vbroadcastsd, pblendw, vblendps), and
+  the vpslldq and vpsrldq notes are widened to VEX.256. NEW unit `Tests.AnchorsVexSilAB`: 54 pins over 120 rows,
+  generated by the new `mk_vexsilab_anchors.py` (D424's machinery; a memory row carries its ELEMENT's qwords, as set W's).
+  It is gated byte for byte, its selftest is red on a plant, and it is wired into CI and preflight.
+- **THE BUILD, green at the first build:** `7a2e5da`, **`saltbuild EXIT=0`, 111 jobs, 0 tagged errors in both orders,
+  0 lines with `error`, 126 warnings.** `Tests.AnchorsVexSilAB` took 0.77 s and `Tests.Coverage` 49 s (D429's 42 s). No
+  further `siliconTable` decide crossed a default limit at these 4 rows.
+  - `x86lean-diff coverage`: +4 rows and the two widened notes. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the 120 rows both vendors agree with (§7).
+- **Prediction 4: HELD exactly.** silicon **+433**: ffmpeg 151 · vpx 115 · dav1d 108 · x264 59.
+  - By mnemonic: vpsrldq 141 · vbroadcastss 131 · pblendw 86 · vpslldq 43 · vbroadcastsd 22 · vblendps 10.
+  - `silicon_mem` **+139** and `silicon_mem_modelled` **+139** (ffmpeg 123 · dav1d 11 · x264 4 · vpx 1).
+  - Covered +0, total +0, kernel +0. The residue's unattributed keys keep the AVX-512 forms (vpsrldq 20, vbroadcastss 3,
+    vbroadcastsd 1). `--check` CLEAN; `p2_roster --check` CLEAN. `silicon_forms`: 641 forms, all eleven of set AB's
+    shapes keyed.
+- **Owed:** prediction 5 at K1 on katmai (one `VexOp` and one legacy `Op` constructor, four constructors re-keyed, one
+  kind). `step` and `stepVex` each gained an arm, so O88's step-keyed records are re-read there.
+
+## D431 — STATUS-paris row 119: D430's PART B (vpermd/vpermps, vpermilps variable, vpackusdw/packusdw; 503 instructions), refereed by SILICON: predictions and price BEFORE any model work
+
+### 0. THE MEMBERS, counted by two instruments
+- **503 instructions, userland, outside AVX-512.** The census of D430's record (`2e21455`) and D430 §0's objdump counter
+  agree on every mnemonic in every column, the EVEX forms included (dav1d vpermd 80 = ymm 46 + zmm 34; x264 vpermd 33 =
+  17 + 16; glibc vpermps 16 = 5 + 11).
+
+  | mnemonic | ymm register | ymm memory | VEX.128 | legacy | the model has |
+  |---|---|---|---|---|---|
+  | vpermd | 179 | 2 | — | — | nothing: a cross-lane VARIABLE dword permute |
+  | vpermps | 17 | 2 | — | — | the same function, the FP spelling |
+  | vpermilps (0F38 0C, all variable) | 52 | 84 | 0 | — | nothing: a per-lane variable dword select |
+  | vpackusdw | 88 | 0 | 40 | — | nothing: `vpackus` packs words to bytes only |
+  | packusdw | — | — | — | 39 | the same |
+
+  - By column: ffmpeg 272 · dav1d 135 · vpx 70 · x264 21 · glibc 5. Memory: 88 (ffmpeg 86, dav1d 2).
+  - The AVX-512 forms stay in the residue: vpermd 53 · vpermps 11 · vpackusdw 62.
+- **x86isa's listing is NIL for every member**, read BY OPCODE with D430 §0's controls. Step (i) asks it by execution.
+- No coverage table names any of the five; the same needle finds `"vpermq"` once.
+
+### 1. THE RULES (SDM Vol. 2C VPERMD/VPERMPS, VPERMILPS; Vol. 2B PACKUSDW)
+- **VPERMD / VPERMPS** (VEX.256.66.0F38.W0 36 / 16 /r; there is no VEX.128 form): `DEST.d[i] := SRC2.d[SRC1.d[i] & 7]`,
+  i = 0..7. SRC1 is VEX.vvvv (the INDICES) and SRC2 is ModRM.rm or m256 (the DATA), with no alignment check. Any output
+  dword can come from either lane.
+- **VPERMILPS, variable** (VEX.{128,256}.66.0F38.W0 0C /r): in each 128-bit lane, `DEST.d[i] := SRC1.d[lane·4 +
+  (SRC2.d[i] & 3)]`. SRC1 is VEX.vvvv (the DATA) and SRC2 is ModRM.rm or memory (the CONTROL). No dword crosses a lane.
+- **PACKUSDW / VPACKUSDW** (66 0F 38 2B /r; VEX.{128,256}.66.0F38.WIG 2B /r): each lane's words 0-3 are SRC1's four
+  dwords and words 4-7 are SRC2's, each SIGNED dword saturated to an UNSIGNED word (negative ⇒ 0, above FFFFh ⇒ FFFFh).
+  At VEX.256 each lane packs its own two sources' lanes. The legacy form's SRC1 is DEST, and its m128 is aligned, else
+  #GP(0).
+- VEX.128 zeroes DEST[255:128]; the legacy form preserves it.
+
+### 2. THE FORKS
+- **F1, vpermd/vpermps:**
+  - (A) `VexOp.vexpermd (fp) (dst idx src)` and `vexpermdm (fp) (dst idx) (ea)`, VEX.256 register and m256. `fp` is
+    read only by the mnemonic, as in `vexbcast128m` and D430's broadcasts. One new 256-bit function, `vpermdApply`.
+  - (B) Register only, leaving the 4 memory forms in `silicon_mem − silicon_mem_modelled`.
+  - **REC (A):** vpermq's precedent (D424 took `vexpermqm`), at the cost of one constructor and one frame theorem.
+- **F2, vpermilps (variable):**
+  - (A) `VBinKind.permilps`. Lane-wise, so `vexbin256`'s per-lane rule is the whole rule, and `vexbin`, `vexbinm` and
+    `vexbinm256` come with the kind. It is taken in `vexSilTaken` and `vexSilMemTaken`. `xmmTaken` is FALSE by decision:
+    VPERMILPS has no legacy encoding, `.shufb`'s case (D423). `mmxTaken` falls to its `_ => false`.
+  - (B) A constructor pair of its own.
+  - **REC (A):** no constructor. One new function in `vbinApply`.
+- **F3, packusdw:**
+  - (A) `VBinKind.packusdw`, taken in `xmmTaken` (exhaustive since D419, so the build makes its author say so) and in
+    `vexSilTaken`, NOT in `vexSilMemTaken` (no VEX memory demand). One new fold, `vpackus`'s shape at dword → word.
+  - ⚠️ `xmmTaken` gates the legacy memory twin `vbinm` too, so (A) also takes packusdw m128 (aligned, else #GP), which
+    has no demand. Set AC therefore PROBES it, in set Z's aligned frame (offsets 0 and 16), so the model takes no form a
+    processor has not refereed.
+  - (B) Split a legacy-memory gate off `xmmTaken`: a new gate on the kind for one form nobody uses.
+  - **REC (A).**
+- **Part B costs two constructors and two kinds.** That is 252 instructions per constructor, against D430's 216.
+
+### 3. PREDICTIONS
+1. **Execution:** every form REFUSES on ACL2 x86isa at the pin under both CR4 arms. That is vpermd and vpermps at
+   VEX.256 register and m256; vpermilps (variable) at VEX.128 and VEX.256, register and memory; vpackusdw at VEX.128 and
+   VEX.256 register; packusdw register and m128. Fourteen forms.
+   - Controls: `movl %ecx, (%rbx)` executes; `vpaddd %ymm1, %ymm2, %ymm0` executes under CR4_ON; `vpermq $0x1b, %ymm2,
+     %ymm3` (a modelled sibling, D424) refuses.
+2. **Silicon:** the model agrees with every runner processor on every anchor row of set AC, 0 disagreements. The verdict
+   names its processors, and a single-vendor draw is re-run.
+3. **Arms, each must disagree on at least one row (`--reach`):**
+   - (a) VEX.128 keeps DEST[255:128];
+   - (b) VEX.256 writes the low lane only;
+   - (c) vpermd selecting within each lane (index & 3 in its own lane);
+   - (d) vpermd with SRC1 and SRC2 swapped (the data as the indices);
+   - (e) vpermilps selecting across lanes (index & 7 over all 256 bits);
+   - (f) vpackusdw with SIGNED saturation (packssdw's);
+   - (g) vpackusdw at VEX.256 packing across lanes (SRC1's eight dwords, then SRC2's);
+   - (h) legacy packusdw zeroing DEST[255:128];
+   - (i) an unaligned memory operand read from the aligned address.
+4. **Census:** silicon **+503 exactly**, covered +0, total +0. Kernel column +0.
+   - By column: ffmpeg 272 · dav1d 135 · vpx 70 · x264 21 · glibc 5. The pooled assembly-class line moves +498, because
+     glibc is outside it.
+   - By mnemonic: vpermd 181 · vpermilps 136 · vpackusdw 128 · packusdw 39 · vpermps 19.
+   - By extension: ymm 424 · VEX.128 40 · SSE-legacy 39.
+   - `silicon_mem` and `silicon_mem_modelled` **+88 each** (ffmpeg 86, dav1d 2) under F1 (A); modelled +84 under (B).
+   - A delta against the census at `2e21455`.
+5. **Kernel cost:**
+   - Two `VexOp` constructors and two `VBinKind` kinds. Every exhaustive match on the kind gains an arm (`mnemonic`,
+     `xmmTaken`, `vbinApply`, the flags rule), and any theorem that cases over the kind gains two cases.
+   - `stepVex` gains two arms, so O88's step-keyed records are re-read at K1.
+   - `Tests.Coverage` gains 5 `siliconTable` rows. D428's 11 crossed `maxRecDepth` and D430's 4 crossed nothing, so 5 may
+     meet the next scope. Read the build's error line.
+   - The new anchor unit is refused at K1 by design.
+
+### 4. PRICE
+- Step (i): 20 min (fourteen forms in one ACL2 run, D430 §6's driver). Set AC: about 1.5 h (three families, register and
+  memory, the aligned legacy frame), plus one hwprobe run.
+- The model: about 2 h (two constructors and their frame theorem, two kinds through every gate, `vpermdApply`, the
+  permilps select and the packusdw fold, 5 `siliconTable` rows). The anchor unit: about 1 h. The census: about 30 min.
+- It rides the second build host, as D419-D430 did. The branch stacks on D430's record (`2e21455`).
+
+### 5. RESULT, STEP (i): prediction 1 HELD, by execution (ACL2 x86isa at the pin, yukon, 2026-12-01 ~20:2xZ)
+- **14 of 14 REFUSE under both CR4 arms:**
+  - vpermd and vpermps at VEX.256, register and m256 (`c4e275{36,16}{da,1b}`);
+  - vpermilps (variable) at VEX.128 and VEX.256, register and memory (`c4e2{71,75}0c{da,1b}`);
+  - vpackusdw at VEX.128 and VEX.256 (`c4e2{71,75}2bda`);
+  - packusdw register and m128 (`660f382b{da,1b}`).
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` refuses under CR4_OFF and executes under CR4_ON, so the VEX.256 path is live.
+  - `vpermq $0x1b, %ymm2, %ymm3` (the modelled sibling, D424) refuses under both.
+  - ⭐ NEW: `paddd (%rbx), %xmm3` refuses under CR4_OFF and EXECUTES under CR4_ON. So under CR4_ON the legacy SSE path
+    is live and RBX is aligned: packusdw m128's refusal there is not an alignment fault. Under CR4_OFF a legacy refusal
+    says nothing, and only the CR4_ON reading counts for the two legacy forms.
+- The driver is D430 §6's with these forms, a scratch script over `measure_cr4`, each reading read by its own label.
+- **Owed:** step (c), set AC (`mk_vexsilac_rows.py`, D424's set-V frame plus set Z's aligned rows for packusdw m128), and
+  its hwprobe run, before the model.
+
+### 6. STEP (c), SET AC (before the model)
+- **`mk_vexsilac_rows.py`** (set AC) is D430's set-AB generator with part B's three families, in D424's row layout. It
+  has 12 functions, one per shape:
+  - vpermd and vpermps at VEX.256, register and m256;
+  - vpermilps (variable) at VEX.128 and VEX.256, register and memory;
+  - vpackusdw at VEX.128 and VEX.256, register;
+  - legacy packusdw, register and m128. The m128 rows sit at offsets 0 and 16 of the 32-aligned buffer, set Z's frame,
+    because `xmmTaken` takes that form with the kind (§2 F3).
+- The rows ask what the arms need. vpermd's six index vectors include the identity, the reversal, and garbage above
+  bit 2 with every index in one lane. vpermilps's controls carry garbage above bit 1. The packs' dwords come from every
+  saturation class, and the expected words include 0, FFFFh and unsaturated values.
+- The rule is stated here from the SDM. The second derivation reads indices by division and saturation by comparison
+  on byte lists. It refuses four mutants of the rule: vpermd within each lane (18 rows), vpermilps across lanes (8),
+  signed saturation (16) and legacy zeroing (8).
+- **The bytes are derived from the SDM and equal clang's for all twelve shapes** (§5's bytes), and the selftest embeds
+  the table.
+- **52 rows.** The arms reach (a) 12 · (b) 32 · (c) 18 · (d) 20 · (e) 8 · (f) 16 · (g) 4 · (h) 8 · (i) 8.
+- `vexsilac_ops.S` is generated by `--asm`, and set AC is wired into hwprobe and `SILICON_PATHS`. `silicon_forms` runs
+  with it: 641 forms, none of set AC's keyed (no table names the five mnemonics; a set-V control is found in the same
+  run). So, unlike set AB, a census taken before the model over-credits nothing.
+- The probe and its three plant variants compile for x86-64 here (clang, Mach-O). Nothing ran here.
+- **hwprobe's verdict at `a492fa2`: `rows 52 disagreements 0` on every runner, and on BOTH vendors after one re-run.**
+  - Run 46735266686 (the push) drew two Intel parts: a Xeon 6975P-C (ubuntu-latest) and a Core i7-8700B (macos-15-intel).
+    That is a single-vendor draw, so it was re-run as §3 prediction 2 says.
+  - Run 46735977472 (`workflow_dispatch`, the same sha) drew an AMD EPYC 9V74 (ubuntu-latest) and the i7-8700B.
+  - On every runner the plants behave as designed: `--plant` reds exactly `vpermd256_r_s0`, `--plant-hi` exactly
+    `vpermilps128_r_s0`, and `--plant-op` refuses the run at `x_vpermd256_r` (rc 1 · 1 · 2).
+
+### 7. RESULT, STEP (b): THE MODEL (built on the second build host)
+- **The forks, each (A) as sealed:**
+  - F1: `VexOp.vexpermd (fp) (dst idx src)` and `vexpermdm (fp) (dst idx) (ea)`. `vpermdApply` is `vpermqApply`'s
+    shape at dwords, with the indices taken from VEX.vvvv: one fold over all 256 bits, so nothing in it knows where a
+    lane ends. The memory form reads 32 bytes, with no alignment check. `fp` is read only by the mnemonic.
+  - F2: `VBinKind.permilps`, whose `vbinApply` is `vpermilApply` (per lane, `a` the data and `b` the control). It is
+    taken in `vexSilTaken` and `vexSilMemTaken`; `xmmTaken` is false by decision.
+  - F3: `VBinKind.packusdw`, whose `vbinApply` is `vpackusd` (`vpackss`'s fold at `usatDW`, the unsigned saturation). It
+    is taken in `xmmTaken` (legacy register and aligned m128) and `vexSilTaken`, not in `vexSilMemTaken`.
+- `stepVex` gains the two vpermd arms; the kinds ride the existing `vbin`, `vbinm`, `vexbin`, `vexbin256`, `vexbinm` and
+  `vexbinm256` arms. `siliconTable` +5 rows. NEW unit `Tests.AnchorsVexSilAC`: 12 pins over 52 rows, generated by the new
+  `mk_vexsilac_anchors.py` (a memory row carries its operand's qwords), and the memory-frame theorem `d431_frame_permdm`.
+  The unit is gated byte for byte, its selftest is red on a plant, and it is wired into CI and preflight.
+- **THE BUILD, green at the first build:** `e465eca`, **`saltbuild EXIT=0`, 112 jobs, 0 tagged errors in both orders,
+  0 lines with `error`, 126 warnings.** `Tests.AnchorsVexSilAC` took 1.3 s and `Tests.Coverage` 49 s. No `siliconTable`
+  decide crossed a default limit at these 5 rows.
+  - `x86lean-diff coverage`: +5 rows. `Tests/VectorRuns.lean` is unchanged.
+- **Prediction 2 HELD by the kernel:** the unit elaborates against the 52 rows both vendors agree with (§6).
+- **Prediction 4: HELD exactly.** silicon **+503**: ffmpeg 272 · dav1d 135 · vpx 70 · x264 21 · glibc 5. The pooled
+  assembly-class line moves +498.
+  - By mnemonic: vpermd 181 · vpermilps 136 · vpackusdw 128 · packusdw 39 · vpermps 19.
+  - `silicon_mem` **+88** and `silicon_mem_modelled` **+88** (ffmpeg 86 · dav1d 2), under F1 (A).
+  - Covered +0, total +0, kernel +0. `--check` CLEAN; `p2_roster --check` CLEAN. `silicon_forms`: 653 forms, all twelve
+    of set AC's shapes keyed.
+- **Owed:** prediction 5 at K1 on katmai (two `VexOp` constructors, two `VBinKind` kinds through every exhaustive match,
+  and two `stepVex` arms, so O88's step-keyed records are re-read there).
+
+## D432 — STATUS-paris row 120: THE DIFFERENTIAL FAMILIES, RE-RANKED AND ASKED BY EXECUTION; part A (ldmxcsr/stmxcsr and vldmxcsr/vstmxcsr, 384 instructions) SEALED, refereed by the DIFFERENTIAL and by SILICON; part B (the movmsk family, 265 instructions, which x86isa STALLS on) priced for SILICON: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D431's record `556aa7e`, userland columns only, both keys)
+- **The rule is D423 §0's with one repair: a `mm:<m>` key folds to `<m>`.**
+  - D430 §0's `rank.py` was lost with its scratchpad at the 12-01 reboot, so the rule was re-derived from D423 §0's text.
+  - Controls: at `831af1b` it reads 72,638 = 9,546 + 63,092, and at `113cc61` 90,514 = 27,422 + 63,092. Each is the
+    recorded figure (D430 §0's 72,678, D423 §0's 90,554) less **40**.
+  - The 40 is MMX `pmovmskb` (ffmpeg 15, x264 25). `silicon_all` credits it under D405's twin name `mm:pmovmskb`, while
+    `miss_all` files it bare. An unfolded join leaves +40 at `pmovmskb` and −40 at `mm:pmovmskb`, and dropping the
+    negative row reproduces both recorded figures exactly. So both recorded residues over-read by 40. Neither batch
+    choice moves.
+- **At `556aa7e`: residue 71,702 = representable 8,610 + AVX-512/x87 63,092.** The fall from `831af1b` is 936, which is
+  D430's +433 plus D431's +503 exactly.
+- The head is still FP, state or hard: vfmaddsub213ps 560 · vfmsubadd213ps 556 · syscall 544 · vaddsubps 407 ·
+  vfmaddsd 405 · vfmadd213sd 376 · vfmadd132sd 307 · vfmadd213pd 260 · vcomisd 252 · vpgatherdd 228 · pcmpistri 204.
+- **Row 120's families, with shapes from the disassembly** (LLVM `objdump -d` with raw bytes over the census's nine
+  userland columns, one entry per binary by `elf_targets`):
+
+  | form | instructions | shapes | columns |
+  |---|---|---|---|
+  | ldmxcsr | 143 | m32 `d(r64)` 143 | glibc |
+  | stmxcsr | 169 | m32 `d(r64)` 167 · `(r64)` 2 | glibc 167 · coreutils 2 |
+  | vldmxcsr | 36 | m32 `d(r64)` 36 | glibc |
+  | vstmxcsr | 36 | m32 `d(r64)` 30 · `(r64)` 6 | glibc |
+  | movmskps | 123 | xmm → r32 | glibc 70 · ffmpeg 48 · x264 5 |
+  | movmskpd | 55 | xmm → r32 | glibc 52 · coreutils 3 |
+  | vmovmskps | 70 | xmm → r32 34 · ymm → r32 36 | glibc 44 · ffmpeg 24 · x264 2 |
+  | vmovmskpd | 17 | ymm → r32 | glibc |
+
+  - Every total equals the census's to the instruction. The control, `vpmovmskb` counted by the same reader, reads 1,072:
+    the census's 42 + 1,030.
+  - No movmsk form has an r64 destination or a memory source. The kernel column holds one `ldmxcsr` and none of the
+    others.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~00:2xZ)
+- **The bytes came from clang through `encode_forms`, and each reading is read by its own label (a scratch driver over
+  `measure_cr4`).**
+
+  | form | bytes | CR4_OFF | CR4_ON |
+  |---|---|---|---|
+  | movmskps / movmskpd xmm → r32 | `0f50c1` · `660f50c1` | refuses | **STALLS** |
+  | vmovmskps xmm · ymm → r32 | `c5f850c1` · `c5fc50c1` | refuses | **STALLS** |
+  | vmovmskpd xmm · ymm → r32 | `c5f950c1` · `c5fd50c1` | refuses | **STALLS** |
+  | ldmxcsr · stmxcsr (%rbx) | `0fae13` · `0fae1b` | refuses | **executes** |
+  | vldmxcsr · vstmxcsr (%rbx) | `c5f8ae13` · `c5f8ae1b` | refuses | refuses |
+
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms.
+  - `vpaddd %ymm1, %ymm2, %ymm0` and `paddd (%rbx), %xmm3` refuse under CR4_OFF and execute under CR4_ON. So the VEX.256
+    path, the legacy SSE path and an aligned RBX are all live.
+  - `pmovmskb %xmm1, %eax` executes under CR4_ON. So the movmsk SHAPE (an xmm source, a GPR destination) executes, and
+    the stall belongs to the four handlers.
+- ⛔ **THE STALL, AT ITS SOURCE.** Four bodies share two defects: `x86-movmskps-sse`
+  (`machine/instructions/move-sse.lisp:1367`), `x86-movmskpd-sse` (`:1431`), `x86-vmovmskps-vex` (`move-vex.lisp:690`)
+  and `x86-vmovmskpd-vex` (`:787`).
+  - Each body ends at `(wr64 reg-index dst x86)` and never calls `write-*ip`, so RIP never advances.
+  - Each reads its SOURCE xmm through `(reg-index reg rex-byte #.*r*)`, i.e. ModRM.reg, and writes its DESTINATION GPR
+    through ModRM.r/m. That is the reverse of the SDM's RM encoding (Vol. 2B MOVMSKPS: operand 1 ModRM:reg (w), operand 2
+    ModRM:r/m (r)).
+  - The stall hides the second defect from every differential.
+  - ⇒ **The movmsk family is NOT a differential batch; its referee is silicon.** D430 §1 routed 265 of its 649 to a
+    referee that cannot run them. D170 and D177 had recorded two of the six forms as stalls, and the cause is the same
+    for all six.
+- **`ldmxcsr` executes, but not by the SDM's rule.** `x86-ldmxcsr/stmxcsr-Op/En-M` (`instructions/fp/mxcsr.lisp:54`)
+  loads with `(!mxcsr mem x86)`: all 32 bits, with no #GP. SDM Vol. 2B LDMXCSR raises #GP(0) "for an attempt to set
+  reserved bits in MXCSR". STMXCSR is a 4-byte store, as the SDM says.
+
+### 2. THE SPLIT, by referee
+- **Part A, SEALED here: the MXCSR family, 384 instructions** (+1 in the kernel column).
+  - The legacy 312 are refereed by the DIFFERENTIAL, at every legal load and every store.
+  - The reserved-bit #GP, which x86isa does not raise, and the VEX 72, which x86isa refuses, are refereed by SILICON
+    (step (c), set AD).
+- **Part B, priced (§7), sealed as its own note after part A's step (c): the movmsk family, 265 instructions, by
+  SILICON alone.**
+
+### 3. THE MEMBERS AND THEIR RULES (part A)
+- **LDMXCSR m32** (NP 0F AE /2; VEX.LZ.0F.WIG AE /2): MXCSR ← m32. #GP(0) if any of bits 31:16 is set.
+  ⚠️ *Superseded for bit 17 by §9: the mask is a vendor fact (AMD reads 0x0002FFFF), so the model refuses a value
+  whose only reserved bit is 17 and #GPs on bit 16 and bits 31:18.*
+  - The mask the processor applies is MXCSR_MASK (FXSAVE image bytes 28-31). The model takes it as 0x0000FFFF, which is
+    the value on processors with DAZ; step (c) reads it on every runner.
+  - The load raises no SIMD exception itself, even when a flag is set with its mask clear.
+- **STMXCSR m32** (NP 0F AE /3; VEX.LZ.0F.WIG AE /3): m32 ← MXCSR, four bytes, with no alignment rule.
+- The VEX forms are VEX.L = 0 with VEX.vvvv = 1111b, otherwise #UD (XED decode trust).
+- **What the state already has:** `Cpu.mxcsr : BitVec 32` (power-up 0x1F80).
+  - RC is read by every rounding arm (`mxcsrRC`), and the six masks by `withSimd` (D266).
+  - **DAZ (bit 6) and FTZ (bit 15) are read by NOTHING.** Until now no step could set them: no pre-state does
+    (`mxcsrFor` ORs at most 0x37 into bits 5:0) and no instruction wrote MXCSR's control half.
+
+### 4. THE FORKS (part A)
+- **F1, the constructors:**
+  - (A) `Op.mxcsr (store : Bool) (ea : Ea)` and `VexOp.vmxcsr (store : Bool) (ea : Ea)`, with the load and the store as
+    two shared helpers. This is the shape of x86isa's one function for both.
+  - (B) Four constructors.
+  - **REC (A): two constructors, 192 instructions each.**
+- **F2, the reserved bits:**
+  - (A) #GP(0) per the SDM. x86isa's load is then a declared divergence at the derived states, once set AD's processors
+    have read (D405's pattern).
+  - (B) x86isa's load.
+  - **REC (A).**
+- **F3, DAZ and FTZ:**
+  - (A) `ldmxcsr` halts when the loaded value sets either bit. Then at 15 of the 88 pre-states x86isa loads, correctly,
+    and the model refuses. No honest `source` can excuse that disagreement, because nothing independent agrees with
+    the refusal.
+  - (B) Load faithfully, and make `withSimd` halt `.byDesign` when MXCSR.DAZ or MXCSR.FTZ is set, as it already halts on
+    an unmasked exception. It is the call every SIMD FP arm makes (32 call sites in `X86/Semantics.lean`), so the scope
+    limit sits where the bits are READ. No FP vector moves, because no pre-state sets either bit.
+  - (C) Load with no guard. Then an FP arm computes IEEE results under a flush mode. Refused.
+  - **REC (B).** Its cost: `withSimd_zero` gains `s.mxcsr &&& 0x8040 = 0`; the `withSimd` proofs in `X86/Theorems.lean`
+    (737-1011) and `Tests/AnchorsVexSilE.lean` (83, 88) are re-checked; one audit confirms every arm that reads a float
+    calls `withSimd`.
+- **F4, the load's coverage.** Over the 88 pre-states, the m32 at RBX = 0x2000 (`c`'s low dword) reads 32 legal with
+  DAZ = FTZ = 0, 15 legal with DAZ or FTZ, and 41 with a reserved bit. At 0x2004 it reads 51 legal and 37 reserved.
+  **The loaded RC is 0 at every legal state in both**, so an arm that forces the LOADED RC to 0 agrees at all 88: a
+  predicted green that contains nothing. (Measured by `#eval` of `preStates 0x9E3779B97F4A7C15 8`, whose region of
+  `Tests/Vectors.lean` is unchanged since its build. A control line read count = 88, and a second run reproduced the
+  0x2000 split.)
+  - (A) Append a family to `preStates`. Every vector gains cases, and every record total moves.
+  - (B) The 88 alone, with the RC arm declared unreachable.
+  - (C) The MXCSR vectors alone run over `preStates ++ mxcsrLoadStates`, eight designed states at indices 88-95, and
+    every other vector stays byte-identical. Each state sets `c = v‖v`, one for each v in 0x3F80 · 0x5F80 · 0x7F80
+    (RC 1-3, masks set) · 0x4A95 (RC 2, three masks clear, three flags set) · 0x1FC0 (DAZ alone) · 0x9F80 (FTZ alone)
+    · 0x00011F80 (bit 16 alone) · 0x80001F80 (bit 31 alone).
+  - **REC (C).** Its cost: `emitAll`, its count line and the selftest's `emitAll step 4` path learn a per-vector list
+    of states.
+- **F5, the declaration.** A reserved-bit case disagrees in `refused`, in `rip`, and in each MXCSR field the load would
+  change, because a halted post renders the pre-state (`Cpu.render`).
+  - (A) One pair-scoped entry per field at the derived states (D266, D331), generated from the run's records and sourced
+    from the SDM and set AD's processors.
+  - (B) A new class that excuses a whole refused case. That is a mechanism change to the list `Main.lean:310` calls
+    the most dangerous in the repository.
+  - **REC (A).**
+- **Part A costs two constructors and one guard.**
+
+### 5. PREDICTIONS (part A)
+1. **Execution:** HELD at §1. The legacy forms execute under CR4_ON; the VEX forms refuse under both arms.
+2. **Differential.** Four vectors, `ldmxcsr (%rbx)`, `ldmxcsr 4(%rbx)`, `stmxcsr (%rbx)` and `stmxcsr 4(%rbx)`, each
+   over 96 states (88 + F4's 8):
+   - stmxcsr matches at 192 of 192.
+   - ldmxcsr (%rbx) matches at 53: the 47 legal loads of the 88 (DAZ and FTZ load under F3 (B)) plus 6 designed
+     states. It disagrees at 43: the 41 reserved-bit states plus bits 16 and 31.
+   - ldmxcsr 4(%rbx) matches at 57 (51 + 6) and disagrees at 39 (37 + 2).
+   - Every disagreement is in `refused`, `rip` and MXCSR fields, at exactly those 82 cases, and every other case of
+     the run equals its last record. Once F5's entries are declared, unexplained reads 0.
+3. **Silicon (set AD, step (c)).** On every runner processor:
+   - `ldmxcsr` and `vldmxcsr` FAULT (SIGSEGV) at every m32 with a bit of 31:16 set: at bits 16 and 31 alone, and at the
+     derived values of prediction 2.
+   - Every legal value loads and round-trips bit-exact through `stmxcsr`/`vstmxcsr`, DAZ and FTZ included.
+   - MXCSR_MASK reads 0x0000FFFF.
+   - A plant running x86isa's reading (load, no #GP) disagrees with every processor at every fault row. The verdict
+     names its processors, and a single-vendor draw is re-run.
+4. **Arms.** Each must catch, by `x86lean-diff selftest`:
+   - (a) ldmxcsr loads bits 5:0 only;
+   - (b) ldmxcsr keeps the pre-state's control half;
+   - (c) ldmxcsr forces the loaded RC to 0. This one is caught ONLY at F4 (C)'s states 88-90: the 88's declared ceiling;
+   - (d) stmxcsr stores the power-up 0x1F80;
+   - (e) stmxcsr stores eight bytes.
+   - Two arms are NOT differential arms. (f) Removing the #GP agrees with x86isa by construction, so its referee is set
+     AD. (g) For F3 (B)'s guard, the arm is a theorem: an FP arm refuses under DAZ or FTZ, and it reds when the guard
+     is removed.
+5. **Census:** covered **+313** (ldmxcsr 143 + stmxcsr 169 userland, and the kernel's one ldmxcsr), silicon **+72**
+   (vldmxcsr 36 · vstmxcsr 36), total +0.
+   - `silicon_mem` and `silicon_mem_modelled` +72 each, provided set AD probes both shapes, `(r64)` and `d(r64)`.
+   - By column: glibc 382 · coreutils 2 · vmlinux-kernel 1.
+   - A delta against the census at the commit before part A's model step.
+6. **Kernel cost:**
+   - Two constructors, one `Op` and one `VexOp`. `step` gains one arm and `stepVex` one, so O88's step-keyed records
+     are re-read at K1.
+   - F3's guard sits in `withSimd`, inside the module every unit imports. Its condition is evaluated in every SIMD FP
+     arm, so K1 reads whether the anchor units that evaluate FP arms at a concrete MXCSR move.
+   - `Tests.Coverage` gains 2 main-table rows and 2 `siliconTable` rows. Its row-quadratic decides were scoped at
+     D428/D429, and the build's error line, not a guess, says whether another crosses.
+
+### 6. PRICE (part A)
+About a day and a half:
+- (ii) the census rows, and F4's states with `emitAll`'s per-vector list;
+- (c) set AD: fault rows on `hwprobe/vexsild_probe.c`'s pattern, round trips, MXCSR_MASK by FXSAVE, and the plant;
+  then its hwprobe run;
+- (b) the model on the second build host, then the census;
+- the differential: `x86lean-diff` rebuilt on yukon at the model's sha, run against ACL2, with F5's entries generated
+  from the run;
+- K1 on katmai's queue.
+
+Value: 385 instructions for two constructors, and the model's first instruction that writes MXCSR's control half.
+
+### 7. PART B, PRICED: the movmsk family (265), refereed by SILICON
+- **movmskps:** `VMovMskKind.ps` exists (D170: implemented, and unclaimed because x86isa stalls). It needs a
+  `siliconTable` row and no constructor.
+- **movmskpd:** a kind `VMovMskKind.pd` (`laneBits` 64). `vmovmsk`'s fold takes it unchanged.
+- **vmovmskps/pd at VEX.128 and VEX.256:**
+  - (A) Widen `vexmovmskb`/`vexmovmskb256` by a `VMovMskKind`, with vpmovmskb's anchor blocks re-keyed to `.b` (the
+    D430 F2 precedent). The high lane's bits land at 128/w, not at the fixed 16.
+  - (B) Two `VexOp` constructors.
+  - **REC (A).**
+- **Census:** silicon +265 (movmskps 123 · movmskpd 55 · vmovmskps 70 · vmovmskpd 17), mem +0. So 265 instructions for
+  no constructor and one kind.
+- The set probes the model's operand reading (destination ModRM.reg) against x86isa's reversed one, as an arm with
+  distinct registers. The processor decides it even though x86isa never reaches it.
+
+### 8. STEP (c), SET AD (before the model)
+- **Eight functions, one per shape.** vldmxcsr and vstmxcsr at `(%rbx)` and `4(%rbx)` are in `hwprobe/mxcsr_ops.S`;
+  the census reads them as the probed shapes of the VEX rows (§5 prediction 5's `(r64)` and `d(r64)`). ldmxcsr and
+  stmxcsr at the same two shapes are in `hwprobe/mxcsr_main.S`, which is **deliberately not an `_ops.S` file**. They are
+  main-table forms that the differential referees, and they are probed only for the reserved-bit #GP that x86isa does
+  not raise. D409 kept its main-table packs out of the census's glob for the same reason.
+- **The values, by `mk_mxcsr_rows.py`.**
+  - Legal, designed: the power-up value, RC 1-3, flags with masks clear, DAZ alone, FTZ alone, all of 15:0, zero, and
+    each bit of 15:0 alone.
+  - Reserved, designed: each bit of 31:16 alone over 0x1F80, and all ones.
+  - **Derived:** every m32 the differential's ldmxcsr vectors load and every MXCSR its stmxcsr vectors store, at its
+    own 88 pre-states. They are read from `hwprobe/mxcsr_prestates.txt`, the verbatim output of the `#eval` its header
+    quotes, run at 556aa7e through `lean_route`. The generator refuses that file unless its count line reads 88 and 88
+    state lines follow in order, all at RBX = 0x2000. The selftest plants a copy missing its last line and sees the
+    refusal. The file gives 38 load values (26 reserved) and 20 store values. The states whose m32 sets a reserved bit
+    are 41 at RBX and 37 at RBX+4, the same as §1. Both readings come from one `#eval` output, so this is one origin,
+    not two witnesses.
+  - Each value is run at buffer offsets 0 and 3: an m32 has no alignment rule.
+- **904 rows, 336 of them fault rows.** Each expectation is computed by the rule (bit masks) and by a textbook (integer
+  comparison and byte lists), and `build` refuses a row on which the two differ. It refuses all six wrong rules. Each
+  rule reaches rows:
+
+  | wrong rule | rows reached |
+  |---|---|
+  | no #GP (x86isa's reading) | 336 |
+  | MXCSR_MASK 0xFFBF (no DAZ) | 48 |
+  | RC cleared | 64 |
+  | control half kept, flags taken | 232 |
+  | DAZ and FTZ dropped | 64 |
+  | eight-byte store | 328 |
+
+- **What a row checks.**
+  - A load row: MXCSR := 0x1F80, then the m32. It must fault and leave memory unwritten, or run and read back the value.
+  - A store row: MXCSR := the value. The whole 64-byte buffer is compared afterwards, so a store of any width other
+    than four bytes disagrees.
+  - MXCSR_MASK is read by FXSAVE (image bytes 28-31) and compared, because every fault row assumes 0x0000FFFF.
+- **The bytes equal clang's for all eight functions**, and the probe refuses (exit 2) unless the bytes at each `_at`
+  label are the declared ones.
+- **The controls.**
+  - `--plant` carries x86isa's reading. It must red exactly the fault rows, each one `FAULTED`; the workflow reads the
+    count from `--plant-count`, never a typed number.
+  - `--plant-op` flips a declared byte and must refuse the run (exit 2).
+- **Census.**
+  - `SILICON_PATHS` registers the `x_v` functions only. Its regex finds 268 rows and excludes the 268 legacy rows,
+    checked with a probe that had to find both.
+  - `silicon_forms` with set AD reads 653 forms and keys none of set AD's: no table names vldmxcsr or vstmxcsr yet. Its
+    set-V control (vpermq) is found in the same run. So a census taken before the model over-credits nothing.
+- **Rosetta 2, read here as an EMULATOR, not a referee.** It has no AVX, so the VEX rows did not run; only a scratch
+  build ran, with the VEX rows and the byte check removed. Legacy rows: all 168 reserved-bit load rows RAN (no #GP).
+  All six mask bits always read back set, so the 88 legal loads and 72 store rows that carry a clear mask bit disagree,
+  and every row with all masks set agrees, including all 20 derived store values. D266 §5's "Rosetta agreed with every
+  row" was a different set and must not be quoted for this family.
+- **Owed:**
+  - hwprobe's verdict, naming its processors and re-run on a single-vendor draw;
+  - at the differential, its run record's pre-states must reproduce `mxcsr_prestates.txt`'s columns;
+  - then the model on the second build host.
+
+### 9. RESULT, STEP (c), SET AD ON SILICON, RUN 1: prediction 3 REFUTED ON AMD; F2 amended to (A′)
+**hwprobe 46783105279 at `bc970dd`.**
+```
+  Intel Core i7-8700B (macos-15-intel)  MXCSR_MASK 0000ffff  rows 904 faulted 336 disagreements 0
+                                        plant: 336 DIFF, as designed
+  AMD EPYC 9V74 (ubuntu-latest)         MXCSR_MASK 0002ffff  plant: rows 904 faulted 328 DIFF 329
+                                        (the controls step failed, so the referee step did not run)
+```
+- **On AMD, MXCSR_MASK reads 0x0002FFFF. Bit 17 is legal there.** Exactly the 8 rows that load 0x00021F80 (4 load forms
+  × 2
+  offsets) RAN, and read the value back with bit 17 set. The other 328 reserved-bit rows faulted, and every non-fault
+  row
+  agreed. No derived value from the 88 pre-states has bit 17 as its only reserved bit, so all 26 derived reserved values
+  faulted on both vendors.
+- **Prediction 3 is REFUTED on AMD.** It said "MXCSR_MASK reads 0x0000FFFF" and "fault at every m32 with a bit of 31:16
+  set"
+  on every runner. The prediction stays as sealed (§5); this section records the refutation.
+- **The cause is documented, in a second source.** AMD's APM gives MXCSR bit 17 as MM, the misaligned-exception mask,
+  present iff CPUID 8000_0001h ECX[7] (MisAlignSse). With MM set, misaligned SSE memory operands stop faulting. The
+  SDM's
+  rule names MXCSR_MASK, which the processor reports. The SDM's value 0x0000FFFF is Intel's (with DAZ). §3 read the
+  value
+  as the rule. ⚠️ *The APM reading is from memory of its text and was not fetched this session. The probe's new CPUID
+  cross-check below is the measurement that can refute it.*
+- **The fork, decided here as internal (the council-08-30 rule: a seat makes a branch and goes):**
+  - (A) Keep Intel's mask: the model #GPs at bit 17. It is AMD-unfaithful there, and silent about it.
+  - **(A′) TAKEN.** #GP where both vendors agree, on bit 16 and bits 31:18. When bit 17 is the only reserved bit, REFUSE
+    (`unimplemented`) and claim neither. This is the undefined flags' treatment (D334: claim neither) for a case no
+    oracle
+    can draw. The model has no CPUID state, and AMD's MM also changes alignment faults, which nothing here models.
+  - (B) A CPUID-parameterised model. Refused: a new state field costs every record proof, for 8 probe rows and no
+    differential state.
+- **What moves.**
+  - `mxcsrMove`: `v &&& 0xFFFD0000 ≠ 0` → #GP (`byDesign`); else `v &&& 0x00020000 ≠ 0` → `unimplemented`; else load.
+  - The coverage notes of ldmxcsr and vldmxcsr, and the constructors' docstrings.
+  - The differential is unchanged: no pre-state and no F4 designed state loads bit 17 alone.
+  - **Set AD gains a third row class, the VENDOR row** (`fault` = 2): bit 17 is its only reserved bit, and it faults iff
+    the processor's FXSAVE mask lacks bit 17.
+    - The probe reads CPUID 8000_0001h ECX[7]. It requires the mask to be 0x0000FFFF, or 0x0000FFFF | bit 17, with bit
+      17
+      EQUAL to MisAlignSse; any other mask disagrees.
+    - That equality is a NEW PREDICTION, from the APM: **Intel 0 = 0, AMD EPYC 1 = 1.**
+    - Rows: 904, of them 328 fault rows and 8 vendor rows.
+    - The generator refuses two new wrong rules: bit 17 faults everywhere (Intel's mask) and bit 17 loads everywhere
+      (AMD's). Each reaches exactly the 8 vendor rows.
+    - `--plant` now changes only the 328 rows that fault on both vendors.
+    - A new `--plant-vendor` inverts the vendor rule. It must red exactly the 8 vendor rows, each marked, on EITHER
+      vendor.
+- ⚠️ **An expectation edited to fit?** No. The rows that disagreed are now decided by the processor's REPORTED mask,
+  under
+  a rule taken from the APM. That rule is checked against a second reading on the same processor (CPUID), and its
+  inverse
+  is planted so that it is shown able to fail on both legs. The 328 rows and the mask's base value are unchanged.
+- **Owed:**
+  - hwprobe run 2: both vendors green, the vendor plant red on exactly 8, and MisAlignSse equal to the mask's bit 17 on
+    both;
+  - the model (b) on the second build host, with F2 (A′).
+
+### 10. RESULT, STEP (c), RUN 2: the vendor rule HELD on both vendors (hwprobe 46784616631 at `63dea15`)
+```
+  Intel Core i7-8700B   MXCSR_MASK 0000ffff  MisAlignSse 0  rows 904 faulted 336 disagreements 0
+  AMD EPYC 9V74         MXCSR_MASK 0002ffff  MisAlignSse 1  rows 904 faulted 328 disagreements 0
+  controls, both legs:  --plant 328 DIFF (rc 1) · --plant-vendor 8 DIFF, every one a vendor row (rc 1) · --plant-op rc 2
+```
+- §9's new prediction HELD on both legs: bit 17 of the mask equals CPUID 8000_0001h ECX[7]. On Intel it is 0 and the 8
+  vendor rows fault; on AMD it is 1 and they load the value with bit 17 set.
+- The 328 rows that fault on both vendors faulted on both. Every legal load round-tripped bit-exact, DAZ and FTZ
+  included, and every store wrote exactly four bytes, at offsets 0 and 3, at both shapes, on both vendors.
+- Prediction 3's remaining clauses HELD: the derived values fault, and the legal values round-trip.
+
+### 11. STEP (b), THE MODEL, AS WRITTEN (built on the second build host next; its record follows the build)
+- **F1 (A):** `Op.mxcsr (store) (ea)` and `VexOp.vmxcsr (store) (ea)`, one shared `mxcsrMove`. Their arms: operands,
+  `anyLocked`, the mnemonics, and `isMemDestVector` (the store is a memory destination, the load is not).
+- **F2 (A′), §9:** a #GP (`byDesign`) on bit 16 or 31:18, and `unimplemented` on bit 17 alone.
+- **F3 (B):** `withSimd` refuses first under MXCSR.DAZ or MXCSR.FTZ.
+  - `withSimd_zero` gains `s.mxcsr &&& 0x8040 = 0`. No caller names it.
+  - `step_vbin_minmax` gains the same hypothesis. It has no caller.
+  - `withSimd_regs` gains one level of split.
+  - `step_vbin_flags`, `step_vbin_regs` and `step_vbin_mem` split on the flush bits before the flags.
+  - AnchorsVexSilE 83 and 88 are unchanged: `apply_ite` pushes `.mem` through the new `if`. The build decides.
+  - The arm (g) is a theorem, `d432_withSimd_refuses_under_flush`, with an instance:
+    `d432_minps_refuses_under_daz_and_ftz` at 0x1FC0 and 0x9F80, and 0x1F80 as the control that runs.
+- **F3's audit: does every arm that reads a float call `withSimd`?** It was run on two axes, because the first one's
+  zero
+  was not trusted.
+  - (1) A name needle over the 221 arms of `step` and `stepVex`. Its only hits were 20 integer arms matched by `Flags`,
+    so it found nothing real.
+  - (2) The set DERIVED from the code: every definition whose body reaches `SoftFloat`, closed transitively (18
+    helpers). 36 arms reach one of them. 30 call `withSimd`. The other 6 are `vexbin`, `vexbinm`, `vexbin256`,
+    `vexbinm256`, `mmbin` and `mmbinm`.
+  - Those 6 reach the closure only through `vbinApply`, whose ONLY float branches are `.minps` and `.maxps`. Neither
+    kind
+    is taken by `vexTaken`, `vexSilTaken`, `vexMemTaken`, `vexSilMemTaken` or `mmxTaken`, so all 6 arms refuse both
+    float
+    kinds before computing. `mmxApply` reaches `vbinApply` only for the integer unpacks.
+  - ⇒ Every arm that can compute a float calls `withSimd`. The audit script is kept on the seat's shelf
+    (`paris-f3-simd-guard-audit.py.txt`). It is an audit, not a gate: a new float arm is not caught by it unless it is
+    re-run.
+- **F4 (C):** `mxcsrLoadValues` and `mxcsrLoadStates` hold the eight designed states, and `statesFor` gives the four
+  MXCSR
+  vectors alone `preStates ++ mxcsrLoadStates`.
+  - `emitAll`, `emit-acl2`, `cursorPlantCounts` and `measuredUndefinedTokens` walk `statesFor`.
+  - The emit and stats lines print `caseCount`, the case count summed per vector.
+  - Every other vector's case list is unchanged.
+- **Rows:**
+  - `tableP0` and `rosterP0` gain ldmxcsr (`m`) and stmxcsr (`m32(w)`), and `siliconTable` gains vldmxcsr and vstmxcsr.
+  - The main table gains four vectors (`ldmxcsr_m`, `ldmxcsr_m4`, `stmxcsr_m`, `stmxcsr_m4`), so `vector_count_is_1334`.
+  - `Tests/VectorRuns.lean` and `docs/COVERAGE.md` are regenerated by the build's `diff` step.
+- **Arms (a)-(e)** are in `selftestArms`, each on `wrongMxcsrWith`, which keeps the #GP and the bit-17 refusal:
+  - (a) the flags only, in `mxcsr.ctl`;
+  - (b) the control half kept, in `mxcsr.ctl`;
+  - (c) the loaded RC forced to 0, in `mxcsr.ctl`. It is caught only at `mxcsrLoadStates`;
+  - (d) the store writes 0x1F80, in `mem@…1fe0`;
+  - (e) the store writes eight bytes, in `mem@…1fe0`.
+- **Set AD's unit, `Tests/AnchorsMxcsr.lean`:** 620 rows pinned by `hwprobe/mk_mxcsr_anchors.py`, in 19 `decide`s of at
+  most 40 rows.
+  - Pinned: every VEX row, and the legacy forms' 168 fault and vendor rows. Not pinned: the legacy legal loads and
+    stores, which are the differential's.
+  - A vendor row pins the REFUSAL with the pre-state intact.
+  - Wired into `Tests.lean`, ci.yml and preflight. The generator's `--selftest` carries a planted row, a dropped row,
+    the lost marker, the split and the vendor rows' expectation.
+
+### 12. RESULT, STEP (b): THE MODEL ON YUKON (the second build host dark from ~17:10), two reds of mine, the census, the differential
+**Builds** (yukon, `../saltbuild.sh`, P1 by the helm's XF @119,739,391 and @119,778,045, after 3 h queued at P2):
+- `x86lean-diff` at `4713fd5`: **`saltbuild EXIT=1`**, three unsolved goals in `X86/Theorems.lean`: `step_vbin`,
+  `vbinm_aligned_runs` and `vbinm_is_vbin_with_a_loaded_operand`, all at `isMinMax = false`. **The theorems were
+  right.**
+  F3's guard sits in `withSimd`, and `vbin`/`vbinm` called it for EVERY kind (zero flags for the integer ones). So an
+  integer `paddb` would have refused under DAZ or FTZ, which silicon never does.
+  - §11's audit asked whether every float arm calls `withSimd`. It missed the converse: whether every caller of
+    `withSimd` computes a float. `vbin` and `vbinm` are the only callers generic over their kind; the other 30 are float
+    operations by opcode.
+  - Fixed at `8b48749`: both arms enter `withSimd` only when `k.isMinMax`, which picks out minps and maxps, the only
+    kinds
+    whose `vbinApply` branch calls `SoftFloat`.
+- `x86lean-diff` at `8b48749`: **`saltbuild EXIT=0`**, 42 jobs, 0 tagged errors in both orders. Its `runs` and
+  `coverage`
+  regenerated `Tests/VectorRuns.lean` and `docs/COVERAGE.md` (`42d83fd`): 202 mnemonics, 1,334 forms, T-exact 176.
+- The full build at `42d83fd`: **`saltbuild EXIT=1`**. 111 of 113 units built, **`Tests.AnchorsMxcsr` among them (9.9
+  s):
+  the 620 pins and both F3 theorems are kernel-checked**. Two reds, both fixed in this commit, the rebuild owed:
+  - `roster_size_is_200` is now `roster_size_is_202`;
+  - `CoverageVex.vex_twins_are_main_rows` passed the default recursion depth at `tableP0`'s 202 rows, so it is scoped
+    `maxRecDepth 4000`, D428's value for its sibling.
+
+**Census (prediction 5): HELD EXACTLY.** Delta against `63dea15`'s census:
+
+| field | moved | detail |
+|---|---|---|
+| covered | +313 | glibc 310 (ldmxcsr 143 · stmxcsr 167) · coreutils 2 · vmlinux-kernel 1 |
+| silicon | +72 | glibc: vldmxcsr 36 · vstmxcsr 36 |
+| silicon_mem, silicon_mem_modelled | +72 each | |
+| total | +0 | 32 fields moved, every one in the predicted direction |
+
+**The differential (prediction 2): HELD.** `run/` at `42d83fd`, ACL2 x86isa at `c8897a34`:
+```
+cases=142680 matched=117952 explained=34407 unexplained=551 oracle-divergence=2441 oracle-leaks=0 missing=0
+  ldmxcsr_m   disagree 43 of 96 · ldmxcsr_m4 disagree 39 of 96 · stmxcsr_m 0 of 96 · stmxcsr_m4 0 of 96
+  fields: refused 82 · rip 82 · mxcsr.ctl 82 · the six flags 305          (82 × 3 + 305 = 551, the run's whole unexplained)
+```
+- Against record 52 (`cases=142472 matched=117826 explained=34407 oracle-divergence=2441`), the run reconciles exactly:
+  - cases +208 = +384 (four vectors × 96) − 176 (D419's two retired xmm-gate vectors);
+  - matched +126 = 302 − 176;
+  - explained and oracle-divergence are unchanged.
+  - So every other case equals its last record.
+- The designed states 88–93 (RC 1–3, 0x4A95, DAZ, FTZ) agree on both load vectors; 94 and 95 (bit 16, bit 31) disagree,
+  as F2 predicts.
+- **F5 (A):** `d432MxcsrDivergences` holds 86 pair-scoped entries, one per (vector, field, x86lean value, oracle value),
+  its states the run's own. They were GENERATED from `run/lean.txt` and `run/oracle.txt`, never typed.
+  - **Owed:** `compare` with them, expecting `unexplained=0` and `oracle-divergence = 2441 + 551 = 2992`;
+  - the record doc (records 53), which the README snapshot gate needs: until then it reads COVERAGE's 1,334 against
+    record 52's 1,330 and refuses, rc 2.
+
+**Arms (prediction 4)**, by `x86lean-diff selftest mxcsr` on the `8b48749` binary (n = 4 states, plus the designed
+ones):
+- (a) is caught in `mxcsr.ctl` at 30 cases, (b) at 110 and (c) at 14. (d) is caught in `mem@…1fe0` at 160 and (e) at
+  136. `filtered selftest: PASS`, 10 of 10 arms (the five D266 MXCSR-flag arms the filter also selects included).
+- Which states catch (c) is not read here; §5.4's "only at the designed states" is a claim about the 88, and this run
+  uses n = 4.
+
+### 13. RESULT: THE COMPARE, AND THE COMPARATOR'S REFUSAL BRANCH; record 53
+**The full build at `3c5aafa`** (yukon, P2 by the helm's WRONG-IF @119,778,045): **`saltbuild EXIT=0`**, 113 jobs, 0 tagged
+errors in both orders. `Tests.Coverage` (`roster_size_is_202`) and `Tests.CoverageVex` (scoped `maxRecDepth 4000`)
+built. The build's `runs` and `coverage` wrote `Tests/VectorRuns.lean` and `docs/COVERAGE.md` cmp-equal to the tracked
+files.
+
+**Prediction 2 is REFUTED as sealed, by the comparator, not the model.** `compare` with F5's 86 entries read:
+```
+cases=142680 matched=117952 explained=34407 unexplained=82 oracle-divergence=2910 oracle-leaks=0 missing=0
+  spec: 0 · refusal: 82 · …          ⛔ DECLARED ORACLE DIVERGENCES THAT DID NOT OCCUR: ldmxcsr_m / refused · ldmxcsr_m4 / refused
+```
+- Every one of the 82 is `refused: lean=1 oracle=0`. The other 469 disagreements (rip 82, mxcsr.ctl 82, the six flags
+  305) were each classed by their generated entry, so 2,910 = 2,441 + 469.
+- `classify` tested `k == "refused"` → `refusal` BEFORE the divergence test, so no entry on `refused` could ever match.
+  F5 (A)'s REC assumed a mechanism `classify` did not have. The entries were right; the seal did not read the function
+  that would consume them. [[feedback-a-shared-helper-refusing-my-case]]
+- D91's position stood behind the ordering: a one-sided refusal is a finding and is counted unexplained, so no such
+  vector was ever shipped. D432 is the first batch to ship one deliberately, with silicon (set AD) and the SDM as its
+  sources.
+
+**The fork, taken on its REC and posted @119,853,035:**
+- (A) REC, taken: `refusedDeclared`. A `refused` disagreement is re-classed `oracle-divergence` only when the model
+  refuses and the oracle runs (`1`/`0`), the entry's `pair` is written as `("1", "0")`, and its `states` list this case's
+  pre-state. An empty list excuses nothing here (the general match reads it as "every state"). The oracle refusing
+  where the model runs, an oracle stall's shape, is never excusable. Every other field of a refused case still needs
+  its own entry, and D331's gate covers the branch: if x86isa gains the #GP, the entry stops occurring and `compare`
+  FAILS.
+- (B) D91's: drop the reserved-bit states from the two load vectors, keep the comparator, and carry the #GP by set AD
+  and theorem. It loses 82 cases of differential reach and needs a per-vector state filter.
+- F5 (B), rejected at the seal (a class excusing a whole refused case), is not this. (A) excuses one field, at listed
+  states, in one direction.
+
+**Its arms, nine `#guard`s after `classify` in `Main.lean`,** checked at every build of the file. One fixture case
+`v/3`, model refused, oracle ran, and one entry scoped to it. Guard 1 classes it declared. Guards 2-9 each change one
+thing (no entry · another state · another vector · no states · no pair · the stall direction, with and without a
+matching pair · another field) and require `refusal`. **Red backwards:** eight mutants of `Main.lean`, each removing or
+widening one clause, elaborated through `../saltbuild.sh`. Predicted before the run, and each HELD:
+
+| mutant | guards red (line) |
+|---|---|
+| M1 the direction check dropped | 8 (913) |
+| M2 the pair check dropped | 6 (910) |
+| M3 states read as the general match (`isEmpty ‖ contains`) | 5 (908) |
+| M4 the field check dropped | 9 (915) |
+| M5 the vector check dropped | 4 (906) |
+| M6 the branch removed (always `refusal`) | 1 (900) |
+| M7 the states check dropped | 3, 5 (904, 908) |
+| M8 always declared | 2-9, every guard but 1 |
+
+Each mutant: `saltbuild EXIT=1`, its only errors the named guards' `Expression … did not evaluate to true`. A first
+draft carried `!d.states.isEmpty` beside `contains`. That clause is redundant (`contains` on an empty list is already
+false), so no arm could catch its removal; it was dropped, and M3 plants the general rule's form instead.
+
+**The compare, with the fixed binary (`x86lean-diff` built at this tree, `saltbuild EXIT=0`, 0 tagged errors):**
+```
+cases=142680 matched=117952 explained=34407 unexplained=0 oracle-divergence=2992 oracle-leaks=0 missing=0   (rc 0)
+main table: cases=117424 matched=93474 explained=34407 unexplained=0 oracle-divergence=1950 …              (rc 1, the split)
+```
+- 2,992 = 2,441 + 551, as §12 predicted. The main table's 1,950 = record 52's 1,399 + 551, and its rc 1 is the VEX and
+  MMX entries the split removes, as in records 49-52, with no MXCSR entry among them.
+- **Record 53** is `docs/DIFFERENTIAL-P2-BATCH53.md`. The README's snapshot moves to 202 mnemonics, 1,334 vectors,
+  117,424 cases and 53 P2 batches; `check_readme_snapshot` CLEAN.
+- **Prediction 6 (kernel cost)** is left to K1 on katmai's queue.
+- **Found on the way, not fixed here:** the README's processor-refereed paragraph says "30 more mnemonics" and lists
+  them as if exhaustive. `docs/COVERAGE.md`'s processor-refereed table holds 268 distinct mnemonics. No gate reads that
+  figure. It is queued as its own item (STATUS-paris).
+
+## D433 — STATUS-paris row 120, part B: THE MOVMSK FAMILY (265 instructions), refereed by SILICON alone; predictions and price BEFORE any model work
+
+### 0. THE MEMBERS AND THEIR DEMAND (D432 §0's census at `556aa7e`, userland columns, both keys)
+| form | shape | demand | by column |
+|---|---|---|---|
+| movmskps | X, R32 | 123 | glibc 70 · ffmpeg 48 · x264 5 |
+| movmskpd | X, R32 | 55 | glibc 52 · coreutils 3 |
+| vmovmskps | X, R32 | 34 | glibc 10 · ffmpeg 24 |
+| vmovmskps | Y, R32 | 36 | glibc 34 · x264 2 |
+| vmovmskpd | Y, R32 | 17 | glibc 17 |
+
+Every shape writes a 32-bit GPR from a vector register. None has a memory form: ModRM.mod = 11 is the only encoding.
+
+### 1. THE REFEREE: SILICON ALONE (D432 §1, by execution)
+- x86isa STALLS on all six forms: no RIP write, and the source is read from ModRM.reg (`move-sse.lisp:1367`, `:1431`;
+  `move-vex.lisp:690`, `:787` at c8897a34). No POST is ever written, so there is no differential record and no
+  divergence to declare.
+- The model reads the destination GPR from ModRM.reg and the source register from ModRM.rm (SDM Vol. 2B, MOVMSKPS and
+  MOVMSKPD). The processor decides between the two readings, by a probe whose source and destination are distinct.
+
+### 2. THE RULES (SDM Vol. 2B MOVMSKPS / MOVMSKPD, and their VEX forms)
+- `ps`: bit i of r32 := the sign bit of the source's dword i (4 lanes; 8 at VEX.256). `pd`: bit i := the sign bit of
+  the source's qword i (2 lanes; 4 at VEX.256). Every higher bit of r32 is 0. The write is a 32-bit GPR write, so bits
+  63:32 of the 64-bit register are zeroed.
+- The sign bit is READ, not the value: a NaN, an infinity, a denormal and −0.0 each give their sign. No flag, no MXCSR
+  bit and no SIMD exception.
+- VEX.128 reads the low 128 bits only. VEX.vvvv must be 1111b, otherwise #UD (XED decode trust, as every VEX row).
+
+### 3. THE FORKS
+- **F1, movmskpd:** (A) a kind `VMovMskKind.pd`, `laneBits` 64; `vmovmsk`'s fold takes it unchanged. (B) Its own
+  constructor. **REC (A).**
+- **F2, the VEX forms:** (A) widen `vexmovmskb`/`vexmovmskb256` by a `VMovMskKind` and re-key vpmovmskb's anchor blocks
+  to `.b` (the D430 F2 precedent). The high lane's bits land at `128 / laneBits` (16 for `.b`, 4 for `.ps`, 2 for
+  `.pd`),
+  not at the fixed 16. (B) Two new `VexOp` constructors. **REC (A).**
+- **F3, movmskps's claim:** `VMovMskKind.ps` is implemented and was declared unclaimed (D170: x86isa stalls). It gains a
+  `siliconTable` row and leaves `declaredUnclaimedKindMnemonics`, whose orphan gate then requires the list to shrink.
+
+### 4. SET AE (step (c))
+- Six functions: movmskps and movmskpd at `%xmm1, %eax`; vmovmskps and vmovmskpd at `%xmm1, %eax` and `%ymm1, %eax`.
+  Each probe reads RAX back whole, with garbage seeded in it before the instruction.
+- Sources designed per lane: each lane's sign bit alone; all lanes; none; alternating. Each lane also carries a NaN, an
+  infinity, a denormal, −0.0, and garbage below the sign bit. At VEX.128 the YMM upper half is seeded non-zero.
+- Arms, each a wrong rule the generator must refuse and a row it must reach:
+  - (a) the operands reversed (x86isa's reading);
+  - (b) the lane width wrong (`ps` read as `pd`, and back);
+  - (c) VEX.256's high lane dropped;
+  - (d) VEX.128 reading the upper lane;
+  - (e) RAX's upper half kept;
+  - (f) bit 0 of each lane read instead of its sign.
+
+### 5. PREDICTIONS
+1. **Silicon:** every set AE row agrees on both vendors. Each plant reds exactly its rows, and a wrong declared byte
+   refuses the run.
+2. **The model:** `.pd` and the widened VEX operations reproduce every set AE row. The anchor unit pins every row,
+   because x86isa never reaches one.
+3. **Census:** silicon +265, covered +0, total +0, memory +0 (no memory form). By column: glibc 183 · ffmpeg 72 ·
+   x264 7 · coreutils 3.
+4. **Kernel cost:** `VMovMskKind` gains a member, so every `decide` over `VMovMskKind.all` re-reads it. Two `VexOp`
+   constructors change their arguments, so vpmovmskb's anchor blocks are re-keyed. K1 reads the movement.
+
+### 6. PRICE
+About a day: (c) set AE and its hwprobe run; (b) the model, the anchor unit and the census; K1 on katmai's queue.
+Value: 265 instructions for one kind and two widened constructors.
+
+### 7. STEP (c), SET AE (before the model)
+- **Six functions in `hwprobe/movmsk_ops.S`**, the census's shapes: movmskps and movmskpd at `%xmm1, %eax`, and
+  vmovmskps
+  and vmovmskpd at `%xmm1, %eax` and `%ymm1, %eax`. All six are silicon forms, so all are in an `_ops.S` file.
+  - YMM1 is the source and RAX the destination.
+  - YMM0 is YMM1 complemented and XORed with 0x5A…, and RCX holds a second garbage value. x86isa's reversed reading
+    (source YMM0, destination RCX) is therefore a different row.
+  - RAX starts as 0xDEADBEEFCAFEF00D, and RAX and RCX are read back whole.
+- **114 rows from `hwprobe/mk_movmsk_rows.py`.** Per lane width the sources are:
+  - zero and all ones; each lane's sign bit alone; two alternations; every bit but the sign;
+  - NaN, ±infinity, ±denormal and ±0 in two rotations;
+  - six xorshift values.
+- Each expectation is computed twice, by lane arithmetic and from the top byte of each lane in YMM1's byte list. `build`
+  refuses all six of §4's wrong rules, each reaching rows:
+
+  | wrong rule | rows reached |
+  |---|---|
+  | (a) reversed operands | 114 |
+  | (b) lane width | 93 |
+  | (c) high lane dropped | 27 |
+  | (d) 128-bit reads the upper lane | 54 |
+  | (e) RAX upper half kept | 114 |
+  | (f) bit 0 instead of the sign | 82 |
+
+- **The bytes equal clang's for all six functions.** The probe refuses (exit 2) unless the bytes at each `_at` label are
+  the declared ones.
+- **The controls:** `--plant` flips bit 0 of `vmovmskps256_sign_l5`'s expected RAX and must red exactly that row;
+  `--plant-op` must refuse the run.
+- **Census:** `SILICON_PATHS` registers the set. Its regex finds all 114 rows over the 6 functions. `silicon_forms` keys
+  none of set AE's forms, because no table names the four mnemonics yet; its set-V control is found in the same run. So
+  a
+  census taken before the model over-credits nothing.
+- The probe and its two plant variants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean). Nothing ran here.
+- **Owed:** hwprobe's verdict, naming its processors; then the model.
+
+### 8. RESULT, STEP (c): SET AE ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46792711413 at `86ba2d8`)
+- **AMD EPYC 9V74** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 114 disagreements 0`, `movmsk probe rc=0`
+  on each. Read at the forge, both jobs `success`.
+- The controls fired on both: `--plant` reds exactly its row (`rc=1 · DIFF 1`), and `--plant-op` refuses the run
+  (`REFUSED x_movmskps: the bytes at its _at label are not the declared instruction`, `rc=2`).
+- `mk_movmsk_rows.py --selftest` passed in the run, and `build` refused each of §4's six wrong rules on its first
+  reached row.
+- **Prediction 1 HELD:** every row agrees on both vendors, the plant reds exactly its row, and a wrong declared byte
+  refuses the run.
+
+### 9. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `VMovMskKind.pd`, `laneBits` 64, mnemonic `movmskpd`; `VMovMskKind.all` is `[.b, .ps, .pd]`. The legacy
+  `vmovmsk` arm's fold takes it unchanged. `movmsk_lane_counts_are_derived` now reads `[16, 4, 2]`, and two anchors
+  in `Tests.Anchors` pin `.pd` on batch 37's source (mask `0b11`) and require it to differ from `.ps` and `.b` there.
+- **F2 (A):** `vexmovmskb` and `vexmovmskb256` take a `VMovMskKind`. Their mnemonic is `"v" ++ k.mnemonic`.
+  - Both arms compute through `movmskLane k`, the legacy fold at any kind. At VEX.256 the high lane's bits land at
+    `128 / k.laneBits`.
+  - `movmskLane_b` proves `movmskLane .b = pmovmskbLane` by `rfl`; the MMX arm keeps `pmovmskbLane`.
+  - `legacy_vmovmsk_is_movmskLane` (`Tests.AnchorsVexSil`) proves the legacy arm writes exactly `movmskLane k` at
+    every kind, so the VEX twins share its rule as D345's theorem made them share it at `.b`.
+  - vpmovmskb's 24 VEX pins (12 at each width) are re-keyed to `.b` by their generator (`mk_vexsil_anchors.py`; `--check` byte-equal).
+- **F3, corrected:** §3 said removing `movmskps` from `declaredUnclaimedKindMnemonics` is "required" by the orphan gate.
+  It was not. `unclaimed_kind_mnemonics_are_exactly_the_declared_ones` read `rosterP0` alone, and a `siliconTable`
+  claim is not in `rosterP0`, so the entry would have stood green. The gate now reads both tables, and the list is
+  empty. Its vacuity is the one the block below it already names as the success condition.
+- **Rows:** `siliconTable` gains movmskps, movmskpd, vmovmskps and vmovmskpd (`r,x`, x86isa stalls), named by AST
+  constructors in `silicon_rows_name_ast_mnemonics`. No differential vector: x86isa writes no POST.
+- **Set AE's unit, `Tests/AnchorsMovmsk.lean`:** all 114 rows pinned by `hwprobe/mk_movmsk_anchors.py`, in 12
+  `decide`s of at most 11 rows. Each pin checks RAX whole, RCX, YMM0 and YMM1 in all 256 bits, RIP and no refusal.
+  - The generator's `--selftest` carries a planted RAX bit, a dropped row, the lost marker, and three checks on the
+    rows: all 114 pinned, RCX the pre-state's, RAX bits 63:8 clear.
+  - The unit is wired into `Tests.lean`, ci.yml and preflight.
+
+### 10. RESULT, STEP (b): THE MODEL ON YUKON, GREEN AT THE FIRST BUILD; the census
+- **The full build** (yukon, P2, about 70 min queued behind P1 work): **`saltbuild EXIT=0`**, 114 jobs (113 + the new
+  unit), 0 tagged errors in both orders. `Tests.AnchorsMovmsk` took 0.8 s, `Tests.AnchorsVexSil` 10 s (the re-keyed
+  pins and `legacy_vmovmsk_is_movmskLane`), `Tests.Anchors` 5.6 s and `Tests.Coverage` 79 s.
+  - Its `runs` and `coverage` steps wrote `Tests/VectorRuns.lean` cmp-equal (no vector moved) and `docs/COVERAGE.md`
+    with exactly the four new rows.
+- **A fast green is a suspect, so the unit was driven red.** Two mutants of `Tests/AnchorsMovmsk.lean` were
+  elaborated through `../saltbuild.sh`. Each gave `EXIT=1` with one error, at its own theorem's `decide` ("proved
+  that the proposition … is false"):
+  - one RAX bit flipped in the generator's plant row `vmovmskps256_sign_l5`, which reds `d433_vmovmskps256_pins_1`;
+  - the kind of `d433_movmskpd_pins_1`'s instruction changed from `.pd` to `.ps`, which reds that theorem.
+- **Prediction 2 HELD:** `.pd` and the widened VEX operations reproduce every set AE row, and all 114 are pinned.
+- **Census (prediction 3): HELD EXACTLY.** Regenerated with `--debug`, as the tracked census was. Delta against the
+  census at `07f534f`: 19 fields moved, every one a silicon field.
+
+  | column | silicon | members |
+  |---|---:|---|
+  | glibc | +183 | movmskps 70 · movmskpd 52 · vmovmskps 44 · vmovmskpd 17 |
+  | ffmpeg | +72 | movmskps 48 · vmovmskps 24 |
+  | x264 | +7 | movmskps 5 · vmovmskps 2 |
+  | coreutils | +3 | movmskpd 3 |
+
+  - Total: silicon +265; covered +0, total +0, memory +0. The census model reads 439 mnemonics (435 + 4).
+  - `demand_census --check` CLEAN. At `07f534f` it had read STALE: step (c) registered set AE's six probe forms
+    without a regeneration.
+- **Prediction 4 (kernel cost)** is K1's.
+- **Inherited reds on the stack, none of them D433's, each owed before the stack lands:**
+  - `check_citations`: D413 is #222's.
+  - `claimed_forms --check`: D432's four MXCSR vectors resolve to no P1 roster row and carry no exemption class. That
+    is D432's debt, from `4713fd5`.
+  - `demand_census --selftest`: 7 arms. Its fixtures name mnemonics as unmapped (`vpshufd`, `vpermq`, `phaddw`, …)
+    that stack batches have since implemented. Master passes it.
+  - Since `census_redprobe`'s control is that selftest, it cannot report green either.
+
+### 11. THE README'S PROCESSOR-REFEREED COUNT, GATED (STATUS-paris row 124, found at D432 §13)
+- The paragraph read "30 more mnemonics are implemented that ACL2 x86isa refuses to execute" and enumerated them as if
+  exhaustive. COVERAGE's processor-refereed section held 230 rows at D432's record, and holds 234 after D433. Nothing
+  read the figure: it was written at D338, and the table grew by 200 rows.
+- `check_readme_snapshot.py` now reads two numbers from that section alone (up to the next `## `). One is its row count,
+  one mnemonic per row, and a duplicate refuses. The other is how many of those rows are spelled with a leading `v`,
+  147. The rule is the spelling: mulx, andn, pdep and pext are VEX-encoded GPR instructions with no `v` form.
+- Red first: the new paragraph carrying the old 30 read rc 1 on both claims that use it, "README says 30, … section
+  says 234". With the true figures the gate is CLEAN at 14 numbers. Its `--selftest` mutates each of the three new
+  claims and catches each (rc 1). The old paragraph, with no such sentence, is refused as a missing subject (rc 2).
+- The paragraph no longer enumerates. It names the first families, states the `v` share and points at the table,
+  which is the complete list.
+
+## D434 — STATUS-paris row 128: THE CHEAP FP TWINS (addsub, the VEX COMIS/UCOMIS forms, VEX packed-double add/sub/mul; 1,082 instructions), refereed by SILICON alone: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D433's record `7a7d745`, userland columns only, both keys)
+- **The rule is D423 §0's with D432 §0's `mm:` fold, re-implemented from their text** (D430's `rank.py` died with its
+  scratchpad, so this one is on the seat shelf as `paris-rank.py.txt`).
+  - Control: at `556aa7e` it reads **71,702 = 8,610 + 63,092**, D432 §0's figures exactly.
+  - At `7a7d745` it reads **71,053 = representable 7,961 + AVX-512/x87 63,092**. The fall is 649: D432's 384
+    userland instructions and D433's 265, exactly.
+  - A first run read AVX-512/x87 0. That was a needle defect of mine: `miss_by_ext` is keyed mnemonic → bucket, not
+    bucket → mnemonic. It was caught by the control before any number was used.
+- **The head is FMA**: vfmaddsub213ps 560 · vfmsubadd213ps 556 · vfmadd213sd 376 · vfmadd132sd 307 · vfmadd213pd 260 ·
+  vfmadd213ps 178, with AMD's FMA4 vfmaddsd 405. The model has no fused multiply-add, so FMA is priced as its own batch (STATUS-paris row 129).
+- **This batch is the demand beside the head that reuses arithmetic the model already has:**
+
+  | family | members (representable demand) | sum |
+  |---|---|---:|
+  | addsub | vaddsubps 407 · addsubps 18 · addsubpd 0 · vaddsubpd 0 | 425 |
+  | VEX COMIS/UCOMIS | vcomisd 252 · vucomisd 41 · vcomiss 7 · vucomiss 4 | 304 |
+  | VEX packed double | vmulpd 159 · vaddpd 120 · vsubpd 74 | 353 |
+
+  - By column: glibc 584 · ffmpeg 498.
+  - Left out: vdivpd 4 and vdivps 7 (D345 refuses `div` at VEX, and D345's reason stands); vmaxpd 5 and vminpd 10 (a
+    `VBinKind` question, not this one).
+- **Shapes, from the disassembly** (LLVM objdump over the nine userland columns, the census's `elf_targets`). VEX forms
+  only; the AVX-512 spellings of the pd three are the 63,092's.
+
+  | form | shapes |
+  |---|---|
+  | addsubps | x,x 18 |
+  | vaddsubps | y,y,y 392 · x,x,x 15 |
+  | vcomisd · vucomisd | x,x 240 · m,x 12 · x,x 35 · m,x 6 |
+  | vcomiss · vucomiss | x,x 6 · m,x 1 · x,x 3 · m,x 1 |
+  | vaddpd | y,y,y 90 · m,y,y 20 · m,x,x 8 · x,x,x 2 |
+  | vsubpd | y,y,y 63 · m,y,y 8 · x,x,x 3 |
+  | vmulpd | y,y,y 111 · m,y,y 29 · x,x,x 18 · m,x,x 1 |
+
+  - Every VEX total equals the re-rank's count. The control, vpmovmskb by the same reader, reads 1,072 = 42 + 1,030,
+    D432 §0's figure.
+  - Memory forms: 86 (COMIS 20, pd 66).
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~07:5xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms.
+
+| form | bytes | CR4_OFF | CR4_ON |
+|---|---|---|---|
+| addsubps · addsubpd x,x | `f20fd0c1` · `660fd0c1` | refuses | **refuses** |
+| vaddsubps x · y · vaddsubpd y | `c5ebd0c1` · `c5efd0c1` · `c5edd0c1` | refuses | **refuses** |
+| vcomiss · vcomisd · vucomiss · vucomisd x,x | `c5f82fc1` · `c5f92fc1` · `c5f82ec1` · `c5f92ec1` | refuses | **refuses** |
+| vcomisd (%rbx) | `c5f92f03` | refuses | **refuses** |
+| vaddpd x · y · vsubpd y | `c5e958c1` · `c5ed58c1` · `c5ed5cc1` | refuses | **refuses** |
+| vmulpd x · y · (%rbx) y | `c5e959c1` · `c5ed59c1` · `c5ed5903` | refuses | **refuses** |
+
+- **Controls, in the same run:**
+  - `movl %ecx, (%rbx)` executes under both arms, and `movnti` refuses under both.
+  - The legacy twins `comisd %xmm1, %xmm0` and `addpd %xmm1, %xmm0`, and `paddd (%rbx), %xmm3`, refuse under CR4_OFF
+    and execute under CR4_ON.
+  - `vpaddd` at xmm and at ymm refuses under CR4_OFF and executes under CR4_ON. So the VEX.128 and VEX.256 paths, the
+    legacy SSE path and an aligned RBX are all live.
+  - My first VEX control, `vaddps %ymm1, %ymm2, %ymm0`, refused under both arms. That is D345's known refusal, so it
+    could not show a VEX path live, and it was replaced by `vpaddd` before anything was read.
+- ⇒ **All 16 forms refuse under CR4_ON while their legacy twins and the VEX integer forms execute. The batch's
+  referee is SILICON alone**, as D345's was.
+
+### 2. THE RULES (SDM Vol. 2A ADDSUBPS / ADDSUBPD, Vol. 2A COMISS / COMISD / UCOMISS / UCOMISD, Vol. 2A ADDPD / SUBPD / MULPD)
+- **ADDSUB:** lane i of the result is `dst[i] − src[i]` for even i and `dst[i] + src[i]` for odd i. That is binary32
+  lanes for `ps` and binary64 for `pd`, rounded under MXCSR.RC. The flags are the OR of the lanes' flags; a masked
+  exception writes its default result and an unmasked one halts, as every packed arm here does (`withSimd`).
+  - VEX.128 zeroes YMM 255:128 of the destination. VEX.256 applies the rule to all eight (four) lanes.
+  - The legacy form has no alignment exception at a register operand, and the batch takes no memory form (no demand).
+- **VEX COMIS/UCOMIS:** exactly the legacy rule (the model's `Op.vcomis`/`vcomism`).
+  - ZF, PF and CF come from the unordered/greater/less/equal compare of the low lanes, and OF, SF and AF are cleared.
+  - IE is set for an SNaN operand, and for a QNaN under the ordered (COMIS) form.
+  - No vector register is written. VEX.LIG; VEX.vvvv must be 1111b.
+- **VEX ADDPD / SUBPD / MULPD:** the legacy packed rule (`vparithAll op true`, LANE-OR flags) at VEX.128 (YMM 255:128
+  zeroed) and VEX.256 (four binary64 lanes). The memory forms take m128 / m256 with no alignment rule.
+
+### 3. THE FORKS
+- **F1, VEX packed double:**
+  - (A) Widen `vexparith`, `vexparith256`, `vexparithm` and `vexparithm256` by `dbl : Bool`, the legacy `Op.vparith`'s
+    own field, so each arm calls `vparithAll op dbl`. This is D433 F2's precedent. `div` stays refused at both widths.
+  - (B) Four new constructors.
+  - **REC (A).** Its cost is that every existing `vexparith…` site and anchor is re-keyed to `false`.
+- **F2, addsub:**
+  - (A) A function `vaddsubAll dbl rc a b`, lane i through `varithCall (if i even then .sub else .add)`, with LANE-OR
+    flags. The constructors are `Op.vaddsub dbl dst src` (legacy, register only) and `VexOp.vexaddsub` /
+    `vexaddsub256 dbl dst src1 src`.
+  - (B) A fifth `VArithOp` kind. It is rejected because `VArithOp` is shared with the scalar forms (addss, …), where
+    addsub has no meaning, so every scalar arm would need a refusal.
+  - **REC (A).** Both values of `dbl` are refereed: addsubpd and vaddsubpd are set AF rows at zero demand, so the AST
+    expresses no form a referee does not check.
+- **F3, VEX COMIS/UCOMIS:**
+  - (A) `VexOp.vexcomis ordered sz dst src` and `vexcomism ordered sz dst ea`, computing through the legacy arm. A
+    theorem says each VEX arm equals its legacy twin's step at the same operands (D345's "no new arithmetic"), so the
+    two encodings share one rule.
+  - (B) The legacy `Op` at a VEX encoding. It is rejected because the `vcomisd` mnemonic must come from an AST
+    constructor (`silicon_rows_name_ast_mnemonics`).
+  - **REC (A).**
+
+### 4. SET AF (step (c))
+- **Rows from a generator,** `hwprobe/mk_vexfp_rows.py`, on `mk_vexsil_rows.py`'s two FP references (exact rationals
+  and an integer-significand textbook, each row refused unless they agree), extended to binary64. Every rounding mode,
+  and per-lane flag cases (an exact result, inexact, overflow, tininess-after, a QNaN and an SNaN operand, ±0, ±∞).
+- **The forms:** all 16 forms of §1's table plus vaddsubpd x and the m,x COMIS forms. Register and memory forms of the
+  pd three at both widths. RAX and the flags are seeded with garbage; the destination's upper YMM is seeded non-zero at
+  VEX.128.
+- **The arms**, each a wrong rule `build` must refuse and a row it must reach:
+  - (a) addsub with the lanes swapped (add on even);
+  - (b) pd read as ps;
+  - (c) VEX.128 keeping YMM 255:128;
+  - (d) COMIS raising no IE on a QNaN;
+  - (e) UCOMIS raising IE on a QNaN;
+  - (f) COMIS leaving OF/SF/AF;
+  - (g) a lane's flags dropped from the OR;
+  - (h) addsub's flags taken from both operations on every lane.
+- **The controls:** a `--plant` row reds alone, and a `--plant-op` byte refuses the run.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Silicon (set AF):** every row agrees on both vendors; each plant reds exactly its rows; a single-vendor draw is
+   re-run.
+3. **The model:** F1-F3 reproduce every set AF row, and the anchor unit pins every row (x86isa reaches none).
+4. **Census:** silicon **+1,082** (glibc 584 · ffmpeg 498), covered +0, total +0. `silicon_mem` and
+   `silicon_mem_modelled` +86 each, provided set AF probes the memory shapes.
+5. **Kernel cost:** four `VexOp` constructors gain an argument, so every anchor unit that builds a `vexparith…`
+   instruction is re-keyed. `VexOp` gains four constructors and `Op` one, so every exhaustive match moves; K1 reads
+   it. The new unit is metered against its own registration.
+
+### 6. PRICE
+About a day and a half:
+- (c) `mk_vexfp_rows.py` with its binary64 extension and arms, the probe, the hwprobe run;
+- (b) the model (F1-F3), the re-keys, the anchor unit, the census;
+- K1 on katmai's queue.
+
+Value: 1,082 instructions for three forks, none of them new arithmetic.
+
+### 7. STEP (c), SET AF (before the model)
+- **26 functions in `hwprobe/vexfp_ops.S`**, in D361's frame:
+  - addsubps and addsubpd at legacy xmm, VEX.128 and VEX.256;
+  - vcomiss, vcomisd, vucomiss and vucomisd at a register and a memory source;
+  - vaddpd, vsubpd and vmulpd at VEX.128 and VEX.256, register and memory.
+  - YMM1 = SRC1, YMM2 or `&mem[off]` = SRC2, YMM3 = DEST. For the legacy addsub and every COMIS, YMM3 is also the
+    first operand.
+- **The bytes are derived from the SDM** (VEX C5, R̄ vvvv̄ L pp, the opcode, ModRM DA or 1B) and equal clang's for all
+  26. The comparison table was MEASURED by `oracle_availability.encode_forms` and written into the generator by script.
+  My first draft carried a hand-typed table, which was replaced before it was used.
+- **224 rows from `hwprobe/mk_vexfp_rows.py`**: 8 per arithmetic function and 10 per COMIS function.
+  - Arithmetic lanes are drawn from a designed list of 16 values per format: ±0, ±1, a denormal, the largest finite,
+    ±∞, a QNaN, an SNaN, 1 − ulp, a small step, the smallest normal, a negative denormal-boundary value, ±π. There are
+    also random rows, with RC rotating over all four modes and the flags seeded.
+  - COMIS rows run lt, gt, eq, ±0, a QNaN on either side, an SNaN, a denormal, ±∞ and a random pair.
+- **Two derivations.** The rule is `mk_rows.py`'s B-series rule (`arith`, `mul`, `comis`, per lane), which refereed
+  the legacy twins on silicon. The textbook is `exact_round`, exact rationals rounded per IEEE 754 §4.3, written
+  in this file for both formats and calling nothing in `mk_rows` or `ref_mul`; it also re-derives COMIS from the
+  values. The two agree on 295 lane values and COMIS results, and `build` refuses any row where they differ.
+  - A mutant `exact_round` with up and down swapped is refused at its first row (`addsubps_r_s1` lane 2:
+    7f7ffffe vs 7f7fffff).
+- **The arms**, by `--reach` (each a wrong rule the rows refuse):
+
+  | arm | rows |
+  |---|---:|
+  | (a) addsub with the lanes swapped | 43 |
+  | (b) pd read as ps | 90 |
+  | (c) VEX.128 keeps DEST[255:128] | 64 |
+  | (d) COMIS raises no IE on a QNaN | 8 |
+  | (e) UCOMIS raises IE on a QNaN | 8 |
+  | (f) COMIS leaves OF, SF and AF | 73 |
+  | (g) only lane 0's flags reach MXCSR | 55 |
+  | (h) addsub's flags from both operations on every lane | 6 |
+
+  - (h) first reached **0 rows**, because no designed lane made the unselected operation raise a flag the selected
+    one did not. As built it would have been a false entry. One designed row now carries (+∞, −∞) in each even lane
+    and (+∞, +∞) in each odd lane, where only the unselected operation would raise IE.
+- **The probe, `hwprobe/vexfp_probe.c`,** is D361's with one field added, `wf`, the six arithmetic flags' expected
+  value. It is compared in place of "the flags as loaded", because COMIS writes them; for every other form `wf` is the
+  row's `f`.
+  - It and both plants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean).
+  - Under Rosetta 2 it refuses with rc 3 (no AVX exposed), which is its own refusal path. **No row has run on a
+    processor yet.**
+- **Wired into `hwprobe.yml`:**
+  - selftest, `--reach`, the probe and its two plants;
+  - the controls: `--plant` reds exactly `vaddpd256_r_s3`, and `--plant-op` refuses with rc 2;
+  - the referee step, and an artifact.
+- **Census:** `SILICON_PATHS` registers the set, in the same commit as the census's regeneration (D433 §10's
+  lesson). The probe forms read 1,293 → 1,319, all 26 found. No census figure moved: no table names the forms yet, so
+  nothing is over-credited.
+- **Owed:** hwprobe's verdict, naming its processors; then the model.
+
+### 8. RESULT, STEP (c): SET AF ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46832858792 at `395ea5e`, four attempts)
+- **Every reading:** `rows 224 disagreements 0` and `vexfp probe rc=0`. The plant reds exactly `vaddpd256_r_s3`
+  (`rc=1 · DIFF 1`), and the byte plant refuses (`REFUSED x_addsubps_r …`, `rc=2`).
+
+  | attempt | ubuntu-latest | macos-15-intel |
+  |---|---|---|
+  | 1 | Intel Xeon Platinum 8573C | Intel i7-8700B |
+  | 2 | Intel Xeon Platinum 8370C | (not re-run) |
+  | 3 | Intel Xeon 6975P-C | (not re-run) |
+  | 4 | **AMD EPYC 9V74** | (not re-run) |
+
+- **Prediction 2 HELD:** every row agrees on both vendors, five processors in all. The first three draws were Intel
+  alone, so the ubuntu job was re-run, as the prediction said, until an AMD part was drawn.
+
+### 9. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `vexparith`, `vexparith256`, `vexparithm` and `vexparithm256` take `dbl`, and each arm calls
+  `vparithAll op dbl`. Their mnemonic is `"v" ++ op.mnemonicP dbl`, and `div` stays refused at both formats.
+  - Every existing site is re-keyed to `false`: two generated anchor blocks (`mk_vexsil_anchors.py`,
+    `mk_vexsile_anchors.py`, `--check` byte-equal), `v10_frame_parithm` and `v10_frame_parithm256` (now over any
+    `dbl`), and the Coverage name list.
+- **F2 (A):** `vaddsubAll dbl rc a b` is `vparithAll`'s fold with lane i's operation `.sub` for even i and `.add` for
+  odd i, with LANE-OR flags.
+  - `Op.vaddsub` (legacy, register; YMM 255:128 kept) and `VexOp.vexaddsub` / `vexaddsub256` (VEX.128 zeroes 255:128;
+    VEX.256 per lane, flags OR'ed over both) use `vparith`'s and `vexparith`'s writes.
+- **F3 (A):** `VexOp.vexcomis` and `vexcomism` carry the legacy `vcomis` / `vcomism` bodies verbatim.
+  `d434_vexcomis_is_legacy` and `d434_vexcomism_is_legacy` (`Tests.AnchorsVexFp`) prove each steps exactly as its
+  legacy twin at the same operands, the second whatever the address's lock bit.
+- **Rows:** `siliconTable` gains addsubps, addsubpd, vaddsubps, vaddsubpd, vcomiss, vcomisd, vucomiss, vucomisd, vaddpd,
+  vsubpd and vmulpd, each named by an AST constructor in `silicon_rows_name_ast_mnemonics`. `isMemDestVector` files
+  every new constructor `false`.
+- **Set AF's unit, `Tests/AnchorsVexFp.lean`:** all 224 rows pinned by `hwprobe/mk_vexfp_anchors.py`, one `decide`
+  per function (26).
+  - Each pin checks YMM3 whole, YMM1, YMM2, RAX, MXCSR, the six flags against the row's `wf`, RIP, and no refusal.
+  - The generator's `--selftest` carries a planted YMM3 bit, a dropped row, the lost marker, all 224 pinned, and a
+    COMIS row whose expected flags differ from its loaded ones, so the field is read and not copied.
+  - The unit is wired into `Tests.lean`, ci.yml and preflight.
+
+### 10. RESULT, STEP (b): THE MODEL ON YUKON, GREEN AT THE FIRST BUILD; the census
+- **The full build** (yukon, P2): **`saltbuild EXIT=0`**, 115 jobs (114 + the new unit), 0 tagged errors in both orders.
+  - `Tests.AnchorsVexFp` took 7.5 s, `Tests.AnchorsVexSilE` 33 s (the re-keyed m forms and the widened frame
+    theorems), `Tests.AnchorsVexSil` 8.7 s and `Tests.Coverage` 98 s.
+  - `Tests/VectorRuns.lean` is cmp-equal (no vector moved), and `docs/COVERAGE.md` gains exactly the 11 rows.
+- **Prediction 3 HELD:** the model reproduces every set AF row, and all 224 are pinned.
+- **Driven red, three mutants of `Tests/AnchorsVexFp.lean`** through `../saltbuild.sh`. Each gave `EXIT=1` with one
+  error, at its own theorem:
+  - bit 0 of `vaddpd256_r_s3`'s expected YMM3 flipped: `d434_vaddpd256_r_pins`, `decide` proved it false;
+  - the legacy addsubps theorem's instruction given `dbl = true`: `d434_addsubps_r_pins`, `decide` proved it false;
+  - `d434_vexcomis_is_legacy` restated against `vcomis (!o)`: unsolved goals. So the equality theorem's proof
+    genuinely depends on the ordering field, and is not a tautology.
+- **Census (prediction 4): HELD EXACTLY.** Regenerated with `--debug`; the delta against `395ea5e`'s census:
+
+  | column | silicon | silicon_mem / _modelled |
+  |---|---:|---:|
+  | glibc | +584 | +51 |
+  | ffmpeg | +498 | +35 |
+
+  - Total silicon +1,082 and memory +86 each, as predicted. Covered and total are unchanged.
+  - `miss_all` re-keys, and no total moves. Once vaddpd, vsubpd and vmulpd are model mnemonics, their AVX-512
+    instances are filed under `<m> (vector operand)`, the census's out-of-scope key (glibc vaddpd 175 = 88 + 87,
+    vmulpd 243 = 124 + 119, vsubpd 160 = 69 + 91).
+  - The re-rank reads 69,971 = 6,879 + 63,092, a fall of 1,082 exactly. The census model reads 450 mnemonics.
+- **README:** the processor-refereed gate (D433 §11) fired on this batch at its first real change: "234" against the
+  section's 245. The paragraph now reads 245 and 156 (`v`-spelled), from the section.
+- **Prediction 5 (kernel cost)** is K1's.
+
+## D435 — STATUS-paris row 129: FMA3, THE FUSED MULTIPLY-ADD (29 mnemonics with demand, 2,753 instructions), refereed by SILICON alone; the arithmetic is new, so a kill-check on a drafted `ffma` comes BEFORE any form: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D434's record `e67ca23`, userland columns only, both keys)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`).
+  - Control: at `556aa7e` it reads **71,702 = 8,610 + 63,092**, D432 §0's figures exactly.
+  - At `e67ca23` it reads **69,971 = representable 6,879 + AVX-512/x87 63,092**, D434 §10's figures.
+- **The head is FMA.** The representable FMA demand is two families:
+
+  | family | mnemonics with demand | sum | by column |
+  |---|---:|---:|---|
+  | FMA3 (VEX 66 0F38, three operands) | 29 | **2,753** | glibc 1,501 · ffmpeg 1,248 · x264 4 |
+  | FMA4 (AMD, VEX 66 0F3A, four operands) | 6 | 509 | glibc 501 · ffmpeg 4 · x264 4 |
+
+  - FMA4 is vfmaddsd 405 · vfnmaddsd 80 · vfmsubsd 15 · vfmaddps 4 · vfnmaddps 4 · vfmaddss 1. It is priced apart in §7: no
+    referee this fleet can reach is predicted to run it.
+- **FMA3's shapes, from the disassembly** (the shelf's `paris-d434-shapes.py.txt`, LLVM objdump over the nine userland
+  columns). VEX forms only; the EVEX spellings (zmm, `{rn-sae}`) are the 63,092's.
+
+  | form | VEX shapes | sum |
+  |---|---|---:|
+  | vfmaddsub213ps | y,y,y 560 | 560 |
+  | vfmsubadd213ps | y,y,y 556 | 556 |
+  | vfmadd213sd | m,x,x 375 · x,x,x 1 | 376 |
+  | vfmadd132sd | x,x,x 214 · m,x,x 93 | 307 |
+  | vfmadd213pd | m,y,y 141 · y,y,y 113 · m,x,x 6 | 260 |
+  | vfmadd213ps | m,y,y 109 · y,y,y 64 · x,x,x 4 · m,x,x 1 | 178 |
+  | vfmadd231ps | m,y,y 36 · y,y,y 33 · x,x,x 11 · m,x,x 4 | 84 |
+  | vfmsub132sd | x,x,x 74 · m,x,x 1 | 75 |
+  | vfnmadd132sd | x,x,x 57 · m,x,x 11 | 68 |
+  | vfmadd231sd | x,x,x 37 · m,x,x 30 | 67 |
+  | vfnmadd231ps · vfmadd132ps | y,y,y 15 · m,y,y 12 — m,y,y 26 · y,y,y 1 | 27 · 27 |
+  | vfnmadd231pd | y,y,y 15 · m,y,y 8 · x,x,x 2 | 25 |
+  | vfnmadd231sd | m,x,x 20 · x,x,x 4 | 24 |
+  | vfmadd231pd | y,y,y 9 · m,y,y 7 · x,x,x 4 | 20 |
+  | the other 14 | (scalar and packed, 1 to 18 each) | 107 |
+
+  - Every VEX total equals the re-rank's count. The control, vpmovmskb by the same reader, reads 1,072 = 1,030 + 42,
+    D432 §0's figure.
+  - **Memory forms: 921** (glibc 850 · ffmpeg 71; x264 0).
+  - The demand has three populations: ffmpeg's ymm `maddsub`/`msubadd` (1,118), glibc's scalar binary64 libm (943, 549
+    of them memory) and packed (692).
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~08:0xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms. The probe is the D434 shelf probe with a new form list.
+
+| form | bytes | CR4_OFF | CR4_ON |
+|---|---|---|---|
+| vfmaddsub213ps y · x · vfmsubadd213ps y | `c4e26da6c1` · `c4e269a6c1` · `c4e26da7c1` | refuses | **refuses** |
+| vfmadd213sd · 132sd · 231sd · vfmadd213sd (%rbx) | `c4e2e9a9c1` · `c4e2e999c1` · `c4e2e9b9c1` · `c4e2e9a903` | refuses | **refuses** |
+| vfmadd213ss · vfmadd213pd y · vfmadd213ps y · x · vfmadd231ps y | `c4e269a9c1` · `c4e2eda8c1` · `c4e26da8c1` · `c4e269a8c1` · `c4e26db8c1` | refuses | **refuses** |
+| vfmsub132sd · vfnmadd132sd · vfnmsub213sd | `c4e2e99bc1` · `c4e2e99dc1` · `c4e2e9afc1` | refuses | **refuses** |
+| FMA4 vfmaddsd · vfnmaddsd · vfmaddps y | `c4e3f16bc320` · `c4e3f17bc320` · `c4e3f568c320` | refuses | **refuses** |
+
+- **Controls, in the same run:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both;
+  `addpd`, `mulsd`, `paddd (%rbx)` and `vpaddd` at xmm and ymm refuse under CR4_OFF and execute under CR4_ON; `vmulpd`
+  refuses under both (D434 §1's reading).
+- ⚠️ **Every live VEX control above is a two-byte (C5) encoding, and every FMA form is three-byte (C4).** So a C4
+  refusal could be the PREFIX's, not FMA's. Three more runs, each with `movl` and a C5 `vpaddd` as controls:
+  - **The C4 prefix is live:** `{vex3} vpaddd` at xmm and ymm, `{vex3} vpsubd`, and `vpsubd %xmm9, …` (VEX.B̄ forces
+    C4: `c4c169fac1`) all refuse under CR4_OFF and execute under CR4_ON. (`vpaddd %xmm9, …` is NOT a C4 control: clang
+    swapped the commutative operands into VEX.vvvv and emitted `c5b1fec2`.)
+  - **The VEX 0F38 map is live:** `shlx` (`c4e271f7c2`) executes under both arms. andn, blsr, bzhi, pdep, vpshufb,
+    vpmaxsd, vpbroadcastd and vpermd (VEX 0F38) refuse under both, and so do the legacy 0F38 forms pshufb and pmaxsd.
+  - **No 0F3A form executes, legacy or VEX: 17 of 17 refuse under both arms** (vinsertf128, vextractf128, vperm2f128,
+    vblendps, vroundsd, vpextrd, vpinsrd, vpermq, vpblendd, vpalignr, rorx; pextrd, pinsrd, roundsd, blendps, palignr,
+    pcmpistri). In the same run, `shufps` (legacy 0F) refuses under CR4_OFF and executes under CR4_ON.
+- ⇒ **All 15 FMA3 forms refuse under CR4_ON while the C4 prefix and the VEX 0F38 map are live: x86isa has no FMA3.
+  The batch's referee is SILICON alone**, as D434's was.
+- ⇒ **The three FMA4 refusals cannot be attributed:** x86isa executes nothing in the 0F3A map, so they say nothing
+  about FMA4 itself. They do say x86isa is not FMA4's referee either.
+
+### 2. THE RULES (SDM Vol. 1 §14.5.1–14.5.2 with Tables 14-16 and 14-17, §4.9.2; Vol. 2 VFMADD…/VFMSUB…/VFNMADD…/VFNMSUB…/VFMADDSUB…/VFMSUBADD…)
+- **The operation (Vol. 1 §14.5.2):** `r = (x*y) + z`, `(x*y) − z`, `−(x*y) + z` or `−(x*y) − z`. The product is formed
+  at infinite precision, the third value is added at infinite precision, and the sum is ROUNDED ONCE under MXCSR.RC, with
+  a bounded exponent.
+- **The operands (§14.5.1):** the three digits name the operand positions of x (the multiplicand), y (the multiplier)
+  and z (the addend). Position 1 is the destination, 2 is VEX.vvvv, 3 is ModRM.rm (register or memory).
+  - 132: x = op1, y = op3, z = op2.  213: x = op2, y = op1, z = op3.  231: x = op2, y = op3, z = op1.
+- **NaN (Table 14-17):** Q(x) if x is a NaN, else Q(y) if y is, else Q(z). A QNaN is returned as it is, and an SNaN
+  quieted. **The negated forms do not negate a NaN:** the table's four columns read Q(·) alike. IE is raised exactly
+  when some operand is an SNaN.
+  - ⇒ **`0 × ∞ + QNaN` is Q(z) with NO IE** (the table's third row, and §4.9.2 item 2: a QNaN operand outranks the
+    other invalid operations). IEEE 754-2008 §7.2 leaves this case to the implementation, so the SDM's choice is a
+    rule for silicon to referee, not a consequence of IEEE.
+- **Invalid (Table 14-17):** `∞ × 0` (either order) with a non-NaN z, and an infinite product meeting an infinite z of
+  the opposite effective sign, give the QNaN indefinite (sign set) and IE.
+- **Infinities:** an infinite product with a finite z is ∞, signed by x·y and the form's negation. A finite product with
+  an infinite z is z, signed by the form's negation of z.
+- **Zeros (Tables 14-16, 14-17):** a zero product with a non-zero finite z returns ±z exactly. A non-zero product with a
+  zero z returns the product rounded once. **An exact zero sum is +0, and −0 under round-down; a sum of two zeros of
+  the SAME effective sign keeps that sign in every mode.** That is IEEE 754 §6.3 applied to the signed product `±(x·y)`
+  and the signed addend `±z`, and it reproduces Table 14-16's 24 cells.
+- **DE:** an operand is a denormal and no operand is a NaN (§4.9.2: a QNaN outranks DE). **An invalid operation
+  outranks DE** (§4.9.2 items 3 and 4; masked, "the processor handles the higher-priority exception only"), so
+  `∞ × 0 + denormal` and `∞ × denormal − ∞` raise IE alone. `∞ × denormal + finite` is ∞ with DE, as `fmul`'s
+  `∞ × denormal`.
+- **OE, UE, PE:** from the one rounding, by `roundPack`'s rule (tininess after rounding, D266 §3).
+- **Lanes:** packed forms apply the rule per lane with LANE-OR flags. `maddsub` subtracts z on even lanes and adds it on
+  odd lanes; `msubadd` is the reverse (Vol. 2 VFMADDSUB…/VFMSUBADD…, the Operation sections).
+- **Writes:** VEX.128 packed forms zero YMM 255:128; VEX.256 forms write all 256 bits. **Scalar forms write the low
+  lane, KEEP bits 127:N of the destination** (it is op1) and zero 255:128 (Vol. 2 VFMADD132SD…: "Bits 127:64 of the
+  destination are unchanged. Bits MAXVL-1:128 of the destination register are zeroed.").
+- **Format:** VEX.W0 is binary32 (`ps`/`ss`), W1 binary64 (`pd`/`sd`). Scalar forms are VEX.LIG.
+- **Memory:** m128/m256 for packed and m32/m64 for scalar, no alignment rule (exception class Type 2 / Type 3).
+- **Unmasked exceptions** halt, as every SIMD FP arm does (`withSimd`), and DAZ/FTZ refuse first (D432 F3 (B)).
+
+### 3. THE FORKS
+- **F1, the arithmetic:**
+  - (A) **`SoftFloat.ffma f rc np nz x y z`**, the value `(−1)^np·(x·y) + (−1)^nz·z` rounded once by `roundPack`. The
+    product is the exact `Nat` product of the significands. The sum is aligned exactly when the operands are close,
+    and the far operand is replaced by a STICKY unit (`faddsub`'s device, re-derived for an addend of `2·mw + 2` bits):
+    With P = the significands' product at exponent eP (at most `2·mw + 2` bits) and Z = z's significand at eZ (at most
+    `mw + 1` bits):
+    - z far below the product, `eP − eZ ≥ mw + 4` (so Z·2^eZ < 2^(eP − 3)): `(P <<< 3) ± 1` at `eP − 3`;
+    - the product far below z, `eZ − eP ≥ 2·mw + 5` (so P·2^eP < 2^(eZ − 3)): `(Z <<< 3) ± 1` at `eZ − 3`;
+    - otherwise one exact `Int` sum. The widest is P shifted by at most `2·mw + 4`: 214 bits for binary64, under
+      D262's 256.
+    - ⚠️ WHY THE STICKY IS EXACT: let X be the kept operand, with unit `2^eX`. The result's unit is at least
+      `2^(eX − 1)`: the far operand cancels at most one leading bit; when X is a normal z its top bit is `eX + mw`;
+      when X is a subnormal z, eX is already the format's least unit; when X is a product with a normal factor, P has at
+      least `mw + 1` bits; and a product of two subnormals sits far below the least unit. So every representable value
+      and midpoint near the result is a multiple of `2^(eX − 2)`. In units of `2^(eX − 3)`, the exact `8X ± Y'`
+      (`0 < Y' < 1`) and the sticky `8X ± 1` lie in the same open cell between consecutive multiples of 2, so they
+      round alike and are inexact alike. ⚠️ TININESS is read at an UNBOUNDED exponent, whose grid is finer than
+      `2^(eX − 2)` when X is a subnormal z, so the cell argument does not cover it there. The result is then within
+      `2^(eX − 3)` of a subnormal z and at least `2^eX` below the least normal, so it is tiny either way, but that is a
+      second argument, and the kill-check's subnormal-z rows test it. Neither claim is taken on the argument alone.
+  - (B) Two roundings through `fmul` and `faddsub`. **Rejected: it is the wrong rule** (set AG's arm (a) is built to
+    refuse it).
+  - **REC (A).**
+- **F2, the AST:**
+  - (A) Six `VexOp` constructors in the house pattern, each carrying `(k : FmaKind) (o : FmaOrd) (dbl : Bool)`:
+    `vexfma` / `vexfma256` (register), `vexfmam` / `vexfmam256` (memory), `vexfmas` / `vexfmasm` (scalar, register and
+    memory). `FmaKind` is `madd · msub · nmadd · nmsub · maddsub · msubadd`, and `FmaOrd` is `o132 · o213 · o231`.
+    The scalar arms refuse `maddsub`/`msubadd` (`illegalOperands`, as `vshiftEncodable`): there is no such
+    instruction. One function `fmaAll k dbl rc x y z` per 128-bit lane, and the order is ONE permutation of
+    `(op1, op2, op3)` into `(x, y, z)`, written once.
+  - (B) 72 constructors, one per mnemonic. Rejected: every frame theorem and exhaustive match would carry 72 arms.
+  - (C) `k` as three Bools (`np nz alt`). Rejected: `alt` with `np` names no instruction, so the AST would express
+    forms no referee checks. Its saving is the two inductives' cost, which D262 §3 measured at 175 ku for one
+    `deriving DecidableEq, Repr` type; K1 reads what (A) pays.
+  - **REC (A).** Every (kind, order, format, width, shape) the AST expresses is a set AG function, so the AST
+    expresses no form a referee does not check (D434 F2's rule).
+- **F3, NaN priority:** (A) Table 14-17's x, then y, then z, by the mnemonic's digits. (B) By operand position, op1
+  then op2 then op3. **REC (A)**, from the SDM. A vendor that reads (B) is a FINDING (a vendor fork, declared), not a
+  re-fit.
+- **F4, `0 × ∞ + QNaN`:** (A) Q(z), no IE (Table 14-17). (B) Q(z) with IE, which IEEE permits. **REC (A).**
+- **F5, invalid beside a denormal:** (A) IE alone (§4.9.2). (B) IE and DE. **REC (A).**
+
+### 4. SET AG (step (c))
+- **The functions:** every combination F2 (A) expresses. Packed: 6 kinds × 3 orders × 2 formats × 2 widths × register
+  and memory = 144. Scalar: 4 kinds × 3 orders × 2 formats × register and memory = 48. **192 functions** in
+  `hwprobe/fma_ops.S`, in D361's frame (YMM3 = op1 = DEST, YMM1 = op2 = VEX.vvvv, YMM2 or `&mem[off]` = op3). The bytes
+  are derived from the SDM (C4, R̄X̄B̄ m-mmmm = 00010, W vvvv̄ L pp = 01, the opcode, ModRM) and compared with clang's
+  by `oracle_availability.encode_forms`, by script.
+- **Rows from a generator, `hwprobe/mk_fma_rows.py`**, each refused unless TWO derivations agree:
+  - the RULE: §2 as a case split (Table 14-17 row by row), with an exact-`Fraction` value for the finite case,
+    rounded per IEEE 754 §4.3 for both formats;
+  - the TEXTBOOK: D434's `exact_round` (exact rationals), with the NaN, invalid and zero rows re-derived from the
+    tables, calling nothing in the rule.
+- **Designed lanes,** beside random rows with RC rotating over all four modes and the flags seeded: an exact result;
+  inexact; a DOUBLE-ROUNDING case (x·y inexact and `round(round(x·y) + z) ≠ round(x·y + z)`); total cancellation to 0
+  at each mode and each sign pattern of Table 14-16; overflow; tininess-after; a subnormal result; z far below the
+  product and the product far below z (both sticky arms, at the boundary `±1` of each threshold); ∞ × 0 with z finite,
+  denormal and QNaN; ∞ − ∞; and NaN payloads that differ in each of x, y and z, singly, in pairs and all three.
+- **The arms**, each a wrong rule the rows must refuse, reached by `--reach`:
+  - (a) two roundings (F1 (B));
+  - (b) NaN priority by operand position (F3 (B));
+  - (c) IE on `0 × ∞ + QNaN` (F4 (B));
+  - (d) the negated forms negate a NaN;
+  - (e) `maddsub` and `msubadd` swapped;
+  - (f) the order digits misread (213 computed as 132);
+  - (g) an exact zero sum that ignores RC;
+  - (h) DE beside IE (F5 (B));
+  - (i) pd read as ps;
+  - (j) VEX.128 keeps YMM 255:128, and a scalar form zeroes 127:N;
+  - (k) only lane 0's flags reach MXCSR.
+  - An arm that reaches 0 rows is a design defect to repair before the run, as D434 (h) was.
+- **The probe, `hwprobe/fma_probe.c`,** is D434's `vexfp_probe.c` with the expected-flags field. It reads
+  CPUID.01H:ECX.FMA[12] before any row and refuses (rc 3) without it, and it prints CPUID.80000001H:ECX.FMA4[16] (§7).
+- **The controls:** a `--plant` row reds alone, and a `--plant-op` byte refuses the run. `SILICON_PATHS` registers the
+  set in the same commit as the census's regeneration (D433 §10).
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **The kill-check (§6 (a)):** the drafted `ffma` and the textbook agree on every row of at least 24,000 (both
+   formats, all four modes, the four kinds, NaN and invalid rows included). The textbook and this box's FPU (arm64,
+   `fma`/`fmaf` under `fesetround`) agree on every non-NaN value; the FPU's NaN rules are not SSE's (D262 §1), so no NaN
+   row is read from it. A planted row is the only one reported.
+3. **Silicon (set AG):** every row agrees on both vendors under F3-F5 (A); each plant reds exactly its rows; a
+   single-vendor draw is re-run.
+4. **The model:** F1-F2 (A) reproduce every set AG row, and the anchor unit pins every row (x86isa reaches none).
+5. **Census:** silicon **+2,753** (glibc 1,501 · ffmpeg 1,248 · x264 4), covered +0, total +0. `silicon_mem` and
+   `silicon_mem_modelled` **+921** each (glibc 850 · ffmpeg 71). The re-rank falls by 2,753 exactly, to 67,218 =
+   4,126 + 63,092. Once the 29 are model mnemonics, their EVEX instances are filed under `<m> (vector operand)`, and no
+   total moves.
+6. **Kernel cost:** `VexOp` gains six constructors and two small inductives arrive, so every exhaustive match moves;
+   K1 reads it. The anchor unit is metered against its own registration.
+7. **FMA4:** CPUID.80000001H:ECX.FMA4 reads **0** on every processor set AG draws.
+
+### 6. PRICE
+About three days, in this order:
+- **(a) the kill-check, FIRST, before any form** (D262's shape): `ffma` drafted in `X86/SoftFloat.lean` with nothing
+  calling it; the textbook in Python; the 24,000-row cross-check; the FPU check; and one anchor of about 100 cells,
+  measured through the fleet route beside a verbatim `mulsd_rounding` as the control. **The 215-bit sum is the new
+  cost.** A cell is predicted at no more than 3× a multiply cell (D262: 0.32 ms); a reading above that re-prices
+  step (b) before it starts. About half a day.
+- **(c)** set AG: 192 functions, the generator with eleven arms, the probe, the hwprobe run. About a day.
+- **(b)** the model (F1-F2), the anchor unit (one `decide` per function, 192), the census. About a day.
+- K1 on katmai's queue, behind D419-D434.
+
+Value: 2,753 instructions, the largest representable family left, for one new arithmetic function.
+
+### 7. FMA4, PRICED APART (509 instructions)
+- x86isa does not run it (§1), and the attribution is open: no 0F3A form runs there.
+- FMA4 is AMD's, and it is predicted absent on every processor the hosted runners draw (§5 prediction 7), so silicon
+  would refuse every row. **No referee this fleet can reach is predicted to run it.**
+- The arithmetic is F1's `ffma`, so the model would be cheap once FMA3 lands. The blocker is the REFEREE, not the
+  work. Unless prediction 7 fails, FMA4 stays out of scope with that reason, and the record says so.
+
+### 8. RESULT, STEP (a): THE KILL-CHECK, BEFORE ANY FORM (yukon, 2026-12-02 ~08:3xZ)
+- **The draft:** `ffma` written once, outside the tree, on `X86.SoftFloat`'s own `roundPack` and `sig` (§3 F1 (A)). Nothing
+  in the tree calls it; step (b) moves it into `X86/SoftFloat.lean` verbatim. Its sources are on the seat shelf
+  (`paris-d435-FmaDraft.lean.txt`, `paris-d435-fma-ref.py.txt`, `paris-d435-fma-fpu.py.txt`).
+- **The reference:** SDM Vol. 1 Table 14-17 row by row, written from the tables and not from the draft. Values come from
+  D434's silicon-refereed `exact_round`. Flags come from a rounding at an UNBOUNDED exponent, computed in the reference.
+- **Three readings, each with a planted wrong row placed last:**
+
+  | check | cells | disagreements |
+  |---|---:|---:|
+  | the draft (`#eval`, through the fleet route) vs the reference | 56,721 rows | **1: the plant** |
+  | the reference vs this box's FPU (arm64 `fma`/`fmaf` under `fesetround`; values only, no NaN row) | 50,863 | **1: the plant** |
+  | the FPU's mode control: `fma(1, 1, 2^-60)` up vs down | 2 | differ, so the mode reaches `fma` |
+
+  - The rows cover both formats, all four modes and all four kinds (np, nz): every special triple of 21 values
+    (zeros, denormals, ±1, the extremes, ±∞, four NaN payloads), random rows with close exponents, cancellation,
+    tininess, overflow and double-rounding candidates. NaN results 5,858; IE 2,884; DE 10,114; OE 817; UE 1,324; PE 42,158.
+- ⚠️ **The first run's green did not test the sticky thresholds, and its reach census showed it.**
+  - My first threshold rows set the gap in VALUE exponents, while `ffma` compares UNIT (LSB) exponents, `mw` apart. So
+    they missed the boundaries.
+  - Rebuilt to target the gaps exactly, plus two corners: a NARROW product (one factor a subnormal of 1-3 bits) and a
+    power-of-two addend, each under effective subtraction.
+  - **Reach, finite rows:** 33,343 exact · 5,980 z-sticky · 9,116 product-sticky. At the z threshold, gaps `mw+3 · mw+4
+    · mw+5` read 1,533 · 1,464 · 1,472 rows; at the product threshold, `−(2mw+4) · −(2mw+5) · −(2mw+6)` read 1,713 ·
+    1,649 · 1,603.
+- **Mutants of the draft, each a parameter of one copy whose control (the true parameters) reads 0:**
+
+  | mutant | rows refusing it |
+  |---|---:|
+  | M1: the z-sticky at a gap of `mw+1` | 310 |
+  | M2: the product-sticky at `2mw+2` | 1,441 |
+  | M3: the sticky one place up (`<<< 1`) | 4,467 |
+  | M6: the z-sticky at `mw+2` | 50 |
+  | **M4: the z-sticky at `mw+3`** | **0** |
+  | M7: the product-sticky at `2mw+3` | 265 |
+  | **M5: the product-sticky at `2mw+4`** | **0** |
+
+  - ⚠️ **M1 SURVIVED the first rebuilt run (0 rows), with the thresholds reached.** It is wrong only where the product
+    is narrow and the subtraction crosses a binade, and no row had built that. The corner rows were added for it, and
+    they kill it (310).
+  - ⭐ **The thresholds are TIGHT ONE STEP BELOW the draft's, and the rows find exactly that.** §3's argument needs a far
+    operand under `2^(eX − 2)` only, not `2^(eX − 3)`, so `mw+3` and `2mw+4` are still exact (M4 and M5 are
+    equivalent mutants, 0 rows each). One step lower is wrong, and the rows kill it (M6 50, M7 265). The draft's
+    `mw+4` and `2mw+5` keep one bit of slack, `faddsub`'s own choice (`d > mw + 3`).
+- **Prediction 2: HELD**, on both sources, with the plant the only row reported.
+- **The kernel cost**, one file, one run, through the fleet route (yukon, ~09:1xZ, after a 30-minute lock wait). It is
+  measured on the IN-TREE `ffma`, because step (b) had moved the draft in by then, and the same 100 finite cells are
+  checked through `decide` beside the in-tree `fmul` on the cells' `(x, y, rc)` as the control:
+
+  | theorem (100 cells) | `decide` tactic | kernel type checking |
+  |---|---:|---:|
+  | control: `fmul` | 397 ms | 236 ms |
+  | `ffma` | 834 ms | 428 ms |
+
+  - **An `ffma` cell costs 1.8× a multiply cell in the kernel** (2.1× in the tactic), under §6's ceiling of 3×, so step
+    (b) is not re-priced.
+  - ⚠️ It is ONE pass, not D262's seven, and the absolute figures are not comparable with D262's (another Lean, another
+    route, `decide`'s kernel path). The ratio, read in one file in one run, is the reading.
+
+### 9. STEP (c), SET AG (before the model)
+- **192 functions in `hwprobe/fma_ops.S`**, in D361's frame: YMM3 = DEST = operand 1, YMM1 = operand 2 (VEX.vvvv),
+  YMM2 or `&mem[off]` = operand 3.
+  - Packed: six kinds × 132/213/231 × ps/pd × VEX.128/VEX.256 × register/memory (144).
+  - Scalar: four kinds × 132/213/231 × ss/sd × register/memory (48).
+- **The bytes are derived from the SDM** (C4 E2, W 1110 L 01, the kind's opcode + 0x00/0x10/0x20 by order, +1 for
+  scalar, ModRM DA or 1B) and equal clang's for all 192. The comparison table was MEASURED by
+  `oracle_availability.encode_forms` and written into the generator by script.
+- **1,440 rows from `hwprobe/mk_fma_rows.py`**: 6 per packed function and 12 per scalar function (one lane each).
+  - Lanes come from designed (x, y, z) cases, each placed at the operand positions its order reads:
+    - NaN payloads distinct in x, y and z, singly, in pairs and all three;
+    - `∞ × 0` with a finite, denormal, QNaN and SNaN addend; `∞ × denormal − ∞`;
+    - exact zeros under every sign pattern; the fused signature; the largest finite and overflow; tiny products;
+    - both sticky arms at their thresholds.
+  - Random rows follow, with RC rotating over all four modes and the flags seeded. Every DEST upper bit is seeded
+    non-zero, so a kept or zeroed half is read.
+- **Two derivations, every lane.** The RULE is Table 14-17 in `mk_rows.py`'s idiom, rounded once by `ref_mul.round_to`
+  (the rounding the legacy twins were refereed by) with UE from `mk_rows.tiny_after`. The TEXTBOOK is §8's reference,
+  rounded by D434's `exact_round`, and calls nothing in `mk_rows` or `ref_mul`. They agree on 7,344 lane and form
+  results, and `build` refuses any row where they differ.
+- **The arms**, by `--reach` (each a wrong rule the rows refuse). §4 named eleven; two more were built:
+
+  | arm | rows |
+  |---|---:|
+  | (a) two roundings | 655 |
+  | (b) NaN priority by operand position | 236 |
+  | (c) IE on `0 × ∞ + QNaN` | 36 |
+  | (d) the negated forms negate a NaN | 253 |
+  | (e) maddsub and msubadd swapped | 244 |
+  | (f) the order digits misread (213 as 132) | 410 |
+  | (g) an exact zero sum ignores RC | 41 |
+  | (h) DE beside IE on an invalid operation | 98 |
+  | (i) pd and sd read as ps and ss | 708 |
+  | (j) VEX.128 and scalar forms keep DEST[255:128] | 1,008 |
+  | (k) only lane 0's flags reach MXCSR | 411 |
+  | (l) a scalar form zeroes DEST[127:w] (new) | 576 |
+
+  - ⚠️ **Arm (a) was first built WRONG, and still reached 754 rows.** `mk_rows.mul` takes the rounding mode as a
+    STRING (`MODES[rc]`) where `arith` takes the integer, and my arm passed the integer: `ref_mul` read 0 as round-up.
+    The selftest's anchor caught it. At `x = y = 1 + 2^-30`, `z = −(1 + 2^-29)` the fused result is `2^-60` exactly, and
+    two roundings give +0 with PE. The broken arm gave `2^-52` with PE. Repaired, it reaches 655. A reach count says an
+    arm differs from the rule, never that the arm is the wrong rule it is named for.
+- **The probe, `hwprobe/fma_probe.c`,** is D434's `vexfp_probe.c` with two changes in `features`. It refuses (rc 3)
+  without CPUID.01H:ECX.FMA[12], and it prints CPUID.80000001H:ECX.FMA4[16] for §5 prediction 7. FMA writes no
+  arithmetic flag, so `wf` is `f` in every row.
+  - It and both plants compile for x86-64 here (clang, Mach-O, `-Wall -Wextra` clean).
+  - Under Rosetta 2 it prints both CPUID lines (FMA=0, FMA4=0) and refuses with rc 3. **No row has run on a processor
+    yet.**
+- **Wired into `hwprobe.yml`:**
+  - selftest, `--reach`, the probe and its two plants;
+  - the controls: `--plant` reds exactly `vfmadd213pd256_r_s5`, and `--plant-op` refuses with rc 2;
+  - the referee step, with both CPUID lines in its log, and an artifact.
+- **Census:** `SILICON_PATHS` registers the set in the same commit as the census's regeneration (D433 §10). The probe
+  forms read 1,319 → 1,511, all 192 found. No census figure moved, and `demand_census --check` reads CLEAN.
+- **Owed:** hwprobe's verdict, naming its processors and their FMA4 bit; then the model.
+
+### 10. RESULT, STEP (c): SET AG ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46845731453 at `64f2bf4`)
+- **Every reading:** `rows 1440 disagreements 0` and `fma probe rc=0`. The plant reds exactly `vfmadd213pd256_r_s5`
+  (`rc=1 · DIFF 1`), and the byte plant refuses (`rc=2`).
+
+  | runner | processor | FMA | FMA4 (CPUID.80000001H:ECX[16]) |
+  |---|---|---|---|
+  | macos-15-intel | Intel Core i7-8700B | 1 | **0** (ecx `00000121`) |
+  | ubuntu-latest | **AMD EPYC 7763** | 1 | **0** (ecx `004003f7`) |
+
+- **Prediction 3 HELD:** every row agrees on both vendors.
+  - That includes arm (b)'s 236 rows, (c)'s 36 and (h)'s 98. So SDM Table 14-17's NaN priority by the digits, its
+    Q(z) without IE on `0 × ∞ + QNaN`, and §4.9.2's IE without DE are AMD's reading as well as Intel's. Forks F3-F5
+    stay at (A), with no vendor fork to declare.
+  - Both vendors came in the first draw, so no re-run was needed.
+- **Prediction 7 HELD on both processors drawn:** FMA4 reads 0 on an Intel part and on a Zen 3 EPYC. FMA4 (509
+  instructions) stays out of scope for §7's reason: no referee this fleet can reach runs it.
+
+### 11. STEP (b), THE MODEL, AS WRITTEN (its record follows the build)
+- **F1 (A):** `SoftFloat.ffma` is §8's draft, moved into `X86/SoftFloat.lean` verbatim (the kill-checked text).
+- **F2 (A):**
+  - `FmaKind` (six kinds, `lane i` gives a lane's `(np, nz)`) and `FmaOrd` (`xyz` gives `(x, y, z)` from operand
+    positions 1, 2 and 3) in `X86/Syntax.lean`.
+  - Six `VexOp` constructors: `vexfma` / `vexfma256` / `vexfmam` / `vexfmam256` / `vexfmas` / `vexfmasm`.
+  - `fmaAll` (packed, LANE-OR) and `fmaLow` (scalar, the destination's bits 127:w kept) in `X86/Semantics.lean`.
+    The order is applied once, in those two functions.
+  - The scalar arms refuse `maddsub`/`msubadd` (`illegalOperands`): no such instruction exists.
+- **Rows:** `siliconTable` gains the 60 mnemonics, each named by its constructor in `silicon_rows_name_ast_mnemonics`,
+  and `isMemDestVector` files the six constructors `false`. The notes are short, because a kernel-reduced string is a
+  cost.
+- **Set AG's unit, `Tests/AnchorsFma.lean`:** all 1,440 rows pinned by `hwprobe/mk_fma_anchors.py` (D434's generator
+  with the instruction builder replaced), one `decide` per function (192).
+  - Its `--selftest` refuses a planted YMM3 bit, a dropped row and a lost marker. It also requires all 1,440 rows
+    pinned, 576 of them scalar.
+  - It is wired into `Tests.lean`, ci.yml and preflight.
+
+### 12. RESULT, STEP (b): THE MODEL, GREEN AT THE FIRST BUILD ON BOTH BUILDERS; the census, and a census defect it exposed
+- **CI first** (run 46847662143 at `d0b6045`, dispatched because the fleet lock was held by a tier-1 chain):
+  - "Build everything (model, native tier, tests, executables)" read SUCCESS, and so did the axiom allowlist over the
+    model library.
+  - Two steps were red, and each was read at its own error text:
+    - **build step 23** (the demand census) refused because `siliconTable` named 60 mnemonics that the un-regenerated
+      `docs/COVERAGE.md` lacked. That is expected at a build-pending commit, and this commit repairs it. The steps after
+      23 did not run, so the next run reads them.
+    - **kernel-delta step 8** (the drift-gate selftest): the arm "the 4 buckets PARTITION the unrecorded steps" fails.
+      It is INHERITED from the unlanded stack, not D435's, and was attributed by driving the same selftest at three
+      commits:
+
+      | commit | the arm |
+      |---|---|
+      | master `9b5bb4d` | ✔ 97 recorded + 421 missing = 518 |
+      | D434's tip `e67ca23` | ✘ 94 recorded + 569 missing = 663 |
+      | D435 `d0b6045` | ✘ 94 recorded + 572 missing = 666 (my three commits) |
+
+      The stack took `origin/master` in as a second parent (`9a03b4c`, `e8fe1bf`), so ledger rows recorded on master lie
+      off HEAD's first-parent chain. It clears with row 127's merge of master into the stack.
+- **The local build** (yukon, through the fleet route, after a 40-minute lock wait): **116 jobs, route rc 0, 0 tagged
+  errors in both orders.**
+  - `Tests.AnchorsFma` took 64 s for 192 decides over 1,440 rows, and `Tests.Coverage` 123 s (98 s at D434).
+  - `X86.Syntax:c.o` took 373 s, a C compile with no earlier reading recorded to compare it with; K1 is the reading of
+    record.
+- **Prediction 4: HELD.** The model reproduces every set AG row, and all 1,440 are pinned.
+- **`docs/COVERAGE.md`** gains exactly the 60 rows and loses none. README's processor-refereed count reads 305 and 216
+  (`v`-spelled), from the section, and its gate is CLEAN.
+- **Census (prediction 5).** Regenerated with `--debug`; the delta against `d0b6045`'s census:
+  - **silicon +2,753 EXACTLY** (glibc +1,501 · ffmpeg +1,248 · x264 +4). Covered and total are unchanged.
+  - The re-rank falls 2,753 exactly, to **67,218 = 4,126 + 63,092**, as predicted. The census model reads 510
+    mnemonics (450 + 60).
+  - ⚠️ **`silicon_mem` FIRST READ +2,753, NOT +921, AND THE CENSUS WAS WRONG.**
+    - LLVM objdump appends an annotation to every FMA line (`# xmm1 = (xmm1 * xmm3) + xmm2`). `is_mem_form` tested
+      the operand string WITH it, so the annotation's parenthesis filed every FMA register form as a memory form: glibc
+      1,501 of 1,501, where its operands give 850.
+    - It was invisible until now. No FMA mnemonic had a credited figure, and D434's forms carry no parenthesised
+      annotation.
+    - Repaired red-first: a selftest arm with an FMA register line read FAIL alone, and `is_mem_form` now ends the
+      operands at ` #`. The census selftest PASSes, and `census_redprobe` PASSes (control + 47 mutations).
+    - Regenerated: **`silicon_mem` and `silicon_mem_modelled` read +921 each** (glibc +850 · ffmpeg +71), prediction 5's
+      figure exactly, and NO other census figure moved. So no other credited mnemonic in the corpus had been mis-filed
+      by an annotation. **Prediction 5: HELD**, once the instrument was repaired.
+  - ⚠️ The selftest's summary still prints "273 arms" while 287 arm lines run. Its count is a hand-kept formula whose
+    own comment says inline arms are not counted. It is pre-existing and left as it is.
+- **Prediction 6 (kernel cost)** is K1's, queued on katmai behind D419-D434.
+- **CI's second reading** (run 46854366256 at `e41915a`):
+  - build step 23 is now GREEN (the coverage and the census agree).
+  - Build **step 26** (`check_citations`) is red, and it is **INHERITED**. D413 is cited nine times and heads no section
+    here, because its entry lives on #222's branch. The same red reads at D434's tip `e67ca23`, and row 127's merge clears it.
+  - Steps 27-53 were skipped behind it in CI, so I **drove all 27 locally** at `e41915a`, each step's block as its own file.
+    **Every one read rc 0**, including the paper's Lean listings, the corpus prose, the K-derived P1/P2 rosters, every
+    hwprobe generator's pins (set AG's included) and the coverage derivations.
+  - kernel-delta is red at step 8 again, the inherited arm above.
+
+## D436 — STATUS-paris row 130: THE CONVERSIONS, THE COMPARES AND THE MMX<->XMM MOVES (69 mnemonics, 1,215 instructions); part A (344, the legacy compares and CVTPS2PD) refereed by the DIFFERENTIAL, part B (871) by SILICON alone; no new arithmetic, one new rule (the 32-predicate table): predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at D435's record `e41915a`, userland columns only, both keys)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`). At `e41915a` it reads **67,218 = representable 4,126 +
+  AVX-512/x87 63,092**, D435 §12's figures exactly.
+- **The family is 1,215 over 69 mnemonics** (seat shelf `paris-d436-split.py.txt`): every `cvt` spelling, the compare
+  pseudo-ops at all 32 predicates, `movq2dq` and `movdq2q`, legacy and VEX.
+  - ⚠️ My first needle, `cmp[a-z]*p[sd]$`, read 962 over 41. It missed LLVM's underscored VEX predicates 8-31
+    (`vcmplt_oqpd` 22, `vcmpnle_uqpd` 11, …) and every scalar compare. The corrected needle is in the split script.
+  - Near the family and outside it, the representable residue holds only the string compares (pcmpistri 204 ·
+    pcmpestri 6 · pcmpistrm 2) and vpcmpgtq 8 · vpcmpeqq 1. No `cmpps $imm` spelling has demand.
+- **Shapes, from the disassembly**, by a reader that splits the register classes the shelf's reader lumps as `r`
+  (`z` zmm, `k` mask, `q` mm, `g32`/`g64` GPR). An instance with `z`, `k` or `{…}` is EVEX and belongs to the 63,092.
+  - **Every member's non-EVEX total equals the re-rank's count: 0 mismatches over 69.** The control, vpmovmskb by the
+    same reader, reads 1,072 = 1,030 + 42.
+
+  | part | sum | shapes (non-EVEX) | memory |
+  |---|---:|---|---:|
+  | **A** legacy compares (22) + cvtps2pd | **344** | x,x 288 · m,x 56 | 56 |
+  | **B1** packed int<->float, legacy and VEX (9) | 408 | x,x 246 · y,y 128 · m,x 21 · x,y 9 · m,y 4 | 25 |
+  | **B2** VEX twins of modelled scalar conversions (8) | 137 | x,g32 36 · x,x,x 28 · x,y 22 · g32,x,x 22 · y,x 20 · x,x 3 · g64,x,x 3 · x,g64 2 · m,x,x 1 | 1 |
+  | **B3** VEX compares, all 32 predicates (27) | 133 | m,y,y 55 · x,x,x 41 · y,y,y 37 | 55 |
+  | **B4** movq2dq · movdq2q | 193 | q,x 110 · x,q 83 | 0 |
+
+  - Part A: cmpltps 73 · cmplesd 33 · cmpltss 29 · cmpltpd 28 · cmpnlesd 27 · cmpnlepd 27 · cmpnleps 26 · cvtps2pd 21 ·
+    cmpnless 19 · cmpnltss 11 · cmpltsd 9 · cmpnltsd 8 · and 11 more of 1 to 5. By column: glibc 144 · ffmpeg 85 ·
+    dav1d 48 · vlc-codec 31 · x264 28 · vpx 6 · coreutils 2.
+  - B1: cvtdq2ps 108 · vcvtdq2ps 93 · cvtps2dq 74 · vcvtps2dq 56 · cvtdq2pd 30 · vcvtdq2pd 19 · cvttps2dq 18 ·
+    cvttpd2dq 5 · vcvttps2dq 5.
+  - B2: vcvttsd2si 36 (g32 34 · g64 2) · vcvtpd2ps 23 · vcvtps2pd 22 · vcvtsi2sd 21 (g32 18 · g64 3) · vcvtsd2ss 18 ·
+    vcvtss2sd 11 · vcvtsi2ss 4 · vcvttss2si 2.
+  - B3 by predicate (imm8, mapped through LLVM's own spellings, §2): 0 eq 6 · 1 lt 24 · 2 le 3 · 4 neq 2 · 5 nlt 8 ·
+    6 nle 6 · 7 ord 4 · 17 lt_oq 33 · 18 le_oq 7 · 21 nlt_uq 7 · 22 nle_uq 20 · 25 nge_uq 2 · 26 ngt_uq 2 · 29 ge_oq 2 ·
+    30 gt_oq 7. **15 predicates have demand: 53 instructions at 0-7, none at 8-15, and 80 at 16-31.** Each of the eight
+    at 16-31 is the QUIET twin of a signalling predicate (17 = LT_OQ beside 1 = LT_OS), so the bit that toggles
+    signalling (imm8 bit 4) decides those 80 instructions' IE on a QNaN.
+  - Part A's 323 compares by predicate: 0 eq 6 · 1 lt 139 · 2 le 44 · 4 neq 4 · 5 nlt 27 · 6 nle 99 · 7 ord 4.
+  - ⚠️ My first draft of this line carried figures typed by hand (lt 30, nine predicates, 63 instructions); all three
+    were wrong, and the script that derived the ones above is what caught them.
+  - By column: part B glibc 291 · ffmpeg 254 · dav1d 184 · x264 102 · vlc-codec 31 · vpx 9.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~09:4xZ)
+The bytes came from clang through `oracle_availability.encode_forms`, and each reading came through `measure_cr4` by
+its own label, under both CR4 arms (seat shelf `paris-d436-exec-probe.py.txt`; readings `paris-d436-step-i-reading.txt`,
+`…-partA-perform.txt`, `…-compares.txt`).
+
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| all 16 legacy CMPPS/CMPPD predicates 0-7 · `cmpps $3` · cmpltps (%rbx) · cmpnlepd (%rbx) | refuses | **executes** |
+| cmpltss · cmplesd · cmpnless · cmpltsd · cmpnltsd · cmplesd (%rbx) | refuses | **executes** |
+| cvtps2pd x,x | refuses | **executes** |
+| cvtps2pd (%rbx) | refuses | **NO READING** |
+| cvtdq2ps (register and memory) · cvtps2dq · cvttps2dq · cvtdq2pd · cvttpd2dq | refuses | **refuses** |
+| vcvtdq2ps x,y · vcvtps2dq y · vcvttps2dq x · vcvtdq2pd y · vcvtps2pd y · vcvtpd2ps y | refuses | **refuses** |
+| vcvttsd2si · vcvttss2si · vcvtsi2sd · vcvtsi2ss · vcvtsd2ss · vcvtss2sd | refuses | **refuses** |
+| vcmpltps y · vcmpeqpd x · vcmpltsd · vcmpnltss · predicate 17 at x and y · 22, 25, 26, 29, 30 at y | refuses | **refuses** |
+| movq2dq · movdq2q | refuses | **refuses** |
+
+- **Controls, in the same runs:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both;
+  `addpd`, `paddd (%rbx)` and the C5 `vpaddd` refuse under CR4_OFF and execute under CR4_ON; the C4 `{vex3} vpaddd`
+  executes under CR4_ON; `shlx` executes under both; MMX `paddb` executes under both. The legacy twins of B2's
+  conversions (`cvtsi2sd`, `cvttsd2si`, `cvtpd2ps`, `comisd`) execute under CR4_ON.
+- ⇒ **Part A is DIFFERENTIAL:** x86isa executes every legacy compare at every predicate 0-7, register and memory, and
+  CVTPS2PD at a register. ⇒ **Part B is SILICON alone:** x86isa refuses every packed int<->float
+  conversion, every VEX form at every predicate, and both MMX<->XMM moves, while the VEX paths and the MMX path are live.
+- ⚠️ **`cvtps2pd (%rbx)` gives no reading under CR4_ON:** neither a refusal nor an execution. Its demand is 0, so part A
+  takes the register form alone, and set AI referees the memory form (§5). x86isa's behaviour there is unread.
+- **x86isa's compare, read at its source** (`machine/instructions/fp/cmp-spec.lisp:59-143`, `base.lisp:235`), is the
+  SDM's rule at predicates 0-7: the handler takes `(n03 imm)`, imm8 bits 2:0 (`logical.lisp:144, 268`); IE on an SNaN,
+  and on a QNaN exactly at LT, LE, NLT and NLE; DE only when no operand is a NaN; the unordered result true exactly at
+  UNORD, NEQ, NLT and NLE. So part A's referee implements the rule this note seals, and a disagreement is a finding.
+
+### 2. THE RULES (SDM Vol. 2A CMPPS/CMPPD/CMPSS/CMPSD with Table 3-1; CVTDQ2PS, CVTPS2DQ, CVTTPS2DQ, CVTDQ2PD, CVTTPD2DQ, CVTPS2PD, CVTPD2PS; Vol. 2B MOVQ2DQ, MOVDQ2Q)
+- **The compare (Table 3-1):** lane i of the result is all ones when the predicate holds for `fcmp src1[i] src2[i]`
+  (gt · lt · eq · unordered) and all zeros otherwise. The predicate is imm8 bits 4:0 at VEX and bits 2:0 at the legacy
+  encoding (bits 7:5 and 7:3 reserved). The table has a structure, and the model states it:
+  - bits 1:0 choose a base relation: 0 {eq} · 1 {lt} · 2 {lt, eq} · 3 {unordered};
+  - bit 2 complements it, and bit 3 toggles the unordered column;
+  - the predicate SIGNALS on a QNaN when bits 1:0 are 1 or 2, and bit 4 toggles that.
+  - ⇒ 0 EQ_OQ · 1 LT_OS · 2 LE_OS · 3 UNORD_Q · 4 NEQ_UQ · 5 NLT_US · 6 NLE_US · 7 ORD_Q · 8 EQ_UQ · 9 NGE_US ·
+    10 NGT_US · 11 FALSE_OQ · 12 NEQ_OQ · 13 GE_OS · 14 GT_OS · 15 TRUE_UQ, and 16-31 the same with signalling toggled.
+  - **Checked before this note (read-only):** the rule against LLVM's own spellings, derived by assembling `vcmpps $p`
+    for p = 0-31 and disassembling: the ordered relation of all 32 agrees with the name's base word, and the unordered
+    result and the signalling of the 18 suffixed names (`eq_uq`, `lt_oq`, `unord_s`, …) agree with the suffix. **0
+    disagreements**; a rule with bit 4 ignored disagrees at 16 predicates, and one with bit 3 ignored at 10. The
+    unordered result and signalling of 0-7 also stand on x86isa's source (§1); those of the six unsuffixed predicates
+    9-11 and 13-15 rest on Table 3-1 and the rule alone until silicon reads them.
+- **The compare's flags:** IE when an operand is an SNaN, or a QNaN and the predicate signals; DE when an operand is a
+  denormal and NO operand is a NaN (§4.9.2; `SoftFloat.preFlags f (signals p) a b`, D266's rule); LANE-OR. No
+  rounding, so no PE, OE or UE.
+- **The compare's writes:** legacy packed writes 127:0 and keeps YMM 255:128; legacy scalar writes the low lane and
+  KEEPS 127:w and 255:128 (the destination is SRC1). VEX packed: VEX.128 zeroes 255:128, VEX.256 writes all eight (four)
+  lanes. **VEX scalar: the low lane is `cmp(src1, src2)`, bits 127:w come from SRC1 (VEX.vvvv), not from the
+  destination, and 255:128 are zeroed.** Memory: legacy packed m128 is 16-byte ALIGNED (#GP otherwise); legacy scalar
+  m32/m64 and every VEX form state no alignment.
+- **The packed conversions, lane by lane, each through a function the model already has:**
+  - CVTDQ2PS: int32 → binary32 under MXCSR.RC (`i2f binary32 false`), PE only.
+  - CVTPS2DQ: binary32 → int32 under RC (`cvtToInt binary32 32`); IE and the indefinite 0x80000000 on a NaN, ±∞ or an
+    out-of-range ROUNDED value; PE; **no DE** (the SDM lists Invalid and Precision, as for CVTSS2SI, D287 §4).
+  - CVTTPS2DQ: the same, truncated (`truncToInt` + `truncFlags`), RC not read.
+  - CVTDQ2PD: the two LOW int32 → binary64, exact, no flag. CVTPS2PD: the two LOW binary32 → binary64 (`f32to64`), IE
+    on an SNaN (quieted), DE on a denormal (`cvtss2sdFlags`), exact.
+  - CVTTPD2DQ: two binary64 → int32 truncated into bits 63:0, **bits 127:64 ZEROED**. CVTPD2PS: `vcvtpd2psAll` (D295).
+  - **Geometry:** same-width (dq2ps, ps2dq, tps2dq) maps 128 → 128 (VEX.256: 256 → 256). Widening (dq2pd, ps2pd)
+    reads the low 64 bits (m64) into 128 (VEX.256: 128 / m128 → 256). Narrowing (tpd2dq, pd2ps) maps 128 → 63:0 with
+    127:64 zeroed (VEX.256: 256 / m256 → 127:0, 255:128 zeroed).
+  - **Writes:** legacy keeps YMM 255:128; VEX.128 zeroes 255:128 (narrowing: 255:64). Memory: a legacy 16-byte source
+    is ALIGNED (#GP otherwise, as `vcvtpd2psm`); an 8-byte source (dq2pd, ps2pd) states none; VEX states none.
+- **B2, the VEX scalar conversions:** the legacy lane rule (`i2f`, `f64to32`, `f32to64`, `truncToInt`) with VEX's write:
+  bits 127:w from SRC1 and 255:128 zeroed. `vcvttsd2si`/`vcvttss2si` write a GPR exactly as the legacy form (VEX.W the
+  width; VEX.vvvv must be 1111b). `vcvtsi2sd`/`vcvtsi2ss` read an int32 at VEX.W0 and an int64 at W1.
+- **MOVQ2DQ xmm, mm:** xmm[63:0] ← mm, xmm[127:64] ← 0, YMM 255:128 kept. **MOVDQ2Q mm, xmm:** mm ← xmm[63:0]. Both are
+  register-only, raise no SIMD exception, and **both make the x87 → MMX transition** (TOP ← 0, every tag valid): for
+  MOVDQ2Q that is `setMm`'s write, and for MOVQ2DQ, which only READS an MMX register, `mmxTouch` (D402), as the MMX
+  stores already do.
+- **Unmasked exceptions** halt, as every SIMD FP arm does (`withSimd`), and DAZ/FTZ refuse first (D432 F3 (B)).
+
+### 3. THE FORKS
+- **F1, the 32-predicate table:**
+  - (A) **The predicate as `p : BitVec 5` (VEX) and `BitVec 3` (legacy), stated by §2's structure:** `cmpHolds p r`
+    and `cmpSignals p`, one function each, called by every compare arm. The mnemonic's predicate word is a 32-entry
+    table DERIVED from LLVM by script (the spellings are irregular: `nge` but `nge_uq`), with a gate that re-derives it.
+  - (B) Table 3-1 typed in as 32 rows. Rejected: a typed table is correct-not-verified, and (A)'s three bits are what
+    the table encodes.
+  - (C) A 32-constructor inductive. Rejected: a `deriving DecidableEq` type of that size costs every exhaustive match
+    (D262 §3's 175 ku for one small type), and the encoding already IS a bit field.
+  - **REC (A).** The legacy AST carries 3 bits, so it expresses exactly the 8 predicates x86isa runs; `cmpps $8`-`$255`
+    (LLVM's spelling, no demand) is out of scope and stated.
+- **F2, the compare AST:**
+  - (A) `Op.vcmp (sc dbl : Bool) (p : BitVec 3) (dst src : XmmReg)` and `Op.vcmpm (sc dbl) (p) (dst) (ea)`: packed and
+    scalar share the legacy two-operand shape and differ in lanes and the write rule. VEX, in the FMA3 pattern:
+    `vexcmp` / `vexcmp256` / `vexcmpm` / `vexcmpm256` (packed) and `vexcmps` / `vexcmpsm` (scalar), each
+    `(dbl : Bool) (p : BitVec 5) (dst src1 …)`.
+  - (B) Four legacy constructors. Rejected: `Op`'s constructor count is `X86.Syntax`'s structural cost (D343), and these
+    are new, so no existing match is re-keyed by the fold.
+  - **REC (A): Op +2, VexOp +6.** Every (format, width, shape, predicate) the AST expresses is a set AH function.
+- **F3, the packed conversions:**
+  - (A) **One `CvtKind`** (dq2ps · ps2dq · tps2dq · dq2pd · tpd2dq · ps2pd · pd2ps), whose geometry is a function of
+    the kind, and one lane function `cvtpkAll k rc` with LANE-OR flags. `Op.vcvtpk k dst src` / `Op.vcvtpkm k dst ea`,
+    and `VexOp.vexcvtpk` / `vexcvtpk256` / `vexcvtpkm` / `vexcvtpkm256`. The legacy `.pd2ps` arms compute through
+    `vcvtpd2psAll`, and two theorems say they step exactly as the landed `Op.vcvtpd2ps` and `Op.vcvtpd2psm` (D434 F3's
+    twin rule), so no landed site is re-keyed.
+  - (B) Three constructor families, one per geometry. (C) One constructor per mnemonic (42). Rejected: (B) triples
+    every arm for a field the kind already determines; (C) is D435 F2 (B)'s 72-arm cost.
+  - **REC (A): Op +2, VexOp +4, one 7-member inductive.** CVTPD2DQ (rounding) has no demand and is not a kind; adding it
+    later is one constructor and its rows.
+- **F4, B2's VEX scalar conversions:**
+  - (A) Five VexOp constructors in D434 F3's twin pattern: `vexcvtsi2 (dbl wide) (dst src1 : XmmReg) (src : GPR)`,
+    `vexcvtsd2ss` / `vexcvtsd2ssm` (`dst src1`, a register or m64), `vexcvtss2sd (dst src1 src)`, and
+    `vexcvtt2si (dbl wide) (dst : GPR) (src : XmmReg)`. Each computes through the legacy lane function, and a theorem says
+    the VEX step equals the legacy step on the state whose destination holds SRC1, then zeroed above 127.
+  - (B) Fold sd2ss and ss2sd under a Bool. Rejected: they differ in read width and in flags (OE/UE/PE against IE/DE
+    only), and their legacy pair is two constructors (`vcvtsd2ss`, `vcvtss2sd`).
+  - **REC (A): VexOp +5.** Memory twins are taken where demand is (vcvtsd2ss m64, 1); the others have none.
+  - B2's two PACKED members, vcvtpd2ps (23) and vcvtps2pd (22), are F3's `vexcvtpk` / `vexcvtpk256` at `.pd2ps` and
+    `.ps2pd`, not F4's.
+- **F5, the MMX<->XMM moves:**
+  - (A) `Op.mmovx (toMm : Bool) (m : MmReg) (x : XmmReg)`, `mmovg`'s shape: `toMm` writes `m` through `setMm`, the
+    other direction applies `mmxTouch` and writes `x`'s low quadword with 127:64 zeroed and YMM 255:128 kept.
+  - (B) Two constructors. **REC (A): Op +1.**
+- **F6, the census key of `vcvtsi2s*`:** `WIDTH_KEYED` (`scripts/demand_census.py`, D257) width-keys the LEGACY
+  `cvtsi2sd`/`cvtsi2ss` only, so the VEX key `vcvtsi2sd` pools int32 (18) with int64 (3): one key holding an EXACT
+  conversion (int32 → binary64) and an INEXACT one, which is D257's defect again.
+  - (A) Add `vcvtsi2sd` and `vcvtsi2ss` to `WIDTH_KEYED` (the AT&T source is the first operand at VEX too), red-first, as
+    D257. The keys become `vcvtsi2sdl` 18 · `vcvtsi2sdq` 3 · `vcvtsi2ssl` 4, and no total moves.
+  - (B) Keep the pooled key, and print it bare from both widths. Rejected for D257's reason.
+  - **REC (A).** The model's spelling is read at the census's branch for the key before prediction 7 is checked (D432
+    F5's lesson).
+- **F7, part A's reach:** `xmmPattern` gives register i the quadwords `lo = c ^ i·0x1111…` and `hi = a + i`. For two
+  distinct registers i, j < 16, the two `lo`s differ in every 32-bit slice and the two `hi`s differ in their low 32 bits,
+  so **no binary64 lane and no binary32 lane 0-2 is ever equal**: a two-register `pd`, `sd` or `ss` compare cannot reach
+  `eq`. Only binary32 lane 3 (bits 127:96, the high halves of `a + i` and `a + j`) is equal, wherever adding i and j
+  carries alike. A memory form at xmm0 (the eight bytes at RBX carry `c`) or a same-register form reaches `eq` in the low
+  quadword, and nothing guarantees an SNaN lane.
+  - ⚠️ My first draft read "two distinct registers NEVER hold an equal lane". Lane 3 refutes it, and a `ps` reach
+    census would have shown `eq` reached and hidden that the `pd` and scalar forms never reach it.
+  - (A) Measure the reach FIRST: an `#eval` over the 88 pre-states per (vector, predicate, outcome, IE-by-SNaN,
+    IE-by-QNaN, DE), and add `cmpStates` (D432 F4 (C)'s `statesFor` mechanism) for the compare vectors alone, filling
+    exactly the unreached cells. Every other vector stays byte-identical.
+  - (B) The 88 alone, with the unreached cells declared. Rejected: it predicts a green whose `eq` column is empty, D432
+    F4's trap.
+  - **REC (A).** The vectors take, per mnemonic, the two-register form, a same-register form and the memory form.
+- **F8, set AH's breadth:**
+  - (A) Every combination F2 (A) expresses: VEX packed 32 × {ps, pd} × {128, 256} × {reg, mem} = 256, VEX scalar 32 ×
+    {ss, sd} × {reg, mem} = 128, and the legacy 8 × {ps, pd, ss, sd} × {reg, mem} = 64 as silicon controls of part A's
+    rule: **448 functions**.
+  - (B) The predicate axis at one shape and the shape axis at a few predicates. Rejected: the AST expresses every
+    combination, so the referee checks every combination (D434 F2's rule).
+  - **REC (A).** Its cost is the anchor unit: 448 `decide`s against set AG's 192 (64 s at D435). If K1 prices it above
+    its ceiling, the unit splits by format, and the rows stay whole.
+
+### 4. SET AH — THE COMPARES (step (c), silicon)
+- **The functions:** F8 (A)'s 448 in `hwprobe/cmp_ops.S`, in D361's frame (YMM3 = DEST, YMM1 = SRC1 = VEX.vvvv, YMM2 or
+  `&mem[off]` = SRC2; at legacy, YMM3 is also SRC1). The bytes derived from the SDM and compared with clang's by
+  `encode_forms`, by script.
+- **Rows from a generator, `hwprobe/mk_cmp_rows.py`**, each refused unless TWO derivations agree: §2's bit structure,
+  and Table 3-1 transcribed row by row with the LLVM-derived spellings as its key (§2's check, now in the generator).
+- **Designed lanes:** each of gt, lt, eq per predicate; ±0 against ∓0; equal non-zero values; two negatives (the
+  magnitude order reverses); a QNaN and an SNaN in each operand, singly and together; a denormal beside a normal, and
+  beside a QNaN; ±∞; and every lane of a row a different case, so a lane-order defect cannot hide.
+- **The arms,** each a wrong rule the rows must refuse, reached by `--reach`:
+  - (a) bit 4 ignored (16-31 signal as 0-15); (b) bit 3 ignored; (c) signalling read from bit 0 alone;
+  - (d) unordered false at every predicate; (e) ±0 unequal (bit equality); (f) negatives compared by magnitude;
+  - (g) DE beside a QNaN; (h) the VEX scalar's 127:w taken from DEST, not SRC1; (i) VEX.128 keeping 255:128;
+  - (j) the legacy scalar zeroing 127:w; (k) only lane 0's flags reach MXCSR; (l) pd read as ps.
+  - An arm that reaches 0 rows is a design defect repaired before the run (D434 (h)).
+- **The probe, `hwprobe/cmp_probe.c`,** is D434's `vexfp_probe.c` with the expected-flags field. The controls: a
+  `--plant` row reds alone, and a `--plant-op` byte refuses the run.
+
+### 5. SET AI — THE CONVERSIONS — AND THE MMX MOVES (step (c), silicon)
+- **Set AI's functions:** every (CvtKind × legacy reg · legacy mem · VEX.128 reg · mem · VEX.256 reg · mem) = 42, and
+  B2's twins: vcvtsi2sd/ss at W0 and W1 (4), vcvtsd2ss reg and m64 (2), vcvtss2sd (1), vcvttsd2si/ss at W0 and W1 (4):
+  **53**, in `hwprobe/cvt_ops.S`. Rows from `hwprobe/mk_cvt_rows.py` on D434's two FP references (exact rationals and
+  the integer-significand textbook), every rounding mode, with the integer edges designed: ±2^31 and its neighbours at
+  each mode (the range test is AFTER rounding), the half-way cases, the indefinite, a denormal source, ±0, an SNaN and a
+  QNaN, and int32/int64 values that are inexact in binary32.
+- **Set AI's arms:** (a) ps2dq truncating; (b) tps2dq rounding; (c) the indefinite saturated (0x7FFFFFFF);
+  (d) DE on a denormal source of ps2dq/tps2dq; (e) dq2ps never inexact; (f) dq2pd reading the high quadword;
+  (g) tpd2dq keeping 127:64; (h) ps2pd raising no DE; (i) a VEX.256 narrowing writing 255:128; (j) B2's 127:w from DEST,
+  not SRC1; (k) W1 read as int32; (l) vcvtt2si's W0 written as 64 bits.
+- **B4, two functions and two probes:** value rows in set AI (movq2dq zeroes 127:64 and keeps YMM 255:128; movdq2q reads
+  the low quadword), and four rows in `hwprobe/mmx87_probe.c` (each move from P0 and from P7), judged on the EMPTY MASK
+  and TOP (FNSTENV recomputes tags; D402). Arms: (m) movq2dq keeping 127:64; (n) zeroing YMM 255:128; (o) no transition
+  on movq2dq; (p) none on movdq2q; (q) movdq2q reading the high quadword.
+- **The probe, `hwprobe/cvt_probe.c`,** with the plant and plant-op controls. `SILICON_PATHS` registers sets AH and AI
+  in the same commit as the census's regeneration (D433 §10).
+
+### 6. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Part A, the differential:** after F7's reach census, every (predicate, outcome, flag) cell is reached, and the
+   model agrees with x86isa on every case, **0 unexplained disagreements**, legacy compares and cvtps2pd alike (OE is
+   never preset, so x86isa's binary32 → binary64 quirk is not reached; D266 §4).
+3. **Set AH:** every row agrees on both vendors; the legacy rows equal the VEX rows at predicates 0-7; at 16-31 IE on a
+   QNaN is exactly toggled. Each plant reds exactly its rows; a single-vendor draw is re-run.
+4. **Set AI:** every row agrees on both vendors. ⚠️ The riskiest vendor question is (d): **no DE on a denormal source
+   of CVTPS2DQ/CVTTPS2DQ**, predicted from the SDM's list and from D287 §4's scalar reading, not yet read packed.
+5. **B4:** both moves read empty mask 0x00 and TOP 0 from P0 and from P7, on both vendors.
+6. **The model:** F1-F5 reproduce every set AH and AI row, and the anchor units pin every row (x86isa reaches none of
+   part B).
+7. **Census:** after F6's key change (no total moves) and the differential record, **covered +344** (glibc 144 ·
+   ffmpeg 85 · dav1d 48 · vlc-codec 31 · x264 28 · vpx 6 · coreutils 2), **silicon +871** (glibc 291 · ffmpeg 254 ·
+   dav1d 184 · x264 102 · vlc-codec 31 · vpx 9), total +0. `covered_mem` +56; `silicon_mem` and
+   `silicon_mem_modelled` +81 each (B1 25 · B2 1 · B3 55). The re-rank falls 1,215 to **66,003 = 2,911 + 63,092**.
+   Once the 69 are model mnemonics, their EVEX instances are filed under `<m> (vector operand)`, and no total moves.
+8. **Kernel cost:** Op +5 (vcmp, vcmpm, vcvtpk, vcvtpkm, mmovx), VexOp +15, one 7-member inductive; every exhaustive
+   match moves, and K1 reads it. The two anchor units are metered against their own registrations.
+
+### 7. PRICE
+About five days, in this order:
+- **(c) part B's sets FIRST** (871 > 344): set AH (448 functions, the generator with its two derivations and twelve
+  arms, the probe) about a day; set AI and B4's rows about a day; the hwprobe runs.
+- **(b) the model** (F1-F5), the census key (F6, red-first), the anchor units, the census: about a day and a half.
+- **(a) part A:** F7's reach census and `cmpStates` (half a day), then the differential run on yukon and its record
+  (half a day).
+- K1 on katmai's queue, behind D419-D435.
+
+Value: 1,215 instructions, 29.4 % of the representable 4,126, for **no new arithmetic**: every lane rule is
+a SoftFloat function the model already has (`fcmp`, `preFlags`, `i2f`, `cvtToInt`, `truncToInt`, `f32to64`, `f64to32`).
+The one new rule is the predicate table, three bits checked against two readings before this note.
+
+### 8. STEP (c), SET AH (before the model)
+- **448 functions in `hwprobe/cmp_ops.S`** (VEX packed 256 · VEX scalar 128 · legacy 64), generated by
+  `hwprobe/mk_cmp_rows.py --asm` in D361's frame.
+  - The bytes are derived from the SDM (C5: R̄ vvvv̄ L pp, 0F C2, ModRM DA or 1B, imm8 = p; legacy [66|F3|F2] 0F C2) and
+    **equal clang's for all 448**. `CLANG` was MEASURED by `--measure` through `encode_forms` and written by script.
+  - `WORD`, the 32 predicate words, was also MEASURED (objdump's spelling of `vcmpps $p`) and written by script. It equals
+    §2's reading. Since clang assembles each mnemonic `vcmp<WORD[p]>…` to imm8 = p, the assembler confirms the
+    disassembler's table.
+- **2,720 rows** (5 per packed function, 8 per scalar), each refused unless TWO derivations agree:
+  - §2's bit structure over the fields' order;
+  - SDM Table 3-1 read through LLVM's words (`DEFAULT` for an unsuffixed word, the one typed part) over the IEEE order of
+    the unpacked values (Python's floats).
+  - **Red first, by mutants of each side** (scratch harness, control first): the control passes, and `build` REFUSES
+    under each of four mutants: bit 4 ignored, bit 3 ignored, ±0 unequal (the rule's side), and NLT's default read as
+    quiet (the table's side).
+- **Reach, declared:** every predicate's rows reach gt, lt, eq and unordered, and a lane with a QNaN and no SNaN (the lane
+  whose IE is the signalling bit's alone). The selftest asserts it per predicate.
+- **The arms**, rows refused of 2,720: (a) bit 4 ignored 291 · (b) bit 3 ignored 484 · (c) signalling from bit 0 329 ·
+  (d) unordered always false 554 · (e) ±0 unequal 217 · (f) negatives by magnitude 290 · (g) DE beside a QNaN 76 ·
+  (h) VEX scalar 127:w from DEST 1,024 · (i) VEX.128 keeping 255:128 640 · (j) legacy scalar zeroing 127:w 256 ·
+  (k) lane 0's flags only 566 · (l) pd read as ps 498.
+  - Where an arm is a write rule its count IS its population: (h) is every VEX scalar row (128 × 8), (i) every VEX.128
+    row (128 × 5), (j) every legacy scalar row (32 × 8).
+- **The legacy packed memory rows use offsets 0 and 16**, because legacy m128 is 16-byte aligned (§2); every other memory
+  row uses 0 and 5. A misaligned legacy access is not probed (it would #GP), and that is a LIMIT, stated.
+- **The probe, `hwprobe/cmp_probe.c`,** is D434's `vexfp_probe.c` with its rows file renamed. It cross-compiles for
+  x86-64 with no warning under `-Wall`. This box's Rosetta exposes no AVX, and the probe REFUSES there (rc 3) as
+  designed, so there is no local reading. The referee is CI's hwprobe (`hwprobe.yml`: selftest, reach, both plants, the
+  referee). `ci.yml` runs the rows selftest beside set AG's.
+- **`SILICON_PATHS` registers the 384 `x_vcmp…` functions only.** The legacy 64 are part A's differential forms (D432
+  set AD's rule), silicon controls that are not keyed.
+  - The census was regenerated in the same commit (D433 §10). Only the forms stamp moved: probes 1,511 → 1,959, because
+    that stamp hashes every `AT(` line of every `*_ops.S` (448 here) as text. **The JSON is byte-identical**, and
+    `demand_census.py --check` is CLEAN.
+
+### 9. RESULT, SET AH ON SILICON; STEP (c), SET AI (before the model)
+- **Set AH: prediction 3 HELD on both vendors.** hwprobe run 46865745415 at `600bf86`:
+  - **2,720 of 2,720 rows agree** on Intel Core i7-8700B (macos-15-intel), on Intel Xeon Platinum 8370C (ubuntu-latest,
+    attempt 1) and on AMD EPYC 9V74 (ubuntu-latest, attempt 2). The first draw was single-vendor, so the ubuntu job was
+    re-run by id, as the standing remedy says.
+  - Each leg: the plant reds exactly `vcmplt_oqpd256_m_s1` (rc 1, one DIFF), and the plant-op refuses the run (rc 2).
+  - ⇒ The 32-predicate rule (§2) holds on silicon at every predicate, format, width and shape. That includes the six
+    unsuffixed predicates 9-11 and 13-15, which until now rested on Table 3-1 alone, and IE on a QNaN toggled by bit 4 at
+    16-31. The legacy rows (predicates 0-7) agree too, so silicon and x86isa's source state one rule for part A.
+- **Set AI: 53 functions in `hwprobe/cvt_ops.S`** (seven packed kinds × legacy, VEX.128, VEX.256 × register, memory = 42,
+  and the eleven VEX scalar twins), generated by `hwprobe/mk_cvt_rows.py --asm`.
+  - **The SDM-derived bytes equal clang's for all 53**, including the four C4 (VEX.W1) forms. `CLANG` was measured by
+    `--measure` and written by script.
+- **512 rows** (8 per packed function, 16 per scalar), each refused unless two derivations agree:
+  - THE RULE is mk_rows.py's scalar references lane by lane: `cvtsi2f`, `cvt2si`, `cvtss2sd` and `cvtsd2ss`, each the rule
+    its legacy scalar twin was refereed by on silicon.
+  - THE TEXTBOOK calls nothing in mk_rows or ref_mul:
+    - an int → float is `exact_round`, with PE iff the value moved;
+    - a float → int is Python's IEEE arithmetic (round half-even, floor, ceil, trunc), with the range read AFTER rounding;
+    - a widening is the value repacked by this box's FPU;
+    - a narrowing is `exact_round`, with OE, UE and PE re-derived at an UNBOUNDED exponent.
+  - The textbook re-derived **1,247 packed lanes**, every one equal to the rule. NaN lanes of a float → float are the
+    rule's alone (D262 §1), and that is stated.
+  - ⚠️ **The textbook's first draft was wrong, and the rule caught it:** it tested overflow on the EXACT value. At
+    round-down, binary64 `0x47effffff0000000` (the largest binary32 plus half an ulp) rounds to the largest finite with PE
+    ALONE; IEEE 754 §7.4 reads overflow after rounding. The textbook was repaired, and the rule was not touched.
+  - **Red first, by mutants of each side** (control first; scratch harness): the control builds all 512 rows. `build`
+    REFUSES under each of seven mutants:
+    - on the rule: cvt2si ignoring RC, cvtsd2ss dropping UE, cvtss2sd dropping DE, cvtsi2f never inexact;
+    - on the textbook: float → int ignoring RC, widening without DE, int → float at nearest only.
+- **The arms**, rows refused of 512: (a) ps2dq truncating 21 · (b) tps2dq rounding 22 · (c) the indefinite saturated 90 ·
+  (d) DE on a denormal ps2dq/tps2dq source 21 · (e) dq2ps never inexact 46 · (f) dq2pd reading the high quadword 16 ·
+  (g) tpd2dq keeping 127:64 16 · (h) ps2pd raising no DE 13 · (i) a VEX.256 narrowing keeping 255:128 32 · (j) a VEX
+  scalar's 127:w from DEST 112 · (k) W1 cvtsi2s* read as int32 20 · (l) W0 cvtt*2si written as 64 bits 16 · (m) lane 0's
+  flags only 116.
+  - (m) is an arm §5 did not list; it is set AH's (k), carried over.
+- **The probe, `hwprobe/cvt_probe.c`,** is set AF's with its rows file renamed. It cross-compiles for x86-64 with no
+  warning under `-Wall`. It is wired into `hwprobe.yml` (selftest, reach, both plants, the referee), and `ci.yml` runs the
+  rows selftest.
+- **`SILICON_PATHS` keys every VEX function and the legacy packed int<->float conversions x86isa refuses** (cvtdq2ps,
+  cvtps2dq, cvttps2dq, cvtdq2pd, cvttpd2dq).
+  - Not keyed: legacy cvtpd2ps, landed as a differential form (D294), and legacy cvtps2pd. Its register form is part A's
+    differential form. Its memory form, which x86isa gave no reading for (§1), is classed at the model step.
+  - The census was regenerated in the same commit. Only the forms stamp moved (probes 1,959 → 2,012), the JSON is
+    byte-identical, and `--check` is CLEAN.
+- ⚠️ **B4's value rows are NOT in set AI**, though §5 placed them there. D361's frame loads no MMX register, so movq2dq
+  and movdq2q need the MMX frame (D407's `mmxsil` probe). They become their own small set, with the `mmx87_probe.c` rows
+  §5 named. This changes WHERE the rows live, not what they check.
+
+### 10. RESULT, SET AI ON SILICON; B4's TRANSITION ROWS
+- **Set AI: prediction 4 HELD on both vendors.** hwprobe run 46867955848 at `865efe0`:
+  - **512 of 512 rows agree** on AMD EPYC 9V45 (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel), at the first
+    draw.
+  - Each leg: the plant reds exactly `vcvtps2dq256_r_s3` (rc 1, one DIFF), and the plant-op refuses the run (rc 2).
+  - ⇒ **The riskiest vendor question, (d), reads NO DE on a denormal source of CVTPS2DQ/CVTTPS2DQ** on both vendors. The
+    arm reaches 21 rows, so the reading is not vacuous. The packed form follows the SDM's list and D287 §4's scalar
+    reading.
+  - The rest also holds on silicon: CVTDQ2PS raises PE alone; CVTDQ2PD and CVTPS2PD are exact (CVTPS2PD with DE on a
+    denormal); the range test reads after rounding; CVTTPD2DQ and the VEX.256 narrowings zero what §2 says; the VEX
+    scalar twins take 127:w from SRC1, and W1 reads an int64; VCVTT*2SI at W0 writes EAX zero-extended.
+- **B4's transition rows** (§5 (o)/(p)) are in `hwprobe/mmx87_probe.c`, in D411/D415's pattern:
+  - `movq2dq_j7` and `movdq2q_j7`, each from P7, judged against the touch (no register empty, TOP 0), REPORTED beside the
+    store verdict.
+  - A `PLANT_D436_NOTOUCH` build runs a non-MMX add in both places and must read DIFF on both.
+  - The row macro now declares `xmm0` and `xmm1` as clobbers, because these two move through them.
+  - Both builds cross-compile for x86-64 under `-Wall`. This box's Rosetta REFUSES the probe on its controls (rc 2), and
+    HEAD's unmodified probe refuses identically, so that is Rosetta's x87 emulation, not the edit. The reading is CI's.
+- **B4's value rows** (movq2dq's 127:64 zeroed and YMM 255:128 kept; movdq2q's low quadword) are owed as set AJ, in an
+  inline-asm probe of their own (§9's last bullet).
+
+### 11. STEP (c), SET AJ: B4's VALUES
+- **`hwprobe/mk_mmxmov_rows.py` and `hwprobe/mmxmov_probe.c`**, an inline-asm probe in D411 set C's style, because
+  D361's frame loads no MMX register:
+  - movq2dq preloads YMM0 WHOLE and reads it back whole, so 127:64 kept or 255:128 zeroed is seen;
+  - movdq2q preloads MM0 with a value unlike the expectation;
+  - `movq %mm1, %mm0` CONTROL rows refuse the run (rc 2) if the harness is wrong.
+- **28 rows** (12 movq2dq · 12 movdq2q · 4 controls), each refused unless the bit rule and a byte-wise derivation agree.
+  - Red first: the control builds, and a mutant on each side (the rule keeping 127:64; the bytes reading movdq2q's high
+    quadword) makes `build` refuse.
+  - Arms: (m) movq2dq keeping 127:64, (n) zeroing YMM 255:128 and (q) movdq2q reading the high quadword each disagree on
+    all 12 rows of their form.
+- Both builds (rows, `-DPLANT`) cross-compile for x86-64 under `-Wall`. They are wired into `hwprobe.yml`: selftest; the
+  plant must give rc 1 with exactly `movq2dq_s3`; the referee rc 0. `ci.yml` runs the selftest.
+- This probe has no op table and no `*_ops.S`, so the census's forms stamp does not move (`--check` CLEAN). B4's
+  classification comes from the model step's coverage rows.
+
+### 12. RESULT, B4 ON SILICON: part B's four sets are all read
+- **B4's x87 transition: prediction 5 HELD.** Read twice on two runs:
+  - hwprobe 46868638206 at `8336afb`, on Intel Core i7-8700B and AMD EPYC 7763;
+  - hwprobe 46868996201 at `d762749`, on Intel Core i7-8700B and AMD EPYC 9V74.
+  - In every reading, `movq2dq_j7` and `movdq2q_j7` read RULE from P7: empty mask 00 and TOP 0 (FTW 1556, as the other
+    touching rows read).
+  - The `PLANT_D436_NOTOUCH` build reads DIFF on both rows (empty 7f, TOP 7: the P7 state untouched), so the judgement can
+    fail.
+  - ⇒ MOVQ2DQ, which only READS an MMX register, makes the transition on both vendors, as `mmxTouch` states.
+- **Set AJ, B4's values: HELD.** At `d762749`, **28 of 28 rows agree** on AMD EPYC 9V74 and on Intel Core i7-8700B. The
+  plant reds exactly `movq2dq_s3` (rc 1), and the four `movq mm → mm` controls hold.
+  - ⇒ MOVQ2DQ zeroes XMM 127:64 and KEEPS YMM 255:128, and MOVDQ2Q reads the low quadword.
+- **Part B's referee is complete on both vendors:** AH 2,720 · AI 512 · AJ 28 · the transition 2 rows. Every row agrees,
+  and every plant reds alone.
+- **Next: the model (F1-F5).** Then the anchors and the coverage rows; F6's census key, red first; the census
+  (prediction 7); then part A (F7's reach census first).
+
+### 13. STEP (b), THE MODEL (F1-F5), build pending
+- **F1 (A):** `cmpHolds p r` and `cmpSignals p` on `p : BitVec 5` (`X86/Semantics.lean`), §2's structure in three bits;
+  one lane function `cmpLane` (the mask, and `preFlags` with the predicate's signalling) under every compare arm.
+  - The mnemonic's word is `cmpWords` in `X86/Syntax.lean`, between generated markers. `hwprobe/mk_cmp_anchors.py`
+    writes it from `mk_cmp_rows.WORD` (measured), and `--check` gates it byte for byte. ⚠️ I first wrote the block by
+    hand; the generator's output was byte-equal to it before any build, and the selftest reds a typed `nge` for `nge_uq`.
+- **F2 (A): Op +2** (`vcmp`, `vcmpm`; `sc dbl`, `p : BitVec 3`, zero-extended to the VEX field) **and VexOp +6**
+  (`vexcmp`, `vexcmp256`, `vexcmpm`, `vexcmpm256`, `vexcmps`, `vexcmpsm`). `cmpAll` is LANE-OR. `cmpLow` keeps bits
+  127:w of its first operand: the destination at legacy, SRC1 at VEX. Legacy packed m128 is aligned (#GP otherwise);
+  every other memory form is not.
+- **F3 (A): `CvtKind`** (seven members; `widens`, `narrows`), **`CvtKind.lane`** (each kind through the function its
+  scalar twin is refereed by), **`cvtpkAll`** (one 128-bit unit) and **`cvtpk256`** (VEX.256's geometry). **Op +2**
+  (`vcvtpk`, `vcvtpkm`) and **VexOp +4** (`vexcvtpk`, `vexcvtpk256`, `vexcvtpkm`, `vexcvtpkm256`).
+  - `cvtpkAll_pd2ps` (`rfl`): `.pd2ps` IS `vcvtpd2psAll`.
+  - `d436_vcvtpk_pd2ps_is_landed` and `d436_vcvtpkm_pd2ps_is_landed` (`Tests/AnchorsCvt.lean`): the legacy arms step
+    exactly as the landed `vcvtpd2ps` and `vcvtpd2psm`, the alignment fault included. No landed site is re-keyed.
+- **F4 (A): VexOp +5** (`vexcvtsi2`, `vexcvtsd2ss`, `vexcvtsd2ssm`, `vexcvtss2sd`, `vexcvtt2si`). Each computes through
+  its legacy lane function (`cvtsi2Low`, `vcvtsd2ssLow`, `vcvt2sdLow` with `cvtss2sdFlags`, `cvttLane` with
+  `cvttFlags`), with SRC1 in the destination's place, and writes through `setXmmVex128`.
+  - ⚠️ **F4's theorem as written is FALSE, so it is stated only where it holds.** F4 said "the VEX step equals the legacy
+    step on the state whose destination holds SRC1". At a refusal (`withSimd`'s #XM or DAZ/FTZ arm), `halt` returns
+    its pre-state, and the two pre-states differ at the destination. So the step-level twin is stated for
+    `vexcvtt2si` alone, which reads no SRC1 (`d436_vexcvtt2si_is_legacy`). The three merging forms share the legacy
+    lane function by construction, and set AI's rows pin all of them.
+- **F5 (A): Op +1** (`mmovx toMm m x`). MOVDQ2Q writes through `setMm`. MOVQ2DQ writes `setXmm` (YMM 255:128 kept),
+  then `mmxTouch`. `mmovx_touches_x87` (`X86/Theorems.lean`) states the transition for both directions.
+- **Totals: Op +5, VexOp +15, one 7-member inductive** (prediction 8's count). `isMemDestVector` takes all twenty in
+  the same commit.
+- **Three new anchor units, every row pinned:**
+  - `Tests/AnchorsCmp.lean` (448 theorems, 2,720 rows);
+  - `Tests/AnchorsCvt.lean` (53 theorems, 512 rows, RAX carried in and checked out);
+  - `Tests/AnchorsMmxMov.lean` (3 theorems, 28 rows). Its pre-state writes the MMX registers without the touch and
+    sets TOP to 7, so each row's "tag 0, TOP 0" is the model's transition.
+  - Each generator's `--check` and `--selftest` run in CI and in preflight. The selftests' plant first indexed fields
+    after a split on ", " that shifts when a row is not last in its list: cmp and cvt flipped MXCSR and RAX while
+    labelled YMM3. The plant now parses the tuple from its end, and the flipped field was checked by index.
+- **The build:** the local `saltbuild X86` is queued behind a P1 holder, so CI is dispatched as the first builder
+  (D435's precedent). The coverage rows, F6's key, the census and README follow the first green build.
+
+### 14. F6, THE CENSUS KEY (red first): HELD, no total moved
+- **Red first:** six width-key arms were added to the selftest at VEX (`vcvtsi2sd`/`vcvtsi2ss` from %eax, %rax, %ecx and
+  %r9; a suffixed memory spelling passes through; a bare memory spelling keeps its name). Before the rule moved, the four
+  register arms failed, and nothing else did (`demand-census selftest: FAIL (4 arms)`).
+- **The rule:** `WIDTH_KEYED` gains `vcvtsi2sd` and `vcvtsi2ss`. All 20 width arms then pass. The shipped census then
+  read STALE on the mapping alone (rules `bfff7d4db467812c` → `054cf74ac15b2eb9`, model sha unchanged), because
+  `model_stamp` hashes `width_key` (D257). That is the stamp seeing the rule move.
+- **Regenerated at the model of record** (the coverage rows set aside, so this commit moves the key alone):
+  `vcvtsi2sdl` 18 · `vcvtsi2sdq` 3 · `vcvtsi2ssl` 4 (two columns, 2 + 2), exactly F6 (A)'s figures. The total is
+  603,554 instructions, unchanged. Only the distinct-key count moved, 696 → 697, because one key became two. The
+  selftest passes (279 arms) and `--check` is CLEAN.
+
+### 15. THE FIRST BUILD (CI 46874434528 at `04d5084`): one error, in a sample theorem
+- CI built the model, `X86.Theorems` (with `mmovx_touches_x87`), `Tests.AnchorsCvt` (58 s, the three twin theorems
+  included), `Tests.AnchorsMmxMov` (1.0 s) and the 448 pin theorems of `Tests.AnchorsCmp`. The file's one error was
+  `d436_cmpHolds_samples` at 69:82: `failed to synthesize Decidable` for an equation between two 11-deep Bool tuples.
+  It is restated as two `List Bool`s; the samples are unchanged. The Theorems warning CI printed (line 630, an unused
+  `Cpu.halt` simp argument) is an older theorem's, untouched here.
+
+### 16. THE COVERAGE ROWS AND THE CENSUS: prediction 7's part B half HELD EXACTLY
+- **The local full build is GREEN:** `saltbuild EXIT=0`, 0 tagged errors, 119 jobs. It was run on the tree with §15's
+  repair and the rows below. All three new units built (AnchorsCmp 64 s, AnchorsCvt 13 s, AnchorsMmxMov 0.5 s), and so
+  did `Tests.Coverage` and `Tests.CoverageMmx`.
+- **`siliconTable` +148** (one row per mnemonic the AST expresses, D435's precedent):
+  - the VEX compares at all 32 predicates × {ps, pd, ss, sd}, 128;
+  - the five legacy packed conversions x86isa refuses;
+  - the seven VEX packed conversions;
+  - the eight VEX scalar twins, `vcvtsi2s?` width-keyed (`l`/`q`).
+  - `silicon_rows_name_ast_mnemonics` names each row by its constructor, in order.
+- **`mmxSilTable` +2:** `movq2dq` and `movdq2q` (`mmx_sil_table_size` 20 → 22).
+  - The legacy compares and the CVTPS2PD register form are part A's differential rows; they come after part A.
+- COVERAGE.md was regenerated from the built binary (202 rows written; +148 processor rows, +2 MMX rows, the MMX
+  section's count 20 → 22). README's processor-refereed sentence went 305 → 453 and 216 → 359 by `check_readme_snapshot`
+  (453 = 305 + 148; 359 = 216 + the 143 rows spelled with a `v`).
+- ⚠️ **The census REFUSED the correct COVERAGE.md first** (rc 2): it read the underscored rows (`vcmpeq_ospd`, …) as
+  "only in siliconTable". Every COVERAGE.md row reader matched `` `([a-z0-9]+)` ``, and LLVM's predicate spellings are
+  the first mnemonics with a `_`.
+  - The nine readers now share `COVROW` / `COVROW_CELL` (`[a-z0-9_]+`).
+  - A selftest arm reads an underscored row and shows the old needle drops it; it is counted in the PASS figure (280
+    arms).
+  - The refusal was the red. The disassembly side already read these spellings (§0 counted `vcmplt_oqpd` 22).
+- **The census at this model** (660 mnemonics, `--check` CLEAN), against §14's at the same corpus:
+
+  | column | silicon | silicon_mem | silicon_mem_modelled | covered | total |
+  |---|---:|---:|---:|---:|---:|
+  | glibc | +291 | +56 | +56 | 0 | 0 |
+  | ffmpeg | +254 | +25 | +25 | 0 | 0 |
+  | dav1d | +184 | 0 | 0 | 0 | 0 |
+  | x264 | +102 | 0 | 0 | 0 | 0 |
+  | vlc-codec | +31 | 0 | 0 | 0 | 0 |
+  | vpx | +9 | 0 | 0 | 0 | 0 |
+  | **sum** | **+871** | **+81** | **+81** | **0** | **0** |
+
+  - Prediction 7's silicon half: +871 with every column's figure, +81 and +81, total +0. **HELD EXACTLY.** Its covered
+    half (+344, +56 mem) is part A's.
+  - The re-rank (seat shelf `paris-rank.py.txt`): 67,218 → **66,347 = 3,255 + 63,092**, exactly 871 down. Part A's
+    compares now head the representable residue (cmpltps 73, cmplesd 33, cmpltss 29, cmpltpd 28, …).
+- **Next:** part A (F7's reach census over the 88 first, `cmpStates`, the main-table rows and vectors, the differential
+  on yukon); K1 for D419-D436 on katmai.
+
+### 17. PART A, STEP 1: F7's REACH CENSUS OVER THE 88, before any part A vector
+Seat shelf `paris-d436-reach.lean.txt`, an `#eval` over `preStates 0x9E3779B97F4A7C15 8` (the 88 `emit` and `emit-acl2`
+run). Reading `paris-d436-reach-reading.txt`; `saltbuild EXIT=0`. For each legacy format and each shape a part A vector
+will take (two registers x0,x1 · the same register x0,x0 · memory x0,[RBX]), it counts the states that reach each
+per-lane outcome and each flag condition:
+
+| form | lt | eq | gt | unord | IE by SNaN | IE by a QNaN alone | DE | DE beside a NaN |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ps x0,x1 · same · mem | 79 · 0 · 4 | 76 · 86 · 79 | 25 · 0 · 79 | 26 · 26 · 26 | **0** · **0** · **0** | 26 · 26 · 26 | 58 · 44 · 44 | **0** · **0** · **0** |
+| pd x0,x1 · same · mem | 78 · 0 · 2 | **0** · 86 · 79 | 23 · 0 · 77 | 16 · 16 · 16 | **0** · **0** · **0** | 16 · 16 · 16 | 59 · 50 · 50 | **0** · **0** · **0** |
+| ss x0,x1 · same · mem | 60 · 0 · 0 | **0** · 73 · 73 | 13 · 0 · 0 | 15 · 15 · 15 | **0** · **0** · **0** | 15 · 15 · 15 | 34 · 33 · 33 | **0** · **0** · **0** |
+| sd x0,x1 · same · mem | 66 · 0 · 0 | **0** · 79 · 79 | 13 · 0 · 0 | 9 · 9 · 9 | **0** · **0** · **0** | 9 · 9 · 9 | 44 · 43 · 43 | **0** · **0** · **0** |
+
+- **Controls, in the same file:** a binary32 SNaN lane gives IE-by-SNaN 1, and a binary64 denormal beside a QNaN gives
+  DE-beside-NaN 1. So the zeros are the population's, not the detector's.
+- ⇒ **F7 (B) would have shipped two empty columns.** No pre-state carries an SNaN in any compare lane. So the differential
+  could not tell IE-on-SNaN from no IE at all, nor whether DE is suppressed beside a NaN. Those are the two flag rules
+  x86isa's source states (§1) and part A exists to referee.
+- **F7's outcome prediction HELD:**
+  - the two-register pd, ss and sd forms never reach `eq`;
+  - only ps's lane 3 makes x0,x1 equal (eq 76);
+  - the same-register and memory forms reach `eq`, and each mnemonic's three shapes together reach all four outcomes.
+  - The scalar memory form reaches only eq and unord, because RBX's eight bytes carry `c`, which is x0's low quadword.
+- **So `cmpStates` (F7 (A)) must supply, per format:** an SNaN lane in each operand (alone, and beside a QNaN in the
+  other lane), and a denormal beside a NaN. ±0 against ∓0 and two negatives are worth a designed lane too (set AH's arms
+  (e) and (f) at the differential). Every other vector's 88 stay byte-identical, as D432 F4 (C) did for the MXCSR moves.
+
+### 18. CI's FIRST FULL READING, and the build job's later steps run here
+- **CI 46879348690 at `2bb5b69`:** `Build everything` SUCCESS, and the axiom allowlist and its red-first drive SUCCESS.
+  So the model, the three anchor units and §15's repair are green on a runner too. The job's one red was the **Encoding**
+  gate, on `hwprobe/mk_cmp_rows.py:868` (`open(src, 'w')`), **inherited from set AH's commit `600bf86`**. No `ci.yml`
+  run had been dispatched since, and the hwprobe runs do not run it. That red SKIPPED steps 17-50. It is fixed here by
+  `check_encoding.py --fix` (0 offenders), and the rows' selftest still passes.
+- **`ci_local.py --job build --from 16 --to 50`** (this box), so the skipped steps are read before the next run. It
+  reports 4 of 35 steps failed:
+  - **"P2 roster is DERIVED from K + the census": MINE, F6's consequence.** `vcvtsi2ssl` (2 + 2) now matches K's
+    suffixed name, which the pooled `vcvtsi2ss` did not. The joined set went 283 → 284 mnemonics (+4 instructions),
+    demand without supply 183 → 182, supply without demand 295 → 294. `docs/P2-ROSTER.md` was regenerated in this
+    commit, and `--check` is CLEAN. §14 should have regenerated it with F6; it did not, and this step is what saw it.
+  - **Demand-census mapping (step 20):** it calls `sudo` (a runner install) and cannot run here. CI reads it.
+  - **check_citations:** the dangling D413, INHERITED, as D435 §12 recorded.
+  - **The packed-shift guard probe's CONTROL:** its output must be exactly `true`. Here it also carried lake's
+    REPLAYED warnings (X86/Value.lean:266 and X86/Syntax.lean:1758, neither written by D436), which the wrapper route
+    prints. It is not attributed to D436; whether CI's bare-lake route prints them too is the next run's reading.
+
+### 19. PART A, STEP 2: the designed states, the 33 rows and 130 vectors, the arms (build pending)
+- **CI 46885565510 at `0c64570`** (read at this life's boot, still running then): `selftest-gate` SUCCESS. `kernel-delta`
+  is red at "Drift-gate arithmetic and ledger, driven red", arm "the 4 buckets PARTITION the unrecorded steps": the
+  INHERITED arm D435 §12 attributed, by its failing step's name and the arm's text.
+- **CVTPS2PD's reach census over the 88** (read from `run/cases.lsp`, record 53's emission; `preStates` has not moved
+  since), lanes 1:0 of each register's low quadword. Controls first (a ±0, an SNaN, a denormal, a QNaN, an ∞ and a
+  normal each classify as themselves):
+
+  | register | ±0 lane | SNaN | QNaN | denormal | ∞ |
+  |---|---:|---:|---:|---:|---:|
+  | x0 | 54 | 0 | 15 | 36 | 0 |
+  | x1 · x5 · x10 · x15 | 1 · 3 · 3 · 15 | 0 | 0 · 3 · 3 · 56 | 1 · 0 · 0 · 0 | 0 |
+  | x2 · x7 | 0 | 1 | 0 | 0 | 0 |
+  | x8 · x13 | 0 | 0 | 0 | 1 | 0 |
+  | x3 · x4 · x6 · x9 · x11 · x12 · x14 | 0 | 0 | 0 (x14: 1) | 0 | 0 |
+
+  - ⛔ x86isa ABORTS THE WHOLE RUN at a ±0 binary32 source (D258's `SSE-POST-COMP` guard), so a source must be zero-free
+    at all 88: x0, x1, x5, x10 and x15 are out. The zero-free registers reach at most ONE SNaN or ONE denormal. So
+    CVTPS2PD gets F7 (A)'s remedy too: **`cvtps2pdStates`**, six designed states, every lane non-zero (an SNaN beside a
+    denormal, a QNaN beside an SNaN, a negative denormal beside 1.0, +∞ beside −∞, the largest denormal beside the
+    smallest normal, an SNaN with the widest payload beside −1.5), in x2 and, lanes swapped, in x9.
+  - The vectors are `cvtps2pd %xmm2, %xmm1` and `cvtps2pd %xmm9, %xmm10` (REX.R and REX.B), D90's two pairs.
+- **`cmpStates`** (F7 (A)): twelve cases per format, binary32 then binary64, 24 states at indices 88-111: an SNaN in each
+  operand alone and beside a QNaN; a denormal beside a QNaN and beside an SNaN; ±0 against ∓0; two negatives whose
+  magnitudes order the other way; +∞ against −∞. Lane 0 is the case; the other lanes are normals that reach gt, lt and eq.
+  X goes in x0 and x9, Y in x1 and in the sixteen bytes at RBX, so the second pair (`%xmm9, %xmm1`) reads each case in
+  the other order. MXCSR: RC by index, every exception masked, **no sticky flag preset** (a preset IE or DE would hide the
+  flag these states exist to raise; `mxcsrFor` presets them on half its states).
+- **`statesFor`**: the compares alone run `preStates ++ cmpStates`, the two CVTPS2PD vectors `preStates ++
+  cvtps2pdStates`; every other vector's case list is byte-identical.
+- **The vectors (128 + 2)** and **the rows (32 + 1)**: the compares' are GENERATED (seat shelf
+  `paris-d436-partA-gen.py.txt`): the bytes through `oracle_availability.encode_forms`, and clang's imm8 checked equal to
+  the predicate for each of the 128 forms. Four shapes per mnemonic: `%xmm1, %xmm0`, `%xmm0, %xmm0`, `(%rbx), %xmm0` and
+  `%xmm9, %xmm1`. `rosterP0` +33 (`roster_size_is_235`), `vector_count_is_1464`, and `claimed_forms.py` one entry per
+  vector, the SIMD reason checked per member. CVTPS2PD's row is `x,x` only.
+- **The arms**, nine in `selftestArms`, every name carrying `D436 cmp` (one filter selects them; `cmp` alone would also
+  select the cmpxchg arms), each on `wrongCmpWith`, which keeps the alignment #GP and `withSimd`:
+  (c) a QNaN signals at imm8 bit 0 (`mxcsr.ie`) · (d) unordered false everywhere (`xmm0`) · (e) ±0 by their bits (`xmm0`)
+  · (f) two negatives by magnitude (`xmm0`) · (g) DE beside a NaN (`mxcsr.de`) · (m) an SNaN silent at a quiet predicate
+  (`mxcsr.ie`) · (j) the scalar form zeroing 127:w (`xmm0`) · (k) lane 0's flags only (`mxcsr.de`) · (l) binary64 read
+  as binary32 (`xmm0`).
+  - (a) bit 4 and (b) bit 3 ignored cannot be wrong at the legacy encoding (both bits are 0 there); (h) and (i) are VEX
+    writes. Set AH's processors carry those four.
+  - **Predicted:** (e), (g) and (m) are caught ONLY at `cmpStates`, because the 88 never present their lanes (§17).
+- **The first local build** (`x86lean-diff` at `4ea5096`, through the lock): `saltbuild EXIT=0`, 0 tagged errors, 42 jobs.
+  ⚠️ **Its `coverage` wrote 234 rows against a roster of 235.** CVTPS2PD's row had been inserted after the LAST line
+  reading `sdm := "Vol. 2A CMPSD"`, and the last one is a VEX scalar compare in `siliconTable`, not `cmpordsd` in
+  `tableP0`. Every other insertion in this step asserted its anchor occurs exactly once; this one took the last match.
+  The row is moved to `tableP0` after `cmpordsd` (`table_row_count` would have refused the tree at `Tests.Coverage`).
+  It moves `X86.Coverage` alone: `emit`, `emit-acl2` and the arms do not read the table, so they run from a copy of the
+  `4ea5096` binary while the corrected one builds.
+- **Owed, in order:** the build; the filtered selftest `D436 cmp` (each arm caught, in its field); an ACL2 pre-check of
+  the designed cases alone, before the full run (a guard violation aborts `x86l-run-all` and every later vector reads
+  `missing`); the differential (prediction 2), record 54; the census (prediction 7's covered half).
+
+### 20. RESULT: PART A, record 54 — prediction 2 HELD, prediction 7's covered half HELD EXACTLY
+- **The build at the corrected tree** (yukon, `../saltbuild.sh`, full): first run `saltbuild EXIT=1`, two tagged errors,
+  both `maximum recursion depth` in `Tests/CoverageMmx.lean` (`mmx_twins_are_not_main_rows`, and
+  `mmx_sil_rows_are_not_differential` at `tableP0`'s 235 rows). CI 46889876364 at `4ea5096` read the first of them, beside
+  `Tests.Coverage`'s five false `decide`s (the misplaced row, §19, and `VectorRuns.lean` not yet regenerated). Both
+  theorems are scoped `maxRecDepth 4000`, D428's value for their siblings. The rebuild: **`saltbuild EXIT=0`, 0 tagged
+  errors, 0 lines holding `error`, 119 jobs.** `Tests.Coverage` (`roster_size_is_235`, `vector_count_is_1464`,
+  `table_row_count`, `vectorCoverage`) built at the regenerated `VectorRuns.lean` (464 runs over 1,464 vectors) and
+  `docs/COVERAGE.md` (235 rows).
+- **The ACL2 pre-check** of the designed cases alone (3,084, and 130 case-0 controls): 3,214 CASE records for 3,214 cases,
+  so no guard violation. Then the oracle-availability and driver-CR4 gates: both CLEAN.
+- **The differential (prediction 2): HELD.** ACL2 x86isa at `c8897a34`, the binary built at this tree:
+  ```
+  whole run:   cases=157204 matched=132476 explained=34407 unexplained=0 oracle-divergence=2992 oracle-leaks=0 missing=0
+  main table:  cases=131948 matched=107998 explained=34407 unexplained=0 oracle-divergence=1950 …   (rc 1, the split)
+  ```
+  - Against record 53: cases and matched +14,524 each (130 × 88 + 128 × 24 + 2 × 6), explained and oracle-divergence
+    unchanged. Every new case matched; every old case equals its record. D436 declares no divergence.
+  - The main table's rc 1 is the 12 declared entries the split removes (MMX packs, VEX `vandps`), as in records 49-53.
+  - The corrected binary's emit-acl2 is byte-identical to the `4ea5096` copy's.
+  - **Record 54** is `docs/DIFFERENTIAL-P2-BATCH54.md`. Its §3 is the reach at the run's own pre-states: the 88 columns
+    reproduce §17's Lean census exactly, and the designed states reach every column §17 found empty, in every format.
+- **The arms: 9 of 9 caught** in their fields (record 54 §4). (e), (g) and (m) can disagree only at the designed states,
+  derived from the reach table: each wrong model differs only on a lane the 88 never present.
+- **The census (prediction 7's covered half): HELD EXACTLY.** covered +344 (glibc 144 · ffmpeg 85 · dav1d 48 · vlc-codec 31
+  · x264 28 · vpx 6 · coreutils 2), `covered_mem` and `covered_mem_modelled` +56 each, total +0; only those fields and
+  `pct` moved. `--check` CLEAN. The re-rank: 66,347 → **66,003 = 2,911 + 63,092**.
+- README's snapshot: 235 mnemonics, 1,464 vectors, 144 XMM-operand mnemonics, 131,948 cases, 54 P2 batches;
+  `check_readme_snapshot` CLEAN (14 of 14).
+- **`ci_local.py --job build --from 16 --to 60`** on the uncommitted tree read 7 of 35 steps failed. Mine: the coverage
+  prose had no batch-54 sentence (added in Main.lean; COVERAGE.md regenerated), and `docs/P2-ROSTER.md` was not what it
+  derives (regenerated, `--check` CLEAN; the gap 306,575 → 306,377, all 198 from demand-without-supply, 182 → 169
+  mnemonics). Two read the uncommitted tree against HEAD (`VectorRuns.lean` and COVERAGE.md "GENERATED": the `-` side is
+  HEAD's 202, the `+` side the regenerated 235), re-read after the commit. Inherited: check_citations' dangling D413
+  (11 citations, identical at HEAD; this diff adds none), the census mapping step (it calls `sudo`), and the packed-shift
+  guard's control under the wrapper route (§18). ⚠️ A line `DECISIONS.md has 913 fence lines, an ODD number` in that log is
+  `check_citations --selftest`'s own planted arm 6, not a finding; I read it as one first, and the real count is even.
+- The emit line said `MXCSR designed cases` for every designed case; it now says `designed cases (statesFor: …)`. No
+  script parses it. The binary with it emits `run/lean.txt` and `run/cases.lsp` byte-identical to the run's.
+- **D436 is complete on both referees:** part A by the differential (record 54), part B by silicon (sets AH, AI, AJ, the
+  transition rows). Prediction 8 (kernel cost) is K1's, on katmai's queue (desk AJX).
+
+## D437 — STATUS-paris row 131: THE CHEAP RESIDUE (27 mnemonics, 459 instructions) after record 54; part A (156: the prefetch hints, sfence, lfence, pause, minpd, maxpd) refereed by the DIFFERENTIAL, part B (303) by SILICON alone; no new arithmetic: predictions and price BEFORE any model work
+
+### 0. THE RE-RANK (census at record 54's commit `90abe74`, userland columns only)
+- **The rule is D434 §0's** (seat shelf `paris-rank.py.txt`). At `90abe74` it reads **66,003 = representable 2,911 + AVX-512/x87
+  63,092** over 96 representable mnemonics, D436 §20's figures exactly.
+- **Out of this family, each with its reason:** the system and non-deterministic forms (syscall 544 · cpuid 146 · hlt 113 ·
+  xtest 46 · rdtsc 31 · incsspq 28 · xgetbv 16 · rdsspq 12 · rdseed/rdrand · xsave*/xrstor/fxsave/fxrstor · rdpkru/wrpkru):
+  not user-level state this model defines; FMA4 and XOP (vfmaddsd 405 · vpperm 100 · vfnmaddsd 80 · vphaddwq 55 · …): AMD-only,
+  no referee this campaign reaches (D435); rcpps/vrcpps/rsqrtps/vrsqrtps/rcpss (151): vendor-approximate, priced apart; the
+  AVX2 gathers (278) and the SSE4.2 string compares (212): new semantics, a later decision's (STATUS row 133); the rounding forms
+  (roundsd · roundss · vroundpd · …, 37) and the rest under 16 each: later.
+- **The family, 459 over 27** (seat shelf `paris-d437-split.py.txt`, reading `paris-d437-split-reading.txt`):
+  - **Part A, 156 over 7:** prefetcht1 64 · sfence 51 · pause 19 · minpd 10 · maxpd 5 · prefetcht2 4 · lfence 3. By column:
+    glibc 110 · x264 22 · vlc-video_chroma 10 · vpx 7 · cc1 4 · ffmpeg 3.
+  - **Part B, 303 over 20:** vpermpd 54 · vzeroall 46 · vmovhlps 36 · vextractps 27 · vmovlhps 20 · vptest 15 · vhaddps 12 ·
+    vminps 11 · vminpd 10 · vpsravd 10 · ptest 9 · haddps 9 · mfence 8 · vmaxps 8 · vpsrlvd 8 · vdivps 7 · vmaxpd 5 · vdivpd 4 ·
+    extractps 3 · vpsllvd 1. By column: ffmpeg 174 · glibc 86 · x264 24 · vlc-video_chroma 8 · dav1d 7 · vpx 4.
+- **Shapes, from the disassembly** (D436's reader, seat shelf `paris-d436-shapes2.py.txt`; reading
+  `paris-d437-shapes-reading.txt`), non-EVEX: prefetcht1/t2 `m` 68 · vpermpd `i,y,y` 54 · vmovhlps/vmovlhps `x,x,x` 56 ·
+  vextractps `i,x,m` 27 and extractps `i,x,m` 3 (every instance a MEMORY destination) · vptest `y,y` 9 `x,x` 6 · ptest `x,x` 9 ·
+  vminpd `y,y,y` 8 `m,y,y` 2 · vminps `y,y,y` 9 `m,y,y` 2 · vmaxps `y,y,y` 6 `x,x,x` 2 · vmaxpd `y,y,y` 5 · minpd `x,x` 8
+  `m,x` 2 · maxpd `x,x` 5 · haddps `x,x` 9 · vhaddps `x,x,x` 12 · vdivps `x,x,x` 4 `y,y,y` 3 · vdivpd `y,y,y` 4 · vpsravd `y,y,y`
+  10 · vpsrlvd `x,x,x` 4 `y,y,y` 4 · vpsllvd `y,y,y` 1.
+  - **Every member's non-EVEX total equals the re-rank's, but one:** vpsrlvd reads 9 against the rank's 8. The census files
+    one dav1d instance as AVX-512 by its PREFIX BYTE; the shape reader sorts by OPERAND TEXT, and an EVEX.128 form on
+    xmm0-15 prints exactly as a VEX one. The census is right; the reader's EVEX test is a LIMIT, stated.
+  - ⚠️ The reader prints **0 for every operand-less form** (sfence, lfence, mfence, pause, vzeroall): its line pattern
+    requires an operand after the mnemonic. Those five take their counts from the census alone.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 ~14:0xZ; the reading file is stamped 06:04 PST)
+Bytes from clang through `oracle_availability.encode_forms`, each reading through `measure_cr4` by its own label, under
+both CR4 arms (seat shelf `paris-d437-exec-probe.py.txt`; reading `paris-d437-step-i-reading.txt`, 47 of 47 forms read):
+
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| prefetcht1 (%rbx) · prefetcht2 (%rbx) · sfence · lfence · pause | **executes** | **executes** |
+| minpd x,x · minpd (%rbx) · maxpd x,x | refuses | **executes** |
+| mfence · vzeroall | refuses | **refuses** |
+| vmovhlps · vmovlhps · extractps (reg and mem) · vextractps (reg and mem) · ptest · vptest (x and y) | refuses | **refuses** |
+| vminps (x, y) · vminpd y · vmaxps y · vmaxpd x · haddps · vhaddps (x, y) · vdivps y · vdivpd x | refuses | **refuses** |
+| vpermpd · vpsravd (x, y) · vpsrlvd x · vpsllvd y | refuses | **refuses** |
+
+- **Controls, in the same runs:** `movl %ecx, (%rbx)` executes under both arms and `movnti` refuses under both; `addpd`, the
+  C5 `vpaddd` and the C4 `{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON. Landed neighbours read as their rows
+  say: `prefetcht0` executes under both; `movhlps`, `minps` and `divps` execute under CR4_ON; `vzeroupper` executes under
+  CR4_ON; `pextrd`, `vpermq` and VEX `vpsrad` refuse under both (each is silicon-refereed here already).
+- ⇒ **Part A is DIFFERENTIAL**, **part B is SILICON alone.** Two readings are worth naming: x86isa executes `sfence` and
+  `lfence` but REFUSES `mfence`, and executes `movhlps` but refuses legacy `haddps`.
+
+### 2. THE RULES (SDM Vol. 2A/2B, each form's page)
+- **The hints and fences:** PREFETCHT1 / PREFETCHT2 (`0F 18 /2`, `/3`) name an address and change no architectural state
+  (a prefetch "from an illegal address" is ignored), as the landed `prefetcht0` / `prefetchnta`. SFENCE / LFENCE / MFENCE
+  (`NP 0F AE F8 / E8 / F0`) and PAUSE (`F3 90`) change no architectural state of this single-threaded model: RIP only.
+- **VZEROALL** (`VEX.256.0F.WIG 77`): every YMM register 0-15 zeroed, all 256 bits.
+- **MINPD / MAXPD:** lane-wise the MINSD / MAXSD rule (the SOURCE when either is a NaN or both are zeros), IE on any NaN, DE,
+  LANE-OR; m128 16-byte aligned; YMM 255:128 kept. VEX VMINPS/VMINPD/VMAXPS/VMAXPD: the same lanes, SRC1 for the legacy
+  destination, VEX.128 zeroes 255:128, no alignment.
+- **VDIVPS / VDIVPD:** lane-wise DIVSS/DIVSD under MXCSR.RC (the landed `vparith .div` lanes), LANE-OR.
+- **HADDPS** (`F2 0F 7C`): `d[31:0] = a[31:0] + a[63:32]`, `d[63:32] = a[95:64] + a[127:96]`, `d[95:64] = b[31:0] + b[63:32]`,
+  `d[127:96] = b[95:64] + b[127:96]` (a the destination, b the source), each the ADDSS rule under RC, LANE-OR. ⚠️ **Which
+  addend is the FIRST operand decides the NaN a two-NaN lane returns**, and the SDM's pseudo-code and its prose order the
+  pair differently between editions. That is the riskiest row of the family, and set AK's rows decide it on silicon.
+  VHADDPS: SRC1 for `a`, VEX.128 zeroes 255:128, VEX.256 the same per 128-bit half.
+- **VMOVHLPS** (VEX.128): `d[63:0] = src2[127:64]`, `d[127:64] = src1[127:64]`, 255:128 zeroed. **VMOVLHPS:** `d[63:0] =
+  src1[63:0]`, `d[127:64] = src2[63:0]`, 255:128 zeroed. The legacy pair is landed.
+- **EXTRACTPS / VEXTRACTPS r/m32, xmm, imm8:** the dword at imm8 1:0, imm8 7:2 ignored; to a GPR zero-extended to 64 bits; to
+  m32 four bytes, no alignment. VEX.L0 and VEX.vvvv 1111b. Bit for bit, PEXTRD's result.
+- **PTEST / VPTEST:** `ZF = (src AND dst) == 0`, `CF = (src AND NOT dst) == 0`, AF, OF, PF, SF cleared; no register written.
+  VEX.256 reads all 256 bits.
+- **VPERMPD ymm, ymm/m256, imm8:** VPERMQ's selection on the same bits (VEX.256.W1 only).
+- **VPSRAVD / VPSRLVD / VPSLLVD:** each dword of SRC1 shifted by the dword of the count operand at its own lane; a count above
+  31 gives 0 (logical) or the sign fill (arithmetic). VEX.128 zeroes 255:128.
+
+### 3. THE FORKS
+- **F1, the prefetch hints:** (A) `PrefetchHint` gains `.t1` and `.t2`, the comment that says their absence is demand
+  measured is replaced by this note. (B) A second constructor. **REC (A):** one enum, two members; every match on the hint
+  moves, and K1 reads it.
+- **F2, the fences and PAUSE:** (A) one `Op.hintop (k : HintKind)` with {sfence, lfence, mfence, pause}, RIP only. (B) Four
+  constructors. **REC (A): Op +1.** `mfence`'s row is `siliconTable`'s (x86isa refuses it); the other three are
+  differential rows.
+- **F3, VZEROALL:** `VexOp.vzeroall`, `vzeroupper`'s neighbour. **VexOp +1.**
+- **F4, the packed min/max at binary64 and their VEX twins:** (A) `VBinKind` gains `minpd` / `maxpd` (through `vbin` /
+  `vbinm`), and `vexbin` / `vexbin256` / `vexbinm` / `vexbinm256` admit the four min/max kinds. (B) New constructors.
+  **REC (A)** if `vexbin`'s kind admission is a table the model already reads; the model step reads it before choosing.
+- **F5, VDIVPS / VDIVPD:** the VEX twins of the landed `vparith .div` (D434's VEX packed add/sub/mul pattern). **No new
+  constructor** if D434's VEX packed form carries its op; else VexOp +2.
+- **F6, HADDPS:** (A) `Op.vhadd` (register and m128) and `VexOp.vexhadd` / `vexhadd256` (+ memory twins only where demand is:
+  none). (B) A `VBinKind`. Rejected: its lanes read across a pair, not lane to lane. **REC (A): Op +1, VexOp +2.**
+- **F7, VMOVHLPS / VMOVLHPS:** `VexOp.vexmovhl (lh : Bool) (dst src1 src2)`. **VexOp +1.**
+- **F8, EXTRACTPS:** (A) the landed PEXTRD constructor gains the spelling (a Bool), since the result is bit-identical. (B) Its
+  own constructor. **REC (A)** if PEXTRD's constructor carries an m32 destination; the model step reads it.
+- **F9, PTEST / VPTEST:** `Op.ptest (dst src)`, `VexOp.vexptest` / `vexptest256`. **Op +1, VexOp +2.**
+- **F10, VPERMPD:** `vexpermq` gains `fp : Bool` (its result is the same bits). **REC: no new constructor.**
+- **F11, the variable shifts:** `VexOp.vexshiftv (op : VShiftOp) (dst src1 cnt)` and its 256 twin, dword lanes only (the qword
+  forms have no demand). **VexOp +2.**
+
+### 4. SET AK — PART B ON SILICON (step (c))
+Functions for every (form, width, shape) the corpus reads, rows from a generator with two derivations each (the rule; and
+a textbook: Python's IEEE floats for the FP lanes, plain integers for the rest), designed lanes for each rule's edges (min/max
+at NaN pairs and ±0; HADDPS at a NaN in each addend and in both, and at a cancellation under each RC; the shifts at counts 0,
+31, 32 and 2^32-1; EXTRACTPS at each imm8 1:0 with 7:2 set; PTEST at the four ZF/CF combinations; VZEROALL with every
+register non-zero first), and arms per rule (min/max returning the destination; HADDPS's addends exchanged; a shift count
+masked to 5 bits; EXTRACTPS reading imm8 2:0; PTEST's CF from `dst AND NOT src`; VZEROALL keeping 255:128; VEX.128 keeping
+255:128). `mfence` is a row that executes and changes nothing.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **Part A, the differential:** 0 unexplained over the new vectors; the existing cases unchanged.
+3. **Set AK:** every row agrees on both vendors, except possibly HADDPS's two-NaN lanes (§2), which decide the rule.
+4. **Census:** covered **+156** (glibc 110 · x264 22 · vlc-video_chroma 10 · vpx 7 · cc1 4 · ffmpeg 3), `covered_mem` +70
+   (the prefetch hints 68, minpd 2); silicon **+303** (ffmpeg 174 · glibc 86 · x264 24 · vlc-video_chroma 8 · dav1d 7 · vpx 4),
+   `silicon_mem` +34 (vextractps 27, extractps 3, vminps 2, vminpd 2); total +0. The re-rank falls 459 to **65,544 = 2,452 +
+   63,092**.
+5. **Kernel cost:** Op +2, VexOp +8 at most, two enums +2 and +2 members; K1 reads it.
+
+### 6. PRICE
+About four days: set AK (the generator, its arms, the probe) a day and a half; the model and its anchors a day; part A's
+vectors and the differential half a day; the census and the record half a day. Value: 459 instructions, 15.8 % of the
+representable 2,911, for no new arithmetic.
+
+### 7. STEP (c), SET AK1 — the integer half of part B (before the model)
+- **Set AK is split by arithmetic.** AK1 is the 237 instructions that need no floating point (vpermpd 54 · vzeroall 46 ·
+  vmovhlps 36 · vextractps 27 · vmovlhps 20 · vptest 15 · vpsravd 10 · ptest 9 · mfence 8 · vpsrlvd 8 · extractps 3 ·
+  vpsllvd 1). AK2 is the 66 FP lanes (the VEX min/max/div and HADDPS) and follows.
+- **22 functions in `hwprobe/resid_ops.S`**, generated by `hwprobe/mk_resid_rows.py --asm` in D361's frame (YMM1 = SRC1 =
+  VEX.vvvv, YMM2 = SRC2, RBX = &mem[off], YMM3 = DEST): vzeroall · mfence · vmovhlps · vmovlhps · extractps and vextractps at
+  m32 (imm8 01 and fe; 02 and fd) and r32 (03; 40) · ptest · vptest at 128 and 256 · vpermpd at imm8 1b, 4e, d8 · vpsravd,
+  vpsrlvd, vpsllvd at 128 and 256. Each imm8 with bits 7:2 set tests that only 1:0 select.
+  - The bytes are derived from the SDM in `enc` and **equal clang's for all 22** (`--selftest`).
+- **`hwprobe/resid_probe.c` expects EVERY output** (YMM1, YMM2, YMM3, the six flags, the buffer, RAX, MXCSR), where D361's
+  probe holds all but YMM3, RAX and MXCSR unchanged: VZEROALL writes YMM1 and YMM2, PTEST the flags, EXTRACTPS the buffer
+  or RAX. It cross-compiles for x86-64 under `-Wall` with no warning, and this box's Rosetta refuses it (rc 3, no AVX), as
+  designed, so the reading is CI's.
+- **132 rows** (6 per function), each refused unless TWO derivations agree: the rule, and a textbook over byte lists that
+  calls no rule (a lane index by division, a shift by multiplication or floor division by a power of two, a test by a loop
+  over bytes). Designed: PTEST at all four ZF/CF combinations, and at L=256 with the halves disagreeing in ZF and in CF;
+  the shifts at counts 0, 1, 16, 31, 32, 33, 2^31, 2^32-1 and with sign bits in alternate lanes; EXTRACTPS at offsets 0, 3,
+  13, 31 and 60 (the buffer's last dword); VZEROALL from non-zero registers.
+  - **Red first, by mutants of each side** (scratch copies): the control builds all 132; `build` REFUSES under each of the
+    rule's arithmetic shift clamped at 30, the textbook's PTEST CF read from `src AND dst`, and the textbook's VMOVLHPS
+    halves exchanged.
+- **The arms**, rows refused of 132: (a) VEX.128 keeping YMM3[255:128] 30 · (b) VZEROALL keeping 127:0 6 · (c) VMOVHLPS /
+  VMOVLHPS sources exchanged 12 · (d) EXTRACTPS selecting by imm8 2:0 30 · (e) EXTRACTPS writing eight bytes 20 · (f)
+  PTEST's CF from DEST AND NOT SRC 8 · (g) PTEST leaving AF/OF/PF/SF 9 · (h) VPTEST.256 reading 128 bits 2 · (i) VPERMPD
+  within each lane 18 · (j) a shift count masked to 5 bits 24 · (k) VPSRAVD shifting logically 12.
+  - ⚠️ **(h) first reached 0 rows**: every designed PTEST row set both halves alike, so a 128-bit reading agreed at L=256.
+    Two rows now make the halves disagree (in ZF, in CF), repaired before any run (D434 (h)'s rule).
+- **Wiring:** `hwprobe.yml` runs the selftest, the reach, both plants (`--plant` must red exactly `vpermpd256_1b_s0`, rc 1;
+  `--plant-op` must refuse, rc 2) and the referee; `ci.yml` runs the selftest.
+- **`SILICON_PATHS` registers the 22 functions** (`scripts/primitive_census.py`), and the census is regenerated in the same
+  commit (D433 §10): only the forms stamp moved (probes 2,012 → 2,034), the JSON is byte-identical, and `--check` is CLEAN.
+  No function keys anything until the model step gives its mnemonic a `siliconTable` row.
+
+### 8. STEP (c), SET AK2 — the floating-point half of part B (before the model)
+- **17 functions in `hwprobe/resfp_ops.S`** (generated by `hwprobe/mk_resfp_rows.py --asm`, D361's frame): VMINPS, VMINPD,
+  VMAXPS, VMAXPD at VEX.128 and VEX.256 (and the m256 source of VMINPS and VMINPD, the corpus's memory shapes), VDIVPS and
+  VDIVPD at VEX.128 and VEX.256, HADDPS (legacy) and VHADDPS at VEX.128 and VEX.256. **The SDM-derived bytes equal clang's
+  for all 17.** The probe is set AF's (`vexfp_probe.c`, its rows header renamed): it expects YMM3, MXCSR and the six flags.
+- **136 rows** (8 per function, D434's special lane values and random lanes), each refused unless two derivations agree:
+  - THE RULE is `mk_rows.py`'s per lane, the one the legacy twins were refereed by: `fmin`, its mirror `fmax` (written
+    here), `arith("div")`, `arith("add")`, LANE-OR;
+  - THE TEXTBOOK is exact rationals rounded by an `exact_round` written here, and MIN/MAX from the decoded values with
+    the SOURCE on a NaN or a pair of zeros. It re-derived **485 lane values**, every one equal to the rule.
+  - **Red first** (scratch copies): `build` REFUSES under each of the rule's MAX returning DEST on equality (caught at a
+    ±0 pair), the textbook's division reversed, and the rule's SRC2 pairs exchanged in HADDPS.
+- ⚠️ **HADDPS's addend order** (⛔ the generator's choice below was WRONG; §9 records silicon's reading and the repair).
+  §2 wrote `d[31:0] = a[31:0] + a[63:32]` (low first). The generator followed "the SDM pseudo-code", `DEST[31:0] :=
+  SRC1[63:32] + SRC1[31:0]` (the HIGH element first), a sentence written from memory, not from the manual, which is what decides the NaN a two-NaN
+  pair returns. Rows 6 and 7 of each HADDPS function put two different NaNs in every pair (a QNaN beside another, an SNaN
+  beside a QNaN), and arm (f) reaches 9 rows. So silicon decides the order, and §2's sentence stands corrected by whichever
+  reading lands.
+- **The arms**, rows refused of 136: (a) min/max returning SRC1 on a NaN or two zeros 49 · (b) MAX as MIN 32 · (c) pd read
+  as ps 53 · (d) VEX.128 keeping DEST[255:128] 56 · (e) lane 0's flags only 79 · (f) HADDPS adding low + high 9 · (g)
+  HADDPS with the sources exchanged 24 · (h) VHADDPS.256 pairing across the halves 8 · (i) VDIV reversed 32 · (j) min/max
+  raising IE on an SNaN only 10.
+- Cross-compiled for x86-64 under `-Wall` with no warning; Rosetta refuses it (rc 3), so the reading is CI's. Wired into
+  `hwprobe.yml` (selftest, reach, both plants: `--plant` reds exactly `vminps256_r_s3`, `--plant-op` refuses) and `ci.yml`
+  (selftest). `SILICON_PATHS` registers the 17, and the census is regenerated in the same commit: only the forms stamp
+  moved (probes 2,034 → 2,051), the JSON is byte-identical, `--check` CLEAN.
+
+### 9. RESULT, SETS AK1 AND AK2 ON SILICON; HADDPS's addend order decided
+- **Set AK1: HELD on both vendors, twice.** hwprobe 46900634249 at `b810f7e`: **132 of 132 rows agree** on AMD EPYC 7763
+  (ubuntu-latest) and Intel Core i7-8700B (macos-15-intel), two vendors at the first draw. Each leg's plant reds exactly
+  `vpermpd256_1b_s0` (rc 1, one DIFF), and the plant-op refuses the run (rc 2). Read again at `b1517bb` (hwprobe
+  46901559054) on Intel i7-8700B and AMD EPYC 9V74: 132 of 132, both controls as designed.
+  - ⇒ VZEROALL zeroes all 256 bits of every register; MFENCE changes nothing; VMOVHLPS/VMOVLHPS take the halves §2 says
+    and zero 255:128; EXTRACTPS/VEXTRACTPS select by imm8 1:0 alone and write four bytes, a GPR zero-extended; PTEST /
+    VPTEST set ZF and CF by §2's rule and clear AF, OF, PF, SF, reading all 256 bits at VEX.256; VPERMPD is VPERMQ's
+    selection; the variable shifts read each count whole (above 31: 0, or the sign fill).
+- **Set AK2: the controls step went RED at `b1517bb`, and it is the question §2 flagged.** The plant run listed 10 DIFFs
+  where 1 was wanted, so the referee step never ran. The nine unplanted rows are every HADDPS / VHADDPS row with two
+  NaNs in a pair (row 2 from the special values, rows 6 and 7 designed), the SAME nine on Intel i7-8700B and AMD EPYC
+  9V74.
+  - Silicon returns the LOW element's NaN, so the FIRST addend is the low element: `DEST[31:0] := SRC1[31:0] +
+    SRC1[63:32]`. That is §2's own sentence. **§8 overrode it** with "the SDM pseudo-code, the HIGH element first", a
+    recollection of the manual I did not open, and the generator followed §8.
+  - Arm (f), then "low + high", reached exactly those nine rows, and its values equal silicon's YMM3 and MXCSR at all 24
+    HADDPS rows on both legs (read from the artifact listings). So the arm was the rule.
+  - **The rule is corrected to the low element first**, and arm (f) is now "high + low" (9 rows). The ops are unchanged.
+    Against the readings already in hand, the corrected rule equals silicon's YMM3 and MXCSR on **136 of 136** rows on
+    both legs. The re-run of the referee on the corrected rows is owed.
+- **Every other AK2 row agreed** on both vendors at the first reading: VMIN/VMAX return the SOURCE on a NaN or a pair of
+  zeros and raise IE on a QNaN; VDIVPS/VDIVPD are DIVSS/DIVSD lane by lane; HADDPS's non-NaN sums round under RC.
+
+### 10. RESULT: PART B's REFEREE COMPLETE ON BOTH VENDORS (hwprobe 46903055699 at `9117d90`)
+- **Set AK2 at the corrected rule (HADDPS low first): 136 of 136 rows agree** on AMD EPYC 7763 (ubuntu-latest) and Intel
+  Core i7-8700B (macos-15-intel), at the first draw. Each leg's plant reds exactly `vminps256_r_s3` (rc 1, one DIFF), and the
+  plant-op refuses the run (rc 2). The offline reading of §9 (136/136 against the earlier run's listing) is confirmed by the
+  probe itself.
+- **Set AK1: 132 of 132** for the third time, on both legs, both controls as designed.
+- ⇒ **Prediction 3 HELD for all of part B, with one correction made by the referee:** HADDPS / VHADDPS add the LOW element
+  of each pair first (`DEST[31:0] := SRC1[31:0] + SRC1[63:32]`), which decides the NaN a two-NaN pair returns. §2 had it;
+  §8 overrode it from an unread recollection of the manual; §9 restored it. The model's HADDPS (F6) follows §9.
+- **Next:** the model (F1-F11), part A's vectors and the differential (record 55), the census (prediction 4).
+
+### 11. STEP (b), THE MODEL (F1-F11), and sets AK1 and AK2 pinned in the kernel
+- **F4's precondition, read first (the last bank's order):** `vexbin` did NOT route a min/max kind through `withSimd`. It
+  computed `vbinApply` unguarded for every taken kind, and none of `.minps`/`.maxps` was VEX-taken, so nothing computed a
+  float unguarded before today. F4 adds the routing at `vexbin`, `vexbin256` and the m256 arm, as D432 made `vbin` do: the
+  flags are `vbinFlags` of SRC1 and SRC2, the OR over both halves at VEX.256; every other kind is written as before.
+- **The forks, as built** (each its §3 recommendation unless a line says otherwise):
+  - F1 (A): `PrefetchHint` +`.t1` `.t2`; batch 22's "absent for zero demand" comment is replaced. The mnemonic's two new
+    arms sit on their OWN line: `kernel_delta.py`'s constructor plant anchors on the line `| .nta => … | .t0 =>
+    "prefetcht0"` byte for byte, and extending that line would have made the plant refuse (rc 2) at its next run.
+  - F2 (A): `HintKind` {sfence, lfence, mfence, pause} and `Op.hintop`, RIP only.
+  - F3: `VexOp.vzeroall`, `{ s with xmm := {} }`.
+  - F4 (A): `VBinKind` +`.minpd` `.maxpd` (`vlanes 64` of `fmin`/`fmax` at binary64; `vbinFlags` over two binary64
+    lanes); `xmmTaken` takes both (part A); `vexSilTaken` takes all four min/max kinds. ⚠️ **NOT `vexSilMemTaken`:** that
+    would take the VEX.128 m128 twin and VMAX's m256, which no processor has read here (D431's rule for VPACKUSDW). The m256
+    of VMINPS/VMINPD alone (set AK2's two memory functions) is `VBinKind.vexMinM256`, an equality test (`isMinMax`'s
+    reason), read by `vexbinm256` after the two lists.
+  - F5: `div` is taken at `vexparith`/`vexparith256` (no new constructor); the memory twins keep their refusal (no shape,
+    no row).
+  - F6 (A): `Op.vhaddps` and `VexOp.vexhaddps`/`vexhaddps256` over `vhaddpsAll` (`varithCall .add` at binary32 per adjacent
+    pair, the LOW element first, §9). Named `vhaddps`, not §3's `vhadd`, which is already PHADDW's lane function.
+    ⚠️ **`Op.vhaddps` is register-only**, where §3 said "register and m128": the corpus reads no memory form, x86isa refuses
+    HADDPS, and set AK2 has no m128 row, so an m128 meaning would have no referee.
+  - F7: `VexOp.vexmovhl (d : VHalf)`, the legacy `vmovhl`'s field and meaning with SRC1 in the destination's place
+    (`vmovhlApply`).
+  - F8 (A): `vextr` and `vexextr` gain `ps : Bool` (first, as `fp` is everywhere else), read only by the mnemonic. 91
+    generated anchor lines (`AnchorsShuf`, `AnchorsShufM`, `AnchorsShufN`, `AnchorsVexSilO`) and four theorem sites take
+    the field; each generator's `--check` and `--selftest` pass at the change.
+  - F9: `Op.ptest` and `VexOp.vexptest`/`vexptest256` through `ptestFlags` (ZF, CF; AF OF PF SF cleared; DF kept).
+  - F10: `vexpermq` gains `fp` (VPERMPD). ⚠️ `vexpermqm` does NOT: VPERMPD m256 has no demand and no row.
+  - F11: `VexOp.vexshiftv`/`vexshiftv256` over `vshiftvApply` (`vshiftLane` at 32 per dword, each with its own count).
+- **Prediction 5 against the tree:** VexOp **+8** (at its ceiling); `PrefetchHint` +2 and `VBinKind` +2 as predicted; and
+  **Op +3, where prediction 5 said +2.** §3's own forks sum to three (F2, F6 and F9 each say "Op +1"), so the prediction
+  miscounted its forks; nothing was added beyond them. It also omitted F2 (A)'s new enum, `HintKind` (4 members), and the
+  three constructor fields (F8 twice, F10). K1 meters the whole.
+- **The pins:** `hwprobe/mk_resid_anchors.py` → `Tests/AnchorsResid.lean` (set AK1: 22 theorems, 132 rows, every output
+  the probe reads, the WHOLE 64-byte buffer at a memory form so an over-wide EXTRACTPS write is visible) and
+  `hwprobe/mk_resfp_anchors.py` → `Tests/AnchorsResFp.lean` (set AK2: 17 theorems, 136 rows, set AF's frame). Each
+  `--check` is byte for byte and each `--selftest` refuses a planted row, a dropped row and a lost marker; wired into
+  `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone first, `saltbuild EXIT=0`, 0 tagged errors (the model, `Theorems`
+  with `d423_shufb_not_minmax` named in `vexbin_shufb_is_vexshufb`'s simp set). The full build then read `saltbuild
+  EXIT=1`, **two** tagged errors, both proofs over an arm F4 widened and neither a pin: `step_vexbin` (`AnchorsVex`, over
+  every `vexTaken` kind) now meets the `isMinMax` branch, so a local `vexTaken_not_minmax` (decided per constructor: a kind
+  later added to `vexTaken` that is also min/max fails there) is named in its simp set; and `v8c_frame_binm256`
+  (`AnchorsVexSilC`) meets the m256 `withSimd` branch, so it takes set E's frame recipe (`v10_frame_parithm256`'s:
+  `Cpu.withSimd`, `apply_ite Cpu.mem`). **`AnchorsResid` and `AnchorsResFp` built at the first build: all 268 pins hold.**
+  The rebuild: **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 121 jobs.** `docs/COVERAGE.md`
+  regenerated by the new binary is byte-identical (the model alone moves no row).
+
+### 12. PART A, STEP 1: MINPD/MAXPD's reach over the 88 at BINARY64 lanes (before any vector)
+D436 §17's method, from record 54's emission (`run/cases.lsp`, the 88 cases of `minps_m`, the plain pre-states every XMM
+vector without a designed list runs; seat shelf `paris-d437-reach-pd.py.txt`, reading `paris-d437-reach-pd-reading.txt`). Controls first: QNaN, SNaN, ±0, a denormal, ∞, a normal and a negative QNaN each
+classify as themselves (8 of 8). Counts are pre-states (of 88) at which the lane presents the case, DEST then SRC:
+
+| case | x1,x0 lane 0 · 1 | x9,x1 lane 0 · 1 | 0x10(%rbx),x0 lane 0 · 1 |
+|---|---|---|---|
+| a NaN in DEST | 9 · 9 | 0 · 0 | 9 · 9 |
+| a NaN in SRC | **0 · 0** | **0 · 0** | 14 · **0** |
+| a NaN in both | 0 · 0 | 0 · 0 | 7 · 0 |
+| an SNaN anywhere | **0** | **0** | **0** |
+| two zeros (of opposite sign) | 0 · 0 | 0 · 0 | 4 (**1**) · 0 |
+| a denormal, no NaN (DE) | 44 · 53 | 1 · 62 | 43 · 42 |
+
+- ⇒ **The 88 reach the rules only thinly.** No pre-state carries an SNaN in any min/max lane; a NaN SOURCE appears only at
+  the memory shape's lane 0; the zero rule's only distinguishing case (zeros of OPPOSITE sign: same-sign zeros return
+  identical bits whichever operand is chosen) is ONE state at one lane of one shape; lane 1 never presents a zero pair or a
+  NaN source. A wrong model that returned DEST on a NaN SOURCE at a register shape, quieted an SNaN source, or chose by sign
+  on zeros at lane 1 agrees at all 88 there.
+- **REC: designed states, `cmpStates`' pattern** (`minmaxStates`, binary64, through `statesFor` for minpd/maxpd alone): an
+  SNaN in DEST alone and in SRC alone; a QNaN in SRC beside a normal DEST; two NaNs of different payloads (the SOURCE's
+  returned); +0/−0 and −0/+0; a NaN or a denormal in lane 1 ONLY (LANE-OR's flags); each case in lane 0 and lane 1, in the
+  registers each shape reads (x0, x1, x9) and the m128 at RBX+0x10. MXCSR: every exception masked, no sticky flag preset.
+  ⚠️ Run the designed cases ALONE through ACL2 first (D436 §20's pre-check): a guard that aborts at one of them (D258's
+  `SSE-POST-COMP` aborts the whole run at a ±0 binary32 source) would turn every later vector `missing`.
+
+### 13. PART B's COVERAGE ROWS and the census's SILICON half (prediction 4, part B): HELD, after one census rule
+- **`siliconTable` +20** (one row per part-B mnemonic, in §0's order, inserted at the table's close with an exactly-once
+  anchor: `sdm := "Vol. 2A CVTTSS2SI" }` occurs TWICE in `X86/Coverage.lean`, D436 §19's trap) and
+  `silicon_rows_name_ast_mnemonics` +20 (one constructor and spelling each). Built: `Tests.Coverage`, `Tests.CoverageMmx`
+  and `x86lean-diff`, `saltbuild EXIT=0`, 0 tagged errors, 45 jobs. COVERAGE.md regenerated (+20 rows); README's two
+  processor-refereed numbers 453 → **473** and 359 → **375** (16 of the 20 are `v`-spelled), `check_readme_snapshot` CLEAN.
+- **The census's first reading: userland silicon +257, not +303.** dav1d 7 · ffmpeg 174 · vlc-video_chroma 8 · vpx 4 · x264
+  24 exactly as predicted; glibc **+40 against +86**. The 46 missing are VZEROALL's whole demand, filed `vzeroall (plain
+  operand)` among the out-of-scope: `_decide` credited the `AVX (state)` bucket only to VEX-TABLE rows (D369's rule, written
+  for `vzeroupper`), and VZEROALL is a `siliconTable` row in that bucket. A census gap, not a model gap: prediction 4 assumed
+  a rule the census did not have.
+  - **Repaired red first:** a selftest class arm `("vzeroall", "AVX (state)", silicon-vex)` failed alone (`outscope`)
+    before the rule moved; the rule (`ext == AVX_STATE and r in silicon_of(model)` → `silicon-vex`, beside D369's) made it
+    pass.
+  - ⚠️ **And a fixture this batch falsified:** the class arm `("vdivps", VEX-128, unmapped)` — "`vdivps`, which no table
+    names" — went red the moment VDIVPS got its row (the selftest's ONLY red before any census edit). It is now `vrcpps`
+    (vendor-approximate, priced apart, §0). The third fixture of the "no table names it" kind to redden this way (D433 §10
+    met two).
+  - `--selftest` PASS (281 arms), `census_redprobe.py` PASS (control + 47 mutations), `--check` CLEAN.
+- **Prediction 4's silicon half: HELD EXACTLY.** silicon **+303** (ffmpeg 174 · glibc 86 · x264 24 · vlc-video_chroma 8 ·
+  dav1d 7 · vpx 4); `silicon_mem` and `silicon_mem_modelled` **+34** each (ffmpeg 27 · glibc 7); covered +0, total +0. The
+  kernel column (not in the re-rank) moved +43 (`mfence`). **The re-rank: 66,003 → 65,700 = 2,608 + 63,092** (seat shelf
+  `paris-rank.py.txt`). Part A's covered half (+156) is the differential's.
+
+### 14. PART A, STEP 2: the vectors, `minmaxStates`, the rows and the arms (predictions sealed before any run)
+- **Twelve vectors** (`Tests/Vectors.lean`, bytes by hand, re-checked by `check_encodings.py` at the built binary):
+  minpd at `%xmm1, %xmm0`, `%xmm9, %xmm1` and `0x10(%rbx), %xmm0`; maxpd at `%xmm1, %xmm0` and `0x10(%rbx), %xmm0`;
+  prefetcht1 and prefetcht2 at `(%rbx)` and a displacement each; `sfence`, `lfence`, `pause`. ⚠️ **maxpd_m is one more than
+  the last bank's list:** no demand reads maxpd's memory form, but its `tableP0` row claims `x,m` (minps/maxps' shapes), so
+  a vector exercises the claim.
+- **`minmaxStates`** (ten, through `statesFor` for the five min/max vectors alone, indices 88-97): §12's REC, the shelved
+  draft's cases. ⚠️ **The draft wrote Y at 0x2000 and flagged it unchecked; it was wrong for the shape §12 measured.** RBX is
+  0x2000 (`Tests/Vectors.lean`'s batch-3 comments; the emitted `gprs` read `(3 . #x…2000)`), and minps_m, whose shape the
+  reach census read, addresses `0x10(%rbx)`. So the designed Y goes to 0x2010-0x201F and 0x2000 stays `mkPre`'s.
+- **Rows:** `rosterP0` +7 (`roster_size_is_242`), `tableP0` +7 after `cvtps2pd` (anchored on the table's close, checked
+  to occur once), `vector_count_is_1476`, `claimed_forms.py` +12. sfence, lfence and pause carry a reason MEASURED at K's
+  tree at the roster's commit (`592380ae`): no fence, pause or prefetch rule by `find -iname` or by `grep -rli`, against
+  minpd's 6 and 7 as the control.
+- **The arms** (`x86lean-diff selftest "D437 partA"`; each must disagree in its field). Predicted, from §12's reach table:
+
+  | arm | field | the 88 | `minmaxStates` |
+  |---|---|---|---|
+  | (a) the DESTINATION on a NaN or a tie | `xmm0` | caught (a NaN in DEST at x1,x0: 9 states) | caught |
+  | (b) binary64 read as binary32 | `xmm0` | caught | caught |
+  | (c) only lane 0's flags | `mxcsr.de` | caught if a lane-1-only denormal occurs | caught (state 9) |
+  | (d) an SNaN source returned quieted | `xmm0` | **not caught** (no SNaN in any lane) | caught (state 10 at x1,x0 and m; 1, 2 at x9,x1 write xmm1) |
+  | (e) a zero pair as minNum/maxNum | `xmm0` | caught at minpd_m's ONE opposite-sign state only | caught (7, 8) |
+  | (f) a fence or PAUSE writes ZF | `zf` | caught (ZF clear in half the seeds) | not run |
+
+  No arm for the prefetch hint (D91: architecturally invisible).
+- **Owed, in order:** the build; `check_encodings` at the built binary; `x86lean-diff runs` and `coverage` regenerated;
+  the filtered selftest; the ACL2 pre-check of the designed cases alone; the differential (prediction 2), record 55; the
+  census (prediction 4's covered half: +156, `covered_mem` +70).
+
+### 15. RESULT: PART A, record 55 — prediction 2 HELD, prediction 4's covered half HELD EXACTLY
+- **The first build** (yukon, `../saltbuild.sh x86lean-diff Tests.Coverage Tests.CoverageMmx`): `saltbuild EXIT=1`, ONE
+  tagged error, `Tests/Coverage.lean:764` (`vectorCoverage`'s `decide`), the one predicted: `Tests/VectorRuns.lean` is
+  generated by the binary the same build makes. `Main` (the six arms) and `Tests.CoverageMmx` (242 `tableP0` rows, within
+  D428's scoped depth) built at once. `check_encodings` at the new binary: CLEAN over 1,763 forms (1,751 + 12): the
+  hand-computed bytes agree with the assembler. `runs` (473 runs over 1,476 vectors) and `coverage` (242 rows)
+  regenerated.
+- **The arms: 6 of 6 caught** in their fields (record 55 §4): (a) 98, (b) 79, (c) 89, (d) 4, (e) 5, (f) 252. (d) is
+  caught only at the designed states, as §14 predicted, and its 4 are exactly state 10 at the four `xmm0`-writing vectors.
+- **The ACL2 pre-check** of the 50 designed cases and 5 case-0 controls alone: 55 CASE records for 55 cases, no guard
+  violation; all 55 matched. Then the reference-revision (acl2@c8897a34), oracle-availability and driver-CR4 gates: CLEAN.
+- **The differential (prediction 2): HELD.** Whole run `cases=158310 matched=133582 explained=34407 unexplained=0
+  oracle-divergence=2992 oracle-leaks=0 missing=0` (rc 0); main table `cases=133054 matched=109104 … unexplained=0`
+  (rc 1, the 12 declared entries the split removes, as records 49-54). Against record 54: cases and matched +1,106 each
+  (12 × 88 + 5 × 10), explained and oracle-divergence unchanged.
+- **The reach** at the run's own pre-states (record 55 §3) reproduces §12's 88 columns exactly, and the designed states
+  fill every column the 88 left empty, in both lanes, at all five vectors. The memory shape's designed columns equal the
+  register shape's, so Y is read at 0x2010 (§14's correction, confirmed at the object).
+- **The census (prediction 4's covered half): HELD EXACTLY.** covered +156 (glibc 110 · x264 22 · vlc-video_chroma 10 ·
+  vpx 7 · cc1 4 · ffmpeg 3), `covered_mem` and `covered_mem_modelled` +70 (glibc 66 · vpx 4), silicon and total +0; the
+  kernel column +469 and the pooled assembly view +42, outside the re-rank. **The re-rank: 65,700 → 65,544 = 2,452 +
+  63,092.** No census rule was needed: `_decide` credits PREFETCH, SSE (fence), SSE2 (fence), SSE2 (pause) and SSE-legacy
+  by `r in model`, every one in scope by `EXT_SCOPE` (read before the run, per the last bank's order).
+- `docs/P2-ROSTER.md` regenerated (CLEAN); README's snapshot: 242 mnemonics, 1,476 vectors, 146 XMM-operand mnemonics,
+  133,054 cases, 55 P2 batches; `check_readme_snapshot` CLEAN (14 of 14).
+- ⚠️ **A parser met on the way:** `check_readme_snapshot.py` reads the FIRST `cases=` token in the latest record as the
+  record's count, and record 55's draft §1 quoted the pre-check's compare line before §2's main-table line: the gate read
+  "55 cases". The record now states the pre-check without the token. The gate's choice is positional, so any record that
+  quotes a second compare line above its main one meets it again.
+- The emit line names MINPD/MAXPD among its designed cases; no script parses it.
+- **The full build** at this tree (yukon, `../saltbuild.sh`, after the label and the batch-55 sentence moved `Main`):
+  **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 121 jobs**; `Tests.Coverage` (`roster_size_is_242`,
+  `vector_count_is_1476`, `table_row_count`, `vectorCoverage`) built at the regenerated `VectorRuns.lean`. COVERAGE.md
+  regenerated by that binary (the batch-55 narrative), `check_coverage_prose` CLEAN (76 of 76). Its `emit` and
+  `emit-acl2` are byte-identical (`cmp`) to the run's `run/lean.txt` and `run/cases.lsp`.
+- **D437 is complete on both referees:** part A by the differential (record 55), part B by silicon (sets AK1, AK2).
+  Prediction 5 (kernel cost) is K1's, on katmai's queue (desk AJX).
+
+### 16. CI's ku-delta red on the stack, read by text: a string continued by `\` shifted the rewriter's comment scanner
+- **The text** (CI 46914018164 at `c8ab031`, ku-delta and ku-delta-redfirst, and 46897434787 at `90abe74` the same):
+  `⛔ the rewriter wrapped 148 declarations and 147 reported.  missing=['about']`. The module after `X86.Program` in the
+  walk is `X86.Semantics`; its line 1524 is a doc comment's last prose line, `theorem about a VEX form keeps its proof, …`.
+- **The cause, reproduced without Lean:** `deterministic_cost.code_lines` records a line's state at its first character;
+  inside a string its escape branch stepped TWO characters at a backslash, and Lean continues a string with `\` + newline.
+  The skipped newline lost one line start, so every later line's flag was the NEXT line's. D432's ldmxcsr message
+  (`X86/Semantics.lean:1515`, `4713fd5`, 2026-12-01, on this stack only) is the first such string in a ku-gated module,
+  so ku-delta has been red on every stack run since and green on master.
+- **Repaired red first:** a `--selftest` arm (a continued string, then a doc comment whose prose line starts `theorem
+  about`) read `['msg', 'about', 'after']` against the old scanner, 39 of 40 arms; the escape branch now steps one
+  character when the next is a newline, 40 of 40. `X86/Semantics.lean` wraps 147, its `about` line excluded and printed.
+- **The population the fix moves** (old scanner against new, all 94 tracked `.lean` files): two. `X86/Semantics.lean`
+  148 → 147, and **`Main.lean` 257 → 339: the old scanner silently skipped 82 of its declarations**, behind its many
+  continued narrative strings. Main is an executable root, never ku-gated (`ku_modules`), so no verdict carried it.
+  `ku_delta.py --selftest` 49 of 49.
+
+## D438 — STATUS-paris row 133: THE AVX2 GATHERS (278) AND THE SSE4.2 STRING COMPARES (212), refereed by SILICON alone; each is new semantics, so a kill-check on a drafted rule comes BEFORE any form: predictions and price BEFORE any model work
+
+### 0. THE DEMAND (record 55's census `529a292`, userland columns, the representable buckets only)
+Read from the corpus's own disassembly (seat shelf `paris-d438-forms.txt`, 620 lines; per column and mnemonic it equals
+the census's `miss_all` exactly, the extraction's control). AVX-512 instances (`%zmm`, `{%k}`) are in the 63,092 and are
+not priced here.
+- **The gathers, 278**, every one a VSIB memory form: `vpgatherdd` 228 (dav1d; `%ymm` mask and destination, index `%ymm`,
+  scale 1, 116 without a displacement and 112 with one) · `vgatherdpd` 30 (ffmpeg 24 at scale 8 and 2 VEX.128; glibc 4) ·
+  `vpgatherdq` 12 (dav1d; index `%xmm`, scales 1 and 2) · `vgatherqpd` 6 (glibc; index `%ymm`, scales 1 and 8, mostly
+  with a displacement) · `vgatherdps` 2 (ffmpeg).
+- **The string compares, 212**: `pcmpistri` 204 (glibc) · `pcmpestri` 6 (cc1) · `pcmpistrm` 2 (glibc). **Five imm8
+  values, all byte formats, two aggregations:** `0x1a` 132 (equal each, negative polarity: strcmp's) · `0x3a` 63 (equal
+  each, masked negative) · `0x02` 6 + `pcmpistrm 0x02` 2 (equal any) · `0x12` 3 (equal any, negative) · `pcmpestri 0x00`
+  6 (equal any, unsigned bytes). No instance reads `ranges` or `equal ordered`, a word format, the most-significant index
+  or the byte-mask output. **75 are memory forms** (66 at `0x1a`, cc1's 6, 2 at `0x12`, 1 at `0x02`) and 137 register.
+  ⚠️ My first tally read "all register forms": it judged a memory operand from ONE whitespace-split field, which holds
+  only `$0x1a,` in this objdump's spacing. cc1's raw bytes (`66 0f 3a 61 07 00`, `(%rdi)`) refuted it; the count above is
+  read from the whole operand.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin `c8897a34`, yukon, 2026-12-02 17:49Z; the reading file is stamped 09:49 PST)
+D437 §1's probe (seat shelf `paris-d438-exec-probe.py.txt`, reading `paris-d438-step-i-reading.txt`, 20 of 20 read):
+**every gather (`vpgatherdd` x and y, `vpgatherdq` y, `vgatherdpd` x and y, `vgatherqpd` y, `vgatherdps` y) and every
+string compare (`pcmpistri` reg and mem, `pcmpestri`, `pcmpistrm`, VEX `vpcmpistri`) REFUSES under both CR4 arms.**
+Controls as designed: `movl %ecx, (%rbx)` executes under both, `movnti` refuses under both, `addpd`, C5 `vpaddd` and C4
+`{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON; the landed `pcmpeqb` executes under CR4_ON; `pcmpgtq` and
+`vpermq` refuse under both (each already silicon-refereed). *⛔ False for `pcmpgtq`, found 12-02 at D441 §9: no kind,
+row or vector for it exists anywhere in the model; `vpermq` is modelled (D424).* ⇒ **Both families are SILICON-refereed alone.**
+
+### 2. THE RULES (SDM Vol. 2: VPGATHERDD/VPGATHERQD, VPGATHERDQ/VPGATHERQQ, VGATHERDPD/VGATHERQPD, VGATHERDPS/VGATHERQPS; PCMPESTRI, PCMPISTRI, PCMPISTRM and Vol. 2 §4.1's imm8 control)
+- **A gather** reads, for each element j from the lowest, when bit (w·j + w − 1) of the MASK register is set (the element's
+  sign bit only), the element at `base + sign_extend(index_j) × scale + disp` into destination element j, and leaves
+  element j of the destination unchanged when that bit is clear; at completion the whole MASK register is zero. VEX.128
+  zeroes bits 255:128 of the destination and the mask. Index and data widths come from the mnemonic (`dd`: 32/32, `dq`:
+  32-bit index, 64-bit data, `qpd`: 64/64, `dps`: 32/32); at VEX.256 a `dq`/`dpd` index is an `%xmm`. #UD when the
+  destination, index and mask are not three distinct registers. A fault mid-gather leaves the completed elements written
+  and their mask bits cleared; this model has no page fault, so that rule is OUT OF SCOPE here, declared, not modelled.
+- **A string compare** (imm8 bits 1:0 the format, 3:2 the aggregation, 5:4 the polarity, 6 the output): each operand's
+  valid length is the index of its first zero element (`istr`) or |EAX| / |EDX| saturated at 16 bytes (`estr`); IntRes1
+  by the aggregation over valid elements (`equal any`: element i of the second operand equals ANY valid element of the
+  first; `equal each`: element i equals element i, both-invalid true, one-invalid false); IntRes2 by the polarity
+  (`negative` inverts all 16 bits, `masked negative` only the second operand's valid ones); output: ECX = the least
+  significant set bit of IntRes2, or 16 when none (bit 6 = 0), XMM0 = IntRes2 zero-extended (`pcmpistrm`, bit 6 = 0);
+  CF = IntRes2 ≠ 0, ZF = the second operand's length < 16, SF = the first's < 16, OF = IntRes2 bit 0, AF = PF = 0. The m128
+  operand carries NO 16-byte alignment rule, unlike every other legacy SSE m128 here: the silicon set tests it.
+
+### 3. THE FORKS
+- **F1, VSIB addressing:** (A) a `VEa` structure (base, vector index register, scale, displacement) carried ONLY by the
+  gather constructors; (B) a vector index inside `Ea`. **REC (A):** every match on `Ea` would move under (B), for 278
+  instructions that use it nowhere else.
+- **F2, the gathers:** `VexOp.vgather (idxQ dataQ : Bool) (dst mask : XmmReg) (a : VEa)` and its 256 twin. **VexOp +2.**
+- **F3, the string compares:** (A) the DEMANDED rule: byte formats, `equal any` and `equal each`, all four polarities,
+  the least-significant index and the bit-mask output, register and m128; any other imm8 halts `.unimplemented`, naming
+  it. (B) the whole imm8 space (words, `ranges`, `equal ordered`, the most-significant index, the byte mask). **REC (A):**
+  212 of 212 instances read (A)'s subset; (B) adds four rules no instance reads and a silicon set about four times larger.
+  The refusal keeps the claim honest: the coverage row names the subset.
+- **F4:** `Op.pcmpstr (expl idx : Bool) (imm : BitVec 8) (dst : XmmReg) (src : XmmOrMem)`, one constructor for the three
+  mnemonics. **Op +1.**
+
+### 4. THE SETS (step (c), silicon, both vendors)
+- **Set AL, the gathers:** one function per demanded (mnemonic, width, index width, scale, displacement) shape, over a
+  buffer the indices address from its middle; designed masks (all set, none set, alternating, sign bits only against
+  low bits only), negative and repeated indices, every element's value distinct. Arms: the mask's LOW bit read; the mask
+  not cleared; unmasked elements zeroed instead of kept; the index zero-extended; VEX.128 keeping 255:128.
+- **Set AM, the string compares:** the five demanded imm8 values at register and memory, the memory form at an address
+  that is NOT 16-byte aligned; designed operands: a zero at every byte position of each operand (and none), equal and
+  unequal prefixes, bytes ≥ 0x80; `pcmpestri` at lengths 0, 15, 16, 17, negative and `INT_MIN`. Arms: equal each without
+  the both-invalid rule; `masked negative` read as `negative`; ZF and SF exchanged; ECX = 0 when nothing matches; the
+  explicit length unsaturated.
+
+### 5. PREDICTIONS
+1. **Execution:** HELD at §1.
+2. **The kill-checks:** each drafted rule and a textbook written from §2 (Python, not from the draft) agree on every row,
+   a planted row the only one reported.
+3. **Silicon:** sets AL and AM agree on both vendors under F1-F4 (A); the m128 string compare at an unaligned address
+   EXECUTES on both.
+4. **Census:** silicon **+490** (gathers 278: dav1d 240 · ffmpeg 28 · glibc 10; string compares 212: glibc 206 · cc1 6);
+   covered +0, total +0. The gathers' 278 sit in the out-of-scope `AVX2/AVX (ymm)` and `VEX-128` buckets, credited in the
+   `silicon-vex` class (D345, D437 §13's rule) once their rows exist; `silicon_mem` +353 if `_decide` and the memory
+   classifier read a VSIB operand as memory (278 + 75), to be READ in the census code before step (c) and re-stated here
+   if not. The re-rank falls to **65,054 = 1,962 + 63,092**.
+5. **Kernel cost:** VexOp +2, Op +1, one new structure (`VEa`); K1 reads it.
+
+### 6. PRICE
+- **The string compares first** (no new addressing): (a) the kill-check on a drafted `pcmpstrRule` (about 10,000 rows
+  over the five imm8 values), half a day; (c) set AM, a day; (b) the model, the anchor unit, the census, a day.
+- **Then the gathers:** (a) `VEa` and the drafted rule with its kill-check, half a day; (c) set AL (the probe must own a
+  buffer the indices reach), a day and a half; (b) the model, the anchors, the census, a day.
+- About five days for 490 instructions, the two largest representable families left after D437 (syscall 544 is system
+  state; vfmaddsd 405 is FMA4, which no referee here runs, D435 §7).
+
+### 7. THE CENSUS CODE, READ BEFORE STEP (c) (prediction 4's memory column, as §5 owed)
+- `report`'s `silicon` sums `mapped` over the silicon set, and `_decide` puts a `silicon-vex` instance in `mapped` (D345
+  for `AVX2/AVX (ymm)` when the row is in `silicon256_of`, D437 §13's line for `VEX-128` when it is in `silicon_of`), so
+  the gathers count in `silicon` once their rows declare a 256-bit shape.
+- `shape_split` files a credited instance as memory by `is_mem_form`, which is `"(" in ops` (or a segment prefix): every
+  VSIB operand carries `(`. ⇒ **`silicon_mem` +353 stands** (278 + 75); `silicon_mem_modelled` depends on the model's form
+  probes reaching a VSIB shape, read at the census step.
+
+### 8. RESULT, STEP (a): THE KILL-CHECK ON THE STRING-COMPARE RULE, BEFORE ANY FORM (yukon, 2026-12-02 ~18:1xZ)
+- **The draft:** `pcmpImplicitLen`, `pcmpExplicitLen` and `pcmpstrRule` (F3 (A)), core Lean only, written once outside the
+  tree; nothing in the tree calls it, and step (b) moves it into `X86` verbatim (seat shelf `paris-d438-PcmpDraft.lean.txt`,
+  run by `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors).
+- **The textbook:** Python written from §2's prose, not from the draft (shelf `paris-d438-pcmp-ref.py.txt`), and the row
+  generator: 2,000 rows at each demanded `istr` imm8 (`0x1a`, `0x3a`, `0x02`, `0x12`; a small alphabet with bytes ≥ 0x80,
+  a zero at every position or none, equal strings), 2,000 `pcmpestri 0x00` rows (lengths 0, 1, 5, 15, 16, 17, 100, −1,
+  −15, −16, −17, INT_MIN, INT_MAX, with and without REX.W), and 45 rows at nine imm8 values outside the subset.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 10,045 | **0** |
+  | the same, with one wrong row planted last | 10,045 | **1: the plant** |
+
+- **Reach:** every ECX value 0-16 occurs (16 at 994 rows); 12 of the 16 CF ZF SF OF patterns occur (110 to 3,488 rows
+  each), and the four absent ones are the four with CF = 0 and OF = 1, which the rule cannot produce (OF is IntRes2
+  bit 0, and any set bit makes CF 1). **The refusal agrees:** 40 rows read `none` on both sides, exactly the eight out-of-subset values × 5;
+  the ninth, `0x08` (unsigned bytes, equal each), is INSIDE F3 (A)'s subset and was computed, and agrees.
+- ⇒ Prediction 2 HELD for the string compares. Step (c), set AM on silicon, is next (STATUS-paris row 135).
+
+### 9. STEP (c), SET AM (before the run)
+- **Ten functions** (`hwprobe/pcmp_ops.S`, generated by `mk_pcmp_rows.py --asm`; bytes from clang through
+  `oracle_availability.encode_forms`, re-checked by the selftest): `pcmpistri` at `0x1a` (register, memory), `0x3a`
+  (register), `0x02` and `0x12` (register, memory); `pcmpistrm 0x02` (register); `pcmpestri 0x00` (register, memory).
+- **Set AF's probe, unchanged** (`vexfp_probe.c`, its rows header renamed), in set AM's own frame: XMM1 the first
+  operand, XMM2 or `RBX = &mem[off]` the second, XMM0 the third slot (PCMPISTRM's output, all 256 bits compared: legacy
+  SSE keeps 255:128), RAX and RDX (YMM2 bits 191:128) the explicit lengths, RCX preset to −1 and stored to the RAX-out
+  slot (the index, and the zero-extension of the ECX write; PCMPISTRM leaves it −1), the six flags in and out (half the
+  rows load all six set, so AF = PF = 0 is read).
+- **260 rows:** at each implicit-length function, a zero at positions none, 0, 1, 7 and 15 in each operand (25 pairs; for
+  `equal each` the second is the first with one byte changed, or none) and one all-≥0x80 pair; at each `pcmpestri`, 26
+  pairs with zeros as data and EAX/EDX among 0, 1, 5, 15, 16, 17, 100, −1, −15, −16, −17, INT_MIN, INT_MAX. **88 memory
+  rows address an m128 that is NOT 16-byte aligned** (offsets 1, 7, 33, 47, 3; one in six at 16).
+- **Two derivations per row:** D438 §2's rule (step (a)'s textbook), and the index read by string-function semantics
+  (strcmp's first difference for `0x1a`/`0x3a`, strpbrk's first member for `0x02`/`0x00`, strspn's first non-member for
+  `0x12`): equal on every index row. Driven red backwards: that second reading disagrees with each of the five
+  index-affecting wrong rules (10 to 47 rows) and, as it must, with neither flags-only one.
+- **Arms** (`--reach`; each must disagree with the right rule): equal each without the both-invalid rule 13 · masked
+  negative read as negative 10 · ZF and SF exchanged 88 · ECX 0 when nothing matches 47 · equal any reading the first
+  operand past its length 55 · the explicit length without its absolute value 36 · AF and PF kept 130.
+- **Controls in the job:** `--plant` reds exactly `x_istri1a_r_s3`; `--plant-op` refuses the run (exit 2). A local
+  x86_64 build of all three is clean; Rosetta on this box exposes no AVX, so the probe refused there (exit 3), as designed.
+- Registered in `primitive_census.py` WITH the census's regeneration (D433 §10), which moved only its forms stamp.
+
+### 10. RESULT, STEP (c): SET AM ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46939330195 at `e002cd7`)
+- **AMD EPYC 9V45** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 260 disagreements 0`, probe rc 0, on
+  each. `--plant` red exactly `x_istri1a_r_s3` (rc 1, one DIFF) and `--plant-op` refused the run (rc 2), on each.
+- ⇒ **Prediction 3 HELD:** every row agrees under F3 (A) on both vendors, and **the 88 memory rows at an UNALIGNED m128
+  executed on both** (a #GP would have ended the probe): the string compares carry no alignment rule, as §2 says, and the
+  model must not give them the legacy m128's.
+- Step (b), the model, is next: `Op.pcmpstr` (F4), `pcmpstrRule` moved from the step-(a) draft verbatim, the anchor unit
+  pinning set AM's 260 rows, `siliconTable` +3, the census (prediction 4's string-compare half: silicon +212, glibc 206 ·
+  cc1 6; `silicon_mem` +75).
+
+### 11. STEP (b), THE STRING-COMPARE MODEL: GREEN AT THE FIRST BUILD; the census half HELD EXACTLY
+- **As built:** `PcmpKind` {istri, estri, istrm} and **two** constructors, `Op.pcmpstr` (register) and `Op.pcmpstrm`
+  (m128), where F4 said one: the model has no register-or-memory XMM operand, and every legacy SSE form here pairs a
+  register constructor with a memory one (`vbin`/`vbinm`). **Op +2, where prediction 5 said +1.** `pcmpImplicitLen`,
+  `pcmpExplicitLen`, `PcmpRes` and `pcmpstrRule` moved from step (a)'s draft VERBATIM; `pcmpstrStep` applies it (CF ZF SF OF
+  written, AF PF cleared, DF kept; ECX by a 32-bit write, or XMM0 with YMM 255:128 kept; no MXCSR effect); the m128 is read
+  with NO alignment test (§10). The constructors' sites: `Syntax` (memory operands, `lock`, the mnemonic) and
+  `Tests/Coverage.lean`'s memory-destination match, in the same commit.
+- **The pins:** `hwprobe/mk_pcmp_anchors.py` → `Tests/AnchorsPcmp.lean`, 10 theorems over all 260 set-AM rows (every output
+  the probe reads: YMM0-2 in all 256 bits, RCX, RAX, RDX, MXCSR, the flags, RIP); `--check` byte for byte and `--selftest`
+  (a planted RCX, a dropped row, a lost marker) wired into `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone, `saltbuild EXIT=0`, 0 tagged errors; then the full build with
+  `siliconTable` +3 and `silicon_rows_name_ast_mnemonics` +3, **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`,
+  122 jobs**, `Tests.AnchorsPcmp` in 5.8 s: **all 260 pins hold at the first build.** The census selftest names none of the
+  three mnemonics (checked before the rows, the control `vrcpps` found twice).
+- COVERAGE.md regenerated (+3 rows); README's processor-refereed count 473 → **476** (none `v`-spelled, so 375 stands);
+  `check_readme_snapshot` CLEAN (14 of 14).
+- **Prediction 4, the string-compare half: HELD EXACTLY.** silicon **+212** (glibc 206 · cc1 6), `silicon_mem` and
+  `silicon_mem_modelled` **+75** (glibc 69 · cc1 6), covered +0, total +0; the other moved fields are `silicon_all` and
+  `silicon_pct`. `--check` CLEAN, `--selftest` PASS (281), `p2_roster --check` CLEAN. **The re-rank: 65,544 → 65,332 =
+  2,240 + 63,092.**
+- `Tests.AnchorsPcmp` is a new metered unit, unregistered in `scripts/kernel_ceilings.txt` beside the 31 the stack already
+  carries; its registration rides K1 (desk AJX), as theirs does.
+- The string compares are COMPLETE on their referee (set AM). The gathers (STATUS-paris row 136) are next.
+
+### 12. RESULT, STEP (a) FOR THE GATHERS: THE KILL-CHECK, BEFORE ANY FORM (yukon, 2026-12-02 ~19:3xZ)
+- **The draft:** `gatherRule` (core Lean, memory as a parameter `rd`, so it moves into `X86` with the model's `readMem`;
+  seat shelf `paris-d438-GatherDraft.lean.txt`, `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors).
+- **The textbook:** Python from §2 (shelf `paris-d438-gather-ref.py.txt`), the memory a deterministic byte function of the
+  address on both sides. 2,200 rows: the five demanded kinds (`dd`, `dq`, `dpd`, `qpd`, `dps`) at VEX.128 and VEX.256,
+  masks all set, none set, alternate elements, LOW bits only (no element taken) and random; indices random and small
+  negatives; scales 1, 2, 4, 8; displacements 0, 8, 0x40, −16, INT32_MAX.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 2,200 | **0** |
+  | the same, with one wrong row planted last | 2,200 | **1: the plant** |
+
+- **Reach, by four wrong rules through the same rows:** the mask's LOW bit read 1,271 · the index zero-extended 795 · the
+  bits above `n × width` kept 1,100 · unmasked elements zeroed 1,712. Each is caught on hundreds of rows.
+- ⇒ Prediction 2 HELD for the gathers. Next: `VEa` (F1 (A)) and set AL, whose probe needs a buffer the indices reach
+  (set AF's frame holds 64 bytes): a new probe, not a renamed header.
+
+### 13. STEP (c), SET AL (before the run)
+- **Ten functions** (`hwprobe/gather_ops.S`, generated by `mk_gather_rows.py --asm`; bytes from clang, re-checked by the
+  selftest), one per demanded shape (§0): `vpgatherdd` VEX.256 at scale 1 with and without a displacement; `vpgatherdq`
+  VEX.256 (index `%xmm`) at scales 1 and 2; `vgatherdpd` VEX.256 at scale 8, VEX.128 at scale 8, and VEX.256 at scale 1
+  with −0x10; `vgatherqpd` VEX.256 at scale 8 and at scale 1 with 0x40; `vgatherdps` VEX.256 at scale 1.
+- **A NEW probe, `gather_probe.c`:** set AF's frame holds 64 bytes, and a gather's indices must reach memory. It owns a
+  4096-byte buffer whose byte k is `((k × 0x9E3779B97F4A7C15) mod 2^64) >> 56` (step (a)'s function, of the OFFSET), sets
+  RBX to its middle, and compares YMM0 in all 256 bits, YMM1 (the index) unchanged, YMM2 (the mask) ZERO, the six flags
+  unchanged, and the buffer unchanged. Feature and byte checks are set AF's (exit 3, exit 2).
+- **180 rows** (18 per function): masks all set, none set, alternate elements, LOW bits only (nothing taken), random, and
+  alternate elements whose masked-OFF indices are **WILD** (±0x7FFFFFF0, 0x40000000 × the scale: far outside the buffer):
+  30 rows that read §2's claim that a masked-off element is not read, so cannot fault. Indices otherwise within ±120, with
+  repeats; half the rows load all six flags set.
+- **Arms** (`--reach`): the mask's low bit read 117 · the index zero-extended 96 · the bits above n × width kept 18 (the
+  VEX.128 function) · unmasked elements zeroed 145. `--plant` reds `x_vpgatherdd256_s1_s2`; `--plant-op` refuses (exit 2).
+  A local x86_64 build of all three is clean.
+- Registered in `primitive_census.py` WITH the census's regeneration (D433 §10): only its forms stamp moved (probes 2061 →
+  2071), the JSON byte-identical, `--check` CLEAN.
+
+### 14. RESULT, STEP (c): SET AL ON SILICON, GREEN ON BOTH VENDORS (hwprobe 46944236268 at `fa48e69`)
+- **The first run** (46943641901 at `fb4d1c7`) never reached a processor: the workflow's `sed … gather_probe.c >
+  gather_probe.c` truncated the template before reading it (the pcmp block's template has another name), and both legs
+  linked an empty file ("undefined reference to `main'"). Fixed at `fa48e69` (the copy is `gather_build*.c`), the job's exact
+  command sequence replayed in a copy of `hwprobe/` first. My first local check had compiled a renamed copy, so it never ran
+  that command.
+- **AMD EPYC 9V45** (ubuntu-latest) and **Intel i7-8700B** (macos-15-intel): `rows 180 disagreements 0`, probe rc 0, on
+  each; `--plant` red its one row (rc 1, one DIFF), `--plant-op` refused (rc 2), on each.
+- ⇒ **Prediction 3 HELD for the gathers**, and **the 30 rows with WILD indices on masked-off elements ran on both without a
+  fault**: a masked-off element is not read, as §2 says, and the model must not read it either.
+- Step (b), the gathers' model, is next (STATUS-paris row 136): `VEa` (F1 (A)), `VexOp.vgather` and its 256 twin, `gatherRule`
+  moved from step (a)'s draft with `readMem` for `rd`, the anchor unit (pinning set AL's 180 rows: only the bytes a taken
+  element reads need writing into the pre-state), `siliconTable` +5 with 256-bit shapes (the census's `silicon-vex` class
+  reads `silicon256_of`), the census (silicon +278, `silicon_mem` +278).
+
+### 15. STEP (b), THE GATHERS' MODEL: GREEN AT THE FIRST BUILD, ALL 180 SET-AL PINS HOLD; the census half HELD EXACTLY
+- **As built:** `VEa` (F1 (A)): a GPR base, a vector index register, the scale and a 64-bit displacement already
+  sign-extended (`Ea.disp`'s convention); no segment, no lock, no base-less form, because all 278 instances name a GPR base
+  (`%r9` 240, `%rdx` 32, `%rax` 6) and no override. `VexOp.vgather` and `vgather256 (fp idxQ dataQ) (dst mask) (a : VEa)`:
+  **VexOp +2, Op +0, one structure, as prediction 5 said.** `fp` is a third Bool F2 did not name: the integer and FP
+  spellings share a rule (`vpgatherdd`/`vgatherdps` are 32/32, `vpgatherdq`/`vgatherdpd` 32/64), so it chooses only the
+  mnemonic, and one formula spells all eight AVX2 gathers. A VSIB address is not an `Ea`, so `operands` names none and
+  `anyLocked` is false (`Op.anyLocked_eq` holds by its existing proof).
+- **`gatherRule` moved from step (a)'s draft with ONE change:** `disp : BitVec 32` became `BitVec 64` and the draft's
+  `disp.signExtend 64` became `disp`, because `VEa.disp` arrives sign-extended. Re-checked on the MOVED copy: step (a)'s
+  2,200 textbook rows through `X86.gatherRule` (the driver sign-extends each 32-bit displacement, as the decoder does;
+  `saltbuild EXIT=0`): **0 disagreements; with the planted row, 1, the plant.** `gatherStep`: #UD (`illegalOperands`)
+  unless the destination, mask and index are three distinct registers; else the rule over the three whole YMM registers,
+  `readMem` (4 or 8 bytes) for `rd`, and the destination and mask written whole through `setYmm` (VEX.128's zeroing of
+  255:128 is the rule's own). No flag, no MXCSR effect, no memory written.
+- **The pins:** `hwprobe/mk_gather_anchors.py` → `Tests/AnchorsGather.lean`, 10 theorems over all 180 set-AL rows (YMM0 in
+  256 bits, YMM1 unchanged, YMM2 zero, RBX, MXCSR, the six flags, RIP). The pre-state holds ONLY the bytes each taken
+  element reads (118 rows carry at least one), so a model that read a masked-off element would read zero there and
+  disagree; the 30 WILD rows are pinned with the rest. `--check` byte for byte and `--selftest` (a planted YMM0, a dropped
+  row, a lost marker, rows carrying memory, the WILD rows present) wired into `Tests.lean`, `ci.yml` and `preflight.sh`.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone, `saltbuild EXIT=0`, no warning on a new line; then the full build,
+  **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 123 jobs**, `Tests.AnchorsGather` in 4.5 s: **all 180 pins
+  hold at the first build.** `Tests.AnchorsGather` is a new metered unit, unregistered in `scripts/kernel_ceilings.txt`
+  beside the stack's 32; its registration rides K1 (desk AJX).
+- **The census fixture a batch falsified, the fourth time:** `demand_census.py --selftest` named `vpgatherdd` as the ymm
+  spelling no table names (twice). It is now `vpgatherqd`, a gather the corpus does not read, and a new class arm reads
+  `vpgatherdd` at ymm as `silicon-vex` (281 → **282 arms, PASS**). Found by the grep before the rows, as D437 §13 asks.
+- `siliconTable` +5 (each note names VEX.256, so `silicon256_of` reads them; `vgatherdpd` also VEX.128) and
+  `silicon_rows_name_ast_mnemonics` +5. COVERAGE.md regenerated (+5 rows); README's processor-refereed count 476 → **481**,
+  `v`-spelled 375 → **380**; `check_readme_snapshot` CLEAN (14 of 14). `docs/P2-ROSTER.md` regenerated: its rank-13 row
+  `vpgatherdd` now reads "implemented, silicon-refereed"; `--check` CLEAN, `--selftest` PASS (81).
+- **Prediction 4, the gathers' half: HELD EXACTLY.** silicon **+278** (dav1d 240 · ffmpeg 28 · glibc 10), `silicon_mem`
+  **+278**, and `silicon_mem_modelled` **+278** (set AL's ten probe lines reach every VSIB shape the corpus reads); covered
+  +0, total +0. The AVX-512 gathers (`{%k}`, `%zmm`) re-key from the bare mnemonic to `(vector operand)` in `miss_all`
+  (dav1d 42 + 54, glibc 23 + 5 + 6, x264 4), count unchanged. `--check` CLEAN. **The re-rank: 65,332 → 65,054 = 1,962 +
+  63,092.**
+- ⇒ **D438 is COMPLETE: the string compares (212) and the gathers (278), 490 instructions, each refereed by silicon on both
+  vendors and pinned in the kernel.**
+
+## D439 — STATUS-paris row 134: kernel_drift's PARTITION arm PARTITIONS THE LEDGER'S ROWS instead of counting them; a row merged in from another line of history is NAMED, every row of the walk is still used exactly once, and an unexplained row is still red
+
+### 1. THE DEFECT, MEASURED (12-02, CI kernel-delta step "Drift-gate arithmetic and ledger, driven red")
+- The arm read `n_recorded == len(ledger)`: every ledger row prices exactly one recorded step of HEAD's first-parent walk.
+  That holds on master and on a PR-shaped merge, and is **RED BY CONSTRUCTION** on a branch that merged master after a
+  landing: master's `source=gate` rows price MASTER's first-parent steps, which the branch reaches only through the merge's
+  second parent. Readings: 94 vs 96 at `98a37dc` and at the merge-base `d8b55ed`; 97 = 97 at master `daaaaa1` and at a
+  scratch merge with master first; **94 recorded vs 96 rows at the stack tip `e90c3b8`, the one failing arm of 119.**
+- Cost: the kernel-delta job's later steps (the delta among them) SKIP on every dispatch of the stack, so the stack's
+  delta was read only by a PR.
+
+### 2. THE RULE
+- `ledger_partition(ledger, steps, buckets, slid)` puts every row in exactly one class: **USED** (it records a step of
+  this walk: its own base's, or the one it slid onto, D372/D390), **MERGED-IN** (its base is an ancestor of HEAD that is
+  NOT on HEAD's first-parent chain), **UNEXPLAINED** (anything else). The arm requires `n_recorded == |used|`,
+  `|used| + |merged-in| == len(ledger)` and no unexplained row, and PRINTS the merged-in rows. A callable surface, so the
+  selftest drives it.
+- **At the stack tip: 94 used exactly once + 2 merged in (`9ef34fd4e`, `390b466ed`) + 0 unexplained.** The two are
+  master's landing rows that came in through merge `077a926`'s second parent, `d8b55ed`. *(⛔ Until D442 this read "through `d8b55ed`'s second parent": `d8b55ed` has ONE parent (evidence's read, LOW 2).*
+
+### 3. BOTH WAYS, ON THE REAL HISTORY (`kernel_drift.py --selftest`, 124 arms, CLEAN)
+- **Control:** HEAD's first-parent chain has a merge whose second parent is off the chain (here `d8b55ed`), so the
+  merged-in plant exists. A planted row carries no reading digests, so it slides nowhere and `gap()`'s answer stands.
+- **Merged in:** a row at that second parent is MERGED-IN, named, and moves no used row. **Backwards:** the same ledger
+  reddens the pre-D439 rule, so the plant creates the condition the old arm failed on.
+- **Unexplained:** a row at HEAD itself (on the chain, starting no step) and a row at a sha no clone holds are each
+  UNEXPLAINED, and the partition reddens.
+- **A mutant without the off-chain clause** (`merged` if HEAD reaches the base at all): `--selftest` rc 1, exactly one
+  arm red, the HEAD-row plant. **The pre-D439 arm at this tip:** rc 1, exactly one arm red, the PARTITION arm (94 vs 96).
+
+### 4. WHAT IT DOES NOT SEE
+- A merged-in row is NAMED, never checked: the arm does not ask whether it prices its own line correctly (master's
+  selftest, where it is a USED row, does).
+- A row whose base is an ancestor through a second parent but was written for THIS walk by mistake would read as merged in.
+  No writer here produces one: `--record` keys a row on a first-parent base of the branch it runs on.
+- The rule is shared by every branch that runs this selftest, so it waits on a read by a seat that did not write it
+  (posted with this record).
+
+### 5. RESULT AT THE FIRST STACK DISPATCH (CI 46951717787 at `fbd0df6`): STEP 8 GREEN, AND THE STEP IT UNCOVERED IS RED BY CONSTRUCTION TOO
+- Step 8 ("Drift-gate arithmetic and ledger, driven red") passed, and kernel-delta reached step 10 ("The drift ledger is
+  still being kept", `kernel_drift.py --gap`) on a stack dispatch for the first time. **It reds: "46 unrecorded `.lean`
+  step(s) against a ceiling of 0"** (705 first-parent steps from the anchor `144e9a3cf`, 94 recorded).
+- The 46 are the stack's own commits. A branch's first-parent steps past its fork are not landings and can carry no
+  landing row until the branch lands, which here is one PR (STATUS row 127). On that PR's merge ref the stack is ONE step
+  whose row rides in the PR (D251), so the gate is right there and wrong on a branch tip. Step 8 had hidden this red.
+- **Two arms, not taken here** (the gate is shared, and the read of §2-§4 is routed): (A) `ci.yml` runs `--gap` only on
+  master and on `pull_request`, and prints SKIPPED with this reason on a branch dispatch; (B) `--gap` ends its window at
+  `merge-base(HEAD, origin/master)` when HEAD is not on master's chain, and NAMES the branch's own steps beyond it as
+  unlanded. **REC (B)**: it keeps the gate's answer on every ref and states what it leaves out, where (A) only silences it.
+  Filed as STATUS-paris row 139, behind the read.
+
+## D440 — STATUS-paris row 137: THE RESIDUE AFTER D438 (1,962), PRICED BY REFEREE; no model work. 961 are system or environment state, 742 have no processor either runner is, 151 are vendor-approximate, 10 have one vendor; 98 over 21 mnemonics have a referee on both, and they are the next batch, the next decision's
+
+### 0. THE RE-RANK AND ITS CLASSES (census at `e90c3b8`, userland columns; D434 §0's rule, seat shelf `paris-rank.py.txt`)
+**65,054 = representable 1,962 + AVX-512/x87 63,092**, over 61 representable mnemonics. Each class's members, with the
+instruction counts the rule reads (they sum to 1,962):
+
+| class | instructions | members |
+|---|---:|---|
+| (1) system or environment state, or non-deterministic | **961** | syscall 544 · cpuid 146 · hlt 113 · xtest 46 · rdtsc 31 · incsspq 28 · xgetbv 16 · rdsspq 12 · rdseedl 8 · xrstor 4 · rdrandl 2 · fxsave 2 · fxrstor 2 · xsave 2 · xsavec 2 · rdpkru 2 · wrpkru 1 |
+| (2) no processor either runner is: FMA4, XOP, 3DNow! | **742** | FMA4 509 (vfmaddsd 405 · vfnmaddsd 80 · vfmsubsd 15 · vfnmaddps 4 · vfmaddps 4 · vfmaddss 1) · XOP 229 (vpperm 100 · vphaddwq 55 · vpmadcswd 24 · vphadduwq 18 · vphadddq 12 · vpmacsww 8 · vpmacsdql 4 · vphaddubq 4 · vphadduwd 4) · 3DNow! 4 (pmulhrw 4) |
+| (3) vendor-approximate | **151** | rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2 |
+| (4) one vendor | **10** | vpclmulqdq at ymm 10 (VPCLMULQDQ) |
+| (5) a referee on BOTH runners | **98** | the rounding forms 37 (vroundpd 10 · roundsd 8 · roundss 8 · roundpd 4 · vroundsd 4 · vroundss 2 · vroundps 1) · vmpsadbw 10 · mpsadbw 6 · vphminposuw 7 · phminposuw 4 · vphaddsw 6 · phaddsw 4 · vpcmpgtq 8 · pblendvb 4 · vpmaxsb 3 · blendvps 2 · vpermilpd 2 · sqrtps 2 · sqrtpd 1 · vpcmpeqq 1 · xlatb 1 |
+
+### 1. WHAT EACH CLASS RESTS ON
+- **(1)** D437 §0's reason, unchanged: not user-level state this model defines (a kernel's answer, a time, an entropy
+  source, the shadow stack, XCR0 or PKRU, a whole saved-state image). `hlt` (113, coreutils 105) is #GP(0) at CPL 3 and
+  could be modelled as that fault; it stays here until a decision says the model refuses with the processor's exception.
+- **(2) FMA4 and XOP: MEASURED ABSENT.** hwprobe 46944236268 prints `cpuid.80000001.ecx` on both legs: AMD EPYC 9V45
+  `004003f7`, Intel i7-8700B `00000121`; FMA4 (bit 16) = 0 and XOP (bit 11) = 0 on each. **3DNow! is NOT READ** (bit 31 of
+  `80000001h.EDX`, D404's row says the same): AMD removed it after family 10h, so I expect 0. The read is owed before
+  pmulhrw's 4 are filed for good.
+- **(3)** The SDM bounds these results (relative error ≤ 1.5 × 2^-12) and does not define them. Two vendors give two
+  tables, so an exact model of either is a model of a part, not of the ISA. A bound tier, priced apart.
+- **(4)** `vpclmulqdq` at VEX.256 needs CPUID.(EAX=07H,ECX=0):ECX bit 10. **NOT READ on either runner.** Coffee Lake (the
+  i7-8700B) predates it, so I expect one vendor. Its VEX.128 form (26) is already modelled; these 10 wait for a second
+  processor, or for a ruling that one vendor referees.
+- **(5)** Every member is SSE4.1/SSSE3/SSE2/AVX/AVX2, and both runners report all of those features (the probes refuse
+  without them). x86isa may execute some (the legacy SSE4.1 rounding, `sqrtps`/`sqrtpd`, `xlatb`); the next decision's step (i) reads it
+  BY EXECUTION, as D437 §1 and D438 §1 did, and splits the class into differential and silicon.
+
+### 2. THE NEXT BATCH, PRICED: CLASS (5), 98 instructions over 21 mnemonics
+- **New arithmetic, each with a kill-check before any form:** ROUND* (imm8 bits 1:0 the mode, bit 2 MXCSR.RC instead, bit 3
+  suppresses the precision exception; scalar and packed, single and double, legacy and VEX) · MPSADBW (eight 4-byte sums of
+  absolute differences, imm8 selecting the blocks) · PHMINPOSUW (the minimum unsigned word and its index). PHADDSW is
+  PHADDW with signed saturation, beside the landed `phaddw`.
+- **Twins of landed rules** *(⛔ not `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb`: no 128-bit rule for them exists, D441 §9)*:
+  `pblendvb`/`blendvps` (the legacy forms of the landed VEX `vblendv*`, XMM0 the implicit
+  mask) · `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 · `vpermilpd` at VEX.128 · `sqrtps`/`sqrtpd` · `xlatb`.
+- **Price:** step (i) by execution, an hour; the three kill-checks, a day; one silicon set for the silicon half, a day;
+  the model, the pins, the differential for x86isa's half, the census, a day and a half. **About three and a half days
+  for 98 instructions**: the last representable class with a referee on both vendors. After it, the userland residue the
+  model can reach without a new referee or a scope ruling is **zero**, and what remains is classes (1)-(4), each with its
+  reason above.
+- **Predictions (stated now, read when that batch lands):** census covered + silicon move by 98 in total, the split between them set by
+  step (i); total +0; the re-rank falls to **64,956 = 1,864 + 63,092**.
+
+## D441 — STATUS-paris row 138: D440's CLASS (5), THE LAST BOTH-VENDOR CLASS (98 over 21 mnemonics, every one a REGISTER form); x86isa executes FOUR (vpcmpeqq ymm 1, sqrtps 2, sqrtpd 1), so 94 are refereed by SILICON alone: predictions and price BEFORE any model work
+
+### 0. THE DEMAND (census at `bd6f099`; the corpus's own disassembly, seat shelf `paris-d441-forms.txt`, 99 lines)
+- 99 instructions read; one is AVX-512 (`vpcmpgtq` at zmm with a `%k` destination) and stays in the 63,092; **98** remain,
+  as D440 §0 counts them, and **all 98 are register forms** (no `(` in any operand).
+- **The imm8 values read:** the ROUND* forms 0x0 (nearest) · 0x4 (MXCSR.RC) · 0x8-0xB (nearest, down, up, toward zero, the
+  precision exception suppressed) · 0xC (MXCSR.RC, suppressed); `mpsadbw`/`vmpsadbw` 0x0 · 0x4 · 0x24; `vpermilpd` 0x3.
+
+### 1. RESULT, STEP (i), BY EXECUTION (ACL2 x86isa at the pin, yukon, 2026-12-02 ~19:3xZ)
+D437 §1's probe (seat shelf `paris-d441-exec-probe.py.txt`, reading `paris-d441-step-i-reading.txt`, 33 of 33 read), one
+form per demanded (mnemonic, shape, imm8 class):
+- **EXECUTES under CR4_ON (refuses under CR4_OFF, as legacy SSE and VEX must):** `sqrtps`, `sqrtpd`, `vpcmpeqq` at ymm.
+  These **4** instructions can be refereed by the DIFFERENTIAL.
+- **REFUSES under both:** every ROUND* form (roundsd at 0x9 and 0x4, roundss, roundpd, vroundpd and vroundps at ymm,
+  vroundsd, vroundss), `mpsadbw`, `vmpsadbw` (VEX.128 and ymm), `phminposuw`, `vphminposuw`, `phaddsw`, `vphaddsw` (VEX.128
+  and ymm), `vpcmpgtq` and `vpmaxsb` at ymm, `pblendvb`, `blendvps`, `vpermilpd`, and **`xlatb`**, a GPR form, which x86isa
+  does not execute either. These **94** are refereed by SILICON alone.
+- **Controls as designed:** `movl %ecx, (%rbx)` executes under both, `movnti` refuses under both, `addpd`, C5 `vpaddd` and
+  C4 `{vex3} vpaddd` refuse under CR4_OFF and execute under CR4_ON. The landed `sqrtss` executes under CR4_ON. The landed
+  `phaddw` and `pmaxsb` refuse under both, as their silicon rows already say.
+
+### 2. THE RULES (SDM Vol. 2B ROUNDPD/PS/SD/SS, MPSADBW, PHMINPOSUW, PHADDSW, PBLENDVB, BLENDVPS, SQRTPS/PD, XLAT; Vol. 2C VPERMILPD; the landed rules for the VEX.256 twins)
+- **ROUND\*:** each lane is rounded to an INTEGRAL VALUE in its own format, by imm8[1:0] (nearest-even, down, up, toward
+  zero) when imm8[2] = 0, else by MXCSR.RC; imm8[3] = 1 suppresses the precision exception. An SNaN source gives its QNaN
+  and IE; a QNaN passes; ±0, ±∞ and any value already integral (|x| ≥ 2^23 or 2^52) pass unchanged; the sign of a zero
+  result is the source's (round(−0.3) = −0.0). Scalar forms write the low lane and keep the rest of the destination
+  (legacy) or take it from SRC1 and zero 255:128 (VEX). Whether MXCSR.DAZ applies to the source is READ by the silicon
+  set, not assumed.
+- **MPSADBW:** for i = 0..7, word i = Σ_{k<4} |src1[o1 + i + k] − src2[4·b2 + k]| over unsigned bytes, o1 = 4·imm8[2],
+  b2 = imm8[1:0]; VEX.256 does the same in the high lane with imm8[5:3].
+- **PHMINPOSUW:** bits 15:0 = the minimum unsigned word, bits 18:16 = its LOWEST index, every bit above zero.
+- **PHADDSW:** PHADDW (landed) with SIGNED SATURATION of each pair's sum.
+- **The twins of landed rules** *(⛔ three of these are NOT twins: `pcmpgtq`, `pcmpeqq` and `pmaxsb` have no 128-bit rule
+  in the model, D441 §9)*: `pblendvb`/`blendvps` (legacy, XMM0 the implicit mask, the landed `vblendv*` rule) ·
+  `vpcmpgtq`/`vpcmpeqq`/`vpmaxsb` at VEX.256 (the landed 128-bit rules, per lane) · `vpermilpd` imm8 at VEX.128 (qword
+  i := src's qword imm8[i]) · `sqrtps` (the AST's `vsqrtps`, B7, D294) and `sqrtpd` (its binary64 twin) · `xlatb` (AL :=
+  the byte at RBX + zero-extended AL).
+
+### 3. THE FORKS
+- **F1, ROUND\*:** one rule `roundRule (dbl : Bool) (mode) (x)` on the bit pattern (exponent decides which fraction bits
+  are fractional; the mode decides the carry), used by four constructors: legacy scalar and packed, VEX scalar and packed
+  (×256). The alternative, routing through `SoftFloat`'s conversion to an integer, fails at |x| ≥ 2^31 and loses −0.
+  **REC: the bit-level rule, kill-checked against a textbook built on Python's exact `fractions`.**
+- **F2, the credit for `sqrtps`:** the AST has had `vsqrtps` since D294 with NO roster row and NO vector, so the census
+  could never credit it (D352: a form no row runs is not counted). **REC: vectors and a roster row, refereed by the
+  DIFFERENTIAL**, beside `sqrtpd`'s new constructor.
+- **F3, `xlatb`:** a GPR form inside a vector batch. Its silicon rows need a buffer the index reaches; set AL's probe frame
+  (D438 §13) has one. **REC: rows in that frame, not a new probe.**
+
+### 4. PREDICTIONS
+1. **Execution:** HELD at §1 (4 differential, 94 silicon).
+2. **The kill-checks** (ROUND\*, MPSADBW, PHMINPOSUW, PHADDSW): each drafted rule and a textbook from §2 agree on every
+   row, a planted row the only one reported.
+3. **Silicon:** one set over the 94 agrees on both vendors under §2's rules; DAZ's reach into ROUND\* is read, not assumed.
+4. **The differential:** `sqrtps` ×2, `sqrtpd` ×1 and `vpcmpeqq` ymm ×1, zero unexplained disagreements.
+5. **Census:** the 98 leave the residue in total: covered +3 (`sqrtps`, `sqrtpd`), `vpcmpeqq` at ymm in its VEX class
+   (`_decide`'s D344 line, READ at the census step), silicon +94; total +0. **The re-rank: 64,956 = 1,864 + 63,092.**
+
+### 5. PRICE
+- Step (a), four kill-checks, a day; step (c), one silicon set over 94 instructions (the ROUND\* rows carry MXCSR in and out),
+  a day and a half; step (b), the model, the pins, the differential record and the census, a day and a half. **About four
+  days**, half a day over D440 §2's estimate, which did not yet know `sqrtps` was uncredited or that `xlatb` is silicon-only.
+
+### 6. RESULT, STEP (a): THE FOUR KILL-CHECKS, BEFORE ANY FORM (yukon, 2026-12-02 ~19:5xZ; every draft run by `#eval` through `../saltbuild.sh`, `saltbuild EXIT=0`, 0 tagged errors)
+- **ROUND\*** (seat shelf `paris-d441-RoundDraft.lean.txt`, textbook `paris-d441-round-ref.py.txt` on exact `fractions`):
+  `roundLane (dbl) (mode) (x)` on the bit pattern, returning the lane and IE/PE. **No DAZ arm:** the model halts by design
+  under MXCSR.DAZ or FTZ (`Cpu.withSimd`), so the silicon set pins that refusal instead of a flush rule. 10,576 rows:
+  binary32 and binary64, all four modes, every exponent from bias − 3 to bias + m + 2 with designed fractions, both zeros,
+  denormals, both infinities, quiet and signalling NaNs, the exact halves n + ½ for n < 64, and 800 random patterns.
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the draft vs the textbook | 10,576 | **0** |
+  | the same, with one wrong row planted last | 10,576 | **1: the plant** |
+
+  Reach: IE on 36 rows, PE on 6,864, neither on 3,676; 6,900 rows change the value. Five wrong rules, each caught (seat
+  shelf `paris-d441-round-wrong.py.txt`): ties away from zero 147 · down and up exchanged 3,432 · a zero result's sign taken
+  from its value 832 · an SNaN kept, no IE 36 · PE on every non-zero source 3,584.
+- **MPSADBW, PHMINPOSUW, PHADDSW** (shelf `paris-d441-MiscDraft.lean.txt`, textbook `paris-d441-misc-ref.py.txt`): 8,304
+  rows (MPSADBW at all eight 3-bit selectors on random and edge bytes; PHMINPOSUW with the minimum repeated at 2-8
+  positions; PHADDSW on the saturation edges).
+
+  | check | rows | disagreements |
+  |---|---:|---:|
+  | the drafts vs the textbook | 8,304 | **0** |
+  | the same, with one wrong row planted last | 8,304 | **1: the plant** |
+
+  Five wrong rules, each caught: MPSADBW ignoring the SRC1 offset 2,400 of 4,800 · differences read as signed 4,799 ·
+  PHMINPOSUW read as signed 1,303 of 1,504 · the HIGHEST index on a tie 273 · PHADDSW wrapping 1,858 of 2,000.
+- ⇒ **Prediction 2 HELD.** Step (c), the silicon set over the 94, is next.
+
+### 7. STEP (c), SET AN (before the run)
+- **37 functions** (`hwprobe/tail_ops.S`, generated by `mk_tail_rows.py --asm`; bytes from clang, re-checked by the
+  selftest): one per demanded (mnemonic, width, imm8) shape of §0 (35), plus **two that are NOT corpus shapes**:
+  `vmpsadbw` VEX.256 at 0x1d and `vpermilpd` at 0x1. At the corpus's own imm8 values (0x0 and 0x24; 0x3) the selftest's
+  arms "the high lane reuses imm8[2:0]" and "imm8's bits read in reverse" read **0 rows each**: those values cannot tell
+  the field layouts apart, so silicon reads them at values that can.
+- **Set AF's probe, unchanged** (`vexfp_probe.c`, its rows header renamed; the renamed copy is `tail_probe*.c`, never the
+  template's own name, D438 §14), in set AN's frame: YMM3 the destination (all 256 bits compared), YMM1 SRC1 and, copied into
+  XMM0, the blend mask, YMM2 the source, MXCSR in (RC cycling 0-3, every exception masked) and out, RAX in and out, RBX =
+  `&mem[off]` (the XLATB table), the six flags in and out.
+- **888 rows** (24 per function): ROUND\* lanes from designed binary32/binary64 specials (both zeros, a denormal, both
+  infinities, quiet and signalling NaNs, values in [0.5, 1), the halves 1.5 and 2.5, the edges of the integral range) and
+  random fractional values; MPSADBW on edge bytes; PHMINPOSUW with repeated minima; PHADDSW on the saturation edges; VPCMPGTQ
+  and VPMAXSB with sign-bit-only differences; XLATB with AL inside the 64-byte table (the SIGN of AL is not read by this set:
+  the frame's buffer is 64 bytes, a limit declared here). ROUND\* rows reach IE 39, PE 104, neither 306. MXCSR.DAZ and FTZ
+  are never set: the model halts by design under either (§6).
+- **Arms** (`--reach`, each must disagree with the right rule): ties away from zero 56 · imm8[2] ignored 27 · PE not
+  suppressed by imm8[3] 230 · an SNaN kept 39 · legacy ROUND\* zeroing 255:128 312 · VROUNDSD/SS's upper bits from SRC2 72 ·
+  MPSADBW's SRC1 offset ignored 72 · VMPSADBW's high lane reusing imm8[2:0] 24 · PHMINPOSUW's highest index 10 · PHADDSW
+  wrapping 70 · VPCMPGTQ unsigned 23 · VPMAXSB unsigned 24 · the blend mask's low bit 47 · VPERMILPD's imm8 reversed 24 · XLATB
+  clearing RAX 63:8 24.
+- **Controls in the job:** `--plant` reds exactly `x_roundsd09_s3`; `--plant-op` refuses the run (exit 2). The job's exact
+  build commands were replayed in a copy of `hwprobe/` (clang `-arch x86_64` for gcc): all three build clean, and the probe
+  refuses on this box (exit 3: Rosetta exposes no AVX), as designed.
+- Registered in `primitive_census.py` WITH the census's regeneration (D433 §10): only its forms stamp moved (probes 2071 →
+  2108), the JSON byte-identical, `--check` CLEAN.
+
+### 8. RESULT, STEP (c): SET AN ON SILICON, GREEN ON BOTH VENDORS AT THE FIRST DRAW (hwprobe 46955466011 at `d35f3dd`; its push-event twin 46955429025 green too)
+- **AMD EPYC 9V74** (ubuntu-latest, `cpuid.01.ecx feda3203`) and **Intel i7-8700B** (macos-15-intel): `rows 888 disagreements
+  0`, probe rc 0, on each. `--plant` red exactly `x_roundsd09_s3` (rc 1, one DIFF) and `--plant-op` refused the run (rc 2,
+  "the bytes at its _at label are not the declared instruction"), on each.
+- ⇒ **Prediction 3 HELD.** On both vendors: ROUND\* rounds to integral in the source's format with ties to even, takes
+  MXCSR.RC at imm8[2] = 1, raises IE for an SNaN (whose QNaN is the result) and PE when inexact unless imm8[3], keeps a zero
+  result's sign, and raises no DE for a denormal source (56 denormal source lanes across all 18 ROUND\* functions, every
+  row's MXCSR matched with DE clear); the legacy forms
+  keep YMM 255:128 and the VEX scalar forms take bits 127:w from SRC1. MPSADBW's SRC1 offset is imm8[2] and VMPSADBW's high
+  lane reads imm8[5:3] (the non-corpus 0x1d function); PHMINPOSUW takes the lowest index; PHADDSW saturates; VPCMPGTQ and
+  VPMAXSB are signed; the blends read the mask's sign bit; VPERMILPD reads imm8 bit i for qword i (the non-corpus 0x1
+  function); XLATB keeps RAX 63:8.
+- Step (b), the model, is next (STATUS-paris row 138).
+
+### 9. A CORRECTION, MEASURED BEFORE STEP (b): THREE "TWINS" HAVE NO LANDED RULE
+- §2 and §4 (the price) called `vpcmpgtq`, `vpcmpeqq` and `vpmaxsb` at VEX.256 twins of landed 128-bit rules. **No kind,
+  row, vector or constructor for `pcmpgtq`, `pcmpeqq` or `pmaxsb` exists in the model** (`git grep -i` over `X86/`,
+  `Tests/`, `docs/COVERAGE.md`: 0 hits; `VBinKind` has `cmpeqb/w/d`, `cmpgtb/w/d`, `maxsw`, `maxub`, `maxsd` and no `q` or
+  `sb` member). The census agrees: none of the six spellings has silicon or VEX credit in any column.
+- D438 §1's "`pcmpgtq` … (each already silicon-refereed)" is false for the same reason; it is annotated where it stands.
+  The sentence was written from the probe's control labels, not from the model.
+- ⇒ step (b) adds three `VBinKind` members (`cmpgtq`, `cmpeqq`, `maxsb`, 128-bit rules applied per lane at VEX.256) beside
+  `haddsw`. Set AN's rows for `vpcmpgtq` and `vpmaxsb` are unchanged (they derive from §2's rule, not from a landed one).
+  `vpcmpeqq` is x86isa-executed (§1), so its referee is the differential. The price grows by these three kinds, about half
+  a day.
+
+### 10. STEP (b), SUB-BATCH (b1): THE VBinKind HALF — GREEN, 120 PINS HOLD, the census HELD EXACTLY; the model lands in sub-batches
+- **Why sub-batches:** the whole model is Op +6, VexOp +6 and VBinKind +4 (§9 added three), more than one life carries
+  under its trigger. Each sub-batch lands whole: its constructors, its pins over EVERY row of its functions, its
+  `siliconTable` rows and the census. `mk_tail_anchors.py` names the functions it pins (`MODELLED`) and prints the rest as
+  PENDING; its selftest refuses a function in neither. The set is complete when PENDING is empty.
+- **(b1), as built:** `VBinKind` +3: `haddsw` (`phaddswRule`, moved VERBATIM from step (a)'s draft), `cmpgtq` and `maxsb`
+  (`vlanes` at 64 and 8, the signed compare and maximum, as `cmpgtd`/`maxsw` are written). `xmmTaken`: `haddsw` true,
+  `cmpgtq`/`maxsb` false (no legacy demand, no row). `vexSilTaken`: all three true, so they ride `vexbin` and `vexbin256`.
+  VPCMPGTQ/VPMAXSB at VEX.128 apply the same lane rule and are not read on silicon; their rows say so.
+- **The pins:** `Tests/AnchorsTail.lean`, 5 theorems over all 120 rows of `x_phaddsw`, `x_vphaddsw128`, `x_vphaddsw256`,
+  `x_vpcmpgtq256`, `x_vpmaxsb256` (YMM3 in 256 bits, YMM1/YMM2 unchanged, RAX, MXCSR, the six flags, RIP); PENDING: 32 of 37.
+- **The builds** (yukon, `../saltbuild.sh`): `X86` alone EXIT=0; the first full build **red on one error of mine**, a
+  structure literal split across lines in the unit's pre-state helper (`51:103`, the five theorems' `decide` failures
+  following from it); fixed, `Tests.AnchorsTail` EXIT=0, then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines
+  holding `error`, 124 jobs: all 120 pins hold.** A new metered unit, unregistered (K1, desk AJX).
+- `siliconTable` +4 (`phaddsw`, `vphaddsw`, `vpcmpgtq`, `vpmaxsb`; the three VEX notes name VEX.256) and
+  `silicon_rows_name_ast_mnemonics` +4; the census selftest names none of the six spellings (the control `vpgatherqd` found
+  twice). COVERAGE regenerated; README 481 → **485**, `v`-spelled 380 → **383**; readme, citations, paths, route, census
+  `--check`/`--selftest` (282 PASS), `p2_roster --check` all CLEAN.
+- **The census, (b1)'s share: HELD EXACTLY.** silicon **+21** (vpx 8 · dav1d 5 · ffmpeg 8: phaddsw 4, vphaddsw 6, vpcmpgtq 8,
+  vpmaxsb 3), all register forms (`silicon_mem` +0), covered +0, total +0. **The re-rank: 65,054 → 65,033 = 1,941 + 63,092.**
+- **Next, (b2):** ROUND\* (Op +1 legacy; VexOp +2: the scalar with SRC1 and the VEX.256 packed), `roundLane` moved verbatim
+  from the shelf, IE/PE through `withSimd` (PE dropped at imm8[3]); 18 functions, 432 rows; census +37 by the rule.
+
+### 11. SUB-BATCH (b2): ROUND* — GREEN AT THE FIRST BUILD, ALL 432 ROUND* PINS HOLD; the census HELD EXACTLY
+- **As built:** `Op.vround (dbl packed) (imm) (dst src)` (legacy ROUNDSS/SD/PS/PD; `setXmm` keeps YMM 255:128) and
+  `VexOp.vexrounds (dbl) (imm) (dst src1 src)` (VROUNDSS/SD: bits 127:w from SRC1, YMM 255:128 zeroed) and `vexround256 (dbl)
+  (imm) (dst src)` (VROUNDPS/PD at VEX.256, the flags LANE-OR over both halves): **Op +1, VexOp +2**. `roundLane` moved
+  VERBATIM from step (a)'s draft; `roundMode` (MXCSR.RC at imm8[2], else imm8[1:0]), `roundFlags` (PE dropped at imm8[3]),
+  `roundPacked`, `roundScalar`; IE and PE reach MXCSR through `withSimd`, which halts under DAZ/FTZ by design.
+- **The pins:** `mk_tail_anchors.py` derives each ROUND\* function's Lean op from its own instruction text (mnemonic, imm8,
+  operand count), never typed: 18 more theorems, **552 rows pinned over 23 functions; PENDING 14 of 37.**
+- **The build** (yukon, `../saltbuild.sh`): `X86` EXIT=0 (after one ordering fix of mine: `roundMode` sat above
+  `mxcsrRC`), then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`, 124 jobs: every pin holds
+  at the first build.**
+- `siliconTable` +7 (`roundsd`, `roundss`, `roundpd`, `vroundsd`, `vroundss`, `vroundpd`, `vroundps`; the two packed VEX notes
+  name VEX.256) and `silicon_rows_name_ast_mnemonics` +7; the census selftest names none of the eight ROUND spellings (the
+  control found twice). COVERAGE regenerated; README 485 → **492**, `v`-spelled 383 → **387**; every gate CLEAN.
+- **The census, (b2)'s share: HELD EXACTLY.** silicon **+37**, all glibc (roundsd 8 · roundss 8 · vroundpd 10 · roundpd 4 ·
+  vroundsd 4 · vroundss 2 · vroundps 1), register forms, covered +0, total +0. **The re-rank: 65,033 → 64,996 = 1,904 +
+  63,092.**
+- **Next, (b3):** MPSADBW (Op +1; VexOp +2 with VEX.256's high lane at imm8[5:3]), PHMINPOSUW (Op +1, VexOp +1), the legacy
+  blends (Op +1, XMM0 the mask), VPERMILPD imm8 (VexOp +1), XLATB (Op +1): 14 functions, 336 rows, census +36.
+
+### 12. SUB-BATCH (b3): THE REST OF SET AN — GREEN AT THE FIRST BUILD, ALL 888 PINS HOLD; SET AN COMPLETE, the census HELD EXACTLY
+- **As built:** `Op.mpsadbw (imm) (dst src)`, `Op.phminposuw (dst src)`, `Op.vblendvx (k) (dst src)` (the legacy blends, XMM0
+  the mask, the VEX rule `vblendvApply`; `VBlendvKind.legacyMnemonic`), `Op.xlat` (AL := the byte at RBX + zero-extended AL;
+  its address is not an `Ea`); `VexOp.vexmpsadbw`, `vexmpsadbw256` (the high lane at imm8[5:3]), `vexphminposuw`,
+  `vexpermilpdi` (qword i := `src`'s qword imm8[i]). **Op +4, VexOp +4.** `mpsadbwLane` and `phminposuwRule` moved VERBATIM
+  from step (a)'s draft. Each pin's Lean op is derived from its instruction text, never typed.
+- **The pins:** `Tests/AnchorsTail.lean`, **37 theorems over all 888 set-AN rows; PENDING 0.** XLATB's pre-state holds the
+  one qword its table byte lies in.
+- **The build** (yukon): `X86` EXIT=0, then the full build **`saltbuild EXIT=0`, 0 tagged errors, 0 lines holding `error`,
+  124 jobs: every pin holds at the first build.** `Tests.AnchorsTail` is a new metered unit, unregistered (K1, desk AJX).
+- `siliconTable` +8 (`mpsadbw`, `vmpsadbw` (its note names VEX.256), `phminposuw`, `vphminposuw`, `pblendvb`, `blendvps`,
+  `vpermilpd`, `xlatb`, the census mapping `xlatb` to itself, read before the row) and `silicon_rows_name_ast_mnemonics` +8;
+  the census selftest names none (the control found twice). COVERAGE regenerated; README 492 → **500**, `v`-spelled 387 →
+  **390**; every gate CLEAN.
+- **The census, (b3)'s share: HELD EXACTLY.** silicon **+36** (x264 26 · ffmpeg 6 · glibc 3 · dav1d 1), covered +0, total +0.
+  **The re-rank: 64,996 → 64,960 = 1,868 + 63,092.** Over (b1)-(b3): silicon +94 = D441 prediction 5's silicon half.
+- **Left in D441: (b4), the DIFFERENTIAL half (4):** `sqrtps` 2 (the AST's `vsqrtps`, no row, no vector), `sqrtpd` 1 (a new
+  constructor), `vpcmpeqq` at ymm 1 (a new `cmpeqq` kind): vectors, roster rows, the ACL2 differential record, the census
+  (covered +3, `vpcmpeqq` in its class at ymm); then the re-rank reaches D441's 64,956 = 1,864 + 63,092.
+
+### 13. SUB-BATCH (b4), BEFORE ANY FORM: TWO PREMISES OF §2/§3 ARE FALSE AT THE OBJECT, so (b4) needs two small mechanisms, not rows alone
+- **F2's premise, measured false.** §3 F2 recommended `sqrtps` "vectors and a roster row, refereed by the DIFFERENTIAL" and
+  did not read why it had none: `rosterP0`'s own comment and D295 §2 say *"no pre-state source avoids a declared-
+  inexpressible divergence"*. x86isa's QNaN indefinite has no sign bit (D265 §3, D292), so the square root of a negative lane
+  reads `7fc00000`/`7ff8…` where the SDM and both vendors read `ffc00000`/`fff8…` (D294), and D266's `pair` excuses the LOW
+  lane only (`pairMatches` is a suffix match). **Re-measured at the 88 pre-states of record 55's emission** (a census
+  script kept on the seat's shelf, off this repo): a negative non-zero non-NaN lane ABOVE lane 0 occurs at every one of the 16 registers, in
+  18-76 states as binary32 and 12-18 as binary64. The demanded sources: `%xmm0` as binary32 18 states, `%xmm10` as binary64
+  76 (18 of them above lane 0). No pre-state sets DAZ or FTZ (MXCSR.ctl 1f80/3f80/5f80/7f80, 22 states each).
+- **`vpcmpeqq`'s premise, measured false.** A `vexTable` row needs its legacy twin in `tableP0` (`vex_twins_are_main_rows`),
+  and §1 read only the ymm form. **Step (i) re-run for the twins** (D441 §1's probe with the twins' forms; probe and reading kept on the seat's
+  shelf, off this repo; 17 of 17 read): **legacy `pcmpeqq` REFUSES under both** (register and m128);
+  `vpcmpeqq` EXECUTES under CR4_ON at VEX.128, VEX.256, the corpus's own `%ymm5, %ymm0, %ymm0` and VEX.128 m128; `sqrtps`
+  at `%xmm0, %xmm1`, `%xmm0, %xmm0` and m128, `sqrtpd` at `%xmm10, %xmm13` and m128, all execute under CR4_ON. Controls as
+  designed (`movl` executes under both, `movnti` refuses under both, `addpd`, `pcmpeqd`, `vpaddd` and `vpcmpeqd` ymm refuse
+  under CR4_OFF and execute under CR4_ON). So no differential twin row can exist for `vpcmpeqq`.
+- **F4, the indefinite at an upper lane.** (A) **an opt-in LANE-WISE pair** (`KnownDivergence.anyLane`): the two values,
+  cut into lanes of the pair's width, may differ ONLY at lanes where this model reads `pair.1` and the oracle `pair.2`;
+  every other lane must agree, and D331's `states` still lists the diverging pre-states (derived, so `compare` FAILS if
+  one stops diverging). Opt-in, so no low-lane entry widens. (B) D295's arm: leave `sqrtps`/`sqrtpd` the named residue
+  (3 instructions) and close D441 at 64,959. (C) a whole-field D331 entry (no pair) at the derived states: excuses every
+  lane there, including a defect in a positive lane. **REC (A):** it excuses exactly the measured defect and nothing
+  beside it; D295 declined it for two instructions, and this is the last step of the class. `#guard` arms in `Main.lean`
+  beside `refusedDeclared`'s, each red when its clause is removed.
+- **F5, `vpcmpeqq`'s row.** (A) a `vexTable` row naming its twin `pcmpeqq`, with the twin declared REFUSED in a new
+  list `vexTwinRefused` that `vex_twins_are_main_rows` reads beside `vexNoTwin` (a different fact: `vzeroupper` has no
+  twin; `vpcmpeqq` has one x86isa refuses, and no demand asks for); `cmpeqq` is `vexTaken` (VEX.128 and VEX.256, register),
+  NOT `xmmTaken` and NOT `vexMemTaken` (no demand; a register twin does not silently gain a memory one). (B) silicon for
+  one instruction (a new hwprobe set). **REC (A):** the census credits a `vexTable` mnemonic at ymm in its VEX class
+  (`_decide`'s D344 line, read), and x86isa executes every form taken.
+- **What (b4) takes:** `Op.vsqrtpd` (register only; `vsqrtpdAll`, `SoftFloat.fsqrt` over two binary64 lanes, LANE-OR
+  flags); `VBinKind.cmpeqq` (`vlanes 64`, equality); `tableP0` +2 (`sqrtps` and `sqrtpd` at `x,x`: the m128 form
+  `vsqrtpsm` stays implemented and unclaimed, as since D295, and `sqrtpd` has no memory constructor; no demand reads
+  either); `vexTable` +1. **Vectors** (main +4, VEX +3): `sqrtps` at `%xmm0, %xmm1` and `%xmm0, %xmm0`; `sqrtpd` at
+  `%xmm0, %xmm1` (a negative lane in 16 states, so its lanes compute a real root far more often than `%xmm10`'s, negative
+  in 76) and `%xmm10, %xmm13` (REX.R + REX.B, the demand's); `vpcmpeqq` at `%xmm1, %xmm2, %xmm0`, `%ymm1, %ymm2, %ymm0`, and `%ymm1, %ymm1, %ymm0` (src1 = src: every
+  quadword equal, the only vector that reaches the all-ones branch, since no pre-state has two equal quadwords in
+  distinct registers).
+- **The divergence entries, predicted from the 88** (anyLane, derived states): `sqrtps_x0_x1`/`xmm1` and
+  `sqrtps_x0_x0`/`xmm0` at the 18 states [18, 37, 38, 51, 58, 68, 69, 71, 73, 75, 79, 80, 81, 82, 84, 85, 86, 87];
+  `sqrtpd_x0_x1`/`xmm1` at 16 (the same less 82 and 84); `sqrtpd_x10_x13`/`xmm13` at 76.
+- **The arms** (`x86lean-diff selftest "D441 b4"`, each must disagree in its field): `sqrtpd` read as binary32 (`xmm1`) ·
+  `sqrtpd` lane 0 only (`xmm1`) · `sqrtps`/`sqrtpd` ignore MXCSR.RC (`xmm1`) · **the sign-less indefinite returned**
+  (`xmm1`: the defect the entries excuse must still be OBSERVABLE, since `driveWrong` passes no declarations) ·
+  `vpcmpeqq` compares dwords (`xmm0`: the patterned states' high quadwords agree in their top dword alone) · `vpcmpeqq`
+  never equal (`xmm0`, at the src1 = src vector alone) · `vpcmpeqq` at ymm keeps the high lane (`ymmhi0`).
+- **Predictions, sealed:** (1) the differential: cases +616 (7 × 88), matched +488, oracle-divergence +128 (18 + 18 + 16 +
+  76), explained +0, **unexplained 0**, missing 0; no entry stale. (2) Every arm caught in its field. (3) The census: covered
+  +3 (`sqrtps` 2, `sqrtpd` 1), `vpcmpeqq` ymm 1 in the VEX class, total +0. **The re-rank: 64,960 → 64,956 = 1,864 +
+  63,092.** (4) The ACL2 pre-check of the seven vectors alone matches every case (no guard aborts the run).
+- **Price:** the two mechanisms and the model, half a day; the build, the run and the census, half a day.
+
+### 14. RESULT, SUB-BATCH (b4): RECORD 56 — EVERY PREDICTION OF §13 HELD EXACTLY; D441 IS COMPLETE and D440's class (5), the last both-vendor class, is CLOSED
+- **Prediction 4, the ACL2 pre-check** of the seven vectors alone (616 cases) and five case-0 controls: 621 CASE records for
+  621 cases, no guard abort; compared, matched 493 (488 + 5), oracle-divergence 128, unexplained 0, missing 0, and none of
+  the four `anyLane` entries stale, so every derived state diverged exactly once (18 + 18 + 16 + 76).
+- **Prediction 1, the differential** (record 56, `acl2@c8897a34`, the binary built at this tree): whole run `cases=158926
+  matched=134070 explained=34407 unexplained=0 oracle-divergence=3120 missing=0`, rc 0 (no declared entry stale): against
+  record 55 +616 · +488 · +0 · +128, as sealed. Main table 133,406 cases (+352), matched 109,328 (+224), divergence 2,078
+  (+128); its rc 1 is the 12 entries the split removes, as in records 49-55. The gates (reference revision, oracle
+  availability, driver CR4) CLEAN; the script's own `lean_route build` step was withdrawn from a starved lock queue (the
+  binary was current), and its retired kernel-cost readings were not taken.
+- **Prediction 2, the arms:** 7 of 7 caught in their fields (70 · 76 · 44 · 30 · 168 · 84 · 168); the sign-less indefinite
+  is observable to the harness (30), and "never equal" is caught at `vpcmpeqq_y1y1y0` alone (84, its states).
+- **Prediction 3, the census: HELD EXACTLY.** covered +3 (ffmpeg `sqrtps` 2, glibc `sqrtpd` 1), x264 `vpcmpeqq` at ymm +1
+  in the VEX class, silicon +0, total +0. **The re-rank: 64,960 → 64,956 = 1,864 + 63,092.** `--check` CLEAN, `--selftest`
+  282 PASS; P2-ROSTER regenerated, CLEAN.
+- **One theorem the batch falsified, found by the full build:** `Tests.AnchorsVex.vexbin_low_is_legacy` DERIVED `xmmTaken`
+  from `vexTaken` ("every kind with a taken VEX.128 twin has a taken XMM form", true from D419 to here). `cmpeqq` ends it:
+  its legacy form is not taken and halts, so the equation is false for it. The hypothesis is now the theorem's own, as
+  D409's siblings (`step_vbin`, `vbin_preserves_upper`) take it; the per-kind `cases k` proof is gone with it.
+- `rosterP0` 242 → 244, vectors 1,476 → 1,480 (VEX.128 +1, VEX.256 +2), `vexTable` 34 → 35, COVERAGE 244 rows, the README
+  snapshot (14 of 14) CLEAN; the batch-56 narrative sentence in the coverage generator.
+
+### 15. A CORRECTION FOUND AT THE NEXT BOOT: (b4) LEFT CI's `build` JOB RED, AND AN EXPECTED RED HID IT
+- **What:** `p2_residue.py --check` (CI `build`, "The buildable residue's rounding split, driven red-first") read
+  *"sub-group B: census says 26 pairs / 0, the commission publishes 26 / 2"*. `docs/SOFT-FLOAT-COMMISSION.md` §2 still said
+  sub-group B had 2 instructions unclaimed, *"sqrtps ALONE, by design (D295 §2)"*, and (b4) landed exactly those 2. The
+  red stood on ci.yml 47017283457 at `9ce9aac` and hid the four `build` steps behind it (skipped, never run). The bank
+  handed that run over as "ku-delta's red is K1's known class": the known red was read, the job's other red was not.
+- **And the selftest went red with it:** the residue is now EMPTY (`sqrtps` was the last buildable SSE-legacy pair), so
+  plant 2, whose fixture was a residue pair, could not arm ("3 of 4 distinct arms fired"), the second time this arm's
+  fixture was the backlog (D177 the first).
+- **The repair:** the commission's sub-group B now reads 0 unclaimed, how the 2 landed, and SUB-GROUP B IS COMPLETE; the
+  QUEUE's P3 header is annotated where it said "complete to its named residue". Plant 2 takes a CLAIMED universe pair
+  back into the residue when the residue is empty. Red backwards: the old total reds `--check` (the line above); a
+  mutant with gate 2 disabled reads plant 2 NOT caught, 3 of 4. The four steps the red had skipped (`p2_batch_size.py
+  --check`, the `runs` and `coverage` regenerations, `claimed_forms.py --selftest/--check`) were run locally at this tree:
+  rc 0 each, no diff.
+
+## D442 — STATUS-paris row 139 and evidence's non-author read of D439: a MERGED-IN row must be USED ON MASTER'S OWN WALK (the read's MED 1, its cure (ii)); `--gap` on a branch CUTS its window at the newest commit of HEAD's first-parent chain on master's and NAMES the branch's own `.lean` steps (D439 §5's REC (B), with the read's two conditions)
+
+### 1. THE READ (evidence, 321st head, at `fbd0df6`; fleet bus @121,494,486; its scripts and outputs are kept off this repo)
+- **Reproduced:** `--selftest` 124 of 124; the partition at the tip 94 + 2 + 0; each D439 mutant reds exactly its one arm.
+- **MED 1, the answer to D439's question is YES.** At master, 5 of 97 rows have a base OFF master's first-parent chain
+  (`e3428b4db`, `53f638ca9`, `847c23eaf`, `390b466ed`, `5d7e2b121`): master's own rows recorded on a topic branch, reaching
+  master through a merge's second parent, and USED there only because they SLIDE. Unslid (the head digest zeroed), each read
+  MERGED IN with D439's arm GREEN; the pre-D439 rule was red. D439 §4's "no writer here produces one" is true when the row is
+  written and false after the merge.
+- **LOW 1:** the "backwards" arm could not fail at the tip: the old rule was already red there before the plant.
+- **LOW 2 (text):** §2's "through `d8b55ed`'s second parent" — `d8b55ed` has ONE parent; the merge is `077a926`, whose second
+  parent is `d8b55ed`. Measured (`git log --format=%p`): `d8b55ed` → `796a47f`; `077a926` → `5426452 d8b55ed`. Annotated where
+  it stands.
+- **NOTE 1:** the merged-in plant did not assert that its base is new to the ledger.
+- **Step 10:** REC (B), on two conditions: (1) cut at the newest commit of HEAD's first-parent chain on MASTER'S first-parent
+  chain (`bb6ae6b` at the tip), never the merge-base (`d8b55ed`, OFF the tip's chain); (2) NO cut when HEAD or HEAD^1 is on
+  master's chain (`refs/pull/N/merge`, whose HEAD^1 is master's tip, would otherwise NAME the PR's own step instead of gating it).
+
+### 2. THE RULES (`scripts/kernel_drift.py`)
+- **`ledger_partition(…, master_used=)`**: a row is MERGED IN only when its base is an ancestor of HEAD off HEAD's
+  first-parent chain AND it is USED on master's own walk (`used_on(ledger, master_ref())`, for the SAME ledger); otherwise
+  UNEXPLAINED. At master itself a merged-in row is by definition not used, so this is the old strictness there: the read's
+  cure (i) is a special case of (ii). `master_ref()` is `origin/master`, else `master` (CI's kernel-delta checkout is
+  `fetch-depth: 0`); `master_used=None` is D439's rule, kept only to compute that set.
+- **`branch_cut(head_chain, parent1, master_chain)`** (pure) and **`split_at_cut`**: `--gap` prints the window it used. On a
+  branch the `.lean` steps after the cut are NAMED ("the branch's own, priced at its landing") and the ratchet judges the
+  rest; master, a PR's merge ref, and a history sharing no commit with master's chain keep the FULL window.
+- **The cost, measured:** on yukon under a load average of 62-113 (another seat's build holding the lock), one `gap(HEAD)` took
+  74.8 s and one master walk 53.6 s. The selftest grew by three walks (master's used set; the unslid plant's walk and its
+  master walk): 485 s on yukon at that load. CI ran the whole selftest in 63 s at `fbd0df6`; its new time is read at the
+  next dispatch.
+
+### 3. BOTH WAYS (`kernel_drift.py --selftest`: 139 arms, 139 green, rc 0)
+- **The partition at the tip, by D442's rule:** 94 used + 2 merged in (`9ef34fd4e`, `390b466ed`, both USED on master's walk:
+  the arm reads them MERGED IN under D442's rule; the read names their steps on master, → `86b718e43` and → `878775fff`) + 0 unexplained.
+- **D439's plant** (a row at a merge's second parent, `d8b55ed`, CONTROL: no row of the real ledger) is MERGED IN under D439's
+  rule and UNEXPLAINED under D442's: no walk of master uses it.
+- **LOW 1, repaired:** on the 94 USED rows alone the pre-D439 rule is GREEN (a CONTROL arm), and the plant reddens it.
+- **MED 1, on a real row:** `e3428b4db` is USED by sliding from a base off HEAD's chain (CONTROL: such a row exists).
+  Unslid, it reads MERGED IN under D439's rule (the hole, driven backwards) and UNEXPLAINED under D442's.
+- **`branch_cut`, five fixtures:** master itself → no cut; a PR merge ref (HEAD^1 = master's tip) → no cut; a branch → the
+  newest commit on master's chain; a branch that merged master later → the same commit, never one off HEAD's chain; no
+  shared commit → no cut. **`split_at_cut`:** the step ENDING at the cut stays gated, the steps after it are named; with no
+  cut everything is gated. **At the real HEAD:** gated + named is the whole `.lean` bucket, and the cut lies on both chains.
+
+### 4. `--gap` AT THE STACK TIP (`6ac0386`, rc 0)
+- `CUT at bb6ae6b93` (the read's commit); **0 `.lean` steps gated, 49 NAMED** (the read's 46 at `fbd0df6`, plus three since);
+  `✅ drift gap: 0 unrecorded .lean step(s), exactly the ceiling`. CI's step 10 on a stack dispatch is therefore green by the
+  rule, not by construction red; a 47th unrecorded step BEFORE the cut would red it.
+- ⚠️ **What D442 does not cover:** a step after the cut is not gated here; it is priced by the landing ritual (`--record`)
+  when the branch lands, and master's own `--gap` gates it then. A profiler-only step is not gated by `--gap` at all (the read's
+  note; unchanged).
+
+## D443 — STATUS-paris row 140: D440 §1's two NOT-READ CPUID cells, read on both runners in one probe — 3DNow! (`80000001h.EDX` bit 31) and VPCLMULQDQ (`07h.0:ECX` bit 10); predictions BEFORE the run
+
+### 1. WHY, AND THE INSTRUMENT
+- D440 (2) filed FMA4 and XOP as measured absent and left **3DNow! NOT READ** ("the read is owed before pmulhrw's 4 are
+  filed for good"); D440 (4) left **VPCLMULQDQ at VEX.256 NOT READ on either runner** (10 instructions that wait for a
+  second processor or a ruling that one vendor referees).
+- Set AG's probe (`hwprobe/fma_probe.c`) already prints `cpuid.80000001.ecx` on both legs. It now also prints
+  `80000001h.EDX` (3DNow! bit 31) and `07h.0:ECX` (VPCLMULQDQ bit 10, VAES bit 9), each beside a **CONTROL bit of the same
+  call** that every runner sets: LM (`80000001h.EDX` bit 29) and AVX2 (`07h.0:EBX` bit 5, which the probe already
+  requires). A wrong leaf, a wrong register or a dropped call reads as a control failure, never as an absence.
+- Replayed in a copy of `hwprobe/` (clang `-arch x86_64`, the job's own commands): builds clean under `-Wall`; under
+  Rosetta the LM control reads 1 and the probe refuses (exit 3: no AVX), as designed. The census's forms digest reads
+  only `*_ops.S`, so it does not move.
+
+### 2. PREDICTIONS, SEALED
+1. **3DNow! = 0 on both legs** (AMD dropped it after family 10h; Intel never had it), LM = 1 on both. Then pmulhrw's 4
+   are filed for good as "no runner processor".
+2. **VPCLMULQDQ: 1 on the AMD leg** (Zen 3 and later, which the EPYC 9V-series runners are), **0 on the Intel i7-8700B**
+   (Coffee Lake predates it, Ice Lake added it); AVX2 = 1 on both. Then D440's 10 have exactly ONE vendor, and whether one
+   vendor referees is a question for a ruling, posted as a fork, not decided here.
+
+### 3. RESULT (hwprobe 47013397048 at `fb90f37`, success on both legs): THE RUN DREW TWO INTEL PROCESSORS, so prediction 1's subject was ABSENT
+- **The legs, read from the job logs, not assumed:** ubuntu-latest drew an **Intel Xeon 6975P-C** (`cpuid.80000001.ecx
+  00000121`, Intel's value; D440's AMD leg read `004003f7`); macos-15-intel the **Intel i7-8700B**. D443 §2 assumed the
+  ubuntu leg was the AMD EPYC that D440 and D441 §8 drew. It was not: the ubuntu pool hands out BOTH vendors.
+- **Controls:** LM = 1 and AVX2 = 1 on both legs, so the two leaves were read from the right registers.
+- **3DNow! = 0 on both legs: NOT a test of prediction 1.** Both are Intel, and Intel never implemented 3DNow!; the AMD read
+  D440 (2) owes is STILL OWED (an accurate measurement of the wrong subject). It is re-driven on the next run that draws an
+  AMD leg; set AO's run prints the same CPUID line beside the processor name.
+- **VPCLMULQDQ: 1 on the Xeon 6975P-C, 0 on the i7-8700B.** Prediction 2's Intel i7 half HELD; its AMD half was not
+  tested. **And D440 (4)'s premise is FALSE:** "one vendor" was a reading of the i7-8700B alone, and an INTEL Xeon runner
+  implements it, so the 10 instructions can be refereed by Intel silicon today and by AMD (Zen 3 and later, per AMD's
+  manual) on a run that draws an EPYC: two vendors ACROSS runs, which no set has used yet *(⚠️ false, D446 §6: D338's SHA-NI set did, its Intel
+  reading from separate ubuntu-latest runs)*. Priced when the queue reaches it.
+- ⚠️ **Every "both vendors" claim is a claim about ONE RUN's draw.** The records that say AMD + Intel read the processor
+  names in their own runs (D441 §8, D438 §14), so they stand; a set that lands on a two-Intel draw must say so, never
+  inherit the phrase.
+
+### 4. RESULT ON ITS REAL SUBJECT (hwprobe 47016520094 at `23ba818`, the third run of the day): an AMD EPYC 9V74 DRAWN
+- Two more dispatches were needed: 47015469899 drew an Intel Xeon Platinum 8370C (VPCLMULQDQ 1); 47016520094 drew an
+  **AMD EPYC 9V74** beside the i7-8700B. Controls LM = 1 and AVX2 = 1 on every leg of all three runs.
+- **3DNow! = 0 on the AMD EPYC 9V74** (`80000001h.EDX 2fd3fbff`). **Prediction 1 HELD** on its subject: pmulhrw's 4 are
+  filed for good as "no runner processor".
+- **VPCLMULQDQ = 1 on the AMD EPYC 9V74** (`07h.0:ECX 00405fc6`). **Prediction 2 HELD** in both halves (AMD 1, i7-8700B 0),
+  and with the two Intel Xeons the feature is on BOTH vendors' silicon: class (4) is D446's.
+
+## D444 — STATUS-paris row 141: HLT (113 userland, 9 kernel) PRICED as the processor's exception at CPL 3, #GP(0); x86isa REFUSES it under both CR4 arms, so its referee is SILICON alone; predictions and price BEFORE any model work
+
+### 0. THE DEMAND (census at `dd4139a`)
+`hlt` in bucket `GPR/other (unclassified)`, which is IN the census's scope (`form_in_scope`): coreutils 105 · glibc 6 · cc1 2
+= **113 userland** (the largest class-(1) member after `syscall` 544 and `cpuid` 146), and vmlinux-kernel 9 outside the re-rank.
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe, the same day): `hlt` REFUSES under both CR4 arms
+Controls as designed (`movl` executes under both, `movnti` refuses under both, `addpd` refuses under CR4_OFF and executes
+under CR4_ON); `cpuid` and `rdtsc`, read beside it, EXECUTE under both (their values are the environment's, D437 §0, and
+stay class (1)). The driver's "refuses" cannot say whether x86isa halts the machine or raises #GP; either way no
+differential vector can exist, so **the referee is silicon alone**.
+
+### 2. THE RULE (SDM Vol. 2A HLT, Protected Mode Exceptions: "#GP(0) If the current privilege level is not 0")
+A user-level model runs at CPL 3, so HLT ALWAYS faults: a FAULT, so RIP stays at the HLT, no register, flag or byte of memory
+changes, and the exception is #GP(0). D440 (1) kept it in class (1) "until a decision says the model refuses with the
+processor's exception"; this is that decision.
+
+### 3. THE FORKS
+- **F1:** (A) `Op.hlt` whose step is `s.halt (.byDesign "#GP(0): HLT at CPL 3")`, as the Type-4 alignment faults are written;
+  (B) leave it in class (1). **REC (A):** the outcome at CPL 3 is defined by the ISA and identical on every processor, which
+  is the opposite of class (1)'s reason (a kernel's answer, a time, an entropy source).
+- **F2, what silicon can read:** a user-mode HLT raises #GP and the OS delivers a signal (Linux: SIGSEGV, `si_code`
+  SI_KERNEL; macOS: its own mapping, READ rather than assumed). The probe runs HLT under an `SA_SIGINFO` handler and reads
+  (a) a signal arrived, (b) the faulting RIP from the context equals the HLT's own address (a fault, not a trap), (c) the
+  general registers and the flags in the context equal the ones loaded before it. The signal NUMBER is the OS's, not the
+  ISA's, and is printed, never compared.
+- **F3, the census:** a `siliconTable` row `hlt` should be credited as silicon by the identity rule, with no new census
+  rule (its bucket is in scope, unlike D437 §13's VZEROALL). READ at the census step, before any rule is written.
+
+### 4. PREDICTIONS
+1. **Silicon (set AO, both legs):** a signal at the HLT's own address with every loaded register and flag unchanged,
+   on AMD and Intel; a plant that replaces HLT with a NOP reds (no fault), and a wrong-instruction plant refuses the run.
+2. **The model:** one constructor, one `siliconTable` row, a pin per F2 (a, b, c) stated as `step` halting with the state
+   unchanged.
+3. **The census:** silicon +113 userland (coreutils 105 · glibc 6 · cc1 2), total +0, kernel +9 outside the re-rank. **The
+   re-rank: 64,956 → 64,843 = 1,751 + 63,092.**
+
+### 5. PRICE
+The probe and its two plants, half a day; the constructor, the pin and the census, a quarter of a day.
+
+### 6. STEP (c), SET AO (before the run)
+- `hwprobe/hlt_ops.S` (`x_hlt`: the callee-saved registers saved, RFLAGS and fourteen general registers loaded from a struct,
+  HLT at `x_hlt_at`; `x_nop` the same with a NOP, its label written WITHOUT `AT(…)` so the census never reads it) and
+  `hwprobe/hlt_probe.c` (an `SA_SIGINFO` handler for SIGSEGV, SIGBUS and SIGILL reads the faulting RIP, the registers and
+  RFLAGS from the context; Linux `gregs`, macOS `__ss`). **Three rows**, distinct register patterns, the six arithmetic flags
+  set in rows 0 and 2 and clear in row 1. The probe prints the processor's brand string and D443's two CPUID leaves.
+- **Controls, driven on this box under Rosetta 2 (NOT silicon):** the run reads 3/3, signal 11 at the HLT's own address,
+  registers and flags unchanged; `--plant` (the NOP) reds 3/3, rc 1; `PLANT_OP` (the declared byte 0x90) refuses, rc 2.
+  **Two mutants of the ops file, each must red:** `incq %rax` before the HLT reds RAX on 3/3 rows; `cmc` reds the flags on
+  3/3. So the register and flag arms can fail, not only pass.
+- ⚠️ **Measured on the way:** the setup macro was first named `LOAD`, and the census's form parser reads the line after a
+  `LOAD`/`LOAD4` line as a probed form (D360's idiom): it read THREE forms (`AT(x_hlt_at)`, `.globl SYM(x_nop_at)`, `hlt`).
+  Renamed `SETUP`: one form, `hlt`; the census's forms stamp 2,108 → 2,109 probe forms, regenerated in the same commit.
+- **A stated limit:** set AO is not a `primitive_census.py` `SILICON_PATHS` entry, because that table reads a generator's
+  output and AO's three rows are written in the probe; the primitive census does not count it.
+
+### 7. RESULT, STEP (c) AND THE MODEL: SET AO GREEN ON BOTH VENDORS; prediction 1 HELD
+- **Three runs at `23ba818`, every leg 3/3** (a fault at the HLT's own address, signal 11, the fourteen registers and six flags
+  as loaded; the NOP plant red 3/3; the wrong declared byte refused, rc 2): Intel Xeon 6975P-C and i7-8700B (47014672983),
+  Intel Xeon Platinum 8370C and i7-8700B (47015469899), **AMD EPYC 9V74** and i7-8700B (47016520094). The model was built and
+  HELD until the AMD leg read, by D440 (4)'s own rule (one vendor is not yet a referee).
+- **The model:** `Op.hlt`, whose step is `s.halt (.byDesign "HLT at CPL 3 (#GP(0))")`; the `siliconTable` row `hlt`; the pin
+  `X86.step_hlt_faults` (from a live state, `step` is the state with `ms := some (.byDesign …)` and nothing else changed:
+  F2's claims (a), (b), (c) in one equation). The full build `saltbuild EXIT=0`, 124 jobs, 0 tagged errors. COVERAGE
+  regenerated; README's processor-refereed count 500 → **501**, `check_readme_snapshot` CLEAN.
+- **Prediction 3, the census: HELD EXACTLY, with no census rule (F3 confirmed: the identity rule credits the row).**
+  silicon +113 userland (coreutils 105 · glibc 6 · cc1 2), the kernel column +9, covered and total +0. **The re-rank:
+  64,956 → 64,843 = 1,751 + 63,092.** `--check` CLEAN (750 model mnemonics), `--selftest` PASS (282 arms).
+
+## D445 — STATUS-paris row 142: THE VENDOR-APPROXIMATE CLASS (151: rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2) PRICED as a BOUND tier; x86isa REFUSES all five forms, so the referee is silicon alone; no model work
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe, the same day)
+`rcpps`, `rcpss`, `rsqrtps` and `vrcpps`/`vrsqrtps` at ymm all REFUSE under both CR4 arms; `sqrtps` beside them refuses
+under CR4_OFF and executes under CR4_ON, and the three controls are as designed. **Silicon alone.**
+
+### 2. WHY NO EXISTING TIER FITS
+The SDM BOUNDS the result (RCPPS, RSQRTPS: relative error at most 1.5 × 2^-12) and does not DEFINE it, so two vendors give
+two tables (D440 (3)). T-exact would model one vendor's table, which is a model of a part, not of the ISA; T-frame declares
+UNDEFINED BITS drawn from an oracle, and no bit of these results is undefined: the value is constrained, not free.
+
+### 3. THE FORK, AND WHAT EACH ARM CLAIMS
+- **(A) a T-bound tier.** The step writes a canonical value (the correctly rounded 1/x or 1/√x, through `SoftFloat` *(⚠️ AMENDED by D449 §3: an integer construction, whose
+  bound has an elementary proof; SoftFloat has no theorems)*), and
+  a stated predicate `withinBound x r` (relative error ≤ 1.5 × 2^-12 for a normal finite x; EXACT for the special cases
+  the SDM fixes: ±0 → ±∞, ±∞ → ±0, a negative source to RSQRTPS → the QNaN indefinite, a NaN → its QNaN, a denormal source
+  read as zero; no MXCSR flag raised) is what the tier CLAIMS of the processor. The canonical value satisfies it by theorem.
+  The silicon referee checks each vendor's result lies INSIDE the bound (a range comparison, a new probe shape: today's
+  probes compare bytes), and the special cases EXACTLY. COVERAGE prints `T-bound`; the census credits a labelled class
+  beside silicon, so no published exact figure counts it.
+- **(B) leave the 151 as the named residue,** with D440 (3)'s reason printed.
+- **What (A) cannot claim:** that any processor returns the canonical bits; a program whose behaviour depends on the last
+  bits of an estimate (a Newton step's final ulp, an equality test against a constant) is NOT determined by the model.
+  That limit rides in the row's note, beside the tier.
+- **REC (A)** when the queue reaches it, its tier statement sealed first: the tier says exactly what the ISA says, and its
+  limit is stated where the claim is.
+
+### 4. PRICE
+The tier and its theorem, half a day; the range-comparing probe (set AP: every special case, values across the exponent
+range, both widths), with a plant OUTSIDE the bound that must red and one INSIDE it that must not, one day; the census class
+and COVERAGE's tier, half a day. **About two days for 151 instructions**, the dearest per instruction of the residue.
+Prediction for the re-rank, when it lands: 1,751 → 1,600 after D444, or 1,864 → 1,713 alone.
+
+## D446 — STATUS-paris row 144: CLASS (4), VPCLMULQDQ at VEX.256 (10), PRICED as a referee ACROSS RUNS; no model work
+
+### 1. WHAT D443 §3 CHANGED
+D440 (4) filed the 10 as "one vendor" from the i7-8700B alone. Three runs today read CPUID.(07H,0):ECX[10] = 1 on two INTEL
+Xeons (6975P-C, Platinum 8370C) and 0 on the i7-8700B; AMD documents it from Zen 3, and no run today drew an AMD leg. So the
+feature exists on both vendors' silicon, and the question is no longer "a second processor" but "a second run".
+
+### 2. THE SHAPE
+- **The model:** VEX.256 VPCLMULQDQ is the VEX.128 rule (D342, `aes_probe.c`'s set) applied to each 128-bit lane with the
+  same imm8 (SDM Vol. 2B PCLMULQDQ, VEX.256: `DEST[255:128] ← PCLMUL(SRC1[255:128], SRC2[255:128], imm8)`), one constructor.
+- **The probe:** the ymm rows in their own set with their OWN feature check (07H.0:ECX[10] and the AVX state), which exits 3
+  (REFUSED, the convention) where the bit is clear, so the i7-8700B leg refuses those rows and nothing else.
+- **The CI rule:** the step requires rc 0 on every leg whose CPUID line reads the bit set, accepts rc 3 only where it reads
+  clear, and FAILS if no leg ran the rows (a set that refused everywhere is unarmed, not green).
+- **The referee rule (the fork):** (A) two vendors ACROSS runs at the SAME commit, each run's processor named in the record
+  from its own log; (B) a single run that drew both. **REC (A):** the pool decides the draw, not the set; a record that
+  names its processors per run says exactly what was read.
+
+### 3. PRICE AND PREDICTIONS
+Half a day (the constructor and pins, the set and its plant, the CI rule), plus however many dispatches an AMD draw takes.
+Predictions: every row agrees on each leg that runs them; the i7-8700B leg refuses with exit 3; census silicon +10, re-rank
+−10.
+
+### 4. STEP (c), SET AR BEFORE THE RUN (predictions SEALED here, before any model work)
+- **The set:** `hwprobe/mk_aes_rows.py --set-y`, 41 rows over 8 functions `e_vpclmulqdq256_<imm8>` (the base set's eight
+  imm8 values; per function an edge pair, a random pair, a `lo_only` and a `hi_only` row whose other lane's sources are
+  zero; four more random at imm8 00; the white paper's five vectors as KAT rows, low lane as published, high lane with
+  SRC1 and SRC2 swapped). The rule is the VEX.128 rule per lane with one imm8, and the whole YMM3 is compared. Without
+  the flag every output of the generator is byte-identical to D342's (checked: six outputs, `cmp`).
+- **Four wrong rules, each REFUSED by a KAT row** (`--refuse-wrong`) and each reaching rows (`--reach`): VEX.256 read as
+  VEX.128 (33 of 41), the high lane from the low lane's sources (32), the high lane's selectors one bit up (21), and
+  D342's imm8[1:0] misreading on both lanes (18). ⚠️ The swapped KAT lane equals the low lane at imm8 00 and 11 (the
+  low-by-low and high-by-high products are symmetric), so those two KAT rows cannot see a lane-crossing model; the
+  `lo_only`/`hi_only` rows and the imm8 01 and 10 KAT rows can.
+- **The probe:** `aes_probe.c` built with `-DCLMUL256` (no new probe source). It reads CPUID.(07H,0) itself, prints
+  the processor's brand string and `07H.0:ECX` beside AVX2 (EBX bit 5, the same call) as the CONTROL, and exits 2 if the
+  control reads 0, 3 if ECX[10] reads 0. Built locally under `-Wall` (clean); all 8 assembled encodings equal the
+  declared bytes (`c4 e3 75 44 da <imm8>`); under Rosetta it refuses before leaf 7 (no AVX), as the base probe does.
+- **The CI rule (`hwprobe.yml`):** the guard step reads the probe's rc beside the OS's own report (`/proc/cpuinfo`'s
+  `vpclmulqdq`, macOS's `leaf7_features`), a second mechanism: rc 0 needs the OS to report the feature, rc 3 is accepted
+  only where the OS does not AND the control reads 1, anything else fails. The controls (plant in bit 192 of row 0,
+  plant-op, plant-hi zeroing one row's upper lane) and the referee run only where it passed; the referee's row count is
+  derived from `--summary`. Each leg writes `aesy_leg.out` (RAN or REFUSED, with the brand), and a new job,
+  `clmul256-ran`, fails the run unless at least one leg says RAN.
+- **The census:** the forms stamp moved 2,111 → 2,119 (the eight functions; regenerated against the corpus, nothing else
+  moved; `--check` CLEAN). The path is registered in `primitive_census.py` WITH the model step, where the credit moves.
+
+**Predictions, SEALED before the first run:**
+1. Every leg whose CPUID reads `07H.0:ECX[10] = 1` reads **rows 41 disagreements 0**; the plant reds exactly
+   `vpclmulqdq256_00_edge` (rc 1), plant-op refuses `e_vpclmulqdq256_00` (rc 2), plant-hi reds exactly that row (rc 1).
+2. The i7-8700B leg refuses with **exit 3**, the OS reporting no VPCLMULQDQ and the control AVX2 = 1.
+3. Referee (A): the set is dispatched at ONE commit until the ubuntu leg has drawn an AMD and an Intel processor, each
+   named from its own run's log; both read prediction 1.
+4. At the model step: census silicon **+10**, re-rank **64,803 → 64,793 = 1,701 + 63,092**.
+
+### 5. STEP (i), BY EXECUTION, AND SET AR's FIRST RUN (hwprobe 47024132989 at `3e8ee7f`, the push)
+- **Step (i):** ACL2 x86isa at the pin, through `oracle_availability`'s `encode_forms` + `measure_cr4` (a script kept on
+  the seat's shelf, off this repo, as D445's): VPCLMULQDQ at VEX.256 (`$0`, `$0x11`, and `$0x01, %ymm1, %ymm0,
+  %ymm0`, the destination also a source), at VEX.128 and legacy PCLMULQDQ **REFUSE under both CR4 arms**; the controls as designed
+  (mov executes on both, movnti refuses on both, addpd refuses under CR4_OFF and executes under CR4_ON); 8 of 8 read. So
+  the coverage note's "x86isa refuses it" is measured for the VEX.256 form, not inherited from D342's VEX.128 reading.
+- **The ubuntu leg drew an AMD EPYC 9V74** (`/proc/cpuinfo`, and set AR's own brand line): `07H.0:ECX 00405fc6`,
+  VPCLMULQDQ = 1, control AVX2 = 1, the OS reporting the feature; **rows 41 disagreements 0**; plant rc 1 with exactly
+  `vpclmulqdq256_00_edge`, plant-op rc 2 (`REFUSED e_vpclmulqdq256_00`), plant-hi rc 1 with exactly that row.
+  **Prediction 1 HELD** on this leg.
+- **The macos-15-intel leg, the i7-8700B:** `07H.0:ECX 00000000`, VPCLMULQDQ = 0, AVX2 = 1, the OS reporting no
+  VPCLMULQDQ; the probe refused with **exit 3**, its controls and referee skipped and said so. **Prediction 2 HELD.**
+- **`clmul256-ran`:** one leg RAN (the EPYC), green. Its red arm was driven locally with the step's own commands under
+  `bash -eo pipefail`: both legs REFUSED → rc 1 ("0"), no leg files → rc 1, one RAN → rc 0.
+- Prediction 3 needed an INTEL draw with the feature at this commit; two more dispatches at `3e8ee7f` followed (§6).
+
+### 6. THE REFEREE ACROSS RUNS (rule (A)), ALL THREE AT `3e8ee7f`: PREDICTION 3 HELD
+| run | ubuntu-latest drew (its own log) | set AR | the i7-8700B leg |
+|---|---|---|---|
+| 47024132989 (push) | AMD EPYC 9V74 | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent, AVX2 1 |
+| 47024841875 (dispatch) | AMD EPYC 9V45 | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent |
+| 47024852090 (dispatch) | **Intel Xeon Platinum 8573C** | rows 41 disagreements 0; plants 1 · 2 · 1 | exit 3, OS absent |
+
+`clmul256-ran` green on each (one leg RAN, named). So set AR is refereed by TWO VENDORS ACROSS RUNS at one commit, each
+processor named from its own run: AMD (two EPYC parts) and Intel (a Xeon), no run drawing both, since the i7-8700B leg
+lacks the feature.
+
+### 7. THE MODEL STEP: D446 COMPLETE, PREDICTION 4 HELD EXACTLY
+- **The model:** `VexOp.vexclmul256 (dst src1 src) (imm)`, one constructor: `pclmulApply` on each 128-bit lane with the
+  one imm8, through `setYmm` (both halves written); register form only, no address, no lock, mnemonic `vpclmulqdq`. The
+  `siliconTable` row's note now declares VEX.256 (the census's `silicon256` reads that word), its shapes unchanged.
+- **The pins:** a new unit `Tests.AnchorsAesY` (8 theorems over all 41 of set AR's rows, `hwprobe/mk_aes_anchors.py
+  --set-y`, `--check` byte for byte, and its selftest). CI's selftest list and `preflight.sh` carry the three
+  lines. Its kernel registration joins the stack's other unregistered units at K1.
+- **The build** (the second build box's own lock, `3e8ee7f` + this step's patch, the checkout restored after): `saltbuild EXIT=0`,
+  125 jobs, 0 tagged errors in both orders; `Tests.AnchorsAesY` built in 859 ms. The yukon ticket was withdrawn by pid
+  after 33 minutes queued, never having started Lean.
+- **Red, both ways, on the same box:** (1) one pin's expected value changed (`vpclmulqdq256_01_kat_wp3`): `saltbuild
+  EXIT=1`, 1 tagged error, at that function's theorem; (2) the semantics read as VEX.128 (`setXmmVex128` of the low
+  lane): `saltbuild EXIT=1`, **8** tagged errors, at the `decide` line of each of the 8 functions' theorems. So every function's pins see the high lane.
+- **COVERAGE** regenerated with the binary that build made: one row moved (`vpclmulqdq`'s note); the run index
+  unchanged (475 runs over 1,480 vectors).
+- **Prediction 4, the census: HELD EXACTLY.** The path registered in `primitive_census.py` (`mk_aes_rows.py --set-y`)
+  with the regeneration: coreutils `vpclmulqdq` silicon 26 → 36 (its "vector operand" residue 20 → 10), silicon +10,
+  nothing else moved. **The re-rank: 64,803 → 64,793 = 1,701 + 63,092.** D440's class (4) is CLOSED.
+
+## D447 — STATUS-paris row 145: the rest of class (1) after HLT, PRICED; step (i) by execution; no model work
+
+### 1. STEP (i), BY EXECUTION (D437 §1's probe; 13 of 14 read)
+| form | CR4_OFF | CR4_ON |
+|---|---|---|
+| `rdtsc`, `cpuid` | executes | executes |
+| `xtest`, `xgetbv`, `rdpkru`, `wrpkru`, `rdsspq`, `incsspq`, `rdseed`, `syscall` | refuses | refuses |
+| `rdrand` | **NO-READING** | **NO-READING** |
+Controls as designed. ⚠️ **`rdrand` produced no reading on either arm**: a third state, neither "executes" nor "refuses",
+filed as a finding about the INSTRUMENT until its cause is read (a stall, an unparseable post, or a driver gap), never as a
+refusal.
+
+### 2. WHAT EACH MEMBER RESTS ON
+- **Stay class (1), by their own definition:** `syscall` (a kernel's answer), `rdtsc` (a time), `rdseed`/`rdrand` (entropy),
+  `cpuid` and `xgetbv` (the processor's and the OS's configuration), `rdpkru`/`wrpkru` (#UD unless the OS set CR4.PKE),
+  `xtest` (#UD where the processor lacks RTM and HLE, ZF = 1 outside a transaction where it has them: a CPUID-conditioned
+  answer this model has no CPUID to condition on).
+- **Candidates, under a DECLARED environment (CET shadow stacks OFF for the process), the CET pair:** `rdsspq` (12) is in
+  the hint-NOP space (`F3 REX.W 0F 1E /1`) and leaves its destination unchanged where shadow stacks are off, which is how
+  glibc probes for them; `incsspq` (28) is NOT in that space, and whether it is a NOP or #UD with shadow stacks off is READ
+  on silicon, never assumed. Both answers depend on the OS's choice per process, so the tier names the environment it
+  assumes, as no row does today.
+- **REC:** price the CET pair as one set (a probe that reads RAX before and after each, and whether a fault arrives), on both
+  vendors, with the environment declared in the rows' notes; everything else stays class (1) with its reason printed.
+  Value 40 instructions; about half a day.
+
+### 3. `rdrand`'s NO-READING, DIAGNOSED (row 147): x86isa's RDRAND is NON-EXECUTABLE
+The same drive, re-run alone with its ACL2 output kept: `ACL2 Error [Evaluation] in TOP-LEVEL: ACL2 cannot ev the call of
+non-executable function CREATE-UNDEF on argument list: (0)`. x86isa models RDRAND's value as an UNDEFINED value
+(`create-undef`, which has no executable body in this image), so the evaluation stops before the probe's `P2RESULT` line,
+and the control beside it executes. The third state was the instrument reporting an evaluation error as "no reading",
+which is the honest label; for the differential it is unexecutable, and `rdrand` stays class (1) as entropy.
+
+## D448 — STATUS-paris row 146: D447's CET pair on silicon, set AQ, a MEASUREMENT before any model; predictions sealed
+- **The probe** (`hwprobe/cet_ops.S`, `hwprobe/cet_probe.c`): RDSSPQ with RAX 0 and a pattern, INCSSPQ with RAX 1 and 0x55;
+  each row prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
+  processor's brand and CPUID.(07H,0):ECX[7] (CET_SS). No expectation is compared: rc 0 means every row was read. Under
+  Rosetta 2 (NOT silicon): RDSSPQ NO FAULT with RAX unchanged; INCSSPQ signal 4 (SIGILL) at its own address. The census
+  reads the two forms (probe forms 2,109 → 2,111, its stamp regenerated in this commit).
+- **Predictions:** (1) RDSSPQ is a NOP with RAX unchanged on EVERY processor drawn (the hint-NOP space where shadow stacks
+  are off; the runners' processes are not started with them). (2) INCSSPQ raises #UD (SIGILL at its own address) on every
+  processor with CET_SS = 1 (CR4.CET or SH_STK_EN is 0 for this process). (3) On a processor with CET_SS = 0 (the i7-8700B)
+  the outcome is READ: a NOP there and #UD elsewhere would make INCSSPQ processor-dependent, hence class (1), and only
+  RDSSPQ would be modelled.
+- **RESULT (hwprobe 47017983911 at `f50d169`, success; the processors read from the logs): AMD EPYC 9V45 (CET_SS = 1) and
+  Intel i7-8700B (CET_SS = 0).** RDSSPQ: NO FAULT with RAX unchanged at both inputs on both legs. **Prediction 1 HELD.**
+  INCSSPQ: SIGILL at its own address at both inputs on both legs. **Prediction 2 HELD** on the AMD leg, and **(3) READ: the
+  pre-CET i7-8700B ALSO raises #UD**, so INCSSPQ has ONE answer on both vendors, not a processor-dependent one.
+- ⇒ Under the declared environment (shadow stacks off for the process), the CET pair is modellable on both vendors' word:
+  RDSSPQ a NOP (its destination unchanged), INCSSPQ #UD. The next step is the model with that environment in its rows'
+  notes, and set AQ turned from a measurement into a referee (each row compared), then the census (40 instructions).
+- **THE MODEL (this commit), under the DECLARED environment:** `Op.rdssp` (step: RIP advances, nothing else changes) and
+  `Op.incssp` (step: `s.halt (.byDesign "INCSSP with shadow stacks off (#UD)")`); two `siliconTable` rows whose notes open with
+  `ENVIRONMENT: shadow stacks off for the process`, the first rows of this model to name an environment; the pins
+  `X86.step_rdssp_nop` and `X86.step_incssp_faults`. Full build `saltbuild EXIT=0`, 124 jobs, 0 tagged errors. Set AQ is now a
+  REFEREE (each row compared with the model's answer; `--plant` inverts every expectation and reds 4/4, rc 1, under Rosetta);
+  its first referee run is the push of this commit. README's processor-refereed count 501 → 503.
+- **Census prediction, sealed before its run:** silicon +40, all cc1 (rdsspq 12, incsspq 28: the statically linked unwinder's
+  shadow-stack code), total +0, by the identity rule (the bucket is in scope, as `hlt`'s). **The re-rank: 64,843 → 64,803 =
+  1,711 + 63,092.**
+- **Census: HELD EXACTLY.** cc1 silicon +40, total +0, no census rule; `--check` CLEAN (752 model mnemonics), `--selftest`
+  282 PASS, P2-ROSTER CLEAN. **The re-rank: 64,843 → 64,803 = 1,711 + 63,092.**
+- **Set AQ's first REFEREE run** (hwprobe 47019719897 at `802069d`, success): Intel Xeon 6975P-C (it reads CET_SS = 0 there,
+  a hypervisor's mask or the part's) and the i7-8700B, `rows 4 disagreements 0` on each, the inverting plant `DIFF 4`, rc 1,
+  on each. The AMD EPYC 9V45 reading of the same four outcomes is the measurement run 47017983911 above.
+
+## D449 — STATUS-paris row 143: D445's T-BOUND TIER, ITS STATEMENT SEALED before any model work (rcpps 63 · vrcpps 63 · rsqrtps 13 · vrsqrtps 10 · rcpss 2 = 151, every one a REGISTER form); one amendment to D445 §3 (the canonical value), with its reason
+
+### 1. THE SUBJECT, MEASURED
+- **The forms** (the corpus disassembled, each count re-summing to the census's): rcpps xmm 63 · vrcpps xmm 13 and ymm 50 ·
+  rsqrtps xmm 13 · vrsqrtps xmm 5 and ymm 5 · rcpss xmm 2. No memory form. x86isa refuses all five mnemonics under both CR4
+  arms (D445 §1), so the referee is silicon alone.
+- **The SDM** (Vol. 2B RCPPS, RCPSS, RSQRTPS, RSQRTSS, read through a public HTML rendering dated December 2023; Vol. 2
+  itself not opened this session): relative error at most 1.5 × 2^-12; a 0.0 source returns ∞ of its sign; a denormal
+  source is treated as 0.0 of the same sign; an SNaN is converted to a QNaN and a QNaN source is returned; RSQRT* of a
+  negative value other than −0.0 returns the floating-point indefinite; MXCSR.RC has no effect; SIMD exceptions: None.
+  Legacy RCPSS keeps the destination's bits 127:32 (and the YMM upper half); VEX.128 zeroes bits 255:128.
+- **Not stated by the SDM:** an ∞ source. The model's answer for it is a PREDICTION, read exactly on silicon (§4).
+- ⚠️ **The tiny-result sentence (RCP* only), as rendered, pairs its words against its numbers:** "Input values greater
+  than or equal to |1.11111111110100000000000B∗2^125| are guaranteed to not produce tiny results; input values less than
+  or equal to |1.00000000000110000000001B∗2^126| are guaranteed to produce tiny results". The first number is
+  L = 2^126·(1 − 1.5·2^-12), the second U = 2^126·(1 + 1.5·2^-12 + 2^-23), and L < U, so read literally every x in
+  [L, U] is guaranteed both. The ARITHMETIC is unambiguous: 1/x is below 2^-126 exactly when x > 2^126, and the bound moves
+  that by 1.5·2^-12 either way, which is the window (L, U). **The model follows the arithmetic: |x| ≤ L never tiny,
+  |x| ≥ U always tiny (±0), strictly between, either.** Rows at L, L + 1 ulp, U − 1 ulp and U referee it.
+
+### 2. THE TIER STATEMENT (what `T-bound` claims, and what it does not)
+- **`Tier.bound` ("T-bound")**: the frame is exact (which registers and lanes are written, what is preserved or zeroed,
+  that no flag and no MXCSR bit moves); every SPECIAL CASE of §1 is exact; for a finite non-zero normal source the model
+  writes a CANONICAL value and claims of a PROCESSOR only that its value satisfies the predicate:
+  - `rcpWithin x r`: r is a normal binary32 of x's sign with |r·x − 1| ≤ 3·2^-13, in integers: with P = m_r·m_x and
+    T = 2^k (k from the two exponents), 8189·T ≤ 2^13·P ≤ 8195·T; inside (L, U) a ±0 of x's sign also satisfies it; at or
+    above U only ±0 does.
+  - `rsqrtWithin x r`: for x > 0 normal, r is a positive normal with |r·√x − 1| ≤ 3·2^-13, which for positive r and x is
+    exactly (1 − 3·2^-13)² ≤ r²·x ≤ (1 + 3·2^-13)², in integers 8189²·T ≤ 2^26·P ≤ 8195²·T with P = m_r²·m_x.
+  Both are `Bool` functions (decidable, so a pin can evaluate them) over the bit patterns, with no real numbers.
+- **What T-bound does NOT claim:** that any processor returns the canonical bits, or that two processors agree. A program
+  whose behaviour depends on the last bits of an estimate (a Newton step's final ulp, an equality test against a constant)
+  is not determined by this model. That limit rides in each row's note, beside the tier.
+
+### 3. THE FORK: THE CANONICAL VALUE (an AMENDMENT to D445 §3, which said "the correctly rounded 1/x or 1/√x, through SoftFloat")
+- **(A) an integer construction with an elementary proof.** RCP: q = ⌊2^47 / m_x⌋ (at a power of two q = 2^24,
+  renormalized to 2^23 at biased exponent 254 − E), so q·m ≤ 2^47 < (q + 1)·m and the error is below 2^-23; RSQRT: m_r from `Nat.sqrt` of a scaled quotient
+  (Lean core's `Nat.sqrt_le` and `Nat.lt_succ_sqrt` bound it). Both theorems, `∀ x, rcpWithin x (rcpCanon x)` and
+  `∀ x, rsqrtWithin x (rsqrtCanon x)`, are proved over `Nat` on the three standard axioms, with no mathlib (D1).
+- **(B) D445's correctly rounded value through `SoftFloat.fdiv`/`fsqrt`.** `X86/SoftFloat.lean` carries no theorems, so
+  the universal bound would need a rounding-correctness proof of `fdiv` and `fsqrt` first: a project of its own.
+- **REC (A).** The tier claims the BOUND, and its canonical value is a witness that the bound is satisfiable by a
+  definite function the kernel has checked; which in-bound value the witness is changes no claim. (B) costs a proof the
+  claim does not need. D445 §3's sentence is annotated where it stands.
+
+### 4. PREDICTIONS, SEALED
+1. **The theorems:** both proved for all 2^32 inputs; `axiom_gate.sh` CLEAN (the three standard axioms; no `decide` over
+   the input space, no `bv_decide`).
+2. **Set AP on silicon** (a RANGE-comparing probe, its own set; every leg has SSE and AVX, so the i7-8700B leg runs it):
+   every normal row satisfies the predicate on every leg drawn, and every SPECIAL case is exact on both vendors:
+   ±0 → ±∞; a denormal → ∞ of its sign; an SNaN → its QNaN; a QNaN → itself; RSQRT of a negative normal or −∞ → the
+   indefinite (`0xffc00000`); and the two unstated ones, **RCP(±∞) = ±0 and RSQRT(+∞) = +0**. No MXCSR bit changes.
+3. **The window:** at L and below a normal in-bound result, at U and above ±0, on both vendors; strictly inside, READ.
+4. **The reason the tier exists, as a measurement:** on each vendor some normal row's result differs from the canonical
+   bits (an EXACT-mode run of the same rows reds), and the two vendors differ from each other on at least one row.
+5. **The census:** the 151 move into a labelled T-bound class beside silicon, no published exact figure counting them;
+   **re-rank 64,793 → 64,642 = 1,550 + 63,092.**
+
+### 5. PRICE
+The tier, the two predicates and their theorems: one day (the RSQRT proof is most of it). Set AP (special cases at both
+widths, values across the exponent range, the four window rows, a plant OUTSIDE the bound that must red and an exact-mode
+arm that shows the vendors' bits): one day. The five forms' constructors, pins on the canonical values, COVERAGE's tier and
+the census class: half a day. **About two and a half days**, half a day over D445 §4, which priced no window and no
+∞ cases.
+
+### 6. STEP (a), THE KILL-CHECK OF THIS SEAL'S ARITHMETIC (before any Lean; scripts kept on the seat's shelf, off this repo)
+- Both canonical constructions (§3 (A); RSQRT as q = ⌊√(⌊2^72 / m′⌋)⌋ with m′ = m or 2m to make the exponent even, one
+  renormalizing shift) and both integer predicates (§2) in Python: the canonical value satisfies its predicate on every
+  edge class (each sign, biased exponents 1, 2, 125-128, 251-254, fractions 0, 1, 2^22, 2^23 − 1) and on 297,757 RCP and
+  148,553 RSQRT random normal inputs: **0 fails**; RSQRT's worst |R²·x − 1| is 2.4·10^-7 against a region of 7.3·10^-4.
+- **The predicates' edges, in exact rationals:** from the canonical value of 800 random inputs, walking ulps up and down
+  until the predicate refuses, the last accepted value is inside the SDM's bound and the first refused one outside it,
+  **1,600 of 1,600** (e.g. +5,379/−5,378 ulps for RCP at 1.142, +4,343/−4,341 for RSQRT at 8.009). So the integer forms are exactly
+  "relative error ≤ 1.5 · 2^-12", not a tighter or a looser proxy.
+- ⚠️ My first control expected +4,000 ulps to be outside the RCP bound at 1.142: it is inside (2.7·10^-4 < 3.7·10^-4).
+  The control's expectation was written from intent; the edge walk replaced it with a derived one.
+
+### 7. STEP (b1): THE RCP HALF IN `X86/Bound.lean` — PREDICTION 1 HELD FOR RCP
+- **The module:** `X86.Bound` (imported by `X86`), over bit patterns as `Nat`s below 2^32: the fields (`sgn`, `bexp`,
+  `frac`, `mag`, `mant`), the window `rcpL = 0x7E7FE800` and `rcpU = 0x7E800C01` (each re-derived from the SDM's binary
+  number and checked equal to it in exact rationals), `rcpWithin` (§2), `rcpCanon` (§3 (A)) and `rcpLane` (the special
+  cases of §1 and §4 prediction 2). Not yet called by any step: the constructors are step (b3).
+- **The theorem `rcpCanon_within`:** for every `x < 2^32` with biased exponent 1..254, `rcpWithin x (rcpCanon x)`. Four
+  cases (a power of two, exact at k = 46; the general quotient at k = 47, from `quot_bounds`: 2^23 ≤ ⌊2^47/m⌋ < 2^24 and
+  it misses 2^47 by less than m; and the two tiny cases, ±0 above L), closed by `omega` over atoms.
+- **The proof's one obstacle, recorded for (b2):** `simp [rcpCanon, …]` proved each case equation and the KERNEL then
+  failed with "deep recursion detected" on the theorem (found by testing the candidate steps as separate theorems:
+  only the `simp` case equation recursed); `unfold rcpCanon; rw [if_pos …, if_neg …]` replaces it.
+- **Red:** the canonical value mutated to ⌊2^46/m⌋ (half the reciprocal) fails the proof (`saltbuild EXIT=1`).
+- **The build** (the second build box's lock, `2293a43` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors; `X86.Bound` built.
+  **The axiom receipt, as a triple:** that build line; then an audit importing `X86.Bound`, `saltbuild EXIT=0`:
+  `rcpCanon_within` depends on [propext, Classical.choice, Quot.sound], `quot_bounds` and `fields` on [propext,
+  Quot.sound]; and the imported control `Lean.reduceBool` printing `Lean.trustCompiler` in the same log. The module's
+  kernel registration joins the stack's other unregistered units at K1.
+- **Left in D449:** (b2) RSQRT (`rsqrtWithin`, `rsqrtCanon` via `Nat.sqrt`, its theorem; the case equations by `rw`,
+  never `simp`); (b3) the five forms' constructors and their pins; (c) set AP; then the census class and COVERAGE's tier.
+
+### 8. STEP (b2): THE RSQRT HALF — PREDICTION 1 HELD FOR BOTH
+- **Added to `X86.Bound`:** `rsqrtWithin` (§2: 8189²·2^k ≤ 2^26·P ≤ 8195²·2^k, P = m_r²·m_x), the even-exponent significand
+  `rsqrtM2` (m, or 2m at an odd biased exponent), `rsqrtQ0` = ⌊√⌊2^72/m2⌋⌋ through Lean core's `Nat.sqrt`, `rsqrtCanon`
+  (q0, or ⌊q0/2⌋ one binade up when q0 has 25 bits, at biased exponent 189 − (E − E mod 2)/2), and `rsqrtLane` (the
+  special cases of §1 and §4 prediction 2).
+- **`rsqrt_core`**, over the significand alone: q0 ∈ [2^23, 2^25), and q0²·M (or 4⌊q0/2⌋²·M) is within the bound of
+  2^72, from `Nat.sqrt_le`, `Nat.lt_succ_sqrt` and the quotient's remainder, every product a named atom for `omega`.
+  **`rsqrtCanon_within`**: every normal source, four cases (exponent parity × the renormalizing shift, k = 72, 71, 70, 69).
+  The predicate reads the magnitude only, so the theorem needs no sign hypothesis; `rsqrtLane` routes a negative source
+  to the indefinite first.
+- **Red, and at the right place:** a mutant canonical (2^70 for 2^72) red, but at the proof's own `rfl` restatement, which
+  says nothing about the bound; so both theorems were run with the CLAIM made false instead (the lower constant raised to
+  "never below the true value", 8189 → 8192 and 8189² → 8192², in the definition and its characterization lemma alike):
+  RCP reds at exactly the general case's lower bound (its power-of-two case is exact and stays green, as it should);
+  RSQRT at exactly the four lower bounds. A first attempt changing the definition alone red in the characterization
+  lemmas, which also says nothing about the bound.
+- **The build** (the second build box's lock, `2975911` + this step): `saltbuild EXIT=0`, 127 jobs, 0 tagged errors, no warning in
+  `X86/Bound.lean`. **Axiom receipt:** that build line; the audit importing `X86.Bound`, `EXIT=0`: `rcpCanon_within`,
+  `rsqrtCanon_within` and `rsqrt_core` each on [propext, Classical.choice, Quot.sound]; the imported control
+  `Lean.reduceBool` printing `Lean.trustCompiler`. **§4 prediction 1 HELD** for both.
+- **Left in D449:** (b3) the five forms' constructors on these lanes (rcpps, vrcpps xmm/ymm, rsqrtps, vrsqrtps xmm/ymm,
+  rcpss), with pins of the canonical values and of the special cases; (c) set AP on silicon; the census class and
+  COVERAGE's `T-bound`.
+
+### 9. STEP (c), SET AP BEFORE THE RUN: THE PROBE MEASURES, THE PREDICATE REFEREES
+- **The set:** `hwprobe/bound_ops.S` (the seven forms as the corpus spells them: rcpps, rcpss, rsqrtps; vrcpps and
+  vrsqrtps at xmm and ymm; DEST %xmm0/%ymm0, SRC %xmm1/%ymm1), `bound_probe.c`, `mk_bound_rows.py`. 156 source values
+  (the special cases; the RCP window at L − 1, L, L + 1, 2^126, U − 1, U, U + 1 and two negatives; biased exponents 1, 2,
+  63, 64, 125-129, 190, 191, 250-254 at four fractions; 64 random normals) in 39 groups of four, each group read in a low
+  lane once and an upper lane once, each row at MXCSR.RC 00, 01 and 11: **117 rows × 7 forms**. ⚠️ RCPSS reads lane 0
+  only, so it reads one value in four.
+- **The probe judges nothing:** it prints the destination's whole 256 bits and MXCSR after, per (form, row); refuses
+  without AVX (exit 3) or on a wrong declared byte (exit 2). **`mk_bound_rows.py --check` referees:** special cases and
+  the frame (legacy keeps 255:128, RCPSS keeps lanes 1-7, VEX.128 zeroes 255:128) exactly; every normal lane by the
+  Python mirror of `X86.Bound`'s predicate; MXCSR unchanged; the RC 01 and 11 rows identical to the RC 00 row.
+- **Its selftest drives the referee:** a simulated canonical processor passes the check and reads 0 in exact mode; a
+  simulated vendor 37 ulps off passes the RANGE and reds in exact mode; the plant (one lane moved 16,384 ulps) reds that
+  lane alone (its RC siblings then differ, which is reported and expected); a legacy form zeroing its upper half reds as
+  FRAME; both predicates flip exactly at the SDM's bound on 80 of 80 walked edges. Built locally under `-Wall`; under
+  Rosetta it refuses (exit 3, no AVX), as designed.
+- **The CI rule:** probe rc 0 and plant-op rc 2 on every leg; range check rc 0; exact mode rc 1 (§4 prediction 4); plant
+  rc 1 with exactly one lane out of its bound. The census's forms stamp moved with the seven forms (nothing else).
+- §4's predictions 2-4 are read on this set's first run; the Lean pins tying the Python predicate to `X86.Bound`'s are
+  step (b3)'s.
+
+### 10. SET AP's FIRST RUN (hwprobe 47039375613 at `9096d5f`): TWO INTEL PARTS, PREDICTIONS 2-3 HELD, 4 HELD ON ITS FIRST HALF
+- **The draw:** ubuntu-latest an **Intel Xeon 6975P-C**, macos-15-intel the **Intel i7-8700B** (each named by set AP's
+  own brand line). No AMD part.
+- **The range check, on both legs: lanes 3,861, out 0.** Every special case exact (±0 and denormals to ∞ of their sign;
+  SNaNs quieted, QNaNs returned; RSQRT of a negative value and of −∞ the indefinite; and the two the SDM does not state,
+  **RCP(±∞) = ±0 and RSQRT(+∞) = +0**); every normal lane inside the bound; the frame exact on all seven forms; MXCSR
+  unchanged; every RC 01 and RC 11 row identical to its RC 00 row. **Predictions 2 and 3 HELD** on Intel, the window
+  rows included (L and below normal, U and above ±0).
+- **Exact mode reds on both legs:** 3,072 of the 3,252 normal lanes differ from the canonical value (180 agree). The
+  plant reds exactly its lane (`b_rcpps g07_rc0` lane 0), plant-op refuses (`REFUSED b_rcpps`, rc 2). **Prediction 4's
+  first half HELD:** the vendor is not the canonical function.
+- **And a reading the seal did not predict:** the Xeon 6975P-C and the i7-8700B, a server part and a 2018 desktop part, wrote
+  **byte-identical** outputs on all 819 (form, row) lines (the two `bound.out` artifacts compared). So Intel's tables
+  are one function across these parts; prediction 4's second half (the two VENDORS differ) waits on an AMD draw.
+
+### 11. SET AP's SECOND RUN (hwprobe 47039949609 at `9096d5f`): AN AMD EPYC 9V74 — PREDICTION 4 HELD IN FULL
+- **The ubuntu leg drew an AMD EPYC 9V74** (brand line and `/proc/cpuinfo`): **lanes 3,861, out 0**; every special case
+  exact (the two unstated ones included), the frame, MXCSR and RC-independence exact; exact mode reds (2,796 of 3,252
+  normal lanes differ from the canonical value); plant and plant-op as designed. **Predictions 2 and 3 HELD on AMD.**
+- **The two vendors differ:** against the Xeon 6975P-C's output (§10), 642 of the 819 (form, row) lines differ, 1,677
+  lanes, while both stay inside the bound everywhere. **Prediction 4 HELD in both halves:** the bound is what the ISA
+  fixes, and the vendors' tables are two functions inside it, which is the case for the tier.
+- **Left in D449:** (b3) the seven forms' constructors on `rcpLane`/`rsqrtLane`, `Tier.bound`, the coverage rows, pins of
+  the canonical values and the special cases, and Lean pins tying the Python predicate to `X86.Bound`'s (the same
+  `(x, r)` pairs, in and out of the bound, decided by both); then the census's T-bound class (§4 prediction 5).
+
+### 12. STEP (b3a): THE PYTHON REFEREE TIED TO `X86.Bound` (a new unit, `Tests.AnchorsBound`)
+- **`d449_within_pins`:** at twelve sources, for each predicate, the canonical value and the last accepted and first
+  refused value on each side of the bound (walked in Python), and six window cases: 126 `(x, r)` pairs, each Lean verdict
+  equal to Python's. **`d449_lane_pins`:** `rcpLane` on all 156 of set AP's source values, and `rsqrtLane` wherever it stops
+  before `Nat.sqrt`. **`d449_rsqrt_q_pins`:** for each positive normal source, Python's q meets √'s defining
+  inequalities (q² ≤ ⌊2^72/m2⌋ < (q + 1)²) and the lane assembled from q is Python's; `sqrt_unique` and `rsqrtCanon_eq`
+  (proved in the unit) make that a statement about `rsqrtCanon` itself.
+- ⚠️ **Why the RSQRT pins take that route:** the first build red at `d449_lane_pins`, because `Nat.sqrt` is defined by
+  well-founded recursion (`termination_by`) and the kernel does not reduce it inside `decide`. So no pin can EVALUATE the
+  RSQRT canonical value, but a pin can check a given q's inequalities, and uniqueness carries the rest.
+- **The build** (the second build box's lock, `5bfb8a5` + the unit): `Tests.AnchorsBound` `saltbuild EXIT=0`, 0 tagged errors.
+  **Red at the right theorems:** one within-verdict flipped reds `d449_within_pins` alone; `rcpLane` of an infinity mutated
+  to ∞ reds `d449_lane_pins` alone. The generator gates the block byte for byte (`--anchors --check-anchors`, in CI and
+  `preflight.sh`); its kernel registration joins K1.
+- **Left in D449:** (b3b) the seven forms' constructors on these lanes, `Tier.bound` and the coverage rows; the census's
+  T-bound class (§4 prediction 5).
+
+
+### 13. STEP (b3b): THE SEVEN FORMS IN THE MODEL, `Tier.bound`, AND THE CENSUS CLASS — PREDICTION 5 HELD EXACTLY; D449 COMPLETE
+- **The model.** `Op.vrcp (rsq scalar)` (RCPPS, RCPSS, RSQRTPS; RSQRTSS gets the same meaning and no row: no corpus demand,
+  no silicon reading), `VexOp.vexrcp rsq` (VEX.128, YMM 255:128 zeroed) and `VexOp.vexrcp256 rsq` (both halves), register
+  forms only. Each lane goes through `X86.Bound.boundLaneN` (`rcpLane` or `rsqrtLane`). `boundPacked` writes all four
+  binary32 lanes. `boundScalar` writes lane 0 and keeps bits 127:32 of the legacy destination. Both are written over
+  `Nat`, so "each lane of the result is the lane function of the SAME source lane" is a theorem `omega` closes:
+  `boundPacked_lanes` and `boundScalar_lanes`. Its premise is that a lane function returns a binary32 pattern
+  (`rcpLane_lt`, `rsqrtLane_lt` through `rcpCanon_lt`, `rsqrtCanon_lt` and `or_lt`), so no lane carries into the next.
+- **The step pins** (`Tests.AnchorsBound`, outside the generated block): `step_rcp_packed`, `step_rcp_scalar`,
+  `step_vexrcp` and `step_vexrcp256` state each constructor's write as an equation. `rcp_frame` and `vexrcp_frame` follow
+  from those equations: no flag, MXCSR bit, GPR, byte, MMX register or halt state moves, and the legacy forms keep YMM
+  255:128. `bound_rows_name_ast_mnemonics` ties `boundTable`'s five rows to the AST (VEX.256 spells the VEX.128 mnemonic).
+  `bound_rows_are_in_no_other_table` holds them out of `tableP0`, the roster, `siliconTable` and the VEX table. Both gates
+  live in this unit rather than `Tests.Coverage`, so the metered unit moves only by two `isMemDestVector` arms.
+- **`Tier.bound` ("T-bound")** and `boundTable` (X86/Coverage.lean, its own table): five rows, `rcpps` `rcpss` `rsqrtps`
+  `x,x`, `vrcpps` `vrsqrtps` `x,x · y,y`. Each note carries the limit beside the tier, as §2 asked: no processor's bits
+  are claimed, nor that two processors agree. COVERAGE.md publishes them in a section of their own, BEFORE the VEX
+  section, because the census reads every row after the VEX heading as a VEX row. README's tier sentence names the tier.
+- **The build** (the second build box's own lock, `aae5823` + this step): the first run read `saltbuild EXIT=1`, **4** tagged errors.
+  All four were the `s.stopped = true` branch of the four step equations: `simp [step, h, …]` did not derive
+  `stopped = false` from `Live s` in this unit, so the proofs now pass `stopped_of_live h`. The rebuild read
+  `saltbuild EXIT=0`, 128 jobs, 0 tagged errors in both orders, and no warning in a touched module beyond the
+  pre-existing ones (the `VAbsW.w` shadowing and Main's unused variables). COVERAGE.md was regenerated with that build's
+  binary: +12 lines (the section and its five rows); the main table is unchanged at 244 rows.
+- **The axiom receipt, as a triple:** (1) the build line, `X86.Bound` + `Tests.AnchorsBound`, `saltbuild EXIT=0`, 21 jobs,
+  0 tagged; (2) the audit importing both, `saltbuild EXIT=0`, 0 tagged. In it, `or_lt`, `rcpCanon_lt`, `rcpLane_lt` and
+  all six step and frame theorems are on [propext, Quot.sound]. `rsqrtCanon_lt`, `rsqrtLane_lt`, `boundLaneN_lt`,
+  `boundPacked_lanes` and `boundScalar_lanes` are on [propext, Classical.choice, Quot.sound]. The mnemonic gate is on
+  [propext], and the disjointness gate uses no axiom. (3) The imported control in the same log: `Lean.reduceBool`
+  printing `Lean.trustCompiler`.
+- **Red, each at its own theorem** (the second build box, each `saltbuild EXIT=1` with exactly 1 tagged error):
+  - lane 1 reading source lane 2: `boundPacked_lanes`' `omega` (X86/Bound.lean:523);
+  - an RCP NaN lane setting bit 32: `rcpLane_lt` (:466);
+  - VRCPPS at VEX.128 keeping YMM 255:128: `step_vexrcp` (Tests/AnchorsBound.lean:490);
+  - RCPSS taking its upper lanes from the source: `step_rcp_scalar` (:485).
+- **The census class** (`scripts/demand_census.py`):
+  - `Model.bound` is read from `boundTable` and cross-checked against COVERAGE.md's section. A T-bound mnemonic that is
+    a row of any other table is refused.
+  - The rows leave the differential set as the silicon rows do. `_decide` files them as class `"bound"` in the three
+    buckets the table names (legacy xmm, VEX.128, VEX.256), before the scope ruling. An AVX-512 spelling keeps its
+    bucket's ruling.
+  - The report prints a labelled T-bound line per column and in the assembly pool, never summed into covered, silicon
+    or VEX. The JSON carries `bound`, `bound_pct` and `bound_all`.
+  - The no-pooling referee subtracts `boundTable`, read FRESH from the tree.
+  - Selftest: the `vrcpps` "unmapped" fixture is now `vdpps` (the fourth such move); six class arms, two reader arms,
+    and the conservation arm now has four parts. **287 arms PASS; `--check` CLEAN** (757 mnemonics, sha
+    `cde97021b45450c5`, rules `0d988c29af7bb2bb`).
+- **§4 prediction 5 HELD EXACTLY.** T-bound **151** = glibc 45 (rcpps 13 · rsqrtps 9 · vrcpps 13 · vrsqrtps 10) ·
+  dav1d 92 (rcpps 48 · vrcpps 44) · ffmpeg 6 (rsqrtps 4 · rcpss 2) · x264 8 (rcpps 2 · vrcpps 6). Total, covered, silicon
+  and VEX moved by +0 in every column. **The re-rank: 64,793 → 64,642 = 1,550 + 63,092.** The rank rule (D423 §0)
+  subtracts `bound_all` beside `silicon_all` and `vex_all`. Its control at `aae5823`'s JSON still reads 64,793.
+- ⭐ **Red backwards, and why the class is not bookkeeping.** The committed census code, run against this tree, files
+  legacy `rcpps`, `rcpss` and `rsqrtps` as `(True, "mapped")`, i.e. **78 instructions credited as DIFFERENTIALLY
+  COVERED**, and files the VEX forms out of scope. Its selftest reds at the `vrcpps` fixture. The cause: every
+  COVERAGE.md row before the VEX heading is a model name. D337's no-pooling referee (names − silicon) would have credited
+  the same 78, so the check built to catch pooling could not have seen it: the referee shared the subject's blind spot.
+  The referee is now taught the class from the tree, not from the model.
+- **Gates:** preflight's 15 static gates; every ci.yml check command (206 in the main pass, 9 more after it); and
+  `mk_bound_rows.py --anchors --check-anchors` (the generated block byte-identical). `kernel_cost.py --selftest` was
+  stopped by its own seat: it profiles Lean files one by one through yukon's shared lock and tests nothing this step
+  touches. It is CI's, UNMEASURED here.
+- **The sibling sweep of `siliconTable`'s consumers:**
+  - `claimed_forms.py` and `p2_roster.py` never meet the five mnemonics, because K's roster has none of them.
+  - `census_redprobe.py` read **ANCHOR MISSING** on three of its mutations, because this step's census edits moved the
+    lines they anchor on. That would have reddened CI's redprobe. They are re-anchored.
+  - Four new mutations cover the class: dropped from `_decide`, pooled into covered, left in the differential set, and
+    the no-pooling referee not taught it. The probe reads **PASS: the control and all 51 mutations caught**.
+- **Scrub's prose-Lean gate** reddened this commit's first push (run 47046268922). README's tier sentence, which carries
+  a non-author read record (o88-2026-10-26-007), had been edited. The sentence is restored byte for byte, and the tier
+  is a bullet of its own that makes no proof claim (`check_prose_lean` 0 findings). The fix was made by AMENDING the
+  commit, as the law asks, so the push replacing the first `98c3210` was a declared force-push.
+- **Declined from the bank's plan, with its reason:** a `primitive_census.py` path for set AP. That census's silicon column
+  reads `siliconTable` alone. Its subject is public scalar primitives, which contain no T-bound form, and it is not
+  regenerated in CI (PRIMITIVE-CENSUS.md, 11-04). A path there would read zero forms.
+- **K1:** `X86.Bound` (grown), `Tests.AnchorsBound` (grown), and the X86.Syntax and X86.Semantics deltas join row 149's K1
+  on katmai.
+- **Price, against §5:** the constructors, the pins, the tier, the table and the census class took one working session
+  (40 minutes of wall time by `date`, boot 21:16 to this note 21:56 PST, the builds on the second build box), inside §5's half day. **D449 is COMPLETE**: the tier is stated
+  (§2), proved for every normal source (§7, §8), refereed on three processors (§10, §11), tied to its referee (§12), in
+  the model, and counted on its own line (§13).
+
+### 14. A RED NOBODY SAW SINCE (b2): THE MODEL LIBRARY STOPPED ELABORATING ON SALTBENCH'S HARNESS PIN; `Nat.sqrt` REPLACED
+- **Found** by reading every job of ci.yml 47047344131 at `9f4b341`, not only the expected ones. `harness-pin-v4270`
+  ("the model library elaborates on the harness pin", desk `PE`) reads `Unknown constant Nat.sqrt` and `Nat.sqrt_le` in
+  X86/Bound.lean. Lean core added `Nat.sqrt` after v4.27.0. Every error is one of those two or a consequence of them.
+- **Since when:** (b2) `7c4180f` introduced `Nat.sqrt`. The last ci.yml run before it (47035188019 at `18883ae`) reads
+  this job green. No ci.yml run was dispatched between, so the stack has carried this red, unseen, since (b2).
+- **The repair:** `X86.Bound.bsqrt`, an integer square root in the module itself. It is a binary search on `[lo, hi)`
+  keeping lo² ≤ n < hi², structural on its fuel (n + 1 units, each step shrinking the interval by at least one).
+  - `bsqrtGo_spec` carries the invariant to the result. It is proved by induction on the fuel with a LINEAR invariant
+    (`hi ≤ lo + f + 1`), so `omega` closes each step.
+  - `bsqrt_spec`: bsqrt n² ≤ n < (bsqrt n + 1)².
+  - `sqrt_bounds`, `rsqrt_core`, `rsqrtQ0`, `rsqrtCanon_within`, `rsqrtCanon_lt` and `Tests.AnchorsBound.sqrt_unique`
+    now read `bsqrt`, with their statements otherwise unchanged.
+  - A comment in the generated pin block named `Nat.sqrt`. It now says "the root", in the generator and the block alike.
+- **A gain beside the repair:** being structural, `bsqrt` REDUCES in the kernel, which core's well-founded `Nat.sqrt` did
+  not (§12's reason for its workaround). `Tests.AnchorsBound.bsqrt_kernel_reduces` decides it at 1,000,000 and 999,999,
+  and at RSQRT's two extreme radicands ⌊2^72/2^23⌋ and ⌊2^72/(2^24 − 1)⌋. The expected roots are Python's `math.isqrt`,
+  not typed: a first draft carried a hand-typed radicand that was wrong, and it was replaced before any build. §12's pins
+  are unchanged.
+- **The builds** (the second build box's own lock, `6829924` + this step):
+  - full, `saltbuild EXIT=0`, 128 jobs, 0 tagged errors;
+  - then `X86.Bound` + `Tests.AnchorsBound`, `saltbuild EXIT=0`, 21 jobs, 0 tagged (the triple's build line).
+- **Axioms:** the audit read `saltbuild EXIT=0`, 0 tagged.
+  - `bsqrtGo_spec`, `bsqrt_spec`, `sqrt_bounds`, `sqrt_unique` and `rsqrtCanon_eq` are on [propext, Quot.sound].
+  - `rsqrt_core`, `rsqrtCanon_within` and `rsqrtCanon_lt` are on [propext, Classical.choice, Quot.sound].
+  - `bsqrt_kernel_reduces` is on NO axiom: it is a kernel decision.
+  - The control `Lean.reduceBool` printed `Lean.trustCompiler`.
+- **Red:**
+  - (m2) one witness root moved by one (1000 → 1001): `EXIT=1`, 1 tagged error, at `bsqrt_kernel_reduces` ("decide
+    proved that the proposition … is false").
+  - (m1) the search's `≤ n` made `< n`: `EXIT=1`, 2 tagged errors, inside `bsqrtGo_spec`. But the first is a `rw` that
+    no longer finds the condition. That is the proof's coupling to the definition, not the bound, so m1 says nothing
+    about the claim (card: a mutant reds at the first mention). The claim is held by m2 and by the four agreements with
+    `math.isqrt`.
+- **The harness pin itself** is CI's to read (the second build box has no v4.27.0 toolchain, and installing one on a shared heavy slot
+  was not needed). `harness-pin-v4270`'s verdict on the next dispatch is the reading; its red at `9f4b341` is the control.
+
+## D450 — STATUS-paris row 150: AVX-512, the next scope, PRICED READ-ONLY. Part 1: the demand split by what each instruction needs, measured through the census's own pipeline. Commissioning it is the Captain's word.
+
+### 1. WHY NOW
+At `9f4b341` the re-rank reads 64,642 = 1,550 + 63,092. The 1,550 is class (1), forms whose answer is the kernel's, a
+clock, entropy or the configuration, which stay unmodelled by their own definition (D447 §2). It is also class (2), FMA4
+and XOP, measured absent on every processor the referees run (D440). So no representable form is left uncredited, and
+the next demand is the out-of-scope bucket: AVX-512 47,399 and x87 15,693 (row 77's figures, unchanged).
+
+### 2. THE DEMAND (`docs/DEMAND-CENSUS.md.json`, the nine userland columns, the re-rank's population)
+- **47,399 instructions over 341 mnemonics.** By column: dav1d 36,320 · glibc 8,399 · x264 2,326 · ffmpeg 236 · coreutils 93 ·
+  vpx 25.
+- **The head:** vmovdqa32 6,231 · vmovups 1,898 · vpaddw 1,888 · vpmulhrsw 1,861 · vpdpwssd 1,589 · vpbroadcastd 1,559 ·
+  vpaddd 1,332 · vpsrad 902 · vpmulld 873 · vmovdqu64 828.
+- **Concentration:** the top 10 mnemonics are 40.0%, the top 40 are 72.2%, and the top 80 are 87.6%.
+
+### 3. THE SPLIT BY NEED (measured; the scan is kept on the seat's shelf, off this repo)
+- **The instrument:** `demand_census.isa_bucket` wrapped, so every instruction the census itself files as AVX-512 records
+  its operand features. The census's own objdump, EVEX detection (D388) and bucket rule are used unchanged.
+- **The control:** the scan reproduces **47,399** exactly, through the census's `census()` over the same files.
+
+| needs | instructions | share |
+|---|---:|---:|
+| the 512-bit or 16-31 register file only (zmm and/or xmm/ymm/zmm16-31; no mask, broadcast or embedded rounding) | 40,889 | 86.3% |
+| an opmask (`%k`), in any combination | 4,826 | 10.2% |
+| embedded rounding or SAE (`{rn-sae}`, `{sae}`), unmasked | 868 | 1.8% |
+| a broadcast (`{1toN}`), unmasked | 679 | 1.4% |
+| nothing new: EVEX at xmm/ymm 0-15, of a mnemonic with a model row | 22 | 0.05% |
+| no new state, but no model row (vmovdqa32/64, vinserti32x4, vpermb, …) | 115 | 0.2% |
+
+- **REFUTED: the hypothesis that a large part of the bucket is an EVEX re-encoding of forms the model already has.**
+  Without any new state, at most 137 (0.3%) could be credited.
+- **The first wave by need:** the register file alone serves 40,889. Its head is the same moves and lane-wise integer
+  operations the model has at VEX.256 (vmovdqa32, vpaddw, vpmulhrsw, vpbroadcastd, vpaddd at zmm), plus VNNI `vpdpwssd`,
+  which is new semantics.
+
+### 4. THE STATE, PRICED BY DESIGN (not yet measured)
+- **zmm0-31**, 32 × 512 bits. `Xmms` holds 16 × (128 + 128) today. New are bits 511:256 of registers 0-15 and all of
+  registers 16-31. **k0-7**, 8 × 64 bits, is needed for the opmask 4,826.
+- ⚠️ **It is NOT an unread field, as MMX's was (D400).** Every VEX write zeroes bits MAXVL−1:128 (VEX.128) or MAXVL−1:256
+  (VEX.256). So `Xmms.setVex128` and `setVex256` each gain a write to the new field, and every theorem that reads through
+  them pays for it.
+- **MAXVL is a DECLARED environment.** Today the model's VEX claims are true for MAXVL = 256, an AVX2 machine. With the
+  field, MAXVL = 512 becomes a declaration, as D448 declared shadow stacks off.
+- **The differential:** x86isa carries zmm state but implements 0 of its 1,375 EVEX entries (row 77). So the comparator
+  gains a channel and the forms gain no referee there.
+
+### 5. THE REFEREE: SILICON ONLY, AND BOTH VENDORS LOOK REACHABLE (by public part specification, NOT yet read)
+- **AVX-512F by specification:** the Intel Xeon 6975P-C and Xeon Platinum 8573C, and the AMD EPYC 9V74 (Zen 4) and
+  9V45 (Zen 5), all of which earlier sets drew.
+- **Without it:** the AMD EPYC 7763 (Zen 3) and the Intel i7-8700B.
+- ⚠️ **A specification is not a reading.** The next measurement is two cells in set AG's probe: CPUID 07H.0:EBX[16]
+  (AVX512F) and XCR0[7:5] (the OS has enabled the opmask and ZMM state). A part that has the feature with the state off
+  refuses, as the i7-8700B refused VPCLMULQDQ ymm by CPUID (D446).
+
+### 6. PART 2, MEASURED BEFORE ANY REC
+- (a) The field's Δku per module by D400's method on the second build box: the field and the two VEX writes against the same tree
+  without them.
+- (b) The CPUID and XCR0 cells on runner draws, with a part named for each vendor.
+- (c) The price per wave: the register-file wave by demand; then opmasks; then broadcast and rounding.
+- Then a REC to the helm. ⛔ **Building any of it is the Captain's word** (row 77: a new scope for O4). x87 (row 151) is
+  priced after this one.
+
+### 7. PART 2 (b), MEASURED FROM RUNS ALREADY ON THE FORGE: both vendors' referees have AVX-512 with the OS's state on
+Set AG's `fma_probe` has printed `cpuid.07.ebx`, `xcr0` and `cpuid.07.0.ecx` on every leg since D443. No new probe was
+needed: the quantity was already in the pass. The bits read are AVX512F (07H.0:EBX bit 16), the OS's opmask and ZMM state
+(XCR0 bits 7:5), and in 07H.0:ECX VBMI (bit 1), VBMI2 (6), GFNI (8), VNNI (11), BITALG (12) and VPOPCNTDQ (14).
+
+| part (the job's `/proc/cpuinfo` model name) | run | 07H.0:EBX | AVX512F | XCR0 | 7:5 | 07H.0:ECX | VBMI · VNNI · GFNI |
+|---|---|---|---|---|---|---|---|
+| AMD EPYC 9V74 | 47024132989 | `f1bf07a9` | 1 | `000000e7` | on | `00405fc6` | 1 · 1 · 1 |
+| AMD EPYC 9V45 | 47024841875 | `f1bf07a9` | 1 | `000000e7` | on | `00405fc6` | 1 · 1 · 1 |
+| Intel Xeon Platinum 8573C | 47024852090 | `f1bf2fbb` | 1 | `000000e7` | on | `00415f46` | 1 · 1 · 1 |
+| Intel Xeon 6975P-C | 47039375613 | `f1bf27eb` | 1 | `000602e7` | on | `1b407f7e` | 1 · 1 · 1 |
+| Intel i7-8700B (macos-15-intel) | 47039375613 | `029c6fbf` | 0 | `00000007` | off | `00000000` | 0 · 0 · 0 |
+
+- **Both vendors can referee AVX-512**, the VNNI (`vpdpwssd`) and VBMI (`vpermb`) heads of §2 included. The i7-8700B leg
+  refuses, as it refused VPCLMULQDQ at ymm (D446), and the refusal becomes a CPUID-conditioned arm of the set.
+- ⚠️ **The ubuntu leg's draw decides which vendor a run reads.** Every ubuntu draw in these five runs was an AVX-512 part:
+  the 9V74 twice (47024132989, 47039949609), the 9V45, the 8573C and the 6975P-C. But earlier sets drew the EPYC 7763
+  (Zen 3, which has none). A set therefore reads both vendors across runs, as D446 did.
+- **Left in part 2:** (a) the field's Δku (§6); (c) the price per wave; then the REC.
+
+### 8. PART 2 (a): THE DRAFT BUILDS CLEAN; ITS Δku REFUSED ON THE SECOND BUILD BOX (the instrument said why), WAS FIXED, AND IS MEASURED IN §10
+- **The draft**, `paris/d450-zmm-draft` `94fa13f` on `6829924` (both tiers; a measurement draft, never to merge):
+  - `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all of ZMM16-31, both in `Xmms`; `KMasks` k0-7 is in `Cpu`.
+  - `Xmms.setVex128` and `setVex256` zero `ZmmHi` for their register: MAXVL = 512.
+  - **It builds: `saltbuild EXIT=0`, 128 jobs, 0 tagged errors** (the second build box's own lock). Like D400's MMX field, the state
+    breaks no proof, the zeroing VEX writes included.
+- **The Δku run REFUSED, rc 1.** It was `ku_delta.py --arm a --base 6829924 --head 94fa13f` on the second build box, 22:27 to 22:49
+  PST, load 1.9-4.3. Its reader (`deterministic_cost.read_messages`) requires every line of the instrumented
+  `lean --json` stream to be JSON. On the second build box that stream also carried Lake's `⚠ [4/97] Replayed X86.Value` and the replayed
+  warning text (an unused simp argument at X86/Value.lean:266), and the reader refused rather than read around them. CI's
+  ku-delta job produced readings at `18883ae`, so the difference is the environment, not the tree. UNMEASURED, not zero.
+- **Two remedies, the next head's to choose:**
+  - (i) run the same command where the tool has produced readings: katmai, after kent's "katmai free" (desk AJX), or
+    yukon off-peak;
+  - (ii) teach `read_messages` to skip Lake's replay lines, with a plant proving that a skipped line cannot hide an
+    `error` (my card: a parser is correct only where its producer is).
+  (ii) also serves every future K-measurement on the second build box.
+- **Left in D450:** 2(a)'s reading; (c) the price per wave from §3's split; the REC. Building is the Captain's word.
+- **DIAGNOSED at the source, 22:5x (read, not driven):** `saltbuild.sh`'s audit arm (desk AHM) runs `lake build <the
+  file's header imports>` BEFORE `lake env lean`. Lake's build output goes to the same stdout that `lean_route` captures
+  for `read_messages`: its `⚠ [n/N] Replayed …` lines and each replayed warning's text, which is free text. `lean_route`
+  strips only the wrapper's own lines (its grammar).
+  - **So the refusal is not the second build box's.** It is any box running the wrapper on a tree whose modules carry a warning. The
+    stack carries one (X86/Value.lean:266, an unused simp argument).
+  - ⛔ **CORRECTED 2026-12-03, at the merge pre-cut (row 154): the defect was the STACK's, never master's.** Master has
+    carried this same repair since 2026-11-30: #220 (`8168028` + `0f70b9e`, read by paper). It uses the same opener, the
+    same cut at Lake's first success line, and a refusal when that line is missing. The stack branched at `d8b55ed`, before
+    it, so "any box running the wrapper" was true only of trees without #220. **Fix (b) below re-derived a repair master
+    already had.** I did not read `git log origin/master -- scripts/lean_route.py` before writing it.
+    - Two differences remain. #220 discards the cut text, where (b) keeps it as `.prebuild`. #220 refuses (rc 2) on a failed
+      prebuild, where (b) passes Lake's error through.
+    - **At the merge, master's file is taken whole and only `.prebuild` is layered on**, with its `run` arm (32/32; two
+      mutants, discard and merge-into-stderr, each red that arm). #220's refusal on a failed prebuild stands, because a
+      non-author read it.
+  - **CI's ku-delta job runs bare `lake`, so it is unaffected.**
+  - ⚠️ **Row 149's K1 on katmai runs this same reader through the same wrapper**, so expect the same refusal there.
+  - **The fix to choose, red first with a plant:**
+    - (a) the wrapper sends the prebuild's stdout to stderr. It is fleet-wide, so the owner's word is needed.
+    - (b) `lean_route` or `read_messages` drop the non-JSON lines BEFORE lean's first JSON line, only on a run whose
+      prebuild exited 0. A plant must show that a lean `error` is never among the dropped lines.
+    - (c) the tree's warnings are removed. That is cheap, but it does not hold: the next warning breaks it again.
+- **FIX (b) LANDED, at the door (`scripts/lean_route.py`, `unwrap_parts`), red first.** The reader is unchanged.
+  ⚠️ *Read the correction above first: master's #220 already did this cut. This is the stack's copy until the merge.*
+  - **The cut is by grammar, not content.** It applies only after the wrapper's own `saltbuild: audit: building the imports
+    first:` line, and it runs through the FIRST line starting `Build completed successfully`. A green prebuild always
+    prints that line before Lean starts, so the first one is never Lean's. A later one can be Lean's (a text-mode run).
+    No line is judged by whether it parses as JSON, and replayed free text can look like JSON.
+  - **A failed prebuild is not cut** (the wrapper's `the imports did NOT build` line). An opener with neither line is
+    REFUSED, rc 2. The cut text is never discarded: it rides on the result as `.prebuild`, outside Lean's stdout and
+    stderr, and `run` says so once per process.
+    ⛔ *At `1b0703d` this sentence read "moved to the result's stderr, ahead of Lean's own".* That kept every import's
+    replayed messages in what `check_readme_lean`, `threads_ab`, `kernel_cost` and `p2_batch_size` search, which is
+    stdout + stderr. `check_readme_lean` searches it for `error` and `sorry`. Today's replay text has neither (0 and 0
+    of 842 lines), so nothing was red; the exposure was latent and on shared boxes only. The bare route (CI) never
+    prints an import's messages, so the result now matches it. An eighth mutant restores the stderr placement; it reds
+    the `run` arm.
+  - **It serves every routed Lean run** (`kernel_cost`, `ku_module_census`, `check_readme_lean` and the rest), not only
+    the `--json` reader. A cut placed in `read_messages` would have served only the JSON reader.
+  - **Red first:** 8 new arms, 6 red on the old code (27/33). The 2 that stayed green assert unchanged behaviour.
+    Green: 33/33.
+  - **Red backwards, 8 mutants, each killed by a named arm:** cut at the LAST success line; cut with no opener (7 arms);
+    cut a FAILED prebuild; cut at the first JSON line (4 arms); discard the cut; merge the cut into stderr; drop a Lean
+    `error` after the cut (the plant); pass through when there is no success line.
+  - **The reader's strictness is now an arm** in `deterministic_cost`: a replay line left in the stream refuses. Its
+    mutant (skip unparseable lines) reds that arm alone.
+  - **On the real artifact** (the second build box's captured stream, 844 lines, re-wrapped in the wrapper's grammar), the OLD door
+    refuses as on the second build box (`unparseable line: ⚠ [4/97] Replayed X86.Value`). The NEW door hands the reader 2 JSON lines,
+    which it reads, and it cuts 842 lines (onto `.prebuild`; to stderr at `1b0703d`); cut + body equals the capture
+    exactly.
+  - **The Δku of the draft itself is §10** (the second build box's run, base `6829924`, head `94fa13f`).
+
+### 9. PART 2 (c): THE PRICE PER WAVE, AND THE REC
+- **The register-file class (40,889; §3) joined against the model's OWN VEX.256 rows.** The rows come from the census
+  `Model`'s `.vex` and `.silicon256`, read from COVERAGE.md. The scan is on the seat's shelf; the control reproduces
+  40,889 over 210 mnemonics.
+
+| class | instructions | share | mnemonics | head |
+|---|---:|---:|---:|---|
+| A: a VEX.256 row of the model, reused across four 128-bit lanes | 24,702 | 60.4% | 126 | vmovups 1,898 · vpaddw 1,878 · vpmulhrsw 1,805 · vpbroadcastd 1,410 · vpaddd 1,276 |
+| B: an EVEX-only spelling whose UNMASKED meaning is a VEX.256 row (a DECLARED list, printed with the scan) | 10,460 | 25.6% | 15 | vmovdqa32 6,160 · vmovdqu64 818 · vmovdqu32 681 · vinserti32x4 660 · vextracti32x4 619 |
+| C: no VEX.256 row (new semantics, or a VEX.128-only row at registers 16-31) | 5,727 | 14.0% | 69 | vpdpwssd 1,147 · vpermb 757 · vshufi32x4 617 · vinserti32x8 471 · vpdpbusd 358 |
+
+- ⚠️ **Limits:**
+  - A's "reuse" holds for the lane-wise kinds. A kind that crosses 128-bit lanes (vpermq, vpermd) is not the VEX.256
+    function on twice the lanes, and is re-priced per kind.
+  - C holds some VEX.128-only rows at registers 16-31 (vmovq 279, vmovhps 160). A join against VEX.128 rows moves them
+    to A, so C is an UPPER bound on new semantics.
+  - B is a declared list. Its every target is a VEX.256 row, checked by the scan, which prints any that is not.
+- **The waves, if commissioned:**
+  - **Z1** = the register-file state + A + B: **35,162 instructions, 74.2% of the AVX-512 bucket, 141 mnemonics, NO new
+    lane semantics.** Its price is (1) the state (Δku **+3,733 over 98 modules, X86.Theorems +1.57%**, §10; D400's MMX
+    field read +2.0% on X86.Theorems; this one also writes in the VEX setters. ⛔ *This read "Δku UNMEASURED, §8" until
+    §10.*); (2) EVEX in the harness's decode path (XED's trust, as today);
+    (3) a hwprobe set refereed on both vendors (§7). Estimate: a week, most of it the state's record proofs and the set.
+  - **Z2** = the opmask (4,826: k0-7, merge and zero masking).
+  - **Z3** = C's new semantics by demand (VNNI, VBMI, the 512-bit shuffles).
+  - **Z4** = broadcast and embedded rounding (1,547).
+- **REC to the helm, for his word (row 77: a new scope for O4):**
+  - (1) Land the 210-commit stack first (rows 127, 148, 149: they wait only on katmai). A new state field on an unlanded
+    stack multiplies the landing's re-measurement.
+  - (2) Then Z1, if he wants the coverage. It is 74% of the remaining bucket for no new lane semantics, with silicon
+    referees on both vendors.
+  - **DEFAULT if no word:** no build; row 151 (x87) is priced the same way, read-only.
+
+### 10. PART 2 (a), MEASURED: THE DRAFT FIELD COSTS +3,733 KERNEL UNFOLDINGS OVER 98 MODULES (+0.0025%)
+- **The run:** `ku_delta.py --arm a --base 6829924 --head 94fa13f`, on the second build box through its own lock, from the second build box's
+  checkout at `1b0703d` (§8's fix). 23:06 to 23:55 PST, load 1.6-2.6. The run READ, where the 22:27 run had refused.
+  Its rc 1 is one gate finding, below, and not a refusal.
+- **Totals over the 98 modules the profiler derived on both trees:** base 146,958,177, head 146,961,910, **Δku +3,733
+  (+0.0025%)**. 23 modules moved, none fell, and 75 read +0.
+- **Where it lands:**
+
+| module | base ku | head ku | Δku | share of base | allowance |
+|---|---:|---:|---:|---:|---:|
+| X86.Theorems | 188,281 | 191,236 | +2,955 | +1.57% | 34,455 |
+| X86.Effects | 65,418 | 65,652 | +234 | +0.36% | 15,242 |
+| X86.YmmHi | 75 | 246 | +171 | +228% | 17 ⛔ |
+| Tests.CoverageVexMov | 929,416 | 929,482 | +66 | +0.007% | 216,554 |
+| Tests.LogicMemRel | 5,226 | 5,267 | +41 | +0.78% | 1,218 |
+| X86.Program | 63,020 | 63,054 | +34 | +0.05% | 14,684 |
+| 17 others, each +4 to +31 | | | +232 | | each within |
+
+- **X86.Theorems reads +1.57%, against D400's MMX field at +2.0%.** That is the comparison §9 needed for Z1's price
+  (1). The two fields were measured on different base trees, so the two figures compare in size only. Neither explains
+  the other.
+- **THE ONE FINDING, X86.YmmHi, +171 against an allowance of 17** (23.3% of a base of 75, floor 10). This module holds
+  the VEX setters. Under MAXVL = 512 each one now also zeroes `ZmmHi` for its register, so the module's cost tripled
+  from a base small enough that the floor sets its allowance. The cost is real: it is 4.6% of the run's Δku and
+  0.0001% of its total ku.
+  - **What a landing would owe:** Z1's state cannot land with the gate red. Its landing either registers X86.YmmHi's
+    relative budget from a measured head (`kernel_delta_budget.txt`, the rule every new unit follows), or changes how
+    the setters zero. That is part of Z1's price, not a reason against it.
+  - **Not done here:** the draft never merges (§8), so no budget row is written for it.
+- **ms readings, declared and not judged:** ARM A judges Δku only. The second build box has no registered ceilings, so A′ would
+  refuse there. X86.Basic 81 ms, X86.Syntax 1,540 ms and X86.Theorems 2,160 ms read 33-34% of base × 3.
+- **Limits:**
+  - One run on one box. The ku counter reads exactly zero on a no-op (D146, D148). Its machine independence, unmeasured
+    in D150's item 3, is measured in D452: 96 of 96 modules agree exactly between the second build box and a CI runner.
+  - The run measures the STATE alone. Z1's semantics (A + B, §9) would add their own Δku when built.
+  - The records `d450-ku.json` and `d450-ku.md` are on the seat's shelf, as for §3's scan.
+
+## D451 — STATUS-paris row 151: x87, PRICED READ-ONLY (D450's method); building it is the Captain's word
+
+- **Demand** (the census JSON, the nine userland columns): **15,693** instructions over 77 mnemonics, all in the `x87 (st)`
+  bucket. By column: glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4. This is `long double` code: libm, printf, strtod.
+- **Split by what each needs** (by mnemonic family). Its rules are a DECLARED list, kept with the scan on the seat's shelf:
+
+| class | instructions | share | mnemonics | head |
+|---|---:|---:|---:|---|
+| X1: exact movement (register stores and pops, 80-bit load/store, exchange, loads that widen, constants, `fabs`/`fchs`, integer loads) | 10,794 | 68.8% | 24 | fstp 2,548 · fldt 2,532 · fxch 1,712 · fstpt 1,276 · fld 982 · fabs 354 · fldz 315 · flds 293 |
+| X2: control and status (the control and status words, `fxam`, the environment) | 892 | 5.7% | 8 | fldcw 297 · fnstsw 194 · fxam 162 · fnstcw 123 |
+| X3: narrowing stores, which round under the control word | 143 | 0.9% | 4 | fistpll 94 · fistpl 20 · fstpl 19 · fstps 10 |
+| X4: 80-bit arithmetic, compares, transcendentals | 3,864 | 24.6% | 41 | fmul 647 · faddp 498 · fucomi 349 · fucompi 313 · fmulp 311 |
+
+- ⚠️ **Limit:** a bare `fstp` or `fld` is read as objdump's REGISTER spelling, because AT&T prints a memory operand's size
+  as a suffix (`fstps`, `fstpl`, `fstpt`). That is an assumption about the printer, NOT measured per instruction. The
+  pipeline wrapper of D450 §3 can measure it before any build.
+- **State:** much of it is in place. The MMX field (D400, D401) carries mm0-7 (the significands of st0-7), `fpTag` and
+  `fpTop`. Still needed: each register's 16-bit sign and exponent, the status word's C0-C3, and the control word (the
+  precision and rounding controls).
+- **Referee: silicon on EVERY runner.** Every x86-64 part has x87, the i7-8700B included. x86isa implements none of the
+  x87 arithmetic, only FXSAVE/FXRSTOR in that space (row 77), so there is no differential partner.
+- **Price:**
+  - X1 needs no arithmetic, only the 80-bit format's fields and the stack discipline (TOP, tags, the exchange);
+    `fild` normalizes an integer exactly.
+  - X2 adds the two words.
+  - X3 and X4 need an 80-bit `SoftFloat` format (an explicit integer bit, precision control at 24/53/64 bits): a project
+    of its own.
+- **REC (row 77's order holds):** X1 + X2 = 11,686 for no float arithmetic, refereed on both vendors by any runner draw.
+  AVX-512's Z1 (D450 §9) is three times its demand and also needs no new lane semantics. So if he commissions one, Z1
+  first. **DEFAULT if no word: neither is built**; the queue returns to the stack's landing (rows 127, 148, 149) at
+  katmai's release.
+
+## D452 — STATUS-paris row 153: THE ku COUNTER IS MACHINE-INDEPENDENT ON 96 OF 96 MODULES (arm64 macOS vs x86-64 Linux), read from two runs already taken
+
+D150's item 3 recorded the counter's machine independence as unmeasured. Two readings of nearly one Lean tree already
+existed, so this decision ran no new elaboration.
+
+### 1. THE TWO READINGS
+| | A: the second build box | B: CI |
+|---|---|---|
+| run | D450 §10's `ku_delta --arm a`, its BASE column | ci.yml 47049787628, job `ku-delta` (`--arm a-prime`), its HEAD column |
+| tree | `6829924` | `90fd3a0` |
+| box | arm64 macOS 27.2.1, 18 cpus (the log's BOX line) | `ubuntu-latest`, Linux x86_64, 4 cpus (the log's BOX line); Lean reports `x86_64-unknown-linux-gnu` |
+| route | the wrapper: `LEAN_NUM_THREADS=4`, `-M 24000` | bare `lake`; ci.yml sets no `LEAN_NUM_THREADS`, so Lean's default on 4 cpus |
+
+- **The trees differ in exactly two files**, `X86/Bound.lean` and `Tests/AnchorsBound.lean` (`git diff --name-only
+  6829924 90fd3a0 -- '*.lean' lakefile.toml lake-manifest.json lean-toolchain`). Both runs use toolchain v4.32.0-rc1.
+- **Both logs are parsed by the same rule:** every `  ku <module> <n>` line under its `base tree:` or `head tree:` header.
+  "No such module" rows are skipped, and a module read twice refuses. The parser was first run on an older CI log (run
+  46989540105, `6eb059f`) to check its format: 95 rows read.
+
+### 2. RESULT
+- **Both logs read 98 modules, and both read the same 98 names.**
+- **The two modules whose source changed DIFFER:** `X86.Bound` 770,667 → 797,510 and `Tests.AnchorsBound` 412,197 →
+  417,687. This is the method's positive control: it sees a difference where the source has one.
+- **All 96 others agree EXACTLY:** 145,775,313 unfoldings summed, the largest `Tests.Coverage` at 21,204,927.
+  - **12 of them are clean by construction.** Their import closures, read from the source's header imports at
+    `90fd3a0`, contain neither changed module: Tests.VectorRuns, X86.Basic, X86.Coverage, X86.Flags, X86.Memory,
+    X86.Oracle, X86.SoftFloat, X86.State, X86.Syntax, X86.Value, X86.Vex, X86.YmmHi. Total 125,099 on both boxes.
+  - **84 import `X86.Bound` and agree anyway.** Their equality says both things at once: the counter agrees across the
+    boxes, and §14's `bsqrt` change unfolds into none of their kernel checks.
+- **What varied between A and B:** the architecture (arm64 vs x86-64), the OS, the compiled Lean binary, and the route
+  (the wrapper's `-M` cap). The counter was invariant to all of them together on this population, and this does not
+  separate them. The thread count probably did NOT vary: 4 set on A, and B's default on a 4-cpu runner (not printed).
+
+### 3. WHAT IT CHANGES
+- **K1's ku half (row 149) can be read on any box.** CI's own `ku-delta` already prints every new module's head ku in its
+  NEW-module findings (39 of the 49 on this run). Only the ms ceilings are machine-calibrated, and they stay on katmai.
+- **D450 §10's Δku is not the second build box's alone.** A runner reading the same pair would read the same numbers.
+- **The run's other 10 findings are the stack's growth over master** (X86.Theorems, X86.Syntax, Tests.Coverage and
+  others, each over its relative allowance). That is K1's class, read per job as expected, and nothing new.
+
+### 4. LIMITS
+- **One pair of boxes and one toolchain** (v4.32.0-rc1). Nothing here says ku survives a toolchain change; each pin
+  moves the claim.
+- **Equal counts are not equal work.** The counter counts kernel unfoldings; this says nothing about time.
+- **The records are on the seat's shelf:** the comparison script, its output, and the CI log.
+
+## D453 — STATUS-paris row 154: row 127's merge (master + #222 into the stack), PRE-CUT on a branch so the hour katmai frees replays it
+
+The stack (`paris/d437-price`, 217 commits off master's `d8b55ed`) lands by ONE merge of master into it after #222
+lands (row 127). That waits on katmai (rows 148, 152). The merge itself waits on nothing, so it is cut now on
+`paris/d437-merge-precut` (both tiers) and recorded in this repository's `git rerere` cache. The branch is never a PR
+and never lands; it is re-cut onto the real master when #222 lands.
+
+### 1. THE CONFLICT SET, RE-MEASURED AT TODAY'S TIPS
+Master `daaaaa1` + #222's head `8876e78` (merged with no conflict as `0dec0ce`), merged into the stack at `7f95d5f`: **10
+conflicting files**, where row 127 counted 9 at `4e054fc` on 12-01.
+- **The tenth is `scripts/lean_route.py`, and it was a finding (D450 §8's correction):** master's #220 (11-30) already
+  makes the audit-prebuild cut that the stack's fix (b) re-derived.
+- **The P2 record numbers collide on more than row 127 saw.** #222's D413 is record 52, and the stack now holds records
+  52-56 (D416, D432, D436, D437, D441), not two.
+- **No D-number collides.** Master's side adds only D413; the stack adds D411-D452 without it.
+
+### 2. THE RECORD FORK: ARM (B), the helm CONCUR (@122,754,621) — ⛔ REVERSED THE SAME NIGHT: (B) was refuted, and (C) is taken (§8)
+⛔ *(B)'s premise, "a needle search found no contiguity gate", was a false zero. `check_coverage_prose.py:62` expects
+records `1..max` and exits 1 on a gap. My sweep searched the literal `DIFFERENTIAL-P2-BATCH`, which cannot match its glob
+`DIFFERENTIAL-P*-BATCH*`. The arms below are kept as written.*
+- (A) #222 keeps 52, and the stack renumbers 52-56 to 53-57: 5 files and at least 50 citing lines. Every changed sentence
+  also changes the hash that prose-Lean read records key on.
+- **(B), taken:** #222's record becomes **57** at its bring-current (row 152), and the stack keeps 52-56. One file and
+  two citing lines move. The record line says that 52-56 are absent on master from its landing until the stack's.
+  Chronology is the cost: D413 was written before D416.
+
+### 3. THE RESOLUTIONS (rules on the seat's shelf, each asserting its hunk's shape before acting)
+- `scripts/lean_route.py`: **master's file whole** (#220, read by paper), with only `.prebuild` layered on, plus its `run`
+  arm: 32/32. Two mutants, discard and merge-into-stderr, each red that arm.
+- `Main.lean`, 3 hunks:
+  - the arm definitions: both sides kept. Git factored the shared closing arm `| _ => step i s` out of the hunk, so the
+    stack's last match gets its own copy before D413's definitions begin;
+  - the arms list: one list;
+  - the record roster: the stack's text, with D413's entry appended as 57.
+- `Tests/Vectors.lean`: both blocks of vectors, the stack's first.
+- `Tests/Coverage.lean`: **1,314 + 166 + 59 = 1,539** (`vector_count_is_1539`, checked by `decide` at the build).
+- `docs/DECISIONS.md`: the stack's text, with D413 at its numeric slot (before D414).
+- `docs/DIFFERENTIAL-P2-BATCH52.md` (add/add): the stack's D416. D413's record is written as `BATCH57.md`.
+- **Not resolved, but REGENERATED:** `Tests/VectorRuns.lean` and `docs/COVERAGE.md` (`x86lean-diff runs` /
+  `coverage`), `docs/DEMAND-CENSUS.md` (`demand_census.py`), and README's counts, which need the differential.
+  **rerere has FORGOTTEN these four,** so a replay leaves them conflicted (the loud direction), never silently stale.
+  It keeps 6 real resolutions.
+
+### 4. THE STATE SHIFT, THE STEP THAT NEEDS THE ORACLE (yukon)
+- `statesFor` appends each vector's designed states after the pre-states, and #222 adds 3 pre-states (`extRegStates`)
+  after the random tail. Indices below 88 do not move. **Every designed state moves +3** (D432's MXCSR states, D436's
+  compare and cvtps2pd states, D437's min/max states). So every state-scoped declared divergence at 88 or above stops
+  matching: D432's F5 among them (`paris-d432-f5gen.py.txt` regenerates it from a run), and D441's lane-wise ones at their
+  derived states.
+- All 1,539 vectors also meet the 3 new pre-states (4,617 cases). Only the run classifies them.
+- **So the differential re-run on yukon (the oracle image is there and nowhere else) is the pre-cut's next step.** The
+  declared lists are regenerated from its output, never by a hand shift of +3, and README's counts are read from the
+  generated files after it.
+
+### 5. THE MERGED TREE BUILDS (the second build box, its own lock, at the pre-cut's `f179263`)
+- `saltbuild x86lean-diff` **EXIT=0, 0 tagged errors** (both orders). `Tests.Vectors` and `Main` were rebuilt, not replayed.
+- Regenerated from the binary: `x86lean-diff runs` gives **519 runs over 1,539 vectors**, and `coverage` gives **244 rows**,
+  unchanged, because D413 adds no row. Both are committed as `49d5555`.
+- `saltbuild X86 Tests X86Native` **EXIT=0, 0 tagged errors**. `Tests.Coverage` was rebuilt (76 s) against the regenerated
+  run index, so `vector_count_is_1539` and the vector-coverage certificate hold in the kernel.
+- **Still stale, on purpose:**
+  - `docs/DEMAND-CENSUS.md`: `demand_census.py --check` reds, because the model's forms moved (vectors 1,770 → 1,829 in its
+    stamp). It needs the corpus (`~/x86lean-corpus`, yukon) and runs after the differential.
+  - README's counts, which are read from the regenerated files after the differential.
+- **The differential is running on yukon at `49d5555`:** the same steps as `run_differential.sh` through `compare`, without
+  its trailing kernel_cost readings. The worktree reaches the fleet wrapper through a symlink beside it, and
+  `lean_route --route` prints that route.
+
+### 6. WHAT ONLY THE MERGED TREE SHOWS: 5 READ RECORDS GO STALE (Scrub on the pre-cut branch, runs 47065241286 and 47066060846)
+- **The failing step, first:** on both runs, only the prose-Lean job's "every prose claim about a machine-checked result is
+  read against its Lean statement" fails. `check_prose_lean` reports FAIL with 10 findings.
+- **The 10 are 5 records counted twice.** Five records are STALE-STATEMENT, and the five sentences they cover are each
+  UNREAD, because each one's only record is stale:
+  - 4 on `X86/Semantics.lean::step` (read at `5296953a8eac`, now `2a4989ddfa86`): o88-2026-12-01-001 and -002 (README),
+    -004 and -008 (the paper);
+  - 1 on `X86/Coverage.lean::Tier` (read at `10abd29c26aa`, now `11b63684eb49`): o88-2026-10-26-007 (README).
+- **Why neither branch alone reds:** master's checker since #226 (O88's body cut) hashes a definition's WHOLE body, and
+  master's records were re-keyed to master's bodies. The stack changed both bodies (`step` with its new forms, `Tier` with
+  `bound`, D449), while the stack's own checker predates the body cut.
+- **So the stack's landing owes 5 non-author re-reads** against the stack's `step` and `Tier`. The readers of record are
+  paper for the four and math for `Tier`'s. Posted @122,777,717. Routing them is the helm's call: now, on bodies that
+  move before the merge only if the stack lands new forms, or in the katmai hour.
+
+### 7. THE DECLARATIONS REGENERATED, AND THE MERGED DIFFERENTIAL IS CLEAN (pre-cut `fd2fb33`)
+- **The run, yukon (the oracle), at `49d5555`:** 1,829 vectors × 91 pre-states + 3,166 designed cases = **169,605 cases**.
+  ACL2 took 40 s. It found 33 unexplained and 18 declared entries that did not occur. All 33 are in the classes §4
+  predicted, and none is new:
+  - **at #222's three new pre-states (88-90):** 8 lanes of the square roots (x86isa's sign-less indefinite, D441's class),
+    and `ldmxcsr_m`/`_m4` at 88 (a reserved-bit load: the model raises #GP, x86isa loads; D432's class);
+  - **at 97-98, the old 94-95 shifted +3:** `ldmxcsr`, the mirror of the 18 entries that did not occur.
+- **Regenerated, never hand-shifted:**
+  - D432 F5 by its shelf generator from this run: 86 → **88 entries over 84 cases**.
+  - D441's derived states by its census on the new emission. The census reproduced each old list as its prefix (the
+    control), then added `s32` +[88, 89], `s64x0` +[89] and `s64x10` +[88, 89, 90].
+- **compare, on the same records with the regenerated declarations** (the second build box, because yukon's lock held back-to-back
+  P1 rounds; its emission is byte-identical with yukon's, sha256/16 `1e5c0c08c8f58e0f`, and the oracle records hash-match):
+  **169,605 cases, 142,240 matched, 37,677 explained, 0 unexplained, 3,197 declared, 0 oracle leaks, 0 missing.**
+
+### 8. THE ORDER, RE-DECIDED: (C) LAND THE STACK FIRST (posted @122,881,366)
+- **A trial merge of master `daaaaa1` alone into the stack `bc13c12` conflicts in 3 files:** README, DECISIONS and
+  `lean_route.py`, each already resolved in substance by §3. There is no record collision, no state shift and no
+  regeneration.
+- **#222 then lands LAST.** At its bring-current onto the post-stack master it takes record 57, with no gap at any moment
+  and no gate changed, and it absorbs the hard half: §3's resolutions mirrored (rerere), and §7's regenerations, already
+  verified clean.
+- **The katmai hour's order becomes:** the stack's K1, then the stack lands (with §6's five re-reads), then #222's
+  bring-current and its K2.
+- **Found beside it:** `check_readme_snapshot.py:207` read "batches landed" as the MAX record number, while its docstring
+  and its own report label say COUNT. The two agree only while the records are contiguous, which `check_coverage_prose.py`
+  enforces, so the defect was latent. **FIXED as row 155 (the helm's row @122,886,613), red first:** a new selftest arm
+  moves one middle P2 record out of `docs/` for one run. On the old code the gate stayed green (`BATCH29.md` moved out,
+  selftest rc 1). On the new code it is caught, rc 1, and the selftest passes 17 of 17. The real gate is unchanged
+  today (rc 0), because the count equals the max.
+
+### 9. THE LANDING BRANCH UNDER (C): `paris/d437-landing` `19ea264` (both tiers), row 156
+- **The stack + ONE merge of master `daaaaa1`. It conflicted in 3 files:**
+  - `lean_route.py`, by the pre-cut's recorded resolution (rerere replayed it; byte-equal to the pre-cut's, 32/32);
+  - README, which keeps the stack's gated paragraph. Master's #224 change there replaced stale numbers with "over a
+    hundred", the staleness the stack's snapshot gate already prevents;
+  - DECISIONS, where master's D410 §5 replaces the stack's "Prediction 4: NOT YET RUN" line.
+- **Master changed no Lean file since the merge base**, so this tree's Lean is the stack's byte for byte (0 differing
+  `.lean`/lake files). The stack's build and its record 56 describe it, and nothing is regenerated. The snapshot,
+  coverage-prose and census (`--check`) gates are CLEAN.
+- **Every local gate is clean except prose-Lean:** its 10 findings are §6's 5 stale records, the owed non-author re-reads,
+  which the helm can route against this branch now.
+- **What remains before it lands:** K1 on katmai reads THIS tree (the ms ceilings, plus the ku rows, which D452 lets any box
+  read), the 5 re-reads, and CI's matrix (dispatched on this branch).
+
+## D454 — Rows 157/158: kent's two LOWs on the conclusion's code-only list, cured with the body's copy; and row 158's "sum of the two"
+
+**Kent's read of o38-2026-11-15-011 at `be801be` (the conclusion's alignment sentence, claim d20ea9ed1c3e) was CONCUR with
+two LOWs.** Both are true at the code and at the reference model's source, and one of kent's proposed rewordings would
+itself have been false.
+
+### 1. LOW 1 (completeness): two integer forms are in the code-only class
+- **At the code (`be801be`):** sixteen `step` arms halt on `!aligned16 a`. Eight have an `_unaligned_faults` theorem
+  (`vload`, `vstore`, `vshufm`, `vshiftm`, `vbinm`, `vshufbm`, `valignrm`, `vsham`). The other eight have none:
+  `.vparithm`, `.vsqrtpsm`, `.vcvtpd2psm`, `.vcmpm` (packed branch), `.vcvtpkm` (non-widening kinds), `.vshufpm`,
+  **`.vabsm` (PABSB/W/D m128) and `.vloadnt` (MOVNTDQA)**. The tex named the first six and not the last two.
+- **No unaligned vector or row for the two:** `Tests/Vectors.lean` has no `_unal` row for either, and their processor
+  rows (`Tests/AnchorsVexSilJ.lean` D379, `Tests/AnchorsVexSilI.lean` D376) are headed "aligned m128" and are the only
+  check (x86isa refuses both encodings).
+
+### 2. LOW 2 (attachment): the list was attached to "a rule the reference model does not implement"
+- **Read at the pinned reference model (acl2 `c8897a34`), each form's own `def-inst`:**
+  - CARRIES an explicit, unconditional 16-byte check (`(mod addr 16)` → `:memory-address-is-not-16-byte-aligned`):
+    ADD/SUB/MUL/DIV/MAX/MIN PS and PD, SQRTPS/PD (`fp/arithmetic.lisp`, 4), CMPPS/CMPPD (`fp/logical.lisp`, 2), and
+    CVTPD2PS (`fp/convert.lisp`, 1).
+  - DOES NOT: SHUFPS and SHUFPD pass only `inst-ac? = t` (`fp/shuffle-and-unpack.lisp`, with the comment "This should be
+    nil according to the manual"), and `x86-operand-from-modr/m-and-sib-bytes` checks alignment only when
+    `alignment-checking-enabled-p` (the #AC conditions, CR0.AM and RFLAGS.AC), never the 16-byte #GP. CVTDQ2PS, CVTPS2DQ,
+    CVTTPS2DQ, PABS and MOVNTDQA have a NIL semantic function in `machine/inst-listing.lisp`: refused outright.
+- **So the class is mixed, and kent's proposed wording ("where the reference model implements it but no unaligned
+  vector ships (the packed floating-point ... forms)") would have been false** for SHUFPS/SHUFPD and three of the five
+  conversions. What every member shares is the absence of a theorem and of an unaligned vector.
+
+### 3. The cure, and its copies
+- **Conclusion (tex §7):** one sentence still, so one record: "... is carried by theorem alone; for the packed
+  floating-point arithmetic, SQRTPS, the packed compares, the packed conversions that do not widen, and the SHUFPS,
+  SHUFPD, PABS and MOVNTDQA memory forms, the same fault is carried only by the model's code, with no theorem and no
+  unaligned vector, whether or not the reference model implements it."
+- **The census of copies (desk ADZ):** the class list lives in exactly two live units, this one and the body paragraph
+  that closes the MOVDQA class (record o88-2026-12-03-006, math's read). The body paragraph gains "the integer PABSB, PABSW,
+  PABSD and MOVNTDQA memory forms", and its `\src` names `.vabsm`, `.vloadnt` and the aligned processor rows. DECISIONS'
+  hits (D351, the 10-21 log) are dated records and stay as written.
+- **Not changed, noted:** the "stated by theorem" list above them names the loads/stores and the packed binary, shuffle,
+  byte-shuffle, align and shift operations, and not SHA (`vsham_unaligned_faults` exists). That is an under-claim, not a
+  false sentence, in the paragraph kent read today (o88-2026-12-03-011 on the landing), so it is left for a later row
+  rather than re-staling a read the same morning.
+
+### 4. Row 158 (kent's LOW on o88-2026-12-03-008)
+- "a theorem states the address as the sum of the two" → "... as the sum of the segment base and the offset", which is
+  `Ea.addr_eq_segBase_add`'s statement (`ea.addr s nr = s.segBase ea.seg + ea.offset s nr`).
+
+### 5. What the gate reads, and what is owed
+- `check_prose_lean` on this branch: FAIL, 6 findings, all on the three edited units: STALE-CLAIM o38-2026-11-15-011,
+  o88-2026-12-03-006 and -008; UNREAD 7cbeb41fe471 (conclusion), 846169ea05a2 (body) and 22d092531bc8 (§3 Memory).
+  No other unit moved. `check_claims` CLEAN (114), `check_listings` CLEAN (7); the paper compiles, 20 pages before and after.
+- **Owed: three non-author re-reads** (paris wrote all three edits), each replacing its stale line. Kent offered to take
+  -011's at once, and holds -008's LOW.
+
+## D455 — Row 160: the eight code-only alignment arms STATED by theorem, so the class D454 named is empty
+
+D454 named eight `step` arms whose 16-byte `#GP` was carried only by the model's code. Each has the shape
+`vsham_unaligned_faults` already proves with one `simp`, so the row was cheaper than the prose that described the gap.
+
+### 1. The eight theorems (`X86/Theorems.lean`, section D455)
+- `vparithm_unaligned_faults`, `vsqrtpsm_unaligned_faults`, `vcvtpd2psm_unaligned_faults`, `vshufpm_unaligned_faults`,
+  `vabsm_unaligned_faults`, `vloadnt_unaligned_faults`: unconditional, as the arm's check is.
+- `vcmpm_packed_unaligned_faults` states `.vcmpm false …` (the packed branch). The scalar branch reads its m32/m64
+  with no alignment rule, and is not stated.
+- `vcvtpkm_unaligned_faults` takes `k.widens = false`. The two widening kinds read an m64 with no alignment rule.
+- Each statement: `Live s`, `ea.lock = false`, `aligned16 (ea.addr s (s.rip + len)) = false` ⇒ `(step …).stopped = true`.
+
+### 2. Receipts (yukon, through `../saltbuild.sh`, in a worktree carrying the main checkout's `.lake` by APFS clone)
+- **Build:** `X86.Theorems` after the last source write: `saltbuild EXIT=0`, 0 tagged errors (both orders). The
+  section has no warning; the one linter warning of the first build, `w` shadowing `VAbsW.w`, was renamed away.
+- **Axioms:** an audit file of `#print axioms` for the eight, `saltbuild EXIT=0`, 0 tagged errors. Each of the
+  eight reads `[propext, Quot.sound]`. The imported control `Lean.reduceBool` reads `[Lean.trustCompiler]`.
+- **Red backwards (the mutant):** each arm's `!aligned16 a` replaced by `false` in `X86/Semantics.lean`, all eight at
+  once. `saltbuild EXIT=1`, exactly 8 tagged errors (`unsolved goals`), one at each new theorem's `by` line and at no
+  other theorem in the module. That no older theorem reddened is a second reading of D454 §1's "no theorem".
+  Restored byte-equal (sha256 checked; `git diff` clean); the rebuild after it reads `EXIT=0`, 0 tagged errors.
+  ⚠️ My first count of the mutant's errors read 0: its regex had one of the two error orders, and this build prints
+  the other (`error: X86/Theorems.lean:N:C:`). The count of 8 is from the two-order needle, which matched the log's 8 lines.
+
+### 3. The prose, rewritten once more (the re-reads asked at b337a87 were held for this, bus @123,498,677)
+- **The body paragraph** that closes the MOVDQA class: the eight forms "fault the same way in the model, and a theorem
+  states the fault for each, as one does for the SHA-256 forms; no unaligned vector tests any of them, so they too are
+  carried by theorem alone". Its `\src` names the eight, the packed-only and non-widening side conditions, the mutant,
+  `vsham_unaligned_faults`, and the aligned processor rows (PABS, MOVNTDQA, SHA-256). This also cures D454 §3's noted
+  SHA under-claim, without touching the paragraph kent read this morning.
+- **The conclusion:** "The alignment fault of many legacy SSE memory forms is carried by theorem alone, because the
+  reference model does not implement it or because no unaligned vector tests it." No list is left to be incomplete
+  (LOW 1). The sentence no longer says the reference model lacks the rule for forms where it has it (LOW 2). It holds
+  for both halves D454 §2 measured.
+
+### 3b. Row 158's wording, re-worded in mine (kent @123,525,777)
+- D454's cure adopted kent's proposed phrase verbatim ("the sum of the segment base and the offset", first on the bus
+  in his post of 03:30), which by the helm's authorship ruling made kent an author of the unit he was to read. The
+  sentence now builds on its own clause ("the address, which adds the FS or GS base"): "a theorem states that the
+  address is the offset plus that base." `Ea.addr_eq_segBase_add` is `ea.addr s nr = s.segBase ea.seg + ea.offset s nr`.
+- 🔑 A reviewer's proposed wording, adopted verbatim, moves the reviewer into the author cell. Cure a LOW in my own words.
+
+### 4. Gates and limits
+- `check_prose_lean`: FAIL 6, all on the three edited units. The stale records are o38-2026-11-15-011,
+  o88-2026-12-03-006 and -008; the unread claims are 1d6439ea0028 (conclusion), 348fd1d79639 (body) and the §3
+  Memory unit's new claim (§3b). `check_claims` CLEAN (114), `check_listings` CLEAN (7), `check_coverage_prose`
+  CLEAN, `check_lean_route` rc 0; the paper compiles, 20 pages.
+- **NOT MEASURED: the eight's Δku.** `X86.Theorems` is already in the landing's K1 growth set (+34,942 against an
+  allowance of 28,061 in CI run 47078412833). K1 reads the final landing tree, these theorems included, once this branch
+  merges into it.
+- No vector was added. Every one of these faults is still untested by any run.
+
+### D455 §5. Kent's reads at `0b41657` (bus 05:02): units 1 and 3 TRUE, 0 findings (-015, -016 landed); unit 2, one LOW, cured
+- **The LOW, in unit 2's `\src` clause, two parts:** "the processor rows for PABS, MOVNTDQA and SHA-256 … are all at
+  aligned addresses" is true of the LEGACY rows only (`AnchorsVexSilJ` also holds the VEX `vpabs*_m` rows at offsets 1, 7,
+  13 and 33, unaligned by design), and "the only unaligned vectors are the five `_m_unal` rows" is true only of the forms
+  bound by the 16-byte rule (`Tests/` holds 139 unaligned rows, kent's count, of forms without it).
+- **The cure, in my words** (kent's proposed sense, not his phrase): "among the forms bound by the alignment rule, the only
+  unaligned vectors are the five `_m_unal` rows, and the legacy-SSE processor rows … are all at aligned addresses (the VEX
+  PABS rows beside them are not, and their forms carry no such rule)". New claim `eac32f7a386c`; -014 waits for kent's
+  read of it. Each new phrase reads 0 on the whole bus (control: kent's phrase reads 1).
+
+## D456 — Row 161, step 1: WHICH FORMS THE REFERENCE MODEL REFUSES ONLY WHEN UNALIGNED, asked by execution before any vector
+
+D454 §2 split D455's eight forms by READING x86isa's source. Row 161 would build unaligned vectors on that split, and a
+vector built on a wrong split is a mutual refusal scored as agreement (the D110 trap). So the cheap experiment that
+could refute the split ran first, on the other axis: the reference model itself.
+
+### 1. The probe: `scripts/oracle_alignment_probe.py CASES.lsp`
+- Two CONTROLS cut verbatim from a run's emitted cases: `pand_m_unal/0` (must refuse, D110) and `addps_m0/0` (aligned,
+  must execute). Each form is asked twice at ONE pre-state, a copy of `addps_m0/0` with only its instruction bytes
+  changed: at `0x8(%rbx)` = 0x2008, and at an aligned address.
+- CVTPD2PS's aligned twin is at `-0x10(%rbx)` = 0x1ff0. The pre-state holds zero quadwords at 0x2000 and 0x2010, and a
+  zero operand raises x86isa's RTL guard (`SSE-POST-COMP`, U ≠ 0): no reading at all, which ABORTS every case after it.
+  Found by running: the first aligned twin at 0x2010 returned 15 records of 18.
+- Red first, two mutants of the probe itself: a control expected wrong ⇒ rc 1 "CONTROL MISREAD"; CVTPD2PS's twin
+  moved back to 0x2010 ⇒ rc 1 "a case yielded no record". Real run: rc 0, 18 cases, 18 records, 0 ACL2 errors.
+
+### 2. The result (yukon, vendor acl2 at the pin, cases from `run/cases.lsp` of 12-02)
+```
+  form      unaligned aligned  verdict
+  ADDPS     1         0        REFUSES ONLY UNALIGNED: the rule is implemented, a run can test it
+  ADDPD     1         0        REFUSES ONLY UNALIGNED
+  SQRTPS    1         0        REFUSES ONLY UNALIGNED
+  CMPPS     1         0        REFUSES ONLY UNALIGNED
+  CMPPD     1         0        REFUSES ONLY UNALIGNED
+  CVTPD2PS  1         0        REFUSES ONLY UNALIGNED
+  SHUFPS    0         0        EXECUTES BOTH: the rule is not implemented
+  CVTDQ2PS  1         1        REFUSES BOTH: not executed, a mutual refusal would be silence
+```
+- **D454 §2's reading HOLDS on the second axis**, row for row: the six forms whose `def-inst` carries `(mod addr 16)`
+  refuse only when unaligned, SHUFPS (`inst-ac?` only) executes an unaligned operand, and CVTDQ2PS (NIL) refuses at
+  both addresses.
+
+### 3. What row 161 may build on it
+- **Run-backable: ADDPS, ADDPD, SQRTPS, CMPPS, CMPPD, CVTPD2PS** (six x86isa functions: the PS and PD arithmetic
+  bodies, SQRTPS, the two compares and CVTPD2PS). One unaligned vector per FUNCTION, as D110 reasoned for the logical
+  forms (one body is one test), each with a planted model that ignores the alignment (the `wrongVbinmIgnoresAlignment`
+  pattern) so that mutual refusal is priced.
+- **NOT run-backable:** SHUFPS/SHUFPD (the reference model executes, so a vector is a one-sided refusal counted
+  UNEXPLAINED, the D91 shape) and every NIL form (CVTDQ2PS and siblings, PABS, MOVNTDQA). These stay carried by
+  D455's theorems alone, and their second source can only be silicon (row 162).
+- **Where it lands:** the vectors make a differential record, and records are numbered. Under order (C) the stack lands,
+  then #222 as record 57, so this batch is record 58, built on the post-#222 tree. Until then this branch carries the
+  probe and this entry only.
+
+## D457 — Row 162: SET AS, the 16-byte #GP of legacy SSE memory forms on SILICON, built before the run
+
+D455 states eleven legacy SSE memory forms' alignment fault by theorem; D456 measured that the reference model can
+referee six of them by a run and NOT the rest (SHUFPS/SHUFPD execute unaligned; CVTDQ2PS and the NIL forms refuse at
+every address). A processor is the only second source left for those, so this set asks one.
+
+### 1. The probe: `hwprobe/align_probe.c` + `hwprobe/align_ops.S` (the HLT probe's shape, D444 set AO)
+- **FAULT rows, eleven:** ADDPS, ADDPD, SQRTPS, CVTPD2PS, CMPPS, CVTDQ2PS, CVTTPD2DQ, SHUFPS, SHUFPD, PABSB, MOVNTDQA,
+  each at `0x8(%rbx)` with RBX on a 16-byte boundary. Per row: a signal arrives; the faulting RIP is the instruction's own
+  address; the fourteen general registers, the six arithmetic flags and XMM0 loaded before it are unchanged in the signal
+  context (a fault retires nothing, which is the theorems' `stopped` with no write); and the ALIGNED twin at `0x10(%rbx)`
+  COMPLETES, so the fault is about the address and not the form.
+- **RUN rows, three:** MOVDQU (the unaligned load), CVTPS2PD (a WIDENING conversion: `vcvtpkm_unaligned_faults` takes
+  `k.widens = false`) and CMPSS (the SCALAR compare: `vcmpm_packed_unaligned_faults` states `sc = false`), each at
+  `0x8(%rbx)`, must complete. They test the two theorems' side conditions on silicon: a theorem with a needless premise
+  would still be true, and only a run can show the premise is the processor's.
+- **Byte custody:** each unaligned form's encoding is DECLARED in the row table and compared with the bytes at its `AT`
+  label, and each twin must differ from it in exactly one byte, the displacement 0x08 → 0x10; else the run refuses, rc 2.
+- **RFLAGS.AC is clear in every row**, so a fault cannot be #AC; the OS's signal number is printed and never compared.
+
+### 2. Controls, red first, on the dev box (arm64, so the binary ran under Rosetta: a HARNESS check, never a reading)
+- `--plant` (each FAULT row runs its aligned twin): rc 1, `disagreements 11`, the three RUN rows ok.
+- `PLANT_OP` (addps declared as `0f 59 43 08`, MULPS): rc 2, "REFUSED addps: byte 1 at its _at label is 58".
+- ⚠️ **The real run under Rosetta ALSO reads 11 disagreements: "VirtualApple" does not raise the 16-byte #GP**, every
+  FAULT row completes. That is a measurement of the emulator, and it is the reason the referee is a hosted x86-64 runner
+  (`hwprobe.yml`, `ubuntu-latest` and `macos-15-intel`): an emulator is a machine that ignores alignment, and the probe
+  reds it.
+- The fault PATH (RIP, registers and XMM0 read from the context) is exercised only on silicon. A defect there shows as a
+  DIFF line, never as a pass: every FAULT row passes only if all of them match the loaded values.
+
+### 3. The census
+- The 14 `AT` labels are new probed shapes, so the forms stamp moved: `vectors=1770 probes=2126` → `probes=2140`
+  (sha `596a06eda4556149`), regenerated by `demand_census.py --corpus` over the local Debian corpus (`--debug` symbols).
+  **No coverage number in the document moved**: all fourteen forms were already modelled and counted, so the diff is the
+  stamp line alone. `--check` CLEAN; `check_claims` CLEAN (114); `check_readme_snapshot` CLEAN.
+
+### 4. What is not read
+- Any misalignment but 8 past a 16-byte boundary; the VEX forms; MOVDQA's own class (the loads, stores, packed binary,
+  shuffle, shift and SHA forms, whose theorems predate D455). Those are the next rows if this set reads clean.
+- Which exception: #GP and #AC both arrive as a signal. RFLAGS.AC is clear, so #AC is excluded by setup, not by reading.
+
+### 5. THE RUN: CLEAN on two vendors in one run (hwprobe 47107799096 at `a32c10f`, push-triggered, conclusion success)
+- **ubuntu-latest drew an AMD EPYC 7763; macos-15-intel an Intel Core i7-8700B.** On each: `rows 14 (fault 11, run 3)
+  disagreements 0`, rc 0. Every FAULT row reads "signal 11 at its own address, 14 registers, 6 flags and XMM0
+  unchanged; the aligned twin completed"; every RUN row "the unaligned form completed".
+- Controls on each leg: plant rc 1, DIFF 11, RUN ok 3; plant-op rc 2.
+- **So each of D455's eleven theorems now has a second source on silicon:** the fault is at the instruction, nothing
+  retires, and the aligned twin runs. For SHUFPS/SHUFPD, CVTDQ2PS, CVTTPD2DQ, PABSB and MOVNTDQA this is the ONLY
+  second source (D456). The side conditions of the two conditional theorems are the processor's: CVTPS2PD (widening)
+  and CMPSS (scalar) run unaligned on both.
+- Limits, from §4: one misalignment (8 past a boundary), one register (XMM0), one processor per vendor and per run;
+  the signal number (11, SIGSEGV on both OSes) is the OS's mapping and was not compared.
+
+## D458 — Row 163: set AS, part 2, MOVDQA's OWN theorem-only class on silicon, built before the run
+
+The forms "carried by theorem alone" before D455 (tex: the aligned loads and stores and the packed binary, shuffle,
+byte-shuffle, align and shift operations, plus SHA) have theorems and no run either: D91 showed the reference model
+executes MOVDQA unaligned. Set AS reads them the same way.
+
+### 1. Eleven FAULT rows added (each at 0x8 past a 16-byte boundary, with its aligned twin at 0x10)
+- MOVDQA, MOVAPS, MOVAPD loads (`vload_unaligned_faults`); MOVDQA, MOVAPS stores (`vstore_unaligned_faults`); PADDB
+  (`vbinm`); PSHUFD $0x1b (`vshufm`); PSHUFB (`vshufbm`); PALIGNR $4 (`valignrm`); PSLLW with an m128 count (`vshiftm`);
+  SHA256MSG1 (`vsham`). MOVDQU's RUN row (D457) is `vload_unaligned_movdqu_runs`' silicon half.
+- **Every FAULT row now also checks MEMORY:** the 64-byte buffer is refilled before each run, and after a fault it must
+  be unchanged. For the two stores this is the point: a fault writes nothing.
+- **SHA256MSG1 is read only where `CPUID.07H:EBX.SHA[29]` is set**, else printed `SKIP` and not counted. The macos-15-intel
+  leg's i7-8700B has no SHA-NI (the SHA set's own record), so that row is one vendor's at most.
+
+### 2. Controls, red first (dev box, Rosetta, harness only)
+- Under Rosetta SHA reads absent (SKIP), and all 21 FAULT rows red; Rosetta does not fault even MOVDQA. The plant reds
+  21 with the 3 RUN rows ok; PLANT_OP refuses rc 2.
+- **The CI assertion no longer carries a literal:** the plant's DIFF count must equal the `fault N` of the probe's own
+  summary line, and N must be at least 20 (every row that needs no extension), so a run that skipped more than SHA
+  cannot pass.
+- Census forms stamp 2140 → 2151 (sha `58ebab3621db934d`), no coverage number moved; `--check`, `check_claims`,
+  `check_readme_snapshot`, `check_encoding` CLEAN.
+
+### 3. THE RUN (hwprobe 47109028963 at `cc48796`): 21 of 22 compared rows CLEAN on two vendors, and ONE FINDING
+- **macos-15-intel, Intel Core i7-8700B (SHA=0):** `rows 24 (fault 21, run 3, skipped 1) disagreements 0`. SHA256MSG1
+  SKIPPED by CPUID.
+- **ubuntu-latest, AMD EPYC 9V45 (SHA=1):** all 21 non-SHA FAULT rows ok (loads, stores with memory unchanged, PADDB,
+  PSHUFD, PSHUFB, PALIGNR, PSLLW, and D457's eleven again), the 3 RUN rows ok, and
+  **`DIFF sha256msg1 FAULT row: NO FAULT — the instruction ... completed`**: rc 1. Controls passed on both legs (the plant
+  reds the fault count, 22 and 21; plant-op refuses).
+- The run's only failing step is that referee; every other set in the workflow is green on both legs.
+
+## D459 — FINDING: an AMD EPYC 9V45 EXECUTES SHA256MSG1 with an unaligned m128; the model faults it (Type 4)
+
+- **What the model says and why:** `vsham_unaligned_faults` (D110's batch) halts the m128 form at a misaligned EA, by the
+  Intel SDM's classification of SHA256MSG1 as Exception Type 4 (Table 2-21), the same legacy-SSE 16-byte rule as every
+  other 128-bit memory operand. The SHA batch's "prediction 3 (alignment): HELD" was about the MODEL: every silicon row
+  there was aligned (`&p->b`), so the rule was never read on a processor until set AS.
+- **What one processor says:** AMD EPYC 9V45 completes it at 0x8 past a 16-byte boundary. The same processor faults every
+  other form in the set, so MXCSR.MM (AMD's misaligned-SSE mode) is off; the difference is specific to SHA256MSG1.
+- **What is NOT known:** Intel SHA silicon (the only Intel leg, i7-8700B, has no SHA-NI) [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]; AMD's documented rule (the APM
+  text was not retrieved: a web search found only the Intel SDM's "Type 4" pointer); MSG2 and RNDS2 (not probed); any
+  other AMD part.
+- **DECIDED (internal, reversible): SHA256MSG1 becomes a MEASURE row** — printed per processor with its vendor, and as a
+  CI notice, never compared — until a second source fixes each vendor's rule. The 21 rows that have one (the theorem, the
+  SDM, and now both vendors' silicon) stay compared. Rejected: encoding AMD's reading as the AMD expectation (one reading
+  is not a rule: a gate's allowance needs a second source); leaving the row red (it would red every push for a question
+  no push can answer).
+- **The model is NOT changed:** it follows the Intel SDM's Type-4 class, which is a declared choice, and the D448
+  precedent (CET) states a vendor difference as a declared environment rather than splitting the model. Whether to
+  declare it so, and the paper's sentence (D455 §3: the SHA forms' fault is carried by theorem), wait for the second
+  source; the prose waits in any case for kent's three reads at row157 `0b41657`.
+- **What would settle it:** AMD's APM entry for SHA256MSG1/MSG2/RNDS2; an Intel SHA-capable leg (ubuntu-latest has drawn
+  Intel Xeon parts on earlier runs, D267). Row 164.
+- **ADDENDUM, the confirming run (hwprobe 47109962082 at `fe62014`, success on both legs):** ubuntu-latest drew an AMD
+  EPYC 7763 (a different AMD part from the 9V45 of the finding), and its MEASURE line reads
+  `sha256msg1 unaligned: NO FAULT (completed); aligned twin: completed`. **Two AMD parts agree**, so the reading is AMD's
+  behaviour on these parts rather than one processor's. The Intel leg (i7-8700B) SKIPs it by CPUID, as before. Every
+  compared row: `rows 24 (fault 21, run 3, measured 1) disagreements 0` on AMD, `(fault 21, run 3, skipped 1) 0` on
+  Intel; the plant reds 21 on each. Intel SHA silicon remains the missing reading. [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]
+- **ADDENDUM 2: SHA256MSG2 and SHA256RNDS2 added as MEASURE rows** (destination XMM1, since RNDS2 reads XMM0 implicitly),
+  so the next SHA-capable leg reads whether the exemption covers the family. Census forms stamp 2151 → 2153.
+  **Read (hwprobe 47111459072 at `5e71002`, success on both legs): on the AMD EPYC 7763 all three, SHA256MSG1, SHA256MSG2
+  and SHA256RNDS2, complete at an unaligned m128, each aligned twin completing too.** So AMD's exemption covers the SHA-256
+  family on these parts, not one opcode. Intel's leg SKIPs all three by CPUID. The 21 compared rows: 0 disagreements on
+  both legs.
+
+### D459 §2. Paper's plain-cite census (bus 04:58, its x86lean LOW), taken here
+- `X86/Theorems.lean` (`step_movx_memsrc`'s docstring; :1056 at master, :1126 here) cited `X86/Semantics.lean:52`,
+  which moved to :53 on 10-15. It is now cited by NAME: "`Ea.addr` reads it, through `Ea.offset`'s `ripRel` branch". The
+  old sentence also had the wrong subject: `Ea.offset` reads `nextRip`, and `Ea.addr` reads it through `Ea.offset`. No
+  record names `step_movx_memsrc`. `X86.Theorems` builds, EXIT=0, 0 tagged errors.
+- `docs/COSIM-DESIGN.md` :291 and :308 cite `Tests/Vectors.lean:3295`/`:3258` at the P1 seal (`ac25095`). The page is a
+  dated design and each cite names its identifier (`windows`, `adversarial`) beside the line, so both are left as written.
+
+## D460 — Row 165: set AS, part 3, the VEX aligned moves on silicon, at BOTH widths
+
+`vexload`/`vexstore`(`256`)`_unaligned_faults` (Tests/CoverageVexMov.lean, D354) state the SDM's rule "aligned on a 16
+(VEX.128) / 32 (VEX.256)-byte boundary" through `alignedVex`, and no processor had read the fault.
+- **FAULT rows, five:** VMOVDQA xmm load and VMOVAPS xmm store at `0x8(%rbx)` (the 16-byte rule); VMOVDQA ymm load and
+  VMOVAPS ymm store at **`0x20(%rbx)`, which is 16-aligned and NOT 32-aligned**: the one address where the 32-byte rule
+  faults and the 16-byte rule would not, so these two rows tell the widths apart; and VMOVAPD ymm at `0x8`. Twins at
+  `0x10` (VEX.128) and `0x30` (VEX.256), both aligned to their width. The buffer grows to 128 bytes; RBX = buf + 16.
+- **RUN rows, three:** VMOVDQU ymm load and VMOVUPS xmm store at `0x8` (the unaligned kinds,
+  `vexload_unaligned_kind_runs` and its store), and VPADDB `0x8(%rbx), %xmm1, %xmm0` (the model's VEX binary memory form
+  carries no alignment rule).
+- **AVX-gated** (CPUID.01H:ECX.AVX and OSXSAVE, then XGETBV XCR0[2:1] = 11b), else SKIP. Under Rosetta AVX reads 0 and
+  all eight SKIP; their declared bytes pass the label check. The twin check now admits 0x20 → 0x30 beside 0x08 → 0x10.
+- **CI** now derives both counts from the probe's own summary: the plant's DIFF count equals `fault N` (N ≥ 26) and its
+  RUN-ok count equals `run N` (≥ 6). Both hosted legs have AVX, so a leg that skipped the VEX rows reds.
+- Census forms stamp 2153 → 2161; `--check`, `check_claims`, `check_readme_snapshot` CLEAN.
+- NOT MODELLED, so not probed: VEX VMOVNTDQA (no `VexOp` for it).
+- **THE RUN (hwprobe 47112818132 at `7bd6c3c`, success): CLEAN on both legs, `rows 32 (fault 26, run 6) disagreements 0`.**
+  ubuntu-latest drew an AMD EPYC 9V74 and macos-15-intel the Intel i7-8700B, both with AVX (XCR0[2:1] = 11b). All five VEX
+  FAULT rows fault at their own address with registers, flags, XMM0 and memory unchanged, and their twins complete.
+  **VMOVDQA/VMOVAPS ymm at a 16-aligned, not-32-aligned address fault on BOTH vendors**, so `alignedVex true`'s 32 is the
+  processors' rule, not only the SDM's. The three VEX RUN rows complete on both. Plant: DIFF 26 = fault 26, RUN ok 6 = run 6.
+- **D459, a THIRD AMD part:** the EPYC 9V74's three SHA MEASURE rows read `NO FAULT (completed)` too (9V45, 7763, 9V74).
+
+### D459 §3. THE SECOND SOURCE FOR AMD: its manual agrees with its silicon, so the vendors DIFFER BY DOCUMENT
+- **AMD64 APM Volume 4, publication 26568, revision 3.22 (May 2018)**, read from a public university mirror (amd.com
+  served a CAPTCHA page): the exception tables of SHA256MSG1, SHA256MSG2 and SHA256RNDS2 list #GP ONLY for "Memory address
+  exceeding data segment limit or non-canonical" and "Null data segment used to reference memory"; their alignment entry
+  is #AC, "Memory operand not 16-byte aligned when alignment checking enabled and MXCSR.MM = 1". **Control, same volume,
+  same table format:** ADDPS lists "#GP … Non-aligned memory operand while MXCSR.MM = 0". So AMD documents no 16-byte #GP
+  for the SHA-256 family, and three AMD parts (EPYC 9V45, 7763, 9V74) behave as documented.
+- **Intel's SDM puts the three in Exception Type 4** (the legacy-SSE 16-byte #GP), D110's source. Intel SHA silicon is
+  still unread (row 164's remaining half). [READ since, D464: an Intel Xeon 6975P-C with SHA faults on all three, hwprobe 47116162814.]
+- **DECIDED (internal, reversible):**
+  - **The model keeps Intel's rule, DECLARED** in `vsham_unaligned_faults`' docstring: "on AMD this theorem describes the
+    model, not the processor" (the D448 precedent: a vendor difference is stated as a declared environment, not split
+    into two models). `X86.Theorems` builds, EXIT=0, 0 tagged errors.
+  - **The probe's SHA rows are VENDOR-SPLIT:** FAULT rows on GenuineIntel, RUN rows on AuthenticAMD (the APM is the second
+    source a gate's allowance needs, beside three readings), MEASURE on any other vendor. A plant on AMD leaves them as RUN
+    rows; on an Intel SHA leg the plant reds them like every FAULT row.
+- **Still owed:** the paper's sentence that groups "the SHA-256 forms" with the theorem-carried faults should state the
+  vendor difference; that waits for row157's last read (-014) and lands with set AS's prose on this branch.
+- **The vendor split's first run (hwprobe 47114337513 at `4a22a02`, success):** AMD EPYC 7763, `rows 35 (fault 26, run 9)
+  disagreements 0`, the three SHA rows now COMPARED as RUN rows ("RUN row (AMD): the unaligned form completed"); Intel
+  i7-8700B, `rows 32 (fault 26, run 6, skipped 3) disagreements 0`. Plant: DIFF 26 = fault 26 on both; RUN ok 9 and 6.
+
+## D461 — Row 168: set AS reads WHICH exception on Linux (si_code, si_addr), closing D457 §4's "excluded by setup"
+- The handler now keeps `si_code` and `si_addr`. **On Linux every FAULT row must carry the #GP signature: SIGSEGV with
+  `si_code == SI_KERNEL` and `si_addr == 0`.** A #PF would arrive as SEGV_MAPERR/SEGV_ACCERR with the faulting address, and
+  a #AC as SIGBUS/BUS_ADRALN, so on Linux the signature IS the exception and it is compared (a mismatch is a DIFF line).
+  macOS prints the pair beside each row, uncompared (its mapping is not documented to the same grain).
+- The Linux branch is compiled only on the runner (the dev box has no Linux headers); a defect there reds the BUILD step,
+  which is its own step, before any row runs.
+- **Pending its first run:** pushed to the `local` tier only, under the push pause of the bus post @05:2x (no origin push
+  until row157's -014 lands), so the silicon reading follows the merge.
+
+### D459 §4. PROVENANCE.md now lists the AMD64 APM Volume 4 (26568 rev 3.22) as a reading-only source
+- Its copyright line and its own "No license … is granted" sentence, verbatim; the PDF's sha256/16; and its role: the
+  documentary half of the declared SHA vendor difference. No rule of the model is taken from it. `check_citations`,
+  `check_positioning_table`, `check_corpus_claims` CLEAN.
+
+## D462 — Row 167: the paper says what set AS read, and states the SHA vendor difference
+Set AS (D457–D461) changed what the alignment class rests on: a processor now reads the fault the theorems state. Four
+units said "theorem alone"; each is re-worded, in my words, on `paris/d462-setas-prose` off the landing `7538a7a`.
+- **The "rests on our reading of the manual" sentence** (was o88-2026-12-03-011's unit): it rests on the manual, the proof, "and, where the
+  processor probe below asks the rule, on a processor faulting too" (was "and nothing else").
+- **The body paragraph** (was -014's): "so in the differential they too are carried by theorem alone".
+- **The processor-probe paragraph gains two sentences:** 26 legacy and VEX memory forms whose fault a theorem states raise
+  it at their own address on AMD and Intel processors with nothing written, while the aligned twins and the forms with no
+  such rule complete; and the SHA-256 exception (the manual classes them with the faulting forms and the model follows it;
+  AMD's manual lists no such fault and three AMD processors execute them misaligned). The 26 is a CLAIMS row,
+  `alignment_fault_rows`, derived from `hwprobe/align_probe.c` at `7bd6c3c` (`check_claims` CLEAN, 115; "value found
+  beside its citation").
+- **The conclusion** (was -015's): the fault "has no differential run, because …; a theorem states it and the processor
+  probe asks it, and for the SHA-256 forms the model follows Intel's manual, which AMD's processors do not".
+- `check_prose_lean` FAIL 7: STALE-CLAIM o88-2026-12-03-011, -014, -015; UNREAD df605a6b55b6 (the "rests on" sentence),
+  da6fc3c1971a (body), 334f28537f54 (the new probe sentence), bdf760a989f0 (conclusion). Four non-author reads owed.
+  `check_claims`, `check_listings`, `check_citations`, `check_coverage_prose`, `check_readme_snapshot` CLEAN; the paper
+  compiles, 20 pages.
+- Pushed first at FAIL 9, not 7: a lexicon word (the superlative the paper uses for its lowest-ranked claim)
+  appeared twice in this entry's own text and made two DECISIONS units into claims, the slip D455 made this morning:
+  the gate was run before the entry was written. Re-worded; the gate is now run after the last write.
+
+### D462 §2. Kent's reads (bus 06:12): units 1, 2 and 4 CONCUR (-017, -018, -019 landed); unit 3, three LOWs, cured
+- **LOW 1:** "no register, flag or byte of memory changed" was wider than a FAULT row reads (the fourteen general
+  registers, the six arithmetic flags, XMM0, the 128-byte buffer). Now: "leaving the general registers, the arithmetic
+  flags, XMM0 and the probed buffer as they were".
+- **LOW 2:** "16 past a 32-byte one for the VEX.256 moves" held for two of the three VEX.256 rows (VMOVAPD ymm is at 0x8).
+  Now the two are named: "the VEX.256 VMOVDQA load and VMOVAPS store".
+- **LOW 3:** "three AMD processors" held for SHA256MSG1 only; MSG2 and RNDS2 were read on two parts (the 7763 and the
+  9V74; the 9V45 run predates those rows). Now a count per instruction.
+- **NOTES taken:** "at the address of the instruction itself" (not the operand's: a #GP's si_addr is 0, D461); "6 memory
+  forms that carry no such rule" (the six RUN rows), with a CLAIMS row, `alignment_run_rows`, derived like the 26.
+- The cure is in my words; the senses are kent's. Gate run after the last write: see the commit.
+
+## D463 — Row 170: each FAULT row of set AS is matched to the theorem that states its fault, by a gate
+Kent's NOTE 2 on D462's unit 3 (bus 07:03): "whose fault a theorem states" rested on a mapping from the 26 FAULT rows
+of `hwprobe/align_probe.c` to the `*_unaligned_faults` statements made by name. `scripts/check_align_probe_theorems.py`
+now makes it per row, in CI's build job and in preflight, Python only (no Lean changed, so no new metered unit).
+- **The class of each row is DECLARED** in `hwprobe/align_probe_theorems.tsv` (constructor + the kind arguments), one line
+  per ROWS entry, because x86lean has no decoder (TRUSTBASE.md). It is CHECKED against every differential vector whose
+  encoding has the row's opcode bytes (registers masked: REX keeps W, VEX keeps map, W, L and pp) and a memory operand:
+  24 of 35 rows have such a vector and agree; 11 are declared only (sqrtps, cvtdq2ps, cvttpd2dq, pabsb, movntdqa,
+  cvtps2pd, pshufb, palignr and the three SHA rows), and the report says so per row.
+- **Everything else is DERIVED.** FAULT vs RUN from the row macros' own field lists (a twin = FAULT; `measure` = the SHA
+  vendor split, a FAULT under the model's Intel rule). The theorems are found by name pattern in `X86/` and `Tests/` (20).
+  A theorem covers a row when its subject's constructor equals the row's, each literal in a kind position equals the
+  row's argument, each side condition holds for the row (`k.aligned`, `k.widens`, `vshiftEncodable op w` evaluated by
+  their defining equations in the Lean source, first match; `ea.lock = false` as the absence of F0 in the row's bytes),
+  and its alignment predicate (`aligned16` / `alignedVex w`, masks read from `X86/Semantics.lean`) is false at
+  RBX + disp and true at the aligned twin's RBX + disp′, with RBX ≡ 16 mod 64 read from the probe (`_Alignas(64) buf`,
+  `buf + 16`) and the twin pairs (0x08→0x10, 0x20→0x30) from the probe's own byte check.
+- **Result:** 26 FAULT rows → 19 theorems (21 legacy rows → 15, 5 VEX rows → 4, as kent counted by name), the 3 SHA
+  rows → `vsham_unaligned_faults`; the 6 RUN rows under none, each with the reason the near theorem does not reach it
+  (movdqu, vmovdqu ymm, vmovups: `k.aligned = false`; cvtps2pd: `k.widens = true`; cmpss: the scalar flag; VEX vpaddb:
+  no alignment statement for `vexbinm`). Every one of the 20 statements is reached by a row.
+- **Red first, both ways.** The selftest drives 13 mutants of the inputs through the real path, each required to red
+  (or refuse) with its own reason's text, the control first: 14 of 14. Six mutants of the gate's own code were run
+  against the selftest (cover everything, no address check, no vector check, no twin check, no literal check, no side
+  condition): all six red it. The first run of those, the no-address-check mutant SURVIVED: the RBX arm's needle named
+  only the row, and `buf + 0` also reds the twin check (the VEX.256 twins at 0x30 fall off the 32-byte rule), so the arm
+  was green for the wrong reason. Its needle is now the address finding's own text, and the mutant reds it.
+- **Refusals, not guesses.** A side condition of a shape the gate cannot read refused the first run (rc 2, naming
+  `vshiftEncodable op w = true`); it is now read. An empty ROWS, a kind function it cannot find, or a conclusion not of
+  the form `(step ⟨…, len⟩ s).stopped = true` refuse with rc 2.
+- **Limits, printed with every verdict:** the theorem match is this gate's reading of the statements' text (the kernel
+  proves each statement; it applies none of them to these rows); the 11 declared classes are trusted; `Ea.addr` of
+  {base RBX, disp d} is read as RBX + d; `Live s` is assumed.
+- The paper's sentence is not changed here (its hash would move and its read with it): citing this gate there is
+  batched with kent's NOTE 1 (row 169), the count of processors per vendor, as one prose change and one read.
+
+## D464 — Rows 169 and 164: set AS read on five processors; an Intel processor with SHA faults on all three SHA forms
+Kent's NOTE 1 on D462's unit 3 (bus 07:03): the probe sentence said "on AMD and Intel processors" while the run it was
+pinned to (hwprobe 47112818132) read one part per vendor. Every hwprobe run since `align_probe.c`'s row set was fixed
+(`7bd6c3c`; `4a22a02` and `47a588d` changed the SHA rows' vendor handling and the printed signature, not the 26 + 6
+rows) reads set AS on whatever processors the runners draw. Read from the job logs, each leg's own `cpu` line and its
+summary line, every one `disagreements 0`:
+
+| run | pin | ubuntu-latest leg | macos-15-intel leg |
+|---|---|---|---|
+| 47112818132 | `7bd6c3c` | AMD EPYC 9V74: rows 32 (fault 26, run 6, measured 3) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47114337513 | `4a22a02` | AMD EPYC 7763: rows 35 (fault 26, run 9) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47115998472 | `7538a7a` | AMD EPYC 9V45: rows 35 (fault 26, run 9) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+| 47116162814 | `7538a7a` | Intel Xeon 6975P-C (SHA=1): rows 35 (fault 29, run 6) | Intel i7-8700B: rows 32 (fault 26, run 6, skipped 3) |
+
+- **So the 26 FAULT rows and the 6 RUN rows were read on three AMD parts (9V74, 7763, 9V45) and two Intel parts
+  (i7-8700B, Xeon 6975P-C).** The paper now says "on three AMD and two Intel processors".
+- **Row 164's open half is READ (no dispatch: the landing's own run drew the part).** On the Xeon 6975P-C,
+  GenuineIntel with CPUID.07H:EBX.SHA = 1, SHA256MSG1, SHA256MSG2 and SHA256RNDS2 are each a FAULT row and each prints
+  "signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned
+  twin completed", the #GP signature D461 compares. Intel's SDM rule, which the model keeps (`vsham_unaligned_faults`,
+  D459), now has Intel silicon beside it. The three earlier sentences that said Intel SHA silicon was unread are
+  annotated in place (D458's two, D459's one).
+- **The AMD SHA count is now three parts for all three instructions:** the 9V74's three MEASURE lines read "NO FAULT
+  (completed)" (47112818132), and the 7763 and 9V45 compare all three as RUN rows, ok (47114337513, 47115998472). The
+  paper said MSG2 and RNDS2 on two parts; it now says the three AMD processors read execute all three misaligned.
+- **The paper's paragraph, re-worded in my words:** the probe sentence names the processor count and that a CI check
+  (D463's) pairs each FAULT form with its theorem; the SHA sentence says Intel's manual, the model and the one Intel
+  processor read that has SHA agree, and AMD's manual and its three processors read do not fault. `\src` gains
+  `scripts/check_align_probe_theorems.py`, D463 and D464. The probe sentence's hash moves, so kent's -020/-021/-022 go
+  STALE and one non-author read is owed; the SHA sentence carries no claim word and is offered for the same read.
+- **The two runs at `3d9e9b3`, read after the first push of this entry:** 47139964234 drew the AMD EPYC 7763 (rows 35,
+  fault 26, run 9) and the i7-8700B; 47140088238 drew the Xeon 6975P-C again (rows 35, fault 29, run 6: the SHA rows
+  FAULT a second time) and the i7-8700B; every leg `disagreements 0`. No new part, so the counts above stand.
+
+### D463 §2. The reverse direction is a finding now (kent's NOTE 1 on D464, bus 07:49)
+- Kent's plant re-declared pabsb's TRUSTED class as `vloadnt`: the row was still covered (by `vloadnt_unaligned_faults`),
+  `vabsm_unaligned_faults` was reached by no row, and the verdict stayed CLEAN with "18 theorems" in the count line.
+  The paper's conclusion says of these faults "a theorem states it and the processor probe asks it", which is the
+  reverse direction: every statement asked by some row.
+- `check_align_probe_theorems.py` now reports each `*_unaligned_faults` statement no FAULT row reaches as a finding.
+  At this tree all 20 are reached, so it stays CLEAN. His plant is a selftest arm (15 of 15, control first), and a
+  mutant that drops the finding reds exactly that arm.
+- His NOTE 2 (he ran and planted against the script without reading its code) stands as he wrote it.
+
+### D463 §3. A second axis: the kernel applies every match the gate makes (a scratch file, not committed)
+- The gate's theorem match is its reading of the statements' TEXT. To test that reading on another axis, a generator
+  reusing the gate's own functions wrote one Lean `example` per FAULT row. Each states that the row's AST (its declared
+  class, RBX + its displacement, ModRM's register, its immediate) halts under the theorem's own alignment hypothesis,
+  closed by `apply <the matched theorem>` with `Live s`, `hU` and `rfl` for the side conditions. That is 29
+  applications (26 FAULT + 3 SHA), plus 4 `rfl` facts for the RUN rows' failing side conditions (`.dqu` and `.ups` not
+  aligned, `.ps2pd` widening).
+- `../saltbuild.sh` audit run at `7538a7a` (Lean identical to this tree, `git diff --stat` over `*.lean` empty):
+  `saltbuild EXIT=0`, 0 tagged errors in both orders. The audit log records file sha256 `cf3630583ed8`.
+- CONTROL, the same pipeline: movdqu's RUN row applied to `vload_unaligned_faults` must fail. It did: `EXIT=1`, one
+  error, at `case hk`: "`VMovKind.dqu.aligned` is not definitionally equal to … `true`" (sha256 `7ac8c4b3f4e1`).
+- So all 29 matches the gate reads from text, the kernel accepts. The generator and both files are kept in the seat's
+  own record (the audited bytes, by the hashes above) for row 171, which would commit this as a generated block with a
+  `--check`.
+
+## D467 — Row 173: the declared classes checked against the silicon anchors; one instruction, two constructors
+- **Why.** D463 declared each set AS row's AST class and checked it against differential vectors. 11 rows had none:
+  sqrtps, cvtdq2ps, cvttpd2dq, pabsb, movntdqa, cvtps2pd, pshufb, palignr and the three SHA rows. Ten of those forms
+  are pinned to a processor by a generated anchor module, and its generator pairs the probe's declared bytes with the
+  model's AST through its own `instr()`, from its rows module's static OPS table.
+- **What.** `check_align_probe_theorems.py` reads five generators (cvt, sha, shuf, vexsili, vexsilj), one line each in
+  `ANCHOR_SOURCES`. It checks every row against every memory-form anchor with the row's opcode bytes, as it checks
+  vectors. A generator it cannot import or call REFUSES (rc 2). Result: **34 of 35 classes checked against a vector or
+  an anchor**; only sqrtps (`vsqrtpsm`, unclaimed by D441) stays declared.
+- **A FINDING, from the new arm: CVTPD2PS's memory form has two constructors.** The differential vector
+  (`cvtpd2ps_mN10_x1`, D294) is `.vcvtpd2psm`; D436's anchor (`x_cvtpd2ps_m`) is `.vcvtpkm .pd2ps`. D436 made the kind
+  the landed function: `cvtpkAll_pd2ps : cvtpkAll .pd2ps rc b = vcvtpd2psAll rc b := rfl`. The two `step` arms apply
+  the same alignment rule and the same writes, read side by side, not proven at the `step` level. So the instruction is
+  validated through two model nodes, x86isa on one and the processor on the other. The TSV declares the pair as an
+  `@alias` naming the lemma. The gate checks the lemma exists, accepts the pair, and prints the alias on the row. A
+  `step`-level lemma for the pair is owed with row 171's Lean.
+- **A defect of mine in D463, found the same way.** `opcode_key` read ANY C4/C5 byte before the ModRM as a VEX prefix,
+  but `0F C4` is PINSRW and `0F C5` PEXTRW. An anchor's `66 0f c4 …` raised IndexError, and a vector's would have been
+  mis-keyed silently. It is harmless for today's rows (none has those opcodes) and wrong. It now reads a VEX prefix
+  only where `modrm_at` does, after the legacy prefixes and a REX.
+- **Red first.** New arms: the anchor arm alone (pabsb re-declared `.w`), the alias removed, an alias naming no lemma,
+  the two opcode keys, and an unreadable generator refused. Selftest 21 of 21, control first. Five code mutants each
+  red it on their own arm: no anchor arm, no lemma check, the old opcode_key, the refusal swallowed, an alias accepting
+  any pair.
+
+## D469 — Kent's read of D463's code (bus 12-03 08:46): the vector reader read 1,623 of 1,770 records, silently
+- **LOW 1.** The reader needed `bytes := …, instr := ⟨…⟩` on ONE line, so 147 records with `instr` on the next line
+  were never read, and the gate never printed the vector population. Kent measured it. Two of the 147 share an opcode
+  key with a set AS row (`movdqu_load_unal` with movdqu, `pshufd_mw_rev` with pshufd), and both agree with the
+  declared class, so no verdict changed. But the docstring's "CHECKED against every differential vector … whose
+  encoding has the row's opcode bytes" was not literally true. A second silent drop sat beside it: a record whose AST
+  the reader could not parse was skipped.
+- **Cure:**
+  - A record is the text from one `id := "` to the next, and its fields are read within it, whatever the line layout.
+  - The summary prints "vectors read X of Y" and names up to five unread records.
+  - An unread record whose bytes share a row's opcode key REFUSES (rc 2): that row's evidence was not read.
+  - A nullary VEX term (`.vex .vexzeroupper`), the one record still unread after the field reader, is now parsed.
+  - Result: vectors read 1,770 of 1,770. movdqu and pshufd each show a second agreeing vector (`(+1)`), and the gate
+    stays CLEAN.
+- **Red first.** Arms: a two-line record re-declared to disagree reds as a vector mismatch, and an unreadable record on
+  a row's key refuses. Mutants: the old one-line shape inside the new reader makes the REAL tree refuse
+  (`movdqu_load_unal` unread on movdqu's key), so every arm reds; the refusal dropped reds exactly its arm.
+- **NOTE 2 taken:** `modrm_at` is pinned on a 0F 3A form (PALIGNR, +4) and a 3-byte VEX (+4). Selftest 25 of 25.
+- **NOTE 1 stands as written:** `anchors()` imports the generators of the tree it checks, which is declared in
+  ANCHOR_SOURCES' comment.
+
+### D456 §2. The landing CI's kernel-cost-selftest red on D456's own script (read 12-03 by job and step)
+- CI 47129355822 at `19b1606`, job `kernel-cost-selftest`, step "Kernel-cost gate selftest …": FAIL, 2 of 45 arms.
+  - The CONTROL arm (the real tree against a 100x probe of the ceilings) reds on UNREGISTERED units. That is the K1
+    class: the stack's new units are registered at K1.
+  - The scratch-convention arm names one offender: `oracle_alignment_probe.py:86 tempfile.mkdtemp`, literal
+    'oracle_alignment_probe.'. D456's script made its temp directory without the `x86lean-` prefix the house rule
+    requires.
+- Repaired: prefix `x86lean-oracle-alignment-`. The arm's own functions (`scratch_producers`, `scratch_convention`,
+  `shell_scratch_producers`) on this tree read 89 rows, 0 offenders, 0 stale; CI's log at 19b1606 is the red.
+- Why my local sweep missed it: the arm lives in `kernel_cost.py --selftest`, which profiles and is not in my local
+  gate list. The static arm is what I should have run.
+
+### D453 §10. The landing's ci.yml at `19b1606` (run 47129355822), read job by job: three K1-class reds and one of mine
+The bank predicted "ku-delta only, the K1 class". Read at the forge by job and failing step, the run says more:
+- **ku-delta FAILED, the K1 class.** "ku-delta gate (a-prime): FAILED — 49 finding(s)". `X86.Theorems` reads 153,339
+  → 190,605 ku, +37,266 against its 28,061 allowance. Against the earlier landing run's +34,942 (47078412833, before
+  D455), **D455's eight `*_unaligned_faults` theorems cost +2,324 ku**.
+- **kernel-delta FAILED, the K1 class.** "delta gate FAILED". **39 NEW units REFUSED** (no budget yet: the stack's anchor
+  and coverage modules, among them Tests.AnchorsAesY, AnchorsBound, AnchorsCmp, AnchorsFma, AnchorsGather, AnchorsSimdD)
+  and **13 existing units OVER BUDGET** (Tests.Coverage +59,800 ms, its `@residue` +55,125, X86.Syntax +1,995,
+  X86.Theorems +1,635, X86.Semantics +56.7, among them). The base is itself over 9 of the ceilings, as the run prints.
+  These are a runner's ms; the ceilings and budgets are registered on katmai, at K1.
+- **kernel-cost-selftest FAILED, 2 of 45 arms.** The CONTROL arm (the real tree against a 100x probe) reds on the same
+  UNREGISTERED units, the K1 class. The scratch-convention arm named my D456 script, repaired in D456 §2.
+- **Every other job SUCCESS:** build, selftest-gate, harness-pin-v4270 and the 20 selftest shards. **kernel-delta-redfirst was CANCELLED by GitHub's 6-hour job cap**
+  (started 14:40:31Z, ended 20:40:47Z in its step "Delta gate driven on real trees"): NO verdict, UNMEASURED, not green.
+  Run conclusion: 24 success, 3 failure, 1 cancelled.
+- So K1 owes, in one act on katmai: the ku allowances (49 findings), the 39 new units' ms ceilings and budgets, and
+  the 13 over-budget units re-registered. The landing's PR runs after it.
+  ⛔ *Corrected in D473: a NEW unit has no budget line to write (it falls to `@default`), and nothing registers an
+  OVER unit; the 13 are the growth of a 33-batch window, checked against its summed allowance there.*
+
 ## D465 — Row 33: the close workflow cancelled nothing when a PR merged; its group is now keyed by the PR number
 D370 left one read owed: "a MERGED pull request's `closed` event was not driven; it is read back at the first merge
 after this lands". Nobody read it back. Read on 2026-12-03 from the forge, by joining every `CI close` run (84, all
@@ -26848,3 +34292,149 @@ success, from 10-30) with every CI `pull_request` run (523):
     really runs, reads 2 ran above, and both are named.
   - My first plant quoted `mk_cvt_rows.py --selftest`, which ci.yml does not run, so it could not reach and changed
     nothing. A plant's subject has to be in the population.
+
+## D471 — Paper's NOTE 1 on #233: the second "ran above" arm names its command too
+- D470 named every ABOVE command. The preflight census has a second "ran above" arm: a command that `ran_cmds` already
+  holds (one a loop above the census ran) is counted and skipped, and that arm did not name it. So D470's heading,
+  "every 'ran above' command is named", held only while that arm was dead (paper's NOTE 1 on #233, bus 12-03 16:05).
+  It is dead today. `ran_cmds` holds the static loop's argument-free `python3 scripts/<g>.py` lines, and the census
+  reads only `.sh` probes and `--selftest` commands.
+- Cure: that arm appends its command to `above_names` too, so the count and the names cannot part.
+- Driven under /bin/bash 3.2. The block runs from `ci_more=` to the naming `fi`, with command execution stubbed. It reads
+  the landing's ci.yml (142 commands):
+  - Control, no plant: 138 run here, 3 skipped by name, 1 ran above, 1 named (`reach_table.py --selftest-static`).
+    The same before and after the cure.
+  - Plant 1: `ran_cmds` seeded with `python3 hwprobe/mk_sha_rows.py --selftest`, a build-job command (ci.yml:608). It
+    reaches: run here 138 → 137, ran above 1 → 2. Before the cure 1 of the 2 is named, and the seed is neither run nor
+    named. After the cure both are named.
+  - Plant 2, a `.sh` probe: `./scripts/check_tier_isolation.sh` (ci.yml:157). The same: 1 of 2 named before, 2 after.
+
+## D472 — A build box that is not a measurement box was named in this log and in commit messages; the log now names its role
+- The convention (2026-10-18, `scripts/infra_names.py`): this repository names the machines its TIMINGS are measured
+  on, because a timing without its machine is not comparable; every other host is refused. From 2026-12-01 the stack's
+  Lean builds and Δku runs went to a second build box, a shared heavy slot that is not a measurement box here. Its host
+  name went into 26 lines of this log (D449 to D453) and into 41 commit messages (40 on this branch, the first
+  `aef51f5`, 2026-12-01). No gate saw it: the repository's infrastructure-name list was read only by the PR-body arm.
+- Nothing measured needs the name. Those lines carry build verdicts, kernel-unfolding counts (machine-independent:
+  D452 reads 96 of 96 modules equal on that box and on a CI runner) and ms readings declared and not judged. The log
+  now says "the second build box"; the list is unchanged.
+- Found 2026-12-04 by a census of every public branch with `infra_names.FORBIDDEN` (messages, and the tree at each
+  tip), with controls: a refused name hits, an allowed box does not. Exposure window: the branches are public from the
+  first such push on 2026-12-01; the tree mentions end at this commit.
+- NOT fixed here: the 41 commit messages. Rewording them rewrites 270 public commits and every sha this log cites, and
+  the standing default is to rewrite no public history; that choice is asked for a ruling. A message arm ported to this
+  repository reads them in this branch's range.
+
+## D473 — The landing's K1: 39 NEW units registered from the lines the tools printed; the 13 over-budget units are the window's growth, not a registration
+- **K1** (katmai, `5af7cc4` → `22db313`, `--repeats 6`, both arms, 2026-12-04, kernel_delta 03:40:37 to 07:14:47 PST, pass-start load1 1.45-7.97; the 7.97 was
+  the first pass's start, right after the builds): **39 NEW units REFUSED as designed, 13 units OVER BUDGET, the
+  other 50 ok, none UNMEASURABLE.** The 13 are exactly the 13 the landing's runner run read OVER (47129355822). The ku
+  arm (ku_delta, to 09:04:04 PST): **49 findings, the same 49 as CI**: 39 NEW modules and 10 growth rows,
+  every growth count equal to the runner's (D452).
+  - Pass times: base 730-750 s, head 1,336-1,346 s, except each side's FIRST pass (base 852.6 s, head 1,588.8 s), a
+    cold start.
+  - Two outside windows, each disclosed by its owner and each with no Lean:
+    - evidence's 1 s of metadata-only work at 03:41:10-03:41:11 PST, inside pass 1 (base, 03:40:37-03:54:50);
+    - bench's staging at 04:19:24-04:30:42 PST, over the last 2 min of pass 2 and the first 9 min of pass 3.
+    Pass 3 read 1,344.8 s, inside the other head passes' 1,336-1,346; pass 2's 1,588.8 s is the cold first head pass,
+    whose excess predates the window. All passes are kept.
+  - Master moved to `34cb6ab` (#234) during K1. It changed no Lean input (`git diff --name-only 5af7cc4 34cb6ab --
+    '*.lean' lakefile.toml lake-manifest.json lean-toolchain` is empty), so K1 still reads the landing's Lean subject
+    against master's.
+- **Registered, copied by script, not retyped** (`paris-d473-register.py`, kept on the seat's shelf). The script
+  refuses unless K1's katmai ceilings, K1's @ku counts, the landing CI's runner ceilings and its @ku counts name the
+  same units once each, and unless every @ku count is equal on katmai and on the runner (D452). Driven red first: a
+  missing unit, a mismatched count and an empty log each refuse, and a second apply refuses as already registered.
+  - `scripts/kernel_ceilings.txt`: 39 `@on katmai` lines from K1, and 39 `@on runner-pool` lines from the landing's own
+    kernel-delta job (run 47129355822, job 144334538819, head `19b1606` on an AWS-half runner). `19b1606`'s Lean inputs
+    equal `22db313`'s.
+  - `scripts/ku_delta_budget.txt`: 39 `@ku` lines; every count equals the runner's.
+  - Read back, not assumed: K1's own readings and the F2 dispatch's merged runner readings, replayed through the
+    verdict with these files, refuse 0 NEW units (each reads `NEW ok (ceiling ...)`), and only the 13 OVER rows remain.
+    `ku_delta --check-registry` OK.
+- **F1: the 13 units OVER their budget are not registered, because nothing registers them.**
+  - D453 §10 said K1 owes "the 39 new units' ms ceilings and budgets, and the 13 over-budget units re-registered".
+    Both halves were wrong. A NEW unit falls to `@default` (its "budget" is not a line anyone writes).
+    `scripts/kernel_delta_budget.txt` is DERIVED from committed readings (ci.yml diffs it against its derivation). The
+    gate prints "DO NOT WIDEN THE BUDGET". `refusal_record` never touches an exit 1.
+  - The cause is structural. kernel-delta and ku-delta judge ONE batch against ONE per-unit allowance, and this landing
+    is 33 batches: the stack's decisions that changed a `.lean` file (D411-D459, counted by `git log --no-merges
+    5af7cc4..85176cb -- '*.lean'`).
+  - The repository's own rule for a k-batch window is kernel_drift's: the SUM of each batch's allowance against its
+    own base. Those bases were never measured, so `paris-d473-window.py` uses the flat spelling k × (the allowance at
+    the window's base). kernel_drift measured that spelling's bias on the 09-04 walk: the true sum is up to 1.185× it.
+    Each unit is reported against flat / 1.185 too, and one over that would be a finding to restructure.
+  - On the landing CI's runner numbers: 13 ms rows and 10 ku rows. The worst is 0.63 of the strict window allowance
+    (Tests.Vectors' ku, +3,653 against 207 per batch); Tests.Coverage's ms is 0.45 (+59,800 ms against 4,802.4).
+    On K1's katmai numbers: the same 13 ms rows; the worst is Tests.Coverage at 0.46 of the strict window allowance
+    (+39,750 ms against 3,132 per batch). The 10 ku rows equal the
+    runner's, so their shares are the CI figures above.
+  - Controls: k = 1 reds (20.9× the allowance); an empty log refuses.
+  - ⇒ The landing's PR run and master's merge-push run will read kernel-delta OVER and ku-delta FAILED on these units.
+    Neither is a required check. The next master push compares only its own step. Posted as F1 (bus @126,595,692, the
+    helm's word to reverse).
+- **The infra-name gate on the landing**, after #234 merged (`34cb6ab`):
+  - `acce6eb`: the landing's 40 commit messages that name the second build box enter
+    `infra_names_message_baseline.tsv`. That is 42 (sha, part) rows, 18 SUBJECT and 24 BODY, as predicted before the
+    run.
+  - `85176cb`: `--history` reds on the same commits' blobs, 37 (commit, file) pairs (36 DECISIONS.md, 1
+    lean_route.py), 62 occurrences, accepted the same way.
+  - Both are ruled residue (the helm, ledger 126: the fleet rewrites no public history; his to reverse). Every sha is
+    an ancestor of the pushed landing ref; a control, the unpushed merge, reads rc 1. All four Scrub arms then read OK.
+- **What is still owed before the merge:** K2 at the registered head against master `34cb6ab`, and its drift-ledger row
+  (`kernel_drift --record`). K1's row cannot price the step: #234 moved `scripts/kernel_cost.py`, a PROFILER_PATH, so
+  the reading digests of `5af7cc4` and `34cb6ab` differ (D372's slide refuses). This commit moves `kernel_ceilings.txt`
+  too.
+  ⚠️ CORRECTED BY D475: plain `kernel_drift --record` REFUSES this step. D251's landing rule never records an ms
+  conviction, and the 13 OVER units are one. The row is written by `--record --window-landing`. K2 ran against master
+  `cdc65a1`; #235 moved no reading input after `34cb6ab`.
+
+## D475 — The landing's drift-ledger row: `kernel_drift --record` gains a declared WINDOW mode, because the mode F1 (A) named refuses a k-decision step
+
+- **The finding.** D473's F1 (A) said K2's readings become the landing's drift-ledger row by `kernel_drift --record`.
+  That was never run before the helm concurred. Driven on K2's readings (`cdc65a1` → `e1a89f1`, katmai, `--repeats 4`):
+  rc 2 with D251's text, *"the ms delta gate FAILED … Do not record this row"*, and the scratch ledger still 97 rows.
+  The 13 OVER units are an ms rc 1, and D251 refuses rc 1 by design.
+- **Why a row is still owed.** Without one, `kernel_drift --gap` reds on master after the merge (`lean_missing_max 0`,
+  a CI step and preflight's merge arm). Worse, `accumulated_allowance` refuses every later drift window that spans the
+  landing (*"a missing step is not a cheaper window"*), forever.
+- **The fork** (bus @127,326,017, the helm's CONCUR @127,341,341):
+  - (A), taken: a declared window mode. The window rule is this file's own: a k-batch window is entitled to the sum of
+    its batches' allowances.
+  - (B), rejected: no row and a ratchet of 1. That leaves the landing unpriced, and the slack is where the next
+    unrecorded landing would hide.
+  - (C), rejected: a plain row that bypasses the rule. It would carry ONE batch's allowance and convict every later
+    window across the landing (Tests.Coverage +40,050 ms against 3,124.8).
+- **The mode,** `--record --readings R.json --window-landing`:
+  - k is DERIVED: the distinct leading decision ids (`D` and three or more digits) of the non-merge commits in
+    base..head that change a `.lean` file. Commits are the wrong unit: here 58 commits carry 33 decisions.
+  - A `.lean` commit with no leading id makes k UNDERIVABLE, and the mode refuses.
+  - k = 1 refuses and names the plain rule.
+  - A step whose per-batch verdict is CLEAN refuses, so k allowances are claimed only by a step that needed them.
+  - PLANTED readings refuse. `--a-prime` beside it refuses (A′ is a per-batch arm).
+  - It licenses only on the SHIPPED verdict (`kernel_delta.verdict`, its noise band and NEW-unit ceilings unchanged)
+    at k / 1.185 × each unit's per-batch allowance. The registry is scaled with its floor, so every allowance scales
+    exactly. The flat spelling's measured bias is charged against the landing.
+  - The row then records k × the allowance (the flat sum). Its `landed_on` carries the verdict `window`, both rcs, k,
+    the decisions, the commit count, the bias and the worst share. `landed_on` stays dead to every verdict path; only
+    `allowance` prices later windows.
+  - LIMITS, printed with the verdict: the flat sum is under the walk's true sum in 30.8 % of cases and over it in
+    12.3 %; each decision counts once whatever its size; only `.lean` commits are counted; a subject naming two
+    decisions at its head counts its first (an undercount, so fewer allowances). None of the 58 subjects here leads
+    with two ids: each leading token is a single `D` id.
+- **Red first:** the shipped `--record` refuses K2's readings (above). Arms in the selftest's new section G:
+  - the per-batch control refuses; the same step as 5 decisions records (worst share 0.474);
+  - the strict factor BINDS (+140 against a flat 150 and a strict 126.6 refuses);
+  - k = 1, an unlabelled `.lean` commit, a CLEAN step and a PLANTED probe each refuse;
+  - the row is k × the allowance with the floor scaled (18 = 3 × 6, 150 = 3 × 50);
+  - k from a real throwaway repo (D9601, D9601 again, a docs-only D9602, D9603, D96030 ⇒ 3 from 4 commits);
+  - an unlabelled commit is returned, never dropped.
+  - The mutants that revert each guard, the control first: see the commit message.
+- **The row.** K2's readings, recorded by the new mode into `docs/delta-allowance-ledger.jsonl`:
+  - per-batch rc 1, window rc 0 at 27.85 × the per-batch allowance;
+  - k = 33, the same 33 decisions D473 counted by hand;
+  - worst share 0.46 (Tests.Coverage, +40,050 ms against 33 / 1.185 × 3,124.8). That equals D473's log-parsing script on
+    the same K2 log, a second method;
+  - Tests.Coverage's allowance in the row is 103,118.4 = 33 × 3,124.8.
+- K2 itself (`K2-LANDING-END` 19:32:28Z): 39 NEW units ok against the katmai ceilings D473 registered (K1 refused all
+  39); the same 13 OVER by name as K1; 50 ok. Master is `cdc65a1` on both tiers, K2's base.
