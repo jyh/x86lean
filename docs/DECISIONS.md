@@ -35812,3 +35812,14 @@ the largest family.
   its digest), so ci.yml's census step reds in that window by construction (D487-D489).
 - **P6, the record.** The full differential reads Z1-0's line (`cases=158926 … unexplained=0 oracle-divergence=3120`).
 - **P7, kernel cost.** The new unit is registered in both registries at its K (katmai, after "B7 sitting DONE").
+
+### 4. P1's result (12-05 PST, yukon, vendored `acl2` at the pin; before any model work)
+- **P1 HELD.** 156 rows join `FORMS` as `refuses`: the 78 cells, each with the vector destination in 16-31 (sources at 17
+  and 18) and in EVEX form at registers 0-15. The 52 low-register xmm/ymm rows carry `{evex}` (all 13 mnemonics have a
+  VEX spelling at x and y, register and memory: 13 × 2 × 2), counted in the rows file. The bytes are clang's, from one
+  assembly unit, each read back as EVEX (62) and as its own mnemonic. `--check-encodings` is CLEAN over 889 `FORMS` rows
+  with 2 disassemblers. `--check` over 88 pre-states: all 156 read `0 executed, 88 refused, 0 stalled`.
+- **The control in the same run, as sealed, both ways:** `V6:vmovddup256` and `V6:vmovddup256_hi` EXECUTE at 88 of 88,
+  so the gate tells the executing VEX twin from its refusing EVEX forms (`Z1-8:vmovddup_*`, 12 rows, all refuse);
+  `vpalignr`, `vpclmulqdq`, `V7:vshufps128i` and `V7:vshufps256i` refuse as declared; the gate's own controls behave
+  (`mov` and `cmpxchg8b` execute at 88 of 88, `movnti` refuses). The gate reads CLEAN.
