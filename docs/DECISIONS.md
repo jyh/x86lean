@@ -34600,3 +34600,109 @@ splits below come from).
   refusal. The second was arguably wrong before: an EVEX.128 instruction carried an EVEX.512 entry's answer. "Not asked"
   is the conservative direction. Whether a masked spelling should inherit its form's refusal is a question for Z1-2's
   design, where masks stay refused anyway.
+
+## D483 — Row 176, Z1-2: the four EVEX integer moves (vmovdqa32, vmovdqa64, vmovdqu32, vmovdqu64) at every width and registers 0-31, refereed by silicon (set AT); PREDICTIONS SEALED before any model, row or hardware work
+
+**Why these.** D481 §1 orders Z1's forms by demand, class B first. Class B is 10,460 instructions over 15 mnemonics, and
+these four moves are 8,072 of them (77%). The scan below re-derives that, and it shows what the bucket holds: the
+register-file bucket is not "a zmm move". So the D-note is sealed on the measured cells, not on the bank's phrase
+"at zmm".
+
+### 1. The demand by form (measured 12-05 PST on yukon; the scan is on the seat's shelf, off this repo)
+- **The instrument:** `demand_census.isa_bucket` wrapped, keyed on its own `AVX512_REG` return, over the nine userland
+  columns. Each instruction of a class-B mnemonic records its shape (register, load or store: where the memory operand
+  sits), its width (the widest vector operand) and whether it names a register 16-31.
+- **The controls:** the bucket reads **40,889** (D482 P1) and class B reads **10,460 over 15 mnemonics** (D450 §9), both
+  exactly.
+- **The four moves:** vmovdqa32 6,160 · vmovdqu64 818 · vmovdqu32 681 · vmovdqa64 413 = **8,072**. By column: dav1d
+  6,486 · glibc 1,198 · x264 300 · ffmpeg 54 · coreutils 26 · vpx 8.
+
+| cut | values |
+|---|---|
+| shape | load 3,423 · store 2,954 · register 1,695 |
+| width | zmm 5,851 · ymm 1,745 · xmm 476 |
+| registers | names a register 16-31: 6,776 · registers 0-15 only (all zmm): 1,296 |
+| width × registers | zmm with 16-31: 4,555 · zmm at 0-15: 1,296 · ymm 16-31: 1,745 · xmm 16-31: 476 |
+
+- ⇒ **79% are memory forms and 84% name a register 16-31; 2,221 are EVEX.128 or EVEX.256.** A register-only zmm wave
+  would credit 1,406 of the 8,072. The census credits by (mnemonic, bucket) and never sees an operand (D482), so every
+  spelling in the cell must be modelled before the mnemonic is credited there: all three shapes, all three widths,
+  both register halves. The scan found 34 such (mnemonic, shape, width, half) cells.
+
+### 2. The design
+1. **AST: a register 0-31 is `ZReg`**, two constructors over `XmmReg`: `.lo r` is register r and `.hi r` is register
+   16 + r. Every 16-way match is reused, and the inductive adds two constructors, not thirty-two. **`EvexLen`** is
+   `l128 | l256 | l512`. **`EvexMovKind`** is `dqa32 | dqa64 | dqu32 | dqu64`; `aligned` is true for the two `dqa`. The
+   element size is read only by the mnemonic: it matters only under a mask (Z2's), so unmasked `vmovdqa32` and
+   `vmovdqa64` are one function (`vexins128`'s reason).
+2. **`EvexOp` nests under ONE new `Op.evex` constructor** (D343's remedy: `X86.Syntax`'s cost is structural over `Op`'s
+   constructor count): `mov k len dst src`, `load k len dst ea`, `store k len ea src` (split load from store, D91).
+3. **State access (a new unit, `X86/Evex.lean`).** `ZmmExt.get`/`set` (16-way, copies of `ZmmHi`'s). `Cpu.getZmm : ZReg →
+   BitVec 512` reads `zhi ++ hi ++ xmm` at `.lo r` and `zext` at `.hi r`. **The EVEX write `Cpu.setZmmEvex len r v`
+   writes bits len−1:0 and zeroes 511:len** (the SDM's VMOVDQA32/64 and VMOVDQU32/64 Operation sections end in
+   `DEST[MAXVL-1:VL] ← 0`; set AT's rows referee it).
+   At `.lo r`, the 128 and 256 cases ARE `setXmmVex128` and `setYmm` (called, not copied), and the 512 case is one new
+   `Xmms` setter that writes `xmm`, `hi` and `zhi`. At `.hi r` it writes `zext` with the high bits zeroed.
+4. **Semantics.** `mov` is `setZmmEvex len dst (getZmm src)`. `load` reads len/8 bytes as 128-bit lanes (`readMem128` at
+   a, a+16, a+32, a+48, as many as len needs). `store` writes len/8 bytes of the source's low bits and no register.
+   **Alignment:** a `dqa` access at an address that is not a multiple of len/8 (16, 32 or 64) halts `.byDesign` with
+   #GP(0). That is the SDM's VMOVDQA32/64 rule as I read it (16, 32 or 64 bytes at EVEX.128, .256 or .512), and set AT's
+   FAULT rows referee it. It is `alignedVex` widened to three lengths. `dqu` never faults on alignment.
+5. **The referee is silicon only, set AT, on V4's pattern** (`hwprobe/evexmov_probe.c` + `evexmov_ops.S`, rows from
+   `mk_evexmov_rows.py`, pins from `mk_evexmov_anchors.py`). The rows cover the full product: 4 kinds × 3 lengths ×
+   (register with dst and src each in either half; load and store with the register in either half). That is a superset
+   of the 34 census cells. Each row seeds all 512 bits of every ZMM register it reads, non-zero and different per
+   register, and reads back the destination's 512 bits and one untouched neighbour in each half, so the zeroing of
+   511:len is read. FAULT rows (set AS's mechanism, D457 and D461): each `dqa` length at an address aligned to len/16 but
+   not len/8 (0x8, 0x10, 0x20 past a 64-byte boundary), with its `dqu` twin at the same address as a run row. The probe
+   refuses, exit 3, unless CPUID 07H.0:EBX[16] (AVX512F) is set and XCR0[7:5] and XCR0[2:1] are all on.
+6. **The census credit hook** (D482 §1, as designed there): a `siliconTable` row whose note declares `EVEX` is read
+   into a new `Model` set, and `_decide` credits it in `AVX-512 (register file)` only, on its own labelled line
+   (`silicon-evex`), never in (a) or the VEX line. The masked spellings stay in the opmask bucket, refused. The four
+   moves' spellings in `AVX-512 (EVEX, no new state)` (EVEX at registers 0-15, 128 and 256) stay UNCREDITED here. The
+   model executes them by the same rule and the rows read it; crediting that bucket is a census ruling priced at Z1's
+   close.
+7. **The record: x86isa's `zmmN=` channel is NOT built at Z1-2 either. D481 §5's deferral is re-decided, declared.**
+   D481 §5 deferred it to "the first form that names those registers". Every such form is EVEX, and x86isa implements 0
+   of its 1,375 EVEX entries (D450 §4), so no differential case can execute one. The channel would stay a constant on
+   both sides (D27). ZMM16-31 are refereed by set AT's rows. The four mnemonics enter `oracle_availability.py` as
+   `refuses` (D345's pattern), so the run re-takes the reading every time, and an x86isa that starts executing one is a
+   finding.
+
+### 3. Predictions, each stated so that it can fail
+- **P1, the oracle, measured before any model work.** x86isa refuses one encoding of each of the four mnemonics at
+  each length, with a register 16-31 and without, at every pre-state. In the same run the VEX.256 `vmovdqa` and
+  `vmovdqu` register twins execute at n of n (the control: the refusal is the opcode's, not the harness's).
+- **P2, the generator, before any processor.** A textbook implementation, written independently of the rule (a byte
+  array per register, zero-extended at the length), reproduces every row. `--refuse-wrong` refuses five wrong rules,
+  each on a named row:
+  - (a) EVEX.128/256 PRESERVING bits 511:len (the legacy rule);
+  - (b) EVEX.512 writing bits 255:0 only (the VEX.256 function without the lane reuse);
+  - (c) the EVEX.512 `dqa` alignment taken as 32 bytes (VEX.256's);
+  - (d) registers 16-31 aliased onto 0-15 (the fifth register bit dropped, EVEX.R′ for ModRM.reg and EVEX.X for a
+    register ModRM.rm: zmm17 read as zmm1);
+  - (e) an EVEX.512 store writing 32 bytes.
+- **P3, silicon.** Every run row agrees and every FAULT row faults, on every AVX-512 part read. A FAULT row shows
+  set AS's #GP signature (SIGSEGV, `si_code` SI_KERNEL, `si_addr` 0, D461) at its instruction's own address, and its
+  `dqu` twin runs. A part without AVX512F, or with the state off in XCR0, refuses with exit 3 and never disagrees: the
+  i7-8700B (D450 §7), and any Zen 3 draw. "Both vendors" is claimed only after one AMD and one Intel AVX-512 part have
+  each been read, named by brand string or by CPUID 07H.0:EBX. That may take more than one run (D446).
+- **P4, the model.** No new arithmetic. `setZmmEvex .l128 (.lo r)` and `.l256 (.lo r)` equal `setXmmVex128` and
+  `setYmm`, as theorems. Every row is pinned by `decide` in a NEW metered unit, `Tests/AnchorsEvexMov.lean`. No existing
+  proof is edited, and `saltbuild EXIT=0` with 0 tagged errors (both orders). **Red backwards:** mutant (i), the `.hi`
+  write preserving 511:len, and mutant (ii), EVEX.512 `dqa` aligned at 32, each red exactly the theorems that the
+  generator's own wrong models (a) and (c) predict over the rows. That set is derived before the build.
+- **P5, the census.** The four mnemonics are credited in `AVX-512 (register file)` on the `silicon-evex` line:
+  **exactly 8,072** (dav1d 6,486 · glibc 1,198 · x264 300 · ffmpeg 54 · coreutils 26 · vpx 8). That bucket's
+  out-of-scope count falls by exactly 8,072. Every other key in the census JSON is byte-equal, and a planted +1
+  elsewhere is seen. The published main-table counts do not move.
+- **P6, the record.** The full differential reads the same counts as Z1-0's run (`cases=158926`, `unexplained=0`). That
+  holds once `oracle_availability`'s new rows refuse, because no differential vector is added.
+- **P7, kernel cost.** Every new unit (`X86.Evex`, `Tests.AnchorsEvexMov`) is registered in both registries before the
+  K is measured. Δku is NOT predicted, because no draft has been measured. It is owed at Z1-2's own K (katmai, after
+  "B7 sitting DONE", queued behind Z1-0's K), with a budget row for each new unit.
+
+### 4. Not claimed
+The masked spellings, broadcast and rounding (Z2 and Z4); the other eleven class-B mnemonics (Z1-3 onward); class A;
+the no-new-state bucket's credit (§2.6); EVEX decode, which is XED's: the model takes the AST, and the rows' bytes are
+clang's, compressed disp8×N included.
