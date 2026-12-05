@@ -35273,3 +35273,15 @@ the largest family.
 - **CI:** `hwprobe.yml` gains set AW's four steps (the rule, the plants, the referee, the artifact), on set AT's
   `EVEXMOV` gate. ci.yml's EVEX step runs the generator's selftest. The anchors join at P4, and `primitive_census`'s
   path at P5, with the table rows it serves.
+
+### 7. A second amendment, declared before P4 (12-05 PST)
+- **§2.3 named a component this pipeline does not use.** It read *"the front end (`asm_front.py`) maps each spelling by
+  operand kind … each has a front-end selftest arm"*. `asm_front.py` maps no EVEX spelling (0 matches for `zmm` or
+  `evex`), and Z1-2 to Z1-4 never used it: sets AT, AU and AV reach the model as AST pins generated from their rows,
+  and x86isa's refusal keeps every EVEX instruction out of the differential corpus. The census maps objdump text by
+  `to_roster`, which credits by (mnemonic, bucket) and separates no form. §2.3 was written from a picture of the
+  pipeline, not from its code. This is the same failure as §4's, in the same note.
+- **Where the two memory spellings are kept apart, as amended:** in set AW's generator (`im` and `xm` are separate
+  forms with their own functions, asm and bytes, and wrong rules (c), (d) and (e) red only on their own form), and in
+  the anchors generator's mapping of each row to `shiftim` or `shiftxm` (P4). A row mapped to the wrong arm reds its own
+  pin by `decide`. There is no front-end arm, and none is owed.
