@@ -984,7 +984,7 @@ def selftest():
     # on the strength of an AVX-512 `%zmm` probe. Same defect as D100, opposite
     # direction, and an UNDER-claim, which is the direction that reads as caution.
     for asm_s, want in (("pmaddwd %xmm1, %xmm0",       "SSE-legacy (xmm)"),
-                        ("vpaddw %zmm1, %zmm2, %zmm0", "AVX-512 (zmm/k)"),
+                        ("vpaddw %zmm1, %zmm2, %zmm0", "AVX-512 (register file)"),
                         ("vpaddd %ymm1, %ymm2, %ymm0", "AVX2/AVX (ymm)"),
                         ("vpxor %xmm1, %xmm2, %xmm0",  "VEX-128 (v… xmm)"),
                         ("movq %mm1, %mm0",            "MMX (mm)"),

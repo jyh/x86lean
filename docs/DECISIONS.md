@@ -34581,3 +34581,22 @@ splits below come from).
 - **P4, red first.** A selftest arm classifies `vmovdqa32 %zmm1, %zmm0 {%k1}` into the opmask bucket and
   `vpaddd %zmm2, %zmm1, %zmm0` into the register file. Under the old one-bucket rule, both read `AVX-512 (zmm/k)` and the
   arm reds.
+
+### 3. The result (12-04 PST; §2's predictions unchanged)
+- **P1 HELD, exactly.** The regenerated census (`demand_census.py`, 56 s) reads, over the nine userland columns,
+  40,889 register file + 137 EVEX with no new state + 6,373 opmask, broadcast or rounding = 47,399.
+- **P2 HELD.** Before and after JSON, with every key beginning `AVX-512` removed at every depth, are EQUAL. A planted
+  +1 in dav1d's `SSE-legacy (xmm)` is seen, so the comparison can fail. `--check` CLEAN; selftest PASS, 287 arms.
+- **P3 HELD.** `vmovdqa32` 6,231 = 6,160 register file + 71 (33 no new state + 38 opmask); `vpdpwssd` 1,589 = 1,147 + 442
+  (7 + 435).
+- **P4 HELD, red backwards.** A mutant `avx512_bucket` that returns the register file for everything (the one-bucket
+  rule under the new name) reds five selftest arms: `vpcmpeqb … %k1`, the three raw EVEX lines, and the model-forms arm.
+- **Consumers moved in the same act:** `p2_oracle_support.py:70` (an x86isa EVEX.512 catalogue entry is a FORM, so it
+  maps to the register-file bucket), `p2_roster.py`'s fixture, and the regenerated `docs/P2-ROSTER.md` (`--check`
+  CLEAN).
+- **NOT PREDICTED, a finding:** the roster's oracle accounting moves 81 instructions from "the oracle REFUSES" (175,400 →
+  175,319) to "not asked at its own bucket" (79,263 → 79,344). A probe answered at the one AVX-512 bucket is now keyed at
+  the register-file bucket only. So a masked spelling, or an EVEX.128/256 one, no longer inherits the EVEX.512 entry's
+  refusal. The second was arguably wrong before: an EVEX.128 instruction carried an EVEX.512 entry's answer. "Not asked"
+  is the conservative direction. Whether a masked spelling should inherit its form's refusal is a question for Z1-2's
+  design, where masks stay refused anyway.

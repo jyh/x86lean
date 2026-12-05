@@ -884,6 +884,27 @@ MMX_SILICON_SECTION = "## MMX forms refereed by a processor (D407)"
 MMX_SHIFT_COUNT = "MMX shift, register/memory count (D406)"
 _MMX_SHIFT_RE = re.compile(r"ps(ll|rl|ra)[wdq]")
 
+# ⭐ Z1-1 (D482): THE AVX-512 BUCKET IS SPLIT BY WHAT THE INSTRUCTION NEEDS, because `_decide` rules on a (mnemonic,
+# bucket) PAIR and never sees an operand: one bucket made a masked `vmovdqa32 … {%k1}` and an unmasked one the same
+# cell, so crediting wave Z1's forms by mnemonic would have credited their masked spellings (wave Z2's) too. Every name
+# begins `AVX-512 (`, so a consumer that tests the prefix keeps working. The predicates are D450 §3's scan's, unchanged.
+AVX512_REG = "AVX-512 (register file)"
+AVX512_NONEW = "AVX-512 (EVEX, no new state)"
+AVX512_FEAT = "AVX-512 (opmask, broadcast or rounding)"
+AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT)
+_AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
+
+
+def avx512_bucket(ops):
+    """An AVX-512 instruction's bucket: a mask, a broadcast or embedded rounding/SAE first (wave Z2 and later); else the
+    512-bit or 16-31 register file (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new."""
+    if "%k" in ops or "{1to" in ops or "sae}" in ops:
+        return AVX512_FEAT
+    if "%zmm" in ops or _AVX512_HI.search(ops):
+        return AVX512_REG
+    return AVX512_NONEW
+
+
 def isa_bucket(mn, ops, kind="plain", evex=False):
     """⛔ THE BUCKET IS THE REASON THE MODEL CANNOT EXECUTE IT, not just the
     register file it touches.  `movq %gs:0x28, %rax` is a `mov` the model has;
@@ -902,10 +923,10 @@ def isa_bucket(mn, ops, kind="plain", evex=False):
     # Its TEXT can be a VEX form's (dav1d's `vpmulhrsw 0x3c0(%rdx),%xmm7,%xmm1` is `62 f2 45 08 0b 4a 3c`, the EVEX
     # encoding the assembler chose for disp8*N), so no rule over the text can see it.  `evex` comes from `_classify`.
     if evex:
-        return "AVX-512 (zmm/k)"
+        return avx512_bucket(ops)
     # ⭐ D380: %xmm16-31 / %ymm16-31 exist only under EVEX, so a form naming one is AVX-512 with or without a mask.
     if re.search(r"%zmm|%k[0-7]\b|%[xy]mm(1[6-9]|2[0-9]|3[01])\b", ops):
-        return "AVX-512 (zmm/k)"
+        return avx512_bucket(ops)
     if "%ymm" in ops:
         return "AVX2/AVX (ymm)"
     if "%xmm" in ops:
@@ -952,7 +973,11 @@ EXT_SCOPE.update({
     # load/store is IN SCOPE and NOT COVERED — a batch of its own, never implied by B0.
     "SSE (MXCSR state)":                      True,
     # register files this model does not have
-    "AVX-512 (zmm/k)":                        False,
+    # ⭐ Z1-1 (D482): the three AVX-512 buckets, each ruled out of scope as the one bucket was. Z1-2's credit hook is a
+    # `siliconTable` row whose note declares EVEX.512, credited in AVX512_REG only (`_decide`).
+    AVX512_REG:                               False,
+    AVX512_NONEW:                             False,
+    AVX512_FEAT:                              False,
     "AVX2/AVX (ymm)":                         False,
     "VEX-128 (v… xmm)":                       False,
     # ⭐ D402: IN SCOPE since the MMX file joined `Cpu` (D400) and its moves joined the model. The other MMX
@@ -2205,7 +2230,7 @@ def selftest():
         ("paddw",   "SSE-legacy (xmm)",                       True),
         ("paddq",   "MMX (mm)",                               False),
         ("paddd",   "AVX2/AVX (ymm)",                         False),
-        ("movdqa",  "AVX-512 (zmm/k)",                        False),
+        ("movdqa",  AVX512_REG,                             False),
         ("movq",    "VEX-128 (v… xmm)",                       False),
         ("fstp",    "x87 (st)",                               False),
         ("vzeroupper", "AVX (state)",                         False),
@@ -2246,7 +2271,7 @@ def selftest():
     bad += [] if ok else ["scope-default"]
     # ⛔ every bucket `isa_bucket` can actually return has a ruling
     for ext in set(GPR_EXT.values()) | {
-            "GPR/other (unclassified)", "AVX-512 (zmm/k)", "AVX2/AVX (ymm)",
+            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
             "LOCK prefix (P2 addition 2)",
             "segment base %fs:/%gs: (P2 addition 1)",
@@ -2354,7 +2379,7 @@ def selftest():
                          # the bare name, and its MMX row is processor-refereed (b) as `mm:pmovmskb`
                          ("pmovmskb", "SSE-legacy (xmm)", (True,  "mapped")),
                          ("pmovmskb", "MMX (mm)",         (False, "silicon")),
-                         ("pmaddwd", "AVX-512 (zmm/k)",  (False, "outscope")),
+                         ("pmaddwd", AVX512_REG,  (False, "outscope")),
                          ("andnl",   "BMI1",             (False, "silicon")),
                          ("adcxq",   "ADX",              (True,  "mapped")),
                          # ⚠️ D379 moved `pmulld` from this arm's "unmapped" example into the silicon class; the
@@ -2377,7 +2402,7 @@ def selftest():
                          ("rcpss",   "SSE-legacy (xmm)", (False, "bound")),
                          ("vrcpps",  "VEX-128 (v… xmm)", (False, "bound")),
                          ("vrsqrtps", "AVX2/AVX (ymm)",  (False, "bound")),
-                         ("vrcpps",  "AVX-512 (zmm/k)",  (False, "outscope")),
+                         ("vrcpps",  AVX512_REG,  (False, "outscope")),
                          # ⭐ D437: a siliconTable row in `AVX (state)` (VZEROALL, VEX.256 and operand-less) is the
                          # silicon class there, as D369 made the VEX-table row `vzeroupper` the VEX class
                          ("vzeroall", "AVX (state)",     (False, "silicon-vex")),
@@ -2781,8 +2806,8 @@ def selftest():
             bad.append(f"body:{n_p}/{n_i}")
 
     ext_arms = [
-        (("vpaddd", "%zmm2, %zmm1, %zmm0"), "AVX-512 (zmm/k)"),
-        (("vpcmpeqb", "%zmm1, %zmm0, %k1"), "AVX-512 (zmm/k)"),
+        (("vpaddd", "%zmm2, %zmm1, %zmm0"), AVX512_REG),
+        (("vpcmpeqb", "%zmm1, %zmm0, %k1"), AVX512_FEAT),
         (("vpaddd", "%ymm2, %ymm1, %ymm0"), "AVX2/AVX (ymm)"),
         (("vpaddd", "%xmm2, %xmm1, %xmm0"), "VEX-128 (v… xmm)"),
         (("paddd", "%xmm1, %xmm0"), "SSE-legacy (xmm)"),
@@ -2827,9 +2852,9 @@ def selftest():
         (("frobnicate", "%rax"), "GPR/other (unclassified)"),
         # ⭐ D380: registers 16-31 exist only under EVEX, so they are AVX-512 even with no %zmm and no mask (an
         # unmasked `vpmulld %ymm17,…` was bucketed ymm and CREDITED as VEX.256). The 15s and the low registers stay.
-        (("vpmulld", "%ymm17,%ymm1,%ymm3"), "AVX-512 (zmm/k)"),
-        (("vpaddd", "%xmm16,%xmm1,%xmm0"), "AVX-512 (zmm/k)"),
-        (("vmovdqu64", "(%rax),%ymm31"), "AVX-512 (zmm/k)"),
+        (("vpmulld", "%ymm17,%ymm1,%ymm3"), AVX512_REG),
+        (("vpaddd", "%xmm16,%xmm1,%xmm0"), AVX512_REG),
+        (("vmovdqu64", "(%rax),%ymm31"), AVX512_REG),
         (("vpaddd", "%ymm15,%ymm1,%ymm0"), "AVX2/AVX (ymm)"),
         (("paddd", "%xmm15,%xmm0"), "SSE-legacy (xmm)"),
         (("vpaddd", "%xmm1,%xmm2,%xmm0"), "VEX-128 (v… xmm)"),
@@ -2864,11 +2889,11 @@ def selftest():
     # ⭐ D385: EVEX is read from the BYTES. Red-first: the EVEX line and its VEX twin have IDENTICAL text, so any rule
     # over the text gives them one bucket; only the bytes separate them. Lines in LLVM objdump's raw format.
     raw_arms = [
-        ("   24041: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "AVX-512 (zmm/k)"),
+        ("   24041: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", AVX512_NONEW),
         ("   24041: c4 e2 41 0b 8a c0 03 00 00   \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "VEX-128 (v… xmm)"),
-        ("   24056: 62 f2 45 28 0b 52 0a         \tvpmulhrsw\t0x140(%rdx), %ymm7, %ymm2", "AVX-512 (zmm/k)"),
+        ("   24056: 62 f2 45 28 0b 52 0a         \tvpmulhrsw\t0x140(%rdx), %ymm7, %ymm2", AVX512_NONEW),
         # a legacy prefix before the 62 is still EVEX; a 66-prefixed SSE form is not
-        ("   10: 67 62 f1 7d 08 6f 01            \tvmovdqa32\t(%ecx), %xmm0", "AVX-512 (zmm/k)"),
+        ("   10: 67 62 f1 7d 08 6f 01            \tvmovdqa32\t(%ecx), %xmm0", AVX512_NONEW),
         ("   20: 66 0f 6f c1                     \tmovdqa\t%xmm1, %xmm0", "SSE-legacy (xmm)"),
         # the no-bytes format the other arms drive is unchanged
         ("   30:\tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "VEX-128 (v… xmm)"),
@@ -2912,7 +2937,7 @@ def selftest():
         _, _ev = forms_from_lines(["   0: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1"], _m)
         _, _vx = forms_from_lines(["   0: c4 e2 41 0b 8a c0 03 00 00   \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1"], _m)
         _evb = {b for (_r, b) in _ev}; _vxb = {b for (_r, b) in _vx}
-        ok = _evb == {"AVX-512 (zmm/k)"} and _vxb == {"VEX-128 (v… xmm)"}
+        ok = _evb == {AVX512_NONEW} and _vxb == {"VEX-128 (v… xmm)"}
     except SystemExit as e:
         ok, _evb, _vxb = False, str(e)[:60], "-"
     print(("  ✔ " if ok else "  ⛔ ") + f"model forms bucket by bytes: EVEX -> {_evb}, VEX twin -> {_vxb}")
