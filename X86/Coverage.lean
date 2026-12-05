@@ -2694,12 +2694,14 @@ and registers 0-31 by lane reuse (`EvexOp.bin`/`binm`: each 128-bit lane the VEX
 silicon alone (set AV, `hwprobe/mk_evexa_rows.py`; x86isa refuses every EVEX encoding, D485 P1), then (Z1-5, D487, rows
 57-69) family A2's 13 shifts (the seven `EvexOp` shift arms on `vshiftApply`, `vshiftvApply` and `vshiftdqApply`, set
 AW, `hwprobe/mk_evexs_rows.py`; D487 P1), then (Z1-6, D488, rows 70-72) family A3's 3 moves (D483's arms at three more
-`EvexMovKind`s, set AX, `hwprobe/mk_evexmova_rows.py`; D488 P1). `Tests/AnchorsEvexA.lean`, `Tests/AnchorsEvexShift.lean`
-and `Tests/AnchorsEvexMovA.lean` tie each family's rows to its guard in both directions. An ATTRIBUTE of
+`EvexMovKind`s, set AX, `hwprobe/mk_evexmova_rows.py`; D488 P1), then (Z1-7, D489, rows 73-78) family A4's 6 broadcasts
+(three `EvexOp` arms on `bcast`, set AY, `hwprobe/mk_evexbc_rows.py`; D489 P1). `Tests/AnchorsEvexA.lean`,
+`Tests/AnchorsEvexShift.lean`, `Tests/AnchorsEvexMovA.lean` and `Tests/AnchorsEvexBcast.lean` tie each family's rows to its
+guard in both directions. An ATTRIBUTE of
 mnemonics the model already implements at VEX.256 (a `siliconTable` VEX.256 row or a VEX-table row), so it is NOT part of
 `siliconTable`, whose EVEX token would carve the row out of the silicon set (D485 §3.3). The demand census reads it into
 `evex_lane` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line; `docs/COVERAGE.md`
-publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1, D488 §1). -/
+publishes it as one `EVEX lane:` line. Each family ordered by the corpus's demand (D485 §1, D487 §1, D488 §1, D489 §1). -/
 def evexLaneTable : List Row :=
   [ { mnemonic := "vpaddw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-4, D485): each 128-bit lane is the VEX.256 row's own function (`vbinApply`), DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D485 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDW" }
@@ -2849,6 +2851,20 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVAPS" }
   , { mnemonic := "vmovntdq", shapes := "m,x · m,y · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-6, D488): D483's move arms at an `EvexMovKind` of its own (`.ntdq`), STORE ONLY: the len/8 bytes written, len/8-byte aligned (16, 32, 64), else #GP(0); the non-temporal hint changes no value this model reads back (D488 §2.1) · x86isa refuses every EVEX encoding (D488 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVNTDQ" }
+  -- ⭐ Z1-7 (D489): class A's family A4, the broadcasts (rows 73-78), in the corpus's demand order (D489 §1): three
+  -- `EvexOp` arms on the VEX row's own `bcast` lane, refereed by set AY (`hwprobe/mk_evexbc_rows.py`).
+  , { mnemonic := "vpbroadcastd", shapes := "x,x · x,m · x,g · y,x · y,m · y,g · z,x · z,m · z,g", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` of the source's low element, from an xmm register 0-31, from memory, or (EVEX-only) from a GPR's low bits (r64 for q); DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vpbroadcastw", shapes := "x,x · x,m · x,g · y,x · y,m · y,g · z,x · z,m · z,g", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` of the source's low element, from an xmm register 0-31, from memory, or (EVEX-only) from a GPR's low bits (r64 for q); DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vpbroadcastq", shapes := "x,x · x,m · x,g · y,x · y,m · y,g · z,x · z,m · z,g", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` of the source's low element, from an xmm register 0-31, from memory, or (EVEX-only) from a GPR's low bits (r64 for q); DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vpbroadcastb", shapes := "x,x · x,m · x,g · y,x · y,m · y,g · z,x · z,m · z,g", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` of the source's low element, from an xmm register 0-31, from memory, or (EVEX-only) from a GPR's low bits (r64 for q); DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
+  , { mnemonic := "vbroadcastss", shapes := "x,x · x,m · y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` (VPBROADCASTD's bit function) of the source's low dword, from an xmm register 0-31 or from memory; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
+  , { mnemonic := "vbroadcastsd", shapes := "y,x · y,m · z,x · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-7, D489): every lane is the VEX.256 row's own `bcast sz` (VPBROADCASTQ's bit function) of the source's low qword, from an xmm register 0-31 or from memory; no EVEX.128 form (#UD); DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D489 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

@@ -35675,3 +35675,38 @@ the largest family.
   function. (g) vpbroadcastq from a GPR reading 32 bits reds **6**, its six GPR functions. Each set EQUALS the one
   `--predict` derived before the clean build (files sha256/16 `8f8edd276b549d79` and `e02e6fec76ed9289`). No run reached
   the error cap. The clean `X86/Semantics.lean` was restored byte-identical after each (sha256/16 `7468bca235eac3b3`).
+
+### 7. P3's second half and P5 (12-05 PST)
+- **P3 HELD on both vendors.** The Intel half: set AY reads `rows 252 (fault 0, run 252) disagreements 0` on an Intel Xeon
+  Platinum 8573C (47526860803 · job 145695226006, EBX f1bf2fbb), with both plants behaving and sets AT-AX unchanged. Two
+  more AMD reads agree (an EPYC 9V45, 47526367348; an EPYC 9V74, 47526872847; both EBX f1bf07a9). Of the ten ubuntu
+  draws, four
+  read nothing: three AMD EPYC 7763s (no AVX-512) and one EPYC 9V74 whose CPUID.07.EBX is 219c07a9, with AVX-512 masked
+  (47526378148). That run's `evexmov-ran` red is the guard working, not a disagreement, and a part's model name does not
+  decide its AVX-512.
+- **P5 HELD.** The 6 rows join `evexLaneTable` as rows 73-78, in §1's demand order. The census ran before (at a22646b;
+  JSON byte-identical to D488 §7's after run, sha256/16 `6e3db625c4eff322`) and after (`d6e2738cf4a49da2`, byte-identical
+  to the regenerated `docs/DEMAND-CENSUS.md` JSON). The EVEX line rises by the sealed figure in every column: dav1d
+  25,949 → 27,678 (+1,729), x264 1,285 → 1,330 (+45), glibc 4,143 → 4,178 (+35), ffmpeg 111 → 133 (+22), and every other
+  column by 0, so the line reads 31,562 → **33,393**. `total`, `covered`, `silicon`, `vex` and `bound`, and their maps,
+  are EQUAL in every column, which includes the 6's VEX credit. Per column the "cannot represent" figure falls by exactly
+  the credit (glibc −35, dav1d −1,729, ffmpeg −22, x264 −45), and "Not mapped at all" does not move. The conservation arm
+  holds for all 6 in all nine columns, and the `(vector operand)` keys stay non-zero where those mnemonics have
+  instances in other buckets (dav1d vpbroadcastd: 1,384 → 29). After D485's strip, one entry differs, as in D487 §9. In
+  dav1d's top-40 `miss`, vpbroadcastd held two slots before (bare 2,193 and `(vector operand)` 1,384) and one after (bare
+  3,548). The freed slot takes `vzeroupper` (679) at rank 40, and the other 38 entries agree. A planted +1 is seen.
+  Comparer sha256/16 `a76c384332e52a0f`.
+- **The table theorems (§2.3).** D488's two are restated over `(evexLaneTable.drop 69).take 3`. `d489_table_is_the_guard`
+  and `d489_guard_admits_only_the_table` sit in `Tests/AnchorsEvexBcast.lean` outside the generated block. **Red first**
+  on three mutant tables (scratch sha256/16 `9e61c55fb43cf96b`): family A4 cut to five rows, vpbroadcastq removed, and a
+  broadcast swapped into row 72. For each one `decide` proves its claim FALSE: 3 errors, and the controls elaborate.
+- **The full build after the last Lean write:** 136 jobs, `saltbuild EXIT=0`, 0 tagged errors (`Tests.AnchorsEvexBcast`
+  34 s, `Tests.AnchorsEvexMovA` 41 s, `Tests.Coverage` 131 s). `docs/COVERAGE.md` is regenerated, and its `EVEX lane:`
+  line names 78.
+- **The census gates.** `--selftest` PASSES (325 arms). It has four new class arms (vpbroadcastw, which has a GPR
+  spelling, in the register-file bucket and at ymm; vbroadcastsd, which has none, in the register-file and opmask
+  buckets) and one new key arm (`evex:vpbroadcastw`). **Red first:** against a22646b's table the selftest reds the three
+  new register-file arms (`outscope`, the bare key). `--check` is CLEAN. The red probe catches 58 of 58. No census rule
+  changed.
+- **The stale-census window again,** from 4668710 (set AY's probe forms) until this commit. **`primitive_census.py`**
+  gains set AY's path, which parses 252 rows, 126 functions and 126 operations. Its join still refuses on row 193's seven.

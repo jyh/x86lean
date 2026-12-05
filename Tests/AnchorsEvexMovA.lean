@@ -41,9 +41,10 @@ theorem d488_classA_kinds :
   decide
 
 /-- D488 §2.2: `evexLaneTable`'s rows 70-72 (the census's credit for family A3) are the three class-A move kinds, each
-spelled as `Op.evex` spells it, in the corpus's demand order (D488 §1), and the table has no row after them. -/
+spelled as `Op.evex` spells it, in the corpus's demand order (D488 §1). ⚠️ Over `drop 69` ("no row after them") until
+D489 (Z1-7) appended family A4's 6 broadcasts as rows 73-78, which `Tests/AnchorsEvexBcast.lean` ties to their guard. -/
 theorem d488_table_is_the_guard :
-    (evexLaneTable.drop 69).map Row.mnemonic =
+    ((evexLaneTable.drop 69).take 3).map Row.mnemonic =
       ([.ups, .aps, .ntdq] : List EvexMovKind).map (fun k => (Op.evex (.store k .l512 { base := some .rbx } (.lo .x1))).mnemonic) ∧
     ([.ups, .aps, .ntdq] : List EvexMovKind).all EvexMovKind.classA = true := by
   decide
@@ -51,7 +52,7 @@ theorem d488_table_is_the_guard :
 /-- D488 §2.2: every class-A move kind has its row in rows 70-72, and no class-B kind (`dqa32` … `dqu64`, credited
 through `siliconTable`) has a row anywhere in the table, so no EVEX move is credited twice. -/
 theorem d488_guard_admits_only_the_table (k : EvexMovKind) :
-    (k.classA = true → (evexLaneTable.drop 69).any
+    (k.classA = true → ((evexLaneTable.drop 69).take 3).any
       (fun r => r.mnemonic == (Op.evex (.store k .l512 { base := some .rbx } (.lo .x1))).mnemonic) = true) ∧
     (k.classA = false → evexLaneTable.all
       (fun r => r.mnemonic != (Op.evex (.store k .l512 { base := some .rbx } (.lo .x1))).mnemonic) = true) := by

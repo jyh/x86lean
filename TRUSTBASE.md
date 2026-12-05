@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A3 (Z1-4 to Z1-6; D485, D487, D488)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A4 (Z1-4 to Z1-7; D485, D487, D488, D489)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -110,8 +110,9 @@ D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32
 the `vbinApply` kinds, each an EVEX spelling of a VEX.256 row computed per 128-bit lane, set AV) and family A2's 13
 shifts (D487: `vshiftApply`, `vshiftvApply`, `vshiftdqApply` per 128-bit lane, an xmm or m128 count being ONE count,
 bits 63:0, for every lane; VPSRAQ is class C and halts; set AW) and family A3's 3 moves (D488: D483's arms at
-`EvexMovKind` `ups`, `aps` and `ntdq`, the last a store only, `aps` and `ntdq` aligned at their length; set AX;
-`docs/COVERAGE.md`'s `EVEX lane:` line names all 72),
+`EvexMovKind` `ups`, `aps` and `ntdq`, the last a store only, `aps` and `ntdq` aligned at their length; set AX) and
+family A4's 6 broadcasts (D489: `bcast sz` on every lane, from an xmm register 0-31, from memory or, EVEX-only, from a
+GPR; set AY; `docs/COVERAGE.md`'s `EVEX lane:` line names all 78),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

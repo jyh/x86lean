@@ -643,6 +643,9 @@ SILICON_PATHS = (
     # D488: set AX, class A's family A3, the moves (`m_{aps,ups,ntdq}_{x,y,z}_{r,l,s}_*`, ntdq store only); x86isa refuses
     # every EVEX encoding (D488 P1). Set AT's generator (imported), probe and row format.
     ("mk_evexmova_rows.py", "evexmov_probe.c", "m_", r'^  \{"[^"]+", (m_\w+), m_\w+_at, '),
+    # D489: set AY, class A's family A4, the broadcasts (`c_<mnemonic>_{x,y,z}_{x,m,g}_*`); x86isa refuses every EVEX
+    # encoding (D489 P1). Set AT's probe and row format; a GPR function loads RCX before its `_at` label.
+    ("mk_evexbc_rows.py", "evexmov_probe.c", "c_", r'^  \{"[^"]+", (c_\w+), c_\w+_at, '),
 )
 
 

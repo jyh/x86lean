@@ -2572,6 +2572,11 @@ def selftest():
                          ("vmovups", "AVX2/AVX (ymm)", (False, "vex")),
                          ("vmovntdq", AVX512_REG, (False, "silicon-evex")),
                          ("vmovntdq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         # ⭐ Z1-7 (D489): family A4, a broadcast with a GPR spelling and one without
+                         ("vpbroadcastw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpbroadcastw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vbroadcastsd", AVX512_REG, (False, "silicon-evex")),
+                         ("vbroadcastsd", AVX512_FEAT, (False, "outscope")),
                          ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -2584,6 +2589,7 @@ def selftest():
                            ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
                            ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
                            ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
+                           ("vpbroadcastw", AVX512_REG, "evex:vpbroadcastw"),  # D489
                            ("vmovdqa32", AVX512_REG, "vmovdqa32")):
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

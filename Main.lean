@@ -7107,15 +7107,18 @@ cases and the frame are exact. Both are checked on the CI runners by hwprobe/bou
 determined by this model.\n\n"
       -- ⭐ Z1-4 (D485 §7): the EVEX lane table as ONE line, LAST: a table-row section would be read by the census's row
       -- reader as names (and after the VEX heading as VEX rows). The line is a CONTRACT with demand_census.evex_lane_line.
-      -- Z1-5 (D487): family A2's 13 shifts join after A1's 56, on their own helpers and set AW; Z1-6 (D488): A3's 3 moves.
-      let evexLane := "\n## Implemented at EVEX by lane reuse, refereed by a processor (class A, Z1-4 to Z1-6, D485, D487 and D488)\n\n\
+      -- Z1-5 (D487): family A2's 13 shifts join after A1's 56, on their own helpers and set AW; Z1-6 (D488): A3's 3 moves;
+      -- Z1-7 (D489): A4's 6 broadcasts.
+      let evexLane := "\n## Implemented at EVEX by lane reuse, refereed by a processor (class A, Z1-4 to Z1-7, D485, D487, D488 and D489)\n\n\
 Each mnemonic below is a VEX.256 row of the model that it also computes at EVEX.128/256/512 and registers 0-31, unmasked: \
 each 128-bit lane is the VEX.256 row's own function and bits 511:VL are zeroed. The first 56 are family A1 (`vbinApply`; \
 set AV, hwprobe/mk_evexa_rows.py; D485), the next 13 family A2, the shifts (`vshiftApply`, `vshiftvApply`, \
 `vshiftdqApply`; one xmm or m128 count, bits 63:0, for every lane; set AW, hwprobe/mk_evexs_rows.py; D487), then 3 of \
 family A3, the moves (D483's move arms at `EvexMovKind` `ups`, `aps` and `ntdq`, the identity on each lane; `aps` and \
-`ntdq` aligned at their length, `ntdq` a store only; set AX, hwprobe/mk_evexmova_rows.py; D488). Refereed by \
-silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1). Their AVX-512 instances are credited on the \
+`ntdq` aligned at their length, `ntdq` a store only; set AX, hwprobe/mk_evexmova_rows.py; D488), then 6 of family A4, \
+the broadcasts (`bcast sz` on every lane, from an xmm register, from memory or, EVEX-only, from a GPR; set AY, \
+hwprobe/mk_evexbc_rows.py; D489). Refereed by \
+silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
 EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
