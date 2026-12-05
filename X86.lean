@@ -17,6 +17,7 @@ import X86.Oracle
 import X86.Memory
 import X86.State
 import X86.Vex
+import X86.Evex
 import X86.SoftFloat
 import X86.Bound
 import X86.Syntax

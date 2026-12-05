@@ -34715,3 +34715,58 @@ clang's, compressed disp8×N included.
 - `--selftest` PASS (12 red arms over 231 forms; every row planted by some arm, the 24 included). `--check-encodings`
   CLEAN (231 FORMS forms, two disassemblers, so the 24 rows' bytes are what clang and GNU objdump both read).
   `claimed_forms.py --check` rc 0 (its UNAVAILABLE set reads `FORMS`; no roster row is named by a `Z1-2:` label).
+
+### 6. Results for P2-P5 (12-05 PST; §3's predictions unchanged)
+- **P2 HELD.** `hwprobe/mk_evexmov_rows.py`: 96 functions covering the full product (kind × length × shape × register
+  half), bytes equal to clang's for all 96, 240 rows. The FAULT rows are exactly the `dqa` rows at the misaligned
+  address, 24 of them. `--refuse-wrong` refuses all five wrong rules, each on a named row: (a) on 104 rows, first
+  `e_dqa32_x_r_2_1_s0`; (b) 52, `e_dqa32_z_r_2_1_s0`; (c) 8, `e_dqa32_z_l_2_mis`; (d) 132, `e_dqa32_x_r_2_17_s0`;
+  (e) 20, `e_dqa32_z_s_1_a0`. The selftest's arms are set checks derived from the rows, not typed counts (my first draft
+  typed 12 and 96 and was red on both: there are 24 and 104). Three mutants of the textbook (keep-upper, no alignment, and
+  aliasing taken as the rule) each red two arms.
+- **P3 HELD, on both vendors, across three runs (D446's rule).** hwprobe 47495882105 read nothing. Its ubuntu leg drew an
+  **AMD EPYC 7763** (Zen 3, CPUID.07H:EBX `219c07a9`, XCR0 `07`) and its macOS leg the i7-8700B. Both refused by CPUID
+  (rc 3), the OS's report agreed, and `evexmov-ran` failed the run, as designed. hwprobe 47496308823: **AMD EPYC 9V74**,
+  `rows 240 (fault 24, run 216) disagreements 0`. hwprobe 47496688863: **Intel Xeon 6975P-C**, the same line. On both
+  parts the three controls behaved as asserted: the plant reds exactly its row, rc 1. The fault plant reds exactly its two
+  rows, rc 1: one declared RUN faulted (signal 11, si_code 128 = SI_KERNEL, at its instruction), and one declared FAULT ran.
+  The op plant refuses, rc 2. Every FAULT row passed the #GP signature check (SIGSEGV, SI_KERNEL, si_addr 0) at its own
+  instruction.
+- **P4 HELD.** No new arithmetic. `setZmmEvex_lo_l128` and `setZmmEvex_lo_l256` hold by `rfl` (X86/Evex.lean). Every one of
+  the 240 rows is pinned by `decide` in `Tests/AnchorsEvexMov.lean` (generated, `mk_evexmov_anchors.py --check` and its
+  8-arm selftest). The unit's helpers read and write the register file by their own spelling, never through the model's
+  setters or readers. The compiler-gated duplicate `Op.anyLocked_eq` and the exhaustive `isMemDestVector` each refused
+  the new constructor until given its arm, which is how they are meant to behave. No existing proof edited. **Red backwards, exactly:** both
+  model mutants in one build: (i) the `.hi` EVEX.128/256 write keeping 511:len, and (ii) EVEX.512 `dqa` aligned at 32.
+  They redden 32 theorems, 32 tagged errors, all in `Tests/AnchorsEvexMov.lean`. That set EQUALS the one derived from the
+  generator before the build: 24 by wrong rule (a) restricted to a destination 16-31, plus 8 by (c), with no overlap. The
+  clean `X86/Evex.lean` was restored byte-identical (sha256 prefix `f574e08f2e8dd559` before and after).
+- **P5 HELD on the credit, and one clause REFUTED.** The four moves are credited in `AVX-512 (register file)` on the new
+  EVEX line: **exactly 8,072** (dav1d 6,486 · glibc 1,198 · x264 300 · ffmpeg 54 · coreutils 26 · vpx 8, every column as
+  predicted). The four rows are carved out of the silicon set as D449 carves the T-bound rows, so the silicon line does
+  not move. Before and after JSON were compared with three things removed: every key beginning `AVX-512`, the new
+  `silicon_evex*` keys, and the four mnemonics' own entries. The remainder is EQUAL, and a planted +1 in dav1d's
+  `SSE-legacy (xmm)` is seen. Covered, silicon, VEX and bound did not move in any column. **REFUTED: "that bucket's
+  out-of-scope count falls by exactly 8,072".** The bucket's not-covered count reads 33,899 (dav1d) before and after.
+  The census counts a processor-refereed credit as NOT covered (D337), in its bucket table as in every silicon line
+  before it, so the 8,072 moved from unmapped to mapped and stayed in the bucket's table. The prediction named a
+  field that does not move by design. Recorded, not re-worded.
+- **A finding outside Z1-2:** `primitive_census.silicon_forms` refuses on seven older `siliconTable` rows that no probe
+  path declares (hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq). The four EVEX moves are probed
+  once set AT is registered. The tool is in no CI job, so the refusal predates this branch unseen. Queued, not fixed here.
+- **Receipts (yukon, through `../saltbuild.sh`).** The full build after the last source write: 131 jobs, `route rc=0`,
+  0 tagged errors (both orders), 0 warnings from the anchors unit (its head sets `exponentiation.threshold 512`, which
+  silences the 96 warnings `decide` printed on a `2 ^ 512` and changes no pin). Axiom gate CLEAN over 10,149
+  declarations, `X86.Evex` among them. `demand_census.py --selftest` PASS, 291 arms. Its partition arm names the EVEX
+  class as a fifth part, a new arm reads the note token, and three `_decide` arms cover the AVX-512 buckets. Removing the
+  hook (a mutant `silicon_evex_of`) reds 4 arms. `docs/P2-ROSTER.md` regenerated: only two referee labels move
+  (`vmovdqa32`, `vmovdqu32` now read "implemented, silicon-refereed"). ⚠️ The roster keys by mnemonic over every bucket, so
+  its 6,230 for `vmovdqa32` still includes the 70 masked and registers-0-15 spellings the model does not credit, the
+  same per-mnemonic label every silicon row carries. README's snapshot reads 507 processor-refereed mnemonics, 394
+  spelled with a `v` (its gate CLEAN).
+- **OWED, a non-author read:** `check_prose_lean.py` reads 6 findings, all from one cause. The `.evex` arm moves `step`'s
+  body hash (`2a4989ddfa86` → `df29eecd6197`), so records o88-2026-12-03-001, -002 and -004 are STALE-STATEMENT, and the
+  three sentences they covered read UNREAD (two in README's opening, one in the paper's). This is the body cut's safe side
+  (a re-read, never a false green). Any new `Op` constructor costs it. The three re-reads are owed by a non-author at
+  Z1-0/Z1-2's PR. The other tree gates are CLEAN: private paths, infra names, citations, README snapshot, lean route,
+  coverage prose and the census staleness check.

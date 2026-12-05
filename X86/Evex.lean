@@ -1,0 +1,101 @@
+/-
+# X86.Evex — the EVEX register file and the EVEX write (Z1-2, D483)
+
+`ZmmExt.get`/`set` (ZMM16-31, copies of `ZmmHi`'s), the EVEX.512 setter at registers 0-15 (`Xmms.setZmm512`), the
+512-bit read `Cpu.getZmm`, THE EVEX WRITE `Cpu.setZmmEvex` (bits len−1:0 written, bits 511:len zeroed), and the
+len/8-byte memory access `Cpu.readEvex`/`writeEvex` with its alignment test `alignedEvex`.
+
+⭐ AT REGISTERS 0-15 THE EVEX.128 AND EVEX.256 WRITES *ARE* THE VEX ONES: `setZmmEvex` calls `setXmmVex128` and
+`setYmm` there, so the lane rule and the zeroing of 511:len are inherited by construction (`setZmmEvex_lo_l128`,
+`setZmmEvex_lo_l256`), never restated.
+
+⭐ A NEW MODULE, for `X86/Vex.lean`'s kernel-cost reason: new state access and its lemmas are priced as new units.
+
+LANE. Personal lane, public sources only.  See CLAUDE.md.
+-/
+import X86.Vex
+import X86.Syntax
+
+namespace X86
+
+namespace ZmmExt
+
+/-- Z1-2 (D483): read ZMM(16 + r), all 512 bits. -/
+def get (zs : ZmmExt) : XmmReg → BitVec 512
+  | .x0 => zs.zx16  | .x1 => zs.zx17  | .x2 => zs.zx18  | .x3 => zs.zx19
+  | .x4 => zs.zx20  | .x5 => zs.zx21  | .x6 => zs.zx22  | .x7 => zs.zx23
+  | .x8 => zs.zx24  | .x9 => zs.zx25  | .x10 => zs.zx26 | .x11 => zs.zx27
+  | .x12 => zs.zx28 | .x13 => zs.zx29 | .x14 => zs.zx30 | .x15 => zs.zx31
+
+/-- Z1-2 (D483): write ZMM(16 + r), all 512 bits. -/
+def set (zs : ZmmExt) : XmmReg → BitVec 512 → ZmmExt
+  | .x0, v => { zs with zx16 := v }   | .x1, v => { zs with zx17 := v }
+  | .x2, v => { zs with zx18 := v }   | .x3, v => { zs with zx19 := v }
+  | .x4, v => { zs with zx20 := v }   | .x5, v => { zs with zx21 := v }
+  | .x6, v => { zs with zx22 := v }   | .x7, v => { zs with zx23 := v }
+  | .x8, v => { zs with zx24 := v }   | .x9, v => { zs with zx25 := v }
+  | .x10, v => { zs with zx26 := v }  | .x11, v => { zs with zx27 := v }
+  | .x12, v => { zs with zx28 := v }  | .x13, v => { zs with zx29 := v }
+  | .x14, v => { zs with zx30 := v }  | .x15, v => { zs with zx31 := v }
+
+end ZmmExt
+
+/-- Z1-2 (D483): a `dqa` access is aligned when its address is a multiple of the length in bytes (16, 32 or 64): the
+SDM's VMOVDQA32/64 rule as D483 §2.4 reads it, refereed by set AT's FAULT rows. `alignedVex` at three lengths. -/
+def alignedEvex (len : EvexLen) (a : BitVec 64) : Bool :=
+  (a &&& (match len with | .l128 => 0xF | .l256 => 0x1F | .l512 => 0x3F)) == 0
+
+namespace Xmms
+
+/-- Z1-2 (D483): THE EVEX.512 WRITE at registers 0-15: bits 127:0 into `xmm r`, 255:128 into `hi`, 511:256 into `zhi`.
+Every bit of the register is written, so no field is preserved and none is zeroed. -/
+def setZmm512 (xs : Xmms) (r : XmmReg) (v : BitVec 512) : Xmms :=
+  { xs.set r (v.extractLsb' 0 128) with
+    hi := xs.hi.set r (v.extractLsb' 128 128), zhi := xs.zhi.set r (v.extractLsb' 256 256) }
+
+end Xmms
+
+namespace Cpu
+
+/-- Z1-2 (D483): read all 512 bits of a vector register 0-31. -/
+def getZmm (s : Cpu) : ZReg → BitVec 512
+  | .lo r => (s.xmm.zhi.get r ++ s.xmm.hi.get r) ++ s.xmm.get r
+  | .hi r => s.xmm.zext.get r
+
+/-- ⭐⭐⭐ Z1-2 (D483): THE EVEX WRITE. Bits len−1:0 of `r` become `v`'s and bits 511:len become ZERO (the SDM's EVEX
+moves end in `DEST[MAXVL-1:VL] ← 0`). At registers 0-15 the 128 and 256 cases CALL the VEX setters. -/
+def setZmmEvex (s : Cpu) (len : EvexLen) (r : ZReg) (v : BitVec 512) : Cpu :=
+  match r, len with
+  | .lo r, .l128 => s.setXmmVex128 r (v.extractLsb' 0 128)
+  | .lo r, .l256 => s.setYmm r (v.extractLsb' 0 128) (v.extractLsb' 128 128)
+  | .lo r, .l512 => { s with xmm := s.xmm.setZmm512 r v }
+  | .hi r, .l128 => { s with xmm := { s.xmm with zext := s.xmm.zext.set r ((v.extractLsb' 0 128).setWidth 512) } }
+  | .hi r, .l256 => { s with xmm := { s.xmm with zext := s.xmm.zext.set r ((v.extractLsb' 0 256).setWidth 512) } }
+  | .hi r, .l512 => { s with xmm := { s.xmm with zext := s.xmm.zext.set r v } }
+
+/-- Z1-2 (D483): the len/8 bytes at `a`, zero-extended to 512 bits (lane k from bytes 16k+15:16k, as `vexload256`). -/
+def readEvex (s : Cpu) (len : EvexLen) (a : BitVec 64) : BitVec 512 :=
+  match len with
+  | .l128 => (s.readMem128 a).setWidth 512
+  | .l256 => (s.readMem128 (a + 16) ++ s.readMem128 a).setWidth 512
+  | .l512 => (s.readMem128 (a + 48) ++ s.readMem128 (a + 32)) ++ (s.readMem128 (a + 16) ++ s.readMem128 a)
+
+/-- Z1-2 (D483): write bits len−1:0 of `v` to the len/8 bytes at `a` (lane k to bytes 16k+15:16k). -/
+def writeEvex (s : Cpu) (len : EvexLen) (a : BitVec 64) (v : BitVec 512) : Cpu :=
+  match len with
+  | .l128 => s.writeMem128 a (v.extractLsb' 0 128)
+  | .l256 => (s.writeMem128 a (v.extractLsb' 0 128)).writeMem128 (a + 16) (v.extractLsb' 128 128)
+  | .l512 => ((((s.writeMem128 a (v.extractLsb' 0 128)).writeMem128 (a + 16) (v.extractLsb' 128 128)).writeMem128
+      (a + 32) (v.extractLsb' 256 128)).writeMem128 (a + 48) (v.extractLsb' 384 128))
+
+/-- ⭐ D483 P4: at registers 0-15 the EVEX.128 write IS the VEX.128 one (`setXmmVex128`), by construction. -/
+theorem setZmmEvex_lo_l128 (s : Cpu) (r : XmmReg) (v : BitVec 512) :
+    s.setZmmEvex .l128 (.lo r) v = s.setXmmVex128 r (v.extractLsb' 0 128) := rfl
+
+/-- ⭐ D483 P4: at registers 0-15 the EVEX.256 write IS the VEX.256 one (`setYmm`), by construction. -/
+theorem setZmmEvex_lo_l256 (s : Cpu) (r : XmmReg) (v : BitVec 512) :
+    s.setZmmEvex .l256 (.lo r) v = s.setYmm r (v.extractLsb' 0 128) (v.extractLsb' 128 128) := rfl
+
+end Cpu
+
+end X86

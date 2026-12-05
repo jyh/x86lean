@@ -63,7 +63,8 @@ structure ZmmHi where
   z14 : BitVec 256 := 0
   z15 : BitVec 256 := 0
   deriving DecidableEq, Repr, Inhabited, BEq
-/-- Z1-0 (D481): ZMM16-31, all 512 bits. No form reads or writes them in Z1-0; `vzeroupper` and `vzeroall` keep them. -/
+/-- Z1-0 (D481): ZMM16-31, all 512 bits. No form read or wrote them in Z1-0; `vzeroupper` and `vzeroall` keep them. Since
+Z1-2 (D483) the four EVEX moves read and write them (`X86/Evex.lean`). -/
 structure ZmmExt where
   zx16 : BitVec 512 := 0
   zx17 : BitVec 512 := 0

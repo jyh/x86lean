@@ -627,6 +627,10 @@ SILICON_PATHS = (
     ("mk_tail_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D483: set AT, the four EVEX integer moves (`e_{dqa,dqu}{32,64}_{x,y,z}_{r,l,s}_*`, registers 0-15 and 16-31); x86isa
+    # refuses every EVEX encoding (D483 P1). Its own probe (six ZMM registers, a buffer). Its row lines carry the function
+    # and its `_at` label, so the regex names both.
+    ("mk_evexmov_rows.py", "evexmov_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), e_\w+_at, '),
 )
 
 

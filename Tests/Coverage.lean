@@ -384,7 +384,10 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D444: HLT at CPL 3, #GP(0) (set AO).
       Op.hlt.mnemonic,
       -- D448: the CET pair with shadow stacks off (set AQ).
-      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic]
+      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic,
+      -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
+      (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1452,6 +1455,11 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vmovhl .. | .vddupR .. | .vddupM .. => false
     -- ⭐ V3 (D341), in the SAME COMMIT as the constructors: the VEX.128 register
     -- twins write an XMM register (and zero its YMM upper half), never memory.
+    -- Z1-2 (D483): nested under `Op.evex`, matched one level down for the same reason. A store writes memory; a
+    -- register move and a load write a vector register only.
+    | .evex e => (match e with
+      | .mov .. | .load .. => false
+      | .store .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

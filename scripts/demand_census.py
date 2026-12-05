@@ -108,7 +108,7 @@ class Model(frozenset):
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
-                mmx_split=None, mmx_shift_count=(), bound=()):
+                mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -140,8 +140,14 @@ class Model(frozenset):
         # to a BOUND, not exactly: they leave the differential set as the silicon rows do, and are credited on their own
         # labelled line (`_decide`'s "bound" class), never in (a), (b) or the VEX line.
         bnd = frozenset(bound)
-        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)
+        # ⭐ Z1-2 (D483 §2.6): the `siliconTable` rows whose note declares `EVEX.128/256/512` are carved out of the silicon
+        # set as D449 carves the T-bound rows: credited in `AVX-512 (register file)` only (`_decide`), on their own line,
+        # never in (a), the silicon line (b) or the VEX line.
+        sevx = frozenset(silicon_evex)
+        sil = sil - sevx
+        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd - sevx) | twins)
         self.bound = bnd
+        self.silicon_evex = sevx
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -289,6 +295,11 @@ def bound_of(model):
     return getattr(model, "bound", frozenset())
 
 
+def silicon_evex_of(model):
+    """⭐ Z1-2 (D483): the EVEX silicon rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "silicon_evex", frozenset())
+
+
 def silicon256_of(model):
     """⭐ D345: the silicon rows modelled at VEX.256, or nothing for a plain set."""
     return getattr(model, "silicon256", frozenset())
@@ -335,6 +346,24 @@ def silicon256_mnemonics():
     rows = re.findall(r'mnemonic := "([^"]+)", shapes := "[^"]*", note := "([^"]*)"', m.group(0))
     return frozenset(mn for mn, note in rows if "VEX.256" in note)
 
+
+def silicon_evex_mnemonics():
+    """⭐ Z1-2 (D483 §2.6): the `siliconTable` rows whose `note` declares `EVEX.128/256/512` (the rows the model implements
+    at every EVEX length and registers 0-31, unmasked), read row by row by `silicon256_mnemonics`' rule, never a hand list.
+    A row whose note does not name it is not credited at AVX-512, which is the conservative direction."""
+    src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
+    m = re.search(r'^def siliconTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
+    if not m:
+        print("⛔ silicon: `def siliconTable` not found in X86/Coverage.lean")
+        sys.exit(2)
+    rows = re.findall(r'mnemonic := "([^"]+)", shapes := "[^"]*", note := "([^"]*)"', m.group(0))
+    return frozenset(mn for mn, note in rows if EVEX_NOTE in note)
+
+
+# ⭐ Z1-2 (D483): the token a `siliconTable` note carries to be credited in `AVX-512 (register file)`.
+EVEX_NOTE = "EVEX.128/256/512"
+EVEX_LABEL = ("implemented at EVEX.128/256/512 and registers 0-31, unmasked, refereed by a processor (set AT, D483; "
+              "x86isa refuses every EVEX encoding) — credited in `AVX-512 (register file)` only")
 
 SILICON_SECTION = "## Implemented, refereed by a processor, NOT differentially tested"
 # ⭐ D449: the T-bound section's title, a CONTRACT with Main.lean's `bound` string; its rows are `boundTable`'s.
@@ -452,7 +481,8 @@ def model_mnemonics():
         print(f"⛔ D449: {sorted(_dup)} are T-bound rows AND rows of another table: two referees for one form. Refusing.")
         sys.exit(2)
     return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
-                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd)
+                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
+                 silicon_evex=silicon_evex_mnemonics())
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -1600,6 +1630,10 @@ def _decide(m, ext, model):
             return r, False, "silicon-vex"
         if ext == VEX128 and r in silicon_of(model):
             return r, False, "silicon-vex"
+        # ⭐ Z1-2 (D483 §2.6): an EVEX silicon row, in `AVX-512 (register file)` ONLY. Its masked, broadcast or rounding
+        # spellings and its EVEX spellings at registers 0-15 (the other two AVX-512 buckets) stay out of scope.
+        if ext == AVX512_REG and r in silicon_evex_of(model):
+            return r, False, "silicon-evex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
@@ -1962,7 +1996,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     # ⭐ D449: the T-bound line, carved out the same way and never added to any exact figure
     bnd_set = bound_of(model)
     boundn = sum(k for r, k in mapped.items() if r in bnd_set)
-    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn
+    # ⭐ Z1-2 (D483): the EVEX line, carved out the same way and never added to any other figure
+    evx_set = silicon_evex_of(model)
+    evexn = sum(k for r, k in mapped.items() if r in evx_set)
+    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn - evexn
     unk     = sum(unmapped.values())
     oos     = sum(outscope.values())
     # ⭐ STATUS 7c: the operand-shape split of each credited figure, or nothing when no tally was kept
@@ -1997,6 +2034,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
         fh.write(f"- ⚙ **Implemented to a BOUND (T-bound, D449): {boundn:,} ({100.0*boundn/tot:.2f}%)** — legacy, VEX.128 and "
                  f"VEX.256 instructions whose mnemonic is a `boundTable` row ({BOUND_LABEL}); counted as NOT covered above, "
                  f"printed beside it and never summed into it or into the silicon or VEX line.\n")
+    if evx_set:
+        fh.write(f"- ⚙ **Implemented at EVEX (Z1-2, D483): {evexn:,} ({100.0*evexn/tot:.2f}%)** — AVX-512 instructions in "
+                 f"`{AVX512_REG}` whose mnemonic is a `siliconTable` row whose note declares `{EVEX_NOTE}` ({EVEX_LABEL}); "
+                 f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
                  "mnemonic is credited within its bucket WHATEVER its operand form, so a memory-form count beside a "
@@ -2065,6 +2106,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                 vex_all={r: k for r, k in mapped.items() if r in vex_set and r not in sil_set},
                 bound=boundn, bound_pct=100.0*boundn/tot,
                 bound_all={r: k for r, k in mapped.items() if r in bnd_set},
+                silicon_evex=evexn, silicon_evex_pct=100.0*evexn/tot,
+                silicon_evex_all={r: k for r, k in mapped.items() if r in evx_set},
                 miss=miss.most_common(40), miss_all=dict(miss),
                 attribution=att, ext=ext, ext_covered=ext_covered,
                 miss_by_ext=miss_by_ext,
@@ -2352,16 +2395,22 @@ def selftest():
     # splitting would set its own expectation): their MMX row is silicon as `mm:<m>`, and their bare name is differential.
     _spl = frozenset(mmx_split_rows(open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()) - _sil)
     _spn = frozenset(mm_twin(m) for m in _spl)
-    _sl = _sil | (_msi - _spl) | _spn
+    # ⭐ Z1-2 (D483): the EVEX rows, READ FRESH by their note token, are a FIFTH part: carved out of the silicon set.
+    _sev = silicon_evex_mnemonics()
+    _sl = (_sil - _sev) | (_msi - _spl) | _spn
     # ⭐ D409 (A): an MMX-ONLY mnemonic is implemented, is neither a bare differential name nor silicon, and is a twin by name.
     _mo = frozenset(getattr(_M, "mmx_only", frozenset()))
     # ⭐ D449: and the T-bound rows, a fourth part of the implemented set, disjoint from the other three.
     arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and not (_bnd & (_sl | _mo))
-        and (set(_M) - _tw) | (_sl - _spn) | _mo | _bnd == set(_M.names)
+        and not (_sev & (set(_M) | _sl | _mo | _bnd)) and silicon_evex_of(_M) == _sev
+        and (set(_M) - _tw) | (_sl - _spn) | _mo | _bnd | _sev == set(_M.names)
         and _spl <= set(_M) and _tw == {mm_twin(m) for m in ((mmx_of(_M) & _sil) - _msi) | _mo},
         f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
         f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section, {len(_spl)} split as mm:<m>, D411) + "
-        f"{len(_bnd)} T-bound (D449); {len(_M.names)} implemented, disjoint", "model-split")
+        f"{len(_bnd)} T-bound (D449) + {len(_sev)} EVEX (D483); {len(_M.names)} implemented, disjoint", "model-split")
+    # ⭐ Z1-2 (D483): the EVEX reader reads exactly the four moves' rows, and no other siliconTable note carries its token.
+    arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64"}),
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {sorted(_sev)}", "evex-reader")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),
@@ -2415,7 +2464,13 @@ def selftest():
                          # D345: a silicon row modelled at VEX.256 is the silicon class at ymm; a VEX.128-only one
                          # stays "a name the model has, in a form it cannot represent"
                          ("vmulps",  "AVX2/AVX (ymm)",   (False, "silicon-vex")),
-                         ("vaesenc", "AVX2/AVX (ymm)",   (False, "outscope"))):
+                         ("vaesenc", "AVX2/AVX (ymm)",   (False, "outscope")),
+                         # ⭐ Z1-2 (D483): an EVEX row is credited in the register-file bucket ONLY; its masked and its
+                         # registers-0-15 spellings stay out of scope, and an EVEX mnemonic with no row stays unmapped
+                         ("vmovdqa32", AVX512_REG,   (False, "silicon-evex")),
+                         ("vmovdqa32", AVX512_FEAT,  (False, "outscope")),
+                         ("vmovdqa32", AVX512_NONEW, (False, "outscope")),
+                         ("vinserti32x4", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)

@@ -37,6 +37,7 @@ each case.
 -/
 import X86.Flags
 import X86.Vex
+import X86.Evex
 import X86.Bound
 
 namespace X86
@@ -1719,6 +1720,25 @@ def mxcsrMove (store : Bool) (s : Cpu) (a nr : BitVec 64) : Cpu :=
 CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)")
     else ({ s with mxcsr := v } : Cpu).setRip nr
 
+/-- ⭐⭐⭐ Z1-2 (D483) — `step` over the nested EVEX forms (`Op.evex`). Each arm reads through `getZmm`/`readEvex` and
+writes through `setZmmEvex`/`writeEvex` (`X86/Evex.lean`), so the zeroing of bits 511:len is the setter's, never an
+arm's. ⛔ THE ALIGNMENT IS `EvexMovKind.aligned`'s, AT THE ACCESS'S OWN LENGTH: a `dqa` load or store at an address
+that is not a multiple of 16, 32 or 64 bytes halts with #GP(0), checked before anything is written. Refereed by set
+AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepVex`'s reason. -/
+@[simp] def stepEvex (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e with
+  | .mov _ len dst src => (s.setZmmEvex len dst (s.getZmm src)).setRip nr
+  | .load k len dst ea =>
+      let a := ea.addr s nr
+      if k.aligned && !alignedEvex len a then
+        s.halt (.byDesign "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))")
+      else (s.setZmmEvex len dst (s.readEvex len a)).setRip nr
+  | .store k len ea src =>
+      let a := ea.addr s nr
+      if k.aligned && !alignedEvex len a then
+        s.halt (.byDesign "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))")
+      else (s.writeEvex len a (s.getZmm src)).setRip nr
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -2421,6 +2441,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       (s.setXmm dst ((lo <<< 64) ||| lo)).setRip nr
   -- V3/V4, nested by V5 (D343): the VEX.128 forms, through `stepVex`.
   | .vex v => stepVex v s nr
+  -- Z1-2 (D483): the EVEX forms, through `stepEvex`.
+  | .evex e => stepEvex e s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

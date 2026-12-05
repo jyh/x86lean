@@ -2125,6 +2125,62 @@ def VexOp.mnemonic : VexOp → String
   | .vexabs w .. | .vexabsm w .. | .vexabs256 w .. | .vexabsm256 w .. =>
       match w with | .b => "vpabsb" | .w => "vpabsw" | .d => "vpabsd"
 
+/-! ## ⭐⭐⭐ Z1-2 (D483): THE EVEX FORMS, nested under ONE `Op.evex` (D343's remedy) -/
+
+/-- Z1-2 (D483): a vector register 0-31. `.lo r` is register r and `.hi r` is register 16 + r: two constructors over
+`XmmReg`, so every 16-way match is reused and the inductive adds two constructors, not thirty-two. -/
+inductive ZReg where
+  | lo (r : XmmReg)
+  | hi (r : XmmReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-2 (D483): an EVEX vector length (EVEX.L'L = 00, 01, 10). -/
+inductive EvexLen where
+  | l128 | l256 | l512
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-2 (D483): the four EVEX integer moves. The element size is read only by the mnemonic: it matters only under a
+mask (wave Z2), so unmasked `vmovdqa32` and `vmovdqa64` are one function (`vexins128`'s reason). -/
+inductive EvexMovKind where
+  | dqa32 | dqa64 | dqu32 | dqu64
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The aligned kinds: a memory access at an address that is not a multiple of the length in bytes is #GP(0). -/
+def EvexMovKind.aligned : EvexMovKind → Bool
+  | .dqa32 | .dqa64 => true
+  | .dqu32 | .dqu64 => false
+
+def EvexMovKind.mnemonic : EvexMovKind → String
+  | .dqa32 => "vmovdqa32" | .dqa64 => "vmovdqa64" | .dqu32 => "vmovdqu32" | .dqu64 => "vmovdqu64"
+
+/-- Every `EvexMovKind`, so a consumer enumerates the type rather than a literal list. -/
+def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64]
+
+/-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
+load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
+inductive EvexOp where
+  /-- `vmovdq{a,u}{32,64}` between registers: dst's bits len−1:0 := src's, and dst's bits 511:len ZEROED. -/
+  | mov (k : EvexMovKind) (len : EvexLen) (dst src : ZReg)
+  /-- The load: dst's bits len−1:0 := the len/8 bytes at `ea`, bits 511:len zeroed. -/
+  | load (k : EvexMovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- The store: the len/8 bytes at `ea` := src's bits len−1:0; no register is written. -/
+  | store (k : EvexMovKind) (len : EvexLen) (ea : Ea) (src : ZReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
+def EvexOp.operands : EvexOp → List Operand
+  | .mov .. => []
+  | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
+
+/-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
+def EvexOp.anyLocked : EvexOp → Bool
+  | .mov .. => false
+  | .load _ _ _ ea | .store _ _ ea _ => ea.lock
+
+/-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
+def EvexOp.mnemonic : EvexOp → String
+  | .mov k .. | .load k .. | .store k .. => k.mnemonic
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -3222,6 +3278,8 @@ inductive Op where
   /-- ⭐⭐ V5 (D343) — every VEX.128 form, nested: see `VexOp`.  `vaes` (legacy SSE AES) stays
   here; it is not VEX-encoded. -/
   | vex (v : VexOp)
+  /-- ⭐⭐⭐ Z1-2 (D483): every EVEX form, nested: see `EvexOp`. -/
+  | evex (e : EvexOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -3541,6 +3599,7 @@ def opOperands : Op → List Operand
   | .vmovhl .. | .vddupR .. => []
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.operands`.
   | .vex v => v.operands
+  | .evex e => e.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -3773,6 +3832,7 @@ def Op.anyLocked : Op → Bool
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => ea.lock
   | .vmovhl .. | .vddupR .. => false
   | .vex v => v.anyLocked
+  | .evex e => e.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -3921,6 +3981,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case nop d => cases d <;> simp [Op.anyLocked, opOperands, Operand.locked]
   -- V5 (D343): the nested VEX forms, split one level down as `jmp`/`nop` are.
   case vex v => cases v <;> simp [Op.anyLocked, opOperands, VexOp.anyLocked, VexOp.operands, Operand.locked]
+  -- Z1-2 (D483): the nested EVEX forms, the same split.
+  case evex e => cases e <;> simp [Op.anyLocked, opOperands, EvexOp.anyLocked, EvexOp.operands, Operand.locked]
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4044,6 +4106,7 @@ def Op.mnemonic : Op → String
   | .vddupR .. | .vddupM .. => "movddup"
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.mnemonic`.
   | .vex v => v.mnemonic
+  | .evex e => e.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

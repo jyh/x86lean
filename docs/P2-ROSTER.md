@@ -129,10 +129,10 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 
 | rank | mnemonic | occurrences | share | referee |
 |---|---|---|---|---|
-| 1 | `vmovdqa32` | 6,230 | 2.03% | — |
+| 1 | `vmovdqa32` | 6,230 | 2.03% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 2 | `vpdpwssd` | 1,589 | 0.52% | — |
 | 3 | `vpermb` | 794 | 0.26% | — |
-| 4 | `vmovdqu32` | 712 | 0.23% | — |
+| 4 | `vmovdqu32` | 712 | 0.23% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 5 | `vinserti32x4` | 680 | 0.22% | — |
 | 6 | `pshufw` | 642 | 0.21% | — |
 | 7 | `vextracti32x4` | 620 | 0.20% | — |

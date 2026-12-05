@@ -2634,6 +2634,17 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B RDSSPD/RDSSPQ" }
   , { mnemonic := "incsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · #UD, a fault, nothing changes (both vendors, a pre-CET processor included) · x86isa refuses it (D448)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INCSSPD/INCSSPQ" }
+  -- ⭐ Z1-2 (D483): the four EVEX integer moves at every EVEX length and registers 0-31, unmasked, refereed by silicon
+  -- alone (set AT, mk_evexmov_rows.py); x86isa refuses every EVEX encoding (D483 P1). The note's `EVEX.128/256/512` is the
+  -- census's credit token (D483 §2.6: credited in `AVX-512 (register file)` only).
+  , { mnemonic := "vmovdqa32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQA,VMOVDQA32/64" }
+  , { mnemonic := "vmovdqa64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQA,VMOVDQA32/64" }
+  , { mnemonic := "vmovdqu32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
+  , { mnemonic := "vmovdqu64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
