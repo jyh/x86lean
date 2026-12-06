@@ -1135,10 +1135,13 @@ jobs:
           retention-days: 7
 
   kernel-delta:
-    # D474: the VERDICT over the shards' readings. `always()` so a failed or cancelled shard is reported here as a
-    # REFUSAL that names it, never as a skipped job nobody reads.
+    # D474: the VERDICT over the shards' readings. It runs after a FAILED shard (D477: the 360-minute cap ends a job as a
+    # failure), so that shard is reported here as a REFUSAL that names it, never as a skipped job nobody reads.
+    # `!cancelled()`, not `always()` (kent's LOW on #237, the helm's CONCUR): the one case the two differ is a CANCELLED
+    # RUN (superseded by a newer push), where `always()` still started this job to refuse over readings nobody will read.
+    # ⚠️ LIMIT: GitHub's documented job-level semantics, read, not driven here.
     needs: kernel-delta-shard
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # ⚖️ D381: `actions: read` lets a master push run read its PR run and its previous master run (the record and
     # the two-in-a-row count). Nothing here writes.
