@@ -107,7 +107,14 @@
 # kernel ms at Δku 0) and the one thing that grows fastest where ku falls behind
 # (D229 §2: 1.8x at 128 constructors, 3.6x at 512).
 X86.Basic @ms @on yukon.lan 278
-X86.Syntax @ms @on yukon.lan 879
+# ⚖️ D498 (row 79, 2026-12-06): X86.Syntax RE-REGISTERED 879 -> 6240 by the rule above (max(worst x 3.0, 50 ms), the
+# worst of four), from four passes on yukon.lan alternated with the 09-13 tree, one-minute loads 5.5-7.3:
+#     X86.Syntax      1830 · 2080 · 1880 · 1890                                2080    6240
+# GROWTH, NOT A REGRESSION, and not the box: the 09-13 tree (bd8fa81) read the same hour gives 241 · 224 · 279 · 225
+# (its registration read 271-293). ku 23,918 -> 86,993 (x3.64, the CI runner reads the same 86,993); ms x7.7; ms per
+# 1,000 ku 9.95 -> 21.0. Ten sampled master revisions: a slope to 11-30 (ms x3.9 at ku x2.35), then ONE STEP, #236
+# (+999/-98 lines), whose landing row priced X86.Syntax inside its declared window (D475).
+X86.Syntax @ms @on yukon.lan 6240
 X86.Theorems @ms @on yukon.lan 3330
 
 # ── THE RUNNER (ARMA-1, D244) ───────────────────────────────────────────────
