@@ -37182,3 +37182,11 @@ row at its K, the rule every new cost follows, not a raised ceiling".
 - WRONG IF the new unit reads well over 21 ms, which would mean the split adds cost of its own, or if X86.YmmHi stays over.
 - **Owed before any line:** a non-author read of this entry. Z1's A′ is still unrun (skipped at the 12-05 23:00 katmai
   bound); it runs at the re-run K, on katmai while row 79 holds yukon's A′.
+
+### 4. Arm (c) BUILT on a branch, ahead of the read (2026-12-06)
+On `paris/z1-arm-c`, off this pre-cut, as a branch that can be abandoned if the read takes another arm: `ZmmHi` and
+`ZmmExt` move, unchanged, to `X86/Zmm.lean` (a new module, imported by `X86.Basic` and by `X86`). `X86/YmmHi.lean`
+returns to master's bytes (`git diff --quiet origin/master -- X86/YmmHi.lean`). Full build through `../saltbuild.sh`:
+`saltbuild EXIT=0`, 145 jobs, 0 tagged errors. Nothing else moved, so §3's predictions stand as sealed and are judged
+at the re-run K. The new unit's three lines (katmai, `@ku`, runner pool) are registered from what that K and the PR's
+own CI print, before the K whose row lands (record 58's lesson: a line registered after the K spends the row).

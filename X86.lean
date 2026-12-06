@@ -11,6 +11,7 @@ characterization theorems.  It does NOT give the native-computation tier
 (`X86Native`), which is separately labelled and separately gated on purpose.
 -/
 import X86.YmmHi
+import X86.Zmm
 import X86.Basic
 import X86.Value
 import X86.Oracle

@@ -11,6 +11,7 @@ reference only.  See PROVENANCE.md for the reading log rule.
 LANE. Personal lane, public sources only.  See CLAUDE.md.
 -/
 import X86.YmmHi
+import X86.Zmm
 
 namespace X86
 
