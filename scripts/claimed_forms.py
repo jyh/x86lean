@@ -509,6 +509,13 @@ CLAIMS_NO_ROW = {
     "pand_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "por_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "pxor_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    # D478 (record 58): six more unaligned vectors the oracle judges by run.
+    "addps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "addpd_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "sqrtps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "cmpps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "cmppd_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "cvtpd2ps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     # ⭐ P2 BATCH 14 (the permute group) — ADDED IN THE SAME COMMIT AS THE
     # VECTORS, which is what D106 cost a first-ever-green master run to
     # learn: this list is the ONLY gate that reads these ids, and a vector

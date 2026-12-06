@@ -98,7 +98,7 @@ Most of these ideas have public precedents, which Section~\ref{sec:related} cite
 combination is checkable in one clone of a public repository.
 
 \paragraph{Uses.}
-x86lean is developed with the Salt method as part of SaltBench~\cite{saltbench}, a benchmark for machine-checked program construction,
+x86lean is developed with the Salt method as part of SaltBench~\cite{saltbench}, a referee-gated protocol for measuring method effects,
 as the semantics its planned x86 assembly suite refereed by a theorem about \lean{step}'s machine state will use. A
 CRC-32 pilot has run, its records public; nothing in this paper depends on it.
 \src{README.md, the section "Part of SaltBench"; saltbench harness/systems-x86/RESULT-x86-crc32-*.md (four files, 2026-09-26 and 2026-09-29)}
@@ -664,15 +664,20 @@ fp/convert.lisp and fp/logical.lisp also carry, for forms that ship no unaligned
 The packed floating-point arithmetic, SQRTPS, the packed compares CMPPS and CMPPD, the packed conversions CVTDQ2PS,
 CVTPS2DQ, CVTTPS2DQ, CVTTPD2DQ and CVTPD2PS, the SHUFPS and SHUFPD memory forms, and the integer PABSB, PABSW, PABSD
 and MOVNTDQA memory forms fault the same way in the model, and a theorem states the fault for each, as one does for
-the SHA-256 forms; no unaligned vector tests any of them, so in the differential they too are carried by theorem alone.
+the SHA-256 forms. At six reference-model functions the rule is tested by run as well: the PS and PD arithmetic bodies,
+SQRTPS, CMPPS, CMPPD and CVTPD2PS refuse an unaligned operand and execute an aligned one, asked by execution, and one
+unaligned vector each (ADDPS for the PS body, ADDPD for the PD body) has both sides refuse, priced by a planted model
+that ignores the rule. The rest, CVTDQ2PS and the other conversions, SHUFPS and SHUFPD, PABS and MOVNTDQA, are carried
+by theorem alone: the reference model executes SHUFPS unaligned and refuses the others at any address.
 \src{X86/Theorems.lean section D455: vparithm\_unaligned\_faults, vsqrtpsm\_unaligned\_faults, vcvtpd2psm\_unaligned\_faults,
 vcmpm\_packed\_unaligned\_faults (the packed branch only; the scalar form reads its m32 or m64 unaligned),
 vcvtpkm\_unaligned\_faults (every kind but the two that widen, CvtKind.widens), vshufpm\_unaligned\_faults,
 vabsm\_unaligned\_faults and vloadnt\_unaligned\_faults, each red when its arm's aligned16 check is removed; and
-vsham\_unaligned\_faults; among the forms bound by the alignment rule, the only unaligned vectors are the five
-\_m\_unal rows, and the legacy-SSE processor rows for PABS, MOVNTDQA and SHA-256 (Tests/AnchorsVexSilJ.lean,
+vsham\_unaligned\_faults; among the forms bound by the alignment rule, the unaligned vectors are the five logical
+\_m\_unal rows and D478's six (addps, addpd, sqrtps, cmpps, cmppd and cvtpd2ps \_m\_unal, scripts/oracle\_alignment\_probe.py
+and D456 for the execution split), and the legacy-SSE processor rows for PABS, MOVNTDQA and SHA-256 (Tests/AnchorsVexSilJ.lean,
 Tests/AnchorsVexSilI.lean, Tests/AnchorsSha.lean) are all at aligned addresses (the VEX PABS rows beside them are not,
-and their forms carry no such rule); docs/DECISIONS.md D454, D455}
+and their forms carry no such rule); docs/DECISIONS.md D454, D455, D456, D478}
 Agreement with a reference model that does not implement a rule is not evidence about the rule.
 
 \paragraph{A processor where the reference model refuses.}

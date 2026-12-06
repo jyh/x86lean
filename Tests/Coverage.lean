@@ -592,7 +592,9 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D441 §13 adds 4: sqrtps at `%xmm0, %xmm1` and `%xmm0, %xmm0`, sqrtpd at `%xmm0, %xmm1` and `%xmm10, %xmm13`.
 -- ⭐ D413 adds 59: vir's S3 forms at rbp/rsi/rdi and r8–r15, setcc into the REX byte registers,
 -- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
-theorem vector_count_is_1539 : vectorCount = 1539 := by decide
+-- ⭐ D478 adds 6: addps, addpd, sqrtps, cmpeqps, cmpeqpd and cvtpd2ps at the unaligned 0x8(%rbx), each refused on
+-- both sides and priced by a plant. Runs, no new coverage ROW.
+theorem vector_count_is_1545 : vectorCount = 1545 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

@@ -579,10 +579,14 @@ jobs:
       # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
       # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
       # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      # ⭐ ROW 171 (D479): --check holds Tests/AlignProbeTheorems.lean to the gate's own --emit output, so the build
+      # (the `Tests` target, above) is the KERNEL applying every match the gate reads from text, with the address
+      # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
       - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
         run: |
           python3 scripts/check_align_probe_theorems.py --selftest
           python3 scripts/check_align_probe_theorems.py
+          python3 scripts/check_align_probe_theorems.py --check
 
       # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
@@ -1131,10 +1135,13 @@ jobs:
           retention-days: 7
 
   kernel-delta:
-    # D474: the VERDICT over the shards' readings. `always()` so a failed or cancelled shard is reported here as a
-    # REFUSAL that names it, never as a skipped job nobody reads.
+    # D474: the VERDICT over the shards' readings. It runs after a FAILED shard (D477: the 360-minute cap ends a job as a
+    # failure), so that shard is reported here as a REFUSAL that names it, never as a skipped job nobody reads.
+    # `!cancelled()`, not `always()` (kent's LOW on #237, the helm's CONCUR): the one case the two differ is a CANCELLED
+    # RUN (superseded by a newer push), where `always()` still started this job to refuse over readings nobody will read.
+    # ⚠️ LIMIT: GitHub's documented job-level semantics, read, not driven here.
     needs: kernel-delta-shard
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # ⚖️ D381: `actions: read` lets a master push run read its PR run and its previous master run (the record and
     # the two-in-a-row count). Nothing here writes.
