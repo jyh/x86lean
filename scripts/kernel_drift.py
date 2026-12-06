@@ -2669,7 +2669,7 @@ def selftest():
        "...and a `.lean` commit with no leading id is RETURNED as unlabelled, never dropped",
        plant="unlabelled dropped")
 
-    # ── ROW 87: a renamed `.lean` must stay visible to `_changed_paths` and `_touches` ──
+    # ── ROW 87: a renamed `.lean` must stay visible to `_changed_paths` (this arm cannot fail for `_touches`; paper, #213) ──
     import tempfile as _tf, shutil as _shu
     _d = _tf.mkdtemp(prefix="x86lean-drift-rename-")
     try:
