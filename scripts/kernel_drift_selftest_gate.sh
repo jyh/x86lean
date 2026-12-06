@@ -14,19 +14,28 @@
 #   A red on the merge too is a FAIL that names both sets.
 # LIMITS, printed with the verdict: a `workflow_dispatch` run of such a branch checks out the branch head and reds
 #   the same arms; a merge that conflicts is UNREAD (FAIL); this reads origin/master as fetched, never the forge.
+# ⭐ kent's NOTE on #237 (STATUS row 183 (b)): a red that carries NO `✘` line, the selftest REFUSING mid-run (rc 2: a
+#   WRONG ledger row, 2026-12-06), printed no reason at all: an empty `merge:` line. `why` prints the arms when there
+#   are any, else the output's last three non-blank lines, marked as such. Driven red-first with a stub python3 that
+#   refuses with no `✘` line: the reason DROPPED before, PRINTED after.
 set -u
 cmd="python3 scripts/kernel_drift.py --selftest"
 reds() { printf '%s\n' "$1" | grep -F '✘' | sed 's/^ *//' | sort -u; }
+why() {
+  local r; r=$(reds "$1")
+  if [ -n "$r" ]; then printf '%s\n' "$r"
+  else printf '%s\n' "$1" | grep -v '^[[:space:]]*$' | tail -n 3 | sed 's/^ *//; s/^/(no ✘ line; its last lines) /'; fi
+}
 
 hout=$($cmd 2>&1); hrc=$?
 if [ "$hrc" -eq 0 ]; then
   printf "  ok   kernel_drift --selftest\n"
   exit 0
 fi
-hred=$(reds "$hout")
+hred=$(reds "$hout"); hwhy=$(why "$hout")
 fail_head() {
   printf "  ⛔ FAIL kernel_drift --selftest (rc %s)%s\n" "$hrc" "$1"
-  [ -n "$hred" ] && printf '%s\n' "$hred" | sed 's/^/         /'
+  printf '%s\n' "$hwhy" | sed 's/^/         /'
   exit 1
 }
 git rev-parse -q --verify origin/master >/dev/null 2>&1 || fail_head ": origin/master does not resolve, so no merge could be judged"
@@ -46,11 +55,11 @@ if [ "$mrc" -eq 0 ]; then
   printf "  ok   kernel_drift --selftest on the merge with origin/master (%s), the commit CI's pull_request run checks\n" "${smerge:0:9}"
   printf "  ⚠️   …and RED at the branch head (rc %s), %s arm(s); a workflow_dispatch run of this branch reds them (D476):\n" \
     "$hrc" "$(printf '%s\n' "$hred" | grep -c .)"
-  [ -n "$hred" ] && printf '%s\n' "$hred" | sed 's/^/         /'
+  printf '%s\n' "$hwhy" | sed 's/^/         /'
   exit 0
 fi
 printf "  ⛔ FAIL kernel_drift --selftest: red at the branch head (rc %s) AND on the merge with origin/master %s (rc %s)\n" \
   "$hrc" "${smerge:0:9}" "$mrc"
-printf '%s\n' "$(reds "$mout")" | sed 's/^/         merge: /'
-[ -n "$hred" ] && printf '%s\n' "$hred" | sed 's/^/         head:  /'
+printf '%s\n' "$(why "$mout")" | sed 's/^/         merge: /'
+printf '%s\n' "$hwhy" | sed 's/^/         head:  /'
 exit 1
