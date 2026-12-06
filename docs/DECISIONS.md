@@ -34856,3 +34856,84 @@ line exist.
   onto page 3, so it was not used.
 - **Owed:** o38-2026-11-15-077 is STALE and its sentence UNREAD (`check_prose_lean.py`), so a non-author re-read is
   owed. It rides record 58's PR with o88-2026-12-03-018 (D478's paragraph): one read act for kent.
+
+## D498 — Row 79: X86.Syntax's yukon A′ ceiling, re-measured: GROWTH (a slope, then #236's priced step), re-registered 879 → 6,240; the runner's line is stale the same way
+
+D400 §3 found master's `X86.Syntax` at or over its yukon A′ ms ceiling (base 928 against 879, one pass at load 5.8-7.6), and
+filed it: re-measure on a quiet box, then re-register with the growth explained (ku then vs now) or name the growth as a
+regression. Every yukon A′ since has failed its ms half on this module whatever the change (record 58's read 1,990), so A′
+went to katmai. This entry answers the row.
+
+### 1. THE CONTROL FIRST: THE BOX HAS NOT MOVED
+The 09-13 registration tree (bd8fa81, the commit that wrote `X86.Syntax @ms @on yukon.lan 879`) was built and read on
+yukon in the same hour as master's file, passes alternated old/new, through the gate's own readers
+(`kernel_cost.profile_module`, `ku_delta.ku_of`), toolchain v4.32.0-rc1 on both trees:
+```
+  X86.Syntax ms   bd8fa81 (09-13 tree)   241 · 224 · 279 · 225      its registration (09-13): 271 · 293 · 270 · 281
+                  master's file          1830 · 2080 · 1880 · 1890  one-minute loads 5.5-7.3 (09-13: 6.45-9.82)
+                  master's file, again   1960 · 2050 · 1930 · 1940  an earlier set of four, loads 4.8-9.9
+  X86.Syntax ku   bd8fa81  23,918        master's file  86,993 (×3.64); the CI runner's ku-delta reads the same 86,993
+```
+⇒ The old tree reads today what it read on 09-13, so the ×7.7 is the MODULE's, not the box's and not the load's. ms grew
+about twice as fast as ku: ms per 1,000 ku went 9.95 → 21.0, the super-linear cost D229 §2 measured for constructor growth,
+which is exactly what the ms half exists to catch where ku falls behind.
+
+### 2. STEP OR SLOPE: TEN SAMPLED MASTER REVISIONS
+Every sixth of the 55 first-parent commits that changed `X86/Syntax.lean` since bd8fa81, each built (`saltbuild EXIT=0`),
+its ku read once (exact) and its ms twice:
+```
+  rev       date        lines     ku     ms (2 passes)   ms/kku   ku ×   ms ×
+  bd8fa81   2026-09-13   2397   23918      238-244        9.95   1.00   1.00
+  c8238ab   2026-09-17   2564   26107      266-278       10.19   1.09   1.12
+  9903f5f   2026-09-20   2700   27527      307-313       11.15   1.15   1.29
+  360777f   2026-10-11   2911   32713      454-473       13.88   1.37   1.91
+  2feb887   2026-10-16   3157   39056      679-685       17.39   1.63   2.85
+  61edd92   2026-10-23   3268   42786      664-671       15.52   1.79   2.79
+  1c4b114   2026-11-06   3332   45163      705-734       15.61   1.89   2.96
+  5f2231f   2026-11-11   3406   48518      744-760       15.33   2.03   3.13
+  4db7305   2026-11-21   3538   54121      785-821       14.50   2.26   3.30
+  aa2150b   2026-11-30   3628   56298      937-1010      16.64   2.35   3.94
+  master    2026-12-02   4529   86993     1830-2080      21.04   3.64   7.69
+```
+- **A slope to 11-30:** ms ×3.9 at ku ×2.35, one rise in ms/kku in October (13.9 → 17.4), then flat at 15-17.
+- **Then ONE STEP, and it is a landing:** the only first-parent commit after aa2150b that touches the file is #236's merge
+  (5cac2c3, the D437 stack, +999/−98 lines). It took ku ×1.55 and ms ×1.95. Its drift row (cdc65a19 → e1a89f10, katmai)
+  landed on D475's WINDOW verdict and priced `X86.Syntax` inside it: base 1,015 ms, window allowance 6,263.6 ms.
+- ⇒ **GROWTH, NOT A REGRESSION.** No step appears without a landing to account for it, and the one large step was
+  judged, and passed, by a ruled mechanism at the time.
+
+### 3. THE DECISION
+`X86.Syntax @ms @on yukon.lan` **879 → 6,240**, by the file's own rule: max(worst × 3.0, 50 ms) on the worst of four
+(the alternated four, worst 2,080; the earlier four's worst, 2,050, gives 6,150, so the choice of set moves the ceiling
+by 1.5%). The comment beside the line carries the readings, the control and the explanation, as the 09-13 block does.
+- **What this gives up, said plainly:** the tripwire now fires at three times today's module, not three times September's.
+  That is the rule's own multiple, re-applied; the alternative (keeping 879) is a tripwire that has fired on master for
+  every change since D400, and so gates nothing.
+- **No reading input moves.** `scripts/ku_delta_budget.txt` is EXEMPT for the drift gate (a gate's data, not a D372 reading
+  input), so this step needs no K row and no row in flight is displaced.
+- **Unblocks:** a yukon A′ is usable again for any change whose `X86.Syntax` stays under 6,240.
+
+### 4. THE OTHER TWO YUKON LINES, READ THE SAME HOUR (not changed)
+`X86.Basic` 100 · 107 · 106 · 103 against 278 (38%). `X86.Theorems` 2,600 · 2,690 · 2,580 · 2,610 against 3,330 (**81%**):
+under, so not re-registered here, but it is the next of the three to reach its line.
+
+### 5. A SIBLING, NAMED AND NOT CHANGED: THE RUNNER LINE IS STALE THE SAME WAY
+D400 §3 said the runner's ceiling (`X86.Syntax @ms @on runnervmlun5p 1668`, registered from a worst of 556) was unaffected.
+That held only because of which host CI drew. #222's ku-delta job (run 47598507005) read `X86.Syntax` at **4,080 ms** on
+`runnervm5g69j`, a host with no registered line, so it was judged against the per-run base × 3 (12,360) and passed. On a draw
+of `runnervmlun5p` the same reading is **2.4× its registered line**: a red on any PR, about nothing the PR changed. The same
+run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
+- How often CI draws that host is UNMEASURED (the jobs API names the runner pool, not the VM; the host is in each job's log).
+- The line cannot be re-derived by its own rule without a fresh reading on that host, and a ceiling from another box is
+  not a bound (D198, D243). The two arms: (a) leave it, and let the first draw red and supply the reading; (b) retire the
+  host's `X86.Syntax` line (and say so for `X86.Theorems`), leaving that host to the per-run base × 3 every other draw
+  already uses. Recommendation (b), in its own change with its own control, not in this one.
+
+### 6. LIMITS
+- The ms readings are yukon's under a lived-in load (5.5-7.3), as the 09-13 block's were, not a quiet box; the old-tree
+  control is what licenses comparing them, not the load itself.
+- The history sample is every sixth commit: a step BETWEEN two sampled points, other than #236's, would show only as a
+  slope between them. By the lower pass, every gap between neighbouring samples is under 1.5× in ms except #236's (1.95×);
+  the largest others are the two that span September 20 to October 16 (1.479× over three weeks, 1.496× over five days).
+- Master's own revision was not rebuilt in the sample; its row is read from the d413 checkout, whose `X86/Syntax.lean` is
+  byte-identical to master's (`git diff --quiet` on that path).
