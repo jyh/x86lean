@@ -142,7 +142,7 @@ X86.Theorems @ms @on yukon.lan 3330
 # ⚖️ D499 (2026-12-06, D498 §5 arm (b) as ruled by the helm): THE THREE LINES ABOVE ARE RETIRED, and all three
 # had to go. They read `X86.Basic 567 · X86.Syntax 1668 · X86.Theorems 6660 @ms @on runnervmlun5p`. X86.Syntax
 # had grown x7.7 since (D498: #222's ku-delta read 4,080 ms on a runner, 2.4x the line), so a draw of this host
-# redded any PR on a module it did not touch. A host the registry NAMES is judged on its own lines ONLY, and the
+# would red any PR on a module it did not touch. A host the registry NAMES is judged on its own lines ONLY, and the
 # per-run base x 3 (`base_ceilings`) is used only for a host it never names (`judged_ceilings`), so retiring the
 # X86.Syntax line alone would have left X86.Syntax UNGATED by ms on this host (D499's control: a tripled
 # X86.Syntax passes, rc 0). With no line, this host is judged as every other runner host already is: base x 3.

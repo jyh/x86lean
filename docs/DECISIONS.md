@@ -34767,8 +34767,8 @@ run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
 D498 §5 named a stale sibling: `X86.Syntax @ms @on runnervmlun5p 1668` (registered 2026-09-14 from a worst of 556) against
 a runner reading today of 4,080 ms (#222's ku-delta, run 47598507005, on `runnervm5g69j`). On a draw of `runnervmlun5p`
 that reading is 2.4× the line: a red on any PR, about a module the PR need not touch. Its two arms were (a) leave it and
-let the first draw red, (b) retire the host's `X86.Syntax` line so the host "falls back to the per-run base × 3 every other
-draw already uses". The helm ruled (b) on my recommendation, in its own change, read with D498.
+let the first draw red, (b) retire the host's `X86.Syntax` line, "leaving that host to the per-run base × 3 every other
+draw already uses" (D498's words). The helm ruled (b) on my recommendation, in its own change, read with D498.
 
 ### 1. THE MECHANISM, READ FROM THE CODE: THE FALLBACK IS PER HOST, NOT PER UNIT
 `ku_delta.judged_ceilings` (and the same test inside `verdict`'s A′ branch) judges a host on the registry's lines when the
@@ -34805,3 +34805,20 @@ as every other runner host already is. The comment in the file says why all thre
 - Gates on the change: `ku_delta.py --check-registry` rc 0; `ku_delta.py --selftest` 49/49.
 - **Reversal is one word:** arm (b) as literally ruled (the `X86.Syntax` line only) is B1 above, restorable by putting back
   two lines.
+
+### 4. ERRATUM, from kent's non-author reads of D498 and D499 (12-06; #241 merges as is, so D498's two land here)
+Each re-read at the object before it was written down.
+- **D498 §2** cites D475 for "base 1,015 ms, window allowance 6,263.6 ms". Neither number is in D475's text. Both are in
+  the drift ledger's row 98 (`docs/delta-allowance-ledger.jsonl`, cdc65a19 → e1a89f10, katmai): `base_ms` 1015.0 and
+  allowance 6263.565. The figures stand; the citation is that row.
+- **D498 §2's table** dates its master row 2026-12-02, the date of the branch's last commit. The file reached master on
+  2026-12-04, at #236's merge (5cac2c3, the only first-parent commit after aa2150b that touches `X86/Syntax.lean`).
+- **This entry's opening paragraph** first quoted D498 as saying the host "falls back to" the per-run base × 3. D498's
+  words are "leaving that host to"; corrected in place above. §1's quotation was already D498's.
+- **The budget file's comment** said a draw of this host "redded any PR". No such red is observed: 0 of 28 sampled
+  ku-delta jobs drew `runnervmlun5p` (kent's sample). It WOULD red; corrected in place.
+- **NOTE, a further cost of B2 that §3 did not list:** no runner host is left in the A′ registry, so
+  `ku_delta.py --check-registry` now cross-checks the `yukon.lan` lines only (its run on this change lists three lines,
+  all `yukon.lan`).
+- kent also reproduced §2's control with the repository's own `verdict()` on all six cells and five more: B1 passes even a
+  1,000,000 ms head, and a missing base reading refuses (rc 2), it does not fall back.
