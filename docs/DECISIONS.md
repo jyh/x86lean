@@ -27716,6 +27716,12 @@ tree anyway, under the stack's K1s. It is not made now, for two reasons. (1) The
 holds new local builds on yukon below 25 GiB. (2) Editing `Tests/Coverage.lean` here would conflict with #222, which adds
 the theorem in that file. Until then, this note is where a reader of either comment finds the correction. Owed:
 STATUS-paris row 102.
+**DONE 2026-12-06, on `paris/z1-arm-c` (the Z1 landing, whose re-run K covers the move of `X86.Semantics`):** both
+comments corrected as above; `Ea.addr`'s note now names both theorems and their scopes, and says what neither bounds.
+Census of the old sentences ("before the oracle does", "unreachable in this harness", "on no data address at all")
+over every tracked `.lean`, `.md`, `.tex` and `.py`, flattened so a hard wrap cannot hide a copy: the remaining hits are
+this file's dated entries and two dated records (`DIFFERENTIAL-P2-BATCH1.md`, true before D331; `-BATCH57.md`, which
+reports the refutation), and `stackAddressesAreCanonical`'s own docstring, true in its scope.
 
 ## D419 — STATUS-paris row 106, part A: the five D409 kinds at legacy XMM (paddsb paddusb paddusw psubsb packsswb, 2,104 instructions), refereed by SILICON: predictions and price BEFORE any model work
 

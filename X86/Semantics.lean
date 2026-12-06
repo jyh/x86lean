@@ -79,12 +79,19 @@ if it is not, for segmented and unsegmented accesses alike.  This model checks
 canonicity on branch TARGETS (D9) and on one data address only — the byte a
 bit-string BT/BTS/BTR/BTC touches (D331), whose register offset can carry it
 anywhere in the address space — a pre-existing gap that this batch does not
-widen and does not close.  It is
-unreachable in this harness by construction rather than by luck, and
-`segmentedAddressesAreCanonical` in `Tests/Coverage.lean` is the assertion that
-says so over the whole vector × pre-state cross product; the day a swept segment
-base or a large displacement makes it reachable, that theorem goes red before
-the oracle does. -/
+widen and does not close.
+⛔ THIS NOTE ONCE SAID the gap was unreachable here and that
+`segmentedAddressesAreCanonical` would go red before the oracle did.  D413's first
+run refuted it: a pre-state with a non-canonical rbp reached `leave`, whose pop
+reads at rbp through NO `Ea` operand; x86isa refused it, this model executed
+it, and the ORACLE went red first, because that theorem ranges over explicit
+segmented operands only.  The gap is now bounded by TWO assertions in
+`Tests/Coverage.lean`, each over the vector × pre-state cross product:
+`segmentedAddressesAreCanonical` (the segmented `Ea` operands) and
+`stackAddressesAreCanonical` (the implicit stack addresses of push, pop, call,
+ret and leave, D413).  A route to a non-canonical data address that neither
+covers is bounded by no assertion, and the oracle is then the first to see it
+(arm B, a canonical check in the model: priced and deferred by D418). -/
 def Ea.addr (ea : Ea) (s : Cpu) (nextRip : BitVec 64) : Val :=
   -- ⚠️ MATCHED, NOT `s.segBase ea.seg + ea.offset s nextRip`.  The two are equal
   -- (`addr_eq_segBase_add` below proves it), but the summed form puts a

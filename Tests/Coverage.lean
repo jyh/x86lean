@@ -2474,9 +2474,9 @@ theorem every_flag_single_has_a_vector :
 
 `X86/Semantics.lean`'s note on `Ea.addr` records a DEPARTURE from ACL2 x86isa:
 its `ea-to-la` requires the resulting LINEAR address to be canonical and faults
-if it is not, while this model checks canonicity on branch targets only (D9) and
-on no data address at all.  That gap is older than this batch and this batch
-does not close it.
+if it is not, while this model checks canonicity on branch targets (D9) and on
+one data address only, the byte a bit-string BT/BTS/BTR/BTC touches (D331).  That gap is older
+than this batch and this batch does not close it.
 
 ⛔ WHAT WOULD MAKE IT MATTER IS A SEGMENT BASE, because a base is the first thing
 in this model that can move a data address a long way from where the operands
@@ -2484,7 +2484,11 @@ put it.  So the departure is bounded by an assertion rather than by a sentence:
 over the whole (segmented vector × pre-state) cross product, every linear address
 this model computes is canonical, so the two models cannot disagree about a
 fault neither of them can reach here.  The day a swept base or a large
-displacement makes it reachable, THIS goes red before the oracle does.
+displacement makes a SEGMENTED operand reach it, THIS goes red before the oracle
+does.  ⛔ Its scope is those operands only: D413's first run reached a
+non-canonical address through `leave`'s implicit pop at rbp, which no `Ea` names,
+and the oracle went red first.  `stackAddressesAreCanonical` below bounds the
+implicit stack addresses since then.
 
 ⚠️ AND THE EXTRACTION HAS NO WILDCARD ARM, because a `match` with a `_ => []`
 default is the shape whose gaps all fall the silent way: a constructor it forgot
