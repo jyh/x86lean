@@ -651,6 +651,9 @@ Tests.AnchorsVexSilX 2570 @on katmai
 Tests.AnchorsVexSilY 3300 @on katmai
 Tests.AnchorsVexSilZ 4095 @on katmai
 X86.Bound 6030 @on katmai
+# D479 (record 58): the NEW unit's katmai ceiling, the line kernel_delta printed on refusing it at its K (5c69ab1 → 8f7e535,
+# katmai, --repeats 4, 2026-12-05), copied, not retyped: Tests.AlignProbeTheorems head 79.0 ms ⇒ max(79.0 × 3, 50).
+Tests.AlignProbeTheorems 237 @on katmai
 # D473, runner: the lines the landing's own kernel-delta job PRINTED on refusing the same 39
 # NEW units (run 47129355822, job 144334538819, head 19b1606 on ip-10-0-139-0; its Lean inputs equal K1's head), copied by script, not retyped.
 # In D396's pool form.
