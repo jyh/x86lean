@@ -37144,3 +37144,41 @@ recommendation. It costs katmai time and two local branches, nothing else.
 - **The check that would show this wrong:** at each landing, `git diff <that K's base> origin/master -- '*.lean'` must be
   empty. If it is not, that K is re-run on the landed base. The same test applies to this pre-cut: after #222 and
   record 58 land, merging master into 169001b should bring only their merge commits and drift rows.
+
+## D497 — Row 201: Z1-0's K reads X86.YmmHi OVER (10.4 → 31.8 ms on katmai). The cost is the two new structures and their derived instances, not the setters, and D341's own rule (new state is priced as a new unit) is the recommended landing. A non-author read is owed before any line lands
+
+**Why now.** Z1-0's K (8f7e535 → 169001b, katmai, 4 alternated repeats, 12-05) ends rc 1. Its 13 NEW units are refused as
+a decision, and one existing unit is over: X86.YmmHi, base 10.4 → head 31.8 ms, +21.4 against its 6.0 ms floor
+allowance, band ±0.5. D450 §10 priced this in ku ("+171 against an allowance of 17") and D481 P2 sealed "it owes a budget
+row at its K, the rule every new cost follows, not a raised ceiling".
+
+### 1. What costs the time (measured, not inherited)
+- D450 §10 named the cause as "the VEX setters … each one now also zeroes `ZmmHi`". **X86/YmmHi.lean holds no setter.**
+  Its header says the structure is alone and "its accessors, the VEX.128 setter and every lemma … live in `X86/Vex.lean`".
+  So the inherited diagnosis does not fit this module.
+- **The profile** (a scratch copy of the module at 169001b with `set_option profiler true`, audited by `../saltbuild.sh`,
+  EXIT=0, yukon; seat shelf `paris-z20-ymmhi-profile.txt`): the module is three structure blocks, `YmmHi`, `ZmmHi` and
+  `ZmmExt`, each 16 fields with `deriving DecidableEq, Repr, Inhabited, BEq`. Each block costs the same: type checking
+  1.33-1.51 ms plus 5.21-5.34 ms, elaboration 27-59 ms. Z1-0 added two of the three blocks, so the module's kernel time
+  roughly tripled, which matches 10.4 → 31.8 ms.
+
+### 2. The arms
+- **(a) A relative budget row** for X86.YmmHi in `kernel_delta_budget.txt`, wide enough for +206%. It needs no new K, but
+  it also licenses a future tripling of the module: a noise allowance would then carry a design cost forever. The file's
+  own derivation table holds noise allowances only.
+- **(b) Cheaper instances:** drop a derived instance no caller needs. It is unpriced, and any `deriving` the model relies on
+  (decidable equality of `Cpu` for `decide` proofs) must stay.
+- **(c) D341's rule, a module of their own:** move `ZmmHi` and `ZmmExt` to a new module that `X86.Basic` imports (the only
+  importer of `X86.YmmHi`). X86.YmmHi returns to its base. The new unit is judged as NEW against a registered ceiling and
+  an `@ku` line, as every new unit is. This is how V3 itself was landed (X86/YmmHi.lean's header: "The budget was not
+  widened; the cost moved here … each a new unit with its own registered ceiling"). Its cost: one module and one import,
+  a rebuild, and Z1-0's K re-run on katmai, because the head tree changes.
+
+### 3. Recommendation, and what would show it wrong
+- **(c)**, because it is the repository's own precedent for exactly this case and loosens no allowance.
+- Predictions for (c), sealed here: at the re-run K, X86.YmmHi's delta is within its band, and the new unit reads about
+  21 ms on katmai (two of the three blocks' 31.8 ms), so its ceiling line is max(head × 3, 50). Every other unit is
+  unchanged within band.
+- WRONG IF the new unit reads well over 21 ms, which would mean the split adds cost of its own, or if X86.YmmHi stays over.
+- **Owed before any line:** a non-author read of this entry. Z1's A′ is still unrun (skipped at the 12-05 23:00 katmai
+  bound); it runs at the re-run K, on katmai while row 79 holds yukon's A′.
