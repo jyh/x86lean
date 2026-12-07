@@ -34761,3 +34761,37 @@ run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
   the largest others are the two that span September 20 to October 16 (1.479× over three weeks, 1.496× over five days).
 - Master's own revision was not rebuilt in the sample; its row is read from the d413 checkout, whose `X86/Syntax.lean` is
   byte-identical to master's (`git diff --quiet` on that path).
+
+## D500 — `ku-delta-redfirst` at 93-97 % of its step's cap on an Azure draw: ARM 2's base is ARM 1's reading, reused (three trees measured, not four)
+
+**Why.** kent measured the job's measuring step at the forge (12-06): 3 h 37 m (run 47625442469), 4 h 47 m (47629622963),
+4 h 59 m (47699225983, master at 0f9e61b), against `timeout-minutes: 310`. Read at the objects: no `.lean` differs between
+the three revisions (7ae8c2b, 3bf782c, 0f9e61b), and the jobs' own PER-RUN lines name the box: the 3 h 37 m run drew AWS
+(`ip-10-0-133-254`), both ~5 h runs drew Azure (`runnervm5g69j`). So it is the draw, not a slope: the same tree costs
+about 1.35× more on Azure, and an Azure draw already uses 93-97 % of the step. The step cannot be given more: the job is
+at D477's 350 (checkout 10 + lean-action 30 + the step's 310). Any growth of the tree crosses the cap on an Azure draw.
+
+**Where the time goes** (run 47699225983): four tree measurements, each ~37 min of profile and ~35 min of ku read.
+ARM 1 measures the unplanted head twice (the identical-trees control). ARM 2 then measured that same unplanted head a
+THIRD time, as the base beside the planted head.
+
+**The change.** In ARM 2 the base is read for Δku only: A′'s ms half there is judged against the per-run ceilings ARM 1
+derived, from ARM 1's head. ku is exact, and ARM 1 has just shown it identical on both sides. So `measure(…,
+base_from=ctl)` takes ARM 2's base from ARM 1's head reading (`reused_base`) and measures only the planted head. It
+refuses (rc 2) unless the reading is of the SAME revision, UNPLANTED, on THIS box, over the SAME modules, and the base
+side is a copy. The run prints `base: REUSED …` where it used to print `profiling base …`, and the data carries
+`base_reused`.
+- **Arms** (`--selftest`, 49 → 56): a control (the base side equals ARM 1's head side exactly, as a copy), four REDs (a
+  planted reading, another revision, another box, a differing module set, the last naming the module), and the wiring
+  (ARM 2 passes `base_from=ctl`; LIMIT: read from the source, not driven). RED BACKWARDS: six mutants, each guard or the
+  copy or the wiring removed in turn; each reds exactly its own arm (55/56 each).
+- **What it gives up:** ARM 2's `base_ms` is now ARM 1's head reading, taken about 75 min earlier in the same job. No
+  verdict reads it; the readings print it.
+- **Not touched:** ARM 1 (its two measurements ARE the control: an exact counter shown equal on two readings), the plant,
+  the verdicts, the step's budget.
+
+**Prediction, sealed before the PR's run.** The PR's own `ku-delta-redfirst` run prints `base: REUSED` once, passes
+(ARM A passes the plant, ARM A′ refuses it on the ms ceiling), and its measuring step takes about three quarters of a
+four-tree run on the same class of draw: about 3 h 30 m to 3 h 50 m on Azure, about 2 h 40 m to 2 h 50 m on AWS.
+WRONG IF it takes more than 4 h 15 m on Azure (the saving did not happen) or if ARM 2's verdict differs from the
+four-tree runs'.
