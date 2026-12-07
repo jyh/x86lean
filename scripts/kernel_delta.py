@@ -1814,17 +1814,70 @@ def coverage_problems(expected_by_side, merged):
     return probs
 
 
-def shard_plan(path, n):
+# ⭐ D502 (STATUS-paris row 205): A GATED MODULE IS READ TWICE A PASS, AND THE PLAN WEIGHED IT ONCE. `kernel_cost
+# --emit-json` profiles every module of the shard (`profile_module`, timed into `cpu.real_s`) and THEN profiles each
+# `--decl-modules` file again for its per-declaration times (`per_declaration`, a second `lean` over the same file,
+# timed nowhere). The plan summed `cpu.real_s` only, so the shard holding Tests.Coverage carried a load the plan never
+# saw. Measured on run 47739283377 (12 passes a side): shard 2's pass took 659-662 s against 443-448 s of module wall,
+# a 212-213 s remainder, where Tests.Coverage's own wall is 210 s; shards 1 and 3 have 0-1 s of remainder. Shard 2 ran
+# 4 h 56 m of its step's 300 min while shard 3 ran under 2 h. ⇒ the second pass is weighed as the module's own wall
+# (the same file, elaborated again). ⚠️ LIMIT: an estimate, not a reading, since nothing times `per_declaration`; the
+# remainder above is what checks it.
+def decl_pass_modules(data):
+    """The modules a pass reads twice: the readings' own `decl_map` (what that run did) and this tree's gated
+    declarations (what the next run will do)."""
+    return sorted(set(data.get("decl_map") or {}) | set(gated_declarations()))
+
+
+def read_estimates(path):
+    """{module: seconds} from an `--estimate` file: `<module> <seconds>` lines, `#` comments. Refuses (ValueError)
+    any other shape, a module listed twice, or a weight that is not positive."""
+    est = {}
+    with open(path, encoding="utf-8") as fh:
+        for k, line in enumerate(fh, 1):
+            s = line.split("#", 1)[0].strip()
+            if not s:
+                continue
+            m = re.fullmatch(r"([A-Za-z0-9_.]+)\s+([0-9]+(?:\.[0-9]+)?)", s)
+            if not m or float(m.group(2)) <= 0:
+                raise ValueError(f"{path}:{k}: not `<module> <seconds>` with seconds > 0: {s!r}")
+            if m.group(1) in est:
+                raise ValueError(f"{path}:{k}: {m.group(1)} listed twice")
+            est[m.group(1)] = float(m.group(2))
+    return est
+
+
+# ⭐ D502 §3: A MODULE NO RUN HAS READ IS PLACED FROM A STATED ESTIMATE, NEVER BY HAND. A wave's new modules have no
+# runner reading before its PR's first CI run, and that run is the one the plan must already fit (Z1: eleven anchor
+# modules estimated at 1,300-1,900 s a head pass, D502 §2). `--estimate FILE` weighs each module the readings do not
+# hold at its stated seconds (twice if gated, as a read one is), and the plan's output NAMES every estimated module.
+# ⛔ An estimate for a module the readings DO hold refuses: a reading beats an estimate, and a silent override would
+# let a guess re-balance modules that were measured.
+def shard_plan(path, n, estimates=None):
     """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
-    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms."""
+    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms, and
+    TWICE that for a module read twice a pass (D502, `decl_pass_modules`). `estimates` ({module: s}, D502 §3) adds
+    modules the readings do not hold; one they do hold raises ValueError."""
     data = json.load(open(path, encoding="utf-8"))
     passes = data["readings"]["head"]
     mods = sorted(set().union(*[set(r.get("modules", {})) for r in passes]))
+    estimates = dict(estimates or {})
+    clash = sorted(set(estimates) & set(mods))
+    if clash:
+        raise ValueError(f"an estimate for {len(clash)} module(s) the readings hold ({', '.join(clash[:5])}): "
+                         f"a reading beats an estimate, so drop those lines")
+    twice = set(decl_pass_modules(data))
     w = {}
     for m in mods:
         xs = [r["cpu"][m]["real_s"] for r in passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
         w[m] = statistics.median(xs) if xs else statistics.median(
             [r["modules"][m] / 1000.0 for r in passes if m in r.get("modules", {})])
+    for m, sec in estimates.items():
+        w[m] = sec
+    mods = sorted(w)
+    for m in mods:
+        if m in twice:
+            w[m] *= 2
     load = [0.0] * n
     plan = {}
     for m in sorted(mods, key=lambda x: (-w[x], x)):
@@ -2000,6 +2053,49 @@ def shard_arms():
                 arm(f"RED: --shard {spec!r} refuses", False, "accepted")
             except ValueError:
                 arm(f"RED: --shard {spec!r} refuses", True)
+        # D502: the planner weighs a module read twice a pass (its per-declaration profile) twice. Walls 10 (gated),
+        # 12 and 7 over 2 shards: weighed once, 12 | 10 + 7; weighed twice, the gated module (20) is alone, 20 | 12 + 7.
+        def walls(decl_map):
+            d = _synthetic({"GA": 1.0, "GB": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
+            for r in d["readings"]["head"]:
+                r["cpu"] = {"GA": {"real_s": 10.0}, "GB": {"real_s": 12.0}, "GC": {"real_s": 7.0}}
+            d["decl_map"] = decl_map
+            p = os.path.join(td, "walls.json")
+            json.dump(d, open(p, "w", encoding="utf-8"))
+            return shard_plan(p, 2)
+        plan, load, w = walls({"GA": ["t1"]})
+        arm("D502: a module read twice a pass (decl_map) weighs twice its wall, and the plan puts it alone",
+            w["GA"] == 20.0 and plan["GB"] == plan["GC"] != plan["GA"] and sorted(load) == [19.0, 20.0],
+            f"w {w} plan {plan} load {load}")
+        plan, load, w = walls({})
+        arm("control: the same walls with no gated module weigh once (12 | 10 + 7)",
+            w["GA"] == 10.0 and plan["GA"] == plan["GC"] != plan["GB"] and sorted(load) == [12.0, 17.0],
+            f"w {w} plan {plan} load {load}")
+        # D502 §3: a module no run has read is placed from a stated estimate; an estimate for a read one refuses.
+        p_est = os.path.join(td, "walls.json")
+        plan, load, w = shard_plan(p_est, 2, {"GN": 15.0})
+        arm("D502 §3: an estimated module (GN 15 s, unread) is weighed at its estimate and placed (load 44 s = 15 + 29)",
+            w.get("GN") == 15.0 and "GN" in plan and abs(sum(load) - 44.0) < 1e-9,
+            f"w {w} plan {plan} load {load}")
+        try:
+            shard_plan(p_est, 2, {"GB": 1.0})
+            arm("RED: an estimate for a module the readings hold refuses (a reading beats an estimate)", False,
+                "accepted")
+        except ValueError as e:
+            arm("RED: an estimate for a module the readings hold refuses (a reading beats an estimate)",
+                "GB" in str(e) and "reading beats" in str(e), str(e))
+        ef = os.path.join(td, "est.txt")
+        for body, want in (("GN x\n", "not `<module> <seconds>`"), ("GN 0\n", "not `<module> <seconds>`"),
+                           ("GN 1\nGN 2\n", "listed twice")):
+            open(ef, "w", encoding="utf-8").write(body)
+            try:
+                read_estimates(ef)
+                arm(f"RED: a bad estimate file refuses ({want})", False, "accepted")
+            except ValueError as e:
+                arm(f"RED: a bad estimate file refuses ({want})", want in str(e), str(e))
+        open(ef, "w", encoding="utf-8").write("# a comment\nGN 15.5  # its source\n")
+        arm("control: a well-formed estimate file reads (comments skipped)", read_estimates(ef) == {"GN": 15.5},
+            read_estimates(ef))
     return names, bad
 
 
@@ -3053,10 +3149,10 @@ def selftest_measure():
 KNOWN_FLAGS = {"--selftest", "--selftest-measure", "--budget", "--readings",
                "--head", "--base", "--repeats", "--out", "--save-readings",
                "--plant", "--help", "-h", "--refusal-by-record",
-               "--shard", "--sharded-verdict", "--shard-plan"}
+               "--shard", "--sharded-verdict", "--shard-plan", "--estimate"}
 VALUED_FLAGS = {"--budget", "--readings", "--head", "--base", "--repeats",
                 "--out", "--save-readings", "--plant",
-                "--shard", "--sharded-verdict", "--shard-plan"}
+                "--shard", "--sharded-verdict", "--shard-plan", "--estimate"}
 
 
 def check_argv(argv=None):
@@ -3109,13 +3205,19 @@ def main():
     if arg("--shard-plan"):
         # D474: `--shard-plan <readings.json> --shard <N>` prints the balanced plan's lines; nothing is written.
         _n = int(arg("--shard", "3").split("/")[-1])
-        plan, load, w = shard_plan(arg("--shard-plan"), _n)
+        _est = read_estimates(arg("--estimate")) if arg("--estimate") else {}
+        plan, load, w = shard_plan(arg("--shard-plan"), _n, _est)
         print(f"@shards {_n}")
         for m in sorted(plan, key=lambda x: (plan[x], -w[x], x)):
             print(f"{m} {plan[m]}")
         print(f"# estimated wall per pass, from {arg('--shard-plan')}'s head passes: "
               + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
               + f" (one unsharded pass {sum(load):.0f} s)")
+        _tw = [m for m in decl_pass_modules(json.load(open(arg("--shard-plan"), encoding="utf-8"))) if m in w]
+        print(f"# weighed twice (D502: read again for per-declaration times; the second pass estimated as the "
+              f"module's own wall): {', '.join(f'{m} {w[m]:.0f} s' for m in _tw) or 'none'}")
+        print("# ESTIMATED, not read (D502 §3" + (f", from {arg('--estimate')}" if arg("--estimate") else "") + "): "
+              + (', '.join(f'{m} {w[m]:.0f} s' for m in sorted(_est, key=lambda x: -w[x])) if _est else 'none'))
         return 0
     if arg("--sharded-verdict"):
         return sharded_verdict(arg("--sharded-verdict"), default_ms, budgets, floor)

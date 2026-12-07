@@ -319,36 +319,77 @@ def ms_of(worktree):
     return kd.profile(worktree, sorted(kd.gated_declarations()))["modules"]
 
 
-def measure(base_rev, head_rev, keep=None, plant=None):
+def reused_base(base_from, rev, modules, machine):
+    """(problem, side): ARM 2's BASE taken from ARM 1's reading, or the reason it cannot be.
+
+    ⭐ WHY (2026-12-06, the job at 4 h 59 m of its step's 310): ARM 2's base is the UNPLANTED head, the very tree ARM 1
+    has just measured twice. In ARM 2 the base is read for Δku only (A′'s ms half there is judged against the per-run
+    ceilings ARM 1 derived), and ku is exact, so ARM 1's head reading IS ARM 2's base reading. Re-measuring it was one
+    of the job's four tree measurements (~37 min of profile and ~35 min of ku read each), saved with no arm weakened.
+    ⛔ It is reused only when it is a reading of the SAME revision, UNPLANTED, on THIS machine, over the SAME modules
+    the planted measurement derives; anything else is a problem sentence and `measure` refuses on it (rc 2)."""
+    if base_from.get("planted"):
+        return ("the reading offered as ARM 2's base is PLANTED, so it is not the unplanted tree the base must be", None)
+    if base_from.get("head_rev") != rev:
+        return (f"the reading offered as ARM 2's base measured {str(base_from.get('head_rev'))[:9]}, and this base is "
+                f"{rev[:9]}: a reading of another revision is not this one's", None)
+    if base_from.get("machine") != machine:
+        return (f"the reading offered as ARM 2's base was taken on {base_from.get('machine')!r} and this measurement "
+                f"runs on {machine!r}: per-box readings say nothing about another box", None)
+    have = set(base_from.get("head_ku") or {})
+    if have != set(modules):
+        diff = sorted(have ^ set(modules))
+        return (f"the reading offered as ARM 2's base read {len(have)} module(s) and this measurement derives "
+                f"{len(modules)}; they differ on {diff[:5]}{' …' if len(diff) > 5 else ''}", None)
+    return (None, {"ku": dict(base_from["head_ku"]), "ms": dict(base_from["head_ms"]),
+                   "new": list(base_from.get("new_modules") or [])})
+
+
+def measure(base_rev, head_rev, keep=None, plant=None, base_from=None):
     """⭐ BOTH ARMS GET THE IDENTICAL MEASUREMENT — the arm switch lives in
     `verdict` alone. That is not an economy, it is what makes the red-first
     demonstration mean anything: a plant that A passes and A′ refuses has to be a
     difference between two DESIGNS, not between two programs that measured
-    different things."""
+    different things.
+
+    `base_from`: a reading of the SAME unplanted revision taken earlier in this run (ARM 1's), whose head side becomes
+    this measurement's base instead of measuring that tree again (`reused_base` says when it may)."""
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-kudelta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
     made = []
     try:
-        for wt, rev in ((base_wt, base_rev), (head_wt, head_rev)):
+        sides = ((head_wt, head_rev),) if base_from else ((base_wt, base_rev), (head_wt, head_rev))
+        for wt, rev in sides:
             if not os.path.exists(wt):
                 kd.git("worktree", "add", "--detach", wt, rev)
                 made.append(wt)
         if plant:
             plant(head_wt)
-        print("profiling base …", flush=True)
-        base_p = kd.profile(base_wt, sorted(kd.gated_declarations()))
+        if base_from is None:
+            print("profiling base …", flush=True)
+            base_p = kd.profile(base_wt, sorted(kd.gated_declarations()))
+        else:
+            print(f"base: REUSED, ARM 1's reading of {str(base_from.get('head_rev'))[:9]} (unplanted, this box), "
+                  f"not measured again — see `reused_base`", flush=True)
+            base_p = {"modules": dict(base_from.get("head_ms") or {})}
         print("profiling head …", flush=True)
         head_p = kd.profile(head_wt, sorted(kd.gated_declarations()))
         modules = ku_modules(base_p, head_p)
         print(f"{len(modules)} modules, derived from the profiler on both trees")
-        new = new_modules(base_wt, modules)
-        print("base tree:")
-        base_ku = ku_of(base_wt, modules)
+        if base_from is None:
+            new = new_modules(base_wt, modules)
+            print("base tree:")
+            base_ku = ku_of(base_wt, modules)
+        else:
+            problem, side = reused_base(base_from, kd.git("rev-parse", base_rev), modules, kd.socket.gethostname())
+            if problem:
+                refuse(f"⛔ ARM 2's base cannot be reused: {problem}.")
+            new, base_ku = side["new"], side["ku"]
         print("head tree:")
         head_ku = ku_of(head_wt, modules)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),
-                "planted": bool(plant), "box": kd.box_stamp(),
+                "planted": bool(plant), "base_reused": base_from is not None, "box": kd.box_stamp(),
                 "machine": kd.socket.gethostname(),
                 "base_ku": base_ku, "head_ku": head_ku, "new_modules": new,
                 "base_ms": base_p["modules"], "head_ms": head_p["modules"]}
@@ -894,6 +935,31 @@ def selftest():
         # ── the cross-registry check ───────────────────────────────────────
         # red-first: with the comparison reversed, the shipped registry reds.
         check("the shipped registry cross-checks CLEAN", check_registry(quiet=True) == 0)
+
+        # ── ARM 2's base reused from ARM 1 (2026-12-06) ────────────────────
+        # red-first: each guard in `reused_base` removed in turn reds exactly its arm below.
+        rev = "c" * 40
+        ctl = {"head_rev": rev, "planted": False, "machine": "boxA", "new_modules": [],
+               "head_ku": {"X86.Basic": 15856, "X86.Syntax": 86993}, "head_ms": {"X86.Basic": 190.0, "X86.Syntax": 4080.0}}
+        mods = ["X86.Basic", "X86.Syntax"]
+        prob, side = reused_base(ctl, rev, mods, "boxA")
+        check("CONTROL — ARM 1's unplanted reading of the same revision, box and modules IS ARM 2's base, exactly",
+              prob is None and side["ku"] == ctl["head_ku"] and side["ms"] == ctl["head_ms"] and side["new"] == [])
+        check("…and it is a COPY: a later write to the base side cannot reach back into ARM 1's reading",
+              prob is None and side["ku"] is not ctl["head_ku"] and side["ms"] is not ctl["head_ms"])
+        prob, _ = reused_base(dict(ctl, planted=True), rev, mods, "boxA")
+        check("RED — a PLANTED reading is never a base", prob is not None and "PLANTED" in prob)
+        prob, _ = reused_base(ctl, "d" * 40, mods, "boxA")
+        check("RED — a reading of ANOTHER revision is never this base", prob is not None and "another revision" in prob)
+        prob, _ = reused_base(ctl, rev, mods, "boxB")
+        check("RED — a reading from ANOTHER box is never this base", prob is not None and "another box" in prob)
+        prob, _ = reused_base(ctl, rev, mods + ["X86.New"], "boxA")
+        check("RED — a module set that differs is never this base (it names the difference)",
+              prob is not None and "X86.New" in prob)
+        # LIMIT: read from the source, not driven (a real ARM 2 is a full measurement of two trees).
+        import inspect
+        check("ARM 2 of `--selftest-measure` passes ARM 1's reading as its base",
+              "plant=plant_ku_blind(), base_from=ctl)" in inspect.getsource(selftest_measure))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1029,7 +1095,8 @@ def selftest_measure():
             rc_total = 1
 
     print(f"\n── ARM 2 · THE ku-BLIND PLANT (K3, n={K3_N}) ────────────────────────")
-    pl = measure(head, head, keep=None, plant=plant_ku_blind())
+    # ⭐ ITS BASE IS ARM 1's HEAD READING (`reused_base`): the same unplanted tree, read twice already in this run.
+    pl = measure(head, head, keep=None, plant=plant_ku_blind(), base_from=ctl)
     if pl["machine"] != mach:
         print(f"⛔ the plant was measured on {pl['machine']!r} and the control on "
               f"{mach!r}; per-run ceilings from one box say nothing about another.")
