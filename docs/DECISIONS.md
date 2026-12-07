@@ -35036,6 +35036,15 @@ Six more `shard_arms` (137 → 143): an estimated module placed at its weight; t
 estimate files (a non-number, a zero, a duplicate); a well-formed file with comments as the control. Red backwards: with
 the refusal removed, exactly its arm fails (1 of 143); with the estimates ignored, exactly the placement arm fails.
 
+**And the seam the widening crosses: `check_ci_shards.py` check 12.** Nothing tied kernel-delta's `matrix.shard`, the
+`/N` its measuring step passes and the plan's `@shards N` together. A `/N` the plan does not hold refuses at each
+shard's start, but a matrix SHORTER than N leaves a shard no job reads, and only the `kernel-delta` job's merge says so,
+after the other shards' 3-4 h. Check 12 holds the three equal; seven selftest arms (a control on the real files; a
+shorter matrix; a /N the plan does not hold; a literal k; the plan widened with ci.yml unchanged, which is Z1's seam;
+the job renamed; an unreadable plan as a refusal) and the PyYAML-absent refusal (41 → 48 arms). Red backwards: with
+the matrix comparison off, exactly the two matrix plants fail; the real `main` run with ci.yml's kernel-delta matrix
+cut to `[1, 2]` fails, naming check 12 (the file restored, `cmp`).
+
 ### 4. What this step is
 A method-only change (kernel_delta.py; the plan file is an exempt path), so its kernel-delta run is an IDENTITY (row
 85). It rides D500's branch so one PR run reads both sealed predictions: D500's on `ku-delta-redfirst`, this one on the
