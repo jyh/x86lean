@@ -30,9 +30,15 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`, and every form has a theorem stating its effect as an
-equation on the state record, so what a form does not change is **proved**
-unchanged, not assumed.
+total function `step`. Theorems in `X86/` apply `step` to **77 of the 159**
+constructors of the instruction syntax `Op`, each for at least one form: they
+state the whole post-state as an equation for 46, so what those forms do not
+change is **proved** unchanged, not assumed; one component of it for 18; and
+only whether the step halts for 13. `vex`, the one constructor that carries
+every VEX form, is named by 2 of them. The other constructors' forms are
+characterized by SDM anchor examples, differential runs against x86isa and
+processor probes. `scripts/step_theorem_census.py` derives these numbers, and
+`check_readme_snapshot.py` holds this paragraph to them.
 
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K

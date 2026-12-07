@@ -34998,3 +34998,54 @@ Each re-read at the object before it was written down.
   all `yukon.lan`).
 - kent also reproduced §2's control with the repository's own `verdict()` on all six cells and five more: B1 passes even a
   1,000,000 ms head, and a missing base reading refuses (rc 2), it does not fall back.
+
+## D504 — Row 206 (kent's N6 on the Z1 reads): README's "every form has a theorem stating its effect as an equation" was false on master; the sentence now quotes a derived census, held by `check_readme_snapshot.py`
+
+**Why.** README.md's "What this is" said: *"Every instruction form is a total function `step`, and every form has a
+theorem stating its effect as an equation on the state record, so what a form does not change is **proved**
+unchanged, not assumed."* That sentence was accepted debt in `.prose-lean-baseline`, and nothing had ever read it.
+kent's N6 on the Z1 reads named it. At master 098d819 no theorem quantifies over every instruction, and most
+constructors are named by none.
+
+### 1. The census (`scripts/step_theorem_census.py`)
+For each constructor of `inductive Op` (X86/Syntax.lean), the census records the strongest kind of theorem in
+`X86/*.lean` whose statement applies `step` to an instruction built with it:
+
+```
+  EQ     `step ⟨.c …⟩ s = …`                      the whole post-state            46
+  FIELD  `(step ⟨.c …⟩ s).f = …`, f not `stopped`  one component of it             18
+  STOP   `(step ⟨.c …⟩ s).stopped = …` only        whether the step halts          13
+  NONE   no theorem applies `step` to it                                           82
+                                                   of 159 constructors; 347 theorems in 18 files
+```
+
+A constructor counts once its first theorem lands. That theorem may fix an operand shape (`step_mov_reg_reg`), fix a
+kind, or carry a hypothesis (`step_vbin` assumes `k.xmmTaken = true`, row 207). So each class means *at least one
+form of the constructor*, and the README says so. `vex` carries every VEX form and is named by two theorems, both for
+the one kind `shufb` (`vexbin_shufb_is_vexshufb`, `vexbinm_shufb_is_vexshufbm`), so the README states that
+count separately rather than let one constructor stand for 405 mnemonics. **Limit**, printed with every result: this is a regex over statement text, not over Lean's elaborated
+types. It errs both ways. It misses a `step i s` whose `i` is fixed by a hypothesis, and it counts a `step` applied
+inside a hypothesis as if it were the conclusion. Measured at master: one theorem applies `step` outside its
+conclusion (`call_ret`, Effects.lean), and `call` is EQ by the conclusions at Theorems.lean:647-670 anyway, so
+restricting to conclusions leaves the same 77.
+The selftest plants one theorem per class plus a `def` and a commented-out theorem; neither of the last two may
+count. A mutant that drops the STOP arm reds the selftest (rc 1).
+
+### 2. The sentence, and its gate
+The sentence now names the census and the gate that holds it to the census. `check_readme_snapshot.py` reads its six
+numbers from the paragraph, flattened because the claim wraps across lines: 77, 159, 46, 18, 13, and `vex`'s 2.
+Its selftest mutates each number once and plants one constructor in `inductive Op` as a source mutation. All seven
+are caught, rc 1. The gate now checks 20 headline numbers, up from 14, and prints the census's LIMIT beside its CLEAN.
+
+### 3. What this owes
+- `.prose-lean-baseline`: the old sentence's line (8796e79228b6, `lexicon-e2`) is deleted, as STALE-BASELINE asks.
+  The baseline only shrinks.
+- The new sentence (8fc5d6f5d3a2) is a claim ("theorems", "proved"). Under check_prose_lean it needs a record naming
+  its Lean statement and a non-author reader, so this branch is red on prose-Lean until that read lands. The counts
+  are the census's. The statement the "proved unchanged" clause rests on is a whole-state equation; I propose
+  `X86/Theorems.lean::step_vbin` (generic in `k`, `step … = { s with xmm := …, rip := … }`), and the reader chooses.
+- The paper's own universal (`paper/x86lean-semantics.tex`, "a characterization equation per form",
+  o38-2026-11-15-031) is the paper's to narrow, with these numbers. It is not edited here.
+- After Z1 lands, `inductive Op` gains `evex`, which no theorem names, so 160 constructors and NONE 83 (the census
+  run on paris/z1-arm-c 421742d). Whichever of this change and Z1 lands second updates the README's numbers, and
+  this gate fails until it does.
