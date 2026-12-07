@@ -2741,7 +2741,9 @@ theorem step_vsha_flags (h : Live s) (k : ShaKind) (d x : XmmReg) :
 
 /-- ⛔⭐ AN UNALIGNED SHA m128 FAULTS (Exception Type 4, D110). ⚠️ INTEL'S RULE, DECLARED (D459): AMD's APM
 (26568 rev 3.22) lists no misalignment #GP for SHA256MSG1/MSG2/RNDS2, and three AMD parts execute them unaligned
-(hwprobe set AS). x86lean models the SDM's Type 4; on AMD this theorem describes the model, not the processor. -/
+(hwprobe set AS). x86lean models the SDM's Type 4; on AMD this theorem describes the model, not the processor.
+⭐ AND INTEL SILICON STANDS BESIDE IT (D464): an Intel Xeon 6975P-C (CPUID.07H:EBX.SHA = 1) faults all three unaligned
+forms with the #GP signature D461 compares, its aligned twins completing (hwprobe 47116162814 and 47140088238). -/
 theorem vsham_unaligned_faults (k : ShaKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
     (step ⟨.vsham k d ea, len⟩ s).stopped = true := by
@@ -2841,7 +2843,12 @@ floating-point arithmetic, SQRTPS, CVTPD2PS, the packed branch of CMPPS/CMPPD, t
 conversions, SHUFPS/SHUFPD, PABSB/W/D and MOVNTDQA, each at a 128-bit memory source. Each statement is
 `vsham_unaligned_faults`'s, with the arm's own side condition where its check is conditional: the SCALAR
 compare reads an unaligned m32/m64 (`sc = false` below) and a WIDENING conversion reads an unaligned m64
-(`k.widens = false`). No vector tests any of these faults; the statements are about the model only. -/
+(`k.widens = false`). No vector tested any of these faults when this section was written; the statements are
+about the model only. ⛔ D478 (record 58) adds a RUN for four of the eight: the reference model refuses an unaligned
+operand and executes an aligned one at the PS and PD arithmetic bodies, SQRTPS, CMPPS, CMPPD and CVTPD2PS (asked by
+execution, D456), so `addps_m_unal`, `addpd_m_unal`, `sqrtps_m_unal`, `cmpps_m_unal`, `cmppd_m_unal` and
+`cvtpd2ps_m_unal` have both sides refuse, priced by four plants that ignore the rule. The other four (the
+non-widening conversions, SHUFPS/SHUFPD, PABS, MOVNTDQA) stay theorem-only. -/
 section D455
 variable {len : Nat} {s : Cpu}
 

@@ -43,6 +43,7 @@ vmovdqu_yl	vex.vexload256 .dqu
 vmovups_xs	vex.vexstore .ups
 vpaddb_x	vex.vexbinm .addb
 # ⭐ D467: an ALIAS is two constructors the model gives the SAME instruction. CVTPD2PS's memory form is `vcvtpd2psm` in
-# the differential vectors (D294) and `vcvtpkm .pd2ps` in D436's silicon anchors; D436 made `.pd2ps` the landed
-# function (`cvtpkAll_pd2ps`, rfl on the lane function), and the two step arms apply the same alignment rule and writes.
-@alias	vcvtpd2psm	vcvtpkm .pd2ps	cvtpkAll_pd2ps
+# the differential vectors (D294) and `vcvtpkm .pd2ps` in D436's silicon anchors. D436 proved the two step arms equal:
+# `d436_vcvtpkm_pd2ps_is_landed` (Tests/AnchorsCvt.lean), and the gate requires the named lemma to state that (D479;
+# this line named `cvtpkAll_pd2ps`, the lane-function lemma, until D479).
+@alias	vcvtpd2psm	vcvtpkm .pd2ps	d436_vcvtpkm_pd2ps_is_landed
