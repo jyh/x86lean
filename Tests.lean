@@ -82,3 +82,4 @@ import Tests.LogicLoop
 import Tests.LogicKit
 import Tests.LogicRead
 import Tests.LogicMemRel
+import Tests.AlignProbeTheorems

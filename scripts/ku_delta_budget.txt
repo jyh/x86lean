@@ -295,3 +295,5 @@ Tests.AnchorsVexSilX @ku 383126
 Tests.AnchorsVexSilY @ku 472415
 Tests.AnchorsVexSilZ @ku 609490
 X86.Bound @ku 797510
+# D479 (record 58): the NEW unit, the count ku_delta printed on refusing it (5c69ab1 → 8f7e535, yukon.lan, 2026-12-05), copied.
+Tests.AlignProbeTheorems @ku 25770

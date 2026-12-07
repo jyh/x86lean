@@ -3951,6 +3951,22 @@ def vectors : List Vec :=
     , bytes := "660feb4308", instr := ⟨.vbinm .or .x0 { base := some .rbx, disp := 8 }, 5⟩ }
   , { id := "pxor_m_unal", mnemonic := "pxor", asm := "pxor 0x8(%rbx), %xmm0"
     , bytes := "660fef4308", instr := ⟨.vbinm .xor .x0 { base := some .rbx, disp := 8 }, 5⟩ }
+  -- ⭐⭐⭐ D478 (record 58): SIX MORE THE ORACLE JUDGES BY RUN, the reference-model functions D456 found refusing ONLY
+  -- when unaligned (ADDPS, ADDPD, SQRTPS, CMPPS, CMPPD, CVTPD2PS), one vector per function, every address 0x8(%rbx) =
+  -- 0x2008 (RBX is 0x2000 at every state). Both sides refuse, and four plants price that agreement in `refused`
+  -- (`wrongVparithmIgnoresAlignment` and its three siblings in Main.lean). Byte strings from clang.
+  , { id := "addps_m_unal", mnemonic := "addps", asm := "addps 0x8(%rbx), %xmm0"
+    , bytes := "0f584308", instr := ⟨.vparithm .add false .x0 { base := some .rbx, disp := 8 }, 4⟩ }
+  , { id := "addpd_m_unal", mnemonic := "addpd", asm := "addpd 0x8(%rbx), %xmm0"
+    , bytes := "660f584308", instr := ⟨.vparithm .add true .x0 { base := some .rbx, disp := 8 }, 5⟩ }
+  , { id := "sqrtps_m_unal", mnemonic := "sqrtps", asm := "sqrtps 0x8(%rbx), %xmm0"
+    , bytes := "0f514308", instr := ⟨.vsqrtpsm .x0 { base := some .rbx, disp := 8 }, 4⟩ }
+  , { id := "cmpps_m_unal", mnemonic := "cmpeqps", asm := "cmpeqps 0x8(%rbx), %xmm0"
+    , bytes := "0fc2430800", instr := ⟨.vcmpm false false 0 .x0 { base := some .rbx, disp := 8 }, 5⟩ }
+  , { id := "cmppd_m_unal", mnemonic := "cmpeqpd", asm := "cmpeqpd 0x8(%rbx), %xmm0"
+    , bytes := "660fc2430800", instr := ⟨.vcmpm false true 0 .x0 { base := some .rbx, disp := 8 }, 6⟩ }
+  , { id := "cvtpd2ps_m_unal", mnemonic := "cvtpd2ps", asm := "cvtpd2ps 0x8(%rbx), %xmm1"
+    , bytes := "660f5a4b08", instr := ⟨.vcvtpd2psm .x1 { base := some .rbx, disp := 8 }, 5⟩ }
   -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 17 — THE PACKED COMPARES, and the group was
   -- PICKED FROM A MEASUREMENT RATHER THAN FROM A RANK (D115).  Every other
   -- candidate of this size in the residue REFUSES on the oracle: the whole
