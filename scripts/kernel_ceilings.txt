@@ -651,6 +651,14 @@ Tests.AnchorsVexSilX 2570 @on katmai
 Tests.AnchorsVexSilY 3300 @on katmai
 Tests.AnchorsVexSilZ 4095 @on katmai
 X86.Bound 6030 @on katmai
+# D479 (record 58): the NEW unit's katmai ceiling, the line kernel_delta printed on refusing it at its K (5c69ab1 → 8f7e535,
+# katmai, --repeats 4, 2026-12-05), copied, not retyped: Tests.AlignProbeTheorems head 79.0 ms ⇒ max(79.0 × 3, 50).
+Tests.AlignProbeTheorems 237 @on katmai
+# D479 (record 58), runner, 2026-12-06: the line kernel_delta's sharded verdict PRINTED on refusing the NEW unit over
+# PR #240's own shard readings (run 47629751217, shards 1-3 on runnervm5g69j, 7ae8c2b → c1a967f9c: Tests.AlignProbeTheorems
+# head 124.5 ms, max(x 3, 50)), copied, not retyped. That job's verdict step was SKIPPED behind its drift selftest (the
+# record-58 row not yet re-recorded), so `--sharded-verdict` was run by hand over the run's three shard artifacts, unchanged.
+Tests.AlignProbeTheorems 374 @on runner-pool
 # D473, runner: the lines the landing's own kernel-delta job PRINTED on refusing the same 39
 # NEW units (run 47129355822, job 144334538819, head 19b1606 on ip-10-0-139-0; its Lean inputs equal K1's head), copied by script, not retyped.
 # In D396's pool form.
