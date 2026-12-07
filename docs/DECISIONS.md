@@ -35007,9 +35007,24 @@ why it is unbalanced, before Z1's PR runs.
   modules (Tests.AlignProbeTheorems, which had no line, now has one), an estimated 423 · 423 · 423 s a pass. Shard 1 is
   Tests.Coverage (420 s with its second read) and seven small modules. The file's lines equal the derivation (`cmp`).
 - n = 4 buys master nothing: Tests.Coverage alone is 420 s, so its shard stays at 420 s and the other three fall to
-  283 s. Z1 is different: about +500 s a pass of new modules (an estimate from katmai and yukon; no runner reading
-  exists yet) gives a 675 s shard at n = 3 and about 450 s at n = 4. ⇒ Z1's PR moves to n = 4 and places its own
-  modules in the plan, in its own diff, before its first CI run.
+  283 s.
+- **Z1 is different, and larger than row 205 said.** ⛔ *Corrected before any PR: this bullet first read "about +500 s a
+  pass of new modules … a 675 s shard at n = 3 and about 450 s at n = 4", carried from row 205's estimate. Three routes
+  put it at three to four times that.* Z1's eleven new anchor modules, estimated on the runner (no runner reading of
+  them exists yet), per head pass:
+  ```
+    katmai kernel ms (Z1-0's K, 12-05) × the anchors' runner wall / katmai kernel   594 s × 2.92 = 1,732 s
+        (that ratio over 35 existing anchor modules: p25 2.15, p75 3.16, so 1,274-1,873 s)
+    yukon ku (Z1's A′, 12-06) × the runner's seconds per M ku                        307.6 M × 6.14 = 1,889 s
+        (a fit over 62 existing anchor modules, r = 0.97)
+    katmai wall × the runner/katmai wall ratio over the 13 modules over 15 s         1,376 s
+        (katmai's walls come in ~10 s steps, so this route is the coarsest)
+  ```
+  So Z1's head pass is about 3,000 s against master's 1,269 s. Its own PR runs 12 base and 12 head passes, about 14 h of
+  runner time: n = 4 gives about 3.6 h a shard plus the builds, n = 5 about 2.9 h. Once Z1 is on master both sides
+  read about 3,000 s, 24 passes are about 20 h, and n = 6 gives about 3.3 h a shard (Tests.Coverage's floor is 2.8 h).
+  ⇒ Z1's PR places its own modules and widens the plan in its own diff, before its first CI run; the width every later
+  PR pays is a decision owed at Z1's landing, from Z1's own run.
 
 ### 3. What this step is
 A method-only change (kernel_delta.py; the plan file is an exempt path), so its kernel-delta run is an IDENTITY (row
