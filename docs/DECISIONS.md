@@ -37399,3 +37399,68 @@ was missing), or any shard's median pass differs from its estimate here by more 
 **Limits.** The second read is estimated as the module's own wall, not timed: the remainder above is what checks it.
 The plan's balance is a forecast from one run of one tree. A module added after it goes to its hash shard until a line
 places it (D474).
+
+## D503 — Row 205 / Z1 (row 189): Z1's shard plan is n = 6, placed by D502 §3's `--estimate` from K1's katmai readings; 502 s a head pass on every shard, priced at 3.34 h on the heaviest shard of Z1's PR run
+
+**Why now.** Z1 adds 14 modules that no runner has read, and its PR's first CI run is the one the plan must already
+fit. D502 §2 sized them at 1,300-1,900 s a head pass from three routes and named n = 6 as provisional until Z1's own
+katmai K (K1) was read. K1 is read, so the plan is derived from it here.
+
+### 1. K1, the readings
+- K1 ran on katmai from 19b9dbc (master) to c619390 (Z1 with the `step` arm), four passes a side, alternated,
+  2026-12-07 08:43-12:51Z. Since c619390 this branch changed only `.prose-lean-reads` (0350856), which `lake` never
+  reads, so the readings describe this tree.
+- `kernel_delta` exited rc 3, its refuse class: 14 NEW units, which no ceiling covers and which the gate does not judge.
+  103 units read ok and none is over budget. The 14 katmai ceilings are the lines it printed, copied by script at
+  d3271d6.
+- D497 §3's three sealed predictions hold, read at K1's log by kent (non-author, 2026-12-07): X86.YmmHi read
+  10.5 → 10.6 ms (+0.1, ok); X86.Zmm, new, read 21.0 ms against 21 ± 3; and every other unit read ok (103, none over).
+
+### 2. The estimate (`scripts/kernel_delta_estimates.txt`)
+- The runner readings are D502's: run 47739283377's three shard jobs, merged (#240's PR run, head 77588f3, 12 head
+  passes). The 14 modules are absent from them.
+- An anchor module is weighed at its katmai kernel seconds × 2.94. That factor is the median runner wall over katmai
+  kernel time across the 45 existing anchor modules (p25 2.16, p75 3.23). The other three (X86.Zmm, X86.Evex,
+  Tests.EvexFpFrame) are under 100 ms of katmai kernel time, so each is weighed at 0.4 s, the median runner wall of the
+  24 existing modules under 100 ms.
+- Total: 1,743 s a head pass. That is inside D502 §2's corrected range of 1,300-1,900 s. The provisional kz1 estimate
+  gave 1,733 s for 13 of them (it had no X86.Zmm line).
+
+### 3. The plan: n = 6
+`kernel_delta.py --shard-plan <run 47739283377, merged> --shard N --estimate scripts/kernel_delta_estimates.txt`,
+priced for Z1's PR run (12 base passes, whose tree lacks the new modules, plus 12 head passes a shard), in hours:
+
+```
+  n   heaviest shard   others            after Z1 lands (24 head passes)
+  3   5.52             4.79, 3.96        6.69
+  4   4.62             3.02-3.43         5.02
+  5   3.81             2.42-2.82         4.02
+  6   3.34             2.05-2.37         3.35
+  7   2.87             1.73-2.19         2.87
+```
+
+The measuring step's budget is 300 minutes (D477), and the step also builds both trees. n = 6 leaves about an hour
+under that budget on the heaviest shard. n = 5 would leave roughly 35-55 minutes, which one slow Azure draw can take
+(D502's heavy shard ran 4 h 56 m of its 300 minutes). So the plan is n = 6. Every shard's head pass is estimated at
+502 s. Shard 1 holds Tests.Coverage, weighed twice (D502), and every one of its modules has been read. Shards 2-6 each
+carry 292-388 s of estimated modules.
+
+- `scripts/kernel_delta_shards.txt`: `@shards 6`, 113 module lines. That is D502's 99 plus the 14 estimated, none
+  dropped, each line as the tool printed it.
+- `ci.yml`: `kernel-delta-shard`'s matrix is `[1, 2, 3, 4, 5, 6]` and its measuring step passes `/6`.
+  `check_ci_shards.py` check 12 reads CLEAN, and a mutant with the matrix cut to `[1..5]` fails it with rc 1, naming
+  `not 1..6 (the plan's @shards 6)` (the file restored). Its selftest reads 48 arms, red 0.
+- `kernel_drift.reading_input` is False for both new data files, as it is for the plan file.
+
+**Prediction, sealed before Z1's PR run.** On Azure, shard 1's measuring step takes 3 h 30 m to 4 h 10 m and each of
+shards 2-6 takes 2 h 0 m to 3 h 10 m. No shard reaches its 300-minute budget, and shard 1 is the slowest. Shard 1's
+median head pass is within 15 % of 502 s. Each of shards 2-6 is within 25 %, because the anchor factor's interquartile
+range runs from 0.73 to 1.10 times its median and most of those shards' load is estimated. On an AWS draw every shard
+scales by the same draw factor. WRONG IF any shard's step reaches 300 minutes, if shard 1 is not the slowest, or if a
+median head pass falls outside its band. The last of these would mean the anchor factor does not carry over to the
+EVEX anchors.
+
+**Limits.** The estimate comes from one katmai K and one runner run. The factor is a median over older anchor modules,
+and the EVEX anchors may sit anywhere in its spread. The ku-delta jobs are not sharded and are not priced here: Z1's
+run is read job by job for them. Once Z1's run has read the 14 modules, the next plan is derived from that run and
+these estimate lines are deleted, because the planner refuses an estimate for a module its readings hold.
