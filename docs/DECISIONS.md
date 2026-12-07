@@ -35026,7 +35026,17 @@ why it is unbalanced, before Z1's PR runs.
   ⇒ Z1's PR places its own modules and widens the plan in its own diff, before its first CI run; the width every later
   PR pays is a decision owed at Z1's landing, from Z1's own run.
 
-### 3. What this step is
+### 3. Placing modules no run has read: `--estimate`
+Z1's modules have no runner reading before the run its plan must already fit, and D474's rule is that the plan's lines
+are DERIVED, never chosen. So `--shard-plan R --shard N --estimate FILE` takes `<module> <seconds>` lines for modules the
+readings do not hold, weighs them at that (twice if gated, as a read module is), and prints an `# ESTIMATED, not read`
+line naming each with its weight. An estimate for a module the readings hold REFUSES: a reading beats an estimate, and a
+silent override would let a guess move measured modules. The estimate file's derivation is the PR's to state.
+Six more `shard_arms` (137 → 143): an estimated module placed at its weight; the refusal for a read module; three bad
+estimate files (a non-number, a zero, a duplicate); a well-formed file with comments as the control. Red backwards: with
+the refusal removed, exactly its arm fails (1 of 143); with the estimates ignored, exactly the placement arm fails.
+
+### 4. What this step is
 A method-only change (kernel_delta.py; the plan file is an exempt path), so its kernel-delta run is an IDENTITY (row
 85). It rides D500's branch so one PR run reads both sealed predictions: D500's on `ku-delta-redfirst`, this one on the
 three shard jobs.
