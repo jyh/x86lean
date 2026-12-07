@@ -34938,6 +34938,67 @@ run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
 - Master's own revision was not rebuilt in the sample; its row is read from the d413 checkout, whose `X86/Syntax.lean` is
   byte-identical to master's (`git diff --quiet` on that path).
 
+## D499 — D498 §5's runner sibling, arm (b): runnervmlun5p's THREE A′ ms lines retired together, because one alone would have left X86.Syntax ungated on that host
+
+D498 §5 named a stale sibling: `X86.Syntax @ms @on runnervmlun5p 1668` (registered 2026-09-14 from a worst of 556) against
+a runner reading today of 4,080 ms (#222's ku-delta, run 47598507005, on `runnervm5g69j`). On a draw of `runnervmlun5p`
+that reading is 2.4× the line: a red on any PR, about a module the PR need not touch. Its two arms were (a) leave it and
+let the first draw red, (b) retire the host's `X86.Syntax` line, "leaving that host to the per-run base × 3 every other
+draw already uses" (D498's words). The helm ruled (b) on my recommendation, in its own change, read with D498.
+
+### 1. THE MECHANISM, READ FROM THE CODE: THE FALLBACK IS PER HOST, NOT PER UNIT
+`ku_delta.judged_ceilings` (and the same test inside `verdict`'s A′ branch) judges a host on the registry's lines when the
+registry names that host on ANY unit, and on `base_ceilings` (base × 3, floor 50) only when it names the host on NONE.
+So retiring the `X86.Syntax` line alone leaves `runnervmlun5p` a NAMED host with two lines, and `X86.Syntax` is then judged
+by nothing there: not 1,668, not base × 3. D498 §5's sentence "leaving that host to the per-run base × 3" was false for
+the one-line arm, and the ruling inherited it from my recommendation.
+
+### 2. THE CONTROL: `verdict(…, "a-prime")` ON ONE HOST'S READINGS, UNDER THREE REGISTRIES
+The three registries are this file with lines DELETED (never retyped): OLD (as on master), B1 (the one `X86.Syntax` line
+retired), B2 (all three `runnervmlun5p` lines retired). Machine `runnervmlun5p`; base readings X86.Basic 189 (its
+registered worst), X86.Syntax 4,080 and X86.Theorems 6,610 (#222's runner readings, D498 §5); head = base ("unchanged"),
+or head X86.Syntax 13,000 ("tripled", 3.2× the base):
+```
+  OLD  host lines Basic, Syntax, Theorems   judged Basic, Syntax, Theorems   unchanged   rc 1  X86.Syntax 4,080 vs 1,668
+  OLD                                                                        tripled     rc 1  X86.Syntax 13,000 vs 1,668
+  B1   host lines Basic, Theorems           judged Basic, Theorems           unchanged   rc 0  CLEAN
+  B1                                                                         tripled     rc 0  CLEAN   ⇐ MISSED
+  B2   host lines none                      judged Basic, Syntax, Theorems   unchanged   rc 0  CLEAN
+  B2                                                                         tripled     rc 1  X86.Syntax 13,000 vs 12,240
+```
+⇒ OLD is the false red D498 §5 named. B1 removes it by removing the gate: a tripled `X86.Syntax` passes. B2 removes it and
+keeps the gate, at base × 3 (4,080 × 3 = 12,240), which is the effect the ruling asked for by name.
+
+### 3. THE DECISION
+Retire all three `runnervmlun5p` lines (`X86.Basic 567 · X86.Syntax 1668 · X86.Theorems 6660`). The host is then judged
+as every other runner host already is. The comment in the file says why all three went and what they read.
+- **What this gives up, said plainly:** on that host, the same two blind spots every other runner host has (a cost the
+  base already carries; drift in steps each under 3×). Those were only ever covered there by lines that are now stale:
+  `X86.Theorems` read 6,610 against 6,660 (99%) in the same run, the next to red.
+- **What it does not touch:** the `yukon.lan` lines keep all three modules in the registry's unit set, which is what
+  `base_ceilings` and the measured red-first arm (`selftest_measure`) both take their units from. `kernel_ceilings.txt`
+  (the ms delta gate's registry, a D372 reading input) is not touched, so no drift row is owed.
+- Gates on the change: `ku_delta.py --check-registry` rc 0; `ku_delta.py --selftest` 49/49.
+- **Reversal is one word:** arm (b) as literally ruled (the `X86.Syntax` line only) is B1 above, restorable by putting back
+  two lines.
+
+### 4. ERRATUM, from kent's non-author reads of D498 and D499 (12-06; #241 merges as is, so D498's two land here)
+Each re-read at the object before it was written down.
+- **D498 §2** cites D475 for "base 1,015 ms, window allowance 6,263.6 ms". Neither number is in D475's text. Both are in
+  the drift ledger's row 98 (`docs/delta-allowance-ledger.jsonl`, cdc65a19 → e1a89f10, katmai): `base_ms` 1015.0 and
+  allowance 6263.565. The figures stand; the citation is that row.
+- **D498 §2's table** dates its master row 2026-12-02, the date of the branch's last commit. The file reached master on
+  2026-12-04, at #236's merge (5cac2c3, the only first-parent commit after aa2150b that touches `X86/Syntax.lean`).
+- **This entry's opening paragraph** first quoted D498 as saying the host "falls back to" the per-run base × 3. D498's
+  words are "leaving that host to"; corrected in place above. §1's quotation was already D498's.
+- **The budget file's comment** said a draw of this host "redded any PR". No such red is observed: 0 of 28 sampled
+  ku-delta jobs drew `runnervmlun5p` (kent's sample). It WOULD red; corrected in place.
+- **NOTE, a further cost of B2 that §3 did not list:** no runner host is left in the A′ registry, so
+  `ku_delta.py --check-registry` now cross-checks the `yukon.lan` lines only (its run on this change lists three lines,
+  all `yukon.lan`).
+- kent also reproduced §2's control with the repository's own `verdict()` on all six cells and five more: B1 passes even a
+  1,000,000 ms head, and a missing base reading refuses (rc 2), it does not fall back.
+
 ## D501 — #240's four LOWs (the helm's read at a0301e5, CONCUR; L1 = kent's F1): the SHUFPD reason, a stale \src note, `--check` made byte for byte, and one wrong name in D479
 
 The helm's non-author read of #240 at a0301e5 (12-06) found 0 HIGH, 0 MED and four LOWs, none a merge condition. L1
