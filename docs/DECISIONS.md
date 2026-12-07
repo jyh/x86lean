@@ -34971,3 +34971,57 @@ side is a copy. The run prints `base: REUSED …` where it used to print `profil
 four-tree run on the same class of draw: about 3 h 30 m to 3 h 50 m on Azure, about 2 h 40 m to 2 h 50 m on AWS.
 WRONG IF it takes more than 4 h 15 m on Azure (the saving did not happen) or if ARM 2's verdict differs from the
 four-tree runs'.
+
+## D502 — Row 205: kernel-delta's shard 2 is the heavy shard because the plan weighs Tests.Coverage once and every pass reads it twice; the planner counts the second read, and the plan is re-derived (n = 3, 423 s a pass each)
+
+**Why now.** `kernel-delta-shard (2)` took 4 h 39 m (run 47629751217) and 4 h 56 m (run 47739283377) of its step's 300
+minutes, while shards 1 and 3 took 2 h 10 m to 3 h 11 m. Z1's PR adds about eleven `Tests.AnchorsEvex*` modules, so its
+first CI run would put a shard over the cap (D477 ends it FAILED). Row 205 asked which partition `--shard-plan` makes and
+why it is unbalanced, before Z1's PR runs.
+
+### 1. The cause, measured from the run's own readings
+- `--shard-plan` balances by each module's median `cpu.real_s`, the wall of `profile_module` (D474). It is a cost
+  partition, longest first, not a count partition.
+- `kernel_cost --emit-json` profiles every module of its shard and THEN profiles each `--decl-modules` file again, for its
+  per-declaration times (`per_declaration`, a second `lean` with `--json` and a 100 ms threshold). Nothing times that
+  second call. The only gated-declaration module is Tests.Coverage (`kernel_ceilings.txt`, three `@decl` lines).
+- Run 47739283377's three shard files (#240's PR run, Azure, 12 passes a side), pass wall minus the sum of the shard's
+  module walls, median:
+  ```
+    shard 1   349 s a pass   348 s of modules   remainder   0-1 s
+    shard 2   659-662 s      443-448 s           remainder 212-213 s    Tests.Coverage's own wall: 210 s
+    shard 3   271-272 s      271 s               remainder   0 s
+  ```
+  The remainder is Tests.Coverage's second read, and only the shard holding it carries one.
+- The D474 plan, re-estimated with the second read counted, gives 347 · 651 · 271 s a pass against the observed medians
+  349 · 659-662 · 271-272 s. Counted once, it gives 347 · 442 · 271 s, which is what D474 balanced.
+
+### 2. The change
+- `shard_plan` weighs a module read twice a pass at twice its wall. `decl_pass_modules` names those modules: the
+  readings' own `decl_map` (what that run did) united with this tree's gated declarations (what the next run will do).
+  `--shard-plan` prints them on a `# weighed twice` line beside its estimate.
+- Two selftest arms (`shard_arms`, 135 → 137): walls 10 (gated), 12 and 7 over two shards put the gated module alone
+  (20 | 12 + 7); the control with no gated module gives 12 | 10 + 7. Red backwards: with the doubling removed as a mutant
+  the selftest fails exactly the first arm (1 of 137) and the control stays green.
+- `scripts/kernel_delta_shards.txt` is re-derived by `--shard-plan` from the same run's merged readings at n = 3: 99
+  modules (Tests.AlignProbeTheorems, which had no line, now has one), an estimated 423 · 423 · 423 s a pass. Shard 1 is
+  Tests.Coverage (420 s with its second read) and seven small modules. The file's lines equal the derivation (`cmp`).
+- n = 4 buys master nothing: Tests.Coverage alone is 420 s, so its shard stays at 420 s and the other three fall to
+  283 s. Z1 is different: about +500 s a pass of new modules (an estimate from katmai and yukon; no runner reading
+  exists yet) gives a 675 s shard at n = 3 and about 450 s at n = 4. ⇒ Z1's PR moves to n = 4 and places its own
+  modules in the plan, in its own diff, before its first CI run.
+
+### 3. What this step is
+A method-only change (kernel_delta.py; the plan file is an exempt path), so its kernel-delta run is an IDENTITY (row
+85). It rides D500's branch so one PR run reads both sealed predictions: D500's on `ku-delta-redfirst`, this one on the
+three shard jobs.
+
+**Prediction, sealed before the PR's run.** The three `kernel-delta-shard` measuring steps each take about 24 × 423 s
+plus the builds, about 2 h 50 m to 3 h 15 m on Azure, and the slowest is within 1 h of the fastest. On an AWS draw every
+shard scales by the same draw's factor (D474's merge refuses mixed machine classes), so the spread prediction holds there
+too. WRONG IF the shard holding Tests.Coverage takes more than 1 h longer than the others (the second read is not what
+was missing), or any shard's median pass differs from its estimate here by more than 15 %.
+
+**Limits.** The second read is estimated as the module's own wall, not timed: the remainder above is what checks it.
+The plan's balance is a forecast from one run of one tree. A module added after it goes to its hash shard until a line
+places it (D474).

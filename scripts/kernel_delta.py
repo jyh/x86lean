@@ -1814,17 +1814,36 @@ def coverage_problems(expected_by_side, merged):
     return probs
 
 
+# ⭐ D502 (STATUS-paris row 205): A GATED MODULE IS READ TWICE A PASS, AND THE PLAN WEIGHED IT ONCE. `kernel_cost
+# --emit-json` profiles every module of the shard (`profile_module`, timed into `cpu.real_s`) and THEN profiles each
+# `--decl-modules` file again for its per-declaration times (`per_declaration`, a second `lean` over the same file,
+# timed nowhere). The plan summed `cpu.real_s` only, so the shard holding Tests.Coverage carried a load the plan never
+# saw. Measured on run 47739283377 (12 passes a side): shard 2's pass took 659-662 s against 443-448 s of module wall,
+# a 212-213 s remainder, where Tests.Coverage's own wall is 210 s; shards 1 and 3 have 0-1 s of remainder. Shard 2 ran
+# 4 h 56 m of its step's 300 min while shard 3 ran under 2 h. ⇒ the second pass is weighed as the module's own wall
+# (the same file, elaborated again). ⚠️ LIMIT: an estimate, not a reading, since nothing times `per_declaration`; the
+# remainder above is what checks it.
+def decl_pass_modules(data):
+    """The modules a pass reads twice: the readings' own `decl_map` (what that run did) and this tree's gated
+    declarations (what the next run will do)."""
+    return sorted(set(data.get("decl_map") or {}) | set(gated_declarations()))
+
+
 def shard_plan(path, n):
     """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
-    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms."""
+    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms, and
+    TWICE that for a module read twice a pass (D502, `decl_pass_modules`)."""
     data = json.load(open(path, encoding="utf-8"))
     passes = data["readings"]["head"]
     mods = sorted(set().union(*[set(r.get("modules", {})) for r in passes]))
+    twice = set(decl_pass_modules(data))
     w = {}
     for m in mods:
         xs = [r["cpu"][m]["real_s"] for r in passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
         w[m] = statistics.median(xs) if xs else statistics.median(
             [r["modules"][m] / 1000.0 for r in passes if m in r.get("modules", {})])
+        if m in twice:
+            w[m] *= 2
     load = [0.0] * n
     plan = {}
     for m in sorted(mods, key=lambda x: (-w[x], x)):
@@ -2000,6 +2019,24 @@ def shard_arms():
                 arm(f"RED: --shard {spec!r} refuses", False, "accepted")
             except ValueError:
                 arm(f"RED: --shard {spec!r} refuses", True)
+        # D502: the planner weighs a module read twice a pass (its per-declaration profile) twice. Walls 10 (gated),
+        # 12 and 7 over 2 shards: weighed once, 12 | 10 + 7; weighed twice, the gated module (20) is alone, 20 | 12 + 7.
+        def walls(decl_map):
+            d = _synthetic({"GA": 1.0, "GB": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
+            for r in d["readings"]["head"]:
+                r["cpu"] = {"GA": {"real_s": 10.0}, "GB": {"real_s": 12.0}, "GC": {"real_s": 7.0}}
+            d["decl_map"] = decl_map
+            p = os.path.join(td, "walls.json")
+            json.dump(d, open(p, "w", encoding="utf-8"))
+            return shard_plan(p, 2)
+        plan, load, w = walls({"GA": ["t1"]})
+        arm("D502: a module read twice a pass (decl_map) weighs twice its wall, and the plan puts it alone",
+            w["GA"] == 20.0 and plan["GB"] == plan["GC"] != plan["GA"] and sorted(load) == [19.0, 20.0],
+            f"w {w} plan {plan} load {load}")
+        plan, load, w = walls({})
+        arm("control: the same walls with no gated module weigh once (12 | 10 + 7)",
+            w["GA"] == 10.0 and plan["GA"] == plan["GC"] != plan["GB"] and sorted(load) == [12.0, 17.0],
+            f"w {w} plan {plan} load {load}")
     return names, bad
 
 
@@ -3116,6 +3153,9 @@ def main():
         print(f"# estimated wall per pass, from {arg('--shard-plan')}'s head passes: "
               + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
               + f" (one unsharded pass {sum(load):.0f} s)")
+        _tw = [m for m in decl_pass_modules(json.load(open(arg("--shard-plan"), encoding="utf-8"))) if m in w]
+        print(f"# weighed twice (D502: read again for per-declaration times; the second pass estimated as the "
+              f"module's own wall): {', '.join(f'{m} {w[m]:.0f} s' for m in _tw) or 'none'}")
         return 0
     if arg("--sharded-verdict"):
         return sharded_verdict(arg("--sharded-verdict"), default_ms, budgets, floor)
