@@ -291,3 +291,18 @@ Tests.AnchorsVexSilZ @ku 609490
 X86.Bound @ku 797510
 # D479 (record 58): the NEW unit, the count ku_delta printed on refusing it (5c69ab1 → 8f7e535, yukon.lan, 2026-12-05), copied.
 Tests.AlignProbeTheorems @ku 25770
+# Z1 (row 199, D481-D497): the 14 NEW units, the counts ku_delta printed on refusing them (A′, e18dfe6 → 15e1183, yukon.lan, 2026-12-06), copied by script from its JSON and checked against its log.
+Tests.AnchorsEvexA @ku 57751472
+Tests.AnchorsEvexB @ku 21817092
+Tests.AnchorsEvexBcast @ku 15146383
+Tests.AnchorsEvexFma @ku 49359829
+Tests.AnchorsEvexFp @ku 16551503
+Tests.AnchorsEvexMov @ku 23782797
+Tests.AnchorsEvexMovA @ku 14683366
+Tests.AnchorsEvexPerm @ku 10812571
+Tests.AnchorsEvexPmovx @ku 22567585
+Tests.AnchorsEvexShift @ku 47514025
+Tests.AnchorsEvexShuf @ku 27659665
+Tests.EvexFpFrame @ku 10
+X86.Evex @ku 47
+X86.Zmm @ku 140
