@@ -701,3 +701,20 @@ Tests.AnchorsVexSilX 3945 @on runner-pool
 Tests.AnchorsVexSilY 5145 @on runner-pool
 Tests.AnchorsVexSilZ 6120 @on runner-pool
 X86.Bound 8220 @on runner-pool
+# D497 (Z1, STATUS row 189): the 14 NEW units' katmai ceilings, the lines kernel_delta printed on refusing
+# them at K1 (19b9dbc91 → c619390, katmai, --repeats 4, 2026-12-07), copied by script
+# (paris-z24-register.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexA 328500 @on katmai
+Tests.AnchorsEvexB 127200 @on katmai
+Tests.AnchorsEvexBcast 80550 @on katmai
+Tests.AnchorsEvexFma 280050 @on katmai
+Tests.AnchorsEvexFp 93600 @on katmai
+Tests.AnchorsEvexMov 155700 @on katmai
+Tests.AnchorsEvexMovA 97650 @on katmai
+Tests.AnchorsEvexPerm 61800 @on katmai
+Tests.AnchorsEvexPmovx 123750 @on katmai
+Tests.AnchorsEvexShift 271650 @on katmai
+Tests.AnchorsEvexShuf 154500 @on katmai
+Tests.EvexFpFrame 50 @on katmai
+X86.Evex 50 @on katmai
+X86.Zmm 63 @on katmai
