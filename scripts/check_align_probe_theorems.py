@@ -907,6 +907,19 @@ def probeRbx (s : Cpu) : Prop := (s.regs.get .rbx).toNat % {n} = {k}
     return "\n".join(out).split("\n")
 
 
+def check_bytes(raw, want):
+    """`--check`'s comparison, BYTE FOR BYTE: the tracked module's bytes against `--emit`'s exact output (its lines, each
+    ended by a newline, in UTF-8). ⛔ Until 2026-12-06 `--check` read the file in TEXT mode, which turns CRLF into LF, and
+    `compare` forgave a missing final newline, so a CRLF copy and a truncated last line both passed a check that said
+    "byte for byte" (the helm's L3 on #240). `compare` still names the first differing LINE when the lines differ."""
+    emitted = ("\n".join(want) + "\n").encode("utf-8")
+    if raw == emitted:
+        return []
+    return compare(raw.decode("utf-8", "replace"), want) or [
+        f"{GENERATED}: the same lines as --emit's output but not its bytes ({len(raw)} B against {len(emitted)} B): "
+        f"a line ending, the final newline or the encoding differs"]
+
+
 def compare(text, want):
     got = text.split("\n")
     if got and got[-1] == "":
@@ -1017,7 +1030,8 @@ def selftest(root):
     # ⭐ D479: `--check` (the tracked module is the generator's output), control first, then each way it goes stale.
     want = module(real)
     try:
-        text = open(os.path.join(root, GENERATED), encoding="utf-8").read()
+        with open(os.path.join(root, GENERATED), "rb") as f:
+            text = f.read().decode("utf-8")
     except OSError as e:
         text = f"<{GENERATED} unreadable: {e}>"
     fault_line = next((ln for ln in want if ln.startswith("theorem ") and "_faults (s : Cpu)" in ln), None)
@@ -1030,8 +1044,11 @@ def selftest(root):
             ("--check: a FAULT theorem's statement line dropped", text.replace((fault_line or "\0") + "\n", "", 1), want,
              True),
             ("--check: the GENERATED marker lost", text.replace(GEN_MARK, "--", 1), want, True),
-            ("--check: an input moved (RBX = buf + 48), so the tracked module is stale", text, module(moved), True)):
-        red = bool(compare(got_text, want_lines))
+            ("--check: an input moved (RBX = buf + 48), so the tracked module is stale", text, module(moved), True),
+            # ⭐ the helm's L3 on #240 (12-06): BYTES, not lines. Both passed the text-mode check before.
+            ("--check: the same lines with CRLF endings (a Windows checkout)", text.replace("\n", "\r\n"), want, True),
+            ("--check: the final newline dropped", text[:-1] if text.endswith("\n") else text + "x", want, True)):
+        red = bool(check_bytes(got_text.encode("utf-8"), want_lines))
         ok = red == want_red and got_text is not None
         print(f"  {'ok ' if ok else '⛔ '} arm {label}: {'red' if red else 'clean'}" + ("" if ok else " (wrong)"))
         results.append(ok)
@@ -1069,7 +1086,8 @@ def generated_main(argv):
     if not os.path.exists(path):
         print(f"⛔ {GENERATED} does not exist: run --emit > {GENERATED}")
         return 1
-    bad = compare(open(path, encoding="utf-8").read(), want)
+    with open(path, "rb") as f:
+        bad = check_bytes(f.read(), want)
     for b in bad:
         print("⛔ " + b)
     if not bad:

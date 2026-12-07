@@ -660,7 +660,7 @@ proof that the model implements that reading, and, where the processor probe bel
 \src{docs/DECISIONS.md D157 4 (``The run-backed set is twelve of twenty-eight kinds now''), superseding D113's three of nineteen;
 X86/Theorems.lean vbinm\_unaligned\_faults docstring; Tests/Vectors.lean pand, por, pxor, pandn and andnps \_m\_unal; x86isa
 machine/instructions/logical.lisp x86-andp?/andnp?/orp?/xorp?/pand/pandn/por/pxor-Op/En-RM at acl2 c8897a34, whose 16-byte check fp/arithmetic.lisp,
-fp/convert.lisp and fp/logical.lisp also carry, for forms that ship no unaligned vector; D250}
+fp/convert.lisp and fp/logical.lisp also carry, six of whose functions D478 tests with an unaligned vector each; D250}
 The packed floating-point arithmetic, SQRTPS, the packed compares CMPPS and CMPPD, the packed conversions CVTDQ2PS,
 CVTPS2DQ, CVTTPS2DQ, CVTTPD2DQ and CVTPD2PS, the SHUFPS and SHUFPD memory forms, and the integer PABSB, PABSW, PABSD
 and MOVNTDQA memory forms fault the same way in the model, and a theorem states the fault for each, as one does for
@@ -668,7 +668,7 @@ the SHA-256 forms. At six reference-model functions the rule is tested by run as
 SQRTPS, CMPPS, CMPPD and CVTPD2PS refuse an unaligned operand and execute an aligned one, asked by execution, and one
 unaligned vector each (ADDPS for the PS body, ADDPD for the PD body) has both sides refuse, priced by a planted model
 that ignores the rule. The rest, CVTDQ2PS and the other conversions, SHUFPS and SHUFPD, PABS and MOVNTDQA, are carried
-by theorem alone: the reference model executes SHUFPS unaligned and refuses the others at any address.
+by theorem alone: the reference model executes SHUFPS and SHUFPD unaligned and refuses the others at any address.
 \src{X86/Theorems.lean section D455: vparithm\_unaligned\_faults, vsqrtpsm\_unaligned\_faults, vcvtpd2psm\_unaligned\_faults,
 vcmpm\_packed\_unaligned\_faults (the packed branch only; the scalar form reads its m32 or m64 unaligned),
 vcvtpkm\_unaligned\_faults (every kind but the two that widen, CvtKind.widens), vshufpm\_unaligned\_faults,

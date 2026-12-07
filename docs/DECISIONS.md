@@ -34807,7 +34807,7 @@ line exist.
 ### 4. The result (built and read 12-04 22:2x PST, yukon; the predictions above unchanged)
 - **P1 HELD.** `--emit` writes 288 lines: `probeRbx` (RBX ≡ 16 mod 64), the 3 header lemmas, 4 unaligned and 4 twin
   address facts (exactly the 8 pairs listed), **29 applications** of 20 theorems (qualified by the namespace each is
-  declared in, e.g. `X86.Batch14.vparithm_unaligned_faults`, `X86.Tests.CoverageVexMov.vexload_unaligned_faults`), and
+  declared in, e.g. `X86.vparithm_unaligned_faults` (read `X86.Batch14.…` until D501), `X86.Tests.CoverageVexMov.vexload_unaligned_faults`), and
   4 RUN facts. cmpss and vpaddb_x are printed as comments with the gate's reason. `Tests/AlignProbeTheorems.lean`,
   sha256/12 `584cd7d4bf51`.
 - **P2 HELD.** `../saltbuild.sh Tests.AlignProbeTheorems`: `saltbuild EXIT=0`, 0 tagged errors in both orders, the
@@ -34937,3 +34937,32 @@ run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
   the largest others are the two that span September 20 to October 16 (1.479× over three weeks, 1.496× over five days).
 - Master's own revision was not rebuilt in the sample; its row is read from the d413 checkout, whose `X86/Syntax.lean` is
   byte-identical to master's (`git diff --quiet` on that path).
+
+## D501 — #240's four LOWs (the helm's read at a0301e5, CONCUR; L1 = kent's F1): the SHUFPD reason, a stale \src note, `--check` made byte for byte, and one wrong name in D479
+
+The helm's non-author read of #240 at a0301e5 (12-06) found 0 HIGH, 0 MED and four LOWs, none a merge condition. L1
+(kent's F1 on the same read) carries a condition: it lands in the next x86lean change, before any paper version is
+posted from this source. Each was re-read at the object before it was changed.
+- **L1, paper (the "carried by theorem alone" sentence):** it said the reference model "executes SHUFPS unaligned and
+  refuses the others at any address", which counts SHUFPD among the refused. D454 §2 read both SHUFPS and SHUFPD in
+  `fp/shuffle-and-unpack.lisp` passing only `inst-ac?`, never the 16-byte check, and D456 §3 names both as executing.
+  Now: "executes SHUFPS and SHUFPD unaligned". The other members of "the others" were checked at x86isa's
+  `inst-listing.lisp` at the pin: CVTDQ2PS, CVTPS2DQ, CVTTPS2DQ and CVTTPD2DQ carry a NIL semantic function, as PABS
+  and MOVNTDQA do (D454 §2), so "refuses at any address" holds for them. The sentence's main claim stands.
+- **L2, paper (\src of the sentence before it):** "fp/arithmetic.lisp, fp/convert.lisp and fp/logical.lisp also carry,
+  for forms that ship no unaligned vector" was stale after D478, which ships one unaligned vector for each of six of
+  those functions. Now: "also carry, six of whose functions D478 tests with an unaligned vector each". The copy
+  census after #240 missed it because the wording differed.
+- **L3, `check_align_probe_theorems.py --check`:** it read the tracked module in text mode, so a CRLF copy passed, and
+  `compare` forgave a dropped final newline, under a message that says "byte for byte". `check_bytes` now compares the
+  file's BYTES with `--emit`'s exact output and keeps `compare`'s first-differing-line report. Two selftest arms
+  (CRLF endings; the final newline dropped), 33 → 35, both red against the old text-mode read restored as a mutant
+  (33/35), so the wording in the script, in D479 §1 and in ci.yml is now true and is not changed.
+- **L4, D479 §4 P1:** it named `X86.Batch14.vparithm_unaligned_faults`; the theorem is declared after `namespace
+  Batch14` closes (X86/Theorems.lean:2034 and :2855), and the module applies `X86.vparithm_unaligned_faults`. Corrected
+  in place, the old name kept beside it.
+- **Not changed:** kent's N1 (README.md's "Part of SaltBench" keeps the gloss D480 replaced in the paper). It is a
+  NOTE, the line is baselined (`.prose-lean-baseline`), and it is a description, not the cited entry's title.
+- **Owed:** L1 and L2 re-hash two sentences, so their records go STALE (o88-2026-12-06-001, o88-2026-12-03-017) and
+  two non-author re-reads are owed before this merges. None of these files is a D372 reading input
+  (`kernel_drift.reading_input` False for the paper, the script and this file), so no drift row is owed.
