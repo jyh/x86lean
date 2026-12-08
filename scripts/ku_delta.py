@@ -141,6 +141,8 @@ def refuse(msg):
 def ku_modules(*profiles):
     """The modules to gate for Δku: the UNION of what the profiler reports on the
     trees it was given. ⭐ DERIVED FROM THE ARTIFACT, NEVER FROM A DECLARED LIST.
+    (D508: the GATE's population is now `gate_population`, the same rule read from git, because the gate no longer
+    profiles every module; this union serves the red-first's subject measurement.)
 
     ⛔ THE FIRST DRAFT OF THIS FUNCTION READ THE ms BUDGET FILE'S MODULE ROWS AND
     IT WAS WRONG BY TWO MODULES ON ITS FIRST RUN: `X86.Program` and `Tests.Program`
@@ -285,9 +287,10 @@ def new_modules(base_worktree, modules):
                                                      m.replace(".", os.sep) + ".lean")))
 
 
-def ku_of(worktree, modules):
+def ku_of(worktree, modules, build=None):
     """{module: ku} for one tree. ⛔ Exact, so ONE reading a side is the reading —
-    there are no repeats here because there is nothing for repeats to average."""
+    there are no repeats here because there is nothing for repeats to average.
+    `build` (D506): the build targets for a scoped reading; None builds the whole tree, as before."""
     out = {}
     for m in modules:
         t0 = time.time()
@@ -300,7 +303,7 @@ def ku_of(worktree, modules):
             out[m] = 0
             print(f"  ku {m:20} {0:>9}   (no such module in this tree)")
             continue
-        reading, why = dc.measure(worktree, m)
+        reading, why = dc.measure(worktree, m) if build is None else dc.measure(worktree, m, build=build)
         if reading is None:
             # ⛔ A GATE THAT REFUSES MUST SAY WHAT IT SAW (D94). A bare "no reading"
             # sends the reader to a local re-run, and a local re-run of a tree that
@@ -311,6 +314,63 @@ def ku_of(worktree, modules):
                   + reading["orphans"]["orphan_kernel_unfoldings"])
         print(f"  ku {m:20} {out[m]:>9,}   {time.time() - t0:4.1f}s", flush=True)
     return out
+
+
+# ⚠️ D506: THE RED-FIRST ARM READS ITS SUBJECT, NOT THE TREE. `--selftest-measure` asks two questions: is Δku exactly
+# 0 on identical trees, and does A′'s ms half refuse a ku-blind plant that ARM A passes. The ms half judges only the
+# units A′'s registry gates by ms, and the plant goes into one module. Reading the whole tree for that made six
+# whole-tree passes (ARM 1: profile and ku on two trees; ARM 2: profile and ku on the planted one): on Z1's tree the
+# step timed out at 310 min with ≈ 410 needed (dispatch run 47944944026), and every wave adds to each pass.
+# So both arms read the SUBJECT: A′'s ms units plus the planted module, derived from the registry, never typed. The
+# scope is a function argument, so the real gate (`main`) cannot be narrowed, and `verdict` refuses (rc 2) a scoped
+# reading unless it is given the per-run ceilings only this arm derives.
+# LIMIT: the control's Δku = 0 is now read on the subject modules, not on every module. Every other module's
+# exactness is read by `ku-delta` itself whenever a change leaves that module's inputs alone.
+PLANT_MODULE = "X86.Basic"   # the module the ku-blind plant is appended to (`plant_ku_blind`)
+
+
+def redfirst_subject(ceilings=None):
+    """The modules `--selftest-measure` reads: every unit A′'s registry gates by ms (on any machine; the arm derives
+    its per-run ceilings for each) and `PLANT_MODULE`."""
+    reg = read_registry()[1] if ceilings is None else ceilings
+    return sorted({u for (u, _) in reg} | {PLANT_MODULE})
+
+
+# ⚠️ D508: THE GATE'S ms HALF READS THE UNITS IT JUDGES, AND ITS POPULATION COMES FROM THE TREES. `ku-delta` profiled
+# both trees whole (≈ 37 min a tree on master's, 68 on Z1's head) and then read ms for A′'s registered units alone
+# (`verdict`, `base_ceilings`, `readings`); the rest of the profile only named the population. The population is now
+# `kernel_cost.modules()`'s rule applied to each revision by git (`kernel_delta.modules_at`, the conservation arm's
+# source), which is the profiler's own input list, so the set is the same; the Δku half still reads every module.
+def ms_units():
+    """The units A′'s registry gates by ms, on any machine: what the gate's ms half judges."""
+    return sorted({u for (u, _) in read_registry()[1]})
+
+
+def ms_unit_files(worktree, units):
+    """The files of `units` that `worktree` has. A unit absent from one tree (a change that adds and registers it) is
+    not profiled there, exactly as `ku_of` reads an absent module as 0; `--only-files` would refuse the missing file."""
+    files = (u.replace(".", "/") + ".lean" for u in units)
+    return [f for f in files if os.path.exists(os.path.join(worktree, f))]
+
+
+def gate_population(base_rev, head_rev):
+    """The gate's Δku population: every module file of either revision, by `kernel_cost.modules()`'s rule read from git.
+    Refuses (rc 2) an empty set: a gate over no module would pass everything."""
+    mods = sorted(kd.modules_at(base_rev) | kd.modules_at(head_rev))
+    if not mods:
+        refuse(f"⛔ no module file in {base_rev} or {head_rev}: a Δku gate over nothing would pass everything.")
+    return mods
+
+
+def subject_problem(modules, subject):
+    """A sentence naming how a scoped measurement's modules differ from its subject, or None when they are equal.
+    The profiler derives `modules`; a module missing from it was not read, and an extra one was read outside the
+    scope, and either way the readings are not about the subject."""
+    got, want = set(modules), set(subject)
+    if got == want:
+        return None
+    return (f"the profiler read {sorted(got)} and the subject is {sorted(want)}: "
+            f"missing {sorted(want - got)}, outside the scope {sorted(got - want)}")
 
 
 def ms_of(worktree):
@@ -345,7 +405,7 @@ def reused_base(base_from, rev, modules, machine):
                    "new": list(base_from.get("new_modules") or [])})
 
 
-def measure(base_rev, head_rev, keep=None, plant=None, base_from=None):
+def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=None):
     """⭐ BOTH ARMS GET THE IDENTICAL MEASUREMENT — the arm switch lives in
     `verdict` alone. That is not an economy, it is what makes the red-first
     demonstration mean anything: a plant that A passes and A′ refuses has to be a
@@ -353,7 +413,19 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None):
     different things.
 
     `base_from`: a reading of the SAME unplanted revision taken earlier in this run (ARM 1's), whose head side becomes
-    this measurement's base instead of measuring that tree again (`reused_base` says when it may)."""
+    this measurement's base instead of measuring that tree again (`reused_base` says when it may).
+    `subject` (D506): module names to build, profile and read, instead of the tree; the record says `subject`, and
+    `verdict` judges such a record only with per-run ceilings. `main` never passes it."""
+    only = [m.replace(".", "/") + ".lean" for m in subject] if subject else None
+    units = None if subject else ms_units()
+    decls = sorted(kd.gated_declarations())
+
+    def prof(wt):
+        if subject:
+            return kd.profile(wt, decls, only=only)
+        # D508: the gate's ms half judges A′'s units alone, so the profile reads those (the ones this tree has).
+        files = ms_unit_files(wt, units)
+        return kd.profile(wt, decls, only=files) if files else {"modules": {}, "unread": []}
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-kudelta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
     made = []
@@ -365,30 +437,45 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None):
                 made.append(wt)
         if plant:
             plant(head_wt)
+        if subject:
+            print(f"SUBJECT ONLY (D506): building, profiling and reading {len(subject)} module(s), not the tree: "
+                  f"{', '.join(subject)}", flush=True)
+        if units is not None:
+            print(f"ms READ FOR A′'s {len(units)} UNIT(S) ONLY (D508): {', '.join(units)}; ku for every module "
+                  f"file of both trees", flush=True)
         if base_from is None:
             print("profiling base …", flush=True)
-            base_p = kd.profile(base_wt, sorted(kd.gated_declarations()))
+            base_p = prof(base_wt)
         else:
             print(f"base: REUSED, ARM 1's reading of {str(base_from.get('head_rev'))[:9]} (unplanted, this box), "
                   f"not measured again — see `reused_base`", flush=True)
             base_p = {"modules": dict(base_from.get("head_ms") or {})}
         print("profiling head …", flush=True)
-        head_p = kd.profile(head_wt, sorted(kd.gated_declarations()))
-        modules = ku_modules(base_p, head_p)
-        print(f"{len(modules)} modules, derived from the profiler on both trees")
+        head_p = prof(head_wt)
+        if subject:
+            modules = ku_modules(base_p, head_p)
+            print(f"{len(modules)} modules, derived from the profiler on both trees")
+            problem = subject_problem(modules, subject)
+            if problem:
+                refuse(f"⛔ a subject-only measurement did not read its subject: {problem}.")
+        else:
+            modules = gate_population(base_rev, head_rev)
+            print(f"{len(modules)} modules: every module file of both trees (D508; `kernel_cost.modules()`'s rule, "
+                  f"read from git)")
         if base_from is None:
             new = new_modules(base_wt, modules)
             print("base tree:")
-            base_ku = ku_of(base_wt, modules)
+            base_ku = ku_of(base_wt, modules, build=subject)
         else:
             problem, side = reused_base(base_from, kd.git("rev-parse", base_rev), modules, kd.socket.gethostname())
             if problem:
                 refuse(f"⛔ ARM 2's base cannot be reused: {problem}.")
             new, base_ku = side["new"], side["ku"]
         print("head tree:")
-        head_ku = ku_of(head_wt, modules)
+        head_ku = ku_of(head_wt, modules, build=subject)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),
+                "subject": sorted(subject) if subject else None, "ms_units": units,
                 "planted": bool(plant), "base_reused": base_from is not None, "box": kd.box_stamp(),
                 "machine": kd.socket.gethostname(),
                 "base_ku": base_ku, "head_ku": head_ku, "new_modules": new,
@@ -416,6 +503,11 @@ def verdict(data, arm, quiet=False, ceilings=None):
     red-first arm has to show a plant that A PASSES and A′ REFUSES; if the two
     were separate implementations, the demonstration would be about the difference
     between two programs rather than about the difference between two DESIGNS."""
+    if data.get("subject") and ceilings is None:
+        # D506: a reading of a few modules says nothing about the rest, so as a GATE verdict it could only be a
+        # pass nobody measured. Only the red-first arm, which passes its per-run ceilings, may judge one.
+        refuse(f"⛔ this reading was scoped to {len(data['subject'])} module(s) ({', '.join(data['subject'])}) for the "
+               f"red-first arm; it is never a gate verdict about the tree (D506).")
     default, per, _ = kd.read_budgets(kd.BUDGET_FILE)
     floor, reg_ceilings, new_ku = read_registry_full()
     where = "registered here" if ceilings is None else "per-run ceiling"
@@ -822,6 +914,27 @@ def selftest():
             check("a clean pair passes ARM A", verdict(ok, "a", quiet=True)[0] == 0)
             check("a clean pair passes ARM A′", verdict(ok, "a-prime", quiet=True)[0] == 0)
 
+            # ── D506: a reading scoped to the red-first's subject is never a gate verdict ──
+            # red backwards: with the guard at the top of `verdict` removed, the first arm reads (0, []), CLEAN.
+            import contextlib
+            import io
+
+            def judged(d, arm, **kw):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    try:
+                        return verdict(d, arm, quiet=True, **kw)
+                    except SystemExit as e:
+                        return f"SystemExit {e.code}"
+            scoped = dict(ok, subject=["X86.Basic"])
+            run_ceil = {("X86.Basic", "selftestbox"): 267.0}
+            check("D506 CONTROL: the clean reading, unscoped, is CLEAN as a gate under both arms",
+                  judged(ok, "a") == (0, []) and judged(ok, "a-prime") == (0, []))
+            check("D506: the same reading scoped to a subject REFUSES as a gate (rc 2) under both arms, never CLEAN",
+                  judged(scoped, "a") == "SystemExit 2" and judged(scoped, "a-prime") == "SystemExit 2")
+            check("D506: the red-first's own call (per-run ceilings) judges a scoped reading: clean CLEAN, plant FAILED",
+                  judged(scoped, "a-prime", ceilings=run_ceil) == (0, [])
+                  and judged(dict(blind, subject=["X86.Basic"]), "a-prime", ceilings=run_ceil)[0] == 1)
+
             # ⛔ AND THE ONE THAT MATTERS MOST: A′ on a box with no registered ceiling
             # must REFUSE, not pass. A pass there is ARM A wearing A′'s name.
             r = subprocess.run([sys.executable, "-c",
@@ -958,8 +1071,89 @@ def selftest():
               prob is not None and "X86.New" in prob)
         # LIMIT: read from the source, not driven (a real ARM 2 is a full measurement of two trees).
         import inspect
+        src_sm = inspect.getsource(selftest_measure)
         check("ARM 2 of `--selftest-measure` passes ARM 1's reading as its base",
-              "plant=plant_ku_blind(), base_from=ctl)" in inspect.getsource(selftest_measure))
+              "plant=plant_ku_blind(), base_from=ctl, subject=subject)" in src_sm)
+
+        # ── D506: both arms of `--selftest-measure` read the SUBJECT, which is derived ──
+        # red backwards: drop `| {PLANT_MODULE}` from `redfirst_subject` and the first arm reds; drop either
+        # `subject=subject` from `selftest_measure` and the last one does. (LIMIT: that one reads the source.)
+        check("D506: the subject is A′'s ms units on ANY machine plus the planted module",
+              redfirst_subject({("X86.Syntax", "boxA"): 1.0, ("X86.Theorems", "boxB"): 2.0})
+              == ["X86.Basic", "X86.Syntax", "X86.Theorems"])
+        import kernel_cost as kc
+        here = os.getcwd()
+        os.chdir(ROOT)   # `kernel_cost.modules()` globs the current directory
+        try:
+            tree = kc.modules()
+            check("D506: every module of the shipped subject is a module file of this tree (a rename reds HERE, "
+                  "not after a build in CI)",
+                  all(m.replace(".", "/") + ".lean" in tree for m in redfirst_subject()))
+
+            def scope_refuses(argv, needle, shard=None):
+                try:
+                    kc.only_scope(argv, [], shard)
+                    return False
+                except ValueError as e:
+                    return needle in str(e)
+            check("D506 CONTROL: no --only-files is no scope (the whole tree, as before)",
+                  kc.only_scope(["--emit-json"], ["Tests.Coverage"], None) is None)
+            check("D506: --only-files gives the files, builds only their modules, keeps only their declarations",
+                  kc.only_scope(["--emit-json", kc.ONLY_FLAG, "X86/Syntax.lean,X86/Basic.lean"],
+                                ["Tests.Coverage", "X86.Syntax"], None)
+                  == (["X86/Syntax.lean", "X86/Basic.lean"], ["X86.Basic", "X86.Syntax"], ["X86.Syntax"]))
+            check("D506: --only-files with no value is refused (it would read the whole tree)",
+                  scope_refuses(["--emit-json", kc.ONLY_FLAG], "takes module files"))
+            check("D506: --only-files beside --shard is refused",
+                  scope_refuses(["--emit-json", kc.ONLY_FLAG, "X86/Basic.lean"], "does not combine", shard="1/2"))
+            check("D506: an empty --only-files is refused",
+                  scope_refuses(["--emit-json", kc.ONLY_FLAG, " , "], "no file"))
+            check("D506: a file the tree does not list is refused, by name",
+                  scope_refuses(["--emit-json", kc.ONLY_FLAG, "X86/Basic.lean,X86/Nope.lean"], "X86/Nope.lean"))
+        finally:
+            os.chdir(here)
+        check("D506: a profile that read exactly the subject has no problem",
+              subject_problem(["X86.Syntax", "X86.Basic"], ["X86.Basic", "X86.Syntax"]) is None)
+        p1 = subject_problem(["X86.Basic"], ["X86.Basic", "X86.Syntax"])
+        check("D506: a subject module the profiler did not read is named",
+              p1 is not None and "missing ['X86.Syntax']" in p1)
+        p2 = subject_problem(["X86.Basic", "Tests.Coverage"], ["X86.Basic"])
+        check("D506: a module read outside the scope is named",
+              p2 is not None and "outside the scope ['Tests.Coverage']" in p2)
+        check("D506: ARM 1 of `--selftest-measure` reads the subject too",
+              "ctl = measure(head, head, keep=None, plant=None, subject=subject)" in src_sm
+              and "subject = redfirst_subject()" in src_sm)
+
+        # ── D508: the gate profiles A′'s units only; its population is every module file of both trees ──
+        # red backwards: drop the existence filter in `ms_unit_files` and the second arm reds; take the gate's
+        # population from the profiles again and the last arm reds; return the profiled units and the fourth does.
+        with tempfile.TemporaryDirectory(prefix="x86lean-d508-") as wt:
+            os.makedirs(os.path.join(wt, "X86"))
+            open(os.path.join(wt, "X86", "Basic.lean"), "w", encoding="utf-8").close()
+            open(os.path.join(wt, "X86", "Syntax.lean"), "w", encoding="utf-8").close()
+            check("D508 CONTROL: every unit the tree has is profiled, as a file",
+                  ms_unit_files(wt, ["X86.Basic", "X86.Syntax"]) == ["X86/Basic.lean", "X86/Syntax.lean"])
+            check("D508: a unit the tree does NOT have (added and registered by the change) is not profiled there",
+                  ms_unit_files(wt, ["X86.Basic", "X86.New", "X86.Syntax"]) == ["X86/Basic.lean", "X86/Syntax.lean"])
+        check("D508: the gate's ms units are the registry's units on any machine",
+              ms_units() == sorted({u for (u, _) in read_registry()[1]}) and len(ms_units()) >= 1)
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            tree = sorted(kc.mod_name(f) for f in kc.modules())
+            with contextlib.redirect_stdout(io.StringIO()):
+                pop = gate_population("HEAD", "HEAD")
+        except SystemExit:
+            pop = None   # no git here (or no module): the arm below reds rather than the selftest dying
+        finally:
+            os.chdir(here)
+        # LIMIT: HEAD's tree against the working tree's glob, so a checkout with an uncommitted new module differs.
+        check(f"D508: the gate's population is every module file of the tree ({len(tree)}), not the {len(ms_units())} "
+              f"profiled unit(s)", pop == tree and len(pop) > len(ms_units()))
+        src_m = inspect.getsource(measure)
+        check("D508: the gate's population comes from `gate_population`, never from the units' profiles",
+              "modules = gate_population(base_rev, head_rev)" in src_m
+              and "files = ms_unit_files(wt, units)" in src_m)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1009,11 +1203,11 @@ K3_N = 8000
 
 
 def plant_ku_blind(n=K3_N):
-    """Append a ku-blind K3 declaration to `X86/Basic.lean` in the head worktree."""
+    """Append a ku-blind K3 declaration to `PLANT_MODULE` (`X86/Basic.lean`) in the head worktree."""
     import ku_kind_plants as kp
 
     def go(worktree):
-        p = os.path.join(worktree, "X86", "Basic.lean")
+        p = os.path.join(worktree, *PLANT_MODULE.split(".")) + ".lean"
         s = open(p, encoding="utf-8").read()
         decl = kp.k3(n).replace("theorem plant", f"theorem ku_blind_plant_{n}")
         # `maxRecDepth`: the ELABORATOR needs it for a term this deep. It changes
@@ -1024,7 +1218,7 @@ def plant_ku_blind(n=K3_N):
         # SOUND, and its GREEN is more dangerous than no probe at all.
         # [[feedback-a-probe-must-create-its-condition]]
         if s2 == s or f"ku_blind_plant_{n}" not in s2:
-            refuse("⛔ the ku-blind plant did not apply to X86/Basic.lean.")
+            refuse(f"⛔ the ku-blind plant did not apply to {PLANT_MODULE}.")
         open(p, "w", encoding="utf-8").write(s2)
     return go
 
@@ -1043,9 +1237,11 @@ def selftest_measure():
     trees is a broken instrument, full stop, and there is no noise to blame."""
     head = kd.arg("--head", "HEAD")
     rc_total, lines = 0, []
+    # D506: both arms read this subject, not the tree (see `redfirst_subject`).
+    subject = redfirst_subject()
 
     print("── ARM 1 · NEGATIVE CONTROL: identical trees, no plant ──────────────")
-    ctl = measure(head, head, keep=None, plant=None)
+    ctl = measure(head, head, keep=None, plant=None, subject=subject)
     moved = {m: ctl["head_ku"][m] - ctl["base_ku"][m]
              for m in ctl["base_ku"] if ctl["head_ku"][m] != ctl["base_ku"][m]}
     if moved:
@@ -1053,7 +1249,8 @@ def selftest_measure():
               f"claim is that the counter is exact; it is not, here, and no verdict "
               f"below can be trusted.")
         return 2
-    print(f"✅ Δku is exactly 0 on all {len(ctl['base_ku'])} modules")
+    print(f"✅ Δku is exactly 0 on all {len(ctl['base_ku'])} modules of the subject "
+          f"(D506; every other module's is read by ku-delta itself)")
     # The control's ms too, not only the plant's: the plant's runner cost is the difference.
     print_readings(readings(ctl, read_registry()[1]))
 
@@ -1096,7 +1293,7 @@ def selftest_measure():
 
     print(f"\n── ARM 2 · THE ku-BLIND PLANT (K3, n={K3_N}) ────────────────────────")
     # ⭐ ITS BASE IS ARM 1's HEAD READING (`reused_base`): the same unplanted tree, read twice already in this run.
-    pl = measure(head, head, keep=None, plant=plant_ku_blind(), base_from=ctl)
+    pl = measure(head, head, keep=None, plant=plant_ku_blind(), base_from=ctl, subject=subject)
     if pl["machine"] != mach:
         print(f"⛔ the plant was measured on {pl['machine']!r} and the control on "
               f"{mach!r}; per-run ceilings from one box say nothing about another.")

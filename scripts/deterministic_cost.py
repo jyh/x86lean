@@ -440,12 +440,15 @@ def read_messages(path, expect_names):
              "merged_names": sorted(merged)})
 
 
-def measure(worktree, module):
-    """One heartbeat reading of one tree.  Deterministic, so one pass suffices."""
+def measure(worktree, module, build=("X86", "Tests", "X86Native")):
+    """One heartbeat reading of one tree.  Deterministic, so one pass suffices.
+
+    `build` (D506): the `lake build` targets made current first. The default is the whole tree; a caller reading a
+    few modules passes those modules, since a module's reading needs only what it imports."""
     src = os.path.join(worktree, module.replace(".", "/") + ".lean")
     if not os.path.exists(src):
         return None, f"{module} does not exist in this tree"
-    b = lean_route.run("build", ["X86", "Tests", "X86Native"], cwd=worktree)
+    b = lean_route.run("build", list(build), cwd=worktree)
     if b.returncode != 0:
         raise SystemExit(f"⛔ `lake build` failed in {worktree}, so every reading "
                          f"below would be about a tree that does not compile.\n"

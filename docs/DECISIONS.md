@@ -35203,3 +35203,174 @@ minute runs, which would mean an arm's subject was mis-scoped.
 **Limits.** The ceiling arms no longer read the other modules' plain ceilings. That was never their question: the
 whole-tree control and kernel-delta read those. The seam's safety rests on the rc-4 rule and the PROBE line, both
 driven by an arm. Nothing stops a caller from setting the variable on a real run, but such a run cannot exit 0.
+
+## D506 — Z1's dispatch run (47944944026) timed out `ku-delta-redfirst` at 310 minutes with D500's reuse already in it: the red-first measured three WHOLE trees to answer a question about three modules. Both arms now build, profile and read their subject only, through an argument no gate passes
+
+**Why.** The run's `ku-delta-redfirst` job (147067903945, Z1's head 421742d on paris/z1-arm-c) ended `##[error]The action
+… has timed out` at 04:40:42Z, 310 minutes into its measuring step. Its log, by phase: ARM 1 profiled base and head
+(23:30 → 01:53, 143 min, 113 modules), read ku on the base (→ 02:58, 65 min) and the head (→ 04:04, 66 min); ARM 2 took
+its base from ARM 1 (D500, printed `base: REUSED`) and was profiling the planted head when the cap fell. The six
+whole-tree passes need about 410 minutes on that tree. The tree's own `ku-delta` job (the gate) took 184 minutes in the
+same run and passed. On master (run 47942822781, #243, four trees then) the same step took 273 minutes.
+
+### 1. What the arm is about
+`--selftest-measure` asks two questions. ARM 1: is Δku exactly 0 on two identical trees (the counter is exact)? ARM 2:
+does A′'s ms half refuse a ku-blind plant that ARM A passes? The ms half judges the units A′'s registry gates by ms
+(X86.Basic, X86.Syntax, X86.Theorems), against per-run ceilings ARM 1 derives for exactly those units, and the plant is
+appended to one module (X86.Basic). No verdict in the job reads any other module's ms, and the other modules' ku enters
+only ARM 1's exactness check. Yet each tree was built whole (Z1's `build` job logs about 4,400 s of olean build lines over
+its modules, against 53 s for the subject's import closure), profiled whole, and read whole.
+
+### 2. The change
+- `ku_delta.redfirst_subject()`: the units A′'s registry gates by ms, on any machine, plus `PLANT_MODULE` (X86.Basic,
+  which `plant_ku_blind` now names instead of a typed path). Derived, never typed: today X86.Basic, X86.Syntax,
+  X86.Theorems.
+- `measure(…, subject=…)` builds, profiles and reads only the subject. The profile goes through `kernel_cost.py
+  --emit-json --only-files <files>` (new): it profiles those files, builds only those modules (`lake build X86.Basic …`
+  builds what they import), keeps `--decl-modules` to them, and writes `"only"` into its JSON. The
+  ku reads pass the same build targets to `deterministic_cost.measure` (new `build=` argument; the default is the
+  whole tree, as before). `measure` refuses (rc 2) when the profiler's modules differ from the subject
+  (`subject_problem` names what is missing and what lies outside), and the record carries `subject`.
+- **It cannot pass a gate.** The scope is a function argument and a command-line argument that only the red-first passes;
+  no environment variable can narrow a real reading (D505's `X86LEAN_ONLY_MODULES` acts in `kernel_cost.main` only, and
+  `--only-files` is a different door that `kernel_delta` and `ku_delta.main` never open). `verdict` refuses (rc 2) a
+  record that carries `subject` unless it is given per-run ceilings, which only the red-first derives.
+- `--only-files` refuses (rc 2, before any build): no value, beside `--shard`, an empty list, or a file `modules()` does
+  not list. `kernel_cost.module_file_list` is now the one parser for both restrictions (`X86LEAN_ONLY_MODULES` prints
+  the same message as before).
+- Both arms of `--selftest-measure` pass the subject; nothing else in them moves. The control's line now says Δku = 0 on
+  the subject's modules.
+- `ci.yml`: the job's header records D506. No budget moves (the step stays at 310, the job at D477's 350).
+
+### 3. The arms, and red backwards
+`ku_delta.py --selftest` 56 → 71 arms, all pure (no build, no Lean): a reading scoped to a subject REFUSES as a gate
+under both arms (the control: the same reading unscoped is CLEAN); the red-first's own call judges it (clean CLEAN,
+planted FAILED); the subject is the ms units on any machine plus the planted module; every shipped subject module is a
+module file of the tree (a rename reds in the cheap selftest, not after a build in CI); `only_scope` (the flag's pure
+half, so no arm starts a build): no flag is no scope, the files and their build targets and declarations, and the four
+refusals; `subject_problem` names a missing and an outside module; both arms of `--selftest-measure` pass the subject
+(LIMIT: read from the source, as D500's wiring arm is). Nine mutants on scratch copies of the tree, each red only its
+own arm(s): the verdict guard removed; the planted module dropped from the subject; ARM 1 and ARM 2 unscoped (one each);
+the no-value refusal and the `--shard` refusal removed (one each); declarations not filtered; the build targets put back
+to the whole tree; `subject_problem` blind (two arms). `kernel_delta.py --selftest` PASS 143 arms and
+`deterministic_cost.py --selftest` 41/41, unchanged.
+
+### 4. Measured
+`ku_delta.py --selftest-measure` at 9af198d (this change, committed), on the second development box (18 CPUs, arm64,
+load 2.35), through its fleet lock with no queue (the first box's lock was held by another job for hours):
+- ARM 1: `SUBJECT ONLY (D506): … 3 module(s)`, `3 modules, derived from the profiler on both trees`; ku X86.Basic 17,882
+  · X86.Syntax 86,993 · X86.Theorems 190,605 on both trees (1.8-13.8 s a read), Δku exactly 0; per-run ceilings
+  X86.Basic 79 → 237 ms, X86.Syntax 1,550 → 4,650, X86.Theorems 2,210 → 6,630.
+- ARM 2: `base: REUSED`; the planted head reads the same ku (Δku +0 on all three) and X86.Basic 1,240 ms.
+- Verdict: control CLEAN under both arms; planted ARM A PASSED, ARM A′ rc 1 on `ms ceiling X86.Basic: 1,240 ms against
+  … 237 ms` and nothing else. `ku-delta measured selftest: PASS`, rc 0, **211 s** of wall for the whole drive.
+- The scoped build's targets, read off the first box's process table while its copy of this drive waited in the lock
+  queue: `saltbuild.sh X86.Basic X86.Syntax X86.Theorems` (module targets, not `X86 Tests X86Native`). That copy was
+  stopped by pid once the drive above read PASS (it never reached Lean), and its two temporary worktrees were removed.
+- The same four verdicts as the whole-tree runs (#243's run 47942822781, in 273 minutes of its step: A′ refused on X86.Basic's
+  ms ceiling, 2,940 ms against 612 there, and on nothing else).
+  A box's wall is not a runner's; the runner figure is the sealed prediction below.
+
+**Prediction, sealed before this change's PR run.** Priced from the runner's own logs, not from yukon: the subject's
+import closure is 13 modules on master's tree and 15 on Z1's; its oleans took 88 s (master, #243's `build` job) and 53 s
+(Z1, the dispatch run's) of build lines, and its three modules' ku reads 64 s and 57 s a tree. A tree is then about 1-3
+minutes of build, 1-2 of profile and 1-2 of ku, and the step measures three. So the step takes **8-25 minutes on master's
+tree, on either draw, and the same on Z1's** (the closure barely grows with a wave; the wave's modules are tests and
+are not built). ARM 1 is CLEAN under both arms; ARM 2: A passes the plant, A′ refuses it on X86.Basic's ms ceiling and on
+nothing else. WRONG IF the step takes more than 45 minutes (a whole-tree build or pass survived), or if any verdict
+differs from the whole-tree runs' (the subject was mis-scoped).
+
+**Limits.** ARM 1's exactness check now reads three modules, not every module. The counter's exactness on every other
+module is read by `ku-delta` itself on each run whose change leaves that module's inputs alone (on a change with no
+`.lean`, every module), never by this arm again. The plant and the ceilings are untouched, so ARM 2's question is the
+same question. A unit added to A′'s registry joins the subject by derivation, and its import closure joins the build.
+
+## D507 — #244's run (47982677799, head 4b8bf32, master 525cc07 + r205) judged against the three predictions sealed in D500, D502 and D505: every WRONG IF clause holds; two of the three ranges missed, one low on the draw and one high on a mispriced arm
+
+Recorded here, on the branch stacked on #244, because a commit to #244's own branch would have cancelled the run being
+judged (a superseded PR run is cancelled, ci.yml's concurrency groups).
+
+### 1. D500: `ku-delta-redfirst`, three trees instead of four
+- **Sealed:** the step takes 3 h 30-50 m on Azure (2 h 40-50 m on AWS), prints `base: REUSED` once, ARM A passes and ARM A′
+  refuses the plant; WRONG IF over 4 h 15 m on Azure or a verdict differs.
+- **Read:** Azure (`runnervm5g69j`), step 03:56:51 → 06:39:23 = **2 h 42 m 32 s**; `base: REUSED` once; control CLEAN under
+  both arms; planted: A PASSED, A′ rc 1 on `ms ceiling X86.Basic: 2,300 ms against … 477 ms` and nothing else.
+- **Judged:** the mechanism and every verdict HOLD; the WRONG IF clauses HOLD. The range MISSED LOW by 48 minutes, and
+  the log says where: a tree cost about 54 minutes here (profile 28.7 + ku 25.3 on base and head alike; the planted head
+  29.3 + ~25), against the 72-75 minutes a tree of the runs D500 was priced from (4 h 47-59 m for four trees). The
+  host name is the one both ~5 h runs drew (D500), so it is D243's spread, one machine name over VM classes 0.58×-1.1×
+  apart, not the code. A range for this job is a range over draws; the three-of-four ratio is what the change bought.
+
+### 2. D505: `kernel-cost-selftest`, the arms on their own subject
+- **Sealed:** on master's tree the selftest step takes 35-60 minutes on Azure (195-211 before); the build step 17-19;
+  WRONG IF over 90, or any arm's verdict changes.
+- **Read:** AWS (`ip-10-0-131-128`), build step 03:56:35 → 04:16:24 = 19 m 49 s; selftest step 04:16:24 → 05:23:09 =
+  **66 m 45 s**; `kernel-cost selftest: PASS (47 arms …)`.
+- **Judged:** the WRONG IF clauses HOLD (under 90; 47 arms PASS, as on yukon). The range MISSED HIGH by about 7 minutes
+  on an AWS draw (usually the faster one), and the build step by 49 s. The prediction priced the run as "one whole-tree
+  run plus seven small ones". The four ceiling arms are not small: their subject is `Tests/Coverage.lean`, the single
+  heaviest module (D502: about 210 s a profile on the runner, and a pass reads it twice, once for the module and once for
+  its per-declaration block), so each ceiling arm is about 7 minutes and the four about 28. That is an ACCOUNTING from
+  D502's weights, not a timing: the selftest prints its arms only at its end, so no arm's own time is in the log.
+  Nothing to change: the step is a third of what it was and inside its budget with room.
+
+### 3. D502: kernel-delta's three shards
+- **Sealed:** three shard steps of 2 h 50 m-3 h 15 m each, the slowest within 1 h of the fastest.
+- **Read:** shard 1 (Azure) step 03:56:51 → 06:36:30 = **2 h 39 m 39 s**, 24 passes, a steady pass 333-348 s (the first
+  pair 1,046-1,050 s, the build); shard 3 (Azure) 03:56:53 → 06:49:00 = **2 h 52 m 07 s**, 24 passes, a steady pass 370-375 s
+  (first pair 1,065-1,067 s). Shard 2 (Azure) 03:56:53 → 07:26:31 = **3 h 29 m 38 s**, 24 passes, a steady
+  pass 446-451 s (first pair 1,354-1,356 s).
+- **Judged:** the balance clause HOLDS (slowest − fastest = 49 m 59 s, inside 1 h). The range MISSED on both
+  sides: shard 1 under 2 h 50 m by 10 minutes, shard 2 over 3 h 15 m by 14. A steady pass read 340 / 448 / 373 s against
+  the plan's estimate of 423 s each (D502). Shard 1 is the one that holds Tests.Coverage (`scripts/kernel_delta_shards.txt`,
+  its explicit line), D502's correction, and it read FASTEST, so the second read of Tests.Coverage is no longer the
+  imbalance. Each shard drew its own Azure VM, and one run per shard cannot separate a VM's speed from a shard's
+  weight: whether shard 2 stays the heavy one is a question for the next runs' per-pass readings, not this one. Every
+  shard is inside its 300-minute step, the slowest with 90 minutes to spare.
+
+**What this changes.** Nothing in the code. Two lessons for the next sealed timing range: price it over the DRAW (one
+machine name spans several VM classes, D243), and weigh each arm of a selftest by its subject's measured
+weight, not by the number of arms (D505's "small" arms were the heaviest module).
+
+## D508 — `ku-delta` (the gate) profiled both trees whole and read the profile for three modules: its ms half now profiles A′'s units only, and its Δku population is read from the trees by the profiler's own rule
+
+**Why.** The gate's step on master's tree (#244's run 47982677799, Azure): profile base 36.8 min, profile head 37.0, ku
+base 32.0, ku head 31.9, 137.7 in all. On Z1's dispatch (47944944026, AWS): 29.4, 68.4, 24.3, 62.2, 184.2 of its
+step's 310. The profile is about half the job, and the job reads it for two things only: the ms of the units A′'s
+registry gates (X86.Basic, X86.Syntax, X86.Theorems: `verdict`, `base_ceilings`, `readings`, the summary) and the
+population, `ku_modules(base_p, head_p)`. Every wave adds a whole pass to the head's profile (Z1's added ~39 min).
+
+### 1. The change
+- `measure` (the gate's path, no `subject`): each tree is profiled through `--only-files` for the A′ units it has
+  (`ms_unit_files`: a unit the base lacks because the change adds and registers it is not profiled there, as `ku_of`
+  reads an absent module as 0). The ku reads then build the whole tree (`deterministic_cost.measure`'s default), as the
+  profile used to.
+- The Δku population is `gate_population(base, head)`: `kernel_delta.modules_at` on both revisions, the rule
+  `kernel_cost.modules()` applies to a checkout (X86/*.lean, Tests/*.lean, X86.lean, X86Native.lean, Tests.lean), read
+  from git; it already supplies the conservation arm of the sharded kernel-delta verdict. That is the profiler's input
+  list, so the population is the set the profiler read, and a module the profiler once left `unread` (row 61) is now
+  in it rather than silently out. An empty population refuses (rc 2).
+- The record carries `ms_units`. The red-first's subject path (D506) is untouched: its population stays the profiles'.
+- `ku_delta.py --selftest` 71 → 76 arms. Four mutants on scratch copies (each its own one-commit repository, because
+  the population arm reads HEAD from git; the copies without one were a harness defect that crashed the control
+  first, caught there): the existence filter dropped; the population taken from the profiles again; the population
+  returning the units; the gate profiling the whole tree. Each reds one arm; the second and the fourth red the same
+  wiring arm, which reads the source (LIMIT, as D500's and D506's wiring arms). D506's nine mutants re-driven on the
+  same harness: each still reds only its own arm(s).
+
+### 2. Measured
+PENDING.
+
+**Prediction, sealed before this change's PR run (D506's, the same PR), per phase so that it holds over draws (D507's
+lesson).** The two `profiling` phases together take under 10 minutes on any draw (73.8 on #244's); the ku phases each
+grow by about one whole-tree build (≈ 17-20 minutes on master's tree, the time the profile phase used to spend
+building); the step falls by about the two whole passes, to 95-115 minutes on the draw class #244 drew (137.7) and
+under 150 on any draw. The gate prints `99 modules` on master's tree, the count the profiler printed there, and reads
+CLEAN. WRONG IF the profiling phases take over 15 minutes together, the population differs from the profiler's count,
+or the verdict differs.
+
+**Limits.** The ms half reads what it always read and nothing less. A future reader of the gate's `--json` no longer
+finds every module's ms in it; nothing in this repository reads that field beyond the A′ units (searched: `verdict`,
+`base_ceilings`, `readings`, `summary_md`, and `kernel_drift.recompute_verdicts`, which re-derives a drift row's A′
+verdict through `ku_delta.verdict` itself). The population rule is `kernel_cost.modules()`'s, so a module outside that
+rule (a subdirectory of X86/) is outside both, as before.
