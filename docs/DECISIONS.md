@@ -35256,7 +35256,20 @@ to the whole tree; `subject_problem` blind (two arms). `kernel_delta.py --selfte
 `deterministic_cost.py --selftest` 41/41, unchanged.
 
 ### 4. Measured
-PENDING: the drive of `--selftest-measure` on this branch, on the second development box (the first one's fleet lock was held), added in its own commit.
+`ku_delta.py --selftest-measure` at 9af198d (this change, committed), on the second development box (18 CPUs, arm64,
+load 2.35), through its fleet lock with no queue (the first box's lock was held by another job for hours):
+- ARM 1: `SUBJECT ONLY (D506): … 3 module(s)`, `3 modules, derived from the profiler on both trees`; ku X86.Basic 17,882
+  · X86.Syntax 86,993 · X86.Theorems 190,605 on both trees (1.8-13.8 s a read), Δku exactly 0; per-run ceilings
+  X86.Basic 79 → 237 ms, X86.Syntax 1,550 → 4,650, X86.Theorems 2,210 → 6,630.
+- ARM 2: `base: REUSED`; the planted head reads the same ku (Δku +0 on all three) and X86.Basic 1,240 ms.
+- Verdict: control CLEAN under both arms; planted ARM A PASSED, ARM A′ rc 1 on `ms ceiling X86.Basic: 1,240 ms against
+  … 237 ms` and nothing else. `ku-delta measured selftest: PASS`, rc 0, **211 s** of wall for the whole drive.
+- The scoped build's targets, read off the first box's process table while its copy of this drive waited in the lock
+  queue: `saltbuild.sh X86.Basic X86.Syntax X86.Theorems` (module targets, not `X86 Tests X86Native`). That copy was
+  stopped by pid once the drive above read PASS (it never reached Lean), and its two temporary worktrees were removed.
+- The same four verdicts as the whole-tree runs (#243's run 47942822781, in 273 minutes of its step: A′ refused on X86.Basic's
+  ms ceiling, 2,940 ms against 612 there, and on nothing else).
+  A box's wall is not a runner's; the runner figure is the sealed prediction below.
 
 **Prediction, sealed before this change's PR run.** Priced from the runner's own logs, not from yukon: the subject's
 import closure is 13 modules on master's tree and 15 on Z1's; its oleans took 88 s (master, #243's `build` job) and 53 s
