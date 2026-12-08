@@ -1,0 +1,12 @@
+# kernel_delta_estimates.txt -- D502 §3: a runner wall (seconds a HEAD pass) for each module no runner has read, so
+# the shard plan can place it before its PR's first CI run: `kernel_delta.py --shard-plan <readings.json> --shard N
+# --estimate scripts/kernel_delta_estimates.txt`. `<module> <seconds>` lines. A module the readings hold must NOT appear
+# (the planner refuses: a reading beats an estimate), so a line is deleted when the next plan is derived from a run
+# that read its module.
+# D503 (Z1, 2026-12-07): the 14 modules Z1 adds, derived by script (paris-z23-z1est.py, on the seat's shelf), not typed.
+# Runner readings: run 47739283377 (#240's PR run, three shard jobs merged, head 77588f3, 12 head passes). katmai: Z1's
+# K1 (19b9dbc -> c619390, 4 head passes). Anchor modules: katmai kernel s x 2.94, the median runner wall / katmai
+# kernel over the 45 existing anchor modules (p25 2.16, p75 3.23); other modules: 0.4 s, the median runner wall of the
+# 24 existing modules under 100 ms of katmai kernel time.
+# D503 §4 (2026-12-07): the 14 lines above were DELETED when run 47944944026 read their modules (the planner refuses an
+# estimate for a module its readings hold). The file stays, empty of lines, for the next wave's new modules.

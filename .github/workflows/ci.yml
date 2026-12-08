@@ -772,6 +772,46 @@ jobs:
           python3 hwprobe/mk_gather_rows.py --selftest
           python3 hwprobe/mk_gather_anchors.py --selftest
           python3 hwprobe/mk_gather_anchors.py --check
+          # D483: set AT, the four EVEX integer moves (Z1-2), and their pins, their own unit.
+          python3 hwprobe/mk_evexmov_rows.py --selftest
+          python3 hwprobe/mk_evexmov_anchors.py --selftest
+          python3 hwprobe/mk_evexmov_anchors.py --check
+          # D484: set AU, the rest of class B (Z1-3), and its pins, their own unit.
+          python3 hwprobe/mk_evexb_rows.py --selftest
+          python3 hwprobe/mk_evexb_anchors.py --selftest
+          python3 hwprobe/mk_evexb_anchors.py --check
+          # D485: set AV, class A's family A1 (Z1-4), the 56 vbinApply kinds, and its pins, their own unit.
+          python3 hwprobe/mk_evexa_rows.py --selftest
+          python3 hwprobe/mk_evexa_anchors.py --selftest
+          python3 hwprobe/mk_evexa_anchors.py --check
+          # D487: set AW, class A's family A2 (Z1-5), the shifts, and its pins, their own unit.
+          python3 hwprobe/mk_evexs_rows.py --selftest
+          python3 hwprobe/mk_evexs_anchors.py --selftest
+          python3 hwprobe/mk_evexs_anchors.py --check
+          # D488: set AX, class A's family A3 (Z1-6), the moves (its generators import set AT's), and its pins, their own unit.
+          python3 hwprobe/mk_evexmova_rows.py --selftest
+          python3 hwprobe/mk_evexmova_anchors.py --selftest
+          python3 hwprobe/mk_evexmova_anchors.py --check
+          # D489: set AY, class A's family A4 (Z1-7), the broadcasts, and its pins, their own unit.
+          python3 hwprobe/mk_evexbc_rows.py --selftest
+          python3 hwprobe/mk_evexbc_anchors.py --selftest
+          python3 hwprobe/mk_evexbc_anchors.py --check
+          # D490: set AZ, class A's family A5 (Z1-8), the in-lane imm shuffles, dups, abs and clmul, and its pins, their own unit.
+          python3 hwprobe/mk_evexsh_rows.py --selftest
+          python3 hwprobe/mk_evexsh_anchors.py --selftest
+          python3 hwprobe/mk_evexsh_anchors.py --check
+          # D492: set BA, class A's family A6 (Z1-9), the cross-lane permutes, and its pins, their own unit.
+          python3 hwprobe/mk_evexperm_rows.py --selftest
+          python3 hwprobe/mk_evexperm_anchors.py --selftest
+          python3 hwprobe/mk_evexperm_anchors.py --check
+          # D493: set BB, class A's family A7 (Z1-9, second half), the widening moves, and its pins, their own unit.
+          python3 hwprobe/mk_evexpmovx_rows.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --check
+          # D494: set BC, class A's family A8 (Z1-10), FP arithmetic, FMA3 and the packed conversions, and its pins, their own unit.
+          python3 hwprobe/mk_evexfp_rows.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
@@ -1105,7 +1145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     permissions:
       contents: read
     concurrency:
@@ -1124,7 +1164,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 300
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/3 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/6 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 10
         if: always()

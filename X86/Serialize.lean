@@ -103,6 +103,20 @@ def Cpu.renderYmmHis (s : Cpu) : String :=
       let lo : BitVec 64 := v.setWidth 64
       s!"ymmhi{r.index.val}={hex64 hi}{hex64 lo}"))
 
+/-- ⭐⭐ Z1-0 (D481): BITS 511:256 OF ZMM0-15, as `zmmhiN=<64 hex>` (four 64-bit words, high first), after the
+`ymmhiN=` fields. The driver prints the same fields from x86isa's ZMM file (`x86l-zmmhis`, `rz512 >> 256`), and
+`scripts/check_xmm_format.py` holds the two together. ⛔ Without it the MAXVL = 512 rule (a VEX write zeroes these
+bits, a legacy SSE write keeps them) is UNOBSERVED, and an unobserved region reports agreement. -/
+def Cpu.renderZmmHis (s : Cpu) : String :=
+  String.intercalate " "
+    (XmmReg.all.map (fun r =>
+      let v := s.xmm.zhi.get r
+      let a : BitVec 64 := (v >>> 192).setWidth 64
+      let b : BitVec 64 := (v >>> 128).setWidth 64
+      let c : BitVec 64 := (v >>> 64).setWidth 64
+      let d : BitVec 64 := v.setWidth 64
+      s!"zmmhi{r.index.val}={hex64 a}{hex64 b}{hex64 c}{hex64 d}"))
+
 /-- ⭐⭐ MXCSR IN THE WIRE FORMAT (sub-group B0, D266): ONE KEY PER STICKY FLAG, and the
 control half (RC, the masks, DAZ, FZ) as one hex field.
 
@@ -149,7 +163,7 @@ is what the record carries; the reason stays in `Cpu.ms` for a human reading a
 single case. -/
 def Cpu.render (s : Cpu) (ws : List Window) : String :=
   String.intercalate " "
-    ([s.renderRegs, s.renderXmms, s.renderYmmHis, s!"rip={hex64 s.rip}", s.flags.render, s.renderMxcsr, s.renderMmx,
+    ([s.renderRegs, s.renderXmms, s.renderYmmHis, s.renderZmmHis, s!"rip={hex64 s.rip}", s.flags.render, s.renderMxcsr, s.renderMmx,
       s!"refused={if s.ms.isSome then "1" else "0"}"]
       ++ ws.map (renderWindow s.mem))
 

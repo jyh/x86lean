@@ -70,4 +70,19 @@ set_option maxRecDepth 8000 in
 theorem vex_vectors_not_in_main :
     (vexVectors.all fun v => !(tableP0.any (·.mnemonic == v.mnemonic))) = true := by decide
 
+/-! ### Z1-0 (D481): the two rules that reset ZMM state keep ZMM16-31
+
+x86isa refuses `vzeroall` (D437 §1), so no differential case can see what it does to ZMM16-31, and Z1-0's record
+carries no ZMM16-31 channel (D481 §5). These two are the check instead: SDM Vol. 2C, VZEROALL and VZEROUPPER, leave
+ZMM16-31 unmodified. A `vzeroall` that rebuilt `xmm` from `{}` (the rule before Z1-0) fails the first. -/
+theorem z1_vzeroall_keeps_zext (s : Cpu) (len : Nat) :
+    (step ⟨.vex .vzeroall, len⟩ s).xmm.zext = s.xmm.zext := by
+  simp [step, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Cpu.setRip]
+  split <;> rfl
+
+theorem z1_vzeroupper_keeps_zext (s : Cpu) (len : Nat) :
+    (step ⟨.vex .vexzeroupper, len⟩ s).xmm.zext = s.xmm.zext := by
+  simp [step, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Cpu.setRip]
+  split <;> rfl
+
 end X86.Tests.CoverageVex

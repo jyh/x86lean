@@ -158,6 +158,32 @@
            (x86 (wz256 i (logior (ash (n128 hi) 128) (rz128 i x86)) x86)))
       (x86l-set-ymmhis (1+ i) alist x86))))
 
+;; ⭐⭐ Z1-0 (D481): BITS 511:256 OF ZMM0-15, as `zmmhiN=<64 hex>`, after the `ymmhiN` fields. At MAXVL = 512 a VEX
+;; write zeroes them (x86isa: `!zmmi-size` under `*vex-xmm-access*` / `*ymm-access*`) and a legacy SSE write keeps
+;; them (`!xmmi-size`). `rz512` reads all 512 bits; bits 511:256 are that value shifted right by 256. The Lean side
+;; prints the same sixteen fields from `Xmms.zhi` (`Cpu.renderZmmHis`); `scripts/check_xmm_format.py` holds the two.
+(defun x86l-zmmhis (i acc x86)
+  (declare (xargs :stobjs x86))
+  (if (or (not (natp i)) (>= i 16))
+      acc
+    (x86l-zmmhis (1+ i)
+                 (concatenate 'string acc " zmmhi"
+                              (coerce (explode-atom i 10) 'string) "="
+                              (x86l-hex (ash (rz512 i x86) -256) 64))
+                 x86)))
+
+;; ⭐ Z1-0's SEED, APPLIED AFTER `:xmms` AND `:ymmhis` AND THROUGH `wz512`, so bits 255:0 just written are kept: the
+;; value is (zhi << 256) | rz256. ⛔ ALL SIXTEEN ON EVERY CASE (a register the alist omits gets ZERO), because the
+;; oracle's state persists between cases (D331): bits a previous case seeded must not leak into the next pre-state.
+(defun x86l-set-zmmhis (i alist x86)
+  (declare (xargs :stobjs x86))
+  (if (or (not (natp i)) (>= i 16))
+      x86
+    (let* ((hit (assoc i alist))
+           (hi (if (and (consp hit) (natp (cdr hit))) (cdr hit) 0))
+           (x86 (wz512 i (logior (ash (loghead 256 hi) 256) (rz256 i x86)) x86)))
+      (x86l-set-zmmhis (1+ i) alist x86))))
+
 ;; ⭐⭐ MXCSR (sub-group B0, D266): one key per sticky flag and the control half as hex,
 ;; the same string `Cpu.renderMxcsr` builds. Per-flag keys, because a declared oracle
 ;; divergence is keyed on a FIELD and must be able to name one bit.
@@ -237,6 +263,7 @@
           "POST " (x86l-regs 0 "" x86)
           (x86l-xmms 0 "" x86)
           (x86l-ymmhis 0 "" x86)
+          (x86l-zmmhis 0 "" x86)
           " rip=" (x86l-hex (n64 (rip x86)) 16)
           " " (x86l-flags x86)
           (x86l-mxcsr x86)
@@ -319,6 +346,7 @@
        (mem    (cadr (assoc-keyword :mem c)))
        (xmms   (cadr (assoc-keyword :xmms c)))
        (ymmhis (cadr (assoc-keyword :ymmhis c)))
+       (zmmhis (cadr (assoc-keyword :zmmhis c)))
        (mx     (cadr (assoc-keyword :mxcsr c)))
        (mmxs   (cadr (assoc-keyword :mmxs c)))
        (ftag   (cadr (assoc-keyword :fptag c)))
@@ -336,6 +364,8 @@
        (x86 (x86l-set-xmms xmms x86))
        ;; ⭐ V3 (D341): AFTER `:xmms`, so `wz256` keeps the low half just written.
        (x86 (x86l-set-ymmhis 0 ymmhis x86))
+       ;; ⭐ Z1-0 (D481): AFTER `:ymmhis`, so `wz512` keeps bits 255:0 just written.
+       (x86 (x86l-set-zmmhis 0 zmmhis x86))
        ;; ⛔ EVERY CASE, and the power-up value when a case omits it: `init-x86-state-64`
        ;; does NOT reset MXCSR (D265 §4), so without this a sticky flag raised by one case
        ;; is read as the next case's pre-state.

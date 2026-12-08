@@ -6017,6 +6017,24 @@ def ymmHiPattern (xs : Xmms) (n : Nat) : Xmms :=
       let w0 : BitVec 64 := ~~~(lo.setWidth 64)
       ys.set r ((w1.setWidth 128 <<< 64) ||| w0.setWidth 128)) xs.hi }
 
+/-- ⭐⭐ Z1-0 (D481): bits 511:256 of ZMM0-15 seeded NON-ZERO on every pre-state, on top of `ymmHiPattern`:
+  * the top byte of every value is `0x5A` (the ymm half's is `0xA5`), so none is ever zero;
+  * bits 247:240 carry the register's index and 239:224 the pre-state's, so no two registers and no two pre-states
+    (below 65536) carry the same value;
+  * the rest is the register's ymm upper half complemented (191:64) and its low quadword XOR `0x5A5A…` (63:0), so it
+    sweeps with the case's values.
+A VEX write must zero the destination's value (MAXVL = 512) and a legacy SSE write must keep it: with a zero seed, both
+rules would read as agreement whatever either side did (D27). -/
+def zmmHiPattern (xs : Xmms) (n : Nat) : Xmms :=
+  { xs with zhi := XmmReg.all.foldl (fun zs r =>
+      let lo := xs.get r
+      let yh := xs.hi.get r
+      let k : BitVec 64 := BitVec.ofNat 64 r.index.val
+      let m : BitVec 64 := BitVec.ofNat 64 (n % 65536)
+      let q3 : BitVec 64 := 0x5A00000000000000 ||| (k <<< 48) ||| (m <<< 32) ||| ((yh >>> 96).setWidth 64)
+      let q0 : BitVec 64 := (lo.setWidth 64) ^^^ 0x5A5A5A5A5A5A5A5A
+      zs.set r ((q3.setWidth 256 <<< 192) ||| ((~~~yh).setWidth 256 <<< 64) ||| q0.setWidth 256)) xs.zhi }
+
 /-- ⭐⭐ D413: THE STATES THAT GIVE rbp AND r8–r15 SOMETHING TO HOLD.
 
 `mkPre` seeds rax, rcx, rdx, rbx, rsp, rsi and rdi, so r8–r15 are 0 in every other
@@ -6070,7 +6088,7 @@ def preStates (seed : UInt64) (nRandom : Nat) : List Cpu :=
   (diag ++ pairs ++ pairs2 ++ carryBoundary ++ dfStates ++ loopCounterStates
     ++ frameStates ++ stringBoundaryStates ++ cmpxchg8bStates ++ shiftCountStates
     ++ rnd ++ extRegStates).zipIdx.map (fun (s, i) =>
-      { s with mxcsr := mxcsrFor i, xmm := ymmHiPattern s.xmm i })
+      { s with mxcsr := mxcsrFor i, xmm := zmmHiPattern (ymmHiPattern s.xmm i) i })
 
 /-- ⭐⭐ D432 F4 (C) — THE VALUES THE MXCSR LOADS NEED AND THE 88 NEVER SUPPLY. Over `preStates`, the m32 at RBX and at
 RBX+4 has RC = 0 at EVERY legal state, so a load that forced the loaded RC to 0 agrees at all 88: a predicted green with
@@ -6086,7 +6104,7 @@ def mxcsrLoadStates (base : Nat) : List Cpu :=
   mxcsrLoadValues.zipIdx.map fun (v, j) =>
     let c : BitVec 64 := (v.setWidth 64 <<< 32) ||| v.setWidth 64
     let s := mkPre c c j
-    { s with mxcsr := mxcsrFor (base + j), xmm := ymmHiPattern s.xmm (base + j) }
+    { s with mxcsr := mxcsrFor (base + j), xmm := zmmHiPattern (ymmHiPattern s.xmm (base + j)) (base + j) }
 
 /-- ⭐ D432 F4 (C): the four MXCSR moves, the only vectors that run `mxcsrLoadStates`. -/
 def isMxcsrVec (v : Vec) : Bool :=
@@ -6140,7 +6158,7 @@ def cmpStates (base : Nat) : List Cpu :=
     let xs := ((s.xmm.set .x0 x).set .x1 y).set .x9 x
     let mem := (s.mem.writeSize .q 0x2000 (y.setWidth 64)).writeSize .q 0x2008 ((y >>> 64).setWidth 64)
     { s with mem := mem, mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13)
-           , xmm := ymmHiPattern xs (base + j) }
+           , xmm := zmmHiPattern (ymmHiPattern xs (base + j)) (base + j) }
 
 /-- ⭐⭐ D436 part A — CVTPS2PD's DESIGNED SOURCES, lanes (0, 1) in binary32, every one NON-ZERO (x86isa aborts the run
 at a ±0 source lane, D258): an SNaN beside a denormal (IE and DE), a QNaN beside an SNaN, a negative denormal beside 1.0,
@@ -6159,7 +6177,7 @@ def cvtps2pdStates (base : Nat) : List Cpu :=
     let put (r : XmmReg) (v : BitVec 64) (xs : Xmms) : Xmms :=
       xs.set r (((xs.get r >>> 64) <<< 64) ||| v.setWidth 128)
     let xs := put .x9 (q l1 l0) (put .x2 (q l0 l1) s.xmm)
-    { s with mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13), xmm := ymmHiPattern xs (base + j) }
+    { s with mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13), xmm := zmmHiPattern (ymmHiPattern xs (base + j)) (base + j) }
 
 /-- ⭐ D436 part A: CVTPS2PD's register vectors, the only ones that run `cvtps2pdStates`. -/
 def isCvtps2pdVec (v : Vec) : Bool :=
@@ -6203,7 +6221,7 @@ def minmaxStates (base : Nat) : List Cpu :=
     let xs := ((s.xmm.set .x0 x).set .x1 y).set .x9 x
     let mem := (s.mem.writeSize .q 0x2010 (y.setWidth 64)).writeSize .q 0x2018 ((y >>> 64).setWidth 64)
     { s with mem := mem, mxcsr := 0x1F80 ||| (BitVec.ofNat 32 ((base + j) % 4) <<< 13)
-           , xmm := ymmHiPattern xs (base + j) }
+           , xmm := zmmHiPattern (ymmHiPattern xs (base + j)) (base + j) }
 
 /-- ⭐ D437 part A: MINPD/MAXPD's vectors, the only ones that run `minmaxStates`. -/
 def isMinMaxPdVec (v : Vec) : Bool :=
