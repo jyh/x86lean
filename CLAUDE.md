@@ -115,7 +115,8 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   incidents); a heavy elaboration reaches 6–9 GB. Never pipe it; judge only the printed `saltbuild EXIT=N`.
 - ✅ **From a script, the door is `scripts/lean_route.py`** (`lean_route.run("build"|"lean", args)` in Python;
   `python3 scripts/lean_route.py build|lean …` from a shell). It takes the wrapper when `../saltbuild.sh`
-  exists beside this checkout and bare `lake` where it cannot (a CI runner — a private box with one job),
+  exists beside this checkout, or (a linked worktree made anywhere, D509) beside its MAIN checkout, and bare
+  `lake` where neither has one (a CI runner — a private box with one job),
   **prints the route on stderr either way**, strips the wrapper's own stdout lines by a grammar it refuses to
   guess at, and exits **2** (REFUSED, never a verdict) when the wrapper never started Lean.
 - ⛔ **`scripts/check_lean_route.py` reds any tracked `.py`/`.sh` that calls `lake build` or `lake env lean`
