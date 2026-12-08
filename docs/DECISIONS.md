@@ -5,6 +5,11 @@ Decisions taken while executing P0 that **depart from, or sharpen, plan v1**
 was decided, why, and what it would cost to reverse. A decision not written down
 here is not a decision; it is a habit.
 
+*Added 2026-12-08 (paper's census of the commits this repository cites): a measurement head or draft commit named
+here that does not resolve at github.com/jyh/x86lean was a local draft and was never pushed. A public reader cannot
+fetch it, so each such verdict stands on the output quoted beside it. "seat" before a commit names the fleet's
+private record, which is not public.*
+
 ---
 
 ## D1 — The model library depends on Lean core ONLY. No mathlib.
@@ -20490,7 +20495,7 @@ single run ever changes arm. The program was changed to `inc rax`, which climbs 
 
 ## D305 — The non-author refuter pass on the logic freeze (math, 3/3, 0 kills, FIRE): two wording wounds and a missing lemma repaired
 
-**The pass (bus @69,952,600):** criteria committed before the drive (seat `69322f034`), evidence in seat `99df4b304`. Seven logs at
+**The pass (bus @69,952,600):** criteria committed before the drive (seat `69322f034`), evidence in seat `99df4b304` (the fleet's private record; not public). Seven logs at
 `EXIT=0` with zero tagged errors, and every axiom receipt paired with a `sorryAx` control. No kill.
 **W1 — "TOTAL correctness" was the wrong name.** Driven by R1 and R2 independently: a `Spec` whose post omits `stopped` holds of a program that
 never stops. The judgment is kept, because `seq` and `loop` need live midpoints. `X86/Logic.lean` now calls it an eventually-reaches judgment,
@@ -24117,7 +24122,7 @@ X86`, which imports `X86.Theorems`, so it DEPENDS on the edited file and is not 
 after #154, and #153 then changed `scripts/kernel_delta.py`, a reading input, so the K3's base reading is not master's.
 No D372 slide carries either row. The K4 is at the real base.
 
-## D392 — the fast path reads the PR head's own CI run beside the required set (x86lean #159; kent's offer, seat f536334f0)
+## D392 — the fast path reads the PR head's own CI run beside the required set (x86lean #159; kent's offer, seat f536334f0, the fleet's private record, not public)
 
 **Defect.** `fast_path.py --check` printed GO on two inputs: the merge ref's digest equal to a green master's, and the
 required checks all success. #159 took GO at head 757a0244 while that head's own CI run 41574630785 had job `build`
