@@ -718,3 +718,20 @@ Tests.AnchorsEvexShuf 154500 @on katmai
 Tests.EvexFpFrame 50 @on katmai
 X86.Evex 50 @on katmai
 X86.Zmm 63 @on katmai
+# D497 (Z1, STATUS row 189), runner: the 14 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (run 47944944026, Z1's dispatch at 421742d, shards 1-6, 19b9dbc -> 421742d), copied by script
+# (paris-z24-register-pool.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexA 654000 @on runner-pool
+Tests.AnchorsEvexB 162150 @on runner-pool
+Tests.AnchorsEvexBcast 146100 @on runner-pool
+Tests.AnchorsEvexFma 474000 @on runner-pool
+Tests.AnchorsEvexFp 117900 @on runner-pool
+Tests.AnchorsEvexMov 205200 @on runner-pool
+Tests.AnchorsEvexMovA 153750 @on runner-pool
+Tests.AnchorsEvexPerm 109650 @on runner-pool
+Tests.AnchorsEvexPmovx 253200 @on runner-pool
+Tests.AnchorsEvexShift 547500 @on runner-pool
+Tests.AnchorsEvexShuf 284850 @on runner-pool
+Tests.EvexFpFrame 50 @on runner-pool
+X86.Evex 50 @on runner-pool
+X86.Zmm 74 @on runner-pool
