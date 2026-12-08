@@ -12,7 +12,10 @@ THE CLASSES, per constructor, the strongest any theorem's STATEMENT gives it:
   EQ     `step ⟨.c …⟩ s = …`                      the whole post-state, as an equation
   FIELD  `(step ⟨.c …⟩ s).f = …`, f not `stopped`  one component of the post-state
   STOP   `(step ⟨.c …⟩ s).stopped = …` only        whether the step halts, nothing about values
-  NONE   no theorem applies `step` to it
+  ALIAS  `step ⟨.c …⟩ s = step ⟨.d …⟩ s` only      the step equals another form's; no post-state is stated
+  NONE   no theorem has `step ⟨.c …⟩` on the LEFT of an equation
+Only the left side of an equation classifies (kent's read of D504): an application on an alias's right side or inside
+a hypothesis raises no class.
 A constructor counts once its FIRST theorem lands: a theorem may fix an operand shape (`step_mov_reg_reg`) or a
 kind, or assume a hypothesis, so a class says "for at least one form of the constructor", never "for every form".
 `vex` carries every VEX form, so its count of theorems is reported on its own.
@@ -32,7 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT = ("LIMIT: a regex over theorem statements in X86/*.lean, not elaborated types; `step i s` with `i` fixed by "
          "a hypothesis is not seen, and `step` inside a hypothesis counts as a conclusion; a class means at least one form "
          "of the constructor, not every form")
-RANK = {"EQ": 3, "FIELD": 2, "STOP": 1}
+RANK = {"EQ": 4, "FIELD": 3, "STOP": 2, "ALIAS": 1}
 APP = re.compile(r"step\s*⟨\s*\.([A-Za-z_][A-Za-z0-9_']*)((?:[^⟨⟩]|⟨[^⟨⟩]*⟩)*)⟩\s*(\w+)\s*(\)?)")
 
 
@@ -62,12 +65,19 @@ def classify(texts):
             flat = " ".join(body.split())
             for m in APP.finditer(flat):
                 c, paren, rest = m.group(1), m.group(4), flat[m.end():]
+                # Only the LEFT side of an equation classifies: `step ⟨.c …⟩ s = …` or `(step ⟨.c …⟩ s).f = …`. An
+                # application anywhere else (the right side of an alias, an argument inside a hypothesis) is OTHER and
+                # raises no class: it read FIELD before kent's read of D504, which made `vex` FIELD by an alias's RHS.
+                cls = "OTHER"
                 if paren:
-                    fm = re.match(r"\s*\.([A-Za-z_][A-Za-z0-9_]*)", rest)
-                    cls = "STOP" if fm and fm.group(1) == "stopped" else "FIELD"
-                else:
-                    cls = "EQ" if re.match(r"\s*=", rest) else "FIELD"
-                best[c] = max(best.get(c, 0), RANK[cls])
+                    fm = re.match(r"\s*\.([A-Za-z_][A-Za-z0-9_]*)[^=]*?=", rest)
+                    if fm:
+                        cls = "STOP" if fm.group(1) == "stopped" else "FIELD"
+                elif re.match(r"\s*=\s*\(?\s*step\s*⟨", rest):
+                    cls = "ALIAS"       # kent's MED on D504: `step ⟨.c …⟩ s = step ⟨.d …⟩ s` states no post-state
+                elif re.match(r"\s*=", rest):
+                    cls = "EQ"
+                best[c] = max(best.get(c, 0), RANK.get(cls, 0))
                 names.setdefault(c, set()).add(name)
     return best, nthm, {c: len(v) for c, v in names.items()}
 
@@ -80,7 +90,7 @@ def census(root=ROOT):
     best, nthm, nnames = classify(open(os.path.join(d, f), encoding="utf-8").read() for f in files)
     inv = {v: k for k, v in RANK.items()}
     cls = {c: inv.get(best.get(c, 0), "NONE") for c in ctors}
-    count = {k: sum(1 for c in ctors if cls[c] == k) for k in ("EQ", "FIELD", "STOP", "NONE")}
+    count = {k: sum(1 for c in ctors if cls[c] == k) for k in ("EQ", "FIELD", "STOP", "ALIAS", "NONE")}
     return {"constructors": len(ctors), "with_theorem": len(ctors) - count["NONE"], "count": count, "class": cls,
             "theorems": nthm, "files": len(files), "vex_theorems": nnames.get("vex", 0),
             "strays": sorted(set(best) - set(ctors))}
@@ -88,7 +98,7 @@ def census(root=ROOT):
 
 def selftest():
     """Each class reached by a planted statement, and the always-wrong arm: a plant the census must NOT count."""
-    syn = "inductive Op where\n  | a (x : Nat)\n  | b\n  | c\n  | d\n  | e\nderiving Repr\n"
+    syn = "inductive Op where\n  | a (x : Nat)\n  | b\n  | c\n  | d\n  | e\n  | f\n  | g\nderiving Repr\n"
     lean = "\n".join([
         "theorem t1 (h : Live s) : step ⟨.a x, len⟩ s = { s with rip := 0 } := by simp",
         "theorem t2 (h : Live s) :\n    (step ⟨.b, len⟩ s).rip = s.rip + 1 := by simp",
@@ -96,12 +106,13 @@ def selftest():
         "theorem t4 : (step ⟨.c, len⟩ s).stopped = false := by simp",
         "-- theorem t5 : step ⟨.d, len⟩ s = s := by simp   (a line comment: `theorem` must open its line)",
         "def notATheorem : step ⟨.e, len⟩ s = s := rfl",
+        "theorem t6 (h : Live s) : step ⟨.f, len⟩ s = step ⟨.g, len⟩ s := by simp",
     ])
     ctors = op_constructors(syn)
     best, nthm, _ = classify([lean])
     inv = {v: k for k, v in RANK.items()}
     got = {c: inv.get(best.get(c, 0), "NONE") for c in ctors}
-    want = {"a": "EQ", "b": "FIELD", "c": "STOP", "d": "NONE", "e": "NONE"}
+    want = {"a": "EQ", "b": "FIELD", "c": "STOP", "d": "NONE", "e": "NONE", "f": "ALIAS", "g": "NONE"}
     ok = True
     for c in ctors:
         good = got[c] == want[c]
@@ -146,7 +157,7 @@ if __name__ == "__main__":
     r = census()
     c = r["count"]
     print(f"Op constructors: {r['constructors']}; with a theorem applying `step` to them: {r['with_theorem']} "
-          f"(EQ {c['EQ']} · FIELD {c['FIELD']} · STOP {c['STOP']}); NONE {c['NONE']}; `vex` named by "
+          f"(EQ {c['EQ']} · FIELD {c['FIELD']} · STOP {c['STOP']} · ALIAS {c['ALIAS']}); NONE {c['NONE']}; `vex` named by "
           f"{r['vex_theorems']} theorem(s); {r['theorems']} theorems parsed in {r['files']} files")
     if r["strays"]:
         print(f"⛔ names on a `step` application that are not Op constructors: {r['strays']}")

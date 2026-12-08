@@ -35060,3 +35060,23 @@ Their three baseline lines are deleted. The new sentences owe a non-author read,
 module title ("one characterization theorem per form") is the fourth copy; it is a Lean edit and goes with Z1, which
 touches that file anyway. Not copies: DECISIONS' dated text, and README's P0 milestone, which is scoped to P0's twenty
 mnemonics.
+
+### 5. kent's non-author read (2026-12-07, at a11a2a6): 2 HIGH and 5 MED, all taken
+- **The census over-counted EQ.** `vex`'s two theorems and `mmovntq`'s one equate a step with another form's step and
+  state no post-state. They are now a class of their own, ALIAS. A second defect sat under that one: an application
+  on an alias's RIGHT side was classified FIELD. Now only the left side of an equation classifies, and any other
+  occurrence raises nothing. The counts are now EQ 44 · FIELD 18 · STOP 13 · ALIAS 2 = 77, NONE 82. kent counted
+  44 independently. The selftest has an alias plant and a right-side-only plant, and a mutant without the alias arm
+  reds it. The README paragraph gives the 2 and names `vex` as one of them, and the snapshot gate reads 7 numbers
+  (21 in all, each mutated in its selftest).
+- **paper's wording, taken at d620ead and a11a2a6, was wrong twice** (paper withdrew it). I checked only that the
+  cited theorems EXIST, not what they state. `table_mnemonics_subset_roster` and `roster_covered_by_table` compare the
+  table with `rosterP0`, a hand-written list; X86/Syntax.lean already says no table-to-AST check exists. And
+  Nonvacuity shows both halves for 7 mnemonics, not 26. kent's measured wordings replace both: the main table is
+  checked against the mnemonic roster; an undefined bit moves for 15 `T-frame` mnemonics and a defined output stays
+  for 17 (7 of them both). They also replace "names every field that changes" (false for `step_xadd_reg_reg` and
+  `step_andn_reg`: the right side is a record update or a chain of setters) and the shape sentence (66 of 85 are
+  `{ s with … }`: "usually"). The same wording goes into README's wider "both halves" copy, and the recipe now says
+  `--list` marks them `EQ` and allows a processor probe in place of a differential run.
+- **Left for Z1** (Lean docstrings; this PR stays Lean-free): X86/Oracle.lean's and X86/Coverage.lean's module
+  docstrings, which carry the same two over-claims.
