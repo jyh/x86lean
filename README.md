@@ -39,7 +39,8 @@ post-state stated. One of those 2 is `vex`, the constructor that carries the
 VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
 their own), named by 2 theorems. The other constructors' forms are
 characterized by SDM anchor examples, differential runs against x86isa and
-processor probes. `scripts/step_theorem_census.py` derives these numbers, and
+processor probes; not every form has all three (see "Refereed by a processor,
+not differentially"). `scripts/step_theorem_census.py` derives these numbers, and
 `check_readme_snapshot.py` holds this paragraph to them.
 
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
