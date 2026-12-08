@@ -35049,3 +35049,14 @@ are caught, rc 1. The gate now checks 20 headline numbers, up from 14, and print
 - After Z1 lands, `inductive Op` gains `evex`, which no theorem names, so 160 constructors and NONE 83 (the census
   run on paris/z1-arm-c 421742d). Whichever of this change and Z1 lands second updates the README's numbers, and
   this gate fails until it does.
+
+### 4. The copies, owed by the correction and found by paper (2026-12-07)
+D504 narrowed one sentence and did not run the census for its copies, which the fleet's correction rule asks for.
+paper's flattened, case-folded census of this branch found three. README "Each form's characterization theorem is an
+equation you can rewrite with" now reads "Where a form has a whole-state characterization theorem, …".
+"**Hoare logic …** Every form has a characterization theorem of the shape" now reads "A whole-state characterization
+theorem has the shape". The add-a-form recipe now asks for a theorem "where you state one" and points at the census.
+Their three baseline lines are deleted. The new sentences owe a non-author read, which is routed. X86/Theorems.lean's
+module title ("one characterization theorem per form") is the fourth copy; it is a Lean edit and goes with Z1, which
+touches that file anyway. Not copies: DECISIONS' dated text, and README's P0 milestone, which is scoped to P0's twenty
+mnemonics.

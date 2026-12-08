@@ -195,9 +195,9 @@ Build — Lean 4 core only, no mathlib:
 lake build            # X86, X86Native, Tests, x86lean-diff, x86lean-axioms
 ```
 
-State a fact about an instruction. Each form's characterization theorem is an
-equation you can rewrite with, and it names every field that changes — so the
-frame comes with the result:
+State a fact about an instruction. Where a form has a whole-state
+characterization theorem, it is an equation you can rewrite with, and it names
+every field that changes — so the frame comes with the result:
 
 ```lean
 import X86
@@ -221,8 +221,9 @@ lake exe x86lean-diff selftest cmpxchg8b          # …just the arms whose name 
 ./scripts/oracle_availability.py                  # what the oracle will and will not execute
 ```
 
-Add a form: a constructor in the AST, its `step` case, its characterization
-theorem, a vector in the roster's spelling, and a differential run.
+Add a form: a constructor in the AST, its `step` case, a characterization
+theorem where you state one (`scripts/step_theorem_census.py --list` shows which
+constructors have one), a vector in the roster's spelling, and a differential run.
 `python3 scripts/claimed_forms.py --remaining` lists the unclaimed rows with
 their shapes and says which bucket each is in.
 
@@ -245,8 +246,8 @@ system, not an axiomatic ISA. It is operational because differential testing and
 hardware co-simulation need something that RUNS, and the definition the theorems
 are about must be the same one the harness executes.
 
-**Hoare logic is a layer derived on top, never the base.** Every form has a
-characterization theorem of the shape
+**Hoare logic is a layer derived on top, never the base.** A whole-state
+characterization theorem has the shape
 
 ```lean
 step i s = { s with … }
