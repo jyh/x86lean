@@ -56,7 +56,7 @@ copied, and nothing from them enters this repository.
 Usage:  primitive_census.py --src DIR [--fetch] [--out docs/PRIMITIVE-CENSUS.md]
         primitive_census.py --selftest
 """
-import os, re, sys, json, shutil, argparse, itertools, subprocess, collections
+import os, re, sys, json, shutil, argparse, itertools, subprocess, tempfile, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1527,9 +1527,19 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    # Row 188 (D510): the silicon join ALONE, over this tree, with no pinned sources. D491's selftest arms the join's
+    # rule on hand-built sets; this runs it on the real `siliconTable` and the real probes (clang + objdump, the same
+    # path as the census), so a new row with no probed form refuses in CI instead of waiting for a hand run.
+    ap.add_argument("--silicon-join", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    if a.silicon_join:
+        work = a.work or tempfile.mkdtemp(prefix="primitive-census-silicon-")
+        forms = silicon_forms(work)
+        print(f"primitive-census silicon join: OK ({len(forms)} probed forms join siliconTable; "
+              f"{len(SILICON_UNPARSED)} exclusion(s) printed above)")
+        return 0
     if not a.src:
         ap.error("--src DIR is required (the directory the pinned sources are cloned into)")
     if a.fetch:
