@@ -454,24 +454,24 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         head_p = prof(head_wt)
         if subject:
             modules = ku_modules(base_p, head_p)
-            print(f"{len(modules)} modules, derived from the profiler on both trees")
+            print(f"{len(modules)} modules, derived from the profiler on both trees", flush=True)
             problem = subject_problem(modules, subject)
             if problem:
                 refuse(f"⛔ a subject-only measurement did not read its subject: {problem}.")
         else:
             modules = gate_population(base_rev, head_rev)
             print(f"{len(modules)} modules: every module file of both trees (D508; `kernel_cost.modules()`'s rule, "
-                  f"read from git)")
+                  f"read from git)", flush=True)
         if base_from is None:
             new = new_modules(base_wt, modules)
-            print("base tree:")
+            print("base tree:", flush=True)
             base_ku = ku_of(base_wt, modules, build=subject)
         else:
             problem, side = reused_base(base_from, kd.git("rev-parse", base_rev), modules, kd.socket.gethostname())
             if problem:
                 refuse(f"⛔ ARM 2's base cannot be reused: {problem}.")
             new, base_ku = side["new"], side["ku"]
-        print("head tree:")
+        print("head tree:", flush=True)
         head_ku = ku_of(head_wt, modules, build=subject)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),

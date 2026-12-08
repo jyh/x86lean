@@ -20,6 +20,9 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 0,
+  "silicon_evex_pct": 0.0,
+  "silicon_evex_all": {},
   "miss": [
    [
     "cpuid",
@@ -196,6 +199,19 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 75,
+  "silicon_evex_pct": 0.00852707802049,
+  "silicon_evex_all": {
+   "vmovdqa64": 25,
+   "evex:vpshufb": 15,
+   "vpxord": 2,
+   "evex:vpclmulqdq": 10,
+   "vmovdqa32": 1,
+   "evex:vpmovzxbw": 2,
+   "evex:vpmovzxwd": 4,
+   "evex:vpmovzxdq": 8,
+   "evex:vpaddq": 8
+  },
   "miss": [
    [
     "fstp",
@@ -266,6 +282,14 @@
     48
    ],
    [
+    "vpclmulqdq",
+    46
+   ],
+   [
+    "vpshufb",
+    45
+   ],
+   [
     "fldz",
     39
    ],
@@ -274,20 +298,12 @@
     38
    ],
    [
-    "vpclmulqdq",
-    36
-   ],
-   [
     "fucompi",
     35
    ],
    [
     "fmulp",
     33
-   ],
-   [
-    "vpshufb",
-    30
    ],
    [
     "fsub",
@@ -310,8 +326,8 @@
     21
    ],
    [
-    "vpshufb (vector operand)",
-    15
+    "vpmovzxdq",
+    16
    ],
    [
     "vzeroupper",
@@ -334,15 +350,11 @@
     10
    ],
    [
-    "vpclmulqdq (vector operand)",
-    10
-   ],
-   [
     "vextracti128",
     9
    ],
    [
-    "vpmovzxdq",
+    "vpmovzxwd",
     8
    ],
    [
@@ -350,11 +362,15 @@
     8
    ],
    [
-    "vpmovzxdq (vector operand)",
-    8
+    "vpand",
+    6
    ],
    [
-    "vpand",
+    "vpsrldq",
+    6
+   ],
+   [
+    "vpinsrd",
     6
    ]
   ],
@@ -364,23 +380,26 @@
    "vmovdqu": 5,
    "vpxor": 52,
    "vmovdqa": 66,
-   "vpclmulqdq": 36,
+   "vpclmulqdq": 46,
    "vzeroupper": 13,
    "vpand": 6,
    "vpsrldq": 6,
+   "vmovdqa64": 25,
    "vpinsrd": 6,
-   "vpshufb": 30,
+   "vpshufb": 45,
+   "vpxord": 2,
    "pinsrw": 2,
    "movmskpd": 3,
+   "vmovdqa32": 1,
+   "vpmovzxbw": 4,
+   "vpmovzxwd": 8,
+   "vpmovzxdq": 16,
    "vpaddq": 21,
    "vextracti128": 9,
    "vmovq": 2,
    "vpcmpeqb": 4,
    "vpmovmskb": 1,
    "vpabsb": 1,
-   "vpmovzxbw": 2,
-   "vpmovzxwd": 4,
-   "vpmovzxdq": 8,
    "cpuid": 28,
    "xgetbv": 2,
    "fildll": 131,
@@ -403,8 +422,6 @@
    "fadds": 89,
    "fstpt": 134,
    "fsub": 29,
-   "vmovdqa64": 25,
-   "vpxord": 2,
    "vpternlogd": 6,
    "fldz": 39,
    "fchs": 10,
@@ -426,15 +443,9 @@
    "fnstenv": 3,
    "fldenv": 3,
    "wait": 3,
-   "vmovdqa32": 1,
    "kmovq": 1,
    "vextracti64x4": 8,
-   "vpshufb (vector operand)": 15,
-   "vpclmulqdq (vector operand)": 10,
-   "vpabsb (vector operand)": 1,
-   "vpmovzxbw (vector operand)": 2,
-   "vpmovzxwd (vector operand)": 4,
-   "vpmovzxdq (vector operand)": 8
+   "vpabsb (vector operand)": 1
   },
   "attribution": {
    "cells": {
@@ -461,8 +472,9 @@
    "AVX2/AVX (ymm)": 99,
    "AVX (state)": 13,
    "x87 (st)": 1897,
-   "AVX-512 (zmm/k)": 93,
-   "SSE-legacy (xmm)": 5
+   "AVX-512 (register file)": 89,
+   "SSE-legacy (xmm)": 5,
+   "AVX-512 (opmask, broadcast or rounding)": 4
   },
   "ext_covered": {
    "GPR/other (unclassified)": 835599,
@@ -502,7 +514,7 @@
    },
    "vpclmulqdq": {
     "VEX-128 (v\u2026 xmm)": 26,
-    "AVX-512 (zmm/k)": 10,
+    "AVX-512 (register file)": 10,
     "AVX2/AVX (ymm)": 10
    },
    "vzeroupper": {
@@ -576,21 +588,21 @@
     "x87 (st)": 29
    },
    "vmovdqa64": {
-    "AVX-512 (zmm/k)": 25
+    "AVX-512 (register file)": 25
    },
    "vpinsrd": {
     "VEX-128 (v\u2026 xmm)": 6
    },
    "vpshufb": {
-    "AVX-512 (zmm/k)": 15,
+    "AVX-512 (register file)": 15,
     "AVX2/AVX (ymm)": 15,
     "VEX-128 (v\u2026 xmm)": 15
    },
    "vpxord": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpternlogd": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "fldz": {
     "x87 (st)": 39
@@ -659,36 +671,36 @@
     "SSE-legacy (xmm)": 3
    },
    "vmovdqa32": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpcmpeqb": {
-    "AVX-512 (zmm/k)": 2,
+    "AVX-512 (opmask, broadcast or rounding)": 2,
     "AVX2/AVX (ymm)": 2
    },
    "kmovq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpabsb": {
-    "AVX-512 (zmm/k)": 1,
+    "AVX-512 (opmask, broadcast or rounding)": 1,
     "AVX2/AVX (ymm)": 1
    },
    "vpmovzxbw": {
-    "AVX-512 (zmm/k)": 2,
+    "AVX-512 (register file)": 2,
     "AVX2/AVX (ymm)": 2
    },
    "vextracti64x4": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "vpmovzxwd": {
-    "AVX-512 (zmm/k)": 4,
+    "AVX-512 (register file)": 4,
     "AVX2/AVX (ymm)": 4
    },
    "vpmovzxdq": {
-    "AVX-512 (zmm/k)": 8,
+    "AVX-512 (register file)": 8,
     "AVX2/AVX (ymm)": 8
    },
    "vpaddq": {
-    "AVX-512 (zmm/k)": 8,
+    "AVX-512 (register file)": 8,
     "AVX2/AVX (ymm)": 9,
     "VEX-128 (v\u2026 xmm)": 4
    },
@@ -923,6 +935,75 @@
    "vrsqrtps": 10,
    "vrcpps": 13
   },
+  "silicon_evex": 4640,
+  "silicon_evex_pct": 0.768779595529149,
+  "silicon_evex_all": {
+   "vmovdqa64": 381,
+   "evex:vpbroadcastb": 17,
+   "vmovdqu64": 817,
+   "vpxorq": 107,
+   "evex:vmovntdq": 60,
+   "evex:vpbroadcastd": 9,
+   "evex:vpminub": 76,
+   "evex:vpsubb": 92,
+   "evex:vpminud": 58,
+   "evex:vmovups": 1898,
+   "evex:vbroadcastss": 1,
+   "evex:vmovaps": 146,
+   "evex:vorpd": 19,
+   "evex:vandpd": 40,
+   "evex:vxorpd": 18,
+   "evex:vpaddq": 28,
+   "evex:vpsrlq": 65,
+   "evex:vbroadcastsd": 1,
+   "vpandnq": 6,
+   "vpandq": 29,
+   "vporq": 8,
+   "evex:vpmovzxdq": 6,
+   "evex:vpsllq": 28,
+   "vpord": 9,
+   "evex:vpermpd": 2,
+   "evex:vaddpd": 38,
+   "evex:vfmadd213pd": 115,
+   "evex:vsubpd": 48,
+   "evex:vfnmadd231pd": 18,
+   "evex:vfnmadd132pd": 6,
+   "evex:vmulpd": 46,
+   "evex:vandnpd": 3,
+   "evex:vpsubq": 2,
+   "vpxord": 46,
+   "evex:vcvtdq2pd": 7,
+   "evex:vfmsub213pd": 8,
+   "evex:vfmadd132pd": 4,
+   "evex:vfmadd231pd": 7,
+   "evex:vfnmadd213pd": 4,
+   "evex:vpbroadcastq": 7,
+   "evex:vorps": 14,
+   "evex:vandps": 30,
+   "evex:vxorps": 16,
+   "evex:vpaddd": 31,
+   "evex:vpsrld": 26,
+   "evex:vandnps": 7,
+   "evex:vpsubd": 12,
+   "vpandnd": 5,
+   "vpandd": 33,
+   "evex:vpermps": 11,
+   "evex:vaddps": 4,
+   "evex:vfmadd132ps": 4,
+   "evex:vsubps": 12,
+   "evex:vpslld": 19,
+   "evex:vfnmadd231ps": 18,
+   "evex:vfnmadd132ps": 6,
+   "evex:vmulps": 20,
+   "evex:vfmadd213ps": 61,
+   "evex:vpsrad": 3,
+   "evex:vcvtps2pd": 8,
+   "evex:vcvtpd2ps": 4,
+   "evex:vfnmadd213ps": 4,
+   "evex:vfmadd231ps": 1,
+   "evex:vpmulld": 10,
+   "evex:vpmaxsd": 1
+  },
   "miss": [
    [
     "fldt",
@@ -973,12 +1054,12 @@
     879
    ],
    [
-    "vmovdqu64",
-    821
-   ],
-   [
     "vsubsd",
     819
+   ],
+   [
+    "vmovdqu64",
+    817
    ],
    [
     "vmovaps",
@@ -1025,16 +1106,20 @@
     405
    ],
    [
-    "vmovdqa64",
-    401
-   ],
-   [
     "vpandn",
     387
    ],
    [
+    "vmovdqa64",
+    381
+   ],
+   [
     "vfmadd213sd",
     376
+   ],
+   [
+    "vfmadd213pd",
+    370
    ],
    [
     "vmovupd",
@@ -1069,10 +1154,6 @@
     307
    ],
    [
-    "vfmadd213pd (vector operand)",
-    299
-   ],
-   [
     "fucompi",
     278
    ],
@@ -1089,6 +1170,7 @@
    "hlt": 6,
    "pmaxub": 12,
    "pminub": 146,
+   "vmovdqa64": 381,
    "vmovdqa": 593,
    "vpcmpeqb": 1114,
    "vpmovmskb": 1030,
@@ -1116,25 +1198,30 @@
    "movntdq": 28,
    "xlatb": 1,
    "pextrw": 11,
-   "vpbroadcastb": 18,
+   "vpbroadcastb": 35,
    "vzeroupper": 662,
    "vpor": 107,
    "bzhi": 36,
    "vmovdqu": 1338,
    "vpand": 191,
-   "vmovntdq": 56,
-   "vpbroadcastd": 10,
+   "vmovntdq": 116,
+   "vpbroadcastd": 19,
    "vpxor": 81,
-   "vpminub": 160,
+   "vpminub": 236,
    "vpaddb": 460,
    "vpcmpgtb": 184,
    "vpandn": 387,
    "blsmsk": 56,
    "vpcmpeqd": 630,
-   "vpminud": 88,
+   "vpminud": 146,
    "vzeroall": 46,
+   "vmovdqu64": 817,
+   "vpxorq": 107,
+   "vpsubb": 92,
    "andn": 4,
+   "vmovups": 2321,
    "vpshufb": 1,
+   "vbroadcastss": 1,
    "palignr": 309,
    "movntps": 80,
    "pcmpistri": 204,
@@ -1179,50 +1266,49 @@
    "vcvtsi2sdq": 3,
    "vmovddup": 3,
    "vunpcklpd": 22,
-   "vmulpd": 124,
-   "vfmadd213pd": 255,
-   "vfmadd132pd": 9,
-   "vcvtpd2ps": 23,
+   "vmulpd": 170,
+   "vfmadd213pd": 370,
+   "vfmadd132pd": 13,
+   "vcvtpd2ps": 27,
    "vextractps": 3,
    "vpermilpd": 2,
    "vunpckhpd": 18,
    "vinsertf128": 190,
    "vmovupd": 357,
-   "vmovups": 2321,
    "rsqrtps": 9,
    "rcpps": 13,
    "pmuludq": 39,
    "roundpd": 4,
    "pextrd": 6,
-   "vfmadd231pd": 8,
+   "vfmadd231pd": 15,
    "vcmplt_oqpd": 22,
    "vminpd": 10,
    "vcmpnge_uqpd": 1,
    "vcmpnlt_uqpd": 4,
    "vrsqrtps": 10,
-   "vcvtps2pd": 22,
-   "vaddpd": 88,
-   "vfmsub213pd": 18,
-   "vfnmadd213pd": 8,
+   "vcvtps2pd": 30,
+   "vaddpd": 126,
+   "vfmsub213pd": 26,
+   "vfnmadd213pd": 12,
    "vmovmskpd": 17,
    "vfmsub231pd": 2,
    "vcmpnle_uqpd": 11,
    "vcmpngt_uqpd": 1,
-   "vsubpd": 69,
-   "vfnmadd231pd": 21,
+   "vsubpd": 117,
+   "vfnmadd231pd": 39,
    "vmaxpd": 5,
-   "vpsrlq": 37,
+   "vpsrlq": 102,
    "vrcpps": 13,
    "vpsubq": 9,
    "vroundpd": 10,
    "vextractf128": 48,
    "vshufps": 29,
-   "vcvtdq2pd": 9,
+   "vcvtdq2pd": 16,
    "vpextrd": 94,
    "vmovhpd": 60,
    "vcmple_oqpd": 3,
    "vcmpge_oqpd": 2,
-   "vpsllq": 20,
+   "vpsllq": 48,
    "vdivpd": 3,
    "vpsubd": 50,
    "vpcmpgtd": 49,
@@ -1230,44 +1316,53 @@
    "vcmpordpd": 2,
    "vcmpeqpd": 4,
    "vpshufd": 10,
-   "vpsrld": 28,
+   "vpsrld": 54,
    "vpmuludq": 11,
    "vpaddd": 80,
-   "vpslld": 41,
-   "vpermps": 5,
-   "vfnmadd132pd": 5,
+   "vpslld": 60,
+   "vpermps": 16,
+   "vfnmadd132pd": 11,
    "vpaddq": 52,
    "vcmpgt_oqpd": 5,
    "vextracti128": 7,
    "vgatherqpd": 6,
    "vgatherdpd": 4,
-   "vpsrad": 9,
+   "vpsrad": 12,
    "vinserti128": 2,
    "vcmpneqpd": 1,
    "vblendvps": 15,
-   "vpmaxsd": 2,
+   "vbroadcastsd": 1,
+   "vpandnq": 6,
+   "vpandq": 29,
+   "vporq": 8,
+   "vpmovzxdq": 6,
+   "vpord": 9,
+   "vpermpd": 2,
+   "vpxord": 46,
+   "vpbroadcastq": 7,
+   "vpmaxsd": 3,
    "vpminsd": 2,
    "cvtdq2ps": 7,
    "pmaxsd": 1,
    "pminsd": 1,
-   "vfmadd231ps": 5,
-   "vmulps": 80,
+   "vfmadd231ps": 6,
+   "vmulps": 100,
    "vcmpnge_uqps": 1,
    "vcmplt_oqps": 11,
    "vminps": 10,
-   "vaddps": 64,
+   "vaddps": 68,
    "vcmpnlt_uqps": 3,
-   "vfmadd213ps": 170,
+   "vfmadd213ps": 231,
    "vfmsub213ps": 7,
-   "vfnmadd213ps": 10,
+   "vfnmadd213ps": 14,
    "vfmsub231ps": 4,
    "vcmpnle_uqps": 9,
    "vcmpngt_uqps": 1,
-   "vsubps": 55,
-   "vfnmadd231ps": 22,
+   "vsubps": 67,
+   "vfnmadd231ps": 40,
    "vmaxps": 6,
    "vcvtdq2ps": 7,
-   "vfmadd132ps": 9,
+   "vfmadd132ps": 13,
    "vcmple_oqps": 4,
    "vdivps": 3,
    "vcmpordps": 2,
@@ -1275,14 +1370,16 @@
    "blsr": 4,
    "vpunpckldq": 64,
    "vpunpcklqdq": 32,
-   "vpmulld": 11,
-   "vfnmadd132ps": 5,
+   "vpmulld": 21,
+   "vfnmadd132ps": 11,
    "vcmpgt_oqps": 2,
    "vunpcklps": 15,
    "vunpckhps": 3,
    "vroundps": 1,
    "vcmpneqps": 1,
    "vpextrq": 2,
+   "vpandnd": 5,
+   "vpandd": 33,
    "syscall": 544,
    "fstpt": 1142,
    "fldt": 2392,
@@ -1294,7 +1391,6 @@
    "cpuid": 52,
    "xgetbv": 2,
    "rdtsc": 28,
-   "vmovdqa64": 401,
    "fld": 879,
    "fabs": 354,
    "fucompi": 278,
@@ -1335,20 +1431,16 @@
    "vpternlogd": 73,
    "vmovdqu8": 4,
    "vpcmpnequb": 9,
-   "vmovdqu64": 821,
-   "vpxorq": 110,
    "vptestmb": 132,
    "vpcmpneqb": 43,
    "vptestnmb": 151,
    "kortestd": 46,
-   "vpsubb": 92,
    "vpcmpltub": 92,
    "kord": 1,
    "vptestnmd": 131,
    "vpcmpneqd": 35,
    "vptestmd": 84,
    "kortestb": 3,
-   "vmovdqu32": 1,
    "kmovq": 114,
    "kortestq": 9,
    "kortestw": 6,
@@ -1409,16 +1501,10 @@
    "vgetmantpd": 6,
    "vscalefpd": 6,
    "vpmovqd": 39,
-   "vpandnq": 23,
-   "vpandq": 35,
-   "vporq": 8,
-   "vpord": 11,
    "vpermi2pd": 2,
    "vrndscalepd": 11,
    "vptestmq": 4,
    "kxnorw": 34,
-   "vpxord": 46,
-   "vpandd": 39,
    "vpcmpnltq": 1,
    "vpternlogq": 23,
    "vrcp28pd": 3,
@@ -1434,7 +1520,6 @@
    "vreduceps": 2,
    "vgetmantps": 5,
    "vscalefps": 5,
-   "vpandnd": 25,
    "vpermi2ps": 2,
    "vrndscaleps": 2,
    "vextractf32x8": 3,
@@ -1447,80 +1532,74 @@
    "vinserti32x8": 2,
    "vextracti32x8": 1,
    "vpcmpnled": 1,
-   "vpbroadcastb (vector operand)": 17,
-   "vmovntdq (vector operand)": 60,
-   "vpminub (vector operand)": 83,
-   "vpbroadcastd (vector operand)": 21,
+   "vmovdqa64 (vector operand)": 20,
+   "vpminub (vector operand)": 7,
    "vmovq (vector operand)": 14,
    "vmovd (vector operand)": 17,
-   "vpminud (vector operand)": 61,
-   "vbroadcastss (vector operand)": 1,
-   "vfmadd231pd (vector operand)": 94,
-   "vmulpd (vector operand)": 119,
+   "vmovdqu64 (vector operand)": 4,
+   "vmovdqu32 (vector operand)": 1,
+   "vpminud (vector operand)": 3,
+   "vfmadd231pd (vector operand)": 87,
+   "vmulpd (vector operand)": 73,
    "vcmplt_oqpd (vector operand)": 10,
    "vminpd (vector operand)": 8,
-   "vaddpd (vector operand)": 87,
+   "vaddpd (vector operand)": 49,
    "vcmpnlt_uqpd (vector operand)": 13,
-   "vfmsub213pd (vector operand)": 22,
-   "vfmadd213pd (vector operand)": 299,
-   "vfnmadd213pd (vector operand)": 15,
+   "vfmsub213pd (vector operand)": 14,
+   "vfmadd213pd (vector operand)": 184,
+   "vfnmadd213pd (vector operand)": 11,
    "vfmsub231pd (vector operand)": 6,
    "vcmpnle_uqpd (vector operand)": 8,
    "vcmple_oqpd (vector operand)": 6,
-   "vsubpd (vector operand)": 91,
-   "vfnmadd231pd (vector operand)": 38,
-   "vpsrlq (vector operand)": 65,
+   "vsubpd (vector operand)": 43,
+   "vfnmadd231pd (vector operand)": 20,
    "vmaxpd (vector operand)": 5,
-   "vbroadcastsd (vector operand)": 1,
    "vcmpge_oqpd (vector operand)": 4,
    "vdivpd (vector operand)": 1,
    "vcmpunordpd (vector operand)": 7,
    "vcmpneqpd (vector operand)": 5,
    "vpcmpgtq (vector operand)": 1,
-   "vpmovzxdq (vector operand)": 7,
-   "vpsllq (vector operand)": 28,
-   "vpermpd (vector operand)": 2,
-   "vpbroadcastq (vector operand)": 15,
-   "vfnmadd132pd (vector operand)": 6,
+   "vpandnq (vector operand)": 17,
+   "vpbroadcastq (vector operand)": 8,
    "vcmpngt_uqpd (vector operand)": 2,
    "vgatherdpd (vector operand)": 23,
+   "vpandd (vector operand)": 6,
    "vgatherqpd (vector operand)": 6,
-   "vcvtdq2pd (vector operand)": 7,
+   "vpbroadcastd (vector operand)": 12,
    "vcmpgt_oqpd (vector operand)": 3,
-   "vfmadd132pd (vector operand)": 4,
-   "vpsrad (vector operand)": 4,
-   "vpsrld (vector operand)": 27,
-   "vpslld (vector operand)": 23,
-   "vfmadd231ps (vector operand)": 35,
-   "vmulps (vector operand)": 80,
+   "vpsrad (vector operand)": 1,
+   "vpsrld (vector operand)": 1,
+   "vpslld (vector operand)": 4,
+   "vpord (vector operand)": 2,
+   "vpandq (vector operand)": 6,
+   "vpxorq (vector operand)": 3,
+   "vpmovzxdq (vector operand)": 1,
+   "vfmadd231ps (vector operand)": 34,
+   "vmulps (vector operand)": 60,
    "vcmplt_oqps (vector operand)": 5,
    "vcmpnle_uqps (vector operand)": 9,
    "vminps (vector operand)": 6,
-   "vaddps (vector operand)": 46,
+   "vaddps (vector operand)": 42,
    "vcmpnlt_uqps (vector operand)": 8,
    "vfmsub213ps (vector operand)": 10,
-   "vfmadd213ps (vector operand)": 143,
-   "vfnmadd213ps (vector operand)": 16,
+   "vfmadd213ps (vector operand)": 82,
+   "vfnmadd213ps (vector operand)": 12,
    "vfmsub231ps (vector operand)": 5,
    "vcmple_oqps (vector operand)": 5,
-   "vfnmadd231ps (vector operand)": 37,
-   "vsubps (vector operand)": 61,
+   "vfnmadd231ps (vector operand)": 19,
+   "vsubps (vector operand)": 49,
    "vmaxps (vector operand)": 4,
    "vcmpge_oqps (vector operand)": 3,
+   "vpandnd (vector operand)": 20,
    "vcmpunordps (vector operand)": 2,
    "vcmpneqps (vector operand)": 2,
-   "vpermps (vector operand)": 11,
-   "vfmadd132ps (vector operand)": 4,
-   "vfnmadd132ps (vector operand)": 6,
-   "vcvtps2pd (vector operand)": 10,
-   "vcvtpd2ps (vector operand)": 6,
+   "vcvtps2pd (vector operand)": 2,
+   "vcvtpd2ps (vector operand)": 2,
    "vgatherdps (vector operand)": 5,
    "vcmpgt_oqps (vector operand)": 1,
    "vcvtdq2ps (vector operand)": 4,
    "vcmpeqps (vector operand)": 1,
-   "vpmulld (vector operand)": 10,
    "vcmpngt_uqps (vector operand)": 1,
-   "vpmaxsd (vector operand)": 1,
    "vpminsd (vector operand)": 1
   },
   "attribution": {
@@ -1550,12 +1629,14 @@
    "CPUID": 52,
    "TSC": 28,
    "SSE-legacy (xmm)": 1040,
-   "AVX-512 (zmm/k)": 8399,
+   "AVX-512 (EVEX, no new state)": 28,
+   "AVX-512 (register file)": 4981,
    "VEX-128 (v\u2026 xmm)": 9827,
    "AVX2/AVX (ymm)": 8369,
    "AVX (state)": 708,
    "BMI2": 36,
    "BMI1": 64,
+   "AVX-512 (opmask, broadcast or rounding)": 3390,
    "SSE (MXCSR state)": 72
   },
   "ext_covered": {
@@ -1619,7 +1700,8 @@
     "SSE-legacy (xmm)": 146
    },
    "vmovdqa64": {
-    "AVX-512 (zmm/k)": 401
+    "AVX-512 (EVEX, no new state)": 20,
+    "AVX-512 (register file)": 381
    },
    "vmovdqa": {
     "VEX-128 (v\u2026 xmm)": 72,
@@ -1628,7 +1710,7 @@
    "vpcmpeqb": {
     "VEX-128 (v\u2026 xmm)": 124,
     "AVX2/AVX (ymm)": 770,
-    "AVX-512 (zmm/k)": 220
+    "AVX-512 (opmask, broadcast or rounding)": 220
    },
    "vpmovmskb": {
     "VEX-128 (v\u2026 xmm)": 34,
@@ -1705,7 +1787,7 @@
    },
    "vmovq": {
     "VEX-128 (v\u2026 xmm)": 476,
-    "AVX-512 (zmm/k)": 14
+    "AVX-512 (register file)": 14
    },
    "vmovapd": {
     "VEX-128 (v\u2026 xmm)": 243,
@@ -1723,25 +1805,27 @@
    "vandnpd": {
     "VEX-128 (v\u2026 xmm)": 79,
     "AVX2/AVX (ymm)": 12,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vandpd": {
     "VEX-128 (v\u2026 xmm)": 187,
     "AVX2/AVX (ymm)": 80,
-    "AVX-512 (zmm/k)": 41
+    "AVX-512 (register file)": 40,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vorpd": {
     "VEX-128 (v\u2026 xmm)": 84,
     "AVX2/AVX (ymm)": 50,
-    "AVX-512 (zmm/k)": 20
+    "AVX-512 (register file)": 19,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vmovd": {
     "VEX-128 (v\u2026 xmm)": 308,
-    "AVX-512 (zmm/k)": 17
+    "AVX-512 (register file)": 17
    },
    "vmovaps": {
     "VEX-128 (v\u2026 xmm)": 335,
-    "AVX-512 (zmm/k)": 146,
+    "AVX-512 (register file)": 146,
     "AVX2/AVX (ymm)": 218
    },
    "vroundss": {
@@ -1756,17 +1840,19 @@
    "vandnps": {
     "VEX-128 (v\u2026 xmm)": 2,
     "AVX2/AVX (ymm)": 18,
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vandps": {
     "VEX-128 (v\u2026 xmm)": 12,
     "AVX2/AVX (ymm)": 72,
-    "AVX-512 (zmm/k)": 31
+    "AVX-512 (register file)": 30,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vorps": {
     "VEX-128 (v\u2026 xmm)": 2,
     "AVX2/AVX (ymm)": 24,
-    "AVX-512 (zmm/k)": 15
+    "AVX-512 (register file)": 14,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "fnstenv": {
     "x87 (st)": 32
@@ -1831,7 +1917,7 @@
    "vpbroadcastb": {
     "AVX2/AVX (ymm)": 16,
     "VEX-128 (v\u2026 xmm)": 2,
-    "AVX-512 (zmm/k)": 17
+    "AVX-512 (register file)": 17
    },
    "vzeroupper": {
     "AVX (state)": 662
@@ -1853,12 +1939,13 @@
    },
    "vmovntdq": {
     "AVX2/AVX (ymm)": 56,
-    "AVX-512 (zmm/k)": 60
+    "AVX-512 (register file)": 60
    },
    "vpbroadcastd": {
     "VEX-128 (v\u2026 xmm)": 2,
     "AVX2/AVX (ymm)": 8,
-    "AVX-512 (zmm/k)": 21
+    "AVX-512 (register file)": 9,
+    "AVX-512 (opmask, broadcast or rounding)": 12
    },
    "vpxor": {
     "VEX-128 (v\u2026 xmm)": 50,
@@ -1866,12 +1953,13 @@
    },
    "vpminub": {
     "AVX2/AVX (ymm)": 160,
-    "AVX-512 (zmm/k)": 83
+    "AVX-512 (opmask, broadcast or rounding)": 7,
+    "AVX-512 (register file)": 76
    },
    "vpaddb": {
     "AVX2/AVX (ymm)": 272,
     "VEX-128 (v\u2026 xmm)": 96,
-    "AVX-512 (zmm/k)": 92
+    "AVX-512 (opmask, broadcast or rounding)": 92
    },
    "vpcmpgtb": {
     "AVX2/AVX (ymm)": 136,
@@ -1887,11 +1975,12 @@
    "vpcmpeqd": {
     "AVX2/AVX (ymm)": 443,
     "VEX-128 (v\u2026 xmm)": 44,
-    "AVX-512 (zmm/k)": 143
+    "AVX-512 (opmask, broadcast or rounding)": 143
    },
    "vpminud": {
     "AVX2/AVX (ymm)": 88,
-    "AVX-512 (zmm/k)": 61
+    "AVX-512 (register file)": 58,
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "xtest": {
     "GPR/other (unclassified)": 46
@@ -1900,73 +1989,77 @@
     "AVX (state)": 46
    },
    "kmovd": {
-    "AVX-512 (zmm/k)": 606
+    "AVX-512 (opmask, broadcast or rounding)": 606
    },
    "vpternlogd": {
-    "AVX-512 (zmm/k)": 73
+    "AVX-512 (EVEX, no new state)": 4,
+    "AVX-512 (register file)": 68,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vmovdqu8": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpcmpnequb": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "vmovdqu64": {
-    "AVX-512 (zmm/k)": 821
+    "AVX-512 (register file)": 817,
+    "AVX-512 (EVEX, no new state)": 4
    },
    "vpxorq": {
-    "AVX-512 (zmm/k)": 110
+    "AVX-512 (register file)": 107,
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vptestmb": {
-    "AVX-512 (zmm/k)": 132
+    "AVX-512 (opmask, broadcast or rounding)": 132
    },
    "vpcmpneqb": {
-    "AVX-512 (zmm/k)": 43
+    "AVX-512 (opmask, broadcast or rounding)": 43
    },
    "vptestnmb": {
-    "AVX-512 (zmm/k)": 151
+    "AVX-512 (opmask, broadcast or rounding)": 151
    },
    "kortestd": {
-    "AVX-512 (zmm/k)": 46
+    "AVX-512 (opmask, broadcast or rounding)": 46
    },
    "vpsubb": {
-    "AVX-512 (zmm/k)": 92
+    "AVX-512 (register file)": 92
    },
    "vpcmpltub": {
-    "AVX-512 (zmm/k)": 92
+    "AVX-512 (opmask, broadcast or rounding)": 92
    },
    "kord": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "andn": {
     "BMI1": 4
    },
    "vptestnmd": {
-    "AVX-512 (zmm/k)": 131
+    "AVX-512 (opmask, broadcast or rounding)": 131
    },
    "vpcmpneqd": {
-    "AVX-512 (zmm/k)": 35
+    "AVX-512 (opmask, broadcast or rounding)": 35
    },
    "vptestmd": {
-    "AVX-512 (zmm/k)": 84
+    "AVX-512 (opmask, broadcast or rounding)": 84
    },
    "kortestb": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vmovdqu32": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "kmovq": {
-    "AVX-512 (zmm/k)": 114
+    "AVX-512 (opmask, broadcast or rounding)": 114
    },
    "kortestq": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "kortestw": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vmovups": {
-    "AVX-512 (zmm/k)": 1898,
+    "AVX-512 (register file)": 1898,
     "AVX2/AVX (ymm)": 416,
     "VEX-128 (v\u2026 xmm)": 7
    },
@@ -1974,7 +2067,7 @@
     "VEX-128 (v\u2026 xmm)": 1
    },
    "vbroadcastss": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "palignr": {
     "SSE-legacy (xmm)": 309
@@ -2156,7 +2249,8 @@
    "vxorpd": {
     "VEX-128 (v\u2026 xmm)": 285,
     "AVX2/AVX (ymm)": 31,
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (opmask, broadcast or rounding)": 6,
+    "AVX-512 (register file)": 18
    },
    "vfnmaddsd": {
     "VEX-128 (v\u2026 xmm)": 80
@@ -2182,7 +2276,8 @@
    "vxorps": {
     "VEX-128 (v\u2026 xmm)": 24,
     "AVX2/AVX (ymm)": 26,
-    "AVX-512 (zmm/k)": 22
+    "AVX-512 (opmask, broadcast or rounding)": 6,
+    "AVX-512 (register file)": 16
    },
    "vcvtsi2sdl": {
     "VEX-128 (v\u2026 xmm)": 18
@@ -2249,22 +2344,25 @@
    "vmulpd": {
     "VEX-128 (v\u2026 xmm)": 8,
     "AVX2/AVX (ymm)": 116,
-    "AVX-512 (zmm/k)": 119
+    "AVX-512 (opmask, broadcast or rounding)": 73,
+    "AVX-512 (register file)": 46
    },
    "vfmadd213pd": {
     "VEX-128 (v\u2026 xmm)": 3,
     "AVX2/AVX (ymm)": 252,
-    "AVX-512 (zmm/k)": 299
+    "AVX-512 (opmask, broadcast or rounding)": 184,
+    "AVX-512 (register file)": 115
    },
    "vfmadd132pd": {
     "VEX-128 (v\u2026 xmm)": 6,
     "AVX2/AVX (ymm)": 3,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vcvtpd2ps": {
     "VEX-128 (v\u2026 xmm)": 3,
     "AVX2/AVX (ymm)": 20,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (register file)": 4
    },
    "vextractps": {
     "VEX-128 (v\u2026 xmm)": 3
@@ -2300,22 +2398,23 @@
    },
    "vfmadd231pd": {
     "AVX2/AVX (ymm)": 8,
-    "AVX-512 (zmm/k)": 94
+    "AVX-512 (opmask, broadcast or rounding)": 87,
+    "AVX-512 (register file)": 7
    },
    "vcmplt_oqpd": {
     "AVX2/AVX (ymm)": 22,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "vminpd": {
     "AVX2/AVX (ymm)": 10,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vcmpnge_uqpd": {
     "AVX2/AVX (ymm)": 1
    },
    "vcmpnlt_uqpd": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (opmask, broadcast or rounding)": 13
    },
    "vrsqrtps": {
     "VEX-128 (v\u2026 xmm)": 5,
@@ -2323,50 +2422,56 @@
    },
    "vcvtps2pd": {
     "AVX2/AVX (ymm)": 22,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (register file)": 8
    },
    "vaddpd": {
     "AVX2/AVX (ymm)": 88,
-    "AVX-512 (zmm/k)": 87
+    "AVX-512 (opmask, broadcast or rounding)": 49,
+    "AVX-512 (register file)": 38
    },
    "vfmsub213pd": {
     "AVX2/AVX (ymm)": 18,
-    "AVX-512 (zmm/k)": 22
+    "AVX-512 (opmask, broadcast or rounding)": 14,
+    "AVX-512 (register file)": 8
    },
    "vfnmadd213pd": {
     "AVX2/AVX (ymm)": 8,
-    "AVX-512 (zmm/k)": 15
+    "AVX-512 (opmask, broadcast or rounding)": 11,
+    "AVX-512 (register file)": 4
    },
    "vmovmskpd": {
     "AVX2/AVX (ymm)": 17
    },
    "vfmsub231pd": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vcmpnle_uqpd": {
     "AVX2/AVX (ymm)": 11,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vcmpngt_uqpd": {
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vsubpd": {
     "AVX2/AVX (ymm)": 69,
-    "AVX-512 (zmm/k)": 91
+    "AVX-512 (opmask, broadcast or rounding)": 43,
+    "AVX-512 (register file)": 48
    },
    "vfnmadd231pd": {
     "AVX2/AVX (ymm)": 21,
-    "AVX-512 (zmm/k)": 38
+    "AVX-512 (opmask, broadcast or rounding)": 20,
+    "AVX-512 (register file)": 18
    },
    "vmaxpd": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpsrlq": {
     "AVX2/AVX (ymm)": 37,
-    "AVX-512 (zmm/k)": 65
+    "AVX-512 (register file)": 65
    },
    "vrcpps": {
     "VEX-128 (v\u2026 xmm)": 11,
@@ -2374,7 +2479,7 @@
    },
    "vpsubq": {
     "AVX2/AVX (ymm)": 7,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vroundpd": {
     "AVX2/AVX (ymm)": 10
@@ -2387,7 +2492,7 @@
    },
    "vcvtdq2pd": {
     "AVX2/AVX (ymm)": 9,
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vpextrd": {
     "VEX-128 (v\u2026 xmm)": 94
@@ -2397,29 +2502,30 @@
    },
    "vcmple_oqpd": {
     "AVX2/AVX (ymm)": 3,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vcmpge_oqpd": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpsllq": {
     "AVX2/AVX (ymm)": 20,
-    "AVX-512 (zmm/k)": 28
+    "AVX-512 (register file)": 28
    },
    "vdivpd": {
     "AVX2/AVX (ymm)": 3,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpsubd": {
     "VEX-128 (v\u2026 xmm)": 8,
     "AVX2/AVX (ymm)": 28,
-    "AVX-512 (zmm/k)": 14
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (register file)": 12
    },
    "vpcmpgtd": {
     "VEX-128 (v\u2026 xmm)": 17,
     "AVX2/AVX (ymm)": 26,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vmovmskps": {
     "VEX-128 (v\u2026 xmm)": 10,
@@ -2436,180 +2542,192 @@
    },
    "vpsrld": {
     "VEX-128 (v\u2026 xmm)": 5,
-    "AVX-512 (zmm/k)": 27,
-    "AVX2/AVX (ymm)": 23
+    "AVX-512 (opmask, broadcast or rounding)": 1,
+    "AVX2/AVX (ymm)": 23,
+    "AVX-512 (register file)": 26
    },
    "vpmuludq": {
     "AVX2/AVX (ymm)": 11
    },
    "vpaddd": {
     "VEX-128 (v\u2026 xmm)": 7,
-    "AVX-512 (zmm/k)": 35,
-    "AVX2/AVX (ymm)": 38
+    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX2/AVX (ymm)": 38,
+    "AVX-512 (register file)": 31
    },
    "vpslld": {
     "VEX-128 (v\u2026 xmm)": 9,
-    "AVX-512 (zmm/k)": 23,
-    "AVX2/AVX (ymm)": 32
+    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX2/AVX (ymm)": 32,
+    "AVX-512 (register file)": 19
    },
    "vpermps": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 11
+    "AVX-512 (register file)": 11
    },
    "vfnmadd132pd": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vpaddq": {
     "AVX2/AVX (ymm)": 23,
-    "AVX-512 (zmm/k)": 29
+    "AVX-512 (register file)": 28,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vcmpgt_oqpd": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vextracti128": {
     "AVX2/AVX (ymm)": 7
    },
    "vgatherqpd": {
     "AVX2/AVX (ymm)": 6,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vgatherdpd": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 23
+    "AVX-512 (opmask, broadcast or rounding)": 23
    },
    "vpsrad": {
     "VEX-128 (v\u2026 xmm)": 1,
-    "AVX-512 (zmm/k)": 4,
-    "AVX2/AVX (ymm)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 1,
+    "AVX2/AVX (ymm)": 8,
+    "AVX-512 (register file)": 3
    },
    "vinserti128": {
     "AVX2/AVX (ymm)": 2
    },
    "vcmpneqpd": {
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vblendvps": {
     "VEX-128 (v\u2026 xmm)": 1,
     "AVX2/AVX (ymm)": 14
    },
    "vinserti64x4": {
-    "AVX-512 (zmm/k)": 52
+    "AVX-512 (register file)": 52
    },
    "vrsqrt14pd": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "kmovw": {
-    "AVX-512 (zmm/k)": 246
+    "AVX-512 (opmask, broadcast or rounding)": 246
    },
    "vblendmpd": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "kandw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "korw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vrcp14pd": {
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (register file)": 13
    },
    "vgetexppd": {
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (opmask, broadcast or rounding)": 12
    },
    "vpermt2pd": {
-    "AVX-512 (zmm/k)": 37
+    "AVX-512 (register file)": 37
    },
    "vbroadcastsd": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vreducepd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vgetmantpd": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vscalefpd": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vpmovqd": {
-    "AVX-512 (zmm/k)": 39
+    "AVX-512 (register file)": 39
    },
    "vcmpunordpd": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (opmask, broadcast or rounding)": 7
    },
    "vpcmpgtq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpandnq": {
-    "AVX-512 (zmm/k)": 23
+    "AVX-512 (opmask, broadcast or rounding)": 17,
+    "AVX-512 (register file)": 6
    },
    "vpandq": {
-    "AVX-512 (zmm/k)": 35
+    "AVX-512 (register file)": 29,
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vporq": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "vpmovzxdq": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 6,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpord": {
-    "AVX-512 (zmm/k)": 11
+    "AVX-512 (register file)": 9,
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpermi2pd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vrndscalepd": {
-    "AVX-512 (zmm/k)": 11
+    "AVX-512 (opmask, broadcast or rounding)": 5,
+    "AVX-512 (register file)": 6
    },
    "vpermpd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpbroadcastq": {
-    "AVX-512 (zmm/k)": 15
+    "AVX-512 (opmask, broadcast or rounding)": 8,
+    "AVX-512 (register file)": 7
    },
    "vptestmq": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "kxnorw": {
-    "AVX-512 (zmm/k)": 34
+    "AVX-512 (opmask, broadcast or rounding)": 34
    },
    "vpxord": {
-    "AVX-512 (zmm/k)": 46
+    "AVX-512 (register file)": 46
    },
    "vpandd": {
-    "AVX-512 (zmm/k)": 39
+    "AVX-512 (opmask, broadcast or rounding)": 6,
+    "AVX-512 (register file)": 33
    },
    "vpcmpnltq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpternlogq": {
-    "AVX-512 (zmm/k)": 23
+    "AVX-512 (register file)": 23
    },
    "vrcp28pd": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vfpclasspd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpcmpltd": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpcmpnltd": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (opmask, broadcast or rounding)": 7
    },
    "vpmullq": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpmaxsd": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpminsd": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "cvtdq2ps": {
     "SSE-legacy (xmm)": 7
@@ -2622,78 +2740,85 @@
    },
    "vfmadd231ps": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 35
+    "AVX-512 (opmask, broadcast or rounding)": 34,
+    "AVX-512 (register file)": 1
    },
    "vmulps": {
     "AVX2/AVX (ymm)": 80,
-    "AVX-512 (zmm/k)": 80
+    "AVX-512 (opmask, broadcast or rounding)": 60,
+    "AVX-512 (register file)": 20
    },
    "vcmpnge_uqps": {
     "AVX2/AVX (ymm)": 1
    },
    "vcmplt_oqps": {
     "AVX2/AVX (ymm)": 11,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vminps": {
     "AVX2/AVX (ymm)": 10,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vaddps": {
     "AVX2/AVX (ymm)": 64,
-    "AVX-512 (zmm/k)": 46
+    "AVX-512 (opmask, broadcast or rounding)": 42,
+    "AVX-512 (register file)": 4
    },
    "vcmpnlt_uqps": {
     "AVX2/AVX (ymm)": 3,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vfmadd213ps": {
     "AVX2/AVX (ymm)": 170,
-    "AVX-512 (zmm/k)": 143
+    "AVX-512 (opmask, broadcast or rounding)": 82,
+    "AVX-512 (register file)": 61
    },
    "vfmsub213ps": {
     "AVX2/AVX (ymm)": 7,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "vfnmadd213ps": {
     "AVX2/AVX (ymm)": 10,
-    "AVX-512 (zmm/k)": 16
+    "AVX-512 (opmask, broadcast or rounding)": 12,
+    "AVX-512 (register file)": 4
    },
    "vfmsub231ps": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vcmpnle_uqps": {
     "AVX2/AVX (ymm)": 9,
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "vcmpngt_uqps": {
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vsubps": {
     "AVX2/AVX (ymm)": 55,
-    "AVX-512 (zmm/k)": 61
+    "AVX-512 (opmask, broadcast or rounding)": 49,
+    "AVX-512 (register file)": 12
    },
    "vfnmadd231ps": {
     "AVX2/AVX (ymm)": 22,
-    "AVX-512 (zmm/k)": 37
+    "AVX-512 (opmask, broadcast or rounding)": 19,
+    "AVX-512 (register file)": 18
    },
    "vmaxps": {
     "AVX2/AVX (ymm)": 6,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vcvtdq2ps": {
     "AVX2/AVX (ymm)": 7,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vfmadd132ps": {
     "AVX2/AVX (ymm)": 9,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vcmple_oqps": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vdivps": {
     "AVX2/AVX (ymm)": 3
@@ -2703,7 +2828,7 @@
    },
    "vcmpeqps": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "blsr": {
     "BMI1": 4
@@ -2716,15 +2841,15 @@
    },
    "vpmulld": {
     "AVX2/AVX (ymm)": 11,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vfnmadd132ps": {
     "AVX2/AVX (ymm)": 5,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vcmpgt_oqps": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vunpcklps": {
     "VEX-128 (v\u2026 xmm)": 12,
@@ -2738,82 +2863,83 @@
    },
    "vcmpneqps": {
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpextrq": {
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vrsqrt14ps": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vblendmps": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vrcp14ps": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "vgetexpps": {
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (opmask, broadcast or rounding)": 13
    },
    "vpermt2ps": {
-    "AVX-512 (zmm/k)": 23
+    "AVX-512 (register file)": 23
    },
    "vreduceps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vcmpge_oqps": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vgetmantps": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vscalefps": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpandnd": {
-    "AVX-512 (zmm/k)": 25
+    "AVX-512 (opmask, broadcast or rounding)": 20,
+    "AVX-512 (register file)": 5
    },
    "vcmpunordps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpermi2ps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vrndscaleps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vextractf32x8": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vinsertf32x8": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vgatherdps": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpcmpled": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vrangeps": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vfpclassps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vshuff32x4": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vshufi32x4": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vinserti32x8": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vextracti32x8": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpcmpnled": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    }
   },
   "covered_mem": 199552,
@@ -3019,6 +3145,96 @@
    "vrcpps": 44,
    "rcpps": 48
   },
+  "silicon_evex": 28824,
+  "silicon_evex_pct": 9.486884112826251,
+  "silicon_evex_all": {
+   "evex:vpbroadcastd": 1355,
+   "evex:vpmaddubsw": 691,
+   "evex:vpshufb": 661,
+   "vbroadcasti32x4": 387,
+   "evex:vpbroadcastb": 80,
+   "evex:vpminub": 102,
+   "vmovdqa32": 5956,
+   "vmovdqu32": 530,
+   "evex:vpermq": 340,
+   "evex:vpaddb": 73,
+   "evex:vpbroadcastq": 106,
+   "vinserti32x4": 478,
+   "evex:vpabsw": 179,
+   "evex:vpsrlw": 223,
+   "evex:vpsubd": 524,
+   "vpandd": 49,
+   "evex:vpunpckhqdq": 278,
+   "vextracti32x4": 600,
+   "evex:vpshufd": 84,
+   "vpxord": 203,
+   "evex:vpbroadcastw": 188,
+   "evex:vpmulhrsw": 1799,
+   "evex:vpunpckhwd": 648,
+   "evex:vpunpcklwd": 678,
+   "evex:vpsrad": 896,
+   "evex:vpackssdw": 449,
+   "evex:vpaddsw": 695,
+   "evex:vpsubsw": 515,
+   "evex:vshufps": 36,
+   "evex:vpsrld": 126,
+   "evex:vpslld": 173,
+   "evex:vpunpcklqdq": 292,
+   "evex:vpsubw": 545,
+   "evex:vpmulld": 795,
+   "evex:vpunpcklbw": 363,
+   "evex:vpunpckhbw": 324,
+   "evex:vpaddw": 1821,
+   "evex:vpackuswb": 394,
+   "evex:vpunpckldq": 252,
+   "evex:vpunpckhdq": 225,
+   "evex:vpsrlq": 89,
+   "evex:vpmovzxbw": 150,
+   "evex:vpmovzxdq": 2,
+   "evex:vmovshdup": 61,
+   "evex:vpsraw": 191,
+   "evex:vpavgw": 66,
+   "evex:vshufpd": 79,
+   "evex:vpermd": 34,
+   "evex:vpmovzxwd": 22,
+   "evex:vpsrldq": 15,
+   "evex:vpsubb": 83,
+   "evex:vpsubusb": 226,
+   "evex:vpmaxub": 106,
+   "evex:vpslldq": 12,
+   "evex:vpaddusw": 26,
+   "evex:vpacksswb": 25,
+   "evex:vpavgb": 17,
+   "evex:vpaddd": 1073,
+   "evex:vpsrlvd": 1,
+   "evex:vmovsldup": 39,
+   "vpord": 104,
+   "evex:vpaddusb": 21,
+   "evex:vpmovzxbd": 11,
+   "evex:vpmullw": 241,
+   "evex:vpsllw": 145,
+   "evex:vpaddsb": 71,
+   "evex:vpalignr": 84,
+   "evex:vpmulhuw": 12,
+   "evex:vpsubsb": 16,
+   "evex:vpmaddwd": 126,
+   "vpandnd": 36,
+   "evex:vpmulhw": 114,
+   "evex:vpmovzxbq": 21,
+   "evex:vpackusdw": 56,
+   "evex:vpsllq": 2,
+   "evex:vpsubusw": 82,
+   "evex:vpmaxsd": 346,
+   "evex:vpminsd": 360,
+   "evex:vpminuw": 56,
+   "evex:vpmaxsw": 113,
+   "evex:vpminsw": 155,
+   "evex:vpshuflw": 1,
+   "evex:vpshufhw": 1,
+   "evex:vpmaxuw": 62,
+   "evex:vpmovsxbw": 2,
+   "evex:vpsravd": 156
+  },
   "miss": [
    [
     "vmovdqa",
@@ -3026,7 +3242,7 @@
    ],
    [
     "vmovdqa32",
-    6019
+    5956
    ],
    [
     "vpaddw",
@@ -3037,28 +3253,32 @@
     4448
    ],
    [
+    "vpmulhrsw",
+    3951
+   ],
+   [
+    "vpbroadcastd",
+    3548
+   ],
+   [
+    "vpsrad",
+    2949
+   ],
+   [
     "pmaddwd",
     2635
    ],
    [
-    "vpbroadcastd",
-    2193
-   ],
-   [
     "vpmaddwd",
-    2170
+    2296
    ],
    [
-    "vpmulhrsw",
-    2152
+    "vpmaddubsw",
+    2124
    ],
    [
-    "vpsrad",
-    2053
-   ],
-   [
-    "vpmulhrsw (vector operand)",
-    1853
+    "vpshufb",
+    1889
    ],
    [
     "vinserti128",
@@ -3069,8 +3289,16 @@
     1743
    ],
    [
+    "vpmulld",
+    1671
+   ],
+   [
     "vmovdqu",
     1611
+   ],
+   [
+    "vpunpcklwd",
+    1600
    ],
    [
     "vpdpwssd",
@@ -3081,12 +3309,8 @@
     1483
    ],
    [
-    "vpmaddubsw",
-    1433
-   ],
-   [
-    "vpbroadcastd (vector operand)",
-    1384
+    "vpunpckhwd",
+    1415
    ],
    [
     "vpsubw",
@@ -3097,8 +3321,12 @@
     1347
    ],
    [
-    "vpshufb",
-    1228
+    "vpaddsw",
+    1238
+   ],
+   [
+    "vpackssdw",
+    1214
    ],
    [
     "vmovq",
@@ -3113,28 +3341,36 @@
     1122
    ],
    [
-    "vpunpcklwd",
-    922
+    "vpermq",
+    993
+   ],
+   [
+    "vpackuswb",
+    952
+   ],
+   [
+    "vpunpcklbw",
+    926
+   ],
+   [
+    "vpminsd",
+    908
    ],
    [
     "packssdw",
     897
    ],
    [
-    "vpsrad (vector operand)",
-    896
-   ],
-   [
-    "vpmulld",
-    876
+    "vpmaxsd",
+    897
    ],
    [
     "vextracti128",
     863
    ],
    [
-    "vpmulld (vector operand)",
-    855
+    "vpsubsw",
+    851
    ],
    [
     "pinsrw",
@@ -3149,36 +3385,16 @@
     776
    ],
    [
-    "vpunpckhwd",
-    767
-   ],
-   [
-    "vpackssdw",
-    765
-   ],
-   [
     "vpermb",
     755
    ],
    [
-    "vpmaddubsw (vector operand)",
-    699
+    "vpsrlw",
+    727
    ],
    [
-    "vpaddsw (vector operand)",
-    695
-   ],
-   [
-    "vpshufb (vector operand)",
-    681
-   ],
-   [
-    "vzeroupper",
-    679
-   ],
-   [
-    "vpunpcklwd (vector operand)",
-    678
+    "vpunpckhbw",
+    723
    ]
   ],
   "miss_all": {
@@ -3186,107 +3402,116 @@
    "psubusw": 64,
    "pavgw": 144,
    "packsswb": 107,
-   "vpbroadcastw": 353,
+   "vpbroadcastw": 541,
    "vmovdqa": 7097,
    "vbroadcasti128": 545,
-   "vpsrlw": 504,
+   "vpsrlw": 727,
    "vmovd": 1122,
    "vpand": 365,
-   "vpsllw": 261,
-   "vpmulhuw": 42,
+   "vpsllw": 406,
+   "vpmulhuw": 54,
    "vpaddw": 4658,
-   "vpmaxuw": 75,
+   "vpmaxuw": 137,
    "vpcmpeqw": 38,
    "vpmovmskb": 13,
-   "vpavgw": 182,
+   "vpavgw": 248,
    "vpsubw": 1367,
-   "vpsraw": 232,
+   "vpsraw": 423,
    "vzeroupper": 679,
    "pmaddubsw": 1483,
    "pshufb": 1347,
    "pminub": 90,
-   "vpbroadcastd": 2193,
-   "vpmaddubsw": 1433,
-   "vpackuswb": 558,
+   "vpbroadcastd": 3548,
+   "vpmaddubsw": 2124,
+   "vpackuswb": 952,
    "vmovq": 1189,
-   "vpshuflw": 59,
-   "vpshufb": 1228,
+   "vpshuflw": 60,
+   "vpshufb": 1889,
    "vmovdqu": 1611,
-   "vpshufd": 623,
-   "vpbroadcastb": 189,
-   "vpminub": 142,
-   "vpermq": 653,
+   "vpshufd": 707,
+   "vpbroadcastb": 269,
+   "vpminub": 244,
+   "vpermq": 993,
    "vinserti128": 1810,
    "vperm2i128": 227,
+   "vbroadcasti32x4": 387,
+   "vmovdqa32": 5956,
+   "vmovdqu32": 530,
+   "vpaddb": 149,
    "pabsw": 215,
    "pmovsxwq": 1,
    "pmuldq": 1,
    "pabsd": 1,
    "packssdw": 897,
    "psignd": 1,
-   "vpbroadcastq": 485,
-   "vpsllq": 21,
-   "vpabsw": 266,
+   "vpbroadcastq": 591,
+   "vpsllq": 23,
+   "vpabsw": 445,
    "vpcmpgtd": 45,
    "vpor": 313,
    "vpxor": 517,
    "vextracti128": 863,
    "vpextrb": 9,
-   "vpsrlq": 79,
-   "vpsrldq": 177,
-   "vshufps": 140,
-   "vpmulhrsw": 2152,
-   "vpunpckhwd": 767,
-   "vpunpcklwd": 922,
-   "vpsrad": 2053,
-   "vpackssdw": 765,
-   "vpaddsw": 543,
-   "vpsubsw": 336,
+   "vpsrlq": 168,
+   "vpsrldq": 192,
+   "vshufps": 176,
+   "vinserti32x4": 478,
+   "vpsubd": 1137,
+   "vpandd": 49,
+   "vpunpckhqdq": 524,
+   "vextracti32x4": 600,
+   "vpmulhrsw": 3951,
+   "vpunpckhwd": 1415,
+   "vpunpcklwd": 1600,
+   "vpsrad": 2949,
+   "vpackssdw": 1214,
+   "vpaddsw": 1238,
+   "vpsubsw": 851,
+   "vpxord": 203,
    "vpinsrd": 198,
-   "vpmovzxbw": 378,
+   "vpmovzxbw": 528,
    "vpextrd": 483,
-   "vpslld": 191,
-   "vpunpckhqdq": 246,
+   "vpsrld": 621,
+   "vpslld": 364,
+   "vpunpcklqdq": 585,
+   "vpmulld": 1671,
+   "vpunpcklbw": 926,
+   "vpunpckhbw": 723,
+   "vpunpckldq": 573,
+   "vpunpckhdq": 471,
+   "vpmovzxdq": 2,
+   "vmovshdup": 64,
+   "vshufpd": 263,
+   "vpermd": 80,
+   "vpmovzxwd": 32,
    "vpmovzxwq": 2,
-   "vpmovzxbd": 14,
-   "vpunpcklqdq": 293,
-   "vpmaxub": 137,
-   "vpsubusb": 314,
+   "vpmovzxbd": 25,
+   "vpmaxub": 243,
+   "vpsubusb": 540,
    "vpcmpeqb": 85,
-   "vpunpckhbw": 399,
-   "vpunpcklbw": 563,
    "vpsignb": 48,
    "vpcmpgtw": 120,
    "vmovhps": 806,
-   "vpacksswb": 87,
-   "vpaddb": 149,
+   "vpacksswb": 112,
    "vpblendd": 776,
    "vpblendvb": 296,
    "vpblendw": 309,
-   "vpmaxsw": 333,
-   "vpminuw": 75,
+   "vpmaxsw": 446,
+   "vpminuw": 131,
    "vpabsb": 18,
-   "vpminsw": 445,
-   "vpmovzxwd": 10,
-   "vpunpckldq": 321,
+   "vpminsw": 600,
    "vpinsrw": 93,
-   "vpalignr": 114,
+   "vpalignr": 198,
    "vpcmpeqd": 109,
-   "vpsrld": 495,
    "vpinsrb": 30,
    "vphaddw": 232,
-   "vpmaddwd": 2170,
-   "vpmulld": 876,
-   "vpslldq": 35,
+   "vpmaddwd": 2296,
+   "vpslldq": 47,
    "vpaddd": 4448,
    "vphaddd": 242,
-   "vpermd": 46,
-   "vpmaxsd": 551,
-   "vpsubd": 1137,
+   "vpmaxsd": 897,
    "vphminposuw": 1,
-   "vpunpckhdq": 246,
-   "vpshufhw": 18,
-   "vshufpd": 184,
+   "vpshufhw": 19,
    "pmovzxbw": 48,
    "pmaxsw": 541,
    "pminuw": 18,
@@ -3305,39 +3530,42 @@
    "pmulhw": 118,
    "psubsw": 263,
    "paddsw": 439,
+   "vpsubb": 237,
+   "vpaddusw": 26,
    "rorx": 392,
-   "vpsrlvd": 4,
-   "vmovsldup": 9,
-   "vmovshdup": 3,
+   "vpavgb": 40,
+   "vpsrlvd": 5,
+   "vmovsldup": 48,
+   "vpord": 104,
+   "vpaddusb": 43,
+   "vpmullw": 454,
+   "vpaddsb": 127,
+   "vpsubsb": 48,
+   "vpandnd": 36,
    "vpextrw": 53,
+   "vpmulhw": 270,
    "vmovddup": 5,
-   "vpmullw": 213,
-   "vpmovsxbw": 169,
+   "vpmovzxbq": 21,
+   "vpackusdw": 143,
+   "vpsubusw": 224,
+   "vpminsd": 908,
+   "vpmovsxbw": 171,
    "vpandn": 200,
    "vpgatherdd": 228,
    "vpcmpgtb": 80,
    "vpmovsxwd": 10,
-   "vpavgb": 23,
-   "vpsubb": 237,
-   "vpaddusb": 22,
    "vpgatherdq": 12,
    "vpmaxsb": 3,
    "vmovlps": 2,
    "vpsignw": 76,
-   "vpsubsb": 32,
-   "vpaddsb": 56,
    "vbroadcastss": 11,
    "vcvtdq2ps": 44,
    "vrcpps": 44,
    "vmulps": 44,
    "vcvtps2dq": 44,
-   "vpmulhw": 156,
-   "vpackusdw": 87,
-   "vpminsd": 548,
    "vptest": 2,
    "vpextrq": 28,
    "vphaddsw": 1,
-   "vpsubusw": 142,
    "pinsrw": 841,
    "palignr": 155,
    "movsldup": 2,
@@ -3355,6 +3583,7 @@
    "phaddsw": 1,
    "packusdw": 2,
    "pblendw": 14,
+   "vpsravd": 156,
    "vpinsrq": 1,
    "vpsignd": 24,
    "vpmaxud": 24,
@@ -3363,24 +3592,16 @@
    "pmuludq": 18,
    "cpuid": 1,
    "xgetbv": 1,
-   "vbroadcasti32x4": 397,
-   "vmovdqa32": 6019,
    "vpmovwb": 6,
-   "vmovdqu32": 558,
    "vpermb": 755,
    "kmovw": 59,
    "vpermt2b": 147,
    "vshufi32x4": 593,
    "kmovb": 85,
-   "vinserti32x4": 498,
-   "vpandd": 65,
    "vpternlogd": 73,
-   "vextracti32x4": 600,
    "vmovdqu8": 65,
    "vmovdqu16": 31,
-   "vmovdqu64": 6,
    "vpdpwssd": 1589,
-   "vpxord": 231,
    "vpshrdd": 82,
    "kxnorb": 20,
    "vpscatterdd": 18,
@@ -3397,7 +3618,6 @@
    "vpscatterdq": 27,
    "vpblendmd": 5,
    "kmovd": 24,
-   "vpord": 120,
    "vpermi2b": 51,
    "vgf2p8affineqb": 60,
    "vpdpbusd": 330,
@@ -3410,7 +3630,6 @@
    "vpshrdw": 4,
    "vpblendmb": 60,
    "kmovq": 46,
-   "vmovdqa64": 9,
    "vpmovb2m": 28,
    "vbroadcasti32x8": 45,
    "kxnord": 3,
@@ -3431,7 +3650,6 @@
    "vptestmb": 32,
    "knotq": 8,
    "kshiftrw": 1,
-   "vpandnd": 36,
    "vpmovuswb": 6,
    "vpmovsdw": 1,
    "kshiftrq": 2,
@@ -3459,88 +3677,54 @@
    "vpmovusdw": 2,
    "vinserti64x2": 10,
    "vshufi64x2": 3,
-   "vpbroadcastd (vector operand)": 1384,
-   "vpmaddubsw (vector operand)": 699,
-   "vpshufb (vector operand)": 681,
-   "vpbroadcastb (vector operand)": 84,
-   "vpminub (vector operand)": 102,
-   "vpermq (vector operand)": 340,
-   "vpsllq (vector operand)": 3,
-   "vpbroadcastq (vector operand)": 125,
-   "vpabsw (vector operand)": 179,
-   "vpsrlw (vector operand)": 253,
-   "vpunpckhqdq (vector operand)": 279,
-   "vpshufd (vector operand)": 100,
-   "vpbroadcastw (vector operand)": 193,
-   "vpmulhrsw (vector operand)": 1853,
-   "vpunpckhwd (vector operand)": 648,
-   "vpunpcklwd (vector operand)": 678,
-   "vpsrad (vector operand)": 896,
-   "vpackssdw (vector operand)": 449,
-   "vpaddsw (vector operand)": 695,
-   "vpsubsw (vector operand)": 515,
-   "vshufps (vector operand)": 37,
-   "vpsrld (vector operand)": 126,
-   "vpslld (vector operand)": 173,
-   "vpunpcklqdq (vector operand)": 301,
-   "vpmulld (vector operand)": 855,
+   "vpsllq (vector operand)": 1,
+   "vmovdqu32 (vector operand)": 28,
+   "vmovdqu64 (vector operand)": 6,
    "vpgatherdd (vector operand)": 42,
-   "vpunpcklbw (vector operand)": 364,
-   "vpunpckhbw (vector operand)": 324,
-   "vpackuswb (vector operand)": 401,
-   "vpunpckldq (vector operand)": 252,
-   "vpunpckhdq (vector operand)": 229,
-   "vpsrlq (vector operand)": 89,
-   "vpavgw (vector operand)": 70,
+   "vpbroadcastd (vector operand)": 29,
+   "vpavgw (vector operand)": 4,
    "vmovd (vector operand)": 44,
    "vmovq (vector operand)": 196,
    "vmovhps (vector operand)": 159,
-   "vpmovzxbw (vector operand)": 150,
    "vpgatherdq (vector operand)": 54,
-   "vpmovzxdq (vector operand)": 2,
-   "vmovshdup (vector operand)": 61,
-   "vpsraw (vector operand)": 195,
-   "vshufpd (vector operand)": 95,
-   "vpermd (vector operand)": 34,
-   "vpmovzxwd (vector operand)": 22,
-   "vpsrldq (vector operand)": 15,
-   "vpsubusb (vector operand)": 226,
-   "vpmaxub (vector operand)": 106,
-   "vpslldq (vector operand)": 12,
-   "vpaddusw (vector operand)": 26,
-   "vpsubusw (vector operand)": 86,
+   "vmovdqa32 (vector operand)": 63,
+   "vbroadcasti32x4 (vector operand)": 10,
+   "vpord (vector operand)": 16,
+   "vpmulhrsw (vector operand)": 54,
+   "vpsubusw (vector operand)": 4,
    "vpextrd (vector operand)": 75,
-   "vpacksswb (vector operand)": 38,
-   "vpalignr (vector operand)": 120,
-   "vpavgb (vector operand)": 17,
-   "vpsrlvd (vector operand)": 1,
-   "vmovsldup (vector operand)": 39,
-   "vpaddusb (vector operand)": 21,
-   "vpmovzxbd (vector operand)": 11,
+   "vmovdqa64 (vector operand)": 9,
+   "vpacksswb (vector operand)": 13,
+   "vinserti32x4 (vector operand)": 20,
+   "vpalignr (vector operand)": 36,
+   "vpshufb (vector operand)": 20,
+   "vpbroadcastb (vector operand)": 4,
    "vpminud (vector operand)": 5,
-   "vpmullw (vector operand)": 241,
-   "vpsllw (vector operand)": 145,
-   "vpaddsb (vector operand)": 87,
-   "vpmulhuw (vector operand)": 12,
+   "vpunpcklbw (vector operand)": 1,
+   "vpmaddubsw (vector operand)": 8,
+   "vpackuswb (vector operand)": 7,
+   "vpxord (vector operand)": 28,
+   "vpshufd (vector operand)": 16,
    "vpinsrb (vector operand)": 1,
-   "vpsubsb (vector operand)": 32,
-   "vpmaddwd (vector operand)": 126,
-   "vpmulhw (vector operand)": 114,
-   "vpmovzxbq (vector operand)": 21,
-   "vpackusdw (vector operand)": 56,
-   "vpmaxsd (vector operand)": 346,
-   "vpminsd (vector operand)": 360,
-   "vpminuw (vector operand)": 56,
-   "vpmaxsw (vector operand)": 129,
-   "vpminsw (vector operand)": 155,
-   "vpshuflw (vector operand)": 7,
-   "vpshufhw (vector operand)": 1,
-   "vpmaxuw (vector operand)": 70,
+   "vpandd (vector operand)": 16,
+   "vpsubsb (vector operand)": 16,
+   "vpaddsb (vector operand)": 16,
+   "vpunpckhqdq (vector operand)": 1,
+   "vshufpd (vector operand)": 16,
+   "vpsraw (vector operand)": 4,
+   "vpunpcklqdq (vector operand)": 9,
+   "vpbroadcastq (vector operand)": 19,
+   "vpshuflw (vector operand)": 6,
+   "vpunpckhdq (vector operand)": 4,
+   "vpbroadcastw (vector operand)": 5,
+   "vpsrlw (vector operand)": 30,
    "vpmaxud (vector operand)": 2,
-   "vpmovsxbw (vector operand)": 2,
    "vmovlps (vector operand)": 2,
    "vpinsrw (vector operand)": 1,
-   "vpsravd (vector operand)": 156
+   "vshufps (vector operand)": 1,
+   "vpmulld (vector operand)": 60,
+   "vpmaxuw (vector operand)": 8,
+   "vpmaxsw (vector operand)": 16
   },
   "attribution": {
    "cells": {
@@ -3568,7 +3752,9 @@
    "AVX2/AVX (ymm)": 44624,
    "VEX-128 (v\u2026 xmm)": 11028,
    "AVX (state)": 679,
-   "AVX-512 (zmm/k)": 36320,
+   "AVX-512 (register file)": 33899,
+   "AVX-512 (opmask, broadcast or rounding)": 2322,
+   "AVX-512 (EVEX, no new state)": 99,
    "BMI2": 392
   },
   "ext_covered": {
@@ -3606,7 +3792,8 @@
    "vpbroadcastw": {
     "AVX2/AVX (ymm)": 279,
     "VEX-128 (v\u2026 xmm)": 74,
-    "AVX-512 (zmm/k)": 193
+    "AVX-512 (register file)": 188,
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vmovdqa": {
     "AVX2/AVX (ymm)": 5697,
@@ -3617,12 +3804,13 @@
    },
    "vpsrlw": {
     "AVX2/AVX (ymm)": 422,
-    "AVX-512 (zmm/k)": 253,
-    "VEX-128 (v\u2026 xmm)": 82
+    "AVX-512 (register file)": 223,
+    "VEX-128 (v\u2026 xmm)": 82,
+    "AVX-512 (opmask, broadcast or rounding)": 30
    },
    "vmovd": {
     "VEX-128 (v\u2026 xmm)": 1122,
-    "AVX-512 (zmm/k)": 44
+    "AVX-512 (register file)": 44
    },
    "vpand": {
     "AVX2/AVX (ymm)": 348,
@@ -3630,22 +3818,24 @@
    },
    "vpsllw": {
     "AVX2/AVX (ymm)": 217,
-    "AVX-512 (zmm/k)": 145,
+    "AVX-512 (register file)": 145,
     "VEX-128 (v\u2026 xmm)": 44
    },
    "vpmulhuw": {
     "AVX2/AVX (ymm)": 9,
     "VEX-128 (v\u2026 xmm)": 33,
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (register file)": 12
    },
    "vpaddw": {
     "AVX2/AVX (ymm)": 2504,
     "VEX-128 (v\u2026 xmm)": 331,
-    "AVX-512 (zmm/k)": 1823
+    "AVX-512 (register file)": 1821,
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpmaxuw": {
     "AVX2/AVX (ymm)": 75,
-    "AVX-512 (zmm/k)": 70
+    "AVX-512 (register file)": 62,
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpcmpeqw": {
     "AVX2/AVX (ymm)": 38
@@ -3656,18 +3846,21 @@
    },
    "vpavgw": {
     "AVX2/AVX (ymm)": 159,
-    "AVX-512 (zmm/k)": 70,
+    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX-512 (register file)": 66,
     "VEX-128 (v\u2026 xmm)": 23
    },
    "vpsubw": {
     "AVX2/AVX (ymm)": 743,
-    "AVX-512 (zmm/k)": 559,
+    "AVX-512 (register file)": 545,
+    "AVX-512 (opmask, broadcast or rounding)": 14,
     "VEX-128 (v\u2026 xmm)": 65
    },
    "vpsraw": {
     "AVX2/AVX (ymm)": 196,
-    "AVX-512 (zmm/k)": 195,
-    "VEX-128 (v\u2026 xmm)": 36
+    "AVX-512 (register file)": 191,
+    "VEX-128 (v\u2026 xmm)": 36,
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vzeroupper": {
     "AVX (state)": 679
@@ -3683,32 +3876,38 @@
    },
    "vpbroadcastd": {
     "AVX2/AVX (ymm)": 1873,
-    "AVX-512 (zmm/k)": 1384,
-    "VEX-128 (v\u2026 xmm)": 320
+    "AVX-512 (register file)": 1355,
+    "VEX-128 (v\u2026 xmm)": 320,
+    "AVX-512 (opmask, broadcast or rounding)": 25,
+    "AVX-512 (EVEX, no new state)": 4
    },
    "vpmaddubsw": {
     "VEX-128 (v\u2026 xmm)": 148,
     "AVX2/AVX (ymm)": 1285,
-    "AVX-512 (zmm/k)": 699
+    "AVX-512 (register file)": 691,
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpackuswb": {
     "VEX-128 (v\u2026 xmm)": 117,
     "AVX2/AVX (ymm)": 441,
-    "AVX-512 (zmm/k)": 401
+    "AVX-512 (register file)": 394,
+    "AVX-512 (opmask, broadcast or rounding)": 7
    },
    "vmovq": {
     "VEX-128 (v\u2026 xmm)": 1189,
-    "AVX-512 (zmm/k)": 196
+    "AVX-512 (register file)": 196
    },
    "vpshuflw": {
     "VEX-128 (v\u2026 xmm)": 53,
     "AVX2/AVX (ymm)": 6,
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (opmask, broadcast or rounding)": 6,
+    "AVX-512 (register file)": 1
    },
    "vpshufb": {
     "VEX-128 (v\u2026 xmm)": 185,
     "AVX2/AVX (ymm)": 1043,
-    "AVX-512 (zmm/k)": 681
+    "AVX-512 (register file)": 661,
+    "AVX-512 (opmask, broadcast or rounding)": 20
    },
    "vmovdqu": {
     "VEX-128 (v\u2026 xmm)": 936,
@@ -3717,21 +3916,24 @@
    "vpshufd": {
     "VEX-128 (v\u2026 xmm)": 216,
     "AVX2/AVX (ymm)": 407,
-    "AVX-512 (zmm/k)": 100
+    "AVX-512 (register file)": 84,
+    "AVX-512 (opmask, broadcast or rounding)": 16
    },
    "vpbroadcastb": {
     "AVX2/AVX (ymm)": 153,
-    "AVX-512 (zmm/k)": 84,
+    "AVX-512 (register file)": 80,
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (EVEX, no new state)": 2,
     "VEX-128 (v\u2026 xmm)": 36
    },
    "vpminub": {
     "AVX2/AVX (ymm)": 135,
-    "AVX-512 (zmm/k)": 102,
+    "AVX-512 (register file)": 102,
     "VEX-128 (v\u2026 xmm)": 7
    },
    "vpermq": {
     "AVX2/AVX (ymm)": 653,
-    "AVX-512 (zmm/k)": 340
+    "AVX-512 (register file)": 340
    },
    "vinserti128": {
     "AVX2/AVX (ymm)": 1810
@@ -3740,37 +3942,45 @@
     "AVX2/AVX (ymm)": 227
    },
    "vbroadcasti32x4": {
-    "AVX-512 (zmm/k)": 397
+    "AVX-512 (register file)": 387,
+    "AVX-512 (EVEX, no new state)": 8,
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vmovdqa32": {
-    "AVX-512 (zmm/k)": 6019
+    "AVX-512 (register file)": 5956,
+    "AVX-512 (opmask, broadcast or rounding)": 30,
+    "AVX-512 (EVEX, no new state)": 33
    },
    "vpmovwb": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vmovdqu32": {
-    "AVX-512 (zmm/k)": 558
+    "AVX-512 (register file)": 530,
+    "AVX-512 (opmask, broadcast or rounding)": 28
    },
    "vpermb": {
-    "AVX-512 (zmm/k)": 755
+    "AVX-512 (register file)": 722,
+    "AVX-512 (EVEX, no new state)": 9,
+    "AVX-512 (opmask, broadcast or rounding)": 24
    },
    "vpaddb": {
-    "AVX-512 (zmm/k)": 73,
+    "AVX-512 (register file)": 73,
     "AVX2/AVX (ymm)": 76
    },
    "kmovw": {
-    "AVX-512 (zmm/k)": 59
+    "AVX-512 (opmask, broadcast or rounding)": 59
    },
    "vpaddd": {
-    "AVX-512 (zmm/k)": 1121,
+    "AVX-512 (opmask, broadcast or rounding)": 48,
     "AVX2/AVX (ymm)": 2965,
-    "VEX-128 (v\u2026 xmm)": 362
+    "VEX-128 (v\u2026 xmm)": 362,
+    "AVX-512 (register file)": 1073
    },
    "vpermt2b": {
-    "AVX-512 (zmm/k)": 147
+    "AVX-512 (register file)": 147
    },
    "vshufi32x4": {
-    "AVX-512 (zmm/k)": 593
+    "AVX-512 (register file)": 593
    },
    "pabsw": {
     "SSE-legacy (xmm)": 215
@@ -3792,17 +4002,19 @@
    },
    "vpbroadcastq": {
     "AVX2/AVX (ymm)": 455,
-    "AVX-512 (zmm/k)": 125,
+    "AVX-512 (register file)": 106,
+    "AVX-512 (opmask, broadcast or rounding)": 19,
     "VEX-128 (v\u2026 xmm)": 30
    },
    "vpsllq": {
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 3,
+    "AVX-512 (opmask, broadcast or rounding)": 1,
+    "AVX-512 (register file)": 2,
     "VEX-128 (v\u2026 xmm)": 20
    },
    "vpabsw": {
     "AVX2/AVX (ymm)": 266,
-    "AVX-512 (zmm/k)": 179
+    "AVX-512 (register file)": 179
    },
    "vpcmpgtd": {
     "AVX2/AVX (ymm)": 45
@@ -3823,250 +4035,269 @@
    },
    "vpsrlq": {
     "VEX-128 (v\u2026 xmm)": 37,
-    "AVX-512 (zmm/k)": 89,
+    "AVX-512 (register file)": 89,
     "AVX2/AVX (ymm)": 42
    },
    "vpsrldq": {
     "VEX-128 (v\u2026 xmm)": 117,
-    "AVX-512 (zmm/k)": 15,
+    "AVX-512 (register file)": 15,
     "AVX2/AVX (ymm)": 60
    },
    "vshufps": {
     "VEX-128 (v\u2026 xmm)": 74,
-    "AVX-512 (zmm/k)": 37,
-    "AVX2/AVX (ymm)": 66
+    "AVX-512 (register file)": 36,
+    "AVX2/AVX (ymm)": 66,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "kmovb": {
-    "AVX-512 (zmm/k)": 85
+    "AVX-512 (opmask, broadcast or rounding)": 85
    },
    "vinserti32x4": {
-    "AVX-512 (zmm/k)": 498
+    "AVX-512 (register file)": 478,
+    "AVX-512 (EVEX, no new state)": 14,
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vpsubd": {
-    "AVX-512 (zmm/k)": 540,
+    "AVX-512 (register file)": 524,
     "VEX-128 (v\u2026 xmm)": 8,
+    "AVX-512 (opmask, broadcast or rounding)": 16,
     "AVX2/AVX (ymm)": 589
    },
    "vpandd": {
-    "AVX-512 (zmm/k)": 65
+    "AVX-512 (register file)": 49,
+    "AVX-512 (opmask, broadcast or rounding)": 16
    },
    "vpunpckhqdq": {
-    "AVX-512 (zmm/k)": 279,
+    "AVX-512 (register file)": 278,
     "AVX2/AVX (ymm)": 205,
-    "VEX-128 (v\u2026 xmm)": 41
+    "VEX-128 (v\u2026 xmm)": 41,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpternlogd": {
-    "AVX-512 (zmm/k)": 73
+    "AVX-512 (register file)": 65,
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vextracti32x4": {
-    "AVX-512 (zmm/k)": 600
+    "AVX-512 (register file)": 600
    },
    "vmovdqu8": {
-    "AVX-512 (zmm/k)": 65
+    "AVX-512 (opmask, broadcast or rounding)": 65
    },
    "vmovdqu16": {
-    "AVX-512 (zmm/k)": 31
+    "AVX-512 (opmask, broadcast or rounding)": 31
    },
    "vmovdqu64": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vpmulhrsw": {
     "VEX-128 (v\u2026 xmm)": 190,
-    "AVX-512 (zmm/k)": 1853,
-    "AVX2/AVX (ymm)": 1962
+    "AVX-512 (register file)": 1799,
+    "AVX2/AVX (ymm)": 1962,
+    "AVX-512 (EVEX, no new state)": 14,
+    "AVX-512 (opmask, broadcast or rounding)": 40
    },
    "vpunpckhwd": {
     "VEX-128 (v\u2026 xmm)": 93,
-    "AVX-512 (zmm/k)": 648,
+    "AVX-512 (register file)": 648,
     "AVX2/AVX (ymm)": 674
    },
    "vpunpcklwd": {
     "VEX-128 (v\u2026 xmm)": 196,
-    "AVX-512 (zmm/k)": 678,
+    "AVX-512 (register file)": 678,
     "AVX2/AVX (ymm)": 726
    },
    "vpdpwssd": {
-    "AVX-512 (zmm/k)": 1589
+    "AVX-512 (opmask, broadcast or rounding)": 435,
+    "AVX-512 (register file)": 1147,
+    "AVX-512 (EVEX, no new state)": 7
    },
    "vpsrad": {
     "VEX-128 (v\u2026 xmm)": 144,
-    "AVX-512 (zmm/k)": 896,
+    "AVX-512 (register file)": 896,
     "AVX2/AVX (ymm)": 1909
    },
    "vpackssdw": {
     "VEX-128 (v\u2026 xmm)": 111,
-    "AVX-512 (zmm/k)": 449,
+    "AVX-512 (register file)": 449,
     "AVX2/AVX (ymm)": 654
    },
    "vpaddsw": {
     "VEX-128 (v\u2026 xmm)": 46,
-    "AVX-512 (zmm/k)": 695,
+    "AVX-512 (register file)": 695,
     "AVX2/AVX (ymm)": 497
    },
    "vpsubsw": {
     "VEX-128 (v\u2026 xmm)": 30,
-    "AVX-512 (zmm/k)": 515,
+    "AVX-512 (register file)": 515,
     "AVX2/AVX (ymm)": 306
    },
    "vpxord": {
-    "AVX-512 (zmm/k)": 231
+    "AVX-512 (register file)": 203,
+    "AVX-512 (opmask, broadcast or rounding)": 28
    },
    "vpinsrd": {
     "VEX-128 (v\u2026 xmm)": 198
    },
    "vpmovzxbw": {
     "VEX-128 (v\u2026 xmm)": 84,
-    "AVX-512 (zmm/k)": 150,
+    "AVX-512 (register file)": 150,
     "AVX2/AVX (ymm)": 294
    },
    "vpextrd": {
     "VEX-128 (v\u2026 xmm)": 483,
-    "AVX-512 (zmm/k)": 75
+    "AVX-512 (register file)": 75
    },
    "vpsrld": {
-    "AVX-512 (zmm/k)": 126,
+    "AVX-512 (register file)": 126,
     "AVX2/AVX (ymm)": 454,
     "VEX-128 (v\u2026 xmm)": 41
    },
    "vpslld": {
-    "AVX-512 (zmm/k)": 173,
+    "AVX-512 (register file)": 173,
     "AVX2/AVX (ymm)": 173,
     "VEX-128 (v\u2026 xmm)": 18
    },
    "vpshrdd": {
-    "AVX-512 (zmm/k)": 82
+    "AVX-512 (register file)": 82
    },
    "vpunpcklqdq": {
-    "AVX-512 (zmm/k)": 301,
+    "AVX-512 (register file)": 292,
     "AVX2/AVX (ymm)": 262,
-    "VEX-128 (v\u2026 xmm)": 31
+    "VEX-128 (v\u2026 xmm)": 31,
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "vpmulld": {
-    "AVX-512 (zmm/k)": 855,
+    "AVX-512 (register file)": 795,
     "AVX2/AVX (ymm)": 868,
+    "AVX-512 (opmask, broadcast or rounding)": 60,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "kxnorb": {
-    "AVX-512 (zmm/k)": 20
+    "AVX-512 (opmask, broadcast or rounding)": 20
    },
    "vpgatherdd": {
-    "AVX-512 (zmm/k)": 42,
+    "AVX-512 (opmask, broadcast or rounding)": 42,
     "AVX2/AVX (ymm)": 228
    },
    "vpunpcklbw": {
-    "AVX-512 (zmm/k)": 364,
+    "AVX-512 (register file)": 363,
     "AVX2/AVX (ymm)": 485,
-    "VEX-128 (v\u2026 xmm)": 78
+    "VEX-128 (v\u2026 xmm)": 78,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpunpckhbw": {
-    "AVX-512 (zmm/k)": 324,
+    "AVX-512 (register file)": 324,
     "AVX2/AVX (ymm)": 372,
     "VEX-128 (v\u2026 xmm)": 27
    },
    "vpscatterdd": {
-    "AVX-512 (zmm/k)": 18
+    "AVX-512 (opmask, broadcast or rounding)": 18
    },
    "vprord": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vextracti32x8": {
-    "AVX-512 (zmm/k)": 231
+    "AVX-512 (register file)": 231
    },
    "vinserti32x8": {
-    "AVX-512 (zmm/k)": 468
+    "AVX-512 (register file)": 468
    },
    "vpunpckldq": {
-    "AVX-512 (zmm/k)": 252,
+    "AVX-512 (register file)": 252,
     "AVX2/AVX (ymm)": 286,
     "VEX-128 (v\u2026 xmm)": 35
    },
    "vpunpckhdq": {
-    "AVX-512 (zmm/k)": 229,
+    "AVX-512 (register file)": 225,
     "VEX-128 (v\u2026 xmm)": 7,
-    "AVX2/AVX (ymm)": 239
+    "AVX2/AVX (ymm)": 239,
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpcmpnleub": {
-    "AVX-512 (zmm/k)": 46
+    "AVX-512 (opmask, broadcast or rounding)": 46
    },
    "vpmultishiftqb": {
-    "AVX-512 (zmm/k)": 123
+    "AVX-512 (opmask, broadcast or rounding)": 108,
+    "AVX-512 (register file)": 15
    },
    "vpermi2q": {
-    "AVX-512 (zmm/k)": 83
+    "AVX-512 (register file)": 83
    },
    "vpermt2q": {
-    "AVX-512 (zmm/k)": 189
+    "AVX-512 (register file)": 189
    },
    "kxnorw": {
-    "AVX-512 (zmm/k)": 17
+    "AVX-512 (opmask, broadcast or rounding)": 17
    },
    "kshiftrb": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpcmpneqw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vmovhps": {
-    "AVX-512 (zmm/k)": 159,
+    "AVX-512 (register file)": 159,
     "VEX-128 (v\u2026 xmm)": 806
    },
    "vpgatherdq": {
-    "AVX-512 (zmm/k)": 54,
+    "AVX-512 (opmask, broadcast or rounding)": 54,
     "AVX2/AVX (ymm)": 12
    },
    "vpscatterdq": {
-    "AVX-512 (zmm/k)": 27
+    "AVX-512 (opmask, broadcast or rounding)": 27
    },
    "vpmovzxdq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vmovshdup": {
-    "AVX-512 (zmm/k)": 61,
+    "AVX-512 (register file)": 61,
     "VEX-128 (v\u2026 xmm)": 1,
     "AVX2/AVX (ymm)": 2
    },
    "vpblendmd": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "kmovd": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (opmask, broadcast or rounding)": 24
    },
    "vshufpd": {
-    "AVX-512 (zmm/k)": 95,
+    "AVX-512 (register file)": 79,
     "AVX2/AVX (ymm)": 176,
+    "AVX-512 (opmask, broadcast or rounding)": 16,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "vpermd": {
-    "AVX-512 (zmm/k)": 34,
+    "AVX-512 (register file)": 34,
     "AVX2/AVX (ymm)": 46
    },
    "vpmovzxwd": {
-    "AVX-512 (zmm/k)": 22,
+    "AVX-512 (register file)": 22,
     "AVX2/AVX (ymm)": 10
    },
    "vpord": {
-    "AVX-512 (zmm/k)": 120
+    "AVX-512 (opmask, broadcast or rounding)": 16,
+    "AVX-512 (register file)": 104
    },
    "vpmovzxwq": {
     "AVX2/AVX (ymm)": 2
    },
    "vpmovzxbd": {
     "AVX2/AVX (ymm)": 14,
-    "AVX-512 (zmm/k)": 11
+    "AVX-512 (register file)": 11
    },
    "vpmaxub": {
     "AVX2/AVX (ymm)": 133,
-    "AVX-512 (zmm/k)": 106,
+    "AVX-512 (register file)": 106,
     "VEX-128 (v\u2026 xmm)": 4
    },
    "vpsubusb": {
     "AVX2/AVX (ymm)": 313,
-    "AVX-512 (zmm/k)": 226,
+    "AVX-512 (register file)": 226,
     "VEX-128 (v\u2026 xmm)": 1
    },
    "vpcmpeqb": {
     "AVX2/AVX (ymm)": 64,
-    "AVX-512 (zmm/k)": 20,
+    "AVX-512 (opmask, broadcast or rounding)": 20,
     "VEX-128 (v\u2026 xmm)": 1
    },
    "vpsignb": {
@@ -4074,11 +4305,12 @@
    },
    "vpcmpgtw": {
     "AVX2/AVX (ymm)": 85,
-    "AVX-512 (zmm/k)": 35
+    "AVX-512 (opmask, broadcast or rounding)": 35
    },
    "vpacksswb": {
     "AVX2/AVX (ymm)": 57,
-    "AVX-512 (zmm/k)": 38,
+    "AVX-512 (opmask, broadcast or rounding)": 13,
+    "AVX-512 (register file)": 25,
     "VEX-128 (v\u2026 xmm)": 30
    },
    "vpblendd": {
@@ -4095,12 +4327,13 @@
    },
    "vpmaxsw": {
     "AVX2/AVX (ymm)": 290,
-    "AVX-512 (zmm/k)": 129,
+    "AVX-512 (register file)": 113,
+    "AVX-512 (opmask, broadcast or rounding)": 16,
     "VEX-128 (v\u2026 xmm)": 43
    },
    "vpminuw": {
     "AVX2/AVX (ymm)": 74,
-    "AVX-512 (zmm/k)": 56,
+    "AVX-512 (register file)": 56,
     "VEX-128 (v\u2026 xmm)": 1
    },
    "vpabsb": {
@@ -4108,16 +4341,17 @@
    },
    "vpminsw": {
     "AVX2/AVX (ymm)": 379,
-    "AVX-512 (zmm/k)": 155,
+    "AVX-512 (register file)": 155,
     "VEX-128 (v\u2026 xmm)": 66
    },
    "vpinsrw": {
     "VEX-128 (v\u2026 xmm)": 93,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpalignr": {
     "AVX2/AVX (ymm)": 57,
-    "AVX-512 (zmm/k)": 120,
+    "AVX-512 (opmask, broadcast or rounding)": 36,
+    "AVX-512 (register file)": 84,
     "VEX-128 (v\u2026 xmm)": 57
    },
    "vpcmpeqd": {
@@ -4126,7 +4360,7 @@
    },
    "vpinsrb": {
     "VEX-128 (v\u2026 xmm)": 30,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vphaddw": {
     "AVX2/AVX (ymm)": 212,
@@ -4135,11 +4369,11 @@
    "vpmaddwd": {
     "AVX2/AVX (ymm)": 1886,
     "VEX-128 (v\u2026 xmm)": 284,
-    "AVX-512 (zmm/k)": 126
+    "AVX-512 (register file)": 126
    },
    "vpslldq": {
     "AVX2/AVX (ymm)": 23,
-    "AVX-512 (zmm/k)": 12,
+    "AVX-512 (register file)": 12,
     "VEX-128 (v\u2026 xmm)": 12
    },
    "vphaddd": {
@@ -4148,7 +4382,7 @@
    },
    "vpmaxsd": {
     "VEX-128 (v\u2026 xmm)": 11,
-    "AVX-512 (zmm/k)": 346,
+    "AVX-512 (register file)": 346,
     "AVX2/AVX (ymm)": 540
    },
    "vphminposuw": {
@@ -4157,7 +4391,7 @@
    "vpshufhw": {
     "VEX-128 (v\u2026 xmm)": 12,
     "AVX2/AVX (ymm)": 6,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "pmovzxbw": {
     "SSE-legacy (xmm)": 48
@@ -4214,170 +4448,179 @@
     "SSE-legacy (xmm)": 439
    },
    "vpermi2b": {
-    "AVX-512 (zmm/k)": 51
+    "AVX-512 (register file)": 51
    },
    "vpsubb": {
-    "AVX-512 (zmm/k)": 139,
+    "AVX-512 (register file)": 83,
+    "AVX-512 (opmask, broadcast or rounding)": 56,
     "AVX2/AVX (ymm)": 88,
     "VEX-128 (v\u2026 xmm)": 10
    },
    "vgf2p8affineqb": {
-    "AVX-512 (zmm/k)": 60
+    "AVX-512 (opmask, broadcast or rounding)": 34,
+    "AVX-512 (register file)": 26
    },
    "vpdpbusd": {
-    "AVX-512 (zmm/k)": 330
+    "AVX-512 (register file)": 326,
+    "AVX-512 (EVEX, no new state)": 3,
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpcmpltw": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpshldd": {
-    "AVX-512 (zmm/k)": 20
+    "AVX-512 (register file)": 20
    },
    "vpaddusw": {
-    "AVX-512 (zmm/k)": 26
+    "AVX-512 (register file)": 26
    },
    "vpsubusw": {
-    "AVX-512 (zmm/k)": 86,
+    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX-512 (register file)": 82,
     "AVX2/AVX (ymm)": 141,
     "VEX-128 (v\u2026 xmm)": 1
    },
    "vpshufbitqmb": {
-    "AVX-512 (zmm/k)": 21
+    "AVX-512 (opmask, broadcast or rounding)": 21
    },
    "vpblendmw": {
-    "AVX-512 (zmm/k)": 35
+    "AVX-512 (opmask, broadcast or rounding)": 35
    },
    "vpshldw": {
-    "AVX-512 (zmm/k)": 33
+    "AVX-512 (register file)": 33
    },
    "kunpckdq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpshrdw": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpblendmb": {
-    "AVX-512 (zmm/k)": 60
+    "AVX-512 (opmask, broadcast or rounding)": 60
    },
    "kmovq": {
-    "AVX-512 (zmm/k)": 46
+    "AVX-512 (opmask, broadcast or rounding)": 46
    },
    "vmovdqa64": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "rorx": {
     "BMI2": 392
    },
    "vpmovb2m": {
-    "AVX-512 (zmm/k)": 28
+    "AVX-512 (opmask, broadcast or rounding)": 28
    },
    "vpavgb": {
-    "AVX-512 (zmm/k)": 17,
+    "AVX-512 (register file)": 17,
     "AVX2/AVX (ymm)": 21,
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vbroadcasti32x8": {
-    "AVX-512 (zmm/k)": 45
+    "AVX-512 (register file)": 45
    },
    "kxnord": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vpsrlvd": {
-    "AVX-512 (zmm/k)": 1,
+    "AVX-512 (register file)": 1,
     "VEX-128 (v\u2026 xmm)": 4
    },
    "vmovsldup": {
     "VEX-128 (v\u2026 xmm)": 1,
-    "AVX-512 (zmm/k)": 39,
+    "AVX-512 (register file)": 39,
     "AVX2/AVX (ymm)": 8
    },
    "vpcmpltub": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "vpaddusb": {
-    "AVX-512 (zmm/k)": 21,
+    "AVX-512 (register file)": 21,
     "AVX2/AVX (ymm)": 22
    },
    "vpminud": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vpcmpgtb": {
-    "AVX-512 (zmm/k)": 21,
+    "AVX-512 (opmask, broadcast or rounding)": 21,
     "AVX2/AVX (ymm)": 53,
     "VEX-128 (v\u2026 xmm)": 6
    },
    "vpmullw": {
-    "AVX-512 (zmm/k)": 241,
+    "AVX-512 (register file)": 241,
     "VEX-128 (v\u2026 xmm)": 46,
     "AVX2/AVX (ymm)": 167
    },
    "vpermw": {
-    "AVX-512 (zmm/k)": 128
+    "AVX-512 (register file)": 118,
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "vpaddsb": {
-    "AVX-512 (zmm/k)": 87,
+    "AVX-512 (register file)": 71,
+    "AVX-512 (opmask, broadcast or rounding)": 16,
     "AVX2/AVX (ymm)": 56
    },
    "vptestmw": {
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (opmask, broadcast or rounding)": 13
    },
    "vpmovw2m": {
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (opmask, broadcast or rounding)": 12
    },
    "valignq": {
-    "AVX-512 (zmm/k)": 48
+    "AVX-512 (register file)": 47,
+    "AVX-512 (EVEX, no new state)": 1
    },
    "kandnq": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "kunpckbw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpermt2d": {
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (register file)": 13
    },
    "kunpckwd": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpcmpnequb": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpcmpleub": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (opmask, broadcast or rounding)": 24
    },
    "vptestmd": {
-    "AVX-512 (zmm/k)": 30
+    "AVX-512 (opmask, broadcast or rounding)": 30
    },
    "kandq": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (opmask, broadcast or rounding)": 6
    },
    "vpmovm2d": {
-    "AVX-512 (zmm/k)": 16
+    "AVX-512 (opmask, broadcast or rounding)": 16
    },
    "vptestmb": {
-    "AVX-512 (zmm/k)": 32
+    "AVX-512 (opmask, broadcast or rounding)": 32
    },
    "vpsubsb": {
-    "AVX-512 (zmm/k)": 32,
+    "AVX-512 (opmask, broadcast or rounding)": 16,
+    "AVX-512 (register file)": 16,
     "AVX2/AVX (ymm)": 32
    },
    "knotq": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "kshiftrw": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpandnd": {
-    "AVX-512 (zmm/k)": 36
+    "AVX-512 (register file)": 36
    },
    "vpextrw": {
     "VEX-128 (v\u2026 xmm)": 53
    },
    "vpmovuswb": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vpmulhw": {
-    "AVX-512 (zmm/k)": 114,
+    "AVX-512 (register file)": 114,
     "VEX-128 (v\u2026 xmm)": 4,
     "AVX2/AVX (ymm)": 152
    },
@@ -4385,52 +4628,52 @@
     "VEX-128 (v\u2026 xmm)": 5
    },
    "vpmovzxbq": {
-    "AVX-512 (zmm/k)": 21
+    "AVX-512 (register file)": 21
    },
    "vpmovsdw": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "kshiftrq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpackusdw": {
-    "AVX-512 (zmm/k)": 56,
+    "AVX-512 (register file)": 56,
     "AVX2/AVX (ymm)": 57,
     "VEX-128 (v\u2026 xmm)": 30
    },
    "kshiftlb": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "kaddb": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpmovdw": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vpshrdq": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "vpshldq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vprold": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vpminsd": {
-    "AVX-512 (zmm/k)": 360,
+    "AVX-512 (register file)": 360,
     "AVX2/AVX (ymm)": 540,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "ktestw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpermi2d": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (register file)": 9
    },
    "vpmovsxbw": {
     "VEX-128 (v\u2026 xmm)": 97,
     "AVX2/AVX (ymm)": 72,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpandn": {
     "AVX2/AVX (ymm)": 200
@@ -4443,7 +4686,7 @@
    },
    "vmovlps": {
     "VEX-128 (v\u2026 xmm)": 2,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpsignw": {
     "AVX2/AVX (ymm)": 76
@@ -4524,59 +4767,61 @@
     "SSE-legacy (xmm)": 14
    },
    "vpermi2w": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (register file)": 24
    },
    "vpsrlvw": {
-    "AVX-512 (zmm/k)": 27
+    "AVX-512 (register file)": 27
    },
    "vpermt2w": {
-    "AVX-512 (zmm/k)": 45
+    "AVX-512 (register file)": 45
    },
    "vpsravw": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (register file)": 18,
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (EVEX, no new state)": 4
    },
    "vpcmpleud": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpsllvw": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "kaddw": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "knotd": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "vpmaxud": {
-    "AVX-512 (zmm/k)": 2,
+    "AVX-512 (opmask, broadcast or rounding)": 2,
     "AVX2/AVX (ymm)": 24
    },
    "vprolq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpsravd": {
-    "AVX-512 (zmm/k)": 156
+    "AVX-512 (register file)": 156
    },
    "vptestnmb": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpcmpnlew": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpcmplew": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (opmask, broadcast or rounding)": 24
    },
    "kandnd": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vpmovusdw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vinserti64x2": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "vshufi64x2": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vpinsrq": {
     "VEX-128 (v\u2026 xmm)": 1
@@ -4855,6 +5100,29 @@
    "rcpss": 2,
    "rsqrtps": 4
   },
+  "silicon_evex": 136,
+  "silicon_evex_pct": 0.004363189311726135,
+  "silicon_evex_all": {
+   "evex:vpbroadcastd": 22,
+   "vmovdqu32": 48,
+   "vpxord": 10,
+   "evex:vpmulld": 8,
+   "vmovdqa32": 6,
+   "vbroadcasti32x4": 10,
+   "evex:vpslld": 3,
+   "evex:vpsrlw": 1,
+   "evex:vpsrld": 1,
+   "vinserti32x4": 4,
+   "evex:vpmaxsw": 4,
+   "evex:vpminsw": 4,
+   "evex:vpermd": 3,
+   "evex:vpshufb": 3,
+   "vpord": 2,
+   "evex:vpunpcklbw": 1,
+   "evex:vpmaxub": 2,
+   "evex:vpminub": 2,
+   "evex:vpmaddubsw": 2
+  },
   "miss": [
    [
     "vmovaps",
@@ -4986,7 +5254,7 @@
    ],
    [
     "vpminsw",
-    686
+    690
    ],
    [
     "vperm2f128",
@@ -4994,11 +5262,11 @@
    ],
    [
     "vpunpcklbw",
-    677
+    678
    ],
    [
     "vpmaxsw",
-    663
+    667
    ],
    [
     "vpunpckhdq",
@@ -5069,7 +5337,7 @@
    "vmovq": 1206,
    "pshufb": 324,
    "vbroadcasti128": 18,
-   "vpshufb": 560,
+   "vpshufb": 563,
    "pavgb": 919,
    "rcpss": 2,
    "rsqrtps": 4,
@@ -5084,7 +5352,7 @@
    "vcmpltps": 5,
    "vmaxps": 2,
    "vpand": 1185,
-   "vpmaxsw": 663,
+   "vpmaxsw": 667,
    "vpor": 1063,
    "vblendvps": 2,
    "vpblendvb": 24,
@@ -5105,7 +5373,7 @@
    "psignd": 9,
    "packusdw": 15,
    "vpunpckhbw": 317,
-   "vpunpcklbw": 677,
+   "vpunpcklbw": 678,
    "vperm2i128": 130,
    "vpslldq": 93,
    "vpaddb": 86,
@@ -5118,7 +5386,7 @@
    "vpunpckldq": 638,
    "vpunpckhqdq": 394,
    "vpunpcklqdq": 555,
-   "vpslld": 33,
+   "vpslld": 36,
    "vpackssdw": 1439,
    "vpunpckhwd": 1563,
    "vpunpcklwd": 1633,
@@ -5128,7 +5396,7 @@
    "vpsubw": 2456,
    "vpmullw": 282,
    "vpaddw": 3966,
-   "vpsrlw": 211,
+   "vpsrlw": 212,
    "pavgw": 470,
    "vpavgw": 189,
    "psubusb": 1466,
@@ -5141,13 +5409,13 @@
    "vpsubb": 162,
    "vpavgb": 178,
    "vpaddusb": 106,
-   "vpmaxub": 7,
-   "vpminub": 29,
+   "vpmaxub": 9,
+   "vpminub": 31,
    "psubusw": 158,
    "vpsubusw": 70,
    "vpcmpgtw": 254,
    "vpsraw": 708,
-   "vpminsw": 686,
+   "vpminsw": 690,
    "vmovhps": 817,
    "movq2dq": 100,
    "vpsrad": 2949,
@@ -5165,7 +5433,7 @@
    "pmovsxbw": 308,
    "vpbroadcastw": 341,
    "vinserti128": 126,
-   "vpmaddubsw": 227,
+   "vpmaddubsw": 229,
    "vpmulhrsw": 936,
    "vpmovsxbw": 116,
    "vpackusdw": 9,
@@ -5175,8 +5443,12 @@
    "psignw": 46,
    "vpabsw": 242,
    "vmovmskps": 24,
-   "vpsrld": 22,
-   "vpbroadcastd": 89,
+   "vpsrld": 23,
+   "vpbroadcastd": 111,
+   "vmovdqu32": 48,
+   "vpxord": 10,
+   "vpmulld": 14,
+   "vmovdqa32": 6,
    "vpcmpeqw": 593,
    "vpacksswb": 3,
    "vpminuw": 48,
@@ -5206,10 +5478,12 @@
    "vpaddq": 10,
    "pextrd": 6,
    "movshdup": 1,
-   "vpmulld": 6,
    "pmuludq": 8,
    "vpblendd": 84,
-   "vpermd": 98,
+   "vpermd": 101,
+   "vbroadcasti32x4": 10,
+   "vinserti32x4": 4,
+   "vpord": 2,
    "psubsb": 86,
    "paddsb": 295,
    "vpsadbw": 16,
@@ -5259,20 +5533,14 @@
    "vpermb": 39,
    "vpdpbusd": 34,
    "vpmovdw": 10,
-   "vmovdqu32": 48,
-   "vpxord": 10,
-   "vmovdqa32": 6,
    "vfnmaddps": 2,
    "vfmaddps": 2,
    "vphaddubq": 4,
    "pmulhrw": 4,
    "kmovw": 2,
-   "vbroadcasti32x4": 10,
    "vpsllvw": 5,
    "vpblendmd": 2,
    "vextracti32x8": 1,
-   "vinserti32x4": 4,
-   "vpord": 2,
    "kmovq": 2,
    "vinserti32x8": 1,
    "vpternlogd": 2,
@@ -5291,20 +5559,7 @@
    "fnstenv": 1,
    "cpuid": 1,
    "xgetbv": 1,
-   "vpbroadcastd (vector operand)": 22,
-   "vpmulld (vector operand)": 8,
-   "vpslld (vector operand)": 3,
-   "vpsrlw (vector operand)": 1,
-   "vpsrld (vector operand)": 1,
-   "vpmaxsw (vector operand)": 4,
-   "vpminsw (vector operand)": 4,
-   "vpermd (vector operand)": 3,
-   "vpshufb (vector operand)": 3,
-   "vmovq (vector operand)": 2,
-   "vpunpcklbw (vector operand)": 1,
-   "vpmaxub (vector operand)": 2,
-   "vpminub (vector operand)": 2,
-   "vpmaddubsw (vector operand)": 2
+   "vmovq (vector operand)": 2
   },
   "attribution": {
    "cells": {
@@ -5331,7 +5586,9 @@
    "VEX-128 (v\u2026 xmm)": 33474,
    "AVX2/AVX (ymm)": 45395,
    "AVX (state)": 255,
-   "AVX-512 (zmm/k)": 236,
+   "AVX-512 (EVEX, no new state)": 6,
+   "AVX-512 (register file)": 222,
+   "AVX-512 (opmask, broadcast or rounding)": 8,
    "x87 (st)": 19,
    "TSC": 3,
    "CPUID": 1,
@@ -5521,7 +5778,7 @@
    },
    "vmovq": {
     "VEX-128 (v\u2026 xmm)": 1206,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "pshufb": {
     "SSE-legacy (xmm)": 286,
@@ -5533,7 +5790,7 @@
    "vpshufb": {
     "AVX2/AVX (ymm)": 378,
     "VEX-128 (v\u2026 xmm)": 182,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "pavgb": {
     "MMX (mm)": 515,
@@ -5584,7 +5841,7 @@
    "vpmaxsw": {
     "VEX-128 (v\u2026 xmm)": 290,
     "AVX2/AVX (ymm)": 373,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpor": {
     "VEX-128 (v\u2026 xmm)": 977,
@@ -5655,7 +5912,7 @@
    "vpunpcklbw": {
     "AVX2/AVX (ymm)": 86,
     "VEX-128 (v\u2026 xmm)": 591,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vperm2i128": {
     "AVX2/AVX (ymm)": 130
@@ -5706,7 +5963,7 @@
    "vpslld": {
     "VEX-128 (v\u2026 xmm)": 20,
     "AVX2/AVX (ymm)": 13,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vpackssdw": {
     "VEX-128 (v\u2026 xmm)": 838,
@@ -5746,7 +6003,7 @@
    "vpsrlw": {
     "VEX-128 (v\u2026 xmm)": 175,
     "AVX2/AVX (ymm)": 36,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "pavgw": {
     "SSE-legacy (xmm)": 408,
@@ -5795,12 +6052,12 @@
    "vpmaxub": {
     "VEX-128 (v\u2026 xmm)": 6,
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpminub": {
     "VEX-128 (v\u2026 xmm)": 20,
     "AVX2/AVX (ymm)": 9,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "psubusw": {
     "SSE-legacy (xmm)": 158
@@ -5819,7 +6076,7 @@
    "vpminsw": {
     "VEX-128 (v\u2026 xmm)": 309,
     "AVX2/AVX (ymm)": 377,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vmovhps": {
     "VEX-128 (v\u2026 xmm)": 817
@@ -5885,7 +6142,7 @@
    "vpmaddubsw": {
     "AVX2/AVX (ymm)": 225,
     "VEX-128 (v\u2026 xmm)": 2,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpmulhrsw": {
     "AVX2/AVX (ymm)": 494,
@@ -5921,34 +6178,38 @@
    "vpsrld": {
     "VEX-128 (v\u2026 xmm)": 20,
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpbroadcastd": {
     "VEX-128 (v\u2026 xmm)": 2,
-    "AVX-512 (zmm/k)": 22,
+    "AVX-512 (register file)": 22,
     "AVX2/AVX (ymm)": 87
    },
    "vpermb": {
-    "AVX-512 (zmm/k)": 39
+    "AVX-512 (EVEX, no new state)": 2,
+    "AVX-512 (register file)": 35,
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpdpbusd": {
-    "AVX-512 (zmm/k)": 34
+    "AVX-512 (EVEX, no new state)": 2,
+    "AVX-512 (register file)": 32
    },
    "vpmovdw": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (EVEX, no new state)": 2,
+    "AVX-512 (register file)": 8
    },
    "vmovdqu32": {
-    "AVX-512 (zmm/k)": 48
+    "AVX-512 (register file)": 48
    },
    "vpxord": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpmulld": {
-    "AVX-512 (zmm/k)": 8,
+    "AVX-512 (register file)": 8,
     "AVX2/AVX (ymm)": 6
    },
    "vmovdqa32": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vpcmpeqw": {
     "VEX-128 (v\u2026 xmm)": 301,
@@ -6071,37 +6332,37 @@
    },
    "vpermd": {
     "AVX2/AVX (ymm)": 98,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "kmovw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vbroadcasti32x4": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpsllvw": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vpblendmd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vextracti32x8": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vinserti32x4": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpord": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "kmovq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vinserti32x8": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpternlogd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "psubsb": {
     "SSE-legacy (xmm)": 86
@@ -6318,6 +6579,9 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 0,
+  "silicon_evex_pct": 0.0,
+  "silicon_evex_all": {},
   "miss": [
    [
     "pmuludq",
@@ -6438,6 +6702,9 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 0,
+  "silicon_evex_pct": 0.0,
+  "silicon_evex_all": {},
   "miss": [
    [
     "movntdqa",
@@ -6713,6 +6980,18 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 23,
+  "silicon_evex_pct": 0.0031841358047764805,
+  "silicon_evex_all": {
+   "vmovdqa64": 7,
+   "vmovdqu64": 1,
+   "evex:vpsadbw": 4,
+   "evex:vpaddd": 5,
+   "evex:vpslldq": 2,
+   "vpord": 2,
+   "evex:vpunpcklqdq": 1,
+   "evex:vpunpckhqdq": 1
+  },
   "miss": [
    [
     "psubusw",
@@ -6816,7 +7095,7 @@
    ],
    [
     "vpsadbw",
-    326
+    330
    ],
    [
     "vinserti128",
@@ -6899,7 +7178,7 @@
    "vzeroupper": 163,
    "vpinsrq": 28,
    "vpmovzxbw": 62,
-   "vpunpcklqdq": 36,
+   "vpunpcklqdq": 37,
    "vmovd": 223,
    "vinserti128": 279,
    "vpmovzxdq": 8,
@@ -6974,7 +7253,7 @@
    "vpcmpgtb": 3,
    "paddusw": 253,
    "vpackssdw": 259,
-   "vpunpckhqdq": 40,
+   "vpunpckhqdq": 41,
    "pmulhrsw": 90,
    "pmuldq": 1058,
    "pmovzxwd": 47,
@@ -7003,10 +7282,14 @@
    "psadbw": 4426,
    "vpmovsxwd": 26,
    "vpsubd": 64,
-   "vpsadbw": 326,
+   "vpsadbw": 330,
    "vphaddd": 69,
    "vpslld": 14,
    "vlddqu": 28,
+   "vmovdqa64": 7,
+   "vmovdqu64": 1,
+   "vpslldq": 2,
+   "vpord": 2,
    "vpmovzxwd": 188,
    "vpextrd": 12,
    "cvtdq2pd": 5,
@@ -7025,15 +7308,8 @@
    "fldcw": 2,
    "cpuid": 12,
    "xgetbv": 8,
-   "vmovdqa64": 7,
-   "vmovdqu64": 1,
-   "vpord": 2,
    "vextracti32x8": 1,
-   "vextracti32x4": 1,
-   "vpsadbw (vector operand)": 4,
-   "vpslldq (vector operand)": 2,
-   "vpunpcklqdq (vector operand)": 1,
-   "vpunpckhqdq (vector operand)": 1
+   "vextracti32x4 (vector operand)": 1
   },
   "attribution": {
    "cells": {
@@ -7062,7 +7338,8 @@
    "VEX-128 (v\u2026 xmm)": 2738,
    "AVX2/AVX (ymm)": 11592,
    "AVX (state)": 163,
-   "AVX-512 (zmm/k)": 25,
+   "AVX-512 (register file)": 24,
+   "AVX-512 (EVEX, no new state)": 1,
    "MMX (mm)": 7
   },
   "ext_covered": {
@@ -7137,7 +7414,7 @@
    "vpaddd": {
     "AVX2/AVX (ymm)": 1150,
     "VEX-128 (v\u2026 xmm)": 119,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vmovdqa": {
     "AVX2/AVX (ymm)": 1570,
@@ -7178,7 +7455,7 @@
    "vpunpcklqdq": {
     "VEX-128 (v\u2026 xmm)": 20,
     "AVX2/AVX (ymm)": 16,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vmovd": {
     "VEX-128 (v\u2026 xmm)": 223
@@ -7429,7 +7706,7 @@
    "vpunpckhqdq": {
     "AVX2/AVX (ymm)": 26,
     "VEX-128 (v\u2026 xmm)": 14,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "pmulhrsw": {
     "SSE-legacy (xmm)": 90
@@ -7528,7 +7805,7 @@
    },
    "vpsadbw": {
     "AVX2/AVX (ymm)": 326,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vphaddd": {
     "AVX2/AVX (ymm)": 69
@@ -7542,22 +7819,22 @@
     "VEX-128 (v\u2026 xmm)": 6
    },
    "vmovdqa64": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vmovdqu64": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpslldq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpord": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vextracti32x8": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vextracti32x4": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (EVEX, no new state)": 1
    },
    "vpmovzxwd": {
     "AVX2/AVX (ymm)": 182,
@@ -7813,6 +8090,76 @@
    "rcpps": 2,
    "vrcpps": 6
   },
+  "silicon_evex": 1464,
+  "silicon_evex_pct": 0.38798929319163594,
+  "silicon_evex_all": {
+   "evex:vpabsw": 15,
+   "vmovdqa32": 197,
+   "evex:vpunpcklbw": 20,
+   "evex:vpunpckhbw": 4,
+   "evex:vpsubw": 57,
+   "evex:vpaddw": 57,
+   "evex:vpunpckhwd": 2,
+   "evex:vpunpcklwd": 2,
+   "evex:vshufps": 5,
+   "evex:vpunpcklqdq": 9,
+   "vmovdqu32": 103,
+   "evex:vpsrld": 29,
+   "vpxord": 15,
+   "evex:vpermd": 12,
+   "evex:vpsadbw": 118,
+   "evex:vpunpckhqdq": 12,
+   "vbroadcasti32x4": 35,
+   "evex:vpsrlq": 7,
+   "evex:vpunpckhdq": 3,
+   "evex:vpunpckldq": 3,
+   "evex:vpsraw": 4,
+   "evex:vpaddsw": 10,
+   "evex:vpackuswb": 3,
+   "evex:vpsrlw": 5,
+   "evex:vpbroadcastw": 7,
+   "evex:vpbroadcastd": 24,
+   "evex:vpacksswb": 4,
+   "evex:vpabsb": 4,
+   "evex:vpsubusb": 2,
+   "evex:vpshufb": 38,
+   "evex:vpmaddubsw": 26,
+   "vextracti32x4": 19,
+   "evex:vpmulhrsw": 6,
+   "vinserti32x4": 178,
+   "evex:vmovntdq": 24,
+   "evex:vxorps": 2,
+   "evex:vmovaps": 4,
+   "evex:vbroadcastss": 2,
+   "evex:vpmovzxwd": 13,
+   "vpandd": 7,
+   "evex:vpsubusw": 2,
+   "evex:vcvtdq2ps": 12,
+   "evex:vfmadd231ps": 2,
+   "evex:vmulps": 6,
+   "evex:vcvtps2dq": 2,
+   "evex:vpsllw": 2,
+   "evex:vpslld": 4,
+   "vpord": 3,
+   "evex:vpaddd": 167,
+   "evex:vpmullw": 7,
+   "evex:vpsrad": 2,
+   "evex:vpmaddwd": 52,
+   "evex:vpmovzxbq": 2,
+   "evex:vcvttps2dq": 4,
+   "evex:vpackssdw": 4,
+   "evex:vpermq": 14,
+   "evex:vpmovzxbw": 8,
+   "evex:vpsrldq": 5,
+   "evex:vpmaxsw": 10,
+   "evex:vpbroadcastq": 12,
+   "evex:vpsravd": 10,
+   "evex:vmovddup": 28,
+   "evex:vpackusdw": 6,
+   "evex:vpabsd": 7,
+   "vpandnd": 1,
+   "evex:vpsllvd": 5
+  },
   "miss": [
    [
     "vmovdqa",
@@ -7844,7 +8191,7 @@
    ],
    [
     "vpabsw",
-    662
+    677
    ],
    [
     "vmovd",
@@ -7859,6 +8206,10 @@
     587
    ],
    [
+    "vpsadbw",
+    504
+   ],
+   [
     "pmaddwd",
     485
    ],
@@ -7868,15 +8219,11 @@
    ],
    [
     "vpunpckhqdq",
-    409
+    421
    ],
    [
     "vpmaddubsw",
-    388
-   ],
-   [
-    "vpsadbw",
-    386
+    414
    ],
    [
     "pmaddubsw",
@@ -7887,16 +8234,16 @@
     362
    ],
    [
+    "vpmaddwd",
+    341
+   ],
+   [
     "vpxor",
     297
    ],
    [
-    "vpmaddwd",
-    289
-   ],
-   [
     "vpunpcklqdq",
-    284
+    293
    ],
    [
     "pshufb",
@@ -7908,7 +8255,11 @@
    ],
    [
     "vpunpckldq",
-    245
+    248
+   ],
+   [
+    "vpshufb",
+    248
    ],
    [
     "palignr",
@@ -7916,7 +8267,7 @@
    ],
    [
     "vpunpcklwd",
-    239
+    241
    ],
    [
     "pavgw",
@@ -7928,23 +8279,27 @@
    ],
    [
     "vpunpckhwd",
-    213
-   ],
-   [
-    "vpbroadcastq (vector operand)",
-    212
+    215
    ],
    [
     "pminsw",
     210
    ],
    [
-    "vpshufb",
-    210
+    "vpbroadcastq (vector operand)",
+    200
+   ],
+   [
+    "vpsrld",
+    199
    ],
    [
     "vmovdqa32",
-    205
+    197
+   ],
+   [
+    "vpmaxsw",
+    196
    ],
    [
     "vpsubd",
@@ -7955,24 +8310,16 @@
     192
    ],
    [
+    "vpunpckhdq",
+    191
+   ],
+   [
     "packssdw",
     190
    ],
    [
-    "vpunpckhdq",
-    188
-   ],
-   [
     "vmovhps",
     187
-   ],
-   [
-    "vpmaxsw",
-    186
-   ],
-   [
-    "vmovddup",
-    185
    ]
   ],
   "miss_all": {
@@ -7988,24 +8335,24 @@
    "pmaddwd": 485,
    "vmovdqa": 1858,
    "vmovq": 587,
-   "vpunpcklbw": 165,
-   "vpmaddubsw": 388,
+   "vpunpcklbw": 185,
+   "vpmaddubsw": 414,
    "vpaddw": 1815,
    "vpsubw": 1464,
-   "vpunpckhwd": 213,
-   "vpunpcklwd": 239,
-   "vpunpckhdq": 188,
-   "vpunpckldq": 245,
-   "vpunpckhqdq": 409,
-   "vpunpcklqdq": 284,
+   "vpunpckhwd": 215,
+   "vpunpcklwd": 241,
+   "vpunpckhdq": 191,
+   "vpunpckldq": 248,
+   "vpunpckhqdq": 421,
+   "vpunpcklqdq": 293,
    "vmovhps": 187,
-   "vpsraw": 182,
+   "vpsraw": 186,
    "vzeroupper": 144,
-   "vpmovzxbw": 44,
+   "vpmovzxbw": 52,
    "vextracti128": 106,
    "vpxor": 297,
-   "vpaddsw": 91,
-   "vpackuswb": 68,
+   "vpaddsw": 101,
+   "vpackuswb": 71,
    "pmuludq": 362,
    "pabsd": 221,
    "psignw": 75,
@@ -8015,6 +8362,8 @@
    "vmovdqu": 644,
    "bzhi": 2,
    "pabsw": 822,
+   "vpabsw": 677,
+   "vmovdqa32": 197,
    "pavgw": 228,
    "pinsrw": 69,
    "pextrd": 6,
@@ -8024,33 +8373,39 @@
    "vmovd": 660,
    "vpextrd": 29,
    "vinserti128": 179,
-   "vshufps": 171,
-   "vpsrlq": 5,
+   "vshufps": 176,
+   "vpunpckhbw": 33,
+   "vmovdqu32": 103,
+   "vpsrld": 199,
+   "vpxord": 15,
+   "vpermd": 29,
+   "vpsadbw": 504,
+   "vpsrlq": 12,
+   "vbroadcasti32x4": 35,
    "pmulhrsw": 70,
    "pshufb": 275,
    "paddusb": 42,
    "psubusb": 179,
-   "vpmulhrsw": 61,
-   "vpshufb": 210,
+   "vpmulhrsw": 67,
+   "vpshufb": 248,
    "vpaddusb": 27,
-   "vpsubusb": 141,
+   "vpsubusb": 143,
    "psadbw": 1719,
    "packssdw": 190,
    "pmullw": 84,
    "movdq2q": 16,
-   "vpsrldq": 111,
+   "vpsrldq": 116,
    "vpalignr": 97,
    "vpslldq": 34,
    "pextrw": 9,
-   "vpunpckhbw": 29,
    "vpor": 184,
    "vpand": 178,
    "packsswb": 121,
-   "vpacksswb": 46,
+   "vpacksswb": 50,
    "vpaddb": 26,
-   "vpermd": 17,
-   "vpermq": 70,
+   "vpermq": 84,
    "vpcmpeqq": 1,
+   "vpsrlw": 85,
    "pavgb": 272,
    "pmaxub": 10,
    "vpblendvb": 5,
@@ -8058,16 +8413,16 @@
    "vpavgb": 124,
    "vpmaxub": 8,
    "vpminub": 20,
-   "vpsrlw": 80,
    "pabsb": 8,
    "vpsllq": 12,
-   "vpabsb": 14,
-   "vpbroadcastw": 70,
-   "vpsrld": 170,
-   "vpbroadcastd": 28,
+   "vpabsb": 18,
+   "vpbroadcastw": 77,
+   "vpbroadcastd": 52,
    "vpblendd": 8,
    "vbroadcasti128": 90,
-   "vpsllw": 41,
+   "vextracti32x4": 19,
+   "vinserti32x4": 178,
+   "vpsllw": 43,
    "vpshufd": 118,
    "movntq": 27,
    "movntps": 19,
@@ -8075,7 +8430,7 @@
    "vmovntps": 18,
    "vperm2i128": 11,
    "vmovups": 20,
-   "vmovntdq": 18,
+   "vmovntdq": 42,
    "vmovaps": 71,
    "vxorps": 4,
    "rorx": 6,
@@ -8086,33 +8441,39 @@
    "cvtps2dq": 2,
    "vmovss": 4,
    "vpminsw": 53,
-   "vpmaddwd": 289,
-   "vcvtdq2ps": 36,
+   "vpmaddwd": 341,
+   "vcvtdq2ps": 48,
    "vpsubd": 194,
    "vrcpps": 6,
-   "vmulps": 41,
+   "vmulps": 47,
    "vaddps": 16,
-   "vcvtps2dq": 6,
-   "vpackssdw": 110,
-   "vbroadcastss": 4,
-   "vpsubusw": 89,
+   "vcvtps2dq": 8,
+   "vpackssdw": 114,
+   "vbroadcastss": 6,
+   "vpsubusw": 91,
    "vinsertf128": 8,
    "vsubps": 4,
    "vextractf128": 4,
-   "vpmovzxwd": 30,
+   "vpmovzxwd": 43,
    "vfmadd213ps": 2,
    "vfnmadd213ps": 2,
+   "vpandd": 7,
+   "vfmadd231ps": 2,
    "vpcmpeqw": 7,
    "vpandn": 10,
-   "vpmullw": 56,
+   "vpmullw": 63,
    "vpsignw": 29,
+   "vpslld": 125,
+   "vpord": 3,
+   "vpaddd": 953,
+   "vpsrad": 161,
    "cvttps2dq": 4,
    "vbroadcastf128": 4,
-   "vcvttps2dq": 4,
+   "vcvttps2dq": 8,
    "vmulss": 4,
    "vcvttss2si": 2,
    "vcvtsi2ssl": 2,
-   "vpaddd": 953,
+   "vpmovzxbq": 2,
    "vphaddd": 25,
    "phaddd": 19,
    "vpmuludq": 8,
@@ -8125,19 +8486,16 @@
    "pinsrd": 5,
    "phminposuw": 4,
    "vpblendw": 67,
-   "vpslld": 121,
-   "vpabsw": 662,
-   "vpmaxsw": 186,
+   "vpmaxsw": 196,
    "vmovddup": 185,
    "vpaddusw": 52,
    "vpinsrb": 20,
    "vpinsrd": 11,
-   "vpsadbw": 386,
    "vpavgw": 65,
    "vphminposuw": 6,
    "vphaddw": 10,
    "vpextrw": 9,
-   "vpbroadcastq": 3,
+   "vpbroadcastq": 15,
    "vdivps": 2,
    "vandps": 2,
    "vmovhlps": 4,
@@ -8151,36 +8509,34 @@
    "vptest": 9,
    "vpcmpeqd": 6,
    "vmovmskps": 2,
-   "vpsrad": 159,
+   "vpsravd": 10,
    "vpsignd": 26,
    "lddqu": 192,
    "vpbroadcastb": 2,
-   "vpackusdw": 4,
+   "vpackusdw": 10,
    "pmovsxwd": 8,
    "vpmovsxwd": 8,
+   "vpabsd": 48,
    "vpcmpgtw": 23,
+   "vpandnd": 1,
    "vpaddq": 13,
-   "vpabsd": 41,
    "vpinsrw": 10,
    "pmulld": 41,
    "vpmulld": 20,
+   "vpsllvd": 5,
    "vpcmpgtd": 4,
    "cpuid": 1,
    "xgetbv": 1,
    "vpmacsww": 8,
-   "vmovdqa32": 205,
    "kmovw": 32,
    "kshiftrw": 2,
    "vshufi32x4": 24,
-   "vmovdqu32": 106,
    "vpermt2d": 20,
    "kmovd": 21,
-   "vpxord": 15,
    "knotw": 3,
    "kmovb": 11,
    "vpmovqw": 2,
    "vprold": 4,
-   "vbroadcasti32x4": 45,
    "kxnorb": 17,
    "vpgatherqq": 1,
    "vpermi2q": 1,
@@ -8196,9 +8552,7 @@
    "vinserti64x2": 10,
    "vpternlogd": 3,
    "vptestmw": 13,
-   "vextracti32x4": 19,
    "kaddb": 17,
-   "vinserti32x4": 178,
    "kmovq": 5,
    "vmovdqu8": 3,
    "vmovdqu16": 12,
@@ -8206,9 +8560,7 @@
    "kshiftrd": 9,
    "vfmaddps": 2,
    "vfnmaddps": 2,
-   "vpandd": 7,
    "vpmovsdw": 4,
-   "vpord": 5,
    "kshiftlw": 2,
    "vpcmpnltuw": 2,
    "vpcmpltuw": 2,
@@ -8239,70 +8591,29 @@
    "vpcmpneqw": 2,
    "vpcompressd": 4,
    "vpermi2d": 6,
-   "vmovdqa64": 4,
-   "vpandnd": 1,
    "vpsrlvw": 1,
    "vinserti64x4": 4,
    "vphadduwd": 4,
    "vpcmpnleud": 2,
    "vptestmb": 1,
    "vpcmpneqd": 4,
-   "vpabsw (vector operand)": 15,
-   "vpbroadcastd (vector operand)": 132,
-   "vpunpcklbw (vector operand)": 20,
-   "vpunpckhbw (vector operand)": 4,
-   "vpunpckhwd (vector operand)": 2,
-   "vpunpcklwd (vector operand)": 2,
-   "vshufps (vector operand)": 5,
-   "vpunpcklqdq (vector operand)": 9,
-   "vpsrld (vector operand)": 29,
-   "vpermd (vector operand)": 16,
-   "vpsadbw (vector operand)": 118,
-   "vpunpckhqdq (vector operand)": 12,
-   "vpsrlq (vector operand)": 7,
-   "vpsraw (vector operand)": 8,
-   "vpunpckhdq (vector operand)": 3,
-   "vpunpckldq (vector operand)": 3,
-   "vpaddsw (vector operand)": 10,
-   "vpackuswb (vector operand)": 3,
-   "vpsrlw (vector operand)": 5,
-   "vpbroadcastw (vector operand)": 9,
-   "vpacksswb (vector operand)": 4,
-   "vpabsb (vector operand)": 4,
-   "vpsubusb (vector operand)": 2,
-   "vpshufb (vector operand)": 38,
-   "vpmaddubsw (vector operand)": 26,
+   "vpbroadcastd (vector operand)": 108,
+   "vpsraw (vector operand)": 4,
    "vpmaxub (vector operand)": 2,
    "vmovq (vector operand)": 67,
-   "vpbroadcastq (vector operand)": 212,
-   "vpmulhrsw (vector operand)": 8,
+   "vpbroadcastq (vector operand)": 200,
    "vmovhps (vector operand)": 1,
-   "vmovntdq (vector operand)": 24,
-   "vbroadcastss (vector operand)": 2,
-   "vpmovzxwd (vector operand)": 13,
-   "vpsubusw (vector operand)": 2,
-   "vcvtdq2ps (vector operand)": 12,
+   "vbroadcasti32x4 (vector operand)": 10,
+   "vmovdqa32 (vector operand)": 8,
    "vdivps (vector operand)": 2,
-   "vfmadd231ps (vector operand)": 2,
-   "vmulps (vector operand)": 10,
-   "vcvtps2dq (vector operand)": 2,
-   "vpsllw (vector operand)": 2,
-   "vpslld (vector operand)": 4,
-   "vpmullw (vector operand)": 7,
-   "vpsrad (vector operand)": 2,
-   "vpmaddwd (vector operand)": 52,
+   "vpbroadcastw (vector operand)": 2,
+   "vpord (vector operand)": 2,
+   "vpmulhrsw (vector operand)": 2,
    "vpgatherdd (vector operand)": 4,
-   "vpmovzxbq (vector operand)": 2,
-   "vcvttps2dq (vector operand)": 4,
-   "vpackssdw (vector operand)": 4,
-   "vpermq (vector operand)": 14,
-   "vpmovzxbw (vector operand)": 8,
-   "vpsrldq (vector operand)": 5,
-   "vpmaxsw (vector operand)": 10,
-   "vpsravd (vector operand)": 10,
-   "vpackusdw (vector operand)": 6,
-   "vpabsd (vector operand)": 7,
-   "vpsllvd (vector operand)": 5
+   "vpermd (vector operand)": 4,
+   "vmulps (vector operand)": 4,
+   "vmovdqa64 (vector operand)": 4,
+   "vmovdqu32 (vector operand)": 3
   },
   "attribution": {
    "cells": {
@@ -8332,7 +8643,9 @@
    "AVX (state)": 144,
    "AVX2/AVX (ymm)": 3647,
    "BMI2": 8,
-   "AVX-512 (zmm/k)": 2326
+   "AVX-512 (register file)": 1674,
+   "AVX-512 (opmask, broadcast or rounding)": 649,
+   "AVX-512 (EVEX, no new state)": 3
   },
   "ext_covered": {
    "GPR/other (unclassified)": 294536,
@@ -8398,66 +8711,69 @@
    },
    "vmovq": {
     "VEX-128 (v\u2026 xmm)": 587,
-    "AVX-512 (zmm/k)": 67
+    "AVX-512 (register file)": 67
    },
    "vpunpcklbw": {
     "VEX-128 (v\u2026 xmm)": 127,
     "AVX2/AVX (ymm)": 38,
-    "AVX-512 (zmm/k)": 20
+    "AVX-512 (register file)": 20
    },
    "vpmaddubsw": {
     "VEX-128 (v\u2026 xmm)": 302,
-    "AVX-512 (zmm/k)": 26,
+    "AVX-512 (register file)": 26,
     "AVX2/AVX (ymm)": 86
    },
    "vpaddw": {
     "VEX-128 (v\u2026 xmm)": 1364,
     "AVX2/AVX (ymm)": 386,
-    "AVX-512 (zmm/k)": 65
+    "AVX-512 (opmask, broadcast or rounding)": 8,
+    "AVX-512 (register file)": 57
    },
    "vpsubw": {
     "VEX-128 (v\u2026 xmm)": 1105,
     "AVX2/AVX (ymm)": 293,
-    "AVX-512 (zmm/k)": 66
+    "AVX-512 (opmask, broadcast or rounding)": 9,
+    "AVX-512 (register file)": 57
    },
    "vpunpckhwd": {
     "VEX-128 (v\u2026 xmm)": 185,
     "AVX2/AVX (ymm)": 28,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpunpcklwd": {
     "VEX-128 (v\u2026 xmm)": 209,
     "AVX2/AVX (ymm)": 30,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpunpckhdq": {
     "VEX-128 (v\u2026 xmm)": 172,
     "AVX2/AVX (ymm)": 16,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vpunpckldq": {
     "VEX-128 (v\u2026 xmm)": 231,
     "AVX2/AVX (ymm)": 14,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vpunpckhqdq": {
     "VEX-128 (v\u2026 xmm)": 384,
     "AVX2/AVX (ymm)": 25,
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (register file)": 12
    },
    "vpunpcklqdq": {
     "VEX-128 (v\u2026 xmm)": 243,
     "AVX2/AVX (ymm)": 41,
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (register file)": 9
    },
    "vmovhps": {
     "VEX-128 (v\u2026 xmm)": 187,
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpsraw": {
     "VEX-128 (v\u2026 xmm)": 136,
     "AVX2/AVX (ymm)": 46,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX-512 (register file)": 4
    },
    "vpmacsww": {
     "VEX-128 (v\u2026 xmm)": 8
@@ -8467,7 +8783,7 @@
    },
    "vpmovzxbw": {
     "AVX2/AVX (ymm)": 36,
-    "AVX-512 (zmm/k)": 8,
+    "AVX-512 (register file)": 8,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "vextracti128": {
@@ -8480,12 +8796,12 @@
    "vpaddsw": {
     "VEX-128 (v\u2026 xmm)": 57,
     "AVX2/AVX (ymm)": 34,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpackuswb": {
     "VEX-128 (v\u2026 xmm)": 37,
     "AVX2/AVX (ymm)": 31,
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "pmuludq": {
     "SSE-legacy (xmm)": 362
@@ -8520,12 +8836,13 @@
     "MMX (mm)": 81
    },
    "vpabsw": {
-    "AVX-512 (zmm/k)": 15,
+    "AVX-512 (register file)": 15,
     "VEX-128 (v\u2026 xmm)": 512,
     "AVX2/AVX (ymm)": 150
    },
    "vmovdqa32": {
-    "AVX-512 (zmm/k)": 205
+    "AVX-512 (register file)": 197,
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "pavgw": {
     "MMX (mm)": 110,
@@ -8558,93 +8875,100 @@
     "AVX2/AVX (ymm)": 179
    },
    "kmovw": {
-    "AVX-512 (zmm/k)": 32
+    "AVX-512 (opmask, broadcast or rounding)": 32
    },
    "vpbroadcastd": {
-    "AVX-512 (zmm/k)": 132,
+    "AVX-512 (opmask, broadcast or rounding)": 108,
     "AVX2/AVX (ymm)": 24,
+    "AVX-512 (register file)": 24,
     "VEX-128 (v\u2026 xmm)": 4
    },
    "kshiftrw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vshufps": {
     "VEX-128 (v\u2026 xmm)": 151,
-    "AVX-512 (zmm/k)": 5,
+    "AVX-512 (register file)": 5,
     "AVX2/AVX (ymm)": 20
    },
    "vpunpckhbw": {
-    "AVX-512 (zmm/k)": 4,
+    "AVX-512 (register file)": 4,
     "VEX-128 (v\u2026 xmm)": 16,
     "AVX2/AVX (ymm)": 13
    },
    "vshufi32x4": {
-    "AVX-512 (zmm/k)": 24
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (register file)": 22
    },
    "vmovdqu32": {
-    "AVX-512 (zmm/k)": 106
+    "AVX-512 (register file)": 103,
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vpermt2d": {
-    "AVX-512 (zmm/k)": 20
+    "AVX-512 (register file)": 20
    },
    "kmovd": {
-    "AVX-512 (zmm/k)": 21
+    "AVX-512 (opmask, broadcast or rounding)": 21
    },
    "vpsrld": {
-    "AVX-512 (zmm/k)": 29,
+    "AVX-512 (register file)": 29,
     "AVX2/AVX (ymm)": 50,
     "VEX-128 (v\u2026 xmm)": 120
    },
    "vmovddup": {
-    "AVX-512 (zmm/k)": 42,
+    "AVX-512 (opmask, broadcast or rounding)": 14,
     "VEX-128 (v\u2026 xmm)": 139,
-    "AVX2/AVX (ymm)": 4
+    "AVX2/AVX (ymm)": 4,
+    "AVX-512 (register file)": 28
    },
    "vpxord": {
-    "AVX-512 (zmm/k)": 15
+    "AVX-512 (register file)": 15
    },
    "knotw": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vpermd": {
-    "AVX-512 (zmm/k)": 16,
-    "AVX2/AVX (ymm)": 17
+    "AVX-512 (register file)": 12,
+    "AVX2/AVX (ymm)": 17,
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "kmovb": {
-    "AVX-512 (zmm/k)": 11
+    "AVX-512 (opmask, broadcast or rounding)": 11
    },
    "vpsadbw": {
-    "AVX-512 (zmm/k)": 118,
+    "AVX-512 (register file)": 118,
     "VEX-128 (v\u2026 xmm)": 272,
     "AVX2/AVX (ymm)": 114
    },
    "vpmovqw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vprold": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (EVEX, no new state)": 1,
+    "AVX-512 (register file)": 3
    },
    "vpsrlq": {
     "VEX-128 (v\u2026 xmm)": 5,
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vbroadcasti32x4": {
-    "AVX-512 (zmm/k)": 45
+    "AVX-512 (register file)": 35,
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "kxnorb": {
-    "AVX-512 (zmm/k)": 17
+    "AVX-512 (opmask, broadcast or rounding)": 17
    },
    "vpgatherqq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpermi2q": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpermt2q": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpscatterqq": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "pmulhrsw": {
     "SSE-legacy (xmm)": 64,
@@ -8663,12 +8987,13 @@
    "vpmulhrsw": {
     "VEX-128 (v\u2026 xmm)": 29,
     "AVX2/AVX (ymm)": 32,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 6,
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpshufb": {
     "VEX-128 (v\u2026 xmm)": 142,
     "AVX2/AVX (ymm)": 68,
-    "AVX-512 (zmm/k)": 38
+    "AVX-512 (register file)": 38
    },
    "vpaddusb": {
     "VEX-128 (v\u2026 xmm)": 19,
@@ -8677,7 +9002,7 @@
    "vpsubusb": {
     "VEX-128 (v\u2026 xmm)": 125,
     "AVX2/AVX (ymm)": 16,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "psadbw": {
     "MMX (mm)": 792,
@@ -8695,7 +9020,7 @@
    "vpsrldq": {
     "VEX-128 (v\u2026 xmm)": 110,
     "AVX2/AVX (ymm)": 1,
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vpalignr": {
     "VEX-128 (v\u2026 xmm)": 81,
@@ -8726,39 +9051,39 @@
    "vpacksswb": {
     "VEX-128 (v\u2026 xmm)": 28,
     "AVX2/AVX (ymm)": 18,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpaddb": {
     "VEX-128 (v\u2026 xmm)": 22,
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpermq": {
     "AVX2/AVX (ymm)": 70,
-    "AVX-512 (zmm/k)": 14
+    "AVX-512 (register file)": 14
    },
    "vpcmpeqq": {
     "AVX2/AVX (ymm)": 1
    },
    "vpermw": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vpsrlw": {
-    "AVX-512 (zmm/k)": 5,
+    "AVX-512 (register file)": 5,
     "VEX-128 (v\u2026 xmm)": 74,
     "AVX2/AVX (ymm)": 6
    },
    "vpermi2w": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpermt2w": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 8
    },
    "vptestmd": {
-    "AVX-512 (zmm/k)": 15
+    "AVX-512 (opmask, broadcast or rounding)": 15
    },
    "ktestw": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (opmask, broadcast or rounding)": 10
    },
    "pavgb": {
     "SSE-legacy (xmm)": 169,
@@ -8780,7 +9105,7 @@
    "vpmaxub": {
     "VEX-128 (v\u2026 xmm)": 6,
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpminub": {
     "VEX-128 (v\u2026 xmm)": 16,
@@ -8795,12 +9120,13 @@
    "vpabsb": {
     "VEX-128 (v\u2026 xmm)": 8,
     "AVX2/AVX (ymm)": 6,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpbroadcastw": {
     "AVX2/AVX (ymm)": 49,
-    "AVX-512 (zmm/k)": 9,
-    "VEX-128 (v\u2026 xmm)": 21
+    "AVX-512 (register file)": 7,
+    "VEX-128 (v\u2026 xmm)": 21,
+    "AVX-512 (EVEX, no new state)": 2
    },
    "vpblendd": {
     "AVX2/AVX (ymm)": 8
@@ -8809,34 +9135,36 @@
     "AVX2/AVX (ymm)": 90
    },
    "vbroadcasti64x2": {
-    "AVX-512 (zmm/k)": 16
+    "AVX-512 (register file)": 8,
+    "AVX-512 (opmask, broadcast or rounding)": 8
    },
    "vinserti64x2": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpternlogd": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (register file)": 3
    },
    "vptestmw": {
-    "AVX-512 (zmm/k)": 13
+    "AVX-512 (opmask, broadcast or rounding)": 13
    },
    "vextracti32x4": {
-    "AVX-512 (zmm/k)": 19
+    "AVX-512 (register file)": 19
    },
    "kaddb": {
-    "AVX-512 (zmm/k)": 17
+    "AVX-512 (opmask, broadcast or rounding)": 17
    },
    "vpbroadcastq": {
-    "AVX-512 (zmm/k)": 212,
-    "AVX2/AVX (ymm)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 200,
+    "AVX2/AVX (ymm)": 3,
+    "AVX-512 (register file)": 12
    },
    "vinserti32x4": {
-    "AVX-512 (zmm/k)": 178
+    "AVX-512 (register file)": 178
    },
    "vpsllw": {
     "AVX2/AVX (ymm)": 16,
     "VEX-128 (v\u2026 xmm)": 25,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpshufd": {
     "VEX-128 (v\u2026 xmm)": 111,
@@ -8864,32 +9192,33 @@
    },
    "vmovntdq": {
     "AVX2/AVX (ymm)": 10,
-    "AVX-512 (zmm/k)": 24,
+    "AVX-512 (register file)": 24,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "kmovq": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 5
    },
    "vmovdqu8": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vmovdqu16": {
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (opmask, broadcast or rounding)": 12
    },
    "vbroadcasti32x8": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (register file)": 9
    },
    "kshiftrd": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (opmask, broadcast or rounding)": 9
    },
    "vmovaps": {
     "VEX-128 (v\u2026 xmm)": 10,
     "AVX2/AVX (ymm)": 53,
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (register file)": 4,
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vxorps": {
     "AVX2/AVX (ymm)": 2,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "rorx": {
     "BMI2": 6
@@ -8920,12 +9249,12 @@
    "vpmaddwd": {
     "VEX-128 (v\u2026 xmm)": 201,
     "AVX2/AVX (ymm)": 88,
-    "AVX-512 (zmm/k)": 52
+    "AVX-512 (register file)": 52
    },
    "vcvtdq2ps": {
     "VEX-128 (v\u2026 xmm)": 16,
     "AVX2/AVX (ymm)": 20,
-    "AVX-512 (zmm/k)": 12
+    "AVX-512 (register file)": 12
    },
    "vfmaddps": {
     "VEX-128 (v\u2026 xmm)": 2
@@ -8941,7 +9270,8 @@
    "vmulps": {
     "VEX-128 (v\u2026 xmm)": 15,
     "AVX2/AVX (ymm)": 26,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 6,
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vaddps": {
     "VEX-128 (v\u2026 xmm)": 10,
@@ -8953,21 +9283,21 @@
    "vcvtps2dq": {
     "VEX-128 (v\u2026 xmm)": 2,
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpackssdw": {
     "VEX-128 (v\u2026 xmm)": 78,
     "AVX2/AVX (ymm)": 32,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vbroadcastss": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpsubusw": {
     "VEX-128 (v\u2026 xmm)": 82,
     "AVX2/AVX (ymm)": 7,
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vinsertf128": {
     "AVX2/AVX (ymm)": 8
@@ -8981,7 +9311,7 @@
    },
    "vpmovzxwd": {
     "AVX2/AVX (ymm)": 22,
-    "AVX-512 (zmm/k)": 13,
+    "AVX-512 (register file)": 13,
     "VEX-128 (v\u2026 xmm)": 8
    },
    "vfmadd213ps": {
@@ -8991,17 +9321,17 @@
     "AVX2/AVX (ymm)": 2
    },
    "vpandd": {
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vdivps": {
-    "AVX-512 (zmm/k)": 2,
+    "AVX-512 (opmask, broadcast or rounding)": 2,
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vfmadd231ps": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpmovsdw": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpcmpeqw": {
     "VEX-128 (v\u2026 xmm)": 5,
@@ -9014,68 +9344,70 @@
    "vpmullw": {
     "VEX-128 (v\u2026 xmm)": 35,
     "AVX2/AVX (ymm)": 21,
-    "AVX-512 (zmm/k)": 7
+    "AVX-512 (register file)": 7
    },
    "vpsignw": {
     "AVX2/AVX (ymm)": 13,
     "VEX-128 (v\u2026 xmm)": 16
    },
    "vpord": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (register file)": 3
    },
    "vpslld": {
-    "AVX-512 (zmm/k)": 4,
+    "AVX-512 (register file)": 4,
     "VEX-128 (v\u2026 xmm)": 86,
     "AVX2/AVX (ymm)": 35
    },
    "kshiftlw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpcmpnltuw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpaddd": {
-    "AVX-512 (zmm/k)": 171,
+    "AVX-512 (register file)": 167,
+    "AVX-512 (opmask, broadcast or rounding)": 4,
     "VEX-128 (v\u2026 xmm)": 685,
     "AVX2/AVX (ymm)": 97
    },
    "vpcmpltuw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "kunpckwd": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpsrad": {
-    "AVX-512 (zmm/k)": 2,
+    "AVX-512 (register file)": 2,
     "VEX-128 (v\u2026 xmm)": 143,
     "AVX2/AVX (ymm)": 16
    },
    "vpcmpltud": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "kandnw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpgatherdd": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpconflictd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpbroadcastmw2d": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vplzcntd": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vpcmpled": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpscatterdd": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "kandw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "cvttps2dq": {
     "SSE-legacy (xmm)": 4
@@ -9085,7 +9417,7 @@
    },
    "vcvttps2dq": {
     "AVX2/AVX (ymm)": 4,
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vmulss": {
     "VEX-128 (v\u2026 xmm)": 4
@@ -9097,10 +9429,10 @@
     "VEX-128 (v\u2026 xmm)": 2
    },
    "vbroadcastf32x4": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpmovzxbq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (register file)": 2
    },
    "vphadddq": {
     "VEX-128 (v\u2026 xmm)": 12
@@ -9113,10 +9445,10 @@
     "VEX-128 (v\u2026 xmm)": 24
    },
    "vbroadcasti64x4": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vextracti32x8": {
-    "AVX-512 (zmm/k)": 9
+    "AVX-512 (register file)": 9
    },
    "phaddd": {
     "SSE-legacy (xmm)": 19
@@ -9125,7 +9457,7 @@
     "VEX-128 (v\u2026 xmm)": 8
    },
    "vpmovqd": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "paddusw": {
     "SSE-legacy (xmm)": 135
@@ -9158,7 +9490,7 @@
    "vpmaxsw": {
     "VEX-128 (v\u2026 xmm)": 163,
     "AVX2/AVX (ymm)": 23,
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpaddusw": {
     "VEX-128 (v\u2026 xmm)": 36,
@@ -9191,7 +9523,7 @@
     "VEX-128 (v\u2026 xmm)": 18
    },
    "kshiftlb": {
-    "AVX-512 (zmm/k)": 22
+    "AVX-512 (opmask, broadcast or rounding)": 22
    },
    "vandps": {
     "VEX-128 (v\u2026 xmm)": 2
@@ -9233,32 +9565,32 @@
     "AVX2/AVX (ymm)": 2
    },
    "vpsllvw": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vpsravd": {
-    "AVX-512 (zmm/k)": 10
+    "AVX-512 (register file)": 10
    },
    "vpsignd": {
     "VEX-128 (v\u2026 xmm)": 4,
     "AVX2/AVX (ymm)": 22
    },
    "vpcmpnleuw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vpcmpnleub": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "ktestq": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "kortestd": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "kunpckdq": {
-    "AVX-512 (zmm/k)": 3
+    "AVX-512 (opmask, broadcast or rounding)": 3
    },
    "vpcmpneqw": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "lddqu": {
     "SSE-legacy (xmm)": 192
@@ -9268,10 +9600,10 @@
    },
    "vpackusdw": {
     "VEX-128 (v\u2026 xmm)": 4,
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vpcompressd": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "pmovsxwd": {
     "SSE-legacy (xmm)": 8
@@ -9280,31 +9612,31 @@
     "VEX-128 (v\u2026 xmm)": 8
    },
    "vpabsd": {
-    "AVX-512 (zmm/k)": 7,
+    "AVX-512 (register file)": 7,
     "VEX-128 (v\u2026 xmm)": 11,
     "AVX2/AVX (ymm)": 30
    },
    "vpermi2d": {
-    "AVX-512 (zmm/k)": 6
+    "AVX-512 (register file)": 6
    },
    "vmovdqa64": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    },
    "vpcmpgtw": {
     "VEX-128 (v\u2026 xmm)": 23
    },
    "vpandnd": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpsrlvw": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (register file)": 1
    },
    "vpaddq": {
     "VEX-128 (v\u2026 xmm)": 9,
     "AVX2/AVX (ymm)": 4
    },
    "vinserti64x4": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (register file)": 4
    },
    "vphadduwd": {
     "VEX-128 (v\u2026 xmm)": 4
@@ -9319,20 +9651,20 @@
     "AVX2/AVX (ymm)": 20
    },
    "vpsllvd": {
-    "AVX-512 (zmm/k)": 5
+    "AVX-512 (register file)": 5
    },
    "vpcmpgtd": {
     "VEX-128 (v\u2026 xmm)": 2,
     "AVX2/AVX (ymm)": 2
    },
    "vpcmpnleud": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (opmask, broadcast or rounding)": 2
    },
    "vptestmb": {
-    "AVX-512 (zmm/k)": 1
+    "AVX-512 (opmask, broadcast or rounding)": 1
    },
    "vpcmpneqd": {
-    "AVX-512 (zmm/k)": 4
+    "AVX-512 (opmask, broadcast or rounding)": 4
    }
   },
   "covered_mem": 142749,
@@ -9358,7 +9690,9 @@
    "AVX2/AVX (ymm)": 105258,
    "VEX-128 (v\u2026 xmm)": 60525,
    "AVX (state)": 1241,
-   "AVX-512 (zmm/k)": 38907,
+   "AVX-512 (register file)": 35819,
+   "AVX-512 (opmask, broadcast or rounding)": 2979,
+   "AVX-512 (EVEX, no new state)": 109,
    "BMI2": 400,
    "MMX (mm)": 4177,
    "x87 (st)": 23,
@@ -9395,6 +9729,9 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
+  "silicon_evex": 0,
+  "silicon_evex_pct": 0.0,
+  "silicon_evex_all": {},
   "miss": [
    [
     "int3",
@@ -9689,7 +10026,7 @@
    "SSE-legacy (xmm)": 4,
    "VEX-128 (v\u2026 xmm)": 44,
    "AVX2/AVX (ymm)": 8,
-   "AVX-512 (zmm/k)": 10,
+   "AVX-512 (EVEX, no new state)": 10,
    "AVX (state)": 1,
    "LOCK prefix (P2 addition 2)": 6,
    "RDSEED": 2,
@@ -9914,13 +10251,13 @@
     "VEX-128 (v\u2026 xmm)": 13
    },
    "vpermi2d": {
-    "AVX-512 (zmm/k)": 2
+    "AVX-512 (EVEX, no new state)": 2
    },
    "vpaddd": {
     "VEX-128 (v\u2026 xmm)": 12
    },
    "vprord": {
-    "AVX-512 (zmm/k)": 8
+    "AVX-512 (EVEX, no new state)": 8
    },
    "vextracti128": {
     "AVX2/AVX (ymm)": 2

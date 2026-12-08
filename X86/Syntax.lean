@@ -954,6 +954,13 @@ def VShufpKind.hiSel : VShufpKind → BitVec 8 → BitVec 8
   | .ps, sel => sel
   | .pd, sel => sel >>> 2
 
+/-- ⭐ Z1-8 (D490 §2.1) — the imm8 lane i of an EVEX shuffle reads: VSHUFPS the same imm8 in every lane, VSHUFPD
+imm8[2i+1:2i] (SDM Vol. 2B SHUFPD, the EVEX Operation section), so lanes 2 and 3 read bits 5:4 and 7:6, which VEX.256 has
+no lane to read. Lane 1 is VEX.256's high lane: `Tests.AnchorsEvexShuf.d490_laneSel_one_is_hiSel`. -/
+def VShufpKind.laneSel : VShufpKind → Nat → BitVec 8 → BitVec 8
+  | .ps, _, sel => sel
+  | .pd, i, sel => sel >>> (2 * i)
+
 /-- D338 (V2): WHICH SHA-NI SHA-256 STEP — three mnemonics (SDM Vol. 2B), one
 operand shape each (`NP 0F 38 CC/CD/CB /r`, legacy SSE), so they are KINDS on one
 pair of constructors (`Op.vsha`, `Op.vsham`) rather than six constructors.
@@ -2125,6 +2132,307 @@ def VexOp.mnemonic : VexOp → String
   | .vexabs w .. | .vexabsm w .. | .vexabs256 w .. | .vexabsm256 w .. =>
       match w with | .b => "vpabsb" | .w => "vpabsw" | .d => "vpabsd"
 
+/-! ## ⭐⭐⭐ Z1-2 (D483): THE EVEX FORMS, nested under ONE `Op.evex` (D343's remedy) -/
+
+/-- Z1-2 (D483): a vector register 0-31. `.lo r` is register r and `.hi r` is register 16 + r: two constructors over
+`XmmReg`, so every 16-way match is reused and the inductive adds two constructors, not thirty-two. -/
+inductive ZReg where
+  | lo (r : XmmReg)
+  | hi (r : XmmReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-2 (D483): an EVEX vector length (EVEX.L'L = 00, 01, 10). -/
+inductive EvexLen where
+  | l128 | l256 | l512
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-2 (D483): the four EVEX integer moves. The element size is read only by the mnemonic: it matters only under a
+mask (wave Z2), so unmasked `vmovdqa32` and `vmovdqa64` are one function (`vexins128`'s reason).
+⭐ Z1-6 (D488): class A's family A3, the moves with VEX.256 rows (`vmovaps`, `vmovups`, `vmovntdq`), are three more
+kinds of the same three arms: unmasked, a move does not read its element type either. `ntdq` is a STORE ONLY. -/
+inductive EvexMovKind where
+  | dqa32 | dqa64 | dqu32 | dqu64
+  | aps | ups | ntdq
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The aligned kinds: a memory access at an address that is not a multiple of the length in bytes is #GP(0) (SDM Vol.
+2B MOVDQA32, MOVAPS and MOVNTDQ, each at its EVEX.128/256/512 boundary of 16, 32 or 64 bytes). -/
+def EvexMovKind.aligned : EvexMovKind → Bool
+  | .dqa32 | .dqa64 | .aps | .ntdq => true
+  | .dqu32 | .dqu64 | .ups => false
+
+/-- Z1-6 (D488): the kinds with no register or load form (MOVNTDQ is `m, x` only). `stepEvex` HALTS `.mov` and `.load`
+at one, as `VMovKind.storeOnly` does at VEX (D421). -/
+def EvexMovKind.storeOnly : EvexMovKind → Bool
+  | .ntdq => true
+  | _ => false
+
+def EvexMovKind.mnemonic : EvexMovKind → String
+  | .dqa32 => "vmovdqa32" | .dqa64 => "vmovdqa64" | .dqu32 => "vmovdqu32" | .dqu64 => "vmovdqu64"
+  | .aps => "vmovaps" | .ups => "vmovups" | .ntdq => "vmovntdq"
+
+/-- Every `EvexMovKind`, so a consumer enumerates the type rather than a literal list. -/
+def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64, .aps, .ups, .ntdq]
+
+/-- Z1-6 (D488): class A's move kinds (credited through `evexLaneTable`), as against class B's four (EVEX `siliconTable`
+rows). A kind in both places would be two credits for one instance; `Tests/AnchorsEvexMovA.lean` pins the split. -/
+def EvexMovKind.classA : EvexMovKind → Bool
+  | .aps | .ups | .ntdq => true
+  | _ => false
+
+/-- Z1-3 (D484): the eight EVEX logic spellings. The element size is read only by the mnemonic (unmasked, `vpxord` and
+`vpxorq` are one function); each is its VEX kind's 128-bit function on every lane (`vbin`). -/
+inductive EvexLogicKind where
+  | xord | xorq | ord | orq | andd | andq | andnd | andnq
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The VEX kind whose 128-bit function each lane applies (`vbinApply`): `andn` keeps the SDM's (NOT src1) AND src2. -/
+def EvexLogicKind.vbin : EvexLogicKind → VBinKind
+  | .xord | .xorq => .xor | .ord | .orq => .or | .andd | .andq => .and | .andnd | .andnq => .andn
+
+def EvexLogicKind.mnemonic : EvexLogicKind → String
+  | .xord => "vpxord" | .xorq => "vpxorq" | .ord => "vpord" | .orq => "vporq"
+  | .andd => "vpandd" | .andq => "vpandq" | .andnd => "vpandnd" | .andnq => "vpandnq"
+
+/-- ⭐ Z1-4 (D485 §3.2): the 56 `VBinKind`s the model computes at EVEX by lane reuse (class A's family A1): the VEX.256
+row is `vbinApply` per 128-bit lane, and EVEX.512 applies it to all four lanes. Every other kind halts at `EvexOp.bin`:
+a kind EVEX does not encode (`psign*`, `phadd*`; `pcmpeq*`/`pcmpgt*`, whose EVEX forms write an opmask), and a kind left
+to another step. Refereed by silicon (set AV); x86isa refuses every EVEX encoding (D485 P1). -/
+def VBinKind.evexLane : VBinKind → Bool
+  | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
+  | .addsb | .addsw | .subsb | .subsw | .addusb | .addusw | .subusb | .subusw
+  | .mullw | .mulhw | .mulhuw | .mulld | .mulhrsw | .maddwd | .maddubsw | .shufb
+  | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
+  | .packsswb | .packssdw | .packuswb | .packusdw
+  | .minsd | .maxsd | .minud | .minsw | .maxsw | .minuw | .maxuw | .minub | .maxub
+  | .sadbw | .avgb | .avgw
+  | .andps | .andpd | .orps | .orpd | .xorps | .xorpd | .andnps | .andnpd => true
+  | _ => false
+
+/-- ⭐ Z1-8 (D490 §2.1): class A's family A5 with ONE source, each the VEX.256 row's own 128-bit function on every lane:
+`shuf k imm` is `vshufApply k` (VPSHUFD, VPSHUFLW, VPSHUFHW, VMOVSHDUP, VMOVSLDUP; the last two do not read the imm8, as
+at VEX), `ddup` is VMOVDDUP (each lane's low quadword in both halves, `vexddup256`'s rule), `abs w` is `vabsApply w`.
+Every kind exists at every EVEX width, so no arm over it halts (D490 §2.2). -/
+inductive EvexLane1 where
+  | shuf (k : VShufKind) (imm : BitVec 8)
+  | ddup
+  | abs (w : VAbsW)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- ⭐ Z1-8 (D490 §2.1): class A's family A5 with TWO sources and an imm8: `shufp k` (`vshufpApply k`, VSHUFPD's lane i at
+imm8[2i+1:2i], `VShufpKind.laneSel`), `alignr` (`valignrApply`, each lane's own concatenation) and `clmul`
+(`pclmulApply`). Every kind exists at every EVEX width (VPCLMULQDQ under its own CPUID bit). -/
+inductive EvexLane2 where
+  | shufp (k : VShufpKind)
+  | alignr
+  | clmul
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Literals, not a concatenation (`quadMnemonic`'s reason: the table theorems walk these inside a kernel `decide`). -/
+def EvexLane1.mnemonic : EvexLane1 → String
+  | .shuf .d _ => "vpshufd" | .shuf .lw _ => "vpshuflw" | .shuf .hw _ => "vpshufhw"
+  | .shuf .shdup _ => "vmovshdup" | .shuf .sldup _ => "vmovsldup"
+  | .ddup => "vmovddup"
+  | .abs .b => "vpabsb" | .abs .w => "vpabsw" | .abs .d => "vpabsd"
+
+def EvexLane2.mnemonic : EvexLane2 → String
+  | .shufp .ps => "vshufps" | .shufp .pd => "vshufpd" | .alignr => "vpalignr" | .clmul => "vpclmulqdq"
+
+/-- ⭐ Z1-9 (D492 §2.1): class A's family A6, the variable-index cross-lane permutes: output element i := the data's element
+(idx.elem[i] mod n), n = len/w (`vpermvAux`). `d` is VPERMD and `ps` VPERMPS (w = 32; VEX.256 rows `vpermdApply`), `q` and
+`pd` the variable VPERMQ and VPERMPD (w = 64), which are EVEX-only. None has an EVEX.128 form (#UD, D492 §2.1). -/
+inductive EvexPermV where
+  | d | ps | q | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Literals (`quadMnemonic`'s reason). -/
+def EvexPermV.mnemonic : EvexPermV → String
+  | .d => "vpermd" | .ps => "vpermps" | .q => "vpermq" | .pd => "vpermpd"
+
+/-- The element width in bits: 32 for VPERMD/VPERMPS, 64 for VPERMQ/VPERMPD (the FP spellings move the same bits). -/
+def EvexPermV.width : EvexPermV → Nat
+  | .d | .ps => 32
+  | .q | .pd => 64
+
+/-- Literals: VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8. -/
+def permiMnemonic (fp : Bool) : String := if fp then "vpermpd" else "vpermq"
+
+/-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
+load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
+inductive EvexOp where
+  /-- `vmovdq{a,u}{32,64}` between registers: dst's bits len−1:0 := src's, and dst's bits 511:len ZEROED. -/
+  | mov (k : EvexMovKind) (len : EvexLen) (dst src : ZReg)
+  /-- The load: dst's bits len−1:0 := the len/8 bytes at `ea`, bits 511:len zeroed. -/
+  | load (k : EvexMovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- The store: the len/8 bytes at `ea` := src's bits len−1:0; no register is written. -/
+  | store (k : EvexMovKind) (len : EvexLen) (ea : Ea) (src : ZReg)
+  /-- Z1-3 (D484): `vpxord`… between registers: each lane := `vbinApply k.vbin` of src1's and src2's lanes, bits 511:len
+  zeroed. `src1` is EVEX.vvvv (with V′). -/
+  | logic (k : EvexLogicKind) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-3 (D484): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | logicm (k : EvexLogicKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-3 (D484): `vinserti32x4` (EVEX.256 or .512; EVEX.128 is #UD): src1 with lane imm8[0] (256) or imm8[1:0] (512)
+  replaced by the 128-bit source, bits 511:len zeroed. -/
+  | ins32x4 (len : EvexLen) (dst src1 src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): the same with the 16 bytes at `ea` (no alignment rule). -/
+  | ins32x4m (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-3 (D484): `vextracti32x4` (source EVEX.256 or .512): lane imm8[0] / imm8[1:0] of src into an EVEX.128 write. -/
+  | ext32x4 (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): the same lane to the 16 bytes at `ea`; no register is written. -/
+  | ext32x4m (len : EvexLen) (ea : Ea) (src : ZReg) (imm : BitVec 8)
+  /-- Z1-3 (D484): `vbroadcasti32x4` (EVEX.256 or .512, memory only): the 16 bytes at `ea` in every lane, 511:len zeroed. -/
+  | bcast32x4 (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-4 (D485): a class-A binary kind between registers: each lane := `vbinApply k` of src1's and src2's lanes, bits
+  511:len zeroed; `k.evexLane` false halts. `src1` is EVEX.vvvv (with V′). -/
+  | bin (k : VBinKind) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-4 (D485): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | binm (k : VBinKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-5 (D487): `vpsrlw`… by imm8 from a register: each lane := `vshiftApply op w` of src's lane, bits 511:len zeroed;
+  `vshiftEncodable` false (VPSRAQ, class C) halts. `dst` is EVEX.vvvv (with V′): the imm forms are NDD. -/
+  | shifti (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-5 (D487): the same with the source the len/8 bytes at `ea` (EVEX-only; no alignment rule). -/
+  | shiftim (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-5 (D487): by ONE count, bits 63:0 of `cnt`, for every lane. `src1` is EVEX.vvvv (with V′). -/
+  | shiftx (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src1 cnt : ZReg)
+  /-- Z1-5 (D487): the same with the count bits 63:0 of the 16 bytes at `ea` (16 at every width). -/
+  | shiftxm (op : VShiftOp) (w : VShiftW) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-5 (D487): VPSRAVD/VPSLLVD/VPSRLVD: each lane := `vshiftvApply op` of src1's and src2's lanes. -/
+  | shiftv (op : VShiftOp) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-5 (D487): VPSLLDQ/VPSRLDQ: each 128-bit lane by imm8 bytes (`vshiftdqApply`). `dst` is EVEX.vvvv (with V′). -/
+  | shiftdq (left : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z1-5 (D487): the same from the len/8 bytes at `ea` (EVEX-only). -/
+  | shiftdqm (left : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-7 (D489): VPBROADCASTB/W/D/Q and VBROADCASTSS/SD from an xmm register 0-31: every `sz` element := `src`'s low
+  element (`bcast sz`, the VEX row's own lane) on all len/128 lanes, bits 511:len zeroed; `bcastEncodable` false halts.
+  `fp` is read only by the mnemonic (D430's reason). -/
+  | bcast (fp : Bool) (sz : Size) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-7 (D489): the same from the `sz` bytes at `ea` (no alignment rule). -/
+  | bcastm (fp : Bool) (sz : Size) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-7 (D489): VPBROADCASTB/W/D/Q from a GPR (EVEX-only, EVEX.66.0F38 7A/7B/7C): the low `sz` bits of `src`, read as
+  r32 for b, w and d and as r64 for q (EVEX.W1). No FP spelling exists. -/
+  | bcastg (sz : Size) (len : EvexLen) (dst : ZReg) (src : GPR)
+  /-- Z1-8 (D490): class A's family A5, one source: each lane := `k`'s 128-bit function of src's lane (`EvexLane1`),
+  bits 511:len zeroed. -/
+  | lane1 (k : EvexLane1) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-8 (D490): the same from memory: the len/8 bytes at `ea` (no alignment rule), except VMOVDDUP, whose lane i reads
+  the 8 bytes at `ea + 16i` (`Cpu.readDdupEvex`; its EVEX.128 operand is m64). -/
+  | lane1m (k : EvexLane1) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-8 (D490): two sources and an imm8: each lane i := `k`'s function of src1's and src2's lane i (`EvexLane2`), bits
+  511:len zeroed. `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | lane2 (k : EvexLane2) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z1-8 (D490): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | lane2m (k : EvexLane2) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z1-9 (D492): VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8: the VEX.256 row's `vpermqApply` on each 256-bit
+  half with the one imm8 (an output qword never leaves its half), bits 511:len zeroed. EVEX.128 halts (#UD). -/
+  | permi (fp : Bool) (len : EvexLen) (dst src : ZReg) (sel : BitVec 8)
+  /-- Z1-9 (D492): the same from the len/8 bytes at `ea` (no alignment rule). -/
+  | permim (fp : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (sel : BitVec 8)
+  /-- Z1-9 (D492): the variable-index permutes (`EvexPermV`): element i := `src`'s element (`idx`'s element i mod n),
+  n = len/w (`vpermvAux`), bits 511:len zeroed. `idx` is EVEX.vvvv (with V′), `src` the ModRM.rm operand (the SDM's order).
+  EVEX.128 halts (#UD). -/
+  | permv (k : EvexPermV) (len : EvexLen) (dst idx src : ZReg)
+  /-- Z1-9 (D492): the same with the data the len/8 bytes at `ea` (no alignment rule). -/
+  | permvm (k : EvexPermV) (len : EvexLen) (dst idx : ZReg) (ea : Ea)
+  /-- Z1-9 (D493): VPMOVSX (`sx` true) / VPMOVZX (`sx` false) at EVEX, all six `PmovKind`s at every length: element i (t
+  bits) := the source's element i (f bits), extended, for the len/t elements of the length (`vpmovxAux512`), the source the
+  register's low len·f/t bits; bits 511:len zeroed. NOT lane reuse: an output lane reads the source's elements in order. -/
+  | pmovx (sx : Bool) (k : PmovKind) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-9 (D493): the same from the len·f/t/8 bytes at `ea` (2 to 32; no alignment rule; `pmovxReadEvex`). -/
+  | pmovxm (sx : Bool) (k : PmovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): VADDP/VSUBP/VMULP S/D (`dbl`): each lane := `vparithAll op dbl rc` of src1's and src2's lanes, rounded
+  under MXCSR.RC, MXCSR's flags the OR over every lane of the length; bits 511:len zeroed. `div` halts (D494 §2.1).
+  `src1` is EVEX.vvvv (with V′). -/
+  | parith (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z1-10 (D494): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | parithm (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): the 36 packed FMA3 kinds: each lane := `fmaAll k o dbl rc` of (dst, src2, src3)'s lanes, rounded once
+  under MXCSR.RC, the flags the OR over every lane; bits 511:len zeroed. `dst` is operand 1, READ before it is written;
+  `src2` is EVEX.vvvv (with V′), `src3` the ModRM.rm operand. -/
+  | fma (k : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst src2 src3 : ZReg)
+  /-- Z1-10 (D494): the same with src3 the len/8 bytes at `ea` (no alignment rule). -/
+  | fmam (k : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst src2 : ZReg) (ea : Ea)
+  /-- Z1-10 (D494): the 7 packed conversions (`cvtpkEvex`): same-width len → len, widening len/2 → len (the source's low
+  len/2 bits), narrowing len → len/2; bits above the result zeroed; the flags the OR over every element. -/
+  | cvtpk (k : CvtKind) (len : EvexLen) (dst src : ZReg)
+  /-- Z1-10 (D494): the same from memory: len/8 bytes at `ea`, a widening's len/16 (`cvtReadEvex`; no alignment rule). -/
+  | cvtpkm (k : CvtKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
+(VBROADCASTSD), and VBROADCASTSD has no EVEX.128 form (#UD), as at VEX. -/
+def bcastEncodable (fp : Bool) (sz : Size) (len : EvexLen) : Bool :=
+  match fp, sz, len with
+  | true, .q, .l128 => false
+  | true, .d, _ => true
+  | true, .q, _ => true
+  | true, _, _ => false
+  | false, _, _ => true
+
+/-- Z1-7 (D489): the broadcasts' spelling, shared by the three arms. -/
+def bcastMnemonic (fp : Bool) (sz : Size) : String :=
+  match fp, sz with
+  | true, .d => "vbroadcastss" | true, .q => "vbroadcastsd"
+  | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
+
+/-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
+def EvexOp.operands : EvexOp → List Operand
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => []
+  | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => []
+  | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => [.mem ea]
+  | .bcast .. | .bcastg .. => []
+  | .bcastm _ _ _ _ ea => [.mem ea]
+  | .lane1 .. | .lane2 .. => []
+  | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => [.mem ea]
+  | .permi .. | .permv .. => []
+  | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => [.mem ea]
+  | .pmovx .. => []
+  | .pmovxm _ _ _ _ ea => [.mem ea]
+  | .parith .. | .fma .. | .cvtpk .. => []
+  | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => [.mem ea]
+  | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
+
+/-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
+def EvexOp.anyLocked : EvexOp → Bool
+  | .mov .. | .logic .. | .ins32x4 .. | .ext32x4 .. | .bin .. => false
+  | .shifti .. | .shiftx .. | .shiftv .. | .shiftdq .. => false
+  | .shiftim _ _ _ _ ea _ | .shiftxm _ _ _ _ _ ea | .shiftdqm _ _ _ ea _ => ea.lock
+  | .bcast .. | .bcastg .. => false
+  | .bcastm _ _ _ _ ea => ea.lock
+  | .lane1 .. | .lane2 .. => false
+  | .lane1m _ _ _ ea | .lane2m _ _ _ _ ea _ => ea.lock
+  | .permi .. | .permv .. => false
+  | .permim _ _ _ ea _ | .permvm _ _ _ _ ea => ea.lock
+  | .pmovx .. => false
+  | .pmovxm _ _ _ _ ea => ea.lock
+  | .parith .. | .fma .. | .cvtpk .. => false
+  | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => ea.lock
+  | .load _ _ _ ea | .store _ _ ea _ => ea.lock
+  | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
+
+/-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
+def EvexOp.mnemonic : EvexOp → String
+  | .mov k .. | .load k .. | .store k .. => k.mnemonic
+  | .logic k .. | .logicm k .. => k.mnemonic
+  | .ins32x4 .. | .ins32x4m .. => "vinserti32x4"
+  | .ext32x4 .. | .ext32x4m .. => "vextracti32x4"
+  | .bcast32x4 .. => "vbroadcasti32x4"
+  | .bin k .. | .binm k .. => "v" ++ k.mnemonic
+  | .shifti op w .. | .shiftim op w .. | .shiftx op w .. | .shiftxm op w .. => "v" ++ op.mnemonic w
+  | .shiftv op .. => match op with | .sll => "vpsllvd" | .srl => "vpsrlvd" | .sra => "vpsravd"
+  | .shiftdq left .. | .shiftdqm left .. => if left then "vpslldq" else "vpsrldq"
+  | .bcast fp sz .. | .bcastm fp sz .. => bcastMnemonic fp sz
+  | .bcastg sz .. => bcastMnemonic false sz
+  | .lane1 k .. | .lane1m k .. => k.mnemonic
+  | .lane2 k .. | .lane2m k .. => k.mnemonic
+  | .permi fp .. | .permim fp .. => permiMnemonic fp
+  | .permv k .. | .permvm k .. => k.mnemonic
+  | .pmovx sx k .. | .pmovxm sx k .. => "v" ++ PmovKind.mnemonic sx k
+  -- Z1-10 (D494): spelled as the VEX twins are (`vexparith256`, `vexfma256`, `vexcvtpk256`).
+  | .parith op dbl .. | .parithm op dbl .. => "v" ++ op.mnemonicP dbl
+  | .fma k o dbl .. | .fmam k o dbl .. => "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "pd" else "ps")
+  | .cvtpk k .. | .cvtpkm k .. => "v" ++ k.mnemonic
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -3222,6 +3530,8 @@ inductive Op where
   /-- ⭐⭐ V5 (D343) — every VEX.128 form, nested: see `VexOp`.  `vaes` (legacy SSE AES) stays
   here; it is not VEX-encoded. -/
   | vex (v : VexOp)
+  /-- ⭐⭐⭐ Z1-2 (D483): every EVEX form, nested: see `EvexOp`. -/
+  | evex (e : EvexOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -3541,6 +3851,7 @@ def opOperands : Op → List Operand
   | .vmovhl .. | .vddupR .. => []
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.operands`.
   | .vex v => v.operands
+  | .evex e => e.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -3773,6 +4084,7 @@ def Op.anyLocked : Op → Bool
   | .vloadq _ _ _ ea | .vstoreq _ _ ea _ => ea.lock
   | .vmovhl .. | .vddupR .. => false
   | .vex v => v.anyLocked
+  | .evex e => e.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -3921,6 +4233,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case nop d => cases d <;> simp [Op.anyLocked, opOperands, Operand.locked]
   -- V5 (D343): the nested VEX forms, split one level down as `jmp`/`nop` are.
   case vex v => cases v <;> simp [Op.anyLocked, opOperands, VexOp.anyLocked, VexOp.operands, Operand.locked]
+  -- Z1-2 (D483): the nested EVEX forms, the same split.
+  case evex e => cases e <;> simp [Op.anyLocked, opOperands, EvexOp.anyLocked, EvexOp.operands, Operand.locked]
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4044,6 +4358,7 @@ def Op.mnemonic : Op → String
   | .vddupR .. | .vddupM .. => "movddup"
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.mnemonic`.
   | .vex v => v.mnemonic
+  | .evex e => e.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

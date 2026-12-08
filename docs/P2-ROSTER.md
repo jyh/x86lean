@@ -129,26 +129,26 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 
 | rank | mnemonic | occurrences | share | referee |
 |---|---|---|---|---|
-| 1 | `vmovdqa32` | 6,230 | 2.03% | — |
+| 1 | `vmovdqa32` | 6,230 | 2.03% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 2 | `vpdpwssd` | 1,589 | 0.52% | — |
 | 3 | `vpermb` | 794 | 0.26% | — |
-| 4 | `vmovdqu32` | 712 | 0.23% | — |
-| 5 | `vinserti32x4` | 680 | 0.22% | — |
+| 4 | `vmovdqu32` | 712 | 0.23% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
+| 5 | `vinserti32x4` | 680 | 0.22% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 6 | `pshufw` | 642 | 0.21% | — |
-| 7 | `vextracti32x4` | 620 | 0.20% | — |
+| 7 | `vextracti32x4` | 620 | 0.20% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 8 | `vshufi32x4` | 617 | 0.20% | — |
 | 9 | `vinserti32x8` | 469 | 0.15% | — |
-| 10 | `vbroadcasti32x4` | 452 | 0.15% | — |
+| 10 | `vbroadcasti32x4` | 452 | 0.15% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 11 | `rorx` | 398 | 0.13% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 12 | `vpdpbusd` | 364 | 0.12% | — |
 | 13 | `vpgatherdd` | 274 | 0.09% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 14 | `vpxord` | 256 | 0.08% | — |
+| 14 | `vpxord` | 256 | 0.08% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 15 | `vextracti32x8` | 242 | 0.08% | — |
 | 16 | `vpermt2q` | 190 | 0.06% | — |
 | 17 | `emms` | 164 | 0.05% | — |
 | 18 | `vpermt2b` | 147 | 0.05% | — |
 | 19 | `vpermw` | 131 | 0.04% | — |
-| 20 | `vpord` | 129 | 0.04% | — |
+| 20 | `vpord` | 129 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 21 | `vpmultishiftqb` | 123 | 0.04% | — |
 | 22 | `movq2dq` | 110 | 0.04% | — |
 | 23 | `vpperm` | 100 | 0.03% | — |
@@ -203,13 +203,13 @@ question the differential actually depends on is whether the demand has a verdic
 | | pairs | occurrences | share of the gap |
 |---|---|---|---|
 | the oracle EXECUTES | 32 | 51,429 | 16.8% |
-| the oracle REFUSES | 123 | 175,400 | 57.3% |
+| the oracle REFUSES | 123 | 175,319 | 57.2% |
 | the oracle STALLS | 3 | 241 | 0.1% |
-| **probed so far** | 158 | **227,070** | **74.1%** |
-| not asked at its own bucket | | 79,263 | 25.9% |
+| **probed so far** | 158 | **226,989** | **74.1%** |
+| not asked at its own bucket | | 79,344 | 25.9% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
-50,357 instructions, 16.4% of the gap** — that is
+50,438 instructions, 16.5% of the gap** — that is
 exactly the demand attributed on a reading taken somewhere else. Every
 instruction is attributed once in the second table, and the generator refuses if
 the three rows do not sum to the vector demand.
@@ -259,15 +259,17 @@ class shares it. Within a batch the order is by demand.
 | 1 | AVX2/AVX (ymm) | 105,258 | 34.36% | 34.4% |
 | 2 | SSE-legacy (xmm) | 95,765 | 31.26% | 65.6% |
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.76% | 85.4% |
-| 4 | AVX-512 (zmm/k) | 38,907 | 12.70% | 98.1% |
-| 5 | MMX (mm) | 4,177 | 1.36% | 99.4% |
-| 6 | AVX (state) | 1,241 | 0.41% | 99.8% |
-| 7 | BMI2 | 400 | 0.13% | 100.0% |
-| 8 | x87 (st) | 23 | 0.01% | 100.0% |
-| 9 | CPUID | 15 | 0.00% | 100.0% |
-| 10 | XSAVE | 11 | 0.00% | 100.0% |
-| 11 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 12 | TSC | 3 | 0.00% | 100.0% |
+| 4 | AVX-512 (register file) | 35,819 | 11.69% | 97.1% |
+| 5 | MMX (mm) | 4,177 | 1.36% | 98.4% |
+| 6 | AVX-512 (opmask, broadcast or rounding) | 2,979 | 0.97% | 99.4% |
+| 7 | AVX (state) | 1,241 | 0.41% | 99.8% |
+| 8 | BMI2 | 400 | 0.13% | 99.9% |
+| 9 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
+| 10 | x87 (st) | 23 | 0.01% | 100.0% |
+| 11 | CPUID | 15 | 0.00% | 100.0% |
+| 12 | XSAVE | 11 | 0.00% | 100.0% |
+| 13 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 14 | TSC | 3 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

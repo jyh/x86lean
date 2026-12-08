@@ -384,7 +384,17 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D444: HLT at CPL 3, #GP(0) (set AO).
       Op.hlt.mnemonic,
       -- D448: the CET pair with shadow stacks off (set AQ).
-      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic]
+      (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic,
+      -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
+      (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      -- D484: the rest of class B (set AU), in the table's order.
+      (Op.evex (.logic .xord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .xorq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .ord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .orq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .andd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.logic .andnd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andnq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.ins32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic]
       := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
@@ -1456,6 +1466,21 @@ def isMemDestVector (v : Vec) : Bool :=
     | .vmovhl .. | .vddupR .. | .vddupM .. => false
     -- ⭐ V3 (D341), in the SAME COMMIT as the constructors: the VEX.128 register
     -- twins write an XMM register (and zero its YMM upper half), never memory.
+    -- Z1-2 (D483): nested under `Op.evex`, matched one level down for the same reason. A store writes memory; a
+    -- register move and a load write a vector register only.
+    | .evex e => (match e with
+      | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
+      -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.
+      | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. | .shiftdq .. | .shiftdqm .. => false
+      -- Z1-8 (D490): no A5 form writes memory; `lane1m`'s and `lane2m`'s `Ea` is a SOURCE.
+      | .lane1 .. | .lane1m .. | .lane2 .. | .lane2m .. => false
+      -- Z1-9 (D492): no A6 form writes memory; `permim`'s and `permvm`'s `Ea` is the DATA source.
+      | .permi .. | .permim .. | .permv .. | .permvm .. => false
+      -- Z1-9 (D493): no A7 form writes memory; `pmovxm`'s `Ea` is the SOURCE.
+      | .pmovx .. | .pmovxm .. => false
+      -- Z1-10 (D494): no A8 form writes memory; `parithm`'s, `fmam`'s and `cvtpkm`'s `Ea` is a SOURCE.
+      | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => false
+      | .store .. | .ext32x4m .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with
@@ -2449,9 +2474,9 @@ theorem every_flag_single_has_a_vector :
 
 `X86/Semantics.lean`'s note on `Ea.addr` records a DEPARTURE from ACL2 x86isa:
 its `ea-to-la` requires the resulting LINEAR address to be canonical and faults
-if it is not, while this model checks canonicity on branch targets only (D9) and
-on no data address at all.  That gap is older than this batch and this batch
-does not close it.
+if it is not, while this model checks canonicity on branch targets (D9) and on
+one data address only, the byte a bit-string BT/BTS/BTR/BTC touches (D331).  That gap is older
+than this batch and this batch does not close it.
 
 ⛔ WHAT WOULD MAKE IT MATTER IS A SEGMENT BASE, because a base is the first thing
 in this model that can move a data address a long way from where the operands
@@ -2459,7 +2484,11 @@ put it.  So the departure is bounded by an assertion rather than by a sentence:
 over the whole (segmented vector × pre-state) cross product, every linear address
 this model computes is canonical, so the two models cannot disagree about a
 fault neither of them can reach here.  The day a swept base or a large
-displacement makes it reachable, THIS goes red before the oracle does.
+displacement makes a SEGMENTED operand reach it, THIS goes red before the oracle
+does.  ⛔ Its scope is those operands only: D413's first run reached a
+non-canonical address through `leave`'s implicit pop at rbp, which no `Ea` names,
+and the oracle went red first.  `stackAddressesAreCanonical` below bounds the
+implicit stack addresses since then.
 
 ⚠️ AND THE EXTRACTION HAS NO WILDCARD ARM, because a `match` with a `_ => []`
 default is the shape whose gaps all fall the silent way: a constructor it forgot

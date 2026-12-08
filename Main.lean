@@ -144,6 +144,18 @@ def ymmhisToLisp (s : Cpu) : String :=
       let lo : BitVec 64 := v.setWidth 64
       s!"({r.index.val} . #x{hex64 hi}{hex64 lo})")) ++ ")"
 
+/-- ⭐⭐ Z1-0 (D481): bits 511:256 of ZMM0-15, by index, for the driver's `x86l-set-zmmhis`, which writes them AFTER
+`:ymmhis` through `wz512` so bits 255:0 are kept. -/
+def zmmhisToLisp (s : Cpu) : String :=
+  "(" ++ String.intercalate " "
+    (XmmReg.all.map (fun r =>
+      let v := s.xmm.zhi.get r
+      let a : BitVec 64 := (v >>> 192).setWidth 64
+      let b : BitVec 64 := (v >>> 128).setWidth 64
+      let c : BitVec 64 := (v >>> 64).setWidth 64
+      let d : BitVec 64 := v.setWidth 64
+      s!"({r.index.val} . #x{hex64 a}{hex64 b}{hex64 c}{hex64 d})")) ++ ")"
+
 /-- ⭐⭐ THE MMX ALIST (row 77 step b, D401), by register index, for the driver's
 `x86l-set-mmxs` (x86isa's `!mmx`, which also sets bits 79:64 to 0xFFFF). The tag word and TOP
 travel as `:fptag` and `:fptop`, and the driver loads all three on EVERY case: x86isa's
@@ -219,6 +231,7 @@ def acl2Case (v : Vec) (idx : Nat) (pre : Cpu) (ws : List Window) : String :=
    :fsbase #x{hex64 pre.fsBase} :gsbase #x{hex64 pre.gsBase}\n\
    :xmms {xmmsToLisp pre}\n\
    :ymmhis {ymmhisToLisp pre}\n\
+   :zmmhis {zmmhisToLisp pre}\n\
    :mxcsr #x{hexPad (pre.mxcsr.setWidth 64) 8}\n\
    :mmxs {mmxsToLisp pre} :fptag #x{hexPad (pre.mmx.fpTag.setWidth 64) 4} :fptop {pre.mmx.fpTop.toNat}\n\
    :rflags {rflagsToLisp pre.flags}\n\
@@ -5501,6 +5514,23 @@ def wrongSqrtpSignlessIndef : Instr → Cpu → Cpu :=
       let lane := (p.1 >>> (w * k)) &&& m
       acc ||| ((if lane == ind then sl else lane) <<< (w * k))) 0, p.2)
 
+/-- ⛔ Z1-0 (D481) P5, MUTANT 1: A VEX WRITE KEEPS BITS 511:256, the MAXVL = 256 behaviour the model had before Z1-0.
+Every pre-state seeds `zhi` non-zero (`zmmHiPattern`), so a VEX form that writes a register differs in its `zmmhiN`. -/
+def wrongVexKeepsZmmHi (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .vex _ => { t with xmm := { t.xmm with zhi := s.xmm.zhi } }
+  | _ => t
+
+/-- ⛔ Z1-0 (D481) P5, MUTANT 2: A LEGACY SSE WRITE ZEROES BITS 511:256 of its destination (the VEX rule applied to a
+legacy form). The destination is read as the register whose bits 127:0 changed. -/
+def wrongLegacyZeroesZmmHi (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  match i.op with
+  | .vex _ => t
+  | _ => { t with xmm := { t.xmm with zhi := XmmReg.all.foldl (fun zs r =>
+            if t.xmm.get r != s.xmm.get r then zs.set r 0 else zs) t.xmm.zhi } }
+
 /-- ⛔ VPCMPEQQ COMPARES DWORDS (`cmpeqd`'s rule) at VEX.128 and VEX.256. The patterned states' high quadwords agree in
 their top dword alone, so it differs there. -/
 def wrongVpcmpeqqDwords (i : Instr) (s : Cpu) : Cpu :=
@@ -6050,7 +6080,10 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("D478 ADDPS/ADDPD m128 ignore the 16-byte alignment rule", wrongVparithmIgnoresAlignment, "refused")
   , ("D478 SQRTPS m128 ignores the 16-byte alignment rule", wrongVsqrtpsmIgnoresAlignment, "refused")
   , ("D478 CVTPD2PS m128 ignores the 16-byte alignment rule", wrongVcvtpd2psmIgnoresAlignment, "refused")
-  , ("D478 packed CMPPS/CMPPD m128 ignore the 16-byte alignment rule", wrongVcmpmIgnoresAlignment, "refused") ]
+  , ("D478 packed CMPPS/CMPPD m128 ignore the 16-byte alignment rule", wrongVcmpmIgnoresAlignment, "refused")
+  -- ⭐ Z1-0 (D481) P5: the MAXVL = 512 rule, each direction. ⚠️ BOTH NAMES CONTAIN `Z1-0`, so one filter selects them.
+  , ("Z1-0: a VEX write keeps ZMM bits 511:256", wrongVexKeepsZmmHi, "zmmhi0")
+  , ("Z1-0: a legacy SSE write zeroes ZMM bits 511:256", wrongLegacyZeroesZmmHi, "zmmhi0") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises
@@ -7183,9 +7216,37 @@ cases and the frame are exact. Both are checked on the CI runners by hwprobe/bou
 `Tests/AnchorsBound.lean`), and the canonical value of every normal source is proved inside the bound \
 (`Bound.rcpCanon_within`, `Bound.rsqrtCanon_within`). ⚠️ A program that depends on an estimate's last bits is not \
 determined by this model.\n\n"
+      -- ⭐ Z1-4 (D485 §7): the EVEX lane table as ONE line, LAST: a table-row section would be read by the census's row
+      -- reader as names (and after the VEX heading as VEX rows). The line is a CONTRACT with demand_census.evex_lane_line.
+      -- Z1-5 (D487): family A2's 13 shifts join after A1's 56, on their own helpers and set AW; Z1-6 (D488): A3's 3 moves;
+      -- Z1-7 (D489): A4's 6 broadcasts; Z1-9 (D492): A6's 4 cross-lane permutes, the first family that is not lane reuse; Z1-9 (D493): A7's 12 widening moves;
+      -- Z1-10 (D494): A8's 49 FP kinds, the first family that reads and writes MXCSR.
+      let evexLane := "\n## Implemented at EVEX, refereed by a processor (class A, Z1-4 to Z1-10, D485, D487, D488, D489, D490, D492, D493 and D494)\n\n\
+Each mnemonic below is a VEX.256 row of the model that it also computes at EVEX (at the EVEX lengths the SDM defines for \
+it) and registers 0-31, unmasked, with bits 511:VL zeroed. In families A1 to A5 each 128-bit lane is the VEX.256 row's \
+own function (lane reuse). The first 56 are family A1 (`vbinApply`; \
+set AV, hwprobe/mk_evexa_rows.py; D485), the next 13 family A2, the shifts (`vshiftApply`, `vshiftvApply`, \
+`vshiftdqApply`; one xmm or m128 count, bits 63:0, for every lane; set AW, hwprobe/mk_evexs_rows.py; D487), then 3 of \
+family A3, the moves (D483's move arms at `EvexMovKind` `ups`, `aps` and `ntdq`, the identity on each lane; `aps` and \
+`ntdq` aligned at their length, `ntdq` a store only; set AX, hwprobe/mk_evexmova_rows.py; D488), then 6 of family A4, \
+the broadcasts (`bcast sz` on every lane, from an xmm register, from memory or, EVEX-only, from a GPR; set AY, \
+hwprobe/mk_evexbc_rows.py; D489), then 13 of family A5, the in-lane imm shuffles, dups, abs and clmul (`vshufApply`, \
+`vabsApply`, `vshufpApply`, `valignrApply`, `pclmulApply` and VMOVDDUP's lane, one imm8 for every lane except VSHUFPD's \
+imm8[2i+1:2i]; set AZ, hwprobe/mk_evexsh_rows.py; D490), then 4 of family A6, the cross-lane permutes, which are NOT \
+lane reuse (`vpermqApply` on each 256-bit half for VPERMQ and VPERMPD by imm8; one new fold, `vpermvAux`, for the \
+variable VPERMD, VPERMPS, VPERMQ and VPERMPD; EVEX.256 and EVEX.512 only; set BA, hwprobe/mk_evexperm_rows.py; D492), \
+then 12 of family A7, the widening moves, NOT lane reuse either (all 12 VPMOVSX/VPMOVZX kinds at every length on one new \
+fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmovx_rows.py; D493), \
+then 49 of family A8, FP arithmetic, the 36 packed FMA3 kinds and the 7 packed conversions, the first family that \
+reads MXCSR.RC and writes its sticky flags (the OR over every lane; `vparithAll` and `fmaAll` per lane, `cvtpkAll` per \
+unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; VDIVPS/VDIVPD not taken; set BC, \
+hwprobe/mk_evexfp_rows.py; D494). \
+Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
+census's EVEX line, never in the figures above.\n\n\
+EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

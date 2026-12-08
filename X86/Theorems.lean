@@ -1,5 +1,7 @@
 /-
-# X86.Theorems — one characterization theorem per form, and the frame it carries
+# X86.Theorems — characterization theorems, and the frame each one carries
+
+The plan below asked for one per form. Not every form has one.
 
 Plan v1 §3.5: "record-update predicates per instruction class + one
 characterization theorem per form (`step i s = { s with … }`), proven once."
@@ -2062,7 +2064,14 @@ so the run-backed set is twelve of twenty-eight kinds, not three of nineteen.
 be one test wearing seven names. What varies is the DISPATCH, whose live dimension
 is the mandatory prefix — hence one prefixed and one bare.
 🔑 A justification for an exclusion outlives the condition that made it true.
-[[feedback-a-justification-outlives-its-condition]] -/
+[[feedback-a-justification-outlives-its-condition]]
+
+⚠️ ROW 207 (math's LOW, 2026-12-03): at the five kinds `VBinKind.xmmTaken` does not name —
+`.shufb` and `.permilps`, which have no legacy encoding, and `.cmpgtq`, `.maxsb` and
+`.cmpeqq`, legacy SSE4 forms this model does not take (D441) — the step halts at ANY
+address by the XMM gate (`illegalOperands`, `vbinm_not_xmm_taken`), so for them this
+theorem holds by the gate, not by the 16-byte rule: the proof's second branch never uses
+`hU`. None of the five is among the kinds this docstring's history counts. -/
 theorem vbinm_unaligned_faults (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
@@ -2547,9 +2556,10 @@ end V1b
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all eleven
 (`scripts/oracle_availability.py`).  Their numbers are checked against a PROCESSOR by
 `hwprobe/` (`mk_simda_rows.py`) and pinned in `Tests/AnchorsSimd.lean`.  The FRAME is
-already stated for every `VBinKind` — `step_vbin` (XMM and RIP only), `step_vbin_flags`
-(no flag), `vbinm_unaligned_faults` (the 16-byte `#GP`) — and applies to these kinds
-because none is min/max (the first theorem below).  The rest state, as equations, the
+already stated for every `VBinKind` that `xmmTaken` names — `step_vbin` (XMM and RIP only),
+`step_vbin_flags` (no flag), `vbinm_unaligned_faults` (the 16-byte `#GP`) — and applies to
+these kinds because none is min/max (the first theorem below). At the five kinds `xmmTaken`
+does not name, the halt is the XMM gate's, not the `#GP` (row 207).  The rest state, as equations, the
 edge cases the SDM names in words. -/
 section V1a
 

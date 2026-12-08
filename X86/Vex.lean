@@ -45,6 +45,49 @@ def set (ys : YmmHi) : XmmReg → BitVec 128 → YmmHi
 
 end YmmHi
 
+namespace ZmmHi
+
+/-- Z1-0 (D481): write bits 511:256 of one ZMM register (0-15); a VEX write zeroes them at MAXVL = 512. -/
+def set (zs : ZmmHi) : XmmReg → BitVec 256 → ZmmHi
+  | .x0, v => { zs with z0 := v }
+  | .x1, v => { zs with z1 := v }
+  | .x2, v => { zs with z2 := v }
+  | .x3, v => { zs with z3 := v }
+  | .x4, v => { zs with z4 := v }
+  | .x5, v => { zs with z5 := v }
+  | .x6, v => { zs with z6 := v }
+  | .x7, v => { zs with z7 := v }
+  | .x8, v => { zs with z8 := v }
+  | .x9, v => { zs with z9 := v }
+  | .x10, v => { zs with z10 := v }
+  | .x11, v => { zs with z11 := v }
+  | .x12, v => { zs with z12 := v }
+  | .x13, v => { zs with z13 := v }
+  | .x14, v => { zs with z14 := v }
+  | .x15, v => { zs with z15 := v }
+
+/-- Z1-0 (D481): read bits 511:256 of one ZMM register (0-15). -/
+def get (zs : ZmmHi) : XmmReg → BitVec 256
+  | .x0 => zs.z0
+  | .x1 => zs.z1
+  | .x2 => zs.z2
+  | .x3 => zs.z3
+  | .x4 => zs.z4
+  | .x5 => zs.z5
+  | .x6 => zs.z6
+  | .x7 => zs.z7
+  | .x8 => zs.z8
+  | .x9 => zs.z9
+  | .x10 => zs.z10
+  | .x11 => zs.z11
+  | .x12 => zs.z12
+  | .x13 => zs.z13
+  | .x14 => zs.z14
+  | .x15 => zs.z15
+
+end ZmmHi
+
+
 namespace Xmms
 
 /-- ⭐⭐ THE LEGACY SETTER PRESERVES THE UPPER HALF — by construction, since `set`
@@ -60,7 +103,7 @@ zeroes MAXVL−1:128).  Every VEX.128 rule writes through this and no legacy rul
 does, so the rule is chosen by which setter is called, never by a flag a rule
 could forget. -/
 def setVex128 (xs : Xmms) (r : XmmReg) (v : BitVec 128) : Xmms :=
-  { xs.set r v with hi := xs.hi.set r 0 }
+  { xs.set r v with hi := xs.hi.set r 0, zhi := xs.zhi.set r 0 }
 
 /-- The low halves after a VEX.128 write are the low halves after a legacy one.
 ⚠️ PROVED BY A 16-WAY SPLIT ON THE READ REGISTER ONLY, and the two lemmas below
@@ -89,7 +132,7 @@ theorem setVex128_hi_ne (xs : Xmms) (r r' : XmmReg) (v : BitVec 128) (h : r ≠ 
 of YMMr become `hi`.  Both halves are WRITTEN, which is what separates it from both
 other setters: `set` preserves bits 255:128 and `setVex128` zeroes them. -/
 def setVex256 (xs : Xmms) (r : XmmReg) (lo hi : BitVec 128) : Xmms :=
-  { xs.set r lo with hi := xs.hi.set r hi }
+  { xs.set r lo with hi := xs.hi.set r hi, zhi := xs.zhi.set r 0 }
 
 @[simp] theorem setVex256_hi (xs : Xmms) (r : XmmReg) (lo hi : BitVec 128) :
     (xs.setVex256 r lo hi).hi = xs.hi.set r hi := rfl

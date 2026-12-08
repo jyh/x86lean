@@ -187,6 +187,10 @@ if python3 hwprobe/mk_pcmp_anchors.py --check >/dev/null 2>&1; then printf "  ok
 else printf "  ⛔ FAIL hwprobe/mk_pcmp_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_gather_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_gather_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_gather_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_evexmov_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_evexmov_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_evexmov_anchors --check\n"; rc=1; fi
+if python3 hwprobe/mk_evexb_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_evexb_anchors --check\n"
+else printf "  ⛔ FAIL hwprobe/mk_evexb_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_tail_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_tail_anchors --check\n"
 else printf "  ⛔ FAIL hwprobe/mk_tail_anchors --check\n"; rc=1; fi
 if python3 hwprobe/mk_vexsilk_anchors.py --check >/dev/null 2>&1; then printf "  ok   hwprobe/mk_vexsilk_anchors --check\n"
@@ -303,6 +307,8 @@ own = "".join(own)
 def above(c):
     t = c[len("python3 "):] if c.startswith("python3 ") else c
     return re.search(re.escape(t) + r"(?![\w-])", own) is not None
+BARE_PY = (r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+(?:scripts|hwprobe)/(?!check_)[\w.-]+\.py)"
+           r"(?=\s*(?:$|[;&|>]))")
 seen, in_build = [], False
 for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     j = re.match(r"^  ([a-z][\w-]*):\s*$", line)     # a job key, two spaces in under `jobs:`
@@ -321,6 +327,10 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     cmds = [m.group(1)] if m else re.findall(
         r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--self-?test[\w-]*(?:\s+--[\w-]+)*)"
         r"(?=\s*(?:$|[;&|>]))", line)
+    # ⛔ D485 §10: a FLAGLESS `python3 scripts/<x>.py` that is not `check_*` (the bare census below owns those). No reader
+    # took one, and none declared it UNCOVERED (its tokens are neither `--selftest` nor `.sh`): `census_redprobe.py`
+    # (ci.yml:342, the build job's only such command, measured 12-05) reddened CI from 838dc43 on with this script green.
+    cmds += re.findall(BARE_PY, line)
     for c in cmds:
         c = ("ABOVE " + c) if above(c) else c
         if c not in seen:
@@ -330,7 +340,7 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     # (D468 a) PARTIAL: a line whose selftest/probe tokens outnumber the commands taken from it is declared too, so a
     # second command in a shape the regex refuses is not silent (paper's LOW, kent's NOTE 2 on #231). (c) `--self-test`
     # counts as a selftest token.
-    toks = len(re.findall(r"--self-?test|scripts/[\w.-]+\.sh", line))
+    toks = len(re.findall(r"--self-?test|scripts/[\w.-]+\.sh", line)) + len(re.findall(BARE_PY, line))
     if toks > len(cmds):
         seen.append(("UNCOVERED " if not cmds else "UNCOVERED (partial) ") + line.strip())
     # (D468 c) a built-tree BINARY's selftest subcommand (`lake env .lake/build/bin/x86lean-diff selftest-shards 20`)
@@ -343,7 +353,7 @@ PYEOF
 ci_uncov=$(printf "%s\n" "$ci_more" | grep '^UNCOVERED ' || true)
 ci_outside=$(printf "%s\n" "$ci_more" | grep '^OUTSIDE ' || true)
 ci_more=$(printf "%s\n" "$ci_more" | grep -v -e '^UNCOVERED ' -e '^OUTSIDE ' || true)
-n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test' || true)
+n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test|\.py$' || true)
 if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 commands read (the parse found nothing)\n"; rc=1; fi
 # "Ran above" is decided in the parser (an ABOVE line): this script's own non-comment text before `ci_more=`, with a
 # boundary after the hit (D468 b).
