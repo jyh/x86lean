@@ -782,6 +782,35 @@ def modules():
     return [f for f in fs if os.path.exists(f)]
 
 
+# ⚠️ D505: A SECOND TEST SEAM THAT ANNOUNCES ITSELF, AND THIS ONE COULD LOOSEN A VERDICT, SO IT CANNOT PASS.
+# `--selftest` ran the WHOLE-TREE profile once per arm: eight full runs, 195-211 min of its 310-minute step on master
+# (runs 47699225983, 47777093497, 47816470497). Each arm's subject is narrower than the tree: the four ceiling arms are
+# about Tests.Coverage's `@decl`/`@tail` lines, and the three load arms about the load reading, not any module. Z1's 14
+# modules add ~1,743 s of runner wall to every full run, so eight of them do not fit in one job (run 47944944026).
+# `X86LEAN_ONLY_MODULES=<file>,<file>` restricts `main()`'s profile, and the per-declaration block, to those files.
+# It acts in `main()` only: `modules()`, `emit_json` and every kernel-delta reading are untouched. A restricted run
+# prints that it is a PROBE on every run, `--register` under it REFUSES (rc 2: it would rewrite the whole file from a
+# subset), and a restricted run that would read CLEAN returns rc 4, PROBE, never 0. So it can make a run refuse and
+# never make one pass. The positive control keeps the whole tree.
+CEIL_ARM_SUBJECT = "Tests/Coverage.lean"   # the module whose `@decl`/`@tail` lines the four ceiling arms plant
+LOAD_ARM_SUBJECT = "X86/Flags.lean"        # any one small module: the load arms are about the load, not a module
+
+
+def only_modules():
+    """`X86LEAN_ONLY_MODULES` as a list of module files, or None when unset. Refuses (ValueError) an empty list or a
+    file `modules()` does not list."""
+    v = os.environ.get("X86LEAN_ONLY_MODULES")
+    if v is None:
+        return None
+    want = [x.strip() for x in v.split(",") if x.strip()]
+    have = modules()
+    missing = [w for w in want if w not in have]
+    if not want or missing:
+        raise ValueError(f"X86LEAN_ONLY_MODULES={v!r} names {missing if missing else 'no file'}; it takes module files "
+                         f"`modules()` lists, comma-separated")
+    return want
+
+
 # ⭐ D474 (F2): THE SHARD PLAN. kernel-delta's runner job ran 5 h 26 m at the stack's landing (run 47129355822:
 # 12 base passes at a 502 s mean, 12 head passes at 1,106 s), and once master carries that tree both sides are
 # ~1,106 s, so 24 passes need ~7.4 h against GitHub's 360-min job cap: every later run would be CANCELLED, a gate
@@ -2265,7 +2294,8 @@ def selftest():
             open(probe_ceil, "w", encoding="utf-8").write(mutate(saved))
             r = subprocess.run([sys.executable, os.path.abspath(__file__)],
                                capture_output=True, text=True,
-                               env=dict(os.environ, X86LEAN_CEIL_FILE=probe_ceil))
+                               env=dict(os.environ, X86LEAN_CEIL_FILE=probe_ceil,
+                                        X86LEAN_ONLY_MODULES=CEIL_ARM_SUBJECT))
             out = r.stdout + r.stderr
             ok = r.returncode != 0 and expect in out
             print(("  ✔ " if ok else "  ⛔ ") + name +
@@ -2275,7 +2305,8 @@ def selftest():
         for name, fake, expect in load_arms:
             r = subprocess.run([sys.executable, os.path.abspath(__file__)],
                                capture_output=True, text=True,
-                               env=dict(os.environ, X86LEAN_FAKE_LOADAVG=fake))
+                               env=dict(os.environ, X86LEAN_FAKE_LOADAVG=fake,
+                                        X86LEAN_ONLY_MODULES=LOAD_ARM_SUBJECT))
             out = r.stdout + r.stderr
             if expect is None:
                 ok = "UNMEASURABLE" not in out
@@ -2286,7 +2317,7 @@ def selftest():
             if not ok:
                 bad.append(name)
         for name, expect in noload_arms:
-            env = dict(os.environ, X86LEAN_NO_LOADAVG="1")
+            env = dict(os.environ, X86LEAN_NO_LOADAVG="1", X86LEAN_ONLY_MODULES=LOAD_ARM_SUBJECT)
             env.pop("X86LEAN_FAKE_LOADAVG", None)   # the fake would SUPPLY a load
             r = subprocess.run([sys.executable, os.path.abspath(__file__)],
                                capture_output=True, text=True, env=env)
@@ -2328,11 +2359,24 @@ def selftest():
     ctl_ceil = os.path.join(ctl_dir, "kernel_ceilings.txt")
     try:
         open(ctl_ceil, "w", encoding="utf-8").write(generous_ceilings(saved))
+        ctl_env = dict(os.environ, X86LEAN_CEIL_FILE=ctl_ceil)
+        ctl_env.pop("X86LEAN_ONLY_MODULES", None)   # D505: the control is the WHOLE tree, whatever the caller set
         r = subprocess.run([sys.executable, os.path.abspath(__file__)],
-                           capture_output=True, text=True,
-                           env=dict(os.environ, X86LEAN_CEIL_FILE=ctl_ceil))
+                           capture_output=True, text=True, env=ctl_env)
+        # ⛔ D505: THE SEAM CANNOT PASS. The same generous ceilings over one small file, at a load inside the band:
+        # everything that would make a whole-tree run CLEAN is present, so only the seam's own rule stands between
+        # this run and rc 0. It must read PROBE, rc 4.
+        rs = subprocess.run([sys.executable, os.path.abspath(__file__)], capture_output=True, text=True,
+                            env=dict(os.environ, X86LEAN_CEIL_FILE=ctl_ceil, X86LEAN_FAKE_LOADAVG="1.00",
+                                     X86LEAN_ONLY_MODULES=LOAD_ARM_SUBJECT))
     finally:
         shutil.rmtree(ctl_dir, ignore_errors=True)
+    outs = rs.stdout + rs.stderr
+    sok = rs.returncode == 4 and "kernel-cost gate: PROBE" in outs and "kernel-cost gate: CLEAN" not in outs
+    print(("  ✔ " if sok else "  ⛔ ") + "a run restricted by X86LEAN_ONLY_MODULES that would be CLEAN reads PROBE, rc 4, "
+          "never 0 (D505)" + ("" if sok else f"   (rc={rs.returncode})"))
+    if not sok:
+        bad.append("seam cannot pass")
     out0 = r.stdout + r.stderr
     untouched = open(CEIL_FILE, encoding="utf-8").read() == saved
     unmeas = r.returncode == 3 and "UNMEASURABLE" in out0
@@ -2362,7 +2406,7 @@ def selftest():
         print(("  ✔ " if cok else "  ⛔ ") + cname)
         if not cok:
             bad.append(cname)
-    n = len(arms) + len(load_arms) + 1 + len(cond_arms)
+    n = len(arms) + len(load_arms) + len(noload_arms) + 2 + len(cond_arms)   # D505: the no-load arm was never counted
     if bad:
         print(f"kernel-cost selftest: FAIL ({len(bad)} of {n} arms)")
         return 1
@@ -2381,12 +2425,23 @@ def main():
     if "--emit-json" in sys.argv:
         return emit_json()
     register = "--register" in sys.argv
+    try:
+        only = only_modules()
+    except ValueError as e:
+        print(f"⛔ {e}. REFUSED.")
+        return 2
+    if only is not None:
+        print(f"⚠️ MODULES RESTRICTED by X86LEAN_ONLY_MODULES to {len(only)} of {len(modules())} file(s): {', '.join(only)}"
+              f" — this run is a PROBE, its verdict covers only those, and it cannot exit 0 (D505).")
+        if register:
+            print("⛔ --register under X86LEAN_ONLY_MODULES would rewrite the WHOLE ceiling file from a subset. REFUSED.")
+            return 2
     lean_route.run("build", ["X86", "Tests", "X86Native"])
     ceil, decl_ceils, tail_ceils = read_ceilings()
     nrows = roster_size()
     nvecs = vector_count()
     rows, total, fail = [], 0.0, False
-    for f in modules():
+    for f in (only if only is not None else modules()):
         n = mod_name(f)
         ms = kernel_ms(f)
         total += ms
@@ -2541,6 +2596,9 @@ def main():
         print(f"{n:<24}{ms:>12.1f}{cs:>13}   {v}")
     # ⭐⭐ THE PER-DECLARATION GATE.  No denominator anywhere in it.
     for mod, want in sorted(decl_ceils.items()):
+        if only is not None and not any(mod_name(x) == mod for x in only):
+            print(f"--- {mod}: per-declaration ceilings NOT READ (outside X86LEAN_ONLY_MODULES; a PROBE)")
+            continue
         f = [x for x in modules() if mod_name(x) == mod]
         if not f:
             print(f"⛔ {mod} has per-declaration ceilings but no source file.")
@@ -2635,6 +2693,10 @@ def main():
     if fail:
         print("⛔ kernel-cost gate FAILED (over ceiling, or unregistered).")
         return 1
+    if only is not None:
+        print(f"kernel-cost gate: PROBE — nothing over a ceiling in the {len(only)} restricted file(s), and that is NOT a "
+              f"verdict on the tree (X86LEAN_ONLY_MODULES; rc 4, never 0).")
+        return 4
     print("kernel-cost gate: CLEAN")
     return 0
 

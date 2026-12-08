@@ -1669,14 +1669,17 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
+      # D505: this is the one lean-action step that BUILDS (build: true), and Z1's tree built to 127 of 145 modules in
+      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below keep the job at 350 (D477), and
+      # the selftest step needs far less since its arms profile their own subject, not the tree (kernel_cost.py, D505).
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+        timeout-minutes: 60
         with:
           auto-config: false
           build: true
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
-        timeout-minutes: 310
+        timeout-minutes: 280
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY

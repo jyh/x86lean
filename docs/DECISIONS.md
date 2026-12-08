@@ -37464,3 +37464,57 @@ EVEX anchors.
 and the EVEX anchors may sit anywhere in its spread. The ku-delta jobs are not sharded and are not priced here: Z1's
 run is read job by job for them. Once Z1's run has read the 14 modules, the next plan is derived from that run and
 these estimate lines are deleted, because the planner refuses an estimate for a module its readings hold.
+
+## D505 — Z1's dispatch run (47944944026) put `kernel-cost-selftest` over two budgets: its build step at 30 minutes, and a selftest that profiles the whole tree once per arm. The arms now profile their own subject, through an announced seam that cannot pass, and the build step has 60 minutes
+
+**Why now.** The dispatch run of Z1's head (paris/z1-arm-c 421742d, Z1's n = 6 plan) failed `kernel-cost-selftest` in its
+`lean-action` step: `##[error]The action has timed out.` at 30 minutes, with 127 of 145 modules built (the last was
+`Tests.AnchorsEvexMovA`). On master that step builds in 17-19 minutes (runs 47699225983, 47777093497, 47816470497),
+and in the same Z1 run the `build` job, which has no step limit, built in 26 minutes. Z1's plan priced kernel-delta's
+shards and named the ku-delta jobs as unpriced. It did not price this job at all.
+
+### 1. The second wall, behind the first
+`kernel_cost.py --selftest` runs the gate as a subprocess eight times: four ceiling arms, two load arms, the no-load
+arm, and the positive control. Each run profiles EVERY module (`main()` loops over `modules()`). On master the step
+takes 195-211 minutes of its 310 (the same three runs), about 26 minutes a run. Z1 adds about 1,743 s of runner wall
+to each whole-tree pass (Z1's estimate), so eight runs would add about 232 minutes, past the step's budget and past the
+job's 360-minute cap. Raising the build step alone would have moved the red into the next step.
+
+### 2. The change
+- `X86LEAN_ONLY_MODULES=<file>,…` restricts `main()`'s profile loop, and its per-declaration block, to those files.
+  It acts in `main()` only. `modules()`, `emit_json` and every kernel-delta reading are untouched.
+- The seam can only make a verdict STRICTER, like `X86LEAN_FAKE_LOADAVG` before it, and that is enforced, not
+  asserted. Every run under it prints `MODULES RESTRICTED … this run is a PROBE`. A run that would read CLEAN
+  returns rc 4 (`kernel-cost gate: PROBE`), never 0. `--register` under it REFUSES, rc 2, because `--register`
+  rewrites the whole file from what it profiled. An unset variable changes nothing. An empty list, or a file
+  `modules()` does not list, refuses rc 2.
+- The selftest arms take their subject. The four ceiling arms plant `@decl`/`@tail` lines of Tests.Coverage, so they
+  run on `Tests/Coverage.lean`. The three load arms test the load reading, so they run on `X86/Flags.lean`. The
+  positive control stays the whole tree, and it pops the variable, so a caller's environment cannot narrow it.
+- A new arm, *the seam cannot pass*, runs the generous control ceilings over `X86/Flags.lean` at a load inside the
+  band. Everything that would make a whole-tree run CLEAN is present there, and it must read PROBE, rc 4.
+- The arm count the selftest prints now includes the no-load arm, which it never counted.
+- `ci.yml`: the job's `lean-action` step (the one that builds) has 60 minutes and the selftest step 280. The job stays
+  at 350 (D477, `check_ci_shards.py` check 11, CLEAN).
+
+### 3. Measured
+All on yukon, through the fleet lock, in the r205 worktree:
+- **The seam, driven:** `X86LEAN_ONLY_MODULES=X86/Flags.lean` with the generous ceilings at load 1.00 printed
+  `MODULES RESTRICTED … to 1 of 99 file(s)`, profiled X86.Flags (5.6 ms) alone, printed the per-declaration block as
+  `NOT READ (outside X86LEAN_ONLY_MODULES; a PROBE)`, and ended `kernel-cost gate: PROBE`, rc 4.
+- **Red backwards:** the same run with the rc-4 branch removed (a mutant copy) printed `kernel-cost gate: CLEAN`, rc 0.
+  That is exactly what the new arm refuses.
+- **The selftest:** `kernel_cost.py --selftest` PASS, 47 arms (master printed 45: plus the seam arm, plus the no-load
+  arm the count now includes), 47 ✔ lines, rc 0. ⚠️ yukon was loaded, so the control read UNMEASURABLE and passed
+  without checking CLEAN. That arm is CI's to read on a runner; its whole-tree run is unchanged by this commit.
+  Wall 83 min, lock queueing included, so it is not a runner figure.
+
+**Prediction, sealed before r205's PR run.** On the master tree, `kernel-cost-selftest`'s selftest step takes about one
+whole-tree run plus seven small ones: 35-60 minutes on Azure, against 195-211 before. On Z1's tree it takes 65-110
+minutes. Its build step takes 17-19 minutes on master and 35-50 on Z1. WRONG IF the master step takes more than 90
+minutes, which would mean an arm still profiles the tree. Also WRONG IF any arm's verdict changes from the 195-211
+minute runs, which would mean an arm's subject was mis-scoped.
+
+**Limits.** The ceiling arms no longer read the other modules' plain ceilings. That was never their question: the
+whole-tree control and kernel-delta read those. The seam's safety rests on the rc-4 rule and the PROBE line, both
+driven by an arm. Nothing stops a caller from setting the variable on a real run, but such a run cannot exit 0.
