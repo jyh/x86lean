@@ -35284,3 +35284,50 @@ differs from the whole-tree runs' (the subject was mis-scoped).
 module is read by `ku-delta` itself on each run whose change leaves that module's inputs alone (on a change with no
 `.lean`, every module), never by this arm again. The plant and the ceilings are untouched, so ARM 2's question is the
 same question. A unit added to A′'s registry joins the subject by derivation, and its import closure joins the build.
+
+## D507 — #244's run (47982677799, head 4b8bf32, master 525cc07 + r205) judged against the three predictions sealed in D500, D502 and D505: every WRONG IF clause holds; two of the three ranges missed, one low on the draw and one high on a mispriced arm
+
+Recorded here, on the branch stacked on #244, because a commit to #244's own branch would have cancelled the run being
+judged (a superseded PR run is cancelled, ci.yml's concurrency groups).
+
+### 1. D500: `ku-delta-redfirst`, three trees instead of four
+- **Sealed:** the step takes 3 h 30-50 m on Azure (2 h 40-50 m on AWS), prints `base: REUSED` once, ARM A passes and ARM A′
+  refuses the plant; WRONG IF over 4 h 15 m on Azure or a verdict differs.
+- **Read:** Azure (`runnervm5g69j`), step 03:56:51 → 06:39:23 = **2 h 42 m 32 s**; `base: REUSED` once; control CLEAN under
+  both arms; planted: A PASSED, A′ rc 1 on `ms ceiling X86.Basic: 2,300 ms against … 477 ms` and nothing else.
+- **Judged:** the mechanism and every verdict HOLD; the WRONG IF clauses HOLD. The range MISSED LOW by 48 minutes, and
+  the log says where: a tree cost about 54 minutes here (profile 28.7 + ku 25.3 on base and head alike; the planted head
+  29.3 + ~25), against the 72-75 minutes a tree of the runs D500 was priced from (4 h 47-59 m for four trees). The
+  host name is the one both ~5 h runs drew (D500), so it is D243's spread, one machine name over VM classes 0.58×-1.1×
+  apart, not the code. A range for this job is a range over draws; the three-of-four ratio is what the change bought.
+
+### 2. D505: `kernel-cost-selftest`, the arms on their own subject
+- **Sealed:** on master's tree the selftest step takes 35-60 minutes on Azure (195-211 before); the build step 17-19;
+  WRONG IF over 90, or any arm's verdict changes.
+- **Read:** AWS (`ip-10-0-131-128`), build step 03:56:35 → 04:16:24 = 19 m 49 s; selftest step 04:16:24 → 05:23:09 =
+  **66 m 45 s**; `kernel-cost selftest: PASS (47 arms …)`.
+- **Judged:** the WRONG IF clauses HOLD (under 90; 47 arms PASS, as on yukon). The range MISSED HIGH by about 7 minutes
+  on an AWS draw (usually the faster one), and the build step by 49 s. The prediction priced the run as "one whole-tree
+  run plus seven small ones". The four ceiling arms are not small: their subject is `Tests/Coverage.lean`, the single
+  heaviest module (D502: about 210 s a profile on the runner, and a pass reads it twice, once for the module and once for
+  its per-declaration block), so each ceiling arm is about 7 minutes and the four about 28. That is an ACCOUNTING from
+  D502's weights, not a timing: the selftest prints its arms only at its end, so no arm's own time is in the log.
+  Nothing to change: the step is a third of what it was and inside its budget with room.
+
+### 3. D502: kernel-delta's three shards
+- **Sealed:** three shard steps of 2 h 50 m-3 h 15 m each, the slowest within 1 h of the fastest.
+- **Read:** shard 1 (Azure) step 03:56:51 → 06:36:30 = **2 h 39 m 39 s**, 24 passes, a steady pass 333-348 s (the first
+  pair 1,046-1,050 s, the build); shard 3 (Azure) 03:56:53 → 06:49:00 = **2 h 52 m 07 s**, 24 passes, a steady pass 370-375 s
+  (first pair 1,065-1,067 s). Shard 2 (Azure) 03:56:53 → 07:26:31 = **3 h 29 m 38 s**, 24 passes, a steady
+  pass 446-451 s (first pair 1,354-1,356 s).
+- **Judged:** the balance clause HOLDS (slowest − fastest = 49 m 59 s, inside 1 h). The range MISSED on both
+  sides: shard 1 under 2 h 50 m by 10 minutes, shard 2 over 3 h 15 m by 14. A steady pass read 340 / 448 / 373 s against
+  the plan's estimate of 423 s each (D502). Shard 1 is the one that holds Tests.Coverage (`scripts/kernel_delta_shards.txt`,
+  its explicit line), D502's correction, and it read FASTEST, so the second read of Tests.Coverage is no longer the
+  imbalance. Each shard drew its own Azure VM, and one run per shard cannot separate a VM's speed from a shard's
+  weight: whether shard 2 stays the heavy one is a question for the next runs' per-pass readings, not this one. Every
+  shard is inside its 300-minute step, the slowest with 90 minutes to spare.
+
+**What this changes.** Nothing in the code. Two lessons for the next sealed timing range: price it over the DRAW (one
+machine name spans several VM classes, D243), and weigh each arm of a selftest by its subject's measured
+weight, not by the number of arms (D505's "small" arms were the heaviest module).
