@@ -1,7 +1,7 @@
 # a claim record: id, path, claim-sha12, lean-decl (<tracked .lean path>::<name>), stmt-sha12, author, reader, date  -- see scripts/check_prose_lean.py
 o88-2026-10-26-055	X86/Basic.lean	bf3b6efb09ab	X86/Basic.lean::X86.Regs.get_set_same	31993559e650	paper	math	2026-10-26
 o88-2026-10-26-056	X86/Program.lean	9eef5f7ee163	X86/Memory.lean::readN_congr	98b21c223063	paper	math	2026-10-26
-o88-2026-10-26-003	README.md	3775ec35ffcc	Tests/Coverage.lean::roster_covered_by_table	5a870eb99af8	paper	math	2026-10-26
+o88-2026-10-26-003	README.md	1575cf0e1115	Tests/Coverage.lean::roster_covered_by_table	5a870eb99af8	kent	math	2026-12-07
 o88-2026-10-26-004	README.md	3842c191e749	X86/Theorems.lean::step_and_reg_reg	60393937ac27	paper	math	2026-10-26
 o88-2026-10-26-005	README.md	60f97ce4f76b	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paper	math	2026-10-26
 o88-2026-10-26-006	README.md	eae0e69e5704	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paper	math	2026-10-26
@@ -142,3 +142,9 @@ o88-2026-12-03-024	paper/x86lean-semantics.tex	1cae0ab70cf5	Tests/CoverageVexMov
 o88-2026-12-03-025	paper/x86lean-semantics.tex	1cae0ab70cf5	Tests/CoverageVexMov.lean::vexstore256_unaligned_faults	752736438cf3	paris	kent	2026-12-03
 o88-2026-12-06-001	paper/x86lean-semantics.tex	83829e9fc523	X86/Theorems.lean::vcvtpkm_unaligned_faults	b2989ea88be2	paris	kent	2026-12-06
 o88-2026-12-07-001	README.md	b0702728dc57	X86/Theorems.lean::step_vbin	62a205a741d9	paris	kent	2026-12-07
+o88-2026-12-07-002	README.md	33ada1f795ab	X86/Theorems.lean::vexbin_shufb_is_vexshufb	7d60f6a68f29	kent	math	2026-12-07
+o88-2026-12-07-003	README.md	1242b551a984	X86/Theorems.lean::step_add_reg_reg	789d53d17622	kent	math	2026-12-07
+o88-2026-12-07-004	README.md	4f8fe816b673	X86/Logic.lean::Spec	38bf1e371566	kent	math	2026-12-07
+o88-2026-12-07-005	README.md	a7bf37fe602b	Tests/Coverage.lean::silicon_rows_are_not_differential_rows	61476a0fbd9d	kent	math	2026-12-07
+o88-2026-12-07-006	README.md	1575cf0e1115	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	kent	math	2026-12-07
+o88-2026-12-07-007	README.md	1a8dc50dfa76	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	kent	math	2026-12-07
