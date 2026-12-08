@@ -35107,3 +35107,12 @@ and the gate's regex now say "the VEX-encoded BMI instructions"; §6's quote of 
 recipe clause "(or, for a form x86isa does not run, a processor probe)" replaced the run but not the roster vector, and
 such a form cannot have that vector (`silicon_rows_are_not_differential_rows`). The clause is removed, so the recipe is
 the one for a differentially tested form. Both sentences moved, so records 002 and 005 owe a re-read.
+
+### 8. The flag-strictness gate, which no run of this branch had read (2026-12-08)
+A trial merge of this branch with #245's head, run before its PR, read `check_flag_strictness.py` **rc 1**:
+`scripts/step_theorem_census.py` has no unknown-flag refusal the gate recognises. The script does refuse an unknown
+argument (`refuse_unknown`, before any work), but the gate accepts only `strict_flags(__file__)` or argparse, and its
+baseline is empty. That gate runs in CI's `build` job, and this branch had no PR, so every push ran Scrub alone and the
+job never read it (x86lean's CLAUDE.md, "a push runs Scrub ALONE"). The script now carries the repository's guard as
+its first statement, and `refuse_unknown` stays: `--bogus` is refused (rc 1) before the census runs; the gate and its
+selftest rc 0; the census selftest passes.

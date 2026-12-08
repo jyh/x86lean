@@ -32,6 +32,14 @@ counts as if it were the conclusion.
 
 Usage: step_theorem_census.py [--list] [--selftest]
 """
+# The repository's unknown-flag guard, the form `check_flag_strictness.py` recognises; `refuse_unknown` below is the
+# exact one (it names the two flags), and it stays.
+if __name__ == "__main__":
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    from portable import strict_flags as _strict_flags
+    _strict_flags(__file__)
+
 import os
 import re
 import sys
