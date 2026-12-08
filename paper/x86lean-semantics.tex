@@ -65,7 +65,7 @@ step\_dshift\_mem\_undefined\_refuses.}
 
 x86lean is a formal semantics of user-level x86-64 in Lean~4, used in three ways from one definition. It
 \emph{runs}: \lean{step} is a total, executable function, so the definition proofs are about is also run against
-a processor. Theorems are \emph{stated over} it, through a characterization equation per form, a program-level step function and a small program logic. And it \emph{checks its own claims}: coverage, what was validated
+a processor. Theorems are \emph{stated over} it, through characterization equations for some of its forms, a program-level step function and a small program logic. And it \emph{checks its own claims}: coverage, what was validated
 against what, and which bits are undefined are derived from the artifact and checked in CI against the prose.
 
 This paper describes x86lean as a tool: what it does, how it is built, how it is used, and how it is
