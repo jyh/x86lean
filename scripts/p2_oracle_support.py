@@ -67,7 +67,7 @@ LISTING = os.path.join(ROOT, "vendor", "acl2", "books", "projects", "x86isa",
 # is the whole reason the census key is (mnemonic, BUCKET).
 def entry_bucket(vex, evex, pfx, feat, args):
     if evex:
-        return "AVX-512 (zmm/k)" if ":512" in evex else None   # EVEX.128/256: not a census bucket here
+        return "AVX-512 (register file)" if ":512" in evex else None   # EVEX.128/256: not a census bucket here (D482: a catalogue entry is a FORM; its masked spelling is an operand)
     if vex:
         # ⛔⛔ THE WIDTH IS NOT ALWAYS SPELLED `:128`/`:256` — D138.  x86isa marks
         # a VEX entry's lane width with SIX different tokens, and reading only

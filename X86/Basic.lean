@@ -11,6 +11,7 @@ reference only.  See PROVENANCE.md for the reading log rule.
 LANE. Personal lane, public sources only.  See CLAUDE.md.
 -/
 import X86.YmmHi
+import X86.Zmm
 
 namespace X86
 
@@ -226,7 +227,8 @@ nested field `hi`.
 ⭐ THE UPPER HALF IS ONE FIELD OF THIS STRUCTURE, NOT SIXTEEN, AND NOT A FIELD OF
 `Cpu`: D71's lesson again. `Cpu` does not grow at all, and a whole-record proof
 over `Xmms` pays for one more projection.  Bits 255:128 of YMMr are `hi.get r`;
-bits 511:256 are not modelled (MAXVL is 256 here, D341).
+bits 511:256 of ZMM0-15 are `zhi.get r` and ZMM16-31 are `zext` (Z1-0, D481: MAXVL = 512).
+*(Until Z1-0 this read "bits 511:256 are not modelled (MAXVL is 256 here, D341)".)*
 
 ⚠️ WHICH SETTER A RULE CALLS DECIDES THE UPPER-HALF RULE, never a flag: `set`
 (every legacy SSE rule) leaves `hi` untouched, so legacy SSE PRESERVES bits
@@ -251,6 +253,9 @@ structure Xmms where
   xmm15 : BitVec 128 := 0
   /-- ⭐ V3 (D341): bits 255:128 of each YMM register. -/
   hi    : YmmHi := {}
+  /-- ⭐ Z1-0 (D481): bits 511:256 of ZMM0-15, and ZMM16-31 whole. -/
+  zhi   : ZmmHi := {}
+  zext  : ZmmExt := {}
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The sixteen XMM registers, by their encoding number (SDM Vol. 2A Table 2-2 —

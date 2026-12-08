@@ -108,7 +108,7 @@ class Model(frozenset):
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
-                mmx_split=None, mmx_shift_count=(), bound=()):
+                mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -140,8 +140,17 @@ class Model(frozenset):
         # to a BOUND, not exactly: they leave the differential set as the silicon rows do, and are credited on their own
         # labelled line (`_decide`'s "bound" class), never in (a), (b) or the VEX line.
         bnd = frozenset(bound)
-        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd) | twins)
+        # ⭐ Z1-2 (D483 §2.6): the `siliconTable` rows whose note declares `EVEX.128/256/512` are carved out of the silicon
+        # set as D449 carves the T-bound rows: credited in `AVX-512 (register file)` only (`_decide`), on their own line,
+        # never in (a), the silicon line (b) or the VEX line.
+        sevx = frozenset(silicon_evex)
+        sil = sil - sevx
+        self = super().__new__(cls, (frozenset(names) - sil - mo - bnd - sevx) | twins)
         self.bound = bnd
+        self.silicon_evex = sevx
+        # ⭐ Z1-4 (D485 §3.3): the `evexLaneTable` rows, an ATTRIBUTE of mnemonics the model already implements at VEX.256
+        # (carved out of nothing, as `silicon256` is). Their AVX-512 instances are credited as `evex:<m>` (`_decide`).
+        self.evex_lane = frozenset(evex_lane)
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -192,7 +201,20 @@ def roster_mnemonic(r):
     `miss_by_ext`) is keyed by mnemonic, and its bucket says MMX. A `mm:` name is internal to the classification. Twins
     are covered and never reach the residue, but a SPLIT member's MMX row (silicon) does. Keyed by `mm:pmovmskb`, it read
     to p2_roster as a mnemonic K has no semantics for, and the pair left REFUSES for "not asked" (−40)."""
+    if r.startswith(EVEX_LANE):
+        return r[len(EVEX_LANE):]
     return r[len(MM_TWIN):] if r.startswith(MM_TWIN) else r
+
+
+# ⭐ Z1-4 (D485 §3.3, as amended in §7): the roster name of a class-A mnemonic's AVX-512 (register file) instance. The bare
+# name already carries the mnemonic's VEX.128/VEX.256 credit, and `_split`'s `mapped` is keyed by roster name ALONE, so an
+# EVEX credit under the bare name would land on the VEX or silicon line. D405's `mm:<m>` is the precedent.
+EVEX_LANE = "evex:"
+
+
+def evex_name(m):
+    """⭐ Z1-4 (D485): `vpaddw` -> `evex:vpaddw`."""
+    return EVEX_LANE + m
 
 
 def mmx_twins_of(model):
@@ -289,6 +311,16 @@ def bound_of(model):
     return getattr(model, "bound", frozenset())
 
 
+def silicon_evex_of(model):
+    """⭐ Z1-2 (D483): the EVEX silicon rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "silicon_evex", frozenset())
+
+
+def evex_lane_of(model):
+    """⭐ Z1-4 (D485): the `evexLaneTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "evex_lane", frozenset())
+
+
 def silicon256_of(model):
     """⭐ D345: the silicon rows modelled at VEX.256, or nothing for a plain set."""
     return getattr(model, "silicon256", frozenset())
@@ -335,6 +367,40 @@ def silicon256_mnemonics():
     rows = re.findall(r'mnemonic := "([^"]+)", shapes := "[^"]*", note := "([^"]*)"', m.group(0))
     return frozenset(mn for mn, note in rows if "VEX.256" in note)
 
+
+def silicon_evex_mnemonics():
+    """⭐ Z1-2 (D483 §2.6): the `siliconTable` rows whose `note` declares `EVEX.128/256/512` (the rows the model implements
+    at every EVEX length and registers 0-31, unmasked), read row by row by `silicon256_mnemonics`' rule, never a hand list.
+    A row whose note does not name it is not credited at AVX-512, which is the conservative direction."""
+    src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
+    m = re.search(r'^def siliconTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
+    if not m:
+        print("⛔ silicon: `def siliconTable` not found in X86/Coverage.lean")
+        sys.exit(2)
+    rows = re.findall(r'mnemonic := "([^"]+)", shapes := "[^"]*", note := "([^"]*)"', m.group(0))
+    return frozenset(mn for mn, note in rows if EVEX_NOTE in note)
+
+
+def evex_lane_mnemonics():
+    """⭐ Z1-4 (D485 §3.3): the `mnemonic := "…"` strings of `def evexLaneTable` (X86/Coverage.lean), by
+    `silicon_mnemonics`' rule (the definition runs to its first blank line). Absent or empty REFUSES: the class is read,
+    never assumed empty."""
+    src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
+    m = re.search(r'^def evexLaneTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
+    if not m or not m.group(0).rstrip().endswith("]"):
+        print("⛔ D485: `def evexLaneTable` not found in X86/Coverage.lean")
+        sys.exit(2)
+    mn = re.findall(r'mnemonic := "([^"]+)"', m.group(0))
+    if not mn:
+        print("⛔ D485: `evexLaneTable` has no rows — refusing, not reading zero")
+        sys.exit(2)
+    return frozenset(mn)
+
+
+# ⭐ Z1-2 (D483): the token a `siliconTable` note carries to be credited in `AVX-512 (register file)`.
+EVEX_NOTE = "EVEX.128/256/512"
+EVEX_LABEL = ("implemented at EVEX.128/256/512 and registers 0-31, unmasked, refereed by a processor (set AT, D483; "
+              "x86isa refuses every EVEX encoding) — credited in `AVX-512 (register file)` only")
 
 SILICON_SECTION = "## Implemented, refereed by a processor, NOT differentially tested"
 # ⭐ D449: the T-bound section's title, a CONTRACT with Main.lean's `bound` string; its rows are `boundTable`'s.
@@ -387,6 +453,18 @@ def lockable_mnemonics(text=None):
               "refusing, not reading zero. Regenerate: lake exe x86lean-diff coverage docs/COVERAGE.md")
         sys.exit(2)
     return lockable
+
+
+def evex_lane_line(text):
+    """⭐ Z1-4 (D485 §7): the `EVEX lane:` line of the GENERATED COVERAGE.md (`evexLaneTable`, one line, so no table-row
+    reader takes its mnemonics as names). Absent, duplicated or empty REFUSES: a stale COVERAGE.md is never read as a class."""
+    ln = re.findall(r'^EVEX lane: (.*)$', text, re.M)
+    names = re.findall(r'`([a-z0-9_]+)`', ln[0]) if len(ln) == 1 else []
+    if not names:
+        print("⛔ D485: docs/COVERAGE.md has no (or more than one) `EVEX lane:` line, or it names nothing — refusing. "
+              "Regenerate: lake exe x86lean-diff coverage docs/COVERAGE.md")
+        sys.exit(2)
+    return frozenset(names)
 
 
 def model_mnemonics():
@@ -451,8 +529,22 @@ def model_mnemonics():
     if _dup:
         print(f"⛔ D449: {sorted(_dup)} are T-bound rows AND rows of another table: two referees for one form. Refusing.")
         sys.exit(2)
-    return Model(ms, sil, vex, silicon256_mnemonics(), lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
-                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd)
+    # ⭐ Z1-4 (D485 §3.3): an `evexLaneTable` row must be a VEX.256 row of the model (class A's definition), and never also an
+    # EVEX `siliconTable` row (two credits for one AVX-512 instance).
+    s256, sevx, evl = silicon256_mnemonics(), silicon_evex_mnemonics(), evex_lane_mnemonics()
+    _evl_md = evex_lane_line(open(path, encoding="utf-8").read())
+    if _evl_md != evl:
+        print(f"⛔ D485: docs/COVERAGE.md's `EVEX lane:` line and `evexLaneTable` disagree — only in COVERAGE.md: "
+              f"{sorted(_evl_md - evl)}; only in the table: {sorted(evl - _evl_md)}. Regenerate COVERAGE.md.")
+        sys.exit(2)
+    _no256 = evl - (set(s256) | set(vex))
+    if _no256 or (evl & sevx):
+        print(f"⛔ D485: evexLaneTable rows with no VEX.256 row: {sorted(_no256)}; also EVEX siliconTable rows: "
+              f"{sorted(evl & sevx)}. Refusing.")
+        sys.exit(2)
+    return Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
+                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
+                 silicon_evex=sevx, evex_lane=evl)
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -556,6 +648,11 @@ def to_roster(m, ext=None, model=None):
         return m
     # ⭐ D369: D342's rule at `AVX (state)`: `vzeroupper` is a VEX-table row (a VEX-only one), so it maps to itself there.
     if model is not None and ext == AVX_STATE and m in vex_of(model):
+        return m
+    # ⭐ Z1-4 (D485): an `evexLaneTable` row at `AVX-512 (register file)` maps to itself, as a VEX-table row does at YMM
+    # (D344). Its siliconTable members already map there through the identity rule below; its 16 VEX-table members are not
+    # in `names_of`, so without this rule they read UNMAPPED and `_decide` never reaches its EVEX rule (selftest, red first).
+    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):
         return m
     # ⚠️ D345 (V7) needs no rule here: a `%ymm` spelling of a siliconTable mnemonic already maps to itself through
     # the identity rule below (a name the model has), and `_decide` decides its class. A branch added here was
@@ -884,6 +981,27 @@ MMX_SILICON_SECTION = "## MMX forms refereed by a processor (D407)"
 MMX_SHIFT_COUNT = "MMX shift, register/memory count (D406)"
 _MMX_SHIFT_RE = re.compile(r"ps(ll|rl|ra)[wdq]")
 
+# ⭐ Z1-1 (D482): THE AVX-512 BUCKET IS SPLIT BY WHAT THE INSTRUCTION NEEDS, because `_decide` rules on a (mnemonic,
+# bucket) PAIR and never sees an operand: one bucket made a masked `vmovdqa32 … {%k1}` and an unmasked one the same
+# cell, so crediting wave Z1's forms by mnemonic would have credited their masked spellings (wave Z2's) too. Every name
+# begins `AVX-512 (`, so a consumer that tests the prefix keeps working. The predicates are D450 §3's scan's, unchanged.
+AVX512_REG = "AVX-512 (register file)"
+AVX512_NONEW = "AVX-512 (EVEX, no new state)"
+AVX512_FEAT = "AVX-512 (opmask, broadcast or rounding)"
+AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT)
+_AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
+
+
+def avx512_bucket(ops):
+    """An AVX-512 instruction's bucket: a mask, a broadcast or embedded rounding/SAE first (wave Z2 and later); else the
+    512-bit or 16-31 register file (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new."""
+    if "%k" in ops or "{1to" in ops or "sae}" in ops:
+        return AVX512_FEAT
+    if "%zmm" in ops or _AVX512_HI.search(ops):
+        return AVX512_REG
+    return AVX512_NONEW
+
+
 def isa_bucket(mn, ops, kind="plain", evex=False):
     """⛔ THE BUCKET IS THE REASON THE MODEL CANNOT EXECUTE IT, not just the
     register file it touches.  `movq %gs:0x28, %rax` is a `mov` the model has;
@@ -902,10 +1020,10 @@ def isa_bucket(mn, ops, kind="plain", evex=False):
     # Its TEXT can be a VEX form's (dav1d's `vpmulhrsw 0x3c0(%rdx),%xmm7,%xmm1` is `62 f2 45 08 0b 4a 3c`, the EVEX
     # encoding the assembler chose for disp8*N), so no rule over the text can see it.  `evex` comes from `_classify`.
     if evex:
-        return "AVX-512 (zmm/k)"
+        return avx512_bucket(ops)
     # ⭐ D380: %xmm16-31 / %ymm16-31 exist only under EVEX, so a form naming one is AVX-512 with or without a mask.
     if re.search(r"%zmm|%k[0-7]\b|%[xy]mm(1[6-9]|2[0-9]|3[01])\b", ops):
-        return "AVX-512 (zmm/k)"
+        return avx512_bucket(ops)
     if "%ymm" in ops:
         return "AVX2/AVX (ymm)"
     if "%xmm" in ops:
@@ -952,7 +1070,11 @@ EXT_SCOPE.update({
     # load/store is IN SCOPE and NOT COVERED — a batch of its own, never implied by B0.
     "SSE (MXCSR state)":                      True,
     # register files this model does not have
-    "AVX-512 (zmm/k)":                        False,
+    # ⭐ Z1-1 (D482): the three AVX-512 buckets, each ruled out of scope as the one bucket was. Z1-2's credit hook is a
+    # `siliconTable` row whose note declares EVEX.512, credited in AVX512_REG only (`_decide`).
+    AVX512_REG:                               False,
+    AVX512_NONEW:                             False,
+    AVX512_FEAT:                              False,
     "AVX2/AVX (ymm)":                         False,
     "VEX-128 (v… xmm)":                       False,
     # ⭐ D402: IN SCOPE since the MMX file joined `Cpu` (D400) and its moves joined the model. The other MMX
@@ -1575,6 +1697,14 @@ def _decide(m, ext, model):
             return r, False, "silicon-vex"
         if ext == VEX128 and r in silicon_of(model):
             return r, False, "silicon-vex"
+        # ⭐ Z1-2 (D483 §2.6): an EVEX silicon row, in `AVX-512 (register file)` ONLY. Its masked, broadcast or rounding
+        # spellings and its EVEX spellings at registers 0-15 (the other two AVX-512 buckets) stay out of scope.
+        if ext == AVX512_REG and r in silicon_evex_of(model):
+            return r, False, "silicon-evex"
+        # ⭐ Z1-4 (D485): a class-A row computed at EVEX by lane reuse, in the same bucket and on the same line, under its
+        # own roster name so its VEX credit (the bare name) is untouched.
+        if ext == AVX512_REG and r in evex_lane_of(model):
+            return evex_name(r), False, "silicon-evex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
@@ -1937,7 +2067,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     # ⭐ D449: the T-bound line, carved out the same way and never added to any exact figure
     bnd_set = bound_of(model)
     boundn = sum(k for r, k in mapped.items() if r in bnd_set)
-    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn
+    # ⭐ Z1-2 (D483): the EVEX line, carved out the same way and never added to any other figure
+    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))
+    evexn = sum(k for r, k in mapped.items() if r in evx_set)
+    out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn - evexn
     unk     = sum(unmapped.values())
     oos     = sum(outscope.values())
     # ⭐ STATUS 7c: the operand-shape split of each credited figure, or nothing when no tally was kept
@@ -1972,6 +2105,11 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
         fh.write(f"- ⚙ **Implemented to a BOUND (T-bound, D449): {boundn:,} ({100.0*boundn/tot:.2f}%)** — legacy, VEX.128 and "
                  f"VEX.256 instructions whose mnemonic is a `boundTable` row ({BOUND_LABEL}); counted as NOT covered above, "
                  f"printed beside it and never summed into it or into the silicon or VEX line.\n")
+    if evx_set:
+        fh.write(f"- ⚙ **Implemented at EVEX (Z1-2, D483): {evexn:,} ({100.0*evexn/tot:.2f}%)** — AVX-512 instructions in "
+                 f"`{AVX512_REG}` whose mnemonic is a `siliconTable` row whose note declares `{EVEX_NOTE}` ({EVEX_LABEL}), or an "
+                 f"`evexLaneTable` row (class A, computed by lane reuse, set AV, D485); "
+                 f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
                  "mnemonic is credited within its bucket WHATEVER its operand form, so a memory-form count beside a "
@@ -2040,6 +2178,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                 vex_all={r: k for r, k in mapped.items() if r in vex_set and r not in sil_set},
                 bound=boundn, bound_pct=100.0*boundn/tot,
                 bound_all={r: k for r, k in mapped.items() if r in bnd_set},
+                silicon_evex=evexn, silicon_evex_pct=100.0*evexn/tot,
+                silicon_evex_all={r: k for r, k in mapped.items() if r in evx_set},
                 miss=miss.most_common(40), miss_all=dict(miss),
                 attribution=att, ext=ext, ext_covered=ext_covered,
                 miss_by_ext=miss_by_ext,
@@ -2205,9 +2345,12 @@ def selftest():
         ("paddw",   "SSE-legacy (xmm)",                       True),
         ("paddq",   "MMX (mm)",                               False),
         ("paddd",   "AVX2/AVX (ymm)",                         False),
-        ("movdqa",  "AVX-512 (zmm/k)",                        False),
+        ("movdqa",  AVX512_REG,                             False),
         ("movq",    "VEX-128 (v… xmm)",                       False),
         ("fstp",    "x87 (st)",                               False),
+        # ⭐ D485 §10: `fstp` is not a model mnemonic, so it reads not-covered whatever x87's ruling says, and the red probe's
+        # x87 mutant was caught by the staleness stamp alone. This row is the shape the paragraph above asks for.
+        ("add",     "x87 (st)",                               False),
         ("vzeroupper", "AVX (state)",                         False),
         # ⭐ the two P2 additions that LANDED and are therefore in scope
         ("movq",    "segment base %fs:/%gs: (P2 addition 1)", True),
@@ -2246,7 +2389,7 @@ def selftest():
     bad += [] if ok else ["scope-default"]
     # ⛔ every bucket `isa_bucket` can actually return has a ruling
     for ext in set(GPR_EXT.values()) | {
-            "GPR/other (unclassified)", "AVX-512 (zmm/k)", "AVX2/AVX (ymm)",
+            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
             "LOCK prefix (P2 addition 2)",
             "segment base %fs:/%gs: (P2 addition 1)",
@@ -2327,16 +2470,24 @@ def selftest():
     # splitting would set its own expectation): their MMX row is silicon as `mm:<m>`, and their bare name is differential.
     _spl = frozenset(mmx_split_rows(open(os.path.join(root, "docs", "COVERAGE.md"), encoding="utf-8").read()) - _sil)
     _spn = frozenset(mm_twin(m) for m in _spl)
-    _sl = _sil | (_msi - _spl) | _spn
+    # ⭐ Z1-2 (D483): the EVEX rows, READ FRESH by their note token, are a FIFTH part: carved out of the silicon set.
+    _sev = silicon_evex_mnemonics()
+    _sl = (_sil - _sev) | (_msi - _spl) | _spn
     # ⭐ D409 (A): an MMX-ONLY mnemonic is implemented, is neither a bare differential name nor silicon, and is a twin by name.
     _mo = frozenset(getattr(_M, "mmx_only", frozenset()))
     # ⭐ D449: and the T-bound rows, a fourth part of the implemented set, disjoint from the other three.
     arm(_M.silicon == _sl and not (_M & _sl) and not (_mo & _sl) and not (_bnd & (_sl | _mo))
-        and (set(_M) - _tw) | (_sl - _spn) | _mo | _bnd == set(_M.names)
+        and not (_sev & (set(_M) | _sl | _mo | _bnd)) and silicon_evex_of(_M) == _sev
+        and (set(_M) - _tw) | (_sl - _spn) | _mo | _bnd | _sev == set(_M.names)
         and _spl <= set(_M) and _tw == {mm_twin(m) for m in ((mmx_of(_M) & _sil) - _msi) | _mo},
         f"Model: {len(_M) - len(_tw)} differential + {len(_tw)} MMX twins ({len(_mo)} of them MMX-only, D409) + "
         f"{len(_sl)} silicon ({len(_msi)} of them D407's MMX section, {len(_spl)} split as mm:<m>, D411) + "
-        f"{len(_bnd)} T-bound (D449); {len(_M.names)} implemented, disjoint", "model-split")
+        f"{len(_bnd)} T-bound (D449) + {len(_sev)} EVEX (D483); {len(_M.names)} implemented, disjoint", "model-split")
+    # ⭐ Z1-2/Z1-3 (D483, D484): the EVEX reader reads exactly class B's fifteen rows (D450 §9's declared list as it was
+    # credited), and no other siliconTable note carries its token.
+    arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
+                           "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"}),
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {sorted(_sev)}", "evex-reader")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),
@@ -2354,7 +2505,7 @@ def selftest():
                          # the bare name, and its MMX row is processor-refereed (b) as `mm:pmovmskb`
                          ("pmovmskb", "SSE-legacy (xmm)", (True,  "mapped")),
                          ("pmovmskb", "MMX (mm)",         (False, "silicon")),
-                         ("pmaddwd", "AVX-512 (zmm/k)",  (False, "outscope")),
+                         ("pmaddwd", AVX512_REG,  (False, "outscope")),
                          ("andnl",   "BMI1",             (False, "silicon")),
                          ("adcxq",   "ADX",              (True,  "mapped")),
                          # ⚠️ D379 moved `pmulld` from this arm's "unmapped" example into the silicon class; the
@@ -2377,7 +2528,7 @@ def selftest():
                          ("rcpss",   "SSE-legacy (xmm)", (False, "bound")),
                          ("vrcpps",  "VEX-128 (v… xmm)", (False, "bound")),
                          ("vrsqrtps", "AVX2/AVX (ymm)",  (False, "bound")),
-                         ("vrcpps",  "AVX-512 (zmm/k)",  (False, "outscope")),
+                         ("vrcpps",  AVX512_REG,  (False, "outscope")),
                          # ⭐ D437: a siliconTable row in `AVX (state)` (VZEROALL, VEX.256 and operand-less) is the
                          # silicon class there, as D369 made the VEX-table row `vzeroupper` the VEX class
                          ("vzeroall", "AVX (state)",     (False, "silicon-vex")),
@@ -2390,11 +2541,106 @@ def selftest():
                          # D345: a silicon row modelled at VEX.256 is the silicon class at ymm; a VEX.128-only one
                          # stays "a name the model has, in a form it cannot represent"
                          ("vmulps",  "AVX2/AVX (ymm)",   (False, "silicon-vex")),
-                         ("vaesenc", "AVX2/AVX (ymm)",   (False, "outscope"))):
+                         ("vaesenc", "AVX2/AVX (ymm)",   (False, "outscope")),
+                         # ⭐ Z1-2 (D483): an EVEX row is credited in the register-file bucket ONLY; its masked and its
+                         # registers-0-15 spellings stay out of scope, and an EVEX mnemonic with no row stays unmapped
+                         ("vmovdqa32", AVX512_REG,   (False, "silicon-evex")),
+                         ("vmovdqa32", AVX512_FEAT,  (False, "outscope")),
+                         ("vmovdqa32", AVX512_NONEW, (False, "outscope")),
+                         # D484: class B is whole, so the unmapped probe is a class-A EVEX mnemonic with no row
+                         ("vinserti32x4", AVX512_REG, (False, "silicon-evex")),
+                         # ⭐ Z1-4 (D485): a class-A row is credited in the register-file bucket, and its VEX credit
+                         # stays its own (a VEX-table row and a siliconTable VEX.256 row, one of each)
+                         ("vpaddw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpaddw", "AVX2/AVX (ymm)", (False, "vex")),
+                         ("vpmulhrsw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpmulhrsw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpmulhrsw", AVX512_NONEW, (False, "outscope")),
+                         # ⭐ Z1-5 (D487): family A2, one shift per arm kind (imm/count, variable, byte), each credited in
+                         # the register-file bucket while its VEX.256 silicon credit stays its own
+                         ("vpsrad", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsrad", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsravd", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsravd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsrldq", AVX512_REG, (False, "silicon-evex")),
+                         ("vpsrldq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpsrad", AVX512_NONEW, (False, "outscope")),
+                         ("vpsrlw", AVX512_FEAT, (False, "outscope")),  # D487 §9: the 45 masked instances stay out
+                         # ⭐ Z1-6 (D488): family A3, one move per source table (a VEX-table row, a siliconTable row),
+                         # credited in the register-file bucket while its VEX credit stays its own
+                         ("vmovups", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovups", "AVX2/AVX (ymm)", (False, "vex")),
+                         ("vmovntdq", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovntdq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         # ⭐ Z1-7 (D489): family A4, a broadcast with a GPR spelling and one without
+                         ("vpbroadcastw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpbroadcastw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vbroadcastsd", AVX512_REG, (False, "silicon-evex")),
+                         ("vbroadcastsd", AVX512_FEAT, (False, "outscope")),
+                         # ⭐ Z1-8 (D490): family A5, a siliconTable row (`outscope` before) and the VEX-table row vmovddup
+                         # (`unmapped` before, `vex` at ymm); a masked or broadcast spelling stays out of the credit
+                         ("vpabsw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpabsw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vmovddup", AVX512_REG, (False, "silicon-evex")),
+                         ("vmovddup", "AVX2/AVX (ymm)", (False, "vex")),
+                         ("vmovddup", AVX512_FEAT, (False, "unmapped")),
+                         # ⭐ Z1-9 (D492): family A6, siliconTable rows (`outscope` before); the imm8-only VEX row vpermpd
+                         # and the VEX row vpermd, each in the register file and at ymm
+                         ("vpermq", AVX512_REG, (False, "silicon-evex")),
+                         ("vpermq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpermd", AVX512_REG, (False, "silicon-evex")),
+                         ("vpermpd", AVX512_REG, (False, "silicon-evex")),
+                         # ⭐ Z1-9 (D493): family A7, siliconTable rows (`outscope` before), one with demand and one without
+                         ("vpmovzxbw", AVX512_REG, (False, "silicon-evex")),
+                         ("vpmovzxbw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vpmovsxwq", AVX512_REG, (False, "silicon-evex")),
+                         # ⭐ Z1-10 (D494): family A8, siliconTable rows (`outscope` before), one with demand and one without;
+                         # VDIVPS is not taken (D494 §2.1), so it stays `outscope`
+                         ("vfmadd213pd", AVX512_REG, (False, "silicon-evex")),
+                         ("vfmadd213pd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
+                         ("vfmsubadd132ps", AVX512_REG, (False, "silicon-evex")),
+                         ("vdivps", AVX512_REG, (False, "outscope")),
+                         ("vpermb", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
         d337 += 1
+    # ⭐ D485 §10: the ROSTER NAME each AVX-512 credit lands under. `mapped` is keyed by name alone, so a lane row credited
+    # under its bare name lands on its VEX credit's key; the class arms above compare (covered, class) and never saw it
+    # (the red probe's bare-name mutant was caught by the staleness stamp alone).
+    for m, ext, want_r in (("vpaddw", AVX512_REG, "evex:vpaddw"), ("vpaddw", "AVX2/AVX (ymm)", "vpaddw"),
+                           ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
+                           ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
+                           ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
+                           ("vpbroadcastw", AVX512_REG, "evex:vpbroadcastw"),  # D489
+                           ("vpabsw", AVX512_REG, "evex:vpabsw"), ("vmovddup", AVX512_REG, "evex:vmovddup"),  # D490
+                           ("vpermq", AVX512_REG, "evex:vpermq"), ("vpermps", AVX512_REG, "evex:vpermps"),  # D492
+                           ("vpmovzxwd", AVX512_REG, "evex:vpmovzxwd"),  # D493
+                           ("vmulpd", AVX512_REG, "evex:vmulpd"),  # D494
+                           ("vmovdqa32", AVX512_REG, "vmovdqa32")):
+        _r = _decide(m, ext, _M)[0]
+        arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
+            "evex-key:" + m + "/" + ext)
+        d337 += 1
+    # ⭐ D485 §10: and the EVEX line in report()'s OWN figures (D405 §4: an arm on the function missed the figure). Nothing
+    # pinned the line's set: a report that dropped the `evex:<m>` names moved D485's 16,720 to "not differentially covered"
+    # with every arm green. One instance per class, each beside the line it must not reach.
+    _fxe = collections.Counter({("vmovdqa32", "vector", "AA", AVX512_REG): 3,        # D483: an EVEX siliconTable row
+                                ("vpaddw",    "vector", "AA", AVX512_REG): 5,        # D485: a lane row, VEX-table twin
+                                ("vpaddw",    "vector", "AA", "AVX2/AVX (ymm)"): 7,  # its VEX credit, on the VEX line
+                                ("vpmulhrsw", "vector", "AA", AVX512_REG): 2,        # D485: a lane row, silicon twin
+                                ("vpmulhrsw", "vector", "AA", "AVX2/AVX (ymm)"): 11})  # its silicon credit
+    with contextlib.redirect_stdout(io.StringIO()):
+        _re = report("fixture-evex", _fxe, _M, io.StringIO(), {}, 1, 1)
+    _want_e = {"vmovdqa32": 3, "evex:vpaddw": 5, "evex:vpmulhrsw": 2}
+    arm(_re["silicon_evex"] == 10 and _re["silicon_evex_all"] == _want_e and _re["vex_all"] == {"vpaddw": 7}
+        and _re["silicon_all"] == {"vpmulhrsw": 11} and _re["covered"] == 0 and _re["total"] == 28
+        # `miss_all` is everything not in (a), the credited lines included (the honest arm's 41 carries its 35 silicon)
+        and sum(_re["miss_all"].values()) == 28,
+        f"D485: report()'s EVEX line {_re['silicon_evex']} = {_re['silicon_evex_all']} (want 10 = {_want_e}); VEX line "
+        f"{_re['vex_all']}, silicon {_re['silicon_all']}, covered {_re['covered']}, not in (a) "
+        f"{sum(_re['miss_all'].values())} of {_re['total']}", "evex-line")
+    d337 += 1
     # ⭐⭐ D405: an MMX twin of a processor-refereed row is class (a), and its XMM form stays (b). A synthetic model whose
     # MMX set also holds `pmullw` (a siliconTable mnemonic), because the shipped tree may not have the twin yet.
     # ⭐⭐ D409 (A): a mnemonic whose ONLY rows are MMX rows (no XMM row at all: paddusb) is a TWIN by name, so its bare name
@@ -2781,8 +3027,8 @@ def selftest():
             bad.append(f"body:{n_p}/{n_i}")
 
     ext_arms = [
-        (("vpaddd", "%zmm2, %zmm1, %zmm0"), "AVX-512 (zmm/k)"),
-        (("vpcmpeqb", "%zmm1, %zmm0, %k1"), "AVX-512 (zmm/k)"),
+        (("vpaddd", "%zmm2, %zmm1, %zmm0"), AVX512_REG),
+        (("vpcmpeqb", "%zmm1, %zmm0, %k1"), AVX512_FEAT),
         (("vpaddd", "%ymm2, %ymm1, %ymm0"), "AVX2/AVX (ymm)"),
         (("vpaddd", "%xmm2, %xmm1, %xmm0"), "VEX-128 (v… xmm)"),
         (("paddd", "%xmm1, %xmm0"), "SSE-legacy (xmm)"),
@@ -2827,9 +3073,9 @@ def selftest():
         (("frobnicate", "%rax"), "GPR/other (unclassified)"),
         # ⭐ D380: registers 16-31 exist only under EVEX, so they are AVX-512 even with no %zmm and no mask (an
         # unmasked `vpmulld %ymm17,…` was bucketed ymm and CREDITED as VEX.256). The 15s and the low registers stay.
-        (("vpmulld", "%ymm17,%ymm1,%ymm3"), "AVX-512 (zmm/k)"),
-        (("vpaddd", "%xmm16,%xmm1,%xmm0"), "AVX-512 (zmm/k)"),
-        (("vmovdqu64", "(%rax),%ymm31"), "AVX-512 (zmm/k)"),
+        (("vpmulld", "%ymm17,%ymm1,%ymm3"), AVX512_REG),
+        (("vpaddd", "%xmm16,%xmm1,%xmm0"), AVX512_REG),
+        (("vmovdqu64", "(%rax),%ymm31"), AVX512_REG),
         (("vpaddd", "%ymm15,%ymm1,%ymm0"), "AVX2/AVX (ymm)"),
         (("paddd", "%xmm15,%xmm0"), "SSE-legacy (xmm)"),
         (("vpaddd", "%xmm1,%xmm2,%xmm0"), "VEX-128 (v… xmm)"),
@@ -2864,11 +3110,11 @@ def selftest():
     # ⭐ D385: EVEX is read from the BYTES. Red-first: the EVEX line and its VEX twin have IDENTICAL text, so any rule
     # over the text gives them one bucket; only the bytes separate them. Lines in LLVM objdump's raw format.
     raw_arms = [
-        ("   24041: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "AVX-512 (zmm/k)"),
+        ("   24041: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", AVX512_NONEW),
         ("   24041: c4 e2 41 0b 8a c0 03 00 00   \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "VEX-128 (v… xmm)"),
-        ("   24056: 62 f2 45 28 0b 52 0a         \tvpmulhrsw\t0x140(%rdx), %ymm7, %ymm2", "AVX-512 (zmm/k)"),
+        ("   24056: 62 f2 45 28 0b 52 0a         \tvpmulhrsw\t0x140(%rdx), %ymm7, %ymm2", AVX512_NONEW),
         # a legacy prefix before the 62 is still EVEX; a 66-prefixed SSE form is not
-        ("   10: 67 62 f1 7d 08 6f 01            \tvmovdqa32\t(%ecx), %xmm0", "AVX-512 (zmm/k)"),
+        ("   10: 67 62 f1 7d 08 6f 01            \tvmovdqa32\t(%ecx), %xmm0", AVX512_NONEW),
         ("   20: 66 0f 6f c1                     \tmovdqa\t%xmm1, %xmm0", "SSE-legacy (xmm)"),
         # the no-bytes format the other arms drive is unchanged
         ("   30:\tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1", "VEX-128 (v… xmm)"),
@@ -2912,7 +3158,7 @@ def selftest():
         _, _ev = forms_from_lines(["   0: 62 f2 45 08 0b 4a 3c         \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1"], _m)
         _, _vx = forms_from_lines(["   0: c4 e2 41 0b 8a c0 03 00 00   \tvpmulhrsw\t0x3c0(%rdx), %xmm7, %xmm1"], _m)
         _evb = {b for (_r, b) in _ev}; _vxb = {b for (_r, b) in _vx}
-        ok = _evb == {"AVX-512 (zmm/k)"} and _vxb == {"VEX-128 (v… xmm)"}
+        ok = _evb == {AVX512_NONEW} and _vxb == {"VEX-128 (v… xmm)"}
     except SystemExit as e:
         ok, _evb, _vxb = False, str(e)[:60], "-"
     print(("  ✔ " if ok else "  ⛔ ") + f"model forms bucket by bytes: EVEX -> {_evb}, VEX twin -> {_vxb}")
@@ -3233,7 +3479,10 @@ def selftest():
         print(("  ✔ " if ok else "  ⛔ ") + "the document is byte-restored")
         bad += [] if ok else ["stamp-restore"]
     if bad:
-        print(f"demand-census selftest: FAIL ({len(bad)} arms)")
+        # ⭐ D485 §10: the failed arms are NAMED, so `census_redprobe.py` can tell a mutant caught by a semantic arm from one
+        # caught only by the staleness stamp (which moves on ANY behaviour change, right or wrong). As JSON: a tag may carry
+        # any separator (`packed:` and `raw:` tags carry operand text), and a joined list then cannot be split back.
+        print(f"demand-census selftest: FAIL ({len(bad)} arms: {json.dumps(bad)})")
         return 1
     n_new = (len(mmx_arms) + len(name_arms) + len(packed_arms) +
              len(body_arms) + len(ext_arms) + len(sym_arms) +

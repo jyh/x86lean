@@ -627,6 +627,37 @@ SILICON_PATHS = (
     ("mk_tail_rows.py", "vexfp_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D422: set T, set E's VEX twins (`x_vp{addsb,addusb,addusw,subsb,acksswb}{128,256}_{r,m}`, disjoint from the paths above).
     ("mk_vexsilt_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D483: set AT, the four EVEX integer moves (`e_{dqa,dqu}{32,64}_{x,y,z}_{r,l,s}_*`, registers 0-15 and 16-31); x86isa
+    # refuses every EVEX encoding (D483 P1). Its own probe (six ZMM registers, a buffer). Its row lines carry the function
+    # and its `_at` label, so the regex names both.
+    ("mk_evexmov_rows.py", "evexmov_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), e_\w+_at, '),
+    # D484: set AU, the rest of class B (`b_vp{xor,or,and,andn}{d,q}_*`, `b_v{inserti,extracti,broadcasti}32x4_*`); x86isa
+    # refuses every EVEX encoding (D484 P1). Set AT's probe and row format.
+    ("mk_evexb_rows.py", "evexmov_probe.c", "b_", r'^  \{"[^"]+", (b_\w+), b_\w+_at, '),
+    # D485: set AV, class A's family A1 (`a_<kind>_{x,y,z}_{r,m}_*`, the 56 vbinApply kinds at registers 0-31); x86isa
+    # refuses every EVEX encoding (D485 P1). Set AT's probe and row format.
+    ("mk_evexa_rows.py", "evexmov_probe.c", "a_", r'^  \{"[^"]+", (a_\w+), a_\w+_at, '),
+    # D487: set AW, class A's family A2, the shifts (`s_<mnemonic>_{x,y,z}_{i,im,x,xm,v,dq,dqm}_*`, at registers 0-31);
+    # x86isa refuses every EVEX encoding (D487 P1). Set AT's probe and row format (its rows carry a buffer seed after).
+    ("mk_evexs_rows.py", "evexmov_probe.c", "s_", r'^  \{"[^"]+", (s_\w+), s_\w+_at, '),
+    # D488: set AX, class A's family A3, the moves (`m_{aps,ups,ntdq}_{x,y,z}_{r,l,s}_*`, ntdq store only); x86isa refuses
+    # every EVEX encoding (D488 P1). Set AT's generator (imported), probe and row format.
+    ("mk_evexmova_rows.py", "evexmov_probe.c", "m_", r'^  \{"[^"]+", (m_\w+), m_\w+_at, '),
+    # D489: set AY, class A's family A4, the broadcasts (`c_<mnemonic>_{x,y,z}_{x,m,g}_*`); x86isa refuses every EVEX
+    # encoding (D489 P1). Set AT's probe and row format; a GPR function loads RCX before its `_at` label.
+    ("mk_evexbc_rows.py", "evexmov_probe.c", "c_", r'^  \{"[^"]+", (c_\w+), c_\w+_at, '),
+    # D490: set AZ, class A's family A5, the in-lane imm shuffles, dups, abs and clmul (`h_<mnemonic>_{x,y,z}_{r,m}_*`);
+    # x86isa refuses every EVEX encoding (D490 P1). Set AT's probe and row format; its header also requires VPCLMULQDQ.
+    ("mk_evexsh_rows.py", "evexmov_probe.c", "h_", r'^  \{"[^"]+", (h_\w+), h_\w+_at, '),
+    # D492: set BA, class A's family A6, the cross-lane permutes (`r_<mnemonic>_{i,v}_{y,z}_{r,m}_*`, a prefix no other
+    # generator uses); x86isa refuses every EVEX encoding (D492 P1). Set AT's probe and row format.
+    ("mk_evexperm_rows.py", "evexmov_probe.c", "r_", r'^  \{"[^"]+", (r_\w+), r_\w+_at, '),
+    # D493: set BB, class A's family A7, the widening moves (`t_<mnemonic>_{x,y,z}_{r,m}_*`, a prefix no other generator
+    # uses); x86isa refuses every EVEX encoding (D493 P1). Set AT's probe and row format.
+    ("mk_evexpmovx_rows.py", "evexmov_probe.c", "t_", r'^  \{"[^"]+", (t_\w+), t_\w+_at, '),
+    # D494: set BC, class A's family A8, FP arithmetic, FMA3 and the packed conversions (`u_<mnemonic>_{x,y,z}_{r,m}_*`,
+    # a prefix no other generator uses); x86isa refuses every EVEX encoding (D494 P1). Its own probe, set AT's plus MXCSR.
+    ("mk_evexfp_rows.py", "evexfp_probe.c", "u_", r'^  \{"[^"]+", (u_\w+), u_\w+_at, '),
 )
 
 
@@ -644,13 +675,58 @@ def silicon_mnemonics():
     return mn
 
 
+def width_keyed(f):
+    """⭐ D491 (row 193): D257's and D436 F6's width key, read from the FORM. objdump prints a REGISTER-source
+    `cvtsi2s*`/`vcvtsi2s*` bare and the memory form suffixed, and `siliconTable` spells the suffixed row (`vcvtsi2sdl`), so
+    a register form takes `l`/`q` from its source's class. The spellings that carry it are the census's own list
+    (`demand_census.WIDTH_KEYED`), imported, so the two tools cannot disagree about which ones do. Fails closed: any other
+    source class keeps the printed name."""
+    import demand_census as DC
+    mn, ops = f
+    if mn in DC.WIDTH_KEYED and ops and ops[0] in ("r32", "r64"):
+        return mn + ("l" if ops[0] == "r32" else "q")
+    return mn
+
+
 def silicon_key(f, mn):
-    """The `siliconTable` mnemonic a form belongs to, or None: its printed mnemonic if that is a row, else its
-    width-erased one (D336)."""
-    if f[0] in mn:
-        return f[0]
+    """The `siliconTable` mnemonic a form belongs to, or None: its printed mnemonic (width-keyed, D491) if that is a row,
+    else its width-erased one (D336)."""
+    k = width_keyed(f)
+    if k in mn:
+        return k
     w = widthless(f)[0]
     return w if w in mn else None
+
+
+# ⭐ D491 (row 193): `siliconTable` rows whose referee is a processor probe with NO rows-header generator, so no
+# SILICON_PATHS entry can parse a form for them. Each names its referee's files; the join PRINTS every exclusion on every
+# run, and refuses an exclusion that is stale (the mnemonic now has a probed form, is no longer a row, or its referee's
+# files are gone): an exclusion is a claim, and a wrong one would hide the next unprobed row of the same name.
+SILICON_UNPARSED = {
+    "hlt": (("hwprobe/hlt_probe.c", "hwprobe/hlt_ops.S"), "D444: HLT at CPL 3 is #GP(0), a fault probe"),
+    "incsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
+    "rdsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
+}
+
+
+def check_silicon_join(got, mn, excl=None, root=None):
+    """None when every `siliconTable` mnemonic has a probed form or a live exclusion, else the refusal. `got` is the set
+    of mnemonics the probes' forms key to, `mn` the table's. Pure, so the selftest arms it with synthetic sets."""
+    excl = SILICON_UNPARSED if excl is None else excl
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if root is None else root
+    stale = sorted(set(excl) & got)
+    if stale:
+        return "excluded mnemonic(s) now have a probed form, drop the exclusion: " + ", ".join(stale)
+    notrow = sorted(set(excl) - set(mn))
+    if notrow:
+        return "excluded mnemonic(s) are not siliconTable rows: " + ", ".join(notrow)
+    gone = sorted(m for m, (files, _why) in excl.items() if not all(os.path.exists(os.path.join(root, p)) for p in files))
+    if gone:
+        return "excluded mnemonic(s) whose referee files are gone: " + ", ".join(gone)
+    missing = sorted(set(mn) - got - set(excl))
+    if missing:
+        return "siliconTable mnemonic(s) with no probed form: " + ", ".join(missing)
+    return None
 
 
 def silicon_forms(work):
@@ -717,9 +793,11 @@ def silicon_forms(work):
         if key is not None:
             forms[f].append(strip_us(fn))
     got = {silicon_key(f, mn) for f in forms}
-    if got != mn:
-        raise SystemExit("⛔ silicon: siliconTable mnemonic(s) with no probed form: "
-                         + ", ".join(sorted(mn - got)))
+    why = check_silicon_join(got, mn)
+    if why:
+        raise SystemExit("⛔ silicon: " + why)
+    for m, (files, reason) in sorted(SILICON_UNPARSED.items()):
+        print(f"  silicon: {m} EXCLUDED from the join (no rows-header generator; refereed by {' + '.join(files)}; {reason})")
     return dict(forms)
 
 
@@ -1410,7 +1488,35 @@ def selftest():
         print(f"⛔ D342 VEX classification: why={why} with_silicon={got}"); bad += 1
     if [r["id"] for r in classify_silicon(rs, sil) if r["with_silicon"]] != []:
         print("⛔ D342: without the VEX table, a VEX-only row read COVERED WITH SILICON"); bad += 1
-    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 13 arms)")
+    # ⭐ D491 (row 193): the join's width key and its exclusions. Each arm is a case the old join got wrong, or a plant of
+    # one refusal; the count printed below is this list's length, never a typed number.
+    T = {"vcvtsi2sdl", "vcvtsi2sdq", "hlt", "pshufb"}
+    ex = {"hlt": (("hwprobe/hlt_probe.c",), "fixture")}
+    d491 = [
+        ("a register-source vcvtsi2sd keys to its suffixed row by its source's width",
+         silicon_key(("vcvtsi2sd", ("r32", "xmm", "xmm")), T) == "vcvtsi2sdl"
+         and silicon_key(("vcvtsi2sd", ("r64", "xmm", "xmm")), T) == "vcvtsi2sdq"),
+        ("a memory-source form keeps its printed suffix",
+         silicon_key(("vcvtsi2sdl", ("m", "xmm", "xmm")), T) == "vcvtsi2sdl"),
+        ("a mnemonic outside the census's WIDTH_KEYED takes no suffix", width_keyed(("pshufb", ("r32", "xmm"))) == "pshufb"),
+        ("control: probed forms plus a live exclusion cover the table",
+         check_silicon_join({"vcvtsi2sdl", "pshufb"}, {"vcvtsi2sdl", "pshufb", "hlt"}, ex) is None),
+        ("an unprobed row with no exclusion refuses",
+         "no probed form: hlt" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"}, {}) or "")),
+        ("a stale exclusion (the mnemonic now has a probed form) refuses",
+         "now have a probed form" in (check_silicon_join({"hlt", "pshufb"}, {"pshufb", "hlt"}, ex) or "")),
+        ("an exclusion of a mnemonic that is not a row refuses",
+         "not siliconTable rows" in (check_silicon_join({"pshufb"}, {"pshufb"}, ex) or "")),
+        ("an exclusion whose referee files are gone refuses",
+         "referee files are gone" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"},
+                                                          {"hlt": (("hwprobe/no_such_probe.c",), "fixture")}) or "")),
+        ("the shipped exclusions name files that exist",
+         all(os.path.exists(os.path.join(ROOT, p)) for files, _why in SILICON_UNPARSED.values() for p in files)),
+    ]
+    for name, good in d491:
+        if not good:
+            print(f"⛔ D491 arm: {name}"); bad += 1
+    print("primitive-census selftest:", "FAIL" if bad else f"OK ({len(cases)} shapes + 13 arms + {len(d491)} D491 arms)")
     return 1 if bad else 0
 
 

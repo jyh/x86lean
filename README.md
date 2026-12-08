@@ -30,7 +30,7 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **83 of the 159**
+total function `step`. Theorems in `X86/` apply `step` to **83 of the 160**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 44, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 24; only whether the
@@ -39,7 +39,8 @@ post-state stated. One of those 2 is `vex`, the constructor that carries the
 VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
 their own), named by 2 theorems. The other constructors' forms are
 characterized by SDM anchor examples, differential runs against x86isa and
-processor probes. `scripts/step_theorem_census.py` derives these numbers, and
+processor probes; not every form has all three (see "Refereed by a processor,
+not differentially"). `scripts/step_theorem_census.py` derives these numbers, and
 `check_readme_snapshot.py` holds this paragraph to them.
 
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
@@ -109,13 +110,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  503 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  518 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 390 of the 503 are vector forms spelled
-  with a leading `v` (VEX.128 or VEX.256). Each is checked by `hwprobe/` —
+  computed by a textbook SHA-256. 405 of the 518 are vector forms spelled
+  with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
+  EVEX forms, D483 and D484). Each is checked by `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
@@ -124,8 +126,25 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded (AVX-512: no ZMM or mask
-  register), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
+- **Not in scope.** Everything EVEX-encoded but class B and class A's families A1 to A8 (AVX-512: no mask
+  register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
+  the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
+  `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
+  128-bit lane: the packed-integer add, subtract, multiply, multiply-add, saturating, min/max and average
+  kinds, `vpsadbw`, `vpshufb`, the packs and unpacks, and the eight FP logic spellings) and the 13 shifts of
+  family A2 (`vpsrlw`/`vpsrld`/`vpsrlq`, `vpsraw`/`vpsrad` and `vpsllw`/`vpslld`/`vpsllq` by imm8 or by one
+  xmm or m128 count, the variable `vpsravd`/`vpsllvd`/`vpsrlvd`, and the byte shifts `vpsrldq`/`vpslldq`)
+  and the 3 moves of family A3 (`vmovups`, `vmovaps`, and `vmovntdq`, a store only) and the 6 broadcasts of
+  family A4 (`vpbroadcastb/w/d/q`, also from a GPR, `vbroadcastss`, `vbroadcastsd`) and the 13 of family A5, the
+  in-lane imm shuffles, dups, abs and clmul (`vpshufd`/`vpshuflw`/`vpshufhw`, `vmovshdup`/`vmovsldup`/`vmovddup`,
+  `vpabsb`/`vpabsw`/`vpabsd`, `vshufps`/`vshufpd`, `vpalignr`, `vpclmulqdq`) and the 4 cross-lane permutes of
+  family A6 (`vpermq` and `vpermpd` by imm8 and by a variable index, `vpermd`, `vpermps`, at EVEX.256 and EVEX.512
+  only) and the 12 widening moves of family A7 (`vpmovzx*`/`vpmovsx*`, every kind) and the 49 FP kinds of
+  family A8 (`vaddps/pd`, `vsubps/pd`, `vmulps/pd`, the 36 packed FMA3 spellings and the 7 packed conversions,
+  MXCSR.RC read and its sticky flags written; `vdivps/pd` not taken; `docs/COVERAGE.md`'s
+  `EVEX lane:` line names all 156), which Z1-2 to Z1-10 model unmasked at every
+  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492, D493 and D494; the ZMM upper bits are state
+  since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the
   six packed moves, loads and stores (V9b) and `vmovddup`'s memory source (D359)
