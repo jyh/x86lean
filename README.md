@@ -36,8 +36,8 @@ state the whole post-state as an equation for 44, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 24; only whether the
 step halts for 13; and for 2 only that the step equals another form's, with no
 post-state stated. One of those 2 is `vex`, the constructor that carries the
-VEX-encoded vector forms (the BMI instructions, VEX-encoded too, have
-constructors of their own), named by 2 theorems. The other constructors' forms are
+VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
+their own), named by 2 theorems. The other constructors' forms are
 characterized by SDM anchor examples, differential runs against x86isa and
 processor probes. `scripts/step_theorem_census.py` derives these numbers, and
 `check_readme_snapshot.py` holds this paragraph to them.
@@ -227,8 +227,7 @@ lake exe x86lean-diff selftest cmpxchg8b          # …just the arms whose name 
 
 Add a form: a constructor in the AST, its `step` case, a characterization
 theorem where you state one (`scripts/step_theorem_census.py --list` marks them
-`EQ`), a vector in the roster's spelling, and a differential run (or, for a form
-x86isa does not run, a processor probe).
+`EQ`), a vector in the roster's spelling, and a differential run.
 `python3 scripts/claimed_forms.py --remaining` lists the unclaimed rows with
 their shapes and says which bucket each is in.
 

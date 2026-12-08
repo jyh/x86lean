@@ -35099,3 +35099,11 @@ mnemonics.
   "One of those N" with the ALIAS count (it used to read the number and never compare it), and its mutations
   tolerate line wraps. The STOP arm went blind at this edit, and the selftest's own "changed nothing" check caught it.
   The gate reads 22 numbers.
+
+### 7. math's read (2026-12-07, at c0993ce): 3 CONCUR, 2 CONCUR with a LOW, both taken
+math read the five sentences in kent's wording; its seven record lines landed at 1815b98. LOW 1: "the BMI instructions,
+VEX-encoded too" is false for TZCNT, which is BMI1 but legacy-encoded (`.bitcnt .tzcnt`). The README, the census docstring
+and the gate's regex now say "the VEX-encoded BMI instructions"; §6's quote of the old words is history. LOW 2: my
+recipe clause "(or, for a form x86isa does not run, a processor probe)" replaced the run but not the roster vector, and
+such a form cannot have that vector (`silicon_rows_are_not_differential_rows`). The clause is removed, so the recipe is
+the one for a differentially tested form. Both sentences moved, so records 002 and 005 owe a re-read.

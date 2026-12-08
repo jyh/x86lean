@@ -376,7 +376,7 @@ tm = re.search(r'apply `step` to \*\*(\d+) of the (\d+)\*\* constructors of the 
                r'least one form: they state the whole post-state as an equation for (\d+), .*? part of it for '
                r'(\d+); only whether the step halts for (\d+); and for (\d+) only that the step equals another '
                r"form's, with no post-state stated\. One of those (\d+) is `vex`, the constructor that carries the "
-               r'VEX-encoded vector forms \(the BMI instructions, VEX-encoded too, have constructors of their own\), '
+               r'VEX-encoded vector forms \(the VEX-encoded BMI instructions have constructors of their own\), '
                r'named by (\d+) theorems\.', flat)
 if not tm:
     die("⛔ could not find the README's theorem paragraph (`apply `step` to **N of the N** constructors ...`). "

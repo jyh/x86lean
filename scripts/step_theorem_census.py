@@ -16,7 +16,7 @@ THE CLASSES, per constructor, the strongest any theorem's TYPE gives it:
 Only the left side of an equation classifies: an application on an alias's right side raises no class.
 A constructor counts once its FIRST theorem lands: a theorem may fix an operand shape (`step_mov_reg_reg`) or a
 kind, or assume a hypothesis, so a class says "for at least one form of the constructor", never "for every form".
-`vex` carries the VEX-encoded vector forms (the BMI instructions, VEX-encoded too, have constructors of their own),
+`vex` carries the VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of their own),
 so its count of theorems is reported on its own.
 
 HOW A THEOREM IS READ (kent's reads of D504 §5 and §6): the file is masked first (check_prose_lean.lean_mask:
