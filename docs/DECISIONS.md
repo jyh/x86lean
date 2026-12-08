@@ -37966,3 +37966,69 @@ baseline is empty. That gate runs in CI's `build` job, and this branch had no PR
 job never read it (x86lean's CLAUDE.md, "a push runs Scrub ALONE"). The script now carries the repository's guard as
 its first statement, and `refuse_unknown` stays: `--bogus` is refused (rc 1) before the census runs; the gate and its
 selftest rc 0; the census selftest passes.
+
+## D511 — `kernel-delta-redfirst` built the whole tree four times to read one module: arm 2 (the planted constructor) is scoped to the plant's file; arm 1, the control, is unchanged
+
+**Why.** The job's step has a 310-minute cap. On Z1's tree it read 291 min (dispatch 47944944026), 296 (#238's run
+48046976290, 95.5 % of cap) and 206 (#238's run 48102808652). Per pass, from 48046976290's own lines: arm 1 cold
+2,860 + 2,846 s, warm 500-514 s × 6, 146 min; arm 2 cold 2,861 + 2,957 s, warm 511-548 s × 6, about 150 min. A cold
+pass is a whole-tree build (`emit_json`'s targets are `X86`, `Tests`, `X86Native` under `--shard`) plus one profile,
+about 2,350 s over a warm pass. So four whole-tree builds were about 192 of the 296 minutes, and every wave adds to each.
+Arm 2 asks one question: does a plant whose cost lands in X86.Syntax red the gate? It read the whole shard to answer it.
+
+### 1. The change
+- `PLANT_MODULE = "X86.Syntax"` and `plant_file()` name the plant's module once; `plant_constructors` edits
+  `plant_file()`, and arm 2 measures with `only=[plant_file()]`. `--only-files` narrows the BUILD as well as the profile
+  (`kernel_cost.only_scope` hands `lake build` the listed modules, which builds what they import: D506), so each of arm
+  2's trees builds X86.Syntax's import closure, 8 modules (X86.Basic, Memory, Oracle, State, Syntax, Value, YmmHi, Zmm),
+  not the tree.
+- `measure(only=…)` hands `only` to every pass, records `"only"` in its result, and refuses `only` beside `shard` (exit
+  2) before it makes a worktree. A pass line prints `outside only` for a module the scope does not read, never 0.
+- `verdict(scoped=False)` REFUSES (rc 2) a reading that carries `"only"`; arm 2 alone passes `scoped=True`. So a saved
+  `arm2-planted.json` replayed through `--readings` as a gate is refused, and the merge gate (which never passes `only`)
+  cannot judge a partial reading. The sharded path already refuses one by its coverage check (D474).
+- Arm 1 is NOT changed. The shelved design (row 213) also proposed building arm 1 once (base and head from one built
+  tree) and reusing that tree as arm 2's base. Not taken: arm 1 is the control for the gate's own measurement, which
+  builds two trees, and on one tree its base side would hold the only pass that follows a build. The two worktree
+  builds stay the price of the control mirroring the gate. Once arm 2 is scoped, reusing arm 1's tree for arm 2's base
+  saves only a closure build.
+- `kernel_delta.py --selftest` 143 → 156 arms (`selftest_measure_scope`, no measurement: `measure`, `profile` and `git`
+  are recording stubs, and each group's control comes first). Nine mutants, each a fresh copy in `scripts/` run as
+  `__main__`, each KILLED by exactly the arm aimed at it: arm 2 back on the shard; arm 2 judged without `scoped=True`;
+  `verdict`'s refusal removed (reds the direct arm and the `--readings` arm); `measure` dropping `only` before
+  `profile`; `measure` not recording it; `measure`'s `only`+`shard` refusal removed; the plant editing another file;
+  arm 1 scoped too; the pass line printing 0 outside the scope.
+- The citations that named `ku_delta.py --selftest-measure` as `--only-files`' one caller (`kernel_cost.py`'s D506
+  comment, `profile`'s docstring) now name both callers.
+
+### 2. Measured: arm 2 alone on yukon (arm64, a development box), 2026-12-08 ~22:41-22:44Z
+`measure("HEAD", "HEAD", 2, plant=plant_constructors(512), only=[plant_file()])` at fb91634, through the fleet lock
+(`lean-route: wrapper`), with predictions sealed in the probe's header before it ran:
+- P1 HOLDS: every pass read X86.Syntax alone; the result carries `"only": ["X86/Syntax.lean"]`.
+- P2 HOLDS: the two cold passes (the closure build plus one profile) took 56 and 71 s; the warm ones 22 and 31 s. The
+  whole arm took 181 s of wall. A whole-tree cold pass is about 2,860 s on the runner.
+- P4 HOLDS: `verdict` without `scoped=True` refused the same reading, rc 2.
+- ⛔ P3 WAS WRONG: rc 3 (UNMEASURABLE), not rc 1. X86.Syntax read base 2,850 / 2,350 ms and head 3,240 / 3,230 ms:
+  delta +635 ms against a 486 ms budget, band ±627 ms at `--repeats 2`, the box at load1 10-17 (other seats building).
+  The plant here is 1.3x its budget (CI's draws read +2,080 against 881 and +1,490 against 753, 2.0-2.4x), so on this
+  box at two repeats the band covers the margin. That is a fact about the repeat count and the box, and the shard
+  scope would read the same module through the same profile. CI runs the arm at `--repeats 4`; the PR run is the test
+  the prediction below names.
+
+**What is traded, declared.** Arm 2 no longer reads the shard's other modules beside its plant. It did not need them.
+The plant changes no other module (the comment above `plant_constructors`). FAILED outranks UNMEASURABLE in `verdict`
+whatever else is in scope. The per-unit band (K·se) does not depend on how many units are read. The family-wise cut
+belongs to arm 1 alone. What arm 2 no longer exercises is `verdict` over a full shard of real readings with a plant
+among them. Arm 1 still drives `verdict` over that shard on identical trees, and the fast selftest's stubbed cases
+drive the rc ranking.
+
+**Prediction, sealed before this change's PR run, per phase (D507's lesson).** Arm 1 is unchanged: two cold passes of
+1,890-2,960 s and six warm passes of 360-520 s, 105-150 min, on the draws 48046976290 and 48102808652 read. Arm 2 is
+under 15 minutes in all: two cold passes that build X86.Syntax's closure and six passes that profile one file. The step
+is under 170 minutes (55 % of cap) on any draw these two runs read. Arm 2 is rc 1 with X86.Syntax OVER BUDGET.
+WRONG IF arm 2 takes over 20 minutes (then `only` did not narrow the build on the runner), the step is over 186 minutes
+(60 % of cap), or arm 2 does not red its plant.
+
+**Limits.** The cap's headroom is bought on arm 2 alone; arm 1 grows with every wave as before (≈ 146 min on Z1's tree
+at the slower draw). If arm 1 alone approaches the cap, the next step is the one declined above (a shared build), with
+the bias it would add measured first.
