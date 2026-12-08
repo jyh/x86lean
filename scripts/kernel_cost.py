@@ -796,19 +796,50 @@ CEIL_ARM_SUBJECT = "Tests/Coverage.lean"   # the module whose `@decl`/`@tail` li
 LOAD_ARM_SUBJECT = "X86/Flags.lean"        # any one small module: the load arms are about the load, not a module
 
 
-def only_modules():
-    """`X86LEAN_ONLY_MODULES` as a list of module files, or None when unset. Refuses (ValueError) an empty list or a
-    file `modules()` does not list."""
-    v = os.environ.get("X86LEAN_ONLY_MODULES")
-    if v is None:
-        return None
+def module_file_list(v, what):
+    """`v` (comma-separated module files) as a list, or ValueError naming `what` when the list is empty or names a
+    file `modules()` does not list. One parser for both restrictions: `X86LEAN_ONLY_MODULES` and `--only-files`."""
     want = [x.strip() for x in v.split(",") if x.strip()]
     have = modules()
     missing = [w for w in want if w not in have]
     if not want or missing:
-        raise ValueError(f"X86LEAN_ONLY_MODULES={v!r} names {missing if missing else 'no file'}; it takes module files "
+        raise ValueError(f"{what}={v!r} names {missing if missing else 'no file'}; it takes module files "
                          f"`modules()` lists, comma-separated")
     return want
+
+
+def only_modules():
+    """`X86LEAN_ONLY_MODULES` as a list of module files, or None when unset. Refuses (ValueError) an empty list or a
+    file `modules()` does not list."""
+    v = os.environ.get("X86LEAN_ONLY_MODULES")
+    return None if v is None else module_file_list(v, "X86LEAN_ONLY_MODULES")
+
+
+# ⚠️ D506: `--emit-json --only-files <file>,<file>` profiles those files and builds only what they import. It is
+# an ARGUMENT, not an environment variable, so a variable left set in a job cannot narrow a real reading: its one
+# caller is `ku_delta.py --selftest-measure`, whose arms are about three modules (A′'s ms units, one of them the
+# planted one) and which read the WHOLE tree six times on Z1 (~410 min against its step's 310, run 47944944026).
+# The JSON says `"only"`, so a reader can always see that a reading is partial; `ku_delta.verdict` refuses (rc 2)
+# to judge such a reading as a gate. kernel-delta and ku-delta never pass it.
+ONLY_FLAG = "--only-files"
+
+
+def only_scope(argv, want, shard):
+    """None when `argv` has no `--only-files`; else (files, build targets, `want` kept to those files), or ValueError.
+    A pure function, so `ku_delta.py --selftest` arms it without starting a build. Refused: the flag with no value
+    (it would read the whole tree under a name that promised a part), the flag beside `--shard`, an empty list, and
+    a file `modules()` does not list."""
+    if ONLY_FLAG not in argv:
+        return None
+    i = argv.index(ONLY_FLAG)
+    v = argv[i + 1] if i + 1 < len(argv) else None
+    if v is None or shard is not None:
+        raise ValueError(f"{ONLY_FLAG} takes module files and does not combine with --shard "
+                         f"(given: {v!r}, --shard {shard!r})")
+    files = module_file_list(v, ONLY_FLAG)
+    names = {mod_name(f) for f in files}
+    # `lake build <module>` builds what the module imports, and nothing only the other files need.
+    return files, sorted(names), [m for m in want if m in names]
 
 
 # ⭐ D474 (F2): THE SHARD PLAN. kernel-delta's runner job ran 5 h 26 m at the stack's landing (run 47129355822:
@@ -1283,7 +1314,14 @@ def emit_json():
             want = [x for x in sys.argv[i + 1].split(",") if x]
         if a == "--shard" and i + 1 < len(sys.argv):
             shard = sys.argv[i + 1]
-    files = modules()
+    files, targets = modules(), ["X86", "Tests", "X86Native"]
+    try:
+        scope = only_scope(sys.argv, want, shard)
+    except ValueError as e:
+        sys.stderr.write(f"⛔ {e}\n")
+        return 2
+    if scope is not None:
+        files, targets, want = scope
     if shard is not None:
         # D474: the plan is read from THIS script's tree (the current one), so both sides of a delta share it.
         try:
@@ -1297,7 +1335,7 @@ def emit_json():
             return 2
         names = {mod_name(f) for f in files}
         want = [m for m in want if m in names]
-    b = lean_route.run("build", ["X86", "Tests", "X86Native"])
+    b = lean_route.run("build", targets)
     if b.returncode != 0:
         sys.stderr.write(f"⛔ {os.getcwd()}: `lake build` failed, so every reading "
                          f"below would be about a tree that does not compile.\n"
@@ -1355,7 +1393,9 @@ def emit_json():
                       # are different conditions and this field says which.
                       "lean_route": lean_route.route()[0],
                       # D474, additive: which shard of the plan this pass read (None = every module).
-                      "shard": shard}))
+                      "shard": shard,
+                      # D506, additive: the files an --only-files pass was restricted to (None = every module).
+                      "only": files if scope is not None else None}))
     return 0
 
 
