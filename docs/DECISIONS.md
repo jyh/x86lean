@@ -35027,3 +35027,179 @@ posted from this source. Each was re-read at the object before it was changed.
 - **Owed:** L1 and L2 re-hash two sentences, so their records go STALE (o88-2026-12-06-001, o88-2026-12-03-017) and
   two non-author re-reads are owed before this merges. None of these files is a D372 reading input
   (`kernel_drift.reading_input` False for the paper, the script and this file), so no drift row is owed.
+
+## D500 — `ku-delta-redfirst` at 93-97 % of its step's cap on an Azure draw: ARM 2's base is ARM 1's reading, reused (three trees measured, not four)
+
+**Why.** kent measured the job's measuring step at the forge (12-06): 3 h 37 m (run 47625442469), 4 h 47 m (47629622963),
+4 h 59 m (47699225983, master at 0f9e61b), against `timeout-minutes: 310`. Read at the objects: no `.lean` differs between
+the three revisions (7ae8c2b, 3bf782c, 0f9e61b), and the jobs' own PER-RUN lines name the box: the 3 h 37 m run drew AWS
+(`ip-10-0-133-254`), both ~5 h runs drew Azure (`runnervm5g69j`). So it is the draw, not a slope: the same tree costs
+about 1.35× more on Azure, and an Azure draw already uses 93-97 % of the step. The step cannot be given more: the job is
+at D477's 350 (checkout 10 + lean-action 30 + the step's 310). Any growth of the tree crosses the cap on an Azure draw.
+
+**Where the time goes** (run 47699225983): four tree measurements, each ~37 min of profile and ~35 min of ku read.
+ARM 1 measures the unplanted head twice (the identical-trees control). ARM 2 then measured that same unplanted head a
+THIRD time, as the base beside the planted head.
+
+**The change.** In ARM 2 the base is read for Δku only: A′'s ms half there is judged against the per-run ceilings ARM 1
+derived, from ARM 1's head. ku is exact, and ARM 1 has just shown it identical on both sides. So `measure(…,
+base_from=ctl)` takes ARM 2's base from ARM 1's head reading (`reused_base`) and measures only the planted head. It
+refuses (rc 2) unless the reading is of the SAME revision, UNPLANTED, on THIS box, over the SAME modules, and the base
+side is a copy. The run prints `base: REUSED …` where it used to print `profiling base …`, and the data carries
+`base_reused`.
+- **Arms** (`--selftest`, 49 → 56): a control (the base side equals ARM 1's head side exactly, as a copy), four REDs (a
+  planted reading, another revision, another box, a differing module set, the last naming the module), and the wiring
+  (ARM 2 passes `base_from=ctl`; LIMIT: read from the source, not driven). RED BACKWARDS: six mutants, each guard or the
+  copy or the wiring removed in turn; each reds exactly its own arm (55/56 each).
+- **What it gives up:** ARM 2's `base_ms` is now ARM 1's head reading, taken about 75 min earlier in the same job. No
+  verdict reads it; the readings print it.
+- **Not touched:** ARM 1 (its two measurements ARE the control: an exact counter shown equal on two readings), the plant,
+  the verdicts, the step's budget.
+
+**Prediction, sealed before the PR's run.** The PR's own `ku-delta-redfirst` run prints `base: REUSED` once, passes
+(ARM A passes the plant, ARM A′ refuses it on the ms ceiling), and its measuring step takes about three quarters of a
+four-tree run on the same class of draw: about 3 h 30 m to 3 h 50 m on Azure, about 2 h 40 m to 2 h 50 m on AWS.
+WRONG IF it takes more than 4 h 15 m on Azure (the saving did not happen) or if ARM 2's verdict differs from the
+four-tree runs'.
+
+## D502 — Row 205: kernel-delta's shard 2 is the heavy shard because the plan weighs Tests.Coverage once and every pass reads it twice; the planner counts the second read, and the plan is re-derived (n = 3, 423 s a pass each)
+
+**Why now.** `kernel-delta-shard (2)` took 4 h 39 m (run 47629751217) and 4 h 56 m (run 47739283377) of its step's 300
+minutes, while shards 1 and 3 took 2 h 10 m to 3 h 11 m. Z1's PR adds about eleven `Tests.AnchorsEvex*` modules, so its
+first CI run would put a shard over the cap (D477 ends it FAILED). Row 205 asked which partition `--shard-plan` makes and
+why it is unbalanced, before Z1's PR runs.
+
+### 1. The cause, measured from the run's own readings
+- `--shard-plan` balances by each module's median `cpu.real_s`, the wall of `profile_module` (D474). It is a cost
+  partition, longest first, not a count partition.
+- `kernel_cost --emit-json` profiles every module of its shard and THEN profiles each `--decl-modules` file again, for its
+  per-declaration times (`per_declaration`, a second `lean` with `--json` and a 100 ms threshold). Nothing times that
+  second call. The only gated-declaration module is Tests.Coverage (`kernel_ceilings.txt`, three `@decl` lines).
+- Run 47739283377's three shard files (#240's PR run, Azure, 12 passes a side), pass wall minus the sum of the shard's
+  module walls, median:
+  ```
+    shard 1   349 s a pass   348 s of modules   remainder   0-1 s
+    shard 2   659-662 s      443-448 s           remainder 212-213 s    Tests.Coverage's own wall: 210 s
+    shard 3   271-272 s      271 s               remainder   0 s
+  ```
+  The remainder is Tests.Coverage's second read, and only the shard holding it carries one.
+- The D474 plan, re-estimated with the second read counted, gives 347 · 651 · 271 s a pass against the observed medians
+  349 · 659-662 · 271-272 s. Counted once, it gives 347 · 442 · 271 s, which is what D474 balanced.
+
+### 2. The change
+- `shard_plan` weighs a module read twice a pass at twice its wall. `decl_pass_modules` names those modules: the
+  readings' own `decl_map` (what that run did) united with this tree's gated declarations (what the next run will do).
+  `--shard-plan` prints them on a `# weighed twice` line beside its estimate.
+- Two selftest arms (`shard_arms`, 135 → 137): walls 10 (gated), 12 and 7 over two shards put the gated module alone
+  (20 | 12 + 7); the control with no gated module gives 12 | 10 + 7. Red backwards: with the doubling removed as a mutant
+  the selftest fails exactly the first arm (1 of 137) and the control stays green.
+- `scripts/kernel_delta_shards.txt` is re-derived by `--shard-plan` from the same run's merged readings at n = 3: 99
+  modules (Tests.AlignProbeTheorems, which had no line, now has one), an estimated 423 · 423 · 423 s a pass. Shard 1 is
+  Tests.Coverage (420 s with its second read) and seven small modules. The file's lines equal the derivation (`cmp`).
+- n = 4 buys master nothing: Tests.Coverage alone is 420 s, so its shard stays at 420 s and the other three fall to
+  283 s.
+- **Z1 is different, and larger than row 205 said.** ⛔ *Corrected before any PR: this bullet first read "about +500 s a
+  pass of new modules … a 675 s shard at n = 3 and about 450 s at n = 4", carried from row 205's estimate. Three routes
+  put it at three to four times that.* Z1's eleven new anchor modules, estimated on the runner (no runner reading of
+  them exists yet), per head pass:
+  ```
+    katmai kernel ms (Z1-0's K, 12-05) × the anchors' runner wall / katmai kernel   594 s × 2.92 = 1,732 s
+        (that ratio over 35 existing anchor modules: p25 2.15, p75 3.16, so 1,274-1,873 s)
+    yukon ku (Z1's A′, 12-06) × the runner's seconds per M ku                        307.6 M × 6.14 = 1,889 s
+        (a fit over 62 existing anchor modules, r = 0.97)
+    katmai wall × the runner/katmai wall ratio over the 13 modules over 15 s         1,376 s
+        (katmai's walls come in ~10 s steps, so this route is the coarsest)
+  ```
+  So Z1's head pass is about 3,000 s against master's 1,269 s. Its own PR runs 12 base and 12 head passes, about 14 h of
+  runner time: n = 4 gives about 3.6 h a shard plus the builds, n = 5 about 2.9 h. Once Z1 is on master both sides
+  read about 3,000 s, 24 passes are about 20 h, and n = 6 gives about 3.3 h a shard (Tests.Coverage's floor is 2.8 h).
+  ⇒ Z1's PR places its own modules and widens the plan in its own diff, before its first CI run; the width every later
+  PR pays is a decision owed at Z1's landing, from Z1's own run.
+
+### 3. Placing modules no run has read: `--estimate`
+Z1's modules have no runner reading before the run its plan must already fit, and D474's rule is that the plan's lines
+are DERIVED, never chosen. So `--shard-plan R --shard N --estimate FILE` takes `<module> <seconds>` lines for modules the
+readings do not hold, weighs them at that (twice if gated, as a read module is), and prints an `# ESTIMATED, not read`
+line naming each with its weight. An estimate for a module the readings hold REFUSES: a reading beats an estimate, and a
+silent override would let a guess move measured modules. The estimate file's derivation is the PR's to state.
+Six more `shard_arms` (137 → 143): an estimated module placed at its weight; the refusal for a read module; three bad
+estimate files (a non-number, a zero, a duplicate); a well-formed file with comments as the control. Red backwards: with
+the refusal removed, exactly its arm fails (1 of 143); with the estimates ignored, exactly the placement arm fails.
+
+**And the seam the widening crosses: `check_ci_shards.py` check 12.** Nothing tied kernel-delta's `matrix.shard`, the
+`/N` its measuring step passes and the plan's `@shards N` together. A `/N` the plan does not hold refuses at each
+shard's start, but a matrix SHORTER than N leaves a shard no job reads, and only the `kernel-delta` job's merge says so,
+after the other shards' 3-4 h. Check 12 holds the three equal; seven selftest arms (a control on the real files; a
+shorter matrix; a /N the plan does not hold; a literal k; the plan widened with ci.yml unchanged, which is Z1's seam;
+the job renamed; an unreadable plan as a refusal) and the PyYAML-absent refusal (41 → 48 arms). Red backwards: with
+the matrix comparison off, exactly the two matrix plants fail; the real `main` run with ci.yml's kernel-delta matrix
+cut to `[1, 2]` fails, naming check 12 (the file restored, `cmp`).
+
+### 4. What this step is
+A method-only change (kernel_delta.py; the plan file is an exempt path), so its kernel-delta run is an IDENTITY (row
+85). It rides D500's branch so one PR run reads both sealed predictions: D500's on `ku-delta-redfirst`, this one on the
+three shard jobs.
+
+**Prediction, sealed before the PR's run.** The three `kernel-delta-shard` measuring steps each take about 24 × 423 s
+plus the builds, about 2 h 50 m to 3 h 15 m on Azure, and the slowest is within 1 h of the fastest. On an AWS draw every
+shard scales by the same draw's factor (D474's merge refuses mixed machine classes), so the spread prediction holds there
+too. WRONG IF the shard holding Tests.Coverage takes more than 1 h longer than the others (the second read is not what
+was missing), or any shard's median pass differs from its estimate here by more than 15 %.
+
+**Limits.** The second read is estimated as the module's own wall, not timed: the remainder above is what checks it.
+The plan's balance is a forecast from one run of one tree. A module added after it goes to its hash shard until a line
+places it (D474).
+
+## D505 — Z1's dispatch run (47944944026) put `kernel-cost-selftest` over two budgets: its build step at 30 minutes, and a selftest that profiles the whole tree once per arm. The arms now profile their own subject, through an announced seam that cannot pass, and the build step has 60 minutes
+
+**Why now.** The dispatch run of Z1's head (paris/z1-arm-c 421742d, Z1's n = 6 plan) failed `kernel-cost-selftest` in its
+`lean-action` step: `##[error]The action has timed out.` at 30 minutes, with 127 of 145 modules built (the last was
+`Tests.AnchorsEvexMovA`). On master that step builds in 17-19 minutes (runs 47699225983, 47777093497, 47816470497),
+and in the same Z1 run the `build` job, which has no step limit, built in 26 minutes. Z1's plan priced kernel-delta's
+shards and named the ku-delta jobs as unpriced. It did not price this job at all.
+
+### 1. The second wall, behind the first
+`kernel_cost.py --selftest` runs the gate as a subprocess eight times: four ceiling arms, two load arms, the no-load
+arm, and the positive control. Each run profiles EVERY module (`main()` loops over `modules()`). On master the step
+takes 195-211 minutes of its 310 (the same three runs), about 26 minutes a run. Z1 adds about 1,743 s of runner wall
+to each whole-tree pass (Z1's estimate), so eight runs would add about 232 minutes, past the step's budget and past the
+job's 360-minute cap. Raising the build step alone would have moved the red into the next step.
+
+### 2. The change
+- `X86LEAN_ONLY_MODULES=<file>,…` restricts `main()`'s profile loop, and its per-declaration block, to those files.
+  It acts in `main()` only. `modules()`, `emit_json` and every kernel-delta reading are untouched.
+- The seam can only make a verdict STRICTER, like `X86LEAN_FAKE_LOADAVG` before it, and that is enforced, not
+  asserted. Every run under it prints `MODULES RESTRICTED … this run is a PROBE`. A run that would read CLEAN
+  returns rc 4 (`kernel-cost gate: PROBE`), never 0. `--register` under it REFUSES, rc 2, because `--register`
+  rewrites the whole file from what it profiled. An unset variable changes nothing. An empty list, or a file
+  `modules()` does not list, refuses rc 2.
+- The selftest arms take their subject. The four ceiling arms plant `@decl`/`@tail` lines of Tests.Coverage, so they
+  run on `Tests/Coverage.lean`. The three load arms test the load reading, so they run on `X86/Flags.lean`. The
+  positive control stays the whole tree, and it pops the variable, so a caller's environment cannot narrow it.
+- A new arm, *the seam cannot pass*, runs the generous control ceilings over `X86/Flags.lean` at a load inside the
+  band. Everything that would make a whole-tree run CLEAN is present there, and it must read PROBE, rc 4.
+- The arm count the selftest prints now includes the no-load arm, which it never counted.
+- `ci.yml`: the job's `lean-action` step (the one that builds) has 60 minutes and the selftest step 280. The job stays
+  at 350 (D477, `check_ci_shards.py` check 11, CLEAN).
+
+### 3. Measured
+All on yukon, through the fleet lock, in the r205 worktree:
+- **The seam, driven:** `X86LEAN_ONLY_MODULES=X86/Flags.lean` with the generous ceilings at load 1.00 printed
+  `MODULES RESTRICTED … to 1 of 99 file(s)`, profiled X86.Flags (5.6 ms) alone, printed the per-declaration block as
+  `NOT READ (outside X86LEAN_ONLY_MODULES; a PROBE)`, and ended `kernel-cost gate: PROBE`, rc 4.
+- **Red backwards:** the same run with the rc-4 branch removed (a mutant copy) printed `kernel-cost gate: CLEAN`, rc 0.
+  That is exactly what the new arm refuses.
+- **The selftest:** `kernel_cost.py --selftest` PASS, 47 arms (master printed 45: plus the seam arm, plus the no-load
+  arm the count now includes), 47 ✔ lines, rc 0. ⚠️ yukon was loaded, so the control read UNMEASURABLE and passed
+  without checking CLEAN. That arm is CI's to read on a runner; its whole-tree run is unchanged by this commit.
+  Wall 83 min, lock queueing included, so it is not a runner figure.
+
+**Prediction, sealed before r205's PR run.** On the master tree, `kernel-cost-selftest`'s selftest step takes about one
+whole-tree run plus seven small ones: 35-60 minutes on Azure, against 195-211 before. On Z1's tree it takes 65-110
+minutes. Its build step takes 17-19 minutes on master and 35-50 on Z1. WRONG IF the master step takes more than 90
+minutes, which would mean an arm still profiles the tree. Also WRONG IF any arm's verdict changes from the 195-211
+minute runs, which would mean an arm's subject was mis-scoped.
+
+**Limits.** The ceiling arms no longer read the other modules' plain ceilings. That was never their question: the
+whole-tree control and kernel-delta read those. The seam's safety rests on the rc-4 rule and the PROBE line, both
+driven by an arm. Nothing stops a caller from setting the variable on a real run, but such a run cannot exit 0.

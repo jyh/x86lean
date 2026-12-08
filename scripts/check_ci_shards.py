@@ -17,8 +17,9 @@ says PASS, because each shard really did pass.
 THE ORCHESTRATOR**, where none of this repository's other gates can see it. This
 file is the gate for that one seam.
 
-It checks ELEVEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
-were added with their own docstrings below and the count here was never moved.)
+It checks TWELVE things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
+were added with their own docstrings below and the count here was never moved. 11 is D477's; 12 is D502's,
+kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -288,6 +289,54 @@ def check_step_timeouts(text):
     return out
 
 
+KD_SHARD_JOB = "kernel-delta-shard"
+
+
+def check_kernel_delta_shards(text, plan_n):
+    """12. D502 (2026-12-07): kernel-delta's `matrix.shard`, the `/N` its measuring step passes, and the shard plan's
+    `@shards N` (scripts/kernel_delta_shards.txt) agree. Each disagreement is caught at run time, but late: a /N the
+    plan does not hold refuses at each shard's start (`kernel_cost.shard_files`), while a matrix SHORTER than N leaves a
+    shard that no job reads, and only the `kernel-delta` job's merge says so, after every other shard's 3-4 h. Z1
+    widens the plan (D502 §2), so its PR crosses this seam. `plan_n` is the plan's N, or a string naming why it could
+    not be read (a refusal, never a pass)."""
+    try:
+        import yaml
+    except ImportError:
+        return ["check 12 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
+    if not isinstance(plan_n, int):
+        return [f"check 12: the shard plan could not be read ({plan_n}), so its N is unverified"]
+    j = ((yaml.safe_load(text) or {}).get("jobs") or {}).get(KD_SHARD_JOB)
+    if not isinstance(j, dict):
+        return [f"check 12: ci.yml has no job `{KD_SHARD_JOB}`, so its shard count is unverified (renamed? name the new "
+                f"job in KD_SHARD_JOB)"]
+    out = []
+    mx = ((j.get("strategy") or {}).get("matrix") or {}).get("shard")
+    if not isinstance(mx, list) or mx != list(range(1, plan_n + 1)):
+        out.append(f"`{KD_SHARD_JOB}`'s matrix.shard is {mx!r}, not 1..{plan_n} (the plan's @shards {plan_n}): "
+                   f"a shard outside the matrix is read by no job, and only the merge after the run says so")
+    runs = " ".join(str(st.get("run", "")) for st in j.get("steps") or [] if "kernel_delta.py" in str(st.get("run", "")))
+    specs = re.findall(r'--shard\s+(\$\{\{[^}]*\}\}|\S+?)/(\d+)', runs)
+    if not specs:
+        out.append(f"`{KD_SHARD_JOB}` has no `kernel_delta.py … --shard <k>/<N>` step, so nothing is sharded the way "
+                   f"the plan says")
+    for k, n in specs:
+        if not k.startswith("${{"):
+            out.append(f"`{KD_SHARD_JOB}` passes a LITERAL k={k!r}: every job would read the same shard")
+        if int(n) != plan_n:
+            out.append(f"`{KD_SHARD_JOB}` passes /{n} but the plan holds @shards {plan_n}: every shard refuses at its "
+                       f"start")
+    return out
+
+
+def _plan_n():
+    """The shard plan's N, or a string naming why it could not be read."""
+    try:
+        import kernel_cost
+        return kernel_cost.read_shard_plan()[0]
+    except Exception as e:      # a plan that cannot be read is reported by check 12, never skipped
+        return f"{type(e).__name__}: {e}"
+
+
 def _skip_seam_selftest():
     """Drive checks 5-8 both ways.  A gate watched only passing has been probed
     for NOISE and not for SILENCE, and an arm that cannot fire is
@@ -447,6 +496,31 @@ def _skip_seam_selftest():
     arm("⛔ PLANT 11: a capped job renamed away is caught, not read as clean", d, True,
         "has no job", check=check_step_timeouts)
 
+    # ── 12 (D502): kernel-delta's matrix, its /N and the plan's @shards N.
+    n0 = _plan_n()
+    c12 = lambda t: check_kernel_delta_shards(t, n0)
+    arm("CONTROL 12: the REAL ci.yml and the REAL plan agree", base_text, False, check=c12)
+    if isinstance(n0, int):
+        d = copy.deepcopy(base); d["jobs"][KD_SHARD_JOB]["strategy"]["matrix"]["shard"] = list(range(1, n0))
+        arm("⛔ PLANT 12: a matrix one SHORTER than the plan is caught (a shard no job reads)", d, True,
+            "read by no job", check=c12)
+        d = copy.deepcopy(base)
+        for stp in d["jobs"][KD_SHARD_JOB]["steps"]:
+            if "kernel_delta.py" in str(stp.get("run", "")):
+                stp["run"] = stp["run"].replace(f"/{n0} ", f"/{n0 + 1} ")
+        arm("PLANT 12: a /N the plan does not hold is caught", d, True, "plan holds", check=c12)
+        d = copy.deepcopy(base)
+        for stp in d["jobs"][KD_SHARD_JOB]["steps"]:
+            if "kernel_delta.py" in str(stp.get("run", "")):
+                stp["run"] = stp["run"].replace("${{ matrix.shard }}/", "1/")
+        arm("PLANT 12: a LITERAL k is caught", d, True, "LITERAL", check=c12)
+        arm("⛔ PLANT 12: the plan widened and ci.yml not (Z1's seam) is caught", base_text, True, "not 1..",
+            check=lambda t: check_kernel_delta_shards(t, n0 + 1))
+        d = copy.deepcopy(base); d["jobs"][KD_SHARD_JOB + "-renamed"] = d["jobs"].pop(KD_SHARD_JOB)
+        arm("PLANT 12: the job renamed away is caught, not read as clean", d, True, "has no job", check=c12)
+    arm("PLANT 12: an unreadable plan is a refusal, not a pass", base_text, True, "could not be read",
+        check=lambda t: check_kernel_delta_shards(t, "ValueError: no `@shards N` line"))
+
     # ⛔ AND THE REFUSAL PATH ITSELF, DRIVEN.  A refusal that has never fired is
     # a branch nobody has executed, and this one decides whether a missing parser
     # reads as "clean" or as "unverified".
@@ -458,14 +532,16 @@ def _skip_seam_selftest():
         ok = len(out) == 1 and "COULD NOT RUN" in out[0] and "REFUSAL" in out[0]
         out11 = check_step_timeouts(base_text)
         ok = ok and len(out11) == 1 and "COULD NOT RUN" in out11[0] and "REFUSAL" in out11[0]
-        out = out + out11
+        out12 = check_kernel_delta_shards(base_text, 3)
+        ok = ok and len(out12) == 1 and "COULD NOT RUN" in out12[0] and "REFUSAL" in out12[0]
+        out = out + out11 + out12
     finally:
         if _saved == "__absent__":
             _sys.modules.pop("yaml", None)
         else:
             _sys.modules["yaml"] = _saved
     arms.append("refusal path")
-    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8 and 11 REFUSE (not a silent pass)"
+    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11 and 12 REFUSE (not a silent pass)"
           + ("" if ok else f"   -> {out}"))
     if not ok:
         red += 1
@@ -535,6 +611,9 @@ bad += check_close_group(text, open(CLOSE_WORKFLOW, encoding="utf-8").read()
                          if os.path.exists(CLOSE_WORKFLOW) else None)
 # ── 11: the cap is a named red (D477, 2026-12-04).
 bad += check_step_timeouts(text)
+# ── 12: kernel-delta's matrix, its /N and the shard plan agree (D502, 2026-12-07).
+KD_N = _plan_n()
+bad += check_kernel_delta_shards(text, KD_N)
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -549,5 +628,6 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"pull-request run only, and ci-close.yml joins that group, keyed by the PR number, on a closed PR "
       f"(merged or not); and every step of the {len(CAPPED_JOBS)} capped jobs ({', '.join(CAPPED_JOBS)}) carries "
       f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
-      f"one as a FAILURE naming a step. NOT BOUNDED, declared: "
+      f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
+      f"@shards {KD_N}. NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
