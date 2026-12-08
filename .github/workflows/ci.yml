@@ -1505,6 +1505,9 @@ jobs:
   #
   # ⚠️ `fetch-depth: 0` IS LOAD-BEARING for the same reason as `kernel-delta`: the
   # gate profiles the change's BASE and does not invent one.
+  # ⭐ D508: the profile reads A′'s ms units only (the three the registry gates), because nothing else in the job
+  # reads a profile reading; the Δku population is every module file of both revisions, read from git by
+  # `kernel_cost.modules()`'s rule (the profiler's own input list), and every module's ku is still read.
   ku-delta:
     runs-on: ubuntu-latest
     concurrency:
@@ -1554,14 +1557,22 @@ jobs:
           exit "$rc"
 
   # ⭐ ARM A′'s MEASURED RED-FIRST ARM ON THE MACHINE THE GATE RUNS ON (ARMA-1 step 3, D244).
-  # `ku_delta.py --selftest-measure` profiles two real tree pairs: identical trees (Δku must be
-  # EXACTLY 0 and both arms CLEAN), then a ku-BLIND plant (K3, n=8000, in X86/Basic.lean) that
-  # ARM A must PASS and ARM A′ must REFUSE on the ms ceiling. It is the only arm that shows A′'s ms
+  # `ku_delta.py --selftest-measure` profiles identical trees (Δku must be EXACTLY 0 and both arms
+  # CLEAN), then a ku-BLIND plant (K3, n=8000, in X86/Basic.lean) that ARM A must PASS and ARM A′
+  # must REFUSE on the ms ceiling. The plant's base is the control's head reading, REUSED (the same
+  # unplanted tree; `reused_base`, 2026-12-06), so the job measures three trees, not four. It is the only arm that shows A′'s ms
   # half firing HERE, against THIS machine's ceilings, rather than on the box they were not
   # registered for.
   # ⛔ ITS OWN JOB, WITH NO cancel-in-progress ON MASTER (a superseded PR run only, since 2026-10-13), FOR D224's REASON: a verdict that a later push can
-  # cancel concludes one time in five and reads as coverage. Priced from 16 runner `ku-delta` jobs:
-  # one tree pair is ~13 min, so this job is ~25 min a push.
+  # cancel concludes one time in five and reads as coverage. ⚠️ ITS OLD PRICE (~25 min a push, from
+  # 2026-09) IS LONG GONE: on 2026-12-06 one tree read ~37 min of profile plus ~35 min of ku, and the
+  # job (four trees then) took 3 h 37 m on an AWS draw and 4 h 47 m-4 h 59 m on Azure, against its
+  # step's 310 (D477's budget); hence the reuse above.
+  # ⭐ D506: AND EVEN THREE WHOLE TREES DID NOT FIT Z1 (dispatch run 47944944026: the step timed out at 310 min,
+  # ≈ 410 needed). Both arms now build, profile and read only their SUBJECT: A′'s ms units plus the planted
+  # module (`redfirst_subject`, three modules today, a 15-module import closure on Z1's tree), through
+  # `kernel_cost.py --emit-json --only-files`, an argument that no gate passes. A scoped reading is never a
+  # gate verdict (`verdict` refuses it, rc 2). The tree-wide readings are `ku-delta`'s, above.
   # ⚠️ n=8000, NOT D240's 4000: on the fast VM class D243 found, a 4000 plant is predicted to read
   # ~511 ms against a 567 ms ceiling — a MISS that would have made this arm flake on the draw.
   ku-delta-redfirst:
@@ -1626,14 +1637,17 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
+      # D505: this is the one lean-action step that BUILDS (build: true), and Z1's tree built to 127 of 145 modules in
+      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below keep the job at 350 (D477), and
+      # the selftest step needs far less since its arms profile their own subject, not the tree (kernel_cost.py, D505).
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+        timeout-minutes: 60
         with:
           auto-config: false
           build: true
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
-        timeout-minutes: 310
+        timeout-minutes: 280
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY
