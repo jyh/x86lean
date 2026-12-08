@@ -632,10 +632,13 @@ def judge_delta(bs, hs, budget_ms):
             "n": n_side, "margin": d - budget_ms}
 
 
-def profile(worktree, decl_mods, shard=None):
+def profile(worktree, decl_mods, shard=None, only=None):
+    """`only` (D506): module FILES to restrict the pass to, passed as `--only-files`. This gate never passes it;
+    its one caller is `ku_delta.py --selftest-measure`, and the JSON then carries `"only"`."""
     r = subprocess.run([sys.executable, KCOST, "--emit-json", "--root", worktree,
                         "--decl-modules", ",".join(decl_mods)]
-                       + (["--shard", shard] if shard else []),
+                       + (["--shard", shard] if shard else [])
+                       + ([kernel_cost.ONLY_FLAG, ",".join(only)] if only else []),
                        capture_output=True, text=True)
     if r.returncode != 0:
         # ⛔ A GATE THAT REFUSES MUST SAY WHAT IT SAW (D94): a refusal with no

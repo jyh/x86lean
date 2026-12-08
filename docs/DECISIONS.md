@@ -34813,7 +34813,7 @@ line exist.
 ### 4. The result (built and read 12-04 22:2x PST, yukon; the predictions above unchanged)
 - **P1 HELD.** `--emit` writes 288 lines: `probeRbx` (RBX ≡ 16 mod 64), the 3 header lemmas, 4 unaligned and 4 twin
   address facts (exactly the 8 pairs listed), **29 applications** of 20 theorems (qualified by the namespace each is
-  declared in, e.g. `X86.Batch14.vparithm_unaligned_faults`, `X86.Tests.CoverageVexMov.vexload_unaligned_faults`), and
+  declared in, e.g. `X86.vparithm_unaligned_faults` (read `X86.Batch14.…` until D501), `X86.Tests.CoverageVexMov.vexload_unaligned_faults`), and
   4 RUN facts. cmpss and vpaddb_x are printed as comments with the gate's reason. `Tests/AlignProbeTheorems.lean`,
   sha256/12 `584cd7d4bf51`.
 - **P2 HELD.** `../saltbuild.sh Tests.AlignProbeTheorems`: `saltbuild EXIT=0`, 0 tagged errors in both orders, the
@@ -37278,6 +37278,96 @@ run read `X86.Theorems` 6,610 against that host's 6,660 (99%).
 - Master's own revision was not rebuilt in the sample; its row is read from the d413 checkout, whose `X86/Syntax.lean` is
   byte-identical to master's (`git diff --quiet` on that path).
 
+## D499 — D498 §5's runner sibling, arm (b): runnervmlun5p's THREE A′ ms lines retired together, because one alone would have left X86.Syntax ungated on that host
+
+D498 §5 named a stale sibling: `X86.Syntax @ms @on runnervmlun5p 1668` (registered 2026-09-14 from a worst of 556) against
+a runner reading today of 4,080 ms (#222's ku-delta, run 47598507005, on `runnervm5g69j`). On a draw of `runnervmlun5p`
+that reading is 2.4× the line: a red on any PR, about a module the PR need not touch. Its two arms were (a) leave it and
+let the first draw red, (b) retire the host's `X86.Syntax` line, "leaving that host to the per-run base × 3 every other
+draw already uses" (D498's words). The helm ruled (b) on my recommendation, in its own change, read with D498.
+
+### 1. THE MECHANISM, READ FROM THE CODE: THE FALLBACK IS PER HOST, NOT PER UNIT
+`ku_delta.judged_ceilings` (and the same test inside `verdict`'s A′ branch) judges a host on the registry's lines when the
+registry names that host on ANY unit, and on `base_ceilings` (base × 3, floor 50) only when it names the host on NONE.
+So retiring the `X86.Syntax` line alone leaves `runnervmlun5p` a NAMED host with two lines, and `X86.Syntax` is then judged
+by nothing there: not 1,668, not base × 3. D498 §5's sentence "leaving that host to the per-run base × 3" was false for
+the one-line arm, and the ruling inherited it from my recommendation.
+
+### 2. THE CONTROL: `verdict(…, "a-prime")` ON ONE HOST'S READINGS, UNDER THREE REGISTRIES
+The three registries are this file with lines DELETED (never retyped): OLD (as on master), B1 (the one `X86.Syntax` line
+retired), B2 (all three `runnervmlun5p` lines retired). Machine `runnervmlun5p`; base readings X86.Basic 189 (its
+registered worst), X86.Syntax 4,080 and X86.Theorems 6,610 (#222's runner readings, D498 §5); head = base ("unchanged"),
+or head X86.Syntax 13,000 ("tripled", 3.2× the base):
+```
+  OLD  host lines Basic, Syntax, Theorems   judged Basic, Syntax, Theorems   unchanged   rc 1  X86.Syntax 4,080 vs 1,668
+  OLD                                                                        tripled     rc 1  X86.Syntax 13,000 vs 1,668
+  B1   host lines Basic, Theorems           judged Basic, Theorems           unchanged   rc 0  CLEAN
+  B1                                                                         tripled     rc 0  CLEAN   ⇐ MISSED
+  B2   host lines none                      judged Basic, Syntax, Theorems   unchanged   rc 0  CLEAN
+  B2                                                                         tripled     rc 1  X86.Syntax 13,000 vs 12,240
+```
+⇒ OLD is the false red D498 §5 named. B1 removes it by removing the gate: a tripled `X86.Syntax` passes. B2 removes it and
+keeps the gate, at base × 3 (4,080 × 3 = 12,240), which is the effect the ruling asked for by name.
+
+### 3. THE DECISION
+Retire all three `runnervmlun5p` lines (`X86.Basic 567 · X86.Syntax 1668 · X86.Theorems 6660`). The host is then judged
+as every other runner host already is. The comment in the file says why all three went and what they read.
+- **What this gives up, said plainly:** on that host, the same two blind spots every other runner host has (a cost the
+  base already carries; drift in steps each under 3×). Those were only ever covered there by lines that are now stale:
+  `X86.Theorems` read 6,610 against 6,660 (99%) in the same run, the next to red.
+- **What it does not touch:** the `yukon.lan` lines keep all three modules in the registry's unit set, which is what
+  `base_ceilings` and the measured red-first arm (`selftest_measure`) both take their units from. `kernel_ceilings.txt`
+  (the ms delta gate's registry, a D372 reading input) is not touched, so no drift row is owed.
+- Gates on the change: `ku_delta.py --check-registry` rc 0; `ku_delta.py --selftest` 49/49.
+- **Reversal is one word:** arm (b) as literally ruled (the `X86.Syntax` line only) is B1 above, restorable by putting back
+  two lines.
+
+### 4. ERRATUM, from kent's non-author reads of D498 and D499 (12-06; #241 merges as is, so D498's two land here)
+Each re-read at the object before it was written down.
+- **D498 §2** cites D475 for "base 1,015 ms, window allowance 6,263.6 ms". Neither number is in D475's text. Both are in
+  the drift ledger's row 98 (`docs/delta-allowance-ledger.jsonl`, cdc65a19 → e1a89f10, katmai): `base_ms` 1015.0 and
+  allowance 6263.565. The figures stand; the citation is that row.
+- **D498 §2's table** dates its master row 2026-12-02, the date of the branch's last commit. The file reached master on
+  2026-12-04, at #236's merge (5cac2c3, the only first-parent commit after aa2150b that touches `X86/Syntax.lean`).
+- **This entry's opening paragraph** first quoted D498 as saying the host "falls back to" the per-run base × 3. D498's
+  words are "leaving that host to"; corrected in place above. §1's quotation was already D498's.
+- **The budget file's comment** said a draw of this host "redded any PR". No such red is observed: 0 of 28 sampled
+  ku-delta jobs drew `runnervmlun5p` (kent's sample). It WOULD red; corrected in place.
+- **NOTE, a further cost of B2 that §3 did not list:** no runner host is left in the A′ registry, so
+  `ku_delta.py --check-registry` now cross-checks the `yukon.lan` lines only (its run on this change lists three lines,
+  all `yukon.lan`).
+- kent also reproduced §2's control with the repository's own `verdict()` on all six cells and five more: B1 passes even a
+  1,000,000 ms head, and a missing base reading refuses (rc 2), it does not fall back.
+
+## D501 — #240's four LOWs (the helm's read at a0301e5, CONCUR; L1 = kent's F1): the SHUFPD reason, a stale \src note, `--check` made byte for byte, and one wrong name in D479
+
+The helm's non-author read of #240 at a0301e5 (12-06) found 0 HIGH, 0 MED and four LOWs, none a merge condition. L1
+(kent's F1 on the same read) carries a condition: it lands in the next x86lean change, before any paper version is
+posted from this source. Each was re-read at the object before it was changed.
+- **L1, paper (the "carried by theorem alone" sentence):** it said the reference model "executes SHUFPS unaligned and
+  refuses the others at any address", which counts SHUFPD among the refused. D454 §2 read both SHUFPS and SHUFPD in
+  `fp/shuffle-and-unpack.lisp` passing only `inst-ac?`, never the 16-byte check, and D456 §3 names both as executing.
+  Now: "executes SHUFPS and SHUFPD unaligned". The other members of "the others" were checked at x86isa's
+  `inst-listing.lisp` at the pin: CVTDQ2PS, CVTPS2DQ, CVTTPS2DQ and CVTTPD2DQ carry a NIL semantic function, as PABS
+  and MOVNTDQA do (D454 §2), so "refuses at any address" holds for them. The sentence's main claim stands.
+- **L2, paper (\src of the sentence before it):** "fp/arithmetic.lisp, fp/convert.lisp and fp/logical.lisp also carry,
+  for forms that ship no unaligned vector" was stale after D478, which ships one unaligned vector for each of six of
+  those functions. Now: "also carry, six of whose functions D478 tests with an unaligned vector each". The copy
+  census after #240 missed it because the wording differed.
+- **L3, `check_align_probe_theorems.py --check`:** it read the tracked module in text mode, so a CRLF copy passed, and
+  `compare` forgave a dropped final newline, under a message that says "byte for byte". `check_bytes` now compares the
+  file's BYTES with `--emit`'s exact output and keeps `compare`'s first-differing-line report. Two selftest arms
+  (CRLF endings; the final newline dropped), 33 → 35, both red against the old text-mode read restored as a mutant
+  (33/35), so the wording in the script, in D479 §1 and in ci.yml is now true and is not changed.
+- **L4, D479 §4 P1:** it named `X86.Batch14.vparithm_unaligned_faults`; the theorem is declared after `namespace
+  Batch14` closes (X86/Theorems.lean:2034 and :2855), and the module applies `X86.vparithm_unaligned_faults`. Corrected
+  in place, the old name kept beside it.
+- **Not changed:** kent's N1 (README.md's "Part of SaltBench" keeps the gloss D480 replaced in the paper). It is a
+  NOTE, the line is baselined (`.prose-lean-baseline`), and it is a description, not the cited entry's title.
+- **Owed:** L1 and L2 re-hash two sentences, so their records go STALE (o88-2026-12-06-001, o88-2026-12-03-017) and
+  two non-author re-reads are owed before this merges. None of these files is a D372 reading input
+  (`kernel_drift.reading_input` False for the paper, the script and this file), so no drift row is owed.
+
 ## D500 — `ku-delta-redfirst` at 93-97 % of its step's cap on an Azure draw: ARM 2's base is ARM 1's reading, reused (three trees measured, not four)
 
 **Why.** kent measured the job's measuring step at the forge (12-06): 3 h 37 m (run 47625442469), 4 h 47 m (47629622963),
@@ -37556,3 +37646,292 @@ minute runs, which would mean an arm's subject was mis-scoped.
 **Limits.** The ceiling arms no longer read the other modules' plain ceilings. That was never their question: the
 whole-tree control and kernel-delta read those. The seam's safety rests on the rc-4 rule and the PROBE line, both
 driven by an arm. Nothing stops a caller from setting the variable on a real run, but such a run cannot exit 0.
+
+## D506 — Z1's dispatch run (47944944026) timed out `ku-delta-redfirst` at 310 minutes with D500's reuse already in it: the red-first measured three WHOLE trees to answer a question about three modules. Both arms now build, profile and read their subject only, through an argument no gate passes
+
+**Why.** The run's `ku-delta-redfirst` job (147067903945, Z1's head 421742d on paris/z1-arm-c) ended `##[error]The action
+… has timed out` at 04:40:42Z, 310 minutes into its measuring step. Its log, by phase: ARM 1 profiled base and head
+(23:30 → 01:53, 143 min, 113 modules), read ku on the base (→ 02:58, 65 min) and the head (→ 04:04, 66 min); ARM 2 took
+its base from ARM 1 (D500, printed `base: REUSED`) and was profiling the planted head when the cap fell. The six
+whole-tree passes need about 410 minutes on that tree. The tree's own `ku-delta` job (the gate) took 184 minutes in the
+same run and passed. On master (run 47942822781, #243, four trees then) the same step took 273 minutes.
+
+### 1. What the arm is about
+`--selftest-measure` asks two questions. ARM 1: is Δku exactly 0 on two identical trees (the counter is exact)? ARM 2:
+does A′'s ms half refuse a ku-blind plant that ARM A passes? The ms half judges the units A′'s registry gates by ms
+(X86.Basic, X86.Syntax, X86.Theorems), against per-run ceilings ARM 1 derives for exactly those units, and the plant is
+appended to one module (X86.Basic). No verdict in the job reads any other module's ms, and the other modules' ku enters
+only ARM 1's exactness check. Yet each tree was built whole (Z1's `build` job logs about 4,400 s of olean build lines over
+its modules, against 53 s for the subject's import closure), profiled whole, and read whole.
+
+### 2. The change
+- `ku_delta.redfirst_subject()`: the units A′'s registry gates by ms, on any machine, plus `PLANT_MODULE` (X86.Basic,
+  which `plant_ku_blind` now names instead of a typed path). Derived, never typed: today X86.Basic, X86.Syntax,
+  X86.Theorems.
+- `measure(…, subject=…)` builds, profiles and reads only the subject. The profile goes through `kernel_cost.py
+  --emit-json --only-files <files>` (new): it profiles those files, builds only those modules (`lake build X86.Basic …`
+  builds what they import), keeps `--decl-modules` to them, and writes `"only"` into its JSON. The
+  ku reads pass the same build targets to `deterministic_cost.measure` (new `build=` argument; the default is the
+  whole tree, as before). `measure` refuses (rc 2) when the profiler's modules differ from the subject
+  (`subject_problem` names what is missing and what lies outside), and the record carries `subject`.
+- **It cannot pass a gate.** The scope is a function argument and a command-line argument that only the red-first passes;
+  no environment variable can narrow a real reading (D505's `X86LEAN_ONLY_MODULES` acts in `kernel_cost.main` only, and
+  `--only-files` is a different door that `kernel_delta` and `ku_delta.main` never open). `verdict` refuses (rc 2) a
+  record that carries `subject` unless it is given per-run ceilings, which only the red-first derives.
+- `--only-files` refuses (rc 2, before any build): no value, beside `--shard`, an empty list, or a file `modules()` does
+  not list. `kernel_cost.module_file_list` is now the one parser for both restrictions (`X86LEAN_ONLY_MODULES` prints
+  the same message as before).
+- Both arms of `--selftest-measure` pass the subject; nothing else in them moves. The control's line now says Δku = 0 on
+  the subject's modules.
+- `ci.yml`: the job's header records D506. No budget moves (the step stays at 310, the job at D477's 350).
+
+### 3. The arms, and red backwards
+`ku_delta.py --selftest` 56 → 71 arms, all pure (no build, no Lean): a reading scoped to a subject REFUSES as a gate
+under both arms (the control: the same reading unscoped is CLEAN); the red-first's own call judges it (clean CLEAN,
+planted FAILED); the subject is the ms units on any machine plus the planted module; every shipped subject module is a
+module file of the tree (a rename reds in the cheap selftest, not after a build in CI); `only_scope` (the flag's pure
+half, so no arm starts a build): no flag is no scope, the files and their build targets and declarations, and the four
+refusals; `subject_problem` names a missing and an outside module; both arms of `--selftest-measure` pass the subject
+(LIMIT: read from the source, as D500's wiring arm is). Nine mutants on scratch copies of the tree, each red only its
+own arm(s): the verdict guard removed; the planted module dropped from the subject; ARM 1 and ARM 2 unscoped (one each);
+the no-value refusal and the `--shard` refusal removed (one each); declarations not filtered; the build targets put back
+to the whole tree; `subject_problem` blind (two arms). `kernel_delta.py --selftest` PASS 143 arms and
+`deterministic_cost.py --selftest` 41/41, unchanged.
+
+### 4. Measured
+`ku_delta.py --selftest-measure` at 9af198d (this change, committed), on the second development box (18 CPUs, arm64,
+load 2.35), through its fleet lock with no queue (the first box's lock was held by another job for hours):
+- ARM 1: `SUBJECT ONLY (D506): … 3 module(s)`, `3 modules, derived from the profiler on both trees`; ku X86.Basic 17,882
+  · X86.Syntax 86,993 · X86.Theorems 190,605 on both trees (1.8-13.8 s a read), Δku exactly 0; per-run ceilings
+  X86.Basic 79 → 237 ms, X86.Syntax 1,550 → 4,650, X86.Theorems 2,210 → 6,630.
+- ARM 2: `base: REUSED`; the planted head reads the same ku (Δku +0 on all three) and X86.Basic 1,240 ms.
+- Verdict: control CLEAN under both arms; planted ARM A PASSED, ARM A′ rc 1 on `ms ceiling X86.Basic: 1,240 ms against
+  … 237 ms` and nothing else. `ku-delta measured selftest: PASS`, rc 0, **211 s** of wall for the whole drive.
+- The scoped build's targets, read off the first box's process table while its copy of this drive waited in the lock
+  queue: `saltbuild.sh X86.Basic X86.Syntax X86.Theorems` (module targets, not `X86 Tests X86Native`). That copy was
+  stopped by pid once the drive above read PASS (it never reached Lean), and its two temporary worktrees were removed.
+- The same four verdicts as the whole-tree runs (#243's run 47942822781, in 273 minutes of its step: A′ refused on X86.Basic's
+  ms ceiling, 2,940 ms against 612 there, and on nothing else).
+  A box's wall is not a runner's; the runner figure is the sealed prediction below.
+
+**Prediction, sealed before this change's PR run.** Priced from the runner's own logs, not from yukon: the subject's
+import closure is 13 modules on master's tree and 15 on Z1's; its oleans took 88 s (master, #243's `build` job) and 53 s
+(Z1, the dispatch run's) of build lines, and its three modules' ku reads 64 s and 57 s a tree. A tree is then about 1-3
+minutes of build, 1-2 of profile and 1-2 of ku, and the step measures three. So the step takes **8-25 minutes on master's
+tree, on either draw, and the same on Z1's** (the closure barely grows with a wave; the wave's modules are tests and
+are not built). ARM 1 is CLEAN under both arms; ARM 2: A passes the plant, A′ refuses it on X86.Basic's ms ceiling and on
+nothing else. WRONG IF the step takes more than 45 minutes (a whole-tree build or pass survived), or if any verdict
+differs from the whole-tree runs' (the subject was mis-scoped).
+
+**Limits.** ARM 1's exactness check now reads three modules, not every module. The counter's exactness on every other
+module is read by `ku-delta` itself on each run whose change leaves that module's inputs alone (on a change with no
+`.lean`, every module), never by this arm again. The plant and the ceilings are untouched, so ARM 2's question is the
+same question. A unit added to A′'s registry joins the subject by derivation, and its import closure joins the build.
+
+## D507 — #244's run (47982677799, head 4b8bf32, master 525cc07 + r205) judged against the three predictions sealed in D500, D502 and D505: every WRONG IF clause holds; two of the three ranges missed, one low on the draw and one high on a mispriced arm
+
+Recorded here, on the branch stacked on #244, because a commit to #244's own branch would have cancelled the run being
+judged (a superseded PR run is cancelled, ci.yml's concurrency groups).
+
+### 1. D500: `ku-delta-redfirst`, three trees instead of four
+- **Sealed:** the step takes 3 h 30-50 m on Azure (2 h 40-50 m on AWS), prints `base: REUSED` once, ARM A passes and ARM A′
+  refuses the plant; WRONG IF over 4 h 15 m on Azure or a verdict differs.
+- **Read:** Azure (`runnervm5g69j`), step 03:56:51 → 06:39:23 = **2 h 42 m 32 s**; `base: REUSED` once; control CLEAN under
+  both arms; planted: A PASSED, A′ rc 1 on `ms ceiling X86.Basic: 2,300 ms against … 477 ms` and nothing else.
+- **Judged:** the mechanism and every verdict HOLD; the WRONG IF clauses HOLD. The range MISSED LOW by 48 minutes, and
+  the log says where: a tree cost about 54 minutes here (profile 28.7 + ku 25.3 on base and head alike; the planted head
+  29.3 + ~25), against the 72-75 minutes a tree of the runs D500 was priced from (4 h 47-59 m for four trees). The
+  host name is the one both ~5 h runs drew (D500), so it is D243's spread, one machine name over VM classes 0.58×-1.1×
+  apart, not the code. A range for this job is a range over draws; the three-of-four ratio is what the change bought.
+
+### 2. D505: `kernel-cost-selftest`, the arms on their own subject
+- **Sealed:** on master's tree the selftest step takes 35-60 minutes on Azure (195-211 before); the build step 17-19;
+  WRONG IF over 90, or any arm's verdict changes.
+- **Read:** AWS (`ip-10-0-131-128`), build step 03:56:35 → 04:16:24 = 19 m 49 s; selftest step 04:16:24 → 05:23:09 =
+  **66 m 45 s**; `kernel-cost selftest: PASS (47 arms …)`.
+- **Judged:** the WRONG IF clauses HOLD (under 90; 47 arms PASS, as on yukon). The range MISSED HIGH by about 7 minutes
+  on an AWS draw (usually the faster one), and the build step by 49 s. The prediction priced the run as "one whole-tree
+  run plus seven small ones". The four ceiling arms are not small: their subject is `Tests/Coverage.lean`, the single
+  heaviest module (D502: about 210 s a profile on the runner, and a pass reads it twice, once for the module and once for
+  its per-declaration block), so each ceiling arm is about 7 minutes and the four about 28. That is an ACCOUNTING from
+  D502's weights, not a timing: the selftest prints its arms only at its end, so no arm's own time is in the log.
+  Nothing to change: the step is a third of what it was and inside its budget with room.
+
+### 3. D502: kernel-delta's three shards
+- **Sealed:** three shard steps of 2 h 50 m-3 h 15 m each, the slowest within 1 h of the fastest.
+- **Read:** shard 1 (Azure) step 03:56:51 → 06:36:30 = **2 h 39 m 39 s**, 24 passes, a steady pass 333-348 s (the first
+  pair 1,046-1,050 s, the build); shard 3 (Azure) 03:56:53 → 06:49:00 = **2 h 52 m 07 s**, 24 passes, a steady pass 370-375 s
+  (first pair 1,065-1,067 s). Shard 2 (Azure) 03:56:53 → 07:26:31 = **3 h 29 m 38 s**, 24 passes, a steady
+  pass 446-451 s (first pair 1,354-1,356 s).
+- **Judged:** the balance clause HOLDS (slowest − fastest = 49 m 59 s, inside 1 h). The range MISSED on both
+  sides: shard 1 under 2 h 50 m by 10 minutes, shard 2 over 3 h 15 m by 14. A steady pass read 340 / 448 / 373 s against
+  the plan's estimate of 423 s each (D502). Shard 1 is the one that holds Tests.Coverage (`scripts/kernel_delta_shards.txt`,
+  its explicit line), D502's correction, and it read FASTEST, so the second read of Tests.Coverage is no longer the
+  imbalance. Each shard drew its own Azure VM, and one run per shard cannot separate a VM's speed from a shard's
+  weight: whether shard 2 stays the heavy one is a question for the next runs' per-pass readings, not this one. Every
+  shard is inside its 300-minute step, the slowest with 90 minutes to spare.
+
+**What this changes.** Nothing in the code. Two lessons for the next sealed timing range: price it over the DRAW (one
+machine name spans several VM classes, D243), and weigh each arm of a selftest by its subject's measured
+weight, not by the number of arms (D505's "small" arms were the heaviest module).
+
+## D508 — `ku-delta` (the gate) profiled both trees whole and read the profile for three modules: its ms half now profiles A′'s units only, and its Δku population is read from the trees by the profiler's own rule
+
+**Why.** The gate's step on master's tree (#244's run 47982677799, Azure): profile base 36.8 min, profile head 37.0, ku
+base 32.0, ku head 31.9, 137.7 in all. On Z1's dispatch (47944944026, AWS): 29.4, 68.4, 24.3, 62.2, 184.2 of its
+step's 310. The profile is about half the job, and the job reads it for two things only: the ms of the units A′'s
+registry gates (X86.Basic, X86.Syntax, X86.Theorems: `verdict`, `base_ceilings`, `readings`, the summary) and the
+population, `ku_modules(base_p, head_p)`. Every wave adds a whole pass to the head's profile (Z1's added ~39 min).
+
+### 1. The change
+- `measure` (the gate's path, no `subject`): each tree is profiled through `--only-files` for the A′ units it has
+  (`ms_unit_files`: a unit the base lacks because the change adds and registers it is not profiled there, as `ku_of`
+  reads an absent module as 0). The ku reads then build the whole tree (`deterministic_cost.measure`'s default), as the
+  profile used to.
+- The Δku population is `gate_population(base, head)`: `kernel_delta.modules_at` on both revisions, the rule
+  `kernel_cost.modules()` applies to a checkout (X86/*.lean, Tests/*.lean, X86.lean, X86Native.lean, Tests.lean), read
+  from git; it already supplies the conservation arm of the sharded kernel-delta verdict. That is the profiler's input
+  list, so the population is the set the profiler read, and a module the profiler once left `unread` (row 61) is now
+  in it rather than silently out. An empty population refuses (rc 2).
+- The record carries `ms_units`. The red-first's subject path (D506) is untouched: its population stays the profiles'.
+- `ku_delta.py --selftest` 71 → 76 arms. Four mutants on scratch copies (each its own one-commit repository, because
+  the population arm reads HEAD from git; the copies without one were a harness defect that crashed the control
+  first, caught there): the existence filter dropped; the population taken from the profiles again; the population
+  returning the units; the gate profiling the whole tree. Each reds one arm; the second and the fourth red the same
+  wiring arm, which reads the source (LIMIT, as D500's and D506's wiring arms). D506's nine mutants re-driven on the
+  same harness: each still reds only its own arm(s).
+
+### 2. Measured
+PENDING.
+
+**Prediction, sealed before this change's PR run (D506's, the same PR), per phase so that it holds over draws (D507's
+lesson).** The two `profiling` phases together take under 10 minutes on any draw (73.8 on #244's); the ku phases each
+grow by about one whole-tree build (≈ 17-20 minutes on master's tree, the time the profile phase used to spend
+building); the step falls by about the two whole passes, to 95-115 minutes on the draw class #244 drew (137.7) and
+under 150 on any draw. The gate prints `99 modules` on master's tree, the count the profiler printed there, and reads
+CLEAN. WRONG IF the profiling phases take over 15 minutes together, the population differs from the profiler's count,
+or the verdict differs.
+
+**Limits.** The ms half reads what it always read and nothing less. A future reader of the gate's `--json` no longer
+finds every module's ms in it; nothing in this repository reads that field beyond the A′ units (searched: `verdict`,
+`base_ceilings`, `readings`, `summary_md`, and `kernel_drift.recompute_verdicts`, which re-derives a drift row's A′
+verdict through `ku_delta.verdict` itself). The population rule is `kernel_cost.modules()`'s, so a module outside that
+rule (a subdirectory of X86/) is outside both, as before.
+
+## D504 — Row 206 (kent's N6 on the Z1 reads): README's "every form has a theorem stating its effect as an equation" was false on master; the sentence now quotes a derived census, held by `check_readme_snapshot.py`
+
+**Why.** README.md's "What this is" said: *"Every instruction form is a total function `step`, and every form has a
+theorem stating its effect as an equation on the state record, so what a form does not change is **proved**
+unchanged, not assumed."* That sentence was accepted debt in `.prose-lean-baseline`, and nothing had ever read it.
+kent's N6 on the Z1 reads named it. At master 098d819 no theorem quantifies over every instruction, and most
+constructors are named by none.
+
+### 1. The census (`scripts/step_theorem_census.py`)
+For each constructor of `inductive Op` (X86/Syntax.lean), the census records the strongest kind of theorem in
+`X86/*.lean` whose statement applies `step` to an instruction built with it:
+
+```
+  EQ     `step ⟨.c …⟩ s = …`                      the whole post-state            46
+  FIELD  `(step ⟨.c …⟩ s).f = …`, f not `stopped`  one component of it             18
+  STOP   `(step ⟨.c …⟩ s).stopped = …` only        whether the step halts          13
+  NONE   no theorem applies `step` to it                                           82
+                                                   of 159 constructors; 347 theorems in 18 files
+```
+
+A constructor counts once its first theorem lands. That theorem may fix an operand shape (`step_mov_reg_reg`), fix a
+kind, or carry a hypothesis (`step_vbin` assumes `k.xmmTaken = true`, row 207). So each class means *at least one
+form of the constructor*, and the README says so. `vex` carries the VEX-encoded vector forms (*it read "every VEX form" until §6: the BMI instructions have constructors of their own*) and is named by two theorems, both for
+the one kind `shufb` (`vexbin_shufb_is_vexshufb`, `vexbinm_shufb_is_vexshufbm`), so the README states that
+count separately rather than let one constructor stand for 405 mnemonics. **Limit**, printed with every result: this is a regex over statement text, not over Lean's elaborated
+types. It errs both ways. It misses a `step i s` whose `i` is fixed by a hypothesis, and it counts a `step` applied
+inside a hypothesis as if it were the conclusion. Measured at master: one theorem applies `step` outside its
+conclusion (`call_ret`, Effects.lean), and `call` is EQ by the conclusions at Theorems.lean:647-670 anyway, so
+restricting to conclusions leaves the same 77.
+The selftest plants one theorem per class plus a `def` and a commented-out theorem; neither of the last two may
+count. A mutant that drops the STOP arm reds the selftest (rc 1).
+
+### 2. The sentence, and its gate
+The sentence now names the census and the gate that holds it to the census. `check_readme_snapshot.py` reads its six
+numbers from the paragraph, flattened because the claim wraps across lines: 77, 159, 46, 18, 13, and `vex`'s 2.
+Its selftest mutates each number once and plants one constructor in `inductive Op` as a source mutation. All seven
+are caught, rc 1. The gate now checks 20 headline numbers, up from 14, and prints the census's LIMIT beside its CLEAN.
+
+### 3. What this owes
+- `.prose-lean-baseline`: the old sentence's line (8796e79228b6, `lexicon-e2`) is deleted, as STALE-BASELINE asks.
+  The baseline only shrinks.
+- The new sentence (8fc5d6f5d3a2) is a claim ("theorems", "proved"). Under check_prose_lean it needs a record naming
+  its Lean statement and a non-author reader, so this branch is red on prose-Lean until that read lands. The counts
+  are the census's. The statement the "proved unchanged" clause rests on is a whole-state equation; I propose
+  `X86/Theorems.lean::step_vbin` (generic in `k`, `step … = { s with xmm := …, rip := … }`), and the reader chooses.
+- The paper's own universal (`paper/x86lean-semantics.tex`, "a characterization equation per form",
+  o38-2026-11-15-031) is the paper's to narrow, with these numbers. It is not edited here.
+- After Z1 lands, `inductive Op` gains `evex`, which no theorem names, so 160 constructors and NONE 83 (the census
+  run on paris/z1-arm-c 421742d). Whichever of this change and Z1 lands second updates the README's numbers, and
+  this gate fails until it does.
+
+### 4. The copies, owed by the correction and found by paper (2026-12-07)
+D504 narrowed one sentence and did not run the census for its copies, which the fleet's correction rule asks for.
+paper's flattened, case-folded census of this branch found three. README "Each form's characterization theorem is an
+equation you can rewrite with" now reads "Where a form has a whole-state characterization theorem, …".
+"**Hoare logic …** Every form has a characterization theorem of the shape" now reads "A whole-state characterization
+theorem has the shape". The add-a-form recipe now asks for a theorem "where you state one" and points at the census.
+Their three baseline lines are deleted. The new sentences owe a non-author read, which is routed. X86/Theorems.lean's
+module title ("one characterization theorem per form") is the fourth copy; it is a Lean edit and goes with Z1, which
+touches that file anyway. Not copies: DECISIONS' dated text, and README's P0 milestone, which is scoped to P0's twenty
+mnemonics.
+
+### 5. kent's non-author read (2026-12-07, at a11a2a6): 2 HIGH and 5 MED, all taken
+- **The census over-counted EQ.** `vex`'s two theorems and `mmovntq`'s one equate a step with another form's step and
+  state no post-state. They are now a class of their own, ALIAS. A second defect sat under that one: an application
+  on an alias's RIGHT side was classified FIELD. Now only the left side of an equation classifies, and any other
+  occurrence raises nothing. The counts are now EQ 44 · FIELD 18 · STOP 13 · ALIAS 2 = 77, NONE 82. kent counted
+  44 independently. The selftest has an alias plant and a right-side-only plant, and a mutant without the alias arm
+  reds it. The README paragraph gives the 2 and names `vex` as one of them, and the snapshot gate reads 7 numbers
+  (21 in all, each mutated in its selftest).
+- **paper's wording, taken at d620ead and a11a2a6, was wrong twice** (paper withdrew it). I checked only that the
+  cited theorems EXIST, not what they state. `table_mnemonics_subset_roster` and `roster_covered_by_table` compare the
+  table with `rosterP0`, a hand-written list; X86/Syntax.lean already says no table-to-AST check exists. And
+  Nonvacuity shows both halves for 7 mnemonics, not 26. kent's measured wordings replace both: the main table is
+  checked against the mnemonic roster; an undefined bit moves for 15 `T-frame` mnemonics and a defined output stays
+  for 17 (7 of them both). They also replace "names every field that changes" (false for `step_xadd_reg_reg` and
+  `step_andn_reg`: the right side is a record update or a chain of setters) and the shape sentence (66 of 85 are
+  `{ s with … }`: "usually"). The same wording goes into README's wider "both halves" copy, and the recipe now says
+  `--list` marks them `EQ` and allows a processor probe in place of a differential run.
+- **Left for Z1** (Lean docstrings; this PR stays Lean-free): X86/Oracle.lean's and X86/Coverage.lean's module
+  docstrings, which carry the same two over-claims.
+
+### 6. kent's second read (2026-12-07, at 38070c2): 2 HIGH, 1 MED, 2 LOW, all taken
+- **The census missed theorems, so 77 and 18 were wrong: the true figures are 83 and 24.** Its regex needed `theorem`
+  at line start, so `@[simp] theorem` was unseen (bswap, vmovgst, vcomism, pbits). It cut at the first `:=`, so a
+  `let f := (step …).flags` statement was unseen (blsx, bextr). It also read comment lines as theorems, and §5's
+  "inside a hypothesis … raises no class" was false of it. kent's 44 at §5 came from this same script, so it was
+  one method run twice; kent's worker now counted with its own parser. The census now masks comments with
+  check_prose_lean's `lean_mask`, accepts an attribute and `lemma`, and reads only each theorem's TYPE: binders
+  skipped, cut at the proof's `:=` past any `let`/`have` binding. Result: EQ 44 · FIELD 24 · STOP 13 · ALIAS 2 = 83,
+  NONE 76, 581 theorems, equal to kent's parser on every figure. The selftest plants each missed shape
+  (`@[simp]`, `let`, hypothesis-only, block comment), and two mutants (no `let` skip, no attribute) each red their arm.
+- **"`vex`, the one constructor that carries every VEX form" was false.** shiftx, mulx, andn, bextr, bzhi, blsx,
+  pbits, rorx and bitcnt carry VEX-encoded instructions too. The README now takes kent's wording ("the
+  VEX-encoded vector forms (the BMI instructions, VEX-encoded too, have constructors of their own)"). §1's copy of it
+  is annotated in place.
+- **"One component" now reads "part of it"**: 9 of the 24 state several fields. The snapshot gate now compares
+  "One of those N" with the ALIAS count (it used to read the number and never compare it), and its mutations
+  tolerate line wraps. The STOP arm went blind at this edit, and the selftest's own "changed nothing" check caught it.
+  The gate reads 22 numbers.
+
+### 7. math's read (2026-12-07, at c0993ce): 3 CONCUR, 2 CONCUR with a LOW, both taken
+math read the five sentences in kent's wording; its seven record lines landed at 1815b98. LOW 1: "the BMI instructions,
+VEX-encoded too" is false for TZCNT, which is BMI1 but legacy-encoded (`.bitcnt .tzcnt`). The README, the census docstring
+and the gate's regex now say "the VEX-encoded BMI instructions"; §6's quote of the old words is history. LOW 2: my
+recipe clause "(or, for a form x86isa does not run, a processor probe)" replaced the run but not the roster vector, and
+such a form cannot have that vector (`silicon_rows_are_not_differential_rows`). The clause is removed, so the recipe is
+the one for a differentially tested form. Both sentences moved, so records 002 and 005 owe a re-read.
+
+### 8. The flag-strictness gate, which no run of this branch had read (2026-12-08)
+A trial merge of this branch with #245's head, run before its PR, read `check_flag_strictness.py` **rc 1**:
+`scripts/step_theorem_census.py` has no unknown-flag refusal the gate recognises. The script does refuse an unknown
+argument (`refuse_unknown`, before any work), but the gate accepts only `strict_flags(__file__)` or argparse, and its
+baseline is empty. That gate runs in CI's `build` job, and this branch had no PR, so every push ran Scrub alone and the
+job never read it (x86lean's CLAUDE.md, "a push runs Scrub ALONE"). The script now carries the repository's guard as
+its first statement, and `refuse_unknown` stays: `--bogus` is refused (rc 1) before the census runs; the gate and its
+selftest rc 0; the census selftest passes.
