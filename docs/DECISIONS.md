@@ -35374,3 +35374,121 @@ finds every module's ms in it; nothing in this repository reads that field beyon
 `base_ceilings`, `readings`, `summary_md`, and `kernel_drift.recompute_verdicts`, which re-derives a drift row's A′
 verdict through `ku_delta.verdict` itself). The population rule is `kernel_cost.modules()`'s, so a module outside that
 rule (a subdirectory of X86/) is outside both, as before.
+
+## D504 — Row 206 (kent's N6 on the Z1 reads): README's "every form has a theorem stating its effect as an equation" was false on master; the sentence now quotes a derived census, held by `check_readme_snapshot.py`
+
+**Why.** README.md's "What this is" said: *"Every instruction form is a total function `step`, and every form has a
+theorem stating its effect as an equation on the state record, so what a form does not change is **proved**
+unchanged, not assumed."* That sentence was accepted debt in `.prose-lean-baseline`, and nothing had ever read it.
+kent's N6 on the Z1 reads named it. At master 098d819 no theorem quantifies over every instruction, and most
+constructors are named by none.
+
+### 1. The census (`scripts/step_theorem_census.py`)
+For each constructor of `inductive Op` (X86/Syntax.lean), the census records the strongest kind of theorem in
+`X86/*.lean` whose statement applies `step` to an instruction built with it:
+
+```
+  EQ     `step ⟨.c …⟩ s = …`                      the whole post-state            46
+  FIELD  `(step ⟨.c …⟩ s).f = …`, f not `stopped`  one component of it             18
+  STOP   `(step ⟨.c …⟩ s).stopped = …` only        whether the step halts          13
+  NONE   no theorem applies `step` to it                                           82
+                                                   of 159 constructors; 347 theorems in 18 files
+```
+
+A constructor counts once its first theorem lands. That theorem may fix an operand shape (`step_mov_reg_reg`), fix a
+kind, or carry a hypothesis (`step_vbin` assumes `k.xmmTaken = true`, row 207). So each class means *at least one
+form of the constructor*, and the README says so. `vex` carries the VEX-encoded vector forms (*it read "every VEX form" until §6: the BMI instructions have constructors of their own*) and is named by two theorems, both for
+the one kind `shufb` (`vexbin_shufb_is_vexshufb`, `vexbinm_shufb_is_vexshufbm`), so the README states that
+count separately rather than let one constructor stand for 405 mnemonics. **Limit**, printed with every result: this is a regex over statement text, not over Lean's elaborated
+types. It errs both ways. It misses a `step i s` whose `i` is fixed by a hypothesis, and it counts a `step` applied
+inside a hypothesis as if it were the conclusion. Measured at master: one theorem applies `step` outside its
+conclusion (`call_ret`, Effects.lean), and `call` is EQ by the conclusions at Theorems.lean:647-670 anyway, so
+restricting to conclusions leaves the same 77.
+The selftest plants one theorem per class plus a `def` and a commented-out theorem; neither of the last two may
+count. A mutant that drops the STOP arm reds the selftest (rc 1).
+
+### 2. The sentence, and its gate
+The sentence now names the census and the gate that holds it to the census. `check_readme_snapshot.py` reads its six
+numbers from the paragraph, flattened because the claim wraps across lines: 77, 159, 46, 18, 13, and `vex`'s 2.
+Its selftest mutates each number once and plants one constructor in `inductive Op` as a source mutation. All seven
+are caught, rc 1. The gate now checks 20 headline numbers, up from 14, and prints the census's LIMIT beside its CLEAN.
+
+### 3. What this owes
+- `.prose-lean-baseline`: the old sentence's line (8796e79228b6, `lexicon-e2`) is deleted, as STALE-BASELINE asks.
+  The baseline only shrinks.
+- The new sentence (8fc5d6f5d3a2) is a claim ("theorems", "proved"). Under check_prose_lean it needs a record naming
+  its Lean statement and a non-author reader, so this branch is red on prose-Lean until that read lands. The counts
+  are the census's. The statement the "proved unchanged" clause rests on is a whole-state equation; I propose
+  `X86/Theorems.lean::step_vbin` (generic in `k`, `step … = { s with xmm := …, rip := … }`), and the reader chooses.
+- The paper's own universal (`paper/x86lean-semantics.tex`, "a characterization equation per form",
+  o38-2026-11-15-031) is the paper's to narrow, with these numbers. It is not edited here.
+- After Z1 lands, `inductive Op` gains `evex`, which no theorem names, so 160 constructors and NONE 83 (the census
+  run on paris/z1-arm-c 421742d). Whichever of this change and Z1 lands second updates the README's numbers, and
+  this gate fails until it does.
+
+### 4. The copies, owed by the correction and found by paper (2026-12-07)
+D504 narrowed one sentence and did not run the census for its copies, which the fleet's correction rule asks for.
+paper's flattened, case-folded census of this branch found three. README "Each form's characterization theorem is an
+equation you can rewrite with" now reads "Where a form has a whole-state characterization theorem, …".
+"**Hoare logic …** Every form has a characterization theorem of the shape" now reads "A whole-state characterization
+theorem has the shape". The add-a-form recipe now asks for a theorem "where you state one" and points at the census.
+Their three baseline lines are deleted. The new sentences owe a non-author read, which is routed. X86/Theorems.lean's
+module title ("one characterization theorem per form") is the fourth copy; it is a Lean edit and goes with Z1, which
+touches that file anyway. Not copies: DECISIONS' dated text, and README's P0 milestone, which is scoped to P0's twenty
+mnemonics.
+
+### 5. kent's non-author read (2026-12-07, at a11a2a6): 2 HIGH and 5 MED, all taken
+- **The census over-counted EQ.** `vex`'s two theorems and `mmovntq`'s one equate a step with another form's step and
+  state no post-state. They are now a class of their own, ALIAS. A second defect sat under that one: an application
+  on an alias's RIGHT side was classified FIELD. Now only the left side of an equation classifies, and any other
+  occurrence raises nothing. The counts are now EQ 44 · FIELD 18 · STOP 13 · ALIAS 2 = 77, NONE 82. kent counted
+  44 independently. The selftest has an alias plant and a right-side-only plant, and a mutant without the alias arm
+  reds it. The README paragraph gives the 2 and names `vex` as one of them, and the snapshot gate reads 7 numbers
+  (21 in all, each mutated in its selftest).
+- **paper's wording, taken at d620ead and a11a2a6, was wrong twice** (paper withdrew it). I checked only that the
+  cited theorems EXIST, not what they state. `table_mnemonics_subset_roster` and `roster_covered_by_table` compare the
+  table with `rosterP0`, a hand-written list; X86/Syntax.lean already says no table-to-AST check exists. And
+  Nonvacuity shows both halves for 7 mnemonics, not 26. kent's measured wordings replace both: the main table is
+  checked against the mnemonic roster; an undefined bit moves for 15 `T-frame` mnemonics and a defined output stays
+  for 17 (7 of them both). They also replace "names every field that changes" (false for `step_xadd_reg_reg` and
+  `step_andn_reg`: the right side is a record update or a chain of setters) and the shape sentence (66 of 85 are
+  `{ s with … }`: "usually"). The same wording goes into README's wider "both halves" copy, and the recipe now says
+  `--list` marks them `EQ` and allows a processor probe in place of a differential run.
+- **Left for Z1** (Lean docstrings; this PR stays Lean-free): X86/Oracle.lean's and X86/Coverage.lean's module
+  docstrings, which carry the same two over-claims.
+
+### 6. kent's second read (2026-12-07, at 38070c2): 2 HIGH, 1 MED, 2 LOW, all taken
+- **The census missed theorems, so 77 and 18 were wrong: the true figures are 83 and 24.** Its regex needed `theorem`
+  at line start, so `@[simp] theorem` was unseen (bswap, vmovgst, vcomism, pbits). It cut at the first `:=`, so a
+  `let f := (step …).flags` statement was unseen (blsx, bextr). It also read comment lines as theorems, and §5's
+  "inside a hypothesis … raises no class" was false of it. kent's 44 at §5 came from this same script, so it was
+  one method run twice; kent's worker now counted with its own parser. The census now masks comments with
+  check_prose_lean's `lean_mask`, accepts an attribute and `lemma`, and reads only each theorem's TYPE: binders
+  skipped, cut at the proof's `:=` past any `let`/`have` binding. Result: EQ 44 · FIELD 24 · STOP 13 · ALIAS 2 = 83,
+  NONE 76, 581 theorems, equal to kent's parser on every figure. The selftest plants each missed shape
+  (`@[simp]`, `let`, hypothesis-only, block comment), and two mutants (no `let` skip, no attribute) each red their arm.
+- **"`vex`, the one constructor that carries every VEX form" was false.** shiftx, mulx, andn, bextr, bzhi, blsx,
+  pbits, rorx and bitcnt carry VEX-encoded instructions too. The README now takes kent's wording ("the
+  VEX-encoded vector forms (the BMI instructions, VEX-encoded too, have constructors of their own)"). §1's copy of it
+  is annotated in place.
+- **"One component" now reads "part of it"**: 9 of the 24 state several fields. The snapshot gate now compares
+  "One of those N" with the ALIAS count (it used to read the number and never compare it), and its mutations
+  tolerate line wraps. The STOP arm went blind at this edit, and the selftest's own "changed nothing" check caught it.
+  The gate reads 22 numbers.
+
+### 7. math's read (2026-12-07, at c0993ce): 3 CONCUR, 2 CONCUR with a LOW, both taken
+math read the five sentences in kent's wording; its seven record lines landed at 1815b98. LOW 1: "the BMI instructions,
+VEX-encoded too" is false for TZCNT, which is BMI1 but legacy-encoded (`.bitcnt .tzcnt`). The README, the census docstring
+and the gate's regex now say "the VEX-encoded BMI instructions"; §6's quote of the old words is history. LOW 2: my
+recipe clause "(or, for a form x86isa does not run, a processor probe)" replaced the run but not the roster vector, and
+such a form cannot have that vector (`silicon_rows_are_not_differential_rows`). The clause is removed, so the recipe is
+the one for a differentially tested form. Both sentences moved, so records 002 and 005 owe a re-read.
+
+### 8. The flag-strictness gate, which no run of this branch had read (2026-12-08)
+A trial merge of this branch with #245's head, run before its PR, read `check_flag_strictness.py` **rc 1**:
+`scripts/step_theorem_census.py` has no unknown-flag refusal the gate recognises. The script does refuse an unknown
+argument (`refuse_unknown`, before any work), but the gate accepts only `strict_flags(__file__)` or argparse, and its
+baseline is empty. That gate runs in CI's `build` job, and this branch had no PR, so every push ran Scrub alone and the
+job never read it (x86lean's CLAUDE.md, "a push runs Scrub ALONE"). The script now carries the repository's guard as
+its first statement, and `refuse_unknown` stays: `--bogus` is refused (rc 1) before the census runs; the gate and its
+selftest rc 0; the census selftest passes.

@@ -73,7 +73,7 @@ def selftest():
     README and compared it to itself would pass every README-side mutation and
     still be checking nothing.
     """
-    files = ["README.md", "docs/COVERAGE.md", _records()[-1][2]]
+    files = ["README.md", "docs/COVERAGE.md", _records()[-1][2], "X86/Syntax.lean"]
     saved = {f: open(f, encoding="utf-8").read() for f in files}
     # (label, file, from, to) — one per claim, then one on a source
     muts = [
@@ -93,6 +93,15 @@ def selftest():
         ("Processor-refereed: `v` denominator", "README.md", "", ""),
         ("SOURCE: coverage table", "docs/COVERAGE.md",
          "differentially tested forms", "differentially tested forms "),
+        ("step theorems: constructors with one", "README.md", "", ""),
+        ("step theorems: Op constructors", "README.md", "", ""),
+        ("step theorems: EQ", "README.md", "", ""),
+        ("step theorems: FIELD", "README.md", "", ""),
+        ("step theorems: STOP", "README.md", "", ""),
+        ("step theorems: ALIAS", "README.md", "", ""),
+        ("step theorems: ALIAS, as named", "README.md", "", ""),
+        ("step theorems: vex", "README.md", "", ""),
+        ("SOURCE: a planted Op constructor", "X86/Syntax.lean", "", ""),
     ]
     ok = True
     try:
@@ -130,6 +139,24 @@ def selftest():
                 body = re.sub(r'(\d+)( of the\s+\d+ are vector forms spelled)', r'7\g<2>', body, count=1)
             elif label == "Processor-refereed: `v` denominator":
                 body = re.sub(r'( of the\s+)(\d+)( are vector forms spelled)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "step theorems: constructors with one":
+                body = re.sub(r'(apply `step` to \*\*)(\d+)', r'\g<1>7', body, count=1)
+            elif label == "step theorems: Op constructors":
+                body = re.sub(r'(\*\*\d+ of the )(\d+)(\*\*\s+constructors)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "step theorems: EQ":
+                body = re.sub(r'(as an equation for )(\d+)', r'\g<1>7', body, count=1)
+            elif label == "step theorems: FIELD":
+                body = re.sub(r'(part of it for )(\d+)', r'\g<1>7', body, count=1)
+            elif label == "step theorems: STOP":
+                body = re.sub(r'(whether\s+the\s+step\s+halts\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
+            elif label == "step theorems: ALIAS":
+                body = re.sub(r'(and for )(\d+)(\s+only that the step equals)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "step theorems: ALIAS, as named":
+                body = re.sub(r'(One of those )(\d+)( is `vex`)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "step theorems: vex":
+                body = re.sub(r'(named by )(\d+)( theorems\.)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "SOURCE: a planted Op constructor":
+                body = re.sub(r'(?m)^(inductive Op where\n)', r'\g<1>  | zzSnapshotPlant\n', body, count=1)
             else:
                 # mutate the GENERATED side instead: the gate must notice.
                 body = re.sub(r'(covering \*\*)(\d+)', r'\g<1>1', body, count=1)
@@ -336,6 +363,36 @@ claims = {
     "cases":           (int(sm.group(3)), rec_cases,  latest_path),
 }
 
+# ⭐ D504 (STATUS row 206): THE "WHAT THIS IS" PARAGRAPH'S THEOREM COUNTS. It said "every form has a theorem stating its
+# effect as an equation on the state record", read by no gate, and at master 098d819 theorems in X86/ applied `step` to
+# 83 of the 159 `Op` constructors (it read 77 until kent's second read, D504 §6). The numbers now come from `step_theorem_census.py` (its LIMIT is printed with them),
+# read from the paragraph flattened, because the claim wraps across lines.
+import step_theorem_census
+stc = step_theorem_census.census()
+if stc["strays"]:
+    die(f"⛔ step_theorem_census found `step` applied to names that are not Op constructors: {stc['strays']}", 2)
+flat = " ".join(readme.split())
+tm = re.search(r'apply `step` to \*\*(\d+) of the (\d+)\*\* constructors of the instruction syntax `Op`, each for at '
+               r'least one form: they state the whole post-state as an equation for (\d+), .*? part of it for '
+               r'(\d+); only whether the step halts for (\d+); and for (\d+) only that the step equals another '
+               r"form's, with no post-state stated\. One of those (\d+) is `vex`, the constructor that carries the "
+               r'VEX-encoded vector forms \(the VEX-encoded BMI instructions have constructors of their own\), '
+               r'named by (\d+) theorems\.', flat)
+if not tm:
+    die("⛔ could not find the README's theorem paragraph (`apply `step` to **N of the N** constructors ...`). "
+        "A missing subject is not a pass.", 2)
+stsrc = "step_theorem_census.py over X86/*.lean"
+claims.update({
+    "step theorems: constructors with one": (int(tm.group(1)), stc["with_theorem"], stsrc),
+    "step theorems: Op constructors": (int(tm.group(2)), stc["constructors"], "X86/Syntax.lean's `inductive Op`"),
+    "step theorems: EQ": (int(tm.group(3)), stc["count"]["EQ"], stsrc),
+    "step theorems: FIELD": (int(tm.group(4)), stc["count"]["FIELD"], stsrc),
+    "step theorems: STOP": (int(tm.group(5)), stc["count"]["STOP"], stsrc),
+    "step theorems: ALIAS": (int(tm.group(6)), stc["count"]["ALIAS"], stsrc),
+    "step theorems: ALIAS, as named": (int(tm.group(7)), stc["count"]["ALIAS"], stsrc),
+    "step theorems: vex": (int(tm.group(8)), stc["vex_theorems"], stsrc),
+})
+
 bad = [(k, got, want, src) for k, (got, want, src) in claims.items() if got != want]
 if bad:
     print("⛔ README.md's snapshot paragraph is STALE:")
@@ -348,4 +405,5 @@ if bad:
 
 print(f"readme-snapshot gate: CLEAN — all {len(claims)} headline numbers agree "
       f"with the generated coverage table and the {len(recs)} differential records "
-      f"({cov_forms}/{cov_total} forms, {cov_vecs} vectors, {rec_cases} cases)")
+      f"({cov_forms}/{cov_total} forms, {cov_vecs} vectors, {rec_cases} cases; `step` theorems for "
+      f"{stc['with_theorem']} of {stc['constructors']} Op constructors)\n  {step_theorem_census.LIMIT}")

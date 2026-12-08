@@ -30,9 +30,17 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`, and every form has a theorem stating its effect as an
-equation on the state record, so what a form does not change is **proved**
-unchanged, not assumed.
+total function `step`. Theorems in `X86/` apply `step` to **83 of the 159**
+constructors of the instruction syntax `Op`, each for at least one form: they
+state the whole post-state as an equation for 44, so what those forms do not
+change is **proved** unchanged, not assumed; part of it for 24; only whether the
+step halts for 13; and for 2 only that the step equals another form's, with no
+post-state stated. One of those 2 is `vex`, the constructor that carries the
+VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
+their own), named by 2 theorems. The other constructors' forms are
+characterized by SDM anchor examples, differential runs against x86isa and
+processor probes. `scripts/step_theorem_census.py` derives these numbers, and
+`check_readme_snapshot.py` holds this paragraph to them.
 
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K
@@ -82,11 +90,15 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   with their repeat prefixes, multiply and divide, compare-exchange (including
   `cmpxchg8b`) and the double-width shifts.
 - **Fidelity per mnemonic** is stated in [`docs/COVERAGE.md`](docs/COVERAGE.md),
-  generated from the model: `T-exact` (the result and every flag the SDM defines
-  are proved), `T-frame` (the defined parts proved, the undefined bits declared
-  and drawn from the oracle), and a decode-trust column. The table is checked
-  against the AST by [`Tests/Coverage.lean`](Tests/Coverage.lean), and the tiers'
-  behavioural theorems are in [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean).
+  generated from the model: `T-exact` (the model computes the result and every
+  flag the SDM defines, and draws none of them from the undefined-bit oracle),
+  `T-frame` (the frame exact, the bits the SDM leaves undefined declared and drawn
+  from the oracle), and a decode-trust column. [`Tests/Coverage.lean`](Tests/Coverage.lean)
+  checks the main table's mnemonics against the model's mnemonic roster in both
+  directions, and its tier column against its undefined-bits column;
+  [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean) proves, at fixed states, that an
+  undefined bit moves with the oracle for 15 `T-frame` mnemonics, and that a defined
+  output does not for 17 mnemonics (7 of those and 10 `T-exact`).
 - **A bounded tier.** Five vendor-approximate mnemonics (`rcpps`, `rcpss`,
   `rsqrtps`, `vrcpps`, `vrsqrtps`) are `T-bound` (D449): the SDM bounds their
   result and does not define it, so two vendors return different bits, and a
@@ -186,9 +198,10 @@ Build — Lean 4 core only, no mathlib:
 lake build            # X86, X86Native, Tests, x86lean-diff, x86lean-axioms
 ```
 
-State a fact about an instruction. Each form's characterization theorem is an
-equation you can rewrite with, and it names every field that changes — so the
-frame comes with the result:
+State a fact about an instruction. Where a form has a whole-state
+characterization theorem, it is an equation you can rewrite with, whose right
+side is the input state with its changes applied (a record update or a chain of
+setters), so the frame comes with the result:
 
 ```lean
 import X86
@@ -212,8 +225,9 @@ lake exe x86lean-diff selftest cmpxchg8b          # …just the arms whose name 
 ./scripts/oracle_availability.py                  # what the oracle will and will not execute
 ```
 
-Add a form: a constructor in the AST, its `step` case, its characterization
-theorem, a vector in the roster's spelling, and a differential run.
+Add a form: a constructor in the AST, its `step` case, a characterization
+theorem where you state one (`scripts/step_theorem_census.py --list` marks them
+`EQ`), a vector in the roster's spelling, and a differential run.
 `python3 scripts/claimed_forms.py --remaining` lists the unclaimed rows with
 their shapes and says which bucket each is in.
 
@@ -236,15 +250,16 @@ system, not an axiomatic ISA. It is operational because differential testing and
 hardware co-simulation need something that RUNS, and the definition the theorems
 are about must be the same one the harness executes.
 
-**Hoare logic is a layer derived on top, never the base.** Every form has a
-characterization theorem of the shape
+**Hoare logic is a layer derived on top, never the base.** A whole-state
+characterization theorem gives the post-state from `s`, usually as
 
 ```lean
 step i s = { s with … }
 ```
 
-which is a frame condition as well as a result: every field not named is
-unchanged, so an incomplete frame is impossible rather than merely unlikely.
+which is a frame condition as well as a result: in that form every field not
+named is unchanged, so an incomplete frame is impossible rather than merely
+unlikely.
 That equation is exactly what a machine-code Hoare triple or a big-step block
 semantics consumes, and since each is a theorem about `step`, any logic layered
 on it is sound by construction.
@@ -264,9 +279,10 @@ step ⟨.bin .and sz (.reg r) (.reg r'), len⟩ s =
 ```
 
 `add` spends no oracle bits; `and` spends one (AF); a non-zero-count shift
-spends three (CF, OF, AF). `Tests/Nonvacuity.lean` proves both halves of the
-claim: the undefined bits really do move with the oracle, and the **defined**
-ones really do not.
+spends three (CF, OF, AF). `Tests/Nonvacuity.lean` proves, at fixed states,
+that an undefined bit really does move with the oracle (15 `T-frame` mnemonics)
+and that a **defined** output really does not (17 mnemonics); both halves are
+shown together for 7.
 
 ## Building
 

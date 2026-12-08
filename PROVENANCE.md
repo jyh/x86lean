@@ -8,10 +8,13 @@ or the canonical web page). Nothing here is cited from memory.
 ## This repository's own licence
 
 **Apache-2.0** (`LICENSE`, verbatim from apache.org, copyright 2026 Jason Hickey), by the
-Captain's ruling at the 09/03 council. ⚠️ The choice is not free: this repository CONSULTS
-BSD-3 (ACL2 x86isa), NCSA (K) and BSD-2/BSD-3 (Sail) work by EXECUTION and copies none of
-it, so nothing here is a derivative of them — but Apache-2.0's patent grant is the reason
-it is Apache and not MIT, on a repository whose subject is a patented instruction set.
+Captain's ruling at the 09/03 council. ⚠️ The choice is not free: this repository consults
+BSD-3 work (ACL2 x86isa) by EXECUTION, reads NCSA work (K's semantics) mechanically, and plans
+BSD-2/BSD-3 work (Sail) as a third reference, and it copies none of them, so nothing here is a
+derivative of them — but Apache-2.0's patent grant is the reason it is Apache and not MIT, on a
+repository whose subject is a patented instruction set. *This sentence said all three were
+consulted "by EXECUTION" until 2026-12-07; K has never been executed here and Sail is planned
+(README, "sources, not independent witnesses"). Corrected on paper's read.*
 The repository is **PUBLIC** since 2026-09-10, by the Captain's ruling of that day (see the README's
 "Part of SaltBench" section). *This paragraph read "The repository is PRIVATE. Publication is gated on the
 Captain's IARC approval" until 2026-09-12, two days after the flip; corrected when found.* A licence file
@@ -25,7 +28,7 @@ was not the publication decision then and is not one now.
 | felixcloutier.com/x86 | felixcloutier.com/x86 (derived from the Dec 2023 SDM); tooling github.com/fay59/x86doc | Site text: Intel-derived, no licence stated. Tooling: The Unlicense | Reading mirror under Intel's terms. The Unlicense covers the extraction tool, not the text |
 | AMD64 Architecture Programmer's Manual, Volume 4 (128-Bit and 256-Bit Media Instructions) | AMD publication 26568; read at revision 3.22 (May 2018) from a public university mirror on 2026-12-03 (amd.com served a CAPTCHA page; the PDF's sha256/16 `89a168ecae4fd8e8`) | © 2013–2018 Advanced Micro Devices, Inc.; no open licence for the text. ⚠️ *The PDF's notice states terms, verbatim:* "No license, including implied or arising by estoppel, to any intellectual property rights is granted by this document." | Reading only, for a VENDOR difference: its SHA256MSG1/MSG2/RNDS2 exception tables list no misalignment #GP (ADDPS's, the control, does), so x86lean's SDM Type-4 rule for them is DECLARED as Intel's (D459, `vsham_unaligned_faults`). Nothing is copied; no rule of the model is taken from it |
 | ACL2 x86isa | github.com/acl2/acl2 `books/projects/x86isa/` | BSD-3-Clause, Copyright (C) 2015 Regents of the University of Texas (top.lisp); per-file headers govern per file | Primary executable oracle for differential testing; its `UNDEF` seeding is the precedent for our undefined-bit oracle |
-| K x86-64 semantics | github.com/kframework/X86-64-semantics `LICENSE.md` | University of Illinois/NCSA Open Source License, Copyright (c) 2019 UIUC | Second oracle; coverage target list (3155 variants / 774 mnemonics, Haswell user-level) |
+| K x86-64 semantics | github.com/kframework/X86-64-semantics `LICENSE.md` | University of Illinois/NCSA Open Source License, Copyright (c) 2019 UIUC | Second reference, READ, never executed: the coverage roster and a rule arbiter; coverage target list (3155 variants / 774 mnemonics, Haswell user-level). *Read "Second oracle" until 2026-12-07.* |
 | Sail x86 (from ACL2) | github.com/rems-project/sail-x86-from-acl2 | BSD-2-Clause (tooling); `model/`: BSD-3-Clause AND the ACL2 x86 model's licence | Spike-only third reference (plan P3b). Never the proving model |
 | Sail | github.com/rems-project/sail | BSD-2-Clause | The Lean backend (`sail_lean_backend`) for the P3b spike |
 | Intel XED | github.com/intelxed/xed | Apache-2.0 | Decoder whose structured output is consumed as the AST (decode trust is named in TRUSTBASE.md). NOTE: `/usr/bin/xed` on macOS is Xcode's editor launcher, not Intel XED |
