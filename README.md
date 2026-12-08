@@ -88,11 +88,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   with their repeat prefixes, multiply and divide, compare-exchange (including
   `cmpxchg8b`) and the double-width shifts.
 - **Fidelity per mnemonic** is stated in [`docs/COVERAGE.md`](docs/COVERAGE.md),
-  generated from the model: `T-exact` (the result and every flag the SDM defines
-  are proved), `T-frame` (the defined parts proved, the undefined bits declared
-  and drawn from the oracle), and a decode-trust column. The table is checked
-  against the AST by [`Tests/Coverage.lean`](Tests/Coverage.lean), and the tiers'
-  behavioural theorems are in [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean).
+  generated from the model: `T-exact` (the model computes the result and every
+  flag the SDM defines, and draws none of them from the undefined-bit oracle),
+  `T-frame` (the frame exact, the bits the SDM leaves undefined declared and drawn
+  from the oracle), and a decode-trust column. [`Tests/Coverage.lean`](Tests/Coverage.lean)
+  checks the table's mnemonics against the AST in both directions and its tier
+  column against its undefined-bits column; [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean)
+  proves, at fixed states for 26 mnemonics, that the undefined bits move with the
+  oracle and the defined ones do not.
 - **A bounded tier.** Five vendor-approximate mnemonics (`rcpps`, `rcpss`,
   `rsqrtps`, `vrcpps`, `vrsqrtps`) are `T-bound` (D449): the SDM bounds their
   result and does not define it, so two vendors return different bits, and a
