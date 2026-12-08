@@ -37465,6 +37465,44 @@ and the EVEX anchors may sit anywhere in its spread. The ku-delta jobs are not s
 run is read job by job for them. Once Z1's run has read the 14 modules, the next plan is derived from that run and
 these estimate lines are deleted, because the planner refuses an estimate for a module its readings hold.
 
+### 4. JUDGED against Z1's dispatch run 47944944026 (421742d, base 19b9dbc; 12 passes a side per shard)
+The prediction above was sealed before the run. Three of its clauses are WRONG; the one about the budget HOLDS.
+
+```
+  shard   step (min)   sealed band (min)   head pass median (s)   vs 502 s   sealed band
+    1        173         210-250  LOW             364               -27 %     ±15 %  OUT
+    2        180         120-190                  505                +1 %     ±25 %
+    3        152         120-190                  423               -16 %     ±25 %
+    4        194         120-190  HIGH            560               +12 %     ±25 %
+    5        117         120-190  LOW             328               -35 %     ±25 %  OUT
+    6        193         120-190  HIGH            502                -0 %     ±25 %
+```
+
+- WRONG: shard 1 is not the slowest. Shard 4 is (194 min), with shard 6 at 193.
+- WRONG: three steps fall outside their bands (4 and 6 above 190, 5 below 120), and two median head passes fall
+  outside theirs (shard 1 at -27 %, shard 5 at -35 %).
+- HOLDS: no shard reached its 300-minute budget. The slowest left 106 minutes.
+
+**Why, measured from the run's own readings, two causes.**
+(a) **The runner draw.** Shard 1 has no estimated module but X86.Zmm, and its measured modules ran 29 % faster than in
+run 47739283377, the run the estimates were read from. The module walls sum to 291 s there and 207 s here.
+Tests.Coverage ran 210 → 147 s. The ±15 % band on shard 1 priced the estimate and not the variation between two
+runner draws, which is about 30 % here.
+(b) **The anchor factor's spread.** Each new module's runner wall over its estimate: 6 of 11 anchors read 0.97-1.11
+(EvexA, Shift, Shuf, Pmovx, Bcast, Perm), EvexFma read 0.86, and four read 0.62-0.76: EvexMov, EvexB, EvexFp and EvexMovA, whose
+runner/katmai factor is 1.83-2.23, near the factor's p25 of 2.16. Three of those four were placed in shard 5, so
+shard 5 ran short. The three small modules (X86.Zmm, X86.Evex, Tests.EvexFpFrame) read 0.2-0.4 s, as estimated.
+
+### 5. The plan re-derived from that run, no estimates
+`--shard-plan` over the six shard files merged (head 421742d, 12 head passes) gives 444 s a head pass on each of 6
+shards. All 113 modules are placed, as before, and Tests.Coverage is now in shard 2. The 14 estimate lines are
+deleted, as §3 said: the planner refuses an estimate for a module its readings hold. The file keeps its header for
+the next wave, and the plan re-derives byte-equal through it with no lines. Priced for the PR run at this run's
+draw, the heaviest shard per n: n = 4 4.18 h · n = 5 3.09 h · n = 6 2.76 h · n = 7 2.54 h. This draw ran about
+30 % faster than the one D502's plan was read from. On a draw that slow, n = 5 would come near the 300-minute
+step budget once the builds are added, so the plan stays at n = 6, and `ci.yml` and check 12 are unchanged.
+The margin on this run was 106 minutes.
+
 ## D505 — Z1's dispatch run (47944944026) put `kernel-cost-selftest` over two budgets: its build step at 30 minutes, and a selftest that profiles the whole tree once per arm. The arms now profile their own subject, through an announced seam that cannot pass, and the build step has 60 minutes
 
 **Why now.** The dispatch run of Z1's head (paris/z1-arm-c 421742d, Z1's n = 6 plan) failed `kernel-cost-selftest` in its

@@ -8,17 +8,5 @@
 # K1 (19b9dbc -> c619390, 4 head passes). Anchor modules: katmai kernel s x 2.94, the median runner wall / katmai
 # kernel over the 45 existing anchor modules (p25 2.16, p75 3.23); other modules: 0.4 s, the median runner wall of the
 # 24 existing modules under 100 ms of katmai kernel time.
-Tests.AnchorsEvexA 322.4  # katmai kernel 109.5 s
-Tests.AnchorsEvexB 124.8  # katmai kernel 42.4 s
-Tests.AnchorsEvexBcast 79.0  # katmai kernel 26.9 s
-Tests.AnchorsEvexFma 274.8  # katmai kernel 93.3 s
-Tests.AnchorsEvexFp 91.9  # katmai kernel 31.2 s
-Tests.AnchorsEvexMov 152.8  # katmai kernel 51.9 s
-Tests.AnchorsEvexMovA 95.8  # katmai kernel 32.5 s
-Tests.AnchorsEvexPerm 60.6  # katmai kernel 20.6 s
-Tests.AnchorsEvexPmovx 121.4  # katmai kernel 41.2 s
-Tests.AnchorsEvexShift 266.6  # katmai kernel 90.5 s
-Tests.AnchorsEvexShuf 151.6  # katmai kernel 51.5 s
-Tests.EvexFpFrame 0.4  # katmai kernel 0 ms: the small-module median
-X86.Evex 0.4  # katmai kernel 2 ms: the small-module median
-X86.Zmm 0.4  # katmai kernel 21 ms: the small-module median
+# D503 §4 (2026-12-07): the 14 lines above were DELETED when run 47944944026 read their modules (the planner refuses an
+# estimate for a module its readings hold). The file stays, empty of lines, for the next wave's new modules.
