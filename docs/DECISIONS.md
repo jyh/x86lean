@@ -35331,3 +35331,46 @@ judged (a superseded PR run is cancelled, ci.yml's concurrency groups).
 **What this changes.** Nothing in the code. Two lessons for the next sealed timing range: price it over the DRAW (one
 machine name spans several VM classes, D243), and weigh each arm of a selftest by its subject's measured
 weight, not by the number of arms (D505's "small" arms were the heaviest module).
+
+## D508 — `ku-delta` (the gate) profiled both trees whole and read the profile for three modules: its ms half now profiles A′'s units only, and its Δku population is read from the trees by the profiler's own rule
+
+**Why.** The gate's step on master's tree (#244's run 47982677799, Azure): profile base 36.8 min, profile head 37.0, ku
+base 32.0, ku head 31.9, 137.7 in all. On Z1's dispatch (47944944026, AWS): 29.4, 68.4, 24.3, 62.2, 184.2 of its
+step's 310. The profile is about half the job, and the job reads it for two things only: the ms of the units A′'s
+registry gates (X86.Basic, X86.Syntax, X86.Theorems: `verdict`, `base_ceilings`, `readings`, the summary) and the
+population, `ku_modules(base_p, head_p)`. Every wave adds a whole pass to the head's profile (Z1's added ~39 min).
+
+### 1. The change
+- `measure` (the gate's path, no `subject`): each tree is profiled through `--only-files` for the A′ units it has
+  (`ms_unit_files`: a unit the base lacks because the change adds and registers it is not profiled there, as `ku_of`
+  reads an absent module as 0). The ku reads then build the whole tree (`deterministic_cost.measure`'s default), as the
+  profile used to.
+- The Δku population is `gate_population(base, head)`: `kernel_delta.modules_at` on both revisions, the rule
+  `kernel_cost.modules()` applies to a checkout (X86/*.lean, Tests/*.lean, X86.lean, X86Native.lean, Tests.lean), read
+  from git; it already supplies the conservation arm of the sharded kernel-delta verdict. That is the profiler's input
+  list, so the population is the set the profiler read, and a module the profiler once left `unread` (row 61) is now
+  in it rather than silently out. An empty population refuses (rc 2).
+- The record carries `ms_units`. The red-first's subject path (D506) is untouched: its population stays the profiles'.
+- `ku_delta.py --selftest` 71 → 76 arms. Four mutants on scratch copies (each its own one-commit repository, because
+  the population arm reads HEAD from git; the copies without one were a harness defect that crashed the control
+  first, caught there): the existence filter dropped; the population taken from the profiles again; the population
+  returning the units; the gate profiling the whole tree. Each reds one arm; the second and the fourth red the same
+  wiring arm, which reads the source (LIMIT, as D500's and D506's wiring arms). D506's nine mutants re-driven on the
+  same harness: each still reds only its own arm(s).
+
+### 2. Measured
+PENDING.
+
+**Prediction, sealed before this change's PR run (D506's, the same PR), per phase so that it holds over draws (D507's
+lesson).** The two `profiling` phases together take under 10 minutes on any draw (73.8 on #244's); the ku phases each
+grow by about one whole-tree build (≈ 17-20 minutes on master's tree, the time the profile phase used to spend
+building); the step falls by about the two whole passes, to 95-115 minutes on the draw class #244 drew (137.7) and
+under 150 on any draw. The gate prints `99 modules` on master's tree, the count the profiler printed there, and reads
+CLEAN. WRONG IF the profiling phases take over 15 minutes together, the population differs from the profiler's count,
+or the verdict differs.
+
+**Limits.** The ms half reads what it always read and nothing less. A future reader of the gate's `--json` no longer
+finds every module's ms in it; nothing in this repository reads that field beyond the A′ units (searched: `verdict`,
+`base_ceilings`, `readings`, `summary_md`, and `kernel_drift.recompute_verdicts`, which re-derives a drift row's A′
+verdict through `ku_delta.verdict` itself). The population rule is `kernel_cost.modules()`'s, so a module outside that
+rule (a subdirectory of X86/) is outside both, as before.

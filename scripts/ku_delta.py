@@ -141,6 +141,8 @@ def refuse(msg):
 def ku_modules(*profiles):
     """The modules to gate for Δku: the UNION of what the profiler reports on the
     trees it was given. ⭐ DERIVED FROM THE ARTIFACT, NEVER FROM A DECLARED LIST.
+    (D508: the GATE's population is now `gate_population`, the same rule read from git, because the gate no longer
+    profiles every module; this union serves the red-first's subject measurement.)
 
     ⛔ THE FIRST DRAFT OF THIS FUNCTION READ THE ms BUDGET FILE'S MODULE ROWS AND
     IT WAS WRONG BY TWO MODULES ON ITS FIRST RUN: `X86.Program` and `Tests.Program`
@@ -334,6 +336,32 @@ def redfirst_subject(ceilings=None):
     return sorted({u for (u, _) in reg} | {PLANT_MODULE})
 
 
+# ⚠️ D508: THE GATE'S ms HALF READS THE UNITS IT JUDGES, AND ITS POPULATION COMES FROM THE TREES. `ku-delta` profiled
+# both trees whole (≈ 37 min a tree on master's, 68 on Z1's head) and then read ms for A′'s registered units alone
+# (`verdict`, `base_ceilings`, `readings`); the rest of the profile only named the population. The population is now
+# `kernel_cost.modules()`'s rule applied to each revision by git (`kernel_delta.modules_at`, the conservation arm's
+# source), which is the profiler's own input list, so the set is the same; the Δku half still reads every module.
+def ms_units():
+    """The units A′'s registry gates by ms, on any machine: what the gate's ms half judges."""
+    return sorted({u for (u, _) in read_registry()[1]})
+
+
+def ms_unit_files(worktree, units):
+    """The files of `units` that `worktree` has. A unit absent from one tree (a change that adds and registers it) is
+    not profiled there, exactly as `ku_of` reads an absent module as 0; `--only-files` would refuse the missing file."""
+    files = (u.replace(".", "/") + ".lean" for u in units)
+    return [f for f in files if os.path.exists(os.path.join(worktree, f))]
+
+
+def gate_population(base_rev, head_rev):
+    """The gate's Δku population: every module file of either revision, by `kernel_cost.modules()`'s rule read from git.
+    Refuses (rc 2) an empty set: a gate over no module would pass everything."""
+    mods = sorted(kd.modules_at(base_rev) | kd.modules_at(head_rev))
+    if not mods:
+        refuse(f"⛔ no module file in {base_rev} or {head_rev}: a Δku gate over nothing would pass everything.")
+    return mods
+
+
 def subject_problem(modules, subject):
     """A sentence naming how a scoped measurement's modules differ from its subject, or None when they are equal.
     The profiler derives `modules`; a module missing from it was not read, and an extra one was read outside the
@@ -389,6 +417,15 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
     `subject` (D506): module names to build, profile and read, instead of the tree; the record says `subject`, and
     `verdict` judges such a record only with per-run ceilings. `main` never passes it."""
     only = [m.replace(".", "/") + ".lean" for m in subject] if subject else None
+    units = None if subject else ms_units()
+    decls = sorted(kd.gated_declarations())
+
+    def prof(wt):
+        if subject:
+            return kd.profile(wt, decls, only=only)
+        # D508: the gate's ms half judges A′'s units alone, so the profile reads those (the ones this tree has).
+        files = ms_unit_files(wt, units)
+        return kd.profile(wt, decls, only=files) if files else {"modules": {}, "unread": []}
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-kudelta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
     made = []
@@ -403,21 +440,28 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         if subject:
             print(f"SUBJECT ONLY (D506): building, profiling and reading {len(subject)} module(s), not the tree: "
                   f"{', '.join(subject)}", flush=True)
+        if units is not None:
+            print(f"ms READ FOR A′'s {len(units)} UNIT(S) ONLY (D508): {', '.join(units)}; ku for every module "
+                  f"file of both trees", flush=True)
         if base_from is None:
             print("profiling base …", flush=True)
-            base_p = kd.profile(base_wt, sorted(kd.gated_declarations()), only=only)
+            base_p = prof(base_wt)
         else:
             print(f"base: REUSED, ARM 1's reading of {str(base_from.get('head_rev'))[:9]} (unplanted, this box), "
                   f"not measured again — see `reused_base`", flush=True)
             base_p = {"modules": dict(base_from.get("head_ms") or {})}
         print("profiling head …", flush=True)
-        head_p = kd.profile(head_wt, sorted(kd.gated_declarations()), only=only)
-        modules = ku_modules(base_p, head_p)
-        print(f"{len(modules)} modules, derived from the profiler on both trees")
+        head_p = prof(head_wt)
         if subject:
+            modules = ku_modules(base_p, head_p)
+            print(f"{len(modules)} modules, derived from the profiler on both trees")
             problem = subject_problem(modules, subject)
             if problem:
                 refuse(f"⛔ a subject-only measurement did not read its subject: {problem}.")
+        else:
+            modules = gate_population(base_rev, head_rev)
+            print(f"{len(modules)} modules: every module file of both trees (D508; `kernel_cost.modules()`'s rule, "
+                  f"read from git)")
         if base_from is None:
             new = new_modules(base_wt, modules)
             print("base tree:")
@@ -431,7 +475,7 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         head_ku = ku_of(head_wt, modules, build=subject)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),
-                "subject": sorted(subject) if subject else None,
+                "subject": sorted(subject) if subject else None, "ms_units": units,
                 "planted": bool(plant), "base_reused": base_from is not None, "box": kd.box_stamp(),
                 "machine": kd.socket.gethostname(),
                 "base_ku": base_ku, "head_ku": head_ku, "new_modules": new,
@@ -1079,6 +1123,37 @@ def selftest():
         check("D506: ARM 1 of `--selftest-measure` reads the subject too",
               "ctl = measure(head, head, keep=None, plant=None, subject=subject)" in src_sm
               and "subject = redfirst_subject()" in src_sm)
+
+        # ── D508: the gate profiles A′'s units only; its population is every module file of both trees ──
+        # red backwards: drop the existence filter in `ms_unit_files` and the second arm reds; take the gate's
+        # population from the profiles again and the last arm reds; return the profiled units and the fourth does.
+        with tempfile.TemporaryDirectory(prefix="x86lean-d508-") as wt:
+            os.makedirs(os.path.join(wt, "X86"))
+            open(os.path.join(wt, "X86", "Basic.lean"), "w", encoding="utf-8").close()
+            open(os.path.join(wt, "X86", "Syntax.lean"), "w", encoding="utf-8").close()
+            check("D508 CONTROL: every unit the tree has is profiled, as a file",
+                  ms_unit_files(wt, ["X86.Basic", "X86.Syntax"]) == ["X86/Basic.lean", "X86/Syntax.lean"])
+            check("D508: a unit the tree does NOT have (added and registered by the change) is not profiled there",
+                  ms_unit_files(wt, ["X86.Basic", "X86.New", "X86.Syntax"]) == ["X86/Basic.lean", "X86/Syntax.lean"])
+        check("D508: the gate's ms units are the registry's units on any machine",
+              ms_units() == sorted({u for (u, _) in read_registry()[1]}) and len(ms_units()) >= 1)
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            tree = sorted(kc.mod_name(f) for f in kc.modules())
+            with contextlib.redirect_stdout(io.StringIO()):
+                pop = gate_population("HEAD", "HEAD")
+        except SystemExit:
+            pop = None   # no git here (or no module): the arm below reds rather than the selftest dying
+        finally:
+            os.chdir(here)
+        # LIMIT: HEAD's tree against the working tree's glob, so a checkout with an uncommitted new module differs.
+        check(f"D508: the gate's population is every module file of the tree ({len(tree)}), not the {len(ms_units())} "
+              f"profiled unit(s)", pop == tree and len(pop) > len(ms_units()))
+        src_m = inspect.getsource(measure)
+        check("D508: the gate's population comes from `gate_population`, never from the units' profiles",
+              "modules = gate_population(base_rev, head_rev)" in src_m
+              and "files = ms_unit_files(wt, units)" in src_m)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
