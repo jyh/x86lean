@@ -112,12 +112,35 @@ def selftest():
         print("  ✖ a duplicated constructor was accepted"); ok = False
     except ValueError:
         print("  ✔ a duplicated constructor refuses")
+    import subprocess
+    for flag in ("--self-test", "--no-such-flag-xyz"):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), flag], capture_output=True, text=True)
+        good = r.returncode == 2 and "Op constructors:" not in r.stdout
+        ok &= good
+        print(f"  {'✔' if good else '✖'} an unknown flag {flag} refuses rc 2 and prints no census (rc {r.returncode})")
     print(("✅ step_theorem_census selftest: every class reached, the def and the comment not counted"
            if ok else "⛔ step_theorem_census selftest FAILED"))
     return 0 if ok else 1
 
 
+KNOWN_FLAGS = {"--list", "--selftest"}
+
+
+def refuse_unknown(argv):
+    """kent's LOW-1 on D504: a flag that does not bind ran the census and exited 0, so `--self-test` (another
+    script's spelling) printed a census and read as a passing selftest. Any argument outside KNOWN_FLAGS refuses, rc 2."""
+    bad = [a for a in argv if a not in KNOWN_FLAGS]
+    if bad:
+        print(f"⛔ step_theorem_census.py: unknown argument(s) {bad}; it takes {sorted(KNOWN_FLAGS)} only. "
+              f"REFUSED rather than running the census.", file=sys.stderr)
+        return 2
+    return 0
+
+
 if __name__ == "__main__":
+    rc = refuse_unknown(sys.argv[1:])
+    if rc:
+        sys.exit(rc)
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     r = census()
