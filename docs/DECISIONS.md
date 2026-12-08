@@ -35021,7 +35021,7 @@ For each constructor of `inductive Op` (X86/Syntax.lean), the census records the
 
 A constructor counts once its first theorem lands. That theorem may fix an operand shape (`step_mov_reg_reg`), fix a
 kind, or carry a hypothesis (`step_vbin` assumes `k.xmmTaken = true`, row 207). So each class means *at least one
-form of the constructor*, and the README says so. `vex` carries every VEX form and is named by two theorems, both for
+form of the constructor*, and the README says so. `vex` carries the VEX-encoded vector forms (*it read "every VEX form" until §6: the BMI instructions have constructors of their own*) and is named by two theorems, both for
 the one kind `shufb` (`vexbin_shufb_is_vexshufb`, `vexbinm_shufb_is_vexshufbm`), so the README states that
 count separately rather than let one constructor stand for 405 mnemonics. **Limit**, printed with every result: this is a regex over statement text, not over Lean's elaborated
 types. It errs both ways. It misses a `step i s` whose `i` is fixed by a hypothesis, and it counts a `step` applied
@@ -35080,3 +35080,22 @@ mnemonics.
   `--list` marks them `EQ` and allows a processor probe in place of a differential run.
 - **Left for Z1** (Lean docstrings; this PR stays Lean-free): X86/Oracle.lean's and X86/Coverage.lean's module
   docstrings, which carry the same two over-claims.
+
+### 6. kent's second read (2026-12-07, at 38070c2): 2 HIGH, 1 MED, 2 LOW, all taken
+- **The census missed theorems, so 77 and 18 were wrong: the true figures are 83 and 24.** Its regex needed `theorem`
+  at line start, so `@[simp] theorem` was unseen (bswap, vmovgst, vcomism, pbits). It cut at the first `:=`, so a
+  `let f := (step …).flags` statement was unseen (blsx, bextr). It also read comment lines as theorems, and §5's
+  "inside a hypothesis … raises no class" was false of it. kent's 44 at §5 came from this same script, so it was
+  one method run twice; kent's worker now counted with its own parser. The census now masks comments with
+  check_prose_lean's `lean_mask`, accepts an attribute and `lemma`, and reads only each theorem's TYPE: binders
+  skipped, cut at the proof's `:=` past any `let`/`have` binding. Result: EQ 44 · FIELD 24 · STOP 13 · ALIAS 2 = 83,
+  NONE 76, 581 theorems, equal to kent's parser on every figure. The selftest plants each missed shape
+  (`@[simp]`, `let`, hypothesis-only, block comment), and two mutants (no `let` skip, no attribute) each red their arm.
+- **"`vex`, the one constructor that carries every VEX form" was false.** shiftx, mulx, andn, bextr, bzhi, blsx,
+  pbits, rorx and bitcnt carry VEX-encoded instructions too. The README now takes kent's wording ("the
+  VEX-encoded vector forms (the BMI instructions, VEX-encoded too, have constructors of their own)"). §1's copy of it
+  is annotated in place.
+- **"One component" now reads "part of it"**: 9 of the 24 state several fields. The snapshot gate now compares
+  "One of those N" with the ALIAS count (it used to read the number and never compare it), and its mutations
+  tolerate line wraps. The STOP arm went blind at this edit, and the selftest's own "changed nothing" check caught it.
+  The gate reads 22 numbers.

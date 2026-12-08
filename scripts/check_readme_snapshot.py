@@ -99,6 +99,7 @@ def selftest():
         ("step theorems: FIELD", "README.md", "", ""),
         ("step theorems: STOP", "README.md", "", ""),
         ("step theorems: ALIAS", "README.md", "", ""),
+        ("step theorems: ALIAS, as named", "README.md", "", ""),
         ("step theorems: vex", "README.md", "", ""),
         ("SOURCE: a planted Op constructor", "X86/Syntax.lean", "", ""),
     ]
@@ -145,11 +146,13 @@ def selftest():
             elif label == "step theorems: EQ":
                 body = re.sub(r'(as an equation for )(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: FIELD":
-                body = re.sub(r'(one component of it for )(\d+)', r'\g<1>7', body, count=1)
+                body = re.sub(r'(part of it for )(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: STOP":
-                body = re.sub(r'(whether the step halts for )(\d+)', r'\g<1>7', body, count=1)
+                body = re.sub(r'(whether\s+the\s+step\s+halts\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: ALIAS":
                 body = re.sub(r'(and for )(\d+)(\s+only that the step equals)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "step theorems: ALIAS, as named":
+                body = re.sub(r'(One of those )(\d+)( is `vex`)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: vex":
                 body = re.sub(r'(named by )(\d+)( theorems\.)', r'\g<1>7\g<3>', body, count=1)
             elif label == "SOURCE: a planted Op constructor":
@@ -362,7 +365,7 @@ claims = {
 
 # ⭐ D504 (STATUS row 206): THE "WHAT THIS IS" PARAGRAPH'S THEOREM COUNTS. It said "every form has a theorem stating its
 # effect as an equation on the state record", read by no gate, and at master 098d819 theorems in X86/ applied `step` to
-# 77 of the 159 `Op` constructors. The numbers now come from `step_theorem_census.py` (its LIMIT is printed with them),
+# 83 of the 159 `Op` constructors (it read 77 until kent's second read, D504 §6). The numbers now come from `step_theorem_census.py` (its LIMIT is printed with them),
 # read from the paragraph flattened, because the claim wraps across lines.
 import step_theorem_census
 stc = step_theorem_census.census()
@@ -370,10 +373,11 @@ if stc["strays"]:
     die(f"⛔ step_theorem_census found `step` applied to names that are not Op constructors: {stc['strays']}", 2)
 flat = " ".join(readme.split())
 tm = re.search(r'apply `step` to \*\*(\d+) of the (\d+)\*\* constructors of the instruction syntax `Op`, each for at '
-               r'least one form: they state the whole post-state as an equation for (\d+), .*? one component of it for '
+               r'least one form: they state the whole post-state as an equation for (\d+), .*? part of it for '
                r'(\d+); only whether the step halts for (\d+); and for (\d+) only that the step equals another '
-               r"form's, with no post-state stated\. One of those \d+ is `vex`, the one constructor that carries every "
-               r'VEX form, named by (\d+) theorems\.', flat)
+               r"form's, with no post-state stated\. One of those (\d+) is `vex`, the constructor that carries the "
+               r'VEX-encoded vector forms \(the BMI instructions, VEX-encoded too, have constructors of their own\), '
+               r'named by (\d+) theorems\.', flat)
 if not tm:
     die("⛔ could not find the README's theorem paragraph (`apply `step` to **N of the N** constructors ...`). "
         "A missing subject is not a pass.", 2)
@@ -385,7 +389,8 @@ claims.update({
     "step theorems: FIELD": (int(tm.group(4)), stc["count"]["FIELD"], stsrc),
     "step theorems: STOP": (int(tm.group(5)), stc["count"]["STOP"], stsrc),
     "step theorems: ALIAS": (int(tm.group(6)), stc["count"]["ALIAS"], stsrc),
-    "step theorems: vex": (int(tm.group(7)), stc["vex_theorems"], stsrc),
+    "step theorems: ALIAS, as named": (int(tm.group(7)), stc["count"]["ALIAS"], stsrc),
+    "step theorems: vex": (int(tm.group(8)), stc["vex_theorems"], stsrc),
 })
 
 bad = [(k, got, want, src) for k, (got, want, src) in claims.items() if got != want]
