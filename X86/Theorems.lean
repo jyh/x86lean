@@ -1,5 +1,7 @@
 /-
-# X86.Theorems — one characterization theorem per form, and the frame it carries
+# X86.Theorems — characterization theorems, and the frame each one carries
+
+The plan below asked for one per form. Not every form has one.
 
 Plan v1 §3.5: "record-update predicates per instruction class + one
 characterization theorem per form (`step i s = { s with … }`), proven once."

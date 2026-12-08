@@ -21,9 +21,12 @@ Lean: the state carries an oracle whose bit stream is an ARBITRARY function
 field, so a theorem quantified over all states cannot learn a single bit of it.
 
 THE NONVACUITY OBLIGATION (plan v1 §4.5).  A model could satisfy the letter of
-this by carrying an oracle it never reads.  For every bit this model marks
-undefined, `Tests/Nonvacuity.lean` exhibits TWO oracles that make `step` produce
-DIFFERENT results — which is what makes "undefined" a claim rather than a label.
+this by carrying an oracle it never reads.  The obligation is that for every bit
+this model marks undefined, TWO oracles make `step` produce DIFFERENT results —
+which is what makes "undefined" a claim rather than a label.  `Tests/Nonvacuity.lean`
+discharges it in part, at fixed states: an undefined bit of 15 `T-frame` mnemonics,
+and every declared undefined bit only for and, or, xor, test and shl (kent's count,
+2026-12-07).  It read "for every bit … exhibits" until then.
 
 LANE. Personal lane, public sources only.
 -/

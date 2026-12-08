@@ -5,12 +5,13 @@ Plan v1 §3.2: "Every form's tier is machine-listed; 'coverage' is a generated
 table, never prose."  Plan v1 §3.4 and the helm's ruling: DECODE TRUST is a
 named item in TRUSTBASE.md and a COLUMN here.
 
-The table below is the single source of truth for what this model claims.  It is
-checked against the AST by `Tests/Coverage.lean` (every mnemonic the `Op` type
-can produce appears exactly once; every row's mnemonic is one the AST can
-produce), so the table cannot drift from the semantics in either direction — the
-usual failure of a hand-written coverage claim is a row for a form that was
-removed, and the second half of that check is what catches it.
+The table below is the single source of truth for what this model claims.  Its
+main table is checked by `Tests/Coverage.lean` against the model's mnemonic roster
+(`rosterP0`, a hand-written list) in both directions: every roster mnemonic appears,
+and every row's mnemonic is in the roster.  NO check ties the table to the `Op` type
+itself (X86/Syntax.lean says so where `rosterP0` is defined), so a form removed from
+the AST but left in the roster is not caught here.  It read "checked against the
+AST … cannot drift from the semantics" until 2026-12-07 (kent's read).
 
 LANE. Personal lane, public sources only.
 -/
