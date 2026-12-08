@@ -37728,6 +37728,12 @@ module is read by `ku-delta` itself on each run whose change leaves that module'
 `.lean`, every module), never by this arm again. The plant and the ceilings are untouched, so ARM 2's question is the
 same question. A unit added to A′'s registry joins the subject by derivation, and its import closure joins the build.
 
+### 5. Read on #245's run (48017562118, Azure `runnervm5g69j`)
+- `ku-delta-redfirst` step 08:13:57 → 08:23:52 = **9 m 55 s** (#244's run on the same host: 2 h 42 m 32 s). Every line as
+  on the development box: `SUBJECT ONLY (D506) … 3 module(s)`, Δku exactly 0, `base: REUSED`, control CLEAN under both
+  arms, planted: A PASSED, A′ rc 1 on `ms ceiling X86.Basic: 2,940 ms against … 618 ms` alone.
+- Judged: inside the sealed 8-25 minutes; WRONG IF (over 45, or a verdict differs): HOLDS.
+
 ## D507 — #244's run (47982677799, head 4b8bf32, master 525cc07 + r205) judged against the three predictions sealed in D500, D502 and D505: every WRONG IF clause holds; two of the three ranges missed, one low on the draw and one high on a mispriced arm
 
 Recorded here, on the branch stacked on #244, because a commit to #244's own branch would have cancelled the run being
@@ -37802,7 +37808,17 @@ population, `ku_modules(base_p, head_p)`. Every wave adds a whole pass to the he
   same harness: each still reds only its own arm(s).
 
 ### 2. Measured
-PENDING.
+`ku_delta.py --arm a-prime --base 525cc07 --head 1974819` (master before #244 → this change; no Lean file differs), on
+the second development box (18 CPUs, arm64) through its own fleet lock, 2026-12-08 07:42-08:15Z:
+- `ms READ FOR A′'s 3 UNIT(S) ONLY (D508): X86.Basic, X86.Syntax, X86.Theorems`; the two profiling phases took
+  **4.0 minutes** together as the log's timestamps read (base 38 s, head 3 m 22 s: each builds only the units' import
+  closure). ⚠️ The head's 3 m 22 s is the flush artefact §3 names; corrected, it is about 38 s, like the base's.
+- `99 modules: every module file of both trees` — the profiler's count on this tree (#244's run printed
+  `99 modules, derived from the profiler on both trees`).
+- ku base 16.2 min (the whole-tree build now happens here), ku head 13.2 min. The Δku table has 99 rows, every one +0.
+- A′'s ms half on an unregistered box, against base × 3: X86.Basic 78 of 237 ms, X86.Syntax 1,550 of 4,620,
+  X86.Theorems 2,190 of 6,630 (33-34 %). `ku-delta gate (a-prime): CLEAN`, rc 0, **2,006 s** of wall.
+- Not committed on #245 while its run was live (a push cancels a PR run), so this section landed afterwards.
 
 **Prediction, sealed before this change's PR run (D506's, the same PR), per phase so that it holds over draws (D507's
 lesson).** The two `profiling` phases together take under 10 minutes on any draw (73.8 on #244's); the ku phases each
@@ -37817,6 +37833,21 @@ finds every module's ms in it; nothing in this repository reads that field beyon
 `base_ceilings`, `readings`, `summary_md`, and `kernel_drift.recompute_verdicts`, which re-derives a drift row's A′
 verdict through `ku_delta.verdict` itself). The population rule is `kernel_cost.modules()`'s, so a module outside that
 rule (a subdirectory of X86/) is outside both, as before.
+
+### 3. Read on #245's run (48017562118, Azure `runnervm5g69j`, the host #244's 137.7-minute run drew)
+- `ku-delta` step 08:13:58 → 09:34:24 = **80 m 26 s** (#244: 137.7). `ms READ FOR A′'s 3 UNIT(S) ONLY`; `99 modules: every
+  module file of both trees` (#244 printed `99 modules, derived from the profiler`); `ku-delta gate (a-prime): CLEAN`.
+- ⛔ THE LOG'S PHASE BOUNDARIES ARE FLUSH TIMES. `N modules …` and `base tree:` / `head tree:` are printed without a
+  flush, so behind `tee` they carry the timestamp of the next flushed line, which is the first ku read, and that read
+  carries the whole-tree build (`ku Tests … 673.1s` base, `656.7s` head). Read naively, the head's profile took 12.8
+  minutes; corrected (08:28:21 − 673 s = 08:17:08) it took about 1.6, like the base's (1.6). The local drive (§2) had
+  the same artefact: 3 m 22 s naive, 38 s corrected. Fixed in this commit: those prints flush.
+- Judged: the profiling phases took **about 3.2 minutes** together (sealed: under 10; WRONG IF over 15): HOLDS. The
+  population equals the profiler's count (99): HOLDS. The verdict is CLEAN: HOLDS. The step MISSED its 95-115 range
+  LOW: the build that moved into the ku phases is about 11 minutes on this draw, not the 17-20 I derived from the old
+  profile phase (which held a build AND a whole pass), so the step fell by 57 minutes (41 %), not by 23-43.
+- ku phases, corrected: base 48.9 min (about 11.2 of it the build), head 28.4 (about 10.9 the build). Sum of the 198
+  ku reads' own times: 4,636 s.
 
 ## D504 — Row 206 (kent's N6 on the Z1 reads): README's "every form has a theorem stating its effect as an equation" was false on master; the sentence now quotes a derived census, held by `check_readme_snapshot.py`
 
