@@ -37973,7 +37973,8 @@ selftest rc 0; the census selftest passes.
 48046976290, 95.5 % of cap) and 206 (#238's run 48102808652). Per pass, from 48046976290's own lines: arm 1 cold
 2,860 + 2,846 s, warm 500-514 s × 6, 146 min; arm 2 cold 2,861 + 2,957 s, warm 511-548 s × 6, about 150 min. A cold
 pass is a whole-tree build (`emit_json`'s targets are `X86`, `Tests`, `X86Native` under `--shard`) plus one profile,
-about 2,350 s over a warm pass. So four whole-tree builds were about 192 of the 296 minutes, and every wave adds to each.
+about 2,350 s over a warm pass. So the four cold passes were about 192 of the 296 minutes (the builds within them about
+157, at ~2,350 s each), and every wave adds to each.
 Arm 2 asks one question: does a plant whose cost lands in X86.Syntax red the gate? It read the whole shard to answer it.
 
 ### 1. The change
@@ -37986,7 +37987,8 @@ Arm 2 asks one question: does a plant whose cost lands in X86.Syntax red the gat
   2) before it makes a worktree. A pass line prints `outside only` for a module the scope does not read, never 0.
 - `verdict(scoped=False)` REFUSES (rc 2) a reading that carries `"only"`; arm 2 alone passes `scoped=True`. So a saved
   `arm2-planted.json` replayed through `--readings` as a gate is refused, and the merge gate (which never passes `only`)
-  cannot judge a partial reading. The sharded path already refuses one by its coverage check (D474).
+  cannot judge a partial reading. The sharded path refuses one before any verdict: `merge_shards` refuses a reading that
+is not a shard's (§3, NOTE 3).
 - Arm 1 is NOT changed. The shelved design (row 213) also proposed building arm 1 once (base and head from one built
   tree) and reusing that tree as arm 2's base. Not taken: arm 1 is the control for the gate's own measurement, which
   builds two trees, and on one tree its base side would hold the only pass that follows a build. The two worktree
@@ -37999,7 +38001,8 @@ Arm 2 asks one question: does a plant whose cost lands in X86.Syntax red the gat
   `profile`; `measure` not recording it; `measure`'s `only`+`shard` refusal removed; the plant editing another file;
   arm 1 scoped too; the pass line printing 0 outside the scope.
 - The citations that named `ku_delta.py --selftest-measure` as `--only-files`' one caller (`kernel_cost.py`'s D506
-  comment, `profile`'s docstring) now name both callers.
+  comment, `profile`'s docstring) now name all three: that arm, the ku-delta GATE's ms half (D508, which the comment
+  had missed since D508 and this entry's first draft missed again: §3, LOW 2), and arm 2 here.
 
 ### 2. Measured: arm 2 alone on yukon (arm64, a development box), 2026-12-08 ~22:41-22:44Z
 `measure("HEAD", "HEAD", 2, plant=plant_constructors(512), only=[plant_file()])` at fb91634, through the fleet lock
@@ -38025,10 +38028,40 @@ drive the rc ranking.
 **Prediction, sealed before this change's PR run, per phase (D507's lesson).** Arm 1 is unchanged: two cold passes of
 1,890-2,960 s and six warm passes of 360-520 s, 105-150 min, on the draws 48046976290 and 48102808652 read. Arm 2 is
 under 15 minutes in all: two cold passes that build X86.Syntax's closure and six passes that profile one file. The step
-is under 170 minutes (55 % of cap) on any draw these two runs read. Arm 2 is rc 1 with X86.Syntax OVER BUDGET.
+is under 170 minutes (55 % of cap) on any draw these two runs read. Arm 2 is rc 1 with X86.Syntax OVER BUDGET; an
+rc 3 (UNMEASURED since §3) misses this prediction and says the scoped arm's spread is wider than the shard's was.
 WRONG IF arm 2 takes over 20 minutes (then `only` did not narrow the build on the runner), the step is over 186 minutes
 (60 % of cap), or arm 2 does not red its plant.
 
 **Limits.** The cap's headroom is bought on arm 2 alone; arm 1 grows with every wave as before (≈ 146 min on Z1's tree
 at the slower draw). If arm 1 alone approaches the cap, the next step is the one declined above (a shared build), with
-the bias it would add measured first.
+the bias it would add measured first. Arm 2's passes are now seconds apart, and each tree's first pass follows its
+build directly (kent's NOTE 2): the band's FORMULA does not depend on how many units are read, but the band's SIZE
+under this spacing has no runner reading until this PR's run.
+
+### 3. kent's non-author read of 94ee90c (0 HIGH, 0 MED, 4 LOW, 3 NOTE; CONCUR on the code) and what changed
+- LOW 1: "four whole-tree builds were about 192 of the 296" was the four COLD PASSES; the builds alone are about 157.
+  Corrected above and in the PR body. ⚠️ Commit 94ee90c's message keeps the old sentence: a pushed commit on an open PR
+  is not rewritten for prose, so this line is its correction.
+- LOW 2: `--only-files` has had a third caller since D508, the ku-delta gate's ms half (`ku_delta.measure`'s `prof`).
+  `kernel_cost.py`'s comment had said "its one caller" since D506 and this entry's first draft said "the ku-delta job
+  never passes it". Both now name the three callers.
+- LOW 3 (older than D511): arm 2's rc 3 printed "FAIL … a REAL miss". An undecided arm 2 (no unit convicted, the plant's
+  band straddling its budget) could neither see nor miss the plant, which is D224's arm-1 case one arm later, and §2's
+  own box run read it. It is now UNMEASURED (rc 3, published NEUTRAL by the job, as D224's is); a real miss (rc 0, or any
+  other rc) still FAILs. The two judgement cases whose stubs hand arm 2 an UNMEASURABLE reading (REFUSED, LOUD) now
+  declare rc 3, and a new arm drives kent's shape (head 250/5,250/250/5,250 against base 250). The two places that
+  state what rc 3 means say so too: ci.yml's D224 comment and `preflight.sh`'s NEUTRAL line.
+- LOW 4: no arm held `profile()` to its `--only-files` argv term; kent's mutant dropping it passed 156 of 156, and arm 2
+  would then have built the whole tree while its result still said `"only"`. Two changes: an arm reads the argv
+  `profile` builds (a recorder in place of `subprocess.run`, with a control), and `measure` CHECKS each pass, refusing
+  (rc 2) a pass whose profiler JSON does not report the scope it asked for, so the mark is verified, not assumed.
+- NOTE 1: the `--readings` arm's scoped file was unplanted, so an exemption for planted readings passed; it is planted
+  now, as the real `arm2-planted.json` is. NOTE 2: in the limits above. NOTE 3: the sharded path's refusal is
+  `merge_shards`' "not a shard's" check, which returns before coverage, and `--shard-plan` reads a scoped file without
+  its mark (it gives no verdict); the wording in §1 is corrected.
+- `--selftest` 156 → 160 arms. Thirteen mutants on fresh copies run as `__main__` (§1's nine and four for this
+  section: the argv term dropped, the per-pass check removed, LOW 3 reverted, the refusal exempting planted readings):
+  13 of 13 KILLED, each naming its arm. One of the nine (`measure` dropping `only`) first ABORTED the suite through the
+  new per-pass refusal instead of reddening an arm; the suite now reports a refusal inside its stubbed calls through the
+  arms.

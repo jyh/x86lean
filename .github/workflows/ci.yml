@@ -1480,8 +1480,8 @@ jobs:
         #
         # ⚖️ D224 part 3: THREE OUTCOMES, AND THE THIRD IS NOT RED. rc 0 PASS; rc 3 UNMEASURED (arm 1
         # rejected identical trees, so the box invented a difference and nothing measured is trusted --
-        # expected about once in twenty conclusive runs at the family-wise 5% cut); anything else FAIL,
-        # a real miss. A job conclusion has no third value, so the verdict is published as its own check
+        # expected about once in twenty conclusive runs at the family-wise 5% cut; or, since D511 §3, arm 2
+        # could not decide its plant: the band straddled the budget); anything else FAIL, a real miss. A job conclusion has no third value, so the verdict is published as its own check
         # run, "kernel-delta-redfirst verdict", with conclusion success / NEUTRAL / failure. UNMEASURED
         # leaves the job green and the check NEUTRAL; if that check cannot be published the job goes red
         # rather than letting UNMEASURED read as PASS.
