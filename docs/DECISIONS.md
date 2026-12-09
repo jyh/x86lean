@@ -38277,3 +38277,23 @@ one owner for both repos (salt's hook has the same branch structure, its tag-obj
 
 **Limits.** A lightweight tag has no object and adds only its ref name, which the subject gate's `--ref` arm reads. The
 tag object's tagger line is judged by gate_scan's existing rule (ARM 22: by what it adds over the tagged commit).
+
+## D517 — Row 222: the pre-push range picker tests ANCESTRY of the remote tip, not existence (salt's desk ML #6, ported)
+
+**Why.** The helm's routing: x86lean's pre-push took `remote..local` whenever the remote sha EXISTED here. On a
+force-push that REWINDS a ref, the old tip still exists, `remote..local` is EMPTY, and the hook refuses clean content as
+"scanned ZERO commits". salt fixed this as desk ML #6. #222's own history holds a force-push, so x86lean is where it
+bites.
+
+### 1. The change
+- `.githooks/pre-push`: the delta range is taken only when the remote sha is an ancestor of the pushed sha and differs
+  from it. Otherwise the merge-base arm and its bound below decide, as for a new ref.
+- `.githooks/prove_pre_push.sh` ARM 3b (salt's, verbatim): a clean commit pushed, then the ref force-pushed back to the
+  earlier tip, must be ALLOWED with a receipt, and the remote must end at the earlier tip. ARM 20 reads the hook's
+  generation (`merge-base --is-ancestor "$remote_sha"`), and for this one it now expects the receipt (rc 0) where it
+  expected a refusal.
+
+### 2. Red first
+- The prover with ARM 3b on D516's hook: FAILED (3 arms). The rewind was refused, and the remote was left ahead of the
+  earlier tip.
+- The same prover on this hook: PASS (ARM 3b green; ARM 20 prints the receipt).
