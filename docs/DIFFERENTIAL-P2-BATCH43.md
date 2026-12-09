@@ -1,6 +1,6 @@
 # D356 — `movd`/`movq` between an XMM register and memory: the largest unmodelled memory-form remainder
 
-Record 43. Decision note: D356 (predictions committed before any model work, as `5e0284a`, rebased onto D355 as `e53abbb`; both are local-only, and the commit that lands is the one titled "D356: predictions and price before any model work", author date 2026-10-24 03:18, which every rebase preserves).
+Record 43. Decision note: D356 (predictions committed before any model work, as `5e0284a`, rebased onto D355 as `e53abbb`; `5e0284a` is local-only, and `e53abbb` was pushed and is served by sha though no branch holds it (corrected 2026-12-08 on paper's read; this line said both were local-only); the commit that lands is the one titled "D356: predictions and price before any model work", author date 2026-10-24 03:18, which every rebase preserves).
 Two `Op` constructors, `vmovgld` and `vmovgst`, whose `step` arms are `vmovsld`'s and `vmovsst`'s formulas spelled
 `movd`/`movq`; eight vectors (each width, each direction, at `%xmm0` and `%xmm9`); two declared divergences.
 

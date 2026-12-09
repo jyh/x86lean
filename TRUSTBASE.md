@@ -137,7 +137,7 @@ gathered by execution (differential and co-simulation runs recorded per form)" u
 disagreement, as each `knownDivergences` entry's source field shows — and has never been executed by
 this project; no hardware co-simulation has been run (`docs/COSIM-DESIGN.md` is a design). A policy
 sentence that names evidence categories reads as a statement that the evidence exists.
-⚠️ *Since 2026-09-17 one processor HAS been read, and for rules rather than for this model:*
+⚠️ *Since 2026-09-17 processors HAVE been read, and for rules rather than for this model:*
 `hwprobe/` ran 174 SDM-derived rows on an AMD EPYC 7763 (D266 §5) and on an Intel Core i7-8700B
 (D267 §10), and both agreed with all of them; with B2's 110 add, sub and divide rows added, both read
 all 284, their outputs byte-identical (D269). B3's 77 `cvtsd2ss` rows make 361, read with byte-identical outputs on
@@ -146,6 +146,11 @@ another, so the processor belongs to a RUN, not to the runner label. B4's 127 in
 byte-identical outputs on the EPYC and the i7-8700B (D274). The 155 rows the differential cannot carry are kernel
 pins in `Tests/Anchors.lean` (D267 §2, D268, D271, D273), so for those rows the model is checked against rules
 processors confirmed (two for B0–B2's rows, three for B3's). That is still not a co-simulation of `step`.
+⚠️ *Added 2026-12-08 (paper's read, NOTE 2): the paragraph above stops at D274.* From D330 on, whole waves of
+forms that x86isa refuses to execute or stalls on are refereed by processors ALONE: rows derived from the SDM's
+rules, run by `hwprobe/` on hosted x86-64 runners, with the model pinned to the same rows by `decide` in the
+`Tests/Anchors*.lean` units. For those forms a processor, not x86isa, is the only referee, and still for rules
+rather than for `step`. README's "Refereed by a processor, not differentially" counts them, from `docs/COVERAGE.md`.
 
 ## Kernel cost
 Kernel time is measured in CI and gated at a registered ceiling; a blowup on a composite is a stop

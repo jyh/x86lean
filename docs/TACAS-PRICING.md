@@ -318,7 +318,7 @@ fetched and grepped for the quoted phrases; not recalled, not taken from a summa
    steering committee's own site publishes the durable PRACTICE.***
    ⚠️ Bounded: 2027's own call is unwritten and could still ask for one. It may be true again when the page appears; today it is a recollection of earlier years. What the
    badge page DOES say costs the draft something concrete: **"Available" needs a DOI-assigning archive cited in
-   the data statement, and ours cites GitHub only** (`docs/TACAS-G5-ARTIFACT.md` §4 items 1 and 6).
+   the data statement, and ours cites GitHub only** (`docs/TACAS-G5-ARTIFACT.md` §4 items 1 and 6). (2026-12-08: no longer true; since df38b90 (2026-10-02) ours cites the Zenodo concept DOI 10.5281/zenodo.23105272.)
 
 ## 4. RECOMMENDATION — MINE; **RULED (c) BY THE CAPTAIN 2026-09-12** (§2.1)
 **(c) with a staged hedge.** Write paper 1 as the validated semantics **now** (G2 + G5 + G6 + G7; **§2.2 prints
