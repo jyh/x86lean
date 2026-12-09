@@ -37094,6 +37094,9 @@ the census or a probe. The scans are on the seat's shelf, off this repo.
   D494 §6's cost probe read 120 to 350 ms of kernel a pin for the EVEX frame. So class C adds **+130 to 390 s of
   kernel** across new units, before any family's own probe. Each family's first act is that probe on 5 pins, which is
   D494 §6's lesson.
+  ⚠️ *Corrected 2026-12-09 by D522 §4; the two sentences above are kept as written:* D494 §6 reads **121-704 ms** a
+  pin ("the memory forms cost most"), not 120 to 350, and its yukon elaboration was about 460 ms a pin (48 s over 104
+  pins, 134 s over 288). At 121-704 ms the class's ~1,100 pins add about **+133 to 774 s**, not +130 to 390.
 - **Credit.** The order below is by credit per cost. C4 + C3 + C1 + C2 = 5,109 would take the EVEX line from 35,162 to
   40,271. All of class C takes the register-file class to 40,889 of the bucket's 47,399 (86.3%). C10's 31
   approximations are credited on the bound line, not the EVEX line, and vrcp28pd's 3 stay declared.
@@ -38304,6 +38307,8 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 ### 2. Predictions, each stated so that it can fail
 - **P0, the cost probe, first (D494 §6's lesson):** five pins of the new arms, one per arm kind, elaborated through the
   wrapper, read 120 to 350 ms of kernel a pin. Outside that range the family is re-priced before the generator.
+  ⚠️ *Corrected before P0 ran (12-09, §4):* the range is D494 §6's own, **121 to 704 ms**; "120 to 350" was D495 §4's
+  misquote of it, copied here.
 - **P1, the oracle:** x86isa refuses every C4 EVEX encoding the generator emits; each joins `FORMS` as `refuses`,
   labelled `Z3-C4:`. One accepted encoding is a finding.
 - **P2, the generator:** every row agrees with a second derivation from a byte-array textbook of the seven twins.
@@ -38318,6 +38323,7 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   declared), each read from a run at the base, not from a record.
 - **P7, kernel cost, the ceiling declared now:** the new anchor unit's K on katmai reads its pin count times 120 to
   350 ms. A reading outside is a finding about the EVEX frame, not a reason to move the range.
+  ⚠️ *Corrected before any K (12-09, §4):* 121 to 704 ms a pin, D494 §6's range (P0's note).
 - **The ceiling of the forecast:** Z1's lane-reuse rate, 36 to 103 min of seat time a family, prices steps that HOLD.
   A vendor disagreement is a fork that returns to him (the 12-09 ruling), not a cost.
 
@@ -38335,3 +38341,12 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 - `Tests/Coverage.lean`'s `isMemDestVector` gains the seven arms with the twins' answers. NOT BUILT here (an X86 change
   rebuilds `Tests.Vectors`): the function's body was compiled alone against the built X86, exhaustive, and reads
   `movgst` true, `extr` to a GPR false, to memory true, `insr` false. CI's `build` job is its full reading.
+
+### 4. A misquoted range, corrected before P0 ran
+- Reading D494 §6 to replicate its probe: it reads **121-704 ms** of kernel a pin ("2 rows each; the memory forms cost
+  most"), and its yukon elaboration was about 460 ms a pin (`Tests.AnchorsEvexFp` 48 s over 104 pins,
+  `Tests.AnchorsEvexFma` 134 s over 288). D495 §4 cited it as "120 to 350 ms", a phrase found nowhere else in this
+  file, and priced class C's kernel at +130 to 390 s from it; D522's P0 and P7 copied the range. At D494's own range
+  the class's ~1,100 pins add about **+133 to 774 s**. D495 §4 and D522 P0/P7 are annotated in place, the sentences kept.
+- That price went into the 12-09 pack and the sitting's minute (item B, "+130-390 s of kernel a run"), which are not
+  this repository's: they are reported on the bus to the helm with this record, beside the seat's STATUS row 197.
