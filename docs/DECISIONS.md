@@ -38560,3 +38560,17 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 - TRUSTBASE's set BD sentence names both encodings.
 - **OWED, in order:** (b) re-draw P3 on this head until a leg reads AVX-512, on both vendors; (c) P7's K on katmai, now
   with four more theorems; (d) the PR.
+- **ADDENDUM, the same day (hwprobe run 48424463706, ubuntu = AMD EPYC 9V74, AVX-512 present).** The selftest's GNU arm
+  READ, for the first time: GNU as re-encodes exactly `GNU_DIFFERS` and writes `GNU_ALT`'s bytes for their text, so the
+  third reading of GNU's bytes holds. The decoder arm read RED there, on its own wording: Linux's `objdump` is GNU's,
+  which prints `{evex} vmovq %xmm1,(%rbx)` where the registers alone would allow a VEX encoding, and the arm required
+  the text to begin `vmovq`. The arm now strips that pseudo-prefix from both sides, requires the mnemonic token, and
+  names the decoder for what it is (the box's objdump). Reproduced and cleared on this box with GNU binutils' objdump
+  first on PATH; both `gnu_bytes` mutants still red the arm under GNU's decoder (`vmovdqa64` for the store mutant).
+  The draw itself stopped at that step, before any row ran: P3 is still unread.
+- **The sibling sweep (row 229), before the next family is sealed:** every hwprobe set's EVEX functions (11 sets, 2,110
+  functions, 190 mnemonics) against every unmasked EVEX instruction in the corpus (ELF files, symlinks once), keyed
+  map · pp · W · opcode · register/memory · EVEX length. Its control, the probes at d832bea, reads exactly vmovq's two
+  GNU memory encodings (105 + 172 = 277); at this head 385 of 386 pairs are run by a probe function. The one that is
+  not is set AU's: **vpxorq's memory form at EVEX.256, 52 instances, all glibc**; set AU runs the q kinds' memory form
+  at 512 only. Queued as a fix-forward, with the sweep as a repo tool.

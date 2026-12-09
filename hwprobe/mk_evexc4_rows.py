@@ -661,11 +661,16 @@ def selftest():
     clang_c = ["clang", "-target", "x86_64-unknown-linux-gnu", "-c"]
     dec = _assemble_each([".byte " + ",".join("0x" + BYTES[f][i:i + 2] for i in range(0, len(BYTES[f]), 2))
                           for f in sorted(GNU_ALT) + sorted(GNU_ALT.values())], clang_c)
-    txt = {f: _insn_text(dec[".byte " + ",".join("0x" + BYTES[f][i:i + 2] for i in range(0, len(BYTES[f]), 2))])
+    # The box's `objdump` is the decoder: LLVM's on macOS, GNU's on Linux, which prefixes `{evex} ` where the
+    # registers alone would allow a VEX encoding (hwprobe run 48424463706 read this arm red on that prefix alone).
+    def _unpseudo(t):
+        return t[len("{evex} "):] if t and t.startswith("{evex} ") else t
+    txt = {f: _unpseudo(_insn_text(dec[".byte " + ",".join("0x" + BYTES[f][i:i + 2]
+                                                          for i in range(0, len(BYTES[f]), 2))]))
            for f in list(GNU_ALT) + list(GNU_ALT.values())}
-    say(all(txt[f] and txt[f] == txt[t] and txt[f].startswith("vmovq") for f, t in GNU_ALT.items()),
-        "LLVM's decoder reads each GNU_ALT encoding as its twin's instruction (%s)"
-        % "; ".join("%s: %s" % (f, txt[f]) for f in sorted(GNU_ALT)))
+    say(all(txt[f] and txt[f] == txt[t] and txt[f].split()[0] == "vmovq" for f, t in GNU_ALT.items()),
+        "the box's decoder (objdump: LLVM's on macOS, GNU's on Linux) reads each GNU_ALT encoding as its twin's "
+        "instruction (%s)" % "; ".join("%s: %s" % (f, txt[f]) for f in sorted(GNU_ALT)))
     ga = gnu_as()
     if ga is None:
         print("  ◌ NOT RUN, declared: no GNU assembler on this box, so GNU_DIFFERS is the record's (run 48386524991's "
