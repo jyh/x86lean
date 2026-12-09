@@ -38725,3 +38725,15 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   store, `--plant-op` the first function's imm8 · the referee, its row count derived from `--summary`), run where set
   AT's guard reads AVX512F/DQ/BW/VL; ci.yml's build job runs the selftest. All four probe variants compile `-Wall` clean
   for x86-64 here; under Rosetta the probe refuses by CPUID (rc 3), so P3 is the hwprobe run's.
+
+### 6. P1's result (12-09 ~15:4x PST, yukon, the shared vendored `acl2`, reached by an untracked `vendor` link as z3c4's)
+- **P1 HELD.** 132 rows join `FORMS` as `refuses`, labelled `Z3-C3:`: one per (arm, spelling, length, shape) cell, 66
+  cells (the 128-bit block moves at EVEX.256 and .512, register and memory; the halves at EVEX.512; the shuffles at both
+  lengths), each at registers 0-15 and at 16-31. Every C3 mnemonic is an EVEX-only name, so no `{evex}` is needed. The
+  bytes are clang's, through the script's own `encode_forms`, each read back as EVEX (62). `--check-encodings` is CLEAN
+  over **1,873** `FORMS` rows (1,737 at D522 §6, D522 §11's four GNU rows, and these 132) and 308 `P2_FORMS`, with 2
+  disassemblers and its 4 red arms. `--check` over **91** pre-states: all 132 read `0 executed, 91 refused, 0 stalled`,
+  counted from the run's own lines; the gate reads CLEAN, its controls (`mov`, `cmpxchg8b`) executing at 91 of 91.
+- The first `--check` died before measuring (rc 1: no `run/` directory for the emitted cases, gitignored scratch), a
+  launcher death and no verdict; the second ran with `run/` present and `x86lean-diff` built at this tree.
+- `--selftest` PASS, 12 red arms over 1,873 forms × 91 pre-states.
