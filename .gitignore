@@ -17,3 +17,7 @@ __pycache__/
 
 # The paper PDF is a build product (paper/README.md)
 /paper/*.pdf
+
+# The vacuity census's scratch file (scripts/vacuity_census.py, D518): removed by the run, and on a SIGTERM;
+# named here for the case nothing can catch (a SIGKILL).
+/ScratchVacuity*.lean

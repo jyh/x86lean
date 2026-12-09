@@ -37076,7 +37076,7 @@ the census or a probe. The scans are on the seat's shelf, off this repo.
 - **CPUID beyond set AT's F, DQ, BW and VL:** VNNI (07H.0:ECX[11]) for C1. VBMI (ECX[1]) for vpermb, vpermi2b,
   vpermt2b and vpmultishiftqb. VBMI2 (ECX[6]) for C6. GFNI (ECX[8]) for vgf2p8affineqb. CD (EBX[28]) for vpconflictd and
   vplzcntd. ER (EBX[27]) for vrcp28pd.
-- ⚠️ **NOT READ.** By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
+- ⚠️ **NOT READ** (read for the EPYC 9V45 by D512, row 200: every bit but ER, as specified; the Xeons are D512 §3's sealed prediction). By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
   hwprobe records none of them: it reads sse2, ssse3, sse4_1, bmi1, bmi2, adx, sha_ni and vpclmulqdq from
   `/proc/cpuinfo`, and AVX512F through its own probe. Each family's guard therefore reads its own bits and refuses when
   one is absent. That is set AZ's `ZREQ_ECX7` shape for VPCLMULQDQ. A leg without the feature is then a CPUID-conditioned arm (D446), never a
@@ -38217,17 +38217,79 @@ temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: 
 before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
 The line above that named a private page is reworded.
 
+## D512 — Row 200: hwprobe records the leaf-7 bits D495 §3 marked NOT READ (VNNI, VBMI, VBMI2, GFNI, CD, ER), and reads them per draw
+
+**Why.** D495 §3 priced wave Z3's referee column by public part specification and marked it NOT READ: hwprobe printed
+sse2 through vpclmulqdq and nothing of what class C's families need beyond set AT's F, DQ, BW and VL. A referee column
+priced from a data sheet is a claim about a part, and a hosted runner is a draw, so the bits are read on the leg that
+runs, every time, beside the processor's name.
+
+### 1. The change
+- The processor step of `hwprobe.yml` prints one line per bit, `leaf7 <flag>: present` or `leaf7 <flag>: NOT REPORTED`,
+  as the OS reports it: `/proc/cpuinfo` (avx512_vnni, avx512vbmi, avx512_vbmi2, gfni, avx512cd, avx512er) or, on macOS,
+  `machdep.cpu.leaf7_features` (AVX512VNNI, AVX512VBMI, AVX512VBMI2, GFNI, AVX512CD, AVX512ER). A record, not a guard:
+  each Z3 family's own probe reads CPUID itself and refuses when a bit is absent (set AZ's `ZREQ_ECX7` shape, D495 §3).
+
+### 2. The readings (run 48181888564 at aadef3a, whose 14-line hwprobe.yml diff is this branch's; read from each job's log)
+| attempt | ubuntu-latest drew | VNNI | VBMI | VBMI2 | GFNI | CD | ER | macos-15-intel drew |
+|---|---|---|---|---|---|---|---|---|
+| 1 | AMD EPYC 9V45 96-Core | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 2 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 3 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| run 48198837134 (12b820b, the push of this record) | Intel Xeon Platinum 8370C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 4 (the ubuntu leg re-run alone, job 147967601328) | Intel Xeon 6975P-C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| run 48226491670 (#254's own, job 148039372732) | Intel Xeon Platinum 8573C | present | present | present | present | present | NOT REPORTED | (not read here) |
+- The first Intel part with AVX-512 among this record's draws, the Xeon Platinum 8370C (run 48198837134, triggered by this record's own push,
+  read from its job log before cd6b158 recorded it, 17:30 PST), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
+  Xeon than §3 names, so by §3's own terms it judges nothing there; it is a reading of the 8370C.
+- D495 §3's spec reading HOLDS for the EPYC 9V45: every bit but ER. The 7763 (no AVX-512) and the i7-8700B carry none,
+  which is the leg a family probe refuses by CPUID (D446), never a silent pass.
+- Each of the five Linux needles has now printed both `present` and `NOT REPORTED` on a real draw, so none is a
+  misspelling that can only read absent. ⚠️ `avx512er` has printed only NOT REPORTED, and no hosted runner can show
+  otherwise (ER shipped on Xeon Phi only): its spelling rests on the kernel's own flag name, not on a reading.
+
+### 3. SEALED before any Intel Xeon leg reads (written 12-08 ~16:4x PST, while attempt 3 ran; attempt 3 drew none)
+- PREDICTION: on an Intel Xeon 8573C or 6975P-C draw, VNNI, VBMI, VBMI2, GFNI and CD read `present` and ER reads
+  NOT REPORTED, the same row as the EPYC 9V45. WRONG IF any of the five reads NOT REPORTED, or ER reads present, on
+  either part. Any other draw (an AMD part, an older Xeon) is a reading of that part and judges nothing here.
+
+### 4. Limits
+- The macOS spellings stay unverified on a part with AVX-512: every macos-15-intel leg drawn so far is an i7-8700B,
+  so its NOT REPORTED is not yet evidence that the needle could read present.
+- `/proc/cpuinfo` is the kernel's report, not CPUID: a bit the kernel masks reads NOT REPORTED. The family probes read
+  CPUID directly, which is why this record is not the guard.
+
+### 5. §3 JUDGED: HOLDS on the Xeon 6975P-C and on the 8573C, on one draw of each (recorded in 05cbcf1, 18:00 PST, and fe71a49)
+- Run 48181888564 attempt 4 re-ran the ubuntu leg alone (job 147967601328, 01:53:57-01:55:56Z on 12-09). It drew an
+  Intel Xeon 6975P-C: VNNI, VBMI, VBMI2, GFNI and CD `present`, ER `NOT REPORTED`, the same row as the EPYC 9V45.
+  None of the five read NOT REPORTED and ER did not read present, so §3's prediction HOLDS on this part. §3 was
+  committed in 12b820b at 00:45:07Z on 12-09 (blob c722c9e4fd16 of this file), before the leg started.
+- That attempt's `evexmov-ran` job reads success on the 6975P-C, where it was red on the 7763 draws (the CPUID refusal
+  of D446).
+- ⚠️ *This bullet read "The 8573C, §3's other named part, has not been drawn, so §3 is judged on one of its two parts"
+  until the PR's own run.* #254's hwprobe run 48226491670 at d9cff66 (its merge commit ef4f563; job 148039372732,
+  04:13:44-04:16:38Z on 12-09) drew an Intel Xeon Platinum 8573C: the five `present`, ER `NOT REPORTED`. §3 HOLDS on
+  the 8573C too. §3 is worded per draw, and each named part has been read on one draw.
+- The head's own hwprobe run 48227537338 at fe71a49 drew an AMD EPYC 9V74: the same row, an AMD part, so it judges
+  nothing here.
+- D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
+  EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
+  runner (§2).
+
 ## D518 — Row 223 (O114): salt's vacuity census and gate, ported, run REPORT-ONLY in CI's `build` job, with the corpus at adoption as its baseline
 
 **Why.** A theorem whose hypotheses can never all hold is accepted by the kernel like any other, and nothing in this
 repository asked whether a hypothesis is ever met. salt built a census and a two-tier gate for exactly that (O114; its
 `scripts/vacuity_census.py`, report-only in its CI since 2026-12-01). salt's phase 2 placed x86lean first, report-only,
 the pull request to merge only after the owner has seen the price (his 11-29 item 10). The price was measured on this
-tree before any of this was written: 487 hypothesis-carrying theorems at 331ac43, a 12 s census at 1.49 GiB, and on
-empty baselines `RED: B=335 A1=6 A2=0`.
+tree before any of this was written (math's price run: salt's script with the two template lines ported, on a
+workstation): 487 hypothesis-carrying theorems at 331ac43, a 12 s census at 1.49 GiB, and on empty baselines
+`RED: B=335 A1=6 A2=0`. On the CI runner the census takes 15 s at 1.76 GiB and the whole step 32 s (§3).
 
 ### 1. The port (salt main 81be81c1; `git show <salt main>:scripts/vacuity_census.py | diff - scripts/vacuity_census.py`)
-- `scripts/vacuity_census.py`: 39 diff hunks against salt's file, of these kinds and no other:
+- `scripts/vacuity_census.py`: 41 diff hunks against salt's file at 8711196 (`diff`'s normal form, and the same
+  with `-U0`; `-U3` merges them into 28), of these kinds and no other (this line read "39" until kent's read of
+  12-09 re-ran the command; §5's fixes add kinds, listed there):
   - the CORPUS is `X86`, `X86Native`, `Tests` (a `CORPUS` tuple); `--no-salt` / `--with-salt` are `--no-corpus` /
     `--with-corpus`, and the strip removes all three import lines;
   - a template that does not import each corpus module exactly once is REFUSED, rc 2 (`corpus_imports`); salt's
@@ -38274,9 +38336,16 @@ empty baselines `RED: B=335 A1=6 A2=0`.
 ### 3. The census at 331ac43, and the adoption baselines
 - `vacuity_census.py census` over this tree through the wrapper: rc 0, 0 tagged errors, 5,417 theorems read (1,407
   generated ones skipped), **487 carrying a hypothesis** (X86 348, Tests 139, X86Native 0), **335 of them unused**
-  (X86 231, Tests 104); 18 bundles, 12 used as a hypothesis head (493 sites). Wall 18 s and 1.49 GiB peak (Lean held
-  the fleet lock 8 s). Both tables are BYTE-EQUAL to math's price run on the same commit, which ported only the two
-  template lines and kept salt's route: the route and the prose are not in the census's output.
+  (X86 231, Tests 104); 18 bundles, 12 used as a hypothesis head (493 sites). Wall 18 s and 1.49 GiB peak on the
+  workstation through the fleet's wrapper (Lean held the fleet lock 8 s; math's price run read 12 s, a different run
+  under a different route). Both tables are BYTE-EQUAL to math's price run on the same commit, which ported only the
+  two template lines and kept salt's route: the route and the prose are not in the census's output.
+- ON THE RUNNER, this PR's first CI run (48280091953, `build` job 148220038952, the PR merge commit 97e6a9a): the step
+  32 s (11:01:41Z to 11:02:13Z); the census 15 s at 1.76 GiB peak child RSS, the plants 16 s at 1.63 GiB, through bare
+  `lake` (the route printed); 5,417 theorems read, 487 rows, 18 bundle rows, coverage 486 of 486, `GREEN: B=0 A1=0
+  A2=0 U=0 R=0`, both lists `INTRODUCED`. That is the prediction below, held. The runner's wall time is the number the
+  ledger's "wrong if it slows CI materially" asks for: 32 s of that run's `build` job of 68 min 46 s (10:20:28Z to
+  11:29:14Z), about 0.8 % of it; one run, one runner draw.
 - On EMPTY baselines the gate reads `RED: B=335 A1=6 A2=0 U=0` and NESTED 2, the price as measured.
 - `baseline --from <census> --commit 331ac43f` writes the corpus at adoption, as salt's 12-01 lists did:
   `baseline-theorems.tsv` 487 rows (486 distinct statement hashes: `Tests.fill_writes_only_in_buffer` restates
@@ -38310,18 +38379,61 @@ step DIRECTLY after the build (so a red gate below it cannot hide its report), w
 gate's own `--report-only`, so it cannot fail the job; a 20-minute step timeout; the verdict to the step summary; the
 two tables uploaded (7 days). A census that read under half the baseline's rows exits 1 in the step (salt's typed
 floor, carried). `preflight.sh`'s CI reader now takes the step's `selftest` subcommand (§2).
+`continue-on-error` hides a FAILED step from the check list (kent's NOTE-3): the job reads success whatever the step
+did. Under `--report-only` every non-zero exit in the step is the instrument's (the gate's rc 2 on an input it cannot
+read or a census under half the list; a selftest, plants or census failure; the typed floor), never a RED verdict,
+so a failure there is a BLIND census. A step after it, `if: steps.vacuity.outcome == 'failure'`, writes an `::error`
+annotation and a summary line saying the run has no vacuity verdict. The check list still reads green (that is what
+report-only means here); the annotation is where a reader sees it. NOT DRIVEN: no CI run has yet failed the step, so
+the annotation's text at the forge and the check run's API reading of it are unread.
 
 **Prediction for the PR run.** The step succeeds: selftest PASS with its ratchet arms (the lists are committed at
 HEAD), plants PASS, a census of 487 theorem rows and 18 bundle rows, and a gate GREEN with both `INTRODUCED` lines.
 WRONG IF the runner's census reads a different row count or a statement hash outside the list (the toolchain is the
 same, `v4.32.0-rc1`, so `Expr.hash` should be too; a coverage under 100 % is a finding about the hash, not a reason to
 regenerate), or the step outlives its timeout. The runner wall time is read from that run and recorded here.
+JUDGED 12-09: HOLDS, on run 48280091953 (§3's runner line).
 
 **Limits.** Report-only twice, and `build` is required nowhere on master, so a red verdict blocks no merge even
 once `--report-only` is dropped: a gate that binds needs a context that always reports, and making it bind is the
 owner's word. The baselines exempt the corpus at adoption: 335 unused hypothesis-carrying theorems and six bundles
 are listed, not judged. Satisfiability at one point is not non-degeneracy (LIMITS item 1). The ratchet reads the
-base ref's lists, so on a master push it compares master with itself. salt's limits print with every verdict.
+base ref's lists, so on a master push it compares master with itself. salt's limits print with every verdict. The
+template's imports are read by a header reader (§5) that knows whitespace, `--` and nested `/- -/` comments and
+`import M`; a header form it does not know (`prelude`, `module`, `public import`) ends its reading, so the template
+is refused: a false refusal, never a missed import.
+
+### 5. kent's read at 8711196 (0 HIGH 0 MED 2 LOW 4 NOTE), and what changed
+- LOW-1, the corpus arm refused by SUBSTRING: `src.count("import Tests\n")` counts `-- import Tests` as the import,
+  and kent's mutant (the template's `import Tests` commented out) left the selftest at PASS. FIXED by reading the
+  template as Lean reads its header (`header_import_spans`: from the first byte, past whitespace and comments, the
+  `import` commands up to the first other token); `corpus_imports` counts those, and the `--no-corpus` strip cuts
+  their spans, so a comment that reads `import X86` is never what is cut. The arm now drives five mutants per module
+  (the line deleted, commented with `--`, wrapped in a `/- -/` block on its own lines, doubled, moved below the
+  header), 15 in all, each refused naming exactly its module, and one HELD-OUT form per module that must NOT be
+  refused (`import M -- kept`, an import to Lean). RED BACKWARDS, the selftest against each mutant of the fix: the
+  head's substring count, rc 1 with 12 FAIL lines (the commented, block-commented and below-header mutants of each
+  module, and each held-out form refused); kent's suggested `^import M$` per line, rc 1 with 9 (the block-commented and
+  below-header mutants, and each held-out form refused); the fix, rc 0.
+- LOW-2, §1's hunk count: "39" is 41, re-run above. At the fix the count is again 41, a DIFFERENT set (`import
+  signal` adds one; the census function's hunks merge), so the number alone does not tell the two files apart. The
+  fix adds these kinds to §1's list: the header reader and the span strip, `lakefile_libs`, the SIGTERM handler, and
+  the self-test's new arms.
+- NOTE-1, not mergeable at 8711196 (both sides append to this file): brought current by a merge of master, the
+  union taken master first.
+- NOTE-2, the runner wall time was promised and not recorded, and the intro and `ci.yml` said 12 s where §3 said
+  18 s: §3 now carries the runner's line and the intro names whose 12 s it was; `ci.yml`'s comment carries the
+  runner's figures.
+- NOTE-3, `continue-on-error` hides a failed step: §4's annotation step.
+- NOTE-4, `CORPUS` is typed and not read from `lakefile.toml`: kept typed, and the self-test's LAKEFILE ARM checks it
+  against the `[[lean_lib]]` names read from the lakefile's bytes (Python's `tomllib`); a lakefile with a fourth
+  library is refused (mutant: a reader that echoes CORPUS, rc 1 with 1 FAIL line). The scratch `ScratchVacuity*.lean`
+  is in `.gitignore` now, and `run_census` turns a SIGTERM into `SystemExit` for its run, so the `finally` removes
+  the scratch; the SCRATCH ARM drives it in a child process whose Lean route is a fake that SIGTERMs itself (no Lean):
+  the real code exits 143 with no scratch left, and the arm's own mutant (the handler not installed) dies by the
+  signal with one left. RED BACKWARDS on the file: the install line removed, the selftest reads rc 1, `scratch arm
+  (real): rc -15, 1 scratch file(s) left` (run on a copy outside git, so it printed SKIP for the ratchet arms).
+- Not changed: the census, the gate's verdict logic, the plants, every threshold, baseline and exit code; no `.lean`.
 
 ## D519 — Row 223b (O114): an unconditional inhabitant for each of the six bundles D518 baselined, so the bundle baseline is EMPTY; the self-test's ratchet arms SKIP by name over an empty list instead of crashing
 

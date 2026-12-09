@@ -62,6 +62,7 @@ import csv
 import os
 import re
 import resource
+import signal
 import subprocess
 import time
 import sys
@@ -78,7 +79,8 @@ BL_NESTED = os.path.join(VDIR, "baseline-nested.tsv")
 BL_GATED = os.path.join(VDIR, "baseline-gated.tsv")
 # The corpus: the libraries whose declarations are censused, each imported by one `import` line of the template
 # (`--no-corpus` removes those lines; a template missing one is refused). The template's module-prefix test
-# (`isOurs`) names the same three; `cmd_selftest` checks that the two lists agree.
+# (`isOurs`) names the same three; `cmd_selftest` checks that the two lists agree, and that lakefile.toml's
+# `[[lean_lib]]` names are these three (a fourth library would otherwise sit outside the census, nothing red).
 CORPUS = ("X86", "X86Native", "Tests")
 
 LIMITS = """LIMITS (printed with every verdict):
@@ -463,9 +465,63 @@ def print_nested(head_buns, registry, path) -> None:
 
 # ---------------------------------------------------------------- running the census
 
+_IMPORT = re.compile(r"import[ \t\r\n]+([A-Za-z_][A-Za-z0-9_'.]*)")
+
+
+def header_import_spans(src: str) -> list[tuple[str, int, int]]:
+    """The `import M` commands of the file's HEADER as Lean reads it, each (M, start, end): from the first byte, past
+    whitespace, `--` comments and nested `/- -/` comments, up to the first other token. A commented-out `import`
+    or one after the header is not an import (D518 §5: kent's LOW-1, a substring count read `-- import Tests`
+    as the import). A header form this does not know (`prelude`, `module`, `public import`) ends the header early,
+    so its imports read as ABSENT and the template is refused: a false refusal, never a missed one."""
+    out, i, n = [], 0, len(src)
+    while i < n:
+        if src[i].isspace():
+            i += 1
+        elif src.startswith("--", i):
+            j = src.find("\n", i)
+            i = n if j < 0 else j + 1
+        elif src.startswith("/-", i):
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if src.startswith("/-", i):
+                    depth, i = depth + 1, i + 2
+                elif src.startswith("-/", i):
+                    depth, i = depth - 1, i + 2
+                else:
+                    i += 1
+        else:
+            m = _IMPORT.match(src, i)
+            if not m:
+                break
+            out.append((m.group(1), i, m.end()))
+            i = m.end()
+    return out
+
+
 def corpus_imports(src: str) -> list[str]:
-    """The CORPUS modules whose `import M` line the template does NOT carry exactly once (empty: all present)."""
-    return [m for m in CORPUS if src.count(f"import {m}\n") != 1]
+    """The CORPUS modules the template's header does NOT import exactly once (empty: all present)."""
+    names = [m for m, _, _ in header_import_spans(src)]
+    return [m for m in CORPUS if names.count(m) != 1]
+
+
+def strip_corpus(src: str) -> str:
+    """`--no-corpus`: the template with its header's corpus imports removed (by their spans, so a comment that
+    happens to read `import X86` is never what is cut)."""
+    for m, a, b in reversed(header_import_spans(src)):
+        if m in CORPUS:
+            src = src[:a] + src[b:]
+    return src
+
+
+def lakefile_libs(text: str) -> list[str]:
+    """The `[[lean_lib]]` names of a lakefile.toml, read with the standard TOML reader (Python 3.11+)."""
+    import tomllib
+    return [lib["name"] for lib in tomllib.loads(text).get("lean_lib", [])]
+
+
+def _raise_on_sigterm(signum, _frame):
+    raise SystemExit(128 + signum)
 
 
 def run_census(out: str, plants: bool, corpus: bool, root: str = ROOT) -> int:
@@ -483,10 +539,9 @@ def run_census(out: str, plants: bool, corpus: bool, root: str = ROOT) -> int:
         print(f"vacuity census: the template does not import the corpus exactly once ({', '.join(lost)}): "
               f"a census of part of the corpus is not a census of it")
         return 2
-    src = src.replace("--@PLANTS@", plant_src).replace('"@OUT@"', '"' + os.path.abspath(out) + '"')
     if not corpus:
-        for m in CORPUS:
-            src = src.replace(f"import {m}\n", "", 1)
+        src = strip_corpus(src)
+    src = src.replace("--@PLANTS@", plant_src).replace('"@OUT@"', '"' + os.path.abspath(out) + '"')
     for stale in (out + "-theorems.tsv", out + "-bundles.tsv"):
         if os.path.exists(stale):
             os.unlink(stale)  # a clean run is THIS run's tables, never an earlier run's
@@ -498,17 +553,26 @@ def run_census(out: str, plants: bool, corpus: bool, root: str = ROOT) -> int:
     import lean_route
     how, exe = lean_route.route(root)
     print(f"vacuity census: {lean_route.describe(how, exe)} in {root}")
-    fd, scratch = tempfile.mkstemp(prefix="ScratchVacuity", suffix=".lean", dir=root)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(src)
-    t0 = time.monotonic()
+    # A SIGTERM (a CI step timeout, a cancelled run, a `kill`) is turned into SystemExit for this call, so the
+    # `finally` runs and the scratch `.lean` does not stay in the tree (kent's NOTE-4 on D518; the selftest's
+    # scratch arm drives it in a child, with a mutant that keeps the default action). `.gitignore` names the
+    # scratch too, for a SIGKILL, which nothing can catch.
+    prev_term = signal.signal(signal.SIGTERM, _raise_on_sigterm)
+    scratch = None
     try:
-        p = lean_route.run("lean", [os.path.basename(scratch)], cwd=root, root=root)
-    except lean_route.RouteRefused as e:
-        print(f"vacuity census: REFUSED by the Lean route, no verdict: {e}")
-        return 2
+        fd, scratch = tempfile.mkstemp(prefix="ScratchVacuity", suffix=".lean", dir=root)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(src)
+        t0 = time.monotonic()
+        try:
+            p = lean_route.run("lean", [os.path.basename(scratch)], cwd=root, root=root)
+        except lean_route.RouteRefused as e:
+            print(f"vacuity census: REFUSED by the Lean route, no verdict: {e}")
+            return 2
     finally:
-        os.unlink(scratch)
+        if scratch and os.path.exists(scratch):
+            os.unlink(scratch)
+        signal.signal(signal.SIGTERM, prev_term)
     secs = time.monotonic() - t0
     # ru_maxrss of the largest waited-for descendant: bytes on macOS, KiB on Linux
     rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
@@ -1114,18 +1178,76 @@ def cmd_selftest(_a) -> int:
     prefixes = set(re.findall(r"\(`([A-Za-z0-9_.]+)\)\.isPrefixOf", ours.group(0))) if ours else set()
     if prefixes != set(CORPUS):
         fails.append(f"corpus: the template's isOurs names {sorted(prefixes)}, CORPUS is {sorted(CORPUS)}")
+    # Each mutant edits ONE corpus module's import line and must be refused naming exactly that module: the line
+    # deleted, commented out with `--` (kent's LOW-1 on D518: a substring count passed it), wrapped in a `/- -/`
+    # block on its own lines (a line-anchored `^import M$` passes that one), doubled, or moved below the header.
+    # HELD OUT, must NOT be refused: the line with a trailing comment, which Lean reads as the import.
+    nmut = 0
     for mod in CORPUS:
-        if corpus_imports(tsrc.replace(f"import {mod}\n", "", 1)) != [mod]:
-            fails.append(f"corpus mutant: a template with no `import {mod}` was not refused by name")
-    stripped = tsrc
-    for mod in CORPUS:
-        stripped = stripped.replace(f"import {mod}\n", "", 1)
-    if any(f"import {mod}\n" in stripped for mod in CORPUS) or "import Lean\n" not in stripped:
-        fails.append("corpus: the --no-corpus strip left a corpus import, or took `import Lean`")
+        line = f"import {mod}\n"
+        if tsrc.count(line) != 1:
+            fails.append(f"corpus mutant: the template has no single line {line.strip()!r} to mutate")
+            continue
+        head = tsrc.replace(line, "", 1)
+        mutants = {"deleted": head, "commented": tsrc.replace(line, f"-- {line}", 1),
+                   "block-commented": tsrc.replace(line, f"/-\n{line}-/\n", 1),
+                   "doubled": tsrc.replace(line, line + line, 1), "below the header": head + "\n" + line}
+        for what, msrc in mutants.items():
+            nmut += 1
+            if corpus_imports(msrc) != [mod]:
+                fails.append(f"corpus mutant: a template with `import {mod}` {what} was not refused by name "
+                             f"(read {corpus_imports(msrc)})")
+        kept = tsrc.replace(line, f"import {mod} -- kept\n", 1)
+        if corpus_imports(kept):
+            fails.append(f"corpus held-out: `import {mod} -- kept` (an import to Lean) was refused as {corpus_imports(kept)}")
+        if mod in [m for m, _, _ in header_import_spans(strip_corpus(kept))]:
+            fails.append(f"corpus held-out: the strip left `import {mod} -- kept` in the header")
+    stripped = strip_corpus(tsrc)
+    left = [m for m, _, _ in header_import_spans(stripped)]
+    if set(left) & set(CORPUS) or "Lean" not in left:
+        fails.append(f"corpus: the --no-corpus strip left the header importing {left}")
+    # THE LAKEFILE ARM (kent's NOTE-4): CORPUS is typed, so it is checked against the libraries lakefile.toml
+    # declares (read from its bytes); a fourth `[[lean_lib]]` would otherwise sit outside the census with nothing red.
+    try:
+        with open(os.path.join(ROOT, "lakefile.toml"), encoding="utf-8") as f:
+            ltext = f.read()
+        libs = lakefile_libs(ltext)
+        if sorted(libs) != sorted(CORPUS):
+            fails.append(f"corpus: lakefile.toml declares the libraries {sorted(libs)}, CORPUS is {sorted(CORPUS)}")
+        extra = lakefile_libs(ltext + '\n[[lean_lib]]\nname = "VacuityExtraLib"\n')
+        if sorted(extra) == sorted(CORPUS):
+            fails.append("corpus mutant: a lakefile with a fourth [[lean_lib]] read as CORPUS")
+    except (OSError, ImportError, KeyError, ValueError) as e:
+        fails.append(f"corpus: cannot read lakefile.toml's libraries ({type(e).__name__}: {e})")
+    # THE SCRATCH ARM (kent's NOTE-4): a SIGTERM while Lean runs must not leave `ScratchVacuity*.lean` in the root.
+    # Driven in a child process whose Lean route is a fake that SIGTERMs its own process (no Lean, no lake): the
+    # real code exits 143 with the scratch removed; the mutant (the handler not installed) dies by the signal and
+    # leaves the scratch, which this arm must see.
+    child = ("import os, signal, sys\n"
+             "sys.path.insert(0, sys.argv[1])\n"
+             "import lean_route, vacuity_census as v\n"
+             "def fake_run(*a, **k):\n"
+             "    os.kill(os.getpid(), signal.SIGTERM)\n"
+             "    raise RuntimeError('the SIGTERM did not interrupt the run')\n"
+             "lean_route.run = fake_run\n"
+             "lean_route.route = lambda root: ('fake', 'fake')\n"
+             "lean_route.describe = lambda how, exe: 'lean-route: a selftest fake'\n"
+             "if sys.argv[3] == 'mutant':\n"
+             "    v.signal.signal = lambda *a, **k: signal.SIG_DFL\n"
+             "sys.exit(v.run_census(os.path.join(sys.argv[2], 'out'), False, True, root=sys.argv[2]))\n")
+    for kind, want_rc, want_left in (("real", 143, 0), ("mutant", -signal.SIGTERM, 1)):
+        with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
+            pr = subprocess.run([sys.executable, "-c", child, os.path.dirname(os.path.abspath(__file__)), td, kind],
+                                capture_output=True, text=True, timeout=60)
+            left_n = len([x for x in os.listdir(td) if x.startswith("ScratchVacuity")])
+        if (pr.returncode, left_n) != (want_rc, want_left):
+            fails.append(f"scratch arm ({kind}): rc {pr.returncode}, {left_n} scratch file(s) left; wanted rc {want_rc}"
+                         f" and {want_left} ({(pr.stdout + pr.stderr).strip()[-200:]!r})")
     for f in fails:
         print(f"SELFTEST FAIL {f}")
     print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, coverage, 11 gate exits, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
-          f"{nratchet} ratchet arms; the corpus arm: imports, isOurs, {len(CORPUS)} mutants, the strip)")
+          f"{nratchet} ratchet arms; the corpus arm: imports, isOurs, {nmut} mutants + {len(CORPUS)} held out, the strip; "
+          f"the lakefile arm and its mutant; the scratch arm and its mutant)")
     return 0 if not fails else 1
 
 
