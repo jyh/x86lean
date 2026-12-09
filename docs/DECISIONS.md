@@ -38374,3 +38374,16 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   executing at 91 of 91. `--selftest` PASS, 12 red arms over 1,737 forms × 91 pre-states.
 - The cells cover every value of the arms' parameters (the pd quad moves, vpextrb/w/q, vextractps, vpinsrd/q), not
   only the seven demanded mnemonics: an implemented form is a refereed form (§1).
+
+### 7. P6's result (12-09 PST, yukon; the base and the head each run, not read from a record)
+- **P6 HELD.** The full differential at the C4 head (5b8f072's model, `x86lean-diff` built through the wrapper, 48 jobs)
+  and at the base (master 0762b23, its own binary) each read `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, byte-equal (`cmp`), the reference model checked at `acl2@c8897a34`
+  and the oracle-availability and driver-CR4 gates CLEAN in both runs (the head's over 1,737 forms, the base's 1,669).
+- What it can see: nothing in the model x86isa runs moved. It cannot see C4 itself (x86isa runs no EVEX encoding), which
+  is P3's to referee.
+- ⚠️ The driver's LAST step, `kernel_cost.py` (readings of ceilings retired as a gate, D123 §7), was STOPPED at the head
+  by me after 28 min: in a fresh tree it elaborates all of Tests under the profiler while holding the fleet's lock, and
+  a reading taken that way is not comparable to the ceilings. So the head run's exit is the kill's (rc 143), printed
+  after its compare line. The base ran a copy of the driver without those seven lines (the copy placed in the base
+  worktree's `scripts/`, since the driver reads its root from its own path, and deleted after); rc 0.
