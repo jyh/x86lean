@@ -36344,7 +36344,7 @@ the largest family.
 
 ### 1. The red, the bisect and the diagnosis (12-05 PST, at 6e4a252)
 - **The red:** `silicon_forms`, called directly (no `--src` needed), refuses: "siliconTable mnemonic(s) with no probed
-  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool was not in CI (D510 puts it there), so nothing had
+  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI (annotated by D510: it now runs in `build`), so nothing had
   reddened; every SILICON_PATHS entry since (sets AT-AZ) was checked at its parse only.
 - **The bisect** (`git log -S` on each row in `X86/Coverage.lean`): all seven entered on 2026-12-02. The four VEX
   conversions came with D436 §16 (023483b), `hlt` with D444 (9ce9aac), `incsspq` and `rdsspq` with D448 (802069d).
@@ -38009,9 +38009,9 @@ which is the route that ran.
 **Why.** `primitive_census.py`'s silicon join refused on seven `siliconTable` rows from 12-02 to 12-05 and nothing reddened,
 because no job ran the tool (D483 recorded the refusal; D491 §1 bisected and fixed it). Two branches fixed the same seven:
 #239 (its own D-note, which never landed) and wave Z1's D491 (merged at fb91634). D491 §3 says what it did not do: "the tool is still not
-in CI". #239 carried a CI line for `--selftest` alone. That line is not enough on D491's tree: D491's nine selftest arms
-drive `check_silicon_join` over hand-built sets (`{"pshufb", "hlt"}` and the like), so a NEW `siliconTable` row with no
-probed form would still pass every arm. Only the join over the tree's own table and probes sees that.
+in CI". #239 carried a CI line for `--selftest` alone. That line is not enough on D491's tree: five of D491's nine selftest arms
+drive `check_silicon_join` over hand-built sets (`{"pshufb", "hlt"}` and the like; three test the width key and one the
+exclusions' files), so a NEW `siliconTable` row with no probed form would still pass every arm. Only the join over the tree's own table and probes sees that.
 
 ### 1. The change
 - `primitive_census.py --silicon-join [--work DIR]` runs `silicon_forms` alone over this tree, with no pinned sources:
@@ -38036,10 +38036,20 @@ step refuses on the runner's toolchain (then the join's assembler or disassemble
 which is a finding about the join, not a reason to drop the line), or prints a different count.
 
 **Limits.** The join reads the probes' declared bytes, never a processor: it says every `siliconTable` row has a probed
-form, not that the probe ran (the hwprobe legs read that). The full census (`--src`, the pinned sources) is still run by
+form or a live, printed exclusion (three have none: `hlt`, `incsspq`, `rdsspq`, D491's `SILICON_UNPARSED`), not that
+the probe ran (the hwprobe legs read that). Nothing pins the count: any count that keeps one form per unexcluded row
+passes, so 1,802 is a reading, not a gate. `build` is not a required check on master, so a red step blocks no merge at
+the forge; it is caught where every x86lean merge is judged, by reading the run's jobs. The full census (`--src`, the pinned sources) is still run by
 hand only.
 
 **Read on the PR run (48181356943, job `build` 147884867728, head 126de53): the prediction HOLDS.** The new step
 succeeded. `objdump for the census: /usr/bin/llvm-objdump-22 -> Ubuntu LLVM version 22.1.2`; the selftest printed
 `OK (18 shapes + 13 arms + 9 D491 arms)`; the join printed the three exclusions and `primitive-census silicon join: OK
 (1802 probed forms join siliconTable; 3 exclusion(s) printed above)`, the same count as the development box.
+
+**kent's read (L369, at 2a75142; seat page x251-read.md): 0 HIGH, 0 MED, 1 LOW, 3 NOTE, all taken.** LOW: "Limits" said
+every row has a probed form; three have a live exclusion instead (corrected above). NOTE 1: five of the nine D491 arms
+drive `check_silicon_join`, not nine; the conclusion holds, since the selftest stays OK with `hlt` unexcluded or with no
+probe path at all (corrected in "Why" and the PR body). NOTE 2: D491 §1's sentence had been rewritten, not annotated as
+§1 claims; its original words are restored with the annotation beside them. NOTE 3: nothing pins 1,802 and `build` is
+not required (now in "Limits"); the Usage docstring names `--silicon-join`.

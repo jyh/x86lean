@@ -55,6 +55,7 @@ copied, and nothing from them enters this repository.
 
 Usage:  primitive_census.py --src DIR [--fetch] [--out docs/PRIMITIVE-CENSUS.md]
         primitive_census.py --selftest
+        primitive_census.py --silicon-join [--work DIR]   (the join alone over this tree; no pinned sources; CI's build job)
 """
 import os, re, sys, json, shutil, argparse, itertools, subprocess, tempfile, collections
 
