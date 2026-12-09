@@ -38275,3 +38275,162 @@ runs, every time, beside the processor's name.
 - D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
   EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
   runner (§2).
+
+## D518 — Row 223 (O114): salt's vacuity census and gate, ported, run REPORT-ONLY in CI's `build` job, with the corpus at adoption as its baseline
+
+**Why.** A theorem whose hypotheses can never all hold is accepted by the kernel like any other, and nothing in this
+repository asked whether a hypothesis is ever met. salt built a census and a two-tier gate for exactly that (O114; its
+`scripts/vacuity_census.py`, report-only in its CI since 2026-12-01). salt's phase 2 placed x86lean first, report-only,
+the pull request to merge only after the owner has seen the price (his 11-29 item 10). The price was measured on this
+tree before any of this was written (math's price run: salt's script with the two template lines ported, on a
+workstation): 487 hypothesis-carrying theorems at 331ac43, a 12 s census at 1.49 GiB, and on empty baselines
+`RED: B=335 A1=6 A2=0`. On the CI runner the census takes 15 s at 1.76 GiB and the whole step 32 s (§3).
+
+### 1. The port (salt main 81be81c1; `git show <salt main>:scripts/vacuity_census.py | diff - scripts/vacuity_census.py`)
+- `scripts/vacuity_census.py`: 41 diff hunks against salt's file at 8711196 (`diff`'s normal form, and the same
+  with `-U0`; `-U3` merges them into 28), of these kinds and no other (this line read "39" until kent's read of
+  12-09 re-ran the command; §5's fixes add kinds, listed there):
+  - the CORPUS is `X86`, `X86Native`, `Tests` (a `CORPUS` tuple); `--no-salt` / `--with-salt` are `--no-corpus` /
+    `--with-corpus`, and the strip removes all three import lines;
+  - a template that does not import each corpus module exactly once is REFUSED, rc 2 (`corpus_imports`); salt's
+    strip was a single `replace`, which a template missing its import passes silently;
+  - the elaboration goes through `scripts/lean_route.py` (`check_lean_route.py` refuses salt's bare `lake env
+    lean` list), the route printed on stdout as salt's was; a wrapper that never started Lean is a refusal, rc 2;
+    the rc is the process's, which `lean_route` has already checked against the wrapper's `saltbuild EXIT=` line;
+  - the route is resolved BEFORE the scratch `.lean` is written: salt writes the scratch first and imports its route
+    module after, outside the `try`, so a failed import leaves the scratch in the tree (measured: the 12-09 price run
+    left one, `ModuleNotFoundError: salt_route`);
+  - every temporary directory carries `x86lean-vacuity-…` (eight calls: seven `TemporaryDirectory()` in the
+    self-test and the plants' `mkdtemp`, now `scratch.mkdtemp`), which `kernel_cost.py`'s convention arm requires;
+  - the RED B witness hint ends `(by decide)`, not `(by norm_num)`: this repository has no mathlib;
+  - salt's LIMIT typed its hash-collision odds from its own list (~14,000 rows); the line now prints them from the
+    list's row count at the head;
+  - prose: `Salt` definitions/structures read "corpus"; the 2026-12-01 rulings read as salt's, carried.
+  - the self-test gains THE CORPUS ARM: the committed template imports each corpus module exactly once, its
+    `isOurs` names exactly `CORPUS` (read from the template's bytes), a template missing any one import is refused
+    BY NAME (three mutants), and the strip leaves no corpus import and keeps `import Lean`.
+- `scripts/vacuity/Census.lean.in`: 6 hunks, math's two (the imports; `isOurs`'s module-prefix test) and the
+  docstring's `Salt` prose. The Lean tool's namespace keeps salt's name, `SaltVacuity`.
+- `scripts/vacuity/Plants.lean.in`: 2 hunks, the docstring only; the plants and their designed verdicts are salt's.
+- `scripts/vacuity/DECLARED-OPEN.tsv`: the registry's form, EMPTY (§3).
+
+### 2. Red first: the plants, the corpus arm, the temp-prefix arm, the preflight reader
+- `vacuity_census.py plants` (salt's planted controls, census without the corpus, through the wrapper): `vacuity
+  plants: PASS (0 failures)`. Every designed verdict came back: RED B on the ten B plants, RED A1 on the seven A1
+  plants, RED A2 at the six designed counts (`VacBunNe` 3, `VacBunRef` 2, four at 1), GROWN on `VacBunOld`, no stale.
+  73 plant theorems, 23 bundles used as a hypothesis head; Lean held the fleet lock 6 s (the run's 1,035 s wall was
+  the wait behind another seat's build).
+- THE CORPUS ARM, driven red backwards on two template mutants: `isOurs` without `Tests` (selftest rc 1:
+  `the template's isOurs names ['X86', 'X86Native'], CORPUS is ['Tests', 'X86', 'X86Native']`) and the template
+  without `import Tests` (selftest rc 1, `does not import ['Tests'] exactly once`; and `census` itself rc 2, refusing
+  before any Lean ran). The committed template: PASS.
+- THE TEMP-PREFIX ARM (`kernel_cost.scratch_producers` + `scratch_convention`, driven alone): salt's bytes under
+  this file's name read 8 offenders (seven bare `TemporaryDirectory()`, one `vacuity-plants-`); the port reads 0 over
+  its 8 calls (107 calls in `scripts/`, 0 offenders, 0 stale).
+- THE PREFLIGHT READER: `preflight.sh`'s second reader took `python3 <x>.py --selftest` lines and not a `selftest`
+  SUBCOMMAND, and its token count did not see one either, so the new step's selftest would have been neither run
+  nor declared UNCOVERED. Driven on this tree's `ci.yml`: master's reader prints 166 lines with no vacuity line;
+  the widened reader prints 167, the one added line being `python3 scripts/vacuity_census.py selftest`, every other
+  line byte-equal.
+
+### 3. The census at 331ac43, and the adoption baselines
+- `vacuity_census.py census` over this tree through the wrapper: rc 0, 0 tagged errors, 5,417 theorems read (1,407
+  generated ones skipped), **487 carrying a hypothesis** (X86 348, Tests 139, X86Native 0), **335 of them unused**
+  (X86 231, Tests 104); 18 bundles, 12 used as a hypothesis head (493 sites). Wall 18 s and 1.49 GiB peak on the
+  workstation through the fleet's wrapper (Lean held the fleet lock 8 s; math's price run read 12 s, a different run
+  under a different route). Both tables are BYTE-EQUAL to math's price run on the same commit, which ported only the
+  two template lines and kept salt's route: the route and the prose are not in the census's output.
+- ON THE RUNNER, this PR's first CI run (48280091953, `build` job 148220038952, the PR merge commit 97e6a9a): the step
+  32 s (11:01:41Z to 11:02:13Z); the census 15 s at 1.76 GiB peak child RSS, the plants 16 s at 1.63 GiB, through bare
+  `lake` (the route printed); 5,417 theorems read, 487 rows, 18 bundle rows, coverage 486 of 486, `GREEN: B=0 A1=0
+  A2=0 U=0 R=0`, both lists `INTRODUCED`. That is the prediction below, held. The runner's wall time is the number the
+  ledger's "wrong if it slows CI materially" asks for: 32 s of that run's `build` job of 68 min 46 s (10:20:28Z to
+  11:29:14Z), about 0.8 % of it; one run, one runner draw.
+- On EMPTY baselines the gate reads `RED: B=335 A1=6 A2=0 U=0` and NESTED 2, the price as measured.
+- `baseline --from <census> --commit 331ac43f` writes the corpus at adoption, as salt's 12-01 lists did:
+  `baseline-theorems.tsv` 487 rows (486 distinct statement hashes: `Tests.fill_writes_only_in_buffer` restates
+  `Tests.fill_safe` word for word, and the list exempts STATEMENTS, LIMITS item 10), `baseline-bundles.tsv` the six A1
+  bundles with their body hashes pinned, `baseline-nested.tsv` the two only-nested bundles (`X86.AgreeOnMem`,
+  `X86.SameExceptMem`), `baseline-gated.tsv` empty (no bundle is used only gated).
+- With them, the CI invocation reads `vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 R=0 stale=0 grown=0`, coverage 486 of
+  486 listed hashes, both lists `INTRODUCED` against `origin/master` (absent there: not a ratchet red), one SINGLE line
+  (`Tests.Logic.ldbPre`, one producer, `Tests.Logic.ldb_reads_R`) and the collision odds at about 1 in 8,837,381.
+- Red on this corpus, each a mutant of one baseline file (the census unchanged): one unused theorem's row removed
+  (`X86.step_lzcnt_cf`) reads `RED: B=1`, naming exactly it; `X86.Live`'s bundle row removed reads `RED A1 X86.Live`;
+  its pinned body hash changed reads `RED A1 X86.Live … its body changed since the baseline`; `X86.AgreeOnMem`'s
+  nested row removed reads `NESTED-NEW X86.AgreeOnMem` with the verdict still GREEN (that arm is report-only by
+  design). HELD OUT: the row of a theorem that IS used (`X86.step_not_reg`) removed stays GREEN, since Tier B asks
+  only unused theorems to be listed.
+
+**The six A1 bundles are BASELINE rows, not inhabitants, in this change, and that is a choice.** This change touches no
+`.lean` file, so it carries no kernel-cost cycle and the owner can read it on its price alone; the census's own
+verdict is unchanged by where an inhabitant lives. Read at their definitions: `X86.Live` (327 uses) is `s.ms = none`,
+and `Cpu`'s default (`{}`, X86/State.lean) has `ms := none`; `X86.AlignProbeTheorems.probeRbx` (37) is a residue of
+RBX; `X86.BlockFetches` (3) is `True` at `[]`; `X86.atTable` (1) is `True` off the table; `Tests.Logic.AtHead` (1)
+holds at any live state at `0x1000` with the start's memory. Those five have one-line inhabitants. `X86.Hyps` (1, the
+SysV call bundle) needs a loaded image and a calling-convention state: real work, or a DECLARED-OPEN row with its
+non-degeneracy stated. Each inhabitant that lands SHRINKS `baseline-bundles.tsv` by its row, which the ratchet
+allows; the STALE line names a baselined bundle that has gained one. That is the follow-up (STATUS row 223b), built
+on this branch, opened after this one.
+
+### 4. CI
+`ci.yml`'s `build` job runs `selftest`, `plants`, `census` and `gate --base-ref origin/<base> --report-only` in one
+step DIRECTLY after the build (so a red gate below it cannot hide its report), with `continue-on-error: true` and the
+gate's own `--report-only`, so it cannot fail the job; a 20-minute step timeout; the verdict to the step summary; the
+two tables uploaded (7 days). A census that read under half the baseline's rows exits 1 in the step (salt's typed
+floor, carried). `preflight.sh`'s CI reader now takes the step's `selftest` subcommand (§2).
+`continue-on-error` hides a FAILED step from the check list (kent's NOTE-3): the job reads success whatever the step
+did. Under `--report-only` every non-zero exit in the step is the instrument's (the gate's rc 2 on an input it cannot
+read or a census under half the list; a selftest, plants or census failure; the typed floor), never a RED verdict,
+so a failure there is a BLIND census. A step after it, `if: steps.vacuity.outcome == 'failure'`, writes an `::error`
+annotation and a summary line saying the run has no vacuity verdict. The check list still reads green (that is what
+report-only means here); the annotation is where a reader sees it. NOT DRIVEN: no CI run has yet failed the step, so
+the annotation's text at the forge and the check run's API reading of it are unread.
+
+**Prediction for the PR run.** The step succeeds: selftest PASS with its ratchet arms (the lists are committed at
+HEAD), plants PASS, a census of 487 theorem rows and 18 bundle rows, and a gate GREEN with both `INTRODUCED` lines.
+WRONG IF the runner's census reads a different row count or a statement hash outside the list (the toolchain is the
+same, `v4.32.0-rc1`, so `Expr.hash` should be too; a coverage under 100 % is a finding about the hash, not a reason to
+regenerate), or the step outlives its timeout. The runner wall time is read from that run and recorded here.
+JUDGED 12-09: HOLDS, on run 48280091953 (§3's runner line).
+
+**Limits.** Report-only twice, and `build` is required nowhere on master, so a red verdict blocks no merge even
+once `--report-only` is dropped: a gate that binds needs a context that always reports, and making it bind is the
+owner's word. The baselines exempt the corpus at adoption: 335 unused hypothesis-carrying theorems and six bundles
+are listed, not judged. Satisfiability at one point is not non-degeneracy (LIMITS item 1). The ratchet reads the
+base ref's lists, so on a master push it compares master with itself. salt's limits print with every verdict. The
+template's imports are read by a header reader (§5) that knows whitespace, `--` and nested `/- -/` comments and
+`import M`; a header form it does not know (`prelude`, `module`, `public import`) ends its reading, so the template
+is refused: a false refusal, never a missed import.
+
+### 5. kent's read at 8711196 (0 HIGH 0 MED 2 LOW 4 NOTE), and what changed
+- LOW-1, the corpus arm refused by SUBSTRING: `src.count("import Tests\n")` counts `-- import Tests` as the import,
+  and kent's mutant (the template's `import Tests` commented out) left the selftest at PASS. FIXED by reading the
+  template as Lean reads its header (`header_import_spans`: from the first byte, past whitespace and comments, the
+  `import` commands up to the first other token); `corpus_imports` counts those, and the `--no-corpus` strip cuts
+  their spans, so a comment that reads `import X86` is never what is cut. The arm now drives five mutants per module
+  (the line deleted, commented with `--`, wrapped in a `/- -/` block on its own lines, doubled, moved below the
+  header), 15 in all, each refused naming exactly its module, and one HELD-OUT form per module that must NOT be
+  refused (`import M -- kept`, an import to Lean). RED BACKWARDS, the selftest against each mutant of the fix: the
+  head's substring count, rc 1 with 12 FAIL lines (the commented, block-commented and below-header mutants of each
+  module, and each held-out form refused); kent's suggested `^import M$` per line, rc 1 with 9 (the block-commented and
+  below-header mutants, and each held-out form refused); the fix, rc 0.
+- LOW-2, §1's hunk count: "39" is 41, re-run above. At the fix the count is again 41, a DIFFERENT set (`import
+  signal` adds one; the census function's hunks merge), so the number alone does not tell the two files apart. The
+  fix adds these kinds to §1's list: the header reader and the span strip, `lakefile_libs`, the SIGTERM handler, and
+  the self-test's new arms.
+- NOTE-1, not mergeable at 8711196 (both sides append to this file): brought current by a merge of master, the
+  union taken master first.
+- NOTE-2, the runner wall time was promised and not recorded, and the intro and `ci.yml` said 12 s where §3 said
+  18 s: §3 now carries the runner's line and the intro names whose 12 s it was; `ci.yml`'s comment carries the
+  runner's figures.
+- NOTE-3, `continue-on-error` hides a failed step: §4's annotation step.
+- NOTE-4, `CORPUS` is typed and not read from `lakefile.toml`: kept typed, and the self-test's LAKEFILE ARM checks it
+  against the `[[lean_lib]]` names read from the lakefile's bytes (Python's `tomllib`); a lakefile with a fourth
+  library is refused (mutant: a reader that echoes CORPUS, rc 1 with 1 FAIL line). The scratch `ScratchVacuity*.lean`
+  is in `.gitignore` now, and `run_census` turns a SIGTERM into `SystemExit` for its run, so the `finally` removes
+  the scratch; the SCRATCH ARM drives it in a child process whose Lean route is a fake that SIGTERMs itself (no Lean):
+  the real code exits 143 with no scratch left, and the arm's own mutant (the handler not installed) dies by the
+  signal with one left. RED BACKWARDS on the file: the install line removed, the selftest reads rc 1, `scratch arm
+  (real): rc -15, 1 scratch file(s) left` (run on a copy outside git, so it printed SKIP for the ratchet arms).
+- Not changed: the census, the gate's verdict logic, the plants, every threshold, baseline and exit code; no `.lean`.

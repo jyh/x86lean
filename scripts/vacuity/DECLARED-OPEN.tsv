@@ -1,0 +1,13 @@
+# O114 DECLARED-OPEN registry (x86lean; the form is salt's, ported with scripts/vacuity_census.py, D518): the
+# hypothesis bundles that have no inhabitant in this repository ON PURPOSE, each with a stated reason. A row here stands
+# in for an inhabitant in the vacuity gate's Tier A. Each row is READ BY REVIEW: the gate checks only that the bundle is
+# used as a hypothesis and that the row has a source and a non-degeneracy note.
+#   bundle          the full Lean name
+#   kind            OPEN
+#   source          where the statement comes from (the SDM section, the ABI document, a design note in docs/)
+#   nondegeneracy   why the family is not empty in disguise: a concrete state or program that satisfies it, named
+#                   (a theorem, a test vector), or the consequence it is used for
+# A row whose bundle gains an inhabitant, or stops being used, is reported STALE: delete it.
+# EMPTY AT ADOPTION: the six bundles used as hypotheses with no unconditional inhabitant at adoption are BASELINE rows
+# (baseline-bundles.tsv), the existing corpus's exemption, not declarations; D518 §3 reads each one.
+bundle	kind	source	nondegeneracy
