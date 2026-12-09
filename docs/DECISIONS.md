@@ -38251,3 +38251,29 @@ infra arm caught it). salt's hook carries the arm that would have: ARM 4, `check
 
 **Limits.** A hook runs only where `core.hooksPath` is `.githooks` (a clone sets it once), and `--no-verify` bypasses it.
 CI's infra arm remains the backstop after the push.
+
+## D516 — Row 221 (x86lean half): the tag object of a tag on a NOT-yet-public commit is scanned; it was read by no arm
+
+**Why.** Found while building D515 (§3): the hook's tag branch scans a tag OBJECT only when the tagged commit is already
+public (the 2026-10-15 exception). A tag on an unpushed commit falls through to the range arms, which read commits and
+never the tag object, so that tag's message and tagger were read by no arm, for any gate. Driven on D515's hook: a
+listed infrastructure name in such a tag's message, over a clean unpushed commit, passed rc 0. The helm routed it with
+one owner for both repos (salt's hook has the same branch structure, its tag-object scan under the same
+`merge-base --is-ancestor` guard); this is the x86lean half, and salt's follows as its own PR.
+
+### 1. The change
+- `.githooks/pre-push` ARM 5: on a `refs/tags/*` push that reaches the range arms, if the pushed object is an annotated
+  tag, the same `gate_scan.py tag` the public-commit branch runs (trailers, private paths, subject, and the infra-name
+  gate when present) scans it, and a finding refuses the push. The OK receipt adds "+ the tag object" when it ran.
+- `.githooks/prove_pre_push.sh` ARMS 19c and 19d: a clean unpushed commit under a tag whose MESSAGE carries a private
+  path (19c) or a listed infrastructure name (19d); each must be refused with the tag not landed. The words are read
+  out of the gates. ARM 19b (the same shape, clean) still passes and still scans its commit.
+
+### 2. Red first, and red backwards
+- The stdin plant (D515 §2's form, nothing pushed): rc 0 on D515's hook, rc 1 on this one ("the tag object … carries a
+  forbidden shape"); its clean control passes on both.
+- `prove_pre_push.sh` with ARMS 19c/19d: PASS on this hook; on D515's hook it FAILS 6 arms, both tags reaching the
+  scratch remote.
+
+**Limits.** A lightweight tag has no object and adds only its ref name, which the subject gate's `--ref` arm reads. The
+tag object's tagger line is judged by gate_scan's existing rule (ARM 22: by what it adds over the tagged commit).
