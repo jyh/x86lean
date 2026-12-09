@@ -38673,3 +38673,20 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   BUILT here (an X86 change rebuilds `Tests.Vectors`): its EVEX match was compiled alone against the built X86, exhaustive,
   and reads `ext128m` and `ext256m` true, `ins256m`, `shuf128m`, `bcast128` false. CI's `build` job is its full reading.
 - Next: P0 (seven pins, one per arm kind), then the generator and its set.
+
+### 4. P0's result (12-09 ~15:5x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 18-19 read beside each run)
+- Seven pins, one per arm kind, two rows each (D494 §6's shape), in set AT's frame (`emPre`/`emAgrees` copied verbatim
+  into a scratch file from `Tests/AnchorsEvexMov.lean`, since Tests is not built here): `ins128` .i64x2 EVEX.512 register ·
+  `ext128m` .f32x4 from EVEX.512 to memory · `bcast128` .f64x2 EVEX.512 · `ins256` .i32x8 register · `ext256m` .i64x4 to
+  memory · `bcast256` .f32x8 · `shuf128m` .i32x4 EVEX.512 from memory (imm8 0x9c), each at registers 17-19, the rows at
+  offsets 0 and 5 (no alignment rule). Inputs seeded random (seed 20261209); expected values the MODEL's own (`#eval`, each
+  step refusing nothing), because P0 prices the kernel, never the meaning. Every pin proved by `decide`, rc 0, 0 tagged
+  errors, three runs.
+- **Kernel ("type checking", `profiler`) a pin, three runs: ins128 176/183/180 ms · ext128m 524/528/511 · bcast128
+  196/186/189 · ins256 161/169/167 · ext256m 922/942/936 · bcast256 375/372/383 · shuf128m 767/778/800.** The spread
+  across runs is under 5 % a kind.
+- **P0 against its range (121-704 ms): five of seven inside; `ext256m` (922-942) and `shuf128m` (767-800) are OUTSIDE,
+  above the ceiling.** Both are the kinds whose `emAgrees` compares the widest window (a 32-byte store; a 64-byte source),
+  as the stores cost most in D494 and D522. The seal says outside means re-priced: **C3's pins price at 161 to 942 ms
+  each on this frame**, and P7's forecast is the pin count times that range, with the stores and the 512-bit memory
+  shuffle at its top. The generator's row count is read against this price before it is fixed.
