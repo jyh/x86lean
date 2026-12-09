@@ -2356,6 +2356,24 @@ inductive EvexOp where
   | cvtpk (k : CvtKind) (len : EvexLen) (dst src : ZReg)
   /-- Z1-10 (D494): the same from memory: len/8 bytes at `ea`, a widening's len/16 (`cvtReadEvex`; no alignment rule). -/
   | cvtpkm (k : CvtKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C4 (D522): the EVEX.128 spellings of seven VEX.128-only moves, each its VEX twin's meaning with the vector
+  register a `ZReg` (registers 0-31) and the vector write `setZmmEvex128` (bits 127:0 written, 511:128 zeroed; at
+  registers 0-15 that IS `setXmmVex128`, so there each arm IS its twin by `rfl`). EVEX.128 only: none has a 256- or
+  512-bit form. Refereed by silicon alone; x86isa refuses every EVEX encoding. `movg` ↔ `VexOp.vexmovg` (vmovd/vmovq
+  between an xmm register and a GPR). -/
+  | movg (toXmm : Bool) (sz : Size) (x : ZReg) (r : GPR)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexmovgld` (vmovd/vmovq from memory, zero-extended). -/
+  | movgld (sz : Size) (dst : ZReg) (ea : Ea)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexmovgst` (vmovd/vmovq to memory; no register is written). -/
+  | movgst (sz : Size) (ea : Ea) (src : ZReg)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexloadq` (vmovlps/vmovhps/vmovlpd/vmovhpd from m64, merged with `src1`). -/
+  | loadq (h : VHalf) (k : VQuadKind) (dst src1 : ZReg) (ea : Ea)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexstoreq` (the same to m64; no register is written). -/
+  | storeq (h : VHalf) (k : VQuadKind) (ea : Ea) (src : ZReg)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexextr` (VPEXTRB/W/D/Q and VEXTRACTPS to a GPR or memory). -/
+  | extr (ps : Bool) (sz : Size) (dst : Operand) (src : ZReg) (imm : BitVec 8)
+  /-- Z3-C4 (D522): ↔ `VexOp.vexinsr` (VPINSRB/W/D/Q from a GPR or memory into `src1`'s lane). -/
+  | insr (sz : Size) (dst src1 : ZReg) (src : Operand) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2391,6 +2409,11 @@ def EvexOp.operands : EvexOp → List Operand
   | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => [.mem ea]
   | .load _ _ _ ea | .store _ _ ea _ => [.mem ea]
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => [.mem ea]
+  -- Z3-C4 (D522): the VEX twins' operand lists (`VexOp.operands`).
+  | .movg _ _ _ r => [.reg r]
+  | .movgld _ _ ea | .movgst _ ea _ | .loadq _ _ _ _ ea | .storeq _ _ ea _ => [.mem ea]
+  | .extr _ _ dst _ _ => [dst]
+  | .insr _ _ _ src _ => [src]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2409,6 +2432,11 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .parithm _ _ _ _ _ ea | .fmam _ _ _ _ _ _ ea | .cvtpkm _ _ _ ea => ea.lock
   | .load _ _ _ ea | .store _ _ ea _ => ea.lock
   | .logicm _ _ _ _ ea | .ins32x4m _ _ _ ea _ | .ext32x4m _ ea _ _ | .bcast32x4 _ _ ea | .binm _ _ _ _ ea => ea.lock
+  -- Z3-C4 (D522): the VEX twins' (`VexOp.anyLocked`).
+  | .movg .. => false
+  | .movgld _ _ ea | .movgst _ ea _ | .loadq _ _ _ _ ea | .storeq _ _ ea _ => ea.lock
+  | .extr _ _ dst _ _ => match dst with | .mem e => e.lock | _ => false
+  | .insr _ _ _ src _ => match src with | .mem e => e.lock | _ => false
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2432,6 +2460,12 @@ def EvexOp.mnemonic : EvexOp → String
   | .parith op dbl .. | .parithm op dbl .. => "v" ++ op.mnemonicP dbl
   | .fma k o dbl .. | .fmam k o dbl .. => "vf" ++ k.mnemonic ++ o.digits ++ (if dbl then "pd" else "ps")
   | .cvtpk k .. | .cvtpkm k .. => "v" ++ k.mnemonic
+  -- Z3-C4 (D522): spelled BY the VEX twin's own `VexOp.mnemonic` (the register is not read), so the two cannot drift.
+  | .movg t sz _ r => (VexOp.vexmovg t sz .x0 r).mnemonic
+  | .movgld sz .. | .movgst sz .. => (VexOp.vexmovgld sz .x0 {}).mnemonic
+  | .loadq h k .. | .storeq h k .. => (VexOp.vexloadq h k .x0 .x0 {}).mnemonic
+  | .extr ps sz dst _ imm => (VexOp.vexextr ps sz dst .x0 imm).mnemonic
+  | .insr sz _ _ src imm => (VexOp.vexinsr sz .x0 .x0 src imm).mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

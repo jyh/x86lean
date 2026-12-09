@@ -2910,4 +2910,33 @@ theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lo
 
 end D455
 
+/-! ⭐ Z3-C4 (D522) P4 — THE C4 REUSE THEOREMS: at registers 0-15 each EVEX.128 arm IS its VEX.128 twin, by `rfl`.
+The arms are the twins' formulas with `getXmmZ`/`setZmmEvex128`, which at `.lo` ARE `getXmm`/`setXmmVex128` by
+definition; `Cpu.getXmmZ_eq` and `Cpu.setZmmEvex128_eq` (X86/Evex.lean) tie them to `getZmm`/`setZmmEvex` at every
+register. Registers 16-31 are the silicon set's to referee. -/
+namespace C4
+
+theorem movg_lo (t : Bool) (sz : Size) (x : XmmReg) (r : GPR) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movg t sz (.lo x) r) s nr = stepVex (.vexmovg t sz x r) s nr := rfl
+
+theorem movgld_lo (sz : Size) (dst : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgld sz (.lo dst) ea) s nr = stepVex (.vexmovgld sz dst ea) s nr := rfl
+
+theorem movgst_lo (sz : Size) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgst sz ea (.lo src)) s nr = stepVex (.vexmovgst sz ea src) s nr := rfl
+
+theorem loadq_lo (h : VHalf) (k : VQuadKind) (dst src1 : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.loadq h k (.lo dst) (.lo src1) ea) s nr = stepVex (.vexloadq h k dst src1 ea) s nr := rfl
+
+theorem storeq_lo (h : VHalf) (k : VQuadKind) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.storeq h k ea (.lo src)) s nr = stepVex (.vexstoreq h k ea src) s nr := rfl
+
+theorem extr_lo (ps : Bool) (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.extr ps sz dst (.lo src) imm) s nr = stepVex (.vexextr ps sz dst src imm) s nr := rfl
+
+theorem insr_lo (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.insr sz (.lo dst) (.lo src1) src imm) s nr = stepVex (.vexinsr sz dst src1 src imm) s nr := rfl
+
+end C4
+
 end X86

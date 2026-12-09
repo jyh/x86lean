@@ -106,6 +106,41 @@ theorem setZmmEvex_lo_l128 (s : Cpu) (r : XmmReg) (v : BitVec 512) :
 theorem setZmmEvex_lo_l256 (s : Cpu) (r : XmmReg) (v : BitVec 512) :
     s.setZmmEvex .l256 (.lo r) v = s.setYmm r (v.extractLsb' 0 128) (v.extractLsb' 128 128) := rfl
 
+/-- ⭐ Z3-C4 (D522): the low 128 bits of a vector register 0-31, as the VEX.128 forms read an XMM register. At
+registers 0-15 it IS `getXmm` by definition, so each C4 arm is its VEX twin by `rfl` (`X86/Theorems.lean`, the C4
+reuse theorems); `getXmmZ_eq` proves it is the low 128 bits of `getZmm` at every register. -/
+def getXmmZ (s : Cpu) : ZReg → BitVec 128
+  | .lo r => s.getXmm r
+  | .hi r => (s.xmm.zext.get r).setWidth 128
+
+/-- ⭐ Z3-C4 (D522): THE EVEX.128 WRITE of a 128-bit value. At registers 0-15 it IS `setXmmVex128` by definition;
+`setZmmEvex128_eq` proves it is `setZmmEvex .l128` of the value zero-extended, the one EVEX write rule (bits 127:0
+written, 511:128 zeroed), at every register. -/
+def setZmmEvex128 (s : Cpu) : ZReg → BitVec 128 → Cpu
+  | .lo r, v => s.setXmmVex128 r v
+  | .hi r, v => { s with xmm := { s.xmm with zext := s.xmm.zext.set r (v.setWidth 512) } }
+
+/-- Z3-C4 (D522): a 128-bit value zero-extended to 512 bits and cut back is itself. -/
+theorem setWidth512_extractLsb'_128 (v : BitVec 128) : (v.setWidth 512).extractLsb' 0 128 = v := by
+  ext i hi; simp [hi]; omega
+
+/-- Z3-C4 (D522): the low 128 bits of `getZmm`'s concatenation at registers 0-15 are the XMM part. -/
+theorem append_setWidth_128 (a : BitVec 256) (b c : BitVec 128) : ((a ++ b) ++ c).setWidth 128 = c := by
+  ext i hi; simp [hi]; rw [BitVec.getLsbD_append]; simp [hi, BitVec.getLsbD_eq_getElem]
+
+/-- ⭐ Z3-C4 (D522): `getXmmZ` is the low 128 bits of `getZmm`, at every register 0-31. -/
+theorem getXmmZ_eq (s : Cpu) (r : ZReg) : s.getXmmZ r = (s.getZmm r).setWidth 128 := by
+  cases r with
+  | lo r =>
+    show s.xmm.get r = ((s.xmm.zhi.get r ++ s.xmm.hi.get r) ++ s.xmm.get r).setWidth 128
+    exact (append_setWidth_128 _ _ _).symm
+  | hi r => rfl
+
+/-- ⭐ Z3-C4 (D522): `setZmmEvex128` is `setZmmEvex .l128` of the value zero-extended, at every register 0-31. -/
+theorem setZmmEvex128_eq (s : Cpu) (r : ZReg) (v : BitVec 128) :
+    s.setZmmEvex128 r v = s.setZmmEvex .l128 r (v.setWidth 512) := by
+  cases r <;> simp only [setZmmEvex128, setZmmEvex, setWidth512_extractLsb'_128]
+
 end Cpu
 
 end X86

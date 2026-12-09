@@ -38320,3 +38320,18 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   350 ms. A reading outside is a finding about the EVEX frame, not a reason to move the range.
 - **The ceiling of the forecast:** Z1's lane-reuse rate, 36 to 103 min of seat time a family, prices steps that HOLD.
   A vendor disagreement is a fork that returns to him (the 12-09 ruling), not a cost.
+
+### 3. P4's result (12-09 PST, yukon, through the wrapper; before any processor)
+- **P4 HELD.** `EvexOp` gains the seven arms; `stepEvex`'s seven arms are the twins' formulas verbatim but for the
+  register (`getXmm` → `getXmmZ`, `setXmmVex128` → `setZmmEvex128`); `EvexOp.mnemonic` spells each BY its twin's
+  `VexOp.mnemonic`, so the two cannot drift. No VEX arm and no VEX semantics function changed. `X86/Evex.lean` gains
+  `getXmmZ` and `setZmmEvex128`, each its VEX counterpart at registers 0-15 by definition, and the two theorems that tie
+  them to the one EVEX rule at every register: `getXmmZ_eq` (the low 128 bits of `getZmm`) and `setZmmEvex128_eq`
+  (`setZmmEvex .l128` of the value zero-extended). The seven reuse theorems (`X86.C4.movg_lo` … `insr_lo`,
+  `X86/Theorems.lean`) are `rfl`.
+- Receipt, the triple: `lake build X86` through the wrapper, 23 jobs, route rc 0, 0 tagged errors (Syntax 16 s,
+  Semantics 2.6 s, Theorems 4.6 s, each rebuilt); the audit after it, route rc 0, all eleven new theorems
+  `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` printing `Lean.trustCompiler`.
+- `Tests/Coverage.lean`'s `isMemDestVector` gains the seven arms with the twins' answers. NOT BUILT here (an X86 change
+  rebuilds `Tests.Vectors`): the function's body was compiled alone against the built X86, exhaustive, and reads
+  `movgst` true, `extr` to a GPR false, to memory true, `insr` false. CI's `build` job is its full reading.

@@ -2008,6 +2008,41 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .cvtpkm k len dst ea =>
       let p := cvtpkEvex k (mxcsrRC s.mxcsr) (len.bits / 128) (cvtReadEvex s k len (ea.addr s nr))
       s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
+  -- ⭐ Z3-C4 (D522): the seven VEX.128 twins' formulas (`stepVex`'s D371, D415 and quad-move arms), VERBATIM but for
+  -- the register: `getXmm` is `getXmmZ` and `setXmmVex128` is `setZmmEvex128` (the EVEX.128 write, `setZmmEvex128_eq`).
+  -- At registers 0-15 each arm IS its twin, by `rfl` (the C4 reuse theorems, `X86/Theorems.lean`).
+  | .movg toXmm sz x r =>
+      if toXmm then
+        (s.setZmmEvex128 x ((s.getReg sz r).setWidth 128)).setRip nr
+      else
+        (s.setReg sz r ((s.getXmmZ x).setWidth 64)).setRip nr
+  | .movgld sz dst ea =>
+      let a := ea.addr s nr
+      (s.setZmmEvex128 dst (((s.readMem sz a).setWidth sz.bits).setWidth 128)).setRip nr
+  | .movgst sz ea src =>
+      let a := ea.addr s nr
+      (s.writeMem sz a ((s.getXmmZ src).setWidth 64)).setRip nr
+  | .insr sz dst src1 src imm =>
+      if src.isImm then s.halt (.illegalOperands "vpinsr* with an immediate source")
+      else match src with
+      | .reg _ true => s.halt (.illegalOperands "vpinsr*'s source is r32/r64 or memory, never a high-byte register")
+      | _ => (s.setZmmEvex128 dst (vinsrApply sz (s.getXmmZ src1) (s.readOperand sz nr src) imm)).setRip nr
+  | .extr _ sz dst src imm =>
+      if dst.isImm then s.halt (.illegalOperands "vpextr* with an immediate destination")
+      else match dst with
+      | .reg _ true => s.halt (.illegalOperands "vpextr*'s destination is r32/r64 or memory, never a high-byte register")
+      | .reg r false => (s.setReg (match sz with | .q => .q | _ => .d) r (vextrApply sz (s.getXmmZ src) imm)).setRip nr
+      | _ => (s.writeOperand sz nr dst (vextrApply sz (s.getXmmZ src) imm)).setRip nr
+  | .loadq h _ dst src1 ea =>
+      let m := (s.readMem .q (ea.addr s nr)).setWidth 128
+      match h with
+      | .hi => (s.setZmmEvex128 dst ((m <<< 64) ||| ((s.getXmmZ src1).setWidth 64).setWidth 128)).setRip nr
+      | .lo => (s.setZmmEvex128 dst (((((s.getXmmZ src1) >>> 64).setWidth 64).setWidth 128 <<< 64) ||| m)).setRip nr
+  | .storeq h _ ea src =>
+      let a := ea.addr s nr
+      match h with
+      | .hi => (s.writeMem .q a (((s.getXmmZ src) >>> 64).setWidth 64)).setRip nr
+      | .lo => (s.writeMem .q a ((s.getXmmZ src).setWidth 64)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
