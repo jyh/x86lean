@@ -103,6 +103,8 @@ recorded logs with a reduced re-run.
                         reach it. "Replicated" cannot come from a standard AE.
         ⛔⛔ THE PAPER'S DATA AVAILABILITY STATEMENT CITES ONLY github.com/jyh/x86lean — NOT ARCHIVAL, NO DOI —
         so as drafted it cannot earn "Available". See item 6.
+        (2026-12-08: no longer true; since df38b90 (2026-10-02) the statement cites the concept DOI
+        10.5281/zenodo.23105272, and at master the artifact image's 10.5281/zenodo.24424612 as well.)
   2  pin the reference model's revision (§1)                                     ✅ D218
   2b re-run the differential AT the pin; cite §4.1 to that record   ✅ docs/REFERENCE-PIN-RUN-2026-09-12.md
      (all seven counters equal batch 22's); a gate refusing a NEW record without it   ✅ D219 (in CI since 09-12)
@@ -173,6 +175,8 @@ recorded logs with a reduced re-run.
                              is not read by the hand that cuts the tag.
        THEN                  the DOI goes into the Data Availability statement BESIDE the GitHub URL (not
                              instead of it), which closes line 103's ⛔ and the "Available" criterion.
+       (2026-12-08)          THEN was taken at df38b90 (2026-10-02). AT THE RELEASE was NOT: CITATION.cff carries
+                             no `version:` or `date-released:` at v2026.10.02, v2026.11.21, v2026.11.25 or master.
      ```
      ⛔ **ORDERING IS LOAD-BEARING AND ONLY HALF-SOURCED, SAID PLAINLY.** Zenodo's archive guide opens *"It assumes
      you have already enabled a repository"*, so enabling-first is a **prerequisite it asserts**; the guide does
@@ -181,6 +185,7 @@ recorded logs with a reduced re-run.
      ✅ **AND THE MEASUREMENT THAT MAKES THIS RISK-FREE ONCE:** `gh release list` and `git tag` are both EMPTY on
      `jyh/x86lean`. **There is no pre-existing release to be missed or mis-archived** — the first release this repo
      ever cuts is the deposited one. *(That is true TODAY and stops being true the moment anyone cuts a tag.)*
+     *(2026-12-08: no longer true: 3 releases and 18 tags.)*
      Priced small (ESTIMATED: a release + one sentence), and the estimate held for my half.
 ```
 📌 **Price unchanged at 3–4 days** until item 1 is read; §1 is inside that price, not added to it,

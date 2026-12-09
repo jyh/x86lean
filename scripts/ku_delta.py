@@ -322,8 +322,10 @@ def ku_of(worktree, modules, build=None):
 # whole-tree passes (ARM 1: profile and ku on two trees; ARM 2: profile and ku on the planted one): on Z1's tree the
 # step timed out at 310 min with ≈ 410 needed (dispatch run 47944944026), and every wave adds to each pass.
 # So both arms read the SUBJECT: A′'s ms units plus the planted module, derived from the registry, never typed. The
-# scope is a function argument, so the real gate (`main`) cannot be narrowed, and `verdict` refuses (rc 2) a scoped
-# reading unless it is given the per-run ceilings only this arm derives.
+# SUBJECT is a function argument, so the real gate (`main`) never takes one (its ms half has read A′'s units through
+# `--only-files` since D508, a scope of its own; its Δku reads the whole tree), and `verdict` refuses (rc 2) a
+# subject-scoped reading unless it is given the per-run ceilings only this arm derives. (This said "the real gate
+# cannot be narrowed" until D511 §4: false since D508.)
 # LIMIT: the control's Δku = 0 is now read on the subject modules, not on every module. Every other module's
 # exactness is read by `ku-delta` itself whenever a change leaves that module's inputs alone.
 PLANT_MODULE = "X86.Basic"   # the module the ku-blind plant is appended to (`plant_ku_blind`)

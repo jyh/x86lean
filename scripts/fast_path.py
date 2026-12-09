@@ -59,7 +59,7 @@ def ci_verdict(ci):
 
     #159 took GO at head 757a0244 while that head's CI run 41574630785 had job `build` FAILED for
     1 h 57 m: `build` is not a required check, and the digest equality skips only the selftest
-    matrix, so neither input this tool read could see it. Rule (kent's, seat f536334f0, mirrored):
+    matrix, so neither input this tool read could see it. Rule (kent's, seat f536334f0 in the fleet's private record, not public; mirrored):
     for the LATEST run of workflow CI per event at the head, REFUSE on any job failure/cancelled/
     timed_out, or a needed job (`build`) not completed/success or absent. Jobs still running do NOT
     block (the kernel jobs take ~2 h). No run, or a read that failed (ci is None), REFUSES.

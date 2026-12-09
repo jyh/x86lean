@@ -816,11 +816,17 @@ def only_modules():
 
 
 # ⚠️ D506: `--emit-json --only-files <file>,<file>` profiles those files and builds only what they import. It is
-# an ARGUMENT, not an environment variable, so a variable left set in a job cannot narrow a real reading: its one
-# caller is `ku_delta.py --selftest-measure`, whose arms are about three modules (A′'s ms units, one of them the
-# planted one) and which read the WHOLE tree six times on Z1 (~410 min against its step's 310, run 47944944026).
-# The JSON says `"only"`, so a reader can always see that a reading is partial; `ku_delta.verdict` refuses (rc 2)
-# to judge such a reading as a gate. kernel-delta and ku-delta never pass it.
+# an ARGUMENT, not an environment variable, so a variable left set in a job cannot narrow a real reading. It has
+# THREE callers, each through `kernel_delta.profile`: `ku_delta.py --selftest-measure` (D506), whose arms are about
+# three modules (A′'s ms units, one of them the planted one) and which read the WHOLE tree six times on Z1 (~410 min
+# against its step's 310, run 47944944026); the ku-delta GATE's ms half since D508 (`ku_delta.measure` profiles A′'s
+# ms units alone); and, since row 213 (D511), ARM 2 of `kernel_delta.py --selftest-measure`, which reads its plant's
+# module (X86.Syntax) alone. The kernel-delta gate never passes it. The JSON says `"only"`, so a reader can always see
+# that a reading is partial: `kernel_delta.verdict` refuses (rc 2) a scoped reading unless its caller declares it
+# scoped (D511), and `ku_delta.verdict` judges a subject-scoped record only with the per-run ceilings its red-first
+# derives (D506). ⚠️ This paragraph said "its one caller is `ku_delta.py --selftest-measure`" from D506 until D511,
+# and, in its first D511 form, "The gates themselves (the kernel-delta and ku-delta jobs) never pass it": both false
+# since D508 (kent's reads of #250, LOW 2 and the delta read's NOTE 1).
 ONLY_FLAG = "--only-files"
 
 

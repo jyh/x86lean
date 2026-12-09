@@ -5,6 +5,11 @@ Decisions taken while executing P0 that **depart from, or sharpen, plan v1**
 was decided, why, and what it would cost to reverse. A decision not written down
 here is not a decision; it is a habit.
 
+*Added 2026-12-08 (paper's census of the commits this repository cites): a measurement head or draft commit named
+here that does not resolve at github.com/jyh/x86lean was a local draft and was never pushed. A public reader cannot
+fetch it, so each such verdict stands on the output quoted beside it. "seat" before a commit names the fleet's
+private record, which is not public.*
+
 ---
 
 ## D1 — The model library depends on Lean core ONLY. No mathlib.
@@ -20490,7 +20495,7 @@ single run ever changes arm. The program was changed to `inc rax`, which climbs 
 
 ## D305 — The non-author refuter pass on the logic freeze (math, 3/3, 0 kills, FIRE): two wording wounds and a missing lemma repaired
 
-**The pass (bus @69,952,600):** criteria committed before the drive (seat `69322f034`), evidence in seat `99df4b304`. Seven logs at
+**The pass (bus @69,952,600):** criteria committed before the drive (seat `69322f034`), evidence in seat `99df4b304` (the fleet's private record; not public). Seven logs at
 `EXIT=0` with zero tagged errors, and every axiom receipt paired with a `sorryAx` control. No kill.
 **W1 — "TOTAL correctness" was the wrong name.** Driven by R1 and R2 independently: a `Spec` whose post omits `stopped` holds of a program that
 never stops. The judgment is kept, because `seq` and `loop` need live midpoints. `X86/Logic.lean` now calls it an eventually-reaches judgment,
@@ -24117,7 +24122,7 @@ X86`, which imports `X86.Theorems`, so it DEPENDS on the edited file and is not 
 after #154, and #153 then changed `scripts/kernel_delta.py`, a reading input, so the K3's base reading is not master's.
 No D372 slide carries either row. The K4 is at the real base.
 
-## D392 — the fast path reads the PR head's own CI run beside the required set (x86lean #159; kent's offer, seat f536334f0)
+## D392 — the fast path reads the PR head's own CI run beside the required set (x86lean #159; kent's offer, seat f536334f0, the fleet's private record, not public)
 
 **Defect.** `fast_path.py --check` printed GO on two inputs: the merge ref's digest equal to a green master's, and the
 required checks all success. #159 took GO at head 757a0244 while that head's own CI run 41574630785 had job `build`
@@ -38003,6 +38008,156 @@ right for a profiler pointed at a scratch worktree, and wrong when the script it
 worktree carries a link to a main checkout. A worktree of a bare repository has no main checkout and stays bare. A
 measurement that records `lean_route` among its conditions (`kernel_cost.py`) now reads `wrapper` from such a worktree,
 which is the route that ran.
+
+## D511 — `kernel-delta-redfirst` built the whole tree four times to read one module: arm 2 (the planted constructor) is scoped to the plant's file; arm 1, the control, is unchanged
+
+**Why.** The job's step has a 310-minute cap. On Z1's tree it read 291 min (dispatch 47944944026), 296 (#238's run
+48046976290, 95.5 % of cap) and 206 (#238's run 48102808652). Per pass, from 48046976290's own lines: arm 1 cold
+2,860 + 2,846 s, warm 500-514 s × 6, 146 min; arm 2 cold 2,861 + 2,957 s, warm 511-548 s × 6, about 150 min. A cold
+pass is a whole-tree build (`emit_json`'s targets are `X86`, `Tests`, `X86Native` under `--shard`) plus one profile,
+about 2,350 s over a warm pass. So the four cold passes were about 192 of the 296 minutes (the builds within them about
+157, at ~2,350 s each), and every wave adds to each.
+Arm 2 asks one question: does a plant whose cost lands in X86.Syntax red the gate? It read the whole shard to answer it.
+
+### 1. The change
+- `PLANT_MODULE = "X86.Syntax"` and `plant_file()` name the plant's module once; `plant_constructors` edits
+  `plant_file()`, and arm 2 measures with `only=[plant_file()]`. `--only-files` narrows the BUILD as well as the profile
+  (`kernel_cost.only_scope` hands `lake build` the listed modules, which builds what they import: D506), so each of arm
+  2's trees builds X86.Syntax's import closure, 8 modules (X86.Basic, Memory, Oracle, State, Syntax, Value, YmmHi, Zmm),
+  not the tree.
+- `measure(only=…)` hands `only` to every pass, records `"only"` in its result, and refuses `only` beside `shard` (exit
+  2) before it makes a worktree. A pass line prints `outside only` for a module the scope does not read, never 0.
+- `verdict(scoped=False)` REFUSES (rc 2) a reading that carries `"only"`; arm 2 alone passes `scoped=True`. So a saved
+  `arm2-planted.json` replayed through `--readings` as a gate is refused, and the merge gate (which never passes `only`)
+  cannot judge a partial reading. The sharded path refuses one before any verdict: `merge_shards` refuses a reading that
+is not a shard's (§3, NOTE 3).
+- Arm 1 is NOT changed. The shelved design (row 213) also proposed building arm 1 once (base and head from one built
+  tree) and reusing that tree as arm 2's base. Not taken: arm 1 is the control for the gate's own measurement, which
+  builds two trees, and on one tree its base side would hold the only pass that follows a build. The two worktree
+  builds stay the price of the control mirroring the gate. Once arm 2 is scoped, reusing arm 1's tree for arm 2's base
+  saves only a closure build.
+- `kernel_delta.py --selftest` 143 → 156 arms (`selftest_measure_scope`, no measurement: `measure`, `profile` and `git`
+  are recording stubs, and each group's control comes first). Nine mutants, each a fresh copy in `scripts/` run as
+  `__main__`, each KILLED by exactly the arm aimed at it: arm 2 back on the shard; arm 2 judged without `scoped=True`;
+  `verdict`'s refusal removed (reds the direct arm and the `--readings` arm); `measure` dropping `only` before
+  `profile`; `measure` not recording it; `measure`'s `only`+`shard` refusal removed; the plant editing another file;
+  arm 1 scoped too; the pass line printing 0 outside the scope.
+- The citations that named `ku_delta.py --selftest-measure` as `--only-files`' one caller (`kernel_cost.py`'s D506
+  comment, `profile`'s docstring) now name all three: that arm, the ku-delta GATE's ms half (D508, which the comment
+  had missed since D508 and this entry's first draft missed again: §3, LOW 2), and arm 2 here.
+
+### 2. Measured: arm 2 alone on yukon (arm64, a development box), 2026-12-08 ~22:41-22:44Z
+`measure("HEAD", "HEAD", 2, plant=plant_constructors(512), only=[plant_file()])` at fb91634, through the fleet lock
+(`lean-route: wrapper`), with predictions sealed in the probe's header before it ran:
+- P1 HOLDS: every pass read X86.Syntax alone; the result carries `"only": ["X86/Syntax.lean"]`.
+- P2 HOLDS: the two cold passes (the closure build plus one profile) took 56 and 71 s; the warm ones 22 and 31 s. The
+  whole arm took 181 s of wall. A whole-tree cold pass is about 2,860 s on the runner.
+- P4 HOLDS: `verdict` without `scoped=True` refused the same reading, rc 2.
+- ⛔ P3 WAS WRONG: rc 3 (UNMEASURABLE), not rc 1. X86.Syntax read base 2,850 / 2,350 ms and head 3,240 / 3,230 ms:
+  delta +635 ms against a 486 ms budget, band ±627 ms at `--repeats 2`, the box at load1 10-17 (other seats building).
+  The plant here is 1.3x its budget (CI's draws read +2,080 against 881 and +1,490 against 753, 2.0-2.4x), so on this
+  box at two repeats the band covers the margin. That is a fact about the repeat count and the box, and the shard
+  scope would read the same module through the same profile. CI runs the arm at `--repeats 4`; the PR run is the test
+  the prediction below names.
+
+**What is traded, declared.** Arm 2 no longer reads the shard's other modules beside its plant. It did not need them.
+The plant changes no other module (the comment above `plant_constructors`). FAILED outranks UNMEASURABLE in `verdict`
+whatever else is in scope. The per-unit band (K·se) does not depend on how many units are read. The family-wise cut
+belongs to arm 1 alone. What arm 2 no longer exercises is `verdict` over a full shard of real readings with a plant
+among them. Arm 1 still drives `verdict` over that shard on identical trees, and the fast selftest's stubbed cases
+drive the rc ranking.
+
+**Prediction, sealed before this change's PR run, per phase (D507's lesson).** Arm 1 is unchanged: two cold passes of
+1,890-2,960 s and six warm passes of 360-520 s, 105-150 min, on the draws 48046976290 and 48102808652 read. Arm 2 is
+under 15 minutes in all: two cold passes that build X86.Syntax's closure and six passes that profile one file. The step
+is under 170 minutes (55 % of cap) on any draw these two runs read. Arm 2 is rc 1 with X86.Syntax OVER BUDGET; an
+rc 3 (UNMEASURED since §3-§4) misses this prediction; one rc 3 does not say why (a loud box, a smaller delta than
+the shard's draws read), and the run's own X86.Syntax lines are what is read.
+WRONG IF arm 2 takes over 20 minutes (then `only` did not narrow the build on the runner), the step is over 186 minutes
+(60 % of cap), or arm 2 does not red its plant.
+
+**Limits.** The cap's headroom is bought on arm 2 alone; arm 1 grows with every wave as before (≈ 146 min on Z1's tree
+at the slower draw). If arm 1 alone approaches the cap, the next step is the one declined above (a shared build), with
+the bias it would add measured first. Arm 2's passes are now seconds apart, and each tree's first pass follows its
+build directly (kent's NOTE 2): the band's FORMULA does not depend on how many units are read, but the band's SIZE
+under this spacing has no runner reading until this PR's run.
+
+### 3. kent's non-author read of 94ee90c (0 HIGH, 0 MED, 4 LOW, 3 NOTE; CONCUR on the code) and what changed
+- LOW 1: "four whole-tree builds were about 192 of the 296" was the four COLD PASSES; the builds alone are about 157.
+  Corrected above and in the PR body. ⚠️ Commit 94ee90c's message keeps the old sentence: a pushed commit on an open PR
+  is not rewritten for prose, so this line is its correction.
+- LOW 2: `--only-files` has had a third caller since D508, the ku-delta gate's ms half (`ku_delta.measure`'s `prof`).
+  `kernel_cost.py`'s comment had said "its one caller" since D506, and this PR's first commit made that comment say
+  "The gates themselves (the kernel-delta and ku-delta jobs) never pass it" (§4, NOTE 1, corrects the quote). Both now
+  name the three callers.
+- LOW 3 (older than D511): arm 2's rc 3 printed "FAIL … a REAL miss". An undecided arm 2 (no unit convicted, the plant's
+  band straddling its budget) could neither see nor miss the plant, which is D224's arm-1 case one arm later, and §2's
+  own box run read it. It is now UNMEASURED (rc 3, published NEUTRAL by the job, as D224's is); a real miss (rc 0, or any
+  other rc) still FAILs. The two judgement cases whose stubs hand arm 2 an UNMEASURABLE reading (REFUSED, LOUD) now
+  declare rc 3, and a new arm drives kent's shape (head 250/5,250/250/5,250 against base 250). The two places that
+  state what rc 3 means say so too: ci.yml's D224 comment and `preflight.sh`'s NEUTRAL line.
+- LOW 4: no arm held `profile()` to its `--only-files` argv term; kent's mutant dropping it passed 156 of 156, and arm 2
+  would then have built the whole tree while its result still said `"only"`. Two changes: an arm reads the argv
+  `profile` builds (a recorder in place of `subprocess.run`, with a control), and `measure` CHECKS each pass, refusing
+  (rc 2) a pass whose profiler JSON does not report the scope it asked for, so the mark is verified, not assumed.
+- NOTE 1: the `--readings` arm's scoped file was unplanted, so an exemption for planted readings passed; it is planted
+  now, as the real `arm2-planted.json` is. NOTE 2: in the limits above. NOTE 3: the sharded path's refusal is
+  `merge_shards`' "not a shard's" check, which returns before coverage, and `--shard-plan` reads a scoped file without
+  its mark (it gives no verdict); the wording in §1 is corrected.
+- `--selftest` 156 → 160 arms. Thirteen mutants on fresh copies run as `__main__` (§1's nine and four for this
+  section: the argv term dropped, the per-pass check removed, LOW 3 reverted, the refusal exempting planted readings,
+  at 487010f):
+  13 of 13 KILLED, each naming its arm. One of the nine (`measure` dropping `only`) first ABORTED the suite through the
+  new per-pass refusal instead of reddening an arm; the suite now reports a refusal inside its stubbed calls through the
+  arms.
+
+### 4. kent's delta read of 94ee90c..487010f (0 HIGH, 1 MED, 3 LOW, 2 NOTE) and what changed
+- MED: §3's first form took EVERY arm-2 rc 3 as undecided. verdict's rc 3 also comes from a REFUSAL: a pass that left a
+  unit UNREAD, or a side short of two readings, which verdict itself calls a defect to find. kent drove arm 2 with
+  X86.Syntax UNREAD on 3 or 4 of 4 passes: rc 3, printed as a straddling band, job green, where 94ee90c had FAILed. Now
+  NEUTRAL needs the straddle itself, read off the plant's own unit. That means no pass of either side left the module
+  unread, each side read it at least twice, and `judge_delta` (D154's one-unit rule) calls it UNMEASURABLE against the
+  budget `verdict` applies. Every other rc 3 FAILs.
+  Two arms drive kent's shape: the module unread on 3 of 4 head passes, and unread on every base pass. Both now FAIL.
+  The judgement cases REFUSED and LOUD return to rc 1: their arm-2 X86.Syntax is flat, so the plant's unit reads `ok`, a
+  miss, and their UNMEASURABLE unit is Tests.Coverage, not the plant's.
+- LOW 1, declared and not changed here:
+  - A plant that costs nothing reads FAIL on quiet readings and NEUTRAL on loud ones.
+  - Nothing turns a repeated NEUTRAL red.
+  - On a PR run the published verdict check lands on the merge commit (`GITHUB_SHA`), not on the PR's head, so the
+    PR's own checks show a green job. That wiring is older than D511.
+  - A dead OVER branch in `verdict` would also give rc 3; the offline `--selftest` holds that branch.
+- LOW 2: ci.yml's D506 comment ("an argument that no gate passes") and `ku_delta.py`'s ("the real gate cannot be
+  narrowed") were still false since D508. Both now name the ku-delta gate's ms half. D506's own heading says the
+  same and stays as written: it states D506's date, before D508.
+- LOW 3: two mutants of the per-pass scope check survived 160 of 160: dropping the whole-tree direction, and checking
+  only the first repeat. The lying profiler now lies on a chosen pass. Three arms each refuse at their pass: a scoped
+  ask with pass 1 reporting whole, a scoped ask with pass 3 (the second repeat) reporting whole, and a whole ask with
+  pass 1 reporting a scope.
+- NOTE 1: §3 and `kernel_cost.py` misquoted the first draft; the quote is corrected in both. NOTE 2: the prediction's
+  rc-3 sentence no longer reads a cause into one rc 3.
+- `--selftest` 160 → 164 arms. kent's two LOW 3 mutants, the MED's first form (`arm2_undecided = rc1 == 3`) and §3's
+  thirteen were each re-driven on fresh copies run as `__main__` (§4's mutant table is in the PR).
+
+### 5. The reading: #250's run 48194436729 at f4b5b73 (job 147930548698, Azure, image ubuntu-26.04 20261129.15), read 2026-12-08 from the job's own lines
+- The step ran 00:19:07 to 01:51:04Z: 91 min 57 s, 30 % of the 310-minute cap. The prediction said under 170 (WRONG IF
+  over 186). HOLDS.
+- Arm 2 read eight passes, 45 and 57 s cold (X86.Syntax's closure build plus one profile) and 19-25 s warm, 236 s in
+  all. Its first pass line printed at 01:47:53Z and the verdict at 01:51:04Z, so the arm took about 4 minutes. The
+  prediction said under 15 (WRONG IF over 20). HOLDS: `only` narrowed the build on the runner.
+- Arm 2 red its plant: rc 1, X86.Syntax OVER BUDGET, base 2,780-2,910 ms and head 3,890-4,030 ms, a delta of
+  +1,110.0 ms against a 566.6 ms budget (2.0x). HOLDS; this draw gave no rc 3.
+- Arm 1 is unchanged by this entry and read BELOW the range written for it above: cold 1,651 and 1,740 s, warm 287-369
+  s, 87.6 minutes in all (the range was 1,890-2,960 s, 360-520 s and 105-150 min, from Z1's two draws). No WRONG IF
+  names arm 1. This is one draw at load1 1.4-2.1, so it is a reading of that draw, not a new range.
+- The verdict check landed on the run's merge commit c6fc775, and the PR's head f4b5b73 carries none (row 216).
+- ⛔ The same run's `kernel-cost-selftest` FAILED, 1 of 47 arms (kent's read by job and step): the temp-directory
+  arm found three `tempfile.mkdtemp` calls whose prefix is not `x86lean-`, all this entry's: the scope arms'
+  `kd-plant-scope-`, `kd-measure-scope-` and `kd-readings-scope-`. A directory without the prefix is one
+  `kernel_cost`'s own-tree fallback cannot recognise. Renamed under the prefix (`x86lean-kd-…`); the arm's scanner
+  (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read those 3 offenders over
+  98 calls before the rename and 0 after. The local gates run for §1-§4 did not include it: the arm lives inside the
+  `kernel-cost-selftest` job, which profiles, and the scanner was not driven alone.
 
 ## D510 — Row 188: the primitive census's selftest and its silicon join run in CI's `build` job; #239 is closed as superseded by D491
 
