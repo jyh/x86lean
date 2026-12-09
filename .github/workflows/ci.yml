@@ -341,6 +341,17 @@ jobs:
           python3 scripts/demand_census.py --check
           python3 scripts/census_redprobe.py
 
+      # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
+      # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
+      # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the
+      # step above linked, and refuses to run on another.
+      - name: Primitive census selftest + its silicon join over this tree
+        run: |
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          objdump --version | grep -q -i llvm || { echo "::error::the silicon join reads LLVM objdump's text; $(command -v objdump) is not it"; exit 1; }
+          python3 scripts/primitive_census.py --selftest
+          python3 scripts/primitive_census.py --silicon-join --work "$RUNNER_TEMP/pc-silicon"
+
       # ⭐ P1 SEAL (D67). The README's Lean example is an INVITATION -- a reader
       # copies it to find out whether this model is usable -- and the one that
       # shipped at the seal did not compile: `open X86` with no `import X86`.
