@@ -38024,6 +38024,7 @@ runs, every time, beside the processor's name.
 | 2 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 | 3 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 | run 48198837134 (12b820b, the push of this record) | Intel Xeon Platinum 8370C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 4 (the ubuntu leg re-run alone, job 147967601328) | Intel Xeon 6975P-C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 - The first Intel part with AVX-512 among this record's draws, the Xeon Platinum 8370C (run 48198837134, triggered by this record's own push,
   read 12-08 ~17:4x PST from its job log), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
   Xeon than §3 names, so by §3's own terms it judges nothing there; it is a reading of the 8370C.
@@ -38037,6 +38038,17 @@ runs, every time, beside the processor's name.
 - PREDICTION: on an Intel Xeon 8573C or 6975P-C draw, VNNI, VBMI, VBMI2, GFNI and CD read `present` and ER reads
   NOT REPORTED, the same row as the EPYC 9V45. WRONG IF any of the five reads NOT REPORTED, or ER reads present, on
   either part. Any other draw (an AMD part, an older Xeon) is a reading of that part and judges nothing here.
+
+### 5. §3 JUDGED: HOLDS on the Xeon 6975P-C (read 2026-12-08 ~18:1x PST)
+- Run 48181888564 attempt 4 re-ran the ubuntu leg alone (job 147967601328, 01:53:57-01:55:56Z on 12-09). It drew an
+  Intel Xeon 6975P-C: VNNI, VBMI, VBMI2, GFNI and CD `present`, ER `NOT REPORTED`, the same row as the EPYC 9V45.
+  None of the five read NOT REPORTED and ER did not read present, so §3's prediction HOLDS on this part. §3 was
+  committed in 12b820b at 00:45:07Z on 12-09 (blob c722c9e4fd16 of this file), before the leg started.
+- The 8573C, §3's other named part, has not been drawn, so §3 is judged on one of its two parts.
+- The same attempt's `evexmov-ran` job reads success on the 6975P-C, where it was red on the 7763 draws (the CPUID
+  refusal of D446).
+- D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
+  EPYC 9V45, and the Intel Xeon Platinum 8370C and 6975P-C. ER stays unread as present on any hosted runner (§2).
 
 ### 4. Limits
 - The macOS spellings stay unverified on a part with AVX-512: every macos-15-intel leg drawn so far is an i7-8700B,
