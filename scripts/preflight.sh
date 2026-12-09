@@ -542,8 +542,8 @@ verdict=$(gh api "repos/{owner}/{repo}/commits/$last_sha/check-runs?check_name=k
             --jq '.check_runs[0].conclusion // empty' 2>/dev/null)
 case "$verdict" in
   success) echo "  redfirst verdict: PASS" ;;
-  neutral) echo "  ⚠️  redfirst verdict: UNMEASURED — arm 1 rejected identical trees, so that run's delta"
-           echo "      measurement is untrusted (D224). Not green, and not a miss." ;;
+  neutral) echo "  ⚠️  redfirst verdict: UNMEASURED — arm 1 rejected identical trees (D224), or arm 2 could not"
+           echo "      decide its plant (D511 §3): that run's measurement is untrusted. Not green, and not a miss." ;;
   failure) echo "  ⛔ redfirst verdict: FAIL — arm 1 was clean, so this is a real miss."; rc=1 ;;
   *)       echo "  ⚠️  redfirst verdict: none published at ${last_sha:0:8} (still running, cancelled, or before"
            echo "      D224) — UNKNOWN, not green." ;;
