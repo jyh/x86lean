@@ -14,7 +14,10 @@ sites in 14 scripts called `lake` directly (math's sibling sweep, 09/13, found i
 tree, so it does not travel with a clone and a CI runner has none. There the bare call is
 REQUIRED, and it is also harmless: a runner is a private box with one job. The route is chosen
 from THIS FILE'S checkout (`<root>/../saltbuild.sh`), never from the working directory, so a
-profiler pointed at a detached worktree in a scratch directory still takes the lock.
+profiler pointed at a detached worktree in a scratch directory still takes the lock. ⚠️ AND WHEN THIS
+FILE ITSELF RUNS FROM such a worktree (D509, 2026-12-08: a rehearsal merge in a session scratchpad
+routed `check_readme_lean` to bare `lake`), a LINKED worktree with no sibling wrapper takes its MAIN
+checkout's `../saltbuild.sh`, read from git's common dir. A plain clone with neither stays bare.
 EITHER WAY THE ROUTE IS PRINTED (to stderr, so no parsed stdout moves): a gate that silently
 picks one of two paths reports the same green for both.
 
@@ -108,18 +111,47 @@ def lake_path():
     return p if os.path.exists(p) else "lake"
 
 
+def main_checkout(root=ROOT):
+    """The MAIN working tree of `root`'s repository when `root` is the top of a LINKED worktree (D509), else None.
+
+    Read from git (`--git-common-dir` of a linked worktree is the main checkout's `.git`), never from a path's
+    spelling. `root` must be its worktree's top: a subdirectory, or a directory inside some other repository,
+    answers None, so this never walks upward into an enclosing tree."""
+    def git(*a):
+        try:
+            r = subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout.strip() if r.returncode == 0 else None
+    top = git("rev-parse", "--show-toplevel")
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if not top or not common or os.path.realpath(top) != os.path.realpath(root):
+        return None
+    common = common.rstrip(os.sep)
+    if os.path.basename(common) != ".git":
+        return None   # a bare repository's worktree has no main checkout
+    main = os.path.dirname(common)
+    return None if os.path.realpath(main) == os.path.realpath(root) else main
+
+
 def route(root=ROOT):
-    """('wrapper', path) when `<root>/../saltbuild.sh` is executable, else ('bare', lake)."""
+    """('wrapper', path) when `<root>/../saltbuild.sh` is executable, or — for a linked worktree with none of its
+    own (D509) — when its MAIN checkout's `../saltbuild.sh` is; else ('bare', lake)."""
+    def runnable(w):
+        return os.path.isfile(w) and os.access(w, os.X_OK)
     w = wrapper_path(root)
-    if os.path.isfile(w) and os.access(w, os.X_OK):
+    if runnable(w):
         return "wrapper", w
+    main = main_checkout(root)   # only asked when the sibling is absent: the common case runs no git
+    if main is not None and runnable(wrapper_path(main)):
+        return "wrapper", wrapper_path(main)
     return "bare", lake_path()
 
 
 def describe(how, exe):
     if how == "wrapper":
         return (f"lean-route: via {exe} (fleet lock · LEAN_NUM_THREADS=4 · -M 24000 · audit log)")
-    return (f"lean-route: via bare {exe} (no ../saltbuild.sh beside this checkout — "
+    return (f"lean-route: via bare {exe} (no ../saltbuild.sh beside this checkout or its main checkout — "
             f"expected on a CI runner, a defect on a shared seat)")
 
 
@@ -256,6 +288,37 @@ def selftest() -> int:
         # arm went red on its own fixture. The sibling test is exactly one level: ../saltbuild.sh.)
         arm("route: only the IMMEDIATE parent counts — a wrapper two levels up -> bare",
             route(os.path.join(tmp, "deeper", "repo"))[0] == "bare")
+
+        # ROUTE FROM A LINKED WORKTREE (D509): a worktree made anywhere (a session scratch directory) has no
+        # sibling wrapper of its own; it takes its MAIN checkout's. Real git repositories, built here.
+        def git_(*a):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                   "-c", "core.hooksPath=/dev/null", *a],
+                                  capture_output=True, text=True, timeout=60).returncode == 0
+        base = os.path.join(tmp, "fleet")
+        main = os.path.join(base, "x86lean")
+        os.makedirs(main)
+        built = (git_("init", "-q", main) and git_("-C", main, "commit", "-q", "--allow-empty", "-m", "init"))
+        far = os.path.join(tmp, "scratch", "wt")
+        built = built and git_("-C", main, "worktree", "add", "-q", "--detach", far)
+        arm("route fixture: a main checkout and a linked worktree were built", built)
+        arm("route: a linked worktree whose MAIN checkout has NO wrapper -> bare", route(far)[0] == "bare")
+        mw = os.path.join(base, "saltbuild.sh")
+        open(mw, "w", encoding="utf-8").write("#!/bin/sh\nexit 0\n")
+        os.chmod(mw, os.stat(mw).st_mode | stat.S_IXUSR)
+        got = route(far)
+        arm("route: a linked worktree takes its MAIN checkout's wrapper",
+            got[0] == "wrapper" and os.path.realpath(got[1]) == os.path.realpath(mw))
+        arm("route: the main checkout itself still takes its sibling wrapper",
+            route(main)[0] == "wrapper" and os.path.realpath(route(main)[1]) == os.path.realpath(mw))
+        sub = os.path.join(main, "sub")
+        os.makedirs(sub)
+        arm("route: a SUBDIRECTORY of a checkout is not a worktree root -> bare (no walk upward)",
+            route(sub)[0] == "bare")
+        plain_dir = os.path.join(tmp, "scratch", "plain")   # NOT tmp/scratch: tmp holds the first arms' wrapper
+        os.makedirs(plain_dir)
+        arm("route: a plain directory (no repository) -> bare, as an outside clone's runner",
+            route(plain_dir)[0] == "bare")
 
         # ARGV
         c, h = argv("build", ["X86", "Tests"], repo)
