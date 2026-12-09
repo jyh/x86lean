@@ -38275,3 +38275,48 @@ runs, every time, beside the processor's name.
 - D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
   EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
   runner (§2).
+
+## D522 — Z3-C4 (row 228, O4): the EVEX.128 spellings of seven VEX.128-only moves at registers 0-31, SEALED before any model work
+
+**Why.** Wave Z3 was commissioned at the 12-09 sitting (his words: *"yes! accept rec"*; the rec: "commission Z3, paced
+under the budget"). D495 §5's order puts family C4 first: **579 instructions over 7 mnemonics** (vmovq 279, vmovhps 160,
+vpextrd 75, vmovd 61, vmovlps 2, vpinsrb 1, vpinsrw 1; dav1d 478 · x264 68 · glibc 31 · ffmpeg 2). Each exists only at
+128 bits, so none has a VEX.256 row, and every demanded shape is a modelled VEX.128 shape (D495 §2): no new semantics.
+The ORDER under the sitting's budget: each step below is an act that banks inside an hour.
+
+### 1. Design
+- **The model: seven `EvexOp` arms, each its VEX.128 twin's meaning over `ZReg` (registers 0-31),** the vector write
+  through `setZmmEvex .l128` (bits 511:128 zeroed; at registers 0-15 that IS `setXmmVex128`, `setZmmEvex_lo_l128`):
+  `movg` ↔ `VexOp.vexmovg` (vmovd/vmovq x,r · r,x), `movgld`/`movgst` ↔ `vexmovgld`/`vexmovgst` (x,m · m,x),
+  `loadq`/`storeq` ↔ `vexloadq`/`vexstoreq` (vmovhps/vmovlps x,x,m · m,x), `extr` ↔ `vexextr` (vpextrd r,x,i · m,x,i),
+  `insr` ↔ `vexinsr` (vpinsrb/w x,x,r,i · x,x,m,i). Each arm carries its twin's parameters, and the silicon set
+  exercises every value of them, demanded or not (an implemented form is a refereed form).
+- **Reuse is a theorem, not a reading:** for every arm, at registers 0-15 its `step` equals its VEX twin's, through
+  `setZmmEvex_lo_l128`. At registers 16-31 the same 128-bit value lands through `setZmmEvex`.
+- **The census: a NEW attribute table, `evex128Table`, read as `evexLaneTable` is (carved out of nothing).** Its
+  mnemonics' instances in `AVX-512 (register file)` are credited as `evex:<m>` on the EVEX line. NOT the
+  `EVEX.128/256/512` note token: that carves the mnemonic out of the silicon set (D483 §2.6), and all seven are
+  `siliconTable` rows at legacy or VEX.128, whose credit would leave its line. A consistency arm refuses an
+  `evex128Table` mnemonic outside `silicon` ∖ `silicon256` (the VEX.128-only rows D495 §2 names).
+- **The referee: silicon alone.** x86isa implements 0 of its 1,375 EVEX entries (D481 §1). A new hwprobe set under set
+  AT's guard, which already reads AVX512F, DQ, BW and VL (D495 §3), the bits every C4 encoding needs.
+
+### 2. Predictions, each stated so that it can fail
+- **P0, the cost probe, first (D494 §6's lesson):** five pins of the new arms, one per arm kind, elaborated through the
+  wrapper, read 120 to 350 ms of kernel a pin. Outside that range the family is re-priced before the generator.
+- **P1, the oracle:** x86isa refuses every C4 EVEX encoding the generator emits; each joins `FORMS` as `refuses`,
+  labelled `Z3-C4:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a second derivation from a byte-array textbook of the seven twins.
+- **P3, silicon:** 0 disagreements on every AVX-512 part read, values and every register 0-31 written, on both vendors
+  before the claim.
+- **P4, the model:** the seven arms and seven reuse theorems; no VEX arm or VEX semantics function changes; the axiom
+  gate reads the three standard axioms only.
+- **P5, the census:** the EVEX line rises by **exactly 579**, column by column as D495 §1's table (dav1d +478 · x264 +68
+  · glibc +31 · ffmpeg +2 · every other column 0), against the base's own `DEMAND-CENSUS.md.json`; every other line of
+  every column is byte-equal, the silicon and VEX lines included. A moved silicon line refutes §1's census choice.
+- **P6, the record:** the full differential at the C4 binary reads the base commit's own counts (cases, unexplained,
+  declared), each read from a run at the base, not from a record.
+- **P7, kernel cost, the ceiling declared now:** the new anchor unit's K on katmai reads its pin count times 120 to
+  350 ms. A reading outside is a finding about the EVEX frame, not a reason to move the range.
+- **The ceiling of the forecast:** Z1's lane-reuse rate, 36 to 103 min of seat time a family, prices steps that HOLD.
+  A vendor disagreement is a fork that returns to him (the 12-09 ruling), not a cost.
