@@ -38311,6 +38311,12 @@ macos-15-intel (set AT absent: the new step RAN under the runner's own bash and 
 i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)`). `evexsh-ran` listed both legs' lines,
 read `legs that read set AZ: 1`, and was green. The red arm (every leg without AVX-512) was NOT drawn; it rests on the
 same step and upload, but this run does not show it. (kent's read of #256, NOTE 1.)
+**The red arm, DRAWN 12-09 on #256's runs at 1c57d80 (push 48302514473, job 148304193135; pull_request 48302530165,
+job 148303002242), and it HOLDS.** Both legs lacked AVX-512 in both runs, and `evexsh-ran` listed each leg's line,
+`REFUSED Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)` on
+macos-15-intel and `REFUSED AMD EPYC 7763 64-Core Processor … (set AT read AVX-512 absent, so set AZ was not asked)`
+on ubuntu-latest, then `legs that read set AZ: 0`, exit 1: a red that names the parts it drew, which is what this
+change is for. Read from the jobs' logs by paris; first read on the bus by the helm.
 
 **Limits.** The simulation models GitHub's step gating and artifact upload by hand; the PR's run exercised the step on one
 live leg. `!= 'present'` is also true when `EVEXMOV` is unset, which happens only if set AT's guard did not run or did not
