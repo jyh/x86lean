@@ -825,7 +825,8 @@ def only_modules():
 # that a reading is partial: `kernel_delta.verdict` refuses (rc 2) a scoped reading unless its caller declares it
 # scoped (D511), and `ku_delta.verdict` judges a subject-scoped record only with the per-run ceilings its red-first
 # derives (D506). ⚠️ This paragraph said "its one caller is `ku_delta.py --selftest-measure`" from D506 until D511,
-# and "the ku-delta job never passes it" in D511's first draft: both false since D508 (kent's read of #250, LOW 2).
+# and, in its first D511 form, "The gates themselves (the kernel-delta and ku-delta jobs) never pass it": both false
+# since D508 (kent's reads of #250, LOW 2 and the delta read's NOTE 1).
 ONLY_FLAG = "--only-files"
 
 

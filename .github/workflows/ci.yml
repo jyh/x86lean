@@ -1615,8 +1615,9 @@ jobs:
   # ⭐ D506: AND EVEN THREE WHOLE TREES DID NOT FIT Z1 (dispatch run 47944944026: the step timed out at 310 min,
   # ≈ 410 needed). Both arms now build, profile and read only their SUBJECT: A′'s ms units plus the planted
   # module (`redfirst_subject`, three modules today, a 15-module import closure on Z1's tree), through
-  # `kernel_cost.py --emit-json --only-files`, an argument that no gate passes. A scoped reading is never a
-  # gate verdict (`verdict` refuses it, rc 2). The tree-wide readings are `ku-delta`'s, above.
+  # `kernel_cost.py --emit-json --only-files`. (The ku-delta gate's ms half has passed that argument too since D508,
+  # for A′'s units alone; its Δku still reads the whole tree. This line said "an argument that no gate passes"
+  # until D511 §4.) A red-first scoped reading is never a gate verdict (`verdict` refuses it, rc 2). The tree-wide readings are `ku-delta`'s, above.
   # ⚠️ n=8000, NOT D240's 4000: on the fast VM class D243 found, a 4000 plant is predicted to read
   # ~511 ms against a 567 ms ceiling — a MISS that would have made this arm flake on the draw.
   ku-delta-redfirst:

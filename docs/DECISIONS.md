@@ -38029,7 +38029,8 @@ drive the rc ranking.
 1,890-2,960 s and six warm passes of 360-520 s, 105-150 min, on the draws 48046976290 and 48102808652 read. Arm 2 is
 under 15 minutes in all: two cold passes that build X86.Syntax's closure and six passes that profile one file. The step
 is under 170 minutes (55 % of cap) on any draw these two runs read. Arm 2 is rc 1 with X86.Syntax OVER BUDGET; an
-rc 3 (UNMEASURED since §3) misses this prediction and says the scoped arm's spread is wider than the shard's was.
+rc 3 (UNMEASURED since §3-§4) misses this prediction; one rc 3 does not say why (a loud box, a smaller delta than
+the shard's draws read), and the run's own X86.Syntax lines are what is read.
 WRONG IF arm 2 takes over 20 minutes (then `only` did not narrow the build on the runner), the step is over 186 minutes
 (60 % of cap), or arm 2 does not red its plant.
 
@@ -38044,8 +38045,9 @@ under this spacing has no runner reading until this PR's run.
   Corrected above and in the PR body. ⚠️ Commit 94ee90c's message keeps the old sentence: a pushed commit on an open PR
   is not rewritten for prose, so this line is its correction.
 - LOW 2: `--only-files` has had a third caller since D508, the ku-delta gate's ms half (`ku_delta.measure`'s `prof`).
-  `kernel_cost.py`'s comment had said "its one caller" since D506 and this entry's first draft said "the ku-delta job
-  never passes it". Both now name the three callers.
+  `kernel_cost.py`'s comment had said "its one caller" since D506, and this PR's first commit made that comment say
+  "The gates themselves (the kernel-delta and ku-delta jobs) never pass it" (§4, NOTE 1, corrects the quote). Both now
+  name the three callers.
 - LOW 3 (older than D511): arm 2's rc 3 printed "FAIL … a REAL miss". An undecided arm 2 (no unit convicted, the plant's
   band straddling its budget) could neither see nor miss the plant, which is D224's arm-1 case one arm later, and §2's
   own box run read it. It is now UNMEASURED (rc 3, published NEUTRAL by the job, as D224's is); a real miss (rc 0, or any
@@ -38061,7 +38063,36 @@ under this spacing has no runner reading until this PR's run.
   `merge_shards`' "not a shard's" check, which returns before coverage, and `--shard-plan` reads a scoped file without
   its mark (it gives no verdict); the wording in §1 is corrected.
 - `--selftest` 156 → 160 arms. Thirteen mutants on fresh copies run as `__main__` (§1's nine and four for this
-  section: the argv term dropped, the per-pass check removed, LOW 3 reverted, the refusal exempting planted readings):
+  section: the argv term dropped, the per-pass check removed, LOW 3 reverted, the refusal exempting planted readings,
+  at 487010f):
   13 of 13 KILLED, each naming its arm. One of the nine (`measure` dropping `only`) first ABORTED the suite through the
   new per-pass refusal instead of reddening an arm; the suite now reports a refusal inside its stubbed calls through the
   arms.
+
+### 4. kent's delta read of 94ee90c..487010f (0 HIGH, 1 MED, 3 LOW, 2 NOTE) and what changed
+- MED: §3's first form took EVERY arm-2 rc 3 as undecided. verdict's rc 3 also comes from a REFUSAL: a pass that left a
+  unit UNREAD, or a side short of two readings, which verdict itself calls a defect to find. kent drove arm 2 with
+  X86.Syntax UNREAD on 3 or 4 of 4 passes: rc 3, printed as a straddling band, job green, where 94ee90c had FAILed. Now
+  NEUTRAL needs the straddle itself, read off the plant's own unit. That means no pass of either side left the module
+  unread, each side read it at least twice, and `judge_delta` (D154's one-unit rule) calls it UNMEASURABLE against the
+  budget `verdict` applies. Every other rc 3 FAILs.
+  Two arms drive kent's shape: the module unread on 3 of 4 head passes, and unread on every base pass. Both now FAIL.
+  The judgement cases REFUSED and LOUD return to rc 1: their arm-2 X86.Syntax is flat, so the plant's unit reads `ok`, a
+  miss, and their UNMEASURABLE unit is Tests.Coverage, not the plant's.
+- LOW 1, declared and not changed here:
+  - A plant that costs nothing reads FAIL on quiet readings and NEUTRAL on loud ones.
+  - Nothing turns a repeated NEUTRAL red.
+  - On a PR run the published verdict check lands on the merge commit (`GITHUB_SHA`), not on the PR's head, so the
+    PR's own checks show a green job. That wiring is older than D511.
+  - A dead OVER branch in `verdict` would also give rc 3; the offline `--selftest` holds that branch.
+- LOW 2: ci.yml's D506 comment ("an argument that no gate passes") and `ku_delta.py`'s ("the real gate cannot be
+  narrowed") were still false since D508. Both now name the ku-delta gate's ms half. D506's own heading says the
+  same and stays as written: it states D506's date, before D508.
+- LOW 3: two mutants of the per-pass scope check survived 160 of 160: dropping the whole-tree direction, and checking
+  only the first repeat. The lying profiler now lies on a chosen pass. Three arms each refuse at their pass: a scoped
+  ask with pass 1 reporting whole, a scoped ask with pass 3 (the second repeat) reporting whole, and a whole ask with
+  pass 1 reporting a scope.
+- NOTE 1: §3 and `kernel_cost.py` misquoted the first draft; the quote is corrected in both. NOTE 2: the prediction's
+  rc-3 sentence no longer reads a cause into one rc 3.
+- `--selftest` 160 → 164 arms. kent's two LOW 3 mutants, the MED's first form (`arm2_undecided = rc1 == 3`) and §3's
+  thirteen were each re-driven on fresh copies run as `__main__` (§4's mutant table is in the PR).
