@@ -38574,3 +38574,63 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   GNU memory encodings (105 + 172 = 277); at this head 385 of 386 pairs are run by a probe function. The one that is
   not is set AU's: **vpxorq's memory form at EVEX.256, 52 instances, all glibc**; set AU runs the q kinds' memory form
   at 512 only. Queued as a fix-forward, with the sweep as a repo tool.
+
+## D525 — Z3-C3 (row 230, O4): the 128- and 256-bit block moves and the block shuffles at EVEX, SEALED before any model work
+
+**Why.** D495 §5's order after C4 is **C3: 1,484 instructions over 13 mnemonics**, measured again at this base from
+`docs/DEMAND-CENSUS.md.json` (the register-file bucket): dav1d 1,337 · x264 70 · glibc 66 · coreutils 8 · ffmpeg 2 ·
+vpx 1. Three groups (D495 §2): class B's 128-bit block arms under new spellings (vinserti64x2 10, vbroadcasti64x2 8,
+vbroadcastf32x4 4: 22); the same moves on a 256-bit half, EVEX.512 only (vinserti32x8 471, vextracti32x8 243,
+vinserti64x4 56, vbroadcasti32x8 54, vextracti64x4 8, vbroadcasti64x4 4, vextractf32x8 3, vinsertf32x8 2: 841); and the
+block shuffles (vshufi32x4 617, vshuff32x4 4: 621). The 20 opmask or broadcast instances of these mnemonics (dav1d's
+10 vinserti64x2, x264's 8 vbroadcasti64x2 and 2 vshufi32x4) are wave Z2's and are not credited here. Stacked on
+paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that banks inside an hour.
+
+### 1. Design
+- **No Z1-3 arm changes.** `ins32x4`, `ext32x4` and `bcast32x4` (and their memory forms) keep their constructors, so set
+  AU's rows and their pins are untouched.
+- **The 128-bit block arms re-spelled: five new `EvexOp` arms carrying a spelling** (`ins128`, `ins128m`, `ext128`,
+  `ext128m`, `bcast128`, spelling ∈ {f32x4, i64x2, f64x2}), each the i32x4 arm's formula verbatim; unmasked, neither the
+  element size nor the integer/FP domain changes a bit. **Reuse is a theorem:** each new arm's `step` equals its i32x4
+  arm's, by `rfl`. Nine mnemonics (3 demanded).
+- **The 256-bit half: five arms over a new `zhalf`/`zhalves` pair** (the 256-bit halves of a 512-bit value, as `zlane`
+  and `zlanes` are the 128-bit lanes), spelling ∈ {i32x8, f32x8, i64x4, f64x4}, EVEX.512 only (the encodings exist at no
+  other length, so the arms take no length): insert (src1 with half imm8[0] replaced by the 256-bit source), extract
+  (half imm8[0] into an EVEX.256 write, bits 511:256 zeroed, or to 32 bytes of memory), broadcast (32 bytes of memory in
+  both halves). Twelve mnemonics (8 demanded).
+- **The block shuffles: two arms** (`shuf128`, `shuf128m`), spelling ∈ {i32x4, f32x4, i64x2, f64x2}, EVEX.256 and .512
+  (EVEX.128 is #UD): at 256, lane 0 := src1's lane imm8[0] and lane 1 := src2's lane imm8[1]; at 512, lanes 0-1 from
+  src1 by imm8[1:0] and imm8[3:2], lanes 2-3 from src2 by imm8[5:4] and imm8[7:6] (SDM Vol. 2C VSHUFF32x4). New semantics,
+  one function of the lane indices. Four mnemonics (2 demanded).
+- **The census: 25 `siliconTable` rows** with the `EVEX.128/256/512` note token, which carves each onto the EVEX line
+  (D483 §2.6), as class B's own rows are. A consistency arm refuses a C3 row that also carries a VEX row.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame (set AU's pattern: no GPR is read), the next
+  set letter and an unused prefix read from `primitive_census.SILICON_PATHS` before it is named. Every value of every
+  arm's parameters runs (all 25 spellings, every length an arm takes, every imm8 lane selector, registers 0-15 and 16-31,
+  register and memory sources, an imm8 with bits above the selector set), whether demanded or not.
+- **The encoding question, asked before the build this time (D522 §11's lesson; row 229's encoding sweep, x86lean #257):** each C3 mnemonic has one
+  opcode and W per length, so no assembler choice is expected; the generator's bytes are declared from clang and read
+  back by GNU as wherever one exists (set BD's three-reading pattern), and P3 includes the sweep.
+
+### 2. Predictions, each stated so that it can fail
+- **P0, the cost probe, first:** one pin per arm kind (seven: ins128, ext128, bcast128, ins256, ext256, bcast256,
+  shuf128), through the wrapper, reads **121 to 704 ms** of kernel a pin (D494 §6's range). Outside it, the family is
+  re-priced before the generator.
+- **P1, the oracle:** x86isa refuses every C3 EVEX encoding the generator emits (it implements none, D481 §1); each joins
+  `FORMS` as `refuses`, labelled `Z3-C3:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a byte-array textbook written from the SDM pages; each wrong rule (a half
+  taken as a 128-bit lane, imm8[1] read for the 256-bit half, a shuffle drawing lanes 2-3 from src1, bits 511:256 kept
+  on an extract, a broadcast of 16 bytes for 32) disagrees on at least one named row.
+- **P3, silicon:** 0 disagreements on every AVX-512 part read, both vendors before the claim; and
+  `encoding_sweep.py --rev <the head>` reads **0 NEW** for C3's 13 demanded mnemonics.
+- **P4, the model:** the twelve arms, `zhalf`/`zhalves` with their own lemmas, the five reuse theorems by `rfl`; no
+  existing EVEX or VEX arm changes; the axiom gate reads the three standard axioms only.
+- **P5, the census:** the EVEX line rises by **exactly 1,484**, column by column: **dav1d +1,337 · x264 +70 · glibc +66 ·
+  coreutils +8 · ffmpeg +2 · vpx +1**, every other column 0; every other line of every column byte-equal, the silicon
+  and VEX lines included. A moved silicon line refutes §1's census choice.
+- **P6, the record:** the full differential at the C3 binary reads the base's own counts (cases, unexplained,
+  declared), each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times 121 to 704 ms.
+- **The ceiling of the forecast:** C4 took P2-P7 in one day at Z1's lane-reuse rate (36-103 min a step that holds). C3's
+  re-spelled arms should run at that rate; the half geometry and the shuffle are new semantics and are priced at twice
+  it. A vendor disagreement is a fork that returns to him, not a cost.
