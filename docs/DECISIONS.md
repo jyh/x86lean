@@ -38490,3 +38490,28 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   skipped and `evexmov-ran` is red). So this commit credits a referee that has not yet read a row. **The PR opens only
   after P3 reads 0 disagreements on both vendors.** A disagreement withdraws this credit: it is a fork that returns
   to him (the 12-09 ruling). Run 48386524991 was dispatched for a second draw.
+
+### 10. P7's pins (12-09 PST, yukon, through the wrapper; the K on katmai is owed)
+- **Every set BD row is pinned and every pin holds.** `hwprobe/mk_evexc4_anchors.py` derives the block in
+  `Tests/AnchorsEvexC4.lean` from `mk_evexc4_rows.py`: 169 theorems, one per function, over all 338 rows, nothing typed.
+  Its `--check` (transport) and `--selftest` (8 arms: a planted WANT, a dropped row and a lost marker each red the
+  check; every row and every function pinned; every theorem compares both GPRs) pass, and ci.yml runs both.
+  `lake build Tests.AnchorsEvexC4` through the wrapper reads route rc 0, 24 jobs, **0 tagged errors**, 30 s wall.
+  **So the model agrees with every row the two derivations produced, at every register 0-31, GPR and offset.** The
+  audit after it reads `[propext, Quot.sound]` for five pins (one GPR write, one R9 read, one store each of a quad and
+  an extract, a memory insert at imm8 255), beside the imported control (`Lean.reduceBool` printing
+  `Lean.trustCompiler`).
+- **THE FRAME (§5 left it to P2, §8 built the probe's): `c4Pre` and `c4Agrees`.** They are set AT's (`emPre`,
+  `emZ`, `emMem`, the helpers that read the register file by their own spelling), with RAX and R9 set before the
+  step and **compared on every row** against the row's expected values, and a store window of `nb` bytes
+  (`c4Mask`), not `emMask`'s 16/32/64. **Red, four plants, one field each, each `decide` proving the negation:** the
+  destination's bit 128 (the EVEX.128 zeroing), RAX's bit 32 (a 32-bit write's zero-extension), R9's bit 0, and the
+  byte a vpextrb store writes.
+- **A cost probe first (D494 §6's lesson), the GPR forms §5 could not price.** Seven functions, one per arm, 14 pins,
+  `profiler`, yukon: kernel ("type checking") 109-377 ms a theorem, **55-189 ms a pin**. The two stores cost most
+  (vmovhps 189, vextractps to memory 162: the masked window compare), and the register and GPR forms 55-88. That is
+  below P0's 105-278 on set AT's frame; the GPR compare adds nothing visible. A reading on yukon, not P7's K: the
+  seal prices the K on katmai, and the unit is registered at that number.
+- **OWED for P7:** the unit's K on katmai, and its registration at that K in both registries and in
+  `scripts/kernel_delta_estimates.txt`. Until then `kernel_delta` reads `Tests.AnchorsEvexC4` as NEW (its refuse
+  class). The slot is asked with row 218's K2 and 223b's K1.
