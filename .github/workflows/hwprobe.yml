@@ -3337,6 +3337,19 @@ jobs:
             exit 1
           fi
 
+      # D521: the guard above runs only where set AT's guard read AVX-512 present. On a leg where it read ABSENT, the
+      # guard was skipped, so no `evexsh_leg.out` was written, the upload below found no file, and `evexsh-ran` read no
+      # `legs` directory at all (#254's runs 48256242386, both attempts): a red that names no processor, and one that
+      # looks the same as a leg that died before writing. This step makes the leg name its processor, as set AT's does.
+      - name: EVEX class-A family A5 on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set AZ was not asked)" > evexsh_leg.out
+          cat evexsh_leg.out
+
       - name: EVEX class-A family A5 controls (the plant reds exactly its row; a wrong instruction refuses the run)
         if: env.EVEXSH == 'present'
         working-directory: hwprobe

@@ -38216,3 +38216,33 @@ temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: 
 (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read that 1 offender over 96 calls
 before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
 The line above that named a private page is reworded.
+
+## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
+
+**Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
+AVX-512, so both ran-jobs failed closed, as designed (D446; #254's own record of the refusal shape). `evexmov-ran` printed each leg's
+`REFUSED <processor>`. `evexsh-ran` printed `find: 'legs': No such file or directory` and `legs that read set AZ: 0`.
+The cause is in `hwprobe.yml`: set AZ's guard runs only `if: env.EVEXMOV == 'present'`, so on a leg where set AT's
+guard read AVX-512 absent it was skipped, no `evexsh_leg.out` was written, `upload-artifact` found no file (it warns,
+uploads nothing), and the ran-job downloaded nothing. That red is indistinguishable from a leg that died before writing.
+Set AR's guard (`aesy_leg.out`, `clmul256-ran`) has no such condition and always writes its line.
+
+### The change
+One step after set AZ's guard, `if: env.EVEXMOV != 'present'`, writes `REFUSED <brand> (set AT read AVX-512 absent, so
+set AZ was not asked)` to `evexsh_leg.out`, the brand read from set AT's own `evexmov_cpuid.out`. The job's verdict is
+unchanged: no leg RAN, so it stays red, fail-closed; the red now says why.
+
+### Red first, by simulation (the step's own text, extracted from the YAML; bash 3.2)
+- OLD (guard skipped, nothing written), through `evexsh-ran`'s step script: `find: legs: No such file or directory`,
+  `legs that read set AZ: 0`, rc 1.
+- NEW: `legs/evexsh-ubuntu-latest/evexsh_leg.out: REFUSED AMD EPYC 7763 64-Core Processor (set AT read AVX-512 absent,
+  so set AZ was not asked)`, `legs that read set AZ: 0`, rc 1.
+- The first draft wrote the message inside `${brand:-…}` with an apostrophe; `bash -n` under bash 3.2 (the shell of the
+  macOS runner's `run:`) refused it. The step carries no quote inside an expansion.
+
+**Prediction for the PR's hwprobe run** (the workflow file is in its `paths:`): on a draw without AVX-512, `evexsh-ran`
+is red and lists one `REFUSED <processor>` line per leg; on a draw with AVX-512 on any leg, it reads `RAN` there and is
+green, as at 3053db57 (run 48228990349). WRONG IF a no-AVX-512 draw still prints `find: 'legs'`.
+
+**Limits.** The simulation models GitHub's step gating and artifact upload by hand; only the PR's run exercises them.
+A leg whose set AT guard itself failed stops before this step, so its red still names nothing beyond that guard's error.
