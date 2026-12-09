@@ -38575,6 +38575,19 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   not is set AU's: **vpxorq's memory form at EVEX.256, 52 instances, all glibc**; set AU runs the q kinds' memory form
   at 512 only. Queued as a fix-forward, with the sweep as a repo tool.
 
+### 12. P3's first reading: AMD HELD (hwprobe run 48426651400, ubuntu leg, head 953937c)
+- **The part:** AMD EPYC 9V74, `cpuid.07.ebx f1bf07a9 xcr0 000000e7 AVX512F=1 DQ=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1`.
+- **The referee:** `rows 346 (fault 0, run 346) disagreements 0`, the row count derived from the generator (`--summary`),
+  so every set BD row ran, the four GNU-encoded vmovq functions' eight rows among them. **On this vendor the model's
+  answer for all seven arms agrees with silicon at every register 0-31, GPR, offset and both vmovq encodings.**
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF y_vpinsrb_xxri_18_17_i9_s0 … REGISTERS DIFFER`, bit 128 of
+  ZMM18), plant-gpr rc 1 (`DIFF y_vmovd_rx_17_s0 … GPRS DIFFER`, RAX bit 32), plant-mem rc 1 (`DIFF y_vpextrb_mxi_17_i21_u
+  … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED y_vmovd_xr_2`).
+- **The two Linux-only arms of the selftest, first green readings:** GNU as re-encodes exactly `GNU_DIFFERS` and writes
+  `GNU_ALT`'s bytes; GNU's decoder reads each `GNU_ALT` encoding as its twin's instruction.
+- **OWED for P3:** an INTEL part with AVX-512 (the macOS leg's i7 has none and refuses by CPUID; ubuntu-latest has drawn
+  Xeon 8573C and 6975P-C), re-drawn by dispatch until one reads.
+
 ## D525 — Z3-C3 (row 230, O4): the 128- and 256-bit block moves and the block shuffles at EVEX, SEALED before any model work
 
 **Why.** D495 §5's order after C4 is **C3: 1,484 instructions over 13 mnemonics**, measured again at this base from
