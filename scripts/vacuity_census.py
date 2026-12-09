@@ -960,7 +960,10 @@ def cmd_selftest(_a) -> int:
         hdr_i = next(i for i, ln in enumerate(blines) if ln.strip() and not ln.startswith("#"))
         cols = blines[hdr_i].rstrip("\n").split("\t")
         hi = cols.index("bodyHash") if "bodyHash" in cols else -1
-        first = blines[hdr_i + 1].rstrip("\n").split("\t")
+        # the committed list's DATA rows: the re-pin and column arms read a pinned row, and a list emptied by
+        # inhabitants (x86lean D519) has none, so those arms SKIP by name rather than index past the header
+        brows = [ln for ln in blines[hdr_i + 1:] if ln.strip() and not ln.startswith("#")]
+        first = brows[0].rstrip("\n").split("\t") if brows else []
         def bundle_copy(edit) -> list[str]:
             with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
                 cp = os.path.join(td, "bundles.tsv")
@@ -970,7 +973,7 @@ def cmd_selftest(_a) -> int:
                     return ratchet("HEAD", (BL_THMS, cp))
         if not any("selftest-bundle" in ln for ln in bundle_copy(lambda t: t + "selftest-bundle\tDEF\t1\t0\t1\n")):
             fails.append("ratchet: a key added to the bundle list stayed green")
-        if hi >= 0 and first[hi]:
+        if hi >= 0 and len(first) > hi and first[hi]:
             old_row = "\t".join(first)
             for new_h, what in (("12345", "re-pinned"), ("", "blanked")):
                 new_row = "\t".join(first[:hi] + [new_h] + first[hi + 1:])
@@ -996,8 +999,9 @@ def cmd_selftest(_a) -> int:
                     fails.append(f"ratchet: --allow-repin let an added key through ({got_k})")
             nratchet += 5
         else:
-            print("vacuity selftest: SKIP the re-pin arms (the committed bundle list's first row has no body hash)")
-        if hi >= 0:
+            print("vacuity selftest: SKIP the re-pin arms (the committed bundle list has no row, or its first row has no "
+                  "body hash)")
+        if hi >= 0 and brows:
             # the pin's COLUMN (round 4, U1): dropped (header and cells) or renamed, it is RED, and
             # --allow-repin does not lift it
             def drop_col(t: str) -> str:
@@ -1022,7 +1026,8 @@ def cmd_selftest(_a) -> int:
                     fails.append(f"ratchet: the bodyHash column {what} stayed green ({got_c[:2]})")
             nratchet += 3
         else:
-            print("vacuity selftest: SKIP the column arms (the committed bundle list has no bodyHash column)")
+            print("vacuity selftest: SKIP the column arms (the committed bundle list has no bodyHash column, or no row: "
+                  "the ratchet reads a dropped column only over a list with a row)")
     else:
         print("vacuity selftest: SKIP the ratchet arms (the theorem list is not committed at HEAD here)")
     # the nested arm (report-only): an only-nested bundle with no inhabitant is NEW; a baseline row, a registry row

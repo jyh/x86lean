@@ -884,6 +884,10 @@ open X86
 
 /-- RBX ≡ {k} (mod {n}), as `hwprobe/align_probe.c` sets it (`_Alignas({n}) buf`, `RBX = buf + {k}`). -/
 def probeRbx (s : Cpu) : Prop := (s.regs.get .rbx).toNat % {n} = {k}
+
+/-- `probeRbx` can hold: the default state with RBX = {k} meets it (an inhabitant for the vacuity census, D519). -/
+theorem probeRbx_sat : probeRbx {{ ({{}} : Cpu) with regs := ({{}} : Cpu).regs.set .rbx {k} }} := by
+  unfold probeRbx; decide
 """, LEMMAS.format(), "/-! ## The addresses: unaligned at each row, aligned at its twin -/", ""]
     for d in (unal, twin):
         for nm in sorted(d):

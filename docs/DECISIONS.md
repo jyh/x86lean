@@ -38322,3 +38322,45 @@ once `--report-only` is dropped: a gate that binds needs a context that always r
 owner's word. The baselines exempt the corpus at adoption: 335 unused hypothesis-carrying theorems and six bundles
 are listed, not judged. Satisfiability at one point is not non-degeneracy (LIMITS item 1). The ratchet reads the
 base ref's lists, so on a master push it compares master with itself. salt's limits print with every verdict.
+
+## D519 — Row 223b (O114): an unconditional inhabitant for each of the six bundles D518 baselined, so the bundle baseline is EMPTY; the self-test's ratchet arms SKIP by name over an empty list instead of crashing
+
+**Why.** D518 adopted the vacuity census with six hypothesis bundles listed in `baseline-bundles.tsv` because none had
+an unconditional inhabitant, and said five of them have a one-line one. A listed bundle is exempt, not judged: every
+theorem over it could be vacuous and the gate would stay GREEN. Stacked on D518 (#255).
+
+### 1. The inhabitants (each at one point; the census's first limit: satisfiable, not non-degenerate)
+- `Tests/Logic.lean`, beside `AtHead`, in the test tree whose purpose includes non-vacuity:
+  `live_default : Live ({} : Cpu)` (`rfl`: `Cpu`'s `ms` defaults to `none`); `blockFetches_nil (p) (s) :
+  BlockFetches p [] s` (`trivial`); `atTable_nil (a) (s) : atTable [] a s` (`trivial`); `atHead_default : AtHead {}
+  { {} with rip := 0x1000 }`; and `hyps_default : Hyps {} 0 ⟨[]⟩ [] 0 0 0 {}`, the SysV call bundle at its most
+  degenerate point (empty program, image and message, every address `0`; `Separated` through `separated_trivial`).
+- `X86.AlignProbeTheorems.probeRbx_sat`, RBX = 16 on the default state, emitted by
+  `scripts/check_align_probe_theorems.py` (the module is its generated output, held byte for byte by `--check`).
+- Built through the wrapper: `Tests.Logic` and `Tests.AlignProbeTheorems`, `saltbuild EXIT=0`, 0 tagged errors. The first
+  `probeRbx_sat` (`by decide` alone) failed to synthesize `Decidable (probeRbx …)`; it unfolds first.
+
+### 2. The census and the gate
+- At this head: 487 H rows and 335 unused (unchanged: the six theorems carry no hypothesis), 5,423 theorems read, and
+  ALL 12 bundles used as a hypothesis head have an unconditional inhabitant (6 at D518).
+- Against D518's list each of the six read `STALE … now inhabited (<the theorem>)`, and the gate GREEN. The rows are
+  pruned (the list only shrinks; the ratchet allows it), and the gate reads `GREEN: B=0 A1=0 A2=0 U=0 R=0 stale=0`.
+- Red backwards: D518's census (no inhabitants) against the emptied list reads `RED: B=0 A1=6`, naming exactly the six
+  (it read `A1=5` on the first five, before `Hyps` was added and its row pruned).
+- What the gate now discloses instead: SINGLE lines (one producer) for `AtHead`, `probeRbx`, `BlockFetches`, and
+  ONE-POINT lines (one unconditional inhabitant beside a conditional producer) for `Live`, `atTable`, `Hyps`. No use of
+  any of them is at closed arguments, so the gate compares no use with its inhabitant's point; that stays with review.
+
+### 3. The self-test over an empty list
+salt's self-test read the committed bundle list's first DATA row unconditionally (`blines[hdr_i + 1]`), so an empty list
+raised `IndexError` and the selftest exited 1: driven red first on this tree with the list pruned. Now it collects the
+data rows; the re-pin arms (5) need a pinned row and the column arms (3) a row (the ratchet reads a dropped column only
+over a list with one), so each SKIPs by name over an empty list. The added-key arms run either way. Control: the same
+code over D518's six-row list runs all 10 ratchet arms. On salt's non-empty list nothing changes.
+
+**Owed before it lands.** A `.lean` change: a K1 on the measurement box for `Tests.Logic` and `Tests.AlignProbeTheorems`
+and its ledger row (`kernel_drift.py --record`), then the pull request after D518 merges.
+
+**Limits.** One point per bundle, at a degenerate point for `Hyps` and `BlockFetches`; the census asks satisfiability
+only. With the bundle list empty, a NEW unconditional-inhabitant-free bundle reds Tier A at once, with no baseline
+row to hide behind.

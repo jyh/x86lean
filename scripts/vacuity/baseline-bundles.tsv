@@ -2,9 +2,3 @@
 # the gate's --base-ref arm refuses an added line. Regenerate it only on a toolchain change.
 # 331ac43f is master at #251's merge; the branch that adopts the census (D518) changes no .lean file, so this is the corpus at adoption.
 bundle	kind	uses	inhC	bodyHash
-Tests.Logic.AtHead	DEF	1	0	566715225055340694
-X86.AlignProbeTheorems.probeRbx	DEF	37	0	4878671558588869229
-X86.BlockFetches	DEF	3	0	13973384125382588457
-X86.Hyps	DEF	1	1	11935074498053144772
-X86.Live	DEF	327	1	16493229989429180978
-X86.atTable	DEF	1	1	1546929033372345472

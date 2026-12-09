@@ -19,6 +19,10 @@ open X86
 /-- RBX ≡ 16 (mod 64), as `hwprobe/align_probe.c` sets it (`_Alignas(64) buf`, `RBX = buf + 16`). -/
 def probeRbx (s : Cpu) : Prop := (s.regs.get .rbx).toNat % 64 = 16
 
+/-- `probeRbx` can hold: the default state with RBX = 16 meets it (an inhabitant for the vacuity census, D519). -/
+theorem probeRbx_sat : probeRbx { ({} : Cpu) with regs := ({} : Cpu).regs.set .rbx 16 } := by
+  unfold probeRbx; decide
+
 /-- `{base := some .rbx, disp := d}` names RBX + d, mod 2^64: no segment, no index, not RIP-relative. -/
 theorem ea_rbx_toNat (s : Cpu) (nr d : BitVec 64) :
     (({ base := some .rbx, disp := d } : Ea).addr s nr).toNat
