@@ -38397,3 +38397,92 @@ read, and its clean line says so (kent's LOW 2 on #253).
   reads and what it does not (Limits above). NOTE 3: a missing space in `kernel_delta.py`, and D511 §4's note moved to
   the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
+
+## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
+
+**Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
+300-minute timeout; (3), (5) and (6) took 170.6, 237.0 and 213.2 min. #252's run had every shard under a minute. kent's
+merge terms (the whole run complete, no failed job) cannot be met by waiting (bus @136,417,782), and the helm ruled out
+a blind rerun and a waiver and ordered the cause read first (@136,422,681). Read at 14:1x on 12-09 (@136,471,106); the
+helm's word (@136,484,567): both changes below, one commit on #253's branch, this record and its prediction first.
+
+### 1. The cause: a scope artefact, on a tree that has not grown
+- #253 changes no `.lean` file. It changes `scripts/kernel_delta.py`, a METHOD path, so `kernel_delta` measures BOTH
+  whole trees and passes on IDENTITY (row 85): the delta is zero by construction. #252 changed only
+  `scripts/check_prose_lean.py`, an exempt path, so each of its shards printed `SKIP — NULL PAIR` (read in its shard 1
+  log). The "~300x" was a measurement set against a skip. Nothing in #253 costs more.
+- No `.lean` file changed on master from fb916345 (12-08 22:07) to 0762b23 (#253's base). Run 48172872924 (master
+  fb916345) measured that tree in 127-212 min a shard, green. Three later runs of the same tree did not finish:
+  **run 48225357160 (master cc572225, #250's merge, also METHOD-only) timed out shard 4 at 301 min, with shard 1 at 299,
+  and concluded FAILURE on master; no bus post named it.** Run 48243128404 (#253 at 7ec29aeb) timed out shard 3 at 301
+  min, and 48341826896 timed out shards 1, 2 and 4.
+- A shard's measuring step is 2 cold passes, each of which BUILDS that side's whole tree (`kernel_cost.py` builds the
+  targets X86, Tests and X86Native unless `only` narrows them), plus 22 warm passes of the shard's own modules. Shard 2
+  at 101de1d: 3,093 + 3,076 + 22 × 612 s = 327 min against 300. The build part of a cold pass read 1,331-2,555 s across
+  the six shards of that run.
+- The draw decides the rest. A shard's warm pass over its modules' Azure readings (the composite of §2) ran 0.66, 1.3,
+  1.5, 1.06, 0.98 and 0.76 for shards 3, 2, 4, 1, 5 and 6 of one run. X86.Syntax, one module of one tree, read 4,820,
+  5,020 and 3,030 ms in shard 3 of three runs, and Tests.AnchorsEvexA read 240.6 s on an AWS draw (ip-10-*) and 371.9 s
+  on an Azure one (runnervm*).
+
+### 2. The plan, re-derived: n = 9
+- D503 §5's plan (n = 6, 444 s a pass on each shard) was derived on a fast draw ("about 30 % faster", its own words),
+  and on an Azure reading of this tree its shards weigh 389-567 s.
+- The readings are an ALL-AZURE COMPOSITE of this one tree: the shard files of plan shards 1 and 2 from run 48225357160
+  and of plan shards 3-6 from run 48172872924, every one on an Azure runner, merged pass by pass (12 head passes; the
+  module and `cpu` maps of pass i unioned); 113 modules, no estimate; composite sha256/16 c9a057a1e1bbe0e0. No single
+  run holds all six on one provider: fb916345's ran shards 1-2 on AWS, and the other runs each lost a shard.
+- `kernel_delta.py --shard-plan <composite> --shard N`, the heaviest shard a pass, then its step priced at a 1.3x and at
+  the worst observed 1.5x draw (2 builds of 2,600 s + 24 passes):
+
+```
+  n    per pass (s)                                         step at 1.3x / 1.5x (min)
+  6    481 on each                                          337 / 375
+  7    412-413                                              301 / 334
+  8    373 (EvexA alone), 359 x 7                           281 / 310
+  9    373 (EvexA alone), 344 (Tests.Coverage x2), 310 x 7  281 / 310
+  10   373, 344, 278, 270 x 7                               281 / 310
+```
+
+- **From n = 8 the heaviest shard is ONE module**, Tests.AnchorsEvexA, which a plan cannot split, so a reshard alone
+  cannot hold a 1.5x draw: that shard needs ~310 min there. n = 9 is the plan: the same maximum as n = 8 with about 470
+  s a pass of room under it for new modules (n = 8 has about 100), where n = 10 buys room only. X86.Syntax moves from
+  shard 3/6 to 6/9, so `kernel-delta-redfirst`'s arm 1 (`--shard of:X86.Syntax`) now reads shard 6's 16 modules.
+- `scripts/kernel_delta_shards.txt`: `@shards 9`, 113 module lines as the tool printed them, a D523 header.
+
+### 3. The measuring step: 300 → 330 minutes, inside the job
+The job's other steps held 10 + 30 + 10 min (checkout, lean-action, upload) and took at most 0.2, 0.3 and 0.0 min over
+the 24 shard jobs of runs 48341826896, 48243128404, 48225357160 and 48172872924. They now hold 5 + 10 + 5, and the
+measuring step 330: check 11's 350 a job is unchanged, under GitHub's 360. With §2: 281 min at a 1.3x draw and 310 at
+1.5x, both under 330.
+
+### 4. Receipts
+- Red first, check 12: with ci.yml at n = 9 and the n = 6 plan still committed, `check_ci_shards.py` FAILS, rc 1:
+  "matrix.shard is [1, 2, 3, 4, 5, 6, 7, 8, 9], not 1..6 (the plan's @shards 6)" and "passes /9 but the plan holds
+  @shards 6: every shard refuses at its start". With the n = 9 plan: CLEAN, rc 0, "kernel-delta-shard's matrix is 1..9,
+  passing /9, the plan's @shards 9", and check 11's sum held. `--selftest` 55 arms, red 0.
+- `kernel_delta.py --selftest`: PASS, 168 arms; arm D511 now reads "ARM 1 measures shard 6/9".
+- #253 stays IDENTITY: `kernel_drift.exempt_reason` gives both `scripts/kernel_delta_shards.txt` and
+  `.github/workflows/ci.yml` a stated reason, so the only METHOD path in the range is still `kernel_delta.py`.
+
+### 5. Prediction, sealed before the push
+On #253's next PR run (the head carrying this commit), on any draw from 0.66x to 1.5x of the composite:
+- every `kernel-delta-shard` measuring step ends inside 330 min, and none takes more than 310;
+- shard 1 (Tests.AnchorsEvexA alone) takes 143-310 min, shard 2 (Tests.Coverage) 135-293, shards 3-9 126-273 each;
+- `kernel-delta` merges nine shards and passes on IDENTITY, rc 0.
+
+WRONG IF any shard times out at 330 or takes more than 310 minutes, or check 12 fails on the committed plan. A shard
+whose median head pass over its plan load falls outside 0.66-1.5 is a draw outside the observed range: it is reported
+with its factor, not taken as a miss of the plan. A timeout goes back to the helm with that shard's draw factor, and not
+as a second raise of the cap (the helm, @136,484,567).
+
+### 6. Limits
+- The draw factors are one run's six shards; the composite joins two runs of one tree; build time and pass time scale
+  with the draw only roughly (the build part read 2,407-2,555 s at factors 1.06-1.5 and 1,331 s at 0.66).
+- Not taken, and not priced: building only a shard's own import closure instead of the whole tree twice (~22-43 min a
+  build); fewer repeats (12 → 10 would fit, but widens the noise band by about 9 %: a decision about the statistic, not
+  the budget); splitting Tests.AnchorsEvexA (a change to its generator, for a set's own PR).
+- n = 9 adds three jobs to the 34 a PR run holds. Whether any of them queues is NOT MEASURED; a queued job costs wall
+  time, never its 360 minutes of execution.
+- The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
+  above is the one that failed before it.
