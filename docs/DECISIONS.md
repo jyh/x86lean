@@ -38387,3 +38387,55 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   a reading taken that way is not comparable to the ceilings. So the head run's exit is the kill's (rc 143), printed
   after its compare line. The base ran a copy of the driver without those seven lines (the copy placed in the base
   worktree's `scripts/`, since the driver reads its root from its own path, and deleted after); rc 0.
+
+### 8. P2's result (12-09 PST, yukon; before any processor)
+- **P2 HELD.** `hwprobe/mk_evexc4_rows.py` derives **set BD** (the next free letter after Z1's AT..BC): **338 rows over
+  169 functions**, prefix `y_` (`c_` is set AY's), none FAULT. They cover the 15 mnemonics and all 34 (arm, mnemonic,
+  operand shape) cells P1 read: vmovd/vmovq x,r · r,x · x,m · m,x; vmov{l,h}p{s,d} x,x,m · m,x; vpextr{b,w,d,q} and
+  vextractps r,x,i · m,x,i; vpinsr{b,w,d,q} x,x,r,i · x,x,m,i. Each is at registers 0-15 (`{evex}`) and 16-31, and the
+  three-register forms also at the two mixed pairs (2←17, 18←1). The imm8s are D415's per width, each list with the bit
+  above SEL set; every extract/insert shape reads at least two lanes. Memory rows run at offsets 0 and 43 (an 8-byte
+  access there crosses a 16-byte boundary). The 169 encodings are clang's: every one is 62 with L'L = 00, and fits the
+  probe's 8-byte slot.
+- **Every row is derived twice, and `build` refuses a disagreement.** THE RULE is the VEX.128 twin's own, imported from
+  the set that refereed it on silicon: D371's `mk_vexsilf_rows` (vmovd/vmovq), D376's `mk_vexsili_rows` (the
+  half-moves), D415's `mk_vexsilo_rows` (vpinsr/vpextr) and D437's `mk_resid_rows` (vextractps). It is applied to the
+  low 128 bits, then the EVEX.128 write (511:128 zero). THE TEXTBOOK is `step`, byte arrays over the whole frame,
+  written fresh. They agree on all 338. **Red backwards, four mutants, each red:** the textbook with (k) applied (8
+  rows); D415's rule with SEL's low bit flipped (224); D376's with the halves swapped (48); D437's vextractps with SEL
+  flipped (26). D371's with a vmovd to r32 keeping RAX's bits 63:32 is also red (12). A first D415 mutant flipped the
+  bit just ABOVE SEL and survived. That bit is the one the rule ignores, so the mutant was the defect, not the check.
+- **The thirteen wrong rules are refused, twelve at full reach** (`--refuse-wrong`): (a) 511:128 preserved, 172 of the
+  172 vector writes; (b) 511:256 left unwritten, 172; (c) a destination in 16-31 written to 0-15, 92 of 92; (d) src1
+  in 16-31 read from 0-15, 80 of 80; (e) a vector source in 16-31 read from 0-15, **89 of 90** (it misses
+  `y_vpextrb_mxi_17_i21_u`, whose lane byte is d7 in both xmm1 and xmm17, a 1-in-256 seed coincidence); (f) R9 read
+  or written as RAX, 26 of 26; (g) a GPR write narrower than 64 bits keeping the upper bits, 78 of 78; (h) SEL one bit
+  too wide, 88 of the 88 rows whose imm8 sets that bit; (i) vpinsr merging with the destination, 120 of 120; (j) a
+  half-move load merging with the destination, 32 of 32; (k) a vmovd/vmovq load merging 127:w, 8 of 8; (l) a store
+  of 16 bytes, 64 of 64; (m) vmovhp* storing the low quadword, 8 of 8. Every vector write reads 511:128 zero over a
+  non-zero seed (172 of 172), every narrow GPR write reads 63:32 zero (78 of 78), and every store changes its w/8 bytes
+  and nothing else (64).
+- **THE NEW FRAME (§5 left it to P2): `hwprobe/evexc4_probe.c`.** It is set AT's probe with two GPRs added: RAX and R9
+  in (frame offsets 784 and 792) and out (800 and 808), so no field of set AT's moves. Each row carries both GPRs'
+  seeds and expected values, and **both are compared whole on every row**. So a GPR write that should not happen is
+  read as surely as one that should, and the 32-bit write's zeroing of 63:32 is read (the seeds set bit 63). R9 is
+  named by one function of each GPR arm (13), so EVEX.B (a GPR in ModRM.rm) and vpextrw's EVEX.R (0F C5, the GPR in
+  ModRM.reg) are each read set and clear. The PRE macro loads the two GPRs after the flags; POST stores them after
+  RFLAGS. Its diff against `evexmov_probe.c` is those fields, the header name, and the GPR compare and print.
+- Built for x86-64 (`clang -arch x86_64`): all five builds (rows and the plant, plant-gpr, plant-mem and plant-op
+  variants) compile and link with no warning. Each plant header differs from the rows header in exactly one row. The
+  linked bytes at all 169 `_at` labels equal the declared ones (read from the binary's `__text`). Under Rosetta
+  (`uname -m` read x86_64) the probe reaches its guard and refuses by CPUID, exit 3, as designed. **No row has run on
+  a processor:** that is P3.
+- hwprobe.yml runs set BD on set AT's EVEXMOV gate (no CPUID bit beyond set AT's four; `evexmov-ran` covers it). The
+  three plants each red exactly their row, by the failing compare's own words (REGISTERS, GPRS, MEMORY DIFFER), and
+  plant-op refuses (exit 2). The referee requires `rows N (fault 0, run N) disagreements 0`, with N read from the
+  generator's `--summary` and never typed; a header one row short reds that line. ci.yml runs the generator's selftest
+  (35 arms). **Red first:** the five workflow arms (three plant names, plant-op's function, the derived count) read
+  red against the tree before hwprobe.yml carried the steps.
+- ⚠️ **NOT READ:** vpextrw's EVEX 0F 3A 15 register encoding (assemblers choose 0F C5; the AST is the same `extr`), any
+  GPR but RAX and R9, any address but the two offsets. The anchors' frame (the Lean pins, P7's subject) must compare a
+  GPR and a w/8-byte store window, which `emAgrees` cannot; it is P7's to write.
+- The shipped census is stale from this commit (a new `_ops.S` moves its forms digest, 4,098 → 4,267 probe forms),
+  until P5, as D494 §5 was. The primitive census's silicon join reads clean at this tree (1,802 forms); set BD joins
+  it at P5.
