@@ -38263,4 +38263,20 @@ goes red unless rc is 0).
 **Limits.** The check now sits on the PR's head, but the job measured the MERGE of that head into the base as it stood
 when the run started, as every PR job does. A force-push leaves the old check on the old head, which is the commit it
 was published for. A pull_request from a fork gets a read-only token and cannot publish at all; this repository's
-PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands.
+PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands. Check 13 reads only
+ci.yml's `run:` steps: a publisher in a `uses:` step (actions/github-script and the like) or in another workflow is not
+read, and its clean line says so (kent's LOW 2 on #253).
+
+### 4. §3 judged on this PR's run, and kent's read of 36fb148 taken
+- §3 HOLDS. Run 48226311621 (pull_request, head 36fb148) ran `kernel-delta-redfirst` as job 148038771689,
+  04:33:16-06:20:01Z on 12-09, success. Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
+  so the run's merge commit is 9189fc3. Read at the forge 12-08 ~22:2x PST: check-runs named `kernel-delta-redfirst
+  verdict` number 1 on 36fb148 (success) and 0 on 9189fc3. The verdict was PASS, the plant rc 1 with X86.Syntax
+  +1,480.0 ms against a 746.1 ms budget.
+- kent's non-author read of 36fb148 (0 HIGH, 0 MED, 2 LOW, 3 NOTE), taken. LOW 1: check 13's `if not shas:` branch (a
+  check-run POST with no `head_sha=`) had no plant, and kent's mutant disabling it read 54 of 54. PLANT 13 now removes
+  ` -f head_sha="${VERDICT_SHA}"` and must name "no head_sha=". `--selftest` 54 → 55, five mutants of check 13 KILLED,
+  that one by exactly that plant. LOW 2: the clean line said "every published check run"; it now names what check 13
+  reads and what it does not (Limits above). NOTE 3: a missing space in `kernel_delta.py`, and D511 §4's note moved to
+  the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
+  commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
