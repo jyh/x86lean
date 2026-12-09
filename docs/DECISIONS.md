@@ -38172,7 +38172,7 @@ runs, every time, beside the processor's name.
   `machdep.cpu.leaf7_features` (AVX512VNNI, AVX512VBMI, AVX512VBMI2, GFNI, AVX512CD, AVX512ER). A record, not a guard:
   each Z3 family's own probe reads CPUID itself and refuses when a bit is absent (set AZ's `ZREQ_ECX7` shape, D495 §3).
 
-### 2. The readings (run 48181888564 at aadef3a, the same tree rebased; read from each job's log)
+### 2. The readings (run 48181888564 at aadef3a, whose 14-line hwprobe.yml diff is this branch's; read from each job's log)
 | attempt | ubuntu-latest drew | VNNI | VBMI | VBMI2 | GFNI | CD | ER | macos-15-intel drew |
 |---|---|---|---|---|---|---|---|---|
 | 1 | AMD EPYC 9V45 96-Core | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
@@ -38182,7 +38182,7 @@ runs, every time, beside the processor's name.
 | 4 (the ubuntu leg re-run alone, job 147967601328) | Intel Xeon 6975P-C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 | run 48226491670 (#254's own, job 148039372732) | Intel Xeon Platinum 8573C | present | present | present | present | present | NOT REPORTED | (not read here) |
 - The first Intel part with AVX-512 among this record's draws, the Xeon Platinum 8370C (run 48198837134, triggered by this record's own push,
-  read 12-08 ~17:4x PST from its job log), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
+  read from its job log before cd6b158 recorded it, 17:30 PST), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
   Xeon than §3 names, so by §3's own terms it judges nothing there; it is a reading of the 8370C.
 - D495 §3's spec reading HOLDS for the EPYC 9V45: every bit but ER. The 7763 (no AVX-512) and the i7-8700B carry none,
   which is the leg a family probe refuses by CPUID (D446), never a silent pass.
@@ -38195,22 +38195,25 @@ runs, every time, beside the processor's name.
   NOT REPORTED, the same row as the EPYC 9V45. WRONG IF any of the five reads NOT REPORTED, or ER reads present, on
   either part. Any other draw (an AMD part, an older Xeon) is a reading of that part and judges nothing here.
 
-### 5. §3 JUDGED: HOLDS on the Xeon 6975P-C (read 2026-12-08 ~18:1x PST)
-- Run 48181888564 attempt 4 re-ran the ubuntu leg alone (job 147967601328, 01:53:57-01:55:56Z on 12-09). It drew an
-  Intel Xeon 6975P-C: VNNI, VBMI, VBMI2, GFNI and CD `present`, ER `NOT REPORTED`, the same row as the EPYC 9V45.
-  None of the five read NOT REPORTED and ER did not read present, so §3's prediction HOLDS on this part. §3 was
-  committed in 12b820b at 00:45:07Z on 12-09 (blob c722c9e4fd16 of this file), before the leg started.
-- ⚠️ *This bullet read "The 8573C, §3's other named part, has not been drawn, so §3 is judged on one of its two parts"
-  until the PR's own run.* #254's hwprobe run 48226491670 (job 148039372732, 04:13:44-04:16:38Z on 12-09) drew an
-  Intel Xeon Platinum 8573C: the five `present`, ER `NOT REPORTED`. §3 HOLDS on the 8573C too, so it is judged on both
-  of its named parts.
-- The same attempt's `evexmov-ran` job reads success on the 6975P-C, where it was red on the 7763 draws (the CPUID
-  refusal of D446).
-- D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
-  EPYC 9V45, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted runner (§2).
-
 ### 4. Limits
 - The macOS spellings stay unverified on a part with AVX-512: every macos-15-intel leg drawn so far is an i7-8700B,
   so its NOT REPORTED is not yet evidence that the needle could read present.
 - `/proc/cpuinfo` is the kernel's report, not CPUID: a bit the kernel masks reads NOT REPORTED. The family probes read
   CPUID directly, which is why this record is not the guard.
+
+### 5. §3 JUDGED: HOLDS on the Xeon 6975P-C and on the 8573C, on one draw of each (recorded in 05cbcf1, 18:00 PST, and fe71a49)
+- Run 48181888564 attempt 4 re-ran the ubuntu leg alone (job 147967601328, 01:53:57-01:55:56Z on 12-09). It drew an
+  Intel Xeon 6975P-C: VNNI, VBMI, VBMI2, GFNI and CD `present`, ER `NOT REPORTED`, the same row as the EPYC 9V45.
+  None of the five read NOT REPORTED and ER did not read present, so §3's prediction HOLDS on this part. §3 was
+  committed in 12b820b at 00:45:07Z on 12-09 (blob c722c9e4fd16 of this file), before the leg started.
+- That attempt's `evexmov-ran` job reads success on the 6975P-C, where it was red on the 7763 draws (the CPUID refusal
+  of D446).
+- ⚠️ *This bullet read "The 8573C, §3's other named part, has not been drawn, so §3 is judged on one of its two parts"
+  until the PR's own run.* #254's hwprobe run 48226491670 at d9cff66 (its merge commit ef4f563; job 148039372732,
+  04:13:44-04:16:38Z on 12-09) drew an Intel Xeon Platinum 8573C: the five `present`, ER `NOT REPORTED`. §3 HOLDS on
+  the 8573C too. §3 is worded per draw, and each named part has been read on one draw.
+- The head's own hwprobe run 48227537338 at fe71a49 drew an AMD EPYC 9V74: the same row, an AMD part, so it judges
+  nothing here.
+- D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
+  EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
+  runner (§2).
