@@ -3570,7 +3570,7 @@ def selftest_measure():
     _ur1 = {s_: sum(1 for r in d1["readings"][s_] if PLANT_MODULE in (r.get("unread") or [])) for s_ in ("base", "head")}
     _unread1 = any(_ur1.values())
     _urt = " and ".join(f"{_ur1[s_]} of {len(d1['readings'][s_])} {s_}" for s_ in ("base", "head") if _ur1[s_])
-    _bud1 =(effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
+    _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
              if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
     _j1 = (judge_delta(_b1, _h1, _bud1)
            if (_bud1 is not None and len(_b1) >= 2 and len(_h1) >= 2 and not _unread1) else None)

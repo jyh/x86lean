@@ -38118,12 +38118,12 @@ under this spacing has no runner reading until this PR's run.
   NEUTRAL needs the straddle itself, read off the plant's own unit. That means no pass of either side left the module
   unread, each side read it at least twice, and `judge_delta` (D154's one-unit rule) calls it UNMEASURABLE against the
   budget `verdict` applies. Every other rc 3 FAILs.
-  ⚠️ *Noted 2026-12-08 (D513 §3, kent's LOW 1 on f4b5b73); the sentence above is kept as written:* it is about
-  ARM 2's rc 3. Arm 1 has an older NEUTRAL it did not name: `arm 2 NOT RUN` (no base pass of arm 1 read X86.Syntax)
-  returns 3 before arm 2 is measured, and the job publishes NEUTRAL, green. The same on master.
   Two arms drive kent's shape: the module unread on 3 of 4 head passes, and unread on every base pass. Both now FAIL.
   The judgement cases REFUSED and LOUD return to rc 1: their arm-2 X86.Syntax is flat, so the plant's unit reads `ok`, a
   miss, and their UNMEASURABLE unit is Tests.Coverage, not the plant's.
+  ⚠️ *Noted 2026-12-08 (D513 §3, kent's LOW 1 on f4b5b73); the sentence "Every other rc 3 FAILs" above is kept as written:* it is about
+  ARM 2's rc 3. Arm 1 has an older NEUTRAL it did not name: `arm 2 NOT RUN` (no base pass of arm 1 read X86.Syntax)
+  returns 3 before arm 2 is measured, and the job publishes NEUTRAL, green. The same on master.
 - LOW 1, declared and not changed here:
   - A plant that costs nothing reads FAIL on quiet readings and NEUTRAL on loud ones.
   - Nothing turns a repeated NEUTRAL red.

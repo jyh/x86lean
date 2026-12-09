@@ -344,7 +344,11 @@ def check_verdict_publication(text):
     on a PR was invisible on the PR, with its job green. Every step whose `run` POSTs to check-runs takes `head_sha`
     from its own env `VERDICT_SHA`, the PR's head with `github.sha` the fallback: on push and dispatch that IS the
     commit run, which is what `preflight.sh` reads on master. Zero publishing steps is a finding too: the verdict
-    `preflight.sh` reads would be published nowhere."""
+    `preflight.sh` reads would be published nowhere.
+
+    ⛔ WHAT IT DOES NOT READ, printed on the clean line too (kent's LOW 2 on #253): only ci.yml, and only its `run:`
+    steps. A `uses:` step that publishes (actions/github-script and the like) or a publisher in another workflow is
+    not read. At D514 the repository's one publisher is this ci.yml `run:` step (every workflow grepped for check-runs)."""
     try:
         import yaml
     except ImportError:
@@ -590,6 +594,10 @@ def _skip_seam_selftest():
         d["jobs"][jn]["steps"][i]["env"].pop("VERDICT_SHA", None)
         arm("PLANT 13: VERDICT_SHA absent from the step's env is caught", d, True, "absent", check=c13)
         d = copy.deepcopy(base)
+        d["jobs"][jn]["steps"][i]["run"] = d["jobs"][jn]["steps"][i]["run"].replace(' -f head_sha="${VERDICT_SHA}"', "")
+        arm("PLANT 13: a check-run POST with no head_sha= is caught (kent's LOW 1 on #253)", d, True, "no head_sha=",
+            check=c13)
+        d = copy.deepcopy(base)
         d["jobs"][jn]["steps"][i]["run"] = "echo the publication removed"
         arm("⛔ PLANT 13: the only publishing step removed is caught (the verdict published nowhere)", d, True,
             "published nowhere", check=c13)
@@ -706,6 +714,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"(merged or not); and every step of the {len(CAPPED_JOBS)} capped jobs ({', '.join(CAPPED_JOBS)}) carries "
       f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
       f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
-      f"@shards {KD_N}; and every published check run lands on VERDICT_SHA (a PR's head, else github.sha). "
+      f"@shards {KD_N}; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
+      f"github.sha); NOT READ by check 13: `uses:` steps and other workflows. "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
