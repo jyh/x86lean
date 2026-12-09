@@ -38672,9 +38672,13 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
 - `Tests/Coverage.lean`'s `isMemDestVector` gains the twelve arms (the two extracts to memory true, the rest false). NOT
   BUILT here (an X86 change rebuilds `Tests.Vectors`): its EVEX match was compiled alone against the built X86, exhaustive,
   and reads `ext128m` and `ext256m` true, `ins256m`, `shuf128m`, `bcast128` false. CI's `build` job is its full reading.
+  **Then BUILT here** (after P0, 15:3x): `lake build Tests.Coverage` through the wrapper, 25 jobs, route rc 0, 0 tagged
+  errors (Tests.Vectors 5.4 s, Tests.Coverage 131 s). The ci.yml dispatch for this commit (48430841859) was cancelled while
+  queued, before any job ran: the account was at its job cap and this tree carries master's n = 6 shard plan, whose
+  kernel-delta shards time out at 300 min (D523); the stack is dispatched once #253 has merged and it is brought onto it.
 - Next: P0 (seven pins, one per arm kind), then the generator and its set.
 
-### 4. P0's result (12-09 ~15:5x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 18-19 read beside each run)
+### 4. P0's result (12-09 ~15:2x PST (this heading read "~15:5x" at 753ebec, a guess written before the clock was read), yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 18-19 read beside each run)
 - Seven pins, one per arm kind, two rows each (D494 §6's shape), in set AT's frame (`emPre`/`emAgrees` copied verbatim
   into a scratch file from `Tests/AnchorsEvexMov.lean`, since Tests is not built here): `ins128` .i64x2 EVEX.512 register ·
   `ext128m` .f32x4 from EVEX.512 to memory · `bcast128` .f64x2 EVEX.512 · `ins256` .i32x8 register · `ext256m` .i64x4 to
