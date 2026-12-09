@@ -89,6 +89,20 @@ jobs:
           else
             sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x VPCLMULQDQ || echo "VPCLMULQDQ: NOT REPORTED"
           fi
+          # Row 200 (D495 §3's NOT READ): the leaf-7 bits class C's families need beyond set AT's F, DQ, BW and VL, as the
+          # OS reports them: VNNI ECX[11], VBMI ECX[1], VBMI2 ECX[6], GFNI ECX[8], CD EBX[28], ER EBX[27]. A record, not a
+          # guard: one line per bit, `present` or `NOT REPORTED`. ⚠️ The macOS spellings are unverified on a part that has
+          # the bits (the macOS legs drawn so far have no AVX-512), so a NOT REPORTED there is not yet evidence of absence.
+          if [ -r /proc/cpuinfo ]; then
+            for f in avx512_vnni avx512vbmi avx512_vbmi2 gfni avx512cd avx512er; do
+              if grep -m1 -qw "$f" /proc/cpuinfo; then echo "leaf7 $f: present"; else echo "leaf7 $f: NOT REPORTED"; fi
+            done
+          else
+            l7=$(sysctl -n machdep.cpu.leaf7_features)
+            for f in AVX512VNNI AVX512VBMI AVX512VBMI2 GFNI AVX512CD AVX512ER; do
+              if printf '%s\n' $l7 | grep -qx "$f"; then echo "leaf7 $f: present"; else echo "leaf7 $f: NOT REPORTED"; fi
+            done
+          fi
 
       - name: Rows, derived from the rules (never typed)
         working-directory: hwprobe

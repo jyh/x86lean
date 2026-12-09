@@ -35182,7 +35182,7 @@ clang's, compressed disp8×N included.
   field that does not move by design. Recorded, not re-worded.
 - **A finding outside Z1-2:** `primitive_census.silicon_forms` refuses on seven older `siliconTable` rows that no probe
   path declares (hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq). The four EVEX moves are probed
-  once set AT is registered. The tool is in no CI job, so the refusal predates this branch unseen. Queued, not fixed here.
+  once set AT is registered. The tool is in no CI job, so the refusal predates this branch unseen (until D510, which runs it in `build`). Queued, not fixed here.
 - **Receipts (yukon, through `../saltbuild.sh`).** The full build after the last source write: 131 jobs, `route rc=0`,
   0 tagged errors (both orders), 0 warnings from the anchors unit (its head sets `exponentiation.threshold 512`, which
   silences the 96 warnings `decide` printed on a `2 ^ 512` and changes no pin). Axiom gate CLEAN over 10,149
@@ -36349,7 +36349,7 @@ the largest family.
 
 ### 1. The red, the bisect and the diagnosis (12-05 PST, at 6e4a252)
 - **The red:** `silicon_forms`, called directly (no `--src` needed), refuses: "siliconTable mnemonic(s) with no probed
-  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI, so nothing had
+  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI (annotated by D510: it now runs in `build`), so nothing had
   reddened; every SILICON_PATHS entry since (sets AT-AZ) was checked at its parse only.
 - **The bisect** (`git log -S` on each row in `X86/Coverage.lean`): all seven entered on 2026-12-02. The four VEX
   conversions came with D436 §16 (023483b), `hlt` with D444 (9ce9aac), `incsspq` and `rdsspq` with D448 (802069d).
@@ -36380,7 +36380,7 @@ the largest family.
 - **The selftest** gains 9 arms, counted from their own list: the width key both ways, the memory form's suffix kept, no
   suffix outside the census's list, the join's control, and a plant for each of its four refusals. It reads `OK (18
   shapes + 13 arms + 9 D491 arms)`.
-- **What this does not do:** the tool is still not in CI, and its full run needs the pinned sources (`--src`), which this
+- **What this does not do:** the tool is still not in CI (D510, row 188: its selftest and this join now run in `build`), and its full run needs the pinned sources (`--src`), which this
   entry did not run; the join is the part row 193 named.
 - **The rule's sibling sweep** (every `scripts/` and `hwprobe/` file naming `cvtsi2s`): `claimed_forms.py`,
   `p2_residue.py`, `p2_roster.py`, `resolve_names.py`, `reach_table.py` and `rows_on_x86isa.py` read census keys, spell
@@ -37076,7 +37076,7 @@ the census or a probe. The scans are on the seat's shelf, off this repo.
 - **CPUID beyond set AT's F, DQ, BW and VL:** VNNI (07H.0:ECX[11]) for C1. VBMI (ECX[1]) for vpermb, vpermi2b,
   vpermt2b and vpmultishiftqb. VBMI2 (ECX[6]) for C6. GFNI (ECX[8]) for vgf2p8affineqb. CD (EBX[28]) for vpconflictd and
   vplzcntd. ER (EBX[27]) for vrcp28pd.
-- ⚠️ **NOT READ.** By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
+- ⚠️ **NOT READ** (read for the EPYC 9V45 by D512, row 200: every bit but ER, as specified; the Xeons are D512 §3's sealed prediction). By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
   hwprobe records none of them: it reads sse2, ssse3, sse4_1, bmi1, bmi2, adx, sha_ni and vpclmulqdq from
   `/proc/cpuinfo`, and AVX512F through its own probe. Each family's guard therefore reads its own bits and refuses when
   one is absent. That is set AZ's `ZREQ_ECX7` shape for VPCLMULQDQ. A leg without the feature is then a CPUID-conditioned arm (D446), never a
@@ -38158,3 +38158,120 @@ under this spacing has no runner reading until this PR's run.
   (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read those 3 offenders over
   98 calls before the rename and 0 after. The local gates run for §1-§4 did not include it: the arm lives inside the
   `kernel-cost-selftest` job, which profiles, and the scanner was not driven alone.
+
+## D510 — Row 188: the primitive census's selftest and its silicon join run in CI's `build` job; #239 is closed as superseded by D491
+
+**Why.** `primitive_census.py`'s silicon join refused on seven `siliconTable` rows from 12-02 to 12-05 and nothing reddened,
+because no job ran the tool (D483 recorded the refusal; D491 §1 bisected and fixed it). Two branches fixed the same seven:
+#239 (its own D-note, which never landed) and wave Z1's D491 (merged at fb91634). D491 §3 says what it did not do: "the tool is still not
+in CI". #239 carried a CI line for `--selftest` alone. That line is not enough on D491's tree: five of D491's nine selftest arms
+drive `check_silicon_join` over hand-built sets (`{"pshufb", "hlt"}` and the like; three test the width key and one the
+exclusions' files), so a NEW `siliconTable` row with no probed form would still pass every arm. Only the join over the tree's own table and probes sees that.
+
+### 1. The change
+- `primitive_census.py --silicon-join [--work DIR]` runs `silicon_forms` alone over this tree, with no pinned sources:
+  the real `siliconTable`, every SILICON_PATHS generator, clang and objdump on the census's own path. It prints the
+  exclusions and `primitive-census silicon join: OK (<n> probed forms join siliconTable; …)`, or refuses (rc 1) with the
+  join's own message. 1,802 forms at fb91634, 3.7 s on a development box.
+- `ci.yml`'s `build` job gains a step after the demand census: `--selftest`, then `--silicon-join`, behind the LLVM
+  objdump that step links (the join reads LLVM's text, as the census does since D391), refusing on any other objdump.
+- #239 is closed as superseded: D491 is the fix of record, and this entry carries #239's one live part, its CI line,
+  widened to the join. D483's and D491's "not in CI" sentences are annotated, not rewritten.
+
+### 2. Red backwards, through the CLI the step runs (each mutant a fresh copy in `scripts/`, run as `__main__`)
+- CONTROL, no mutation: rc 0, `OK (1802 probed forms …; 3 exclusion(s) printed above)`.
+- D491's first cause restored (`silicon_key` takes the printed mnemonic, `k = f[0]`, not `width_keyed(f)`): rc 1,
+  naming exactly `vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq`.
+- D491's second cause restored (`hlt`'s printed exclusion removed): rc 1, naming exactly `hlt`.
+- An unknown flag is refused by argparse, rc 2.
+
+**Prediction for the PR run.** The new step passes on the runner: clang assembles the join's Mach-O object as it does
+the census's (`x86_64-apple-macos`), LLVM objdump reads it, and the join prints 1,802 forms (the same tree). WRONG IF the
+step refuses on the runner's toolchain (then the join's assembler or disassembler path differs from the census's there,
+which is a finding about the join, not a reason to drop the line), or prints a different count.
+
+**Limits.** The join reads the probes' declared bytes, never a processor: it says every `siliconTable` row has a probed
+form or a live, printed exclusion (three have none: `hlt`, `incsspq`, `rdsspq`, D491's `SILICON_UNPARSED`), not that
+the probe ran (the hwprobe legs read that). Nothing pins the count: any count that keeps one form per unexcluded row
+passes, so 1,802 is a reading, not a gate. `build` is not a required check on master, so a red step blocks no merge at
+the forge; it is caught where every x86lean merge is judged, by reading the run's jobs. The full census (`--src`, the pinned sources) is still run by
+hand only.
+
+**Read on the PR run (48181356943, job `build` 147884867728, head 126de53): the prediction HOLDS.** The new step
+succeeded. `objdump for the census: /usr/bin/llvm-objdump-22 -> Ubuntu LLVM version 22.1.2`; the selftest printed
+`OK (18 shapes + 13 arms + 9 D491 arms)`; the join printed the three exclusions and `primitive-census silicon join: OK
+(1802 probed forms join siliconTable; 3 exclusion(s) printed above)`, the same count as the development box.
+
+**kent's read (L369, at 2a75142): 0 HIGH, 0 MED, 1 LOW, 3 NOTE, all taken.** LOW: "Limits" said
+every row has a probed form; three have a live exclusion instead (corrected above). NOTE 1: five of the nine D491 arms
+drive `check_silicon_join`, not nine; the conclusion holds, since the selftest stays OK with `hlt` unexcluded or with no
+probe path at all (corrected in "Why" and the PR body). NOTE 2: D491 §1's sentence had been rewritten, not annotated as
+§1 claims; its original words are restored with the annotation beside them. NOTE 3: nothing pins 1,802 and `build` is
+not required (now in "Limits"); the Usage docstring names `--silicon-join`.
+
+**Read on the PR run at 0b0fe30 (48198648685), job by job: `kernel-cost-selftest` FAILED, 1 of 47 arms.** The
+temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: this entry's `--silicon-join`
+(`primitive-census-silicon-`, primitive_census.py:1539; master has none). A directory without the prefix is one
+`kernel_cost`'s own-tree fallback cannot recognise. Renamed `x86lean-primitive-census-silicon-`; the arm's scanner
+(`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read that 1 offender over 96 calls
+before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
+The line above that named a private page is reworded.
+
+## D512 — Row 200: hwprobe records the leaf-7 bits D495 §3 marked NOT READ (VNNI, VBMI, VBMI2, GFNI, CD, ER), and reads them per draw
+
+**Why.** D495 §3 priced wave Z3's referee column by public part specification and marked it NOT READ: hwprobe printed
+sse2 through vpclmulqdq and nothing of what class C's families need beyond set AT's F, DQ, BW and VL. A referee column
+priced from a data sheet is a claim about a part, and a hosted runner is a draw, so the bits are read on the leg that
+runs, every time, beside the processor's name.
+
+### 1. The change
+- The processor step of `hwprobe.yml` prints one line per bit, `leaf7 <flag>: present` or `leaf7 <flag>: NOT REPORTED`,
+  as the OS reports it: `/proc/cpuinfo` (avx512_vnni, avx512vbmi, avx512_vbmi2, gfni, avx512cd, avx512er) or, on macOS,
+  `machdep.cpu.leaf7_features` (AVX512VNNI, AVX512VBMI, AVX512VBMI2, GFNI, AVX512CD, AVX512ER). A record, not a guard:
+  each Z3 family's own probe reads CPUID itself and refuses when a bit is absent (set AZ's `ZREQ_ECX7` shape, D495 §3).
+
+### 2. The readings (run 48181888564 at aadef3a, whose 14-line hwprobe.yml diff is this branch's; read from each job's log)
+| attempt | ubuntu-latest drew | VNNI | VBMI | VBMI2 | GFNI | CD | ER | macos-15-intel drew |
+|---|---|---|---|---|---|---|---|---|
+| 1 | AMD EPYC 9V45 96-Core | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 2 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 3 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| run 48198837134 (12b820b, the push of this record) | Intel Xeon Platinum 8370C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 4 (the ubuntu leg re-run alone, job 147967601328) | Intel Xeon 6975P-C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| run 48226491670 (#254's own, job 148039372732) | Intel Xeon Platinum 8573C | present | present | present | present | present | NOT REPORTED | (not read here) |
+- The first Intel part with AVX-512 among this record's draws, the Xeon Platinum 8370C (run 48198837134, triggered by this record's own push,
+  read from its job log before cd6b158 recorded it, 17:30 PST), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
+  Xeon than §3 names, so by §3's own terms it judges nothing there; it is a reading of the 8370C.
+- D495 §3's spec reading HOLDS for the EPYC 9V45: every bit but ER. The 7763 (no AVX-512) and the i7-8700B carry none,
+  which is the leg a family probe refuses by CPUID (D446), never a silent pass.
+- Each of the five Linux needles has now printed both `present` and `NOT REPORTED` on a real draw, so none is a
+  misspelling that can only read absent. ⚠️ `avx512er` has printed only NOT REPORTED, and no hosted runner can show
+  otherwise (ER shipped on Xeon Phi only): its spelling rests on the kernel's own flag name, not on a reading.
+
+### 3. SEALED before any Intel Xeon leg reads (written 12-08 ~16:4x PST, while attempt 3 ran; attempt 3 drew none)
+- PREDICTION: on an Intel Xeon 8573C or 6975P-C draw, VNNI, VBMI, VBMI2, GFNI and CD read `present` and ER reads
+  NOT REPORTED, the same row as the EPYC 9V45. WRONG IF any of the five reads NOT REPORTED, or ER reads present, on
+  either part. Any other draw (an AMD part, an older Xeon) is a reading of that part and judges nothing here.
+
+### 4. Limits
+- The macOS spellings stay unverified on a part with AVX-512: every macos-15-intel leg drawn so far is an i7-8700B,
+  so its NOT REPORTED is not yet evidence that the needle could read present.
+- `/proc/cpuinfo` is the kernel's report, not CPUID: a bit the kernel masks reads NOT REPORTED. The family probes read
+  CPUID directly, which is why this record is not the guard.
+
+### 5. §3 JUDGED: HOLDS on the Xeon 6975P-C and on the 8573C, on one draw of each (recorded in 05cbcf1, 18:00 PST, and fe71a49)
+- Run 48181888564 attempt 4 re-ran the ubuntu leg alone (job 147967601328, 01:53:57-01:55:56Z on 12-09). It drew an
+  Intel Xeon 6975P-C: VNNI, VBMI, VBMI2, GFNI and CD `present`, ER `NOT REPORTED`, the same row as the EPYC 9V45.
+  None of the five read NOT REPORTED and ER did not read present, so §3's prediction HOLDS on this part. §3 was
+  committed in 12b820b at 00:45:07Z on 12-09 (blob c722c9e4fd16 of this file), before the leg started.
+- That attempt's `evexmov-ran` job reads success on the 6975P-C, where it was red on the 7763 draws (the CPUID refusal
+  of D446).
+- ⚠️ *This bullet read "The 8573C, §3's other named part, has not been drawn, so §3 is judged on one of its two parts"
+  until the PR's own run.* #254's hwprobe run 48226491670 at d9cff66 (its merge commit ef4f563; job 148039372732,
+  04:13:44-04:16:38Z on 12-09) drew an Intel Xeon Platinum 8573C: the five `present`, ER `NOT REPORTED`. §3 HOLDS on
+  the 8573C too. §3 is worded per draw, and each named part has been read on one draw.
+- The head's own hwprobe run 48227537338 at fe71a49 drew an AMD EPYC 9V74: the same row, an AMD part, so it judges
+  nothing here.
+- D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
+  EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
+  runner (§2).
