@@ -38216,3 +38216,38 @@ temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: 
 (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read that 1 offender over 96 calls
 before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
 The line above that named a private page is reworded.
+
+## D515 — Row 220: x86lean's pre-push gains the infrastructure-name arm (salt's ARM 4), and its tag receipt names that arm only when it ran
+
+**Why.** Desk QS, routed by the helm: x86lean's pre-push set no `INFRA_GATE`. Measured at master 331ac43, the variable
+was read only in the tag-object branch (:151-157), and the commit-range path ran no infra arm at all. So setting the
+variable alone would not have stopped #222's commit push (12-05: a host name public for about six minutes, until CI's
+infra arm caught it). salt's hook carries the arm that would have: ARM 4, `check_infra_names.py --range`.
+
+### 1. The change
+- `.githooks/pre-push`: `INFRA_GATE=scripts/check_infra_names.py`; the gate in the existence loop; ARM 4 after the
+  subject arm (`--range "$RANGE"`; the refusal names file:line, never the name); the OK receipt names
+  `infra-names --range`. The tag-object receipt said "infra-names" as a literal. It now says so only when the gate
+  ran, and "NO infra-names gate" otherwise.
+- `.githooks/prove_pre_push.sh`: the gate and x86lean's own list (`scripts/infra_names.py`, which the gate imports)
+  are copied into the fixture; salt's ARM 10b is added. It sets `INFRA_WORD`, on which ARMS 18c and 22/22b key, so
+  those three arms, which printed SKIPPED here until now, run.
+
+### 2. Red first, and red backwards
+- The hook driven directly on stdin, against plants built as dangling objects (nothing pushed; the name read from
+  the gate's list, never typed). At 331ac43's hook: a commit adding a name passes, rc 0; so does an annotated tag over
+  it. A tag on a public commit whose message carries a name passes rc 0, with gate_scan printing "NO infra-name gate in
+  this repository" while the receipt said "infra-names". After the change each is rc 1 ("the infrastructure-name gate
+  RED"; "carries a forbidden shape"). A clean commit and a clean tag pass, and their receipts name the infra arm. With
+  `INFRA_GATE` emptied as a mutant, the tag receipt reads "NO infra-names gate".
+- `prove_pre_push.sh`: PASS on the new hook (ARMs 10b, 18c, 22 and 22b run). The same prover on 331ac43's hook FAILS
+  8 arms (10b, 18c, 22b among them), the tags reaching the scratch remote.
+
+### 3. Found, not changed here
+- An annotated tag on a commit that is NOT yet public falls through to the range arms, which scan the commits and never
+  the tag object. Its message is read by no arm, for any gate. Driven: a name in such a tag's message, over a clean
+  unpushed commit, passes the new hook rc 0. salt's hook has the same structure. A row of its own.
+- salt's remote-sha test is ancestry-based (desk ML #6, a force-push that rewinds); x86lean's is existence-only.
+
+**Limits.** A hook runs only where `core.hooksPath` is `.githooks` (a clone sets it once), and `--no-verify` bypasses it.
+CI's infra arm remains the backstop after the push.

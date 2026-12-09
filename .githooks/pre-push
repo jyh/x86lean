@@ -33,6 +33,12 @@
 #      bodies already public are history this arm does not rule on. The
 #      pushed REF NAME too: a merge subject will quote it, and the forge
 #      writes that subject where no hook runs.
+#   4. scripts/check_infra_names.py --range -- no NEW host or account name in
+#      what the push adds (row 220; salt's ARM 4, ported). Until row 220 the
+#      variable that names it was unset here and the tag branch's optional
+#      infra path was the only use, so a COMMIT push (#222's shape, 12-05) ran
+#      no infra arm at all: CI caught that name about six minutes after it was
+#      public. A pushed annotated tag's object is scanned too (gate_scan tag).
 #
 # ⛔ NO PATTERN IS TYPED IN THIS FILE. Until 2026-09-13 arm 1 was a grep for two
 #   literal shapes, and it was narrower than the gate: a lowercase key, a space
@@ -57,6 +63,7 @@ ZERO=0000000000000000000000000000000000000000
 GATE=scripts/check_private_paths.py
 TRAILER_GATE=scripts/check_commit_trailers.py
 SUBJECT_GATE=scripts/check_pr_descriptions.py
+INFRA_GATE=scripts/check_infra_names.py
 HISTORY_BASELINE=scripts/private_paths_history_baseline.tsv
 SCAN="$(cd "$(dirname "$0")" && pwd)/gate_scan.py"
 
@@ -75,7 +82,7 @@ if [ -z "$PY" ]; then
 fi
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || ROOT=.
-for need in "$ROOT/$GATE" "$ROOT/$TRAILER_GATE" "$ROOT/$SUBJECT_GATE" "$SCAN"; do
+for need in "$ROOT/$GATE" "$ROOT/$TRAILER_GATE" "$ROOT/$SUBJECT_GATE" "$ROOT/$INFRA_GATE" "$SCAN"; do
   if [ ! -f "$need" ]; then
     echo "pre-push REFUSED: $need is not in this working tree." >&2
     echo "  This hook derives its verdict from the gates and will not guess it." >&2
@@ -146,11 +153,15 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             tbad=1
           fi
           ttype=$(git cat-file -t "$local_sha" 2>/dev/null) || ttype=
+          tinfra_word="infra-names not applicable (no tag object)"
           if [ "$ttype" = "tag" ]; then
             trc=0
             # The infra-name gate is optional: a repository without one scans the rest and says so.
             TINFRA=
             [ -n "${INFRA_GATE:-}" ] && [ -f "$ROOT/$INFRA_GATE" ] && TINFRA="--infra-gate $ROOT/$INFRA_GATE"
+            # Row 220: the receipt names the infra arm only when it ran. It said "infra-names" as a literal
+            # while gate_scan printed "NO infra-name gate in this repository" (driven on 331ac43's hook).
+            [ -n "$TINFRA" ] && tinfra_word="infra-names" || tinfra_word="NO infra-names gate"
             # shellcheck disable=SC2086
             ( cd "$ROOT" && "$PY" "$SCAN" tag --trailers-gate "$ROOT/$TRAILER_GATE" \
                 --paths-gate "$ROOT/$GATE" --subject-gate "$ROOT/$SUBJECT_GATE" \
@@ -174,7 +185,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
           if [ "$tbad" -ne 0 ]; then
             status=1
           else
-            echo "pre-push OK [tag: ref name + tag object vs trailer, private-paths, subject, infra-names]: ${local_ref:-<ref>} -> ${remote_ref}, NO commit scanned BECAUSE ${TGT} is already an ancestor of ${TDEF} (public); ${tnote}."
+            echo "pre-push OK [tag: ref name + tag object vs trailer, private-paths, subject, ${tinfra_word}]: ${local_ref:-<ref>} -> ${remote_ref}, NO commit scanned BECAUSE ${TGT} is already an ancestor of ${TDEF} (public); ${tnote}."
           fi
           continue
         fi
@@ -275,13 +286,24 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     bad=1
   fi
 
+  # ---- ARM 4: no NEW host or account name in what the push adds (row 220) ----
+  # Salt's ARM 4, ported: the ratchet form, where an added line byte-identical to a
+  # baselined line of the same file passes (a verbatim move) and an edited line that
+  # keeps a name is NEW. CI runs the same arm, after the objects are public.
+  if ! ( cd "$ROOT" && "$PY" "$INFRA_GATE" --range "$RANGE" ) < /dev/null; then
+    echo "pre-push REFUSED: the infrastructure-name gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
+    echo "  The findings above name file:line, never the name. Drop the name from the" >&2
+    echo "  line (a role word, a pool number); the baseline grows only by a reviewed act." >&2
+    bad=1
+  fi
+
   if [ "$bad" -ne 0 ]; then
     status=1
     continue
   fi
 
   n=$(git rev-list --count "$RANGE" 2>/dev/null) || n="?"
-  echo "pre-push OK [per-commit trailer+paths + private-paths --range + subject gate --range]: ${local_ref:-<ref>} -> ${remote_ref:-<ref>}, range ${RANGE} (${WHY}), ${n} commit(s) scanned."
+  echo "pre-push OK [per-commit trailer+paths + private-paths --range + subject gate --range + infra-names --range]: ${local_ref:-<ref>} -> ${remote_ref:-<ref>}, range ${RANGE} (${WHY}), ${n} commit(s) scanned."
 done < "$TMPIN"
 
 if [ "$seen" -eq 0 ]; then
