@@ -37071,7 +37071,7 @@ the census or a probe. The scans are on the seat's shelf, off this repo.
 - **CPUID beyond set AT's F, DQ, BW and VL:** VNNI (07H.0:ECX[11]) for C1. VBMI (ECX[1]) for vpermb, vpermi2b,
   vpermt2b and vpmultishiftqb. VBMI2 (ECX[6]) for C6. GFNI (ECX[8]) for vgf2p8affineqb. CD (EBX[28]) for vpconflictd and
   vplzcntd. ER (EBX[27]) for vrcp28pd.
-- ⚠️ **NOT READ.** By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
+- ⚠️ **NOT READ** (read for the EPYC 9V45 by D512, row 200: every bit but ER, as specified; the Xeons are D512 §3's sealed prediction). By public part specification, the EPYC 9V74 and 9V45 and the Xeon 8573C and 6975P-C carry every one of these bits except ER.
   hwprobe records none of them: it reads sse2, ssse3, sse4_1, bmi1, bmi2, adx, sha_ni and vpclmulqdq from
   `/proc/cpuinfo`, and AVX512F through its own probe. Each family's guard therefore reads its own bits and refuses when
   one is absent. That is set AZ's `ZREQ_ECX7` shape for VPCLMULQDQ. A leg without the feature is then a CPUID-conditioned arm (D446), never a
@@ -38003,3 +38003,39 @@ right for a profiler pointed at a scratch worktree, and wrong when the script it
 worktree carries a link to a main checkout. A worktree of a bare repository has no main checkout and stays bare. A
 measurement that records `lean_route` among its conditions (`kernel_cost.py`) now reads `wrapper` from such a worktree,
 which is the route that ran.
+
+## D512 — Row 200: hwprobe records the leaf-7 bits D495 §3 marked NOT READ (VNNI, VBMI, VBMI2, GFNI, CD, ER), and reads them per draw
+
+**Why.** D495 §3 priced wave Z3's referee column by public part specification and marked it NOT READ: hwprobe printed
+sse2 through vpclmulqdq and nothing of what class C's families need beyond set AT's F, DQ, BW and VL. A referee column
+priced from a data sheet is a claim about a part, and a hosted runner is a draw, so the bits are read on the leg that
+runs, every time, beside the processor's name.
+
+### 1. The change
+- The processor step of `hwprobe.yml` prints one line per bit, `leaf7 <flag>: present` or `leaf7 <flag>: NOT REPORTED`,
+  as the OS reports it: `/proc/cpuinfo` (avx512_vnni, avx512vbmi, avx512_vbmi2, gfni, avx512cd, avx512er) or, on macOS,
+  `machdep.cpu.leaf7_features` (AVX512VNNI, AVX512VBMI, AVX512VBMI2, GFNI, AVX512CD, AVX512ER). A record, not a guard:
+  each Z3 family's own probe reads CPUID itself and refuses when a bit is absent (set AZ's `ZREQ_ECX7` shape, D495 §3).
+
+### 2. The readings (run 48181888564 at aadef3a, the same tree rebased; read from each job's log)
+| attempt | ubuntu-latest drew | VNNI | VBMI | VBMI2 | GFNI | CD | ER | macos-15-intel drew |
+|---|---|---|---|---|---|---|---|---|
+| 1 | AMD EPYC 9V45 96-Core | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 2 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| 3 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+- D495 §3's spec reading HOLDS for the EPYC 9V45: every bit but ER. The 7763 (no AVX-512) and the i7-8700B carry none,
+  which is the leg a family probe refuses by CPUID (D446), never a silent pass.
+- Each of the five Linux needles has now printed both `present` and `NOT REPORTED` on a real draw, so none is a
+  misspelling that can only read absent. ⚠️ `avx512er` has printed only NOT REPORTED, and no hosted runner can show
+  otherwise (ER shipped on Xeon Phi only): its spelling rests on the kernel's own flag name, not on a reading.
+
+### 3. SEALED before any Intel Xeon leg reads (written 12-08 ~16:4x PST, while attempt 3 ran; attempt 3 drew none)
+- PREDICTION: on an Intel Xeon 8573C or 6975P-C draw, VNNI, VBMI, VBMI2, GFNI and CD read `present` and ER reads
+  NOT REPORTED, the same row as the EPYC 9V45. WRONG IF any of the five reads NOT REPORTED, or ER reads present, on
+  either part. Any other draw (an AMD part, an older Xeon) is a reading of that part and judges nothing here.
+
+### 4. Limits
+- The macOS spellings stay unverified on a part with AVX-512: every macos-15-intel leg drawn so far is an i7-8700B,
+  so its NOT REPORTED is not yet evidence that the needle could read present.
+- `/proc/cpuinfo` is the kernel's report, not CPUID: a bit the kernel masks reads NOT REPORTED. The family probes read
+  CPUID directly, which is why this record is not the guard.
