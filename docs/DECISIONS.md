@@ -37971,3 +37971,40 @@ baseline is empty. That gate runs in CI's `build` job, and this branch had no PR
 job never read it (x86lean's CLAUDE.md, "a push runs Scrub ALONE"). The script now carries the repository's guard as
 its first statement, and `refuse_unknown` stays: `--bogus` is refused (rc 1) before the census runs; the gate and its
 selftest rc 0; the census selftest passes.
+
+## D509 — `lean_route` took bare `lake` when it ran FROM a linked worktree with no sibling wrapper (one in a session scratch directory); such a worktree now takes its MAIN checkout's `../saltbuild.sh`, read from git
+
+**Found.** 2026-12-08, while Z1's master merge was rehearsed in a linked worktree under a session scratch directory:
+`check_readme_lean.py` printed `lean-route: via bare …/lake (no ../saltbuild.sh beside this checkout — expected on a CI
+runner, a defect on a shared seat)` and ran `lake env lean` outside the fleet lock. It failed in about a second on
+missing oleans, so nothing heavy ran; on a built tree, or from a profiler, the same route runs the heaviest job class
+this box has outside its lock. The route is chosen from the SCRIPT's own checkout (`<root>/../saltbuild.sh`). That is
+right for a profiler pointed at a scratch worktree, and wrong when the script itself lives in one.
+
+### 1. The change
+- `main_checkout(root)`: the main working tree when `root` is the top of a linked worktree (git's common dir, asked
+  with `--path-format=absolute`, ends in `.git`, and its parent is the main checkout), else None. A subdirectory, or a
+  directory inside some other repository, answers None, so nothing walks upward.
+- `route()`: the sibling wrapper as before; failing it, the main checkout's sibling wrapper; failing both, bare. The
+  git call runs only when the sibling is absent, so the common case costs nothing new.
+- Not taken: refusing bare off a CI runner. x86lean is public, and an outside reader's clone has no wrapper; there bare
+  is the only route, and it is right on a box with one job. The defect was a fleet worktree reading as an outside
+  clone, and this closes that case without changing the outside one.
+- CLAUDE.md's route sentence, the module docstring and the bare route's printed reason now name the main checkout.
+
+### 2. Red first, and backwards
+- Five new selftest arms over real repositories built in a temporary directory (a main checkout, a linked worktree
+  elsewhere, a subdirectory of the checkout, a plain directory). On the old `route()`: 37/38, the one red being "a
+  linked worktree takes its MAIN checkout's wrapper". A first spelling of the plain-directory arm sat beside the earlier
+  arms' wrapper and went red on its own fixture; it now uses a directory whose parent holds none.
+- After the change: 38/38. Three mutants on copies, the unmutated copy first as the control (38/38): the top-level
+  check dropped reds only the subdirectory arm; the main checkout's wrapper taken without its runnable check reds only
+  "a linked worktree whose MAIN checkout has NO wrapper"; the fallback removed reds only the linked-worktree arm. The
+  harness's first run copied the module without `portable.py`; its control failed, and that is how it was caught.
+- Driven on the case that found it: for the rehearsal's scratch worktree, the old `route()` answers bare `lake` and the
+  new one the fleet wrapper beside the main checkout. `check_lean_route.py` rc 0.
+
+**Limits.** A separate CLONE placed in a scratch directory still has no wrapper and still goes bare, printing so: only a
+worktree carries a link to a main checkout. A worktree of a bare repository has no main checkout and stays bare. A
+measurement that records `lean_route` among its conditions (`kernel_cost.py`) now reads `wrapper` from such a worktree,
+which is the route that ran.
