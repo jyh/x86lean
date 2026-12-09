@@ -1757,9 +1757,89 @@ def selftest_measure_scope():
         finally:
             sys.argv, measure = argv, real_measure
         out = buf.getvalue()
-        arm(f"D511 §4: arm 2 with its plant module UNREAD on {what} FAILs (rc 1), never NEUTRAL",
-            rc_u == 1 and "could not decide its plant" not in out and "straddles it" not in out,
+        arm(f"D511 §4: arm 2 with its plant module UNREAD on {what} FAILs (rc 1), never NEUTRAL, worded as a refusal",
+            rc_u == 1 and "could not decide its plant" not in out and "straddles it" not in out
+            and "REFUSED its own reading" in out and "REAL miss" not in out,
             f"rc {rc_u}; verdict line: {next((l for l in out.splitlines() if l.startswith('delta-gate measured')), '-')[:90]}")
+
+    # (1d, 1e) ROW 215 (LOW 2 of kent's non-author delta read of f4b5b73, D513): two single-edit mutants
+    # of §4's code passed 164 of 164. Deleting `not _unread1` survived because (1c)'s unread shapes are ALSO short of two
+    # readings, so `len < 2` stopped them first; sizing `_bud1` off HEAD's median survived because every straddle above
+    # is far from its budget, so a relative budget moved by the head's median changed no verdict. Each arm below creates
+    # its condition, and its CONTROL proves it did, through the real `effective` and `judge_delta` on the registered
+    # budget: no typed expectation. [[feedback-a-probe-must-create-its-condition]]
+    def syntax_measure(base_syn, head_syn):
+        """A stub `measure` whose arm-2 reading carries these X86.Syntax values (None = that pass left it UNREAD)."""
+        def m(*a, **k):
+            if not k.get("plant"):
+                return clean()
+            d = _stub_readings([24700, 24710, 24690], [24700, 24705, 24695, 24700])
+            for side, vals in (("base", base_syn), ("head", head_syn)):
+                for r, v in zip(d["readings"][side], vals):
+                    if v is None:
+                        del r["modules"][PLANT_MODULE]
+                        r["unread"] = [PLANT_MODULE]
+                    else:
+                        r["modules"][PLANT_MODULE] = v
+            if k.get("only"):
+                d["only"] = list(k["only"])
+            return d
+        return m
+
+    def drive(m):
+        global measure
+        sys.argv = ["kernel_delta.py", "--selftest-measure", "--repeats", "3", "--plant", "1"]
+        measure = m
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc_ = selftest_measure()
+        finally:
+            sys.argv, measure = argv, real_measure
+        return rc_, buf.getvalue()
+
+    def vline(out):
+        return next((l for l in out.splitlines() if l.startswith("delta-gate measured")), "-")[:90]
+
+    # The fixture, derived from the plant's REGISTERED budget: base's median b0; the delta sits exactly ON base's
+    # allowance (a straddle at any band > 0); the spread s is a quarter of the gap between the allowance taken off
+    # head's median and the one taken off base's, so the band (≈ 1.77 s with 3 + 4 readings, ≈ 2.05 s with 3 + 3)
+    # clears head's allowance by about half the gap. An absolute budget has no gap: the mutant cannot exist there, and
+    # the control says so rather than passing over nothing.
+    _bud = budgets.get(PLANT_MODULE, default_ms)
+    b0 = 1000.0
+    bb = effective(_bud, b0, floor) if _bud else None
+    h0 = b0 + bb if bb is not None else None
+    gap = (effective(_bud, h0, floor) - bb) if bb is not None else 0.0
+    s = gap / 4.0
+    base_v, head_v = [b0 - s, b0, b0 + s], [h0 - s, h0, h0 + s, h0] if h0 is not None else []
+    head_u = [None, h0 - s, h0, h0 + s] if h0 is not None else []
+    j_b = judge_delta(base_v, head_v, bb) if gap > 0 else None
+    j_h = judge_delta(base_v, head_v, effective(_bud, statistics.median(head_v), floor)) if gap > 0 else None
+    j_u = judge_delta(base_v, [v for v in head_u if v is not None], bb) if gap > 0 else None
+    arm(f"CONTROL (row 215) — {PLANT_MODULE}'s registered budget is relative, and the fixture straddles base's "
+        f"allowance while clearing head's",
+        gap > 0 and j_b["verdict"] == "UNMEASURABLE" and j_h["verdict"] == "ok" and j_u["verdict"] == "UNMEASURABLE",
+        (f"budget {_bud!r}: base's and head's medians give one allowance, so the head-median mutant cannot exist and "
+         f"(1e) has no condition to create; re-fixture it with a stub `--budget`" if gap <= 0 else
+         f"base allowance {bb:.1f}: {j_b['verdict']}, head allowance: {j_h['verdict']}, unread fixture: {j_u['verdict']}"))
+
+    # (1d) ONE head pass of four leaves the plant's module UNREAD; the other three straddle base's allowance. Each side
+    # still holds 3 readings, so only `not _unread1` keeps this out of NEUTRAL: a FAIL, worded as a refusal.
+    rc_d, out_d = drive(syntax_measure(base_v, head_u)) if gap > 0 else (None, "")
+    arm("row 215: ONE head pass of four leaving the plant's module UNREAD (3 straddling readings left) FAILs (rc 1) "
+        "as a refusal, never NEUTRAL",
+        rc_d == 1 and "REFUSED its own reading" in out_d and "could not decide its plant" not in out_d
+        and "REAL miss" not in out_d,
+        f"rc {rc_d}; verdict line: {vline(out_d)}")
+
+    # (1e) The straddle is judged against the allowance `verdict` applies, taken off BASE's median. Off head's, this
+    # reading clears its budget (`ok`, a miss) and would FAIL; the run is undecided, so rc 3.
+    rc_e, out_e = drive(syntax_measure(base_v, head_v)) if gap > 0 else (None, "")
+    arm("row 215: arm 2's straddle is judged against the allowance off BASE's median (a reading that clears head's "
+        "allowance is still UNMEASURED, rc 3)",
+        rc_e == 3 and "could not decide its plant" in out_e and "REAL miss" not in out_e,
+        f"rc {rc_e}; verdict line: {vline(out_e)}")
 
     # (2) THE PLANT AND THE SCOPE NAME ONE FILE: the plant, run on a tree holding ONLY the scoped file, must edit it.
     tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-scope-")
@@ -3455,8 +3535,13 @@ def selftest_measure():
     # defect to find"), and §3's first form turned a run that never read the planted module into a green NEUTRAL that
     # 94ee90c had FAILed. Undecided means: no pass of either side left the plant's module unread, each side read it at
     # least twice, and the one-unit rule (`judge_delta`, D154) calls it UNMEASURABLE against the budget `verdict` applies.
-    _unread1 = any(PLANT_MODULE in (r.get("unread") or []) for s_ in ("base", "head") for r in d1["readings"][s_])
-    _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
+    # ⚖️ ROW 215 (kent's NOTE on f4b5b73): an arm 2 that left its plant's module UNREAD on ANY pass is a REFUSAL, and
+    # it is WORDED as one. It FAILs (rc 1, as D511 §4 rules), but the run never read the plant it planted, so it is not
+    # "a REAL miss": it printed that for one unread head pass of four while `verdict` called the unit UNMEASURABLE.
+    _ur1 = {s_: sum(1 for r in d1["readings"][s_] if PLANT_MODULE in (r.get("unread") or [])) for s_ in ("base", "head")}
+    _unread1 = any(_ur1.values())
+    _urt = " and ".join(f"{_ur1[s_]} of {len(d1['readings'][s_])} {s_}" for s_ in ("base", "head") if _ur1[s_])
+    _bud1 =(effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
              if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
     _j1 = (judge_delta(_b1, _h1, _bud1)
            if (_bud1 is not None and len(_b1) >= 2 and len(_h1) >= 2 and not _unread1) else None)
@@ -3469,6 +3554,9 @@ def selftest_measure():
                    f"budget: the band straddles it" if _j1 else f"{PLANT_MODULE} was not judged")
             print(f"      ⚠️  UNMEASURABLE on arm 2 at --repeats {repeats}: {_jt}, so this run neither saw nor missed "
                   f"the plant. A statement about the box, not the gate (D511 §3-§4).")
+        elif _unread1:
+            print(f"      ⛔ REFUSED on arm 2: {PLANT_MODULE} was UNREAD on {_urt} passes, so this run did not read the "
+                  f"plant it planted. A defect to find (D511 §4, row 215), not a measured miss.")
         for l in lines1:
             print("      " + l)
 
@@ -3488,6 +3576,11 @@ def selftest_measure():
               f" on the same box and is not read either. Not a miss: at a family-wise 5% "
               f"cut this is expected about once in twenty conclusive runs (D224).")
         return 3
+    if bad and _unread1 and "planted-constructor arm" in bad:
+        print(f"delta-gate measured selftest: FAIL ({len(bad)} of 2 arms) — arm 1 was clean, and arm 2 REFUSED its own "
+              f"reading: {PLANT_MODULE} was UNREAD on {_urt} passes, so the run never read its plant. A defect to find "
+              f"(D511 §4, row 215), neither a measured miss nor UNMEASURED.")
+        return 1
     if bad:
         print(f"delta-gate measured selftest: FAIL ({len(bad)} of 2 arms) — arm 1 was "
               f"clean, so this is a REAL miss")

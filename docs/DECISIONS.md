@@ -38118,6 +38118,9 @@ under this spacing has no runner reading until this PR's run.
   NEUTRAL needs the straddle itself, read off the plant's own unit. That means no pass of either side left the module
   unread, each side read it at least twice, and `judge_delta` (D154's one-unit rule) calls it UNMEASURABLE against the
   budget `verdict` applies. Every other rc 3 FAILs.
+  ⚠️ *Noted 2026-12-08 (D513 §3, kent's LOW 1 on f4b5b73); the sentence above is kept as written:* it is about
+  ARM 2's rc 3. Arm 1 has an older NEUTRAL it did not name: `arm 2 NOT RUN` (no base pass of arm 1 read X86.Syntax)
+  returns 3 before arm 2 is measured, and the job publishes NEUTRAL, green. The same on master.
   Two arms drive kent's shape: the module unread on 3 of 4 head passes, and unread on every base pass. Both now FAIL.
   The judgement cases REFUSED and LOUD return to rc 1: their arm-2 X86.Syntax is flat, so the plant's unit reads `ok`, a
   miss, and their UNMEASURABLE unit is Tests.Coverage, not the plant's.
@@ -38158,3 +38161,58 @@ under this spacing has no runner reading until this PR's run.
   (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read those 3 offenders over
   98 calls before the rename and 0 after. The local gates run for §1-§4 did not include it: the arm lives inside the
   `kernel-cost-selftest` job, which profiles, and the scanner was not driven alone.
+
+## D513 — Row 215: the two single-edit mutants of D511 §4 that passed 164 of 164 are killed by named arms, and an arm 2 that left its plant's module unread is worded as a refusal
+
+**Why.** kent's non-author delta read of #250 at f4b5b73 (0 HIGH, 0 MED, 2 LOW, 1 NOTE), as the helm routed it: LOW 1
+is a docs fix-forward (D511 §4 below), LOW 2 and the NOTE are this row.
+- LOW 2: two single-edit mutants of D511 §4's code passed `--selftest` 164 of 164. (a) Deleting `not _unread1` from
+  the condition on `_j1`: D511 §4's two unread arms leave the plant's module unread on 3 or 4 passes of a side, so
+  that side is also short of two readings, and `len(...) >= 2` stopped them before `not _unread1` was reached.
+  (b) Taking `_bud1` off HEAD's median instead of BASE's: X86.Syntax's budget is relative (18.7 %), but every
+  straddle the suite drove sat far from its budget, so an allowance moved by the head's median changed no verdict.
+- NOTE: one head pass of four leaving X86.Syntax unread, the other three straddling, reads rc 1 and prints "arm 1 was
+  clean, so this is a REAL miss", while `verdict` prints the unit UNMEASURABLE. The FAIL is what D511 §4 rules; the
+  words describe a measured miss the run never made.
+
+### 1. The change
+- Arm 2 counts, per side, the passes that left the plant's module unread. When arm 2 fails with any such pass, it
+  prints `REFUSED on arm 2: X86.Syntax was UNREAD on <k> of <n> <side> passes, so this run did not read the plant it
+  planted`, and the summary line reads `FAIL (1 of 2 arms) — arm 1 was clean, and arm 2 REFUSED its own reading ...
+  neither a measured miss nor UNMEASURED`. The rc stays 1, so ci.yml still publishes `failure`. A miss on a fully
+  read plant still prints "a REAL miss".
+- `--selftest` 164 → 167 arms, in `selftest_measure_scope`:
+  - a CONTROL first: the fixture is derived from X86.Syntax's REGISTERED budget through the real `effective` and
+    `judge_delta`, never typed. Base reads 1,000 ms; the delta sits exactly on the allowance taken off base's median
+    (a straddle at any band above 0); the spread is a quarter of the gap between that allowance and the one taken off
+    head's median. The control checks that `judge_delta` calls the fixture UNMEASURABLE against base's allowance and
+    `ok` against head's. If the registered budget ever becomes absolute, the two allowances are one, mutant (b)
+    cannot exist, and the control FAILs and says to re-fixture with a stub `--budget`, rather than passing over
+    nothing.
+  - (1d) one head pass of four leaves X86.Syntax unread and the other three straddle base's allowance: each side
+    keeps three readings, so only `not _unread1` keeps it out of NEUTRAL. Wanted: rc 1, worded as a refusal.
+  - (1e) the same straddle with every pass read: undecided against base's allowance, `ok` (a miss) against head's.
+    Wanted: rc 3, "could not decide its plant".
+  - D511 §4's two unread arms now also require the refusal wording and no "REAL miss".
+
+### 2. Red backwards
+Nineteen mutants, each a fresh copy in `scripts/` run as `__main__ --selftest`: D511's sixteen (§1's nine, §3's four,
+§4's three) and this row's three: (MH) `not _unread1` deleted; (MI) `_bud1` off head's median; (MJ) the refusal
+branch removed, so an unread plant prints "a REAL miss" again.
+19 of 19 KILLED, each by the arm aimed at it (`delta-gate selftest: FAIL (k of 167 arms)`, rc 1): MH reds (1d) alone
+(rc 3, "UNMEASURED"), MI reds (1e) alone (rc 1, a FAIL where the run is undecided), MJ reds the three refusal-wording
+arms, and D511's sixteen each red their own arms as in #250. The CONTROL was then driven red on its own: the same
+`--selftest` with X86.Syntax's budget replaced by an absolute 187 ms (`X86LEAN_DELTA_BUDGET`) reads FAIL 3 of 167, the
+control naming the absolute budget and (1d), (1e) with no reading; every other arm green.
+
+### 3. LOW 1 (kent's read of f4b5b73), the docs fix-forward
+D511 §4's sentence "Every other rc 3 FAILs" is about ARM 2's rc 3, and it stays as written with a note beside it.
+Arm 1 has an older NEUTRAL that the sentence did not name: when no base pass of arm 1 reads X86.Syntax, the selftest
+prints `arm 2 NOT RUN` and returns 3 before arm 2 is measured, with no `delta-gate measured selftest:` line, and
+ci.yml's `3) concl=neutral` publishes NEUTRAL with the job green (summary "no verdict line; rc 3"). The same code is on
+master and is older than D511. Not changed here (the helm decided LOW 1 as wording only).
+
+**Limits.** These arms drive stubbed readings; no runner reads them. At the registered 18.7 % and a 1,000 ms base,
+the two allowances are 187.00 and 221.97 ms; (1e)'s band is ±15.50 ms around a delta of 187.00, so it clears head's
+allowance by 19.47 ms, and (1d)'s is ±17.89 (both computed through `effective` and `judge_delta`). They test which
+median the code takes, not any box's band. Arm 1's NEUTRAL in §3 is unchanged.
