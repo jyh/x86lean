@@ -38047,9 +38047,17 @@ succeeded. `objdump for the census: /usr/bin/llvm-objdump-22 -> Ubuntu LLVM vers
 `OK (18 shapes + 13 arms + 9 D491 arms)`; the join printed the three exclusions and `primitive-census silicon join: OK
 (1802 probed forms join siliconTable; 3 exclusion(s) printed above)`, the same count as the development box.
 
-**kent's read (L369, at 2a75142; seat page x251-read.md): 0 HIGH, 0 MED, 1 LOW, 3 NOTE, all taken.** LOW: "Limits" said
+**kent's read (L369, at 2a75142): 0 HIGH, 0 MED, 1 LOW, 3 NOTE, all taken.** LOW: "Limits" said
 every row has a probed form; three have a live exclusion instead (corrected above). NOTE 1: five of the nine D491 arms
 drive `check_silicon_join`, not nine; the conclusion holds, since the selftest stays OK with `hlt` unexcluded or with no
 probe path at all (corrected in "Why" and the PR body). NOTE 2: D491 §1's sentence had been rewritten, not annotated as
 §1 claims; its original words are restored with the annotation beside them. NOTE 3: nothing pins 1,802 and `build` is
 not required (now in "Limits"); the Usage docstring names `--silicon-join`.
+
+**Read on the PR run at 0b0fe30 (48198648685), job by job: `kernel-cost-selftest` FAILED, 1 of 47 arms.** The
+temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: this entry's `--silicon-join`
+(`primitive-census-silicon-`, primitive_census.py:1539; master has none). A directory without the prefix is one
+`kernel_cost`'s own-tree fallback cannot recognise. Renamed `x86lean-primitive-census-silicon-`; the arm's scanner
+(`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read that 1 offender over 96 calls
+before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
+The line above that named a private page is reworded.

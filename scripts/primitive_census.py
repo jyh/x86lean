@@ -1536,7 +1536,7 @@ def main():
     if a.selftest:
         return selftest()
     if a.silicon_join:
-        work = a.work or tempfile.mkdtemp(prefix="primitive-census-silicon-")
+        work = a.work or tempfile.mkdtemp(prefix="x86lean-primitive-census-silicon-")
         forms = silicon_forms(work)
         print(f"primitive-census silicon join: OK ({len(forms)} probed forms join siliconTable; "
               f"{len(SILICON_UNPARSED)} exclusion(s) printed above)")
