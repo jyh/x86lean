@@ -38023,6 +38023,10 @@ runs, every time, beside the processor's name.
 | 1 | AMD EPYC 9V45 96-Core | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 | 2 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
 | 3 | AMD EPYC 7763 64-Core | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+| run 48198837134 (12b820b, the push of this record) | Intel Xeon Platinum 8370C | present | present | present | present | present | NOT REPORTED | Intel Core i7-8700B: all six NOT REPORTED |
+- The first Intel part with AVX-512 among this record's draws, the Xeon Platinum 8370C (run 48198837134, triggered by this record's own push,
+  read 12-08 ~17:4x PST from its job log), reads the same row as the 9V45: the five present, ER NOT REPORTED. It is an older
+  Xeon than §3 names, so by §3's own terms it judges nothing there; it is a reading of the 8370C.
 - D495 §3's spec reading HOLDS for the EPYC 9V45: every bit but ER. The 7763 (no AVX-512) and the i7-8700B carry none,
   which is the leg a family probe refuses by CPUID (D446), never a silent pass.
 - Each of the five Linux needles has now printed both `present` and `NOT REPORTED` on a real draw, so none is a
