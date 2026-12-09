@@ -150,25 +150,25 @@ AT(y_vmovq_rx_17_r9_at)
 FN(y_vmovq_xm_2)
         PRE
 AT(y_vmovq_xm_2_at)
-        {evex} vmovq (%rbx), %xmm2                      /* 62 f1 fe 08 7e 13 */
+        .byte 0x62, 0xf1, 0xfe, 0x08, 0x7e, 0x13        /* {evex} vmovq (%rbx), %xmm2, by .byte (clang's encoding; GNU as writes another) */
         POST
 
 FN(y_vmovq_xm_18)
         PRE
 AT(y_vmovq_xm_18_at)
-        vmovq (%rbx), %xmm18                            /* 62 e1 fe 08 7e 13 */
+        .byte 0x62, 0xe1, 0xfe, 0x08, 0x7e, 0x13        /* vmovq (%rbx), %xmm18, by .byte (clang's encoding; GNU as writes another) */
         POST
 
 FN(y_vmovq_mx_1)
         PRE
 AT(y_vmovq_mx_1_at)
-        {evex} vmovq %xmm1, (%rbx)                      /* 62 f1 fd 08 d6 0b */
+        .byte 0x62, 0xf1, 0xfd, 0x08, 0xd6, 0x0b        /* {evex} vmovq %xmm1, (%rbx), by .byte (clang's encoding; GNU as writes another) */
         POST
 
 FN(y_vmovq_mx_17)
         PRE
 AT(y_vmovq_mx_17_at)
-        vmovq %xmm17, (%rbx)                            /* 62 e1 fd 08 d6 0b */
+        .byte 0x62, 0xe1, 0xfd, 0x08, 0xd6, 0x0b        /* vmovq %xmm17, (%rbx), by .byte (clang's encoding; GNU as writes another) */
         POST
 
 FN(y_vmovlps_xxm_2_1)
@@ -1063,4 +1063,28 @@ FN(y_vpinsrq_xxmi_18_17_i255)
         PRE
 AT(y_vpinsrq_xxmi_18_17_i255_at)
         vpinsrq $255, (%rbx), %xmm17, %xmm18            /* 62 e3 f5 00 22 13 ff */
+        POST
+
+FN(y_vmovq_xm_2_g)
+        PRE
+AT(y_vmovq_xm_2_g_at)
+        .byte 0x62, 0xf1, 0xfd, 0x08, 0x6e, 0x13        /* {evex} vmovq (%rbx), %xmm2, by .byte (GNU's encoding) */
+        POST
+
+FN(y_vmovq_xm_18_g)
+        PRE
+AT(y_vmovq_xm_18_g_at)
+        .byte 0x62, 0xe1, 0xfd, 0x08, 0x6e, 0x13        /* vmovq (%rbx), %xmm18, by .byte (GNU's encoding) */
+        POST
+
+FN(y_vmovq_mx_1_g)
+        PRE
+AT(y_vmovq_mx_1_g_at)
+        .byte 0x62, 0xf1, 0xfd, 0x08, 0x7e, 0x0b        /* {evex} vmovq %xmm1, (%rbx), by .byte (GNU's encoding) */
+        POST
+
+FN(y_vmovq_mx_17_g)
+        PRE
+AT(y_vmovq_mx_17_g_at)
+        .byte 0x62, 0xe1, 0xfd, 0x08, 0x7e, 0x0b        /* vmovq %xmm17, (%rbx), by .byte (GNU's encoding) */
         POST

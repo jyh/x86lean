@@ -38515,3 +38515,48 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 - **OWED for P7:** the unit's K on katmai, and its registration at that K in both registries and in
   `scripts/kernel_delta_estimates.txt`. Until then `kernel_delta` reads `Tests.AnchorsEvexC4` as NEW (its refuse
   class). The slot is asked with row 218's K2 and 223b's K1.
+
+### 11. P3's first AVX-512 draw refused the harness, and why: two assemblers, and the corpus runs only GNU's encoding
+- **The refusal (run 48386524991, ubuntu leg, AMD EPYC 9V45, AVX-512 present).** All four probe builds exited 2: the
+  probe's byte check refused `y_vmovq_xm_2`, `y_vmovq_xm_18`, `y_vmovq_mx_1` and `y_vmovq_mx_17` ("the bytes at its _at
+  label are not the declared instruction") in each of the four builds and no other function (plant-op's own refusal of
+  its planted `y_vmovd_xr_2` beside them, as designed; read in the artifact evexc4-ubuntu-latest). A refusal of the
+  harness, never a verdict on a row: the
+  runner builds `evexc4_ops.S` with gcc (GNU as), which encodes vmovq's EVEX memory forms as 66 0F W1 6E (load) and
+  66 0F W1 7E (store), where clang, whose bytes `BYTES` declares, writes F3 0F W1 7E and 66 0F W1 D6.
+- **Which encoding the corpus runs, measured (`objdump -d` over the 402 corpus files, every EVEX vmovq with a memory
+  operand, classified by EVEX.pp and opcode):** 105 loads as 66 0F W1 6E (dav1d 37, x264 66, ffmpeg 2) and 172 stores
+  as 66 0F W1 7E (dav1d 159, glibc 12, x264 1). **None is clang's.** So the census's EVEX-line credit for vmovq x,m and
+  m,x stood on silicon rows of an encoding the corpus never runs.
+- **Decided: GNU's encodings join set BD as their own functions.** `y_vmovq_xm_{2,18}_g` and `y_vmovq_mx_{1,17}_g`, the
+  twins' arm, mnemonic, shape, registers and text at GNU's bytes, APPENDED last: `build` draws every row's seeds from
+  one RNG in OPS order, so the 338 rows before them are byte-identical (and so are their P7 pins). 346 rows over 173
+  functions. Their bytes are DERIVED from the twin's (`gnu_bytes`: a load's pp 10 → 01 and opcode 7E → 6E; a store's
+  opcode D6 → 7E; EVEX.R/R', the map and ModRM are the twin's), never typed.
+- **THE PIN SET: eight functions written by `.byte`** in `evexc4_ops.S`, the asm text kept in the comment: GNU's four
+  (clang has no text for them) and the four clang twins GNU as re-encodes (`GNU_DIFFERS`), so the probe runs the
+  declared bytes whichever assembler builds it.
+- **Three readings of GNU's bytes, none of them the derivation.** (1) The selftest disassembles each `.byte` encoding
+  with LLVM's decoder and requires its twin's text: `vmovq (%rbx), %xmm2` and `(%rbx), %xmm18`, `%xmm1, (%rbx)`,
+  `%xmm17, (%rbx)`. Red, two mutants of `gnu_bytes` (the load's pp kept; the store's opcode 6F), each KILLED by that arm
+  (`<unknown>`; `vmovdqa64`). (2) `oracle_availability --check-encodings` reads the four FORMS rows below with GNU
+  binutils' objdump beside LLVM's: CLEAN over 1,741 forms, 2 disassemblers, 4 red arms. (3) Where a GNU assembler
+  exists (CI's build job, hwprobe's ubuntu leg) the selftest assembles every function's text with it and requires the
+  functions it re-encodes to be EXACTLY `GNU_DIFFERS`, which also reads GNU_ALT's bytes as GNU's own; this box has no
+  GNU assembler, so here the arm prints NOT RUN, declared, and `GNU_DIFFERS` is run 48386524991's four REFUSED lines.
+- **P1, x86isa:** four rows join `FORMS` as `refuses` (`Z3-C4:vmovq_{xm,mx}_g` and `_g_hi`, `.byte` asm, their bytes
+  derived from the clang rows by the same `gnu_bytes`). `--check` over 91 pre-states (yukon, the vendored acl2):
+  all four read `0 executed, 91 refused, 0 stalled`, as do all 72 Z3-C4 rows; the gate reads CLEAN over 1,741 forms,
+  0 red, its controls (`mov`, `cmpxchg8b`) executing at 91 of 91. x86isa runs no EVEX encoding, so this says only that
+  the referee is silicon here too.
+- **The census moves no figure.** `demand_census.py` over the corpus: all 6,404 JSON keys EQUAL to the committed
+  census; only `DEMAND-CENSUS.md`'s forms stamp moves (probes 4,267 → 4,271), regenerated. `primitive_census
+  --silicon-join` prints byte-identical output before and after. GNU's functions add encodings, not forms.
+- **P7:** `mk_evexc4_anchors.py` appends four theorems (173, over 346 rows; the 1,692 lines before them unchanged).
+  `lake build Tests.AnchorsEvexC4` through the wrapper: `saltbuild EXIT=0`, 24 jobs, **0 tagged errors**, 39 s; the
+  audit after it (`saltbuild EXIT=0`, 0 tagged errors) reads `[propext, Quot.sound]` for all four new pins, beside the
+  imported control (`Lean.reduceBool` printing `Lean.trustCompiler`). `--check` and `--selftest` pass (346 of 346 rows
+  pinned, 173 theorems). The census check reds the old document (STALE: 4,267 → 4,271 probe forms) and passes the new.
+- TRUSTBASE's set BD sentence names both encodings.
+- **OWED, in order:** (b) re-draw P3 on this head until a leg reads AVX-512, on both vendors; (c) P7's K on katmai, now
+  with four more theorems; (d) the PR.

@@ -126,6 +126,14 @@ def ops():
             for i in (ims[2], ims[3]):
                 add("y_%s_xxmi_%d_%d_i%d" % (mn, d, a, i), "insr", mn, "xxmi", d, a, None, None, i,
                     "%s $%d, (%%rbx), %%xmm%d, %%xmm%d" % (mn, i, a, d))
+    # ⭐ D522 §11: GNU's encodings of vmovq's two memory forms, their own functions, APPENDED LAST (`build` draws every
+    # row's seeds from one RNG in this order, so an append leaves the other 338 rows and their P7 pins byte-identical).
+    # The asm text is the twin's; the bytes are GNU's (`GNU_ALT` below), pinned by `.byte`. The corpus runs ONLY these:
+    # 105 EVEX vmovq loads as 66 0F W1 6E and 172 stores as 66 0F W1 7E, none as clang's F3 7E / 66 D6.
+    for d in (2, 18):
+        add("y_vmovq_xm_%d_g" % d, "movgld", "vmovq", "xm", d, None, None, None, None, "vmovq (%%rbx), %%xmm%d" % d)
+    for s in (1, 17):
+        add("y_vmovq_mx_%d_g" % s, "movgst", "vmovq", "mx", None, None, s, None, None, "vmovq %%xmm%d, (%%rbx)" % s)
     return out
 
 
@@ -302,6 +310,36 @@ BYTES = {
     "y_vpinsrq_xxmi_18_17_i2": "62e3f500221302",
     "y_vpinsrq_xxmi_18_17_i255": "62e3f5002213ff",
 }
+# ⭐ D522 §11: GNU's encodings, DERIVED from the clang twin's bytes by the one field each differs in, never typed. A load:
+# F3 0F W1 7E /r (pp = 10) becomes 66 0F W1 6E /r (pp = 01, opcode 6E); a store: 66 0F W1 D6 /r becomes 66 0F W1 7E /r
+# (opcode 7E). EVEX.R/R', ModRM and the map are the twin's: in all four the XMM is ModRM.reg and the memory ModRM.rm. The
+# selftest reads each back through LLVM's decoder (the twin's text) and, where a GNU assembler exists, through GNU's
+# encoder (these bytes).
+GNU_ALT = {"y_vmovq_xm_2_g": "y_vmovq_xm_2", "y_vmovq_xm_18_g": "y_vmovq_xm_18",
+           "y_vmovq_mx_1_g": "y_vmovq_mx_1", "y_vmovq_mx_17_g": "y_vmovq_mx_17"}
+
+
+def gnu_bytes(twin_hex, arm):
+    b = bytearray.fromhex(twin_hex)
+    if not (b[0] == 0x62 and b[2] & 0x80 and len(b) == 6):
+        raise SystemExit("⛔ gnu_bytes: %s is not a 6-byte EVEX W1 encoding" % twin_hex)
+    if arm == "movgld" and b[2] & 3 == 2 and b[4] == 0x7E:
+        b[2], b[4] = (b[2] & ~3) | 1, 0x6E
+    elif arm == "movgst" and b[2] & 3 == 1 and b[4] == 0xD6:
+        b[4] = 0x7E
+    else:
+        raise SystemExit("⛔ gnu_bytes: %s is not clang's %s encoding (F3 7E load / 66 D6 store)" % (twin_hex, arm))
+    return b.hex()
+
+
+for _fn, _tw in GNU_ALT.items():
+    BYTES[_fn] = gnu_bytes(BYTES[_tw], next(o[1] for o in OPS if o[0] == _fn))
+# THE PIN SET: every function one of the two assemblers would encode otherwise is written as `.byte` in evexc4_ops.S,
+# so the probe runs the declared bytes whichever assembler builds it. GNU_DIFFERS is what GNU as re-encodes: read on
+# hwprobe run 48386524991's ubuntu leg (REFUSED, "the bytes at its _at label are not the declared instruction") and
+# re-derived by the selftest wherever a GNU assembler exists (CI's build job; hwprobe's ubuntu leg).
+GNU_DIFFERS = {"y_vmovq_xm_2", "y_vmovq_xm_18", "y_vmovq_mx_1", "y_vmovq_mx_17"}
+PIN = set(GNU_ALT) | GNU_DIFFERS
 
 
 # ── THE TEXTBOOK: byte arrays over the whole frame ───────────────────────────────────────────────────────────────
@@ -490,8 +528,13 @@ def asm():
            "   refuses the run unless each function's bytes are the declared ones. */", "", PRE_POST]
     for op in OPS:
         fn, a, bs = op[0], op[9], BYTES[op[0]]
-        out += ["FN(%s)" % fn, "        PRE", "AT(%s_at)" % fn,
-                "        %-48s/* %s */" % (a, " ".join(bs[i:i + 2] for i in range(0, len(bs), 2))), "        POST", ""]
+        if fn in PIN:   # D522 §11: an assembler would encode it otherwise; the text is kept beside the bytes
+            line = "        %-48s/* %s, by .byte (%s) */" % (
+                ".byte " + ", ".join("0x" + bs[i:i + 2] for i in range(0, len(bs), 2)), a,
+                "GNU's encoding" if fn in GNU_ALT else "clang's encoding; GNU as writes another")
+        else:
+            line = "        %-48s/* %s */" % (a, " ".join(bs[i:i + 2] for i in range(0, len(bs), 2)))
+        out += ["FN(%s)" % fn, "        PRE", "AT(%s_at)" % fn, line, "        POST", ""]
     return "\n".join(out)
 
 
@@ -543,11 +586,52 @@ def header(plant=False, plant_gpr=False, plant_mem=False, plant_op=False):
 
 def bytes_module():
     import oracle_availability as OA
-    got = OA.encode_forms([op[9] for op in OPS])
-    bad = [op[0] for op in OPS if not all(c in "0123456789abcdef" for c in got[op[9]])]
+    cl = [op for op in OPS if op[0] not in GNU_ALT]     # D522 §11: GNU_ALT's bytes are derived, not clang's
+    got = OA.encode_forms([op[9] for op in cl])
+    bad = [op[0] for op in cl if not all(c in "0123456789abcdef" for c in got[op[9]])]
     if bad:
-        raise SystemExit("⛔ the assembler refused %d forms (first: %s: %s)" % (len(bad), bad[0], got[OPS[0][9]]))
-    return "BYTES = {\n" + "".join('    "%s": "%s",\n' % (op[0], got[op[9]]) for op in OPS) + "}\n"
+        raise SystemExit("⛔ the assembler refused %d forms (first: %s: %s)" % (len(bad), bad[0], got[cl[0][9]]))
+    return "BYTES = {\n" + "".join('    "%s": "%s",\n' % (op[0], got[op[9]]) for op in cl) + "}\n"
+
+
+def _assemble_each(asms, cmd):
+    """{asm: objdump -d listing} for one assembler, one .s per form (a refusal is NAMED, never shifts a neighbour)."""
+    import subprocess
+    import tempfile
+    out = {}
+    with tempfile.TemporaryDirectory(prefix="x86lean-c4-") as td:
+        for i, a in enumerate(asms):
+            src, obj = os.path.join(td, "f%d.s" % i), os.path.join(td, "f%d.o" % i)
+            open(src, "w", encoding="utf-8").write("    .text\n    %s\n" % a)
+            r = subprocess.run(cmd + [src, "-o", obj], capture_output=True, text=True)
+            out[a] = (subprocess.run(["objdump", "-d", obj], capture_output=True, text=True).stdout
+                      if r.returncode == 0 else "REFUSED: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    return out
+
+
+def _insn_text(listing):
+    """The instruction text (mnemonic and operands, spaces normalised) of a one-instruction `objdump -d` listing."""
+    import oracle_availability as OA
+    for ln in listing.splitlines():
+        if not OA._ADDR.match(ln):
+            continue
+        f = [x for x in OA._ADDR.sub("", ln, count=1).split("\t") if x.strip()]
+        while f and OA._BYTES_ONLY.fullmatch(f[0]):
+            f.pop(0)
+        if f:
+            return " ".join(" ".join(f).split())
+    return None
+
+
+def gnu_as():
+    """The GNU assembler's argv on this box, or None (macOS's `as` is clang's)."""
+    import shutil
+    import subprocess
+    a = shutil.which("as")
+    if not a:
+        return None
+    v = subprocess.run([a, "--version"], capture_output=True, text=True).stdout
+    return [a, "--64"] if v.startswith("GNU assembler") else None
 
 
 def selftest():
@@ -561,8 +645,36 @@ def selftest():
     say(len(BYTES) == len(OPS) and set(BYTES) == {o[0] for o in OPS},
         "a declared encoding for every function (%d declared, %d functions)" % (len(BYTES), len(OPS)))
     got = OA.encode_forms([op[9] for op in OPS])
-    bad = [op[0] for op in OPS if got[op[9]] != BYTES.get(op[0])]
-    say(not bad, "the declared bytes equal clang's for all %d functions%s" % (len(OPS), (": %s" % bad[:4]) if bad else ""))
+    bad = [op[0] for op in OPS if op[0] not in GNU_ALT and got[op[9]] != BYTES.get(op[0])]
+    say(not bad, "the declared bytes equal clang's for all %d functions but GNU_ALT's %d%s"
+        % (len(OPS) - len(GNU_ALT), len(GNU_ALT), (": %s" % bad[:4]) if bad else ""))
+    # ⭐ D522 §11: GNU_ALT's bytes are derived; three readings of them, none of which is the derivation.
+    ops_ = {o[0]: o for o in OPS}
+    say(set(GNU_ALT) <= set(ops_) and all(ops_[f][1:10] == ops_[t][1:10] for f, t in GNU_ALT.items())
+        and all(BYTES[f] != BYTES[t] for f, t in GNU_ALT.items()),
+        "each GNU_ALT function is its twin's (arm, mnemonic, shape, registers, text) at other bytes (%d)" % len(GNU_ALT))
+    differ = {op[0] for op in OPS if got[op[9]] != BYTES[op[0]]}
+    say(differ == set(GNU_ALT), "the functions whose bytes are not clang's encoding of their text are exactly GNU_ALT "
+        "(%s)" % ", ".join(sorted(differ)))
+    say(PIN == set(GNU_ALT) | GNU_DIFFERS and not (GNU_DIFFERS & set(GNU_ALT)) and GNU_DIFFERS == set(GNU_ALT.values()),
+        "the pin set is GNU_ALT and the clang twins GNU as re-encodes (%d by .byte)" % len(PIN))
+    clang_c = ["clang", "-target", "x86_64-unknown-linux-gnu", "-c"]
+    dec = _assemble_each([".byte " + ",".join("0x" + BYTES[f][i:i + 2] for i in range(0, len(BYTES[f]), 2))
+                          for f in sorted(GNU_ALT) + sorted(GNU_ALT.values())], clang_c)
+    txt = {f: _insn_text(dec[".byte " + ",".join("0x" + BYTES[f][i:i + 2] for i in range(0, len(BYTES[f]), 2))])
+           for f in list(GNU_ALT) + list(GNU_ALT.values())}
+    say(all(txt[f] and txt[f] == txt[t] and txt[f].startswith("vmovq") for f, t in GNU_ALT.items()),
+        "LLVM's decoder reads each GNU_ALT encoding as its twin's instruction (%s)"
+        % "; ".join("%s: %s" % (f, txt[f]) for f in sorted(GNU_ALT)))
+    ga = gnu_as()
+    if ga is None:
+        print("  ◌ NOT RUN, declared: no GNU assembler on this box, so GNU_DIFFERS is the record's (run 48386524991's "
+              "REFUSED lines); it is re-derived in CI's build job and on hwprobe's ubuntu leg")
+    else:
+        gg = _assemble_each(sorted({op[9] for op in OPS}), ga)
+        gdiff = {op[0] for op in OPS if OA.bytes_of(gg[op[9]]) != BYTES[op[0]]}
+        say(gdiff == GNU_DIFFERS, "GNU as re-encodes exactly GNU_DIFFERS, and writes GNU_ALT's bytes for their text "
+            "(%d differ: %s)" % (len(gdiff), ", ".join(sorted(gdiff)[:6])))
     bs = [bytes.fromhex(b) for b in BYTES.values()]
     say(all(len(b) <= 8 for b in bs), "every encoding fits the probe's 8-byte op slot")
     say(all(b[0] == 0x62 and (b[3] >> 5) & 3 == 0 for b in bs),

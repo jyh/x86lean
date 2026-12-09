@@ -1857,6 +1857,13 @@ FORMS = [
     ("Z3-C4:vmovq_xm_hi", "vmovq (%rbx), %xmm16", "62e1fe087e03", "refuses"),
     ("Z3-C4:vmovq_mx", "{evex} vmovq %xmm0, (%rbx)", "62f1fd08d603", "refuses"),
     ("Z3-C4:vmovq_mx_hi", "vmovq %xmm16, (%rbx)", "62e1fd08d603", "refuses"),
+    # ⭐ D522 §11: GNU's encodings of the two memory forms (66 0F W1 6E load, 66 0F W1 7E store), the ones the corpus
+    # runs; each derived from the clang row above by mk_evexc4_rows.gnu_bytes and written by `.byte` (clang has no text
+    # for them).
+    ("Z3-C4:vmovq_xm_g", ".byte 0x62,0xf1,0xfd,0x08,0x6e,0x03", "62f1fd086e03", "refuses"),
+    ("Z3-C4:vmovq_xm_g_hi", ".byte 0x62,0xe1,0xfd,0x08,0x6e,0x03", "62e1fd086e03", "refuses"),
+    ("Z3-C4:vmovq_mx_g", ".byte 0x62,0xf1,0xfd,0x08,0x7e,0x03", "62f1fd087e03", "refuses"),
+    ("Z3-C4:vmovq_mx_g_hi", ".byte 0x62,0xe1,0xfd,0x08,0x7e,0x03", "62e1fd087e03", "refuses"),
     ("Z3-C4:vmovlps_xxm", "{evex} vmovlps (%rbx), %xmm1, %xmm0", "62f174081203", "refuses"),
     ("Z3-C4:vmovlps_xxm_hi", "vmovlps (%rbx), %xmm17, %xmm16", "62e174001203", "refuses"),
     ("Z3-C4:vmovlps_mx", "{evex} vmovlps %xmm0, (%rbx)", "62f17c081303", "refuses"),
