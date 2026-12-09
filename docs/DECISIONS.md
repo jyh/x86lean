@@ -38363,3 +38363,14 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   The seal says outside means re-priced: C4's pins price at **105 to 278 ms** each on this frame, so P7's forecast is
   the pin count times that, a cheaper family than the class rate. Not measured: the GPR-destination forms (`movg`
   r,x and `extr` to a register), which `emAgrees` cannot state; their frame is P2's to design.
+
+### 6. P1's result (12-09 ~10:2x PST, yukon, the shared vendored `acl2` at the pin c8897a3)
+- **P1 HELD.** 68 rows join `FORMS` as `refuses`, labelled `Z3-C4:`: 34 cells (vmovd and vmovq at x,r · r,x · x,m ·
+  m,x; vmovlps, vmovhps, vmovlpd and vmovhpd at x,x,m · m,x; vpextrb/w/d/q and vextractps at r,x,i · m,x,i; vpinsrb/w/d/q
+  at x,x,r,i · x,x,m,i), each at registers 0-15 with `{evex}` and at 16-31. The bytes are clang's, through the script's
+  own `encode_forms`, each read back as EVEX (62). `--check-encodings` is CLEAN over 1,737 `FORMS` rows (and 308
+  `P2_FORMS`) with 2 disassemblers and its 4 red arms. `--check` over **91** pre-states: all 68 read `0 executed, 91
+  refused, 0 stalled`, counted from the run's own lines; the gate reads CLEAN, its controls (`mov`, `cmpxchg8b`)
+  executing at 91 of 91. `--selftest` PASS, 12 red arms over 1,737 forms × 91 pre-states.
+- The cells cover every value of the arms' parameters (the pd quad moves, vpextrb/w/q, vextractps, vpinsrd/q), not
+  only the seven demanded mnemonics: an implemented form is a refereed form (§1).
