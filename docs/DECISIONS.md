@@ -35182,7 +35182,7 @@ clang's, compressed disp8×N included.
   field that does not move by design. Recorded, not re-worded.
 - **A finding outside Z1-2:** `primitive_census.silicon_forms` refuses on seven older `siliconTable` rows that no probe
   path declares (hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq). The four EVEX moves are probed
-  once set AT is registered. The tool is in no CI job, so the refusal predates this branch unseen. Queued, not fixed here.
+  once set AT is registered. The tool is in no CI job, so the refusal predates this branch unseen (until D510, which runs it in `build`). Queued, not fixed here.
 - **Receipts (yukon, through `../saltbuild.sh`).** The full build after the last source write: 131 jobs, `route rc=0`,
   0 tagged errors (both orders), 0 warnings from the anchors unit (its head sets `exponentiation.threshold 512`, which
   silences the 96 warnings `decide` printed on a `2 ^ 512` and changes no pin). Axiom gate CLEAN over 10,149
@@ -36349,7 +36349,7 @@ the largest family.
 
 ### 1. The red, the bisect and the diagnosis (12-05 PST, at 6e4a252)
 - **The red:** `silicon_forms`, called directly (no `--src` needed), refuses: "siliconTable mnemonic(s) with no probed
-  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI, so nothing had
+  form: hlt, incsspq, rdsspq, vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq". The tool is not in CI (annotated by D510: it now runs in `build`), so nothing had
   reddened; every SILICON_PATHS entry since (sets AT-AZ) was checked at its parse only.
 - **The bisect** (`git log -S` on each row in `X86/Coverage.lean`): all seven entered on 2026-12-02. The four VEX
   conversions came with D436 §16 (023483b), `hlt` with D444 (9ce9aac), `incsspq` and `rdsspq` with D448 (802069d).
@@ -36380,7 +36380,7 @@ the largest family.
 - **The selftest** gains 9 arms, counted from their own list: the width key both ways, the memory form's suffix kept, no
   suffix outside the census's list, the join's control, and a plant for each of its four refusals. It reads `OK (18
   shapes + 13 arms + 9 D491 arms)`.
-- **What this does not do:** the tool is still not in CI, and its full run needs the pinned sources (`--src`), which this
+- **What this does not do:** the tool is still not in CI (D510, row 188: its selftest and this join now run in `build`), and its full run needs the pinned sources (`--src`), which this
   entry did not run; the join is the part row 193 named.
 - **The rule's sibling sweep** (every `scripts/` and `hwprobe/` file naming `cvtsi2s`): `claimed_forms.py`,
   `p2_residue.py`, `p2_roster.py`, `resolve_names.py`, `reach_table.py` and `rows_on_x86isa.py` read census keys, spell
@@ -38158,6 +38158,64 @@ under this spacing has no runner reading until this PR's run.
   (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read those 3 offenders over
   98 calls before the rename and 0 after. The local gates run for §1-§4 did not include it: the arm lives inside the
   `kernel-cost-selftest` job, which profiles, and the scanner was not driven alone.
+
+## D510 — Row 188: the primitive census's selftest and its silicon join run in CI's `build` job; #239 is closed as superseded by D491
+
+**Why.** `primitive_census.py`'s silicon join refused on seven `siliconTable` rows from 12-02 to 12-05 and nothing reddened,
+because no job ran the tool (D483 recorded the refusal; D491 §1 bisected and fixed it). Two branches fixed the same seven:
+#239 (its own D-note, which never landed) and wave Z1's D491 (merged at fb91634). D491 §3 says what it did not do: "the tool is still not
+in CI". #239 carried a CI line for `--selftest` alone. That line is not enough on D491's tree: five of D491's nine selftest arms
+drive `check_silicon_join` over hand-built sets (`{"pshufb", "hlt"}` and the like; three test the width key and one the
+exclusions' files), so a NEW `siliconTable` row with no probed form would still pass every arm. Only the join over the tree's own table and probes sees that.
+
+### 1. The change
+- `primitive_census.py --silicon-join [--work DIR]` runs `silicon_forms` alone over this tree, with no pinned sources:
+  the real `siliconTable`, every SILICON_PATHS generator, clang and objdump on the census's own path. It prints the
+  exclusions and `primitive-census silicon join: OK (<n> probed forms join siliconTable; …)`, or refuses (rc 1) with the
+  join's own message. 1,802 forms at fb91634, 3.7 s on a development box.
+- `ci.yml`'s `build` job gains a step after the demand census: `--selftest`, then `--silicon-join`, behind the LLVM
+  objdump that step links (the join reads LLVM's text, as the census does since D391), refusing on any other objdump.
+- #239 is closed as superseded: D491 is the fix of record, and this entry carries #239's one live part, its CI line,
+  widened to the join. D483's and D491's "not in CI" sentences are annotated, not rewritten.
+
+### 2. Red backwards, through the CLI the step runs (each mutant a fresh copy in `scripts/`, run as `__main__`)
+- CONTROL, no mutation: rc 0, `OK (1802 probed forms …; 3 exclusion(s) printed above)`.
+- D491's first cause restored (`silicon_key` takes the printed mnemonic, `k = f[0]`, not `width_keyed(f)`): rc 1,
+  naming exactly `vcvtsi2sdl, vcvtsi2sdq, vcvtsi2ssl, vcvtsi2ssq`.
+- D491's second cause restored (`hlt`'s printed exclusion removed): rc 1, naming exactly `hlt`.
+- An unknown flag is refused by argparse, rc 2.
+
+**Prediction for the PR run.** The new step passes on the runner: clang assembles the join's Mach-O object as it does
+the census's (`x86_64-apple-macos`), LLVM objdump reads it, and the join prints 1,802 forms (the same tree). WRONG IF the
+step refuses on the runner's toolchain (then the join's assembler or disassembler path differs from the census's there,
+which is a finding about the join, not a reason to drop the line), or prints a different count.
+
+**Limits.** The join reads the probes' declared bytes, never a processor: it says every `siliconTable` row has a probed
+form or a live, printed exclusion (three have none: `hlt`, `incsspq`, `rdsspq`, D491's `SILICON_UNPARSED`), not that
+the probe ran (the hwprobe legs read that). Nothing pins the count: any count that keeps one form per unexcluded row
+passes, so 1,802 is a reading, not a gate. `build` is not a required check on master, so a red step blocks no merge at
+the forge; it is caught where every x86lean merge is judged, by reading the run's jobs. The full census (`--src`, the pinned sources) is still run by
+hand only.
+
+**Read on the PR run (48181356943, job `build` 147884867728, head 126de53): the prediction HOLDS.** The new step
+succeeded. `objdump for the census: /usr/bin/llvm-objdump-22 -> Ubuntu LLVM version 22.1.2`; the selftest printed
+`OK (18 shapes + 13 arms + 9 D491 arms)`; the join printed the three exclusions and `primitive-census silicon join: OK
+(1802 probed forms join siliconTable; 3 exclusion(s) printed above)`, the same count as the development box.
+
+**kent's read (L369, at 2a75142): 0 HIGH, 0 MED, 1 LOW, 3 NOTE, all taken.** LOW: "Limits" said
+every row has a probed form; three have a live exclusion instead (corrected above). NOTE 1: five of the nine D491 arms
+drive `check_silicon_join`, not nine; the conclusion holds, since the selftest stays OK with `hlt` unexcluded or with no
+probe path at all (corrected in "Why" and the PR body). NOTE 2: D491 §1's sentence had been rewritten, not annotated as
+§1 claims; its original words are restored with the annotation beside them. NOTE 3: nothing pins 1,802 and `build` is
+not required (now in "Limits"); the Usage docstring names `--silicon-join`.
+
+**Read on the PR run at 0b0fe30 (48198648685), job by job: `kernel-cost-selftest` FAILED, 1 of 47 arms.** The
+temp-directory arm found one `tempfile.mkdtemp` whose prefix is not `x86lean-`: this entry's `--silicon-join`
+(`primitive-census-silicon-`, primitive_census.py:1539; master has none). A directory without the prefix is one
+`kernel_cost`'s own-tree fallback cannot recognise. Renamed `x86lean-primitive-census-silicon-`; the arm's scanner
+(`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read that 1 offender over 96 calls
+before the rename and 0 after. It is the same defect as #250's (D511 §5), found there first and not swept here then.
+The line above that named a private page is reworded.
 
 ## D512 — Row 200: hwprobe records the leaf-7 bits D495 §3 marked NOT READ (VNNI, VBMI, VBMI2, GFNI, CD, ER), and reads them per draw
 
