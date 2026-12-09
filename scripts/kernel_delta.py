@@ -1762,7 +1762,7 @@ def selftest_measure_scope():
             f"rc {rc_u}; verdict line: {next((l for l in out.splitlines() if l.startswith('delta-gate measured')), '-')[:90]}")
 
     # (2) THE PLANT AND THE SCOPE NAME ONE FILE: the plant, run on a tree holding ONLY the scoped file, must edit it.
-    tmp = tempfile.mkdtemp(prefix="kd-plant-scope-")
+    tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-scope-")
     try:
         dst = os.path.join(tmp, plant_file())
         os.makedirs(os.path.dirname(dst))
@@ -1802,7 +1802,7 @@ def selftest_measure_scope():
     def rec_git(*a, **k):
         gits.append(a)
         return "0" * 40
-    keep = tempfile.mkdtemp(prefix="kd-measure-scope-")
+    keep = tempfile.mkdtemp(prefix="x86lean-kd-measure-scope-")
     profile, git = rec_profile, rec_git
     out_ctl, out_sc = io.StringIO(), io.StringIO()
     refused = None
@@ -1894,7 +1894,7 @@ def selftest_measure_scope():
     arm("RED-FIRST — the same reading judged as a gate is REFUSED (rc 2), naming its scope",
         rc_no == 2 and any("SCOPED" in l and plant_file() in l for l in lines_no), f"rc {rc_no}")
     # ...and through the real `--readings` replay, the path a saved `arm2-planted.json` would take.
-    tmp = tempfile.mkdtemp(prefix="kd-readings-scope-")
+    tmp = tempfile.mkdtemp(prefix="x86lean-kd-readings-scope-")
     try:
         rcs = {}
         for tag, data in (("unscoped", clean()), ("scoped", sc)):

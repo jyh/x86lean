@@ -38133,3 +38133,23 @@ under this spacing has no runner reading until this PR's run.
   rc-3 sentence no longer reads a cause into one rc 3.
 - `--selftest` 160 → 164 arms. kent's two LOW 3 mutants, the MED's first form (`arm2_undecided = rc1 == 3`) and §3's
   thirteen were each re-driven on fresh copies run as `__main__` (§4's mutant table is in the PR).
+
+### 5. The reading: #250's run 48194436729 at f4b5b73 (job 147930548698, Azure, image ubuntu-26.04 20261129.15), read 2026-12-08 from the job's own lines
+- The step ran 00:19:07 to 01:51:04Z: 91 min 57 s, 30 % of the 310-minute cap. The prediction said under 170 (WRONG IF
+  over 186). HOLDS.
+- Arm 2 read eight passes, 45 and 57 s cold (X86.Syntax's closure build plus one profile) and 19-25 s warm, 236 s in
+  all. Its first pass line printed at 01:47:53Z and the verdict at 01:51:04Z, so the arm took about 4 minutes. The
+  prediction said under 15 (WRONG IF over 20). HOLDS: `only` narrowed the build on the runner.
+- Arm 2 red its plant: rc 1, X86.Syntax OVER BUDGET, base 2,780-2,910 ms and head 3,890-4,030 ms, a delta of
+  +1,110.0 ms against a 566.6 ms budget (2.0x). HOLDS; this draw gave no rc 3.
+- Arm 1 is unchanged by this entry and read BELOW the range written for it above: cold 1,651 and 1,740 s, warm 287-369
+  s, 87.6 minutes in all (the range was 1,890-2,960 s, 360-520 s and 105-150 min, from Z1's two draws). No WRONG IF
+  names arm 1. This is one draw at load1 1.4-2.1, so it is a reading of that draw, not a new range.
+- The verdict check landed on the run's merge commit c6fc775, and the PR's head f4b5b73 carries none (row 216).
+- ⛔ The same run's `kernel-cost-selftest` FAILED, 1 of 47 arms (kent's read by job and step): the temp-directory
+  arm found three `tempfile.mkdtemp` calls whose prefix is not `x86lean-`, all this entry's: the scope arms'
+  `kd-plant-scope-`, `kd-measure-scope-` and `kd-readings-scope-`. A directory without the prefix is one
+  `kernel_cost`'s own-tree fallback cannot recognise. Renamed under the prefix (`x86lean-kd-…`); the arm's scanner
+  (`kernel_cost.scratch_producers` and `scratch_convention`, driven alone on this tree) read those 3 offenders over
+  98 calls before the rename and 0 after. The local gates run for §1-§4 did not include it: the arm lives inside the
+  `kernel-cost-selftest` job, which profiles, and the scanner was not driven alone.
