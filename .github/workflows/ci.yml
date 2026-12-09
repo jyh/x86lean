@@ -827,6 +827,8 @@ jobs:
           python3 hwprobe/mk_evexc4_rows.py --selftest
           python3 hwprobe/mk_evexc4_anchors.py --selftest
           python3 hwprobe/mk_evexc4_anchors.py --check
+          # D525: set BE, class C's family C3 (Z3-C3), the block moves and block shuffles (its pins follow at P7).
+          python3 hwprobe/mk_evexblk_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

@@ -3610,6 +3610,68 @@ jobs:
           name: evexc4-${{ matrix.os }}
           path: hwprobe/evexc4*.out
 
+      # D525 (set BE, Z3-C3): the 128- and 256-bit block moves and the block shuffles at EVEX (vinsert/vextract/vbroadcast
+      # {f32x4, i64x2, f64x2} and {i32x8, f32x8, i64x4, f64x4}, vshuf{i32x4, f32x4, i64x2, f64x2}) at registers 0-31;
+      # x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy
+      # is `evexblk_probe*.c`, never the template's own name) in set AT's frame. No C3 form needs a CPUID bit beyond set
+      # AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      - name: EVEX C3 block moves and shuffles rows (set BE), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexblk_rows.py --selftest
+          python3 mk_evexblk_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexblk_rows.py ${v:+--$v} > evexblk_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexblk_rows${v:+_$v}.h\"/" evexmov_probe.c > evexblk_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexblk_probe${v:+_$v} evexblk_probe${v:+_$v}.c evexblk_ops.S
+          done
+
+      - name: EVEX C3 controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexblk_probe_plant > evexblk_plant.out; rc_plant=$?
+          ./evexblk_probe_plant-mem > evexblk_plant-mem.out; rc_mem=$?
+          ./evexblk_probe_plant-op > evexblk_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexblk_plant.out evexblk_plant-mem.out || true
+          grep '^REFUSED' evexblk_plant-op.out || true
+          echo "evexblk plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexblk_plant.out)" = 1
+          grep -q '^DIFF q_vinserti32x8_z_r_18_17_19_i1_s0 ' evexblk_plant.out
+          grep -q '^DIFF .*REGISTERS DIFFER' evexblk_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexblk_plant-mem.out)" = 1
+          grep -q '^DIFF q_vextracti32x8_z_m_17_i1_a0 ' evexblk_plant-mem.out
+          grep -q '^DIFF .*MEMORY DIFFERS' evexblk_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED q_vinsertf32x4_y_r_2_1_3_i0:' evexblk_plant-op.out
+
+      - name: EVEX C3 block moves and shuffles referee (set BE; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexblk_probe > evexblk.out; rc=$?
+          set -e
+          head -2 evexblk.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexblk.out || true
+          tail -1 evexblk.out
+          n=$(python3 mk_evexblk_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexblk probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexblk.out
+
+      - name: EVEX C3 block moves and shuffles (set BE), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexblk-${{ matrix.os }}
+          path: hwprobe/evexblk*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

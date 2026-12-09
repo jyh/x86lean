@@ -38694,3 +38694,34 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   as the stores cost most in D494 and D522. The seal says outside means re-priced: **C3's pins price at 161 to 942 ms
   each on this frame**, and P7's forecast is the pin count times that range, with the stores and the 512-bit memory
   shuffle at its top. The generator's row count is read against this price before it is fixed.
+
+### 5. P2's result (12-09 ~15:3x PST): set BE, the generator, before any processor
+- **P2 HELD.** `hwprobe/mk_evexblk_rows.py` (set BE, prefix `q_`, unused in every set before it): **380 functions,
+  948 rows**, set AT's frame and probe (`evexmov_probe.c`, its rows header renamed, as set AU's). The 25 spellings are
+  read back from `X86/Syntax.lean`'s three `tag` functions by the selftest, so the generator and the AST cannot name
+  different sets. Every value of every parameter (D525 §1), each an arm of the selftest: every (arm, spelling, length,
+  shape), 66 of 66; each at registers 0-15 AND 16-31 (66); every value of every imm8 selector field (88 fields; the
+  EVEX.512 shuffles take imm8 0x1b, 0x4e, 0xb1, 0xe4, a Latin square over the four 2-bit fields); and an imm8 with
+  the bits above its selector set at each of the 24 (arm, spelling, length) that has such bits (0xfd at 256, 0xfe at 512
+  and for the halves; the EVEX.256 shuffle 0xfe).
+- **Every row derived twice and the build refuses a disagreement:** THE TEXTBOOK (`step`, byte arrays, from the SDM
+  pages) and THE RULE (`rule`: the 128-bit block arms by SET AU's OWN TEXTBOOK on their i32x4 twin, `mk_evexb_rows.step`,
+  the rule silicon already refereed; the halves and shuffles over 512-bit integers, Select2/Select4 transcribed). 948 of
+  948 agree.
+- **The six wrong rules each red, on named rows:** (a) a half taken as a 128-bit lane 176 · (b) the half by imm8[1] 96 ·
+  (c) a shuffle drawing its high lanes from src1 328 · (d) bits 511:256 kept on a register extract 40 · (e) a 16-byte
+  broadcast for 32 24 · (f) src1 in 16-31 aliased onto 0-15 318 (D525 §2's five, and set AU's EVEX.V′ arm).
+- Every register write below 512 bits reads its upper bits zero over a non-zero seed (376 of 376); every store writes
+  exactly its 16 or 32 bytes (156 rows). Encodings: clang's, one assembly unit per form (`--bytes` →
+  `hwprobe/evexblk_bytes.py`, re-derived by the selftest), every one EVEX with L′L its function's length, each at most
+  7 bytes. GNU as's reading (D522 §11's lesson) is an arm that runs where GNU as exists (CI's build job, hwprobe's ubuntu
+  leg); here it prints NOT RUN, declared.
+- **Red first, three mutants, each red exactly its arm:** a textbook shuffle reading imm8 >> 2i at EVEX.256 (the build
+  refuses `q_vshufi32x4_y_r_2_1_3_i2_s0`: the derivations disagree); the textbook AND the rule both selecting the half by
+  imm8[1] (two defects that cancel: the derivations agree and wrong rule (b) reads 0 rows, red); the plant row renamed (the
+  hwprobe.yml arm red).
+- The CI steps: hwprobe.yml's three set-BE steps (rows and plants · controls: `--plant` flips bit 256 of
+  `q_vinserti32x8_z_r_18_17_19_i1_s0`'s ZMM18, `--plant-mem` the byte beyond `q_vextracti32x8_z_m_17_i1_a0`'s 32-byte
+  store, `--plant-op` the first function's imm8 · the referee, its row count derived from `--summary`), run where set
+  AT's guard reads AVX512F/DQ/BW/VL; ci.yml's build job runs the selftest. All four probe variants compile `-Wall` clean
+  for x86-64 here; under Rosetta the probe refuses by CPUID (rc 3), so P3 is the hwprobe run's.
