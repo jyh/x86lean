@@ -1736,6 +1736,14 @@ def zlanes (f : Nat → BitVec 128) : BitVec 512 := (f 3 ++ f 2) ++ (f 1 ++ f 0)
 /-- Z1-3 (D484): the lane an EVEX insert or extract selects: imm8[0] at EVEX.256, imm8[1:0] at EVEX.512. -/
 def zlaneIdx (len : EvexLen) (imm : BitVec 8) : Nat := if len == .l256 then imm.toNat % 2 else imm.toNat % 4
 
+/-- ⭐ Z3-C3 (D525): output lane i of a block shuffle (SDM Vol. 2C VSHUFF32x4/VSHUFI32x4): at EVEX.256 lane 0 is src1's
+lane imm8[0] and lane 1 is src2's lane imm8[1]; at EVEX.512 lanes 0-1 are src1's lanes imm8[1:0] and imm8[3:2] and lanes
+2-3 are src2's lanes imm8[5:4] and imm8[7:6]. One function of the lane index; lanes above the length are computed and then
+zeroed by the setter. -/
+def shufLane (len : EvexLen) (a b : BitVec 512) (imm : BitVec 8) (i : Nat) : BitVec 128 :=
+  if len == .l256 then zlane (if i == 0 then a else b) ((imm.toNat >>> i) % 2)
+  else zlane (if i < 2 then a else b) ((imm.toNat >>> (2 * i)) % 4)
+
 /-- ⭐ Z1-8 (D490 §2.1): class A's family A5, one source: the VEX.256 row's own 128-bit function of one lane
 (`vexshuf256`, `vexddup256`, `vexabs256`). -/
 def evexLane1Apply : EvexLane1 → BitVec 128 → BitVec 128
@@ -2043,6 +2051,56 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       match h with
       | .hi => (s.writeMem .q a (((s.getXmmZ src) >>> 64).setWidth 64)).setRip nr
       | .lo => (s.writeMem .q a ((s.getXmmZ src).setWidth 64)).setRip nr
+  -- ⭐ Z3-C3 (D525): the 128-bit block arms under their other spellings: the i32x4 arms' formulas VERBATIM, the halt
+  -- naming the instruction's own spelling. At EVEX.256 and .512 each IS its i32x4 arm, by `rfl` (`X86.C3`, Theorems).
+  | .ins128 sp len dst src1 src imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vinsert{sp.tag} has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let v := (s.getZmm src).extractLsb' 0 128
+      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+  | .ins128m sp len dst src1 ea imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vinsert{sp.tag} has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let v := s.readMem128 (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+  | .ext128 sp len dst src imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vextract{sp.tag} has no EVEX.128 form (#UD)") else
+      (s.setZmmEvex .l128 dst ((zlane (s.getZmm src) (zlaneIdx len imm)).setWidth 512)).setRip nr
+  | .ext128m sp len ea src imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vextract{sp.tag} has no EVEX.128 form (#UD)") else
+      (s.writeMem128 (ea.addr s nr) (zlane (s.getZmm src) (zlaneIdx len imm))).setRip nr
+  | .bcast128 sp len dst ea =>
+      if len == .l128 then s.halt (.illegalOperands s!"vbroadcast{sp.tag} has no EVEX.128 form (#UD)") else
+      let m := s.readMem128 (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun _ => m)).setRip nr
+  -- ⭐ Z3-C3 (D525): the same moves on a 256-bit half, EVEX.512 only (no length to check): the insert and the broadcast
+  -- write all 512 bits, the extract is an EVEX.256 write (bits 511:256 zeroed) or 32 bytes of memory. No alignment rule.
+  | .ins256 _ dst src1 src imm =>
+      let a := s.getZmm src1
+      let v := (s.getZmm src).extractLsb' 0 256
+      (s.setZmmEvex .l512 dst (zhalves fun i => if i == zhalfIdx imm then v else zhalf a i)).setRip nr
+  | .ins256m _ dst src1 ea imm =>
+      let a := s.getZmm src1
+      let v := (s.readEvex .l256 (ea.addr s nr)).extractLsb' 0 256
+      (s.setZmmEvex .l512 dst (zhalves fun i => if i == zhalfIdx imm then v else zhalf a i)).setRip nr
+  | .ext256 _ dst src imm =>
+      (s.setZmmEvex .l256 dst ((zhalf (s.getZmm src) (zhalfIdx imm)).setWidth 512)).setRip nr
+  | .ext256m _ ea src imm =>
+      (s.writeEvex .l256 (ea.addr s nr) ((zhalf (s.getZmm src) (zhalfIdx imm)).setWidth 512)).setRip nr
+  | .bcast256 _ dst ea =>
+      let m := (s.readEvex .l256 (ea.addr s nr)).extractLsb' 0 256
+      (s.setZmmEvex .l512 dst (zhalves fun _ => m)).setRip nr
+  -- ⭐ Z3-C3 (D525): the block shuffles, `shufLane` on every lane; EVEX.128 is #UD; no alignment rule.
+  | .shuf128 sp len dst src1 src2 imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vshuf{sp.tag} has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => shufLane len a b imm i)).setRip nr
+  | .shuf128m sp len dst src1 ea imm =>
+      if len == .l128 then s.halt (.illegalOperands s!"vshuf{sp.tag} has no EVEX.128 form (#UD)") else
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => shufLane len a b imm i)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

@@ -1485,7 +1485,13 @@ def isMemDestVector (v : Vec) : Bool :=
       | .movg .. | .movgld .. | .loadq .. | .insr .. => false
       | .movgst .. | .storeq .. => true
       | .extr _ _ (.mem _) _ _ => true
-      | .extr .. => false)
+      | .extr .. => false
+      -- Z3-C3 (D525), in the SAME COMMIT as the constructors: the two extracts to memory write it; every other C3 arm
+      -- writes a vector register only (`ins128m`'s, `ins256m`'s, the broadcasts' and `shuf128m`'s `Ea` is a SOURCE).
+      | .ext128m .. | .ext256m .. => true
+      | .ins128 .. | .ins128m .. | .ext128 .. | .bcast128 .. => false
+      | .ins256 .. | .ins256m .. | .ext256 .. | .bcast256 .. => false
+      | .shuf128 .. | .shuf128m .. => false)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

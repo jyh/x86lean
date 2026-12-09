@@ -2939,4 +2939,61 @@ theorem insr_lo (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8)
 
 end C4
 
+/-! ⭐ Z3-C3 (D525) P4 — THE C3 REUSE THEOREMS: the 128-bit block moves' other spellings (`EvexBlk128`) ARE the i32x4
+arms at every length their encodings exist at (EVEX.256 and .512), each case by `rfl`. At EVEX.128 both halt (#UD), each
+naming its own spelling, so the statements carry `len ≠ .l128`. And the half geometry tied to the lane geometry: a
+256-bit half IS its two 128-bit lanes (`zhalf_zlane`). Registers and values are the silicon set's to referee. -/
+namespace C3
+
+theorem ins128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ins128 sp len dst src1 src imm) s nr = stepEvex (.ins32x4 len dst src1 src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ins128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+    (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ins128m sp len dst src1 ea imm) s nr = stepEvex (.ins32x4m len dst src1 ea imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128 sp len dst src imm) s nr = stepEvex (.ext32x4 len dst src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (ea : Ea) (src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128m sp len ea src imm) s nr = stepEvex (.ext32x4m len ea src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem bcast128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst : ZReg) (ea : Ea) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.bcast128 sp len dst ea) s nr = stepEvex (.bcast32x4 len dst ea) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+/-- ⭐ Z3-C3 (D525): a 256-bit half IS its two 128-bit lanes, lane 2k lowest. -/
+theorem zhalf_zlane (v : BitVec 512) (k : Nat) : zhalf v k = zlane v (2 * k + 1) ++ zlane v (2 * k) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [zhalf, zlane, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  split <;> rename_i h
+  · rw [decide_eq_true hi, decide_eq_true h, Bool.true_and, Bool.true_and]; congr 1; omega
+  · rw [decide_eq_true hi, decide_eq_true (by omega : i - 128 < 128), Bool.true_and, Bool.true_and,
+      (by omega : 128 * (2 * k + 1) + (i - 128) = 256 * k + i)]
+
+end C3
+
 end X86

@@ -38647,3 +38647,29 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
 - **The ceiling of the forecast:** C4 took P2-P7 in one day at Z1's lane-reuse rate (36-103 min a step that holds). C3's
   re-spelled arms should run at that rate; the half geometry and the shuffle are new semantics and are priced at twice
   it. A vendor disagreement is a fork that returns to him, not a cost.
+
+### 3. P4's result (12-09 PST, yukon, through the wrapper; before any processor)
+- **P4 HELD, with one statement narrowed and said here.** `EvexOp` gains the twelve arms over three spelling types
+  (`EvexBlk128` {f32x4, i64x2, f64x2}; `EvexBlk256` {i32x8, f32x8, i64x4, f64x4}; `EvexShuf128` {i32x4, f32x4, i64x2,
+  f64x2}), each with `tag` and `all`; `EvexOp.mnemonic` spells each as the SDM does (`"vinsert" ++ tag`, …), 25 spellings.
+  No existing EVEX or VEX arm changed: the diff of `X86/` and `Tests/` is additions only (the two removed lines are a
+  closing parenthesis moved and a module docstring sentence extended).
+- **The five re-spelled arms** are the i32x4 arms' formulas verbatim. **NARROWED FROM §1:** §1 said each new arm's `step`
+  equals its i32x4 arm's by `rfl`; at EVEX.128 both arms halt (#UD) and each halt names its OWN spelling
+  (`vinsertf32x4 has no EVEX.128 form`), so the theorems (`X86.C3.ins128_eq` … `bcast128_eq`) carry `len ≠ .l128` and
+  are `rfl` at each of the two lengths the encodings exist at (`cases len`, the EVEX.128 case discharged by the
+  hypothesis). Equal halt strings would have bought an unconditional `rfl` at the price of a wrong mnemonic in a halt.
+- **The halves:** `zhalf`/`zhalves`/`zhalfIdx` in `X86/Evex.lean` with their own lemmas (`zhalves_zhalf`,
+  `zhalf_zhalves_zero`, `zhalf_zhalves_one`), and `X86.C3.zhalf_zlane` (a half IS its two lanes, lane 2k lowest) ties the
+  half geometry to `zlane`'s. The five half arms write `.l512` (insert, broadcast) or `.l256` / 32 bytes (extract).
+- **The shuffles:** one function of the lane index, `shufLane` (`X86/Semantics.lean`), read concretely before commit: at
+  512, imm8 0b10011100 over lanes a = 0..3, b = 10..13 gives [0, 3, 11, 12]; at 256, imm8 0b10 gives [0, 11] and 0b01 gives
+  [1, 10] in the two live lanes.
+- Receipt, the triple: `lake build X86` through the wrapper, 23 jobs, route rc 0, 0 tagged errors (Syntax 24 s, Evex,
+  Semantics 4.1 s, Theorems 8.1 s rebuilt; the one Evex warning is C4's `append_setWidth_128` line, unchanged); the audit
+  after it, route rc 0: the nine new theorems `[propext, Quot.sound]`, `stepEvex` `[propext, Quot.sound]`, `shufLane`
+  none, and the imported control `Lean.reduceBool` printing `Lean.trustCompiler`.
+- `Tests/Coverage.lean`'s `isMemDestVector` gains the twelve arms (the two extracts to memory true, the rest false). NOT
+  BUILT here (an X86 change rebuilds `Tests.Vectors`): its EVEX match was compiled alone against the built X86, exhaustive,
+  and reads `ext128m` and `ext256m` true, `ins256m`, `shuf128m`, `bcast128` false. CI's `build` job is its full reading.
+- Next: P0 (seven pins, one per arm kind), then the generator and its set.

@@ -2257,6 +2257,43 @@ def EvexPermV.width : EvexPermV → Nat
 /-- Literals: VPERMQ (`fp` false) and VPERMPD (`fp` true) by imm8. -/
 def permiMnemonic (fp : Bool) : String := if fp then "vpermpd" else "vpermq"
 
+/-- ⭐ Z3-C3 (D525): the 128-bit block moves' spellings beyond Z1-3's `i32x4` (VINSERTF32X4, VINSERTI64X2, VINSERTF64X2
+and their extract and broadcast twins). Unmasked, neither the element size nor the integer/FP domain changes a bit, so
+the spelling is read only by the mnemonic and the halt, and at EVEX.256 and .512 each arm IS its `i32x4` arm (the C3
+reuse theorems, `X86/Theorems.lean`). `i32x4` is not a value here: that spelling keeps its Z1-3 constructors. -/
+inductive EvexBlk128 where
+  | f32x4 | i64x2 | f64x2
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The suffix after `vinsert`/`vextract`/`vbroadcast`. -/
+def EvexBlk128.tag : EvexBlk128 → String
+  | .f32x4 => "f32x4" | .i64x2 => "i64x2" | .f64x2 => "f64x2"
+
+/-- Every `EvexBlk128`, so a consumer enumerates the type rather than a literal list. -/
+def EvexBlk128.all : List EvexBlk128 := [.f32x4, .i64x2, .f64x2]
+
+/-- ⭐ Z3-C3 (D525): the 256-bit-half moves' spellings (VINSERTI32X8 … VBROADCASTF64X4), EVEX.512 only: the encodings
+exist at no other length, so the arms carry no `EvexLen`. Read only by the mnemonic. -/
+inductive EvexBlk256 where
+  | i32x8 | f32x8 | i64x4 | f64x4
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def EvexBlk256.tag : EvexBlk256 → String
+  | .i32x8 => "i32x8" | .f32x8 => "f32x8" | .i64x4 => "i64x4" | .f64x4 => "f64x4"
+
+def EvexBlk256.all : List EvexBlk256 := [.i32x8, .f32x8, .i64x4, .f64x4]
+
+/-- ⭐ Z3-C3 (D525): the block shuffles' spellings (VSHUFI32X4, VSHUFF32X4, VSHUFI64X2, VSHUFF64X2), EVEX.256 and .512
+(EVEX.128 is #UD). Unmasked, one function of the lane indices; read only by the mnemonic and the halt. -/
+inductive EvexShuf128 where
+  | i32x4 | f32x4 | i64x2 | f64x2
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def EvexShuf128.tag : EvexShuf128 → String
+  | .i32x4 => "i32x4" | .f32x4 => "f32x4" | .i64x2 => "i64x2" | .f64x2 => "f64x2"
+
+def EvexShuf128.all : List EvexShuf128 := [.i32x4, .f32x4, .i64x2, .f64x2]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2374,6 +2411,35 @@ inductive EvexOp where
   | extr (ps : Bool) (sz : Size) (dst : Operand) (src : ZReg) (imm : BitVec 8)
   /-- Z3-C4 (D522): ↔ `VexOp.vexinsr` (VPINSRB/W/D/Q from a GPR or memory into `src1`'s lane). -/
   | insr (sz : Size) (dst src1 : ZReg) (src : Operand) (imm : BitVec 8)
+  /-- ⭐ Z3-C3 (D525): VINSERTF32X4 / VINSERTI64X2 / VINSERTF64X2: `ins32x4`'s meaning under another spelling (EVEX.256 or
+  .512; EVEX.128 is #UD). At EVEX.256 and .512 it IS `ins32x4`, by `rfl` (`X86.C3.ins128_eq`). -/
+  | ins128 (sp : EvexBlk128) (len : EvexLen) (dst src1 src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): ↔ `ins32x4m` (the 16 bytes at `ea`, no alignment rule). -/
+  | ins128m (sp : EvexBlk128) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z3-C3 (D525): ↔ `ext32x4` (VEXTRACTF32X4 / VEXTRACTI64X2 / VEXTRACTF64X2 into an EVEX.128 write). -/
+  | ext128 (sp : EvexBlk128) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): ↔ `ext32x4m` (the lane to the 16 bytes at `ea`; no register is written). -/
+  | ext128m (sp : EvexBlk128) (len : EvexLen) (ea : Ea) (src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): ↔ `bcast32x4` (VBROADCASTF32X4 / VBROADCASTI64X2 / VBROADCASTF64X2, memory only). -/
+  | bcast128 (sp : EvexBlk128) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C3 (D525): VINSERTI32X8 … VINSERTF64X4 (EVEX.512 only): src1 with 256-bit half imm8[0] replaced by the
+  256-bit source (`src`'s bits 255:0), all 512 bits written (`zhalf`/`zhalves`, X86/Evex.lean). -/
+  | ins256 (sp : EvexBlk256) (dst src1 src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): the same with the 32 bytes at `ea` (no alignment rule). -/
+  | ins256m (sp : EvexBlk256) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- Z3-C3 (D525): VEXTRACTI32X8 … VEXTRACTF64X4 (source EVEX.512): half imm8[0] of `src` into an EVEX.256 write (bits
+  511:256 zeroed). -/
+  | ext256 (sp : EvexBlk256) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): the same half to the 32 bytes at `ea`; no register is written. -/
+  | ext256m (sp : EvexBlk256) (ea : Ea) (src : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): VBROADCASTI32X8 … VBROADCASTF64X4 (memory only): the 32 bytes at `ea` in both halves. -/
+  | bcast256 (sp : EvexBlk256) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C3 (D525): VSHUFI32X4 / VSHUFF32X4 / VSHUFI64X2 / VSHUFF64X2 (EVEX.256 or .512; EVEX.128 is #UD): output lane i
+  := `shufLane` (src1 for the low half of the lanes, src2 for the high; the 128-bit lane the imm8 field names), bits
+  511:len zeroed. `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | shuf128 (sp : EvexShuf128) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z3-C3 (D525): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
+  | shuf128m (sp : EvexShuf128) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2414,6 +2480,10 @@ def EvexOp.operands : EvexOp → List Operand
   | .movgld _ _ ea | .movgst _ ea _ | .loadq _ _ _ _ ea | .storeq _ _ ea _ => [.mem ea]
   | .extr _ _ dst _ _ => [dst]
   | .insr _ _ _ src _ => [src]
+  -- Z3-C3 (D525): the i32x4 arms' lists, and the same shapes for the halves and the shuffles.
+  | .ins128 .. | .ext128 .. | .ins256 .. | .ext256 .. | .shuf128 .. => []
+  | .ins128m _ _ _ _ ea _ | .ext128m _ _ ea _ _ | .bcast128 _ _ _ ea => [.mem ea]
+  | .ins256m _ _ _ ea _ | .ext256m _ ea _ _ | .bcast256 _ _ ea | .shuf128m _ _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2437,6 +2507,10 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .movgld _ _ ea | .movgst _ ea _ | .loadq _ _ _ _ ea | .storeq _ _ ea _ => ea.lock
   | .extr _ _ dst _ _ => match dst with | .mem e => e.lock | _ => false
   | .insr _ _ _ src _ => match src with | .mem e => e.lock | _ => false
+  -- Z3-C3 (D525).
+  | .ins128 .. | .ext128 .. | .ins256 .. | .ext256 .. | .shuf128 .. => false
+  | .ins128m _ _ _ _ ea _ | .ext128m _ _ ea _ _ | .bcast128 _ _ _ ea => ea.lock
+  | .ins256m _ _ _ ea _ | .ext256m _ ea _ _ | .bcast256 _ _ ea | .shuf128m _ _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2466,6 +2540,14 @@ def EvexOp.mnemonic : EvexOp → String
   | .loadq h k .. | .storeq h k .. => (VexOp.vexloadq h k .x0 .x0 {}).mnemonic
   | .extr ps sz dst _ imm => (VexOp.vexextr ps sz dst .x0 imm).mnemonic
   | .insr sz _ _ src imm => (VexOp.vexinsr sz .x0 .x0 src imm).mnemonic
+  -- Z3-C3 (D525): the move and the spelling, as the SDM names them (`vinsertf32x4`, `vextracti32x8`, `vshuff64x2`, …).
+  | .ins128 sp .. | .ins128m sp .. => "vinsert" ++ sp.tag
+  | .ext128 sp .. | .ext128m sp .. => "vextract" ++ sp.tag
+  | .bcast128 sp .. => "vbroadcast" ++ sp.tag
+  | .ins256 sp .. | .ins256m sp .. => "vinsert" ++ sp.tag
+  | .ext256 sp .. | .ext256m sp .. => "vextract" ++ sp.tag
+  | .bcast256 sp .. => "vbroadcast" ++ sp.tag
+  | .shuf128 sp .. | .shuf128m sp .. => "vshuf" ++ sp.tag
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
