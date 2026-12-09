@@ -659,6 +659,10 @@ SILICON_PATHS = (
     # D494: set BC, class A's family A8, FP arithmetic, FMA3 and the packed conversions (`u_<mnemonic>_{x,y,z}_{r,m}_*`,
     # a prefix no other generator uses); x86isa refuses every EVEX encoding (D494 P1). Its own probe, set AT's plus MXCSR.
     ("mk_evexfp_rows.py", "evexfp_probe.c", "u_", r'^  \{"[^"]+", (u_\w+), u_\w+_at, '),
+    # D522: set BD, class C's family C4, the EVEX.128 moves, inserts and extracts (`y_<mnemonic>_<shape>_*`, a prefix no
+    # other generator uses: set AY holds `c_`); x86isa refuses every EVEX encoding (D522 P1). Its own probe, set AT's plus
+    # RAX and R9 in and out.
+    ("mk_evexc4_rows.py", "evexc4_probe.c", "y_", r'^  \{"[^"]+", (y_\w+), y_\w+_at, '),
 )
 
 

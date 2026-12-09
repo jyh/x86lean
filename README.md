@@ -126,7 +126,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B and class A's families A1 to A8 (AVX-512: no mask
+- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's family C4 (AVX-512: no mask
   register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -142,8 +142,10 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only) and the 12 widening moves of family A7 (`vpmovzx*`/`vpmovsx*`, every kind) and the 49 FP kinds of
   family A8 (`vaddps/pd`, `vsubps/pd`, `vmulps/pd`, the 36 packed FMA3 spellings and the 7 packed conversions,
   MXCSR.RC read and its sticky flags written; `vdivps/pd` not taken; `docs/COVERAGE.md`'s
-  `EVEX lane:` line names all 156), which Z1-2 to Z1-10 model unmasked at every
-  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492, D493 and D494; the ZMM upper bits are state
+  `EVEX lane:` line names all 156) and the 15 VEX.128-only mnemonics of class C's family C4 at EVEX.128 (`vmovd`,
+  `vmovq`, `vmovlps/hps/lpd/hpd`, `vpextrb/w/d/q`, `vextractps`, `vpinsrb/w/d/q`, each its VEX.128 twin's meaning;
+  the `EVEX 128:` line names all 15), which Z1-2 to Z1-10 and Z3-C4 model unmasked at every
+  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494 and D522; the ZMM upper bits are state
   since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the

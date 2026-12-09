@@ -3048,6 +3048,49 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PS" }
   ]
 
+/-- ⭐ Z3-C4 (D522): the EVEX.128 table. Fifteen mnemonics the model implements at VEX.128 only (`siliconTable` rows with no
+VEX.256 row), each now also at EVEX.128, registers 0-31, unmasked, by seven `EvexOp` arms that are their VEX twins' meaning
+(`movg`, `movgld`, `movgst`, `loadq`, `storeq`, `extr`, `insr`; at registers 0-15 each IS its twin, `X86.C4.*_lo`, by
+`rfl`), refereed by silicon (set BD, `hwprobe/mk_evexc4_rows.py`; x86isa refuses every EVEX encoding, D522 P1). An
+ATTRIBUTE, read as `evexLaneTable` is and carved out of nothing: NOT a `siliconTable` EVEX note token, which would carve
+the mnemonic out of the silicon set and move its legacy and VEX.128 credit off the silicon line (D522 §1). The demand
+census reads it into `evex_128` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line,
+refusing a member outside `silicon` ∖ `silicon256`; `docs/COVERAGE.md` publishes it as one `EVEX 128:` line. The seven
+demanded mnemonics first, by the corpus's demand (D495 §1), then the eight their arms implement with none (D522 §1: an
+implemented form is a refereed form). `shapes` and `sdm` are each `siliconTable` row's own. -/
+def evex128Table : List Row :=
+  [ { mnemonic := "vmovq", shapes := "x,r · r,x · x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `movg`, `movgld`, `movgst`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
+  , { mnemonic := "vmovhps", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVHPS" }
+  , { mnemonic := "vpextrd", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vmovd", shapes := "x,r · r,x · x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `movg`, `movgld`, `movgst`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
+  , { mnemonic := "vmovlps", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVLPS" }
+  , { mnemonic := "vpinsrb", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrw", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
+  , { mnemonic := "vmovlpd", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVLPD" }
+  , { mnemonic := "vmovhpd", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVHPD" }
+  , { mnemonic := "vpextrb", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vpextrw", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" }
+  , { mnemonic := "vpextrq", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vextractps", shapes := "m,x,i · r,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EXTRACTPS" }
+  , { mnemonic := "vpinsrd", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrq", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

@@ -38439,3 +38439,54 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 - The shipped census is stale from this commit (a new `_ops.S` moves its forms digest, 4,098 → 4,267 probe forms),
   until P5, as D494 §5 was. The primitive census's silicon join reads clean at this tree (1,802 forms); set BD joins
   it at P5.
+
+### 9. P5's result (12-09 PST, yukon)
+- **P5 HELD, every clause; the referee is P3's and has not yet read a row (the order is declared below).**
+  `evex128Table` (X86/Coverage.lean) holds 15 rows: the seven demanded mnemonics first, by demand, then the eight their
+  arms implement with none. Each row's `shapes` and `sdm` are its `siliconTable` row's own. `Main` emits it as one
+  `EVEX 128:` line under its own heading. The regenerated `docs/COVERAGE.md` differs from the base in exactly that
+  section (6 lines), so no other table moved. `x86lean-diff` was built through the wrapper (48 jobs, route rc 0,
+  0 tagged errors).
+- **The census** (`scripts/demand_census.py`): `evex128_mnemonics` reads the table and `evex128_line` reads the
+  COVERAGE.md line; each REFUSES absence. `evex128_refusal` is a FUNCTION, so the selftest drives each refusal: the
+  line and the table disagree; a row outside `silicon` ∖ `silicon256`; a VEX-table row; an EVEX `siliconTable` row; an
+  `evexLaneTable` row. The model carries the rows as `evex_128`, and `_decide` credits a member's register-file
+  instances as `evex:<m>`, the lane rows' rule, its bare name (legacy, VEX.128) untouched. Before the COVERAGE.md was
+  regenerated, the tree's own census refused, by the absent line (the refuse-absent arm, read on the real tree).
+  `--selftest` PASSES, **362 arms** (347 at D494; 15 new): five class arms (vmovq in the register file, at VEX.128, at
+  legacy and in the no-new-state bucket; vpextrq with no demand), three key arms, an EVEX-line fixture (vmovq's 4
+  register-file instances on the EVEX line, its 15 VEX.128 and legacy ones on the silicon line), and six refusal arms
+  (the shipped table reads None). `--check` is CLEAN.
+- **The EVEX line rises by exactly 579, column by column as sealed:** dav1d 28,824 → 29,302 (+478), x264 1,464 →
+  1,532 (+68), glibc 4,640 → 4,671 (+31), ffmpeg 136 → 138 (+2), every other column 0. That is **35,162 → 35,741**,
+  against the base's own `DEMAND-CENSUS.md.json` (0762b23, byte-equal to this tree's before the run). Both runs read
+  `--debug`. Per column, "cannot represent" falls by exactly that column's credit (1,110 → 1,079 · 1,185 → 707 · 2 →
+  0 · 427 → 359). **Every other key is EQUAL** once the 15 mnemonics' keys and the `silicon_evex` keys are removed:
+  every silicon, VEX, bound, covered and modelled-memory figure, so **no silicon line moves and §1's census choice
+  holds.** Conservation holds for the 15: bare + `(vector operand)` is unchanged, the `(vector operand)` drop equals
+  the `evex:` credit, and the eight with no demand change neither key. Three planted +1s are each seen: a covered
+  figure, a lane credit, a C4 bare key.
+- The shipped `docs/DEMAND-CENSUS.md` differs from the base in 26 line pairs. They are: the two stamps (the mapping's
+  rules hash; the probe count, 4,098 → 4,267, set BD's 169 functions); every column's EVEX-line wording (its new
+  `evex128Table` clause); the four credited columns' EVEX and cannot-represent lines; and those columns' miss-table
+  rows for vmovq and vmovd. Their register-file instances, credited now, are counted under the bare name, as the lane
+  rows' have been since D485. No other row's order among the top 40 moves.
+- `scripts/primitive_census.py` joins set BD through a SILICON_PATHS line: all 169 functions are read, over **34
+  forms**, P1's 34 cells. **0 are new**, since every C4 form is already a silicon form from its VEX twin's set (the
+  form key erases the register class). The selftest is OK; the join is OK at 1,802 forms.
+- **The table theorems** (`Tests/AnchorsEvexC4.lean`, a new unit; P7's pins join it):
+  - `d522_table_is_the_arms`: the 15 rows are the arms' own spellings, in order.
+  - `d522_every_arm_is_a_row`: every arm, at every value of the parameters its spelling reads (direction, size,
+    half, kind, `ps`), spells a row.
+  - Built through the wrapper (23 jobs, 0 tagged errors). The audit after it reads `[propext]` for both, beside
+    the imported control (`Lean.reduceBool` printing `Lean.trustCompiler`).
+  - Two mutants are red, each `decide` proving the negation: vmovq's row claimed as vmovd's, and VINSERTI32X4
+    claimed as a row.
+- **README and TRUSTBASE name family C4 and its 15.** Both said no EVEX mnemonic is modelled beyond class B and
+  families A1-A8, which is false from this commit, so they are corrected in the same act. The prose-Lean gate reads
+  123 claim sentences and 4 over-covers, exactly as at the base.
+- ⚠️ **THE ORDER, declared.** P5 ran before P3. The first draw (hwprobe run 48385087929, on P2's push) found no
+  AVX-512 on either leg (an i7-8700B and an EPYC 7763: both guards rc 3, so set BD's controls and referee were
+  skipped and `evexmov-ran` is red). So this commit credits a referee that has not yet read a row. **The PR opens only
+  after P3 reads 0 disagreements on both vendors.** A disagreement withdraws this credit: it is a fork that returns
+  to him (the 12-09 ruling). Run 48386524991 was dispatched for a second draw.
