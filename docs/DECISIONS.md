@@ -38350,3 +38350,16 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   the class's ~1,100 pins add about **+133 to 774 s**. D495 §4 and D522 P0/P7 are annotated in place, the sentences kept.
 - That price went into the 12-09 pack and the sitting's minute (item B, "+130-390 s of kernel a run"), which are not
   this repository's: they are reported on the bus to the helm with this record, beside the seat's STATUS row 197.
+
+### 5. P0's result (12-09 ~10:2x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, the box's load not read)
+- Five pins, one per arm kind with a vector or memory result, two rows each (D494 §6's shape), in set AT's frame
+  (`emPre`/`emAgrees`, copied into a scratch file from `Tests/AnchorsEvexMov.lean`, since Tests is not built here):
+  `movg` x,r · `movgld` · `loadq` .hi · `storeq` .lo · `insr` .b from memory, each at registers 17-18. The rows' inputs
+  are seeded random; their expected values are the MODEL's own (`#eval`), because P0 prices the kernel, never the
+  meaning. Every pin proved by `decide`, rc 0, 0 tagged errors.
+- **Kernel ("type checking", `profiler`) a pin: movg 121 ms · movgld 132 · loadq 121 · storeq 278 · insr 105; 757 ms in
+  all, 151 a pin.** The store costs most (its `emAgrees` branch compares the memory window, as D494 found).
+- **P0, against the corrected range (121-704 ms): four of five inside; `insr` at 105 ms is OUTSIDE, below the floor.**
+  The seal says outside means re-priced: C4's pins price at **105 to 278 ms** each on this frame, so P7's forecast is
+  the pin count times that, a cheaper family than the class rate. Not measured: the GPR-destination forms (`movg`
+  r,x and `extr` to a register), which `emAgrees` cannot state; their frame is P2's to design.
