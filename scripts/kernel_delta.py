@@ -1841,6 +1841,29 @@ def selftest_measure_scope():
         rc_e == 3 and "could not decide its plant" in out_e and "REAL miss" not in out_e,
         f"rc {rc_e}; verdict line: {vline(out_e)}")
 
+    # (1f) ROW 217 (D514): arm 1 reads X86.Syntax on NO pass, so arm 2 is never measured. rc 3 (arm 1's NEUTRAL, D513
+    # §3) with a verdict line that names it; before D514 the path printed none, and ci.yml published "no verdict line".
+    def arm1_unread(*a, **k):
+        d = clean()
+        for s_ in ("base", "head"):
+            for r in d["readings"][s_]:
+                del r["modules"][PLANT_MODULE]
+                r["unread"] = [PLANT_MODULE]
+        if k.get("only"):
+            d["only"] = list(k["only"])
+        return d
+    calls_f = []
+
+    def arm1_unread_rec(*a, **k):
+        calls_f.append(bool(k.get("plant")))
+        return arm1_unread(*a, **k)
+    rc_f, out_f = drive(arm1_unread_rec)
+    arm("row 217: arm 1 reading the plant's module on NO pass ends rc 3 with a verdict line naming it, and arm 2 is "
+        "never measured",
+        rc_f == 3 and calls_f == [False]
+        and "arm 2 was not run" in next((l for l in out_f.splitlines() if l.startswith("delta-gate measured")), ""),
+        f"rc {rc_f}; measure calls (plant?) {calls_f}; verdict line: {vline(out_f)}")
+
     # (2) THE PLANT AND THE SCOPE NAME ONE FILE: the plant, run on a tree holding ONLY the scoped file, must edit it.
     tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-scope-")
     try:
@@ -3470,6 +3493,12 @@ def selftest_measure():
     if not _syn:
         print("   ⛔ arm 2 NOT RUN: no base pass of arm 1 read X86.Syntax (every one UNREAD), so the plant cannot be "
               "sized from this run. Unmeasured, not a verdict.")
+        # ⚖️ ROW 217 (D514): THIS rc 3 GETS ITS OWN VERDICT LINE. ci.yml's summary and the published check read the
+        # first `delta-gate measured selftest:` line, and this path printed none, so arm 1's NEUTRAL (kent's LOW 1 on
+        # f4b5b73, D513 §3) reached the PR as "no verdict line; rc 3". The rc is unchanged.
+        print(f"delta-gate measured selftest: UNMEASURED — arm 1 read {PLANT_MODULE} on no base pass (every one "
+              f"UNREAD), so arm 2 was not run: its plant cannot be sized from this run. Neither a pass nor a miss "
+              f"(D513 §3, D514).")
         return 3
     syn_base = statistics.median(_syn)
     syn_budget = effective(budgets.get("X86.Syntax", default_ms), syn_base, floor)

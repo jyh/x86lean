@@ -17,9 +17,10 @@ says PASS, because each shard really did pass.
 THE ORCHESTRATOR**, where none of this repository's other gates can see it. This
 file is the gate for that one seam.
 
-It checks TWELVE things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
+It checks THIRTEEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
 were added with their own docstrings below and the count here was never moved. 11 is D477's; 12 is D502's,
-kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring.)
+kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring;
+13 is D514's, below 11.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -51,6 +52,9 @@ written as if they were.
  11. every step of the jobs in CAPPED_JOBS carries a step-level `timeout-minutes`, summing to at most 350 per job,
      with no job-level one, so GitHub's 360-minute cap ends such a job as a FAILURE naming a step, never as a
      CANCEL that reads nothing (D477).
+ 13. every step that POSTs a check run publishes it on the commit its reader looks at: on a pull_request run the
+     PR's HEAD, never GITHUB_SHA (the merge commit, which the PR page never shows), with `github.sha` the fallback
+     for push and dispatch (D514).
 
 LANE.  Personal lane; nothing here touches an employer-lane tree.
 """
@@ -328,6 +332,50 @@ def check_kernel_delta_shards(text, plan_n):
     return out
 
 
+VERDICT_SHA_EXPR = "${{ github.event.pull_request.head.sha || github.sha }}"
+
+
+def check_verdict_publication(text):
+    """13. A CHECK RUN THIS WORKFLOW PUBLISHES LANDS ON THE COMMIT ITS READER LOOKS AT (D514, 2026-12-08).
+
+    On a pull_request run GITHUB_SHA is the MERGE commit (refs/pull/N/merge), and no PR page shows a check on it.
+    Measured: #244's run 47982677799 published `kernel-delta-redfirst verdict` (success) on fd5a50a, the merge of
+    its head 4b8bf32 into 525cc07, and 4b8bf32 carried no check of that name. So a NEUTRAL (UNMEASURED, D224 part 3)
+    on a PR was invisible on the PR, with its job green. Every step whose `run` POSTs to check-runs takes `head_sha`
+    from its own env `VERDICT_SHA`, the PR's head with `github.sha` the fallback: on push and dispatch that IS the
+    commit run, which is what `preflight.sh` reads on master. Zero publishing steps is a finding too: the verdict
+    `preflight.sh` reads would be published nowhere."""
+    try:
+        import yaml
+    except ImportError:
+        return ["check 13 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
+    d = yaml.safe_load(text)
+    jobs = (d.get("jobs") if isinstance(d, dict) else None) or {}
+    out, n = [], 0
+    for jn, job in jobs.items():
+        for i, stp in enumerate((job or {}).get("steps") or []):
+            run = str((stp or {}).get("run", ""))
+            if "/check-runs" not in run:
+                continue
+            n += 1
+            where = f"`{jn}` step {i + 1} ({stp.get('name', 'unnamed')})"
+            shas = re.findall(r'head_sha=("?)([^"\s\\]+)\1', run)
+            if not shas:
+                out.append(f"{where} POSTs a check run with no head_sha=: the check lands on nothing a reader names")
+            for _q, v in shas:
+                if v != "${VERDICT_SHA}":
+                    out.append(f"{where} publishes on head_sha={v}, not ${{VERDICT_SHA}}: on a pull_request run "
+                               f"GITHUB_SHA is the merge commit, which the PR never shows")
+            got = str((stp.get("env") or {}).get("VERDICT_SHA", "")).strip()
+            if got != VERDICT_SHA_EXPR:
+                out.append(f"{where}'s env VERDICT_SHA is {got or 'absent'!r}, not {VERDICT_SHA_EXPR!r}: without the "
+                           f"PR head it lands on the merge commit; without the fallback a push run has no sha")
+    if n == 0:
+        out.append("no step POSTs a check run: the redfirst verdict (D224 part 3) that preflight.sh reads is "
+                   "published nowhere")
+    return out
+
+
 def _plan_n():
     """The shard plan's N, or a string naming why it could not be read."""
     try:
@@ -521,6 +569,31 @@ def _skip_seam_selftest():
     arm("PLANT 12: an unreadable plan is a refusal, not a pass", base_text, True, "could not be read",
         check=lambda t: check_kernel_delta_shards(t, "ValueError: no `@shards N` line"))
 
+    # ── 13 (D514): every check run lands on the PR's head, with github.sha the fallback.
+    c13 = check_verdict_publication
+    arm("CONTROL 13: the REAL ci.yml publishes its check runs on VERDICT_SHA", base_text, False, check=c13)
+    pub = [(jn, i) for jn, j in base["jobs"].items() for i, stp in enumerate(j.get("steps") or [])
+           if "/check-runs" in str(stp.get("run", ""))]
+    arm("CONTROL 13: the REAL ci.yml has at least one publishing step for the plants to edit", base_text, False,
+        check=lambda t: [] if pub else ["no publishing step found"])
+    if pub:
+        jn, i = pub[0]
+        d = copy.deepcopy(base)
+        d["jobs"][jn]["steps"][i]["run"] = d["jobs"][jn]["steps"][i]["run"].replace('${VERDICT_SHA}', '${GITHUB_SHA}')
+        arm("⛔ PLANT 13: head_sha back on GITHUB_SHA (the merge commit on a PR) is caught", d, True, "merge commit",
+            check=c13)
+        d = copy.deepcopy(base)
+        d["jobs"][jn]["steps"][i]["env"]["VERDICT_SHA"] = "${{ github.event.pull_request.head.sha }}"
+        arm("PLANT 13: VERDICT_SHA with no github.sha fallback (a push run has no PR head) is caught", d, True,
+            "fallback", check=c13)
+        d = copy.deepcopy(base)
+        d["jobs"][jn]["steps"][i]["env"].pop("VERDICT_SHA", None)
+        arm("PLANT 13: VERDICT_SHA absent from the step's env is caught", d, True, "absent", check=c13)
+        d = copy.deepcopy(base)
+        d["jobs"][jn]["steps"][i]["run"] = "echo the publication removed"
+        arm("⛔ PLANT 13: the only publishing step removed is caught (the verdict published nowhere)", d, True,
+            "published nowhere", check=c13)
+
     # ⛔ AND THE REFUSAL PATH ITSELF, DRIVEN.  A refusal that has never fired is
     # a branch nobody has executed, and this one decides whether a missing parser
     # reads as "clean" or as "unverified".
@@ -534,14 +607,16 @@ def _skip_seam_selftest():
         ok = ok and len(out11) == 1 and "COULD NOT RUN" in out11[0] and "REFUSAL" in out11[0]
         out12 = check_kernel_delta_shards(base_text, 3)
         ok = ok and len(out12) == 1 and "COULD NOT RUN" in out12[0] and "REFUSAL" in out12[0]
-        out = out + out11 + out12
+        out13 = check_verdict_publication(base_text)
+        ok = ok and len(out13) == 1 and "COULD NOT RUN" in out13[0] and "REFUSAL" in out13[0]
+        out = out + out11 + out12 + out13
     finally:
         if _saved == "__absent__":
             _sys.modules.pop("yaml", None)
         else:
             _sys.modules["yaml"] = _saved
     arms.append("refusal path")
-    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11 and 12 REFUSE (not a silent pass)"
+    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11, 12 and 13 REFUSE (not a silent pass)"
           + ("" if ok else f"   -> {out}"))
     if not ok:
         red += 1
@@ -614,6 +689,8 @@ bad += check_step_timeouts(text)
 # ── 12: kernel-delta's matrix, its /N and the shard plan agree (D502, 2026-12-07).
 KD_N = _plan_n()
 bad += check_kernel_delta_shards(text, KD_N)
+# ── 13: every check run lands on the PR's head (D514, 2026-12-08).
+bad += check_verdict_publication(text)
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -629,5 +706,6 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"(merged or not); and every step of the {len(CAPPED_JOBS)} capped jobs ({', '.join(CAPPED_JOBS)}) carries "
       f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
       f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
-      f"@shards {KD_N}. NOT BOUNDED, declared: "
+      f"@shards {KD_N}; and every published check run lands on VERDICT_SHA (a PR's head, else github.sha). "
+      f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

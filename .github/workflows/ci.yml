@@ -1485,8 +1485,13 @@ jobs:
         # run, "kernel-delta-redfirst verdict", with conclusion success / NEUTRAL / failure. UNMEASURED
         # leaves the job green and the check NEUTRAL; if that check cannot be published the job goes red
         # rather than letting UNMEASURED read as PASS.
+        # ⭐ D514: the check lands on VERDICT_SHA, the PR's HEAD on a pull_request run. GITHUB_SHA there is the
+        # merge commit (refs/pull/N/merge), which the PR page never shows: #244's verdict sat on fd5a50a, and its
+        # head 4b8bf32 had none. On push and dispatch github.sha IS the commit run, which preflight.sh reads.
+        # check_ci_shards.py check 13 holds this.
         env:
           GH_TOKEN: ${{ github.token }}
+          VERDICT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set +e
           python3 scripts/kernel_delta.py --selftest-measure --repeats 4 --shard of:X86.Syntax 2>&1 | tee /tmp/redfirst.txt
@@ -1500,7 +1505,7 @@ jobs:
           summary=$(grep -m1 '^delta-gate measured selftest:' /tmp/redfirst.txt || echo "no verdict line; rc $rc")
           { echo "## kernel-delta-redfirst: $title"; echo; echo "$summary"; } >> "$GITHUB_STEP_SUMMARY"
           if gh api "repos/${GITHUB_REPOSITORY}/check-runs" \
-               -f name="kernel-delta-redfirst verdict" -f head_sha="${GITHUB_SHA}" \
+               -f name="kernel-delta-redfirst verdict" -f head_sha="${VERDICT_SHA}" \
                -f status=completed -f conclusion="$concl" \
                -f "output[title]=$title" -f "output[summary]=$summary" > /dev/null; then
             echo "published check run 'kernel-delta-redfirst verdict': $concl"

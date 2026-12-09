@@ -38210,9 +38210,57 @@ D511 §4's sentence "Every other rc 3 FAILs" is about ARM 2's rc 3, and it stays
 Arm 1 has an older NEUTRAL that the sentence did not name: when no base pass of arm 1 reads X86.Syntax, the selftest
 prints `arm 2 NOT RUN` and returns 3 before arm 2 is measured, with no `delta-gate measured selftest:` line, and
 ci.yml's `3) concl=neutral` publishes NEUTRAL with the job green (summary "no verdict line; rc 3"). The same code is on
-master and is older than D511. Not changed here (the helm decided LOW 1 as wording only).
+master and is older than D511. The rc is not changed (the helm decided LOW 1 as wording only); D514 (row 217)
+gives that path its own verdict line.
 
 **Limits.** These arms drive stubbed readings; no runner reads them. At the registered 18.7 % and a 1,000 ms base,
 the two allowances are 187.00 and 221.97 ms; (1e)'s band is ±15.50 ms around a delta of 187.00, so it clears head's
 allowance by 19.47 ms, and (1d)'s is ±17.89 (both computed through `effective` and `judge_delta`). They test which
 median the code takes, not any box's band. Arm 1's NEUTRAL in §3 is unchanged.
+
+## D514 — Rows 216-217: the redfirst verdict check lands on the PR's head, not on its merge commit; arm 1's `arm 2 NOT RUN` prints a verdict line
+
+**Why.** Two limits that D511 §4 (LOW 1) and D513 §3 declared, both about what a reader of a pull request sees.
+- Row 216: on a pull_request run `GITHUB_SHA` is the merge commit (`refs/pull/N/merge`), and the PR page shows no check
+  on it. Read at the forge on 12-08: #244's run 47982677799 published `kernel-delta-redfirst verdict` (success) on
+  fd5a50a, the merge of its head 4b8bf32 into 525cc07, and 4b8bf32 carries no check of that name. #250's run
+  48194436729 did the same: c6fc775 (its merge commit) holds the check, f4b5b73 (its head) none (D511 §5). So a
+  NEUTRAL (UNMEASURED, D224 part 3) on a PR showed nowhere on the PR, with its job green.
+- Row 217: arm 1's `arm 2 NOT RUN` path (no base pass of arm 1 read X86.Syntax) returned 3 with no
+  `delta-gate measured selftest:` line, so ci.yml's step summary and the published check read "no verdict line; rc 3".
+
+### 1. The change
+- ci.yml, the redfirst step: env `VERDICT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}`, and the check
+  is published with `head_sha="${VERDICT_SHA}"`. On push and dispatch `github.sha` is the commit the run checked out,
+  as before. `preflight.sh`, the check's one reader, reads master's push runs, so what it reads does not change. Every
+  workflow was read for other `check-runs` publications: this step is the only one.
+- `check_ci_shards.py` check 13: every step whose `run` POSTs to check-runs takes `head_sha` from its own env
+  `VERDICT_SHA`, set to exactly that expression, and a workflow with no publishing step is a finding (the verdict
+  `preflight.sh` reads would be published nowhere). Red first: on the ci.yml before this change the gate reads FAIL,
+  rc 1, naming both defects (`head_sha=${GITHUB_SHA}`; `VERDICT_SHA` absent). `--selftest` 48 → 54 arms: two
+  controls (the real file passes; it has a publishing step for the plants to edit) and four plants (head_sha back on
+  `GITHUB_SHA`; the expression without its `github.sha` fallback; `VERDICT_SHA` absent; the publishing step removed);
+  the PyYAML-unavailable arm now also requires check 13 to refuse.
+- `kernel_delta.py`: the NOT RUN path prints `delta-gate measured selftest: UNMEASURED — arm 1 read X86.Syntax on no
+  base pass (every one UNREAD), so arm 2 was not run ...`. The rc is still 3. `--selftest` 167 → 168: arm (1f)
+  stubs arm 1 with X86.Syntax unread on every pass and requires rc 3, that line, and one call to `measure` (arm 2
+  never measured).
+
+### 2. Red backwards
+- check 13: four mutants of `check_ci_shards.py`, each a fresh copy run as `__main__ --selftest`, each KILLED by its plant:
+  the head_sha comparison disabled (PLANT 13 on GITHUB_SHA reds), the env check disabled (the no-fallback and absent
+  plants red), the zero-publisher check disabled (the removed-step plant reds), and the expected expression without
+  its fallback (CONTROL 13 reds on the real file).
+- `kernel_delta.py`: D513's nineteen mutants and one for this entry, on fresh copies run as `__main__ --selftest`:
+  20 of 20 KILLED, each by its named arm (`FAIL (k of 168 arms)`). MK (the NOT RUN verdict line removed) reds (1f)
+  alone: rc 3, `verdict line: -`.
+
+### 3. Sealed before this PR's run
+PREDICTION: this PR's run publishes `kernel-delta-redfirst verdict` on the PR's head sha, and none of that name on the
+run's merge commit. WRONG IF it lands on the merge commit, on no commit, or the step fails to publish (the job then
+goes red unless rc is 0).
+
+**Limits.** The check now sits on the PR's head, but the job measured the MERGE of that head into the base as it stood
+when the run started, as every PR job does. A force-push leaves the old check on the old head, which is the commit it
+was published for. A pull_request from a fork gets a read-only token and cannot publish at all; this repository's
+PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands.
