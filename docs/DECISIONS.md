@@ -38038,3 +38038,8 @@ which is a finding about the join, not a reason to drop the line), or prints a d
 **Limits.** The join reads the probes' declared bytes, never a processor: it says every `siliconTable` row has a probed
 form, not that the probe ran (the hwprobe legs read that). The full census (`--src`, the pinned sources) is still run by
 hand only.
+
+**Read on the PR run (48181356943, job `build` 147884867728, head 126de53): the prediction HOLDS.** The new step
+succeeded. `objdump for the census: /usr/bin/llvm-objdump-22 -> Ubuntu LLVM version 22.1.2`; the selftest printed
+`OK (18 shapes + 13 arms + 9 D491 arms)`; the join printed the three exclusions and `primitive-census silicon join: OK
+(1802 probed forms join siliconTable; 3 exclusion(s) printed above)`, the same count as the development box.
