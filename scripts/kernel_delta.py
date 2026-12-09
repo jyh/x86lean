@@ -633,8 +633,12 @@ def judge_delta(bs, hs, budget_ms):
 
 
 def profile(worktree, decl_mods, shard=None, only=None):
-    """`only` (D506): module FILES to restrict the pass to, passed as `--only-files`. This gate never passes it;
-    its one caller is `ku_delta.py --selftest-measure`, and the JSON then carries `"only"`."""
+    """`only` (D506): module FILES to restrict the pass to, passed as `--only-files`; the build then covers only what
+    those files import. This file's gate never passes it. Its three callers: `ku_delta.py --selftest-measure` (D506),
+    the ku-delta GATE's ms half (D508: `ku_delta.measure` profiles A′'s ms units alone), and arm 2 of this file's
+    `--selftest-measure` (row 213, D511, through `measure(only=…)`). The JSON then carries `"only"`, `measure` refuses a
+    pass whose JSON does not report the scope it asked for, and `verdict` refuses a scoped reading unless its caller
+    says it is scoped."""
     r = subprocess.run([sys.executable, KCOST, "--emit-json", "--root", worktree,
                         "--decl-modules", ",".join(decl_mods)]
                        + (["--shard", shard] if shard else [])
@@ -805,8 +809,13 @@ def box_stamp():
             f"{time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
 
 
-def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
+def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only=None):
     """Alternating passes over two detached worktrees. Returns a readings dict.
+
+    `only` (row 213, D511): module FILES each pass builds and profiles, passed to `profile` and recorded in the
+    result as `"only"`, so `verdict` refuses the reading unless its caller declares it scoped. Its one caller is
+    arm 2 of `--selftest-measure`; no gate path passes it. It does not combine with `shard` (kernel_cost refuses
+    the pair, and this refuses it first, before any worktree is made).
 
     ⚠️ THE ALTERNATION IS THE METHOD AND NOT A FLOURISH. Profiling one tree three
     times and then the other three times measures the difference between the
@@ -827,6 +836,10 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
     for this exact reason, and has since it was written. Two tools, one repo, and
     the one with the wrong design carried the sentence asserting the right one.
     [[feedback-a-citation-is-an-ungated-claim]]"""
+    if only and shard:
+        print(f"⛔ measure: only={only!r} with shard={shard!r}: a pass is scoped by one or the other, never both "
+              f"(`--only-files` refuses `--shard`). Refused before any worktree was made.")
+        sys.exit(2)
     decl_map = gated_declarations()
     decl_mods = sorted(decl_map)
     if shard:
@@ -849,7 +862,15 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
         for rep in range(repeats):
             for side, wt in (pair if rep % 2 == 0 else pair[::-1]):
                 t0 = time.time()
-                r = profile(wt, decl_mods, shard)
+                r = profile(wt, decl_mods, shard, only)
+                # D511 §3 (kent's LOW 4 on #250): the scope is CHECKED per pass, not assumed from the argument. The
+                # profiler's JSON reports the files it was restricted to (`"only"`, None when whole); a pass reporting
+                # anything else read something other than what this record would claim (a dropped `--only-files`
+                # builds and reads the whole tree while the result still says `"only"`).
+                if r.get("only") != (list(only) if only else None):
+                    print(f"⛔ measure: the pass on {side} asked only={list(only) if only else None!r} and the profiler "
+                          f"reports only={r.get('only')!r}. Refused: the reading is not of the scope its record claims.")
+                    sys.exit(2)
                 r["secs"] = round(time.time() - t0, 1)
                 # ⛔ THE GLOBAL PASS INDEX, STAMPED RATHER THAN RECONSTRUCTED
                 # (D171). `readings` is grouped BY SIDE, so the wall-clock order
@@ -862,12 +883,14 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
                 r["side"] = side
                 readings[side].append(r)
                 _read = set(r["modules"]) | set(r.get("unread") or [])
+                # D474: a module another shard reads prints `other shard`, never 0; D511: one outside `only` prints
+                # `outside only`, never 0
+                _away = "other shard" if shard else "outside only" if only else None
                 print(f"  pass {side:<4} load1={fmt_load(r['load1'])}  {r['secs']:>4.0f}s  "
-                      # D474: a module another shard reads prints `other shard`, never 0
-                      + ("Tests.Coverage=other shard  " if shard and "Tests.Coverage" not in _read
+                      + (f"Tests.Coverage={_away}  " if _away and "Tests.Coverage" not in _read
                          else f"Tests.Coverage={r['modules'].get('Tests.Coverage', 0):.0f}  ")
                       # an unread pass prints `-`, never 0.0: the number is what gets copied (paper, 11-13)
-                      + ("X86.Syntax=other shard" if shard and "X86.Syntax" not in _read
+                      + (f"X86.Syntax={_away}" if _away and "X86.Syntax" not in _read
                          else "X86.Syntax=-" if "X86.Syntax" in (r.get("unread") or [])
                          else f"X86.Syntax={r['modules'].get('X86.Syntax', 0):.1f}")
                       + (f"  ⛔ UNREAD (omitted, not 0): {','.join(r['unread'])}" if r.get("unread") else ""),
@@ -877,7 +900,8 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None):
                 "planted": bool(plant), "box": box_stamp(),
                 "machine": socket.gethostname(),
                 "decl_map": decl_map, "readings": readings,
-                **({"shard": shard} if shard else {})}
+                **({"shard": shard} if shard else {}),
+                **({"only": list(only)} if only else {})}
     finally:
         if keep is None:
             for wt in made:
@@ -947,17 +971,27 @@ def pass_conditions(data):
     return out
 
 
-def verdict(data, default_ms, budgets, floor=None, quiet=False, ceilings=None):
+def verdict(data, default_ms, budgets, floor=None, quiet=False, ceilings=None, scoped=False):
     """(rc, lines) — the whole comparison, over readings that are already taken.
 
     Split out from `measure` so that every failure mode of the COMPARISON can be
     driven red in seconds against saved readings, instead of only after a
-    seven-minute measurement that would make the probe too expensive to run."""
+    seven-minute measurement that would make the probe too expensive to run.
+
+    ⛔ `scoped` (row 213, D511): a reading that carries `"only"` read a few files, not the tree, so a CLEAN over it
+    says nothing about the modules it never read. It is REFUSED (rc 2) unless the caller passes `scoped=True`, and
+    the one caller that does is arm 2 of `--selftest-measure`, whose question is its plant's own module. A gate
+    path (`--readings`, the merge gate) never passes it, so a saved arm-2 reading replayed as a gate is refused."""
     L = []
     def p(s=""):
         L.append(s)
         if not quiet:
             print(s)
+    if data.get("only") and not scoped:
+        p(f"⛔ this reading is SCOPED to {', '.join(data['only'])} (`\"only\"` in its JSON): it read those files and "
+          f"what they import, not the tree, so no gate verdict can be taken from it. Refused (rc 2). Only arm 2 of "
+          f"`--selftest-measure` judges a scoped reading, and it asks about its plant's module alone (D511).")
+        return 2, L
     decl_map = data["decl_map"]
     sides = {s: [units_of(r, decl_map) for r in data["readings"][s]] for s in ("base", "head")}
     p(data["box"])
@@ -1548,8 +1582,11 @@ def selftest_measure_judgement():
          _stub_readings([22000, 24700, 27400], [20000, 22700, 25400]), False, 1),
         # ⚖️ D224 (3): THE RC IS PART OF EACH CASE NOW. An arm-1 red is UNMEASURED (rc 3)
         # whatever arm 2 did; rc 1 is kept for a miss behind a CLEAN arm 1. The stub
-        # hands arm 2 the same readings unless the case plants, so the CLEAN, REFUSED
-        # and LOUD cases above are arm-2 misses (rc 1) and CONVICTED/BIAS are rc 3 —
+        # hands arm 2 the same readings unless the case plants, so the CLEAN, REFUSED and
+        # LOUD cases above are arm-2 misses (rc 1): their X86.Syntax is flat (250 on every
+        # pass), so the plant's own unit reads `ok`, and D511 §4's NEUTRAL needs that unit
+        # to straddle; REFUSED and LOUD are UNMEASURABLE on Tests.Coverage only, which is
+        # not the plant's unit (it said rc 3 for one commit, 487010f). CONVICTED/BIAS are rc 3 —
         # CONVICTED's arm 2 even "passes" on 40,000 ms, and must still not be read.
         # This last case is the only one where arm 2's plant lands: the PASS path.
         ("CLEAN arm 1 and a landed plant PASS (rc 0)", "CLEAN", "planted constructors ⇒ rc 1",
@@ -1603,6 +1640,275 @@ def selftest_measure_judgement():
             bad.append(name)
             for l in arm1:
                 print("      " + l.strip())
+    return names, bad
+
+
+# ⭐ ROW 213 (D511): THE SCOPE ARMS. NO MEASUREMENT IN ANY OF THEM: `measure`, `profile` and `git` are replaced by
+# recording stubs, so each arm reads what the shipped code ASKED FOR (which trees, which scope, which verdict mode),
+# never a timing. Each group's CONTROL comes first: a stub that recorded nothing would red every arm after it for
+# its own reason, and those reds would read as findings. [[feedback-a-plant-probes-control-comes-first]]
+def selftest_measure_scope():
+    """(names, bad) — arm 1 keeps the shard and two trees, arm 2 is scoped to its plant's file, the scope reaches every
+    pass and the result, and no gate path judges a scoped reading."""
+    import io, contextlib
+    global measure, profile, git
+    names, bad = [], []
+
+    def arm(name, ok, why=""):
+        names.append(name)
+        print(("  ✔ " if ok else "  ⛔ ") + name + ("" if ok else f"   ({why})"))
+        if not ok:
+            bad.append(name)
+
+    real_measure, real_profile, real_git = measure, profile, git
+    default_ms, budgets, floor = read_budgets(BUDGET_FILE)
+
+    def clean():
+        return _stub_readings([24700, 24710, 24690], [24700, 24705, 24695])
+
+    # (1) WIRING, on CI's own argv: what `selftest_measure` asks `measure` for, arm by arm.
+    calls = []
+
+    def rec_measure(*a, **k):
+        calls.append(dict(k))
+        d = clean()
+        if k.get("plant"):
+            for r in d["readings"]["head"]:
+                r["modules"]["X86.Syntax"] = 250.0 + 5000.0
+        if k.get("only"):
+            d["only"] = list(k["only"])
+        return d
+    argv = sys.argv[:]
+    sys.argv = ["kernel_delta.py", "--selftest-measure", "--repeats", "3", "--plant", "1",
+                "--shard", "of:" + PLANT_MODULE]
+    measure = rec_measure
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = selftest_measure()
+    finally:
+        sys.argv, measure = argv, real_measure
+    _pn, _ex = kernel_cost.read_shard_plan()
+    want_shard = f"{kernel_cost.shard_of(PLANT_MODULE, _pn, _ex)}/{_pn}"
+    a1 = calls[0] if calls else {}
+    a2 = calls[1] if len(calls) > 1 else {}
+    arm("CONTROL — the stubbed `--selftest-measure` called `measure` twice (arm 1, then arm 2)",
+        len(calls) == 2, f"{len(calls)} call(s)")
+    arm(f"D511: ARM 1 measures shard {want_shard} over two built trees (no `only`, no plant)",
+        a1.get("shard") == want_shard and not a1.get("only") and not a1.get("plant"),
+        f"arm 1 asked for shard={a1.get('shard')!r} only={a1.get('only')!r} plant={bool(a1.get('plant'))}")
+    arm(f"D511: ARM 2 is scoped to the plant's file (only=[{plant_file()}], no shard)",
+        bool(a2.get("plant")) and a2.get("only") == [plant_file()] and not a2.get("shard"),
+        f"arm 2 asked for shard={a2.get('shard')!r} only={a2.get('only')!r} plant={bool(a2.get('plant'))}")
+    arm("D511: ARM 2 judges its reading AS SCOPED, so its PASS path is reachable (rc 0 on a landed plant)",
+        rc == 0 and "planted constructors ⇒ rc 1" in buf.getvalue(), f"the measured selftest returned rc {rc}")
+
+    # (1b) D511 §3 (kent's LOW 3, older than D511): ARM 2 UNDECIDED IS UNMEASURED. Arm 1 clean; arm 2 handed a planted
+    # reading whose X86.Syntax band straddles its budget (head 250/5,250/250/5,250 against base 250: +2,500 ± 3,618), the
+    # shape kent drove. It returned 1 and printed "a REAL miss" before D511.
+    def noisy_measure(*a, **k):
+        if not k.get("plant"):
+            return clean()
+        d = _stub_readings([24700, 24710, 24690], [24700, 24705, 24695, 24700])
+        for r, h in zip(d["readings"]["head"], (250.0, 5250.0, 250.0, 5250.0)):
+            r["modules"]["X86.Syntax"] = h
+        if k.get("only"):
+            d["only"] = list(k["only"])
+        return d
+    sys.argv = ["kernel_delta.py", "--selftest-measure", "--repeats", "3", "--plant", "1"]
+    measure = noisy_measure
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc_noisy = selftest_measure()
+    finally:
+        sys.argv, measure = argv, real_measure
+    out = buf.getvalue()
+    arm("D511 §3: arm 2 UNDECIDED on a clean arm 1 is UNMEASURED (rc 3), never \"a REAL miss\"",
+        rc_noisy == 3 and "could not decide its plant" in out and "REAL miss" not in out,
+        f"rc {rc_noisy}; verdict line: {next((l for l in out.splitlines() if l.startswith('delta-gate measured')), '-')[:90]}")
+
+    # (1c) D511 §4 (kent's MED on 487010f): a run that never READ the plant's module is a FAIL, never NEUTRAL. Arm 2's
+    # head left X86.Syntax UNREAD on 3 of 4 passes (the one reading is +5,000), then base on all 3; verdict refuses
+    # (rc 3) either way, and §3's first form printed that refusal as a straddling band and passed the job.
+    def unread_measure(side):
+        def m(*a, **k):
+            if not k.get("plant"):
+                return clean()
+            d = _stub_readings([24700, 24710, 24690], [24700, 24705, 24695, 24700])
+            rs = d["readings"][side]
+            for j, r in enumerate(rs):
+                if side == "head" and j == 0:
+                    r["modules"]["X86.Syntax"] = 5250.0
+                    continue
+                del r["modules"]["X86.Syntax"]
+                r["unread"] = ["X86.Syntax"]
+            if k.get("only"):
+                d["only"] = list(k["only"])
+            return d
+        return m
+    for side, what in (("head", "3 of 4 head passes"), ("base", "every base pass")):
+        sys.argv = ["kernel_delta.py", "--selftest-measure", "--repeats", "3", "--plant", "1"]
+        measure = unread_measure(side)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc_u = selftest_measure()
+        finally:
+            sys.argv, measure = argv, real_measure
+        out = buf.getvalue()
+        arm(f"D511 §4: arm 2 with its plant module UNREAD on {what} FAILs (rc 1), never NEUTRAL",
+            rc_u == 1 and "could not decide its plant" not in out and "straddles it" not in out,
+            f"rc {rc_u}; verdict line: {next((l for l in out.splitlines() if l.startswith('delta-gate measured')), '-')[:90]}")
+
+    # (2) THE PLANT AND THE SCOPE NAME ONE FILE: the plant, run on a tree holding ONLY the scoped file, must edit it.
+    tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-scope-")
+    try:
+        dst = os.path.join(tmp, plant_file())
+        os.makedirs(os.path.dirname(dst))
+        shutil.copyfile(os.path.join(ROOT, plant_file()), dst)
+        before = open(dst, encoding="utf-8").read()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                plant_constructors(2)(tmp)
+            after = open(dst, encoding="utf-8").read()
+            ok, why = after != before and "| plant1\n" in after, "the plant left the scoped file unchanged"
+        except (OSError, SystemExit) as e:
+            ok, why = False, f"the plant did not apply to the scoped file: {e!r}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    arm(f"D511: the plant edits the file arm 2 is scoped to ({plant_file()}), and needs no other", ok, why)
+
+    # (3) `measure` HANDS `only` TO EVERY PASS AND RECORDS IT; and refuses it beside a shard before any worktree.
+    seen, gits = [], []
+
+    def rec_profile(wt, decl_mods, shard=None, only=None):
+        seen.append(only)
+        # the real profiler's JSON reports its scope (`"only"`, None when whole); `measure` checks it per pass (D511 §3)
+        return {"modules": {"X86.Syntax": 100.0}, "decls": {}, "load1": 1.0, "load5": 1.0,
+                "only": list(only) if only else None}
+
+    def lying_profile(at, value):
+        """A profiler that reports `value` as its scope on pass `at` (1-based) and the truth on every other pass."""
+        calls = []
+
+        def prof(wt, decl_mods, shard=None, only=None):
+            calls.append(only)
+            seen.append(only)
+            told = value if len(calls) == at else (list(only) if only else None)
+            return {"modules": {"X86.Syntax": 100.0}, "decls": {}, "load1": 1.0, "load5": 1.0, "only": told}
+        return prof
+
+    def rec_git(*a, **k):
+        gits.append(a)
+        return "0" * 40
+    keep = tempfile.mkdtemp(prefix="x86lean-kd-measure-scope-")
+    profile, git = rec_profile, rec_git
+    out_ctl, out_sc = io.StringIO(), io.StringIO()
+    refused = None
+    try:
+        # a refusal inside either call is REPORTED through the arms below, never a crash of the suite
+        try:
+            with contextlib.redirect_stdout(out_ctl):
+                d_ctl = measure("A", "A", 2, keep=keep)
+        except SystemExit as e:
+            d_ctl = {"refused": e.code}
+        n_ctl = len(seen)
+        try:
+            with contextlib.redirect_stdout(out_sc):
+                d_sc = measure("A", "A", 2, keep=keep, only=[plant_file()])
+        except SystemExit as e:
+            d_sc = {"refused": e.code}
+        n_git, n_seen = len(gits), len(seen)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                measure("A", "A", 2, keep=keep, only=[plant_file()], shard="1/6")
+        except SystemExit as e:
+            refused = e.code
+        after_refusal = (len(gits), len(seen))
+        # D511 §3 (kent's LOW 4): a pass whose JSON does not report the scope asked for (a dropped `--only-files` reads
+        # the whole tree) is refused at that pass, so the result's `"only"` can never describe a whole-tree reading.
+        # D511 §4 (kent's LOW 3 on 487010f): EVERY pass is checked, in BOTH directions. A lie on pass 3 (the second repeat)
+        # and a scope reported for a whole-tree request each refuse at that pass.
+        lies = {}
+        for tag, ask, at, value in (("scoped asked, pass 1 reports whole", [plant_file()], 1, None),
+                                    ("scoped asked, pass 3 reports whole", [plant_file()], 3, None),
+                                    ("whole asked, pass 1 reports a scope", None, 1, [plant_file()])):
+            profile = lying_profile(at, value)
+            n0, code = len(seen), None
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    measure("A", "A", 2, keep=keep, only=ask)
+            except SystemExit as e:
+                code = e.code
+            lies[tag] = (code, len(seen) - n0, at)
+    finally:
+        profile, git = real_profile, real_git
+        shutil.rmtree(keep, ignore_errors=True)
+    arm("CONTROL — measure() with no `only` hands every pass None (4 of 4) and records no scope",
+        n_ctl == 4 and all(o is None for o in seen[:4]) and "only" not in d_ctl,
+        f"{n_ctl} pass(es), scopes {seen[:4]!r}, result keys {sorted(d_ctl)}")
+    arm("D511: measure(only=…) hands `only` to EVERY pass (4 of 4) and records it in the result",
+        n_seen - n_ctl == 4 and all(o == [plant_file()] for o in seen[n_ctl:n_seen]) and d_sc.get("only") == [plant_file()],
+        f"{n_seen - n_ctl} pass(es), scopes {seen[n_ctl:n_seen]!r}, result only={d_sc.get('only')!r}")
+    arm("D511: a module outside `only` prints `outside only` on its pass line, never 0",
+        "Tests.Coverage=outside only" in out_sc.getvalue() and "Tests.Coverage=0" not in out_sc.getvalue(),
+        "the scoped pass lines read: " + " | ".join(l.strip() for l in out_sc.getvalue().splitlines()[:2]))
+    arm("RED-FIRST — measure() REFUSES `only` beside `shard` (exit 2) before it makes a worktree or a pass",
+        refused == 2 and after_refusal == (n_git, n_seen),
+        f"exit {refused!r}; git calls {n_git} → {after_refusal[0]}; passes {n_seen} → {after_refusal[1]}")
+    for tag, (code, npass, at) in lies.items():
+        arm(f"RED-FIRST — measure() REFUSES a pass whose profiler JSON misreports its scope ({tag}): exit 2 at pass {at}",
+            code == 2 and npass == at, f"exit {code!r} after {npass} pass(es)")
+
+    # (3b) `profile` PUTS THE SCOPE ON THE PROFILER'S COMMAND LINE (kent's LOW 4: a mutant dropping that argv term passed
+    # 156 of 156). `subprocess.run` is replaced for two calls by a recorder that answers with the JSON line the
+    # profiler prints; the argv each call built is what is read.
+    argvs = []
+    real_run = subprocess.run
+
+    def rec_run(cmd, *a, **k):
+        argvs.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"modules": {}}\n', stderr="")
+    subprocess.run = rec_run
+    try:
+        profile("WT", ["X86.Syntax"])
+        profile("WT", ["X86.Syntax"], only=[plant_file()])
+    finally:
+        subprocess.run = real_run
+    f = kernel_cost.ONLY_FLAG
+    whole, scoped = (argvs + [[], []])[:2]
+    arm("CONTROL — profile() without `only` puts no `--only-files` on the profiler's command line",
+        len(argvs) == 2 and f not in whole, f"{len(argvs)} call(s); argv {whole!r}")
+    arm(f"D511 §3: profile(only=[{plant_file()}]) puts `{f} {plant_file()}` on the profiler's command line",
+        f in scoped and scoped[scoped.index(f) + 1:scoped.index(f) + 2] == [plant_file()],
+        f"argv {scoped!r}")
+
+    # (4) NO GATE PATH JUDGES A SCOPED READING: `verdict` refuses it unless told `scoped=True`.
+    sc = clean()
+    sc["only"] = [plant_file()]
+    sc["planted"] = True    # the real `arm2-planted.json` is planted (kent's NOTE 1: an exemption for it went unseen)
+    rc_ok, _ = verdict(sc, default_ms, budgets, floor, quiet=True, ceilings=read_ceilings(), scoped=True)
+    rc_no, lines_no = verdict(sc, default_ms, budgets, floor, quiet=True, ceilings=read_ceilings())
+    arm("CONTROL — a scoped reading judged with scoped=True is judged (CLEAN, rc 0)", rc_ok == 0, f"rc {rc_ok}")
+    arm("RED-FIRST — the same reading judged as a gate is REFUSED (rc 2), naming its scope",
+        rc_no == 2 and any("SCOPED" in l and plant_file() in l for l in lines_no), f"rc {rc_no}")
+    # ...and through the real `--readings` replay, the path a saved `arm2-planted.json` would take.
+    tmp = tempfile.mkdtemp(prefix="x86lean-kd-readings-scope-")
+    try:
+        rcs = {}
+        for tag, data in (("unscoped", clean()), ("scoped", sc)):
+            p = os.path.join(tmp, tag + ".json")
+            json.dump(data, open(p, "w", encoding="utf-8"))
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), "--readings", p],
+                               cwd=ROOT, capture_output=True, text=True)
+            rcs[tag] = (r.returncode, "SCOPED" in r.stdout)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    arm("CONTROL — `--readings` replays an unscoped reading to a verdict (rc 0)",
+        rcs["unscoped"] == (0, False), f"(rc, said SCOPED) = {rcs['unscoped']}")
+    arm("RED-FIRST — `--readings` REFUSES a scoped reading (rc 2), the saved arm-2 file replayed as a gate",
+        rcs["scoped"] == (2, True), f"(rc, said SCOPED) = {rcs['scoped']}")
     return names, bad
 
 
@@ -2813,6 +3119,10 @@ def selftest():
     arms.extend(jn)
     bad.extend(jb)
 
+    on, ob = selftest_measure_scope()
+    arms.extend(on)
+    bad.extend(ob)
+
     sn, sb = shard_arms()
     arms.extend(sn)
     bad.extend(sb)
@@ -2843,9 +3153,22 @@ def selftest():
 # and put their entire cost in `X86.Syntax` — the unit whose real margin was two
 # milliseconds. The plant is a REAL constructor addition to a REAL inductive,
 # which is why it is preferred to a synthetic block of `decide` theorems.
+#
+# ⭐ ROW 213 (D511): THE PLANT'S MODULE IS NAMED ONCE, HERE. `plant_constructors` edits its file and arm 2 of
+# `--selftest-measure` scopes its build and its profile to that same file (`plant_file()`), so the scope is derived
+# from the plant and can never name a file the plant did not touch. The file is built from the MODULE with
+# `os.path.join`, the separator `kernel_cost.modules()` globs with, so `--only-files` finds it on any platform.
+PLANT_MODULE = "X86.Syntax"
+
+
+def plant_file():
+    """`X86.Syntax` -> `X86/Syntax.lean` (the platform's separator): the one file the plant edits."""
+    return os.path.join(*PLANT_MODULE.split(".")) + ".lean"
+
+
 def plant_constructors(n):
     def go(worktree):
-        p = os.path.join(worktree, "X86", "Syntax.lean")
+        p = os.path.join(worktree, plant_file())
         s = open(p, encoding="utf-8").read()
         ctors = "".join(f"  | plant{i}\n" for i in range(n))
         arms = "".join(f'  | .plant{i} => "prefetchplant{i}"\n' for i in range(n))
@@ -2875,6 +3198,9 @@ def selftest_measure():
     repeats = int(arg("--repeats", "2"))
     # D474: `--shard of:<module>` measures only the plan's shard holding <module> (the plant lands in X86.Syntax,
     # so CI passes of:X86.Syntax). ⚠️ The identical-trees control then covers THAT shard's modules only: declared.
+    # ⭐ ROW 213 (D511): `--shard` scopes ARM 1 only. Arm 2 builds and profiles the plant's file alone (`plant_file()`),
+    # because its question is that module's delta and the plant changes no other module; measured over the shard it
+    # rebuilt the whole tree twice and took ~150 of the step's 310 minutes (run 48046976290) to read one module.
     shard = arg("--shard")
     if shard and shard.startswith("of:"):
         _pn, _ex = kernel_cost.read_shard_plan()
@@ -3095,11 +3421,20 @@ def selftest_measure():
     # is a plant sized by a model nobody checked. The over-shoot (18x the budget)
     # is the right direction for a probe and it is stated rather than trimmed.
     n = int(arg("--plant", "512"))
-    d1 = measure(head, head, repeats, plant=plant_constructors(n), shard=shard)
+    # ⭐ ROW 213 (D511): SCOPED TO THE PLANT'S FILE, NOT THE SHARD. `only` narrows the BUILD as well as the profile
+    # (`kernel_cost.only_scope` hands `lake build` the listed modules, which builds what they import), so each tree
+    # builds X86.Syntax's import closure, not the whole tree. What is traded, declared: arm 2 no longer reads the
+    # shard's other modules beside its plant. It never needed them: the plant changes no other module (the comment
+    # above `plant_constructors`), FAILED outranks UNMEASURABLE in `verdict` whatever else is in scope, and the
+    # per-unit band (K·se) does not depend on how many units are read. Arm 1 is unchanged: two separately built trees
+    # over the shard, so the control still mirrors the gate's own two-tree measurement.
+    scope = [plant_file()]
+    print(f"   D511: arm 2 builds and profiles {', '.join(scope)} and its imports only (the plant's module)")
+    d1 = measure(head, head, repeats, plant=plant_constructors(n), only=scope)
     if save:
         json.dump(d1, open(os.path.join(save, "arm2-planted.json"), "w", encoding="utf-8"))
     rc1, lines1 = verdict(d1, default_ms, budgets, floor, quiet=True,
-                          ceilings=read_ceilings())
+                          ceilings=read_ceilings(), scoped=True)
     us1 = {s: [units_of(r, d1["decl_map"]) for r in d1["readings"][s]] for s in ("base", "head")}
     # ⛔ ROW 61, the third site: the passes that READ X86.Syntax on each side; a side with none ⇒ the delta is not a
     # number (NaN, printed as such), never a crash and never a median of zeros.
@@ -3111,8 +3446,29 @@ def selftest_measure():
           f"{n} planted constructors ⇒ rc {rc1} (wanted 1); X86.Syntax delta "
           f"{dsyn:+.1f} ms against a {syn_budget:.1f} ms budget and a {worst:.1f} ms "
           f"control spread")
-    if not ok1:
+    # ⚖️ D511 §3 (kent's LOW 3 on #250, older than D511): ARM 2 UNDECIDED IS UNMEASURED, NOT A MISS. rc 3 here means no
+    # unit was convicted and the plant's band straddles its budget: this run could not tell whether the gate sees the
+    # plant, which is D224's arm-1 case one arm later. It printed "FAIL ... a REAL miss" until D511, and D511 §2's own
+    # box run read rc 3. A real miss is rc 0 (the plant judged under budget beyond the noise) or any other rc.
+    # ⚖️ D511 §4 (kent's MED on 487010f): NEUTRAL NEEDS THE STRADDLE ITSELF, read off the plant's own unit, never off the
+    # rc. verdict's rc 3 also comes from a REFUSAL (a pass that left a unit UNREAD, a side short of two readings: "a
+    # defect to find"), and §3's first form turned a run that never read the planted module into a green NEUTRAL that
+    # 94ee90c had FAILed. Undecided means: no pass of either side left the plant's module unread, each side read it at
+    # least twice, and the one-unit rule (`judge_delta`, D154) calls it UNMEASURABLE against the budget `verdict` applies.
+    _unread1 = any(PLANT_MODULE in (r.get("unread") or []) for s_ in ("base", "head") for r in d1["readings"][s_])
+    _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
+             if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
+    _j1 = (judge_delta(_b1, _h1, _bud1)
+           if (_bud1 is not None and len(_b1) >= 2 and len(_h1) >= 2 and not _unread1) else None)
+    arm2_undecided = rc1 == 3 and _j1 is not None and _j1["verdict"] == "UNMEASURABLE"
+    if not ok1 and not arm2_undecided:
         bad.append("planted-constructor arm")
+    if not ok1:
+        if arm2_undecided:
+            _jt = (f"{PLANT_MODULE} read {_j1['d']:+.1f} ms, band ±{_j1['band']:.1f}, against a {_j1['budget']:.1f} ms "
+                   f"budget: the band straddles it" if _j1 else f"{PLANT_MODULE} was not judged")
+            print(f"      ⚠️  UNMEASURABLE on arm 2 at --repeats {repeats}: {_jt}, so this run neither saw nor missed "
+                  f"the plant. A statement about the box, not the gate (D511 §3-§4).")
         for l in lines1:
             print("      " + l)
 
@@ -3128,7 +3484,7 @@ def selftest_measure():
     if arm1_bad:
         print(f"delta-gate measured selftest: UNMEASURED — arm 1 rejected identical trees "
               f"({', '.join(arm1_bad)}), so nothing this run measured is trusted; arm 2 "
-              f"{'also failed' if 'planted-constructor arm' in bad else 'caught its plant'}"
+              f"{'also failed' if 'planted-constructor arm' in bad else 'could not decide its plant' if arm2_undecided else 'caught its plant'}"
               f" on the same box and is not read either. Not a miss: at a family-wise 5% "
               f"cut this is expected about once in twenty conclusive runs (D224).")
         return 3
@@ -3136,6 +3492,10 @@ def selftest_measure():
         print(f"delta-gate measured selftest: FAIL ({len(bad)} of 2 arms) — arm 1 was "
               f"clean, so this is a REAL miss")
         return 1
+    if arm2_undecided:
+        print(f"delta-gate measured selftest: UNMEASURED — arm 1 was clean, and arm 2 could not decide its plant "
+              f"(UNMEASURABLE at --repeats {repeats}: the band straddles the budget). Neither a pass nor a miss (D511 §3).")
+        return 3
     print("delta-gate measured selftest: PASS (2 arms — the identical-trees "
           "control and the planted constructor)")
     return 0
