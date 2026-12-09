@@ -146,6 +146,51 @@ jobs:
       - name: Build everything (model, native tier, tests, executables)
         run: lake build X86 X86Native Tests x86lean-diff x86lean-axioms
 
+      # ── the vacuity census (O114, D518), REPORT-ONLY ─────────────────────
+      # salt's census and gate, ported (scripts/vacuity_census.py; the port's hunks are listed in D518). A theorem
+      # whose hypotheses can never all hold is accepted by the kernel like any other; TIER B asks that a NEW theorem
+      # with a hypothesis be USED (a witness is a use), TIER A that every bundle used as a hypothesis have an
+      # unconditional inhabitant, a DECLARED-OPEN row or a baseline row. The corpus at adoption is the baseline
+      # (scripts/vacuity/baseline-*.tsv), as salt's was, and those lists only shrink (the --base-ref ratchet).
+      # REPORT-ONLY, TWICE: `continue-on-error` AND the gate's own --report-only, so this step cannot fail the job.
+      # Its verdict line is in the step summary and the two tables are uploaded, to be read before it binds; making
+      # it bind is the owner's word, not this file's. It sits DIRECTLY after the build, so a red gate below cannot
+      # hide its report; it reads the oleans the build just wrote (no rebuild). Measured before adoption, on a
+      # workstation through the fleet's wrapper: about 12 s of census at 1.49 GiB peak (D518 names the runner's
+      # wall time from this step's first run).
+      - name: Vacuity census and gate (O114, report-only)
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          BASE: ${{ github.base_ref || 'master' }}
+        run: |
+          set -o pipefail   # the gate's own rc (2 = an input it cannot read) must survive the `| tee` below
+          P="$RUNNER_TEMP/vacuity"; mkdir -p "$P"
+          python3 scripts/vacuity_census.py selftest
+          python3 scripts/vacuity_census.py plants
+          python3 scripts/vacuity_census.py census --out "$P/head"
+          # A census that read nothing (a wrong tree, no rows) must not read as a green gate: the head's table lists
+          # the corpus's theorems that carry a hypothesis, and the baseline list is, row for row, a census of master
+          # at adoption. The one-half is TYPED, a sanity floor and not a measurement (salt's, carried).
+          H=$(wc -l < "$P/head-theorems.tsv"); B=$(wc -l < scripts/vacuity/baseline-theorems.tsv)
+          if [ "$H" -lt $((B / 2)) ]; then
+            echo "VACUITY CENSUS TOO SMALL: $H theorem rows against a baseline list of $B (a census that read nothing is not a green gate)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" --report-only | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the vacuity census tables
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: vacuity-census-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/vacuity/head-theorems.tsv
+            ${{ runner.temp }}/vacuity/head-bundles.tsv
+          retention-days: 7
+          if-no-files-found: warn
+
       # ── the trust gates ──────────────────────────────────────────────────
       - name: Axiom allowlist over the model library
         run: ./scripts/axiom_gate.sh
