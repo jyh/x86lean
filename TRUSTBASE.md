@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's family C4 (Z3-C4; D522)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4 and C3 (Z3-C4, Z3-C3; D522, D525)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -124,7 +124,10 @@ an unmasked exception and MXCSR.DAZ/FTZ refuse, as at VEX; set BC; `docs/COVERAG
 156) and class C's family C4 (D522: 15 VEX.128-only mnemonics at EVEX.128 by seven `EvexOp` arms, each its VEX.128
 twin's meaning with bits 511:128 zeroed, and at registers 0-15 its twin by `rfl`, `X86.C4.*_lo`; set BD, whose probe
 also reads RAX and R9 and runs vmovq's two memory forms in both assemblers' encodings, D522 §11; the `EVEX 128:` line
-names all 15),
+names all 15) and class C's family C3 (D525: 25 mnemonics by twelve `EvexOp` arms over three spelling types: the 128-bit
+block moves under their other spellings, each its i32x4 arm at EVEX.256 and .512 by `rfl`, `X86.C3.*_eq`; the same moves
+on a 256-bit half at EVEX.512 over `zhalf`/`zhalves`; the block shuffles, one function of the lane index, `shufLane`; set
+BE, every row derived twice; `siliconTable` rows carrying class B's EVEX token),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

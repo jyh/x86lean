@@ -374,7 +374,15 @@ def silicon256_mnemonics():
         print("⛔ silicon: `def siliconTable` not found in X86/Coverage.lean")
         sys.exit(2)
     rows = re.findall(r'mnemonic := "([^"]+)", shapes := "[^"]*", note := "([^"]*)"', m.group(0))
-    return frozenset(mn for mn, note in rows if "VEX.256" in note)
+    return frozenset(mn for mn, note in rows if declares_vex256(note))
+
+
+def declares_vex256(note):
+    """⭐ Z3-C3 (D525 §6): a note declares VEX.256 when it names `VEX.256` OUTSIDE the word `EVEX.256`. The reader was a
+    SUBSTRING test until D525, so class B's `vinserti32x4` and `vextracti32x4`, whose notes say "(EVEX.256)", read as
+    VEX.256 rows (masked in every figure: `Model` cuts the EVEX rows out of the silicon set before it intersects), and C3's
+    notes would have added ten more."""
+    return re.search(r"(?<![A-Za-z])VEX\.256", note) is not None
 
 
 def silicon_evex_mnemonics():
@@ -594,6 +602,12 @@ def model_mnemonics():
     if _no256 or (evl & sevx):
         print(f"⛔ D485: evexLaneTable rows with no VEX.256 row: {sorted(_no256)}; also EVEX siliconTable rows: "
               f"{sorted(evl & sevx)}. Refusing.")
+        sys.exit(2)
+    # ⭐ Z3-C3 (D525 §1): an EVEX `siliconTable` row has no VEX spelling (class B's and C3's are EVEX-only names), so one
+    # that is also a VEX.256 silicon row or a VEX-table row is two referees for one name.
+    _evx2 = sevx & (set(s256) | set(vex))
+    if _evx2:
+        print(f"⛔ D525: EVEX siliconTable rows that are also VEX.256 silicon or VEX-table rows: {sorted(_evx2)}. Refusing.")
         sys.exit(2)
     e128 = evex128_mnemonics()
     _why = evex128_refusal(e128, evex128_line(open(path, encoding="utf-8").read()), sil, s256, sevx, evl, vex)
@@ -2548,9 +2562,24 @@ def selftest():
         f"{len(_bnd)} T-bound (D449) + {len(_sev)} EVEX (D483); {len(_M.names)} implemented, disjoint", "model-split")
     # ⭐ Z1-2/Z1-3 (D483, D484): the EVEX reader reads exactly class B's fifteen rows (D450 §9's declared list as it was
     # credited), and no other siliconTable note carries its token.
+    # ⭐ Z3-C3 (D525): and class C's family C3, the 25 spellings of set BE.
+    _c3 = frozenset({"vinsert" + t for t in ("f32x4", "i64x2", "f64x2", "i32x8", "f32x8", "i64x4", "f64x4")}
+                    | {"vextract" + t for t in ("f32x4", "i64x2", "f64x2", "i32x8", "f32x8", "i64x4", "f64x4")}
+                    | {"vbroadcast" + t for t in ("f32x4", "i64x2", "f64x2", "i32x8", "f32x8", "i64x4", "f64x4")}
+                    | {"vshuf" + t for t in ("i32x4", "f32x4", "i64x2", "f64x2")})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
-                           "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"}),
-        f"siliconTable rows whose note declares {EVEX_NOTE}: {sorted(_sev)}", "evex-reader")
+                           "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
+        | _c3 and len(_c3) == 25,
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15 and C3's 25)", "evex-reader")
+    # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
+    # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows
+    # (class B's vinserti32x4 and vextracti32x4, and ten of C3's) as VEX.256.
+    _s256x = silicon256_mnemonics()
+    arm(not (_s256x & _sev) and declares_vex256("VEX.128 and VEX.256 at registers 0-15")
+        and not declares_vex256("lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512)")
+        and not declares_vex256("EVEX.128/256/512 at registers 0-31"),
+        f"the VEX.256 reader reads the word, not EVEX.256's substring: EVEX rows read as VEX.256 "
+        f"{sorted(_s256x & _sev)} (want none)", "vex256-word")
     d337 += 3
     # three classes, one decision each
     for m, ext, want in (("paddd",   "SSE-legacy (xmm)", (True,  "mapped")),

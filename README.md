@@ -110,14 +110,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  518 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  543 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 405 of the 518 are vector forms spelled
+  computed by a textbook SHA-256. 430 of the 543 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
-  EVEX forms, D483 and D484). Each is checked by `hwprobe/` —
+  EVEX forms, D483 and D484, and since Z3-C3 twenty-five more, D525). Each is checked by `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
@@ -126,7 +126,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's family C4 (AVX-512: no mask
+- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C3 and C4 (AVX-512: no mask
   register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -144,8 +144,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   MXCSR.RC read and its sticky flags written; `vdivps/pd` not taken; `docs/COVERAGE.md`'s
   `EVEX lane:` line names all 156) and the 15 VEX.128-only mnemonics of class C's family C4 at EVEX.128 (`vmovd`,
   `vmovq`, `vmovlps/hps/lpd/hpd`, `vpextrb/w/d/q`, `vextractps`, `vpinsrb/w/d/q`, each its VEX.128 twin's meaning;
-  the `EVEX 128:` line names all 15), which Z1-2 to Z1-10 and Z3-C4 model unmasked at every
-  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494 and D522; the ZMM upper bits are state
+  the `EVEX 128:` line names all 15) and the 25 of class C's family C3 (the 128-bit block moves under their other
+  spellings, `vinsertf32x4`/`vinserti64x2`/`vinsertf64x2` and their `vextract`/`vbroadcast` twins, the same moves on a
+  256-bit half at EVEX.512, `vinsert`/`vextract`/`vbroadcast` `i32x8`/`f32x8`/`i64x4`/`f64x4`, and the block shuffles
+  `vshufi32x4`/`vshuff32x4`/`vshufi64x2`/`vshuff64x2`; `siliconTable` rows carrying class B's EVEX token), which Z1-2 to
+  Z1-10, Z3-C4 and Z3-C3 model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
+  alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522 and D525; the ZMM upper bits are state
   since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the

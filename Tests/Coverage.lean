@@ -394,8 +394,45 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.logic .andd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.logic .andnd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andnq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.ins32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
-      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic]
+      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic,
+      -- D525: class C's family C3 (set BE), in the table's order.
+      (Op.evex (.ins128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext128 .f32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast128 .f32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext128 .i64x2 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast128 .i64x2 .l512 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext128 .f64x2 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast128 .f64x2 .l512 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins256 .i32x8 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext256 .i32x8 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast256 .i32x8 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins256 .f32x8 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext256 .f32x8 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast256 .f32x8 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins256 .i64x4 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext256 .i64x4 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast256 .i64x4 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins256 .f64x4 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext256 .f64x4 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast256 .f64x4 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.shuf128 .i32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.shuf128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.shuf128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.shuf128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic]
       := by decide
+
+/-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
+(`EvexBlk128.all`, `EvexBlk256.all`, `EvexShuf128.all`, so a spelling added to a type without its row fails here). The
+register, length and imm8 are read by no arm's `mnemonic`. Each row's census token (`EVEX.128/256/512`) is the census's to
+read: `scripts/demand_census.py`'s `evex-reader` arm requires exactly class B's 15 and C3's 25 (`String.splitOn` does not
+reduce under `decide`). -/
+theorem d525_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexBlk128.all.all fun sp =>
+      row (Op.evex (.ins128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.ins128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic
+      && row (Op.evex (.ext128 sp .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.ext128m sp .l512 {} (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.bcast128 sp .l512 (.lo .x0) {})).mnemonic)
+    && (EvexBlk256.all.all fun sp =>
+      row (Op.evex (.ins256 sp (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.ins256m sp (.lo .x0) (.lo .x1) {} 0)).mnemonic
+      && row (Op.evex (.ext256 sp (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.ext256m sp {} (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.bcast256 sp (.lo .x0) {})).mnemonic)
+    && (EvexShuf128.all.all fun sp =>
+      row (Op.evex (.shuf128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.shuf128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

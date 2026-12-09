@@ -663,6 +663,9 @@ SILICON_PATHS = (
     # other generator uses: set AY holds `c_`); x86isa refuses every EVEX encoding (D522 P1). Its own probe, set AT's plus
     # RAX and R9 in and out.
     ("mk_evexc4_rows.py", "evexc4_probe.c", "y_", r'^  \{"[^"]+", (y_\w+), y_\w+_at, '),
+    # D525: set BE, class C's family C3, the block moves and block shuffles (`q_<mnemonic>_<y|z>_<shape>_*`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D525 P1). Set AT's probe, its rows header renamed.
+    ("mk_evexblk_rows.py", "evexmov_probe.c", "q_", r'^  \{"[^"]+", (q_\w+), q_\w+_at, '),
 )
 
 
