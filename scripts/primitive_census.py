@@ -689,6 +689,10 @@ SILICON_PATHS = (
     # SSE set's probe also uses `p_`, with disjoint names, D537 §1); x86isa refuses every EVEX encoding (D536 P1). Set AT's
     # probe under AVX512_VBMI.
     ("mk_evexqmul_rows.py", "evexmov_probe.c", "p_", r'^  \{"[^"]+", (p_\w+), p_\w+_at, '),
+    # D537: set BM, class C's family C11b, the GF(2) affine transform (`f_vgf2p8affineqb_<x|y|z>_*`; no probe source
+    # names anything `f_`, measured over every one, D537 §1); x86isa refuses every EVEX encoding (D537 P1). Set AT's
+    # probe under GFNI.
+    ("mk_evexgf_rows.py", "evexmov_probe.c", "f_", r'^  \{"[^"]+", (f_\w+), f_\w+_at, '),
 )
 
 

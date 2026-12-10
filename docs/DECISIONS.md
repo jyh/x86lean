@@ -40864,8 +40864,10 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   derivations disagree on `f_vgf2p8affineqb_x_r_2_1_3_i0_s0`), and the TEXTBOOK with the imm8 not XORed (`build` refuses
   on `f_vgf2p8affineqb_x_r_2_1_3_i1_s0`, the first row whose imm8 is not 0). Unmutated: 234 rows, rc 0. The selftest
   PASSES, 35 arms.
-- **Local gates on the tree:** flag strictness CLEAN (219 of 219; `evexgf_bytes.py` among the data modules EXCLUDED),
-  CI shards CLEAN, coverage prose CLEAN, record revision CLEAN. `check_citations` reds on D521 and D524, as at this branch's
+- **Local gates on the tree:** CI shards CLEAN, coverage prose CLEAN, record revision CLEAN. ⛔ *This bullet read "flag
+  strictness CLEAN (219 of 219; `evexgf_bytes.py` among the data modules EXCLUDED)" until §8: that run read `git ls-files`
+  BEFORE the `git add`, so it saw neither new file, and the parenthesis named a module the gate had not read. Re-run at
+  §8 on the committed tree: CLEAN, 220 of 220, `hwprobe/evexgf_bytes.py` among the 9 data modules EXCLUDED.* `check_citations` reds on D521 and D524, as at this branch's
   base: both are #256's and #257's, which land first (the landing plan), and set BM's copied step comment ("D521's step,
   here for set BM") takes D521's count from 6 to 7.
 
@@ -40876,3 +40878,20 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
 - **P1 HELD:** x86isa refuses all 12 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
   `--check-encodings` CLEAN over 308 P2_FORMS + 2,479 FORMS (2,467 + these 12) with 2 disassemblers; `--check` CLEAN;
   the selftest PASSES (12 red arms over 2,479 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.
+
+### 8. P5's result, the census credit (12-09 23:31-23:36 PST, read from the pipeline's own log, yukon)
+- **The edits:** 1 `siliconTable` row (`vgf2p8affineqb`, the `EVEX.128/256/512` token, naming `gfAffineByte` and
+  `C11b.gfAffine_identity`); Tests.Coverage's table-order list gains it, and `d537_every_arm_is_a_row` (both arms) proves by
+  `decide`; `demand_census.py`'s evex-reader requires C11b's 1; set BM's `SILICON_PATHS` entry (`f_`); README's snapshot
+  (595 more mnemonics, 482 of them vector) and scope paragraph, TRUSTBASE.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated (+1 row), `Tests.Coverage` EXIT=0, 0 tagged.
+- **BEFORE, run at the base** (z3c11a, 5e6cc1e): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +26, all dav1d (33,826 → 33,852), every other column 0.** 5 of 5,898 JSON
+  figures moved: that line, its percentage, the new `silicon_evex_all` entry, and dav1d's vgf2p8affineqb residue (60 → the
+  26 credited, and its 34 opmask or `{1toN}` forms, §1's Z2 forms, relabelled as vector-operand forms). In the markdown
+  the same 60 leave "not mapped at all" (1,165 → 1,105) for the credited line and "mapped, in a form its state cannot
+  represent" (1,331 → 1,365, +34). No silicon, VEX, bound or covered figure moved. The model reads 849 mnemonics (848).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,171 probed forms (2,165 at
+  the base: +6, the one mnemonic's three lengths × two shapes). README snapshot, claims (116), coverage prose, record
+  revision, encoding, positioning, README-Lean, source-roles, flag-strictness (220 of 220, read AFTER P2's commit; §6
+  corrected) and CI-shard gates rc 0; citations rc 1 only on D521 and D524 (#256's and #257's, §6).

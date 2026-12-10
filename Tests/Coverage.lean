@@ -428,7 +428,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D534: class C's family C8 (set BK), in the table's order.
       (Op.evex (.shiftvw .srl .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sra .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sll .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.prot .d true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .d false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic,
       -- D536: class C's family C11a (set BL), in the table's order.
-      (Op.evex (.mullq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.mshift .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic]
+      (Op.evex (.mullq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.mshift .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      -- D537: class C's family C11b (set BM), in the table's order.
+      (Op.evex (.gfaff .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -520,6 +522,13 @@ theorem d536_every_arm_is_a_row :
       && row (Op.evex (.mullqm .l512 (.lo .x0) (.lo .x1) {})).mnemonic
       && row (Op.evex (.mshift .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic
       && row (Op.evex (.mshiftm .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C11b (D537 §8): both C11b arms spell a `siliconTable` row (`evex-reader` requires class B's 15, C3's 25,
+C1's 2, C2's 14, C5's 2, C6's 6, C7's 18, C8's 7, C11a's 2 and C11b's 1). -/
+theorem d537_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (row (Op.evex (.gfaff .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic
+      && row (Op.evex (.gfaffm .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
