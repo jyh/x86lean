@@ -80,6 +80,7 @@ import Tests.AnchorsEvexPerm2
 import Tests.AnchorsEvexTernlog
 import Tests.AnchorsEvexVbmi2
 import Tests.AnchorsEvexDown
+import Tests.AnchorsEvexShrot
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
