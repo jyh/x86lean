@@ -38566,3 +38566,45 @@ family is sealed the same question is asked of every mnemonic an EVEX probe refe
 - **The corpus sweep with the fixed tool** (~/x86lean-corpus, LLVM objdump): CLEAN rc 0, 213 ELF files, 373 pairs,
   35,264 instances, the same figures as before, so the corpus holds no dot-directory file and no prefixed EVEX instance
   (L2 and L3 were latent here). The vpxorq EF/mem.256 line stays accepted.
+
+## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
+
+**Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
+AVX-512, so both ran-jobs failed closed, as designed (D446; #254's own record of the refusal shape). `evexmov-ran` printed each leg's
+`REFUSED <processor>`. `evexsh-ran` printed `find: 'legs': No such file or directory` and `legs that read set AZ: 0`.
+The cause is in `hwprobe.yml`: set AZ's guard runs only `if: env.EVEXMOV == 'present'`, so on a leg where set AT's
+guard read AVX-512 absent it was skipped, no `evexsh_leg.out` was written, `upload-artifact` found no file (it warns,
+uploads nothing), and the ran-job downloaded nothing. That red is indistinguishable from a leg that died before writing.
+Set AR's guard (`aesy_leg.out`, `clmul256-ran`) has no such condition, so its `REFUSED` line is written wherever the
+feature is absent (its `RAN` line comes later, from the rows step, once the rows pass; a present leg whose rows fail
+writes none, and its job is red then anyway).
+
+### The change
+One step after set AZ's guard, `if: env.EVEXMOV != 'present'`, writes `REFUSED <brand> (set AT read AVX-512 absent, so
+set AZ was not asked)` to `evexsh_leg.out`, the brand read from set AT's own `evexmov_cpuid.out`. The job's verdict is
+unchanged: no leg RAN, so it stays red, fail-closed; the red now says why.
+
+### Red first, by simulation (the step's own text, extracted from the YAML; bash 3.2)
+- OLD (guard skipped, nothing written), through `evexsh-ran`'s step script: `find: legs: No such file or directory`,
+  `legs that read set AZ: 0`, rc 1.
+- NEW: `legs/evexsh-ubuntu-latest/evexsh_leg.out: REFUSED AMD EPYC 7763 64-Core Processor (set AT read AVX-512 absent,
+  so set AZ was not asked)`, `legs that read set AZ: 0`, rc 1.
+- The first draft wrote the message inside `${brand:-…}` with an apostrophe; `bash -n` under bash 3.2 (the shell of the
+  macOS runner's `run:`) refused it. The step carries no quote inside an expansion.
+
+**Prediction for the PR's hwprobe run** (the workflow file is in its `paths:`): on a draw without AVX-512, `evexsh-ran`
+is red and lists one `REFUSED <processor>` line per leg; on a draw with AVX-512 on any leg, it reads `RAN` there and is
+green, as at 3053db57 (run 48228990349). WRONG IF a no-AVX-512 draw still prints `find: 'legs'`.
+
+**Judged on #256's own hwprobe run 48291426919 (pull_request): HALF DRAWN, and that half HOLDS.** The draw was an AMD
+EPYC 9V45 on ubuntu-latest (AVX-512 present: the new step skipped, the leg read `RAN`) and the i7-8700B on
+macos-15-intel (set AT absent: the new step RAN under the runner's own bash and wrote `REFUSED Intel(R) Core(TM)
+i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)`). `evexsh-ran` listed both legs' lines,
+read `legs that read set AZ: 1`, and was green. The red arm (every leg without AVX-512) was NOT drawn; it rests on the
+same step and upload, but this run does not show it. (kent's read of #256, NOTE 1.)
+
+**Limits.** The simulation models GitHub's step gating and artifact upload by hand; the PR's run exercised the step on one
+live leg. `!= 'present'` is also true when `EVEXMOV` is unset, which happens only if set AT's guard did not run or did not
+set it; that guard has no `if:` and exits 1 on any unaccepted outcome, stopping the job first, so no leg is mislabelled
+(kent's NOTE 2).
+A leg whose set AT guard itself failed stops before this step, so its red still names nothing beyond that guard's error.
