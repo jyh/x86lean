@@ -41253,3 +41253,22 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
 - **Two planted WANTs, each refuted:** the first row's WANT of `valignq_z_r_18_17_19_i0` and of `valignq_y_m_18_17_i0` with
   bit 0 flipped, copied into a scratch as `planted_*` theorems: `saltbuild EXIT=1`, 2 tagged errors, each "`decide` proved
   that the proposition … is false" at its own theorem (lines 19 and 30), nothing else.
+
+### 8. P5's result, the census credit (12-10 01:26-01:31 PST, read from the pipeline's own log, yukon; load 13-16)
+- **The edits:** 1 `siliconTable` row (`valignq`, the `EVEX.128/256/512` token, naming its function and theorem);
+  Tests.Coverage's table-order list gains it, and `d540_every_arm_is_a_row` (both arms) proves by `decide`;
+  `demand_census.py`'s evex-reader requires C9's 1; set BO's `SILICON_PATHS` entry (`w_`); README's snapshot (598 more
+  mnemonics, 485 of them vector) and scope paragraph, TRUSTBASE.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated (+1 row), `Tests.Coverage` EXIT=0, 0 tagged.
+- **BEFORE, run at the base** (z3c11c, af40035): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +47, all dav1d (33,852 → 33,899), every other column 0.** 5 of 5,902 JSON
+  figures moved: that line, its percentage, the new `silicon_evex_all` entry (47), and **ONE RESIDUE RELABEL, the
+  instance §1 declared:** `miss_all` `valignq` 48 → 47 plus a new `valignq (vector operand)` 1. That one is the EVEX.256
+  form at registers 0-15 in the "EVEX, no new state" bucket, which the EVEX credit does not read (D483 §2.6), so once the
+  model has the mnemonic it is "mapped, in a form its state cannot represent" instead of "not mapped". In the markdown:
+  "not mapped at all" 1,105 → 1,057 (all 48), "mapped … cannot represent" 1,365 → 1,366 (that one). No silicon, VEX,
+  bound or covered figure moved. The model reads 852 mnemonics (851).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,189 probed forms (2,183 at
+  the base: +6, one mnemonic's three lengths × two shapes). README snapshot, claims (116), coverage prose, record
+  revision, encoding, positioning, README-Lean, source-roles, flag-strictness (225 of 225), CI-shard and infra-name gates
+  rc 0; citations rc 1 only on D521 and D524 (#256's and #257's, D537 §6).

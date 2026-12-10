@@ -2861,6 +2861,11 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCONFLICTD/Q" }
   , { mnemonic := "vplzcntd", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11c, D538): each dword of the source (r/m) := its leading zero bits, 32 for zero (lzcnt32, the SDM's loop; 2^n gives 31 - n, C11c.lzcnt32_pow); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D538 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPLZCNTD/Q" }
+  -- ⭐ Z3-C9 (D540): class C's family C9, the quadword alignment, at registers 0-31, unmasked, register and memory
+  -- sources, refereed by silicon alone (set BO, mk_evexalign_rows.py, set AT's four features); x86isa refuses every
+  -- EVEX encoding (D540 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
+  , { mnemonic := "valignq", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C9, D540): the 2k quadwords of src2 (r/m, the LOW half) then src1 (EVEX.vvvv, the HIGH half) shifted right by imm8 mod k quadwords over the WHOLE concatenation, never within a 128-bit lane, the low k kept (alignqVec, the SDM's 2VL-bit shift; every quadword for every k and shift, C9.qwordAt_alignqVec); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D540 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VALIGND/VALIGNQ" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

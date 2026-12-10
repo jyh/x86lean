@@ -697,6 +697,10 @@ SILICON_PATHS = (
     # no probe source names anything `d_`, measured over every one, D538 §1); x86isa refuses every EVEX encoding (D538
     # P1). Set AT's probe under AVX512CD, D538's EBX guard.
     ("mk_evexcd_rows.py", "evexmov_probe.c", "d_", r'^  \{"[^"]+", (d_\w+), d_\w+_at, '),
+    # D540: set BO, class C's family C9, the quadword alignment (`w_<mnemonic>_<x|y|z>_*`; no probe source names
+    # anything `w_`, measured over every one, D540 §1); x86isa refuses every EVEX encoding (D540 P1). Set AT's probe,
+    # set AT's four features (no guard of its own).
+    ("mk_evexalign_rows.py", "evexmov_probe.c", "w_", r'^  \{"[^"]+", (w_\w+), w_\w+_at, '),
 )
 
 

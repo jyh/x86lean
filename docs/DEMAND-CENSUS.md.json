@@ -3163,8 +3163,8 @@
    "vrcpps": 44,
    "rcpps": 48
   },
-  "silicon_evex": 33852,
-  "silicon_evex_pct": 11.14175690353158,
+  "silicon_evex": 33899,
+  "silicon_evex_pct": 11.157226080373894,
   "silicon_evex_all": {
    "evex:vpbroadcastd": 1355,
    "evex:vpmaddubsw": 691,
@@ -3259,6 +3259,7 @@
    "evex:vpaddsb": 71,
    "evex:vpalignr": 84,
    "evex:vpmulhuw": 12,
+   "valignq": 47,
    "vpermt2d": 13,
    "evex:vpinsrb": 1,
    "evex:vpsubsb": 16,
@@ -3622,6 +3623,7 @@
    "vpmullw": 454,
    "vpermw": 118,
    "vpaddsb": 127,
+   "valignq": 47,
    "vpermt2d": 13,
    "vpsubsb": 48,
    "vpandnd": 36,
@@ -3713,7 +3715,6 @@
    "vpcmpltub": 10,
    "vptestmw": 13,
    "vpmovw2m": 12,
-   "valignq": 48,
    "kandnq": 9,
    "kunpckbw": 2,
    "kunpckwd": 1,
@@ -3785,6 +3786,7 @@
    "vpmaxuw (vector operand)": 8,
    "vpternlogd (vector operand)": 8,
    "vpmaxsw (vector operand)": 16,
+   "valignq (vector operand)": 1,
    "vinserti64x2 (vector operand)": 10,
    "vshufi64x2 (vector operand)": 3
   },
