@@ -39135,3 +39135,14 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   disagreements 0` with every plant exact: a second AMD part beside §12's 9V45.
 - **P3 HELD on both vendors** (§12 AMD EPYC 9V45 and 9V74, this § Intel Xeon 8370C). OWED for P3: the encoding sweep at
   the head (needs #257 on master). Then the K on katmai.
+
+### 14. P3's encoding sweep: 0 NEW for C1's 2 (12-09 18:09-18:12 PST, yukon; the tool from #257's branch, not yet on master)
+- **The instrument:** `scripts/encoding_sweep.py` at `paris/r229-encoding-sweep` 32b2bf2 (#257, not merged), run from that
+  tree with `--corpus <the corpus> --rev 3be708c` (this branch's head before the record merges), so the probes are this
+  head's `hwprobe/*_ops.S` assembled by clang and the baseline is #257's (vpxorq's 52 glibc `mem.256`, accepted there).
+- **The reading:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 13 sets, 2,526 functions and
+  217 EVEX mnemonics; 213 ELF files, 412 (mnemonic, encoding) pairs over refereed mnemonics.
+- **Its reach, the control a zero needs:** against the same run at C3's head 8c1458b (215 mnemonics), this head adds
+  exactly vpdpwssd and vpdpbusd, in 7 encoding keys and **1,517 instances, every key refereed**: §1's 1,505 credited plus
+  its 12 declared in `AVX-512 (EVEX, no new state)`, which the sweep reads because it buckets nothing.
+- **P3 COMPLETE:** both vendors (§12, §13) and the sweep. What remains for Z3-C1 is the K on katmai.
