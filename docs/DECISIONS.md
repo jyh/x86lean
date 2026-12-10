@@ -39904,3 +39904,16 @@ banks inside an hour.
   changed line ranges). **The audit:** both theorems read **[propext, Quot.sound]**, beside the imported control
   `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`, 0 tagged errors, taken after `X86` was built
   from the last source write.
+
+### 5. P0's result (12-09 19:57-19:59 PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.0-2.3 read beside each run)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied verbatim into a scratch file), registers
+  17-19: `shd .w left` 0x8 and `shd .d left` 0x10 at EVEX.512, `shd .q left` 0x20 at EVEX.256, `shdm .d right` 0x10 and
+  `shdm .q right` 0x30 at EVEX.512 (memory offsets 0 and 5), `shd .w right` 0x8 at EVEX.128. Inputs seeded random (seed
+  20261213); expected values the MODEL's own (`#eval`, each step returning with no halt, 12 of 12). Every pin proved by
+  `decide`, `saltbuild EXIT=0`, 0 tagged errors, three runs.
+- **Kernel a pin, three runs: shd .w left 321/304/314 ms · shd .d left 299/291/302 · shd .q left (256) 200/198/174 · shdm
+  .d right 766/718/631 · shdm .q right 733/722/609 · shd .w right (128) 131/132/116.** Attributed in declaration order, as
+  D526 §5.
+- **P0 HELD AT ITS CEILING, and its FLOOR MISSED ONCE:** 17 of 18 readings are inside 121-942 ms; the EVEX.128 pin read
+  **116 ms** in run 3, 5 ms under the sealed floor (131 and 132 in runs 1 and 2). The miss is on the cheap side and prices
+  nothing up; it is recorded as read, not rounded into the range. As §3 expected, the memory pins carry the cost.
