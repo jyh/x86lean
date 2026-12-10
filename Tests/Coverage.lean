@@ -1528,7 +1528,10 @@ def isMemDestVector (v : Vec) : Bool :=
       | .ext128m .. | .ext256m .. => true
       | .ins128 .. | .ins128m .. | .ext128 .. | .bcast128 .. => false
       | .ins256 .. | .ins256m .. | .ext256 .. | .bcast256 .. => false
-      | .shuf128 .. | .shuf128m .. => false)
+      | .shuf128 .. | .shuf128m .. => false
+      -- Z3-C1 (D526), in the SAME COMMIT as the constructors: both arms write a vector register only (`dpm`'s `Ea` is a
+      -- SOURCE).
+      | .dp .. | .dpm .. => false)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

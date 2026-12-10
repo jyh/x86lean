@@ -2294,6 +2294,21 @@ def EvexShuf128.tag : EvexShuf128 → String
 
 def EvexShuf128.all : List EvexShuf128 := [.i32x4, .f32x4, .i64x2, .f64x2]
 
+/-- ⭐ Z3-C1 (D526): the VNNI dot products (AVX512_VNNI, CPUID 07H.0:ECX[11]), each adding to the DESTINATION's own dword
+(the accumulator) mod 2^32, no saturation: VPDPWSSD (`wssd`, two SIGNED word products a dword) and VPDPBUSD (`busd`, four
+products a dword of src1's bytes UNSIGNED and src2's SIGNED). The saturating spellings (VPDPWSSDS, VPDPBUSDS) and the
+AVX-VNNI VEX encodings are not modelled (D526 §1: 0 instances in the corpus). -/
+inductive EvexDpKind where
+  | wssd | busd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Literals: the SDM's mnemonics. -/
+def EvexDpKind.mnemonic : EvexDpKind → String
+  | .wssd => "vpdpwssd" | .busd => "vpdpbusd"
+
+/-- Every `EvexDpKind`, so a consumer enumerates the type rather than a literal list. -/
+def EvexDpKind.all : List EvexDpKind := [.wssd, .busd]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2440,6 +2455,12 @@ inductive EvexOp where
   | shuf128 (sp : EvexShuf128) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z3-C3 (D525): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/
   | shuf128m (sp : EvexShuf128) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C1 (D526): VPDPWSSD / VPDPBUSD (EVEX.128, .256 and .512): each lane i := `dpLane k` of dst's, src1's and src2's
+  lane i, bits 511:len zeroed. `dst` is operand 1, READ before it is written (the accumulator), as the FMA arms; `src1` is
+  EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | dp (k : EvexDpKind) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z3-C1 (D526): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `m32bcst` form is Z2's). -/
+  | dpm (k : EvexDpKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2484,6 +2505,9 @@ def EvexOp.operands : EvexOp → List Operand
   | .ins128 .. | .ext128 .. | .ins256 .. | .ext256 .. | .shuf128 .. => []
   | .ins128m _ _ _ _ ea _ | .ext128m _ _ ea _ _ | .bcast128 _ _ _ ea => [.mem ea]
   | .ins256m _ _ _ ea _ | .ext256m _ ea _ _ | .bcast256 _ _ ea | .shuf128m _ _ _ _ ea _ => [.mem ea]
+  -- Z3-C1 (D526): `bin`'s and `binm`'s shapes.
+  | .dp .. => []
+  | .dpm _ _ _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2511,6 +2535,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .ins128 .. | .ext128 .. | .ins256 .. | .ext256 .. | .shuf128 .. => false
   | .ins128m _ _ _ _ ea _ | .ext128m _ _ ea _ _ | .bcast128 _ _ _ ea => ea.lock
   | .ins256m _ _ _ ea _ | .ext256m _ ea _ _ | .bcast256 _ _ ea | .shuf128m _ _ _ _ ea _ => ea.lock
+  -- Z3-C1 (D526).
+  | .dp .. => false
+  | .dpm _ _ _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2548,6 +2575,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .ext256 sp .. | .ext256m sp .. => "vextract" ++ sp.tag
   | .bcast256 sp .. => "vbroadcast" ++ sp.tag
   | .shuf128 sp .. | .shuf128m sp .. => "vshuf" ++ sp.tag
+  -- Z3-C1 (D526).
+  | .dp k .. | .dpm k .. => k.mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

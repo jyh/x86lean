@@ -2996,4 +2996,17 @@ theorem zhalf_zlane (v : BitVec 512) (k : Nat) : zhalf v k = zlane v (2 * k + 1)
 
 end C3
 
+/-! ⭐ Z3-C1 (D526) P4 — THE C1 LANE IDENTITIES, each by `rfl`. VPDPWSSD's lane IS `vpaddd` of the accumulator and
+`vpmaddwd` of the sources, two Z1-4 rows, so the arm moves with those rows by construction; the theorem pins `dpLane`'s
+`wssd` case to that composition, so an edit of `dpLane` that departs from it is a red here. VPDPBUSD's lane is `vpaddd`
+of the accumulator and the new `vdpbusdLane`. That the composition IS the SDM's VPDPWSSD (D495 §2's pseudocode reading)
+is not a theorem here: it is P2's textbook and P3's silicon to referee. -/
+namespace C1
+
+theorem dpLane_wssd (d a b : BitVec 128) : dpLane .wssd d a b = vbinApply .addd d (vbinApply .maddwd a b) := rfl
+
+theorem dpLane_busd (d a b : BitVec 128) : dpLane .busd d a b = vbinApply .addd d (vlanes 32 vdpbusdLane a b) := rfl
+
+end C1
+
 end X86

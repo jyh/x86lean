@@ -38885,6 +38885,9 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   8000H, wraps to 80000000H, the same residue mod 2^32) and never ran it. P2's textbook is its second derivation from
   the pseudocode, P3 the processor's. A reuse theorem states the definition by `rfl`, so a later edit of either row is
   seen at the arm.
+  ⚠️ *Corrected at P4 (§4), the sentence above kept as sealed:* an edit of either ROW moves both sides of an `rfl`
+  theorem and is seen by nothing there; the arm follows the row by construction, which is the reuse. What the theorem
+  reds is an edit of `dpLane`'s `wssd` case that departs from the composition.
 - **vpdpbusd is new:** each dword i := dst's dword i + Σ_{j<4} ZeroExtend(src1.byte[4i+j]) × SignExtend(src2.byte[4i+j]),
   mod 2^32, no saturation (SDM Vol. 2C VPDPBUSD: src1 = zmm2 the UNSIGNED bytes, src2 = zmm3/m the SIGNED bytes).
   VPMADDUBSW saturates its pair sums to 16 bits, so it is not reused (D495 §2).
@@ -38931,3 +38934,18 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
 - **The ceiling of the forecast:** vpdpwssd is lane reuse (Z1's rate, 36-103 min a step that holds); vpdpbusd is one new
   function, priced at twice it. C4 and C3 each took P0-P7 in about a day. A vendor disagreement is a fork that returns to
   him, not a cost.
+
+### 4. P4's result (12-09 ~16:3x PST, yukon, through the wrapper; before any processor)
+- **The model:** `EvexDpKind` (`wssd`, `busd`; `mnemonic`, `all`) and two `EvexOp` arms, `dp` and `dpm`, in
+  `X86/Syntax.lean`, with their `operands`, `anyLocked` and `mnemonic` cases; in `X86/Semantics.lean` the new per-dword
+  `vdpbusdLane` beside `vmaddubswLane`, `dpLane` beside `shufLane`, and the two `stepEvex` arms (dst read first, every
+  length, `zlanes`/`setZmmEvex` as `bin`/`binm`). No existing arm or function changed (additions only).
+- **The theorems:** `X86.C1.dpLane_wssd` (`dpLane .wssd d a b = vbinApply .addd d (vbinApply .maddwd a b)`) and
+  `X86.C1.dpLane_busd` (`= vbinApply .addd d (vlanes 32 vdpbusdLane a b)`), each by `rfl`. Both read **[propext,
+  Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, in one audit log
+  (`saltbuild EXIT=0`, 0 tagged errors), taken after `X86.Theorems` was built from the last source write.
+- **The builds:** `X86` (23 jobs) and `Tests.Coverage` (25 jobs; `isMemDestVector` gains `.dp .. | .dpm .. => false` in
+  the same commit and stays exhaustive), each `saltbuild EXIT=0` with 0 tagged errors counted in both orders. The full
+  Tests build is CI's.
+- **P4 HELD.** §2's sentence on what the `rfl` theorem sees is corrected in place (an edit of a ROW is seen by nothing
+  there; an edit of `dpLane` is).

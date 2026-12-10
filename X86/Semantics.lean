@@ -920,6 +920,16 @@ def vmaddubswLane (x y : BitVec 16) : BitVec 16 :=
   ssatW ((x.extractLsb' 0 8).setWidth 32 * (y.extractLsb' 0 8).signExtend 32
     + (x.extractLsb' 8 8).setWidth 32 * (y.extractLsb' 8 8).signExtend 32)
 
+/-- ⭐ Z3-C1 (D526): one dword of VPDPBUSD's products, before the accumulator: the FOUR products of `x`'s bytes UNSIGNED
+(`setWidth`, src1) and `y`'s bytes SIGNED (`signExtend`, src2), summed mod 2^32 — no saturation (SDM Vol. 2C VPDPBUSD).
+Each product is exact in 32 bits (255 × −128 to 255 × 127). ⛔ NOT `vmaddubswLane` twice: that one SATURATES each pair
+to 16 bits (D495 §2), which a pair of 255 × 127 products exceeds. -/
+def vdpbusdLane (x y : BitVec 32) : BitVec 32 :=
+  (x.extractLsb' 0 8).setWidth 32 * (y.extractLsb' 0 8).signExtend 32
+    + (x.extractLsb' 8 8).setWidth 32 * (y.extractLsb' 8 8).signExtend 32
+    + (x.extractLsb' 16 8).setWidth 32 * (y.extractLsb' 16 8).signExtend 32
+    + (x.extractLsb' 24 8).setWidth 32 * (y.extractLsb' 24 8).signExtend 32
+
 /-- One word of `pmulhrsw`: `TEMP := ((x*y) >> 14) + 1; result := TEMP[16:1]`, the product SIGNED 32-bit.
 ⚠️ The shift may be logical: bits 16:1 of the result read product bits 30:14 and a carry upward, which an
 arithmetic and a logical shift agree on. -/
@@ -1744,6 +1754,15 @@ def shufLane (len : EvexLen) (a b : BitVec 512) (imm : BitVec 8) (i : Nat) : Bit
   if len == .l256 then zlane (if i == 0 then a else b) ((imm.toNat >>> i) % 2)
   else zlane (if i < 2 then a else b) ((imm.toNat >>> (2 * i)) % 4)
 
+/-- ⭐ Z3-C1 (D526): a VNNI dot product's 128-bit lane: the accumulator `d` plus the products of `a` (src1) and `b`
+(src2), dword by dword, mod 2^32. **VPDPWSSD IS A COMPOSITION OF TWO Z1-4 ROWS** — `vpaddd` of the accumulator and
+`vpmaddwd` of the sources (D495 §2: VPMADDWD's one overflow, all four words 8000H, wraps to 80000000H, the residue
+VPDPWSSD's unsaturated sum has) — so the reuse is this definition (`X86.C1.dpLane_wssd`). VPDPBUSD is `vpaddd` of the
+accumulator and the new `vdpbusdLane`. -/
+def dpLane : EvexDpKind → BitVec 128 → BitVec 128 → BitVec 128 → BitVec 128
+  | .wssd, d, a, b => vbinApply .addd d (vbinApply .maddwd a b)
+  | .busd, d, a, b => vbinApply .addd d (vlanes 32 vdpbusdLane a b)
+
 /-- ⭐ Z1-8 (D490 §2.1): class A's family A5, one source: the VEX.256 row's own 128-bit function of one lane
 (`vexshuf256`, `vexddup256`, `vexabs256`). -/
 def evexLane1Apply : EvexLane1 → BitVec 128 → BitVec 128
@@ -2101,6 +2120,18 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => shufLane len a b imm i)).setRip nr
+  -- ⭐ Z3-C1 (D526): the VNNI dot products, `dpLane k` on every lane; the setter zeroes bits 511:len. `dst` is READ
+  -- before it is written (the accumulator), as the FMA arms. No flag, no MXCSR, no alignment rule; every length exists.
+  | .dp k len dst src1 src2 =>
+      let d := s.getZmm dst
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
+  | .dpm k len dst src1 ea =>
+      let d := s.getZmm dst
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
