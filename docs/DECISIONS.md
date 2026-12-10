@@ -40733,6 +40733,13 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
 - **The shapes** (AT&T order, the imm8 first): `i,z,z,z` 26, all at EVEX.512, 16 at registers 0-15 and 10 at 16-31, every
   one with imm8 0x0. No memory operand in the register-file bucket.
 - **Not credited here, declared:** the 34 with an opmask or `{1toN}` (imm 0x0 and 0x10; Z2's).
+- **The prefix, measured over EVERY probe source** (each `hwprobe/*.S`, `*.c` and `*_bytes.py`, every `<letter>_<name>`
+  token, 12-09 23:1x): no name anywhere starts `f_`. The same census found the two seals before this one wrong: set BK's
+  `v_` (D534) is also the simda sets' prefix and set BL's `p_` (D536) the original SSE set's. Both had been checked by
+  `FN(` labels and `<p>_vp` strings only, which those older probes do not use. **No name is shared** (0 of BK's 522, 0 of
+  BL's 84), and each `SILICON_PATHS` entry reads only its own generator's header, as D373's two simda sets already
+  share `v_`; so nothing was miscounted. D534 §2, D536 §2 and both registry comments are corrected in place. A gate that
+  refuses a new set whose function names collide with an existing one is owed (row 244).
 
 ### 2. Design
 - **The SDM's rule** (SDM Vol. 2B GF2P8AFFINEQB, read 12-09 from a public rendering of the manual): for each byte i of the
