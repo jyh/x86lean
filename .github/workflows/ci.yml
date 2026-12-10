@@ -831,8 +831,10 @@ jobs:
           python3 hwprobe/mk_evexblk_rows.py --selftest
           python3 hwprobe/mk_evexblk_anchors.py --selftest
           python3 hwprobe/mk_evexblk_anchors.py --check
-          # D526: set BF, class C's family C1 (Z3-C1), the VNNI dot products (its pins join at P7).
+          # D526: set BF, class C's family C1 (Z3-C1), the VNNI dot products, and its pins, their own unit.
           python3 hwprobe/mk_evexvnni_rows.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
