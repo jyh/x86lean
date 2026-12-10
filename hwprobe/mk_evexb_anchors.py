@@ -2,8 +2,8 @@
 """hwprobe/mk_evexb_anchors.py — D484's kernel pins for set AU (the EVEX logic ops, VINSERTI32X4, VEXTRACTI32X4,
 VBROADCASTI32X4 at the corpus's widths, registers 0-15 and 16-31), as Lean rows DERIVED from mk_evexb_rows.py. The rows the
 referee runs on a processor (set AT's `evexmov_probe.c` against `evexb_rows.h`) are the rows `Tests/AnchorsEvexB.lean`
-checks the model against, through `Tests/AnchorsEvexMov.lean`'s helpers. Nothing here is typed by hand. ALL 316 rows are
-pinned: x86isa refuses every EVEX encoding (D484 P1), so these pins and the processors are their only check.
+checks the model against, through `Tests/AnchorsEvexMov.lean`'s helpers. Nothing here is typed by hand. ALL 364 rows are
+pinned (316 until D530 added the logic ops' memory form at every length): x86isa refuses every EVEX encoding (D484 P1), so these pins and the processors are their only check.
 
 A row's tuple: the six registers' seeds (ZMM1 ZMM2 ZMM3 ZMM17 ZMM18 ZMM19, 512 bits each), the flags, RBX's offset in the
 buffer, the len/8 bytes the buffer holds at RBX (zero-extended to 512 bits: the only bytes a load reads, and the bytes a

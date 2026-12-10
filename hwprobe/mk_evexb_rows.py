@@ -71,6 +71,17 @@ def ops():
                 "vinserti32x4 $0xfe, %xmm19, %zmm17, %zmm18"))
     out.append(("b_vextracti32x4_z_r_18_17_ife", "ext", "vextracti32x4", 512, "r", 18, None, 17, 0xfe,
                 "vextracti32x4 $0xfe, %zmm17, %xmm18"))
+    # ⭐ D530 (row 229 (b)): the logic ops' memory form at EVERY length the arm takes, both kinds. Until D530 the q kinds
+    # ran it at EVEX.512 only and the d kinds at .256 and .512, and #257's encoding sweep found glibc running vpxorq m256 (52)
+    # with no probe function behind it. APPENDED LAST, so every earlier row keeps its seeds (`build` draws one stream in
+    # this order) and its silicon reading stands.
+    for mn, _f in LOGIC.items():
+        full = mn.endswith("d")
+        for ln in ((128,) if full else (128, 256)):
+            t, w = W[ln]
+            for d, a in ([(2, 1), (18, 17)] if full else [(18, 17)]):
+                out.append(("b_%s_%s_m_%d_%d" % (mn, t, d, a), "logic", mn, ln, "m", d, a, None, None,
+                            "%s (%%rbx), %%%s%d, %%%s%d" % (mn, w, a, w, d)))
     return out
 
 
@@ -210,6 +221,22 @@ BYTES = {
     "b_vbroadcasti32x4_z_m_18": "62e27d485a13",
     "b_vinserti32x4_z_r_18_17_19_ife": "62a3754038d3fe",
     "b_vextracti32x4_z_r_18_17_ife": "62a37d4839cafe",
+    "b_vpxord_x_m_2_1": "62f17508ef13",
+    "b_vpxord_x_m_18_17": "62e17500ef13",
+    "b_vpxorq_x_m_18_17": "62e1f500ef13",
+    "b_vpxorq_y_m_18_17": "62e1f520ef13",
+    "b_vpord_x_m_2_1": "62f17508eb13",
+    "b_vpord_x_m_18_17": "62e17500eb13",
+    "b_vporq_x_m_18_17": "62e1f500eb13",
+    "b_vporq_y_m_18_17": "62e1f520eb13",
+    "b_vpandd_x_m_2_1": "62f17508db13",
+    "b_vpandd_x_m_18_17": "62e17500db13",
+    "b_vpandq_x_m_18_17": "62e1f500db13",
+    "b_vpandq_y_m_18_17": "62e1f520db13",
+    "b_vpandnd_x_m_2_1": "62f17508df13",
+    "b_vpandnd_x_m_18_17": "62e17500df13",
+    "b_vpandnq_x_m_18_17": "62e1f500df13",
+    "b_vpandnq_y_m_18_17": "62e1f520df13",
 }
 
 

@@ -38486,3 +38486,34 @@ as a second raise of the cap (the helm, @136,484,567).
   time, never its 360 minutes of execution.
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
+
+## D530 — Row 229 (b): set AU runs the EVEX logic ops' memory form at EVERY length the arm takes; the q kinds' EVEX.256 load (vpxorq m256, glibc's 52) is refereed
+
+**Why.** The encoding sweep of #257 (row 229 (a), not yet on master) found one corpus EVEX encoding that no hwprobe function runs: vpxorq's memory form
+at EVEX.256 (`0F.66.W1 EF/mem.256`, 52 instances in glibc), declared in its baseline as "the rows owed". Set AU (D484)
+ran the logic ops' memory form at EVEX.512 only for the q kinds, and at .256 and .512 for the d kinds. The model's
+`logicm` arm takes every `EvexLen` (no length halts), so the forms the model claims and the forms silicon referees
+differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wrote `y,y,m` for the q kinds.
+
+### 1. The change (12-09 19:1x PST, yukon)
+- **`hwprobe/mk_evexb_rows.py`: 16 functions APPENDED LAST** — the d kinds' memory form at EVEX.128 (registers 0-15 and
+  16-31) and the q kinds' at EVEX.128 and .256 (16-31) — 48 rows (two aligned offsets and 0x48 past a 64-byte
+  boundary, as every set AU memory row). **Appended, not inserted:** `build` draws every row's seeds from one stream in
+  `OPS` order, and a first attempt that widened the existing loop re-seeded every later row (the anchors' diff read +583
+  −293); appended, the diff is additions only (+176 lines of `Tests/AnchorsEvexB.lean`, 0 removed), so every row silicon
+  had refereed keeps its bytes and its reading.
+- Set AU now reads **150 functions, 364 rows** (134 and 316 before); its selftest and all six of D484 P2's wrong rules
+  (each refused on 6-176 rows) pass; the bytes are clang's (16 new, each EVEX). `evexb_ops.S` regenerated (+96 lines).
+- **`Tests/AnchorsEvexB.lean`**: the regenerated block pins all 364 rows as 150 theorems (`--check` byte for byte,
+  `--selftest` PASS); `Tests.AnchorsEvexB` built through the wrapper, `saltbuild EXIT=0`, 0 tagged errors, 54 s.
+- **`siliconTable`**: the eight logic rows' shapes now read `x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m`, true of the
+  probes for the first time (the q kinds' `y,y,m` was written before silicon ran it); `docs/COVERAGE.md` regenerated.
+- **The silicon join** reads **1,814** probed forms, against master's 1,802 read the same way: exactly the 12 new
+  (mnemonic, length, memory) cells. No census figure moves (the census credits by mnemonic and its token, D483 §2.6).
+- **The census stamp:** `docs/DEMAND-CENSUS.md`'s `census-forms` line moves (probes 4,098 → 4,114, the 16 new functions;
+  the selftest's `stamp-control` arm refused the shipped census until it was regenerated); the regeneration changes
+  that line only, and its JSON is identical to master's (0 keys moved). The census selftest PASSES, 347 arms.
+- **OWED:** P3 on both vendors for the 48 new rows (this push's hwprobe run, then a dispatch for the other vendor); after
+  #257 lands, its baseline line for vpxorq `mem.256` is STALE by construction (`encoding_sweep.py` reads it refereed)
+  and is removed in the same act that reads the sweep CLEAN with 0 accepted. Kernel cost: `Tests.AnchorsEvexB` gains 16
+  theorems; the PR's CI kernel-delta judges the unit against its registered ceilings.
