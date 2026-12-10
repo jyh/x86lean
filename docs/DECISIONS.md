@@ -39524,3 +39524,14 @@ census reads C2's; each step below is an act that banks inside an hour.
 - **Two mutants, each red where named, restored byte-equal (the restored tree rebuilt `EXIT=0`):** the `vpternlogq` row
   removed reds exactly `silicon_rows_name_ast_mnemonics` (Tests/Coverage.lean:424) and `d529_every_arm_is_a_row` (:477);
   the census's `evex-reader` without C5's 2 reds `d337:evex-reader`.
+
+### 9. P3's first reading: AMD HELD (hwprobe run 48456232517, ubuntu leg, head f37554a, the P2 push's own run)
+- **The part:** AMD EPYC 9V74; set AT's guard read AVX512F/DQ/BW/VL present, and set BH requires no ECX bit (§2).
+- **The referee:** `rows 252 (fault 0, run 252) disagreements 0`, the count derived from the generator (252): **both
+  spellings at every length, registers 0-31, all 27 named truth tables and the random ones agree with silicon on this
+  vendor, and every vpternlogq row agrees on the same inputs as its vpternlogd twin** (§6). The same leg read sets BD, BE,
+  BF and BG with 0 disagreements.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF j_vpternlogd_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF j_vpternlogq_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  j_vpternlogd_x_r_2_1_3_i0`). **GNU as's first reading of set BH: 0 of 108 forms differ.**
+- **OWED for P3:** an INTEL AVX-512 part, and the encoding sweep.
