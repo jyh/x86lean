@@ -39116,6 +39116,19 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   instance. So the sweep saw every C3 instance, and every encoding of each runs in a probe function.
 - **P3 COMPLETE:** both vendors (§10, §11) and the sweep. What remains for Z3-C3 is the K on katmai.
 
+### 13. The P2 roster went stale at this unit, behind a CI step no run of the stack reached (row 247, 12-10 PST)
+- **Found** by running the census step and the 32 `build` steps after it, which every stack CI run SKIPPED (D522 §14),
+  through `ci_local.py` at z3-c5: step "P2 roster is DERIVED from K + the census, not written" (`p2_roster.py --check`) red, 31 diff lines, every
+  one an AVX-512 row still reading "—" for a mnemonic a Z3 unit implemented.
+- **Where it begins:** `--check` is CLEAN at z3-c4 and red here. §8 (P5) regenerated the census's JSON, which the roster
+  reads; nothing regenerated the roster, and the step that would have said so never ran. Every later unit added rows.
+- **The repair:** `python3 scripts/p2_roster.py` regenerates `docs/P2-ROSTER.md` here (3 rows: vshufi32x4, vinserti32x8,
+  vextracti32x8 now "implemented, silicon-refereed"); `--check` CLEAN. Each later stack branch merges its parent and then
+  regenerates its OWN roster, so every branch's generated file is its own tree's derivation, never an inherited one.
+- **The other three of the 33 steps that read FAILED there:** two are the box, not the tree (the census step begins with
+  a runner `sudo apt-get`; the primitive census writes under `$RUNNER_TEMP`, unset here); one is the citations
+  selftest's "real tree passes" arm, red on two decision numbers this stack cites and #256 and #257 head.
+
 ## D526 — Z3-C1 (row 231, O4): the VNNI dot products at EVEX, SEALED before any model work
 
 **Why.** D495 §5's order after C4 and C3 is **C1: 1,505 instructions over 2 mnemonics**, measured again at this base from
