@@ -39318,3 +39318,28 @@ C1's; each step below is an act that banks inside an hour.
   operand; read from the row's own index before planting, not assumed).
 - **OWED:** the K on katmai (`Tests.AnchorsEvexPerm2`'s NEW-unit ceiling, P7's prediction: the pin count times P0's range).
   The yukon build time above is a build line, not the K.
+
+### 11. P6's result (12-09 17:54-18:07 PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C2 head (5305680's model, `x86lean-diff` relinked through the wrapper first,
+  `saltbuild EXIT=0`) and at the base 8e58f5d (z3c1's tree, whose Lean is a4a18f9's; the same relink) each read
+  **cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**; their whole
+  compare sections are byte-equal (8 lines each). The oracle-availability and driver-CR4 gates read CLEAN in both trees. As
+  §2 said, the differential cannot see C2 (x86isa executes no EVEX encoding): P6 is the claim that adding the arms moved
+  nothing it CAN see.
+- Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
+  in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 3.2 at the
+  head's start and 3.9 at the base's.
+
+### 12. P3's second reading: INTEL HELD (hwprobe run 48453214821 at 5305680, a dispatch, ubuntu leg, read 12-09 18:07 PST) — P3 holds on both vendors
+- **The part:** Intel Xeon Platinum 8370C; the guard line reads `cpuid.07.ecx 00415f46 required 00000002 VPCLMULQDQ=1
+  AVX512_VNNI=1 AVX512_VBMI=1`.
+- **The referee:** `rows 588 (fault 0, run 588) disagreements 0`, the count derived from the generator (588): **on the
+  second vendor too, all 14 spellings at every length, registers 0-31 and both tables of every two-table row agree with
+  silicon.** The same leg read sets BD, BE and BF with 0 disagreements (D526 §13 records BF in its own branch).
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF g_vpermt2b_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-mem
+  rc 1 (`DIFF g_vpermb_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED g_vpermb_x_r_2_1_3`). GNU as on this leg:
+  0 of 252 forms differ.
+- **Also read, AMD again:** the P7 push's own run 48452139742 at the same head drew an AMD EPYC 9V74 and read set BG `rows
+  588 … disagreements 0` with every plant exact: a second AMD part beside §9's 9V45.
+- **P3 HELD on both vendors** (§9 AMD EPYC 9V45 and this §'s 9V74, Intel Xeon 8370C). OWED for P3: `encoding_sweep.py
+  --rev <the head>` (0 NEW for C2's 14), which needs #257 (D524) on master. Then the K on katmai (§10).
