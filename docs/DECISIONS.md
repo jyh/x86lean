@@ -41355,3 +41355,19 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
 - **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run, priced against the measured lane function
   (§2's 1.1 ms a 512-bit evaluation): the register pins sit at the frame's price, and the EVEX.512 load is the dearest
   (609-781), as the load pins of every Z3 set have been.
+
+### 12. P3's first reading: INTEL HELD (hwprobe runs 48512516274 at 0354a2f and 48514648717 at ee98a44, ubuntu leg; read 12-10 04:1x PST)
+- **The part, both runs:** Intel Xeon 6975P-C, `cpuid.07.ebx f1bf27eb xcr0 000602e7 AVX512F=1 DQ=1 BW=1 VL=1
+  XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1`; the leg's CPUID check read `evexmov cpuid rc=0`, the OS reporting AVX512F.
+- **The referee, both runs:** `rows 234 (fault 0, run 234) disagreements 0`, the count the generator derives (`evexalign
+  probe rc=0 (want 0) · rows the generator derives: 234`), so every set BO row ran. **valignq agrees with silicon at every
+  row of §5's shape: 3 lengths × (5 register shapes, 2 memory shapes) × 3 imm8 slots.**
+- **The controls, each red exactly its row, both runs:** plant rc 1 (`DIFF w_valignq_z_r_18_17_19_i0_s0 … REGISTERS
+  DIFFER`), plant-mem rc 1 (`DIFF w_valignq_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  w_valignq_x_r_2_1_3_i0: the bytes at its _at label are not the declared instruction`).
+- **Why two runs are one vendor's reading twice, not two readings:** between 0354a2f and ee98a44 `hwprobe/` changed only
+  by `mk_evexalign_anchors.py` (+150, §7's pins generator), which no probe step runs; both draws were the same part. Each run
+  concluded success on every job.
+- **P3 HELD on Intel. AMD is OWED:** the stack's AMD draws since (48507146592 at z3-c11c; 48521282893, 48523251430 and
+  48538497509 at z3-c10a) were EPYC 7763 or a 9V74 whose hypervisor hid AVX-512 (`evexmov cpuid rc=3`), so none read set
+  BO. The next AVX-512 AMD draw on z3-c9 or a branch above it reads it.
