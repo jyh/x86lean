@@ -39159,7 +39159,7 @@ C1's; each step below is an act that banks inside an hour.
 - **The ceiling of the forecast:** the one-table forms are lane reuse (Z1's rate, 36-103 min a step that holds); the
   two-table fold is new semantics, priced at twice it. A vendor disagreement is a fork that returns to him, not a cost.
 
-### 4. P4's result (12-09 ~17:2x PST, yukon, through the wrapper; before any processor)
+### 4. P4's result (12-09 ~17:1x PST (this heading read "~17:2x" at 612abba, a guess written before the clock was read), yukon, through the wrapper; before any processor)
 - **The model:** `EvexPermBW` (`b`, `w`) and `EvexPerm2` (`b`, `w`, `d`, `q`, `ps`, `pd`), each with its mnemonic or tag,
   width and `all`; four `EvexOp` arms, `permbw`, `permbwm`, `perm2` and `perm2m`, with their `operands`, `anyLocked` and
   `mnemonic` cases; in `X86/Semantics.lean` the new fold `vperm2Aux` beside `vpermvAux`, and the four `stepEvex` arms
@@ -39172,7 +39172,7 @@ C1's; each step below is an act that banks inside an hour.
 - **The builds:** `X86` and `Tests.Coverage` (`isMemDestVector` gains the four arms, `false`, in the same commit), each
   `saltbuild EXIT=0`, 0 tagged errors in both orders. **P4 HELD.**
 
-### 5. P0's result (12-09 ~17:4x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 3.5-3.7 read beside each run)
+### 5. P0's result (12-09 ~17:1x PST (this heading read "~17:4x" at d85001a, a guess written before the clock was read), yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 3.5-3.7 read beside each run)
 - Five pins, one per arm kind, two rows each, in set AT's frame (`emPre`/`emAgrees` copied verbatim into a scratch file),
   at EVEX.512, registers 17-19: `permbw .b` (64 byte elements), `permbwm .w` from the 64 bytes at RBX, `perm2 .b` (I2),
   `perm2m .q` (T2) and `perm2m .pd` (T2) from memory, offsets 0 and 5. Inputs seeded random (seed 20261211); expected values
@@ -39184,7 +39184,7 @@ C1's; each step below is an act that banks inside an hour.
   the register pins: 64 elements of a fold cost less than the 64-byte memory compare the memory pins carry, which is where
   the cost sits again (D525 §4, D526 §5).
 
-### 6. P2's result (12-09 ~18:0x PST): set BG, the generator, before any processor
+### 6. P2's result (12-09 ~17:2x PST (this heading read "~18:0x" at f022084, a guess written before the clock was read)): set BG, the generator, before any processor
 - **`hwprobe/mk_evexperm2_rows.py`**, prefix `g_` (unused in `SILICON_PATHS`), set AT's frame and probe (renamed per
   variant as `evexperm2_probe*.c`): **252 functions, 588 rows.** Per mnemonic (14) and length (3): four register functions
   (all operands in 0-15; all in 16-31; src1 alone and the destination alone in 16-31) of two rows each, and two memory
@@ -39212,7 +39212,7 @@ C1's; each step below is an act that banks inside an hour.
 - **Wired:** `hwprobe.yml` gains set BG's six steps (derived from set BF's by named substitutions, a residue check
   refusing any set BF token left behind) and an `evexperm2-ran` job; `ci.yml` runs the selftest. **P2 HELD.**
 
-### 7. P1's result (12-09 ~18:1x PST, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+### 7. P1's result (12-09 ~17:3x PST (this heading read "~18:1x" at a91c159, a guess written before the clock was read), yukon, the shared vendored `acl2`, an untracked `vendor` link)
 - **P1 HELD.** 168 rows join `FORMS` as `refuses`, labelled `Z3-C2:`: every (mnemonic, length, shape) cell, the 14
   mnemonics at x, y and z with a register and a memory source, each at registers 0-15 and at 16-31 (all EVEX-only: no
   `{evex}`). The bytes are clang's, through `encode_forms`, each required EVEX (62). `--check-encodings` CLEAN over 2,065
@@ -39220,7 +39220,7 @@ C1's; each step below is an act that banks inside an hour.
   executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing. `--selftest` PASS, 12 red arms over 2,065
   forms × 91 pre-states. (`x86lean-diff` was built in this tree first, D526 §7's lesson.)
 
-### 8. P5's result, the census credit (12-09 ~18:2x PST, yukon)
+### 8. P5's result, the census credit (12-09 ~17:3x PST (this heading read "~18:2x" at a91c159, a guess written before the clock was read), yukon)
 - **The BEFORE run at the base** (z3c1 at a4a18f9) reproduces C1's shipped `docs/DEMAND-CENSUS.md` and its JSON **byte for
   byte**; only then is the AFTER run read.
 - **P5 HELD on its figure: the EVEX line (`silicon_evex`) rises by exactly 1,541 — dav1d +1,401 · glibc +64 · x264 +41 ·
