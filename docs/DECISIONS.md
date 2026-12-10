@@ -38526,4 +38526,6 @@ lines across AVX-VNNI, AVX-VNNI-INT8, AVX-IFMA, AVX-NE-CONVERT, SHA512 and APX's
 `{vex2}`, `{vex3}`, `{disp8}`, `{disp32}` and `{rex2}` printed BARE there, and APX's `{dfv=cf}` (CCMP/CTEST), the one brace
 token outside `[a-z0-9]`, prints AFTER the mnemonic, so it never reaches the prefix position. **Named here because the
 Limits above did not:** APX's `{nf}` and `{evex}` integer lines (EVEX map 4) now count in `AVX-512 (EVEX, no new state)`,
-the bucket their bare APX twins already get on master (the EVEX rule reads `62`); 0 such lines are in the corpus today.
+the bucket their bare APX twins already get on master (the EVEX rule reads `62`).
+*paris, not kent:* the census at this head over the ten columns (12-09 17:59-18:00 PST, the run above) is byte-equal to
+master's, so that run read 0 pseudo-prefixed lines of any kind, APX's among them.
