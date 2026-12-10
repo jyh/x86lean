@@ -41316,3 +41316,70 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
 - **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run, priced against the measured lane function
   (§2's 1.1 ms a 512-bit evaluation): the register pins sit at the frame's price, and the EVEX.512 load is the dearest
   (609-781), as the load pins of every Z3 set have been.
+
+## D542 — Z3-C10a (row 245, O4): the EVEX round-to-scale VRNDSCALEPD at scale 0, SEALED before any model work
+
+**Why.** D495 §5's class C family C10 is **40 instances, all glibc**: the four approximations vrcp14pd 13, vrcp14ps 8,
+vrsqrt14pd 5 and vrsqrt14ps 5 (31, D449's bound tier: the model claims a bound, never a value), vrndscalepd 6, and
+vrcp28pd 3 (AVX512ER, DECLARED: no referee of D450 §7 has ER). The family has two units of different kinds, so it is cut
+in two: **C10a, sealed here, is vrndscalepd's 6** (an EXACT rule, credited on the EVEX line, VROUNDPD's lane reused);
+C10b, the 31 approximations, is its own unit on the bound line, with its own referee and its own vendor-fork risk (D495
+§4's ceiling: "a vendor disagreement, any approximate rule, C10's above all, is a fork"). Stacked on paris/z3-c9
+(9f6a947, which carries C4 to C9).
+
+### 1. The scope, re-measured by shape (12-10 02:1x PST, yukon, D526 §1's instrument over C10's seven mnemonics)
+- **The control, exact:** every count equals D495's: vrcp14pd 13, vrcp14ps 8, vrsqrt14pd 5, vrsqrt14ps 5, vrcp28pd 3, all
+  `z,z` EVEX.512 at registers 0-15 in the register-file bucket; vrndscalepd 6 in the register-file bucket.
+- **vrndscalepd's 6:** every one `i,z,z` (imm8, source, destination), EVEX.512, registers 0-15, a REGISTER source,
+  **imm8 = 0x08 in all six**: scale M = imm8[7:4] = 0, SPE = imm8[3] = 1 (the precision flag suppressed), RS = imm8[2] = 0
+  (the rounding from imm8[1:0]), RC = 00 (nearest even). No memory operand, no opmask, no `{1toN}`.
+- **Outside, declared:** vrndscalepd's 5 more are `{sae}` spellings (imm8 0x48, 0x58 three times, 0x09) in the braces
+  bucket (Z4's); vrndscaleps has 0 in the register-file bucket (2 in the braces bucket).
+- **The prefix:** `r_`, SHARED with the vpermq set's functions (`r_vpermq…`), as D373's two simda sets share `v_`: no probe
+  source names any function `…vrndscale…`, and D541's gate (row 244, `check_probe_names.py`, which refuses a NAME
+  defined twice) is run over this tree at P2.
+
+### 2. Design
+- **The SDM's rule** (SDM Vol. 2C VRNDSCALEPD, Operation and opcode table, read 12-10 02:0x from a public rendering of the
+  manual dated December 2023, which calls itself unofficial; silicon and P2's second derivation referee it):
+  EVEX.66.0F3A.W1 09 /r ib, CPUID AVX512F (and AVX512VL below 512); EVEX.vvvv reserved (1111b). Per 64-bit element:
+  `RoundToIntegerDP(SRC, imm8)`: the direction from MXCSR.RC if imm8[2] = 1, else from imm8[1:0]; M := imm8[7:4];
+  `TMP := round(2^M × SRC)`; `DEST := 2^-M × TMP`; the precision flag set only when imm8[3] = 0 and the result differs from
+  the source; an SNaN is quieted (Invalid); ±0, ±∞ and a QNaN return the source; under DAZ a denormal is zero first;
+  `DEST[MAXVL-1:VL] := 0`.
+- **At M = 0 the rule is VROUNDPD's at the same imm8[3:0]** (D441's `roundLane`, its IE for an SNaN and PE for an inexact
+  result, `roundMode`, `roundFlags`), so the 6 are lane REUSE: no new lane function. The model's `withSimd` already
+  refuses a SIMD floating-point step under DAZ or FTZ by design (D432), and that refusal covers this arm.
+- **A NONZERO SCALE HALTS, by design:** an imm8 with M ≠ 0 is not modelled (0 of the demanded 6), and the arm halts there
+  rather than return a value; `C10a.rndscale_scale_halts` states it for every state.
+- **Two `EvexOp` arms:** `prndscale (len) (dst src : ZReg) (imm : BitVec 8)` and `prndscalem (len) (dst : ZReg) (ea : Ea)
+  (imm : BitVec 8)`: every 64-bit lane of the len/64 lanes of the source rounded by `roundLane true (roundMode imm
+  mxcsr)`, MXCSR's flags the OR over EVERY lane of the length, `roundFlags imm` applied, bits 511:len zeroed, `dst` NOT
+  read (unary: no alignment rule; `{1toN}`, masking and `{sae}` are Z2's and Z4's). VRNDSCALEPS is out of scope (0).
+- **The census: 1 `siliconTable` row** with the `EVEX.128/256/512` token.
+- **The referee: silicon alone,** a new hwprobe set (**BP**, prefix `r_`, §1) in set BC's FP frame (D494: MXCSR in and
+  MXCSR expected, 0x1F80 with RC varied), under set AT's four features (no ECX or EBX bit). Every value runs: all three
+  lengths, registers 0-15 and 16-31 (each operand alone in 16-31), register and memory sources, every imm8[3:0] with
+  M = 0 (so every RC, both RS and both SPE), MXCSR.RC varied under RS = 1, and sources of each class: ±0, ±∞, a QNaN, an
+  SNaN, ±denormals (DAZ clear), exact halves at both parities, values just above and below an integer, integral values
+  at and above 2^52, and random.
+- **P0, priced before this seal from the measured lane function** (12-10 02:1x, yukon, core Lean, `roundLane` copied
+  verbatim): **one 512-bit evaluation, eight lanes and their flags, 2.4-2.6 ms of kernel** by `decide` (three runs, load
+  3.9-4.1), two planted wrong values each refuted by `decide`. `roundLane` is Nat arithmetic, not a bit loop, which is
+  why it prices near C9's alignment (1.1) and far from C11b's affine transform (345).
+
+### 3. Predictions, each stated so that it can fail
+- **P0:** six pins at registers 17-19 (prndscale at EVEX.512 imm 0x08 and imm 0x0C, at EVEX.256 imm 0x01, at EVEX.128 imm
+  0x0E; the load prndscalem at EVEX.512 imm 0x0B and EVEX.256 imm 0x06) read **100 to 800 ms** a pin: the FP frame's price
+  (D494 §6's 121-704) plus two 2.4 ms evaluations.
+- **P1:** x86isa refuses every C10a EVEX encoding (`FORMS`, `refuses`, `Z3-C10a:`).
+- **P2:** every row agrees with the textbook (the SDM's rounding over exact rationals) and a second derivation (Python's
+  `math.floor`/`ceil` of the binary64 value with the special cases as a table); and each wrong rule disagrees on a named
+  row: (a) RS ignored (imm8[1:0] always); (b) MXCSR.RC always; (c) SPE ignored (PE raised regardless); (d) an SNaN not
+  quieted, no IE; (e) ties away from zero at RC 00; (f) binary32 lanes (VRNDSCALEPS's rule at the pd spelling); (g) the
+  flags the OR over lanes 1:0 only; (h) EVEX.R′ or X dropped; (i) bits 511:len kept.
+- **P3:** 0 disagreements on every AVX-512 part, both vendors; the sweep reads 0 NEW for vrndscalepd.
+- **P4:** the two arms and `C10a.rndscale_scale_halts`.
+- **P5:** the EVEX line rises by **exactly 6, all glibc**.
+- **P6:** the differential at the head reads the base's own counts, each from a run.
+- **P7:** the new unit's K reads its pin count times P0's range.
