@@ -40665,3 +40665,20 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   scratch that opens the unit's namespaces: EXIT=1, exactly two tagged errors, each at its own `decide` line, each reading
   `Tactic decide proved that the proposition … is false`.
 - **OWED: P7's K** (42 pins × §5's 111-649 ms).
+
+### 10. P6's result (12-09 22:47-23:00 PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C11a head (9383276) and at the base (z3c8, 6614d52) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability and driver-CR4 gates CLEAN in each, the compare readings equal line for line; `x86lean-diff` built in
+  each tree first (`saltbuild EXIT=0`); the driver CUT after its compare. Load 2.5 at the head's start, 2.4 at the base's.
+  Both trees' large differential outputs were deleted once this verdict was recorded (regenerable by the same run).
+
+### 11. P3's encoding sweep: 0 NEW for C11a's 2 (12-09 22:4x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at a7eaa66 (P2's commit, whose `hwprobe/` is this head's):** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1
+  accepted (baseline), 0 stale`, over 19 sets, 3,837 functions and 266 EVEX mnemonics; 488 (mnemonic, encoding) pairs,
+  40,918 instances.
+- **Its reach:** against C8's run at 44d9dff, this head adds exactly set BL (+1 set, +42 functions, +2 mnemonics) and **3
+  encoding keys, 25 instances, every key refereed, none lost**: vpmullq 0F38.66.W1 40/reg.512 10 (glibc) · vpmultishiftqb
+  83/reg.512 14 and /reg.256 1 (dav1d). 25 = §1's 25 credited, to the instance.
+- **OWED for P3:** silicon on both vendors, each with AVX512_VBMI (the z3-c11a runs 48488099131 and 48489865698 are
+  queued). Then P7's K.
