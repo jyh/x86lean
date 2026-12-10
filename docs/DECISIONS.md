@@ -39940,3 +39940,15 @@ machine-independent, D185, so a runner's reading is the reading): `FAILED — 8 
 
 **OWED:** K1b (D473's K2) at this registered head against master d47f1c5 (kz3b-1210, katmai, fired 08:48:17Z at 3d0d14d,
 whose Lean bytes are this head's), and its drift-ledger row (`kernel_drift --record --window-landing`, D475).
+
+**K1b, HARVESTED (z42, 12-10 06:3x PST; kz3b-1210 on katmai, fired 08:48:17Z at 3d0d14d, ended 14:28:30Z, 8 passes, the
+1-minute load 1.67 at its end; log and readings copied off the box before any reading):** `kernel_delta` rc 1, exactly the
+shape predicted at its fire: the 5 NEW units each `NEW ok` against a ceiling registered for the SAME box (AnchorsEvexBlk
+153,000 ms of 457,500 · Perm2 80,550 of 241,200 · Ternlog 34,300 of 102,750 · C4 27,900 of 83,700 · Vnni 14,400 of
+43,050), and only the 3 window rows OVER their PER-BATCH budget: Tests.Coverage 85,300 → 95,450 ms (+10,150),
+Tests.Coverage @residue +10,400, X86.Evex 1.9 → 21.1 ms (+19.2). **The drift-ledger row, `--record --window-landing`
+(D475): rc 0.** k = 5 decisions (D522, D525, D526, D527, D529) derived from 16 `.lean` commits; the window verdict rc 0 at
+k / 1.185 = 4.22 × each unit's per-batch allowance; worst share 0.758 (X86.Evex, the near one named at the fire). One step
+appended to `docs/delta-allowance-ledger.jsonl`; `kernel_drift --gap` then reads 0 unrecorded `.lean` steps, exactly its
+ratchet. PR 1 opens from this branch once #256 and #257 are on master (its `check_citations` reds on their two numbers
+until then).
