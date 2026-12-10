@@ -39088,3 +39088,13 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   The `-ran` job still fails a run in which no leg read set BF: that refusal is the point.
 - **OWED for P3:** an AVX-512 VNNI part on each vendor (dispatched 48443590336 at 4834f65; each push of `hwprobe/**` draws
   again).
+
+### 12. P3's first reading: AMD HELD (hwprobe runs 48443690896 at beb8ec2 and 48445929017 at a4a18f9, ubuntu legs)
+- **The part, both runs:** AMD EPYC 9V45; the guard line reads `cpuid.07.ecx 00405fc6 required 00000800 VPCLMULQDQ=1
+  AVX512_VNNI=1 AVX512_VBMI=1`, `evexvnni cpuid rc=0 … the OS reports AVX512_VNNI present`.
+- **The referee, both runs:** `rows 108 (fault 0, run 108) disagreements 0`, the count derived from the generator (108):
+  **both kinds at every length, registers 0-31, every overflow row, agree with silicon on this vendor.**
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF n_vpdpbusd_z_r_18_17_19_s0`), plant-mem rc 1 (`DIFF
+  n_vpdpwssd_z_m_18_17_a0`), plant-op rc 2 (`REFUSED n_vpdpwssd_x_r_2_1_3`). GNU as: 0 of 36 forms differ.
+- **Not a reading:** 48443590336 (4834f65) drew an EPYC 7763 (no AVX-512), as §11's run did.
+- **OWED for P3:** an INTEL part with AVX512_VNNI (the Xeon 8370C, 8573C and 6975P-C carry it), and the encoding sweep.
