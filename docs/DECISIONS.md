@@ -41486,3 +41486,14 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
   `{sae}` spellings are outside the tool's reading (embedded rounding is Z4's), said by its NOT READ line.
 - **OWED for P3:** silicon on both vendors (hwprobe on fa5b266 and 01994f6, both pushes, queued behind C9's); P0 at a load
   under 5; P6; then P7's K.
+
+### 10. P6's result (12-10 02:23-03:43 PST, read from the logs' own times and the run files' mtimes, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C10a head (df26fca) and at the base (z3c9, 9f6a947) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability gate (2,527 forms at the head, 2,515 at the base: §6's 12) and the driver-CR4 gate CLEAN in each, the
+  compare readings byte-equal; `x86lean-diff` built in each tree first (`saltbuild EXIT=0`); the driver CUT after its
+  compare. The head's run files were written 02:27-02:29 and the base's 03:41-03:43, each fresh.
+- **Why the base took 80 minutes:** its build waited 3,983 s at the fleet's flock (02:30:13 to 03:36:36), held through an
+  inherited fd by a hung pre-push hook under a watch job; the wait ended when that hook's process was killed by pid, said
+  on the bus before and after the act, and the hook's fix taken by its author. The wait moved no reading. Both trees'
+  large outputs were deleted once this verdict was recorded; drive.lsp kept.
