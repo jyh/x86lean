@@ -38566,3 +38566,11 @@ family is sealed the same question is asked of every mnemonic an EVEX probe refe
 - **The corpus sweep with the fixed tool** (~/x86lean-corpus, LLVM objdump): CLEAN rc 0, 213 ELF files, 373 pairs,
   35,264 instances, the same figures as before, so the corpus holds no dot-directory file and no prefixed EVEX instance
   (L2 and L3 were latent here). The vpxorq EF/mem.256 line stays accepted.
+- **Row 249, after the delta read (kent, bus @137,375,967: every fix held, 2 LOW, 2 NOTE), on its own branch so #257's
+  read stands:** LOW 1, `main_run` reads the baseline FIRST, so a malformed or duplicated line refuses before the corpus
+  pass (an arm counts the corpus side's calls: 0; with the old order, 1). LOW 2, `os.walk` does not follow a symlinked
+  DIRECTORY, so a file reached through one is read ONCE, under its real path, where `glob("**")` read it twice: the fix
+  above removed a double count, and a corpus holding such a directory reads fewer instances than it did under the old tool
+  (an arm pins the once; `glob("**")` put back reds it and the dot-directory arm). The 213-file corpus holds none (its
+  figures did not move). NOTE 1: my post's per-file line counts for §5 were split by guess from the total; measured, the
+  tool +84 −17 and this record +26.
