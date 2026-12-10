@@ -131,7 +131,7 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 |---|---|---|---|---|
 | 1 | `vmovdqa32` | 6,230 | 2.03% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 2 | `vpdpwssd` | 1,589 | 0.52% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 3 | `vpermb` | 794 | 0.26% | — |
+| 3 | `vpermb` | 794 | 0.26% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 4 | `vmovdqu32` | 712 | 0.23% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 5 | `vinserti32x4` | 680 | 0.22% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 6 | `pshufw` | 642 | 0.21% | — |
@@ -144,10 +144,10 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 13 | `vpgatherdd` | 274 | 0.09% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 14 | `vpxord` | 256 | 0.08% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 15 | `vextracti32x8` | 242 | 0.08% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 16 | `vpermt2q` | 190 | 0.06% | — |
+| 16 | `vpermt2q` | 190 | 0.06% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 17 | `emms` | 164 | 0.05% | — |
-| 18 | `vpermt2b` | 147 | 0.05% | — |
-| 19 | `vpermw` | 131 | 0.04% | — |
+| 18 | `vpermt2b` | 147 | 0.05% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
+| 19 | `vpermw` | 131 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 20 | `vpord` | 129 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 21 | `vpmultishiftqb` | 123 | 0.04% | — |
 | 22 | `movq2dq` | 110 | 0.04% | — |
