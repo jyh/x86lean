@@ -40996,3 +40996,17 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
 - **P5:** the EVEX line rises by **exactly 4, all x264**.
 - **P6:** the differential at the head reads the base's own counts, each from a run.
 - **P7:** the new unit's K reads its pin count times P0's range.
+
+### 4. P4's result (12-09 23:59 – 12-10 00:02 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD for the model.** Four arms, `pconflict`/`pconflictm` and `plzcnt`/`plzcntm`, each in `operands`, `anyLocked`,
+  `mnemonic` and Tests.Coverage's `isMemDestVector` (all write a vector register only); `dwordAt`, `conflictDword`,
+  `conflictVec` and `lzcnt32` beside `gfAffineLane`. The conflict arms apply `conflictVec (len.bits / 32)` to the WHOLE
+  source (no `zlanes`: the SDM's loop crosses lanes); the count arms run `vlanes1 32 lzcnt32` on every lane. No existing
+  arm changed.
+- **The theorems, in `X86.C11c`:** `conflictVec_distinct : (∀ i j, i < k → j < i → dwordAt v j ≠ dwordAt v i) →
+  conflictVec k v = 0` (for every k and every vector, by induction over the SDM's two loops, with
+  `conflictDword_distinct`); `lzcnt32_pow : ∀ n, n < 32 → lzcnt32 (1#32 <<< n) = BitVec.ofNat 32 (31 - n)` by `decide
+  +kernel`; `lzcnt32_zero : lzcnt32 0#32 = 32#32` by `decide`. Each proved first in an isolated scratch over core Lean.
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new); `Tests.Coverage` EXIT=0,
+  0 tagged; the audit EXIT=0, 0 tagged: `conflictVec_distinct` `[propext, Quot.sound]`, `lzcnt32_pow` and `lzcnt32_zero`
+  `[propext]`, `conflictVec` `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.

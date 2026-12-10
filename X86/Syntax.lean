@@ -2626,6 +2626,17 @@ inductive EvexOp where
   | gfaff (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z3-C11b (D537): the same with the matrix the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | gfaffm (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C11c (D538): VPCONFLICTD (EVEX.128, .256 and .512): dword i := the bitmask of the EARLIER dwords j < i of the
+  WHOLE source equal to it (`conflictVec`, never within a 128-bit lane), bits 511:len zeroed. Unary: `src` is ModRM.rm,
+  EVEX.vvvv unused; `dst` is NOT read. -/
+  | pconflict (len : EvexLen) (dst src : ZReg)
+  /-- Z3-C11c (D538): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | pconflictm (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C11c (D538): VPLZCNTD (EVEX.128, .256 and .512): each dword := its count of leading zero bits, 32 for zero
+  (`lzcnt32`), bits 511:len zeroed. Unary, as `pconflict`; `dst` is NOT read. -/
+  | plzcnt (len : EvexLen) (dst src : ZReg)
+  /-- Z3-C11c (D538): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | plzcntm (len : EvexLen) (dst : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2694,6 +2705,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C11b (D537).
   | .gfaff .. => []
   | .gfaffm _ _ _ ea _ => [.mem ea]
+  -- Z3-C11c (D538).
+  | .pconflict .. | .plzcnt .. => []
+  | .pconflictm _ _ ea | .plzcntm _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2745,6 +2759,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C11b (D537).
   | .gfaff .. => false
   | .gfaffm _ _ _ ea _ => ea.lock
+  -- Z3-C11c (D538).
+  | .pconflict .. | .plzcnt .. => false
+  | .pconflictm _ _ ea | .plzcntm _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2801,6 +2818,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .mshift .. | .mshiftm .. => "vpmultishiftqb"
   -- Z3-C11b (D537).
   | .gfaff .. | .gfaffm .. => "vgf2p8affineqb"
+  -- Z3-C11c (D538).
+  | .pconflict .. | .pconflictm .. => "vpconflictd"
+  | .plzcnt .. | .plzcntm .. => "vplzcntd"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

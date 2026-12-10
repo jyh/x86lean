@@ -3164,4 +3164,45 @@ theorem gfAffine_identity :
 
 end C11b
 
+/-! ⭐ Z3-C11c (D538) P4 — THE CONFLICT OF DISTINCT DWORDS AND THE COUNT OF A POWER OF TWO. `conflictVec_distinct`: when
+no dword below k equals an earlier one, every conflict mask is 0 (for every k and every vector, by induction over the
+SDM's two loops). `lzcnt32_pow`: 2^n has 31 − n leading zeros (n < 32, by `decide +kernel`); `lzcnt32_zero`: zero has
+32. -/
+namespace C11c
+
+theorem conflictDword_distinct (v : BitVec 512) (i : Nat)
+    (h : ∀ j, j < i → dwordAt v j ≠ dwordAt v i) : conflictDword v i = 0#32 := by
+  unfold conflictDword
+  have : ∀ (l : List Nat), (∀ j ∈ l, j < i) →
+      l.foldl (fun (m : BitVec 32) j => if dwordAt v j == dwordAt v i then m ||| (1#32 <<< j) else m) 0#32 = 0#32 := by
+    intro l hl
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      have hx : dwordAt v x ≠ dwordAt v i := h x (hl x (by simp))
+      rw [List.foldl_cons, if_neg (by simpa using hx)]
+      exact ih (fun j hj => hl j (by simp [hj]))
+  exact this _ (fun j hj => List.mem_range.mp hj)
+
+theorem conflictVec_distinct (k : Nat) (v : BitVec 512)
+    (h : ∀ i j, i < k → j < i → dwordAt v j ≠ dwordAt v i) : conflictVec k v = 0#512 := by
+  unfold conflictVec
+  have : ∀ (l : List Nat), (∀ i ∈ l, i < k) →
+      l.foldl (fun (acc : BitVec 512) i => acc ||| ((conflictDword v i).setWidth 512 <<< (32 * i))) 0#512 = 0#512 := by
+    intro l hl
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      rw [List.foldl_cons, conflictDword_distinct v x (fun j hj => h x j (hl x (by simp)) hj)]
+      simp only [BitVec.setWidth_zero, BitVec.zero_shiftLeft, BitVec.or_zero]
+      exact ih (fun i hi => hl i (by simp [hi]))
+  exact this _ (fun i hi => List.mem_range.mp hi)
+
+theorem lzcnt32_pow : ∀ n, n < 32 → lzcnt32 (1#32 <<< n) = BitVec.ofNat 32 (31 - n) := by
+  decide +kernel
+
+theorem lzcnt32_zero : lzcnt32 0#32 = 32#32 := by decide
+
+end C11c
+
 end X86

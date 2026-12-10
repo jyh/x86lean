@@ -1873,6 +1873,25 @@ def gfAffineLane (imm : BitVec 8) (x a : BitVec 64) : BitVec 64 :=
   (List.range 8).foldl (fun (acc : BitVec 64) j =>
     acc ||| ((gfAffineByte a ((x >>> (8 * j)).setWidth 8) imm).setWidth 64 <<< (8 * j))) 0
 
+/-- Z3-C11c (D538): dword `i` of a 512-bit vector. -/
+def dwordAt (v : BitVec 512) (i : Nat) : BitVec 32 := v.extractLsb' (32 * i) 32
+
+/-- ⭐ Z3-C11c (D538): one dword of VPCONFLICTD (SDM Vol. 2C, Operation): bit j (j < i) := dword j of the WHOLE source
+equals dword i (`FOR k := 0 TO j-1`); bits i..31 are 0 (`DEST[i+31:i+j] := 0`). -/
+def conflictDword (v : BitVec 512) (i : Nat) : BitVec 32 :=
+  (List.range i).foldl (fun (m : BitVec 32) j => if dwordAt v j == dwordAt v i then m ||| (1#32 <<< j) else m) 0#32
+
+/-- ⭐ Z3-C11c (D538): VPCONFLICTD over the first `k` dwords (k = len/32): the comparison runs over the whole vector,
+never within a 128-bit lane; the dwords at and above k are 0. `C11c.conflictVec_distinct`: k distinct dwords give 0. -/
+def conflictVec (k : Nat) (v : BitVec 512) : BitVec 512 :=
+  (List.range k).foldl (fun (acc : BitVec 512) i => acc ||| ((conflictDword v i).setWidth 512 <<< (32 * i))) 0#512
+
+/-- ⭐ Z3-C11c (D538): one dword of VPLZCNTD, the SDM's loop as written: count the zero bits from bit 31 down to the first
+one, 32 for zero. `C11c.lzcnt32_pow`: 2^n gives 31 − n. -/
+def lzcnt32 (x : BitVec 32) : BitVec 32 :=
+  BitVec.ofNat 32 ((List.range 32).foldl (fun (acc : Nat × Bool) i =>
+    if acc.2 then acc else if x.getLsbD (31 - i) then (acc.1, true) else (acc.1 + 1, false)) (0, false)).1
+
 /-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
 five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
 maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
@@ -2333,6 +2352,18 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C11c (D538): the conflict over len/32 dwords of the WHOLE source (no `zlanes`: it crosses lanes), the count
+  -- `vlanes1 32` on every lane; the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .pconflict len dst src =>
+      (s.setZmmEvex len dst (conflictVec (len.bits / 32) (s.getZmm src))).setRip nr
+  | .pconflictm len dst ea =>
+      (s.setZmmEvex len dst (conflictVec (len.bits / 32) (s.readEvex len (ea.addr s nr)))).setRip nr
+  | .plzcnt len dst src =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+  | .plzcntm len dst ea =>
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
