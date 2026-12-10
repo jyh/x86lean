@@ -40165,3 +40165,12 @@ hour.
 - **Two mutants, each red:** the RULE side reading VPMOVUS*'s source signed (`build` refuses on `l_vpmovuswb_x_r_2_1_e`),
   and the TEXTBOOK's store writing len/8 bytes (`build` refuses on `l_vpmovwb_x_s_1_e`). Unmutated: 756 rows, rc 0. The
   selftest PASSES, 30 arms.
+
+### 7. P1's result (12-09 20:50-20:59 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** 216 rows join `FORMS` as `refuses`, labelled `Z3-C7:`: every (spelling, length, shape) cell, all eighteen
+  spellings at x, y and z, to a register and as a store, each at registers 0-15 and at 16-31 (all EVEX-only: no
+  `{evex}`). The bytes are clang's, through `encode_forms`, each required EVEX (62). `--check-encodings` CLEAN over 2,377
+  `FORMS` rows (and 308 `P2_FORMS`), 2 disassemblers, 4 red arms. `--check` over **91** pre-states: all 216 read `0
+  executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing. `--selftest` PASS, 12 red arms over 2,377
+  forms × 91 pre-states. (`x86lean-diff` was built in this tree first, `saltbuild EXIT=0`; `run/` was made at the
+  worktree's birth, D531 §7's lesson.)
