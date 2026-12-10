@@ -3292,4 +3292,17 @@ theorem rndscalem_scale_halts (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitV
 
 end C10a
 
+/-! ⭐ Z3-C10b (D543) P4 — A HALTED REGION HALTS. VRCP14/VRSQRT14's arm writes a value only when every lane of the
+length is EXACT or CLAIMED (`X86.Bound14.bound14Vec` is `some`); a lane in a halted region (a denormal source above the
+very-small row, VRCP14's underflow region) stops the model rather than return a value, for every state. -/
+namespace C10b
+
+theorem bound14_halts (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu) (nr : BitVec 64)
+    (h : X86.Bound14.bound14Vec rsq dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src).toNat = none) :
+    (stepEvex (.pbound14 rsq dbl len dst src) s nr).stopped = true := by
+  simp only [stepEvex, h]
+  exact C10a.stopped_halt _ _
+
+end C10b
+
 end X86

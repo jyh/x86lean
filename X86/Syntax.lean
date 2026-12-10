@@ -2650,6 +2650,13 @@ inductive EvexOp where
   | prndscale (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
   /-- Z3-C10a (D542): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | prndscalem (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C10b (D543): VRCP14PD/PS (`rsq = false`) and VRSQRT14PD/PS (`rsq = true`), binary64 (`dbl = true`) or
+  binary32, EVEX.128/.256/.512, on the T-bound tier: every lane of `src` (ModRM.rm) through `X86.Bound14.lane14` (the
+  SDM's special cases EXACT, the canonical value for a CLAIMED source, which the model claims of a processor only up to
+  the strict 2^-14 bound); a lane in a HALTED region (a denormal source above the very-small row, VRCP14's underflow
+  region) halts the step. No flag and no MXCSR bit moves; bits 511:len zeroed. Unary (EVEX.vvvv reserved); `dst` is NOT
+  read. Register source only (the 31 are `z,z`; memory, `{1toN}` and masking are Z2's). -/
+  | pbound14 (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2727,6 +2734,8 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C10a (D542).
   | .prndscale .. => []
   | .prndscalem _ _ ea _ => [.mem ea]
+  -- Z3-C10b (D543).
+  | .pbound14 .. => []
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2787,6 +2796,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C10a (D542).
   | .prndscale .. => false
   | .prndscalem _ _ ea _ => ea.lock
+  -- Z3-C10b (D543).
+  | .pbound14 .. => false
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2850,6 +2861,11 @@ def EvexOp.mnemonic : EvexOp → String
   | .palignq .. | .palignqm .. => "valignq"
   -- Z3-C10a (D542).
   | .prndscale .. | .prndscalem .. => "vrndscalepd"
+  -- Z3-C10b (D543).
+  | .pbound14 false true .. => "vrcp14pd"
+  | .pbound14 false false .. => "vrcp14ps"
+  | .pbound14 true true .. => "vrsqrt14pd"
+  | .pbound14 true false .. => "vrsqrt14ps"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

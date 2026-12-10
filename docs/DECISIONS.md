@@ -41689,3 +41689,31 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   31 is not measured here, so the limit is stated, not argued away: a halted step claims nothing false, and (B) costs a
   second construction for a region the SDM itself leaves loose. Proceeding on (A); reversible by one word, (B) then adds to (A)
   without undoing it.
+
+### 6. P4's result, part (a): the claim proved at both formats, the arm, and the halts theorem (12-10 04:3x-04:5x PST, yukon, through the wrapper)
+- **`X86/Bound14.lean`, a new module** (its own K unit), imported by `X86` and `X86.Semantics`:
+  - binary32 on `X86.Bound`'s fields and canonical values (`rcpCanon` on the claimed region; `rsqrtCanon`); binary64 on
+    fields of its own (`sgn64`, `bexp64`, `frac64`, `mant64`, `fields64`), `quot_bounds64` (⌊2^105/m⌋), `rcp14Canon64`
+    and `rsqrt14Canon64` (radicand 2^158, m doubled at an EVEN biased exponent, result exponent 1534 − ⌈E/2⌉: step (a)'s);
+  - the strict predicates `rcp14Within32/64` and `rsqrt14Within32/64`;
+  - **`rcp14Canon32_within`, `rsqrt14Canon32_within`, `rcp14Canon64_within`, `rsqrt14Canon64_within`**: every CLAIMED
+    source's canonical value is inside the SDM's strict bound. The RSQRT halves rest on `rsqrt14_core32/64`, D449's
+    `rsqrt_core` with the strict conclusion; binary64's also proves q0 ∈ [2^52, 2^53];
+  - the lanes `rcp14Lane32/64`, `rsqrt14Lane32/64` (`Option`: `none` where §2 halts), `lane14`, `bound14Vec`.
+- **The arm:** `EvexOp.pbound14 (rsq dbl : Bool) (len) (dst src : ZReg)` with its `regs`, `lock` and mnemonic arms
+  (vrcp14pd, vrcp14ps, vrsqrt14pd, vrsqrt14ps), and `stepEvex`'s: `bound14Vec` over len/64 or len/32 lanes; `some` writes
+  through `withSimd 0` (its DAZ/FTZ refusal, no flag) and `setZmmEvex` (bits 511:len zeroed), `none` HALTS.
+  `Tests.Coverage`'s vector-only listing gains the arm in the same commit. **`C10b.bound14_halts`**: a halted lane stops
+  the step, for every state.
+- **The build:** `X86` + `Tests.Coverage` through the route, rc 0, 27 jobs, "Build completed successfully", 0 tagged errors
+  in both orders. **The axiom receipt, as a triple:** that build line, after the last source write; the audit importing
+  `X86`, rc 0: the four `…_within` theorems and both cores on [propext, Classical.choice, Quot.sound], `quot_bounds64`,
+  `fields64` and `C10b.bound14_halts` on [propext, Quot.sound]; the imported control `Lean.reduceBool` printing
+  `Lean.trustCompiler` in the same log. **`axiom_gate.sh` CLEAN over 12,577 declarations** (X86.Bound14 among its modules;
+  it builds before it scans), the count it read beside the verdict.
+- **Red at the claim, not at a restatement** (D449 §8's method): the lower constants raised to "exact or above" (16383 →
+  16384, 16383² → 2^28, in each predicate and its characterization lemma alike) red exactly the four lower-bound sites of
+  each format: binary32 the power-of-two and general RCP14 cases and both cases of `rsqrt14_core32`; binary64 the same
+  four. Each original restored byte for byte (`cmp`).
+- **Owed, P4 part (b), before P7's pins:** the lanes' `_lt` theorems and `pbound14`'s lane equation (each lane of the
+  result is the lane function of the source's lane), D449 (b3b)'s `boundPacked_lanes` shape over `bound14Vec`'s fold.
