@@ -41272,3 +41272,21 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
   the base: +6, one mnemonic's three lengths × two shapes). README snapshot, claims (116), coverage prose, record
   revision, encoding, positioning, README-Lean, source-roles, flag-strictness (225 of 225), CI-shard and infra-name gates
   rc 0; citations rc 1 only on D521 and D524 (#256's and #257's, D537 §6).
+
+### 9. P6's result (12-10 01:33-01:47 PST, read from the logs' own times and the run files' mtimes, yukon; the head and the base each RUN, not read from a record; load 7-30)
+- **P6 HELD.** The full differential at the C9 head (aa10b5a) and at the base (z3c11c, af40035) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability gate (2,515 forms at the head, 2,503 at the base: §6's 12) and the driver-CR4 gate CLEAN in each, the
+  compare readings byte-equal; `x86lean-diff` built in each tree first (`saltbuild EXIT=0`); the driver CUT after its
+  compare. The head's run files were written 01:37-01:39 and the base's 01:44-01:46, each fresh. Both trees' large outputs
+  (3,300 MiB each) were deleted once this verdict was recorded; drive.lsp kept.
+
+### 10. P3's encoding sweep: 0 NEW for C9's 1 (12-10 01:2x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at 0354a2f (P2's commit, whose set BO is this head's):** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted
+  (baseline), 0 stale`, over 22 sets, 3,999 functions and 270 EVEX mnemonics; 493 (mnemonic, encoding) pairs, 40,996
+  instances.
+- **Its reach:** against D538's run at 117883c, this head adds exactly set BO (+1 set, +63 functions, +1 mnemonic) and **2
+  encoding keys, 48 instances, each refereed, none lost, none changed**: valignq 0F3A.66.W1 03/reg.512 44 and 03/reg.256
+  4 (dav1d). 48 = §1's 47 + the 1 no-new-state instance at EVEX.256, registers 0-15, which set BO's 0-15 rows also run.
+- **OWED for P3:** silicon on both vendors (hwprobe on 0354a2f and ee98a44, both pushes, queued); P0 at a load under 5;
+  then P7's K.
