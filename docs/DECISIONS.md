@@ -40452,3 +40452,11 @@ D533; D533 went to the flag-strictness gate's third state.)
   its selftest; `evexmov-ran` covers the set.
 - The flag-strictness gate (D533) reads CLEAN with set BK staged: 216 of 216 scripts, 7 data modules EXCLUDED, the new
   byte table among them.
+
+### 7. P1's result (12-09 21:51-22:01 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** `FORMS` gains 66 rows labelled `Z3-C8:`: every (spelling, length, shape) cell at registers 0-15 and
+  16-31, the three shifts register-only and the four rotates from a register and from memory, each declared `refuses`
+  with its clang bytes. `oracle_availability.py --check`: CLEAN, **each of the 66 refused at 91 of 91 pre-states (0
+  executed, 0 stalled)**, both controls executed. `--check-encodings`: CLEAN over 308 P2_FORMS and 2,443 FORMS forms on
+  two disassemblers. `--selftest`: PASS (12 red arms over 2,443 forms × 91 pre-states). `x86lean-diff` relinked through
+  the wrapper first (`saltbuild EXIT=0`).
