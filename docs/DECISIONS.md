@@ -38275,3 +38275,36 @@ runs, every time, beside the processor's name.
 - D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
   EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
   runner (§2).
+
+## D528 — Row 232: the demand census dropped a pseudo-prefixed objdump line SILENTLY; it now COUNTS it, keyed by its bytes
+
+**Why.** Measured 12-09 while sealing wave Z3's family C1 (its record lands with the `paris/z3-c1` stack): `demand_census.INSN_RE` required the mnemonic to start `[a-z]`, and LLVM
+objdump prints a pseudo-prefix field before the mnemonic where two encodings share one. AVX-VNNI's VEX `vpdpwssd` prints
+`{vex}\tvpdpwssd …` (bytes `c4 e2 71 52 c2`); its EVEX twin (`62 f2 75 08 52 c2`) prints bare. The `{vex}` line matched
+nothing, so it landed in no bucket and not in `total`, and nothing said so. The population was 0 in all ten columns at
+the time (the kernel's 6,673,285 lines included), so no published figure was wrong; a corpus that gains AVX-VNNI code
+would have under-counted with no red.
+
+**The choice: COUNT, not refuse.** The line is readable: its bytes carry the encoding exactly as every other line's do
+(D385's `raw_split` reads `62` after any legacy prefix as EVEX), so the field is SKIPPED by `INSN_RE`, never keyed. A
+refusal would stop a whole census over a line the census can read. Skipping the whole `{…}` family (`{vex}`, `{evex}`,
+`{vex3}`, `{disp32}`, …) rather than `{vex}` alone, because the cause is the field's shape, not its word.
+
+**Red first (driven at master 0762b23).** A selftest arm drives five lines, copied whole from clang (`-mavxvnni
+-mavx512vnni -mavx512vl`) through this box's LLVM objdump: two `{vex}` VEX forms, their EVEX twins at xmm and zmm, and a
+`{vex}` line in the no-bytes format. At 0762b23 it read **2 of 5 lines counted** (the three `{vex}` lines dropped),
+selftest rc 1, four arms red. With the fix: **5 of 5**, each line's (mnemonic, bucket) as its bytes say (VEX-128, AVX2/AVX
+(ymm), AVX-512 no new state, AVX-512 register file), selftest PASS (347 arms).
+
+**A mutant that KEYS the field instead of skipping it** (`[a-z{][a-z0-9._{}]*`) reds three arms: each `{vex}` line comes
+back keyed `{vex}`, and the xmm ones land in `SSE-legacy (xmm)` because the key no longer starts with `v`. The count arm
+alone stays GREEN under it (the lines are counted, wrongly), so the per-line arms carry that distinction.
+
+**The population, re-read at this head:** the census run at this head over all ten columns (`docs/DEMAND-CENSUS.md`'s own recipe, 12-09
+17:59-18:00 PST, yukon, this box's LLVM objdump) writes `docs/DEMAND-CENSUS.md` and its `.json` **byte-equal** to
+master's. Under the fix a `{…}` line would be counted and would move a total, so byte-equality IS the re-read: the
+population is still 0, and no published number moves.
+
+**Limits.** The arm's lines are one assembler's and one disassembler's (clang, this box's LLVM objdump); GNU objdump's raw
+format is refused before this rule is reached (D385). A pseudo-prefix whose word carries a character outside `[a-z0-9]`
+is not skipped and would still drop; none is known.
