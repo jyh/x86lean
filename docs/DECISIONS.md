@@ -41508,3 +41508,16 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
   inherited fd by a hung pre-push hook under a watch job; the wait ended when that hook's process was killed by pid, said
   on the bus before and after the act, and the hook's fix taken by its author. The wait moved no reading. Both trees'
   large outputs were deleted once this verdict was recorded; drive.lsp kept.
+
+### 11. P0's result, at a 1-minute load under 5 (12-10 03:47 PST, yukon, through the wrapper, LEAN_NUM_THREADS=4)
+- §3's six pins at registers 17-18, two rows each, in set BC's FP frame (`emPre`/`emAgrees` copied into a scratch from
+  `Tests/AnchorsEvexMov.lean`, `efPre`/`efAgrees` from `Tests/EvexFpFrame.lean`), source lanes moderate doubles with
+  fractions, MXCSR 0x1F80 with RC per row, expected values the MODEL's own (`#eval`, all 12 rows stepped, none halted; PE
+  raised exactly where imm8[3] is clear); three runs, each `saltbuild EXIT=0` with 0 tagged errors, each started only when
+  the 1-minute load read under 5.
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `prndscale` EVEX.512 imm 0x08 274 / 265 / 265 ms · EVEX.512 imm 0x0C
+  263 / 266 / 265 · EVEX.256 imm 0x01 178 / 175 / 182 · EVEX.128 imm 0x0E 108 / 109 / 109 · the load `prndscalem` EVEX.512
+  imm 0x0B 609 / 631 / 698 · the load EVEX.256 imm 0x06 304 / 303 / 328.
+- **The condition:** the load average read 4.47-4.93 (1 min), 5.8 (5 min) and 6.7 (15 min) beside the runs.
+- **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run: the FP frame's price plus the lane
+  function's 2.4 ms, the EVEX.512 load the dearest (609-698), as in every Z3 set.
