@@ -38519,3 +38519,11 @@ population is still 0, and no published number moves.
 **Limits.** The arm's lines are one assembler's and one disassembler's (clang, this box's LLVM objdump); GNU objdump's raw
 format is refused before this rule is reached (D385). A pseudo-prefix whose word carries a character outside `[a-z0-9]`
 is not skipped and would still drop; none is known.
+
+**A read, kent's (12-09 19:19, non-author findings, not a CONCUR):** on this box's LLVM (Apple clang 21.0.0), 22
+lines across AVX-VNNI, AVX-VNNI-INT8, AVX-IFMA, AVX-NE-CONVERT, SHA512 and APX's NF, EVEX and NDD forms printed `{vex}` ×6,
+`{nf}` ×2 and `{evex}` ×1 before the mnemonic, all inside `[a-z0-9]`; master dropped 9 of them and this head drops 0.
+`{vex2}`, `{vex3}`, `{disp8}`, `{disp32}` and `{rex2}` printed BARE there, and APX's `{dfv=cf}` (CCMP/CTEST), the one brace
+token outside `[a-z0-9]`, prints AFTER the mnemonic, so it never reaches the prefix position. **Named here because the
+Limits above did not:** APX's `{nf}` and `{evex}` integer lines (EVEX map 4) now count in `AVX-512 (EVEX, no new state)`,
+the bucket their bare APX twins already get on master (the EVEX rule reads `62`); 0 such lines are in the corpus today.
