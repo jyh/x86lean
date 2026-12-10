@@ -39183,3 +39183,31 @@ C1's; each step below is an act that banks inside an hour.
 - **P0 HELD:** every pin inside 121-942 ms. The byte forms §3 flagged as the likeliest to break the ceiling read lowest of
   the register pins: 64 elements of a fold cost less than the 64-byte memory compare the memory pins carry, which is where
   the cost sits again (D525 §4, D526 §5).
+
+### 6. P2's result (12-09 ~18:0x PST): set BG, the generator, before any processor
+- **`hwprobe/mk_evexperm2_rows.py`**, prefix `g_` (unused in `SILICON_PATHS`), set AT's frame and probe (renamed per
+  variant as `evexperm2_probe*.c`): **252 functions, 588 rows.** Per mnemonic (14) and length (3): four register functions
+  (all operands in 0-15; all in 16-31; src1 alone and the destination alone in 16-31) of two rows each, and two memory
+  functions at offsets 0, 192 and 72.
+- **Every row derived twice:** the textbook (byte arrays and `mod`: j := idx mod 2n, table 1 if j < n) against the rule
+  (the SDM's own terms over 512-bit integers: the index's low log2(n) bits as the offset, bit log2(n) choosing SRC2), 0
+  disagreements.
+- **The nine wrong rules each disagree on named rows:** (a) the table bit one too high 474 · (b) I2 with T2's roles 252 ·
+  (c) T2 with I2's roles 252 · (d) the index not reduced 504 · (e) VPERMB counting 64 elements at every length 28 · (f)
+  VPERMW's index read as bytes 42 · (g) bits 511:len kept 392 · (h1) EVEX.V′ dropped 289 · (h2) EVEX.R′ dropped 294.
+- **What the rows exercise, measured from the rows:** every two-table row's index selects BOTH tables (504 of 504) and
+  sets a bit above log2(2n) somewhere (504 of 504). **The first arm went red on the generator as first written: random
+  indexes reached both tables in only 457 of 504 rows** (at q/pd × EVEX.128 a row has two elements), so §2's "index
+  vectors that select both tables" was a claim the rows did not keep. The seeds now clear the table bit in element 0 and
+  set it in element 1, every other bit random.
+- **Two more mutants, each red where named, the tree restored byte-equal:** the guard line without VBMI reds the
+  guard-name arm (`{10: 'VPCLMULQDQ', 11: 'AVX512_VNNI'}`); the RULE reading the table bit one position too high makes
+  `build` refuse (`the two derivations disagree on g_vpermi2b_x_r_2_1_3_s0`).
+- **The guard line** now names bit 1 (`AVX512_VBMI`) beside bits 10 and 11; set BF's selftest still reads its bit 11
+  there. The rows header requires `ZREQ_ECX7 0x2`.
+- **The encodings:** clang's 252 are all EVEX (62), L′L each function's length. ◌ GNU as's reading is CI's and the ubuntu
+  leg's (none here), declared.
+- **Built for x86-64 here:** the probe and its three plants compile under clang `-Wall` with 0 warnings; under Rosetta
+  both refuse by CPUID, rc 3.
+- **Wired:** `hwprobe.yml` gains set BG's six steps (derived from set BF's by named substitutions, a residue check
+  refusing any set BF token left behind) and an `evexperm2-ran` job; `ci.yml` runs the selftest. **P2 HELD.**
