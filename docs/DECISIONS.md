@@ -40526,3 +40526,62 @@ D533; D533 went to the flag-strictness gate's third state.)
   plus 8 vprord at reg.128 in the `vmlinux-kernel` column, which the demand census does not count, to the instance.
 - **OWED for P3:** the silicon reading on both vendors (run 48482666095, the P2 push, drew an AMD EPYC 7763 with no
   AVX-512 and read nothing; 48484992808 and the dispatch 48486616769 are queued). Then P7's K.
+
+## D536 — Z3-C11a (row 240, O4): the EVEX quadword low multiply VPMULLQ and the multishift VPMULTISHIFTQB, SEALED before any model work
+
+**Why.** D495 §5's order after C8 is **C11, "the rest": 55 instructions over 5 mnemonics**, each a new kind, and they need
+three different CPUID features beyond set AT's four: vgf2p8affineqb 26 (GFNI, ECX[8]), vpmultishiftqb 15 (AVX512_VBMI,
+ECX[1]), vpmullq 10 (AVX512DQ, one of set AT's four), vpconflictd 2 and vplzcntd 2 (AVX512CD, EBX[28], which the frame
+does not read). **C11 is split by guard**, so each probe set refuses on exactly the feature its rows need: **C11a**
+(this: vpmullq and vpmultishiftqb, 25, under VBMI as set BG's frame already does), **C11b** (vgf2p8affineqb, 26, GFNI)
+and **C11c** (the CD pair, 4, a new EBX guard). Measured again at this base from `docs/DEMAND-CENSUS.md.json` (the
+register-file bucket): vpmultishiftqb 15 (dav1d) · vpmullq 10 (glibc); by column **dav1d 15 · glibc 10**. Stacked on
+paris/z3-c8 (6a31dea, which carries C4 to C8).
+
+### 1. The scope, re-measured by shape (12-09 22:2x PST, yukon, D526 §1's instrument with the two mnemonics)
+- **Control, exact:** each mnemonic's population in every bucket equals the JSON's, column by column.
+- **The shapes** (AT&T order, src2 first): vpmullq `z,z,z` 10, every one at registers 0-15 (glibc) · vpmultishiftqb
+  `y,y,y` 1 and `z,z,z` 14, every one at 16-31 (dav1d). No memory operand in the corpus.
+- **Not credited here, declared:** vpmultishiftqb's 108 with an opmask (Z2's). No form of either sits in `AVX-512 (EVEX,
+  no new state)`.
+
+### 2. Design
+- **The SDM's rules** (SDM Vol. 2C VPMULLD/VPMULLQ and VPMULTISHIFTQB, read 12-09 from a public rendering of the manual):
+  VPMULLQ: `TMP[127:0] ← SRC1[i+63:i] * SRC2[i+63:i]; DEST[i+63:i] ← TMP[63:0]` for each quadword. VPMULTISHIFTQB: for
+  each quadword i and each byte j of it, `ctrl ← SRC1.qword[i].byte[j] & 63`, then for k in 0..7 `DEST.qword[i].byte[j].bit[k]
+  ← SRC2.qword[i].bit[(ctrl + k) mod 64]`: the eight bits of the DATA quadword starting at ctrl, taken cyclically. SRC1
+  (the CONTROL) is EVEX.vvvv and SRC2 (the DATA) the ModRM.rm operand; DEST[MAXVL-1:VL] := 0 for both.
+- **Two new element functions:** `mullqLane (a b : BitVec 64) : BitVec 64 := a * b` (Lean's `BitVec` product is the
+  product mod 2^64, which IS the low quadword; `C11a.mullqLane_toNat` states it), and `mshiftLane (ctl data : BitVec 64) :
+  BitVec 64`, byte j := the low byte of `data.rotateRight (ctl's byte j mod 64)`; `C11a.mshiftLane_bit` states the SDM's
+  bit-by-bit text for every byte, bit and control value.
+- **Four `EvexOp` arms:** `mullq (len) (dst src1 src2)` / `mullqm (len) (dst src1) (ea)` and `mshift (len) (dst src1
+  src2)` / `mshiftm (len) (dst src1) (ea)`, each element through `vlanes 64` on every lane, bits 511:len zeroed, `dst`
+  NOT read; the memory forms read the len/8 bytes at `ea` as SRC2 (no alignment rule; `{1toN}` is Z2's).
+- **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` token.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BL**) and the prefix `p_`
+  (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). The rows header requires **AVX512_VBMI**
+  (`ZREQ_ECX7 = 0x2`, set BG's bit), so a part without VBMI refuses the whole set, vpmullq's rows included, by CPUID
+  (exit 3), never by a wrong reading. Every value runs: both spellings, all three lengths, registers 0-15 and 16-31 (each
+  operand alone in 16-31), register and memory sources at an aligned and an unaligned address; vpmullq's quadwords
+  include 0, 1, all-ones, 2^63, 2^32 − 1 and 2^32 beside random ones; vpmultishiftqb's control bytes run every value 0-63
+  and values 64-255 (where only the low six bits may count).
+- **The encoding question:** both are EVEX-only (66.0F38.W1 40 and 83 /r), so no VEX choice exists.
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe:** six pins at registers 17-19 — `mullq` at EVEX.512 and .128, the load `mullqm` at EVEX.256,
+  `mshift` at EVEX.512 and .256, the load `mshiftm` at EVEX.512 — read **103 to 776 ms** of kernel a pin (D534 §5's
+  re-price).
+- **P1, the oracle:** x86isa refuses every C11a EVEX encoding the generator emits (`FORMS`, `refuses`, `Z3-C11a:`).
+- **P2, the generator:** every row agrees with a per-element textbook (byte arrays, the SDM's text) and a second
+  derivation (whole quadwords as Python integers, the multishift as a bit-string slice); and each wrong rule disagrees on
+  at least one named row: (a) the HIGH quadword of the product; (b) the dword rule (VPMULLD's low 32 of 32×32) at q; (c)
+  VPMULUDQ's rule (the low dwords' 64-bit product); (d) the control byte not masked to 6 bits; (e) the multishift's
+  rotation direction swapped; (f) the field not cyclic (bits past 63 read as 0); (g) control and data swapped; (h)
+  EVEX.V′, R′ or X dropped; (i) bits 511:len kept.
+- **P3, silicon:** 0 disagreements on every AVX-512 part with VBMI, values, every register 0-31 and the whole buffer, on
+  both vendors; `encoding_sweep.py --rev <the head>` reads **0 NEW** for the two mnemonics.
+- **P4, the model:** the four arms, the two functions, the two theorems; no existing arm changes; three standard axioms.
+- **P5, the census:** the EVEX line rises by **exactly 25: dav1d +15 · glibc +10**, every other column 0.
+- **P6, the record:** the full differential at the head reads the base's own counts, each from a run.
+- **P7, kernel cost:** the new unit's K reads its pin count times P0's range.
