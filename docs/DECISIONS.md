@@ -40868,3 +40868,11 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   CI shards CLEAN, coverage prose CLEAN, record revision CLEAN. `check_citations` reds on D521 and D524, as at this branch's
   base: both are #256's and #257's, which land first (the landing plan), and set BM's copied step comment ("D521's step,
   here for set BM") takes D521's count from 6 to 7.
+
+### 7. P1's result (12-09 23:22-23:31 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **12 `FORMS` rows** (`Z3-C11b:`): `vgf2p8affineqb` at each length × register and memory sources × registers 0-15 and
+  16-31, imm8 0 (the corpus's), the bytes clang's; the xmm/ymm rows at 0-15 are written `{evex}` (§6's gap), and every
+  row's bytes start 62.
+- **P1 HELD:** x86isa refuses all 12 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
+  `--check-encodings` CLEAN over 308 P2_FORMS + 2,479 FORMS (2,467 + these 12) with 2 disassemblers; `--check` CLEAN;
+  the selftest PASSES (12 red arms over 2,479 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.

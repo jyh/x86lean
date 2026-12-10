@@ -2663,6 +2663,21 @@ FORMS = [
     ("Z3-C11a:vpmultishiftqb_z_r_hi", "vpmultishiftqb %zmm18, %zmm17, %zmm16", "62a2f54083c2", "refuses"),
     ("Z3-C11a:vpmultishiftqb_z_m", "vpmultishiftqb (%rbx), %zmm1, %zmm0", "62f2f5488303", "refuses"),
     ("Z3-C11a:vpmultishiftqb_z_m_hi", "vpmultishiftqb (%rbx), %zmm17, %zmm16", "62e2f5408303", "refuses"),
+    # ⭐ Z3-C11b (D537 P1): the GF(2) affine transform, every (length, shape) cell at registers 0-15 (`{evex}` at
+    # xmm/ymm, where clang would choose VEX) and 16-31, register and memory sources, imm8 0 (the corpus's); x86isa
+    # implements no EVEX encoding.
+    ("Z3-C11b:vgf2p8affineqb_x_r", "{evex} vgf2p8affineqb $0x0, %xmm2, %xmm1, %xmm0", "62f3f508cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_x_r_hi", "vgf2p8affineqb $0x0, %xmm18, %xmm17, %xmm16", "62a3f500cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_x_m", "{evex} vgf2p8affineqb $0x0, (%rbx), %xmm1, %xmm0", "62f3f508ce0300", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_x_m_hi", "vgf2p8affineqb $0x0, (%rbx), %xmm17, %xmm16", "62e3f500ce0300", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_y_r", "{evex} vgf2p8affineqb $0x0, %ymm2, %ymm1, %ymm0", "62f3f528cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_y_r_hi", "vgf2p8affineqb $0x0, %ymm18, %ymm17, %ymm16", "62a3f520cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_y_m", "{evex} vgf2p8affineqb $0x0, (%rbx), %ymm1, %ymm0", "62f3f528ce0300", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_y_m_hi", "vgf2p8affineqb $0x0, (%rbx), %ymm17, %ymm16", "62e3f520ce0300", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_z_r", "vgf2p8affineqb $0x0, %zmm2, %zmm1, %zmm0", "62f3f548cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_z_r_hi", "vgf2p8affineqb $0x0, %zmm18, %zmm17, %zmm16", "62a3f540cec200", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_z_m", "vgf2p8affineqb $0x0, (%rbx), %zmm1, %zmm0", "62f3f548ce0300", "refuses"),
+    ("Z3-C11b:vgf2p8affineqb_z_m_hi", "vgf2p8affineqb $0x0, (%rbx), %zmm17, %zmm16", "62e3f540ce0300", "refuses"),
     # ⛔ D61's row, and the reason this file exists.
     ("movnti",  "movntil %ecx, (%rbx)",     "0fc30b",             "refuses"),
     # ⛔⛔ P2 BATCH 37 (D170) — MOVMSKPS IS NOT AVAILABLE WORK, and it is the
