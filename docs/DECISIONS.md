@@ -41578,3 +41578,13 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **The condition:** the load average read 4.47-4.93 (1 min), 5.8 (5 min) and 6.7 (15 min) beside the runs.
 - **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run: the FP frame's price plus the lane
   function's 2.4 ms, the EVEX.512 load the dearest (609-698), as in every Z3 set.
+
+### 12. P3's first reading: AMD HELD (hwprobe run 48547170566 at eb82c5f, ubuntu leg; read 12-10 05:0x PST)
+- **The part:** AMD EPYC 9V74 80-Core with AVX-512 exposed (`cpuid.07.ebx f1bf07a9 xcr0 000000e7 AVX512F=1 DQ=1 BW=1 VL=1
+  XCR0.SSE+AVX+K+ZMM=1`); every job of the run concluded success. Four earlier draws at this branch (48521282893,
+  48523251430, 48538497509, 48542575536) had no AVX-512 (`evexmov cpuid rc=3`) and read no set BP row.
+- **The referee:** `rows 180 (fault 0, run 180) disagreements 0`, the count the generator derives: every set BP row, in set
+  BC's FP frame (MXCSR in and expected). **The controls, each red exactly its row:** plant (`DIFF
+  r_vrndscalepd_z_r_18_17_i0_s0 … REGISTERS DIFFER`), plant-mem (`DIFF r_vrndscalepd_z_m_18_i0_s0 …`), plant-op (`REFUSED
+  r_vrndscalepd_x_r_2_1_i0`).
+- **P3 HELD on AMD. INTEL is OWED:** the next Intel AVX-512 draw on this branch or one above it reads it.
