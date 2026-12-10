@@ -38517,3 +38517,14 @@ differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wr
   #257 lands, its baseline line for vpxorq `mem.256` is STALE by construction (`encoding_sweep.py` reads it refereed)
   and is removed in the same act that reads the sweep CLEAN with 0 accepted. Kernel cost: `Tests.AnchorsEvexB` gains 16
   theorems; the PR's CI kernel-delta judges the unit against its registered ceilings.
+
+### 2. P3's first reading: AMD HELD (hwprobe run 48464530669 at d749294, a dispatch, ubuntu leg, read 12-09 19:31 PST)
+- **Not a reading:** the push run 48464021557 drew an AMD EPYC 7763 (no AVX-512; set AT's guard refused, so set AU read
+  nothing and `evexmov-ran` fails by design).
+- **The part:** AMD EPYC 9V74; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0`, the count derived from the generator (364, the 48 new
+  rows included): the logic ops' memory form at EVEX.128 (both kinds) and EVEX.256 (the q kinds, vpxorq's m256 among
+  them) agrees with silicon on this vendor, and every earlier set AU row with it.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0`), plant-op rc 2 (`REFUSED
+  b_vpxord_x_r_2_1_3`).
+- **OWED for P3:** an INTEL AVX-512 part (dispatch 48464971492 was running at 19:3x).
