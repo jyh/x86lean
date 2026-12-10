@@ -40955,3 +40955,8 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   plant-mem rc 1 (`DIFF f_vgf2p8affineqb_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
   f_vgf2p8affineqb_x_r_2_1_3_i0`). GNU as on this leg: 0 of 63 differ.
 - **C11b is complete but P7's K** (63 pins at §5's 835-1,690 ms, in PR 2's composite on katmai).
+
+### 14. Two further silicon readings, each 0 disagreements (read 12-10 00:4x PST)
+- hwprobe 48499824711 (the §10-§11 push at 037aaa9, whose `hwprobe/` differs from P2's by a comment) drew an AMD EPYC
+  9V45: set BM 234 rows, 0 disagreements, the three plants exact, and set BL 171, 0. So set BM has read clean on two AMD
+  models (9V74 at §13, 9V45 here) and one Intel (§12).
