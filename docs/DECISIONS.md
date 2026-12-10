@@ -40909,3 +40909,23 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
 - **What it prices:** P7's K is 63 pins at §5's 835-1,690 ms a two-row pin, so the unit is the heaviest of PR 2's
   composite; a cheaper `gfAffineByte` proved equal to the SDM's text (the column XOR of §6's second derivation, say) is a
   named option, not taken here: the model states the SDM's formula as written, as §2 sealed.
+
+### 10. P6's result (12-09 23:41-23:54 PST, read from the logs' own times and the run files' mtimes, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C11b head (bc007af) and at the base (z3c11a, 5e6cc1e) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability gate (2,479 forms at the head, 2,467 at the base: §7's 12) and the driver-CR4 gate CLEAN in each, the
+  compare readings equal line for line; `x86lean-diff` built in each tree first (`saltbuild EXIT=0`); the driver CUT
+  after its compare. The head's run files were written 23:45-23:47 and the base's 23:52-23:54, each fresh. Both trees'
+  large outputs (6,546 MiB) were deleted once this verdict was recorded (regenerable by the same run); drive.lsp kept.
+
+### 11. P3's encoding sweep: 0 NEW for C11b's 1 (12-09 23:3x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at 6f75676 (P2's commit, whose `hwprobe/` is this head's but for a comment):** rc 0, `CLEAN — 1
+  unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 20 sets, 3,900 functions and 267 EVEX mnemonics; 489
+  (mnemonic, encoding) pairs, 40,944 instances.
+- **Its reach:** against C11a's run at a7eaa66, this head adds exactly set BM (+1 set, +63 functions, +1 mnemonic) and **1
+  encoding key, 26 instances, refereed, none lost**: vgf2p8affineqb 0F3A.66.W1 CE/reg.512 26 (dav1d). 26 = §1's 26
+  credited, to the instance.
+- **The probe's comment** naming the bits its ECX guard line prints now names set BM's bit 8 too (the line itself gained
+  it at §6; the comment had not).
+- **OWED for P3:** silicon on both vendors, each with GFNI (the z3-c11b runs 48495004204 at 6f75676 and 48497845058 at
+  bc007af are queued). Then P7's K.
