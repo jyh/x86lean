@@ -40035,6 +40035,16 @@ banks inside an hour.
   set B 316.
 - **OWED for P3:** an INTEL AVX-512 part with VBMI2 (the Z3-C6 runs queued: 48471323267 at 4ecb23c). Then P7's K.
 
+### 13. P3's second reading: INTEL HELD (hwprobe run 48471323267, ubuntu leg, head 4ecb23c, a push run, read 12-09 22:1x PST) — P3 holds on both vendors
+- **The draw:** an **Intel Xeon 6975P-C**; the probe's ECX guard reads `cpuid.07.ecx 1b407f7e required 00000400 …
+  AVX512_VBMI2=1`, so set BI ran (no refusal by CPUID).
+- **P3 HELD ON INTEL:** set BI **rows 756 (fault 0, run 756) disagreements 0** (`evexvbmi2 probe rc=0`, the generator's
+  756); the three plants exact: plant rc 1 (`DIFF o_vpshldd_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`), plant-mem rc 1 (`DIFF
+  o_vpshrdq_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED o_vpshldw_x_r_2_1_3_i0`). GNU as on this leg: 0 of
+  324 differ. The same leg read every earlier Z3 set again, each 0 disagreements (BD 346 · BE 948 · BF 108 · BG 588 · BH
+  252) and set B 316.
+- **P3 COMPLETE** (§12 AMD EPYC 9V45, this § Intel Xeon 6975P-C; the sweep §11). What remains for Z3-C6 is P7's K.
+
 ## D532 — Z3-C7 (row 236, O4): the EVEX narrowing moves VPMOV{,S,US}{WB,DB,QB,DW,QW,QD}, SEALED before any model work
 
 **Why.** D495 §5's order after C6 is **C7: 81 instructions over 7 mnemonics**, measured again at this base from
