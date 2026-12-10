@@ -40945,6 +40945,17 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   0 disagreements.
 - **OWED for P3:** an AMD AVX-512 part with GFNI (the push run 48497845058 at bc007af is queued). Then P7's K.
 
+### 13. P3's second silicon reading: AMD HELD (hwprobe run 48497845058, the P7 push at bc007af, ubuntu leg, read 12-10 00:3x PST) — P3 holds on both vendors
+- **The part:** AMD EPYC 9V74 80-Core Processor; the probe's ECX guard reads `cpuid.07.ecx 00405fc6  required 00000100 …
+  GFNI=1`, and the OS reports GFNI present, so set BM ran. bc007af's `hwprobe/` is P2's but for nothing (P4-P7 touched no
+  probe file).
+- **The referee:** `rows 234 (fault 0, run 234) disagreements 0` (`evexgf probe rc=0`, the generator's 234): the affine
+  transform agrees with silicon on this part as on §12's Intel.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF f_vgf2p8affineqb_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF f_vgf2p8affineqb_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  f_vgf2p8affineqb_x_r_2_1_3_i0`). GNU as on this leg: 0 of 63 differ.
+- **C11b is complete but P7's K** (63 pins at §5's 835-1,690 ms, in PR 2's composite on katmai).
+
 ## D538 — Z3-C11c (row 242, O4): the EVEX conflict detection VPCONFLICTD and the leading-zero count VPLZCNTD, SEALED before any model work
 
 **Why.** D536 split C11 by CPUID guard; C11c is **vpconflictd 2 and vplzcntd 2 (x264), under AVX512CD (CPUID
