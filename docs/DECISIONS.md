@@ -38486,3 +38486,63 @@ as a second raise of the cap (the helm, @136,484,567).
   time, never its 360 minutes of execution.
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
+
+## D530 — Row 229 (b): set AU runs the EVEX logic ops' memory form at EVERY length the arm takes; the q kinds' EVEX.256 load (vpxorq m256, glibc's 52) is refereed
+
+**Why.** The encoding sweep of #257 (row 229 (a), not yet on master) found one corpus EVEX encoding that no hwprobe function runs: vpxorq's memory form
+at EVEX.256 (`0F.66.W1 EF/mem.256`, 52 instances in glibc), declared in its baseline as "the rows owed". Set AU (D484)
+ran the logic ops' memory form at EVEX.512 only for the q kinds, and at .256 and .512 for the d kinds. The model's
+`logicm` arm takes every `EvexLen` (no length halts), so the forms the model claims and the forms silicon referees
+differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wrote `y,y,m` for the q kinds.
+
+### 1. The change (12-09 19:1x PST, yukon)
+- **`hwprobe/mk_evexb_rows.py`: 16 functions APPENDED LAST** — the d kinds' memory form at EVEX.128 (registers 0-15 and
+  16-31) and the q kinds' at EVEX.128 and .256 (16-31) — 48 rows (two aligned offsets and 0x48 past a 64-byte
+  boundary, as every set AU memory row). **Appended, not inserted:** `build` draws every row's seeds from one stream in
+  `OPS` order, and a first attempt that widened the existing loop re-seeded every later row (the anchors' diff read +583
+  −293); appended, the diff is additions only (+176 lines of `Tests/AnchorsEvexB.lean`, 0 removed), so every row silicon
+  had refereed keeps its bytes and its reading.
+- Set AU now reads **150 functions, 364 rows** (134 and 316 before); its selftest and all six of D484 P2's wrong rules
+  (each refused on 6-176 rows) pass; the bytes are clang's (16 new, each EVEX). `evexb_ops.S` regenerated (+96 lines).
+- **`Tests/AnchorsEvexB.lean`**: the regenerated block pins all 364 rows as 150 theorems (`--check` byte for byte,
+  `--selftest` PASS); `Tests.AnchorsEvexB` built through the wrapper, `saltbuild EXIT=0`, 0 tagged errors, 54 s.
+- **`siliconTable`**: the eight logic rows' shapes now read `x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m`, true of the
+  probes for the first time (the q kinds' `y,y,m` was written before silicon ran it); `docs/COVERAGE.md` regenerated.
+- **The silicon join** reads **1,814** probed forms, against master's 1,802 read the same way: exactly the 12 new
+  (mnemonic, length, memory) cells. No census figure moves (the census credits by mnemonic and its token, D483 §2.6).
+- **The census stamp:** `docs/DEMAND-CENSUS.md`'s `census-forms` line moves (probes 4,098 → 4,114, the 16 new functions;
+  the selftest's `stamp-control` arm refused the shipped census until it was regenerated); the regeneration changes
+  that line only, and its JSON is identical to master's (0 keys moved). The census selftest PASSES, 347 arms.
+- **OWED:** P3 on both vendors for the 48 new rows (this push's hwprobe run, then a dispatch for the other vendor); after
+  #257 lands, its baseline line for vpxorq `mem.256` is STALE by construction (`encoding_sweep.py` reads it refereed)
+  and is removed in the same act that reads the sweep CLEAN with 0 accepted. Kernel cost: `Tests.AnchorsEvexB` gains 16
+  theorems; the PR's CI kernel-delta judges the unit against its registered ceilings.
+
+### 2. P3's first reading: AMD HELD (hwprobe run 48464530669 at d749294, a dispatch, ubuntu leg, read 12-09 19:31 PST)
+- **Not a reading:** the push run 48464021557 drew an AMD EPYC 7763 (no AVX-512; set AT's guard refused, so set AU read
+  nothing and `evexmov-ran` fails by design).
+- **The part:** AMD EPYC 9V74; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0`, the count derived from the generator (364, the 48 new
+  rows included): the logic ops' memory form at EVEX.128 (both kinds) and EVEX.256 (the q kinds, vpxorq's m256 among
+  them) agrees with silicon on this vendor, and every earlier set AU row with it.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0`), plant-op rc 2 (`REFUSED
+  b_vpxord_x_r_2_1_3`).
+- **OWED for P3:** an INTEL AVX-512 part (dispatch 48464971492 was running at 19:3x).
+
+### 3. P3's second reading: INTEL HELD (hwprobe run 48469069521 at cee96c7, a dispatch, ubuntu leg, read 12-09 22:1x PST) — P3 holds on both vendors
+- **Not readings:** the dispatch 48464971492 and the push 48464021557 each drew an AMD EPYC 7763 (no AVX-512).
+- **The part:** Intel Xeon Platinum 8573C; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0` (the generator's 364): the 48 new rows, the logic ops'
+  memory form at EVEX.128 and the q kinds' at EVEX.256, agree with silicon on the second vendor, and every earlier set
+  AU row with them. The referee jobs concluded success on both legs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-op
+  rc 2 (`REFUSED b_vpxord_x_r_2_1_3`).
+- **P3 COMPLETE** (§2 AMD EPYC 9V74, this § Intel Xeon Platinum 8573C).
+
+### 4. The landing order with #257, measured (12-09 22:1x PST, yukon)
+- #257's `encoding_sweep.py` (from its own tree, 32b2bf2), run at this head (`--rev cee96c7`): **rc 1, FAIL — `STALE
+  vpxorq 0F.66.W1 EF/mem.256 baselined, but no corpus instance is unrefereed now: delete the line`**. That is the
+  intended outcome: the line #257 declared as "the rows owed" is refereed by this decision.
+- ⇒ **Whichever of #257 and this PR lands second deletes that one baseline line in the same PR,** and the sweep then
+  reads CLEAN with 0 accepted. Neither PR reds alone: #257 against master still sees the 52 instances unrefereed, and
+  this PR carries no sweep.
