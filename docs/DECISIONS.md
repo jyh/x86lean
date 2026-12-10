@@ -39796,3 +39796,95 @@ census reads C2's; each step below is an act that banks inside an hour.
 - Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
   in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 3.2 at the
   head's start and 3.0 at the base's.
+
+## D531 — Z3-C6 (row 235, O4): the concatenating shifts VPSHLD{W,D,Q} and VPSHRD{W,D,Q} at EVEX, SEALED before any model work
+
+**Why.** D495 §5's order after C4, C3, C1, C2 and C5 is **C6: 148 instructions over 6 mnemonics, dav1d 148**, measured
+again at this base from `docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): vpshrdd 82 · vpshldw 33 ·
+vpshldd 20 · vpshrdq 8 · vpshrdw 4 · vpshldq 1, every one in dav1d and every one in `AVX-512 (register file)`, D495 §1's
+row to the instance. The variable spellings (vpshldv*/vpshrdv*) have 0 in every column. Stacked on paris/z3-c5 (a2a8239,
+which carries C4, C3, C1, C2 and C5 whole on master d47f1c5), so C6's census reads C5's; each step below is an act that
+banks inside an hour.
+
+### 1. The scope, re-measured by shape (12-09 19:46 PST, read by `date`, yukon, D526 §1's instrument with C6's twelve mnemonics)
+- **The instrument:** D526 §1's scan (`demand_census`'s own `elf_targets`, `OBJDUMP_DISASM`, `raw_split`, `INSN_RE` and
+  `isa_bucket` over the nine userland columns, keyed by column, mnemonic, encoding, length, band, operand kinds, bucket
+  and the imm8), with the twelve VBMI2 shift mnemonics, the six immediate and the six variable spellings. It writes
+  nothing. **Control, exact:** each mnemonic's population in the register-file bucket equals the JSON's (20 · 1 · 33 · 82
+  · 8 · 4), and no instance of any of the twelve falls in another bucket.
+- **The register-file shapes** (AT&T order, `i` the imm8), every one EVEX and register to register: vpshldd `i,z,z,z` 20
+  (4 at 0-15, 16 at 16-31) · vpshldq `i,z,z,z` 1 · vpshldw `i,y,y,y` 6 and `i,z,z,z` 27 · vpshrdd `i,x,x,x` 8, `i,y,y,y` 8
+  and `i,z,z,z` 66 · vpshrdq `i,z,z,z` 8 · vpshrdw `i,z,z,z` 4; 20 + 1 + 33 + 82 + 8 + 4 = 148. **No memory source, no
+  opmask, no `{1toN}`** in the corpus.
+- **Five counts occur, each below its element width:** vpshldd 0x8 (14), 0x10 (4), 0xd (2) · vpshldq 0x20 · vpshldw 0x8 ·
+  vpshrdd 0x10 · vpshrdq 0x30 · vpshrdw 0x8. So the corpus never asks the count rule (imm8 mod w); the probe does.
+- **Not credited here, declared:** the variable spellings (0 instances; a different rule, the count per element from a
+  third vector); the `{1toN}` and masked forms (0 instances; Z2's).
+
+### 2. Design
+- **The SDM's rule** (SDM Vol. 2C VPSHLD and VPSHRD, Operation; operand 1 ModRM:reg, operand 2 EVEX.vvvv, operand 3
+  ModRM:r/m, operand 4 imm8, read 12-09 from a public rendering of the manual): for each element j of width w ∈ {16, 32,
+  64}, **VPSHLD: `tmp ← concat(SRC2.elem[j], SRC3.elem[j]) << (imm8 & (w−1)); DEST.elem[j] ← tmp.elem[1]`** (the HIGH half);
+  **VPSHRD: `DEST.elem[j] ← concat(SRC3.elem[j], SRC2.elem[j]) >> (imm8 & (w−1))`** (the LOW half), SRC2 = EVEX.vvvv and
+  SRC3 = the r/m operand, `concat(a, b)` with `a` high. `DEST[MAX_VL−1:VL] ← 0`. The count is reduced mod w, so it never
+  reaches w; at count 0 both return SRC2's element.
+- **One new function, per element:** `shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w`, the SDM's text as
+  written: `((a ++ b) <<< n).extractLsb' w w` when `left`, `((b ++ a) >>> n).extractLsb' 0 w` otherwise (`a` the vvvv
+  element, `b` the r/m element, `n` = imm8 mod w). Applied through the existing lane combinators, `zlanes fun i => vlanes
+  w (shdLane left w n) (zlane a i) (zlane b i)` (an element never crosses a 128-bit lane), so the only new arithmetic is
+  `shdLane`.
+- **Two `EvexOp` arms over a width kind** `EvexShd ∈ {w, d, q}` and a direction: `shd (k) (left : Bool) (len) (dst src1
+  src2 : ZReg) (imm : BitVec 8)` and `shdm (k) (left) (len) (dst src1 : ZReg) (ea : Ea) (imm)`, at **every** length,
+  registers 0-31, unmasked, unbroadcast; bits 511:len zeroed. **`dst` is NOT read** (operand 1 is write-only, unlike C1's
+  and C5's accumulators); `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand or the len/8 bytes at `ea` (no
+  alignment rule; the `m32bcst`/`m64bcst` forms are Z2's). The memory form has 0 corpus instances and is modelled because
+  the instruction has it, as C5's was.
+- **Not the scalar rule, and said so:** SHLD/SHRD's result function (`Flags.dshiftRes`) is the same or-of-shifts at a
+  count from 1 to the size, but its count is masked to 5 bits (6 at q), its count-zero and count-over-size branches are
+  the instruction's own, and it writes flags. The vector count is reduced mod w and no flag is written. The two readings
+  of one element, the concat (the definition) and the or-of-shifts (`(a <<< n) ||| (b >>> (w − n))`, and `(a >>> n) |||
+  (b <<< (w − n))`), are P4's theorem and P2's second derivation.
+- **The census: 6 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's to C5's
+  are; the consistency arm refuses one that also carries a VEX row.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BI**) and the prefix
+  `o_` (no function, row or path in `hwprobe/`, `Tests/`, `scripts/` or `.github/` carries it, read before it is named;
+  its one textual hit is a temporary file name, `o_ops.S`, in a `demand_census` selftest arm; `SILICON_PATHS` uses 18
+  others). Every value of every arm's parameter runs: both directions, the three widths, all three lengths, registers 0-15
+  and 16-31 (src1 and the destination each alone in 16-31), register and memory sources, and per row an imm8 from the
+  corpus's five counts, 0, 1, w−1, w, w+1, 2w−1 and 0xff (the mod-w rule at each width), and a random count.
+- **CPUID: AVX512_VBMI2, 07H.0:ECX[6],** as a CPUID-conditioned arm (D446): set BF's shape (`ZREQ_ECX7`), so a leg without
+  the bit REFUSES by CPUID and never passes silently, with its own `evexvbmi2-ran` job; the probe's guard line gains the
+  bit by name, and a selftest arm refuses a guard whose printed name is not its required bit's. D512's record reads
+  VBMI2 present on the EPYC 9V45 and the Xeon 8370C, 6975P-C and 8573C; the EPYC 9V74 (C1's and C5's AMD draw) is not in
+  that record, so P3 reads the bit on each leg.
+- **The encoding question (D522 §11's lesson):** all six are EVEX-only, so no VEX choice exists; the generator's bytes are
+  declared from clang and read back by GNU as on Linux (set BD's three-reading pattern). VPSHLDW and VPSHRDW are W1 at
+  opcodes 70 and 72; VPSHLDD/Q share 71 and VPSHRDD/Q share 73, split by EVEX.W.
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** six pins at registers 17-19, one per mnemonic — `shd .w left` 0x8
+  and `shd .d left` 0x10 at EVEX.512, `shd .q left` 0x20 at EVEX.256, `shdm .d right` 0x10 and `shdm .q right` 0x30 at
+  EVEX.512, `shd .w right` 0x8 at EVEX.128 — read **121 to 942 ms** of kernel a pin (D525 §4's re-price). The memory
+  compare is where D525 §4 to D529 §5 found the cost, and it is expected there again.
+- **P1, the oracle:** x86isa refuses every C6 EVEX encoding the generator emits; each joins `FORMS` as `refuses`, labelled
+  `Z3-C6:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a per-element textbook (the SDM's concat, built as a 2w-bit integer and
+  shifted) and with a second derivation (the or-of-shifts over w-bit integers); and each wrong rule disagrees on at least
+  one named row: (a) the concat order reversed in both directions (VPSHLD from (SRC3:SRC2), VPSHRD from (SRC2:SRC3)); (b)
+  the HALF reversed (VPSHLD keeping the low half, VPSHRD the high); (c) the count not reduced (imm8 whole, the 2w-bit concat
+  shifted by up to 255); (d) the count masked as the scalar SHLD's (5 bits,
+  6 at q) instead of mod w; (e) DEST read in SRC2's place (the scalar instruction's roles); (f) the element width wrong
+  (each width computed at the next: w at 32, d at 64, q at 32); (g) bits 511:len kept; (h) EVEX.V′ or R′ dropped.
+- **P3, silicon:** 0 disagreements on every AVX-512 part with VBMI2 read, values and every register 0-31, on both vendors
+  before the claim; a part without the bit refuses by CPUID; `encoding_sweep.py --rev <the head>` reads **0 NEW** for C6's
+  6.
+- **P4, the model:** the two arms, `EvexShd`, `shdLane`; two theorems, for every w and every n < w, that `shdLane true w n
+  a b = (a <<< n) ||| (b >>> (w − n))` and `shdLane false w n a b = (a >>> n) ||| (b <<< (w − n))` (the concat equals the
+  or-of-shifts; at n = 0 each is `a`); no existing EVEX or VEX arm changes; the axiom gate reads the three standard axioms
+  only. A theorem that does not prove is P4 FAILED, recorded, not dropped.
+- **P5, the census:** the EVEX line rises by **exactly 148, all of it dav1d**, every other column 0; no silicon, VEX,
+  bound or covered figure moves.
+- **P6, the record:** the full differential at the C6 binary reads the base's own counts, each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** one small new function, priced at Z1's rate (36-103 min a step that holds), the
+  generator three times C5's (six mnemonics, not two). A vendor disagreement is a fork that returns to him, not a cost.
