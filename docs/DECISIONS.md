@@ -40118,3 +40118,22 @@ hour.
   audit:** `dnLane_ssat_dw` and `dnLane_ssat_wb` read **[propext, Quot.sound]**, `dnLane_trunc` **[propext]**, beside the
   imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`, 0 tagged errors, taken after
   `X86` was built from the last source write.
+
+### 5. P0's result (12-09 20:45-20:47 PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 1.9-2.0 read beside each run)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre` and its helpers copied verbatim into a scratch file),
+  registers 17-18: `pmovdn .qd .trunc` and `.dw .ssat` at EVEX.512, `.wb .usat` at EVEX.256 and `.qb .trunc` at EVEX.128
+  (each against the destination ZMM18), and the stores `pmovdnm .dw .trunc` at EVEX.512 and `.qw .ssat` at EVEX.256
+  (memory offsets 0 and 5), whose agreement is C4's `c4Agrees` shape (`dnAgrees`: the store's bytes under a byte mask,
+  the window's other bytes unchanged, the 16 bytes either side zero). Inputs seeded random (seed 20261214); expected values
+  the MODEL's own (`#eval`, each step returning with no halt, 12 of 12), two of them recomputed from the seeds by hand
+  (`.qb .trunc` at EVEX.128 reads 0x8c13 and `.qd .trunc` at EVEX.512 0x2f8130…, both equal). Every pin proved by
+  `decide`, `saltbuild EXIT=0`, 0 tagged errors, three runs.
+- **Kernel a pin, three runs: .qd .trunc (512) 254/253/259 ms · .dw .ssat (512) 282/276/291 · .wb .usat (256) 183/179/191 ·
+  .qb .trunc (128) 113/111/113 · the store .dw .trunc (512) 1,010/962/973 · the store .qw .ssat (256) 446/440/476.**
+  Attributed in declaration order, as D526 §5.
+- **P0 REFUTED AT BOTH ENDS, and the family RE-PRICED from these readings before the generator:** the EVEX.512 store pin
+  reads 962 to 1,010 ms, 2-7% over the sealed 942 ms ceiling, and the EVEX.128 pin 111 to 113 ms, under the 121 floor;
+  the other four are inside. The ceiling miss is the store's: 32 bytes written and the agreement's 64-byte window read
+  three times, where every earlier wave's memory pin was a load. **The re-price: a C7 pin reads 111 ms to about 1 s, a
+  store pin at EVEX.512 about 1 s,** so P7's kernel forecast is its pin count times 111-1,010 ms, and P7's K is judged
+  against that range, not §3's. No semantic question rides on this; it is a cost, read and declared.
