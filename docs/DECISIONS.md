@@ -40174,3 +40174,25 @@ hour.
   executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing. `--selftest` PASS, 12 red arms over 2,377
   forms × 91 pre-states. (`x86lean-diff` was built in this tree first, `saltbuild EXIT=0`; `run/` was made at the
   worktree's birth, D531 §7's lesson.)
+
+### 8. P5's result, the census credit (12-09 20:59-21:03 PST, read from the pipeline's own log, yukon)
+- **The BEFORE run at the base** (z3c6 at 1cdb499) reproduces C6's shipped `docs/DEMAND-CENSUS.md` and its JSON **byte for
+  byte**; only then is the AFTER run read.
+- **P5 HELD: the EVEX line (`silicon_evex`) rises by exactly 81 — glibc +39 · dav1d +18 · x264 +16 · ffmpeg +8, every other
+  column +0.** Of 5,881 JSON figures, 20 moved: each column's `silicon_evex`, its percentage and the new
+  `silicon_evex_all` keys (glibc vpmovqd 39 · dav1d vpmovdw 3, vpmovsdw 1, vpmovusdw 2, vpmovuswb 6, vpmovwb 6 · x264
+  vpmovqd 10, vpmovqw 2, vpmovsdw 4 · ffmpeg vpmovdw 8, §1's to the instance), and the residue's one move, as at C1 and
+  C5: ffmpeg's `miss_all` keeps the 8 credited vpmovdw under the bare key and moves the 2 uncredited (the no-new-state
+  pair) to a `(vector operand)` key. **No silicon, VEX, bound or covered figure moved.** In the Markdown the model count
+  reads 839 (821 + 18), the probe forms 5,695 (5,371 + set BJ's 324).
+- **The table:** 18 `siliconTable` rows with the `EVEX.128/256/512` token, shapes in the table's Intel order (destination
+  first: `x,x · m,x · x,y · m,y · y,z · m,z` where the result of a 512-bit source is 256 bits, `x,z` where it is 128 or
+  less); `docs/COVERAGE.md` regenerated through the relinked binary. `Tests/Coverage.lean`: `silicon_rows_name_ast_mnemonics`
+  gains the 18 in table order, and `d532_every_arm_is_a_row` requires a row for both arms at every kind and saturation.
+- **The census's reader:** `evex-reader` requires class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, C6's 6 and C7's 18;
+  `SILICON_PATHS` registers set BJ (`l_`), and the silicon join reads 2,120 probed forms (the base 2,012: +108, the
+  eighteen spellings × six forms, read from the join itself).
+- **The prose:** README's snapshot (585 processor-refereed mnemonics, 472 spelled with a `v`; `check_readme_snapshot`
+  CLEAN, its own derivation) and scope paragraph, and TRUSTBASE's MAXVL = 512 section, name family C7.
+- **Checks:** `x86lean-diff` and `Tests.Coverage` each `saltbuild EXIT=0`, 0 tagged errors; the census selftest PASSES, 363
+  arms; `primitive_census --selftest` OK; `check_coverage_prose` CLEAN.
