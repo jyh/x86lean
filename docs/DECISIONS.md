@@ -40553,6 +40553,17 @@ D533; D533 went to the flag-strictness gate's third state.)
   0 of 261 differ. The same leg read set BI (756) and set BJ (756), each 0 disagreements.
 - **OWED for P3:** an AMD AVX-512 part (the dispatch 48486616769 is queued). Then P7's K.
 
+### 13. P3's second silicon reading: AMD HELD (hwprobe run 48489865698, the z3-c11a P2 push at a7eaa66, a dispatch, ubuntu leg, read 12-09 23:1x PST) — P3 holds on both vendors
+- **The part:** AMD EPYC 9V45 96-Core Processor; set AT's guard read AVX512F/DQ/BW/VL present (set BK requires no ECX bit).
+  The run's head carries C8 whole (a7eaa66 is C11a's P2, stacked on z3-c8), so set BK's rows and bytes are this family's.
+- **The referee:** `rows 684 (fault 0, run 684) disagreements 0` (`evexshrot probe rc=0`, the generator's 684): every word
+  shift at every named count and every rotate at every named imm8, at every length, registers 0-31, the rotates from
+  memory too, agrees with silicon on this part as on §12's Intel.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF v_vpsrlvw_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-mem
+  rc 1 (`DIFF v_vprorq_z_m_18_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED v_vpsrlvw_x_r_2_1_3`). GNU as on this leg:
+  0 of 261 differ. The same leg read sets BI (756), BJ (756) and BL (171), each 0 disagreements.
+- **C8 is complete but P7's K** (261 pins × 103-776 ms, in PR 2's composite on katmai).
+
 ## D536 — Z3-C11a (row 240, O4): the EVEX quadword low multiply VPMULLQ and the multishift VPMULTISHIFTQB, SEALED before any model work
 
 **Why.** D495 §5's order after C8 is **C11, "the rest": 55 instructions over 5 mnemonics**, each a new kind, and they need
