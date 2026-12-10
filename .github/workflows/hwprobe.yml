@@ -4566,6 +4566,57 @@ jobs:
           name: evexrnd-${{ matrix.os }}
           path: hwprobe/evexrnd*.out
 
+      # D543 (set BQ, Z3-C10b): VRCP14PD/PS and VRSQRT14PD/PS at EVEX.128, .256 and .512, registers 0-31, register
+      # sources; x86isa implements no EVEX encoding. The SDM BOUNDS these results (relative error less than 2^-14) and
+      # defines no value, so set AP's method: a probe of its own (`evexbound_probe.c`, set BC's frame) MEASURES and
+      # prints every row whole, and mk_evexbound_rows.py --check REFEREES: the special cases and the frame exactly, every
+      # claimed lane by the strict 2^-14 predicate, the halted lanes READ (printed, never judged), MXCSR unchanged, the
+      # result independent of MXCSR.RC. Three arms beside the check: --exact compares each claimed lane with the model's
+      # CANONICAL value and must red (a vendor is not the canonical function, D543 §3 P3); --plant moves one claimed lane
+      # out of its bound and must red exactly that lane; plant-op must refuse. VRCP14/VRSQRT14 need no CPUID bit beyond
+      # set AT's four, so `evexmov-ran` covers the set.
+      - name: EVEX C10b approximations (set BQ), the referee's selftest and wrong rules; build the probe and its plant
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexbound_rows.py --selftest
+          python3 mk_evexbound_rows.py --refuse-wrong
+          python3 mk_evexbound_rows.py > evexbound_rows.h
+          python3 mk_evexbound_rows.py --plant-op > evexbound_rows_plant-op.h
+          gcc -O1 -Wall -o evexbound_probe evexbound_probe.c evexbound_ops.S
+          sed 's/"evexbound_rows.h"/"evexbound_rows_plant-op.h"/' evexbound_probe.c > evexbound_probe_plant-op.c
+          gcc -O1 -Wall -o evexbound_probe_plant-op evexbound_probe_plant-op.c evexbound_ops.S
+
+      - name: EVEX C10b approximations (set BQ), measured, then refereed by RANGE
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexbound_probe > evexbound.out; rc=$?
+          ./evexbound_probe_plant-op > evexbound_plant-op.out; rc_op=$?
+          python3 mk_evexbound_rows.py --check evexbound.out > evexbound_check.out; rc_check=$?
+          python3 mk_evexbound_rows.py --check evexbound.out --exact > evexbound_exact.out; rc_exact=$?
+          python3 mk_evexbound_rows.py --check evexbound.out --plant > evexbound_plant.out; rc_plant=$?
+          set -e
+          head -2 evexbound.out; tail -1 evexbound.out; grep '^REFUSED' evexbound_plant-op.out || true
+          grep '^OUT ' evexbound_check.out | grep -v 'differs from its RC=00 row' | head -20 || true
+          grep -c '^READ ' evexbound_check.out || true
+          tail -1 evexbound_check.out; tail -1 evexbound_exact.out; grep -E '\(bound\)$|^plant:' evexbound_plant.out || true
+          echo "probe rc=$rc (want 0) · plant-op rc=$rc_op (want 2) · range check rc=$rc_check (want 0) · exact rc=$rc_exact (want 1) · plant rc=$rc_plant (want 1)"
+          test "$rc" = 0
+          test "$rc_op" = 2
+          grep -q '^REFUSED b_vrcp14pd_x_2_1:' evexbound_plant-op.out
+          test "$rc_check" = 0
+          test "$rc_exact" = 1
+          test "$rc_plant" = 1
+          test "$(grep -c '(bound)$' evexbound_plant.out)" = 1
+
+      - name: EVEX C10b approximations (set BQ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexbound-${{ matrix.os }}
+          path: hwprobe/evexbound*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

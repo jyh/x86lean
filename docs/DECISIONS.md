@@ -41778,3 +41778,54 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   with 2 disassemblers; the selftest PASSES (12 red arms over 2,551 forms × 91 pre-states). `x86lean-diff` relinked
   through the wrapper first, rc 0. (The first `--check` refused, rc 1: this worktree had no `run/` for the emitter's
   `cases.lsp`; made, then re-run. Row 237's PR #261 makes the tool create it.)
+
+### 9. P2's result: set BQ, refereed by a RANGE (12-10 05:0x-05:2x PST, yukon)
+- **Four new files in `hwprobe/`:** `mk_evexbound_rows.py` (set BQ, the generator and the referee; prefix `b_`, shared
+  with set AP and set B, the names distinct by row 244's gate below), `evexbound_probe.c` (a probe of its own, set AP's
+  shape: it MEASURES and prints every row whole, the six registers' 512 bits, MXCSR, the flags, whether the buffer is
+  unchanged, and judges nothing), `evexbound_ops.S` (`--asm`'s: set BC's PRE/POST, so set AT's six registers with MXCSR in
+  and out) and `evexbound_bytes.py` (clang's, `--bytes`). **48 functions:** the four mnemonics × the three lengths × four
+  register pairs (all in 0-15, all in 16-31, each operand alone in 16-31), register sources (the 31 are `z,z`).
+- **The sources, per format** (64 binary32, 48 binary64): every special case (±0, ±∞, a QNaN and an SNaN of each sign),
+  the very-small row (2^-128, 2^-1024) and the next ulp above it, the smallest and largest denormal of each sign, the
+  VRCP14 underflow boundary (2^126, 2^1022) and the next ulp on each side, powers of two and four, both exponent extremes,
+  then seeded random normals. Each (mnemonic, length) reads every source once, in whole rows dealt to the four pairs in
+  turn, each row at MXCSR.RC 00, 01 and 11: **420 rows, 2,016 lanes** (792 exact, 990 claimed, 234 halted).
+- **Derived twice:** each lane's region and exact value by THE TABLE (over the fields, as `X86.Bound14.lane14`) and by
+  THE TEXTBOOK (§1's tables as inequalities on the source's exact rational value, decoded and encoded by the platform's
+  IEEE float; only a NaN's quieting is a bit); `build` refuses a lane the two disagree on, and none does. Every claimed
+  canonical value satisfies the integer predicate AND the exact-rational bound. The canonical values equal step (a)'s
+  generic construction (c = 3p − 1 rounded up to even, m doubled at an odd UNBIASED exponent) on all 12,115 claimed
+  sources (the rows' and 4,000 random normals a format), and `X86.Bound14`'s typed constants (254, 300, 450; 2046, 2150,
+  3225; the very-small fractions) are checked against 2^ew − 2, 2B, 3B and 2^(p−3).
+- **P2 HELD.** Every EXACT row agrees under both derivations; the canonical value satisfies its predicate on every claimed
+  row; 160 of 160 walked edges flip exactly at 2^-14 in exact rationals; and every wrong rule of §3 P2 is refused on named
+  rows (`--refuse-wrong`, of 420): (a) D449's legacy bound as the REFEREE accepts all 270 rows the strict one refuses
+  (first `b_vrcp14pd_x_2_1_c8_rc0`); (b) RCP14(±∞) as ±∞, 18; (c) RSQRT14(−0) as +∞, 18; (d) binary32 lanes at a PD
+  spelling, 243; (e) binary64's RSQRT parity from binary32, 66; (f) EVEX.R′ dropped 210, EVEX.X dropped 201; (g) bits
+  511:len kept, 360. Five more, one for each arm of the referee no listed rule reaches alone: (h) a result that depends on
+  MXCSR.RC (one ulp, inside the bound), 140; (i) PE raised, 270; (j) CF written, 420; (k) the neighbour register written,
+  420; (l) the buffer written, 420.
+- **The referee, driven** (its selftest): a simulated canonical processor passes the check and reads 0 in exact mode; one
+  37 ulps off passes the RANGE check and reds in exact mode; the plant reds exactly the planted lane; an output missing a
+  row is REFUSED (rc 2), never judged.
+- **Red at the referee:** eight mutants, each run through the selftest and the file restored byte for byte. The strict RCP
+  predicate given D449's legacy constants reds the edge-walk arm AND wrong rule (a): two arms where I pinned one, because
+  the simulated edge moved to the legacy edge, so the legacy referee refuses it too. Each of the six frame checks dropped
+  (bits 511:len, RC-independence, MXCSR, the flags, the other five registers, the buffer) reds exactly its own wrong rule,
+  (g) to (l); the special-case compare dropped reds (b) and (c).
+- **The probe, on this box:** it compiles warning-free for x86-64 (clang `-Wall`, the CI legs use gcc) and, under
+  Rosetta, refuses at exit 3 by set AT's guard (no AVX-512), as designed. Its printed format was driven through the
+  referee by linking it against C stubs that pass every register through unchanged: 420 rows read and judged (rc 1, every
+  claimed lane OUT, as an unchanged register must be), none refused. Silicon reads the rows at P3.
+- **CI:** `hwprobe.yml` builds the probe and its plant-op and runs the selftest and `--refuse-wrong` on every leg; where
+  `EVEXMOV` is present, the probe (rc 0), the range check (rc 0), `--exact` (rc 1), `--plant` (rc 1, exactly one lane) and
+  the plant-op (rc 2, naming `b_vrcp14pd_x_2_1`). `ci.yml` runs the selftest in "B0's kernel pins are hwprobe's rows"
+  (CLEAN through `ci_local` on this box, an arm64 run).
+- **Gates:** row 244's `check_probe_names.py` (#263's head, `--root` this tree's `hwprobe/`) CLEAN over 81 files and
+  12,371 names, 13 bytes modules, 1,997 keys (without set BQ: 80 and 12,275, so +48 FN and +48 AT). The demand census,
+  stale by its probe-forms hash (6,220 → 6,268 probe forms), regenerated from the corpus: one line moved, the stamp; no
+  figure and no JSON byte. `check_citations` reads only the stack's two known dangling numbers (#256's and #257's, until
+  they land), at the same counts as before this section.
+- **Order:** P2 before P5, as C10a went (D542 §5, then §8), so P5's census credit names a referee that is in the tree. My
+  bank had P5 first.
