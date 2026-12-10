@@ -74,6 +74,7 @@ import Tests.AnchorsEvexPmovx
 import Tests.EvexFpFrame
 import Tests.AnchorsEvexFp
 import Tests.AnchorsEvexC4
+import Tests.AnchorsEvexBlk
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
