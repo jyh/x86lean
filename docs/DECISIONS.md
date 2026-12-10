@@ -39457,3 +39457,33 @@ census reads C2's; each step below is an act that banks inside an hour.
   0 tagged errors counted in both orders; no warning in the C5 block. **The audit:** `ternlogAux_getLsbD` reads
   **[propext, Classical.choice, Quot.sound]** (the three standard axioms) and both `d_eq_q` theorems **[propext,
   Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`.
+
+### 5. P0's result (12-09 18:2x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.0-2.2 read beside each run)
+- Five pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied verbatim into a scratch file), registers
+  17-19: `ternlog .d` 0x96, `ternlog .q` 0xe4, `ternlogm .d` 0xd8 and `ternlogm .q` 0xf8 at EVEX.512 (memory offsets 0 and
+  5), and `ternlog .d` 0xfe at EVEX.256. Inputs seeded random (seed 20261212); expected values the MODEL's own (`#eval`,
+  each step returning with no halt, 10 of 10). Every pin proved by `decide`, `saltbuild EXIT=0`, 0 tagged errors, three
+  runs.
+- **Kernel a pin, three runs: ternlog .d 277/274/267 ms · ternlog .q 275/278/287 · ternlogm .d 652/678/697 · ternlogm .q
+  678/673/657 · ternlog .d at EVEX.256 215/182/181.** Attributed in declaration order, as D526 §5.
+- **P0 HELD:** every pin inside 121-942 ms. As §3 expected, the eight minterms cost less than the memory compare the memory
+  pins carry (D525 §4, D526 §5, D527 §5).
+
+### 6. P2's result (12-09 18:2x PST): set BH, the generator, before any processor
+- **`hwprobe/mk_evexternlog_rows.py`** (set AT's frame, prefix `j_`): **108 functions, 252 rows** — 2 mnemonics × 3 lengths
+  × (4 register shapes, 2 memory shapes) × 3 truth-table slots; a register function runs 2 rows, a memory function 3 (two
+  aligned offsets and 0x48 past a 64-byte boundary). Slots i0 and i1 cycle the **27 named tables** (the corpus's 15, the
+  projections 0xf0/0xcc/0xaa, the eight single minterms, 0x00), and the selftest reads that each mnemonic runs all 27; slot
+  i2 is a seeded random table. Every row derived TWICE (a bit-by-bit byte-array textbook, and the eight minterms over
+  512-bit integers) and refused where they differ.
+- **The width claim asked of silicon:** each vpternlogq row has a vpternlogd twin with the same imm8, seeds, flags and
+  expected state (126 of 126, the selftest's arm), so P3 runs the two encodings on identical inputs.
+- **Seven wrong rules, each refused on named rows:** (a) operands reversed 166 of 252 · (b) DEST/SRC1 swapped 158 · (c)
+  imm8 bit order reversed 240 · (d) DEST not read 236 · (e) bits 511:len kept 168 · (f1) V′ dropped 106 · (f2) R′ dropped
+  126.
+- **The bytes are clang's** (`evexternlog_bytes.py`, 108; each EVEX with L′L its length and its last byte its imm8); GNU
+  as's reading is the selftest's Linux arm, NOT RUN on this box (declared). The probe and its three plants build for
+  x86-64 with 0 warnings and 0 errors; under Rosetta (no AVX-512) the probe REFUSES by set AT's guard, rc 3, the designed
+  refusal. `hwprobe.yml` gains set BH's three steps and artifact on set BE's shape (no ECX bit, so `evexmov-ran` covers it).
+- **Two mutants, each red:** the RULE side with DEST and SRC1 swapped (`build` refuses: the two derivations disagree on
+  `j_vpternlogd_x_r_18_17_19_i0_s0`), and the twin key carrying the mnemonic (the twin arm reads 0 of 126).
