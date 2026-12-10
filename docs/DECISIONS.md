@@ -41303,3 +41303,16 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
   4 (dav1d). 48 = §1's 47 + the 1 no-new-state instance at EVEX.256, registers 0-15, which set BO's 0-15 rows also run.
 - **OWED for P3:** silicon on both vendors (hwprobe on 0354a2f and ee98a44, both pushes, queued); P0 at a load under 5;
   then P7's K.
+
+### 11. P0's result, at a 1-minute load under 5 (12-10 01:49 PST, yukon, through the wrapper, LEAN_NUM_THREADS=4)
+- §3's six pins at registers 17-19, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch from
+  `Tests/AnchorsEvexMov.lean`), inputs seeded random, expected values the MODEL's own (`#eval`, all 12 rows stepped, none
+  halted); three runs, each `saltbuild EXIT=0` with 0 tagged errors, each started only when the 1-minute load read under 5.
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `palignq` EVEX.512 imm 6 255 / 265 / 288 ms · EVEX.512 imm 0xFF 248
+  / 259 / 299 · EVEX.256 imm 3 178 / 180 / 215 · EVEX.128 imm 1 112 / 106 / 132 · the load `palignqm` EVEX.512 imm 2 612 /
+  609 / 781 · the load EVEX.256 imm 7 321 / 299 / 378.
+- **The condition:** the load average read 4.20-4.60 (1 min), 12.0-12.4 (5 min) and 15.9-16.0 (15 min) beside the runs
+  (D538 §12's runs immediately before, the same window).
+- **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run, priced against the measured lane function
+  (§2's 1.1 ms a 512-bit evaluation): the register pins sit at the frame's price, and the EVEX.512 load is the dearest
+  (609-781), as the load pins of every Z3 set have been.
