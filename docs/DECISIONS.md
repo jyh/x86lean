@@ -39171,3 +39171,15 @@ C1's; each step below is an act that banks inside an hour.
   0 tagged errors, taken after `X86` was built from the last source write.
 - **The builds:** `X86` and `Tests.Coverage` (`isMemDestVector` gains the four arms, `false`, in the same commit), each
   `saltbuild EXIT=0`, 0 tagged errors in both orders. **P4 HELD.**
+
+### 5. P0's result (12-09 ~17:4x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 3.5-3.7 read beside each run)
+- Five pins, one per arm kind, two rows each, in set AT's frame (`emPre`/`emAgrees` copied verbatim into a scratch file),
+  at EVEX.512, registers 17-19: `permbw .b` (64 byte elements), `permbwm .w` from the 64 bytes at RBX, `perm2 .b` (I2),
+  `perm2m .q` (T2) and `perm2m .pd` (T2) from memory, offsets 0 and 5. Inputs seeded random (seed 20261211); expected values
+  the MODEL's own (`#eval`, each step returning with no halt). Every pin proved by `decide`, `saltbuild EXIT=0`, 0 tagged
+  errors, three runs.
+- **Kernel a pin, three runs: permbw .b 287/290/284 ms · permbwm .w 624/603/651 · perm2 .b (I2) 255/251/252 · perm2m .q
+  (T2) 606/611/607 · perm2m .pd (T2) 605/614/610.** Attributed in declaration order, as D526 §5.
+- **P0 HELD:** every pin inside 121-942 ms. The byte forms §3 flagged as the likeliest to break the ceiling read lowest of
+  the register pins: 64 elements of a fold cost less than the 64-byte memory compare the memory pins carry, which is where
+  the cost sits again (D525 §4, D526 §5).
