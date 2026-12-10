@@ -41076,3 +41076,19 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
 - **P1 HELD:** x86isa refuses all 24 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
   `--check-encodings` CLEAN over 308 P2_FORMS + 2,503 FORMS (2,479 + these 24) with 2 disassemblers; `--check` CLEAN;
   the selftest PASSES (12 red arms over 2,503 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.
+
+### 8. P5's result, the census credit (12-10 00:33-00:38 PST, read from the pipeline's own log, yukon; load 10-11)
+- **The edits:** 2 `siliconTable` rows (`vpconflictd`, `vplzcntd`, the `EVEX.128/256/512` token, each naming its function
+  and theorem); Tests.Coverage's table-order list gains the two, and `d538_every_arm_is_a_row` (all four arms) proves by
+  `decide`; `demand_census.py`'s evex-reader requires C11c's 2; set BN's `SILICON_PATHS` entry (`d_`); README's snapshot
+  (597 more mnemonics, 484 of them vector) and scope paragraph, TRUSTBASE.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated (+2 rows), `Tests.Coverage` EXIT=0, 0 tagged.
+- **BEFORE, run at the base** (z3c11b, a2777c1): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +4, all x264 (1,670 → 1,674), every other column 0.** 4 of 5,900 JSON figures
+  moved: that line, its percentage and the two new `silicon_evex_all` entries; no residue relabel (§1: no opmask or
+  `{1toN}` form of either spelling in the corpus). In the markdown the 4 leave "not mapped at all" (513 → 509, x264's
+  column). No silicon, VEX, bound or covered figure moved. The model reads 851 mnemonics (849).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,183 probed forms (2,171 at
+  the base: +12, the two mnemonics' three lengths × two shapes each). README snapshot, claims (116), coverage prose,
+  record revision, encoding, positioning, README-Lean, source-roles, flag-strictness (222 of 222) and CI-shard gates rc
+  0; citations rc 1 only on D521 and D524 (#256's and #257's, D537 §6).

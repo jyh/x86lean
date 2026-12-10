@@ -2854,6 +2854,13 @@ def siliconTable : List Row :=
   -- encoding (D537 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
   , { mnemonic := "vgf2p8affineqb", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11b, D537): byte b of quadword j := affine_byte(SRC2.qword[j], SRC1.qword[j].byte[b], imm8), bit i = parity(SRC2.qword[j].byte[7 - i] AND the byte) XOR imm8.bit[i] (gfAffineByte, the SDM's text; the identity matrix returns every byte, C11b.gfAffine_identity); SRC1 is vvvv, the matrix SRC2 r/m; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D537 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B GF2P8AFFINEQB" }
+  -- ⭐ Z3-C11c (D538): class C's family C11c, the conflict detection and the leading-zero count, at registers 0-31,
+  -- unmasked, register and memory sources, refereed by silicon alone (set BN, mk_evexcd_rows.py, under AVX512CD); x86isa
+  -- refuses every EVEX encoding (D538 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
+  , { mnemonic := "vpconflictd", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11c, D538): dword i := the bitmask of the EARLIER dwords j < i of the WHOLE source (r/m) equal to it, never within a 128-bit lane, bits i..31 zero (conflictVec, the SDM's loops; distinct dwords give 0, C11c.conflictVec_distinct); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D538 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCONFLICTD/Q" }
+  , { mnemonic := "vplzcntd", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11c, D538): each dword of the source (r/m) := its leading zero bits, 32 for zero (lzcnt32, the SDM's loop; 2^n gives 31 - n, C11c.lzcnt32_pow); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D538 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPLZCNTD/Q" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

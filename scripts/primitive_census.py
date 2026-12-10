@@ -693,6 +693,10 @@ SILICON_PATHS = (
     # names anything `f_`, measured over every one, D537 §1); x86isa refuses every EVEX encoding (D537 P1). Set AT's
     # probe under GFNI.
     ("mk_evexgf_rows.py", "evexmov_probe.c", "f_", r'^  \{"[^"]+", (f_\w+), f_\w+_at, '),
+    # D538: set BN, class C's family C11c, the conflict detection and the leading-zero count (`d_<mnemonic>_<x|y|z>_*`;
+    # no probe source names anything `d_`, measured over every one, D538 §1); x86isa refuses every EVEX encoding (D538
+    # P1). Set AT's probe under AVX512CD, D538's EBX guard.
+    ("mk_evexcd_rows.py", "evexmov_probe.c", "d_", r'^  \{"[^"]+", (d_\w+), d_\w+_at, '),
 )
 
 
