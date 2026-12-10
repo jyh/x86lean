@@ -40606,3 +40606,28 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   · the load `mullqm` EVEX.256 323 / 320 / 327 · `mshift` EVEX.512 256 / 256 / 253 · `mshift` EVEX.256 193 / 191 / 189 · the
   load `mshiftm` EVEX.512 649 / 633 / 627.
 - **P0 HELD: 111 to 649 ms a pin, inside the sealed 103-776.**
+
+### 6. P2's result (12-09 22:3x PST): set BL, the generator, before any processor
+- **`hwprobe/mk_evexqmul_rows.py`, set BL, prefix `p_`: 42 functions, 171 rows.** Each mnemonic × 3 lengths × 5 register
+  sets (all in 0-15, all in 16-31, and each of src1, the destination and src2 ALONE in 16-31) and 2 memory sets. vpmullq
+  register functions run s0 (the named quadwords 0, 1, all-ones, 2^63, 2^32 − 1, 2^32 and random ones, on both sources)
+  and two random rows; vpmultishiftqb register functions run six: control bytes (j + 16·t) mod 64 in s0-s3 (every value
+  0-63 at every length), 64-255 in s4, random in s5. Memory rows at aligned 0 and 192 and 0x48 past a 64-byte boundary.
+- **Derived twice, and the build refuses a row they disagree on:** the textbook (byte arrays, the SDM's text; the product
+  as Python's exact integer product mod 2^64, the multishift bit by bit) and the rule (the product from 32-bit limbs; the
+  multishift as a slice of the data's doubled bit string). **All 171 agree.**
+- **The eleven wrong rules each disagree:** (a) the high quadword on 63 rows · (b) VPMULLD's rule at q on 53 · (c)
+  VPMULUDQ's rule on 58 · (d) the control unmasked and the field not cyclic on 83 · (e) the rotation reversed on 108 · (f)
+  the field not cyclic on 78 · (g) control and data swapped on 108 · (h1) V′ dropped on 72 · (h2) R′ on 72 · (h3) X on 54 ·
+  (i) bits 511:len kept on 114.
+- **The selftest, 35 arms, all hold:** clang's bytes for all 42; every encoding EVEX, L′L its length, map 0F38, pp 66, W1,
+  opcode 40 or 83; the two spellings equal the model's; every (mnemonic, length, shape) all-low and all-high, each
+  register operand alone in 16-31; every multishift function runs control values 0-63 and ≥ 64; every multiply function's
+  s0 runs the named quadwords that fit its length; upper bits zero over a non-zero seed; no row writes memory; the plants
+  exist and hwprobe.yml names them; the probe's ECX guard prints bit 1 as AVX512_VBMI and the header requires it; the
+  `evexqmul-ran` job exists; the committed `evexqmul_ops.S` equals `--asm`. GNU as NOT RUN here, declared (CI and the
+  ubuntu leg take it).
+- **The probe** builds for x86-64 with its three plants, 0 warnings each, and refuses by CPUID under Rosetta (exit 3).
+  hwprobe.yml gains set BL's steps, copied from set BG's shape (a VBMI guard step that accepts rc 3 only where the OS agrees,
+  a leg-names-itself step, the controls, the referee, the artifact) and an `evexqmul-ran` job; ci.yml its selftest.
+- The flag-strictness gate (D533) reads CLEAN with set BL staged: 218 of 218 scripts, 8 data modules EXCLUDED.

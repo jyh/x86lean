@@ -853,6 +853,8 @@ jobs:
           python3 hwprobe/mk_evexshrot_rows.py --selftest
           python3 hwprobe/mk_evexshrot_anchors.py --selftest
           python3 hwprobe/mk_evexshrot_anchors.py --check
+          # D536: set BL, class C's family C11a (Z3-C11a), the quadword multiply and the multishift (its pins join at P7).
+          python3 hwprobe/mk_evexqmul_rows.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
