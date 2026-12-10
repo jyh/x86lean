@@ -2573,10 +2573,14 @@ def selftest():
     _c2 = frozenset({"vpermb", "vpermw"} | {"vperm%s2%s" % (t, k) for t in "it" for k in ("b", "w", "d", "q", "ps", "pd")})
     # ⭐ Z3-C5 (D529): and class C's family C5, set BH's two ternary-logic spellings.
     _c5 = frozenset({"vpternlogd", "vpternlogq"})
+    # ⭐ Z3-C6 (D531): and class C's family C6, set BI's six concatenating shifts.
+    _c6 = frozenset({"vpsh%s%s" % (d, k) for d in ("ld", "rd") for k in "wdq"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 and len(_c3) == 25 and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2,
-        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14 and C5's 2)",
+        | _c3 | _c1 | _c2 | _c5 | _c6 and len(_c3) == 25 and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2
+        and len(_c6) == 6,
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2 "
+        f"and C6's 6)",
         "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows

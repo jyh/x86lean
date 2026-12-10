@@ -420,7 +420,9 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.perm2 .d true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .q true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.perm2 .ps true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .pd true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       -- D529: class C's family C5 (set BH), in the table's order.
-      (Op.evex (.ternlog .d .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic, (Op.evex (.ternlog .q .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic]
+      (Op.evex (.ternlog .d .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic, (Op.evex (.ternlog .q .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic,
+      -- D531: class C's family C6 (set BI), in the table's order.
+      (Op.evex (.shd .w true .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic, (Op.evex (.shd .d true .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic, (Op.evex (.shd .q true .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic, (Op.evex (.shd .w false .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic, (Op.evex (.shd .d false .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic, (Op.evex (.shd .q false .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x8)).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -475,6 +477,15 @@ theorem d529_every_arm_is_a_row :
     (EvexTernKind.all.all fun k =>
       row (Op.evex (.ternlog k .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
       && row (Op.evex (.ternlogm k .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C6 (D531 §8): both C6 arms, at EVERY width (`EvexShd.all`, so a width added without its row fails here) and
+both directions, spell a `siliconTable` row. The census token is the census's to read (`evex-reader` requires class
+B's 15, C3's 25, C1's 2, C2's 14, C5's 2 and C6's 6). -/
+theorem d531_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexShd.all.all fun k => [true, false].all fun left =>
+      row (Op.evex (.shd k left .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.shdm k left .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

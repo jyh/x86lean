@@ -39956,3 +39956,27 @@ banks inside an hour.
   directory: run/cases.lsp`. This worktree is new, `run/` is untracked, and `oracle_availability.py` writes into it
   without creating it (`run_differential.sh` does `mkdir -p run`; this script does not). After `mkdir run` both read as
   above. The script's missing `mkdir` is filed as its own queue row, not C6's work.
+
+### 8. P5's result, the census credit (12-09 20:11-20:15 PST, read from the pipeline's own log, yukon)
+- **The BEFORE run at the base** (z3c5 at a2a8239) reproduces C5's shipped `docs/DEMAND-CENSUS.md` and its JSON **byte for
+  byte**; only then is the AFTER run read.
+- **P5 HELD: the EVEX line (`silicon_evex`) rises by exactly 148, all of it dav1d (33,578 → 33,726, 11.05% → 11.10%),
+  every other column +0.** Of 5,870 JSON figures, 8 moved: `silicon_evex`, `silicon_evex_pct` and the six new
+  `silicon_evex_all` keys (vpshldd 20 · vpshldq 1 · vpshldw 33 · vpshrdd 82 · vpshrdq 8 · vpshrdw 4, §1's to the
+  instance). **No silicon, VEX, bound, covered or miss figure moved:** every instance of the six is credited (none is
+  masked or no-new-state), so no residue moves either. In the Markdown the model count reads 821 (815 + 6), the probe forms
+  5,371 (5,047 + set BI's 324), and dav1d's "not mapped" line falls by 148 (1,527 → 1,379). The "silicon-refereed only"
+  figure stays 509, as at C5: `Model` carves the EVEX rows out of that set onto their own line (D483 §2.6).
+- **The table:** 6 `siliconTable` rows with the `EVEX.128/256/512` token, shapes `x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i ·
+  z,z,z,i · z,z,m,i`; `docs/COVERAGE.md` regenerated through the relinked binary. `Tests/Coverage.lean`:
+  `silicon_rows_name_ast_mnemonics` gains the 6 in table order, and `d531_every_arm_is_a_row` requires a row for both arms
+  at every width and both directions.
+- **The census's reader:** `evex-reader` requires class B's 15, C3's 25, C1's 2, C2's 14, C5's 2 and C6's 6;
+  `SILICON_PATHS` registers set BI (`o_`), and the silicon join reads 2,012 probed forms (the base 1,976: +36, set BI's six
+  mnemonics × six shapes).
+- **The prose:** README's snapshot (567 processor-refereed mnemonics, 454 spelled with a `v`; `check_readme_snapshot`
+  CLEAN, its own derivation) and scope paragraph, and TRUSTBASE's MAXVL = 512 section, name family C6.
+- **Swept first (card `an-arm-whose-fixture-is-the-backlog`):** no census selftest arm, script or Lean test names any of
+  the twelve VBMI2 shift spellings as an unmodelled example (the control finds C5's `vpternlog` in `scripts/`), so no
+  fixture moved; the census selftest PASSES, 363 arms; `primitive_census --selftest` OK.
+- **Checks:** `x86lean-diff` and `Tests.Coverage` each `saltbuild EXIT=0`, 0 tagged errors; `check_coverage_prose` CLEAN.
