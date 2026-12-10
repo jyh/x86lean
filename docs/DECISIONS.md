@@ -41767,3 +41767,14 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   or [propext, Quot.sound], the control `Lean.reduceBool` → `Lean.trustCompiler` in the same log. **Red at the claim:**
   the definition and its unfolding lemma both made to read source lane j + 1 (a consistent mutant, so the restatement
   stays green) red exactly inside `bound14Vec_lanes` (2 tagged errors). **P4 is complete.**
+
+### 8. P1's result (12-10 04:50-04:59 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link; load 6-21)
+- **24 `FORMS` rows** (`Z3-C10b:`): VRCP14PD, VRCP14PS, VRSQRT14PD and VRSQRT14PS, each length × registers 0-15 and 16-31,
+  register sources (the 31 are `z,z`). The bytes are clang's: `p1rows.py` (the seat's scratch) assembled each row's AT&T
+  text and read its bytes back by `llvm-objdump`, refusing any row whose disassembly named another mnemonic or whose
+  bytes did not start 62 (W1 for PD, W0 for PS; opcodes 4C and 4E; L′L 08, 28, 48).
+- **P1 HELD:** x86isa refuses all 24 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row), and the
+  gate reads CLEAN, both controls executed. `--check-encodings` CLEAN over 308 P2_FORMS + 2,551 FORMS (2,527 + these 24)
+  with 2 disassemblers; the selftest PASSES (12 red arms over 2,551 forms × 91 pre-states). `x86lean-diff` relinked
+  through the wrapper first, rc 0. (The first `--check` refused, rc 1: this worktree had no `run/` for the emitter's
+  `cases.lsp`; made, then re-run. Row 237's PR #261 makes the tool create it.)
