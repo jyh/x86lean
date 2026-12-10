@@ -39063,3 +39063,28 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   accumulator).
 - **OWED:** the K on katmai (`Tests.AnchorsEvexVnni`'s NEW-unit ceiling, P7's prediction: the pin count times P0's range).
   The yukon build time above is a build line, not the K.
+
+### 10. P6's result (12-09 ~17:1x PST, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C1 head (beb8ec2's model, `x86lean-diff` relinked through the wrapper first,
+  `saltbuild EXIT=0`) and at the base d5592e4 (z3c3's tree, the same relink) each read **cases=170199 matched=142834
+  explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**; their whole compare sections are byte-equal
+  (8 lines each). The oracle-availability and driver-CR4 gates read CLEAN in both trees. As §2 said, the differential
+  cannot see C1 (x86isa executes no EVEX encoding): P6 is the claim that adding the arms moved nothing it CAN see.
+- Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
+  in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 5.1 at the
+  head's start and 2.6 at the base's.
+
+### 11. P3's first draw read nothing, and the leg now names its processor (D521's step, for set BF)
+- **hwprobe 48440791944 (0d8e9ba, the P2 push's own run):** both referee legs succeeded; `evexmov-ran`, `evexsh-ran` and
+  `evexvnni-ran` failed on their one step. The ubuntu leg drew an **AMD EPYC 7763** (`evexmov cpuid rc=3 … AVX512F
+  absent`) and the macOS leg's i7 has no AVX-512, so no leg could read set AT, AZ or BF: the `-ran` jobs' designed refusal,
+  not a fault. What it did read: set BF's selftest on Linux, green — **GNU as encodes all 36 forms to the declared bytes
+  (0 of 36 differ)**, so §2's encoding question has its GNU answer (EVEX, as clang), and the guard line names AVX512_VNNI as
+  bit 11 on the runner's own probe source.
+- **The red was unnamed:** `evexvnni-ran` printed `find: 'legs': No such file or directory`, because on a leg where set AT's
+  guard read AVX-512 absent, set BF's guard is skipped and no `evexvnni_leg.out` is written. D521 (x86lean #256, unmerged)
+  repairs exactly this for set AZ; **set BF gets the same step now** (`hwprobe.yml`: on `EVEXMOV != 'present'` the leg
+  writes `REFUSED <brand> (set AT read AVX-512 absent, so set BF was not asked)`), so a no-AVX-512 draw names its processor.
+  The `-ran` job still fails a run in which no leg read set BF: that refusal is the point.
+- **OWED for P3:** an AVX-512 VNNI part on each vendor (dispatched 48443590336 at 4834f65; each push of `hwprobe/**` draws
+  again).

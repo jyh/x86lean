@@ -3716,6 +3716,18 @@ jobs:
             exit 1
           fi
 
+      # D521's step for set AZ, here for set BF (D526 §11): on a leg where set AT's guard read AVX-512 ABSENT the guard above
+      # is skipped, so no `evexvnni_leg.out` was written and `evexvnni-ran` read no `legs` directory at all (run 48440791944:
+      # `find: 'legs': No such file or directory`, an EPYC 7763 draw). The leg names its processor and why instead.
+      - name: EVEX C1 VNNI on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BF was not asked)" > evexvnni_leg.out
+          cat evexvnni_leg.out
+
       - name: EVEX C1 VNNI controls (each plant reds exactly its row; a wrong instruction refuses the run)
         if: env.EVEXVNNI == 'present'
         working-directory: hwprobe
