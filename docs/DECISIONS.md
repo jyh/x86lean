@@ -39850,3 +39850,39 @@ of file scored as the residual. Master carries no such table, so only the stack 
   is the question this gate asks. A table that grows a call, an import or a `__main__` block becomes a script again and
   reds until it carries a refusal.
 - **The numbering.** This decision takes D533; Z3-C8, which z37's bank planned under that number, takes the next free one.
+
+## D539 — Wave Z3 PR 1's K1 (kz3-1209, row 226): 5 NEW units registered from the lines the tools printed; the 3 over-budget units are the window's growth
+
+**The run.** `kz3.sh` on katmai, `kernel_delta.py --base d47f1c5 --head a2a8239 --repeats 4` (8 passes alternated base and
+head), 2026-12-10 03:05:22Z → 08:45:31Z, load 1.4-4.3 beside each pass, no Time Machine run at start or end. The subject
+is a2a8239's Lean bytes: z3-c5 is now c3ebb01, whose one later commit (D533) changed no `.lean` file. `kernel_delta
+rc=1`, read from its own table:
+- **5 NEW units REFUSED as designed:** Tests.AnchorsEvexBlk 152,500 ms · AnchorsEvexPerm2 80,400 · AnchorsEvexTernlog
+  34,250 · AnchorsEvexC4 27,900 · AnchorsEvexVnni 14,350 (head, katmai).
+- **3 existing units OVER BUDGET:** Tests.Coverage 85,100 → 95,500 ms (+10,400 against a per-batch budget of 6,127.2),
+  its `@residue` 70,295 → 80,560 (+10,265 against 9,771), and X86.Evex 1.8 → 21.2 ms (+19.4 against the 6 ms floor).
+  Every other unit ok, none UNMEASURABLE.
+
+**F1 — the 3 OVER units are the window's growth, by D473's rule, not a registration.** kernel-delta judges ONE batch
+against ONE per-unit allowance, and this K is a window of **k = 16 batches** (`git log --no-merges d47f1c5..a2a8239 --
+'*.lean'`: C4's 4, C3's 3, C1's 3, C2's 3, C5's 3). Against k × the per-batch allowance, and that over 1.185 (kernel_drift's
+measured bias of the flat spelling), by `paris-d539-window.py` (on the seat's shelf): **Tests.Coverage 0.106 of the flat
+allowance (0.126 strict), its `@residue` 0.066 (0.078), X86.Evex 0.202 (0.239); the worst is 0.239.** Controls: k = 1
+reds (3.832); an empty log refuses (rc 2). Nothing registers an OVER unit (D473 F1), and the budget file is derived.
+
+**The registration (this commit), copied by script from the lines the tools printed, not retyped:**
+- **katmai:** the 5 NEW units' `@on katmai` ceilings from K1's printed lines (`paris-z36-register.py`: table == printed,
+  each value re-derived as max(head ms × 3, 50), 0 clashes with 85 existing katmai lines).
+- **runner-pool:** the same 5 units' `@on runner-pool` ceilings from the sharded verdict that ci.yml run 48462408336 (a
+  dispatch at a2a8239) PRINTED on refusing them (`paris-z36-register-pool.py`, the same three checks, 0 clashes with 58).
+- **The replay:** `kernel_delta.py --readings` over K1's own saved readings reads **5 NEW REFUSED before these lines and 0
+  after** (each `NEW ok (ceiling … @on katmai)`); its rc stays 1 on exactly the 3 window rows above.
+
+**What that CI run reads, every job (48462408336, still running at 00:5x, read job by job):** `build` red at "Flag
+strictness" (D533's class, fixed on this branch since); `kernel-cost-selftest` red, 1 of 47 arms, its control reading the
+5 NEW units UNREGISTERED (this commit's runner-pool lines discharge it); `kernel-delta` red, the same 5 NEW units refused
+and the same window rows; the 9 kernel-delta shards, kernel-delta-redfirst, ku-delta-redfirst, harness-pin-v4270,
+selftest-gate and 18 selftest shards SUCCESS; `ku-delta` and selftest shards 19 and 20 still queued, UNREAD.
+
+**OWED:** the `@ku` lines once a ku-delta reading exists at this head (D473's A′ on yukon, or CI's); K1b (D473's K2) at this
+registered head against master d47f1c5, and its drift-ledger row (`kernel_drift --record --window-landing`, D475).

@@ -735,3 +735,19 @@ Tests.AnchorsEvexShuf 284850 @on runner-pool
 Tests.EvexFpFrame 50 @on runner-pool
 X86.Evex 50 @on runner-pool
 X86.Zmm 74 @on runner-pool
+# Wave Z3 PR 1 (D522-D529, STATUS row 226): the 5 NEW units' katmai ceilings, the lines kernel_delta printed on refusing
+# them at K1 (d47f1c565 → a2a8239, katmai, --repeats 4, 2026-12-10), copied by script
+# (paris-z36-register.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexBlk 457500 @on katmai
+Tests.AnchorsEvexC4 83700 @on katmai
+Tests.AnchorsEvexPerm2 241200 @on katmai
+Tests.AnchorsEvexTernlog 102750 @on katmai
+Tests.AnchorsEvexVnni 43050 @on katmai
+# Wave Z3 PR 1 (D522-D529, STATUS row 226), runner: the 5 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (ci.yml run 48462408336, a dispatch at a2a8239 (the K1 head)), copied by script
+# (paris-z36-register-pool.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexBlk 741000 @on runner-pool
+Tests.AnchorsEvexC4 132150 @on runner-pool
+Tests.AnchorsEvexPerm2 454500 @on runner-pool
+Tests.AnchorsEvexTernlog 153450 @on runner-pool
+Tests.AnchorsEvexVnni 58200 @on runner-pool
