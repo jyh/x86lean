@@ -38522,3 +38522,23 @@ A shared PREFIX is by design (D373's two simda sets share `v_`); a shared NAME w
   anchoring; rewritten to shapes a pattern would otherwise read, M2 reds both. M3 reads an empty population CLEAN: the two
   rc-2 arms red.
 - **Wired:** `ci.yml` (a step beside flag strictness: selftest, then the gate) and `preflight.sh`'s static loop.
+
+### 2. kent's non-author read (bus 12-10 04:42 PST, 0 HIGH 0 MED 2 LOW 2 NOTE), each finding closed red first (12-10 04:5x PST)
+- **LOW 1, the selftest could not see three of the six shapes go:** a checker whose AT, `.globl SYM` or `SYM(name):` reader
+  never matched still passed every arm (kent drove each), because no plant used AT and the one `.globl SYM` plant carried
+  both a directive and a label, so each covered for the other. Now each shape has a plant of its OWN: `AT(name)` alone, a
+  lone `.globl SYM(name)`, a lone `SYM(name):` label (beside FN, the bare label and the plain `.globl _name`, so all six).
+  The ci.yml comment "its selftest plants a duplicate in each shape first" was wider than the arms; it is now exact.
+- **LOW 2, a directive's second symbol was not read:** `.globl SYM(zz_a), SYM(p_addpd)` read rc 0. A `.globl`/`.global`
+  directive is now read operand by operand (`GLOBL`, `GLOBL_OPERAND`); its plant refuses.
+- **NOTE 2, a definition after `;`:** `nop; FN(e_aesenc)` read rc 0. `strip` now splits statements at `;` (after the
+  `#define` lines are removed, so the FN macro's own body is still never read); its plant refuses.
+- **NOTE 1, a plain label counts as a name** (this gate's definition), so `done:` in two sets would refuse: declared, not
+  redefined, in a LIMIT line printed beside the verdict; the tree has none.
+- **Red backwards** (each a one-line mutant of the repaired checker, run through its own `--selftest`): AT dropped rc 1 (its
+  plant and its precondition arm red), `.globl SYM` dropped rc 1 (the lone-directive and second-symbol plants), the `SYM`
+  label dropped rc 1, "first operand only" rc 1, no `;` split rc 1. The selftest is green unmutated.
+- **The control, unchanged by the repair:** master CLEAN, 67 files, 8,031 names (AT 3,967 · FN 3,997 · SYM label 67 ·
+  globl SYM 67), and the Z3 stack's newest tree (paris/z3-c10b c7aecac, by `--root`) CLEAN, 80 files, 12,275 names, 12
+  bytes modules, 1,949 keys: the same figures before and after, so neither the operand reader nor the `;` split moved a
+  name the tree defines.

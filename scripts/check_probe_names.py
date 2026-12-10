@@ -12,7 +12,8 @@ A shared PREFIX is not refused (D373's two simda sets share `v_` by design); a s
 
 WHAT COUNTS AS A DEFINITION, in a `.S` with its `/* */` comments, `//` comments and `#define` lines removed:
   `FN(name)` · `AT(name)` · `.globl SYM(name)` / `.global SYM(name)` · `.globl name` / `.globl _name` · a label
-  `SYM(name):` or `name:` at the start of a line (numeric local labels are not names).
+  `SYM(name):` or `name:` at the start of a line (numeric local labels are not names). Every operand of a `.globl` list is
+  read, and `;` separates statements (D541 §2).
 NOT READ (printed beside the verdict): functions defined in C (`*.c`), names a macro other than FN/AT/SYM builds, and the
 generated rows headers (`*_rows.h`, untracked; each is its generator's own `.S` names).
 
@@ -32,11 +33,13 @@ import portable as P  # noqa: E402
 DEFS = [
     ("FN", re.compile(r"(?m)^\s*FN\((\w+)\)")),
     ("AT", re.compile(r"(?m)^\s*AT\((\w+)\)")),
-    ("globl SYM", re.compile(r"\.glob(?:a)?l\s+SYM\((\w+)\)")),
-    ("globl", re.compile(r"\.glob(?:a)?l\s+(?!SYM\()_?([A-Za-z_]\w*)")),
     ("SYM label", re.compile(r"(?m)^\s*SYM\((\w+)\)\s*:")),
     ("label", re.compile(r"(?m)^\s*([A-Za-z_]\w*)\s*:")),
 ]
+# ⭐ D541 §2 (kent's LOW 2 on #263): a `.globl`/`.global` directive is read OPERAND BY OPERAND, so the second symbol of
+# `.globl SYM(a), SYM(b)` is a definition too (the single-regex reader took the first only).
+GLOBL = re.compile(r"\.glob(?:a)?l\s+([^\n]+)")
+GLOBL_OPERAND = [("globl SYM", re.compile(r"^SYM\((\w+)\)$")), ("globl", re.compile(r"^_?([A-Za-z_]\w*)$"))]
 KEY = re.compile(r'(?m)^\s*"(\w+)"\s*:')
 
 
@@ -45,7 +48,9 @@ def strip(text):
     parameter, never a function)."""
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
     text = re.sub(r"//[^\n]*", "", text)
-    return re.sub(r"(?m)^\s*#\s*define[^\n]*(?:\\\n[^\n]*)*", "", text)
+    text = re.sub(r"(?m)^\s*#\s*define[^\n]*(?:\\\n[^\n]*)*", "", text)
+    # ⭐ D541 §2 (kent's NOTE 2 on #263): `;` separates statements, so `nop; FN(x)` defines x at a statement start
+    return text.replace(";", "\n")
 
 
 def definitions(sources):
@@ -53,12 +58,19 @@ def definitions(sources):
     defs, shapes = {}, {}
     for f, text in sources.items():
         body = strip(text)
-        for shape, rx in DEFS:
-            for name in rx.findall(body):
-                if name == "SYM":
-                    continue
-                defs.setdefault(name, set()).add(f)
-                shapes[shape] = shapes.get(shape, 0) + 1
+        found = [(shape, name) for shape, rx in DEFS for name in rx.findall(body)]
+        for operands in GLOBL.findall(body):
+            for op in operands.split(","):
+                for shape, rx in GLOBL_OPERAND:
+                    m = rx.match(op.strip())
+                    if m:
+                        found.append((shape, m.group(1)))
+                        break
+        for shape, name in found:
+            if name == "SYM":
+                continue
+            defs.setdefault(name, set()).add(f)
+            shapes[shape] = shapes.get(shape, 0) + 1
     return defs, shapes
 
 
@@ -86,6 +98,8 @@ def judge(sources, bytes_modules):
                 bad += 1
     out.append("  NOT READ: functions defined in C (*.c), names built by a macro other than FN/AT/SYM, and the generated "
                "*_rows.h headers")
+    out.append("  LIMIT: a plain label counts as a name (this gate's definition), so a local label like `done:` in two sets "
+               "would refuse; the tree has none today (kent's NOTE 1 on #263)")
     verdict = ("check_probe_names: %s — %d .S file(s), %d defined name(s) (%s); %d bytes module(s), %d declared key(s); "
                "%d finding(s)" % ("CLEAN" if not bad else "FAILED", len(sources), len(defs),
                                   ", ".join("%s %d" % kv for kv in sorted(shapes.items())), len(bytes_modules), keys, bad))
@@ -116,12 +130,22 @@ def selftest():
                      if any(re.search(r"\.globl\s+SYM\(%s\)" % n, src[f]) and not re.search(r"FN\(%s\)" % n, src[f])
                             for f in defs[n])), None)
     arm("the tree has a `.globl SYM(...)`-only name to plant against (%s)" % sym_name, sym_name is not None)
+    at_name = next((n for n in sorted(defs) if any(re.search(r"(?m)^\s*AT\(%s\)" % n, strip(src[f])) for f in defs[n])), None)
+    arm("the tree has an `AT(...)` name to plant against (%s)" % at_name, at_name is not None)
     plants = [
         ("an FN(%s) in a new set" % fn_name, "FN(%s)\n" % fn_name),
         ("a `.globl SYM(%s)` in a new set (the shape set BK's and set BL's seals never read)" % sym_name,
          "        .globl SYM(%s)\nSYM(%s):\n" % (sym_name, sym_name)),
         ("a bare label %s: in a new set" % fn_name, "%s:\n        ret\n" % fn_name),
         ("a plain `.globl _%s` in a new set" % fn_name, "        .globl _%s\n" % fn_name),
+        # ⭐ D541 §2 (kent's LOW 1 on #263): each shape ALONE, so no shape covers for another; before these, a reader
+        # dropping AT, `.globl SYM` or the `SYM(name):` label alone left every arm green
+        ("an AT(%s) alone in a new set" % at_name, "AT(%s)\n" % at_name),
+        ("a lone `.globl SYM(%s)` in a new set" % sym_name, "        .globl SYM(%s)\n" % sym_name),
+        ("a lone `SYM(%s):` label in a new set" % sym_name, "SYM(%s):\n" % sym_name),
+        # kent's LOW 2: the second symbol of a directive; NOTE 2: a definition after `;`
+        ("the SECOND symbol of `.globl SYM(zz_a), SYM(%s)`" % sym_name, "        .globl SYM(zz_a), SYM(%s)\n" % sym_name),
+        ("an FN(%s) after `nop;` on one line" % fn_name, "        nop; FN(%s)\n" % fn_name),
     ]
     for what, text in plants:
         rc, lines = judge(dict(src, **{"zzplant_ops.S": text}), bm)
