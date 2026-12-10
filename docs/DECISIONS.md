@@ -40022,3 +40022,15 @@ banks inside an hour.
   8 · vpshrdw W1 72/reg.512 4, §1's shapes to the instance (no no-new-state instance exists for C6).
 - **OWED for P3:** the silicon reading on both vendors (hwprobe 48468635616, the P2 push's own run, queued behind the
   runner cap), then P7's K on katmai.
+
+### 12. P3's first reading: AMD HELD (hwprobe run 48468635616, ubuntu leg, head 00f2033, the P2 push's own run, read 12-09 21:0x PST)
+- **The draw:** an **AMD EPYC 9V45** (Zen 5), reporting AVX512_VBMI2 both by the probe's guard (`evexvbmi2 cpuid rc=0`)
+  and by the OS (`/proc/cpuinfo`'s `avx512_vbmi2`); set BI's leg reads `RAN`.
+- **P3 HELD ON AMD:** set BI **rows 756 (fault 0, run 756) disagreements 0** (`evexvbmi2 probe rc=0`, the row count the
+  generator derives, 756); the three plants exact (plant rc 1, plant-mem rc 1, plant-op rc 2, each on its named row). So
+  the processor agrees with §2's concat order on every row, where wrong rule (a), the order reversed, disagrees on 756 of
+  756, and with the count reduced mod w, where (c) and (d) disagree on 440 and 105.
+- **GNU as**, the selftest's Linux arm read on this leg: **0 of 324 differ** from the declared clang bytes.
+- The same leg read every earlier Z3 set again, each 0 disagreements (BD 346 · BE 948 · BF 108 · BG 588 · BH 252) and
+  set B 316.
+- **OWED for P3:** an INTEL AVX-512 part with VBMI2 (the Z3-C6 runs queued: 48471323267 at 4ecb23c). Then P7's K.
