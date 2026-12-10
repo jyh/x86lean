@@ -3132,4 +3132,23 @@ theorem rotLane_right (w n : Nat) (x : BitVec w) :
 
 end C8
 
+/-! ⭐ Z3-C11a (D536) P4 — THE LOW QUADWORD AND THE SDM'S MULTISHIFT TEXT. `mullqLane` is Lean's `BitVec` product: its value
+is the product mod 2^64, the SDM's `TMP[63:0]`. `mshiftByte` is a rotation's low byte; its bit k is the data's bit
+`(c mod 64 + k) mod 64`, the SDM's cyclic field, for every control value and every bit of the byte. -/
+namespace C11a
+
+theorem mullqLane_toNat (a b : BitVec 64) : (mullqLane a b).toNat = (a.toNat * b.toNat) % 2 ^ 64 := rfl
+
+theorem mshiftByte_bit (c k : Nat) (hk : k < 8) (data : BitVec 64) :
+    (mshiftByte c data).getLsbD k = data.getLsbD ((c % 64 + k) % 64) := by
+  simp only [mshiftByte, BitVec.getLsbD_setWidth, BitVec.getLsbD_rotateRight, Nat.mod_mod]
+  have h64 : c % 64 < 64 := Nat.mod_lt _ (by decide)
+  by_cases h : k < 64 - c % 64
+  · simp [hk, h, Nat.mod_eq_of_lt (show c % 64 + k < 64 by omega)]
+  · simp [hk, h, show k < 64 by omega]
+    congr 1
+    omega
+
+end C11a
+
 end X86

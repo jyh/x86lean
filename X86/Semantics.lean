@@ -1839,6 +1839,22 @@ def shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w :=
 def rotLane (left : Bool) (w n : Nat) (x : BitVec w) : BitVec w :=
   if left then x.rotateLeft n else x.rotateRight n
 
+/-- ⭐ Z3-C11a (D536): one quadword of VPMULLQ, the LOW 64 bits of the 64×64 product (SDM Vol. 2C VPMULLQ: `TMP[127:0] ←
+SRC1 * SRC2; DEST ← TMP[63:0]`). Lean's `BitVec` product is the product mod 2^64, which is that quadword;
+`C11a.mullqLane_toNat` states it. -/
+def mullqLane (a b : BitVec 64) : BitVec 64 := a * b
+
+/-- ⭐ Z3-C11a (D536): one byte of VPMULTISHIFTQB: the eight bits of the data quadword starting at bit `c mod 64`, taken
+cyclically (the low byte of the data rotated right by `c mod 64`). `C11a.mshiftByte_bit` states the SDM's text bit by
+bit: bit k is the data's bit `(c mod 64 + k) mod 64`. -/
+def mshiftByte (c : Nat) (data : BitVec 64) : BitVec 8 := (data.rotateRight (c % 64)).setWidth 8
+
+/-- ⭐ Z3-C11a (D536): one quadword of VPMULTISHIFTQB (SDM Vol. 2C, Operation): byte j := `mshiftByte` of the control
+quadword's byte j (the SDM masks it to 6 bits; `mshiftByte` reduces it mod 64) over the data quadword. -/
+def mshiftLane (ctl data : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun (acc : BitVec 64) j =>
+    acc ||| ((mshiftByte ((ctl >>> (8 * j)).setWidth 8).toNat data).setWidth 64 <<< (8 * j))) 0
+
 /-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
 five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
 maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
@@ -2271,6 +2287,24 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i =>
         vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
+  -- ⭐ Z3-C11a (D536): the quadword low multiply and the multishift, `vlanes 64` on every lane (a quadword never crosses a
+  -- 128-bit lane); the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .mullq len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+  | .mullqm len dst src1 ea =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+  | .mshift len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+  | .mshiftm len dst src1 ea =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

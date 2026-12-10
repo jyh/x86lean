@@ -2610,6 +2610,17 @@ inductive EvexOp where
   | prot (k : EvexRot) (left : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
   /-- Z3-C8 (D534): the same with the source the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
   | protm (k : EvexRot) (left : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C11a (D536): VPMULLQ (EVEX.128, .256 and .512): each quadword := the LOW 64 bits of src1's and src2's quadwords'
+  product (`mullqLane`), bits 511:len zeroed. `dst` is NOT read; `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm
+  operand. -/
+  | mullq (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z3-C11a (D536): the same with src2 the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | mullqm (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C11a (D536): VPMULTISHIFTQB (EVEX.128, .256 and .512): each quadword := `mshiftLane` of src1's (the CONTROL,
+  EVEX.vvvv with V′) and src2's (the DATA, ModRM.rm) quadwords, bits 511:len zeroed; `dst` is NOT read. -/
+  | mshift (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z3-C11a (D536): the same with the data the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | mshiftm (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2672,6 +2683,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C8 (D534).
   | .shiftvw .. | .prot .. => []
   | .protm _ _ _ _ ea _ => [.mem ea]
+  -- Z3-C11a (D536).
+  | .mullq .. | .mshift .. => []
+  | .mullqm _ _ _ ea | .mshiftm _ _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2717,6 +2731,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C8 (D534).
   | .shiftvw .. | .prot .. => false
   | .protm _ _ _ _ ea _ => ea.lock
+  -- Z3-C11a (D536).
+  | .mullq .. | .mshift .. => false
+  | .mullqm _ _ _ ea | .mshiftm _ _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2768,6 +2785,9 @@ def EvexOp.mnemonic : EvexOp → String
   -- Z3-C8 (D534).
   | .shiftvw op .. => match op with | .sll => "vpsllvw" | .srl => "vpsrlvw" | .sra => "vpsravw"
   | .prot k left .. | .protm k left .. => (if left then "vprol" else "vpror") ++ k.tag
+  -- Z3-C11a (D536).
+  | .mullq .. | .mullqm .. => "vpmullq"
+  | .mshift .. | .mshiftm .. => "vpmultishiftqb"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

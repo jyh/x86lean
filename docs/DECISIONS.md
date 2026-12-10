@@ -40585,3 +40585,15 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
 - **P5, the census:** the EVEX line rises by **exactly 25: dav1d +15 · glibc +10**, every other column 0.
 - **P6, the record:** the full differential at the head reads the base's own counts, each from a run.
 - **P7, kernel cost:** the new unit's K reads its pin count times P0's range.
+
+### 4. P4's result (12-09 22:27-22:31 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD.** Four arms, `mullq`/`mullqm` and `mshift`/`mshiftm`, each in `operands`, `anyLocked`, `mnemonic` and
+  Tests.Coverage's `isMemDestVector` (all write a vector register only); `mullqLane`, `mshiftByte` and `mshiftLane` beside
+  `rotLane`. No existing arm changed.
+- **The theorems, in `X86.C11a`:** `mullqLane_toNat : (mullqLane a b).toNat = (a.toNat * b.toNat) % 2 ^ 64` (by `rfl`: the
+  SDM's `TMP[63:0]`), and `mshiftByte_bit : k < 8 → (mshiftByte c data).getLsbD k = data.getLsbD ((c % 64 + k) % 64)` (the
+  SDM's cyclic field, for every control value and bit; proved first in an isolated scratch over core Lean only).
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new); `Tests.Coverage` EXIT=0, 0
+  tagged; the audit EXIT=0, 0 tagged: `mshiftByte_bit` `[propext, Quot.sound]`, `mullqLane_toNat` **"does not depend on any
+  axioms"** (read from the log whole: the run script's `depends on` filter does not print that line), and the imported
+  control `Lean.reduceBool` `[Lean.trustCompiler]`.
