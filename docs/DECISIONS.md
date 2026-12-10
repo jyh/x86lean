@@ -38602,7 +38602,8 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   functions) and writes `GNU_ALT`'s bytes; GNU's decoder reads each `GNU_ALT` encoding as its twin's instruction.
 - **The run at this read (00:2x UTC 12-10):** both `referee` legs completed success (the macOS i7 refuses set BD by CPUID,
   as §12 says it must); `evexmov-ran`, `evexsh-ran` and `clmul256-ran` were still queued behind the account's job cap,
-  so the run's own conclusion is not yet read. The verdict above is the ubuntu leg's, read from its log.
+  so the run's own conclusion is not yet read. The verdict above is the ubuntu leg's, read from its log. ⇒ *Read at
+  00:33Z: the run concluded success on all five jobs (both referee legs and the three `-ran` jobs).*
 - **P3 HELD on both vendors** (§12 AMD EPYC 9V74, this § Intel Xeon 8370C): 0 disagreements on each, every register
   0-31 written. §12's OWED is discharged. What remains for Z3-C4 is P7's K on katmai (a slot asked of evidence).
 
@@ -38844,6 +38845,21 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   copy placed in each tree's `scripts/`, since the driver reads its root from its own path, and deleted after): its last
   step, `kernel_cost.py`, elaborates all of Tests under the profiler holding the fleet's lock (D522 §7 stopped it at
   28 min) and is a reading of retired ceilings, not this prediction's. About 8 min a tree.
+
+### 10. P3's first reading: AMD HELD (hwprobe run 48432189435, ubuntu leg, head e876fd4)
+- **The part:** AMD EPYC 9V74, `cpuid.07.ebx f1bf07a9 xcr0 000000e7 AVX512F=1 DQ=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1`.
+- **The referee:** `rows 948 (fault 0, run 948) disagreements 0`, the row count derived from the generator (`evexblk probe
+  rc=0 (want 0) · rows the generator derives: 948`), so every set BE row ran: all 25 spellings, every length and imm8
+  selector, registers 0-15 and 16-31, register and memory forms. **On this vendor the model's answer for all twelve arms
+  agrees with silicon.** The run concluded success on all its jobs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF q_vinserti32x8_z_r_18_17_19_i1_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF q_vextracti32x8_z_m_17_i1_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  q_vinsertf32x4_y_r_2_1_3_i0`).
+- **The selftest on Linux, first reading:** GNU as encodes every form's text to the declared bytes (0 of 380 differ), so
+  §1's expectation that no C3 mnemonic has an assembler choice holds for GNU's assembler too.
+- **Not a reading:** hwprobe run 48436228651 (head c6b3d90) drew an AMD EPYC 7763, which has no AVX-512: set AT's guard
+  refused by CPUID (`evexmov cpuid rc=3`), so no leg read set BE and `evexmov-ran`/`evexsh-ran` failed by design.
+- **OWED for P3:** an INTEL part with AVX-512, re-drawn by dispatch until one reads; and the encoding sweep at the head.
 
 ## D526 — Z3-C1 (row 231, O4): the VNNI dot products at EVEX, SEALED before any model work
 
