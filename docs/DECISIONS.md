@@ -38486,3 +38486,84 @@ as a second raise of the cap (the helm, @136,484,567).
   time, never its 360 minutes of execution.
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
+
+## D515 — Row 220: x86lean's pre-push gains the infrastructure-name arm (salt's ARM 4), and its tag receipt names that arm only when it ran
+
+**Why.** Desk QS, routed by the helm: x86lean's pre-push set no `INFRA_GATE`. Measured at master 331ac43, the variable
+was read only in the tag-object branch (:151-157), and the commit-range path ran no infra arm at all. So setting the
+variable alone would not have stopped #222's commit push (12-05: a host name public for about six minutes, until CI's
+infra arm caught it). salt's hook carries the arm that would have: ARM 4, `check_infra_names.py --range`.
+
+### 1. The change
+- `.githooks/pre-push`: `INFRA_GATE=scripts/check_infra_names.py`; the gate in the existence loop; ARM 4 after the
+  subject arm (`--range "$RANGE"`; the refusal names file:line, never the name); the OK receipt names
+  `infra-names --range`. The tag-object receipt said "infra-names" as a literal. It now says so only when the gate
+  ran, and "NO infra-names gate" otherwise.
+- `.githooks/prove_pre_push.sh`: the gate and x86lean's own list (`scripts/infra_names.py`, which the gate imports)
+  are copied into the fixture; salt's ARM 10b is added. It sets `INFRA_WORD`, on which ARMS 18c and 22/22b key, so
+  those three arms, which printed SKIPPED here until now, run.
+
+### 2. Red first, and red backwards
+- The hook driven directly on stdin, against plants built as dangling objects (nothing pushed; the name read from
+  the gate's list, never typed). At 331ac43's hook: a commit adding a name passes, rc 0; so does an annotated tag over
+  it. A tag on a public commit whose message carries a name passes rc 0, with gate_scan printing "NO infra-name gate in
+  this repository" while the receipt said "infra-names". After the change each is rc 1 ("the infrastructure-name gate
+  RED"; "carries a forbidden shape"). A clean commit and a clean tag pass, and their receipts name the infra arm. With
+  `INFRA_GATE` emptied as a mutant, the tag receipt reads "NO infra-names gate".
+- `prove_pre_push.sh`: PASS on the new hook (ARMs 10b, 18c, 22 and 22b run). The same prover on 331ac43's hook FAILS
+  8 arms (10b, 18c, 22b among them), the tags reaching the scratch remote.
+
+### 3. Found, not changed here
+- An annotated tag on a commit that is NOT yet public falls through to the range arms, which scan the commits and never
+  the tag object. Its message is read by no arm, for any gate. Driven: a name in such a tag's message, over a clean
+  unpushed commit, passes the new hook rc 0. salt's hook has the same structure. A row of its own.
+- salt's remote-sha test is ancestry-based (desk ML #6, a force-push that rewinds); x86lean's is existence-only.
+
+**Limits.** A hook runs only where `core.hooksPath` is `.githooks` (a clone sets it once), and `--no-verify` bypasses it.
+CI's infra arm remains the backstop after the push.
+
+## D516 — Row 221 (x86lean half): the tag object of a tag on a NOT-yet-public commit is scanned; it was read by no arm
+
+**Why.** Found while building D515 (§3): the hook's tag branch scans a tag OBJECT only when the tagged commit is already
+public (the 2026-10-15 exception). A tag on an unpushed commit falls through to the range arms, which read commits and
+never the tag object, so that tag's message and tagger were read by no arm, for any gate. Driven on D515's hook: a
+listed infrastructure name in such a tag's message, over a clean unpushed commit, passed rc 0. The helm routed it with
+one owner for both repos (salt's hook has the same branch structure, its tag-object scan under the same
+`merge-base --is-ancestor` guard); this is the x86lean half, and salt's follows as its own PR.
+
+### 1. The change
+- `.githooks/pre-push` ARM 5: on a `refs/tags/*` push that reaches the range arms, if the pushed object is an annotated
+  tag, the same `gate_scan.py tag` the public-commit branch runs (trailers, private paths, subject, and the infra-name
+  gate when present) scans it, and a finding refuses the push. The OK receipt adds "+ the tag object" when it ran.
+- `.githooks/prove_pre_push.sh` ARMS 19c and 19d: a clean unpushed commit under a tag whose MESSAGE carries a private
+  path (19c) or a listed infrastructure name (19d); each must be refused with the tag not landed. The words are read
+  out of the gates. ARM 19b (the same shape, clean) still passes and still scans its commit.
+
+### 2. Red first, and red backwards
+- The stdin plant (D515 §2's form, nothing pushed): rc 0 on D515's hook, rc 1 on this one ("the tag object … carries a
+  forbidden shape"); its clean control passes on both.
+- `prove_pre_push.sh` with ARMS 19c/19d: PASS on this hook; on D515's hook it FAILS 6 arms, both tags reaching the
+  scratch remote.
+
+**Limits.** A lightweight tag has no object and adds only its ref name, which the subject gate's `--ref` arm reads. The
+tag object's tagger line is judged by gate_scan's existing rule (ARM 22: by what it adds over the tagged commit).
+
+## D517 — Row 222: the pre-push range picker tests ANCESTRY of the remote tip, not existence (salt's desk ML #6, ported)
+
+**Why.** The helm's routing: x86lean's pre-push took `remote..local` whenever the remote sha EXISTED here. On a
+force-push that REWINDS a ref, the old tip still exists, `remote..local` is EMPTY, and the hook refuses clean content as
+"scanned ZERO commits". salt fixed this as desk ML #6. #222's own history holds a force-push, so x86lean is where it
+bites.
+
+### 1. The change
+- `.githooks/pre-push`: the delta range is taken only when the remote sha is an ancestor of the pushed sha and differs
+  from it. Otherwise the merge-base arm and its bound below decide, as for a new ref.
+- `.githooks/prove_pre_push.sh` ARM 3b (salt's, verbatim): a clean commit pushed, then the ref force-pushed back to the
+  earlier tip, must be ALLOWED with a receipt, and the remote must end at the earlier tip. ARM 20 reads the hook's
+  generation (`merge-base --is-ancestor "$remote_sha"`), and for this one it now expects the receipt (rc 0) where it
+  expected a refusal.
+
+### 2. Red first
+- The prover with ARM 3b on D516's hook: FAILED (3 arms). The rewind was refused, and the remote was left ahead of the
+  earlier tip.
+- The same prover on this hook: PASS (ARM 3b green; ARM 20 prints the receipt).

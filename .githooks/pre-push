@@ -33,6 +33,12 @@
 #      bodies already public are history this arm does not rule on. The
 #      pushed REF NAME too: a merge subject will quote it, and the forge
 #      writes that subject where no hook runs.
+#   4. scripts/check_infra_names.py --range -- no NEW host or account name in
+#      what the push adds (row 220; salt's ARM 4, ported). Until row 220 the
+#      variable that names it was unset here and the tag branch's optional
+#      infra path was the only use, so a COMMIT push (#222's shape, 12-05) ran
+#      no infra arm at all: CI caught that name about six minutes after it was
+#      public. A pushed annotated tag's object is scanned too (gate_scan tag).
 #
 # ⛔ NO PATTERN IS TYPED IN THIS FILE. Until 2026-09-13 arm 1 was a grep for two
 #   literal shapes, and it was narrower than the gate: a lowercase key, a space
@@ -57,6 +63,7 @@ ZERO=0000000000000000000000000000000000000000
 GATE=scripts/check_private_paths.py
 TRAILER_GATE=scripts/check_commit_trailers.py
 SUBJECT_GATE=scripts/check_pr_descriptions.py
+INFRA_GATE=scripts/check_infra_names.py
 HISTORY_BASELINE=scripts/private_paths_history_baseline.tsv
 SCAN="$(cd "$(dirname "$0")" && pwd)/gate_scan.py"
 
@@ -75,7 +82,7 @@ if [ -z "$PY" ]; then
 fi
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || ROOT=.
-for need in "$ROOT/$GATE" "$ROOT/$TRAILER_GATE" "$ROOT/$SUBJECT_GATE" "$SCAN"; do
+for need in "$ROOT/$GATE" "$ROOT/$TRAILER_GATE" "$ROOT/$SUBJECT_GATE" "$ROOT/$INFRA_GATE" "$SCAN"; do
   if [ ! -f "$need" ]; then
     echo "pre-push REFUSED: $need is not in this working tree." >&2
     echo "  This hook derives its verdict from the gates and will not guess it." >&2
@@ -146,11 +153,15 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             tbad=1
           fi
           ttype=$(git cat-file -t "$local_sha" 2>/dev/null) || ttype=
+          tinfra_word="infra-names not applicable (no tag object)"
           if [ "$ttype" = "tag" ]; then
             trc=0
             # The infra-name gate is optional: a repository without one scans the rest and says so.
             TINFRA=
             [ -n "${INFRA_GATE:-}" ] && [ -f "$ROOT/$INFRA_GATE" ] && TINFRA="--infra-gate $ROOT/$INFRA_GATE"
+            # Row 220: the receipt names the infra arm only when it ran. It said "infra-names" as a literal
+            # while gate_scan printed "NO infra-name gate in this repository" (driven on 331ac43's hook).
+            [ -n "$TINFRA" ] && tinfra_word="infra-names" || tinfra_word="NO infra-names gate"
             # shellcheck disable=SC2086
             ( cd "$ROOT" && "$PY" "$SCAN" tag --trailers-gate "$ROOT/$TRAILER_GATE" \
                 --paths-gate "$ROOT/$GATE" --subject-gate "$ROOT/$SUBJECT_GATE" \
@@ -174,7 +185,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
           if [ "$tbad" -ne 0 ]; then
             status=1
           else
-            echo "pre-push OK [tag: ref name + tag object vs trailer, private-paths, subject, infra-names]: ${local_ref:-<ref>} -> ${remote_ref}, NO commit scanned BECAUSE ${TGT} is already an ancestor of ${TDEF} (public); ${tnote}."
+            echo "pre-push OK [tag: ref name + tag object vs trailer, private-paths, subject, ${tinfra_word}]: ${local_ref:-<ref>} -> ${remote_ref}, NO commit scanned BECAUSE ${TGT} is already an ancestor of ${TDEF} (public); ${tnote}."
           fi
           continue
         fi
@@ -185,11 +196,15 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   RANGE=
   WHY=
   if [ -n "${remote_sha:-}" ] && [ "$remote_sha" != "$ZERO" ] \
-     && git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
-    # A remote sha must be REACHABLE, not merely non-empty: after a history
-    # rewrite the remote tip names commits this clone no longer has, and
-    # `<dead-sha>..HEAD` makes git exit 128 -- a spurious refusal on clean
-    # content. The CI gates learned this the expensive way; it is carried here.
+     && git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null \
+     && [ "$remote_sha" != "$local_sha" ]; then
+    # A remote sha must be an ANCESTOR of what is pushed, not merely non-empty:
+    # after a history rewrite the remote tip names commits this clone no longer
+    # has, and `<dead-sha>..HEAD` makes git exit 128 -- a spurious refusal on
+    # clean content. The CI gates learned this the expensive way; it is carried here.
+    # EXISTENCE WAS NOT ENOUGH (desk ML finding #6, ported from salt as row 222): on a
+    # force-push that REWINDS the ref, the old tip is still here, `remote..local` is
+    # EMPTY, and the gate refuses "scanned ZERO commits". prove_pre_push.sh ARM 3b drives it.
     RANGE="${remote_sha}..${local_sha}"
     WHY="delta against the remote tip"
   else
@@ -225,6 +240,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 
   bad=0
+  TAGNOTE=
 
   # ---- ARM 1: per commit, with the gates' own patterns -----------------------
   # gate_scan.py exits 0 clean, 1 on a finding, 2 when it could not look. Both
@@ -275,13 +291,52 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     bad=1
   fi
 
+  # ---- ARM 4: no NEW host or account name in what the push adds (row 220) ----
+  # Salt's ARM 4, ported: the ratchet form, where an added line byte-identical to a
+  # baselined line of the same file passes (a verbatim move) and an edited line that
+  # keeps a name is NEW. CI runs the same arm, after the objects are public.
+  if ! ( cd "$ROOT" && "$PY" "$INFRA_GATE" --range "$RANGE" ) < /dev/null; then
+    echo "pre-push REFUSED: the infrastructure-name gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
+    echo "  The findings above name file:line, never the name. Drop the name from the" >&2
+    echo "  line (a role word, a pool number); the baseline grows only by a reviewed act." >&2
+    bad=1
+  fi
+
+  # ---- ARM 5: the TAG OBJECT of a tag on a NOT-yet-public commit (row 221) ----
+  # The tag branch above scans a tag object only when its commit is already public; a tag on an
+  # unpushed commit falls through to the arms above, which read COMMITS and never the tag object, so
+  # its message and tagger were read by no arm, for any gate (driven: a listed name in such a tag's
+  # message passed rc 0). The push adds that object too, so the same `gate_scan.py tag` runs here.
+  case "${remote_ref:-}" in
+    refs/tags/*)
+      if [ "$(git cat-file -t "$local_sha" 2>/dev/null)" = "tag" ]; then
+        TINFRA5=
+        [ -n "${INFRA_GATE:-}" ] && [ -f "$ROOT/$INFRA_GATE" ] && TINFRA5="--infra-gate $ROOT/$INFRA_GATE"
+        trc5=0
+        # shellcheck disable=SC2086
+        ( cd "$ROOT" && "$PY" "$SCAN" tag --trailers-gate "$ROOT/$TRAILER_GATE" \
+            --paths-gate "$ROOT/$GATE" --subject-gate "$ROOT/$SUBJECT_GATE" \
+            $TINFRA5 "$local_sha" ) < /dev/null || trc5=$?
+        if [ "$trc5" -ne 0 ]; then
+          if [ "$trc5" -eq 1 ]; then
+            echo "pre-push REFUSED: the tag object ${local_sha} carries a forbidden shape (named above)." >&2
+          else
+            echo "pre-push REFUSED: the tag-object scan could NOT RUN on ${local_sha} (exit ${trc5})." >&2
+          fi
+          bad=1
+        fi
+        TAGNOTE=" + the tag object"
+      fi
+      ;;
+  esac
+
   if [ "$bad" -ne 0 ]; then
     status=1
     continue
   fi
 
   n=$(git rev-list --count "$RANGE" 2>/dev/null) || n="?"
-  echo "pre-push OK [per-commit trailer+paths + private-paths --range + subject gate --range]: ${local_ref:-<ref>} -> ${remote_ref:-<ref>}, range ${RANGE} (${WHY}), ${n} commit(s) scanned."
+  echo "pre-push OK [per-commit trailer+paths + private-paths --range + subject gate --range + infra-names --range${TAGNOTE}]: ${local_ref:-<ref>} -> ${remote_ref:-<ref>}, range ${RANGE} (${WHY}), ${n} commit(s) scanned."
 done < "$TMPIN"
 
 if [ "$seen" -eq 0 ]; then
