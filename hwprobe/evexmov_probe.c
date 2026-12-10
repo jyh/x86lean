@@ -69,6 +69,12 @@ struct zop {
 #define ZREQ_ECX7 0u
 #endif
 
+/* D538 (set BN): a rows header may also require CPUID 07H.0:EBX bits beyond set AT's four (set BN's AVX512CD is bit 28).
+   Every other set defines nothing, so its guard, its output and its exit codes are unchanged. */
+#ifndef ZREQ_EBX7
+#define ZREQ_EBX7 0u
+#endif
+
 #define ARITH 0x8d5u
 
 static unsigned char buf[4096] __attribute__((aligned(64)));
@@ -137,6 +143,13 @@ static int features(void) {
          avx512f, dq, bw, vl, state, avx2);
   if (!(osxsave && avx512f && dq && bw && vl && state)) {
     printf("REFUSED: this processor or OS lacks AVX512F, DQ, BW or VL, or the AVX-512 register state\n");
+    return 3;
+  }
+  /* D538: the line names EVERY further EBX bit a rows header here may require (set BN's bit 28), on a line of its own
+     (`cpuid.07.ebx.req`, never the line above); mk_evexcd_rows.py's selftest reads this format. */
+  if (ZREQ_EBX7 != 0u) printf("cpuid.07.ebx.req %08x  required %08x  AVX512CD=%u\n", b7, ZREQ_EBX7, (b7 >> 28) & 1u);
+  if ((b7 & ZREQ_EBX7) != ZREQ_EBX7) {
+    printf("REFUSED: this processor lacks a CPUID 07H.0:EBX feature this set requires (missing %08x)\n", ZREQ_EBX7 & ~b7);
     return 3;
   }
   /* D526: the line names EVERY ECX bit a rows header here may require (set AZ's bit 10, set BF's bit 11, set BG's bit 1, set BI's bit 6, set BM's bit 8), so a guard never

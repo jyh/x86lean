@@ -41010,3 +41010,47 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
 - **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new); `Tests.Coverage` EXIT=0,
   0 tagged; the audit EXIT=0, 0 tagged: `conflictVec_distinct` `[propext, Quot.sound]`, `lzcnt32_pow` and `lzcnt32_zero`
   `[propext]`, `conflictVec` `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.
+
+### 5. P0's first reading, UNDER LOAD 16-17, NOT JUDGED (12-10 00:0x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch from
+  `Tests/AnchorsEvexMov.lean`), registers 17-19, inputs seeded random, expected values the MODEL's own (`#eval`, every row
+  stepped, none halted); three runs, each `saltbuild EXIT=0` with 0 tagged errors.
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `pconflict` EVEX.512 430 / 355 / 456 ms · `pconflict` EVEX.128 161
+  / 136 / 159 · the load `pconflictm` EVEX.256 425 / 389 / 410 · `plzcnt` EVEX.512 414 / 399 / 363 · `plzcnt` EVEX.256 331
+  / 264 / 272 · the load `plzcntm` EVEX.512 1,060 / 892 / 941.
+- **The condition:** the load average read **17.65, 17.03, 17.03** beside the three runs (the fleet's 00:00 step relit
+  several seats at once; 2-3 all evening before it). Five pins read inside the sealed 100-800 ms and the load at EVEX.512
+  reads 892-1,060, over it. A kernel time read at six times the evening's load is not comparable with the seal's range or
+  with D536 §5's frame prices (read at 2.6-2.9), so **P0 is NOT judged on this reading**: the same file is re-run at a
+  load under 5 and judged there (§ below when it lands).
+
+### 6. P2's result (12-10 00:1x PST, yukon): set BN, the generator, and THE FRAME CHANGE, before any processor
+- **`hwprobe/mk_evexcd_rows.py`** (set AT's frame, prefix `d_`): **36 functions, 156 rows** — 2 mnemonics × 3 lengths ×
+  (4 register shapes, 2 memory shapes); a register function runs 5 rows, a memory function 3 (two aligned offsets and 0x48
+  past a 64-byte boundary). The conflict's rows: all-distinct dwords, all-equal, a period-3 run of repeats, a repeat
+  straddling each 128-bit lane boundary, and dwords from {0, 1, 2, 3}; the count's: 2^0..2^15, 2^16..2^31, named values
+  (0, all-ones, 1, 2^31, 2^31 − 1, …), random, and random shifted right by random amounts. Every row derived TWICE (the
+  SDM's two loops element by element; and a dictionary of each value's earlier positions / 32 − `bit_length`) and refused
+  where they differ. The selftest also reads: every conflict length has a row reading all 0 and rows reading a conflict;
+  every conflict register function above EVEX.128 has a row whose mask names an element in an EARLIER 128-bit lane (32
+  rows, 8 functions); every count length reads 0 and 32 among its counts; the textbook gives 32 at 0 and 31 − n at 2^n.
+- **Nine wrong rules, each refused on named rows:** (a) the conflict within each 128-bit lane only 32 of 156 · (b) j ≤ i
+  78 · (c) j > i 48 · (d) trailing zeros 78 · (e) zero counted as 0 16 · (f) the q spellings' rule 126 · (g1) R′ dropped 78
+  · (g2) X dropped 54 · (h) bits 511:len kept 104.
+- **The bytes are clang's** (`evexcd_bytes.py`, 36; each EVEX map 0F38, pp 66, W0, vvvv 1111, opcode C4 or 44, L′L its
+  length; both spellings are EVEX-only, so no `{evex}`); GNU as's reading is the selftest's Linux arm, NOT RUN on this box
+  (declared). The probe and its three plants build for x86-64 with 0 warnings and 0 errors; under Rosetta (no AVX-512)
+  the probe REFUSES by set AT's guard, rc 3, the designed refusal.
+- **THE FRAME CHANGE (§2's, as priced):** `evexmov_probe.c` gains `ZREQ_EBX7` (default `0u`, beside D490's `ZREQ_ECX7`)
+  and, after the four-feature refusal, a guard line of its own, `cpuid.07.ebx.req %08x  required %08x  AVX512CD=%u`
+  (no consumer reads the existing `cpuid.07.ebx` line, measured by grep over the workflows, hwprobe/ and scripts/), with
+  a refusal, rc 3, on a missing bit. The rows header defines `ZREQ_EBX7 0x10000000u`, and the selftest reads bit 28's
+  printed name from that line. **Every selftest `ci.yml` runs from `hwprobe/` (130, set BM's two included) was run
+  BEFORE the change and AFTER it, in this tree: 130 of 130 rc 0 both times, the two census files byte-equal.**
+- `hwprobe.yml` gains set BN's steps and artifact on set BM's shape (the guard reads `avx512cd` in /proc/cpuinfo,
+  `AVX512CD` on macOS) and an `evexcd-ran` job; `ci.yml` runs the selftest beside set BM's.
+- **Two mutants, each red:** the RULE side recording the current position before reading it (a self-conflict: `build`
+  refuses on `d_vpconflictd_x_r_2_1_s0`), and the TEXTBOOK's count starting at bit 30 (`build` refuses on
+  `d_vplzcntd_x_r_2_1_s0`). Unmutated: 156 rows and 36 ops, rc 0. The selftest PASSES, 35 arms.
+- **Local gates, read AFTER the `git add`** (D537 §6's lesson: the flag gate reads `git ls-files`): flag strictness CLEAN,
+  222 of 222, `hwprobe/evexcd_bytes.py` among the 10 data modules EXCLUDED; CI shards CLEAN.
