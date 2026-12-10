@@ -39884,5 +39884,23 @@ strictness" (D533's class, fixed on this branch since); `kernel-cost-selftest` r
 and the same window rows; the 9 kernel-delta shards, kernel-delta-redfirst, ku-delta-redfirst, harness-pin-v4270,
 selftest-gate and 18 selftest shards SUCCESS; `ku-delta` and selftest shards 19 and 20 still queued, UNREAD.
 
-**OWED:** the `@ku` lines once a ku-delta reading exists at this head (D473's A′ on yukon, or CI's); K1b (D473's K2) at this
-registered head against master d47f1c5, and its drift-ledger row (`kernel_drift --record --window-landing`, D475).
+**The ku half (a second commit), from the ku-delta job of the same run 48462408336** (A′, d47f1c5 → a2a8239; ku is
+machine-independent, D185, so a runner's reading is the reading): `FAILED — 8 finding(s)`.
+- **The 5 NEW modules' `@ku` lines**, copied by `paris-d539-ku.py` from the verdict table and checked against the findings,
+  module for module: AnchorsEvexBlk 75,320,021 · Perm2 42,188,315 · Ternlog 17,894,754 · C4 15,732,155 · Vnni 7,452,593.
+  Controls: an empty log refuses (rc 2); a second apply refuses on the clash (rc 2). `ku_delta.py --check-registry` rc 0.
+- **3 existing modules over their per-batch allowance**, against the same k = 16 window: Tests.Coverage +2,992,376 ku
+  (0.120 of the flat window allowance, 0.142 strict) and X86.Theorems +65,090 (0.117, 0.138) are the window's growth;
+  **F2: X86.Evex +5,770 against a per-batch allowance of 11 (23.3% of a base of 47, floor 10) reads 32.8x the flat window
+  allowance (38.8x strict), a finding by D473's own sentence.** Its cause, read at the object: the module held two
+  `rfl` lemmas at the base, and the window added seven proofs to it, C3's three `zhalf`/`zhalves` lemmas (D525) and C4's
+  four `getXmmZ` lemmas (D522), two of which X86/Semantics.lean uses. **NOT restructured, and why:** the module's own
+  header places its lemmas there ("new state access and its lemmas are priced as new units"), so moving them would trade
+  the module's design for the gate's relative arithmetic on a 47-ku base; C4's two cannot move above X86.Semantics
+  anyway; and the absolute cost is 0.37% of Tests.Coverage's ONE-batch allowance, with the ms half at 0.24 of its
+  window. (I moved C3's three into X86/Theorems.lean first and reverted before any build, on reading both facts.) The
+  landing's PR run will read ku-delta FAILED on these three rows, as Z1's did on its ten (D473); ku-delta is not a
+  required check. The helm's to reverse: the reversal is "move the seven lemmas and re-run K1b".
+
+**OWED:** K1b (D473's K2) at this registered head against master d47f1c5 (kz3b-1210, katmai, fired 08:48:17Z at 3d0d14d,
+whose Lean bytes are this head's), and its drift-ledger row (`kernel_drift --record --window-landing`, D475).
