@@ -40493,3 +40493,26 @@ D533; D533 went to the flag-strictness gate's third state.)
   that opens the unit's namespaces: EXIT=1, exactly two tagged errors, each at its own `decide` line, each reading
   `Tactic decide proved that the proposition … is false`. Read from the error text, not the count.
 - **OWED: P7's K**, the new unit's reading on katmai against its pin count times §5's re-priced range (261 × 103-776 ms).
+
+### 10. P6's result (12-09 22:09-22:22 PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C8 head (371e172) and at the base (z3c7, fd1df7a) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability and driver-CR4 gates CLEAN in each, and the two compare readings equal line for line. `x86lean-diff`
+  built in each tree first, `saltbuild EXIT=0`. The driver CUT after its compare, as D531 §10. Load average 3.0 at the
+  head's start and 2.9 at the base's. As §2 says, x86isa executes no EVEX encoding, so P6 is the claim that the three
+  arms moved nothing the differential CAN see.
+- Both trees' differential outputs (acl2.out, cases.lsp, lean.txt, oracle.txt: ~3.3 GB a tree) were deleted once this
+  verdict was recorded; they are regenerable by the same run.
+
+### 11. P3's encoding sweep: 0 NEW for C8's 6 (12-09 22:0x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at 44d9dff (P2's commit, whose `hwprobe/` is this head's):** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1
+  accepted (baseline), 0 stale`, over 18 sets, 3,795 functions and 264 EVEX mnemonics; 485 (mnemonic, encoding) pairs
+  over refereed mnemonics, 40,893 instances.
+- **Its reach:** against C7's run at 11fdfe2, this head adds exactly set BK (+1 set, +261 functions, +7 mnemonics) and
+  **14 encoding keys, 93 instances, every key refereed, none lost**: vpsrlvw 0F38.66.W1 10/reg.512 25 (dav1d 24, x264 1),
+  /reg.256 2 and /reg.128 1 · vpsravw 11/reg.512 16 and /reg.128 6 · vpsllvw 12/reg.512 14 and /reg.256 3 · vprold
+  0F.66.W0 72/reg.512 10 and /reg.128 1 · vprord 72/reg.512 2, /reg.256 1, /reg.128 9 and /mem.512 1 · vprolq 0F.66.W1
+  72/reg.512 2. 93 = §1's 80 credited, plus the 5 no-new-state forms §1 declares (dav1d's 4 vpsravw, x264's 1 vprold),
+  plus 8 vprord at reg.128 in the `vmlinux-kernel` column, which the demand census does not count, to the instance.
+- **OWED for P3:** the silicon reading on both vendors (run 48482666095, the P2 push, drew an AMD EPYC 7763 with no
+  AVX-512 and read nothing; 48484992808 and the dispatch 48486616769 are queued). Then P7's K.
