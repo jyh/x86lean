@@ -1506,6 +1506,15 @@ def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
     acc ||| (((vshiftLane op 32 ((a >>> (32 * i)).setWidth 32) ((c >>> (32 * i)).setWidth 32).toNat).setWidth 128)
       <<< (32 * i))) 0
 
+/-- ⭐ Z3-C8 (D534): `vshiftvApply` with the element width a parameter: element `i` of `a` (w bits) shifted by the WHOLE
+element `i` of `c` (`vshiftLane op w`, whose guard gives 0, or the sign fill for `sra`, at a count of w or more), for
+the 128/w elements of a lane. At w = 16 it is VPSRAVW/VPSRLVW/VPSLLVW (SDM Vol. 2C); `C8.vshiftvAt_32` states that at
+w = 32 it IS `vshiftvApply`, so the dword and word rows are one function at two widths. -/
+def vshiftvAt (op : VShiftOp) (w : Nat) (a c : BitVec 128) : BitVec 128 :=
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128) i =>
+    acc ||| (((vshiftLane op w ((a >>> (w * i)).setWidth w) ((c >>> (w * i)).setWidth w).toNat).setWidth 128)
+      <<< (w * i))) 0
+
 /-- ⭐⭐⭐ D435 F2 (A) — FMA3's PACKED WRITE AND ITS FLAGS (SDM Vol. 1 §14.5.2; Vol. 2 VFMADD… … VFMSUBADD…): lane `i`
 of the result is `SoftFloat.ffma` of `(x, y, z) = o.xyz` of lane `i` of the three operands, with `k.lane i`'s signs,
 ROUNDED ONCE under `rc`; the flags are the OR of the lanes' (LANE-OR, `vparithAll`'s fold).  The order is applied ONCE, here,
@@ -1822,6 +1831,13 @@ imm8 mod w, so n < w and at n = 0 both return `a`. `C6.shdLane_left`/`shdLane_ri
 (the scalar SHLD/SHRD result's spelling, `Flags.dshiftRes`, whose count rule and flags are the scalar instruction's). -/
 def shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w :=
   if left then ((a ++ b) <<< n).extractLsb' w w else ((b ++ a) >>> n).extractLsb' 0 w
+
+/-- ⭐ Z3-C8 (D534): one element of an immediate rotate, VPROLD/VPROLQ (`left`) or VPRORD/VPRORQ (SDM Vol. 2C, Operation:
+`COUNT ← imm8 MOD w; DEST ← SRC1 << COUNT | SRC1 >> (w − COUNT)` and the mirror), as Lean's own `BitVec.rotateLeft` /
+`rotateRight`, whose definitions reduce the count mod w and are that text (`BitVec.rotateLeft_def`). `C8.rotLane_left` /
+`_right` state the SDM's or-of-shifts reading for every width and count. -/
+def rotLane (left : Bool) (w n : Nat) (x : BitVec w) : BitVec w :=
+  if left then x.rotateLeft n else x.rotateRight n
 
 /-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
 five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
@@ -2240,6 +2256,21 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .pmovdnm k sat len ea src =>
       let n := len.bits / k.wide
       (writeDown s (n * k.narrow / 8) (ea.addr s nr) (vpmovdnAux sat k.wide k.narrow (s.getZmm src) n)).setRip nr
+  -- ⭐ Z3-C8 (D534): the variable word shifts, `vshiftvAt op 16` on every lane (an element never crosses a 128-bit lane),
+  -- and the immediate rotates, `rotLane left w (imm8 mod w)` on every element of every lane; the setter zeroes bits
+  -- 511:len. `dst` is NOT read. No flag, no MXCSR, no alignment rule; every length exists.
+  | .shiftvw op len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vshiftvAt op 16 (zlane a i) (zlane b i))).setRip nr
+  | .prot k left len dst src imm =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
+  | .protm k left len dst ea imm =>
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

@@ -40394,3 +40394,15 @@ D533; D533 went to the flag-strictness gate's third state.)
 - **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
 - **The ceiling of the forecast:** no new semantics beyond a width parameter and Lean's rotate, priced at Z1's rate (36-103
   min a step that holds), the generator the size of C7's. A vendor disagreement is a fork that returns to him.
+
+### 4. P4's result (12-09 21:43-21:46 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD.** `EvexRot ∈ {d, q}` (`tag`, `width`, `all`); three arms, `shiftvw (op) (len) (dst src1 src2)`, `prot (k)
+  (left) (len) (dst src) (imm)` and `protm (k) (left) (len) (dst) (ea) (imm)`, each in `operands`, `anyLocked`,
+  `mnemonic` and Tests.Coverage's `isMemDestVector` (all three write a vector register only); `vshiftvAt` (beside
+  `vshiftvApply`) and `rotLane` (beside `shdLane`). No existing arm changed.
+- **The theorems, in `X86.C8`:** `vshiftvAt_32 : vshiftvAt op 32 = vshiftvApply op` (by `rfl`: the dword rule is the new
+  function at 32), `rotLane_left` and `rotLane_right` (the SDM's `x << (n mod w) | x >> (w − n mod w)` and its mirror, for
+  every width and count, from `BitVec.rotateLeft_def`/`rotateRight_def`).
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (C7's tree read 95: none new);
+  `Tests.Coverage` EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged, each of the three theorems `[propext, Quot.sound]`, and
+  the imported control `Lean.reduceBool` printing `[Lean.trustCompiler]`.

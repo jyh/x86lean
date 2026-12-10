@@ -3114,4 +3114,22 @@ theorem dnLane_trunc (f t : Nat) (x : BitVec f) : dnLane .trunc f t x = x.setWid
 
 end C7
 
+/-! ⭐ Z3-C8 (D534) P4 — THE WORD SHIFTS ARE THE DWORD RULE AT A WIDTH, AND THE ROTATES ARE THE SDM'S TEXT. `vshiftvAt` is
+`vshiftvApply`'s body with the width a parameter: at 32 it is `vshiftvApply` itself (definitionally), so the VEX and EVEX
+dword arms and the word arm share one rule. `rotLane` is Lean's `rotateLeft`/`rotateRight`; the two theorems state, for
+every width and every count, the SDM's `SRC1 << COUNT | SRC1 >> (w − COUNT)` with COUNT = n mod w, and its mirror. -/
+namespace C8
+
+theorem vshiftvAt_32 (op : VShiftOp) : vshiftvAt op 32 = vshiftvApply op := rfl
+
+theorem rotLane_left (w n : Nat) (x : BitVec w) :
+    rotLane true w n x = (x <<< (n % w)) ||| (x >>> (w - n % w)) := by
+  simp only [rotLane, if_true, BitVec.rotateLeft_def]
+
+theorem rotLane_right (w n : Nat) (x : BitVec w) :
+    rotLane false w n x = (x >>> (n % w)) ||| (x <<< (w - n % w)) := by
+  simp only [rotLane, Bool.false_eq_true, if_false, BitVec.rotateRight_def]
+
+end C8
+
 end X86

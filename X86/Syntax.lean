@@ -2400,6 +2400,22 @@ def EvexSat.tag : EvexSat → String
 
 def EvexSat.all : List EvexSat := [.trunc, .ssat, .usat]
 
+/-- ⭐ Z3-C8 (D534): the element width of an immediate rotate, VPROLD/VPRORD (`d`, 32) and VPROLQ/VPRORQ (`q`, 64). No
+word or byte form exists. -/
+inductive EvexRot where
+  | d | q
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The suffix after `vprol`/`vpror`. -/
+def EvexRot.tag : EvexRot → String
+  | .d => "d" | .q => "q"
+
+/-- The element width in bits. -/
+def EvexRot.width : EvexRot → Nat
+  | .d => 32 | .q => 64
+
+def EvexRot.all : List EvexRot := [.d, .q]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2583,6 +2599,17 @@ inductive EvexOp where
   /-- Z3-C7 (D532): the same as a STORE: the n·narrow bits (2 to 32 bytes) at `ea`, nothing beyond (no alignment rule; the
   masked forms are Z2's). -/
   | pmovdnm (k : EvexDown) (sat : EvexSat) (len : EvexLen) (ea : Ea) (src : ZReg)
+  /-- ⭐ Z3-C8 (D534): VPSRAVW/VPSRLVW/VPSLLVW (EVEX.128, .256 and .512): each lane := `vshiftvAt op 16` of src1's and
+  src2's lanes (each word of src1 shifted by the WHOLE word of src2 at its position; above 15, 0 or the sign fill), bits
+  511:len zeroed. `dst` is NOT read; `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. No memory arm, as the
+  dword `shiftv` has none. -/
+  | shiftvw (op : VShiftOp) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- ⭐ Z3-C8 (D534): VPROL* (`left`) / VPROR* by imm8 (EVEX.128, .256 and .512): each element of `src` := `rotLane left
+  w (imm8 mod w)`, w = `k.width` (`vlanes1` on every lane), bits 511:len zeroed. `dst` is EVEX.vvvv (with V′) and is NOT
+  read; `src` is the ModRM.rm operand (ModRM.reg is the /1 or /0 opcode extension). -/
+  | prot (k : EvexRot) (left : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z3-C8 (D534): the same with the source the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
+  | protm (k : EvexRot) (left : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2642,6 +2669,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C7 (D532).
   | .pmovdn .. => []
   | .pmovdnm _ _ _ ea _ => [.mem ea]
+  -- Z3-C8 (D534).
+  | .shiftvw .. | .prot .. => []
+  | .protm _ _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2684,6 +2714,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C7 (D532).
   | .pmovdn .. => false
   | .pmovdnm _ _ _ ea _ => ea.lock
+  -- Z3-C8 (D534).
+  | .shiftvw .. | .prot .. => false
+  | .protm _ _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2732,6 +2765,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .shd k left .. | .shdm k left .. => (if left then "vpshld" else "vpshrd") ++ k.tag
   -- Z3-C7 (D532).
   | .pmovdn k sat .. | .pmovdnm k sat .. => "vpmov" ++ sat.tag ++ k.tag
+  -- Z3-C8 (D534).
+  | .shiftvw op .. => match op with | .sll => "vpsllvw" | .srl => "vpsrlvw" | .sra => "vpsravw"
+  | .prot k left .. | .protm k left .. => (if left then "vprol" else "vpror") ++ k.tag
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
