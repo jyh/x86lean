@@ -77,6 +77,7 @@ import Tests.AnchorsEvexC4
 import Tests.AnchorsEvexBlk
 import Tests.AnchorsEvexVnni
 import Tests.AnchorsEvexPerm2
+import Tests.AnchorsEvexTernlog
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

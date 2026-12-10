@@ -39535,3 +39535,31 @@ census reads C2's; each step below is an act that banks inside an hour.
   plant-mem rc 1 (`DIFF j_vpternlogq_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
   j_vpternlogd_x_r_2_1_3_i0`). **GNU as's first reading of set BH: 0 of 108 forms differ.**
 - **OWED for P3:** an INTEL AVX-512 part, and the encoding sweep.
+
+### 10. P7's pins (12-09 18:45-18:47 PST, read from the run's own log, yukon, through the wrapper); the K on katmai is owed
+- **All 252 set BH rows pinned, as 108 theorems** (one per function; `Tests/AnchorsEvexTernlog.lean`, a new unit generated
+  by `hwprobe/mk_evexternlog_anchors.py`, whose `--check` and `--selftest` run in CI's build job beside set BG's), through
+  set AT's `emPre`/`emAgrees`. **Every pin holds:** `Tests.AnchorsEvexTernlog` built through the wrapper in 38 s (its
+  import `Tests.AnchorsEvexMov` rebuilt first, 57 s; load average 2.5 at the start, 4.8 at the end), `saltbuild EXIT=0`, 0
+  tagged errors counted in both orders.
+- **The audit** reads **[propext, Quot.sound]** for a vpternlogd register pin (z, registers 17-19, slot i0), a vpternlogq
+  register pin with a random table (z, slot i2) and a vpternlogq memory pin, beside the imported control
+  `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`.
+- **Two planted fields, each proved FALSE by `decide`** (`saltbuild EXIT=1`, exactly two errors, one at each planted
+  theorem): bit 256 of the plant row's ZMM18 (`j_vpternlogd_z_r_18_17_19_i0_s0`, the lane-2 boundary) and bit 304 of a
+  vpternlogq memory row's destination (`j_vpternlogq_z_m_18_17_i0_a0`, imm8 0xe0), a bit where DEST is 1 and SRC1 0, so
+  the MEMORY operand's bit chooses between imm8 bits 4 and 5, which differ; found from the row's own data before planting.
+- **OWED:** the K on katmai (`Tests.AnchorsEvexTernlog`'s NEW-unit ceiling, P7's prediction: the pin count times P0's
+  range). The yukon build time above is a build line, not the K.
+
+### 11. P3's encoding sweep: 0 NEW for C5's 2 (12-09 18:4x PST, yukon; the tool from #257's branch, not yet on master)
+- **The instrument:** `scripts/encoding_sweep.py` at `paris/r229-encoding-sweep` 32b2bf2 (#257, not merged), run from that
+  tree with `--corpus <the corpus> --rev 81b2ec1`, so the probes are this head's `hwprobe/*_ops.S` assembled by clang and
+  the baseline is #257's (vpxorq's 52 glibc `mem.256`, accepted there).
+- **The reading:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 15 sets, 2,886 functions and
+  233 EVEX mnemonics; 213 ELF files, 448 (mnemonic, encoding) pairs over refereed mnemonics.
+- **Its reach, the control a zero needs:** against the same run at C2's head 04fe9a7 (231 mnemonics), this head adds
+  exactly vpternlogd and vpternlogq, in 6 encoding keys and **171 unmasked instances, every key refereed**: §1's 167
+  credited plus glibc's 4 in `AVX-512 (EVEX, no new state)` (glibc 95 = 91 + 4; the 9 masked are outside the sweep, which
+  reads unmasked encodings only, by its own declaration).
+- **OWED for P3:** an INTEL AVX-512 part (a dispatch on this head is running). Then the K on katmai.

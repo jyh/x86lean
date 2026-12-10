@@ -839,8 +839,10 @@ jobs:
           python3 hwprobe/mk_evexperm2_rows.py --selftest
           python3 hwprobe/mk_evexperm2_anchors.py --selftest
           python3 hwprobe/mk_evexperm2_anchors.py --check
-          # D529: set BH, class C's family C5 (Z3-C5), the bitwise ternary logic (its pins join at P7).
+          # D529: set BH, class C's family C5 (Z3-C5), the bitwise ternary logic, and its pins, their own unit.
           python3 hwprobe/mk_evexternlog_rows.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
