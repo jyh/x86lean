@@ -4030,6 +4030,66 @@ jobs:
           name: evexvbmi2-${{ matrix.os }}
           path: hwprobe/evexvbmi2*.out
 
+      # D532 (set BJ, Z3-C7): the EVEX down-converts VPMOV{,S,US}{WB,DB,QB,DW,QW,QD} at EVEX.128, .256 and .512 (the
+      # source's length), registers 0-31, to a register and as a STORE; x86isa implements no EVEX encoding. Set AT's probe
+      # (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexdown_probe*.c`, never the template's own name)
+      # in set AT's frame, which compares the whole buffer, so a store's bytes and the bytes beyond it are both read. No C7
+      # form needs a CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      - name: EVEX C7 down-converts rows (set BJ), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexdown_rows.py --selftest
+          python3 mk_evexdown_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexdown_rows.py ${v:+--$v} > evexdown_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexdown_rows${v:+_$v}.h\"/" evexmov_probe.c > evexdown_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexdown_probe${v:+_$v} evexdown_probe${v:+_$v}.c evexdown_ops.S
+          done
+
+      - name: EVEX C7 down-convert controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexdown_probe_plant > evexdown_plant.out; rc_plant=$?
+          ./evexdown_probe_plant-mem > evexdown_plant-mem.out; rc_mem=$?
+          ./evexdown_probe_plant-op > evexdown_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexdown_plant.out evexdown_plant-mem.out || true
+          grep '^REFUSED' evexdown_plant-op.out || true
+          echo "evexdown plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexdown_plant.out)" = 1
+          grep -q '^DIFF l_vpmovqd_z_r_18_17_e .*REGISTERS DIFFER' evexdown_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexdown_plant-mem.out)" = 1
+          grep -q '^DIFF l_vpmovsdw_z_s_17_mis .*MEMORY DIFFERS' evexdown_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED l_vpmovwb_x_r_2_1:' evexdown_plant-op.out
+
+      - name: EVEX C7 down-converts referee (set BJ; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexdown_probe > evexdown.out; rc=$?
+          set -e
+          head -2 evexdown.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexdown.out || true
+          tail -1 evexdown.out
+          n=$(python3 mk_evexdown_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexdown probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexdown.out
+
+      - name: EVEX C7 down-converts (set BJ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexdown-${{ matrix.os }}
+          path: hwprobe/evexdown*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

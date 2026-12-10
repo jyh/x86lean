@@ -40137,3 +40137,31 @@ hour.
   three times, where every earlier wave's memory pin was a load. **The re-price: a C7 pin reads 111 ms to about 1 s, a
   store pin at EVEX.512 about 1 s,** so P7's kernel forecast is its pin count times 111-1,010 ms, and P7's K is judged
   against that range, not §3's. No semantic question rides on this; it is a cost, read and declared.
+- ⚠️ *Added at §6:* §5's sentence on WHY the store pin costs more ("32 bytes written and the agreement's 64-byte window read
+  three times") is a hypothesis written beside the number, not a measurement: no pin separated the write from the
+  agreement's reads. The figures stand; the mechanism is unmeasured.
+
+### 6. P2's result (12-09 20:5x PST): set BJ, the generator, before any processor
+- **`hwprobe/mk_evexdown_rows.py`** (set AT's frame, prefix `l_`: its one hit anywhere is a Python local, `l_now`, in
+  `scripts/check_prose_lean.py`): **324 functions, 756 rows** — 18 spellings × 3 lengths × (4 register shapes, 2 stores);
+  a register function runs an EDGE row and a random row, a store function an edge row at offset 0, a random row at 3·64
+  and an edge row at 0x48 past a 64-byte boundary. An edge row's source elements cycle through the 11 edges of its (f,
+  t) from a per-function offset; the selftest reads that every spelling puts every edge inside VL on some row, and that
+  every saturating spelling has a row where saturation and truncation differ (12 of 12). Every row derived TWICE (the
+  SDM's conversions element by element over byte arrays, and the whole register as one integer with min/max) and refused
+  where they differ.
+- **Eight wrong rules, each refused on named rows:** (a) the saturations swapped 478 of 756 · (b) the signed bounds off by
+  one 239 · (c) VPMOVUS* reading the source signed (packusdw's rule) 225 · (d) truncation keeping the high t bits 246 ·
+  (e) the register destination's bits above n·t kept 432 · (f) a store writing len/8 bytes 324 · (g1) R′ dropped 314 ·
+  (g2) X dropped 216. ⚠️ §3's (g) named R′ "or the destination's high bit"; both are run, as two rows.
+- **The reach the frame reads:** every register row reads ZERO above its n·t bits over a non-zero seed (432 of 432); every
+  store writes exactly its n·t bytes and nothing beyond (324 of 324, the buffer compared whole); no register row writes
+  memory.
+- **The bytes are clang's** (`evexdown_bytes.py`, 324; each EVEX with L′L the SOURCE's length, and F3.0F38.W0 with its
+  spelling's opcode, 30-35, 20-25 or 10-15, read from the bytes); GNU as's reading is the selftest's Linux arm, NOT RUN on
+  this box (declared). The probe and its three plants build for x86-64 with 0 warnings and 0 errors; under Rosetta the
+  probe REFUSES by set AT's guard, rc 3, the designed refusal. No ECX bit: `evexmov-ran` covers the set. `hwprobe.yml`
+  gains set BJ's three steps and artifact on set BH's shape; `ci.yml` runs the selftest.
+- **Two mutants, each red:** the RULE side reading VPMOVUS*'s source signed (`build` refuses on `l_vpmovuswb_x_r_2_1_e`),
+  and the TEXTBOOK's store writing len/8 bytes (`build` refuses on `l_vpmovwb_x_s_1_e`). Unmutated: 756 rows, rc 0. The
+  selftest PASSES, 30 arms.

@@ -847,6 +847,8 @@ jobs:
           python3 hwprobe/mk_evexvbmi2_rows.py --selftest
           python3 hwprobe/mk_evexvbmi2_anchors.py --selftest
           python3 hwprobe/mk_evexvbmi2_anchors.py --check
+          # D532: set BJ, class C's family C7 (Z3-C7), the EVEX down-converts (its pins join at P7).
+          python3 hwprobe/mk_evexdown_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
