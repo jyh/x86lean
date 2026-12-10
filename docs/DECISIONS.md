@@ -41146,6 +41146,17 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
   892-1,060 under load 16-17 reads 676-795 here, its top reading 0.99 of the ceiling: the margin is thin and is the one
   to watch in the K.
 
+### 13. P3's first silicon reading: INTEL HELD (hwprobe run 48503870811 at a648d2f, the P2 push; read 12-10 02:3x PST)
+- **The leg:** the ubuntu referee drew an **Intel Xeon Platinum 8573C**. Set BN's guard line read `cpuid.07.ebx.req
+  f1bf2fbb  required 10000000  AVX512CD=1`, so the probe ran (the frame change's guard, §6, read on a part that has the
+  bit).
+- **Set BN: rows 156 (fault 0, run 156) disagreements 0**, the probe rc 0 against the generator's own 156; the three
+  controls exact (the plant rc 1, the plant-mem rc 1, each one DIFF on its named row; the plant-op rc 2). Every earlier
+  Z3 set on the same leg read 0 disagreements too (BD 346, BE 948, BF 108, BG 588, BH 252, BI 756, BJ 756, BK 684, BL
+  171, BM 234), and set B's 316.
+- **OWED for P3:** the second vendor (AMD with AVX512CD; every later push of the stack carries set BN, so any AMD draw of
+  z3-c9's or z3-c10a's runs reads it); then the K.
+
 ## D540 — Z3-C9 (row 243, O4): the EVEX quadword alignment VALIGNQ, SEALED before any model work
 
 **Why.** D495 §5's class C family C9 is **valignq, 47 instances (dav1d), AVX512F**, a two-source quadword shift across
