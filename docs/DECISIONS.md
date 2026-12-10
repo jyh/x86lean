@@ -39997,3 +39997,14 @@ banks inside an hour.
   VPSHRD takes from the memory operand at that count (SRC2's bit 34 of element 0).
 - **OWED: P7's K**, the new unit's reading on katmai against its pin count times P0's range (324 × 116-766 ms, about
   38 s to 248 s of kernel), after the composite K for C4-C5 ends.
+
+### 10. P6's result (12-09 20:21-20:34 PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C6 head (4ecb23c) and at the base (z3c5, a2a8239) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0,
+  the oracle-availability and driver-CR4 gates CLEAN in each, and the two compare sections **byte-equal** (231 bytes
+  each). `x86lean-diff` built in each tree first, `saltbuild EXIT=0`. The differential's population is the scalar and
+  SSE/VEX forms x86isa runs, so P6 is the claim that adding the arms moved nothing it CAN see. Every D531 prediction is
+  now measured except P3 (silicon, queued on runners) and P7's K.
+- Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
+  in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 2.7 at the
+  head's start and 2.5 at the base's.
