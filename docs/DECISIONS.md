@@ -38860,3 +38860,13 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
 - **Not a reading:** hwprobe run 48436228651 (head c6b3d90) drew an AMD EPYC 7763, which has no AVX-512: set AT's guard
   refused by CPUID (`evexmov cpuid rc=3`), so no leg read set BE and `evexmov-ran`/`evexsh-ran` failed by design.
 - **OWED for P3:** an INTEL part with AVX-512, re-drawn by dispatch until one reads; and the encoding sweep at the head.
+
+### 11. P3's second reading: INTEL HELD (hwprobe run 48447174713, ubuntu leg, head a585d38) — P3 holds on both vendors
+- **The part:** Intel Xeon 6975P-C, `cpuid.07.ebx f1bf27eb xcr0 000602e7 AVX512F=1 DQ=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1`.
+- **The referee:** `rows 948 (fault 0, run 948) disagreements 0`, the row count derived from the generator (948). **On the
+  second vendor the model's answer for all twelve arms agrees with silicon.** The run concluded success on all its jobs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF q_vinserti32x8_z_r_18_17_19_i1_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF q_vextracti32x8_z_m_17_i1_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  q_vinsertf32x4_y_r_2_1_3_i0`). GNU as re-encodes 0 of 380 forms differently on this leg too.
+- **P3 HELD on both vendors** (§10 AMD EPYC 9V74, this § Intel Xeon 6975P-C). OWED for P3: `encoding_sweep.py --rev <the
+  head>` (0 NEW for C3's 13, §2), which needs #257 (D524) on master. Then the K on katmai.
