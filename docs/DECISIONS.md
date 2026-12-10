@@ -40100,3 +40100,21 @@ hour.
 - **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
 - **The ceiling of the forecast:** one new function and one fold, priced at Z1's rate (36-103 min a step that holds),
   the generator the size of C6's (eighteen spellings over one rule). A vendor disagreement is a fork that returns to him.
+
+### 4. P4's result (12-09 20:41-20:44 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD.** `EvexDown ∈ {wb, db, qb, dw, qw, qd}` (`tag`, `wide`, `narrow`, `all`), `EvexSat ∈ {trunc, ssat, usat}`
+  (`tag`, `all`) and two `EvexOp` arms: `pmovdn` (to a register: all 512 bits written, every bit above n·narrow zero,
+  `dst` not read) and `pmovdnm` (a STORE of n·narrow bits through `writeDown`: 2, 4 and 8 bytes by `writeMem` at w, d and
+  q, 16 by `writeMem128`, 32 by `writeEvex .l256`). `dnLane` is the SDM's three conversions over any (f, t), and
+  `vpmovdnAux` the fold on `vpmovxAux512`'s shape. Threaded through `operands`, `anyLocked`, `mnemonic` (`vpmov` ++ the
+  saturation's infix ++ the kind's tag) and `Tests/Coverage.lean`'s `isMemDestVector` (`pmovdn` false; `pmovdnm` TRUE,
+  a store, as every EVEX store arm there answers) in the same commit. Additions only: no existing arm changes.
+- **The theorems** (`X86.C7`): `dnLane_ssat_dw : dnLane .ssat 32 16 = ssatW` and `dnLane_ssat_wb : dnLane .ssat 16 8 =
+  ssatB` (packssdw's and packsswb's signed saturations, the general function's computed bounds rewritten to the pack
+  rows' literals by `decide`), and `dnLane_trunc` (truncation is `setWidth`, by `rfl`). Proved first in a core-only
+  scratch with seven `decide` examples at the saturation edges (0 errors, 0 warnings).
+- **Builds:** `X86` (23 jobs; Syntax, Evex, Semantics and Theorems rebuilt) and `Tests.Coverage`, each `saltbuild EXIT=0`,
+  0 tagged errors counted in both orders; no warning in the C7 line ranges (95 in the X86 log, none there). **The
+  audit:** `dnLane_ssat_dw` and `dnLane_ssat_wb` read **[propext, Quot.sound]**, `dnLane_trunc` **[propext]**, beside the
+  imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`, 0 tagged errors, taken after
+  `X86` was built from the last source write.

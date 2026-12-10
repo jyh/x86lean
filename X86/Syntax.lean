@@ -2368,6 +2368,38 @@ def EvexShd.width : EvexShd → Nat
 
 def EvexShd.all : List EvexShd := [.w, .d, .q]
 
+/-- ⭐ Z3-C7 (D532): the element widths of an EVEX down-convert, VPMOV*/VPMOVS*/VPMOVUS* (the source's `wide` bits to the
+destination's `narrow`). -/
+inductive EvexDown where
+  | wb | db | qb | dw | qw | qd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The suffix after `vpmov`/`vpmovs`/`vpmovus`. -/
+def EvexDown.tag : EvexDown → String
+  | .wb => "wb" | .db => "db" | .qb => "qb" | .dw => "dw" | .qw => "qw" | .qd => "qd"
+
+/-- The source element width in bits. -/
+def EvexDown.wide : EvexDown → Nat
+  | .wb => 16 | .db | .dw => 32 | .qb | .qw | .qd => 64
+
+/-- The destination element width in bits. -/
+def EvexDown.narrow : EvexDown → Nat
+  | .wb | .db | .qb => 8 | .dw | .qw => 16 | .qd => 32
+
+def EvexDown.all : List EvexDown := [.wb, .db, .qb, .dw, .qw, .qd]
+
+/-- ⭐ Z3-C7 (D532): how an element narrows: truncated (VPMOV*), signed-saturated (VPMOVS*), or read UNSIGNED and
+unsigned-saturated (VPMOVUS*). -/
+inductive EvexSat where
+  | trunc | ssat | usat
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The infix after `vpmov`. -/
+def EvexSat.tag : EvexSat → String
+  | .trunc => "" | .ssat => "s" | .usat => "us"
+
+def EvexSat.all : List EvexSat := [.trunc, .ssat, .usat]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2544,6 +2576,13 @@ inductive EvexOp where
   | shd (k : EvexShd) (left : Bool) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z3-C6 (D531): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
   | shdm (k : EvexShd) (left : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C7 (D532): VPMOV*/VPMOVS*/VPMOVUS* to a REGISTER (EVEX.128, .256 and .512, `len` the SOURCE's length): the
+  source's n = len/wide elements, each narrowed by `dnLane`, to the low n·narrow bits of `dst`, every bit above them zero
+  (`vpmovdnAux`). `dst` is ModRM.rm and is NOT read; `src` is ModRM.reg (with R′). -/
+  | pmovdn (k : EvexDown) (sat : EvexSat) (len : EvexLen) (dst src : ZReg)
+  /-- Z3-C7 (D532): the same as a STORE: the n·narrow bits (2 to 32 bytes) at `ea`, nothing beyond (no alignment rule; the
+  masked forms are Z2's). -/
+  | pmovdnm (k : EvexDown) (sat : EvexSat) (len : EvexLen) (ea : Ea) (src : ZReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2600,6 +2639,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C6 (D531).
   | .shd .. => []
   | .shdm _ _ _ _ _ ea _ => [.mem ea]
+  -- Z3-C7 (D532).
+  | .pmovdn .. => []
+  | .pmovdnm _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2639,6 +2681,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C6 (D531).
   | .shd .. => false
   | .shdm _ _ _ _ _ ea _ => ea.lock
+  -- Z3-C7 (D532).
+  | .pmovdn .. => false
+  | .pmovdnm _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2685,6 +2730,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .ternlog k .. | .ternlogm k .. => k.mnemonic
   -- Z3-C6 (D531).
   | .shd k left .. | .shdm k left .. => (if left then "vpshld" else "vpshrd") ++ k.tag
+  -- Z3-C7 (D532).
+  | .pmovdn k sat .. | .pmovdnm k sat .. => "vpmov" ++ sat.tag ++ k.tag
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

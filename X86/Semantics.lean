@@ -1823,6 +1823,35 @@ imm8 mod w, so n < w and at n = 0 both return `a`. `C6.shdLane_left`/`shdLane_ri
 def shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w :=
   if left then ((a ++ b) <<< n).extractLsb' w w else ((b ++ a) >>> n).extractLsb' 0 w
 
+/-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
+five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
+maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
+packusdw's `usatDW`, which reads its source SIGNED. `C7.dnLane_ssat_dw`/`_wb` are packssdw's and packsswb's rules. -/
+def dnLane (sat : EvexSat) (f t : Nat) (x : BitVec f) : BitVec t :=
+  match sat with
+  | .trunc => x.setWidth t
+  | .ssat =>
+      if x.slt (BitVec.ofInt f (-(2 ^ (t - 1) : Int))) then BitVec.ofInt t (-(2 ^ (t - 1) : Int))
+      else if (BitVec.ofNat f (2 ^ (t - 1) - 1)).slt x then BitVec.ofNat t (2 ^ (t - 1) - 1)
+      else x.setWidth t
+  | .usat => if 2 ^ t - 1 < x.toNat then BitVec.allOnes t else x.setWidth t
+
+/-- ⭐ Z3-C7 (D532) — the down-convert fold, from the top down (`vpmovxAux512`'s shape): element `i` of the source (`f`
+bits) through `dnLane` to bits `t·i` of the result; every bit above `t·n` is 0. -/
+def vpmovdnAux (sat : EvexSat) (f t : Nat) (src : BitVec 512) : Nat → BitVec 512
+  | 0 => 0
+  | i + 1 =>
+      (vpmovdnAux sat f t src i) ||| (((dnLane sat f t (src.extractLsb' (i * f) f)).setWidth 512) <<< (i * t))
+
+/-- Z3-C7 (D532): a down-convert's STORE, the low `nb` bytes of `v` at `a` (nb = n·t/8 ∈ {2, 4, 8, 16, 32}), nothing
+beyond. -/
+def writeDown (s : Cpu) (nb : Nat) (a : BitVec 64) (v : BitVec 512) : Cpu :=
+  if nb == 2 then s.writeMem .w a (v.setWidth 64)
+  else if nb == 4 then s.writeMem .d a (v.setWidth 64)
+  else if nb == 8 then s.writeMem .q a (v.setWidth 64)
+  else if nb == 16 then s.writeMem128 a (v.extractLsb' 0 128)
+  else s.writeEvex .l256 a v
+
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
 
@@ -2202,6 +2231,15 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i =>
         vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C7 (D532): the down-converts, `vpmovdnAux` over n = len/wide source elements. To a register: all 512 bits are
+  -- written, every bit above n·narrow zero (DEST[MAXVL-1:VL·t/f] := 0); `dst` is not read. To memory: n·narrow bits and
+  -- nothing beyond. No flag, no MXCSR, no alignment rule.
+  | .pmovdn k sat len dst src =>
+      let n := len.bits / k.wide
+      (s.setZmmEvex .l512 dst (vpmovdnAux sat k.wide k.narrow (s.getZmm src) n)).setRip nr
+  | .pmovdnm k sat len ea src =>
+      let n := len.bits / k.wide
+      (writeDown s (n * k.narrow / 8) (ea.addr s nr) (vpmovdnAux sat k.wide k.narrow (s.getZmm src) n)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

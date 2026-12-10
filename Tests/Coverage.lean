@@ -1593,7 +1593,11 @@ def isMemDestVector (v : Vec) : Bool :=
       | .ternlog .. | .ternlogm .. => false
       -- Z3-C6 (D531), in the SAME COMMIT as the constructors: both arms write a vector register only (`shdm`'s `Ea` is a
       -- SOURCE).
-      | .shd .. | .shdm .. => false)
+      | .shd .. | .shdm .. => false
+      -- Z3-C7 (D532), in the SAME COMMIT as the constructors: `pmovdn` writes a vector register only; `pmovdnm` is a
+      -- STORE, its `Ea` the DESTINATION.
+      | .pmovdn .. => false
+      | .pmovdnm .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

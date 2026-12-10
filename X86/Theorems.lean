@@ -3088,4 +3088,30 @@ theorem shdLane_right (w n : Nat) (h : n < w) (a b : BitVec w) :
 
 end C6
 
+/-! ⭐ Z3-C7 (D532) P4 — THE DOWN-CONVERT'S ELEMENT IS THE PACK ROWS' RULE WHERE ONE EXISTS. `dnLane` is written once over
+every (f, t); at the two widths the legacy pack instructions narrow, its signed saturation IS theirs (`ssatW`, packssdw;
+`ssatB`, packsswb, D335/D409), and its truncation is `setWidth`. The unsigned rule has no legacy twin (packusdw reads its
+source signed). -/
+namespace C7
+
+theorem dnLane_ssat_dw : dnLane .ssat 32 16 = ssatW := by
+  funext x
+  have h1 : BitVec.ofInt 32 (-(2 ^ (16 - 1) : Int)) = (0xFFFF8000 : BitVec 32) := by decide
+  have h2 : BitVec.ofInt 16 (-(2 ^ (16 - 1) : Int)) = (0x8000 : BitVec 16) := by decide
+  have h3 : BitVec.ofNat 32 (2 ^ (16 - 1) - 1) = (0x00007FFF : BitVec 32) := by decide
+  have h4 : BitVec.ofNat 16 (2 ^ (16 - 1) - 1) = (0x7FFF : BitVec 16) := by decide
+  simp only [dnLane, ssatW, h1, h2, h3, h4]
+
+theorem dnLane_ssat_wb : dnLane .ssat 16 8 = ssatB := by
+  funext x
+  have h1 : BitVec.ofInt 16 (-(2 ^ (8 - 1) : Int)) = (0xFF80 : BitVec 16) := by decide
+  have h2 : BitVec.ofInt 8 (-(2 ^ (8 - 1) : Int)) = (0x80 : BitVec 8) := by decide
+  have h3 : BitVec.ofNat 16 (2 ^ (8 - 1) - 1) = (0x007F : BitVec 16) := by decide
+  have h4 : BitVec.ofNat 8 (2 ^ (8 - 1) - 1) = (0x7F : BitVec 8) := by decide
+  simp only [dnLane, ssatB, h1, h2, h3, h4]
+
+theorem dnLane_trunc (f t : Nat) (x : BitVec f) : dnLane .trunc f t x = x.setWidth t := rfl
+
+end C7
+
 end X86
