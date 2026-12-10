@@ -41132,3 +41132,55 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
   (x264). 4 = §1's 4, to the instance.
 - **OWED for P3:** silicon on both vendors, each with AVX512CD (hwprobe 48503870811 at a648d2f, the P2 push, is queued);
   P0's judged reading at a load under 5 (§5); then P7's K.
+
+## D540 — Z3-C9 (row 243, O4): the EVEX quadword alignment VALIGNQ, SEALED before any model work
+
+**Why.** D495 §5's class C family C9 is **valignq, 47 instances (dav1d), AVX512F**, a two-source quadword shift across
+the WHOLE vector (no lane), one new function. Measured again at this base from `docs/DEMAND-CENSUS.md.json`: dav1d
+valignq 48 = **47 in the register-file bucket** and 1 in the "EVEX, no new state" bucket. Set AT's four EBX features
+cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C4 to C11c).
+
+### 1. The scope, re-measured by shape (12-10 01:0x PST, yukon, D526 §1's instrument with valignq and valignd)
+- **Control, exact:** the population in every bucket equals the JSON's (47 register-file, 1 no-new-state); valignd has 0.
+- **The shapes** (AT&T order, the imm8 first): `i,z,z,z` 44 at EVEX.512 (imm8 0x1 3 · 0x2 13 · 0x4 1 · 0x6 24 · 0x7 3)
+  and `i,y,y,y` 3 at EVEX.256 (0x2 1 · 0x3 2), every one with an operand at registers 16-31; the no-new-state one is
+  EVEX.256 at registers 0-15 (imm8 0x1), declared and left to its bucket. No memory operand, no opmask, no `{1toN}`.
+- **The prefix, measured over EVERY probe source** (D537 §1's census at af40035): the letters in use are a-j, l-v, x and
+  y; set BO takes `w_` (`k_` and `z_` read too much like a mask and a ZMM in a function name).
+
+### 2. Design
+- **The SDM's rule** (SDM Vol. 2C VALIGND/VALIGNQ, Operation and opcode table, read 12-10 00:5x from a public rendering
+  of the manual, which calls itself unofficial; silicon and P2's second derivation referee it): EVEX.66.0F3A.W1 03 /r ib,
+  CPUID AVX512F (and AVX512VL below 512); `tmp[VL-1:0] := SRC2`, `tmp[2VL-1:VL] := SRC1` (SRC1 = EVEX.vvvv the HIGH half,
+  SRC2 = ModRM.r/m the LOW), `SHIFT = imm8[0]` at 128, `imm8[1:0]` at 256, `imm8[2:0]` at 512, `tmp >>= 64·SHIFT`,
+  `DEST := tmp[VL-1:0]`, `DEST[MAXVL-1:VL] := 0`: one shift over the whole concatenation, never per lane.
+- **One new function:** `alignqVec (k sh : Nat) (hi lo : BitVec 512) : BitVec 512`, quadword i (i < k = len/64) := element
+  i + (sh mod k) of the 2k-quadword concatenation (lo's first, then hi's); `C11c`'s `qwordAt`-shape access. Measured before
+  this seal (12-10 01:0x, yukon, core Lean): **one 512-bit evaluation 1.1 ms of kernel** by `decide`, and an independent
+  Python shift of the 1024-bit concatenation agrees with it. `C9.alignqVec_zero` states that a shift of 0 returns the
+  low source's k quadwords (and zero above), and `C9.alignqVec_full` that a shift of k − 1 puts hi's first k − 1 quadwords
+  above lo's last.
+- **Two `EvexOp` arms:** `palignq (len) (dst src1 src2 : ZReg) (imm : BitVec 8)` and `palignqm (len) (dst src1 : ZReg) (ea :
+  Ea) (imm : BitVec 8)`, `alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64))` over the whole source, bits 511:len
+  zeroed, `dst` NOT read (no alignment rule; `{1toN}` is Z2's). The dword spelling is out of scope (0), declared.
+- **The census: 1 `siliconTable` row** with the `EVEX.128/256/512` token.
+- **The referee: silicon alone,** a new hwprobe set (**BO**, prefix `w_`, §1) under set AT's four features (no ECX or EBX
+  bit). Every value runs: all three lengths, registers 0-15 and 16-31 (each operand alone in 16-31), register and memory
+  sources, and every SHIFT value at each length (0 to k − 1) plus imm8 values with bits above the field set (0x8, 0xFF and
+  random), so the masking is read.
+
+### 3. Predictions, each stated so that it can fail
+- **P0:** six pins at registers 17-19 (palignq at EVEX.512 imm 6 and imm 0xFF, at EVEX.256 imm 3, at EVEX.128 imm 1; the
+  load palignqm at EVEX.512 imm 2 and EVEX.256 imm 7) read **100 to 800 ms** a pin: the frame's price (D536 §5's 113-649)
+  plus two 1.1 ms evaluations, priced this time against the measured lane function.
+- **P1:** x86isa refuses every C9 EVEX encoding (`FORMS`, `refuses`, `Z3-C9:`).
+- **P2:** every row agrees with the textbook (the SDM's 2VL-bit shift) and a second derivation (a list rotation of the 2k
+  quadwords); and each wrong rule disagrees on a named row: (a) SRC1 and SRC2's halves swapped; (b) the shift to the
+  LEFT; (c) the imm8 not masked to the length's field (mod 8 at every length); (d) the shift within each 128-bit lane (a
+  PALIGNR-like rule); (e) dword elements (VALIGND's rule at the q spelling); (f) EVEX.V′, R′ or X dropped; (g) bits
+  511:len kept.
+- **P3:** 0 disagreements on every AVX-512 part, both vendors; the sweep reads 0 NEW for valignq.
+- **P4:** the two arms, the function, the two theorems.
+- **P5:** the EVEX line rises by **exactly 47, all dav1d**.
+- **P6:** the differential at the head reads the base's own counts, each from a run.
+- **P7:** the new unit's K reads its pin count times P0's range.
