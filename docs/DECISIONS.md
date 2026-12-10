@@ -40381,7 +40381,10 @@ D533; D533 went to the flag-strictness gate's third state.)
 - **The census: 7 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's to C7's
   are; the consistency arm refuses one that also carries a VEX row (none has a VEX spelling).
 - **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BK**) and the prefix
-  `v_` (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). Every value runs: all seven spellings,
+  `v_` (written "unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named"; ⚠️ CORRECTED 12-09 23:1x, D537
+  §1: NOT unused — the simda sets name their functions `v_<sse mnemonic>`, and the check read only `FN(` labels and `v_vp`
+  strings. Measured over every probe source, 0 of set BK's 522 names is shared with theirs, and each `SILICON_PATHS` entry
+  reads only its own generator's header, as D373's two simda sets already share `v_`). Every value runs: all seven spellings,
   all three lengths, registers 0-15 and 16-31 (each operand alone in 16-31), the rotates' register and memory sources at
   an aligned and an unaligned address; per shift row a count vector whose words include 0, 1, 15, 16, 17, 255, 256,
   0x7FFF, 0x8000 and 0xFFFF beside random words, and a source whose words include 0x8000 and 0x7FFF; per rotate the imm8
