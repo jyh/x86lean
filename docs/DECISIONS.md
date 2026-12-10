@@ -40272,6 +40272,17 @@ hour.
   478 of 756 rows each), and GNU as on this leg encodes 0 of 324 forms differently.
 - **OWED for P3:** an INTEL AVX-512 part. Then P7's K on katmai.
 
+### 13. P3's second reading: INTEL HELD (hwprobe run 48484992808, the z3-c8 push at 371e172, ubuntu leg, read 12-09 22:4x PST) — P3 holds on both vendors
+- **The run is z3-c8's**, two stack levels up: set BJ's generator, bytes and assembly and set AT's frame are byte-identical
+  between this decision's P2 (637f152) and 371e172 (`git diff --quiet`, rc 0), so its BJ rows are this decision's rows.
+- **The part:** Intel Xeon 6975P-C; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 756 (fault 0, run 756) disagreements 0` (`evexdown probe rc=0`, the generator's 756): every
+  down-convert spelling at every length, register and store, registers 0-31, agrees with silicon on the second vendor.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF l_vpmovqd_z_r_18_17_e … REGISTERS DIFFER`), plant-mem rc
+  1 (`DIFF l_vpmovsdw_z_s_17_mis … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED l_vpmovwb_x_r_2_1`). GNU as on this leg: 0 of
+  324 differ.
+- **P3 COMPLETE** (§12 AMD EPYC 9V74, this § Intel Xeon 6975P-C; the sweep §11). What remains for Z3-C7 is P7's K.
+
 ## D533 — the flag-strictness gate's third state (row 238, O4): a literal-only DATA MODULE has no main path, and the gate now names it EXCLUDED instead of reddening on it
 
 **Why.** ci.yml run 48462408336 (a dispatch on paris/z3-c5 a2a8239, the Z3 stack's first landing head) read job by job at
@@ -40526,6 +40537,18 @@ D533; D533 went to the flag-strictness gate's third state.)
   plus 8 vprord at reg.128 in the `vmlinux-kernel` column, which the demand census does not count, to the instance.
 - **OWED for P3:** the silicon reading on both vendors (run 48482666095, the P2 push, drew an AMD EPYC 7763 with no
   AVX-512 and read nothing; 48484992808 and the dispatch 48486616769 are queued). Then P7's K.
+
+### 12. P3's first silicon reading: INTEL HELD (hwprobe run 48484992808, the P7 push at 371e172, ubuntu leg, read 12-09 22:4x PST)
+- **The part:** Intel Xeon 6975P-C; set AT's guard read AVX512F/DQ/BW/VL present (set BK requires no ECX bit, §2).
+- **The referee:** `rows 684 (fault 0, run 684) disagreements 0` (`evexshrot probe rc=0`, the generator's 684): **every
+  word shift at every named count (0, 1, 15, 16, 17, 255, 256, 0x7fff, 0x8000, 0xffff) and every rotate at every named
+  imm8, at every length, registers 0-31, the rotates from memory too, agrees with silicon on this part.** So the
+  processor reads the WHOLE count word (wrong rules (a) and (c) disagree on 135 and 90 rows) and fills an arithmetic
+  shift above 15 with the sign ((b), 44 rows).
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF v_vpsrlvw_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-mem
+  rc 1 (`DIFF v_vprorq_z_m_18_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED v_vpsrlvw_x_r_2_1_3`). GNU as on this leg:
+  0 of 261 differ. The same leg read set BI (756) and set BJ (756), each 0 disagreements.
+- **OWED for P3:** an AMD AVX-512 part (the dispatch 48486616769 is queued). Then P7's K.
 
 ## D536 — Z3-C11a (row 240, O4): the EVEX quadword low multiply VPMULLQ and the multishift VPMULTISHIFTQB, SEALED before any model work
 
