@@ -4090,6 +4090,66 @@ jobs:
           name: evexdown-${{ matrix.os }}
           path: hwprobe/evexdown*.out
 
+      # D534 (set BK, Z3-C8): the variable word shifts VPSRLVW/VPSRAVW/VPSLLVW and the immediate rotates VPROLD/VPRORD/
+      # VPROLQ/VPRORQ at EVEX.128, .256 and .512, registers 0-31, the rotates from a register and from memory; x86isa
+      # implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is
+      # `evexshrot_probe*.c`, never the template's own name) in set AT's frame. No C8 form needs a CPUID bit beyond set
+      # AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      - name: EVEX C8 word shifts and rotates rows (set BK), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexshrot_rows.py --selftest
+          python3 mk_evexshrot_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexshrot_rows.py ${v:+--$v} > evexshrot_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexshrot_rows${v:+_$v}.h\"/" evexmov_probe.c > evexshrot_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexshrot_probe${v:+_$v} evexshrot_probe${v:+_$v}.c evexshrot_ops.S
+          done
+
+      - name: EVEX C8 word shift and rotate controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexshrot_probe_plant > evexshrot_plant.out; rc_plant=$?
+          ./evexshrot_probe_plant-mem > evexshrot_plant-mem.out; rc_mem=$?
+          ./evexshrot_probe_plant-op > evexshrot_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexshrot_plant.out evexshrot_plant-mem.out || true
+          grep '^REFUSED' evexshrot_plant-op.out || true
+          echo "evexshrot plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexshrot_plant.out)" = 1
+          grep -q '^DIFF v_vpsrlvw_z_r_18_17_19_s0 .*REGISTERS DIFFER' evexshrot_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexshrot_plant-mem.out)" = 1
+          grep -q '^DIFF v_vprorq_z_m_18_i0_a0 .*MEMORY DIFFERS' evexshrot_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED v_vpsrlvw_x_r_2_1_3:' evexshrot_plant-op.out
+
+      - name: EVEX C8 word shifts and rotates referee (set BK; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexshrot_probe > evexshrot.out; rc=$?
+          set -e
+          head -2 evexshrot.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexshrot.out || true
+          tail -1 evexshrot.out
+          n=$(python3 mk_evexshrot_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexshrot probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexshrot.out
+
+      - name: EVEX C8 word shifts and rotates (set BK), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexshrot-${{ matrix.os }}
+          path: hwprobe/evexshrot*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

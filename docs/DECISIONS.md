@@ -40418,3 +40418,37 @@ D533; D533 went to the flag-strictness gate's third state.)
 - **P0 REFUTED AT ITS FLOOR, on the cheap side:** the EVEX.128 rotate read 103 and 105 ms in runs 1 and 2, under the
   sealed 111 (D532 §5's floor); every other reading is inside 111-1,010. Re-priced, as read: **103 to 776 ms a pin**,
   the load costing most (its `emAgrees` reads the memory window). P7's forecast is the pin count times that range.
+
+### 6. P2's result (12-09 22:0x PST): set BK, the generator, before any processor
+- **`hwprobe/mk_evexshrot_rows.py`, set BK, prefix `v_`: 261 functions, 684 rows.** The shifts: 3 mnemonics × 3 lengths ×
+  5 register sets (all in 0-15, all in 16-31, and each of src1, the destination and the count ALONE in 16-31), one function
+  each and four rows: s0 the named counts word by word (0, 1, 15, 16, 17, 255, 256, 0x7fff, 0x8000, 0xffff, then 2..14),
+  s1 random counts below 16, s2 below 32, s3 0x8000 and 0xffff then random words; SRC1's first words 0x8000 and 0x7fff.
+  The rotates: 4 mnemonics × 3 lengths × 4 register sets and 2 memory destinations × 3 imm8 slots (two cycling the ten
+  named values of the width, one seeded random), two rows a register function, three a memory one (aligned 0, aligned
+  192, 0x48 past a 64-byte boundary).
+- **Derived twice, and the build refuses a row they disagree on:** the textbook (byte arrays, element by element, the SDM's
+  text with its count guard) and the rule (a shift over Python's unbounded integers with NO guard, which is exact at
+  every count; a rotate as a rotation of the element's bit string). **All 684 agree.**
+- **The twelve wrong rules each disagree:** (a) count mod 16 on 135 rows · (b) an arithmetic count above 15 giving 0 on 44
+  · (c) the count's low byte only on 90 · (d) the dword rule at words on 150 · (e) arithmetic and logical swapped on 120 ·
+  (f) the rotate's direction on 359 · (g) the rotate count unreduced on 263 · (h) the qword count mod 32 on 87 · (i1)
+  EVEX.V′ dropped on 312 · (i2) a shift destination's R′ dropped on 72 · (i3) the r/m register's X dropped on 198 · (j)
+  bits 511:len kept on 456.
+- **The selftest, 39 arms, all hold:** the declared bytes equal clang's for all 261; every encoding is EVEX with its
+  length's L′L, pp 66, its mnemonic's map, opcode and W (the shifts 0F38.W1 10/11/12; the rotates 0F.W0/W1 72) and a
+  rotate's ModRM.reg (/1 left, /0 right) and imm8 as its last byte; the seven spellings equal the model's, read from
+  `X86/Syntax.lean`; every (mnemonic, length, shape) runs all-low and all-high, each register operand alone in 16-31;
+  every rotate runs its ten named imm8 values, every shift function its ten named counts inside its length; every write
+  below 512 bits reads its upper bits zero over a non-zero seed (456 of 456); no row writes memory; the plants exist and
+  hwprobe.yml names them; the row count is derived from the generator; the committed `evexshrot_ops.S` equals `--asm`.
+  GNU as is NOT RUN here (no GNU assembler on this box), declared; CI's build job and hwprobe's ubuntu leg take it.
+- **A defect found by the second derivation before any commit:** the shift kind was sliced as `mn[3:6]` in BOTH
+  derivations ("rlv" for vpsrlvw, not "srl"). The textbook's `else` branch would have run every shift as `sra` and agreed
+  with nothing; the rule's table lookup raised instead, which is how it was seen. Both now slice `mn[2:5]`.
+- **The probe:** set AT's frame, the rows header renamed; no ECX bit is required (the selftest asserts it). Built for
+  x86-64 with clang (`-O1 -Wall`) beside its three plants, 0 warnings each; under Rosetta it REFUSES by CPUID (exit 3,
+  no AVX-512), as a part without the state must. hwprobe.yml gains set BK's three steps and its artifact, and ci.yml
+  its selftest; `evexmov-ran` covers the set.
+- The flag-strictness gate (D533) reads CLEAN with set BK staged: 216 of 216 scripts, 7 data modules EXCLUDED, the new
+  byte table among them.
