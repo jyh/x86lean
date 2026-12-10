@@ -1151,12 +1151,17 @@ jobs:
   # kernel-cost-selftest carries a STEP-level `timeout-minutes`, summing to at most 350 per job (check_ci_shards.py
   # check 11). A JOB-level one would end the job CANCELLED, as the 360-minute cap does; a step's ends it FAILED,
   # naming the step. A new step in these jobs needs its own, and the measuring step's budget is what remains.
+  # ⭐ D523: n = 9 shards (from 6) AND the measuring step 330 min (from 300), paid for inside the job: checkout,
+  # lean-action and upload held 10 + 30 + 10 min and took at most 0.2, 0.3 and 0.0 min over 24 shard jobs, so they
+  # hold 5 + 10 + 5 and check 11's 350 a job is unchanged. The n = 6 plan was set on a fast draw: three runs of ONE
+  # Lean tree timed shards out at 300 min (48225357160, master cc572225, concluded FAILURE; 48243128404; 48341826896).
+  # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
   kernel-delta-shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     permissions:
       contents: read
     concurrency:
@@ -1164,20 +1169,20 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+        timeout-minutes: 10
         with:
           auto-config: false
           build: false
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
-        timeout-minutes: 300
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/6 --out kd-shard-${{ matrix.shard }}.json
+        timeout-minutes: 330
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/9 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: always()
         with:
           name: kd-shard-${{ matrix.shard }}
