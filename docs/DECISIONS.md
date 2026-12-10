@@ -40705,3 +40705,51 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   83/reg.512 14 and /reg.256 1 (dav1d). 25 = §1's 25 credited, to the instance.
 - **OWED for P3:** silicon on both vendors, each with AVX512_VBMI (the z3-c11a runs 48488099131 and 48489865698 are
   queued). Then P7's K.
+
+## D537 — Z3-C11b (row 241, O4): the EVEX GF(2) affine transform VGF2P8AFFINEQB, SEALED before any model work
+
+**Why.** D536 split C11 by CPUID guard; C11b is **vgf2p8affineqb, 26 instances (dav1d), under GFNI (CPUID 07H.0:ECX[8])**,
+measured again at this base from `docs/DEMAND-CENSUS.md.json` (the register-file bucket: dav1d 26). Stacked on
+paris/z3-c11a (8756f75, which carries C4 to C11a).
+
+### 1. The scope, re-measured by shape (12-09 23:0x PST, yukon, D526 §1's instrument with the three GFNI spellings)
+- **Control, exact:** the population in every bucket equals the JSON's; vgf2p8affineinvqb and vgf2p8mulb have 0.
+- **The shapes** (AT&T order, the imm8 first): `i,z,z,z` 26, all at EVEX.512, 16 at registers 0-15 and 10 at 16-31, every
+  one with imm8 0x0. No memory operand in the register-file bucket.
+- **Not credited here, declared:** the 34 with an opmask or `{1toN}` (imm 0x0 and 0x10; Z2's).
+
+### 2. Design
+- **The SDM's rule** (SDM Vol. 2B GF2P8AFFINEQB, read 12-09 from a public rendering of the manual): for each byte i of the
+  destination, with x the byte i of SRC1 (EVEX.vvvv) and A the quadword of SRC2 (ModRM.rm) that holds it, `DEST.byte[i]
+  := affine_byte(A, x, imm8)`, where bit b of the result is `parity(A.byte[7 − b] AND x) XOR imm8.bit[b]`.
+  DEST[MAXVL-1:VL] := 0.
+- **One new function:** `gfAffineByte (a : BitVec 64) (x imm : BitVec 8) : BitVec 8`, the SDM's bit formula as written (a
+  parity fold per bit), applied to every byte of every lane by `gfAffineLane (a x : BitVec 64) (imm)` (byte j of x with the
+  same quadword a). `C11b.gfAffine_identity` states, by `decide` over all 256 bytes, that the identity matrix
+  0x0102040810204080 with imm8 0 returns x.
+- **Two `EvexOp` arms:** `gfaff (len) (dst src1 src2 : ZReg) (imm)` and `gfaffm (len) (dst src1 : ZReg) (ea : Ea) (imm)`,
+  `vlanes 64` over every lane, bits 511:len zeroed, `dst` NOT read (no alignment rule; `{1toN}` is Z2's).
+- **The census: 1 `siliconTable` row** with the `EVEX.128/256/512` token. The VEX and legacy GFNI spellings are out of
+  scope (0 in the corpus's register-file bucket), declared.
+- **The referee: silicon alone,** a new hwprobe set (**BM**, prefix `f_`, unused, read before it is named) whose rows header
+  requires **GFNI** (`ZREQ_ECX7 = 0x100`). The probe's ECX guard line prints no bit 8 today, so `evexmov_probe.c`'s
+  printf gains `GFNI=%u` (bit 8), as D531 added bit 6: every earlier set's guard names keep their bits. hwprobe.yml gains
+  set BG's guard shape (rc 3 accepted only where the OS also reports no `gfni`) and a `evexgf-ran` job. Every value runs:
+  all three lengths, registers 0-15 and 16-31 (each operand alone in 16-31), register and memory sources; matrices the
+  identity, zero, all-ones, the AES S-box's affine matrix 0xF1E3C78F1F3E7CF8 and random ones; imm8 0, 0x63, 0x10, 0xFF
+  and random.
+
+### 3. Predictions, each stated so that it can fail
+- **P0:** six pins at registers 17-19 (gfaff at EVEX.512, .256 and .128, imm 0 and 0x63; the load gfaffm at EVEX.512 and
+  .256) read **103 to 776 ms** a pin.
+- **P1:** x86isa refuses every C11b EVEX encoding (`FORMS`, `refuses`, `Z3-C11b:`).
+- **P2:** every row agrees with the per-byte textbook (the SDM's parity formula) and a second derivation (the 8×8 bit matrix
+  as rows of an integer matrix over GF(2), the product computed by XOR of selected rows); and each wrong rule disagrees on a
+  named row: (a) the matrix bytes in the wrong order (A.byte[b] for bit b, not A.byte[7 − b]); (b) the imm8 not XORed;
+  (c) the imm8's bits reversed; (d) SRC1 and SRC2's roles swapped; (e) a quadword's matrix taken from the wrong quadword
+  (the low quadword of the lane for every byte); (f) EVEX.V′, R′ or X dropped; (g) bits 511:len kept.
+- **P3:** 0 disagreements on every AVX-512 part with GFNI, both vendors; the sweep reads 0 NEW for vgf2p8affineqb.
+- **P4:** the two arms, the two functions, the theorem; the probe change leaves every earlier set's selftest green.
+- **P5:** the EVEX line rises by **exactly 26, all dav1d**.
+- **P6:** the differential at the head reads the base's own counts, each from a run.
+- **P7:** the new unit's K reads its pin count times P0's range.
