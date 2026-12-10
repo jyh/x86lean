@@ -38817,3 +38817,26 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   00:33Z: the run concluded success on all five jobs (both referee legs and the three `-ran` jobs).*
 - **P3 HELD on both vendors** (§12 AMD EPYC 9V74, this § Intel Xeon 8370C): 0 disagreements on each, every register
   0-31 written. §12's OWED is discharged. What remains for Z3-C4 is P7's K on katmai (a slot asked of evidence).
+
+### 14. The census red probe lost three anchors at this unit, and read FAIL on CI for 13 hours unread (row 247, 12-10 PST)
+- **What broke:** §9's census change added `_decide`'s evex128Table rule, a SECOND line reading `return evex_name(r),
+  False, "silicon-evex"`, and widened the EVEX line's report set to `… evex_lane_of(model) | evex128_of(model))`. Three of
+  `scripts/census_redprobe.py`'s D485 anchors then read **2, 2 and 0 hits**, so the probe reported `ANCHOR MISSING` for
+  each and `census red probe: FAIL (3 of 58 mutations were not caught)`. §9 ran the census `--selftest` (362 arms) and
+  `--check`, never the probe, so the unit's own receipts could not see it. **D485 §10's defect, the second time.**
+- **Where it sat:** ci.yml dispatch 48426736860 on this branch (953937c, 12-09 15:0x PST): the `build` job red at "Demand-
+  census mapping + … + red probe", with exactly these three lines; the next bank handed it over as "the next head reads
+  each" and no record read it. Run 48462408336 (z3-c5 a2a8239) never reached the step: `build` failed first at "Flag
+  strictness" (row 238's repair, on z3-c5) and the census step read SKIPPED. Run 48497909420 (z3-c11b bc007af) read it again, 12-10 01:2x PST,
+  the same three lines; read job by job at z41's boot. Measured locally, same result, at z3-c4 996b7b2 and z3-c10a 1ca4fa1.
+- **The repair (red first):** the unfixed probe at 996b7b2: rc 1, the three `ANCHOR MISSING` lines (2, 2, 0 hits). Each
+  D485 `_decide` anchor now carries its own `if … in evex_lane_of(model):` line, so a further sibling rule cannot make it
+  ambiguous, and the report-set anchor reads the widened line. **Three new arms for this unit's class** (D522): an
+  evex128Table row pooled into covered; credited under its bare name, onto its silicon credit's key; the report set
+  dropping only the evex128Table names. Fixed: `census red probe: PASS (control + 61 mutations, every one of them caught)`,
+  rc 0, every new arm red by the selftest's semantic FAIL line (none stamp-only).
+- **⛔ AND IT HID 32 GATES:** in both runs that reached it (48426736860 and 48497909420), every one of the `build` job's 32
+  steps after the census step read SKIPPED (the primitive census, README Lean blocks, coverage prose, cross-references,
+  published numbers, the paper's listings, the README headline and sources sentences, …). So no CI run on this stack has
+  run them. They are owed at the repaired tip, read job by job, before PR 1 (row 247).
+- **Not measured here:** the probe at any later stack branch after the merge down (each re-runs it at its merge).
