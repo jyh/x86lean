@@ -41718,7 +41718,7 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
 - **Owed, P4 part (b), before P7's pins:** the lanes' `_lt` theorems and `pbound14`'s lane equation (each lane of the
   result is the lane function of the source's lane), D449 (b3b)'s `boundPacked_lanes` shape over `bound14Vec`'s fold.
 
-### 7. P4's part (b), first half: every lane value is a pattern of its format (12-10 04:5x PST, yukon, through the wrapper)
+### 7. P4 part (b): every lane value is a pattern of its format, and the lane equation (12-10 04:5x PST, yukon, through the wrapper)
 - **Added to `X86.Bound14`:** `or_lt64`, `rcp14Canon64_lt`, `rsqrt14Canon64_lt` and the four lanes' `…Lane…_lt` (a `some r`
   from a lane of a pattern below 2^32 or 2^64 is below it too), and `lane14_lt` over both flags: the premise the lane
   equation needs, so no lane carries into the next. `rcp14Canon64_lt` needs no claimed-region premise (Nat's truncated
@@ -41729,5 +41729,11 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   `Lean.trustCompiler` in the same log.
 - **Red:** a binary64 RSQRT NaN lane made to set bit 64 (`x ||| 2^64`) reds exactly `rsqrt14Lane64_lt` (1 tagged error);
   the original restored byte for byte.
-- **Owed, the second half:** `pbound14`'s lane equation over `bound14Vec`'s fold (each lane of the result is `lane14` of
-  the source's lane), by induction on the lane count with these `_lt` lemmas.
+- **The second half, the same session: `bound14Vec_lanes`.** When `bound14Vec` writes a value r over n lanes, r fits n
+  lanes and every lane j < n of r is `lane14` of the source's lane j, so no lane carries into the next and `pbound14`
+  writes each lane's own function. By induction on n through `bound14Vec_succ` (the fold's last step, by `List.range_succ`)
+  with `lane14_lt` and three arithmetic lemmas (`lane_split`, `lane_top`, `lane_bound`). Built rc 0, 3 jobs, 0 tagged
+  errors, no warning; audit rc 0: `bound14Vec_lanes` on [propext, Classical.choice, Quot.sound], the lemmas on [propext]
+  or [propext, Quot.sound], the control `Lean.reduceBool` → `Lean.trustCompiler` in the same log. **Red at the claim:**
+  the definition and its unfolding lemma both made to read source lane j + 1 (a consistent mutant, so the restatement
+  stays green) red exactly inside `bound14Vec_lanes` (2 tagged errors). **P4 is complete.**

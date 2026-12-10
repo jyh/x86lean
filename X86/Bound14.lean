@@ -757,4 +757,70 @@ theorem lane14_lt (rsq dbl : Bool) (x r : Nat) (hx : x < 2 ^ (if dbl then 64 els
   · exact rsqrt14Lane32_lt x r hx h
   · exact rsqrt14Lane64_lt x r hx h
 
+/-! ## P4 part (b), second half: the lane equation over `bound14Vec`'s fold (D543 §7) -/
+
+theorem lane_split (a X P Q : Nat) (hP : 0 < P) : (a + X * Q * P) / P % Q = a / P % Q := by
+  rw [Nat.add_mul_div_right _ _ hP, Nat.add_mul_mod_self_right]
+
+theorem lane_top (a l P Q : Nat) (hP : 0 < P) (ha : a < P) (hl : l < Q) : (a + l * P) / P % Q = l := by
+  rw [Nat.add_mul_div_right _ _ hP, Nat.div_eq_of_lt ha, Nat.zero_add, Nat.mod_eq_of_lt hl]
+
+theorem lane_bound (a l P Q : Nat) (ha : a < P) (hl : l < Q) : a + l * P < Q * P := by
+  have h := Nat.mul_le_mul_right P (show l + 1 ≤ Q from hl)
+  rw [Nat.succ_mul] at h
+  omega
+
+theorem bound14Vec_succ (rsq dbl : Bool) (n v : Nat) :
+    bound14Vec rsq dbl (n + 1) v = (bound14Vec rsq dbl n v).bind fun a =>
+      (lane14 rsq dbl (v / 2 ^ ((if dbl then 64 else 32) * n) % 2 ^ (if dbl then 64 else 32))).map
+        fun r => a + r * 2 ^ ((if dbl then 64 else 32) * n) := by
+  simp only [bound14Vec, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+/-- ⭐ D543 P4 (b): when `bound14Vec` writes a value, every lane j < n of it is `lane14` of the source's lane j (no lane
+carries into the next), and the value fits n lanes. -/
+theorem bound14Vec_lanes (rsq dbl : Bool) (v : Nat) : ∀ (n r : Nat), bound14Vec rsq dbl n v = some r →
+    r < 2 ^ ((if dbl then 64 else 32) * n) ∧ ∀ j, j < n →
+      lane14 rsq dbl (v / 2 ^ ((if dbl then 64 else 32) * j) % 2 ^ (if dbl then 64 else 32))
+        = some (r / 2 ^ ((if dbl then 64 else 32) * j) % 2 ^ (if dbl then 64 else 32)) := by
+  intro n
+  induction n with
+  | zero =>
+    intro r h
+    simp only [bound14Vec, List.range_zero, List.foldl_nil, Option.some.injEq] at h
+    subst h
+    exact ⟨Nat.two_pow_pos _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+  | succ n ih =>
+    intro r h
+    rw [bound14Vec_succ] at h
+    generalize hW : (if dbl then 64 else 32) = W at h ih ⊢
+    cases ha : bound14Vec rsq dbl n v with
+    | none => rw [ha] at h; simp at h
+    | some a =>
+      rw [ha] at h
+      cases hl : lane14 rsq dbl (v / 2 ^ (W * n) % 2 ^ W) with
+      | none => simp [hl] at h
+      | some l =>
+        simp only [hl, Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        obtain ⟨ha1, ha2⟩ := ih a ha
+        have hl1 : l < 2 ^ W := by
+          have hlt := lane14_lt rsq dbl (v / 2 ^ (W * n) % 2 ^ W) l
+          rw [hW] at hlt
+          exact hlt (Nat.mod_lt _ (Nat.two_pow_pos W)) hl
+        have hP : ∀ k, 0 < 2 ^ k := fun k => Nat.two_pow_pos k
+        refine ⟨?_, fun j hj => ?_⟩
+        · rw [Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (W * n)) (2 ^ W)]
+          exact lane_bound a l _ _ ha1 hl1
+        · by_cases hjn : j < n
+          · have e : 2 ^ (W * n) = 2 ^ (W * (n - j - 1)) * 2 ^ W * 2 ^ (W * j) := by
+              rw [← Nat.pow_add, ← Nat.pow_add, ← Nat.mul_succ, ← Nat.mul_add]
+              congr 2
+              omega
+            rw [e, ← Nat.mul_assoc, ← Nat.mul_assoc, lane_split a _ _ _ (hP _)]
+            exact ha2 j hjn
+          · have hj' : j = n := by omega
+            subst hj'
+            rw [lane_top a l _ _ (hP _) ha1 hl1]
+            exact hl
+
 end X86.Bound14
