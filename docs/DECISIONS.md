@@ -41400,3 +41400,40 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new); `Tests.Coverage` EXIT=0,
   0 tagged; the audit EXIT=0, 0 tagged: both theorems and `rndscaleVec` `[propext, Quot.sound]`, the imported control
   `Lean.reduceBool` `[Lean.trustCompiler]`. Load 8-16 (P4 is a proof, not a timing).
+
+### 5. P2's result (12-10 02:03 – 02:05 PST, the files' mtimes and the clock, yukon): set BP, the generator, before any processor; NO frame change
+- **`hwprobe/mk_evexrnd_rows.py`** (set BC's FP frame, prefix `r_`): **60 functions, 180 rows**. Per length, four register
+  shapes (both operands 0-15, both 16-31, each alone in 16-31) × four imm8 slots cycling all sixteen imm8[3:0] values
+  with M = 0, the demanded 0x08 first, and two memory shapes × imm8 0x08 and 0x0C; three rows each: s0 RC nearest with
+  two designed specials in the top 128-bit lane, s1 a directed RC over moderate inexact values, s2 RC cycling over halves
+  and values beside an integer. Every row derived TWICE: the TEXTBOOK takes each element from `mk_tail_rows.round_lane`
+  (set AN's ROUND* textbook over exact rationals, the rule D441's rows were refereed by on silicon) with the SDM's
+  VRNDSCALEPD text for the direction, the flags and the length; the RULE rounds the element as a Python float (`round`,
+  `math.floor`, `math.ceil`, `math.trunc`, the sign by `copysign`, the specials by a table). `build` refuses where they
+  differ. The selftest also reads (34 arms): the corpus's own form runs (EVEX.512, registers 0-15, a register source, imm8
+  0x08); every length's register functions run all sixteen imm8[3:0]; every length runs every class of source (±0, ±∞, a
+  QNaN, an SNaN, ±denormals, halves at even and at odd integers, integral values at and above 2^52); every length has
+  rows where MXCSR.RC and imm8[1:0] differ under RS = 1 and under RS = 0, and rows raising IE, raising PE, and with PE
+  suppressed by imm8[3].
+- **Ten wrong rules, each refused on named rows** (`--refuse-wrong`, of 180): (a) RS ignored 47 · (b) MXCSR.RC always 48 ·
+  (c) SPE ignored 95 · (d) an SNaN not quieted 12 · (e) ties away from zero 30 · (f) binary32 lanes 174 · (g) the flags
+  over lanes 1:0 only 15 · (h1) R′ dropped 90 · (h2) X dropped 72 · (i) bits 511:len kept 120. (§3 named nine; (h) is two
+  rules here, R′ and X, since the form has no EVEX.vvvv operand to drop V′ from.)
+- **The bytes are clang's** (`evexrnd_bytes.py`, 60; each EVEX map 0F3A, pp 66, W1, opcode 09, EVEX.vvvv 1111 and V′ 1,
+  the reserved fields, the last byte its imm8; VRNDSCALEPD has no VEX spelling, so no `{evex}`). The probe (a renamed copy
+  of `evexfp_probe.c`) and its three plants build for x86-64 with 0 warnings and 0 errors; under Rosetta (no AVX-512) the
+  probe REFUSES by set AT's guard, rc 3, the designed refusal. Set BC's probe prints the referee's `rows N (fault 0, run
+  N) disagreements 0` line (read in its source), so set BP's referee derives N from the generator as set BK's does.
+- **No frame change, as sealed:** `evexfp_probe.c` is untouched and the rows header defines no CPUID guard (a selftest
+  arm). Set BP adds a plant-mem control set BC lacks: the frame's store declaration (`woff`, `wlen`, `wb`) names one
+  changed byte of a load row's operand.
+- **The prefix `r_`, shared with the vpermq set by name-distinct design (§1):** row 244's gate (`check_probe_names.py`,
+  run from PR #263's tree with `--root` on this one) reads CLEAN: 80 `.S` files, 12,275 names, 12 bytes modules, 1,949
+  keys, 0 findings.
+- `hwprobe.yml` gains set BP's rows, controls, referee and listing steps; `ci.yml` runs the selftest beside set BO's.
+- **Two mutants, each red where PREDICTED before the run** (from the reach listing): the RULE ignoring imm8[2] (`build`
+  refuses on `r_vrndscalepd_x_r_18_17_i1_s1`, wrong rule (a)'s first row) and the TEXTBOOK ignoring imm8[3] (`build`
+  refuses on `r_vrndscalepd_x_r_2_1_i0_s1`, (c)'s first row). Unmutated: 180 rows and 60 ops, rc 0.
+- **Local gates, read AFTER the `git add`:** flag strictness CLEAN, 226 of 226, `hwprobe/evexrnd_bytes.py` among the 12
+  data modules EXCLUDED; CI shards CLEAN; lean route 0 offenders; infra names 0 NEW; encoding 0 offenders; citations rc 1
+  only on D521 and D524.

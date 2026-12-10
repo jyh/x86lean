@@ -4506,6 +4506,66 @@ jobs:
           name: evexalign-${{ matrix.os }}
           path: hwprobe/evexalign*.out
 
+      # D542 (set BP, Z3-C10a): the round-to-scale VRNDSCALEPD at scale 0 at EVEX.128, .256 and .512, registers 0-31, from
+      # a register and from memory, MXCSR read (RC under imm8[2]) and written (IE, PE unless imm8[3]); x86isa implements no
+      # EVEX encoding. Set BC's probe (`evexfp_probe.c`, its rows header renamed; the renamed copy is `evexrnd_probe*.c`,
+      # never the template's own name) in set BC's frame. VRNDSCALEPD needs no CPUID bit beyond set AT's four (AVX512F,
+      # DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      - name: EVEX C10a round-to-scale rows (set BP), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexrnd_rows.py --selftest
+          python3 mk_evexrnd_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexrnd_rows.py ${v:+--$v} > evexrnd_rows${v:+_$v}.h
+            sed "s/\"evexfp_rows.h\"/\"evexrnd_rows${v:+_$v}.h\"/" evexfp_probe.c > evexrnd_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexrnd_probe${v:+_$v} evexrnd_probe${v:+_$v}.c evexrnd_ops.S
+          done
+
+      - name: EVEX C10a round-to-scale controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexrnd_probe_plant > evexrnd_plant.out; rc_plant=$?
+          ./evexrnd_probe_plant-mem > evexrnd_plant-mem.out; rc_mem=$?
+          ./evexrnd_probe_plant-op > evexrnd_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexrnd_plant.out evexrnd_plant-mem.out || true
+          grep '^REFUSED' evexrnd_plant-op.out || true
+          echo "evexrnd plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexrnd_plant.out)" = 1
+          grep -q '^DIFF r_vrndscalepd_z_r_18_17_i0_s0 ' evexrnd_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexrnd_plant-mem.out)" = 1
+          grep -q '^DIFF r_vrndscalepd_z_m_18_i0_s0 .*MEMORY DIFFERS' evexrnd_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED r_vrndscalepd_x_r_2_1_i0:' evexrnd_plant-op.out
+
+      - name: EVEX C10a round-to-scale referee (set BP; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexrnd_probe > evexrnd.out; rc=$?
+          set -e
+          head -2 evexrnd.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexrnd.out || true
+          tail -1 evexrnd.out
+          n=$(python3 mk_evexrnd_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexrnd probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexrnd.out
+
+      - name: EVEX C10a round-to-scale (set BP), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexrnd-${{ matrix.os }}
+          path: hwprobe/evexrnd*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
