@@ -40929,3 +40929,70 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   it at §6; the comment had not).
 - **OWED for P3:** silicon on both vendors, each with GFNI (the z3-c11b runs 48495004204 at 6f75676 and 48497845058 at
   bc007af are queued). Then P7's K.
+
+## D538 — Z3-C11c (row 242, O4): the EVEX conflict detection VPCONFLICTD and the leading-zero count VPLZCNTD, SEALED before any model work
+
+**Why.** D536 split C11 by CPUID guard; C11c is **vpconflictd 2 and vplzcntd 2 (x264), under AVX512CD (CPUID
+07H.0:EBX[28])**, measured again at this base from `docs/DEMAND-CENSUS.md.json` (the register-file bucket: x264
+vpconflictd 2 · vplzcntd 2). Set AT's frame reads only its four EBX features (AVX512F, DQ, BW, VL), so this family needs
+a FRAME CHANGE: a rows header that may require further EBX bits, as D490 let one require ECX bits. Stacked on
+paris/z3-c11b (037aaa9, which carries C4 to C11b).
+
+### 1. The scope, re-measured by shape (12-09 23:4x PST, yukon, D526 §1's instrument with the four CD spellings)
+- **Control, exact:** the population in every bucket equals the JSON's (x264 vpconflictd 2 · vplzcntd 2, all in the
+  register-file bucket); vpconflictq and vplzcntq have 0.
+- **The shapes** (AT&T order): `z,z` 4, all at EVEX.512, every one with an operand at registers 16-31. No memory operand,
+  no opmask and no `{1toN}` anywhere in the corpus for these four spellings.
+- **The prefix, measured over EVERY probe source** (each `hwprobe/*.S`, `*.c` and `*_bytes.py`, every `<letter>_<name>`
+  token, 12-09 23:4x, D537 §1's census): no name anywhere starts `d_` (nor `k_`, `w_`, `z_`); set BN takes `d_`.
+
+### 2. Design
+- **The SDM's rules** (SDM Vol. 2C VPCONFLICTD/Q and VPLZCNTD/Q, Operation and opcode tables, read 12-09 23:5x from a
+  public rendering of the manual, which calls itself unofficial; silicon and P2's second derivation referee it):
+  EVEX.66.0F38.W0 C4 /r and 44 /r, CPUID AVX512CD (and AVX512VL below 512). VPCONFLICTD: for each dword i < KL (KL = len/32), `DEST.dword[i] := Σ_{j < i} (SRC.dword[j] = SRC.dword[i]) << j`,
+  the comparison running over the WHOLE vector (`FOR k := 0 TO j-1`, j over all KL elements), never within a 128-bit
+  lane, and `DEST[i+31:i+j] := 0`; VPLZCNTD: each dword := the count of leading
+  zero bits, 32 for zero. DEST[MAXVL-1:VL] := 0. Each is unary: `dst` is ModRM.reg, `src` ModRM.rm, EVEX.vvvv unused.
+- **Two new functions:** `conflictVec (k : Nat) (v : BitVec 512) : BitVec 512`, the SDM's double loop over k dword
+  elements of the whole vector (k = len/32, so EVEX.128 compares 4, .256 8, .512 16); and `lzcnt32 (x : BitVec 32) :
+  BitVec 32`, the SDM's count as written (the leading zeros, 32 at zero), applied by `vlanes1 32` on every lane.
+  `C11c.conflictVec_distinct` states that a vector of k distinct dwords maps to zero, and `C11c.lzcnt32_pow` that 2^n
+  maps to 31 − n (n < 32), each by `decide` or a short proof.
+- **Four `EvexOp` arms:** `pconflict (len) (dst src : ZReg)`, `pconflictm (len) (dst : ZReg) (ea : Ea)`, `plzcnt (len)
+  (dst src : ZReg)` and `plzcntm (len) (dst : ZReg) (ea : Ea)`, bits 511:len zeroed, `dst` NOT read (no alignment rule;
+  `{1toN}` is Z2's). The q spellings are out of scope (0 in the corpus), declared.
+- **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` token.
+- **THE FRAME CHANGE, priced:** `evexmov_probe.c` gains `ZREQ_EBX7` (default `0u`, as D490's `ZREQ_ECX7`): a rows header
+  that defines it is refused, rc 3, on a part missing any of its bits, and a guard line names each EBX bit a header here
+  may require (`AVX512CD=%u` from bit 28). A header that defines nothing prints nothing new and exits as today, so every
+  earlier set's output and exit codes are unchanged; the price is that line, the refusal, and D537 §6's census of every
+  earlier set's selftest run before and after (3.5 minutes on yukon).
+- **The referee: silicon alone,** a new hwprobe set (**BN**, prefix `d_`, §1) whose rows header requires **AVX512CD**
+  (`ZREQ_EBX7 = 0x10000000`). hwprobe.yml gains set BN's steps on set BM's shape (the guard reads `avx512cd` in
+  /proc/cpuinfo, `AVX512CD` on macOS; rc 3 accepted only where the OS also reports it absent) and an `evexcd-ran` job.
+  Every value runs: all three lengths, registers 0-15 and 16-31, register and memory sources; for the conflict, vectors
+  of all-distinct, all-equal, and seeded runs of repeats (every element equal to an earlier one at least once per length,
+  and a repeat straddling each 128-bit lane boundary); for the count, 0, 1, every power of two, all-ones and random.
+
+### 3. Predictions, each stated so that it can fail
+- **P0:** six pins at registers 17-19 (pconflict at EVEX.512 and .128, the load pconflictm at EVEX.256, plzcnt at EVEX.512
+  and .256, the load plzcntm at EVEX.512) read **100 to 800 ms** a pin. ⚠️ Priced this time against the lane function
+  (D537 §5 refuted a range carried unpriced): the price is the frame's ~100 ms plus two rows of the lane function, measured
+  in a scratch BEFORE this seal (12-09 23:5x, yukon, through the wrapper, core Lean only, the kernel's "type checking" of a
+  `decide` that one 512-bit evaluation equals its value, two runs each): **`conflictVec 16` 9.1 / 9.2 ms, the 16-lane
+  `lzcnt32` 21.8 / 20.4 ms**, against C11b's 512-bit affine transform 345 / 348 ms in the same file (which, two rows a pin
+  plus the frame, accounts for D537 §5's 835-1,690). So a C11c pin is the frame's price plus at most ~45 ms: C11a's
+  frame-dominated pins (113 ms at a register EVEX.128 to 649 ms at a load EVEX.512) set the range, and the seal's 100-800
+  keeps C8's ceiling.
+- **P1:** x86isa refuses every C11c EVEX encoding (`FORMS`, `refuses`, `Z3-C11c:`).
+- **P2:** every row agrees with the textbook (the SDM's loops) and a second derivation (the conflict as, for each element,
+  the bitmask of a dictionary of earlier positions by value; the count by Python's `bit_length`); and each wrong rule
+  disagrees on a named row: (a) the conflict compared within each 128-bit lane only; (b) j ≤ i (an element conflicts with
+  itself); (c) j > i (the later elements); (d) the count of TRAILING zeros; (e) zero counted as 0, not 32; (f) the count
+  over 64-bit elements; (g) EVEX.R′ or X dropped; (h) bits 511:len kept.
+- **P3:** 0 disagreements on every AVX-512 part with AVX512CD, both vendors; the sweep reads 0 NEW for the two.
+- **P4:** the four arms, the two functions, the two theorems; the frame change leaves every earlier set's selftest
+  green, before and after, by D537 §6's census.
+- **P5:** the EVEX line rises by **exactly 4, all x264**.
+- **P6:** the differential at the head reads the base's own counts, each from a run.
+- **P7:** the new unit's K reads its pin count times P0's range.
