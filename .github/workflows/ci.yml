@@ -835,8 +835,10 @@ jobs:
           python3 hwprobe/mk_evexvnni_rows.py --selftest
           python3 hwprobe/mk_evexvnni_anchors.py --selftest
           python3 hwprobe/mk_evexvnni_anchors.py --check
-          # D527: set BG, class C's family C2 (Z3-C2), the full-width variable permutes (its pins join at P7).
+          # D527: set BG, class C's family C2 (Z3-C2), the full-width variable permutes, and its pins, their own unit.
           python3 hwprobe/mk_evexperm2_rows.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
