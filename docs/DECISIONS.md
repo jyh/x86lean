@@ -41920,3 +41920,19 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   the direction that costs nothing, and it failed: a sealed range is a claim about both ends.
 - **For P7's K:** the unit's 393 pins are priced by these readings at roughly 65-205 ms each (the whole unit elaborated
   in 21 s), so its registration is a small one; it is owed on a measurement machine.
+
+### 13. P3's first reading: AMD HELD (hwprobe run 48559707183 at 58209e6, the push run, ubuntu leg; read 12-10 06:4x PST)
+- **The part:** AMD EPYC 9V74 80-Core with AVX-512 exposed (`cpuid.07.ebx f1bf07a9 xcr0 000000e7 AVX512F=1 DQ=1 BW=1
+  VL=1`); every job of the run concluded success, `evexmov-ran` among them. The artifacts were downloaded and read here.
+- **The probe:** `rows 462 forms 48 faulted 0`. **The range check: rc 0, `lanes 2304 (exact 864, claimed 1206, halted 234
+  READ on 78 rc0 lines) out 0`:** every claimed lane inside the STRICT 2^-14, every exact lane as §1 states (RCP14(±∞) =
+  ±0, the model's prediction, among them), MXCSR unchanged, the flags and the buffer unchanged, every other frame
+  register its seed, bits 511:len zero, and every row identical at RC 00, 01 and 11. **Exact mode reds** as predicted:
+  864 of 1,206 claimed lanes differ from the canonical value (the vendor is not the canonical function). **The plant**
+  reds exactly its lane (`b_vrcp14pd_x_18_1_c11_rc0` lane 0, `(bound)`), and the plant-op REFUSES (`b_vrcp14pd_x_2_1`).
+- **READ, not claimed, as §3 P3 predicted:** every halted DENORMAL source read a FINITE, NORMAL value (vrcp14pd 12,
+  vrcp14ps 12, vrsqrt14pd 12, vrsqrt14ps 12; the legacy rule's ∞ would have been refused), and every source in VRCP14's
+  underflow region read a DENORMAL (vrcp14pd 15, vrcp14ps 15).
+- **No fork:** no claimed lane outside 2^-14 and no exact case differing from §1 (D495 §4).
+- Set BP (C10a) in the same draw: `rows 180 (fault 0, run 180) disagreements 0`, AMD again; **C10a's Intel and C10b's
+  Intel are both OWED** (the dispatch 48559857906 at the same head, or a later draw).
