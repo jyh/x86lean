@@ -4447,6 +4447,65 @@ jobs:
           name: evexcd-${{ matrix.os }}
           path: hwprobe/evexcd*.out
 
+      # D540 (set BO, Z3-C9): the quadword alignment VALIGNQ at EVEX.128, .256 and .512, registers 0-31, from a register and
+      # from memory; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the
+      # renamed copy is `evexalign_probe*.c`, never the template's own name) in set AT's frame. VALIGNQ needs no CPUID bit
+      # beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      - name: EVEX C9 quadword alignment rows (set BO), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexalign_rows.py --selftest
+          python3 mk_evexalign_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexalign_rows.py ${v:+--$v} > evexalign_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexalign_rows${v:+_$v}.h\"/" evexmov_probe.c > evexalign_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexalign_probe${v:+_$v} evexalign_probe${v:+_$v}.c evexalign_ops.S
+          done
+
+      - name: EVEX C9 quadword alignment controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexalign_probe_plant > evexalign_plant.out; rc_plant=$?
+          ./evexalign_probe_plant-mem > evexalign_plant-mem.out; rc_mem=$?
+          ./evexalign_probe_plant-op > evexalign_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexalign_plant.out evexalign_plant-mem.out || true
+          grep '^REFUSED' evexalign_plant-op.out || true
+          echo "evexalign plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexalign_plant.out)" = 1
+          grep -q '^DIFF w_valignq_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexalign_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexalign_plant-mem.out)" = 1
+          grep -q '^DIFF w_valignq_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexalign_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED w_valignq_x_r_2_1_3_i0:' evexalign_plant-op.out
+
+      - name: EVEX C9 quadword alignment referee (set BO; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexalign_probe > evexalign.out; rc=$?
+          set -e
+          head -2 evexalign.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexalign.out || true
+          tail -1 evexalign.out
+          n=$(python3 mk_evexalign_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexalign probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexalign.out
+
+      - name: EVEX C9 quadword alignment (set BO), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexalign-${{ matrix.os }}
+          path: hwprobe/evexalign*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

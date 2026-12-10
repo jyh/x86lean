@@ -41205,3 +41205,33 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
   EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged: all five `X86.C9` theorems and `alignqVec` `[propext, Quot.sound]`, and
   the imported control `Lean.reduceBool` `[Lean.trustCompiler]`. Load 8.5-9.9 through the build (the midnight step), which
   prices nothing here: P4 is a proof, not a timing.
+
+### 5. P2's result (12-10 01:1x – 01:3x PST, yukon): set BO, the generator, before any processor; NO frame change
+- **`hwprobe/mk_evexalign_rows.py`** (set AT's frame, prefix `w_`, §1): **63 functions, 234 rows**, set BM's shape (D537
+  §6): 1 mnemonic × 3 lengths × (5 register shapes, 2 memory shapes) × 3 imm8 slots; a register function runs 4 rows, a
+  memory function 3 (two aligned offsets and 0x48 past a 64-byte boundary). Slots i0 and i1 cycle each length's NAMED
+  imm8 values (every SHIFT 0 .. k − 1, then 0x08 and 0xFF), one counter per length; slot i2 is a seeded random imm8. Row s0
+  seeds every quadword with a TAG (its register and its index); s1-s3 are random. Every row derived TWICE: the SDM's
+  2VL-bit shift as integers (`TEMP := SRC1 : SRC2`, `>> 64·SHIFT`, the low VL bits) and a LIST of the 2k quadwords rotated
+  left by SHIFT mod k; `build` refuses where they differ. The selftest also reads (36 arms): every length runs every
+  SHIFT, 0x08, 0xFF and another imm8 (128: 11 imm8 values, 256: 13, 512: 17); every (length, shape) at least two SHIFTs;
+  at 128 and 256 an imm8 whose field differs from imm8 mod 8 (at 512 the two coincide by construction, so wrong rule (c)
+  cannot be refused there, said); 71 rows above EVEX.128 run an ODD shift, which carries a quadword across a 128-bit lane;
+  all 45 tagged register rows carry, in destination quadword i, the tag of element i + SHIFT of (src2, src1).
+- **Nine wrong rules, each refused on named rows** (`--refuse-wrong`, of 234): (a) the halves swapped 234 · (b) the
+  shift to the LEFT 169 · (c) the imm8 not masked (mod 8 at every length) 45 · (d) the shift within each 128-bit lane 121 ·
+  (e) dword elements 169 · (f1) V′ dropped 81 · (f2) R′ dropped 99 · (f3) X dropped 72 · (g) bits 511:len kept 156.
+- **The bytes are clang's** (`evexalign_bytes.py`, 63; each EVEX map 0F3A, pp 66, W1, opcode 03, L′L its length, the last
+  byte its imm8; VALIGNQ has no VEX spelling, so no `{evex}`, and the selftest reads 62 in every encoding); GNU as's
+  reading is the selftest's Linux arm, NOT RUN on this box (declared). The probe and its three plants build for x86-64
+  with 0 warnings and 0 errors; under Rosetta (no AVX-512) the probe REFUSES by set AT's guard, rc 3, the designed refusal.
+- **No frame change, as sealed:** `evexmov_probe.c` is untouched and the rows header defines neither `ZREQ_ECX7` nor
+  `ZREQ_EBX7` (a selftest arm), so the census of the earlier selftests (D538 §6's) has nothing to compare.
+- `hwprobe.yml` gains set BO's rows, controls, referee and listing steps on set BK's shape (D534: no guard of its own,
+  `evexmov-ran` covers it); `ci.yml` runs the selftest beside set BN's.
+- **Two mutants, each red where PREDICTED before the run:** the RULE rotating RIGHT (`build` refuses on
+  `w_valignq_x_r_2_1_3_i1_s0`, imm 0x01, the first non-zero shift), and the TEXTBOOK's field at EVEX.256 read as imm8[0]
+  (`build` refuses on `w_valignq_y_r_2_1_3_i2_s0`, imm 0x4f, the first EVEX.256 imm8 with bit 1 set). Unmutated: 234 rows
+  and 63 ops, rc 0.
+- **Local gates, read AFTER the `git add`:** flag strictness CLEAN, 224 of 224, `hwprobe/evexalign_bytes.py` among the 11
+  data modules EXCLUDED; CI shards CLEAN; lean route 0 offenders; infra names 0 NEW.
