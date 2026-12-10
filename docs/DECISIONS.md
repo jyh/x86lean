@@ -41327,7 +41327,7 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 §4's ceiling: "a vendor disagreement, any approximate rule, C10's above all, is a fork"). Stacked on paris/z3-c9
 (9f6a947, which carries C4 to C9).
 
-### 1. The scope, re-measured by shape (12-10 02:1x PST, yukon, D526 §1's instrument over C10's seven mnemonics)
+### 1. The scope, re-measured by shape (12-10 01:52 PST, the output's mtime, yukon, D526 §1's instrument over C10's seven mnemonics)
 - **The control, exact:** every count equals D495's: vrcp14pd 13, vrcp14ps 8, vrsqrt14pd 5, vrsqrt14ps 5, vrcp28pd 3, all
   `z,z` EVEX.512 at registers 0-15 in the register-file bucket; vrndscalepd 6 in the register-file bucket.
 - **vrndscalepd's 6:** every one `i,z,z` (imm8, source, destination), EVEX.512, registers 0-15, a REGISTER source,
@@ -41340,7 +41340,7 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
   a NAME defined twice) is run over this tree at P2.
 
 ### 2. Design
-- **The SDM's rule** (SDM Vol. 2C VRNDSCALEPD, Operation and opcode table, read 12-10 02:0x from a public rendering of the
+- **The SDM's rule** (SDM Vol. 2C VRNDSCALEPD, Operation and opcode table, read 12-10 01:5x from a public rendering of the
   manual dated December 2023, which calls itself unofficial; silicon and P2's second derivation referee it):
   EVEX.66.0F3A.W1 09 /r ib, CPUID AVX512F (and AVX512VL below 512); EVEX.vvvv reserved (1111b). Per 64-bit element:
   `RoundToIntegerDP(SRC, imm8)`: the direction from MXCSR.RC if imm8[2] = 1, else from imm8[1:0]; M := imm8[7:4];
@@ -41363,7 +41363,7 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
   M = 0 (so every RC, both RS and both SPE), MXCSR.RC varied under RS = 1, and sources of each class: ±0, ±∞, a QNaN, an
   SNaN, ±denormals (DAZ clear), exact halves at both parities, values just above and below an integer, integral values
   at and above 2^52, and random.
-- **P0, priced before this seal from the measured lane function** (12-10 02:1x, yukon, core Lean, `roundLane` copied
+- **P0, priced before this seal from the measured lane function** (12-10 01:53-01:54, the logs' mtimes, yukon, core Lean, `roundLane` copied
   verbatim): **one 512-bit evaluation, eight lanes and their flags, 2.4-2.6 ms of kernel** by `decide` (three runs, load
   3.9-4.1), two planted wrong values each refuted by `decide`. `roundLane` is Nat arithmetic, not a bit loop, which is
   why it prices near C9's alignment (1.1) and far from C11b's affine transform (345).
@@ -41383,3 +41383,20 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **P5:** the EVEX line rises by **exactly 6, all glibc**.
 - **P6:** the differential at the head reads the base's own counts, each from a run.
 - **P7:** the new unit's K reads its pin count times P0's range.
+
+### 4. P4's result (12-10 01:57 – 02:00 PST, read from the build log's own times, yukon, through the wrapper; before any processor)
+- **§1 and §2's clock times, corrected in this commit:** the seal stamped its census "02:1x", its SDM read "02:0x" and its
+  P0 pricing "02:1x"; the files read 01:52 (the census output), 01:5x and 01:53-01:54 (the pricing logs). Those stamps
+  were written from a guess at the clock, before the commit at 01:55, and are now read from the files' mtimes.
+- **P4 HELD for the model.** Two arms, `prndscale` and `prndscalem`, each in `operands`, `anyLocked`, `mnemonic` and
+  Tests.Coverage's `isMemDestVector` (both write a vector register only); `rndscaleVec` beside `roundPacked`, the function
+  P0 was priced on with the lane count a parameter. Both arms: at imm8[7:4] = 0, `rndscaleVec (len.bits / 64) (roundMode
+  imm mxcsr)` over the whole source, the flags through `roundFlags imm` into `withSimd` (its DAZ/FTZ refusal and #XM);
+  otherwise `halt (.unimplemented …)`, the T-absent reason, since a scale is a form not modelled, not a fault. No existing
+  arm changed.
+- **The theorems, in `X86.C10a`:** `rndscale_scale_halts` and `rndscalem_scale_halts`: `imm.toNat / 16 ≠ 0 → (stepEvex
+  (.prndscale… imm) s nr).stopped = true` for every length, register, address, state and next address, through
+  `stopped_halt` (a halt stops a running or a stopped state alike).
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new); `Tests.Coverage` EXIT=0,
+  0 tagged; the audit EXIT=0, 0 tagged: both theorems and `rndscaleVec` `[propext, Quot.sound]`, the imported control
+  `Lean.reduceBool` `[Lean.trustCompiler]`. Load 8-16 (P4 is a proof, not a timing).

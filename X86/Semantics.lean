@@ -1423,6 +1423,14 @@ def roundLane (dbl : Bool) (mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32
 /-- D441 — the flags a ROUND* form raises: PE dropped when imm8[3] suppresses it. -/
 def roundFlags (imm : BitVec 8) (fl : BitVec 32) : BitVec 32 := if imm.getLsbD 3 then fl &&& ~~~0x20#32 else fl
 
+/-- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0 over the first `k` quadwords (k = len/64; SDM Vol. 2C, Operation, with
+M = 0): every lane VROUNDPD's (`roundLane true mode`), the flags the OR over EVERY lane; the quadwords at and above k
+are 0. -/
+def rndscaleVec (k mode : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  (List.range k).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := roundLane true mode ((v >>> (64 * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (64 * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -2386,6 +2394,19 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .palignqm len dst src1 ea imm =>
       (s.setZmmEvex len dst
         (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  -- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0, VROUNDPD's lane on every quadword of the length (the direction by
+  -- `roundMode`, PE dropped by `roundFlags` under imm8[3]); the flags enter `withSimd` (its DAZ/FTZ refusal and #XM);
+  -- the setter zeroes bits 511:len; `dst` is NOT read. A nonzero scale imm8[7:4] halts: not modelled (D542 §2).
+  | .prndscale len dst src imm =>
+      if imm.toNat / 16 = 0 then
+        let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.getZmm src)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+  | .prndscalem len dst ea imm =>
+      if imm.toNat / 16 = 0 then
+        let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.readEvex len (ea.addr s nr))
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

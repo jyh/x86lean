@@ -2643,6 +2643,13 @@ inductive EvexOp where
   | palignq (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z3-C9 (D540): the same with the low half the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | palignqm (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C10a (D542): VRNDSCALEPD (EVEX.128, .256 and .512) at scale 0: each quadword of `src` (ModRM.rm) rounded to an
+  integral value by VROUNDPD's lane (`roundLane true`, the direction imm8[1:0] or MXCSR.RC by imm8[2], the precision flag
+  suppressed by imm8[3]), MXCSR's flags the OR over every lane, bits 511:len zeroed; a nonzero scale imm8[7:4] HALTS (not
+  modelled). Unary (EVEX.vvvv reserved); `dst` is NOT read. -/
+  | prndscale (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
+  /-- Z3-C10a (D542): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | prndscalem (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2717,6 +2724,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C9 (D540).
   | .palignq .. => []
   | .palignqm _ _ _ ea _ => [.mem ea]
+  -- Z3-C10a (D542).
+  | .prndscale .. => []
+  | .prndscalem _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2774,6 +2784,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C9 (D540).
   | .palignq .. => false
   | .palignqm _ _ _ ea _ => ea.lock
+  -- Z3-C10a (D542).
+  | .prndscale .. => false
+  | .prndscalem _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2835,6 +2848,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .plzcnt .. | .plzcntm .. => "vplzcntd"
   -- Z3-C9 (D540).
   | .palignq .. | .palignqm .. => "valignq"
+  -- Z3-C10a (D542).
+  | .prndscale .. | .prndscalem .. => "vrndscalepd"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
