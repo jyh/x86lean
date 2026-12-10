@@ -40631,3 +40631,10 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   hwprobe.yml gains set BL's steps, copied from set BG's shape (a VBMI guard step that accepts rc 3 only where the OS agrees,
   a leg-names-itself step, the controls, the referee, the artifact) and an `evexqmul-ran` job; ci.yml its selftest.
 - The flag-strictness gate (D533) reads CLEAN with set BL staged: 218 of 218 scripts, 8 data modules EXCLUDED.
+
+### 7. P1's result (12-09 22:32-22:41 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** `FORMS` gains 24 rows labelled `Z3-C11a:`: both spellings × three lengths × register and memory source ×
+  registers 0-15 and 16-31, each declared `refuses` with its clang bytes. `--check`: CLEAN, **each of the 24 refused at 91
+  of 91 pre-states (0 executed, 0 stalled)**, both controls executed. `--check-encodings`: CLEAN over 308 P2_FORMS and
+  2,467 FORMS forms on two disassemblers. `--selftest`: PASS (12 red arms over 2,467 forms × 91 pre-states).
+  `x86lean-diff` relinked through the wrapper first (`saltbuild EXIT=0`).
