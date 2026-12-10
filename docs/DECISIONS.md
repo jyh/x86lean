@@ -40929,3 +40929,18 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   it at §6; the comment had not).
 - **OWED for P3:** silicon on both vendors, each with GFNI (the z3-c11b runs 48495004204 at 6f75676 and 48497845058 at
   bc007af are queued). Then P7's K.
+
+### 12. P3's first silicon reading: INTEL HELD (hwprobe run 48495004204, the P2 push at 6f75676, ubuntu leg, read 12-10 00:2x PST)
+- **The part:** Intel Xeon Platinum 8573C; the probe's ECX guard reads `cpuid.07.ecx 00415f46  required 00000100 … GFNI=1`,
+  and the OS reports GFNI present, so set BM ran.
+- **The referee:** `rows 234 (fault 0, run 234) disagreements 0` (`evexgf probe rc=0`, the generator's 234): **the SDM's
+  affine byte over the identity, zero, all-ones and AES matrices and random ones, at imm8 0, 0x63, 0x10, 0xFF and random
+  values, at every length, registers 0-31, register and memory sources, agrees with silicon on this part.** So the
+  processor reads row i of the matrix from byte 7 − i ((a) disagrees on all 234 rows), XORs the imm8 bit for bit ((b)
+  193, (c) 149) and takes each quadword's matrix from its own quadword ((e) 234). The `{evex}` forms ran as EVEX: their
+  bytes are the declared ones, which the probe checks before it runs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF f_vgf2p8affineqb_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF f_vgf2p8affineqb_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  f_vgf2p8affineqb_x_r_2_1_3_i0`). GNU as on this leg: 0 of 63 differ, `{evex}` included. The same leg read set BL (171),
+  0 disagreements.
+- **OWED for P3:** an AMD AVX-512 part with GFNI (the push run 48497845058 at bc007af is queued). Then P7's K.
