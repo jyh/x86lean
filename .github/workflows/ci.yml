@@ -253,6 +253,15 @@ jobs:
           python3 scripts/check_flag_strictness.py --selftest
           python3 scripts/check_flag_strictness.py
 
+      # ⛔ NO PROBE FUNCTION NAME IS DEFINED TWICE (row 244, D541). The silicon join attributes a probed row to a set BY NAME,
+      # and two seals on the Z3 stack (set BK's `v_`, set BL's `p_`) called a prefix unused after reading `FN(` labels only, while the older
+      # probes define theirs with `.globl SYM(name)`. The gate reads every definition shape in every hwprobe/*.S and every
+      # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
+      - name: Probe names (no hwprobe function name defined in two sources)
+        run: |
+          python3 scripts/check_probe_names.py --selftest
+          python3 scripts/check_probe_names.py
+
       # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
       # Every elaboration a script starts goes through scripts/lean_route.py, which takes
       # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its
