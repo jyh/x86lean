@@ -39563,3 +39563,25 @@ census reads C2's; each step below is an act that banks inside an hour.
   credited plus glibc's 4 in `AVX-512 (EVEX, no new state)` (glibc 95 = 91 + 4; the 9 masked are outside the sweep, which
   reads unmasked encodings only, by its own declaration).
 - **OWED for P3:** an INTEL AVX-512 part (a dispatch on this head is running). Then the K on katmai.
+
+### 12. P3's second reading: INTEL HELD (hwprobe run 48458848189 at 81b2ec1, a dispatch, ubuntu leg, read 12-09 18:4x PST) — P3 holds on both vendors
+- **The part:** Intel Xeon 6975P-C; set AT's guard read AVX512F/DQ/BW/VL present (set BH requires no ECX bit, §2).
+- **The referee:** `rows 252 (fault 0, run 252) disagreements 0`, the count derived from the generator (252): **on the
+  second vendor too, both spellings at every length, registers 0-31 and all 27 named tables and the random ones agree with
+  silicon, every vpternlogq row on its vpternlogd twin's inputs.** The run concluded success on all its jobs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF j_vpternlogd_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF j_vpternlogq_z_m_18_17_i0_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED
+  j_vpternlogd_x_r_2_1_3_i0`). GNU as on this leg: 0 of 108 forms differ.
+- **P3 COMPLETE:** both vendors (§9 AMD EPYC 9V74, this § Intel Xeon 6975P-C) and the sweep (§11). What remains for
+  Z3-C5 is the K on katmai (§10).
+
+### 13. P6's result (12-09 18:47-19:00 PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C5 head (4bb56b6's model, `x86lean-diff` relinked through the wrapper first,
+  `saltbuild EXIT=0`) and at the base 4f66109 (z3c2's tree, whose Lean is 5305680's; the same relink) each read
+  **cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**; their whole
+  compare sections are byte-equal (8 lines each). The oracle-availability and driver-CR4 gates read CLEAN in both trees. As
+  §2 said, the differential cannot see C5 (x86isa executes no EVEX encoding): P6 is the claim that adding the arms moved
+  nothing it CAN see. Every D529 prediction is now measured except P7's K.
+- Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
+  in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 3.2 at the
+  head's start and 3.0 at the base's.
