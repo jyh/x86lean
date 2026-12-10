@@ -681,8 +681,9 @@ SILICON_PATHS = (
     # D532: set BJ, class C's family C7, the EVEX down-converts (`l_<mnemonic>_<x|y|z>_<r|s>_*`, a prefix no other
     # generator uses); x86isa refuses every EVEX encoding (D532 P1). Set AT's probe, no ECX bit.
     ("mk_evexdown_rows.py", "evexmov_probe.c", "l_", r'^  \{"[^"]+", (l_\w+), l_\w+_at, '),
-    # D534: set BK, class C's family C8, the variable word shifts and the immediate rotates (`v_<mnemonic>_<x|y|z>_*`, a
-    # prefix no other generator uses); x86isa refuses every EVEX encoding (D534 P1). Set AT's probe, no ECX bit.
+    # D534: set BK, class C's family C8, the variable word shifts and the immediate rotates (`v_v<mnemonic>_<x|y|z>_*`; the
+    # simda sets also use `v_`, with disjoint names, D537 §1); x86isa refuses every EVEX encoding (D534 P1). Set AT's probe,
+    # no ECX bit.
     ("mk_evexshrot_rows.py", "evexmov_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), v_\w+_at, '),
     # D536: set BL, class C's family C11a, the quadword multiply and the multishift (`p_<mnemonic>_<x|y|z>_*`, a prefix
     # no other generator uses); x86isa refuses every EVEX encoding (D536 P1). Set AT's probe under AVX512_VBMI.
