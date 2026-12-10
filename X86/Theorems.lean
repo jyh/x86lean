@@ -3009,4 +3009,26 @@ theorem dpLane_busd (d a b : BitVec 128) : dpLane .busd d a b = vbinApply .addd 
 
 end C1
 
+/-! ⭐ Z3-C2 (D527) P4 — THE ONE-TABLE PERMUTES ARE D492'S FOLD. `permbw`'s value is `vpermvAux` at width w and count
+len/w (`permbw_eq`), and D492's own `permv` arm is that same fold at that same count wherever it is defined, EVEX.256 and
+.512 (`permv_eq`): VPERMB and VPERMW are new instances of the arithmetic silicon already refereed for VPERMD/VPERMQ, and
+the only new arithmetic of the family is `vperm2Aux` (the two-table forms), which P2's textbook and P3's silicon referee. -/
+namespace C2
+
+theorem permbw_eq (k : EvexPermBW) (len : EvexLen) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permbw k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := rfl
+
+theorem permv_eq (k : EvexPermV) (len : EvexLen) (h : len ≠ .l128) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permv k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+end C2
+
 end X86

@@ -39158,3 +39158,16 @@ C1's; each step below is an act that banks inside an hour.
 - **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
 - **The ceiling of the forecast:** the one-table forms are lane reuse (Z1's rate, 36-103 min a step that holds); the
   two-table fold is new semantics, priced at twice it. A vendor disagreement is a fork that returns to him, not a cost.
+
+### 4. P4's result (12-09 ~17:2x PST, yukon, through the wrapper; before any processor)
+- **The model:** `EvexPermBW` (`b`, `w`) and `EvexPerm2` (`b`, `w`, `d`, `q`, `ps`, `pd`), each with its mnemonic or tag,
+  width and `all`; four `EvexOp` arms, `permbw`, `permbwm`, `perm2` and `perm2m`, with their `operands`, `anyLocked` and
+  `mnemonic` cases; in `X86/Semantics.lean` the new fold `vperm2Aux` beside `vpermvAux`, and the four `stepEvex` arms
+  (every length; `perm2`'s `dst` read first, as the index for I2 and table 1 for T2). Additions only.
+- **The theorems:** `X86.C2.permbw_eq` (the one-table arms' value IS `vpermvAux k.width (len/w) src idx (len/w)`, by
+  `rfl`) and `X86.C2.permv_eq` (D492's own `permv` arm IS that same fold at that same count at EVEX.256 and .512, by cases
+  and `rfl`): so VPERMB and VPERMW are new instances of arithmetic silicon already refereed for VPERMD and VPERMQ. Both read
+  **[propext, Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`,
+  0 tagged errors, taken after `X86` was built from the last source write.
+- **The builds:** `X86` and `Tests.Coverage` (`isMemDestVector` gains the four arms, `false`, in the same commit), each
+  `saltbuild EXIT=0`, 0 tagged errors in both orders. **P4 HELD.**

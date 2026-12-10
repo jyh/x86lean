@@ -1795,6 +1795,17 @@ def vpermvAux (w n : Nat) (src idx : BitVec 512) : Nat → BitVec 512
       (vpermvAux w n src idx i)
         ||| (((src.extractLsb' (((idx.extractLsb' (i * w) w).toNat % n) * w) w).setWidth 512) <<< (i * w))
 
+/-- ⭐ Z3-C2 (D527) — the two-table permute's fold, from the top down, `vpermvAux`'s shape: output element `i` (of `w` bits)
+is, with j := `idx.elem[i]` mod 2n, element j of `t1` if j < n and element j − n of `t2` otherwise (SDM Vol. 2C VPERMI2*/
+VPERMT2*: the index's bit log2(n) chooses the table, the bits below it the element, the bits above it are ignored). The
+ONE new arithmetic of family C2 (D527 §2). -/
+def vperm2Aux (w n : Nat) (idx t1 t2 : BitVec 512) : Nat → BitVec 512
+  | 0 => 0
+  | i + 1 =>
+      let j := (idx.extractLsb' (i * w) w).toNat % (2 * n)
+      let e := if j < n then t1.extractLsb' (j * w) w else t2.extractLsb' ((j - n) * w) w
+      (vperm2Aux w n idx t1 t2 i) ||| ((e.setWidth 512) <<< (i * w))
+
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
 
@@ -2132,6 +2143,28 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C2 (D527): VPERMB/VPERMW, D492's fold at widths 8 and 16 and at EVEX.128 too (n = len/w); the setter zeroes bits
+  -- 511:len. No alignment rule.
+  | .permbw k len dst idx src =>
+      let n := len.bits / k.width
+      (s.setZmmEvex len dst (vpermvAux k.width n (s.getZmm src) (s.getZmm idx) n)).setRip nr
+  | .permbwm k len dst idx ea =>
+      let n := len.bits / k.width
+      (s.setZmmEvex len dst (vpermvAux k.width n (s.readEvex len (ea.addr s nr)) (s.getZmm idx) n)).setRip nr
+  -- ⭐ Z3-C2 (D527): VPERMI2*/VPERMT2*, `vperm2Aux` over n = len/w elements a table; `dst` is READ first (I2: the index;
+  -- T2: table 1). No alignment rule.
+  | .perm2 k t2 len dst src1 src2 =>
+      let n := len.bits / k.width
+      let d := s.getZmm dst
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (if t2 then vperm2Aux k.width n a d b n else vperm2Aux k.width n d a b n)).setRip nr
+  | .perm2m k t2 len dst src1 ea =>
+      let n := len.bits / k.width
+      let d := s.getZmm dst
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (if t2 then vperm2Aux k.width n a d b n else vperm2Aux k.width n d a b n)).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

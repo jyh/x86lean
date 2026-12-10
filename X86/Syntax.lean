@@ -2309,6 +2309,37 @@ def EvexDpKind.mnemonic : EvexDpKind → String
 /-- Every `EvexDpKind`, so a consumer enumerates the type rather than a literal list. -/
 def EvexDpKind.all : List EvexDpKind := [.wssd, .busd]
 
+/-- ⭐ Z3-C2 (D527): the one-table variable permutes beyond D492's: VPERMB (`b`, w = 8, AVX512_VBMI) and VPERMW (`w`,
+w = 16, BW), each at EVEX.128, .256 and .512 — new instances of D492's `vpermvAux`, no new arithmetic. -/
+inductive EvexPermBW where
+  | b | w
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def EvexPermBW.mnemonic : EvexPermBW → String
+  | .b => "vpermb" | .w => "vpermw"
+
+/-- The element width in bits. -/
+def EvexPermBW.width : EvexPermBW → Nat
+  | .b => 8 | .w => 16
+
+def EvexPermBW.all : List EvexPermBW := [.b, .w]
+
+/-- ⭐ Z3-C2 (D527): the two-table permutes' element kinds, VPERMI2* and VPERMT2* (`b` VBMI, `w` BW, `d`/`q` F, `ps`/`pd`
+F: the FP spellings move the same bits as `d`/`q` and are read only by the mnemonic). -/
+inductive EvexPerm2 where
+  | b | w | d | q | ps | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The suffix after `vpermi2`/`vpermt2`. -/
+def EvexPerm2.tag : EvexPerm2 → String
+  | .b => "b" | .w => "w" | .d => "d" | .q => "q" | .ps => "ps" | .pd => "pd"
+
+/-- The element width in bits. -/
+def EvexPerm2.width : EvexPerm2 → Nat
+  | .b => 8 | .w => 16 | .d | .ps => 32 | .q | .pd => 64
+
+def EvexPerm2.all : List EvexPerm2 := [.b, .w, .d, .q, .ps, .pd]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2461,6 +2492,18 @@ inductive EvexOp where
   | dp (k : EvexDpKind) (len : EvexLen) (dst src1 src2 : ZReg)
   /-- Z3-C1 (D526): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `m32bcst` form is Z2's). -/
   | dpm (k : EvexDpKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C2 (D527): VPERMB / VPERMW (EVEX.128, .256 and .512): element i := `src`'s element (`idx`'s element i mod n),
+  n = len/w (`vpermvAux`, D492's fold), bits 511:len zeroed. `idx` is EVEX.vvvv (with V′), `src` the ModRM.rm operand. -/
+  | permbw (k : EvexPermBW) (len : EvexLen) (dst idx src : ZReg)
+  /-- Z3-C2 (D527): the same with the data the len/8 bytes at `ea` (no alignment rule). -/
+  | permbwm (k : EvexPermBW) (len : EvexLen) (dst idx : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C2 (D527): VPERMI2* (`t2` false) / VPERMT2* (`t2` true), every length: element i := element (j mod n) of table 1
+  if j < n, else of table 2, j := the index's element i mod 2n, n = len/w (`vperm2Aux`), bits 511:len zeroed. I2: the
+  index is DEST (overwritten), table 1 SRC1, table 2 SRC2. T2: the index is SRC1, table 1 DEST (overwritten), table 2
+  SRC2. `dst` is READ before it is written; `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | perm2 (k : EvexPerm2) (t2 : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z3-C2 (D527): the same with table 2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
+  | perm2m (k : EvexPerm2) (t2 : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2508,6 +2551,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C1 (D526): `bin`'s and `binm`'s shapes.
   | .dp .. => []
   | .dpm _ _ _ _ ea => [.mem ea]
+  -- Z3-C2 (D527).
+  | .permbw .. | .perm2 .. => []
+  | .permbwm _ _ _ _ ea | .perm2m _ _ _ _ _ ea => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2538,6 +2584,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C1 (D526).
   | .dp .. => false
   | .dpm _ _ _ _ ea => ea.lock
+  -- Z3-C2 (D527).
+  | .permbw .. | .perm2 .. => false
+  | .permbwm _ _ _ _ ea | .perm2m _ _ _ _ _ ea => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2577,6 +2626,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .shuf128 sp .. | .shuf128m sp .. => "vshuf" ++ sp.tag
   -- Z3-C1 (D526).
   | .dp k .. | .dpm k .. => k.mnemonic
+  -- Z3-C2 (D527).
+  | .permbw k .. | .permbwm k .. => k.mnemonic
+  | .perm2 k t2 .. | .perm2m k t2 .. => (if t2 then "vpermt2" else "vpermi2") ++ k.tag
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
