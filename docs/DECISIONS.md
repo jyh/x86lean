@@ -38540,3 +38540,29 @@ family is sealed the same question is asked of every mnemonic an EVEX probe refe
 - **Limits, printed with every verdict:** opmask, zeroing and embedded broadcast/rounding encodings are wave Z2's; VEX and
   legacy encodings are refereed by the x86isa differential through XED's decode (TRUSTBASE), not read here; a mnemonic
   no EVEX probe referees is not credited on the EVEX line; demand is printed, never judged.
+
+### 5. The non-author read of #257 (kent, at 991e93e, bus @137,358,750: 1 HIGH, 3 MED, 5 LOW, 5 NOTE), taken red first
+- **H1, the HIGH:** two `open(…, "w")` calls without `encoding=` (the `--json` writer and a selftest fixture), so CI's
+  step 19 (`check_encoding.py`) failed the `build` job and SKIPPED every later step, D524's own selftest step among them:
+  it had never run in CI. Red: `check_encoding.py` on the old file rc 1, its two offenders. Fixed (`encoding="utf-8"` on
+  both, and on the selftest's temporary file): rc 0, 0 offenders over 202 files.
+- **M1:** the corpus prefilter read LLVM objdump's `: 62 ` only; GNU objdump separates the address with a TAB, so on Linux
+  every instance was dropped and the sweep could read CLEAN over nothing. The prefilter is a regex over both dialects, and
+  `main_run` now REFUSES (rc 2) when no unmasked EVEX instance was read, not only when no file was.
+- **M2, DECLARED, not changed:** the key reads ModRM as register or memory only, so a memory form's addressing
+  (displacement size, disp8*N, SIB, RIP-relative) is one key. The LIMITS line now says so beside every verdict.
+- **M3:** the selftest never called `main_run`, the function whose rc a gate reads, and a length field read with `& 1`
+  survived it. `main_run` takes its probe side, corpus side and baseline as arguments, and the selftest drives it to all
+  eight verdicts (CLEAN 0, NEW 1, baselined 0, STALE 1, no corpus file 2, no EVEX instance 2, a malformed baseline 2, a
+  duplicated key 2); a new arm keys all three EVEX lengths.
+- **The LOWs:** L2, a file under a dot-directory (`.libs/`) is read (`os.walk`, not `glob("**")`); L3, a segment override
+  or an addr32 prefix before 62 is keyed past; L4, a key baselined twice REFUSES (a reason's CONTENT is declared unjudged,
+  in LIMITS); L5, a malformed baseline REFUSES with rc 2, not an uncaught error, and the docstring states the rc of an
+  unknown flag.
+- **Red first:** the new arms against the unfixed tool read M1 0 instances, L3 0 of 2, L2 1 of 2, and the `main_run` arm
+  could not run. After the fixes the selftest passes. **Six mutants, each red:** `main_run` returning 0 and the length
+  field `& 1` (the two that survived before) each red their arm; the old prefilter reds M1 and L3 (a prefixed line never
+  matched it either); the prefix skip, the zero-instance refusal and the duplicate check, each dropped, red their arms.
+- **The corpus sweep with the fixed tool** (~/x86lean-corpus, LLVM objdump): CLEAN rc 0, 213 ELF files, 373 pairs,
+  35,264 instances, the same figures as before, so the corpus holds no dot-directory file and no prefixed EVEX instance
+  (L2 and L3 were latent here). The vpxorq EF/mem.256 line stays accepted.

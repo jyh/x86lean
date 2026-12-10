@@ -23,9 +23,13 @@ Usage: encoding_sweep.py --corpus DIR [--rev REV] [--json OUT]
          --rev REV  read the probes' *_ops.S at a git revision instead of the tree (red backwards: at d832bea the sweep
                     must report vmovq's two GNU memory encodings, the finding of Z3-C4's §11, row 228)
        encoding_sweep.py --selftest   (no corpus, no assembler: synthetic listings)
-rc 0 clean (every unrefereed key baselined) · 1 a NEW key or a STALE baseline line · 2 refused (nothing read)
+rc 0 clean (every unrefereed key baselined) · 1 a NEW key or a STALE baseline line · 2 refused (no probe function, no
+corpus file or no unmasked EVEX instance read, or a baseline line malformed or duplicated) · an unknown flag is refused
+by portable.strict_flags with its own rc (1)
 """
 import collections
+import contextlib
+import io
 import glob
 import json
 import os
@@ -47,6 +51,11 @@ LINE = re.compile(r"^\s*[0-9a-f]+:\s+((?:[0-9a-f]{2}[ \t])+)\s*(?:\{evex\}\s+)?(
 LABEL = re.compile(r"^[0-9a-f]+ <_?(\w+)_at>:")
 MAPS = {1: "0F", 2: "0F38", 3: "0F3A", 5: "MAP5", 6: "MAP6"}
 PPS = {0: "NP", 1: "66", 2: "F3", 3: "F2"}
+# ⭐ D524 §5 (the read's L3): a segment override (26 2E 36 3E 64 65) or an address-size prefix (67) may precede 62 on an EVEX
+# instruction; the key reads past them. And kent's M1: the corpus prefilter reads both objdump dialects, LLVM's `: 62 ` and
+# GNU's `:<TAB>62 `, a prefix or several between.
+SKIP = (0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x67)
+EVEX_AT = re.compile(r":\s+(?:(?:2e|26|36|3e|64|65|67)\s+)*62\s")
 
 
 def insn(line):
@@ -61,6 +70,8 @@ def evex_key(bs):
     """(key, plain) for an EVEX encoding, else None. `plain` is False for an opmask, zeroing or EVEX.b encoding.
     key = (map, pp, W, opcode, 'reg'|'mem', length in bits). ModRM.mod is IN the key: vmovq's GPR form and its memory
     form share 66 0F W1 6E, and without it the scratch sweep's control read 0 (D524 §2)."""
+    while bs and bs[0] in SKIP:
+        bs = bs[1:]
     if len(bs) < 6 or bs[0] != 0x62:
         return None
     p0, p1, p2, opc, modrm = bs[1], bs[2], bs[3], bs[4], bs[5]
@@ -124,9 +135,10 @@ def probe_keys(rev=None):
 
 
 def elf_files(corpus):
-    """Every regular ELF file under `corpus`, a symlink skipped (the file it names is read once, under its own name)."""
+    """Every regular ELF file under `corpus`, a symlink skipped (the file it names is read once, under its own name).
+    `os.walk`, not `glob("**")`: the glob skips dot-directories, so libtool's `.libs/` went unread (kent's L2)."""
     out = []
-    for f in sorted(glob.glob(os.path.join(corpus, "**", "*"), recursive=True)):
+    for f in sorted(os.path.join(d, n) for d, _ds, ns in os.walk(corpus) for n in ns):
         if os.path.islink(f) or not os.path.isfile(f):
             continue
         with open(f, "rb") as fh:
@@ -148,7 +160,7 @@ def corpus_keys(corpus, disasm=objdump_lines):
     for f in files:
         col = os.path.relpath(f, corpus).split(os.sep)[0]
         for ln in disasm(f):
-            if ": 62 " not in ln:
+            if not EVEX_AT.search(ln):
                 continue
             r = insn(ln)
             k = r and evex_key(r[1])
@@ -170,6 +182,8 @@ def read_baseline(path=BASELINE):
         f = ln.rstrip("\n").split("\t")
         if len(f) != 3 or not f[2].strip():
             raise ValueError("%s:%d: not `mnemonic<TAB>key<TAB>reason`" % (path, i))
+        if (f[0], f[1]) in out:
+            raise ValueError("%s:%d: %s %s is baselined twice" % (path, i, f[0], f[1]))
         out[(f[0], f[1])] = f[2]
     return out
 
@@ -188,17 +202,26 @@ def judge(probe, cnt, baseline):
 
 
 LIMITS = ("NOT READ: opmask, zeroing and embedded broadcast/rounding encodings (Z2's); VEX and legacy encodings (the "
-          "differential's, through XED); mnemonics no EVEX probe referees; demand is printed, never judged")
+          "differential's, through XED); mnemonics no EVEX probe referees; demand is printed, never judged; ModRM only "
+          "as register (mod 11) or memory, so a memory form's addressing (displacement size, disp8*N compression, SIB, "
+          "RIP-relative) is one key; a baseline reason's content (only its presence)")
 
 
-def main_run(corpus, rev, out_json):
-    probe, sets, fns, refused = probe_keys(rev)
-    cnt, cols, nfiles = corpus_keys(corpus)
-    if not fns or not nfiles:
-        print("⛔ encoding_sweep REFUSES: read %d probe function(s) and %d corpus file(s); a sweep over nothing is not "
-              "a clean sweep" % (fns, nfiles))
+def main_run(corpus, rev, out_json, probe_fn=probe_keys, corpus_fn=corpus_keys, baseline_path=BASELINE):
+    """The gate's verdict: rc 0 CLEAN, 1 NEW or STALE, 2 REFUSED (nothing read, or an unreadable baseline). The probe and
+    corpus sides are arguments so the selftest drives this function itself (kent's M3: it never ran before)."""
+    probe, sets, fns, refused = probe_fn(rev)
+    cnt, cols, nfiles = corpus_fn(corpus)
+    if not fns or not nfiles or not sum(cnt.values()):
+        print("⛔ encoding_sweep REFUSES: read %d probe function(s), %d corpus file(s) and %d unmasked EVEX instance(s); a "
+              "sweep over nothing is not a clean sweep" % (fns, nfiles, sum(cnt.values())))
         return 2
-    rows, new, accepted, stale = judge(probe, cnt, read_baseline())
+    try:
+        baseline = read_baseline(baseline_path)
+    except ValueError as e:
+        print("⛔ encoding_sweep REFUSES: the baseline is unreadable: %s" % e)
+        return 2
+    rows, new, accepted, stale = judge(probe, cnt, baseline)
     print("encoding_sweep: probes%s: %d sets, %d functions, %d EVEX mnemonics%s; corpus: %d ELF files, %d (mnemonic, "
           "encoding) pairs over refereed mnemonics, %d instances"
           % (" at " + rev if rev else "", sets, fns, len(probe),
@@ -213,7 +236,7 @@ def main_run(corpus, rev, out_json):
         print("  STALE    %-16s %-20s  baselined, but no corpus instance is unrefereed now: delete the line" % (mn, kf))
     if out_json:
         json.dump([{"mnemonic": mn, "encoding": fmt(k), "corpus": n, "refereed": ok, "columns": dict(cols[(mn, k)])}
-                   for mn, k, n, ok in rows], open(out_json, "w"), indent=1)
+                   for mn, k, n, ok in rows], open(out_json, "w", encoding="utf-8"), indent=1)
     verdict = "FAIL" if new or stale else "CLEAN"
     print("encoding_sweep: %s — %d unrefereed: %d NEW, %d accepted (baseline), %d stale baseline line(s). %s"
           % (verdict, len(new) + len(accepted), len(new), len(accepted), len(stale), LIMITS))
@@ -279,7 +302,7 @@ def selftest():
         so = os.path.join(td, "col", "lib", "libx.so.1.0")
         open(so, "wb").write(b"\x7fELF" + b"\0" * 12)
         os.symlink(so, os.path.join(td, "col", "lib", "libx.so.1"))
-        open(os.path.join(td, "col", "README"), "w").write("not an ELF\n")
+        open(os.path.join(td, "col", "README"), "w", encoding="utf-8").write("not an ELF\n")
         fake = lambda _p: iter(["  10: 62 f1 fd 08 6e 13             \tvmovq\t(%rbx), %xmm2\n"])
         c2, cols2, nf = corpus_keys(td, disasm=fake)
         say(nf == 1 and c2[("vmovq", gnu_ld)] == 1 and dict(cols2[("vmovq", gnu_ld)]) == {"col": 1},
@@ -291,7 +314,7 @@ def selftest():
         say(all(len(k) == 2 for k in bl_real), "the committed baseline reads (%d line(s))" % len(bl_real))
     except ValueError as e:
         say(False, "the committed baseline reads (%s)" % e)
-    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as fh:
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as fh:
         fh.write("vmovq\t0F.66.W1 6E/mem.128\n")
     try:
         read_baseline(fh.name)
@@ -300,6 +323,50 @@ def selftest():
         say(True, "a baseline line with no reason REFUSES")
     finally:
         os.remove(fh.name)
+    # ⭐ D524 §5 (the non-author read of #257): the arms its findings showed missing, each red against the code they found.
+    # M1: GNU objdump separates the address from the bytes with a TAB; the corpus prefilter must read that dialect too.
+    gnu_tab = lambda _p: iter(["   4:\t62 f1 fd 08 6e 13    \tvmovq (%rbx),%xmm2\n"])
+    with tempfile.TemporaryDirectory(prefix="x86lean-encsweep-st-") as td:
+        os.makedirs(os.path.join(td, "col"))
+        open(os.path.join(td, "col", "a.so"), "wb").write(b"\x7fELF" + b"\0" * 12)
+        c3, _cols3, _nf3 = corpus_keys(td, disasm=gnu_tab)
+        say(c3[("vmovq", gnu_ld)] == 1, "M1: a GNU objdump line (colon, TAB, 62) is read as an instance (%d)"
+            % c3[("vmovq", gnu_ld)])
+        # L3: a segment or address-size prefix before 62 is legal on an EVEX instruction; the key reads past it.
+        pfx = lambda _p: iter(["  10: 64 62 f1 fd 08 6e 13          \tvmovq\t%fs:(%rbx), %xmm2\n",
+                               "  18: 67 62 f1 fd 08 6e 13          \tvmovq\t(%ebx), %xmm2\n"])
+        c4, _cols4, _nf4 = corpus_keys(td, disasm=pfx)
+        say(c4[("vmovq", gnu_ld)] == 2, "L3: an fs (64) and an addr32 (67) prefix before 62 are keyed past (%d of 2)"
+            % c4[("vmovq", gnu_ld)])
+    # L2: a file under a dot-directory (`.libs/`, libtool's) is read.
+    with tempfile.TemporaryDirectory(prefix="x86lean-encsweep-st-") as td:
+        os.makedirs(os.path.join(td, "col", ".libs"))
+        os.makedirs(os.path.join(td, "col", "lib"))
+        for nm in (os.path.join(".libs", "x.so"), os.path.join("lib", "y.so")):
+            open(os.path.join(td, "col", nm), "wb").write(b"\x7fELF" + b"\0" * 12)
+        say(len(elf_files(td)) == 2, "L2: a file under a dot-directory is read (%d of 2 files)" % len(elf_files(td)))
+    # M3 (length): every EVEX length is its own key, L'L 00, 01, 10.
+    ls_ = [fmt(evex_key([0x62, 0xf1, 0xf5, p2, 0xef, 0x13])[0]).rsplit(".", 1)[1] for p2 in (0x08, 0x28, 0x48)]
+    say(ls_ == ["128", "256", "512"], "M3: the three EVEX lengths key as 128, 256, 512 (%s)" % ls_)
+    # M3 (main_run): the verdict a gate reads, driven through main_run itself with the probe and corpus sides faked.
+    def run(probe, cnt, nfiles, baseline_text):
+        with tempfile.TemporaryDirectory(prefix="x86lean-encsweep-st-") as td:
+            bp = os.path.join(td, "b.tsv")
+            open(bp, "w", encoding="utf-8").write(baseline_text)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main_run(td, None, None, probe_fn=lambda _r: (probe, 1, 1, []),
+                              corpus_fn=lambda _c: (cnt, collections.defaultdict(collections.Counter), nfiles),
+                              baseline_path=bp)
+            return rc
+    one = collections.Counter({("vmovq", gnu_ld): 3})
+    bl_line = "vmovq\t%s\tbaselined in this arm\n" % fmt(gnu_ld)
+    rcs = [run({"vmovq": {gnu_ld}}, one, 1, ""), run({"vmovq": {clang_ld}}, one, 1, ""),
+           run({"vmovq": {clang_ld}}, one, 1, bl_line), run({"vmovq": {gnu_ld}}, one, 1, bl_line),
+           run({"vmovq": {gnu_ld}}, one, 0, ""), run({"vmovq": {gnu_ld}}, collections.Counter(), 1, ""),
+           run({"vmovq": {gnu_ld}}, one, 1, "vmovq\tbad\n"), run({"vmovq": {clang_ld}}, one, 1, bl_line + bl_line)]
+    say(rcs == [0, 1, 0, 1, 2, 2, 2, 2], "M3/L1, L4, L5: main_run's rc for CLEAN 0, NEW 1, baselined 0, STALE 1, no corpus "
+        "file 2, no EVEX instance 2, a malformed baseline 2, a duplicate baseline key 2 (%s)" % rcs)
     print("✅ encoding_sweep selftest" if ok else "⛔ encoding_sweep selftest FAILED")
     return 0 if ok else 1
 
