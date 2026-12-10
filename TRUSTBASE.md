@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7, C8, C11a, C11b, C11c, C9 and C10a (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9, Z3-C10a; D522, D525, D526, D527, D529, D531, D532, D534, D536, D537, D538, D540, D542)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7, C8, C11a, C11b, C11c, C9, C10a and C10b (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9, Z3-C10a, Z3-C10b; D522, D525, D526, D527, D529, D531, D532, D534, D536, D537, D538, D540, D542, D543)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -157,7 +157,11 @@ that 2^n gives 31 − n; set BN under AVX512CD, D538's EBX guard, every row deri
 (D540: `valignq` by the SDM's 2VL-bit shift over the WHOLE concatenation, `X86.C9.qwordAt_alignqVec` every quadword
 for every k ≤ 8 and every shift; set BO under set AT's four features, every row derived twice) and class C's family
 C10a (D542: `vrndscalepd` at scale 0 by VROUNDPD's lane on every quadword, a nonzero scale halting,
-`X86.C10a.rndscale_scale_halts`; set BP in set BC's FP frame, every row derived twice),
+`X86.C10a.rndscale_scale_halts`; set BP in set BC's FP frame, every row derived twice) and class C's family
+C10b (D543: `vrcp14pd/ps` and `vrsqrt14pd/ps` on the T-bound tier at the SDM's strict 2^-14, binary64 and binary32,
+`X86.Bound14`'s four `…Canon_within` theorems, a denormal above the very-small row and VRCP14's underflow region halting,
+`X86.C10b.bound14_halts`; register sources only; set BQ refereed by a RANGE in set BC's frame, its regions derived
+twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

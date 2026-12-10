@@ -37,9 +37,10 @@ inductive Tier where
   /-- Refused: the model stops rather than guess. -/
   | absent
   /-- ⭐ D449 — BOUNDED: the SDM bounds the result and does not define it (RCP*, RSQRT*: relative error at most
-  1.5 · 2^-12), so two vendors give two tables. The frame and every special case are exact; for a normal source the
-  model writes a canonical value (`X86.Bound`) and claims of a processor ONLY that its value satisfies the bound
-  (`Bound.rcpWithin`, `Bound.rsqrtWithin`). ⚠️ It does not claim any processor's bits, nor that two processors agree, so a
+  1.5 · 2^-12; since Z3-C10b, D543, VRCP14* and VRSQRT14*: less than 2^-14), so two vendors give two tables. The frame and
+  every special case are exact; for a claimed source the model writes a canonical value (`X86.Bound`, `X86.Bound14`) and
+  claims of a processor ONLY that its value satisfies the bound (`Bound.rcpWithin`, `Bound.rsqrtWithin`,
+  `Bound14.rcp14Within32/64`, `Bound14.rsqrt14Within32/64`). ⚠️ It does not claim any processor's bits, nor that two processors agree, so a
   program that depends on an estimate's last bits is not determined by the model. These rows are `boundTable`'s alone. -/
   | bound
   deriving DecidableEq, Repr, Inhabited, BEq
@@ -2877,7 +2878,12 @@ def siliconTable : List Row :=
 and refereed by a PROCESSOR (set AP: every normal lane inside the bound and every special case and frame bit exact, on two
 Intel parts and an AMD part, which differ from each other on 642 of 819 lines). x86isa refuses every form (D445 §1). A table
 of its own, so no exact figure (the main table's, `siliconTable`'s, the census's covered or silicon line) can count these
-rows; `docs/COVERAGE.md` publishes it in its own section and the demand census credits it on its own labelled line. -/
+rows; `docs/COVERAGE.md` publishes it in its own section and the demand census credits it on its own labelled line.
+⭐ Z3-C10b (D543): class C's family C10b, VRCP14PD/PS and VRSQRT14PD/PS, at the SDM's STRICT 2^-14 and both formats
+(`X86.Bound14`), at EVEX.128/256/512 and registers 0-31, unmasked, register sources, refereed by silicon alone (set BQ,
+`hwprobe/mk_evexbound_rows.py --check`, the same method as set AP's); x86isa refuses every EVEX encoding (D543 P1). Their
+note's `EVEX.128/256/512` is the census's credit token (D483 §2.6): the census files their `AVX-512 (register file)`
+instances on this table's line, and no other AVX-512 spelling of a row here. -/
 def boundTable : List Row :=
   [ { mnemonic := "rcpps", shapes := "x,x", note := "legacy SSE: each binary32 lane an approximate reciprocal (`Bound.rcpLane`); YMM 255:128 kept · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
       tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RCPPS" }
@@ -2889,6 +2895,14 @@ def boundTable : List Row :=
       tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RCPPS" }
   , { mnemonic := "vrsqrtps", shapes := "x,x · y,y", note := "VEX.128 (YMM 255:128 zeroed) and VEX.256 (all eight lanes): as rsqrtps · T-BOUND: a normal lane's value is claimed only to satisfy the SDM's bound, relative error at most 1.5 · 2^-12 (`Bound.rcpWithin` / `Bound.rsqrtWithin`), and the model writes a canonical value inside it; the special cases (±0 and denormals to inf of their sign, NaN to its QNaN) and the frame are exact; no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses it (D449)",
       tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2B RSQRTPS" }
+  , { mnemonic := "vrcp14pd", shapes := "x,x · y,y · z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, register source (Z3-C10b, D543): each binary64 lane an approximate reciprocal (`Bound14.rcp14Lane64`); DEST is not read; DEST[511:VL] := 0 · T-BOUND: a claimed lane's value is claimed only to satisfy the SDM's bound, relative error LESS THAN 2^-14 (`Bound14.rcp14Within64`), and the model writes a canonical value inside it; the special cases (±0 and a denormal up to 2^-1024 to inf of its sign, ±inf to ±0, NaN to its QNaN) and the frame are exact; a larger denormal, or a source above 2^1022, HALTS, not modelled (the SDM states no bound there; C10b.bound14_halts); no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses every EVEX encoding (D543 P1)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2C VRCP14PD" }
+  , { mnemonic := "vrcp14ps", shapes := "x,x · y,y · z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, register source (Z3-C10b, D543): each binary32 lane an approximate reciprocal (`Bound14.rcp14Lane32`); DEST is not read; DEST[511:VL] := 0 · T-BOUND: a claimed lane's value is claimed only to satisfy the SDM's bound, relative error LESS THAN 2^-14 (`Bound14.rcp14Within32`), and the model writes a canonical value inside it; the special cases (±0 and a denormal up to 2^-128 to inf of its sign, ±inf to ±0, NaN to its QNaN) and the frame are exact; a larger denormal, or a source above 2^126, HALTS, not modelled (the SDM states no bound there; C10b.bound14_halts); no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses every EVEX encoding (D543 P1)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2C VRCP14PS" }
+  , { mnemonic := "vrsqrt14pd", shapes := "x,x · y,y · z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, register source (Z3-C10b, D543): each binary64 lane an approximate reciprocal square root (`Bound14.rsqrt14Lane64`); DEST is not read; DEST[511:VL] := 0 · T-BOUND: a claimed lane's value is claimed only to satisfy the SDM's bound, relative error LESS THAN 2^-14 (`Bound14.rsqrt14Within64`), and the model writes a canonical value inside it; the special cases (±0 to inf of its sign, a negative value (-inf and a negative denormal included) the indefinite, +inf to +0, NaN to its QNaN) and the frame are exact; a positive denormal HALTS, not modelled (the SDM states no bound there; C10b.bound14_halts); no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses every EVEX encoding (D543 P1)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2C VRSQRT14PD" }
+  , { mnemonic := "vrsqrt14ps", shapes := "x,x · y,y · z,z", note := "EVEX.128/256/512 at registers 0-31, unmasked, register source (Z3-C10b, D543): each binary32 lane an approximate reciprocal square root (`Bound14.rsqrt14Lane32`); DEST is not read; DEST[511:VL] := 0 · T-BOUND: a claimed lane's value is claimed only to satisfy the SDM's bound, relative error LESS THAN 2^-14 (`Bound14.rsqrt14Within32`), and the model writes a canonical value inside it; the special cases (±0 to inf of its sign, a negative value (-inf and a negative denormal included) the indefinite, +inf to +0, NaN to its QNaN) and the frame are exact; a positive denormal HALTS, not modelled (the SDM states no bound there; C10b.bound14_halts); no flag or MXCSR bit moves · LIMIT: no processor's bits are claimed, nor that two processors agree · register form only · x86isa refuses every EVEX encoding (D543 P1)",
+      tier := .bound, decode := .xed, undefined := [], sdm := "Vol. 2C VRSQRT14PS" }
   ]
 
 /-- ⭐⭐ Z1-4 (D485) — THE EVEX LANE TABLE: class A's family A1, the 56 `VBinKind`s the model computes at EVEX.128/256/512

@@ -284,6 +284,23 @@ MUTATIONS = [
     ("the no-pooling reference is not taught the split, so it loses the XMM row (D411)",
      "    _split = mmx_split_rows(cov) - _si",
      "    _split = frozenset()"),
+    # ⭐ Z3-C10b (D543 §2): the EVEX T-bound credit, five ways back; each `_decide` anchor carries its rule's own `if` line
+    # (D522 §14), so a sibling rule cannot make it ambiguous.
+    ("an EVEX boundTable row is pooled into covered (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"',
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, True, "bound"'),
+    ("the EVEX T-bound rule credits every boundTable row's register-file spelling, not only the EVEX rows' (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"',
+     '    if ext == AVX512_REG and r in bound_of(model):\n        return r, False, "bound"'),
+    ("the EVEX T-bound rule is dropped, so the C10b rows' register-file instances fall out of scope (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"\n',
+     ""),
+    ("the EVEX T-bound rule credits every AVX-512 bucket, not the register file only (D543)",
+     "    if ext == AVX512_REG and r in bound_evex_of(model):\n",
+     "    if ext in AVX512_BUCKETS and r in bound_evex_of(model):\n"),
+    ("the EVEX T-bound reader ignores the note token and reads every boundTable row (D543)",
+     "    return frozenset(mn for mn, note in rows if EVEX_NOTE in note)\n\n\ndef bound_section_rows",
+     "    return frozenset(mn for mn, note in rows)\n\n\ndef bound_section_rows"),
 ]
 
 
