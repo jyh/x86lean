@@ -1171,12 +1171,17 @@ jobs:
   # kernel-cost-selftest carries a STEP-level `timeout-minutes`, summing to at most 350 per job (check_ci_shards.py
   # check 11). A JOB-level one would end the job CANCELLED, as the 360-minute cap does; a step's ends it FAILED,
   # naming the step. A new step in these jobs needs its own, and the measuring step's budget is what remains.
+  # ⭐ D523: n = 9 shards (from 6) AND the measuring step 330 min (from 300), paid for inside the job: checkout,
+  # lean-action and upload held 10 + 30 + 10 min and took at most 0.2, 0.3 and 0.0 min over 24 shard jobs, so they
+  # hold 5 + 10 + 5 and check 11's 350 a job is unchanged. The n = 6 plan was set on a fast draw: three runs of ONE
+  # Lean tree timed shards out at 300 min (48225357160, master cc572225, concluded FAILURE; 48243128404; 48341826896).
+  # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
   kernel-delta-shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     permissions:
       contents: read
     concurrency:
@@ -1184,20 +1189,20 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+        timeout-minutes: 10
         with:
           auto-config: false
           build: false
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
-        timeout-minutes: 300
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/6 --out kd-shard-${{ matrix.shard }}.json
+        timeout-minutes: 330
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/9 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: always()
         with:
           name: kd-shard-${{ matrix.shard }}
@@ -1516,8 +1521,13 @@ jobs:
         # run, "kernel-delta-redfirst verdict", with conclusion success / NEUTRAL / failure. UNMEASURED
         # leaves the job green and the check NEUTRAL; if that check cannot be published the job goes red
         # rather than letting UNMEASURED read as PASS.
+        # ⭐ D514: the check lands on VERDICT_SHA, the PR's HEAD on a pull_request run. GITHUB_SHA there is the
+        # merge commit (refs/pull/N/merge), which the PR page never shows: #244's verdict sat on fd5a50a, and its
+        # head 4b8bf32 had none. On push and dispatch github.sha IS the commit run, which preflight.sh reads.
+        # check_ci_shards.py check 13 holds this.
         env:
           GH_TOKEN: ${{ github.token }}
+          VERDICT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set +e
           python3 scripts/kernel_delta.py --selftest-measure --repeats 4 --shard of:X86.Syntax 2>&1 | tee /tmp/redfirst.txt
@@ -1531,7 +1541,7 @@ jobs:
           summary=$(grep -m1 '^delta-gate measured selftest:' /tmp/redfirst.txt || echo "no verdict line; rc $rc")
           { echo "## kernel-delta-redfirst: $title"; echo; echo "$summary"; } >> "$GITHUB_STEP_SUMMARY"
           if gh api "repos/${GITHUB_REPOSITORY}/check-runs" \
-               -f name="kernel-delta-redfirst verdict" -f head_sha="${GITHUB_SHA}" \
+               -f name="kernel-delta-redfirst verdict" -f head_sha="${VERDICT_SHA}" \
                -f status=completed -f conclusion="$concl" \
                -f "output[title]=$title" -f "output[summary]=$summary" > /dev/null; then
             echo "published check run 'kernel-delta-redfirst verdict': $concl"
