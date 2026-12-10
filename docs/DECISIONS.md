@@ -41114,3 +41114,21 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
 - **Two planted WANTs, each refuted:** the first row's WANT of `vpconflictd_z_r_18_17` and of `vplzcntd_y_m_18` with bit 0
   flipped, copied into a scratch as `planted_*` theorems: `saltbuild EXIT=1`, 2 tagged errors, each "`decide` proved that
   the proposition … is false" at its own theorem (lines 20 and 31), nothing else.
+
+### 10. P6's result (12-10 00:42-00:57 PST, read from the logs' own times and the run files' mtimes, yukon; the head and the base each RUN, not read from a record; load 8-12)
+- **P6 HELD.** The full differential at the C11c head (5a03d61) and at the base (z3c11b, 555017a) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0, the
+  oracle-availability gate (2,503 forms at the head, 2,479 at the base: §7's 24) and the driver-CR4 gate CLEAN in each, the
+  compare readings equal line for line; `x86lean-diff` built in each tree first (`saltbuild EXIT=0`); the driver CUT after
+  its compare. The head's run files were written 00:47-00:49 and the base's 00:54-00:56, each fresh. Both trees' large
+  outputs (6,546 MiB) were deleted once this verdict was recorded; drive.lsp kept.
+
+### 11. P3's encoding sweep: 0 NEW for C11c's 2 (12-10 00:4x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at 117883c (P2's commit, whose `hwprobe/` is this head's):** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1
+  accepted (baseline), 0 stale`, over 21 sets, 3,936 functions and 269 EVEX mnemonics; 491 (mnemonic, encoding) pairs,
+  40,948 instances.
+- **Its reach:** against D537's run at 6f75676, this head adds exactly set BN (+1 set, +36 functions, +2 mnemonics) and **2
+  encoding keys, 4 instances, each refereed, none lost**: vpconflictd 0F38.66.W0 C4/reg.512 2 and vplzcntd 44/reg.512 2
+  (x264). 4 = §1's 4, to the instance.
+- **OWED for P3:** silicon on both vendors, each with AVX512CD (hwprobe 48503870811 at a648d2f, the P2 push, is queued);
+  P0's judged reading at a load under 5 (§5); then P7's K.
