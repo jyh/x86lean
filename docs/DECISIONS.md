@@ -38602,7 +38602,8 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
   functions) and writes `GNU_ALT`'s bytes; GNU's decoder reads each `GNU_ALT` encoding as its twin's instruction.
 - **The run at this read (00:2x UTC 12-10):** both `referee` legs completed success (the macOS i7 refuses set BD by CPUID,
   as §12 says it must); `evexmov-ran`, `evexsh-ran` and `clmul256-ran` were still queued behind the account's job cap,
-  so the run's own conclusion is not yet read. The verdict above is the ubuntu leg's, read from its log.
+  so the run's own conclusion is not yet read. The verdict above is the ubuntu leg's, read from its log. ⇒ *Read at
+  00:33Z: the run concluded success on all five jobs (both referee legs and the three `-ran` jobs).*
 - **P3 HELD on both vendors** (§12 AMD EPYC 9V74, this § Intel Xeon 8370C): 0 disagreements on each, every register
   0-31 written. §12's OWED is discharged. What remains for Z3-C4 is P7's K on katmai (a slot asked of evidence).
 
