@@ -41578,3 +41578,114 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **The condition:** the load average read 4.47-4.93 (1 min), 5.8 (5 min) and 6.7 (15 min) beside the runs.
 - **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run: the FP frame's price plus the lane
   function's 2.4 ms, the EVEX.512 load the dearest (609-698), as in every Z3 set.
+
+## D543 — Z3-C10b (row 246, O4): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier at the SDM's 2^-14, binary64 and binary32, SEALED before any model work
+
+**Why.** D542 cut C10 in two: C10a (vrndscalepd, an exact rule) is sealed and measured, and **C10b is the 31 approximations,
+all glibc: vrcp14pd 13, vrcp14ps 8, vrsqrt14pd 5, vrsqrt14ps 5** (D542 §1's measurement by shape: every one `z,z`, EVEX.512,
+registers 0-15, the register-file bucket; vrcp28pd 3 stays DECLARED, AVX512ER). The SDM BOUNDS these results and does not
+define them, which is D449's T-bound tier: the model claims a bound, never a value. Stacked on paris/z3-c10a (2db6a12).
+
+### 1. The SDM's rule (Vol. 2C VRCP14PD, VRCP14PS, VRSQRT14PD, VRSQRT14PS, read 12-10 04:2x PST from a public rendering of the manual dated December 2023, which calls itself unofficial; silicon referees it)
+- **Encodings:** EVEX.{128,256,512}.66.0F38 4C /r (VRCP14) and 4E /r (VRSQRT14), W1 for PD and W0 for PS; CPUID AVX512F
+  (and AVX512VL below 512); EVEX.vvvv reserved (1111b). Per lane: `APPROXIMATE(1.0/SRC)` or `APPROXIMATE(1.0/SQRT(SRC))`;
+  `DEST[MAXVL-1:VL] := 0`.
+- **The bound:** "The maximum relative error for this approximation is less than 2^-14" (all four), STRICT, against D449's
+  legacy RCPPS/RSQRTPS bound of 1.5·2^-12. MXCSR's rounding control has no effect; its flags are not affected; SIMD
+  floating-point exceptions: None.
+- **Where it departs from the legacy forms:** a denormal source is treated as zero ONLY under DAZ, "otherwise it is treated
+  correctly (i.e., not as a 0.0)"; VRCP14's underflow results are flushed to zero only under FTZ, otherwise "correct
+  underflow result is written" (the table: X > 2^126 for PS, X > 2^1022 for PD, "Up to 18 bits of fractions are returned",
+  "the mantissa is shifted right by one or two bits").
+- **The special-case tables:** VRCP14: 0 ≤ X ≤ 2^-128 (PS) or 2^-1024 (PD) gives INF, the negative row −INF ("very small
+  denormal"); X = ±2^-n gives ±2^n. VRSQRT14: any denormal gives a normal; X = 2^-2n gives 2^n; X < 0 gives the QNaN
+  indefinite, −∞ included; −0 gives −INF; +0 gives +INF; +INF gives +0. Both: an SNaN is quieted, a QNaN returned.
+- **Not stated:** VRCP14 of ±∞. The model's answer, ±0 (D449 §4's reading of the legacy form), is a PREDICTION read on
+  silicon (§3 P3).
+- The rendering points to an Intel article holding "a numerically exact implementation" of each. It is cited, not read
+  into this tree: the tier claims the bound, and the referee is silicon.
+
+### 2. Design
+- **`Tier.bound` as D449 §2 states it, at the SDM's bound:** the frame exact; every special case of §1 exact; for a
+  CLAIMED source the model writes a canonical value and claims of a processor only that its value satisfies the
+  predicate, strict as the SDM is: `rcp14Within x r`: r a normal of x's sign with |r·x − 1| < 2^-14, in integers
+  16383·T < 16384·P < 16385·T (P the product of the significands, r·x = P·2^-k, T = 2^k); `rsqrt14Within x r`: r a positive
+  normal with (1 − 2^-14)² < r²·x < (1 + 2^-14)², in integers 16383²·T < 2^28·P < 16385²·T with P = m_r²·m_x. Each in two
+  formats, binary32 (fields at 2^31, 2^23, 255) and binary64 (2^63, 2^52, 2047): **binary64 needs fields of its own**;
+  `X86.Bound`'s are binary32's.
+- **The canonical value, D449 §3 (A) per format:** RCP the truncated quotient ⌊2^(2p−1)/m⌋ (exact at a power of two);
+  RSQRT ⌊√⌊2^c/m2⌋⌋ through `bsqrt`, with m2 = 2m when the unbiased exponent E − (bias + p − 1) is odd. ⚠️ That parity is
+  NOT D449's `bexp x % 2 = 1` at binary64: bias + p − 1 is 150 (even) at binary32 and 1075 (odd) at binary64, so the
+  binary64 rule doubles m at an EVEN biased exponent. The constant c and the renormalizing shift are step (a)'s, derived
+  in Python and checked on every edge class before any Lean (D449 §6's kill-check), never typed from this paragraph.
+- **CLAIMED, HALTED and EXACT, by region (the design fork of this seal, §5):**
+  - EXACT: ±0, the "very small denormal" rows, ±∞, NaNs, VRSQRT14's negatives, per §1's tables.
+  - CLAIMED by the predicate: a NORMAL source whose exact result is normal: VRCP14 |x| ≤ 2^126 (PS) or 2^1022 (PD),
+    VRSQRT14 every positive normal.
+  - HALTED (the step stops rather than return a value, as C10a's nonzero scale does): a denormal source above the
+    very-small row (VRCP14 2^-128 < |x| < 2^-126 at PS and 2^-1024 < |x| < 2^-1022 at PD; every positive denormal for
+    VRSQRT14), and
+    VRCP14's underflow region. The SDM states no bound there ("up to 18 bits of fractions" is not one), and a denormal
+    significand needs a second canonical construction. `C10b.bound14_halts` states it for every state. Silicon still
+    READS both regions (§3 P3).
+- **One `EvexOp` arm,** `pbound14 (rsq dbl : Bool) (len) (dst src : ZReg)`, register source only (the 31 are `z,z`; memory,
+  `{1toN}` and masking are Z2's), every lane of len through the lane function, bits 511:len zeroed, `dst` not read, no
+  flag and no MXCSR bit moved; under DAZ or FTZ `withSimd` refuses, by design (D432), which covers the arm.
+- **The census:** `boundTable` gains the four rows with the EVEX token, and `_decide` files their AVX-512 register-file
+  instances as class `"bound"` (today an AVX-512 spelling keeps its bucket's ruling, D449 §13). The BOUND line, never the
+  EVEX line.
+- **The referee: silicon alone,** set **BQ** (prefix `b_`, SHARED with set AP as D542's `r_` is with vpermq; row 244's
+  gate is run over the tree at P2), a RANGE-comparing set in set AT's frame: both formats × both operations × the three
+  lengths, registers 0-15 and 16-31; sources of each region of §2 (the very-small rows and the next ulp above, the
+  VRCP14 underflow boundary and the next ulp on each side, denormals, powers of two and four, both exponent extremes,
+  random normals); MXCSR RC 00, 01 and 11 (rows identical). The probe prints, the generator's `--check` referees: EXACT
+  lanes bit for bit, CLAIMED lanes by the Python mirror of the predicate, HALTED lanes printed as READ. An exact-mode arm
+  compares to the canonical value; a plant moves one claimed lane out of its bound; a plant-op refuses.
+
+### 3. Predictions, each stated so that it can fail
+- **P0:** pins at registers 17-19 (pbound14 at each format and operation at EVEX.512, one at EVEX.256 and one at EVEX.128)
+  read the FP frame's price (D494 §6's 121-704 ms) plus two evaluations of the lane function as §4 measured it: **100 to
+  800 ms a RCP14 pin, 150 to 900 ms a RSQRT14 pin.**
+- **P1:** x86isa refuses every C10b EVEX encoding.
+- **P2:** every EXACT row agrees with §1's tables under both derivations (the generator's table and an exact-rational
+  textbook); the canonical value satisfies its predicate on every claimed row; an edge walk from the canonical value flips
+  the predicate exactly at 2^-14 in exact rationals; and each wrong rule is refused on named rows: (a) D449's legacy bound
+  1.5·2^-12 (it accepts a walked lane the strict bound refuses); (b) RCP14(±∞) as ±∞; (c) RSQRT14(−0) as +∞; (d) binary32
+  lanes at a PD spelling; (e) binary64's RSQRT parity taken from binary32 (m doubled at an odd biased exponent); (f)
+  EVEX.R′ or X dropped; (g) bits 511:len kept.
+- **P3:** on every AVX-512 part drawn, both vendors: every CLAIMED lane inside the strict predicate; every EXACT lane as §1
+  states, RCP14(±∞) = ±0 among them; MXCSR unchanged, RC-independent. READ, not claimed: a denormal source gives a FINITE
+  value on both vendors (the legacy rule's ∞ would be refused), and VRCP14's underflow region gives denormals. Exact mode
+  reds on each vendor (the vendor is not the canonical function). ⛔ **A FORK, never absorbed into the predicate:** any
+  claimed lane outside 2^-14, or any exact case differing from §1, on any vendor (D495 §4). A difference between the two
+  vendors' bits inside the bound is not one (D449 §11: two tables inside one bound is the case for the tier).
+- **P4:** the four `…Canon_within` theorems (two operations × two formats) on the three standard axioms, the lanes'
+  `_lt` theorems, `pbound14`'s lane equation and `C10b.bound14_halts`; `axiom_gate.sh` CLEAN.
+- **P5:** the BOUND line rises by **exactly 31, all glibc**; covered, silicon, VEX and the EVEX line move by +0.
+- **P6:** the differential at the head reads the base's own counts, each from a run.
+- **P7:** the new units' K reads their pin count times P0's range.
+
+### 4. Price
+- **P0's lane function, measured before this seal** (12-10 04:30 PST, the log's own clock, yukon, through the wrapper,
+  core Lean; the 1-minute load 4.49-4.77): step (a)'s four constructions in a scratch, one 512-bit evaluation each by
+  `decide`, the expected values step (a)'s Python, never typed. **Kernel ("type checking"), runs 1 / 2 / 3:** RCP14
+  binary64 (8 lanes) 0.9 / 0.9 / 0.9 ms · RSQRT14 binary64 41.7 / 41.6 / 42.3 · RCP14 binary32 (16 lanes) 1.5 / 1.5 / 1.5
+  · RSQRT14 binary32 37.2 / 39.7 / 38.6. Two planted wrong lanes (bit 7 of lane 0, once in RSQRT14 binary64 and once in
+  RCP14 binary32) each refuted by `decide`. RSQRT is the dear one (`bsqrt`'s halvings), at both formats: 16 binary32
+  lanes cost about what 8 binary64 lanes do.
+- **Step (a), done before this seal** (Python, off this repo): both formats' canonical values satisfy the strict integer
+  predicate AND the exact rational bound on every edge class and 28,000+ random sources, 0 fails; 1,185 edge walks flip
+  exactly at 2^-14; the SDM's 2^n and 2^2n rows exact; D449's legacy bound accepts the first lane the strict one refuses,
+  at one source a format (wrong rule (a) is reachable). The derived constants: RSQRT radicand 2^72 (binary32, X86.Bound's) and **2^158
+  (binary64)**; binary64's result exponent **1534 − ⌈E/2⌉** (binary32's analogue, 189 − ⌊E/2⌋, is D449's). Two mutants
+  red it: the RCP quotient halved (28,713 fails) and binary64 RSQRT with binary32's parity (5,268).
+- **The work:** step (a)'s kill-check in Python (a few hours); the four theorems, D449 §7-§8's proofs re-stated over a
+  format (one and a half days: D449 §5 priced one for two); set BQ (one day); the arm, the table rows and the census class
+  (half a day). **About three days**, half a day over D449 §5 for the second format.
+
+### 5. The fork, posted with its recommendation
+- **(A) HALT where the SDM states no bound** (§2), and READ those regions on silicon. **(B) CLAIM them too:** a predicate
+  for the underflow region and a canonical construction for denormal significands. **REC (A):** which arguments glibc passes the
+  31 is not measured here, so the limit is stated, not argued away: a halted step claims nothing false, and (B) costs a
+  second construction for a region the SDM itself leaves loose. Proceeding on (A); reversible by one word, (B) then adds to (A)
+  without undoing it.
