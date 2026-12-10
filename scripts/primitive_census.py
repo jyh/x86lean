@@ -666,6 +666,9 @@ SILICON_PATHS = (
     # D525: set BE, class C's family C3, the block moves and block shuffles (`q_<mnemonic>_<y|z>_<shape>_*`, a prefix no
     # other generator uses); x86isa refuses every EVEX encoding (D525 P1). Set AT's probe, its rows header renamed.
     ("mk_evexblk_rows.py", "evexmov_probe.c", "q_", r'^  \{"[^"]+", (q_\w+), q_\w+_at, '),
+    # D526: set BF, class C's family C1, the VNNI dot products (`n_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no other generator
+    # uses); x86isa refuses every EVEX encoding (D526 P1). Set AT's probe, its rows header renamed, requiring AVX512_VNNI.
+    ("mk_evexvnni_rows.py", "evexmov_probe.c", "n_", r'^  \{"[^"]+", (n_\w+), n_\w+_at, '),
 )
 
 

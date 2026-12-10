@@ -408,7 +408,9 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.ins256 .f64x4 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext256 .f64x4 (.lo .x0) (.hi .x1) 0)).mnemonic,
       (Op.evex (.bcast256 .f64x4 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.shuf128 .i32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
       (Op.evex (.shuf128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.shuf128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
-      (Op.evex (.shuf128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic]
+      (Op.evex (.shuf128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      -- D526: class C's family C1 (set BF), in the table's order.
+      (Op.evex (.dp .wssd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.dp .busd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -433,6 +435,15 @@ theorem d525_every_arm_is_a_row :
     && (EvexShuf128.all.all fun sp =>
       row (Op.evex (.shuf128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
       && row (Op.evex (.shuf128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C1 (D526 §7): both C1 arms, at EVERY value of their kind (`EvexDpKind.all`, so a kind added without its row
+fails here), spell a `siliconTable` row. The register and length are read by no arm's `mnemonic`. The census token is the
+census's to read (`evex-reader` requires class B's 15, C3's 25 and C1's 2). -/
+theorem d526_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    EvexDpKind.all.all (fun k =>
+      row (Op.evex (.dp k .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.dpm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

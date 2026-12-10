@@ -2567,10 +2567,12 @@ def selftest():
                     | {"vextract" + t for t in ("f32x4", "i64x2", "f64x2", "i32x8", "f32x8", "i64x4", "f64x4")}
                     | {"vbroadcast" + t for t in ("f32x4", "i64x2", "f64x2", "i32x8", "f32x8", "i64x4", "f64x4")}
                     | {"vshuf" + t for t in ("i32x4", "f32x4", "i64x2", "f64x2")})
+    # ⭐ Z3-C1 (D526): and class C's family C1, set BF's two VNNI dot products.
+    _c1 = frozenset({"vpdpwssd", "vpdpbusd"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 and len(_c3) == 25,
-        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15 and C3's 25)", "evex-reader")
+        | _c3 | _c1 and len(_c3) == 25 and len(_c1) == 2,
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25 and C1's 2)", "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows
     # (class B's vinserti32x4 and vextracti32x4, and ten of C3's) as VEX.256.

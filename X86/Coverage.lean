@@ -2724,6 +2724,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
   , { mnemonic := "vshuff64x2", shapes := "y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): output lane i := SRC1's 128-bit lane for the low half of the lanes, SRC2's for the high, the lane named by imm8's field i (imm8[0], imm8[1] at EVEX.256; imm8[1:0] … imm8[7:6] at EVEX.512), DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
+  -- ⭐ Z3-C1 (D526): class C's family C1, the VNNI dot products (CPUID AVX512_VNNI), at registers 0-31, unmasked, refereed by
+  -- silicon alone (set BF, mk_evexvnni_rows.py); x86isa refuses every EVEX encoding (D526 P1). The note's `EVEX.128/256/512`
+  -- is the census's credit token (D483 §2.6). The AVX-VNNI VEX spellings are not modelled (D526 §1).
+  , { mnemonic := "vpdpwssd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C1, D526): DEST.dword[i] += SRC1.word[2i]*SRC2.word[2i] + SRC1.word[2i+1]*SRC2.word[2i+1], every word SIGNED, mod 2^32, no saturation (vpaddd of the accumulator and vpmaddwd of the sources), DEST[511:VL] := 0; CPUID AVX512_VNNI; no alignment rule · x86isa refuses every EVEX encoding (D526 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPWSSD" }
+  , { mnemonic := "vpdpbusd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C1, D526): DEST.dword[i] += the four products ZeroExtend(SRC1.byte[4i+j])*SignExtend(SRC2.byte[4i+j]), mod 2^32, no saturation, DEST[511:VL] := 0; CPUID AVX512_VNNI; no alignment rule · x86isa refuses every EVEX encoding (D526 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
