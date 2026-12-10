@@ -41069,3 +41069,10 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
   `d_vplzcntd_x_r_2_1_s0`). Unmutated: 156 rows and 36 ops, rc 0. The selftest PASSES, 35 arms.
 - **Local gates, read AFTER the `git add`** (D537 §6's lesson: the flag gate reads `git ls-files`): flag strictness CLEAN,
   222 of 222, `hwprobe/evexcd_bytes.py` among the 10 data modules EXCLUDED; CI shards CLEAN.
+
+### 7. P1's result (12-10 00:22-00:33 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link; load 8-13)
+- **24 `FORMS` rows** (`Z3-C11c:`): each spelling at each length × register and memory sources × registers 0-15 and 16-31,
+  the bytes clang's (both spellings EVEX-only: every row's bytes start 62).
+- **P1 HELD:** x86isa refuses all 24 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
+  `--check-encodings` CLEAN over 308 P2_FORMS + 2,503 FORMS (2,479 + these 24) with 2 disassemblers; `--check` CLEAN;
+  the selftest PASSES (12 red arms over 2,503 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.
