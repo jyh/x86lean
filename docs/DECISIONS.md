@@ -40721,3 +40721,14 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
 - **The controls, each red exactly its row:** plant rc 1 (`DIFF p_vpmultishiftqb_z_r_18_17_19_s0 … REGISTERS DIFFER`),
   plant-mem rc 1 (`DIFF p_vpmullq_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED p_vpmullq_x_r_2_1_3`). GNU as on this leg: 0 of 42 differ. The same leg read set BK (684) again, 0 disagreements.
 - **OWED for P3:** an AMD AVX-512 part with VBMI (the dispatch 48489865698 is queued). Then P7's K.
+
+### 13. P3's second silicon reading: AMD HELD (hwprobe run 48489865698, a dispatch at a7eaa66, this family's P2, ubuntu leg, read 12-09 23:1x PST) — P3 holds on both vendors
+- **The part:** AMD EPYC 9V45 96-Core Processor; the probe's ECX guard reads `cpuid.07.ecx 00405fc6  required 00000002 …
+  AVX512_VBMI=1`, and the OS reports AVX512_VBMI present, so set BL ran.
+- **The referee:** `rows 171 (fault 0, run 171) disagreements 0` (`evexqmul probe rc=0`, the generator's 171): the low
+  quadword of every product and every multishift control value 0-255, at every length, registers 0-31, register and
+  memory sources, agree with silicon on this part as on §12's Intel.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF p_vpmultishiftqb_z_r_18_17_19_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF p_vpmullq_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED p_vpmullq_x_r_2_1_3`). GNU as on
+  this leg: 0 of 42 differ. The same leg read set BK (684), 0 disagreements (D534 §13).
+- **C11a is complete but P7's K** (42 pins × 111-649 ms, in PR 2's composite on katmai).
