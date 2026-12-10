@@ -149,7 +149,7 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 18 | `vpermt2b` | 147 | 0.05% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 19 | `vpermw` | 131 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 20 | `vpord` | 129 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 21 | `vpmultishiftqb` | 123 | 0.04% | — |
+| 21 | `vpmultishiftqb` | 123 | 0.04% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 22 | `movq2dq` | 110 | 0.04% | — |
 | 23 | `vpperm` | 100 | 0.03% | — |
 | 24 | `kmovb` | 96 | 0.03% | — |
