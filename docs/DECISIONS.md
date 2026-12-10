@@ -41132,3 +41132,16 @@ paris/z3-c11b (037aaa9, which carries C4 to C11b).
   (x264). 4 = §1's 4, to the instance.
 - **OWED for P3:** silicon on both vendors, each with AVX512CD (hwprobe 48503870811 at a648d2f, the P2 push, is queued);
   P0's judged reading at a load under 5 (§5); then P7's K.
+
+### 12. P0's JUDGED reading, at a 1-minute load under 5 (12-10 01:49 PST, yukon, through the wrapper, LEAN_NUM_THREADS=4)
+- §5's file, unchanged (the six pins, two rows each, set AT's frame, the model's own expected values), three runs, each
+  `saltbuild EXIT=0` with 0 tagged errors, each started only when the 1-minute load read under 5 (a load-gated driver).
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `pconflict` EVEX.512 359 / 338 / 301 ms · `pconflict` EVEX.128 137
+  / 114 / 127 · the load `pconflictm` EVEX.256 380 / 342 / 368 · `plzcnt` EVEX.512 342 / 284 / 340 · `plzcnt` EVEX.256 249
+  / 212 / 241 · the load `plzcntm` EVEX.512 795 / 676 / 784.
+- **The condition:** the load average read 4.39-4.60 (1 min), 12.4-12.6 (5 min) and 16.0-16.2 (15 min) beside the runs:
+  the 1-minute figure was under 5, while the longer averages still carried the 00:00 step and the evening's
+  differentials; said, not hidden.
+- **P0 HELD:** all six pins read inside the sealed **100 to 800 ms**, every run. The load at EVEX.512 that §5 read at
+  892-1,060 under load 16-17 reads 676-795 here, its top reading 0.99 of the ceiling: the margin is thin and is the one
+  to watch in the K.
