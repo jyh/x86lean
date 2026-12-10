@@ -40022,3 +40022,81 @@ banks inside an hour.
   8 · vpshrdw W1 72/reg.512 4, §1's shapes to the instance (no no-new-state instance exists for C6).
 - **OWED for P3:** the silicon reading on both vendors (hwprobe 48468635616, the P2 push's own run, queued behind the
   runner cap), then P7's K on katmai.
+
+## D532 — Z3-C7 (row 236, O4): the EVEX narrowing moves VPMOV{,S,US}{WB,DB,QB,DW,QW,QD}, SEALED before any model work
+
+**Why.** D495 §5's order after C6 is **C7: 81 instructions over 7 mnemonics**, measured again at this base from
+`docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): vpmovqd 49 (glibc 39 · x264 10) · vpmovdw 11
+(ffmpeg 8 · dav1d 3) · vpmovwb 6 (dav1d) · vpmovuswb 6 (dav1d) · vpmovsdw 5 (x264 4 · dav1d 1) · vpmovusdw 2 (dav1d) ·
+vpmovqw 2 (x264); by column **glibc 39 · dav1d 18 · x264 16 · ffmpeg 8**, D495 §1's row to the instance. Stacked on
+paris/z3-c6 (1cdb499, which carries C4 to C6), so C7's census reads C6's; each step below is an act that banks inside an
+hour.
+
+### 1. The scope, re-measured by shape (12-09 20:3x PST, yukon, D526 §1's instrument with the eighteen down-convert spellings)
+- **Control, exact:** each mnemonic's register-file population equals the JSON's (49 · 11 · 6 · 6 · 5 · 2 · 2 = 81); the
+  eleven other spellings have 0 in every bucket.
+- **The shapes** (AT&T order, source first): to a REGISTER, 68 — vpmovqd `z,y` 39 (glibc, every one at 0-15) and `y,x`
+  10 (x264, 16-31) · vpmovwb `z,y` 6 (3 at 0-15, 3 at 16-31) · vpmovuswb `y,x` 3 and `z,y` 3 · vpmovusdw `z,y` 2 ·
+  vpmovdw `z,y` 1 · vpmovsdw `y,x` 1 and `z,y` 1 · vpmovqw `z,x` 2; to MEMORY (a store of the narrowed vector), 13 —
+  vpmovdw `z,m` 9 (dav1d 2, ffmpeg 7) and `y,m` 1 (ffmpeg) · vpmovsdw `z,m` 3 (x264). D495 §2's 13 stores, to the
+  instance. No opmask in the corpus; no `{1toN}` form exists for these instructions.
+- **Not credited here, declared:** ffmpeg's 2 vpmovdw at xmm/ymm 0-15 in `AVX-512 (EVEX, no new state)` (D483 §6's
+  standing rule), one to a register and one a store.
+
+### 2. Design
+- **The SDM's rule** (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its five siblings, read 12-09 from a public rendering of
+  the manual; operand 1 ModRM:r/m (w) the DESTINATION, operand 2 ModRM:reg (r) the SOURCE): for each element j of the
+  source's n = VL/f elements of f bits, the destination's element j of t bits (t < f) is TruncateFToT (VPMOV*),
+  SaturateSignedFToT (VPMOVS*: below −2^(t−1) gives 80…H, above 2^(t−1)−1 gives 7F…H), or SaturateUnsignedFToT (VPMOVUS*:
+  the source read as UNSIGNED, "convert unsigned … values … using unsigned saturation": above 2^t−1 gives FF…H). A
+  REGISTER destination zeroes bits MAXVL−1 down to n·t (`DEST[MAXVL-1:VL·t/f] := 0`); a MEMORY destination is written n·t
+  bits, 2 to 32 bytes, and nothing beyond.
+- **One new function, per element:** `dnLane (s : EvexSat) (f t : Nat) (x : BitVec f) : BitVec t`, the three
+  conversions, `EvexSat ∈ {trunc, ssat, usat}`; and one fold, `vpmovdnAux s f t src n`, on `vpmovxAux512`'s shape
+  (element i of the source to bits t·i of the result, from the top down, the rest 0).
+- **Reuse, stated as theorems:** `dnLane .ssat 32 16 = ssatW` and `dnLane .ssat 16 8 = ssatB` (packssdw's and packsswb's
+  signed saturations, D335), and `dnLane .trunc f t x = x.setWidth t`. ⛔ NOT `usatDW` (packusdw): it reads its source
+  SIGNED (a negative dword gives 0), which is P2's wrong rule (c).
+- **Two `EvexOp` arms over a kind** `EvexDown ∈ {wb, db, qb, dw, qw, qd}` (its `from` and `to` widths) and a saturation:
+  `pmovdn (k) (s) (len) (dst src : ZReg)` — `dst` := the fold over n = len/f elements, every bit above n·t zero, `dst` NOT
+  read — and `pmovdnm (k) (s) (len) (ea : Ea) (src : ZReg)`, a STORE of the fold's low n·t bits at `ea` (no alignment
+  rule; the masked and zeroing forms are Z2's). `len` is the SOURCE's length; `src` is ModRM.reg (with R′), `dst`
+  ModRM.rm (with X as its high bit at EVEX).
+- **All eighteen spellings are modelled,** not only the corpus's seven: the function is one, and every value of every
+  arm's parameter is run.
+- **The census: 18 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's to C6's
+  are; the consistency arm refuses one that also carries a VEX row (none has a VEX spelling).
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame (the buffer is compared whole, so a store's
+  bytes and the bytes beyond it are both read), the next set letter (**BJ**) and an unused prefix read before it is named.
+  Every value runs: all eighteen spellings, all three lengths, registers 0-15 and 16-31 (source and destination each
+  alone in 16-31), register and memory destinations at an aligned and an unaligned address, and per row a source whose
+  elements include each saturation's edges (the target's min and max, one past each, 0, all-ones, the from-width's own
+  min and max) beside random elements.
+- **CPUID:** AVX512BW for the word-to-byte three, AVX512F for the rest, VL below 512: set AT's four, so no ECX bit and
+  `evexmov-ran` covers the set.
+- **The encoding question (D522 §11's lesson):** all eighteen are EVEX-only (F3.0F38.W0: 30-35 truncating, 20-25 signed,
+  10-15 unsigned), so no VEX choice exists; the bytes are declared from clang and read back by GNU as on Linux.
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** six pins at registers 17-18 — `pmovdn .qd .trunc` and `.dw .ssat`
+  at EVEX.512, `.wb .usat` at EVEX.256, `.qb .trunc` at EVEX.128, and the stores `pmovdnm .dw .trunc` at EVEX.512 and
+  `.qw .ssat` at EVEX.256 — read **121 to 942 ms** of kernel a pin (D525 §4's re-price).
+- **P1, the oracle:** x86isa refuses every C7 EVEX encoding the generator emits; each joins `FORMS` as `refuses`, labelled
+  `Z3-C7:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a per-element textbook (byte arrays, the SDM's three conversions written as
+  integer comparisons) and with a second derivation (the fold as integer arithmetic over the whole register); and each
+  wrong rule disagrees on at least one named row: (a) the saturations swapped (signed where unsigned); (b) the signed
+  saturation's bounds off by one; (c) VPMOVUS* reading the source SIGNED (packusdw's rule: a negative element gives 0);
+  (d) truncation taking the HIGH t bits; (e) the register destination's bits above n·t kept; (f) a store writing the full
+  register (len/8 bytes) instead of n·t bits; (g) EVEX.R′ (the source) or the destination's high bit dropped.
+- **P3, silicon:** 0 disagreements on every AVX-512 part read, values, every register 0-31 and the whole buffer, on both
+  vendors before the claim; `encoding_sweep.py --rev <the head>` reads **0 NEW** for C7's 7 corpus mnemonics.
+- **P4, the model:** the two arms, `EvexDown`, `EvexSat`, `dnLane` and the fold; the three reuse theorems; no existing
+  EVEX or VEX arm changes; the axiom gate reads the three standard axioms only. A theorem that does not prove is P4
+  FAILED, recorded.
+- **P5, the census:** the EVEX line rises by **exactly 81, column by column: glibc +39 · dav1d +18 · x264 +16 · ffmpeg
+  +8**, every other column 0; no silicon, VEX, bound or covered figure moves.
+- **P6, the record:** the full differential at the C7 binary reads the base's own counts, each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** one new function and one fold, priced at Z1's rate (36-103 min a step that holds),
+  the generator the size of C6's (eighteen spellings over one rule). A vendor disagreement is a fork that returns to him.
