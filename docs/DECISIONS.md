@@ -40249,6 +40249,19 @@ hour.
   no-new-state vpmovdw (one to a register at xmm 0-15, one a store from ymm 0-15), to the instance.
 - **OWED for P3:** the silicon reading on both vendors (the z3-c7 push run 48474905079, queued), then P7's K.
 
+### 12. P3's first silicon reading: AMD HELD (hwprobe run 48474905079, the z3-c7 push at 637f152, ubuntu leg, read 12-09 21:4x PST)
+- **The part:** AMD EPYC 9V74 80-Core; the probe's guard line reads `AVX512F=1 DQ=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1` (set
+  BJ requires no further CPUID bit, §2).
+- **The referee:** `rows 756 (fault 0, run 756) disagreements 0`, and the job's own step reads `evexdown probe rc=0 (want
+  0) · rows the generator derives: 756`: **every one of the eighteen spellings, at every length, register and store
+  forms, registers 0-31, agrees with silicon on this part.** The other seven Z-sets on the same leg read 0 disagreements
+  each (B 316, C4 346, C3 948, C1 108, C2 588, C5 252, C6 756).
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF l_vpmovqd_z_r_18_17_e … REGISTERS DIFFER`), plant-mem
+  rc 1 (`DIFF l_vpmovsdw_z_s_17_mis … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED l_vpmovwb_x_r_2_1: the bytes at its _at
+  label are not the declared instruction`). The generator's selftest on the runner refuses all eight wrong rules (225 to
+  478 of 756 rows each), and GNU as on this leg encodes 0 of 324 forms differently.
+- **OWED for P3:** an INTEL AVX-512 part. Then P7's K on katmai.
+
 ## D533 — the flag-strictness gate's third state (row 238, O4): a literal-only DATA MODULE has no main path, and the gate now names it EXCLUDED instead of reddening on it
 
 **Why.** ci.yml run 48462408336 (a dispatch on paris/z3-c5 a2a8239, the Z3 stack's first landing head) read job by job at
