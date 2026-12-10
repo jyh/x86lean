@@ -40381,7 +40381,10 @@ D533; D533 went to the flag-strictness gate's third state.)
 - **The census: 7 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's to C7's
   are; the consistency arm refuses one that also carries a VEX row (none has a VEX spelling).
 - **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BK**) and the prefix
-  `v_` (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). Every value runs: all seven spellings,
+  `v_` (written "unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named"; ⚠️ CORRECTED 12-09 23:1x, D537
+  §1: NOT unused — the simda sets name their functions `v_<sse mnemonic>`, and the check read only `FN(` labels and `v_vp`
+  strings. Measured over every probe source, 0 of set BK's 522 names is shared with theirs, and each `SILICON_PATHS` entry
+  reads only its own generator's header, as D373's two simda sets already share `v_`). Every value runs: all seven spellings,
   all three lengths, registers 0-15 and 16-31 (each operand alone in 16-31), the rotates' register and memory sources at
   an aligned and an unaligned address; per shift row a count vector whose words include 0, 1, 15, 16, 17, 255, 256,
   0x7FFF, 0x8000 and 0xFFFF beside random words, and a source whose words include 0x8000 and 0x7FFF; per rotate the imm8
@@ -40583,7 +40586,10 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   NOT read; the memory forms read the len/8 bytes at `ea` as SRC2 (no alignment rule; `{1toN}` is Z2's).
 - **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` token.
 - **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BL**) and the prefix `p_`
-  (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). The rows header requires **AVX512_VBMI**
+  (written "unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named"; ⚠️ CORRECTED 12-09 23:1x, D537 §1:
+  NOT unused — the original SSE set (`probe.c`, `sse_ops.S`) names its functions `p_<sse mnemonic>`, and the check read
+  only `FN(` labels. Measured over every probe source, 0 of set BL's 84 names is shared with theirs, and each
+  `SILICON_PATHS` entry reads only its own generator's header). The rows header requires **AVX512_VBMI**
   (`ZREQ_ECX7 = 0x2`, set BG's bit), so a part without VBMI refuses the whole set, vpmullq's rows included, by CPUID
   (exit 3), never by a wrong reading. Every value runs: both spellings, all three lengths, registers 0-15 and 16-31 (each
   operand alone in 16-31), register and memory sources at an aligned and an unaligned address; vpmullq's quadwords
@@ -40705,6 +40711,16 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   83/reg.512 14 and /reg.256 1 (dav1d). 25 = §1's 25 credited, to the instance.
 - **OWED for P3:** silicon on both vendors, each with AVX512_VBMI (the z3-c11a runs 48488099131 and 48489865698 are
   queued). Then P7's K.
+
+### 12. P3's first silicon reading: INTEL HELD (hwprobe run 48488099131, the P2 push at a7eaa66, ubuntu leg, read 12-09 23:1x PST)
+- **The part:** Intel Xeon 6975P-C; the probe's ECX guard reads `cpuid.07.ecx 1b407f7e … AVX512_VBMI=1`, so set BL ran.
+- **The referee:** `rows 171 (fault 0, run 171) disagreements 0` (`evexqmul probe rc=0`, the generator's 171): **the low
+  quadword of every product (0, 1, all-ones, 2^63, 2^32 − 1, 2^32 among them) and every multishift control value 0-255,
+  at every length, registers 0-31, register and memory sources, agree with silicon on this part.** So the processor takes
+  the field cyclically ((f) disagrees on 78 rows) and masks the control to six bits ((d), 83).
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF p_vpmultishiftqb_z_r_18_17_19_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF p_vpmullq_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED p_vpmullq_x_r_2_1_3`). GNU as on this leg: 0 of 42 differ. The same leg read set BK (684) again, 0 disagreements.
+- **OWED for P3:** an AMD AVX-512 part with VBMI (the dispatch 48489865698 is queued). Then P7's K.
 
 ## D537 — Z3-C11b (row 241, O4): the EVEX GF(2) affine transform VGF2P8AFFINEQB, SEALED before any model work
 
