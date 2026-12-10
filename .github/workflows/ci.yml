@@ -861,8 +861,10 @@ jobs:
           python3 hwprobe/mk_evexgf_rows.py --selftest
           python3 hwprobe/mk_evexgf_anchors.py --selftest
           python3 hwprobe/mk_evexgf_anchors.py --check
-          # D538: set BN, class C's family C11c (Z3-C11c), the conflict and the count (its pins join at P7).
+          # D538: set BN, class C's family C11c (Z3-C11c), the conflict and the count, and its pins, their own unit.
           python3 hwprobe/mk_evexcd_rows.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --check
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).

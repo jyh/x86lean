@@ -83,6 +83,7 @@ import Tests.AnchorsEvexDown
 import Tests.AnchorsEvexShrot
 import Tests.AnchorsEvexQmul
 import Tests.AnchorsEvexGf
+import Tests.AnchorsEvexCd
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO
