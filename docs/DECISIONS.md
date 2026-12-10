@@ -39378,3 +39378,68 @@ C1's; each step below is an act that banks inside an hour.
   pooled). The reconciliation is by totals (dav1d +9 and ffmpeg +2 against §1's columns, kernel +2); the 11's split by
   column was not read separately.
 - **P3 COMPLETE:** both vendors (§9, §12) and the sweep. What remains for Z3-C2 is the K on katmai (§10).
+
+## D529 — Z3-C5 (row 234, O4): the bitwise ternary logic VPTERNLOGD and VPTERNLOGQ at EVEX, SEALED before any model work
+
+**Why.** D495 §5's order after C4, C3, C1 and C2 is **C5: 167 instructions over 2 mnemonics**, measured again at this base
+from `docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): vpternlogd 144 (glibc 68 · dav1d 65 ·
+coreutils 6 · x264 3 · ffmpeg 2), vpternlogq 23 (glibc 23); by column **glibc 91 · dav1d 65 · coreutils 6 · x264 3 ·
+ffmpeg 2**, D495 §1's row to the instance. Stacked on paris/z3-c2 (4f66109, which carries C4, C3 and C1 whole), so C5's
+census reads C2's; each step below is an act that banks inside an hour.
+
+### 1. The scope, re-measured by shape (12-09 18:1x PST, read by `date`, yukon, D526 §1's instrument with C5's mnemonics and the imm8)
+- **The register-file shapes** (operand kinds in AT&T order, `i` the imm8): vpternlogd `i,y,y,y` 21 and `i,m,y,y` 18 (all
+  at registers 16-31), `i,z,z,z` 36 at 0-15 and 39 at 16-31, `i,m,z,z` 30 (16-31); vpternlogq `i,z,z,z` 7 and `i,m,z,z` 16
+  (0-15). 21 + 18 + 36 + 39 + 30 + 7 + 16 = 167, each mnemonic's population in the bucket equal to the JSON's.
+- **Fifteen truth tables occur,** counted from the scan's own lines (167 in all): 0xe4 39 · 0xff 26 · 0xd8 22 · 0xde 21
+  · 0xfe 20 · 0xf8 10 · 0x96 9 · 0x28 5 · 0xec 4 · 0xa8 4 · 0xea 2 · 0x78 2 · 0xf6 1 · 0xe0 1 · 0x56 1.
+- **Not credited here, declared:** the 9 opmask or `{1toN}` instances (dav1d 8, glibc 1; Z2's) and glibc's 4 at xmm/ymm
+  0-15 in `AVX-512 (EVEX, no new state)` (D483 §6's standing rule). Neither mnemonic has a VEX spelling.
+
+### 2. Design
+- **One new function, bitwise:** `ternlogAux (imm : BitVec 8) (a b c : BitVec 512)`: bit i of the result is imm's bit
+  number `4·a[i] + 2·b[i] + c[i]` (SDM Vol. 2C VPTERNLOGD/VPTERNLOGQ: `DEST[j][k] ← imm[(DEST[i+k] << 2) + (SRC1[i+k] << 1)
+  + SRC2[i+k]]`), defined as the OR, over the imm8's set bits m, of the minterm `a^m2 ∧ b^m1 ∧ c^m0` (each operand or its
+  complement), so the kernel reduces it through 512-bit `and`/`or`/`not` and never a bit loop.
+- **Without a mask the element width is invisible:** VPTERNLOGD and VPTERNLOGQ compute the same bits (the width matters
+  only to a writemask and to `{1toN}`, both Z2's). `EvexTernKind ∈ {d, q}` is read only by the mnemonic, and two arms
+  carry it: `ternlog (k) (len) (dst src1 src2 : ZReg) (imm : BitVec 8)` and `ternlogm (k) (len) (dst src1 : ZReg) (ea :
+  Ea) (imm)`, at **every** length: dst := `ternlogAux imm dst src1 src2`, bits 511:len zeroed. **`dst` is READ before it is
+  written** (it is the truth table's first input, as the accumulator of C1). `src1` is EVEX.vvvv (with V′), `src2` the
+  ModRM.rm operand or the len/8 bytes at `ea` (no alignment rule).
+- **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's, C2's, C3's
+  and C4's are; the consistency arm refuses one that also carries a VEX row.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BH**) and the prefix
+  `j_` (unused anywhere in `hwprobe/`, `Tests/` or `scripts/`, read before it is named; `SILICON_PATHS` uses 17 others).
+  Every value of every arm's parameter runs: both spellings, all three lengths, registers 0-15 and 16-31 (src1 and the
+  destination each alone in 16-31), register and memory sources, and per row an imm8 drawn from the fifteen corpus tables,
+  the three projections (0xf0 = DEST, 0xcc = SRC1, 0xaa = SRC2, which name each operand's role in the index), the eight
+  single minterms, 0x00, and random tables.
+- **CPUID: AVX512F, and VL below 512;** no ECX bit, so every AVX-512 part runs the set and a part without AVX-512 refuses
+  by set AT's guard (D485).
+- **The encoding question (D522 §11's lesson):** both mnemonics are EVEX-only, so no VEX choice exists; the generator's
+  bytes are declared from clang and read back by GNU as on Linux (set BD's three-reading pattern).
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** five pins at EVEX.512, registers 17-19 — `ternlog .d` (0x96),
+  `ternlog .q` (0xe4), `ternlogm .d` (0xd8), `ternlogm .q` (0xf8) and `ternlog .d` at EVEX.256 (0xfe) — read **121 to 942
+  ms** of kernel a pin (D525 §4's re-price). A bitwise function of three 512-bit values is the cheapest arithmetic this
+  wave has met; the memory compare is where D525 §4, D526 §5 and D527 §5 found the cost, and it is expected there again.
+- **P1, the oracle:** x86isa refuses every C5 EVEX encoding the generator emits; each joins `FORMS` as `refuses`, labelled
+  `Z3-C5:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a per-bit textbook (byte arrays, the SDM's index computed bit by bit), and
+  with a second derivation over 512-bit integers (the eight minterms); the d and q spellings agree bit for bit on the same
+  inputs; and each wrong rule disagrees on at least one named row: (a) the index's operands reversed (SRC2·4 + SRC1·2 +
+  DEST); (b) DEST and SRC1 swapped in the index; (c) the imm8 read from its high bit down (bit 7 − index); (d) DEST not
+  read (the destination taken as output only, its bits as 0); (e) bits 511:len kept; (f) EVEX.V′ or R′ dropped.
+- **P3, silicon:** 0 disagreements on every AVX-512 part read, values and every register 0-31, on both vendors before the
+  claim; a part without AVX-512 refuses by CPUID; `encoding_sweep.py --rev <the head>` reads **0 NEW** for C5's 2.
+- **P4, the model:** the two arms, `EvexTernKind`, `ternlogAux`; a theorem that bit i of `ternlogAux imm a b c` is imm's
+  bit `4·a[i] + 2·b[i] + c[i]` for every i < 512; no existing EVEX or VEX arm changes; the axiom gate reads the three
+  standard axioms only.
+- **P5, the census:** the EVEX line rises by **exactly 167**, column by column: **glibc +91 · dav1d +65 · coreutils +6 ·
+  x264 +3 · ffmpeg +2**, every other column 0; no silicon, VEX, bound or covered figure moves.
+- **P6, the record:** the full differential at the C5 binary reads the base's own counts, each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** one small new function, priced at Z1's rate (36-103 min a step that holds). A vendor
+  disagreement is a fork that returns to him, not a cost.
