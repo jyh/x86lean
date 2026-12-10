@@ -865,8 +865,10 @@ jobs:
           python3 hwprobe/mk_evexcd_rows.py --selftest
           python3 hwprobe/mk_evexcd_anchors.py --selftest
           python3 hwprobe/mk_evexcd_anchors.py --check
-          # D540: set BO, class C's family C9 (Z3-C9), the quadword alignment (its pins join at P7).
+          # D540: set BO, class C's family C9 (Z3-C9), the quadword alignment, and its pins, their own unit.
           python3 hwprobe/mk_evexalign_rows.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --check
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
