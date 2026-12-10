@@ -130,20 +130,20 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | rank | mnemonic | occurrences | share | referee |
 |---|---|---|---|---|
 | 1 | `vmovdqa32` | 6,230 | 2.03% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 2 | `vpdpwssd` | 1,589 | 0.52% | — |
+| 2 | `vpdpwssd` | 1,589 | 0.52% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 3 | `vpermb` | 794 | 0.26% | — |
 | 4 | `vmovdqu32` | 712 | 0.23% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 5 | `vinserti32x4` | 680 | 0.22% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 6 | `pshufw` | 642 | 0.21% | — |
 | 7 | `vextracti32x4` | 620 | 0.20% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 8 | `vshufi32x4` | 617 | 0.20% | — |
-| 9 | `vinserti32x8` | 469 | 0.15% | — |
+| 8 | `vshufi32x4` | 617 | 0.20% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
+| 9 | `vinserti32x8` | 469 | 0.15% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 10 | `vbroadcasti32x4` | 452 | 0.15% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 11 | `rorx` | 398 | 0.13% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 12 | `vpdpbusd` | 364 | 0.12% | — |
+| 12 | `vpdpbusd` | 364 | 0.12% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 13 | `vpgatherdd` | 274 | 0.09% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 14 | `vpxord` | 256 | 0.08% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
-| 15 | `vextracti32x8` | 242 | 0.08% | — |
+| 15 | `vextracti32x8` | 242 | 0.08% | ⚙ implemented, silicon-refereed (hwprobe; NOT differential) |
 | 16 | `vpermt2q` | 190 | 0.06% | — |
 | 17 | `emms` | 164 | 0.05% | — |
 | 18 | `vpermt2b` | 147 | 0.05% | — |
