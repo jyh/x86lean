@@ -426,7 +426,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D532: class C's family C7 (set BJ), in the table's order.
       (Op.evex (.pmovdn .wb .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .db .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qb .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .dw .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qw .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qd .trunc .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .wb .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .db .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qb .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .dw .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qw .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qd .ssat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .wb .usat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .db .usat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qb .usat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .dw .usat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qw .usat .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pmovdn .qd .usat .l512 (.lo .x0) (.lo .x1))).mnemonic,
       -- D534: class C's family C8 (set BK), in the table's order.
-      (Op.evex (.shiftvw .srl .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sra .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sll .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.prot .d true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .d false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic]
+      (Op.evex (.shiftvw .srl .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sra .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.shiftvw .sll .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.prot .d true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .d false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q true .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic, (Op.evex (.prot .q false .l512 (.lo .x0) (.lo .x1) 0x10)).mnemonic,
+      -- D536: class C's family C11a (set BL), in the table's order.
+      (Op.evex (.mullq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.mshift .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -509,6 +511,15 @@ theorem d534_every_arm_is_a_row :
       && EvexRot.all.all fun k => [true, false].all fun left =>
         row (Op.evex (.prot k left .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
         && row (Op.evex (.protm k left .l512 (.lo .x0) {} 0)).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C11a (D536 §8): all four C11a arms spell a `siliconTable` row (`evex-reader` requires class B's 15, C3's 25,
+C1's 2, C2's 14, C5's 2, C6's 6, C7's 18, C8's 7 and C11a's 2). -/
+theorem d536_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (row (Op.evex (.mullq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic
+      && row (Op.evex (.mullqm .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+      && row (Op.evex (.mshift .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic
+      && row (Op.evex (.mshiftm .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 

@@ -40638,3 +40638,18 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   of 91 pre-states (0 executed, 0 stalled)**, both controls executed. `--check-encodings`: CLEAN over 308 P2_FORMS and
   2,467 FORMS forms on two disassemblers. `--selftest`: PASS (12 red arms over 2,467 forms × 91 pre-states).
   `x86lean-diff` relinked through the wrapper first (`saltbuild EXIT=0`).
+
+### 8. P5's result, the census credit (12-09 22:41-22:46 PST, read from the pipeline's own log, yukon)
+- **The edits:** 2 `siliconTable` rows (the `EVEX.128/256/512` token, each naming its function and theorem); Tests.Coverage's
+  table-order list gains the two, and `d536_every_arm_is_a_row` (all four arms) proves by `decide`; `demand_census.py`'s
+  evex-reader requires C11a's 2; set BL's `SILICON_PATHS` entry (`p_`); README's snapshot and scope paragraph, TRUSTBASE.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated (+2 rows), `Tests.Coverage` EXIT=0, 0 tagged.
+- **BEFORE, run at the base** (z3c8, 6614d52): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +25 — dav1d +15 (33,811 → 33,826) · glibc +10 (4,931 → 4,941), every other
+  column 0.** 8 of 5,896 figures moved: those two lines, their percentages, the two `silicon_evex_all` entries, and dav1d's
+  vpmultishiftqb residue (its 108 opmask forms relabelled as vector-operand forms). No silicon, VEX, bound or covered
+  figure moved. The model reads 848 mnemonics (846 before).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,165 probed forms (2,153 at
+  the base: +12, the two mnemonics' six length × shape cells each). README snapshot CLEAN; claims, coverage prose, record
+  revision, encoding, positioning, flag-strictness and CI-shard gates rc 0; citations rc 1 only on the two decision
+  numbers whose sections ride #256 and #257 (set BL's workflow block copies set BG's comment naming one of them).

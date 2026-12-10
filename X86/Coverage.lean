@@ -2842,6 +2842,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPROLD/VPROLVD/VPROLQ/VPROLVQ" }
   , { mnemonic := "vprorq", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C8, D534): each 64-bit element of SRC (r/m) rotated right by imm8 mod 64 (rotLane, Lean's rotateRight; = the SDM's or-of-shifts, C8.rotLane_right); DEST (vvvv) is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D534 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPRORD/VPRORVD/VPRORQ/VPRORVQ" }
+  -- ⭐ Z3-C11a (D536): class C's family C11a, the quadword low multiply and the multishift, at registers 0-31, unmasked,
+  -- register and memory sources, refereed by silicon alone (set BL, mk_evexqmul_rows.py, under AVX512_VBMI); x86isa
+  -- refuses every EVEX encoding (D536 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
+  , { mnemonic := "vpmullq", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11a, D536): each quadword := the LOW 64 bits of SRC1 (vvvv) × SRC2 (r/m) (mullqLane, Lean's BitVec product; = the product mod 2^64, C11a.mullqLane_toNat); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D536 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMULLD/VPMULLQ" }
+  , { mnemonic := "vpmultishiftqb", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C11a, D536): byte j of each quadword := the eight bits of the DATA quadword (SRC2, r/m) starting at bit (CONTROL byte j & 63), taken cyclically (mshiftByte: bit k = data bit (c mod 64 + k) mod 64, C11a.mshiftByte_bit); the CONTROL is SRC1 (vvvv); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D536 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMULTISHIFTQB" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

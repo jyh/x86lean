@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7 and C8 (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8; D522, D525, D526, D527, D529, D531, D532, D534)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7, C8 and C11a (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a; D522, D525, D526, D527, D529, D531, D532, D534, D536)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -147,7 +147,9 @@ twice, every edge of every width pair run) and class C's family C8 (D534: the va
 arm over `vshiftvAt`, the dword rows' rule with the width a parameter, `X86.C8.vshiftvAt_32` proving it IS
 `vshiftvApply` at 32; the immediate rotates by two arms over Lean's `rotateLeft`/`rotateRight`,
 `X86.C8.rotLane_left`/`_right` proving the SDM's or-of-shifts; set BK, every row derived twice, every named count and
-imm8 run),
+imm8 run) and class C's family C11a (D536: `vpmullq` by Lean's `BitVec` product, `X86.C11a.mullqLane_toNat` its low
+quadword; `vpmultishiftqb` by a rotation's low byte, `X86.C11a.mshiftByte_bit` the SDM's cyclic field bit by bit; set BL
+under AVX512_VBMI, every row derived twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …
