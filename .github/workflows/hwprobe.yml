@@ -3672,6 +3672,94 @@ jobs:
           name: evexblk-${{ matrix.os }}
           path: hwprobe/evexblk*.out
 
+      # D526 (set BF, Z3-C1): the VNNI dot products VPDPWSSD and VPDPBUSD at EVEX.128, .256 and .512, registers 0-31,
+      # register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
+      # renamed; the renamed copy is `evexvnni_probe*.c`, never the template's own name) in set AT's frame. Its rows header
+      # defines ZREQ_ECX7 = AVX512_VNNI (CPUID 07H.0:ECX[11]), so a part without it refuses by CPUID (rc 3; D446's arm): the
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VNNI=0, and the `evexvnni-ran` job
+      # fails a run in which no leg read the rows. Each leg names its processor in `evexvnni_leg.out`.
+      - name: EVEX C1 VNNI rows (set BF), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexvnni_rows.py --selftest
+          python3 mk_evexvnni_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexvnni_rows.py ${v:+--$v} > evexvnni_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexvnni_rows${v:+_$v}.h\"/" evexmov_probe.c > evexvnni_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexvnni_probe${v:+_$v} evexvnni_probe${v:+_$v}.c evexvnni_ops.S
+          done
+
+      - name: EVEX C1 VNNI guard (AVX512_VNNI beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvnni_probe --cpuid > evexvnni_cpuid.out; rc=$?
+          set -e
+          cat evexvnni_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512_vnni /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x AVX512VNNI >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexvnni_cpuid.out)
+          echo "evexvnni cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512_VNNI $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXVNNI=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexvnni_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'AVX512_VNNI=0' evexvnni_cpuid.out; then
+            echo "::notice title=AVX512_VNNI absent::${{ matrix.os }} ($brand) refused set BF by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXVNNI=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexvnni_leg.out
+          else
+            echo "⛔ evexvnni_probe --cpuid rc=$rc with the OS reporting AVX512_VNNI $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      - name: EVEX C1 VNNI controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXVNNI == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvnni_probe_plant > evexvnni_plant.out; rc_plant=$?
+          ./evexvnni_probe_plant-mem > evexvnni_plant-mem.out; rc_mem=$?
+          ./evexvnni_probe_plant-op > evexvnni_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexvnni_plant.out evexvnni_plant-mem.out || true
+          grep '^REFUSED' evexvnni_plant-op.out || true
+          echo "evexvnni plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexvnni_plant.out)" = 1
+          grep -q '^DIFF n_vpdpbusd_z_r_18_17_19_s0 .*REGISTERS DIFFER' evexvnni_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexvnni_plant-mem.out)" = 1
+          grep -q '^DIFF n_vpdpwssd_z_m_18_17_a0 .*MEMORY DIFFERS' evexvnni_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED n_vpdpwssd_x_r_2_1_3:' evexvnni_plant-op.out
+
+      - name: EVEX C1 VNNI referee (set BF; the row count derived from the generator, never typed)
+        if: env.EVEXVNNI == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvnni_probe > evexvnni.out; rc=$?
+          set -e
+          head -3 evexvnni.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexvnni.out || true
+          tail -1 evexvnni.out
+          n=$(python3 mk_evexvnni_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexvnni probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexvnni.out
+
+      - name: EVEX C1 VNNI (set BF), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexvnni-${{ matrix.os }}
+          path: hwprobe/evexvnni*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -3725,4 +3813,22 @@ jobs:
           find legs -name evexsh_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/evexsh_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set AZ: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D526 (set BF): its rows run only where set AT's four features AND AVX512_VNNI are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexvnni-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexvnni-*
+          path: legs
+      - name: At least one leg read set BF (class C's family C1, the VNNI dot products)
+        run: |
+          find legs -name evexvnni_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexvnni_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BF: ${n:-0}"
           test "${n:-0}" -ge 1

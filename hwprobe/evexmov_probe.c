@@ -13,8 +13,8 @@
    CPUID 07H.0:EBX[16] (AVX512F), [17] (AVX512DQ), [30] (AVX512BW) and [31] (AVX512VL) are set and XCR0 enables the SSE,
    AVX, opmask, ZMM_Hi256 and Hi16_ZMM state (bits 1, 2, 5, 6, 7). D485 widened the guard from AVX512F alone for every set
    this probe runs: set AV's byte/word kinds need BW, its FP logic needs DQ, and every EVEX.128/256 row (sets AT, AU, AV)
-   needs VL. D490: a rows header may require 07H.0:ECX bits too (`ZREQ_ECX7`; set AZ's VPCLMULQDQ, bit 10), refused the
-   same way, exit 3. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
+   needs VL. D490: a rows header may require 07H.0:ECX bits too (`ZREQ_ECX7`; set AZ's VPCLMULQDQ, bit 10, and D526's
+   set BF's AVX512_VNNI, bit 11), refused the same way, exit 3. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0.
    NOT READ: masked, broadcast or rounding spellings (Z2, Z4); any address but the three offsets; which exception on
    macOS (that leg refuses by CPUID: the i7-8700B has no AVX-512, D450 section 7). */
@@ -139,7 +139,9 @@ static int features(void) {
     printf("REFUSED: this processor or OS lacks AVX512F, DQ, BW or VL, or the AVX-512 register state\n");
     return 3;
   }
-  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u);
+  /* D526: the line names EVERY ECX bit a rows header here may require (set AZ's bit 10, set BF's bit 11), so a guard never
+     prints one feature's name for another's bit; mk_evexvnni_rows.py's selftest reads this format. */
+  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u AVX512_VNNI=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u, (c7 >> 11) & 1u);
   if ((c7 & ZREQ_ECX7) != ZREQ_ECX7) {
     printf("REFUSED: this processor lacks a CPUID 07H.0:ECX feature this set requires (missing %08x)\n", ZREQ_ECX7 & ~c7);
     return 3;

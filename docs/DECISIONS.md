@@ -38949,3 +38949,49 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   Tests build is CI's.
 - **P4 HELD.** §2's sentence on what the `rfl` theorem sees is corrected in place (an edit of a ROW is seen by nothing
   there; an edit of `dpLane` is).
+
+### 5. P0's result (12-09 ~16:4x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 3.0-3.2 read beside each run)
+- Four pins, one per arm kind, two rows each (D494 §6's shape), in set AT's frame (`emPre`/`emAgrees` copied verbatim
+  into a scratch file from `Tests/AnchorsEvexMov.lean`): `dp .wssd` and `dp .busd` at EVEX.512, registers 17-19, two
+  random seeds; `dpm .wssd` and `dpm .busd` at EVEX.512 from the 64 bytes at RBX, offsets 0 and 5. Inputs seeded random
+  (seed 20261210); expected values the MODEL's own (`#eval`, each step returning with no halt), because P0 prices the
+  kernel, never the meaning. Every pin proved by `decide`, `saltbuild EXIT=0`, 0 tagged errors, three runs.
+- **Kernel ("type checking", `profiler`) a pin, three runs: dp wssd 358/343/313 ms · dp busd 364/354/336 · dpm wssd
+  779/809/797 · dpm busd 779/806/813.** The profiler lines carry no declaration name; they are attributed in declaration
+  order, which the elaboration times beside them agree with (49-51 ms for the register pins, 137-139 for the memory
+  pins, whose literals carry a 64-byte source).
+- **P0 HELD:** every pin inside 121-942 ms, the memory forms at the range's top as sealed (above D494's 704, below
+  D525's re-priced 942). Per row, about 160-180 ms a register row and 390-410 a memory row on this frame; P7's forecast
+  is read from these.
+
+### 6. P2's result (12-09 ~16:5x PST): set BF, the generator, before any processor
+- **`hwprobe/mk_evexvnni_rows.py`**, prefix `n_` (unused in `primitive_census.SILICON_PATHS`, whose prefixes are a b c e
+  h i m q r s t u v x y), set AT's frame and probe (`evexmov_probe.c`, renamed per variant as `evexvnni_probe*.c`):
+  **36 functions, 108 rows.** Per kind and length: four register functions (all three operands in 0-15; all in 16-31;
+  src1 alone in 16-31; the destination alone in 16-31) of three rows each (two random seeds and one overflow row), and
+  two memory functions (0-15 and 16-31) at offsets 0, 192 and 72 (no alignment rule; every row a RUN row).
+- **Every row derived twice:** the textbook (byte arrays, the SDM's two Operation sections) against the rule —
+  VPDPWSSD as set AV's own silicon-refereed `vpaddd` of the accumulator and `vpmaddwd` of the sources (`mk_evexa_rows.
+  KIND`), so **D495 §2's composition claim is checked on all 54 vpdpwssd rows**, and VPDPBUSD over 512-bit integers.
+  0 disagreements; `build` refuses a row they disagree on.
+- **The nine wrong rules each disagree on a named row:** (a) the saturating add 32 rows · (b) VPMADDWD's pair sum
+  saturated 12 (exactly the overflow rows: the all-8000H case is the only one it moves) · (c) src1 signed 54 · (d) roles
+  swapped 54 · (e) VPMADDUBSW's pair saturation 28 · (f) no accumulator 108 · (g) bits 511:len kept 72 · (h1) EVEX.V′
+  dropped 54 · (h2) EVEX.R′ dropped 54. §3's (h) is run as two arms.
+- **Three mutants, each red where named, the tree restored byte-equal after each:** the probe's old guard line reds the
+  guard-name arm (it prints `{10: 'VPCLMULQDQ'}`); the RULE reading src1's bytes signed and the RULE taking `vpmullw` for
+  `vpmaddwd` each make `build` refuse (`the two derivations disagree on n_vpdpbusd_x_r_2_1_3_s0`,
+  `… n_vpdpwssd_x_r_2_1_3_s0`).
+- **The guard line (§2's ⚠️), repaired:** `evexmov_probe.c` now prints `VPCLMULQDQ=%u AVX512_VNNI=%u` for every
+  `ZREQ_ECX7` set, so set BF's guard step reads `AVX512_VNNI=0` by name; set AZ's `VPCLMULQDQ=0` reading is unchanged.
+  The selftest reads the format's names and bits from the source and refuses a header requiring a bit the line does not
+  name.
+- **The encodings:** clang's 36 are all EVEX (62), L′L each function's length, 0F38 / 66 / W0, opcode 52H or 50H —
+  never AVX-VNNI's VEX, never the saturating 53H/51H. ◌ GNU as's reading is NOT RUN here (no GNU assembler on this box),
+  declared; CI's build job and the ubuntu leg run the selftest's GNU arm.
+- **Built for x86-64 here:** the probe and its three plants compile under clang `-target x86_64-apple-macos11 -Wall` with
+  0 warnings; under Rosetta (no AVX-512) the probe and plant-op each refuse by CPUID, rc 3, before the byte check, so
+  plant-op's rc 2 is a reading for a VNNI part, as for every set.
+- **Wired:** `hwprobe.yml` gains set BF's five steps (rows, the CPUID guard on set AZ's pattern, the controls, the referee
+  deriving its row count from `--summary`, the artifact) and an `evexvnni-ran` job; `ci.yml` runs the selftest beside set
+  BE's. **P2 HELD.** P3 is the push's own hwprobe run.
