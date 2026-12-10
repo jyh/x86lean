@@ -3931,6 +3931,105 @@ jobs:
           name: evexternlog-${{ matrix.os }}
           path: hwprobe/evexternlog*.out
 
+      # D531 (set BI, Z3-C6): the VBMI2 concatenating shifts VPSHLD{W,D,Q} and VPSHRD{W,D,Q} at EVEX.128, .256 and .512,
+      # registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`,
+      # its rows header renamed; the renamed copy is `evexvbmi2_probe*.c`, never the template's own name) in set AT's frame.
+      # Its rows header defines ZREQ_ECX7 = AVX512_VBMI2 (CPUID 07H.0:ECX[6]), so a part without it refuses by CPUID (rc 3;
+      # D446's arm): the guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI2=0, and the
+      # `evexvbmi2-ran` job fails a run in which no leg read the rows. Each leg names its processor in `evexvbmi2_leg.out`.
+      - name: EVEX C6 concatenating shifts rows (set BI), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexvbmi2_rows.py --selftest
+          python3 mk_evexvbmi2_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexvbmi2_rows.py ${v:+--$v} > evexvbmi2_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexvbmi2_rows${v:+_$v}.h\"/" evexmov_probe.c > evexvbmi2_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexvbmi2_probe${v:+_$v} evexvbmi2_probe${v:+_$v}.c evexvbmi2_ops.S
+          done
+
+      - name: EVEX C6 concatenating shifts guard (AVX512_VBMI2 beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe --cpuid > evexvbmi2_cpuid.out; rc=$?
+          set -e
+          cat evexvbmi2_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512_vbmi2 /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x AVX512VBMI2 >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexvbmi2_cpuid.out)
+          echo "evexvbmi2 cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512_VBMI2 $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXVBMI2=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexvbmi2_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'AVX512_VBMI2=0' evexvbmi2_cpuid.out; then
+            echo "::notice title=AVX512_VBMI2 absent::${{ matrix.os }} ($brand) refused set BI by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXVBMI2=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexvbmi2_leg.out
+          else
+            echo "⛔ evexvbmi2_probe --cpuid rc=$rc with the OS reporting AVX512_VBMI2 $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BI (D531): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C6 concatenating shifts on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BI was not asked)" > evexvbmi2_leg.out
+          cat evexvbmi2_leg.out
+
+      - name: EVEX C6 concatenating shifts controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXVBMI2 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe_plant > evexvbmi2_plant.out; rc_plant=$?
+          ./evexvbmi2_probe_plant-mem > evexvbmi2_plant-mem.out; rc_mem=$?
+          ./evexvbmi2_probe_plant-op > evexvbmi2_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexvbmi2_plant.out evexvbmi2_plant-mem.out || true
+          grep '^REFUSED' evexvbmi2_plant-op.out || true
+          echo "evexvbmi2 plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexvbmi2_plant.out)" = 1
+          grep -q '^DIFF o_vpshldd_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexvbmi2_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexvbmi2_plant-mem.out)" = 1
+          grep -q '^DIFF o_vpshrdq_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexvbmi2_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED o_vpshldw_x_r_2_1_3_i0:' evexvbmi2_plant-op.out
+
+      - name: EVEX C6 concatenating shifts referee (set BI; the row count derived from the generator, never typed)
+        if: env.EVEXVBMI2 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe > evexvbmi2.out; rc=$?
+          set -e
+          head -3 evexvbmi2.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexvbmi2.out || true
+          tail -1 evexvbmi2.out
+          n=$(python3 mk_evexvbmi2_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexvbmi2 probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexvbmi2.out
+
+      - name: EVEX C6 concatenating shifts (set BI), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexvbmi2-${{ matrix.os }}
+          path: hwprobe/evexvbmi2*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -4020,4 +4119,22 @@ jobs:
           find legs -name evexperm2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/evexperm2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set BG: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D531 (set BI): its rows run only where set AT's four features AND AVX512_VBMI2 are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexvbmi2-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexvbmi2-*
+          path: legs
+      - name: At least one leg read set BI (class C's family C6, the concatenating shifts)
+        run: |
+          find legs -name evexvbmi2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexvbmi2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BI: ${n:-0}"
           test "${n:-0}" -ge 1

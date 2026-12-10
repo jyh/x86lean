@@ -139,9 +139,9 @@ static int features(void) {
     printf("REFUSED: this processor or OS lacks AVX512F, DQ, BW or VL, or the AVX-512 register state\n");
     return 3;
   }
-  /* D526: the line names EVERY ECX bit a rows header here may require (set AZ's bit 10, set BF's bit 11, set BG's bit 1), so a guard never
+  /* D526: the line names EVERY ECX bit a rows header here may require (set AZ's bit 10, set BF's bit 11, set BG's bit 1, set BI's bit 6), so a guard never
      prints one feature's name for another's bit; mk_evexvnni_rows.py's selftest reads this format. */
-  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u AVX512_VNNI=%u AVX512_VBMI=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u, (c7 >> 11) & 1u, (c7 >> 1) & 1u);
+  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u AVX512_VNNI=%u AVX512_VBMI=%u AVX512_VBMI2=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u, (c7 >> 11) & 1u, (c7 >> 1) & 1u, (c7 >> 6) & 1u);
   if ((c7 & ZREQ_ECX7) != ZREQ_ECX7) {
     printf("REFUSED: this processor lacks a CPUID 07H.0:ECX feature this set requires (missing %08x)\n", ZREQ_ECX7 & ~c7);
     return 3;

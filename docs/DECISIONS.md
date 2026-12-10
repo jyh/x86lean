@@ -39917,3 +39917,29 @@ banks inside an hour.
 - **P0 HELD AT ITS CEILING, and its FLOOR MISSED ONCE:** 17 of 18 readings are inside 121-942 ms; the EVEX.128 pin read
   **116 ms** in run 3, 5 ms under the sealed floor (131 and 132 in runs 1 and 2). The miss is on the cheap side and prices
   nothing up; it is recorded as read, not rounded into the range. As §3 expected, the memory pins carry the cost.
+
+### 6. P2's result (12-09 20:0x PST): set BI, the generator, before any processor
+- **`hwprobe/mk_evexvbmi2_rows.py`** (set AT's frame, prefix `o_`): **324 functions, 756 rows** — 6 mnemonics × 3 lengths
+  × (4 register shapes, 2 memory shapes) × 3 count slots; a register function runs 2 rows, a memory function 3 (two
+  aligned offsets and 0x48 past a 64-byte boundary). Slots i0 and i1 cycle each width's NAMED counts (the corpus's five,
+  0x8 0xd 0x10 0x20 0x30, and 0, 1, w−1, w, w+1, 2w−1, 0xff: 11 at w and d, 12 at q), and the selftest reads that each
+  mnemonic runs all of its own and at least one count at or above its width; slot i2 is a seeded random count. Every row
+  derived TWICE (the SDM's concat element by element over 2w-bit integers, and the or-of-shifts over w-bit integers, never
+  a concat) and refused where they differ.
+- **Nine wrong rules, each refused on named rows:** (a) the concat order reversed 756 of 756 · (b) the half reversed 756 ·
+  (c) the count not reduced 440 · (d) the scalar SHLD's count mask 105 (only the word rows can differ: 5 bits is mod 32,
+  6 is mod 64) · (e) DEST read in SRC2's place 746 · (f) the element width wrong 663 · (g) bits 511:len kept 504 · (h1)
+  V′ dropped 372 · (h2) R′ dropped 378.
+- **The bytes are clang's** (`evexvbmi2_bytes.py`, 324; each EVEX with L′L its length, its last byte its imm8, and, a new
+  arm, map 0F3A with its mnemonic's opcode and EVEX.W read from the bytes: 70 W1, 71 W0/W1, 72 W1, 73 W0/W1); GNU as's
+  reading is the selftest's Linux arm, NOT RUN on this box (declared). The probe and its three plants build for x86-64
+  with 0 warnings and 0 errors; under Rosetta (no AVX-512) the probe REFUSES by set AT's guard, rc 3, the designed
+  refusal.
+- **CPUID:** the rows header defines `ZREQ_ECX7 0x40u` (AVX512_VBMI2); `evexmov_probe.c`'s ECX guard line gains
+  `AVX512_VBMI2=%u` from `(c7 >> 6) & 1u`, and the selftest reads bit 6's printed name from that line. The four sets that
+  parse the same line (BF, BG, AZ, BH) still pass their selftests. `hwprobe.yml` gains set BI's five steps and artifact on
+  set BG's shape (the guard reads `avx512_vbmi2` in /proc/cpuinfo, `AVX512VBMI2` on macOS) and an `evexvbmi2-ran` job;
+  `ci.yml` runs the selftest beside set BH's.
+- **Two mutants, each red:** the RULE side with the concat order swapped (`build` refuses: the two derivations disagree on
+  `o_vpshldw_x_r_2_1_3_i0_s0`), and the TEXTBOOK's count masked as the scalar SHLD's (`build` refuses on
+  `o_vpshldw_x_r_2_17_3_i1_s0`, a word row at count 17). Unmutated: 756 rows, rc 0. The selftest PASSES, 38 arms.

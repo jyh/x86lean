@@ -843,6 +843,8 @@ jobs:
           python3 hwprobe/mk_evexternlog_rows.py --selftest
           python3 hwprobe/mk_evexternlog_anchors.py --selftest
           python3 hwprobe/mk_evexternlog_anchors.py --check
+          # D531: set BI, class C's family C6 (Z3-C6), the VBMI2 concatenating shifts (its pins join at P7).
+          python3 hwprobe/mk_evexvbmi2_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
