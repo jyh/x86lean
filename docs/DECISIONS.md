@@ -38398,6 +38398,30 @@ read, and its clean line says so (kent's LOW 2 on #253).
   the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
 
+## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
+
+**Why.** ci.yml run 48497909420 (a dispatch on paris/z3-c11b bc007af, 12-10) failed `kernel-cost-selftest` at "Run
+leanprover/lean-action@v1": `The action has timed out` at 3,596,598 ms, the build at module **151 of 155** (the cache
+restored a 53 MB partial key). D505 set that step to 60 minutes when Z1's tree needed more than 30; the Z3 stack's tree
+now needs more than 60, and each later PR head of the stack carries a larger tree than this one.
+
+### 1. The readings (ten completed runs, each step's own start and end, read 12-10 04:2x PST)
+- **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
+  48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
+  48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
+- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
+  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
+  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
+  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
+
+### 2. The decision
+- **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
+  (`check_ci_shards.py` check 11 reads it CLEAN). 220 is 1.9× the largest selftest reading; 120 is 2.6× the largest
+  completed build and twice the cap the stack's tree exceeded.
+- **What would show it wrong:** a selftest step reaching 220 (its control profiles the whole tree, so it grows with it),
+  or a build reaching 120. Either is read job by job at the stack's PR heads; the move then is a SHARDED selftest, not a
+  wider cap, since 350 is the budget below GitHub's 360.
+
 ## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
 
 **Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
