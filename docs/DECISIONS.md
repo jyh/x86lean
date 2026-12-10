@@ -39888,3 +39888,19 @@ banks inside an hour.
 - **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
 - **The ceiling of the forecast:** one small new function, priced at Z1's rate (36-103 min a step that holds), the
   generator three times C5's (six mnemonics, not two). A vendor disagreement is a fork that returns to him, not a cost.
+
+### 4. P4's result (12-09 19:53-19:57 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD.** `EvexShd ∈ {w, d, q}` (`tag`, `width`, `all`) and two `EvexOp` arms, `shd` and `shdm`, each with a
+  direction `left`, at every EVEX length; `shdLane` is the SDM's concat as written; the arms apply it through `zlanes` and
+  `vlanes k.width` at n = imm8 mod w; `dst` is not read. Threaded through `operands`, `anyLocked`, `mnemonic` (`vpshld`/
+  `vpshrd` ++ the tag) and `Tests/Coverage.lean`'s `isMemDestVector` (both arms write a vector register only) in the same
+  commit. Additions only: no existing arm changes.
+- **The theorems** (`X86.C6`): `shdLane_left` — for every w and every n < w, `shdLane true w n a b = (a <<< n) ||| (b >>>
+  (w − n))` — and `shdLane_right`, `shdLane false w n a b = (a >>> n) ||| (b <<< (w − n))`, each proved bit by bit
+  (`getLsbD` of the extract, the shift and the append, split on whether bit i comes from `a` or from `b`; the bits
+  outside `b`'s width read false). At n = 0 each right-hand side is `a`.
+- **Builds:** `X86` (23 jobs; Syntax, Evex, Semantics and Theorems rebuilt) and `Tests.Coverage`, each `saltbuild
+  EXIT=0`, 0 tagged errors counted in both orders; no warning in the C6 blocks (95 warnings in the X86 log, none in the
+  changed line ranges). **The audit:** both theorems read **[propext, Quot.sound]**, beside the imported control
+  `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`, 0 tagged errors, taken after `X86` was built
+  from the last source write.

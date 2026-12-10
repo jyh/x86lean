@@ -2352,6 +2352,22 @@ def EvexTernKind.mnemonic : EvexTernKind → String
 
 def EvexTernKind.all : List EvexTernKind := [.d, .q]
 
+/-- ⭐ Z3-C6 (D531): the element width of a VBMI2 concatenating shift, VPSHLD*/VPSHRD* (`w` 16, `d` 32, `q` 64). No byte
+form exists, as the scalar SHLD/SHRD have no 8-bit encoding. -/
+inductive EvexShd where
+  | w | d | q
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The suffix after `vpshld`/`vpshrd`. -/
+def EvexShd.tag : EvexShd → String
+  | .w => "w" | .d => "d" | .q => "q"
+
+/-- The element width in bits. -/
+def EvexShd.width : EvexShd → Nat
+  | .w => 16 | .d => 32 | .q => 64
+
+def EvexShd.all : List EvexShd := [.w, .d, .q]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2522,6 +2538,12 @@ inductive EvexOp where
   | ternlog (k : EvexTernKind) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
   /-- Z3-C5 (D529): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
   | ternlogm (k : EvexTernKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z3-C6 (D531): VPSHLD* (`left`) / VPSHRD* (EVEX.128, .256 and .512): element j := `shdLane left w n` of src1's
+  and src2's element j, w = `k.width`, n = imm8 mod w (`vlanes` on every lane), bits 511:len zeroed. `dst` is
+  operand 1 and is NOT read (write-only); `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | shd (k : EvexShd) (left : Bool) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z3-C6 (D531): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
+  | shdm (k : EvexShd) (left : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2575,6 +2597,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C5 (D529).
   | .ternlog .. => []
   | .ternlogm _ _ _ _ ea _ => [.mem ea]
+  -- Z3-C6 (D531).
+  | .shd .. => []
+  | .shdm _ _ _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2611,6 +2636,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C5 (D529).
   | .ternlog .. => false
   | .ternlogm _ _ _ _ ea _ => ea.lock
+  -- Z3-C6 (D531).
+  | .shd .. => false
+  | .shdm _ _ _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2655,6 +2683,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .perm2 k t2 .. | .perm2m k t2 .. => (if t2 then "vpermt2" else "vpermi2") ++ k.tag
   -- Z3-C5 (D529).
   | .ternlog k .. | .ternlogm k .. => k.mnemonic
+  -- Z3-C6 (D531).
+  | .shd k left .. | .shdm k left .. => (if left then "vpshld" else "vpshrd") ++ k.tag
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

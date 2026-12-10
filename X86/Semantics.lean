@@ -1815,6 +1815,14 @@ def ternlogAux (imm : BitVec 8) (a b c : BitVec 512) : BitVec 512 :=
   t 0 (~~~a &&& ~~~b &&& ~~~c) ||| t 1 (~~~a &&& ~~~b &&& c) ||| t 2 (~~~a &&& b &&& ~~~c) ||| t 3 (~~~a &&& b &&& c) |||
   t 4 (a &&& ~~~b &&& ~~~c) ||| t 5 (a &&& ~~~b &&& c) ||| t 6 (a &&& b &&& ~~~c) ||| t 7 (a &&& b &&& c)
 
+/-- ⭐ Z3-C6 (D531): one element of a VBMI2 concatenating shift, the SDM's text as written (SDM Vol. 2C VPSHLD/VPSHRD,
+Operation): VPSHLD (`left`) is the HIGH half of `concat(SRC2, SRC3) << n`, VPSHRD the LOW half of `concat(SRC3, SRC2) >>
+n`, `concat` with its first operand high, SRC2 the vvvv element `a` and SRC3 the r/m element `b`. The caller passes n =
+imm8 mod w, so n < w and at n = 0 both return `a`. `C6.shdLane_left`/`shdLane_right` state the or-of-shifts reading
+(the scalar SHLD/SHRD result's spelling, `Flags.dshiftRes`, whose count rule and flags are the scalar instruction's). -/
+def shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w :=
+  if left then ((a ++ b) <<< n).extractLsb' w w else ((b ++ a) >>> n).extractLsb' 0 w
+
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
 
@@ -2181,6 +2189,19 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.getZmm src2))).setRip nr
   | .ternlogm _ len dst src1 ea imm =>
       (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  -- ⭐ Z3-C6 (D531): the concatenating shifts, `shdLane left w (imm8 mod w)` on every element of every lane (`vlanes`; an
+  -- element never crosses a 128-bit lane); the setter zeroes bits 511:len. `dst` is NOT read (operand 1 is write-only).
+  -- No flag, no MXCSR, no alignment rule; every length exists.
+  | .shd k left len dst src1 src2 imm =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
+  | .shdm k left len dst src1 ea imm =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

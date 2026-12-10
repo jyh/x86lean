@@ -3055,4 +3055,37 @@ theorem ternlogm_d_eq_q (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVe
 
 end C5
 
+/-! ⭐ Z3-C6 (D531) P4 — THE CONCAT IS THE OR-OF-SHIFTS. `shdLane` is the SDM's text as written (a 2w-bit concat, shifted,
+one half kept); these two theorems state, for every width and every count below it, the other reading of one element:
+VPSHLD's `(a <<< n) ||| (b >>> (w − n))` and VPSHRD's `(a >>> n) ||| (b <<< (w − n))`, the spelling of the scalar
+SHLD/SHRD result (`Flags.dshiftRes`). At n = 0 each is `a` (`b` shifted by w is 0). -/
+namespace C6
+
+theorem shdLane_left (w n : Nat) (h : n < w) (a b : BitVec w) :
+    shdLane true w n a b = (a <<< n) ||| (b >>> (w - n)) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [shdLane, if_true, BitVec.getLsbD_extractLsb', BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight, BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
+  by_cases hin : i < n
+  · simp [hin, show w + i < w + w by omega, show ¬ (w + i < n) by omega, show w + i - n = i + (w - n) by omega]
+    rw [if_pos (by omega)]; congr 1; omega
+  · have h1 : ¬ (w + i - n < w) := by omega
+    simp [hin, h1, show w + i < w + w by omega, show ¬ (w + i < n) by omega, show w + i - n - w = i - n by omega,
+      BitVec.getLsbD_of_ge b (w - n + i) (by omega)]
+
+theorem shdLane_right (w n : Nat) (h : n < w) (a b : BitVec w) :
+    shdLane false w n a b = (a >>> n) ||| (b <<< (w - n)) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [shdLane, Bool.false_eq_true, if_false, BitVec.getLsbD_extractLsb', BitVec.getLsbD_or,
+    BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
+  by_cases hin : i + n < w
+  · simp [show i < w - n by omega]
+    intro h'; omega
+  · simp [show ¬ (i < w - n) by omega]
+    rw [if_neg (by omega), BitVec.getLsbD_of_ge a (n + i) (by omega), Bool.false_or]; congr 1; omega
+
+end C6
+
 end X86
