@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6 and C7 (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7; D522, D525, D526, D527, D529, D531, D532)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7 and C8 (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8; D522, D525, D526, D527, D529, D531, D532, D534)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -143,7 +143,11 @@ prove it equals the or-of-shifts for every width and count below it; set BI unde
 derived twice) and class C's family C7 (D532: the eighteen down-converts by two `EvexOp` arms, to a register and as a
 store, one element function `dnLane` over truncation, signed and unsigned-source saturation and one fold;
 `X86.C7.dnLane_ssat_dw`/`_wb` prove its signed saturation IS packssdw's and packsswb's; set BJ, every row derived
-twice, every edge of every width pair run),
+twice, every edge of every width pair run) and class C's family C8 (D534: the variable word shifts by one `EvexOp`
+arm over `vshiftvAt`, the dword rows' rule with the width a parameter, `X86.C8.vshiftvAt_32` proving it IS
+`vshiftvApply` at 32; the immediate rotates by two arms over Lean's `rotateLeft`/`rotateRight`,
+`X86.C8.rotLane_left`/`_right` proving the SDM's or-of-shifts; set BK, every row derived twice, every named count and
+imm8 run),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

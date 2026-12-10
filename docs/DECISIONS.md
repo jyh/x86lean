@@ -40460,3 +40460,23 @@ D533; D533 went to the flag-strictness gate's third state.)
   executed, 0 stalled)**, both controls executed. `--check-encodings`: CLEAN over 308 P2_FORMS and 2,443 FORMS forms on
   two disassemblers. `--selftest`: PASS (12 red arms over 2,443 forms × 91 pre-states). `x86lean-diff` relinked through
   the wrapper first (`saltbuild EXIT=0`).
+
+### 8. P5's result, the census credit (12-09 22:01-22:05 PST, read from the pipeline's own log, yukon)
+- **The edits:** 7 `siliconTable` rows (`X86/Coverage.lean`, the `EVEX.128/256/512` token), each naming its function
+  (`vshiftvAt op 16`; `rotLane`) and its theorem; Tests.Coverage's table-order list gains the seven, and a new theorem
+  `d534_every_arm_is_a_row` (every shift kind, every `EvexRot` width, both directions, register and memory rotates)
+  proves by `decide`; `demand_census.py`'s evex-reader arm requires C8's 7 beside the earlier families'; set BK's
+  `SILICON_PATHS` entry (`v_`); README's snapshot and scope paragraph, TRUSTBASE's MAXVL section.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated from it (+7 rows), `Tests.Coverage` EXIT=0
+  with 0 tagged errors.
+- **BEFORE, run at the base** (z3c7, fd1df7a): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +80 — dav1d +67 (33,744 → 33,811) · x264 +8 (1,662 → 1,670) · ffmpeg +5 (217
+  → 222), every other column 0** (`census_diff_c8.py`, column by column against the prediction). 23 of 5,894 figures
+  moved: those three lines, their percentages, the seven mnemonics' `silicon_evex_all` entries, and the residue fields
+  that hold the declared uncredited forms (dav1d's vpsravw 24 → 18 with its 6 relabelled as vector-operand forms, x264's
+  vprold 4 → 3 and 1, and 8 vprord in the `vmlinux-kernel` column relabelled). No silicon, VEX, bound or covered figure
+  moved. The model reads 846 mnemonics (839 before) and 5,956 probe functions (5,695).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,153 probed forms (2,120
+  at the base: +33, the 9 shift and 24 rotate cells). README's snapshot gate CLEAN (22 headline numbers); claims,
+  coverage prose, record revision, encoding and positioning gates rc 0; citations rc 1 on D521 and D524 only, as at every
+  Z3 tip before #256/#257 land.
