@@ -38124,6 +38124,9 @@ under this spacing has no runner reading until this PR's run.
   Two arms drive kent's shape: the module unread on 3 of 4 head passes, and unread on every base pass. Both now FAIL.
   The judgement cases REFUSED and LOUD return to rc 1: their arm-2 X86.Syntax is flat, so the plant's unit reads `ok`, a
   miss, and their UNMEASURABLE unit is Tests.Coverage, not the plant's.
+  ⚠️ *Noted 2026-12-08 (D513 §3, kent's LOW 1 on f4b5b73); the sentence "Every other rc 3 FAILs" above is kept as written:* it is about
+  ARM 2's rc 3. Arm 1 has an older NEUTRAL it did not name: `arm 2 NOT RUN` (no base pass of arm 1 read X86.Syntax)
+  returns 3 before arm 2 is measured, and the job publishes NEUTRAL, green. The same on master.
 - LOW 1, declared and not changed here:
   - A plant that costs nothing reads FAIL on quiet readings and NEUTRAL on loud ones.
   - Nothing turns a repeated NEUTRAL red.
@@ -38278,6 +38281,214 @@ runs, every time, beside the processor's name.
 - D495 §3 marked these five bits NOT READ for wave Z3's referee column. They are now read on both vendors: the AMD
   EPYC 9V45 and 9V74, and the Intel Xeon Platinum 8370C, 6975P-C and 8573C. ER stays unread as present on any hosted
   runner (§2).
+
+## D513 — Row 215: the two single-edit mutants of D511 §4 that passed 164 of 164 are killed by named arms, and an arm 2 that left its plant's module unread is worded as a refusal
+
+**Why.** kent's non-author delta read of #250 at f4b5b73 (0 HIGH, 0 MED, 2 LOW, 1 NOTE), as the helm routed it: LOW 1
+is a docs fix-forward (D511 §4 below), LOW 2 and the NOTE are this row.
+- LOW 2: two single-edit mutants of D511 §4's code passed `--selftest` 164 of 164. (a) Deleting `not _unread1` from
+  the condition on `_j1`: D511 §4's two unread arms leave the plant's module unread on 3 or 4 passes of a side, so
+  that side is also short of two readings, and `len(...) >= 2` stopped them before `not _unread1` was reached.
+  (b) Taking `_bud1` off HEAD's median instead of BASE's: X86.Syntax's budget is relative (18.7 %), but every
+  straddle the suite drove sat far from its budget, so an allowance moved by the head's median changed no verdict.
+- NOTE: one head pass of four leaving X86.Syntax unread, the other three straddling, reads rc 1 and prints "arm 1 was
+  clean, so this is a REAL miss", while `verdict` prints the unit UNMEASURABLE. The FAIL is what D511 §4 rules; the
+  words describe a measured miss the run never made.
+
+### 1. The change
+- Arm 2 counts, per side, the passes that left the plant's module unread. When arm 2 fails with any such pass, it
+  prints `REFUSED on arm 2: X86.Syntax was UNREAD on <k> of <n> <side> passes, so this run did not read the plant it
+  planted`, and the summary line reads `FAIL (1 of 2 arms) — arm 1 was clean, and arm 2 REFUSED its own reading ...
+  neither a measured miss nor UNMEASURED`. The rc stays 1, so ci.yml still publishes `failure`. A miss on a fully
+  read plant still prints "a REAL miss".
+- `--selftest` 164 → 167 arms, in `selftest_measure_scope`:
+  - a CONTROL first: the fixture is derived from X86.Syntax's REGISTERED budget through the real `effective` and
+    `judge_delta`, never typed. Base reads 1,000 ms; the delta sits exactly on the allowance taken off base's median
+    (a straddle at any band above 0); the spread is a quarter of the gap between that allowance and the one taken off
+    head's median. The control checks that `judge_delta` calls the fixture UNMEASURABLE against base's allowance and
+    `ok` against head's. If the registered budget ever becomes absolute, the two allowances are one, mutant (b)
+    cannot exist, and the control FAILs and says to re-fixture with a stub `--budget`, rather than passing over
+    nothing.
+  - (1d) one head pass of four leaves X86.Syntax unread and the other three straddle base's allowance: each side
+    keeps three readings, so only `not _unread1` keeps it out of NEUTRAL. Wanted: rc 1, worded as a refusal.
+  - (1e) the same straddle with every pass read: undecided against base's allowance, `ok` (a miss) against head's.
+    Wanted: rc 3, "could not decide its plant".
+  - D511 §4's two unread arms now also require the refusal wording and no "REAL miss".
+
+### 2. Red backwards
+Nineteen mutants, each a fresh copy in `scripts/` run as `__main__ --selftest`: D511's sixteen (§1's nine, §3's four,
+§4's three) and this row's three: (MH) `not _unread1` deleted; (MI) `_bud1` off head's median; (MJ) the refusal
+branch removed, so an unread plant prints "a REAL miss" again.
+19 of 19 KILLED, each by the arm aimed at it (`delta-gate selftest: FAIL (k of 167 arms)`, rc 1): MH reds (1d) alone
+(rc 3, "UNMEASURED"), MI reds (1e) alone (rc 1, a FAIL where the run is undecided), MJ reds the three refusal-wording
+arms, and D511's sixteen each red their own arms as in #250. The CONTROL was then driven red on its own: the same
+`--selftest` with X86.Syntax's budget replaced by an absolute 187 ms (`X86LEAN_DELTA_BUDGET`) reads FAIL 3 of 167, the
+control naming the absolute budget and (1d), (1e) with no reading; every other arm green.
+
+### 3. LOW 1 (kent's read of f4b5b73), the docs fix-forward
+D511 §4's sentence "Every other rc 3 FAILs" is about ARM 2's rc 3, and it stays as written with a note beside it.
+Arm 1 has an older NEUTRAL that the sentence did not name: when no base pass of arm 1 reads X86.Syntax, the selftest
+prints `arm 2 NOT RUN` and returns 3 before arm 2 is measured, with no `delta-gate measured selftest:` line, and
+ci.yml's `3) concl=neutral` publishes NEUTRAL with the job green (summary "no verdict line; rc 3"). The same code is on
+master and is older than D511. The rc is not changed (the helm decided LOW 1 as wording only); D514 (row 217)
+gives that path its own verdict line.
+
+**Limits.** These arms drive stubbed readings; no runner reads them. At the registered 18.7 % and a 1,000 ms base,
+the two allowances are 187.00 and 221.97 ms; (1e)'s band is ±15.50 ms around a delta of 187.00, so it clears head's
+allowance by 19.47 ms, and (1d)'s is ±17.89 (both computed through `effective` and `judge_delta`). They test which
+median the code takes, not any box's band. Arm 1's NEUTRAL in §3 is unchanged.
+
+## D514 — Rows 216-217: the redfirst verdict check lands on the PR's head, not on its merge commit; arm 1's `arm 2 NOT RUN` prints a verdict line
+
+**Why.** Two limits that D511 §4 (LOW 1) and D513 §3 declared, both about what a reader of a pull request sees.
+- Row 216: on a pull_request run `GITHUB_SHA` is the merge commit (`refs/pull/N/merge`), and the PR page shows no check
+  on it. Read at the forge on 12-08: #244's run 47982677799 published `kernel-delta-redfirst verdict` (success) on
+  fd5a50a, the merge of its head 4b8bf32 into 525cc07, and 4b8bf32 carries no check of that name. #250's run
+  48194436729 did the same: c6fc775 (its merge commit) holds the check, f4b5b73 (its head) none (D511 §5). So a
+  NEUTRAL (UNMEASURED, D224 part 3) on a PR showed nowhere on the PR, with its job green.
+- Row 217: arm 1's `arm 2 NOT RUN` path (no base pass of arm 1 read X86.Syntax) returned 3 with no
+  `delta-gate measured selftest:` line, so ci.yml's step summary and the published check read "no verdict line; rc 3".
+
+### 1. The change
+- ci.yml, the redfirst step: env `VERDICT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}`, and the check
+  is published with `head_sha="${VERDICT_SHA}"`. On push and dispatch `github.sha` is the commit the run checked out,
+  as before. `preflight.sh`, the check's one reader, reads master's push runs, so what it reads does not change. Every
+  workflow was read for other `check-runs` publications: this step is the only one.
+- `check_ci_shards.py` check 13: every step whose `run` POSTs to check-runs takes `head_sha` from its own env
+  `VERDICT_SHA`, set to exactly that expression, and a workflow with no publishing step is a finding (the verdict
+  `preflight.sh` reads would be published nowhere). Red first: on the ci.yml before this change the gate reads FAIL,
+  rc 1, naming both defects (`head_sha=${GITHUB_SHA}`; `VERDICT_SHA` absent). `--selftest` 48 → 54 arms: two
+  controls (the real file passes; it has a publishing step for the plants to edit) and four plants (head_sha back on
+  `GITHUB_SHA`; the expression without its `github.sha` fallback; `VERDICT_SHA` absent; the publishing step removed);
+  the PyYAML-unavailable arm now also requires check 13 to refuse.
+- `kernel_delta.py`: the NOT RUN path prints `delta-gate measured selftest: UNMEASURED — arm 1 read X86.Syntax on no
+  base pass (every one UNREAD), so arm 2 was not run ...`. The rc is still 3. `--selftest` 167 → 168: arm (1f)
+  stubs arm 1 with X86.Syntax unread on every pass and requires rc 3, that line, and one call to `measure` (arm 2
+  never measured).
+
+### 2. Red backwards
+- check 13: four mutants of `check_ci_shards.py`, each a fresh copy run as `__main__ --selftest`, each KILLED by its plant:
+  the head_sha comparison disabled (PLANT 13 on GITHUB_SHA reds), the env check disabled (the no-fallback and absent
+  plants red), the zero-publisher check disabled (the removed-step plant reds), and the expected expression without
+  its fallback (CONTROL 13 reds on the real file).
+- `kernel_delta.py`: D513's nineteen mutants and one for this entry, on fresh copies run as `__main__ --selftest`:
+  20 of 20 KILLED, each by its named arm (`FAIL (k of 168 arms)`). MK (the NOT RUN verdict line removed) reds (1f)
+  alone: rc 3, `verdict line: -`.
+
+### 3. Sealed before this PR's run
+PREDICTION: this PR's run publishes `kernel-delta-redfirst verdict` on the PR's head sha, and none of that name on the
+run's merge commit. WRONG IF it lands on the merge commit, on no commit, or the step fails to publish (the job then
+goes red unless rc is 0).
+
+**Limits.** The check now sits on the PR's head, but the job measured the MERGE of that head into the base as it stood
+when the run started, as every PR job does. A force-push leaves the old check on the old head, which is the commit it
+was published for. A pull_request from a fork gets a read-only token and cannot publish at all; this repository's
+PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands. Check 13 reads only
+ci.yml's `run:` steps: a publisher in a `uses:` step (actions/github-script and the like) or in another workflow is not
+read, and its clean line says so (kent's LOW 2 on #253).
+
+### 4. §3 judged on this PR's run, and kent's read of 36fb148 taken
+- §3 HOLDS. Run 48226311621 (pull_request, head 36fb148) ran `kernel-delta-redfirst` as job 148038771689,
+  04:33:16-06:20:01Z on 12-09, success. Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
+  so the run's merge commit is 9189fc3. Read at the forge 12-08 ~22:2x PST: check-runs named `kernel-delta-redfirst
+  verdict` number 1 on 36fb148 (success) and 0 on 9189fc3. The verdict was PASS, the plant rc 1 with X86.Syntax
+  +1,480.0 ms against a 746.1 ms budget.
+- kent's non-author read of 36fb148 (0 HIGH, 0 MED, 2 LOW, 3 NOTE), taken. LOW 1: check 13's `if not shas:` branch (a
+  check-run POST with no `head_sha=`) had no plant, and kent's mutant disabling it read 54 of 54. PLANT 13 now removes
+  ` -f head_sha="${VERDICT_SHA}"` and must name "no head_sha=". `--selftest` 54 → 55, five mutants of check 13 KILLED,
+  that one by exactly that plant. LOW 2: the clean line said "every published check run"; it now names what check 13
+  reads and what it does not (Limits above). NOTE 3: a missing space in `kernel_delta.py`, and D511 §4's note moved to
+  the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
+  commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
+
+## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
+
+**Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
+300-minute timeout; (3), (5) and (6) took 170.6, 237.0 and 213.2 min. #252's run had every shard under a minute. kent's
+merge terms (the whole run complete, no failed job) cannot be met by waiting (bus @136,417,782), and the helm ruled out
+a blind rerun and a waiver and ordered the cause read first (@136,422,681). Read at 14:1x on 12-09 (@136,471,106); the
+helm's word (@136,484,567): both changes below, one commit on #253's branch, this record and its prediction first.
+
+### 1. The cause: a scope artefact, on a tree that has not grown
+- #253 changes no `.lean` file. It changes `scripts/kernel_delta.py`, a METHOD path, so `kernel_delta` measures BOTH
+  whole trees and passes on IDENTITY (row 85): the delta is zero by construction. #252 changed only
+  `scripts/check_prose_lean.py`, an exempt path, so each of its shards printed `SKIP — NULL PAIR` (read in its shard 1
+  log). The "~300x" was a measurement set against a skip. Nothing in #253 costs more.
+- No `.lean` file changed on master from fb916345 (12-08 22:07) to 0762b23 (#253's base). Run 48172872924 (master
+  fb916345) measured that tree in 127-212 min a shard, green. Three later runs of the same tree did not finish:
+  **run 48225357160 (master cc572225, #250's merge, also METHOD-only) timed out shard 4 at 301 min, with shard 1 at 299,
+  and concluded FAILURE on master; no bus post named it.** Run 48243128404 (#253 at 7ec29aeb) timed out shard 3 at 301
+  min, and 48341826896 timed out shards 1, 2 and 4.
+- A shard's measuring step is 2 cold passes, each of which BUILDS that side's whole tree (`kernel_cost.py` builds the
+  targets X86, Tests and X86Native unless `only` narrows them), plus 22 warm passes of the shard's own modules. Shard 2
+  at 101de1d: 3,093 + 3,076 + 22 × 612 s = 327 min against 300. The build part of a cold pass read 1,331-2,555 s across
+  the six shards of that run.
+- The draw decides the rest. A shard's warm pass over its modules' Azure readings (the composite of §2) ran 0.66, 1.3,
+  1.5, 1.06, 0.98 and 0.76 for shards 3, 2, 4, 1, 5 and 6 of one run. X86.Syntax, one module of one tree, read 4,820,
+  5,020 and 3,030 ms in shard 3 of three runs, and Tests.AnchorsEvexA read 240.6 s on an AWS draw (ip-10-*) and 371.9 s
+  on an Azure one (runnervm*).
+
+### 2. The plan, re-derived: n = 9
+- D503 §5's plan (n = 6, 444 s a pass on each shard) was derived on a fast draw ("about 30 % faster", its own words),
+  and on an Azure reading of this tree its shards weigh 389-567 s.
+- The readings are an ALL-AZURE COMPOSITE of this one tree: the shard files of plan shards 1 and 2 from run 48225357160
+  and of plan shards 3-6 from run 48172872924, every one on an Azure runner, merged pass by pass (12 head passes; the
+  module and `cpu` maps of pass i unioned); 113 modules, no estimate; composite sha256/16 c9a057a1e1bbe0e0. No single
+  run holds all six on one provider: fb916345's ran shards 1-2 on AWS, and the other runs each lost a shard.
+- `kernel_delta.py --shard-plan <composite> --shard N`, the heaviest shard a pass, then its step priced at a 1.3x and at
+  the worst observed 1.5x draw (2 builds of 2,600 s + 24 passes):
+
+```
+  n    per pass (s)                                         step at 1.3x / 1.5x (min)
+  6    481 on each                                          337 / 375
+  7    412-413                                              301 / 334
+  8    373 (EvexA alone), 359 x 7                           281 / 310
+  9    373 (EvexA alone), 344 (Tests.Coverage x2), 310 x 7  281 / 310
+  10   373, 344, 278, 270 x 7                               281 / 310
+```
+
+- **From n = 8 the heaviest shard is ONE module**, Tests.AnchorsEvexA, which a plan cannot split, so a reshard alone
+  cannot hold a 1.5x draw: that shard needs ~310 min there. n = 9 is the plan: the same maximum as n = 8 with about 470
+  s a pass of room under it for new modules (n = 8 has about 100), where n = 10 buys room only. X86.Syntax moves from
+  shard 3/6 to 6/9, so `kernel-delta-redfirst`'s arm 1 (`--shard of:X86.Syntax`) now reads shard 6's 16 modules.
+- `scripts/kernel_delta_shards.txt`: `@shards 9`, 113 module lines as the tool printed them, a D523 header.
+
+### 3. The measuring step: 300 → 330 minutes, inside the job
+The job's other steps held 10 + 30 + 10 min (checkout, lean-action, upload) and took at most 0.2, 0.3 and 0.0 min over
+the 24 shard jobs of runs 48341826896, 48243128404, 48225357160 and 48172872924. They now hold 5 + 10 + 5, and the
+measuring step 330: check 11's 350 a job is unchanged, under GitHub's 360. With §2: 281 min at a 1.3x draw and 310 at
+1.5x, both under 330.
+
+### 4. Receipts
+- Red first, check 12: with ci.yml at n = 9 and the n = 6 plan still committed, `check_ci_shards.py` FAILS, rc 1:
+  "matrix.shard is [1, 2, 3, 4, 5, 6, 7, 8, 9], not 1..6 (the plan's @shards 6)" and "passes /9 but the plan holds
+  @shards 6: every shard refuses at its start". With the n = 9 plan: CLEAN, rc 0, "kernel-delta-shard's matrix is 1..9,
+  passing /9, the plan's @shards 9", and check 11's sum held. `--selftest` 55 arms, red 0.
+- `kernel_delta.py --selftest`: PASS, 168 arms; arm D511 now reads "ARM 1 measures shard 6/9".
+- #253 stays IDENTITY: `kernel_drift.exempt_reason` gives both `scripts/kernel_delta_shards.txt` and
+  `.github/workflows/ci.yml` a stated reason, so the only METHOD path in the range is still `kernel_delta.py`.
+
+### 5. Prediction, sealed before the push
+On #253's next PR run (the head carrying this commit), on any draw from 0.66x to 1.5x of the composite:
+- every `kernel-delta-shard` measuring step ends inside 330 min, and none takes more than 310;
+- shard 1 (Tests.AnchorsEvexA alone) takes 143-310 min, shard 2 (Tests.Coverage) 135-293, shards 3-9 126-273 each;
+- `kernel-delta` merges nine shards and passes on IDENTITY, rc 0.
+
+WRONG IF any shard times out at 330 or takes more than 310 minutes, or check 12 fails on the committed plan. A shard
+whose median head pass over its plan load falls outside 0.66-1.5 is a draw outside the observed range: it is reported
+with its factor, not taken as a miss of the plan. A timeout goes back to the helm with that shard's draw factor, and not
+as a second raise of the cap (the helm, @136,484,567).
+
+### 6. Limits
+- The draw factors are one run's six shards; the composite joins two runs of one tree; build time and pass time scale
+  with the draw only roughly (the build part read 2,407-2,555 s at factors 1.06-1.5 and 1,331 s at 0.66).
+- Not taken, and not priced: building only a shard's own import closure instead of the whole tree twice (~22-43 min a
+  build); fewer repeats (12 → 10 would fit, but widens the noise band by about 9 %: a decision about the statistic, not
+  the budget); splitting Tests.AnchorsEvexA (a change to its generator, for a set's own PR).
+- n = 9 adds three jobs to the 34 a PR run holds. Whether any of them queues is NOT MEASURED; a queued job costs wall
+  time, never its 360 minutes of execution.
+- The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
+  above is the one that failed before it.
 
 ## D522 — Z3-C4 (row 228, O4): the EVEX.128 spellings of seven VEX.128-only moves at registers 0-31, SEALED before any model work
 
