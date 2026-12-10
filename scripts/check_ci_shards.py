@@ -348,7 +348,10 @@ def check_verdict_publication(text):
 
     ⛔ WHAT IT DOES NOT READ, printed on the clean line too (kent's LOW 2 on #253): only ci.yml, and only its `run:`
     steps. A `uses:` step that publishes (actions/github-script and the like) or a publisher in another workflow is
-    not read. At D514 the repository's one publisher is this ci.yml `run:` step (every workflow grepped for check-runs)."""
+    not read. At D514 the repository's one publisher is this ci.yml `run:` step (every workflow grepped for check-runs).
+    ⛔ NOR CONDITIONS, AND NOR WHERE IT RUNS (kent's NOTE 1 on #253's delta, row 219): a step's or a job's `if:` is
+    not read, so a publisher that never runs (`if: false` on its job, driven: still clean) passes; and this check
+    runs in `build`, which no branch protection requires, so its red blocks no merge."""
     try:
         import yaml
     except ImportError:
@@ -715,6 +718,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
       f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
       f"@shards {KD_N}; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
-      f"github.sha); NOT READ by check 13: `uses:` steps and other workflows. "
+      f"github.sha); NOT READ by check 13: `uses:` steps, other workflows, and `if:` (a publisher that never "
+      f"runs passes); and it runs in `build`, which is not a required context. "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

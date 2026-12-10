@@ -38382,11 +38382,15 @@ when the run started, as every PR job does. A force-push leaves the old check on
 was published for. A pull_request from a fork gets a read-only token and cannot publish at all; this repository's
 PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands. Check 13 reads only
 ci.yml's `run:` steps: a publisher in a `uses:` step (actions/github-script and the like) or in another workflow is not
-read, and its clean line says so (kent's LOW 2 on #253).
+read, and its clean line says so (kent's LOW 2 on #253). Nor does it read `if:`: a publisher that never runs passes
+(`if: false` on `kernel-delta-redfirst`, driven 12-09: check 13 clean; the control `head_sha=${GITHUB_SHA}` reds it).
+And check 13 runs in `build`, which is not one of master's required contexts, so its red blocks no merge (both kent's
+NOTE 1 on #253's delta, §5).
 
 ### 4. §3 judged on this PR's run, and kent's read of 36fb148 taken
 - §3 HOLDS. Run 48226311621 (pull_request, head 36fb148) ran `kernel-delta-redfirst` as job 148038771689,
-  04:33:16-06:20:01Z on 12-09, success. Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
+  04:33:16-06:20:01Z on 12-09, the JOB's conclusion success; the RUN itself reads `cancelled` (completed 06:21:59Z,
+  superseded by the run for this PR's next push, 7ec29ae, created 06:21:41Z; kent's NOTE 3, §5). Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
   so the run's merge commit is 9189fc3. Read at the forge 12-08 ~22:2x PST: check-runs named `kernel-delta-redfirst
   verdict` number 1 on 36fb148 (success) and 0 on 9189fc3. The verdict was PASS, the plant rc 1 with X86.Syntax
   +1,480.0 ms against a 746.1 ms budget.
@@ -38395,8 +38399,20 @@ read, and its clean line says so (kent's LOW 2 on #253).
   ` -f head_sha="${VERDICT_SHA}"` and must name "no head_sha=". `--selftest` 54 → 55, five mutants of check 13 KILLED,
   that one by exactly that plant. LOW 2: the clean line said "every published check run"; it now names what check 13
   reads and what it does not (Limits above). NOTE 3: a missing space in `kernel_delta.py`, and D511 §4's note moved to
-  the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
+  the end of its bullet with its text kept but for its lead-in, which now quotes the sentence it is about ("the
+  sentence above" became "the sentence "Every other rc 3 FAILs" above", since once moved it no longer sat below that
+  sentence; kent's NOTE 2, §5). NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
+
+### 5. kent's delta read of 36fb148..7ec29ae (0 HIGH, 0 MED, 0 LOW, 3 NOTE), taken after #253 merged (row 219)
+A docs fix-forward, not a push to #253, which would have cancelled its run. NOTE 1: check 13's clean line, its
+docstring and the Limits above now also say that `if:` is not read (a publisher that never runs passes: driven on a
+copy of ci.yml with `if: false` on `kernel-delta-redfirst`, check 13 returned no finding, and the control,
+`head_sha=${GITHUB_SHA}`, one) and that it runs in `build`, which master's branch protection does not require (its
+five required contexts, read at the forge 12-09, are Scrub's). The clean line is Python, so `check_ci_shards.py
+--selftest` was re-run: 55 arms, 0 red. NOTE 2: §4 said D511 §4's note moved "with its text kept"; its lead-in had
+gained the quoted sentence, and §4 says so now. NOTE 3: §4's "success" was the job's; the run reads `cancelled`, and
+§4 says so now. No `.lean` file, no threshold, no exit code.
 
 ## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
 
