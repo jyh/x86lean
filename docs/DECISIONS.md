@@ -40230,3 +40230,21 @@ hour.
   `dnAgrees`. Read from the error text, not the count; re-run with the unit imported and opened, both read `Tactic
   decide proved that the proposition … is false` at their own `decide` lines.
 - **OWED: P7's K**, the new unit's reading on katmai against its pin count times §5's re-priced range (324 × 111-1,010 ms).
+
+### 10. P6's result (12-09 21:09-21:2x PST, read from the logs' own times, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C7 head (11fdfe2) and at the base (z3c6, cff2e6d) each read **cases=170199
+  matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0**, both drivers rc 0,
+  the oracle-availability and driver-CR4 gates CLEAN in each, and the two compare sections **byte-equal** (231 bytes
+  each). `x86lean-diff` built in each tree first, `saltbuild EXIT=0`. The driver CUT after its compare, as D531 §10.
+  Load average 3.0 at the head's start and 3.5 at the base's.
+
+### 11. P3's encoding sweep: 0 NEW for C7's 7 (12-09 21:1x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at 11fdfe2:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 17 sets, 3,534
+  functions and 257 EVEX mnemonics; 471 (mnemonic, encoding) pairs over refereed mnemonics, 40,800 instances.
+- **Its reach:** against C6's run at f280b17 (whose `hwprobe/` equals this base's: no probe file changed after it), this
+  head adds exactly set BJ (+1 set, +324 functions, +18 mnemonics) and **14 encoding keys, 83 instances, every key
+  refereed**: vpmovqd 0F38.F3.W0 35/reg.512 39 (glibc) and /reg.256 10 (x264) · vpmovdw 33/mem.512 9, /mem.256 2,
+  /reg.512 1 and /reg.128 1 · vpmovwb 30/reg.512 6 · vpmovuswb 10/reg.256 3 and /reg.512 3 · vpmovsdw 23/mem.512 3,
+  /reg.256 1 and /reg.512 1 · vpmovusdw 13/reg.512 2 · vpmovqw 34/reg.512 2. 83 = §1's 81 credited plus ffmpeg's two
+  no-new-state vpmovdw (one to a register at xmm 0-15, one a store from ymm 0-15), to the instance.
+- **OWED for P3:** the silicon reading on both vendors (the z3-c7 push run 48474905079, queued), then P7's K.
