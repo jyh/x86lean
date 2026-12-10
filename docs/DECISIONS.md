@@ -38486,3 +38486,21 @@ as a second raise of the cap (the helm, @136,484,567).
   time, never its 360 minutes of execution.
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
+
+## D535 — Row 237 (O4): `oracle_availability.py` makes `run/` before the emitter writes into it
+
+**Why.** `pre_states()` runs `x86lean-diff emit-acl2 run/cases.lsp` and never creates `run/`, so in a fresh worktree
+(no `run/`) the emitter fails and the script exits 1 with a refusal that blames an unbuilt binary ("is `lake build
+x86lean-diff` done?"). Two Z3 steps hit it on 12-09 (Z3-C6's P1 and Z3-C7's worktree birth, which then made `run/` by
+hand). One line: `os.makedirs(os.path.dirname(CASES), exist_ok=True)` before the call.
+
+### 1. Red first, then the repair (12-09 21:5x PST, yukon)
+- The subject: `pre_states()` alone, the function the defect lives in (the whole `--check` runs ACL2 for minutes and
+  adds nothing to this question), called with its module's own root a BUILT tree (the module changes into its
+  repository root on import, so the file under test was placed inside that tree for the run and deleted after).
+- With `run/` set aside: the old code exits 1, `could not emit the differential cases (rc 1) … uncaught exception: no
+  such file or directory … file: run/ca…`; the new code returns 91 pre-states and leaves `run/cases.lsp`. The tree's
+  own `run/` was restored after, and the tree read clean.
+- A first attempt imported the new file from this worktree, which has no build: it changed into this tree, made
+  `run/` here and then could not execute the binary (rc 255). That run proved only that the directory is made; the
+  empty `run/` it left here was removed.
