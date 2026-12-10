@@ -39211,3 +39211,47 @@ C1's; each step below is an act that banks inside an hour.
   both refuse by CPUID, rc 3.
 - **Wired:** `hwprobe.yml` gains set BG's six steps (derived from set BF's by named substitutions, a residue check
   refusing any set BF token left behind) and an `evexperm2-ran` job; `ci.yml` runs the selftest. **P2 HELD.**
+
+### 7. P1's result (12-09 ~18:1x PST, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** 168 rows join `FORMS` as `refuses`, labelled `Z3-C2:`: every (mnemonic, length, shape) cell, the 14
+  mnemonics at x, y and z with a register and a memory source, each at registers 0-15 and at 16-31 (all EVEX-only: no
+  `{evex}`). The bytes are clang's, through `encode_forms`, each required EVEX (62). `--check-encodings` CLEAN over 2,065
+  `FORMS` rows (and 308 `P2_FORMS`), 2 disassemblers, 4 red arms. `--check` over **91** pre-states: all 168 read `0
+  executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing. `--selftest` PASS, 12 red arms over 2,065
+  forms × 91 pre-states. (`x86lean-diff` was built in this tree first, D526 §7's lesson.)
+
+### 8. P5's result, the census credit (12-09 ~18:2x PST, yukon)
+- **The BEFORE run at the base** (z3c1 at a4a18f9) reproduces C1's shipped `docs/DEMAND-CENSUS.md` and its JSON **byte for
+  byte**; only then is the AFTER run read.
+- **P5 HELD on its figure: the EVEX line (`silicon_evex`) rises by exactly 1,541 — dav1d +1,401 · glibc +64 · x264 +41 ·
+  ffmpeg +35, every other column +0** — `silicon_evex_all` gaining the 14 (22 keys across the four columns). Of 5,857 JSON
+  figures, 39 moved; **no silicon, VEX, bound or covered figure moved.** The rest is the residue's, as at C1 and C3:
+  `miss_all` keeps the credited instances under the bare key and splits the uncredited ones into a `(vector operand)` key
+  (read from each column's `miss_by_ext`: vpermb 33 in dav1d = 24 masked + 9 no-new-state, 4 in ffmpeg = 2 + 2; vpermw
+  10 masked in dav1d), and in the Markdown the model count
+  reads 813 (799 + 14) and four columns' "not mapped" lines fall by their C2 instances.
+- ⚠️ **One movement §1 did not list:** `vmlinux-kernel`'s `miss_all/vpermi2d` 2 moved to the `(vector operand)` key. Both
+  are in the kernel's `AVX-512 (EVEX, no new state)` bucket (read from its `miss_by_ext`), uncredited, and the kernel's
+  total, covered, silicon and EVEX figures are unchanged. §1's scan read the nine userland columns only, so its exclusion
+  list missed these two; they are excluded by the same standing rule (D483 §6) as vpermb's 11.
+- **The table:** 14 `siliconTable` rows with the `EVEX.128/256/512` token, shapes `x,x,x · x,x,m · y,y,y · y,y,m · z,z,z ·
+  z,z,m`, generated (not typed); `docs/COVERAGE.md` regenerated (+14). `Tests/Coverage.lean`: `silicon_rows_name_ast_
+  mnemonics` gains the 14 in table order, and `d527_every_arm_is_a_row` requires a row for every arm at every
+  `EvexPermBW`, `EvexPerm2` and `t2`.
+- **The census's reader:** `evex-reader` requires class B's 15, C3's 25, C1's 2 and C2's 14; `SILICON_PATHS` registers set
+  BG (`g_`).
+- **The prose:** README's snapshot (559 processor-refereed mnemonics, 446 spelled with a `v`; `check_readme_snapshot` CLEAN)
+  and scope paragraph, and TRUSTBASE's MAXVL = 512 section, name family C2.
+- ⚠️ **Two census selftest arms went red on C2 itself, and the defect was in their fixture:** `class:vpermb` expected
+  vpermb in the register file to read `unmapped`, and `evex128-refusal: a name with no row at all` used vpermb as that
+  name. Both were examples of "a mnemonic the model does not have", drawn from the backlog C2 clears (card
+  `an-arm-whose-fixture-is-the-backlog`). The unmapped example is now `vrcp28pd` (AVX512ER, declared never built, D495
+  §2), which reads `unmapped` and is refused as "not a siliconTable row"; vpermb keeps an arm as C2's own credit
+  (`silicon-evex`). The census selftest PASSES, 363 arms. Swept: no other script or Lean test names a C2 mnemonic as an
+  unmodelled example.
+- **Checks:** `Tests.Coverage` `saltbuild EXIT=0`, 0 tagged errors; `primitive_census --selftest` OK; `--silicon-join`
+  reads **1,964** probed forms joining `siliconTable`, against C1's 1,880, exactly C2's 84 (14 mnemonics × 3 lengths × 2
+  shapes).
+- **Two mutants, each red where named, restored byte-equal (the restored tree rebuilt `EXIT=0`):** the `vpermt2q` row
+  removed reds exactly `silicon_rows_name_ast_mnemonics` (Tests/Coverage.lean:422) and `d527_every_arm_is_a_row` (:466);
+  the census's `evex-reader` without C2's 14 reds `d337:evex-reader`.

@@ -2569,10 +2569,13 @@ def selftest():
                     | {"vshuf" + t for t in ("i32x4", "f32x4", "i64x2", "f64x2")})
     # ⭐ Z3-C1 (D526): and class C's family C1, set BF's two VNNI dot products.
     _c1 = frozenset({"vpdpwssd", "vpdpbusd"})
+    # ⭐ Z3-C2 (D527): and class C's family C2, set BG's fourteen variable permutes.
+    _c2 = frozenset({"vpermb", "vpermw"} | {"vperm%s2%s" % (t, k) for t in "it" for k in ("b", "w", "d", "q", "ps", "pd")})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 and len(_c3) == 25 and len(_c1) == 2,
-        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25 and C1's 2)", "evex-reader")
+        | _c3 | _c1 | _c2 and len(_c3) == 25 and len(_c1) == 2 and len(_c2) == 14,
+        f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2 and C2's 14)",
+        "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows
     # (class B's vinserti32x4 and vextracti32x4, and ten of C3's) as VEX.256.
@@ -2702,7 +2705,11 @@ def selftest():
                          ("vmovq", "SSE-legacy (xmm)", (False, "silicon")),
                          ("vmovq", AVX512_NONEW, (False, "outscope")),
                          ("vpextrq", AVX512_REG, (False, "silicon-evex")),
-                         ("vpermb", AVX512_REG, (False, "unmapped"))):
+                         # ⭐ Z3-C2 (D527 §8): vpermb WAS this arm's unmapped example; C2 models it, so it is now
+                         # credited (silicon-evex), and the unmapped example is vrcp28pd, AVX512ER, declared never
+                         # built (D495 §2): a fixture drawn from the backlog is disarmed by clearing the backlog.
+                         ("vpermb", AVX512_REG, (False, "silicon-evex")),
+                         ("vrcp28pd", AVX512_REG, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
@@ -2767,7 +2774,8 @@ def selftest():
             ("a VEX.256 silicon row", _e128 | {"vpmulhrsw"}, _e128 | {"vpmulhrsw"}, "a VEX.256 silicon row"),
             ("a VEX-table row", _e128 | {"vpaddw"}, _e128 | {"vpaddw"}, "a VEX-table row"),
             ("an EVEX siliconTable row", _e128 | {"vmovdqa32"}, _e128 | {"vmovdqa32"}, "an EVEX siliconTable row"),
-            ("a name with no row at all", _e128 | {"vpermb"}, _e128 | {"vpermb"}, "not a siliconTable row")):
+            # Z3-C2 (D527 §8): vrcp28pd, not vpermb, which C2 made a siliconTable row (the arm then read the wrong refusal).
+            ("a name with no row at all", _e128 | {"vrcp28pd"}, _e128 | {"vrcp28pd"}, "not a siliconTable row")):
         _why = evex128_refusal(_t, _md, _sil, _s256, _sevx, _evl, _vex)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D522: evex128_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evex128-refusal:" + _lbl)

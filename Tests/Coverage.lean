@@ -410,7 +410,15 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.shuf128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.shuf128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
       (Op.evex (.shuf128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
       -- D526: class C's family C1 (set BF), in the table's order.
-      (Op.evex (.dp .wssd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.dp .busd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic]
+      (Op.evex (.dp .wssd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.dp .busd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      -- D527: class C's family C2 (set BG), in the table's order.
+      (Op.evex (.permbw .b .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.permbw .w .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .b false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .w false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .d false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .q false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .ps false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .pd false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .b true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .w true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .d true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .q true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .ps true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .pd true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -444,6 +452,18 @@ theorem d526_every_arm_is_a_row :
     EvexDpKind.all.all (fun k =>
       row (Op.evex (.dp k .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
       && row (Op.evex (.dpm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C2 (D527 §7): every C2 arm, at EVERY value of its kind and of `t2` (`EvexPermBW.all`, `EvexPerm2.all`, so a kind
+added without its row fails here), spells a `siliconTable` row. The census token is the census's to read (`evex-reader`
+requires class B's 15, C3's 25, C1's 2 and C2's 14). -/
+theorem d527_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexPermBW.all.all fun k =>
+      row (Op.evex (.permbw k .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.permbwm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic)
+    && (EvexPerm2.all.all fun k => [false, true].all fun t2 =>
+      row (Op.evex (.perm2 k t2 .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.perm2m k t2 .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
