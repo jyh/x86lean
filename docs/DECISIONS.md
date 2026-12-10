@@ -39980,3 +39980,20 @@ banks inside an hour.
   the twelve VBMI2 shift spellings as an unmodelled example (the control finds C5's `vpternlog` in `scripts/`), so no
   fixture moved; the census selftest PASSES, 363 arms; `primitive_census --selftest` OK.
 - **Checks:** `x86lean-diff` and `Tests.Coverage` each `saltbuild EXIT=0`, 0 tagged errors; `check_coverage_prose` CLEAN.
+
+### 9. P7's pins (12-09 20:17-20:20 PST, read from the run's own log, yukon, through the wrapper); the K on katmai is owed
+- **`hwprobe/mk_evexvbmi2_anchors.py`** (on `mk_evexternlog_anchors.py`'s shape) writes **`Tests/AnchorsEvexVbmi2.lean`**,
+  a NEW unit: all 756 set BI rows as 324 theorems (one a function), each a list of rows checked by `decide` in set AT's
+  frame (`emPre`/`emAgrees`). `--check` (byte for byte) and `--selftest` (a planted WANT, a dropped row and a lost marker
+  each refused; 756 of 756 pinned; no FAULT row) run in CI beside set BH's; `Tests.lean` imports the unit.
+- **Every pin holds:** `saltbuild Tests.AnchorsEvexVbmi2` EXIT=0, 0 tagged errors, the unit **121 s** (load 2.3 at the
+  start, 4.1 at the end, read beside it).
+- **The audit** (one log, after the build): three pins — `d531_vpshldd_z_r_18_17_19_i0_pins`,
+  `d531_vpshrdq_z_m_2_1_i2_pins` and `d531_vpshldw_x_r_2_1_3_i0_pins` — each **[propext, Quot.sound]**, beside the imported
+  control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`.
+- **Two planted fields, each proved false by `decide`** (the scratch's 2 tagged errors, one at each theorem's `decide`
+  line): (1) the plant row `o_vpshldd_z_r_18_17_19_i0_s0` with bit 256 of its WANT flipped (the lane-2 boundary); (2)
+  `o_vpshrdq_z_m_2_1_i2_mis` (count 35, the memory source 0x48 past a 64-byte boundary) with bit 63 flipped, the bit
+  VPSHRD takes from the memory operand at that count (SRC2's bit 34 of element 0).
+- **OWED: P7's K**, the new unit's reading on katmai against its pin count times P0's range (324 × 116-766 ms, about
+  38 s to 248 s of kernel), after the composite K for C4-C5 ends.
