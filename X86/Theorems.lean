@@ -3031,4 +3031,28 @@ theorem permv_eq (k : EvexPermV) (len : EvexLen) (h : len ≠ .l128) (dst idx sr
 
 end C2
 
+/-! ⭐ Z3-C5 (D529) P4 — THE TRUTH TABLE, BIT BY BIT, AND THE WIDTH THAT IS NOT THERE. `ternlogAux` is written as eight
+minterms over 512-bit values (so the kernel never loops over bits); `ternlogAux_getLsbD` states what that computes, the
+SDM's per-bit rule: bit i is `imm`'s bit `4·DEST[i] + 2·SRC1[i] + SRC2[i]`. `ternlog_d_eq_q` is the design's claim that,
+without a mask, VPTERNLOGD and VPTERNLOGQ are the same instruction. -/
+namespace C5
+
+theorem ternlogAux_getLsbD (imm : BitVec 8) (a b c : BitVec 512) (i : Nat) (h : i < 512) :
+    (ternlogAux imm a b c).getLsbD i =
+      imm.getLsbD ((if a.getLsbD i then 4 else 0) + (if b.getLsbD i then 2 else 0) + (if c.getLsbD i then 1 else 0)) := by
+  simp only [ternlogAux, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_fill, h,
+    decide_true, Bool.true_and]
+  generalize a.getLsbD i = x
+  generalize b.getLsbD i = y
+  generalize c.getLsbD i = z
+  cases x <;> cases y <;> cases z <;> simp
+
+theorem ternlog_d_eq_q (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlog .d len dst src1 src2 imm) s nr = stepEvex (.ternlog .q len dst src1 src2 imm) s nr := rfl
+
+theorem ternlogm_d_eq_q (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlogm .d len dst src1 ea imm) s nr = stepEvex (.ternlogm .q len dst src1 ea imm) s nr := rfl
+
+end C5
+
 end X86

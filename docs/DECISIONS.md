@@ -39443,3 +39443,17 @@ census reads C2's; each step below is an act that banks inside an hour.
 - **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
 - **The ceiling of the forecast:** one small new function, priced at Z1's rate (36-103 min a step that holds). A vendor
   disagreement is a fork that returns to him, not a cost.
+
+### 4. P4's result (12-09 18:19-18:22 PST, read from the build log's own times, yukon, through the wrapper; before any processor)
+- **P4 HELD.** `EvexTernKind ∈ {d, q}` and two `EvexOp` arms, `ternlog` and `ternlogm`, at every EVEX length; `ternlogAux`
+  is the eight minterms over 512-bit `fill`/`and`/`or`/`not`; `dst` is read first. Threaded through `operands`,
+  `anyLocked`, `mnemonic` and `Tests/Coverage.lean`'s `isMemDestVector` (both arms write a vector register only) in the same
+  commit. Additions only: no existing arm changes.
+- **The theorems** (`X86.C5`): `ternlogAux_getLsbD` — for every i < 512, bit i of `ternlogAux imm a b c` is `imm`'s bit
+  `(if a[i] then 4 else 0) + (if b[i] then 2 else 0) + (if c[i] then 1 else 0)`, the SDM's per-bit rule, proved over the
+  eight minterms (simp over `getLsbD_or/and/not/fill`, then the eight cases of the three bits); `ternlog_d_eq_q` and
+  `ternlogm_d_eq_q` — the d and q spellings take the same step on every state, by `rfl` (the design's width claim).
+- **Builds:** `X86` (23 jobs, Syntax, Evex, Semantics and Theorems rebuilt) and `Tests.Coverage`, each `saltbuild EXIT=0`,
+  0 tagged errors counted in both orders; no warning in the C5 block. **The audit:** `ternlogAux_getLsbD` reads
+  **[propext, Classical.choice, Quot.sound]** (the three standard axioms) and both `d_eq_q` theorems **[propext,
+  Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`.

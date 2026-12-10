@@ -2340,6 +2340,18 @@ def EvexPerm2.width : EvexPerm2 → Nat
 
 def EvexPerm2.all : List EvexPerm2 := [.b, .w, .d, .q, .ps, .pd]
 
+/-- ⭐ Z3-C5 (D529): VPTERNLOGD (`d`) and VPTERNLOGQ (`q`). WITHOUT A MASK THE ELEMENT WIDTH IS INVISIBLE: both compute the
+same bits (`ternlogAux`); the width matters only to a writemask and to `{1toN}`, both wave Z2's. The kind is read only by
+the mnemonic. -/
+inductive EvexTernKind where
+  | d | q
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def EvexTernKind.mnemonic : EvexTernKind → String
+  | .d => "vpternlogd" | .q => "vpternlogq"
+
+def EvexTernKind.all : List EvexTernKind := [.d, .q]
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2504,6 +2516,12 @@ inductive EvexOp where
   | perm2 (k : EvexPerm2) (t2 : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
   /-- Z3-C2 (D527): the same with table 2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
   | perm2m (k : EvexPerm2) (t2 : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C5 (D529): VPTERNLOGD / VPTERNLOGQ (EVEX.128, .256 and .512): bit i := `imm`'s bit `4·dst[i] + 2·src1[i] +
+  src2[i]` (`ternlogAux`), bits 511:len zeroed. `dst` is READ before it is written (the truth table's first input);
+  `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand. -/
+  | ternlog (k : EvexTernKind) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z3-C5 (D529): the same with src2 the len/8 bytes at `ea` (no alignment rule; the `{1toN}` form is Z2's). -/
+  | ternlogm (k : EvexTernKind) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2554,6 +2572,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C2 (D527).
   | .permbw .. | .perm2 .. => []
   | .permbwm _ _ _ _ ea | .perm2m _ _ _ _ _ ea => [.mem ea]
+  -- Z3-C5 (D529).
+  | .ternlog .. => []
+  | .ternlogm _ _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2587,6 +2608,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C2 (D527).
   | .permbw .. | .perm2 .. => false
   | .permbwm _ _ _ _ ea | .perm2m _ _ _ _ _ ea => ea.lock
+  -- Z3-C5 (D529).
+  | .ternlog .. => false
+  | .ternlogm _ _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2629,6 +2653,8 @@ def EvexOp.mnemonic : EvexOp → String
   -- Z3-C2 (D527).
   | .permbw k .. | .permbwm k .. => k.mnemonic
   | .perm2 k t2 .. | .perm2m k t2 .. => (if t2 then "vpermt2" else "vpermi2") ++ k.tag
+  -- Z3-C5 (D529).
+  | .ternlog k .. | .ternlogm k .. => k.mnemonic
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

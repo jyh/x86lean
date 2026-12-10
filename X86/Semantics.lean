@@ -1806,6 +1806,15 @@ def vperm2Aux (w n : Nat) (idx t1 t2 : BitVec 512) : Nat → BitVec 512
       let e := if j < n then t1.extractLsb' (j * w) w else t2.extractLsb' ((j - n) * w) w
       (vperm2Aux w n idx t1 t2 i) ||| ((e.setWidth 512) <<< (i * w))
 
+/-- ⭐ Z3-C5 (D529): VPTERNLOG's truth table over three 512-bit values: bit i is `imm`'s bit `4·a[i] + 2·b[i] + c[i]` (`a`
+DEST, `b` SRC1, `c` SRC2; SDM Vol. 2C VPTERNLOGD/VPTERNLOGQ). Written as the OR, over the eight minterms m, of `fill (imm's
+bit m)` and the minterm (each operand where m's bit is 1, its complement where 0), so the kernel reduces 512-bit
+`and`/`or`/`not` and never a bit loop; `C5.ternlogAux_getLsbD` is the per-bit statement. -/
+def ternlogAux (imm : BitVec 8) (a b c : BitVec 512) : BitVec 512 :=
+  let t (m : Nat) (x : BitVec 512) : BitVec 512 := BitVec.fill 512 (imm.getLsbD m) &&& x
+  t 0 (~~~a &&& ~~~b &&& ~~~c) ||| t 1 (~~~a &&& ~~~b &&& c) ||| t 2 (~~~a &&& b &&& ~~~c) ||| t 3 (~~~a &&& b &&& c) |||
+  t 4 (a &&& ~~~b &&& ~~~c) ||| t 5 (a &&& ~~~b &&& c) ||| t 6 (a &&& b &&& ~~~c) ||| t 7 (a &&& b &&& c)
+
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
 
@@ -2165,6 +2174,13 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (if t2 then vperm2Aux k.width n a d b n else vperm2Aux k.width n d a b n)).setRip nr
+  -- ⭐ Z3-C5 (D529): the bitwise ternary logic, `ternlogAux imm dst src1 src2` over all 512 bits; the setter zeroes bits
+  -- 511:len. `dst` is READ before it is written (the truth table's first input). The kind (d/q) is not read: without a
+  -- mask the element width is invisible. No flag, no MXCSR, no alignment rule; every length exists.
+  | .ternlog _ len dst src1 src2 imm =>
+      (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.getZmm src2))).setRip nr
+  | .ternlogm _ len dst src1 ea imm =>
+      (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
