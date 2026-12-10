@@ -40816,7 +40816,7 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   `Tests.Coverage` EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged: `gfAffine_identity` `[propext, Quot.sound]`,
   `gfAffineLane` `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.
 
-### 5. P0's result (12-09 23:15-23:2x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.2-3.2 read beside each run)
+### 5. P0's result (12-09 23:15 PST, read from the logs' mtimes, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.2-3.2 read beside each run)
 - Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch from
   `Tests/AnchorsEvexMov.lean`), registers 17-19, inputs seeded random, expected values the MODEL's own (`#eval`, every row
   stepped, none halted). Every pin proved by `decide`, three runs, each `saltbuild EXIT=0` with 0 tagged errors.
@@ -40830,3 +40830,41 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   whatever the length and the setter zeroes the rest (§4's code), which fits a flat price but is not measured as its cause.
 - **What it changes:** P7's K reads its pin count times THIS range, not the seal's; the sealed P7 sentence is read against
   835-1,690 ms, and the new unit's place in PR 2's composite K is priced from it.
+
+### 6. P2's result (12-09 23:16-23:2x PST, yukon): set BM, the generator, before any processor
+- **`hwprobe/mk_evexgf_rows.py`** (set AT's frame, prefix `f_`): **63 functions, 234 rows** — 3 lengths × (5 register
+  shapes, 2 memory shapes) × 3 imm8 slots; a register function runs 4 rows, a memory function 3 (two aligned offsets and
+  0x48 past a 64-byte boundary). Slots i0 and i1 cycle the NAMED imm8 values (0, 0x63, 0x10, 0xFF) and slot i2 is a seeded
+  random imm8; rows s0 and s1 put the NAMED matrices (the identity 0x0102040810204080, zero, all-ones and the AES matrix
+  0xF1E3C78F1F3E7CF8) in the matrix operand's quadwords so that every length runs all four, s2 and s3 random. Every row
+  derived TWICE (the SDM's `affine_byte` bit by bit, a parity of matrix rows; and the matrix transposed into eight
+  columns over GF(2), the product the XOR of the columns the byte's set bits select) and refused where they differ. The
+  selftest also reads the identity with imm8 0 returning the bytes (8 of 8 rows) and FIPS-197's S(0) = 0x63, S(1) = 0x7c
+  and S(2) = 0x77 through the textbook.
+- **A DESIGN GAP THE GENERATOR CAUGHT, before any commit:** GFNI has a VEX spelling (C11a's mnemonics have none), so clang
+  encoded the 12 xmm/ymm functions whose registers are all 0-15 as VEX (`c4 e3 f1 ce d3 00` for
+  `f_vgf2p8affineqb_x_r_2_1_3_i0`): a different form, not this set's subject. §2 did not say so. Those forms are written
+  `{evex}` (mk_evexbc_rows.py's and mk_evexfp_rows.py's rule), and the selftest's arm "every encoding is EVEX (62) with
+  L′L its function's length" reads all 63.
+- **Nine wrong rules, each refused on named rows:** (a) the matrix's bytes in the wrong order 234 of 234 · (b) the imm8
+  not XORed 193 · (c) the imm8's bits reversed 149 · (d) SRC1 and SRC2's roles swapped 234 · (e) every quadword's matrix
+  from its lane's low quadword 234 · (f1) V′ dropped 99 · (f2) R′ dropped 99 · (f3) X dropped 72 · (g) bits 511:len kept 156.
+- **The bytes are clang's** (`evexgf_bytes.py`, 63; each EVEX map 0F3A, pp 66, W1, opcode CE, L′L its length, its last
+  byte its imm8); GNU as's reading is the selftest's Linux arm, NOT RUN on this box (declared). The probe and its three
+  plants build for x86-64 with 0 warnings and 0 errors; under Rosetta (no AVX-512) the probe REFUSES by set AT's guard,
+  rc 3, the designed refusal.
+- **THE FRAME CHANGE (P4's sentence about the probe):** the rows header defines `ZREQ_ECX7 0x100u` (GFNI);
+  `evexmov_probe.c`'s ECX guard line gains `GFNI=%u` from `(c7 >> 8) & 1u` (after VBMI2's, so every earlier name keeps its
+  place), and the selftest reads bit 8's printed name from that line. **Every selftest `ci.yml` runs from `hwprobe/` was
+  run BEFORE the change and AFTER it, in this tree: 128 of 128 rc 0 before, 128 of 128 rc 0 after, each one's last line byte-identical.** The AMD and Intel parts that
+  read C8 and C11a both set ECX bit 8 (`00405fc6`, `1b407f7e`), so neither would refuse set BM by CPUID.
+- `hwprobe.yml` gains set BM's five steps and artifact on set BL's shape (the guard reads `gfni` in /proc/cpuinfo, `GFNI`
+  on macOS) and an `evexgf-ran` job; `ci.yml` runs the selftest beside set BL's.
+- **Two mutants, each red:** the RULE side with the matrix rows read in the wrong byte order (`build` refuses: the two
+  derivations disagree on `f_vgf2p8affineqb_x_r_2_1_3_i0_s0`), and the TEXTBOOK with the imm8 not XORed (`build` refuses
+  on `f_vgf2p8affineqb_x_r_2_1_3_i1_s0`, the first row whose imm8 is not 0). Unmutated: 234 rows, rc 0. The selftest
+  PASSES, 35 arms.
+- **Local gates on the tree:** flag strictness CLEAN (219 of 219; `evexgf_bytes.py` among the data modules EXCLUDED),
+  CI shards CLEAN, coverage prose CLEAN, record revision CLEAN. `check_citations` reds on D521 and D524, as at this branch's
+  base: both are #256's and #257's, which land first (the landing plan), and set BM's copied step comment ("D521's step,
+  here for set BM") takes D521's count from 6 to 7.

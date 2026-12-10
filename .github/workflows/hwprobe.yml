@@ -4249,6 +4249,105 @@ jobs:
           name: evexqmul-${{ matrix.os }}
           path: hwprobe/evexqmul*.out
 
+      # D537 (set BM, Z3-C11b): the GF(2) affine transform VGF2P8AFFINEQB at EVEX.128, .256 and .512, registers 0-31,
+      # register and memory sources (`{evex}` where an assembler would pick VEX); x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
+      # renamed; the renamed copy is `evexgf_probe*.c`, never the template's own name) in set AT's frame. Its rows header
+      # defines ZREQ_ECX7 = GFNI (CPUID 07H.0:ECX[8]), so a part without it refuses by CPUID (rc 3; D446's arm): the
+      # guard step accepts rc 3 only where the OS agrees and the probe printed GFNI=0, and the `evexgf-ran` job
+      # fails a run in which no leg read the rows. Each leg names its processor in `evexgf_leg.out`.
+      - name: EVEX C11b GF(2) affine rows (set BM), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexgf_rows.py --selftest
+          python3 mk_evexgf_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexgf_rows.py ${v:+--$v} > evexgf_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexgf_rows${v:+_$v}.h\"/" evexmov_probe.c > evexgf_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexgf_probe${v:+_$v} evexgf_probe${v:+_$v}.c evexgf_ops.S
+          done
+
+      - name: EVEX C11b GF(2) affine guard (GFNI beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe --cpuid > evexgf_cpuid.out; rc=$?
+          set -e
+          cat evexgf_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw gfni /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x GFNI >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexgf_cpuid.out)
+          echo "evexgf cpuid rc=$rc (0 = present, 3 = absent) · the OS reports GFNI $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXGF=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexgf_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'GFNI=0' evexgf_cpuid.out; then
+            echo "::notice title=GFNI absent::${{ matrix.os }} ($brand) refused set BM by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXGF=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexgf_leg.out
+          else
+            echo "⛔ evexgf_probe --cpuid rc=$rc with the OS reporting GFNI $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BM (D537): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C11b GF(2) affine on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BM was not asked)" > evexgf_leg.out
+          cat evexgf_leg.out
+
+      - name: EVEX C11b GF(2) affine controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXGF == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe_plant > evexgf_plant.out; rc_plant=$?
+          ./evexgf_probe_plant-mem > evexgf_plant-mem.out; rc_mem=$?
+          ./evexgf_probe_plant-op > evexgf_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexgf_plant.out evexgf_plant-mem.out || true
+          grep '^REFUSED' evexgf_plant-op.out || true
+          echo "evexgf plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexgf_plant.out)" = 1
+          grep -q '^DIFF f_vgf2p8affineqb_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexgf_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexgf_plant-mem.out)" = 1
+          grep -q '^DIFF f_vgf2p8affineqb_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexgf_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED f_vgf2p8affineqb_x_r_2_1_3_i0:' evexgf_plant-op.out
+
+      - name: EVEX C11b GF(2) affine referee (set BM; the row count derived from the generator, never typed)
+        if: env.EVEXGF == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe > evexgf.out; rc=$?
+          set -e
+          head -3 evexgf.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexgf.out || true
+          tail -1 evexgf.out
+          n=$(python3 mk_evexgf_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexgf probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexgf.out
+
+      - name: EVEX C11b GF(2) affine (set BM), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexgf-${{ matrix.os }}
+          path: hwprobe/evexgf*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -4374,4 +4473,22 @@ jobs:
           find legs -name evexqmul_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/evexqmul_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set BL: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D537 (set BM): its rows run only where set AT's four features AND GFNI are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexgf-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexgf-*
+          path: legs
+      - name: At least one leg read set BM (class C's family C11b, the GF(2) affine transform)
+        run: |
+          find legs -name evexgf_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexgf_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BM: ${n:-0}"
           test "${n:-0}" -ge 1
