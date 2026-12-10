@@ -2762,6 +2762,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
   , { mnemonic := "vpermt2pd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 64 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/64 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  -- ⭐ Z3-C5 (D529): class C's family C5, the bitwise ternary logic, at registers 0-31, unmasked, refereed by silicon
+  -- alone (set BH, mk_evexternlog_rows.py); x86isa refuses every EVEX encoding (D529 P1). The note's `EVEX.128/256/512`
+  -- is the census's credit token (D483 §2.6). Neither has a VEX spelling.
+  , { mnemonic := "vpternlogd", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C5, D529): bit i := imm8's bit (DEST[i]·4 + SRC1[i]·2 + SRC2[i]), every bit of the vector (ternlogAux, eight minterms); without a mask the element width is invisible, so vpternlogd and vpternlogq compute the same bits; DEST is read first; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D529 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTERNLOGD/VPTERNLOGQ" }
+  , { mnemonic := "vpternlogq", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C5, D529): bit i := imm8's bit (DEST[i]·4 + SRC1[i]·2 + SRC2[i]), every bit of the vector (ternlogAux, eight minterms); without a mask the element width is invisible, so vpternlogd and vpternlogq compute the same bits; DEST is read first; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D529 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTERNLOGD/VPTERNLOGQ" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

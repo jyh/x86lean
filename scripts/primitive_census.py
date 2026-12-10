@@ -672,6 +672,9 @@ SILICON_PATHS = (
     # D527: set BG, class C's family C2, the full-width variable permutes (`g_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no
     # other generator uses); x86isa refuses every EVEX encoding (D527 P1). Set AT's probe, requiring AVX512_VBMI.
     ("mk_evexperm2_rows.py", "evexmov_probe.c", "g_", r'^  \{"[^"]+", (g_\w+), g_\w+_at, '),
+    # D529: set BH, class C's family C5, the bitwise ternary logic (`j_<mnemonic>_<x|y|z>_<r|m>_*_i<slot>`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D529 P1). Set AT's probe, no ECX bit.
+    ("mk_evexternlog_rows.py", "evexmov_probe.c", "j_", r'^  \{"[^"]+", (j_\w+), j_\w+_at, '),
 )
 
 

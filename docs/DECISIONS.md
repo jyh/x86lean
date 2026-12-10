@@ -39487,3 +39487,40 @@ census reads C2's; each step below is an act that banks inside an hour.
   refusal. `hwprobe.yml` gains set BH's three steps and artifact on set BE's shape (no ECX bit, so `evexmov-ran` covers it).
 - **Two mutants, each red:** the RULE side with DEST and SRC1 swapped (`build` refuses: the two derivations disagree on
   `j_vpternlogd_x_r_18_17_19_i0_s0`), and the twin key carrying the mnemonic (the twin arm reads 0 of 126).
+
+### 7. P1's result (12-09 18:25-18:33 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** 24 rows join `FORMS` as `refuses`, labelled `Z3-C5:`: every (mnemonic, length, shape) cell, both mnemonics
+  at x, y and z with a register and a memory source, each at registers 0-15 and at 16-31, one truth table (0x96) each
+  (both EVEX-only: no `{evex}`). The bytes are clang's, through `encode_forms`, each required EVEX (62).
+  `--check-encodings` CLEAN over 2,089 `FORMS` rows (and 308 `P2_FORMS`), 2 disassemblers, 4 red arms. `--check` over
+  **91** pre-states: all 24 read `0 executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing.
+  `--selftest` PASS, 12 red arms over 2,089 forms × 91 pre-states. (`x86lean-diff` was built in this tree first,
+  `saltbuild EXIT=0`, D526 §7's lesson.)
+
+### 8. P5's result, the census credit (12-09 18:34-18:38 PST, read from the pipeline's own log, yukon)
+- **The BEFORE run at the base** (z3c2 at 4f66109) reproduces C2's shipped `docs/DEMAND-CENSUS.md` and its JSON **byte for
+  byte**; only then is the AFTER run read.
+- **P5 HELD on its figure: the EVEX line (`silicon_evex`) rises by exactly 167 — glibc +91 · dav1d +65 · coreutils +6 ·
+  x264 +3 · ffmpeg +2, every other column +0** — `silicon_evex_all` gaining vpternlogd in five columns and vpternlogq in
+  glibc. Of 5,864 JSON figures, 20 moved; **no silicon, VEX, bound or covered figure moved.** The rest is the residue's,
+  as at C1, C2 and C3: `miss_all` keeps the credited instances under the bare key and moves the uncredited ones to a
+  `(vector operand)` key (dav1d 8 = the 8 masked; glibc 5 = 4 no-new-state + 1 masked: §1's 13, to the instance). In the
+  Markdown the model count reads 815 (813 + 2), the probe forms 5,047 (4,939 + set BH's 108), and each column's "not
+  mapped" line falls by ALL of its vpternlog instances (glibc 17,480 → 17,384, −96 = 91 + 5; dav1d −73 = 65 + 8;
+  coreutils −6).
+- **The table:** 2 `siliconTable` rows with the `EVEX.128/256/512` token, shapes `x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i ·
+  z,z,z,i · z,z,m,i`; `docs/COVERAGE.md` regenerated through the relinked binary. `Tests/Coverage.lean`:
+  `silicon_rows_name_ast_mnemonics` gains the 2 in table order, and `d529_every_arm_is_a_row` requires a row for both
+  arms at every `EvexTernKind`.
+- **The census's reader:** `evex-reader` requires class B's 15, C3's 25, C1's 2, C2's 14 and C5's 2; `SILICON_PATHS`
+  registers set BH (`j_`).
+- **The prose:** README's snapshot (561 processor-refereed mnemonics, 448 spelled with a `v`; `check_readme_snapshot`
+  CLEAN) and scope paragraph, and TRUSTBASE's MAXVL = 512 section, name family C5.
+- **Swept first (card `an-arm-whose-fixture-is-the-backlog`):** no census selftest arm, script or Lean test names
+  vpternlogd or vpternlogq as an unmodelled example, so no fixture moved; the census selftest PASSES, 363 arms.
+- **Checks:** `Tests.Coverage` `saltbuild EXIT=0`, 0 tagged errors; `primitive_census --selftest` OK; `--silicon-join`
+  reads **1,976** probed forms joining `siliconTable`, against the base's 1,964 read the same way, exactly C5's 12 (2
+  mnemonics × 3 lengths × 2 shapes).
+- **Two mutants, each red where named, restored byte-equal (the restored tree rebuilt `EXIT=0`):** the `vpternlogq` row
+  removed reds exactly `silicon_rows_name_ast_mnemonics` (Tests/Coverage.lean:424) and `d529_every_arm_is_a_row` (:477);
+  the census's `evex-reader` without C5's 2 reds `d337:evex-reader`.
