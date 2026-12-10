@@ -641,4 +641,120 @@ def bound14Vec (rsq dbl : Bool) (n v : Nat) : Option Nat :=
   (List.range n).foldl (fun acc j => acc.bind fun a =>
     (lane14 rsq dbl (v / 2 ^ (w * j) % 2 ^ w)).map fun r => a + r * 2 ^ (w * j)) (some 0)
 
+/-! ## P4 part (b): every lane value is a pattern of its format (D543 §7), the premise of the lane equation -/
+
+theorem or_lt64 (x : Nat) (hx : x < 18446744073709551616) : x ||| 2251799813685248 < 18446744073709551616 := by
+  have h64 : (18446744073709551616 : Nat) = 2 ^ 64 := by decide
+  rw [h64] at hx ⊢
+  exact Nat.or_lt_two_pow hx (by decide)
+
+theorem rcp14Canon64_lt (x : Nat) (hx : x < 18446744073709551616) (h1 : 1 ≤ bexp64 x)
+    (_hc : bexp64 x ≤ 2044 ∨ (bexp64 x = 2045 ∧ frac64 x = 0)) : rcp14Canon64 x < 18446744073709551616 := by
+  have hsb : sgn64 x ≤ 1 := by simp only [sgn64]; omega
+  have hF : frac64 x < 4503599627370496 := by simp only [frac64]; omega
+  by_cases hf0 : frac64 x = 0
+  · have hc' : rcp14Canon64 x = sgn64 x * 9223372036854775808 + (2046 - bexp64 x) * 4503599627370496 := by
+      unfold rcp14Canon64; rw [if_pos hf0]
+    rw [hc']; omega
+  · have hq := (quot_bounds64 (mant64 x) (by simp only [mant64]; omega) (by simp only [mant64]; omega)).2.1
+    have hc' : rcp14Canon64 x = sgn64 x * 9223372036854775808 + (2045 - bexp64 x) * 4503599627370496
+        + (40564819207303340847894502572032 / mant64 x - 4503599627370496) := by
+      unfold rcp14Canon64; rw [if_neg hf0]
+    rw [hc']
+    generalize 40564819207303340847894502572032 / mant64 x = q at hq ⊢
+    omega
+
+theorem rsqrt14Canon64_lt (x : Nat) (h1 : 1 ≤ bexp64 x) (h2 : bexp64 x ≤ 2046) :
+    rsqrt14Canon64 x < 18446744073709551616 := by
+  have hF : frac64 x < 4503599627370496 := by simp only [frac64]; omega
+  have hMb : 4503599627370496 ≤ rsqrtM2_64 x ∧ rsqrtM2_64 x < 18014398509481984 := by
+    unfold rsqrtM2_64; simp only [mant64]; split <;> omega
+  obtain ⟨hq1, hq2, _, _⟩ := rsqrt14_core64 (rsqrtM2_64 x) hMb.1 hMb.2
+  have hQ : rsqrtQ0_64 x = bsqrt (365375409332725729550921208179070754913983135744 / rsqrtM2_64 x) := rfl
+  rw [← hQ] at hq1 hq2
+  unfold rsqrt14Canon64
+  split <;> omega
+
+theorem rcp14Lane32_lt (x r : Nat) (hx : x < 4294967296) (h : rcp14Lane32 x = some r) : r < 4294967296 := by
+  have hsb : sgn x ≤ 1 := by simp only [sgn]; omega
+  unfold rcp14Lane32 at h
+  split at h
+  · split at h
+    · cases h; omega
+    · cases h
+  · split at h
+    · cases h
+      split
+      · omega
+      · exact or_lt x hx
+    · split at h
+      · cases h; exact rcpCanon_lt x hx
+      · cases h
+
+theorem rcp14Lane64_lt (x r : Nat) (hx : x < 18446744073709551616) (h : rcp14Lane64 x = some r) :
+    r < 18446744073709551616 := by
+  have hsb : sgn64 x ≤ 1 := by simp only [sgn64]; omega
+  unfold rcp14Lane64 at h
+  split at h
+  · split at h
+    · cases h; omega
+    · cases h
+  · split at h
+    · cases h
+      split
+      · omega
+      · exact or_lt64 x hx
+    · split at h
+      · rename_i h0 _ hc
+        cases h; exact rcp14Canon64_lt x hx (by omega) hc
+      · cases h
+
+theorem rsqrt14Lane32_lt (x r : Nat) (hx : x < 4294967296) (h : rsqrt14Lane32 x = some r) : r < 4294967296 := by
+  have hsb : sgn x ≤ 1 := by simp only [sgn]; omega
+  unfold rsqrt14Lane32 at h
+  split at h
+  · split at h
+    · cases h; omega
+    · split at h
+      · cases h; omega
+      · cases h
+  · split at h
+    · cases h
+      split
+      · split <;> omega
+      · exact or_lt x hx
+    · split at h
+      · cases h; omega
+      · cases h; exact rsqrtCanon_lt x
+
+theorem rsqrt14Lane64_lt (x r : Nat) (hx : x < 18446744073709551616) (h : rsqrt14Lane64 x = some r) :
+    r < 18446744073709551616 := by
+  have hsb : sgn64 x ≤ 1 := by simp only [sgn64]; omega
+  have hE : bexp64 x < 2048 := by simp only [bexp64]; omega
+  unfold rsqrt14Lane64 at h
+  split at h
+  · split at h
+    · cases h; omega
+    · split at h
+      · cases h; omega
+      · cases h
+  · split at h
+    · cases h
+      split
+      · split <;> omega
+      · exact or_lt64 x hx
+    · split at h
+      · cases h; omega
+      · rename_i h0 h255 _
+        cases h; exact rsqrt14Canon64_lt x (by omega) (by omega)
+
+/-- Every lane value fits its format's width. -/
+theorem lane14_lt (rsq dbl : Bool) (x r : Nat) (hx : x < 2 ^ (if dbl then 64 else 32))
+    (h : lane14 rsq dbl x = some r) : r < 2 ^ (if dbl then 64 else 32) := by
+  cases rsq <;> cases dbl <;> simp only [lane14, ite_true, ite_false, Bool.false_eq_true, Nat.reducePow] at h hx ⊢
+  · exact rcp14Lane32_lt x r hx h
+  · exact rcp14Lane64_lt x r hx h
+  · exact rsqrt14Lane32_lt x r hx h
+  · exact rsqrt14Lane64_lt x r hx h
+
 end X86.Bound14

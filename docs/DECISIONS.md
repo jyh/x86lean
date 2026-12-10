@@ -41717,3 +41717,17 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   four. Each original restored byte for byte (`cmp`).
 - **Owed, P4 part (b), before P7's pins:** the lanes' `_lt` theorems and `pbound14`'s lane equation (each lane of the
   result is the lane function of the source's lane), D449 (b3b)'s `boundPacked_lanes` shape over `bound14Vec`'s fold.
+
+### 7. P4's part (b), first half: every lane value is a pattern of its format (12-10 04:5x PST, yukon, through the wrapper)
+- **Added to `X86.Bound14`:** `or_lt64`, `rcp14Canon64_lt`, `rsqrt14Canon64_lt` and the four lanes' `…Lane…_lt` (a `some r`
+  from a lane of a pattern below 2^32 or 2^64 is below it too), and `lane14_lt` over both flags: the premise the lane
+  equation needs, so no lane carries into the next. `rcp14Canon64_lt` needs no claimed-region premise (Nat's truncated
+  subtraction keeps the pattern in range anyway); its premise is kept, unused, so the call sites read the region.
+- **The receipt:** `X86.Bound14` built through the route after the last source write, rc 0, 3 jobs, 0 tagged errors, no
+  warning; the audit importing it, rc 0: `or_lt64`, `rcp14Canon64_lt`, `rcp14Lane32_lt`, `rcp14Lane64_lt` on [propext,
+  Quot.sound], the RSQRT ones and `lane14_lt` on [propext, Classical.choice, Quot.sound]; `Lean.reduceBool` printing
+  `Lean.trustCompiler` in the same log.
+- **Red:** a binary64 RSQRT NaN lane made to set bit 64 (`x ||| 2^64`) reds exactly `rsqrt14Lane64_lt` (1 tagged error);
+  the original restored byte for byte.
+- **Owed, the second half:** `pbound14`'s lane equation over `bound14Vec`'s fold (each lane of the result is `lane14` of
+  the source's lane), by induction on the lane count with these `_lt` lemmas.
