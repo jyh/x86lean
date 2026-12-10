@@ -41336,8 +41336,8 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **Outside, declared:** vrndscalepd's 5 more are `{sae}` spellings (imm8 0x48, 0x58 three times, 0x09) in the braces
   bucket (Z4's); vrndscaleps has 0 in the register-file bucket (2 in the braces bucket).
 - **The prefix:** `r_`, SHARED with the vpermq set's functions (`r_vpermq…`), as D373's two simda sets share `v_`: no probe
-  source names any function `…vrndscale…`, and D541's gate (row 244, `check_probe_names.py`, which refuses a NAME
-  defined twice) is run over this tree at P2.
+  source names any function `…vrndscale…`, and row 244's gate (`check_probe_names.py`, PR #263 off master, which refuses
+  a NAME defined twice) is run over this tree at P2.
 
 ### 2. Design
 - **The SDM's rule** (SDM Vol. 2C VRNDSCALEPD, Operation and opcode table, read 12-10 02:0x from a public rendering of the
