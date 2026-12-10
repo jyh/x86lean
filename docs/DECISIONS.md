@@ -40008,3 +40008,17 @@ banks inside an hour.
 - Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked copy
   in each tree's `scripts/`, deleted after; both trees read clean after), for D525 §9's reason. Load average 2.7 at the
   head's start and 2.5 at the base's.
+
+### 11. P3's encoding sweep: 0 NEW for C6's 6 (12-09 20:3x PST, yukon; the tool from #257's branch, not yet on master)
+- **The instrument:** `scripts/encoding_sweep.py` at `paris/r229-encoding-sweep` 32b2bf2 (#257, not merged), run from that
+  tree with `--corpus <the corpus> --rev f280b17 --json <file>`, so the probes are this head's `hwprobe/*_ops.S` assembled
+  by clang and the baseline is #257's.
+- **The reading:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 16 sets, 3,210 functions and
+  239 EVEX mnemonics; 213 ELF files, 457 (mnemonic, encoding) pairs over refereed mnemonics, 40,717 instances.
+- **Its reach, the control a zero needs:** against the same run at the base a2a8239 (15 sets, 2,886 functions, 233
+  mnemonics, 448 pairs, 40,569 instances), this head adds exactly set BI (+1 set, +324 functions), the six mnemonics, and
+  **9 encoding keys and 148 instances, every key refereed**: vpshldd 0F3A.66.W0 71/reg.512 20 · vpshldq W1 71/reg.512 1 ·
+  vpshldw W1 70/reg.256 6 and /reg.512 27 · vpshrdd W0 73/reg.128 8, /reg.256 8 and /reg.512 66 · vpshrdq W1 73/reg.512
+  8 · vpshrdw W1 72/reg.512 4, §1's shapes to the instance (no no-new-state instance exists for C6).
+- **OWED for P3:** the silicon reading on both vendors (hwprobe 48468635616, the P2 push's own run, queued behind the
+  runner cap), then P7's K on katmai.
