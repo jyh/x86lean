@@ -38844,3 +38844,90 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   copy placed in each tree's `scripts/`, since the driver reads its root from its own path, and deleted after): its last
   step, `kernel_cost.py`, elaborates all of Tests under the profiler holding the fleet's lock (D522 §7 stopped it at
   28 min) and is a reading of retired ceilings, not this prediction's. About 8 min a tree.
+
+## D526 — Z3-C1 (row 231, O4): the VNNI dot products at EVEX, SEALED before any model work
+
+**Why.** D495 §5's order after C4 and C3 is **C1: 1,505 instructions over 2 mnemonics**, measured again at this base from
+`docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): **vpdpwssd 1,147** (dav1d 1,147) and **vpdpbusd
+358** (dav1d 326 · ffmpeg 32), so dav1d 1,473 · ffmpeg 32, D495 §1's row to the instance. Stacked on paris/z3-c3
+(d5592e4, which carries C4 whole), so C1's census reads C3's; each step below is an act that banks inside an hour.
+
+### 1. The scope, re-measured by shape (12-09 PST, yukon, the census's own pipeline)
+- **The instrument:** a scan through `demand_census`'s own `elf_targets`, `OBJDUMP_DISASM`, `raw_split`, `INSN_RE` and
+  `isa_bucket` over the nine userland columns, keyed by (column, mnemonic, encoding, length, register band, operand
+  kinds, bucket). It writes nothing. **Control, exact:** its register-file population is 1,147 + 358, its opmask or
+  broadcast population 435 + 1 and its no-new-state population 7 + 5, each equal to the census JSON's `miss_by_ext`.
+- **The register-file shapes:** vpdpwssd `x,x,x` 43 · `y,y,y` 63 · `z,z,z` 1,039 · `z,z,m` 2 (a full 64-byte memory
+  source); vpdpbusd `x,x,x` 21 · `y,y,y` 62 · `z,z,z` 275. Every length occurs; every instance names a register 16-31 or a
+  zmm (the bucket's own definition); no instance carries an opmask, a broadcast or rounding (also the bucket's).
+- **Not credited here, declared:** the 436 opmask or `{1toN}` instances (Z2's); the 12 at xmm/ymm 0-15 in `AVX-512 (EVEX,
+  no new state)` (D483 §6's standing rule: the model executes them by the same arm and the probe runs them, but crediting
+  that bucket is a census ruling, unmade); the saturating spellings `vpdpwssds` and `vpdpbusds` (0 instances in every
+  column, a different rule: the final add saturates); and AVX-VNNI's VEX encodings of the two mnemonics (0 instances,
+  measured below; CPUID 07H.1:EAX[4], a separate feature).
+- **⚠️ A census blind spot, measured EMPTY.** LLVM's objdump prints an AVX-VNNI encoding with a pseudo-prefix field,
+  `{vex}\tvpdpwssd …` (positive control: `{vex} vpdpwssd %xmm2, %xmm1, %xmm0` assembled by clang to `c4 e2 71 52 c2` and
+  disassembled to exactly that line). `INSN_RE` requires a mnemonic starting `[a-z]`, so **the census drops any such line
+  silently**, uncounted in every bucket and in `total`: driven, `_classify` over the control's three lines (the `{vex}`
+  one, the plain spelling at xmm0-2, and xmm16-18) counts **2**, one no-new-state and one register-file. Measured over every binary of all ten columns (the nine userland
+  and `vmlinux-kernel`, 6,673,285 kernel lines among them): **0 lines carry a `{vex}` or `{evex}` field.** So no published
+  number moves; the drop is a census defect with an empty population today, filed as its own queue row, not C1's work.
+
+### 2. Design
+- **Two `EvexOp` arms over a kind** `EvexDpKind ∈ {wssd, busd}`: `dp (k) (len) (dst src1 src2 : ZReg)` and `dpm (k)
+  (len) (dst src1 : ZReg) (ea : Ea)`, at EVEX.128, .256 and .512, registers 0-31, unmasked: each 128-bit lane i :=
+  `dpLane k` of (dst's, src1's, src2's) lane i, bits 511:len zeroed. **`dst` is READ before it is written** (the
+  accumulator), as the FMA arms (D494); `src1` is EVEX.vvvv (with V′), `src2` the ModRM.rm operand or the len/8 bytes at
+  `ea` (no alignment rule; the `m32bcst` broadcast form is Z2's).
+- **vpdpwssd is a composition of two rows, and the reuse is the DEFINITION:** `dpLane .wssd d a b := vbinApply .addd d
+  (vbinApply .maddwd a b)`, both Z1-4 `evex_lane` rows (D485). D495 §2 derived the equality from the SDM's pseudocode
+  (VPDPWSSD adds two signed word products to the dword without saturation; VPMADDWD's one overflow case, all four words
+  8000H, wraps to 80000000H, the same residue mod 2^32) and never ran it. P2's textbook is its second derivation from
+  the pseudocode, P3 the processor's. A reuse theorem states the definition by `rfl`, so a later edit of either row is
+  seen at the arm.
+- **vpdpbusd is new:** each dword i := dst's dword i + Σ_{j<4} ZeroExtend(src1.byte[4i+j]) × SignExtend(src2.byte[4i+j]),
+  mod 2^32, no saturation (SDM Vol. 2C VPDPBUSD: src1 = zmm2 the UNSIGNED bytes, src2 = zmm3/m the SIGNED bytes).
+  VPMADDUBSW saturates its pair sums to 16 bits, so it is not reused (D495 §2).
+- **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` note token and shapes `x,x,x · x,x,m · y,y,y ·
+  y,y,m · z,z,z · z,z,m`, carved onto the EVEX line as C3's and C4's rows are. The consistency arm refuses a C1 row that
+  also carries a VEX row.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame (no GPR read), the next set letter (**BF**, unused
+  on the forty newest branches at this write) and an unused prefix read from `primitive_census.SILICON_PATHS` before it is
+  named. Every value of every arm's parameters runs (both kinds, all three lengths, registers 0-15 and 16-31 in every
+  operand, register and memory sources, memory offsets with no alignment), whether demanded or not. Seeds include the
+  overflow cases: an all-8000H dword for vpdpwssd and src1 bytes ≥ 80H against negative src2 bytes for vpdpbusd.
+- **CPUID: AVX512_VNNI, 07H.0:ECX[11],** as a CPUID-conditioned arm (D446): set AZ's `ZREQ_ECX7` shape, so a leg without
+  the bit REFUSES by CPUID and never passes silently. ⚠️ The shape's guard line today prints `VPCLMULQDQ=` and bit 10
+  whatever bit it requires (`evexc4_probe.c:144`); the C1 probe's line names the bit it requires, and a selftest arm
+  refuses a guard whose printed name is not its required bit's.
+- **The encoding question, asked before the build (D522 §11's lesson):** both mnemonics have a VEX twin (AVX-VNNI), so
+  an assembler could choose VEX at xmm/ymm 0-15. Measured on clang (Apple LLVM 21, `-target x86_64-linux-gnu`): the plain
+  spelling assembles to EVEX (`62 f2 75 08 52 c2`), VEX only under `{vex}`. GNU as is read on Linux by the selftest's
+  GNU-assembler arm (set BD's three-reading pattern): the generator's bytes are declared from clang and pinned, so a VEX
+  choice by GNU as is a finding about the corpus's encoding, never a silent row change.
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** four pins (`dp` and `dpm`, each kind, at EVEX.512, registers
+  17-19), through the wrapper, read **121 to 942 ms** of kernel a pin (D525 §4's re-price on this frame), the memory
+  forms at its top. Outside it, the family is re-priced before the generator.
+- **P1, the oracle:** x86isa refuses every C1 EVEX encoding the generator emits (D481 §1: it implements none of its EVEX
+  entries); each joins `FORMS` as `refuses`, labelled `Z3-C1:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a byte-array textbook written from the SDM's two pseudocode pages, and each
+  wrong rule disagrees on at least one named row: (a) vpdpwssd saturating its final add (VPDPWSSDS's rule); (b) the
+  VPMADDWD pair sum saturated to 7FFFFFFFH before the add; (c) vpdpbusd reading src1's bytes SIGNED; (d) vpdpbusd with
+  the roles swapped (src2 unsigned); (e) vpdpbusd's pairs saturated to 16 bits (VPMADDUBSW's rule); (f) the accumulator
+  not read (dst := the products alone); (g) bits 511:len kept; (h) EVEX.V′ or R′ dropped (a register 16-31 read as 0-15).
+- **P3, silicon:** 0 disagreements on every AVX-512 part with VNNI read, values and every register 0-31, on both vendors
+  before the claim; a part without the bit refuses by CPUID; and `encoding_sweep.py --rev <the head>` reads **0 NEW** for
+  C1's 2 mnemonics.
+- **P4, the model:** the two arms, `EvexDpKind`, `dpLane` and the vpdpwssd reuse theorem by `rfl`; no existing EVEX or
+  VEX arm changes; the axiom gate reads the three standard axioms only.
+- **P5, the census:** the EVEX line rises by **exactly 1,505**, column by column: **dav1d +1,473 · ffmpeg +32**, every other
+  column 0; every other line of every column byte-equal, the silicon and VEX lines included. A moved silicon line
+  refutes §2's census choice.
+- **P6, the record:** the full differential at the C1 binary reads the base's own counts (cases, unexplained, declared),
+  each from a run at the base, not from a record.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** vpdpwssd is lane reuse (Z1's rate, 36-103 min a step that holds); vpdpbusd is one new
+  function, priced at twice it. C4 and C3 each took P0-P7 in about a day. A vendor disagreement is a fork that returns to
+  him, not a cost.
