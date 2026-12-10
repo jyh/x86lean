@@ -41384,3 +41384,12 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
 - **P3 HELD on Intel. AMD is OWED:** the stack's AMD draws since (48507146592 at z3-c11c; 48521282893, 48523251430 and
   48538497509 at z3-c10a) were EPYC 7763 or a 9V74 whose hypervisor hid AVX-512 (`evexmov cpuid rc=3`), so none read set
   BO. The next AVX-512 AMD draw on z3-c9 or a branch above it reads it.
+
+### 13. P3's second reading: AMD HELD (hwprobe run 48547170566 at z3-c10a eb82c5f, ubuntu leg; read 12-10 05:0x PST) — P3 holds on both vendors
+- **The part:** AMD EPYC 9V74 80-Core with AVX-512 exposed (`cpuid.07.ebx f1bf07a9 xcr0 000000e7 AVX512F=1 DQ=1 BW=1 VL=1
+  XCR0.SSE+AVX+K+ZMM=1`); every job of the run concluded success. `hwprobe/evexalign*` and `mk_evexalign*` at eb82c5f are
+  byte-identical to this branch's.
+- **The referee:** `rows 234 (fault 0, run 234) disagreements 0`. **The controls:** plant (`DIFF
+  w_valignq_z_r_18_17_19_i0_s0 … REGISTERS DIFFER`), plant-mem (`DIFF w_valignq_z_m_18_17_i0_a0 … MEMORY DIFFERS`),
+  plant-op (`REFUSED w_valignq_x_r_2_1_3_i0`).
+- **P3 HELD on both vendors** (§12 Intel Xeon 6975P-C, this § AMD EPYC 9V74); §12's OWED is discharged. What remains is the K.
