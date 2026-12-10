@@ -39088,3 +39088,73 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   The `-ran` job still fails a run in which no leg read set BF: that refusal is the point.
 - **OWED for P3:** an AVX-512 VNNI part on each vendor (dispatched 48443590336 at 4834f65; each push of `hwprobe/**` draws
   again).
+
+## D527 — Z3-C2 (row 233, O4): the full-width variable permutes, one table and two, at EVEX, SEALED before any model work
+
+**Why.** D495 §5's order after C4, C3 and C1 is **C2: 1,541 instructions over 14 mnemonics**, measured again at this base
+from `docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): vpermb 757 (dav1d 722 · ffmpeg 35), vpermw
+121 (dav1d 118 · x264 3), vpermi2b 51, vpermi2w 26, vpermi2d 15, vpermi2q 84, vpermi2ps 2, vpermi2pd 2, vpermt2b 147,
+vpermt2w 53, vpermt2d 33, vpermt2q 190, vpermt2ps 23, vpermt2pd 37; by column **dav1d 1,401 · glibc 64 · x264 41 · ffmpeg
+35**, D495 §1's row to the instance. Stacked on paris/z3-c1 (a4a18f9, which carries C4 and C3 whole), so C2's census reads
+C1's; each step below is an act that banks inside an hour.
+
+### 1. The scope, re-measured by shape (12-09 PST, yukon, D526 §1's instrument with C2's mnemonics)
+- **The register-file shapes** (operand kinds in AT&T order): vpermb `y,y,y` 47 · `m,y,y` 10 · `z,z,z` 616 · `m,z,z` 84;
+  vpermw `x,x,x` 1 · `y,y,y` 5 · `m,y,y` 1 · `z,z,z` 104 · `m,z,z` 10; the two-table forms `z,z,z` in every spelling, with
+  `x,x,x` and `y,y,y` 2 each for vpermi2b and vpermt2b, and a 64-byte memory table for vpermt2d 8, vpermt2pd 35 and
+  vpermt2ps 21. The population of each mnemonic in the register-file bucket equals the JSON's.
+- **Not credited here, declared:** the 36 opmask or `{1toN}` instances (vpermb 26, vpermw 10; Z2's) and vpermb's 11 at
+  xmm/ymm 0-15 in `AVX-512 (EVEX, no new state)` (D483 §6's standing rule). No C2 mnemonic has a VEX spelling.
+
+### 2. Design
+- **The one-table forms are new INSTANCES of D492's fold, no new arithmetic:** `vpermvAux (w n)` already takes the element
+  width and count. `EvexPermBW ∈ {b, w}` (VPERMB w = 8, VBMI; VPERMW w = 16, BW) and two arms, `permbw (k) (len) (dst idx
+  src : ZReg)` and `permbwm (k) (len) (dst idx : ZReg) (ea : Ea)`, at **every** length (unlike D492's kinds, both have an
+  EVEX.128 form): dst := `vpermvAux k.width n src idx n`, n = len/w, bits 511:len zeroed. `idx` is EVEX.vvvv (with V′),
+  `src` the ModRM.rm operand or the len/8 bytes at `ea` (no alignment rule) — D492's operand order, the SDM's (VPERMB
+  zmm1, zmm2 (the indexes), zmm3/m512 (the data)).
+- **The two-table forms are one new fold:** `vperm2Aux (w n) (idx t1 t2)`: output element i := j := idx.elem[i] mod 2n;
+  t1.elem[j] if j < n, else t2.elem[j − n] (SDM Vol. 2C VPERMI2B/W/D/Q/PS/PD and VPERMT2B/W/D/Q/PS/PD: the index's bit
+  log2(n) chooses the table, its bits below it the element). `EvexPerm2 ∈ {b, w, d, q, ps, pd}` (widths 8, 16, 32, 64; the
+  FP spellings move the same bits, read only by the mnemonic) and two arms, `perm2 (k) (t2 : Bool) (len) (dst src1 src2)`
+  and `perm2m (k) (t2) (len) (dst src1) (ea)`, every length: **VPERMI2* (t2 false)** reads the index from DEST (which it
+  overwrites), table 1 from SRC1 (EVEX.vvvv) and table 2 from SRC2; **VPERMT2* (t2 true)** reads the index from SRC1, table
+  1 from DEST (which it overwrites) and table 2 from SRC2. `dst` is READ before it is written in both.
+- **The census: 14 `siliconTable` rows** with the `EVEX.128/256/512` token (the `x,x,x` … `z,z,m` shapes of each), carved
+  onto the EVEX line as C1's, C3's and C4's are; the consistency arm refuses one that also carries a VEX row.
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BG**) and an unused prefix
+  read from `primitive_census.SILICON_PATHS` before it is named. Every value of every arm's parameters runs: all 14
+  spellings, all three lengths, registers 0-15 and 16-31 (src1 and the destination each alone in 16-31), register and
+  memory sources, and index vectors that select both tables, every element position, and set index bits ABOVE log2(2n)
+  (which the instruction ignores).
+- **CPUID: AVX512_VBMI, 07H.0:ECX[1],** for the byte forms (vpermb, vpermi2b, vpermt2b); BW for the word forms, F for the
+  rest, VL below 512. One rows header requires VBMI for the whole set (D446's arm). **Measured on the two AVX-512 parts
+  drawn this week, from the aes probe's own `cpuid.07.0.ecx` line:** Intel Xeon Platinum 8370C `00415f46` and AMD EPYC
+  9V74 `00405fc6`, each with VBMI (bit 1) = 1 (and AVX512_VNNI, bit 11, = 1, which D526's set BF needs), so a per-row
+  split buys nothing on the parts this fleet draws. The probe's guard line names bit 1 as well as bits 10 and 11 (D526
+  §6's rule).
+- **The encoding question (D522 §11's lesson):** every C2 mnemonic is EVEX-only, so no VEX choice exists; the generator's
+  bytes are declared from clang and read back by GNU as on Linux (set BD's three-reading pattern).
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** five pins at EVEX.512, registers 17-19 — `permbw .b` (64 elements a
+  row), `permbwm .w`, `perm2 .b` (I2), `perm2m .q` (T2) and `perm2m .pd` (T2) — read **121 to 942 ms** of kernel a pin
+  (D525 §4's re-price). ⚠️ The byte forms fold 64 elements a row, four times D492's widest (16 dwords): they are the
+  likeliest to break the ceiling, and outside it the family is re-priced before the generator.
+- **P1, the oracle:** x86isa refuses every C2 EVEX encoding the generator emits; each joins `FORMS` as `refuses`, labelled
+  `Z3-C2:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a byte-array textbook from the SDM's Operation sections, and each wrong rule
+  disagrees on at least one named row: (a) the table bit read one position too high (log2(2n)); (b) VPERMI2's index taken
+  from SRC1 and its table from DEST (the T2 roles); (c) VPERMT2's table 1 taken from SRC1 (the I2 roles); (d) the index not
+  reduced (bits above log2(2n) select); (e) VPERMB at EVEX.128 and .256 counting n from 512 (64 elements); (f) VPERMW's
+  index read as bytes; (g) bits 511:len kept; (h) EVEX.V′ or R′ dropped.
+- **P3, silicon:** 0 disagreements on every AVX-512 VBMI part read, values and every register 0-31, on both vendors before
+  the claim; a part without VBMI refuses by CPUID; `encoding_sweep.py --rev <the head>` reads **0 NEW** for C2's 14.
+- **P4, the model:** the four arms, `EvexPermBW`, `EvexPerm2`, `vperm2Aux`; the one-table arms' value is `vpermvAux` by
+  `rfl` (a theorem); no existing EVEX or VEX arm changes; the axiom gate reads the three standard axioms only.
+- **P5, the census:** the EVEX line rises by **exactly 1,541**, column by column: **dav1d +1,401 · glibc +64 · x264 +41 ·
+  ffmpeg +35**, every other column 0; no silicon, VEX, bound or covered figure moves.
+- **P6, the record:** the full differential at the C2 binary reads the base's own counts, each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** the one-table forms are lane reuse (Z1's rate, 36-103 min a step that holds); the
+  two-table fold is new semantics, priced at twice it. A vendor disagreement is a fork that returns to him, not a cost.
