@@ -2637,6 +2637,12 @@ inductive EvexOp where
   | plzcnt (len : EvexLen) (dst src : ZReg)
   /-- Z3-C11c (D538): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | plzcntm (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C9 (D540): VALIGNQ (EVEX.128, .256 and .512): the 2k quadwords of `src2` (the LOW half, ModRM.rm) then `src1`
+  (the HIGH half, EVEX.vvvv with V′), shifted right by `imm` mod k quadwords over the WHOLE concatenation (`alignqVec`,
+  never within a 128-bit lane), k = len/64, bits 511:len zeroed; `dst` is NOT read. -/
+  | palignq (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z3-C9 (D540): the same with the low half the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | palignqm (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2708,6 +2714,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C11c (D538).
   | .pconflict .. | .plzcnt .. => []
   | .pconflictm _ _ ea | .plzcntm _ _ ea => [.mem ea]
+  -- Z3-C9 (D540).
+  | .palignq .. => []
+  | .palignqm _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2762,6 +2771,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C11c (D538).
   | .pconflict .. | .plzcnt .. => false
   | .pconflictm _ _ ea | .plzcntm _ _ ea => ea.lock
+  -- Z3-C9 (D540).
+  | .palignq .. => false
+  | .palignqm _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2821,6 +2833,8 @@ def EvexOp.mnemonic : EvexOp → String
   -- Z3-C11c (D538).
   | .pconflict .. | .pconflictm .. => "vpconflictd"
   | .plzcnt .. | .plzcntm .. => "vplzcntd"
+  -- Z3-C9 (D540).
+  | .palignq .. | .palignqm .. => "valignq"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

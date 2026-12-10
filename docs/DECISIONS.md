@@ -41184,3 +41184,24 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
 - **P5:** the EVEX line rises by **exactly 47, all dav1d**.
 - **P6:** the differential at the head reads the base's own counts, each from a run.
 - **P7:** the new unit's K reads its pin count times P0's range.
+
+### 4. P4's result (12-10 01:06 – 01:09 PST, read from the build log's own times, yukon, through the wrapper; before any processor)
+- **P4 HELD for the model.** Two arms, `palignq` and `palignqm`, each in `operands`, `anyLocked`, `mnemonic` and
+  Tests.Coverage's `isMemDestVector` (both write a vector register only; `palignqm`'s `Ea` is the LOW source); `qwordAt`
+  and `alignqVec` beside `lzcnt32`. Both arms apply `alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64))` to src1
+  (the HIGH half) and src2 or memory (the LOW) over the WHOLE vector (no `zlanes`: the shift crosses lanes). `alignqVec`
+  is the function P0 was priced on (§2's 1.1 ms), byte for byte. No existing arm changed.
+- **§2's wording, corrected here:** "C11c's `qwordAt`-shape access" meant **`dwordAt`'s shape** (C11c defined `dwordAt`;
+  `qwordAt` is new in this unit, the same `extractLsb'` at 64).
+- **The theorems, in `X86.C9`, general as the seal hoped (no departure):** `getLsbD_placeq` reads bit b of the fold of
+  ORs that places `f i` at quadword i, `b < 64n ∧ (f (b/64)).getLsbD (b % 64)`, for every n ≤ 8 and every f (induction
+  over the fold, conflictVec_distinct's shape); `qwordAt_placeq` reads its quadword i (`f i` below n, 0 at and above);
+  `qwordAt_alignqVec` instantiates it at VALIGNQ's element map, for every k ≤ 8, every shift and both sources. The seal's
+  two follow from it: `alignqVec_zero : qwordAt (alignqVec k 0 hi lo) i = if i < k then qwordAt lo i else 0` (k ≤ 8) and
+  `alignqVec_full : i < k → qwordAt (alignqVec k (k−1) hi lo) i = if i = 0 then qwordAt lo (k−1) else qwordAt hi (i−1)`
+  (0 < k ≤ 8). Each proved first in an isolated scratch over core Lean, with two `#eval` controls of the function against the
+  value the theorem's right side names (k 8, shift 6: quadword 2 = hi's 0, `1234567890abcdef`; quadword 0 = lo's 6, 0).
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (none new: C11c's count); `Tests.Coverage`
+  EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged: all five `X86.C9` theorems and `alignqVec` `[propext, Quot.sound]`, and
+  the imported control `Lean.reduceBool` `[Lean.trustCompiler]`. Load 8.5-9.9 through the build (the midnight step), which
+  prices nothing here: P4 is a proof, not a timing.

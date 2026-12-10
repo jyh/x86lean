@@ -1892,6 +1892,19 @@ def lzcnt32 (x : BitVec 32) : BitVec 32 :=
   BitVec.ofNat 32 ((List.range 32).foldl (fun (acc : Nat × Bool) i =>
     if acc.2 then acc else if x.getLsbD (31 - i) then (acc.1, true) else (acc.1 + 1, false)) (0, false)).1
 
+/-- Z3-C9 (D540): quadword `i` of a 512-bit vector (`dwordAt`'s shape). -/
+def qwordAt (v : BitVec 512) (i : Nat) : BitVec 64 := v.extractLsb' (64 * i) 64
+
+/-- ⭐ Z3-C9 (D540): VALIGNQ over k quadwords (k = len/64; SDM Vol. 2C VALIGND/VALIGNQ, Operation): `tmp := SRC1 : SRC2`
+(`lo`'s k quadwords first, then `hi`'s), `tmp >>= 64·sh`, `DEST := tmp[64k-1:0]`, so quadword i := element `i + sh mod k`
+of the 2k-quadword concatenation, one shift over the WHOLE vector; the quadwords at and above k are 0.
+`C9.qwordAt_alignqVec` states every quadword for every k ≤ 8 and every shift. -/
+def alignqVec (k sh : Nat) (hi lo : BitVec 512) : BitVec 512 :=
+  (List.range k).foldl (fun (acc : BitVec 512) i =>
+    let j := i + sh % k
+    let e := if j < k then qwordAt lo j else qwordAt hi (j - k)
+    acc ||| (e.setWidth 512 <<< (64 * i))) 0#512
+
 /-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
 five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
 maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
@@ -2364,6 +2377,15 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .plzcntm len dst ea =>
       let a := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+  -- ⭐ Z3-C9 (D540): the alignment over len/64 quadwords of the WHOLE concatenation (no `zlanes`: it crosses lanes), src1
+  -- the HIGH half and src2 (or memory) the LOW, the shift `imm mod k`; the setter zeroes bits 511:len; `dst` is NOT read.
+  -- No flag, no MXCSR, no alignment rule.
+  | .palignq len dst src1 src2 imm =>
+      (s.setZmmEvex len dst
+        (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.getZmm src2))).setRip nr
+  | .palignqm len dst src1 ea imm =>
+      (s.setZmmEvex len dst
+        (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

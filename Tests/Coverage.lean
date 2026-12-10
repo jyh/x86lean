@@ -1663,7 +1663,10 @@ def isMemDestVector (v : Vec) : Bool :=
       | .gfaff .. | .gfaffm .. => false
       -- Z3-C11c (D538), in the SAME COMMIT as the constructors: all four arms write a vector register only (the `Ea` of
       -- `pconflictm` and `plzcntm` is a SOURCE).
-      | .pconflict .. | .pconflictm .. | .plzcnt .. | .plzcntm .. => false)
+      | .pconflict .. | .pconflictm .. | .plzcnt .. | .plzcntm .. => false
+      -- Z3-C9 (D540), in the SAME COMMIT as the constructors: both arms write a vector register only (`palignqm`'s `Ea` is
+      -- a SOURCE).
+      | .palignq .. | .palignqm .. => false)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

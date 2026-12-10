@@ -3205,4 +3205,71 @@ theorem lzcnt32_zero : lzcnt32 0#32 = 32#32 := by decide
 
 end C11c
 
+/-! ⭐ Z3-C9 (D540) P4 — EVERY QUADWORD OF THE ALIGNMENT, FOR EVERY k ≤ 8 AND EVERY SHIFT. `getLsbD_placeq` reads bit b of
+the fold of ORs that places quadword `f i` at bits 64i+63..64i (by induction over the fold); `qwordAt_placeq` reads its
+quadword i; `qwordAt_alignqVec` instantiates it at VALIGNQ's element map. The seal's two theorems follow: `alignqVec_zero`
+(a shift of 0 returns lo's k quadwords, and zero above) and `alignqVec_full` (a shift of k − 1 puts lo's LAST quadword at
+0 and hi's first k − 1 above it). -/
+namespace C9
+
+theorem getLsbD_placeq (f : Nat → BitVec 64) (n : Nat) (hn : n ≤ 8) (b : Nat) :
+    ((List.range n).foldl (fun (acc : BitVec 512) i => acc ||| ((f i).setWidth 512 <<< (64 * i))) 0#512).getLsbD b
+      = (decide (b < 64 * n) && (f (b / 64)).getLsbD (b % 64)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, BitVec.getLsbD_or, ih (by omega),
+      BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth]
+    by_cases h1 : b < 64 * n
+    · have h2 : b < 64 * (n + 1) := by omega
+      simp [h1, h2]
+    · by_cases h3 : b < 64 * (n + 1)
+      · have hd : b / 64 = n := by omega
+        have hm : b % 64 = b - 64 * n := by omega
+        have h4 : b < 512 := by omega
+        have h5 : b - 64 * n < 512 := by omega
+        simp [h1, h3, h4, h5, hd, hm]
+      · have h6 : 64 ≤ b - 64 * n := by omega
+        have hz : (f n).getLsbD (b - 64 * n) = false := BitVec.getLsbD_of_ge _ _ h6
+        simp [h1, h3, hz]
+
+theorem qwordAt_placeq (f : Nat → BitVec 64) (n : Nat) (hn : n ≤ 8) (i : Nat) :
+    qwordAt ((List.range n).foldl (fun (acc : BitVec 512) i => acc ||| ((f i).setWidth 512 <<< (64 * i))) 0#512) i
+      = if i < n then f i else 0#64 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro t ht
+  rw [qwordAt, BitVec.getLsbD_extractLsb', getLsbD_placeq f n hn]
+  have hd : (64 * i + t) / 64 = i := by omega
+  have hm : (64 * i + t) % 64 = t := by omega
+  by_cases hi : i < n
+  · have : 64 * i + t < 64 * n := by omega
+    simp [ht, hi, this, hd, hm]
+  · have : ¬ (64 * i + t < 64 * n) := by omega
+    simp [ht, hi, this]
+
+theorem qwordAt_alignqVec (k sh : Nat) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) :
+    qwordAt (alignqVec k sh hi lo) i
+      = if i < k then (if i + sh % k < k then qwordAt lo (i + sh % k) else qwordAt hi (i + sh % k - k)) else 0#64 :=
+  qwordAt_placeq (fun i => if i + sh % k < k then qwordAt lo (i + sh % k) else qwordAt hi (i + sh % k - k)) k hk i
+
+theorem alignqVec_zero (k : Nat) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) :
+    qwordAt (alignqVec k 0 hi lo) i = if i < k then qwordAt lo i else 0#64 := by
+  rw [qwordAt_alignqVec k 0 hk]
+  by_cases h : i < k <;> simp [h]
+
+theorem alignqVec_full (k : Nat) (hk0 : 0 < k) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) (hik : i < k) :
+    qwordAt (alignqVec k (k - 1) hi lo) i = if i = 0 then qwordAt lo (k - 1) else qwordAt hi (i - 1) := by
+  rw [qwordAt_alignqVec k (k - 1) hk]
+  have hmod : (k - 1) % k = k - 1 := Nat.mod_eq_of_lt (by omega)
+  rw [hmod, if_pos hik]
+  by_cases h0 : i = 0
+  · subst h0
+    have h1 : 0 + (k - 1) < k := by omega
+    rw [if_pos h1, if_pos rfl, Nat.zero_add]
+  · have h1 : ¬ (i + (k - 1) < k) := by omega
+    have h2 : i + (k - 1) - k = i - 1 := by omega
+    rw [if_neg h1, if_neg h0, h2]
+
+end C9
+
 end X86
