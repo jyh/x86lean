@@ -38528,3 +38528,21 @@ differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wr
 - **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0`), plant-op rc 2 (`REFUSED
   b_vpxord_x_r_2_1_3`).
 - **OWED for P3:** an INTEL AVX-512 part (dispatch 48464971492 was running at 19:3x).
+
+### 3. P3's second reading: INTEL HELD (hwprobe run 48469069521 at cee96c7, a dispatch, ubuntu leg, read 12-09 22:1x PST) — P3 holds on both vendors
+- **Not readings:** the dispatch 48464971492 and the push 48464021557 each drew an AMD EPYC 7763 (no AVX-512).
+- **The part:** Intel Xeon Platinum 8573C; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0` (the generator's 364): the 48 new rows, the logic ops'
+  memory form at EVEX.128 and the q kinds' at EVEX.256, agree with silicon on the second vendor, and every earlier set
+  AU row with them. The referee jobs concluded success on both legs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-op
+  rc 2 (`REFUSED b_vpxord_x_r_2_1_3`).
+- **P3 COMPLETE** (§2 AMD EPYC 9V74, this § Intel Xeon Platinum 8573C).
+
+### 4. The landing order with #257, measured (12-09 22:1x PST, yukon)
+- #257's `encoding_sweep.py` (from its own tree, 32b2bf2), run at this head (`--rev cee96c7`): **rc 1, FAIL — `STALE
+  vpxorq 0F.66.W1 EF/mem.256 baselined, but no corpus instance is unrefereed now: delete the line`**. That is the
+  intended outcome: the line #257 declared as "the rows owed" is refereed by this decision.
+- ⇒ **Whichever of #257 and this PR lands second deletes that one baseline line in the same PR,** and the sweep then
+  reads CLEAN with 0 accepted. Neither PR reds alone: #257 against master still sees the 52 instances unrefereed, and
+  this PR carries no sweep.
