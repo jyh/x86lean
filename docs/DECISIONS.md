@@ -40196,3 +40196,25 @@ hour.
   CLEAN, its own derivation) and scope paragraph, and TRUSTBASE's MAXVL = 512 section, name family C7.
 - **Checks:** `x86lean-diff` and `Tests.Coverage` each `saltbuild EXIT=0`, 0 tagged errors; the census selftest PASSES, 363
   arms; `primitive_census --selftest` OK; `check_coverage_prose` CLEAN.
+
+### 9. P7's pins (12-09 21:04-21:10 PST, read from the run's own log, yukon, through the wrapper); the K on katmai is owed
+- **`hwprobe/mk_evexdown_anchors.py`** (on `mk_evexvbmi2_anchors.py`'s shape) writes **`Tests/AnchorsEvexDown.lean`**, a
+  NEW unit: all 756 set BJ rows as 324 theorems, each a list of rows checked by `decide` through the unit's own
+  `dnAgrees` (D522 §8's `c4Agrees` without its GPR clauses: a register destination's 512 bits, or a store's `nb` bytes
+  under `dnMask`, the window's other bytes unchanged and the 16 bytes either side zero). `--check` and `--selftest` run in
+  CI; `Tests.lean` imports the unit. Its selftest's last arm reads every theorem's agreement and every store theorem's
+  byte count against its op's n·t/8 (108 stores), and a mutant restoring a defect found while writing it (the memory
+  input's `len/8` reassigned over the store's byte count, so a 128-bit vpmovwb store claimed 16 bytes, not 8) reds that
+  arm. Fixed before the unit was built.
+- **Every pin holds:** `saltbuild Tests.AnchorsEvexDown` EXIT=0, 0 tagged errors, the unit **165 s** (load 3.2 at the
+  start, 3.1-4.2 at the end).
+- **The audit** (one log, after the build): `d532_vpmovqd_z_r_18_17_pins`, `d532_vpmovsdw_z_s_17_pins` (a store) and
+  `d532_vpmovuswb_y_r_2_17_pins` (the unsigned-source saturation) each **[propext, Quot.sound]**, beside the imported
+  control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`.
+- **Two planted fields, each proved false by `decide`:** (1) `l_vpmovqd_z_r_18_17_e` with bit 256 of its WANT flipped, the
+  first bit above its 256-bit result, which must be ZERO; (2) `l_vpmovsdw_z_s_17_mis` (an unaligned store) with bit 0 of
+  its stored bytes flipped. ⚠️ **The first plant run was a HARNESS failure, not this result:** both read `Function
+  expected` at the `dnAgrees` line, because the scratch opened `X86.Tests.EvexMov` and not the unit that defines
+  `dnAgrees`. Read from the error text, not the count; re-run with the unit imported and opened, both read `Tactic
+  decide proved that the proposition … is false` at their own `decide` lines.
+- **OWED: P7's K**, the new unit's reading on katmai against its pin count times §5's re-priced range (324 × 111-1,010 ms).
