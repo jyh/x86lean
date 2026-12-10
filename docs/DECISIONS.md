@@ -39943,3 +39943,16 @@ banks inside an hour.
 - **Two mutants, each red:** the RULE side with the concat order swapped (`build` refuses: the two derivations disagree on
   `o_vpshldw_x_r_2_1_3_i0_s0`), and the TEXTBOOK's count masked as the scalar SHLD's (`build` refuses on
   `o_vpshldw_x_r_2_17_3_i1_s0`, a word row at count 17). Unmutated: 756 rows, rc 0. The selftest PASSES, 38 arms.
+
+### 7. P1's result (12-09 20:00-20:11 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link)
+- **P1 HELD.** 72 rows join `FORMS` as `refuses`, labelled `Z3-C6:`: every (mnemonic, length, shape) cell, all six
+  mnemonics at x, y and z with a register and a memory source, each at registers 0-15 and at 16-31, one count (0x8) each
+  (all EVEX-only: no `{evex}`). The bytes are clang's, through `encode_forms`, each required EVEX (62).
+  `--check-encodings` CLEAN over 2,161 `FORMS` rows (and 308 `P2_FORMS`), 2 disassemblers, 4 red arms. `--check` over
+  **91** pre-states: all 72 read `0 executed, 91 refused, 0 stalled`; the gate CLEAN, both controls executing.
+  `--selftest` PASS, 12 red arms over 2,161 forms × 91 pre-states. (`x86lean-diff` was built in this tree first,
+  `saltbuild EXIT=0`, D526 §7's lesson.)
+- **A harness refusal first, not a verdict:** the first `--check` and `--selftest` each exited 1 with `no such file or
+  directory: run/cases.lsp`. This worktree is new, `run/` is untracked, and `oracle_availability.py` writes into it
+  without creating it (`run_differential.sh` does `mkdir -p run`; this script does not). After `mkdir run` both read as
+  above. The script's missing `mkdir` is filed as its own queue row, not C6's work.
