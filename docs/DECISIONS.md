@@ -39108,3 +39108,19 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   n_vpdpwssd_z_m_18_17_a0`), plant-op rc 2 (`REFUSED n_vpdpwssd_x_r_2_1_3`). GNU as: 0 of 36 forms differ.
 - **Not a reading:** 48443590336 (4834f65) drew an EPYC 7763 (no AVX-512), as §11's run did.
 - **OWED for P3:** an INTEL part with AVX512_VNNI (the Xeon 8370C, 8573C and 6975P-C carry it), and the encoding sweep.
+
+### 13. P3's second reading: INTEL HELD (hwprobe run 48453214821, ubuntu leg, read 12-09 18:07 PST) — P3 holds on both vendors
+- **Where it ran:** a dispatch on `paris/z3-c2` at 5305680 (C2's P7 head, stacked on this branch). Set BF there is this
+  branch's: `git diff a4a18f9 5305680` touches no `hwprobe/*vnni*` file, and its one change to `evexmov_probe.c` adds
+  `AVX512_VBMI` to the guard's printed line (for C2's set BG), nothing that reads or compares a row.
+- **The part:** Intel Xeon Platinum 8370C; the guard line reads `cpuid.07.ecx 00415f46 required 00000800 VPCLMULQDQ=1
+  AVX512_VNNI=1 AVX512_VBMI=1`, `evexvnni cpuid rc=0 … the OS reports AVX512_VNNI present`.
+- **The referee:** `rows 108 (fault 0, run 108) disagreements 0`, the count derived from the generator (108): **on the
+  second vendor too, both kinds at every length, registers 0-31 and every overflow row agree with silicon.**
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF n_vpdpbusd_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-mem
+  rc 1 (`DIFF n_vpdpwssd_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED n_vpdpwssd_x_r_2_1_3`). GNU as on this
+  leg: 0 of 36 forms differ.
+- **Also read, AMD again:** the push run 48452139742 at the same head drew an AMD EPYC 9V74 and read set BF `rows 108 …
+  disagreements 0` with every plant exact: a second AMD part beside §12's 9V45.
+- **P3 HELD on both vendors** (§12 AMD EPYC 9V45 and 9V74, this § Intel Xeon 8370C). OWED for P3: the encoding sweep at
+  the head (needs #257 on master). Then the K on katmai.
