@@ -41206,7 +41206,7 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
   the imported control `Lean.reduceBool` `[Lean.trustCompiler]`. Load 8.5-9.9 through the build (the midnight step), which
   prices nothing here: P4 is a proof, not a timing.
 
-### 5. P2's result (12-10 01:1x – 01:3x PST, yukon): set BO, the generator, before any processor; NO frame change
+### 5. P2's result (12-10 01:09 – 01:14 PST, yukon): set BO, the generator, before any processor; NO frame change
 - **`hwprobe/mk_evexalign_rows.py`** (set AT's frame, prefix `w_`, §1): **63 functions, 234 rows**, set BM's shape (D537
   §6): 1 mnemonic × 3 lengths × (5 register shapes, 2 memory shapes) × 3 imm8 slots; a register function runs 4 rows, a
   memory function 3 (two aligned offsets and 0x48 past a 64-byte boundary). Slots i0 and i1 cycle each length's NAMED
@@ -41235,3 +41235,10 @@ cover it, so no frame change. Stacked on paris/z3-c11c (af40035, which carries C
   and 63 ops, rc 0.
 - **Local gates, read AFTER the `git add`:** flag strictness CLEAN, 224 of 224, `hwprobe/evexalign_bytes.py` among the 11
   data modules EXCLUDED; CI shards CLEAN; lean route 0 offenders; infra names 0 NEW.
+
+### 6. P1's result (12-10 01:15-01:26 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link; load 4-18)
+- **12 `FORMS` rows** (`Z3-C9:`): each length × register and memory sources × registers 0-15 and 16-31, a SHIFT inside
+  each length's field (0x1, 0x3, 0x6), the bytes clang's (EVEX-only: every row's bytes start 62).
+- **P1 HELD:** x86isa refuses all 12 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
+  `--check-encodings` CLEAN over 308 P2_FORMS + 2,515 FORMS (2,503 + these 12) with 2 disassemblers; `--check` CLEAN;
+  the selftest PASSES (12 red arms over 2,515 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.

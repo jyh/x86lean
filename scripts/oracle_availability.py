@@ -2704,6 +2704,20 @@ FORMS = [
     ("Z3-C11c:vplzcntd_z_r_hi", "vplzcntd %zmm17, %zmm16", "62a27d4844c1", "refuses"),
     ("Z3-C11c:vplzcntd_z_m", "vplzcntd (%rbx), %zmm0", "62f27d484403", "refuses"),
     ("Z3-C11c:vplzcntd_z_m_hi", "vplzcntd (%rbx), %zmm16", "62e27d484403", "refuses"),
+    # ⭐ Z3-C9 (D540 P1): the quadword alignment, every (length, shape) cell at registers 0-15 and 16-31, register and
+    # memory sources (EVEX-only, no VEX spelling), a SHIFT inside each length's field; x86isa implements no EVEX encoding.
+    ("Z3-C9:valignq_x_r", "valignq $0x1, %xmm2, %xmm1, %xmm0", "62f3f50803c201", "refuses"),
+    ("Z3-C9:valignq_x_r_hi", "valignq $0x1, %xmm18, %xmm17, %xmm16", "62a3f50003c201", "refuses"),
+    ("Z3-C9:valignq_x_m", "valignq $0x1, (%rbx), %xmm1, %xmm0", "62f3f508030301", "refuses"),
+    ("Z3-C9:valignq_x_m_hi", "valignq $0x1, (%rbx), %xmm17, %xmm16", "62e3f500030301", "refuses"),
+    ("Z3-C9:valignq_y_r", "valignq $0x3, %ymm2, %ymm1, %ymm0", "62f3f52803c203", "refuses"),
+    ("Z3-C9:valignq_y_r_hi", "valignq $0x3, %ymm18, %ymm17, %ymm16", "62a3f52003c203", "refuses"),
+    ("Z3-C9:valignq_y_m", "valignq $0x3, (%rbx), %ymm1, %ymm0", "62f3f528030303", "refuses"),
+    ("Z3-C9:valignq_y_m_hi", "valignq $0x3, (%rbx), %ymm17, %ymm16", "62e3f520030303", "refuses"),
+    ("Z3-C9:valignq_z_r", "valignq $0x6, %zmm2, %zmm1, %zmm0", "62f3f54803c206", "refuses"),
+    ("Z3-C9:valignq_z_r_hi", "valignq $0x6, %zmm18, %zmm17, %zmm16", "62a3f54003c206", "refuses"),
+    ("Z3-C9:valignq_z_m", "valignq $0x6, (%rbx), %zmm1, %zmm0", "62f3f548030306", "refuses"),
+    ("Z3-C9:valignq_z_m_hi", "valignq $0x6, (%rbx), %zmm17, %zmm16", "62e3f540030306", "refuses"),
     # ⛔ D61's row, and the reason this file exists.
     ("movnti",  "movntil %ecx, (%rbx)",     "0fc30b",             "refuses"),
     # ⛔⛔ P2 BATCH 37 (D170) — MOVMSKPS IS NOT AVAILABLE WORK, and it is the
