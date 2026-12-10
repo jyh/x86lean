@@ -38870,3 +38870,14 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   q_vinsertf32x4_y_r_2_1_3_i0`). GNU as re-encodes 0 of 380 forms differently on this leg too.
 - **P3 HELD on both vendors** (§10 AMD EPYC 9V74, this § Intel Xeon 6975P-C). OWED for P3: `encoding_sweep.py --rev <the
   head>` (0 NEW for C3's 13, §2), which needs #257 (D524) on master. Then the K on katmai.
+
+### 12. P3's encoding sweep: 0 NEW for C3's 13 (12-09 18:09-18:12 PST, yukon; the tool from #257's branch, not yet on master)
+- **The instrument:** `scripts/encoding_sweep.py` at `paris/r229-encoding-sweep` 32b2bf2 (#257, not merged), run from that
+  tree with `--corpus <the corpus> --rev 8c1458b`, so the probes are this head's `hwprobe/*_ops.S` assembled by clang and
+  the baseline is #257's (vpxorq's 52 glibc `mem.256` instances, accepted there).
+- **The reading:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 12 sets, 2,490 functions and
+  215 EVEX mnemonics; 213 ELF files, 405 (mnemonic, encoding) pairs over refereed mnemonics.
+- **Its reach, the control a zero needs:** against the same run at C4's head 3e3937b (190 mnemonics), this head adds
+  exactly C3's 13 mnemonics, in 19 encoding keys and **1,484 instances, every key refereed** — §1's 1,484 to the
+  instance. So the sweep saw every C3 instance, and every encoding of each runs in a probe function.
+- **P3 COMPLETE:** both vendors (§10, §11) and the sweep. What remains for Z3-C3 is the K on katmai.
