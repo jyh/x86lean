@@ -40597,3 +40597,12 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   tagged; the audit EXIT=0, 0 tagged: `mshiftByte_bit` `[propext, Quot.sound]`, `mullqLane_toNat` **"does not depend on any
   axioms"** (read from the log whole: the run script's `depends on` filter does not print that line), and the imported
   control `Lean.reduceBool` `[Lean.trustCompiler]`.
+
+### 5. P0's result (12-09 22:3x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.6-2.9 read beside each run)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch from
+  `Tests/AnchorsEvexMov.lean`), registers 17-19, inputs seeded random, expected values the MODEL's own (`#eval`, every row
+  stepped, none halted). Every pin proved by `decide`, three runs, each `saltbuild EXIT=0` with 0 tagged errors.
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `mullq` EVEX.512 259 / 263 / 282 ms · `mullq` EVEX.128 113 / 115 / 111
+  · the load `mullqm` EVEX.256 323 / 320 / 327 · `mshift` EVEX.512 256 / 256 / 253 · `mshift` EVEX.256 193 / 191 / 189 · the
+  load `mshiftm` EVEX.512 649 / 633 / 627.
+- **P0 HELD: 111 to 649 ms a pin, inside the sealed 103-776.**
