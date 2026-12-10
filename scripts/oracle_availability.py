@@ -1902,6 +1902,9 @@ def pre_states():
     # pre-states the current model does not emit.  A gate that reuses a stale
     # input reports about a subject nobody chose, and says nothing about which.
     # Re-emitting costs a couple of seconds against a six-second gate.
+    # ⛔ ROW 237 (D535): the emitter writes INTO `run/` and never makes it, so a fresh worktree (no `run/`) exited 1 here
+    # with the refusal below, which blames an unbuilt binary (Z3-C6 P1, Z3-C7). Made first, idempotently.
+    os.makedirs(os.path.dirname(CASES), exist_ok=True)
     r = subprocess.run(["lake", "env", ".lake/build/bin/x86lean-diff",
                         "emit-acl2", CASES], capture_output=True, text=True)
     if r.returncode != 0:
