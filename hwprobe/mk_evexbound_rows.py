@@ -78,7 +78,7 @@ FMT = {False: dict(w=32, p=24, ew=8, bias=127), True: dict(w=64, p=53, ew=11, bi
 LIM = {False: (254, 300, 450), True: (2046, 2150, 3225)}
 # The very-small row's largest fraction: 2^-128 (binary32) and 2^-1024 (binary64) as denormals.
 VSMALL = {False: 2097152, True: 1125899906842624}
-COUNT = {False: 64, True: 48}           # source values per format: whole rows at every length (16 and 8 lanes at 512)
+COUNT = {False: 80, True: 48}           # source values per format: whole rows at every length (16 and 8 lanes at 512)
 
 
 def fields(dbl, x):
@@ -283,22 +283,25 @@ except ImportError:
 def values(dbl):
     """The format's sources (D543 §2): every special case, the very-small row and the next ulp above it, denormals, the
     VRCP14 underflow boundary and the next ulp on each side, powers of two and four, both exponent extremes, then seeded
-    random normals to COUNT."""
+    random normals to COUNT. ⭐ D543 §11: the HALT-PRONE sources come FIRST (every one that halts either operation: the
+    positive denormals, VRCP14's denormals above the very-small row and its underflow region), so a halted lane confines to
+    the fewest rows and every function keeps rows the model runs whole (the pins' rows); and the random normals are drawn
+    from the region both operations claim, the extremes being the fixed sources' job."""
     f = FMT[dbl]
     p, bias, w = f["p"], f["bias"], f["w"]
     ones, t, q, vs = (1 << (p - 1)) - 1, top(dbl), quiet(dbl), VSMALL[dbl]
 
     def E(e, fr=0, s=0):
         return (s << (w - 1)) | (e << (p - 1)) | fr
-    v = [E(0), E(0, s=1), E(t), E(t, s=1), E(t, q | 0x123), E(t, q | 0x45, 1), E(t, 0x789), E(t, 0x456, 1),
-         E(0, 1), E(0, 1, 1), E(0, vs), E(0, vs, 1), E(0, vs + 1), E(0, vs + 1, 1), E(0, ones), E(0, ones, 1),
-         E(1), E(1, s=1), E(1, 1),
-         E(2 * bias - 1), E(2 * bias - 2, ones), E(2 * bias - 1, 1), E(2 * bias - 1, s=1), E(2 * bias - 1, 1, 1),
-         E(bias), E(bias + 1), E(bias - 1), E(2 * bias), E(bias + 2), E(bias - 2), E(bias + 4),
-         E(t - 1, ones), E(t - 1, ones, 1)]
+    v = [E(0, 1), E(0, vs), E(0, vs + 1), E(0, ones), E(0, vs + 1, 1), E(0, ones, 1),
+         E(2 * bias - 1, 1), E(2 * bias - 1, 1, 1), E(2 * bias), E(t - 1, ones), E(t - 1, ones, 1),
+         E(0), E(0, s=1), E(t), E(t, s=1), E(t, q | 0x123), E(t, q | 0x45, 1), E(t, 0x789), E(t, 0x456, 1),
+         E(0, 1, 1), E(0, vs, 1), E(1), E(1, s=1), E(1, 1),
+         E(2 * bias - 1), E(2 * bias - 2, ones), E(2 * bias - 1, s=1),
+         E(bias), E(bias + 1), E(bias - 1), E(bias + 2), E(bias - 2), E(bias + 4)]
     rng = random.Random(543000 + int(dbl))
     while len(v) < COUNT[dbl]:
-        v.append(E(rng.randint(1, t - 1), rng.getrandbits(p - 1), rng.getrandbits(1)))
+        v.append(E(rng.randint(1, 2 * bias - 2), rng.getrandbits(p - 1), rng.getrandbits(1)))
     return v
 
 
@@ -392,6 +395,20 @@ def parse(text):
         elif len(t) == 3 and t[0] == "F":
             got[t[1]] = None
     return got, brand
+
+
+def halts(op, seeds):
+    """True when some lane of the row's source is in a region the model HALTS on (D543 §2): the step then halts."""
+    rsq, dbl = KIND[op[1]]
+    return any(lane(rsq, dbl, x)[0] == "halt" for _j, x, _r in lanes_of(op, seeds, 0))
+
+
+def model_dst(op, seeds):
+    """The destination the MODEL writes for a row no lane of which halts: each lane its table value (the canonical value
+    for a claimed lane), bits 511:len zero. The pins (`mk_evexbound_anchors.py`) state it of `step`."""
+    rsq, dbl = KIND[op[1]]
+    w = FMT[dbl]["w"]
+    return sum(lane(rsq, dbl, x)[1] << (w * j) for j, x, _r in lanes_of(op, seeds, 0))
 
 
 def lanes_of(op, seeds, dv):
@@ -680,6 +697,10 @@ def selftest():
         "boundary and the next ulp on each side")
     say(len({r[0] for r in ROWS}) == len(ROWS) and all(any(r[1] is op for r in ROWS) for op in OPS),
         "%d rows, names distinct, every function run" % len(ROWS))
+    whole = {op[0] for (_n, op, _ci, sd, _f, _mx) in ROWS if not halts(op, sd)}
+    say(whole == {op[0] for op in OPS}, "every function has a row the model runs whole, no lane halting (the pins' rows): "
+        "%d of %d functions; %d of %d rows" % (len(whole), len(OPS), sum(1 for r in ROWS if not halts(r[1], r[3])),
+                                               len(ROWS)))
     wr = [r for r in ROWS if r[1][2] < 512]
     say(wr and all(int.from_bytes(r[3][r[1][3]], "little") >> r[1][2] for r in wr),
         "every write below 512 bits has a destination seed non-zero above its length (%d rows)" % len(wr))

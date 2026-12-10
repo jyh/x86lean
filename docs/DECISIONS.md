@@ -41829,6 +41829,9 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   they land), at the same counts as before this section.
 - **Order:** P2 before P5, as C10a went (D542 §5, then §8), so P5's census credit names a referee that is in the tree. My
   bank had P5 first.
+- ⚠️ **SUPERSEDED IN PART BY §11:** the sources were re-dealt for P7's pins (binary32 64 → 80, the halt-prone sources
+  first). The row, lane, stub and wrong-rule COUNTS above are P2's first deal; §11 carries the current ones. Every verdict
+  above was re-run at the new deal and holds.
 
 ### 10. P5's result: the census credit (12-10 05:2x-05:3x PST, yukon)
 - **`boundTable` gains the four rows** (`X86/Coverage.lean`, after the five of D449, by the corpus's demand: vrcp14pd,
@@ -41866,3 +41869,34 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   (steps 35, 36, 23, 25) CLEAN; the p2 roster gate CLEAN.
 - **README and TRUSTBASE:** the bounded tier names nine mnemonics and both bounds; the EVEX scope sentence and the
   MAXVL = 512 section gain class C's family C10b (register sources only; `boundTable` rows carrying the token) and D543.
+
+### 11. P7's pins, and set BQ re-dealt for them (12-10 05:4x-06:0x PST, yukon)
+- **The re-deal (a P2 amendment, before any silicon read the rows).** At P2's deal a row with ONE lane in a halting
+  region (§2) halts the whole step, and the halting sources were spread through the value list, so 117 of 420 rows halted
+  and three of vrcp14ps's four EVEX.512 functions had no row the model runs whole. The sources now come HALT-PRONE FIRST
+  (the positive denormals; VRCP14's denormals above the very-small row and its underflow region: 11 a format), binary32
+  grows 64 → 80 (so EVEX.512's first register pair keeps a whole row), and the random normals are drawn from the region
+  both operations claim (the extremes are the fixed sources' job). **Now 462 rows, 2,304 lanes (864 exact, 1,206
+  claimed, 234 halted READ); 393 rows run whole, and every one of the 48 functions has some.** A new selftest arm holds
+  that last. The selftest passes; every wrong rule is refused at the new deal ((a) 327 rows, the legacy referee 0; (b)
+  21; (c) 18; (d) 228; (e) 78; (f) 228 and 213; (g) 396; (h) 182; (i) 327; (j), (k), (l) 462); the eight referee
+  mutants red as at §9 (the same two-arm case); `evexbound_ops.S` is unchanged (`--asm` cmp); the stub drive parses all
+  462 rows.
+- **The pins (`hwprobe/mk_evexbound_anchors.py`, a new metered unit `Tests.AnchorsEvexBound`):** one theorem per
+  function, 48, over its whole rows, **393 rows**, through set BC's frame (`efPre`, `efAgrees`): `step` of the row's
+  `pbound14` from the row's seeds writes exactly the model's value in every lane (the canonical value of a claimed lane,
+  §1's value of an exact one, each as the referee's TABLE derives it, `mk_evexbound_rows.model_dst`), every other frame
+  register, the flags and the buffer unchanged, MXCSR unchanged. What a pin is NOT: a processor's check (a processor is
+  held to the range, never to these values). What it IS: the tie from the referee's table to the model the theorems are
+  about. The 69 rows with a halting lane are not pinned (`X86.C10b.bound14_halts`, every state). `--check` gates the
+  block byte for byte; `--selftest` reds a changed WANT, a dropped row and a lost marker, and holds every whole row
+  pinned and every function a theorem. `Tests.lean` imports the unit; ci.yml runs both arms.
+- **The receipt, a triple:** the unit built through the route after the last source write, rc 0, 26 jobs, **21 s**, 0
+  tagged errors in both orders; the audit importing it, rc 0: four pins (`d543_vrcp14pd_z_18_17_pins`,
+  `…vrsqrt14ps_x_2_1…`, `…vrsqrt14pd_y_2_17…`, `…vrcp14ps_z_18_1…`) on [propext, Quot.sound], the imported control
+  `Lean.reduceBool` printing `Lean.trustCompiler` in the same log. **Red:** two planted WANTs (bit 7 of one row's
+  destination: `b_vrcp14ps_x_2_17_c18_rc3`, `b_vrsqrt14pd_y_18_17_c9_rc1`) each refuted by `decide` at exactly its own
+  theorem, one tagged error each. (A first try renamed the mutant's namespace and not its `end`, which added a second,
+  unrelated error; re-run without the rename.)
+- **Owed:** P0's pin prices (§3: six pins at registers 17-18, three runs at a 1-minute load under 5; the load read 6.8
+  with P6's differential running, so after it) and P7's K (its registration on a measurement machine).

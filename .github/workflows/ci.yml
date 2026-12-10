@@ -873,8 +873,11 @@ jobs:
           python3 hwprobe/mk_evexrnd_rows.py --selftest
           python3 hwprobe/mk_evexrnd_anchors.py --selftest
           python3 hwprobe/mk_evexrnd_anchors.py --check
-          # D543: set BQ, class C's family C10b (Z3-C10b), the 2^-14 approximations, refereed by a RANGE (set AP's method).
+          # D543: set BQ, class C's family C10b (Z3-C10b), the 2^-14 approximations, refereed by a RANGE (set AP's method),
+          # and its pins (the model's own values on every row it runs whole), their own unit.
           python3 hwprobe/mk_evexbound_rows.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --check
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
