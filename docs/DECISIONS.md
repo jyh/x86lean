@@ -40776,3 +40776,20 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
 - **P5:** the EVEX line rises by **exactly 26, all dav1d**.
 - **P6:** the differential at the head reads the base's own counts, each from a run.
 - **P7:** the new unit's K reads its pin count times P0's range.
+
+### 4. P4's result (12-09 23:11-23:14 PST, read from the build logs' own times, yukon, through the wrapper; before any processor)
+- **P4 HELD for the model.** Two arms, `gfaff` and `gfaffm`, each in `operands`, `anyLocked`, `mnemonic` and
+  Tests.Coverage's `isMemDestVector` (both write a vector register only); `gfParity8`, `gfAffineByte` and `gfAffineLane`
+  beside `mshiftLane`. `gfAffineByte` is the SDM's `affine_byte` as written: bit i is `parity(a.byte[7 − i] AND x) XOR
+  imm8.bit[i]`. No existing arm changed. The probe frame change P4 also names is P2's step (as D531's VBMI2 bit was).
+- **The theorem, in `X86.C11b`:** `gfAffine_identity : ∀ n, n < 256 → gfAffineByte 0x0102040810204080#64 (BitVec.ofNat 8
+  n) 0#8 = BitVec.ofNat 8 n`, by `decide +kernel`. Measured first in an isolated scratch over core Lean only: plain `decide`
+  stops at the default maxRecDepth; with maxRecDepth 4000 it takes 1.78 s of tactic and 1.48 s of type checking, while
+  `decide +kernel` takes 1.44 s of type checking alone, with the same axioms. The same scratch read the wrong rule (a) (row
+  i = byte i) failing the identity on 240 of 256 bytes (all but the 16 bit-palindromes), and FIPS-197's S-box through
+  `gfAffineByte` with the AES matrix 0xF1E3C78F1F3E7CF8 and imm8 0x63: S(0) = 0x63, S(1) = 0x7c (the inverse of 1 is 1),
+  S(2) = 0x77 (the inverse of 2 is 0x8d) and S(0x53) = 0xed (the inverse of 0x53 is 0xca), each by `decide`. Those anchors
+  are a check from a source that is not the SDM's text, not a theorem in the tree.
+- **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (C11a's count; none new);
+  `Tests.Coverage` EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged: `gfAffine_identity` `[propext, Quot.sound]`,
+  `gfAffineLane` `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.

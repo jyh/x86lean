@@ -3151,4 +3151,17 @@ theorem mshiftByte_bit (c k : Nat) (hk : k < 8) (data : BitVec 64) :
 
 end C11a
 
+/-! ⭐ Z3-C11b (D537) P4 — THE SDM'S AFFINE BYTE ON THE IDENTITY MATRIX. Row i of the matrix is the quadword's byte 7 − i,
+so the identity is 0x0102040810204080 (byte 0 = 0x80 … byte 7 = 0x01); with imm8 0 it returns every one of the 256
+bytes, by `decide +kernel` (the kernel alone evaluates it: 1.4 s, where plain `decide` needs maxRecDepth 4000 and
+3.3 s; the axioms are the same). A matrix read in the wrong byte order (D537 P2 (a)) reverses the bits and fails this on
+240 of the 256 (all but the 16 bit-palindromes). -/
+namespace C11b
+
+theorem gfAffine_identity :
+    ∀ n, n < 256 → gfAffineByte 0x0102040810204080#64 (BitVec.ofNat 8 n) 0#8 = BitVec.ofNat 8 n := by
+  decide +kernel
+
+end C11b
+
 end X86

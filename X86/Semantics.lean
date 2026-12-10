@@ -1855,6 +1855,24 @@ def mshiftLane (ctl data : BitVec 64) : BitVec 64 :=
   (List.range 8).foldl (fun (acc : BitVec 64) j =>
     acc ||| ((mshiftByte ((ctl >>> (8 * j)).setWidth 8).toNat data).setWidth 64 <<< (8 * j))) 0
 
+/-- Z3-C11b (D537): the SDM's `parity(x)`, 1 iff `x` has an odd number of 1 bits, as a fold of XOR over the 8 bits. -/
+def gfParity8 (y : BitVec 8) : Bool :=
+  (List.range 8).foldl (fun acc i => acc ^^ y.getLsbD i) false
+
+/-- ⭐ Z3-C11b (D537): the SDM's `affine_byte(tsrc2qw, src1byte, imm8)` (SDM Vol. 2B GF2P8AFFINEQB, Operation), as written:
+`retbyte.bit[i] ← parity(tsrc2qw.byte[7-i] AND src1byte) XOR imm8.bit[i]`. Matrix ROW i is the quadword's byte 7 − i.
+`C11b.gfAffine_identity` states that the identity matrix 0x0102040810204080 with imm8 0 returns every byte. -/
+def gfAffineByte (a : BitVec 64) (x imm : BitVec 8) : BitVec 8 :=
+  (List.range 8).foldl (fun (acc : BitVec 8) i =>
+    let row : BitVec 8 := (a >>> (8 * (7 - i))).setWidth 8
+    acc ||| ((BitVec.ofBool (gfParity8 (row &&& x) ^^ imm.getLsbD i)).setWidth 8 <<< i)) 0
+
+/-- ⭐ Z3-C11b (D537): one quadword of VGF2P8AFFINEQB: byte j := `gfAffineByte` of the SAME quadword `a` of the matrix
+(SRC2) over byte j of `x` (SRC1). The SDM's `tsrc2 ← SRC2.qword[j]` for quadword j; the `{1toN}` arm is Z2's. -/
+def gfAffineLane (imm : BitVec 8) (x a : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun (acc : BitVec 64) j =>
+    acc ||| ((gfAffineByte a ((x >>> (8 * j)).setWidth 8) imm).setWidth 64 <<< (8 * j))) 0
+
 /-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
 five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
 maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
@@ -2305,6 +2323,16 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C11b (D537): the GF(2) affine transform, `vlanes 64` on every lane (src1 the bytes, src2 the matrix quadword);
+  -- the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .gfaff len dst src1 src2 imm =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+  | .gfaffm len dst src1 ea imm =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

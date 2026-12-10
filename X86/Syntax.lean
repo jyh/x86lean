@@ -2621,6 +2621,11 @@ inductive EvexOp where
   | mshift (len : EvexLen) (dst src1 src2 : ZReg)
   /-- Z3-C11a (D536): the same with the data the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | mshiftm (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z3-C11b (D537): VGF2P8AFFINEQB (EVEX.128, .256 and .512): each byte := `gfAffineByte` of its own quadword of `src2`
+  (the MATRIX, ModRM.rm) over the byte of `src1` (EVEX.vvvv with V′) and `imm`, bits 511:len zeroed. `dst` is NOT read. -/
+  | gfaff (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8)
+  /-- Z3-C11b (D537): the same with the matrix the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
+  | gfaffm (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2686,6 +2691,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C11a (D536).
   | .mullq .. | .mshift .. => []
   | .mullqm _ _ _ ea | .mshiftm _ _ _ ea => [.mem ea]
+  -- Z3-C11b (D537).
+  | .gfaff .. => []
+  | .gfaffm _ _ _ ea _ => [.mem ea]
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2734,6 +2742,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C11a (D536).
   | .mullq .. | .mshift .. => false
   | .mullqm _ _ _ ea | .mshiftm _ _ _ ea => ea.lock
+  -- Z3-C11b (D537).
+  | .gfaff .. => false
+  | .gfaffm _ _ _ ea _ => ea.lock
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2788,6 +2799,8 @@ def EvexOp.mnemonic : EvexOp → String
   -- Z3-C11a (D536).
   | .mullq .. | .mullqm .. => "vpmullq"
   | .mshift .. | .mshiftm .. => "vpmultishiftqb"
+  -- Z3-C11b (D537).
+  | .gfaff .. | .gfaffm .. => "vgf2p8affineqb"
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
