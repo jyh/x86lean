@@ -38398,6 +38398,30 @@ read, and its clean line says so (kent's LOW 2 on #253).
   the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
 
+## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
+
+**Why.** ci.yml run 48497909420 (a dispatch on paris/z3-c11b bc007af, 12-10) failed `kernel-cost-selftest` at "Run
+leanprover/lean-action@v1": `The action has timed out` at 3,596,598 ms, the build at module **151 of 155** (the cache
+restored a 53 MB partial key). D505 set that step to 60 minutes when Z1's tree needed more than 30; the Z3 stack's tree
+now needs more than 60, and each later PR head of the stack carries a larger tree than this one.
+
+### 1. The readings (ten completed runs, each step's own start and end, read 12-10 04:2x PST)
+- **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
+  48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
+  48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
+- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
+  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
+  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
+  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
+
+### 2. The decision
+- **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
+  (`check_ci_shards.py` check 11 reads it CLEAN). 220 is 1.9× the largest selftest reading; 120 is 2.6× the largest
+  completed build and twice the cap the stack's tree exceeded.
+- **What would show it wrong:** a selftest step reaching 220 (its control profiles the whole tree, so it grows with it),
+  or a build reaching 120. Either is read job by job at the stack's PR heads; the move then is a SHARDED selftest, not a
+  wider cap, since 350 is the budget below GitHub's 360.
+
 ## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
 
 **Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
@@ -38487,26 +38511,44 @@ as a second raise of the cap (the helm, @136,484,567).
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
 
-## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
+## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
 
-**Why.** ci.yml run 48497909420 (a dispatch on paris/z3-c11b bc007af, 12-10) failed `kernel-cost-selftest` at "Run
-leanprover/lean-action@v1": `The action has timed out` at 3,596,598 ms, the build at module **151 of 155** (the cache
-restored a 53 MB partial key). D505 set that step to 60 minutes when Z1's tree needed more than 30; the Z3 stack's tree
-now needs more than 60, and each later PR head of the stack carries a larger tree than this one.
+**Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
+AVX-512, so both ran-jobs failed closed, as designed (D446; #254's own record of the refusal shape). `evexmov-ran` printed each leg's
+`REFUSED <processor>`. `evexsh-ran` printed `find: 'legs': No such file or directory` and `legs that read set AZ: 0`.
+The cause is in `hwprobe.yml`: set AZ's guard runs only `if: env.EVEXMOV == 'present'`, so on a leg where set AT's
+guard read AVX-512 absent it was skipped, no `evexsh_leg.out` was written, `upload-artifact` found no file (it warns,
+uploads nothing), and the ran-job downloaded nothing. That red is indistinguishable from a leg that died before writing.
+Set AR's guard (`aesy_leg.out`, `clmul256-ran`) has no such condition, so its `REFUSED` line is written wherever the
+feature is absent (its `RAN` line comes later, from the rows step, once the rows pass; a present leg whose rows fail
+writes none, and its job is red then anyway).
 
-### 1. The readings (ten completed runs, each step's own start and end, read 12-10 04:2x PST)
-- **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
-  48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
-  48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
-- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
-  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
-  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
-  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
+### The change
+One step after set AZ's guard, `if: env.EVEXMOV != 'present'`, writes `REFUSED <brand> (set AT read AVX-512 absent, so
+set AZ was not asked)` to `evexsh_leg.out`, the brand read from set AT's own `evexmov_cpuid.out`. The job's verdict is
+unchanged: no leg RAN, so it stays red, fail-closed; the red now says why.
 
-### 2. The decision
-- **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
-  (`check_ci_shards.py` check 11 reads it CLEAN). 220 is 1.9× the largest selftest reading; 120 is 2.6× the largest
-  completed build and twice the cap the stack's tree exceeded.
-- **What would show it wrong:** a selftest step reaching 220 (its control profiles the whole tree, so it grows with it),
-  or a build reaching 120. Either is read job by job at the stack's PR heads; the move then is a SHARDED selftest, not a
-  wider cap, since 350 is the budget below GitHub's 360.
+### Red first, by simulation (the step's own text, extracted from the YAML; bash 3.2)
+- OLD (guard skipped, nothing written), through `evexsh-ran`'s step script: `find: legs: No such file or directory`,
+  `legs that read set AZ: 0`, rc 1.
+- NEW: `legs/evexsh-ubuntu-latest/evexsh_leg.out: REFUSED AMD EPYC 7763 64-Core Processor (set AT read AVX-512 absent,
+  so set AZ was not asked)`, `legs that read set AZ: 0`, rc 1.
+- The first draft wrote the message inside `${brand:-…}` with an apostrophe; `bash -n` under bash 3.2 (the shell of the
+  macOS runner's `run:`) refused it. The step carries no quote inside an expansion.
+
+**Prediction for the PR's hwprobe run** (the workflow file is in its `paths:`): on a draw without AVX-512, `evexsh-ran`
+is red and lists one `REFUSED <processor>` line per leg; on a draw with AVX-512 on any leg, it reads `RAN` there and is
+green, as at 3053db57 (run 48228990349). WRONG IF a no-AVX-512 draw still prints `find: 'legs'`.
+
+**Judged on #256's own hwprobe run 48291426919 (pull_request): HALF DRAWN, and that half HOLDS.** The draw was an AMD
+EPYC 9V45 on ubuntu-latest (AVX-512 present: the new step skipped, the leg read `RAN`) and the i7-8700B on
+macos-15-intel (set AT absent: the new step RAN under the runner's own bash and wrote `REFUSED Intel(R) Core(TM)
+i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)`). `evexsh-ran` listed both legs' lines,
+read `legs that read set AZ: 1`, and was green. The red arm (every leg without AVX-512) was NOT drawn; it rests on the
+same step and upload, but this run does not show it. (kent's read of #256, NOTE 1.)
+
+**Limits.** The simulation models GitHub's step gating and artifact upload by hand; the PR's run exercised the step on one
+live leg. `!= 'present'` is also true when `EVEXMOV` is unset, which happens only if set AT's guard did not run or did not
+set it; that guard has no `if:` and exits 1 on any unaccepted outcome, stopping the job first, so no leg is mislabelled
+(kent's NOTE 2).
+A leg whose set AT guard itself failed stops before this step, so its red still names nothing beyond that guard's error.
