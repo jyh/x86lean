@@ -38498,9 +38498,10 @@ now needs more than 60, and each later PR head of the stack carries a larger tre
 - **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
   48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
   48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
-- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**; the 116 is z3-c5's
-  run, whose control red on five unregistered units (row 226's K record registers them on that branch) after running
-  every arm.
+- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
+  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
+  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
+  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
 
 ### 2. The decision
 - **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
