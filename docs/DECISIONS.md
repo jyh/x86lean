@@ -40315,3 +40315,82 @@ of file scored as the residual. Master carries no such table, so only the stack 
   is the question this gate asks. A table that grows a call, an import or a `__main__` block becomes a script again and
   reds until it carries a refusal.
 - **The numbering.** This decision takes D533; Z3-C8, which z37's bank planned under that number, takes the next free one.
+
+## D534 — Z3-C8 (row 239, O4): the EVEX variable word shifts VPSRLVW, VPSRAVW, VPSLLVW and the immediate rotates VPROLD, VPRORD, VPROLQ, VPRORQ, SEALED before any model work
+
+**Why.** D495 §5's order after C7 is **C8: 80 instructions over 6 mnemonics**, measured again at this base from
+`docs/DEMAND-CENSUS.md.json` (the register-file bucket, `miss_by_ext`): vpsrlvw 28 (dav1d 27 · x264 1) · vpsravw 18
+(dav1d) · vpsllvw 17 (dav1d 8 · ffmpeg 5 · x264 4) · vprold 10 (dav1d 7 · x264 3) · vprord 5 (dav1d) · vprolq 2 (dav1d);
+by column **dav1d 67 · x264 8 · ffmpeg 5**, D495 §1's row to the instance. Stacked on paris/z3-c7 (fd1df7a, which carries
+C4 to C7), so C8's census reads C7's; each step below is an act that banks inside an hour. (z37's bank planned C8 under
+D533; D533 went to the flag-strictness gate's third state.)
+
+### 1. The scope, re-measured by shape (12-09 21:3x PST, yukon, D526 §1's instrument with C8's eleven spellings)
+- **Control, exact:** each mnemonic's population in every bucket equals the JSON's, column by column (the register-file
+  bucket 28 · 18 · 17 · 10 · 5 · 2 = 80); vprorq and the four variable rotates vprolvd/vprolvq/vprorvd/vprorvq have 0 in
+  every bucket.
+- **The shifts** (AT&T order, the count first; all three registers): vpsrlvw `x,x,x` 1 · `y,y,y` 2 · `z,z,z` 25, every
+  one at registers 16-31 · vpsravw `x,x,x` 2 (16-31) and `z,z,z` 16 (10 at 0-15, 6 at 16-31) · vpsllvw `y,y,y` 3 and
+  `z,z,z` 14 (16-31). No memory operand in the corpus.
+- **The rotates** (`i` the imm8, then the source, then the destination): vprold `i,z,z` 10 (1 at 0-15, 9 at 16-31; imm
+  0x10 ×8, 0x14 ×2) · vprord `i,x,x` 1 · `i,y,y` 1 · `i,z,z` 2 · `i,m,z` 1 (a MEMORY source, 16-31; imm 0x10 each) ·
+  vprolq `i,z,z` 2 (16-31, imm 0x20).
+- **Not credited here, declared:** vpsravw's 4 and vprold's 1 (x264) at xmm 0-15 in `AVX-512 (EVEX, no new state)`
+  (D483 §6's standing rule), and vpsravw's 2 with an opmask (Z2's).
+
+### 2. Design
+- **The SDM's rules** (SDM Vol. 2C VPSLLVW/VPSLLVD/VPSLLVQ, VPSRLVW/…, VPSRAVW/…, read 12-09 from a public rendering of the
+  manual): each WORD of SRC1 (EVEX.vvvv) is shifted by the WHOLE word of SRC2 (ModRM.rm) at the same position; a count
+  above 15 gives 0 (logical) or 16 sign bits (arithmetic). VPROLD/VPROLQ and VPRORD/VPRORQ: each element of SRC1
+  (ModRM.rm) rotated by COUNT = imm8 MOD w (32 or 64), the destination EVEX.vvvv (`DEST ← SRC1 << COUNT | SRC1 >> (w −
+  COUNT)`, and the mirror for the right rotate).
+- **The shifts reuse the dword rows' rule, as a theorem:** `vshiftvAt (op) (w) (a c : BitVec 128)`, `vshiftvApply`'s body
+  (D437 F11) with the width a parameter (`vshiftLane op w`, its guard at w), and `C8.vshiftvAt_32 : vshiftvAt op 32 =
+  vshiftvApply op`, so the existing VEX and EVEX dword arms and the new word arm are one function at two widths. One
+  arm, `shiftvw (op) (len) (dst src1 src2 : ZReg)`: each lane := `vshiftvAt op 16` of src1's and src2's lanes, bits
+  511:len zeroed, `dst` NOT read. No memory arm, as the dword `shiftv` has none and the corpus has no memory form.
+- **The rotates are Lean's own `BitVec.rotateLeft`/`rotateRight`,** whose definitions (`rotateLeft_def`) are the SDM's
+  text with COUNT = r mod w: `rotLane (left) (w) (n) (x)` is a direction switch, and `C8.rotLane_left`/`_right` state the
+  SDM's or-of-shifts reading for every width and count. `EvexRot ∈ {d, q}` (its width); two arms, `prot (k) (left) (len)
+  (dst src : ZReg) (imm)` and `protm (k) (left) (len) (dst : ZReg) (ea : Ea) (imm)` (the len/8 bytes at `ea`, no
+  alignment rule; `{1toN}` is Z2's), each element := `rotLane left w (imm8 mod w)` through `vlanes1`, bits 511:len
+  zeroed, `dst` (EVEX.vvvv, with V′) NOT read.
+- **All seven spellings are modelled** (vprorq too, which the corpus lacks): every value of every arm's parameter runs.
+  The variable rotates (VPROLV*/VPRORV*) are a different count source and are out of scope, declared.
+- **The census: 7 `siliconTable` rows** with the `EVEX.128/256/512` token, carved onto the EVEX line as C1's to C7's
+  are; the consistency arm refuses one that also carries a VEX row (none has a VEX spelling).
+- **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BK**) and the prefix
+  `v_` (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). Every value runs: all seven spellings,
+  all three lengths, registers 0-15 and 16-31 (each operand alone in 16-31), the rotates' register and memory sources at
+  an aligned and an unaligned address; per shift row a count vector whose words include 0, 1, 15, 16, 17, 255, 256,
+  0x7FFF, 0x8000 and 0xFFFF beside random words, and a source whose words include 0x8000 and 0x7FFF; per rotate the imm8
+  values 0, 1, w−1, w, w+1, 0x10, 0x14, 0x20, 0x3F, 0x80 and 0xFF.
+- **CPUID:** AVX512BW for the three word shifts, AVX512F for the rotates, VL below 512: set AT's four, so no ECX bit and
+  `evexmov-ran` covers the set.
+- **The encoding question (D522 §11's lesson):** all seven are EVEX-only (66.0F38.W1 10/11/12 for the shifts; 66.0F.W0/W1
+  72 /1 and /0 with an imm8 for the rotates), so no VEX choice exists; the bytes are declared from clang and read back by
+  GNU as on Linux.
+
+### 3. Predictions, each stated so that it can fail
+- **P0, the cost probe, first after the arms build:** six pins at registers 17-18 — `shiftvw .srl` at EVEX.512, `.sra`
+  at EVEX.256, `.sll` at EVEX.128, `prot .d left` at EVEX.512, `prot .q right` at EVEX.128, and the load `protm .d right`
+  at EVEX.512 — read **111 to 1,010 ms** of kernel a pin (D532 §5's re-price).
+- **P1, the oracle:** x86isa refuses every C8 EVEX encoding the generator emits; each joins `FORMS` as `refuses`, labelled
+  `Z3-C8:`. One accepted encoding is a finding.
+- **P2, the generator:** every row agrees with a per-element textbook (integer words and the SDM's text as integer
+  arithmetic) and with a second derivation (the whole register as one integer); and each wrong rule disagrees on at least
+  one named row: (a) the shift count masked to 4 bits (count mod 16, the scalar rule); (b) an arithmetic count above 15
+  giving 0; (c) the count read from its low byte only; (d) the dword rule (32-bit elements) at the word spellings; (e)
+  arithmetic and logical swapped; (f) the rotate's direction swapped; (g) the rotate count not reduced (a count ≥ w
+  giving 0, as a shift would); (h) the qword rotate's count reduced mod 32; (i) EVEX.V′ or the destination's high bit
+  dropped.
+- **P3, silicon:** 0 disagreements on every AVX-512 part read, values, every register 0-31 and the whole buffer, on both
+  vendors before the claim; `encoding_sweep.py --rev <the head>` reads **0 NEW** for C8's 6 corpus mnemonics.
+- **P4, the model:** the three arms, `EvexRot`, `vshiftvAt`, `rotLane`; the three theorems; no existing EVEX or VEX arm
+  changes; the axiom gate reads the three standard axioms only. A theorem that does not prove is P4 FAILED, recorded.
+- **P5, the census:** the EVEX line rises by **exactly 80, column by column: dav1d +67 · x264 +8 · ffmpeg +5**, every
+  other column 0; no silicon, VEX, bound or covered figure moves.
+- **P6, the record:** the full differential at the C8 binary reads the base's own counts, each from a run at the base.
+- **P7, kernel cost:** the new anchor unit's K on katmai reads its pin count times P0's range.
+- **The ceiling of the forecast:** no new semantics beyond a width parameter and Lean's rotate, priced at Z1's rate (36-103
+  min a step that holds), the generator the size of C7's. A vendor disagreement is a fork that returns to him.
