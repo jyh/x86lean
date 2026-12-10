@@ -40406,3 +40406,15 @@ D533; D533 went to the flag-strictness gate's third state.)
 - **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (C7's tree read 95: none new);
   `Tests.Coverage` EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged, each of the three theorems `[propext, Quot.sound]`, and
   the imported control `Lean.reduceBool` printing `[Lean.trustCompiler]`.
+
+### 5. P0's result (12-09 21:5x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.5-2.6 read beside each run)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch file from
+  `Tests/AnchorsEvexMov.lean`), registers 17-19; inputs seeded random, a shift's count register carrying random words
+  below 32 (both branches of the count guard); expected values the MODEL's own (`#eval`, every row stepped, none
+  halted). Every pin proved by `decide`, three runs, each `saltbuild EXIT=0` with 0 tagged errors.
+- **Kernel ("type checking", `profiler`) a pin, runs 1 / 2 / 3:** `shiftvw .srl` EVEX.512 261 / 259 / 317 ms · `.sra`
+  EVEX.256 197 / 196 / 235 · `.sll` EVEX.128 114 / 123 / 137 · `prot .d left 0x10` EVEX.512 228 / 232 / 275 · `prot .q
+  right 0x20` EVEX.128 103 / 105 / 122 · the load `protm .d right 0x10` EVEX.512 593 / 648 / 776.
+- **P0 REFUTED AT ITS FLOOR, on the cheap side:** the EVEX.128 rotate read 103 and 105 ms in runs 1 and 2, under the
+  sealed 111 (D532 §5's floor); every other reading is inside 111-1,010. Re-priced, as read: **103 to 776 ms a pin**,
+  the load costing most (its `emAgrees` reads the memory window). P7's forecast is the pin count times that range.
