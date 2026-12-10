@@ -869,8 +869,10 @@ jobs:
           python3 hwprobe/mk_evexalign_rows.py --selftest
           python3 hwprobe/mk_evexalign_anchors.py --selftest
           python3 hwprobe/mk_evexalign_anchors.py --check
-          # D542: set BP, class C's family C10a (Z3-C10a), the round-to-scale at scale 0 (its pins join at P7).
+          # D542: set BP, class C's family C10a (Z3-C10a), the round-to-scale at scale 0, and its pins, their own unit.
           python3 hwprobe/mk_evexrnd_rows.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --check
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
