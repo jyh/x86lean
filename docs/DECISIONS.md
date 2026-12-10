@@ -40586,7 +40586,10 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   NOT read; the memory forms read the len/8 bytes at `ea` as SRC2 (no alignment rule; `{1toN}` is Z2's).
 - **The census: 2 `siliconTable` rows** with the `EVEX.128/256/512` token.
 - **The referee: silicon alone,** a new hwprobe set under set AT's frame, the next set letter (**BL**) and the prefix `p_`
-  (unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named). The rows header requires **AVX512_VBMI**
+  (written "unused in `hwprobe/`, `Tests/` and `scripts/`, read before it is named"; ⚠️ CORRECTED 12-09 23:1x, D537 §1:
+  NOT unused — the original SSE set (`probe.c`, `sse_ops.S`) names its functions `p_<sse mnemonic>`, and the check read
+  only `FN(` labels. Measured over every probe source, 0 of set BL's 84 names is shared with theirs, and each
+  `SILICON_PATHS` entry reads only its own generator's header). The rows header requires **AVX512_VBMI**
   (`ZREQ_ECX7 = 0x2`, set BG's bit), so a part without VBMI refuses the whole set, vpmullq's rows included, by CPUID
   (exit 3), never by a wrong reading. Every value runs: both spellings, all three lengths, registers 0-15 and 16-31 (each
   operand alone in 16-31), register and memory sources at an aligned and an unaligned address; vpmullq's quadwords
