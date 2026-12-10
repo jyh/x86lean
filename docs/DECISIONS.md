@@ -38586,4 +38586,22 @@ The ORDER under the sitting's budget: each step below is an act that banks insid
 - **The two Linux-only arms of the selftest, first green readings:** GNU as re-encodes exactly `GNU_DIFFERS` and writes
   `GNU_ALT`'s bytes; GNU's decoder reads each `GNU_ALT` encoding as its twin's instruction.
 - **OWED for P3:** an INTEL part with AVX-512 (the macOS leg's i7 has none and refuses by CPUID; ubuntu-latest has drawn
-  Xeon 8573C and 6975P-C), re-drawn by dispatch until one reads.
+  Xeon 8573C and 6975P-C), re-drawn by dispatch until one reads. ⇒ *Discharged in §13 (Xeon 8370C, 0 disagreements).*
+
+### 13. P3's second reading: INTEL HELD (hwprobe run 48428517932, ubuntu leg, head 0e881b6) — P3 holds on both vendors
+- **The part:** Intel Xeon Platinum 8370C @ 2.80GHz, `cpuid.07.ebx f1bf2fbb xcr0 000000e7 AVX512F=1 DQ=1 BW=1 VL=1
+  XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1`; the leg's CPUID check read `EVEXMOV=present` with the OS reporting AVX512F.
+- **The referee:** `rows 346 (fault 0, run 346) disagreements 0`, the row count derived from the generator (`--summary`
+  printed 346), so every set BD row ran, the four GNU-encoded vmovq functions' eight rows among them. **On the second
+  vendor the model's answer for all seven arms agrees with silicon at every register 0-31, GPR, offset and both vmovq
+  encodings.**
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF y_vpinsrb_xxri_18_17_i9_s0 … REGISTERS DIFFER`),
+  plant-gpr rc 1 (`DIFF y_vmovd_rx_17_s0 … GPRS DIFFER`; got RAX `0000000061547a8b`, want `0000000161547a8b`, bit 32),
+  plant-mem rc 1 (`DIFF y_vpextrb_mxi_17_i21_u … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED y_vmovd_xr_2`).
+- **The selftest on Linux, second green reading:** GNU as re-encodes exactly `GNU_DIFFERS` (the four vmovq memory
+  functions) and writes `GNU_ALT`'s bytes; GNU's decoder reads each `GNU_ALT` encoding as its twin's instruction.
+- **The run at this read (00:2x UTC 12-10):** both `referee` legs completed success (the macOS i7 refuses set BD by CPUID,
+  as §12 says it must); `evexmov-ran`, `evexsh-ran` and `clmul256-ran` were still queued behind the account's job cap,
+  so the run's own conclusion is not yet read. The verdict above is the ubuntu leg's, read from its log.
+- **P3 HELD on both vendors** (§12 AMD EPYC 9V74, this § Intel Xeon 8370C): 0 disagreements on each, every register
+  0-31 written. §12's OWED is discharged. What remains for Z3-C4 is P7's K on katmai (a slot asked of evidence).
