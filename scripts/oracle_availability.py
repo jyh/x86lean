@@ -2718,6 +2718,20 @@ FORMS = [
     ("Z3-C9:valignq_z_r_hi", "valignq $0x6, %zmm18, %zmm17, %zmm16", "62a3f54003c206", "refuses"),
     ("Z3-C9:valignq_z_m", "valignq $0x6, (%rbx), %zmm1, %zmm0", "62f3f548030306", "refuses"),
     ("Z3-C9:valignq_z_m_hi", "valignq $0x6, (%rbx), %zmm17, %zmm16", "62e3f540030306", "refuses"),
+    # ⭐ Z3-C10a (D542 P1): the round-to-scale at scale 0, every (length, shape) cell at registers 0-15 and 16-31, register
+    # and memory sources (EVEX-only); x86isa implements no EVEX encoding.
+    ("Z3-C10a:vrndscalepd_x_r", "vrndscalepd $0x8, %xmm1, %xmm0", "62f3fd0809c108", "refuses"),
+    ("Z3-C10a:vrndscalepd_x_r_hi", "vrndscalepd $0x8, %xmm17, %xmm16", "62a3fd0809c108", "refuses"),
+    ("Z3-C10a:vrndscalepd_x_m", "vrndscalepd $0x8, (%rbx), %xmm0", "62f3fd08090308", "refuses"),
+    ("Z3-C10a:vrndscalepd_x_m_hi", "vrndscalepd $0x8, (%rbx), %xmm16", "62e3fd08090308", "refuses"),
+    ("Z3-C10a:vrndscalepd_y_r", "vrndscalepd $0xc, %ymm1, %ymm0", "62f3fd2809c10c", "refuses"),
+    ("Z3-C10a:vrndscalepd_y_r_hi", "vrndscalepd $0xc, %ymm17, %ymm16", "62a3fd2809c10c", "refuses"),
+    ("Z3-C10a:vrndscalepd_y_m", "vrndscalepd $0xc, (%rbx), %ymm0", "62f3fd2809030c", "refuses"),
+    ("Z3-C10a:vrndscalepd_y_m_hi", "vrndscalepd $0xc, (%rbx), %ymm16", "62e3fd2809030c", "refuses"),
+    ("Z3-C10a:vrndscalepd_z_r", "vrndscalepd $0x8, %zmm1, %zmm0", "62f3fd4809c108", "refuses"),
+    ("Z3-C10a:vrndscalepd_z_r_hi", "vrndscalepd $0x8, %zmm17, %zmm16", "62a3fd4809c108", "refuses"),
+    ("Z3-C10a:vrndscalepd_z_m", "vrndscalepd $0x8, (%rbx), %zmm0", "62f3fd48090308", "refuses"),
+    ("Z3-C10a:vrndscalepd_z_m_hi", "vrndscalepd $0x8, (%rbx), %zmm16", "62e3fd48090308", "refuses"),
     # ⛔ D61's row, and the reason this file exists.
     ("movnti",  "movntil %ecx, (%rbx)",     "0fc30b",             "refuses"),
     # ⛔⛔ P2 BATCH 37 (D170) — MOVMSKPS IS NOT AVAILABLE WORK, and it is the

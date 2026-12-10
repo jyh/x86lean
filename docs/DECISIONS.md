@@ -41437,3 +41437,10 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **Local gates, read AFTER the `git add`:** flag strictness CLEAN, 226 of 226, `hwprobe/evexrnd_bytes.py` among the 12
   data modules EXCLUDED; CI shards CLEAN; lean route 0 offenders; infra names 0 NEW; encoding 0 offenders; citations rc 1
   only on D521 and D524.
+
+### 6. P1's result (12-10 02:05-02:15 PST, read from the run's own log, yukon, the shared vendored `acl2`, an untracked `vendor` link; load 18-25)
+- **12 `FORMS` rows** (`Z3-C10a:`): each length × register and memory sources × registers 0-15 and 16-31, imm8 0x08
+  (0x0C at EVEX.256), the bytes clang's (EVEX-only: every row's bytes start 62).
+- **P1 HELD:** x86isa refuses all 12 at **91 of 91 pre-states** (`0 executed, 91 refused, 0 stalled`, each row).
+  `--check-encodings` CLEAN over 308 P2_FORMS + 2,527 FORMS (2,515 + these 12) with 2 disassemblers; `--check` CLEAN;
+  the selftest PASSES (12 red arms over 2,527 forms × 91 pre-states). `x86lean-diff` relinked through the wrapper, EXIT=0.
