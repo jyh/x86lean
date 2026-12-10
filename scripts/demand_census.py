@@ -2587,13 +2587,15 @@ def selftest():
     _c11c = frozenset({"vpconflictd", "vplzcntd"})
     # ⭐ Z3-C9 (D540): and class C's family C9, set BO's quadword alignment.
     _c9 = frozenset({"valignq"})
+    # ⭐ Z3-C10a (D542): and class C's family C10a, set BP's round-to-scale.
+    _c10a = frozenset({"vrndscalepd"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 and len(_c3) == 25 and len(_c1) == 2
-        and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7 and len(_c11a) == 2
-        and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1,
+        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a and len(_c3) == 25
+        and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7
+        and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1,
         f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, "
-        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2 and C9's 1)",
+        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1 and C10a's 1)",
         "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows

@@ -41456,3 +41456,33 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
 - **Two planted WANTs, each refuted:** the first row's WANT of `vrndscalepd_z_r_18_17_i0` and of `vrndscalepd_y_m_18_i1`
   with bit 0 flipped, copied into a scratch as `planted_*` theorems: `saltbuild EXIT=1`, 2 tagged errors, each "`decide`
   proved that the proposition … is false" at its own theorem (lines 18 and 29), nothing else.
+
+### 8. P5's result, the census credit (12-10 02:17-02:22 PST, read from the pipeline's own log, yukon; load 5-17)
+- **The edits:** 1 `siliconTable` row (`vrndscalepd`, the `EVEX.128/256/512` token, naming its function and theorem);
+  Tests.Coverage's table-order list gains it, and `d542_every_arm_is_a_row` (both arms) proves by `decide`;
+  `demand_census.py`'s evex-reader requires C10a's 1; set BP's `SILICON_PATHS` entry (`r_`, its pattern
+  `r_vrndscalepd…`, reading set BP's own header and naming the shared prefix); README's snapshot (599 more mnemonics,
+  486 of them vector) and scope paragraph, TRUSTBASE.
+- **The builds:** `x86lean-diff` relinked, `docs/COVERAGE.md` regenerated (+1 row), `Tests.Coverage` EXIT=0, 0 tagged.
+- **BEFORE, run at the base** (z3c9, 9f6a947): byte-equal to that tree's shipped `DEMAND-CENSUS.md` and `.json`.
+- **P5 HELD: the EVEX line rose by exactly +6, all glibc (4,941 → 4,947), every other column 0.** 5 of 5,904 JSON
+  figures moved: that line, its percentage, the new `silicon_evex_all` entry (6), and **ONE RESIDUE RELABEL, the five
+  instances §1 declared:** `miss_all` `vrndscalepd` 11 → 6 plus a new `vrndscalepd (vector operand)` 5. They are the
+  `{sae}` spellings in the braces bucket (Z4's), which the EVEX credit does not read, so once the model has the mnemonic
+  they are "mapped, in a form its state cannot represent" instead of "not mapped" (C9's relabel, D540 §8, in the same
+  shape). In glibc's markdown section: "not mapped at all" 17,335 → 17,324 (all 11), "mapped … cannot represent" 1,084
+  → 1,089 (the 5). No silicon, VEX, bound or covered figure moved. The model reads 853 mnemonics (852).
+- The selftests: demand-census PASS (363 arms), primitive-census OK, the silicon join OK over 2,195 probed forms (2,189 at
+  the base: +6, one mnemonic's three lengths × two shapes). README snapshot, claims, coverage prose, record revision,
+  encoding, positioning, README-Lean, source-roles, flag-strictness, CI-shard and infra-name gates rc 0; citations rc 1
+  only on D521 and D524.
+
+### 9. P3's encoding sweep: 0 NEW for C10a's 1 (12-10 02:2x PST, yukon; #257's tool from its own tree, 32b2bf2)
+- **The reading at fa5b266 (P2's commit, whose set BP is this head's):** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted
+  (baseline), 0 stale`, over 23 sets, 4,059 functions and 271 EVEX mnemonics; 494 (mnemonic, encoding) pairs, 41,002
+  instances.
+- **Its reach:** against D540's run at 0354a2f, this head adds exactly set BP (+1 set, +60 functions, +1 mnemonic) and **1
+  encoding key, 6 instances, refereed, none lost**: vrndscalepd 0F3A.66.W1 09/reg.512 6 (glibc). 6 = §1's 6; the 5
+  `{sae}` spellings are outside the tool's reading (embedded rounding is Z4's), said by its NOT READ line.
+- **OWED for P3:** silicon on both vendors (hwprobe on fa5b266 and 01994f6, both pushes, queued behind C9's); P0 at a load
+  under 5; P6; then P7's K.

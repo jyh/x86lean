@@ -2866,6 +2866,11 @@ def siliconTable : List Row :=
   -- EVEX encoding (D540 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
   , { mnemonic := "valignq", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C9, D540): the 2k quadwords of src2 (r/m, the LOW half) then src1 (EVEX.vvvv, the HIGH half) shifted right by imm8 mod k quadwords over the WHOLE concatenation, never within a 128-bit lane, the low k kept (alignqVec, the SDM's 2VL-bit shift; every quadword for every k and shift, C9.qwordAt_alignqVec); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D540 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VALIGND/VALIGNQ" }
+  -- ⭐ Z3-C10a (D542): class C's family C10a, the round-to-scale at scale 0, at registers 0-31, unmasked, register and
+  -- memory sources, refereed by silicon alone (set BP, mk_evexrnd_rows.py, set BC's FP frame, set AT's four features);
+  -- x86isa refuses every EVEX encoding (D542 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
+  , { mnemonic := "vrndscalepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, scale 0 (Z3-C10a, D542): each quadword of the source (r/m) rounded to an integral value by VROUNDPD's lane (roundLane: the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE), MXCSR's flags the OR over every lane; a nonzero scale imm8[7:4] halts, not modelled (C10a.rndscale_scale_halts); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D542 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPD" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

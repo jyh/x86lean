@@ -701,6 +701,10 @@ SILICON_PATHS = (
     # anything `w_`, measured over every one, D540 §1); x86isa refuses every EVEX encoding (D540 P1). Set AT's probe,
     # set AT's four features (no guard of its own).
     ("mk_evexalign_rows.py", "evexmov_probe.c", "w_", r'^  \{"[^"]+", (w_\w+), w_\w+_at, '),
+    # D542: set BP, class C's family C10a, the round-to-scale (`r_vrndscalepd_<x|y|z>_*`; the prefix is the vpermq set's
+    # too, name-distinct, read by row 244's gate, D542 §1); x86isa refuses every EVEX encoding (D542 P1). Set BC's probe
+    # (the FP frame), set AT's four features.
+    ("mk_evexrnd_rows.py", "evexfp_probe.c", "r_", r'^  \{"[^"]+", (r_vrndscalepd\w+), r_\w+_at, '),
 )
 
 

@@ -434,7 +434,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D538: class C's family C11c (set BN), in the table's order.
       (Op.evex (.pconflict .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.plzcnt .l512 (.lo .x0) (.lo .x1))).mnemonic,
       -- D540: class C's family C9 (set BO), in the table's order.
-      (Op.evex (.palignq .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic]
+      (Op.evex (.palignq .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      -- D542: class C's family C10a (set BP), in the table's order.
+      (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -549,6 +551,13 @@ theorem d540_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     (row (Op.evex (.palignq .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic
       && row (Op.evex (.palignqm .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C10a (D542 §8): both C10a arms spell a `siliconTable` row (`evex-reader` requires class B's 15, C3's 25, C1's 2,
+C2's 14, C5's 2, C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1 and C10a's 1). -/
+theorem d542_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (row (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic
+      && row (Op.evex (.prndscalem .l512 (.lo .x0) {} 8)).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
