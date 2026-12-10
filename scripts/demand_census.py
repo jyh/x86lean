@@ -697,7 +697,11 @@ def to_roster(m, ext=None, model=None):
 
 # ⭐ D386: `_` is part of a mnemonic. AVX's compare pseudo-ops are spelled `vcmplt_oqpd`, `vcmpnle_uqps`, …, and with
 # `[a-z0-9.]*` the key stopped at the `_` (`vcmplt`) and the rest of the mnemonic became an operand (158 in glibc).
-INSN_RE = re.compile(r"^\s*([0-9a-f]+):\s+([a-z][a-z0-9._]*)\s*(.*)")
+# ⭐ D528 (row 232): LLVM objdump prints a PSEUDO-PREFIX field (`{vex}`, and the `{…}` family: `{evex}`, `{vex3}`, `{disp32}`,
+# …) before the mnemonic where two encodings share one (AVX-VNNI's VEX `vpdpwssd` prints `{vex}`, its EVEX twin bare). The
+# mnemonic used to have to start [a-z], so such a line matched nothing and was DROPPED from every bucket and from `total`,
+# silently. The field is SKIPPED, never keyed: the BYTES decide the encoding (`raw_split`, D385), as for every line.
+INSN_RE = re.compile(r"^\s*([0-9a-f]+):\s+(?:\{[a-z0-9]+\}\s+)*([a-z][a-z0-9._]*)\s*(.*)")
 # ⛔⛔ TWO WAYS A MNEMONIC-LEVEL CENSUS OVER-CLAIMS, BOTH MEASURED RATHER THAN
 # FOOTNOTED.  This tool maps an objdump MNEMONIC to a roster name, but the model
 # covers FORMS -- so an instruction whose mnemonic the model has can still be
@@ -3126,6 +3130,32 @@ def selftest():
               ("" if ok else f"   EXPECTED {want}"))
         if not ok:
             bad.append("raw:" + line[:20])
+    # ⭐ D528 (row 232): LLVM objdump prints a PSEUDO-PREFIX field before the mnemonic of an encoding whose mnemonic it
+    # shares with another (`{vex}` on AVX-VNNI's VEX forms, whose EVEX twins print bare), and `INSN_RE` required the
+    # mnemonic to start [a-z], so the line landed in no bucket and not in `total`: SILENTLY. Red first: these five lines
+    # are clang's (`-mavxvnni -mavx512vnni -mavx512vl`) through this box's LLVM objdump, copied whole; at 0762b23 the
+    # count read 2 of 5 (all three `{vex}` lines dropped). The field is skipped, never keyed: the BYTES decide the encoding, as for every line (D385).
+    pseudo = [
+        ("       0: c4 e2 71 52 c2               \t{vex}\tvpdpwssd\t%xmm2, %xmm1, %xmm0", "vpdpwssd", "VEX-128 (v… xmm)"),
+        ("       5: 62 f2 75 08 52 c2            \tvpdpwssd\t%xmm2, %xmm1, %xmm0", "vpdpwssd", AVX512_NONEW),
+        ("      11: c4 e2 75 50 03               \t{vex}\tvpdpbusd\t(%rbx), %ymm1, %ymm0", "vpdpbusd", "AVX2/AVX (ymm)"),
+        ("      16: 62 f2 75 48 52 c2            \tvpdpwssd\t%zmm2, %zmm1, %zmm0", "vpdpwssd", AVX512_REG),
+        # the no-bytes format: the field is skipped there too (no bytes, so the text's own rule buckets it)
+        ("      30:\t{vex}\tvpdpwssd\t%xmm2, %xmm1, %xmm0", "vpdpwssd", "VEX-128 (v… xmm)"),
+    ]
+    _pc = _classify([l for l, _m, _b in pseudo])
+    _n = sum(_pc.values())
+    ok = _n == len(pseudo)
+    print(("  ✔ " if ok else "  ⛔ ") + f"a pseudo-prefixed line ({{vex}}) is COUNTED: {_n} of {len(pseudo)} lines in")
+    if not ok:
+        bad.append("raw:pseudo-count")
+    for line, mn, want in pseudo:
+        got = [(m, e) for (m, _k, _o, e) in _classify([line])]
+        ok = got == [(mn, want)]
+        print(("  ✔ " if ok else "  ⛔ ") + f"pseudo bucket {line.split(chr(9))[0].strip()[:24]:24s} -> {got}" +
+              ("" if ok else f"   EXPECTED {[(mn, want)]}"))
+        if not ok:
+            bad.append("raw:pseudo:" + line.strip()[:12])
     try:
         _classify(["   40: 62 f2 45 08 0b 4a 3c 11 22 33 44 55"])
         ok = False
