@@ -39255,3 +39255,14 @@ C1's; each step below is an act that banks inside an hour.
 - **Two mutants, each red where named, restored byte-equal (the restored tree rebuilt `EXIT=0`):** the `vpermt2q` row
   removed reds exactly `silicon_rows_name_ast_mnemonics` (Tests/Coverage.lean:422) and `d527_every_arm_is_a_row` (:466);
   the census's `evex-reader` without C2's 14 reds `d337:evex-reader`.
+
+### 9. P3's first reading: AMD HELD (hwprobe run 48447876228, ubuntu leg, head f022084, the P2 push's own run)
+- **The part:** AMD EPYC 9V45; the guard line reads `cpuid.07.ecx 00405fc6 required 00000002 VPCLMULQDQ=1 AVX512_VNNI=1
+  AVX512_VBMI=1`, `evexperm2 cpuid rc=0 … the OS reports AVX512_VBMI present`.
+- **The referee:** `rows 588 (fault 0, run 588) disagreements 0`, the count derived from the generator (588): **all 14
+  spellings at every length, registers 0-31, both tables of every two-table row, agree with silicon on this vendor.** The
+  run concluded success on all its jobs, and its set BF read 108 rows with 0 disagreements too.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF g_vpermt2b_z_r_18_17_19_s0`), plant-mem rc 1 (`DIFF
+  g_vpermb_z_m_18_17_a0`), plant-op rc 2 (`REFUSED g_vpermb_x_r_2_1_3`). **GNU as's first reading of set BG: 0 of 252
+  forms differ.**
+- **OWED for P3:** an INTEL part with AVX512_VBMI, and the encoding sweep.
