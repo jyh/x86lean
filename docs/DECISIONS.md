@@ -41900,3 +41900,23 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   unrelated error; re-run without the rename.)
 - **Owed:** P0's pin prices (§3: six pins at registers 17-18, three runs at a 1-minute load under 5; the load read 6.8
   with P6's differential running, so after it) and P7's K (its registration on a measurement machine).
+
+### 12. P6 and P0 (12-10 05:37-05:52 PST, yukon)
+- **P6 HELD.** The full differential, cut after its compare, at the P5 head (4d6e3c4; P7 changed no file `x86lean-diff`
+  reads) and at the base (z3-c10a e0b0a76), each RUN with `x86lean-diff` built in its own tree first (`saltbuild EXIT=0`):
+  both read **cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0
+  missing=0**, drivers rc 0, the oracle-availability gate and the driver-CR4 gate CLEAN in each, D542 §10's line field for
+  field. The head's compare ended 05:44, the base's 05:51. Both trees' large outputs (6.4 GB) were deleted once this was
+  recorded.
+- **P0 REFUTED, ON THE CHEAP SIDE, for two of six pins.** Six pins at registers 17-18, each the first whole row of a
+  `*_18_17` set BQ function, in set BC's frame (the pins' own theorem text, one row each), three runs through the route,
+  each rc 0 with 0 tagged errors and each started at a 1-minute load under 5 (4.94, 4.71, 4.71; the 5-minute read 6.6).
+  **Kernel ("type checking"), runs 1 / 2 / 3:** vrcp14pd EVEX.512 159 / 156 / 174 ms · vrcp14ps EVEX.512 154 / 146 / 164 ·
+  vrsqrt14pd EVEX.512 160 / 157 / 177 · vrsqrt14ps EVEX.512 173 / 178 / 203 · vrsqrt14pd EVEX.256 **119 / 134 / 145** ·
+  vrcp14ps EVEX.128 **65 / 73 / 79**. §3 sealed 100-800 ms a RCP14 pin and 150-900 ms a RSQRT14 pin: the four EVEX.512
+  pins are inside; the EVEX.128 RCP14 pin and the EVEX.256 RSQRT14 pin read BELOW the floor. The floor was the FP frame's
+  price taken from D494 §6's range, whose low end came from forms that also compute MXCSR's flags; a T-bound register form
+  writes no flag, and at 128 or 256 bits its frame is cheaper than any FP form measured there. The prediction failed in
+  the direction that costs nothing, and it failed: a sealed range is a claim about both ends.
+- **For P7's K:** the unit's 393 pins are priced by these readings at roughly 65-205 ms each (the whole unit elaborated
+  in 21 s), so its registration is a small one; it is owed on a measurement machine.
