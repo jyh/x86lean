@@ -40711,3 +40711,13 @@ paris/z3-c8 (6a31dea, which carries C4 to C8).
   83/reg.512 14 and /reg.256 1 (dav1d). 25 = §1's 25 credited, to the instance.
 - **OWED for P3:** silicon on both vendors, each with AVX512_VBMI (the z3-c11a runs 48488099131 and 48489865698 are
   queued). Then P7's K.
+
+### 12. P3's first silicon reading: INTEL HELD (hwprobe run 48488099131, the P2 push at a7eaa66, ubuntu leg, read 12-09 23:1x PST)
+- **The part:** Intel Xeon 6975P-C; the probe's ECX guard reads `cpuid.07.ecx 1b407f7e … AVX512_VBMI=1`, so set BL ran.
+- **The referee:** `rows 171 (fault 0, run 171) disagreements 0` (`evexqmul probe rc=0`, the generator's 171): **the low
+  quadword of every product (0, 1, all-ones, 2^63, 2^32 − 1, 2^32 among them) and every multishift control value 0-255,
+  at every length, registers 0-31, register and memory sources, agree with silicon on this part.** So the processor takes
+  the field cyclically ((f) disagrees on 78 rows) and masks the control to six bits ((d), 83).
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF p_vpmultishiftqb_z_r_18_17_19_s0 … REGISTERS DIFFER`),
+  plant-mem rc 1 (`DIFF p_vpmullq_z_m_18_17_a0 … MEMORY DIFFERS`), plant-op rc 2 (`REFUSED p_vpmullq_x_r_2_1_3`). GNU as on this leg: 0 of 42 differ. The same leg read set BK (684) again, 0 disagreements.
+- **OWED for P3:** an AMD AVX-512 part with VBMI (the dispatch 48489865698 is queued). Then P7's K.
