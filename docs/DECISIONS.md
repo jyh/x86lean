@@ -39365,3 +39365,16 @@ C1's; each step below is an act that banks inside an hour.
   588 … disagreements 0` with every plant exact: a second AMD part beside §9's 9V45.
 - **P3 HELD on both vendors** (§9 AMD EPYC 9V45 and this §'s 9V74, Intel Xeon 8370C). OWED for P3: `encoding_sweep.py
   --rev <the head>` (0 NEW for C2's 14), which needs #257 (D524) on master. Then the K on katmai (§10).
+
+### 13. P3's encoding sweep: 0 NEW for C2's 14 (12-09 18:09-18:12 PST, yukon; the tool from #257's branch, not yet on master)
+- **The instrument:** `scripts/encoding_sweep.py` at `paris/r229-encoding-sweep` 32b2bf2 (#257, not merged), run from that
+  tree with `--corpus <the corpus> --rev 04fe9a7` (this branch's head before the record merges), so the probes are this
+  head's `hwprobe/*_ops.S` assembled by clang and the baseline is #257's (vpxorq's 52 glibc `mem.256`, accepted there).
+- **The reading:** rc 0, `CLEAN — 1 unrefereed: 0 NEW, 1 accepted (baseline), 0 stale`, over 14 sets, 2,778 functions and
+  231 EVEX mnemonics; 213 ELF files, 442 (mnemonic, encoding) pairs over refereed mnemonics.
+- **Its reach, the control a zero needs:** against the same run at C1's head 3be708c (217 mnemonics), this head adds
+  exactly C2's 14 mnemonics, in 30 encoding keys and **1,554 instances, every key refereed**: §1's 1,541 credited, plus
+  vpermb's 11 that §1 declared in `AVX-512 (EVEX, no new state)`, plus 2 in `vmlinux-kernel` (its own column, never
+  pooled). The reconciliation is by totals (dav1d +9 and ffmpeg +2 against §1's columns, kernel +2); the 11's split by
+  column was not read separately.
+- **P3 COMPLETE:** both vendors (§9, §12) and the sweep. What remains for Z3-C2 is the K on katmai (§10).
