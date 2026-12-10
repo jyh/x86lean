@@ -40793,3 +40793,18 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
 - **The receipt (the triple):** `saltbuild X86` EXIT=0, 0 tagged errors, 95 warnings (C11a's count; none new);
   `Tests.Coverage` EXIT=0, 0 tagged; the audit EXIT=0, 0 tagged: `gfAffine_identity` `[propext, Quot.sound]`,
   `gfAffineLane` `[propext, Quot.sound]`, and the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.
+
+### 5. P0's result (12-09 23:15-23:2x PST, yukon, through the wrapper, LEAN_NUM_THREADS=4, load average 2.2-3.2 read beside each run)
+- Six pins, the seal's, two rows each, in set AT's frame (`emPre`/`emAgrees` copied into a scratch from
+  `Tests/AnchorsEvexMov.lean`), registers 17-19, inputs seeded random, expected values the MODEL's own (`#eval`, every row
+  stepped, none halted). Every pin proved by `decide`, three runs, each `saltbuild EXIT=0` with 0 tagged errors.
+- **Kernel ("type checking") a pin, runs 1 / 2 / 3:** `gfaff` EVEX.512 imm 0 1,090 / 1,210 / 1,070 ms · `gfaff` EVEX.512
+  imm 0x63 944 / 1,180 / 1,040 · `gfaff` EVEX.256 imm 0 882 / 1,080 / 893 · `gfaff` EVEX.128 imm 0x63 866 / 909 / 835 · the
+  load `gfaffm` EVEX.512 imm 0x63 1,690 / 1,540 / 1,600 · the load `gfaffm` EVEX.256 imm 0 1,260 / 1,250 / 1,260.
+- **P0 REFUTED, on the expensive side: 835 to 1,690 ms a pin, and EVERY pin above the sealed ceiling of 776 ms.** The range
+  was carried from the earlier families (C8's and C11a's) and never priced against this family's lane function, which is
+  the one thing that differs. Read beside it, not explained by it: the EVEX.128 pin costs within 6 % of the EVEX.256 one
+  (866 vs 882 ms in run 1), so the price is nearly flat in the length; `step`'s arm computes `zlanes` over all four lanes
+  whatever the length and the setter zeroes the rest (§4's code), which fits a flat price but is not measured as its cause.
+- **What it changes:** P7's K reads its pin count times THIS range, not the seal's; the sealed P7 sentence is read against
+  835-1,690 ms, and the new unit's place in PR 2's composite K is priced from it.
