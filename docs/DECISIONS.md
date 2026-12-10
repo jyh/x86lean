@@ -38812,3 +38812,17 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   boundary) and byte 31 of `q_vextracti64x4_z_m_17_i1`'s 32-byte store.
 - **OWED: the K on katmai** (row 226's slot, evidence's), against P0's re-priced range: 380 pins × 161-942 ms. The 185 s
   here is the unit's whole build under load, elaboration included, not a kernel reading.
+
+### 9. P6's result (12-09 ~16:1x PST, yukon; the head and the base each RUN, not read from a record)
+- **P6 HELD.** The full differential at the C3 head (z3c3 at 4610bbc's model, `x86lean-diff` built through the wrapper)
+  and at the base (paris/z3-c4 0e881b6, its own binary, in its own worktree) each read `cases=170199 matched=142834
+  explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`, **byte-equal** (`cmp` of the two
+  compare lines), compare rc 0 in both, the reference model checked at `acl2@c8897a34`, and the oracle-availability and
+  driver-CR4 gates CLEAN in both runs (the head's over 1,873 forms). The model did not change after 4610bbc (c6b3d90 adds
+  Tests and hwprobe only).
+- What it can see: nothing in the model x86isa runs moved. It cannot see C3 itself (x86isa runs no EVEX encoding), which
+  is P3's to referee.
+- Both runs used the driver CUT after its compare (`head -88 scripts/run_differential.sh` and an rc line, an untracked
+  copy placed in each tree's `scripts/`, since the driver reads its root from its own path, and deleted after): its last
+  step, `kernel_cost.py`, elaborates all of Tests under the profiler holding the fleet's lock (D522 §7 stopped it at
+  28 min) and is a reading of retired ceilings, not this prediction's. About 8 min a tree.
