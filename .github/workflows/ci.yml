@@ -350,6 +350,12 @@ jobs:
           python3 scripts/demand_census.py --check
           python3 scripts/census_redprobe.py
 
+      # D524 (row 229): the EVEX encoding sweep's SELFTEST (synthetic listings: the full-column parse, the reg/mem and
+      # length key, the masked exclusion, a control, a plant, the baseline and its STALE arm, a symlink read once). The
+      # sweep itself reads the corpus, which no runner has, so it runs locally like the census's regeneration.
+      - name: EVEX encoding sweep selftest (D524)
+        run: python3 scripts/encoding_sweep.py --selftest
+
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
       # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the

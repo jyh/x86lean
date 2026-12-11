@@ -38511,6 +38511,86 @@ as a second raise of the cap (the helm, @136,484,567).
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
 
+## D524 — Row 229: `scripts/encoding_sweep.py` — does the corpus run an EVEX encoding that no hwprobe function runs? Z3-C4's §11 defect class, swept over every EVEX set; one gap found (vpxorq m256, 52 glibc instances), baselined with its reason
+
+**Why.** The census credits an EVEX mnemonic by its disassembly TEXT; silicon referees the BYTES a probe function runs,
+and two encodings can share one text. Z3-C4's record §11 (row 228, on paris/z3-c4; it lands with that family's PR) found the first case: vmovq's EVEX memory forms
+were credited (277 instances) on silicon rows of clang's encodings (F3 0F W1 7E, 66 0F W1 D6), while the corpus, built
+by GNU as, runs only GNU's (66 0F W1 6E, 66 0F W1 7E). Naming one defect is not finding its siblings, so before the next
+family is sealed the same question is asked of every mnemonic an EVEX probe referees, and the answer is a tool.
+
+### 1. The tool
+- **Probes:** every `hwprobe/*_ops.S` assembled by clang (x86-64 ELF); the instruction at each `<name>_at` label is the
+  one the probe compares, so its bytes are what silicon ran. `--rev REV` reads the `.S` files at a git revision.
+- **Corpus:** every ELF file under `--corpus`, a symlink skipped (a `.so` symlink is the same binary), through the same
+  `objdump`; unmasked EVEX instructions only.
+- **The key:** map · pp · W · opcode · register/memory (ModRM.mod) · EVEX length. A corpus key of a refereed mnemonic that
+  no probe function runs is UNREFEREED. A known one is declared in `scripts/encoding_sweep_baseline.tsv` with its
+  reason; a NEW one fails (rc 1), and so does a baseline line whose key is now refereed or gone (STALE). Refuses (rc 2)
+  when it read no probe function or no corpus file. Its limits print beside every verdict.
+
+### 2. The control found two needle defects in the scratch sweep, before it found anything else
+- Without ModRM.mod in the key, vmovq's GPR forms (66 0F W1 6E and 7E with a register operand, which set BD runs) hid
+  its GNU memory forms, and the CONTROL (the probes before Z3-C4's §11 (row 228)) read 0.
+- LLVM objdump's bytes column, when full (a 10-byte encoding), ends in a TAB, not a space: a regex wanting a space after
+  every byte took the last byte (`ff`) as the mnemonic, and every long encoding left its row (the control read 104 GNU
+  loads where `objdump | grep` reads 105). The parse now takes either separator, and a selftest arm reads that line.
+- A third, in the counts only: following symlinks read dav1d's library twice (318 stores for 159).
+
+### 3. The readings (213 ELF files in the corpus)
+- **Red backwards, `--rev d832bea`** (the probes before Z3-C4's §11 (row 228)): FAIL, rc 1: vmovq 66 0F W1 6E/mem.128 **105** NEW (dav1d
+  37 · x264 66 · ffmpeg 2) and 66 0F W1 7E/mem.128 **172** NEW (dav1d 159 · glibc 12 · x264 1), Z3-C4's §11 (row 228)'s 277 exactly;
+  the probes ran 6E/7E with a register and F3 7E / 66 D6 with memory.
+- **`--rev 953937c`** (paris/z3-c4, Z3-C4's §11 (row 228) applied): 11 sets, 2,110 functions, 190 mnemonics; 386 pairs over 35,843
+  instances; CLEAN with one accepted line.
+- **This tree (master 0762b23):** 10 sets, 1,937 functions, 175 mnemonics (set BD is not on master; vmovq is then
+  refereed by no EVEX probe, so it is out of scope here, not passed); 373 pairs over 35,264 instances; CLEAN, one
+  accepted line.
+- **THE FINDING, baselined:** vpxorq's memory form at EVEX.256 (0F.66.W1 EF/mem.256), **52 instances, all glibc**. Set AU
+  (D484) runs the q kinds (vpxorq, vporq, vpandq, vpandnq) at one register triple per length and their memory form at
+  512 only. Unmasked, the element size changes no bit and the arm is one `logicm` over every length, so the model's
+  answer is not in doubt; the claim that silicon ran the corpus's bytes is. The rows are owed (row 229 (b)), and the
+  line goes STALE when they land.
+
+### 4. Receipts
+- `--selftest`: 14 arms, no corpus and no assembler (synthetic listings): the full-column parse (10 bytes), GNU's
+  `{evex}` pseudo-prefix, reg vs mem and length in the key, the opmask/zeroing/EVEX.b exclusion, a VEX encoding unkeyed,
+  the probe listing's one instruction per label, a CONTROL (a refereed key passes; an unprobed mnemonic is out of
+  scope), a PLANT (clang's load only: GNU's reads NEW), the baseline (accepted) and its STALE arm, a symlink read once,
+  and a reasonless baseline line refused. CI's `build` job runs it; the sweep itself needs the corpus and runs locally.
+- Red backwards, the scratch sweep's own defects restored as mutants of the tool, each run as a copy: ModRM.mod out
+  of the key reds 3 arms; a space-only bytes regex reds the full-column arm, reading `('ff', 9)`, the defect itself;
+  symlinks followed reds the one-binary arm (2 files, 2 instances).
+- **Limits, printed with every verdict:** opmask, zeroing and embedded broadcast/rounding encodings are wave Z2's; VEX and
+  legacy encodings are refereed by the x86isa differential through XED's decode (TRUSTBASE), not read here; a mnemonic
+  no EVEX probe referees is not credited on the EVEX line; demand is printed, never judged.
+
+### 5. The non-author read of #257 (kent, at 991e93e, bus @137,358,750: 1 HIGH, 3 MED, 5 LOW, 5 NOTE), taken red first
+- **H1, the HIGH:** two `open(…, "w")` calls without `encoding=` (the `--json` writer and a selftest fixture), so CI's
+  step 19 (`check_encoding.py`) failed the `build` job and SKIPPED every later step, D524's own selftest step among them:
+  it had never run in CI. Red: `check_encoding.py` on the old file rc 1, its two offenders. Fixed (`encoding="utf-8"` on
+  both, and on the selftest's temporary file): rc 0, 0 offenders over 202 files.
+- **M1:** the corpus prefilter read LLVM objdump's `: 62 ` only; GNU objdump separates the address with a TAB, so on Linux
+  every instance was dropped and the sweep could read CLEAN over nothing. The prefilter is a regex over both dialects, and
+  `main_run` now REFUSES (rc 2) when no unmasked EVEX instance was read, not only when no file was.
+- **M2, DECLARED, not changed:** the key reads ModRM as register or memory only, so a memory form's addressing
+  (displacement size, disp8*N, SIB, RIP-relative) is one key. The LIMITS line now says so beside every verdict.
+- **M3:** the selftest never called `main_run`, the function whose rc a gate reads, and a length field read with `& 1`
+  survived it. `main_run` takes its probe side, corpus side and baseline as arguments, and the selftest drives it to all
+  eight verdicts (CLEAN 0, NEW 1, baselined 0, STALE 1, no corpus file 2, no EVEX instance 2, a malformed baseline 2, a
+  duplicated key 2); a new arm keys all three EVEX lengths.
+- **The LOWs:** L2, a file under a dot-directory (`.libs/`) is read (`os.walk`, not `glob("**")`); L3, a segment override
+  or an addr32 prefix before 62 is keyed past; L4, a key baselined twice REFUSES (a reason's CONTENT is declared unjudged,
+  in LIMITS); L5, a malformed baseline REFUSES with rc 2, not an uncaught error, and the docstring states the rc of an
+  unknown flag.
+- **Red first:** the new arms against the unfixed tool read M1 0 instances, L3 0 of 2, L2 1 of 2, and the `main_run` arm
+  could not run. After the fixes the selftest passes. **Six mutants, each red:** `main_run` returning 0 and the length
+  field `& 1` (the two that survived before) each red their arm; the old prefilter reds M1 and L3 (a prefixed line never
+  matched it either); the prefix skip, the zero-instance refusal and the duplicate check, each dropped, red their arms.
+- **The corpus sweep with the fixed tool** (~/x86lean-corpus, LLVM objdump): CLEAN rc 0, 213 ELF files, 373 pairs,
+  35,264 instances, the same figures as before, so the corpus holds no dot-directory file and no prefixed EVEX instance
+  (L2 and L3 were latent here). The vpxorq EF/mem.256 line stays accepted.
+
 ## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
 
 **Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
