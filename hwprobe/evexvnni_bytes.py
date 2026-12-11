@@ -37,4 +37,10 @@ BYTES = {
     "n_vpdpbusd_z_r_18_1_3": "62e2754850d3",
     "n_vpdpbusd_z_m_2_1": "62f275485013",
     "n_vpdpbusd_z_m_18_17": "62e275405013",
+    "n_vpdpwssd_x_r_2_2_3": "62f26d0852d3",
+    "n_vpdpwssd_y_r_2_2_3": "62f26d2852d3",
+    "n_vpdpwssd_z_r_2_2_3": "62f26d4852d3",
+    "n_vpdpbusd_x_r_2_2_3": "62f26d0850d3",
+    "n_vpdpbusd_y_r_2_2_3": "62f26d2850d3",
+    "n_vpdpbusd_z_r_2_2_3": "62f26d4850d3",
 }

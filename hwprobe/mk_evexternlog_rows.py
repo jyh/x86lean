@@ -17,7 +17,8 @@ runs the SAME seeds and imm8 as its vpternlogd twin (same length, shape, registe
 design's claim directly: the two encodings on identical inputs.
 THE TRUTH TABLES (D529 §2): each (mnemonic, length, shape, registers) has three functions, slots i0 and i1 cycling through
 the 27 NAMED tables (the 15 the corpus runs, the three projections 0xf0 = DEST, 0xcc = SRC1, 0xaa = SRC2, the eight
-single minterms, and 0x00), slot i2 a seeded random table.
+single minterms, and 0x00), slot i2 a seeded random table. D547: the destination IS src1 (registers 2, 2, 3) at every
+length, appended after each mnemonic's earlier forms so no earlier form's imm8 moves.
 No form here has an alignment rule, so a memory row runs at two aligned addresses and at 0x48 past a 64-byte boundary;
 every row is a RUN row. NOT READ: masked or broadcast ({1toN}) spellings (wave Z2), an address but the three offsets.
 
@@ -63,18 +64,30 @@ def ops():
             shapes = [("r", d, a, s) for d, a, s in [(2, 1, 3), (18, 17, 19), (2, 17, 3), (18, 1, 3)]] + \
                      [("m", d, a, None) for d, a in [(2, 1), (18, 17)]]
             for sh, d, a, s in shapes:
-                regs = "%d_%d_%d" % (d, a, s) if sh == "r" else "%d_%d" % (d, a)
-                for slot in range(3):
-                    key = "%d_%s_%s_i%d" % (ln, sh, regs, slot)
-                    if slot < 2:
-                        imm = NAMED[k % len(NAMED)]
-                        k += 1
-                    else:
-                        imm = random.Random("imm_" + key).getrandbits(8)
-                    src2 = "%%%s%d" % (r, s) if sh == "r" else "(%rbx)"
-                    out.append(("j_%s_%s_%s_%s_i%d" % (mn, W[ln][0], sh, regs, slot), mn, ln, sh, d, a, s,
-                                "%s $0x%02x, %s, %%%s%d, %%%s%d" % (mn, imm, src2, r, a, r, d), imm, key))
+                k = _forms(out, mn, ln, r, sh, d, a, s, k)
+        # ⭐ D547 (kent's LOW 1 on #266): the destination IS src1, register 2, every length. APPENDED after the mnemonic's
+        # earlier forms, because the slot counter `k` hands the NAMED imm8s out in order: inserted mid-list they would
+        # move every later form's imm8, and those rows' silicon readings (P3) would describe rows that no longer exist.
+        for ln in (128, 256, 512):
+            k = _forms(out, mn, ln, W[ln][1], "r", 2, 2, 3, k)
     return out
+
+
+def _forms(out, mn, ln, r, sh, d, a, s, k):
+    """The three imm8 slots of one (mnemonic, length, shape, registers): two NAMED in turn, one random by key. Returns the
+    slot counter."""
+    regs = "%d_%d_%d" % (d, a, s) if sh == "r" else "%d_%d" % (d, a)
+    for slot in range(3):
+        key = "%d_%s_%s_i%d" % (ln, sh, regs, slot)
+        if slot < 2:
+            imm = NAMED[k % len(NAMED)]
+            k += 1
+        else:
+            imm = random.Random("imm_" + key).getrandbits(8)
+        src2 = "%%%s%d" % (r, s) if sh == "r" else "(%rbx)"
+        out.append(("j_%s_%s_%s_%s_i%d" % (mn, W[ln][0], sh, regs, slot), mn, ln, sh, d, a, s,
+                    "%s $0x%02x, %s, %%%s%d, %%%s%d" % (mn, imm, src2, r, a, r, d), imm, key))
+    return k
 
 
 OPS = ops()
@@ -98,6 +111,12 @@ def step(op, regs, buf, off, defect=None):
     src1 = bytes(regs[a - 16 if (defect == "alias-v" and a >= 16) else a])
     src2 = bytes(regs[s]) if shape == "r" else bytes(buf[addr:addr + nb]) + bytes(64 - nb)
     dst = bytes(64) if defect == "dest-not-read" else bytes(regs[d])
+    if defect == "staged-dst":
+        # (g) D547 (kent's LOW 1 on #266): THE EXPANSION THROUGH THE REGISTER FILE. The destination is WRITTEN with an
+        # intermediate (DEST XOR SRC1) before src1 is RE-READ: right whenever the destination is not src1, wrong when
+        # they are one register (src1 then reads 0 wherever the truth table depends on it).
+        regs[d][:] = bytes(x ^ y for x, y in zip(dst, src1))
+        src1 = bytes(regs[a])
     out = bytearray(64)
     for i in range(512):
         x, y, z = bit(dst, i), bit(src1, i), bit(src2, i)
@@ -146,6 +165,7 @@ WRONG = [
     ("(e) bits 511:len KEPT (no EVEX zeroing)", "keep-high"),
     ("(f1) src1 in 16-31 read from 0-15 (EVEX.V' dropped)", "alias-v"),
     ("(f2) a destination in 16-31 written to 0-15 (EVEX.R' dropped)", "alias-r"),
+    ("(g) the destination WRITTEN (DEST XOR SRC1) before src1 is re-read (D547)", "staged-dst"),
 ]
 
 ROWS = []

@@ -261,3 +261,39 @@ FN(n_vpdpbusd_z_m_18_17)
 AT(n_vpdpbusd_z_m_18_17_at)
         vpdpbusd (%rbx), %zmm17, %zmm18             /* 62 e2 75 40 50 13 */
         POST
+
+FN(n_vpdpwssd_x_r_2_2_3)
+        PRE
+AT(n_vpdpwssd_x_r_2_2_3_at)
+        vpdpwssd %xmm3, %xmm2, %xmm2                /* 62 f2 6d 08 52 d3 */
+        POST
+
+FN(n_vpdpwssd_y_r_2_2_3)
+        PRE
+AT(n_vpdpwssd_y_r_2_2_3_at)
+        vpdpwssd %ymm3, %ymm2, %ymm2                /* 62 f2 6d 28 52 d3 */
+        POST
+
+FN(n_vpdpwssd_z_r_2_2_3)
+        PRE
+AT(n_vpdpwssd_z_r_2_2_3_at)
+        vpdpwssd %zmm3, %zmm2, %zmm2                /* 62 f2 6d 48 52 d3 */
+        POST
+
+FN(n_vpdpbusd_x_r_2_2_3)
+        PRE
+AT(n_vpdpbusd_x_r_2_2_3_at)
+        vpdpbusd %xmm3, %xmm2, %xmm2                /* 62 f2 6d 08 50 d3 */
+        POST
+
+FN(n_vpdpbusd_y_r_2_2_3)
+        PRE
+AT(n_vpdpbusd_y_r_2_2_3_at)
+        vpdpbusd %ymm3, %ymm2, %ymm2                /* 62 f2 6d 28 50 d3 */
+        POST
+
+FN(n_vpdpbusd_z_r_2_2_3)
+        PRE
+AT(n_vpdpbusd_z_r_2_2_3_at)
+        vpdpbusd %zmm3, %zmm2, %zmm2                /* 62 f2 6d 48 50 d3 */
+        POST

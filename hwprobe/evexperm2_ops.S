@@ -1557,3 +1557,111 @@ FN(g_vpermt2pd_z_m_18_17)
 AT(g_vpermt2pd_z_m_18_17_at)
         vpermt2pd (%rbx), %zmm17, %zmm18            /* 62 e2 f5 40 7f 13 */
         POST
+
+FN(g_vpermt2b_x_r_2_2_3)
+        PRE
+AT(g_vpermt2b_x_r_2_2_3_at)
+        vpermt2b %xmm3, %xmm2, %xmm2                /* 62 f2 6d 08 7d d3 */
+        POST
+
+FN(g_vpermt2b_y_r_2_2_3)
+        PRE
+AT(g_vpermt2b_y_r_2_2_3_at)
+        vpermt2b %ymm3, %ymm2, %ymm2                /* 62 f2 6d 28 7d d3 */
+        POST
+
+FN(g_vpermt2b_z_r_2_2_3)
+        PRE
+AT(g_vpermt2b_z_r_2_2_3_at)
+        vpermt2b %zmm3, %zmm2, %zmm2                /* 62 f2 6d 48 7d d3 */
+        POST
+
+FN(g_vpermt2w_x_r_2_2_3)
+        PRE
+AT(g_vpermt2w_x_r_2_2_3_at)
+        vpermt2w %xmm3, %xmm2, %xmm2                /* 62 f2 ed 08 7d d3 */
+        POST
+
+FN(g_vpermt2w_y_r_2_2_3)
+        PRE
+AT(g_vpermt2w_y_r_2_2_3_at)
+        vpermt2w %ymm3, %ymm2, %ymm2                /* 62 f2 ed 28 7d d3 */
+        POST
+
+FN(g_vpermt2w_z_r_2_2_3)
+        PRE
+AT(g_vpermt2w_z_r_2_2_3_at)
+        vpermt2w %zmm3, %zmm2, %zmm2                /* 62 f2 ed 48 7d d3 */
+        POST
+
+FN(g_vpermt2d_x_r_2_2_3)
+        PRE
+AT(g_vpermt2d_x_r_2_2_3_at)
+        vpermt2d %xmm3, %xmm2, %xmm2                /* 62 f2 6d 08 7e d3 */
+        POST
+
+FN(g_vpermt2d_y_r_2_2_3)
+        PRE
+AT(g_vpermt2d_y_r_2_2_3_at)
+        vpermt2d %ymm3, %ymm2, %ymm2                /* 62 f2 6d 28 7e d3 */
+        POST
+
+FN(g_vpermt2d_z_r_2_2_3)
+        PRE
+AT(g_vpermt2d_z_r_2_2_3_at)
+        vpermt2d %zmm3, %zmm2, %zmm2                /* 62 f2 6d 48 7e d3 */
+        POST
+
+FN(g_vpermt2q_x_r_2_2_3)
+        PRE
+AT(g_vpermt2q_x_r_2_2_3_at)
+        vpermt2q %xmm3, %xmm2, %xmm2                /* 62 f2 ed 08 7e d3 */
+        POST
+
+FN(g_vpermt2q_y_r_2_2_3)
+        PRE
+AT(g_vpermt2q_y_r_2_2_3_at)
+        vpermt2q %ymm3, %ymm2, %ymm2                /* 62 f2 ed 28 7e d3 */
+        POST
+
+FN(g_vpermt2q_z_r_2_2_3)
+        PRE
+AT(g_vpermt2q_z_r_2_2_3_at)
+        vpermt2q %zmm3, %zmm2, %zmm2                /* 62 f2 ed 48 7e d3 */
+        POST
+
+FN(g_vpermt2ps_x_r_2_2_3)
+        PRE
+AT(g_vpermt2ps_x_r_2_2_3_at)
+        vpermt2ps %xmm3, %xmm2, %xmm2               /* 62 f2 6d 08 7f d3 */
+        POST
+
+FN(g_vpermt2ps_y_r_2_2_3)
+        PRE
+AT(g_vpermt2ps_y_r_2_2_3_at)
+        vpermt2ps %ymm3, %ymm2, %ymm2               /* 62 f2 6d 28 7f d3 */
+        POST
+
+FN(g_vpermt2ps_z_r_2_2_3)
+        PRE
+AT(g_vpermt2ps_z_r_2_2_3_at)
+        vpermt2ps %zmm3, %zmm2, %zmm2               /* 62 f2 6d 48 7f d3 */
+        POST
+
+FN(g_vpermt2pd_x_r_2_2_3)
+        PRE
+AT(g_vpermt2pd_x_r_2_2_3_at)
+        vpermt2pd %xmm3, %xmm2, %xmm2               /* 62 f2 ed 08 7f d3 */
+        POST
+
+FN(g_vpermt2pd_y_r_2_2_3)
+        PRE
+AT(g_vpermt2pd_y_r_2_2_3_at)
+        vpermt2pd %ymm3, %ymm2, %ymm2               /* 62 f2 ed 28 7f d3 */
+        POST
+
+FN(g_vpermt2pd_z_r_2_2_3)
+        PRE
+AT(g_vpermt2pd_z_r_2_2_3_at)
+        vpermt2pd %zmm3, %zmm2, %zmm2               /* 62 f2 ed 48 7f d3 */
+        POST

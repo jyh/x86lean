@@ -42303,3 +42303,58 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   master's, Azure) read H 460, B 407, H + B 867, builds 3,012 s head and 2,279 s base; the fit, which did not include it,
   gives 256.3 minutes, and the job read 262.4 (residual +6.1, inside -30 to +27). PR 1's own Tests.Coverage shard
   already carries §3's PR 2 estimate for it (866), on a draw of about 1.06.
+
+## D547 — kent's LOW 1 on #266 (row 251): an aliased-register pin for VPDPWSSD/VPDPBUSD, VPTERNLOGD/Q and VPERMT2*, each refusing a wrong rule no earlier row could see (O4)
+
+**Why.** kent's read of #266 (bus @137,716,192, LOW 1): no anchor of sets BF (C1), BH (C5) or BG (C2) has the destination
+in the same register as a source it reads, so a model that writes its destination before it has read that source passes
+every row. In VNNI and ternlog the destination is itself an operand (the accumulator, the truth table's A); in VPERMT2 it
+is table 1. Placed in Wave Z3 PR 2's window, before its composite K, because new pins change the generated Anchors files
+and a standalone fix would cost a K of its own (@137,722,113).
+
+### 1. The wrong rule first, then the rows (red first)
+Each family's textbook gains one wrong rule, `staged-dst`: an implementation that WRITES the destination between reading
+it and reading the aliased source. Right whenever the destination is not that source, so before any aliased form existed
+`--refuse-wrong` read it NOT REFUSED in all three, rc 1:
+- VNNI (i): the first half of each dword's products added into the destination, which is written, and src1 re-read for
+  the second half (a composition through the register file): **0 of 108** rows.
+- ternlog (g): the destination written with an intermediate (DEST XOR SRC1) before src1 is re-read: **0 of 252**.
+- perm2 (i): table 1 copied out, the destination written (cleared), then VPERMT2's index read: **0 of 588**. (A first
+  form of this rule, the index re-read after the destination's LOW half is written, was refused by 0 rows even WITH the
+  aliased forms: the second pass reads only the high half's indices, which the first pass never wrote. Replaced, not
+  kept.)
+
+### 2. The forms: the destination IS the source, registers 2, 2, 3, every length
+- VNNI: `vpdpwssd`/`vpdpbusd` `%r3, %r2, %r2` at x, y, z: **6 functions, 18 rows** (108 → 126 rows, 36 → 42 functions).
+- ternlog: `vpternlogd`/`q` `$imm, %r3, %r2, %r2` at x, y, z, three imm8 slots each (two NAMED in turn, one random by
+  key, as every form): **18 functions, 36 rows** (252 → 288 rows, 108 → 126 functions); each q twin runs its d twin's inputs.
+- perm2: `vpermt2{b,w,d,q,ps,pd}` `%r3, %r2, %r2` at x, y, z: **18 functions, 36 rows** (588 → 624, 252 → 270). VPERMI2's
+  destination is its index by definition, and the one-table permutes have no destination operand to alias.
+- **APPENDED LAST, so no earlier row moves.** VNNI and perm2 draw every row's seeds from ONE stream in OPS order
+  (`random.Random(5260)`, `(5270)`), and ternlog hands its NAMED imm8s out by a counter in order. My first VNNI build put
+  the form mid-list and re-seeded every later row (98 lines of `Tests/AnchorsEvexVnni.lean` changed): those rows' silicon
+  readings (P3, Intel and AMD) would have described rows that no longer exist. Now each family's earlier bytes (the
+  `*_bytes.py` entries, clang's) and earlier anchor lines are byte-identical: **0 deleted lines** in each Anchors file.
+
+### 3. What the new rows refuse (each family's `--refuse-wrong`, rc 0)
+- VNNI (i): **17 of the 18** aliased rows, 0 earlier rows. The 18th, `n_vpdpbusd_y_r_2_2_3_s1`, agrees: in that seed no
+  dword's partial sum carries out of its low 16 bits, so the re-read bytes 2-3 are the original bytes.
+- ternlog (g): **16 of the 36**, 0 earlier. The 20 that agree carry imm8 0xf6, 0xf8, 0xfe or 0xff: with DEST = SRC1 the
+  table index is (A, A, C) and the rule reads (A, 0, C), which differ only at A = 1, where those four tables' bits 4-5
+  equal bits 6-7. Every (mnemonic, length) has a refusing slot.
+- perm2 (i): **36 of the 36**, 0 earlier.
+- Every earlier wrong rule is still refused, and each family's `--selftest`, the Anchors `--check` and `--selftest` are
+  green. The VNNI selftest's overflow-row count is now derived from OPS (it read the literal 2 × 3 × 4).
+
+### 4. Owed
+- **The model.** The three Anchors modules elaborate the new theorems by `decide` (§5 records the build).
+- **Silicon.** The probe runs the new functions where hwprobe draws AVX-512 VNNI (BF), AVX-512F (BH) and VBMI (BG): P3 on
+  Intel and on AMD is OWED for these 90 rows, as row 246's Intel P3 already is for C10a.
+- The composite K on katmai measures the three modules with the rows they now carry.
+
+### 5. The model, by the kernel (yukon, 2026-12-11 ~01:5x PST)
+`scripts/lean_route.py build Tests.AnchorsEvexVnni Tests.AnchorsEvexTernlog Tests.AnchorsEvexPerm2` through the fleet
+wrapper (4 threads), on z3c10b's built `.lake` (only these three modules rebuilt): **route rc 0, "Build completed
+successfully (27 jobs)", 0 tagged errors** (counted in both orders), every new row's theorem elaborated by `decide`:
+Vnni 38 s, Ternlog 68 s, Perm2 132 s wall. These are yukon readings under the wrapper's cap, NOT the K's: the composite K
+on katmai prices the three modules.
