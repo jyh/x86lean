@@ -42014,3 +42014,9 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   draw read by §2's method; a job outside that band refutes §3's price.
 - Every shard ends inside its 330 minutes on a draw up to 1.25; a timeout on a lower draw refutes §3. Shards 1 and 11
   at a draw above 1.25 are §4's case, not a refutation.
+
+### 7. Out of sample, read after §6 was written
+- #266's run 48708519279 finished after §3's fit: its `kernel-delta-shard (2)` (Tests.Coverage alone; PR 1's tree over
+  master's, Azure) read H 460, B 407, H + B 867, builds 3,012 s head and 2,279 s base; the fit, which did not include it,
+  gives 256.3 minutes, and the job read 262.4 (residual +6.1, inside -30 to +27). PR 1's own Tests.Coverage shard
+  already carries §3's PR 2 estimate for it (866), on a draw of about 1.06.
