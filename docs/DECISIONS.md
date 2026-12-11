@@ -38398,6 +38398,30 @@ read, and its clean line says so (kent's LOW 2 on #253).
   the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
 
+## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
+
+**Why.** ci.yml run 48497909420 (a dispatch on paris/z3-c11b bc007af, 12-10) failed `kernel-cost-selftest` at "Run
+leanprover/lean-action@v1": `The action has timed out` at 3,596,598 ms, the build at module **151 of 155** (the cache
+restored a 53 MB partial key). D505 set that step to 60 minutes when Z1's tree needed more than 30; the Z3 stack's tree
+now needs more than 60, and each later PR head of the stack carries a larger tree than this one.
+
+### 1. The readings (ten completed runs, each step's own start and end, read 12-10 04:2x PST)
+- **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
+  48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
+  48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
+- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
+  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
+  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
+  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
+
+### 2. The decision
+- **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
+  (`check_ci_shards.py` check 11 reads it CLEAN). 220 is 1.9× the largest selftest reading; 120 is 2.6× the largest
+  completed build and twice the cap the stack's tree exceeded.
+- **What would show it wrong:** a selftest step reaching 220 (its control profiles the whole tree, so it grows with it),
+  or a build reaching 120. Either is read job by job at the stack's PR heads; the move then is a SHARDED selftest, not a
+  wider cap, since 350 is the budget below GitHub's 360.
+
 ## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
 
 **Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
@@ -38574,3 +38598,101 @@ family is sealed the same question is asked of every mnemonic an EVEX probe refe
   (an arm pins the once; `glob("**")` put back reds it and the dot-directory arm). The 213-file corpus holds none (its
   figures did not move). NOTE 1: my post's per-file line counts for §5 were split by guess from the total; measured, the
   tool +84 −17 and this record +26.
+
+## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
+
+**Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
+AVX-512, so both ran-jobs failed closed, as designed (D446; #254's own record of the refusal shape). `evexmov-ran` printed each leg's
+`REFUSED <processor>`. `evexsh-ran` printed `find: 'legs': No such file or directory` and `legs that read set AZ: 0`.
+The cause is in `hwprobe.yml`: set AZ's guard runs only `if: env.EVEXMOV == 'present'`, so on a leg where set AT's
+guard read AVX-512 absent it was skipped, no `evexsh_leg.out` was written, `upload-artifact` found no file (it warns,
+uploads nothing), and the ran-job downloaded nothing. That red is indistinguishable from a leg that died before writing.
+Set AR's guard (`aesy_leg.out`, `clmul256-ran`) has no such condition, so its `REFUSED` line is written wherever the
+feature is absent (its `RAN` line comes later, from the rows step, once the rows pass; a present leg whose rows fail
+writes none, and its job is red then anyway).
+
+### The change
+One step after set AZ's guard, `if: env.EVEXMOV != 'present'`, writes `REFUSED <brand> (set AT read AVX-512 absent, so
+set AZ was not asked)` to `evexsh_leg.out`, the brand read from set AT's own `evexmov_cpuid.out`. The job's verdict is
+unchanged: no leg RAN, so it stays red, fail-closed; the red now says why.
+
+### Red first, by simulation (the step's own text, extracted from the YAML; bash 3.2)
+- OLD (guard skipped, nothing written), through `evexsh-ran`'s step script: `find: legs: No such file or directory`,
+  `legs that read set AZ: 0`, rc 1.
+- NEW: `legs/evexsh-ubuntu-latest/evexsh_leg.out: REFUSED AMD EPYC 7763 64-Core Processor (set AT read AVX-512 absent,
+  so set AZ was not asked)`, `legs that read set AZ: 0`, rc 1.
+- The first draft wrote the message inside `${brand:-…}` with an apostrophe; `bash -n` under bash 3.2 (the shell of the
+  macOS runner's `run:`) refused it. The step carries no quote inside an expansion.
+
+**Prediction for the PR's hwprobe run** (the workflow file is in its `paths:`): on a draw without AVX-512, `evexsh-ran`
+is red and lists one `REFUSED <processor>` line per leg; on a draw with AVX-512 on any leg, it reads `RAN` there and is
+green, as at 3053db57 (run 48228990349). WRONG IF a no-AVX-512 draw still prints `find: 'legs'`.
+
+**Judged on #256's own hwprobe run 48291426919 (pull_request): HALF DRAWN, and that half HOLDS.** The draw was an AMD
+EPYC 9V45 on ubuntu-latest (AVX-512 present: the new step skipped, the leg read `RAN`) and the i7-8700B on
+macos-15-intel (set AT absent: the new step RAN under the runner's own bash and wrote `REFUSED Intel(R) Core(TM)
+i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)`). `evexsh-ran` listed both legs' lines,
+read `legs that read set AZ: 1`, and was green. The red arm (every leg without AVX-512) was NOT drawn; it rests on the
+same step and upload, but this run does not show it. (kent's read of #256, NOTE 1.)
+
+**Limits.** The simulation models GitHub's step gating and artifact upload by hand; the PR's run exercised the step on one
+live leg. `!= 'present'` is also true when `EVEXMOV` is unset, which happens only if set AT's guard did not run or did not
+set it; that guard has no `if:` and exits 1 on any unaccepted outcome, stopping the job first, so no leg is mislabelled
+(kent's NOTE 2).
+A leg whose set AT guard itself failed stops before this step, so its red still names nothing beyond that guard's error.
+
+## D541 — Row 244 (the Z3-C11b seal's §1, on the Z3 stack): a gate refusing a hwprobe function NAME defined in two sources
+
+**Why.** The silicon join (`primitive_census.py`'s `SILICON_PATHS`) attributes a probed row to a set BY NAME. Two seals on
+the Z3 stack, set BK's (`v_`) and set BL's (`p_`), called their prefix "unused" after reading `FN(` labels and `<p>_vp`
+strings only; the older probes (the simda sets, the original SSE set) define their functions with `.globl SYM(name)` and
+labels, which that check never read. The Z3-C11b seal's census (its §1) over every source found both prefixes shared
+and, by luck, no name shared.
+A shared PREFIX is by design (D373's two simda sets share `v_`); a shared NAME would attribute one set's rows to another.
+
+### 1. The gate, `scripts/check_probe_names.py` (12-10 01:4x PST, yukon; off master d47f1c5)
+- **What it reads:** every `hwprobe/*.S`, its `/* */` and `//` comments and `#define` lines removed, for six definition
+  shapes: `FN(name)`, `AT(name)`, `.globl SYM(name)`, `.globl name`/`_name`, a `SYM(name):` label and a `name:` label;
+  and every `<stem>_bytes.py` generator module's declared keys.
+- **What it refuses:** rc 1 on a name DEFINED in two `.S` files (naming the name and both files), and on a bytes key its
+  own `<stem>_ops.S` does not define (naming where it is defined, or "nowhere"); rc 2, REFUSED, when no `.S` file or no
+  name was read (a census of nothing is not CLEAN). Its verdict line prints the count of each shape it read and a NOT
+  READ line: functions defined in C, names built by another macro, the untracked generated `*_rows.h`.
+- **The readings:** master's tree CLEAN, 67 `.S` files, 8,031 names (AT 3,967 · FN 3,997 · `SYM` label 67 · `.globl SYM`
+  67), no bytes module; the Z3 stack's tree (paris/z3-c9 aa10b5a, `--root`) CLEAN, 79 files, 12,155 names, 11 bytes
+  modules with 1,889 keys, each defined by its own `.S`.
+- **Red first:** a copy of master's `hwprobe/` with one planted file defining `.globl SYM(p_addpd)` / `SYM(p_addpd):`
+  (the original SSE set's name, in the shape the two seals missed): rc 1, `p_addpd is DEFINED in 2 files: sse_ops.S,
+  zzplant_ops.S`, the one finding.
+- **The selftest (14 arms):** the control; a duplicate planted in each of four shapes (FN, `.globl SYM`, a bare label, a
+  plain `.globl _name`) each refused with exactly one finding naming the plant; three non-definitions read as none (a
+  line-start `FN(` inside a block comment, a `.globl SYM(` after `//`, the FN macro's own `#define`); a synthetic bytes
+  module paired with a real set reads CLEAN, and refuses a key defined nowhere and a key another set defines; an empty
+  population and a name-less source each REFUSED, rc 2.
+- **Three mutants, each red where PREDICTED before the run:** M1 reads FN/AT only (the seals' blind spot): the
+  `.globl SYM`, bare-label and plain-`.globl` plant arms red, and the precondition arm (no `.globl SYM`-only name found).
+  M2 strips no comments: the two comment arms red. **M2 first SURVIVED (rc 0)**: the first comment plants put `FN(` after
+  `/*` on the same line, which the line-anchored pattern never reads with or without the stripping, so they tested the
+  anchoring; rewritten to shapes a pattern would otherwise read, M2 reds both. M3 reads an empty population CLEAN: the two
+  rc-2 arms red.
+- **Wired:** `ci.yml` (a step beside flag strictness: selftest, then the gate) and `preflight.sh`'s static loop.
+
+### 2. kent's non-author read (bus 12-10 04:42 PST, 0 HIGH 0 MED 2 LOW 2 NOTE), each finding closed red first (12-10 04:5x PST)
+- **LOW 1, the selftest could not see three of the six shapes go:** a checker whose AT, `.globl SYM` or `SYM(name):` reader
+  never matched still passed every arm (kent drove each), because no plant used AT and the one `.globl SYM` plant carried
+  both a directive and a label, so each covered for the other. Now each shape has a plant of its OWN: `AT(name)` alone, a
+  lone `.globl SYM(name)`, a lone `SYM(name):` label (beside FN, the bare label and the plain `.globl _name`, so all six).
+  The ci.yml comment "its selftest plants a duplicate in each shape first" was wider than the arms; it is now exact.
+- **LOW 2, a directive's second symbol was not read:** `.globl SYM(zz_a), SYM(p_addpd)` read rc 0. A `.globl`/`.global`
+  directive is now read operand by operand (`GLOBL`, `GLOBL_OPERAND`); its plant refuses.
+- **NOTE 2, a definition after `;`:** `nop; FN(e_aesenc)` read rc 0. `strip` now splits statements at `;` (after the
+  `#define` lines are removed, so the FN macro's own body is still never read); its plant refuses.
+- **NOTE 1, a plain label counts as a name** (this gate's definition), so `done:` in two sets would refuse: declared, not
+  redefined, in a LIMIT line printed beside the verdict; the tree has none.
+- **Red backwards** (each a one-line mutant of the repaired checker, run through its own `--selftest`): AT dropped rc 1 (its
+  plant and its precondition arm red), `.globl SYM` dropped rc 1 (the lone-directive and second-symbol plants), the `SYM`
+  label dropped rc 1, "first operand only" rc 1, no `;` split rc 1. The selftest is green unmutated.
+- **The control, unchanged by the repair:** master CLEAN, 67 files, 8,031 names (AT 3,967 · FN 3,997 · SYM label 67 ·
+  globl SYM 67), and the Z3 stack's newest tree (paris/z3-c10b c7aecac, by `--root`) CLEAN, 80 files, 12,275 names, 12
+  bytes modules, 1,949 keys: the same figures before and after, so neither the operand reader nor the `;` split moved a
+  name the tree defines.
