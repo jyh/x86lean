@@ -100,7 +100,7 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
-## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494)
+## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2 and C5 (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5; D522, D525, D526, D527, D529)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
@@ -121,7 +121,22 @@ every length on one fold, `vpmovxAux512`, the source's elements in order; set BB
 VADDP/VSUBP/VMULP S/D, the 36 packed FMA3 kinds and the 7 packed conversions, MXCSR.RC read and the sticky flags the OR
 over every lane; lane reuse but the widening and narrowing conversions, one fold `cvtpkEvex`; VDIVPS/VDIVPD not taken;
 an unmasked exception and MXCSR.DAZ/FTZ refuse, as at VEX; set BC; `docs/COVERAGE.md`'s `EVEX lane:` line names all
-156),
+156) and class C's family C4 (D522: 15 VEX.128-only mnemonics at EVEX.128 by seven `EvexOp` arms, each its VEX.128
+twin's meaning with bits 511:128 zeroed, and at registers 0-15 its twin by `rfl`, `X86.C4.*_lo`; set BD, whose probe
+also reads RAX and R9 and runs vmovq's two memory forms in both assemblers' encodings, D522 §11; the `EVEX 128:` line
+names all 15) and class C's family C3 (D525: 25 mnemonics by twelve `EvexOp` arms over three spelling types: the 128-bit
+block moves under their other spellings, each its i32x4 arm at EVEX.256 and .512 by `rfl`, `X86.C3.*_eq`; the same moves
+on a 256-bit half at EVEX.512 over `zhalf`/`zhalves`; the block shuffles, one function of the lane index, `shufLane`; set
+BE, every row derived twice; `siliconTable` rows carrying class B's EVEX token) and class C's family C1 (D526: the VNNI
+dot products `vpdpwssd` and `vpdpbusd` by two `EvexOp` arms over `EvexDpKind`, the destination read as the
+accumulator; vpdpwssd's lane IS `vpaddd` of the accumulator and `vpmaddwd` of the sources by `rfl`, `X86.C1.dpLane_wssd`;
+set BF under CPUID AVX512_VNNI, every row derived twice, the second derivation of vpdpwssd being set AV's own two
+textbooks composed) and class C's family C2 (D527: the 14 full-width variable permutes by four `EvexOp`
+arms; vpermb and vpermw ARE D492's `vpermvAux` at widths 8 and 16, `X86.C2.permbw_eq` and `permv_eq`; the
+two-table forms one new fold, `vperm2Aux`; set BG under CPUID AVX512_VBMI, every row derived twice) and class C's
+family C5 (D529: `vpternlogd` and `vpternlogq` by two `EvexOp` arms, one truth table `ternlogAux` over every bit,
+eight minterms; `X86.C5.ternlogAux_getLsbD` proves the SDM's per-bit rule and `ternlog_d_eq_q` that, without a mask,
+the two spellings take the same step; set BH, every row derived twice, each vpternlogq row a vpternlogd twin),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked,
 broadcast or rounding spelling, and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …

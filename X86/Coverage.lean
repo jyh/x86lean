@@ -2670,6 +2670,105 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTI128/VEXTRACTI32x4" }
   , { mnemonic := "vbroadcasti32x4", shapes := "y,m · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): the 16 bytes at the address in every 128-bit lane, DEST[511:VL] := 0; memory only; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  -- ⭐ Z3-C3 (D525): class C's family C3, the 128-bit block moves under their other spellings, the same moves on a 256-bit
+  -- half (EVEX.512 only) and the block shuffles, at registers 0-31, unmasked, refereed by silicon alone (set BE,
+  -- mk_evexblk_rows.py); x86isa refuses every EVEX encoding (D525 P1). The note's `EVEX.128/256/512` is the census's credit
+  -- token (D483 §2.6), as class B's rows above carry it. None has a VEX spelling.
+  , { mnemonic := "vinsertf32x4", shapes := "y,y,x,i · y,y,m,i · z,z,x,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vinserti32x4's meaning (SRC1 with lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512) := the 128-bit source, DEST[511:VL] := 0); unmasked, the element size and domain change no bit; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTF128/VINSERTF32x4/VINSERTF64x2/VINSERTF32x8/VINSERTF64x4" }
+  , { mnemonic := "vextractf32x4", shapes := "x,y,i · m,y,i · x,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vextracti32x4's meaning (lane imm8[0] (EVEX.256 source) or imm8[1:0] (EVEX.512) to an xmm destination, DEST[511:128] := 0, or 16 bytes of memory); EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTF128/VEXTRACTF32x4/VEXTRACTF64x2/VEXTRACTF32x8/VEXTRACTF64x4" }
+  , { mnemonic := "vbroadcastf32x4", shapes := "y,m · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vbroadcasti32x4's meaning (the 16 bytes at the address in every 128-bit lane, DEST[511:VL] := 0); memory only; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinserti64x2", shapes := "y,y,x,i · y,y,m,i · z,z,x,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vinserti32x4's meaning (SRC1 with lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512) := the 128-bit source, DEST[511:VL] := 0); unmasked, the element size and domain change no bit; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTI128/VINSERTI32x4/VINSERTI64x2/VINSERTI32x8/VINSERTI64x4" }
+  , { mnemonic := "vextracti64x2", shapes := "x,y,i · m,y,i · x,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vextracti32x4's meaning (lane imm8[0] (EVEX.256 source) or imm8[1:0] (EVEX.512) to an xmm destination, DEST[511:128] := 0, or 16 bytes of memory); EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTI128/VEXTRACTI32x4/VEXTRACTI64x2/VEXTRACTI32x8/VEXTRACTI64x4" }
+  , { mnemonic := "vbroadcasti64x2", shapes := "y,m · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vbroadcasti32x4's meaning (the 16 bytes at the address in every 128-bit lane, DEST[511:VL] := 0); memory only; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinsertf64x2", shapes := "y,y,x,i · y,y,m,i · z,z,x,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vinserti32x4's meaning (SRC1 with lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512) := the 128-bit source, DEST[511:VL] := 0); unmasked, the element size and domain change no bit; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTF128/VINSERTF32x4/VINSERTF64x2/VINSERTF32x8/VINSERTF64x4" }
+  , { mnemonic := "vextractf64x2", shapes := "x,y,i · m,y,i · x,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vextracti32x4's meaning (lane imm8[0] (EVEX.256 source) or imm8[1:0] (EVEX.512) to an xmm destination, DEST[511:128] := 0, or 16 bytes of memory); EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTF128/VEXTRACTF32x4/VEXTRACTF64x2/VEXTRACTF32x8/VEXTRACTF64x4" }
+  , { mnemonic := "vbroadcastf64x2", shapes := "y,m · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): vbroadcasti32x4's meaning (the 16 bytes at the address in every 128-bit lane, DEST[511:VL] := 0); memory only; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinserti32x8", shapes := "z,z,y,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: SRC1 with 256-bit half imm8[0] := the 256-bit source (a ymm register or 32 bytes of memory); the element size and domain change no bit; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTI128/VINSERTI32x4/VINSERTI64x2/VINSERTI32x8/VINSERTI64x4" }
+  , { mnemonic := "vextracti32x8", shapes := "y,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 source only: 256-bit half imm8[0] to a ymm destination (DEST[511:256] := 0) or 32 bytes of memory; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTI128/VEXTRACTI32x4/VEXTRACTI64x2/VEXTRACTI32x8/VEXTRACTI64x4" }
+  , { mnemonic := "vbroadcasti32x8", shapes := "z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: the 32 bytes at the address in both 256-bit halves; memory only; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinsertf32x8", shapes := "z,z,y,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: SRC1 with 256-bit half imm8[0] := the 256-bit source (a ymm register or 32 bytes of memory); the element size and domain change no bit; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTF128/VINSERTF32x4/VINSERTF64x2/VINSERTF32x8/VINSERTF64x4" }
+  , { mnemonic := "vextractf32x8", shapes := "y,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 source only: 256-bit half imm8[0] to a ymm destination (DEST[511:256] := 0) or 32 bytes of memory; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTF128/VEXTRACTF32x4/VEXTRACTF64x2/VEXTRACTF32x8/VEXTRACTF64x4" }
+  , { mnemonic := "vbroadcastf32x8", shapes := "z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: the 32 bytes at the address in both 256-bit halves; memory only; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinserti64x4", shapes := "z,z,y,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: SRC1 with 256-bit half imm8[0] := the 256-bit source (a ymm register or 32 bytes of memory); the element size and domain change no bit; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTI128/VINSERTI32x4/VINSERTI64x2/VINSERTI32x8/VINSERTI64x4" }
+  , { mnemonic := "vextracti64x4", shapes := "y,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 source only: 256-bit half imm8[0] to a ymm destination (DEST[511:256] := 0) or 32 bytes of memory; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTI128/VEXTRACTI32x4/VEXTRACTI64x2/VEXTRACTI32x8/VEXTRACTI64x4" }
+  , { mnemonic := "vbroadcasti64x4", shapes := "z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: the 32 bytes at the address in both 256-bit halves; memory only; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vinsertf64x4", shapes := "z,z,y,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: SRC1 with 256-bit half imm8[0] := the 256-bit source (a ymm register or 32 bytes of memory); the element size and domain change no bit; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTF128/VINSERTF32x4/VINSERTF64x2/VINSERTF32x8/VINSERTF64x4" }
+  , { mnemonic := "vextractf64x4", shapes := "y,z,i · m,z,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 source only: 256-bit half imm8[0] to a ymm destination (DEST[511:256] := 0) or 32 bytes of memory; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VEXTRACTF128/VEXTRACTF32x4/VEXTRACTF64x2/VEXTRACTF32x8/VEXTRACTF64x4" }
+  , { mnemonic := "vbroadcastf64x4", shapes := "z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): EVEX.512 only: the 32 bytes at the address in both 256-bit halves; memory only; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VBROADCAST" }
+  , { mnemonic := "vshufi32x4", shapes := "y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): output lane i := SRC1's 128-bit lane for the low half of the lanes, SRC2's for the high, the lane named by imm8's field i (imm8[0], imm8[1] at EVEX.256; imm8[1:0] … imm8[7:6] at EVEX.512), DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
+  , { mnemonic := "vshuff32x4", shapes := "y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): output lane i := SRC1's 128-bit lane for the low half of the lanes, SRC2's for the high, the lane named by imm8's field i (imm8[0], imm8[1] at EVEX.256; imm8[1:0] … imm8[7:6] at EVEX.512), DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
+  , { mnemonic := "vshufi64x2", shapes := "y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): output lane i := SRC1's 128-bit lane for the low half of the lanes, SRC2's for the high, the lane named by imm8's field i (imm8[0], imm8[1] at EVEX.256; imm8[1:0] … imm8[7:6] at EVEX.512), DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
+  , { mnemonic := "vshuff64x2", shapes := "y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C3, D525): output lane i := SRC1's 128-bit lane for the low half of the lanes, SRC2's for the high, the lane named by imm8's field i (imm8[0], imm8[1] at EVEX.256; imm8[1:0] … imm8[7:6] at EVEX.512), DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D525 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSHUFF32x4/VSHUFF64x2/VSHUFI32x4/VSHUFI64x2" }
+  -- ⭐ Z3-C1 (D526): class C's family C1, the VNNI dot products (CPUID AVX512_VNNI), at registers 0-31, unmasked, refereed by
+  -- silicon alone (set BF, mk_evexvnni_rows.py); x86isa refuses every EVEX encoding (D526 P1). The note's `EVEX.128/256/512`
+  -- is the census's credit token (D483 §2.6). The AVX-VNNI VEX spellings are not modelled (D526 §1).
+  , { mnemonic := "vpdpwssd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C1, D526): DEST.dword[i] += SRC1.word[2i]*SRC2.word[2i] + SRC1.word[2i+1]*SRC2.word[2i+1], every word SIGNED, mod 2^32, no saturation (vpaddd of the accumulator and vpmaddwd of the sources), DEST[511:VL] := 0; CPUID AVX512_VNNI; no alignment rule · x86isa refuses every EVEX encoding (D526 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPWSSD" }
+  , { mnemonic := "vpdpbusd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C1, D526): DEST.dword[i] += the four products ZeroExtend(SRC1.byte[4i+j])*SignExtend(SRC2.byte[4i+j]), mod 2^32, no saturation, DEST[511:VL] := 0; CPUID AVX512_VNNI; no alignment rule · x86isa refuses every EVEX encoding (D526 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
+  -- ⭐ Z3-C2 (D527): class C's family C2, the full-width variable permutes, at registers 0-31, unmasked, refereed by
+  -- silicon alone (set BG, mk_evexperm2_rows.py); x86isa refuses every EVEX encoding (D527 P1). The note's
+  -- `EVEX.128/256/512` is the census's credit token (D483 §2.6). None has a VEX spelling.
+  , { mnemonic := "vpermb", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 8 bits := SRC2's element (SRC1.elem[i] mod n), n = VL/8, D492's vpermvAux at width 8; CPUID AVX512_VBMI; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMB" }
+  , { mnemonic := "vpermw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 16 bits := SRC2's element (SRC1.elem[i] mod n), n = VL/16, D492's vpermvAux at width 16; CPUID BW; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMW" }
+  , { mnemonic := "vpermi2b", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 8 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/8 (vperm2Aux); the index (DEST) is overwritten; CPUID AVX512_VBMI; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermi2w", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 16 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/16 (vperm2Aux); the index (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermi2d", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 32 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/32 (vperm2Aux); the index (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermi2q", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 64 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/64 (vperm2Aux); the index (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermi2ps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 32 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/32 (vperm2Aux); the index (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermi2pd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 64 bits := element j of SRC1 if j < n, else element j-n of SRC2, j := DEST.elem[i] mod 2n, n = VL/64 (vperm2Aux); the index (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMI2B/VPERMI2W/VPERMI2D/VPERMI2Q/VPERMI2PS/VPERMI2PD" }
+  , { mnemonic := "vpermt2b", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 8 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/8 (vperm2Aux); table 1 (DEST) is overwritten; CPUID AVX512_VBMI; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  , { mnemonic := "vpermt2w", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 16 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/16 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  , { mnemonic := "vpermt2d", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 32 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/32 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  , { mnemonic := "vpermt2q", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 64 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/64 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  , { mnemonic := "vpermt2ps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 32 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/32 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  , { mnemonic := "vpermt2pd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C2, D527): element i of 64 bits := element j of DEST if j < n, else element j-n of SRC2, j := SRC1.elem[i] mod 2n, n = VL/64 (vperm2Aux); table 1 (DEST) is overwritten; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D527 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMT2B/VPERMT2W/VPERMT2D/VPERMT2Q/VPERMT2PS/VPERMT2PD" }
+  -- ⭐ Z3-C5 (D529): class C's family C5, the bitwise ternary logic, at registers 0-31, unmasked, refereed by silicon
+  -- alone (set BH, mk_evexternlog_rows.py); x86isa refuses every EVEX encoding (D529 P1). The note's `EVEX.128/256/512`
+  -- is the census's credit token (D483 §2.6). Neither has a VEX spelling.
+  , { mnemonic := "vpternlogd", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C5, D529): bit i := imm8's bit (DEST[i]·4 + SRC1[i]·2 + SRC2[i]), every bit of the vector (ternlogAux, eight minterms); without a mask the element width is invisible, so vpternlogd and vpternlogq compute the same bits; DEST is read first; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D529 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTERNLOGD/VPTERNLOGQ" }
+  , { mnemonic := "vpternlogq", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C5, D529): bit i := imm8's bit (DEST[i]·4 + SRC1[i]·2 + SRC2[i]), every bit of the vector (ternlogAux, eight minterms); without a mask the element width is invisible, so vpternlogd and vpternlogq compute the same bits; DEST is read first; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D529 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTERNLOGD/VPTERNLOGQ" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
@@ -3046,6 +3145,49 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PD" }
   , { mnemonic := "vfnmsub231ps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-10, D494): each 128-bit lane is the VEX.256 row's own function (`fmaAll`, one rounding under MXCSR.RC; dst is operand 1), MXCSR's sticky flags the OR over every lane of the length, DEST[511:VL] := 0; no alignment rule; no embedded rounding (Z4) · x86isa refuses every EVEX encoding (D494 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PS" }
+  ]
+
+/-- ⭐ Z3-C4 (D522): the EVEX.128 table. Fifteen mnemonics the model implements at VEX.128 only (`siliconTable` rows with no
+VEX.256 row), each now also at EVEX.128, registers 0-31, unmasked, by seven `EvexOp` arms that are their VEX twins' meaning
+(`movg`, `movgld`, `movgst`, `loadq`, `storeq`, `extr`, `insr`; at registers 0-15 each IS its twin, `X86.C4.*_lo`, by
+`rfl`), refereed by silicon (set BD, `hwprobe/mk_evexc4_rows.py`; x86isa refuses every EVEX encoding, D522 P1). An
+ATTRIBUTE, read as `evexLaneTable` is and carved out of nothing: NOT a `siliconTable` EVEX note token, which would carve
+the mnemonic out of the silicon set and move its legacy and VEX.128 credit off the silicon line (D522 §1). The demand
+census reads it into `evex_128` and credits a member's `AVX-512 (register file)` instances as `evex:<m>` on the EVEX line,
+refusing a member outside `silicon` ∖ `silicon256`; `docs/COVERAGE.md` publishes it as one `EVEX 128:` line. The seven
+demanded mnemonics first, by the corpus's demand (D495 §1), then the eight their arms implement with none (D522 §1: an
+implemented form is a refereed form). `shapes` and `sdm` are each `siliconTable` row's own. -/
+def evex128Table : List Row :=
+  [ { mnemonic := "vmovq", shapes := "x,r · r,x · x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `movg`, `movgld`, `movgst`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
+  , { mnemonic := "vmovhps", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVHPS" }
+  , { mnemonic := "vpextrd", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vmovd", shapes := "x,r · r,x · x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `movg`, `movgld`, `movgst`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
+  , { mnemonic := "vmovlps", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVLPS" }
+  , { mnemonic := "vpinsrb", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrw", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRW" }
+  , { mnemonic := "vmovlpd", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVLPD" }
+  , { mnemonic := "vmovhpd", shapes := "x,x,m · m,x", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `loadq`, `storeq`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVHPD" }
+  , { mnemonic := "vpextrb", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vpextrw", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRW" }
+  , { mnemonic := "vpextrq", shapes := "r,x,i · m,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PEXTRB/PEXTRD/PEXTRQ" }
+  , { mnemonic := "vextractps", shapes := "m,x,i · r,x,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `extr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A EXTRACTPS" }
+  , { mnemonic := "vpinsrd", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
+  , { mnemonic := "vpinsrq", shapes := "x,x,r,i · x,x,m,i", note := "EVEX.128 at registers 0-31, unmasked (Z3-C4, D522): its VEX.128 twin's meaning by `insr`, DEST[511:128] := 0; no alignment rule · x86isa refuses every EVEX encoding (D522 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

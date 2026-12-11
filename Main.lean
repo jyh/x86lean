@@ -7244,9 +7244,20 @@ hwprobe/mk_evexfp_rows.py; D494). \
 Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
 EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z3-C4 (D522): the EVEX.128 table as ONE line, after the lane line and for the same reason; a CONTRACT with
+      -- demand_census.evex128_line.
+      let evex128 := "\n## Implemented at EVEX.128, refereed by a processor (class C's family C4, Z3-C4, D522)\n\n\
+Each mnemonic below is a VEX.128-only row of the model (a `siliconTable` row with no VEX.256 row) that it also computes \
+at EVEX.128, registers 0-31, unmasked, with bits 511:128 zeroed: seven `EvexOp` arms, each its VEX.128 twin's meaning \
+(`movg`, `movgld`, `movgst`, `loadq`, `storeq`, `extr`, `insr`), and at registers 0-15 each IS its twin (`X86.C4.*_lo`, \
+by `rfl`). None has a 256- or 512-bit form. Refereed by silicon alone (set BD, hwprobe/mk_evexc4_rows.py, whose probe \
+reads RAX and R9 beside the vector registers); x86isa refuses every EVEX encoding (D522 P1). Their AVX-512 instances \
+are credited on the census's EVEX line, never in the figures above; their legacy and VEX.128 instances stay on the \
+silicon line.\n\n\
+EVEX 128: " ++ String.intercalate " " (evex128Table.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

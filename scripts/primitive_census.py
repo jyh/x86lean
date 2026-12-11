@@ -659,6 +659,22 @@ SILICON_PATHS = (
     # D494: set BC, class A's family A8, FP arithmetic, FMA3 and the packed conversions (`u_<mnemonic>_{x,y,z}_{r,m}_*`,
     # a prefix no other generator uses); x86isa refuses every EVEX encoding (D494 P1). Its own probe, set AT's plus MXCSR.
     ("mk_evexfp_rows.py", "evexfp_probe.c", "u_", r'^  \{"[^"]+", (u_\w+), u_\w+_at, '),
+    # D522: set BD, class C's family C4, the EVEX.128 moves, inserts and extracts (`y_<mnemonic>_<shape>_*`, a prefix no
+    # other generator uses: set AY holds `c_`); x86isa refuses every EVEX encoding (D522 P1). Its own probe, set AT's plus
+    # RAX and R9 in and out.
+    ("mk_evexc4_rows.py", "evexc4_probe.c", "y_", r'^  \{"[^"]+", (y_\w+), y_\w+_at, '),
+    # D525: set BE, class C's family C3, the block moves and block shuffles (`q_<mnemonic>_<y|z>_<shape>_*`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D525 P1). Set AT's probe, its rows header renamed.
+    ("mk_evexblk_rows.py", "evexmov_probe.c", "q_", r'^  \{"[^"]+", (q_\w+), q_\w+_at, '),
+    # D526: set BF, class C's family C1, the VNNI dot products (`n_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no other generator
+    # uses); x86isa refuses every EVEX encoding (D526 P1). Set AT's probe, its rows header renamed, requiring AVX512_VNNI.
+    ("mk_evexvnni_rows.py", "evexmov_probe.c", "n_", r'^  \{"[^"]+", (n_\w+), n_\w+_at, '),
+    # D527: set BG, class C's family C2, the full-width variable permutes (`g_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D527 P1). Set AT's probe, requiring AVX512_VBMI.
+    ("mk_evexperm2_rows.py", "evexmov_probe.c", "g_", r'^  \{"[^"]+", (g_\w+), g_\w+_at, '),
+    # D529: set BH, class C's family C5, the bitwise ternary logic (`j_<mnemonic>_<x|y|z>_<r|m>_*_i<slot>`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D529 P1). Set AT's probe, no ECX bit.
+    ("mk_evexternlog_rows.py", "evexmov_probe.c", "j_", r'^  \{"[^"]+", (j_\w+), j_\w+_at, '),
 )
 
 

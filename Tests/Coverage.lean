@@ -394,8 +394,87 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.logic .andd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.logic .andnd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .andnq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.ins32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
-      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic]
+      (Op.evex (.bcast32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic,
+      -- D525: class C's family C3 (set BE), in the table's order.
+      (Op.evex (.ins128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext128 .f32x4 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast128 .f32x4 .l512 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext128 .i64x2 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast128 .i64x2 .l512 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext128 .f64x2 .l512 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast128 .f64x2 .l512 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins256 .i32x8 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext256 .i32x8 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast256 .i32x8 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins256 .f32x8 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext256 .f32x8 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast256 .f32x8 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.ins256 .i64x4 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.ext256 .i64x4 (.lo .x0) (.hi .x1) 0)).mnemonic, (Op.evex (.bcast256 .i64x4 (.lo .x0) { base := some .rbx })).mnemonic,
+      (Op.evex (.ins256 .f64x4 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.ext256 .f64x4 (.lo .x0) (.hi .x1) 0)).mnemonic,
+      (Op.evex (.bcast256 .f64x4 (.lo .x0) { base := some .rbx })).mnemonic, (Op.evex (.shuf128 .i32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.shuf128 .f32x4 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic, (Op.evex (.shuf128 .i64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      (Op.evex (.shuf128 .f64x2 .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
+      -- D526: class C's family C1 (set BF), in the table's order.
+      (Op.evex (.dp .wssd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.dp .busd .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      -- D527: class C's family C2 (set BG), in the table's order.
+      (Op.evex (.permbw .b .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.permbw .w .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .b false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .w false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .d false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .q false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .ps false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .pd false .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .b true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .w true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .d true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .q true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      (Op.evex (.perm2 .ps true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.perm2 .pd true .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
+      -- D529: class C's family C5 (set BH), in the table's order.
+      (Op.evex (.ternlog .d .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic, (Op.evex (.ternlog .q .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0x96)).mnemonic]
       := by decide
+
+/-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
+(`EvexBlk128.all`, `EvexBlk256.all`, `EvexShuf128.all`, so a spelling added to a type without its row fails here). The
+register, length and imm8 are read by no arm's `mnemonic`. Each row's census token (`EVEX.128/256/512`) is the census's to
+read: `scripts/demand_census.py`'s `evex-reader` arm requires exactly class B's 15 and C3's 25 (`String.splitOn` does not
+reduce under `decide`). -/
+theorem d525_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexBlk128.all.all fun sp =>
+      row (Op.evex (.ins128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.ins128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic
+      && row (Op.evex (.ext128 sp .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.ext128m sp .l512 {} (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.bcast128 sp .l512 (.lo .x0) {})).mnemonic)
+    && (EvexBlk256.all.all fun sp =>
+      row (Op.evex (.ins256 sp (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.ins256m sp (.lo .x0) (.lo .x1) {} 0)).mnemonic
+      && row (Op.evex (.ext256 sp (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.ext256m sp {} (.lo .x1) 0)).mnemonic
+      && row (Op.evex (.bcast256 sp (.lo .x0) {})).mnemonic)
+    && (EvexShuf128.all.all fun sp =>
+      row (Op.evex (.shuf128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.shuf128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C1 (D526 §7): both C1 arms, at EVERY value of their kind (`EvexDpKind.all`, so a kind added without its row
+fails here), spell a `siliconTable` row. The register and length are read by no arm's `mnemonic`. The census token is the
+census's to read (`evex-reader` requires class B's 15, C3's 25 and C1's 2). -/
+theorem d526_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    EvexDpKind.all.all (fun k =>
+      row (Op.evex (.dp k .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.dpm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C2 (D527 §7): every C2 arm, at EVERY value of its kind and of `t2` (`EvexPermBW.all`, `EvexPerm2.all`, so a kind
+added without its row fails here), spells a `siliconTable` row. The census token is the census's to read (`evex-reader`
+requires class B's 15, C3's 25, C1's 2 and C2's 14). -/
+theorem d527_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexPermBW.all.all fun k =>
+      row (Op.evex (.permbw k .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.permbwm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic)
+    && (EvexPerm2.all.all fun k => [false, true].all fun t2 =>
+      row (Op.evex (.perm2 k t2 .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row (Op.evex (.perm2m k t2 .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
+
+/-- ⭐ Z3-C5 (D529 §8): both C5 arms, at EVERY value of the kind (`EvexTernKind.all`, so a kind added without its row
+fails here), spell a `siliconTable` row. The census token is the census's to read (`evex-reader` requires class B's 15,
+C3's 25, C1's 2, C2's 14 and C5's 2). -/
+theorem d529_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    (EvexTernKind.all.all fun k =>
+      row (Op.evex (.ternlog k .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+      && row (Op.evex (.ternlogm k .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1480,7 +1559,27 @@ def isMemDestVector (v : Vec) : Bool :=
       | .pmovx .. | .pmovxm .. => false
       -- Z1-10 (D494): no A8 form writes memory; `parithm`'s, `fmam`'s and `cvtpkm`'s `Ea` is a SOURCE.
       | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => false
-      | .store .. | .ext32x4m .. => true)
+      | .store .. | .ext32x4m .. => true
+      -- Z3-C4 (D522), in the SAME COMMIT as the constructors: the VEX twins' answers (below).
+      | .movg .. | .movgld .. | .loadq .. | .insr .. => false
+      | .movgst .. | .storeq .. => true
+      | .extr _ _ (.mem _) _ _ => true
+      | .extr .. => false
+      -- Z3-C3 (D525), in the SAME COMMIT as the constructors: the two extracts to memory write it; every other C3 arm
+      -- writes a vector register only (`ins128m`'s, `ins256m`'s, the broadcasts' and `shuf128m`'s `Ea` is a SOURCE).
+      | .ext128m .. | .ext256m .. => true
+      | .ins128 .. | .ins128m .. | .ext128 .. | .bcast128 .. => false
+      | .ins256 .. | .ins256m .. | .ext256 .. | .bcast256 .. => false
+      | .shuf128 .. | .shuf128m .. => false
+      -- Z3-C1 (D526), in the SAME COMMIT as the constructors: both arms write a vector register only (`dpm`'s `Ea` is a
+      -- SOURCE).
+      | .dp .. | .dpm .. => false
+      -- Z3-C2 (D527), in the SAME COMMIT as the constructors: every C2 arm writes a vector register only (the `Ea` of
+      -- `permbwm` and `perm2m` is a SOURCE).
+      | .permbw .. | .permbwm .. | .perm2 .. | .perm2m .. => false
+      -- Z3-C5 (D529), in the SAME COMMIT as the constructors: both arms write a vector register only (`ternlogm`'s `Ea`
+      -- is a SOURCE).
+      | .ternlog .. | .ternlogm .. => false)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with
