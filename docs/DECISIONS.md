@@ -40194,14 +40194,16 @@ first read (#265: `Tests`, 2,639 s of the base side's 8,853), and then ~105 min 
   toolchain, the manifest or an UNCLASSIFIED path measures), REUSED, never re-minted.
 - PLUS this gate's own method: a range that changes any of `KU_METHOD_PATHS` (ku_delta.py, deterministic_cost.py,
   ku_delta_budget.txt, ku_delta_shards.txt, lean_route.py) MEASURES. `scripts/` is exempt for KERNEL TIME, so without
-  this clause a change to ku_delta.py would skip ku-delta itself. The list is held by an arm to the files the code
-  actually imports and reads (`__file__`, `dc.__file__`, the budget's default, the plan, `lean_route.__file__`).
+  this clause a change to ku_delta.py would skip ku-delta itself. The list is held by an arm to five paths DERIVED from
+  the code (`__file__`, `dc.__file__`, the budget's default, the plan, `lean_route.__file__`), not to every import:
+  portable.py, threads_ab.py and scratch.py carry no Δku value, and kernel_drift.py carries the CLASSIFIER itself, the
+  same exposure kernel-delta has (§7).
 - A SKIP prints every changed path with its reason, writes a SKIP summary, rc 0. LIMIT, printed beside it: A′'s ms
   half is not read either; it judges the TREE, the base's own run judged that tree, and a null pair cannot move it.
 
 ### 2. The decision: SHARD a range that measures (D474's shape for kernel-delta)
 - `ku-delta-shard (1..4)`: `ku_delta.py --arm a-prime --shard i/4 --out ku-shard-i.json` reads the modules the plan puts
-  in shard i, on both trees, and JUDGES NOTHING. Each shard keeps the whole-tree build (`build=None`), so no reading
+  in shard i, on both trees, and JUDGES NOTHING; on a null pair it SKIPs and writes no record, as kernel-delta's do. Each shard keeps the whole-tree build (`build=None`), so no reading
   condition moves. A′'s ms half (its three units) is read WHOLE in shard 1 (`MS_SHARD`), so its base and head stay one
   machine, one session, as before; the merged record's `machine` is shard 1's and every shard's is named.
 - `ku-delta` (the job keeps its NAME: ci_verdict_receipt and the READINGS-JSON harvester read it) runs `--sharded-verdict
@@ -40233,8 +40235,8 @@ merge would then meet the same file twice. It lands with PR 2, as row 250 record
 before PR 2. (Master's shard 3 is re-run by the helm on its own workflow file, which no landing here changes.)
 
 ### 5. Red first, BACKWARDS (the code landed with the arms; each mutant applied to the file, the selftest run, restored)
-`ku_delta.py --selftest` 76 → **115** arms. `check_ci_shards.py --selftest` 55 → **64**. Every mutant red at exactly
-the arms that name it:
+`ku_delta.py --selftest` 76 → **123** arms (115 at the first head, 16a07ec; eight more for §7). `check_ci_shards.py
+--selftest` 55 → **64**. Every mutant red at exactly the arms that name it:
 
 | mutant | arms red |
 |---|---|
@@ -40249,6 +40251,11 @@ the arms that name it:
 | C1 `_plan_n` ignores its path (check 14 reads kernel-delta's plan) | 2: CONTROL 14, and kernel-delta's N is not ku's |
 | C2 check 14 reads kernel-delta's job | 5 of check 14's arms |
 | C3 check 14 greps kernel_delta.py | 3 of check 14's arms |
+| X1 the verdict job's range check removed (§7) | 1: shards that measured another range |
+| X2 the mixed-N check removed (§7) | 1: shards of two plans' N |
+| X3 planted, scoped and reused records admitted (§7) | 3: one for each |
+| X4 the reading-type check removed (§7) | 2: a null reading, a reading that is not an int |
+| X5 a SKIP shard writes a record again (§7) | 1: the SKIP shard's record |
 
 ⛔ THE ARMS THAT RUN `main` IN A CHILD SET A REFUSING STUB on the one side-effecting path (`X86LEAN_KU_REFUSE_MEASURE`:
 `measure()` refuses before any worktree, build or lock), so M2, which loses the SKIP, refused there instead of building
@@ -40262,3 +40269,28 @@ two trees on this box (the fleet law: a mutant runs the guard's forbidden path f
 - `ku-delta-shard`'s place in CAPPED_JOBS has no arm of its own (check 11 is driven on one job).
 - Runner minutes: four builds of each tree where there was one (GitHub runners, not this fleet's quota); wall clock is
   what falls.
+- A change to `.github/workflows/ci.yml` alone SKIPs ku-delta, as it SKIPs kernel-delta (§7, the MED): a PR that
+  rewires the ku-delta jobs exercises their SKIP path on its own CI, and the measuring path and the merge are first
+  exercised by the next range that measures. check 14 holds matrix, N and script, not the artifact, `needs` and `if`
+  wiring.
+- On a null pair the verdict job is green whatever the shard jobs did (it SKIPs before reading a record), as
+  kernel-delta's is.
+- A 2x draw on Wave Z3 PR 2's tree prices a shard at ~378 min, over the 330-min step; this plan claims 1.5x.
+
+### 7. The non-author read at 16a07ec (kent, 0 HIGH / 1 MED / 5 LOW / 6 NOTE), and what was taken
+- **MED, DECLARED, NOT CHANGED: ci.yml is not a KU_METHOD_PATH.** Driven by the reader on a real range (#255's, 12
+  files with ci.yml, no `.lean`): SKIP from both `ku_null_pair_reason` and `kernel_delta.null_pair_reason`. So ku is
+  kernel-delta's equal on ci.yml and stricter on five paths. Making ci.yml a method path would make every CI-wiring PR
+  pay the full measurement this row removes; the limit is declared in §6 instead.
+- **LOW, TAKEN: three refusals had no arm** (the verdict job's range check, mixed N, planted/scoped/reused records;
+  the reader's mutants left 115/115). Each has one now, on fixtures and, for the range check, on the real plan and
+  population with a control (X1-X3).
+- **LOW, TAKEN: a null or mistyped reading merged** and the verdict died with a TypeError, rc 1, the code reserved for
+  a failing change. The merge now refuses a reading that is not a {module: int} map, rc 2 (X4).
+- **LOW, TAKEN: a SKIP shard wrote and uploaded a record**; nothing read it, and a re-run would upload the same name
+  again. It writes none now, as kernel-delta's shards do (X5). The merge still refuses a SKIP record if one appears.
+- **LOW, WORDING TAKEN:** §1 said the arm holds KU_METHOD_PATHS to "the files the code actually imports and reads"; it
+  holds them to five derived paths, and §1 now says which imports are not among them and why.
+- **LOW, DECLARED: on a null pair the verdict job is green whatever the shard jobs did** (§6), kernel-delta's shape.
+- The reader's NOTE 1 corrects a bus post of mine, not this entry: #265 changes docs/DECISIONS.md and
+  scripts/encoding_sweep.py, not ci.yml. Its range, #268's and #267's each SKIP under this head's classifier (driven).

@@ -491,9 +491,19 @@ def merge_shard_records(datas, population, path=None):
             probs.append(f"shards disagree on {key}: {vals}")
     owner = {}
     for (i, _n), d in zip(specs, datas):
+        # kent's LOW on #269: a null or mistyped reading merged and the verdict then died with a TypeError, rc 1, the
+        # code this gate reserves for a FAILING change. A reading is a {module: int} map, or the merge refuses.
+        for k in ("base_ku", "head_ku"):
+            v = d.get(k)
+            if not isinstance(v, dict) or any(type(x) is not int for x in v.values()):
+                probs.append(f"shard {i}'s {k} is not a {{module: int}} map ({type(v).__name__})")
+        for k in ("base_ms", "head_ms"):
+            if not isinstance(d.get(k, {}), dict):
+                probs.append(f"shard {i}'s {k} is not a map ({type(d.get(k)).__name__})")
         if d.get("planted") or d.get("subject") or d.get("base_reused") or d.get("skip"):
             probs.append(f"shard {i}'s record is not a gate reading (planted, subject-scoped, reused or a SKIP)")
-        b, h = set(d.get("base_ku") or {}), set(d.get("head_ku") or {})
+        b = set(d["base_ku"]) if isinstance(d.get("base_ku"), dict) else set()
+        h = set(d["head_ku"]) if isinstance(d.get("head_ku"), dict) else set()
         if b != h:
             probs.append(f"shard {i} read different modules on its two sides: {sorted(b ^ h)[:5]}")
         wrong = sorted(m for m in b | h if kc.shard_of(m, n, explicit) != i)
@@ -502,7 +512,7 @@ def merge_shard_records(datas, population, path=None):
         has_ms = bool(d.get("ms_units") or d.get("base_ms") or d.get("head_ms"))
         if (i == MS_SHARD) != has_ms:
             probs.append(f"shard {i} {'carries' if has_ms else 'lacks'} the ms half, which shard {MS_SHARD} alone reads")
-        for m in b | h:
+        for m in sorted(b | h):
             if owner.setdefault(m, i) != i:
                 probs.append(f"{m} read by shard {owner[m]} AND shard {i}")
     got, want = set(owner), set(population)
@@ -1529,6 +1539,18 @@ def selftest():
         check("D548 merge: a module neither tree has refuses", refused(good, "neither tree has", pop=pop3[:2]))
         check("D548 merge: a SKIP record is never merged as a reading",
               refused([rec(1, ["M.a"]), rec(2, ["M.b"], skip=True), rec(3, ["M.c"])], "SKIP"))
+        # kent's LOWs on #269 (X1-X3 survived the 115 arms): each remaining refusal gets an arm.
+        for key, val in (("planted", True), ("subject", ["M.b"]), ("base_reused", True)):
+            check(f"D548 merge: a {key} record is never merged as a reading",
+                  refused([rec(1, ["M.a"]), rec(2, ["M.b"], **{key: val}), rec(3, ["M.c"])], "not a gate reading"))
+        check("D548 merge: shards of two plans' N refuse",
+              refused([rec(1, ["M.a"]), dict(rec(2, ["M.b"]), shard="2/4"), rec(3, ["M.c"])], "different plans"))
+        check("D548 merge: a NULL reading refuses (it reached `verdict` as a TypeError, rc 1, before)",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], base_ku=None, head_ku=None), rec(3, ["M.c"])],
+                      "is not a {module: int} map"))
+        check("D548 merge: a reading that is not an int refuses",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], head_ku={"M.b": "11"}), rec(3, ["M.c"])],
+                      "is not a {module: int} map"))
         check("D548 merge: a shard whose two sides read different modules refuses",
               refused([rec(1, ["M.a"]), rec(2, ["M.b"], head_ku={}), rec(3, ["M.c"])], "different modules on its two"))
         check("D548 merge: records of another plan's N refuse",
@@ -1551,12 +1573,38 @@ def selftest():
               rc_ == 0 and "SKIP — NULL PAIR" in out_ and "MEASURE-STUB" not in out_)
         sk = os.path.join(tmp, "skip-shard.json")
         rc_, out_ = run_main("--base", "HEAD", "--head", "HEAD", "--shard", f"1/{n_plan}", "--out", sk)
-        check("D548: a SKIP shard writes a SKIP record, rc 0 (which the merge refuses as a reading)",
-              rc_ == 0 and os.path.exists(sk) and json.load(open(sk, encoding="utf-8")).get("skip") is True)
+        check("D548: a SKIP shard SKIPs, rc 0, and writes NO record (kernel-delta's shape; kent's LOW on #269)",
+              rc_ == 0 and "SKIP — NULL PAIR" in out_ and not os.path.exists(sk))
         rc_, out_ = run_main("--shard", f"1/{n_plan}")
         check("D548: --shard with no --out refuses, rc 2", rc_ == 2 and "--out" in out_)
         rc_, out_ = run_main("--shard", f"1/{n_plan}", "--out", sk, "--sharded-verdict", tmp)
         check("D548: --shard beside --sharded-verdict refuses, rc 2", rc_ == 2 and "one run does one" in out_)
+        # kent's LOW X1: the verdict job refuses shards that measured ANOTHER range, on the real plan and population.
+        head_sha = kd.git("rev-parse", "HEAD")
+        sd = os.path.join(tmp, "shards")
+        os.makedirs(sd)
+        for i, part in enumerate(parts, 1):
+            r = rec(i, part)
+            r.update(shard=f"{i}/{n_plan}", base_rev="0" * 40, head_rev=head_sha,
+                     ms_units=ms_units() if i == MS_SHARD else [])
+            with open(os.path.join(sd, f"ku-shard-{i}.json"), "w", encoding="utf-8") as fh:
+                json.dump(r, fh)
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            other = code_of(lambda: merged_from(sd, head_sha, head_sha))
+            for i in range(1, n_plan + 1):
+                f = os.path.join(sd, f"ku-shard-{i}.json")
+                r = json.load(open(f, encoding="utf-8"))
+                r["base_rev"] = head_sha
+                json.dump(r, open(f, "w", encoding="utf-8"))
+            with _rs(_SIO()):
+                same = merged_from(sd, head_sha, head_sha)
+        finally:
+            os.chdir(here)
+        check("⛔ D548: the verdict job REFUSES shards that measured another range than it judges, rc 2", other == 2)
+        check("D548: CONTROL for that arm: the same records on THIS range merge, every module of the tree once",
+              sorted(same["head_ku"]) == sorted(popu))
         rc_, out_ = run_main("--base", "HEAD~1", "--head", "HEAD", "--sharded-verdict", os.path.join(tmp, "none"))
         check("⛔ D548: the verdict over NO shard records refuses, rc 2 (or SKIPs when HEAD~1..HEAD is a null pair)",
               (rc_ == 2 and "no shard records" in out_) or (rc_ == 0 and "SKIP — NULL PAIR" in out_))
@@ -1762,9 +1810,9 @@ def main():
     why = ku_null_pair_reason(brev, hrev)
     if why is not None:
         print_skip(brev, hrev, why)
-        if shard:
-            with open(shard_out, "w", encoding="utf-8") as fh:
-                json.dump({"shard": shard, "skip": True, "base_rev": brev, "head_rev": hrev}, fh, indent=1)
+        # A SKIP shard writes NO record, as kernel-delta's shards do (kent's LOW on #269): nothing reads one (the
+        # verdict job SKIPs by the same classifier before it reads any), and an artifact a re-run would upload again
+        # under the same name is a conflict nobody needs.
         md = kd.arg("--summary")
         if md:
             with open(md, "w", encoding="utf-8") as fh:
