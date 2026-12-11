@@ -40154,3 +40154,18 @@ k / 1.185 = 4.22 × each unit's per-batch allowance; worst share 0.758 (X86.Evex
 appended to `docs/delta-allowance-ledger.jsonl`; `kernel_drift --gap` then reads 0 unrecorded `.lean` steps, exactly its
 ratchet. PR 1 opens from this branch once #256 and #257 are on master (its `check_citations` reds on their two numbers
 until then).
+
+**Brought current (12-10 19:4x PST), and the condition above discharged.** #256, #263, #264 and #257 are on master
+(fed473f). One merge of it, `6258129`: one conflict, this file, append-append; master's D524, D521 and D541 are placed
+before D522, so this stack's sections stay at the file's end. Line multiset = base + both sides' insertions exactly, 0
+lines removed by either side. Master changed no `.lean` file since d47f1c5, so K1b's subject is unchanged and `kernel_drift
+--gap` reads 0 unrecorded steps on the merged tree. On it: `check_citations` CLEAN (494 D-numbers; the two this entry said
+would red now resolve), `check_probe_names` CLEAN (72 `.S` files, 9,929 names: master's #263 gate meeting this stack's
+five sets for the first time), `encoding_sweep.py --selftest` and the corpus sweep CLEAN (213 ELF files, 15 sets, 2,886
+probe functions, 448 pairs over 40,569 instances, 0 NEW; the vpxorq EF/mem.256 baseline line still accepted, not stale),
+`check_prose_lean` 0 findings, `check_verification_claims` 0. ⚠️ **The sweep's corpus is `~/x86lean-corpus/corpus`**, the
+213 files D524 reports; at its parent directory (5,070 files, a scratch `work/` tree among them) the sweep reads 1 NEW,
+vpxord EF/mem.128, 24 instances, all under `work/`, and master's own probes (`--rev fed473f`) read the same, so that is
+the root's population and not this stack's. Of the branches stacked above, z3-c6 and z3-c7 merge this head clean
+(`git merge-tree`); z3-c8 to z3-c11c conflict in this file against it and against cdc2766 alike (they forked at e30acc5,
+before this entry), so that conflict predates the merge.
