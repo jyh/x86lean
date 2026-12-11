@@ -38401,6 +38401,30 @@ read, and its clean line says so (kent's LOW 2 on #253).
   the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
 
+## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
+
+**Why.** ci.yml run 48497909420 (a dispatch on paris/z3-c11b bc007af, 12-10) failed `kernel-cost-selftest` at "Run
+leanprover/lean-action@v1": `The action has timed out` at 3,596,598 ms, the build at module **151 of 155** (the cache
+restored a 53 MB partial key). D505 set that step to 60 minutes when Z1's tree needed more than 30; the Z3 stack's tree
+now needs more than 60, and each later PR head of the stack carries a larger tree than this one.
+
+### 1. The readings (ten completed runs, each step's own start and end, read 12-10 04:2x PST)
+- **The build step (lean-action):** 48484546260 42 min · 48483710272 42 · 48466354264 27 · 48462408336 (z3-c5) 47 ·
+  48460936083 (master) 44 · 48427758582 26 · 48426736860 (z3-c4) 32 · 48424382158 25 · 48341745089 (master) 28 ·
+  48301564312 (master) 41. **25 to 47 minutes**; the stack's z3-c11b tree did not finish in 60.
+- **The selftest step:** 99 · 99 · 72 · 116 · 102 · 65 · 80 · 63 · 76 · 100 minutes. **63 to 116**. Two are FAILED steps,
+  full runs all the same: the 116 (z3-c5) and the 80 (z3-c4, 48426736860) each end `kernel-cost selftest: FAIL (1 of 47
+  arms)`, their control red on the stack's then-unregistered units (row 226's K record registers them) after every arm
+  ran. (kent's NOTE 1 on #264 found the 80 unexplained; added here.)
+
+### 2. The decision
+- **120 for the build step, 220 for the selftest step**, the checkout's 10 unchanged: **350**, D477's per-job budget
+  (`check_ci_shards.py` check 11 reads it CLEAN). 220 is 1.9× the largest selftest reading; 120 is 2.6× the largest
+  completed build and twice the cap the stack's tree exceeded.
+- **What would show it wrong:** a selftest step reaching 220 (its control profiles the whole tree, so it grows with it),
+  or a build reaching 120. Either is read job by job at the stack's PR heads; the move then is a SHARDED selftest, not a
+  wider cap, since 350 is the budget below GitHub's 360.
+
 ## D523 — #253's run timed out three kernel-delta shards at 300 minutes: not a heavier tree but a whole-tree measurement on slow draws, which master's own push at cc572225 had already hit; the plan goes to n = 9 and the measuring step to 330 minutes, paid for inside the job
 
 **Why.** #253's PR run 48341826896 (head 101de1d) FAILED `kernel-delta-shard` (1), (2) and (4) at the measuring step's
@@ -38489,6 +38513,184 @@ as a second raise of the cap (the helm, @136,484,567).
   time, never its 360 minutes of execution.
 - The fix also covers master's push runs, which measure the whole tree for every Lean or METHOD landing; run 48225357160
   above is the one that failed before it.
+
+## D524 — Row 229: `scripts/encoding_sweep.py` — does the corpus run an EVEX encoding that no hwprobe function runs? Z3-C4's §11 defect class, swept over every EVEX set; one gap found (vpxorq m256, 52 glibc instances), baselined with its reason
+
+**Why.** The census credits an EVEX mnemonic by its disassembly TEXT; silicon referees the BYTES a probe function runs,
+and two encodings can share one text. Z3-C4's record §11 (row 228, on paris/z3-c4; it lands with that family's PR) found the first case: vmovq's EVEX memory forms
+were credited (277 instances) on silicon rows of clang's encodings (F3 0F W1 7E, 66 0F W1 D6), while the corpus, built
+by GNU as, runs only GNU's (66 0F W1 6E, 66 0F W1 7E). Naming one defect is not finding its siblings, so before the next
+family is sealed the same question is asked of every mnemonic an EVEX probe referees, and the answer is a tool.
+
+### 1. The tool
+- **Probes:** every `hwprobe/*_ops.S` assembled by clang (x86-64 ELF); the instruction at each `<name>_at` label is the
+  one the probe compares, so its bytes are what silicon ran. `--rev REV` reads the `.S` files at a git revision.
+- **Corpus:** every ELF file under `--corpus`, a symlink skipped (a `.so` symlink is the same binary), through the same
+  `objdump`; unmasked EVEX instructions only.
+- **The key:** map · pp · W · opcode · register/memory (ModRM.mod) · EVEX length. A corpus key of a refereed mnemonic that
+  no probe function runs is UNREFEREED. A known one is declared in `scripts/encoding_sweep_baseline.tsv` with its
+  reason; a NEW one fails (rc 1), and so does a baseline line whose key is now refereed or gone (STALE). Refuses (rc 2)
+  when it read no probe function or no corpus file. Its limits print beside every verdict.
+
+### 2. The control found two needle defects in the scratch sweep, before it found anything else
+- Without ModRM.mod in the key, vmovq's GPR forms (66 0F W1 6E and 7E with a register operand, which set BD runs) hid
+  its GNU memory forms, and the CONTROL (the probes before Z3-C4's §11 (row 228)) read 0.
+- LLVM objdump's bytes column, when full (a 10-byte encoding), ends in a TAB, not a space: a regex wanting a space after
+  every byte took the last byte (`ff`) as the mnemonic, and every long encoding left its row (the control read 104 GNU
+  loads where `objdump | grep` reads 105). The parse now takes either separator, and a selftest arm reads that line.
+- A third, in the counts only: following symlinks read dav1d's library twice (318 stores for 159).
+
+### 3. The readings (213 ELF files in the corpus)
+- **Red backwards, `--rev d832bea`** (the probes before Z3-C4's §11 (row 228)): FAIL, rc 1: vmovq 66 0F W1 6E/mem.128 **105** NEW (dav1d
+  37 · x264 66 · ffmpeg 2) and 66 0F W1 7E/mem.128 **172** NEW (dav1d 159 · glibc 12 · x264 1), Z3-C4's §11 (row 228)'s 277 exactly;
+  the probes ran 6E/7E with a register and F3 7E / 66 D6 with memory.
+- **`--rev 953937c`** (paris/z3-c4, Z3-C4's §11 (row 228) applied): 11 sets, 2,110 functions, 190 mnemonics; 386 pairs over 35,843
+  instances; CLEAN with one accepted line.
+- **This tree (master 0762b23):** 10 sets, 1,937 functions, 175 mnemonics (set BD is not on master; vmovq is then
+  refereed by no EVEX probe, so it is out of scope here, not passed); 373 pairs over 35,264 instances; CLEAN, one
+  accepted line.
+- **THE FINDING, baselined:** vpxorq's memory form at EVEX.256 (0F.66.W1 EF/mem.256), **52 instances, all glibc**. Set AU
+  (D484) runs the q kinds (vpxorq, vporq, vpandq, vpandnq) at one register triple per length and their memory form at
+  512 only. Unmasked, the element size changes no bit and the arm is one `logicm` over every length, so the model's
+  answer is not in doubt; the claim that silicon ran the corpus's bytes is. The rows are owed (row 229 (b)), and the
+  line goes STALE when they land.
+
+### 4. Receipts
+- `--selftest`: 14 arms, no corpus and no assembler (synthetic listings): the full-column parse (10 bytes), GNU's
+  `{evex}` pseudo-prefix, reg vs mem and length in the key, the opmask/zeroing/EVEX.b exclusion, a VEX encoding unkeyed,
+  the probe listing's one instruction per label, a CONTROL (a refereed key passes; an unprobed mnemonic is out of
+  scope), a PLANT (clang's load only: GNU's reads NEW), the baseline (accepted) and its STALE arm, a symlink read once,
+  and a reasonless baseline line refused. CI's `build` job runs it; the sweep itself needs the corpus and runs locally.
+- Red backwards, the scratch sweep's own defects restored as mutants of the tool, each run as a copy: ModRM.mod out
+  of the key reds 3 arms; a space-only bytes regex reds the full-column arm, reading `('ff', 9)`, the defect itself;
+  symlinks followed reds the one-binary arm (2 files, 2 instances).
+- **Limits, printed with every verdict:** opmask, zeroing and embedded broadcast/rounding encodings are wave Z2's; VEX and
+  legacy encodings are refereed by the x86isa differential through XED's decode (TRUSTBASE), not read here; a mnemonic
+  no EVEX probe referees is not credited on the EVEX line; demand is printed, never judged.
+
+### 5. The non-author read of #257 (kent, at 991e93e, bus @137,358,750: 1 HIGH, 3 MED, 5 LOW, 5 NOTE), taken red first
+- **H1, the HIGH:** two `open(…, "w")` calls without `encoding=` (the `--json` writer and a selftest fixture), so CI's
+  step 19 (`check_encoding.py`) failed the `build` job and SKIPPED every later step, D524's own selftest step among them:
+  it had never run in CI. Red: `check_encoding.py` on the old file rc 1, its two offenders. Fixed (`encoding="utf-8"` on
+  both, and on the selftest's temporary file): rc 0, 0 offenders over 202 files.
+- **M1:** the corpus prefilter read LLVM objdump's `: 62 ` only; GNU objdump separates the address with a TAB, so on Linux
+  every instance was dropped and the sweep could read CLEAN over nothing. The prefilter is a regex over both dialects, and
+  `main_run` now REFUSES (rc 2) when no unmasked EVEX instance was read, not only when no file was.
+- **M2, DECLARED, not changed:** the key reads ModRM as register or memory only, so a memory form's addressing
+  (displacement size, disp8*N, SIB, RIP-relative) is one key. The LIMITS line now says so beside every verdict.
+- **M3:** the selftest never called `main_run`, the function whose rc a gate reads, and a length field read with `& 1`
+  survived it. `main_run` takes its probe side, corpus side and baseline as arguments, and the selftest drives it to all
+  eight verdicts (CLEAN 0, NEW 1, baselined 0, STALE 1, no corpus file 2, no EVEX instance 2, a malformed baseline 2, a
+  duplicated key 2); a new arm keys all three EVEX lengths.
+- **The LOWs:** L2, a file under a dot-directory (`.libs/`) is read (`os.walk`, not `glob("**")`); L3, a segment override
+  or an addr32 prefix before 62 is keyed past; L4, a key baselined twice REFUSES (a reason's CONTENT is declared unjudged,
+  in LIMITS); L5, a malformed baseline REFUSES with rc 2, not an uncaught error, and the docstring states the rc of an
+  unknown flag.
+- **Red first:** the new arms against the unfixed tool read M1 0 instances, L3 0 of 2, L2 1 of 2, and the `main_run` arm
+  could not run. After the fixes the selftest passes. **Six mutants, each red:** `main_run` returning 0 and the length
+  field `& 1` (the two that survived before) each red their arm; the old prefilter reds M1 and L3 (a prefixed line never
+  matched it either); the prefix skip, the zero-instance refusal and the duplicate check, each dropped, red their arms.
+- **The corpus sweep with the fixed tool** (~/x86lean-corpus, LLVM objdump): CLEAN rc 0, 213 ELF files, 373 pairs,
+  35,264 instances, the same figures as before, so the corpus holds no dot-directory file and no prefixed EVEX instance
+  (L2 and L3 were latent here). The vpxorq EF/mem.256 line stays accepted.
+
+## D521 — Row 227 (the helm's follow-up row on #254): on a leg without AVX-512, set AZ's leg now writes its `REFUSED <processor>` line, so `evexsh-ran`'s red names the parts it drew
+
+**Why.** #254's hwprobe run 48256242386 drew an AMD EPYC 7763 and an Intel i7-8700B on both attempts. Neither part has
+AVX-512, so both ran-jobs failed closed, as designed (D446; #254's own record of the refusal shape). `evexmov-ran` printed each leg's
+`REFUSED <processor>`. `evexsh-ran` printed `find: 'legs': No such file or directory` and `legs that read set AZ: 0`.
+The cause is in `hwprobe.yml`: set AZ's guard runs only `if: env.EVEXMOV == 'present'`, so on a leg where set AT's
+guard read AVX-512 absent it was skipped, no `evexsh_leg.out` was written, `upload-artifact` found no file (it warns,
+uploads nothing), and the ran-job downloaded nothing. That red is indistinguishable from a leg that died before writing.
+Set AR's guard (`aesy_leg.out`, `clmul256-ran`) has no such condition, so its `REFUSED` line is written wherever the
+feature is absent (its `RAN` line comes later, from the rows step, once the rows pass; a present leg whose rows fail
+writes none, and its job is red then anyway).
+
+### The change
+One step after set AZ's guard, `if: env.EVEXMOV != 'present'`, writes `REFUSED <brand> (set AT read AVX-512 absent, so
+set AZ was not asked)` to `evexsh_leg.out`, the brand read from set AT's own `evexmov_cpuid.out`. The job's verdict is
+unchanged: no leg RAN, so it stays red, fail-closed; the red now says why.
+
+### Red first, by simulation (the step's own text, extracted from the YAML; bash 3.2)
+- OLD (guard skipped, nothing written), through `evexsh-ran`'s step script: `find: legs: No such file or directory`,
+  `legs that read set AZ: 0`, rc 1.
+- NEW: `legs/evexsh-ubuntu-latest/evexsh_leg.out: REFUSED AMD EPYC 7763 64-Core Processor (set AT read AVX-512 absent,
+  so set AZ was not asked)`, `legs that read set AZ: 0`, rc 1.
+- The first draft wrote the message inside `${brand:-…}` with an apostrophe; `bash -n` under bash 3.2 (the shell of the
+  macOS runner's `run:`) refused it. The step carries no quote inside an expansion.
+
+**Prediction for the PR's hwprobe run** (the workflow file is in its `paths:`): on a draw without AVX-512, `evexsh-ran`
+is red and lists one `REFUSED <processor>` line per leg; on a draw with AVX-512 on any leg, it reads `RAN` there and is
+green, as at 3053db57 (run 48228990349). WRONG IF a no-AVX-512 draw still prints `find: 'legs'`.
+
+**Judged on #256's own hwprobe run 48291426919 (pull_request): HALF DRAWN, and that half HOLDS.** The draw was an AMD
+EPYC 9V45 on ubuntu-latest (AVX-512 present: the new step skipped, the leg read `RAN`) and the i7-8700B on
+macos-15-intel (set AT absent: the new step RAN under the runner's own bash and wrote `REFUSED Intel(R) Core(TM)
+i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set AZ was not asked)`). `evexsh-ran` listed both legs' lines,
+read `legs that read set AZ: 1`, and was green. The red arm (every leg without AVX-512) was NOT drawn; it rests on the
+same step and upload, but this run does not show it. (kent's read of #256, NOTE 1.)
+
+**Limits.** The simulation models GitHub's step gating and artifact upload by hand; the PR's run exercised the step on one
+live leg. `!= 'present'` is also true when `EVEXMOV` is unset, which happens only if set AT's guard did not run or did not
+set it; that guard has no `if:` and exits 1 on any unaccepted outcome, stopping the job first, so no leg is mislabelled
+(kent's NOTE 2).
+A leg whose set AT guard itself failed stops before this step, so its red still names nothing beyond that guard's error.
+
+## D541 — Row 244 (the Z3-C11b seal's §1, on the Z3 stack): a gate refusing a hwprobe function NAME defined in two sources
+
+**Why.** The silicon join (`primitive_census.py`'s `SILICON_PATHS`) attributes a probed row to a set BY NAME. Two seals on
+the Z3 stack, set BK's (`v_`) and set BL's (`p_`), called their prefix "unused" after reading `FN(` labels and `<p>_vp`
+strings only; the older probes (the simda sets, the original SSE set) define their functions with `.globl SYM(name)` and
+labels, which that check never read. The Z3-C11b seal's census (its §1) over every source found both prefixes shared
+and, by luck, no name shared.
+A shared PREFIX is by design (D373's two simda sets share `v_`); a shared NAME would attribute one set's rows to another.
+
+### 1. The gate, `scripts/check_probe_names.py` (12-10 01:4x PST, yukon; off master d47f1c5)
+- **What it reads:** every `hwprobe/*.S`, its `/* */` and `//` comments and `#define` lines removed, for six definition
+  shapes: `FN(name)`, `AT(name)`, `.globl SYM(name)`, `.globl name`/`_name`, a `SYM(name):` label and a `name:` label;
+  and every `<stem>_bytes.py` generator module's declared keys.
+- **What it refuses:** rc 1 on a name DEFINED in two `.S` files (naming the name and both files), and on a bytes key its
+  own `<stem>_ops.S` does not define (naming where it is defined, or "nowhere"); rc 2, REFUSED, when no `.S` file or no
+  name was read (a census of nothing is not CLEAN). Its verdict line prints the count of each shape it read and a NOT
+  READ line: functions defined in C, names built by another macro, the untracked generated `*_rows.h`.
+- **The readings:** master's tree CLEAN, 67 `.S` files, 8,031 names (AT 3,967 · FN 3,997 · `SYM` label 67 · `.globl SYM`
+  67), no bytes module; the Z3 stack's tree (paris/z3-c9 aa10b5a, `--root`) CLEAN, 79 files, 12,155 names, 11 bytes
+  modules with 1,889 keys, each defined by its own `.S`.
+- **Red first:** a copy of master's `hwprobe/` with one planted file defining `.globl SYM(p_addpd)` / `SYM(p_addpd):`
+  (the original SSE set's name, in the shape the two seals missed): rc 1, `p_addpd is DEFINED in 2 files: sse_ops.S,
+  zzplant_ops.S`, the one finding.
+- **The selftest (14 arms):** the control; a duplicate planted in each of four shapes (FN, `.globl SYM`, a bare label, a
+  plain `.globl _name`) each refused with exactly one finding naming the plant; three non-definitions read as none (a
+  line-start `FN(` inside a block comment, a `.globl SYM(` after `//`, the FN macro's own `#define`); a synthetic bytes
+  module paired with a real set reads CLEAN, and refuses a key defined nowhere and a key another set defines; an empty
+  population and a name-less source each REFUSED, rc 2.
+- **Three mutants, each red where PREDICTED before the run:** M1 reads FN/AT only (the seals' blind spot): the
+  `.globl SYM`, bare-label and plain-`.globl` plant arms red, and the precondition arm (no `.globl SYM`-only name found).
+  M2 strips no comments: the two comment arms red. **M2 first SURVIVED (rc 0)**: the first comment plants put `FN(` after
+  `/*` on the same line, which the line-anchored pattern never reads with or without the stripping, so they tested the
+  anchoring; rewritten to shapes a pattern would otherwise read, M2 reds both. M3 reads an empty population CLEAN: the two
+  rc-2 arms red.
+- **Wired:** `ci.yml` (a step beside flag strictness: selftest, then the gate) and `preflight.sh`'s static loop.
+
+### 2. kent's non-author read (bus 12-10 04:42 PST, 0 HIGH 0 MED 2 LOW 2 NOTE), each finding closed red first (12-10 04:5x PST)
+- **LOW 1, the selftest could not see three of the six shapes go:** a checker whose AT, `.globl SYM` or `SYM(name):` reader
+  never matched still passed every arm (kent drove each), because no plant used AT and the one `.globl SYM` plant carried
+  both a directive and a label, so each covered for the other. Now each shape has a plant of its OWN: `AT(name)` alone, a
+  lone `.globl SYM(name)`, a lone `SYM(name):` label (beside FN, the bare label and the plain `.globl _name`, so all six).
+  The ci.yml comment "its selftest plants a duplicate in each shape first" was wider than the arms; it is now exact.
+- **LOW 2, a directive's second symbol was not read:** `.globl SYM(zz_a), SYM(p_addpd)` read rc 0. A `.globl`/`.global`
+  directive is now read operand by operand (`GLOBL`, `GLOBL_OPERAND`); its plant refuses.
+- **NOTE 2, a definition after `;`:** `nop; FN(e_aesenc)` read rc 0. `strip` now splits statements at `;` (after the
+  `#define` lines are removed, so the FN macro's own body is still never read); its plant refuses.
+- **NOTE 1, a plain label counts as a name** (this gate's definition), so `done:` in two sets would refuse: declared, not
+  redefined, in a LIMIT line printed beside the verdict; the tree has none.
+- **Red backwards** (each a one-line mutant of the repaired checker, run through its own `--selftest`): AT dropped rc 1 (its
+  plant and its precondition arm red), `.globl SYM` dropped rc 1 (the lone-directive and second-symbol plants), the `SYM`
+  label dropped rc 1, "first operand only" rc 1, no `;` split rc 1. The selftest is green unmutated.
+- **The control, unchanged by the repair:** master CLEAN, 67 files, 8,031 names (AT 3,967 · FN 3,997 · SYM label 67 ·
+  globl SYM 67), and the Z3 stack's newest tree (paris/z3-c10b c7aecac, by `--root`) CLEAN, 80 files, 12,275 names, 12
+  bytes modules, 1,949 keys: the same figures before and after, so neither the operand reader nor the `;` split moved a
+  name the tree defines.
 
 ## D522 — Z3-C4 (row 228, O4): the EVEX.128 spellings of seven VEX.128-only moves at registers 0-31, SEALED before any model work
 
@@ -40372,6 +40574,87 @@ of file scored as the residual. Master carries no such table, so only the stack 
   is the question this gate asks. A table that grows a call, an import or a `__main__` block becomes a script again and
   reds until it carries a refusal.
 - **The numbering.** This decision takes D533; Z3-C8, which z37's bank planned under that number, takes the next free one.
+
+## D539 — Wave Z3 PR 1's K1 (kz3-1209, row 226): 5 NEW units registered from the lines the tools printed; the 3 over-budget units are the window's growth
+
+**The run.** `kz3.sh` on katmai, `kernel_delta.py --base d47f1c5 --head a2a8239 --repeats 4` (8 passes alternated base and
+head), 2026-12-10 03:05:22Z → 08:45:31Z, load 1.4-4.3 beside each pass, no Time Machine run at start or end. The subject
+is a2a8239's Lean bytes: z3-c5 is now c3ebb01, whose one later commit (D533) changed no `.lean` file. `kernel_delta
+rc=1`, read from its own table:
+- **5 NEW units REFUSED as designed:** Tests.AnchorsEvexBlk 152,500 ms · AnchorsEvexPerm2 80,400 · AnchorsEvexTernlog
+  34,250 · AnchorsEvexC4 27,900 · AnchorsEvexVnni 14,350 (head, katmai).
+- **3 existing units OVER BUDGET:** Tests.Coverage 85,100 → 95,500 ms (+10,400 against a per-batch budget of 6,127.2),
+  its `@residue` 70,295 → 80,560 (+10,265 against 9,771), and X86.Evex 1.8 → 21.2 ms (+19.4 against the 6 ms floor).
+  Every other unit ok, none UNMEASURABLE.
+
+**F1 — the 3 OVER units are the window's growth, by D473's rule, not a registration.** kernel-delta judges ONE batch
+against ONE per-unit allowance, and this K is a window of **k = 16 batches** (`git log --no-merges d47f1c5..a2a8239 --
+'*.lean'`: C4's 4, C3's 3, C1's 3, C2's 3, C5's 3). Against k × the per-batch allowance, and that over 1.185 (kernel_drift's
+measured bias of the flat spelling), by `paris-d539-window.py` (on the seat's shelf): **Tests.Coverage 0.106 of the flat
+allowance (0.126 strict), its `@residue` 0.066 (0.078), X86.Evex 0.202 (0.239); the worst is 0.239.** Controls: k = 1
+reds (3.832); an empty log refuses (rc 2). Nothing registers an OVER unit (D473 F1), and the budget file is derived.
+
+**The registration (this commit), copied by script from the lines the tools printed, not retyped:**
+- **katmai:** the 5 NEW units' `@on katmai` ceilings from K1's printed lines (`paris-z36-register.py`: table == printed,
+  each value re-derived as max(head ms × 3, 50), 0 clashes with 85 existing katmai lines).
+- **runner-pool:** the same 5 units' `@on runner-pool` ceilings from the sharded verdict that ci.yml run 48462408336 (a
+  dispatch at a2a8239) PRINTED on refusing them (`paris-z36-register-pool.py`, the same three checks, 0 clashes with 58).
+- **The replay:** `kernel_delta.py --readings` over K1's own saved readings reads **5 NEW REFUSED before these lines and 0
+  after** (each `NEW ok (ceiling … @on katmai)`); its rc stays 1 on exactly the 3 window rows above.
+
+**What that CI run reads, every job (48462408336, still running at 00:5x, read job by job):** `build` red at "Flag
+strictness" (D533's class, fixed on this branch since); `kernel-cost-selftest` red, 1 of 47 arms, its control reading the
+5 NEW units UNREGISTERED (this commit's runner-pool lines discharge it); `kernel-delta` red, the same 5 NEW units refused
+and the same window rows; the 9 kernel-delta shards, kernel-delta-redfirst, ku-delta-redfirst, harness-pin-v4270,
+selftest-gate and 18 selftest shards SUCCESS; `ku-delta` and selftest shards 19 and 20 still queued, UNREAD.
+
+**The ku half (a second commit), from the ku-delta job of the same run 48462408336** (A′, d47f1c5 → a2a8239; ku is
+machine-independent, D185, so a runner's reading is the reading): `FAILED — 8 finding(s)`.
+- **The 5 NEW modules' `@ku` lines**, copied by `paris-d539-ku.py` from the verdict table and checked against the findings,
+  module for module: AnchorsEvexBlk 75,320,021 · Perm2 42,188,315 · Ternlog 17,894,754 · C4 15,732,155 · Vnni 7,452,593.
+  Controls: an empty log refuses (rc 2); a second apply refuses on the clash (rc 2). `ku_delta.py --check-registry` rc 0.
+- **3 existing modules over their per-batch allowance**, against the same k = 16 window: Tests.Coverage +2,992,376 ku
+  (0.120 of the flat window allowance, 0.142 strict) and X86.Theorems +65,090 (0.117, 0.138) are the window's growth;
+  **F2: X86.Evex +5,770 against a per-batch allowance of 11 (23.3% of a base of 47, floor 10) reads 32.8x the flat window
+  allowance (38.8x strict), a finding by D473's own sentence.** Its cause, read at the object: the module held two
+  `rfl` lemmas at the base, and the window added seven proofs to it, C3's three `zhalf`/`zhalves` lemmas (D525) and C4's
+  four `getXmmZ` lemmas (D522), two of which X86/Semantics.lean uses. **NOT restructured, and why:** the module's own
+  header places its lemmas there ("new state access and its lemmas are priced as new units"), so moving them would trade
+  the module's design for the gate's relative arithmetic on a 47-ku base; C4's two cannot move above X86.Semantics
+  anyway; and the absolute cost is 0.37% of Tests.Coverage's ONE-batch allowance, with the ms half at 0.24 of its
+  window. (I moved C3's three into X86/Theorems.lean first and reverted before any build, on reading both facts.) The
+  landing's PR run will read ku-delta FAILED on these three rows, as Z1's did on its ten (D473); ku-delta is not a
+  required check. The helm's to reverse: the reversal is "move the seven lemmas and re-run K1b".
+
+**OWED:** K1b (D473's K2) at this registered head against master d47f1c5 (kz3b-1210, katmai, fired 08:48:17Z at 3d0d14d,
+whose Lean bytes are this head's), and its drift-ledger row (`kernel_drift --record --window-landing`, D475).
+
+**K1b, HARVESTED (z42, 12-10 06:3x PST; kz3b-1210 on katmai, fired 08:48:17Z at 3d0d14d, ended 14:28:30Z, 8 passes, the
+1-minute load 1.67 at its end; log and readings copied off the box before any reading):** `kernel_delta` rc 1, exactly the
+shape predicted at its fire: the 5 NEW units each `NEW ok` against a ceiling registered for the SAME box (AnchorsEvexBlk
+153,000 ms of 457,500 · Perm2 80,550 of 241,200 · Ternlog 34,300 of 102,750 · C4 27,900 of 83,700 · Vnni 14,400 of
+43,050), and only the 3 window rows OVER their PER-BATCH budget: Tests.Coverage 85,300 → 95,450 ms (+10,150),
+Tests.Coverage @residue +10,400, X86.Evex 1.9 → 21.1 ms (+19.2). **The drift-ledger row, `--record --window-landing`
+(D475): rc 0.** k = 5 decisions (D522, D525, D526, D527, D529) derived from 16 `.lean` commits; the window verdict rc 0 at
+k / 1.185 = 4.22 × each unit's per-batch allowance; worst share 0.758 (X86.Evex, the near one named at the fire). One step
+appended to `docs/delta-allowance-ledger.jsonl`; `kernel_drift --gap` then reads 0 unrecorded `.lean` steps, exactly its
+ratchet. PR 1 opens from this branch once #256 and #257 are on master (its `check_citations` reds on their two numbers
+until then).
+
+**Brought current (12-10 19:4x PST), and the condition above discharged.** #256, #263, #264 and #257 are on master
+(fed473f). One merge of it, `6258129`: one conflict, this file, append-append; master's D524, D521 and D541 are placed
+before D522, so this stack's sections stay at the file's end. Line multiset = base + both sides' insertions exactly, 0
+lines removed by either side. Master changed no `.lean` file since d47f1c5, so K1b's subject is unchanged and `kernel_drift
+--gap` reads 0 unrecorded steps on the merged tree. On it: `check_citations` CLEAN (494 D-numbers; the two this entry said
+would red now resolve), `check_probe_names` CLEAN (72 `.S` files, 9,929 names: master's #263 gate meeting this stack's
+five sets for the first time), `encoding_sweep.py --selftest` and the corpus sweep CLEAN (213 ELF files, 15 sets, 2,886
+probe functions, 448 pairs over 40,569 instances, 0 NEW; the vpxorq EF/mem.256 baseline line still accepted, not stale),
+`check_prose_lean` 0 findings, `check_verification_claims` 0. ⚠️ **The sweep's corpus is `~/x86lean-corpus/corpus`**, the
+213 files D524 reports; at its parent directory (5,070 files, a scratch `work/` tree among them) the sweep reads 1 NEW,
+vpxord EF/mem.128, 24 instances, all under `work/`, and master's own probes (`--rev fed473f`) read the same, so that is
+the root's population and not this stack's. Of the branches stacked above, z3-c6 and z3-c7 merge this head clean
+(`git merge-tree`); z3-c8 to z3-c11c conflict in this file against it and against cdc2766 alike (they forked at e30acc5,
+before this entry), so that conflict predates the merge.
 
 ## D534 — Z3-C8 (row 239, O4): the EVEX variable word shifts VPSRLVW, VPSRAVW, VPSLLVW and the immediate rotates VPROLD, VPRORD, VPROLQ, VPRORQ, SEALED before any model work
 

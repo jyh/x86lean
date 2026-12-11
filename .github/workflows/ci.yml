@@ -253,6 +253,15 @@ jobs:
           python3 scripts/check_flag_strictness.py --selftest
           python3 scripts/check_flag_strictness.py
 
+      # ⛔ NO PROBE FUNCTION NAME IS DEFINED TWICE (row 244, D541). The silicon join attributes a probed row to a set BY NAME,
+      # and two seals on the Z3 stack (set BK's `v_`, set BL's `p_`) called a prefix unused after reading `FN(` labels only, while the older
+      # probes define theirs with `.globl SYM(name)`. The gate reads every definition shape in every hwprobe/*.S and every
+      # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
+      - name: Probe names (no hwprobe function name defined in two sources)
+        run: |
+          python3 scripts/check_probe_names.py --selftest
+          python3 scripts/check_probe_names.py
+
       # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
       # Every elaboration a script starts goes through scripts/lean_route.py, which takes
       # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its
@@ -340,6 +349,12 @@ jobs:
           if grep -F 'NOT RUN here' "$RUNNER_TEMP/census-selftest.txt"; then echo "::error::the forms-read half did not run"; exit 1; fi
           python3 scripts/demand_census.py --check
           python3 scripts/census_redprobe.py
+
+      # D524 (row 229): the EVEX encoding sweep's SELFTEST (synthetic listings: the full-column parse, the reg/mem and
+      # length key, the masked exclusion, a control, a plant, the baseline and its STALE arm, a symlink read once). The
+      # sweep itself reads the corpus, which no runner has, so it runs locally like the census's regeneration.
+      - name: EVEX encoding sweep selftest (D524)
+        run: python3 scripts/encoding_sweep.py --selftest
 
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
@@ -1763,16 +1778,18 @@ jobs:
         with:
           fetch-depth: 0
       # D505: this is the one lean-action step that BUILDS (build: true), and Z1's tree built to 127 of 145 modules in
-      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below keep the job at 350 (D477), and
-      # the selftest step needs far less since its arms profile their own subject, not the tree (kernel_cost.py, D505).
+      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below kept the job at 350 (D477).
+      # D544 (row 248): the Z3 stack's tree outgrew 60 -- run 48497909420 (paris/z3-c11b) timed out at module 151 of
+      # 155 -- while ten completed runs measured this step at 25-47 min and the selftest step at 63-116. So 120 here and
+      # 220 below: still 350 with the checkout, the selftest step's cap 1.9x its largest reading.
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 60
+        timeout-minutes: 120
         with:
           auto-config: false
           build: true
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
-        timeout-minutes: 280
+        timeout-minutes: 220
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY
