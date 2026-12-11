@@ -40169,3 +40169,96 @@ vpxord EF/mem.128, 24 instances, all under `work/`, and master's own probes (`--
 the root's population and not this stack's. Of the branches stacked above, z3-c6 and z3-c7 merge this head clean
 (`git merge-tree`); z3-c8 to z3-c11c conflict in this file against it and against cdc2766 alike (they forked at e30acc5,
 before this entry), so that conflict predates the merge.
+
+## D548 — ku-delta SKIPS a null pair and is SHARDED n = 4: it was the 3-5 h draw every update-branch paid, on ranges where Δku is zero by construction (row 255, O4)
+
+**Why.** Master's push run 48749526925 (b7323f2, #266's merge) timed `kernel-delta-shard (3)` out at 330 min, and the
+helm routed the CI margin to this seat (bus @138,023,545 (d)): "before the next update-branch pays another 3-5 h draw".
+Read at the forge by job, 2026-12-11 06:4x PST, the draw an update-branch pays is not kernel-delta's. The three open PRs
+change no `.lean`: on each, every `kernel-delta-shard (1)`-`(9)` ran 21-30 s (kernel_delta's null-pair SKIP,
+`null_pair_reason`). `ku-delta` has no skip, and read all 118 modules of both trees each time:
+
+| PR (run, job) | ku-delta | base side | head side |
+|---|---|---|---|
+| #268 (48756258276, 149884368580) | 230 min, success | 117 min | 110 min |
+| #265 (48749751153, 149862277352) | 304 min, success (6 under the step's 310) | 147 min | 152 min |
+| #267 (48751872900, 149869381961) | TIMED OUT at 310, 140 of 236 read | 173 min | 22 of 118 |
+| master (48749526925, 149861505719) | 191 min, red on D539's three declared rows only | 79 min | 110 min |
+
+Δku on a range that changes nothing `lake` reads is zero BY CONSTRUCTION: one exact count over the same inputs on both
+sides (D187 read it exactly 0 on every no-op commit of its corpus). Each side's time is the whole-tree build, paid by the
+first read (#265: `Tests`, 2,639 s of the base side's 8,853), and then ~105 min of sequential reads.
+
+### 1. The decision: SKIP a null pair (ku_delta.py, `ku_null_pair_reason`)
+- The classifier is kernel_delta's own `null_pair_reason` (an inverted default: a `.lean`, a PROFILER_PATH, the
+  toolchain, the manifest or an UNCLASSIFIED path measures), REUSED, never re-minted.
+- PLUS this gate's own method: a range that changes any of `KU_METHOD_PATHS` (ku_delta.py, deterministic_cost.py,
+  ku_delta_budget.txt, ku_delta_shards.txt, lean_route.py) MEASURES. `scripts/` is exempt for KERNEL TIME, so without
+  this clause a change to ku_delta.py would skip ku-delta itself. The list is held by an arm to the files the code
+  actually imports and reads (`__file__`, `dc.__file__`, the budget's default, the plan, `lean_route.__file__`).
+- A SKIP prints every changed path with its reason, writes a SKIP summary, rc 0. LIMIT, printed beside it: A′'s ms
+  half is not read either; it judges the TREE, the base's own run judged that tree, and a null pair cannot move it.
+
+### 2. The decision: SHARD a range that measures (D474's shape for kernel-delta)
+- `ku-delta-shard (1..4)`: `ku_delta.py --arm a-prime --shard i/4 --out ku-shard-i.json` reads the modules the plan puts
+  in shard i, on both trees, and JUDGES NOTHING. Each shard keeps the whole-tree build (`build=None`), so no reading
+  condition moves. A′'s ms half (its three units) is read WHOLE in shard 1 (`MS_SHARD`), so its base and head stay one
+  machine, one session, as before; the merged record's `machine` is shard 1's and every shard's is named.
+- `ku-delta` (the job keeps its NAME: ci_verdict_receipt and the READINGS-JSON harvester read it) runs `--sharded-verdict
+  ku-shards` after the shards (`!cancelled()`), merges BY REFUSAL (`merge_shard_records`): a missing or duplicate shard,
+  records of another plan or another revision, a planted, scoped, reused or SKIP record, a module read by the wrong shard
+  or by two, a shard whose two sides read different modules, the ms half outside shard 1 or absent from it, and a union
+  that is not the two trees' population each refuse rc 2, naming it. Then the one `verdict`, unchanged. On a null pair
+  the verdict job SKIPs by the same classifier before reading any record.
+- `check_ci_shards.py` check 14 is check 12's function given ku's job, script and plan (`job`/`script`/`label`
+  parameters), so the two seams cannot drift into two tests; `ku-delta-shard` joins CAPPED_JOBS (5 + 10 + 330 + 5 =
+  350).
+
+### 3. The plan (scripts/ku_delta_shards.txt), DERIVED
+`python3 scripts/ku_delta.py --shard-plan-log <log> --shards 4` over #265's ku-delta log (job 149862277352): each
+module weighed by its read seconds summed over both sides, each side's FIRST read dropped and named (`Tests`, the
+build), longest first to the least-loaded shard (kernel_delta.shard_plan's rule, restated: factoring it out would touch
+kernel_delta.py, a PROFILER_PATH, and make every kernel-delta shard MEASURE on this PR). 117 modules weighed, 210.6 min
+of reads; loads 3,160 · 3,160 · 3,158 · 3,160 s. The plan is TOTAL (a module with no line is read in its crc32 shard), so
+Wave Z3 PR 2's new modules are read, at some cost in balance, until the plan is re-derived from PR 2's own records,
+which now carry `base_secs`/`head_secs` per module.
+**Priced:** a shard is two builds (88 min on #265's draw) + ~53 min of reads (+4.5 for shard 1's profile), ~146 min;
+PR 2's tree reads ~1.3x (kz4-1211's passes: head 3,410 s against base 2,615), ~190; ~285 on a draw 1.5x #265's. The
+step holds 330. N = 5 would buy ~10 min a shard, because the build dominates.
+
+### 4. Row 250's 12-shard kernel-delta plan is NOT carried to master ahead of Wave Z3 PR 2
+Every range queued before PR 2 is a kernel-delta null pair (the 21-30 s shards above), so no run would read it; row 250's
+decision text lives on the PR 2 stack, so carrying the plan alone would leave a citation dangling on master, and PR 2's
+merge would then meet the same file twice. It lands with PR 2, as row 250 recorded. Wrong if a `.lean` range is queued
+before PR 2. (Master's shard 3 is re-run by the helm on its own workflow file, which no landing here changes.)
+
+### 5. Red first, BACKWARDS (the code landed with the arms; each mutant applied to the file, the selftest run, restored)
+`ku_delta.py --selftest` 76 → **115** arms. `check_ci_shards.py --selftest` 55 → **64**. Every mutant red at exactly
+the arms that name it:
+
+| mutant | arms red |
+|---|---|
+| M1 the gate's own paths no longer force MEASURE | 6: each of the 5 KU_METHOD_PATHS, and a docs edit beside ku_delta.py |
+| M2 `main` loses the SKIP | 2: an identical pair, a SKIP shard's record (each child refused at the measure stub) |
+| M3 the merge loses the population arm | 1: a module of the trees no shard read |
+| M4 the merge loses the ms-half arm | 2: the ms half outside shard 1, shard 1 without it |
+| M5 the merge loses the 1..N arm | 2: a missing shard, a duplicate shard |
+| M6 `shard_modules` ignores the plan's N | 1: a /N the plan does not hold |
+| M7 the log parser keeps the build read | 1: the plan's weights |
+| M8 the merge accepts a SKIP record | 1: a SKIP record merged as a reading |
+| C1 `_plan_n` ignores its path (check 14 reads kernel-delta's plan) | 2: CONTROL 14, and kernel-delta's N is not ku's |
+| C2 check 14 reads kernel-delta's job | 5 of check 14's arms |
+| C3 check 14 greps kernel_delta.py | 3 of check 14's arms |
+
+⛔ THE ARMS THAT RUN `main` IN A CHILD SET A REFUSING STUB on the one side-effecting path (`X86LEAN_KU_REFUSE_MEASURE`:
+`measure()` refuses before any worktree, build or lock), so M2, which loses the SKIP, refused there instead of building
+two trees on this box (the fleet law: a mutant runs the guard's forbidden path for real).
+
+### 6. What this does not show, declared
+- The sharded path's first real-tree run is THIS PR's own CI: it changes ku_delta.py, a KU_METHOD_PATH, so its
+  ku-delta MEASURES (four shards, the merge, the verdict). Until it reads, the merge is driven on fixtures only.
+- The selftest arm for the skip in `main` uses HEAD..HEAD (identical trees); the fixture repository drives the
+  classifier's other cases.
+- `ku-delta-shard`'s place in CAPPED_JOBS has no arm of its own (check 11 is driven on one job).
+- Runner minutes: four builds of each tree where there was one (GitHub runners, not this fleet's quota); wall clock is
+  what falls.
