@@ -41936,3 +41936,81 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
 - **No fork:** no claimed lane outside 2^-14 and no exact case differing from §1 (D495 §4).
 - Set BP (C10a) in the same draw: `rows 180 (fault 0, run 180) disagreements 0`, AMD again; **C10a's Intel and C10b's
   Intel are both OWED** (the dispatch 48559857906 at the same head, or a later draw).
+
+## D545 — Row 250 (O4): Wave Z3 PR 2's kernel-delta shard plan, n = 12, from an all-Azure composite; two shards are ONE module each, and Tests.Coverage's rises with every wave
+
+### 1. Why
+- CI 48559774795 at z3-c10b 58209e6 (PR 2's tree) TIMED OUT `kernel-delta-shard (3)` and `(8)` at the 330-minute step.
+  Z3's 15 new modules carried no plan line and fell by crc32 onto D523's 310-s shards: shard 3 took
+  Tests.AnchorsEvexBlk, Tests.AnchorsEvexTernlog and Tests.AnchorsEvexVbmi2; shard 8 took Tests.AnchorsEvexDown. PR 1
+  (#266) is not re-planned here: its run 48462408336's slowest shard job read 236.7 minutes.
+- PR 2's tree reads 4,988 s in one unsharded head pass, against D523's 2,888: Z3 adds about 2,100 s a pass.
+
+### 2. The readings: an all-Azure composite, by D523 §2's method
+- Shard files merged pass by pass (12 head passes), each module taken from the FIRST source shard that read it, AWS
+  shards (`ip-*`) skipped: shards 1, 2, 4, 6, 7 and 9 of run 48559774795 (z3-c10b 58209e6, PR 2's own tree; 3 and 8
+  timed out, 5 drew AWS); shards 3 and 5 of run 48497909420 (z3-c11b bc007af1); shard 8 of run 48708519279 (#266 at
+  709fec4). 127 of the tree's 128 modules; composite sha256/16 2af85bebd0b0abd0. Derived by script
+  (paris-z45-r250-composite.py, on the seat's shelf).
+- Tests.AnchorsEvexDown's only reading is on AWS (48497909420 shard 8, median 336.0 s a head pass). It is ESTIMATED at
+  430.7 s in `scripts/kernel_delta_estimates.txt`: the AWS reading times 1.282, the median Azure/AWS ratio of the 12
+  modules over 1 s that shard 8 read on both providers (Azure: 48708519279 shard 8; p25 1.256, p75 1.311).
+- The composite is a fair 1.0: for each of 12 Azure shard jobs of the three runs, its own head medians over the modules
+  whose composite reading came from ANOTHER job, against the composite's, read 0.829 to 1.243 (median 1.015).
+
+### 3. The plan, n = 12, and its two single-module shards
+- `kernel_delta.py --shard-plan <composite> --shard N --estimate scripts/kernel_delta_estimates.txt`, head seconds a pass:
+
+```
+  n    per pass (s)
+  9    554 on each
+  10   499 on each
+  11   453-454
+  12   433 (Tests.Coverage alone, read twice), 431 (Tests.AnchorsEvexDown alone), 412 x 10
+  13   433, 431, 375 x 11
+  14   433, 431, 344 x 12
+```
+
+- From n = 12 the two heaviest shards hold ONE module each, so a larger n lowers only the others; n = 12 is the least n
+  that puts every other shard under both.
+- The price, read from the runs rather than from D523's formula, which weighs head passes alone. A shard's job is its
+  24 passes: over the 24 shard jobs of the three runs, job minutes less the summed pass seconds read 0.4 to 0.6 minutes,
+  and the cold head and base passes carry the two builds (PR 2's tree 2,403 to 4,233 s; #266's 1,742 to 3,095 s). Over
+  the 21 Azure shard jobs, job minutes = 69.6 + 0.2153 (H + B), where H and B are the shard's head and base seconds a
+  pass (module medians summed, Tests.Coverage twice); residuals -29.6 to +26.9 minutes. A Z3 module has no base, so a
+  shard holding Z3 modules reads less than its H suggests (shard 4: H 412, B 61).
+- For PR 2, whose base is master with PR 1: B from #266's run (head readings, Azure), then the other two runs, 0 for
+  PR 2's own modules (script paris-z45-r250-price.py, on the seat's shelf):
+
+```
+  shard   1    2    3    4    5    6    7    8    9   10   11   12
+  H+B   866  431  820  473  826  857  559  562  848  779  871  824     (s a pass)
+```
+
+  The heaviest, 871 (shard 11) and 866 (shard 1), price at 257 minutes at a 1.0 draw, 304 at 1.25 and 351 at 1.5,
+  before the residual. Tests.Coverage's B here is PR 2's own reading (217 s), because PR 1's is #266's shard 2, not
+  read at this writing: its 866 is an upper bound.
+- ⇒ **THE FLOOR IS Tests.Coverage.** Its kernel time is linear in the coverage table (`scripts/kernel_ceilings.txt`
+  says so), every pass reads it twice (D502), and the next wave's base holds this wave's table: its shard rises with
+  every wave and no n lowers it. D523 read it at 344 s a head pass; PR 2's tree reads 433. A planner balancing H + B
+  instead of H would bring shards 3, 5, 6, 9, 11 and 12 toward 742 and leave shard 1 where it is.
+
+### 4. What this does not fix, and the fork it opens (posted, not decided here)
+- At a 1.5 draw the Tests.Coverage shard prices over 330 minutes at every n. The remedies are design choices: (a) read
+  Tests.Coverage's per-declaration pass in a shard of its own, so each shard reads the module once while each unit's
+  base and head still come from one shard; (b) fewer repeats for that one shard; (c) split the coverage table across
+  two modules. (a) is recommended: it removes an artefact of the measurement, not a property of the module, and
+  changes no Lean.
+
+### 5. Receipts
+- `check_ci_shards.py`: CLEAN, rc 0, "kernel-delta-shard's matrix is 1..12, passing /12, the plan's @shards 12". Red
+  first by a mutant: `/9` against the `@shards 12` plan, rc 1, "passes /9 but the plan holds @shards 12: every shard
+  refuses at its start"; restored, rc 0.
+- `kernel_delta.py --selftest`: PASS, 168 arms; arm D511 reads "ARM 1 measures shard 3/12".
+- The plan's 129 non-comment lines equal the tool's output from the committed estimates file (diff empty).
+
+### 6. Prediction, sealed before PR 2's first CI run
+- Each `kernel-delta-shard` job's minutes fall within -30 and +27 of 69.6 + 0.2153 (H + B) f, where f is that job's
+  draw read by §2's method; a job outside that band refutes §3's price.
+- Every shard ends inside its 330 minutes on a draw up to 1.25; a timeout on a lower draw refutes §3. Shards 1 and 11
+  at a draw above 1.25 are §4's case, not a refutation.

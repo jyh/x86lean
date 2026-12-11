@@ -10,3 +10,10 @@
 # 24 existing modules under 100 ms of katmai kernel time.
 # D503 §4 (2026-12-07): the 14 lines above were DELETED when run 47944944026 read their modules (the planner refuses an
 # estimate for a module its readings hold). The file stays, empty of lines, for the next wave's new modules.
+# D545 (row 250, 2026-12-11): Wave Z3 PR 2's plan. Tests.AnchorsEvexDown's only runner reading is on AWS (run
+# 48497909420, z3-c11b, shard 8, machine ip-10-*, median 336.0 s a head pass; shard 8 of the PR 2 tree's own run
+# 48559774795 timed out). D523's composite is all-Azure, so the AWS reading is scaled by 1.282, the median Azure/AWS
+# ratio of the 12 modules over 1 s that shard 8 read on both providers (Azure: run 48708519279 shard 8; p25 1.256,
+# p75 1.311; summed ratio 1.276). Derived by script (paris-z45-r250-downest.py, on the seat's shelf), not typed.
+# Delete this line when a plan is derived from a run that read the module on Azure.
+Tests.AnchorsEvexDown 430.7

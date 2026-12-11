@@ -1213,12 +1213,14 @@ jobs:
   # hold 5 + 10 + 5 and check 11's 350 a job is unchanged. The n = 6 plan was set on a fast draw: three runs of ONE
   # Lean tree timed shards out at 300 min (48225357160, master cc572225, concluded FAILURE; 48243128404; 48341826896).
   # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
+  # ⭐ D545 (row 250): n = 12 for Wave Z3 PR 2's tree, whose head pass is 4,988 s (2,888 at D523); its floors are
+  # Tests.Coverage (433 s, read twice) and Tests.AnchorsEvexDown (431 s), one module each (D545 §3).
   kernel-delta-shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     permissions:
       contents: read
     concurrency:
@@ -1237,7 +1239,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/9 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/12 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
