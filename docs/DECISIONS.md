@@ -41892,6 +41892,12 @@ C10b, the 31 approximations, is its own unit on the bound line, with its own ref
   r_vrndscalepd_x_r_2_1_i0`).
 - **P3 HELD on AMD. INTEL is OWED:** the next Intel AVX-512 draw on this branch or one above it reads it.
 
+### 13. P3 on Intel: HELD (hwprobe run 48753525859 at 24ff179, PR 2's bring-current push, ubuntu leg; read 12-11 01:5x PST)
+- **The part:** Intel Xeon 6975P-C (the brand line of every artifact; `cpuid.07.ebx f1bf27eb xcr0 000602e7`); every job
+  of the run concluded success. Set BP: `rows 180 (fault 0, run 180) disagreements 0`; the plant reds exactly its row
+  (`disagreements 1`), the plant-mem its MEMORY row, and the plant-op REFUSES (`r_vrndscalepd_x_r_2_1_i0`), each rc as
+  wanted. **C10a's P3 is HELD on both vendors** (§12 AMD, this Intel); row 245's "INTEL OWED" is discharged.
+
 ## D543 — Z3-C10b (row 246, O4): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier at the SDM's 2^-14, binary64 and binary32, SEALED before any model work
 
 **Why.** D542 cut C10 in two: C10a (vrndscalepd, an exact rule) is sealed and measured, and **C10b is the 31 approximations,
@@ -42219,6 +42225,18 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
 - **No fork:** no claimed lane outside 2^-14 and no exact case differing from §1 (D495 §4).
 - Set BP (C10a) in the same draw: `rows 180 (fault 0, run 180) disagreements 0`, AMD again; **C10a's Intel and C10b's
   Intel are both OWED** (the dispatch 48559857906 at the same head, or a later draw).
+
+### 14. P3 on Intel: HELD (hwprobe run 48753525859 at 24ff179, PR 2's bring-current push, ubuntu leg; read 12-11 01:5x PST)
+- **The part:** Intel Xeon 6975P-C (`cpuid.07.ebx f1bf27eb xcr0 000602e7 AVX512F=1 DQ=1 BW=1 VL=1`); every job concluded
+  success. The artifact `evexbound-ubuntu-latest` was downloaded and read here.
+- **The probe:** `rows 462 forms 48 faulted 0`. **The range check: rc 0, `lanes 2304 (exact 864, claimed 1206, halted 234
+  READ on 78 rc0 lines) out 0`**, the same counts as §13's AMD reading. **Exact mode reds** as predicted: 864 of 1,206
+  claimed lanes differ from the canonical value. The plant reds exactly its lane (`b_vrcp14pd_x_18_1_c11_rc0` lane 0,
+  `(bound)`) and the plant-op REFUSES (`b_vrcp14pd_x_2_1`).
+- **READ, not claimed:** the same as AMD's, class for class: every halted DENORMAL source read a FINITE, NORMAL value
+  (vrcp14pd 12, vrcp14ps 12, vrsqrt14pd 12, vrsqrt14ps 12), and every source in VRCP14's underflow region read a
+  DENORMAL (vrcp14pd 15, vrcp14ps 15). Whether the two vendors' claimed lanes are bit-identical is NOT read here.
+- **C10b's P3 is HELD on both vendors**; row 246's "Intel OWED" is discharged.
 
 ## D545 — Row 250 (O4): Wave Z3 PR 2's kernel-delta shard plan, n = 12, from an all-Azure composite; two shards are ONE module each, and Tests.Coverage's rises with every wave
 
