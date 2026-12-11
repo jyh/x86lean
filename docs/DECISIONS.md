@@ -39430,6 +39430,8 @@ paris/z3-c4 (953937c), so C3's census reads C4's; each step below is an act that
   `X86.C1.dpLane_busd` (`= vbinApply .addd d (vlanes 32 vdpbusdLane a b)`), each by `rfl`. Both read **[propext,
   Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, in one audit log
   (`saltbuild EXIT=0`, 0 tagged errors), taken after `X86.Theorems` was built from the last source write.
+  ⚠️ (row 251, kent's LOW 2 on #266 @137,716,192) `dpLane_wssd` and `dpLane_busd` restate the model's own
+  definitions by `rfl`: they carry no SDM evidence; the anchors and their silicon reading are C1's evidence.
 - **The builds:** `X86` (23 jobs) and `Tests.Coverage` (25 jobs; `isMemDestVector` gains `.dp .. | .dpm .. => false` in
   the same commit and stays exhaustive), each `saltbuild EXIT=0` with 0 tagged errors counted in both orders. The full
   Tests build is CI's.
@@ -39676,6 +39678,8 @@ C1's; each step below is an act that banks inside an hour.
   and `rfl`): so VPERMB and VPERMW are new instances of arithmetic silicon already refereed for VPERMD and VPERMQ. Both read
   **[propext, Quot.sound]**, beside the imported control `Lean.reduceBool` reading `[Lean.trustCompiler]`, `saltbuild EXIT=0`,
   0 tagged errors, taken after `X86` was built from the last source write.
+  ⚠️ (row 251, kent's LOW 2 on #266 @137,716,192) `permbw_eq` restates the model's own definition by `rfl`: it ties
+  VPERMB and VPERMW to the fold `vpermvAux` (which `permv_eq` ties to VPERMD and VPERMQ) and carries no SDM evidence.
 - **The builds:** `X86` and `Tests.Coverage` (`isMemDestVector` gains the four arms, `false`, in the same commit), each
   `saltbuild EXIT=0`, 0 tagged errors in both orders. **P4 HELD.**
 
@@ -39902,6 +39906,9 @@ census reads C2's; each step below is an act that banks inside an hour.
   `(if a[i] then 4 else 0) + (if b[i] then 2 else 0) + (if c[i] then 1 else 0)`, the SDM's per-bit rule, proved over the
   eight minterms (simp over `getLsbD_or/and/not/fill`, then the eight cases of the three bits); `ternlog_d_eq_q` and
   `ternlogm_d_eq_q` — the d and q spellings take the same step on every state, by `rfl` (the design's width claim).
+  ⚠️ (row 251, kent's LOW 2 on #266 @137,716,192) The two `d_eq_q` theorems hold by `rfl` because the instruction AST
+  carries no mask or broadcast field, where the d and q spellings would differ (element width 32 vs 64): they are a
+  fact about this unmasked model, never a general instruction equality, and carry no SDM evidence.
 - **Builds:** `X86` (23 jobs, Syntax, Evex, Semantics and Theorems rebuilt) and `Tests.Coverage`, each `saltbuild EXIT=0`,
   0 tagged errors counted in both orders; no warning in the C5 block. **The audit:** `ternlogAux_getLsbD` reads
   **[propext, Classical.choice, Quot.sound]** (the three standard axioms) and both `d_eq_q` theorems **[propext,
@@ -40107,6 +40114,10 @@ against ONE per-unit allowance, and this K is a window of **k = 16 batches** (`g
 measured bias of the flat spelling), by `paris-d539-window.py` (on the seat's shelf): **Tests.Coverage 0.106 of the flat
 allowance (0.126 strict), its `@residue` 0.066 (0.078), X86.Evex 0.202 (0.239); the worst is 0.239.** Controls: k = 1
 reds (3.832); an empty log refuses (rc 2). Nothing registers an OVER unit (D473 F1), and the budget file is derived.
+⚠️ **(row 251, kent's LOW 3 on #266 @137,716,192) The window is stated two ways in this entry; the RECORD is the second.**
+F1 counts `.lean` COMMITS as batches (k = 16, worst share 0.239 strict); the drift ledger's window verdict (K1b, below)
+counts DECISIONS (k = 5, from the same 16 commits) and reads worst share **0.758** (X86.Evex), and that is the row
+`docs/delta-allowance-ledger.jsonl` records. 0.239 is the lenient reading, kept as measured at the fire.
 
 **The registration (this commit), copied by script from the lines the tools printed, not retyped:**
 - **katmai:** the 5 NEW units' `@on katmai` ceilings from K1's printed lines (`paris-z36-register.py`: table == printed,
