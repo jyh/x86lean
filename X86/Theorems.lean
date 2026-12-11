@@ -2910,4 +2910,149 @@ theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lo
 
 end D455
 
+/-! ⭐ Z3-C4 (D522) P4 — THE C4 REUSE THEOREMS: at registers 0-15 each EVEX.128 arm IS its VEX.128 twin, by `rfl`.
+The arms are the twins' formulas with `getXmmZ`/`setZmmEvex128`, which at `.lo` ARE `getXmm`/`setXmmVex128` by
+definition; `Cpu.getXmmZ_eq` and `Cpu.setZmmEvex128_eq` (X86/Evex.lean) tie them to `getZmm`/`setZmmEvex` at every
+register. Registers 16-31 are the silicon set's to referee. -/
+namespace C4
+
+theorem movg_lo (t : Bool) (sz : Size) (x : XmmReg) (r : GPR) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movg t sz (.lo x) r) s nr = stepVex (.vexmovg t sz x r) s nr := rfl
+
+theorem movgld_lo (sz : Size) (dst : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgld sz (.lo dst) ea) s nr = stepVex (.vexmovgld sz dst ea) s nr := rfl
+
+theorem movgst_lo (sz : Size) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgst sz ea (.lo src)) s nr = stepVex (.vexmovgst sz ea src) s nr := rfl
+
+theorem loadq_lo (h : VHalf) (k : VQuadKind) (dst src1 : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.loadq h k (.lo dst) (.lo src1) ea) s nr = stepVex (.vexloadq h k dst src1 ea) s nr := rfl
+
+theorem storeq_lo (h : VHalf) (k : VQuadKind) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.storeq h k ea (.lo src)) s nr = stepVex (.vexstoreq h k ea src) s nr := rfl
+
+theorem extr_lo (ps : Bool) (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.extr ps sz dst (.lo src) imm) s nr = stepVex (.vexextr ps sz dst src imm) s nr := rfl
+
+theorem insr_lo (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.insr sz (.lo dst) (.lo src1) src imm) s nr = stepVex (.vexinsr sz dst src1 src imm) s nr := rfl
+
+end C4
+
+/-! ⭐ Z3-C3 (D525) P4 — THE C3 REUSE THEOREMS: the 128-bit block moves' other spellings (`EvexBlk128`) ARE the i32x4
+arms at every length their encodings exist at (EVEX.256 and .512), each case by `rfl`. At EVEX.128 both halt (#UD), each
+naming its own spelling, so the statements carry `len ≠ .l128`. And the half geometry tied to the lane geometry: a
+256-bit half IS its two 128-bit lanes (`zhalf_zlane`). Registers and values are the silicon set's to referee. -/
+namespace C3
+
+theorem ins128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ins128 sp len dst src1 src imm) s nr = stepEvex (.ins32x4 len dst src1 src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ins128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+    (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ins128m sp len dst src1 ea imm) s nr = stepEvex (.ins32x4m len dst src1 ea imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128 sp len dst src imm) s nr = stepEvex (.ext32x4 len dst src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (ea : Ea) (src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128m sp len ea src imm) s nr = stepEvex (.ext32x4m len ea src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem bcast128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst : ZReg) (ea : Ea) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.bcast128 sp len dst ea) s nr = stepEvex (.bcast32x4 len dst ea) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+/-- ⭐ Z3-C3 (D525): a 256-bit half IS its two 128-bit lanes, lane 2k lowest. -/
+theorem zhalf_zlane (v : BitVec 512) (k : Nat) : zhalf v k = zlane v (2 * k + 1) ++ zlane v (2 * k) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [zhalf, zlane, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  split <;> rename_i h
+  · rw [decide_eq_true hi, decide_eq_true h, Bool.true_and, Bool.true_and]; congr 1; omega
+  · rw [decide_eq_true hi, decide_eq_true (by omega : i - 128 < 128), Bool.true_and, Bool.true_and,
+      (by omega : 128 * (2 * k + 1) + (i - 128) = 256 * k + i)]
+
+end C3
+
+/-! ⭐ Z3-C1 (D526) P4 — THE C1 LANE IDENTITIES, each by `rfl`. VPDPWSSD's lane IS `vpaddd` of the accumulator and
+`vpmaddwd` of the sources, two Z1-4 rows, so the arm moves with those rows by construction; the theorem pins `dpLane`'s
+`wssd` case to that composition, so an edit of `dpLane` that departs from it is a red here. VPDPBUSD's lane is `vpaddd`
+of the accumulator and the new `vdpbusdLane`. That the composition IS the SDM's VPDPWSSD (D495 §2's pseudocode reading)
+is not a theorem here: it is P2's textbook and P3's silicon to referee. -/
+namespace C1
+
+theorem dpLane_wssd (d a b : BitVec 128) : dpLane .wssd d a b = vbinApply .addd d (vbinApply .maddwd a b) := rfl
+
+theorem dpLane_busd (d a b : BitVec 128) : dpLane .busd d a b = vbinApply .addd d (vlanes 32 vdpbusdLane a b) := rfl
+
+end C1
+
+/-! ⭐ Z3-C2 (D527) P4 — THE ONE-TABLE PERMUTES ARE D492'S FOLD. `permbw`'s value is `vpermvAux` at width w and count
+len/w (`permbw_eq`), and D492's own `permv` arm is that same fold at that same count wherever it is defined, EVEX.256 and
+.512 (`permv_eq`): VPERMB and VPERMW are new instances of the arithmetic silicon already refereed for VPERMD/VPERMQ, and
+the only new arithmetic of the family is `vperm2Aux` (the two-table forms), which P2's textbook and P3's silicon referee. -/
+namespace C2
+
+theorem permbw_eq (k : EvexPermBW) (len : EvexLen) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permbw k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := rfl
+
+theorem permv_eq (k : EvexPermV) (len : EvexLen) (h : len ≠ .l128) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permv k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+end C2
+
+/-! ⭐ Z3-C5 (D529) P4 — THE TRUTH TABLE, BIT BY BIT, AND THE WIDTH THAT IS NOT THERE. `ternlogAux` is written as eight
+minterms over 512-bit values (so the kernel never loops over bits); `ternlogAux_getLsbD` states what that computes, the
+SDM's per-bit rule: bit i is `imm`'s bit `4·DEST[i] + 2·SRC1[i] + SRC2[i]`. `ternlog_d_eq_q` is the design's claim that,
+without a mask, VPTERNLOGD and VPTERNLOGQ are the same instruction. -/
+namespace C5
+
+theorem ternlogAux_getLsbD (imm : BitVec 8) (a b c : BitVec 512) (i : Nat) (h : i < 512) :
+    (ternlogAux imm a b c).getLsbD i =
+      imm.getLsbD ((if a.getLsbD i then 4 else 0) + (if b.getLsbD i then 2 else 0) + (if c.getLsbD i then 1 else 0)) := by
+  simp only [ternlogAux, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_fill, h,
+    decide_true, Bool.true_and]
+  generalize a.getLsbD i = x
+  generalize b.getLsbD i = y
+  generalize c.getLsbD i = z
+  cases x <;> cases y <;> cases z <;> simp
+
+theorem ternlog_d_eq_q (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlog .d len dst src1 src2 imm) s nr = stepEvex (.ternlog .q len dst src1 src2 imm) s nr := rfl
+
+theorem ternlogm_d_eq_q (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlogm .d len dst src1 ea imm) s nr = stepEvex (.ternlogm .q len dst src1 ea imm) s nr := rfl
+
+end C5
+
 end X86
