@@ -1608,8 +1608,60 @@ jobs:
   # ⭐ D508: the profile reads A′'s ms units only (the three the registry gates), because nothing else in the job
   # reads a profile reading; the Δku population is every module file of both revisions, read from git by
   # `kernel_cost.modules()`'s rule (the profiler's own input list), and every module's ku is still read.
-  ku-delta:
+  # ⭐ D548 (row 255): SHARDED, AND A NULL PAIR SKIPS. Measured at the forge 2026-12-11 on three PRs that change no
+  # `.lean`: kernel-delta's shards SKIPPED in 21-30 s while this job read all 118 modules of both trees each time: 230
+  # min (#268), 304 (#265), and a TIMEOUT at 310 with 140 of 236 read (#267). Δku on such a range is zero by
+  # construction, so `ku_delta.py` now SKIPS it by kernel_delta's own argued classifier, plus this gate's own method
+  # paths (KU_METHOD_PATHS) forced to MEASURE. A range that measures is read in N shards (scripts/ku_delta_shards.txt,
+  # a TOTAL plan; check_ci_shards.py check 14 holds the matrix to its @shards), each keeping the whole-tree build so no
+  # reading condition moves; A′'s ms half is read whole in shard 1 (one machine, one session, as before). The VERDICT
+  # is the `ku-delta` job below, which keeps the name every reader uses (ci_verdict_receipt; the READINGS-JSON
+  # harvester) and merges BY REFUSAL: a missing shard, a module read twice or by the wrong shard, a revision that
+  # differs, or a population that is not the two trees' refuses rc 2, naming it.
+  # Priced from #265's job (304 min): the build 44 min a tree and 210.6 min of reads over both sides; at n = 4 a shard
+  # is two builds + ~53 min of reads (+4.5 for shard 1's profile), ~146 min, ~190 on Wave Z3 PR 2's tree (x1.3).
+  ku-delta-shard:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    permissions:
+      contents: read
+    concurrency:
+      group: ci-${{ github.workflow }}-ku-delta-shard-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        timeout-minutes: 10
+        with:
+          auto-config: false
+          build: false
+          test: false
+      - name: Δku readings, one shard of the modules (two trees; no verdict here)
+        timeout-minutes: 330
+        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/4 --out ku-shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        if: always()
+        with:
+          name: ku-shard-${{ matrix.shard }}
+          path: ku-shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ku-delta:
+    # D548: the VERDICT over the shards' records, after a FAILED shard too (that shard is then a REFUSAL that names
+    # it, never a skipped job nobody reads); `!cancelled()` for kernel-delta's reason (kent's LOW on #237).
+    needs: ku-delta-shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     concurrency:
       group: ci-${{ github.workflow }}-ku-delta-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1618,12 +1670,13 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
-      - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 10
+        continue-on-error: true
         with:
-          auto-config: false
-          build: false
-          test: false
+          pattern: ku-shard-*
+          path: ku-shards
+          merge-multiple: true
       # ⛔⛔ THE READINGS HAVE TWO CHANNELS, AND EACH IS OWNED BY THE TOOL (D245).
       # (1) For a HARVESTER: the `READINGS-JSON` line in this job's LOG. The REST endpoint
       #     `actions/jobs/<id>/logs` serves it as soon as THIS JOB ends, while the run goes on
@@ -1638,17 +1691,18 @@ jobs:
       # header saying "the readings below". The extraction matched nothing, silently.
       # ⇒ 🔑 AN EXTRACTION WRITTEN AGAINST ONE ARM'S OUTPUT SHAPE DIES WITH THE ARM, AND IT DIES
       # QUIETLY: "no lines matched" and "nothing to report" print the same empty block.
-      - name: Deterministic kernel-work delta against this change's base (Δku, every module)
-        timeout-minutes: 310
+      - name: Deterministic kernel-work delta against this change's base (Δku, every module; the verdict over the shards)
+        timeout-minutes: 30
         run: |
+          mkdir -p ku-shards
           set +e
-          python3 scripts/ku_delta.py --arm a-prime --summary /tmp/kusummary.md 2>&1 | tee /tmp/kudelta.txt
+          python3 scripts/ku_delta.py --arm a-prime --sharded-verdict ku-shards --summary /tmp/kusummary.md 2>&1 | tee /tmp/kudelta.txt
           rc=${PIPESTATUS[0]}
           set -e
           if [ -s /tmp/kusummary.md ]; then
             cat /tmp/kusummary.md >> "$GITHUB_STEP_SUMMARY"
           else
-            # The tool writes the summary only once a verdict exists, so a missing file is a REFUSAL.
+            # The tool writes the summary only once a verdict (or a SKIP) exists, so a missing file is a REFUSAL.
             { echo "## ku-delta — rc $rc — ⛔ NO VERDICT: the tool stopped before one. Read this job's log."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error title=ku-delta wrote no summary::rc $rc, and no verdict was reached"
