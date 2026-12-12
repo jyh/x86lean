@@ -136,7 +136,9 @@ def probe_keys(rev=None):
 
 def elf_files(corpus):
     """Every regular ELF file under `corpus`, a symlink skipped (the file it names is read once, under its own name).
-    `os.walk`, not `glob("**")`: the glob skips dot-directories, so libtool's `.libs/` went unread (kent's L2)."""
+    `os.walk`, not `glob("**")`: the glob skips dot-directories, so libtool's `.libs/` went unread (kent's L2). And a
+    symlinked DIRECTORY is not followed (row 249, kent's LOW 2 on the fix): a file reached through one is read once, under
+    its real path, where `glob("**")` read it twice; a corpus with such a directory reads FEWER instances than it did."""
     out = []
     for f in sorted(os.path.join(d, n) for d, _ds, ns in os.walk(corpus) for n in ns):
         if os.path.islink(f) or not os.path.isfile(f):
@@ -210,16 +212,18 @@ LIMITS = ("NOT READ: opmask, zeroing and embedded broadcast/rounding encodings (
 def main_run(corpus, rev, out_json, probe_fn=probe_keys, corpus_fn=corpus_keys, baseline_path=BASELINE):
     """The gate's verdict: rc 0 CLEAN, 1 NEW or STALE, 2 REFUSED (nothing read, or an unreadable baseline). The probe and
     corpus sides are arguments so the selftest drives this function itself (kent's M3: it never ran before)."""
+    # Row 249 (kent's LOW 1 on #257): the baseline is read FIRST, so a malformed or duplicated line refuses before the
+    # corpus pass (an objdump of every file), not after it.
+    try:
+        baseline = read_baseline(baseline_path)
+    except ValueError as e:
+        print("⛔ encoding_sweep REFUSES: the baseline is unreadable: %s" % e)
+        return 2
     probe, sets, fns, refused = probe_fn(rev)
     cnt, cols, nfiles = corpus_fn(corpus)
     if not fns or not nfiles or not sum(cnt.values()):
         print("⛔ encoding_sweep REFUSES: read %d probe function(s), %d corpus file(s) and %d unmasked EVEX instance(s); a "
               "sweep over nothing is not a clean sweep" % (fns, nfiles, sum(cnt.values())))
-        return 2
-    try:
-        baseline = read_baseline(baseline_path)
-    except ValueError as e:
-        print("⛔ encoding_sweep REFUSES: the baseline is unreadable: %s" % e)
         return 2
     rows, new, accepted, stale = judge(probe, cnt, baseline)
     print("encoding_sweep: probes%s: %d sets, %d functions, %d EVEX mnemonics%s; corpus: %d ELF files, %d (mnemonic, "
@@ -367,6 +371,25 @@ def selftest():
            run({"vmovq": {gnu_ld}}, one, 1, "vmovq\tbad\n"), run({"vmovq": {clang_ld}}, one, 1, bl_line + bl_line)]
     say(rcs == [0, 1, 0, 1, 2, 2, 2, 2], "M3/L1, L4, L5: main_run's rc for CLEAN 0, NEW 1, baselined 0, STALE 1, no corpus "
         "file 2, no EVEX instance 2, a malformed baseline 2, a duplicate baseline key 2 (%s)" % rcs)
+    # Row 249 (kent's two LOWs on #257's fix). LOW 2: a file under a symlinked directory is read once, under its real path.
+    with tempfile.TemporaryDirectory(prefix="x86lean-encsweep-st-") as td:
+        os.makedirs(os.path.join(td, "col", "real"))
+        open(os.path.join(td, "col", "real", "x.so"), "wb").write(b"\x7fELF" + b"\0" * 12)
+        os.symlink(os.path.join(td, "col", "real"), os.path.join(td, "col", "lnk"))
+        fs = elf_files(td)
+        say(len(fs) == 1 and fs[0].endswith(os.path.join("real", "x.so")),
+            "row 249: a file under a symlinked directory is read once, under its real path (%d)" % len(fs))
+    # LOW 1: a malformed baseline refuses BEFORE the corpus side is called.
+    calls = []
+    with tempfile.TemporaryDirectory(prefix="x86lean-encsweep-st-") as td:
+        bp = os.path.join(td, "b.tsv")
+        open(bp, "w", encoding="utf-8").write("vmovq\tbad\n")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main_run(td, None, None, probe_fn=lambda _r: ({}, 1, 1, []),
+                          corpus_fn=lambda _c: (calls.append(1), (collections.Counter(), {}, 0))[1], baseline_path=bp)
+    say(rc == 2 and not calls, "row 249: a malformed baseline refuses (rc %d) before the corpus pass (%d call)"
+        % (rc, len(calls)))
     print("✅ encoding_sweep selftest" if ok else "⛔ encoding_sweep selftest FAILED")
     return 0 if ok else 1
 

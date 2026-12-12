@@ -1,0 +1,130 @@
+# The ku-delta shard plan (D548, row 255): which `ku-delta-shard (i)` job reads each module's Δku, on both trees.
+# `@shards N`, then `<module> <shard>` lines. A module with no line is read in shard crc32(name) mod N + 1
+# (kernel_cost.shard_of), so the plan is TOTAL: a missing line costs balance, never coverage. A′'s ms half is read
+# whole in shard 1 (ku_delta.MS_SHARD), whatever the lines say. ⚠️ A different file from kernel_delta_shards.txt on
+# purpose: that plan weighs kernel time over 12 repeats a side, this one weighs one ku read a side.
+# Source: `ku-delta` job 149862277352 of run 48749751153 (#265 at 4d8e5aeb4c24, base b7323f25efd0, 118 modules, an
+# Azure draw on which the job took 304 min: the whole-tree build 44 min a side, then 210.6 min of reads over both).
+# Priced at N = 4: 52.7 min of reads a shard + two builds (88 min on this draw) + shard 1's profile (4.5 min), ~146
+# min; Wave Z3 PR 2's tree reads ~1.3x (kz4-1211's passes), ~190; ~285 on a draw 1.5x this one; the step holds 330.
+# DERIVED by `python3 scripts/ku_delta.py --shard-plan-log <log> --shards 4` from job 149862277352's log: 117 modules weighed by their read seconds over both sides;
+# dropped (each side's first read, which carries the whole-tree build): base:Tests, head:Tests.
+# Load per shard, seconds of reads over both sides (each shard also pays the two builds): 1: 3,160, 2: 3,160, 3: 3,158, 4: 3,160
+@shards 4
+Tests.AnchorsEvexBlk 1
+Tests.AnchorsEvexMov 1
+Tests.AnchorsEvexTernlog 1
+Tests.AnchorsEvexMovA 1
+Tests.AnchorsVexSilG 1
+Tests.AnchorsCvt 1
+Tests.AnchorsSimdD 1
+Tests.AnchorsTail 1
+Tests.AnchorsVexSil 1
+Tests.AnchorsVexSilQ 1
+Tests.AnchorsSimdE 1
+Tests.AnchorsResid 1
+Tests.Anchors 1
+Tests.AnchorsResFp 1
+Tests.AnchorsVexSilR 1
+X86.Semantics 1
+Tests.AnchorsSimdF 1
+Tests.AnchorsMmxSil 1
+Tests.AnchorsShufM 1
+Tests.Program 1
+Tests.AnchorsMovmsk 1
+X86.Coverage 1
+X86.Program 1
+Tests.AlignProbeTheorems 1
+Tests.Logic 1
+X86.Serialize 1
+Tests.VectorRuns 1
+X86.Logic 1
+X86 1
+Tests.AnchorsEvexA 2
+Tests.AnchorsEvexShuf 2
+Tests.AnchorsCmp 2
+Tests.AnchorsFma 2
+Tests.AnchorsEvexBcast 2
+X86.Syntax 2
+Tests.CoverageVex 2
+Tests.CoverageMmx 2
+Tests.AnchorsVexSilK 2
+Tests.AnchorsBmi 2
+Tests.AnchorsVexSilI 2
+Tests.AnchorsGather 2
+Tests.AnchorsVexSilP 2
+Tests.AnchorsSha 2
+Tests.AnchorsVexSilZ 2
+Tests.AnchorsMmxSilB 2
+Tests.AnchorsShuf 2
+X86.Bound 2
+Tests.CoverageVex256 2
+Tests.AnchorsVexSilF 2
+Tests.AnchorsMmxSilD 2
+X86.Effects 2
+Tests.Nonvacuity 2
+X86.Vex 2
+Tests.AnchorsVex 2
+Tests.AnchorsMmxMov 2
+X86.Flags 2
+X86.YmmHi 2
+Tests.EvexFpFrame 2
+Tests.AnchorsEvexFma 3
+Tests.Coverage 3
+Tests.AnchorsEvexPmovx 3
+Tests.AnchorsEvexFp 3
+Tests.AnchorsVexSilE 3
+Tests.AnchorsEvexVnni 3
+Tests.AnchorsVexSilJ 3
+Tests.AnchorsVexSilD 3
+X86.Theorems 3
+Tests.AnchorsMxcsr 3
+Tests.AnchorsPcmp 3
+Tests.AnchorsVexSilO 3
+Tests.AnchorsVexFp 3
+Tests.AnchorsVexSilM 3
+Tests.AnchorsSimdB 3
+Tests.AnchorsShufN 3
+Tests.AnchorsVexSilU 3
+Tests.AnchorsBound 3
+Tests.AnchorsVexSilAC 3
+Tests.AnchorsMmxSilE 3
+Tests.AnchorsAesY 3
+Tests.AnchorsVexSilW 3
+Tests.AnchorsVexSilAA 3
+Tests.AnchorsMmxSilF 3
+X86.SoftFloat 3
+X86.Zmm 3
+Tests.LogicMemRel 3
+Tests.LogicRead 3
+X86Native 3
+Tests.AnchorsEvexShift 4
+Tests.AnchorsEvexPerm2 4
+Tests.AnchorsEvexB 4
+Tests.AnchorsEvexC4 4
+Tests.AnchorsEvexPerm 4
+Tests.AnchorsVexSilN 4
+Tests.AnchorsSimd 4
+Tests.AnchorsVexSilT 4
+Tests.AnchorsVexSilC 4
+Tests.AnchorsVexSilH 4
+Tests.AnchorsVexSilL 4
+Tests.AnchorsVexSilS 4
+Tests.AnchorsAes 4
+Tests.CoverageVexMov 4
+Tests.CoverageVexMem 4
+Tests.Vectors 4
+Tests.AnchorsVexSilY 4
+Tests.AnchorsVexSilV 4
+Tests.AnchorsVexSilX 4
+Tests.AnchorsVexSilAB 4
+Tests.AnchorsVexSilB 4
+X86.Basic 4
+Tests.AnchorsMmxSilC 4
+X86.Value 4
+Tests.LogicLoop 4
+X86.State 4
+X86.Evex 4
+Tests.LogicKit 4
+X86.Memory 4
+X86.Oracle 4
