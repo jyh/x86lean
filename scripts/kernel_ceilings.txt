@@ -751,3 +751,16 @@ Tests.AnchorsEvexC4 132150 @on runner-pool
 Tests.AnchorsEvexPerm2 454500 @on runner-pool
 Tests.AnchorsEvexTernlog 153450 @on runner-pool
 Tests.AnchorsEvexVnni 58200 @on runner-pool
+# Wave Z3 PR 2 (D531-D547, STATUS row 254): the 10 NEW units' katmai ceilings, the lines kernel_delta printed on refusing
+# them at KZ4 (b7323f25e → aa5d38b, katmai, --repeats 4, 2026-12-11), copied by script
+# (paris-z48-register.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexAlign 70650 @on katmai
+Tests.AnchorsEvexBound 47700 @on katmai
+Tests.AnchorsEvexCd 55200 @on katmai
+Tests.AnchorsEvexDown 432000 @on katmai
+Tests.AnchorsEvexGf 378000 @on katmai
+Tests.AnchorsEvexQmul 53850 @on katmai
+Tests.AnchorsEvexRnd 55650 @on katmai
+Tests.AnchorsEvexShrot 247650 @on katmai
+Tests.AnchorsEvexVbmi2 315000 @on katmai
+X86.Bound14 8895 @on katmai

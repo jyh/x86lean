@@ -41233,7 +41233,7 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   DEST[MAXVL-1:VL] := 0.
 - **One new function:** `gfAffineByte (a : BitVec 64) (x imm : BitVec 8) : BitVec 8`, the SDM's bit formula as written (a
   parity fold per bit), applied to every byte of every lane by `gfAffineLane (a x : BitVec 64) (imm)` (byte j of x with the
-  same quadword a). `C11b.gfAffine_identity` states, by `decide` over all 256 bytes, that the identity matrix
+  same quadword a). `C11b.gfAffine_identity` states, by `decide` over all 256 bytes (since D549 for every byte, symbolically), that the identity matrix
   0x0102040810204080 with imm8 0 returns x.
 - **Two `EvexOp` arms:** `gfaff (len) (dst src1 src2 : ZReg) (imm)` and `gfaffm (len) (dst src1 : ZReg) (ea : Ea) (imm)`,
   `vlanes 64` over every lane, bits 511:len zeroed, `dst` NOT read (no alignment rule; `{1toN}` is Z2's).
@@ -41268,7 +41268,7 @@ paris/z3-c11a (8756f75, which carries C4 to C11a).
   beside `mshiftLane`. `gfAffineByte` is the SDM's `affine_byte` as written: bit i is `parity(a.byte[7 − i] AND x) XOR
   imm8.bit[i]`. No existing arm changed. The probe frame change P4 also names is P2's step (as D531's VBMI2 bit was).
 - **The theorem, in `X86.C11b`:** `gfAffine_identity : ∀ n, n < 256 → gfAffineByte 0x0102040810204080#64 (BitVec.ofNat 8
-  n) 0#8 = BitVec.ofNat 8 n`, by `decide +kernel`. Measured first in an isolated scratch over core Lean only: plain `decide`
+  n) 0#8 = BitVec.ofNat 8 n`, by `decide +kernel` (⭐ superseded by D549: every `x`, bit by bit, 1.9 s → 20 ms). Measured first in an isolated scratch over core Lean only: plain `decide`
   stops at the default maxRecDepth; with maxRecDepth 4000 it takes 1.78 s of tactic and 1.48 s of type checking, while
   `decide +kernel` takes 1.44 s of type checking alone, with the same axioms. The same scratch read the wrong rule (a) (row
   i = byte i) failing the identity on 240 of 256 bytes (all but the 16 bit-palindromes), and FIPS-197's S-box through
@@ -42520,3 +42520,46 @@ wrapper (4 threads), on z3c10b's built `.lake` (only these three modules rebuilt
 successfully (27 jobs)", 0 tagged errors** (counted in both orders), every new row's theorem elaborated by `decide`:
 Vnni 38 s, Ternlog 68 s, Perm2 132 s wall. These are yukon readings under the wrapper's cap, NOT the K's: the composite K
 on katmai prices the three modules.
+
+## D549 — KZ4's two OVER units outside the wave's pattern (row 254, O4): one 256-case theorem was 94 % of X86.Theorems' growth and is now proved symbolically; Tests.AnchorsBound is its table's arithmetic, declared
+
+**The run.** kz4-1211 on katmai, `kernel_delta.py --base b7323f2 --head aa5d38b --repeats 4` (8 passes, ended 2026-12-11
+17:02Z), rc 1 where rc 3 was predicted. The 10 NEW units refused as designed. Four rows on existing units were not ok:
+Tests.Coverage +11,400 ms (budget 6,883), its `@residue` +11,360 (11,221, UNMEASURABLE inside its band), Tests.AnchorsBound
+1,360 → 2,220 (+860, budget 317) and X86.Theorems 3,225 → 5,195 (+1,970, budget 590). Tests.Coverage's two are the coverage
+table's growth, D539's and D545's pattern. The other two were not foreseen by any seal, so they are read here.
+
+**The window.** `kernel_drift.window_landing_rule`'s arithmetic over the same readings, k = 10 decisions (D531, D532, D534,
+D536, D537, D538, D540, D542, D543, D547; 30 `.lean` commits): X86.Theorems 0.396 of its window allowance (strict, over
+1.185), Tests.AnchorsBound 0.322, Tests.Coverage 0.196, `@residue` 0.120. All four are under 1. ⚠️ A share under 1 says the
+window pays for it, not what it is: the rule counts a decision whatever its size, so one decision may spend ten allowances.
+
+**What each one is, by the per-declaration profile** (the head tree, threshold 100 ms):
+- **X86.Theorems: ONE declaration.** `C11b.gfAffine_identity` (D537) read 1,850 ms of the +1,970: `decide +kernel` over
+  all 256 bytes, each a fold of eight parities of eight bits. D537 §4 had measured 1.44 s and recorded it as the cheaper of
+  two `decide`s; no row compared it with the module's one-batch allowance, which it exceeds 3.1 times alone.
+- **Tests.AnchorsBound: ONE declaration,** `bound_rows_are_in_no_other_table`: no mnemonic of `boundTable` is a row of the
+  four other tables. Its cost is (bound rows) × (the other tables' 1,122 rows) string comparisons, about 0.2 ms each;
+  D543's four new bound rows took the product from 5 × to 9 ×.
+
+**The repair.** `gfAffine_identity` is proved for a SYMBOLIC byte, bit by bit: eight goals, each closed by `simp` from the
+definitions. Statement, now for every `x : BitVec 8`: `gfAffineByte 0x0102040810204080#64 x 0#8 = x`; the old form, over
+`BitVec.ofNat 8 n` for n < 256, is its instance.
+- Kernel time: 1,880 ms → 20 ms for the theorem, plus 10 ms for the old form as its instance (one scratch, both forms in one file); X86.Theorems 5,070-5,220 ms →
+  3,280-3,510 (yukon, 2 and 3 whole-module reads), so its growth over the base is back under ONE batch's allowance.
+- **It still refuses the wrong rule.** With the matrix row read as byte i instead of byte 7 − i (D537 P2 (a)), the same
+  proof stops at the eight goals `x[7 − i] = x[i]`: a bit reversal, which is what that mistake is.
+- The receipt (the triple): `build X86.Theorems` rc 0, 0 tagged errors; the audit after it: `gfAffine_identity`
+  `[propext, Quot.sound]`, unchanged; the imported control `Lean.reduceBool` `[Lean.trustCompiler]`.
+
+**Declared, not repaired: Tests.AnchorsBound.** Four other shapes were profiled on the silicon table alone (1.24 s of the
+2.05 s): the comparison transposed 1.26 s, a byte-size filter in front of it 1.22 s, and touching every name's size once,
+with no comparison, 0.52 s. None changes the order of the cost. The law to plan by: a bound row costs about 215 ms here, so
+a batch adding two or more passes this module's one-batch allowance by construction.
+
+**The registration:** the 10 NEW units' `@on katmai` ceilings, copied by script (`paris-z48-register.py`, on the seat's shelf) from
+the lines kz4 printed: table == printed, each value re-derived as max(head ms × 3, 50), 0 clashes with 90 existing katmai
+lines. `kernel_delta.py --readings` over kz4's saved readings reads 10 NEW REFUSED before these lines and 0 after; its rc
+stays 1 on the rows above. The runner-pool and `@ku` lines wait for PR 2's next CI run (D550 §1: the last one printed neither).
+
+**OWED:** K1b at the head that carries this (kz4 read the old proof).
