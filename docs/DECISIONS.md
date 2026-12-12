@@ -42641,3 +42641,36 @@ copy is green in the same harness.
 - ku-delta's shards keep the whole-tree build (D548): its population is judged whole, and nothing here measured it.
 - The one-read change moves the unsharded K too (katmai): both sides of a delta are read by the head's script, so a delta is one
   method; a Tests.Coverage total before and after this commit differs in method, and §3 is what licenses comparing them.
+
+## D551 — An absolute floor does not scale across boxes: X86.Evex reads 1.68 of its window allowance on the runner and 0.76 on katmai, on one tree (the finding; no tool change) (O4)
+
+**What was read.** Master's push run 48749526925 (fed473f → b7323f2, 12 passes a side, nine shards), by
+`kernel_drift.window_landing_rule` imported, k = 5 decisions (D522, D525, D526, D527, D529). Its per-batch half reproduces
+the run's own verdict (rc 1; three OVER rows).
+
+| row | delta, runner | share of the window allowance, flat | strict (/1.185) |
+|---|---|---|---|
+| Tests.Coverage | +21,500 ms | 0.418 | 0.495 |
+| Tests.Coverage @residue | +20,910 ms | 0.256 | 0.303 |
+| X86.Evex | +42.4 ms | 1.415 | **1.677, OVER** |
+
+- Not noise: the fastest of the 12 head passes less the slowest of the 12 base passes is +32.8 ms, over the flat allowance
+  (30.0 ms) too.
+- On katmai, the box of the landing's ledger row, the same landing read 0.758 (D539, K1b).
+
+**The cause.** X86.Evex's base is 3.6 ms, so its allowance is the registry's `@floor`, 6 ms a batch: an ABSOLUTE figure
+measured on one box as that box's resolution. A percentage allowance scales with the box that reads it; a floor does not.
+- **The box factor, measured on one tree:** b7323f2 was read on the runner (that run's head) and on katmai (kz4-1211's base).
+  Runner over katmai across 116 units: median 1.78, p10 1.44, p90 2.06; X86.Evex itself 2.14.
+- Divided by the median, the delta is 23.8 ms: 0.94 strict, 0.79 flat. So the row is near its allowance after the factor, and
+  over it as measured.
+
+**What this does not say.** It does not say X86.Evex is under its allowance on the runner: it is over. It does not say 6 ms is
+the right floor. It is D539 F2's finding again (the seven lemmas C3 and C4 placed in X86/Evex.lean, already over in ku), in
+ms, and that decision stands with its reversal (move the seven lemmas and re-run K1b).
+
+**What would retire it:** a floor stated per box, or a floor measured on the runner. Neither is made here.
+**WRONG IF** the next merge that changes a `.lean` file reads X86.Evex OVER on katmai: then the reversal is owed.
+
+⚠️ The k is the decisions' (D475). D539's F1 counted 16 `.lean` commits, and its annotation (row 251) names the k = 5 row as the
+record; by F1's count X86.Evex would read 0.52 strict here, and that is not the rule.
