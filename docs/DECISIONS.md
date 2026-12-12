@@ -40313,3 +40313,85 @@ two trees on this box (the fleet law: a mutant runs the guard's forbidden path f
 - **LOW, DECLARED: on a null pair the verdict job is green whatever the shard jobs did** (§6), kernel-delta's shape.
 - The reader's NOTE 1 corrects a bus post of mine, not this entry: #265 changes docs/DECISIONS.md and
   scripts/encoding_sweep.py, not ci.yml. Its range, #268's and #267's each SKIP under this head's classifier (driven).
+
+## D546 — kernel_drift's D442 master walk NAMES the row a PR carries for its own landing, where it refused it once master moved (row 253, O4)
+
+**Why.** #266's CI 48708519279 failed `kernel-delta` at step 8 (`kernel_drift.py --selftest`, rc 2), and the verdict
+steps after it were skipped. B3's D442 partition reads master's first-parent walk for the head's ledger
+(`used_on(ledger, origin/master)`), and the PR's K1b window row (ledger row 102, D539: base d47f1c565, head 3d0d14d03,
+`reading_v` 2) was refused there as a WRONG row. Its base was master's tip when it was recorded, so it started no step of
+master's walk and was restored harmlessly. Then master moved (d47f1c5 → cbc2383 → … → fed473f, no reading input changed),
+the base started a step of master's walk that the row does not record, and the row slid to no step of that walk, because
+the step it prices, the PR's own merge onto fed473f, is not on master until the merge. The arm read green once the merge
+was on master. The helm waived the arm at 709fec4 only (bus @137,799,122) and named this fix owed before PR 2's window row.
+
+### 1. The decision
+- `effective_ledger(…, tip, out_of_tip)`: a row that slid to no step and whose BASE digest equals the walk tip's (in the
+  row's own digest version) prices the step OUT of the tip. It is appended to `out_of_tip` as (row base, tip) and left
+  out of the effective ledger: not restored at its base, so `gap()` does not refuse it. Checked before D390's `taken`
+  refusal, which exists because restoring would overwrite a slid row; a named row is not restored.
+- **Only `used_on()` passes `out_of_tip`**: master's walk, read for ANOTHER head's ledger, which by construction lacks
+  that head's landing. `gap()` at HEAD, `--gap`, `refusal_record.py` and every other walk pass none and keep the refusal.
+- **What this does not widen.** `used_on` returns the set of rows master's walk USES; D442 admits a MERGED-IN row at HEAD
+  only if it is in that set. A named row is not in it. Its digests are judged on HEAD's own walk, where its step exists:
+  at a PR's merge ref it slides onto the merge step (USED) or `gap()` refuses it there, exactly as before. At master
+  itself `gap(real, "HEAD")` runs before `used_on` and refuses such a row first.
+- **The sibling, at a branch tip (a `workflow_dispatch` on a PR's branch, no merge ref): a fourth partition class,
+  LANDING.** There the row's base is the master commit the branch MERGED and measured from: an ancestor of the tip off
+  its first-parent chain. D442 admits such a row as MERGED IN only if master's walk USES it, and master's walk cannot
+  until the landing, so the row read UNEXPLAINED at every branch tip that carried it, red by construction (before this
+  fix the refusal in `used_on` came first). `ledger_partition(…, master_named, landing)` now appends to `landing` a row
+  master's walk NAMED whose base is an ancestor of the tip off its first-parent chain; it is named, never counted. At a
+  merge ref or at master its base is ON the walk's chain, so `gap()` judges it before the partition runs.
+- B3 prints each named row (`named on master's walk (… at <tip>): the row for base … prices the step OUT of master's
+  tip`) and each landing row (`landing rows (D546; named, not counted): …`).
+
+### 2. Red first, on #266's real ledger (scratch clones of this repo, `origin/master` set by `update-ref`)
+- **(A) #266's PR state:** HEAD b7323f2 (#266's head merged into fed473f: the PR merge's tree and first parent),
+  `origin/master` := fed473f. **Old: rc 2** with CI's line ("ledger row for base d47f1c565 names head 3d0d14d03, which
+  is neither this base's first-parent child cbc2383b8 …"), at B3 (49 s). **New: rc 0**, 154 arms green, and B3 prints
+  `named on master's walk (origin/master at fed473f9a): the row for base d47f1c565 …`.
+- **(C) after the merge:** HEAD and `origin/master` := b7323f2. New: rc 0, 154 green, NOTHING named (the row slides onto
+  the merge step on master's walk, D372).
+- **(B) the branch tip with no PR (a `workflow_dispatch` on paris/z3-c5):** HEAD 709fec4, `origin/master` := fed473f.
+  Old: rc 2, the same line. With `used_on`'s naming alone: rc 1, the partition arm red, `d47f1c565` UNEXPLAINED (the
+  sibling of §1). With the LANDING class: rc 0, `101 used exactly once + 0 merged in + 1 landing + 0 unexplained`.
+- **Red backwards, the fix as mutants** (each built from the final file by one replacement, asserted once): (M1)
+  `used_on` without `out_of_tip`: at (A) and (B) rc 2 with CI's line; at (C) rc 1, five arms red (§3's `used_on` arm,
+  its wrong-head arm and the three tip arms). (M2) the LANDING class removed: at (C) rc 1, the tip's LANDING arm alone;
+  at (B) rc 1, that arm and the real partition arm (`d47f1c565` UNEXPLAINED; read on the file before the test-only fix
+  below, which M2 does not reach). The final file at (A), (B) and (C): rc 0, 158 arms green each.
+- **A defect in my own arm, found by M1:** the never-merged arm indexed the partition's third class on a REFUSAL tuple
+  and crashed the selftest (IndexError) instead of reporting red. Each tip arm now checks it holds a partition first.
+
+### 3. The fixture arms (B3's EXE-ROOT fixture repo), #266's shapes built small
+M0 → (master) M1 changes `Main.lean` only (an unprofiled exe root, so the v2 digest does not move); the PR measured
+M0 → P on `X86/A.lean` and is not merged; a `--no-ff` merge of P into M1 is the PR's merge walk.
+- CONTROL: `gap()` with no `out_of_tip` at M1 REFUSES the row (rc 2), so the fixture is #266's shape.
+- `used_on` at M1 NAMES it, [(M0, M1)], and uses nothing.
+- On the merge walk the row SLIDES onto M1 → merge, the step it was named for.
+- A row with a WRONG head digest is named at M1 but REFUSED on the merge walk: the naming moves its judgement to the
+  walk that holds its step and never waives it.
+- RED-FIRST: when M1 also changes a library `.lean`, M1's digest is not the row's base digest, so the row prices no step
+  out of M1 and `used_on` still REFUSES it.
+- At a BRANCH TIP: R → C (the anchor row) → master M0 (README) → M1 (Main.lean); the branch C → Q1 → Q2 (X86/A.lean
+  twice) → BM, which merges M0; the row M0 → BM. CONTROL: without the class the row is UNEXPLAINED at BM. With it the
+  row is LANDING and nothing is unexplained. On the merge walk (BM merged into M1) it slides onto M1 → merge. RED-FIRST:
+  a row master's walk names whose base the branch never merged (M1 itself) stays UNEXPLAINED at BM: the class asks for
+  ancestry, not the name alone.
+
+### 4. Limits
+- The test is the BASE digest alone. A wrong row whose base digest equals master's tip is named on master's walk; it is
+  then judged only where HEAD's walk reaches it (the merge ref: refused unless it slides; master: refused first).
+- LANDING is read at a branch tip only by the ancestry and the name; the tip cannot judge the row's head digest (its
+  step does not exist there). The judge is the PR's merge walk, which CI runs on every pull request; a dispatch on the
+  branch reads the row as named.
+- A landing row whose base is a master commit the branch did NOT merge (measured from master's tip without merging it)
+  stays UNEXPLAINED at the tip, as before. None of the 102 rows at master b7323f2 has that shape: every row's base is
+  an ancestor of its own head (measured with `git merge-base --is-ancestor`, row by row).
+
+### 5. Brought current on 0e24c92 (2026-12-12)
+Master moved by #269 (D548), #265 and #267. The one conflict was this file's tail: D548 (landed) and this entry were both
+appended after D539. Resolved as master's entry first, then this one; the merged file's line multiset equals master plus
+this branch minus their base, with no line lost or doubled. `scripts/kernel_drift.py` is this branch's file unchanged
+(master did not touch it), so §2's and §3's readings are of the same bytes; the selftest was run again on the merged head.
