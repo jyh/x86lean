@@ -42459,6 +42459,8 @@ define them, which is D449's T-bound tier: the model claims a bound, never a val
   draw read by §2's method; a job outside that band refutes §3's price.
 - Every shard ends inside its 330 minutes on a draw up to 1.25; a timeout on a lower draw refutes §3. Shards 1 and 11
   at a draw above 1.25 are §4's case, not a refutation.
+- ⚠️ **READ 2026-12-12 (D550 §1), run 48758446075: the first bullet is REFUTED** (four of eleven shards outside the band, each
+  on a draw of 1.216 or more); the second HELD (no timeout). Shard 2 refused at its start, which neither bullet foresaw.
 
 ### 7. Out of sample, read after §6 was written
 - #266's run 48708519279 finished after §3's fit: its `kernel-delta-shard (2)` (Tests.Coverage alone; PR 1's tree over
@@ -42563,3 +42565,79 @@ lines. `kernel_delta.py --readings` over kz4's saved readings reads 10 NEW REFUS
 stays 1 on the rows above. The runner-pool and `@ku` lines wait for PR 2's next CI run (D550 §1: the last one printed neither).
 
 **OWED:** K1b at the head that carries this (kz4 read the old proof).
+
+## D550 — PR 2's first CI run refuted D545's price and its plan: a shard whose one module is NEW cannot run, the two builds scale with the draw, and no shard needed the whole tree (row 252, O4)
+
+### 1. What run 48758446075 read (aa5d38b over b7323f2, n = 12, by job)
+- **`kernel-delta-shard (2)` refused in 30 seconds, rc 2:** "no module of … base is in this shard". D545's plan gave shard 2
+  one module, Tests.AnchorsEvexDown, which the change itself adds, so the base tree has nothing for it to read. The verdict
+  job then refused, as it must. D545 §3 printed "shard 4: H 412, B 61" and priced shard 2's B as 0 without asking what a
+  shard does with no base. The refusal is right; the plan was wrong, and nothing checked it before the run.
+- **D545 §6's price is REFUTED:** four of the eleven shards that ran fall outside its −30 to +27 band (1: +37.7 ·
+  5: +39.0 · 7: +49.8 · 10: +35.8 minutes), each at a draw of 1.216 or more. None timed out, so §6's second bullet stands;
+  shard 5 ended 1.2 minutes inside the 330.
+- **Why, read from the same files (after the fact, so a fit and not a test):** the two whole-tree builds are the cold passes'
+  excess over the median pass, 75.3 to 129.4 minutes a job. Divided by the job's draw they read 78.7 to 101.7, median 94.2.
+  D545 fitted one constant, 69.6, for what is a build time multiplied by the draw.
+- The other reds, each expected or repaired elsewhere: `kernel-cost-selftest` (the NEW units unregistered), `ku-delta` (timed
+  out at 310 minutes before D548's shards), `build` (the demand census generated before D547's 42 probe forms, §5).
+
+### 2. The decisions
+1. **A shard builds its own modules, not the tree** (`kernel_cost.shard_targets`). A reading of a file depends on its imports'
+   oleans and on no other module, and the shards partition the tree, so every module that declares anything is still compiled
+   once, in the shard that reads it, and one that does not compile refuses the verdict as a missing shard. Over the new plan
+   each shard's import closure is 24 to 37 modules of 128.
+2. **The two import-only roots, `X86` and `Tests`, are read from their source.** `lake build Tests` is the whole tree, for a file
+   that type-checks nothing; its reading was 0.0 by `parse_type_checking_ms`'s rule and is 0.0 by the same rule now. Under
+   `--shard` only. Who compiles them: the `build` job.
+3. **A gated module is read ONCE a pass** (`profile_module(f, decls=True)`): the per-declaration flags print the cumulative
+   block too, so the total and the declarations come from one run. Until now Tests.Coverage was elaborated twice in every
+   pass, and its `@residue` subtracted one run's declarations from another run's total. This replaces row 252's fork
+   (a), a separate shard for the second read: there is no second read.
+4. **The plan weighs head walls PLUS base walls** (D545 §3 named this and kept head alone): a shard runs both sides.
+5. **`check_ci_shards.py` check 15:** no shard of either plan (kernel-delta's, ku-delta's) is empty on the base tree or on
+   the head tree. It runs in `build`, from git alone, minutes into a run. On D545's plan it is red: "shard 2/12 holds no
+   module of the base tree".
+
+### 3. The control for decision 3, on Tests.Coverage itself (yukon, ABBA × 3, whole `lean` runs, one at a time)
+```
+  read                                        ms, six reads                     median    mean
+  plain, threshold 100000 (the read till now) 109 107 106 112 112 108 thousand  108,500   109,000
+  --json, threshold 100 (the one read)        109 107 111 110 109 108 thousand  109,000   109,000
+```
+The two means are equal and each range holds the other's median. Wall: 131 to 142 s either way, so a pass saves one of two. The
+load fell from 24 to 7 across the run; the ABBA order spreads it over both.
+
+### 4. The plan
+- n stays 12, so ci.yml's matrix does not move. Readings: run 48758446075's own eleven shard files, each job's walls divided by
+  its draw; 127 head and 118 base modules; Tests.AnchorsEvexDown keeps D545's estimate. One base pass plus one head pass:
+  shard 1 691 s (Tests.AnchorsEvexBlk alone), shards 2 to 12 669-670 s.
+- **The floor is now Tests.AnchorsEvexBlk,** one module on both sides; no n lowers it.
+- **The price: minutes = f (b + 0.2 × 691)**, f the draw and b the two builds at draw 1.0. With whole-tree builds b = 94
+  and 330 minutes is reached at f = 1.42, against a largest draw of 1.413 in this run. With decision 1, b is estimated at 9 to
+  13 (the closure's share of the tree, at the tree's own measured parallelism), and 330 is reached at f ≈ 2.2.
+
+### 5. The demand census
+Regenerated: its stamp named 6,268 probe forms and D547 made them 6,310. `demand_census.py --corpus … --debug …` (57 s): the stamp line is the only
+change, every figure is equal, and `--check` is CLEAN. `build` stopped at this step, so its 33 later steps had not run on this
+stack in CI; they were run locally at this head, by the commands ci.yml holds (§6).
+
+### 6. Red first
+`kernel_delta.py --selftest` 168 → 176 arms, `check_ci_shards.py --selftest` 64 → 70. Six mutants, each the old behaviour
+put back by one replacement, each red at its named arm: the second lean run; a shard building the whole tree; the roots
+built again; head walls alone; a gated module weighed twice; an empty shard not named (red in both suites). The unmutated
+copy is green in the same harness.
+
+### 7. Sealed before the run that will read it (PR 2's next CI run)
+- No shard refuses at its start, and the verdict job merges twelve files.
+- Each shard's cold-pass excess (both builds) divided by its draw is at most 25 minutes. Over 40 refutes decision 1's estimate.
+- Each shard's job ends within 30 minutes of f (12 + 0.2 (H + B)), H and B at draw 1.0.
+- `Tests.Coverage`'s `@residue` band is no wider than run 48749526925's (2,185 ms): the total and the declarations now share a run.
+- No timeout at a draw up to 1.9.
+
+### 8. Limits
+- The draw is read from head medians against D545's composite; that composite is itself an average of three runs.
+- A shard no longer shows that the whole tree compiles; only the twelve together do, and `build` by itself.
+- ku-delta's shards keep the whole-tree build (D548): its population is judged whole, and nothing here measured it.
+- The one-read change moves the unsharded K too (katmai): both sides of a delta are read by the head's script, so a delta is one
+  method; a Tests.Coverage total before and after this commit differs in method, and §3 is what licenses comparing them.

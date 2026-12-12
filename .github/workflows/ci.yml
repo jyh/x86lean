@@ -1230,6 +1230,9 @@ jobs:
   # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
   # ⭐ D545 (row 250): n = 12 for Wave Z3 PR 2's tree, whose head pass is 4,988 s (2,888 at D523); its floors are
   # Tests.Coverage (433 s, read twice) and Tests.AnchorsEvexDown (431 s), one module each (D545 §3).
+  # ⭐ D550 (row 252): that plan's first run refused shard 2 (its one module is new, so the base tree has none of it) and
+  # ended shard 5 1.2 min inside the step. Now: the plan weighs both sides, check_ci_shards.py check 15 refuses a shard
+  # that is empty on either tree, a gated module is read once a pass, and a shard builds its own modules, not the tree.
   kernel-delta-shard:
     runs-on: ubuntu-latest
     strategy:

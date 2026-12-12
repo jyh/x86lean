@@ -16,4 +16,5 @@
 # ratio of the 12 modules over 1 s that shard 8 read on both providers (Azure: run 48708519279 shard 8; p25 1.256,
 # p75 1.311; summed ratio 1.276). Derived by script (paris-z45-r250-downest.py, on the seat's shelf), not typed.
 # Delete this line when a plan is derived from a run that read the module on Azure.
+# D550 (2026-12-12): still the only reading: run 48758446075's shard 2, which was to read it on Azure, refused (D550 §1).
 Tests.AnchorsEvexDown 430.7

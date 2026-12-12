@@ -17,10 +17,11 @@ says PASS, because each shard really did pass.
 THE ORCHESTRATOR**, where none of this repository's other gates can see it. This
 file is the gate for that one seam.
 
-It checks THIRTEEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
+It checks FIFTEEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
 were added with their own docstrings below and the count here was never moved. 11 is D477's; 12 is D502's,
 kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring;
-13 is D514's, below 11.)
+13 is D514's, below 11; 14 is D548's, check 12 for ku-delta; 15 is D550's, no shard of either plan empty on either
+tree.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -394,6 +395,44 @@ def _plan_n(path=None):
         return f"{type(e).__name__}: {e}"
 
 
+def check_plans_populated(sides, plans):
+    """15. D550 (2026-12-12): every shard of each plan holds a module of the BASE tree and of the HEAD tree. A shard that
+    holds only modules the change ADDS refuses on its first base pass (run 48758446075: kernel-delta-shard (2) held
+    Tests.AnchorsEvexDown alone and ended in 30 seconds with rc 2), and the verdict then refuses hours later. `sides` is
+    {"base": modules, "head": modules}, or a string naming why the trees could not be read; `plans` is [(label, n,
+    {module: shard}) or (label, a string naming why the plan could not be read)]. A REFUSAL when either is missing."""
+    if isinstance(sides, str):
+        return [f"check 15 COULD NOT RUN: {sides} — a REFUSAL, not a pass"]
+    out = []
+    for p in plans:
+        if len(p) == 2:
+            out.append(f"check 15 COULD NOT RUN for {p[0]}: {p[1]} — a REFUSAL, not a pass")
+            continue
+        import kernel_delta
+        out += [f"check 15: {p[0]}'s plan: {x}" for x in kernel_delta.plan_population_problems(p[1], p[2], sides)]
+    return out
+
+
+def _trees_and_plans():
+    """Check 15's two inputs from this clone: the trees `kernel_delta.resolve_base` compares, and the two plans."""
+    import kernel_cost
+    import kernel_delta
+    try:
+        base = kernel_delta.resolve_base("HEAD")
+        sides = {"base": kernel_delta.modules_at(base), "head": kernel_delta.modules_at("HEAD")}
+        print(f"check 15 reads the base tree at {base[:9]} ({len(sides['base'])} modules) and HEAD's "
+              f"({len(sides['head'])})")
+    except SystemExit:
+        sides = "the base of this change cannot be resolved in this clone (kernel_delta.resolve_base refused)"
+    plans = []
+    for label, path in ((KD_SHARD_JOB, None), (KU_SHARD_JOB, KU_SHARD_PLAN)):
+        try:
+            plans.append((label, *(kernel_cost.read_shard_plan(path) if path else kernel_cost.read_shard_plan())))
+        except (OSError, ValueError) as e:
+            plans.append((label, f"{type(e).__name__}: {e}"))
+    return sides, plans
+
+
 def _skip_seam_selftest():
     """Drive checks 5-8 both ways.  A gate watched only passing has been probed
     for NOISE and not for SILENCE, and an arm that cannot fire is
@@ -605,6 +644,27 @@ def _skip_seam_selftest():
         arm("⛔ PLANT 14: kernel-delta's plan N is NOT ku's (check 14 reads ku's own plan)", base_text, u0 != n0,
             "not 1..", check=lambda t: c14(t, n0))
 
+    # ── 15 (D550): no shard of either plan is empty on the base tree or on the head tree.
+    sides15, plans15 = _trees_and_plans()
+    arm("CONTROL 15: the REAL plans over the REAL trees leave no shard empty", base_text, False,
+        check=lambda t: check_plans_populated(sides15, plans15))
+    arm("CONTROL 15: both trees and both plans are READ, not refused", base_text, False,
+        check=lambda t: [] if isinstance(sides15, dict) and len(sides15["base"]) > 50 and len(plans15) == 2
+        and all(len(p) == 3 for p in plans15) else [f"sides {type(sides15)}, plans {[len(p) for p in plans15]}"])
+    if isinstance(sides15, dict) and all(len(p) == 3 for p in plans15):
+        new_only = {"base": sides15["base"], "head": sides15["head"] | {"Tests.OnlyTheChangeAddsMe"}}
+        for k in (0, 1):
+            lab, n15, ex15 = plans15[k]
+            wider = [(lab, n15 + 1, dict({m: __import__("kernel_cost").shard_of(m, n15, ex15) for m in sides15["head"]
+                                          | sides15["base"]}, **{"Tests.OnlyTheChangeAddsMe": n15 + 1}))]
+            arm(f"⛔ PLANT 15: {lab}'s plan with one more shard, holding only a module the change adds, is caught "
+                f"(run 48758446075's shard 2)", base_text, True, f"shard {n15 + 1}/{n15 + 1} holds no module of the base",
+                check=lambda t, w=wider: check_plans_populated(new_only, w))
+    arm("PLANT 15: a tree that cannot be read is a REFUSAL, not a pass", base_text, True, "REFUSAL",
+        check=lambda t: check_plans_populated("no base", plans15))
+    arm("PLANT 15: a plan that cannot be read is a REFUSAL, not a pass", base_text, True, "REFUSAL",
+        check=lambda t: check_plans_populated(sides15, [(KD_SHARD_JOB, "ValueError: no `@shards N` line")]))
+
     # ── 13 (D514): every check run lands on the PR's head, with github.sha the fallback.
     c13 = check_verdict_publication
     arm("CONTROL 13: the REAL ci.yml publishes its check runs on VERDICT_SHA", base_text, False, check=c13)
@@ -736,6 +796,8 @@ KU_N = _plan_n(KU_SHARD_PLAN)
 bad += check_kernel_delta_shards(text, KU_N, job=KU_SHARD_JOB, script="ku_delta.py", label="check 14")
 # ── 13: every check run lands on the PR's head (D514, 2026-12-08).
 bad += check_verdict_publication(text)
+# ── 15: no shard of either plan is empty on either tree (D550, 2026-12-12).
+bad += check_plans_populated(*_trees_and_plans())
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -751,7 +813,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"(merged or not); and every step of the {len(CAPPED_JOBS)} capped jobs ({', '.join(CAPPED_JOBS)}) carries "
       f"a timeout, summing to at most {STEP_BUDGET_MIN} min per job, so GitHub's {GH_CAP_MIN}-minute cap ends "
       f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
-      f"@shards {KD_N}; and {KU_SHARD_JOB}'s matrix is 1..{KU_N}, passing /{KU_N}, ku's plan's @shards {KU_N}; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
+      f"@shards {KD_N}; and {KU_SHARD_JOB}'s matrix is 1..{KU_N}, passing /{KU_N}, ku's plan's @shards {KU_N}, and every shard of both plans holds a module of the base tree and of the head tree; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
       f"github.sha); NOT READ by check 13: `uses:` steps and other workflows. "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

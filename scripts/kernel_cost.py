@@ -912,6 +912,24 @@ def shard_files(files, spec, path=SHARD_FILE):
         raise ValueError(f"--shard {spec}: the plan in {os.path.basename(path)} has @shards {plan_n}, not {n}")
     return [f for f in files if shard_of(mod_name(f), n, explicit) == i]
 
+
+def shard_targets(files):
+    """The build targets of a shard's pass: its own modules, so `lake build` compiles them and what they import, and
+    nothing only another shard needs (D550). Until then every shard built the whole tree on both sides: 75 to 129 minutes
+    of each job of run 48758446075, over modules it never read. ⚠️ WHAT STANDS IN FOR "the tree compiles": `lean` on a
+    file reads that file's imports' oleans and no other module's, so the readings do not move; and the shards
+    PARTITION the tree (`shard_files`), so each module is still compiled, in the one shard that reads it, and one
+    that does not compile fails that shard's build and refuses the verdict as a missing shard. An import-only module
+    (`import_only_file`: the roots `X86` and `Tests`) is not a target: `lake build Tests` is the whole tree again, for a
+    file that type-checks nothing. Its reading is 0.0 from its source (`emit_json`), and the `build` job compiles it."""
+    return sorted(mod_name(f) for f in files if not import_only_file(f))
+
+
+def import_only_file(f):
+    with open(f, encoding="utf-8") as fh:
+        return reexport_only(fh.read())
+
+
 def mod_name(f):
     """`X86/Basic.lean` -> `X86.Basic`. A LOGICAL name, not a path.
 
@@ -960,19 +978,26 @@ def mod_name(f):
 # module happened to be differencing — it must then move to a per-child `wait4`
 # or be deleted.  A reading whose precondition has quietly lapsed is worse than
 # no reading, because it still prints.
-def profile_module(f):
+def profile_module(f, decls=False):
     """One profiler pass over one module.
 
     Returns {"ms", "user_s", "sys_s", "real_s"}.  `kernel_ms` is the thin
     wrapper the ceiling gate and the delta gate both call, so there is exactly
     ONE `lean` invocation per module and exactly one implementation of the
     parse — a second copy of either agrees until the next ordinary append.
+
+    ⭐ D550: `decls=True` (a GATED module) reads the per-declaration times from the SAME run and returns them as
+    `decls`. The per-declaration flags (`PER_DECL_FLAGS`) print the cumulative block too, on stderr, so the module total and
+    its declarations come from one elaboration. Until D550 `--emit-json` ran `lean` a second time over a gated module:
+    Tests.Coverage, the longest module in the tree, was read twice in every pass, and its `@residue` subtracted one run's
+    declarations from another run's total.
     """
     u0, s0, _cpu_src = child_cpu()
     t0 = time.time()
     # ⚠️ desk MB: on the wrapper route `real_s` includes any wait for the fleet lock and the CPU
     # figures include the wrapper's shell; the gated `ms` is the profiler's own and moves with neither.
-    r = lean_route.run("lean", ["-D", "profiler=true", "-D", "profiler.threshold=100000", f])
+    r = lean_route.run("lean", (PER_DECL_FLAGS if decls else
+                                ["-D", "profiler=true", "-D", "profiler.threshold=100000"]) + [f])
     real_s = time.time() - t0
     u1, s1, _ = child_cpu()
     # ⛔ ABSENT, NOT ZERO — and `real_s` is unaffected because `time.time()` is
@@ -1008,6 +1033,8 @@ def profile_module(f):
                          "no reading, not a zero")
         tail = "\n".join(blob.strip().splitlines()[-12:])
         sys.stderr.write(f"⛔ {f}: {cpu['unread']}. The profiler output's last lines:\n{tail}\n")
+    if decls:
+        cpu["decls"] = {name: ms for _l, name, ms in parse_per_declaration(r.stdout, src, f)}
     return cpu
 
 
@@ -1163,14 +1190,21 @@ def vector_count():
 # `pos.line`, so a failure names the declaration instead of the module.  Plain
 # (non-JSON) output carries the same timings with NO position, which is why the
 # first attempt at this looked impossible too.
-def per_declaration(f, threshold_ms=100):
+PER_DECL_FLAGS = ["--json", "-D", "profiler=true", "-D", "profiler.threshold=100"]
+
+
+def per_declaration(f):
     """[(line, name, ms)] for one module, kernel time attributed by source line."""
-    r = lean_route.run("lean", ["--json", "-D", "profiler=true",
-                                "-D", f"profiler.threshold={threshold_ms}", f])
+    r = lean_route.run("lean", PER_DECL_FLAGS + [f])
     if r.returncode != 0:
         print(f"⛔ {f} did not compile under the per-declaration profiler:\n{r.stderr}")
         sys.exit(2)
-    src = open(f, encoding="utf-8").read().splitlines()
+    return parse_per_declaration(r.stdout, open(f, encoding="utf-8").read(), f)
+
+
+def parse_per_declaration(stdout, src, f):
+    """[(line, name, ms)], largest first, from one `PER_DECL_FLAGS` run's stdout. One parse for both callers (D550)."""
+    src = src.splitlines()
     # A declaration's header is the nearest `theorem`/`def`/`example` at or
     # before the message's line — the message sits on the declaration's own line
     # for a term-mode proof and on its tactic block for others.
@@ -1181,8 +1215,8 @@ def per_declaration(f, threshold_ms=100):
             if m:
                 return m.group(2)
         return "?"
-    out, seen = [], 0
-    for ln in r.stdout.splitlines():
+    out = []
+    for ln in stdout.splitlines():
         if not ln.startswith("{"):
             continue
         try:
@@ -1192,7 +1226,6 @@ def per_declaration(f, threshold_ms=100):
         g = re.match(r'type checking took ' + PROFILER_VALUE, m.get("data", ""))
         if not g:
             continue
-        seen += 1
         v = profiler_ms(g)
         out.append((m["pos"]["line"], name_at(m["pos"]["line"]), v))
     if not out:
@@ -1341,6 +1374,7 @@ def emit_json():
             return 2
         names = {mod_name(f) for f in files}
         want = [m for m in want if m in names]
+        targets = shard_targets(files)
     b = lean_route.run("build", targets)
     if b.returncode != 0:
         sys.stderr.write(f"⛔ {os.getcwd()}: `lake build` failed, so every reading "
@@ -1353,20 +1387,24 @@ def emit_json():
     # box at 0.0%, and was the highest of five readings on one tree.  One sample
     # cannot say which minute the number belongs to; two bound it.
     cond_before = conditions()
-    mods, cpu, decls, missing, unread = {}, {}, {}, [], []
+    mods, cpu, decls, unread = {}, {}, {}, []
     for f in files:
-        r = profile_module(f)
+        if shard is not None and import_only_file(f):
+            # D550: 0.0 by the rule `parse_type_checking_ms` already applies to this shape, read from the source and
+            # not from a run, because the run needs the oleans of the whole tree and has nothing to type-check.
+            mods[mod_name(f)] = 0.0
+            cpu[mod_name(f)] = {"user_s": 0.0, "sys_s": 0.0, "real_s": 0.0}
+            continue
+        gated = mod_name(f) in want
+        r = profile_module(f, decls=gated)
+        if gated:                           # D550: the same run's declarations, not a second run's
+            decls[mod_name(f)] = r["decls"]
         if r["ms"] is None:                 # row 61: omitted and NAMED, never written as 0.0
             unread.append(mod_name(f))
             continue
         mods[mod_name(f)] = r["ms"]
         cpu[mod_name(f)] = {k: r[k] for k in ("user_s", "sys_s", "real_s")}
-    for m in want:
-        f = [x for x in modules() if mod_name(x) == m]
-        if not f:
-            missing.append(m)
-            continue
-        decls[m] = {name: ms for _l, name, ms in per_declaration(f[0])}
+    missing = [m for m in want if m not in decls]
     cond_after = conditions()
     print(json.dumps({"root": os.getcwd(),
                       # ⚠️ `load1`/`load5` KEEP their place, their meaning (the
