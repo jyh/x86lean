@@ -42806,3 +42806,21 @@ read on AWS hosts (shards 3, 4, 7, 8, 10, 12). The values are right and the line
 the message's host is wrong, and the line it tells a reader to copy into a comment would carry it.
 
 **WRONG IF** PR 2's next run reads any of the 10 NEW units REFUSED, or ku-delta reads a finding other than the three rows above.
+
+### 5. The registration voided kz5 as this landing's window K, and K1b runs again (kz6)
+`scripts/kernel_ceilings.txt` is one of D372's reading inputs (`PROFILER_PATHS`), so a head that adds the pool lines is not
+a head that differs from 95934c2 "only in the record", and kz5's row (0e24c92 → 95934c2) cannot slide onto PR 2's merge.
+Driven on scratch merges of this branch into ed3a24f (`kernel_drift.py --gap` at the merge, the PR's own walk):
+- with the window row from kz5 and the pool lines: **rc 2**, "ledger row for base 0e24c9261 names head 95934c266, which is
+  neither this base's first-parent child ed3a24fe1 nor a commit reachable from it that differs only in the record";
+- the same, with `kernel_ceilings.txt` as at 95934c2 (no reading input differs from 95934c2): **rc 0**, the row SLID onto
+  ed3a24f → the merge, 0 unrecorded `.lean` steps.
+So the pool lines' cause is shown by the one input varied. My bank's rule, "a `.lean` change after kz5 voids it", named one
+reading input of six. D539's landing ran K1b AFTER its pool lines; this one fired K1b and CI at one head to save a day, and
+the registration that CI makes necessary is itself a reading input.
+- **Fired: kz6-1213** on katmai, 08:19:27Z, base ed3a24f (master), head 517ed25 (this branch, registered and current), `--repeats
+  4`. The Lean bytes on both sides equal kz5's (master changed no `.lean` since 0e24c92; 517ed25's `.lean` diff against 95934c2
+  is empty).
+- **SEALED, before the result:** rc 1; the 10 NEW units NEW ok; OVER per batch only Tests.Coverage and Tests.AnchorsBound,
+  with `@residue` OVER or UNMEASURABLE; X86.Theorems under one batch; the window rule (k = 11) rc 0, worst share under 0.40;
+  and a scratch merge carrying kz6's row reads `--gap` rc 0 with the row SLID.
