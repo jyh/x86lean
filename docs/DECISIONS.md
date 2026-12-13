@@ -42674,3 +42674,53 @@ ms, and that decision stands with its reversal (move the seven lemmas and re-run
 
 ⚠️ The k is the decisions' (D475). D539's F1 counted 16 `.lean` commits, and its annotation (row 251) names the k = 5 row as the
 record; by F1's count X86.Evex would read 0.52 strict here, and that is not the rule.
+
+## D552 — PR 2's K1b and its CI run, read against their seals: K1b holds every line (window rule k = 11, rc 0, worst share 0.300), the CI run holds four of D550 §7's five lines and refutes the residue band; the 10 NEW units are registered on the runner pool and in ku (row 254, O4)
+
+### 1. K1b: kz5-1212 on katmai, 0e24c92 → 95934c2, `--repeats 4`, 08:48:48Z to 15:40:00Z 2026-12-12
+| sealed (bus, 12-12 00:49, before either result) | read |
+|---|---|
+| rc 1 | rc 1 |
+| the 10 NEW units read NEW ok | 10 of 10 NEW ok (D549's katmai lines) |
+| X86.Theorems under ONE batch, about +120 ms of 590 | under (0.60 of a batch), but **+355 ms**: a miss on size |
+| OVER only Tests.Coverage, its `@residue` (or UNMEASURABLE), Tests.AnchorsBound | exactly those three: Coverage +11,350 of 6,887; `@residue` UNMEASURABLE (+11,405 against 11,223, band ±602); AnchorsBound +865 of 311; the other 119 units ok |
+| the window rule (k = 11) rc 0, worst share under 0.40 | rc 0, k = 11 (D531, D532, D534, D536, D537, D538, D540, D542, D543, D547, D549), worst Tests.AnchorsBound 0.300 strict |
+
+- **Why X86.Theorems missed.** The +120 was KZ4's +1,970 less `gfAffine_identity`'s per-declaration reading (1,850). On katmai
+  the module's head fell from 5,195 ms (KZ4) to 3,590 (kz5): 1,605 ms, not 1,850, so a per-declaration reading overstated what
+  removing that declaration saves from the module total by about 215 ms (the new proof costs 30). Not re-measured further.
+- **It is the window's growth, not one proof.** The stack adds 24 theorems to X86/Theorems.lean. Per declaration at a 5 ms
+  threshold (yukon, head): 222 declarations, 2,848 ms summed, the largest `lzcnt32_pow` at 46.3 ms. No declaration dominates.
+
+### 2. CI run 48954256552 (95934c2, dispatched, n = 12), by job, against D550 §7
+- **No shard refused at its start; the verdict job merged twelve files:** HOLDS (12 of 12 shards success).
+- **Cold-pass excess (both builds) over the draw, at most 25 minutes a shard:** HOLDS, 12 of 12, 9.8 to 18.1 (largest shard 2,
+  f 1.175). Decision 1's estimate (9 to 13) is low by up to 5 minutes; nowhere near the 40 that would refute it.
+- **Each job within 30 minutes of f (12 + 0.2 (H + B)):** HOLDS, 12 of 12, residuals −1.5 to +7.6 minutes.
+- **`Tests.Coverage @residue`'s band no wider than run 48749526925's (2,185 ms):** **REFUTED**, 2,727. The total's own band
+  widened in the same run, 2,259 → 3,250 (one shard, ip-10-0-128-88, f 0.944), so the absolute line measured the run's noise
+  first. As a ratio to the total's band the residue fell from 0.97 to 0.84; that is read after the fact, not a test.
+- **No timeout at a draw up to 1.9:** no timeout, but the largest draw was 1.175. The 1.9 half is UNEXERCISED.
+- **Expected reds:** `kernel-delta` (the 10 NEW units refused, the runner-pool lines printed) and `ku-delta` (13 findings: the
+  10 NEW modules and three window rows). **`kernel-cost-selftest` was GREEN where I sealed it red**, and the instrument says
+  why: its control runs the real tree against `generous_ceilings`, which strips every machine pin, and D549 had registered
+  the 10 katmai lines before this head. My seal copied D539's precedent, where no line existed on any box when CI ran.
+  `build` green.
+
+### 3. The registrations (this commit), copied by script from the run's output, not retyped
+- **runner-pool:** the 10 NEW units' `@on runner-pool` ceilings from the sharded verdict's printed lines (`paris-z49-register-
+  pool.py`: table == printed, each value max(head ms × 3, 50), 0 clashes with 63 existing pool lines).
+- **ku:** the 10 NEW modules' `@ku` counts from the four shard records, checked equal to the table row and the finding for
+  each (`paris-z49-ku.py`, 0 clashes with 97; an empty log refuses, rc 2). `ku_delta.py --check-registry` rc 0.
+- **The replay, over the same downloaded shard files:** `kernel_delta --sharded-verdict` 10 NEW REFUSED → 0 (10 NEW ok), rc 1
+  on the window rows; `ku_delta --arm a-prime --sharded-verdict` 13 findings → 3.
+- **The three ku rows are the window's growth** (k = 11, strict = flat × 1.185): Tests.AnchorsBound +228,936 (0.238),
+  Tests.Coverage +3,438,603 (0.208), X86.Theorems +160,258 (0.369). ku-delta is not a required check; PR 2's run will read it
+  FAILED on these three, as D539's landing did.
+
+### 4. A finding, not repaired here
+The sharded verdict names ONE host for every NEW unit, "measured on runnervm5g69j", which is shard 1's. Eight of the ten were
+read on AWS hosts (shards 3, 4, 7, 8, 10, 12). The values are right and the lines are pool-wide, so the registration stands;
+the message's host is wrong, and the line it tells a reader to copy into a comment would carry it.
+
+**WRONG IF** PR 2's next run reads any of the 10 NEW units REFUSED, or ku-delta reads a finding other than the three rows above.

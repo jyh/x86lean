@@ -764,3 +764,16 @@ Tests.AnchorsEvexRnd 55650 @on katmai
 Tests.AnchorsEvexShrot 247650 @on katmai
 Tests.AnchorsEvexVbmi2 315000 @on katmai
 X86.Bound14 8895 @on katmai
+# Wave Z3 PR 2 (D531-D551, STATUS row 254), runner: the 10 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (ci.yml run 48954256552, a dispatch at 95934c2), copied by script
+# (paris-z49-register-pool.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexAlign 96150 @on runner-pool
+Tests.AnchorsEvexBound 83700 @on runner-pool
+Tests.AnchorsEvexCd 89850 @on runner-pool
+Tests.AnchorsEvexDown 828000 @on runner-pool
+Tests.AnchorsEvexGf 501000 @on runner-pool
+Tests.AnchorsEvexQmul 89250 @on runner-pool
+Tests.AnchorsEvexRnd 74100 @on runner-pool
+Tests.AnchorsEvexShrot 402000 @on runner-pool
+Tests.AnchorsEvexVbmi2 441000 @on runner-pool
+X86.Bound14 11580 @on runner-pool
