@@ -42824,3 +42824,37 @@ the registration that CI makes necessary is itself a reading input.
 - **SEALED, before the result:** rc 1; the 10 NEW units NEW ok; OVER per batch only Tests.Coverage and Tests.AnchorsBound,
   with `@residue` OVER or UNMEASURABLE; X86.Theorems under one batch; the window rule (k = 11) rc 0, worst share under 0.40;
   and a scratch merge carrying kz6's row reads `--gap` rc 0 with the row SLID.
+
+### 6. kz6 read against §5's seal, the window row, and CI run 49086524909 by job
+kz6-1213 ran on katmai 08:19:27Z to 15:10:26Z 2026-12-13, base ed3a24f, head 517ed25, `--repeats 4`, the 8 passes alternated.
+| sealed (§5, before the result) | read |
+|---|---|
+| rc 1 | rc 1 |
+| the 10 NEW units NEW ok | 10 of 10 NEW ok (the katmai lines) |
+| OVER per batch only Tests.Coverage and Tests.AnchorsBound | exactly those two: Coverage +11,500 of 6,876; AnchorsBound +890 of 309.9; the other 119 units ok |
+| `@residue` OVER or UNMEASURABLE | UNMEASURABLE: +11,415 against 11,215.2, band ±602.2 |
+| X86.Theorems under one batch | under: +390 of 589.3 (0.66 of a batch) |
+| the window rule (k = 11) rc 0, worst share under 0.40 | rc 0, k = 11 (the same eleven decisions as §1), worst Tests.AnchorsBound 0.309 strict, 0.261 flat |
+| a scratch merge carrying kz6's row reads `--gap` rc 0 with the row SLID | rc 0, but **not slid**: a miss on form, not on the gate |
+
+- **Why the row did not slide.** Its base is ed3a24f, the merge's own first parent, and its head 517ed25 is reachable from the
+  merge and differs from it only in the record (`docs/` alone), so `records_step` records the step directly. §5's drive had
+  kz5's row, whose base 0e24c92 is not on that step, and only a D372 slide could carry it. I copied the word from that drive.
+  The control: on the same scratch merge, with the row deleted, `--gap` reads rc 2, "1 unrecorded `.lean` step(s)".
+- **kz6 reproduces kz5 on the same Lean bytes:** Coverage +11,500 (kz5 +11,350), AnchorsBound +890 (+865), X86.Theorems
+  +390 (+355), worst share 0.309 (0.300).
+- **The row (this PR):** `kernel_drift.py --record --readings <kz6> --window-landing`: per-batch rc 1, window rc 0 at
+  k / 1.185 = 9.28 times the per-batch allowance, worst share 0.309. `--verify-ledger-all` rc 0; `--gap` rc 0 on the branch.
+
+**CI run 49086524909** (3a3044e, dispatched), 25 jobs: 22 success, 2 failure, 1 skipped.
+- `kernel-delta`: **10 of 10 NEW ok** against the runner-pool lines, none REFUSED, so §4's first WRONG IF does not fire. Red on
+  Tests.AnchorsBound and Tests.Coverage (OVER) and `@residue` (UNMEASURABLE), and also on **X86.Syntax, UNMEASURABLE**
+  (+530 against 796.6, band ±272.3), which my plan for this read did not name. Run 48954256552 read it ok (+385, band ±156.9)
+  on the same Lean bytes; katmai reads it +190 of 461.9, ok, and the window rule prices it at 0.044. It is this run's band.
+- `ku-delta`: FAILED with exactly the three findings of §3, at the same counts (AnchorsBound +228,936, Coverage +3,438,603,
+  X86.Theorems +160,258). §4's second WRONG IF does not fire.
+- `selftest`: skipped by `selftest-gate`, which found the consumed set's digest (134 paths) byte-identical to green run
+  48954256552 and inherited it, as designed. `build`, `kernel-cost-selftest`, `harness-pin-v4270` and every shard: success.
+
+**WRONG IF** the PR's own run reads a NEW unit REFUSED or a ku-delta finding outside the three, or master moves a reading input
+before this merges. In that last case the row no longer prices the merge step, and `--gap` at the merge reds.
