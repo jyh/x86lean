@@ -320,3 +320,14 @@ Tests.AnchorsEvexC4 @ku 15732155
 Tests.AnchorsEvexPerm2 @ku 42188315
 Tests.AnchorsEvexTernlog @ku 17894754
 Tests.AnchorsEvexVnni @ku 7452593
+# Wave Z3 PR 2 (row 254, D531-D551): the 10 NEW units, the counts ku_delta printed on refusing them (A′, 0e24c92 → 95934c2, ci.yml run 48954256552, 4 shards on the runner pool, 2026-12-12), copied by script from its shard records and checked against its log.
+Tests.AnchorsEvexAlign @ku 12436221
+Tests.AnchorsEvexBound @ku 12132918
+Tests.AnchorsEvexCd @ku 10117520
+Tests.AnchorsEvexDown @ku 67979225
+Tests.AnchorsEvexGf @ku 63740563
+Tests.AnchorsEvexQmul @ku 9512930
+Tests.AnchorsEvexRnd @ku 9897702
+Tests.AnchorsEvexShrot @ku 43730209
+Tests.AnchorsEvexVbmi2 @ku 54932772
+X86.Bound14 @ku 1174977

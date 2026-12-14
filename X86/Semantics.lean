@@ -39,6 +39,7 @@ import X86.Flags
 import X86.Vex
 import X86.Evex
 import X86.Bound
+import X86.Bound14
 
 namespace X86
 
@@ -1423,6 +1424,14 @@ def roundLane (dbl : Bool) (mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32
 /-- D441 — the flags a ROUND* form raises: PE dropped when imm8[3] suppresses it. -/
 def roundFlags (imm : BitVec 8) (fl : BitVec 32) : BitVec 32 := if imm.getLsbD 3 then fl &&& ~~~0x20#32 else fl
 
+/-- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0 over the first `k` quadwords (k = len/64; SDM Vol. 2C, Operation, with
+M = 0): every lane VROUNDPD's (`roundLane true mode`), the flags the OR over EVERY lane; the quadwords at and above k
+are 0. -/
+def rndscaleVec (k mode : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  (List.range k).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := roundLane true mode ((v >>> (64 * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (64 * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -1505,6 +1514,15 @@ def vshiftvApply (op : VShiftOp) (a c : BitVec 128) : BitVec 128 :=
   (List.range 4).foldl (fun (acc : BitVec 128) i =>
     acc ||| (((vshiftLane op 32 ((a >>> (32 * i)).setWidth 32) ((c >>> (32 * i)).setWidth 32).toNat).setWidth 128)
       <<< (32 * i))) 0
+
+/-- ⭐ Z3-C8 (D534): `vshiftvApply` with the element width a parameter: element `i` of `a` (w bits) shifted by the WHOLE
+element `i` of `c` (`vshiftLane op w`, whose guard gives 0, or the sign fill for `sra`, at a count of w or more), for
+the 128/w elements of a lane. At w = 16 it is VPSRAVW/VPSRLVW/VPSLLVW (SDM Vol. 2C); `C8.vshiftvAt_32` states that at
+w = 32 it IS `vshiftvApply`, so the dword and word rows are one function at two widths. -/
+def vshiftvAt (op : VShiftOp) (w : Nat) (a c : BitVec 128) : BitVec 128 :=
+  (List.range (128 / w)).foldl (fun (acc : BitVec 128) i =>
+    acc ||| (((vshiftLane op w ((a >>> (w * i)).setWidth w) ((c >>> (w * i)).setWidth w).toNat).setWidth 128)
+      <<< (w * i))) 0
 
 /-- ⭐⭐⭐ D435 F2 (A) — FMA3's PACKED WRITE AND ITS FLAGS (SDM Vol. 1 §14.5.2; Vol. 2 VFMADD… … VFMSUBADD…): lane `i`
 of the result is `SoftFloat.ffma` of `(x, y, z) = o.xyz` of lane `i` of the three operands, with `k.lane i`'s signs,
@@ -1814,6 +1832,116 @@ def ternlogAux (imm : BitVec 8) (a b c : BitVec 512) : BitVec 512 :=
   let t (m : Nat) (x : BitVec 512) : BitVec 512 := BitVec.fill 512 (imm.getLsbD m) &&& x
   t 0 (~~~a &&& ~~~b &&& ~~~c) ||| t 1 (~~~a &&& ~~~b &&& c) ||| t 2 (~~~a &&& b &&& ~~~c) ||| t 3 (~~~a &&& b &&& c) |||
   t 4 (a &&& ~~~b &&& ~~~c) ||| t 5 (a &&& ~~~b &&& c) ||| t 6 (a &&& b &&& ~~~c) ||| t 7 (a &&& b &&& c)
+
+/-- ⭐ Z3-C6 (D531): one element of a VBMI2 concatenating shift, the SDM's text as written (SDM Vol. 2C VPSHLD/VPSHRD,
+Operation): VPSHLD (`left`) is the HIGH half of `concat(SRC2, SRC3) << n`, VPSHRD the LOW half of `concat(SRC3, SRC2) >>
+n`, `concat` with its first operand high, SRC2 the vvvv element `a` and SRC3 the r/m element `b`. The caller passes n =
+imm8 mod w, so n < w and at n = 0 both return `a`. `C6.shdLane_left`/`shdLane_right` state the or-of-shifts reading
+(the scalar SHLD/SHRD result's spelling, `Flags.dshiftRes`, whose count rule and flags are the scalar instruction's). -/
+def shdLane (left : Bool) (w n : Nat) (a b : BitVec w) : BitVec w :=
+  if left then ((a ++ b) <<< n).extractLsb' w w else ((b ++ a) >>> n).extractLsb' 0 w
+
+/-- ⭐ Z3-C8 (D534): one element of an immediate rotate, VPROLD/VPROLQ (`left`) or VPRORD/VPRORQ (SDM Vol. 2C, Operation:
+`COUNT ← imm8 MOD w; DEST ← SRC1 << COUNT | SRC1 >> (w − COUNT)` and the mirror), as Lean's own `BitVec.rotateLeft` /
+`rotateRight`, whose definitions reduce the count mod w and are that text (`BitVec.rotateLeft_def`). `C8.rotLane_left` /
+`_right` state the SDM's or-of-shifts reading for every width and count. -/
+def rotLane (left : Bool) (w n : Nat) (x : BitVec w) : BitVec w :=
+  if left then x.rotateLeft n else x.rotateRight n
+
+/-- ⭐ Z3-C11a (D536): one quadword of VPMULLQ, the LOW 64 bits of the 64×64 product (SDM Vol. 2C VPMULLQ: `TMP[127:0] ←
+SRC1 * SRC2; DEST ← TMP[63:0]`). Lean's `BitVec` product is the product mod 2^64, which is that quadword;
+`C11a.mullqLane_toNat` states it. -/
+def mullqLane (a b : BitVec 64) : BitVec 64 := a * b
+
+/-- ⭐ Z3-C11a (D536): one byte of VPMULTISHIFTQB: the eight bits of the data quadword starting at bit `c mod 64`, taken
+cyclically (the low byte of the data rotated right by `c mod 64`). `C11a.mshiftByte_bit` states the SDM's text bit by
+bit: bit k is the data's bit `(c mod 64 + k) mod 64`. -/
+def mshiftByte (c : Nat) (data : BitVec 64) : BitVec 8 := (data.rotateRight (c % 64)).setWidth 8
+
+/-- ⭐ Z3-C11a (D536): one quadword of VPMULTISHIFTQB (SDM Vol. 2C, Operation): byte j := `mshiftByte` of the control
+quadword's byte j (the SDM masks it to 6 bits; `mshiftByte` reduces it mod 64) over the data quadword. -/
+def mshiftLane (ctl data : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun (acc : BitVec 64) j =>
+    acc ||| ((mshiftByte ((ctl >>> (8 * j)).setWidth 8).toNat data).setWidth 64 <<< (8 * j))) 0
+
+/-- Z3-C11b (D537): the SDM's `parity(x)`, 1 iff `x` has an odd number of 1 bits, as a fold of XOR over the 8 bits. -/
+def gfParity8 (y : BitVec 8) : Bool :=
+  (List.range 8).foldl (fun acc i => acc ^^ y.getLsbD i) false
+
+/-- ⭐ Z3-C11b (D537): the SDM's `affine_byte(tsrc2qw, src1byte, imm8)` (SDM Vol. 2B GF2P8AFFINEQB, Operation), as written:
+`retbyte.bit[i] ← parity(tsrc2qw.byte[7-i] AND src1byte) XOR imm8.bit[i]`. Matrix ROW i is the quadword's byte 7 − i.
+`C11b.gfAffine_identity` states that the identity matrix 0x0102040810204080 with imm8 0 returns every byte. -/
+def gfAffineByte (a : BitVec 64) (x imm : BitVec 8) : BitVec 8 :=
+  (List.range 8).foldl (fun (acc : BitVec 8) i =>
+    let row : BitVec 8 := (a >>> (8 * (7 - i))).setWidth 8
+    acc ||| ((BitVec.ofBool (gfParity8 (row &&& x) ^^ imm.getLsbD i)).setWidth 8 <<< i)) 0
+
+/-- ⭐ Z3-C11b (D537): one quadword of VGF2P8AFFINEQB: byte j := `gfAffineByte` of the SAME quadword `a` of the matrix
+(SRC2) over byte j of `x` (SRC1). The SDM's `tsrc2 ← SRC2.qword[j]` for quadword j; the `{1toN}` arm is Z2's. -/
+def gfAffineLane (imm : BitVec 8) (x a : BitVec 64) : BitVec 64 :=
+  (List.range 8).foldl (fun (acc : BitVec 64) j =>
+    acc ||| ((gfAffineByte a ((x >>> (8 * j)).setWidth 8) imm).setWidth 64 <<< (8 * j))) 0
+
+/-- Z3-C11c (D538): dword `i` of a 512-bit vector. -/
+def dwordAt (v : BitVec 512) (i : Nat) : BitVec 32 := v.extractLsb' (32 * i) 32
+
+/-- ⭐ Z3-C11c (D538): one dword of VPCONFLICTD (SDM Vol. 2C, Operation): bit j (j < i) := dword j of the WHOLE source
+equals dword i (`FOR k := 0 TO j-1`); bits i..31 are 0 (`DEST[i+31:i+j] := 0`). -/
+def conflictDword (v : BitVec 512) (i : Nat) : BitVec 32 :=
+  (List.range i).foldl (fun (m : BitVec 32) j => if dwordAt v j == dwordAt v i then m ||| (1#32 <<< j) else m) 0#32
+
+/-- ⭐ Z3-C11c (D538): VPCONFLICTD over the first `k` dwords (k = len/32): the comparison runs over the whole vector,
+never within a 128-bit lane; the dwords at and above k are 0. `C11c.conflictVec_distinct`: k distinct dwords give 0. -/
+def conflictVec (k : Nat) (v : BitVec 512) : BitVec 512 :=
+  (List.range k).foldl (fun (acc : BitVec 512) i => acc ||| ((conflictDword v i).setWidth 512 <<< (32 * i))) 0#512
+
+/-- ⭐ Z3-C11c (D538): one dword of VPLZCNTD, the SDM's loop as written: count the zero bits from bit 31 down to the first
+one, 32 for zero. `C11c.lzcnt32_pow`: 2^n gives 31 − n. -/
+def lzcnt32 (x : BitVec 32) : BitVec 32 :=
+  BitVec.ofNat 32 ((List.range 32).foldl (fun (acc : Nat × Bool) i =>
+    if acc.2 then acc else if x.getLsbD (31 - i) then (acc.1, true) else (acc.1 + 1, false)) (0, false)).1
+
+/-- Z3-C9 (D540): quadword `i` of a 512-bit vector (`dwordAt`'s shape). -/
+def qwordAt (v : BitVec 512) (i : Nat) : BitVec 64 := v.extractLsb' (64 * i) 64
+
+/-- ⭐ Z3-C9 (D540): VALIGNQ over k quadwords (k = len/64; SDM Vol. 2C VALIGND/VALIGNQ, Operation): `tmp := SRC1 : SRC2`
+(`lo`'s k quadwords first, then `hi`'s), `tmp >>= 64·sh`, `DEST := tmp[64k-1:0]`, so quadword i := element `i + sh mod k`
+of the 2k-quadword concatenation, one shift over the WHOLE vector; the quadwords at and above k are 0.
+`C9.qwordAt_alignqVec` states every quadword for every k ≤ 8 and every shift. -/
+def alignqVec (k sh : Nat) (hi lo : BitVec 512) : BitVec 512 :=
+  (List.range k).foldl (fun (acc : BitVec 512) i =>
+    let j := i + sh % k
+    let e := if j < k then qwordAt lo j else qwordAt hi (j - k)
+    acc ||| (e.setWidth 512 <<< (64 * i))) 0#512
+
+/-- ⭐ Z3-C7 (D532): one element of an EVEX down-convert, `f` bits to `t` (SDM Vol. 2C VPMOVWB/VPMOVSWB/VPMOVUSWB and its
+five siblings, Operation): TruncateFToT; SaturateSignedFToT (below −2^(t−1) gives the minimum, above 2^(t−1)−1 the
+maximum); SaturateUnsignedFToT, the source read UNSIGNED (above 2^t−1 gives all ones). ⛔ The unsigned rule is not
+packusdw's `usatDW`, which reads its source SIGNED. `C7.dnLane_ssat_dw`/`_wb` are packssdw's and packsswb's rules. -/
+def dnLane (sat : EvexSat) (f t : Nat) (x : BitVec f) : BitVec t :=
+  match sat with
+  | .trunc => x.setWidth t
+  | .ssat =>
+      if x.slt (BitVec.ofInt f (-(2 ^ (t - 1) : Int))) then BitVec.ofInt t (-(2 ^ (t - 1) : Int))
+      else if (BitVec.ofNat f (2 ^ (t - 1) - 1)).slt x then BitVec.ofNat t (2 ^ (t - 1) - 1)
+      else x.setWidth t
+  | .usat => if 2 ^ t - 1 < x.toNat then BitVec.allOnes t else x.setWidth t
+
+/-- ⭐ Z3-C7 (D532) — the down-convert fold, from the top down (`vpmovxAux512`'s shape): element `i` of the source (`f`
+bits) through `dnLane` to bits `t·i` of the result; every bit above `t·n` is 0. -/
+def vpmovdnAux (sat : EvexSat) (f t : Nat) (src : BitVec 512) : Nat → BitVec 512
+  | 0 => 0
+  | i + 1 =>
+      (vpmovdnAux sat f t src i) ||| (((dnLane sat f t (src.extractLsb' (i * f) f)).setWidth 512) <<< (i * t))
+
+/-- Z3-C7 (D532): a down-convert's STORE, the low `nb` bytes of `v` at `a` (nb = n·t/8 ∈ {2, 4, 8, 16, 32}), nothing
+beyond. -/
+def writeDown (s : Cpu) (nb : Nat) (a : BitVec 64) (v : BitVec 512) : Cpu :=
+  if nb == 2 then s.writeMem .w a (v.setWidth 64)
+  else if nb == 4 then s.writeMem .d a (v.setWidth 64)
+  else if nb == 8 then s.writeMem .q a (v.setWidth 64)
+  else if nb == 16 then s.writeMem128 a (v.extractLsb' 0 128)
+  else s.writeEvex .l256 a v
 
 /-- Z1-9 (D492 §2.1): the element count of a variable permute at a length: len/w (EVEX.128 has no form and halts first). -/
 def permvCount (k : EvexPermV) (len : EvexLen) : Nat := (if len == .l512 then 512 else 256) / k.width
@@ -2181,6 +2309,114 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.getZmm src2))).setRip nr
   | .ternlogm _ len dst src1 ea imm =>
       (s.setZmmEvex len dst (ternlogAux imm (s.getZmm dst) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  -- ⭐ Z3-C6 (D531): the concatenating shifts, `shdLane left w (imm8 mod w)` on every element of every lane (`vlanes`; an
+  -- element never crosses a 128-bit lane); the setter zeroes bits 511:len. `dst` is NOT read (operand 1 is write-only).
+  -- No flag, no MXCSR, no alignment rule; every length exists.
+  | .shd k left len dst src1 src2 imm =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
+  | .shdm k left len dst src1 ea imm =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C7 (D532): the down-converts, `vpmovdnAux` over n = len/wide source elements. To a register: all 512 bits are
+  -- written, every bit above n·narrow zero (DEST[MAXVL-1:VL·t/f] := 0); `dst` is not read. To memory: n·narrow bits and
+  -- nothing beyond. No flag, no MXCSR, no alignment rule.
+  | .pmovdn k sat len dst src =>
+      let n := len.bits / k.wide
+      (s.setZmmEvex .l512 dst (vpmovdnAux sat k.wide k.narrow (s.getZmm src) n)).setRip nr
+  | .pmovdnm k sat len ea src =>
+      let n := len.bits / k.wide
+      (writeDown s (n * k.narrow / 8) (ea.addr s nr) (vpmovdnAux sat k.wide k.narrow (s.getZmm src) n)).setRip nr
+  -- ⭐ Z3-C8 (D534): the variable word shifts, `vshiftvAt op 16` on every lane (an element never crosses a 128-bit lane),
+  -- and the immediate rotates, `rotLane left w (imm8 mod w)` on every element of every lane; the setter zeroes bits
+  -- 511:len. `dst` is NOT read. No flag, no MXCSR, no alignment rule; every length exists.
+  | .shiftvw op len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vshiftvAt op 16 (zlane a i) (zlane b i))).setRip nr
+  | .prot k left len dst src imm =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
+  | .protm k left len dst ea imm =>
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i =>
+        vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
+  -- ⭐ Z3-C11a (D536): the quadword low multiply and the multishift, `vlanes 64` on every lane (a quadword never crosses a
+  -- 128-bit lane); the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .mullq len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+  | .mullqm len dst src1 ea =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+  | .mshift len dst src1 src2 =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+  | .mshiftm len dst src1 ea =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C11b (D537): the GF(2) affine transform, `vlanes 64` on every lane (src1 the bytes, src2 the matrix quadword);
+  -- the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .gfaff len dst src1 src2 imm =>
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+  | .gfaffm len dst src1 ea imm =>
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+  -- ⭐ Z3-C11c (D538): the conflict over len/32 dwords of the WHOLE source (no `zlanes`: it crosses lanes), the count
+  -- `vlanes1 32` on every lane; the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
+  | .pconflict len dst src =>
+      (s.setZmmEvex len dst (conflictVec (len.bits / 32) (s.getZmm src))).setRip nr
+  | .pconflictm len dst ea =>
+      (s.setZmmEvex len dst (conflictVec (len.bits / 32) (s.readEvex len (ea.addr s nr)))).setRip nr
+  | .plzcnt len dst src =>
+      let a := s.getZmm src
+      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+  | .plzcntm len dst ea =>
+      let a := s.readEvex len (ea.addr s nr)
+      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+  -- ⭐ Z3-C9 (D540): the alignment over len/64 quadwords of the WHOLE concatenation (no `zlanes`: it crosses lanes), src1
+  -- the HIGH half and src2 (or memory) the LOW, the shift `imm mod k`; the setter zeroes bits 511:len; `dst` is NOT read.
+  -- No flag, no MXCSR, no alignment rule.
+  | .palignq len dst src1 src2 imm =>
+      (s.setZmmEvex len dst
+        (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.getZmm src2))).setRip nr
+  | .palignqm len dst src1 ea imm =>
+      (s.setZmmEvex len dst
+        (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  -- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0, VROUNDPD's lane on every quadword of the length (the direction by
+  -- `roundMode`, PE dropped by `roundFlags` under imm8[3]); the flags enter `withSimd` (its DAZ/FTZ refusal and #XM);
+  -- the setter zeroes bits 511:len; `dst` is NOT read. A nonzero scale imm8[7:4] halts: not modelled (D542 §2).
+  | .prndscale len dst src imm =>
+      if imm.toNat / 16 = 0 then
+        let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.getZmm src)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+  | .prndscalem len dst ea imm =>
+      if imm.toNat / 16 = 0 then
+        let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.readEvex len (ea.addr s nr))
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+  -- ⭐ Z3-C10b (D543): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier: every lane of the length through `lane14`
+  -- (EXACT special cases, the canonical value for a CLAIMED source); a lane in a HALTED region (a denormal source above
+  -- the very-small row, VRCP14's underflow region) halts the step. No flag moves (`withSimd 0` keeps its DAZ/FTZ
+  -- refusal, D432); the setter zeroes bits 511:len; `dst` is NOT read.
+  | .pbound14 rsq dbl len dst src =>
+      match X86.Bound14.bound14Vec rsq dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src).toNat with
+      | some r => s.withSimd 0 fun s => (s.setZmmEvex len dst (BitVec.ofNat 512 r)).setRip nr
+      | none => s.halt (.unimplemented
+          "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)")
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the

@@ -2226,19 +2226,22 @@ def coverage_problems(expected_by_side, merged):
     return probs
 
 
-# ⭐ D502 (STATUS-paris row 205): A GATED MODULE IS READ TWICE A PASS, AND THE PLAN WEIGHED IT ONCE. `kernel_cost
-# --emit-json` profiles every module of the shard (`profile_module`, timed into `cpu.real_s`) and THEN profiles each
-# `--decl-modules` file again for its per-declaration times (`per_declaration`, a second `lean` over the same file,
-# timed nowhere). The plan summed `cpu.real_s` only, so the shard holding Tests.Coverage carried a load the plan never
-# saw. Measured on run 47739283377 (12 passes a side): shard 2's pass took 659-662 s against 443-448 s of module wall,
-# a 212-213 s remainder, where Tests.Coverage's own wall is 210 s; shards 1 and 3 have 0-1 s of remainder. Shard 2 ran
-# 4 h 56 m of its step's 300 min while shard 3 ran under 2 h. ⇒ the second pass is weighed as the module's own wall
-# (the same file, elaborated again). ⚠️ LIMIT: an estimate, not a reading, since nothing times `per_declaration`; the
-# remainder above is what checks it.
-def decl_pass_modules(data):
-    """The modules a pass reads twice: the readings' own `decl_map` (what that run did) and this tree's gated
-    declarations (what the next run will do)."""
-    return sorted(set(data.get("decl_map") or {}) | set(gated_declarations()))
+# ⭐ D550 (2026-12-12): A SHARD THAT IS EMPTY ON ONE SIDE IS A PLAN THAT CANNOT RUN. A shard job profiles its modules on the
+# base tree AND on the head tree, and `kernel_cost --shard` refuses a pass with no module in it. D545's n = 12 plan gave
+# shard 2 one module, Tests.AnchorsEvexDown, which the change itself adds: run 48758446075's shard 2 refused on the base
+# tree 30 seconds in, and the verdict job could only refuse after it, hours later. The refusal is right (an empty pass is not
+# a reading of nothing), so the PLAN is held to it here, from the trees alone, before any measurement
+# (`check_ci_shards.py` check 15 runs this in `build`, for both plans).
+def plan_population_problems(n, explicit, mods_by_side):
+    """[] when every shard 1..n holds at least one module of EACH side's tree; else one line per empty (shard, side)."""
+    probs = []
+    for side, mods in mods_by_side.items():
+        held = {kernel_cost.shard_of(m, n, explicit) for m in mods}
+        for i in range(1, n + 1):
+            if i not in held:
+                probs.append(f"shard {i}/{n} holds no module of the {side} tree ({len(mods)} modules), so its first "
+                             f"{side} pass refuses and the verdict job has no reading for that shard")
+    return probs
 
 
 def read_estimates(path):
@@ -2266,10 +2269,12 @@ def read_estimates(path):
 # ⛔ An estimate for a module the readings DO hold refuses: a reading beats an estimate, and a silent override would
 # let a guess re-balance modules that were measured.
 def shard_plan(path, n, estimates=None):
-    """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
-    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms, and
-    TWICE that for a module read twice a pass (D502, `decl_pass_modules`). `estimates` ({module: s}, D502 §3) adds
-    modules the readings do not hold; one they do hold raises ValueError."""
+    """`<module> <i>` lines balancing a readings file's BASE AND HEAD passes over N shards (longest first, each to the
+    least-loaded shard). The weight is the module's median head wall seconds (`cpu.real_s`, else its kernel ms) plus
+    its median base wall seconds, 0 on a side that does not have it: a shard job runs both sides' passes, and a module
+    the change adds costs one side only (D550; head alone until then). A gated module weighs once, as it is read once
+    (D550; twice under D502). `estimates` ({module: s}, D502 §3) adds modules the readings do not hold; one they do
+    hold raises ValueError. ⚠️ An estimate is one side's: a module only the head has."""
     data = json.load(open(path, encoding="utf-8"))
     passes = data["readings"]["head"]
     mods = sorted(set().union(*[set(r.get("modules", {})) for r in passes]))
@@ -2278,18 +2283,14 @@ def shard_plan(path, n, estimates=None):
     if clash:
         raise ValueError(f"an estimate for {len(clash)} module(s) the readings hold ({', '.join(clash[:5])}): "
                          f"a reading beats an estimate, so drop those lines")
-    twice = set(decl_pass_modules(data))
-    w = {}
-    for m in mods:
-        xs = [r["cpu"][m]["real_s"] for r in passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
-        w[m] = statistics.median(xs) if xs else statistics.median(
-            [r["modules"][m] / 1000.0 for r in passes if m in r.get("modules", {})])
+    def wall(m, side_passes):
+        xs = [r["cpu"][m]["real_s"] for r in side_passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
+        ks = [r["modules"][m] / 1000.0 for r in side_passes if m in r.get("modules", {})]
+        return statistics.median(xs) if xs else statistics.median(ks) if ks else 0.0
+    w = {m: wall(m, passes) + wall(m, data["readings"].get("base") or []) for m in mods}
     for m, sec in estimates.items():
         w[m] = sec
     mods = sorted(w)
-    for m in mods:
-        if m in twice:
-            w[m] *= 2
     load = [0.0] * n
     plan = {}
     for m in sorted(mods, key=lambda x: (-w[x], x)):
@@ -2444,6 +2445,44 @@ def shard_arms():
             union += kernel_cost.shard_files(files, f"{i}/3", pf)
         arm("conservation: the three shards' file lists partition the tree (union = all, no repeats)",
             sorted(union) == sorted(files), len(union))
+        # D550: a shard builds its own modules. On the REAL tree and the REAL plan: the target lists partition the modules
+        # that declare anything, and the roots `X86` and `Tests` (import-only) are in no list, so no shard builds the tree.
+        _n, _ex = kernel_cost.read_shard_plan()
+        _real = kernel_cost.modules()
+        tg = [kernel_cost.shard_targets(kernel_cost.shard_files(_real, f"{i}/{_n}")) for i in range(1, _n + 1)]
+        _roots = {kernel_cost.mod_name(f) for f in _real if kernel_cost.import_only_file(f)}
+        arm("D550: the shards' build targets partition the modules that declare anything (each compiled in one shard)",
+            sorted(sum(tg, [])) == sorted({kernel_cost.mod_name(f) for f in _real} - _roots), [len(x) for x in tg])
+        arm("D550: the import-only modules are exactly the roots X86 and Tests, and no shard builds either",
+            _roots == {"X86", "Tests"} and not _roots & set(sum(tg, [])), sorted(_roots))
+        # D550: ONE `lean` run a gated module. The run is stubbed (no Lean here): it answers as the profiler does, the
+        # cumulative block on stderr and, under `--json`, one message per declaration on stdout, and it counts its calls.
+        calls, _true_run = [], kernel_cost.lean_route.run
+
+        class _R:
+            returncode = 0
+        def _stub(verb, a):
+            calls.append(list(a))
+            r = _R()
+            r.stderr = "cumulative profiling times:\n\ttype checking 3.5s\n"
+            r.stdout = "\n".join(json.dumps({"pos": {"line": ln}, "data": f"type checking took {v}"})
+                                 for ln, v in ((2, "1.5s"), (4, "250ms"))) if "--json" in a else ""
+            return r
+        gf = os.path.join(td, "Gated.lean")
+        open(gf, "w", encoding="utf-8").write("import X86\ntheorem big : True := trivial\n\ntheorem small : True := trivial\n")
+        try:
+            kernel_cost.lean_route.run = _stub
+            g1 = kernel_cost.profile_module(gf, decls=True)
+            n1, calls[:] = list(calls), []
+            g2 = kernel_cost.profile_module(gf)
+            n2 = list(calls)
+        finally:
+            kernel_cost.lean_route.run = _true_run
+        arm("D550: a gated module's total AND its declarations come from ONE lean run, under the per-declaration flags",
+            len(n1) == 1 and n1[0][:-1] == kernel_cost.PER_DECL_FLAGS and g1["ms"] == 3500.0
+            and g1["decls"] == {"big": 1500.0, "small": 250.0}, f"{len(n1)} run(s), {g1.get('ms')}, {g1.get('decls')}")
+        arm("control: an ungated module is read with the plain flags, once, and reports no declarations",
+            len(n2) == 1 and "--json" not in n2[0] and g2["ms"] == 3500.0 and "decls" not in g2, f"{n2}")
         for body, want in (("X86.Syntax 2\n", "no `@shards"), ("@shards 3\nX86.Syntax 4\n", "outside 1..3"),
                            ("@shards 3\nX86.Syntax 1\nX86.Syntax 2\n", "listed twice"),
                            ("@shards 3\nX86.Syntax\n", "not `<module>")):
@@ -2465,24 +2504,40 @@ def shard_arms():
                 arm(f"RED: --shard {spec!r} refuses", False, "accepted")
             except ValueError:
                 arm(f"RED: --shard {spec!r} refuses", True)
-        # D502: the planner weighs a module read twice a pass (its per-declaration profile) twice. Walls 10 (gated),
-        # 12 and 7 over 2 shards: weighed once, 12 | 10 + 7; weighed twice, the gated module (20) is alone, 20 | 12 + 7.
-        def walls(decl_map):
-            d = _synthetic({"GA": 1.0, "GB": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
+        # D550: the weight is a module's head wall PLUS its base wall, and a gated module weighs once. Head walls 10, 12,
+        # 7; GB is new (no base), GA and GC read 9 and 6 on the base: weights 19, 12, 13.
+        def walls(decl_map, base=True):
+            d = _synthetic({"GA": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
             for r in d["readings"]["head"]:
                 r["cpu"] = {"GA": {"real_s": 10.0}, "GB": {"real_s": 12.0}, "GC": {"real_s": 7.0}}
+            for r in d["readings"]["base"]:
+                r["cpu"] = {"GA": {"real_s": 9.0}, "GC": {"real_s": 6.0}}
+            if not base:
+                d["readings"]["base"] = []
             d["decl_map"] = decl_map
             p = os.path.join(td, "walls.json")
             json.dump(d, open(p, "w", encoding="utf-8"))
             return shard_plan(p, 2)
-        plan, load, w = walls({"GA": ["t1"]})
-        arm("D502: a module read twice a pass (decl_map) weighs twice its wall, and the plan puts it alone",
-            w["GA"] == 20.0 and plan["GB"] == plan["GC"] != plan["GA"] and sorted(load) == [19.0, 20.0],
-            f"w {w} plan {plan} load {load}")
         plan, load, w = walls({})
-        arm("control: the same walls with no gated module weigh once (12 | 10 + 7)",
+        arm("D550: the plan weighs head + base walls, and a module the base lacks weighs its head alone (19, 12, 13)",
+            w == {"GA": 19.0, "GB": 12.0, "GC": 13.0} and plan["GB"] == plan["GC"] != plan["GA"]
+            and sorted(load) == [19.0, 25.0], f"w {w} plan {plan} load {load}")
+        _p, _l, w2 = walls({"GA": ["t1"]})
+        arm("D550: a gated module (decl_map) weighs ONCE: it is read once a pass", w2 == w, f"w {w2} vs {w}")
+        plan, load, w = walls({}, base=False)
+        arm("control: a readings file with no base pass plans by its head walls (12 | 10 + 7)",
             w["GA"] == 10.0 and plan["GA"] == plan["GC"] != plan["GB"] and sorted(load) == [12.0, 17.0],
             f"w {w} plan {plan} load {load}")
+        # D550: run 48758446075's shard 2, built small: M2 is the only module of shard 2 and only the head has it.
+        _ex = {"M1": 1, "M2": 2, "M3": 1}
+        _pp = plan_population_problems(2, _ex, {"base": {"M1", "M3"}, "head": {"M1", "M2", "M3"}})
+        arm("RED: a shard whose every module the change ADDS is refused from the trees (run 48758446075's shard 2)",
+            len(_pp) == 1 and "shard 2/2 holds no module of the base tree" in _pp[0], _pp)
+        arm("control: the same plan over two trees that both hold M2 is populated",
+            plan_population_problems(2, _ex, {"base": {"M1", "M2"}, "head": {"M1", "M2", "M3"}}) == [])
+        _pp = plan_population_problems(2, _ex, {"base": {"M1", "M2"}, "head": {"M1", "M3"}})
+        arm("RED: …and a shard the change EMPTIES (its only module deleted) is refused on the head side",
+            len(_pp) == 1 and "shard 2/2 holds no module of the head tree" in _pp[0], _pp)
         # D502 §3: a module no run has read is placed from a stated estimate; an estimate for a read one refuses.
         p_est = os.path.join(td, "walls.json")
         plan, load, w = shard_plan(p_est, 2, {"GN": 15.0})
@@ -3695,12 +3750,9 @@ def main():
         print(f"@shards {_n}")
         for m in sorted(plan, key=lambda x: (plan[x], -w[x], x)):
             print(f"{m} {plan[m]}")
-        print(f"# estimated wall per pass, from {arg('--shard-plan')}'s head passes: "
+        print(f"# estimated wall of one base pass plus one head pass, from {arg('--shard-plan')}: "
               + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
-              + f" (one unsharded pass {sum(load):.0f} s)")
-        _tw = [m for m in decl_pass_modules(json.load(open(arg("--shard-plan"), encoding="utf-8"))) if m in w]
-        print(f"# weighed twice (D502: read again for per-declaration times; the second pass estimated as the "
-              f"module's own wall): {', '.join(f'{m} {w[m]:.0f} s' for m in _tw) or 'none'}")
+              + f" (unsharded {sum(load):.0f} s)")
         print("# ESTIMATED, not read (D502 §3" + (f", from {arg('--estimate')}" if arg("--estimate") else "") + "): "
               + (', '.join(f'{m} {w[m]:.0f} s' for m in sorted(_est, key=lambda x: -w[x])) if _est else 'none'))
         return 0

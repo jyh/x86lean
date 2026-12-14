@@ -370,6 +370,60 @@ AT(j_vpternlogd_z_m_18_17_i2_at)
         vpternlogd $0xfe, (%rbx), %zmm17, %zmm18    /* 62 e3 75 40 25 13 fe */
         POST
 
+FN(j_vpternlogd_x_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogd_x_r_2_2_3_i0_at)
+        vpternlogd $0xea, %xmm3, %xmm2, %xmm2       /* 62 f3 6d 08 25 d3 ea */
+        POST
+
+FN(j_vpternlogd_x_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogd_x_r_2_2_3_i1_at)
+        vpternlogd $0xec, %xmm3, %xmm2, %xmm2       /* 62 f3 6d 08 25 d3 ec */
+        POST
+
+FN(j_vpternlogd_x_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogd_x_r_2_2_3_i2_at)
+        vpternlogd $0xf6, %xmm3, %xmm2, %xmm2       /* 62 f3 6d 08 25 d3 f6 */
+        POST
+
+FN(j_vpternlogd_y_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogd_y_r_2_2_3_i0_at)
+        vpternlogd $0xf6, %ymm3, %ymm2, %ymm2       /* 62 f3 6d 28 25 d3 f6 */
+        POST
+
+FN(j_vpternlogd_y_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogd_y_r_2_2_3_i1_at)
+        vpternlogd $0xf8, %ymm3, %ymm2, %ymm2       /* 62 f3 6d 28 25 d3 f8 */
+        POST
+
+FN(j_vpternlogd_y_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogd_y_r_2_2_3_i2_at)
+        vpternlogd $0x60, %ymm3, %ymm2, %ymm2       /* 62 f3 6d 28 25 d3 60 */
+        POST
+
+FN(j_vpternlogd_z_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogd_z_r_2_2_3_i0_at)
+        vpternlogd $0xfe, %zmm3, %zmm2, %zmm2       /* 62 f3 6d 48 25 d3 fe */
+        POST
+
+FN(j_vpternlogd_z_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogd_z_r_2_2_3_i1_at)
+        vpternlogd $0xff, %zmm3, %zmm2, %zmm2       /* 62 f3 6d 48 25 d3 ff */
+        POST
+
+FN(j_vpternlogd_z_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogd_z_r_2_2_3_i2_at)
+        vpternlogd $0x36, %zmm3, %zmm2, %zmm2       /* 62 f3 6d 48 25 d3 36 */
+        POST
+
 FN(j_vpternlogq_x_r_2_1_3_i0)
         PRE
 AT(j_vpternlogq_x_r_2_1_3_i0_at)
@@ -692,4 +746,58 @@ FN(j_vpternlogq_z_m_18_17_i2)
         PRE
 AT(j_vpternlogq_z_m_18_17_i2_at)
         vpternlogq $0xfe, (%rbx), %zmm17, %zmm18    /* 62 e3 f5 40 25 13 fe */
+        POST
+
+FN(j_vpternlogq_x_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogq_x_r_2_2_3_i0_at)
+        vpternlogq $0xea, %xmm3, %xmm2, %xmm2       /* 62 f3 ed 08 25 d3 ea */
+        POST
+
+FN(j_vpternlogq_x_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogq_x_r_2_2_3_i1_at)
+        vpternlogq $0xec, %xmm3, %xmm2, %xmm2       /* 62 f3 ed 08 25 d3 ec */
+        POST
+
+FN(j_vpternlogq_x_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogq_x_r_2_2_3_i2_at)
+        vpternlogq $0xf6, %xmm3, %xmm2, %xmm2       /* 62 f3 ed 08 25 d3 f6 */
+        POST
+
+FN(j_vpternlogq_y_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogq_y_r_2_2_3_i0_at)
+        vpternlogq $0xf6, %ymm3, %ymm2, %ymm2       /* 62 f3 ed 28 25 d3 f6 */
+        POST
+
+FN(j_vpternlogq_y_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogq_y_r_2_2_3_i1_at)
+        vpternlogq $0xf8, %ymm3, %ymm2, %ymm2       /* 62 f3 ed 28 25 d3 f8 */
+        POST
+
+FN(j_vpternlogq_y_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogq_y_r_2_2_3_i2_at)
+        vpternlogq $0x60, %ymm3, %ymm2, %ymm2       /* 62 f3 ed 28 25 d3 60 */
+        POST
+
+FN(j_vpternlogq_z_r_2_2_3_i0)
+        PRE
+AT(j_vpternlogq_z_r_2_2_3_i0_at)
+        vpternlogq $0xfe, %zmm3, %zmm2, %zmm2       /* 62 f3 ed 48 25 d3 fe */
+        POST
+
+FN(j_vpternlogq_z_r_2_2_3_i1)
+        PRE
+AT(j_vpternlogq_z_r_2_2_3_i1_at)
+        vpternlogq $0xff, %zmm3, %zmm2, %zmm2       /* 62 f3 ed 48 25 d3 ff */
+        POST
+
+FN(j_vpternlogq_z_r_2_2_3_i2)
+        PRE
+AT(j_vpternlogq_z_r_2_2_3_i2_at)
+        vpternlogq $0x36, %zmm3, %zmm2, %zmm2       /* 62 f3 ed 48 25 d3 36 */
         POST

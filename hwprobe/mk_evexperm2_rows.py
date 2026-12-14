@@ -19,7 +19,8 @@ EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagr
                 SRC2.
 No form here has an alignment rule, so a memory row runs at two aligned addresses and at 0x48 past a 64-byte boundary;
 every row is a RUN row. Every value of every arm's parameters runs (D527 §2): all 14 spellings, all three lengths,
-registers 0-15 and 16-31 (all three operands in each band, and src1 and the destination each alone in 16-31), register
+registers 0-15 and 16-31 (all three operands in each band, and src1 and the destination each alone in 16-31), VPERMT2's
+destination IS its index register (register 2, D547: the forms appended last, so no earlier row's seeds move), register
 and memory sources; random indexes set bits above log2(2n) on nearly every element, which the instruction ignores.
 NOT READ: masked or broadcast ({1toN}) spellings (wave Z2), an address but the three offsets.
 
@@ -72,6 +73,17 @@ def ops():
             for d, a in [(2, 1), (18, 17)]:
                 out.append(("g_%s_%s_m_%d_%d" % (mn, W[ln][0], d, a), kind, mn, ln, "m", d, a, None,
                             "%s (%%rbx), %%%s%d, %%%s%d" % (mn, r, a, r, d), w))
+    # ⭐ D547 (kent's LOW 1 on #266): VPERMT2's destination IS its index register (src1), register 2, every width and
+    # length. APPENDED after every earlier form, because `build` draws every row's seeds from ONE stream in OPS order:
+    # inserted mid-list they would re-seed every later row, and those rows' silicon readings (P3) would describe rows that
+    # no longer exist.
+    for kind, mn, w in forms:
+        if kind != "t2":
+            continue
+        for ln in (128, 256, 512):
+            r = W[ln][1]
+            out.append(("g_%s_%s_r_2_2_3" % (mn, W[ln][0]), kind, mn, ln, "r", 2, 2, 3,
+                        "%s %%%s3, %%%s2, %%%s2" % (mn, r, r, r), w))
     return out
 
 
@@ -99,6 +111,12 @@ def step(op, regs, buf, off, defect=None):
     src1 = bytes(regs[a - 16 if (defect == "alias-v" and a >= 16) else a])
     src2 = bytes(regs[s]) if shape == "r" else bytes(buf[addr:addr + nb]) + bytes(64 - nb)
     dst = bytes(regs[d])
+    if defect == "staged-dst" and kind == "t2":
+        # (i) D547 (kent's LOW 1 on #266): TABLE 1 COPIED OUT, THE DESTINATION WRITTEN (cleared, as a model that
+        # initialises its output register does), THEN THE INDEX READ. Right whenever the destination is not the index
+        # register (table 1 is the copy), wrong when they are one register (the index then reads 0).
+        regs[d][:] = bytes(64)
+        src1 = bytes(regs[a])
     if kind == "one":
         idx_w = 8 if (defect == "vpermw-bytes" and mn == "vpermw") else w
         nn = 64 if (defect == "vpermb-count-512" and mn == "vpermb") else n
@@ -164,6 +182,7 @@ WRONG = [
     ("(g) bits 511:len KEPT (no EVEX zeroing)", "keep-high"),
     ("(h1) src1 in 16-31 read from 0-15 (EVEX.V' dropped)", "alias-v"),
     ("(h2) a destination in 16-31 written to 0-15 (EVEX.R' dropped)", "alias-r"),
+    ("(i) VPERMT2's destination WRITTEN (cleared) after table 1 is read, before the index (D547)", "staged-dst"),
 ]
 
 ROWS = []

@@ -78,6 +78,15 @@ import Tests.AnchorsEvexBlk
 import Tests.AnchorsEvexVnni
 import Tests.AnchorsEvexPerm2
 import Tests.AnchorsEvexTernlog
+import Tests.AnchorsEvexVbmi2
+import Tests.AnchorsEvexDown
+import Tests.AnchorsEvexShrot
+import Tests.AnchorsEvexQmul
+import Tests.AnchorsEvexGf
+import Tests.AnchorsEvexCd
+import Tests.AnchorsEvexAlign
+import Tests.AnchorsEvexRnd
+import Tests.AnchorsEvexBound
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

@@ -3944,6 +3944,692 @@ jobs:
           name: evexternlog-${{ matrix.os }}
           path: hwprobe/evexternlog*.out
 
+      # D531 (set BI, Z3-C6): the VBMI2 concatenating shifts VPSHLD{W,D,Q} and VPSHRD{W,D,Q} at EVEX.128, .256 and .512,
+      # registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`,
+      # its rows header renamed; the renamed copy is `evexvbmi2_probe*.c`, never the template's own name) in set AT's frame.
+      # Its rows header defines ZREQ_ECX7 = AVX512_VBMI2 (CPUID 07H.0:ECX[6]), so a part without it refuses by CPUID (rc 3;
+      # D446's arm): the guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI2=0, and the
+      # `evexvbmi2-ran` job fails a run in which no leg read the rows. Each leg names its processor in `evexvbmi2_leg.out`.
+      - name: EVEX C6 concatenating shifts rows (set BI), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexvbmi2_rows.py --selftest
+          python3 mk_evexvbmi2_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexvbmi2_rows.py ${v:+--$v} > evexvbmi2_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexvbmi2_rows${v:+_$v}.h\"/" evexmov_probe.c > evexvbmi2_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexvbmi2_probe${v:+_$v} evexvbmi2_probe${v:+_$v}.c evexvbmi2_ops.S
+          done
+
+      - name: EVEX C6 concatenating shifts guard (AVX512_VBMI2 beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe --cpuid > evexvbmi2_cpuid.out; rc=$?
+          set -e
+          cat evexvbmi2_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512_vbmi2 /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x AVX512VBMI2 >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexvbmi2_cpuid.out)
+          echo "evexvbmi2 cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512_VBMI2 $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXVBMI2=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexvbmi2_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'AVX512_VBMI2=0' evexvbmi2_cpuid.out; then
+            echo "::notice title=AVX512_VBMI2 absent::${{ matrix.os }} ($brand) refused set BI by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXVBMI2=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexvbmi2_leg.out
+          else
+            echo "⛔ evexvbmi2_probe --cpuid rc=$rc with the OS reporting AVX512_VBMI2 $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BI (D531): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C6 concatenating shifts on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BI was not asked)" > evexvbmi2_leg.out
+          cat evexvbmi2_leg.out
+
+      - name: EVEX C6 concatenating shifts controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXVBMI2 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe_plant > evexvbmi2_plant.out; rc_plant=$?
+          ./evexvbmi2_probe_plant-mem > evexvbmi2_plant-mem.out; rc_mem=$?
+          ./evexvbmi2_probe_plant-op > evexvbmi2_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexvbmi2_plant.out evexvbmi2_plant-mem.out || true
+          grep '^REFUSED' evexvbmi2_plant-op.out || true
+          echo "evexvbmi2 plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexvbmi2_plant.out)" = 1
+          grep -q '^DIFF o_vpshldd_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexvbmi2_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexvbmi2_plant-mem.out)" = 1
+          grep -q '^DIFF o_vpshrdq_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexvbmi2_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED o_vpshldw_x_r_2_1_3_i0:' evexvbmi2_plant-op.out
+
+      - name: EVEX C6 concatenating shifts referee (set BI; the row count derived from the generator, never typed)
+        if: env.EVEXVBMI2 == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvbmi2_probe > evexvbmi2.out; rc=$?
+          set -e
+          head -3 evexvbmi2.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexvbmi2.out || true
+          tail -1 evexvbmi2.out
+          n=$(python3 mk_evexvbmi2_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexvbmi2 probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexvbmi2.out
+
+      - name: EVEX C6 concatenating shifts (set BI), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexvbmi2-${{ matrix.os }}
+          path: hwprobe/evexvbmi2*.out
+
+      # D532 (set BJ, Z3-C7): the EVEX down-converts VPMOV{,S,US}{WB,DB,QB,DW,QW,QD} at EVEX.128, .256 and .512 (the
+      # source's length), registers 0-31, to a register and as a STORE; x86isa implements no EVEX encoding. Set AT's probe
+      # (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexdown_probe*.c`, never the template's own name)
+      # in set AT's frame, which compares the whole buffer, so a store's bytes and the bytes beyond it are both read. No C7
+      # form needs a CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      - name: EVEX C7 down-converts rows (set BJ), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexdown_rows.py --selftest
+          python3 mk_evexdown_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexdown_rows.py ${v:+--$v} > evexdown_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexdown_rows${v:+_$v}.h\"/" evexmov_probe.c > evexdown_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexdown_probe${v:+_$v} evexdown_probe${v:+_$v}.c evexdown_ops.S
+          done
+
+      - name: EVEX C7 down-convert controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexdown_probe_plant > evexdown_plant.out; rc_plant=$?
+          ./evexdown_probe_plant-mem > evexdown_plant-mem.out; rc_mem=$?
+          ./evexdown_probe_plant-op > evexdown_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexdown_plant.out evexdown_plant-mem.out || true
+          grep '^REFUSED' evexdown_plant-op.out || true
+          echo "evexdown plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexdown_plant.out)" = 1
+          grep -q '^DIFF l_vpmovqd_z_r_18_17_e .*REGISTERS DIFFER' evexdown_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexdown_plant-mem.out)" = 1
+          grep -q '^DIFF l_vpmovsdw_z_s_17_mis .*MEMORY DIFFERS' evexdown_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED l_vpmovwb_x_r_2_1:' evexdown_plant-op.out
+
+      - name: EVEX C7 down-converts referee (set BJ; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexdown_probe > evexdown.out; rc=$?
+          set -e
+          head -2 evexdown.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexdown.out || true
+          tail -1 evexdown.out
+          n=$(python3 mk_evexdown_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexdown probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexdown.out
+
+      - name: EVEX C7 down-converts (set BJ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexdown-${{ matrix.os }}
+          path: hwprobe/evexdown*.out
+
+      # D534 (set BK, Z3-C8): the variable word shifts VPSRLVW/VPSRAVW/VPSLLVW and the immediate rotates VPROLD/VPRORD/
+      # VPROLQ/VPRORQ at EVEX.128, .256 and .512, registers 0-31, the rotates from a register and from memory; x86isa
+      # implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is
+      # `evexshrot_probe*.c`, never the template's own name) in set AT's frame. No C8 form needs a CPUID bit beyond set
+      # AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      - name: EVEX C8 word shifts and rotates rows (set BK), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexshrot_rows.py --selftest
+          python3 mk_evexshrot_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexshrot_rows.py ${v:+--$v} > evexshrot_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexshrot_rows${v:+_$v}.h\"/" evexmov_probe.c > evexshrot_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexshrot_probe${v:+_$v} evexshrot_probe${v:+_$v}.c evexshrot_ops.S
+          done
+
+      - name: EVEX C8 word shift and rotate controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexshrot_probe_plant > evexshrot_plant.out; rc_plant=$?
+          ./evexshrot_probe_plant-mem > evexshrot_plant-mem.out; rc_mem=$?
+          ./evexshrot_probe_plant-op > evexshrot_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexshrot_plant.out evexshrot_plant-mem.out || true
+          grep '^REFUSED' evexshrot_plant-op.out || true
+          echo "evexshrot plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexshrot_plant.out)" = 1
+          grep -q '^DIFF v_vpsrlvw_z_r_18_17_19_s0 .*REGISTERS DIFFER' evexshrot_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexshrot_plant-mem.out)" = 1
+          grep -q '^DIFF v_vprorq_z_m_18_i0_a0 .*MEMORY DIFFERS' evexshrot_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED v_vpsrlvw_x_r_2_1_3:' evexshrot_plant-op.out
+
+      - name: EVEX C8 word shifts and rotates referee (set BK; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexshrot_probe > evexshrot.out; rc=$?
+          set -e
+          head -2 evexshrot.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexshrot.out || true
+          tail -1 evexshrot.out
+          n=$(python3 mk_evexshrot_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexshrot probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexshrot.out
+
+      - name: EVEX C8 word shifts and rotates (set BK), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexshrot-${{ matrix.os }}
+          path: hwprobe/evexshrot*.out
+
+      # D536 (set BL, Z3-C11a): the quadword low multiply VPMULLQ and the multishift VPMULTISHIFTQB at EVEX.128, .256 and
+      # .512, registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
+      # renamed; the renamed copy is `evexqmul_probe*.c`, never the template's own name) in set AT's frame. Its rows header
+      # defines ZREQ_ECX7 = AVX512_VBMI (CPUID 07H.0:ECX[1]), so a part without it refuses by CPUID (rc 3; D446's arm): the
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI=0, and the `evexqmul-ran` job
+      # fails a run in which no leg read the rows. Each leg names its processor in `evexqmul_leg.out`.
+      - name: EVEX C11a quadword multiplies rows (set BL), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexqmul_rows.py --selftest
+          python3 mk_evexqmul_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexqmul_rows.py ${v:+--$v} > evexqmul_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexqmul_rows${v:+_$v}.h\"/" evexmov_probe.c > evexqmul_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexqmul_probe${v:+_$v} evexqmul_probe${v:+_$v}.c evexqmul_ops.S
+          done
+
+      - name: EVEX C11a quadword multiplies guard (AVX512_VBMI beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexqmul_probe --cpuid > evexqmul_cpuid.out; rc=$?
+          set -e
+          cat evexqmul_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512vbmi /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x AVX512VBMI >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexqmul_cpuid.out)
+          echo "evexqmul cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512_VBMI $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXQMUL=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexqmul_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'AVX512_VBMI=0' evexqmul_cpuid.out; then
+            echo "::notice title=AVX512_VBMI absent::${{ matrix.os }} ($brand) refused set BL by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXQMUL=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexqmul_leg.out
+          else
+            echo "⛔ evexqmul_probe --cpuid rc=$rc with the OS reporting AVX512_VBMI $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BL (D536): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C11a quadword multiplies on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BL was not asked)" > evexqmul_leg.out
+          cat evexqmul_leg.out
+
+      - name: EVEX C11a quadword multiplies controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXQMUL == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexqmul_probe_plant > evexqmul_plant.out; rc_plant=$?
+          ./evexqmul_probe_plant-mem > evexqmul_plant-mem.out; rc_mem=$?
+          ./evexqmul_probe_plant-op > evexqmul_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexqmul_plant.out evexqmul_plant-mem.out || true
+          grep '^REFUSED' evexqmul_plant-op.out || true
+          echo "evexqmul plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexqmul_plant.out)" = 1
+          grep -q '^DIFF p_vpmultishiftqb_z_r_18_17_19_s0 .*REGISTERS DIFFER' evexqmul_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexqmul_plant-mem.out)" = 1
+          grep -q '^DIFF p_vpmullq_z_m_18_17_a0 .*MEMORY DIFFERS' evexqmul_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED p_vpmullq_x_r_2_1_3:' evexqmul_plant-op.out
+
+      - name: EVEX C11a quadword multiplies referee (set BL; the row count derived from the generator, never typed)
+        if: env.EVEXQMUL == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexqmul_probe > evexqmul.out; rc=$?
+          set -e
+          head -3 evexqmul.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexqmul.out || true
+          tail -1 evexqmul.out
+          n=$(python3 mk_evexqmul_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexqmul probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexqmul.out
+
+      - name: EVEX C11a quadword multiplies (set BL), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexqmul-${{ matrix.os }}
+          path: hwprobe/evexqmul*.out
+
+      # D537 (set BM, Z3-C11b): the GF(2) affine transform VGF2P8AFFINEQB at EVEX.128, .256 and .512, registers 0-31,
+      # register and memory sources (`{evex}` where an assembler would pick VEX); x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
+      # renamed; the renamed copy is `evexgf_probe*.c`, never the template's own name) in set AT's frame. Its rows header
+      # defines ZREQ_ECX7 = GFNI (CPUID 07H.0:ECX[8]), so a part without it refuses by CPUID (rc 3; D446's arm): the
+      # guard step accepts rc 3 only where the OS agrees and the probe printed GFNI=0, and the `evexgf-ran` job
+      # fails a run in which no leg read the rows. Each leg names its processor in `evexgf_leg.out`.
+      - name: EVEX C11b GF(2) affine rows (set BM), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexgf_rows.py --selftest
+          python3 mk_evexgf_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexgf_rows.py ${v:+--$v} > evexgf_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexgf_rows${v:+_$v}.h\"/" evexmov_probe.c > evexgf_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexgf_probe${v:+_$v} evexgf_probe${v:+_$v}.c evexgf_ops.S
+          done
+
+      - name: EVEX C11b GF(2) affine guard (GFNI beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe --cpuid > evexgf_cpuid.out; rc=$?
+          set -e
+          cat evexgf_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw gfni /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x GFNI >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexgf_cpuid.out)
+          echo "evexgf cpuid rc=$rc (0 = present, 3 = absent) · the OS reports GFNI $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXGF=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexgf_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'GFNI=0' evexgf_cpuid.out; then
+            echo "::notice title=GFNI absent::${{ matrix.os }} ($brand) refused set BM by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXGF=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexgf_leg.out
+          else
+            echo "⛔ evexgf_probe --cpuid rc=$rc with the OS reporting GFNI $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BM (D537): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C11b GF(2) affine on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BM was not asked)" > evexgf_leg.out
+          cat evexgf_leg.out
+
+      - name: EVEX C11b GF(2) affine controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXGF == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe_plant > evexgf_plant.out; rc_plant=$?
+          ./evexgf_probe_plant-mem > evexgf_plant-mem.out; rc_mem=$?
+          ./evexgf_probe_plant-op > evexgf_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexgf_plant.out evexgf_plant-mem.out || true
+          grep '^REFUSED' evexgf_plant-op.out || true
+          echo "evexgf plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexgf_plant.out)" = 1
+          grep -q '^DIFF f_vgf2p8affineqb_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexgf_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexgf_plant-mem.out)" = 1
+          grep -q '^DIFF f_vgf2p8affineqb_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexgf_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED f_vgf2p8affineqb_x_r_2_1_3_i0:' evexgf_plant-op.out
+
+      - name: EVEX C11b GF(2) affine referee (set BM; the row count derived from the generator, never typed)
+        if: env.EVEXGF == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexgf_probe > evexgf.out; rc=$?
+          set -e
+          head -3 evexgf.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexgf.out || true
+          tail -1 evexgf.out
+          n=$(python3 mk_evexgf_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexgf probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexgf.out
+
+      - name: EVEX C11b GF(2) affine (set BM), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexgf-${{ matrix.os }}
+          path: hwprobe/evexgf*.out
+
+      # D538 (set BN, Z3-C11c): the conflict detection VPCONFLICTD and the leading-zero count VPLZCNTD at EVEX.128, .256 and
+      # .512, registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
+      # renamed; the renamed copy is `evexcd_probe*.c`, never the template's own name) in set AT's frame. Its rows header
+      # defines ZREQ_EBX7 = AVX512CD (CPUID 07H.0:EBX[28], D538's frame change), so a part without it refuses by CPUID (rc 3; D446's arm): the
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512CD=0, and the `evexcd-ran` job
+      # fails a run in which no leg read the rows. Each leg names its processor in `evexcd_leg.out`.
+      - name: EVEX C11c conflict and count rows (set BN), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexcd_rows.py --selftest
+          python3 mk_evexcd_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexcd_rows.py ${v:+--$v} > evexcd_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexcd_rows${v:+_$v}.h\"/" evexmov_probe.c > evexcd_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexcd_probe${v:+_$v} evexcd_probe${v:+_$v}.c evexcd_ops.S
+          done
+
+      - name: EVEX C11c conflict and count guard (AVX512CD beside the OS's report; rc 3 accepted only where both say absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexcd_probe --cpuid > evexcd_cpuid.out; rc=$?
+          set -e
+          cat evexcd_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512cd /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            if sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n' | grep -x AVX512CD >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexcd_cpuid.out)
+          echo "evexcd cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512CD $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXCD=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexcd_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qF 'AVX512CD=0' evexcd_cpuid.out; then
+            echo "::notice title=AVX512CD absent::${{ matrix.os }} ($brand) refused set BN by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXCD=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexcd_leg.out
+          else
+            echo "⛔ evexcd_probe --cpuid rc=$rc with the OS reporting AVX512CD $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BN (D538): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX C11c conflict and count on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BN was not asked)" > evexcd_leg.out
+          cat evexcd_leg.out
+
+      - name: EVEX C11c conflict and count controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXCD == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexcd_probe_plant > evexcd_plant.out; rc_plant=$?
+          ./evexcd_probe_plant-mem > evexcd_plant-mem.out; rc_mem=$?
+          ./evexcd_probe_plant-op > evexcd_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexcd_plant.out evexcd_plant-mem.out || true
+          grep '^REFUSED' evexcd_plant-op.out || true
+          echo "evexcd plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexcd_plant.out)" = 1
+          grep -q '^DIFF d_vpconflictd_z_r_18_17_s2 .*REGISTERS DIFFER' evexcd_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexcd_plant-mem.out)" = 1
+          grep -q '^DIFF d_vplzcntd_z_m_18_a0 .*MEMORY DIFFERS' evexcd_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED d_vpconflictd_x_r_2_1:' evexcd_plant-op.out
+
+      - name: EVEX C11c conflict and count referee (set BN; the row count derived from the generator, never typed)
+        if: env.EVEXCD == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexcd_probe > evexcd.out; rc=$?
+          set -e
+          head -3 evexcd.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexcd.out || true
+          tail -1 evexcd.out
+          n=$(python3 mk_evexcd_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexcd probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexcd.out
+
+      - name: EVEX C11c conflict and count (set BN), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexcd-${{ matrix.os }}
+          path: hwprobe/evexcd*.out
+
+      # D540 (set BO, Z3-C9): the quadword alignment VALIGNQ at EVEX.128, .256 and .512, registers 0-31, from a register and
+      # from memory; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the
+      # renamed copy is `evexalign_probe*.c`, never the template's own name) in set AT's frame. VALIGNQ needs no CPUID bit
+      # beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      - name: EVEX C9 quadword alignment rows (set BO), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexalign_rows.py --selftest
+          python3 mk_evexalign_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexalign_rows.py ${v:+--$v} > evexalign_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexalign_rows${v:+_$v}.h\"/" evexmov_probe.c > evexalign_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexalign_probe${v:+_$v} evexalign_probe${v:+_$v}.c evexalign_ops.S
+          done
+
+      - name: EVEX C9 quadword alignment controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexalign_probe_plant > evexalign_plant.out; rc_plant=$?
+          ./evexalign_probe_plant-mem > evexalign_plant-mem.out; rc_mem=$?
+          ./evexalign_probe_plant-op > evexalign_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexalign_plant.out evexalign_plant-mem.out || true
+          grep '^REFUSED' evexalign_plant-op.out || true
+          echo "evexalign plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexalign_plant.out)" = 1
+          grep -q '^DIFF w_valignq_z_r_18_17_19_i0_s0 .*REGISTERS DIFFER' evexalign_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexalign_plant-mem.out)" = 1
+          grep -q '^DIFF w_valignq_z_m_18_17_i0_a0 .*MEMORY DIFFERS' evexalign_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED w_valignq_x_r_2_1_3_i0:' evexalign_plant-op.out
+
+      - name: EVEX C9 quadword alignment referee (set BO; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexalign_probe > evexalign.out; rc=$?
+          set -e
+          head -2 evexalign.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexalign.out || true
+          tail -1 evexalign.out
+          n=$(python3 mk_evexalign_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexalign probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexalign.out
+
+      - name: EVEX C9 quadword alignment (set BO), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexalign-${{ matrix.os }}
+          path: hwprobe/evexalign*.out
+
+      # D542 (set BP, Z3-C10a): the round-to-scale VRNDSCALEPD at scale 0 at EVEX.128, .256 and .512, registers 0-31, from
+      # a register and from memory, MXCSR read (RC under imm8[2]) and written (IE, PE unless imm8[3]); x86isa implements no
+      # EVEX encoding. Set BC's probe (`evexfp_probe.c`, its rows header renamed; the renamed copy is `evexrnd_probe*.c`,
+      # never the template's own name) in set BC's frame. VRNDSCALEPD needs no CPUID bit beyond set AT's four (AVX512F,
+      # DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      - name: EVEX C10a round-to-scale rows (set BP), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexrnd_rows.py --selftest
+          python3 mk_evexrnd_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexrnd_rows.py ${v:+--$v} > evexrnd_rows${v:+_$v}.h
+            sed "s/\"evexfp_rows.h\"/\"evexrnd_rows${v:+_$v}.h\"/" evexfp_probe.c > evexrnd_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexrnd_probe${v:+_$v} evexrnd_probe${v:+_$v}.c evexrnd_ops.S
+          done
+
+      - name: EVEX C10a round-to-scale controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexrnd_probe_plant > evexrnd_plant.out; rc_plant=$?
+          ./evexrnd_probe_plant-mem > evexrnd_plant-mem.out; rc_mem=$?
+          ./evexrnd_probe_plant-op > evexrnd_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexrnd_plant.out evexrnd_plant-mem.out || true
+          grep '^REFUSED' evexrnd_plant-op.out || true
+          echo "evexrnd plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexrnd_plant.out)" = 1
+          grep -q '^DIFF r_vrndscalepd_z_r_18_17_i0_s0 ' evexrnd_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexrnd_plant-mem.out)" = 1
+          grep -q '^DIFF r_vrndscalepd_z_m_18_i0_s0 .*MEMORY DIFFERS' evexrnd_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED r_vrndscalepd_x_r_2_1_i0:' evexrnd_plant-op.out
+
+      - name: EVEX C10a round-to-scale referee (set BP; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexrnd_probe > evexrnd.out; rc=$?
+          set -e
+          head -2 evexrnd.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexrnd.out || true
+          tail -1 evexrnd.out
+          n=$(python3 mk_evexrnd_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexrnd probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexrnd.out
+
+      - name: EVEX C10a round-to-scale (set BP), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexrnd-${{ matrix.os }}
+          path: hwprobe/evexrnd*.out
+
+      # D543 (set BQ, Z3-C10b): VRCP14PD/PS and VRSQRT14PD/PS at EVEX.128, .256 and .512, registers 0-31, register
+      # sources; x86isa implements no EVEX encoding. The SDM BOUNDS these results (relative error less than 2^-14) and
+      # defines no value, so set AP's method: a probe of its own (`evexbound_probe.c`, set BC's frame) MEASURES and
+      # prints every row whole, and mk_evexbound_rows.py --check REFEREES: the special cases and the frame exactly, every
+      # claimed lane by the strict 2^-14 predicate, the halted lanes READ (printed, never judged), MXCSR unchanged, the
+      # result independent of MXCSR.RC. Three arms beside the check: --exact compares each claimed lane with the model's
+      # CANONICAL value and must red (a vendor is not the canonical function, D543 §3 P3); --plant moves one claimed lane
+      # out of its bound and must red exactly that lane; plant-op must refuse. VRCP14/VRSQRT14 need no CPUID bit beyond
+      # set AT's four, so `evexmov-ran` covers the set.
+      - name: EVEX C10b approximations (set BQ), the referee's selftest and wrong rules; build the probe and its plant
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexbound_rows.py --selftest
+          python3 mk_evexbound_rows.py --refuse-wrong
+          python3 mk_evexbound_rows.py > evexbound_rows.h
+          python3 mk_evexbound_rows.py --plant-op > evexbound_rows_plant-op.h
+          gcc -O1 -Wall -o evexbound_probe evexbound_probe.c evexbound_ops.S
+          sed 's/"evexbound_rows.h"/"evexbound_rows_plant-op.h"/' evexbound_probe.c > evexbound_probe_plant-op.c
+          gcc -O1 -Wall -o evexbound_probe_plant-op evexbound_probe_plant-op.c evexbound_ops.S
+
+      - name: EVEX C10b approximations (set BQ), measured, then refereed by RANGE
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexbound_probe > evexbound.out; rc=$?
+          ./evexbound_probe_plant-op > evexbound_plant-op.out; rc_op=$?
+          python3 mk_evexbound_rows.py --check evexbound.out > evexbound_check.out; rc_check=$?
+          python3 mk_evexbound_rows.py --check evexbound.out --exact > evexbound_exact.out; rc_exact=$?
+          python3 mk_evexbound_rows.py --check evexbound.out --plant > evexbound_plant.out; rc_plant=$?
+          set -e
+          head -2 evexbound.out; tail -1 evexbound.out; grep '^REFUSED' evexbound_plant-op.out || true
+          grep '^OUT ' evexbound_check.out | grep -v 'differs from its RC=00 row' | head -20 || true
+          grep -c '^READ ' evexbound_check.out || true
+          tail -1 evexbound_check.out; tail -1 evexbound_exact.out; grep -E '\(bound\)$|^plant:' evexbound_plant.out || true
+          echo "probe rc=$rc (want 0) · plant-op rc=$rc_op (want 2) · range check rc=$rc_check (want 0) · exact rc=$rc_exact (want 1) · plant rc=$rc_plant (want 1)"
+          test "$rc" = 0
+          test "$rc_op" = 2
+          grep -q '^REFUSED b_vrcp14pd_x_2_1:' evexbound_plant-op.out
+          test "$rc_check" = 0
+          test "$rc_exact" = 1
+          test "$rc_plant" = 1
+          test "$(grep -c '(bound)$' evexbound_plant.out)" = 1
+
+      - name: EVEX C10b approximations (set BQ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexbound-${{ matrix.os }}
+          path: hwprobe/evexbound*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -4033,4 +4719,76 @@ jobs:
           find legs -name evexperm2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/evexperm2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set BG: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D531 (set BI): its rows run only where set AT's four features AND AVX512_VBMI2 are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexvbmi2-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexvbmi2-*
+          path: legs
+      - name: At least one leg read set BI (class C's family C6, the concatenating shifts)
+        run: |
+          find legs -name evexvbmi2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexvbmi2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BI: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D536 (set BL): its rows run only where set AT's four features AND AVX512_VBMI are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexqmul-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexqmul-*
+          path: legs
+      - name: At least one leg read set BL (class C's family C11a, the quadword multiply and the multishift)
+        run: |
+          find legs -name evexqmul_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexqmul_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BL: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D537 (set BM): its rows run only where set AT's four features AND GFNI are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexgf-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexgf-*
+          path: legs
+      - name: At least one leg read set BM (class C's family C11b, the GF(2) affine transform)
+        run: |
+          find legs -name evexgf_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexgf_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BM: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+  # ⭐ D538 (set BN): its rows run only where set AT's four features AND AVX512CD are set, so a leg may refuse them
+  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
+  evexcd-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexcd-*
+          path: legs
+      - name: At least one leg read set BN (class C's family C11c, the conflict detection and the leading-zero count)
+        run: |
+          find legs -name evexcd_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexcd_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BN: ${n:-0}"
           test "${n:-0}" -ge 1

@@ -18,8 +18,8 @@ EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagr
                 INTEGERS (shifts, masks and two's complement), never over byte arrays.
 No form here has an alignment rule, so a memory row runs at two aligned addresses and at 0x48 past a 64-byte boundary;
 every row is a RUN row. Every value of every arm's parameters runs (D526 §2): both kinds, all three lengths, registers
-0-15 and 16-31 (all three operands in each band, and each of src1 and the destination alone in 16-31), register and
-memory sources. The seeds include each overflow case: an all-8000H dword in both sources (VPMADDWD's pair sum 2^31) and
+0-15 and 16-31 (all three operands in each band, and each of src1 and the destination alone in 16-31), the destination
+IS src1 (register 2, D547: the forms appended last, so no earlier row's seeds move), register and memory sources. The seeds include each overflow case: an all-8000H dword in both sources (VPMADDWD's pair sum 2^31) and
 an accumulator next to 7FFFFFFFH, and src1 bytes FFH against src2 bytes 7FH and 80H (a VPMADDUBSW pair out of 16 bits).
 NOT READ: masked or broadcast ({1toN}) spellings (wave Z2), the saturating spellings VPDPWSSDS and VPDPBUSDS, the
 AVX-VNNI VEX encodings (D526 §1: 0 instances; CPUID 07H.1:EAX[4]), an address but the three offsets.
@@ -67,6 +67,14 @@ def ops():
             for d, a in [(2, 1), (18, 17)]:
                 out.append(("n_%s_%s_m_%d_%d" % (mn, W[ln][0], d, a), k, mn, ln, "m", d, a, None,
                             "%s (%%rbx), %%%s%d, %%%s%d" % (mn, w, a, w, d)))
+    # ⭐ D547 (kent's LOW 1 on #266): the destination IS src1, register 2, every kind and length. APPENDED after every
+    # earlier form, because `build` draws every row's seeds from ONE stream in OPS order: inserted mid-list they would
+    # re-seed every later row, and those rows' silicon readings (P3) would describe rows that no longer exist.
+    for k, mn in KINDS.items():
+        for ln in (128, 256, 512):
+            w = W[ln][1]
+            out.append(("n_%s_%s_r_2_2_3" % (mn, W[ln][0]), k, mn, ln, "r", 2, 2, 3,
+                        "%s %%%s3, %%%s2, %%%s2" % (mn, w, w, w)))
     return out
 
 
@@ -91,6 +99,25 @@ def step(op, regs, buf, off, defect=None):
     src1 = bytes(regs[a - 16 if (defect == "alias-v" and a >= 16) else a][:nb])
     src2 = bytes(regs[s][:nb]) if shape == "r" else bytes(buf[addr:addr + nb])
     acc = bytes(regs[d][:nb])
+    if defect == "staged-dst":
+        # (i) D547 (kent's LOW 1 on #266): THE COMPOSITION THROUGH THE REGISTER FILE. The first half of each dword's
+        # products is added into the destination, which is WRITTEN, and src1 is RE-READ for the second half. Right
+        # whenever the destination is not src1 (the sum is the same mod 2^32), wrong when they are one register.
+        def prods(s1, i, js):
+            if k == "wssd":
+                return sum(int.from_bytes(s1[4 * i + 2 * j:4 * i + 2 * j + 2], "little", signed=True)
+                           * int.from_bytes(src2[4 * i + 2 * j:4 * i + 2 * j + 2], "little", signed=True) for j in js)
+            return sum(s1[4 * i + j] * (src2[4 * i + j] - 256 if src2[4 * i + j] >= 128 else src2[4 * i + j])
+                       for j in js)
+        j1, j2 = ((0,), (1,)) if k == "wssd" else ((0, 1), (2, 3))
+        mid = b"".join(((int.from_bytes(acc[4 * i:4 * i + 4], "little", signed=True) + prods(src1, i, j1))
+                        % (1 << 32)).to_bytes(4, "little") for i in range(nb // 4))
+        regs[d][:] = mid + bytes(64 - nb)
+        src1 = bytes(regs[a][:nb])
+        out = b"".join(((int.from_bytes(mid[4 * i:4 * i + 4], "little", signed=True) + prods(src1, i, j2))
+                        % (1 << 32)).to_bytes(4, "little") for i in range(nb // 4))
+        regs[d][:] = out + bytes(64 - nb)
+        return regs, bytearray(buf)
     out = bytearray()
     for i in range(nb // 4):
         if k == "wssd":
@@ -169,6 +196,7 @@ WRONG = [
     ("(g) bits 511:len KEPT (no EVEX zeroing)", "keep-high"),
     ("(h1) src1 in 16-31 read from 0-15 (EVEX.V' dropped)", "alias-v"),
     ("(h2) a destination in 16-31 written to 0-15 (EVEX.R' dropped)", "alias-r"),
+    ("(i) the destination WRITTEN between the pair's products, src1 re-read (D547)", "staged-dst"),
 ]
 
 ROWS = []
@@ -384,7 +412,7 @@ def selftest():
         "(%d of %d)" % (len(seen), len(wr)))
     say(all(bytes(r[5][1]) == REF for r in ROWS), "no row writes memory (%d rows; the buffer is compared whole)" % len(ROWS))
     xs = [r for r in ROWS if r[0].endswith("_x")]
-    say(len(xs) == 2 * 3 * 4 and all(r[1][4] == "r" for r in xs),
+    say(len(xs) == sum(o[4] == "r" for o in OPS) == 2 * 3 * 5 and all(r[1][4] == "r" for r in xs),   # 5: D547's alias
         "the overflow rows: one per register function (%d)" % len(xs))
     for p in (PLANT_ROW, PLANT_MEM_ROW):
         say(any(r[0] == p for r in ROWS), "the plant row %s exists" % p)

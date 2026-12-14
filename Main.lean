@@ -7209,13 +7209,15 @@ Lockable: " ++ String.intercalate " " (lockMns.map (fun m => "`" ++ m ++ "`")) +
       -- title is a CONTRACT with scripts/demand_census.py's BOUND_SECTION.
       let bound := "\n## Implemented to a BOUND, refereed by a processor (T-bound, D449)\n\n" ++
         toString boundTable.length ++ " mnemonics whose result the SDM BOUNDS and does not define (relative error at most \
-1.5 · 2^-12), so two vendors give two tables, NOT counted in the roster figure above nor in any exact figure. The model \
-writes a canonical value (`X86/Bound.lean`) and claims of a processor only that its value satisfies the bound; the special \
-cases and the frame are exact. Both are checked on the CI runners by hwprobe/bound_probe.c, refereed by \
-`hwprobe/mk_bound_rows.py --check` (a Python mirror of `X86.Bound`'s predicates, tied to the Lean definitions by \
-`Tests/AnchorsBound.lean`), and the canonical value of every normal source is proved inside the bound \
-(`Bound.rcpCanon_within`, `Bound.rsqrtCanon_within`). ⚠️ A program that depends on an estimate's last bits is not \
-determined by this model.\n\n"
+1.5 · 2^-12; for the four EVEX rows of Z3-C10b, D543, less than 2^-14), so two vendors give two tables, NOT counted in the \
+roster figure above nor in any exact figure. The model writes a canonical value (`X86/Bound.lean`, `X86/Bound14.lean`) and \
+claims of a processor only that its value satisfies the bound; the special cases and the frame are exact. Both are checked \
+on the CI runners by hwprobe/bound_probe.c, refereed by `hwprobe/mk_bound_rows.py --check` (a Python mirror of \
+`X86.Bound`'s predicates, tied to the Lean definitions by `Tests/AnchorsBound.lean`), and for the EVEX rows by \
+hwprobe/evexbound_probe.c, refereed by `hwprobe/mk_evexbound_rows.py --check` (`X86.Bound14`'s predicates at both \
+formats); the canonical value of every claimed source is proved inside the bound (`Bound.rcpCanon_within`, \
+`Bound.rsqrtCanon_within`, `Bound14.rcp14Canon32_within` and its three siblings). ⚠️ A program that depends on an \
+estimate's last bits is not determined by this model.\n\n"
       -- ⭐ Z1-4 (D485 §7): the EVEX lane table as ONE line, LAST: a table-row section would be read by the census's row
       -- reader as names (and after the VEX heading as VEX rows). The line is a CONTRACT with demand_census.evex_lane_line.
       -- Z1-5 (D487): family A2's 13 shifts join after A1's 56, on their own helpers and set AW; Z1-6 (D488): A3's 3 moves;
