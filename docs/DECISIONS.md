@@ -38385,11 +38385,15 @@ when the run started, as every PR job does. A force-push leaves the old check on
 was published for. A pull_request from a fork gets a read-only token and cannot publish at all; this repository's
 PRs are same-repository branches. "Nothing turns a repeated NEUTRAL red" (D511 §4) still stands. Check 13 reads only
 ci.yml's `run:` steps: a publisher in a `uses:` step (actions/github-script and the like) or in another workflow is not
-read, and its clean line says so (kent's LOW 2 on #253).
+read, and its clean line says so (kent's LOW 2 on #253). Nor does it read `if:`: a publisher that never runs passes
+(`if: false` on `kernel-delta-redfirst`, driven 12-09: check 13 clean; the control `head_sha=${GITHUB_SHA}` reds it).
+And check 13 runs in `build`, which is not one of master's required contexts, so its red blocks no merge (both kent's
+NOTE 1 on #253's delta, §5).
 
 ### 4. §3 judged on this PR's run, and kent's read of 36fb148 taken
 - §3 HOLDS. Run 48226311621 (pull_request, head 36fb148) ran `kernel-delta-redfirst` as job 148038771689,
-  04:33:16-06:20:01Z on 12-09, success. Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
+  04:33:16-06:20:01Z on 12-09, the JOB's conclusion success; the RUN itself reads `cancelled` (completed 06:21:59Z,
+  superseded by the run for this PR's next push, 7ec29ae, created 06:21:41Z; kent's NOTE 3, §5). Its checkout log reads "HEAD is now at 9189fc3 Merge 36fb148… into cc57222…",
   so the run's merge commit is 9189fc3. Read at the forge 12-08 ~22:2x PST: check-runs named `kernel-delta-redfirst
   verdict` number 1 on 36fb148 (success) and 0 on 9189fc3. The verdict was PASS, the plant rc 1 with X86.Syntax
   +1,480.0 ms against a 746.1 ms budget.
@@ -38398,8 +38402,20 @@ read, and its clean line says so (kent's LOW 2 on #253).
   ` -f head_sha="${VERDICT_SHA}"` and must name "no head_sha=". `--selftest` 54 → 55, five mutants of check 13 KILLED,
   that one by exactly that plant. LOW 2: the clean line said "every published check run"; it now names what check 13
   reads and what it does not (Limits above). NOTE 3: a missing space in `kernel_delta.py`, and D511 §4's note moved to
-  the end of its bullet with its text kept. NOTE 1: §3 named no run and had no instrument for "none on the merge
+  the end of its bullet with its text kept but for its lead-in, which now quotes the sentence it is about ("the
+  sentence above" became "the sentence "Every other rc 3 FAILs" above", since once moved it no longer sat below that
+  sentence; kent's NOTE 2, §5). NOTE 1: §3 named no run and had no instrument for "none on the merge
   commit" once `refs/pull/N/merge` moves, so it was read from the job's own checkout log on that run, above.
+
+### 5. kent's delta read of 36fb148..7ec29ae (0 HIGH, 0 MED, 0 LOW, 3 NOTE), taken after #253 merged (row 219)
+A docs fix-forward, not a push to #253, which would have cancelled its run. NOTE 1: check 13's clean line, its
+docstring and the Limits above now also say that `if:` is not read (a publisher that never runs passes: driven on a
+copy of ci.yml with `if: false` on `kernel-delta-redfirst`, check 13 returned no finding, and the control,
+`head_sha=${GITHUB_SHA}`, one) and that it runs in `build`, which master's branch protection does not require (its
+five required contexts, read at the forge 12-09, are Scrub's). The clean line is Python, so `check_ci_shards.py
+--selftest` was re-run: 55 arms, 0 red. NOTE 2: §4 said D511 §4's note moved "with its text kept"; its lead-in had
+gained the quoted sentence, and §4 says so now. NOTE 3: §4's "success" was the job's; the run reads `cancelled`, and
+§4 says so now. No `.lean` file, no threshold, no exit code.
 
 ## D544 — kernel-cost-selftest's build step outgrew its 60 minutes on the Z3 stack's tree: 120 for the build, 220 for the selftest, still 350 (row 248, O4)
 
@@ -42888,6 +42904,148 @@ D552's heading reads "K1b holds every line (window rule k = 11, rc 0, worst shar
 §5 voided kz5 as the landing's window K, and the landing's K is kz6 (§6). kz6 reads window rule k = 11, rc 0, worst
 share **0.309** (Tests.AnchorsBound strict; 0.261 flat). Every sealed line held except one word: the row RECORDS the merge
 step, it does not slide. The heading is kept as written; this record corrects it.
+
+## D528 — Row 232: the demand census dropped a pseudo-prefixed objdump line SILENTLY; it now COUNTS it, keyed by its bytes
+
+**Why.** Measured 12-09 while sealing wave Z3's family C1 (its record lands with the `paris/z3-c1` stack): `demand_census.INSN_RE` required the mnemonic to start `[a-z]`, and LLVM
+objdump prints a pseudo-prefix field before the mnemonic where two encodings share one. AVX-VNNI's VEX `vpdpwssd` prints
+`{vex}\tvpdpwssd …` (bytes `c4 e2 71 52 c2`); its EVEX twin (`62 f2 75 08 52 c2`) prints bare. The `{vex}` line matched
+nothing, so it landed in no bucket and not in `total`, and nothing said so. The population was 0 in all ten columns at
+the time (the kernel's 6,673,285 lines included), so no published figure was wrong; a corpus that gains AVX-VNNI code
+would have under-counted with no red.
+
+**The choice: COUNT, not refuse.** The line is readable: its bytes carry the encoding exactly as every other line's do
+(D385's `raw_split` reads `62` after any legacy prefix as EVEX), so the field is SKIPPED by `INSN_RE`, never keyed. A
+refusal would stop a whole census over a line the census can read. Skipping the whole `{…}` family (`{vex}`, `{evex}`,
+`{vex3}`, `{disp32}`, …) rather than `{vex}` alone, because the cause is the field's shape, not its word.
+
+**Red first (driven at master 0762b23).** A selftest arm drives five lines, copied whole from clang (`-mavxvnni
+-mavx512vnni -mavx512vl`) through this box's LLVM objdump: two `{vex}` VEX forms, their EVEX twins at xmm and zmm, and a
+`{vex}` line in the no-bytes format. At 0762b23 it read **2 of 5 lines counted** (the three `{vex}` lines dropped),
+selftest rc 1, four arms red. With the fix: **5 of 5**, each line's (mnemonic, bucket) as its bytes say (VEX-128, AVX2/AVX
+(ymm), AVX-512 no new state, AVX-512 register file), selftest PASS (347 arms).
+
+**A mutant that KEYS the field instead of skipping it** (`[a-z{][a-z0-9._{}]*`) reds three arms: each `{vex}` line comes
+back keyed `{vex}`, and the xmm ones land in `SSE-legacy (xmm)` because the key no longer starts with `v`. The count arm
+alone stays GREEN under it (the lines are counted, wrongly), so the per-line arms carry that distinction.
+
+**The population, re-read at this head:** the census run at this head over all ten columns (`docs/DEMAND-CENSUS.md`'s own recipe, 12-09
+17:59-18:00 PST, yukon, this box's LLVM objdump) writes `docs/DEMAND-CENSUS.md` and its `.json` **byte-equal** to
+master's. Under the fix a `{…}` line would be counted and would move a total, so byte-equality IS the re-read: the
+population is still 0, and no published number moves.
+
+**Limits.** The arm's lines are one assembler's and one disassembler's (clang, this box's LLVM objdump); GNU objdump's raw
+format is refused before this rule is reached (D385). A pseudo-prefix whose word carries a character outside `[a-z0-9]`
+is not skipped and would still drop; none is known.
+
+**A read, kent's (12-09 19:19, non-author findings, not a CONCUR):** on this box's LLVM (Apple clang 21.0.0), 22
+lines across AVX-VNNI, AVX-VNNI-INT8, AVX-IFMA, AVX-NE-CONVERT, SHA512 and APX's NF, EVEX and NDD forms printed `{vex}` ×6,
+`{nf}` ×2 and `{evex}` ×1 before the mnemonic, all inside `[a-z0-9]`; master dropped 9 of them and this head drops 0.
+`{vex2}`, `{vex3}`, `{disp8}`, `{disp32}` and `{rex2}` printed BARE there, and APX's `{dfv=cf}` (CCMP/CTEST), the one brace
+token outside `[a-z0-9]`, prints AFTER the mnemonic, so it never reaches the prefix position. **Named here because the
+Limits above did not:** APX's `{nf}` and `{evex}` integer lines (EVEX map 4) now count in `AVX-512 (EVEX, no new state)`,
+the bucket their bare APX twins already get on master (the EVEX rule reads `62`).
+*paris, not kent:* the census at this head over the ten columns (12-09 17:59-18:00 PST, the run above) is byte-equal to
+master's, so that run read 0 pseudo-prefixed lines of any kind, APX's among them.
+
+## D515 — Row 220: x86lean's pre-push gains the infrastructure-name arm (salt's ARM 4), and its tag receipt names that arm only when it ran
+
+**Why.** Desk QS, routed by the helm: x86lean's pre-push set no `INFRA_GATE`. Measured at master 331ac43, the variable
+was read only in the tag-object branch (:151-157), and the commit-range path ran no infra arm at all. So setting the
+variable alone would not have stopped #222's commit push (12-05: a host name public for about six minutes, until CI's
+infra arm caught it). salt's hook carries the arm that would have: ARM 4, `check_infra_names.py --range`.
+
+### 1. The change
+- `.githooks/pre-push`: `INFRA_GATE=scripts/check_infra_names.py`; the gate in the existence loop; ARM 4 after the
+  subject arm (`--range "$RANGE"`; the refusal names file:line, never the name); the OK receipt names
+  `infra-names --range`. The tag-object receipt said "infra-names" as a literal. It now says so only when the gate
+  ran, and "NO infra-names gate" otherwise.
+- `.githooks/prove_pre_push.sh`: the gate and x86lean's own list (`scripts/infra_names.py`, which the gate imports)
+  are copied into the fixture; salt's ARM 10b is added. It sets `INFRA_WORD`, on which ARMS 18c and 22/22b key, so
+  those three arms, which printed SKIPPED here until now, run.
+
+### 2. Red first, and red backwards
+- The hook driven directly on stdin, against plants built as dangling objects (nothing pushed; the name read from
+  the gate's list, never typed). At 331ac43's hook: a commit adding a name passes, rc 0; so does an annotated tag over
+  it. A tag on a public commit whose message carries a name passes rc 0, with gate_scan printing "NO infra-name gate in
+  this repository" while the receipt said "infra-names". After the change each is rc 1 ("the infrastructure-name gate
+  RED"; "carries a forbidden shape"). A clean commit and a clean tag pass, and their receipts name the infra arm. With
+  `INFRA_GATE` emptied as a mutant, the tag receipt reads "NO infra-names gate".
+- `prove_pre_push.sh`: PASS on the new hook (ARMs 10b, 18c, 22 and 22b run). The same prover on 331ac43's hook FAILS
+  8 arms (10b, 18c, 22b among them), the tags reaching the scratch remote.
+
+### 3. Found, not changed here
+- An annotated tag on a commit that is NOT yet public falls through to the range arms, which scan the commits and never
+  the tag object. Its message is read by no arm, for any gate. Driven: a name in such a tag's message, over a clean
+  unpushed commit, passes the new hook rc 0. salt's hook has the same structure. A row of its own.
+- salt's remote-sha test is ancestry-based (desk ML #6, a force-push that rewinds); x86lean's is existence-only.
+
+**Limits.** A hook runs only where `core.hooksPath` is `.githooks` (a clone sets it once), and `--no-verify` bypasses it.
+CI's infra arm remains the backstop after the push.
+
+## D516 — Row 221 (x86lean half): the tag object of a tag on a NOT-yet-public commit is scanned; it was read by no arm
+
+**Why.** Found while building D515 (§3): the hook's tag branch scans a tag OBJECT only when the tagged commit is already
+public (the 2026-10-15 exception). A tag on an unpushed commit falls through to the range arms, which read commits and
+never the tag object, so that tag's message and tagger were read by no arm, for any gate. Driven on D515's hook: a
+listed infrastructure name in such a tag's message, over a clean unpushed commit, passed rc 0. The helm routed it with
+one owner for both repos (salt's hook has the same branch structure, its tag-object scan under the same
+`merge-base --is-ancestor` guard); this is the x86lean half, and salt's follows as its own PR.
+
+### 1. The change
+- `.githooks/pre-push` ARM 5: on a `refs/tags/*` push that reaches the range arms, if the pushed object is an annotated
+  tag, the same `gate_scan.py tag` the public-commit branch runs (trailers, private paths, subject, and the infra-name
+  gate when present) scans it, and a finding refuses the push. The OK receipt adds "+ the tag object" when it ran.
+- `.githooks/prove_pre_push.sh` ARMS 19c and 19d: a clean unpushed commit under a tag whose MESSAGE carries a private
+  path (19c) or a listed infrastructure name (19d); each must be refused with the tag not landed. The words are read
+  out of the gates. ARM 19b (the same shape, clean) still passes and still scans its commit.
+
+### 2. Red first, and red backwards
+- The stdin plant (D515 §2's form, nothing pushed): rc 0 on D515's hook, rc 1 on this one ("the tag object … carries a
+  forbidden shape"); its clean control passes on both.
+- `prove_pre_push.sh` with ARMS 19c/19d: PASS on this hook; on D515's hook it FAILS 6 arms, both tags reaching the
+  scratch remote.
+
+**Limits.** A lightweight tag has no object and adds only its ref name, which the subject gate's `--ref` arm reads. The
+tag object's tagger line is judged by gate_scan's existing rule (ARM 22: by what it adds over the tagged commit).
+
+## D517 — Row 222: the pre-push range picker tests ANCESTRY of the remote tip, not existence (salt's desk ML #6, ported)
+
+**Why.** The helm's routing: x86lean's pre-push took `remote..local` whenever the remote sha EXISTED here. On a
+force-push that REWINDS a ref, the old tip still exists, `remote..local` is EMPTY, and the hook refuses clean content as
+"scanned ZERO commits". salt fixed this as desk ML #6. #222's own history holds a force-push, so x86lean is where it
+bites.
+
+### 1. The change
+- `.githooks/pre-push`: the delta range is taken only when the remote sha is an ancestor of the pushed sha and differs
+  from it. Otherwise the merge-base arm and its bound below decide, as for a new ref.
+- `.githooks/prove_pre_push.sh` ARM 3b (salt's, verbatim): a clean commit pushed, then the ref force-pushed back to the
+  earlier tip, must be ALLOWED with a receipt, and the remote must end at the earlier tip. ARM 20 reads the hook's
+  generation (`merge-base --is-ancestor "$remote_sha"`), and for this one it now expects the receipt (rc 0) where it
+  expected a refusal.
+
+### 2. Red first
+- The prover with ARM 3b on D516's hook: FAILED (3 arms). The rewind was refused, and the remote was left ahead of the
+  earlier tip.
+- The same prover on this hook: PASS (ARM 3b green; ARM 20 prints the receipt).
+
+## D535 — Row 237 (O4): `oracle_availability.py` makes `run/` before the emitter writes into it
+
+**Why.** `pre_states()` runs `x86lean-diff emit-acl2 run/cases.lsp` and never creates `run/`, so in a fresh worktree
+(no `run/`) the emitter fails and the script exits 1 with a refusal that blames an unbuilt binary ("is `lake build
+x86lean-diff` done?"). Two Z3 steps hit it on 12-09 (Z3-C6's P1 and Z3-C7's worktree birth, which then made `run/` by
+hand). One line: `os.makedirs(os.path.dirname(CASES), exist_ok=True)` before the call.
+
+### 1. Red first, then the repair (12-09 21:5x PST, yukon)
+- The subject: `pre_states()` alone, the function the defect lives in (the whole `--check` runs ACL2 for minutes and
+  adds nothing to this question), called with its module's own root a BUILT tree (the module changes into its
+  repository root on import, so the file under test was placed inside that tree for the run and deleted after).
+- With `run/` set aside: the old code exits 1, `could not emit the differential cases (rc 1) … uncaught exception: no
+  such file or directory … file: run/ca…`; the new code returns 91 pre-states and leaves `run/cases.lsp`. The tree's
+  own `run/` was restored after, and the tree read clean.
+- A first attempt imported the new file from this worktree, which has no build: it changed into this tree, made
+  `run/` here and then could not execute the binary (rc 255). That run proved only that the directory is made; the
+  empty `run/` it left here was removed.
 
 ## D518 — Row 223 (O114): salt's vacuity census and gate, ported, run REPORT-ONLY in CI's `build` job, with the corpus at adoption as its baseline
 
