@@ -43393,19 +43393,27 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   refuses with rc 3, naming the brand. `hwprobe.yml` carries BM's step shape for BR and an `evexbcst-ran` job.
 
 ### 3. What is owed, in order (Z4-B is not done)
-1. **Silicon:** set BR read on both vendors, by the hwprobe run this branch's push starts. It needs a draw with AVX-512,
-   VNNI and GFNI: a Sapphire or Emerald Rapids Xeon, or Zen 4. A vendor disagreement is a fork for him.
+1. ~~Silicon on both vendors~~: DONE, §5 (Intel, then AMD; no vendor disagreement).
 2. ~~Anchors (P3)~~: DONE, §5.
 3. **The census credit:** an unmasked-broadcast bucket split from "AVX-512 (opmask, broadcast or rounding)", crediting the
    19 IN mnemonics' `{1toN}` instances (677). The coverage rows, the census red probe and the regenerated tables go with it.
 4. **Z4's K and its ledger row** at the PR's end (D555 §7), and the NEW unit X86.EvexElem's ceilings.
 
-### 5. The silicon reading on Intel, and the anchors
+### 5. The silicon reading on both vendors, and the anchors
 - **Intel, HELD:** hwprobe 49653363893 (push, 1658120b), ubuntu leg, INTEL(R) XEON(R) 6975P-C. Its CPUID line reads
   `required 00000900 … AVX512_VNNI=1 … GFNI=1`, and the run reads `rows 400 (fault 0, run 400) disagreements 0`, equal to
   the generator's count. Each control fired as designed: the plant reds exactly `o_a_vpaddd_z_m_18_17_a0` (REGISTERS
   DIFFER), plant-mem reds exactly `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), and plant-op refuses the run (rc 2).
-  **AMD is OWED.**
+- **AMD, HELD:** hwprobe 49656914023 (push, 4fb38fe7), ubuntu leg, AMD EPYC 9V45 (Zen 5 by its public specification,
+  D450 §5's referee list). Its CPUID line reads `cpuid.07.ecx 00405fc6  required 00000900 … AVX512_VNNI=1 … GFNI=1`
+  (EBX `f1bf07a9`, XCR0 `e7`), and the run reads `rows 400 (fault 0, run 400) disagreements 0`, equal to the generator's
+  400. The same three controls fired as on Intel, on the same rows: plant `o_a_vpaddd_z_m_18_17_a0` (REGISTERS DIFFER),
+  plant-mem `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), plant-op rc 2.
+  - ⇒ **Both vendors read all 400 rows as the two derivations do.** §4's first WRONG IF was exercised on two vendors
+    and did not fire. No vendor disagreement, so no fork.
+  - A macos-15-intel leg is not a reading for set BR. On 49653363893 it drew the i7-8700B and wrote `REFUSED Intel(R)
+    Core(TM) i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set BR was not asked)`; on 49656914023 it was still
+    running when this was written.
 - **The anchors** (`hwprobe/mk_evexbcst_anchors.py`, `Tests/AnchorsEvexBcst.lean`, a NEW unit) give 100 theorems, one per
   function. Each spells its `EvexOp` with the FAMILY's own anchors generator (`instr`) and wraps it in `.evexb`. Each
   row's pre-state holds the buffer's REAL bytes at RBX, the element and the bytes after it that a broadcast must not
