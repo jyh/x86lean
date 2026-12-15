@@ -42948,3 +42948,18 @@ differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wr
 - ⇒ **Whichever of #257 and this PR lands second deletes that one baseline line in the same PR,** and the sweep then
   reads CLEAN with 0 accepted. Neither PR reds alone: #257 against master still sees the 52 instances unrefereed, and
   this PR carries no sweep.
+
+### 5. Brought current on master ec73f2c5, the second lander's line deleted (12-15, PST)
+- **The sweep, red first:** #257 landed (fed473f), so this PR is the second lander of §4. `encoding_sweep.py` over the
+  corpus at this merge, with the baseline line still in place: **rc 1**, `STALE vpxorq 0F.66.W1 EF/mem.256`, exactly
+  that line. The line is deleted and the sweep reads **CLEAN, 0 unrefereed, 0 accepted, 0 stale** (24 sets, 4,165
+  probe functions, 275 EVEX mnemonics; 213 ELF files, 41,033 instances). `encoding_sweep_baseline.tsv` now declares
+  nothing.
+- **The census stamp:** probes 6,310 → 6,326, the 16 new functions; the regeneration changes that line only.
+- **The build:** every library and executable at the merge, `EXIT=0`, 161 jobs, 0 tagged errors. The 93 `--check` lines
+  ci.yml runs on generated files (a `python3` script under `hwprobe/` or `scripts/`, the kernel and ku tools left out)
+  each exit 0, and `docs/COVERAGE.md` regenerates with no difference.
+- **OWED before it lands: one kernel-cost reading.** `kernel_drift.py --gap` on a scratch merge into master reads `1
+  unrecorded .lean step(s) against a ceiling of 0` (rc 2). §1 left the unit to the PR's CI; the ledger's ritual asks for
+  a recorded row as well. The bundle inhabitants of row 223b also move `.lean`, so the two land as ONE pull request and
+  one reading prices both.
