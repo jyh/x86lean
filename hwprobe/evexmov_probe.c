@@ -13,8 +13,8 @@
    CPUID 07H.0:EBX[16] (AVX512F), [17] (AVX512DQ), [30] (AVX512BW) and [31] (AVX512VL) are set and XCR0 enables the SSE,
    AVX, opmask, ZMM_Hi256 and Hi16_ZMM state (bits 1, 2, 5, 6, 7). D485 widened the guard from AVX512F alone for every set
    this probe runs: set AV's byte/word kinds need BW, its FP logic needs DQ, and every EVEX.128/256 row (sets AT, AU, AV)
-   needs VL. D490: a rows header may require 07H.0:ECX bits too (`ZREQ_ECX7`; set AZ's VPCLMULQDQ, bit 10), refused the
-   same way, exit 3. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
+   needs VL. D490: a rows header may require 07H.0:ECX bits too (`ZREQ_ECX7`; set AZ's VPCLMULQDQ, bit 10, D526's
+   set BF's AVX512_VNNI, bit 11, and D527's set BG's AVX512_VBMI, bit 1), refused the same way, exit 3. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0.
    NOT READ: masked, broadcast or rounding spellings (Z2, Z4); any address but the three offsets; which exception on
    macOS (that leg refuses by CPUID: the i7-8700B has no AVX-512, D450 section 7). */
@@ -67,6 +67,12 @@ struct zop {
    10). Every other set defines nothing, so its guard, its output and its exit codes are unchanged. */
 #ifndef ZREQ_ECX7
 #define ZREQ_ECX7 0u
+#endif
+
+/* D538 (set BN): a rows header may also require CPUID 07H.0:EBX bits beyond set AT's four (set BN's AVX512CD is bit 28).
+   Every other set defines nothing, so its guard, its output and its exit codes are unchanged. */
+#ifndef ZREQ_EBX7
+#define ZREQ_EBX7 0u
 #endif
 
 #define ARITH 0x8d5u
@@ -139,7 +145,16 @@ static int features(void) {
     printf("REFUSED: this processor or OS lacks AVX512F, DQ, BW or VL, or the AVX-512 register state\n");
     return 3;
   }
-  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u);
+  /* D538: the line names EVERY further EBX bit a rows header here may require (set BN's bit 28), on a line of its own
+     (`cpuid.07.ebx.req`, never the line above); mk_evexcd_rows.py's selftest reads this format. */
+  if (ZREQ_EBX7 != 0u) printf("cpuid.07.ebx.req %08x  required %08x  AVX512CD=%u\n", b7, ZREQ_EBX7, (b7 >> 28) & 1u);
+  if ((b7 & ZREQ_EBX7) != ZREQ_EBX7) {
+    printf("REFUSED: this processor lacks a CPUID 07H.0:EBX feature this set requires (missing %08x)\n", ZREQ_EBX7 & ~b7);
+    return 3;
+  }
+  /* D526: the line names EVERY ECX bit a rows header here may require (set AZ's bit 10, set BF's bit 11, set BG's bit 1, set BI's bit 6, set BM's bit 8), so a guard never
+     prints one feature's name for another's bit; mk_evexvnni_rows.py's selftest reads this format. */
+  if (ZREQ_ECX7 != 0u) printf("cpuid.07.ecx %08x  required %08x  VPCLMULQDQ=%u AVX512_VNNI=%u AVX512_VBMI=%u AVX512_VBMI2=%u GFNI=%u\n", c7, ZREQ_ECX7, (c7 >> 10) & 1u, (c7 >> 11) & 1u, (c7 >> 1) & 1u, (c7 >> 6) & 1u, (c7 >> 8) & 1u);
   if ((c7 & ZREQ_ECX7) != ZREQ_ECX7) {
     printf("REFUSED: this processor lacks a CPUID 07H.0:ECX feature this set requires (missing %08x)\n", ZREQ_ECX7 & ~c7);
     return 3;

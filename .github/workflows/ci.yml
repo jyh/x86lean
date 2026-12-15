@@ -309,6 +309,15 @@ jobs:
           python3 scripts/check_flag_strictness.py --selftest
           python3 scripts/check_flag_strictness.py
 
+      # ⛔ NO PROBE FUNCTION NAME IS DEFINED TWICE (row 244, D541). The silicon join attributes a probed row to a set BY NAME,
+      # and two seals on the Z3 stack (set BK's `v_`, set BL's `p_`) called a prefix unused after reading `FN(` labels only, while the older
+      # probes define theirs with `.globl SYM(name)`. The gate reads every definition shape in every hwprobe/*.S and every
+      # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
+      - name: Probe names (no hwprobe function name defined in two sources)
+        run: |
+          python3 scripts/check_probe_names.py --selftest
+          python3 scripts/check_probe_names.py
+
       # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
       # Every elaboration a script starts goes through scripts/lean_route.py, which takes
       # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its
@@ -396,6 +405,12 @@ jobs:
           if grep -F 'NOT RUN here' "$RUNNER_TEMP/census-selftest.txt"; then echo "::error::the forms-read half did not run"; exit 1; fi
           python3 scripts/demand_census.py --check
           python3 scripts/census_redprobe.py
+
+      # D524 (row 229): the EVEX encoding sweep's SELFTEST (synthetic listings: the full-column parse, the reg/mem and
+      # length key, the masked exclusion, a control, a plant, the baseline and its STALE arm, a symlink read once). The
+      # sweep itself reads the corpus, which no runner has, so it runs locally like the census's regeneration.
+      - name: EVEX encoding sweep selftest (D524)
+        run: python3 scripts/encoding_sweep.py --selftest
 
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
@@ -879,6 +894,63 @@ jobs:
           python3 hwprobe/mk_evexfp_rows.py --selftest
           python3 hwprobe/mk_evexfp_anchors.py --selftest
           python3 hwprobe/mk_evexfp_anchors.py --check
+          # D522: set BD, class C's family C4 (Z3-C4), the EVEX.128 moves, inserts and extracts, and its pins, their own unit.
+          python3 hwprobe/mk_evexc4_rows.py --selftest
+          python3 hwprobe/mk_evexc4_anchors.py --selftest
+          python3 hwprobe/mk_evexc4_anchors.py --check
+          # D525: set BE, class C's family C3 (Z3-C3), the block moves and block shuffles, and its pins, their own unit.
+          python3 hwprobe/mk_evexblk_rows.py --selftest
+          python3 hwprobe/mk_evexblk_anchors.py --selftest
+          python3 hwprobe/mk_evexblk_anchors.py --check
+          # D526: set BF, class C's family C1 (Z3-C1), the VNNI dot products, and its pins, their own unit.
+          python3 hwprobe/mk_evexvnni_rows.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --check
+          # D527: set BG, class C's family C2 (Z3-C2), the full-width variable permutes, and its pins, their own unit.
+          python3 hwprobe/mk_evexperm2_rows.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --check
+          # D529: set BH, class C's family C5 (Z3-C5), the bitwise ternary logic, and its pins, their own unit.
+          python3 hwprobe/mk_evexternlog_rows.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --check
+          # D531: set BI, class C's family C6 (Z3-C6), the VBMI2 concatenating shifts, and its pins, their own unit.
+          python3 hwprobe/mk_evexvbmi2_rows.py --selftest
+          python3 hwprobe/mk_evexvbmi2_anchors.py --selftest
+          python3 hwprobe/mk_evexvbmi2_anchors.py --check
+          # D532: set BJ, class C's family C7 (Z3-C7), the EVEX down-converts, and its pins, their own unit.
+          python3 hwprobe/mk_evexdown_rows.py --selftest
+          # D534: set BK, class C's family C8 (Z3-C8), the EVEX word shifts and rotates, and its pins, their own unit.
+          python3 hwprobe/mk_evexshrot_rows.py --selftest
+          python3 hwprobe/mk_evexshrot_anchors.py --selftest
+          python3 hwprobe/mk_evexshrot_anchors.py --check
+          # D536: set BL, class C's family C11a (Z3-C11a), the quadword multiply and the multishift, and its pins, their own unit.
+          python3 hwprobe/mk_evexqmul_rows.py --selftest
+          python3 hwprobe/mk_evexqmul_anchors.py --selftest
+          python3 hwprobe/mk_evexqmul_anchors.py --check
+          # D537: set BM, class C's family C11b (Z3-C11b), the GF(2) affine transform, and its pins, their own unit.
+          python3 hwprobe/mk_evexgf_rows.py --selftest
+          python3 hwprobe/mk_evexgf_anchors.py --selftest
+          python3 hwprobe/mk_evexgf_anchors.py --check
+          # D538: set BN, class C's family C11c (Z3-C11c), the conflict and the count, and its pins, their own unit.
+          python3 hwprobe/mk_evexcd_rows.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --check
+          # D540: set BO, class C's family C9 (Z3-C9), the quadword alignment, and its pins, their own unit.
+          python3 hwprobe/mk_evexalign_rows.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --check
+          # D542: set BP, class C's family C10a (Z3-C10a), the round-to-scale at scale 0, and its pins, their own unit.
+          python3 hwprobe/mk_evexrnd_rows.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --check
+          # D543: set BQ, class C's family C10b (Z3-C10b), the 2^-14 approximations, refereed by a RANGE (set AP's method),
+          # and its pins (the model's own values on every row it runs whole), their own unit.
+          python3 hwprobe/mk_evexbound_rows.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --check
+          python3 hwprobe/mk_evexdown_anchors.py --selftest
+          python3 hwprobe/mk_evexdown_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
@@ -1207,12 +1279,22 @@ jobs:
   # kernel-cost-selftest carries a STEP-level `timeout-minutes`, summing to at most 350 per job (check_ci_shards.py
   # check 11). A JOB-level one would end the job CANCELLED, as the 360-minute cap does; a step's ends it FAILED,
   # naming the step. A new step in these jobs needs its own, and the measuring step's budget is what remains.
+  # ⭐ D523: n = 9 shards (from 6) AND the measuring step 330 min (from 300), paid for inside the job: checkout,
+  # lean-action and upload held 10 + 30 + 10 min and took at most 0.2, 0.3 and 0.0 min over 24 shard jobs, so they
+  # hold 5 + 10 + 5 and check 11's 350 a job is unchanged. The n = 6 plan was set on a fast draw: three runs of ONE
+  # Lean tree timed shards out at 300 min (48225357160, master cc572225, concluded FAILURE; 48243128404; 48341826896).
+  # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
+  # ⭐ D545 (row 250): n = 12 for Wave Z3 PR 2's tree, whose head pass is 4,988 s (2,888 at D523); its floors are
+  # Tests.Coverage (433 s, read twice) and Tests.AnchorsEvexDown (431 s), one module each (D545 §3).
+  # ⭐ D550 (row 252): that plan's first run refused shard 2 (its one module is new, so the base tree has none of it) and
+  # ended shard 5 1.2 min inside the step. Now: the plan weighs both sides, check_ci_shards.py check 15 refuses a shard
+  # that is empty on either tree, a gated module is read once a pass, and a shard builds its own modules, not the tree.
   kernel-delta-shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     permissions:
       contents: read
     concurrency:
@@ -1220,20 +1302,20 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         with:
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+        timeout-minutes: 10
         with:
           auto-config: false
           build: false
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
-        timeout-minutes: 300
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/6 --out kd-shard-${{ matrix.shard }}.json
+        timeout-minutes: 330
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/12 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: always()
         with:
           name: kd-shard-${{ matrix.shard }}
@@ -1552,8 +1634,13 @@ jobs:
         # run, "kernel-delta-redfirst verdict", with conclusion success / NEUTRAL / failure. UNMEASURED
         # leaves the job green and the check NEUTRAL; if that check cannot be published the job goes red
         # rather than letting UNMEASURED read as PASS.
+        # ⭐ D514: the check lands on VERDICT_SHA, the PR's HEAD on a pull_request run. GITHUB_SHA there is the
+        # merge commit (refs/pull/N/merge), which the PR page never shows: #244's verdict sat on fd5a50a, and its
+        # head 4b8bf32 had none. On push and dispatch github.sha IS the commit run, which preflight.sh reads.
+        # check_ci_shards.py check 13 holds this.
         env:
           GH_TOKEN: ${{ github.token }}
+          VERDICT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set +e
           python3 scripts/kernel_delta.py --selftest-measure --repeats 4 --shard of:X86.Syntax 2>&1 | tee /tmp/redfirst.txt
@@ -1567,7 +1654,7 @@ jobs:
           summary=$(grep -m1 '^delta-gate measured selftest:' /tmp/redfirst.txt || echo "no verdict line; rc $rc")
           { echo "## kernel-delta-redfirst: $title"; echo; echo "$summary"; } >> "$GITHUB_STEP_SUMMARY"
           if gh api "repos/${GITHUB_REPOSITORY}/check-runs" \
-               -f name="kernel-delta-redfirst verdict" -f head_sha="${GITHUB_SHA}" \
+               -f name="kernel-delta-redfirst verdict" -f head_sha="${VERDICT_SHA}" \
                -f status=completed -f conclusion="$concl" \
                -f "output[title]=$title" -f "output[summary]=$summary" > /dev/null; then
             echo "published check run 'kernel-delta-redfirst verdict': $concl"
@@ -1619,8 +1706,60 @@ jobs:
   # ⭐ D508: the profile reads A′'s ms units only (the three the registry gates), because nothing else in the job
   # reads a profile reading; the Δku population is every module file of both revisions, read from git by
   # `kernel_cost.modules()`'s rule (the profiler's own input list), and every module's ku is still read.
-  ku-delta:
+  # ⭐ D548 (row 255): SHARDED, AND A NULL PAIR SKIPS. Measured at the forge 2026-12-11 on three PRs that change no
+  # `.lean`: kernel-delta's shards SKIPPED in 21-30 s while this job read all 118 modules of both trees each time: 230
+  # min (#268), 304 (#265), and a TIMEOUT at 310 with 140 of 236 read (#267). Δku on such a range is zero by
+  # construction, so `ku_delta.py` now SKIPS it by kernel_delta's own argued classifier, plus this gate's own method
+  # paths (KU_METHOD_PATHS) forced to MEASURE. A range that measures is read in N shards (scripts/ku_delta_shards.txt,
+  # a TOTAL plan; check_ci_shards.py check 14 holds the matrix to its @shards), each keeping the whole-tree build so no
+  # reading condition moves; A′'s ms half is read whole in shard 1 (one machine, one session, as before). The VERDICT
+  # is the `ku-delta` job below, which keeps the name every reader uses (ci_verdict_receipt; the READINGS-JSON
+  # harvester) and merges BY REFUSAL: a missing shard, a module read twice or by the wrong shard, a revision that
+  # differs, or a population that is not the two trees' refuses rc 2, naming it.
+  # Priced from #265's job (304 min): the build 44 min a tree and 210.6 min of reads over both sides; at n = 4 a shard
+  # is two builds + ~53 min of reads (+4.5 for shard 1's profile), ~146 min, ~190 on Wave Z3 PR 2's tree (x1.3).
+  ku-delta-shard:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    permissions:
+      contents: read
+    concurrency:
+      group: ci-${{ github.workflow }}-ku-delta-shard-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        timeout-minutes: 10
+        with:
+          auto-config: false
+          build: false
+          test: false
+      - name: Δku readings, one shard of the modules (two trees; no verdict here)
+        timeout-minutes: 330
+        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/4 --out ku-shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        if: always()
+        with:
+          name: ku-shard-${{ matrix.shard }}
+          path: ku-shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ku-delta:
+    # D548: the VERDICT over the shards' records, after a FAILED shard too (that shard is then a REFUSAL that names
+    # it, never a skipped job nobody reads); `!cancelled()` for kernel-delta's reason (kent's LOW on #237).
+    needs: ku-delta-shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     concurrency:
       group: ci-${{ github.workflow }}-ku-delta-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1629,12 +1768,13 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
-      - uses: leanprover/lean-action@v1
-        timeout-minutes: 30
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 10
+        continue-on-error: true
         with:
-          auto-config: false
-          build: false
-          test: false
+          pattern: ku-shard-*
+          path: ku-shards
+          merge-multiple: true
       # ⛔⛔ THE READINGS HAVE TWO CHANNELS, AND EACH IS OWNED BY THE TOOL (D245).
       # (1) For a HARVESTER: the `READINGS-JSON` line in this job's LOG. The REST endpoint
       #     `actions/jobs/<id>/logs` serves it as soon as THIS JOB ends, while the run goes on
@@ -1649,17 +1789,18 @@ jobs:
       # header saying "the readings below". The extraction matched nothing, silently.
       # ⇒ 🔑 AN EXTRACTION WRITTEN AGAINST ONE ARM'S OUTPUT SHAPE DIES WITH THE ARM, AND IT DIES
       # QUIETLY: "no lines matched" and "nothing to report" print the same empty block.
-      - name: Deterministic kernel-work delta against this change's base (Δku, every module)
-        timeout-minutes: 310
+      - name: Deterministic kernel-work delta against this change's base (Δku, every module; the verdict over the shards)
+        timeout-minutes: 30
         run: |
+          mkdir -p ku-shards
           set +e
-          python3 scripts/ku_delta.py --arm a-prime --summary /tmp/kusummary.md 2>&1 | tee /tmp/kudelta.txt
+          python3 scripts/ku_delta.py --arm a-prime --sharded-verdict ku-shards --summary /tmp/kusummary.md 2>&1 | tee /tmp/kudelta.txt
           rc=${PIPESTATUS[0]}
           set -e
           if [ -s /tmp/kusummary.md ]; then
             cat /tmp/kusummary.md >> "$GITHUB_STEP_SUMMARY"
           else
-            # The tool writes the summary only once a verdict exists, so a missing file is a REFUSAL.
+            # The tool writes the summary only once a verdict (or a SKIP) exists, so a missing file is a REFUSAL.
             { echo "## ku-delta — rc $rc — ⛔ NO VERDICT: the tool stopped before one. Read this job's log."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error title=ku-delta wrote no summary::rc $rc, and no verdict was reached"
@@ -1750,16 +1891,18 @@ jobs:
         with:
           fetch-depth: 0
       # D505: this is the one lean-action step that BUILDS (build: true), and Z1's tree built to 127 of 145 modules in
-      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below keep the job at 350 (D477), and
-      # the selftest step needs far less since its arms profile their own subject, not the tree (kernel_cost.py, D505).
+      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below kept the job at 350 (D477).
+      # D544 (row 248): the Z3 stack's tree outgrew 60 -- run 48497909420 (paris/z3-c11b) timed out at module 151 of
+      # 155 -- while ten completed runs measured this step at 25-47 min and the selftest step at 63-116. So 120 here and
+      # 220 below: still 350 with the checkout, the selftest step's cap 1.9x its largest reading.
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 60
+        timeout-minutes: 120
         with:
           auto-config: false
           build: true
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
-        timeout-minutes: 280
+        timeout-minutes: 220
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY

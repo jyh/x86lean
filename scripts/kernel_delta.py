@@ -1757,9 +1757,112 @@ def selftest_measure_scope():
         finally:
             sys.argv, measure = argv, real_measure
         out = buf.getvalue()
-        arm(f"D511 §4: arm 2 with its plant module UNREAD on {what} FAILs (rc 1), never NEUTRAL",
-            rc_u == 1 and "could not decide its plant" not in out and "straddles it" not in out,
+        arm(f"D511 §4: arm 2 with its plant module UNREAD on {what} FAILs (rc 1), never NEUTRAL, worded as a refusal",
+            rc_u == 1 and "could not decide its plant" not in out and "straddles it" not in out
+            and "REFUSED its own reading" in out and "REAL miss" not in out,
             f"rc {rc_u}; verdict line: {next((l for l in out.splitlines() if l.startswith('delta-gate measured')), '-')[:90]}")
+
+    # (1d, 1e) ROW 215 (LOW 2 of kent's non-author delta read of f4b5b73, D513): two single-edit mutants
+    # of §4's code passed 164 of 164. Deleting `not _unread1` survived because (1c)'s unread shapes are ALSO short of two
+    # readings, so `len < 2` stopped them first; sizing `_bud1` off HEAD's median survived because every straddle above
+    # is far from its budget, so a relative budget moved by the head's median changed no verdict. Each arm below creates
+    # its condition, and its CONTROL proves it did, through the real `effective` and `judge_delta` on the registered
+    # budget: no typed expectation. [[feedback-a-probe-must-create-its-condition]]
+    def syntax_measure(base_syn, head_syn):
+        """A stub `measure` whose arm-2 reading carries these X86.Syntax values (None = that pass left it UNREAD)."""
+        def m(*a, **k):
+            if not k.get("plant"):
+                return clean()
+            d = _stub_readings([24700, 24710, 24690], [24700, 24705, 24695, 24700])
+            for side, vals in (("base", base_syn), ("head", head_syn)):
+                for r, v in zip(d["readings"][side], vals):
+                    if v is None:
+                        del r["modules"][PLANT_MODULE]
+                        r["unread"] = [PLANT_MODULE]
+                    else:
+                        r["modules"][PLANT_MODULE] = v
+            if k.get("only"):
+                d["only"] = list(k["only"])
+            return d
+        return m
+
+    def drive(m):
+        global measure
+        sys.argv = ["kernel_delta.py", "--selftest-measure", "--repeats", "3", "--plant", "1"]
+        measure = m
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc_ = selftest_measure()
+        finally:
+            sys.argv, measure = argv, real_measure
+        return rc_, buf.getvalue()
+
+    def vline(out):
+        return next((l for l in out.splitlines() if l.startswith("delta-gate measured")), "-")[:90]
+
+    # The fixture, derived from the plant's REGISTERED budget: base's median b0; the delta sits exactly ON base's
+    # allowance (a straddle at any band > 0); the spread s is a quarter of the gap between the allowance taken off
+    # head's median and the one taken off base's, so the band (≈ 1.77 s with 3 + 4 readings, ≈ 2.05 s with 3 + 3)
+    # clears head's allowance by about half the gap. An absolute budget has no gap: the mutant cannot exist there, and
+    # the control says so rather than passing over nothing.
+    _bud = budgets.get(PLANT_MODULE, default_ms)
+    b0 = 1000.0
+    bb = effective(_bud, b0, floor) if _bud else None
+    h0 = b0 + bb if bb is not None else None
+    gap = (effective(_bud, h0, floor) - bb) if bb is not None else 0.0
+    s = gap / 4.0
+    base_v, head_v = [b0 - s, b0, b0 + s], [h0 - s, h0, h0 + s, h0] if h0 is not None else []
+    head_u = [None, h0 - s, h0, h0 + s] if h0 is not None else []
+    j_b = judge_delta(base_v, head_v, bb) if gap > 0 else None
+    j_h = judge_delta(base_v, head_v, effective(_bud, statistics.median(head_v), floor)) if gap > 0 else None
+    j_u = judge_delta(base_v, [v for v in head_u if v is not None], bb) if gap > 0 else None
+    arm(f"CONTROL (row 215) — {PLANT_MODULE}'s registered budget is relative, and the fixture straddles base's "
+        f"allowance while clearing head's",
+        gap > 0 and j_b["verdict"] == "UNMEASURABLE" and j_h["verdict"] == "ok" and j_u["verdict"] == "UNMEASURABLE",
+        (f"budget {_bud!r}: base's and head's medians give one allowance, so the head-median mutant cannot exist and "
+         f"(1e) has no condition to create; re-fixture it with a stub `--budget`" if gap <= 0 else
+         f"base allowance {bb:.1f}: {j_b['verdict']}, head allowance: {j_h['verdict']}, unread fixture: {j_u['verdict']}"))
+
+    # (1d) ONE head pass of four leaves the plant's module UNREAD; the other three straddle base's allowance. Each side
+    # still holds 3 readings, so only `not _unread1` keeps this out of NEUTRAL: a FAIL, worded as a refusal.
+    rc_d, out_d = drive(syntax_measure(base_v, head_u)) if gap > 0 else (None, "")
+    arm("row 215: ONE head pass of four leaving the plant's module UNREAD (3 straddling readings left) FAILs (rc 1) "
+        "as a refusal, never NEUTRAL",
+        rc_d == 1 and "REFUSED its own reading" in out_d and "could not decide its plant" not in out_d
+        and "REAL miss" not in out_d,
+        f"rc {rc_d}; verdict line: {vline(out_d)}")
+
+    # (1e) The straddle is judged against the allowance `verdict` applies, taken off BASE's median. Off head's, this
+    # reading clears its budget (`ok`, a miss) and would FAIL; the run is undecided, so rc 3.
+    rc_e, out_e = drive(syntax_measure(base_v, head_v)) if gap > 0 else (None, "")
+    arm("row 215: arm 2's straddle is judged against the allowance off BASE's median (a reading that clears head's "
+        "allowance is still UNMEASURED, rc 3)",
+        rc_e == 3 and "could not decide its plant" in out_e and "REAL miss" not in out_e,
+        f"rc {rc_e}; verdict line: {vline(out_e)}")
+
+    # (1f) ROW 217 (D514): arm 1 reads X86.Syntax on NO pass, so arm 2 is never measured. rc 3 (arm 1's NEUTRAL, D513
+    # §3) with a verdict line that names it; before D514 the path printed none, and ci.yml published "no verdict line".
+    def arm1_unread(*a, **k):
+        d = clean()
+        for s_ in ("base", "head"):
+            for r in d["readings"][s_]:
+                del r["modules"][PLANT_MODULE]
+                r["unread"] = [PLANT_MODULE]
+        if k.get("only"):
+            d["only"] = list(k["only"])
+        return d
+    calls_f = []
+
+    def arm1_unread_rec(*a, **k):
+        calls_f.append(bool(k.get("plant")))
+        return arm1_unread(*a, **k)
+    rc_f, out_f = drive(arm1_unread_rec)
+    arm("row 217: arm 1 reading the plant's module on NO pass ends rc 3 with a verdict line naming it, and arm 2 is "
+        "never measured",
+        rc_f == 3 and calls_f == [False]
+        and "arm 2 was not run" in next((l for l in out_f.splitlines() if l.startswith("delta-gate measured")), ""),
+        f"rc {rc_f}; measure calls (plant?) {calls_f}; verdict line: {vline(out_f)}")
 
     # (2) THE PLANT AND THE SCOPE NAME ONE FILE: the plant, run on a tree holding ONLY the scoped file, must edit it.
     tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-scope-")
@@ -2123,19 +2226,22 @@ def coverage_problems(expected_by_side, merged):
     return probs
 
 
-# ⭐ D502 (STATUS-paris row 205): A GATED MODULE IS READ TWICE A PASS, AND THE PLAN WEIGHED IT ONCE. `kernel_cost
-# --emit-json` profiles every module of the shard (`profile_module`, timed into `cpu.real_s`) and THEN profiles each
-# `--decl-modules` file again for its per-declaration times (`per_declaration`, a second `lean` over the same file,
-# timed nowhere). The plan summed `cpu.real_s` only, so the shard holding Tests.Coverage carried a load the plan never
-# saw. Measured on run 47739283377 (12 passes a side): shard 2's pass took 659-662 s against 443-448 s of module wall,
-# a 212-213 s remainder, where Tests.Coverage's own wall is 210 s; shards 1 and 3 have 0-1 s of remainder. Shard 2 ran
-# 4 h 56 m of its step's 300 min while shard 3 ran under 2 h. ⇒ the second pass is weighed as the module's own wall
-# (the same file, elaborated again). ⚠️ LIMIT: an estimate, not a reading, since nothing times `per_declaration`; the
-# remainder above is what checks it.
-def decl_pass_modules(data):
-    """The modules a pass reads twice: the readings' own `decl_map` (what that run did) and this tree's gated
-    declarations (what the next run will do)."""
-    return sorted(set(data.get("decl_map") or {}) | set(gated_declarations()))
+# ⭐ D550 (2026-12-12): A SHARD THAT IS EMPTY ON ONE SIDE IS A PLAN THAT CANNOT RUN. A shard job profiles its modules on the
+# base tree AND on the head tree, and `kernel_cost --shard` refuses a pass with no module in it. D545's n = 12 plan gave
+# shard 2 one module, Tests.AnchorsEvexDown, which the change itself adds: run 48758446075's shard 2 refused on the base
+# tree 30 seconds in, and the verdict job could only refuse after it, hours later. The refusal is right (an empty pass is not
+# a reading of nothing), so the PLAN is held to it here, from the trees alone, before any measurement
+# (`check_ci_shards.py` check 15 runs this in `build`, for both plans).
+def plan_population_problems(n, explicit, mods_by_side):
+    """[] when every shard 1..n holds at least one module of EACH side's tree; else one line per empty (shard, side)."""
+    probs = []
+    for side, mods in mods_by_side.items():
+        held = {kernel_cost.shard_of(m, n, explicit) for m in mods}
+        for i in range(1, n + 1):
+            if i not in held:
+                probs.append(f"shard {i}/{n} holds no module of the {side} tree ({len(mods)} modules), so its first "
+                             f"{side} pass refuses and the verdict job has no reading for that shard")
+    return probs
 
 
 def read_estimates(path):
@@ -2163,10 +2269,12 @@ def read_estimates(path):
 # ⛔ An estimate for a module the readings DO hold refuses: a reading beats an estimate, and a silent override would
 # let a guess re-balance modules that were measured.
 def shard_plan(path, n, estimates=None):
-    """`<module> <i>` lines balancing a readings file's HEAD passes over N shards (longest first, each to the
-    least-loaded shard). The weight is the module's median wall seconds (`cpu.real_s`), else its kernel ms, and
-    TWICE that for a module read twice a pass (D502, `decl_pass_modules`). `estimates` ({module: s}, D502 §3) adds
-    modules the readings do not hold; one they do hold raises ValueError."""
+    """`<module> <i>` lines balancing a readings file's BASE AND HEAD passes over N shards (longest first, each to the
+    least-loaded shard). The weight is the module's median head wall seconds (`cpu.real_s`, else its kernel ms) plus
+    its median base wall seconds, 0 on a side that does not have it: a shard job runs both sides' passes, and a module
+    the change adds costs one side only (D550; head alone until then). A gated module weighs once, as it is read once
+    (D550; twice under D502). `estimates` ({module: s}, D502 §3) adds modules the readings do not hold; one they do
+    hold raises ValueError. ⚠️ An estimate is one side's: a module only the head has."""
     data = json.load(open(path, encoding="utf-8"))
     passes = data["readings"]["head"]
     mods = sorted(set().union(*[set(r.get("modules", {})) for r in passes]))
@@ -2175,18 +2283,14 @@ def shard_plan(path, n, estimates=None):
     if clash:
         raise ValueError(f"an estimate for {len(clash)} module(s) the readings hold ({', '.join(clash[:5])}): "
                          f"a reading beats an estimate, so drop those lines")
-    twice = set(decl_pass_modules(data))
-    w = {}
-    for m in mods:
-        xs = [r["cpu"][m]["real_s"] for r in passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
-        w[m] = statistics.median(xs) if xs else statistics.median(
-            [r["modules"][m] / 1000.0 for r in passes if m in r.get("modules", {})])
+    def wall(m, side_passes):
+        xs = [r["cpu"][m]["real_s"] for r in side_passes if m in r.get("cpu", {}) and "real_s" in r["cpu"][m]]
+        ks = [r["modules"][m] / 1000.0 for r in side_passes if m in r.get("modules", {})]
+        return statistics.median(xs) if xs else statistics.median(ks) if ks else 0.0
+    w = {m: wall(m, passes) + wall(m, data["readings"].get("base") or []) for m in mods}
     for m, sec in estimates.items():
         w[m] = sec
     mods = sorted(w)
-    for m in mods:
-        if m in twice:
-            w[m] *= 2
     load = [0.0] * n
     plan = {}
     for m in sorted(mods, key=lambda x: (-w[x], x)):
@@ -2341,6 +2445,44 @@ def shard_arms():
             union += kernel_cost.shard_files(files, f"{i}/3", pf)
         arm("conservation: the three shards' file lists partition the tree (union = all, no repeats)",
             sorted(union) == sorted(files), len(union))
+        # D550: a shard builds its own modules. On the REAL tree and the REAL plan: the target lists partition the modules
+        # that declare anything, and the roots `X86` and `Tests` (import-only) are in no list, so no shard builds the tree.
+        _n, _ex = kernel_cost.read_shard_plan()
+        _real = kernel_cost.modules()
+        tg = [kernel_cost.shard_targets(kernel_cost.shard_files(_real, f"{i}/{_n}")) for i in range(1, _n + 1)]
+        _roots = {kernel_cost.mod_name(f) for f in _real if kernel_cost.import_only_file(f)}
+        arm("D550: the shards' build targets partition the modules that declare anything (each compiled in one shard)",
+            sorted(sum(tg, [])) == sorted({kernel_cost.mod_name(f) for f in _real} - _roots), [len(x) for x in tg])
+        arm("D550: the import-only modules are exactly the roots X86 and Tests, and no shard builds either",
+            _roots == {"X86", "Tests"} and not _roots & set(sum(tg, [])), sorted(_roots))
+        # D550: ONE `lean` run a gated module. The run is stubbed (no Lean here): it answers as the profiler does, the
+        # cumulative block on stderr and, under `--json`, one message per declaration on stdout, and it counts its calls.
+        calls, _true_run = [], kernel_cost.lean_route.run
+
+        class _R:
+            returncode = 0
+        def _stub(verb, a):
+            calls.append(list(a))
+            r = _R()
+            r.stderr = "cumulative profiling times:\n\ttype checking 3.5s\n"
+            r.stdout = "\n".join(json.dumps({"pos": {"line": ln}, "data": f"type checking took {v}"})
+                                 for ln, v in ((2, "1.5s"), (4, "250ms"))) if "--json" in a else ""
+            return r
+        gf = os.path.join(td, "Gated.lean")
+        open(gf, "w", encoding="utf-8").write("import X86\ntheorem big : True := trivial\n\ntheorem small : True := trivial\n")
+        try:
+            kernel_cost.lean_route.run = _stub
+            g1 = kernel_cost.profile_module(gf, decls=True)
+            n1, calls[:] = list(calls), []
+            g2 = kernel_cost.profile_module(gf)
+            n2 = list(calls)
+        finally:
+            kernel_cost.lean_route.run = _true_run
+        arm("D550: a gated module's total AND its declarations come from ONE lean run, under the per-declaration flags",
+            len(n1) == 1 and n1[0][:-1] == kernel_cost.PER_DECL_FLAGS and g1["ms"] == 3500.0
+            and g1["decls"] == {"big": 1500.0, "small": 250.0}, f"{len(n1)} run(s), {g1.get('ms')}, {g1.get('decls')}")
+        arm("control: an ungated module is read with the plain flags, once, and reports no declarations",
+            len(n2) == 1 and "--json" not in n2[0] and g2["ms"] == 3500.0 and "decls" not in g2, f"{n2}")
         for body, want in (("X86.Syntax 2\n", "no `@shards"), ("@shards 3\nX86.Syntax 4\n", "outside 1..3"),
                            ("@shards 3\nX86.Syntax 1\nX86.Syntax 2\n", "listed twice"),
                            ("@shards 3\nX86.Syntax\n", "not `<module>")):
@@ -2362,24 +2504,40 @@ def shard_arms():
                 arm(f"RED: --shard {spec!r} refuses", False, "accepted")
             except ValueError:
                 arm(f"RED: --shard {spec!r} refuses", True)
-        # D502: the planner weighs a module read twice a pass (its per-declaration profile) twice. Walls 10 (gated),
-        # 12 and 7 over 2 shards: weighed once, 12 | 10 + 7; weighed twice, the gated module (20) is alone, 20 | 12 + 7.
-        def walls(decl_map):
-            d = _synthetic({"GA": 1.0, "GB": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
+        # D550: the weight is a module's head wall PLUS its base wall, and a gated module weighs once. Head walls 10, 12,
+        # 7; GB is new (no base), GA and GC read 9 and 6 on the base: weights 19, 12, 13.
+        def walls(decl_map, base=True):
+            d = _synthetic({"GA": 1.0, "GC": 1.0}, {"GA": 1.0, "GB": 1.0, "GC": 1.0})
             for r in d["readings"]["head"]:
                 r["cpu"] = {"GA": {"real_s": 10.0}, "GB": {"real_s": 12.0}, "GC": {"real_s": 7.0}}
+            for r in d["readings"]["base"]:
+                r["cpu"] = {"GA": {"real_s": 9.0}, "GC": {"real_s": 6.0}}
+            if not base:
+                d["readings"]["base"] = []
             d["decl_map"] = decl_map
             p = os.path.join(td, "walls.json")
             json.dump(d, open(p, "w", encoding="utf-8"))
             return shard_plan(p, 2)
-        plan, load, w = walls({"GA": ["t1"]})
-        arm("D502: a module read twice a pass (decl_map) weighs twice its wall, and the plan puts it alone",
-            w["GA"] == 20.0 and plan["GB"] == plan["GC"] != plan["GA"] and sorted(load) == [19.0, 20.0],
-            f"w {w} plan {plan} load {load}")
         plan, load, w = walls({})
-        arm("control: the same walls with no gated module weigh once (12 | 10 + 7)",
+        arm("D550: the plan weighs head + base walls, and a module the base lacks weighs its head alone (19, 12, 13)",
+            w == {"GA": 19.0, "GB": 12.0, "GC": 13.0} and plan["GB"] == plan["GC"] != plan["GA"]
+            and sorted(load) == [19.0, 25.0], f"w {w} plan {plan} load {load}")
+        _p, _l, w2 = walls({"GA": ["t1"]})
+        arm("D550: a gated module (decl_map) weighs ONCE: it is read once a pass", w2 == w, f"w {w2} vs {w}")
+        plan, load, w = walls({}, base=False)
+        arm("control: a readings file with no base pass plans by its head walls (12 | 10 + 7)",
             w["GA"] == 10.0 and plan["GA"] == plan["GC"] != plan["GB"] and sorted(load) == [12.0, 17.0],
             f"w {w} plan {plan} load {load}")
+        # D550: run 48758446075's shard 2, built small: M2 is the only module of shard 2 and only the head has it.
+        _ex = {"M1": 1, "M2": 2, "M3": 1}
+        _pp = plan_population_problems(2, _ex, {"base": {"M1", "M3"}, "head": {"M1", "M2", "M3"}})
+        arm("RED: a shard whose every module the change ADDS is refused from the trees (run 48758446075's shard 2)",
+            len(_pp) == 1 and "shard 2/2 holds no module of the base tree" in _pp[0], _pp)
+        arm("control: the same plan over two trees that both hold M2 is populated",
+            plan_population_problems(2, _ex, {"base": {"M1", "M2"}, "head": {"M1", "M2", "M3"}}) == [])
+        _pp = plan_population_problems(2, _ex, {"base": {"M1", "M2"}, "head": {"M1", "M3"}})
+        arm("RED: …and a shard the change EMPTIES (its only module deleted) is refused on the head side",
+            len(_pp) == 1 and "shard 2/2 holds no module of the head tree" in _pp[0], _pp)
         # D502 §3: a module no run has read is placed from a stated estimate; an estimate for a read one refuses.
         p_est = os.path.join(td, "walls.json")
         plan, load, w = shard_plan(p_est, 2, {"GN": 15.0})
@@ -3390,6 +3548,12 @@ def selftest_measure():
     if not _syn:
         print("   ⛔ arm 2 NOT RUN: no base pass of arm 1 read X86.Syntax (every one UNREAD), so the plant cannot be "
               "sized from this run. Unmeasured, not a verdict.")
+        # ⚖️ ROW 217 (D514): THIS rc 3 GETS ITS OWN VERDICT LINE. ci.yml's summary and the published check read the
+        # first `delta-gate measured selftest:` line, and this path printed none, so arm 1's NEUTRAL (kent's LOW 1 on
+        # f4b5b73, D513 §3) reached the PR as "no verdict line; rc 3". The rc is unchanged.
+        print(f"delta-gate measured selftest: UNMEASURED — arm 1 read {PLANT_MODULE} on no base pass (every one "
+              f"UNREAD), so arm 2 was not run: its plant cannot be sized from this run. Neither a pass nor a miss "
+              f"(D513 §3, D514).")
         return 3
     syn_base = statistics.median(_syn)
     syn_budget = effective(budgets.get("X86.Syntax", default_ms), syn_base, floor)
@@ -3455,7 +3619,12 @@ def selftest_measure():
     # defect to find"), and §3's first form turned a run that never read the planted module into a green NEUTRAL that
     # 94ee90c had FAILed. Undecided means: no pass of either side left the plant's module unread, each side read it at
     # least twice, and the one-unit rule (`judge_delta`, D154) calls it UNMEASURABLE against the budget `verdict` applies.
-    _unread1 = any(PLANT_MODULE in (r.get("unread") or []) for s_ in ("base", "head") for r in d1["readings"][s_])
+    # ⚖️ ROW 215 (kent's NOTE on f4b5b73): an arm 2 that left its plant's module UNREAD on ANY pass is a REFUSAL, and
+    # it is WORDED as one. It FAILs (rc 1, as D511 §4 rules), but the run never read the plant it planted, so it is not
+    # "a REAL miss": it printed that for one unread head pass of four while `verdict` called the unit UNMEASURABLE.
+    _ur1 = {s_: sum(1 for r in d1["readings"][s_] if PLANT_MODULE in (r.get("unread") or [])) for s_ in ("base", "head")}
+    _unread1 = any(_ur1.values())
+    _urt = " and ".join(f"{_ur1[s_]} of {len(d1['readings'][s_])} {s_}" for s_ in ("base", "head") if _ur1[s_])
     _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
              if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
     _j1 = (judge_delta(_b1, _h1, _bud1)
@@ -3469,6 +3638,9 @@ def selftest_measure():
                    f"budget: the band straddles it" if _j1 else f"{PLANT_MODULE} was not judged")
             print(f"      ⚠️  UNMEASURABLE on arm 2 at --repeats {repeats}: {_jt}, so this run neither saw nor missed "
                   f"the plant. A statement about the box, not the gate (D511 §3-§4).")
+        elif _unread1:
+            print(f"      ⛔ REFUSED on arm 2: {PLANT_MODULE} was UNREAD on {_urt} passes, so this run did not read the "
+                  f"plant it planted. A defect to find (D511 §4, row 215), not a measured miss.")
         for l in lines1:
             print("      " + l)
 
@@ -3488,6 +3660,11 @@ def selftest_measure():
               f" on the same box and is not read either. Not a miss: at a family-wise 5% "
               f"cut this is expected about once in twenty conclusive runs (D224).")
         return 3
+    if bad and _unread1 and "planted-constructor arm" in bad:
+        print(f"delta-gate measured selftest: FAIL ({len(bad)} of 2 arms) — arm 1 was clean, and arm 2 REFUSED its own "
+              f"reading: {PLANT_MODULE} was UNREAD on {_urt} passes, so the run never read its plant. A defect to find "
+              f"(D511 §4, row 215), neither a measured miss nor UNMEASURED.")
+        return 1
     if bad:
         print(f"delta-gate measured selftest: FAIL ({len(bad)} of 2 arms) — arm 1 was "
               f"clean, so this is a REAL miss")
@@ -3573,12 +3750,9 @@ def main():
         print(f"@shards {_n}")
         for m in sorted(plan, key=lambda x: (plan[x], -w[x], x)):
             print(f"{m} {plan[m]}")
-        print(f"# estimated wall per pass, from {arg('--shard-plan')}'s head passes: "
+        print(f"# estimated wall of one base pass plus one head pass, from {arg('--shard-plan')}: "
               + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
-              + f" (one unsharded pass {sum(load):.0f} s)")
-        _tw = [m for m in decl_pass_modules(json.load(open(arg("--shard-plan"), encoding="utf-8"))) if m in w]
-        print(f"# weighed twice (D502: read again for per-declaration times; the second pass estimated as the "
-              f"module's own wall): {', '.join(f'{m} {w[m]:.0f} s' for m in _tw) or 'none'}")
+              + f" (unsharded {sum(load):.0f} s)")
         print("# ESTIMATED, not read (D502 §3" + (f", from {arg('--estimate')}" if arg("--estimate") else "") + "): "
               + (', '.join(f'{m} {w[m]:.0f} s' for m in sorted(_est, key=lambda x: -w[x])) if _est else 'none'))
         return 0

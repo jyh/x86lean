@@ -101,6 +101,7 @@ if __name__ == "__main__":
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -113,6 +114,7 @@ sys.path.insert(0, HERE)
 
 import deterministic_cost as dc        # noqa: E402  the ku instrument
 import kernel_delta as kd              # noqa: E402  base resolution, budgets, ceilings, box stamp
+import kernel_cost as kc               # noqa: E402  the shard plan's reader and its total function (D548)
 
 BUDGET_FILE = os.environ.get("X86LEAN_KU_BUDGET",
                              os.path.join(ROOT, "scripts", "ku_delta_budget.txt"))
@@ -287,10 +289,12 @@ def new_modules(base_worktree, modules):
                                                      m.replace(".", os.sep) + ".lean")))
 
 
-def ku_of(worktree, modules, build=None):
+def ku_of(worktree, modules, build=None, secs=None):
     """{module: ku} for one tree. ⛔ Exact, so ONE reading a side is the reading —
     there are no repeats here because there is nothing for repeats to average.
-    `build` (D506): the build targets for a scoped reading; None builds the whole tree, as before."""
+    `build` (D506): the build targets for a scoped reading; None builds the whole tree, as before.
+    `secs` (D548): a dict that receives each read module's wall seconds, the weights the next shard plan derives from
+    (the first read of a tree carries its whole-tree build)."""
     out = {}
     for m in modules:
         t0 = time.time()
@@ -312,6 +316,8 @@ def ku_of(worktree, modules, build=None):
             sys.exit(2)
         out[m] = (sum(reading["ku"].values())
                   + reading["orphans"]["orphan_kernel_unfoldings"])
+        if secs is not None:
+            secs[m] = round(time.time() - t0, 1)
         print(f"  ku {m:20} {out[m]:>9,}   {time.time() - t0:4.1f}s", flush=True)
     return out
 
@@ -375,6 +381,245 @@ def subject_problem(modules, subject):
             f"missing {sorted(want - got)}, outside the scope {sorted(got - want)}")
 
 
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ⭐ D548 (row 255): THE NULL-PAIR SKIP AND THE SHARDS. This gate had neither, and it was the update-branch's draw.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Measured at the forge 2026-12-11 on three open PRs, none of which changes a `.lean`: every kernel-delta-shard ran
+# 21-30 s (kernel_delta's null-pair SKIP), while this job read all 118 modules of both trees each time: 230 min (#268),
+# 304 (#265, six under the step's 310) and a TIMEOUT at 310 with 140 of 236 read (#267). Δku on such a range is zero
+# BY CONSTRUCTION: one exact count over the same inputs on both sides (D187 read it exactly 0 on every no-op commit).
+# ⇒ (1) THE SKIP is kernel_delta's own argued classifier (`kd.null_pair_reason`, an INVERTED default: a `.lean`, a
+#   PROFILER_PATH, the toolchain, the manifest or an UNCLASSIFIED path measures), REUSED, never re-minted
+#   [[feedback-duplicate-born-in-agreement]], plus this gate's OWN method: a range that changes a file carrying Δku's
+#   reading, its allowance or its shard plan (KU_METHOD_PATHS) MEASURES, so a change to this gate is exercised on the
+#   real tree. ⚠️ `scripts/` is exempt for kernel time, which is why the second clause exists: without it a change to
+#   this very file would skip this very gate.
+# ⇒ (2) THE SHARDS, D474's shape for kernel-delta: `--shard i/N --out F` reads its modules on both trees and JUDGES
+#   NOTHING; `--sharded-verdict DIR` merges the N records BY REFUSAL and runs the one `verdict` over them, in the job
+#   still named `ku-delta` (ci_verdict_receipt and the READINGS-JSON harvester read that name). Per module nothing
+#   moves: Δku is exact and machine-independent (D185), so a module's two readings may come from any shard; the ms
+#   half (A′'s units) is read WHOLE in shard MS_SHARD, so its base and head stay one machine, one session, as before.
+#   Each shard keeps the whole-tree build (`build=None`), so no reading condition moves either; the price is a build
+#   per shard (44 min a tree on #265's draw), paid in runner minutes, not wall clock.
+KU_SHARD_FILE = os.path.join(HERE, "ku_delta_shards.txt")
+KU_METHOD_PATHS = ("scripts/ku_delta.py", "scripts/deterministic_cost.py", "scripts/ku_delta_budget.txt",
+                   "scripts/ku_delta_shards.txt", "scripts/lean_route.py")
+MS_SHARD = 1
+
+
+def ku_null_pair_reason(base, head, cwd=None):
+    """Why this range cannot move a Δku reading or its allowance, or None if it might. None whenever a changed path
+    is one of this gate's own (KU_METHOD_PATHS); otherwise kernel_delta's argued classifier decides (`cwd` exists so
+    the arms can drive it against a fixture repository)."""
+    changed = [p for p in kd.git("diff", "--name-only", "--no-renames", base, head, cwd=cwd or ROOT).split("\n")
+               if p.strip()]
+    if any(p in KU_METHOD_PATHS for p in changed):
+        return None
+    return kd.null_pair_reason(base, head, cwd=cwd)
+
+
+def print_skip(base, head, why):
+    print(f"⏭️  SKIP — NULL PAIR (D548): {base[:9]} → {head[:9]} changes nothing that reaches a Δku reading, its "
+          f"allowance or its shard plan, so Δku is ZERO BY CONSTRUCTION and nothing is measured.")
+    if isinstance(why, str):
+        print(f"     {why}")
+    else:
+        for path, reason in why:
+            print(f"     {path}: {reason.split('. ')[0]}")
+        print(f"   ⇒ {len(why)} changed path(s), each with a STATED reason (kernel_delta.null_pair_reason, the "
+              f"inverted default), none of this gate's own: {', '.join(KU_METHOD_PATHS)}.")
+    print("   ⚠️ LIMIT: A′'s ms half is not read either. It judges the TREE, the base's own run judged that tree, and a "
+          "range that changes nothing `lake` reads cannot move it.")
+
+
+def skip_summary_md(base, head, why):
+    n = 1 if isinstance(why, str) else len(why)
+    return (f"## ku-delta — SKIP (a null pair, D548)\n\n`{base[:9]}` → `{head[:9]}`: {n} changed path(s), none "
+            f"reaching a Δku reading, its allowance or its shard plan; Δku is zero by construction and nothing was "
+            f"measured. The paths and their reasons are in this job's log.\n")
+
+
+def shard_modules(modules, spec, path=None):
+    """The modules of `modules` shard `spec` (`i/N`) reads, by the plan in `path` (KU_SHARD_FILE): its explicit line,
+    else crc32(name) mod N + 1 (`kernel_cost.shard_of`, a TOTAL function, so a module no line names is still read).
+    Refuses (rc 2) a malformed spec or plan, and an N the plan does not hold."""
+    path = path or KU_SHARD_FILE
+    try:
+        i, n = kc.parse_shard(spec)
+        plan_n, explicit = kc.read_shard_plan(path)
+    except (ValueError, OSError) as e:
+        refuse(f"⛔ the ku shard cannot be chosen: {e}")
+    if n != plan_n:
+        refuse(f"⛔ --shard {spec}: the plan in {os.path.basename(path)} has @shards {plan_n}, not {n}")
+    return [m for m in modules if kc.shard_of(m, n, explicit) == i]
+
+
+def merge_shard_records(datas, population, path=None):
+    """(merged, problems) for the N shard records of one run; problems non-empty ⇒ merged is None.
+    ⛔ A MERGE IS REFUSED, NEVER PADDED (D474's law): a missing or duplicate shard, records of another plan or of
+    different revisions, a planted, scoped, reused or SKIP record, a module read by the wrong shard or by two, a shard
+    whose two sides read different modules, the ms half anywhere but MS_SHARD (or absent from it), and a union that is
+    not `population` each refuse and say which. A missing shard is not a zero."""
+    path = path or KU_SHARD_FILE
+    if not datas:
+        return None, ["no shard records at all: an empty set is not a merged reading of nothing"]
+    probs, specs = [], []
+    for d in datas:
+        try:
+            specs.append(kc.parse_shard(str(d.get("shard") or "")))
+        except ValueError as e:
+            probs.append(f"a record that is not a shard's ({e})")
+    if probs:
+        return None, probs
+    ns = sorted({n for _i, n in specs})
+    if len(ns) != 1:
+        return None, [f"shards of different plans (N = {ns})"]
+    n = ns[0]
+    try:
+        plan_n, explicit = kc.read_shard_plan(path)
+    except (ValueError, OSError) as e:
+        return None, [f"the plan cannot be read ({e})"]
+    if plan_n != n:
+        probs.append(f"the records are shards of N = {n} and the plan holds @shards {plan_n}")
+    idx = sorted(i for i, _n in specs)
+    if idx != list(range(1, n + 1)):
+        probs.append(f"shards present {idx}; the plan needs exactly 1..{n} once each (a missing or duplicate shard "
+                     f"is not a zero)")
+    for key in ("base_rev", "head_rev"):
+        vals = sorted({str(d.get(key)) for d in datas})
+        if len(vals) != 1:
+            probs.append(f"shards disagree on {key}: {vals}")
+    owner = {}
+    for (i, _n), d in zip(specs, datas):
+        # kent's LOW on #269: a null or mistyped reading merged and the verdict then died with a TypeError, rc 1, the
+        # code this gate reserves for a FAILING change. A reading is a {module: int} map, or the merge refuses.
+        for k in ("base_ku", "head_ku"):
+            v = d.get(k)
+            if not isinstance(v, dict) or any(type(x) is not int for x in v.values()):
+                probs.append(f"shard {i}'s {k} is not a {{module: int}} map ({type(v).__name__})")
+        for k in ("base_ms", "head_ms"):
+            if not isinstance(d.get(k, {}), dict):
+                probs.append(f"shard {i}'s {k} is not a map ({type(d.get(k)).__name__})")
+        if d.get("planted") or d.get("subject") or d.get("base_reused") or d.get("skip"):
+            probs.append(f"shard {i}'s record is not a gate reading (planted, subject-scoped, reused or a SKIP)")
+        b = set(d["base_ku"]) if isinstance(d.get("base_ku"), dict) else set()
+        h = set(d["head_ku"]) if isinstance(d.get("head_ku"), dict) else set()
+        if b != h:
+            probs.append(f"shard {i} read different modules on its two sides: {sorted(b ^ h)[:5]}")
+        wrong = sorted(m for m in b | h if kc.shard_of(m, n, explicit) != i)
+        if wrong:
+            probs.append(f"shard {i} read {len(wrong)} module(s) the plan puts in another shard: {wrong[:5]}")
+        has_ms = bool(d.get("ms_units") or d.get("base_ms") or d.get("head_ms"))
+        if (i == MS_SHARD) != has_ms:
+            probs.append(f"shard {i} {'carries' if has_ms else 'lacks'} the ms half, which shard {MS_SHARD} alone reads")
+        for m in sorted(b | h):
+            if owner.setdefault(m, i) != i:
+                probs.append(f"{m} read by shard {owner[m]} AND shard {i}")
+    got, want = set(owner), set(population)
+    if want - got:
+        probs.append(f"{len(want - got)} module(s) of the two trees read by NO shard: {sorted(want - got)[:8]}")
+    if got - want:
+        probs.append(f"{len(got - want)} module(s) read that neither tree has: {sorted(got - want)[:8]}")
+    if probs:
+        return None, sorted(set(probs))
+    ordered = [d for _i, d in sorted(zip([i for i, _n in specs], datas), key=lambda t: t[0])]
+    ms = ordered[MS_SHARD - 1]
+    merged = {"base_rev": ms["base_rev"], "head_rev": ms["head_rev"], "subject": None,
+              "ms_units": ms.get("ms_units"), "planted": False, "base_reused": False,
+              "box": f"{ms.get('box')}  [shard {MS_SHARD} of {n}: the ms half; Δku from all {n}]",
+              "machine": ms.get("machine"), "machines": [d.get("machine") for d in ordered],
+              "shard": f"merged {n}/{n}", "base_ku": {}, "head_ku": {}, "base_secs": {}, "head_secs": {},
+              "new_modules": sorted({m for d in ordered for m in d.get("new_modules") or []}),
+              "base_ms": dict(ms.get("base_ms") or {}), "head_ms": dict(ms.get("head_ms") or {})}
+    for d in ordered:
+        for k in ("base_ku", "head_ku", "base_secs", "head_secs"):
+            merged[k].update(d.get(k) or {})
+    return merged, []
+
+
+def merged_from(dirpath, base_rev, head_rev):
+    """The merged record of the shard records in `dirpath`, or a refusal (rc 2) naming every problem. The records
+    must be of THIS range: a shard that measured another base or head is not a reading of the change judged here."""
+    files = sorted(f for f in (os.listdir(dirpath) if os.path.isdir(dirpath) else []) if f.endswith(".json"))
+    datas = []
+    for f in files:
+        try:
+            with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
+                datas.append(json.load(fh))
+        except (OSError, ValueError) as e:
+            refuse(f"⛔ the shard record {f} cannot be read: {e}")
+    print(f"{len(files)} shard record(s) in {dirpath}: {', '.join(files) or 'none'}", flush=True)
+    merged, probs = merge_shard_records(datas, gate_population(base_rev, head_rev))
+    if merged is not None and (merged["base_rev"], merged["head_rev"]) != (base_rev, head_rev):
+        probs = [f"the shards measured {merged['base_rev'][:9]} → {merged['head_rev'][:9]} and this job judges "
+                 f"{base_rev[:9]} → {head_rev[:9]}"]
+    if probs:
+        refuse("⛔ the shard records do not merge into one reading of this change (D548), so there is no verdict:\n"
+               + "\n".join(f"   - {p}" for p in probs))
+    print(f"merged: {len(merged['head_ku'])} modules from {merged['shard']}, the ms half from shard {MS_SHARD} "
+          f"({merged['machine']}); the shards ran on {', '.join(str(m) for m in merged['machines'])}", flush=True)
+    return merged
+
+
+# ⭐ D548: THE PLAN IS DERIVED, NOT CHOSEN. Its weights are the read seconds a `ku-delta` log prints per module
+# (`ku_of`'s line), summed over both sides, with each side's FIRST read dropped and named: that read carries the
+# whole-tree build (#265's `Tests`, 2,639 s), which every shard pays once anyway. The greedy rule is kernel_delta's
+# `shard_plan` (longest first, each to the least-loaded shard), restated rather than factored out: that function reads
+# a kernel-time readings file, and moving its loop would touch kernel_delta.py, a PROFILER_PATH, so the change would
+# make every kernel-delta shard MEASURE on its own PR, the very draw this row removes.
+KU_LOG_LINE = re.compile(r"\bku (\S+)\s+[0-9,]+\s+([0-9]+(?:\.[0-9]+)?)s\s*$")
+
+
+def times_from_log(text):
+    """({module: seconds over both sides}, [the first read of each side, dropped]) from a `ku-delta` log."""
+    times, dropped, side, first = {}, [], None, False
+    for line in text.splitlines():
+        if line.rstrip().endswith(("base tree:", "head tree:")):
+            side, first = line.rstrip()[-10:-6], True
+            continue
+        m = KU_LOG_LINE.search(line)
+        if not m or side is None:
+            continue
+        if first:
+            dropped.append(f"{side}:{m.group(1)}")
+            first = False
+            continue
+        times[m.group(1)] = times.get(m.group(1), 0.0) + float(m.group(2))
+    return times, dropped
+
+
+def shard_plan_from_times(times, n):
+    """({module: shard}, [load per shard]) balancing `times` over n shards, longest first, each to the least-loaded."""
+    load, plan = [0.0] * n, {}
+    for m in sorted(times, key=lambda x: (-times[x], x)):
+        k = min(range(n), key=lambda s: (load[s], s))
+        plan[m] = k + 1
+        load[k] += times[m]
+    return plan, load
+
+
+def print_shard_plan(log, n):
+    """Print a `ku_delta_shards.txt` body derived from a `ku-delta` job log (`--shard-plan-log LOG --shards N`)."""
+    try:
+        n = int(n)
+        text = open(log, encoding="utf-8", errors="replace").read()
+    except (TypeError, ValueError, OSError) as e:
+        refuse(f"⛔ --shard-plan-log LOG --shards N: {e}")
+    times, dropped = times_from_log(text)
+    if not times or n < 1:
+        refuse(f"⛔ no `ku <module> <n> <secs>s` line under a `base tree:`/`head tree:` header in {log}, or N < 1")
+    plan, load = shard_plan_from_times(times, n)
+    print(f"# DERIVED by `python3 scripts/ku_delta.py --shard-plan-log <log> --shards {n}` from {os.path.basename(log)}:"
+          f" {len(times)} modules weighed by their read seconds over both sides;")
+    print(f"# dropped (each side's first read, which carries the whole-tree build): {', '.join(dropped)}.")
+    print("# Load per shard, seconds of reads over both sides (each shard also pays the two builds): "
+          + ", ".join(f"{k + 1}: {v:,.0f}" for k, v in enumerate(load)))
+    print(f"@shards {n}")
+    for m in sorted(plan, key=lambda x: (plan[x], -times[x], x)):
+        print(f"{m} {plan[m]}")
+    return 0
+
+
 def ms_of(worktree):
     """{module: kernel ms} for one tree, through the SAME profiler every other
     gated kernel number in this repository comes from (`kernel_cost.py`)."""
@@ -407,7 +652,7 @@ def reused_base(base_from, rev, modules, machine):
                    "new": list(base_from.get("new_modules") or [])})
 
 
-def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=None):
+def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=None, shard=None):
     """⭐ BOTH ARMS GET THE IDENTICAL MEASUREMENT — the arm switch lives in
     `verdict` alone. That is not an economy, it is what makes the red-first
     demonstration mean anything: a plant that A passes and A′ refuses has to be a
@@ -417,9 +662,20 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
     `base_from`: a reading of the SAME unplanted revision taken earlier in this run (ARM 1's), whose head side becomes
     this measurement's base instead of measuring that tree again (`reused_base` says when it may).
     `subject` (D506): module names to build, profile and read, instead of the tree; the record says `subject`, and
-    `verdict` judges such a record only with per-run ceilings. `main` never passes it."""
+    `verdict` judges such a record only with per-run ceilings. `main` never passes it.
+    `shard` (D548): `i/N`, read only the modules the plan puts in shard i (both trees, the whole-tree build kept), and
+    A′'s ms half only in shard MS_SHARD; the record carries `shard` and no verdict is taken on it alone."""
+    if os.environ.get("X86LEAN_KU_REFUSE_MEASURE"):
+        # D548: the selftest's REFUSING STUB for the one side-effecting path (worktrees, builds, the fleet lock), set
+        # for every arm that runs `main` in a child, so a mutant that loses the SKIP refuses here instead of measuring.
+        refuse("⛔ MEASURE-STUB: measure() reached under X86LEAN_KU_REFUSE_MEASURE (a selftest arm's stub); nothing "
+               "was built or read")
+    if shard and subject:
+        refuse("⛔ a shard reads its part of the TREE and a subject is a scope of its own: one measurement does one")
     only = [m.replace(".", "/") + ".lean" for m in subject] if subject else None
     units = None if subject else ms_units()
+    if shard and kc.parse_shard(shard)[0] != MS_SHARD:
+        units = []
     decls = sorted(kd.gated_declarations())
 
     def prof(wt):
@@ -430,6 +686,7 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         return kd.profile(wt, decls, only=files) if files else {"modules": {}, "unread": []}
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-kudelta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
+    base_secs, head_secs = {}, {}
     made = []
     try:
         sides = ((head_wt, head_rev),) if base_from else ((base_wt, base_rev), (head_wt, head_rev))
@@ -442,9 +699,13 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         if subject:
             print(f"SUBJECT ONLY (D506): building, profiling and reading {len(subject)} module(s), not the tree: "
                   f"{', '.join(subject)}", flush=True)
-        if units is not None:
-            print(f"ms READ FOR A′'s {len(units)} UNIT(S) ONLY (D508): {', '.join(units)}; ku for every module "
-                  f"file of both trees", flush=True)
+        if units is not None and shard and not units:
+            print(f"SHARD {shard} (D548): no ms reading here (A′'s ms half is shard {MS_SHARD}'s); ku for this shard's "
+                  f"modules of both trees", flush=True)
+        elif units is not None:
+            scope = "this shard's modules" if shard else "every module file"
+            print(f"ms READ FOR A′'s {len(units)} UNIT(S) ONLY (D508): {', '.join(units)}; ku for {scope} of both "
+                  f"trees", flush=True)
         if base_from is None:
             print("profiling base …", flush=True)
             base_p = prof(base_wt)
@@ -464,23 +725,27 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
             modules = gate_population(base_rev, head_rev)
             print(f"{len(modules)} modules: every module file of both trees (D508; `kernel_cost.modules()`'s rule, "
                   f"read from git)", flush=True)
+            if shard:
+                modules = shard_modules(modules, shard)
+                print(f"SHARD {shard} (D548): {len(modules)} of them, by {os.path.basename(KU_SHARD_FILE)}", flush=True)
         if base_from is None:
             new = new_modules(base_wt, modules)
             print("base tree:", flush=True)
-            base_ku = ku_of(base_wt, modules, build=subject)
+            base_ku = ku_of(base_wt, modules, build=subject, secs=base_secs)
         else:
             problem, side = reused_base(base_from, kd.git("rev-parse", base_rev), modules, kd.socket.gethostname())
             if problem:
                 refuse(f"⛔ ARM 2's base cannot be reused: {problem}.")
             new, base_ku = side["new"], side["ku"]
         print("head tree:", flush=True)
-        head_ku = ku_of(head_wt, modules, build=subject)
+        head_ku = ku_of(head_wt, modules, build=subject, secs=head_secs)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),
                 "subject": sorted(subject) if subject else None, "ms_units": units,
                 "planted": bool(plant), "base_reused": base_from is not None, "box": kd.box_stamp(),
                 "machine": kd.socket.gethostname(),
-                "base_ku": base_ku, "head_ku": head_ku, "new_modules": new,
+                "base_ku": base_ku, "head_ku": head_ku, "new_modules": new, "shard": shard,
+                "base_secs": base_secs, "head_secs": head_secs,
                 "base_ms": base_p["modules"], "head_ms": head_p["modules"]}
     finally:
         if keep is None:
@@ -1156,6 +1421,193 @@ def selftest():
         check("D508: the gate's population comes from `gate_population`, never from the units' profiles",
               "modules = gate_population(base_rev, head_rev)" in src_m
               and "files = ms_unit_files(wt, units)" in src_m)
+
+        # ── D548 (row 255): the null-pair SKIP, the shards and their merge. Driven red BACKWARDS (the code landed in
+        # the same commit): each mutant named in D548 §5 was applied to this file and the arms it names went red.
+        import lean_route as _lr
+        from contextlib import redirect_stdout as _rs
+        from io import StringIO as _SIO
+        _rel = lambda f: os.path.relpath(os.path.abspath(f), ROOT).replace(os.sep, "/")
+        own = {_rel(__file__), _rel(dc.__file__), _rel(os.path.join(ROOT, "scripts", "ku_delta_budget.txt")),
+               _rel(KU_SHARD_FILE), _rel(_lr.__file__)}
+        check(f"D548: KU_METHOD_PATHS is exactly the files carrying Δku's reading, allowance, plan and route "
+              f"{sorted(own)}", own == set(KU_METHOD_PATHS))
+        fx = os.path.join(tmp, "nullpair")
+        os.makedirs(fx)
+
+        def fgit(*a):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null",
+                                   "-c", "commit.gpgsign=false", *a], cwd=fx, capture_output=True, text=True)
+
+        def fwrite(edits):
+            for pth, body in edits.items():
+                os.makedirs(os.path.dirname(os.path.join(fx, pth)) or fx, exist_ok=True)
+                with open(os.path.join(fx, pth), "w", encoding="utf-8") as fh:
+                    fh.write(body)
+        fgit("init", "-q")
+        fwrite({"X86/A.lean": "def a := 1\n", "docs/n.md": "n\n", "scripts/other.py": "x = 1\n",
+                "lean-toolchain": "v\n", **{pth: "p\n" for pth in KU_METHOD_PATHS}})
+        fgit("add", "-A")
+        fgit("commit", "-qm", "base")
+        base0 = fgit("rev-parse", "HEAD").stdout.strip()
+
+        def decide(edits):
+            fgit("checkout", "-q", "--detach", base0)
+            fwrite(edits)
+            fgit("add", "-A")
+            fgit("commit", "-qm", "x", "--allow-empty")
+            with _rs(_SIO()):
+                why = ku_null_pair_reason(base0, fgit("rev-parse", "HEAD").stdout.strip(), cwd=fx)
+            return "SKIP" if why is not None else "MEASURE"
+        cases = [("a docs-only range SKIPs", {"docs/n.md": "m\n"}, "SKIP"),
+                 ("an exempt script SKIPs (kernel_drift's `scripts/` rule)", {"scripts/other.py": "x = 2\n"}, "SKIP"),
+                 ("identical trees SKIP", {}, "SKIP"),
+                 ("a `.lean` MEASURES", {"X86/A.lean": "def a := 2\n"}, "MEASURE"),
+                 ("the toolchain MEASURES", {"lean-toolchain": "w\n"}, "MEASURE"),
+                 ("an UNCLASSIFIED path MEASURES (the inverted default)", {"weird.cfg": "w\n"}, "MEASURE"),
+                 ("⛔ a docs edit BESIDE this gate's file MEASURES", {"docs/n.md": "o\n", "scripts/ku_delta.py": "r\n"},
+                  "MEASURE")]
+        cases += [(f"⛔ this gate's own {pth} MEASURES (`scripts/` alone would skip it)", {pth: "q\n"}, "MEASURE")
+                  for pth in KU_METHOD_PATHS]
+        for name, edits, want in cases:
+            check(f"D548 null pair: {name}", decide(edits) == want)
+
+        def code_of(fn):
+            try:
+                with _rs(_SIO()):
+                    fn()
+            except SystemExit as e:
+                return e.code
+            return None
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            with _rs(_SIO()):
+                popu = gate_population("HEAD", "HEAD")
+            n_plan = kc.read_shard_plan(KU_SHARD_FILE)[0]
+            parts = [shard_modules(popu, f"{i}/{n_plan}") for i in range(1, n_plan + 1)]
+            wrong_n = code_of(lambda: shard_modules(popu, f"1/{n_plan + 1}"))
+        finally:
+            os.chdir(here)
+        flat = [m for part in parts for m in part]
+        check(f"D548: the plan's {n_plan} shards partition the tree's {len(popu)} modules, each read exactly once",
+              sorted(flat) == sorted(popu) and len(flat) == len(set(flat)))
+        check("D548: every shard of the committed plan reads at least one module", all(parts))
+        check("D548: a /N the plan does not hold refuses, rc 2", wrong_n == 2)
+        plan_f = _fixture(tmp, "@shards 3\nM.a 1\nM.b 2\nM.c 3\n")
+
+        def rec(i, mods, **kw):
+            r = {"shard": f"{i}/3", "base_rev": "B" * 40, "head_rev": "H" * 40, "planted": False, "subject": None,
+                 "base_reused": False, "machine": f"vm{i}", "box": f"box{i}", "new_modules": [],
+                 "base_ku": {m: 10 for m in mods}, "head_ku": {m: 11 for m in mods},
+                 "base_secs": {m: 1.0 for m in mods}, "head_secs": {m: 1.0 for m in mods},
+                 "ms_units": ["M.a"] if i == MS_SHARD else [], "base_ms": {"M.a": 5.0} if i == MS_SHARD else {},
+                 "head_ms": {"M.a": 6.0} if i == MS_SHARD else {}}
+            r.update(kw)
+            return r
+        pop3 = ["M.a", "M.b", "M.c"]
+        good = [rec(1, ["M.a"]), rec(2, ["M.b"]), rec(3, ["M.c"])]
+        mg, pr = merge_shard_records(good, pop3, path=plan_f)
+        check("D548 merge CONTROL: three whole shards merge into every module's two readings",
+              pr == [] and mg is not None and mg["head_ku"] == {"M.a": 11, "M.b": 11, "M.c": 11}
+              and mg["base_ku"] == {"M.a": 10, "M.b": 10, "M.c": 10})
+        check("D548 merge: the ms half, the box and the machine are shard 1's, every shard's machine is named",
+              mg is not None and mg["head_ms"] == {"M.a": 6.0} and mg["machine"] == "vm1"
+              and mg["machines"] == ["vm1", "vm2", "vm3"])
+        check("D548 merge: the shards' order in the input does not matter",
+              merge_shard_records(good[::-1], pop3, path=plan_f)[0] == mg)
+
+        def refused(datas, needle, pop=pop3):
+            m, p = merge_shard_records(datas, pop, path=plan_f)
+            return m is None and any(needle in x for x in p)
+        check("⛔ D548 merge: a MISSING shard refuses (a missing shard is not a zero)",
+              refused(good[:2], "shards present [1, 2]"))
+        check("D548 merge: a duplicate shard refuses", refused(good + [rec(3, ["M.c"])], "once each"))
+        check("D548 merge: a module read by the wrong shard refuses",
+              refused([rec(1, ["M.a", "M.b"]), rec(2, []), rec(3, ["M.c"])], "puts in another shard"))
+        check("D548 merge: a module read by two shards refuses",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b", "M.a"]), rec(3, ["M.c"])], "AND shard"))
+        check("D548 merge: shards of different revisions refuse",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], head_rev="X" * 40), rec(3, ["M.c"])], "disagree on head_rev"))
+        check("D548 merge: the ms half outside shard 1 refuses",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], base_ms={"M.a": 1.0}), rec(3, ["M.c"])], "carries the ms half"))
+        check("D548 merge: shard 1 without the ms half refuses",
+              refused([rec(1, ["M.a"], ms_units=[], base_ms={}, head_ms={}), rec(2, ["M.b"]), rec(3, ["M.c"])],
+                      "lacks the ms half"))
+        check("⛔ D548 merge: a module of the trees that NO shard read refuses",
+              refused(good, "read by NO shard", pop=pop3 + ["M.d"]))
+        check("D548 merge: a module neither tree has refuses", refused(good, "neither tree has", pop=pop3[:2]))
+        check("D548 merge: a SKIP record is never merged as a reading",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], skip=True), rec(3, ["M.c"])], "SKIP"))
+        # kent's LOWs on #269 (X1-X3 survived the 115 arms): each remaining refusal gets an arm.
+        for key, val in (("planted", True), ("subject", ["M.b"]), ("base_reused", True)):
+            check(f"D548 merge: a {key} record is never merged as a reading",
+                  refused([rec(1, ["M.a"]), rec(2, ["M.b"], **{key: val}), rec(3, ["M.c"])], "not a gate reading"))
+        check("D548 merge: shards of two plans' N refuse",
+              refused([rec(1, ["M.a"]), dict(rec(2, ["M.b"]), shard="2/4"), rec(3, ["M.c"])], "different plans"))
+        check("D548 merge: a NULL reading refuses (it reached `verdict` as a TypeError, rc 1, before)",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], base_ku=None, head_ku=None), rec(3, ["M.c"])],
+                      "is not a {module: int} map"))
+        check("D548 merge: a reading that is not an int refuses",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], head_ku={"M.b": "11"}), rec(3, ["M.c"])],
+                      "is not a {module: int} map"))
+        check("D548 merge: a shard whose two sides read different modules refuses",
+              refused([rec(1, ["M.a"]), rec(2, ["M.b"], head_ku={}), rec(3, ["M.c"])], "different modules on its two"))
+        check("D548 merge: records of another plan's N refuse",
+              refused([dict(r, shard=r["shard"].replace("/3", "/4")) for r in good], "plan holds @shards 3"))
+        check("D548 merge: an empty set refuses", refused([], "no shard records"))
+        log = ("x base tree:\n  ku Tests  5  100.0s\n  ku M.a  1,234  2.5s\n  ku M.b  0   (no such module in this "
+               "tree)\ny head tree:\n  ku Tests  5  90.0s\n  ku M.a  1,234  3.5s\n  ku M.b  7  4.0s\n")
+        check("D548 plan: weights sum both sides and drop each side's first read (the build), absent lines unread",
+              times_from_log(log) == ({"M.a": 6.0, "M.b": 4.0}, ["base:Tests", "head:Tests"]))
+        check("D548 plan: longest first, each to the least-loaded shard",
+              shard_plan_from_times({"a": 5, "b": 4, "c": 3, "d": 2}, 2) == ({"a": 1, "b": 2, "c": 2, "d": 1},
+                                                                            [7.0, 7.0]))
+        env = {**os.environ, "X86LEAN_KU_REFUSE_MEASURE": "1"}
+
+        def run_main(*a):
+            r = subprocess.run([sys.executable, __file__, *a], cwd=ROOT, capture_output=True, text=True, env=env)
+            return r.returncode, r.stdout + r.stderr
+        rc_, out_ = run_main("--base", "HEAD", "--head", "HEAD", "--arm", "a")
+        check("⛔ D548: `main` SKIPs an identical pair, rc 0, and never reaches measure() (its stub is set)",
+              rc_ == 0 and "SKIP — NULL PAIR" in out_ and "MEASURE-STUB" not in out_)
+        sk = os.path.join(tmp, "skip-shard.json")
+        rc_, out_ = run_main("--base", "HEAD", "--head", "HEAD", "--shard", f"1/{n_plan}", "--out", sk)
+        check("D548: a SKIP shard SKIPs, rc 0, and writes NO record (kernel-delta's shape; kent's LOW on #269)",
+              rc_ == 0 and "SKIP — NULL PAIR" in out_ and not os.path.exists(sk))
+        rc_, out_ = run_main("--shard", f"1/{n_plan}")
+        check("D548: --shard with no --out refuses, rc 2", rc_ == 2 and "--out" in out_)
+        rc_, out_ = run_main("--shard", f"1/{n_plan}", "--out", sk, "--sharded-verdict", tmp)
+        check("D548: --shard beside --sharded-verdict refuses, rc 2", rc_ == 2 and "one run does one" in out_)
+        # kent's LOW X1: the verdict job refuses shards that measured ANOTHER range, on the real plan and population.
+        head_sha = kd.git("rev-parse", "HEAD")
+        sd = os.path.join(tmp, "shards")
+        os.makedirs(sd)
+        for i, part in enumerate(parts, 1):
+            r = rec(i, part)
+            r.update(shard=f"{i}/{n_plan}", base_rev="0" * 40, head_rev=head_sha,
+                     ms_units=ms_units() if i == MS_SHARD else [])
+            with open(os.path.join(sd, f"ku-shard-{i}.json"), "w", encoding="utf-8") as fh:
+                json.dump(r, fh)
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            other = code_of(lambda: merged_from(sd, head_sha, head_sha))
+            for i in range(1, n_plan + 1):
+                f = os.path.join(sd, f"ku-shard-{i}.json")
+                r = json.load(open(f, encoding="utf-8"))
+                r["base_rev"] = head_sha
+                json.dump(r, open(f, "w", encoding="utf-8"))
+            with _rs(_SIO()):
+                same = merged_from(sd, head_sha, head_sha)
+        finally:
+            os.chdir(here)
+        check("⛔ D548: the verdict job REFUSES shards that measured another range than it judges, rc 2", other == 2)
+        check("D548: CONTROL for that arm: the same records on THIS range merge, every module of the tree once",
+              sorted(same["head_ku"]) == sorted(popu))
+        rc_, out_ = run_main("--base", "HEAD~1", "--head", "HEAD", "--sharded-verdict", os.path.join(tmp, "none"))
+        check("⛔ D548: the verdict over NO shard records refuses, rc 2 (or SKIPs when HEAD~1..HEAD is a null pair)",
+              (rc_ == 2 and "no shard records" in out_) or (rc_ == 0 and "SKIP — NULL PAIR" in out_))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1342,11 +1794,39 @@ def main():
     arm = kd.arg("--arm", "a-prime")
     if arm not in ("a", "a-prime"):
         refuse(f"⛔ --arm is `a` or `a-prime`, not {arm!r}")
+    if "--shard-plan-log" in sys.argv:
+        return print_shard_plan(kd.arg("--shard-plan-log"), kd.arg("--shards"))
+    shard, shard_out, merge_dir = kd.arg("--shard"), kd.arg("--out"), kd.arg("--sharded-verdict")
+    if shard and merge_dir:
+        refuse("⛔ --shard measures and --sharded-verdict judges (D548): one run does one of them")
+    if shard and not shard_out:
+        refuse("⛔ --shard needs --out FILE (D548): a shard's readings are the verdict job's input, and a record "
+               "nobody wrote is read by nobody")
     head = kd.arg("--head", "HEAD")
     base = kd.arg("--base") or kd.resolve_base(head)
-    print(f"ARM {arm.upper()} · {kd.git('rev-parse', base)[:9]} → "
-          f"{kd.git('rev-parse', head)[:9]}")
-    data = measure(base, head, keep=kd.arg("--keep"))
+    brev, hrev = kd.git("rev-parse", base), kd.git("rev-parse", head)
+    print(f"ARM {arm.upper()} · {brev[:9]} → {hrev[:9]}"
+          + (f" · SHARD {shard}" if shard else "") + (f" · THE VERDICT OVER {merge_dir}" if merge_dir else ""))
+    why = ku_null_pair_reason(brev, hrev)
+    if why is not None:
+        print_skip(brev, hrev, why)
+        # A SKIP shard writes NO record, as kernel-delta's shards do (kent's LOW on #269): nothing reads one (the
+        # verdict job SKIPs by the same classifier before it reads any), and an artifact a re-run would upload again
+        # under the same name is a conflict nobody needs.
+        md = kd.arg("--summary")
+        if md:
+            with open(md, "w", encoding="utf-8") as fh:
+                fh.write(skip_summary_md(brev, hrev, why))
+        print(f"ku-delta gate ({arm}): SKIP — a null pair, nothing measured")
+        return 0
+    if shard:
+        data = measure(base, head, keep=kd.arg("--keep"), shard=shard)
+        with open(shard_out, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1)
+        print(f"ku-delta shard {shard}: {len(data['head_ku'])} module(s) read on both trees, written to {shard_out}; "
+              f"NO VERDICT HERE (the `ku-delta` job merges the shards and judges)")
+        return 0
+    data = merged_from(merge_dir, brev, hrev) if merge_dir else measure(base, head, keep=kd.arg("--keep"))
     rc, findings = verdict(data, arm)
     out = kd.arg("--json")
     if out:
