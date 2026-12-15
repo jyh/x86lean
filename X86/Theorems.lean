@@ -2910,4 +2910,402 @@ theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lo
 
 end D455
 
+/-! ⭐ Z3-C4 (D522) P4 — THE C4 REUSE THEOREMS: at registers 0-15 each EVEX.128 arm IS its VEX.128 twin, by `rfl`.
+The arms are the twins' formulas with `getXmmZ`/`setZmmEvex128`, which at `.lo` ARE `getXmm`/`setXmmVex128` by
+definition; `Cpu.getXmmZ_eq` and `Cpu.setZmmEvex128_eq` (X86/Evex.lean) tie them to `getZmm`/`setZmmEvex` at every
+register. Registers 16-31 are the silicon set's to referee. -/
+namespace C4
+
+theorem movg_lo (t : Bool) (sz : Size) (x : XmmReg) (r : GPR) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movg t sz (.lo x) r) s nr = stepVex (.vexmovg t sz x r) s nr := rfl
+
+theorem movgld_lo (sz : Size) (dst : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgld sz (.lo dst) ea) s nr = stepVex (.vexmovgld sz dst ea) s nr := rfl
+
+theorem movgst_lo (sz : Size) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.movgst sz ea (.lo src)) s nr = stepVex (.vexmovgst sz ea src) s nr := rfl
+
+theorem loadq_lo (h : VHalf) (k : VQuadKind) (dst src1 : XmmReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.loadq h k (.lo dst) (.lo src1) ea) s nr = stepVex (.vexloadq h k dst src1 ea) s nr := rfl
+
+theorem storeq_lo (h : VHalf) (k : VQuadKind) (ea : Ea) (src : XmmReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.storeq h k ea (.lo src)) s nr = stepVex (.vexstoreq h k ea src) s nr := rfl
+
+theorem extr_lo (ps : Bool) (sz : Size) (dst : Operand) (src : XmmReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.extr ps sz dst (.lo src) imm) s nr = stepVex (.vexextr ps sz dst src imm) s nr := rfl
+
+theorem insr_lo (sz : Size) (dst src1 : XmmReg) (src : Operand) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.insr sz (.lo dst) (.lo src1) src imm) s nr = stepVex (.vexinsr sz dst src1 src imm) s nr := rfl
+
+end C4
+
+/-! ⭐ Z3-C3 (D525) P4 — THE C3 REUSE THEOREMS: the 128-bit block moves' other spellings (`EvexBlk128`) ARE the i32x4
+arms at every length their encodings exist at (EVEX.256 and .512), each case by `rfl`. At EVEX.128 both halt (#UD), each
+naming its own spelling, so the statements carry `len ≠ .l128`. And the half geometry tied to the lane geometry: a
+256-bit half IS its two 128-bit lanes (`zhalf_zlane`). Registers and values are the silicon set's to referee. -/
+namespace C3
+
+theorem ins128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ins128 sp len dst src1 src imm) s nr = stepEvex (.ins32x4 len dst src1 src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ins128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8)
+    (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ins128m sp len dst src1 ea imm) s nr = stepEvex (.ins32x4m len dst src1 ea imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128 sp len dst src imm) s nr = stepEvex (.ext32x4 len dst src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem ext128m_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (ea : Ea) (src : ZReg) (imm : BitVec 8) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.ext128m sp len ea src imm) s nr = stepEvex (.ext32x4m len ea src imm) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+theorem bcast128_eq (sp : EvexBlk128) (len : EvexLen) (h : len ≠ .l128) (dst : ZReg) (ea : Ea) (s : Cpu)
+    (nr : BitVec 64) :
+    stepEvex (.bcast128 sp len dst ea) s nr = stepEvex (.bcast32x4 len dst ea) s nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+/-- ⭐ Z3-C3 (D525): a 256-bit half IS its two 128-bit lanes, lane 2k lowest. -/
+theorem zhalf_zlane (v : BitVec 512) (k : Nat) : zhalf v k = zlane v (2 * k + 1) ++ zlane v (2 * k) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [zhalf, zlane, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  split <;> rename_i h
+  · rw [decide_eq_true hi, decide_eq_true h, Bool.true_and, Bool.true_and]; congr 1; omega
+  · rw [decide_eq_true hi, decide_eq_true (by omega : i - 128 < 128), Bool.true_and, Bool.true_and,
+      (by omega : 128 * (2 * k + 1) + (i - 128) = 256 * k + i)]
+
+end C3
+
+/-! ⭐ Z3-C1 (D526) P4 — THE C1 LANE IDENTITIES, each by `rfl`. VPDPWSSD's lane IS `vpaddd` of the accumulator and
+`vpmaddwd` of the sources, two Z1-4 rows, so the arm moves with those rows by construction; the theorem pins `dpLane`'s
+`wssd` case to that composition, so an edit of `dpLane` that departs from it is a red here. VPDPBUSD's lane is `vpaddd`
+of the accumulator and the new `vdpbusdLane`. That the composition IS the SDM's VPDPWSSD (D495 §2's pseudocode reading)
+is not a theorem here: it is P2's textbook and P3's silicon to referee. -/
+namespace C1
+
+theorem dpLane_wssd (d a b : BitVec 128) : dpLane .wssd d a b = vbinApply .addd d (vbinApply .maddwd a b) := rfl
+
+theorem dpLane_busd (d a b : BitVec 128) : dpLane .busd d a b = vbinApply .addd d (vlanes 32 vdpbusdLane a b) := rfl
+
+end C1
+
+/-! ⭐ Z3-C2 (D527) P4 — THE ONE-TABLE PERMUTES ARE D492'S FOLD. `permbw`'s value is `vpermvAux` at width w and count
+len/w (`permbw_eq`), and D492's own `permv` arm is that same fold at that same count wherever it is defined, EVEX.256 and
+.512 (`permv_eq`): VPERMB and VPERMW are new instances of the arithmetic silicon already refereed for VPERMD/VPERMQ, and
+the only new arithmetic of the family is `vperm2Aux` (the two-table forms), which P2's textbook and P3's silicon referee. -/
+namespace C2
+
+theorem permbw_eq (k : EvexPermBW) (len : EvexLen) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permbw k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := rfl
+
+theorem permv_eq (k : EvexPermV) (len : EvexLen) (h : len ≠ .l128) (dst idx src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.permv k len dst idx src) s nr =
+      (s.setZmmEvex len dst (vpermvAux k.width (len.bits / k.width) (s.getZmm src) (s.getZmm idx)
+        (len.bits / k.width))).setRip nr := by
+  cases len with
+  | l128 => exact absurd rfl h
+  | l256 => rfl
+  | l512 => rfl
+
+end C2
+
+/-! ⭐ Z3-C5 (D529) P4 — THE TRUTH TABLE, BIT BY BIT, AND THE WIDTH THAT IS NOT THERE. `ternlogAux` is written as eight
+minterms over 512-bit values (so the kernel never loops over bits); `ternlogAux_getLsbD` states what that computes, the
+SDM's per-bit rule: bit i is `imm`'s bit `4·DEST[i] + 2·SRC1[i] + SRC2[i]`. `ternlog_d_eq_q` is the design's claim that,
+without a mask, VPTERNLOGD and VPTERNLOGQ are the same instruction. -/
+namespace C5
+
+theorem ternlogAux_getLsbD (imm : BitVec 8) (a b c : BitVec 512) (i : Nat) (h : i < 512) :
+    (ternlogAux imm a b c).getLsbD i =
+      imm.getLsbD ((if a.getLsbD i then 4 else 0) + (if b.getLsbD i then 2 else 0) + (if c.getLsbD i then 1 else 0)) := by
+  simp only [ternlogAux, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_fill, h,
+    decide_true, Bool.true_and]
+  generalize a.getLsbD i = x
+  generalize b.getLsbD i = y
+  generalize c.getLsbD i = z
+  cases x <;> cases y <;> cases z <;> simp
+
+theorem ternlog_d_eq_q (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlog .d len dst src1 src2 imm) s nr = stepEvex (.ternlog .q len dst src1 src2 imm) s nr := rfl
+
+theorem ternlogm_d_eq_q (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64) :
+    stepEvex (.ternlogm .d len dst src1 ea imm) s nr = stepEvex (.ternlogm .q len dst src1 ea imm) s nr := rfl
+
+end C5
+
+/-! ⭐ Z3-C6 (D531) P4 — THE CONCAT IS THE OR-OF-SHIFTS. `shdLane` is the SDM's text as written (a 2w-bit concat, shifted,
+one half kept); these two theorems state, for every width and every count below it, the other reading of one element:
+VPSHLD's `(a <<< n) ||| (b >>> (w − n))` and VPSHRD's `(a >>> n) ||| (b <<< (w − n))`, the spelling of the scalar
+SHLD/SHRD result (`Flags.dshiftRes`). At n = 0 each is `a` (`b` shifted by w is 0). -/
+namespace C6
+
+theorem shdLane_left (w n : Nat) (h : n < w) (a b : BitVec w) :
+    shdLane true w n a b = (a <<< n) ||| (b >>> (w - n)) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [shdLane, if_true, BitVec.getLsbD_extractLsb', BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight, BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
+  by_cases hin : i < n
+  · simp [hin, show w + i < w + w by omega, show ¬ (w + i < n) by omega, show w + i - n = i + (w - n) by omega]
+    rw [if_pos (by omega)]; congr 1; omega
+  · have h1 : ¬ (w + i - n < w) := by omega
+    simp [hin, h1, show w + i < w + w by omega, show ¬ (w + i < n) by omega, show w + i - n - w = i - n by omega,
+      BitVec.getLsbD_of_ge b (w - n + i) (by omega)]
+
+theorem shdLane_right (w n : Nat) (h : n < w) (a b : BitVec w) :
+    shdLane false w n a b = (a >>> n) ||| (b <<< (w - n)) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [shdLane, Bool.false_eq_true, if_false, BitVec.getLsbD_extractLsb', BitVec.getLsbD_or,
+    BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
+  by_cases hin : i + n < w
+  · simp [show i < w - n by omega]
+    intro h'; omega
+  · simp [show ¬ (i < w - n) by omega]
+    rw [if_neg (by omega), BitVec.getLsbD_of_ge a (n + i) (by omega), Bool.false_or]; congr 1; omega
+
+end C6
+
+/-! ⭐ Z3-C7 (D532) P4 — THE DOWN-CONVERT'S ELEMENT IS THE PACK ROWS' RULE WHERE ONE EXISTS. `dnLane` is written once over
+every (f, t); at the two widths the legacy pack instructions narrow, its signed saturation IS theirs (`ssatW`, packssdw;
+`ssatB`, packsswb, D335/D409), and its truncation is `setWidth`. The unsigned rule has no legacy twin (packusdw reads its
+source signed). -/
+namespace C7
+
+theorem dnLane_ssat_dw : dnLane .ssat 32 16 = ssatW := by
+  funext x
+  have h1 : BitVec.ofInt 32 (-(2 ^ (16 - 1) : Int)) = (0xFFFF8000 : BitVec 32) := by decide
+  have h2 : BitVec.ofInt 16 (-(2 ^ (16 - 1) : Int)) = (0x8000 : BitVec 16) := by decide
+  have h3 : BitVec.ofNat 32 (2 ^ (16 - 1) - 1) = (0x00007FFF : BitVec 32) := by decide
+  have h4 : BitVec.ofNat 16 (2 ^ (16 - 1) - 1) = (0x7FFF : BitVec 16) := by decide
+  simp only [dnLane, ssatW, h1, h2, h3, h4]
+
+theorem dnLane_ssat_wb : dnLane .ssat 16 8 = ssatB := by
+  funext x
+  have h1 : BitVec.ofInt 16 (-(2 ^ (8 - 1) : Int)) = (0xFF80 : BitVec 16) := by decide
+  have h2 : BitVec.ofInt 8 (-(2 ^ (8 - 1) : Int)) = (0x80 : BitVec 8) := by decide
+  have h3 : BitVec.ofNat 16 (2 ^ (8 - 1) - 1) = (0x007F : BitVec 16) := by decide
+  have h4 : BitVec.ofNat 8 (2 ^ (8 - 1) - 1) = (0x7F : BitVec 8) := by decide
+  simp only [dnLane, ssatB, h1, h2, h3, h4]
+
+theorem dnLane_trunc (f t : Nat) (x : BitVec f) : dnLane .trunc f t x = x.setWidth t := rfl
+
+end C7
+
+/-! ⭐ Z3-C8 (D534) P4 — THE WORD SHIFTS ARE THE DWORD RULE AT A WIDTH, AND THE ROTATES ARE THE SDM'S TEXT. `vshiftvAt` is
+`vshiftvApply`'s body with the width a parameter: at 32 it is `vshiftvApply` itself (definitionally), so the VEX and EVEX
+dword arms and the word arm share one rule. `rotLane` is Lean's `rotateLeft`/`rotateRight`; the two theorems state, for
+every width and every count, the SDM's `SRC1 << COUNT | SRC1 >> (w − COUNT)` with COUNT = n mod w, and its mirror. -/
+namespace C8
+
+theorem vshiftvAt_32 (op : VShiftOp) : vshiftvAt op 32 = vshiftvApply op := rfl
+
+theorem rotLane_left (w n : Nat) (x : BitVec w) :
+    rotLane true w n x = (x <<< (n % w)) ||| (x >>> (w - n % w)) := by
+  simp only [rotLane, if_true, BitVec.rotateLeft_def]
+
+theorem rotLane_right (w n : Nat) (x : BitVec w) :
+    rotLane false w n x = (x >>> (n % w)) ||| (x <<< (w - n % w)) := by
+  simp only [rotLane, Bool.false_eq_true, if_false, BitVec.rotateRight_def]
+
+end C8
+
+/-! ⭐ Z3-C11a (D536) P4 — THE LOW QUADWORD AND THE SDM'S MULTISHIFT TEXT. `mullqLane` is Lean's `BitVec` product: its value
+is the product mod 2^64, the SDM's `TMP[63:0]`. `mshiftByte` is a rotation's low byte; its bit k is the data's bit
+`(c mod 64 + k) mod 64`, the SDM's cyclic field, for every control value and every bit of the byte. -/
+namespace C11a
+
+theorem mullqLane_toNat (a b : BitVec 64) : (mullqLane a b).toNat = (a.toNat * b.toNat) % 2 ^ 64 := rfl
+
+theorem mshiftByte_bit (c k : Nat) (hk : k < 8) (data : BitVec 64) :
+    (mshiftByte c data).getLsbD k = data.getLsbD ((c % 64 + k) % 64) := by
+  simp only [mshiftByte, BitVec.getLsbD_setWidth, BitVec.getLsbD_rotateRight, Nat.mod_mod]
+  have h64 : c % 64 < 64 := Nat.mod_lt _ (by decide)
+  by_cases h : k < 64 - c % 64
+  · simp [hk, h, Nat.mod_eq_of_lt (show c % 64 + k < 64 by omega)]
+  · simp [hk, h, show k < 64 by omega]
+    congr 1
+    omega
+
+end C11a
+
+/-! ⭐ Z3-C11b (D537) P4 — THE SDM'S AFFINE BYTE ON THE IDENTITY MATRIX. Row i of the matrix is the quadword's byte 7 − i,
+so the identity is 0x0102040810204080 (byte 0 = 0x80 … byte 7 = 0x01); with imm8 0 it returns every byte. ⭐ D549: by
+`simp` on each of the eight bits of a symbolic byte, where it was `decide +kernel` over the 256 bytes: 20 ms of kernel
+time, not 1.9 s; the axioms are the same. A matrix read in the wrong byte order (D537 P2 (a)) reverses the bits, and this proof then
+stops at the eight goals `x[7 − i] = x[i]`. -/
+namespace C11b
+
+theorem gfAffine_identity (x : BitVec 8) : gfAffineByte 0x0102040810204080#64 x 0#8 = x := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  have h : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
+  rcases h with h | h | h | h | h | h | h | h <;> subst h <;>
+    simp [gfAffineByte, gfParity8, List.range, List.range.loop]
+
+end C11b
+
+/-! ⭐ Z3-C11c (D538) P4 — THE CONFLICT OF DISTINCT DWORDS AND THE COUNT OF A POWER OF TWO. `conflictVec_distinct`: when
+no dword below k equals an earlier one, every conflict mask is 0 (for every k and every vector, by induction over the
+SDM's two loops). `lzcnt32_pow`: 2^n has 31 − n leading zeros (n < 32, by `decide +kernel`); `lzcnt32_zero`: zero has
+32. -/
+namespace C11c
+
+theorem conflictDword_distinct (v : BitVec 512) (i : Nat)
+    (h : ∀ j, j < i → dwordAt v j ≠ dwordAt v i) : conflictDword v i = 0#32 := by
+  unfold conflictDword
+  have : ∀ (l : List Nat), (∀ j ∈ l, j < i) →
+      l.foldl (fun (m : BitVec 32) j => if dwordAt v j == dwordAt v i then m ||| (1#32 <<< j) else m) 0#32 = 0#32 := by
+    intro l hl
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      have hx : dwordAt v x ≠ dwordAt v i := h x (hl x (by simp))
+      rw [List.foldl_cons, if_neg (by simpa using hx)]
+      exact ih (fun j hj => hl j (by simp [hj]))
+  exact this _ (fun j hj => List.mem_range.mp hj)
+
+theorem conflictVec_distinct (k : Nat) (v : BitVec 512)
+    (h : ∀ i j, i < k → j < i → dwordAt v j ≠ dwordAt v i) : conflictVec k v = 0#512 := by
+  unfold conflictVec
+  have : ∀ (l : List Nat), (∀ i ∈ l, i < k) →
+      l.foldl (fun (acc : BitVec 512) i => acc ||| ((conflictDword v i).setWidth 512 <<< (32 * i))) 0#512 = 0#512 := by
+    intro l hl
+    induction l with
+    | nil => rfl
+    | cons x xs ih =>
+      rw [List.foldl_cons, conflictDword_distinct v x (fun j hj => h x j (hl x (by simp)) hj)]
+      simp only [BitVec.setWidth_zero, BitVec.zero_shiftLeft, BitVec.or_zero]
+      exact ih (fun i hi => hl i (by simp [hi]))
+  exact this _ (fun i hi => List.mem_range.mp hi)
+
+theorem lzcnt32_pow : ∀ n, n < 32 → lzcnt32 (1#32 <<< n) = BitVec.ofNat 32 (31 - n) := by
+  decide +kernel
+
+theorem lzcnt32_zero : lzcnt32 0#32 = 32#32 := by decide
+
+end C11c
+
+/-! ⭐ Z3-C9 (D540) P4 — EVERY QUADWORD OF THE ALIGNMENT, FOR EVERY k ≤ 8 AND EVERY SHIFT. `getLsbD_placeq` reads bit b of
+the fold of ORs that places quadword `f i` at bits 64i+63..64i (by induction over the fold); `qwordAt_placeq` reads its
+quadword i; `qwordAt_alignqVec` instantiates it at VALIGNQ's element map. The seal's two theorems follow: `alignqVec_zero`
+(a shift of 0 returns lo's k quadwords, and zero above) and `alignqVec_full` (a shift of k − 1 puts lo's LAST quadword at
+0 and hi's first k − 1 above it). -/
+namespace C9
+
+theorem getLsbD_placeq (f : Nat → BitVec 64) (n : Nat) (hn : n ≤ 8) (b : Nat) :
+    ((List.range n).foldl (fun (acc : BitVec 512) i => acc ||| ((f i).setWidth 512 <<< (64 * i))) 0#512).getLsbD b
+      = (decide (b < 64 * n) && (f (b / 64)).getLsbD (b % 64)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, BitVec.getLsbD_or, ih (by omega),
+      BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth]
+    by_cases h1 : b < 64 * n
+    · have h2 : b < 64 * (n + 1) := by omega
+      simp [h1, h2]
+    · by_cases h3 : b < 64 * (n + 1)
+      · have hd : b / 64 = n := by omega
+        have hm : b % 64 = b - 64 * n := by omega
+        have h4 : b < 512 := by omega
+        have h5 : b - 64 * n < 512 := by omega
+        simp [h1, h3, h4, h5, hd, hm]
+      · have h6 : 64 ≤ b - 64 * n := by omega
+        have hz : (f n).getLsbD (b - 64 * n) = false := BitVec.getLsbD_of_ge _ _ h6
+        simp [h1, h3, hz]
+
+theorem qwordAt_placeq (f : Nat → BitVec 64) (n : Nat) (hn : n ≤ 8) (i : Nat) :
+    qwordAt ((List.range n).foldl (fun (acc : BitVec 512) i => acc ||| ((f i).setWidth 512 <<< (64 * i))) 0#512) i
+      = if i < n then f i else 0#64 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro t ht
+  rw [qwordAt, BitVec.getLsbD_extractLsb', getLsbD_placeq f n hn]
+  have hd : (64 * i + t) / 64 = i := by omega
+  have hm : (64 * i + t) % 64 = t := by omega
+  by_cases hi : i < n
+  · have : 64 * i + t < 64 * n := by omega
+    simp [ht, hi, this, hd, hm]
+  · have : ¬ (64 * i + t < 64 * n) := by omega
+    simp [ht, hi, this]
+
+theorem qwordAt_alignqVec (k sh : Nat) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) :
+    qwordAt (alignqVec k sh hi lo) i
+      = if i < k then (if i + sh % k < k then qwordAt lo (i + sh % k) else qwordAt hi (i + sh % k - k)) else 0#64 :=
+  qwordAt_placeq (fun i => if i + sh % k < k then qwordAt lo (i + sh % k) else qwordAt hi (i + sh % k - k)) k hk i
+
+theorem alignqVec_zero (k : Nat) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) :
+    qwordAt (alignqVec k 0 hi lo) i = if i < k then qwordAt lo i else 0#64 := by
+  rw [qwordAt_alignqVec k 0 hk]
+  by_cases h : i < k <;> simp [h]
+
+theorem alignqVec_full (k : Nat) (hk0 : 0 < k) (hk : k ≤ 8) (hi lo : BitVec 512) (i : Nat) (hik : i < k) :
+    qwordAt (alignqVec k (k - 1) hi lo) i = if i = 0 then qwordAt lo (k - 1) else qwordAt hi (i - 1) := by
+  rw [qwordAt_alignqVec k (k - 1) hk]
+  have hmod : (k - 1) % k = k - 1 := Nat.mod_eq_of_lt (by omega)
+  rw [hmod, if_pos hik]
+  by_cases h0 : i = 0
+  · subst h0
+    have h1 : 0 + (k - 1) < k := by omega
+    rw [if_pos h1, if_pos rfl, Nat.zero_add]
+  · have h1 : ¬ (i + (k - 1) < k) := by omega
+    have h2 : i + (k - 1) - k = i - 1 := by omega
+    rw [if_neg h1, if_neg h0, h2]
+
+end C9
+
+/-! ⭐ Z3-C10a (D542) P4 — A NONZERO SCALE HALTS. VRNDSCALEPD's arms model scale 0 only (imm8[7:4] = 0, all six demanded
+rows); any other imm8 stops the model rather than return a value, for every state, both arms. -/
+namespace C10a
+
+theorem stopped_halt (s : Cpu) (e : MsErr) : (s.halt e).stopped = true := by
+  unfold Cpu.halt Cpu.stopped
+  cases h : s.ms <;> simp [h]
+
+theorem rndscale_scale_halts (len : EvexLen) (dst src : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
+    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscale len dst src imm) s nr).stopped = true := by
+  simp only [stepEvex, if_neg h]
+  exact stopped_halt _ _
+
+theorem rndscalem_scale_halts (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
+    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscalem len dst ea imm) s nr).stopped = true := by
+  simp only [stepEvex, if_neg h]
+  exact stopped_halt _ _
+
+end C10a
+
+/-! ⭐ Z3-C10b (D543) P4 — A HALTED REGION HALTS. VRCP14/VRSQRT14's arm writes a value only when every lane of the
+length is EXACT or CLAIMED (`X86.Bound14.bound14Vec` is `some`); a lane in a halted region (a denormal source above the
+very-small row, VRCP14's underflow region) stops the model rather than return a value, for every state. -/
+namespace C10b
+
+theorem bound14_halts (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu) (nr : BitVec 64)
+    (h : X86.Bound14.bound14Vec rsq dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src).toNat = none) :
+    (stepEvex (.pbound14 rsq dbl len dst src) s nr).stopped = true := by
+  simp only [stepEvex, h]
+  exact C10a.stopped_halt _ _
+
+end C10b
+
 end X86

@@ -532,11 +532,16 @@ end D449Step
 
 /-- ⭐ D449 (b3b): every `boundTable` row is a mnemonic the AST produces, one constructor (and key) per row in the table's
 order, and no `boundTable` mnemonic is a row of the main table, the roster, `siliconTable` or the VEX table: a T-bound
-form is never also claimed exact, by any referee. -/
+form is never also claimed exact, by any referee. ⭐ Z3-C10b (D543 §10): the four EVEX rows are `EvexOp.pbound14`'s four
+spellings, (rsq, dbl) = (false, true), (false, false), (true, true), (true, false). -/
 theorem bound_rows_name_ast_mnemonics :
     boundTable.map Row.mnemonic = [(Op.vrcp false false .x3 .x2).mnemonic, (Op.vrcp false true .x3 .x2).mnemonic,
       (Op.vrcp true false .x3 .x2).mnemonic, (Op.vex (.vexrcp false .x3 .x2)).mnemonic,
-      (Op.vex (.vexrcp true .x3 .x2)).mnemonic]
+      (Op.vex (.vexrcp true .x3 .x2)).mnemonic,
+      (Op.evex (.pbound14 false true .l512 (.lo .x0) (.lo .x1))).mnemonic,
+      (Op.evex (.pbound14 false false .l512 (.lo .x0) (.lo .x1))).mnemonic,
+      (Op.evex (.pbound14 true true .l512 (.lo .x0) (.lo .x1))).mnemonic,
+      (Op.evex (.pbound14 true false .l512 (.lo .x0) (.lo .x1))).mnemonic]
     ∧ (Op.vex (.vexrcp256 false .x3 .x2)).mnemonic = (Op.vex (.vexrcp false .x3 .x2)).mnemonic
     ∧ (Op.vex (.vexrcp256 true .x3 .x2)).mnemonic = (Op.vex (.vexrcp true .x3 .x2)).mnemonic
     ∧ boundTable.all (fun r => r.tier == .bound) = true := by decide

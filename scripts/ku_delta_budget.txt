@@ -312,3 +312,22 @@ Tests.AnchorsEvexShuf @ku 27659665
 Tests.EvexFpFrame @ku 10
 X86.Evex @ku 47
 X86.Zmm @ku 140
+# Wave Z3 PR 1 (D522-D529, STATUS row 226, D539): the 5 NEW units, the counts ku_delta printed on refusing them
+# (A′, d47f1c5 → a2a8239, ci.yml run 48462408336's ku-delta job, a runner, 2026-12-10), copied by script (paris-d539-ku.py, on the seat's shelf) from its verdict table and checked against its
+# findings, module for module. ku is machine-independent (D185), so a runner's reading is the reading.
+Tests.AnchorsEvexBlk @ku 75320021
+Tests.AnchorsEvexC4 @ku 15732155
+Tests.AnchorsEvexPerm2 @ku 42188315
+Tests.AnchorsEvexTernlog @ku 17894754
+Tests.AnchorsEvexVnni @ku 7452593
+# Wave Z3 PR 2 (row 254, D531-D551): the 10 NEW units, the counts ku_delta printed on refusing them (A′, 0e24c92 → 95934c2, ci.yml run 48954256552, 4 shards on the runner pool, 2026-12-12), copied by script from its shard records and checked against its log.
+Tests.AnchorsEvexAlign @ku 12436221
+Tests.AnchorsEvexBound @ku 12132918
+Tests.AnchorsEvexCd @ku 10117520
+Tests.AnchorsEvexDown @ku 67979225
+Tests.AnchorsEvexGf @ku 63740563
+Tests.AnchorsEvexQmul @ku 9512930
+Tests.AnchorsEvexRnd @ku 9897702
+Tests.AnchorsEvexShrot @ku 43730209
+Tests.AnchorsEvexVbmi2 @ku 54932772
+X86.Bound14 @ku 1174977

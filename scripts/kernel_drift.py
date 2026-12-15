@@ -111,6 +111,8 @@ usage:
   kernel_drift.py --anchor <rev> [--head HEAD] [--repeats N]   the gate
   kernel_drift.py --record --readings <kernel_delta --out json> [--ledger P]
   kernel_drift.py --record --readings <R.json> --window-landing     a k-decision landing (D475)
+      (a landing row recorded on a branch, base = the master commit it merged: until the PR merges, B3 NAMES it on
+       master's walk and as LANDING at the branch tip, and judges its digests on the PR's merge walk: D546)
   kernel_drift.py --backfill <walk.jsonl> [--ledger P]
   kernel_drift.py --gap [--ratchet P] [--write-ratchet]        the landing ritual's gate
   kernel_drift.py --selftest
@@ -789,7 +791,7 @@ def row_reading_v(row):
     return row.get("reading_v", 1)
 
 
-def effective_ledger(ledger, steps, repo=ROOT):
+def effective_ledger(ledger, steps, repo=ROOT, tip=None, out_of_tip=None):
     """({base: row}, [(row_base, b, h)]) — the ledger with each SLID row moved from
     its own base to the step it prices. A row slides only when it does not record
     its own step, carries both digests, and a step with no row of its own matches
@@ -798,7 +800,11 @@ def effective_ledger(ledger, steps, repo=ROOT):
     row's) may take ANY step, the window's first included. An unmatched row stays
     where it was, so `gap()` refuses it — and if a slide has already taken its
     base's step, it is REFUSED here, because restoring it would overwrite the slid
-    row and silence its own WRONG-row refusal (paper's LIMIT 1 on D390)."""
+    row and silence its own WRONG-row refusal (paper's LIMIT 1 on D390).
+    `out_of_tip` (D546, row 253), if a list: an unmatched row whose base digest is
+    `tip`'s prices the step OUT of the tip, which this walk lacks; it is appended
+    as (row_base, tip) and left out of the ledger, never restored and refused.
+    Only `used_on()` passes it (below); every other walk keeps the refusal."""
     eff, slid, pending, memo = dict(ledger), [], [], {}
 
     def rt(rev, v=1):
@@ -829,6 +835,17 @@ def effective_ledger(ledger, steps, repo=ROOT):
                 break
     taken = {b for _, b, _ in slid}
     for r in pending:
+        # ⭐ D546 (row 253): THE ROW A PR CARRIES FOR ITS OWN LANDING. A window row recorded on a branch has a base on
+        # master's chain and prices the PR's merge onto master's tip. While master stands at that base, the base is
+        # the walk's TIP and starts no step, so the row is restored harmlessly; once master moves (#266: d47f1c5 →
+        # fed473f, no reading input changed), the base starts a step of master's walk and `gap()` refused the row as
+        # WRONG, though it prices the step master's walk does not contain yet. Named here, not restored: its digests
+        # are still judged where that step exists (the PR's merge walk, `gap()` with no `out_of_tip`, which refuses
+        # it there if it does not slide onto the merge). Checked before `taken`: a named row is not restored, so it
+        # overwrites no slid row.
+        if out_of_tip is not None and tip is not None and r["base_reading"] == rt(tip, row_reading_v(r)):
+            out_of_tip.append((r["base"], tip))
+            continue
         if r["base"] in taken:
             refuse(f"⛔ ledger row for base {str(r['base'])[:9]} names head {str(r.get('head'))[:9]}, which records "
                    f"no step and slides to none, while another row slid onto that base's step (D390). Restoring it "
@@ -837,17 +854,19 @@ def effective_ledger(ledger, steps, repo=ROOT):
     return eff, slid
 
 
-def gap(ledger, head="HEAD", repo=ROOT, slid=None):
+def gap(ledger, head="HEAD", repo=ROOT, slid=None, out_of_tip=None):
     """(anchor, steps, {bucket: [(base, head)]}) — the unrecorded first-parent
     steps, split by what a missing row actually costs. `slid`, if a list, gets
-    the D372 slides, so a caller can print them beside its verdict."""
+    the D372 slides, so a caller can print them beside its verdict. `out_of_tip`
+    (D546), if a list, gets the rows that price the step out of `head` (see
+    `effective_ledger`); None keeps the refusal, and only `used_on()` passes one."""
     anchor = gap_anchor(ledger, head, repo)
     if anchor is None:
         refuse(f"⛔ no ledger row's `base` is on {head}'s first-parent chain, so "
                f"there is no anchor to measure a gap from. A ledger disjoint from "
                f"the branch it prices is not an empty gap — it is a wrong ledger.")
     steps = window_steps(anchor, head, repo)
-    ledger, moved = effective_ledger(ledger, steps, repo)
+    ledger, moved = effective_ledger(ledger, steps, repo, tip=steps[-1][1], out_of_tip=out_of_tip)
     if slid is not None:
         slid.extend(moved)
     targets = {b for _, b, _ in moved}
@@ -916,10 +935,19 @@ def gap(ledger, head="HEAD", repo=ROOT, slid=None):
 # every branch — where the pre-D439 rule had been red. ⇒ a MERGED-IN row must also be USED ON MASTER'S OWN WALK
 # (`master_used`, from `used_on(ledger, master_ref())`, for the SAME ledger); anything else is UNEXPLAINED. At master itself
 # this is the old strictness (a merged-in row is by definition not used there), so evidence's cure (i) is a special case.
-def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, master_used=None):
+# ⭐ D546 (row 253) — A FOURTH CLASS, AT A BRANCH TIP ONLY:
+#   LANDING     master's walk NAMED it (`used_on(…, named=…)`: it prices the step out of master's tip, this head's own
+#               landing) and its base is an ancestor of `head` off head's first-parent chain (the master commit the branch
+#               merged and measured from). NAMED, never counted; its head digest is judged on the PR's merge walk, where it
+#               slides onto the merge or `gap()` refuses it. At a merge ref or at master its base is ON head's chain, so
+#               `gap()` judges it before this partition runs and the class cannot hold it there.
+def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, master_used=None, master_named=None,
+                     landing=None):
     """(used, merged_in, unexplained) — the ledger's bases, each in exactly one class (above). `steps`, `buckets` and
     `slid` are `gap()`'s, for the same `ledger` and `head`. `master_used` (D442): when given, a merged-in row must be in
-    it; `None` is D439's rule and is used only to COMPUTE that set on master's own walk."""
+    it; `None` is D439's rule and is used only to COMPUTE that set on master's own walk. `master_named` and `landing`
+    (D546): when both are given, a row in `master_named` that is not merged in is appended to `landing` if its base is an
+    ancestor of `head` off head's first-parent chain; anything else stays UNEXPLAINED."""
     missing = {b for v in buckets.values() for b, _ in v}
     by_target = {b: rb for rb, b, _h in slid}
     used = set()
@@ -932,7 +960,12 @@ def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, maste
         if k in used:
             continue
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", k, head], cwd=repo, capture_output=True).returncode
-        (merged if (k not in chain and anc == 0 and (master_used is None or k in master_used)) else other).append(k)
+        if k not in chain and anc == 0 and (master_used is None or k in master_used):
+            merged.append(k)
+        elif landing is not None and master_named is not None and k in master_named and k not in chain and anc == 0:
+            landing.append(k)
+        else:
+            other.append(k)
     return used, merged, other
 
 
@@ -946,10 +979,15 @@ def master_ref(repo=ROOT):
     return None
 
 
-def used_on(ledger, ref, repo=ROOT):
-    """D442: the ledger bases USED on `ref`'s own first-parent walk (`gap()` and D439's partition at `ref`)."""
-    slid = []
-    _a, steps, buckets = gap(ledger, ref, repo=repo, slid=slid)
+def used_on(ledger, ref, repo=ROOT, named=None):
+    """D442: the ledger bases USED on `ref`'s own first-parent walk (`gap()` and D439's partition at `ref`).
+    D546 (row 253): `ref` is MASTER's walk read for ANOTHER head's ledger, so a row that head carries for its own landing
+    prices the step out of `ref`'s tip; it is NAMED (into `named`, if a list), never used and never refused here. Its
+    digests are judged on that head's own walk, where the step exists."""
+    slid, out = [], []
+    _a, steps, buckets = gap(ledger, ref, repo=repo, slid=slid, out_of_tip=out)
+    if named is not None:
+        named.extend(out)
     return ledger_partition(ledger, steps, buckets, slid, head=ref, repo=repo)[0]
 
 
@@ -1699,18 +1737,29 @@ def selftest():
     mref = master_ref()
     ok(mref is not None, "CONTROL — master's walk is readable (origin/master or master resolves), so D442's rule has a "
                          "subject; a clone without it cannot partition by master's walk")
-    m_used = used_on(real, mref) if mref else set()
-    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid, master_used=m_used)
+    m_named = []
+    m_used = used_on(real, mref, named=m_named) if mref else set()
+    # ⭐ D546 (row 253): a row this head carries for its own landing prices the step out of master's tip — NAMED here. At a
+    # PR's merge ref it slides onto the merge (USED) or `gap()` above has refused it; at a branch tip it is LANDING below.
+    for _nb, _nt in m_named:
+        print(f"     named on master's walk ({mref} at {_nt[:9]}): the row for base {_nb[:9]} prices the step OUT of "
+              f"master's tip — this head's own landing (D546); judged on this walk, not master's")
+    p_landing = []
+    p_used, p_merged, p_other = ledger_partition(real, g_steps, g_buckets, g_slid, master_used=m_used,
+                                                 master_named={b for b, _t in m_named}, landing=p_landing)
     ok(n_recorded + n_missing == len(g_steps) and n_recorded == len(p_used)
-       and len(p_used) + len(p_merged) == len(real) and not p_other,
+       and len(p_used) + len(p_merged) + len(p_landing) == len(real) and not p_other,
        f"the {len(g_buckets)} buckets PARTITION the unrecorded steps — "
        f"{n_recorded} recorded + {n_missing} missing = {len(g_steps)} steps; and the "
        f"{len(real)} ledger rows PARTITION as {len(p_used)} used exactly once + {len(p_merged)} merged in (an "
-       f"ancestor of HEAD off its first-parent chain: it prices no step of this walk) + {len(p_other)} unexplained"
+       f"ancestor of HEAD off its first-parent chain: it prices no step of this walk) + {len(p_landing)} landing "
+       f"(D546: named on master's walk, judged on the PR's merge walk) + {len(p_other)} unexplained"
        + (f" {[k[:9] for k in p_other][:5]}" if p_other else ""))
     if p_merged:
         print(f"     merged-in rows (named, not counted): {', '.join(k[:9] for k in p_merged[:8])}"
               + (" …" if len(p_merged) > 8 else ""))
+    if p_landing:
+        print(f"     landing rows (D546; named, not counted): {', '.join(k[:9] for k in p_landing)}")
     # ⭐ D439 — BOTH WAYS, ON THE REAL HISTORY. A second parent of a first-parent merge that is not itself on the chain
     # is the merged-in shape; HEAD (on the chain, starting no step) and a sha no clone holds are the unexplained shapes.
     # A planted row carries no reading digests, so it slides nowhere and moves no step: `gap()`'s answer stands for it.
@@ -2039,6 +2088,114 @@ def selftest():
     ok(reading_tree(_a, _xr, version=2) == reading_tree(_b, _xr, version=2) and reading_tree(_a, _xr, version=1) != reading_tree(_b, _xr, version=1),
        "…and the digests themselves: across the Main.lean-only move v2 is UNCHANGED and v1 MOVES",
        plant="digest blind")
+    # ⭐ D546 (row 253): THE ROW A PR CARRIES FOR ITS OWN LANDING, read on MASTER's walk after master moved — #266's shape
+    #   (its CI 48708519279, kernel-delta step 8, rc 2). M0 → (master) M1 changes Main.lean only (v2-invisible); the PR
+    #   measured M0 → P on X86/A.lean and is NOT merged. D442 reads master's walk at M1 for the PR's ledger: M0 now starts
+    #   a step there that the row does not record. It prices the step OUT of M1, which only the PR's merge walk holds.
+    def _landing(also_lib=False, head_reading=None):
+        _xn[0] += 1
+        _xg("checkout", "-q", "--orphan", f"l{_xn[0]}")
+        _xg("rm", "-rqf", "--ignore-unmatch", ".")
+        _xput(_BASE); _xg("add", "-A"); _xg("commit", "-qm", "M0"); m0 = _xg("rev-parse", "HEAD")
+        _xg("checkout", "-q", "-b", f"lp{_xn[0]}", m0)
+        _xput({"X86/A.lean": "def a := 1\n"}); _xg("add", "-A"); _xg("commit", "-qm", "P"); p = _xg("rev-parse", "HEAD")
+        _xg("checkout", "-q", f"l{_xn[0]}")
+        _xput(dict(_MAIN2, **({"X86.lean": "import X86.A\n-- lib moved\n"} if also_lib else {})))
+        _xg("add", "-A"); _xg("commit", "-qm", "M1"); m1 = _xg("rev-parse", "HEAD")
+        _xg("checkout", "-q", "-b", f"lm{_xn[0]}", m1)
+        _xg("merge", "-q", "--no-ff", "-m", "merge", p); mm = _xg("rev-parse", "HEAD")
+        row = _row(m0, p, {"X86.A": 1.0}, source="gate")
+        row["base_reading"] = reading_tree(m0, _xr, version=2)
+        row["head_reading"] = head_reading or reading_tree(p, _xr, version=2)
+        row["reading_v"] = 2
+        return {m0: row}, m0, m1, mm
+
+    def _try(f):
+        try:
+            return f()
+        except SystemExit as e:
+            return ("REFUSED", e.code)
+    _led, _m0, _m1, _mm = _landing()
+    ok(_try(lambda: gap(_led, _m1, repo=_xr)) == ("REFUSED", 2),
+       "CONTROL (D546) — the PR's landing row on MASTER's walk after master moved (M0 → M1, Main.lean only): `gap()` "
+       "with no `out_of_tip` REFUSES it as WRONG, as #266's CI did at fed473f, so the shape below is #266's")
+    _n = []
+    _r = _try(lambda: used_on(_led, _m1, repo=_xr, named=_n))
+    ok(_r == set() and _n == [(_m0, _m1)],
+       f"⭐ D546 — …and `used_on` (master's walk, read for the PR's ledger) NAMES it as pricing the step out of M1 and "
+       f"uses nothing (got {_r!r}, named {len(_n)})", plant="landing row refused on master's walk")
+    _s = []
+    _try(lambda: gap(_led, _mm, repo=_xr, slid=_s))
+    ok(_s == [(_m0, _m1, _mm)],
+       "…and on the PR's MERGE walk the same row SLIDES onto the merge step M1 → merge, the step it was named for",
+       plant="landing row lost at the merge")
+    _led2, _m0b, _m1b, _mmb = _landing(head_reading="0" * 16)
+    _n2 = []
+    _try(lambda: used_on(_led2, _m1b, repo=_xr, named=_n2))
+    ok(_n2 == [(_m0b, _m1b)] and _try(lambda: gap(_led2, _mmb, repo=_xr)) == ("REFUSED", 2),
+       "…and a landing row with a WRONG head digest is named on master's walk but REFUSED on the merge walk: the "
+       "naming defers its judgement to the walk that holds its step, and never waives it",
+       plant="wrong head digest accepted at the merge")
+    _led3, _m0c, _m1c, _mmc = _landing(also_lib=True)
+    ok(_try(lambda: used_on(_led3, _m1c, repo=_xr, named=[])) == ("REFUSED", 2),
+       "RED-FIRST (D546) — …and when master's move ALSO touched a library `.lean`, M1's digest is not the row's base "
+       "digest, so the row prices no step out of M1 and `used_on` still REFUSES it (the naming is that narrow)",
+       plant="out-of-tip over-names")
+    # ⭐ D546 at a BRANCH TIP (a `workflow_dispatch` on a PR's branch: no merge ref). The branch MERGED master at M0 and
+    #   measured its landing row from there, so M0 is an ancestor of the tip off its first-parent chain and no step of the
+    #   branch's walk is the landing. R → C is the anchor's recorded step on every walk; master C → M0 (README) → M1
+    #   (Main.lean only); the branch C → Q1 → Q2 (X86/A.lean twice) → BM (merges M0); the row is M0 → BM; MM merges BM.
+    def _landing_tip():
+        _xn[0] += 1
+        _xg("checkout", "-q", "--orphan", f"t{_xn[0]}")
+        _xg("rm", "-rqf", "--ignore-unmatch", ".")
+        _xput(_BASE); _xg("add", "-A"); _xg("commit", "-qm", "R"); r0 = _xg("rev-parse", "HEAD")
+        _xput({"README.md": "r\n"}); _xg("add", "-A"); _xg("commit", "-qm", "C"); c = _xg("rev-parse", "HEAD")
+        _xput({"README.md": "r2\n"}); _xg("add", "-A"); _xg("commit", "-qm", "M0"); m0 = _xg("rev-parse", "HEAD")
+        _xput(_MAIN2); _xg("add", "-A"); _xg("commit", "-qm", "M1"); m1 = _xg("rev-parse", "HEAD")
+        _xg("checkout", "-q", "-b", f"tb{_xn[0]}", c)
+        _xput({"X86/A.lean": "def a := 1\n"}); _xg("add", "-A"); _xg("commit", "-qm", "Q1")
+        _xput({"X86/A.lean": "def a := 2\n"}); _xg("add", "-A"); _xg("commit", "-qm", "Q2")
+        _xg("merge", "-q", "--no-ff", "-m", "merge master", m0); bm = _xg("rev-parse", "HEAD")
+        _xg("checkout", "-q", "-b", f"tm{_xn[0]}", m1)
+        _xg("merge", "-q", "--no-ff", "-m", "merge", bm); mm = _xg("rev-parse", "HEAD")
+        row = _row(m0, bm, {"X86.A": 1.0}, source="gate")
+        row["base_reading"], row["head_reading"] = reading_tree(m0, _xr, version=2), reading_tree(bm, _xr, version=2)
+        row["reading_v"] = 2
+        return {r0: _row(r0, c, {"X86.A": 1.0}, source="gate"), m0: row}, m0, m1, bm, mm
+
+    def _part_at(led, tip, master, landing):
+        sl, nm = [], []
+        _a, st, bk = gap(led, tip, repo=_xr, slid=sl)
+        mu = used_on(led, master, repo=_xr, named=nm)
+        return ledger_partition(led, st, bk, sl, head=tip, repo=_xr, master_used=mu,
+                                master_named={b for b, _t in nm}, landing=landing)
+    _ledt, _tm0, _tm1, _tbm, _tmm = _landing_tip()
+
+    def _p3(r):   # a partition, not a refusal ("REFUSED", rc): an arm reads its classes only then (a mutant refuses)
+        return isinstance(r, tuple) and len(r) == 3
+    _r = _try(lambda: _part_at(_ledt, _tbm, _tm1, None))
+    ok(_p3(_r) and _tm0 in _r[2],
+       "CONTROL (D546) — at the BRANCH TIP, without the landing class, the PR's landing row is UNEXPLAINED (#266's tip "
+       "709fec4 with master at fed473f read exactly this once `used_on` stopped refusing), so the shape below is real")
+    _lt = []
+    _r = _try(lambda: _part_at(_ledt, _tbm, _tm1, _lt))
+    ok(_p3(_r) and _lt == [_tm0] and not _r[2],
+       f"⭐ D546 — …and with it the row is LANDING (named on master's walk, an ancestor of the tip off its first-parent "
+       f"chain), nothing UNEXPLAINED (got landing {len(_lt)})", plant="landing row unexplained at the branch tip")
+    _s = []
+    _try(lambda: gap(_ledt, _tmm, repo=_xr, slid=_s))
+    ok(_s == [(_tm0, _tm1, _tmm)],
+       "…and on the PR's merge walk the same row SLIDES onto M1 → merge, where its head digest is judged",
+       plant="landing row lost at the merge (tip shape)")
+    _ledn = dict(_ledt)
+    _ledn[_tm1] = dict(_ledt[_tm0], base=_tm1, base_reading=reading_tree(_tm1, _xr, version=2))
+    _lt2 = []
+    _r = _try(lambda: _part_at(_ledn, _tbm, _tm1, _lt2))
+    ok(_p3(_r) and _tm1 in _r[2] and _tm1 not in _lt2,
+       "RED-FIRST (D546) — …and a row master's walk names whose base the branch never MERGED (master's tip M1 itself) "
+       "stays UNEXPLAINED at the tip: the landing class asks for ancestry, not the name alone",
+       plant="landing class admits a base the branch never merged")
     try:
         reading_tree(_a, _xr, version=3); _bad_v = False
     except SystemExit:

@@ -227,18 +227,31 @@ MUTATIONS = [
     ("an EVEX siliconTable row is pooled into covered (D483)",
      '        if ext == AVX512_REG and r in silicon_evex_of(model):\n            return r, False, "silicon-evex"',
      '        if ext == AVX512_REG and r in silicon_evex_of(model):\n            return r, True, "silicon-evex"'),
+    # ⭐ Z3-C4 (D522 §14): D522 added a SECOND `return evex_name(r), False, "silicon-evex"` (its evex128Table rule) and
+    # widened the report set, so the next three D485 anchors read 2, 2 and 0 hits and this probe read FAIL on CI (run
+    # 48497909420, z3-c11b): D485 §10's defect a second time. Each `_decide` anchor now carries its own `if` line, so a
+    # third sibling rule cannot make it ambiguous, and the D522 class has its own three arms below.
     ("an evexLaneTable row is pooled into covered (D485)",
-     '            return evex_name(r), False, "silicon-evex"',
-     '            return evex_name(r), True, "silicon-evex"'),
+     '        if ext == AVX512_REG and r in evex_lane_of(model):\n            return evex_name(r), False, "silicon-evex"',
+     '        if ext == AVX512_REG and r in evex_lane_of(model):\n            return evex_name(r), True, "silicon-evex"'),
     ("an evexLaneTable row is credited under its BARE name, onto its VEX credit's key (D485)",
-     '            return evex_name(r), False, "silicon-evex"',
-     '            return r, False, "silicon-evex"'),
+     '        if ext == AVX512_REG and r in evex_lane_of(model):\n            return evex_name(r), False, "silicon-evex"',
+     '        if ext == AVX512_REG and r in evex_lane_of(model):\n            return r, False, "silicon-evex"'),
     ("an evexLaneTable row's own map rule at the register-file bucket is dropped (D485)",
      "    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):\n        return m\n",
      ""),
     ("the EVEX line's report set drops the `evex:<m>` names (D485)",
-     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))",
+     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
      "    evx_set = silicon_evex_of(model)"),
+    ("an evex128Table row is pooled into covered (D522)",
+     '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
+     '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), True, "silicon-evex"'),
+    ("an evex128Table row is credited under its BARE name, onto its silicon credit's key (D522)",
+     '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
+     '        if ext == AVX512_REG and r in evex128_of(model):\n            return r, False, "silicon-evex"'),
+    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",
+     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
+     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
     # ⭐ D342 (a): the VEX-table class pooled into (a) — `_decide` files a VEX-table instruction as COVERED.
     ("the VEX-table class is pooled into covered (D342)",
      '        if ext == VEX128 and r in vex_of(model):\n            return r, False, "vex"',
@@ -271,6 +284,23 @@ MUTATIONS = [
     ("the no-pooling reference is not taught the split, so it loses the XMM row (D411)",
      "    _split = mmx_split_rows(cov) - _si",
      "    _split = frozenset()"),
+    # ⭐ Z3-C10b (D543 §2): the EVEX T-bound credit, five ways back; each `_decide` anchor carries its rule's own `if` line
+    # (D522 §14), so a sibling rule cannot make it ambiguous.
+    ("an EVEX boundTable row is pooled into covered (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"',
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, True, "bound"'),
+    ("the EVEX T-bound rule credits every boundTable row's register-file spelling, not only the EVEX rows' (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"',
+     '    if ext == AVX512_REG and r in bound_of(model):\n        return r, False, "bound"'),
+    ("the EVEX T-bound rule is dropped, so the C10b rows' register-file instances fall out of scope (D543)",
+     '    if ext == AVX512_REG and r in bound_evex_of(model):\n        return r, False, "bound"\n',
+     ""),
+    ("the EVEX T-bound rule credits every AVX-512 bucket, not the register file only (D543)",
+     "    if ext == AVX512_REG and r in bound_evex_of(model):\n",
+     "    if ext in AVX512_BUCKETS and r in bound_evex_of(model):\n"),
+    ("the EVEX T-bound reader ignores the note token and reads every boundTable row (D543)",
+     "    return frozenset(mn for mn, note in rows if EVEX_NOTE in note)\n\n\ndef bound_section_rows",
+     "    return frozenset(mn for mn, note in rows)\n\n\ndef bound_section_rows"),
 ]
 
 

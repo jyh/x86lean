@@ -100,24 +100,29 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   [`Tests/Nonvacuity.lean`](Tests/Nonvacuity.lean) proves, at fixed states, that an
   undefined bit moves with the oracle for 15 `T-frame` mnemonics, and that a defined
   output does not for 17 mnemonics (7 of those and 10 `T-exact`).
-- **A bounded tier.** Five vendor-approximate mnemonics (`rcpps`, `rcpss`,
-  `rsqrtps`, `vrcpps`, `vrsqrtps`) are `T-bound` (D449): the SDM bounds their
-  result and does not define it, so two vendors return different bits, and a
-  processor's value is claimed only to lie inside the bound. They have a section
-  of their own in `docs/COVERAGE.md` and a line of their own in the demand census.
+- **A bounded tier.** Nine vendor-approximate mnemonics are `T-bound` (D449):
+  `rcpps`, `rcpss`, `rsqrtps`, `vrcpps` and `vrsqrtps`, and since Z3-C10b (D543)
+  `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps` at EVEX.128/256/512 and
+  registers 0-31, unmasked. The SDM bounds their result and does not define it
+  (relative error at most 1.5 · 2^-12, and less than 2^-14 for the four EVEX
+  ones), so two vendors return different bits, and a processor's value is claimed
+  only to lie inside the bound. They have a section of their own in
+  `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** Every form is run against ACL2 x86isa on 143809 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  518 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  599 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 405 of the 518 are vector forms spelled
+  computed by a textbook SHA-256. 486 of the 599 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
-  EVEX forms, D483 and D484). Each is checked by `hwprobe/` —
+  EVEX forms, D483 and D484, since Z3-C3 twenty-five more, D525, since Z3-C1 two more, D526, since Z3-C2 fourteen more, D527, since Z3-C5 two more, D529, since Z3-C6 six more, D531, since Z3-C7 eighteen more, D532, since Z3-C8 seven more, D534, since Z3-C11a two more, D536, since Z3-C11b one more, D537, since Z3-C11c two more, D538, since Z3-C9 one more, D540, and since Z3-C10a one more, D542).
+  Each is checked by
+  `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to the same rows by `decide`. The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
@@ -126,7 +131,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B and class A's families A1 to A8 (AVX-512: no mask
+- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no mask
   register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -142,8 +147,33 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only) and the 12 widening moves of family A7 (`vpmovzx*`/`vpmovsx*`, every kind) and the 49 FP kinds of
   family A8 (`vaddps/pd`, `vsubps/pd`, `vmulps/pd`, the 36 packed FMA3 spellings and the 7 packed conversions,
   MXCSR.RC read and its sticky flags written; `vdivps/pd` not taken; `docs/COVERAGE.md`'s
-  `EVEX lane:` line names all 156), which Z1-2 to Z1-10 model unmasked at every
-  length and registers 0-31, refereed by silicon alone, D483, D484, D485, D487, D488, D489, D490, D492, D493 and D494; the ZMM upper bits are state
+  `EVEX lane:` line names all 156) and the 15 VEX.128-only mnemonics of class C's family C4 at EVEX.128 (`vmovd`,
+  `vmovq`, `vmovlps/hps/lpd/hpd`, `vpextrb/w/d/q`, `vextractps`, `vpinsrb/w/d/q`, each its VEX.128 twin's meaning;
+  the `EVEX 128:` line names all 15) and the 25 of class C's family C3 (the 128-bit block moves under their other
+  spellings, `vinsertf32x4`/`vinserti64x2`/`vinsertf64x2` and their `vextract`/`vbroadcast` twins, the same moves on a
+  256-bit half at EVEX.512, `vinsert`/`vextract`/`vbroadcast` `i32x8`/`f32x8`/`i64x4`/`f64x4`, and the block shuffles
+  `vshufi32x4`/`vshuff32x4`/`vshufi64x2`/`vshuff64x2`; `siliconTable` rows carrying class B's EVEX token) and the 2 of
+  class C's family C1 (the VNNI dot products `vpdpwssd`, `vpaddd` of the accumulator and `vpmaddwd` of the sources, and
+  `vpdpbusd`, unsigned-by-signed bytes, neither saturating; `siliconTable` rows carrying the same token) and the 14 of
+  class C's family C2 (the full-width variable permutes `vpermb` and `vpermw`, D492's fold at new widths, and the
+  two-table `vpermi2*`/`vpermt2*` in b, w, d, q, ps and pd; the same token) and the 2 of class C's family C5 (the
+  bitwise ternary logic `vpternlogd` and `vpternlogq`, one truth table over every bit, the same bits for both without a
+  mask; the same token) and the 6 of class C's family C6 (the VBMI2 concatenating shifts `vpshld{w,d,q}` and
+  `vpshrd{w,d,q}`, each element the SDM's concat shifted by imm8 mod w; the same token) and the 18 of class C's family
+  C7 (the down-converts `vpmov{,s,us}{wb,db,qb,dw,qw,qd}`, truncating, signed-saturating or unsigned-saturating, to a
+  register or as a store; the same token) and the 7 of class C's family C8 (the variable word shifts `vpsrlvw`,
+  `vpsravw` and `vpsllvw`, the dword rows' rule at words, and the immediate rotates `vprol{d,q}` and `vpror{d,q}`;
+  the same token) and the 2 of class C's family C11a (the quadword low multiply `vpmullq` and the multishift
+  `vpmultishiftqb`; the same token) and the 1 of class C's family C11b (the GF(2) affine transform
+  `vgf2p8affineqb`; the same token) and the 2 of class C's family C11c (the conflict detection `vpconflictd` and the
+  leading-zero count `vplzcntd`; the same token) and the 1 of class C's family C9 (the quadword alignment `valignq`;
+  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd` at scale 0; the same token)
+  and the 4 of class C's family C10b (the approximations `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps`,
+  register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token),
+  which Z1-2 to Z1-10, Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9,
+  Z3-C10a and Z3-C10b model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
+  alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522, D525, D526, D527, D529, D531, D532, D534,
+  D536, D537, D538, D540, D542 and D543; the ZMM upper bits are state
   since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
   VEX.128 and VEX.256 register twins of main-table rows in the differential
   (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the

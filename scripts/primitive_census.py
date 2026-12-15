@@ -659,6 +659,52 @@ SILICON_PATHS = (
     # D494: set BC, class A's family A8, FP arithmetic, FMA3 and the packed conversions (`u_<mnemonic>_{x,y,z}_{r,m}_*`,
     # a prefix no other generator uses); x86isa refuses every EVEX encoding (D494 P1). Its own probe, set AT's plus MXCSR.
     ("mk_evexfp_rows.py", "evexfp_probe.c", "u_", r'^  \{"[^"]+", (u_\w+), u_\w+_at, '),
+    # D522: set BD, class C's family C4, the EVEX.128 moves, inserts and extracts (`y_<mnemonic>_<shape>_*`, a prefix no
+    # other generator uses: set AY holds `c_`); x86isa refuses every EVEX encoding (D522 P1). Its own probe, set AT's plus
+    # RAX and R9 in and out.
+    ("mk_evexc4_rows.py", "evexc4_probe.c", "y_", r'^  \{"[^"]+", (y_\w+), y_\w+_at, '),
+    # D525: set BE, class C's family C3, the block moves and block shuffles (`q_<mnemonic>_<y|z>_<shape>_*`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D525 P1). Set AT's probe, its rows header renamed.
+    ("mk_evexblk_rows.py", "evexmov_probe.c", "q_", r'^  \{"[^"]+", (q_\w+), q_\w+_at, '),
+    # D526: set BF, class C's family C1, the VNNI dot products (`n_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no other generator
+    # uses); x86isa refuses every EVEX encoding (D526 P1). Set AT's probe, its rows header renamed, requiring AVX512_VNNI.
+    ("mk_evexvnni_rows.py", "evexmov_probe.c", "n_", r'^  \{"[^"]+", (n_\w+), n_\w+_at, '),
+    # D527: set BG, class C's family C2, the full-width variable permutes (`g_<mnemonic>_<x|y|z>_<r|m>_*`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D527 P1). Set AT's probe, requiring AVX512_VBMI.
+    ("mk_evexperm2_rows.py", "evexmov_probe.c", "g_", r'^  \{"[^"]+", (g_\w+), g_\w+_at, '),
+    # D529: set BH, class C's family C5, the bitwise ternary logic (`j_<mnemonic>_<x|y|z>_<r|m>_*_i<slot>`, a prefix no
+    # other generator uses); x86isa refuses every EVEX encoding (D529 P1). Set AT's probe, no ECX bit.
+    ("mk_evexternlog_rows.py", "evexmov_probe.c", "j_", r'^  \{"[^"]+", (j_\w+), j_\w+_at, '),
+    # D531: set BI, class C's family C6, the VBMI2 concatenating shifts (`o_<mnemonic>_<x|y|z>_<r|m>_*_i<slot>`, a prefix
+    # no other generator uses); x86isa refuses every EVEX encoding (D531 P1). Set AT's probe under AVX512_VBMI2.
+    ("mk_evexvbmi2_rows.py", "evexmov_probe.c", "o_", r'^  \{"[^"]+", (o_\w+), o_\w+_at, '),
+    # D532: set BJ, class C's family C7, the EVEX down-converts (`l_<mnemonic>_<x|y|z>_<r|s>_*`, a prefix no other
+    # generator uses); x86isa refuses every EVEX encoding (D532 P1). Set AT's probe, no ECX bit.
+    ("mk_evexdown_rows.py", "evexmov_probe.c", "l_", r'^  \{"[^"]+", (l_\w+), l_\w+_at, '),
+    # D534: set BK, class C's family C8, the variable word shifts and the immediate rotates (`v_v<mnemonic>_<x|y|z>_*`; the
+    # simda sets also use `v_`, with disjoint names, D537 §1); x86isa refuses every EVEX encoding (D534 P1). Set AT's probe,
+    # no ECX bit.
+    ("mk_evexshrot_rows.py", "evexmov_probe.c", "v_", r'^  \{"[^"]+", (v_\w+), v_\w+_at, '),
+    # D536: set BL, class C's family C11a, the quadword multiply and the multishift (`p_v<mnemonic>_<x|y|z>_*`; the original
+    # SSE set's probe also uses `p_`, with disjoint names, D537 §1); x86isa refuses every EVEX encoding (D536 P1). Set AT's
+    # probe under AVX512_VBMI.
+    ("mk_evexqmul_rows.py", "evexmov_probe.c", "p_", r'^  \{"[^"]+", (p_\w+), p_\w+_at, '),
+    # D537: set BM, class C's family C11b, the GF(2) affine transform (`f_vgf2p8affineqb_<x|y|z>_*`; no probe source
+    # names anything `f_`, measured over every one, D537 §1); x86isa refuses every EVEX encoding (D537 P1). Set AT's
+    # probe under GFNI.
+    ("mk_evexgf_rows.py", "evexmov_probe.c", "f_", r'^  \{"[^"]+", (f_\w+), f_\w+_at, '),
+    # D538: set BN, class C's family C11c, the conflict detection and the leading-zero count (`d_<mnemonic>_<x|y|z>_*`;
+    # no probe source names anything `d_`, measured over every one, D538 §1); x86isa refuses every EVEX encoding (D538
+    # P1). Set AT's probe under AVX512CD, D538's EBX guard.
+    ("mk_evexcd_rows.py", "evexmov_probe.c", "d_", r'^  \{"[^"]+", (d_\w+), d_\w+_at, '),
+    # D540: set BO, class C's family C9, the quadword alignment (`w_<mnemonic>_<x|y|z>_*`; no probe source names
+    # anything `w_`, measured over every one, D540 §1); x86isa refuses every EVEX encoding (D540 P1). Set AT's probe,
+    # set AT's four features (no guard of its own).
+    ("mk_evexalign_rows.py", "evexmov_probe.c", "w_", r'^  \{"[^"]+", (w_\w+), w_\w+_at, '),
+    # D542: set BP, class C's family C10a, the round-to-scale (`r_vrndscalepd_<x|y|z>_*`; the prefix is the vpermq set's
+    # too, name-distinct, read by row 244's gate, D542 §1); x86isa refuses every EVEX encoding (D542 P1). Set BC's probe
+    # (the FP frame), set AT's four features.
+    ("mk_evexrnd_rows.py", "evexfp_probe.c", "r_", r'^  \{"[^"]+", (r_vrndscalepd\w+), r_\w+_at, '),
 )
 
 

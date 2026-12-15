@@ -1,0 +1,2 @@
+# encoding_sweep.py (D524): corpus EVEX encodings no hwprobe function runs, each DECLARED with its reason.
+# `mnemonic<TAB>key<TAB>reason`. A line whose key is refereed (or gone from the corpus) reads STALE: delete it then.
