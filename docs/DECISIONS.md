@@ -43355,3 +43355,61 @@ row to hide behind.
   witnesses. All move `.lean`, so they land as one pull request with ONE kernel-cost reading and one ledger row.
 - **Limits.** One point each: a witness shows the hypotheses can hold together there, not that the theorem says anything
   useful elsewhere. The list still exempts the 335 unused theorems of the adoption corpus.
+
+## D554 — Row 223b (O4, O114): the one Lean PR's K, kz7 on katmai, read against its seal: 132 of 132 units ok; its ledger row is a per-batch row; the branch is brought onto master e7b97cb, and the row slides (D372)
+
+### 1. The run
+- `kernel_delta.py --base ec73f2c5 --head bfe7012 --repeats 4` on katmai, 2026-12-15 12:20:37Z → 20:09:45Z (7 h 49 m),
+  eight passes in ABBA order: 4216 · 4215 · 3300 · 3290 · 3289 · 3290 · 3282 · 3268 s. Each build takes katmai's own
+  heavy-job lock. The predictions were sealed before the launch, in the seat's KZ7-PREDICTION page with ADDENDUM A.
+- **Verdict: rc 0, 132 units, every one `ok`**: none OVER, UNMEASURABLE, NEW or REFUSED.
+
+### 2. Against the seal
+| prediction | read | |
+|---|---|---|
+| P1 no unit OVER; rc 0 or 3 | rc 0 | HOLDS |
+| P2 Tests.AnchorsEvexB +8 to +16 % | 42,400 → 48,050 ms, +5,650 (+13.3 %), allowance 9,879 | HOLDS |
+| P3 Tests.Logic +4 to +7 ms, about one in three UNMEASURABLE | +2.4 ms (33.9 → 36.3), allowance 7.9, ok | MISSED LOW |
+| P4 every untouched module inside its own band | 3 of 127 outside it, all ok against budget | MISSED |
+- P3: yukon read +4.6 ms on the same change. The ratio did not travel to katmai for a 30 ms module.
+- P4's three: Tests.AnchorsEvexDown −2,500 (band ±1,200, faster) · Tests.AnchorsEvexQmul +200 (band ±169.7, allowance
+  4,171) · Tests.AnchorsResid −55 (band ±44.5, faster). With 127 units and a K·se band, a few outside it is the noise the band
+  allows for. "Every" was the wrong word to seal.
+- The other three touched units: Tests.Nonvacuity +21.0 (allowance 69.6), Tests.AlignProbeTheorems +0.3 (18.4),
+  X86.Coverage −1.1 (8.2).
+- No WRONG IF fires: no unit outside the five reads OVER, AnchorsEvexB is inside 8-16 %, and the exit code is 0.
+
+### 3. Two foreign loads inside the window, both declared by their owner
+- 12:21-12:25:30Z, seven read-only python passes at nice 10 on a 12-core box, inside PASS 1, a BASE pass. A slower base pass
+  lowers the delta, the permissive direction, so ADDENDUM A sealed a check before any reading. **Pass 1 is strictly the
+  slowest of the four base readings on 38 of 128 units (30 %).** The control is kz6 on 12-13, with no foreign load: 21 of
+  118 (18 %). The bar was more than half. **The tool's own re-judge with repeat 0 left out (3 + 3 readings) differs from the
+  full verdict on 0 of 132 units.** On kz6 the same trim also moved 0 of 132, so a difference here would have been evidence.
+  ⇒ The load did not move the K, and the full run is the record.
+  Ranks are tie-aware: readings are quantized, and two sort orders of kz6's file gave 21 and 32.
+- 18:26:22Z, one `find`, seconds, inside PASS 7, a HEAD pass. A load there can only raise the delta. Nothing to correct.
+
+### 4. The row: per-batch, not a window
+`kernel_drift.py --record --readings <kz7>` (D251's landing rule: the ms verdict is rc 0, so the step lands on it): one row,
+base ec73f2c5, head bfe7012, 132 allowances. `--verify-ledger-all` rc 0; `--gap` rc 0 on the branch.
+⛔ I first ran `--window-landing`, carried from kz6 (D552 §6), where the per-batch verdict was rc 1. The window rule refuses
+a clean per-batch verdict by design, and k allowances are claimed only by a step that needs them. It refused earlier, with k
+UNDERIVABLE, because bfe7012's subject carries no leading decision id. **Limit:** a later window landing that spans
+bfe7012 cannot derive k without that id.
+
+### 5. Onto master e7b97cb (#272, #255), and the slide
+- The merge of e7b97cb into the branch has no conflict. For each of its six paths it adds exactly the lines master added
+  since the merge base 769e145, counted as line multisets, all equal. The 12 static gates read rc 0 on the merged tree.
+- The six paths (two hooks, `docs/DECISIONS.md`, three analysers) are all exempt by `kernel_drift.reading_input()`, and so
+  are #255's own paths (17 of 17 at 5ca1b76). The span ec73f2c5 → e7b97cb therefore moves no reading input.
+- **THE SLIDE, proved in the pull request's own shape:** a scratch worktree at master e7b97cb, `git merge --no-ff` of this
+  branch's head, then `kernel_drift.py --gap`: rc 0, *"SLID (D372): the row for ec73f2c5c prices e7b97cbd2 → <the merge>; the
+  span between moved no reading input, and its base_ms is still the one measured on ec73f2c5c"*. **The control:** on the
+  same merge, with this row deleted from the ledger, `--gap` reads rc 2, *"1 unrecorded `.lean` step(s) against a ceiling of
+  0"*. The row prices the merge step only while master moves no reading input before it lands.
+
+### 6. Prediction for this pull request's CI
+- The vacuity census (report-only, #255) reads **GREEN: B=0** and every other count 0, against 331ac43's lists. Master's line
+  read RED B=22 on #255's run, and the 22 witnesses (D519 §4) are this PR's.
+- `build` green and the axiom gate CLEAN. The landing is decided by the local row (§4), not by the runner's `kernel-delta`.
+- WRONG IF the vacuity line reads any B, A1, A2, U or R above 0, or a theorem of this PR is reported unused.
