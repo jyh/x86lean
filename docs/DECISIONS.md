@@ -43181,3 +43181,19 @@ and its ledger row (`kernel_drift.py --record`), then the pull request after D51
 **Limits.** One point per bundle, at a degenerate point for `Hyps` and `BlockFetches`; the census asks satisfiability
 only. With the bundle list empty, a NEW unconditional-inhabitant-free bundle reds Tier A at once, with no baseline
 row to hide behind.
+
+### 4. The twenty-two witnesses D518 §6 asked for, and one pull request for the three `.lean` changes (12-15, PST)
+- **`Tests/Nonvacuity.lean`, namespace `Z3Witness`: 22 theorems**, one for each wave-Z3 theorem the census found carrying
+  a hypothesis that no declaration used. Each applies its theorem at one concrete point with the hypotheses discharged:
+  21 by `decide` alone, and `conflictVec_distinct` by `omega` on its two lane indices and then `decide`. `bound14_halts`
+  is met at a denormal source (`0x00400000`) that `rcp14Lane32` declines. All 22 elaborated at the first build, and the
+  module builds in under a second.
+- **The gate, STRICT (no `--report-only`), against 331ac43's theorem list, which gained no row:** `GREEN: B=0 A1=0 A2=0 U=0
+  R=0 stale=0 grown=0`, rc 0. Unused theorems that carry a hypothesis: 357 → 335, a fall of 22; 533 carry one, unchanged
+  (a witness carries none); 12 of 12 bundles inhabited. Before the witnesses the same list read `RED: B=22` (D518 §6),
+  the red this green is measured against.
+- The whole tree builds at this merge (161 jobs, 0 tagged errors) and the axiom gate reads CLEAN.
+- **What this branch carries:** D530 (#262, set AU's 48 memory rows), the six bundle inhabitants above, and the 22
+  witnesses. All move `.lean`, so they land as one pull request with ONE kernel-cost reading and one ledger row.
+- **Limits.** One point each: a witness shows the hypotheses can hold together there, not that the theorem says anything
+  useful elsewhere. The list still exempts the 335 unused theorems of the adoption corpus.

@@ -535,4 +535,116 @@ theorem cmpxchg_and_xadd_draw_nothing :
   ∧ (step ⟨.xadd .q (.reg .rax) .rcx, 4⟩ (s0 { rax := 9, rcx := 4 })).flags
       = (step ⟨.xadd .q (.reg .rax) .rcx, 4⟩ (s1 { rax := 9, rcx := 4 })).flags := by decide
 
+/-! ## Each hypothesis of a wave-Z3 theorem CAN hold: one use at a concrete point (D519 §4)
+
+The vacuity census (`scripts/vacuity_census.py`, D518) asks every theorem that carries a hypothesis to be USED by another
+declaration: a theorem whose hypotheses can never all hold is accepted by the kernel like any other. These twenty-two are
+the ones D518 §6 found with no use. Each witness applies its theorem at one concrete point with the hypotheses DISCHARGED,
+so it shows they can hold together there. It says nothing about any other point.
+
+The points: registers 1, 2 and 3; the default state; `1.0` in each binary format (`0x3F800000`, `0x3FF0000000000000`); and for
+the halting case a binary32 denormal above 2^-128 (`0x00400000`), which `rcp14Lane32` declines. -/
+
+namespace Z3Witness
+open X86.Bound X86.Bound14
+
+private abbrev z1 : ZReg := .lo .x1
+private abbrev z2 : ZReg := .lo .x2
+private abbrev z3 : ZReg := .lo .x3
+private abbrev s : Cpu := {}
+
+theorem permv_eq_witness :
+    stepEvex (.permv .d .l256 z1 z2 z3) s 0 =
+      (s.setZmmEvex .l256 z1 (vpermvAux EvexPermV.d.width (EvexLen.l256.bits / EvexPermV.d.width) (s.getZmm z3) (s.getZmm z2)
+        (EvexLen.l256.bits / EvexPermV.d.width))).setRip 0 :=
+  C2.permv_eq .d .l256 (by decide) z1 z2 z3 s 0
+
+theorem ins128_eq_witness :
+    stepEvex (.ins128 .f64x2 .l256 z1 z2 z3 1) s 0 = stepEvex (.ins32x4 .l256 z1 z2 z3 1) s 0 :=
+  C3.ins128_eq .f64x2 .l256 (by decide) z1 z2 z3 1 s 0
+
+theorem ins128m_eq_witness :
+    stepEvex (.ins128m .f64x2 .l256 z1 z2 {} 1) s 0 = stepEvex (.ins32x4m .l256 z1 z2 {} 1) s 0 :=
+  C3.ins128m_eq .f64x2 .l256 (by decide) z1 z2 {} 1 s 0
+
+theorem ext128_eq_witness :
+    stepEvex (.ext128 .f64x2 .l256 z1 z2 1) s 0 = stepEvex (.ext32x4 .l256 z1 z2 1) s 0 :=
+  C3.ext128_eq .f64x2 .l256 (by decide) z1 z2 1 s 0
+
+theorem ext128m_eq_witness :
+    stepEvex (.ext128m .f64x2 .l256 {} z2 1) s 0 = stepEvex (.ext32x4m .l256 {} z2 1) s 0 :=
+  C3.ext128m_eq .f64x2 .l256 (by decide) {} z2 1 s 0
+
+theorem bcast128_eq_witness :
+    stepEvex (.bcast128 .f64x2 .l256 z1 {}) s 0 = stepEvex (.bcast32x4 .l256 z1 {}) s 0 :=
+  C3.bcast128_eq .f64x2 .l256 (by decide) z1 {} s 0
+
+theorem ternlogAux_getLsbD_witness :
+    (ternlogAux 0x96 5 3 6).getLsbD 1 =
+      (0x96 : BitVec 8).getLsbD ((if (5 : BitVec 512).getLsbD 1 then 4 else 0) + (if (3 : BitVec 512).getLsbD 1 then 2 else 0)
+        + (if (6 : BitVec 512).getLsbD 1 then 1 else 0)) :=
+  C5.ternlogAux_getLsbD 0x96 5 3 6 1 (by decide)
+
+theorem shdLane_left_witness :
+    shdLane true 16 3 0xABCD 0x1234 = ((0xABCD : BitVec 16) <<< 3) ||| ((0x1234 : BitVec 16) >>> (16 - 3)) :=
+  C6.shdLane_left 16 3 (by decide) 0xABCD 0x1234
+
+theorem shdLane_right_witness :
+    shdLane false 16 3 0xABCD 0x1234 = ((0xABCD : BitVec 16) >>> 3) ||| ((0x1234 : BitVec 16) <<< (16 - 3)) :=
+  C6.shdLane_right 16 3 (by decide) 0xABCD 0x1234
+
+theorem mshiftByte_bit_witness :
+    (mshiftByte 60 0x8000000000000001).getLsbD 4 = (0x8000000000000001 : BitVec 64).getLsbD ((60 % 64 + 4) % 64) :=
+  C11a.mshiftByte_bit 60 4 (by decide) 0x8000000000000001
+
+theorem lzcnt32_pow_witness : lzcnt32 (1#32 <<< 5) = BitVec.ofNat 32 (31 - 5) :=
+  C11c.lzcnt32_pow 5 (by decide)
+
+/-- Lanes 0 and 1 hold 1 and 2: distinct, so no lane below another repeats it. -/
+theorem conflictVec_distinct_witness : conflictVec 2 0x200000001#512 = 0#512 :=
+  C11c.conflictVec_distinct 2 0x200000001#512 (by
+    intro i j hi hj
+    obtain ⟨rfl, rfl⟩ : i = 1 ∧ j = 0 := by omega
+    decide)
+
+theorem alignqVec_zero_witness : qwordAt (alignqVec 4 0 7 9) 0 = if 0 < 4 then qwordAt 9 0 else 0#64 :=
+  C9.alignqVec_zero 4 (by decide) 7 9 0
+
+theorem alignqVec_full_witness :
+    qwordAt (alignqVec 4 (4 - 1) 7 9) 1 = if 1 = 0 then qwordAt 9 (4 - 1) else qwordAt 7 (1 - 1) :=
+  C9.alignqVec_full 4 (by decide) (by decide) 7 9 1 (by decide)
+
+theorem rndscale_scale_halts_witness : (stepEvex (.prndscale .l256 z1 z2 0x10) s 0).stopped = true :=
+  C10a.rndscale_scale_halts .l256 z1 z2 0x10 s 0 (by decide)
+
+theorem rndscalem_scale_halts_witness : (stepEvex (.prndscalem .l256 z1 {} 0x10) s 0).stopped = true :=
+  C10a.rndscalem_scale_halts .l256 z1 {} 0x10 s 0 (by decide)
+
+/-- The default state with the denormal `0x00400000` in lane 0 of register 2. -/
+private abbrev sDen : Cpu := s.setZmmEvex .l512 z2 0x00400000
+
+theorem bound14_halts_witness : (stepEvex (.pbound14 false false .l128 z1 z2) sDen 0).stopped = true :=
+  C10b.bound14_halts false false .l128 z1 z2 sDen 0 (by decide)
+
+/-- Two binary32 lanes, each `1.0`. -/
+theorem bound14Vec_lanes_witness :
+    0x3F8000003F800000 < 2 ^ ((if false then 64 else 32) * 2) ∧ ∀ j, j < 2 →
+      lane14 false false (0x3F8000003F800000 / 2 ^ ((if false then 64 else 32) * j) % 2 ^ (if false then 64 else 32))
+        = some (0x3F8000003F800000 / 2 ^ ((if false then 64 else 32) * j) % 2 ^ (if false then 64 else 32)) :=
+  bound14Vec_lanes false false 0x3F8000003F800000 2 0x3F8000003F800000 (by decide)
+
+theorem rcp14Canon32_within_witness : rcp14Within32 0x3F800000 (rcpCanon 0x3F800000) = true :=
+  rcp14Canon32_within 0x3F800000 (by decide) (by decide) (by decide)
+
+theorem rcp14Canon64_within_witness : rcp14Within64 0x3FF0000000000000 (rcp14Canon64 0x3FF0000000000000) = true :=
+  rcp14Canon64_within 0x3FF0000000000000 (by decide) (by decide) (by decide)
+
+theorem rsqrt14Canon32_within_witness : rsqrt14Within32 0x3F800000 (rsqrtCanon 0x3F800000) = true :=
+  rsqrt14Canon32_within 0x3F800000 (by decide) (by decide)
+
+theorem rsqrt14Canon64_within_witness : rsqrt14Within64 0x3FF0000000000000 (rsqrt14Canon64 0x3FF0000000000000) = true :=
+  rsqrt14Canon64_within 0x3FF0000000000000 (by decide) (by decide)
+
+end Z3Witness
+
 end X86.Tests
