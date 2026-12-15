@@ -42858,3 +42858,33 @@ kz6-1213 ran on katmai 08:19:27Z to 15:10:26Z 2026-12-13, base ed3a24f, head 517
 
 **WRONG IF** the PR's own run reads a NEW unit REFUSED or a ku-delta finding outside the three, or master moves a reading input
 before this merges. In that last case the row no longer prices the merge step, and `--gap` at the merge reds.
+
+## D553 — Two records after #270 (rows 251 and 258, O4): D547's 90 aliased-register rows are HELD on both vendors at master's tree, and D552's heading is corrected to kz6's K (worst share 0.309)
+
+### 1. D547 §4's silicon P3, discharged
+D547 §4 left P3 OWED on Intel and on AMD for the 90 rows it appended to sets BF (VNNI), BG (permutes) and BH (ternary
+logic). Each set's referee step derives its row count from its generator (`mk_*_rows.py --summary`) and requires the
+probe's line `rows N (fault 0, run N) disagreements 0` for that N. So a leg that RAN a set read every row the tree's
+generator derives.
+
+| set | rows before D547 (24ff179, hwprobe 48753525859) | rows at master's tree | added |
+|---|---:|---:|---:|
+| BF | 108 | 126 | 18 |
+| BG | 588 | 624 | 36 |
+| BH | 252 | 288 | 36 |
+| **total** | **948** | **1,038** | **90** |
+
+`git log 24ff179..aa5d38b` is one commit, D547, so the 90 added rows are D547's.
+- **Intel:** hwprobe 49241890303 (pull_request, #270's head eb8af5a) drew an INTEL(R) XEON(R) PLATINUM 8573C. BF 126, BG
+  624 and BH 288 each read `fault 0 … disagreements 0`, every probe rc 0.
+- **AMD:** hwprobe 49414989617 (push, master 689031ee) drew an AMD EPYC 9V74. It read the same three lines. 689031ee's
+  tree equals eb8af5a's (ef0085f8), so both runs read the same rows.
+- The macos-15-intel legs (i7-8700B) refused BF and BG because set AT read AVX-512 absent, as designed. They read nothing.
+- **⇒ D547's 90 rows are HELD on both vendors.** D547 §4's OWED is discharged here, and D547 is not edited.
+- **Limits:** one draw per vendor, read from those two runs' logs.
+
+### 2. D552's heading, corrected (the helm's LOW 1 on #270)
+D552's heading reads "K1b holds every line (window rule k = 11, rc 0, worst share 0.300)". Those are kz5's figures (§1).
+§5 voided kz5 as the landing's window K, and the landing's K is kz6 (§6). kz6 reads window rule k = 11, rc 0, worst
+share **0.309** (Tests.AnchorsBound strict; 0.261 flat). Every sealed line held except one word: the row RECORDS the merge
+step, it does not slide. The heading is kept as written; this record corrects it.
