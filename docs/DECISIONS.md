@@ -43395,8 +43395,7 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 3. What is owed, in order (Z4-B is not done)
 1. ~~Silicon on both vendors~~: DONE, §5 (Intel, then AMD; no vendor disagreement).
 2. ~~Anchors (P3)~~: DONE, §5.
-3. **The census credit:** an unmasked-broadcast bucket split from "AVX-512 (opmask, broadcast or rounding)", crediting the
-   19 IN mnemonics' `{1toN}` instances (677). The coverage rows, the census red probe and the regenerated tables go with it.
+3. ~~The census credit~~: DONE, §6 (+677 exactly, as sealed).
 4. **Z4's K and its ledger row** at the PR's end (D555 §7), and the NEW unit X86.EvexElem's ceilings.
 
 ### 5. The silicon reading on both vendors, and the anchors
@@ -43412,8 +43411,8 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   - ⇒ **Both vendors read all 400 rows as the two derivations do.** §4's first WRONG IF was exercised on two vendors
     and did not fire. No vendor disagreement, so no fork.
   - A macos-15-intel leg is not a reading for set BR. On 49653363893 it drew the i7-8700B and wrote `REFUSED Intel(R)
-    Core(TM) i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set BR was not asked)`; on 49656914023 it was still
-    running when this was written.
+    Core(TM) i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set BR was not asked)`, and on 49656914023 it drew
+    the same part and wrote the same line (read from its job log after the run completed, success).
 - **The anchors** (`hwprobe/mk_evexbcst_anchors.py`, `Tests/AnchorsEvexBcst.lean`, a NEW unit) give 100 theorems, one per
   function. Each spells its `EvexOp` with the FAMILY's own anchors generator (`instr`) and wraps it in `.evexb`. Each
   row's pre-state holds the buffer's REAL bytes at RBX, the element and the bytes after it that a broadcast must not
@@ -43427,6 +43426,74 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
     with 0 disagreements, on all 200 pinned rows.
   - `--selftest`: 9 arms (a planted WANT, a dropped row, a lost marker, 200 of 200 pinned, 100 theorems, every form
     `.evexb`). CI's build job runs it beside the rows' selftest and `--check`.
+
+### 6. The census credit (B4): an unmasked-broadcast bucket, and `evexBcstTable`
+- **Sealed before any census code was written** (paris z56, 14:1x): (P1) the new bucket holds exactly 679 instances over
+  the 9 userland columns, by mnemonic EQUAL to set BR's DEMAND; (P2) the old bucket falls by exactly the new bucket's count
+  in every column, the kernel's included, and no other bucket moves; (P3) the EVEX line rises by exactly 677 over the
+  userland columns, 40,855 to 41,532, with vpmaxud's 2 left out of scope; (P4) covered, silicon, vex, bound and total are
+  equal in every column; (P5) exactly the 19 IN keys of the EVEX line move, each by its DEMAND count. Ceiling declared with
+  it: the 112 masked-and-braced uses, Z4-R's rounding and Z4-S's `{sae}` are untouched. Not predicted: the kernel
+  column's count.
+- **The bucket.** `AVX512_BCST = "AVX-512 (broadcast, unmasked)"`: `{1to` with no `%k` and no `sae}`, D450 §3's predicate
+  for the 679. It is split out of `AVX512_FEAT` for Z1-1's reason (D482): `_decide` rules on a (mnemonic, bucket) pair, so a
+  credit in the old bucket would have credited the masked spellings too. The mask and the rounding are tested first, so a
+  masked broadcast, a broadcast compared into a mask register and every `{er}`/`{sae}` form stay in FEAT. FEAT keeps its
+  name: every member still has an opmask, a (masked) broadcast or a rounding/SAE token. Out of scope, as its parent.
+- **The credit is an ATTRIBUTE, `evexBcstTable`** (`X86/Coverage.lean`, 19 rows, set BR's IN in demand order), read by
+  `demand_census.evex_bcst_mnemonics()` the way `evex128Table` is, and published as COVERAGE.md's one `EVEX bcst:` line
+  (`evex_bcst_line`, a contract with `Main.lean`'s writer). `_decide` credits a member's instances in the new bucket by
+  ASKING ITSELF about the member's register-file form and returning that answer: the same key (the bare name for the 10
+  EVEX `siliconTable` rows, `evex:<m>` for the 9 lane rows) and the same class, so the two credits cannot drift. Model
+  load refuses (`evex_bcst_refusal`, a function so the selftest drives it) a COVERAGE.md line that differs from the table
+  and a row whose register-file class is not `silicon-evex`, which covers a row with no EVEX credit (vpmaxud) and a T-bound
+  EVEX row, whose broadcast is not a class yet. `to_roster` maps a member to itself in the new bucket, because the 9 lane
+  members are VEX-table rows outside `names_of` and would read UNMAPPED there.
+- **Tied to the model and to the demand, both ways, by derivation:**
+  - `Tests/AnchorsEvexBcst.lean::d556_table_is_the_forms`, emitted by `mk_evexbcst_anchors.py` from the pins' own
+    spellings: the table's mnemonics equal, in order, those of one `.evexb` form per IN mnemonic, and all 100 forms have a
+    broadcast width (`EvexElem.bcast`) and a memory source (`memEa?`), so `stepEvexBcst` steps each of them (by `decide`).
+  - `mk_evexbcst_rows.py --selftest`, two new arms: the table is exactly IN, and the typed DEMAND equals the COMMITTED
+    census's new bucket summed over its userland columns (derived from `COLUMN_CLASS`, never listed): 20 mnemonics, 679.
+    DEMAND was a typed list checked only by its sum; it is now checked against the census's own reading.
+  - `check_evex_elem.py` A4 reads the table as a fifth credited population: all 271 credited EVEX mnemonics have a `form`
+    row (evexBcstTable 19, every one also credited unbroadcast).
+- **Outcome: P1 to P5 HELD EXACTLY.** The census over the local Debian corpus (`--corpus --debug`, 58 s), against a
+  control run of the unmodified code that reproduced the committed JSON byte for byte:
+  - P1: the new bucket, userland, 679 over 20 mnemonics, equal to DEMAND name by name.
+  - P2: by column, dav1d 662 (FEAT 2,322 to 1,660), glibc 15 (3,390 to 3,375), x264 2 (649 to 647), every other column 0,
+    **the kernel 0**; FEAT plus the new bucket equals the old FEAT in all 11 columns; no other bucket moves.
+  - P3: **the EVEX line, userland, 40,855 to 41,532 (+677: dav1d 660, glibc 15, x264 2), 86.19 % to 87.62 % of the
+    47,399 AVX-512 instructions.** vpmaxud's 2 (dav1d) stay out of scope.
+  - P4: covered, silicon, vex, bound and total equal in every column.
+  - P5: 19 keys moved, by 677 in all, equal key by key to DEMAND under `_decide`'s register-file key (vpdpwssd 435,
+    evex:vpmulld 60, evex:vpaddd 47, vgf2p8affineqb 34, vpxord 28, …).
+  - The price page's forecast for B4 alone was "about 41,530"; the sealed figure was 41,532 and the census read 41,532.
+- **Gates.** Census selftest PASS, 388 arms, 21 new (7 bucket, 6 class, 3 key, 1 report fixture, 4 refusals, every
+  refusal driven). One class arm was first written from intent (vpaddd's masked broadcast `outscope`) and the census read
+  `unmapped`: a lane row maps in an AVX-512 bucket only where a table credits it, and HEAD's code reads the same, so the
+  arm now carries both (vpdpwssd's masked broadcast `outscope`, vpaddd's `unmapped`). `--check` CLEAN (rules
+  63878fa072c2436f). Red probe PASS, control plus 72 mutations: 6 new (the split dropped; the broadcast tested before the
+  mask; the credit pooled into covered; the credit taken under the bare name without asking `_decide`; the map rule
+  dropped; the refusal emptied), each caught; and one existing anchor that this change MOVED (`return Model(` became
+  `built = Model(`) read ANCHOR MISSING and is re-anchored, D485 §10's defect class, caught by the probe's own line.
+  `mk_evexbcst_anchors.py --selftest` (10 arms; the pins-per-function arm narrowed to `_pins` theorems, which the table
+  theorem had made 101) and `--check` clean.
+- **Derived documents regenerated:** COVERAGE.md (the `EVEX bcst:` section), DEMAND-CENSUS.md and its JSON, and
+  P2-ROSTER.md, whose pooled asm column now reads FEAT 2,315 and the new bucket 664 (2,979 before; conserved).
+- **The full tree builds:** `saltbuild EXIT=0`, 0 tagged errors, 164 jobs (yukon, `LEAN_NUM_THREADS=4`).
+  `Tests.AnchorsEvexBcst` took 117 s in that build, against 89 s at §5's targeted build: a different condition (a full build
+  under the lock), so it is not a delta; the NEW unit's ceiling is owed at Z4's PR (§3 item 4).
+- **Prose corrected:** README's and TRUSTBASE's "no masked, broadcast or rounding spelling" was false from §1 on
+  (`Op.evexb`); both now name the 19 of Z4-B. And README's snapshot read "83 of the 160" `Op` constructors while
+  `inductive Op` has 161 since §1: `check_readme_snapshot` reds it, §1's commit left it, and this pass's preflight found it.
+  It now reads 161 (the 83 is the gate's own count and did not move: no theorem in `X86/` applies `step` to `.evexb`).
+- **OWED AT Z4's PR, now FOUR non-author re-reads, not three:** o88-2026-12-03-001, -002 and -004 (`step`'s body moved at
+  §1), and **o88-2026-12-07-001**, the snapshot sentence (claim 81f5960065ed, now 183f449e5532; author paris, read by kent
+  on 12-08). The two gates want opposite things of that sentence and the snapshot gate is right about the number, so the
+  cost is declared, not avoided: one more record for the same reader's one read act. `check_prose_lean` reads 8 findings
+  on the branch (the 4 records, each STALE, and their 4 sentences UNREAD), and Scrub stays red on that one step. `primitive_census.py` is not taught set BR: its 19 mnemonics already have
+  probed forms through BF, AV, AU, BM, BH and AW, which its `siliconTable` join reads.
 
 ### 4. WRONG IF
 - Silicon reads any set BR row differently from its two derivations. Then a family's textbook is wrong for that

@@ -91,8 +91,38 @@ def block():
     want_n = sum(1 for r in M.ROWS if r[0].rsplit("_", 1)[1] in PIN_OFFS)
     if used != want_n:
         raise SystemExit("mk_evexbcst_anchors: %d of the %d rows at PIN_OFFS are not pinned" % (want_n - used, want_n))
+    lines += table_theorem(extra)
     lines += ["", END]
     return lines
+
+
+def table_theorem(extra):
+    """⭐ D556 §6 (B4): the census's credit for set BR, `evexBcstTable`, tied to the forms above. Its rows are, in order, the
+    mnemonics of one `.evexb` form per IN mnemonic (the mnemonic's first function), and every one of the forms has a
+    broadcast width and a memory source. The forms are the pins' own spellings (`instr`), never typed."""
+    forms, rep = [], {}
+    for op in M.OPS:
+        s, _n = instr(op, extra)
+        e = s[len("⟨.evexb ("):s.rindex("), ")]
+        forms.append(e)
+        rep.setdefault(op[1], e)
+    if set(rep) != set(M.IN):
+        raise SystemExit("mk_evexbcst_anchors: the functions' mnemonics %s are not set BR's IN" % sorted(set(rep) ^ set(M.IN)))
+    out = ["", "/-- D556 §6 (B4): `evexBcstTable` (X86/Coverage.lean), the census's credit for set BR, is set BR's own forms: its",
+           "rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above), so the table",
+           "names nothing the model does not step with a broadcast. And every one of the %d forms pinned above has a broadcast"
+           % len(forms),
+           "width (`EvexElem.bcast`, D555's table) and a memory source (`memEa?`), so `stepEvexBcst` steps it rather than",
+           "refusing it (#UD). -/",
+           "theorem d556_table_is_the_forms :",
+           "    evexBcstTable.map Row.mnemonic ="]
+    for i, m in enumerate(M.IN):
+        out.append("      %s.evexb (%s)%s" % ("([" if i == 0 else "  ", rep[m], "," if i + 1 < len(M.IN) else "] : List Op).map Op.mnemonic ∧"))
+    for i, e in enumerate(forms):
+        out.append("    %s(%s)%s" % ("([" if i == 0 else "  ", e, "," if i + 1 < len(forms) else "] : List EvexOp).all"))
+    out.append("      (fun e => e.elem.bcast.isSome && e.memEa?.isSome) = true := by")
+    out.append("  decide")
+    return out
 
 
 def extract(text):
@@ -134,9 +164,13 @@ def selftest():
         ("every row at PIN_OFFS %s is pinned: %d of %d (of %d rows silicon reads)" % (PIN_OFFS, len(rows), pinned,
                                                                                      len(M.ROWS)), len(rows) == pinned),
         ("every one of the %d functions has a theorem" % len(M.OPS),
-         sum(1 for l in want if l.startswith("theorem d556_")) == len(M.OPS)),
+         sum(1 for l in want if l.startswith("theorem d556_") and l.endswith("_pins :")) == len(M.OPS)),
         ("every pinned form is `.evexb`", all("⟨.evexb (" in l for l in want if "emAgrees (step" in l)),
         ("no row is a FAULT row: %d" % sum(1 for l in rows if ", true)" in l), not any(", true)" in l for l in rows)),
+        ("D556 §6: the table theorem lists one form per IN mnemonic (%d) and every function's form (%d)"
+         % (sum(1 for l in want if l.startswith("      ([.evexb (") or l.startswith("        .evexb (")), len(M.OPS)),
+         sum(1 for l in want if l.startswith("      ([.evexb (") or l.startswith("        .evexb (")) == len(M.IN)
+         and sum(1 for l in want if l.startswith("    ([(.") or l.startswith("      (.")) == len(M.OPS)),
     ]
     ok = True
     for name, good in arms:

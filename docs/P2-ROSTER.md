@@ -261,15 +261,16 @@ class shares it. Within a batch the order is by demand.
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.76% | 85.4% |
 | 4 | AVX-512 (register file) | 35,819 | 11.69% | 97.1% |
 | 5 | MMX (mm) | 4,177 | 1.36% | 98.4% |
-| 6 | AVX-512 (opmask, broadcast or rounding) | 2,979 | 0.97% | 99.4% |
-| 7 | AVX (state) | 1,241 | 0.41% | 99.8% |
-| 8 | BMI2 | 400 | 0.13% | 99.9% |
-| 9 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
-| 10 | x87 (st) | 23 | 0.01% | 100.0% |
-| 11 | CPUID | 15 | 0.00% | 100.0% |
-| 12 | XSAVE | 11 | 0.00% | 100.0% |
-| 13 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 14 | TSC | 3 | 0.00% | 100.0% |
+| 6 | AVX-512 (opmask, broadcast or rounding) | 2,315 | 0.76% | 99.2% |
+| 7 | AVX (state) | 1,241 | 0.41% | 99.6% |
+| 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.8% |
+| 9 | BMI2 | 400 | 0.13% | 99.9% |
+| 10 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
+| 11 | x87 (st) | 23 | 0.01% | 100.0% |
+| 12 | CPUID | 15 | 0.00% | 100.0% |
+| 13 | XSAVE | 11 | 0.00% | 100.0% |
+| 14 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 15 | TSC | 3 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

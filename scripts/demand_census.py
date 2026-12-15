@@ -108,7 +108,8 @@ class Model(frozenset):
     where a `Model` is expected behaves as a model with no silicon rows, which
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
-                mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=()):
+                mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=(),
+                evex_bcst=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -158,6 +159,9 @@ class Model(frozenset):
         # EVEX.128 (carved out of nothing: their legacy and VEX.128 instances stay on the silicon line). Credited as the lane
         # rows are, `evex:<m>` in the register-file bucket (`_decide`).
         self.evex_128 = frozenset(evex_128)
+        # ⭐ Z4-B (D556 §6): the `evexBcstTable` rows, an ATTRIBUTE of mnemonics already credited at EVEX unbroadcast (carved
+        # out of nothing). Their unmasked `{1toN}` instances are credited exactly as their register-file ones (`_decide`).
+        self.evex_bcst = frozenset(evex_bcst)
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -338,6 +342,11 @@ def evex128_of(model):
     return getattr(model, "evex_128", frozenset())
 
 
+def evex_bcst_of(model):
+    """⭐ Z4-B (D556 §6): the `evexBcstTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "evex_bcst", frozenset())
+
+
 def silicon256_of(model):
     """⭐ D345: the silicon rows modelled at VEX.256, or nothing for a plain set."""
     return getattr(model, "silicon256", frozenset())
@@ -454,6 +463,38 @@ def evex128_refusal(e128, md, sil, s256, sevx, evl, vex):
     return None
 
 
+def evex_bcst_mnemonics():
+    """⭐ Z4-B (D556 §6): the `mnemonic := "…"` strings of `def evexBcstTable` (X86/Coverage.lean), by `evex_lane_mnemonics`'
+    rule. Absent or empty REFUSES: the class is read, never assumed empty."""
+    src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
+    m = re.search(r'^def evexBcstTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
+    if not m or not m.group(0).rstrip().endswith("]"):
+        print("⛔ D556: `def evexBcstTable` not found in X86/Coverage.lean")
+        sys.exit(2)
+    mn = re.findall(r'mnemonic := "([^"]+)"', m.group(0))
+    if not mn:
+        print("⛔ D556: `evexBcstTable` has no rows — refusing, not reading zero")
+        sys.exit(2)
+    return frozenset(mn)
+
+
+def evex_bcst_refusal(bcst, md, model):
+    """⭐ Z4-B (D556 §6): why the `evexBcstTable` rows cannot be credited, or None. A broadcast is credited exactly where its
+    unbroadcast EVEX form is, so every row's `AVX-512 (register file)` decision, by `_decide` itself on `model`, must be
+    the EVEX line's class (`silicon-evex`); a T-bound EVEX row's broadcast is not a class yet, and a row with no EVEX credit
+    would be a credit for a form nobody refereed unbroadcast. The GENERATED COVERAGE.md's `EVEX bcst:` line must name
+    exactly the table. A function, not an inline block, so the selftest drives each refusal."""
+    if md != bcst:
+        return (f"docs/COVERAGE.md's `EVEX bcst:` line and `evexBcstTable` disagree — only in COVERAGE.md: "
+                f"{sorted(md - bcst)}; only in the table: {sorted(bcst - md)}. Regenerate COVERAGE.md.")
+    bad = {m: _decide(m, AVX512_REG, model)[2] for m in sorted(bcst)}
+    bad = {m: c for m, c in bad.items() if c != "silicon-evex"}
+    if bad:
+        return ("evexBcstTable rows whose unbroadcast EVEX form is not on the EVEX line: "
+                + ", ".join(f"{m} ({c})" for m, c in bad.items()) + ". Refusing.")
+    return None
+
+
 # ⭐ Z1-2 (D483): the token a `siliconTable` note carries to be credited in `AVX-512 (register file)`.
 EVEX_NOTE = "EVEX.128/256/512"
 EVEX_LABEL = ("implemented at EVEX.128/256/512 and registers 0-31, unmasked, refereed by a processor (set AT, D483; "
@@ -550,6 +591,18 @@ def evex128_line(text):
     return frozenset(names)
 
 
+def evex_bcst_line(text):
+    """⭐ Z4-B (D556 §6): the `EVEX bcst:` line of the GENERATED COVERAGE.md (`evexBcstTable`, one line, `evex_lane_line`'s
+    contract). Absent, duplicated or empty REFUSES."""
+    ln = re.findall(r'^EVEX bcst: (.*)$', text, re.M)
+    names = re.findall(r'`([a-z0-9_]+)`', ln[0]) if len(ln) == 1 else []
+    if not names:
+        print("⛔ D556: docs/COVERAGE.md has no (or more than one) `EVEX bcst:` line, or it names nothing — refusing. "
+              "Regenerate: lake exe x86lean-diff coverage docs/COVERAGE.md")
+        sys.exit(2)
+    return frozenset(names)
+
+
 def model_mnemonics():
     """The mnemonics the model implements, as a `Model` (D337).  ⚠️ Read from
     the GENERATED coverage table, which CI already fails on if it is stale —
@@ -636,9 +689,15 @@ def model_mnemonics():
     if _why:
         print("⛔ D522: " + _why)
         sys.exit(2)
-    return Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
-                 mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
-                 silicon_evex=sevx, evex_lane=evl, evex_128=e128, bound_evex=bound_evex_mnemonics())
+    ebc = evex_bcst_mnemonics()
+    built = Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
+                  mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
+                  silicon_evex=sevx, evex_lane=evl, evex_128=e128, bound_evex=bound_evex_mnemonics(), evex_bcst=ebc)
+    _why = evex_bcst_refusal(ebc, evex_bcst_line(open(path, encoding="utf-8").read()), built)
+    if _why:
+        print("⛔ D556: " + _why)
+        sys.exit(2)
+    return built
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
@@ -747,6 +806,10 @@ def to_roster(m, ext=None, model=None):
     # (D344). Its siliconTable members already map there through the identity rule below; its 16 VEX-table members are not
     # in `names_of`, so without this rule they read UNMAPPED and `_decide` never reaches its EVEX rule (selftest, red first).
     if model is not None and ext == AVX512_REG and m in evex_lane_of(model):
+        return m
+    # ⭐ Z4-B (D556 §6): an `evexBcstTable` row at `AVX-512 (broadcast, unmasked)` maps to itself, for the same reason: its
+    # nine lane members are VEX-table rows, not in `names_of`, and would read UNMAPPED there.
+    if model is not None and ext == AVX512_BCST and m in evex_bcst_of(model):
         return m
     # ⚠️ D345 (V7) needs no rule here: a `%ymm` spelling of a siliconTable mnemonic already maps to itself through
     # the identity rule below (a name the model has), and `_decide` decides its class. A branch added here was
@@ -1086,15 +1149,22 @@ _MMX_SHIFT_RE = re.compile(r"ps(ll|rl|ra)[wdq]")
 AVX512_REG = "AVX-512 (register file)"
 AVX512_NONEW = "AVX-512 (EVEX, no new state)"
 AVX512_FEAT = "AVX-512 (opmask, broadcast or rounding)"
-AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT)
+# ⭐ Z4-B (D556 §6): an UNMASKED embedded broadcast (`{1toN}`, no `%k`, no `sae}`) is split out of AVX512_FEAT, for the
+# reason Z1-1 split the bucket: `_decide` rules on a (mnemonic, bucket) pair, so crediting set BR's broadcast forms in
+# AVX512_FEAT would have credited their masked spellings (Z2's) too. FEAT keeps its name: every member still has an opmask,
+# a broadcast (a masked one) or a rounding/SAE token. The predicate is D450 §3's unmasked-broadcast count's (679).
+AVX512_BCST = "AVX-512 (broadcast, unmasked)"
+AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST)
 _AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
 
 
 def avx512_bucket(ops):
-    """An AVX-512 instruction's bucket: a mask, a broadcast or embedded rounding/SAE first (wave Z2 and later); else the
-    512-bit or 16-31 register file (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new."""
-    if "%k" in ops or "{1to" in ops or "sae}" in ops:
+    """An AVX-512 instruction's bucket: a mask or embedded rounding/SAE first (waves Z2 and Z4-R/S); else an unmasked
+    broadcast (Z4-B, D556); else the 512-bit or 16-31 register file (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new."""
+    if "%k" in ops or "sae}" in ops:
         return AVX512_FEAT
+    if "{1to" in ops:
+        return AVX512_BCST
     if "%zmm" in ops or _AVX512_HI.search(ops):
         return AVX512_REG
     return AVX512_NONEW
@@ -1173,6 +1243,8 @@ EXT_SCOPE.update({
     AVX512_REG:                               False,
     AVX512_NONEW:                             False,
     AVX512_FEAT:                              False,
+    # ⭐ Z4-B (D556 §6): out of scope as its parent was; `_decide` credits an `evexBcstTable` row there on the EVEX line.
+    AVX512_BCST:                              False,
     "AVX2/AVX (ymm)":                         False,
     "VEX-128 (v… xmm)":                       False,
     # ⭐ D402: IN SCOPE since the MMX file joined `Cpu` (D400) and its moves joined the model. The other MMX
@@ -1813,6 +1885,13 @@ def _decide(m, ext, model):
         # name, legacy and VEX.128) is untouched.
         if ext == AVX512_REG and r in evex128_of(model):
             return evex_name(r), False, "silicon-evex"
+        # ⭐ Z4-B (D556 §6): an `evexBcstTable` row's unmasked broadcast is credited EXACTLY as its register-file form is (the
+        # same key, the same class): `_decide` is asked about that form, so the two cannot drift. Model load refuses a row
+        # whose register-file class is not `silicon-evex` (`evex_bcst_refusal`).
+        if ext == AVX512_BCST and r in evex_bcst_of(model):
+            _rb, _cb, _kb = _decide(m, AVX512_REG, model)
+            if _kb == "silicon-evex":
+                return _rb, False, _kb
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
@@ -2218,7 +2297,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
         fh.write(f"- ⚙ **Implemented at EVEX (Z1-2, D483): {evexn:,} ({100.0*evexn/tot:.2f}%)** — AVX-512 instructions in "
                  f"`{AVX512_REG}` whose mnemonic is a `siliconTable` row whose note declares `{EVEX_NOTE}` ({EVEX_LABEL}), or an "
                  f"`evexLaneTable` row (class A, computed by lane reuse, set AV, D485), or an `evex128Table` row (class C's "
-                 f"family C4, a VEX.128-only row at EVEX.128, set BD, D522); "
+                 f"family C4, a VEX.128-only row at EVEX.128, set BD, D522); and, in `{AVX512_BCST}`, an `evexBcstTable` row's "
+                 f"unmasked `{{1toN}}` instructions, under its register-file key (Z4-B, set BR, D556); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
@@ -2499,7 +2579,7 @@ def selftest():
     bad += [] if ok else ["scope-default"]
     # ⛔ every bucket `isa_bucket` can actually return has a ruling
     for ext in set(GPR_EXT.values()) | {
-            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, "AVX2/AVX (ymm)",
+            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
             "LOCK prefix (P2 addition 2)",
             "segment base %fs:/%gs: (P2 addition 1)",
@@ -2776,7 +2856,17 @@ def selftest():
                          # credited (silicon-evex), and the unmapped example is vrcp28pd, AVX512ER, declared never
                          # built (D495 §2): a fixture drawn from the backlog is disarmed by clearing the backlog.
                          ("vpermb", AVX512_REG, (False, "silicon-evex")),
-                         ("vrcp28pd", AVX512_REG, (False, "unmapped"))):
+                         ("vrcp28pd", AVX512_REG, (False, "unmapped")),
+                         # ⭐ Z4-B (D556 §6): a silicon EVEX row (vpdpwssd) and a lane row (vpaddd) credited in the broadcast
+                         # bucket; vpmaxud (OUT, no EVEX credit) and a credited row's masked broadcast stay out. A lane
+                         # row is a VEX-table row, mapped in an AVX-512 bucket only where a table credits it, so its masked
+                         # spelling reads `unmapped` (as before D556); a siliconTable row maps by identity, so `outscope`.
+                         ("vpdpwssd", AVX512_BCST, (False, "silicon-evex")),
+                         ("vpaddd", AVX512_BCST, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_BCST, (False, "outscope")),
+                         ("vpdpwssd", AVX512_FEAT, (False, "outscope")),
+                         ("vpaddd", AVX512_FEAT, (False, "unmapped")),
+                         ("vpermb", AVX512_BCST, (False, "outscope"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
@@ -2795,7 +2885,9 @@ def selftest():
                            ("vmulpd", AVX512_REG, "evex:vmulpd"),  # D494
                            ("vmovq", AVX512_REG, "evex:vmovq"), ("vmovq", "VEX-128 (v… xmm)", "vmovq"),  # D522
                            ("vmovhps", AVX512_REG, "evex:vmovhps"),  # D522
-                           ("vmovdqa32", AVX512_REG, "vmovdqa32")):
+                           ("vmovdqa32", AVX512_REG, "vmovdqa32"),
+                           ("vpaddd", AVX512_BCST, "evex:vpaddd"), ("vpdpwssd", AVX512_BCST, "vpdpwssd"),  # D556
+                           ("vpsllq", AVX512_BCST, "evex:vpsllq")):  # D556
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
             "evex-key:" + m + "/" + ext)
@@ -2846,6 +2938,30 @@ def selftest():
         _why = evex128_refusal(_t, _md, _sil, _s256, _sevx, _evl, _vex)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D522: evex128_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evex128-refusal:" + _lbl)
+        d337 += 1
+    # ⭐ Z4-B (D556 §6): a broadcast row's instances land on the EVEX line under its register-file key (bare for a silicon
+    # EVEX row, `evex:<m>` for a lane row), beside its register-file instances; vpmaxud's and a masked one's do not.
+    _fxb = collections.Counter({("vpdpwssd", "vector", "AA", AVX512_BCST): 3, ("vpdpwssd", "vector", "AA", AVX512_REG): 2,
+                                ("vpaddd", "vector", "AA", AVX512_BCST): 5, ("vpmaxud", "vector", "AA", AVX512_BCST): 7,
+                                ("vpaddd", "vector", "AA", AVX512_FEAT): 11})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rb = report("fixture-evexbcst", _fxb, _M, io.StringIO(), {}, 1, 1)
+    arm(_rb["silicon_evex"] == 10 and _rb["silicon_evex_all"] == {"vpdpwssd": 5, "evex:vpaddd": 5}
+        and _rb["covered"] == 0 and _rb["total"] == 28,
+        f"D556: report()'s EVEX line {_rb['silicon_evex']} = {_rb['silicon_evex_all']} (want 10: vpdpwssd 5, evex:vpaddd 5); "
+        f"covered {_rb['covered']} of {_rb['total']}", "evexbcst-line")
+    d337 += 1
+    # ⭐ Z4-B (D556 §6): `evex_bcst_refusal`, each refusal driven, beside the shipped tree's own reading (None).
+    _ebc = evex_bcst_mnemonics()
+    for _lbl, _t, _md, _want in (
+            ("the shipped table", _ebc, _ebc, None),
+            ("a row missing from the COVERAGE.md line", _ebc, _ebc - {"vpaddd"}, "disagree"),
+            ("a row with no EVEX credit unbroadcast (vpmaxud, OUT)", _ebc | {"vpmaxud"}, _ebc | {"vpmaxud"},
+             "vpmaxud (outscope)"),
+            ("a name with no row at all", _ebc | {"vrcp28pd"}, _ebc | {"vrcp28pd"}, "vrcp28pd (unmapped)")):
+        _why = evex_bcst_refusal(_t, _md, _M)
+        arm((_why is None) if _want is None else (_why is not None and _want in _why),
+            f"D556: evex_bcst_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexbcst-refusal:" + _lbl)
         d337 += 1
     # ⭐⭐ D405: an MMX twin of a processor-refereed row is class (a), and its XMM form stays (b). A synthetic model whose
     # MMX set also holds `pmullw` (a siliconTable mnemonic), because the shipped tree may not have the twin yet.
@@ -3235,6 +3351,15 @@ def selftest():
     ext_arms = [
         (("vpaddd", "%zmm2, %zmm1, %zmm0"), AVX512_REG),
         (("vpcmpeqb", "%zmm1, %zmm0, %k1"), AVX512_FEAT),
+        # ⭐ Z4-B (D556 §6): an unmasked broadcast is its own bucket; a masked one, a rounding one and a broadcast compare
+        # into a mask register stay in FEAT; a plain 512-bit form stays in the register file.
+        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18"), AVX512_BCST),
+        (("vpdpwssd", "0x40(%rax){1to16},%zmm1,%zmm2"), AVX512_BCST),
+        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}"), AVX512_FEAT),
+        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}{z}"), AVX512_FEAT),
+        (("vpcmpeqd", "(%rbx){1to16},%zmm1,%k1"), AVX512_FEAT),
+        (("vaddpd", "{rn-sae},%zmm2,%zmm1,%zmm0"), AVX512_FEAT),
+        (("vpaddd", "(%rbx),%zmm17,%zmm18"), AVX512_REG),
         (("vpaddd", "%ymm2, %ymm1, %ymm0"), "AVX2/AVX (ymm)"),
         (("vpaddd", "%xmm2, %xmm1, %xmm0"), "VEX-128 (v… xmm)"),
         (("paddd", "%xmm1, %xmm0"), "SSE-legacy (xmm)"),

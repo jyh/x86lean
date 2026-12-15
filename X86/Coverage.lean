@@ -3306,6 +3306,59 @@ def evex128Table : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
   ]
 
+/-- ⭐ Z4-B (D556 §6, B4): the BROADCAST table. Nineteen mnemonics the model computes at EVEX unbroadcast (each an EVEX
+`siliconTable` row or an `evexLaneTable` row) that it also computes with EVEX.b set on the memory source, the `{1toN}`
+spelling: `Op.evexb`, stepped by `stepEvexBcst`, which replicates the element at the address over a memory VIEW and runs
+the unbroadcast form's own arm unchanged. Refereed by silicon on both vendors (set BR, `hwprobe/mk_evexbcst_rows.py`,
+400 rows, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V45); x86isa refuses every EVEX encoding (D481 §1).
+An ATTRIBUTE, read as `evex128Table` is and carved out of nothing. The demand census reads it into `evex_bcst` and credits
+a member's `AVX-512 (broadcast, unmasked)` instances exactly as it credits the member's register-file instances (the same
+key, on the EVEX line), refusing a member that has no EVEX credit unbroadcast; `docs/COVERAGE.md` publishes it as one
+`EVEX bcst:` line. Exactly set BR's IN set, in its demand order: `mk_evexbcst_rows.py --selftest` refuses a table that
+differs from it, and `Tests/AnchorsEvexBcst.lean` ties each row to a `.evexb` form with a broadcast width. vpmaxud (2 in
+demand) is OUT: `VBinKind.evexLane` excludes `.maxud`, so no EVEX form of it is credited. `shapes` are the `{1toN}`
+forms' own; `sdm` is each unbroadcast row's. -/
+def evexBcstTable : List Row :=
+  [ { mnemonic := "vpdpwssd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPWSSD" }
+  , { mnemonic := "vpmulld", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMULLD" }
+  , { mnemonic := "vpaddd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDD" }
+  , { mnemonic := "vgf2p8affineqb", shapes := "x,x,m,i · y,y,m,i · z,z,m,i", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B GF2P8AFFINEQB" }
+  , { mnemonic := "vpxord", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PXOR" }
+  , { mnemonic := "vpord", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B POR" }
+  , { mnemonic := "vpandd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PAND" }
+  , { mnemonic := "vpsubd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSUBD" }
+  , { mnemonic := "vpternlogd", shapes := "x,x,m,i · y,y,m,i · z,z,m,i", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTERNLOGD/VPTERNLOGQ" }
+  , { mnemonic := "vpandq", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PAND" }
+  , { mnemonic := "vpminud", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINUD" }
+  , { mnemonic := "vpxorq", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PXOR" }
+  , { mnemonic := "vpaddq", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PADDQ" }
+  , { mnemonic := "vandpd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ANDPD" }
+  , { mnemonic := "vandps", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ANDPS" }
+  , { mnemonic := "vpminsd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMINSD" }
+  , { mnemonic := "vpsllq", shapes := "x,m,i · y,m,i · z,m,i", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
+  , { mnemonic := "vpunpcklqdq", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a qword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKLQDQ" }
+  , { mnemonic := "vpdpbusd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

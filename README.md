@@ -30,7 +30,7 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **83 of the 160**
+total function `step`. Theorems in `X86/` apply `step` to **83 of the 161**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 44, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 24; only whether the
@@ -132,7 +132,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 ### What it does not cover — yet
 
 - **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no mask
-  register, no masked, broadcast or rounding spelling, and no EVEX mnemonic but
+  register, no masked or rounding spelling, an unmasked broadcast (`{1toN}` on the memory source) only for the 19
+  mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
   128-bit lane: the packed-integer add, subtract, multiply, multiply-add, saturating, min/max and average

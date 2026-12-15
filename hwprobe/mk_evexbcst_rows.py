@@ -308,6 +308,22 @@ def selftest():
     say(sum(DEMAND.values()) == 679 and sum(DEMAND[m] for m in IN) == 677,
         "the demand sums to D555's unmasked broadcast count, 679, and the credited part to the price page's 677 (%d, %d)"
         % (sum(DEMAND.values()), sum(DEMAND[m] for m in IN)))
+    # ⭐ D556 §6 (B4): the census's credit is exactly IN, and the typed DEMAND is the committed census's own broadcast bucket.
+    import json
+    import demand_census as dc
+    tab = dc.evex_bcst_mnemonics()
+    say(tab == set(IN), "X86/Coverage.lean's `evexBcstTable` (the census's credit) is exactly IN: %d rows; only in the "
+        "table %s; only IN %s" % (len(tab), sorted(tab - set(IN)), sorted(set(IN) - tab)))
+    js = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
+    user = sorted(c for c, k in dc.COLUMN_CLASS.items() if k != "kernel")
+    got = {}
+    for c in user:
+        for mn, by in js[c]["miss_by_ext"].items():
+            if by.get(dc.AVX512_BCST):
+                got[mn] = got.get(mn, 0) + by[dc.AVX512_BCST]
+    say(got == DEMAND, "DEMAND is the committed census's `%s` bucket over its %d userland columns (COLUMN_CLASS less the "
+        "kernel): %d mnemonics, %d instances; differ: %s" % (dc.AVX512_BCST, len(user), len(got), sum(got.values()),
+                                                           sorted(set(got.items()) ^ set(DEMAND.items()))[:4]))
     have = {(o[1], o[2]) for o in OPS}
     say(have == {(m, ln) for m in IN for ln in (128, 256, 512)},
         "every (mnemonic, length) IN has a function (%d of %d)" % (len(have), 3 * len(IN)))
