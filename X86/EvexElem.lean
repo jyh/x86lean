@@ -340,7 +340,8 @@ def row (op : EvexOp) : String :=
   let (m, b) := match op.elem with
     | .form m b => (show? m, show? b)
     | .noForm => ("noForm", "noForm")
-  s!"{op.mnemonic}\t{m}\t{b}\t{reprStr op}"
+  -- `reprStr` wraps at 120 columns; one line a sample, or a parser reads half a repr as a row.
+  s!"{op.mnemonic}\t{m}\t{b}\t{(repr op).pretty 100000}"
 
 end EvexElem
 

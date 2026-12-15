@@ -1,0 +1,710 @@
+#!/usr/bin/env python3
+"""Z4-0 (D555): THE EVEX ELEMENT-WIDTH TABLE'S GATE (`X86/EvexElem.lean`, `EvexOp.elem`).
+
+The table is what Z2's masking layer and Z4-B's broadcast reader both read: the opmask's granularity and the
+broadcast element of every `EvexOp` arm.  A missing row is the defect this gate exists for, and Lean already refuses
+one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
+
+  A1 NO-CATCHALL   no match arm in `X86/EvexElem.lean` whose pattern is `_` or a bare variable.  Then a new `EvexOp`
+                   arm, or a new constructor of a kind the table reads, is a BUILD ERROR until it has a row.
+  A2 EMIT          the table's rows, printed by Lean from `EvexElem.samples` (one `EvexOp` per arm x kind x Bool),
+                   through `lean_route`.  Zero rows, or a count that disagrees with the emitter's own, is REFUSED (2).
+  A3 ARMS          every `EvexOp` constructor, and every constructor of every inductive type an `EvexOp` argument
+                   reaches (derived from `X86/Syntax.lean` and `X86/Basic.lean`, never a hand list), occurs in an
+                   emitted sample.  The types no row reads are EXCLUDED and printed.
+  A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
+                   `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows) has a `form` row.
+  A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
+                   `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
+                   form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
+                   An entry's SDM exception class is read as:
+                     E4.NB, E4NF.NB        no broadcast      (the SDM's ".nb")
+                     E2, E4, E4NF          a broadcast at EVEX.W (W0 32, W1 64, WIG any width)
+                     any other class       UNREFEREED        (E3 holds both: `vcvtps2pd` broadcasts, `vaddss` cannot)
+                   EXCLUDED by feature, printed: AVX512_4FMAPS and AVX512_4VNNIW (`v4fmaddps zmm, zmm+3, m128`
+                   is E2 with no broadcast).
+                   RED: a reading the table's set lacks; a table value no reading matches when every entry is
+                   refereed; a `noForm` mnemonic x86isa catalogues.  UNREFEREED (printed, not red): the rest, and a
+                   mnemonic x86isa does not catalogue at all (VNNI, GFNI, VBMI2, …).
+                   ERRATA: six slips in the catalogue (VPABSD, VPSLLQ, VPSRLQ, VPSRAVW, VPSUBUSB, VPSUBUSW), each
+                   decided by x86isa's own sibling rows and by LLVM, never by the table, are corrected before the
+                   comparison; an erratum that matches no entry is RED (stale).
+  A7 LLVM          the BROADCAST set and the `{k1}` set of every mnemonic against LLVM's assembler (`clang`, Intel
+                   syntax, registers 16-31 so no template can assemble as VEX): each memory template that assembles
+                   is a form; per form, the widths of the `dword`/`qword ptr [rax]{1toN}` spellings it accepts, and
+                   whether `{k1}` is accepted.  The one origin that reaches every mnemonic.  RED: any set unequal, a
+                   `noForm` mnemonic LLVM assembles, a `form` mnemonic it assembles no EVEX memory form of.
+  A6 EXTRACT       where the x86isa listing is on this machine (`vendor/acl2`, or the main checkout's), the committed
+                   extract is re-derived and must be byte-equal.  Absent (a CI runner), the committed extract is
+                   used and that is printed.
+
+⚠️ WHAT THIS GATE DOES NOT CLAIM.  The mask WIDTH has no second origin here: x86isa's classes do not say whether a
+form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity; a wrong
+mask width is invisible to every arm, and its referee is Z2's silicon sets.  A5 sees a broadcast WIDTH only where
+EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and both other origins are TABLES (x86isa's
+catalogue, LLVM's): none of this is a processor's reading, which Z4-B's silicon set supplies.
+
+Usage:
+    check_evex_elem.py              the gate (A1-A7)
+    check_evex_elem.py --extract    re-derive docs/x86isa-evex.tsv from the listing
+    check_evex_elem.py --selftest   every arm against a plant that must red it, and a control that must not
+Exit codes: 0 ok · 1 red · 2 refused (an input is missing or unreadable; never a verdict).
+"""
+import collections, os, re, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+TABLE = os.path.join(ROOT, "X86", "EvexElem.lean")
+SYNTAX = [os.path.join(ROOT, "X86", "Syntax.lean"), os.path.join(ROOT, "X86", "Basic.lean")]
+EXTRACT = os.path.join(ROOT, "docs", "x86isa-evex.tsv")
+LISTING_REL = os.path.join("books", "projects", "x86isa", "machine", "inst-listing.lisp")
+
+# Types an `EvexOp` argument reaches that NO ROW READS: the table is a function of the arm and its kinds only.
+EXCLUDED_TYPES = {
+    "EvexLen": "the length: no row reads it (samples fix l512)",
+    "ZReg": "a register", "XmmReg": "a register", "GPR": "a register",
+    "Ea": "an address", "Operand": "a register or an address",
+    "Bool": "both values are enumerated by `samples`; a Bool has no constructor to find in a repr",
+    "BitVec": "the imm8",
+}
+BCAST_CLASSES = {"E2", "E4", "E4NF"}
+NB_CLASSES = {"E4.NB", "E4NF.NB"}
+EXCLUDED_FEATS = {":AVX512_4FMAPS", ":AVX512_4VNNIW"}
+
+# ⭐ D555 §3: SIX SLIPS IN x86isa's CATALOGUE (six mnemonics, 16 entries), found by A5's first run against the sealed table (a8274bf) and each
+# decided by evidence that is NOT the table: x86isa's own sibling rows, and LLVM's assembler and decoder (A7).  x86isa
+# executes none of its EVEX entries (D481 §1), so the slips are inert there.  Each erratum names the catalogued entry it
+# corrects (mnemonic, a regex over its :EVEX fields, its class) and must match at least one entry: an erratum that
+# matches nothing is RED (stale), so an allowance cannot outlive the slip it was written for.
+ERRATA = [
+    ("VPABSD", r":512 :66 :W1$", "E4", (":W1", ":W0"), None,
+     "its own 128 and 256 entries are W0, and W1 is VPABSQ's encoding; LLVM assembles `vpabsd (%rax){1to16}`"),
+    ("VPSLLQ", r"^:0F :NDD ", "E4NF.NB", None, "E4NF",
+     "the imm8 form (73 /6 ib) carries AVX512BW and .NB as the WORD rows do; VPSRAQ's NDD rows read E4NF AVX512F, and "
+     "LLVM assembles `vpsllq $3, (%rax){1to8}`"),
+    ("VPSRLQ", r"^:0F :NDD ", "E4NF.NB", None, "E4NF", "as VPSLLQ (73 /2 ib)"),
+    ("VPSRAVW", r".", "E4", None, "E4.NB",
+     "its siblings VPSLLVW and VPSRLVW are E4.NB, and LLVM refuses `vpsravw (%rax){1to32}` and decodes EVEX.b as <unknown>"),
+    ("VPSUBUSB", r".", "E4", None, "E4.NB",
+     "its siblings VPSUBSB, VPADDUSB, VPSUBB are E4.NB, and LLVM refuses `{1to64}` (\"Invalid memory broadcast primitive\")"),
+    ("VPSUBUSW", r".", "E4", None, "E4.NB", "as VPSUBUSB (siblings VPSUBSW, VPADDUSW E4.NB)"),
+]
+
+
+def apply_errata(ents):
+    """(corrected ents, [(erratum name, entries corrected)]).  Raises nothing; a stale erratum is reported by the caller."""
+    out = {k: list(v) for k, v in ents.items()}
+    used = []
+    for name, evre, cls, wfix, newcls, _why in ERRATA:
+        k, n = name.lower(), 0
+        fixed = []
+        for evex, c, feat in out.get(k, []):
+            if c == cls and re.search(evre, evex):
+                n += 1
+                if wfix:
+                    evex = evex.replace(*wfix)
+                c = newcls or c
+            fixed.append((evex, c, feat))
+        if k in out:
+            out[k] = fixed
+        used.append((name, n))
+    return out, used
+CTOR_NAMES = {"some", "none", "true", "false"}   # constructors spelled without a dot: never a catch-all
+
+
+class Refused(Exception):
+    pass
+
+
+# ── A1 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def strip_comments(src):
+    src = re.sub(r"/-.*?-/", lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
+    return re.sub(r"--[^\n]*", "", src)
+
+
+def split_top(s, sep):
+    out, depth, cur = [], 0, ""
+    for ch in s:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == sep and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return out
+
+
+def catchalls(src):
+    """(arms read, [(line, pattern)]) for every match arm whose pattern, in any scrutinee, is `_` or a bare variable."""
+    found, n = [], 0
+    for i, line in enumerate(strip_comments(src).split("\n"), 1):
+        s = line.strip()
+        # Arms: a line that opens with `|`, or the text after `fun` (a one-line `fun | a => … | b => …`).  EVERY arm
+        # on the line is read: the text up to its LAST `=>`, split at top-level `|`, each segment's pattern being the
+        # part before its own `=>` (a segment with none continues the alternatives of the next).  The first version
+        # read only a line's first arm, so `fun | some n => … | _ => …` hid its catch-all (the selftest's control
+        # count, 8 where 9 arms are written, is how it showed).
+        if s.startswith("|"):
+            seg = s
+        else:
+            m = re.search(r"\bfun\s*(\|.*)$", s)
+            if not m:
+                continue
+            seg = m.group(1)
+        if "=>" not in seg:
+            continue
+        seg = seg[: seg.rindex("=>")]
+        for part in split_top(seg, "|")[1:]:
+            alt = part.split("=>")[0].strip()
+            if not alt:
+                continue
+            n += 1
+            for pat in split_top(alt, ","):
+                head = pat.strip().split(" ")[0] if pat.strip() else ""
+                if head == "_" or (re.fullmatch(r"[a-z_][A-Za-z0-9_']*", head) and head not in CTOR_NAMES):
+                    found.append((i, alt))
+    return n, found
+
+
+# ── A2 ─────────────────────────────────────────────────────────────────────────────────────────────────
+EMITTER = """import X86.EvexElem
+open X86 in
+#eval show IO Unit from do
+  IO.println "EVEXELEM-BEGIN"
+  for op in EvexElem.samples do IO.println (EvexElem.row op)
+  IO.println s!"EVEXELEM-END {EvexElem.samples.length}"
+"""
+
+
+def parse_emission(out):
+    if "EVEXELEM-BEGIN" not in out:
+        raise Refused("the emitter printed no EVEXELEM-BEGIN marker")
+    body = out.split("EVEXELEM-BEGIN", 1)[1]
+    m = re.search(r"EVEXELEM-END (\d+)", body)
+    if not m:
+        raise Refused("the emitter printed no EVEXELEM-END marker")
+    rows = []
+    for line in body[:m.start()].strip("\n").split("\n"):
+        f = line.split("\t")
+        if len(f) != 4:
+            raise Refused(f"an emitted line has {len(f)} fields, not 4: {line[:120]!r}")
+        rows.append(tuple(f))
+    if not rows or len(rows) != int(m.group(1)):
+        raise Refused(f"{len(rows)} rows read, the emitter counted {m.group(1)}")
+    return rows
+
+
+def emit():
+    import lean_route, scratch
+    d = scratch.mkdtemp(prefix="x86lean-evexelem-")
+    f = os.path.join(d, "EmitEvexElem.lean")
+    open(f, "w", encoding="utf-8").write(EMITTER)
+    r = lean_route.run("lean", [f], cwd=ROOT)
+    if r.returncode != 0:
+        raise Refused(f"the emitter exited {r.returncode}:\n{(r.stdout + r.stderr)[-2000:]}")
+    return parse_emission(r.stdout)
+
+
+# ── A3 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def inductives(srcs):
+    """{type: [(ctor, [arg types])]} for every `inductive T where` in the sources."""
+    out = {}
+    for src in srcs:
+        src = strip_comments(src)
+        for m in re.finditer(r"^inductive (\w+) where\n(.*?)(?=^\S|\Z)", src, re.M | re.S):
+            ctors = []
+            for line in m.group(2).split("\n"):
+                s = line.strip()
+                if s.startswith("deriving"):
+                    break
+                for alt in re.findall(r"\|\s*([^|]+)", s):
+                    alt = alt.strip()
+                    name = alt.split(" ")[0]
+                    if not re.fullmatch(r"\w+", name):
+                        continue
+                    args = []
+                    for grp in re.findall(r"\(([^():]+):\s*([^()]+?)\)", alt):
+                        t = grp[1].strip().split(" ")[0]
+                        args += [t] * len(grp[0].split())
+                    ctors.append((name, args))
+            out[m.group(1)] = ctors
+    return out
+
+
+def arms_check(rows, types):
+    """([missing], [excluded]) — every EvexOp constructor and every constructor of every type reached."""
+    reprs = [r[3] for r in rows]
+    blob = "\n".join(reprs)
+    missing, excluded, seen, todo = [], {}, set(), ["EvexOp"]
+    if "EvexOp" not in types:
+        raise Refused("`inductive EvexOp` not found in X86/Syntax.lean")
+    while todo:
+        t = todo.pop()
+        if t in seen:
+            continue
+        seen.add(t)
+        for c, args in types[t]:
+            if not re.search(rf"\bX86\.{t}\.{c}\b", blob):
+                missing.append(f"{t}.{c}")
+            for a in args:
+                if a in EXCLUDED_TYPES:
+                    excluded[a] = EXCLUDED_TYPES[a]
+                elif a in types:
+                    todo.append(a)
+                else:
+                    excluded[a] = "not an inductive in X86/Syntax.lean or X86/Basic.lean"
+    return missing, excluded, sorted(seen)
+
+
+# ── A4 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def credited():
+    import demand_census as dc
+    return {
+        "siliconTable (EVEX)": dc.silicon_evex_mnemonics(),
+        "evexLaneTable": dc.evex_lane_mnemonics(),
+        "evex128Table": dc.evex128_mnemonics(),
+        "boundTable (EVEX)": dc.bound_evex_mnemonics(),
+    }
+
+
+# ── A5 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def load_extract(path=EXTRACT):
+    if not os.path.isfile(path):
+        raise Refused(f"{os.path.relpath(path, ROOT)} is missing (re-derive with --extract)")
+    ents = collections.defaultdict(list)
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        name, evex, cls, feat = line.rstrip("\n").split("\t")
+        ents[name.lower()].append((evex, cls, feat))
+    if not ents:
+        raise Refused(f"{os.path.relpath(path, ROOT)} has no entries — refusing, not reading zero")
+    return ents
+
+
+def reading(evex, cls, feat):
+    """One entry's broadcast reading: 'none', 32, 64, 'any', 'unref' or 'excluded'."""
+    if any(f in EXCLUDED_FEATS for f in feat.split()):
+        return "excluded"
+    if cls in NB_CLASSES:
+        return "none"
+    if cls in BCAST_CLASSES:
+        w = evex.split()
+        return 32 if ":W0" in w else 64 if ":W1" in w else "any"
+    return "unref"
+
+
+def compare(table, ents):
+    """table: {mnemonic: set of bcast values (int or None), or the string 'noForm'}.  -> (reds, unref, absent, n)"""
+    reds, unref, absent = [], [], []
+    for m in sorted(table):
+        es = ents.get(m, [])
+        t = table[m]
+        if t == "noForm":
+            if es:
+                reds.append(f"{m}: the table says noForm, x86isa catalogues {len(es)} EVEX entr{'y' if len(es) == 1 else 'ies'} "
+                            f"({', '.join(sorted({e[1] for e in es}))})")
+            continue
+        if not es:
+            absent.append(m)
+            continue
+        rs = [reading(*e) for e in es]
+        ref = [r for r in rs if r not in ("unref", "excluded")]
+        for r in sorted(set(ref), key=str):
+            ok = (None in t) if r == "none" else (any(isinstance(v, int) for v in t) if r == "any" else r in t)
+            if not ok:
+                reds.append(f"{m}: x86isa reads {'no broadcast' if r == 'none' else 'a broadcast' if r == 'any' else f'a {r}-bit broadcast'} "
+                            f"({', '.join(sorted({e[1] + ' ' + (e[0].split()[-1]) for e in es}))}); the table's set is {sorted(t, key=str)}")
+        matched = lambda v: any((r == "none" and v is None) or (r == "any" and v is not None) or r == v for r in ref)
+        loose = [v for v in t if not matched(v)]
+        if loose:
+            if len(ref) == len(rs):
+                reds.append(f"{m}: the table's {sorted(loose, key=str)} matches no x86isa entry, and every entry is refereed")
+            else:
+                unref.append(m)
+        elif len(ref) < len(rs):
+            unref.append(m)
+    return reds, unref, absent
+
+
+# ── A7 ─────────────────────────────────────────────────────────────────────────────────────────────────
+# LLVM's assembler, a third origin (its X86 tables are neither the SDM read by hand nor x86isa's transcription), and the
+# only one that reaches every mnemonic: x86isa catalogues no VNNI, GFNI or VBMI2 entry, and its classes leave E3, E5,
+# E6, E9NF unrefereed.  Intel syntax names the broadcast ELEMENT (`dword ptr [rax]{1to16}`), so a width is read off the
+# accepted spelling, never computed from N and a guessed source length.  Registers 16-31 only: EVEX alone can name
+# them, so no plain template can assemble as a VEX form (`vpcmpeqd ymm0, ymm1, [rax]` would).
+A7_DS = [("zmm16", "zmm17"), ("ymm16", "ymm17"), ("xmm16", "xmm17"), ("zmm16", "ymm17"), ("zmm16", "xmm17"),
+         ("ymm16", "zmm17"), ("ymm16", "xmm17"), ("xmm16", "zmm17"), ("xmm16", "ymm17")]
+A7_PLAIN = ["[rax]", "zmmword ptr [rax]", "ymmword ptr [rax]", "xmmword ptr [rax]", "qword ptr [rax]",
+            "dword ptr [rax]", "word ptr [rax]", "byte ptr [rax]"]
+A7_BAD = ["vpaddd zmm16, zmm17, qword ptr [rax]{1to8}", "vpsadbw zmm16 {k1}, zmm17, [rax]"]
+A7_GOOD = ["vpaddd zmm16, zmm17, dword ptr [rax]{1to16}", "vpaddd zmm16 {k1}, zmm17, [rax]"]
+
+
+def a7_templates():
+    """Every memory-operand shape an `EvexOp` memory arm has: (destination, source, memory, imm8) and the stores."""
+    out = []
+    for D, S in A7_DS:
+        out += [f"{{m}} {D}{{K}}, {S}, {{M}}", f"{{m}} {D}{{K}}, {S}, {{M}}, 3"]
+    for D in ("zmm16", "ymm16", "xmm16"):
+        out += [f"{{m}} {D}{{K}}, {{M}}", f"{{m}} {D}{{K}}, {{M}}, 3"]
+    for S in ("zmm17", "ymm17", "xmm17"):
+        out += [f"{{m}} {{M}}{{K}}, {S}", f"{{m}} {{M}}{{K}}, {S}, 3",
+                f"{{m}} k1{{K}}, {S}, {{M}}", f"{{m}} k1{{K}}, {S}, {{M}}, 3"]
+    return out
+
+
+def a7_assemble(clang, lines):
+    """[assembled?] per line, one clang run; refused unless the planted bad lines at the END are both reported and the
+    good controls are not (an assembler that stopped early, or a syntax this clang does not read, is not a verdict)."""
+    import scratch
+    d = scratch.mkdtemp(prefix="x86lean-evexelem-llvm-")
+    f = os.path.join(d, "p.s")
+    body = [".intel_syntax noprefix"] + A7_GOOD + lines + A7_BAD
+    open(f, "w", encoding="utf-8").write("\n".join(body) + "\n")
+    r = subprocess.run([clang, "-c", "-target", "x86_64-linux-gnu", "-x", "assembler", f, "-o", os.path.join(d, "p.o")],
+                       capture_output=True, text=True)
+    bad = {int(x) for x in re.findall(r"p\.s:(\d+):\d+: error", r.stderr)}
+    n, g = len(body), len(A7_GOOD)
+    if not {n - 1, n} <= bad:
+        raise Refused(f"A7: clang did not report the planted bad lines at the end of the batch ({n - 1}, {n}): "
+                      f"it stopped early or reads another syntax\n{r.stderr[-800:]}")
+    if bad & set(range(2, 2 + g)):
+        raise Refused(f"A7: clang refused a good control ({A7_GOOD}): this clang does not read the probe's syntax")
+    return [(i + 2 + g) not in bad for i in range(len(lines))]
+
+
+def a7_probe(clang, mnemonics):
+    """{mnemonic: [(form, {bcast widths}, mask?)]} — the EVEX memory forms LLVM assembles, and per form what it accepts."""
+    T = a7_templates()
+    cand = [(m, ti, M) for m in mnemonics for ti in range(len(T)) for M in A7_PLAIN]
+    ok = a7_assemble(clang, [T[ti].format(m=m, K="", M=M) for m, ti, M in cand])
+    forms = collections.defaultdict(dict)
+    for (m, ti, M), a in zip(cand, ok):
+        if a and ti not in forms[m]:
+            forms[m][ti] = M
+    var = []
+    for m, fs in forms.items():
+        for ti, M in fs.items():
+            var.append((m, ti, None, T[ti].format(m=m, K=" {k1}", M=M)))
+            for w in ("dword", "qword"):
+                for N in (2, 4, 8, 16):
+                    var.append((m, ti, w, T[ti].format(m=m, K="", M=f"{w} ptr [rax]{{1to{N}}}")))
+    ok2 = a7_assemble(clang, [v[3] for v in var]) if var else []
+    bc, mk = collections.defaultdict(set), {}
+    for (m, ti, w, _), a in zip(var, ok2):
+        if w is None:
+            mk[(m, ti)] = a
+        elif a:
+            bc[(m, ti)].add(32 if w == "dword" else 64)
+    return {m: [(T[ti].format(m=m, K="", M=M), bc[(m, ti)], mk[(m, ti)]) for ti, M in forms[m].items()]
+            for m in mnemonics}, len(cand) + len(var)
+
+
+def a7_compare(table, masks, llvm):
+    """table: {m: set of bcast (int|None) or 'noForm'}; masks: {m: set of bool}; llvm: a7_probe's map.  -> reds"""
+    reds = []
+    for m in sorted(table):
+        fs = llvm.get(m, [])
+        if table[m] == "noForm":
+            if fs:
+                reds.append(f"{m}: the table says noForm, LLVM assembles {len(fs)} EVEX form(s): {fs[0][0]}")
+            continue
+        if not fs:
+            reds.append(f"{m}: LLVM assembles no EVEX memory form of a mnemonic the table gives a form")
+            continue
+        lb = set().union(*[(b if b else {None}) for _, b, _ in fs])
+        lm = {k for _, _, k in fs}
+        if lb != table[m]:
+            reds.append(f"{m}: broadcast LLVM {sorted(lb, key=str)} · table {sorted(table[m], key=str)} "
+                        f"(forms: {'; '.join(f for f, _, _ in fs)})")
+        if lm != masks[m]:
+            reds.append(f"{m}: `{{k1}}` accepted LLVM {sorted(lm)} · table mask present {sorted(masks[m])}")
+    return reds
+
+
+# ── A6 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def listing_path():
+    import lean_route
+    for base in (ROOT, lean_route.main_checkout(ROOT)):
+        if base:
+            p = os.path.join(base, "vendor", "acl2", LISTING_REL)
+            if os.path.isfile(p):
+                return p
+    return None
+
+
+def derive_extract(listing):
+    acl2 = listing[: -len(LISTING_REL) - 1]
+    r = subprocess.run(["git", "-C", acl2, "rev-parse", "HEAD"], capture_output=True, text=True)
+    sha = r.stdout.strip() if r.returncode == 0 else "UNKNOWN"
+    s = open(listing, encoding="utf-8", errors="replace").read()
+    starts = [m.start() for m in re.finditer(r'\(INST "', s)]
+    lines = []
+    for a, b in zip(starts, starts[1:] + [len(s)]):
+        ch = s[a:b]
+        ev = re.search(r":EVEX '\(([^)]*)\)", ch)
+        if not ev:
+            continue
+        ex = re.search(r"CHK-EXC :TYPE-([A-Z0-9.]+)", ch)
+        ft = re.search(r":FEAT '\(([^)]*)\)", ch)
+        name = re.match(r'\(INST "([^"]+)"', ch).group(1)
+        if not ex:
+            raise Refused(f"x86isa entry {name} has an :EVEX form and no CHK-EXC class")
+        lines.append("\t".join([name, " ".join(ev.group(1).split()), ex.group(1),
+                                " ".join(ft.group(1).split()) if ft else ""]))
+    if not lines:
+        raise Refused("the x86isa listing yielded no EVEX entries")
+    head = ["# x86isa's EVEX catalogue, derived by `scripts/check_evex_elem.py --extract` (Z4-0, D555). Do not edit.",
+            f"# source: github.com/acl2/acl2 {sha} {LISTING_REL.replace(os.sep, '/')}",
+            "# licence: BSD-3-Clause, (C) 2015 Regents of the University of Texas (PROVENANCE.md); facts, one per entry",
+            f"# columns: mnemonic, the entry's :EVEX fields, its CHK-EXC class, its :FEAT  ({len(lines)} entries)"]
+    return "\n".join(head + lines) + "\n"
+
+
+# ── the gate ───────────────────────────────────────────────────────────────────────────────────────────
+def gate():
+    red = False
+    if not os.path.isfile(TABLE):
+        raise Refused("X86/EvexElem.lean is missing")
+    n, ca = catchalls(open(TABLE, encoding="utf-8").read())
+    if n == 0:
+        raise Refused("A1 read no match arm in X86/EvexElem.lean")
+    if ca:
+        red = True
+        print(f"⛔ A1 NO-CATCHALL: {len(ca)} catch-all arm(s) in X86/EvexElem.lean (a new arm would land on them silently):")
+        for i, p in ca:
+            print(f"     line {i}: | {p}")
+    else:
+        print(f"✅ A1 NO-CATCHALL: {n} arm alternatives read in X86/EvexElem.lean, none `_` or a bare variable")
+
+    rows = emit()
+    print(f"✅ A2 EMIT: {len(rows)} rows, equal to the emitter's own count")
+
+    types = inductives(open(p, encoding="utf-8").read() for p in SYNTAX)
+    missing, excluded, seen = arms_check(rows, types)
+    if missing:
+        red = True
+        print(f"⛔ A3 ARMS: {len(missing)} constructor(s) occur in no sample: {', '.join(missing)}")
+    else:
+        nc = sum(len(types[t]) for t in seen)
+        print(f"✅ A3 ARMS: all {nc} constructors of {len(seen)} types occur in a sample "
+              f"(EvexOp: {len(types['EvexOp'])} arms)")
+    for t, why in sorted(excluded.items()):
+        print(f"   EXCLUDED {t}: {why}")
+
+    forms = {r[0] for r in rows if r[1] != "noForm"}
+    cred = credited()
+    allc = set().union(*cred.values())
+    lost = sorted(allc - forms)
+    if not allc:
+        raise Refused("A4 read no credited EVEX mnemonic — refusing, not reading zero")
+    if lost:
+        red = True
+        print(f"⛔ A4 POPULATION: {len(lost)} credited EVEX mnemonic(s) have no `form` row: {', '.join(lost)}")
+    else:
+        print(f"✅ A4 POPULATION: all {len(allc)} credited EVEX mnemonics have a `form` row "
+              f"({' · '.join(f'{k} {len(v)}' for k, v in cred.items())})")
+
+    listing = listing_path()
+    if listing:
+        want = derive_extract(listing)
+        have = open(EXTRACT, encoding="utf-8").read() if os.path.isfile(EXTRACT) else None
+        if have != want:
+            red = True
+            print(f"⛔ A6 EXTRACT: docs/x86isa-evex.tsv differs from the listing at {listing} (re-derive with --extract)")
+        else:
+            print(f"✅ A6 EXTRACT: docs/x86isa-evex.tsv is byte-equal to its derivation from {listing}")
+    else:
+        print("ⓘ A6 EXTRACT: no x86isa listing on this machine; the committed docs/x86isa-evex.tsv is used as committed")
+
+    ents, used = apply_errata(load_extract())
+    stale = [n for n, k in used if k == 0]
+    if stale:
+        red = True
+        print(f"⛔ A5 ERRATA: {len(stale)} erratum(s) match no catalogued entry (stale: the slip is gone or moved): "
+              f"{', '.join(stale)}")
+    else:
+        print(f"✅ A5 ERRATA: {len(used)} x86isa slips corrected, each matching its entries "
+              f"({' · '.join(f'{n} {k}' for n, k in used)}; evidence in ERRATA and D555 §3)")
+    table = collections.defaultdict(set)
+    masks = collections.defaultdict(set)
+    nof = collections.defaultdict(int)
+    for m, mask, b, _ in rows:
+        if mask == "noForm":
+            nof[m] += 1
+        else:
+            table[m].add(None if b == "-" else int(b))
+            masks[m].add(mask != "-")
+    full = {m: v for m, v in table.items()}
+    for m in nof:
+        if m not in full:
+            full[m] = "noForm"
+    reds, unref, absent = compare(full, ents)
+    excl = sorted({m for m in full if any(reading(*e) == "excluded" for e in ents.get(m, []))})
+    if reds:
+        red = True
+        print(f"⛔ A5 X86ISA: {len(reds)} broadcast disagreement(s) with x86isa's catalogue:")
+        for r in reds:
+            print(f"     {r}")
+    else:
+        print(f"✅ A5 X86ISA: no disagreement over {len(full)} mnemonics")
+    print(f"   UNREFEREED {len(unref)} (an entry of a class that does not decide it): {', '.join(unref)}")
+    print(f"   ABSENT {len(absent)} (x86isa catalogues no EVEX entry): {', '.join(absent)}")
+    if excl:
+        print(f"   EXCLUDED by feature {len(excl)}: {', '.join(excl)}")
+
+    import shutil
+    clang = shutil.which("clang")
+    if not clang:
+        raise Refused("A7: no `clang` on PATH (the build job has one: check_encodings.py assembles with it)")
+    ver = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.split("\n")[0]
+    llvm, nlines = a7_probe(clang, sorted(full))
+    lreds = a7_compare(full, masks, llvm)
+    if lreds:
+        red = True
+        print(f"⛔ A7 LLVM: {len(lreds)} disagreement(s) with {ver}:")
+        for r in lreds:
+            print(f"     {r}")
+    else:
+        nf = sum(len(v) for v in llvm.values())
+        print(f"✅ A7 LLVM: the broadcast set and the `{{k1}}` set of all {len(full)} mnemonics agree with {ver} "
+              f"({nf} EVEX memory forms, {nlines} lines assembled)")
+    print("   NOT CHECKED: the mask WIDTH (LLVM reads `{k1}`'s presence, not its granularity; Z2's silicon sets referee it)")
+    return 1 if red else 0
+
+
+# ── selftest ───────────────────────────────────────────────────────────────────────────────────────────
+def selftest():
+    fails, ran = [], []
+
+    def arm(name, ok):
+        print(("✅ " if ok else "⛔ ") + name)
+        ran.append(name)
+        if not ok:
+            fails.append(name)
+
+    ctl = "def f : VShiftW → EvexElem\n  | .w8 => .noForm\n  | .w16 | .w32 => nb 16\n" \
+          "def g : Bool → Size → EvexElem\n  | false, .b => nb 8\n  | true, .d => nb 32\n" \
+          "  let s : Option Nat → String := fun | some n => toString n | none => \"-\"\n" \
+          "def h : EvexOp → EvexElem\n  | .shifti _ w .. | .shiftim _ w .. => shiftImm w\n"
+    n, ca = catchalls(ctl)
+    arm(f"A1 control: {n} arms (9 written), no catch-all", n == 9 and not ca)
+    for plant in ("  | _ => .noForm\n", "  | w => nb 16\n", "  | false, _ => nb 8\n", "  | .ddup | x => nb 64\n",
+                  "  let s : Option Nat → String := fun | _ => \"-\"\n",
+                  "  let s : Option Nat → String := fun | some n => toString n | _ => \"-\"\n"):
+        arm(f"A1 plant {plant.strip()!r} is a catch-all", bool(catchalls(ctl + plant)[1]))
+    arm("A1 a catch-all inside a comment is not read", not catchalls(ctl + "  -- | _ => x\n/- | w => y -/\n")[1])
+
+    good = "EVEXELEM-BEGIN\nvpaddd\t32\t32\tX86.EvexOp.bin X86.VBinKind.addd\nEVEXELEM-END 1\n"
+    arm("A2 control parses", parse_emission(good) == [("vpaddd", "32", "32", "X86.EvexOp.bin X86.VBinKind.addd")])
+    for name, bad in (("no rows", "EVEXELEM-BEGIN\nEVEXELEM-END 0\n"), ("a count mismatch", good.replace("END 1", "END 2")),
+                      ("a 3-field row", good.replace("\t32\tX86", "\tX86")), ("no marker", "nothing\n")):
+        try:
+            parse_emission(bad)
+            arm(f"A2 plant {name} is REFUSED", False)
+        except Refused:
+            arm(f"A2 plant {name} is REFUSED", True)
+
+    types = {"EvexOp": [("bin", ["VBinKind", "EvexLen", "ZReg"]), ("mullq", ["EvexLen"])],
+             "VBinKind": [("addd", []), ("addq", [])]}
+    rows = [("vpaddd", "32", "32", "X86.EvexOp.bin X86.VBinKind.addd X86.EvexLen.l512"),
+            ("vpaddq", "64", "64", "X86.EvexOp.bin X86.VBinKind.addq X86.EvexLen.l512"),
+            ("vpmullq", "64", "64", "X86.EvexOp.mullq X86.EvexLen.l512")]
+    miss, exc, _ = arms_check(rows, types)
+    arm("A3 control: nothing missing, EvexLen and ZReg excluded", not miss and set(exc) == {"EvexLen", "ZReg"})
+    arm("A3 plant: a missing arm", arms_check(rows[:2], types)[0] == ["EvexOp.mullq"])
+    arm("A3 plant: a missing kind", arms_check([rows[0], rows[2]], types)[0] == ["VBinKind.addq"])
+    arm("A3 a prefix is not a match (addq vs addqq)",
+        "VBinKind.addq" in arms_check([rows[0], (rows[1][0],) + rows[1][1:3] + (rows[1][3].replace("addq", "addqq"),), rows[2]], types)[0])
+
+    E = lambda *xs: [tuple(x.split("|")) for x in xs]
+    ents = {"vpaddd": E(":0F :NDS :512 :66 :W0|E4|:AVX512F"),
+            "vpaddb": E(":0F :NDS :512 :66 :WIG|E4.NB|:AVX512BW"),
+            "vpsrld": E(":0F :NDD :512 :66 :W0|E4|:AVX512F", ":0F :NDS :512 :66 :W0|E4NF.NB|:AVX512F"),
+            "vcvtps2pd": E(":0F :512 :W0|E3|:AVX512F"),
+            "v4fmaddps": E(":0F38 :512 :F2 :W0|E2|:AVX512_4FMAPS"),
+            "vpsignb": []}
+    ctl = {"vpaddd": {32}, "vpaddb": {None}, "vpsrld": {32, None}, "vcvtps2pd": {32}, "v4fmaddps": {None},
+           "vpsignb": "noForm", "vpdpwssd": {32}}
+    reds, unref, absent = compare(ctl, ents)
+    arm(f"A5 control: no red, vcvtps2pd and v4fmaddps unrefereed, vpdpwssd absent ({reds})",
+        not reds and set(unref) == {"vcvtps2pd", "v4fmaddps"} and absent == ["vpdpwssd"])
+    for name, k, v in (("a broadcast the SDM marks .NB", "vpaddb", {8}),
+                       ("no broadcast where x86isa reads one", "vpaddd", {None}),
+                       ("the wrong width against W0", "vpaddd", {64}),
+                       ("half of a two-form mnemonic", "vpsrld", {32}),
+                       ("noForm on a catalogued mnemonic", "vpaddd", "noForm")):
+        p = dict(ctl)
+        p[k] = v
+        arm(f"A5 plant: {name} reds", bool(compare(p, ents)[0]))
+    arm("A5 reading: WIG in a broadcast class is 'any'", reading(":0F :512 :66 :WIG", "E4", ":AVX512F") == "any")
+
+    slip = {"vpsubusb": E(":0F :NDS :512 :66 :WIG|E4|:AVX512BW"), "vpabsd": E(":0F38 :512 :66 :W1|E4|:AVX512F"),
+            "vpsllq": E(":0F :NDD :512 :66 :W1|E4NF.NB|:AVX512BW", ":0F :NDS :512 :66 :W1|E4NF.NB|:AVX512F")}
+    fixed, used = apply_errata(slip)
+    arm("A5 errata: VPSUBUSB's E4 reads E4.NB", fixed["vpsubusb"][0][1] == "E4.NB")
+    arm("A5 errata: VPABSD's 512 W1 reads W0", fixed["vpabsd"][0][0].endswith(":W0"))
+    arm("A5 errata: VPSLLQ's NDD row is corrected and its NDS row is not",
+        fixed["vpsllq"][0][1] == "E4NF" and fixed["vpsllq"][1][1] == "E4NF.NB")
+    arm("A5 errata: an erratum with no entry reads 0 (stale)", dict(used)["VPSRAVW"] == 0 and dict(used)["VPSUBUSB"] == 1)
+    arm("A5 errata: the uncorrected slip reds, the corrected one does not",
+        bool(compare({"vpsubusb": {None}}, slip)[0]) and not compare({"vpsubusb": {None}}, fixed)[0])
+
+    llvm = {"vpaddd": [("vpaddd zmm16, zmm17, [rax]", {32}, True)],
+            "vpsrld": [("vpsrld zmm16, zmm17, [rax]", set(), True), ("vpsrld zmm16, [rax], 3", {32}, True)],
+            "vpsadbw": [("vpsadbw zmm16, zmm17, [rax]", set(), False)], "vpxor": []}
+    tb = {"vpaddd": {32}, "vpsrld": {32, None}, "vpsadbw": {None}, "vpxor": "noForm"}
+    mk = {"vpaddd": {True}, "vpsrld": {True}, "vpsadbw": {False}}
+    arm("A7 control: no red", not a7_compare(tb, mk, llvm))
+    for name, k, v, m2 in (("a wrong width", "vpaddd", {64}, None), ("half of a two-form mnemonic", "vpsrld", {32}, None),
+                           ("a mask where LLVM refuses {k1}", "vpsadbw", {None}, {True}),
+                           ("noForm where LLVM assembles", "vpaddd", "noForm", None),
+                           ("a form where LLVM assembles none", "vpxor", {None}, {True})):
+        t2, m3 = dict(tb), dict(mk)
+        t2[k] = v
+        if m2 is not None or k == "vpxor":
+            m3[k] = m2
+        arm(f"A7 plant: {name} reds", bool(a7_compare(t2, m3, llvm)))
+    import shutil
+    clang = shutil.which("clang")
+    if clang:
+        got, _ = a7_probe(clang, ["vpaddd", "vpaddb", "vpsadbw", "vpdpwssd", "vcvtdq2pd", "vpxor"])
+        bset = lambda m: set().union(*[(b if b else {None}) for _, b, _ in got[m]]) if got[m] else "none"
+        arm(f"A7 live clang: vpaddd {bset('vpaddd')}, vpaddb {bset('vpaddb')}, vpdpwssd {bset('vpdpwssd')}, "
+            f"vcvtdq2pd {bset('vcvtdq2pd')}, vpsadbw {{k1}} {sorted({k for _, _, k in got['vpsadbw']})}, vpxor {bset('vpxor')}",
+            bset("vpaddd") == {32} and bset("vpaddb") == {None} and bset("vpdpwssd") == {32}
+            and bset("vcvtdq2pd") == {32} and {k for _, _, k in got["vpsadbw"]} == {False} and bset("vpxor") == "none")
+    else:
+        arm("A7 live clang: NOT RUN (no clang on PATH)", False)
+    print(f"selftest: {'GREEN' if not fails else 'RED'} ({len(ran)} arms, {len(fails)} failed)")
+    return 1 if fails else 0
+
+
+def main(argv):
+    try:
+        if argv[1:] == ["--selftest"]:
+            return selftest()
+        if argv[1:] == ["--extract"]:
+            listing = listing_path()
+            if not listing:
+                raise Refused("no x86isa listing (vendor/acl2) here or in the main checkout")
+            open(EXTRACT, "w", encoding="utf-8").write(derive_extract(listing))
+            print(f"wrote {os.path.relpath(EXTRACT, ROOT)} from {listing}")
+            return 0
+        if argv[1:]:
+            raise Refused(f"unknown arguments {argv[1:]!r} (expected none, --extract or --selftest)")
+        return gate()
+    except Refused as e:
+        print(f"⛔ REFUSED (not a verdict): {e}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

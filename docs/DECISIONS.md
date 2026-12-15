@@ -43222,3 +43222,114 @@ is refused: a false refusal, never a missed import.
   `.lean` change. WRONG IF the runner reads another B, or any A1, A2, U or R.
 - Read by eye, no hypothesis among the 22 looks unsatisfiable: a length that is not 128 bits, a count below a width,
   an exponent in its normal range. That is a reading, not the proof; the witnesses are the proof.
+
+## D555 — Z4-0 (row 262, O4): the EVEX element-width table, two columns and a third state over every `EvexOp` arm; its gate reads it against x86isa's catalogue and LLVM's assembler, finds six slips in x86isa and none in the table, and is red first by six mutants
+
+### 1. What and why
+Z4-B's broadcast reader needs, per row, the element `{1toN}` reads at the address. Z2's masking layer needs, per row, the
+opmask's granularity (AKV §2: "two tables over the 87 `EvexOp` arms: the destination and the element width"). Unmasked
+and unbroadcast, the model never read either: `vmovdqa32` and `vmovdqa64` are one function, and so are `vpxord` and
+`vpxorq`. Z4's price page (§2) and the commission ("Z4 then Z2", council 12-15 item 2) put the table first,
+built once, read by both waves. Its WRONG IF was "the element-width table is not shared".
+
+### 2. The table (`X86/EvexElem.lean`)
+- **`EvexOp.elem : EvexOp → EvexElem`**, every one of the 87 arms. `EvexElem.form mask bcast` carries two widths in bits.
+  `mask` is the granularity of `{k}`, `none` when the SDM form takes no `{k}`. `bcast` is the element `{1toN}` reads,
+  `none` when the SDM operand has no m32bcst or m64bcst.
+- **The columns differ where the elements do.** `vcvtdq2pd` masks quadwords and broadcasts a dword. `vcvtpd2ps` is the
+  reverse. `vpackssdw` masks words and broadcasts a dword. `vpmultishiftqb` and `vgf2p8affineqb` mask bytes and broadcast
+  a quadword. `vpmovzxbw` masks the wide element and `vpmovdb` the narrow one; neither broadcasts. One column would
+  have been wrong on all of these.
+- **The third state is a constructor, `noForm`.** Several arms are shared with VEX kinds the SDM never encoded at EVEX:
+  `pxor`/`pand`/`por`/`pandn` (EVEX spells them with a suffix), `psign*`, `phadd*`, a byte shift, `vbroadcastss` of a
+  byte. A `none` there would read as "takes no mask". `noForm` reads as "there is no form". A two-valued answer over
+  this three-valued world would have scored the third state as the residual.
+- **Widths the kinds carry are read from them, never retyped:** `EvexPermV.width`, `PmovKind.toBits`, `EvexDown.narrow`,
+  `EvexPermBW.width`, `EvexRot.width`. Every other row cites its SDM operand column in a comment.
+- **No catch-all arm anywhere in the file.** Lean's exhaustiveness then refuses a new arm or a new kind constructor
+  until it has a row. That is the commission's "a gate that refuses an arm with none", held by the compiler. The
+  script below refuses the one edit that would switch it off.
+- `EvexElem.samples` enumerates one `EvexOp` per (arm × width-bearing kind × Bool), 647 of them, for the gate's emitter.
+- Built through the lock: `saltbuild EXIT=0`, 0 tagged errors, no warning in the module (1.8 s).
+- **Sealed first.** The table was committed (a8274bf) before any x86isa row was read, so §3's comparison cannot have
+  shaped a row.
+
+### 3. The gate (`scripts/check_evex_elem.py`; CI `build`, so `preflight.sh` runs it too)
+| arm | reads | at this tree |
+|---|---|---|
+| A1 NO-CATCHALL | every match arm in the file; `_` or a bare variable as a pattern is RED | 214 alternatives, none |
+| A2 EMIT | the table's rows printed by Lean from `samples` (`lean_route`); zero, or a count unequal to Lean's own, REFUSED | 647 = 647 |
+| A3 ARMS | every `EvexOp` constructor, and every constructor of every type an argument reaches (derived from `X86/Syntax.lean`, `X86/Basic.lean`), occurs in a sample; the types no row reads are EXCLUDED and printed | 287 constructors of 31 types |
+| A4 POPULATION | every mnemonic the census credits at AVX-512 (`demand_census`' four EVEX readers) has a `form` row | 271 of 271 |
+| A5 X86ISA | the broadcast column against ACL2 x86isa's EVEX catalogue (`docs/x86isa-evex.tsv`), per mnemonic as SETS | 308 mnemonics, 0 disagreements after §4's six errata; 83 UNREFEREED, 10 ABSENT |
+| A6 EXTRACT | the committed extract equals its derivation from `inst-listing.lisp` wherever the listing is on the machine | byte-equal (acl2 c8897a34) |
+| A7 LLVM | the broadcast set and the `{k1}` set of every mnemonic against clang's assembler | 308 of 308 agree, 866 EVEX memory forms, 96,498 lines |
+- **A5's reading of a class**, from what the SDM's class names say and never fitted to the table. `E4.NB` and `E4NF.NB`
+  mean no broadcast. `E2`, `E4` and `E4NF` mean a broadcast at EVEX.W (W0 32, W1 64, WIG any). Every other class is
+  UNREFEREED: E3 holds both kinds (`vcvtps2pd` broadcasts, `vaddss` cannot). And x86isa's classes say nothing about `{k}`:
+  VMOVDQA32 and VMOVD are both E9NF. The m128 four-iteration forms (AVX512_4FMAPS, AVX512_4VNNIW) are EXCLUDED by
+  feature, because `v4fmaddps` is E2 with no broadcast.
+- **Sets, because one mnemonic can have both kinds of form.** `vpsrld zmm, zmm/m512/m32bcst, imm8` sits beside `vpsrld
+  zmm, zmm, xmm/m128`, so the table's set for `vpsrld` is {32, none}, and so is x86isa's and LLVM's.
+- **A7, the third origin and the only one with full reach.** x86isa catalogues no VNNI, GFNI, VBMI2 or VPCLMULQDQ entry,
+  and that includes Z4-B's head, `vpdpwssd` (435). Its classes also leave 83 mnemonics unrefereed. A7 uses Intel syntax
+  because it names the broadcast ELEMENT (`dword ptr [rax]{1to16}`), so the width is read off the accepted spelling and
+  not computed from N and a guessed source length. It uses registers 16-31 only: those exist only under EVEX, so no plain
+  template can assemble as a VEX form (`vpcmpeqd ymm0, ymm1, [rax]` would). Each batch carries controls. Two good lines
+  must assemble, and two bad lines at the batch's END must be reported, or the batch is REFUSED (an assembler that
+  stopped early is not a verdict).
+
+### 4. A5's first run, against the sealed table: six mnemonics disagreed, and each slip is x86isa's
+| mnemonic | x86isa's entry | x86isa's own siblings | LLVM | the table |
+|---|---|---|---|---|
+| VPABSD | the 512 entry is **W1** | its 128 and 256 entries are W0; W1 is VPABSQ's encoding | assembles `(%rax){1to16}` | m32bcst |
+| VPSLLQ, VPSRLQ | the imm8 (NDD, `73 /6`, `/2`) rows are **E4NF.NB with AVX512BW** | the word rows' shape; VPSRAQ's NDD rows read E4NF AVX512F | assemble `$3, (%rax){1to8}` | {64, none} (imm8, count) |
+| VPSRAVW | **E4** | VPSLLVW and VPSRLVW are E4.NB | refuses `{1to32}`; decodes EVEX.b as `<unknown>` | none |
+| VPSUBUSB, VPSUBUSW | **E4** | VPSUBSB, VPADDUSB, VPSUBB (and the W twins) are E4.NB | refuses (`Invalid memory broadcast primitive`) | none |
+- **⇒ The table stands on all six. The catalogue has six slips across 16 entries**, all in a field x86isa never
+  executes (it implements 0 of its 1,375 EVEX entries, D481 §1).
+- The gate corrects them as cited ERRATA before comparing. Each erratum names the entry it corrects and must match one,
+  so an erratum that matches nothing is RED (stale). The allowance came from x86isa's siblings and LLVM, never from
+  the table it lets through.
+- GNU objdump is NOT a referee here, and this was measured: given VPSUBUSB's bytes with EVEX.b set, it prints
+  `(%rax){1to16}`, a dword broadcast on a byte op. That is a permissive decoder printing the decoration, not a ruling.
+  LLVM's decoder prints `<unknown>` for the same bytes.
+
+### 5. Red first, backwards (the fix had landed): six mutants of the REAL table, each restored by sha256
+| mutant | the arms that fired |
+|---|---|
+| M1 `\| .clmul => .plain` → `\| _ => .plain` (Lean compiles it) | A1 (line 151) |
+| M2 `vpackssdw`/`vpackusdw` lose their m32bcst | A5 (4 lines), A7 (2) |
+| M3 `.permilps` dropped from `samples` | A3 (`VBinKind.permilps`) |
+| M4 `vpdpwssd`/`vpdpbusd` broadcast a qword (x86isa ABSENT) | **A7 alone** (LLVM [32] · table [64]) |
+| M5 `vpsadbw` called `noForm` | A4, A5, A7 |
+| M6 `vpsadbw` given a mask | **A7 alone** (`{k1}` refused) |
+- Along with these, the selftest (`--selftest`: "selftest: GREEN (36 arms, 0 failed)") plants each arm's shape on synthetic inputs and runs a live
+  clang probe with known answers.
+- The selftest's first A1 control counted 8 arms where 9 were written. The reader took only the first arm of a
+  one-line `fun | a => … | b => …`, so a catch-all in second position would have passed. It reads every arm on the
+  line now, and the plant `fun | some n => … | _ => …` is in the selftest.
+
+### 6. What it does not claim
+- **The mask WIDTH has no second origin.** LLVM reads `{k1}`'s presence, and x86isa's classes read neither. A wrong mask
+  granularity is invisible to every arm. Z2's silicon sets referee it.
+- **Both other origins are TABLES**, x86isa's catalogue and LLVM's. They are written by other hands from the same
+  manual, so they are not a processor's reading. Z4-B's silicon set on both vendors is that reading. The rows are the
+  SDM's, read by hand.
+- The emitter fixes the length at 512 and reads no register. A row whose answer depended on either would be outside
+  the table's form.
+
+### 7. Cost and what lands with it
+- One new unit, `X86.EvexElem`, imported by `X86`. No `.lean` outside it moved except `X86.lean`'s one import. Its
+  ceilings are registered as Z1's and Z3's new units were (D497): from the lines kernel_delta prints when it refuses
+  a NEW unit, at Z4's K on katmai and on its CI run. Z4 lands as ONE PR (price page §4), so Z4-0 is that PR's first
+  step, not a PR of its own.
+- `docs/x86isa-evex.tsv` (1,374 entries) is facts derived from a BSD-3 file. Its PROVENANCE row is added.
+- ⚠️ This record follows D553 on master. #273 carries kz7's record, numbered between the two, so merging master after #273 meets an end-of-file
+  conflict in this file. It is mechanical: both records are appended.
+
+### 8. WRONG IF
+- Z4-B's silicon set reads a broadcast width other than the row's on any credited mnemonic.
+- Z2's masking sets read a granularity other than the `mask` column's.
+- A mnemonic LLVM assembles with `{1toN}` turns out to #UD on silicon. Then A7's origin is wrong in a direction
+  this gate cannot see.
