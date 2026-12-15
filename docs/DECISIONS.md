@@ -43047,3 +43047,20 @@ is refused: a false refusal, never a missed import.
   signal with one left. RED BACKWARDS on the file: the install line removed, the selftest reads rc 1, `scratch arm
   (real): rc -15, 1 scratch file(s) left` (run on a copy outside git, so it printed SKIP for the ratchet arms).
 - Not changed: the census, the gate's verdict logic, the plants, every threshold, baseline and exit code; no `.lean`.
+
+### 6. Re-read at master ec73f2c5 (12-15, PST): 22 theorems of wave Z3 have no witness, and the baseline is NOT widened
+- **The reading**, at this branch's merge with ec73f2c5 (no `.lean` file differs from master's): 7,731 theorems, **533
+  carrying a hypothesis** (487 at 331ac43), 357 unused; 18 bundles, 12 used as a hypothesis head (502 sites); coverage
+  486 of 486 listed statement hashes; 0 tagged errors. The plants PASS.
+- **The gate: `RED: B=22 A1=0 A2=0 U=0 R=0 stale=0 grown=0`**, report-only, rc 0. The 22 are theorems of wave Z3, which
+  landed after the adoption census: in X86.Theorems `C2.permv_eq`, `C3.{ins128,ins128m,ext128,ext128m,bcast128}_eq`,
+  `C5.ternlogAux_getLsbD`, `C6.shdLane_{left,right}`, `C9.alignqVec_{zero,full}`, `C10a.{rndscale,rndscalem}_scale_halts`,
+  `C10b.bound14_halts`, `C11a.mshiftByte_bit`, `C11c.{lzcnt32_pow,conflictVec_distinct}`; in X86.Bound14
+  `bound14Vec_lanes`, `rcp14Canon{32,64}_within`, `rsqrt14Canon{32,64}_within`.
+- **THE CHOICE: the baselines stay 331ac43's.** Re-deriving them at ec73f2c5 would read GREEN, and would do it by
+  exempting 22 statements written while this gate sat in an open pull request, which is the population it exists for.
+  The adoption exemption is for the corpus that was there when the gate was built. So this PR's own CI is **predicted
+  to report RED B=22 with the job green**, and the 22 witnesses land with row 223b's bundle inhabitants, the next
+  `.lean` change. WRONG IF the runner reads another B, or any A1, A2, U or R.
+- Read by eye, no hypothesis among the 22 looks unsatisfiable: a length that is not 128 bits, a count below a width,
+  an exponent in its normal range. That is a reading, not the proof; the witnesses are the proof.
