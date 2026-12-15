@@ -87,6 +87,7 @@ import Tests.AnchorsEvexCd
 import Tests.AnchorsEvexAlign
 import Tests.AnchorsEvexRnd
 import Tests.AnchorsEvexBound
+import Tests.AnchorsEvexBcst
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

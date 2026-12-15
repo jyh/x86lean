@@ -43395,11 +43395,30 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 3. What is owed, in order (Z4-B is not done)
 1. **Silicon:** set BR read on both vendors, by the hwprobe run this branch's push starts. It needs a draw with AVX-512,
    VNNI and GFNI: a Sapphire or Emerald Rapids Xeon, or Zen 4. A vendor disagreement is a fork for him.
-2. **Anchors (P3):** `Tests/AnchorsEvexBcst.lean` from set BR's rows, `step (Op.evexb …)` against each row's silicon
-   reading, as the earlier sets' anchors are generated.
+2. ~~Anchors (P3)~~: DONE, §5.
 3. **The census credit:** an unmasked-broadcast bucket split from "AVX-512 (opmask, broadcast or rounding)", crediting the
    19 IN mnemonics' `{1toN}` instances (677). The coverage rows, the census red probe and the regenerated tables go with it.
 4. **Z4's K and its ledger row** at the PR's end (D555 §7), and the NEW unit X86.EvexElem's ceilings.
+
+### 5. The silicon reading on Intel, and the anchors
+- **Intel, HELD:** hwprobe 49653363893 (push, 1658120b), ubuntu leg, INTEL(R) XEON(R) 6975P-C. Its CPUID line reads
+  `required 00000900 … AVX512_VNNI=1 … GFNI=1`, and the run reads `rows 400 (fault 0, run 400) disagreements 0`, equal to
+  the generator's count. Each control fired as designed: the plant reds exactly `o_a_vpaddd_z_m_18_17_a0` (REGISTERS
+  DIFFER), plant-mem reds exactly `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), and plant-op refuses the run (rc 2).
+  **AMD is OWED.**
+- **The anchors** (`hwprobe/mk_evexbcst_anchors.py`, `Tests/AnchorsEvexBcst.lean`, a NEW unit) give 100 theorems, one per
+  function. Each spells its `EvexOp` with the FAMILY's own anchors generator (`instr`) and wraps it in `.evexb`. Each
+  row's pre-state holds the buffer's REAL bytes at RBX, the element and the bytes after it that a broadcast must not
+  read.
+  - **Which rows are pinned is declared:** `PIN_OFFS` = a0 (aligned) and x (the element across a 64-byte boundary), so
+    200 of the 400 rows silicon reads. a1 is a0's shape at another aligned address and mis another unaligned one. The
+    model's memory is flat and total, so for the MODEL they are the same address shape.
+  - The reason is cost, measured. The module builds in 89 s on yukon (`saltbuild EXIT=0`, 0 tagged errors). That is the
+    top of the price page's +15 to +85 s a pass for about 120 pins, and all 400 rows would have been about twice it.
+  - **Every pinned row is decided TRUE by the kernel.** The model's `Op.evexb` therefore agrees with the rows silicon read
+    with 0 disagreements, on all 200 pinned rows.
+  - `--selftest`: 9 arms (a planted WANT, a dropped row, a lost marker, 200 of 200 pinned, 100 theorems, every form
+    `.evexb`). CI's build job runs it beside the rows' selftest and `--check`.
 
 ### 4. WRONG IF
 - Silicon reads any set BR row differently from its two derivations. Then a family's textbook is wrong for that
