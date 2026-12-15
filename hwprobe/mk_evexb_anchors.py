@@ -10,7 +10,7 @@ buffer, the len/8 bytes the buffer holds at RBX (zero-extended to 512 bits: the 
 faulting store must leave alone), and the WANT: the destination's 512 bits (register and load forms), or the len/8 bytes
 a store writes (store forms). A FAULT row's want is unused: the pin asks for a halt with nothing changed.
     python3 hwprobe/mk_evexb_anchors.py            print the generated block
-    python3 hwprobe/mk_evexb_anchors.py --check    exit 1 unless Tests/AnchorsEvexMov.lean carries it byte for byte
+    python3 hwprobe/mk_evexb_anchors.py --check    exit 1 unless Tests/AnchorsEvexB.lean carries it byte for byte
     python3 hwprobe/mk_evexb_anchors.py --selftest the check refuses a planted row, a dropped row and a lost marker
 ⚠️ `--check` is TRANSPORT: it shows the Lean table is this generator's output. What makes the rows right is
 mk_evexb_rows.py's textbook (P2's five wrong rules refused) and the processors' reading; what makes the MODEL right is

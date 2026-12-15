@@ -542,8 +542,9 @@ declaration: a theorem whose hypotheses can never all hold is accepted by the ke
 the ones D518 §6 found with no use. Each witness applies its theorem at one concrete point with the hypotheses DISCHARGED,
 so it shows they can hold together there. It says nothing about any other point.
 
-The points: registers 1, 2 and 3; the default state; `1.0` in each binary format (`0x3F800000`, `0x3FF0000000000000`); and for
-the halting case a binary32 denormal above 2^-128 (`0x00400000`), which `rcp14Lane32` declines. -/
+The shared points: registers 1, 2 and 3; the default state; `1.0` in each binary format (`0x3F800000`, `0x3FF0000000000000`); and
+for the halting case a binary32 denormal above 2^-128 (`0x00400000`), which `rcp14Lane32` declines. Every other argument (an
+immediate, a count, a lane value) is written in its witness's own statement. -/
 
 namespace Z3Witness
 open X86.Bound X86.Bound14
