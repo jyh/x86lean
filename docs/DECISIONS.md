@@ -43447,8 +43447,9 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   EVEX `siliconTable` rows, `evex:<m>` for the 9 lane rows) and the same class, so the two credits cannot drift. Model
   load refuses (`evex_bcst_refusal`, a function so the selftest drives it) a COVERAGE.md line that differs from the table
   and a row whose register-file class is not `silicon-evex`, which covers a row with no EVEX credit (vpmaxud) and a T-bound
-  EVEX row, whose broadcast is not a class yet. `to_roster` maps a member to itself in the new bucket, because the 9 lane
-  members are VEX-table rows outside `names_of` and would read UNMAPPED there.
+  EVEX row, whose broadcast is not a class yet. `to_roster` maps a member to itself in the new bucket, because 5 of the 9
+  lane members (vandpd, vandps, vpaddd, vpaddq, vpsubd) are VEX-table rows outside `names_of` and would read UNMAPPED
+  there [this read "the 9 lane members" until D557 §7's census of `names_of`].
 - **Tied to the model and to the demand, both ways, by derivation:**
   - `Tests/AnchorsEvexBcst.lean::d556_table_is_the_forms`, emitted by `mk_evexbcst_anchors.py` from the pins' own
     spellings: the table's mnemonics equal, in order, those of one `.evexb` form per IN mnemonic, and all 100 forms have a
@@ -43604,3 +43605,42 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - **OWED, in order:** set BS read on both vendors (the push of this commit starts hwprobe); the census credit (§4's split
   and `evexRndTable`, +783 predicted); a kernel certificate that `erOk` agrees with clang on every A8 kind at every length;
   the anchors (pins of set BS's rows, `step (Op.evexr …)`, a declared subset as D556 §5); Z4's K at the PR.
+
+### 7. The census credit (R4): the rounding bucket and `evexRndTable`, +783 EXACTLY as sealed in §4
+- **The bucket.** `AVX512_RND = "AVX-512 (embedded rounding, unmasked)"`: `{r[nduz]-sae}` with no `%k`. The mask is tested
+  first, then the rounding, then `{sae}` alone (FEAT, Z4-S's), then the unmasked broadcast (D556 §6). Out of scope, as its
+  parent.
+- **The credit** is D556 §6's, widened rather than copied. The readers, the line and the refusal are now `evex_attr_*`
+  helpers, and B4's `evex_bcst_*` and R4's `evex_rnd_*` are thin calls on them. `_decide`'s rule covers both buckets by
+  asking itself about the register-file form. `evexRndTable` (`X86/Coverage.lean`, 20 rows, set BS's IN in demand order)
+  is published as COVERAGE.md's `EVEX er:` line.
+- **No `to_roster` rule:** the one first written for the rounding bucket was DEAD CODE. The red probe's mutant dropping it
+  read BLIND, and a census of `names_of` reads all 20 members as `siliconTable` rows, which the identity rule maps. So it is
+  removed, as D345's was. A future member outside `names_of` reads UNMAPPED and model load refuses it.
+  - The same census REFUTED D556 §6's comment: "the 9 lane members are VEX-table rows outside `names_of`". It is 5 of
+    the 9 (vandpd, vandps, vpaddd, vpaddq, vpsubd). The comment and §6 are corrected, and B4's rule stays: its mutant is
+    caught.
+- **§4's prediction, every clause HELD:**
+  - The bucket holds 797 over 24 mnemonics, userland, equal name by name to set BS's DEMAND.
+  - FEAT is conserved in every column: glibc 3,375 to 2,580 (the bucket 795), x264 647 to 645 (2), the kernel 0.
+  - **The EVEX line, userland, 41,532 to 42,315 (+783, all glibc), 89.27 % of 47,399.**
+  - Covered, silicon, vex, bound and total are equal in every column.
+  - 20 keys moved, by 783 in all, equal to DEMAND under `_decide`'s register-file key.
+  - The 14 OUT (vscalefpd 6, vscalefps 5, vdivps 2, vdivpd 1) stay out of scope.
+  - The baseline was the committed post-B4 JSON. Z4's two mechanisms now credit 677 + 783 = 1,460.
+- **Gates.** Census selftest PASS, 402 arms (388 at D556 §6), 14 new: 3 bucket, 4 class, 2 key, 4 refusals and 1 report
+  fixture. D556's arm that read `{rn-sae}` as FEAT now reads it as the rounding bucket. `--check` CLEAN: the mapping stamp is behavioural, and the
+  dead rule's removal does not move it. Red probe PASS, control plus 74 mutations. Two of them are new (the split dropped;
+  the credit dropped from `_decide`); D556's mask-order mutant is re-anchored. `check_evex_elem.py` A4 reads `evexRndTable`
+  as a sixth credited population (green). P2-ROSTER regenerated, `--check` CLEAN. `mk_evexer_rows.py --selftest` gains
+  D556's two census arms: the table is exactly IN, and DEMAND is the committed census's rounding bucket.
+- Full tree `saltbuild EXIT=0`, 0 tagged errors, 164 jobs.
+
+### 8. Set BS on silicon: HELD ON AMD, Intel OWED
+- hwprobe 49672625308 (push bd127e52), ubuntu leg, **AMD EPYC 9V45**: `rows 480 (fault 0, run 480) disagreements 0`, equal
+  to the generator's 480.
+  - All 160 x rows ran with EVERY exception unmasked and took no fault: SAE suppressed #XM on silicon.
+  - Every row's MXCSR read after equalled its input (the plant row reads `mxcsr 3f80 want 3f80`).
+  - The plant reds exactly `er_vfmadd213pd_z_17_18_19_rn_m` (REGISTERS DIFFER), and plant-op refuses the run (rc 2).
+- **Intel is OWED.** The macos-15-intel leg's i7-8700B has no AVX-512, so an Intel reading needs a ubuntu-latest draw of a
+  Xeon with AVX-512 (6975P-C or 8573C). A vendor disagreement is a fork for him.

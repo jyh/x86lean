@@ -13,7 +13,8 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    reaches (derived from `X86/Syntax.lean` and `X86/Basic.lean`, never a hand list), occurs in an
                    emitted sample.  The types no row reads are EXCLUDED and printed.
   A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
-                   `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`) has a `form` row.
+                   `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
+                   `form` row.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -281,6 +282,7 @@ def credited():
         "evex128Table": dc.evex128_mnemonics(),
         "boundTable (EVEX)": dc.bound_evex_mnemonics(),
         "evexBcstTable": dc.evex_bcst_mnemonics(),  # D556 §6: the broadcast credit (its members are credited above too)
+        "evexRndTable": dc.evex_rnd_mnemonics(),  # D557 §7: the embedded-rounding credit (its members are lane rows too)
     }
 
 

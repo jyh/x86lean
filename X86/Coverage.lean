@@ -3359,6 +3359,59 @@ def evexBcstTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
   ]
 
+/-- ⭐ Z4-R (D557 §7): the EMBEDDED-ROUNDING table. Twenty mnemonics the model computes at EVEX unbroadcast (each an
+`evexLaneTable` row of family A8) that it also computes with EVEX.b set on the register form, the `{er}` spelling:
+`Op.evexr`, stepped by `stepEvexRnd`, which runs the unbroadcast form's own arm on an MXCSR VIEW (the instruction's
+rounding control, every exception masked) and restores MXCSR, so no flag is written (SAE). Refereed by silicon (set BS,
+`hwprobe/mk_evexer_rows.py`, 480 rows over the four rounding controls, MXCSR read after); x86isa refuses every EVEX
+encoding (D481 §1). An ATTRIBUTE, read as `evexBcstTable` is: the demand census credits a member's
+`AVX-512 (embedded rounding, unmasked)` instances exactly as it credits the member's register-file instances, refusing a
+member with no EVEX credit unbroadcast; `docs/COVERAGE.md` publishes it as one `EVEX er:` line. Exactly set BS's IN set,
+in its demand order (`mk_evexer_rows.py --selftest` refuses a table that differs). `shapes` are the `{er}` forms' own;
+`sdm` is each unbroadcast row's. -/
+def evexRndTable : List Row :=
+  [ { mnemonic := "vfmadd213pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213PD" }
+  , { mnemonic := "vfmadd231pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231PD" }
+  , { mnemonic := "vfmadd213ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD213PS" }
+  , { mnemonic := "vmulpd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MULPD" }
+  , { mnemonic := "vmulps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MULPS" }
+  , { mnemonic := "vsubps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPS" }
+  , { mnemonic := "vaddpd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDPD" }
+  , { mnemonic := "vsubpd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPD" }
+  , { mnemonic := "vaddps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B ADDPS" }
+  , { mnemonic := "vfmadd231ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMADD231PS" }
+  , { mnemonic := "vfnmadd231pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231PD" }
+  , { mnemonic := "vfnmadd231ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD231PS" }
+  , { mnemonic := "vfmsub213pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213PD" }
+  , { mnemonic := "vfnmadd213ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213PS" }
+  , { mnemonic := "vfnmadd213pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMADD213PD" }
+  , { mnemonic := "vfmsub213ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213PS" }
+  , { mnemonic := "vfmsub231pd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231PD" }
+  , { mnemonic := "vfmsub231ps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB231PS" }
+  , { mnemonic := "vcvtdq2ps", shapes := "z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
+  , { mnemonic := "vcvtpd2ps", shapes := "y,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

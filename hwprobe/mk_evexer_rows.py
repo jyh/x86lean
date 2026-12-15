@@ -37,8 +37,8 @@ import mk_evexfp_rows as BC  # noqa: E402  set BC: the functions, the lane rules
 
 MID, REGS, REF = BC.MID, BC.REGS, BC.REF
 # The demand: the corpus's unmasked `{r?-sae}` uses through the census pipeline (D557 §1; 797 over 24 mnemonics), every
-# name listed. The selftest checks its sum and that IN's part is 783; once the census splits the bucket (D557 §4), it
-# checks the committed census's bucket equals it name by name.
+# name listed. The selftest checks its sum, that IN's part is 783, and that the committed census's rounding bucket
+# (D557 §7) equals it name by name.
 DEMAND = {"vfmadd213pd": 184, "vfmadd231pd": 87, "vfmadd213ps": 82, "vmulpd": 71, "vmulps": 56, "vsubps": 47,
           "vaddpd": 41, "vsubpd": 41, "vaddps": 37, "vfmadd231ps": 34, "vfnmadd231pd": 20, "vfnmadd231ps": 19,
           "vfmsub213pd": 14, "vfnmadd213ps": 12, "vfnmadd213pd": 11, "vfmsub213ps": 10, "vfmsub231pd": 6, "vscalefpd": 6,
@@ -236,6 +236,22 @@ def selftest():
         "the demand sums to D557 §1's 797 over %d mnemonics, and the part the census credits at EVEX to 783 over 20 "
         "(%d, %d over %d); OUT, declared: %s" % (len(DEMAND), sum(DEMAND.values()), sum(DEMAND[m] for m in IN), len(IN),
                                                 sorted(OUT)))
+    # ⭐ D557 §7: the census's credit is exactly IN, and the typed DEMAND is the committed census's rounding bucket.
+    import json
+    import demand_census as dc
+    tab = dc.evex_rnd_mnemonics()
+    say(tab == set(IN), "X86/Coverage.lean's `evexRndTable` (the census's credit) is exactly IN: %d rows; only in the "
+        "table %s; only IN %s" % (len(tab), sorted(tab - set(IN)), sorted(set(IN) - tab)))
+    js = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
+    user = sorted(c for c, k in dc.COLUMN_CLASS.items() if k != "kernel")
+    got = {}
+    for c in user:
+        for mn, by in js[c]["miss_by_ext"].items():
+            if by.get(dc.AVX512_RND):
+                got[mn] = got.get(mn, 0) + by[dc.AVX512_RND]
+    say(got == DEMAND, "DEMAND is the committed census's `%s` bucket over its %d userland columns (COLUMN_CLASS less the "
+        "kernel): %d mnemonics, %d instances; differ: %s" % (dc.AVX512_RND, len(user), len(got), sum(got.values()),
+                                                           sorted(set(got.items()) ^ set(DEMAND.items()))[:4]))
     have = {(o[1], o[6], tuple(o[4])) for o in OPS}
     want_fns = {(m, rcn, rs[:2 if BC.parse(m)[0] == "cv" else 3]) for m in IN for rcn, _ in RCS for rs in REGSETS}
     say(have == want_fns, "every IN mnemonic has a function at each of the 4 rounding controls and both register sets "

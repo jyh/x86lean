@@ -7268,9 +7268,20 @@ hwprobe/mk_evexbcst_rows.py, 400 rows derived twice); x86isa refuses every EVEX 
 `{1toN}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the \
 figures above; a masked broadcast stays out of scope.\n\n\
 EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z4-R (D557 §7): the embedded-rounding table as ONE line, after the broadcast line; a CONTRACT with
+      -- demand_census.evex_rnd_line.
+      let evexRnd := "\n## Implemented with embedded rounding `{er}`, refereed by a processor (Z4-R, D557)\n\n\
+Each mnemonic below is computed by the model at EVEX unbroadcast (an `evexLaneTable` row of family A8) and also with \
+EVEX.b set on its register form, the `{er}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexr`, which runs the \
+unbroadcast form's own arm under the instruction's rounding control with every exception suppressed (an MXCSR view, \
+then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the \
+four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
+are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
+masked `{er}` and `{sae}` alone stay out of scope.\n\n\
+EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

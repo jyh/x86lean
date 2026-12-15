@@ -258,9 +258,19 @@ MUTATIONS = [
     ("an unmasked broadcast is not split out of the opmask/broadcast/rounding bucket (D556)",
      '    if "{1to" in ops:\n        return AVX512_BCST\n',
      ""),
-    ("the broadcast is tested before the mask, so a masked broadcast joins the unmasked bucket (D556)",
-     '    if "%k" in ops or "sae}" in ops:\n        return AVX512_FEAT\n    if "{1to" in ops:\n        return AVX512_BCST\n',
-     '    if "{1to" in ops:\n        return AVX512_BCST\n    if "%k" in ops or "sae}" in ops:\n        return AVX512_FEAT\n'),
+    ("the broadcast is tested before the mask, so a masked broadcast joins the unmasked bucket (D556)",  # ⭐ D557: re-anchored
+     '    if "%k" in ops:\n        return AVX512_FEAT\n',
+     '    if "{1to" in ops:\n        return AVX512_BCST\n    if "%k" in ops:\n        return AVX512_FEAT\n'),
+    # ⭐ Z4-R (D557 §7): the rounding bucket and its credit, two ways: the split dropped; the credit dropped from `_decide`.
+    # A third, the table's own map rule dropped, read BLIND: the rule was dead code (all 20 rows map by identity) and is
+    # removed, as D345's was.
+    ("an unmasked embedded rounding is not split out of the opmask/broadcast/rounding bucket (D557)",
+     "    if _AVX512_ER.search(ops):\n        return AVX512_RND\n",
+     ""),
+    ("an evexRndTable row is not credited in the rounding bucket (D557)",
+     "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
+     "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+
     ("an evexBcstTable row's broadcast is pooled into covered (D556)",
      "                return _rb, False, _kb\n",
      "                return _rb, True, _kb\n"),
