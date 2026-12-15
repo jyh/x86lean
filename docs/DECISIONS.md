@@ -43501,3 +43501,61 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - A credited mnemonic's broadcast #UDs on a part with all six features.
 - The view reads a fault the processor does not take. Memory is total here, so this is visible only if the model
   ever gains faults.
+
+## D557 — Z4-R (row 264, O4), SEALED BEFORE ANY BUILD: embedded rounding `{er}` on the 20 credited FP mnemonics in demand, as `Op.evexr rc e` stepped on an MXCSR VIEW with `stepEvex` untouched; set BS, A8's 512-bit register functions with `{rX-sae}`, MXCSR read after
+
+### 1. The demand, measured through the census's own pipeline (the price page's scan, re-run with every name; 35 s)
+- **797 unmasked rounding uses over 24 mnemonics, every one a register form** (0 memory operands): `{rn-sae}` 793,
+  `{rz-sae}` 2 (vfmadd213pd, vfmadd213ps), `{rd-sae}` 2 (vaddpd, vaddps). Controls exact: 47,399 AVX-512 through the
+  pipeline; unmasked broadcast 679; unmasked rounding or SAE 868 (D450's three figures).
+- **IN, read from `_decide` (the register-file class `silicon-evex`), never typed: 20 mnemonics, 783 instances.**
+  vfmadd213pd 184 · vfmadd231pd 87 · vfmadd213ps 82 · vmulpd 71 · vmulps 56 · vsubps 47 · vaddpd 41 · vsubpd 41 · vaddps 37 ·
+  vfmadd231ps 34 · vfnmadd231pd 20 · vfnmadd231ps 19 · vfmsub213pd 14 · vfnmadd213ps 12 · vfnmadd213pd 11 · vfmsub213ps 10 ·
+  vfmsub231pd 6 · vfmsub231ps 5 · vcvtdq2ps 4 · vcvtpd2ps 2. All are A8 lane rows (D494).
+- **OUT, declared: 14.** vscalefpd 6 and vscalefps 5 (no EVEX row: `unmapped`), vdivps 2 and vdivpd 1 (A8 does not take
+  VDIV, D494 §2.1: `outscope`). They are Z4-N's, and Z4-N is 14 instructions, not 35.
+- ⚠️ **THE PRICE PAGE IS REFUTED ON THIS LINE.** It read "base has EVEX credit 762" for Z4-R and "35 rounding rows with no EVEX
+  row (vfmsub* 21 · vscalef* 11 · vdiv* 3)". `_decide` credits all four `vfmsub` spellings in demand (A8 lane rows), so the
+  base is 783 and Z4-N's new rows are 14. The page's two-mechanism figure becomes 677 + 783 = 1,460 (it said 1,446).
+
+### 2. The form and its step (one view, as D556's)
+- **`Op.evexr rc e`**: `e` with EVEX.b set on a REGISTER form, the rounding control `rc` (`BitVec 2`, MXCSR.RC's encoding:
+  00 nearest, 01 down, 10 up, 11 toward zero) in EVEX.L'L, and every exception suppressed (SAE). A constructor of `Op`
+  beside `.evex` and `.evexb`, so no `EvexOp` function moves.
+- **`stepEvexRnd rc e s nr`** steps `stepEvex e` UNCHANGED on an MXCSR VIEW: MXCSR with RC := rc and the six exception masks
+  set (bits 12:7), DAZ and FTZ kept. It returns that step's state with MXCSR restored to the input's: no flag is written.
+  A form that does not take `{er}` (`EvexOp.erOk` false) is #UD.
+- **`EvexOp.erOk`**: an A8 register form at EVEX.512 whose SDM form lists `{er}`: `.parith` (all four ops; VDIV's step still
+  halts, D494 §2.1), `.fma` (all 36), `.cvtpk` at `dq2ps`, `ps2dq`, `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only
+  (Z4-S), `dq2pd` neither. Its gate reads clang's assembler on every A8 kind (D555 A7's method): accepted exactly where
+  `erOk` is true.
+- **What the view relies on, each to be checked:** (a) every A8 arm reads RC only through `mxcsrRC s.mxcsr` and writes MXCSR
+  only through `withSimd` (READ at the tree: `stepEvex`'s `.parith`, `.parithm`, `.fma`, `.fmam`, `.cvtpk`, `.cvtpkm`); (b) with
+  every mask set, `withSimd`'s #XM branch is unreachable, which is SAE's "as if every exception were masked"; (c) DAZ and FTZ
+  still refuse (the view keeps bits 6 and 15); (d) no A8 register form writes memory.
+
+### 3. Set BS (silicon; x86isa refuses every EVEX encoding, D481 §1)
+- For each IN mnemonic, set BC's EVEX.512 register functions with `{rn-sae}`, `{rd-sae}`, `{ru-sae}` and `{rz-sae}` appended,
+  in set BC's frame (`evexfp_probe.c`: MXCSR in, MXCSR read after).
+- **Derived twice**: set BC's lane rule at RC = X with its flags discarded, and BC's second derivation (`tb_lane`'s exact
+  rounding, `lane_textbook`) at RC = X. Every row's expected MXCSR is its input MXCSR.
+- Inputs: moderate values that round inexactly (all four modes differ), and in the top lane the specials that raise a flag
+  without SAE (an SNaN; an overflow; a tiny result). MXCSR-in: RC set to a mode OTHER than the embedded one, sticky flags
+  pre-set on some rows, and every exception UNMASKED on some rows (with SAE no #XM).
+- **Wrong models, each to disagree on named rows:** (w1) MXCSR.RC instead of the embedded RC; (w2) the flags written;
+  (w3) #XM under unmasked exceptions; (w4) always nearest; (w5) the sticky flags cleared.
+
+### 4. The census credit: as B4 (D556 §6)
+- A bucket `AVX-512 (embedded rounding, unmasked)` (`{r[nduz]-sae}`, no `%k`) is split from FEAT, and an `evexRndTable`
+  attribute is credited as each row's register-file form.
+- **PREDICTED:** the bucket holds 797 over 24 mnemonics (userland), equal name by name to §1. FEAT is conserved per column.
+  **The EVEX line rises by exactly 783: 41,532 to 42,315 (89.27 % of 47,399).** The 14 OUT stay out of scope, and every
+  other line is equal.
+- CEILING: the 112 masked-and-braced uses, Z4-S's 71 `{sae}` and Z4-N's 14 stay.
+
+### 5. WRONG IF
+- Silicon reads any set BS row differently from its two derivations: a mode that honours MXCSR.RC, or SAE leaving a flag
+  or raising #XM.
+- An A8 register arm reads RC or writes MXCSR other than through `mxcsrRC` and `withSimd`. Then the view is not enough.
+- clang accepts `{rn-sae}` on a form `erOk` refuses, or refuses one it accepts.
+- The census moves by anything but 783 on the EVEX line, or a line other than FEAT, the new bucket and EVEX.
