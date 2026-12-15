@@ -173,11 +173,18 @@ def catchalls(src):
 
 
 # ── A2 ─────────────────────────────────────────────────────────────────────────────────────────────────
-EMITTER = """import X86.EvexElem
+# The fifth column is READ ON THE MODEL (Z4-B, D556): does `stepEvex` change the 64 bytes at the form's address, from a
+# state whose register is all ones and whose memory is zero?  `stepEvexBcst` drops the memory view it steps on, which is
+# right only if no form with a broadcast width writes memory (A8).
+EMITTER = """import X86.Semantics
+open X86 in
+def wm (op : EvexOp) : Bool :=
+  let s0 : Cpu := ({} : Cpu).setZmmEvex .l512 (.lo .x0) (BitVec.allOnes 512)
+  (stepEvex op s0 0).readEvex .l512 0 != s0.readEvex .l512 0
 open X86 in
 #eval show IO Unit from do
   IO.println "EVEXELEM-BEGIN"
-  for op in EvexElem.samples do IO.println (EvexElem.row op)
+  for op in EvexElem.samples do IO.println s!"{EvexElem.row op}\t{if wm op then 1 else 0}"
   IO.println s!"EVEXELEM-END {EvexElem.samples.length}"
 """
 
@@ -192,8 +199,8 @@ def parse_emission(out):
     rows = []
     for line in body[:m.start()].strip("\n").split("\n"):
         f = line.split("\t")
-        if len(f) != 4:
-            raise Refused(f"an emitted line has {len(f)} fields, not 4: {line[:120]!r}")
+        if len(f) != 5:
+            raise Refused(f"an emitted line has {len(f)} fields, not 5: {line[:120]!r}")
         rows.append(tuple(f))
     if not rows or len(rows) != int(m.group(1)):
         raise Refused(f"{len(rows)} rows read, the emitter counted {m.group(1)}")
@@ -429,6 +436,19 @@ def a7_compare(table, masks, llvm):
     return reds
 
 
+# ── A8 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def a8_check(rows):
+    """(rows that write, rows with a broadcast width that write, the `store` control rows).  Refused when the control
+    fails: every `store` sample must read as a write, or the probe sees no write at all and its silence is no verdict."""
+    wrote = [r for r in rows if r[4] == "1"]
+    bw = [r for r in wrote if r[2] not in ("-", "noForm")]
+    stores = [r for r in rows if r[3].startswith("X86.EvexOp.store ")]
+    if not stores or any(r[4] != "1" for r in stores):
+        raise Refused(f"A8's control: the {len(stores)} `store` samples must each read as a memory write, and "
+                      f"{sum(r[4] != '1' for r in stores)} do not (the probe cannot see a write)")
+    return wrote, bw, stores
+
+
 # ── A6 ─────────────────────────────────────────────────────────────────────────────────────────────────
 def listing_path():
     import lean_route
@@ -512,6 +532,15 @@ def gate():
         print(f"✅ A4 POPULATION: all {len(allc)} credited EVEX mnemonics have a `form` row "
               f"({' · '.join(f'{k} {len(v)}' for k, v in cred.items())})")
 
+    wrote, bw, stores = a8_check(rows)
+    if bw:
+        red = True
+        print(f"⛔ A8 LOADS: {len(bw)} row(s) with a broadcast width WRITE memory on the model (stepEvexBcst would drop "
+              f"the write): {', '.join(sorted({r[0] for r in bw}))}")
+    else:
+        print(f"✅ A8 LOADS: no row with a broadcast width writes memory on the model ({len(wrote)} rows write, all with "
+              f"no broadcast; control: all {len(stores)} `store` samples read as writes)")
+
     listing = listing_path()
     if listing:
         want = derive_extract(listing)
@@ -536,7 +565,7 @@ def gate():
     table = collections.defaultdict(set)
     masks = collections.defaultdict(set)
     nof = collections.defaultdict(int)
-    for m, mask, b, _ in rows:
+    for m, mask, b, _, _w in rows:
         if mask == "noForm":
             nof[m] += 1
         else:
@@ -602,10 +631,10 @@ def selftest():
         arm(f"A1 plant {plant.strip()!r} is a catch-all", bool(catchalls(ctl + plant)[1]))
     arm("A1 a catch-all inside a comment is not read", not catchalls(ctl + "  -- | _ => x\n/- | w => y -/\n")[1])
 
-    good = "EVEXELEM-BEGIN\nvpaddd\t32\t32\tX86.EvexOp.bin X86.VBinKind.addd\nEVEXELEM-END 1\n"
-    arm("A2 control parses", parse_emission(good) == [("vpaddd", "32", "32", "X86.EvexOp.bin X86.VBinKind.addd")])
+    good = "EVEXELEM-BEGIN\nvpaddd\t32\t32\tX86.EvexOp.bin X86.VBinKind.addd\t0\nEVEXELEM-END 1\n"
+    arm("A2 control parses", parse_emission(good) == [("vpaddd", "32", "32", "X86.EvexOp.bin X86.VBinKind.addd", "0")])
     for name, bad in (("no rows", "EVEXELEM-BEGIN\nEVEXELEM-END 0\n"), ("a count mismatch", good.replace("END 1", "END 2")),
-                      ("a 3-field row", good.replace("\t32\tX86", "\tX86")), ("no marker", "nothing\n")):
+                      ("a 4-field row", good.replace("\t32\tX86", "\tX86")), ("no marker", "nothing\n")):
         try:
             parse_emission(bad)
             arm(f"A2 plant {name} is REFUSED", False)
@@ -623,6 +652,17 @@ def selftest():
     arm("A3 plant: a missing kind", arms_check([rows[0], rows[2]], types)[0] == ["VBinKind.addq"])
     arm("A3 a prefix is not a match (addq vs addqq)",
         "VBinKind.addq" in arms_check([rows[0], (rows[1][0],) + rows[1][1:3] + (rows[1][3].replace("addq", "addqq"),), rows[2]], types)[0])
+
+    st = ("vmovdqa32", "32", "-", "X86.EvexOp.store X86.EvexMovKind.dqa32", "1")
+    ld = ("vpaddd", "32", "32", "X86.EvexOp.binm X86.VBinKind.addd", "0")
+    arm("A8 control: a store writes, a broadcast load does not", not a8_check([st, ld])[1])
+    arm("A8 plant: a broadcast row that writes reds", bool(a8_check([st, ld[:4] + ("1",)])[1]))
+    for name, rs in (("a store that reads as no write", [st[:4] + ("0",), ld]), ("no store sample", [ld])):
+        try:
+            a8_check(rs)
+            arm(f"A8 plant: {name} is REFUSED", False)
+        except Refused:
+            arm(f"A8 plant: {name} is REFUSED", True)
 
     E = lambda *xs: [tuple(x.split("|")) for x in xs]
     ents = {"vpaddd": E(":0F :NDS :512 :66 :W0|E4|:AVX512F"),
