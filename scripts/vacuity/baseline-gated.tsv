@@ -1,0 +1,5 @@
+# O114 gated arm baseline (REPORT-ONLY; salt's arm, ported in D518): bundles asserted by a hypothesis ONLY
+# behind a Prop binder or under an exists/and, with no unconditional inhabitant and no DECLARED-OPEN row.
+# Born from the census of 331ac43f; it shrinks as witnesses land. Written by
+# `vacuity_census.py gated-baseline`.
+bundle	usesGated	sampleGated

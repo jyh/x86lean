@@ -324,8 +324,10 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     # "$RUNNER_TEMP/..." || rc=$?`). A command is taken only at a COMMAND POSITION (line start, `run:`, or after ; && ||)
     # and ends at end of line or a shell operator; its own redirect is dropped (this script discards output anyway).
     m = re.match(r"\s*(?:-\s*)?(?:run:\s*)?(\./scripts/[\w.-]+\.sh)\s*$", line)
+    # D518: a `selftest` SUBCOMMAND (`python3 scripts/vacuity_census.py selftest`) is a selftest too; before D518 no
+    # build-job line had that shape, and this reader neither took it nor declared it UNCOVERED.
     cmds = [m.group(1)] if m else re.findall(
-        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+--self-?test[\w-]*(?:\s+--[\w-]+)*)"
+        r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|]\s*)(python3\s+\S+\.py(?:\s+--[\w-]+)*\s+(?:--self-?test[\w-]*|selftest)(?:\s+--[\w-]+)*)"
         r"(?=\s*(?:$|[;&|>]))", line)
     # ⛔ D485 §10: a FLAGLESS `python3 scripts/<x>.py` that is not `check_*` (the bare census below owns those). No reader
     # took one, and none declared it UNCOVERED (its tokens are neither `--selftest` nor `.sh`): `census_redprobe.py`
@@ -340,7 +342,7 @@ for line in open(".github/workflows/ci.yml", encoding="utf-8"):
     # (D468 a) PARTIAL: a line whose selftest/probe tokens outnumber the commands taken from it is declared too, so a
     # second command in a shape the regex refuses is not silent (paper's LOW, kent's NOTE 2 on #231). (c) `--self-test`
     # counts as a selftest token.
-    toks = len(re.findall(r"--self-?test|scripts/[\w.-]+\.sh", line)) + len(re.findall(BARE_PY, line))
+    toks = len(re.findall(r"--self-?test|\.py\s+selftest\b|scripts/[\w.-]+\.sh", line)) + len(re.findall(BARE_PY, line))
     if toks > len(cmds):
         seen.append(("UNCOVERED " if not cmds else "UNCOVERED (partial) ") + line.strip())
     # (D468 c) a built-tree BINARY's selftest subcommand (`lake env .lake/build/bin/x86lean-diff selftest-shards 20`)
@@ -353,7 +355,7 @@ PYEOF
 ci_uncov=$(printf "%s\n" "$ci_more" | grep '^UNCOVERED ' || true)
 ci_outside=$(printf "%s\n" "$ci_more" | grep '^OUTSIDE ' || true)
 ci_more=$(printf "%s\n" "$ci_more" | grep -v -e '^UNCOVERED ' -e '^OUTSIDE ' || true)
-n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test|\.py$' || true)
+n_more=$(printf "%s\n" "$ci_more" | grep -cE '\.sh$|--self-?test|\.py$|\.py selftest$' || true)
 if [ "$n_more" -lt 1 ]; then printf "  ⛔ FAIL ci.yml probe/selftest census: 0 commands read (the parse found nothing)\n"; rc=1; fi
 # "Ran above" is decided in the parser (an ABOVE line): this script's own non-comment text before `ci_more=`, with a
 # boundary after the hit (D468 b).

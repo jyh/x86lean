@@ -1,0 +1,7 @@
+# O114 nested arm baseline (REPORT-ONLY; salt's arm, ported in D518): bundles used as a hypothesis ONLY
+# inside a theorem's conclusion with no unconditional inhabitant and no DECLARED-OPEN row, and bundles
+# with a nested use refuted at its parameters. Born from the census of 331ac43f; it shrinks as
+# witnesses land. Written by `vacuity_census.py nested-baseline`.
+bundle	usesNested	alarmsNested	sampleNested
+X86.AgreeOnMem	2	0	Tests.Logic.stb_readsOnly
+X86.SameExceptMem	2	0	Tests.Logic.stb_readsOnly
