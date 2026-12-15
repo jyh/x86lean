@@ -23,6 +23,7 @@ import X86.SoftFloat
 import X86.Bound
 import X86.Bound14
 import X86.Syntax
+import X86.EvexElem
 import X86.Flags
 import X86.Semantics
 import X86.Theorems
