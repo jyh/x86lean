@@ -43333,3 +43333,77 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - Z2's masking sets read a granularity other than the `mask` column's.
 - A mnemonic LLVM assembles with `{1toN}` turns out to #UD on silicon. Then A7's origin is wrong in a direction
   this gate cannot see.
+
+## D556 — Z4-B (row 263, O4), part 1: `Op.evexb`, the broadcast forms, stepped on a memory VIEW with `stepEvex` untouched, and set BR, 100 functions and 400 rows derived twice, each another set's memory function with `{1toN}` appended
+
+### 1. The form and its step
+- **`Op.evexb e`** is EVEX.b set on `e`'s memory source, the `{1toN}` spelling. It is a constructor of `Op` beside `Op.evex`, not
+  an `EvexOp` arm, so no `EvexOp` function, the element-width table (D555) included, gains a row.
+- **`stepEvexBcst`** reads the row's broadcast width from D555's table. It writes the element at the address,
+  replicated, over the 64 bytes of a memory VIEW, steps the form by `stepEvex` unchanged, and returns the input's memory.
+  The arm reads its source through its own reader, at its own length (`len`, or `len/2` for a widening conversion), so
+  every element it reads is the one element at the address. A row with no broadcast width, or a form with no memory
+  source (`EvexOp.memEa?`, read off `EvexOp.operands`), is #UD.
+- **Why a view, not a reader parameter.** `stepEvex` is unfolded by 22 proofs in `X86/Theorems.lean` and by every EVEX
+  anchor's kernel check. Threading a reader through it would have changed all of them, and the kernel cost of every
+  existing EVEX unit. The view changes none of them.
+- **What the view relies on, each checked.** (a) Memory is total (`Mem`), so a wider read cannot add a fault. (b) The
+  address comes from registers the view does not touch. (c) A broadcast form writes no memory: the gate's A8 reads that
+  ON THE MODEL (`stepEvex` from an all-ones register over zero memory). 49 rows write, none of them with a broadcast
+  width. Its control: all 7 `store` samples read as writes, and a store that reads as no write REFUSES. Red backwards: a
+  store kind given a broadcast reds A8 on 4 mnemonics.
+- Smoke on the model by `#eval`, before any set:
+  - vpaddd `{1to16}`: lanes i+1+5, and the plain form reads differently.
+  - vpdpwssd: 5(i+1).
+  - vcvtdq2pd's half-length source: all 5.0.
+  - vpaddb and a register form: both #UD.
+  - Memory: unchanged.
+- Two exhaustive functions needed the constructor, and each was refused at build until it had it. `Op.anyLocked_eq`, the
+  compiler-held duplicate gate, needed one: its EVEX split is lifted into `EvexOp.anyLocked_eq` so both cases share one
+  walk (a second `cases e` would have doubled that proof's kernel cost). `isMemDestVector` (`Tests/Coverage.lean`), whose
+  own doc says "it belongs in the same commit as the new constructor", gets `.evexb _ => false`.
+
+### 2. Set BR (`hwprobe/mk_evexbcst_rows.py`): the 20 mnemonics in demand, every function another set's
+- **The population is the demand:** the corpus's unmasked `{1toN}` uses (D555's price page re-cut with every name
+  listed: vpdpwssd 435 · vpmulld 60 · vpaddd 47 · vgf2p8affineqb 34 · vpxord 28 · vpord 18 · vpandd 17 · vpsubd 9 ·
+  vpternlogd 8 · vpandq 6 · vpminud 5 · vpxorq 3 · vpmaxud 2 · and 1 each of vpaddq, vandpd, vandps, vpminsd, vpsllq,
+  vpunpcklqdq, vpdpbusd). They sum to 679, the count of record, and the selftest checks that sum.
+- **IN is the part the census already credits at EVEX unbroadcast**, read from `demand_census`' four EVEX readers and
+  never typed: 19 mnemonics, 677 instances, the price page's "base has EVEX credit 677". **OUT, declared: vpmaxud (2).**
+  The census credits no EVEX form of it because `VBinKind.evexLane` excludes `.maxud`, and a broadcast cannot be credited
+  where the plain form is not.
+- **Every function is a memory function of a set whose silicon already read it,** with `{1toN}` appended: BF (VNNI, 12),
+  AV (lane reuse, 27), AU (logic, 21), BM (GF(2), 18), BH (ternary logic, 18), AW (shift by imm8, 4). That is 100
+  functions, keeping each one's registers, length and imm8. Set AU read its logic memory forms only at 256 and 512 (and
+  the q spellings only at 512), so 7 functions are AU's function at another length: the length and the registers are
+  renamed, and the textbook is the same. N is len over the row's broadcast width, and the width is the
+  MODEL's (`hwprobe/evexbcst_widths.py`, generated from D555's table and compared with it by `check_evex_elem.py`'s A9 in
+  CI's build job; never typed). The selftest reads each function's bytes, against clang's encoding of the same text without
+  `{1toN}`, as EVEX.b set and NOTHING else changed (100 of 100). The selftest has 23 arms.
+- **Derived twice.** The family's own textbook runs on a buffer whose len/8 bytes are the element replicated. The
+  family's REGISTER form runs with the element replicated in the source register. Those are the buffer path and the
+  register path of each family's textbook, so they are different code. 400 rows, at four offsets: two aligned, 0x48 past
+  a 64-byte boundary, and 0x3E, where the element itself crosses a 64-byte boundary. No row writes memory.
+- **Two wrong models.** "No broadcast" (the source read as a full vector) disagrees on 388 of 400 rows. "The element's
+  low byte only" disagrees on 392. The rows they leave are properties of the instructions, read and named: vpunpcklqdq
+  at 128 bits reads only its source's low qword, which IS the element, and one vpternlogd imm8 at 256 has a truth table
+  that ignores its memory operand.
+- **The probe:** set AT's frame, rows header ZREQ_ECX7 = AVX512_VNNI | GFNI beside AT's four EBX features. All four
+  variants (rows, plant, plant-mem, plant-op) compile and link for x86-64, and run under Rosetta (no AVX-512) the guard
+  refuses with rc 3, naming the brand. `hwprobe.yml` carries BM's step shape for BR and an `evexbcst-ran` job.
+
+### 3. What is owed, in order (Z4-B is not done)
+1. **Silicon:** set BR read on both vendors, by the hwprobe run this branch's push starts. It needs a draw with AVX-512,
+   VNNI and GFNI: a Sapphire or Emerald Rapids Xeon, or Zen 4. A vendor disagreement is a fork for him.
+2. **Anchors (P3):** `Tests/AnchorsEvexBcst.lean` from set BR's rows, `step (Op.evexb …)` against each row's silicon
+   reading, as the earlier sets' anchors are generated.
+3. **The census credit:** an unmasked-broadcast bucket split from "AVX-512 (opmask, broadcast or rounding)", crediting the
+   19 IN mnemonics' `{1toN}` instances (677). The coverage rows, the census red probe and the regenerated tables go with it.
+4. **Z4's K and its ledger row** at the PR's end (D555 §7), and the NEW unit X86.EvexElem's ceilings.
+
+### 4. WRONG IF
+- Silicon reads any set BR row differently from its two derivations. Then a family's textbook is wrong for that
+  family's broadcast, or the model's width is.
+- A credited mnemonic's broadcast #UDs on a part with all six features.
+- The view reads a fault the processor does not take. Memory is total here, so this is visible only if the model
+  ever gains faults.

@@ -34,6 +34,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    is a form; per form, the widths of the `dword`/`qword ptr [rax]{1toN}` spellings it accepts, and
                    whether `{k1}` is accepted.  The one origin that reaches every mnemonic.  RED: any set unequal, a
                    `noForm` mnemonic LLVM assembles, a `form` mnemonic it assembles no EVEX memory form of.
+  A8 LOADS         on the MODEL: no row with a broadcast width writes memory (`stepEvexBcst` drops the memory view it
+                   steps on); control: every `store` sample reads as a write, or the probe saw nothing and REFUSES.
+  A9 SET BR        set BR's committed `{1toN}` widths (`hwprobe/evexbcst_widths.py`, D556) equal the table's.
   A6 EXTRACT       where the x86isa listing is on this machine (`vendor/acl2`, or the main checkout's), the committed
                    extract is re-derived and must be byte-equal.  Absent (a CI runner), the committed extract is
                    used and that is printed.
@@ -45,7 +48,7 @@ EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and both other
 catalogue, LLVM's): none of this is a processor's reading, which Z4-B's silicon set supplies.
 
 Usage:
-    check_evex_elem.py              the gate (A1-A7)
+    check_evex_elem.py              the gate (A1-A9)
     check_evex_elem.py --extract    re-derive docs/x86isa-evex.tsv from the listing
     check_evex_elem.py --selftest   every arm against a plant that must red it, and a control that must not
 Exit codes: 0 ok · 1 red · 2 refused (an input is missing or unreadable; never a verdict).
@@ -449,6 +452,28 @@ def a8_check(rows):
     return wrote, bw, stores
 
 
+# ── A9 ─────────────────────────────────────────────────────────────────────────────────────────────────
+def a9_check(rows, widths):
+    """[(mnemonic, committed width, the table's widths)] that disagree: set BR's committed `{1toN}` widths
+    (`hwprobe/evexbcst_widths.py`) against the table's broadcast column.  A mnemonic with no broadcast row reads {}."""
+    tw = collections.defaultdict(set)
+    for m, _mask, b, _r, _w in rows:
+        if b not in ("-", "noForm"):
+            tw[m].add(int(b))
+    return [(m, w, sorted(tw.get(m, set()))) for m, w in sorted(widths.items()) if tw.get(m, set()) != {w}]
+
+
+def committed_widths():
+    p = os.path.join(ROOT, "hwprobe", "evexbcst_widths.py")
+    if not os.path.isfile(p):
+        raise Refused("hwprobe/evexbcst_widths.py is missing (set BR's widths, D556)")
+    ns = {}
+    exec(compile(open(p, encoding="utf-8").read(), p, "exec"), ns)
+    if not ns.get("WIDTHS"):
+        raise Refused("hwprobe/evexbcst_widths.py has no WIDTHS — refusing, not reading zero")
+    return ns["WIDTHS"]
+
+
 # ── A6 ─────────────────────────────────────────────────────────────────────────────────────────────────
 def listing_path():
     import lean_route
@@ -540,6 +565,14 @@ def gate():
     else:
         print(f"✅ A8 LOADS: no row with a broadcast width writes memory on the model ({len(wrote)} rows write, all with "
               f"no broadcast; control: all {len(stores)} `store` samples read as writes)")
+
+    cw = committed_widths()
+    bad9 = a9_check(rows, cw)
+    if bad9:
+        red = True
+        print(f"⛔ A9 SET BR: {len(bad9)} committed broadcast width(s) differ from the table: {bad9}")
+    else:
+        print(f"✅ A9 SET BR: hwprobe/evexbcst_widths.py equals the table's broadcast column for all {len(cw)} mnemonics")
 
     listing = listing_path()
     if listing:
@@ -664,6 +697,12 @@ def selftest():
         except Refused:
             arm(f"A8 plant: {name} is REFUSED", True)
 
+    rw = [("vpaddd", "32", "32", "X86.EvexOp.binm", "0"), ("vpandq", "64", "64", "X86.EvexOp.logicm", "0"),
+          ("vpaddb", "8", "-", "X86.EvexOp.binm", "0")]
+    arm("A9 control: committed widths equal the table's", not a9_check(rw, {"vpaddd": 32, "vpandq": 64}))
+    arm("A9 plant: a committed width the table does not give reds", bool(a9_check(rw, {"vpaddd": 64})))
+    arm("A9 plant: a committed mnemonic with no broadcast row reds", bool(a9_check(rw, {"vpaddb": 8})))
+
     E = lambda *xs: [tuple(x.split("|")) for x in xs]
     ents = {"vpaddd": E(":0F :NDS :512 :66 :W0|E4|:AVX512F"),
             "vpaddb": E(":0F :NDS :512 :66 :WIG|E4.NB|:AVX512BW"),
@@ -728,6 +767,8 @@ def selftest():
 
 
 def main(argv):
+    import portable
+    portable.strict_flags(__file__, argv[1:])
     try:
         if argv[1:] == ["--selftest"]:
             return selftest()

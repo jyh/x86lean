@@ -4630,6 +4630,107 @@ jobs:
           name: evexbound-${{ matrix.os }}
           path: hwprobe/evexbound*.out
 
+      # D556 (set BR, Z4-B): EMBEDDED BROADCAST, `{1toN}` on the memory source of the 20 mnemonics in demand, at EVEX.128,
+      # .256 and .512, registers 0-31; every function is another set's memory function (BF, AV, AU, BM, BH, AW) with
+      # `{1toN}` appended. x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed;
+      # the renamed copy is `evexbcst_probe*.c`, never the template's own name) in set AT's frame. Its rows header defines
+      # ZREQ_ECX7 = AVX512_VNNI | GFNI (CPUID 07H.0:ECX[11] and [8]), so a part without both refuses by CPUID (rc 3; D446's
+      # arm): the guard step accepts rc 3 only where the OS agrees and the probe printed one of them 0, and the
+      # `evexbcst-ran` job fails a run in which no leg read the rows. Each leg names its processor in `evexbcst_leg.out`.
+      - name: EVEX Z4-B broadcast rows (set BR), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexbcst_rows.py --selftest
+          python3 mk_evexbcst_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexbcst_rows.py ${v:+--$v} > evexbcst_rows${v:+_$v}.h
+            sed "s/\"evexmov_rows.h\"/\"evexbcst_rows${v:+_$v}.h\"/" evexmov_probe.c > evexbcst_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexbcst_probe${v:+_$v} evexbcst_probe${v:+_$v}.c evexbcst_ops.S
+          done
+
+      - name: EVEX Z4-B broadcast guard (AVX512_VNNI and GFNI beside the OS's report; rc 3 accepted only where both say a feature absent)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexbcst_probe --cpuid > evexbcst_cpuid.out; rc=$?
+          set -e
+          cat evexbcst_cpuid.out
+          if [ -r /proc/cpuinfo ]; then
+            if grep -m1 -qw avx512_vnni /proc/cpuinfo && grep -m1 -qw gfni /proc/cpuinfo; then os=present; else os=absent; fi
+          else
+            f7=$(sysctl -n machdep.cpu.leaf7_features | tr ' ' '\n')
+            if echo "$f7" | grep -x AVX512VNNI >/dev/null && echo "$f7" | grep -x GFNI >/dev/null; then os=present; else os=absent; fi
+          fi
+          brand=$(sed -n 's/^brand //p' evexbcst_cpuid.out)
+          echo "evexbcst cpuid rc=$rc (0 = present, 3 = absent) · the OS reports AVX512_VNNI and GFNI $os · brand: $brand"
+          if [ "$rc" = 0 ] && [ "$os" = present ]; then
+            echo "EVEXBCST=present" >> "$GITHUB_ENV"
+            echo "RAN $brand" > evexbcst_leg.out
+          elif [ "$rc" = 3 ] && [ "$os" = absent ] && grep -qE 'AVX512_VNNI=0|GFNI=0' evexbcst_cpuid.out; then
+            echo "::notice title=VNNI or GFNI absent::${{ matrix.os }} ($brand) refused set BR by CPUID (rc 3): its rows were NOT read on this leg"
+            echo "EVEXBCST=absent" >> "$GITHUB_ENV"
+            echo "REFUSED $brand" > evexbcst_leg.out
+          else
+            echo "⛔ evexbcst_probe --cpuid rc=$rc with the OS reporting AVX512_VNNI and GFNI $os on ${{ matrix.os }}: not an accepted outcome"
+            exit 1
+          fi
+
+      # D521's step, here for set BR (D556): on a leg where set AT's guard read AVX-512 ABSENT the guard above is skipped;
+      # the leg names its processor and why instead (D526 §11's case).
+      - name: EVEX Z4-B broadcast on a leg where set AT refused (the leg names its processor and why)
+        if: env.EVEXMOV != 'present'
+        working-directory: hwprobe
+        run: |
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          [ -n "$brand" ] || brand="(the set AT cpuid output was not read)"
+          echo "REFUSED $brand (set AT read AVX-512 absent, so set BR was not asked)" > evexbcst_leg.out
+          cat evexbcst_leg.out
+
+      - name: EVEX Z4-B broadcast controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXBCST == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexbcst_probe_plant > evexbcst_plant.out; rc_plant=$?
+          ./evexbcst_probe_plant-mem > evexbcst_plant-mem.out; rc_mem=$?
+          ./evexbcst_probe_plant-op > evexbcst_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexbcst_plant.out evexbcst_plant-mem.out || true
+          grep '^REFUSED' evexbcst_plant-op.out || true
+          echo "evexbcst plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexbcst_plant.out)" = 1
+          grep -q '^DIFF o_a_vpaddd_z_m_18_17_a0 .*REGISTERS DIFFER' evexbcst_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexbcst_plant-mem.out)" = 1
+          grep -q '^DIFF o_n_vpdpwssd_z_m_18_17_mis .*MEMORY DIFFERS' evexbcst_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED o_n_vpdpbusd_x_m_2_1:' evexbcst_plant-op.out
+
+      - name: EVEX Z4-B broadcast referee (set BR; the row count derived from the generator, never typed)
+        if: env.EVEXBCST == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexbcst_probe > evexbcst.out; rc=$?
+          set -e
+          head -3 evexbcst.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexbcst.out || true
+          tail -1 evexbcst.out
+          n=$(python3 mk_evexbcst_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexbcst probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexbcst.out
+
+      - name: EVEX Z4-B broadcast (set BR), full listing and the leg's reading (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexbcst-${{ matrix.os }}
+          path: hwprobe/evexbcst*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
@@ -4791,4 +4892,23 @@ jobs:
           find legs -name evexcd_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
           n=$(cat legs/*/evexcd_leg.out 2>/dev/null | grep -c '^RAN ' || true)
           echo "legs that read set BN: ${n:-0}"
+          test "${n:-0}" -ge 1
+
+
+  # ⭐ D556 (set BR): its rows run only where set AT's four features AND AVX512_VNNI AND GFNI are set, so a leg may
+  # refuse them honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED.
+  evexbcst-ran:
+    needs: referee
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evexbcst-*
+          path: legs
+      - name: At least one leg read set BR (Z4-B, embedded broadcast)
+        run: |
+          find legs -name evexbcst_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
+          n=$(cat legs/*/evexbcst_leg.out 2>/dev/null | grep -c '^RAN ' || true)
+          echo "legs that read set BR: ${n:-0}"
           test "${n:-0}" -ge 1
