@@ -4731,6 +4731,67 @@ jobs:
           name: evexbcst-${{ matrix.os }}
           path: hwprobe/evexbcst*.out
 
+      # D557 (set BS, Z4-R): EMBEDDED ROUNDING `{er}` on the REGISTER forms of the 20 FP mnemonics in demand that the census
+      # credits at EVEX, at EVEX.512, registers 0-15 and 16-31, at each of the four rounding controls; every function is set
+      # BC's EVEX.512 register function with `{rX-sae}` inserted. x86isa implements no EVEX encoding. Set BC's probe
+      # (`evexfp_probe.c`, MXCSR in and expected), its rows header renamed AND SIGFPE added to its fault handler (the copy is
+      # `evexer_probe*.c`, never the template's own name): x rows run with every exception UNMASKED, so an #XM there is a
+      # FAULT row, never a dead run. No CPUID bit beyond set AT's four, so `evexmov-ran` covers it, as it covers set BC.
+      - name: EVEX Z4-R embedded-rounding rows (set BS), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexer_rows.py --selftest
+          python3 mk_evexer_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexer_rows.py ${v:+--$v} > evexer_rows${v:+_$v}.h
+            sed -e "s/\"evexfp_rows.h\"/\"evexer_rows${v:+_$v}.h\"/" \
+                -e "s/sigaction(SIGILL, &sa, 0) != 0)/sigaction(SIGILL, \&sa, 0) != 0 || sigaction(SIGFPE, \&sa, 0) != 0)/" \
+                evexfp_probe.c > evexer_probe${v:+_$v}.c
+            grep -q 'sigaction(SIGFPE' evexer_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexer_probe${v:+_$v} evexer_probe${v:+_$v}.c evexer_ops.S
+          done
+
+      - name: EVEX Z4-R embedded-rounding controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexer_probe_plant > evexer_plant.out; rc_plant=$?
+          ./evexer_probe_plant-op > evexer_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexer_plant.out || true
+          grep '^REFUSED' evexer_plant-op.out || true
+          echo "evexer plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexer_plant.out)" = 1
+          grep -q '^DIFF er_vfmadd213pd_z_17_18_19_rn_m ' evexer_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED er_vfmadd213pd_z_17_18_19_rn:' evexer_plant-op.out
+
+      - name: EVEX Z4-R embedded-rounding referee (set BS; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexer_probe > evexer.out; rc=$?
+          set -e
+          head -2 evexer.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexer.out || true
+          tail -1 evexer.out
+          n=$(python3 mk_evexer_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexer probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexer.out
+
+      - name: EVEX Z4-R embedded rounding (set BS), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexer-${{ matrix.os }}
+          path: hwprobe/evexer*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

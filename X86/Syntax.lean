@@ -3970,6 +3970,10 @@ inductive Op where
   row's broadcast width (`EvexOp.elem`, Z4-0) is read at the address and every element of the source is that value.
   A form whose row has no broadcast, or that has no memory source, is #UD (`stepEvexBcst`). -/
   | evexb (e : EvexOp)
+  /-- ⭐⭐ Z4-R (D557): an EVEX form with EVEX.b set on a REGISTER form, the `{er}` spelling: `rc` (MXCSR.RC's encoding,
+  00 nearest, 01 down, 10 up, 11 toward zero; EVEX.L'L) rounds the form in place of MXCSR.RC, and every exception is
+  suppressed (SAE: no flag written, no #XM). A form that takes no embedded rounding is #UD (`stepEvexRnd`). -/
+  | evexr (rc : BitVec 2) (e : EvexOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -4291,6 +4295,7 @@ def opOperands : Op → List Operand
   | .vex v => v.operands
   | .evex e => e.operands
   | .evexb e => e.operands
+  | .evexr _ e => e.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -4525,6 +4530,7 @@ def Op.anyLocked : Op → Bool
   | .vex v => v.anyLocked
   | .evex e => e.anyLocked
   | .evexb e => e.anyLocked
+  | .evexr _ e => e.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -4682,6 +4688,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case evex e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z4-B (D556): the broadcast forms, by the same lemma.
   case evexb e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z4-R (D557): the embedded-rounding forms, by the same lemma.
+  case evexr _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4807,6 +4815,7 @@ def Op.mnemonic : Op → String
   | .vex v => v.mnemonic
   | .evex e => e.mnemonic
   | .evexb e => e.mnemonic
+  | .evexr _ e => e.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

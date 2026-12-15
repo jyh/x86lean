@@ -2454,6 +2454,35 @@ def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
       { stepEvex e (s.writeEvex .l512 a (bcastEvexView s w a)) nr with mem := s.mem }
   | _, _ => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
 
+/-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
+`{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
+`ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
+this: `scripts/check_evex_er.py` asks clang's assembler for `{rn-sae}` on every A8 kind. -/
+def EvexOp.erOk : EvexOp → Bool
+  | .parith _ _ .l512 _ _ _ => true
+  | .fma _ _ _ .l512 _ _ _ => true
+  | .cvtpk .dq2ps .l512 _ _ | .cvtpk .ps2dq .l512 _ _ | .cvtpk .pd2ps .l512 _ _ => true
+  | _ => false
+
+/-- Z4-R (D557): the MXCSR an `{er}` form runs under. RC (bits 14:13) is `rc`, the six exception masks (bits 12:7) are
+set, and every other bit is kept: DAZ and FTZ, which `withSimd` still refuses, and the sticky flags. -/
+def mxcsrErView (mx : BitVec 32) (rc : BitVec 2) : BitVec 32 :=
+  ((mx &&& ~~~0x6000#32) ||| (rc.setWidth 32 <<< 13)) ||| 0x1F80#32
+
+/-- ⭐⭐⭐ Z4-R (D557) — `step` over `Op.evexr`, THE EMBEDDED-ROUNDING FORMS. The form is stepped by `stepEvex`, unchanged,
+on a VIEW of MXCSR (`mxcsrErView`): its rounding control is the instruction's, and every exception is masked. The view is
+then dropped: the result's MXCSR is the input's, so no sticky flag is written (SAE). The SDM's "suppress all exceptions"
+is "as if every exception were masked, with the flags not updated", and with every mask set `withSimd`'s #XM branch cannot
+be taken.
+
+WHY A VIEW: `stepEvex` is unfolded by 22 proofs in `X86/Theorems.lean` and by every EVEX anchor's kernel check, and an RC
+parameter would have changed all of them. WHAT IT RELIES ON, read at the tree: every A8 arm reads RC only through
+`mxcsrRC s.mxcsr` and writes MXCSR only through `withSimd`; DAZ and FTZ are kept in the view, so a flush mode still
+refuses; an A8 register form writes no memory. ⛔ A form that takes no embedded rounding (`EvexOp.erOk`) is #UD. -/
+def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
+  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -3160,6 +3189,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evex e => stepEvex e s nr
   -- Z4-B (D556): EVEX.b on the memory source, through `stepEvexBcst`.
   | .evexb e => stepEvexBcst e s nr
+  -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
+  | .evexr rc e => stepEvexRnd rc e s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

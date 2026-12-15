@@ -1633,6 +1633,9 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z4-B (D556), in the SAME COMMIT as the constructor: a broadcast form is a LOAD (the SDM gives no `{1toN}` to a
     -- store, and `check_evex_elem.py`'s A8 reads on the model that no row with a broadcast width writes memory).
     | .evexb _ => false
+    -- Z4-R (D557), in the SAME COMMIT as the constructor: an `{er}` form is a REGISTER form (`EvexOp.erOk` holds only of
+    -- A8's register arms), so it writes a vector register only.
+    | .evexr _ _ => false
     | .evex e => (match e with
       | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
       -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.
