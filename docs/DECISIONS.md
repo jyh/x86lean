@@ -43642,5 +43642,30 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   - All 160 x rows ran with EVERY exception unmasked and took no fault: SAE suppressed #XM on silicon.
   - Every row's MXCSR read after equalled its input (the plant row reads `mxcsr 3f80 want 3f80`).
   - The plant reds exactly `er_vfmadd213pd_z_17_18_19_rn_m` (REGISTERS DIFFER), and plant-op refuses the run (rc 2).
-- **Intel is OWED.** The macos-15-intel leg's i7-8700B has no AVX-512, so an Intel reading needs a ubuntu-latest draw of a
-  Xeon with AVX-512 (6975P-C or 8573C). A vendor disagreement is a fork for him.
+- **Intel, HELD (read after the above was written):** hwprobe 49676322266 (push d8067b19), ubuntu leg, **INTEL(R) XEON(R)
+  PLATINUM 8573C**: `rows 480 (fault 0, run 480) disagreements 0`. The same controls fire at the same rows: the plant reds
+  `er_vfmadd213pd_z_17_18_19_rn_m` (REGISTERS DIFFER, `mxcsr 3f80 want 3f80`), and plant-op refuses (rc 2). ⇒ **Both
+  vendors read all 480 rows as both derivations do**: the instruction's rounding control, no flag written, and no #XM
+  with every exception unmasked. §5's first WRONG IF was exercised on two vendors and did not fire. No vendor fork.
+
+### 9. The anchors and the `erOk` certificate (`Tests/AnchorsEvexEr.lean`, a NEW unit)
+- **The pins** (`hwprobe/mk_evexer_anchors.py`): 80 theorems, one per function at registers 17-19, every mode and row kind.
+  Each spells its `EvexOp` with set BC's anchors generator (`mk_evexfp_anchors.instr`) and wraps it in `.evexr rc`.
+  - The frame is set BC's: `efPre` sets MXCSR before the instruction and `efAgrees` compares it after. Every pinned row's
+    expected MXCSR is its input MXCSR, which the generator's selftest reads by regex and a planted wmx reds.
+  - **Which rows are pinned is declared:** `PIN_REGS` = 17-19, so 240 of the 480 rows silicon reads. The functions at 1-3
+    are the same step on other register indices.
+  - **Every pinned row is decided TRUE by the kernel.** That includes the 80 x rows whose pre-state UNMASKS every exception
+    and that the plain form refuses (#XM), so the model's `Op.evexr` agrees with both processors on all 240.
+- **The certificate, `d557_erOk_is_clangs`.** For each of set BC's 147 A8 register functions (49 kinds at EVEX.128, .256 and
+  .512, registers 17-19), clang was asked for the form with `{rn-sae}` inserted. It assembles 45 (every 512-bit
+  arithmetic and FMA3 kind, and `vcvtdq2ps`, `vcvtps2dq`, `vcvtpd2ps`). It refuses the four `{sae}`-only or neither
+  conversions at 512 and every 128- and 256-bit form. The theorem states `erOk e == clang's answer` on all 147, by
+  `decide`: the model's validity table was written from the SDM, decided by a third source, and checked by the kernel.
+- `Tests.AnchorsEvexEr` builds in 41 s on yukon (a targeted build, `saltbuild EXIT=0`, 0 tagged errors). That is inside
+  the price page's +15 to +85 s for Z4's pins. Selftest 10 arms: a planted WANT, a dropped row, a lost marker, 240 of 240
+  pinned, 80 theorems, every form `.evexr`, MXCSR in = out, and the certificate over 147 forms with every accepted one at
+  512. CI's build job runs set BS's selftest and the anchors' selftest and `--check`.
+- **Z4-R is DONE on the branch** (§6 to §9). OWED at Z4's PR: the K and its ledger row, the NEW units' ceilings
+  (`X86.EvexElem`, `Tests.AnchorsEvexBcst`, `Tests.AnchorsEvexEr`), and the four non-author re-reads (D556 §6).
+
