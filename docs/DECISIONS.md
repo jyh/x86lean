@@ -43801,3 +43801,49 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - Z4-N(a)'s FORM version (the census crediting (vdivpd, register file) for a memory form whose arm halts; seat price
   page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
   build with it, on the same sink.
+
+## D561 — Z4's PR (row 267, O4), part 1: CI run 49680173542 (6fcbf72, dispatched) read by job, and Z4's 3 NEW units registered on all three surfaces (katmai, runner pool, `@ku`) BEFORE the K of record, each copied by script from what an instrument printed
+
+### 1. CI run 49680173542, every job read (44 jobs: 41 success, 3 failure)
+- **Every failure is a predicted one** (D552 §2's precedent: a head whose NEW units carry no line on any box).
+  - `kernel-cost-selftest` fails one arm of 47. That arm is the control against a 100x probe, which reads the 3 NEW
+    units UNREGISTERED: X86.EvexElem 12.5 ms, Tests.AnchorsEvexBcst 112 s, Tests.AnchorsEvexEr 50 s on the runner.
+  - `ku-delta` reads exactly 3 findings, the 3 NEW modules with no `@ku` line. No existing module reads a window row
+    (Z3's PR 2 read three, D552 §3).
+  - `kernel-delta` (the sharded verdict over 12 shards):
+    - It REFUSES the 3 NEW units and prints their runner-pool lines.
+    - **One existing unit reads UNMEASURABLE: X86.Serialize, 31.5 → 37.7 ms (+6.2 against a 4.1 budget, band 7.7).**
+      #273's runner run read the same unit +5.4 (D554's PR, which adds no `Op` constructor), so the run's own noise on
+      a 30 ms module is the first suspect. It is a prediction line for the K of record, never a verdict.
+- `build` and `harness-pin-v4270` are among the 41 successes. `kernel-delta-shard (6)` was the slowest, at about 4 h 20 m
+  against the step's 330 minutes, as on #273's run.
+
+### 2. The registrations (this commit)
+| unit | katmai (kz8a, 2 passes) | runner pool (CI's printed line) | `@ku` (CI's shard records) |
+|---|---:|---:|---:|
+| X86.EvexElem | 50 | 50 | 110 |
+| Tests.AnchorsEvexBcst | 211,500 | 411,000 | 34,208,571 |
+| Tests.AnchorsEvexEr | 95,100 | 132,000 | 17,593,313 |
+- **katmai:** from kz8a, NOT a kernel_delta run. It was `kernel_cost --emit-json --only-files` over the 3 modules at
+  21d61df, two passes, the tree idle (no foreign build named in either pass). Each line is max(round(the larger pass
+  x 3), 50). Copied by the seat's `paris-z57-register-katmai.py`, which refuses unread modules, mismatched scopes,
+  foreign builds and clashes: 0 clashes with 100 lines.
+- **runner pool:** the lines the sharded verdict PRINTED on refusing. `paris-z57-register-pool.py` checks table ==
+  printed and each value = max(head ms x 3, 50): 0 clashes with 73.
+- **`@ku`:** the counts from the four ku shard records. `paris-z57-ku.py` checks records == the table == the findings:
+  0 clashes with 107. `ku_delta.py --check-registry` rc 0.
+- **The replays, over the same downloaded shard files, with the shards' own base and head (e7b97cb → 6fcbf72):**
+  - `kernel_delta --sharded-verdict`: 3 NEW REFUSED → 3 NEW ok. Its rc is 3 now on X86.Serialize alone.
+  - `ku_delta --arm a-prime --sharded-verdict`: 3 findings → CLEAN.
+  - A replay that let the base resolve from the local refs REFUSED ("the shards do not cover the trees"): it read a
+    stale local `master`, which is an instrument condition, not a finding.
+- **The two boxes, compared:** the runner reads Tests.AnchorsEvexBcst at 1.94x katmai and Tests.AnchorsEvexEr at 1.39x,
+  so the ratio is per unit, never one factor.
+
+### 3. Owed, in order (row 267)
+- #273 merges (math's non-author read, then kent). Then this branch merges master: DECISIONS.md's tail resolved by
+  script, master's first; DEMAND-CENSUS.md regenerated; COVERAGE.md checked by regeneration.
+- Rebuild and regenerate, then the K of record on katmai: base = master with #273, head = this branch, `--repeats 4`,
+  its predictions sealed before the launch (X86.Serialize named).
+- The ledger row, and `kernel_drift --gap` on a synthetic merge.
+- Then the PR, the four non-author prose-Lean re-reads, and CI read by job.

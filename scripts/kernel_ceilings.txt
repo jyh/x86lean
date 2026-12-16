@@ -777,3 +777,15 @@ Tests.AnchorsEvexRnd 74100 @on runner-pool
 Tests.AnchorsEvexShrot 402000 @on runner-pool
 Tests.AnchorsEvexVbmi2 441000 @on runner-pool
 X86.Bound14 11580 @on runner-pool
+# Wave Z4 (D555-D559, STATUS rows 262-268): the 3 NEW units' katmai ceilings, from kz8a (21d61df19, katmai,
+# `kernel_cost.py --emit-json --only-files` over the 3 modules, 2 passes, 2026-12-16), copied by script
+# (paris-z57-register-katmai.py, on the seat's shelf), not retyped; each is max(round(the larger pass x 3), 50).
+Tests.AnchorsEvexBcst 211500 @on katmai
+Tests.AnchorsEvexEr 95100 @on katmai
+X86.EvexElem 50 @on katmai
+# Wave Z4 (D555-D559, STATUS rows 262-268), runner: the 3 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (CI run 49680173542 (6fcbf72f, dispatched, n = 12)), copied by script
+# (paris-z57-register-pool.py, on the seat's shelf), not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexBcst 411000 @on runner-pool
+Tests.AnchorsEvexEr 132000 @on runner-pool
+X86.EvexElem 50 @on runner-pool
