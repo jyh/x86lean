@@ -43422,6 +43422,8 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
     model's memory is flat and total, so for the MODEL they are the same address shape.
   - The reason is cost, measured. The module builds in 89 s on yukon (`saltbuild EXIT=0`, 0 tagged errors). That is the
     top of the price page's +15 to +85 s a pass for about 120 pins, and all 400 rows would have been about twice it.
+    [D559's K note: a yukon BUILD time, not the price's kernel time a pass. On katmai the unit's kernel time reads
+    70.5 s (kz8a, 2 passes).]
   - **Every pinned row is decided TRUE by the kernel.** The model's `Op.evexb` therefore agrees with the rows silicon read
     with 0 disagreements, on all 200 pinned rows.
   - `--selftest`: 9 arms (a planted WANT, a dropped row, a lost marker, 200 of 200 pinned, 100 theorems, every form
@@ -43663,7 +43665,8 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   conversions at 512 and every 128- and 256-bit form. The theorem states `erOk e == clang's answer` on all 147, by
   `decide`: the model's validity table was written from the SDM, decided by a third source, and checked by the kernel.
 - `Tests.AnchorsEvexEr` builds in 41 s on yukon (a targeted build, `saltbuild EXIT=0`, 0 tagged errors). That is inside
-  the price page's +15 to +85 s for Z4's pins. Selftest 10 arms: a planted WANT, a dropped row, a lost marker, 240 of 240
+  the price page's +15 to +85 s for Z4's pins. [D559's K note: a yukon BUILD time, not the price's kernel time a pass. On katmai the unit's
+  kernel time reads 31.7 s, and the two anchor units' 102 s are over the +85 s ceiling, on 440 pins, not 120.] Selftest 10 arms: a planted WANT, a dropped row, a lost marker, 240 of 240
   pinned, 80 theorems, every form `.evexr`, MXCSR in = out, and the certificate over 147 forms with every accepted one at
   512. CI's build job runs set BS's selftest and the anchors' selftest and `--check`.
 - **Z4-R is DONE on the branch** (§6 to §9). OWED at Z4's PR: the K and its ledger row, the NEW units' ceilings
