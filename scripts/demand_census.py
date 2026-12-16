@@ -35,7 +35,7 @@ copied, and nothing from them enters this repository.
 Usage:  demand_census.py --corpus DIR [--out docs/DEMAND-CENSUS.md]
         demand_census.py --selftest
 """
-import os, re, io, sys, json, contextlib, subprocess, collections, argparse
+import os, re, io, sys, glob, json, contextlib, subprocess, collections, argparse
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1522,7 +1522,7 @@ def require_llvm_objdump():
                          "raw instruction bytes and is measured only against LLVM objdump's one-line format")
 
 
-def _classify(lines, syms=None, fn_sink=None, mem_sink=None):
+def _classify(lines, syms=None, fn_sink=None, mem_sink=None, halt_sink=None):
     """objdump lines -> Counter keyed by (mnemonic, kind, origin, ext).
 
     ⚠️ SPLIT OUT OF `disassemble` SO IT CAN BE DRIVEN ON SYNTHETIC INPUT.  The
@@ -1612,6 +1612,12 @@ def _classify(lines, syms=None, fn_sink=None, mem_sink=None):
                 "vector" if VECTOR_RE.search(ops) else
                 "segment" if seg else "plain")
         pending_lock = False
+        # ⭐ Row 268 (D558 §3): an instruction whose mnemonic's arm halts at some IMMEDIATES (`HALT_GUARDS`) and whose
+        # immediate is one of them is tallied ONCE here, before the symbol branch, so both paths feed it by one statement.
+        if halt_sink is not None:
+            _h = halt_imm(mn, ops)
+            if _h is not None:
+                halt_sink[(width_key(mn, ops), isa_bucket(mn, ops, kind, ev), _h)] += 1
         if syms is None:
             # ⚠️ THROUGH `cell()`, NOT PAST IT.  This branch used to write the
             # `-` literal itself, which made `cell()`'s own `syms is None` case
@@ -1649,7 +1655,7 @@ def classify_lines(lines):
 OBJDUMP_DISASM = ["objdump", "-d"]
 
 
-def disassemble(path, syms=None, fn_sink=None, mem_sink=None):
+def disassemble(path, syms=None, fn_sink=None, mem_sink=None, halt_sink=None):
     """⚠️ STREAMED, not captured.  vmlinux is 63 MB of ELF and disassembles to
     well over a gigabyte of text; `capture_output` would hold all of it in
     memory at once for a job whose whole output is a counter."""
@@ -1657,7 +1663,7 @@ def disassemble(path, syms=None, fn_sink=None, mem_sink=None):
     with subprocess.Popen(OBJDUMP_DISASM + [path],
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           text=True, bufsize=1 << 20) as pr:
-        c = _classify(pr.stdout, syms, fn_sink, mem_sink)
+        c = _classify(pr.stdout, syms, fn_sink, mem_sink, halt_sink)
         rc = pr.wait()
     return c if rc == 0 else None
 
@@ -1698,7 +1704,7 @@ def elf_targets(paths):
     return out
 
 
-def census(paths, dbg=None, mem_sink=None):
+def census(paths, dbg=None, mem_sink=None, halt_sink=None):
     """⚠️ RETURNS THE SYMBOL COVERAGE TOO, because "how many of this column's
     binaries had a symbol map" is the condition under which every attribution
     number below it is true, and a column measured with no symbols reports the
@@ -1716,12 +1722,15 @@ def census(paths, dbg=None, mem_sink=None):
             if not syms:
                 syms = None
         mem = collections.Counter()
-        c = disassemble(p, syms, fns, mem)
+        halt = collections.Counter()
+        c = disassemble(p, syms, fns, mem, halt)
         if c is None:
             continue
         total += c
         if mem_sink is not None:
             mem_sink.update(mem)    # only for a file whose counts were kept, as `total` is
+        if halt_sink is not None:
+            halt_sink.update(halt)  # Row 268 (D558 §3): the same rule as `mem`
         n += 1
         n_sym += 1 if syms else 0
     return total, n, n_sym, fns
@@ -2470,6 +2479,80 @@ def differential_reference(model):
                  mmx_shift_count=mmx_shift_count_rows(cov))
 
 
+# ⭐⭐ Row 268 (D558 §3): THE HALTING-IMMEDIATE GUARD. `_decide` credits a (mnemonic, bucket) pair, never an
+# immediate, and two credited arms of the model HALT at some immediates: `stepEvex`'s `.prndscale`/`.prndscalem` at a
+# nonzero scale imm8[7:4] (D542 §2), and the string compares outside `pcmpstrRule`'s set (byte formats, aggregation
+# equal-any or equal-each, index output: D438 F3 (A)). Both credits were honest only because the corpus held no such
+# immediate (D558 §3 measured it: 0 credited instances at one), and nothing checked it, so a credit table crossing
+# one (Z4-S's would have: 4 vrndscalepd at scale 4 and 5) raised the EVEX line with every arm green. Each guard says
+# when its arm halts and names the Lean message that halt prints; the census REFUSES a column with a credited
+# instance at a halting immediate (`check_halt_guard`), before anything is written.
+# ⚠️ LIMIT, printed with the verdict: each predicate is a COPY of a Lean arm's condition, and a new imm-dependent halt
+# is seen only by the selftest's tripwire, which reads every `.unimplemented` message in X86/ that names an imm8.
+_HALT_IMM8 = re.compile(r"^\s*\$0x([0-9a-fA-F]+)\s*,")
+
+
+def _pcmpstr_halts(i):
+    """D438 F3 (A): `pcmpstrRule` answers `none` (the arm halts) unless imm8[1:0] is 0 or 2, imm8[3:2] is 0 or 2 and
+    imm8[6] is 0."""
+    return not (i % 4 in (0, 2) and i // 4 % 4 in (0, 2) and i // 64 % 2 == 0)
+
+
+_PCMPSTR_WHY = ("imm8 outside `pcmpstrRule`'s set (D438 F3 (A))", "outside D438 F3 (A)'s demanded subset")
+HALT_GUARDS = {
+    # mnemonic: (halts(imm8), why, the substring of the Lean `.unimplemented` message that halt prints)
+    "vrndscalepd": (lambda i: i // 16 != 0, "imm8[7:4] != 0, a nonzero scale (D542 §2)",
+                    "vrndscalepd with a nonzero scale imm8[7:4]"),
+    "pcmpistri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
+    "pcmpestri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
+    "pcmpistrm": (_pcmpstr_halts,) + _PCMPSTR_WHY,
+}
+
+
+def halt_imm(mn, ops):
+    """Row 268: why `mn` with these operands halts in the model, or None. A guarded mnemonic whose imm8 cannot be read
+    is reported (never assumed to execute): a refusal names it, a silent credit would not."""
+    g = HALT_GUARDS.get(mn)
+    if g is None:
+        return None
+    m = _HALT_IMM8.match(ops)
+    if m is None:
+        return "no imm8 operand read"
+    return g[1] if g[0](int(m.group(1), 16) % 256) else None
+
+
+def check_halt_guard(halt, model):
+    """Row 268: the (mnemonic, bucket, why, n, `_decide`) of every halting-immediate key the census CREDITS in any
+    class (covered, or a labelled class: silicon, VEX, bound). Empty is the only passing answer."""
+    out = []
+    for (m, b, why), n in sorted(halt.items()):
+        d = _decide(m, b, model)
+        if d is not None and (d[1] or d[2] not in ("unmapped", "outscope")):
+            out.append((m, b, why, n, d))
+    return out
+
+
+def halt_guard_tripwire(texts):
+    """Row 268: every `.unimplemented` message in the given Lean sources that names an imm8 must be one a
+    `HALT_GUARDS` row names, and every such row's message must be present. Returns (found markers, unguarded messages,
+    the occurrences read as no message at all), so the reader sees what the tripwire did not read."""
+    marks = {g[2] for g in HALT_GUARDS.values()}
+    found, unguarded, unread = set(), [], 0
+    for t in texts:
+        # ⚠️ An occurrence followed by no string literal is NOT read: prose, or `Serialize`'s pattern (3 of 30 at D558).
+        unread += len(re.findall(r"\.unimplemented", t)) - len(re.findall(r"\.unimplemented\s*(?:s!)?\"", t))
+        for mm in re.finditer(r"\.unimplemented\s*(?:s!)?\"([^\"]*)\"", t):
+            msg = mm.group(1)
+            if "imm8" not in msg:
+                continue
+            hit = [k for k in marks if k in msg]
+            if hit:
+                found.update(hit)
+            else:
+                unguarded.append(msg)
+    return found, unguarded, unread
+
+
 def check_no_pooling(counts, ref, reported):
     """⚖️ D337 — None when the reported differential figure is the figure a
     model WITHOUT `siliconTable` produces, in total, in every attribution cell
@@ -3047,6 +3130,53 @@ def selftest():
         and _rr["total"] == 10,
         f"D557: report()'s EVEX line {_rr['silicon_evex']} = {_rr['silicon_evex_all']} (want 5: evex:vfmadd213pd); "
         f"covered {_rr['covered']} of {_rr['total']}", "evexrnd-line")
+    d337 += 1
+    # ⭐⭐ Row 268 (D558 §3): the halting-immediate guard. (1) `halt_imm` on each side of each guard, D558's own instances
+    # among them; (2) `_classify` feeds the sink on BOTH paths (no symbols, and a symbol map), by its one statement;
+    # (3) `check_halt_guard` credits exactly what `_decide` credits; (4) the tripwire over X86/ and over a plant.
+    for _mn, _ops, _want in (("vrndscalepd", "$0x48, {sae}, %zmm13, %zmm15", "nonzero scale"),
+                             ("vrndscalepd", "$0x58, {sae}, %zmm8, %zmm4", "nonzero scale"),
+                             ("vrndscalepd", "$0x9, {sae}, %zmm10, %zmm5", None),
+                             ("vrndscalepd", "$0x8, %zmm1, %zmm0", None),
+                             ("pcmpistri", "$0x1a, %xmm1, %xmm0", None),
+                             ("pcmpistri", "$0xc, %xmm1, %xmm0", "pcmpstrRule"),      # aggregation 3: ranges
+                             ("pcmpestri", "$0x41, (%rdi), %xmm0", "pcmpstrRule"),     # word format, index output 1
+                             ("pcmpistrm", "$0x2, %xmm1, %xmm0", None),
+                             ("pcmpistri", "%xmm1, %xmm0", "no imm8"),                 # unreadable: reported, never credited
+                             ("vaddpd", "$0x48, %zmm1, %zmm0", None)):                 # no guard: never asked
+        _g = halt_imm(_mn, _ops)
+        arm((_g is None) if _want is None else (_g is not None and _want in _g),
+            f"Row 268: halt_imm({_mn}, {_ops!r}) -> {_g}", "halt-imm:" + _mn + ":" + _ops)
+        d337 += 1
+    _hl = ["  2000:\tvrndscalepd\t$0x48, {sae}, %zmm13, %zmm15", "  2007:\tvrndscalepd\t$0x8, %zmm1, %zmm0",
+           "  200e:\tpcmpistri\t$0xc, %xmm1, %xmm0"]
+    for _lbl, _sy in (("no symbol map", None), ("a symbol map", [(0x2000, 0x2020, "f")])):
+        _hs = collections.Counter()
+        _classify(_hl, _sy, None, None, _hs)
+        _hk = {(m, w.split(" ")[0]) for (m, _b, w) in _hs}
+        arm(sum(_hs.values()) == 2 and _hk == {("vrndscalepd", "imm8[7:4]"), ("pcmpistri", "imm8")},
+            f"Row 268: _classify ({_lbl}) tallies exactly the 2 halting instances of 3: {dict(_hs)}", "halt-sink:" + _lbl)
+        d337 += 1
+    for _lbl, _hc, _want in (
+            ("vrndscalepd at a nonzero scale in the register-file bucket (credited silicon-evex)",
+             {("vrndscalepd", AVX512_REG, "x"): 1}, 1),
+            ("the same in FEAT (outscope)", {("vrndscalepd", AVX512_FEAT, "x"): 4}, 0),
+            ("pcmpistri outside the set at SSE-legacy (credited silicon)", {("pcmpistri", "SSE-legacy (xmm)", "x"): 2}, 1),
+            ("nothing", {}, 0)):
+        _hx = check_halt_guard(collections.Counter(_hc), _M)
+        arm(len(_hx) == _want, f"Row 268: check_halt_guard on {_lbl} -> {len(_hx)} credited key(s) (want {_want})",
+            "halt-guard:" + _lbl[:40])
+        d337 += 1
+    _lt = [open(_f, encoding="utf-8").read() for _f in sorted(glob.glob(os.path.join(root, "X86", "**", "*.lean"),
+                                                                       recursive=True))]
+    _tf, _tu, _tn = halt_guard_tripwire(_lt)
+    arm(_tf == {g[2] for g in HALT_GUARDS.values()} and not _tu and len(_lt) > 0,
+        f"Row 268: the tripwire over {len(_lt)} X86/ file(s): {len(_tf)} guarded message(s) found, {len(_tu)} unguarded "
+        f"imm8 halt(s), {_tn} occurrence(s) with no message read", "halt-tripwire")
+    d337 += 1
+    _pf, _pu, _pn = halt_guard_tripwire(_lt + ['  else s.halt (.unimplemented s!"vfoo imm8 {imm.toNat}: not modelled")'])
+    arm(_pu == ["vfoo imm8 {imm.toNat}: not modelled"],
+        f"Row 268: the tripwire over X86/ plus a planted imm8 halt names it as unguarded: {_pu}", "halt-tripwire-plant")
     d337 += 1
     # ⭐⭐ D405: an MMX twin of a processor-refereed row is class (a), and its XMM form stays (b). A synthetic model whose
     # MMX set also holds `pmullw` (a siliconTable mnemonic), because the shipped tree may not have the twin yet.
@@ -4208,9 +4338,21 @@ def main():
                 fh.write(ASM_CLASS_PREAMBLE)
             for g in sorted(cols):
                 mem = collections.Counter()
-                counts, n, n_sym, fns = census(groups[g], dbg, mem)
+                halt = collections.Counter()
+                counts, n, n_sym, fns = census(groups[g], dbg, mem, halt)
                 if not counts:
                     continue
+                # ⛔ Row 268 (D558 §3): no credited instance at an immediate where the model's arm halts.
+                _hx = check_halt_guard(halt, model)
+                print(f"   HALT GUARD ({g}): {sum(halt.values())} instance(s) at a halting immediate, "
+                      f"{sum(x[3] for x in _hx)} of them credited" + ("" if not halt else
+                      " [" + "; ".join(f"{m} {b} x{k}: {w}" for (m, b, w), k in sorted(halt.items())) + "]"))
+                if _hx:
+                    print(f"⛔ HALT GUARD ({g}): the census would credit instructions the model halts on: "
+                          + "; ".join(f"{m} in {b!r} x{k} ({w}; _decide {d})" for m, b, w, k, d in _hx)
+                          + f"\n   Nothing written; the partial output is {out_part}. LIMIT: each guard copies a Lean "
+                          f"arm's condition (HALT_GUARDS).")
+                    return 3
                 results[g] = report(f"{g} — {n} ELF x86-64 objects", counts,
                                     model, fh, fns, n, n_sym, mem, msk)
                 results[g]["class"] = klass

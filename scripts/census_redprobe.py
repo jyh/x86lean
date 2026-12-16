@@ -270,6 +270,17 @@ MUTATIONS = [
     ("an evexRndTable row is not credited in the rounding bucket (D557)",
      "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
      "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+    # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
+    # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
+    ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",
+     "    return g[1] if g[0](int(m.group(1), 16) % 256) else None\n",
+     "    return None\n"),
+    ("the census line feeds no halting-immediate tally (row 268)",
+     "                halt_sink[(width_key(mn, ops), isa_bucket(mn, ops, kind, ev), _h)] += 1\n",
+     "                pass\n"),
+    ("a credited key at a halting immediate is not reported (row 268)",
+     '        if d is not None and (d[1] or d[2] not in ("unmapped", "outscope")):\n',
+     "        if False:\n"),
 
     ("an evexBcstTable row's broadcast is pooled into covered (D556)",
      "                return _rb, False, _kb\n",

@@ -43746,3 +43746,55 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 5. Nothing in the tree moves but this record
 - No Lean file, no census code, no generated file. Row 265 reads DEFERRED to Z2, with §4's inputs. Row 268 (the guard)
   is filed. Z4-N (row 266) is next: priced read-only before anything is built.
+
+## D559 — Row 268 (O4): the census's HALTING-IMMEDIATE GUARD. `_decide` credits a (mnemonic, bucket) pair and never an immediate, and two credited arms halt by imm8; the census now refuses a column that would credit an instruction the model halts on. Red first by four mutants; the corpus reads 0 credited crossings and the documents regenerate byte-identical
+
+### 1. What it is (scripts/demand_census.py)
+- **`HALT_GUARDS`**, one row per mnemonic whose arm halts at some immediates. Each row holds the halt condition, the
+  reason, and the substring of the Lean `.unimplemented` message that halt prints:
+  - `vrndscalepd`: imm8[7:4] ≠ 0 (D542 §2; `stepEvex`'s `.prndscale`/`.prndscalem`).
+  - `pcmpistri`, `pcmpestri`, `pcmpistrm`: outside `pcmpstrRule`'s set. That set is imm8[1:0] ∈ {0, 2},
+    imm8[3:2] ∈ {0, 2} and imm8[6] = 0 (D438 F3 (A)).
+- **`halt_imm(mn, ops)`** returns the reason or None. For a guarded mnemonic whose imm8 cannot be read it REPORTS
+  "no imm8 operand read" and never assumes the instruction executes.
+- **The tally.** One statement in `_classify`, placed before the symbol branch so both paths feed it, writes each
+  halting instance's (mnemonic, bucket, reason) into a `halt_sink`. The sink is threaded through `disassemble` and
+  `census` as `mem_sink` is, and kept only for a file whose counts were kept.
+- **The refusal.** `check_halt_guard` lists every halting key `_decide` credits in ANY class: covered, silicon, VEX or
+  bound. `main` prints one `HALT GUARD (<column>)` line per column. When a crossing exists it REFUSES before anything
+  is written (rc 3, as D337's no-pooling refusal), naming each key.
+- **The tripwire.** `halt_guard_tripwire` reads every `.unimplemented` message in X86/ that names an imm8. Each must be
+  a guarded row's message, and every row's message must be present. It also COUNTS the occurrences it reads as no
+  message: 3 of 30 today, a docstring, a Coverage note and `Serialize`'s pattern, read and none a halt site.
+- ⚠️ **LIMIT, stated where the verdict is:** each predicate is a COPY of a Lean arm's condition. A new imm-dependent
+  halt is seen only if its message names an imm8, which is the tripwire's reach and no more.
+
+### 2. Red first, backwards, and the gates
+- **Selftest PASS, 420 arms (402 before; 18 new):**
+  - 10 `halt_imm`: each side of each guard, D558's own instances among them, an unreadable immediate, and an unguarded
+    mnemonic.
+  - 2 `_classify`, one with no symbol map and one with a map: each tallies exactly the 2 halting instances of 3.
+  - 4 `check_halt_guard`: vrndscalepd at a nonzero scale in the register-file bucket is credited, so 1. The same key in
+    FEAT is `outscope`, so 0. pcmpistri outside the set at SSE-legacy reads 1. Nothing reads 0.
+  - 2 for the tripwire: the real tree reads 2 of 2 found and 0 unguarded; a planted imm8 halt is named unguarded.
+- **Four mutants, each run for real** (a copy of the census in scripts/, imported fresh, removed after):
+  - `halt_imm` never halts: 6 arms red.
+  - `_classify` feeds no sink: 2 red, the two paths.
+  - `check_halt_guard` credits nothing: 2 red.
+  - the tripwire marks nothing: 2 red.
+- `census_redprobe.py`: PASS, control plus 77 mutations (74 before). The three new ones are the first three mutants,
+  each caught.
+
+### 3. Read on the corpus (`--corpus` and `--debug` as the document's recipe, written to scratch and compared)
+- `HALT GUARD`: 0 instances at a halting immediate in nine columns. glibc reads 4, vrndscalepd in FEAT at a nonzero
+  scale (0x48 once and 0x58 three times, D558 §2), all uncredited. **0 credited, every column.**
+- vrndscaleps 0x58 is not in the guard: the mnemonic has no arm at all (`unmapped`), so there is no condition to copy.
+- **`docs/DEMAND-CENSUS.md` and its JSON regenerate BYTE-IDENTICAL** (`cmp`). The guard moves no figure, and the stamp's
+  `rules=` half does not move, since `_decide` is untouched.
+
+### 4. What it changes for the queue
+- D558's S1 and S2 now have a gate under them. A `{sae}` table holding vrndscalepd would refuse at the next census run
+  until the scale is modelled.
+- Z4-N(a)'s FORM version (the census crediting (vdivpd, register file) for a memory form whose arm halts; seat price
+  page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
+  build with it, on the same sink.
