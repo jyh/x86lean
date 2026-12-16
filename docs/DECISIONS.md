@@ -43669,3 +43669,80 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - **Z4-R is DONE on the branch** (§6 to §9). OWED at Z4's PR: the K and its ledger row, the NEW units' ceilings
   (`X86.EvexElem`, `Tests.AnchorsEvexBcst`, `Tests.AnchorsEvexEr`), and the four non-author re-reads (D556 §6).
 
+## D558 — Z4-S (row 265, O4), MEASURED AND DECIDED BEFORE ANY BUILD: `{sae}` alone, unmasked, is 71 uses, and the model EXECUTES 3 of the 7 that `_decide` credits by mnemonic (4 `vrndscalepd` uses carry a nonzero scale, which D542 §2 halts by design). The build is DEFERRED to Z2's wave, which holds the SAE view's first large consumer (69 `vcmp*{sae}` into a mask register); Z4's PR goes without it
+
+### 1. The demand, through the census's own pipeline on the branch tree (6fcbf72; a read-only wrapper on `isa_bucket`, 35 s)
+- **Controls exact:** 47,399 AVX-512 through the pipeline (D450: 47,399). The wrapper saw 47,399.
+- **Unmasked `{sae}` alone (no `%k`, no `{1toN}`, no `{r?-sae}`): 71 uses over 14 mnemonics.** All are in glibc, all are
+  register forms (0 memory operands), and all sit in FEAT (`AVX-512 (opmask, broadcast or rounding)`). 868 − 797 = 71,
+  so this agrees with D450's figure and D557 §1's rounding count.
+  - vgetexpps 13 · vgetexppd 12 · vminpd 7 · vgetmantpd 6 · vmaxpd 5 · vrndscalepd 5 · vminps 5 · vgetmantps 5 · vmaxps 4 ·
+    vreducepd 2 · vreduceps 2 · vrndscaleps 2 · vcvtps2pd 2 · vrangeps 1.
+- **`_decide` on each mnemonic's register-file form:** `silicon-evex` for vrndscalepd (a `siliconTable` row, D542) and
+  vcvtps2pd (`evex:vcvtps2pd`, an A8 lane row, D494): **7 uses.** vmin*/vmax* are `outscope` (no EVEX row), and the other
+  eight mnemonics are `unmapped`.
+- **A control with the same count, read so that it is not mistaken for one:** masked `{sae}` is also 71. It is 69 `vcmp*`
+  whose `%k` is the DESTINATION (no writemask), plus vminpd 1 and vminps 1 under a writemask. The Z4 price page's
+  "vcmp*{sae} into k 71" folds the two `vmin*` into the 69.
+
+### 2. IN is decided by the IMMEDIATE, not the mnemonic: 3 of the 7 execute
+- **vrndscalepd's 5:** imm8 0x48 once, 0x58 three times, 0x09 once. That is D542 §1's declared list exactly ("vrndscalepd's
+  5 more are `{sae}` spellings (imm8 0x48, 0x58 three times, 0x09)"). At 0x48 and 0x58 the scale imm8[7:4] is 4 and 5, and
+  `stepEvex`'s `.prndscale` arm HALTS there (`.unimplemented`, D542 §2; `C10a.rndscale_scale_halts`). **Only 0x09
+  (scale 0, round down, SPE) executes.**
+- **vcvtps2pd's 2** (`{sae}, %ymm8, %zmm12` and `{sae}, %ymm13, %zmm14`) execute on A8's `.cvtpk .ps2pd` at EVEX.512.
+- **IN = 3 executing; 4 credited by mnemonic halt.** The census credits a (mnemonic, bucket) pair, never an immediate,
+  so a `{sae}` credit table holding vrndscalepd would have counted all 5, and the line would have risen by 4
+  instructions that the model refuses.
+- ⚠️ **REFUTED, AT EVERY COPY:** STATUS row 265 ("7 of 71 … +7 predicted"), the z56 bank's line (a), and the Z4 price
+  page's Z4-S row ("base has EVEX credit 7"). These are annotated in the same act. Two bus posts, z56's BANKING and z57's
+  BOOTED, quote it and are corrected by this decision's post. The 7 is `_decide`'s mnemonic credit, and the model runs 3.
+
+### 3. The sibling sweep: credited arms whose halt depends on an IMMEDIATE (every `halt (.unimplemented …)` in `X86/Semantics.lean`, 23, read)
+- **Two, and the census guards neither:**
+  - VRNDSCALEPD halts at imm8[7:4] ≠ 0 (D542 §2).
+  - PCMPxSTRx halts outside `pcmpstrRule`'s set (byte formats, aggregation equal-any or equal-each, index output: D438
+    F3 (A)).
+- **Re-measured today** over every corpus group, the kernel included (the same wrapper; each instance's imm8 read against
+  its arm's guard):
+  - PCMPxSTRx: 212 of 212 are inside the set, all credited `silicon` (pcmpistri 0x1a 132, 0x3a 63, 0x02 6, 0x12 3;
+    pcmpistrm 0x02 2; pcmpestri 0x00 6). D438's 212 of 212 holds.
+  - vrndscalepd in the register-file bucket: 6 of 6 at 0x08, credited `silicon-evex`. D542's figure holds.
+  - The 5 at a halting scale (vrndscalepd 0x48 once and 0x58 three times, vrndscaleps 0x58 once; vrndscaleps has no arm
+    at all) all sit in FEAT, uncredited (`outscope`, `unmapped`). **Credited instances at a halting immediate: 0.**
+- The other 21 halts depend on a VALUE (a denormal region, a non-canonical address), on a bucket the census already
+  splits (VDIV at EVEX, the VEX twins), or on an operand size.
+- ⇒ Both credits are honest because of what the corpus holds, and no census arm checks it. A credit table that crosses
+  a halting immediate, which this wave's would have been, raises the EVEX line with no arm going red. A census guard for this is filed as STATUS
+  row 268: it reads each credited instance's imm8 against its arm's modelled set and refuses a crossing, red first.
+
+### 4. The fork, and the decision (the seat's: an internal scheduling choice; both arms posted with it)
+- **(S1) Build now and credit only what executes.** The SAE view (D557's view with MXCSR.RC KEPT), `EvexOp.saeOk` over
+  A8's `.cvtpk` at `tps2dq`, `tpd2dq` and `ps2pd` and `.prndscale`, all at EVEX.512 register forms, a silicon set from
+  set BC and set BP, and a `{sae}` bucket split from FEAT. The credit table is vcvtps2pd alone: **+2**. vrndscalepd stays
+  out, because its key also holds the 4 that halt.
+- **(S2) S1, plus VRNDSCALEPD's nonzero scale.** One lane parameter: rounding to a multiple of 2^-M is `roundLane` with
+  its thresholds at bias − M. It replaces D542 §2's halt, needs its own silicon set, and drops `rndscale_scale_halts`.
+  The table can then hold vrndscalepd: **+7**, and the register-file credit becomes honest for every immediate.
+- **(D) DEFER the build to Z2's wave. DECIDED.** Reasons:
+  - The view, `saeOk` and the silicon set cost the same whenever they are built.
+  - Built now, they credit 2 (S1) or 7 (S2).
+  - Built with Z2, the same mechanism also serves the 69 `vcmp*{sae}` into a mask register, the largest SAE population
+    in demand. Those need Z2's EVEX compare-into-k arms first.
+  - Z4's one PR, which credits 1,460 (D556 §6 + D557 §7), opens a life sooner. Its long-latency items (the K in a katmai
+    window, four non-author re-reads) start then.
+  - "Z4 then Z2" (his words, council 12-15 item 2) puts Z2 next, so the deferral costs no reordering.
+- **Carried into Z2's seal as design inputs:**
+  - (a) the view keeps RC. With it, `vrndscalepd` at imm8[2] = 1 is the only form in demand whose result can show
+    MXCSR.RC under SAE.
+  - (b) clang encodes `{sae}` as EVEX.b = 1 with L'L = 00, the same P2 byte (0x18) as `{rn-sae}`. Whether silicon ignores
+    L'L on an SAE-only form (the model's `Op` would carry no RC) is invisible in clang's bytes. The set measures it with
+    patched bytes (L'L 01, 10, 11) as a wrong model.
+  - (c) S2's scale is an independent item. Its price comes first, and it is the only honest way to credit the vrndscalepd
+    key.
+- **What would show (D) wrong:** Z2's seal puts the 69 compares out of its scope, so the mechanism's consumer stays 2.
+  Then S1 is built in its own PR and pays a K for +2, which (D) would have folded into Z4's. Re-read at Z2's seal.
+
+### 5. Nothing in the tree moves but this record
+- No Lean file, no census code, no generated file. Row 265 reads DEFERRED to Z2, with §4's inputs. Row 268 (the guard)
+  is filed. Z4-N (row 266) is next: priced read-only before anything is built.
