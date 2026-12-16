@@ -42,13 +42,15 @@ theorem d494_arms_spell_as_vex (op : VArithOp) (k : FmaKind) (o : FmaOrd) (c : C
     (Op.evex (.cvtpkm c len d ea)).mnemonic = (Op.vex (.vexcvtpk256 c x y)).mnemonic :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- D494 §2.1: `div` is NOT taken at EVEX (vdivps/vdivpd have no class-A demand, and their VEX memory twin refuses it):
-both arithmetic arms halt `.unimplemented`, from the unchanged state, at every length, register and address. -/
-theorem d494_div_halts (dbl : Bool) (len : EvexLen) (d a b : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
-    stepEvex (.parith .div dbl len d a b) s nr = s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") ∧
+/-- D494 §2.1, as amended by Z4-N(a) step 1 (D560 §7): the MEMORY arm of `div` is NOT taken at EVEX (its VEX memory
+twin refuses it, D437 F5) and halts `.unimplemented`, from the unchanged state, at every length, register and address.
+Until D560 this theorem (`d494_div_halts`) also stated the register arm's halt; D560 takes that arm by VEX's lane. The
+census credits neither until set BT is read on silicon (D560 §7): `evexLaneTable` still has no VDIV row
+(`d494_div_has_no_row`). -/
+theorem d560_div_mem_halts (dbl : Bool) (len : EvexLen) (d a : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
     stepEvex (.parithm .div dbl len d a ea) s nr =
       s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") :=
-  ⟨rfl, rfl⟩
+  rfl
 
 /-- D494 §2.2: `evexLaneTable`'s rows 108-156 (the census's credit for family A8) are the 49 kinds as `Op.evex` spells
 them, in the corpus's demand order (D494 §1), the 24 with no demand after them by name, with no row after them. -/

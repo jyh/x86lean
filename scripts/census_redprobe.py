@@ -273,8 +273,12 @@ MUTATIONS = [
     # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
     # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
     ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",
-     "    return g[1] if g[0](int(m.group(1), 16) % 256) else None\n",
-     "    return None\n"),
+     "        if halts(int(m.group(1), 16) % 256):\n            return why\n",
+     ""),
+    # ⭐ D560 §3: the FORM guard, dropped: a credited vdivps/vdivpd memory instance passes.
+    ("the vdiv FORM guard never halts, so a credited memory instance passes (D560)",
+     "            if is_mem_form(ops):\n                return why\n",
+     ""),
     ("the census line feeds no halting-immediate tally (row 268)",
      "                halt_sink[(width_key(mn, ops), isa_bucket(mn, ops, kind, ev), _h)] += 1\n",
      "                pass\n"),

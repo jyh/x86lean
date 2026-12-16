@@ -43859,3 +43859,47 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - Set BC moves by one byte.
 - The census moves by anything but 3, or on a line other than EVEX.
 - clang disagrees with `erOk` on a VDIV form.
+
+### 7. Step 1 BUILT: the model takes the register arm, and the census's FORM guard; the CREDIT and set BT are OWED (deferred to Z2's build phase, seat price page §2's re-price)
+- **The model.** `stepEvex`'s `.parith` drops its `div` guard, and `.parithm .div` keeps its halt. `EvexOp.erOk`'s
+  docstring is updated.
+- **What depended on the halt, measured by the build.** The first full build (`saltbuild` rc 1, 133 of 135 targets)
+  failed in exactly one unit, `Tests.AnchorsEvexFp`, on three of D494's own pins of the exclusion:
+  - `d494_div_halts` stated both arms' halts;
+  - `d494_table_is_the_kinds` fixed `evexLaneTable`'s tail;
+  - `d494_div_has_no_row` said no A8 row is VDIV.
+  No theorem in `X86/` and no other unit read the halt.
+- **The ORDER, corrected before any commit.** The first build also carried the credit rows (`evexLaneTable` and
+  `evexRndTable` +2 each). That is out of order against D556 and D557, which credit only after silicon HOLDS (§6, then
+  §7 and §8). It would have credited +3 with no referee: set BS's derived IN took the two names, and its generator
+  crashed on them, because set BC's `parse` has no `div`. The rows are taken out.
+  - With the rows out, `d494_table_is_the_kinds` and `d494_div_has_no_row` hold unchanged.
+  - `d494_div_halts` is restated as `d560_div_mem_halts`, the memory arm only.
+- **The census half of §5, read EARLY with the rows in, then withdrawn with them.** Regenerated against the corpus, the
+  document's "Implemented at EVEX" read glibc 5,745 → 5,746 and x264 1,676 → 1,678, so **+3, exactly as sealed**. The
+  only other movement was the per-name miss list re-keying each VDIV instance from its `(vector operand)` key to the
+  bare name, with totals equal. `HALT GUARD` read 0 credited in every column. The selftest passed 426 arms once three
+  D557 examples moved from `vdivpd` to `vminpd`/`vminps`; those edits are withdrawn with the rows. This is re-run when
+  the rows return after set BT holds.
+- **The FORM guard (§3), built.** `HALT_GUARDS` rows are now `imm8` or `form`. `vdivps` and `vdivpd` halt on an
+  addressing mode (`is_mem_form`), at VEX (D361, D434) and at EVEX (D494 §2.1).
+  - Four new `halt_imm` arms: two memory forms halt, a `{rn-sae}` register form and a VEX.128 register form run.
+  - The tripwire's presence check now reads every guarded message, not only those naming an imm8, so the form row's
+    message is checked present.
+  - The red probe gains a mutant that drops the form guard.
+  - Measured on the corpus: every memory-form `div` instance is legacy scalar `divsd`/`divss`, which is `mapped` and
+    differentially covered, so **0 VEX or EVEX `vdiv*` instances have a memory operand**.
+- **Owed, in order, at Z2's build phase:**
+  - set BT, priced at 3-4 h because sets BC and BS carry SEALED counts (D494 §2.3; D557 §6). It is either BC's pipeline
+    rebound to two register-only `div` kinds, or BC and BS grown under a new seal;
+  - silicon on both vendors;
+  - then the credit rows and their two table theorems;
+  - the census re-read against §5;
+  - and `d557_erOk_is_clangs` widened to 153 forms.
+- **Gates at this commit:**
+  - full tree `saltbuild` EXIT 0, 162 jobs, 0 tagged errors; `docs/COVERAGE.md` regenerates unchanged;
+  - census selftest PASS, 424 arms (420 + the form guard's 4); `--check` CLEAN against the committed document, whose
+    mapping did not move;
+  - red probe PASS, control plus 78 mutations;
+  - the set BC and BS generators' selftests, both anchors checks, `check_evex_elem`, `check_readme_snapshot`,
+    private-paths, infra-names, coverage-prose and claims all green.

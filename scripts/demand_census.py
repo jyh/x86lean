@@ -2498,27 +2498,40 @@ def _pcmpstr_halts(i):
     return not (i % 4 in (0, 2) and i // 4 % 4 in (0, 2) and i // 64 % 2 == 0)
 
 
-_PCMPSTR_WHY = ("imm8 outside `pcmpstrRule`'s set (D438 F3 (A))", "outside D438 F3 (A)'s demanded subset")
+_PCMPSTR = ("imm8", _pcmpstr_halts, "imm8 outside `pcmpstrRule`'s set (D438 F3 (A))",
+            "outside D438 F3 (A)'s demanded subset")
+# ⭐ Z4-N(a) (D560 §3): a FORM guard beside the immediate guards. `vdivps`/`vdivpd` run on a register source at VEX (D437
+# F5) and at EVEX (D560), and EVERY memory arm halts: VEX.128 and VEX.256 (D361, D434) and EVEX (D494 §2.1). The census
+# credits the mnemonic in a bucket that holds both forms, so a memory instance is a crossing. 0 in the corpus (D560 §3).
+_VDIV_MEM = ("form", None, "a memory source: VEX's and EVEX's memory arms halt (D361, D434; D494 §2.1)", "vdivps/vdivpd")
 HALT_GUARDS = {
-    # mnemonic: (halts(imm8), why, the substring of the Lean `.unimplemented` message that halt prints)
-    "vrndscalepd": (lambda i: i // 16 != 0, "imm8[7:4] != 0, a nonzero scale (D542 §2)",
-                    "vrndscalepd with a nonzero scale imm8[7:4]"),
-    "pcmpistri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
-    "pcmpestri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
-    "pcmpistrm": (_pcmpstr_halts,) + _PCMPSTR_WHY,
+    # mnemonic: [(kind "imm8" | "form", halts(imm8) or None, why, the substring of the Lean `.unimplemented` message
+    #             that halt prints)]
+    "vrndscalepd": [("imm8", lambda i: i // 16 != 0, "imm8[7:4] != 0, a nonzero scale (D542 §2)",
+                     "vrndscalepd with a nonzero scale imm8[7:4]")],
+    "pcmpistri": [_PCMPSTR],
+    "pcmpestri": [_PCMPSTR],
+    "pcmpistrm": [_PCMPSTR],
+    "vdivps": [_VDIV_MEM],
+    "vdivpd": [_VDIV_MEM],
 }
 
 
 def halt_imm(mn, ops):
     """Row 268: why `mn` with these operands halts in the model, or None. A guarded mnemonic whose imm8 cannot be read
-    is reported (never assumed to execute): a refusal names it, a silent credit would not."""
-    g = HALT_GUARDS.get(mn)
-    if g is None:
-        return None
-    m = _HALT_IMM8.match(ops)
-    if m is None:
-        return "no imm8 operand read"
-    return g[1] if g[0](int(m.group(1), 16) % 256) else None
+    is reported (never assumed to execute): a refusal names it, a silent credit would not. A FORM row (D560) halts on
+    an addressing mode (`is_mem_form`, the census's own memory test)."""
+    for kind, halts, why, _msg in HALT_GUARDS.get(mn, ()):
+        if kind == "form":
+            if is_mem_form(ops):
+                return why
+            continue
+        m = _HALT_IMM8.match(ops)
+        if m is None:
+            return "no imm8 operand read"
+        if halts(int(m.group(1), 16) % 256):
+            return why
+    return None
 
 
 def check_halt_guard(halt, model):
@@ -2536,19 +2549,16 @@ def halt_guard_tripwire(texts):
     """Row 268: every `.unimplemented` message in the given Lean sources that names an imm8 must be one a
     `HALT_GUARDS` row names, and every such row's message must be present. Returns (found markers, unguarded messages,
     the occurrences read as no message at all), so the reader sees what the tripwire did not read."""
-    marks = {g[2] for g in HALT_GUARDS.values()}
+    marks = {g[3] for gs in HALT_GUARDS.values() for g in gs}
     found, unguarded, unread = set(), [], 0
     for t in texts:
         # ⚠️ An occurrence followed by no string literal is NOT read: prose, or `Serialize`'s pattern (3 of 30 at D558).
         unread += len(re.findall(r"\.unimplemented", t)) - len(re.findall(r"\.unimplemented\s*(?:s!)?\"", t))
         for mm in re.finditer(r"\.unimplemented\s*(?:s!)?\"([^\"]*)\"", t):
             msg = mm.group(1)
-            if "imm8" not in msg:
-                continue
             hit = [k for k in marks if k in msg]
-            if hit:
-                found.update(hit)
-            else:
+            found.update(hit)            # ⭐ D560: a FORM guard's message names no imm8 and is still a guarded halt
+            if "imm8" in msg and not hit:
                 unguarded.append(msg)
     return found, unguarded, unread
 
@@ -3143,7 +3153,12 @@ def selftest():
                              ("pcmpestri", "$0x41, (%rdi), %xmm0", "pcmpstrRule"),     # word format, index output 1
                              ("pcmpistrm", "$0x2, %xmm1, %xmm0", None),
                              ("pcmpistri", "%xmm1, %xmm0", "no imm8"),                 # unreadable: reported, never credited
-                             ("vaddpd", "$0x48, %zmm1, %zmm0", None)):                 # no guard: never asked
+                             ("vaddpd", "$0x48, %zmm1, %zmm0", None),                  # no guard: never asked
+                             # ⭐ D560 §3: the FORM guard; VEX and EVEX memory halt, every register form runs
+                             ("vdivpd", "0x40(%rax), %zmm2, %zmm1", "memory source"),
+                             ("vdivps", "(%rbx), %ymm2, %ymm1", "memory source"),
+                             ("vdivpd", "{rn-sae}, %zmm15, %zmm13, %zmm1", None),
+                             ("vdivps", "%xmm2, %xmm1, %xmm0", None)):
         _g = halt_imm(_mn, _ops)
         arm((_g is None) if _want is None else (_g is not None and _want in _g),
             f"Row 268: halt_imm({_mn}, {_ops!r}) -> {_g}", "halt-imm:" + _mn + ":" + _ops)
@@ -3170,7 +3185,7 @@ def selftest():
     _lt = [open(_f, encoding="utf-8").read() for _f in sorted(glob.glob(os.path.join(root, "X86", "**", "*.lean"),
                                                                        recursive=True))]
     _tf, _tu, _tn = halt_guard_tripwire(_lt)
-    arm(_tf == {g[2] for g in HALT_GUARDS.values()} and not _tu and len(_lt) > 0,
+    arm(_tf == {g[3] for gs in HALT_GUARDS.values() for g in gs} and not _tu and len(_lt) > 0,
         f"Row 268: the tripwire over {len(_lt)} X86/ file(s): {len(_tf)} guarded message(s) found, {len(_tu)} unguarded "
         f"imm8 halt(s), {_tn} occurrence(s) with no message read", "halt-tripwire")
     d337 += 1

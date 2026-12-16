@@ -2150,8 +2150,9 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   -- ⭐ Z1-10 (D494): class A's family A8. The arithmetic and FMA3 arms are the VEX.256 rows' own lane functions on all
   -- len/128 lanes (lane reuse), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
   -- exception and DAZ/FTZ refuse, D266/D432). The conversions run `cvtpkEvex`. The setter zeroes bits 511:len.
+  -- ⭐ Z4-N(a) (D560): `.parith` takes `div` too, by the same lane (`vparithAll .div`, VEX's register twins' own, D437 F5;
+  -- ZE before DE read on silicon at D269). `.parithm .div` keeps its halt: VEX's memory twin refuses `div` (D437 F5).
   | .parith op dbl len dst src1 src2 =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
       let rc := mxcsrRC s.mxcsr
       let a := s.getZmm src1
       let b := s.getZmm src2
@@ -2455,7 +2456,7 @@ def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   | _, _ => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
 
 /-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
-`{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
+`{er}`. All four arithmetic ops (VDIV's register arm since Z4-N(a), D560), all 36 FMA3 kinds, and the conversions `dq2ps`,
 `ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
 this: `scripts/check_evex_er.py` asks clang's assembler for `{rn-sae}` on every A8 kind. -/
 def EvexOp.erOk : EvexOp → Bool
