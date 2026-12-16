@@ -849,3 +849,99 @@ FN(b_vextracti32x4_z_r_18_17_ife)
 AT(b_vextracti32x4_z_r_18_17_ife_at)
         vextracti32x4 $0xfe, %zmm17, %xmm18         /* 62 a3 7d 48 39 ca fe */
         POST
+
+FN(b_vpxord_x_m_2_1)
+        PRE
+AT(b_vpxord_x_m_2_1_at)
+        vpxord (%rbx), %xmm1, %xmm2                 /* 62 f1 75 08 ef 13 */
+        POST
+
+FN(b_vpxord_x_m_18_17)
+        PRE
+AT(b_vpxord_x_m_18_17_at)
+        vpxord (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 ef 13 */
+        POST
+
+FN(b_vpxorq_x_m_18_17)
+        PRE
+AT(b_vpxorq_x_m_18_17_at)
+        vpxorq (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 ef 13 */
+        POST
+
+FN(b_vpxorq_y_m_18_17)
+        PRE
+AT(b_vpxorq_y_m_18_17_at)
+        vpxorq (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 ef 13 */
+        POST
+
+FN(b_vpord_x_m_2_1)
+        PRE
+AT(b_vpord_x_m_2_1_at)
+        vpord (%rbx), %xmm1, %xmm2                  /* 62 f1 75 08 eb 13 */
+        POST
+
+FN(b_vpord_x_m_18_17)
+        PRE
+AT(b_vpord_x_m_18_17_at)
+        vpord (%rbx), %xmm17, %xmm18                /* 62 e1 75 00 eb 13 */
+        POST
+
+FN(b_vporq_x_m_18_17)
+        PRE
+AT(b_vporq_x_m_18_17_at)
+        vporq (%rbx), %xmm17, %xmm18                /* 62 e1 f5 00 eb 13 */
+        POST
+
+FN(b_vporq_y_m_18_17)
+        PRE
+AT(b_vporq_y_m_18_17_at)
+        vporq (%rbx), %ymm17, %ymm18                /* 62 e1 f5 20 eb 13 */
+        POST
+
+FN(b_vpandd_x_m_2_1)
+        PRE
+AT(b_vpandd_x_m_2_1_at)
+        vpandd (%rbx), %xmm1, %xmm2                 /* 62 f1 75 08 db 13 */
+        POST
+
+FN(b_vpandd_x_m_18_17)
+        PRE
+AT(b_vpandd_x_m_18_17_at)
+        vpandd (%rbx), %xmm17, %xmm18               /* 62 e1 75 00 db 13 */
+        POST
+
+FN(b_vpandq_x_m_18_17)
+        PRE
+AT(b_vpandq_x_m_18_17_at)
+        vpandq (%rbx), %xmm17, %xmm18               /* 62 e1 f5 00 db 13 */
+        POST
+
+FN(b_vpandq_y_m_18_17)
+        PRE
+AT(b_vpandq_y_m_18_17_at)
+        vpandq (%rbx), %ymm17, %ymm18               /* 62 e1 f5 20 db 13 */
+        POST
+
+FN(b_vpandnd_x_m_2_1)
+        PRE
+AT(b_vpandnd_x_m_2_1_at)
+        vpandnd (%rbx), %xmm1, %xmm2                /* 62 f1 75 08 df 13 */
+        POST
+
+FN(b_vpandnd_x_m_18_17)
+        PRE
+AT(b_vpandnd_x_m_18_17_at)
+        vpandnd (%rbx), %xmm17, %xmm18              /* 62 e1 75 00 df 13 */
+        POST
+
+FN(b_vpandnq_x_m_18_17)
+        PRE
+AT(b_vpandnq_x_m_18_17_at)
+        vpandnq (%rbx), %xmm17, %xmm18              /* 62 e1 f5 00 df 13 */
+        POST
+
+FN(b_vpandnq_y_m_18_17)
+        PRE
+AT(b_vpandnq_y_m_18_17_at)
+        vpandnq (%rbx), %ymm17, %ymm18              /* 62 e1 f5 20 df 13 */
+        POST

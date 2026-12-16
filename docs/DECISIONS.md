@@ -43222,3 +43222,194 @@ is refused: a false refusal, never a missed import.
   `.lean` change. WRONG IF the runner reads another B, or any A1, A2, U or R.
 - Read by eye, no hypothesis among the 22 looks unsatisfiable: a length that is not 128 bits, a count below a width,
   an exponent in its normal range. That is a reading, not the proof; the witnesses are the proof.
+
+## D530 — Row 229 (b): set AU runs the EVEX logic ops' memory form at EVERY length the arm takes; the q kinds' EVEX.256 load (vpxorq m256, glibc's 52) is refereed
+
+**Why.** The encoding sweep of #257 (row 229 (a), not yet on master) found one corpus EVEX encoding that no hwprobe function runs: vpxorq's memory form
+at EVEX.256 (`0F.66.W1 EF/mem.256`, 52 instances in glibc), declared in its baseline as "the rows owed". Set AU (D484)
+ran the logic ops' memory form at EVEX.512 only for the q kinds, and at .256 and .512 for the d kinds. The model's
+`logicm` arm takes every `EvexLen` (no length halts), so the forms the model claims and the forms silicon referees
+differed in six (mnemonic, length) cells, and `siliconTable`'s shapes already wrote `y,y,m` for the q kinds.
+
+### 1. The change (12-09 19:1x PST, yukon)
+- **`hwprobe/mk_evexb_rows.py`: 16 functions APPENDED LAST** — the d kinds' memory form at EVEX.128 (registers 0-15 and
+  16-31) and the q kinds' at EVEX.128 and .256 (16-31) — 48 rows (two aligned offsets and 0x48 past a 64-byte
+  boundary, as every set AU memory row). **Appended, not inserted:** `build` draws every row's seeds from one stream in
+  `OPS` order, and a first attempt that widened the existing loop re-seeded every later row (the anchors' diff read +583
+  −293); appended, the diff is additions only (+176 lines of `Tests/AnchorsEvexB.lean`, 0 removed), so every row silicon
+  had refereed keeps its bytes and its reading.
+- Set AU now reads **150 functions, 364 rows** (134 and 316 before); its selftest and all six of D484 P2's wrong rules
+  (each refused on 6-176 rows) pass; the bytes are clang's (16 new, each EVEX). `evexb_ops.S` regenerated (+96 lines).
+- **`Tests/AnchorsEvexB.lean`**: the regenerated block pins all 364 rows as 150 theorems (`--check` byte for byte,
+  `--selftest` PASS); `Tests.AnchorsEvexB` built through the wrapper, `saltbuild EXIT=0`, 0 tagged errors, 54 s.
+- **`siliconTable`**: the eight logic rows' shapes now read `x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m`, true of the
+  probes for the first time (the q kinds' `y,y,m` was written before silicon ran it); `docs/COVERAGE.md` regenerated.
+- **The silicon join** reads **1,814** probed forms, against master's 1,802 read the same way: exactly the 12 new
+  (mnemonic, length, memory) cells. No census figure moves (the census credits by mnemonic and its token, D483 §2.6).
+- **The census stamp:** `docs/DEMAND-CENSUS.md`'s `census-forms` line moves (probes 4,098 → 4,114, the 16 new functions;
+  the selftest's `stamp-control` arm refused the shipped census until it was regenerated); the regeneration changes
+  that line only, and its JSON is identical to master's (0 keys moved). The census selftest PASSES, 347 arms.
+- **OWED:** P3 on both vendors for the 48 new rows (this push's hwprobe run, then a dispatch for the other vendor); after
+  #257 lands, its baseline line for vpxorq `mem.256` is STALE by construction (`encoding_sweep.py` reads it refereed)
+  and is removed in the same act that reads the sweep CLEAN with 0 accepted. Kernel cost: `Tests.AnchorsEvexB` gains 16
+  theorems; the PR's CI kernel-delta judges the unit against its registered ceilings.
+
+### 2. P3's first reading: AMD HELD (hwprobe run 48464530669 at d749294, a dispatch, ubuntu leg, read 12-09 19:31 PST)
+- **Not a reading:** the push run 48464021557 drew an AMD EPYC 7763 (no AVX-512; set AT's guard refused, so set AU read
+  nothing and `evexmov-ran` fails by design).
+- **The part:** AMD EPYC 9V74; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0`, the count derived from the generator (364, the 48 new
+  rows included): the logic ops' memory form at EVEX.128 (both kinds) and EVEX.256 (the q kinds, vpxorq's m256 among
+  them) agrees with silicon on this vendor, and every earlier set AU row with it.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0`), plant-op rc 2 (`REFUSED
+  b_vpxord_x_r_2_1_3`).
+- **OWED for P3:** an INTEL AVX-512 part (dispatch 48464971492 was running at 19:3x).
+
+### 3. P3's second reading: INTEL HELD (hwprobe run 48469069521 at cee96c7, a dispatch, ubuntu leg, read 12-09 22:1x PST) — P3 holds on both vendors
+- **Not readings:** the dispatch 48464971492 and the push 48464021557 each drew an AMD EPYC 7763 (no AVX-512).
+- **The part:** Intel Xeon Platinum 8573C; set AT's guard read AVX512F/DQ/BW/VL present.
+- **The referee:** `rows 364 (fault 0, run 364) disagreements 0` (the generator's 364): the 48 new rows, the logic ops'
+  memory form at EVEX.128 and the q kinds' at EVEX.256, agree with silicon on the second vendor, and every earlier set
+  AU row with them. The referee jobs concluded success on both legs.
+- **The controls, each red exactly its row:** plant rc 1 (`DIFF b_vpxord_z_r_18_17_19_s0 … REGISTERS DIFFER`), plant-op
+  rc 2 (`REFUSED b_vpxord_x_r_2_1_3`).
+- **P3 COMPLETE** (§2 AMD EPYC 9V74, this § Intel Xeon Platinum 8573C).
+
+### 4. The landing order with #257, measured (12-09 22:1x PST, yukon)
+- #257's `encoding_sweep.py` (from its own tree, 32b2bf2), run at this head (`--rev cee96c7`): **rc 1, FAIL — `STALE
+  vpxorq 0F.66.W1 EF/mem.256 baselined, but no corpus instance is unrefereed now: delete the line`**. That is the
+  intended outcome: the line #257 declared as "the rows owed" is refereed by this decision.
+- ⇒ **Whichever of #257 and this PR lands second deletes that one baseline line in the same PR,** and the sweep then
+  reads CLEAN with 0 accepted. Neither PR reds alone: #257 against master still sees the 52 instances unrefereed, and
+  this PR carries no sweep.
+
+### 5. Brought current on master ec73f2c5, the second lander's line deleted (12-15, PST)
+- **The sweep, red first:** #257 landed (fed473f), so this PR is the second lander of §4. `encoding_sweep.py` over the
+  corpus at this merge, with the baseline line still in place: **rc 1**, `STALE vpxorq 0F.66.W1 EF/mem.256`, exactly
+  that line. The line is deleted and the sweep reads **CLEAN, 0 unrefereed, 0 accepted, 0 stale** (24 sets, 4,165
+  probe functions, 275 EVEX mnemonics; 213 ELF files, 41,033 instances). `encoding_sweep_baseline.tsv` now declares
+  nothing.
+- **The census stamp:** probes 6,310 → 6,326, the 16 new functions; the regeneration changes that line only.
+- **The build:** every library and executable at the merge, `EXIT=0`, 161 jobs, 0 tagged errors. The 93 `--check` lines
+  ci.yml runs on generated files (a `python3` script under `hwprobe/` or `scripts/`, the kernel and ku tools left out)
+  each exit 0, and `docs/COVERAGE.md` regenerates with no difference.
+- **OWED before it lands: one kernel-cost reading.** `kernel_drift.py --gap` on a scratch merge into master reads `1
+  unrecorded .lean step(s) against a ceiling of 0` (rc 2). §1 left the unit to the PR's CI; the ledger's ritual asks for
+  a recorded row as well. The bundle inhabitants of row 223b also move `.lean`, so the two land as ONE pull request and
+  one reading prices both.
+
+## D519 — Row 223b (O114): an unconditional inhabitant for each of the six bundles D518 baselined, so the bundle baseline is EMPTY; the self-test's ratchet arms SKIP by name over an empty list instead of crashing
+
+**Why.** D518 adopted the vacuity census with six hypothesis bundles listed in `baseline-bundles.tsv` because none had
+an unconditional inhabitant, and said five of them have a one-line one. A listed bundle is exempt, not judged: every
+theorem over it could be vacuous and the gate would stay GREEN. Stacked on D518 (#255).
+
+### 1. The inhabitants (each at one point; the census's first limit: satisfiable, not non-degenerate)
+- `Tests/Logic.lean`, beside `AtHead`, in the test tree whose purpose includes non-vacuity:
+  `live_default : Live ({} : Cpu)` (`rfl`: `Cpu`'s `ms` defaults to `none`); `blockFetches_nil (p) (s) :
+  BlockFetches p [] s` (`trivial`); `atTable_nil (a) (s) : atTable [] a s` (`trivial`); `atHead_default : AtHead {}
+  { {} with rip := 0x1000 }`; and `hyps_default : Hyps {} 0 ⟨[]⟩ [] 0 0 0 {}`, the SysV call bundle at its most
+  degenerate point (empty program, image and message, every address `0`; `Separated` through `separated_trivial`).
+- `X86.AlignProbeTheorems.probeRbx_sat`, RBX = 16 on the default state, emitted by
+  `scripts/check_align_probe_theorems.py` (the module is its generated output, held byte for byte by `--check`).
+- Built through the wrapper: `Tests.Logic` and `Tests.AlignProbeTheorems`, `saltbuild EXIT=0`, 0 tagged errors. The first
+  `probeRbx_sat` (`by decide` alone) failed to synthesize `Decidable (probeRbx …)`; it unfolds first.
+
+### 2. The census and the gate
+- At this head: 487 H rows and 335 unused (unchanged: the six theorems carry no hypothesis), 5,423 theorems read, and
+  ALL 12 bundles used as a hypothesis head have an unconditional inhabitant (6 at D518).
+- Against D518's list each of the six read `STALE … now inhabited (<the theorem>)`, and the gate GREEN. The rows are
+  pruned (the list only shrinks; the ratchet allows it), and the gate reads `GREEN: B=0 A1=0 A2=0 U=0 R=0 stale=0`.
+- Red backwards: D518's census (no inhabitants) against the emptied list reads `RED: B=0 A1=6`, naming exactly the six
+  (it read `A1=5` on the first five, before `Hyps` was added and its row pruned).
+- What the gate now discloses instead: SINGLE lines (one producer) for `AtHead`, `probeRbx`, `BlockFetches`, and
+  ONE-POINT lines (one unconditional inhabitant beside a conditional producer) for `Live`, `atTable`, `Hyps`. No use of
+  any of them is at closed arguments, so the gate compares no use with its inhabitant's point; that stays with review.
+
+### 3. The self-test over an empty list
+salt's self-test read the committed bundle list's first DATA row unconditionally (`blines[hdr_i + 1]`), so an empty list
+raised `IndexError` and the selftest exited 1: driven red first on this tree with the list pruned. Now it collects the
+data rows; the re-pin arms (5) need a pinned row and the column arms (3) a row (the ratchet reads a dropped column only
+over a list with one), so each SKIPs by name over an empty list. The added-key arms run either way. Control: the same
+code over D518's six-row list runs all 10 ratchet arms. On salt's non-empty list nothing changes.
+
+**Owed before it lands.** A `.lean` change: a K1 on the measurement box for `Tests.Logic` and `Tests.AlignProbeTheorems`
+and its ledger row (`kernel_drift.py --record`), then the pull request after D518 merges.
+
+**Limits.** One point per bundle, at a degenerate point for `Hyps` and `BlockFetches`; the census asks satisfiability
+only. With the bundle list empty, a NEW unconditional-inhabitant-free bundle reds Tier A at once, with no baseline
+row to hide behind.
+
+### 4. The twenty-two witnesses D518 §6 asked for, and one pull request for the three `.lean` changes (12-15, PST)
+- **`Tests/Nonvacuity.lean`, namespace `Z3Witness`: 22 theorems**, one for each wave-Z3 theorem the census found carrying
+  a hypothesis that no declaration used. Each applies its theorem at one concrete point with the hypotheses discharged:
+  21 by `decide` alone, and `conflictVec_distinct` by `omega` on its two lane indices and then `decide`. `bound14_halts`
+  is met at a denormal source (`0x00400000`) that `rcp14Lane32` declines. All 22 elaborated at the first build, and the
+  module builds in under a second.
+- **The gate, STRICT (no `--report-only`), against 331ac43's theorem list, which gained no row:** `GREEN: B=0 A1=0 A2=0 U=0
+  R=0 stale=0 grown=0`, rc 0. Unused theorems that carry a hypothesis: 357 → 335, a fall of 22; 533 carry one, unchanged
+  (a witness carries none); 12 of 12 bundles inhabited. Before the witnesses the same list read `RED: B=22` (D518 §6),
+  the red this green is measured against.
+- The whole tree builds at this merge (161 jobs, 0 tagged errors) and the axiom gate reads CLEAN.
+- **What this branch carries:** D530 (#262, set AU's 48 memory rows), the six bundle inhabitants above, and the 22
+  witnesses. All move `.lean`, so they land as one pull request with ONE kernel-cost reading and one ledger row.
+- **Limits.** One point each: a witness shows the hypotheses can hold together there, not that the theorem says anything
+  useful elsewhere. The list still exempts the 335 unused theorems of the adoption corpus.
+
+## D554 — Row 223b (O4, O114): the one Lean PR's K, kz7 on katmai, read against its seal: 132 of 132 units ok; its ledger row is a per-batch row; the branch is brought onto master e7b97cb, and the row slides (D372)
+
+### 1. The run
+- `kernel_delta.py --base ec73f2c5 --head bfe7012 --repeats 4` on katmai, 2026-12-15 12:20:37Z → 20:09:45Z (7 h 49 m),
+  eight passes in ABBA order: 4216 · 4215 · 3300 · 3290 · 3289 · 3290 · 3282 · 3268 s. Each build takes katmai's own
+  heavy-job lock. The predictions were sealed before the launch, in the seat's KZ7-PREDICTION page with ADDENDUM A.
+- **Verdict: rc 0, 132 units, every one `ok`**: none OVER, UNMEASURABLE, NEW or REFUSED.
+
+### 2. Against the seal
+| prediction | read | |
+|---|---|---|
+| P1 no unit OVER; rc 0 or 3 | rc 0 | HOLDS |
+| P2 Tests.AnchorsEvexB +8 to +16 % | 42,400 → 48,050 ms, +5,650 (+13.3 %), allowance 9,879 | HOLDS |
+| P3 Tests.Logic +4 to +7 ms, about one in three UNMEASURABLE | +2.4 ms (33.9 → 36.3), allowance 7.9, ok | MISSED LOW |
+| P4 every untouched module inside its own band | 3 of 127 outside it, all ok against budget | MISSED |
+- P3: yukon read +4.6 ms on the same change. The ratio did not travel to katmai for a 30 ms module.
+- P4's three: Tests.AnchorsEvexDown −2,500 (band ±1,200, faster) · Tests.AnchorsEvexQmul +200 (band ±169.7, allowance
+  4,171) · Tests.AnchorsResid −55 (band ±44.5, faster). With 127 units and a K·se band, a few outside it is the noise the band
+  allows for. "Every" was the wrong word to seal.
+- The other three touched units: Tests.Nonvacuity +21.0 (allowance 69.6), Tests.AlignProbeTheorems +0.3 (18.4),
+  X86.Coverage −1.1 (8.2).
+- No WRONG IF fires: no unit outside the five reads OVER, AnchorsEvexB is inside 8-16 %, and the exit code is 0.
+
+### 3. Two foreign loads inside the window, both declared by their owner
+- 12:21-12:25:30Z, seven read-only python passes at nice 10 on a 12-core box, inside PASS 1, a BASE pass. A slower base pass
+  lowers the delta, the permissive direction, so ADDENDUM A sealed a check before any reading. **Pass 1 is strictly the
+  slowest of the four base readings on 38 of 128 units (30 %).** The control is kz6 on 12-13, with no foreign load: 21 of
+  118 (18 %). The bar was more than half. **The tool's own re-judge with repeat 0 left out (3 + 3 readings) differs from the
+  full verdict on 0 of 132 units.** On kz6 the same trim also moved 0 of 132, so a difference here would have been evidence.
+  ⇒ The load did not move the K, and the full run is the record.
+  Ranks are tie-aware: readings are quantized, and two sort orders of kz6's file gave 21 and 32.
+- 18:26:22Z, one `find`, seconds, inside PASS 7, a HEAD pass. A load there can only raise the delta. Nothing to correct.
+
+### 4. The row: per-batch, not a window
+`kernel_drift.py --record --readings <kz7>` (D251's landing rule: the ms verdict is rc 0, so the step lands on it): one row,
+base ec73f2c5, head bfe7012, 132 allowances. `--verify-ledger-all` rc 0; `--gap` rc 0 on the branch.
+⛔ I first ran `--window-landing`, carried from kz6 (D552 §6), where the per-batch verdict was rc 1. The window rule refuses
+a clean per-batch verdict by design, and k allowances are claimed only by a step that needs them. It refused earlier, with k
+UNDERIVABLE, because bfe7012's subject carries no leading decision id. **Limit:** a later window landing that spans
+bfe7012 cannot derive k without that id.
+
+### 5. Onto master e7b97cb (#272, #255), and the slide
+- The merge of e7b97cb into the branch has no conflict. For each of its six paths it adds exactly the lines master added
+  since the merge base 769e145, counted as line multisets, all equal. The 12 static gates read rc 0 on the merged tree.
+- The six paths (two hooks, `docs/DECISIONS.md`, three analysers) are all exempt by `kernel_drift.reading_input()`, and so
+  are #255's own paths (17 of 17 at 5ca1b76). The span ec73f2c5 → e7b97cb therefore moves no reading input.
+- **THE SLIDE, proved in the pull request's own shape:** a scratch worktree at master e7b97cb, `git merge --no-ff` of this
+  branch's head, then `kernel_drift.py --gap`: rc 0, *"SLID (D372): the row for ec73f2c5c prices e7b97cbd2 → <the merge>; the
+  span between moved no reading input, and its base_ms is still the one measured on ec73f2c5c"*. **The control:** on the
+  same merge, with this row deleted from the ledger, `--gap` reads rc 2, *"1 unrecorded `.lean` step(s) against a ceiling of
+  0"*. The row prices the merge step only while master moves no reading input before it lands.
+
+### 6. Prediction for this pull request's CI
+- The vacuity census (report-only, #255) reads **GREEN: B=0** and every other count 0, against 331ac43's lists. Master's line
+  read RED B=22 on #255's run, and the 22 witnesses (D519 §4) are this PR's.
+- `build` green and the axiom gate CLEAN. The landing is decided by the local row (§4), not by the runner's `kernel-delta`.
+- WRONG IF the vacuity line reads any B, A1, A2, U or R above 0, or a theorem of this PR is reported unused.

@@ -164,4 +164,34 @@ theorem start3_run_is_done : Done start3 (runP countdownN 7 start3) :=
 a machine that halted at once. -/
 theorem start3_not_done_early : (runP countdownN 6 start3).stopped = false := by decide
 
+/-! ## Non-vacuity: an inhabitant of each hypothesis bundle the census found with none (D519)
+
+The vacuity census (`scripts/vacuity_census.py`, D518) asks every bundle used as a hypothesis for an
+UNCONDITIONAL inhabitant: a declaration with no hypothesis whose conclusion is the bundle. Without one, every
+theorem taking the bundle as a hypothesis could be vacuously true, which no build reports. Each theorem below is
+one inhabitant at one point: it shows the bundle can hold, not that the theorems using it say anything at the
+points they are used (the census's own first limit). -/
+
+/-- `X86.Live` holds at `Cpu`'s default state, whose `ms` defaults to `none`. -/
+theorem live_default : Live ({} : Cpu) := rfl
+
+/-- `X86.BlockFetches` holds for the empty block, under any program, from any state. -/
+theorem blockFetches_nil (p : Program) (s : Cpu) : BlockFetches p [] s := trivial
+
+/-- `X86.atTable` holds at every address of the empty table. -/
+theorem atTable_nil (a : BitVec 64) (s : Cpu) : atTable [] a s := trivial
+
+/-- `AtHead` relates the default state to itself moved to the loop head `0x1000`. -/
+theorem atHead_default : AtHead ({} : Cpu) { ({} : Cpu) with rip := 0x1000 } := ⟨rfl, rfl, rfl⟩
+
+/-- `X86.Hyps` (the SysV call bundle) holds at its most degenerate point: the empty program, image and message,
+entry, buffer and return address all `0`, the default state. It shows the four conjuncts are jointly satisfiable;
+it says nothing about a real routine's call (`Separated` carries its own witness, `separated_trivial`). -/
+theorem hyps_default : Hyps {} 0 ⟨[]⟩ [] 0 0 0 ({} : Cpu) := by
+  unfold Hyps SysVCall Loaded HoldsBytes
+  refine ⟨?_, ⟨rfl, rfl, rfl, ?_, rfl, rfl⟩, ?_, separated_trivial _⟩
+  · intro p hp; cases hp
+  · decide
+  · intro i h; exact absurd h (Nat.not_lt_zero i)
+
 end Tests.Logic
