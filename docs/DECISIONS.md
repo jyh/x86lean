@@ -43801,3 +43801,61 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - Z4-N(a)'s FORM version (the census crediting (vdivpd, register file) for a memory form whose arm halts; seat price
   page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
   build with it, on the same sink.
+
+## D560 — Z4-N(a) (row 266, O4), SEALED BEFORE ANY BUILD: VDIVPS/VDIVPD at EVEX, the register forms at every length and `{er}` at EVEX.512, by dropping one guard; the lane is VEX's, refereed on silicon; set BT referees EVEX's geometry and the rounding control; the EVEX line rises by exactly 3. Built on paris/z4n-vdiv, off Z4's branch; it lands with Z2's PR (seat price page §4)
+
+### 1. The demand (the Z4-N price scan: the census pipeline over every group, the kernel included)
+- **3 instructions, all `{rn-sae}` on a zmm register form, unmasked, in `AVX-512 (embedded rounding, unmasked)`:**
+  vdivpd 1 (glibc) and vdivps 2 (x264, `%zmm16, %zmm17, %zmm17`).
+- vdiv* has NO other AVX-512 demand: 0 in the register-file bucket, 0 masked, 0 broadcast, 0 memory forms.
+- **IN, after the build, by `_decide` (never typed):** the register-file form becomes an A8 lane row (`silicon-evex`),
+  so `evexRndTable` can credit the 3.
+
+### 2. The change in the model: one guard dropped, the lane reused
+- `stepEvex`'s `.parith` arm halts on `op == .div` (D494 §2.1) and on nothing else. The lane it calls,
+  `vparithAll .div` (`SoftFloat.fdiv` per element), is the one VEX's register twins run (D437 F5). Its flag order,
+  ZE before DE, was read on two vendors at D269.
+- **Dropped on `.parith` only.** `.parithm .div` keeps its halt: VEX's memory twin refuses `div` (D437 F5), so the
+  memory form has no twin to reuse. `EvexOp.erOk` already admits `.parith _ _ .l512` for every op, so `{er}` on VDIV
+  needs no new form. Its docstring loses "VDIV's step still halts".
+
+### 3. The census
+- `evexLaneTable` gains vdivps and vdivpd, shapes `x,x,x · y,y,y · z,z,z` (no memory shape), and `evexRndTable` gains
+  the same two.
+- **The FORM guard (D559 §4's owed half):** the census credits (vdivpd, register file) for a memory form as well,
+  and that form halts. So `HALT_GUARDS` takes a form condition: an AVX-512 vdivps or vdivpd instance with an
+  addressing mode halts. Its Lean message, `vdivps/vdivpd: no EVEX form modelled (D494 §2.1)`, joins the tripwire's
+  presence check.
+
+### 4. Set BT (silicon; x86isa refuses every EVEX encoding, D481 §1)
+- Set BC's machinery (D494) with its two helpers WIDENED and not copied: `parse` takes `div`, and `ops` takes a kind
+  list. Set BC's own 392 functions and 784 rows must come out byte-identical.
+- **Functions:** VDIVPS/PD at EVEX.512 (registers 17-19 and 1-3), EVEX.256 and EVEX.128 (17-19), register sources only.
+  Each runs set BC's rows s0 and s1, as BC's arithmetic kinds do.
+- Then set BS's `{er}` rows (D557 §3: m, x and k at each of the four modes) on the two EVEX.512 register functions.
+- **The lane:** set AF's `lane_op` (mk_rows' `arith` div, refereed at VEX). The second derivation is set AF's `tb_lane`,
+  widened to exact division: a zero divisor has no say.
+- **s0's top lane carries the division specials:** x/0 (ZE), 0/0 (IE), ∞/∞ (IE), an SNaN, a denormal over zero (D269:
+  ZE before DE), an overflow and a tiny quotient.
+- **Wrong models, each to disagree on rows it names:**
+  - (w1) ZE never raised;
+  - (w2) DE before ZE;
+  - (w3) 0/0 read as ZE;
+  - (w4) the 512-bit form computing only the low 256 bits;
+  - (w5) `{er}` honouring MXCSR.RC;
+  - (w6) `{er}` writing the flags.
+
+### 5. PREDICTED, before any build
+- Set BC regenerates byte-identical (392 functions, 784 rows).
+- Set BT HOLDS on both vendors: 0 disagreements and no fault, the plant red at its row, plant-op refusing.
+- **The EVEX line rises by exactly 3: 42,315 → 42,318** (glibc +1, x264 +2). The register-file bucket's credit +0.
+  FEAT, the masked and broadcast buckets, covered, silicon, VEX and bound are all equal in every column.
+- `HALT GUARD` reads 0 credited crossings, the form guard included.
+- clang assembles `{rn-sae}` on vdivps and vdivpd at EVEX.512 and refuses it at .128 and .256, so `d557_erOk_is_clangs`
+  extends to 153 forms.
+
+### 6. WRONG IF
+- Silicon reads any set BT row differently from both derivations.
+- Set BC moves by one byte.
+- The census moves by anything but 3, or on a line other than EVEX.
+- clang disagrees with `erOk` on a VDIV form.
