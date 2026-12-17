@@ -44883,3 +44883,30 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   keys the corrected sentence. They are owed as non-author re-reads at the PR, as before.
 - **Owed:** step 1b (set BW: the frame, the rows, both vendors, `Tests/AnchorsKmask.lean`) · step 2 (the census credit
   and P5's count, derived before the regeneration) · P6.
+
+### 6. Step 1b's design: set BW in two parts, because the mask WIDTH is per mnemonic and no oracle reads it
+- **The question the design answers.** `check_evex_elem.py` checks the element-width table's broadcast column against
+  x86isa and the presence of `{k1}` against LLVM, and prints beside its verdict: *"NOT CHECKED: the mask WIDTH … Z2's
+  silicon sets referee it"*. The census credit of step 2 (§2.5) credits each 3a mnemonic by its row in that column, and
+  the column differs from the broadcast width exactly where a mistake is easiest (`vpmultishiftqb` and
+  `vgf2p8affineqb` mask bytes and broadcast a quadword; `vcvtdq2pd` masks quadwords). Silicon support is per mnemonic:
+  rows over `vpadd*` alone would test the select and leave every other mnemonic's width unrefereed.
+- **The population, derived from the model:** the `EvexOp` arms whose `dstZ?` is `some` and whose `mxcsr` is false,
+  read through `check_evex_mask.py`'s own parser: 77 − 9 = **68 arms** (the 9 MXCSR arms are all among the 77). Each
+  arm's mnemonics and their mask widths come from the table itself, through `check_evex_elem.py`'s emission.
+- **BW-L, the layer (pinned):** `vpadd{b,w,d,q}` at 128, 256 and 512, merge and zero, two masks each (alternating bits,
+  and one with bits set at and above len/w), and one row whose destination is also its first source (§2.3). Expected
+  values from `mk_evexa_rows.step` (the unmasked sum) and a Python `select` written from §2.2; each row pinned by
+  `decide` in `Tests/AnchorsKmask.lean` (P4) and refereed on both vendors (P2). w1-w4 (P3) are refused here, by name.
+- **BW-W, the widths (refereed, not pinned):** for every mnemonic of the 68 arms that the census credits unmasked, one
+  register form at 512 and one at 128, merge and zero, under the same two masks. The probe runs the UNMASKED form on the
+  same inputs first and compares the masked result with `select(old, unmasked, k, w, z)`, `w` being the model's mask
+  width for that mnemonic, written into the rows header by the generator from the table. Its claim is exactly the
+  column's: on this silicon, masking that mnemonic is the select at width `w`.
+  - **A departure from P4, declared:** BW-W's rows are not pinned. A pin states the model's result against an expected
+    value, and BW-W has none to give: its expected value is the silicon's own unmasked result, which no generator
+    models for every mnemonic. The model's side of BW-W is the table row, which the generator reads from the source.
+  - **WRONG IF (added):** a BW-W row reads a disagreement that BW-L's layer rows do not explain. That is a width row of
+    the table, not the select, and the fix is the row.
+- **Build order:** the frame and BW-L first (set AT's guard and PRE/POST, k1-k7 seeded and read back as set BU does,
+  one probe), then BW-W on the same frame, then the hwprobe.yml steps for both vendors, then the pins.
