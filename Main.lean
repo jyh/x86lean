@@ -7279,9 +7279,18 @@ four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D
 are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
 masked `{er}` and `{sae}` alone stay out of scope.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z2-1 (D567 §7): the opmask moves as ONE line, after the rounding line; a CONTRACT with demand_census.kmov_line.
+      let kmov := "\n## Opmask moves, refereed by a processor (Z2-1, D567)\n\n\
+Each mnemonic below is computed by the model between k registers, GPRs and memory: `Op.kop`, stepped by `stepKOp` (a k \
+destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`; \
+a store writes the operand's width). Refereed by silicon alone (set BU, hwprobe/mk_kmask_rows.py, 60 rows derived twice, \
+all eight k registers read back); x86isa implements none of its K entries (D566 §2). Their instances are credited on the \
+census's EVEX line under their own mnemonic, kmov having no register-file form, never in the figures above; every other \
+opmask register instruction stays out of scope.\n\n\
+Opmask mov: " ++ String.intercalate " " (kmovTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

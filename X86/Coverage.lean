@@ -3412,6 +3412,25 @@ def evexRndTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
   ]
 
+/-- ⭐ Z2-1 (D567 §7): the OPMASK MOVES table. `kmovb`, `kmovw`, `kmovd` and `kmovq` between k registers, GPRs and memory
+(`Op.kop`, stepped by `stepKOp`; state access in `X86/Kop.lean`), refereed by silicon alone (set BU,
+`hwprobe/mk_kmask_rows.py`, 60 rows derived twice); x86isa implements none of its K entries (D566 §2). NOT an attribute of
+another credit, as `evexBcstTable` and `evexRndTable` are: kmov has no register-file form, so the demand census credits a
+row's `AVX-512 (opmask register instruction)` instances under the row's own mnemonic on its EVEX line, and refuses a row it
+already credits under that name elsewhere (`kmov_refusal`); `docs/COVERAGE.md` publishes it as one `Opmask mov:` line. In
+demand order (D567 §1); `Tests/AnchorsKmov.lean` proves the rows are the mnemonics the model's own `.kop` forms carry, and
+`mk_kmask_rows.py --selftest` that they are set BU's. `shapes` are Intel order, destination first. -/
+def kmovTable : List Row :=
+  [ { mnemonic := "kmovd", shapes := "k,k · k,m · m,k · k,r32 · r32,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
+  , { mnemonic := "kmovw", shapes := "k,k · k,m · m,k · k,r32 · r32,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
+  , { mnemonic := "kmovq", shapes := "k,k · k,m · m,k · k,r64 · r64,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
+  , { mnemonic := "kmovb", shapes := "k,k · k,m · m,k · k,r32 · r32,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

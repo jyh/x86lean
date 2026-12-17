@@ -44432,3 +44432,71 @@ fills or spills a mask, so every later Z2 step's silicon rows need them.
   - P6: the differential.
   - The 3 prose-Lean records keyed to `step`'s body (o88-2026-12-03-001/-002/-004), now STALE because the arm moved
     the body. They need a non-author re-read at the PR, as at Z4.
+
+### 7. Step 2 BUILT: the census credit (P5 HELD, every clause exact)
+- **The bucket.** `AVX-512 (opmask register instruction)`: a `k` mnemonic with a `%k` operand, the predicate of §1's scan.
+  It is tested BEFORE the mask test, so it reads the mnemonic: `vpcmpeqd …,%k1` names a `%k` and stays in FEAT.
+  `avx512_bucket(ops, mn)` now takes the mnemonic as a REQUIRED argument, and both of its callers in `isa_bucket` pass it.
+  It is out of scope (`EXT_SCOPE` False), as its parent is.
+- **The credit.** `kmovTable` (X86/Coverage.lean) has 4 rows in demand order: kmovd, kmovw, kmovq, kmovb. COVERAGE.md has
+  a section of its own with one `Opmask mov:` line (Main.lean's emitter, after `EVEX er:`). It has no main-table row, so the
+  table stays at 244 rows and the README's coverage counts do not move.
+  - `to_roster` maps a row to itself in the bucket. Unlike Z4-R's rule, this one is not dead code: no kmov is in
+    `names_of`. The red probe's mutation is caught.
+  - `_decide` credits it under the bare mnemonic.
+  - `report` counts it on the EVEX line.
+- **The class, decided (§2.6 said "decide the class and say why").** Z4's tables ask the register-file form's class, and kmov
+  has no register-file form. The class is `silicon-evex`, the one D483 §2.6 gave an EVEX silicon row, for three reasons.
+  The referee is a processor alone (set BU; x86isa implements no K entry, D566 §2). The instances are in the AVX-512
+  denominator (AVX512F, BW and DQ). And k0-7 is AVX-512 state (XCR0 bit 5). Its VEX encoding does not make it the VEX class:
+  that line holds the VEX-table rows, refereed differentially by x86isa (D342), and x86isa runs no kmov.
+- **The refusal** (`kmov_refusal`; not `evex_attr_refusal`, whose rule asks the register-file decision). It refuses three
+  cases, each driven by a selftest arm:
+  - the COVERAGE.md line and the table disagree;
+  - a row is not a k mnemonic, which the bucket never holds;
+  - a row is a name the model already credits elsewhere (main, VEX, silicon, T-bound or EVEX line). The credit is keyed
+    by the bare name, so one key would then sit on two lines.
+- **P5 HELD, from the regenerated census against the committed one:**
+  - The new bucket holds 1,553 over 34 mnemonics.
+  - FEAT fell 4,897 → 3,344, exactly 1,553, conserved column by column: coreutils 1, dav1d 314, ffmpeg 4, glibc 1,069,
+    x264 165.
+  - The EVEX line rose 42,315 → 43,569, exactly 1,254 (91.92 % of 47,399). By mnemonic it is §1's: kmovd 651, kmovw 339,
+    kmovq 168, kmovb 96.
+  - total, covered, silicon, VEX and T-bound are equal in every column. The kernel column is unchanged (it holds no k
+    instruction).
+  - The P2 roster regenerated with FEAT 2,313 → 1,830 and the new bucket at 483 (rank 9). Every total is equal.
+- **Gates on this tree:**
+  - Build: `saltbuild EXIT=0`, 167 jobs, 0 tagged errors (07:31:05-07:45:15 PST).
+  - Census: selftest PASS (437 arms). Its output gains 17 check lines over step 1's, by a diff of the two runs' lines
+    (4 class, 2 key, 4 refusal, 1 report, 6 bucket). `--check` CLEAN.
+    The red probe ran its control and 83 mutations, all caught. Six of them are new: the split, the map rule, the credit,
+    the credit pooled into covered, the EVEX line, and the refusal's clash clause. The D485 and D522 anchors were
+    re-anchored, because the `evx_set` line gained kmov's rows.
+  - `mk_kmask_rows.py --selftest` gains `census_credit`: the table equals set BU's mnemonics, and the committed census's
+    bucket holds §1's demand. It read RED on the old census (the bucket held nothing) and is green after regeneration
+    (1,254 over 9 userland columns).
+  - `Tests/AnchorsKmov.lean`'s `d567_table_is_the_forms` proves by `decide` that the table is the `Op.mnemonic` of one
+    `.kop` form at each width.
+  - `check_evex_elem.py` is green on every arm. A4 PRINTS kmovTable as EXCLUDED (a `KOp`, never an `EvexOp`: no element
+    width), so its population is never read as the whole credit.
+  - Axiom gate: CLEAN at 13,027 declarations.
+- **Three reds the preflight found, none of them step 2's, each fixed in this act:**
+  - README's "83 of the 162": `Op.kop` made `inductive Op` 163 constructors at step 1. `check_readme_snapshot` reds it,
+    and the README now reads 163.
+  - `hwprobe/mk_kmask_rows.py` had no unknown-flag refusal, so `check_flag_strictness` was red (step 1). It now calls
+    `strict_flags`. A bogus flag is refused, rc 1, and the gate is CLEAN at 238 of 238.
+  - `shift_guard_redprobe.sh` was red on arms 1 and 4 on yukon since 12-16. The fleet wrapper's new `saltbuild COUNTS`
+    line (desk AKE) goes to stderr. This probe merges stderr into an EXACT compare, so it read that line ahead of `true`.
+    CI runs bare lake and stayed green. The probe now drops that line's own shape, and reads 2 of 4 → 4 of 4. Its two
+    siblings grep a file for needles and were unaffected.
+  - A fourth red is Z2-0's (`check_listings`, the paper's `Cpu` listing), fixed on its own branch (D566 §7) and merged
+    here.
+- **Owed, unchanged from §5 less P5:**
+  - P2 and P3 on silicon (hwprobe 50086002975, still queued at this writing);
+  - P6, the differential;
+  - the registrations of X86.Kop and Tests.AnchorsKmov, and the K after Z2-0 lands;
+  - 4 prose-Lean re-reads (`check_prose_lean.py --base origin/master`, 8 findings in 4 pairs). Three are §5's
+    records keyed to `step`. The fourth is o88-2026-12-07-001, the README sentence whose Op count this step corrected
+    to 163 (STALE-CLAIM).
+  - Riding this PR as well: math's L1 (erOk's docstring names a script that does not exist) and kent's LOW 1 on #278
+    (49 row notes in X86/Coverage.lean read "no embedded rounding (Z4)", the 20 Z4-R mnemonics among them).

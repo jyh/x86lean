@@ -240,18 +240,18 @@ MUTATIONS = [
     ("an evexLaneTable row's own map rule at the register-file bucket is dropped (D485)",
      "    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):\n        return m\n",
      ""),
-    ("the EVEX line's report set drops the `evex:<m>` names (D485)",
-     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = silicon_evex_of(model)"),
+    ("the EVEX line's report set drops the `evex:<m>` names (D485)",  # ⭐ D567: re-anchored (the set gained kmov's rows)
+     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
+     "    evx_set = (silicon_evex_of(model)"),
     ("an evex128Table row is pooled into covered (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), True, "silicon-evex"'),
     ("an evex128Table row is credited under its BARE name, onto its silicon credit's key (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return r, False, "silicon-evex"'),
-    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",
-     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
+    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",  # ⭐ D567: re-anchored
+     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
+     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
     # ⭐ Z4-B (D556 §6): the broadcast bucket and its credit, six ways: the split dropped; the mask tested after the
     # broadcast (a masked broadcast credited); the credit pooled into covered; the credit taken under the bare name without
     # asking the register-file decision; the table's own map rule dropped; the load refusal that asks `_decide` emptied.
@@ -270,6 +270,27 @@ MUTATIONS = [
     ("an evexRndTable row is not credited in the rounding bucket (D557)",
      "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
      "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+    # ⭐ Z2-1 (D567 §7): the opmask bucket and the kmov credit, six ways: the split dropped; the table's map rule dropped (NOT
+    # dead code here: no kmov is in `names_of`); the credit dropped from `_decide`; the credit pooled into covered; the EVEX
+    # line not counting it; and `kmov_refusal`'s clash clause emptied.
+    ("an opmask register instruction is not split out of the opmask/broadcast/rounding bucket (D567)",
+     '    if mn.startswith("k") and _AVX512_K.search(ops):\n        return AVX512_KREG\n',
+     ""),
+    ("a kmovTable row does not map to itself in the opmask bucket (D567)",
+     "    if model is not None and ext == AVX512_KREG and m in kmov_of(model):\n        return m\n",
+     ""),
+    ("a kmovTable row is not credited in the opmask bucket (D567)",
+     '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, False, "silicon-evex"\n',
+     ""),
+    ("a kmovTable row's credit is pooled into covered (D567)",
+     '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, False, "silicon-evex"\n',
+     '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, True, "silicon-evex"\n'),
+    ("the EVEX line does not count the kmovTable rows (D567)",
+     "               | kmov_of(model))\n",
+     ")\n"),
+    ("kmov_refusal never sees a row the model credits elsewhere (D567)",
+     "    clash = sorted(kmov & elsewhere)\n",
+     "    clash = []\n"),
     # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
     # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
     ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",

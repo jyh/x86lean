@@ -1041,3 +1041,9 @@ EVEX bcst: `vpdpwssd` `vpmulld` `vpaddd` `vgf2p8affineqb` `vpxord` `vpord` `vpan
 Each mnemonic below is computed by the model at EVEX unbroadcast (an `evexLaneTable` row of family A8) and also with EVEX.b set on its register form, the `{er}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexr`, which runs the unbroadcast form's own arm under the instruction's rounding control with every exception suppressed (an MXCSR view, then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a masked `{er}` and `{sae}` alone stay out of scope.
 
 EVEX er: `vfmadd213pd` `vfmadd231pd` `vfmadd213ps` `vmulpd` `vmulps` `vsubps` `vaddpd` `vsubpd` `vaddps` `vfmadd231ps` `vfnmadd231pd` `vfnmadd231ps` `vfmsub213pd` `vfnmadd213ps` `vfnmadd213pd` `vfmsub213ps` `vfmsub231pd` `vfmsub231ps` `vcvtdq2ps` `vcvtpd2ps`
+
+## Opmask moves, refereed by a processor (Z2-1, D567)
+
+Each mnemonic below is computed by the model between k registers, GPRs and memory: `Op.kop`, stepped by `stepKOp` (a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`; a store writes the operand's width). Refereed by silicon alone (set BU, hwprobe/mk_kmask_rows.py, 60 rows derived twice, all eight k registers read back); x86isa implements none of its K entries (D566 §2). Their instances are credited on the census's EVEX line under their own mnemonic, kmov having no register-file form, never in the figures above; every other opmask register instruction stays out of scope.
+
+Opmask mov: `kmovd` `kmovw` `kmovq` `kmovb`
