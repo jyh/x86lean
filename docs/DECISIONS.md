@@ -44328,3 +44328,69 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
   katmai. Its seal is in the seat's record (2026-12-17-paris-KZ10-PREDICTION.md). The runner-pool and `@ku` lines come from
   CI dispatch 50075626119, at 52d6f49.
+## D567 — Row 261, Z2-1: the opmask MOVES (`kmov{b,w,d,q}`), the first forms that read or write k0-7, PREDICTIONS SEALED before any model change
+
+**Why.** Z2-0 (D566) put k0-7 in the state, and no form reads or writes it. F1's moves are the largest k-family and the
+cheapest: no flags, no masking layer, and every operand is a register or memory. They are also the only way a program
+fills or spills a mask, so every later Z2 step's silicon rows need them.
+
+### 1. The demand, through the census's own pipeline (seat shelf paris-z59-z21-kmov-scan; AKV's wrapper)
+- **Controls exact.** 47,399 AVX-512 instructions go through the pipeline (D450's figure), and the wrapper saw 47,399.
+  1,553 k-mnemonic instructions over 34 mnemonics (AKV F1's figures).
+- **kmov is 1,254:** kmovd 651, kmovw 339, kmovq 168, kmovb 96.
+
+| form (AT&T: src → dst) | b | w | d | q | total |
+|---|---:|---:|---:|---:|---:|
+| k → GPR | 0 | 67 | 614 | 118 | 799 |
+| k → k | 64 | 43 | 0 | 24 | 131 |
+| GPR → k | 32 | 27 | 37 | 24 | 120 |
+| mem → k | 0 | 106 | 0 | 2 | 108 |
+| k → mem | 0 | 96 | 0 | 0 | 96 |
+
+  Four of the mem → k uses carry objdump's `# <symbol>` comment after the operand. The scan printed them under "other",
+  and they are counted here by their mnemonic and source.
+
+### 2. The design
+1. **One `Op` constructor, nested: `Op.kop (k : KOp)`.** This is D343's shape for VEX, so `Op` grows by one, and every
+   exhaustive proof over `Op` pays for one constructor, not five. `KOp` holds F1 and grows at Z2-2:
+   `mov (sz) (dst src : KReg)` · `ld (sz) (dst : KReg) (ea : Ea)` · `st (sz) (ea : Ea) (src : KReg)` ·
+   `fromGpr (sz) (dst : KReg) (src : GPR)` · `toGpr (sz) (dst : GPR) (src : KReg)`. `sz : Size` is b/w/d/q.
+2. **The SDM's rules** (Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD):
+   - A k destination takes the source's low `sz` bits, ZERO-EXTENDED to 64.
+   - A GPR destination is written at 32 bits for b, w and d (`setReg .d`, which zero-extends to 64) and at 64 for q.
+     It receives the k source's low `sz` bits, zero-extended.
+   - A GPR source is read at its low `sz` bits.
+   - A store writes exactly `sz`/8 bytes.
+3. **State access is a new unit, `X86/Kop.lean`** (`Cpu.getK`, `Cpu.setK` and their lemmas), for the reason
+   `X86/Evex.lean` gives. `stepKOp` sits in `X86/Semantics.lean` beside `stepEvexBcst`, because `Ea.addr` is defined there.
+4. **The arms the compiler demands**, in the same commit as the constructor: `opOperands` and `KOp.operands` (`[.mem ea]`
+   for `ld`/`st`, `[]` otherwise, as `vmovmsk` reads), `Op.anyLocked` and its `_eq` lemma (by a `KOp.anyLocked_eq`
+   lemma, as `EvexOp`'s), `Op.mnemonic`, and `step`. `Tests/Coverage.lean`'s `isMemDestVector` gets `.kop (.st ..) => true`
+   and every other `KOp` false.
+5. **The referee is silicon alone.** x86isa implements no K entry (D566 §2). The new set is **set BU** (BT is z4n's):
+   a new probe, `hwprobe/kmask_probe.c`, because no earlier frame holds k0-7. Per row it seeds k0-7, three GPRs, the
+   flags and a 4096-byte buffer. It runs one function of `kmask_ops.S`, then reads all eight k registers back by `kmovq`, along
+   with the three GPRs, the flags and the buffer. Its CPUID guard is AVX512F, BW and DQ. Its XCR0 guard is bits 1, 2, 5, 6
+   and 7. The rows are derived twice by `mk_kmask_rows.py`: once by a direct rule, and once by a byte-level model.
+6. **The census:** k-register instructions are split from `AVX-512 (opmask, broadcast or rounding)` into a new bucket,
+   `AVX-512 (opmask register instruction)` (mnemonic `k*` with a `%k` operand). A `kmovTable` (`X86/Coverage.lean`) is
+   credited as each row's register-file form, as Z4-B's and Z4-R's tables are.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. The only existing definitions or proofs edited are the arms §2.4 names, plus any
+  exhaustive match the compiler names. Their count is not predicted, and each one is listed in the result.
+- **P2.** Set BU's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements. The rows cover
+  every (form, width) of §1, k0 and k7 as source and destination, a k destination pre-seeded with 1s above `sz`, a GPR
+  destination pre-seeded with 1s in bits 63:32, and the stores at three buffer offsets.
+- **P3.** Four wrong models are each refused on named rows: (w1) a k write that keeps bits 63:`sz`; (w2) a k → r32
+  write that keeps the GPR's bits 63:32; (w3) a store of 8 bytes at every width; (w4) `kmovb` moving 16 bits.
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKmov.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the new bucket holds 1,553 over 34 mnemonics, FEAT falls by exactly 1,553, and
+  the AVX-512 credited total (D557 §4's "EVEX line") rises by exactly 1,254, from 42,315 to 43,569 (91.92 % of 47,399).
+  Every other line is equal.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no kmov, and no vector is added).
+
+### 4. WRONG IF
+- Silicon reads a set BU row differently from both derivations.
+- The census moves by anything but those three amounts.
+- An existing proof needs an edit beyond a new arm.
