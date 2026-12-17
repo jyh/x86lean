@@ -163,7 +163,10 @@ C10b (D543: `vrcp14pd/ps` and `vrsqrt14pd/ps` on the T-bound tier at the SDM's s
 `X86.C10b.bound14_halts`; register sources only; set BQ refereed by a RANGE in set BC's frame, its regions derived
 twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
-alone; every masked or rounding spelling, an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
+alone; every masked spelling, `{sae}` alone, embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
+`Op.evexr`, the unbroadcast register arm at EVEX.512 run under the instruction's rounding control on an MXCSR view with
+every exception masked, the input's MXCSR then restored, so no flag is written; set BS, 480 rows, held on an Intel and an
+AMD part), an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
 Z4-B (D556: `Op.evexb`, the element at the address replicated over a memory view and the unbroadcast arm run
 unchanged; set BR, 400 rows, held on an Intel and an AMD part), and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …
 and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
