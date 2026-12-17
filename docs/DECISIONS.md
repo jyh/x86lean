@@ -44239,3 +44239,74 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 4. Gates on this tree (origin/master b4706fc7 + this commit)
 - check_readme_lean, check_coverage_prose, check_claims (116 re-derived), check_corpus_claims, check_readme_snapshot,
   check_verification_claims, check_prose_lean `--base origin/master` (123 claim sentences, 0 neither): all rc 0.
+
+## D566 — Row 261, WAVE Z2 (the opmask; his words at council 12-15, "Z4 then Z2"): the plan, and Z2-0 (the k0-7 state), PREDICTIONS SEALED before any model change
+
+**Why now.** Z4 closed: #276 merged as b4706fc7 on 12-17. The price is desk AKV's of 12-14 (the seat's price page).
+Its scan through the census's own pipeline gives 4,826 opmask instructions. 4,714 of them are Z2's, and the other 112
+also need a broadcast or embedded rounding. AKV §5 sets the order: Z2-0 (the state) and its K first, then the masking
+layer, then the families by credit. As for Z1-0 (D481), the state lands alone, so that its K prices the state alone.
+
+### 1. The plan (each step seals its own predictions; this entry seals Z2-0's)
+- **Z2-0, the state** (this entry). No form changes.
+- **Z2-1, F1 moves** (`kmov{b,w,d,q}` among k, GPR and memory). The record channel for k joins here, with the first
+  form that writes k.
+- **Z2-2, F1 logic and flags** (`kand*`, `kandn*`, `kor*`, `kxor*`, `kxnor*`, `knot*`, `kadd*`, `kshift*`, `kunpck*`,
+  `kortest*` and `ktest*`, which set ZF and CF).
+- **Z2-3, the masking layer** (F3 and F6, merge-masking and zero-masking): one select per element over `setZmmEvex`.
+  The element granularity is `EvexOp.elem`'s mask column (D555).
+- **Then:** Z2-4 F2 (a result into a mask), Z2-5 F5 and F7, Z2-6 F4 gathers, Z2-7 F4 scatters.
+
+### 2. The referee, read from x86isa's source at the pin (`vendor/acl2`, `books/projects/x86isa/machine`)
+- **x86isa has the state.** `state.lisp` declares `opmsk` as an array of 8 × 64 bits, with accessor `opmski` and
+  updater `!opmski`. No other file under `machine/` names `opmsk`.
+- **x86isa implements none of the instructions.** `inst-listing.lisp` holds 63 entries that name a K operand
+  (`K-REG`, `K-R/M` or `K-VVVV`), over 51 mnemonics, and every one has function `NIL`. The reader is a regex over the
+  `(INST "…"` entries. Its control extracts the function of `SETO` (`X86-SETCC`) and `VPADDD` (its `-vex` function).
+- **So Z2 is refereed by silicon alone**, as AKV §3 priced it. AKV §6's third WRONG IF ("x86isa models the VEX
+  k-instructions") does not fire. x86isa refuses every EVEX encoding as well (D481 §1).
+
+### 3. Z2-0's design
+1. **State.** A new unit, `X86/Opmask.lean`: `KReg` (`k0 … k7`), `KMasks` (`k0 … k7 : BitVec 64`, each 0 by default),
+   `KMasks.get` and `KMasks.set`, and their two lemmas (same register, other register). It is a new unit by D341's
+   rule (new state is priced as a new unit). D497 is the precedent: Z1-0's structures first sat in `X86.YmmHi`, and
+   that K read the unit over its ceiling.
+2. **Placement: a field of `Cpu`, `kmask : KMasks := {}`, NOT a field of `Xmms`.** Z1-0 put ZMM in `Xmms` so that
+   `Cpu` did not grow (D71). The opmask goes the other way, for three reasons:
+   - The SDM keeps the opmask a separate XSAVE component (5) from ZMM_Hi256 (6) and Hi16_ZMM (7).
+   - `vzeroall` rebuilds `Xmms` from `{ zext := s.xmm.zext }` (X86/Semantics.lean). A field nested in `Xmms` would
+     need its own keep there, and the SDM's VZEROALL leaves the opmask alone.
+   - D450 §8's draft put `KMasks` in `Cpu` and built clean (128 jobs, 0 tagged errors).
+
+   D71's cost (every whole-record proof pays one more field) is real, and P2 measures it. A census at b4706fc7:
+   no rule builds a `Cpu` whole. The searches were `Cpu.mk`, `: Cpu := {`, and a structure literal opening on any
+   `Cpu` field, over `X86/` and `Main.lean`. Every rule's update is a `with` update, so the field is kept by
+   construction. The anchors in `Tests/` build their pre-states as structure literals, so `kmask` is 0 in every one.
+3. **No reader and no writer.** No form reads or writes `kmask` in Z2-0, so by D27 it is a constant.
+4. **No record channel in Z2-0.** x86isa writes `opmsk` from no instruction (§2), so the channel would be a constant on
+   both sides. Z1-0 amended its `zmmN=` channel for the same reason (D481 §5). The channel joins at Z2-1, refereed on
+   the silicon side.
+5. **The prose, corrected in the same act:** README.md's "no mask register", TRUSTBASE.md's "the opmask register (k0-7
+   is wave Z2's)", and X86/Zmm.lean's docstring ("The opmask k0-7 is Z2's, not here"). These were found by a flattened
+   census of every tracked .md/.tex/.lean/.py/.c file (DECISIONS and QUEUE excluded). The other matches name the VEX
+   blends' XMM mask register and are not about the opmask.
+
+### 4. Predictions, each stated so that it can fail
+- **P1.** No existing proof needs an edit. Every default target builds with 0 tagged errors.
+- **P2.** The total Δku is at most the draft's +3,733, and `X86.Theorems` is at most +1.57%. The draft carried both
+  ZMM and `KMasks`, so this bound is loose for the opmask alone, and that is declared. At Z2-0's K on katmai:
+  `X86.Opmask` reads NEW (registered on all three surfaces before the K, as D561 did), and every existing unit reads ok.
+- **P3.** No record field moves. The emitter prints no new field, so the differential's whole-run line at Z2-0's head
+  equals master's.
+- **P4.** Z2-0 credits nothing. On regeneration, DEMAND-CENSUS.md, its JSON and COVERAGE.md are byte-identical.
+- **P5.** One mutant: `KMasks.set` writing `k(i+1)` for `k(i)` fails `KMasks.get_set_same` at its statement (EXIT=1).
+  That is red backwards.
+- **P6.** The axiom gate reads CLEAN, and its declaration count rises by exactly the new declarations in
+  `X86/Opmask.lean`.
+
+### 5. WRONG IF
+- An existing proof needs an edit. Then the draft's build does not transfer to this tree.
+- The total Δku exceeds +3,733, or `X86.Theorems` exceeds +1.57%.
+- An existing unit reads OVER at the K. If that unit is `X86.State`, the field moves to its own nested structure
+  (as `Mmxs`), or the unit's budget is re-registered from a measured head, and that choice is a decision of its own.
+- A record field or a census line moves.
