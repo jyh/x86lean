@@ -1636,6 +1636,11 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z4-R (D557), in the SAME COMMIT as the constructor: an `{er}` form is a REGISTER form (`EvexOp.erOk` holds only of
     -- A8's register arms), so it writes a vector register only.
     | .evexr _ _ => false
+    -- Z2-3a (D571), in the SAME COMMIT as the constructor: a masked form writes memory exactly when its form has no
+    -- vector-register destination (`EvexOp.dstZ?`) and has a memory operand: the stores, the memory extracts and the
+    -- narrowing stores. A load has a register destination; `movg` and the register narrowing moves have no memory
+    -- operand. (Z2-3a steps none of the memory ones: they halt, named, as Z2-3b's.)
+    | .evexk _ _ e => e.dstZ?.isNone && e.memEa?.isSome
     -- Z2-1 (D567), in the SAME COMMIT as the constructor: a `kmov` store writes memory; every other opmask form writes a
     -- k register or a GPR.
     | .kop (.st ..) => true

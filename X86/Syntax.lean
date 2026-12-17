@@ -4055,6 +4055,11 @@ inductive Op where
   00 nearest, 01 down, 10 up, 11 toward zero; EVEX.L'L) rounds the form in place of MXCSR.RC, and every exception is
   suppressed (SAE: no flag written, no #XM). A form that takes no embedded rounding is #UD (`stepEvexRnd`). -/
   | evexr (rc : BitVec 2) (e : EvexOp)
+  /-- ⭐⭐ Z2-3a (D571): an EVEX form under an opmask, the `{%k}` and `{%k}{z}` spellings: EVEX.aaa names `k` (never k0,
+  which means unmasked) and EVEX.z is `z`. Element i of the destination takes the form's result where bit i of `k` is set,
+  and otherwise keeps its old value (merge) or is zeroed (`z`), at the form's MASK width (`EvexOp.elem`, Z4-0). Stepped by
+  `stepEvexMask` over `stepEvex`, which is not touched. -/
+  | evexk (k : KReg) (z : Bool) (e : EvexOp)
   /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): F1's moves. -/
   | kop (k : KOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
@@ -4379,6 +4384,7 @@ def opOperands : Op → List Operand
   | .evex e => e.operands
   | .evexb e => e.operands
   | .evexr _ e => e.operands
+  | .evexk _ _ e => e.operands
   | .kop k => k.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
@@ -4615,6 +4621,7 @@ def Op.anyLocked : Op → Bool
   | .evex e => e.anyLocked
   | .evexb e => e.anyLocked
   | .evexr _ e => e.anyLocked
+  | .evexk _ _ e => e.anyLocked
   | .kop k => k.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
@@ -4779,6 +4786,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case evexb e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z4-R (D557): the embedded-rounding forms, by the same lemma.
   case evexr _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z2-3a (D571): the masked forms, by the same lemma.
+  case evexk _ _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-1 (D567): the opmask forms, by their own lemma.
   case kop k => simpa [Op.anyLocked, opOperands] using KOp.anyLocked_eq k
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
@@ -4907,6 +4916,7 @@ def Op.mnemonic : Op → String
   | .evex e => e.mnemonic
   | .evexb e => e.mnemonic
   | .evexr _ e => e.mnemonic
+  | .evexk _ _ e => e.mnemonic
   | .kop k => k.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`

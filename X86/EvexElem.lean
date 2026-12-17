@@ -345,4 +345,77 @@ def row (op : EvexOp) : String :=
 
 end EvexElem
 
+/-- ⭐⭐ Z2-3a (D571): THE DESTINATION REGISTER AND THE LENGTH IT IS WRITTEN AT, read off each arm's write in `stepEvex`
+(`setZmmEvex <len> dst` or `setZmmEvex128 dst`). The masking layer selects over exactly this register at exactly this
+length, so the length is the WRITE's, not the arm's `len`: the extracts write 128 or 256 bits, the 256-bit inserts and
+broadcast write 512. `none`: the form writes memory or a GPR (a masked store is 3b's), or its destination's length is not
+an EVEX length (the narrowing moves write len/2, len/4 or len/8 bits). NO catch-all: a new arm with no row is refused by
+Lean's exhaustiveness, and `scripts/check_evex_mask.py` reads each row against the arm's write in `stepEvex`. -/
+def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
+  | .mov _ len dst _ | .load _ len dst _ => some (len, dst)
+  | .store .. => none
+  | .logic _ len dst _ _ | .logicm _ len dst _ _ => some (len, dst)
+  | .ins32x4 len dst _ _ _ | .ins32x4m len dst _ _ _ => some (len, dst)
+  | .ext32x4 _ dst _ _ => some (.l128, dst)
+  | .ext32x4m .. => none
+  | .bcast32x4 len dst _ => some (len, dst)
+  | .bin _ len dst _ _ | .binm _ len dst _ _ => some (len, dst)
+  | .shifti _ _ len dst _ _ | .shiftim _ _ len dst _ _ => some (len, dst)
+  | .shiftx _ _ len dst _ _ | .shiftxm _ _ len dst _ _ => some (len, dst)
+  | .shiftv _ len dst _ _ => some (len, dst)
+  | .shiftdq _ len dst _ _ | .shiftdqm _ len dst _ _ => some (len, dst)
+  | .bcast _ _ len dst _ | .bcastm _ _ len dst _ | .bcastg _ len dst _ => some (len, dst)
+  | .lane1 _ len dst _ | .lane1m _ len dst _ => some (len, dst)
+  | .lane2 _ len dst _ _ _ | .lane2m _ len dst _ _ _ => some (len, dst)
+  | .permi _ len dst _ _ | .permim _ len dst _ _ => some (len, dst)
+  | .permv _ len dst _ _ | .permvm _ len dst _ _ => some (len, dst)
+  | .pmovx _ _ len dst _ | .pmovxm _ _ len dst _ => some (len, dst)
+  | .parith _ _ len dst _ _ | .parithm _ _ len dst _ _ => some (len, dst)
+  | .fma _ _ _ len dst _ _ | .fmam _ _ _ len dst _ _ => some (len, dst)
+  | .cvtpk _ len dst _ | .cvtpkm _ len dst _ => some (len, dst)
+  | .movg .. | .movgst .. | .storeq .. | .extr .. => none
+  | .movgld _ dst _ | .loadq _ _ dst _ _ | .insr _ dst _ _ _ => some (.l128, dst)
+  | .ins128 _ len dst _ _ _ | .ins128m _ len dst _ _ _ => some (len, dst)
+  | .ext128 _ _ dst _ _ => some (.l128, dst)
+  | .ext128m .. => none
+  | .bcast128 _ len dst _ => some (len, dst)
+  | .ins256 _ dst _ _ _ | .ins256m _ dst _ _ _ | .bcast256 _ dst _ => some (.l512, dst)
+  | .ext256 _ dst _ _ => some (.l256, dst)
+  | .ext256m .. => none
+  | .shuf128 _ len dst _ _ _ | .shuf128m _ len dst _ _ _ => some (len, dst)
+  | .dp _ len dst _ _ | .dpm _ len dst _ _ => some (len, dst)
+  | .permbw _ len dst _ _ | .permbwm _ len dst _ _ => some (len, dst)
+  | .perm2 _ _ len dst _ _ | .perm2m _ _ len dst _ _ => some (len, dst)
+  | .ternlog _ len dst _ _ _ | .ternlogm _ len dst _ _ _ => some (len, dst)
+  | .shd _ _ len dst _ _ _ | .shdm _ _ len dst _ _ _ => some (len, dst)
+  | .pmovdn .. | .pmovdnm .. => none
+  | .shiftvw _ len dst _ _ => some (len, dst)
+  | .prot _ _ len dst _ _ | .protm _ _ len dst _ _ => some (len, dst)
+  | .mullq len dst _ _ | .mullqm len dst _ _ => some (len, dst)
+  | .mshift len dst _ _ | .mshiftm len dst _ _ => some (len, dst)
+  | .gfaff len dst _ _ _ | .gfaffm len dst _ _ _ => some (len, dst)
+  | .pconflict len dst _ | .pconflictm len dst _ => some (len, dst)
+  | .plzcnt len dst _ | .plzcntm len dst _ => some (len, dst)
+  | .palignq len dst _ _ _ | .palignqm len dst _ _ _ => some (len, dst)
+  | .prndscale len dst _ _ | .prndscalem len dst _ _ => some (len, dst)
+  | .pbound14 _ _ len dst _ => some (len, dst)
+
+/-- ⭐⭐ Z2-3a (D571): the arms that enter `withSimd` (MXCSR: an exception can be raised or a sticky flag set). A select
+after the step cannot mask such a form: a masked-off element must raise nothing and set no flag, and `withSimd` has
+judged every element before the select runs. So `stepEvexMask` refuses them, named (Z2-3c). NO catch-all;
+`scripts/check_evex_mask.py` reads every `withSimd` call in `stepEvex` as lying inside an arm marked here. -/
+def EvexOp.mxcsr : EvexOp → Bool
+  | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true
+  | .prndscale .. | .prndscalem .. | .pbound14 .. => true
+  | .mov .. | .load .. | .store .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .ext32x4m .. => false
+  | .bcast32x4 .. | .bin .. | .binm .. | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. => false
+  | .shiftdq .. | .shiftdqm .. | .bcast .. | .bcastm .. | .bcastg .. | .lane1 .. | .lane1m .. | .lane2 .. => false
+  | .lane2m .. | .permi .. | .permim .. | .permv .. | .permvm .. | .pmovx .. | .pmovxm .. => false
+  | .movg .. | .movgld .. | .movgst .. | .loadq .. | .storeq .. | .extr .. | .insr .. => false
+  | .ins128 .. | .ins128m .. | .ext128 .. | .ext128m .. | .bcast128 .. | .ins256 .. | .ins256m .. | .ext256 .. => false
+  | .ext256m .. | .bcast256 .. | .shuf128 .. | .shuf128m .. | .dp .. | .dpm .. | .permbw .. | .permbwm .. => false
+  | .perm2 .. | .perm2m .. | .ternlog .. | .ternlogm .. | .shd .. | .shdm .. | .pmovdn .. | .pmovdnm .. => false
+  | .shiftvw .. | .prot .. | .protm .. | .mullq .. | .mullqm .. | .mshift .. | .mshiftm .. | .gfaff .. => false
+  | .gfaffm .. | .pconflict .. | .pconflictm .. | .plzcnt .. | .plzcntm .. | .palignq .. | .palignqm .. => false
+
 end X86

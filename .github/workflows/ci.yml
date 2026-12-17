@@ -421,6 +421,14 @@ jobs:
           python3 scripts/check_evex_elem.py --selftest
           python3 scripts/check_evex_elem.py
 
+      # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
+      # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
+      # only (comments and strings stripped), so it needs no built library.
+      - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+        run: |
+          python3 scripts/check_evex_mask.py --selftest
+          python3 scripts/check_evex_mask.py
+
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
       # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the

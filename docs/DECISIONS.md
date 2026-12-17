@@ -44849,3 +44849,37 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
 - A masked LOAD faults on silicon at a masked-off element. 3a's frame cannot produce one (its buffer is in range), so
   this is 3b's question, and it is named here so that 3b inherits it.
 - A vendor disagreement. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+
+### 5. Step 1a BUILT: the model's arms and the tables' gate (silicon, pins and the census credit are step 1b and step 2)
+- **The arms:** `Op.evexk` (X86/Syntax.lean, with its `operands`, `anyLocked` and `mnemonic` rows and the case
+  `Op.anyLocked_eq` gains), `stepEvexMask`, `maskSelect` and `elemMask` (X86/Semantics.lean, beside `stepEvexRnd`), and
+  `step`'s dispatch row. `EvexOp.dstZ?` and `EvexOp.mxcsr` (X86/EvexElem.lean): 87 rows each, no catch-all. `dstZ?` is
+  `some` for 77 arms and `none` for 10: the stores, the memory extracts, `movgst`, `storeq` and `extr` (no register
+  destination), and two DECLARED by name, `movg` (a GPR or an XMM by `toXmm`) and `pmovdn` (its write is `.l512` over a
+  result whose VL is not an EVEX length). `mxcsr` marks 9 arms: `parith`, `parithm`, `fma`, `fmam`, `cvtpk`, `cvtpkm`,
+  `prndscale`, `prndscalem`, `pbound14`. Tests/Coverage.lean's `isMemDestVector` gains its row in the same commit.
+- **The gate, `scripts/check_evex_mask.py`** (CI's build job, after the element-width table; preflight runs it from
+  ci.yml): D1 reads each `dstZ?` row against its arm's write in `stepEvex` (87 of 87 compared), D2 every `withSimd` call
+  against `mxcsr` in both directions, D3 the rows against `EvexOp`'s constructors. Comments and strings are stripped
+  first, because the first read of the step found `withSimd` named in three comments. CLEAN at this head. Its selftest:
+  7 plants (a wrong length, a row naming a source, a register write read as none, an MXCSR arm marked false, a plain arm
+  marked true, a `withSimd` CALL added to a plain arm, and the same word in a comment and a string, which must stay
+  clean) and the real tree as its control. Red backwards: with stripping removed the control and the stripper arm red;
+  with the register comparison removed the source-naming plant goes CLEAN.
+- **What the select relies on (§2.3), as read:** memory is total, D556's assumption, unchanged; each arm `dstZ?` names
+  makes exactly one vector-register write, to that register at that length (D1, 0 findings); so each arm reads its
+  destination from the input state, and `old` is DEST before the instruction.
+- **Driven on the model** (a scratch file through `lean_route`, not committed): `vpaddb` at 512 with k1 = 0x5555…, the
+  destination's bytes 0xAA and the sum's 0x11, reads 0xAA11AA11 in its low 32 bits merged and 0x00110011 zeroed; at 128
+  under a mask with bits 15:0 clear and every higher bit set, the low 128 bits keep 0xAA and bits 511:128 are zero (the
+  mask's bits at and above 16 are not read); the unmasked form reads 0x11 throughout; `k0` halts (#UD); an MXCSR arm and
+  a store halt with their named reasons.
+- **P1 HELD for the arms:** the build's last edit was a docstring, and the build after it is `saltbuild EXIT=0` (yukon, 12-17 14:13:42-14:27:00 PST), 171 jobs,
+  0 tagged errors (both orders). No existing proof was edited except `Op.anyLocked_eq`, a `cases` over `Op` that gains
+  the new constructor's case. `check_evex_elem.py` reads CLEAN (its A1, no catch-all, reads the two new tables).
+- **README's count corrected in the same act:** `check_readme_snapshot` read 163 against `inductive Op`'s 164, and the
+  sentence now reads 164. A census of "163" over every tracked text file, flattened across line breaks (DECISIONS and
+  QUEUE excluded), finds no other copy about `Op`. `check_prose_lean` reads the stack's 8 findings; the README one now
+  keys the corrected sentence. They are owed as non-author re-reads at the PR, as before.
+- **Owed:** step 1b (set BW: the frame, the rows, both vendors, `Tests/AnchorsKmask.lean`) · step 2 (the census credit
+  and P5's count, derived before the regeneration) · P6.

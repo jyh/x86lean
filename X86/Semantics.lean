@@ -2526,6 +2526,49 @@ def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
   else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
 
+/-- ⭐ Z2-3a (D571): the bits an opmask selects. Bit j of the result is bit (j / w) of `m` for j below `n * w`, and 0
+above: element i (`w` bits) is all ones where bit i of `m` is set. -/
+def elemMask (w n : Nat) (m : BitVec 64) : BitVec 512 :=
+  (List.range n).foldl
+    (fun acc i => if m.getLsbD i then acc ||| ((BitVec.allOnes 512 >>> (512 - w)) <<< (i * w)) else acc) 0
+
+/-- ⭐⭐ Z2-3a (D571): THE OPMASK SELECT. Element i (`w` bits) of the low `len` bits is `new`'s where bit i of `m` is set,
+and otherwise `old`'s (merge-masking) or zero (`z`, zero-masking). Bits of `m` at or above len/w are not read. Above
+bit len−1 the value is `old`'s or zero, and the caller's `setZmmEvex len` drops it: that write keeps bits len−1:0 and
+zeroes 511:len, as every EVEX write does (`DEST[MAXVL-1:VL] ← 0`). -/
+def maskSelect (w : Nat) (len : EvexLen) (m : BitVec 64) (z : Bool) (old new : BitVec 512) : BitVec 512 :=
+  let M := elemMask w (len.bits / w) m
+  (new &&& M) ||| (if z then 0 else old &&& ~~~M)
+
+/-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged; then its
+destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
+value BEFORE the step, at the form's mask width (`EvexOp.elem`, Z4-0), under `k`.
+
+WHY A SELECT AFTER THE STEP: `stepEvex` is unfolded by the proofs in `X86/Theorems.lean` and by every EVEX anchor's
+kernel check, so a mask parameter would change all of them (D556's and D557's reason). WHAT IT RELIES ON: memory is
+total (`Mem`, no fault), so a masked-off element's load adds no fault (D556's assumption, unchanged); and each arm that
+`dstZ?` names makes exactly ONE vector-register write, to that register at that length (`scripts/check_evex_mask.py`
+reads this off every arm, D1), so every value the arm reads, its destination's included, comes from the input state,
+and `old` is the SDM's DEST before the instruction.
+⛔ #UD: a form that takes no opmask (`elem.mask = none`), and `k0` (EVEX.aaa = 0 means unmasked, so it is not an
+encoding of a masked form). ⛔ NOT MODELLED, named: an MXCSR arm (`EvexOp.mxcsr`: a masked-off element must raise
+nothing and set no flag, which a select after `withSimd` cannot undo; Z2-3c) and a form with no vector-register
+destination (a masked store; Z2-3b). -/
+def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e.elem.mask, k with
+  | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
+  | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
+  | some w, _ =>
+      if e.mxcsr then
+        s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
+      else match e.dstZ? with
+        | none =>
+            s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (Z2-3b, D571)")
+        | some (len, r) =>
+            let s' := stepEvex e s nr
+            if s'.ms.isSome then s'
+            else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (s.getZmm r) (s'.getZmm r))
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -3234,6 +3277,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexb e => stepEvexBcst e s nr
   -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
   | .evexr rc e => stepEvexRnd rc e s nr
+  -- Z2-3a (D571): an opmask on the form, through `stepEvexMask`.
+  | .evexk k z e => stepEvexMask k z e s nr
   -- Z2-1 (D567): the opmask moves, through `stepKOp`.
   | .kop k => stepKOp k s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
