@@ -44129,3 +44129,83 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
     which this merge did not change. hwprobe read set BS's step green at 5da954f.
   - `mk_evexblk_rows.py` (set BE) imports set AU for its textbook `step`, not for its function list.
   - So BS has the shape, and an append to set BC would grow it the same way. Nothing grew it here.
+
+## D564 — KZ9, Z4's K of record, read against its seal: rc 0, 135 units, 132 ok and 3 NEW ok; its ledger row is per-batch (base 849f4f1, head 5da954f) and slides onto master 023670c across #274 and #275; three controls that could not fail, found before the one that could
+
+### 1. The run
+- Attempt 1 (2026-12-16 23:56:08Z) YIELDED at 00:04:50Z. katmai's front-door guard read the door over 500 ms three times
+  during the base tree's build, as it is built to do. No reading was taken (the seal's Addendum B).
+- Attempt 2: `kernel_delta.py --base 849f4f13 --head 5da954fe --repeats 4` on katmai, 00:54:46Z → 08:54:36Z.
+  - Eight passes in B H H B B H H B order: 4214 · 4380 · 3413 · 3310 · 3261 · 3441 · 3451 · 3320 s. The door never
+    yielded, and Time Machine was idle at both ends.
+- **Verdict: rc 0, 135 units: 132 `ok` and 3 `NEW ok`.** None OVER, UNMEASURABLE or REFUSED. The log and the readings
+  were copied with sha256/16 EQUAL at both ends (354f3d29cb56b400 and e0f9d25c47c5c490).
+
+### 2. Against the seal (the seat's KZ9-PREDICTION page, committed before the launch)
+| prediction | read | |
+|---|---|---|
+| P1: rc 0; no unit OVER or UNMEASURABLE | rc 0; none | HOLDS |
+| P2: the 3 NEW units ok, within 15 % of kz8a | EvexElem 8.1 (8.05 · 7.95) · AnchorsEvexBcst 70,850 (70,500 · 70,200) · AnchorsEvexEr 31,700 (31,700 · 31,500) | HOLDS |
+| P3: X86.Serialize −1.0 to +1.5 ms | +0.5 (band ±0.3, budget 6.2) | HOLDS |
+| X86.Semantics +2 to +16 | +11.8 | in range |
+| X86.Syntax −55 to +85 · X86.Theorems −80 to +250 | +25 · +0.0 | in range |
+| X86.Coverage −9 to +4 · Tests.Coverage −3,300 to +2,200 · X86.Evex −1.0 to +2.5 | −2.6 · −500 · +0.2 | in range |
+| P4: every unit Z4 does not touch reads inside its own band | 10 of 122 read outside it | **MISSED** |
+- **P4, missed in its stated form:** Tests.AlignProbeTheorems, Tests.AnchorsBmi, Tests.AnchorsEvexAlign,
+  Tests.AnchorsMxcsr, Tests.AnchorsSimdF, Tests.AnchorsVexSilB, Tests.AnchorsVexSilO, Tests.AnchorsVexSilQ,
+  Tests.CoverageVex and X86.Serialize.
+  - They read at 1.03 to 1.69 times their bands, 6 up and 4 down, and every one is `ok` against its budget.
+  - A two-sided band at K = 2 leaves about 5 % outside by chance (5 or 6 of 122). Ten is more than that, and the excess
+    is UNEXPLAINED. All ten import X86.Semantics (X86.Serialize directly, nine through another module), but so do 108 of the
+    122 untouched units (measured over the import graph), so the import does not single these ten out.
+  - P4 was worded as a band claim when the gate judges a budget. kz7's P4 missed the same way (D554 §2).
+- No WRONG IF fired.
+
+### 3. The two loads inside the window (Addenda A and C)
+- Addendum A's load, bench's selftests at 15:58-16:01 PST, fell in attempt 1's build stage. That produced no reading.
+- Addendum C's load, bench's row-365 readers from 00:21:32 PST, fell in pass 8 (a base pass, the last).
+- **Both trims, by the tool's own verdict** (`kernel_delta.py --readings`): repeat 0 left out (passes 1 and 2) and
+  repeat 3 left out (passes 7 and 8). Each reads 132 ok and 3 NEW ok, and the verdict differs from the full run on 0
+  of 135 units. So the full run is the record.
+- Ranks, tie-aware:
+  - Base pass 1 was strictly slowest on 12 of 128 units (9 %).
+  - **Base pass 8 was strictly slowest on 50 of 128 (39 %).** That is under Addendum C's bar of half, but above chance
+    (25 %). The readers left a trace in pass 8 that moved no verdict.
+
+### 4. The row
+- `kernel_drift.py --record --readings <KZ9>`: one row on the ms verdict (rc 0, D251). Base 849f4f13, head 5da954fe,
+  132 allowances, `box` katmai. `--verify-ledger-all` rc 0, and `check_infra_names --range` OK.
+- **On the branch, `--gap` reads rc 2.** That is D476's shape, not this row. Master's D554 row (base ec73f2c5,
+  head bfe7012) is on this branch's first-parent chain, and no step of that chain is its head. CI's pull_request run
+  checks the merge instead.
+- **On the synthetic merge with master 023670cd** (preflight's form: a `git commit-tree` object, then
+  `--gap --head <it>`): rc 0. "SLID (D372): the row for 849f4f13f prices 023670cd9 → <merge>; the span between moved no
+  reading input". That span is #274 and #275, whose three paths `reading_input()` reads False for.
+- **The control that varies exactly this row:** the same synthetic merge, with only the KZ9 row removed from the
+  working tree's ledger (105 rows → 104, 0 copies of 5da954fe left), reads rc 2, "1 unrecorded `.lean` step(s) against a
+  ceiling of 0". Restored, it reads rc 0. The ledger was restored byte-equal to HEAD.
+- **Limit, as D554 §4:** 5da954f's subject carries no leading decision id, so a later window landing that spans it
+  cannot derive k.
+
+### 5. Three controls that could not fail, found before the fourth
+1. A real merge in a scratch worktree at origin/master, with the row deleted and committed: rc 0. D442's window cut
+   that local merge as "this branch's own … priced at its landing, not gated here", so the step was gated in neither arm.
+2. Synthetic merges of master with f330ccc (the row) and with c4bd8be (no row): rc 0 both. `--gap` reads the ledger
+   from the WORKING TREE, not from `--head`'s tree, and the working tree held the row in both.
+3. `head -n -1` to drop the last row: BSD `head` refuses a negative count, so the ledger went EMPTY. That reds for a
+   reason other than this row.
+- The fourth form (§4) removes exactly the row from the file the tool reads, and nothing else.
+- ⇒ A control that varies an input the instrument does not read is the same run twice. Each of the first three looked
+  like evidence: two were greens, and one was a red for the wrong reason.
+
+### 6. Also read
+- CI 49963089207 at c4bd8be (pull_request), every job: 43 success and 1 failure.
+  - kernel-delta failed at "The drift ledger is still being kept": "1 unrecorded `.lean` step(s)", which is this row,
+    owed then.
+  - Its runner delta step was SKIPPED behind that failure. It reads at the next run.
+- hwprobe 49945681167 at c0b1ebd: every job success. Set BR reads 400 rows with 0 disagreements on an AMD EPYC 9V74, a
+  third silicon model after D556's two. D563 holds.
+
+### 7. Owed (row 267)
+- Push the row and this entry. Then CI by job at the new head, the runner's delta step included; preflight whole on one
+  still tree; #276 out of draft. The merge is kent's.
