@@ -165,7 +165,7 @@ twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
 alone; every masked or rounding spelling, an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
 Z4-B (D556: `Op.evexb`, the element at the address replicated over a memory view and the unbroadcast arm run
-unchanged; set BR, 400 rows, held on an Intel and an AMD part), and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …
+unchanged; set BR, 412 rows, held on an Intel Xeon 6975P-C and an AMD EPYC 9V74, D568), and the opmask register (k0-7 is wave Z2's). ⛔ *This read "no EVEX-encoded form …
 and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
 record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
 

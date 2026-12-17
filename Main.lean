@@ -7264,7 +7264,8 @@ Each mnemonic below is computed by the model at EVEX unbroadcast (an EVEX `silic
 and also with EVEX.b set on its memory source, the `{1toN}` spelling, at EVEX.128/256/512, registers 0-31, unmasked: \
 `Op.evexb`, which replicates the element at the address (the row's broadcast width, D555's table) over a memory view and \
 runs the unbroadcast form's own arm unchanged. Refereed by silicon alone, on both vendors (set BR, \
-hwprobe/mk_evexbcst_rows.py, 400 rows derived twice); x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
+hwprobe/mk_evexbcst_rows.py, 412 rows derived twice, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V74); \
+x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
 `{1toN}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the \
 figures above; a masked broadcast stays out of scope.\n\n\
 EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"

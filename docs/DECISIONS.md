@@ -44293,3 +44293,14 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - **P3 HELD on both vendors** (§5's AMD EPYC 9V74 and this Intel Xeon 6975P-C).
 - **Owed:** P5, the kernel cost of the one unit (a K on katmai once KZ10 ends, or this branch's CI shards) · P6, the
   prose (400 → 412 rows), now unblocked.
+
+### 7. P6 HELD: the prose counts 412 rows and names the two parts
+- The three sites that counted set BR's rows now read 412 and name the parts of §5 and §6: `evexBcstTable`'s docstring
+  in `X86/Coverage.lean` (it keeps D556's AMD EPYC 9V45 as the 400 rows' second reader), the `evexBcst` section of
+  `Main.lean`, and `TRUSTBASE.md`. `docs/COVERAGE.md`, generated from `Main.lean`, moves by exactly that sentence.
+- A census of the old figure, every tracked text file flattened across its line breaks: no other copy of "400 rows" for
+  set BR (`docs/DECISIONS.md` keeps its history).
+- `saltbuild EXIT=0`, 165 jobs, 0 errors (yukon, 12-17 11:22-11:36 PST). The census gate reads CLEAN, `check_listings`
+  reads CLEAN, and `check_prose_lean` reads 0 findings before the edit and after it.
+- `X86/Coverage.lean` is a kernel reading input, so P5's K is measured at this head or a later one.
+- **Owed:** P5 (a K on katmai once KZ10 ends, or this branch's CI shards), then row 269's PR.

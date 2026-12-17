@@ -3310,7 +3310,8 @@ def evex128Table : List Row :=
 `siliconTable` row or an `evexLaneTable` row) that it also computes with EVEX.b set on the memory source, the `{1toN}`
 spelling: `Op.evexb`, stepped by `stepEvexBcst`, which replicates the element at the address over a memory VIEW and runs
 the unbroadcast form's own arm unchanged. Refereed by silicon on both vendors (set BR, `hwprobe/mk_evexbcst_rows.py`,
-400 rows, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V45); x86isa refuses every EVEX encoding (D481 §1).
+412 rows, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V74, D568; D556's 400 also on an AMD EPYC 9V45);
+x86isa refuses every EVEX encoding (D481 §1).
 An ATTRIBUTE, read as `evex128Table` is and carved out of nothing. The demand census reads it into `evex_bcst` and credits
 a member's `AVX-512 (broadcast, unmasked)` instances exactly as it credits the member's register-file instances (the same
 key, on the EVEX line), refusing a member that has no EVEX credit unbroadcast; `docs/COVERAGE.md` publishes it as one
