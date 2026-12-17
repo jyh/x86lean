@@ -44326,7 +44326,7 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   The seal counted only the new module's declarations.
 - **P2 is the K's.** The registration came first: X86.Opmask 50 @on katmai (7101739), from kz10a's two
   `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
-  katmai. Its seal is in the seat's record (2026-12-17-paris-KZ10-PREDICTION.md). The runner-pool and `@ku` lines come from
+  katmai. Its predictions were sealed in the seat's record before the launch. The runner-pool and `@ku` lines come from
   CI dispatch 50075626119, at 52d6f49.
 
 ### 7. A red the result missed: the paper's `Cpu` listing (12-17 PST)
@@ -44338,3 +44338,39 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   paragraph above the listing stays true: `oracle` and `ms` are still the last two fields, and it names no field count.
 - §6's gate list did not include the preflight, which runs this check. The paper is not a reading input, so KZ10's
   head (7101739) is unchanged.
+
+### 8. P2, the K: KZ10 against its seal (12-17 PST), and the registrations (row 271)
+- **KZ10** (katmai, base b4706fc7 → head 7101739, 4 repeats, 8 passes, 06:45:52-14:57:30 PST; the predictions sealed in
+  the seat's record before the launch): `kernel_delta.py` rc 0, 136 units, 135 `ok` and 1 `NEW ok` (X86.Opmask).
+  - Against the seal: X86.State +0.2 ms (sealed −0.5 to +3), X86.Theorems +25.0 (−50 to +100), X86.Effects +3.0
+    (−15 to +20), X86.Serialize −0.3 (−1.0 to +1.5), X86.Opmask NEW at 10.8 ms (kz10a's larger pass, 10.8). Each base
+    equals KZ9's head median within noise.
+  - Repeat 0's passes read load1 7.44 (base) and 6.80 (head), the box's other work at the launch; the other six read
+    1.16-1.72. D554 ADDENDUM A's trim (repeat 0 left out and re-judged by `kernel_delta.py --readings`): rc 0, the same
+    136 verdicts, differing on none.
+- **P2 HELD as the K's prediction** (its P1, P2 and P3): rc 0, no unit OVER or UNMEASURABLE, the four named units inside
+  their ranges, X86.Opmask NEW ok. **Its P4 MISSED in its letter** ("every other unit reads inside its own band"): of 127
+  other units, 6 sit outside their ±K·se column, 5 of them faster at the head, and the one rise is Tests.LogicRead,
+  +0.3 ms on a 6 ms budget; 1 sits outside its range column (Tests.AnchorsEvexVnni, −150 ms). Every verdict is ok.
+- **D566's P2, its Δku half** ("the total Δku is at most the draft's +3,733, and X86.Theorems at most +1.57%"), read from
+  CI dispatch 50075626119's ku-delta job at 52d6f49 (the same Lean as 7101739): X86.Theorems +2,959 of 416,004
+  (+0.71%), HELD. The total over its 132 units is +5,101: MISSED in its letter, because it counts X86.Opmask's own 1,571
+  as a NEW unit. Over the existing units the total is +3,530, under the bound. The next is X86.Effects +234.
+- **No ledger row from KZ10, and why.** `--record --readings <KZ10>` writes one row on the ms verdict (rc 0, D251), base
+  b4706fc7, head 7101739. On a synthetic merge of this branch into master, `kernel_drift.py --gap` reads rc 2: "names
+  head 710173987, which is neither this base's first-parent child … nor a commit reachable from it that differs only in
+  the record". The rule is `records_step`: a row slides to the step's child only if nothing between them touches
+  `*.lean` or a profiler path, and the registration edit below touches `scripts/kernel_ceilings.txt`, which is one. So
+  no row KZ10 can write prices a landing that carries the registrations its own run made necessary.
+- **⇒ Z2-0 lands with Z2-1 and Z2-2, in ONE PR priced by ONE K** at the stack's head once every registration is in
+  (KZ11). One merge is one ledger step. KZ10 stays the state-alone price that §1 asked for: its readings are above, and
+  they are a record, not a ledger row. (The precedent this follows is Z3 PR 2 and Z4, whose runner-pool lines were
+  registered from a dispatch BEFORE the K of record.)
+- **The registrations** (CI dispatch 50075626119 at 52d6f49, its sharded kernel-delta and ku-delta refusing the NEW
+  unit): `X86.Opmask 64 @on runner-pool` (head 21.3 ms × 3) and `X86.Opmask @ku 1571`, each copied by script from that
+  run's printed lines and checked against its table, not retyped. The run's kernel-cost-selftest red (its control arm,
+  X86.Opmask UNREGISTERED at 20.2 ms) is the same unit's missing pool line.
+- **Two pointers to files outside this tree, reworded whole in the same edit:** the `scripts/kernel_ceilings.txt` comment
+  above X86.Opmask's katmai line named the script that copied it, in two shapes, and §6 named the seal's file. Both now
+  say what they were. kernel_ceilings.txt is a kernel reading input, which is why its comment moved only here, after
+  the K.
