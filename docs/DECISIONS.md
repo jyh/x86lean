@@ -44244,3 +44244,12 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   The ceiling, the budget and the ledger are unchanged, and kernel_drift `--gap` reads this unit's row at the K.
 - P6. The prose that counts set BR's rows (X86/Coverage.lean `evexBcstTable`'s docstring, Main.lean, TRUSTBASE.md) moves
   400 → 412 only after P3 holds on both vendors, and it names the parts that read them.
+
+### 3a. P2 corrected BEFORE ANY BUILD (the same hour, before the first `saltbuild` of this tree)
+- P2 as sealed is wrong in its subject. `scripts/axiom_gate.sh` derives its population from `X86.lean`'s imports, the
+  model library. `Tests.AnchorsEvexBcst` is not in it, so the three new theorems can never enter its count. I wrote
+  "+3" from what the step adds, not from what the gate reads.
+- P2, restated: the gate reads CLEAN and its count EQUALS master b4706fc7's. This branch changes no file under `X86/` and
+  not `X86.lean` (`git diff --quiet origin/master -- X86 X86.lean`, rc 0), so the library it scans is master's, byte for
+  byte. So no separate master build is needed for the comparison.
+- What does check the three new theorems is the build: P1, each closing by `decide` in the kernel.
