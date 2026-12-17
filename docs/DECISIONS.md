@@ -44541,3 +44541,68 @@ fills or spills a mask, so every later Z2 step's silicon rows need them.
   271's registration edit, which changes that file anyway.
 - **Owed, unchanged:** the registrations of X86.Kop and Tests.AnchorsKmov, and the K after Z2-0 lands; the 4 prose-Lean
   re-reads at the PR.
+
+## D569 — Row 276, Z2-2: the opmask LOGIC and FLAGS (F1's other 30 mnemonics: kand, kandn, kor, kxor, kxnor, kadd, knot, kshiftl, kshiftr, kunpck, kortest, ktest), PREDICTIONS SEALED before any model change
+
+**Why.** AKV's order (seat price page §4, as the helm ruled it) is Z2-0's state, F1's moves, then F1's logic and flags,
+then the masking layer. Z2-1 (D567) built the moves. These 30 mnemonics are the rest of the opmask-register bucket. They
+compute k registers from k registers, and two of them (kortest, ktest) set flags. None touches memory or a vector
+register. They are how compiled code combines and tests masks, so the masking layer's rows will need them.
+
+### 1. The demand, read from the committed census (z2-1 bea6754d, `docs/DEMAND-CENSUS.md.json`)
+- The bucket `AVX-512 (opmask register instruction)` holds 1,553 over 34 mnemonics across the 9 userland columns.
+  `kmovTable` credits 1,254 of them (kmov b/w/d/q). **The remaining 299 are over 30 mnemonics:**
+  kxnor 91 (w 51, b 37, d 3) · kortest 65 (d 47, q 9, w 6, b 3) · kshift 47 (lb 26, rd 9, rb 5, rw 3, rq 2, lw 2) ·
+  knot 20 (d 9, q 8, w 3) · kandn 19 (q 9, d 8, w 2) · kadd 19 (b 18, w 1) · ktest 14 (w 12, q 2) ·
+  kunpck 11 (wd 5, dq 4, bw 2) · kand 10 (q 6, w 4) · kor 3 (w 2, d 1).
+- Every one is register-only (k registers, plus an imm8 for kshift), so no memory form and no address.
+
+### 2. The design
+1. **`KOp` grows, `Op` does not.** New arms:
+   `bin (f : KBin) (sz : Size) (dst src1 src2 : KReg)` with `KBin := and | andn | or | xor | xnor | add` ·
+   `not (sz) (dst src : KReg)` · `shl (sz) (dst src : KReg) (imm : BitVec 8)` · `shr (sz) (dst src : KReg) (imm : BitVec 8)` ·
+   `unpck (sz) (dst src1 src2 : KReg)` (sz ∈ {w, d, q}: the RESULT width; kunpckbw is `.w`) ·
+   `ortest (sz) (src1 src2 : KReg)` · `test (sz) (src1 src2 : KReg)`.
+2. **The SDM's rules** (Vol. 2A KANDW … KUNPCKBW, KORTESTW, KTESTW). `n` is `sz`'s width.
+   - **Logic and add:** dst[n-1:0] := f(src1[n-1:0], src2[n-1:0]). andn is (NOT src1) AND src2; xnor is NOT (src1 XOR src2);
+     add is the sum mod 2^n. dst[63:n] := 0.
+   - **not:** dst[n-1:0] := NOT src[n-1:0]; dst[63:n] := 0.
+   - **shift:** count = imm8[7:0]. If count ≤ n-1, dst[n-1:0] := src[n-1:0] shifted left (or logically right) by count;
+     otherwise dst[n-1:0] := 0. dst[63:n] := 0 in both cases.
+   - **unpck:** the low half of the result is src2's low n/2 bits, and the high half is src1's low n/2 bits (Intel order
+     `kunpckbw k1, k2, k3`: k1[7:0] = k3[7:0], k1[15:8] = k2[7:0]). dst[63:n] := 0.
+   - **kortest:** t := (src1 OR src2)[n-1:0]. ZF := (t = 0), CF := (t = all ones). OF, SF, AF, PF := 0. No k register is written.
+   - **ktest:** ZF := ((src1 AND src2)[n-1:0] = 0), CF := (((NOT src1) AND src2)[n-1:0] = 0). OF, SF, AF, PF := 0.
+     No k register is written.
+3. **The arms the compiler demands**, in the same commit as the arms of §2.1: `KOp.operands` (`[]` for every new arm),
+   `KOp.anyLocked`, `Op.mnemonic` (one spelling per (arm, width), so 30 names in demand plus their unused widths), `stepKOp`.
+   Flags are written through the model's existing flag setters, never a new path.
+4. **The referee is silicon alone** (x86isa implements no K entry, D566 §2). **Set BV** reuses set BU's probe frame
+   (`kmask_probe.c`, its rows header renamed). That frame seeds k0-7, three GPRs, the flags and the buffer, and reads all
+   of them back. The rows are derived twice: once by the rules above written directly, and once by a bit-list model.
+   They cover every (mnemonic, width) the SDM defines, not only the 30 in demand. Each binary arm is read with
+   dst = src1, with dst = src2, and with three distinct registers including k0 and k7. A destination is pre-seeded with 1s
+   above n. Each shift is read at counts 0, 1, n-1, n and 255. Each test is read on seeds that make ZF and CF each 0 and 1,
+   with the incoming flags all 1s and then all 0s, so a cleared flag is seen to clear.
+5. **The census:** `kmovTable` becomes the opmask table, with one row per mnemonic in demand, appended after kmov's four.
+   It is credited as each row's register-file form, as Z2-1 did.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. The only existing definitions or proofs edited are the arms §2.3 names, plus any exhaustive
+  match the compiler names. Their count is not predicted, and each one is listed in the result.
+- **P2.** Set BV's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Four wrong models are each refused on named rows: (w1) a write that keeps dst[63:n]; (w2) a shift by a count ≥ n
+  that is not zeroed (count taken mod n); (w3) kunpck with its halves swapped; (w4) kortest leaving OF, SF, AF and PF as
+  they were.
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKlogic.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the opmask-register bucket still holds 1,553 over 34 mnemonics, FEAT is unchanged,
+  and the AVX-512 credited total (the "EVEX line") rises by exactly 299, from 43,569 to 43,868 (92.55 % of 47,399).
+  Every other line is equal.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no k instruction, and no vector is added).
+
+### 4. WRONG IF
+- Silicon reads a set BV row differently from both derivations.
+- The census moves by anything but the one amount of P5.
+- An existing proof needs an edit beyond a new arm.
+- A cleared flag is not cleared on silicon. That would make §2.2's "OF, SF, AF, PF := 0" the SDM's text but not the part's,
+  a finding for both vendors' readings.
