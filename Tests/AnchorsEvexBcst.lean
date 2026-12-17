@@ -466,6 +466,16 @@ theorem d556_b_vpandd_x_m_2_1_pins :
       emAgrees (step ⟨.evexb (.logicm .andd .l128 (.lo .x2) (.lo .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.lo .x2)) off w flt) = true := by decide
 
 set_option maxRecDepth 8000 in
+theorem d556_b_vpandd_x_m_18_17_pins :
+  ([  -- 2 of hwprobe's 4 o_b_vpandd_x_m_18_17 rows (offsets a0 x) · vpandd (%rbx){1to4}, %xmm17, %xmm18 · x86isa refuses it
+    (0xdce05affb30638b4717d3c18598cafc35378d57b5b9f6e00fdeaf58044a652d29bb61ca13054cdcc09cf20f4f904898aace11dd0c0e3ead2fbbfb6e7dbeb828b, 0x042efc873101083f7901db0bfa2c53f0aeaf597ca3c2a069ddf690d2040447cd0f2d692ef6ebeea15fa4d0796840142f75efdb16ee4444ca7bc7ccd3eb25a691, 0x0dd6c35db02908bbb5b9efc4706b15384016ee202f7149434b539bff9992b680fa86905eb4c507b7ad8a8f28adce8941586e32a89c48784c4710a9d6563c8079, 0x6a31045ab4779833d8cff8bedd9d5196cfe4acb7af96eb20f64a07d5a2f71fae97561dbee8bda48e516dbb08ecfbd2369ae9aaf3b83726602902e7eaf95b023d, 0x2b89f1895798121d3bb29321d9ffde3e3b7e9acf0a451bc04d5e1b4dd055a9168404474120ee104941fa1ca5f7d14601f62daa96b41628b432fb8c1acdbc349b, 0x6872a18741ddbf9cd09fd77ac426d8c3d3c928a970cec5b551b565948f2d74eeeffde0d54316a847c1d3baa08f073833de29f02a1b4a3b006e68a00807f796c5, 0x000, 0, 0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000162c42688e94bad0f71d23496f85abb, 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000092e80ab390300220000042aa90580239, false),  -- o_b_vpandd_x_m_18_17_a0
+    (0x1c6b0cc4c3a5e4fb8e4b7b378974e66c66e15008c189b0c47ce5602c436e4dd806bf55c737c12d098074be281794ef48accbb2835719408fbf128b68d054189f, 0x00805eeadff77dce298d90f807d9fc252d702a3a1187a3bd87d80637c791148ced164f8e4dc73471f4ea0d54df0e34f080f111556175f7f57c5021f3acdbf393, 0x1467121add7563fe119b8c490ad66275b85c981499d199e5aa2940e0f36717fb6b865e7cee8c5a07ab11cbd18797b010cc3c613b68490b804a8fdd187bb9d2a5, 0x5a3cdbc6b48afa1a25285fdcd6251fbb7bb28e2b70661f538f00a86f3353e3f95c9a220f7f76b24c8b80b6ca468d8ea0ae5fd85e11b94cf559b65ccaaa0edf4d, 0xba6944897aa9b0fc65e5d91d4226357b81814004b86c04fa94eb6d39a3532ef0aeb42dc2c83589e9462d0299ba314e186d5ac53255ac96c838d4e034c50d7849, 0xf4b1f67bc60a888d142af83b18915c6ba8beb66a6d62db71d77f2f6ea4562936f979eba30af2ee119fe6dfd3cdeb7c9bec43ce706b336b731e5db4faa15dd7e3, 0x000, 62, 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000052b41677d93b9dfe60c22486e749ab0d, 0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a649880c0109080541000808a2088b0d, false)  -- o_b_vpandd_x_m_18_17_x
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × Nat × BitVec 512 × BitVec 512 × Bool)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, off, mi, w, flt) =>
+      let s := emPre z1 z2 z3 z17 z18 z19 f off .l128 mi
+      emAgrees (step ⟨.evexb (.logicm .andd .l128 (.hi .x2) (.hi .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.hi .x2)) off w flt) = true := by decide
+
+set_option maxRecDepth 8000 in
 theorem d556_b_vpandq_z_m_18_17_pins :
   ([  -- 2 of hwprobe's 4 o_b_vpandq_z_m_18_17 rows (offsets a0 x) · vpandq (%rbx){1to8}, %zmm17, %zmm18 · x86isa refuses it
     (0x478a3fddb12f527e50b56c24d115891418702553bd07a15bad35424d9c988e1fbb30a49efc9d0c5279d1fb486455bd0efe9a08548d36d5013a5b1f624a7f3a51, 0x2e506cff34ad381d053ded9f7d3253ced1e967eaabc2da63fb05d62eeb97c5450f5cd16c59c243aad58920f51d033d58daf2204bece09598119a6a222368c2b3, 0x49c6b3b272960f354666dad314baf8694c937bfe3d56c084c072485025ed990e2e6d97be4bc713ee01bf53e41459a7b02d520c449b787851bf554b6771ca61db, 0xaaa86ea47852070969da340ac750f75b319903d68afab6d2013c0a8c91357ac52ae908b59cb503161debb45123c9c628d744713c82b8767b2b8720c25a13f515, 0xaea510b8b314ca24aac0f2f5d5cd143a422fa943c356c6c05090ebe62b931bbdd628f65c9182925594544d32d0a5c20119d5a78e89d8c8a2d1f50b19965a9249, 0xbc3a3d104a70a0012dddf669f2a52fd6aaaab9a3bff66869c0e6b508cedaae69a24d6d41b96e8e0b4de584c189da925bf81afc106c1b6b430d64c132edc55167, 0x000, 0, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0a20422410500209095010008650521b0111021482f812920130020490305a810a61003494b002120d61901002c842280740503482b8523b0b01000012105011, false),  -- o_b_vpandq_z_m_18_17_a0
@@ -546,6 +556,16 @@ theorem d556_b_vpord_x_m_2_1_pins :
       emAgrees (step ⟨.evexb (.logicm .ord .l128 (.lo .x2) (.lo .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.lo .x2)) off w flt) = true := by decide
 
 set_option maxRecDepth 8000 in
+theorem d556_b_vpord_x_m_18_17_pins :
+  ([  -- 2 of hwprobe's 4 o_b_vpord_x_m_18_17 rows (offsets a0 x) · vpord (%rbx){1to4}, %xmm17, %xmm18 · x86isa refuses it
+    (0x79a1ab480d5bd7037d3126b3d08a995b9bb9aa7b649473bda12118bb5f7d915d0c7cc6be21d5521cc75883cb792c4f9367d549f20f0b6121b6e1e0303234361f, 0x21c6bd482f1be9797b48168a28bccced9b28597fb34fd6cd396eb5003fcf4cd628b8299d51206fefd49a56f93f4fa8f28cd6adf59fd6606b8e993d35c4bbf153, 0x71b325e48e6ad7a22fcd4ba3745fc96de277844c8bbbd42a1507d5f78961f504d3d445202be04cdeda5d6a54bcbbd1b7d07c9d158bbb4067f28662b6ac5aab29, 0xc05fa70b2b095bb58cd4be80e2cad063ba923bc9262a28cf8150a3c993ec4be99556b7616f9628f9583a8c56f9ec64444fbeb2fa822d91e48b8b95be1bbdf949, 0x0ddb163b9b3e1cf3d355abf0da698d55015a14a6a63db2d7170b8ea0def03f01a93b3ce50adbe7fbde271f25768e2898f7d7a80bceb0e7f95a860f1d8bf24f55, 0xeeae2f3447084f4e66051b5fd49925f86121233093f8a62036569889b1f1050d9b9977c49543ab48d1ad511a0bbb0899716135854844314d8266fcf16c461dd1, 0x000, 0, 0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000162c42688e94bad0f71d23496f85abb, 0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dffefafb96fddbff9ffbdfbf9ffdfbfb, false),  -- o_b_vpord_x_m_18_17_a0
+    (0xcbe69cfce6712c4003f044d41af3410de14d1977705f73984161b5d4ed5dabae8fb8f3369f3c2bb2eb741ad50c76a80763532a32c15fd21e3369b5694ce1f77b, 0x7e9bf586f4cbb534887f8784f50a8c484d93a95c20cf51150a72516d3b499899625c675a4c88db11ac46d6a971801cf2152ad1b6457a1bd60384ad722705b9bf, 0x0cc202ecb37661eda3f0cb8c1f63080cb7c061acc6053feb57dccde9ec91e9717852b567d2e7b258a13ab5f79063479e7fdfaad69550f0c6f67bac1db5d92075, 0x8a5d573b469eb55fba57682f344386b4f6cbaa429f3e6cd69c5f9c339cbf35ad63f3874f056b86ca49002846769a6b85a5219541e7a8e57c7911ecffe11ec84b, 0x2bbc71bd7a599811c8df286c99fb42ee30b448a758733c3dc83166cb325ef0d6b15870baf5d07793744eee8014434c7b945c4e2ea369519d9f3ff2db09d0d7e5, 0x247e3e1c0e3f335c4a8474c9119020b2474c19f7eab6631b9b82bc9eea982b3970da18a9e02d25a0b5c977564b854d0b86d546f1859bdeac7e0ad17ecd6309f5, 0x000, 62, 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000052b41677d93b9dfe60c22486e749ab0d, 0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e769bf4de7e9ef7dff59efffe75feb4f, false)  -- o_b_vpord_x_m_18_17_x
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × Nat × BitVec 512 × BitVec 512 × Bool)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, off, mi, w, flt) =>
+      let s := emPre z1 z2 z3 z17 z18 z19 f off .l128 mi
+      emAgrees (step ⟨.evexb (.logicm .ord .l128 (.hi .x2) (.hi .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.hi .x2)) off w flt) = true := by decide
+
+set_option maxRecDepth 8000 in
 theorem d556_b_vpxord_y_m_2_1_pins :
   ([  -- 2 of hwprobe's 4 o_b_vpxord_y_m_2_1 rows (offsets a0 x) · vpxord (%rbx){1to8}, %ymm1, %ymm2 · x86isa refuses it
     (0xf9ec0e83e1c209c1a3b4e2b1ce1b33f5c360ca980ddca027d5e1ed54ffd9e07fd101f4d9886d37155efbc76d748ebf6ca466af34cb245a1e6c6b6eb0f9371d77, 0xca090b9869f2b66ab3bf71639d08f49eaa9cbe3ce33a8254de137bac3469b1e32742820301f70cb345ae096305ec31eec68d82f57a1cfba014bc631c1d0ef18d, 0x04e8ce24de1ac10dfb8696b706ccf9ddcf8dca3364c6aebb072037c6607de56e92bde2c930438384beb2d3fdbb38d09bf9c4634cae8584cc0989a2fc373da80f, 0x1ddcc6b70e024eb4281637b410ef5b5b07a62a35272c216848ebc795ed68f5b8ef86e89a2c6d0c65c8caedf706a0e01f400852d29200bf443dcb661c54a82ed5, 0x4b3d8e3359c0085d3e5addf144bd01e87686441b9568f8b0cd68f5a1ccc5513a8b7458b7b377f1ab16050f2150e4dc65a9ab69f8d5aeabf4099948f166797201, 0xe3b29b508cdf8ce9acc3756e29c93b8f0ea42767e9772140dc7c79a7da74914b5aedb39f14026ef6b5131856b2faa1581b5750a775d3ab920996ac549ed9cca5, 0x8d5, 0, 0x0000000000000000000000000000000000000000000000000000000000000000e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000000000000000000000000000000000000000000000000000000047f9ae621e956daec8039dd6e276e5d7329ef58f5ddc00a5fa93340b6fcf47cc, false),  -- o_b_vpxord_y_m_2_1_a0
@@ -594,6 +614,16 @@ theorem d556_b_vpxord_x_m_2_1_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, off, mi, w, flt) =>
       let s := emPre z1 z2 z3 z17 z18 z19 f off .l128 mi
       emAgrees (step ⟨.evexb (.logicm .xord .l128 (.lo .x2) (.lo .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.lo .x2)) off w flt) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d556_b_vpxord_x_m_18_17_pins :
+  ([  -- 2 of hwprobe's 4 o_b_vpxord_x_m_18_17 rows (offsets a0 x) · vpxord (%rbx){1to4}, %xmm17, %xmm18 · x86isa refuses it
+    (0xe3af6c5f6e76ecd613287a7e0b02f8c8532fe52807ee98f4bcddb3571d8ae864e82328bd2a1770e8a930f5b7bd09f74fbb56f72bd1cd69bc66363faa7c00acbb, 0x3b8c85b40ff2165191039a6583ddefdaf5351f9d5b4448a7434b9521675d6685d6f0bb632815d6696d2adf63616e02fbe031321605c6a2f6c412caa6bc0bf695, 0x8f4fa659c410eda366b68389f8f4c5fb1a6dad7a1c7dbb5c9f7e557e41dc5fc759c7782d8c9d849aa84fbc92afb8366359d049d0232bb1e1750c97cdc66236a9, 0xbeb893f54721a2bef985a3541cf5c8c770f3a59c1782d8167760924ccaf98dddf35a4e9257495a70549be2faea94a2beeb7325b894defa4b9cc8a59e0f19c797, 0x23f71f6dc1a0d9896a1faa865cd69c7ecba968df287432443be62529d06243a753b9874ee0b1459b0b84456d3459180869ac58c76ae623621d0d880a319c0dbf, 0x8242ff2eff86132f449f2db3efdc14623f870ee24e8ab55085cf39f953fda2193cc37c27bc7608c98b919d95d0b018448cfedd95bd12bc26bad52ecd9654914b, 0x8d5, 0, 0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000162c42688e94bad0f71d23496f85abb, 0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007d8b7f030226a0f00a30ff2599e19d2c, false),  -- o_b_vpxord_x_m_18_17_a0
+    (0x1b0b2dc831301f997fc8592beba252a4f1431984509321f344eeeafc67649927438ae658880c6e4d7bc5da4197f4a80bc6296ca919949123cccadcff325ed4cd, 0x2d22d7dcaaf5cb6918f303d43f197ec9c8f0e8fadb29f0c507b546814c896293892e207b5dd82efbe2cc43dbdeae868f541f373ce19147f911127329169c7ccd, 0xe79da7adddaebed27cba74612276a6cd0465a64069a69288870647d5236a3b5418fd080186bdeab2e6f56eb7e566ba03e5d5cd7a4d96b56f9c25de9cc4bb4517, 0x663161bce24f261f4efede66c3b656ddd2ade072dd56b00a8ae8f378be2d96ee5769a344b9baf1962ef75f57d2aff5bc52e71392683eda159aac80f8a5afce49, 0xc9272fb90b017198851ffda380c0fe81019bbaf39bb4507e32aad1e04b2883a3043507b3fe8e05a1093f2168638177d9a8d1cd45d7038c27023d3d9e41f716e1, 0xe0e5e7c5c74e29e3db760d887ae417224089c5e4f517f8c2a4fcb866d8aadd1d1d826b3d6f0876ff339c2dbbd99dac5e8da84125af45a330b6ab0ac1c142156b, 0x8d5, 62, 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000052b41677d93b9dfe60c22486e749ab0d, 0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b5aeb89f8f7771187de52bf542e66544, false)  -- o_b_vpxord_x_m_18_17_x
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × Nat × BitVec 512 × BitVec 512 × Bool)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, off, mi, w, flt) =>
+      let s := emPre z1 z2 z3 z17 z18 z19 f off .l128 mi
+      emAgrees (step ⟨.evexb (.logicm .xord .l128 (.hi .x2) (.hi .x1) { base := some .rbx }), 6⟩ s) s 6 .l128 (some (.hi .x2)) off w flt) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d556_b_vpxorq_z_m_18_17_pins :
@@ -1027,7 +1057,7 @@ theorem d556_s_vpsllq_z_im_2_5_pins :
 
 /-- D556 §6 (B4): `evexBcstTable` (X86/Coverage.lean), the census's credit for set BR, is set BR's own forms: its
 rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above), so the table
-names nothing the model does not step with a broadcast. And every one of the 100 forms pinned above has a broadcast
+names nothing the model does not step with a broadcast. And every one of the 103 forms pinned above has a broadcast
 width (`EvexElem.bcast`, D555's table) and a memory source (`memEa?`), so `stepEvexBcst` steps it rather than
 refusing it (#UD). -/
 theorem d556_table_is_the_forms :
@@ -1095,6 +1125,7 @@ theorem d556_table_is_the_forms :
       (.logicm .andd .l512 (.lo .x2) (.lo .x1) { base := some .rbx }),
       (.logicm .andd .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .andd .l128 (.lo .x2) (.lo .x1) { base := some .rbx }),
+      (.logicm .andd .l128 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .andq .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .andq .l128 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .andq .l256 (.hi .x2) (.hi .x1) { base := some .rbx }),
@@ -1103,11 +1134,13 @@ theorem d556_table_is_the_forms :
       (.logicm .ord .l512 (.lo .x2) (.lo .x1) { base := some .rbx }),
       (.logicm .ord .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .ord .l128 (.lo .x2) (.lo .x1) { base := some .rbx }),
+      (.logicm .ord .l128 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xord .l256 (.lo .x2) (.lo .x1) { base := some .rbx }),
       (.logicm .xord .l256 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xord .l512 (.lo .x2) (.lo .x1) { base := some .rbx }),
       (.logicm .xord .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xord .l128 (.lo .x2) (.lo .x1) { base := some .rbx }),
+      (.logicm .xord .l128 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xorq .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xorq .l128 (.hi .x2) (.hi .x1) { base := some .rbx }),
       (.logicm .xorq .l256 (.hi .x2) (.hi .x1) { base := some .rbx }),

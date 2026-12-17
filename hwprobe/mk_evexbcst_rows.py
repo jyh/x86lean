@@ -129,7 +129,10 @@ def _relength(op, il, ia, ln):
 # "100 declared, 103 functions", and a KeyError. They join only by a step of their own (declared bytes, the asm, both vendors'
 # readings), never by a merge. `ops()` leaves them out BY NAME, and refuses if any of them is no longer derived, so this list
 # cannot go stale silently.
-AFTER_SEAL = {"o_b_vpandd_x_m_18_17": "AU D530", "o_b_vpord_x_m_18_17": "AU D530", "o_b_vpxord_x_m_18_17": "AU D530"}
+# D568 (row 269): the three joined by their own step (declared bytes, the asm, both vendors' readings), and the list is
+# EMPTY. It stays as the place a future append is named; an unnamed append still reds, because `BYTES` declares the
+# sealed population and the selftest refuses a function without declared bytes (D563 §1's red, at hwprobe).
+AFTER_SEAL = {}
 AFTER_SEAL_SEEN = set()
 
 

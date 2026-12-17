@@ -310,6 +310,12 @@ AT(o_b_vpandd_x_m_2_1_at)
         vpandd (%rbx){1to4}, %xmm1, %xmm2                   /* 62 f1 75 18 db 13 */
         POST
 
+FN(o_b_vpandd_x_m_18_17)
+        PRE
+AT(o_b_vpandd_x_m_18_17_at)
+        vpandd (%rbx){1to4}, %xmm17, %xmm18                 /* 62 e1 75 10 db 13 */
+        POST
+
 FN(o_b_vpandq_z_m_18_17)
         PRE
 AT(o_b_vpandq_z_m_18_17_at)
@@ -358,6 +364,12 @@ AT(o_b_vpord_x_m_2_1_at)
         vpord (%rbx){1to4}, %xmm1, %xmm2                    /* 62 f1 75 18 eb 13 */
         POST
 
+FN(o_b_vpord_x_m_18_17)
+        PRE
+AT(o_b_vpord_x_m_18_17_at)
+        vpord (%rbx){1to4}, %xmm17, %xmm18                  /* 62 e1 75 10 eb 13 */
+        POST
+
 FN(o_b_vpxord_y_m_2_1)
         PRE
 AT(o_b_vpxord_y_m_2_1_at)
@@ -386,6 +398,12 @@ FN(o_b_vpxord_x_m_2_1)
         PRE
 AT(o_b_vpxord_x_m_2_1_at)
         vpxord (%rbx){1to4}, %xmm1, %xmm2                   /* 62 f1 75 18 ef 13 */
+        POST
+
+FN(o_b_vpxord_x_m_18_17)
+        PRE
+AT(o_b_vpxord_x_m_18_17_at)
+        vpxord (%rbx){1to4}, %xmm17, %xmm18                 /* 62 e1 75 10 ef 13 */
         POST
 
 FN(o_b_vpxorq_z_m_18_17)
