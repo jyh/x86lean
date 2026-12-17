@@ -44500,3 +44500,21 @@ fills or spills a mask, so every later Z2 step's silicon rows need them.
     to 163 (STALE-CLAIM).
   - Riding this PR as well: math's L1 (erOk's docstring names a script that does not exist) and kent's LOW 1 on #278
     (49 row notes in X86/Coverage.lean read "no embedded rounding (Z4)", the 20 Z4-R mnemonics among them).
+
+### 8. Two reads on #278 that ride this PR, done (12-17 PST)
+- **math's L1** (@141,970,923): `EvexOp.erOk`'s docstring (X86/Semantics.lean) named `scripts/check_evex_er.py` as its third
+  source, and no such script exists. The source is `hwprobe/mk_evexer_anchors.py`, which asks clang for `{rn-sae}` on
+  every A8 register kind at every length, with `Tests/AnchorsEvexEr.lean`'s `d557_erOk_is_clangs` stating the answer by
+  `decide`. The docstring now names both.
+- **kent's LOW 1** (#278's non-author read): 49 `evexLaneTable` row notes read "no embedded rounding (Z4)", and the 20
+  Z4-R mnemonics are among them. They now say what the model does, in three classes read against `evexRndTable` and
+  `erOk`:
+  - The 20 table rows say "embedded rounding `{er}` at EVEX.512 on the register form, refereed (Z4-R, D557)".
+  - 25 rows say "stepped (`EvexOp.erOk`) but neither refereed nor credited (not in set BS)". These are the other 24 FMA3
+    kinds and `vcvtps2dq`, kent's reader's NOTE 1, and the note there was an under-claim.
+  - 4 are unchanged: `vcvtdq2pd`, `vcvtps2pd`, `vcvttpd2dq` and `vcvttps2dq`, which `erOk` refuses, so "no embedded
+    rounding" is still true of them.
+  `evexLaneTable` publishes only its `EVEX lane:` line, so COVERAGE.md is byte-identical.
+- Built: `saltbuild EXIT=0`, 167 jobs, 0 tagged errors (08:26:33-08:41:40 PST). `x86lean-diff coverage` leaves COVERAGE.md
+  byte-identical, `demand_census.py --check` is CLEAN, and `check_prose_lean.py --base origin/master` shows the same 8
+  findings as §7, none new.

@@ -2474,7 +2474,8 @@ def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
 /-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
 `{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
 `ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
-this: `scripts/check_evex_er.py` asks clang's assembler for `{rn-sae}` on every A8 kind. -/
+this: `hwprobe/mk_evexer_anchors.py` asks clang's assembler for `{rn-sae}` on every A8 register kind at every length,
+and `Tests/AnchorsEvexEr.lean`'s `d557_erOk_is_clangs` states its answer by `decide`. -/
 def EvexOp.erOk : EvexOp → Bool
   | .parith _ _ .l512 _ _ _ => true
   | .fma _ _ _ .l512 _ _ _ => true
