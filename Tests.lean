@@ -91,6 +91,7 @@ import Tests.AnchorsEvexBcst
 import Tests.AnchorsEvexEr
 import Tests.AnchorsKmov
 import Tests.AnchorsKlogic
+import Tests.AnchorsKmask
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

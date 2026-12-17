@@ -986,6 +986,7 @@ jobs:
           # D571: set BW (Z2-3a step 1b, part BW-L), the masking layer in set AT's frame with k0-k7; its selftest also
           # refuses a committed evexk_ops.S that differs from its --asm.
           python3 hwprobe/mk_evexk_rows.py --selftest
+          python3 hwprobe/mk_evexk_rows.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
