@@ -44345,7 +44345,7 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
 cheapest: no flags, no masking layer, and every operand is a register or memory. They are also the only way a program
 fills or spills a mask, so every later Z2 step's silicon rows need them.
 
-### 1. The demand, through the census's own pipeline (seat shelf paris-z59-z21-kmov-scan; AKV's wrapper)
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree; AKV's wrapper)
 - **Controls exact.** 47,399 AVX-512 instructions go through the pipeline (D450's figure), and the wrapper saw 47,399.
   1,553 k-mnemonic instructions over 34 mnemonics (AKV F1's figures).
 - **kmov is 1,254:** kmovd 651, kmovw 339, kmovq 168, kmovb 96.
@@ -44518,3 +44518,26 @@ fills or spills a mask, so every later Z2 step's silicon rows need them.
 - Built: `saltbuild EXIT=0`, 167 jobs, 0 tagged errors (08:26:33-08:41:40 PST). `x86lean-diff coverage` leaves COVERAGE.md
   byte-identical, `demand_census.py --check` is CLEAN, and `check_prose_lean.py --base origin/master` shows the same 8
   findings as §7, none new.
+
+### 9. P2 HELD on both vendors, and P6 HELD (12-17 PST)
+- **P2 HELD.** Set BU reads 60 rows with 0 disagreements on both vendors.
+  - AMD EPYC 9V74: hwprobe 50086002975 (ubuntu leg, at 7ba29b8).
+  - Intel Xeon Platinum 8370C: hwprobe 50104529895 (ubuntu leg, at 1780d3b). `cpuid.07.ebx f1bf2fbb`, `xcr0 000000e7`,
+    AVX512F, DQ and BW set.
+  - On each leg the plant reds exactly `kmovb_kk_2_1` (rc 1), and plant-op refuses on it (rc 2).
+  - The two legs ran at different commits. They read the same rows: the probe's generated rows header and
+    `kmask_ops.S`, derived from each commit's tree, are byte-identical (cmp). Between them only `mk_kmask_rows.py`'s
+    `strict_flags` call and one comment changed.
+  - macos-15-intel refused set BU by CPUID on both runs: that part has no AVX-512.
+- **P3 HELD** on the same legs. `--refuse-wrong` refuses w1-w4 on 27, 9, 9 and 15 of the 60 rows (Intel leg's log),
+  and the part then reads all 60 rows as the model derives them. So each wrong model disagrees with silicon on its rows.
+- **P6 HELD.** The full differential at this branch's head (1780d3b, yukon, 08:56-09:4x PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`, which is
+  record 58's whole-run line field for field. Its retired kernel-cost tail was stopped by pid after the verdict (rc 143).
+  It was a reading only, unmeasurable at this box's load (z59's run read rc 3), and it held the fleet build lock.
+- **A pointer to a file outside this tree, reworded.** §1's heading named a one-off scan by its file name. It now says
+  what the scan was. The same shape is in a `scripts/kernel_ceilings.txt` comment that Z2-0 added. That file is a kernel
+  reading input, so rewording it now would move Z2-0's reading digest away from KZ10's head. It is reworded at row
+  271's registration edit, which changes that file anyway.
+- **Owed, unchanged:** the registrations of X86.Kop and Tests.AnchorsKmov, and the K after Z2-0 lands; the 4 prose-Lean
+  re-reads at the PR.
