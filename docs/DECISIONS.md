@@ -44728,7 +44728,7 @@ register. They are how compiled code combines and tests masks, so the masking la
   - **MISSED in its letter:** "every other line is equal". Three more Markdown lines move. In the same three columns,
     "Not mapped at all, and therefore counted as NOT covered" falls by the same instances: −103, −100 and −96, so −299.
     The credited instances leave "unmapped" as they enter the EVEX line, so the census conserves each one. I wrote P5
-    from the credit, not from where the census had been counting those instances. It is the same miss as D568 §4's: a
+    from the credit, not from where the census had been counting those instances. It is the same miss as row 269's census prediction, recorded on that row's own branch: a
     prediction about a gate written from the change, not from the gate's population.
 - **Owed:** the prose (README, TRUSTBASE, and COVERAGE's `Opmask mov:` label, which now lists more than moves) · P6 ·
   the registration of `Tests.AnchorsKlogic` · the prose-Lean re-reads at the PR.
