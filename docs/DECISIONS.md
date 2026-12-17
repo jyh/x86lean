@@ -44753,3 +44753,14 @@ register. They are how compiled code combines and tests masks, so the masking la
   same 8 findings, key for key, before and after this edit.
 - **Owed:** P6 (the full differential's whole-run line) · the registration of `Tests.AnchorsKlogic` (katmai after KZ10)
   · the prose-Lean re-reads at Z2-1's PR, which this stack shares.
+
+### 11. P6 HELD
+- The full differential at this branch's head (5195a0fa, yukon, 12-17 13:00-13:07 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`. That is
+  record 58's whole-run line, field for field, as Z2-1's was (D567 §9). No vector is added and x86isa runs no k
+  instruction, as §3 predicted.
+- Its retired kernel-cost tail was stopped by pid after the verdict (no child left, the fleet lock free).
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD; P5 HELD in every figure and MISSED in one clause of its
+  letter (§9).
+- **Owed:** the registration of `Tests.AnchorsKlogic` (katmai after KZ10) and the Z2 K · the prose-Lean re-reads at
+  Z2-1's PR, which this stack shares · Z2-2's PR after Z2-1's.
