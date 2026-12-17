@@ -44896,3 +44896,40 @@ register. They are how compiled code combines and tests masks, so the masking la
 - The escapes kent's second read lists (§3b: F2, F4, F5, F6 and (b)), each re-driven by him on a fresh clone.
 - A dated brief filename. It is the same rule's subject, but a needle for it trips this gate's own fixtures, so it is
   left to its own step.
+
+## D572 — Z2's landing (rows 261 and 276, O4): Z2-0, Z2-1 and Z2-2 land as ONE PR under ONE K of record (KZ11), with every NEW unit registered on every surface before it; the stack merged forward, and row 275's arm merged in with the three history rows it owes
+
+### 1. Why one PR (D566 §8)
+- KZ10's ledger row (b4706fc7 → 7101739) cannot price a landing that carries X86.Opmask's registrations. They edit
+  `scripts/kernel_ceilings.txt`, a profiler path, so `records_step` does not slide the row past them (`--gap` rc 2 on a
+  synthetic merge). Z2-0 therefore does not land alone. Z2-1 and Z2-2 join it: one merge, one ledger step, one K.
+- KZ10 stays the price of Z2-0 alone, recorded in D566 §8, and is not a ledger row.
+- Neither D567 nor D569 seals a kernel prediction, so no sealed claim is split. Z4 is the precedent (one PR, one K over
+  D555-D564).
+- WRONG IF a reviewer needs Z2-0 or Z2-1 read alone. Re-read at the PR.
+
+### 2. The stack merged forward (12-17 PST)
+- z2-0 a9242ebe into z2-1 (0a2521cc): one conflict, this file, two appends at one point. D566 §8 is placed inside
+  D566's span, before D567. `kernel_ceilings.txt` and `ku_delta_budget.txt` merged clean.
+- z2-1 into z2-2 (73da105e): clean.
+- Row 275's arm (D570, 117fe2cb) into z2-2 (fe204e34): one conflict, this file (D565-D569, then D570, in number order).
+  - kent's F1 (bus @142,503,824 and @142,515,126): with the arm merged, `--history` named three stack commits, two
+    shapes each: 5ab71052 (`hwprobe/mk_kmask_rows.py`), af4bba45 (this file) and 71017398 (`kernel_ceilings.txt`).
+  - Three rows appended by `--history --write-baseline`. A row is keyed by commit, file and line hash, so one row accepts
+    both shapes on its line. The old file is a byte prefix of the new one (96 rows kept, 3 appended).
+  - At the merge: `--tree`, `--messages`, `--history`, `--range origin/master..HEAD` and `--self-test` rc 0 each.
+    `--tree` is green on `kernel_ceilings.txt` only because a9242ebe reworded that line whole (D566 §8).
+- No `.lean` file moved in any of the three merges (`git diff --stat adcb055b fe204e34 -- '*.lean'` is empty). The one
+  reading input they moved is `kernel_ceilings.txt`.
+
+### 3. The registrations: every NEW unit on every surface, before the K
+- **katmai**, from kz11a: `kernel_cost.py --emit-json --only-files`, two passes per head on katmai, 22:58-23:01Z, load1
+  1.42 to 2.58, Time Machine idle.
+  - Part A at z2-1's head bea6754d (`X86/Kop.lean`, `Tests/AnchorsKmov.lean`). Part B at z2-2's head adcb055b
+    (`Tests/AnchorsKlogic.lean`, and `Tests/AnchorsKmov.lean` again: one of its theorems changed between the two heads,
+    to read `kmovTable.take 4`). `X86/Kop.lean` is byte-equal at both heads.
+  - Copied by script, max(round(the larger pass × 3), 50): X86.Kop 50 (passes 0.981 and 1.01 ms), Tests.AnchorsKmov
+    1374 (457 and 458), Tests.AnchorsKlogic 2202 (734 and 732). Part B's AnchorsKmov (454 and 456) is printed as
+    CHECKED under its new line and is not registered twice.
+- **The runner pool and `@ku`**, from CI 50159476177 (adcb055b, dispatched). Its kernel-delta and ku-delta jobs print
+  the lines when they refuse the NEW units. OWED: the run is in its shards at this entry, and §4 follows it.
