@@ -44253,3 +44253,22 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   not `X86.lean` (`git diff --quiet origin/master -- X86 X86.lean`, rc 0), so the library it scans is master's, byte for
   byte. So no separate master build is needed for the comparison.
 - What does check the three new theorems is the build: P1, each closing by `decide` in the kernel.
+
+### 4. Read against the seal on yukon (before any silicon)
+- **P1 HELD.** The tree builds: `saltbuild EXIT=0`, 165 jobs, 0 tagged errors (both orders), and `Tests.AnchorsEvexBcst`
+  takes 118 s of build time. The three new `d556_*_pins` theorems close by `decide`.
+- **P2 HELD, as restated in §3a.** The axiom gate reads CLEAN over 12,777 declarations. The library it scans is master's
+  byte for byte, so its count is master's by the identity of its input; master's own count was not re-run. D557's 12,776
+  (at its seal) is one fewer because `d8067b19` added `evexRndTable` to `X86/Coverage.lean` after that reading.
+- **The width arm is now RUN.** It was NOT RUN at §2 for want of a built library. The committed widths equal the model's
+  table for all 20 mnemonics, and the set BR selftest passes whole.
+- **P4 MISSED in its letter; its substance held.** P4 said the census would "regenerate byte-identical". The staleness
+  gate (`demand_census.py --check`) refused instead: "the model's FORMS have moved (D352)", 1,835 vectors + 6,586 probe
+  forms → 6,589. The census counts hwprobe's functions as the model's forms, and this step adds three. Regenerated
+  from the corpus, ONE line moves: the `census-forms` header (probes 6,586 → 6,589, sha 4787b3a7 → be2a3379). Every
+  figure is unchanged, `docs/DEMAND-CENSUS.md.json` is byte-identical, `docs/COVERAGE.md` regenerates byte-identical,
+  and the gate then reads CLEAN.
+  ⇒ I wrote P4 from what the census CREDITS (no new mnemonic) and not from what its staleness key READS (every probe
+  form). The same miss as §3a: a prediction about a gate written from the change, not from the gate's population.
+- **Owed:** P3 on silicon (hwprobe on this branch's push, both vendors; an Intel leg is a draw of the ubuntu pool) ·
+  P5, the kernel cost of the one unit (a K on katmai once KZ10 ends, or this branch's CI shards) · P6, the prose, after P3.
