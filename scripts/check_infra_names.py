@@ -165,11 +165,11 @@ ALLOWED_BOXES = list(_infra.ALLOWED_BOXES)
 #   The count is printed on every run so a reader can compare it against the fleet map rather than
 #   trusting a date. Reconciled against the fleet roster on the date below -- its box column and its
 #   account column. Adding a box or an account means editing BOTH lines, deliberately.
-DECLARED_NAMES = 8
-DECLARED_RECONCILED = "2026-12-04"   # x86lean's list (scripts/infra_names.py): its 7 of 2026-10-18 plus the NAS name the siblings refuse since 2026-10-24
+DECLARED_NAMES = 9
+DECLARED_RECONCILED = "2026-12-16"   # x86lean's list (scripts/infra_names.py): its 7 of 2026-10-18 plus the two NAS names the siblings refuse (2026-10-24, 2026-12-16)
 
-# THE RECONCILIATION, FOR x86lean: the siblings refuse 11 stems; this list refuses 8 of them (every account stem, both
-# config-directory shapes, the machine that is not a measurement box here, and the NAS) and ALLOWS the other 3, the
+# THE RECONCILIATION, FOR x86lean: the siblings refuse 12 stems; this list refuses 9 of them (every account stem, both
+# config-directory shapes, the machine that is not a measurement box here, and both NAS names) and ALLOWS the other 3, the
 # measurement boxes, by the 2026-10-18 ruling. scripts/infra_names.py is the authority and its self-test prints both
 # counts; this note is a snapshot of it.
 

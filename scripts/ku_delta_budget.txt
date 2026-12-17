@@ -331,3 +331,7 @@ Tests.AnchorsEvexRnd @ku 9897702
 Tests.AnchorsEvexShrot @ku 43730209
 Tests.AnchorsEvexVbmi2 @ku 54932772
 X86.Bound14 @ku 1174977
+# Wave Z4 (D555-D559, STATUS rows 262-268): the 3 NEW units, the counts ku_delta printed on refusing them (CI run 49680173542 (6fcbf72f, dispatched, n = 4 ku shards)), copied by script from its shard records and checked against its log.
+Tests.AnchorsEvexBcst @ku 34208571
+Tests.AnchorsEvexEr @ku 17593313
+X86.EvexElem @ku 110
