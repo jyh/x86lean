@@ -44732,3 +44732,24 @@ register. They are how compiled code combines and tests masks, so the masking la
     prediction about a gate written from the change, not from the gate's population.
 - **Owed:** the prose (README, TRUSTBASE, and COVERAGE's `Opmask mov:` label, which now lists more than moves) · P6 ·
   the registration of `Tests.AnchorsKlogic` · the prose-Lean re-reads at the PR.
+
+### 10. The prose: the opmask moves, logic and flags
+- `docs/COVERAGE.md`'s section (from `Main.lean`) is now "Opmask moves, logic and flags", it says what the logic and
+  flags compute, it names set BV, and its line is `Opmask:`, since it lists more than moves. The census reads the new
+  label (`kmov_line`). A reader still asking for `Opmask mov:` refuses with rc 2 and never reads an empty line.
+  `kmovTable`'s docstring names the new label.
+- README's scope sentence names the logic and flags beside the four moves. TRUSTBASE.md names set BV's 189 rows and
+  both parts, and keeps a ⛔ line for what it said before.
+- The census's opmask sentence reads "an opmask instruction having no register-file form (Z2-1 and Z2-2, sets BU and
+  BV, D567 and D569)". Regenerated from the corpus, only that sentence moves, once in each of the 10 columns.
+  `docs/DEMAND-CENSUS.md.json` and `docs/P2-ROSTER.md` are byte-identical, and the gate reads CLEAN.
+- COPIES: a census of the old phrasings over every tracked text file but `docs/DECISIONS.md`, flattened across line
+  breaks ("Opmask mov:", "kmov having no register-file form", "but the four moves", "every other k form is wave Z2's",
+  "every other opmask register instruction stays out"). It finds three hits, each one meant: README's corrected
+  sentence ("but the four moves … and the logic and flags …"), TRUSTBASE.md's ⛔ line, and `kmov_line`'s docstring,
+  which names the old label as history. Those three are also the search's positive control.
+- `saltbuild EXIT=0`, 171 jobs, 0 errors (yukon, 12-17 12:19-12:32 PST). The census selftest (438 arms) and both
+  generators' selftests pass. `check_readme_snapshot` reads CLEAN (22 headline numbers). `check_prose_lean` reads the
+  same 8 findings, key for key, before and after this edit.
+- **Owed:** P6 (the full differential's whole-run line) · the registration of `Tests.AnchorsKlogic` (katmai after KZ10)
+  · the prose-Lean re-reads at Z2-1's PR, which this stack shares.

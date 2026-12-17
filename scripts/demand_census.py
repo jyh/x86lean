@@ -523,12 +523,12 @@ def kmov_mnemonics():
 def kmov_refusal(kmov, md, model):
     """⭐ Z2-1 (D567 §7): why the `kmovTable` rows cannot be credited, or None. NOT `evex_attr_refusal`'s rule: that rule asks
     each row's REGISTER-FILE decision, and kmov has no register-file form (every instance names a `%k`). So three checks:
-    the GENERATED COVERAGE.md's `Opmask mov:` line names exactly the table; every row is a k mnemonic, the only names the
+    the GENERATED COVERAGE.md's `Opmask:` line names exactly the table; every row is a k mnemonic, the only names the
     opmask bucket holds (any other row is a credit no instance can reach); and no row is a name the model already credits
     (a main-table, VEX-table, silicon, T-bound or EVEX-line name), because the credit is keyed by the bare mnemonic and one
     key would then sit on two lines. A function, not an inline block, so the selftest drives each refusal."""
     if md != kmov:
-        return (f"docs/COVERAGE.md's `Opmask mov:` line and `kmovTable` disagree — only in COVERAGE.md: "
+        return (f"docs/COVERAGE.md's `Opmask:` line and `kmovTable` disagree — only in COVERAGE.md: "
                 f"{sorted(md - kmov)}; only in the table: {sorted(kmov - md)}. Regenerate COVERAGE.md.")
     notk = sorted(m for m in kmov if not m.startswith("k"))
     if notk:
@@ -682,8 +682,9 @@ def evex_rnd_line(text):
 
 
 def kmov_line(text):
-    """⭐ Z2-1 (D567 §7): the `Opmask mov:` line (`kmovTable`)."""
-    return evex_attr_line(text, "Opmask mov:", "D567")
+    """⭐ Z2-1 (D567 §7): the `Opmask:` line (`kmovTable`; it read `Opmask mov:` until Z2-2 added the logic and flags,
+    D569 §10)."""
+    return evex_attr_line(text, "Opmask:", "D567")
 
 
 def model_mnemonics():
@@ -2444,7 +2445,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"family C4, a VEX.128-only row at EVEX.128, set BD, D522); and, in `{AVX512_BCST}`, an `evexBcstTable` row's "
                  f"unmasked `{{1toN}}` instructions, under its register-file key (Z4-B, set BR, D556), and in `{AVX512_RND}` an `evexRndTable` row's unmasked "
                  f"`{{er}}` instructions, the same way (Z4-R, set BS, D557); and in `{AVX512_KREG}` a `kmovTable` row's "
-                 f"instructions, under its own mnemonic, kmov having no register-file form (Z2-1, set BU, D567); "
+                 f"instructions, under its own mnemonic, an opmask instruction having no register-file form (Z2-1 and "
+                 f"Z2-2, sets BU and BV, D567 and D569); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "

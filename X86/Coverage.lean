@@ -3421,7 +3421,7 @@ by silicon alone, on an Intel and an AMD part; x86isa implements none of its K e
 another credit, as `evexBcstTable` and `evexRndTable` are: an opmask instruction has no register-file form, so the demand
 census credits a row's `AVX-512 (opmask register instruction)` instances under the row's own mnemonic on its EVEX line,
 and refuses a row it already credits under that name elsewhere (`kmov_refusal`); `docs/COVERAGE.md` publishes it as one
-`Opmask mov:` line. Each block in demand order (D567 §1, D569 §1); `Tests/AnchorsKmov.lean` and `Tests/AnchorsKlogic.lean`
+`Opmask:` line. Each block in demand order (D567 §1, D569 §1); `Tests/AnchorsKmov.lean` and `Tests/AnchorsKlogic.lean`
 prove the rows are the mnemonics the model's own `.kop` forms carry, and `mk_kmask_rows.py --selftest` and
 `mk_klogic_rows.py --selftest` that they are set BU's and set BV's. `shapes` are Intel order, destination first. -/
 def kmovTable : List Row :=
