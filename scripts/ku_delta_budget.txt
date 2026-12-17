@@ -335,3 +335,5 @@ X86.Bound14 @ku 1174977
 Tests.AnchorsEvexBcst @ku 34208571
 Tests.AnchorsEvexEr @ku 17593313
 X86.EvexElem @ku 110
+# Wave Z2-0 (D566, STATUS rows 261 and 271): the 1 NEW unit, the count ku_delta printed on refusing it (CI run 50075626119 (52d6f49f, dispatched, n = 4 ku shards)), copied by script from its shard records and checked against its log.
+X86.Opmask @ku 1571
