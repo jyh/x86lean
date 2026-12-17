@@ -44272,3 +44272,13 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   form). The same miss as §3a: a prediction about a gate written from the change, not from the gate's population.
 - **Owed:** P3 on silicon (hwprobe on this branch's push, both vendors; an Intel leg is a draw of the ubuntu pool) ·
   P5, the kernel cost of the one unit (a K on katmai once KZ10 ends, or this branch's CI shards) · P6, the prose, after P3.
+
+### 5. P3 on silicon: AMD HELD, Intel owed
+- **AMD EPYC 9V74** (hwprobe 50121476331, the ubuntu leg, at c13ab4f7): `rows 412 (fault 0, run 412) disagreements 0`.
+  - The plant reds exactly `o_a_vpaddd_z_m_18_17_a0` (REGISTERS DIFFER), and plant-mem reds exactly
+    `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), each rc 1. plant-op refuses, rc 2.
+  - The leg's own selftest passes, `--asm` included. The probe's guard reads AVX512_VNNI and GFNI present
+    (`cpuid.07.ecx 00405fc6`, required `00000900`).
+- macos-15-intel refuses set BR by CPUID (no AVX-512), as on every run.
+- **Intel is owed.** The ubuntu pool draws AMD or Intel per job. hwprobe 50127212270 (dispatched at c13ab4f7) is the
+  next draw. P3 holds only when an Intel part reads the 412 rows with 0 disagreements.
