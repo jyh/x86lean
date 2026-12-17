@@ -44209,3 +44209,38 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 7. Owed (row 267)
 - Push the row and this entry. Then CI by job at the new head, the runner's delta step included; preflight whole on one
   still tree; #276 out of draft. The merge is kent's.
+
+## D568 — Row 269 (O4): set BR's three registers-16-31 twins at 128 bits join by a step of their own, SEALED BEFORE ANY BUILD; `AFTER_SEAL` is emptied, the population grows 100 → 103 functions and 400 → 412 rows, and the pins 200 → 206
+
+### 1. What joins, and why it is a step of its own
+- D563 left out three functions by name: `o_b_vpandd_x_m_18_17`, `o_b_vpord_x_m_18_17` and `o_b_vpxord_x_m_18_17`. Set AU's
+  D530 appended them (the logic ops' memory form at 128 bits, registers 16-31), and set BR derives its population from
+  set AU's generator. Set BR already reads the same three mnemonics at 128 bits with registers 0-15 (`_relength`).
+- They join only with declared bytes, the asm and both vendors' readings (D563 §3), on a branch off master b4706fc7
+  (paris/r269-br-twins), after Z4 landed. They are not part of any Z2 K: no Z2 branch carries this change.
+- `AFTER_SEAL` becomes an empty dict and stays in the code. An unnamed append still reds: `BYTES` declares the sealed
+  population, and the selftest refuses a function without declared bytes. That arm is the one hwprobe read red in D563 §1.
+
+### 2. Derived before this seal (Python only, no Lean, no silicon)
+- `--bytes`: three entries added, the other 100 unchanged. `62e17510db13` (vpandd), `62e17510eb13` (vpord) and
+  `62e17510ef13` (vpxord), `(%rbx){1to4}, %xmm17, %xmm18`.
+- `--asm`: three FN blocks added to `evexbcst_ops.S`, and nothing else moves.
+- `--summary`: `rows 412 functions 103`. The selftest passes (the width arm is NOT RUN here, as declared, because this
+  worktree has no built library yet). Both wrong models are still refused: (a) at 400 of 412 rows, (b) at 404 of 412.
+- `mk_evexbcst_anchors.py`: the block grows 1,132 → 1,165 lines. `--check` and the selftest pass: 206 of 206 rows pinned,
+  103 theorems, 19 IN mnemonics.
+- Seeds are drawn per row by name, so no existing row's seeds or WANT can move. The diff adds rows and changes no row.
+
+### 3. Predictions, sealed here
+- P1. The full tree builds: `saltbuild EXIT=0`, 0 tagged errors. The three new `d556_*_pins` theorems close by `decide`.
+- P2. The axiom gate reads CLEAN. Its count is exactly 3 more than master b4706fc7's in the same worktree, which is built
+  first for the purpose.
+- P3. Each vendor reads 412 rows with 0 disagreements. Each plant fires on exactly its own row. plant-op refuses on the
+  first function (`o_n_vpdpbusd_x_m_2_1`, unchanged). Every new row passes on both an Intel and an AMD part.
+- P4. Nothing in the census moves: `docs/DEMAND-CENSUS.md`, its JSON and `docs/COVERAGE.md` regenerate byte-identical.
+  The three mnemonics are already credited (`evexBcstTable` is unchanged, and so is the `EVEX bcst:` line).
+- P5. Kernel cost: `Tests.AnchorsEvexBcst` rises by about 3 % (6 more pins on 200). That is inside its x3 ceilings
+  (katmai 211,500, runner pool 411,000) and the default relative budget (23.3 %). No other unit moves.
+  The ceiling, the budget and the ledger are unchanged, and kernel_drift `--gap` reads this unit's row at the K.
+- P6. The prose that counts set BR's rows (X86/Coverage.lean `evexBcstTable`'s docstring, Main.lean, TRUSTBASE.md) moves
+  400 → 412 only after P3 holds on both vendors, and it names the parts that read them.
