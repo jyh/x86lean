@@ -1046,4 +1046,4 @@ EVEX er: `vfmadd213pd` `vfmadd231pd` `vfmadd213ps` `vmulpd` `vmulps` `vsubps` `v
 
 Each mnemonic below is computed by the model between k registers, GPRs and memory: `Op.kop`, stepped by `stepKOp` (a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`; a store writes the operand's width). Refereed by silicon alone (set BU, hwprobe/mk_kmask_rows.py, 60 rows derived twice, all eight k registers read back); x86isa implements none of its K entries (D566 §2). Their instances are credited on the census's EVEX line under their own mnemonic, kmov having no register-file form, never in the figures above; every other opmask register instruction stays out of scope.
 
-Opmask mov: `kmovd` `kmovw` `kmovq` `kmovb`
+Opmask mov: `kmovd` `kmovw` `kmovq` `kmovb` `kxnorw` `kortestd` `kxnorb` `kshiftlb` `kaddb` `ktestw` `kandnq` `knotd` `kortestq` `kshiftrd` `kandnd` `knotq` `kandq` `kortestw` `kshiftrb` `kunpckwd` `kandw` `kunpckdq` `knotw` `kortestb` `kshiftrw` `kxnord` `kandnw` `korw` `kshiftlw` `kshiftrq` `ktestq` `kunpckbw` `kaddw` `kord`

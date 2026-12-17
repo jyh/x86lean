@@ -3412,14 +3412,18 @@ def evexRndTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
   ]
 
-/-- ⭐ Z2-1 (D567 §7): the OPMASK MOVES table. `kmovb`, `kmovw`, `kmovd` and `kmovq` between k registers, GPRs and memory
-(`Op.kop`, stepped by `stepKOp`; state access in `X86/Kop.lean`), refereed by silicon alone (set BU,
-`hwprobe/mk_kmask_rows.py`, 60 rows derived twice); x86isa implements none of its K entries (D566 §2). NOT an attribute of
-another credit, as `evexBcstTable` and `evexRndTable` are: kmov has no register-file form, so the demand census credits a
-row's `AVX-512 (opmask register instruction)` instances under the row's own mnemonic on its EVEX line, and refuses a row it
-already credits under that name elsewhere (`kmov_refusal`); `docs/COVERAGE.md` publishes it as one `Opmask mov:` line. In
-demand order (D567 §1); `Tests/AnchorsKmov.lean` proves the rows are the mnemonics the model's own `.kop` forms carry, and
-`mk_kmask_rows.py --selftest` that they are set BU's. `shapes` are Intel order, destination first. -/
+/-- ⭐ Z2-1 (D567 §7), Z2-2 (D569 §9): the OPMASK table. Its first four rows are the moves, `kmovd`, `kmovw`, `kmovq` and
+`kmovb` between k registers, GPRs and memory (set BU, `hwprobe/mk_kmask_rows.py`, 60 rows derived twice). The other thirty
+are the logic and flags in demand: `kand`, `kandn`, `kor`, `kxnor`, `kadd`, `knot`, `kshiftl`, `kshiftr`, `kunpck`,
+`kortest` and `ktest` at the widths compiled code uses (set BV, `hwprobe/mk_klogic_rows.py`, 189 rows derived twice over
+all 47 widths the SDM defines). Every row is `Op.kop`, stepped by `stepKOp` (state access in `X86/Kop.lean`), and refereed
+by silicon alone, on an Intel and an AMD part; x86isa implements none of its K entries (D566 §2). NOT an attribute of
+another credit, as `evexBcstTable` and `evexRndTable` are: an opmask instruction has no register-file form, so the demand
+census credits a row's `AVX-512 (opmask register instruction)` instances under the row's own mnemonic on its EVEX line,
+and refuses a row it already credits under that name elsewhere (`kmov_refusal`); `docs/COVERAGE.md` publishes it as one
+`Opmask mov:` line. Each block in demand order (D567 §1, D569 §1); `Tests/AnchorsKmov.lean` and `Tests/AnchorsKlogic.lean`
+prove the rows are the mnemonics the model's own `.kop` forms carry, and `mk_kmask_rows.py --selftest` and
+`mk_klogic_rows.py --selftest` that they are set BU's and set BV's. `shapes` are Intel order, destination first. -/
 def kmovTable : List Row :=
   [ { mnemonic := "kmovd", shapes := "k,k · k,m · m,k · k,r32 · r32,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
@@ -3429,6 +3433,66 @@ def kmovTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
   , { mnemonic := "kmovb", shapes := "k,k · k,m · m,k · k,r32 · r32,k", note := "the opmask move (Z2-1, D567): a k destination takes the source's low bits zero-extended to 64; a GPR destination is written at 32 bits, or 64 for `kmovq`, zero-extended; a store writes the operand's width · VEX 0F 90-93 · refereed by silicon alone (set BU) · x86isa implements no K entry (D566 §2)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD" }
+  , { mnemonic := "kxnorw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT (src1 XOR src2) on the low n bits, dst[63:n] := 0 · VEX 0F 46 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KXNORW/KXNORB/KXNORQ/KXNORD" }
+  , { mnemonic := "kortestd", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 OR src2) = 0, CF := it is all ones, OF SF AF PF := 0 · VEX 0F 98 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORTESTW/KORTESTB/KORTESTQ/KORTESTD" }
+  , { mnemonic := "kxnorb", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT (src1 XOR src2) on the low n bits, dst[63:n] := 0 · VEX 0F 46 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KXNORW/KXNORB/KXNORQ/KXNORD" }
+  , { mnemonic := "kshiftlb", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src << imm8 on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 32-33 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD" }
+  , { mnemonic := "kaddb", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 + src2 mod 2^n, dst[63:n] := 0 · VEX 0F 4A · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KADDW/KADDB/KADDQ/KADDD" }
+  , { mnemonic := "ktestw", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 AND src2) = 0, CF := ((NOT src1) AND src2) = 0, OF SF AF PF := 0 · VEX 0F 99 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KTESTW/KTESTB/KTESTQ/KTESTD" }
+  , { mnemonic := "kandnq", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := (NOT src1) AND src2 on the low n bits, dst[63:n] := 0 · VEX 0F 42 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KANDNW/KANDNB/KANDNQ/KANDND" }
+  , { mnemonic := "knotd", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT src on the low n bits, dst[63:n] := 0 · VEX 0F 44 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KNOTW/KNOTB/KNOTQ/KNOTD" }
+  , { mnemonic := "kortestq", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 OR src2) = 0, CF := it is all ones, OF SF AF PF := 0 · VEX 0F 98 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORTESTW/KORTESTB/KORTESTQ/KORTESTD" }
+  , { mnemonic := "kshiftrd", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src >> imm8 (logical) on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 30-31 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD" }
+  , { mnemonic := "kandnd", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := (NOT src1) AND src2 on the low n bits, dst[63:n] := 0 · VEX 0F 42 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KANDNW/KANDNB/KANDNQ/KANDND" }
+  , { mnemonic := "knotq", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT src on the low n bits, dst[63:n] := 0 · VEX 0F 44 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KNOTW/KNOTB/KNOTQ/KNOTD" }
+  , { mnemonic := "kandq", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 AND src2 on the low n bits, dst[63:n] := 0 · VEX 0F 41 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KANDW/KANDB/KANDQ/KANDD" }
+  , { mnemonic := "kortestw", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 OR src2) = 0, CF := it is all ones, OF SF AF PF := 0 · VEX 0F 98 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORTESTW/KORTESTB/KORTESTQ/KORTESTD" }
+  , { mnemonic := "kshiftrb", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src >> imm8 (logical) on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 30-31 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD" }
+  , { mnemonic := "kunpckwd", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1's low half over src2's low half, dst[63:n] := 0 · VEX 0F 4B · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KUNPCKBW/KUNPCKWD/KUNPCKDQ" }
+  , { mnemonic := "kandw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 AND src2 on the low n bits, dst[63:n] := 0 · VEX 0F 41 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KANDW/KANDB/KANDQ/KANDD" }
+  , { mnemonic := "kunpckdq", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1's low half over src2's low half, dst[63:n] := 0 · VEX 0F 4B · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KUNPCKBW/KUNPCKWD/KUNPCKDQ" }
+  , { mnemonic := "knotw", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT src on the low n bits, dst[63:n] := 0 · VEX 0F 44 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KNOTW/KNOTB/KNOTQ/KNOTD" }
+  , { mnemonic := "kortestb", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 OR src2) = 0, CF := it is all ones, OF SF AF PF := 0 · VEX 0F 98 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORTESTW/KORTESTB/KORTESTQ/KORTESTD" }
+  , { mnemonic := "kshiftrw", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src >> imm8 (logical) on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 30-31 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD" }
+  , { mnemonic := "kxnord", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := NOT (src1 XOR src2) on the low n bits, dst[63:n] := 0 · VEX 0F 46 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KXNORW/KXNORB/KXNORQ/KXNORD" }
+  , { mnemonic := "kandnw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := (NOT src1) AND src2 on the low n bits, dst[63:n] := 0 · VEX 0F 42 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KANDNW/KANDNB/KANDNQ/KANDND" }
+  , { mnemonic := "korw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 OR src2 on the low n bits, dst[63:n] := 0 · VEX 0F 45 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORW/KORB/KORQ/KORD" }
+  , { mnemonic := "kshiftlw", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src << imm8 on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 32-33 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD" }
+  , { mnemonic := "kshiftrq", shapes := "k,k,i", note := "the opmask logic and flags (Z2-2, D569): dst := src >> imm8 (logical) on the low n bits, 0 at a count >= n, dst[63:n] := 0 · VEX 0F3A 30-31 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD" }
+  , { mnemonic := "ktestq", shapes := "k,k", note := "the opmask logic and flags (Z2-2, D569): flags only: ZF := (src1 AND src2) = 0, CF := ((NOT src1) AND src2) = 0, OF SF AF PF := 0 · VEX 0F 99 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KTESTW/KTESTB/KTESTQ/KTESTD" }
+  , { mnemonic := "kunpckbw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1's low half over src2's low half, dst[63:n] := 0 · VEX 0F 4B · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KUNPCKBW/KUNPCKWD/KUNPCKDQ" }
+  , { mnemonic := "kaddw", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 + src2 mod 2^n, dst[63:n] := 0 · VEX 0F 4A · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KADDW/KADDB/KADDQ/KADDD" }
+  , { mnemonic := "kord", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 OR src2 on the low n bits, dst[63:n] := 0 · VEX 0F 45 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORW/KORB/KORQ/KORD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

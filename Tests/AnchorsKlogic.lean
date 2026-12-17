@@ -996,4 +996,40 @@ theorem bv_ktestq_z0c0_f0 : kbAgrees (step ⟨.kop (.test .q .k2 .k6), 5⟩ (kbP
 
 -- ⟦SET BV KLOGIC PINS END⟧
 
+/-- D569 §9 (Z2-2 step 2): `kmovTable`'s rows after the moves (X86/Coverage.lean), the census's credit for set BV, are
+the model's own opmask logic and flags: they are, in order, the mnemonics `Op.mnemonic` gives one `.kop` form at each
+width in demand (the census's demand order), so the table names nothing the model does not step. -/
+theorem d569_table_is_the_forms :
+    (kmovTable.drop 4).map Row.mnemonic =
+      ([.kop (.bin .xnor .w .k1 .k2 .k3),
+       .kop (.ortest .d .k1 .k2),
+       .kop (.bin .xnor .b .k1 .k2 .k3),
+       .kop (.shl .b .k1 .k2 0),
+       .kop (.bin .add .b .k1 .k2 .k3),
+       .kop (.test .w .k1 .k2),
+       .kop (.bin .andn .q .k1 .k2 .k3),
+       .kop (.not .d .k1 .k2),
+       .kop (.ortest .q .k1 .k2),
+       .kop (.shr .d .k1 .k2 0),
+       .kop (.bin .andn .d .k1 .k2 .k3),
+       .kop (.not .q .k1 .k2),
+       .kop (.bin .and .q .k1 .k2 .k3),
+       .kop (.ortest .w .k1 .k2),
+       .kop (.shr .b .k1 .k2 0),
+       .kop (.unpck .wd .k1 .k2 .k3),
+       .kop (.bin .and .w .k1 .k2 .k3),
+       .kop (.unpck .dq .k1 .k2 .k3),
+       .kop (.not .w .k1 .k2),
+       .kop (.ortest .b .k1 .k2),
+       .kop (.shr .w .k1 .k2 0),
+       .kop (.bin .xnor .d .k1 .k2 .k3),
+       .kop (.bin .andn .w .k1 .k2 .k3),
+       .kop (.bin .or .w .k1 .k2 .k3),
+       .kop (.shl .w .k1 .k2 0),
+       .kop (.shr .q .k1 .k2 0),
+       .kop (.test .q .k1 .k2),
+       .kop (.unpck .bw .k1 .k2 .k3),
+       .kop (.bin .add .w .k1 .k2 .k3),
+       .kop (.bin .or .d .k1 .k2 .k3)] : List Op).map Op.mnemonic := by decide
+
 end X86.Tests.Klogic

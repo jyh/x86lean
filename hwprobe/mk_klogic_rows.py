@@ -37,7 +37,8 @@ usage:
   mk_klogic_rows.py --selftest       the two derivations agree on every row, the encoder's controls hold, every
                                      (mnemonic, width) the SDM defines is present with D569 §2.4's shapes, every
                                      mnemonic in the committed census's demand (D569 §1) is a row, --refuse-wrong and
-                                     --check pass
+                                     --check pass, and (D569 §9) the census's `kmovTable`, after set BU's moves, is
+                                     exactly that demand's mnemonics in demand order
 """
 import os
 import sys
@@ -461,6 +462,30 @@ def demand_cover():
     return fails
 
 
+def census_credit():
+    """D569 §9: `kmovTable` (X86/Coverage.lean), after its kmov rows, is exactly the mnemonics of D569 §1's demand, in
+    the census's demand order (count descending, then name), each a set BV row. Returns the number of failures."""
+    import demand_census as dc
+    order = dc.evex_attr_order("kmovTable", "D569")
+    rest = [m for m in order if not m.startswith("kmov")]
+    head = order[:len(order) - len(rest)]
+    want = sorted(DEMAND, key=lambda m: (-DEMAND[m], m))
+    fails = 0
+    if any(not m.startswith("kmov") for m in head):
+        print(f"FAIL kmovTable's first rows are not all kmov: {head}"); fails += 1
+    if rest != want:
+        print(f"FAIL kmovTable after the moves is not D569 §1's demand in demand order: only in the table "
+              f"{sorted(set(rest) - set(want))}; only in the demand {sorted(set(want) - set(rest))}; order equal "
+              f"{rest == [m for m in want if m in rest]}"); fails += 1
+    mine = {mnemonic(r) for r in rows()}
+    if set(rest) - mine:
+        print(f"FAIL kmovTable rows that are no set BV row: {sorted(set(rest) - mine)}"); fails += 1
+    if not fails:
+        print(f"klogic census credit: OK (kmovTable after its {len(head)} kmov rows = D569 §1's {len(rest)} mnemonics in "
+              f"demand order, each a set BV row)")
+    return fails
+
+
 def shapes():
     """D569 §2.4's shapes, per mnemonic. Returns a list of failure lines."""
     bad = []
@@ -524,6 +549,7 @@ def selftest():
     if not refuse_wrong(verbose=False):
         print("FAIL a wrong model is refused on no row"); fails += 1
     fails += demand_cover()
+    fails += census_credit()
     fails += check()
     print(f"mk_klogic_rows --selftest: {'PASS' if fails == 0 else 'FAIL'} ({len(rows())} rows over {len(have)} mnemonics, "
           f"{len(ENC_CONTROLS)} encoder controls, {len(WRONG)} wrong models, two derivations)")

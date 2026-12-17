@@ -44694,3 +44694,41 @@ register. They are how compiled code combines and tests masks, so the masking la
   parts read every one of those rows as the rule does. So silicon refuses all four.
 - **Owed:** step 2 (the census credit and P5) · P6 · the registration of `Tests.AnchorsKlogic` · the prose (README,
   TRUSTBASE, COVERAGE) · the prose-Lean re-reads at the PR.
+
+### 9. Step 2: the census credit of set BV (P5)
+- **`kmovTable` becomes the opmask table** (§2.5). The 30 mnemonics of §1's demand are appended after kmov's four, in the
+  census's demand order (count descending, then name), read from the committed census and never typed: kxnorw 51,
+  kortestd 47, kxnorb 37, kshiftlb 26, kaddb 18, ktestw 12, … kaddw 1, kord 1. Each is credited as kmov's are, under its
+  own mnemonic on the EVEX line in the opmask bucket. It has no register-file form to ask, and no other line credits a
+  k name (`kmov_refusal`, unchanged). The table keeps its name, so every reader of it reads the 34 rows unchanged.
+- **The ties, each red against the old state:**
+  - `Tests/AnchorsKlogic.lean`'s `d569_table_is_the_forms`: `(kmovTable.drop 4).map Row.mnemonic` equals the 30
+    mnemonics of the model's own `.kop` forms, by `decide`. `Tests/AnchorsKmov.lean`'s `d567_table_is_the_forms` now
+    reads `kmovTable.take 4`; its forms are unchanged. That is the one existing statement edited, and the table's growth
+    requires it.
+  - `mk_klogic_rows.py --selftest`'s `census_credit`: after the kmov rows, the table is exactly §1's demand in demand
+    order, and each row is a set BV row. Run backwards on two mutants of the table, it reds both: two rows swapped, and
+    one row dropped. The control passes.
+  - `mk_kmask_rows.py`'s `census_credit` is widened. The table's kmov rows, and its first four rows, are set BU's. It read
+    red on the 34-row table before the edit and green after.
+  - `demand_census.py --selftest`: the arm that named kandw as a k mnemonic with no row now names kandd. kandd is stepped
+    by the model and read by set BV, but no compiled code in the corpus uses it, so it gets no row. A new arm credits
+    kandw. Against the new table, the old arm reds (silicon-evex, not unmapped), and so does the old report fixture
+    (EVEX line 9, not 6). 438 arms PASS. `census_redprobe` catches all 83 mutations. `check_evex_elem` passes 43 arms.
+  - `evex_attr_order` is factored out of `evex_attr_mnemonics` (the same reader, keeping table order), so the generators
+    can check order.
+- **The build:** `saltbuild EXIT=0`, 171 jobs, 0 errors (yukon, 12-17 11:58-12:12 PST). `docs/COVERAGE.md` moves by its
+  `Opmask mov:` line alone.
+- **P5, measured against the census of §6** (regenerated from the corpus, compared field by field):
+  - HELD: the opmask-register bucket holds 1,553 over 34 mnemonics, and FEAT holds 3,344 over 162, both unchanged.
+  - HELD: the EVEX line rises by exactly 299, 43,569 → 43,868 (92.55 % of 47,399). By column: dav1d +100, glibc +103,
+    x264 +96. Per mnemonic, every moved key is a §1 mnemonic, moving from 0 to its demand.
+  - HELD: total, covered, silicon, vex and bound are equal in every column. `docs/DEMAND-CENSUS.md.json` moves in
+    `silicon_evex` and its keys only. `docs/P2-ROSTER.md` is byte-identical. The staleness gate reads CLEAN.
+  - **MISSED in its letter:** "every other line is equal". Three more Markdown lines move. In the same three columns,
+    "Not mapped at all, and therefore counted as NOT covered" falls by the same instances: −103, −100 and −96, so −299.
+    The credited instances leave "unmapped" as they enter the EVEX line, so the census conserves each one. I wrote P5
+    from the credit, not from where the census had been counting those instances. It is the same miss as D568 §4's: a
+    prediction about a gate written from the change, not from the gate's population.
+- **Owed:** the prose (README, TRUSTBASE, and COVERAGE's `Opmask mov:` label, which now lists more than moves) · P6 ·
+  the registration of `Tests.AnchorsKlogic` · the prose-Lean re-reads at the PR.

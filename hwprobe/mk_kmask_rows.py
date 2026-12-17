@@ -25,8 +25,8 @@ usage:
   mk_kmask_rows.py --refuse-wrong  each wrong model (w1-w4) must disagree with the rule on a row it names; rc 1 otherwise
   mk_kmask_rows.py --selftest      the two derivations agree on every row, the encoder's control encodings hold, every
                                    (form, width) is present, --refuse-wrong and --check pass, and (D567 §7) the census's
-                                   `kmovTable` is exactly this set's mnemonics and the committed census's opmask bucket
-                                   holds D567 §1's kmov demand
+                                   `kmovTable` begins with exactly this set's mnemonics (its other rows are set BV's,
+                                   D569 §9) and the committed census's opmask bucket holds D567 §1's kmov demand
 """
 import os
 import sys
@@ -359,16 +359,19 @@ DEMAND = {"kmovd": 651, "kmovw": 339, "kmovq": 168, "kmovb": 96}
 
 
 def census_credit():
-    """D567 §7: the census credits exactly this set's mnemonics (`kmovTable`, X86/Coverage.lean), and the committed
-    census's `AVX-512 (opmask register instruction)` bucket holds DEMAND for them over its userland columns. Returns the
-    number of failures."""
+    """D567 §7: `kmovTable` (X86/Coverage.lean) begins with exactly this set's mnemonics, and its kmov rows are those
+    (since D569 §9 its other rows are set BV's, checked by `mk_klogic_rows.py`); the committed census's
+    `AVX-512 (opmask register instruction)` bucket holds DEMAND for them over its userland columns. Returns the number
+    of failures."""
     import json
     import demand_census as dc
     fails = 0
-    tab, mine = dc.kmov_mnemonics(), {"kmov" + r[2] for r in rows()}
-    if tab != mine:
-        print(f"FAIL kmovTable is not set BU's mnemonics: only in the table {sorted(tab - mine)}; only in set BU "
-              f"{sorted(mine - tab)}"); fails += 1
+    full, mine = dc.kmov_mnemonics(), {"kmov" + r[2] for r in rows()}
+    tab = {m for m in full if m.startswith("kmov")}
+    head = set(dc.evex_attr_order("kmovTable", "D567")[:len(mine)])
+    if tab != mine or head != mine:
+        print(f"FAIL kmovTable's kmov rows, or its first {len(mine)} rows, are not set BU's mnemonics: kmov rows only in "
+              f"the table {sorted(tab - mine)}; only in set BU {sorted(mine - tab)}; first rows {sorted(head)}"); fails += 1
     js = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
     user = sorted(c for c, k in dc.COLUMN_CLASS.items() if k != "kernel")
     got = {}
@@ -380,7 +383,7 @@ def census_credit():
         print(f"FAIL the committed census's `{dc.AVX512_KREG}` bucket over {len(user)} userland columns holds {got} for "
               f"kmovTable's rows, not D567 §1's {DEMAND}"); fails += 1
     if not fails:
-        print(f"kmask census credit: OK (kmovTable = set BU's {len(tab)} mnemonics; the committed census's bucket holds "
+        print(f"kmask census credit: OK (kmovTable's kmov rows and its first {len(tab)} = set BU's mnemonics; the committed census's bucket holds "
               f"{sum(got.values())} of them over {len(user)} userland columns, = D567 §1)")
     return fails
 

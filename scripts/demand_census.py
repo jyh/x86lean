@@ -482,6 +482,12 @@ def evex128_refusal(e128, md, sil, s256, sevx, evl, vex):
 def evex_attr_mnemonics(table, tag):
     """⭐ Z4-B (D556 §6), widened by Z4-R (D557 §7): the `mnemonic := "…"` strings of `def <table>` (X86/Coverage.lean), by
     `evex_lane_mnemonics`' rule. Absent or empty REFUSES: the class is read, never assumed empty."""
+    return frozenset(evex_attr_order(table, tag))
+
+
+def evex_attr_order(table, tag):
+    """⭐ Z2-2 (D569 §9): `evex_attr_mnemonics`' reader, the rows IN TABLE ORDER (the generators check that a table's
+    blocks are their sets' mnemonics in demand order). Absent or empty REFUSES, as there."""
     src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
     m = re.search(r'^def %s\b.*?(?=\n[ \t]*\n)' % table, src, re.M | re.S)
     if not m or not m.group(0).rstrip().endswith("]"):
@@ -491,7 +497,7 @@ def evex_attr_mnemonics(table, tag):
     if not mn:
         print(f"⛔ {tag}: `{table}` has no rows — refusing, not reading zero")
         sys.exit(2)
-    return frozenset(mn)
+    return mn
 
 
 def evex_bcst_mnemonics():
@@ -3089,11 +3095,13 @@ def selftest():
                          ("vdivpd", AVX512_RND, (False, "outscope")),
                          ("vscalefpd", AVX512_RND, (False, "unmapped")),
                          # ⭐ Z2-1 (D567 §7): a kmovTable row credited in the opmask bucket under its own name (no register-
-                         # file form to ask); a k mnemonic with no row (kandw, Z2-2's) maps nowhere, and so does kmov in
-                         # FEAT, a bucket that never holds it
+                         # file form to ask); a k mnemonic with no row (kandd: the model steps it, set BV reads it, and no
+                         # compiled code in the corpus uses it, so D569 §9 gives it no row) maps nowhere, and so does kmov
+                         # in FEAT, a bucket that never holds it. ⭐ Z2-2 (D569 §9): a logic row (kandw) is credited too.
                          ("kmovw", AVX512_KREG, (False, "silicon-evex")),
                          ("kmovq", AVX512_KREG, (False, "silicon-evex")),
-                         ("kandw", AVX512_KREG, (False, "unmapped")),
+                         ("kandw", AVX512_KREG, (False, "silicon-evex")),
+                         ("kandd", AVX512_KREG, (False, "unmapped")),
                          ("kmovw", AVX512_FEAT, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
@@ -3228,7 +3236,7 @@ def selftest():
             f"D567: kmov_refusal on {_lbl} -> {(_why or 'None')[:90]}", "kmov-refusal:" + _lbl)
         d337 += 1
     _fxk = collections.Counter({("kmovw", "vector", "AA", AVX512_KREG): 4, ("kmovq", "vector", "AA", AVX512_KREG): 2,
-                                ("kandw", "vector", "AA", AVX512_KREG): 3, ("vpaddd", "vector", "AA", AVX512_FEAT): 1})
+                                ("kandd", "vector", "AA", AVX512_KREG): 3, ("vpaddd", "vector", "AA", AVX512_FEAT): 1})
     with contextlib.redirect_stdout(io.StringIO()):
         _rk = report("fixture-kmov", _fxk, _M, io.StringIO(), {}, 1, 1)
     arm(_rk["silicon_evex"] == 6 and _rk["silicon_evex_all"] == {"kmovw": 4, "kmovq": 2} and _rk["covered"] == 0

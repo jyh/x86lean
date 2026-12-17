@@ -347,11 +347,12 @@ theorem bu_kmovq_tg_rdx_7 : kmAgrees (step ⟨.kop (.toGpr .q .rdx .k7), 5⟩ (k
 
 -- ⟦SET BU KMOV PINS END⟧
 
-/-- D567 §7 (Z2-1 step 2): `kmovTable` (X86/Coverage.lean), the census's credit for set BU, is the model's own opmask
-moves: its rows are, in order, the mnemonics `Op.mnemonic` gives one `.kop` form at each width (the census's demand
-order), so the table names nothing the model does not step. -/
+/-- D567 §7 (Z2-1 step 2): `kmovTable`'s first four rows (X86/Coverage.lean), the census's credit for set BU, are the
+model's own opmask moves: they are, in order, the mnemonics `Op.mnemonic` gives one `.kop` form at each width (the
+census's demand order), so the table names nothing the model does not step. Its other rows are set BV's
+(`Tests/AnchorsKlogic.lean`, D569 §9). -/
 theorem d567_table_is_the_forms :
-    kmovTable.map Row.mnemonic =
+    (kmovTable.take 4).map Row.mnemonic =
       ([.kop (.mov .d .k1 .k2), .kop (.mov .w .k1 .k2), .kop (.mov .q .k1 .k2), .kop (.mov .b .k1 .k2)] : List Op).map
         Op.mnemonic := by decide
 
