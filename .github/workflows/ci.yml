@@ -420,6 +420,10 @@ jobs:
         run: |
           python3 scripts/check_evex_elem.py --selftest
           python3 scripts/check_evex_elem.py
+          # D571 §9 (set BW, part BW-W): the committed population (every census-credited 3a mnemonic, with the mask width
+          # the model's table gives it) is re-derived from the BUILT model by check_evex_elem's emitter; a table that
+          # differs is refused.
+          python3 hwprobe/mk_evexkw_rows.py --check-population
 
       # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
       # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
@@ -987,6 +991,7 @@ jobs:
           # refuses a committed evexk_ops.S that differs from its --asm.
           python3 hwprobe/mk_evexk_rows.py --selftest
           python3 hwprobe/mk_evexk_rows.py --check
+          python3 hwprobe/mk_evexkw_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

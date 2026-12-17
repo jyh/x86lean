@@ -4977,6 +4977,71 @@ jobs:
           name: evexk-${{ matrix.os }}
           path: hwprobe/evexk*.out
 
+      # D571 §9 (set BW, part BW-W): THE MASK WIDTH OF EVERY CENSUS-CREDITED 3a MNEMONIC (179, POP in mk_evexkw_rows.py,
+      # re-derived from the model in ci.yml), each as an unmasked and a masked function in set BW's frame: the masked
+      # destination must be the select of the processor's OWN unmasked result at the model's width. A row whose source
+      # set needs an extension this processor lacks is SKIPPED and counted, never run into a #UD.
+      - name: Mask width rows (set BW-W); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkw_rows.py --selftest
+          for v in "" plant plant-op; do
+            python3 mk_evexkw_rows.py ${v:+--$v} > evexkw_rows${v:+_$v}.h
+            sed "s/\"evexkw_rows.h\"/\"evexkw_rows${v:+_$v}.h\"/" evexkw_probe.c > evexkw_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexkw_probe${v:+_$v} evexkw_build${v:+_$v}.c evexkw_ops.S
+          done
+
+      - name: Mask width controls (a doubled width reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexkw_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$po"
+          set +e
+          ./evexkw_probe_plant > evexkw_plant.out; rc_plant=$?
+          ./evexkw_probe_plant-op > evexkw_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     zmm' evexkw_plant.out || true
+          grep '^REFUSED' evexkw_plant-op.out || true
+          echo "evexkw plant ($p) rc=$rc_plant (want 1, unless the plant's row is SKIPPED here) · plant-op ($po) rc=$rc_op (want 2)"
+          if grep -q "^SKIP $p " evexkw_plant.out; then
+            echo "the plant's row is SKIPPED on this processor: its control reads nothing here"
+          else
+            test "$rc_plant" = 1
+            test "$(grep -c '^DIFF' evexkw_plant.out)" = 1
+            grep -q "^DIFF $p .*DESTINATION DIFFERS" evexkw_plant.out
+          fi
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexkw_plant-op.out
+
+      - name: Mask width referee (set BW-W; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkw_probe > evexkw.out; rc=$?
+          set -e
+          head -2 evexkw.out
+          grep -E '^DIFF|^REFUSED|^     zmm' evexkw.out || true
+          echo "skipped rows: $(grep -c '^SKIP' evexkw.out || true)"
+          tail -1 evexkw.out
+          n=$(python3 mk_evexkw_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkw probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0 skipped [0-9]+$" evexkw.out
+
+      - name: Mask width (set BW-W), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkw-${{ matrix.os }}
+          path: hwprobe/evexkw*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
