@@ -789,3 +789,7 @@ X86.EvexElem 50 @on katmai
 Tests.AnchorsEvexBcst 411000 @on runner-pool
 Tests.AnchorsEvexEr 132000 @on runner-pool
 X86.EvexElem 50 @on runner-pool
+# Wave Z2-0 (D566, STATUS row 261): the 1 NEW unit's katmai ceiling, from kz10a (52d6f49f, katmai,
+# `kernel_cost.py --emit-json --only-files` over the module, 2 passes, 2026-12-17), copied by script
+# (paris-z59-register-katmai.py, on the seat's shelf), not retyped; each is max(round(the larger pass x 3), 50).
+X86.Opmask 50 @on katmai
