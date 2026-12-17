@@ -122,6 +122,17 @@ def _relength(op, il, ia, ln):
     return tuple(o)
 
 
+# ⛔ D563 — THE SEALED POPULATION IS NOT RE-DERIVED BY A MERGE. Set AU's D530 (master, #273: "the logic ops' memory form at
+# EVERY length the arm takes") APPENDED three memory functions of mnemonics IN at 128 bits with registers 16-31. This set
+# already reads those mnemonics at 128 bits, at registers 0-15, by `_relength`. When master merged (5da954f), they entered this
+# set's population unasked: 103 functions against the 100 that D556 sealed, declared and HELD on silicon. hwprobe read
+# "100 declared, 103 functions", and a KeyError. They join only by a step of their own (declared bytes, the asm, both vendors'
+# readings), never by a merge. `ops()` leaves them out BY NAME, and refuses if any of them is no longer derived, so this list
+# cannot go stale silently.
+AFTER_SEAL = {"o_b_vpandd_x_m_18_17": "AU D530", "o_b_vpord_x_m_18_17": "AU D530", "o_b_vpxord_x_m_18_17": "AU D530"}
+AFTER_SEAL_SEEN = set()
+
+
 def ops():
     """(fn, mnemonic, len, width, family, family op, asm). Every memory function of the family sets for the mnemonics IN;
     a (mnemonic, length) the family read no memory function at is the family's function at another length, moved
@@ -139,11 +150,17 @@ def ops():
                 w = WIDTHS.get(mn)
                 if w is None:
                     continue
+                if "o_" + op[0] in AFTER_SEAL:
+                    AFTER_SEAL_SEEN.add("o_" + op[0])
+                    continue
                 ln, a = op[il], op[ia]
                 assert a.count("(%rbx)") == 1, a
                 out.append(("o_" + op[0], mn, ln, w, _set, op, a.replace("(%rbx)", "(%%rbx){1to%d}" % (ln // w))))
     names = [o[0] for o in out]
     assert len(names) == len(set(names)), "a moved function collides with a family function"
+    assert not WIDTHS or AFTER_SEAL_SEEN == set(AFTER_SEAL), (
+        "⛔ AFTER_SEAL names a function no family derives any more: %s. Re-read the list (D563)"
+        % sorted(set(AFTER_SEAL) - AFTER_SEAL_SEEN))
     return out
 
 
@@ -327,6 +344,9 @@ def selftest():
     have = {(o[1], o[2]) for o in OPS}
     say(have == {(m, ln) for m in IN for ln in (128, 256, 512)},
         "every (mnemonic, length) IN has a function (%d of %d)" % (len(have), 3 * len(IN)))
+    say(AFTER_SEAL_SEEN == set(AFTER_SEAL) and not (set(AFTER_SEAL) & {o[0] for o in OPS}),
+        "the %d functions appended to a family after this set's seal are derived and left out by name (D563): %s"
+        % (len(AFTER_SEAL), sorted(AFTER_SEAL)))
     say(len(BYTES) == len(OPS) and set(BYTES) == {o[0] for o in OPS},
         "a declared encoding for every function (%d declared, %d functions)" % (len(BYTES), len(OPS)))
     got = OA.encode_forms([op[6] for op in OPS])

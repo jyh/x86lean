@@ -44096,3 +44096,36 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - The ledger row, and `kernel_drift --gap` on a synthetic merge, rc 0 with the row SLID.
 - Preflight's tail, read. Then the PR (the body draft carries no session URL; read it back at the forge), the four
   non-author prose-Lean re-reads, and CI read by job.
+
+## D563 — Set BR's population is the SEALED one: the merge of master (5da954f) grew it from 100 functions to 103 through an import, with no textual conflict; hwprobe read it red, and `ops()` now leaves the three out by name
+
+### 1. The red (hwprobe 49936232655 at 5da954f, read by step)
+- `referee (ubuntu-latest)` and `referee (macos-15-intel)` failed at "EVEX Z4-B broadcast rows (set BR), derived twice". The
+  error text: "a declared encoding for every function (100 declared, 103 functions)", the declared bytes missing for
+  `o_b_vpandd_x_m_18_17`, `o_b_vpord_x_m_18_17` and `o_b_vpxord_x_m_18_17`, then a KeyError. `evexbcst-ran` failed
+  because no leg read set BR.
+- **The cause is a semantic merge conflict.** `hwprobe/mk_evexbcst_rows.py` derives its functions from each family's
+  memory forms (`ops()`), and set AU's generator is one of those families. Master's D530 (#273) APPENDED the logic ops'
+  memory forms at 128 bits with registers 16-31. Three of them are mnemonics this set reads. This set already read each
+  of them at 128 bits, at registers 0-15, by `_relength`. Git merged both files cleanly, and the population grew.
+
+### 2. The repair
+- `AFTER_SEAL` names the three, and `ops()` leaves them out by name. It REFUSES if any name is no longer derived, so the
+  list cannot go stale silently. The selftest says what it left out.
+- **Measured after the repair:** 100 functions and 400 rows (`--summary`), as D556 sealed. `--asm` equals the committed
+  `evexbcst_ops.S`, which is unchanged since 4250b68. `mk_evexbcst_anchors.py --check` reads `Tests/AnchorsEvexBcst.lean`
+  byte for byte (1,132 lines), so no `.lean` moved. `--refuse-wrong` rc 0: both wrong models refused, at 388 and 392 of
+  400 rows. The rows draw their seeds per row by name, so no existing row could have moved in any case.
+- The selftest's width arm runs a Lean step on the fleet build lock. hwprobe CI runs it on this push.
+- **Not a reading input:** master's `kernel_drift.reading_input()` reads False for `hwprobe/mk_evexbcst_rows.py` ("the
+  x86-64 hardware referee"), so KZ9's head 5da954f still prices this tree, and its row slides.
+
+### 3. What it leaves, and where it goes
+- The three forms are the registers-16-31 twins of rows set BR already holds at 128 bits. The model's broadcast arm
+  takes them by the same path. They gain silicon only by a step of their own: declared bytes, the asm, and both vendors'
+  readings. That is queued for after Z4 lands (STATUS row 269), never inside Z4's K.
+- **The class:** a set that derives its population from another set's generator inherits that generator's appends.
+  - Read for the same shape at this merge: `mk_evexer_rows.py` (set BS) imports set BC's generator only (`mk_evexfp_rows`),
+    which this merge did not change. hwprobe read set BS's step green at 5da954f.
+  - `mk_evexblk_rows.py` (set BE) imports set AU for its textbook `step`, not for its function list.
+  - So BS has the shape, and an append to set BC would grow it the same way. Nothing grew it here.
