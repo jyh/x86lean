@@ -44394,3 +44394,30 @@ fills or spills a mask, so every later Z2 step's silicon rows need them.
 - Silicon reads a set BU row differently from both derivations.
 - The census moves by anything but those three amounts.
 - An existing proof needs an edit beyond a new arm.
+
+### 5. Step 1 BUILT: the form, the state access, set BU and its pins (silicon owed; the census credit is step 2)
+- **P1 HELD.** `saltbuild EXIT=0` (06:53:18-07:10:06 PST), 169 jobs, 0 tagged errors. With the pins:
+  `EXIT=0`, 170 jobs (07:10:55-07:10:59). The compiler named no exhaustive match beyond §2.4's arms: `opOperands`,
+  `Op.anyLocked` and its `_eq` case (by `KOp.anyLocked_eq`), `Op.mnemonic`, `step`, and Tests/Coverage.lean's
+  `isMemDestVector`. Every other match over `Op` has a wildcard. No existing proof was edited.
+- **P4 HELD.** `Tests/AnchorsKmov.lean`: 60 pins, every one `decide`d true (2.8 s on yukon). `kmPre` and the pins are
+  written by `mk_kmask_rows.py --anchors`, never typed. `--check` gates the block and `kmask_ops.S` byte for byte.
+- **RED BACKWARDS, on the model:** a `stepKOp` whose k → GPR write is at the mnemonic's width (`setReg .b/.w`, which
+  MERGES, w2's misreading) fails `bu_kmovb_tg_rax_1` and `bu_kmovw_tg_rcx_0` (`decide` proves them false). That is 2
+  errors, rc 1. `bu_kmovq_tg_rdx_7` stays true, as it must: a 64-bit write is the same under both.
+- **The generator** (`hwprobe/mk_kmask_rows.py --selftest` PASS):
+  - The two derivations agree on 60 of 60 rows.
+  - 7 encoder controls hold, each the SDM's opcode column.
+  - Every (form, width) is present, and k0 and k7 each appear as source and destination.
+  - Each wrong model is refused (`--refuse-wrong`): w1 on 27 rows, w2 on 9, w3 on 9, w4 on 15.
+  - Two mutants red the selftest (rc 1): the rule made w2, and the encoder writing kmovb as kmovw.
+- **The encodings, by a second mechanism:** all 60 declared byte strings equal clang's x86-64 assembly of
+  `kmask_ops.S` (objdump at each `_at` label: 60 found, 0 differ).
+- **The probe** builds with `-Wall -Wextra` for x86-64, as do both plants. Under Rosetta it refuses by CPUID, rc 3
+  ("VirtualApple", AVX512F=0), which exercises the guard's refusal path.
+- **Owed:**
+  - P2 and P3 on silicon: hwprobe on this push, both vendors, under the EVEXMOV guard.
+  - P5: step 2, the census bucket and `kmovTable`.
+  - P6: the differential.
+  - The 3 prose-Lean records keyed to `step`'s body (o88-2026-12-03-001/-002/-004), now STALE because the arm moved
+    the body. They need a non-author re-read at the PR, as at Z4.

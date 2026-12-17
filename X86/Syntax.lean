@@ -2867,6 +2867,40 @@ def EvexOp.mnemonic : EvexOp → String
   | .pbound14 true true .. => "vrsqrt14pd"
   | .pbound14 true false .. => "vrsqrt14ps"
 
+/-- ⭐⭐ Z2-1 (D567): THE OPMASK FORMS, nested under one `Op` constructor (`Op.kop`) as `VexOp` is (D343), so `Op` grows by
+one.  F1's moves (`kmov{b,w,d,q}`, SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD); `sz` is the width the mnemonic names.  A k
+destination takes the source's low `sz` bits ZERO-EXTENDED to 64; a GPR destination is written at 32 bits for b/w/d (so
+bits 63:32 clear) and at 64 for q; a store writes `sz`/8 bytes.  x86isa implements none of these (D566 §2): set BU on
+silicon is the referee. -/
+inductive KOp where
+  /-- `kmov k1, k2` (VEX 0F 90, ModRM.mod = 11). -/
+  | mov (sz : Size) (dst src : KReg)
+  /-- `kmov k1, m` (VEX 0F 90, a memory source). -/
+  | ld (sz : Size) (dst : KReg) (ea : Ea)
+  /-- `kmov m, k1` (VEX 0F 91). -/
+  | st (sz : Size) (ea : Ea) (src : KReg)
+  /-- `kmov k1, r32/r64` (VEX 0F 92): r64 for q, r32 otherwise. -/
+  | fromGpr (sz : Size) (dst : KReg) (src : GPR)
+  /-- `kmov r32/r64, k1` (VEX 0F 93): r64 for q, r32 otherwise. -/
+  | toGpr (sz : Size) (dst : GPR) (src : KReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-1 (D567): the `Operand`s of an opmask form: its address, for the memory forms; none for the register forms (a k
+register is another file, and a GPR operand here is named by `GPR`, as `vmovmsk`'s is). -/
+def KOp.operands : KOp → List Operand
+  | .ld _ _ ea | .st _ ea _ => [.mem ea]
+  | .mov .. | .fromGpr .. | .toGpr .. => []
+
+/-- Z2-1 (D567): does an operand carry a `lock`?  Only a memory form has one to carry (`lockable` refuses it: #UD). -/
+def KOp.anyLocked : KOp → Bool
+  | .ld _ _ ea | .st _ ea _ => ea.lock
+  | .mov .. | .fromGpr .. | .toGpr .. => false
+
+/-- Z2-1 (D567): the mnemonic, by width. -/
+def KOp.mnemonic : KOp → String
+  | .mov sz .. | .ld sz .. | .st sz .. | .fromGpr sz .. | .toGpr sz .. =>
+      "kmov" ++ (match sz with | .b => "b" | .w => "w" | .d => "d" | .q => "q")
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -3974,6 +4008,8 @@ inductive Op where
   00 nearest, 01 down, 10 up, 11 toward zero; EVEX.L'L) rounds the form in place of MXCSR.RC, and every exception is
   suppressed (SAE: no flag written, no #XM). A form that takes no embedded rounding is #UD (`stepEvexRnd`). -/
   | evexr (rc : BitVec 2) (e : EvexOp)
+  /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): F1's moves. -/
+  | kop (k : KOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -4296,6 +4332,7 @@ def opOperands : Op → List Operand
   | .evex e => e.operands
   | .evexb e => e.operands
   | .evexr _ e => e.operands
+  | .kop k => k.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -4531,6 +4568,7 @@ def Op.anyLocked : Op → Bool
   | .evex e => e.anyLocked
   | .evexb e => e.anyLocked
   | .evexr _ e => e.anyLocked
+  | .kop k => k.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -4665,6 +4703,10 @@ def Op.anyLocked : Op → Bool
 theorem EvexOp.anyLocked_eq (e : EvexOp) : e.anyLocked = e.operands.any Operand.locked := by
   cases e <;> simp [EvexOp.anyLocked, EvexOp.operands, Operand.locked]
 
+/-- Z2-1 (D567): `KOp.anyLocked` is the walk over `KOp.operands`, as `EvexOp.anyLocked_eq` is for EVEX. -/
+theorem KOp.anyLocked_eq (k : KOp) : k.anyLocked = k.operands.any Operand.locked := by
+  cases k <;> simp [KOp.anyLocked, KOp.operands, Operand.locked]
+
 /-- ⛔⛔ AND THE DUPLICATE IS GATED BY THE COMPILER.  `anyLocked` above is a
 SECOND walk over the same operand structure `opOperands` describes, written out
 per constructor because that is what `simp` can reduce cheaply — and a second
@@ -4690,6 +4732,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case evexb e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z4-R (D557): the embedded-rounding forms, by the same lemma.
   case evexr _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z2-1 (D567): the opmask forms, by their own lemma.
+  case kop k => simpa [Op.anyLocked, opOperands] using KOp.anyLocked_eq k
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4816,6 +4860,7 @@ def Op.mnemonic : Op → String
   | .evex e => e.mnemonic
   | .evexb e => e.mnemonic
   | .evexr _ e => e.mnemonic
+  | .kop k => k.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

@@ -132,7 +132,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 ### What it does not cover — yet
 
 - **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no form that
-  reads or writes an opmask register (k0-7 is state since Z2-0, D566), no masked spelling, no `{sae}` alone, embedded rounding (`{er}`, on the register form at EVEX.512) only for
+  reads or writes an opmask register but the four moves `kmovb`/`kmovw`/`kmovd`/`kmovq` (Z2-1, D567; set BU), no masked spelling, no `{sae}` alone, embedded rounding (`{er}`, on the register form at EVEX.512) only for
   the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
   source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,

@@ -4792,6 +4792,63 @@ jobs:
           name: evexer-${{ matrix.os }}
           path: hwprobe/evexer*.out
 
+      # D567 (set BU, Z2-1): THE OPMASK MOVES, KMOVB/KMOVW/KMOVD/KMOVQ between k registers, GPRs and memory (VEX 0F 90-93),
+      # every (form, width), k0 and k7 as source and destination. x86isa implements none of its K entries (D566 section 2),
+      # so this job is their only referee. A NEW probe (`kmask_probe.c`, k0-k7 seeded and read back). Its CPUID guard
+      # (AVX512F, DQ, BW and XCR0's AVX-512 state) is a subset of set AT's, so it runs where EVEXMOV is present and
+      # `evexmov-ran` covers it.
+      - name: Opmask moves rows (set BU), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_kmask_rows.py --selftest
+          python3 mk_kmask_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_kmask_rows.py ${v:+--$v} > kmask_rows${v:+_$v}.h
+            sed "s/\"kmask_rows.h\"/\"kmask_rows${v:+_$v}.h\"/" kmask_probe.c > kmask_build${v:+_$v}.c
+            gcc -O1 -Wall -o kmask_probe${v:+_$v} kmask_build${v:+_$v}.c kmask_ops.S
+          done
+
+      - name: Opmask moves controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./kmask_probe_plant > kmask_plant.out; rc_plant=$?
+          ./kmask_probe_plant-op > kmask_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' kmask_plant.out || true
+          grep '^REFUSED' kmask_plant-op.out || true
+          echo "kmask plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' kmask_plant.out)" = 1
+          grep -q '^DIFF kmovb_kk_2_1 ' kmask_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kmovb_kk_2_1:' kmask_plant-op.out
+
+      - name: Opmask moves referee (set BU; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./kmask_probe > kmask.out; rc=$?
+          set -e
+          head -2 kmask.out
+          grep -E '^DIFF|^REFUSED|^     (k|gpr)' kmask.out || true
+          tail -1 kmask.out
+          n=$(python3 mk_kmask_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "kmask probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" kmask.out
+
+      - name: Opmask moves (set BU), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kmask-${{ matrix.os }}
+          path: hwprobe/kmask*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

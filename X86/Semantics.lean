@@ -41,6 +41,7 @@ import X86.Evex
 import X86.Bound
 import X86.Bound14
 import X86.EvexElem
+import X86.Kop
 
 namespace X86
 
@@ -2433,6 +2434,22 @@ def EvexOp.memEa? (e : EvexOp) : Option Ea :=
   | [.mem ea] => some ea
   | _ => none
 
+/-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK MOVES (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD). A k destination takes
+the source's low `sz` bits zero-extended to 64 (`Value.trunc`). A GPR destination is written at 32 bits for b/w/d, which
+clears bits 63:32 (`setReg .d`), and at 64 for q. A GPR source is read at its low `sz` bits. A store writes `sz`/8
+bytes. Refereed by silicon alone (set BU): x86isa implements no K entry (D566 §2). -/
+def stepKOp (k : KOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match k with
+  | .mov sz dst src => (s.setK dst (Value.trunc sz (s.getK src))).setRip nr
+  | .ld sz dst ea => (s.setK dst (Value.trunc sz (s.readMem sz (ea.addr s nr)))).setRip nr
+  | .st sz ea src => (s.writeMem sz (ea.addr s nr) (Value.trunc sz (s.getK src))).setRip nr
+  | .fromGpr sz dst src => (s.setK dst (Value.trunc sz (s.getReg .q src))).setRip nr
+  | .toGpr sz dst src =>
+      let v := Value.trunc sz (s.getK src)
+      (match sz with
+       | .q => s.setReg .q dst v
+       | _ => s.setReg .d dst v).setRip nr
+
 /-- ⭐⭐⭐ Z4-B (D556) — `step` over `Op.evexb`, THE BROADCAST FORMS. The form is stepped by `stepEvex`, unchanged, on a
 VIEW of memory in which the 64 bytes at the source address hold the broadcast element replicated (`bcastEvexView`). The
 arm reads its source through its own reader (`readEvex` at the length it asks for: `len`, or `len/2` for a widening
@@ -3191,6 +3208,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexb e => stepEvexBcst e s nr
   -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
   | .evexr rc e => stepEvexRnd rc e s nr
+  -- Z2-1 (D567): the opmask moves, through `stepKOp`.
+  | .kop k => stepKOp k s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

@@ -168,7 +168,7 @@ alone; every masked spelling, `{sae}` alone, embedded rounding (`{er}`) on any m
 every exception masked, the input's MXCSR then restored, so no flag is written; set BS, 480 rows, held on an Intel and an
 AMD part), an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
 Z4-B (D556: `Op.evexb`, the element at the address replicated over a memory view and the unbroadcast arm run
-unchanged; set BR, 400 rows, held on an Intel and an AMD part), and every form that reads or writes the opmask registers (k0-7 is state since Z2-0, D566: `Cpu.kmask`, read and written by no form, so no record channel watches it; its forms are wave Z2's). ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
+unchanged; set BR, 400 rows, held on an Intel and an AMD part), and every form that reads or writes the opmask registers but the four moves (k0-7 is state since Z2-0, D566: `Cpu.kmask`; since Z2-1, D567, `kmovb`/`kmovw`/`kmovd`/`kmovq` between k registers, GPRs and memory, `stepKOp`, refereed by silicon alone, set BU, 60 rows; every other k form is wave Z2's). ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
 and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
 record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
 
