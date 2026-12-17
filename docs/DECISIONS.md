@@ -44800,3 +44800,99 @@ register. They are how compiled code combines and tests masks, so the masking la
   letter (§9).
 - **Owed:** the registration of `Tests.AnchorsKlogic` (katmai after KZ10) and the Z2 K · the prose-Lean re-reads at
   Z2-1's PR, which this stack shares · Z2-2's PR after Z2-1's.
+
+## D570 — Row 275 (O4): an arm in check_private_paths.py refuses a NEW line that names a file on the private shelf of a seat, the lines already public accepted by pinned baselines
+
+### 1. Why
+- The helm's answer to row 274 (bus @142,345,636): a script that exists only on the private shelf of a seat, in the
+  private seat repository, is a private file under the 11-29 rule. Naming one in this public tree is a pointer to a
+  private file, reworded before the push. A bare row number or bus offset stays allowed.
+- Until now that held by memory alone. 5ab7105 (paris/z2-1-kmov, 12-17) copied such a pointer from D567 §1 into a script
+  comment, and 1780d3b reworded it. No gate saw it.
+- The lines already on master stay as they are (the 12-01 ruling binds new pushes only). They are accepted by line hash,
+  never by a pattern that exempts them.
+
+### 2. The arm: three shapes and a pair test, each derived from master b4706fc7's tree
+- (a) A shelf file's NAME: `<seat>-z<NN>-<rest>` or `<seat>-d<NNN>-<rest>`, where `<seat>` is two or more lower-case
+  letters.
+- (b) The two WORDS that call the place the shelf, any case: the first with or without a possessive (straight or curly)
+  or a plural, `own` between them or not, any run of white space. Inside a commit message the run may hold a line break.
+- (c) A script kept as TEXT, the shelf's own convention: `<name>.py.txt`, `.sh.txt`, `.lean.txt`, `.c.txt`, `.S.txt`.
+- (d) The two words broken across a LINE END in one file (`scan_wrapped`): the tree arm and the push arm call it beside
+  `scan()`. The history arm does not, and its label says so: that arm keeps only the rows `scan()` flags one at a time,
+  which is how it charges a merge only for what no parent carries, so a pair test inside `scan()` would be filtered out
+  before it fired.
+- Two narrowings of (a), each from a measurement before the first push:
+  - A one-letter name reads a regex character class as a file name (`a-z0-9_` is `a`, `-z0`, `-9_`): `git grep -o -E`
+    counted 131 such tokens of the `-z` form on 109 lines of master's tree, none a file. So the name takes two letters.
+  - A name with digits reads this repo's own branch names (`r251-z3pr1-lows`, `d163-d164-drift-ritual`, `o38-d317-d326`):
+    5 commit messages, all public names. So the name takes letters only. Every shelf name in the census starts with a
+    seat's name, which has no digit.
+- Over master's tracked tree (this gate's own source excluded), the four read 90 distinct (file, line hash) pairs, each
+  a pointer to a shelf file: 88 on one line and 2 broken across a line end. The messages arm reads 0 over 2,421
+  messages.
+
+### 3. kent's read of the first version (497a6298, bus @142,503,824; his report and repro commands are his)
+- **F1 (taken at the landing):** merged into the Z2 stack, the history arm names THREE commits, not one: 71017398,
+  5ab71052 and af4bba45, both shapes in each. Their rows go into the history baseline in the merge's own act.
+- **F2 (taken, and the case (d) exists for):** the words passed with `own` between them, a curly apostrophe, two spaces, a
+  plural, or a line break, and a public instance of the last is in master's DECISIONS.md. (b) and (d) now read them.
+- **F3 (declared):** a name that starts with a capital passes. The label says lower-case.
+- **F4 (taken):** two public lines named a shelf file with no life or decision number. Both are scripts kept as text,
+  which (c) reads.
+- **F5 (declared):** prose of the shape `<word>-z<N>-<word>` is refused. The label says so; an author rewords it.
+- **F6 (taken):** the name's left guard and the words' right guard each have a control that reds without it.
+- **Rewritten, not stacked on:** the first version's baseline rows carried its own labels, which named the shelf in the
+  words (b) now reads, so 497a6298 would have needed some 170 history rows for text it wrote itself. The branch was
+  rewritten as one commit from b4706fc7, and the labels now name "the private shelf of a seat", in an order (b) does
+  not read. 497a6298 is no longer on any branch.
+
+### 3b. kent's second read (127d3624, bus @142,515,126; his report and re-drive are his)
+- **F1 (taken by row 271, in the landing's own edit):** the history rows are not enough. The `kernel_ceilings.txt`
+  comment from 71017398 is at every stack tip, and `--tree` and `--range` red on it once the arm is merged. Its WHOLE
+  line is reworded there (it holds a name and the words; rewording the name alone stays red), and the three history
+  rows (71017398, 5ab71052, af4bba45) are still owed at the merge.
+- **F3, F7, F8, F9 (taken):** the curly plural possessive is read; the self-test now reads both call sites of
+  `scan_wrapped` from the SYNTAX tree (a call commented out, or one whose result is dropped, kept the text and passed
+  the first version), and three mutants of those shapes red; the arm's header comment is current; and the real-instance
+  plant keeps 5ab7105's sentence with an INVENTED script name (a split name dodges the scanner, not the reader).
+- **Declared, not taken (§6):** F2, a pair with only one line added (the push arm reads added lines; the tree arm sees
+  it; the pre-push hook runs no tree arm, CI's Scrub does); F4, the second word inside a longer token, emphasis or
+  backticks, another possessive before it, a list marker opening the next line; F5, a name with underscores, emphasis, a
+  dot or glob before it, a non-ASCII hyphen, or broken after its number; F6, the text shape's stem with no hyphen (and two
+  over-refusals: a hyphenated public `.py.txt` name and a URL); and (b), a wrapped pair added in one commit and removed in
+  the next.
+- **The principle, stated once:** a regex over a free-text pointer is a tripwire for the shapes this repo has written,
+  never a proof of absence. The arm's job is that the one shape that has already happened (5ab7105) cannot happen
+  silently again; the author's reword and a non-author's read remain the guard for the rest.
+
+### 4. The baselines (the reviewed act)
+- **Tree:** `scripts/private_paths_baseline.tsv` is NEW (this repo's tree arm had read 0 findings and needed none). It
+  holds the 90 pairs, and they equal an independent census (§5).
+- **History:** `--history --write-baseline`, APPEND-ONLY over master's file. The old file is a byte prefix of the new one,
+  and its 8 rows are kept verbatim. Each appended row is re-derived from its own commit's first-parent diff by a separate
+  reader (§5).
+- **Messages:** none needed (0 findings).
+
+### 5. Red first, and the independent reads
+- The self-test gains 12 plants and 9 controls. The first plant is 5ab7105's sentence with an invented script name,
+  and it carries two shapes; the first control is the helm's, a bare row number and a bare bus offset. The pair test is driven
+  on rows (a pair of one file reds once; each half alone, the same lines in two files, and the second word alone stay
+  clean), and an arm reads that both callers still call it.
+- Sixteen mutants, each red at its own arm: the entries removed; the words without the possessive; a one-letter name; a
+  name with digits; the words without `own`; without the curly apostrophe; the name's left guard removed; the words'
+  right guard removed; the pair test across files; the tree arm's call removed; the push arm's call removed; shape (c)
+  removed; and kent's four (each call commented out, the tree result dropped, the curly plural unread).
+- **Independent reads.** The tree baseline's 90 pairs equal the union of two other readers, pair for pair: `git grep -P`
+  with the three single-line shapes (88), and a separate reader that flattens each file and finds the words across a
+  newline (2). The history baseline's 90 appended rows (49 commits, no merge) are each re-derived from their own
+  commit's first-parent diff, 90 of 90.
+
+### 6. What it does not see
+- A shelf file named some other way (no number and no `.txt` suffix, or a capitalised name), and the two words broken
+  across a line end inside one commit of a multi-commit push (the history arm reads one line at a time), or with only
+  one of the two lines added (the push arm). Each shape's label, printed in the verdict line under WATCHING, says what
+  it sees.
+- The escapes kent's second read lists (§3b: F2, F4, F5, F6 and (b)), each re-driven by him on a fresh clone.
+- A dated brief filename. It is the same rule's subject, but a needle for it trips this gate's own fixtures, so it is
+  left to its own step.
