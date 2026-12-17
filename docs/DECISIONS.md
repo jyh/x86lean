@@ -44328,3 +44328,13 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
   katmai. Its seal is in the seat's record (2026-12-17-paris-KZ10-PREDICTION.md). The runner-pool and `@ku` lines come from
   CI dispatch 50075626119, at 52d6f49.
+
+### 7. A red the result missed: the paper's `Cpu` listing (12-17 PST)
+- **`check_listings.py` reads RED at 043c158**: the `cpu` listing in `paper/x86lean-semantics.tex` is generated from
+  `structure Cpu` (X86/State.lean), and `Cpu.kmask` added a line to it. Found by z2-1's preflight, and the same red is the
+  failed step of CI dispatch 50075626119's `build` job ("Every Lean listing in the paper equals its source"), so that job's
+  later steps did not run on this branch. They are owed at the PR's dispatch.
+- **Fixed by regeneration** (`check_listings.py --write`): one line, `kmask : KMasks := \{\}`, before `oracle`. The
+  paragraph above the listing stays true: `oracle` and `ms` are still the last two fields, and it names no field count.
+- §6's gate list did not include the preflight, which runs this check. The paper is not a reading input, so KZ10's
+  head (7101739) is unchanged.
