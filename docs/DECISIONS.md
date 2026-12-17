@@ -44764,3 +44764,88 @@ register. They are how compiled code combines and tests masks, so the masking la
   letter (§9).
 - **Owed:** the registration of `Tests.AnchorsKlogic` (katmai after KZ10) and the Z2 K · the prose-Lean re-reads at
   Z2-1's PR, which this stack shares · Z2-2's PR after Z2-1's.
+
+## D571 — Row 261, Z2-3a: THE MASKING LAYER on the register-destination, integer EVEX forms (F3 merge-masking, F6 zero-masking), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts the masking layer after F1. AKV priced it as the largest Z2 step (4-8 h) and the
+cross-cutting one: every EVEX register write goes through `setZmmEvex`, so masking is one select per element over that
+write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, AKV's wrapper re-cut)
+- **Controls exact** at z2-2 adcb055b: 47,399 AVX-512 instructions through the pipeline, 4,826 opmask (D450 §3), and
+  F3 + F6 = 1,386 (AKV's 1,271 + 115).
+- ⚠️ A declared control delta: the wrapper sees 47,403 calls on AVX-512 lines, 4 above the census total. Master
+  b4706fc7 reads the same 47,403, so it is older than this stack; AKV's run at ef0085f8 read 47,399. It is outside the
+  opmask population, whose total is exact. Its cause is unread.
+- ⚠️ The scan's operand parser was wrong once: objdump's `# …` comment holds commas and parentheses, and `(%rdi,%rcx)`
+  holds a comma. Split on every comma, the first cut filed 131 register destinations as "other" and the masked stores
+  as loads. The figures below are from the corrected cut, which splits outside parentheses and drops the comment.
+
+| cell (family · destination · source · broadcast or rounding · MXCSR arithmetic · unmasked mnemonic has a row) | n |
+|---|---:|
+| F3 merge · register · register · none · no · yes | 672 |
+| F3 merge · register · memory · none · no · yes | 451 |
+| F6 zero · register · register · none · no · yes | 90 |
+| F6 zero · register · memory · none · no · yes | 4 |
+| **Z2-3a, this entry** | **1,217** (87.8 % of 1,386) |
+| `vmovdqu8`/`vmovdqu16` (no unmasked row: a new move kind), register destination | 100 |
+| masked stores (memory destination; merge only, since `{z}` to memory is #UD) | 27 |
+| FP arithmetic under a mask (25 of them with `{er}`) | 29 |
+| broadcast under a mask | 9 |
+| `vpcompressd` (a new operation) | 4 |
+
+- The heads of 3a: vpbroadcastq 219, vpbroadcastd 133 (memory sources), vpmultishiftqb 108, vpaddb 92, vpsubb 56,
+  vpalignr 36, vpmulhrsw 34, vpsrlw 30, vpmaxsw 16 (zeroing).
+- "Has a row" is the COVERAGE row of the unmasked MNEMONIC. It does not say that the unmasked EVEX form at that length
+  and operand shape is credited. So 1,217 is an upper bound on 3a's credit, and the exact figure is the census's own
+  (§4, P5).
+
+### 2. The design
+1. **`Op.evexk (k : KReg) (z : Bool) (e : EvexOp)`**, beside `evexb` and `evexr` (D556, D557). `stepEvex` is not
+   touched, so the proofs that unfold it and every EVEX anchor keep their statements, proofs and kernel costs.
+2. **`stepEvexMask k z e s nr`:**
+   - **#UD** when the form takes no `{k}` (`e.elem.mask = none`, or `noForm`), and when `k = k0`: EVEX.aaa = 0 means
+     unmasked, so `{%k0}` is not an encoding.
+   - **Not modelled in 3a** (a named `.unimplemented` halt): a memory destination (3b), and an arm that enters
+     `withSimd` (3c, the MXCSR question below).
+   - **Otherwise:** `s' := stepEvex e s nr`. If `s'` halted, the result is `s'`. Else, with `(len, r) := e.dstZ?`,
+     mask width `w`, `old := s.getZmm r`, `new := s'.getZmm r` and `m := s.getK k`: element i < len/w is `new`'s when
+     bit i of `m` is set, else `old`'s (merge) or zero (`z`). `s'.setZmmEvex len r v` then zeroes bits 511:len. Bits of
+     `m` at or above len/w are not read.
+3. **What the select relies on, each read at the tree before the build lands:**
+   - Memory is total (`Mem`, no fault), so loading a masked-off element adds no fault the processor would not take
+     (D556's assumption, unchanged).
+   - Each arm `dstZ?` names writes no vector register other than its destination.
+   - An arm that reads its destination as a source (vpternlog, the accumulators, the two-table permutes) reads it from
+     `s`, so `old` is the SDM's DEST before the instruction.
+   - ⛔ An MXCSR arm cannot be masked by a select: a masked-off element must raise no exception and set no flag, and
+     `withSimd` has already judged every element when the select runs. Hence 3c.
+4. **`EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)`** and **`EvexOp.mxcsr : EvexOp → Bool`** (the arms that enter
+   `withSimd`), each with NO catch-all, so Lean's exhaustiveness refuses a new arm without a row. A gate arm reads both
+   against the source: every `withSimd` site in `stepEvex` lies inside an arm `mxcsr` marks, and `dstZ?`'s register is
+   the one each arm passes to `setZmmEvex` or `setZmmEvex128`.
+5. **The census:** a masked form is credited when its unmasked form is credited and its cell is 3a's (a register
+   destination, no MXCSR arithmetic, no broadcast or rounding). The rule reads the credit the census already gives the
+   unmasked form, so no second list exists to drift.
+6. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). No existing frame seeds both: set
+   AT's frame seeds six ZMM registers, the flags and a buffer, and set BU's seeds k0-7, three GPRs, the flags and a
+   buffer. **Set BW** is a new frame: ZMM1-3 and ZMM17-19, k1-k7, the flags and a buffer, with ZMM and k read back.
+   Rows: per (mnemonic, element width, merge or zero), at two masks (alternating bits, and one with bits set at and above
+   len/w), both vendors.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BW's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Four wrong models are each refused on named rows: (w1) the select at the wrong element width; (w2) zeroing
+  read as merging; (w3) mask bits at or above len/w read; (w4) no select at all (the unmasked result).
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKmask.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of 3a's cells whose unmasked form the
+  census credits. That count is derived from the committed census at step 2, written down, and then compared, before the
+  regeneration (D569 §9's order). It is at most 1,217.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- An arm writes a vector register other than its destination. Then the select is per arm, not one layer (AKV §6).
+- A masked LOAD faults on silicon at a masked-off element. 3a's frame cannot produce one (its buffer is in range), so
+  this is 3b's question, and it is named here so that 3b inherits it.
+- A vendor disagreement. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
