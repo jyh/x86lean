@@ -357,6 +357,37 @@ _ROOTLESS_ALT = "|".join(_ROOTLESS)
 _ROOTLESS_INTO = ("(?<![A-Za-z0-9_./" + _BS + _BS + "-])(?:"
                   + _ROOTLESS_ALT + ")" + _SEPCLASS + "[A-Za-z0-9_.-]+")
 
+# ROW 275 (x86lean, 2026-12-17; the helm's answer to row 274): a SCRIPT A SEAT KEEPS ON ITS OWN SHELF in the private record is a
+# private file under the 11-29 rule, so naming one in this public tree is a pointer to it, reworded before the push.
+# THREE SHAPES AND A PAIR TEST, each derived from a census of master b4706fc7's tracked tree (this file excluded), where
+# they read 90 distinct (file, line hash) pairs, 88 on one line and 2 broken across a line end, every one such a file:
+#   (a) a shelf file's NAME, `<seat>-z<NN>-<rest>` or `<seat>-d<NNN>-<rest>` (the life-numbered and decision-numbered forms);
+#   (b) the two WORDS that call a place the shelf (variants below);
+#   (c) a script kept as TEXT, `<name>.py.txt` and kin, the shelf's own convention;
+#   (d) `scan_wrapped`: the two words broken across a line end in one file.
+# ⚠️ The name before the hyphen is a seat's: LETTERS ONLY, two or more. With one letter, a regex character class reads
+#    as a shelf name (`a-z0-9_` is `a`, `-z0`, `-9_`): `git grep -o -E` counted 131 such tokens of the `-z` form on 109
+#    lines of that tree, never a file. With digits allowed, this repo's own BRANCH names read as one (`r251-z3pr1-lows`,
+#    `d163-d164-drift-ritual`, `o38-d317-d326`): 5 commit messages, all public names. Every shelf name in the census
+#    starts with a seat's name, which has no digit.
+# ⚠️ The hyphenated adjective names no file (role-wording, PRESERVED below), and a commit message of the stack uses it so.
+# ⛔ A REGEX OVER A FREE-TEXT POINTER IS NOT COMPLETE, and this one does not claim to be: it reads the shapes this repo
+#    has written. kent's two reads (497a6298, 127d3624) list the escapes it still passes; D570 §6 carries them, and each
+#    shape's label, printed under WATCHING, says what it sees.
+# ⛔ The 90 lines already public are ACCEPTED by the ratchets' baselines, pinned by line hash (the 12-01 ruling: new
+#    pushes only), never by a pattern that exempts them.
+_SHELF_NAME = ("(?<![A-Za-z0-9_.-])[a-z]{2,}-[" + "z" + "d" + "][0-9]+[a-z0-9]*-[A-Za-z0-9_.-]*[A-Za-z0-9_]")
+# ROW 275, kent's read of 497a6298 (2026-12-17 14:09:42): the words passed with "own" between them, a curly apostrophe,
+#   two spaces, a plural, or a line break (F2); and two public lines name a shelf file with no life or decision number
+#   (F4), each a script kept as text (`<name>.py.txt`), the shelf's own convention. So the words take those variants
+#   (`\s` crosses the line breaks inside one commit message), a third shape reads the `.<ext>.txt` names, and
+#   `scan_wrapped` reads the words broken across two lines of one file (see it for the arms that call it).
+_SHELF_WORDS = ("(?i)(?<![A-Za-z0-9_-])" + _SEAT + "(?:'s|\u2019s|s'|s\u2019|s)?\\s+(?:own\\s+)?" + "sh" + "el(?:f|ves)"
+                + "(?![A-Za-z0-9_-])")
+_SHELF_TXT = ("(?<![A-Za-z0-9_.-])[a-z]{2,}-[A-Za-z0-9_.-]*[A-Za-z0-9_]\\.(?:py|sh|lean|c|S)\\.t" + "xt(?![A-Za-z0-9_])")
+_WRAP_TAIL = re.compile("(?i)(?<![A-Za-z0-9_-])" + _SEAT + "(?:'s|\u2019s|s'|s\u2019|s)?(?:\\s+own)?\\s*$")
+_WRAP_HEAD = re.compile("(?i)^[\\s#*/>|-]*(?:own\\s+)?" + "sh" + "el(?:f|ves)(?![A-Za-z0-9_-])")
+
 # A path REACHES INTO a root when the root name is followed by a separator and
 # at least one more component. A bare root name in prose is not a path; the root
 # plus a separator plus a component is.
@@ -438,6 +469,16 @@ FORBIDDEN = [
     (re.compile(_ROOTLESS_INTO),
      "a rootless path into the private record ("
      + _ROOTLESS[0] + "-/" + _ROOTLESS[1] + "-shape)"),
+    (re.compile(_SHELF_NAME),
+     "the name of a file kept on the private sh" + "elf of a " + _SEAT + " (row 275; a lower-case `<seat>-z<NN>-` or "
+     "`<seat>-d<NNN>-` name; a capitalised one is not seen, and prose of that shape, `<word>-z<N>-<word>`, is refused)"),
+    (re.compile(_SHELF_WORDS),
+     "a pointer to the private sh" + "elf of a " + _SEAT + " (row 275; the two words, `own` between or not, on one line or in "
+     "one commit message; broken across two lines of a file, the tree arm sees the pair and the push arm only when it "
+     "adds both lines)"),
+    (re.compile(_SHELF_TXT),
+     "a script kept as text on the private sh" + "elf of a " + _SEAT + " (row 275; a lower-case `<name>.py.t" + "xt`, "
+     "`.sh.t" + "xt`, `.lean.t" + "xt`, `.c.t" + "xt` or `.S.t" + "xt`)"),
 ]
 
 # Named so a future reader does not "tidy" these into the forbidden list.
@@ -714,6 +755,30 @@ def scan(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     return bad
 
 
+WRAPPED = ("the two words pointing to the private sh" + "elf of a " + _SEAT + ", broken across a line end (row 275; "
+           "the tree and push arms only)")
+
+
+def scan_wrapped(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """ROW 275 (kent's F2): the shelf words broken across a line end, which every line-shaped arm reads as two clean
+    lines. A row ending in the first word (possessive and `own` allowed) followed, in the SAME file, by a row opening
+    with the second (after comment markers) is a finding, charged to the first line.
+
+    ⛔ IT IS NOT IN `scan()`, AND THAT IS DELIBERATE: the history arm keeps only the rows `scan()` flags one at a time
+    (`_is_hit`), which is how it charges a merge only for what no parent carries. A pair test inside `scan()` would be
+    dropped by that filter before it could fire. So the tree and push arms call this beside `scan()`, and the history
+    arm does not: a wrapped pair in an intermediate commit of a multi-commit push is not seen, and the label says so.
+    Within one file the push arm's rows are its ADDED lines in order, so two added lines from different hunks can be
+    read as a pair (an over-refusal). And it MISSES a pair whose other line is not added (one line of an existing pair
+    edited or added beside an old one): only the tree arm, which reads whole files, sees that one (kent's F2 on
+    127d3624). The local pre-push hook runs no tree arm; CI's Scrub does."""
+    bad = []
+    for (p1, b1), (p2, b2) in zip(rows, rows[1:]):
+        if p1 == p2 and _WRAP_TAIL.search(b1) and _WRAP_HEAD.match(b2):
+            bad.append((p1, WRAPPED, b1.strip()))
+    return bad
+
+
 def _is_empty_scan_fatal(rows) -> bool:
     """The fail-closed rule, as a function so the self-test can prove it."""
     return len(rows) == 0
@@ -961,6 +1026,23 @@ def _self_test_inner() -> int:
         ("r-rl-bs", "see " + _ROOTLESS[1] + chr(92) + "DESK.tsv"),
         # desk AHE: one planted path PER MEMBER, generated, so a member added later is armed by construction.
         *[(f"r-rl-each-{i}", "see " + w + "/x-1.md for the run") for i, w in enumerate(_ROOTLESS)],
+        # ROW 275 (2026-12-17). The REAL instance's SHAPE first: the script comment 5ab7105 added on a pushed x86lean
+        #   branch, its sentence verbatim and its script name INVENTED (kent's F9: a split name dodges the scanner, not the
+        #   reader). The splits differ from the pattern's, so the plant never shares a constant with it. Two shapes.
+        ("sh-5ab7105", "# D567 §1's demand, by the census's own pipeline (" + "se" + "at sh" + "elf par" + "is-z9" + "9-x1-example-scan"
+                       + "): the seal, compared below against the"),
+        ("sh-z", "copied by script (" + "pa" + "ris-z" + "57-register-pool.py), not retyped"),
+        ("sh-d", "copied by script (" + "pa" + "ris-d" + "539-ku.py) from its verdict table"),
+        ("sh-words", "the reading is on the " + "se" + "at's " + "sh" + "elf, not in this tree"),
+        ("sh-words-cap", "Se" + "at " + "Sh" + "elf: the scan's output"),
+        # kent's F2 and F4 on 497a6298, each re-driven: the variants that passed, and the unnumbered `.py.txt` name.
+        ("sh-words-own", "kept on the " + "se" + "at's own " + "sh" + "elf"),
+        ("sh-words-curly", "kept on the " + "se" + "at\u2019s " + "sh" + "elf"),
+        ("sh-words-2sp", "kept on the " + "se" + "at  " + "sh" + "elf"),
+        ("sh-words-plural", "kept on the " + "se" + "ats' " + "sh" + "elves"),
+        ("sh-words-plural-curly", "kept on the " + "se" + "ats\u2019 " + "sh" + "elves"),
+        ("sh-words-msg-wrap", "the probe and its reading are on the " + "se" + "at's\n" + "sh" + "elf, off this repo"),
+        ("sh-txt", "an audit, not a gate (" + "pa" + "ris-f3-simd-guard-audit.p" + "y.txt)"),
     ]
     if len(_ROOTLESS) != 7:
         failures.append(f"the rootless list has {len(_ROOTLESS)} members, expected 7 (desk AHE): a change to it is a change to this arm")
@@ -1029,11 +1111,54 @@ def _self_test_inner() -> int:
         # desk AHE: the left guard, per member: a mid-path component and a bare name stay clean.
         *[(f"c-rl-mid-{i}", "docs/" + w + "/x.md nests a PUBLIC dir") for i, w in enumerate(_ROOTLESS)],
         *[(f"c-rl-bare-{i}", "the " + w + " directory holds the record") for i, w in enumerate(_ROOTLESS)],
+        # ROW 275's controls. The helm's: a BARE row number and a bare bus offset stay allowed (council 2026-11-29).
+        ("sh-c-row", "STATUS row 271, as the helm answered at @142,345,636"),
+        # a regex character class, the shape a one-character name would read as a file (131 matches on master's tree)
+        ("sh-c-class", "a name matches [a-z0-9_-]+ and [a-z][a-z0-9]*-[a-z0-9_.-]+"),
+        # public branch names and a delta-gate worktree: no `<name>-z<NN>-` or `<name>-d<NNN>-` in them
+        ("sh-c-branch", "the branches paris/z2-0-state and paris/d437-landing, and x86lean-delta-abc"),
+        # the hyphenated adjective names no file (role-wording)
+        ("sh-c-adj", "it names D567's scan, not the " + "se" + "at-" + "sh" + "elf file it came from"),
+        # the decision ids and wave names of this tree's own prose
+        ("sh-c-ids", "D566 sealed Z2-0; z2-1 and wave Z4 are on the plan, as in D539 §2"),
+        # kent's F6: each guard has a control that reds without it. The name's LEFT guard: a name may not start inside
+        # a word or after a digit. The words' RIGHT guard: the second word may not run on into another.
+        ("sh-c-guard-left", "the worktree x86lean-d437-landing and the branch x86lean-z2-pr"),
+        ("sh-c-guard-right", "the " + "se" + "at " + "sh" + "elfware vendor"),
+        # a public file of this tree, not a script kept as text
+        ("sh-c-txt", "lean-toolchain and docs/x86isa-evex.tsv and requirements.txt"),
+        # this repo's own branch names, verbatim from the 5 commit messages the alphanumeric draft flagged
+        ("sh-c-branchnames", "Merge branch 'paris/r251-z3pr1-lows', with o38-d317-d326 and d163-d164-drift-ritual"),
     ]
     for ident, text in clean:
         got = scan([(ident, text)])
         if got:
             failures.append(f"compliant form {ident} must PASS, got {got[0][1]}")
+    # ROW 275 (kent's F2): the pair broken across a line end, the public shape b4706fc7 carried (DECISIONS.md), as rows.
+    w1 = ("docs/X.md", "  (the probe and its reading kept on the " + "se" + "at's")
+    w2 = ("docs/X.md", "  " + "sh" + "elf, off this repo; 17 of 17 read)")
+    if len(scan_wrapped([w1, w2])) != 1:
+        failures.append("scan_wrapped must charge the pair broken across a line end, once")
+    if scan([w1]) or scan([w2]):
+        failures.append("CONTROL: each half alone must be clean (or the pair arm proves nothing)")
+    if scan_wrapped([w1, ("docs/Y.md", w2[1])]):
+        failures.append("scan_wrapped must not pair two lines of DIFFERENT files")
+    if scan_wrapped([("docs/X.md", "the evidence ran"), w2]):
+        failures.append("scan_wrapped must not fire on the second word alone")
+    # ...and its two callers keep calling it (a pair arm no caller runs is a selftest of a dead function).
+    # Read from the SYNTAX TREE, never the text (kent's F7 on 127d3624: a commented-out call, or a call whose result was
+    # dropped, still contained the text): the tree arm's RETURN expression and the push arm's `partition(...)` argument
+    # must each contain a call of scan_wrapped.
+    import ast, inspect, textwrap
+    def _calls_in(node):
+        return {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    _t = ast.parse(textwrap.dedent(inspect.getsource(tree_findings)))
+    if not any("scan_wrapped" in _calls_in(r) for r in ast.walk(_t) if isinstance(r, ast.Return)):
+        failures.append("the tree arm (tree_findings) no longer RETURNS what scan_wrapped finds")
+    _m = ast.parse(textwrap.dedent(inspect.getsource(main)))
+    if not any(isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "partition"
+               and c.args and "scan_wrapped" in _calls_in(c.args[0]) for c in ast.walk(_m)):
+        failures.append("the push arm (main's partition) no longer judges what scan_wrapped finds")
 
     # 4c. THE PRESERVED-RECORD EXEMPTION. Byte-exactness is the whole grant,
     #     so the arm that matters is the ONE-CHARACTER change.
@@ -1813,7 +1938,8 @@ def merge_write_baseline(path: str, header: str, key_of, rows: list, shrink: boo
 
 
 def tree_findings() -> list[tuple[str, str, str]]:
-    return scan(tree_rows())
+    rows = tree_rows()
+    return scan(rows) + scan_wrapped(rows)
 
 
 def tree_mode(write: bool) -> int:
@@ -2328,7 +2454,7 @@ def main() -> int:
         return 1
 
     exempt = active_exemptions()
-    bad, exempted = partition(scan(msgs) + scan(lines), exempt)
+    bad, exempted = partition(scan(msgs) + scan(lines) + scan_wrapped(lines), exempt)
 
     # THE PIN AUDIT — the arm a delta scan cannot have. Run before the verdict,
     # because a drifted pin is a failure even on a push that touches nothing.
