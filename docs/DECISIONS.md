@@ -44666,3 +44666,18 @@ register. They are how compiled code combines and tests masks, so the masking la
   widened probe) · step 2 (the census credit and P5: `kmovTable` becomes the opmask table, and `mk_kmask_rows.py`'s
   `census_credit`, which asserts the table is exactly set BU's mnemonics, is widened in the same edit) · P6 · the
   registration of `Tests.AnchorsKlogic` · the prose (README, TRUSTBASE, COVERAGE) after P2 · the prose-Lean re-reads at the PR.
+
+### 7. P2 on silicon: set BV HELD on AMD, Intel owed
+- **AMD EPYC 9V45** (hwprobe 50141318639, the ubuntu leg, at 60205ea1): `rows 189 disagreements 0`.
+  - The plant reds exactly `kandb_s1` (K REGISTERS DIFFER), and the flags plant reds exactly `kortestb_zf_f1` (FLAGS
+    DIFFER, `flags got 040 want 000`), each rc 1. plant-op refuses `kandb_s1`, rc 2.
+  - The flags plant's row entered with all six flags set and came out with ZF alone, so on this part kortest clears OF,
+    SF, AF, PF and CF as the SDM says. §4's fourth WRONG IF did not fire: every test row read its flags.
+  - The run's byte check passed, so GNU as on the runner assembled every function to the encoder's bytes: the third
+    origin, 189 of 189.
+  - The leg's selftest passes whole (`--check` included), and its four wrong models are refused as in §6.
+- **Set BU re-read through the widened probe** in the same leg: `rows 60 disagreements 0`, its two plants as before. So
+  `KROW_WF`'s default leaves set BU's reading unchanged.
+- macos-15-intel refuses both sets by CPUID (no AVX-512), as on every run.
+- **Intel is owed:** hwprobe 50142483295 (dispatched at 60205ea1) is the next ubuntu draw. P2 holds only when an Intel
+  part reads the 189 rows with 0 disagreements. P3 rides on P2.
