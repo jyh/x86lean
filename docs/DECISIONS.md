@@ -44310,3 +44310,21 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
 - An existing unit reads OVER at the K. If that unit is `X86.State`, the field moves to its own nested structure
   (as `Mmxs`), or the unit's budget is re-registered from a measured head, and that choice is a decision of its own.
 - A record field or a census line moves.
+
+### 6. Z2-0's result (built and run 12-17 PST on yukon; §4's predictions unchanged)
+- **P1 HELD.** `saltbuild EXIT=0` (06:06:52-06:22:49), 167 jobs, 0 tagged errors (both orders counted), no proof edited.
+- **P3 HELD.** The full differential at 52d6f49 reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`.
+  That is record 58's whole-run line (DIFFERENTIAL-P2-BATCH58.md), field for field.
+- **P4 HELD.** `x86lean-diff coverage docs/COVERAGE.md` leaves the file byte-identical, and `demand_census.py --check`
+  reads CLEAN (857 mnemonics, model sha b5630acf90fd56c7, rules ab861c80065dda78).
+- **P5 HELD, and wider than predicted.** The mutant (`.k0, v => { ks with k1 := v }`) reds `get_set_same` (63:14) and
+  `get_set_other` (67:57). That is 2 errors, rc 1. The unmutated file is rc 0.
+- **P6: CLEAN, and its count clause MISSED by 2.** The gate reads 12,884 declarations. Master's tree reads 12,777 (no
+  `.lean` differs from c4bd8be, where that count was taken). X86.Opmask alone is 105 (`x86lean-axioms X86.Opmask`). The other
+  2 are the field's own, `X86.Cpu.kmask` and `X86.Cpu.kmask._default`, listed by an environment scan of `X86.State`.
+  The seal counted only the new module's declarations.
+- **P2 is the K's.** The registration came first: X86.Opmask 50 @on katmai (7101739), from kz10a's two
+  `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
+  katmai. Its seal is in the seat's record (2026-12-17-paris-KZ10-PREDICTION.md). The runner-pool and `@ku` lines come from
+  CI dispatch 50075626119, at 52d6f49.
