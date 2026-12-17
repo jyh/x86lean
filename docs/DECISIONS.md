@@ -44282,3 +44282,14 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - macos-15-intel refuses set BR by CPUID (no AVX-512), as on every run.
 - **Intel is owed.** The ubuntu pool draws AMD or Intel per job. hwprobe 50127212270 (dispatched at c13ab4f7) is the
   next draw. P3 holds only when an Intel part reads the 412 rows with 0 disagreements.
+
+### 6. P3 HELD: set BR on an Intel part too
+- **Intel Xeon 6975P-C** (hwprobe 50127212270, the ubuntu leg, at c13ab4f7, the same sha as §5's AMD leg, so the same
+  generated rows): `rows 412 (fault 0, run 412) disagreements 0`.
+  - The plant reds exactly `o_a_vpaddd_z_m_18_17_a0` (REGISTERS DIFFER), and plant-mem reds exactly
+    `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), each rc 1. plant-op refuses (`o_n_vpdpbusd_x_m_2_1`), rc 2.
+  - The probe's guard reads AVX512_VNNI and GFNI present (`cpuid.07.ecx 1b407f7e`, required `00000900`).
+- macos-15-intel refuses set BR by CPUID again.
+- **P3 HELD on both vendors** (§5's AMD EPYC 9V74 and this Intel Xeon 6975P-C).
+- **Owed:** P5, the kernel cost of the one unit (a K on katmai once KZ10 ends, or this branch's CI shards) · P6, the
+  prose (400 → 412 rows), now unblocked.
