@@ -44681,3 +44681,16 @@ register. They are how compiled code combines and tests masks, so the masking la
 - macos-15-intel refuses both sets by CPUID (no AVX-512), as on every run.
 - **Intel is owed:** hwprobe 50142483295 (dispatched at 60205ea1) is the next ubuntu draw. P2 holds only when an Intel
   part reads the 189 rows with 0 disagreements. P3 rides on P2.
+
+### 8. P2 HELD on Intel too, and P3 HELD
+- **Intel Xeon 6975P-C** (hwprobe 50142483295, dispatched, the ubuntu leg, at 60205ea1): `rows 189 disagreements 0`.
+  The plant reds exactly `kandb_s1`, the flags plant exactly `kortestb_zf_f1` (`flags got 040 want 000`), each rc 1;
+  plant-op refuses `kandb_s1`, rc 2. Set BU re-reads `rows 60 disagreements 0` in the same leg.
+- **The two vendors read the same bytes:** the four set BV listings (`klogic.out` and the three plants' outputs, from
+  each run's artifact, the `brand` and `cpuid` lines left out) have equal SHA-256 on the AMD EPYC 9V45 and the Intel
+  Xeon 6975P-C. Each `klogic.out` holds 189 `ok` lines.
+- **P2 HELD** on both vendors.
+- **P3 HELD.** Each wrong model is refused against the rule on the rows §6 names (w1 99, w2 12, w3 9, w4 12), and both
+  parts read every one of those rows as the rule does. So silicon refuses all four.
+- **Owed:** step 2 (the census credit and P5) · P6 · the registration of `Tests.AnchorsKlogic` · the prose (README,
+  TRUSTBASE, COVERAGE) · the prose-Lean re-reads at the PR.
