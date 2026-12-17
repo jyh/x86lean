@@ -4915,6 +4915,68 @@ jobs:
           name: klogic-${{ matrix.os }}
           path: hwprobe/klogic*.out
 
+      # D571 (set BW, Z2-3a step 1b, part BW-L): THE OPMASK'S MASKING LAYER, `vpadd{b,w,d,q}` (mask widths 8-64) at EVEX.512,
+      # .256 and .128, merge and zero, under two masks, k1-k7 rotating, in set AT's frame with k0-k7 seeded and read back:
+      # `evexk_probe.c`, a NEW probe (no earlier frame seeds both ZMM and k). x86isa refuses every EVEX encoding (D481
+      # section 1), so this job is the layer's only referee. Its CPUID guard (AVX512F, BW, VL and XCR0's AVX-512 state) is
+      # a subset of set AT's, so it runs where EVEXMOV is present and `evexmov-ran` covers it.
+      - name: Masking layer rows (set BW); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexk_rows.py --selftest
+          python3 mk_evexk_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexk_rows.py ${v:+--$v} > evexk_rows${v:+_$v}.h
+            sed "s/\"evexk_rows.h\"/\"evexk_rows${v:+_$v}.h\"/" evexk_probe.c > evexk_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexk_probe${v:+_$v} evexk_build${v:+_$v}.c evexk_ops.S
+          done
+
+      - name: Masking layer controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexk_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$po"
+          set +e
+          ./evexk_probe_plant > evexk_plant.out; rc_plant=$?
+          ./evexk_probe_plant-op > evexk_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     zmm' evexk_plant.out || true
+          grep '^REFUSED' evexk_plant-op.out || true
+          echo "evexk plant ($p) rc=$rc_plant (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexk_plant.out)" = 1
+          grep -q "^DIFF $p .*ZMM REGISTERS DIFFER" evexk_plant.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexk_plant-op.out
+
+      - name: Masking layer referee (set BW; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexk_probe > evexk.out; rc=$?
+          set -e
+          head -2 evexk.out
+          grep -E '^DIFF|^REFUSED|^     (zmm|k|flags)' evexk.out || true
+          tail -1 evexk.out
+          n=$(python3 mk_evexk_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexk probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" evexk.out
+
+      - name: Masking layer (set BW), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexk-${{ matrix.os }}
+          path: hwprobe/evexk*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

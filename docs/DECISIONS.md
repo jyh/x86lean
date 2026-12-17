@@ -44910,3 +44910,28 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
     the table, not the select, and the fix is the row.
 - **Build order:** the frame and BW-L first (set AT's guard and PRE/POST, k1-k7 seeded and read back as set BU does,
   one probe), then BW-W on the same frame, then the hwprobe.yml steps for both vendors, then the pins.
+
+### 7. Step 1b, part BW-L: the silicon side BUILT (12-17 PST); its hwprobe run is read in §8
+- **`hwprobe/mk_evexk_rows.py`:** 52 rows, one function each: `vpadd{b,w,d,q}` × EVEX.512/.256/.128 × merge/zero × two
+  masks (ALT 0x5555…; HIGH, an irregular pattern below len/w and every bit at and above it set), 18 <- 17, 19 with the
+  opmask rotating through k1-k7, plus one row per mnemonic whose destination is its first source (17 <- 17, 19).
+  - Expected values: set AV's textbook (`mk_evexa_rows.step`) for the unmasked sum, then `select`, written from the
+    SDM's masking pseudocode, independently of the Lean model.
+  - Bytes: clang's assembly of each row's text (`--bytes`, re-assembled by the selftest), and for the 48 rows with a
+    set-AV unmasked twin, that twin's bytes with P2's `z` and `aaa` set. The two agree on all 48.
+  - P3's four wrong models, each refused on named rows (`--refuse-wrong`): w1, the wrong width, 46 rows; w2, zeroing
+    read as merging, 21; w3, the bits at and above len/w read, 8; w4, no select, 46.
+  - Selftest, 18 arms. Red backwards: a P2 edit that drops `z` reds the twin arm; a seed that is not the declared mask
+    stayed GREEN, so an arm now checks each row's opmask register against its declared mask, and reds on that mutant;
+    a moved `K_OUT` reds the committed-asm arm.
+- **The frame:** set AT's PRE/POST with k0-k7 seeded from 784 and read back to 848 by `kmovq`, which writes no flag. An
+  arm requires the frame minus its 16 `kmovq` lines to equal set AT's text byte for byte. `evexk_probe.c` asserts the
+  struct offsets at compile time.
+- **`hwprobe/evexk_probe.c`:** compares all six ZMM registers whole, all eight k registers, the six flags and the
+  whole buffer. It refuses (exit 2) on a function whose bytes are not the declared ones, and (exit 3) without AVX512F,
+  BW and VL or XCR0's AVX-512 state, a subset of set AT's guard, so it runs where EVEXMOV is present. Built for x86-64
+  here with `-Wall`, no warning; under Rosetta it refuses rc 3, as it must.
+- **CI:** four `hwprobe.yml` steps after set BV's (the build and plants; the controls, the plant reds exactly its row
+  and the wrong-byte plant refuses rc 2; the referee, its row count read from `--summary`; the artifact), and
+  `mk_evexk_rows.py --selftest` in ci.yml beside set BV's.
+- **Owed:** §8, the hwprobe run read on both vendors (P2 for BW-L) · the pins, `Tests/AnchorsKmask.lean` (P4) · BW-W.

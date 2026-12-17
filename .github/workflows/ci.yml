@@ -983,6 +983,9 @@ jobs:
           # D569: set BV (Z2-2), the opmask logic and flags, 47 mnemonics in set BU's frame, derived twice; its asm and its pins.
           python3 hwprobe/mk_klogic_rows.py --selftest
           python3 hwprobe/mk_klogic_rows.py --check
+          # D571: set BW (Z2-3a step 1b, part BW-L), the masking layer in set AT's frame with k0-k7; its selftest also
+          # refuses a committed evexk_ops.S that differs from its --asm.
+          python3 hwprobe/mk_evexk_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
