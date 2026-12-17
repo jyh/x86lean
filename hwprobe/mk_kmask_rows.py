@@ -341,7 +341,7 @@ def check():
     return bad
 
 
-# D567 §1's demand, by the census's own pipeline (seat shelf paris-z59-z21-kmov-scan): the seal, compared below against the
+# D567 §1's demand, by the census's own pipeline (§1's scan, a wrapper over `isa_bucket`): the seal, compared below against the
 # COMMITTED census, a second origin (the scan ran a wrapper over `isa_bucket`; the census runs `_decide` and `ext_table`).
 DEMAND = {"kmovd": 651, "kmovw": 339, "kmovq": 168, "kmovb": 96}
 
