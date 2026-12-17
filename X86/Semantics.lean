@@ -40,6 +40,7 @@ import X86.Vex
 import X86.Evex
 import X86.Bound
 import X86.Bound14
+import X86.EvexElem
 
 namespace X86
 
@@ -2418,6 +2419,70 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       | none => s.halt (.unimplemented
           "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)")
 
+/-- ⭐⭐ Z4-B (D556): the broadcast source. ONE element of `w` bits at `a` (32 or 64: EVEX's m32bcst and m64bcst),
+replicated across all 512 bits. A width that is neither reads as zero; `stepEvexBcst` never passes one (`EvexOp.elem`'s
+broadcast column holds 32 and 64 only, which `scripts/check_evex_elem.py` reads). -/
+def bcastEvexView (s : Cpu) (w : Nat) (a : BitVec 64) : BitVec 512 :=
+  if w = 32 then (BitVec.replicate 16 ((s.readMem .d a).setWidth 32)).setWidth 512
+  else if w = 64 then (BitVec.replicate 8 (s.readMem .q a)).setWidth 512
+  else 0
+
+/-- Z4-B (D556): the address of a form's one memory operand, read off `EvexOp.operands` (never a second list). -/
+def EvexOp.memEa? (e : EvexOp) : Option Ea :=
+  match e.operands with
+  | [.mem ea] => some ea
+  | _ => none
+
+/-- ⭐⭐⭐ Z4-B (D556) — `step` over `Op.evexb`, THE BROADCAST FORMS. The form is stepped by `stepEvex`, unchanged, on a
+VIEW of memory in which the 64 bytes at the source address hold the broadcast element replicated (`bcastEvexView`). The
+arm reads its source through its own reader (`readEvex` at the length it asks for: `len`, or `len/2` for a widening
+conversion), so every element it reads is the one element at `a`. The view is then dropped: the result's memory is the
+input's, because a broadcast form is a load (the SDM gives no `{1toN}` to a store, and `check_evex_elem.py` reads on the
+model that no row with a broadcast width writes memory).
+
+WHY A VIEW AND NOT A READER PARAMETER: `stepEvex` is unfolded by 22 proofs in `X86/Theorems.lean` and by every EVEX
+anchor's kernel check. A view leaves all of them untouched (no proof changes, no existing unit's kernel cost moves).
+
+WHAT IT RELIES ON: memory is total (`Mem`, no fault), so reading the view where the instruction reads one element cannot
+add a fault the processor would not take; and the address is computed from registers the view does not change.
+⛔ A row with no broadcast width, or a form with no memory source, is #UD (EVEX.b on a memory form that does not
+broadcast is reserved). -/
+def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e.elem.bcast, e.memEa? with
+  | some w, some ea =>
+      let a := ea.addr s nr
+      { stepEvex e (s.writeEvex .l512 a (bcastEvexView s w a)) nr with mem := s.mem }
+  | _, _ => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
+
+/-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
+`{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
+`ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
+this: `scripts/check_evex_er.py` asks clang's assembler for `{rn-sae}` on every A8 kind. -/
+def EvexOp.erOk : EvexOp → Bool
+  | .parith _ _ .l512 _ _ _ => true
+  | .fma _ _ _ .l512 _ _ _ => true
+  | .cvtpk .dq2ps .l512 _ _ | .cvtpk .ps2dq .l512 _ _ | .cvtpk .pd2ps .l512 _ _ => true
+  | _ => false
+
+/-- Z4-R (D557): the MXCSR an `{er}` form runs under. RC (bits 14:13) is `rc`, the six exception masks (bits 12:7) are
+set, and every other bit is kept: DAZ and FTZ, which `withSimd` still refuses, and the sticky flags. -/
+def mxcsrErView (mx : BitVec 32) (rc : BitVec 2) : BitVec 32 :=
+  ((mx &&& ~~~0x6000#32) ||| (rc.setWidth 32 <<< 13)) ||| 0x1F80#32
+
+/-- ⭐⭐⭐ Z4-R (D557) — `step` over `Op.evexr`, THE EMBEDDED-ROUNDING FORMS. The form is stepped by `stepEvex`, unchanged,
+on a VIEW of MXCSR (`mxcsrErView`): its rounding control is the instruction's, and every exception is masked. The view is
+then dropped: the result's MXCSR is the input's, so no sticky flag is written (SAE). The SDM's "suppress all exceptions"
+is "as if every exception were masked, with the flags not updated", and with every mask set `withSimd`'s #XM branch cannot
+be taken.
+
+WHY A VIEW: `stepEvex` is unfolded by 22 proofs in `X86/Theorems.lean` and by every EVEX anchor's kernel check, and an RC
+parameter would have changed all of them. WHAT IT RELIES ON, read at the tree: every A8 arm reads RC only through
+`mxcsrRC s.mxcsr` and writes MXCSR only through `withSimd`; DAZ and FTZ are kept in the view, so a flush mode still
+refuses; an A8 register form writes no memory. ⛔ A form that takes no embedded rounding (`EvexOp.erOk`) is #UD. -/
+def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
+  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -3122,6 +3187,10 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .vex v => stepVex v s nr
   -- Z1-2 (D483): the EVEX forms, through `stepEvex`.
   | .evex e => stepEvex e s nr
+  -- Z4-B (D556): EVEX.b on the memory source, through `stepEvexBcst`.
+  | .evexb e => stepEvexBcst e s nr
+  -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
+  | .evexr rc e => stepEvexRnd rc e s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

@@ -7257,9 +7257,31 @@ reads RAX and R9 beside the vector registers); x86isa refuses every EVEX encodin
 are credited on the census's EVEX line, never in the figures above; their legacy and VEX.128 instances stay on the \
 silicon line.\n\n\
 EVEX 128: " ++ String.intercalate " " (evex128Table.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z4-B (D556 §6): the broadcast table as ONE line, after the EVEX.128 line and for the same reason; a CONTRACT with
+      -- demand_census.evex_bcst_line.
+      let evexBcst := "\n## Implemented with an embedded broadcast `{1toN}`, refereed by a processor (Z4-B, D556)\n\n\
+Each mnemonic below is computed by the model at EVEX unbroadcast (an EVEX `siliconTable` row or an `evexLaneTable` row) \
+and also with EVEX.b set on its memory source, the `{1toN}` spelling, at EVEX.128/256/512, registers 0-31, unmasked: \
+`Op.evexb`, which replicates the element at the address (the row's broadcast width, D555's table) over a memory view and \
+runs the unbroadcast form's own arm unchanged. Refereed by silicon alone, on both vendors (set BR, \
+hwprobe/mk_evexbcst_rows.py, 400 rows derived twice); x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
+`{1toN}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the \
+figures above; a masked broadcast stays out of scope.\n\n\
+EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z4-R (D557 §7): the embedded-rounding table as ONE line, after the broadcast line; a CONTRACT with
+      -- demand_census.evex_rnd_line.
+      let evexRnd := "\n## Implemented with embedded rounding `{er}`, refereed by a processor (Z4-R, D557)\n\n\
+Each mnemonic below is computed by the model at EVEX unbroadcast (an `evexLaneTable` row of family A8) and also with \
+EVEX.b set on its register form, the `{er}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexr`, which runs the \
+unbroadcast form's own arm under the instruction's rounding control with every exception suppressed (an MXCSR view, \
+then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the \
+four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
+are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
+masked `{er}` and `{sae}` alone stay out of scope.\n\n\
+EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

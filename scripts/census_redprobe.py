@@ -186,8 +186,8 @@ MUTATIONS = [
      "                 mmx_shift_count=mmx_shift_count_rows(cov))",  # ⭐ D405, D407, D409, D411, D416, D449: re-anchored
      "    return frozenset(model)"),
     ("the silicon split is dropped — every implemented mnemonic reads as differential",
-     "    return Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411, D485: re-anchored
-     "    return Model(ms, (), vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
+     "    built = Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),",  # ⭐ D407, D409, D410, D411, D485, D556: re-anchored
+     "    built = Model(ms, (), vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),"),
     # ⭐ D407 (paper's LOW 1 on #214): the no-pooling reference forgets the processor-refereed MMX section.
     ("the no-pooling reference credits the processor-refereed MMX forms (D407)",
      "    return Model(frozenset(names_of(model)) - _si - (_ms - _split) - bound_mnemonics(), lockable=lockable_mnemonics(),",  # ⭐ D411, D449: re-anchored
@@ -252,6 +252,48 @@ MUTATIONS = [
     ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",
      "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
      "    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
+    # ⭐ Z4-B (D556 §6): the broadcast bucket and its credit, six ways: the split dropped; the mask tested after the
+    # broadcast (a masked broadcast credited); the credit pooled into covered; the credit taken under the bare name without
+    # asking the register-file decision; the table's own map rule dropped; the load refusal that asks `_decide` emptied.
+    ("an unmasked broadcast is not split out of the opmask/broadcast/rounding bucket (D556)",
+     '    if "{1to" in ops:\n        return AVX512_BCST\n',
+     ""),
+    ("the broadcast is tested before the mask, so a masked broadcast joins the unmasked bucket (D556)",  # ⭐ D557: re-anchored
+     '    if "%k" in ops:\n        return AVX512_FEAT\n',
+     '    if "{1to" in ops:\n        return AVX512_BCST\n    if "%k" in ops:\n        return AVX512_FEAT\n'),
+    # ⭐ Z4-R (D557 §7): the rounding bucket and its credit, two ways: the split dropped; the credit dropped from `_decide`.
+    # A third, the table's own map rule dropped, read BLIND: the rule was dead code (all 20 rows map by identity) and is
+    # removed, as D345's was.
+    ("an unmasked embedded rounding is not split out of the opmask/broadcast/rounding bucket (D557)",
+     "    if _AVX512_ER.search(ops):\n        return AVX512_RND\n",
+     ""),
+    ("an evexRndTable row is not credited in the rounding bucket (D557)",
+     "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
+     "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+    # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
+    # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
+    ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",
+     "    return g[1] if g[0](int(m.group(1), 16) % 256) else None\n",
+     "    return None\n"),
+    ("the census line feeds no halting-immediate tally (row 268)",
+     "                halt_sink[(width_key(mn, ops), isa_bucket(mn, ops, kind, ev), _h)] += 1\n",
+     "                pass\n"),
+    ("a credited key at a halting immediate is not reported (row 268)",
+     '        if d is not None and (d[1] or d[2] not in ("unmapped", "outscope")):\n',
+     "        if False:\n"),
+
+    ("an evexBcstTable row's broadcast is pooled into covered (D556)",
+     "                return _rb, False, _kb\n",
+     "                return _rb, True, _kb\n"),
+    ("an evexBcstTable row's broadcast is credited under its bare name, never asking the register-file decision (D556)",
+     "            _rb, _cb, _kb = _decide(m, AVX512_REG, model)\n",
+     '            _rb, _cb, _kb = r, False, "silicon-evex"\n'),
+    ("an evexBcstTable row's own map rule at the broadcast bucket is dropped (D556)",
+     "    if model is not None and ext == AVX512_BCST and m in evex_bcst_of(model):\n        return m\n",
+     ""),
+    ("the load refusal accepts an evexBcstTable row with no EVEX credit unbroadcast (D556)",
+     '    bad = {m: c for m, c in bad.items() if c != "silicon-evex"}\n',
+     "    bad = {}\n"),
     # ⭐ D342 (a): the VEX-table class pooled into (a) — `_decide` files a VEX-table instruction as COVERED.
     ("the VEX-table class is pooled into covered (D342)",
      '        if ext == VEX128 and r in vex_of(model):\n            return r, False, "vex"',

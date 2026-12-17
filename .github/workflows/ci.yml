@@ -412,6 +412,15 @@ jobs:
       - name: EVEX encoding sweep selftest (D524)
         run: python3 scripts/encoding_sweep.py --selftest
 
+      # Z4-0 (D555): the EVEX element-width table (`X86/EvexElem.lean`), which Z4-B's broadcast reader and Z2's masking
+      # layer both read. No catch-all arm (so Lean refuses a new arm with no row), every arm and kind sampled, every
+      # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no
+      # runner has the listing) and the broadcast and `{k1}` sets against this runner's clang. Needs the built library.
+      - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+        run: |
+          python3 scripts/check_evex_elem.py --selftest
+          python3 scripts/check_evex_elem.py
+
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
       # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the
@@ -951,6 +960,15 @@ jobs:
           python3 hwprobe/mk_evexbound_anchors.py --check
           python3 hwprobe/mk_evexdown_anchors.py --selftest
           python3 hwprobe/mk_evexdown_anchors.py --check
+          # D556: set BR (Z4-B), embedded broadcast {1toN} on the 19 credited mnemonics in demand, and its pins, their own unit.
+          python3 hwprobe/mk_evexbcst_rows.py --selftest
+          python3 hwprobe/mk_evexbcst_anchors.py --selftest
+          python3 hwprobe/mk_evexbcst_anchors.py --check
+          # D557: set BS (Z4-R), embedded rounding {er} on the 20 credited FP mnemonics in demand, its pins and the erOk
+          # certificate (clang's answer on every A8 register kind), their own unit.
+          python3 hwprobe/mk_evexer_rows.py --selftest
+          python3 hwprobe/mk_evexer_anchors.py --selftest
+          python3 hwprobe/mk_evexer_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

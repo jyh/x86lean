@@ -3966,6 +3966,14 @@ inductive Op where
   | vex (v : VexOp)
   /-- ⭐⭐⭐ Z1-2 (D483): every EVEX form, nested: see `EvexOp`. -/
   | evex (e : EvexOp)
+  /-- ⭐⭐ Z4-B (D556): an EVEX form with EVEX.b set on its MEMORY SOURCE, the `{1toN}` spelling: ONE element of the
+  row's broadcast width (`EvexOp.elem`, Z4-0) is read at the address and every element of the source is that value.
+  A form whose row has no broadcast, or that has no memory source, is #UD (`stepEvexBcst`). -/
+  | evexb (e : EvexOp)
+  /-- ⭐⭐ Z4-R (D557): an EVEX form with EVEX.b set on a REGISTER form, the `{er}` spelling: `rc` (MXCSR.RC's encoding,
+  00 nearest, 01 down, 10 up, 11 toward zero; EVEX.L'L) rounds the form in place of MXCSR.RC, and every exception is
+  suppressed (SAE: no flag written, no #XM). A form that takes no embedded rounding is #UD (`stepEvexRnd`). -/
+  | evexr (rc : BitVec 2) (e : EvexOp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -4286,6 +4294,8 @@ def opOperands : Op → List Operand
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.operands`.
   | .vex v => v.operands
   | .evex e => e.operands
+  | .evexb e => e.operands
+  | .evexr _ e => e.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -4519,6 +4529,8 @@ def Op.anyLocked : Op → Bool
   | .vmovhl .. | .vddupR .. => false
   | .vex v => v.anyLocked
   | .evex e => e.anyLocked
+  | .evexb e => e.anyLocked
+  | .evexr _ e => e.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -4648,6 +4660,11 @@ def Op.anyLocked : Op → Bool
   | .dshift _ _ dst _ _ => dst.locked
   | .cmpxchg8b dst => dst.locked
 
+/-- Z1-2 (D483)'s EVEX split, lifted by Z4-B (D556) so that `Op.evex` and `Op.evexb` share ONE walk over the 87 arms
+(a second `cases e` would have doubled this proof's kernel cost for an identical goal). -/
+theorem EvexOp.anyLocked_eq (e : EvexOp) : e.anyLocked = e.operands.any Operand.locked := by
+  cases e <;> simp [EvexOp.anyLocked, EvexOp.operands, Operand.locked]
+
 /-- ⛔⛔ AND THE DUPLICATE IS GATED BY THE COMPILER.  `anyLocked` above is a
 SECOND walk over the same operand structure `opOperands` describes, written out
 per constructor because that is what `simp` can reduce cheaply — and a second
@@ -4668,7 +4685,11 @@ theorem Op.anyLocked_eq (o : Op) :
   -- V5 (D343): the nested VEX forms, split one level down as `jmp`/`nop` are.
   case vex v => cases v <;> simp [Op.anyLocked, opOperands, VexOp.anyLocked, VexOp.operands, Operand.locked]
   -- Z1-2 (D483): the nested EVEX forms, the same split.
-  case evex e => cases e <;> simp [Op.anyLocked, opOperands, EvexOp.anyLocked, EvexOp.operands, Operand.locked]
+  case evex e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z4-B (D556): the broadcast forms, by the same lemma.
+  case evexb e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z4-R (D557): the embedded-rounding forms, by the same lemma.
+  case evexr _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4793,6 +4814,8 @@ def Op.mnemonic : Op → String
   -- V3/V4: the VEX.128 forms, nested by V5 (D343) — see `VexOp.mnemonic`.
   | .vex v => v.mnemonic
   | .evex e => e.mnemonic
+  | .evexb e => e.mnemonic
+  | .evexr _ e => e.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

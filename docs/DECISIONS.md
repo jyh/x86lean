@@ -43413,3 +43413,799 @@ bfe7012 cannot derive k without that id.
   read RED B=22 on #255's run, and the 22 witnesses (D519 §4) are this PR's.
 - `build` green and the axiom gate CLEAN. The landing is decided by the local row (§4), not by the runner's `kernel-delta`.
 - WRONG IF the vacuity line reads any B, A1, A2, U or R above 0, or a theorem of this PR is reported unused.
+
+## D555 — Z4-0 (row 262, O4): the EVEX element-width table, two columns and a third state over every `EvexOp` arm; its gate reads it against x86isa's catalogue and LLVM's assembler, finds six slips in x86isa and none in the table, and is red first by six mutants
+
+### 1. What and why
+Z4-B's broadcast reader needs, per row, the element `{1toN}` reads at the address. Z2's masking layer needs, per row, the
+opmask's granularity (AKV §2: "two tables over the 87 `EvexOp` arms: the destination and the element width"). Unmasked
+and unbroadcast, the model never read either: `vmovdqa32` and `vmovdqa64` are one function, and so are `vpxord` and
+`vpxorq`. Z4's price page (§2) and the commission ("Z4 then Z2", council 12-15 item 2) put the table first,
+built once, read by both waves. Its WRONG IF was "the element-width table is not shared".
+
+### 2. The table (`X86/EvexElem.lean`)
+- **`EvexOp.elem : EvexOp → EvexElem`**, every one of the 87 arms. `EvexElem.form mask bcast` carries two widths in bits.
+  `mask` is the granularity of `{k}`, `none` when the SDM form takes no `{k}`. `bcast` is the element `{1toN}` reads,
+  `none` when the SDM operand has no m32bcst or m64bcst.
+- **The columns differ where the elements do.** `vcvtdq2pd` masks quadwords and broadcasts a dword. `vcvtpd2ps` is the
+  reverse. `vpackssdw` masks words and broadcasts a dword. `vpmultishiftqb` and `vgf2p8affineqb` mask bytes and broadcast
+  a quadword. `vpmovzxbw` masks the wide element and `vpmovdb` the narrow one; neither broadcasts. One column would
+  have been wrong on all of these.
+- **The third state is a constructor, `noForm`.** Several arms are shared with VEX kinds the SDM never encoded at EVEX:
+  `pxor`/`pand`/`por`/`pandn` (EVEX spells them with a suffix), `psign*`, `phadd*`, a byte shift, `vbroadcastss` of a
+  byte. A `none` there would read as "takes no mask". `noForm` reads as "there is no form". A two-valued answer over
+  this three-valued world would have scored the third state as the residual.
+- **Widths the kinds carry are read from them, never retyped:** `EvexPermV.width`, `PmovKind.toBits`, `EvexDown.narrow`,
+  `EvexPermBW.width`, `EvexRot.width`. Every other row cites its SDM operand column in a comment.
+- **No catch-all arm anywhere in the file.** Lean's exhaustiveness then refuses a new arm or a new kind constructor
+  until it has a row. That is the commission's "a gate that refuses an arm with none", held by the compiler. The
+  script below refuses the one edit that would switch it off.
+- `EvexElem.samples` enumerates one `EvexOp` per (arm × width-bearing kind × Bool), 647 of them, for the gate's emitter.
+- Built through the lock: `saltbuild EXIT=0`, 0 tagged errors, no warning in the module (1.8 s).
+- **Sealed first.** The table was committed (a8274bf) before any x86isa row was read, so §3's comparison cannot have
+  shaped a row.
+
+### 3. The gate (`scripts/check_evex_elem.py`; CI `build`, so `preflight.sh` runs it too)
+| arm | reads | at this tree |
+|---|---|---|
+| A1 NO-CATCHALL | every match arm in the file; `_` or a bare variable as a pattern is RED | 214 alternatives, none |
+| A2 EMIT | the table's rows printed by Lean from `samples` (`lean_route`); zero, or a count unequal to Lean's own, REFUSED | 647 = 647 |
+| A3 ARMS | every `EvexOp` constructor, and every constructor of every type an argument reaches (derived from `X86/Syntax.lean`, `X86/Basic.lean`), occurs in a sample; the types no row reads are EXCLUDED and printed | 287 constructors of 31 types |
+| A4 POPULATION | every mnemonic the census credits at AVX-512 (`demand_census`' four EVEX readers) has a `form` row | 271 of 271 |
+| A5 X86ISA | the broadcast column against ACL2 x86isa's EVEX catalogue (`docs/x86isa-evex.tsv`), per mnemonic as SETS | 308 mnemonics, 0 disagreements after §4's six errata; 83 UNREFEREED, 10 ABSENT |
+| A6 EXTRACT | the committed extract equals its derivation from `inst-listing.lisp` wherever the listing is on the machine | byte-equal (acl2 c8897a34) |
+| A7 LLVM | the broadcast set and the `{k1}` set of every mnemonic against clang's assembler | 308 of 308 agree, 866 EVEX memory forms, 96,498 lines |
+- **A5's reading of a class**, from what the SDM's class names say and never fitted to the table. `E4.NB` and `E4NF.NB`
+  mean no broadcast. `E2`, `E4` and `E4NF` mean a broadcast at EVEX.W (W0 32, W1 64, WIG any). Every other class is
+  UNREFEREED: E3 holds both kinds (`vcvtps2pd` broadcasts, `vaddss` cannot). And x86isa's classes say nothing about `{k}`:
+  VMOVDQA32 and VMOVD are both E9NF. The m128 four-iteration forms (AVX512_4FMAPS, AVX512_4VNNIW) are EXCLUDED by
+  feature, because `v4fmaddps` is E2 with no broadcast.
+- **Sets, because one mnemonic can have both kinds of form.** `vpsrld zmm, zmm/m512/m32bcst, imm8` sits beside `vpsrld
+  zmm, zmm, xmm/m128`, so the table's set for `vpsrld` is {32, none}, and so is x86isa's and LLVM's.
+- **A7, the third origin and the only one with full reach.** x86isa catalogues no VNNI, GFNI, VBMI2 or VPCLMULQDQ entry,
+  and that includes Z4-B's head, `vpdpwssd` (435). Its classes also leave 83 mnemonics unrefereed. A7 uses Intel syntax
+  because it names the broadcast ELEMENT (`dword ptr [rax]{1to16}`), so the width is read off the accepted spelling and
+  not computed from N and a guessed source length. It uses registers 16-31 only: those exist only under EVEX, so no plain
+  template can assemble as a VEX form (`vpcmpeqd ymm0, ymm1, [rax]` would). Each batch carries controls. Two good lines
+  must assemble, and two bad lines at the batch's END must be reported, or the batch is REFUSED (an assembler that
+  stopped early is not a verdict).
+
+### 4. A5's first run, against the sealed table: six mnemonics disagreed, and each slip is x86isa's
+| mnemonic | x86isa's entry | x86isa's own siblings | LLVM | the table |
+|---|---|---|---|---|
+| VPABSD | the 512 entry is **W1** | its 128 and 256 entries are W0; W1 is VPABSQ's encoding | assembles `(%rax){1to16}` | m32bcst |
+| VPSLLQ, VPSRLQ | the imm8 (NDD, `73 /6`, `/2`) rows are **E4NF.NB with AVX512BW** | the word rows' shape; VPSRAQ's NDD rows read E4NF AVX512F | assemble `$3, (%rax){1to8}` | {64, none} (imm8, count) |
+| VPSRAVW | **E4** | VPSLLVW and VPSRLVW are E4.NB | refuses `{1to32}`; decodes EVEX.b as `<unknown>` | none |
+| VPSUBUSB, VPSUBUSW | **E4** | VPSUBSB, VPADDUSB, VPSUBB (and the W twins) are E4.NB | refuses (`Invalid memory broadcast primitive`) | none |
+- **⇒ The table stands on all six. The catalogue has six slips across 16 entries**, all in a field x86isa never
+  executes (it implements 0 of its 1,375 EVEX entries, D481 §1).
+- The gate corrects them as cited ERRATA before comparing. Each erratum names the entry it corrects and must match one,
+  so an erratum that matches nothing is RED (stale). The allowance came from x86isa's siblings and LLVM, never from
+  the table it lets through.
+- GNU objdump is NOT a referee here, and this was measured: given VPSUBUSB's bytes with EVEX.b set, it prints
+  `(%rax){1to16}`, a dword broadcast on a byte op. That is a permissive decoder printing the decoration, not a ruling.
+  LLVM's decoder prints `<unknown>` for the same bytes.
+
+### 5. Red first, backwards (the fix had landed): six mutants of the REAL table, each restored by sha256
+| mutant | the arms that fired |
+|---|---|
+| M1 `\| .clmul => .plain` → `\| _ => .plain` (Lean compiles it) | A1 (line 151) |
+| M2 `vpackssdw`/`vpackusdw` lose their m32bcst | A5 (4 lines), A7 (2) |
+| M3 `.permilps` dropped from `samples` | A3 (`VBinKind.permilps`) |
+| M4 `vpdpwssd`/`vpdpbusd` broadcast a qword (x86isa ABSENT) | **A7 alone** (LLVM [32] · table [64]) |
+| M5 `vpsadbw` called `noForm` | A4, A5, A7 |
+| M6 `vpsadbw` given a mask | **A7 alone** (`{k1}` refused) |
+- Along with these, the selftest (`--selftest`: "selftest: GREEN (36 arms, 0 failed)") plants each arm's shape on synthetic inputs and runs a live
+  clang probe with known answers.
+- The selftest's first A1 control counted 8 arms where 9 were written. The reader took only the first arm of a
+  one-line `fun | a => … | b => …`, so a catch-all in second position would have passed. It reads every arm on the
+  line now, and the plant `fun | some n => … | _ => …` is in the selftest.
+
+### 6. What it does not claim
+- **The mask WIDTH has no second origin.** LLVM reads `{k1}`'s presence, and x86isa's classes read neither. A wrong mask
+  granularity is invisible to every arm. Z2's silicon sets referee it.
+- **Both other origins are TABLES**, x86isa's catalogue and LLVM's. They are written by other hands from the same
+  manual, so they are not a processor's reading. Z4-B's silicon set on both vendors is that reading. The rows are the
+  SDM's, read by hand.
+- The emitter fixes the length at 512 and reads no register. A row whose answer depended on either would be outside
+  the table's form.
+
+### 7. Cost and what lands with it
+- One new unit, `X86.EvexElem`, imported by `X86`. No `.lean` outside it moved except `X86.lean`'s one import. Its
+  ceilings are registered as Z1's and Z3's new units were (D497): from the lines kernel_delta prints when it refuses
+  a NEW unit, at Z4's K on katmai and on its CI run. Z4 lands as ONE PR (price page §4), so Z4-0 is that PR's first
+  step, not a PR of its own.
+- `docs/x86isa-evex.tsv` (1,374 entries) is facts derived from a BSD-3 file. Its PROVENANCE row is added.
+- ⚠️ This record follows D553 on master. #273 carries kz7's record, numbered between the two, so merging master after #273 meets an end-of-file
+  conflict in this file. It is mechanical: both records are appended.
+
+### 8. WRONG IF
+- Z4-B's silicon set reads a broadcast width other than the row's on any credited mnemonic.
+- Z2's masking sets read a granularity other than the `mask` column's.
+- A mnemonic LLVM assembles with `{1toN}` turns out to #UD on silicon. Then A7's origin is wrong in a direction
+  this gate cannot see.
+
+## D556 — Z4-B (row 263, O4), part 1: `Op.evexb`, the broadcast forms, stepped on a memory VIEW with `stepEvex` untouched, and set BR, 100 functions and 400 rows derived twice, each another set's memory function with `{1toN}` appended
+
+### 1. The form and its step
+- **`Op.evexb e`** is EVEX.b set on `e`'s memory source, the `{1toN}` spelling. It is a constructor of `Op` beside `Op.evex`, not
+  an `EvexOp` arm, so no `EvexOp` function, the element-width table (D555) included, gains a row.
+- **`stepEvexBcst`** reads the row's broadcast width from D555's table. It writes the element at the address,
+  replicated, over the 64 bytes of a memory VIEW, steps the form by `stepEvex` unchanged, and returns the input's memory.
+  The arm reads its source through its own reader, at its own length (`len`, or `len/2` for a widening conversion), so
+  every element it reads is the one element at the address. A row with no broadcast width, or a form with no memory
+  source (`EvexOp.memEa?`, read off `EvexOp.operands`), is #UD.
+- **Why a view, not a reader parameter.** `stepEvex` is unfolded by 22 proofs in `X86/Theorems.lean` and by every EVEX
+  anchor's kernel check. Threading a reader through it would have changed all of them, and the kernel cost of every
+  existing EVEX unit. The view changes none of them.
+- **What the view relies on, each checked.** (a) Memory is total (`Mem`), so a wider read cannot add a fault. (b) The
+  address comes from registers the view does not touch. (c) A broadcast form writes no memory: the gate's A8 reads that
+  ON THE MODEL (`stepEvex` from an all-ones register over zero memory). 49 rows write, none of them with a broadcast
+  width. Its control: all 7 `store` samples read as writes, and a store that reads as no write REFUSES. Red backwards: a
+  store kind given a broadcast reds A8 on 4 mnemonics.
+- Smoke on the model by `#eval`, before any set:
+  - vpaddd `{1to16}`: lanes i+1+5, and the plain form reads differently.
+  - vpdpwssd: 5(i+1).
+  - vcvtdq2pd's half-length source: all 5.0.
+  - vpaddb and a register form: both #UD.
+  - Memory: unchanged.
+- Two exhaustive functions needed the constructor, and each was refused at build until it had it. `Op.anyLocked_eq`, the
+  compiler-held duplicate gate, needed one: its EVEX split is lifted into `EvexOp.anyLocked_eq` so both cases share one
+  walk (a second `cases e` would have doubled that proof's kernel cost). `isMemDestVector` (`Tests/Coverage.lean`), whose
+  own doc says "it belongs in the same commit as the new constructor", gets `.evexb _ => false`.
+
+### 2. Set BR (`hwprobe/mk_evexbcst_rows.py`): the 20 mnemonics in demand, every function another set's
+- **The population is the demand:** the corpus's unmasked `{1toN}` uses (D555's price page re-cut with every name
+  listed: vpdpwssd 435 · vpmulld 60 · vpaddd 47 · vgf2p8affineqb 34 · vpxord 28 · vpord 18 · vpandd 17 · vpsubd 9 ·
+  vpternlogd 8 · vpandq 6 · vpminud 5 · vpxorq 3 · vpmaxud 2 · and 1 each of vpaddq, vandpd, vandps, vpminsd, vpsllq,
+  vpunpcklqdq, vpdpbusd). They sum to 679, the count of record, and the selftest checks that sum.
+- **IN is the part the census already credits at EVEX unbroadcast**, read from `demand_census`' four EVEX readers and
+  never typed: 19 mnemonics, 677 instances, the price page's "base has EVEX credit 677". **OUT, declared: vpmaxud (2).**
+  The census credits no EVEX form of it because `VBinKind.evexLane` excludes `.maxud`, and a broadcast cannot be credited
+  where the plain form is not.
+- **Every function is a memory function of a set whose silicon already read it,** with `{1toN}` appended: BF (VNNI, 12),
+  AV (lane reuse, 27), AU (logic, 21), BM (GF(2), 18), BH (ternary logic, 18), AW (shift by imm8, 4). That is 100
+  functions, keeping each one's registers, length and imm8. Set AU read its logic memory forms only at 256 and 512 (and
+  the q spellings only at 512), so 7 functions are AU's function at another length: the length and the registers are
+  renamed, and the textbook is the same. N is len over the row's broadcast width, and the width is the
+  MODEL's (`hwprobe/evexbcst_widths.py`, generated from D555's table and compared with it by `check_evex_elem.py`'s A9 in
+  CI's build job; never typed). The selftest reads each function's bytes, against clang's encoding of the same text without
+  `{1toN}`, as EVEX.b set and NOTHING else changed (100 of 100). The selftest has 23 arms.
+- **Derived twice.** The family's own textbook runs on a buffer whose len/8 bytes are the element replicated. The
+  family's REGISTER form runs with the element replicated in the source register. Those are the buffer path and the
+  register path of each family's textbook, so they are different code. 400 rows, at four offsets: two aligned, 0x48 past
+  a 64-byte boundary, and 0x3E, where the element itself crosses a 64-byte boundary. No row writes memory.
+- **Two wrong models.** "No broadcast" (the source read as a full vector) disagrees on 388 of 400 rows. "The element's
+  low byte only" disagrees on 392. The rows they leave are properties of the instructions, read and named: vpunpcklqdq
+  at 128 bits reads only its source's low qword, which IS the element, and one vpternlogd imm8 at 256 has a truth table
+  that ignores its memory operand.
+- **The probe:** set AT's frame, rows header ZREQ_ECX7 = AVX512_VNNI | GFNI beside AT's four EBX features. All four
+  variants (rows, plant, plant-mem, plant-op) compile and link for x86-64, and run under Rosetta (no AVX-512) the guard
+  refuses with rc 3, naming the brand. `hwprobe.yml` carries BM's step shape for BR and an `evexbcst-ran` job.
+
+### 3. What is owed, in order (Z4-B is not done)
+1. ~~Silicon on both vendors~~: DONE, §5 (Intel, then AMD; no vendor disagreement).
+2. ~~Anchors (P3)~~: DONE, §5.
+3. ~~The census credit~~: DONE, §6 (+677 exactly, as sealed).
+4. **Z4's K and its ledger row** at the PR's end (D555 §7), and the NEW unit X86.EvexElem's ceilings.
+
+### 5. The silicon reading on both vendors, and the anchors
+- **Intel, HELD:** hwprobe 49653363893 (push, 1658120b), ubuntu leg, INTEL(R) XEON(R) 6975P-C. Its CPUID line reads
+  `required 00000900 … AVX512_VNNI=1 … GFNI=1`, and the run reads `rows 400 (fault 0, run 400) disagreements 0`, equal to
+  the generator's count. Each control fired as designed: the plant reds exactly `o_a_vpaddd_z_m_18_17_a0` (REGISTERS
+  DIFFER), plant-mem reds exactly `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), and plant-op refuses the run (rc 2).
+- **AMD, HELD:** hwprobe 49656914023 (push, 4fb38fe7), ubuntu leg, AMD EPYC 9V45 (Zen 5 by its public specification,
+  D450 §5's referee list). Its CPUID line reads `cpuid.07.ecx 00405fc6  required 00000900 … AVX512_VNNI=1 … GFNI=1`
+  (EBX `f1bf07a9`, XCR0 `e7`), and the run reads `rows 400 (fault 0, run 400) disagreements 0`, equal to the generator's
+  400. The same three controls fired as on Intel, on the same rows: plant `o_a_vpaddd_z_m_18_17_a0` (REGISTERS DIFFER),
+  plant-mem `o_n_vpdpwssd_z_m_18_17_mis` (MEMORY DIFFERS), plant-op rc 2.
+  - ⇒ **Both vendors read all 400 rows as the two derivations do.** §4's first WRONG IF was exercised on two vendors
+    and did not fire. No vendor disagreement, so no fork.
+  - A macos-15-intel leg is not a reading for set BR. On 49653363893 it drew the i7-8700B and wrote `REFUSED Intel(R)
+    Core(TM) i7-8700B CPU @ 3.20GHz (set AT read AVX-512 absent, so set BR was not asked)`, and on 49656914023 it drew
+    the same part and wrote the same line (read from its job log after the run completed, success).
+- **The anchors** (`hwprobe/mk_evexbcst_anchors.py`, `Tests/AnchorsEvexBcst.lean`, a NEW unit) give 100 theorems, one per
+  function. Each spells its `EvexOp` with the FAMILY's own anchors generator (`instr`) and wraps it in `.evexb`. Each
+  row's pre-state holds the buffer's REAL bytes at RBX, the element and the bytes after it that a broadcast must not
+  read.
+  - **Which rows are pinned is declared:** `PIN_OFFS` = a0 (aligned) and x (the element across a 64-byte boundary), so
+    200 of the 400 rows silicon reads. a1 is a0's shape at another aligned address and mis another unaligned one. The
+    model's memory is flat and total, so for the MODEL they are the same address shape.
+  - The reason is cost, measured. The module builds in 89 s on yukon (`saltbuild EXIT=0`, 0 tagged errors). That is the
+    top of the price page's +15 to +85 s a pass for about 120 pins, and all 400 rows would have been about twice it.
+    [D559's K note: a yukon BUILD time, not the price's kernel time a pass. On katmai the unit's kernel time reads
+    70.5 s (kz8a, 2 passes).]
+  - **Every pinned row is decided TRUE by the kernel.** The model's `Op.evexb` therefore agrees with the rows silicon read
+    with 0 disagreements, on all 200 pinned rows.
+  - `--selftest`: 9 arms (a planted WANT, a dropped row, a lost marker, 200 of 200 pinned, 100 theorems, every form
+    `.evexb`). CI's build job runs it beside the rows' selftest and `--check`.
+
+### 6. The census credit (B4): an unmasked-broadcast bucket, and `evexBcstTable`
+- **Sealed before any census code was written** (paris z56, 14:1x): (P1) the new bucket holds exactly 679 instances over
+  the 9 userland columns, by mnemonic EQUAL to set BR's DEMAND; (P2) the old bucket falls by exactly the new bucket's count
+  in every column, the kernel's included, and no other bucket moves; (P3) the EVEX line rises by exactly 677 over the
+  userland columns, 40,855 to 41,532, with vpmaxud's 2 left out of scope; (P4) covered, silicon, vex, bound and total are
+  equal in every column; (P5) exactly the 19 IN keys of the EVEX line move, each by its DEMAND count. Ceiling declared with
+  it: the 112 masked-and-braced uses, Z4-R's rounding and Z4-S's `{sae}` are untouched. Not predicted: the kernel
+  column's count.
+- **The bucket.** `AVX512_BCST = "AVX-512 (broadcast, unmasked)"`: `{1to` with no `%k` and no `sae}`, D450 §3's predicate
+  for the 679. It is split out of `AVX512_FEAT` for Z1-1's reason (D482): `_decide` rules on a (mnemonic, bucket) pair, so a
+  credit in the old bucket would have credited the masked spellings too. The mask and the rounding are tested first, so a
+  masked broadcast, a broadcast compared into a mask register and every `{er}`/`{sae}` form stay in FEAT. FEAT keeps its
+  name: every member still has an opmask, a (masked) broadcast or a rounding/SAE token. Out of scope, as its parent.
+- **The credit is an ATTRIBUTE, `evexBcstTable`** (`X86/Coverage.lean`, 19 rows, set BR's IN in demand order), read by
+  `demand_census.evex_bcst_mnemonics()` the way `evex128Table` is, and published as COVERAGE.md's one `EVEX bcst:` line
+  (`evex_bcst_line`, a contract with `Main.lean`'s writer). `_decide` credits a member's instances in the new bucket by
+  ASKING ITSELF about the member's register-file form and returning that answer: the same key (the bare name for the 10
+  EVEX `siliconTable` rows, `evex:<m>` for the 9 lane rows) and the same class, so the two credits cannot drift. Model
+  load refuses (`evex_bcst_refusal`, a function so the selftest drives it) a COVERAGE.md line that differs from the table
+  and a row whose register-file class is not `silicon-evex`, which covers a row with no EVEX credit (vpmaxud) and a T-bound
+  EVEX row, whose broadcast is not a class yet. `to_roster` maps a member to itself in the new bucket, because 5 of the 9
+  lane members (vandpd, vandps, vpaddd, vpaddq, vpsubd) are VEX-table rows outside `names_of` and would read UNMAPPED
+  there [this read "the 9 lane members" until D557 §7's census of `names_of`].
+- **Tied to the model and to the demand, both ways, by derivation:**
+  - `Tests/AnchorsEvexBcst.lean::d556_table_is_the_forms`, emitted by `mk_evexbcst_anchors.py` from the pins' own
+    spellings: the table's mnemonics equal, in order, those of one `.evexb` form per IN mnemonic, and all 100 forms have a
+    broadcast width (`EvexElem.bcast`) and a memory source (`memEa?`), so `stepEvexBcst` steps each of them (by `decide`).
+  - `mk_evexbcst_rows.py --selftest`, two new arms: the table is exactly IN, and the typed DEMAND equals the COMMITTED
+    census's new bucket summed over its userland columns (derived from `COLUMN_CLASS`, never listed): 20 mnemonics, 679.
+    DEMAND was a typed list checked only by its sum; it is now checked against the census's own reading.
+  - `check_evex_elem.py` A4 reads the table as a fifth credited population: all 271 credited EVEX mnemonics have a `form`
+    row (evexBcstTable 19, every one also credited unbroadcast).
+- **Outcome: P1 to P5 HELD EXACTLY.** The census over the local Debian corpus (`--corpus --debug`, 58 s), against a
+  control run of the unmodified code that reproduced the committed JSON byte for byte:
+  - P1: the new bucket, userland, 679 over 20 mnemonics, equal to DEMAND name by name.
+  - P2: by column, dav1d 662 (FEAT 2,322 to 1,660), glibc 15 (3,390 to 3,375), x264 2 (649 to 647), every other column 0,
+    **the kernel 0**; FEAT plus the new bucket equals the old FEAT in all 11 columns; no other bucket moves.
+  - P3: **the EVEX line, userland, 40,855 to 41,532 (+677: dav1d 660, glibc 15, x264 2), 86.19 % to 87.62 % of the
+    47,399 AVX-512 instructions.** vpmaxud's 2 (dav1d) stay out of scope.
+  - P4: covered, silicon, vex, bound and total equal in every column.
+  - P5: 19 keys moved, by 677 in all, equal key by key to DEMAND under `_decide`'s register-file key (vpdpwssd 435,
+    evex:vpmulld 60, evex:vpaddd 47, vgf2p8affineqb 34, vpxord 28, …).
+  - The price page's forecast for B4 alone was "about 41,530"; the sealed figure was 41,532 and the census read 41,532.
+- **Gates.** Census selftest PASS, 388 arms, 21 new (7 bucket, 6 class, 3 key, 1 report fixture, 4 refusals, every
+  refusal driven). One class arm was first written from intent (vpaddd's masked broadcast `outscope`) and the census read
+  `unmapped`: a lane row maps in an AVX-512 bucket only where a table credits it, and HEAD's code reads the same, so the
+  arm now carries both (vpdpwssd's masked broadcast `outscope`, vpaddd's `unmapped`). `--check` CLEAN (rules
+  63878fa072c2436f). Red probe PASS, control plus 72 mutations: 6 new (the split dropped; the broadcast tested before the
+  mask; the credit pooled into covered; the credit taken under the bare name without asking `_decide`; the map rule
+  dropped; the refusal emptied), each caught; and one existing anchor that this change MOVED (`return Model(` became
+  `built = Model(`) read ANCHOR MISSING and is re-anchored, D485 §10's defect class, caught by the probe's own line.
+  `mk_evexbcst_anchors.py --selftest` (10 arms; the pins-per-function arm narrowed to `_pins` theorems, which the table
+  theorem had made 101) and `--check` clean.
+- **Derived documents regenerated:** COVERAGE.md (the `EVEX bcst:` section), DEMAND-CENSUS.md and its JSON, and
+  P2-ROSTER.md, whose pooled asm column now reads FEAT 2,315 and the new bucket 664 (2,979 before; conserved).
+- **The full tree builds:** `saltbuild EXIT=0`, 0 tagged errors, 164 jobs (yukon, `LEAN_NUM_THREADS=4`).
+  `Tests.AnchorsEvexBcst` took 117 s in that build, against 89 s at §5's targeted build: a different condition (a full build
+  under the lock), so it is not a delta; the NEW unit's ceiling is owed at Z4's PR (§3 item 4).
+- **Prose corrected:** README's and TRUSTBASE's "no masked, broadcast or rounding spelling" was false from §1 on
+  (`Op.evexb`); both now name the 19 of Z4-B. And README's snapshot read "83 of the 160" `Op` constructors while
+  `inductive Op` has 161 since §1: `check_readme_snapshot` reds it, §1's commit left it, and this pass's preflight found it.
+  It now reads 161 (the 83 is the gate's own count and did not move: no theorem in `X86/` applies `step` to `.evexb`).
+- **OWED AT Z4's PR, now FOUR non-author re-reads, not three:** o88-2026-12-03-001, -002 and -004 (`step`'s body moved at
+  §1), and **o88-2026-12-07-001**, the snapshot sentence (claim 81f5960065ed, now 183f449e5532; author paris, read by kent
+  on 12-08). The two gates want opposite things of that sentence and the snapshot gate is right about the number, so the
+  cost is declared, not avoided: one more record for the same reader's one read act. `check_prose_lean` reads 8 findings
+  on the branch (the 4 records, each STALE, and their 4 sentences UNREAD), and Scrub stays red on that one step. `primitive_census.py` is not taught set BR: its 19 mnemonics already have
+  probed forms through BF, AV, AU, BM, BH and AW, which its `siliconTable` join reads.
+
+### 4. WRONG IF
+- Silicon reads any set BR row differently from its two derivations. Then a family's textbook is wrong for that
+  family's broadcast, or the model's width is.
+- A credited mnemonic's broadcast #UDs on a part with all six features.
+- The view reads a fault the processor does not take. Memory is total here, so this is visible only if the model
+  ever gains faults.
+
+## D557 — Z4-R (row 264, O4), SEALED BEFORE ANY BUILD: embedded rounding `{er}` on the 20 credited FP mnemonics in demand, as `Op.evexr rc e` stepped on an MXCSR VIEW with `stepEvex` untouched; set BS, A8's 512-bit register functions with `{rX-sae}`, MXCSR read after
+
+### 1. The demand, measured through the census's own pipeline (the price page's scan, re-run with every name; 35 s)
+- **797 unmasked rounding uses over 24 mnemonics, every one a register form** (0 memory operands): `{rn-sae}` 793,
+  `{rz-sae}` 2 (vfmadd213pd, vfmadd213ps), `{rd-sae}` 2 (vaddpd, vaddps). Controls exact: 47,399 AVX-512 through the
+  pipeline; unmasked broadcast 679; unmasked rounding or SAE 868 (D450's three figures).
+- **IN, read from `_decide` (the register-file class `silicon-evex`), never typed: 20 mnemonics, 783 instances.**
+  vfmadd213pd 184 · vfmadd231pd 87 · vfmadd213ps 82 · vmulpd 71 · vmulps 56 · vsubps 47 · vaddpd 41 · vsubpd 41 · vaddps 37 ·
+  vfmadd231ps 34 · vfnmadd231pd 20 · vfnmadd231ps 19 · vfmsub213pd 14 · vfnmadd213ps 12 · vfnmadd213pd 11 · vfmsub213ps 10 ·
+  vfmsub231pd 6 · vfmsub231ps 5 · vcvtdq2ps 4 · vcvtpd2ps 2. All are A8 lane rows (D494).
+- **OUT, declared: 14.** vscalefpd 6 and vscalefps 5 (no EVEX row: `unmapped`), vdivps 2 and vdivpd 1 (A8 does not take
+  VDIV, D494 §2.1: `outscope`). They are Z4-N's, and Z4-N is 14 instructions, not 35.
+- ⚠️ **THE PRICE PAGE IS REFUTED ON THIS LINE.** It read "base has EVEX credit 762" for Z4-R and "35 rounding rows with no EVEX
+  row (vfmsub* 21 · vscalef* 11 · vdiv* 3)". `_decide` credits all four `vfmsub` spellings in demand (A8 lane rows), so the
+  base is 783 and Z4-N's new rows are 14. The page's two-mechanism figure becomes 677 + 783 = 1,460 (it said 1,446).
+
+### 2. The form and its step (one view, as D556's)
+- **`Op.evexr rc e`**: `e` with EVEX.b set on a REGISTER form, the rounding control `rc` (`BitVec 2`, MXCSR.RC's encoding:
+  00 nearest, 01 down, 10 up, 11 toward zero) in EVEX.L'L, and every exception suppressed (SAE). A constructor of `Op`
+  beside `.evex` and `.evexb`, so no `EvexOp` function moves.
+- **`stepEvexRnd rc e s nr`** steps `stepEvex e` UNCHANGED on an MXCSR VIEW: MXCSR with RC := rc and the six exception masks
+  set (bits 12:7), DAZ and FTZ kept. It returns that step's state with MXCSR restored to the input's: no flag is written.
+  A form that does not take `{er}` (`EvexOp.erOk` false) is #UD.
+- **`EvexOp.erOk`**: an A8 register form at EVEX.512 whose SDM form lists `{er}`: `.parith` (all four ops; VDIV's step still
+  halts, D494 §2.1), `.fma` (all 36), `.cvtpk` at `dq2ps`, `ps2dq`, `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only
+  (Z4-S), `dq2pd` neither. Its gate reads clang's assembler on every A8 kind (D555 A7's method): accepted exactly where
+  `erOk` is true.
+- **What the view relies on, each to be checked:** (a) every A8 arm reads RC only through `mxcsrRC s.mxcsr` and writes MXCSR
+  only through `withSimd` (READ at the tree: `stepEvex`'s `.parith`, `.parithm`, `.fma`, `.fmam`, `.cvtpk`, `.cvtpkm`); (b) with
+  every mask set, `withSimd`'s #XM branch is unreachable, which is SAE's "as if every exception were masked"; (c) DAZ and FTZ
+  still refuse (the view keeps bits 6 and 15); (d) no A8 register form writes memory.
+
+### 3. Set BS (silicon; x86isa refuses every EVEX encoding, D481 §1)
+- For each IN mnemonic, set BC's EVEX.512 register functions with `{rn-sae}`, `{rd-sae}`, `{ru-sae}` and `{rz-sae}` appended,
+  in set BC's frame (`evexfp_probe.c`: MXCSR in, MXCSR read after).
+- **Derived twice**: set BC's lane rule at RC = X with its flags discarded, and BC's second derivation (`tb_lane`'s exact
+  rounding, `lane_textbook`) at RC = X. Every row's expected MXCSR is its input MXCSR.
+- Inputs: moderate values that round inexactly (all four modes differ), and in the top lane the specials that raise a flag
+  without SAE (an SNaN; an overflow; a tiny result). MXCSR-in: RC set to a mode OTHER than the embedded one, sticky flags
+  pre-set on some rows, and every exception UNMASKED on some rows (with SAE no #XM).
+- **Wrong models, each to disagree on named rows:** (w1) MXCSR.RC instead of the embedded RC; (w2) the flags written;
+  (w3) #XM under unmasked exceptions; (w4) always nearest; (w5) the sticky flags cleared.
+
+### 4. The census credit: as B4 (D556 §6)
+- A bucket `AVX-512 (embedded rounding, unmasked)` (`{r[nduz]-sae}`, no `%k`) is split from FEAT, and an `evexRndTable`
+  attribute is credited as each row's register-file form.
+- **PREDICTED:** the bucket holds 797 over 24 mnemonics (userland), equal name by name to §1. FEAT is conserved per column.
+  **The EVEX line rises by exactly 783: 41,532 to 42,315 (89.27 % of 47,399).** The 14 OUT stay out of scope, and every
+  other line is equal.
+- CEILING: the 112 masked-and-braced uses, Z4-S's 71 `{sae}` and Z4-N's 14 stay.
+
+### 5. WRONG IF
+- Silicon reads any set BS row differently from its two derivations: a mode that honours MXCSR.RC, or SAE leaving a flag
+  or raising #XM.
+- An A8 register arm reads RC or writes MXCSR other than through `mxcsrRC` and `withSimd`. Then the view is not enough.
+- clang accepts `{rn-sae}` on a form `erOk` refuses, or refuses one it accepts.
+- The census moves by anything but 783 on the EVEX line, or a line other than FEAT, the new bucket and EVEX.
+
+### 6. Step 1 BUILT: the form, the view, and set BS (silicon owed)
+- **`Op.evexr rc e`** (`X86/Syntax.lean`), with its `operands`, `anyLocked` and `mnemonic` arms and `Op.anyLocked_eq`'s case
+  by D556's lifted `EvexOp.anyLocked_eq`. `EvexOp.erOk`, `mxcsrErView` and `stepEvexRnd` sit beside `stepEvexBcst`
+  (`X86/Semantics.lean`); `stepEvex` is untouched. `isMemDestVector` got its arm (`.evexr _ _ => false`) in the same
+  commit, as its doc requires.
+- **§2's assumption (a), read at the tree before the build:** in `stepEvex`, MXCSR is read only by `mxcsrRC s.mxcsr`
+  (`.parith`, `.parithm`, `.fma`, `.fmam`, `.cvtpk`, `.cvtpkm`) and by `roundMode imm s.mxcsr` (VRNDSCALE, not `erOk`). It
+  is written only through `withSimd`.
+- **Smoke on the model** (`#eval`, a scratch file through `saltbuild`, EXIT=0), `vaddpd` at EVEX.512 on 1.0 + 2^-60:
+  - `{rn-sae}` gives 1.0 and `{ru-sae}` gives 1 + 2^-52, MXCSR 0x1F80 unchanged in both.
+  - MXCSR.RC = up under `{rn-sae}` still gives 1.0, with MXCSR 0x5F80 kept.
+  - The plain form gives 1.0 with PE written (0x1FA0).
+  - An SNaN with EVERY exception unmasked (MXCSR 0): the plain form halts (#XM, D266), and `{rn-sae}` does not. MXCSR stays
+    0 and the lane is the quiet NaN.
+  - A pre-set IE is kept (0x1F81).
+  - `vcvttps2dq {rn-sae}` and a 256-bit `{er}` are both #UD.
+- **Set BS** (`hwprobe/mk_evexer_rows.py`): 160 functions. Each is set BC's EVEX.512 register function at registers 17-19
+  or 1-3 for one of the 20 IN mnemonics, with one of the four rounding tokens inserted.
+  - 480 rows, three a function (m, x, k, §3), 5,648 elements checked against set BC's second derivation (112 where it has
+    no say).
+  - Every row's expected MXCSR is its input MXCSR, and on every row MXCSR.RC is another mode than the instruction's. All
+    160 x rows run with every exception unmasked, and the plain form would raise a flag on each.
+  - The bytes are clang's (`hwprobe/evexer_bytes.py`, generated by `--bytes`). Each function's bytes are its BC base's
+    with EVEX.b set and EVEX.L'L equal to its rounding control, and nothing else moved (160 of 160). Control: clang REFUSES
+    `{rn-sae}` on the conversions `erOk` excludes (4 forms).
+  - **The five wrong models are each refuted, only within their reach:** w1 on 471 of 480 rows, w2 320, w3 160, w4 358, w5
+    160.
+  - **Red backwards:** a textbook that writes the flags reds 3 arms (SAE, w2, w5's reach). A textbook rounding by MXCSR.RC
+    reds 3 (the modes told apart, w1, w4's reach). Run from memory, never on disk.
+  - Selftest: 19 arms.
+- **The probe** is set BC's `evexfp_probe.c`, renamed per variant by `hwprobe.yml`, with SIGFPE added to its handler by the
+  same `sed`, and the step refuses a copy without it. So a processor that raised #XM on an x row prints a FAULT row and
+  does not kill the run.
+  - All three variants compile and link for x86-64 here (clang), and under Rosetta (no AVX-512) the plain probe refuses at
+    set AT's guard, rc 3, naming the brand.
+  - `hwprobe.yml` runs it in BC's step shape where `EVEXMOV` is present (no CPUID bit beyond set AT's four, so
+    `evexmov-ran` covers it as it covers set BC). The referee requires `rows N (fault 0, run N) disagreements 0` with N from
+    `--summary`.
+- **The full tree builds** (`saltbuild EXIT=0`, 0 tagged errors, 164 jobs) and the axiom gate reads CLEAN over 12,776
+  declarations. README's snapshot now counts 162 `Op` constructors (`check_readme_snapshot` green). The sentence is
+  D556 §6's already-owed record o88-2026-12-07-001, so the PR's re-read list is still four.
+- **OWED, in order:** set BS read on both vendors (the push of this commit starts hwprobe); the census credit (§4's split
+  and `evexRndTable`, +783 predicted); a kernel certificate that `erOk` agrees with clang on every A8 kind at every length;
+  the anchors (pins of set BS's rows, `step (Op.evexr …)`, a declared subset as D556 §5); Z4's K at the PR.
+
+### 7. The census credit (R4): the rounding bucket and `evexRndTable`, +783 EXACTLY as sealed in §4
+- **The bucket.** `AVX512_RND = "AVX-512 (embedded rounding, unmasked)"`: `{r[nduz]-sae}` with no `%k`. The mask is tested
+  first, then the rounding, then `{sae}` alone (FEAT, Z4-S's), then the unmasked broadcast (D556 §6). Out of scope, as its
+  parent.
+- **The credit** is D556 §6's, widened rather than copied. The readers, the line and the refusal are now `evex_attr_*`
+  helpers, and B4's `evex_bcst_*` and R4's `evex_rnd_*` are thin calls on them. `_decide`'s rule covers both buckets by
+  asking itself about the register-file form. `evexRndTable` (`X86/Coverage.lean`, 20 rows, set BS's IN in demand order)
+  is published as COVERAGE.md's `EVEX er:` line.
+- **No `to_roster` rule:** the one first written for the rounding bucket was DEAD CODE. The red probe's mutant dropping it
+  read BLIND, and a census of `names_of` reads all 20 members as `siliconTable` rows, which the identity rule maps. So it is
+  removed, as D345's was. A future member outside `names_of` reads UNMAPPED and model load refuses it.
+  - The same census REFUTED D556 §6's comment: "the 9 lane members are VEX-table rows outside `names_of`". It is 5 of
+    the 9 (vandpd, vandps, vpaddd, vpaddq, vpsubd). The comment and §6 are corrected, and B4's rule stays: its mutant is
+    caught.
+- **§4's prediction, every clause HELD:**
+  - The bucket holds 797 over 24 mnemonics, userland, equal name by name to set BS's DEMAND.
+  - FEAT is conserved in every column: glibc 3,375 to 2,580 (the bucket 795), x264 647 to 645 (2), the kernel 0.
+  - **The EVEX line, userland, 41,532 to 42,315 (+783, all glibc), 89.27 % of 47,399.**
+  - Covered, silicon, vex, bound and total are equal in every column.
+  - 20 keys moved, by 783 in all, equal to DEMAND under `_decide`'s register-file key.
+  - The 14 OUT (vscalefpd 6, vscalefps 5, vdivps 2, vdivpd 1) stay out of scope.
+  - The baseline was the committed post-B4 JSON. Z4's two mechanisms now credit 677 + 783 = 1,460.
+- **Gates.** Census selftest PASS, 402 arms (388 at D556 §6), 14 new: 3 bucket, 4 class, 2 key, 4 refusals and 1 report
+  fixture. D556's arm that read `{rn-sae}` as FEAT now reads it as the rounding bucket. `--check` CLEAN: the mapping stamp is behavioural, and the
+  dead rule's removal does not move it. Red probe PASS, control plus 74 mutations. Two of them are new (the split dropped;
+  the credit dropped from `_decide`); D556's mask-order mutant is re-anchored. `check_evex_elem.py` A4 reads `evexRndTable`
+  as a sixth credited population (green). P2-ROSTER regenerated, `--check` CLEAN. `mk_evexer_rows.py --selftest` gains
+  D556's two census arms: the table is exactly IN, and DEMAND is the committed census's rounding bucket.
+- Full tree `saltbuild EXIT=0`, 0 tagged errors, 164 jobs.
+
+### 8. Set BS on silicon: HELD ON AMD, Intel OWED
+- hwprobe 49672625308 (push bd127e52), ubuntu leg, **AMD EPYC 9V45**: `rows 480 (fault 0, run 480) disagreements 0`, equal
+  to the generator's 480.
+  - All 160 x rows ran with EVERY exception unmasked and took no fault: SAE suppressed #XM on silicon.
+  - Every row's MXCSR read after equalled its input (the plant row reads `mxcsr 3f80 want 3f80`).
+  - The plant reds exactly `er_vfmadd213pd_z_17_18_19_rn_m` (REGISTERS DIFFER), and plant-op refuses the run (rc 2).
+- **Intel, HELD (read after the above was written):** hwprobe 49676322266 (push d8067b19), ubuntu leg, **INTEL(R) XEON(R)
+  PLATINUM 8573C**: `rows 480 (fault 0, run 480) disagreements 0`. The same controls fire at the same rows: the plant reds
+  `er_vfmadd213pd_z_17_18_19_rn_m` (REGISTERS DIFFER, `mxcsr 3f80 want 3f80`), and plant-op refuses (rc 2). ⇒ **Both
+  vendors read all 480 rows as both derivations do**: the instruction's rounding control, no flag written, and no #XM
+  with every exception unmasked. §5's first WRONG IF was exercised on two vendors and did not fire. No vendor fork.
+
+### 9. The anchors and the `erOk` certificate (`Tests/AnchorsEvexEr.lean`, a NEW unit)
+- **The pins** (`hwprobe/mk_evexer_anchors.py`): 80 theorems, one per function at registers 17-19, every mode and row kind.
+  Each spells its `EvexOp` with set BC's anchors generator (`mk_evexfp_anchors.instr`) and wraps it in `.evexr rc`.
+  - The frame is set BC's: `efPre` sets MXCSR before the instruction and `efAgrees` compares it after. Every pinned row's
+    expected MXCSR is its input MXCSR, which the generator's selftest reads by regex and a planted wmx reds.
+  - **Which rows are pinned is declared:** `PIN_REGS` = 17-19, so 240 of the 480 rows silicon reads. The functions at 1-3
+    are the same step on other register indices.
+  - **Every pinned row is decided TRUE by the kernel.** That includes the 80 x rows whose pre-state UNMASKS every exception
+    and that the plain form refuses (#XM), so the model's `Op.evexr` agrees with both processors on all 240.
+- **The certificate, `d557_erOk_is_clangs`.** For each of set BC's 147 A8 register functions (49 kinds at EVEX.128, .256 and
+  .512, registers 17-19), clang was asked for the form with `{rn-sae}` inserted. It assembles 45 (every 512-bit
+  arithmetic and FMA3 kind, and `vcvtdq2ps`, `vcvtps2dq`, `vcvtpd2ps`). It refuses the four `{sae}`-only or neither
+  conversions at 512 and every 128- and 256-bit form. The theorem states `erOk e == clang's answer` on all 147, by
+  `decide`: the model's validity table was written from the SDM, decided by a third source, and checked by the kernel.
+- `Tests.AnchorsEvexEr` builds in 41 s on yukon (a targeted build, `saltbuild EXIT=0`, 0 tagged errors). That is inside
+  the price page's +15 to +85 s for Z4's pins. [D559's K note: a yukon BUILD time, not the price's kernel time a pass. On katmai the unit's
+  kernel time reads 31.7 s, and the two anchor units' 102 s are over the +85 s ceiling, on 440 pins, not 120.] Selftest 10 arms: a planted WANT, a dropped row, a lost marker, 240 of 240
+  pinned, 80 theorems, every form `.evexr`, MXCSR in = out, and the certificate over 147 forms with every accepted one at
+  512. CI's build job runs set BS's selftest and the anchors' selftest and `--check`.
+- **Z4-R is DONE on the branch** (§6 to §9). OWED at Z4's PR: the K and its ledger row, the NEW units' ceilings
+  (`X86.EvexElem`, `Tests.AnchorsEvexBcst`, `Tests.AnchorsEvexEr`), and the four non-author re-reads (D556 §6).
+
+## D558 — Z4-S (row 265, O4), MEASURED AND DECIDED BEFORE ANY BUILD: `{sae}` alone, unmasked, is 71 uses, and the model EXECUTES 3 of the 7 that `_decide` credits by mnemonic (4 `vrndscalepd` uses carry a nonzero scale, which D542 §2 halts by design). The build is DEFERRED to Z2's wave, which holds the SAE view's first large consumer (69 `vcmp*{sae}` into a mask register); Z4's PR goes without it
+
+### 1. The demand, through the census's own pipeline on the branch tree (6fcbf72; a read-only wrapper on `isa_bucket`, 35 s)
+- **Controls exact:** 47,399 AVX-512 through the pipeline (D450: 47,399). The wrapper saw 47,399.
+- **Unmasked `{sae}` alone (no `%k`, no `{1toN}`, no `{r?-sae}`): 71 uses over 14 mnemonics.** All are in glibc, all are
+  register forms (0 memory operands), and all sit in FEAT (`AVX-512 (opmask, broadcast or rounding)`). 868 − 797 = 71,
+  so this agrees with D450's figure and D557 §1's rounding count.
+  - vgetexpps 13 · vgetexppd 12 · vminpd 7 · vgetmantpd 6 · vmaxpd 5 · vrndscalepd 5 · vminps 5 · vgetmantps 5 · vmaxps 4 ·
+    vreducepd 2 · vreduceps 2 · vrndscaleps 2 · vcvtps2pd 2 · vrangeps 1.
+- **`_decide` on each mnemonic's register-file form:** `silicon-evex` for vrndscalepd (a `siliconTable` row, D542) and
+  vcvtps2pd (`evex:vcvtps2pd`, an A8 lane row, D494): **7 uses.** vmin*/vmax* are `outscope` (no EVEX row), and the other
+  eight mnemonics are `unmapped`.
+- **A control with the same count, read so that it is not mistaken for one:** masked `{sae}` is also 71. It is 69 `vcmp*`
+  whose `%k` is the DESTINATION (no writemask), plus vminpd 1 and vminps 1 under a writemask. The Z4 price page's
+  "vcmp*{sae} into k 71" folds the two `vmin*` into the 69.
+
+### 2. IN is decided by the IMMEDIATE, not the mnemonic: 3 of the 7 execute
+- **vrndscalepd's 5:** imm8 0x48 once, 0x58 three times, 0x09 once. That is D542 §1's declared list exactly ("vrndscalepd's
+  5 more are `{sae}` spellings (imm8 0x48, 0x58 three times, 0x09)"). At 0x48 and 0x58 the scale imm8[7:4] is 4 and 5, and
+  `stepEvex`'s `.prndscale` arm HALTS there (`.unimplemented`, D542 §2; `C10a.rndscale_scale_halts`). **Only 0x09
+  (scale 0, round down, SPE) executes.**
+- **vcvtps2pd's 2** (`{sae}, %ymm8, %zmm12` and `{sae}, %ymm13, %zmm14`) execute on A8's `.cvtpk .ps2pd` at EVEX.512.
+- **IN = 3 executing; 4 credited by mnemonic halt.** The census credits a (mnemonic, bucket) pair, never an immediate,
+  so a `{sae}` credit table holding vrndscalepd would have counted all 5, and the line would have risen by 4
+  instructions that the model refuses.
+- ⚠️ **REFUTED, AT EVERY COPY:** STATUS row 265 ("7 of 71 … +7 predicted"), the z56 bank's line (a), and the Z4 price
+  page's Z4-S row ("base has EVEX credit 7"). These are annotated in the same act. Two bus posts, z56's BANKING and z57's
+  BOOTED, quote it and are corrected by this decision's post. The 7 is `_decide`'s mnemonic credit, and the model runs 3.
+
+### 3. The sibling sweep: credited arms whose halt depends on an IMMEDIATE (every `halt (.unimplemented …)` in `X86/Semantics.lean`, 23, read)
+- **Two, and the census guards neither:**
+  - VRNDSCALEPD halts at imm8[7:4] ≠ 0 (D542 §2).
+  - PCMPxSTRx halts outside `pcmpstrRule`'s set (byte formats, aggregation equal-any or equal-each, index output: D438
+    F3 (A)).
+- **Re-measured today** over every corpus group, the kernel included (the same wrapper; each instance's imm8 read against
+  its arm's guard):
+  - PCMPxSTRx: 212 of 212 are inside the set, all credited `silicon` (pcmpistri 0x1a 132, 0x3a 63, 0x02 6, 0x12 3;
+    pcmpistrm 0x02 2; pcmpestri 0x00 6). D438's 212 of 212 holds.
+  - vrndscalepd in the register-file bucket: 6 of 6 at 0x08, credited `silicon-evex`. D542's figure holds.
+  - The 5 at a halting scale (vrndscalepd 0x48 once and 0x58 three times, vrndscaleps 0x58 once; vrndscaleps has no arm
+    at all) all sit in FEAT, uncredited (`outscope`, `unmapped`). **Credited instances at a halting immediate: 0.**
+- The other 21 halts depend on a VALUE (a denormal region, a non-canonical address), on a bucket the census already
+  splits (VDIV at EVEX, the VEX twins), or on an operand size.
+- ⇒ Both credits are honest because of what the corpus holds, and no census arm checks it. A credit table that crosses
+  a halting immediate, which this wave's would have been, raises the EVEX line with no arm going red. A census guard for this is filed as STATUS
+  row 268: it reads each credited instance's imm8 against its arm's modelled set and refuses a crossing, red first.
+
+### 4. The fork, and the decision (the seat's: an internal scheduling choice; both arms posted with it)
+- **(S1) Build now and credit only what executes.** The SAE view (D557's view with MXCSR.RC KEPT), `EvexOp.saeOk` over
+  A8's `.cvtpk` at `tps2dq`, `tpd2dq` and `ps2pd` and `.prndscale`, all at EVEX.512 register forms, a silicon set from
+  set BC and set BP, and a `{sae}` bucket split from FEAT. The credit table is vcvtps2pd alone: **+2**. vrndscalepd stays
+  out, because its key also holds the 4 that halt.
+- **(S2) S1, plus VRNDSCALEPD's nonzero scale.** One lane parameter: rounding to a multiple of 2^-M is `roundLane` with
+  its thresholds at bias − M. It replaces D542 §2's halt, needs its own silicon set, and drops `rndscale_scale_halts`.
+  The table can then hold vrndscalepd: **+7**, and the register-file credit becomes honest for every immediate.
+- **(D) DEFER the build to Z2's wave. DECIDED.** Reasons:
+  - The view, `saeOk` and the silicon set cost the same whenever they are built.
+  - Built now, they credit 2 (S1) or 7 (S2).
+  - Built with Z2, the same mechanism also serves the 69 `vcmp*{sae}` into a mask register, the largest SAE population
+    in demand. Those need Z2's EVEX compare-into-k arms first.
+  - Z4's one PR, which credits 1,460 (D556 §6 + D557 §7), opens a life sooner. Its long-latency items (the K in a katmai
+    window, four non-author re-reads) start then.
+  - "Z4 then Z2" (his words, council 12-15 item 2) puts Z2 next, so the deferral costs no reordering.
+- **Carried into Z2's seal as design inputs:**
+  - (a) the view keeps RC. With it, `vrndscalepd` at imm8[2] = 1 is the only form in demand whose result can show
+    MXCSR.RC under SAE.
+  - (b) clang encodes `{sae}` as EVEX.b = 1 with L'L = 00, the same P2 byte (0x18) as `{rn-sae}`. Whether silicon ignores
+    L'L on an SAE-only form (the model's `Op` would carry no RC) is invisible in clang's bytes. The set measures it with
+    patched bytes (L'L 01, 10, 11) as a wrong model.
+  - (c) S2's scale is an independent item. Its price comes first, and it is the only honest way to credit the vrndscalepd
+    key.
+- **What would show (D) wrong:** Z2's seal puts the 69 compares out of its scope, so the mechanism's consumer stays 2.
+  Then S1 is built in its own PR and pays a K for +2, which (D) would have folded into Z4's. Re-read at Z2's seal.
+
+### 5. Nothing in the tree moves but this record
+- No Lean file, no census code, no generated file. Row 265 reads DEFERRED to Z2, with §4's inputs. Row 268 (the guard)
+  is filed. Z4-N (row 266) is next: priced read-only before anything is built.
+
+## D559 — Row 268 (O4): the census's HALTING-IMMEDIATE GUARD. `_decide` credits a (mnemonic, bucket) pair and never an immediate, and two credited arms halt by imm8; the census now refuses a column that would credit an instruction the model halts on. Red first by four mutants; the corpus reads 0 credited crossings and the documents regenerate byte-identical
+
+### 1. What it is (scripts/demand_census.py)
+- **`HALT_GUARDS`**, one row per mnemonic whose arm halts at some immediates. Each row holds the halt condition, the
+  reason, and the substring of the Lean `.unimplemented` message that halt prints:
+  - `vrndscalepd`: imm8[7:4] ≠ 0 (D542 §2; `stepEvex`'s `.prndscale`/`.prndscalem`).
+  - `pcmpistri`, `pcmpestri`, `pcmpistrm`: outside `pcmpstrRule`'s set. That set is imm8[1:0] ∈ {0, 2},
+    imm8[3:2] ∈ {0, 2} and imm8[6] = 0 (D438 F3 (A)).
+- **`halt_imm(mn, ops)`** returns the reason or None. For a guarded mnemonic whose imm8 cannot be read it REPORTS
+  "no imm8 operand read" and never assumes the instruction executes.
+- **The tally.** One statement in `_classify`, placed before the symbol branch so both paths feed it, writes each
+  halting instance's (mnemonic, bucket, reason) into a `halt_sink`. The sink is threaded through `disassemble` and
+  `census` as `mem_sink` is, and kept only for a file whose counts were kept.
+- **The refusal.** `check_halt_guard` lists every halting key `_decide` credits in ANY class: covered, silicon, VEX or
+  bound. `main` prints one `HALT GUARD (<column>)` line per column. When a crossing exists it REFUSES before anything
+  is written (rc 3, as D337's no-pooling refusal), naming each key.
+- **The tripwire.** `halt_guard_tripwire` reads every `.unimplemented` message in X86/ that names an imm8. Each must be
+  a guarded row's message, and every row's message must be present. It also COUNTS the occurrences it reads as no
+  message: 3 of 30 today, a docstring, a Coverage note and `Serialize`'s pattern, read and none a halt site.
+- ⚠️ **LIMIT, stated where the verdict is:** each predicate is a COPY of a Lean arm's condition. A new imm-dependent
+  halt is seen only if its message names an imm8, which is the tripwire's reach and no more.
+
+### 2. Red first, backwards, and the gates
+- **Selftest PASS, 420 arms (402 before; 18 new):**
+  - 10 `halt_imm`: each side of each guard, D558's own instances among them, an unreadable immediate, and an unguarded
+    mnemonic.
+  - 2 `_classify`, one with no symbol map and one with a map: each tallies exactly the 2 halting instances of 3.
+  - 4 `check_halt_guard`: vrndscalepd at a nonzero scale in the register-file bucket is credited, so 1. The same key in
+    FEAT is `outscope`, so 0. pcmpistri outside the set at SSE-legacy reads 1. Nothing reads 0.
+  - 2 for the tripwire: the real tree reads 2 of 2 found and 0 unguarded; a planted imm8 halt is named unguarded.
+- **Four mutants, each run for real** (a copy of the census in scripts/, imported fresh, removed after):
+  - `halt_imm` never halts: 6 arms red.
+  - `_classify` feeds no sink: 2 red, the two paths.
+  - `check_halt_guard` credits nothing: 2 red.
+  - the tripwire marks nothing: 2 red.
+- `census_redprobe.py`: PASS, control plus 77 mutations (74 before). The three new ones are the first three mutants,
+  each caught.
+
+### 3. Read on the corpus (`--corpus` and `--debug` as the document's recipe, written to scratch and compared)
+- `HALT GUARD`: 0 instances at a halting immediate in nine columns. glibc reads 4, vrndscalepd in FEAT at a nonzero
+  scale (0x48 once and 0x58 three times, D558 §2), all uncredited. **0 credited, every column.**
+- vrndscaleps 0x58 is not in the guard: the mnemonic has no arm at all (`unmapped`), so there is no condition to copy.
+- **`docs/DEMAND-CENSUS.md` and its JSON regenerate BYTE-IDENTICAL** (`cmp`). The guard moves no figure, and the stamp's
+  `rules=` half does not move, since `_decide` is untouched.
+
+### 4. What it changes for the queue
+- D558's S1 and S2 now have a gate under them. A `{sae}` table holding vrndscalepd would refuse at the next census run
+  until the scale is modelled.
+- Z4-N(a)'s FORM version (the census crediting (vdivpd, register file) for a memory form whose arm halts; seat price
+  page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
+  build with it, on the same sink.
+
+## D561 — Z4's PR (row 267, O4), part 1: CI run 49680173542 (6fcbf72, dispatched) read by job, and Z4's 3 NEW units registered on all three surfaces (katmai, runner pool, `@ku`) BEFORE the K of record, each copied by script from what an instrument printed
+
+### 1. CI run 49680173542, every job read (44 jobs: 41 success, 3 failure)
+- **Every failure is a predicted one** (D552 §2's precedent: a head whose NEW units carry no line on any box).
+  - `kernel-cost-selftest` fails one arm of 47. That arm is the control against a 100x probe, which reads the 3 NEW
+    units UNREGISTERED: X86.EvexElem 12.5 ms, Tests.AnchorsEvexBcst 112 s, Tests.AnchorsEvexEr 50 s on the runner.
+  - `ku-delta` reads exactly 3 findings, the 3 NEW modules with no `@ku` line. No existing module reads a window row
+    (Z3's PR 2 read three, D552 §3).
+  - `kernel-delta` (the sharded verdict over 12 shards):
+    - It REFUSES the 3 NEW units and prints their runner-pool lines.
+    - **One existing unit reads UNMEASURABLE: X86.Serialize, 31.5 → 37.7 ms (+6.2 against a 4.1 budget, band 7.7).**
+      #273's runner run read the same unit +5.4 (D554's PR, which adds no `Op` constructor), so the run's own noise on
+      a 30 ms module is the first suspect. It is a prediction line for the K of record, never a verdict.
+- `build` and `harness-pin-v4270` are among the 41 successes. `kernel-delta-shard (6)` was the slowest, at about 4 h 20 m
+  against the step's 330 minutes, as on #273's run.
+
+### 2. The registrations (this commit)
+| unit | katmai (kz8a, 2 passes) | runner pool (CI's printed line) | `@ku` (CI's shard records) |
+|---|---:|---:|---:|
+| X86.EvexElem | 50 | 50 | 110 |
+| Tests.AnchorsEvexBcst | 211,500 | 411,000 | 34,208,571 |
+| Tests.AnchorsEvexEr | 95,100 | 132,000 | 17,593,313 |
+- **katmai:** from kz8a, NOT a kernel_delta run. It was `kernel_cost --emit-json --only-files` over the 3 modules at
+  21d61df, two passes, the tree idle (no foreign build named in either pass). Each line is max(round(the larger pass
+  x 3), 50). Copied by the seat's `paris-z57-register-katmai.py`, which refuses unread modules, mismatched scopes,
+  foreign builds and clashes: 0 clashes with 100 lines.
+- **runner pool:** the lines the sharded verdict PRINTED on refusing. `paris-z57-register-pool.py` checks table ==
+  printed and each value = max(head ms x 3, 50): 0 clashes with 73.
+- **`@ku`:** the counts from the four ku shard records. `paris-z57-ku.py` checks records == the table == the findings:
+  0 clashes with 107. `ku_delta.py --check-registry` rc 0.
+- **The replays, over the same downloaded shard files, with the shards' own base and head (e7b97cb → 6fcbf72):**
+  - `kernel_delta --sharded-verdict`: 3 NEW REFUSED → 3 NEW ok. Its rc is 3 now on X86.Serialize alone.
+  - `ku_delta --arm a-prime --sharded-verdict`: 3 findings → CLEAN.
+  - A replay that let the base resolve from the local refs REFUSED ("the shards do not cover the trees"): it read a
+    stale local `master`, which is an instrument condition, not a finding.
+- **The two boxes, compared:** the runner reads Tests.AnchorsEvexBcst at 1.94x katmai and Tests.AnchorsEvexEr at 1.39x,
+  so the ratio is per unit, never one factor.
+
+### 3. Owed, in order (row 267)
+- #273 merges (math's non-author read, then kent). Then this branch merges master: DECISIONS.md's tail resolved by
+  script, master's first; DEMAND-CENSUS.md regenerated; COVERAGE.md checked by regeneration.
+- Rebuild and regenerate, then the K of record on katmai: base = master with #273, head = this branch, `--repeats 4`,
+  its predictions sealed before the launch (X86.Serialize named).
+- The ledger row, and `kernel_drift --gap` on a synthetic merge.
+- Then the PR, the four non-author prose-Lean re-reads, and CI read by job.
+
+## D562 — Z4's PR (row 267, O4), part 2: master 849f4f1 (#273) merged into this branch, the tree rebuilt and regenerated, and Z4's K of record (KZ9) launched on katmai at base 849f4f1 → head 5da954f with its predictions sealed first; z4n's CI read by job
+
+### 1. The merge (5da954f)
+- **The two predicted conflicts, and no others.** A trial merge against #273's head read the same pair (D561 §3).
+  - `docs/DECISIONS.md`: both sides append to the tail. The seat's scripted resolution puts master's 190 lines first
+    and this branch's 624 after. Against each parent the merge deletes 0 lines (191 and 625 lines added).
+  - `docs/DEMAND-CENSUS.md`: regenerated by `demand_census.py` over the corpus. Against this branch only the
+    census-forms line moves: probes 6,570 → 6,586. That is this branch's count plus master's +16 since the merge base
+    (6,310 → 6,326), so the two sides' probes add. `DEMAND-CENSUS.md.json` regenerates equal to this branch's.
+- **The auto-merged files, checked by regeneration:** `docs/COVERAGE.md` regenerates byte-equal from the rebuilt
+  `x86lean-diff` (244 rows). `X86/Coverage.lean` is hand-written data, and its checks are that page and
+  `Tests.Coverage`, which builds. `docs/P2-ROSTER.md` regenerates unchanged.
+- **The build:** `lean_route build X86 Tests X86Native x86lean-diff` via the fleet wrapper, 14:44:43 → 15:15:27 PST,
+  162 jobs, the wrapper's audit EXIT=0, 0 tagged errors. The exe is its own target, so it was named.
+
+### 2. KZ9, the K of record
+- `kernel_delta.py --base 849f4f13 --head 5da954fe --repeats 4` on katmai, launched 2026-12-16 23:56:08Z. It runs in
+  kz7's form (D554), 8 passes, about 8 h.
+- **The predictions were sealed BEFORE the launch** (the seat's KZ9-PREDICTION page, committed 15:55:54 PST):
+  - P1: rc 0, with no unit OVER or UNMEASURABLE.
+  - P2: the 3 NEW units are `ok` against D561's katmai lines.
+  - P3: X86.Serialize reads flat on katmai, −1.0 to +1.5 ms against about 6.1. It renders `Cpu` state and never
+    names `Op`. #273, which adds no constructor, read it +5.4 on the runner and +0.2 on katmai, so the runner's +6.2
+    at 6fcbf72 (D561 §1) is that box's noise on a 30 ms module.
+  - P4: every unit Z4 does not touch reads inside its band.
+  - Each other katmai range is the runner's change ± its band, scaled per unit by the katmai/runner base ratio.
+- **Read at the launch:** the day line LAUNCH (tier continuous); no Captain or P0 claim on katmai; katmai quiet.
+- **#274 and #275 may land during KZ9.** Master's `kernel_drift.reading_input()` reads False for each of their paths:
+  `scripts/check_infra_names.py`, `scripts/infra_names.py` and `.githooks/prove_pre_push.sh`. The control,
+  `scripts/kernel_delta.py`, reads True. So KZ9's base stays 849f4f1, and its row slides across them.
+- **Not done before the launch, and said:** local preflight. Its first five checks read ok. The sixth,
+  `check_readme_lean`, waited on the fleet build lock behind two salt builds, which have precedence. Every check after
+  it reads docs or scripts and edits no `.lean`, so a red there moves no reading input. A red that needs a `.lean` edit
+  would void KZ9.
+
+### 3. D554 §1, corrected (math's NOTE on #273)
+- D554 §1 says the predictions were sealed "before the launch … with ADDENDUM A". P1 to P4 were sealed before the
+  launch: 03:05 PST, with the launch at 04:20 PST. ADDENDUM A was written 19 minutes AFTER the launch and before any
+  reading existed, as D554 §3 says.
+- So §1's "with ADDENDUM A" is wrong in time and §3's account stands. D554 is not edited, because master carries it.
+
+### 4. z4n's CI 49692345690 at 218a31f, every job read (44 jobs: 40 success, 4 failure)
+- None of the four failures is about z4n's own change (its step 1, the VDIV register arm and the census's FORM guard,
+  recorded on paris/z4n-vdiv):
+  - `kernel-cost-selftest`'s control arm and `ku-delta`'s 3 findings are the 3 NEW units, unregistered there. z4n
+    branched at 3aed8e9, before D561 registered them at 4250b68. This is the failure Z4 itself read at 6fcbf72.
+  - `kernel-delta-shard (8)` lost its runner: its readings step never concluded and its log was never stored. So
+    `kernel-delta` REFUSES, with 11 of 12 shards: no verdict, in either direction.
+- `ku-delta` reads X86.Semantics +482 against its allowance of 1,519, inside it.
+- The remedy rides z4n's next merge of this branch's tip, which carries the registrations, and a fresh dispatch.
+
+### 5. Owed, in order (row 267)
+- Harvest KZ9 and read it against the seal: the rank and trim check of D554 ADDENDUM A, over bench's row-365 window
+  if it fired inside the run.
+- The ledger row, and `kernel_drift --gap` on a synthetic merge, rc 0 with the row SLID.
+- Preflight's tail, read. Then the PR (the body draft carries no session URL; read it back at the forge), the four
+  non-author prose-Lean re-reads, and CI read by job.
+
+## D563 — Set BR's population is the SEALED one: the merge of master (5da954f) grew it from 100 functions to 103 through an import, with no textual conflict; hwprobe read it red, and `ops()` now leaves the three out by name
+
+### 1. The red (hwprobe 49936232655 at 5da954f, read by step)
+- `referee (ubuntu-latest)` and `referee (macos-15-intel)` failed at "EVEX Z4-B broadcast rows (set BR), derived twice". The
+  error text: "a declared encoding for every function (100 declared, 103 functions)", the declared bytes missing for
+  `o_b_vpandd_x_m_18_17`, `o_b_vpord_x_m_18_17` and `o_b_vpxord_x_m_18_17`, then a KeyError. `evexbcst-ran` failed
+  because no leg read set BR.
+- **The cause is a semantic merge conflict.** `hwprobe/mk_evexbcst_rows.py` derives its functions from each family's
+  memory forms (`ops()`), and set AU's generator is one of those families. Master's D530 (#273) APPENDED the logic ops'
+  memory forms at 128 bits with registers 16-31. Three of them are mnemonics this set reads. This set already read each
+  of them at 128 bits, at registers 0-15, by `_relength`. Git merged both files cleanly, and the population grew.
+
+### 2. The repair
+- `AFTER_SEAL` names the three, and `ops()` leaves them out by name. It REFUSES if any name is no longer derived, so the
+  list cannot go stale silently. The selftest says what it left out.
+- **Measured after the repair:** 100 functions and 400 rows (`--summary`), as D556 sealed. `--asm` equals the committed
+  `evexbcst_ops.S`, which is unchanged since 4250b68. `mk_evexbcst_anchors.py --check` reads `Tests/AnchorsEvexBcst.lean`
+  byte for byte (1,132 lines), so no `.lean` moved. `--refuse-wrong` rc 0: both wrong models refused, at 388 and 392 of
+  400 rows. The rows draw their seeds per row by name, so no existing row could have moved in any case.
+- The selftest's width arm runs a Lean step on the fleet build lock. hwprobe CI runs it on this push.
+- **Not a reading input:** master's `kernel_drift.reading_input()` reads False for `hwprobe/mk_evexbcst_rows.py` ("the
+  x86-64 hardware referee"), so KZ9's head 5da954f still prices this tree, and its row slides.
+
+### 3. What it leaves, and where it goes
+- The three forms are the registers-16-31 twins of rows set BR already holds at 128 bits. The model's broadcast arm
+  takes them by the same path. They gain silicon only by a step of their own: declared bytes, the asm, and both vendors'
+  readings. That is queued for after Z4 lands (STATUS row 269), never inside Z4's K.
+- **The class:** a set that derives its population from another set's generator inherits that generator's appends.
+  - Read for the same shape at this merge: `mk_evexer_rows.py` (set BS) imports set BC's generator only (`mk_evexfp_rows`),
+    which this merge did not change. hwprobe read set BS's step green at 5da954f.
+  - `mk_evexblk_rows.py` (set BE) imports set AU for its textbook `step`, not for its function list.
+  - So BS has the shape, and an append to set BC would grow it the same way. Nothing grew it here.
+
+## D564 — KZ9, Z4's K of record, read against its seal: rc 0, 135 units, 132 ok and 3 NEW ok; its ledger row is per-batch (base 849f4f1, head 5da954f) and slides onto master 023670c across #274 and #275; three controls that could not fail, found before the one that could
+
+### 1. The run
+- Attempt 1 (2026-12-16 23:56:08Z) YIELDED at 00:04:50Z. katmai's front-door guard read the door over 500 ms three times
+  during the base tree's build, as it is built to do. No reading was taken (the seal's Addendum B).
+- Attempt 2: `kernel_delta.py --base 849f4f13 --head 5da954fe --repeats 4` on katmai, 00:54:46Z → 08:54:36Z.
+  - Eight passes in B H H B B H H B order: 4214 · 4380 · 3413 · 3310 · 3261 · 3441 · 3451 · 3320 s. The door never
+    yielded, and Time Machine was idle at both ends.
+- **Verdict: rc 0, 135 units: 132 `ok` and 3 `NEW ok`.** None OVER, UNMEASURABLE or REFUSED. The log and the readings
+  were copied with sha256/16 EQUAL at both ends (354f3d29cb56b400 and e0f9d25c47c5c490).
+
+### 2. Against the seal (the seat's KZ9-PREDICTION page, committed before the launch)
+| prediction | read | |
+|---|---|---|
+| P1: rc 0; no unit OVER or UNMEASURABLE | rc 0; none | HOLDS |
+| P2: the 3 NEW units ok, within 15 % of kz8a | EvexElem 8.1 (8.05 · 7.95) · AnchorsEvexBcst 70,850 (70,500 · 70,200) · AnchorsEvexEr 31,700 (31,700 · 31,500) | HOLDS |
+| P3: X86.Serialize −1.0 to +1.5 ms | +0.5 (band ±0.3, budget 6.2) | HOLDS |
+| X86.Semantics +2 to +16 | +11.8 | in range |
+| X86.Syntax −55 to +85 · X86.Theorems −80 to +250 | +25 · +0.0 | in range |
+| X86.Coverage −9 to +4 · Tests.Coverage −3,300 to +2,200 · X86.Evex −1.0 to +2.5 | −2.6 · −500 · +0.2 | in range |
+| P4: every unit Z4 does not touch reads inside its own band | 10 of 122 read outside it | **MISSED** |
+- **P4, missed in its stated form:** Tests.AlignProbeTheorems, Tests.AnchorsBmi, Tests.AnchorsEvexAlign,
+  Tests.AnchorsMxcsr, Tests.AnchorsSimdF, Tests.AnchorsVexSilB, Tests.AnchorsVexSilO, Tests.AnchorsVexSilQ,
+  Tests.CoverageVex and X86.Serialize.
+  - They read at 1.03 to 1.69 times their bands, 6 up and 4 down, and every one is `ok` against its budget.
+  - A two-sided band at K = 2 leaves about 5 % outside by chance (5 or 6 of 122). Ten is more than that, and the excess
+    is UNEXPLAINED. All ten import X86.Semantics (X86.Serialize directly, nine through another module), but so do 108 of the
+    122 untouched units (measured over the import graph), so the import does not single these ten out.
+  - P4 was worded as a band claim when the gate judges a budget. kz7's P4 missed the same way (D554 §2).
+- No WRONG IF fired.
+
+### 3. The two loads inside the window (Addenda A and C)
+- Addendum A's load, bench's selftests at 15:58-16:01 PST, fell in attempt 1's build stage. That produced no reading.
+- Addendum C's load, bench's row-365 readers from 00:21:32 PST, fell in pass 8 (a base pass, the last).
+- **Both trims, by the tool's own verdict** (`kernel_delta.py --readings`): repeat 0 left out (passes 1 and 2) and
+  repeat 3 left out (passes 7 and 8). Each reads 132 ok and 3 NEW ok, and the verdict differs from the full run on 0
+  of 135 units. So the full run is the record.
+- Ranks, tie-aware:
+  - Base pass 1 was strictly slowest on 12 of 128 units (9 %).
+  - **Base pass 8 was strictly slowest on 50 of 128 (39 %).** That is under Addendum C's bar of half, but above chance
+    (25 %). The readers left a trace in pass 8 that moved no verdict.
+
+### 4. The row
+- `kernel_drift.py --record --readings <KZ9>`: one row on the ms verdict (rc 0, D251). Base 849f4f13, head 5da954fe,
+  132 allowances, `box` katmai. `--verify-ledger-all` rc 0, and `check_infra_names --range` OK.
+- **On the branch, `--gap` reads rc 2.** That is D476's shape, not this row. Master's D554 row (base ec73f2c5,
+  head bfe7012) is on this branch's first-parent chain, and no step of that chain is its head. CI's pull_request run
+  checks the merge instead.
+- **On the synthetic merge with master 023670cd** (preflight's form: a `git commit-tree` object, then
+  `--gap --head <it>`): rc 0. "SLID (D372): the row for 849f4f13f prices 023670cd9 → <merge>; the span between moved no
+  reading input". That span is #274 and #275, whose three paths `reading_input()` reads False for.
+- **The control that varies exactly this row:** the same synthetic merge, with only the KZ9 row removed from the
+  working tree's ledger (105 rows → 104, 0 copies of 5da954fe left), reads rc 2, "1 unrecorded `.lean` step(s) against a
+  ceiling of 0". Restored, it reads rc 0. The ledger was restored byte-equal to HEAD.
+- **Limit, as D554 §4:** 5da954f's subject carries no leading decision id, so a later window landing that spans it
+  cannot derive k.
+
+### 5. Three controls that could not fail, found before the fourth
+1. A real merge in a scratch worktree at origin/master, with the row deleted and committed: rc 0. D442's window cut
+   that local merge as "this branch's own … priced at its landing, not gated here", so the step was gated in neither arm.
+2. Synthetic merges of master with f330ccc (the row) and with c4bd8be (no row): rc 0 both. `--gap` reads the ledger
+   from the WORKING TREE, not from `--head`'s tree, and the working tree held the row in both.
+3. `head -n -1` to drop the last row: BSD `head` refuses a negative count, so the ledger went EMPTY. That reds for a
+   reason other than this row.
+- The fourth form (§4) removes exactly the row from the file the tool reads, and nothing else.
+- ⇒ A control that varies an input the instrument does not read is the same run twice. Each of the first three looked
+  like evidence: two were greens, and one was a red for the wrong reason.
+
+### 6. Also read
+- CI 49963089207 at c4bd8be (pull_request), every job: 43 success and 1 failure.
+  - kernel-delta failed at "The drift ledger is still being kept": "1 unrecorded `.lean` step(s)", which is this row,
+    owed then.
+  - Its runner delta step was SKIPPED behind that failure. It reads at the next run.
+- hwprobe 49945681167 at c0b1ebd: every job success. Set BR reads 400 rows with 0 disagreements on an AMD EPYC 9V74, a
+  third silicon model after D556's two. D563 holds.
+
+### 7. Owed (row 267)
+- Push the row and this entry. Then CI by job at the new head, the runner's delta step included; preflight whole on one
+  still tree; #276 out of draft. The merge is kent's.
