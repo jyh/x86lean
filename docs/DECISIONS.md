@@ -44625,3 +44625,44 @@ register. They are how compiled code combines and tests masks, so the masking la
   come from set BV's rows (step 1b).
 - **Owed:** step 1b (set BV: `hwprobe/mk_klogic_rows.py` on set BU's frame, both derivations, the four wrong models,
   hwprobe.yml steps, `Tests/AnchorsKlogic.lean`) · step 2 (the census credit, P5) · P6 · the prose-Lean re-reads at the PR.
+
+### 6. Step 1b BUILT: set BV (its silicon is this push's hwprobe run; the census credit is step 2)
+- **The rows.** `hwprobe/mk_klogic_rows.py` writes 189 rows over 47 mnemonics, every (mnemonic, width) the SDM defines:
+  kand, kandn, kor, kxor, kxnor, kadd, knot, kshiftl, kshiftr, kortest and ktest at b, w, d and q, and kunpckbw, wd and
+  dq. By §2.4's shapes, checked by `--selftest` per mnemonic: 81 binary rows (24 logic and add mnemonics and 3 kunpck,
+  each with dst = src1, with dst = src2, and with three distinct registers including k0 and k7), 12 knot rows, 40 shift
+  rows (counts 0, 1, n-1, n and 255), 24 kortest rows (ZF 1, CF 1, neither) and 32 ktest rows ((ZF, CF) at each of the
+  four values), each test case under incoming flags all 1s and all 0s. A destination is pre-seeded with 1s above n.
+- **Two derivations agree on all 189:** `rule` on integers, and `by_bits`, a bit-list machine (kadd by ripple carry).
+- **The encodings** are computed from the SDM's VEX fields. Ten hand-derived controls hold. They equal clang's (Apple
+  clang 21, `-target x86_64-apple-macos`, read back by objdump) on 189 of 189. GNU as on the runner is the third
+  origin, through the probe's refusal of any function whose bytes are not the declared ones.
+- **Set BU's frame is shared, not copied.** `mk_kmask_rows.py`'s frame and struct lines are factored into `asm_frame()`
+  and `structs()`, and set BV imports them. Set BU's six outputs (the asm, the header, both plants, the Lean block, the
+  summary) are byte-identical before and after. `kmask_probe.c` gains `KROW_WF(r)`, the flags a row expects out. Set
+  BV's header defines it as the row's `wf`. Set BU's does not, so it falls back to the old expression (`r->f`). On a
+  FLAGS DIFFER the probe now prints both values. All seven probe builds (set BU's three, set BV's four) compile with
+  `-Wall -Werror` for x86-64 (clang, locally).
+- **Three plants in the workflow, each with its row derived from `--summary`:** a k register wrong (the probe exits 1,
+  one DIFF, K REGISTERS), a test row's ZF wrong (exits 1, one DIFF, FLAGS; this one exercises `KROW_WF` itself), and a
+  declared byte wrong (exits 2, REFUSED).
+- **P3, the generator's half.** Against the rule: w1 (keeps dst[63:n]) is refused on 99 rows, every b, w and d write;
+  w2 (count mod n) on 12, each shift at count n and four at 255; w3 (kunpck halves swapped) on all 9 kunpck rows; and
+  w4 (kortest keeps OF, SF, AF and PF) on the 12 kortest rows with incoming flags all 1s. The silicon half rides on P2.
+- **P4 HELD.** `Tests/AnchorsKlogic.lean` pins all 189 rows by `decide`, and every pin is true: `saltbuild EXIT=0`,
+  27 jobs, 0 errors (yukon, 12-17 11:05 PST). The pins check the MODEL, step 1a's arms, against the rule on every row.
+  They took 850 ms, so I tested them: a scratch file with one false pin per wrong model (kshiftrd_c1 under w1,
+  kshiftlq_c64 under w2, kunpckdq_x under w3, kortestw_mix_f1 under w4) and one true control (ktestd_z1c0_f0) reds at
+  the four planted lines and only there, EXIT=1. The scratch is not tracked.
+- **The demand, by a second origin:** the committed census's opmask-register bucket, less kmov, holds 299 over 30
+  mnemonics, §1's figure for each. Every one is a set BV row (`--selftest`).
+- **The census forms stamp moved** (the census counts hwprobe's functions as the model's forms): `klogic_ops.S` adds
+  189 probe forms (6,646 → 6,835), so
+  `demand_census.py --check` refused. Regenerated from the corpus, one line moves, the `census-forms` header (sha
+  2fe7a4da → fb0e8982). `docs/DEMAND-CENSUS.md.json` and `docs/COVERAGE.md` are byte-identical, and the gate reads CLEAN.
+  P5's +299 is therefore measured at step 2 against this census.
+- **No existing proof was edited.**
+- **Owed:** P2, set BV on an Intel and an AMD part (this push's hwprobe run; set BU re-reads in the same run, through the
+  widened probe) · step 2 (the census credit and P5: `kmovTable` becomes the opmask table, and `mk_kmask_rows.py`'s
+  `census_credit`, which asserts the table is exactly set BU's mnemonics, is widened in the same edit) · P6 · the
+  registration of `Tests.AnchorsKlogic` · the prose (README, TRUSTBASE, COVERAGE) after P2 · the prose-Lean re-reads at the PR.

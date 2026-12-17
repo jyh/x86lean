@@ -11,7 +11,11 @@
    SSE, AVX, opmask, ZMM_Hi256 and Hi16_ZMM state (bits 1, 2, 5, 6, 7). `--cpuid` prints the processor line and the
    feature cells, then exits 0 or 3.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0.
-   NOT READ: k-register logic and flags (Z2-2); a masked vector form (Z2-3); an address but the three offsets. */
+   SET BV (D569, Z2-2) runs in this same frame: the opmask logic and flags (KAND/KANDN/KOR/KXOR/KXNOR/KADD, KNOT,
+   KSHIFTL/KSHIFTR, KUNPCK, KORTEST, KTEST; hwprobe/mk_klogic_rows.py), built from this file with its own rows header.
+   That header defines KROW_WF(r), the flags a row expects OUT (KORTEST and KTEST write ZF and CF and clear OF, SF, AF and
+   PF); set BU's header does not, so its rows expect the flags unchanged, as before.
+   NOT READ: a masked vector form (Z2-3); an address but the three offsets. */
 #define _GNU_SOURCE
 #include <cpuid.h>
 #include <stdint.h>
@@ -20,6 +24,9 @@
 
 #include "kmask_rows.h"
 
+#ifndef KROW_WF
+#define KROW_WF(r) ((r)->f) /* set BU: the six arithmetic flags come out as they went in */
+#endif
 #define ARITH 0x8d5u
 
 static unsigned char buf[4096] __attribute__((aligned(64)));
@@ -95,7 +102,7 @@ int main(int argc, char **argv) {
     int memok = memcmp(buf, want, sizeof buf) == 0;
     int kok = memcmp(io.ko, r->wk, sizeof io.ko) == 0;
     int gok = memcmp(io.go, r->wg, sizeof io.go) == 0;
-    int flg = (unsigned)(io.fo & ARITH) == (r->f & ARITH);
+    int flg = (unsigned)(io.fo & ARITH) == (KROW_WF(r) & ARITH);
     int ok = kok && gok && flg && memok;
     if (!ok) bad++;
     printf("%s %-22s k0 %016llx k7 %016llx rax %016llx%s%s%s%s\n", ok ? "ok  " : "DIFF", r->name,
@@ -110,6 +117,8 @@ int main(int argc, char **argv) {
       for (int k = 0; k < 3; k++)
         if (io.go[k] != r->wg[k])
           printf("     gpr %d got %016llx want %016llx\n", k, (unsigned long long)io.go[k], (unsigned long long)r->wg[k]);
+    if (!flg)
+      printf("     flags got %03x want %03x\n", (unsigned)(io.fo & ARITH), (unsigned)(KROW_WF(r) & ARITH));
   }
   printf("rows %zu disagreements %zu\n", n, bad);
   return bad ? 1 : 0;

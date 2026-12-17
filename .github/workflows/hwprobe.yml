@@ -4849,6 +4849,72 @@ jobs:
           name: kmask-${{ matrix.os }}
           path: hwprobe/kmask*.out
 
+      # D569 (set BV, Z2-2): THE OPMASK LOGIC AND FLAGS, kand/kandn/kor/kxor/kxnor/kadd, knot, kshiftl/kshiftr, kunpck,
+      # kortest and ktest, every width the SDM defines (47 mnemonics), in set BU's frame: `kmask_probe.c`, built here with
+      # set BV's rows header, which defines KROW_WF (the flags each row expects out). x86isa implements none of its K
+      # entries (D566 section 2), so this job is their only referee. Its CPUID guard is set BU's (AVX512F, DQ, BW and
+      # XCR0's AVX-512 state), so it runs where EVEXMOV is present and `evexmov-ran` covers it.
+      - name: Opmask logic rows (set BV), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_klogic_rows.py --selftest
+          python3 mk_klogic_rows.py --refuse-wrong
+          for v in "" plant plant-flags plant-op; do
+            python3 mk_klogic_rows.py ${v:+--$v} > klogic_rows${v:+_$v}.h
+            sed "s/\"kmask_rows.h\"/\"klogic_rows${v:+_$v}.h\"/" kmask_probe.c > klogic_build${v:+_$v}.c
+            gcc -O1 -Wall -o klogic_probe${v:+_$v} klogic_build${v:+_$v}.c klogic_ops.S
+          done
+
+      - name: Opmask logic controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_klogic_rows.py --summary)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-flags .*/\1/p')
+          pf=$(echo "$s" | sed -n 's/.* plant-flags \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$pf"
+          set +e
+          ./klogic_probe_plant > klogic_plant.out; rc_plant=$?
+          ./klogic_probe_plant-flags > klogic_plant-flags.out; rc_flags=$?
+          ./klogic_probe_plant-op > klogic_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     flags' klogic_plant.out klogic_plant-flags.out || true
+          grep '^REFUSED' klogic_plant-op.out || true
+          echo "klogic plant ($p) rc=$rc_plant (want 1) · plant-flags ($pf) rc=$rc_flags (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' klogic_plant.out)" = 1
+          grep -q "^DIFF $p .*K REGISTERS DIFFER" klogic_plant.out
+          test "$rc_flags" = 1
+          test "$(grep -c '^DIFF' klogic_plant-flags.out)" = 1
+          grep -q "^DIFF $pf .*FLAGS DIFFER" klogic_plant-flags.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $p:" klogic_plant-op.out
+
+      - name: Opmask logic referee (set BV; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./klogic_probe > klogic.out; rc=$?
+          set -e
+          head -2 klogic.out
+          grep -E '^DIFF|^REFUSED|^     (k|gpr|flags)' klogic.out || true
+          tail -1 klogic.out
+          n=$(python3 mk_klogic_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "klogic probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" klogic.out
+
+      - name: Opmask logic (set BV), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: klogic-${{ matrix.os }}
+          path: hwprobe/klogic*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
