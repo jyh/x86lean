@@ -2867,6 +2867,24 @@ def EvexOp.mnemonic : EvexOp → String
   | .pbound14 true true .. => "vrsqrt14pd"
   | .pbound14 true false .. => "vrsqrt14ps"
 
+/-- Z2-2 (D569): the binary opmask operations (SDM Vol. 2A KANDW, KANDNW, KORW, KXORW, KXNORW, KADDW and their b/d/q
+widths). `andn` negates the FIRST source (Intel's second operand, VEX.vvvv); `add` is the sum mod 2^n. -/
+inductive KBin where
+  | and | andn | or | xor | xnor | add
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-2 (D569): `kunpck`'s three widths, named by the instruction (`kunpckbw`, `kunpckwd`, `kunpckdq`), so no value of
+the type is an instruction the SDM does not define. -/
+inductive KUnpck where
+  | bw | wd | dq
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-2 (D569): the width of one half of a `kunpck` (each source contributes its low half's worth of bits). -/
+def KUnpck.half : KUnpck → Size
+  | .bw => .b
+  | .wd => .w
+  | .dq => .d
+
 /-- ⭐⭐ Z2-1 (D567): THE OPMASK FORMS, nested under one `Op` constructor (`Op.kop`) as `VexOp` is (D343), so `Op` grows by
 one.  F1's moves (`kmov{b,w,d,q}`, SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD); `sz` is the width the mnemonic names.  A k
 destination takes the source's low `sz` bits ZERO-EXTENDED to 64; a GPR destination is written at 32 bits for b/w/d (so
@@ -2883,6 +2901,20 @@ inductive KOp where
   | fromGpr (sz : Size) (dst : KReg) (src : GPR)
   /-- `kmov r32/r64, k1` (VEX 0F 93): r64 for q, r32 otherwise. -/
   | toGpr (sz : Size) (dst : GPR) (src : KReg)
+  /-- Z2-2 (D569): `kand/kandn/kor/kxor/kxnor/kadd k1, k2, k3` (Intel order: `dst`, `src1` = VEX.vvvv, `src2` = ModRM.rm). -/
+  | bin (f : KBin) (sz : Size) (dst src1 src2 : KReg)
+  /-- Z2-2 (D569): `knot k1, k2`. -/
+  | not (sz : Size) (dst src : KReg)
+  /-- Z2-2 (D569): `kshiftl k1, k2, imm8`. -/
+  | shl (sz : Size) (dst src : KReg) (imm : BitVec 8)
+  /-- Z2-2 (D569): `kshiftr k1, k2, imm8` (logical). -/
+  | shr (sz : Size) (dst src : KReg) (imm : BitVec 8)
+  /-- Z2-2 (D569): `kunpckbw/wd/dq k1, k2, k3`: the low half from `src2`, the high half from `src1`. -/
+  | unpck (u : KUnpck) (dst src1 src2 : KReg)
+  /-- Z2-2 (D569): `kortest k1, k2`: flags only. -/
+  | ortest (sz : Size) (src1 src2 : KReg)
+  /-- Z2-2 (D569): `ktest k1, k2`: flags only. -/
+  | test (sz : Size) (src1 src2 : KReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z2-1 (D567): the `Operand`s of an opmask form: its address, for the memory forms; none for the register forms (a k
@@ -2890,16 +2922,31 @@ register is another file, and a GPR operand here is named by `GPR`, as `vmovmsk`
 def KOp.operands : KOp → List Operand
   | .ld _ _ ea | .st _ ea _ => [.mem ea]
   | .mov .. | .fromGpr .. | .toGpr .. => []
+  | .bin .. | .not .. | .shl .. | .shr .. | .unpck .. | .ortest .. | .test .. => []
 
 /-- Z2-1 (D567): does an operand carry a `lock`?  Only a memory form has one to carry (`lockable` refuses it: #UD). -/
 def KOp.anyLocked : KOp → Bool
   | .ld _ _ ea | .st _ ea _ => ea.lock
   | .mov .. | .fromGpr .. | .toGpr .. => false
+  | .bin .. | .not .. | .shl .. | .shr .. | .unpck .. | .ortest .. | .test .. => false
+
+/-- Z2-2 (D569): the width letter an opmask mnemonic ends in. -/
+def KOp.szSuffix : Size → String
+  | .b => "b" | .w => "w" | .d => "d" | .q => "q"
 
 /-- Z2-1 (D567): the mnemonic, by width. -/
 def KOp.mnemonic : KOp → String
-  | .mov sz .. | .ld sz .. | .st sz .. | .fromGpr sz .. | .toGpr sz .. =>
-      "kmov" ++ (match sz with | .b => "b" | .w => "w" | .d => "d" | .q => "q")
+  | .mov sz .. | .ld sz .. | .st sz .. | .fromGpr sz .. | .toGpr sz .. => "kmov" ++ KOp.szSuffix sz
+  | .bin f sz .. =>
+      (match f with
+       | .and => "kand" | .andn => "kandn" | .or => "kor" | .xor => "kxor" | .xnor => "kxnor" | .add => "kadd")
+        ++ KOp.szSuffix sz
+  | .not sz .. => "knot" ++ KOp.szSuffix sz
+  | .shl sz .. => "kshiftl" ++ KOp.szSuffix sz
+  | .shr sz .. => "kshiftr" ++ KOp.szSuffix sz
+  | .unpck u .. => match u with | .bw => "kunpckbw" | .wd => "kunpckwd" | .dq => "kunpckdq"
+  | .ortest sz .. => "kortest" ++ KOp.szSuffix sz
+  | .test sz .. => "ktest" ++ KOp.szSuffix sz
 
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/

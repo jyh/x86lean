@@ -2434,6 +2434,16 @@ def EvexOp.memEa? (e : EvexOp) : Option Ea :=
   | [.mem ea] => some ea
   | _ => none
 
+/-- Z2-2 (D569): `KBin`'s operation on two 64-bit k values (the caller truncates to the width). `andn` is (NOT a) AND b,
+with `a` the first source (SDM KANDNW); `add` truncated to n bits is the sum mod 2^n. -/
+def kbinApply : KBin → BitVec 64 → BitVec 64 → BitVec 64
+  | .and, a, b => a &&& b
+  | .andn, a, b => ~~~a &&& b
+  | .or, a, b => a ||| b
+  | .xor, a, b => a ^^^ b
+  | .xnor, a, b => ~~~(a ^^^ b)
+  | .add, a, b => a + b
+
 /-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK MOVES (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD). A k destination takes
 the source's low `sz` bits zero-extended to 64 (`Value.trunc`). A GPR destination is written at 32 bits for b/w/d, which
 clears bits 63:32 (`setReg .d`), and at 64 for q. A GPR source is read at its low `sz` bits. A store writes `sz`/8
@@ -2449,6 +2459,21 @@ def stepKOp (k : KOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
       (match sz with
        | .q => s.setReg .q dst v
        | _ => s.setReg .d dst v).setRip nr
+  -- Z2-2 (D569): the logic and flags. Every k result is truncated to `sz` (dst[63:n] := 0); the shifts zero at count ≥ n.
+  | .bin f sz dst src1 src2 => (s.setK dst (Value.trunc sz (kbinApply f (s.getK src1) (s.getK src2)))).setRip nr
+  | .not sz dst src => (s.setK dst (Value.trunc sz (~~~(s.getK src)))).setRip nr
+  | .shl sz dst src imm =>
+      (s.setK dst (if imm.toNat ≤ sz.bits - 1 then Value.trunc sz (s.getK src <<< imm.toNat) else 0)).setRip nr
+  | .shr sz dst src imm =>
+      (s.setK dst (if imm.toNat ≤ sz.bits - 1 then Value.trunc sz (s.getK src) >>> imm.toNat else 0)).setRip nr
+  | .unpck u dst src1 src2 =>
+      (s.setK dst ((Value.trunc u.half (s.getK src1) <<< u.half.bits) ||| Value.trunc u.half (s.getK src2))).setRip nr
+  | .ortest sz src1 src2 =>
+      let t := Value.trunc sz (s.getK src1 ||| s.getK src2)
+      (s.setFlags (ptestFlags (t == 0) (t == sz.mask) s.flags)).setRip nr
+  | .test sz src1 src2 =>
+      (s.setFlags (ptestFlags (Value.trunc sz (s.getK src1 &&& s.getK src2) == 0)
+        (Value.trunc sz (~~~(s.getK src1) &&& s.getK src2) == 0) s.flags)).setRip nr
 
 /-- ⭐⭐⭐ Z4-B (D556) — `step` over `Op.evexb`, THE BROADCAST FORMS. The form is stepped by `stepEvex`, unchanged, on a
 VIEW of memory in which the 64 bytes at the source address hold the broadcast element replicated (`bcastEvexView`). The

@@ -44606,3 +44606,22 @@ register. They are how compiled code combines and tests masks, so the masking la
 - An existing proof needs an edit beyond a new arm.
 - A cleared flag is not cleared on silicon. That would make §2.2's "OF, SF, AF, PF := 0" the SDM's text but not the part's,
   a finding for both vendors' readings.
+
+### 5. Step 1a BUILT: the model's arms (silicon, pins and the census credit are step 1b and step 2)
+- **P1 HELD for the arms.** `saltbuild EXIT=0`, 170 jobs, 0 tagged errors (yukon, 12-17 10:1x-10:5x PST). The edits are
+  the arms §2.3 names and nothing else. `KOp` gains seven arms. `KOp.operands` and `KOp.anyLocked` each gain one line
+  (`[]`, `false`). `KOp.mnemonic` gains its new spellings, through a `KOp.szSuffix` helper that kmov now shares. `stepKOp`
+  gains seven arms, through a `kbinApply` helper. `KOp.anyLocked_eq` and `Op.anyLocked_eq` close unchanged
+  (`cases k <;> simp`). No other exhaustive match needed an arm: `Tests/Coverage.lean`'s `isMemDestVector` already ends
+  in `.kop _ => false`.
+- **One departure from §2.1, made before the build:** kunpck's width is its own type, `KUnpck := bw | wd | dq` (with
+  `KUnpck.half`), not a `Size`. A `Size` would admit `.b`, which names no instruction the SDM defines.
+- **The flags go through `ptestFlags`** (D437 F9), unchanged. Its shape is exactly kortest's and ktest's: ZF and CF from the
+  caller, and AF, OF, PF and SF cleared.
+- **A scratch check, not a receipt:** nine `decide` cases against the SDM's text all close, through the wrapper
+  (EXIT=0). They are kandnb with bits above n in the source, kxnorb of 0 and 0, kaddb wrapping, kshiftlb at counts 7 and
+  8, kshiftrw on a source with bits above 16, kunpckbw's half order, kortestw at all ones, and ktestb. A planted false
+  case (kaddb read as 0x100) reds alone, at its own line, EXIT=1. The scratch file is not tracked. The pins of record
+  come from set BV's rows (step 1b).
+- **Owed:** step 1b (set BV: `hwprobe/mk_klogic_rows.py` on set BU's frame, both derivations, the four wrong models,
+  hwprobe.yml steps, `Tests/AnchorsKlogic.lean`) · step 2 (the census credit, P5) · P6 · the prose-Lean re-reads at the PR.
