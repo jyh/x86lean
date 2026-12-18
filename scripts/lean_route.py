@@ -280,6 +280,9 @@ def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
 def selftest() -> int:
     out = []
     RouteRefused.loud = False
+    # The refusals below are plants. Some are raised loud (D583), and loud ones are written to the file the pool reads as builds that did not run (D602):
+    # merged, this green selftest read as a failed build. No build is asked for here, so nothing here has a refusal to record.
+    os.environ.pop(REFUSALS_ENV, None)
 
     def arm(name, ok):
         out.append((bool(ok), name))
