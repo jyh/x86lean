@@ -1127,6 +1127,7 @@ theorem d597_sd_vdivpd_z_2_1_3_ru_z_pins :
       let s := fkPre z1 z2 z3 z17 z18 z19 f mx off { k0, k1, k2, k3, k4, k5, k6, k7 } mi
       fkAgrees (step ⟨.evexkm .k7 true (.er 2) (.parith .div true .l512 (.lo .x2) (.lo .x1) (.lo .x3)), 6⟩ s) s 6 (.lo .x2) off w wmx) = true := by decide
 
+set_option maxRecDepth 8000 in
 /-- D597: the rows of `evexRndTable` after set BS's twenty, the census's credit for `{er}`, are, in order, the mnemonics of the `{er}` forms pinned above, and of the merge
 forms and the zero forms, so no credit reaches a spelling no pin holds; and each plain form pinned, from a register and from memory, is a row of the table that credits it. -/
 theorem d597_every_credit_is_pinned :

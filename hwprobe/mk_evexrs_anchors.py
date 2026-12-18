@@ -38,7 +38,7 @@ def term(op):
 
 def tail():
     pick = lambda mn, sae, k, z: next(op for op in M.OPS if op.mn == mn and op.sae == sae and bool(op.k) == k and op.z == z)  # noqa: E731
-    lines = ["", "/-- D596: the rows of `evexSaeTable` after set CD's and CF's nine, the census's credit for `{sae}`, are, in order, the mnemonics of the `{sae}` forms pinned above, and of",
+    lines = ["", "set_option maxRecDepth 8000 in", "/-- D596: the rows of `evexSaeTable` after set CD's and CF's nine, the census's credit for `{sae}`, are, in order, the mnemonics of the `{sae}` forms pinned above, and of",
              "the merge forms and the zero forms, so no credit reaches a spelling no pin holds; and each is a `siliconTable` row declaring EVEX, as the plain forms pinned are. -/",
              "theorem d596_every_credit_is_pinned :"]
     for k, z in ((False, 0), (True, 0), (True, 1)):

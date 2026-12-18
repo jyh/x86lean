@@ -2591,6 +2591,7 @@ theorem d596_rs_vrangepd_x_09_m_pins :
       let s := fkPre z1 z2 z3 z17 z18 z19 f mx off { k0, k1, k2, k3, k4, k5, k6, k7 } mi
       fkAgrees (step ⟨.evex (.prangem true .l128 (.lo .x2) (.hi .x1) { base := some .rbx } 0x9), 7⟩ s) s 7 (.lo .x2) off w wmx) = true := by decide
 
+set_option maxRecDepth 8000 in
 /-- D596: the rows of `evexSaeTable` after set CD's and CF's nine, the census's credit for `{sae}`, are, in order, the mnemonics of the `{sae}` forms pinned above, and of
 the merge forms and the zero forms, so no credit reaches a spelling no pin holds; and each is a `siliconTable` row declaring EVEX, as the plain forms pinned are. -/
 theorem d596_every_credit_is_pinned :
