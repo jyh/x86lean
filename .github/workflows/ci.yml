@@ -985,6 +985,8 @@ jobs:
           python3 hwprobe/mk_evexer_rows.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --check
+          # D584 (set CD): the rows derived twice, 15 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexsae_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check

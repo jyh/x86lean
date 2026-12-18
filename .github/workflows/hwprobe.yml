@@ -4792,6 +4792,69 @@ jobs:
           name: evexer-${{ matrix.os }}
           path: hwprobe/evexer*.out
 
+      # D584 (set CD, row 294): VGETEXPPS/PD at every EVEX length, and `{sae}` ALONE on register forms at EVEX.512 (the two
+      # VGETEXP, VCVTPS2PD, VCVTTPS2DQ, VCVTTPD2DQ). x86isa implements no EVEX encoding. Set BC's probe with set BS's two
+      # edits (its rows header renamed, SIGFPE in its fault handler; the copy is `evexsae_probe*.c`): {sae} x rows run with
+      # every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four, so `evexmov-ran` covers it.
+      - name: EVEX VGETEXP and {sae} rows (set CD), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexsae_rows.py --selftest
+          python3 mk_evexsae_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexsae_rows.py ${v:+--$v} > evexsae_rows${v:+_$v}.h
+            sed -e "s/\"evexfp_rows.h\"/\"evexsae_rows${v:+_$v}.h\"/" \
+                -e "s/sigaction(SIGILL, &sa, 0) != 0)/sigaction(SIGILL, \&sa, 0) != 0 || sigaction(SIGFPE, \&sa, 0) != 0)/" \
+                evexfp_probe.c > evexsae_probe${v:+_$v}.c
+            grep -q 'sigaction(SIGFPE' evexsae_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexsae_probe${v:+_$v} evexsae_probe${v:+_$v}.c evexsae_ops.S
+          done
+
+      - name: EVEX VGETEXP and {sae} controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsae_probe_plant > evexsae_plant.out; rc_plant=$?
+          ./evexsae_probe_plant-mem > evexsae_plant-mem.out; rc_mem=$?
+          ./evexsae_probe_plant-op > evexsae_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexsae_plant.out evexsae_plant-mem.out || true
+          grep '^REFUSED' evexsae_plant-op.out || true
+          echo "evexsae plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexsae_plant.out)" = 1
+          grep -q '^DIFF sae_vgetexppd_z_18_17_m ' evexsae_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexsae_plant-mem.out)" = 1
+          grep -q '^DIFF g_vgetexppd_z_m_18_s0 .*MEMORY DIFFERS' evexsae_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED g_vgetexpps_x_r_2_1:' evexsae_plant-op.out
+
+      - name: EVEX VGETEXP and {sae} referee (set CD; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsae_probe > evexsae.out; rc=$?
+          set -e
+          head -2 evexsae.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexsae.out || true
+          tail -1 evexsae.out
+          n=$(python3 mk_evexsae_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexsae probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexsae.out
+
+      - name: EVEX VGETEXP and {sae} (set CD), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexsae-${{ matrix.os }}
+          path: hwprobe/evexsae*.out
+
       # D567 (set BU, Z2-1): THE OPMASK MOVES, KMOVB/KMOVW/KMOVD/KMOVQ between k registers, GPRs and memory (VEX 0F 90-93),
       # every (form, width), k0 and k7 as source and destination. x86isa implements none of its K entries (D566 section 2),
       # so this job is their only referee. A NEW probe (`kmask_probe.c`, k0-k7 seeded and read back). Its CPUID guard
