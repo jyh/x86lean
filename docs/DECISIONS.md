@@ -45657,3 +45657,65 @@ neither of its families needs MXCSR.
 - **Owed next:** `kselTable` and COVERAGE.md's line; the census rule and credit with their selftest and redprobe arms (a
   new stamp input gets an arm that asks its precondition directly, z66's lesson; and a probe of the new shape in
   `_BUCKET_PROBE_OPS`); the regeneration, read against every line above.
+
+### 9. P2 HELD: set BY on an Intel and an AMD part
+- **AMD EPYC 9V45**, hwprobe 50229283515 (push, f08520f0): `rows 56 disagreements 0`. The plant reds exactly its row
+  (ZMM REGISTERS DIFFER, rc 1) and the wrong-bytes plant refuses the run (rc 2).
+- **AMD EPYC 9V74**, hwprobe 50230193184 (dispatch, 4f3ec0f3), and **Intel Xeon 6975P-C**, hwprobe 50232316714 (dispatch,
+  4f3ec0f3): the same reading on each. The guard read AVX512F, DQ, CD, BW and VL present on all three.
+- The three `ksel.out` listings, brand and cpuid lines dropped, have equal SHA-256 (e2cff5c128b55ed9), and each holds 56 `ok`
+  lines. No WRONG IF of §4 fired: the unmasked blends took SRC2 in every element, `vblendmps`/`vblendmpd` agreed with the
+  textbook that treats them as `vpblendmd`/`vpblendmq`, and no F7 row read a bit above its field or kept DEST above len.
+
+### 10. Step 2 BUILT: the select credit, and P5 read against §8
+- **The table and its line:** `kselTable` (X86/Coverage.lean, 12 rows, one ordering with `Tests/AnchorsKsel.lean`'s new
+  `d574_table_is_the_forms`, which proves the rows are the mnemonics of the model's own `.ksel` forms), and COVERAGE.md's
+  `Opmask select:` section (Main.lean's renderer, a contract with `ksel_line`). The rebuild: `saltbuild COUNTS err=0
+  warn=135`, 174 jobs, 0 tagged errors.
+- **The census rule, as §8 wrote it, with two departures, each declared:**
+  - The bucket predicate `avx512_ksource` carries no write-mask test, no k-mnemonic test and no comma test: each was
+    unreachable (a masked form is filed in the masked bucket first, a k mnemonic in KREG first, a comma-less body has a k
+    last operand), so a test for it would be dead code. The red probe found the first (below).
+  - **The credit is per family, not per table**, which §2.4's wording already said and my first build did not do:
+    `ksel_bucket` credits a blend in the masked bucket and an F7 form in its own bucket, and nothing else. My first
+    build credited any `kselTable` row in either bucket, so an F7 form under a write mask, which the masked bucket's test
+    files first and the model halts (#UD), would have been credited. My own selftest fixture caught it (it expected FEAT
+    and read MASK); no corpus instance is of that shape, so no figure was wrong. A class arm now says that form reads
+    `unmapped`, and `ksel_refusal` also refuses a row of neither family.
+- **The ties, red against the old behaviour:**
+  - `--selftest`: PASS, 517 arms. The flipped fixtures are the two `vpmovm2d %k5, %zmm23` arms (FEAT until D574, by design).
+    New: 8 class arms, 2 key arms, the table read, 6 refusal arms (two of them on stand-in models, because the clash clause
+    can only see a blend or F7 name credited elsewhere and no shipped table holds one), a report fixture over both buckets,
+    the two stamp preconditions asked directly, and 9 bucket arms (three of them synthetic shapes, because no ISA form has a
+    k source beside a broadcast, a `{sae}` or a GPR destination, so those clauses are read here or not at all).
+  - `census_redprobe.py`: the first run read 3 of 128 mutations BLIND: the dead write-mask clause, the vector test with no
+    fixture that could fail it, and a bucket test in `_decide` that duplicated `to_roster`'s. The dead clause and the
+    duplicate are gone, the GPR fixture was added, and that mutant now targets `to_roster`'s single test. The second run: PASS, the control plus 127 of 127 mutations (18 of them D574's), each caught semantically, never by the stamp alone.
+  - D573's two EVEX-line anchors and its bucket-probe anchor moved with this step's edits and were re-pointed.
+  - `check_evex_elem.py`: ⚠️ **A4's population is a LIST OF TABLES, so `kselTable`'s credited rows were in neither its
+    population nor its exclusions, and A4 read green without seeing them.** `kselTable` is now excluded and printed, with
+    its reason (`KSel`, never an `EvexOp`). Deriving A4's population from the census, so that a new credit cannot be
+    invisible to it, is queued.
+- **P5 HELD in every figure and on every surface §8 listed**, read at the regeneration (`demand_census.py --corpus …
+  --debug …`, 57 s; `--check` CLEAN at rules afd66b6977b0cceb, forms 7,778):
+  - the EVEX line: dav1d 35,827 (11.79%) → 35,942 (11.83%), ffmpeg 228 → 230, glibc 8,075 → 8,091 (1.34%), x264 2,276 →
+    2,278 (0.60%); its prose gained the clause in all 10 columns; "not mapped": 286 → 171, 42 → 40, 15,043 → 15,027,
+    260 → 258;
+  - the bucket tables: dav1d's old bucket 91 → 75 with `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vpunpcklqdq`,
+    `vptestmd` and, of the three tied 2s, `vmovdqu16`; the new row 16 `vpmovm2d`; x264's 19 → 17 with exactly §8's six,
+    and the new row 2 `vpbroadcastmw2d`; the pooled table 110 → 92 and 18; the masked rows did not move;
+  - P2-ROSTER's wave table: exactly §8's order (12 EVEX no new state 109, 13 the old bucket 92, 14 x87 23, 15 the new row
+    18, 16-20 shifted), shares 0.03% and 0.01%; its cumulative column is unchanged by position;
+  - the JSON, field by field: `silicon_evex`, `silicon_evex_pct` and the 7 `evex:` keys by column; `ext` and
+    `_asm_pooled.ext`; `miss_by_ext` moving `vpmovm2d` and `vpbroadcastmw2d` to the new label; nothing else, `miss_all`
+    included;
+  - the stamps: `rules=` moved, `mnemonics=857` and the model sha did not, `census-forms` 7,778; COVERAGE.md moved by its
+    one section.
+  - **No surface moved that §8 did not list.** One regeneration was discarded before it reached the record: I first ran the
+    census with `--corpus` alone, which dropped every column's symbol maps (the attribution tables and the controls moved);
+    the documented command carries `--debug`, and the figures above are its run.
+- **Prose:** README's and TRUSTBASE's opmask scope sentences now except the selects, TRUSTBASE's with set BY's three parts.
+  A flattened census of both old sentences over every tracked md and tex file finds no other copy (TRUSTBASE's own dated
+  history line is the one hit, as intended). `check_readme_snapshot` CLEAN.
+- **Owed:** P6; `Tests.AnchorsKsel`'s registrations (katmai after KZ11, `@ku`, the runner pool) before the K; the
+  prose-Lean re-reads at the PR.

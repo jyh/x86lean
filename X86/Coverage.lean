@@ -3668,6 +3668,42 @@ def kcmpTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M" }
   ]
 
+/-- ⭐ Z2-5a (D574 §8): the SELECT table: the six blends selected by a mask (VPBLENDM{B,W,D,Q}, VBLENDMP{S,D}) and the six
+masks into a vector (VPMOVM2{B,W,D,Q}, VPBROADCASTMW2D, VPBROADCASTMB2Q), each with its own set BY rows
+(`hwprobe/mk_ksel_rows.py`, refereed by silicon alone; x86isa refuses every EVEX encoding, D481 §1). Every row is
+`Op.ksel`, stepped by `stepKSel`. NOT an attribute of another credit: none of the twelve has a credited form elsewhere, so
+the demand census credits a blend's `AVX-512 (masked, register destination)` instances and an F7 form's `AVX-512 (mask
+into a vector)` instances under `evex:<m>` on its EVEX line; `docs/COVERAGE.md` publishes it as one `Opmask select:` line.
+A blend's unmasked form (k0) falls in the register-file bucket, where it is not credited (the corpus holds none: an
+under-claim, declared in D574 §2.4). `Tests/AnchorsKsel.lean` proves the rows are the mnemonics the model's own `.ksel`
+forms carry, and `mk_ksel_rows.py`'s rows that they are set BY's. `shapes` are Intel order, destination first. -/
+def kselTable : List Row :=
+  [ { mnemonic := "vpblendmb", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 66 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMB/VPBLENDMW" }
+  , { mnemonic := "vpblendmw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 66 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMB/VPBLENDMW" }
+  , { mnemonic := "vpblendmd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 64 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMD/VPBLENDMQ" }
+  , { mnemonic := "vpblendmq", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 64 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMD/VPBLENDMQ" }
+  , { mnemonic := "vblendmps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · bit for bit, no exception (VPBLENDMD's function) · EVEX 66 0F38 65 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDMPD/VBLENDMPS" }
+  , { mnemonic := "vblendmpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · bit for bit, no exception (VPBLENDMQ's function) · EVEX 66 0F38 65 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDMPD/VBLENDMPS" }
+  , { mnemonic := "vpmovm2b", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 28 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2w", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 28 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2d", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 38 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2q", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 38 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpbroadcastmw2d", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): every doubleword := ZeroExtend(k[15:0]) of the source; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 3A W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
+  , { mnemonic := "vpbroadcastmb2q", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): every quadword := ZeroExtend(k[7:0]) of the source; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 2A W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

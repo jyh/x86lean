@@ -109,7 +109,7 @@ class Model(frozenset):
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
                 mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=(),
-                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=()):
+                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=(), ksel=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -177,6 +177,11 @@ class Model(frozenset):
         # the EVEX line (`_decide`), the named compares' VEX twins keeping the bare names, and model load refuses a row that
         # another EVEX credit already keys (`kcmp_refusal`).
         self.kcmp = frozenset(kcmp)
+        # ⭐ Z2-5a (D574 §8): the `kselTable` rows, the blends selected by a mask and the masks into a vector. Not an attribute
+        # of another credit: none of the twelve has a credited form elsewhere, so their instances in `AVX-512 (masked,
+        # register destination)` (the blends) and `AVX-512 (mask into a vector)` (F7) are credited under `evex:<m>` on the
+        # EVEX line (`_decide`), and model load refuses a row another EVEX credit already keys (`ksel_refusal`).
+        self.ksel = frozenset(ksel)
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -380,6 +385,11 @@ def evex_mask_of(model):
 def kcmp_of(model):
     """⭐ Z2-4a (D573 §9): the `kcmpTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
     return getattr(model, "kcmp", frozenset())
+
+
+def ksel_of(model):
+    """⭐ Z2-5a (D574 §8): the `kselTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "ksel", frozenset())
 
 
 def silicon256_of(model):
@@ -770,6 +780,47 @@ def kcmp_line(text):
     return evex_attr_line(text, "Opmask result:", "D573")
 
 
+def ksel_bucket(m):
+    """⭐ Z2-5a (D574 §8): the one bucket a `kselTable` row is credited in: a blend (`vpblendm*`, `vblendmp*`) in the masked
+    bucket, a mask into a vector (`vpmovm2*`, `vpbroadcastm*`) in its own. An F7 form under a write mask is filed in the
+    masked bucket (that test runs first) and is #UD in the model, so it must not be credited there; a row of neither
+    family is refused at model load (`ksel_refusal`)."""
+    return AVX512_MASK if "blendm" in m else AVX512_KSRC if m.startswith(("vpmovm2", "vpbroadcastm")) else None
+
+
+def ksel_mnemonics():
+    """⭐ Z2-5a (D574 §8): `kselTable`'s rows, by `evex_attr_mnemonics`' reader (absent or empty REFUSES)."""
+    return evex_attr_mnemonics("kselTable", "D574")
+
+
+def ksel_refusal(ksel, md, model):
+    """⭐ Z2-5a (D574 §8): why the `kselTable` rows cannot be credited, or None. `kcmp_refusal`'s shape (a blend and a mask
+    into a vector have no credited form elsewhere to ask). Three checks: the GENERATED COVERAGE.md's `Opmask select:` line
+    names exactly the table; every row is a blend or a mask into a vector (`ksel_bucket`), so no row is a k mnemonic or a
+    credit no instance can reach; and no row is a name
+    another EVEX credit already keys (an EVEX `siliconTable`, `evexLaneTable` or `evex128Table` row, or a `kcmpTable` row),
+    because the credit is `evex:<m>` and one key would then hold two credits. Set BW-W's population needs no clause of its
+    own: `evex_mask_refusal` already requires each member to be credited at EVEX unmasked, so every member is one of the
+    three EVEX tables' rows (a clause for it would be dead code). A function, not an inline block, so the selftest drives
+    each refusal."""
+    if md != ksel:
+        return (f"docs/COVERAGE.md's `Opmask select:` line and `kselTable` disagree — only in COVERAGE.md: "
+                f"{sorted(md - ksel)}; only in the table: {sorted(ksel - md)}. Regenerate COVERAGE.md.")
+    isk = sorted(m for m in ksel if m.startswith("k") or ksel_bucket(m) is None)
+    if isk:
+        return (f"kselTable rows that are k mnemonics, or of neither family (no credited bucket holds them): {isk}. "
+                f"Refusing.")
+    clash = sorted(ksel & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model) | kcmp_of(model)))
+    if clash:
+        return f"kselTable rows another EVEX credit already keys (evex:<m> would hold two): {clash}. Refusing."
+    return None
+
+
+def ksel_line(text):
+    """⭐ Z2-5a (D574 §8): the `Opmask select:` line (`kselTable`)."""
+    return evex_attr_line(text, "Opmask select:", "D574")
+
+
 def kmov_line(text):
     """⭐ Z2-1 (D567 §7): the `Opmask:` line (`kmovTable`; it read `Opmask mov:` until Z2-2 added the logic and flags,
     D569 §10)."""
@@ -863,10 +914,11 @@ def model_mnemonics():
         print("⛔ D522: " + _why)
         sys.exit(2)
     ebc, erd, kmv, kcm = evex_bcst_mnemonics(), evex_rnd_mnemonics(), kmov_mnemonics(), kcmp_mnemonics()
+    ksl = ksel_mnemonics()
     built = Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
                   mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
                   silicon_evex=sevx, evex_lane=evl, evex_128=e128, bound_evex=bound_evex_mnemonics(), evex_bcst=ebc,
-                  evex_rnd=erd, kmov=kmv, evex_mask=evex_mask_mnemonics(), kcmp=kcm)
+                  evex_rnd=erd, kmov=kmv, evex_mask=evex_mask_mnemonics(), kcmp=kcm, ksel=ksl)
     _cov = open(path, encoding="utf-8").read()
     _why = evex_bcst_refusal(ebc, evex_bcst_line(_cov), built)
     if _why:
@@ -887,6 +939,10 @@ def model_mnemonics():
     _why = kcmp_refusal(kcm, kcmp_line(_cov), built)
     if _why:
         print("⛔ D573: " + _why)
+        sys.exit(2)
+    _why = ksel_refusal(ksl, ksel_line(_cov), built)
+    if _why:
+        print("⛔ D574: " + _why)
         sys.exit(2)
     return built
 
@@ -1015,6 +1071,10 @@ def to_roster(m, ext=None, model=None):
     # ⭐ Z2-4a (D573 §9): a `kcmpTable` row at `AVX-512 (result into a mask)` maps to itself: most rows (vptestnmb, vpcmpltub,
     # vpmovb2m, …) are in no table but this one, so without this rule they read UNMAPPED there.
     if model is not None and ext == AVX512_KRES and m in kcmp_of(model):
+        return m
+    # ⭐ Z2-5a (D574 §8): a `kselTable` row at the masked bucket (a blend) or the mask-into-a-vector bucket (F7) maps to itself:
+    # no row is in any other table, so without this rule every one reads UNMAPPED there.
+    if model is not None and m in ksel_of(model) and ext == ksel_bucket(m):
         return m
     # ⚠️ Z4-R (D557 §7) needs no rule here: all 20 `evexRndTable` rows are `siliconTable` rows, so the identity rule below
     # maps them. A rule added here was DEAD CODE, found by `census_redprobe.py` (its mutation changed nothing), and removed,
@@ -1339,7 +1399,10 @@ _BUCKET_PROBE_OPS = ("", "(%rbx)", "(%rbx),%eax", "%ax", "%rax, %rbx",
                      "%zmm0, %zmm1", "%fs:0x28, %rax",
                      # ⭐ Z2-4a (D573 §10): a k destination and a write-masked vector destination, so a change to the result
                      # or the masked bucket's predicate moves `rules=` (no probe ended in `%k` or carried `{%k1}` before)
-                     "%zmm1, %zmm2, %k1", "%zmm1, %zmm2, %zmm3 {%k1}")
+                     "%zmm1, %zmm2, %k1", "%zmm1, %zmm2, %zmm3 {%k1}",
+                     # ⭐ Z2-5a (D574 §8): a k source into a vector destination, so a change to the mask-into-a-vector
+                     # bucket's predicate moves `rules=` (no probe began with a k register before)
+                     "%k1, %zmm1")
 
 # ⭐ D367: the LOCK bucket's name, ONE spelling, so `_decide` and `isa_bucket` cannot drift apart.
 LOCK_BUCKET = "LOCK prefix (P2 addition 2)"
@@ -1390,7 +1453,12 @@ _AVX512_VREG = re.compile(r"%[xyz]mm([0-9]|[12][0-9]|3[01])")
 # broadcast or `{sae}`. The predicate is D573 §9's scan's (1,489 instructions over 44 mnemonics).
 AVX512_KRES = "AVX-512 (result into a mask)"
 _AVX512_KDST = re.compile(r"%k[0-7]")
-AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG, AVX512_MASK, AVX512_KRES)
+# ⭐ Z2-5a (D574 §8): and a MASK INTO A VECTOR, a non-k mnemonic whose source (its first operand) is a k register and whose
+# destination (its last) is a vector register, with no write mask (vpmovm2*, vpbroadcastm*), split out of AVX512_FEAT for
+# the same reason as the result bucket. The predicate is D574 §8's scan's (18 instructions over 2 mnemonics).
+AVX512_KSRC = "AVX-512 (mask into a vector)"
+AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG, AVX512_MASK, AVX512_KRES,
+                  AVX512_KSRC)
 _AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
 
 
@@ -1418,6 +1486,21 @@ def avx512_kresult(ops, mn):
     return _AVX512_KDST.fullmatch(re.sub(r"\{[^}]*\}", "", body.rsplit(",", 1)[-1]).strip()) is not None
 
 
+def avx512_ksource(ops, mn):
+    """⭐ Z2-5a (D574 §8): a mnemonic whose FIRST operand (the text before the first comma) is `%k0`-`%k7` and whose LAST (the
+    text after the last comma, its `{…}` decorations dropped) is a vector register, with no `{1toN}` and no `sae}`, read
+    after objdump's `# …` comment is dropped. Three clauses of §8's wording need no test here, and a test for any of them
+    would be dead code (`census_redprobe.py` found the first, D574 §9): a write-masked form (`{%kN}` with a vector
+    destination) is filed in AVX512_MASK before this test runs; a k mnemonic is filed in AVX512_KREG before it; and a
+    body with no comma has the k register as its last operand too, which is not a vector register. `mn` is unused, kept
+    for the caller's shape."""
+    body = ops.split("#", 1)[0]
+    if "{1to" in body or "sae}" in body:
+        return False
+    return (_AVX512_KDST.fullmatch(body.split(",", 1)[0].strip()) is not None
+            and _AVX512_VREG.fullmatch(re.sub(r"\{[^}]*\}", "", body.rsplit(",", 1)[-1]).strip()) is not None)
+
+
 def avx512_bucket(ops, mn):
     """An AVX-512 instruction's bucket: an opmask register instruction first (Z2-1, D567); then a mask or embedded
     rounding/SAE (waves Z2 and Z4-R/S), a masked form with a vector-register destination (Z2-3a, D571) and a result into a mask
@@ -1430,6 +1513,8 @@ def avx512_bucket(ops, mn):
         return AVX512_MASK
     if avx512_kresult(ops, mn):
         return AVX512_KRES
+    if avx512_ksource(ops, mn):
+        return AVX512_KSRC
     if "%k" in ops:
         return AVX512_FEAT
     if _AVX512_ER.search(ops):
@@ -1526,6 +1611,8 @@ EXT_SCOPE.update({
     AVX512_MASK:                              False,
     # ⭐ Z2-4a (D573 §9): out of scope as its parent; `_decide` credits a `kcmpTable` row there on the EVEX line.
     AVX512_KRES:                              False,
+    # ⭐ Z2-5a (D574 §8): out of scope as its parent; `_decide` credits a `kselTable` row there on the EVEX line.
+    AVX512_KSRC:                              False,
     "AVX2/AVX (ymm)":                         False,
     "VEX-128 (v… xmm)":                       False,
     # ⭐ D402: IN SCOPE since the MMX file joined `Cpu` (D400) and its moves joined the model. The other MMX
@@ -2019,6 +2106,8 @@ def _rule_domain(model):
     d |= set(WIDTH_KEYED) | {b + c for b in WIDTH_KEYED for c in "lq"}
     # ⭐ Z2-4a (D573 §10): the `kcmpTable` rows, most of which are in no other table, so a table edit moves `rules=`
     d |= set(kcmp_of(model))
+    # ⭐ Z2-5a (D574 §8): and the `kselTable` rows, which are in no other table
+    d |= set(ksel_of(model))
     return d
 
 def model_stamp(model):
@@ -2204,6 +2293,12 @@ def _decide(m, ext, model):
         # referee is a processor alone (set BX; x86isa refuses every EVEX encoding, D481 §1). The key is `evex:<m>`, not
         # the bare name: `vpcmpeqb` is a VEX-table row, and its bare name is that line's key (D573 §2.4).
         if ext == AVX512_KRES and r in kcmp_of(model):
+            return evex_name(r), False, "silicon-evex"
+        # ⭐ Z2-5a (D574 §8): a `kselTable` row in its one bucket (`ksel_bucket`: a blend in the masked bucket, F7 in the
+        # mask-into-a-vector bucket), credited under `evex:<m>` on the EVEX line, kcmp's way: the class is decided here,
+        # `silicon-evex` (set BY; x86isa refuses every EVEX encoding, D481 §1). The bucket is tested in ONE place,
+        # `to_roster`, which maps a row nowhere else; a second test here was dead code (D574 §9's red probe).
+        if r in ksel_of(model):
             return evex_name(r), False, "silicon-evex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
@@ -2570,8 +2665,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     # ⭐ Z1-2 (D483): the EVEX line, carved out the same way and never added to any other figure
     # ⭐ Z2-1 (D567 §7): and the `kmovTable` rows, under their own mnemonics (no other line holds a k name: `kmov_refusal`)
     # ⭐ Z2-4a (D573 §9): and the `kcmpTable` rows, under `evex:<m>`
+    # ⭐ Z2-5a (D574 §8): and the `kselTable` rows, under `evex:<m>`
     evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))
-               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model)))
+               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))
     evexn = sum(k for r, k in mapped.items() if r in evx_set)
     out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn - evexn
     unk     = sum(unmapped.values())
@@ -2621,7 +2717,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"of a mnemonic of set BW-W's population (credited unmasked, a register destination, no MXCSR "
                  f"arithmetic: `{EVEX_MASK_POP}`), under its register-file key (Z2-3a, set BW, D571); and in "
                  f"`{AVX512_KRES}` a `kcmpTable` row's instructions, under `evex:<m>`, a compare into a mask having no "
-                 f"register-file form (Z2-4a, set BX, D573); "
+                 f"register-file form (Z2-4a, set BX, D573); and in `{AVX512_MASK}` and `{AVX512_KSRC}` a `kselTable` "
+                 f"row's instructions, under `evex:<m>`, a blend selected by a mask or a mask into a vector having no "
+                 f"credited form elsewhere (Z2-5a, set BY, D574); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
@@ -3299,7 +3397,18 @@ def selftest():
                          ("vptestnmb", AVX512_KRES, (False, "silicon-evex")),
                          ("vpshufbitqmb", AVX512_KRES, (False, "unmapped")),
                          ("vcmple_oqpd", AVX512_KRES, (False, "outscope")),
-                         ("vptestnmb", AVX512_FEAT, (False, "unmapped"))):
+                         ("vptestnmb", AVX512_FEAT, (False, "unmapped")),
+                         # ⭐ Z2-5a (D574 §8): kselTable rows credited in the masked bucket (an integer and an FP blend) and
+                         # in the mask-into-a-vector bucket (both F7 families); a blend's broadcast, in FEAT, and its
+                         # unmasked form, in the register file, stay out (the latter an under-claim, D574 §2.4).
+                         ("vpblendmb", AVX512_MASK, (False, "silicon-evex")),
+                         ("vblendmpd", AVX512_MASK, (False, "silicon-evex")),
+                         ("vpmovm2d", AVX512_KSRC, (False, "silicon-evex")),
+                         ("vpbroadcastmw2d", AVX512_KSRC, (False, "silicon-evex")),
+                         ("vpblendmd", AVX512_FEAT, (False, "unmapped")),
+                         ("vpblendmb", AVX512_REG, (False, "unmapped")),
+                         # an F7 form under a write mask is filed in the masked bucket and is #UD in the model: no credit
+                         ("vpmovm2d", AVX512_MASK, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
@@ -3310,6 +3419,7 @@ def selftest():
     for m, ext, want_r in (("vpaddw", AVX512_REG, "evex:vpaddw"), ("vpaddw", "AVX2/AVX (ymm)", "vpaddw"),
                            ("vpcmpeqb", AVX512_KRES, "evex:vpcmpeqb"), ("vpcmpeqb", "AVX2/AVX (ymm)", "vpcmpeqb"),  # D573
                            ("vptestnmb", AVX512_KRES, "evex:vptestnmb"),  # D573
+                           ("vpblendmb", AVX512_MASK, "evex:vpblendmb"), ("vpmovm2d", AVX512_KSRC, "evex:vpmovm2d"),  # D574
                            ("vpmulhrsw", AVX512_REG, "evex:vpmulhrsw"), ("vpmulhrsw", "AVX2/AVX (ymm)", "vpmulhrsw"),
                            ("vpsrad", AVX512_REG, "evex:vpsrad"), ("vpsrad", "AVX2/AVX (ymm)", "vpsrad"),  # D487
                            ("vmovups", AVX512_REG, "evex:vmovups"), ("vmovntdq", AVX512_REG, "evex:vmovntdq"),  # D488
@@ -3445,6 +3555,40 @@ def selftest():
         and _rkc["covered"] == 0 and _rkc["total"] == 10,
         f"D573: report()'s EVEX line {_rkc['silicon_evex']} = {_rkc['silicon_evex_all']} (want 6: evex:vptestnmb 4, "
         f"evex:vpcmpeqb 2); covered {_rkc['covered']} of {_rkc['total']}", "kcmp-line")
+    d337 += 1
+    # ⭐ Z2-5a (D574 §8): `ksel_refusal`, each refusal driven beside the shipped reading (None); the model's credit is the
+    # table; and a report fixture over both credited buckets (a blend, an F7 form, a broadcast blend in FEAT).
+    _ksl = ksel_mnemonics()
+    arm(len(_ksl) == 12 and ksel_of(_M) == _ksl, f"D574: the model's select credit is kselTable ({len(_ksl)} rows)",
+        "ksel-read")
+    d337 += 1
+    # The clash clause can refuse only a blend or F7 name that another table also credits (the family clause refuses every
+    # other name first), and no shipped table does, so its two arms read stand-in models that credit one elsewhere.
+    class _KX:  # a stand-in model: the four credits the clash clause reads, nothing else
+        def __init__(self, **kw):
+            self.silicon_evex, self.evex_lane, self.evex_128, self.kcmp = (frozenset(kw.get(k, ())) for k in
+                                                                           ("silicon_evex", "evex_lane", "evex_128", "kcmp"))
+    for _lbl, _t, _md, _mm, _want in (
+            ("the shipped table", _ksl, _ksl, _M, None),
+            ("a row missing from the COVERAGE.md line", _ksl, _ksl - {"vpmovm2d"}, _M, "disagree"),
+            ("a k mnemonic (kandw)", _ksl | {"kandw"}, _ksl | {"kandw"}, _M, "k mnemonics"),
+            ("a row of neither family (vpcompressd)", _ksl | {"vpcompressd"}, _ksl | {"vpcompressd"}, _M, "neither family"),
+            ("a row an EVEX silicon credit also keys (a model crediting vpblendmb there)", _ksl, _ksl,
+             _KX(silicon_evex={"vpblendmb"}), "already keys"),
+            ("a row a kcmpTable credit also keys (a model crediting vpmovm2d there)", _ksl, _ksl, _KX(kcmp={"vpmovm2d"}),
+             "already keys")):
+        _why = ksel_refusal(_t, _md, _mm)
+        arm((_why is None) if _want is None else (_why is not None and _want in _why),
+            f"D574: ksel_refusal on {_lbl} -> {(_why or 'None')[:90]}", "ksel-refusal:" + _lbl)
+        d337 += 1
+    _fxs = collections.Counter({("vpblendmb", "vector", "AA", AVX512_MASK): 3, ("vpmovm2d", "vector", "AA", AVX512_KSRC): 2,
+                                ("vpblendmd", "vector", "AA", AVX512_FEAT): 1})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rks = report("fixture-ksel", _fxs, _M, io.StringIO(), {}, 1, 1)
+    arm(_rks["silicon_evex"] == 5 and _rks["silicon_evex_all"] == {"evex:vpblendmb": 3, "evex:vpmovm2d": 2}
+        and _rks["covered"] == 0 and _rks["total"] == 6,
+        f"D574: report()'s EVEX line {_rks['silicon_evex']} = {_rks['silicon_evex_all']} (want 5: evex:vpblendmb 3, "
+        f"evex:vpmovm2d 2); covered {_rks['covered']} of {_rks['total']}", "ksel-line")
     d337 += 1
     # ⭐ Z2-1 (D567 §7): `kmov_refusal`, each refusal driven (the clash on a plain set whose names hold `kmovw`, because no
     # shipped table can hold a k name), and a report fixture on the opmask bucket.
@@ -3839,6 +3983,14 @@ def selftest():
     print(("  ✔ " if ok else "  ⛔ ") + "the stamp's bucket probes reach the result and the masked buckets (D573)"
           + ("" if ok else f"   missing {sorted({AVX512_KRES, AVX512_MASK} - _reach)}"))
     bad += [] if ok else ["stamp-kres-probe"]
+    # ⭐ Z2-5a (D574 §8): the same two preconditions for the `kselTable` rows (in no other table) and the mask-into-a-vector
+    # bucket (no probe began with a k register before D574), each asked directly (z66's lesson: a stamp-only catch is BLIND).
+    ok = len(ksel_of(_M)) == 12 and ksel_of(_M) <= _rule_domain(_M)
+    print(("  ✔ " if ok else "  ⛔ ") + "every kselTable row is in the stamp's rule domain (D574)")
+    bad += [] if ok else ["stamp-ksel-domain"]
+    ok = AVX512_KSRC in _reach
+    print(("  ✔ " if ok else "  ⛔ ") + "the stamp's bucket probes reach the mask-into-a-vector bucket (D574)")
+    bad += [] if ok else ["stamp-ksrc-probe"]
 
     # ── the LINE-LEVEL rules, each driven on the shape that moved the number ──
     def L(*rows):
@@ -3996,10 +4148,21 @@ def selftest():
         (("vpcmpd", "$0x1, 0x10(%rax){1to16}, %zmm1, %k2"), AVX512_FEAT),
         (("vcmppd", "$0x0, {sae}, %zmm1, %zmm2, %k1"), AVX512_FEAT),
         (("kandw", "%k1, %k2, %k3"), AVX512_KREG),
-        (("vpmovm2d", "%k5, %zmm23"), AVX512_FEAT),
+        (("vpmovm2d", "%k5, %zmm23"), AVX512_KSRC),  # ⭐ Z2-5a (D574 §8): read FEAT until D574
         (("vpaddd", "%zmm1, %zmm2, %zmm3 # %k1"), AVX512_FEAT),  # the `%k` test reads the comment too, as `# {%k1}`'s arm
-        (("vpmovm2d", "%k5, %zmm23"), AVX512_FEAT),
+        (("vpmovm2d", "%k5, %zmm23"), AVX512_KSRC),  # ⭐ Z2-5a (D574 §8): read FEAT until D574
         (("vpaddd", "%zmm1, %zmm2, %zmm3 # {%k1}"), AVX512_FEAT),
+        # ⭐ Z2-5a (D574 §8): the mask-into-a-vector bucket: each F7 family, k0 as a SOURCE, a comment after the destination;
+        # refused: an F7 form under a write mask (#UD in the model), a k mnemonic's GPR destination, a masked blend
+        (("vpbroadcastmw2d", "%k1, %zmm17"), AVX512_KSRC),
+        (("vpmovm2b", "%k0, %xmm17"), AVX512_KSRC),
+        (("vpmovm2q", "%k1, %ymm31 # c"), AVX512_KSRC),
+        (("vpmovm2d", "%k5, %zmm23 {%k1}"), AVX512_MASK),  # filed by the masked test, which runs first; never credited
+        (("vpmovm2d", "%k5, %zmm23 {1to16}"), AVX512_FEAT),  # synthetic: no ISA form has these two, so the clauses are
+        (("vpmovm2d", "%k5, {sae}, %zmm23"), AVX512_FEAT),   # read here or not at all
+        (("vpmovm2d", "%k5, %eax"), AVX512_FEAT),  # synthetic too: a k source into a GPR is not this bucket (D574 §9)
+        (("kmovw", "%k1, %eax"), AVX512_KREG),
+        (("vpblendmb", "%zmm1, %zmm2, %zmm3 {%k1}"), AVX512_MASK),
         (("vpaddd", "(%rbx),%zmm17,%zmm18"), AVX512_REG),
         (("vpaddd", "%ymm2, %ymm1, %ymm0"), "AVX2/AVX (ymm)"),
         (("vpaddd", "%xmm2, %xmm1, %xmm0"), "VEX-128 (v… xmm)"),

@@ -7304,9 +7304,21 @@ among them, all eight k registers read back); x86isa refuses every EVEX encoding
 broadcast and no `{sae}` are credited on the census's EVEX line under `evex:<m>`, never in the figures above; a broadcast \
 compare and the floating-point compares stay out of scope.\n\n\
 Opmask result: " ++ String.intercalate " " (kcmpTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z2-5a (D574 §8): the selects as ONE line, after the results into a mask; a CONTRACT with
+      -- demand_census.ksel_line.
+      let ksel := "\n## A blend selected by a mask, and a mask into a vector, refereed by a processor (Z2-5a, D574)\n\n\
+Each mnemonic below is computed by the model as `Op.ksel`, stepped by `stepKSel`, writing a vector register (bits 511:len \
+zero). A blend (`vpblendm{b,w,d,q}`, `vblendmp{s,d}`) takes element j from its second source where bit j of the write \
+mask is set (every element without one), and otherwise from its first source, or zero under `{z}`; `vpmovm2*` writes \
+element j all ones where bit j of its source k is set, and `vpbroadcastm*` the source's low 16 or 8 bits, zero-extended, \
+into every element. Refereed by silicon alone (set BY, hwprobe/mk_ksel_rows.py: rows for every mnemonic below, \
+merge-masked, zero-masked, unmasked and memory rows among them, all eight k registers read back); x86isa refuses every \
+EVEX encoding (D481 §1). Their masked blends with no broadcast, and their mask-into-vector instances, are credited on the \
+census's EVEX line under `evex:<m>`, never in the figures above; a broadcast blend stays out of scope.\n\n\
+Opmask select: " ++ String.intercalate " " (kselTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov ++ kcmp)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov ++ kcmp ++ ksel)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

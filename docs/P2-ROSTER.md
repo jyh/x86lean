@@ -267,14 +267,15 @@ class shares it. Within a batch the order is by demand.
 | 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.7% |
 | 10 | BMI2 | 400 | 0.13% | 99.8% |
 | 11 | AVX-512 (result into a mask) | 390 | 0.13% | 99.9% |
-| 12 | AVX-512 (opmask, broadcast or rounding) | 110 | 0.04% | 99.9% |
-| 13 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
+| 12 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 99.9% |
+| 13 | AVX-512 (opmask, broadcast or rounding) | 92 | 0.03% | 100.0% |
 | 14 | x87 (st) | 23 | 0.01% | 100.0% |
-| 15 | CPUID | 15 | 0.00% | 100.0% |
-| 16 | XSAVE | 11 | 0.00% | 100.0% |
-| 17 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 18 | TSC | 3 | 0.00% | 100.0% |
-| 19 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
+| 15 | AVX-512 (mask into a vector) | 18 | 0.01% | 100.0% |
+| 16 | CPUID | 15 | 0.00% | 100.0% |
+| 17 | XSAVE | 11 | 0.00% | 100.0% |
+| 18 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 19 | TSC | 3 | 0.00% | 100.0% |
+| 20 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

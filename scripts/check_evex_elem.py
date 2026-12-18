@@ -14,9 +14,12 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    emitted sample.  The types no row reads are EXCLUDED and printed.
   A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
                    `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
-                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7) and `kcmpTable` (D573 §9), credited on the census's EVEX line
-                   but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no element width to have a row for, and
-                   a result into a mask (`KCmp`) carries its width in its own constructor, refereed per mnemonic by set BX.
+                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7), `kcmpTable` (D573 §9) and `kselTable` (D574 §8),
+                   credited on the census's EVEX line but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no
+                   element width to have a row for, a result into a mask (`KCmp`) carries its width in its own constructor,
+                   refereed per mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.
+                   ⚠️ THIS POPULATION IS A LIST OF TABLES, so a new EVEX credit is in neither half until it is added here:
+                   `kselTable` was credited at D574 step 2 and A4 read green without seeing its rows, until this line.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -296,6 +299,8 @@ def credited_excluded():
         "kmovTable": (dc.kmov_mnemonics(), "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width"),
         "kcmpTable": (dc.kcmp_mnemonics(), "D573 §9: results into a mask (`KCmp`, never an `EvexOp`): the element width is "
                       "its constructor's own `ew`, refereed per mnemonic by set BX"),
+        "kselTable": (dc.ksel_mnemonics(), "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or "
+                      "the constructor's own `ew`, refereed per mnemonic by set BY"),
     }
 
 

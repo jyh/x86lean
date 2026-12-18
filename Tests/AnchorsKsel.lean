@@ -650,4 +650,22 @@ theorem d574_vpbroadcastmb2q_x_19_k7_pin :
 
 -- ⟦D574 SET-BY PINS END⟧
 
+/-- D574 §8 (Z2-5a step 2): `kselTable`'s rows (X86/Coverage.lean), the census's credit for set BY, are the model's own
+selects: they are, in order, the mnemonics `Op.mnemonic` gives one `.ksel` form for each, so the table names nothing the
+model does not step. -/
+theorem d574_table_is_the_forms :
+    kselTable.map Row.mnemonic =
+      ([.ksel .k1 false (.blendm .b .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k1 false (.blendm .w .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k1 false (.blendm .d .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k1 false (.blendm .q .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k1 false (.blendm .ps .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k1 false (.blendm .pd .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
+       .ksel .k0 false (.pmovm2 .b .l512 (.lo .x1) .k1),
+       .ksel .k0 false (.pmovm2 .w .l512 (.lo .x1) .k1),
+       .ksel .k0 false (.pmovm2 .d .l512 (.lo .x1) .k1),
+       .ksel .k0 false (.pmovm2 .q .l512 (.lo .x1) .k1),
+       .ksel .k0 false (.pbcstm false .l512 (.lo .x1) .k1),
+       .ksel .k0 false (.pbcstm true .l512 (.lo .x1) .k1)] : List Op).map Op.mnemonic := by decide
+
 end X86.Tests.Ksel
