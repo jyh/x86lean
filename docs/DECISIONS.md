@@ -44511,3 +44511,12 @@ vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 8
   4. **T3, S2, S3 and S7** (1,175): the MSR map, AC, and an input stream with an output trace. The stream is a new kind of thing for this model.
   5. **T4, real system mode:** the page walk, faults and delivery. A campaign of its own, not a tranche.
 - **REC:** T0 is worth taking whenever a batch has room, and T1 after it. T2 serves user space as much as the kernel. T3 and T4 only if a proof about kernel code is wanted: nothing in the present benchmark asks for one. **DEFAULT if no word: T0 and row 322 alone,** after the x87 commission.
+
+## D606 — Row 322 (O4), SEALED before the code: a move of a system register leaves the covered figure
+
+**Why.** D605 counted 345 kernel instructions credited as `mov` whose operand is a segment, a control or a debug register. `Operand` has general registers, memory and immediates, so no model form says them; the census credits the mnemonic. D599 found the same kind of error in the 32-bit address.
+
+**The rule.** A bucket, `system register operand`, out of scope, asked right after the 32-bit address and before the prefixes and the register files: an operand that IS `%cs` to `%gs`, `%cr0` to `%cr15`, `%db0` to `%db15` or `%dr0` to `%dr15`. A segment OVERRIDE (`%fs:0x28`, `%es:(%rdi)`) is an address and not such an operand.
+
+**Predictions.** **P1.** The kernel column's covered figure falls by exactly 345 (2,776,657 to 2,776,312) and no other bucket of any column moves. **P2.** Every user-space column is unmoved, so `docs/FORM-COVERAGE.md` changes in nothing. **P3.** `p2_roster.py` routes it as D599's bucket, with no new code,
+and the vector roster does not move. **P4.** Mutants, each caught: the bucket asked after the register files' tests; an override read as an operand; the control registers left out; the bucket ruled in scope.
