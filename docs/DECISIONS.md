@@ -44957,5 +44957,21 @@ register. They are how compiled code combines and tests masks, so the masking la
   - Copied by script, max(round(the larger pass × 3), 50): X86.Kop 50 (passes 0.981 and 1.01 ms), Tests.AnchorsKmov
     1374 (457 and 458), Tests.AnchorsKlogic 2202 (734 and 732). Part B's AnchorsKmov (454 and 456) is printed as
     CHECKED under its new line and is not registered twice.
-- **The runner pool and `@ku`**, from CI 50159476177 (adcb055b, dispatched). Its kernel-delta and ku-delta jobs print
-  the lines when they refuse the NEW units. OWED: the run is in its shards at this entry, and §4 follows it.
+- **The runner pool and `@ku`**, from CI 50159476177 (adcb055b, dispatched), §4.
+
+### 4. The runner pool and `@ku`: the run's own verdicts refused its pair, so its shard records are judged with the pair given
+- **What happened:** the shards started at 21:15Z, when master was b4706fc7, and measured b4706fc7 → adcb055b. #278 moved
+  master to 262810ae at 23:05Z, before the two verdict jobs ran. Each resolved its base as the merge base with the new
+  master, 402a242 (#278's head, already in this branch). Each then refused by D548: "the shards measured b4706fc72 →
+  adcb055b9, and this job's subject is 402a24235 → adcb055b9". So the run gave no verdict, and printed no line.
+- **The judgement, made locally from the run's own records:** `kernel_delta.py --sharded-verdict` over its 12 shard
+  records and `ku_delta.py --arm a-prime --sharded-verdict` over its 4, each with `--base b4706fc7 --head adcb055b` given
+  explicitly (bank z57's form: the shards' pair, flattened artifact dirs).
+  - Kernel: rc 3. 136 units read `ok`, X86.Opmask's NEW ok under its 64 `@on runner-pool` among them, and none OVER or
+    UNMEASURABLE. The three new units are REFUSED with their lines printed: Tests.AnchorsKlogic 3555 (1185.0 ms), Tests.AnchorsKmov 1850
+    (616.5), X86.Kop 50 (1.4).
+  - Δku: Tests.AnchorsKlogic 218,633, Tests.AnchorsKmov 198,616, X86.Kop 47 UNREGISTERED. X86.Opmask's 1,571 equals its
+    registered line, printed CHECKED and not registered twice.
+- Copied by script (the same rules as D566 §8: table equals printed, each value re-derived), with the provenance in each
+  block's comment: a95a39ef (`@ku`) and this commit (runner pool). Every NEW unit is now registered on all three
+  surfaces before KZ11's head.

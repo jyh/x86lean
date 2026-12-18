@@ -805,3 +805,8 @@ X86.Kop 50 @on katmai
 # `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
 # max(round(the larger pass x 3), 50).
 Tests.AnchorsKlogic 2202 @on katmai
+# Wave Z2-1 and Z2-2 (D567 and D569, STATUS rows 261 and 276), runner: the 3 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (CI run 50159476177 (adcb055b, dispatched, n = 12), its 12 kernel-delta shard records judged by --sharded-verdict with --base b4706fc7 --head adcb055b: the run's own verdict job refused the pair after #278 moved master), copied by script, not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsKlogic 3555 @on runner-pool
+Tests.AnchorsKmov 1850 @on runner-pool
+X86.Kop 50 @on runner-pool
