@@ -45223,6 +45223,7 @@ masked operation, and F2 is that compare.
   vendors, `Tests/AnchorsKcmp.lean` · step 2 (the census credit, its count first) · P6 · the registrations.
 
 ### 7. Step 1b BUILT: set BX and its pins (silicon, P2, is read at the hwprobe runs this push starts)
+⚠️ **The figures in this section are 18f1a3f0's (83 rows). §8 extends set BX to 119 rows and re-reads them.**
 - **The generator, `hwprobe/mk_kcmp_rows.py`: 83 rows**, one function each. The eight predicates, signed and unsigned, on
   bytes at EVEX.512 (16) · lt and nle, signed and unsigned, on words, doublewords and quadwords at .512 (12) · unsigned lt
   at .128 and .256 on each width (8) · the named eq and gt on each width at .512 and on bytes at .128 and .256 (12) ·
@@ -45266,5 +45267,27 @@ masked operation, and F2 is that compare.
   count first) · README's and TRUSTBASE's opmask scope sentences, with the credit (README's "no form that reads or writes
   an opmask register but…" does not yet name `Op.kcmp`) · P6 · the registrations of `Tests.AnchorsKcmp` beside
   `Tests.AnchorsKmask`'s.
+
+---
+### 8. Set BX extended to the whole predicate grid: a demand check found 8 mnemonics without a row
+- **The check.** Step 2 will credit mnemonics, and silicon support is per mnemonic: a row of `vpcmpneqb` says nothing of
+  `vpcmpneqd`'s encoding. So before P5's count, the demand's mnemonics were listed through the census's own pipeline at
+  z2-4 18f1a3f0 (each Z2-4a instance re-bucketed under a tagged key, so the census's Counter counts it once). Control
+  exact: 1,438 instances (§1), 33 mnemonics, by family 448 named, 341 predicate, 609 tests, 40 `vpmov*2m`. **8 of the 33,
+  84 instances, had no set BX row:** `vpcmpneqd` 39, `vpcmplew` 24, `vpcmpnltd` 7, `vpcmpled` 5, `vpcmpneqw` 4,
+  `vpcmpleud` 2, `vpcmpnltuw` 2, `vpcmpnltq` 1. The plan's predicate rows covered every predicate on bytes only, and lt
+  and nle on the other widths.
+- **The extension.** The predicate rows are now the whole grid at .512, 8 predicates x signed and unsigned x 4 widths
+  (64 rows, which replace the 28), so every `vpcmp` mnemonic the model spells has a row of its own, demanded or not, and
+  step 2's table need not follow the demand. Set BX is 119 rows. A new selftest arm derives the 80 mnemonics of the SDM's
+  tables (the grid, the named gt, the tests, the four `vpmov*2m`) and requires each to have a row and no row another; all
+  33 demand mnemonics are among them.
+- **One seed made structural.** The row indices moved, and the `vpmovq2m` row at .128 (two elements) drew both top bits
+  set; the selftest's arm refused it. Element 0's top bit is now set and element 1's clear in every `vpmov*2m` row, the
+  rest from the irregular pattern.
+- **Re-read at 119 rows.** Selftest OK. P3: (w1) 51 rows · (w2) 9 · (w3) 96 · (w4) 6 · (w5) 76, each refused on named rows.
+  The vpcmp byte arm reads 77 rows, the alias arm 57, the named-eq arm 10. The probe and its plants compile and link
+  for x86-64, -Wall clean. The 83-row hwprobe run 50218953941 (at 18f1a3f0) is read for what it covers; P2 is judged on the
+  119-row set.
 
 ---

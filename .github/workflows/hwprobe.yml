@@ -5043,7 +5043,7 @@ jobs:
           path: hwprobe/evexkw*.out
 
       # D573 §5 (set BX, Z2-4a step 1b): INTEGER RESULTS INTO A MASK, `vpcmp[u]*` with an imm8 predicate, the named
-      # `vpcmpeq*`/`vpcmpgt*`, `vptestm*`/`vptestnm*` and `vpmov*2m` (83 rows), each writing a k register, in set BW's frame
+      # `vpcmpeq*`/`vpcmpgt*`, `vptestm*`/`vptestnm*` and `vpmov*2m` (every mnemonic of the SDM's tables), each writing a k register, in set BW's frame
       # (set AT's with k0-k7 seeded and read back): `kcmp_probe.c`, set BW's probe with the k seeds and the k wants apart.
       # The expectation is the SDM's pseudocode (mk_kcmp_rows.py's textbook), never the model. x86isa refuses every EVEX
       # encoding (D481 section 1), so this job is the only referee. Its guard adds AVX512DQ (vpmovd2m, vpmovq2m) to set

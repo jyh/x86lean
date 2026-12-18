@@ -7,8 +7,8 @@ predicate on element j of the two sources ANDed with bit j of the write mask (al
 at and above len/w is zero (SDM `DEST[MAX_KL-1:KL] := 0`). x86isa refuses every EVEX encoding (D481 §1), so a processor
 is the only referee.
 
-THE ROWS (D573 §5 and §7). The eight predicates, signed and unsigned, on bytes at EVEX.512; lt and
-nle, signed and unsigned, on words, doublewords and quadwords at .512; unsigned lt at .128 and .256 on each width; the
+THE ROWS (D573 §5, §7 and §8). The eight predicates, signed and unsigned, on each width at EVEX.512 (so every `vpcmp`
+mnemonic the model spells has a row of its own: oracle support is per mnemonic); unsigned lt at .128 and .256 on each width; the
 named eq and gt on each width at .512 and on bytes at .128 and .256; VPTESTM and VPTESTNM on each width at .512; VPMOV*2M
 on each width at each length; write-masked rows under HIGH (an irregular pattern below len/w and every bit at and above
 it set), one of them with the write mask also the destination; and memory rows at `(%rbx)` (the named eq at .256 is the
@@ -79,12 +79,9 @@ def mnemonic(fam, pred, u, w):
 def ops():
     """(fn, fam, pred, u, w, len, dst, src1, src2 or None, write mask or 0, asm)."""
     plan = []
-    for u in (False, True):
-        for p in range(8):
-            plan.append(("pcmp", p, u, 8, 512, False, False))
-    for w in (16, 32, 64):
-        for p in (1, 6):
-            for u in (False, True):
+    for w in (8, 16, 32, 64):  # the whole predicate grid at .512: every vpcmp mnemonic the model spells has a row (§8)
+        for u in (False, True):
+            for p in range(8):
                 plan.append(("pcmp", p, u, w, 512, False, False))
     for ln in (128, 256):
         for w in (8, 16, 32, 64):
@@ -222,9 +219,9 @@ def build():
         seeds = {r: bytes(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
         n = ln // w
         if fam == "pmov2m":
-            for j in range(n):
-                e = rnd.getrandbits(w - 1) | (((0x5E3C_A96B_1D47_0F92 >> ((j + i) % 64)) & 1) << (w - 1))
-                seeds[s1] = put(seeds[s1], w, j, e)
+            for j in range(n):  # element 0's top bit set and element 1's clear (both occur at n = 2), the rest irregular
+                t = 1 if j == 0 else 0 if j == 1 else (0x5E3C_A96B_1D47_0F92 >> ((j + i) % 64)) & 1
+                seeds[s1] = put(seeds[s1], w, j, rnd.getrandbits(w - 1) | (t << (w - 1)))
         else:
             b = elems(REF[MID:MID + ln // 8] if s2 is None else seeds[s2], w, n)
             for j in range(n):
@@ -333,73 +330,109 @@ BYTES = {
     "c_i_vpcmpnltub_z_k7_1_2_k0": "62f375483efa05",
     "c_i_vpcmpnleub_z_k1_18_3_k0": "62f36d403ecb06",
     "c_i_vpcmptrueub_z_k2_2_17_k0": "62b36d483ed107",
-    "c_i_vpcmpltw_z_k3_17_19_k0": "62b3f5403fdb01",
-    "c_i_vpcmpltuw_z_k4_1_2_k0": "62f3f5483ee201",
-    "c_i_vpcmpnlew_z_k5_18_3_k0": "62f3ed403feb06",
-    "c_i_vpcmpnleuw_z_k6_2_17_k0": "62b3ed483ef106",
-    "c_i_vpcmpltd_z_k7_17_19_k0": "62b375401ffb01",
-    "c_i_vpcmpltud_z_k1_1_2_k0": "62f375481eca01",
-    "c_i_vpcmpnled_z_k2_18_3_k0": "62f36d401fd306",
-    "c_i_vpcmpnleud_z_k3_2_17_k0": "62b36d481ed906",
-    "c_i_vpcmpltq_z_k4_17_19_k0": "62b3f5401fe301",
-    "c_i_vpcmpltuq_z_k5_1_2_k0": "62f3f5481eea01",
+    "c_i_vpcmpeqw_z_k3_17_19_k0": "62b3f5403fdb00",
+    "c_i_vpcmpltw_z_k4_1_2_k0": "62f3f5483fe201",
+    "c_i_vpcmplew_z_k5_18_3_k0": "62f3ed403feb02",
+    "c_i_vpcmpfalsew_z_k6_2_17_k0": "62b3ed483ff103",
+    "c_i_vpcmpneqw_z_k7_17_19_k0": "62b3f5403ffb04",
+    "c_i_vpcmpnltw_z_k1_1_2_k0": "62f3f5483fca05",
+    "c_i_vpcmpnlew_z_k2_18_3_k0": "62f3ed403fd306",
+    "c_i_vpcmptruew_z_k3_2_17_k0": "62b3ed483fd907",
+    "c_i_vpcmpequw_z_k4_17_19_k0": "62b3f5403ee300",
+    "c_i_vpcmpltuw_z_k5_1_2_k0": "62f3f5483eea01",
+    "c_i_vpcmpleuw_z_k6_18_3_k0": "62f3ed403ef302",
+    "c_i_vpcmpfalseuw_z_k7_2_17_k0": "62b3ed483ef903",
+    "c_i_vpcmpnequw_z_k1_17_19_k0": "62b3f5403ecb04",
+    "c_i_vpcmpnltuw_z_k2_1_2_k0": "62f3f5483ed205",
+    "c_i_vpcmpnleuw_z_k3_18_3_k0": "62f3ed403edb06",
+    "c_i_vpcmptrueuw_z_k4_2_17_k0": "62b3ed483ee107",
+    "c_i_vpcmpeqd_z_k5_17_19_k0": "62b375401feb00",
+    "c_i_vpcmpltd_z_k6_1_2_k0": "62f375481ff201",
+    "c_i_vpcmpled_z_k7_18_3_k0": "62f36d401ffb02",
+    "c_i_vpcmpfalsed_z_k1_2_17_k0": "62b36d481fc903",
+    "c_i_vpcmpneqd_z_k2_17_19_k0": "62b375401fd304",
+    "c_i_vpcmpnltd_z_k3_1_2_k0": "62f375481fda05",
+    "c_i_vpcmpnled_z_k4_18_3_k0": "62f36d401fe306",
+    "c_i_vpcmptrued_z_k5_2_17_k0": "62b36d481fe907",
+    "c_i_vpcmpequd_z_k6_17_19_k0": "62b375401ef300",
+    "c_i_vpcmpltud_z_k7_1_2_k0": "62f375481efa01",
+    "c_i_vpcmpleud_z_k1_18_3_k0": "62f36d401ecb02",
+    "c_i_vpcmpfalseud_z_k2_2_17_k0": "62b36d481ed103",
+    "c_i_vpcmpnequd_z_k3_17_19_k0": "62b375401edb04",
+    "c_i_vpcmpnltud_z_k4_1_2_k0": "62f375481ee205",
+    "c_i_vpcmpnleud_z_k5_18_3_k0": "62f36d401eeb06",
+    "c_i_vpcmptrueud_z_k6_2_17_k0": "62b36d481ef107",
+    "c_i_vpcmpeqq_z_k7_17_19_k0": "62b3f5401ffb00",
+    "c_i_vpcmpltq_z_k1_1_2_k0": "62f3f5481fca01",
+    "c_i_vpcmpleq_z_k2_18_3_k0": "62f3ed401fd302",
+    "c_i_vpcmpfalseq_z_k3_2_17_k0": "62b3ed481fd903",
+    "c_i_vpcmpneqq_z_k4_17_19_k0": "62b3f5401fe304",
+    "c_i_vpcmpnltq_z_k5_1_2_k0": "62f3f5481fea05",
     "c_i_vpcmpnleq_z_k6_18_3_k0": "62f3ed401ff306",
-    "c_i_vpcmpnleuq_z_k7_2_17_k0": "62b3ed481ef906",
-    "c_i_vpcmpltub_x_k1_17_19_k0": "62b375003ecb01",
-    "c_i_vpcmpltuw_x_k2_1_2_k0": "62f3f5083ed201",
-    "c_i_vpcmpltud_x_k3_18_3_k0": "62f36d001edb01",
-    "c_i_vpcmpltuq_x_k4_2_17_k0": "62b3ed081ee101",
-    "c_i_vpcmpltub_y_k5_17_19_k0": "62b375203eeb01",
-    "c_i_vpcmpltuw_y_k6_1_2_k0": "62f3f5283ef201",
-    "c_i_vpcmpltud_y_k7_18_3_k0": "62f36d201efb01",
-    "c_i_vpcmpltuq_y_k1_2_17_k0": "62b3ed281ec901",
-    "c_n_vpcmpeqb_z_k2_17_19_k0": "62b1754074d3",
-    "c_n_vpcmpgtb_z_k3_1_2_k0": "62f1754864da",
-    "c_n_vpcmpeqw_z_k4_18_3_k0": "62f16d4075e3",
-    "c_n_vpcmpgtw_z_k5_2_17_k0": "62b16d4865e9",
-    "c_n_vpcmpeqd_z_k6_17_19_k0": "62b1754076f3",
-    "c_n_vpcmpgtd_z_k7_1_2_k0": "62f1754866fa",
-    "c_n_vpcmpeqq_z_k1_18_3_k0": "62f2ed4029cb",
-    "c_n_vpcmpgtq_z_k2_2_17_k0": "62b2ed4837d1",
-    "c_n_vpcmpeqb_x_k3_17_19_k0": "62b1750074db",
-    "c_n_vpcmpgtb_x_k4_1_2_k0": "62f1750864e2",
-    "c_n_vpcmpeqb_y_k5_18_3_k0": "62f16d2074eb",
-    "c_n_vpcmpgtb_y_k6_2_17_k0": "62b16d2864f1",
-    "c_n_vptestmb_z_k7_17_19_k0": "62b2754026fb",
-    "c_n_vptestnmb_z_k1_1_2_k0": "62f2764826ca",
-    "c_n_vptestmw_z_k2_18_3_k0": "62f2ed4026d3",
-    "c_n_vptestnmw_z_k3_2_17_k0": "62b2ee4826d9",
-    "c_n_vptestmd_z_k4_17_19_k0": "62b2754027e3",
-    "c_n_vptestnmd_z_k5_1_2_k0": "62f2764827ea",
-    "c_n_vptestmq_z_k6_18_3_k0": "62f2ed4027f3",
-    "c_n_vptestnmq_z_k7_2_17_k0": "62b2ee4827f9",
-    "c_n_vpmovb2m_x_k1_17_19_k0": "62b27e0829c9",
-    "c_n_vpmovb2m_y_k2_1_2_k0": "62f27e2829d1",
-    "c_n_vpmovb2m_z_k3_18_3_k0": "62b27e4829da",
-    "c_n_vpmovw2m_x_k4_2_17_k0": "62f2fe0829e2",
-    "c_n_vpmovw2m_y_k5_17_19_k0": "62b2fe2829e9",
-    "c_n_vpmovw2m_z_k6_1_2_k0": "62f2fe4829f1",
-    "c_n_vpmovd2m_x_k7_18_3_k0": "62b27e0839fa",
-    "c_n_vpmovd2m_y_k1_2_17_k0": "62f27e2839ca",
-    "c_n_vpmovd2m_z_k2_17_19_k0": "62b27e4839d1",
-    "c_n_vpmovq2m_x_k3_1_2_k0": "62f2fe0839d9",
-    "c_n_vpmovq2m_y_k4_18_3_k0": "62b2fe2839e2",
-    "c_n_vpmovq2m_z_k5_2_17_k0": "62f2fe4839ea",
-    "c_i_vpcmpltb_z_k6_17_19_k2": "62b375423ff301",
-    "c_i_vpcmpnleuw_y_k7_1_2_k3": "62f3f52b3efa06",
-    "c_i_vpcmpequd_x_k1_18_3_k4": "62f36d041ecb00",
-    "c_n_vpcmpeqq_z_k2_2_17_k5": "62b2ed4d29d1",
-    "c_n_vpcmpgtb_y_k3_17_19_k6": "62b1752664db",
-    "c_n_vptestmd_z_k4_1_2_k7": "62f2754f27e2",
-    "c_n_vptestnmb_x_k5_18_3_k1": "62f26e0126eb",
-    "c_n_vpcmpeqb_z_k6_2_17_k6": "62b16d4e74f1",
-    "c_n_vpcmpeqb_y_k7_17_m_k0": "62f17520743b",
-    "c_n_vpcmpeqb_y_k1_1_m_k4": "62f1752c740b",
-    "c_n_vpcmpgtd_z_k2_18_m_k0": "62f16d406613",
-    "c_i_vpcmpltub_x_k3_2_m_k0": "62f36d083e1b01",
-    "c_i_vpcmpnleq_z_k4_17_m_k0": "62f3f5401f2306",
-    "c_n_vptestmd_z_k5_1_m_k0": "62f27548272b",
-    "c_n_vptestnmw_y_k6_18_m_k2": "62f2ee222633",
+    "c_i_vpcmptrueq_z_k7_2_17_k0": "62b3ed481ff907",
+    "c_i_vpcmpequq_z_k1_17_19_k0": "62b3f5401ecb00",
+    "c_i_vpcmpltuq_z_k2_1_2_k0": "62f3f5481ed201",
+    "c_i_vpcmpleuq_z_k3_18_3_k0": "62f3ed401edb02",
+    "c_i_vpcmpfalseuq_z_k4_2_17_k0": "62b3ed481ee103",
+    "c_i_vpcmpnequq_z_k5_17_19_k0": "62b3f5401eeb04",
+    "c_i_vpcmpnltuq_z_k6_1_2_k0": "62f3f5481ef205",
+    "c_i_vpcmpnleuq_z_k7_18_3_k0": "62f3ed401efb06",
+    "c_i_vpcmptrueuq_z_k1_2_17_k0": "62b3ed481ec907",
+    "c_i_vpcmpltub_x_k2_17_19_k0": "62b375003ed301",
+    "c_i_vpcmpltuw_x_k3_1_2_k0": "62f3f5083eda01",
+    "c_i_vpcmpltud_x_k4_18_3_k0": "62f36d001ee301",
+    "c_i_vpcmpltuq_x_k5_2_17_k0": "62b3ed081ee901",
+    "c_i_vpcmpltub_y_k6_17_19_k0": "62b375203ef301",
+    "c_i_vpcmpltuw_y_k7_1_2_k0": "62f3f5283efa01",
+    "c_i_vpcmpltud_y_k1_18_3_k0": "62f36d201ecb01",
+    "c_i_vpcmpltuq_y_k2_2_17_k0": "62b3ed281ed101",
+    "c_n_vpcmpeqb_z_k3_17_19_k0": "62b1754074db",
+    "c_n_vpcmpgtb_z_k4_1_2_k0": "62f1754864e2",
+    "c_n_vpcmpeqw_z_k5_18_3_k0": "62f16d4075eb",
+    "c_n_vpcmpgtw_z_k6_2_17_k0": "62b16d4865f1",
+    "c_n_vpcmpeqd_z_k7_17_19_k0": "62b1754076fb",
+    "c_n_vpcmpgtd_z_k1_1_2_k0": "62f1754866ca",
+    "c_n_vpcmpeqq_z_k2_18_3_k0": "62f2ed4029d3",
+    "c_n_vpcmpgtq_z_k3_2_17_k0": "62b2ed4837d9",
+    "c_n_vpcmpeqb_x_k4_17_19_k0": "62b1750074e3",
+    "c_n_vpcmpgtb_x_k5_1_2_k0": "62f1750864ea",
+    "c_n_vpcmpeqb_y_k6_18_3_k0": "62f16d2074f3",
+    "c_n_vpcmpgtb_y_k7_2_17_k0": "62b16d2864f9",
+    "c_n_vptestmb_z_k1_17_19_k0": "62b2754026cb",
+    "c_n_vptestnmb_z_k2_1_2_k0": "62f2764826d2",
+    "c_n_vptestmw_z_k3_18_3_k0": "62f2ed4026db",
+    "c_n_vptestnmw_z_k4_2_17_k0": "62b2ee4826e1",
+    "c_n_vptestmd_z_k5_17_19_k0": "62b2754027eb",
+    "c_n_vptestnmd_z_k6_1_2_k0": "62f2764827f2",
+    "c_n_vptestmq_z_k7_18_3_k0": "62f2ed4027fb",
+    "c_n_vptestnmq_z_k1_2_17_k0": "62b2ee4827c9",
+    "c_n_vpmovb2m_x_k2_17_19_k0": "62b27e0829d1",
+    "c_n_vpmovb2m_y_k3_1_2_k0": "62f27e2829d9",
+    "c_n_vpmovb2m_z_k4_18_3_k0": "62b27e4829e2",
+    "c_n_vpmovw2m_x_k5_2_17_k0": "62f2fe0829ea",
+    "c_n_vpmovw2m_y_k6_17_19_k0": "62b2fe2829f1",
+    "c_n_vpmovw2m_z_k7_1_2_k0": "62f2fe4829f9",
+    "c_n_vpmovd2m_x_k1_18_3_k0": "62b27e0839ca",
+    "c_n_vpmovd2m_y_k2_2_17_k0": "62f27e2839d2",
+    "c_n_vpmovd2m_z_k3_17_19_k0": "62b27e4839d9",
+    "c_n_vpmovq2m_x_k4_1_2_k0": "62f2fe0839e1",
+    "c_n_vpmovq2m_y_k5_18_3_k0": "62b2fe2839ea",
+    "c_n_vpmovq2m_z_k6_2_17_k0": "62f2fe4839f2",
+    "c_i_vpcmpltb_z_k7_17_19_k3": "62b375433ffb01",
+    "c_i_vpcmpnleuw_y_k1_1_2_k4": "62f3f52c3eca06",
+    "c_i_vpcmpequd_x_k2_18_3_k5": "62f36d051ed300",
+    "c_n_vpcmpeqq_z_k3_2_17_k6": "62b2ed4e29d9",
+    "c_n_vpcmpgtb_y_k4_17_19_k7": "62b1752764e3",
+    "c_n_vptestmd_z_k5_1_2_k1": "62f2754927ea",
+    "c_n_vptestnmb_x_k6_18_3_k2": "62f26e0226f3",
+    "c_n_vpcmpeqb_z_k7_2_17_k7": "62b16d4f74f9",
+    "c_n_vpcmpeqb_y_k1_17_m_k0": "62f17520740b",
+    "c_n_vpcmpeqb_y_k2_1_m_k5": "62f1752d7413",
+    "c_n_vpcmpgtd_z_k3_18_m_k0": "62f16d40661b",
+    "c_i_vpcmpltub_x_k4_2_m_k0": "62f36d083e2301",
+    "c_i_vpcmpnleq_z_k5_17_m_k0": "62f3f5401f2b06",
+    "c_n_vptestmd_z_k6_1_m_k0": "62f275482733",
+    "c_n_vptestnmw_y_k7_18_m_k3": "62f2ee23263b",
 }
 
 
@@ -501,7 +534,7 @@ def selftest():
         ok = ok and cond
 
     build()
-    arm(len(ROWS) == len(OPS) == len({r[0] for r in ROWS}) == 83, "83 rows, one function each, names distinct (%d)" % len(ROWS))
+    arm(len(ROWS) == len(OPS) == len({r[0] for r in ROWS}) == 119, "119 rows, one function each, names distinct (%d)" % len(ROWS))
     arm(sorted(BYTES) == sorted(op[0] for op in OPS), "BYTES has exactly one entry per function")
     eb = {op[0]: bytearray.fromhex(BYTES.get(op[0], "00" * 8)) for op in OPS}
     arm(all(eb[op[0]][0] == 0x62 for op in OPS), "every row's bytes are an EVEX encoding (0x62)")
@@ -513,9 +546,14 @@ def selftest():
             and bool(eb[op[0]][2] & 0x80) == (op[4] in (16, 64)) for op in pc),
         "every vpcmp row: its SDM opcode (3F/3E at b and w, 1F/1E at d and q, signed/unsigned), imm8 its predicate,"
         " EVEX.W set exactly at words and quadwords (%d rows)" % len(pc))
-    arm(sorted({(op[2], op[3]) for op in pc if op[4] == 8 and op[5] == 512}) == [(p, u) for p in range(8)
-                                                                                  for u in (False, True)],
-        "all eight predicates, signed and unsigned, at bytes .512")
+    want_mn = ({"vpcmp%s%s%s" % (p, u, z) for p in PRED for u in ("", "u") for z in SZ.values()}
+               | {"vpcmpgt%s" % z for z in SZ.values()} | {"vptest%sm%s" % (n, z) for n in ("", "n") for z in SZ.values()}
+               | {"vpmov%s2m" % z for z in SZ.values()})
+    have_mn = {mnemonic(op[1], op[2], op[3], op[4]) for op in OPS}
+    arm(want_mn == have_mn and len(want_mn) == 80,
+        "every mnemonic of the SDM's tables (8 predicates x signed/unsigned x 4 widths, the named gt, the tests, the four"
+        " vpmov*2m: %d) has a row, and no row has another (%d; missing %s)" % (len(want_mn), len(have_mn),
+                                                                          sorted(want_mn - have_mn)[:4]))
     arm({op[6] for op in OPS} == set(range(1, 8)) and {op[9] for op in OPS if op[9]} == set(range(1, 8)),
         "the destinations and the write masks each use every register k1-k7")
     arm(all(r[3][r[1][6]] == M64 for r in ROWS if r[1][6] != r[1][9]),
