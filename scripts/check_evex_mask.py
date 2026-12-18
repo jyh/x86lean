@@ -326,6 +326,8 @@ def selftest():
 
 
 def main():
+    import portable
+    portable.strict_flags(__file__)  # the one refusal check_flag_strictness reads; the test below is exact
     if sys.argv[1:] == ["--selftest"]:
         return selftest()
     if sys.argv[1:]:

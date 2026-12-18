@@ -503,6 +503,8 @@ def selftest():
 
 
 def main():
+    import portable
+    portable.strict_flags(__file__)  # the one refusal check_flag_strictness reads; `known` below is exact
     a = sys.argv[1:]
     known = {"--plant", "--plant-fault", "--plant-op", "--summary", "--refuse-wrong", "--asm", "--bytes", "--population",
              "--check-population", "--anchors", "--check", "--selftest"}
