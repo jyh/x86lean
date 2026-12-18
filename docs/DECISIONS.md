@@ -44311,3 +44311,9 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - ⛔ **Two faults of the first draft, both found by driving it.** The mutant that stops intercepting shell probes RAN them, and one queued on the real build lock: the lock is now refused while the list is written as well. And a relative `--logs`
   was looked for from each copy's own folder, so three refused gates read RED: the path is made absolute, and the selftest passes a relative one.
 - ⚠️ **Not read by it, and said so:** master's last CI verdict, which is `preflight.sh`'s second half; and a tool that is missing for another reason than the lock. An absent driver is refused at the start, with the command that builds it.
+
+### 3. The first run of the whole list by it (12-18 PST)
+- **334 commands on a second, idle machine with twelve workers: 4.6 minutes, the Lean gates on the lock included.** The longest single command took 217 seconds there; on the loaded first machine the old pool's longest had taken 1,334. 324 read OK beside each other and eight
+  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for a Python package that machine lacks, and read OK on the first.
+- ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
+  dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
