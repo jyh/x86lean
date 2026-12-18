@@ -388,6 +388,8 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
       (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
       (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      -- D578: the byte and word moves (set BZ), the same arm at two more kinds.
+      (Op.evex (.mov .dqu8 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu16 .l512 (.lo .x0) (.hi .x1))).mnemonic,
       -- D484: the rest of class B (set AU), in the table's order.
       (Op.evex (.logic .xord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .xorq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.logic .ord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .orq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,

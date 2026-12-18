@@ -113,12 +113,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  599 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  601 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 486 of the 599 are vector forms spelled
+  computed by a textbook SHA-256. 488 of the 601 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
   EVEX forms, D483 and D484, since Z3-C3 twenty-five more, D525, since Z3-C1 two more, D526, since Z3-C2 fourteen more, D527, since Z3-C5 two more, D529, since Z3-C6 six more, D531, since Z3-C7 eighteen more, D532, since Z3-C8 seven more, D534, since Z3-C11a two more, D536, since Z3-C11b one more, D537, since Z3-C11c two more, D538, since Z3-C9 one more, D540, and since Z3-C10a one more, D542).
   Each is checked by

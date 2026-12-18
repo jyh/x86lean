@@ -3285,13 +3285,15 @@ def _selftest_arms(tally):
     _c9 = frozenset({"valignq"})
     # ⭐ Z3-C10a (D542): and class C's family C10a, set BP's round-to-scale.
     _c10a = frozenset({"vrndscalepd"})
+    # ⭐ Z2-5b (D578): and the byte and word moves, set BZ's.
+    _z25b = frozenset({"vmovdqu8", "vmovdqu16"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a and len(_c3) == 25
+        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b and len(_c3) == 25
         and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7
-        and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1,
+        and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1 and len(_z25b) == 2,
         f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, "
-        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1 and C10a's 1)",
+        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1, C10a's 1 and Z2-5b's 2)",
         "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows
@@ -3460,12 +3462,16 @@ def _selftest_arms(tally):
                          ("kmovw", AVX512_FEAT, (False, "unmapped")),
                          # ⭐ Z2-3a (D571 §10): set BW-W's mnemonics credited in the masked bucket, a lane row (vpaddb,
                          # a VEX-table row, mapped only by the bucket's own rule) and a siliconTable EVEX row (identity);
-                         # vmulps (credited unmasked, but an MXCSR arm, so not in POP) and vmovdqu8 (no unmasked credit)
+                         # vmulps (credited unmasked, but an MXCSR arm, so not in POP) and vpcompressd (no unmasked credit;
+                         # vmovdqu8 stood here until D578 gave it one: it is credited below, its masked STORE in FEAT is not)
                          # stay out, and each credited row's other masked spellings, in FEAT, stay where they were.
                          ("vpaddb", AVX512_MASK, (False, "silicon-evex")),
                          ("vpmultishiftqb", AVX512_MASK, (False, "silicon-evex")),
                          ("vmulps", AVX512_MASK, (False, "outscope")),
-                         ("vmovdqu8", AVX512_MASK, (False, "unmapped")),
+                         ("vpcompressd", AVX512_MASK, (False, "unmapped")),
+                         ("vmovdqu8", AVX512_MASK, (False, "silicon-evex")),
+                         ("vmovdqu16", AVX512_MASK, (False, "silicon-evex")),
+                         ("vmovdqu8", AVX512_FEAT, (False, "outscope")),
                          ("vpaddb", AVX512_FEAT, (False, "unmapped")),
                          ("vpmultishiftqb", AVX512_FEAT, (False, "outscope")),
                          # ⭐ Z2-4a (D573 §10): kcmpTable rows credited in the result bucket, one a VEX-table row (vpcmpeqb),
@@ -3760,7 +3766,7 @@ def _selftest_arms(tally):
     d337 += 1
     for _lbl, _t, _want in (("the shipped population", _emk, None),
                             ("a k mnemonic (kandw)", _emk | {"kandw"}, "k mnemonics"),
-                            ("a row with no unmasked EVEX credit (vmovdqu8)", _emk | {"vmovdqu8"}, "vmovdqu8 (unmapped)")):
+                            ("a row with no unmasked EVEX credit (vpcompressd)", _emk | {"vpcompressd"}, "vpcompressd (unmapped)")):
         _why = evex_mask_refusal(_t, _M)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D571: evex_mask_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexmask-refusal:" + _lbl)

@@ -45994,3 +45994,26 @@ mechanism from Z2-5a's selects. After Z2-5a they are the largest remaining maske
 - **The forms stamp:** probes 7,778 → 7,834 (set BZ's 48 functions; two for each of set BW-W's four new rows), vectors 1,835
   unchanged.
 - `docs/P2-ROSTER.md`'s moves are derived from the simulated JSON and written here before it is regenerated.
+
+### 7. Steps 1a and 1b BUILT: P1 and P4 HELD, P2's x86isa half HELD (silicon, and the census, are owed)
+- **Step 1a** is §2 as written: the two kinds, their `evexElem` arms, two `siliconTable` rows, the 12 notes corrected, and
+  COVERAGE.md regenerated (two rows added, 12 notes changed, nothing else). README's processor-refereed counts move with the
+  rows: 599 → 601 mnemonics, 486 → 488 `v` spellings.
+- **The drive:** 11 cases from the SDM's masked-move rule over Python integers, written and hashed before Lean read any
+  (merge and `{z}`, both kinds, three lengths, registers on both halves, two masked loads, an unmasked register move, load
+  and store, and a `vmovdqu32` control): all 11 equal. A negative control, `vmovdqu8`'s result against the value a DWORD
+  mask gives, is refused.
+- **P1 HELD.** err=0, warn=135, 175 jobs. The two pins P1 names are the only proofs edited.
+- **P2, the x86isa half, HELD.** Twelve encodings (both kinds, three lengths, registers 0-15 and 16-31) are refused at all
+  91 pre-states, beside `vpxor`'s VEX.256 form executing at all 91. Recorded in `oracle_availability.py`'s `FORMS`.
+- **Step 1b, set BZ:** `mk_evexmovb_rows.py`, 48 functions, 120 rows, 0 FAULT. Five wrong rules are refused, on 56, 28, 72,
+  12 and 24 rows; the 24 are exactly the misaligned ones, and set AT's alignment rule disagrees on none, as P3 says. The
+  probe and its three plants compile `-Wall` clean, and refuse a host with no AVX-512 (rc 3).
+- **P4 HELD.** `Tests/AnchorsEvexMovB.lean`, 48 theorems by `decide` over all 120 rows, built in 32 s.
+- **Set BW-W regenerated** from the built model: 181 mnemonics (width 8: 23, 16: 38), 362 rows. The k register rotates down
+  the sorted population, so every row after the two new names changed its k and its seeds, not only the four new rows; the
+  set is read again whole. On the new rows' own seeds, each of the three other widths gives a different answer, so a wrong
+  width in the model's table cannot pass silicon here.
+- **The census selftest** used `vmovdqu8` twice as its example of a mnemonic with no unmasked credit. `vpcompressd` takes
+  that place, and `vmovdqu8`/`vmovdqu16` gain arms of their own: credited masked, the masked store not. Its staleness arms
+  are red until step 2, as at D571, D573 and D574; the stamp it asks for is §6's, sha and rules both.

@@ -120,10 +120,13 @@ def VBinKind.evexElem : VBinKind → EvexElem
   | .xor | .and | .or | .andn | .signb | .signw | .signd | .haddw | .haddd | .haddsw => .noForm
 
 /-- ⭐ Z4-0 (D555): `vmovdqa32 zmm1{k1}{z}, zmm2/m512` and its kin, masked at the suffix; a move never broadcasts.
+Z2-5b (D578): `vmovdqu8` and `vmovdqu16` at 8 and 16, where the two kinds differ from `vmovdqu32` (they do nowhere else).
 `vmovntdq m512, zmm1` takes no `{k}`. -/
 def EvexMovKind.evexElem : EvexMovKind → EvexElem
   | .dqa32 | .dqu32 | .aps | .ups => .nb 32
   | .dqa64 | .dqu64 => .nb 64
+  | .dqu8 => .nb 8
+  | .dqu16 => .nb 16
   | .ntdq => .plain
 
 /-- ⭐ Z4-0 (D555): `vpxord zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst`; the `q` spellings at 64. -/

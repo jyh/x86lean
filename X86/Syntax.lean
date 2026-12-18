@@ -2146,12 +2146,15 @@ inductive EvexLen where
   | l128 | l256 | l512
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- Z1-2 (D483): the four EVEX integer moves. The element size is read only by the mnemonic: it matters only under a
-mask (wave Z2), so unmasked `vmovdqa32` and `vmovdqa64` are one function (`vexins128`'s reason).
+/-- Z1-2 (D483): the four EVEX integer moves. Unmasked, the element size is read only by the mnemonic, so `vmovdqa32`
+and `vmovdqa64` are one function (`vexins128`'s reason); under a mask it is the mask's granularity
+(`EvexMovKind.evexElem`, read by Z2-3a's layer).
+⭐ Z2-5b (D578): `dqu8` and `dqu16`, the byte and word moves, are `dqu32` at two more element sizes: the corpus writes
+them only under a mask.
 ⭐ Z1-6 (D488): class A's family A3, the moves with VEX.256 rows (`vmovaps`, `vmovups`, `vmovntdq`), are three more
 kinds of the same three arms: unmasked, a move does not read its element type either. `ntdq` is a STORE ONLY. -/
 inductive EvexMovKind where
-  | dqa32 | dqa64 | dqu32 | dqu64
+  | dqa32 | dqa64 | dqu32 | dqu64 | dqu8 | dqu16
   | aps | ups | ntdq
   deriving DecidableEq, Repr, Inhabited, BEq
 
@@ -2159,7 +2162,7 @@ inductive EvexMovKind where
 2B MOVDQA32, MOVAPS and MOVNTDQ, each at its EVEX.128/256/512 boundary of 16, 32 or 64 bytes). -/
 def EvexMovKind.aligned : EvexMovKind → Bool
   | .dqa32 | .dqa64 | .aps | .ntdq => true
-  | .dqu32 | .dqu64 | .ups => false
+  | .dqu32 | .dqu64 | .dqu8 | .dqu16 | .ups => false
 
 /-- Z1-6 (D488): the kinds with no register or load form (MOVNTDQ is `m, x` only). `stepEvex` HALTS `.mov` and `.load`
 at one, as `VMovKind.storeOnly` does at VEX (D421). -/
@@ -2169,13 +2172,14 @@ def EvexMovKind.storeOnly : EvexMovKind → Bool
 
 def EvexMovKind.mnemonic : EvexMovKind → String
   | .dqa32 => "vmovdqa32" | .dqa64 => "vmovdqa64" | .dqu32 => "vmovdqu32" | .dqu64 => "vmovdqu64"
+  | .dqu8 => "vmovdqu8" | .dqu16 => "vmovdqu16"
   | .aps => "vmovaps" | .ups => "vmovups" | .ntdq => "vmovntdq"
 
 /-- Every `EvexMovKind`, so a consumer enumerates the type rather than a literal list. -/
-def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64, .aps, .ups, .ntdq]
+def EvexMovKind.all : List EvexMovKind := [.dqa32, .dqa64, .dqu32, .dqu64, .dqu8, .dqu16, .aps, .ups, .ntdq]
 
-/-- Z1-6 (D488): class A's move kinds (credited through `evexLaneTable`), as against class B's four (EVEX `siliconTable`
-rows). A kind in both places would be two credits for one instance; `Tests/AnchorsEvexMovA.lean` pins the split. -/
+/-- Z1-6 (D488): class A's move kinds (credited through `evexLaneTable`), as against class B's six (EVEX `siliconTable`
+rows; `dqu8` and `dqu16` since D578). A kind in both places would be two credits for one instance; `Tests/AnchorsEvexMovA.lean` pins the split. -/
 def EvexMovKind.classA : EvexMovKind → Bool
   | .aps | .ups | .ntdq => true
   | _ => false

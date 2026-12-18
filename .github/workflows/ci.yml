@@ -1000,6 +1000,11 @@ jobs:
           # also refuses a committed ksel_ops.S that differs from its --asm, and --check gates Tests/AnchorsKsel.lean's pins.
           python3 hwprobe/mk_ksel_rows.py --selftest
           python3 hwprobe/mk_ksel_rows.py --check
+          # D578: set BZ (Z2-5b), the byte and word moves in set AT's frame (its generators import set AT's, as set AX's do);
+          # --check gates Tests/AnchorsEvexMovB.lean's pins.
+          python3 hwprobe/mk_evexmovb_rows.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

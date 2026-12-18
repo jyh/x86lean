@@ -185,8 +185,11 @@ def step(op, regs, buf, off, defect=None):
     buf = bytearray(buf)
     alias = (lambda r: r - 16 if r >= 16 else r) if defect == "alias-hi" else (lambda r: r)
     a = MID + off
-    # D488 P2's two wrong rules live here with set AT's, so set AX's arms run through this one textbook.
-    if shape != "r" and aligned_kind(kind) and not (defect == "aps-unaligned" and kind == "aps"):
+    # D488 P2's two wrong rules live here with set AT's, so set AX's arms run through this one textbook; and so does D578
+    # P3's sixth (`dqu-aligned`: the byte and word moves read as ALIGNED, the dqa habit), for set BZ.
+    al = (aligned_kind(kind) and not (defect == "aps-unaligned" and kind == "aps")) \
+        or (defect == "dqu-aligned" and kind in ("dqu8", "dqu16"))
+    if shape != "r" and al:
         unit = 32 if (defect == "align512-32" and ln == 512) else nb
         if defect == "ntdq-align16" and kind == "ntdq":
             unit = 16

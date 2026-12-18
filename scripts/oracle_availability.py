@@ -354,6 +354,21 @@ FORMS = [
     ("Z1-2:vmovdqu64_y_hi", "vmovdqu64 %ymm17, %ymm16", "62a1fe286fc1", "refuses"),
     ("Z1-2:vmovdqu64_x", "vmovdqu64 %xmm1, %xmm0", "62f1fe086fc1", "refuses"),
     ("Z1-2:vmovdqu64_x_hi", "vmovdqu64 %xmm17, %xmm16", "62a1fe086fc1", "refuses"),
+    # ⭐ Z2-5b (D578 P2): the byte and word moves, one encoding per mnemonic at each width, at registers 0-15 and 16-31
+    # (bytes: clang's). Measured before the rows' notes cited it: each refuses at all 91 pre-states, `V6:vpxor256` beside
+    # them executing at all 91.
+    ("Z2-5b:vmovdqu8_z", "vmovdqu8 %zmm1, %zmm0", "62f17f486fc1", "refuses"),
+    ("Z2-5b:vmovdqu8_z_hi", "vmovdqu8 %zmm17, %zmm16", "62a17f486fc1", "refuses"),
+    ("Z2-5b:vmovdqu8_y", "vmovdqu8 %ymm1, %ymm0", "62f17f286fc1", "refuses"),
+    ("Z2-5b:vmovdqu8_y_hi", "vmovdqu8 %ymm17, %ymm16", "62a17f286fc1", "refuses"),
+    ("Z2-5b:vmovdqu8_x", "vmovdqu8 %xmm1, %xmm0", "62f17f086fc1", "refuses"),
+    ("Z2-5b:vmovdqu8_x_hi", "vmovdqu8 %xmm17, %xmm16", "62a17f086fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_z", "vmovdqu16 %zmm1, %zmm0", "62f1ff486fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_z_hi", "vmovdqu16 %zmm17, %zmm16", "62a1ff486fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_y", "vmovdqu16 %ymm1, %ymm0", "62f1ff286fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_y_hi", "vmovdqu16 %ymm17, %ymm16", "62a1ff286fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_x", "vmovdqu16 %xmm1, %xmm0", "62f1ff086fc1", "refuses"),
+    ("Z2-5b:vmovdqu16_x_hi", "vmovdqu16 %xmm17, %xmm16", "62a1ff086fc1", "refuses"),
     # ⭐ Z1-3 (D484 P1): the rest of class B, one encoding per mnemonic at each width the corpus uses, at registers
     # 0-15 and 16-31 (bytes: clang's). Declared to refuse, as Z1-2's; `V6:vpxor256` and its siblings above are the
     # control (their VEX.256 twins execute).
