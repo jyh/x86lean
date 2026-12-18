@@ -106,7 +106,8 @@ flags a form raises under those conditions, and on nothing about an unmasked exc
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
 §14.1.2 at MAXVL = 512). Until Z1-0 the model's VEX claims were true for MAXVL = 256, an AVX2 machine (D341).
 **Declared, not modelled:** every EVEX form but class B's fifteen (D483: `vmovdqa32/64` and `vmovdqu32/64`, set AT;
-D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32x4`, set AU) and family A1's 56 (D485:
+D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32x4`, set AU), its two byte and word moves
+(D578: `vmovdqu8` and `vmovdqu16`, set BZ) and family A1's 56 (D485:
 the `vbinApply` kinds, each an EVEX spelling of a VEX.256 row computed per 128-bit lane, set AV) and family A2's 13
 shifts (D487: `vshiftApply`, `vshiftvApply`, `vshiftdqApply` per 128-bit lane, an xmm or m128 count being ONE count,
 bits 63:0, for every lane; VPSRAQ is class C and halts; set AW) and family A3's 3 moves (D488: D483's arms at
@@ -163,7 +164,7 @@ C10b (D543: `vrcp14pd/ps` and `vrsqrt14pd/ps` on the T-bound tier at the SDM's s
 `X86.C10b.bound14_halts`; register sources only; set BQ refereed by a RANGE in set BC's frame, its regions derived
 twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
-alone; every masked spelling but Z2-3a's (D571: `Op.evexk`, the unmasked arm's result selected per element against the destination's old value, merge, or zero, `{z}`, at the element-width table's mask width; a register destination and an arm that enters no `withSimd` only; set BW, its 52 layer rows pinned by `decide` and its 358 width rows, one pair per credited mnemonic, held on an Intel and an AMD part), `{sae}` alone, embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
+alone; every masked spelling but Z2-3a's (D571: `Op.evexk`, the unmasked arm's result selected per element against the destination's old value, merge, or zero, `{z}`, at the element-width table's mask width; a register destination and an arm that enters no `withSimd` only; set BW, its 52 layer rows pinned by `decide` and its 362 width rows, one pair per credited mnemonic, held on an Intel and an AMD part), `{sae}` alone, embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
 `Op.evexr`, the unbroadcast register arm at EVEX.512 run under the instruction's rounding control on an MXCSR view with
 every exception masked, the input's MXCSR then restored, so no flag is written; set BS, 480 rows, held on an Intel and an
 AMD part), an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
