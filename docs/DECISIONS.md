@@ -45599,3 +45599,61 @@ neither of its families needs MXCSR.
   as it did at D571's and D573's step 1b. Step 2 regenerates it, and P5's list must carry that move.
 - **Owed:** P2 on both vendors · step 2 (the census bucket and credit, P5's count first) · P6 · `Tests.AnchorsKsel`'s
   registrations beside AnchorsKmask's and AnchorsKcmp's.
+
+### 8. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first; §2.4):
+  - A new bucket, `AVX-512 (mask into a vector)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It holds a
+    non-k mnemonic whose FIRST operand (objdump's source, the text before the first comma) is `%k0`-`%k7` and whose LAST
+    operand is a vector register, with no `{%kN}`, no `{1toN}` and no `sae}`, read after objdump's `# …` comment is
+    dropped. It is tested after the result-into-a-mask split (disjoint: that bucket's last operand is a k register) and
+    before the `%k` test that files the rest in FEAT.
+  - The credit, under `evex:<m>`, class `silicon-evex`: in that bucket and in `AVX-512 (masked, register destination)`, a
+    mnemonic that is a `kselTable` row. `kselTable` (X86/Coverage.lean, the next commit) holds the twelve mnemonics, each
+    with set BY rows (§7); the scan simulates it by set BY's own mnemonics. The new bucket is out of scope, as its parent.
+- **The count**, through the census's own pipeline at z2-5 f08520f0 (a one-off scan outside this tree; the bucket function
+  wrapped to return the planned bucket, so the census's Counter counts each instance once by its key):
+  - Controls exact: the AVX-512 total is 47,409, the old bucket holds 278 before the split (D573 §11's), and the masked
+    bucket 1,577 (D571 §10's). 13 predicate controls are read first: each F7 form (`vpmovm2b` with k0 as its source, a
+    comment after the destination), and refusals for a k mnemonic's GPR destination, a k-logic form, a compare into a
+    mask, a masked blend, a `%k1` that appears only in the comment, a gather, a masked store, an F7 form under a write
+    mask, and a broadcast compare.
+  - The new bucket holds 18 instances over 2 mnemonics; the old keeps 260; 18 + 260 = 278. Every instance in the new
+    bucket is credited.
+  - **P5's count is 135**: dav1d +115, ffmpeg +2, glibc +16, x264 +2, every other column +0. That is §1's bound, reached.
+    7 of the table's 12 mnemonics are credited: `evex:vpblendmb` 60, `evex:vpblendmw` 35, `evex:vpmovm2d` 16,
+    `evex:vblendmpd` 8, `evex:vblendmps` 8, `evex:vpblendmd` 6, `evex:vpbroadcastmw2d` 2.
+  - Where the census counts the 135 today: all 135 "unmapped".
+- **P5, in full, before the regeneration.** The list is made from the generator's surfaces (its `fh.write` sites, its two
+  header stamps, and every JSON field keyed by bucket: `ext`, `miss_by_ext`, `_asm_pooled.ext`), not from memory:
+  - **The EVEX line** rises by exactly 135: dav1d 35,827 (11.79%) → 35,942 (11.83%), ffmpeg 228 → 230 (0.01%), glibc
+    8,075 → 8,091 (1.34%), x264 2,276 → 2,278 (0.60%). The same in the JSON's `silicon_evex` and `silicon_evex_pct`.
+    `silicon_evex_all` gains, by column: dav1d `evex:vpblendmb` 60, `evex:vpblendmw` 35, `evex:vpmovm2d` 16,
+    `evex:vpblendmd` 4 · ffmpeg `evex:vpblendmd` 2 · glibc `evex:vblendmpd` 8, `evex:vblendmps` 8 · x264
+    `evex:vpbroadcastmw2d` 2.
+  - **The EVEX line's prose** gains a clause naming `kselTable`'s credit, in all 10 columns (D573 §11's first miss).
+  - **"Not mapped at all"** falls by the same: dav1d 286 → 171, ffmpeg 42 → 40, glibc 15,043 → 15,027, x264 260 → 258.
+    The out-of-scope lines, total, covered, silicon, VEX and bound are equal in every column, and so is each memory-form
+    figure.
+  - **The bucket tables** (an EVEX credit is not covered there, so the masked rows do not move): dav1d's old bucket 91
+    (0.03%) → 75 (0.02%), its mnemonics `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vpunpcklqdq`, `vptestmd`, then one of
+    the three 2s (`vmovdqu16`, `vmovdqu32`, `vmovdqu64`: a tie, whose order is the census's insertion order, and I do not
+    predict it), and a new row, `AVX-512 (mask into a vector)`, 16 (0.01%), `vpmovm2d`. x264's old bucket 19 (0.01%) → 17
+    (0.00%), its mnemonics `vmovdqa32`, `vpscatterdd`, `vmovaps`, `vmovdqu16`, `vpcmpnleud`, `vpscatterqq`, and a new row,
+    2 (0.00%), `vpbroadcastmw2d`. No other column's table moves. The JSON's `ext` moves the same.
+  - **`miss_by_ext`**: dav1d's `vpmovm2d` (16) and x264's `vpbroadcastmw2d` (2) move from the old bucket's label to the new
+    one; dav1d's `vpblendmd` keeps {masked 4, old bucket 1} (its broadcast stays). Nothing else moves.
+  - **The ranked lists show no move.** An EVEX credit stays in `miss` under `roster_mnemonic`, which strips `evex:`, and
+    its referee cell is unchanged (no `kselTable` row is a silicon, T-bound or VEX-table row); none of the seven is in any
+    column's top 30 by mnemonic. `miss_all` does not move.
+  - **The pooled assembly table and `docs/P2-ROSTER.md`'s wave table**: the old bucket 110 → 92, and a new row holds 18
+    (dav1d 16, x264 2). The wave order becomes … 11 the result into a mask 390 · 12 EVEX no new state 109 · 13 the old
+    bucket 92 · 14 x87 23 · 15 the new row 18 · 16 CPUID 15 · 17 XSAVE 11 · 18 SSE2 (fence) 8 · 19 TSC 3 · 20 embedded
+    rounding 2. The old bucket's share 0.04% → 0.03%, the new row's 0.01%. No other row's occurrences move. `_asm_pooled.ext`
+    the same.
+  - **The header stamps**: `rules=` moves (a new rule, and the table in its domain); `mnemonics=857` and the model `sha` do
+    not (`kselTable` is not in the model's name set, as `kcmpTable` is not). `census-forms` reads probes 7,778, sha
+    3322fedb5abadf83, step 1b's figures (§7), now written.
+  - **COVERAGE.md** gains one section, the `Opmask select:` line and its paragraph, and nothing else in it moves.
+- **Owed next:** `kselTable` and COVERAGE.md's line; the census rule and credit with their selftest and redprobe arms (a
+  new stamp input gets an arm that asks its precondition directly, z66's lesson; and a probe of the new shape in
+  `_BUCKET_PROBE_OPS`); the regeneration, read against every line above.
