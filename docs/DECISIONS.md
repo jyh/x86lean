@@ -45007,3 +45007,13 @@ mnemonics each reaches are 56 pairs, and the old rows refuse 10 of them.
 - **P1.** Set BV's 237 rows read 0 disagreements on an Intel and an AMD part.
 - **P2.** The kernel proves all 237 pins with no change to the model.
 - **P3.** The census does not move: no mnemonic is added.
+
+### 3. The silicon (12-18 05:0x PST, hwprobe 50300208789, the 237 rows at fb20ccea)
+- **P1 HELD.** All eight legs ran the set and each reads `rows 237 disagreements 0`: Intel Xeon 6973P-C (two legs), Intel Xeon 6975P-C, Intel Xeon
+  Platinum 8370C, AMD EPYC 9V45 and AMD EPYC 9V74 (three). On each the two plants red exactly their rows and the wrong instruction refuses the run.
+  The eight listings are equal, processor lines aside (sha256/16 1f7db151ed3e0033).
+- **P3 HELD.** The census moves in its forms stamp only (6,835 probe forms to 6,883).
+- **With it, the wording kent's F4 and F5 and gemini's read named:** the opmask's docstrings and comments said "no form reads or writes it" and "the moves" of state
+  and forms that Z2-1 and Z2-2 gave the logic, shifts and flag tests; the published `Opmask:` list says it is the mnemonics in demand and names `kxor`; and
+  five `rfl` lemmas in `X86/Kop.lean` say a k write leaves MXCSR, the MMX state, both segment bases and the oracle alone, which its header claimed.
+- **Next:** P2, the kernel over the 237 pins. ⛔ This change moves `.lean` files, so it lands after #279.
