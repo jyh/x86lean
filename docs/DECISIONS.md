@@ -44449,3 +44449,20 @@ pairs. Each is an instruction some vector runs in another encoding. What would a
 4. **And x86isa's own decoder,** which is its claim and not this repository's. "These bytes mean this operation" is TRUSTED here (TRUSTBASE.md, XED), in every encoding alike, and 47 vectors would not change that word.
 
 ⇒ **Declared, not built.** `docs/FORM-COVERAGE.md` says already that it does not read the encoding. What would reopen this: a decoder in this repository, whose vectors these would be.
+
+## D604 — Row 318 (O4), SEALED BEFORE THE CODE: the form level of the classes a processor or a VEX vector referees
+
+**Why.** `docs/FORM-COVERAGE.md` reads class (a), and says it does not read the others: "their evidence is the hwprobe sets". So their credit is still the mnemonic's alone. D599's scratch pass asked, and read 4,366 legacy, 141 VEX and 1,412 EVEX instances in a shape neither a
+vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 878), and those are probed (D407): the pass read the probes' `.S` files alone, and the older generators declare their bytes in a header. The figure was never true, and nobody quoted it.
+
+### 1. The design
+1. **The evidence is every probed instruction's bytes,** from where each is declared: the op tables of the generators `primitive_census.SILICON_PATHS` names (what the silicon join reads), and the `<name>_at` functions of `hwprobe/*_ops.S`, assembled. Plus every vector, the VEX ones included. Each goes through the same disassembler and the same `form`.
+2. **The question is the operand shape,** of the printed mnemonic, as for class (a), class by class as the census names them: `silicon` (legacy and VEX), `silicon-evex`, `vex`, `bound`. Addresses are not asked again: an address is `Ea.offset`'s, whatever instruction carries it, and D600 has run all 22 kinds.
+3. **The control:** each class's instances, column by column, must be the census's published figures, or the pass refuses. `--check` needs no corpus, as before.
+4. A shape nothing runs is printed, and is a work order for the next hwprobe set or a declared reuse; it is not taken out of the census.
+
+### 2. Predictions
+- **P1.** Every class total equals the census's, in all ten columns.
+- **P2.** Of the scratch pass's 4,507 legacy and VEX instances, fewer than 300 remain.
+- **P3.** `vex` and `bound` read 0.
+- **P4.** Mutants, each caught by an arm: the `.S` functions unread; the generators' tables unread; a class total not compared; a shape asked of every mnemonic.
