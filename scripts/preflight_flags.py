@@ -218,6 +218,7 @@ def selftest():
     odd = "python3 scripts/new_gate.py --odd"
     for text, what in ((r'echo \" && echo " # 3" && ' + odd, 'a `\\"` outside quotes opens nothing'), (r"echo $'it\'s' && echo ' # 3' && " + odd, "`$'...'` has escapes"),
                        (r"echo \$'a\' && echo ' # 3' && " + odd, "but not after an escaped `$`"), (r"echo $$'a\' && echo ' # 3' && " + odd, "nor after `$$`"),
+                       (r"echo $x'a\' && echo ' # 3' && " + odd, "nor where the `$` began a variable's name"),
                        (r'echo "a \" # b" && ' + odd, 'a `\\"` inside double quotes closes nothing'), ('echo "open # ' + odd, "a line whose quote does not close keeps everything")):
         arm(odd in uncomment(text) and (odd in text and uncomment(text) == text), what)
     arm(uncomment("echo a # b") == "echo a" and uncomment(r"echo \\ # b") == r"echo \\", "a comment is still cut, after an escaped backslash too")

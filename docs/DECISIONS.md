@@ -44382,3 +44382,11 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **Declared and not changed,** in the tool's own text: a build whose wrapper was killed counts as never started, for it gave no verdict (N8); a build asked for through another door than `lean_route.py`, or by a child that lost the variable,
   in a gate that swallows the failure (L-d); the copies of a linked worktree share its one index and its refs (L-e); a leftover in a file git ignores.
 - 56 mutants, each red: the 37 of §4, and 19 for this section.
+
+### 6. kent's third read, taken in the next pull request: the question wrote what it read (12-18 PST)
+- ⛔ **M1, real, and new in §5.** `git diff` refreshes the index before it compares, and writes it back; `GIT_OPTIONAL_LOCKS=0` stops `git status` from that and not `git diff`. A linked worktree's copies have the caller's own index, so the pool rewrote it after every command, under its lock: no reading was
+  wrong, but a `git add` beside it could fail. `diff.autoRefreshIndex=false` leaves it alone. The arm runs the tool in a linked worktree and compares the index's bytes and its time.
+- **What a command leaves behind** now includes a commit and an empty folder. Not seen still: a file git ignores, and `.lake`, `run` and `vendor`.
+- **Arms for what had none:** the end of a long output and its width (a line is cut at 300 characters now); the third command as the first, and the second on the lock; a `$` that began a variable's name before a quote.
+- Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
+- 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
