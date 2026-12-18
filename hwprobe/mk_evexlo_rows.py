@@ -29,6 +29,7 @@ sys.path.insert(0, HERE)
 import mk_evexmov_rows as AT  # noqa: E402  set AT: the frame, q()
 import mk_evexk_rows as BWL  # noqa: E402  set BW: the k frame and its structs
 import mk_evexkw_rows as KW  # noqa: E402  set BW-W: sources(), requires()
+from evex_later import UNREAD_LOW  # noqa: E402  (D596 §6)
 
 REGS = AT.REGS                                           # 1 2 3 17 18 19, in frame order
 SWAP = {1: 17, 2: 18, 3: 19, 17: 1, 18: 2, 19: 3}
@@ -125,6 +126,13 @@ def committed_low():
     return dc.evex_low_functions(exclude=("evexlo_ops.S",))
 
 
+def dc_low(names):
+    """the names the census credits in that bucket"""
+    import demand_census as dc
+    M = dc.model_mnemonics()
+    return [m for m in names if dc._decide(m, dc.AVX512_NONEW, M)[2] == "silicon-evex"]
+
+
 def pick(src):
     """[(shape, source)]: the first register form and the first memory form, in file order, whose vector registers are all
     xmm or ymm and all 17-19."""
@@ -137,12 +145,13 @@ def pick(src):
     return sorted(out.items(), reverse=True)
 
 
-def population():
+def population(unread=frozenset(UNREAD_LOW)):
+    """The sealed population: credited, run there by no other set, and not declared unread (`evex_later.UNREAD_LOW`, D596 §6)."""
     import demand_census as dc
     M = dc.model_mnemonics()
     cred = {m for m, v in dc.evex_credits(M).items() if any(e == dc.AVX512_REG and c == "silicon-evex" for e, c, _r in v)}
     src = KW.sources()
-    return tuple(sorted(m for m in cred - committed_low() if pick(src.get(m, []))))
+    return tuple(sorted(m for m in cred - committed_low() - set(unread) if pick(src.get(m, []))))
 
 
 def rename(text):
@@ -397,6 +406,8 @@ def selftest():
     arm(len(POP) > 0 and {o[1] for o in OPS} == set(POP) and len({o[0] for o in OPS}) == len(OPS) == len(ROWS),
         "every mnemonic of POP has a row, names distinct (%d mnemonics, %d rows)" % (len(POP), len(ROWS)))
     arm(POP == population(), "POP is what the census and the committed .S files derive today")
+    arm(set(population(())) - set(POP) == set(UNREAD_LOW) and not dc_low(UNREAD_LOW), "the names declared unread at registers 0-15 are exactly the ones a later credit "
+        "would add here, and the census credits none of them there (%s)" % ", ".join(sorted(UNREAD_LOW)))
     arm(sorted(BYTES) == sorted(o[0] for o in OPS), "BYTES has exactly one entry per row")
     arm(all(renamed(o[4]) == BYTES.get(o[0]) for o in OPS),
         "clang's twin bytes equal the source's with every register's bit 4 cleared, on all %d rows" % len(OPS))

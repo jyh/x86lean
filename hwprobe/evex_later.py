@@ -12,6 +12,11 @@ LATER = {
     "mask": {"vpmaxud": "mk_evexmd_rows"},
 }
 
+# ⭐ D596 §6: credited in the register file AFTER set CB was sealed, and run by no committed function plain from xmm or ymm registers 0-15 (set CN drew 17-19 for them). Set CB does not
+# grow by these names, and the census, which credits that bucket by set CB's population, does not credit them there. Set CB's selftest holds the list: a name here that a function runs there,
+# that nothing credits any more, or that set CB reads, is red.
+UNREAD_LOW = {"vrangepd": "no corpus instance in any bucket"}
+
 
 def later(table):
     """The names a set sealed before them leaves out of `table`."""
