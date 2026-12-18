@@ -1,4 +1,12448 @@
 {
+"referees": [
+[
+"bound",
+"rcpps",
+"x,x",
+{
+"dav1d": 48,
+"glibc": 13,
+"x264": 2
+}
+],
+[
+"bound",
+"rcpss",
+"x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"bound",
+"rsqrtps",
+"x,x",
+{
+"ffmpeg": 4,
+"glibc": 9
+}
+],
+[
+"bound",
+"vrcp14pd",
+"z,z",
+{
+"glibc": 13
+}
+],
+[
+"bound",
+"vrcp14ps",
+"z,z",
+{
+"glibc": 8
+}
+],
+[
+"bound",
+"vrcpps",
+"x,x",
+{
+"glibc": 11,
+"x264": 2
+}
+],
+[
+"bound",
+"vrcpps",
+"y,y",
+{
+"dav1d": 44,
+"glibc": 2,
+"x264": 4
+}
+],
+[
+"bound",
+"vrsqrt14pd",
+"z,z",
+{
+"glibc": 5
+}
+],
+[
+"bound",
+"vrsqrt14ps",
+"z,z",
+{
+"glibc": 5
+}
+],
+[
+"bound",
+"vrsqrtps",
+"x,x",
+{
+"glibc": 5
+}
+],
+[
+"bound",
+"vrsqrtps",
+"y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon",
+"addsubps",
+"x,x",
+{
+"ffmpeg": 18
+}
+],
+[
+"silicon",
+"andnl",
+"r32,r32,r32",
+{
+"glibc": 2
+}
+],
+[
+"silicon",
+"andnq",
+"r64,r64,r64",
+{
+"glibc": 2
+}
+],
+[
+"silicon",
+"blendvps",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon",
+"blsmskl",
+"r32,r32",
+{
+"glibc": 40
+}
+],
+[
+"silicon",
+"blsmskq",
+"r64,r64",
+{
+"glibc": 16
+}
+],
+[
+"silicon",
+"blsrl",
+"r32,r32",
+{
+"glibc": 4
+}
+],
+[
+"silicon",
+"bzhil",
+"r32,r32,r32",
+{
+"glibc": 31,
+"x264": 2
+}
+],
+[
+"silicon",
+"bzhiq",
+"r64,r64,r64",
+{
+"glibc": 5
+}
+],
+[
+"silicon",
+"cvtdq2pd",
+"m,x",
+{
+"ffmpeg": 8
+}
+],
+[
+"silicon",
+"cvtdq2pd",
+"x,x",
+{
+"ffmpeg": 2,
+"glibc": 10,
+"vlc-codec": 5,
+"vpx": 5
+}
+],
+[
+"silicon",
+"cvtdq2ps",
+"m,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon",
+"cvtdq2ps",
+"x,x",
+{
+"dav1d": 48,
+"ffmpeg": 19,
+"glibc": 7,
+"vlc-codec": 10,
+"x264": 20
+}
+],
+[
+"silicon",
+"cvtps2dq",
+"x,x",
+{
+"dav1d": 48,
+"ffmpeg": 24,
+"x264": 2
+}
+],
+[
+"silicon",
+"cvttpd2dq",
+"x,x",
+{
+"glibc": 1,
+"vlc-codec": 4
+}
+],
+[
+"silicon",
+"cvttps2dq",
+"x,x",
+{
+"ffmpeg": 1,
+"vlc-codec": 12,
+"vpx": 1,
+"x264": 4
+}
+],
+[
+"silicon",
+"emms",
+"",
+{
+"ffmpeg": 55,
+"vlc-video_chroma": 24,
+"vpx": 2,
+"x264": 83
+}
+],
+[
+"silicon",
+"extractps",
+"i,x,m",
+{
+"ffmpeg": 3
+}
+],
+[
+"silicon",
+"haddps",
+"x,x",
+{
+"ffmpeg": 9
+}
+],
+[
+"silicon",
+"hlt",
+"",
+{
+"cc1": 2,
+"coreutils": 105,
+"glibc": 6
+}
+],
+[
+"silicon",
+"incsspq",
+"r64",
+{
+"cc1": 28
+}
+],
+[
+"silicon",
+"lddqu",
+"m,x",
+{
+"ffmpeg": 9,
+"x264": 192
+}
+],
+[
+"silicon",
+"mfence",
+"",
+{
+"vlc-video_chroma": 8
+}
+],
+[
+"silicon",
+"movdq2q",
+"x,mm",
+{
+"ffmpeg": 64,
+"vpx": 3,
+"x264": 16
+}
+],
+[
+"silicon",
+"movmskpd",
+"x,r32",
+{
+"coreutils": 3,
+"glibc": 52
+}
+],
+[
+"silicon",
+"movmskps",
+"x,r32",
+{
+"ffmpeg": 48,
+"glibc": 70,
+"x264": 5
+}
+],
+[
+"silicon",
+"movntdq",
+"x,m",
+{
+"glibc": 28,
+"vlc-video_chroma": 690,
+"x264": 23
+}
+],
+[
+"silicon",
+"movntdqa",
+"m,x",
+{
+"ffmpeg": 4,
+"vlc-video_chroma": 1984
+}
+],
+[
+"silicon",
+"movntps",
+"x,m",
+{
+"glibc": 80,
+"x264": 19
+}
+],
+[
+"silicon",
+"movntq",
+"mm,m",
+{
+"x264": 27
+}
+],
+[
+"silicon",
+"movq2dq",
+"mm,x",
+{
+"ffmpeg": 100,
+"x264": 10
+}
+],
+[
+"silicon",
+"movshdup",
+"m,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon",
+"movshdup",
+"x,x",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon",
+"movsldup",
+"m,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon",
+"movsldup",
+"x,x",
+{
+"x264": 32
+}
+],
+[
+"silicon",
+"mpsadbw",
+"i,x,x",
+{
+"x264": 6
+}
+],
+[
+"silicon",
+"pabsb",
+"x,x",
+{
+"dav1d": 36,
+"x264": 8
+}
+],
+[
+"silicon",
+"pabsd",
+"m,x",
+{
+"x264": 40
+}
+],
+[
+"silicon",
+"pabsd",
+"x,x",
+{
+"dav1d": 1,
+"ffmpeg": 2,
+"x264": 181
+}
+],
+[
+"silicon",
+"pabsw",
+"m,x",
+{
+"x264": 32
+}
+],
+[
+"silicon",
+"pabsw",
+"mm,mm",
+{
+"ffmpeg": 13,
+"x264": 81
+}
+],
+[
+"silicon",
+"pabsw",
+"x,x",
+{
+"dav1d": 215,
+"ffmpeg": 229,
+"vpx": 28,
+"x264": 709
+}
+],
+[
+"silicon",
+"packssdw",
+"m,x",
+{
+"dav1d": 28,
+"ffmpeg": 9,
+"vpx": 510,
+"x264": 64
+}
+],
+[
+"silicon",
+"packssdw",
+"x,x",
+{
+"dav1d": 869,
+"ffmpeg": 2466,
+"vpx": 1351,
+"x264": 126
+}
+],
+[
+"silicon",
+"packsswb",
+"m,x",
+{
+"ffmpeg": 10,
+"x264": 16
+}
+],
+[
+"silicon",
+"packsswb",
+"x,x",
+{
+"dav1d": 107,
+"ffmpeg": 37,
+"vpx": 75,
+"x264": 105
+}
+],
+[
+"silicon",
+"packusdw",
+"x,x",
+{
+"dav1d": 2,
+"ffmpeg": 15,
+"vpx": 22
+}
+],
+[
+"silicon",
+"paddsb",
+"m,x",
+{
+"dav1d": 14,
+"ffmpeg": 86,
+"vpx": 41
+}
+],
+[
+"silicon",
+"paddsb",
+"x,x",
+{
+"dav1d": 60,
+"ffmpeg": 209,
+"vpx": 131
+}
+],
+[
+"silicon",
+"paddsw",
+"m,x",
+{
+"dav1d": 3,
+"ffmpeg": 29,
+"vpx": 439,
+"x264": 4
+}
+],
+[
+"silicon",
+"paddsw",
+"x,x",
+{
+"dav1d": 436,
+"ffmpeg": 438,
+"vlc-video_chroma": 1344,
+"vpx": 883,
+"x264": 111
+}
+],
+[
+"silicon",
+"paddusb",
+"m,x",
+{
+"x264": 4
+}
+],
+[
+"silicon",
+"paddusb",
+"x,x",
+{
+"dav1d": 29,
+"ffmpeg": 358,
+"vpx": 74,
+"x264": 38
+}
+],
+[
+"silicon",
+"paddusw",
+"m,x",
+{
+"vpx": 8,
+"x264": 71
+}
+],
+[
+"silicon",
+"paddusw",
+"x,x",
+{
+"ffmpeg": 84,
+"vpx": 245,
+"x264": 64
+}
+],
+[
+"silicon",
+"palignr",
+"i,m,mm",
+{
+"x264": 7
+}
+],
+[
+"silicon",
+"palignr",
+"i,m,x",
+{
+"ffmpeg": 1,
+"glibc": 120,
+"vpx": 2,
+"x264": 100
+}
+],
+[
+"silicon",
+"palignr",
+"i,mm,mm",
+{
+"ffmpeg": 44,
+"x264": 10
+}
+],
+[
+"silicon",
+"palignr",
+"i,x,x",
+{
+"dav1d": 155,
+"ffmpeg": 372,
+"glibc": 189,
+"vpx": 709,
+"x264": 125
+}
+],
+[
+"silicon",
+"pavgb",
+"m,mm",
+{
+"ffmpeg": 179,
+"x264": 37
+}
+],
+[
+"silicon",
+"pavgb",
+"m,x",
+{
+"ffmpeg": 34,
+"vpx": 95,
+"x264": 15
+}
+],
+[
+"silicon",
+"pavgb",
+"mm,mm",
+{
+"ffmpeg": 336,
+"x264": 66
+}
+],
+[
+"silicon",
+"pavgb",
+"x,x",
+{
+"dav1d": 30,
+"ffmpeg": 370,
+"vpx": 276,
+"x264": 154
+}
+],
+[
+"silicon",
+"pavgw",
+"m,mm",
+{
+"ffmpeg": 24,
+"x264": 50
+}
+],
+[
+"silicon",
+"pavgw",
+"m,x",
+{
+"ffmpeg": 72,
+"vpx": 112,
+"x264": 20
+}
+],
+[
+"silicon",
+"pavgw",
+"mm,mm",
+{
+"ffmpeg": 38,
+"x264": 60
+}
+],
+[
+"silicon",
+"pavgw",
+"x,x",
+{
+"dav1d": 144,
+"ffmpeg": 336,
+"vpx": 332,
+"x264": 98
+}
+],
+[
+"silicon",
+"pblendvb",
+"x,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon",
+"pblendw",
+"i,x,x",
+{
+"dav1d": 14,
+"vpx": 26,
+"x264": 46
+}
+],
+[
+"silicon",
+"pcmpestri",
+"i,m,x",
+{
+"cc1": 6
+}
+],
+[
+"silicon",
+"pcmpistri",
+"i,m,x",
+{
+"glibc": 69
+}
+],
+[
+"silicon",
+"pcmpistri",
+"i,x,x",
+{
+"glibc": 135
+}
+],
+[
+"silicon",
+"pcmpistrm",
+"i,x,x",
+{
+"glibc": 2
+}
+],
+[
+"silicon",
+"pextrd",
+"i,x,m",
+{
+"ffmpeg": 6,
+"x264": 3
+}
+],
+[
+"silicon",
+"pextrd",
+"i,x,r32",
+{
+"glibc": 6,
+"x264": 3
+}
+],
+[
+"silicon",
+"pextrw",
+"i,mm,r32",
+{
+"x264": 2
+}
+],
+[
+"silicon",
+"pextrw",
+"i,x,m",
+{
+"ffmpeg": 78,
+"x264": 1
+}
+],
+[
+"silicon",
+"pextrw",
+"i,x,r32",
+{
+"cc1": 4,
+"dav1d": 5,
+"ffmpeg": 8,
+"glibc": 11,
+"vlc-codec": 2,
+"vpx": 389,
+"x264": 6
+}
+],
+[
+"silicon",
+"phaddd",
+"x,x",
+{
+"dav1d": 469,
+"vpx": 9,
+"x264": 19
+}
+],
+[
+"silicon",
+"phaddsw",
+"x,x",
+{
+"dav1d": 1,
+"vpx": 3
+}
+],
+[
+"silicon",
+"phaddw",
+"m,x",
+{
+"dav1d": 32
+}
+],
+[
+"silicon",
+"phaddw",
+"x,x",
+{
+"dav1d": 321,
+"x264": 9
+}
+],
+[
+"silicon",
+"phminposuw",
+"x,x",
+{
+"x264": 4
+}
+],
+[
+"silicon",
+"pinsrb",
+"i,m,x",
+{
+"x264": 10
+}
+],
+[
+"silicon",
+"pinsrd",
+"i,m,x",
+{
+"x264": 2
+}
+],
+[
+"silicon",
+"pinsrd",
+"i,r32,x",
+{
+"x264": 3
+}
+],
+[
+"silicon",
+"pinsrq",
+"i,m,x",
+{
+"vpx": 2
+}
+],
+[
+"silicon",
+"pinsrw",
+"i,m,mm",
+{
+"ffmpeg": 4,
+"x264": 34
+}
+],
+[
+"silicon",
+"pinsrw",
+"i,m,x",
+{
+"cc1": 3,
+"coreutils": 2,
+"dav1d": 841,
+"ffmpeg": 32,
+"vlc-codec": 2,
+"vpx": 241,
+"x264": 20
+}
+],
+[
+"silicon",
+"pinsrw",
+"i,r32,mm",
+{
+"x264": 15
+}
+],
+[
+"silicon",
+"pinsrw",
+"i,r32,x",
+{
+"vpx": 9
+}
+],
+[
+"silicon",
+"pmaddubsw",
+"m,mm",
+{
+"ffmpeg": 15,
+"x264": 9
+}
+],
+[
+"silicon",
+"pmaddubsw",
+"m,x",
+{
+"dav1d": 254,
+"ffmpeg": 265,
+"vpx": 165,
+"x264": 6
+}
+],
+[
+"silicon",
+"pmaddubsw",
+"mm,mm",
+{
+"ffmpeg": 35,
+"vpx": 5,
+"x264": 10
+}
+],
+[
+"silicon",
+"pmaddubsw",
+"x,x",
+{
+"dav1d": 1229,
+"ffmpeg": 562,
+"vpx": 293,
+"x264": 340
+}
+],
+[
+"silicon",
+"pmaddwd",
+"m,x",
+{
+"dav1d": 642,
+"ffmpeg": 2880,
+"vpx": 1242,
+"x264": 258
+}
+],
+[
+"silicon",
+"pmaddwd",
+"x,x",
+{
+"dav1d": 1993,
+"ffmpeg": 3527,
+"vpx": 10016,
+"x264": 227
+}
+],
+[
+"silicon",
+"pmaxsd",
+"m,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon",
+"pmaxsd",
+"x,x",
+{
+"dav1d": 229,
+"ffmpeg": 8,
+"glibc": 1
+}
+],
+[
+"silicon",
+"pmaxsw",
+"m,mm",
+{
+"ffmpeg": 8,
+"x264": 31
+}
+],
+[
+"silicon",
+"pmaxsw",
+"m,x",
+{
+"dav1d": 10,
+"ffmpeg": 172,
+"vpx": 17,
+"x264": 17
+}
+],
+[
+"silicon",
+"pmaxsw",
+"mm,mm",
+{
+"ffmpeg": 90,
+"x264": 788
+}
+],
+[
+"silicon",
+"pmaxsw",
+"x,x",
+{
+"dav1d": 531,
+"ffmpeg": 829,
+"vpx": 557,
+"x264": 726
+}
+],
+[
+"silicon",
+"pmaxub",
+"m,x",
+{
+"dav1d": 10
+}
+],
+[
+"silicon",
+"pmaxub",
+"mm,mm",
+{
+"ffmpeg": 6
+}
+],
+[
+"silicon",
+"pmaxub",
+"x,x",
+{
+"dav1d": 71,
+"ffmpeg": 146,
+"glibc": 12,
+"vpx": 127,
+"x264": 10
+}
+],
+[
+"silicon",
+"pminsd",
+"m,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon",
+"pminsd",
+"x,x",
+{
+"dav1d": 227,
+"ffmpeg": 8
+}
+],
+[
+"silicon",
+"pminsw",
+"m,mm",
+{
+"ffmpeg": 8,
+"x264": 1
+}
+],
+[
+"silicon",
+"pminsw",
+"m,x",
+{
+"dav1d": 11,
+"ffmpeg": 359,
+"vpx": 16,
+"x264": 5
+}
+],
+[
+"silicon",
+"pminsw",
+"mm,mm",
+{
+"ffmpeg": 87,
+"x264": 106
+}
+],
+[
+"silicon",
+"pminsw",
+"x,x",
+{
+"dav1d": 520,
+"ffmpeg": 465,
+"vpx": 412,
+"x264": 98
+}
+],
+[
+"silicon",
+"pminub",
+"m,mm",
+{
+"x264": 4
+}
+],
+[
+"silicon",
+"pminub",
+"m,x",
+{
+"dav1d": 10,
+"ffmpeg": 1,
+"glibc": 41
+}
+],
+[
+"silicon",
+"pminub",
+"mm,mm",
+{
+"ffmpeg": 20,
+"x264": 2
+}
+],
+[
+"silicon",
+"pminub",
+"x,x",
+{
+"dav1d": 80,
+"ffmpeg": 72,
+"glibc": 105,
+"vpx": 20,
+"x264": 34
+}
+],
+[
+"silicon",
+"pminud",
+"m,x",
+{
+"glibc": 9
+}
+],
+[
+"silicon",
+"pminud",
+"x,x",
+{
+"vpx": 24
+}
+],
+[
+"silicon",
+"pminuw",
+"x,x",
+{
+"dav1d": 18,
+"vpx": 24
+}
+],
+[
+"silicon",
+"pmovmskb",
+"mm,r32",
+{
+"ffmpeg": 15,
+"x264": 25
+}
+],
+[
+"silicon",
+"pmovsxbw",
+"x,x",
+{
+"ffmpeg": 308
+}
+],
+[
+"silicon",
+"pmovsxdq",
+"m,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon",
+"pmovsxwd",
+"x,x",
+{
+"ffmpeg": 2,
+"x264": 8
+}
+],
+[
+"silicon",
+"pmovsxwq",
+"m,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon",
+"pmovzxbw",
+"m,x",
+{
+"dav1d": 48,
+"vpx": 28
+}
+],
+[
+"silicon",
+"pmovzxbw",
+"x,x",
+{
+"vpx": 38
+}
+],
+[
+"silicon",
+"pmovzxdq",
+"x,x",
+{
+"vpx": 58
+}
+],
+[
+"silicon",
+"pmovzxwd",
+"x,x",
+{
+"vpx": 47
+}
+],
+[
+"silicon",
+"pmuldq",
+"m,x",
+{
+"vpx": 170
+}
+],
+[
+"silicon",
+"pmuldq",
+"x,x",
+{
+"dav1d": 1,
+"ffmpeg": 20,
+"vpx": 888
+}
+],
+[
+"silicon",
+"pmulhrsw",
+"m,mm",
+{
+"ffmpeg": 26
+}
+],
+[
+"silicon",
+"pmulhrsw",
+"m,x",
+{
+"dav1d": 122,
+"ffmpeg": 369,
+"vpx": 8,
+"x264": 2
+}
+],
+[
+"silicon",
+"pmulhrsw",
+"mm,mm",
+{
+"ffmpeg": 72,
+"x264": 6
+}
+],
+[
+"silicon",
+"pmulhrsw",
+"x,x",
+{
+"dav1d": 1621,
+"ffmpeg": 320,
+"vpx": 82,
+"x264": 62
+}
+],
+[
+"silicon",
+"pmulhuw",
+"m,x",
+{
+"dav1d": 2,
+"vpx": 4,
+"x264": 30
+}
+],
+[
+"silicon",
+"pmulhuw",
+"mm,mm",
+{
+"x264": 2
+}
+],
+[
+"silicon",
+"pmulhuw",
+"x,x",
+{
+"dav1d": 155,
+"ffmpeg": 3,
+"vpx": 1387,
+"x264": 22
+}
+],
+[
+"silicon",
+"pmulhw",
+"m,x",
+{
+"ffmpeg": 20,
+"vpx": 29
+}
+],
+[
+"silicon",
+"pmulhw",
+"x,x",
+{
+"dav1d": 118,
+"ffmpeg": 129,
+"vlc-video_chroma": 1152,
+"vpx": 142
+}
+],
+[
+"silicon",
+"pmulld",
+"m,x",
+{
+"dav1d": 36,
+"vpx": 5,
+"x264": 36
+}
+],
+[
+"silicon",
+"pmulld",
+"x,x",
+{
+"dav1d": 374,
+"ffmpeg": 13,
+"vpx": 65,
+"x264": 5
+}
+],
+[
+"silicon",
+"pmullw",
+"m,x",
+{
+"dav1d": 51,
+"ffmpeg": 143,
+"vpx": 245,
+"x264": 20
+}
+],
+[
+"silicon",
+"pmullw",
+"x,x",
+{
+"dav1d": 401,
+"ffmpeg": 187,
+"vpx": 2462,
+"x264": 64
+}
+],
+[
+"silicon",
+"pmuludq",
+"m,x",
+{
+"glibc": 2,
+"vpx": 996
+}
+],
+[
+"silicon",
+"pmuludq",
+"x,x",
+{
+"cc1": 8,
+"dav1d": 18,
+"ffmpeg": 8,
+"glibc": 37,
+"vlc-codec": 70,
+"vpx": 1336,
+"x264": 362
+}
+],
+[
+"silicon",
+"psadbw",
+"m,mm",
+{
+"ffmpeg": 61,
+"x264": 165
+}
+],
+[
+"silicon",
+"psadbw",
+"m,x",
+{
+"ffmpeg": 80,
+"vpx": 140,
+"x264": 106
+}
+],
+[
+"silicon",
+"psadbw",
+"mm,mm",
+{
+"ffmpeg": 43,
+"x264": 627
+}
+],
+[
+"silicon",
+"psadbw",
+"x,x",
+{
+"dav1d": 16,
+"ffmpeg": 66,
+"vpx": 4286,
+"x264": 821
+}
+],
+[
+"silicon",
+"pshufb",
+"m,mm",
+{
+"ffmpeg": 5
+}
+],
+[
+"silicon",
+"pshufb",
+"m,x",
+{
+"dav1d": 135,
+"ffmpeg": 36,
+"vpx": 121,
+"x264": 170
+}
+],
+[
+"silicon",
+"pshufb",
+"mm,mm",
+{
+"ffmpeg": 33,
+"x264": 22
+}
+],
+[
+"silicon",
+"pshufb",
+"x,x",
+{
+"dav1d": 1212,
+"ffmpeg": 250,
+"glibc": 6,
+"vlc-video_chroma": 256,
+"vpx": 146,
+"x264": 83
+}
+],
+[
+"silicon",
+"pshufw",
+"i,m,mm",
+{
+"ffmpeg": 8,
+"x264": 1
+}
+],
+[
+"silicon",
+"pshufw",
+"i,mm,mm",
+{
+"ffmpeg": 197,
+"x264": 436
+}
+],
+[
+"silicon",
+"psignb",
+"x,x",
+{
+"dav1d": 36
+}
+],
+[
+"silicon",
+"psignd",
+"x,x",
+{
+"dav1d": 1,
+"ffmpeg": 9,
+"vpx": 8,
+"x264": 102
+}
+],
+[
+"silicon",
+"psignw",
+"m,mm",
+{
+"x264": 12
+}
+],
+[
+"silicon",
+"psignw",
+"m,x",
+{
+"ffmpeg": 26,
+"x264": 14
+}
+],
+[
+"silicon",
+"psignw",
+"mm,mm",
+{
+"x264": 1
+}
+],
+[
+"silicon",
+"psignw",
+"x,x",
+{
+"dav1d": 96,
+"ffmpeg": 20,
+"vpx": 22,
+"x264": 48
+}
+],
+[
+"silicon",
+"psubsb",
+"m,x",
+{
+"vpx": 2
+}
+],
+[
+"silicon",
+"psubsb",
+"x,x",
+{
+"dav1d": 40,
+"ffmpeg": 86,
+"vpx": 110
+}
+],
+[
+"silicon",
+"psubsw",
+"m,x",
+{
+"dav1d": 1,
+"ffmpeg": 3,
+"vpx": 39
+}
+],
+[
+"silicon",
+"psubsw",
+"x,x",
+{
+"dav1d": 262,
+"ffmpeg": 136,
+"vlc-video_chroma": 384,
+"vpx": 360
+}
+],
+[
+"silicon",
+"psubusb",
+"m,x",
+{
+"ffmpeg": 14,
+"vpx": 32,
+"x264": 4
+}
+],
+[
+"silicon",
+"psubusb",
+"x,x",
+{
+"dav1d": 292,
+"ffmpeg": 1452,
+"glibc": 4,
+"vlc-video_chroma": 192,
+"vpx": 445,
+"x264": 175
+}
+],
+[
+"silicon",
+"psubusw",
+"m,x",
+{
+"ffmpeg": 2,
+"vpx": 154,
+"x264": 4
+}
+],
+[
+"silicon",
+"psubusw",
+"x,x",
+{
+"dav1d": 64,
+"ffmpeg": 156,
+"vpx": 16697,
+"x264": 100
+}
+],
+[
+"silicon",
+"ptest",
+"x,x",
+{
+"x264": 9
+}
+],
+[
+"silicon",
+"rdsspq",
+"r64",
+{
+"cc1": 12
+}
+],
+[
+"silicon",
+"rorxl",
+"i,r32,r32",
+{
+"dav1d": 266,
+"x264": 2
+}
+],
+[
+"silicon",
+"rorxq",
+"i,r64,r64",
+{
+"dav1d": 126,
+"x264": 4
+}
+],
+[
+"silicon",
+"roundpd",
+"i,x,x",
+{
+"glibc": 4
+}
+],
+[
+"silicon",
+"roundsd",
+"i,x,x",
+{
+"glibc": 8
+}
+],
+[
+"silicon",
+"roundss",
+"i,x,x",
+{
+"glibc": 8
+}
+],
+[
+"silicon",
+"vldmxcsr",
+"m",
+{
+"glibc": 36
+}
+],
+[
+"silicon",
+"vstmxcsr",
+"m",
+{
+"glibc": 36
+}
+],
+[
+"silicon",
+"xlatb",
+"",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vaddpd",
+"m,z,z",
+{
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"vaddpd",
+"z,z,z",
+{
+"glibc": 29
+}
+],
+[
+"silicon-evex",
+"vaddpd",
+"{rd-sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vaddpd",
+"{rn-sae},z,z,z",
+{
+"glibc": 40
+}
+],
+[
+"silicon-evex",
+"vaddps",
+"m,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vaddps",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vaddps",
+"{rd-sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vaddps",
+"{rn-sae},z,z,z",
+{
+"glibc": 36
+}
+],
+[
+"silicon-evex",
+"valignq",
+"i,y,y,y",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"valignq",
+"i,z,z,z",
+{
+"dav1d": 44
+}
+],
+[
+"silicon-evex",
+"vandnpd",
+"z,z,z",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vandnps",
+"z,z,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vandpd",
+"m,z,z",
+{
+"glibc": 21
+}
+],
+[
+"silicon-evex",
+"vandpd",
+"m{1to8},z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vandpd",
+"z,z,z",
+{
+"glibc": 19
+}
+],
+[
+"silicon-evex",
+"vandps",
+"m,z,z",
+{
+"glibc": 16
+}
+],
+[
+"silicon-evex",
+"vandps",
+"m{1to16},z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vandps",
+"z,z,z",
+{
+"glibc": 14
+}
+],
+[
+"silicon-evex",
+"vbroadcastf32x4",
+"m,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vbroadcasti32x4",
+"m,y",
+{
+"dav1d": 87,
+"ffmpeg": 5,
+"x264": 14
+}
+],
+[
+"silicon-evex",
+"vbroadcasti32x4",
+"m,z",
+{
+"dav1d": 300,
+"ffmpeg": 5,
+"x264": 21
+}
+],
+[
+"silicon-evex",
+"vbroadcasti32x8",
+"m,z",
+{
+"dav1d": 45,
+"x264": 9
+}
+],
+[
+"silicon-evex",
+"vbroadcasti64x2",
+"m,y",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vbroadcasti64x2",
+"m,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vbroadcasti64x4",
+"m,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vbroadcastsd",
+"m,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vbroadcastss",
+"m,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vbroadcastss",
+"x,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcvtdq2pd",
+"y,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vcvtdq2ps",
+"z,z",
+{
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"vcvtdq2ps",
+"{rn-sae},z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcvtpd2ps",
+"z,y",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcvtpd2ps",
+"{rn-sae},z,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vcvtps2dq",
+"z,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vcvtps2pd",
+"y,z",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vcvttps2dq",
+"z,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vextractf32x8",
+"i,z,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vextracti32x4",
+"i,y,m",
+{
+"dav1d": 107,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vextracti32x4",
+"i,y,x",
+{
+"dav1d": 75,
+"x264": 14
+}
+],
+[
+"silicon-evex",
+"vextracti32x4",
+"i,z,m",
+{
+"dav1d": 350,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vextracti32x4",
+"i,z,x",
+{
+"dav1d": 68
+}
+],
+[
+"silicon-evex",
+"vextracti32x8",
+"i,z,m",
+{
+"dav1d": 165,
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vextracti32x8",
+"i,z,y",
+{
+"dav1d": 66,
+"glibc": 1,
+"vpx": 1,
+"x264": 9
+}
+],
+[
+"silicon-evex",
+"vextracti64x4",
+"i,z,y",
+{
+"coreutils": 8
+}
+],
+[
+"silicon-evex",
+"vfmadd132pd",
+"m,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vfmadd132ps",
+"m,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vfmadd213pd",
+"m,z,z",
+{
+"glibc": 64
+}
+],
+[
+"silicon-evex",
+"vfmadd213pd",
+"z,z,z",
+{
+"glibc": 51
+}
+],
+[
+"silicon-evex",
+"vfmadd213pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 183
+}
+],
+[
+"silicon-evex",
+"vfmadd213pd",
+"{rz-sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vfmadd213ps",
+"m,z,z",
+{
+"glibc": 41
+}
+],
+[
+"silicon-evex",
+"vfmadd213ps",
+"z,z,z",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
+"vfmadd213ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 81
+}
+],
+[
+"silicon-evex",
+"vfmadd213ps",
+"{rz-sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vfmadd231pd",
+"m,z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vfmadd231pd",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vfmadd231pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 87
+}
+],
+[
+"silicon-evex",
+"vfmadd231ps",
+"m,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vfmadd231ps",
+"z,z,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vfmadd231ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 34
+}
+],
+[
+"silicon-evex",
+"vfmsub213pd",
+"z,z,z",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vfmsub213pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 14
+}
+],
+[
+"silicon-evex",
+"vfmsub213ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vfmsub231pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vfmsub231ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vfnmadd132pd",
+"m,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vfnmadd132ps",
+"m,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vfnmadd213pd",
+"z,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vfnmadd213pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 11
+}
+],
+[
+"silicon-evex",
+"vfnmadd213ps",
+"z,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vfnmadd213ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vfnmadd231pd",
+"m,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vfnmadd231pd",
+"z,z,z",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vfnmadd231pd",
+"{rn-sae},z,z,z",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
+"vfnmadd231ps",
+"m,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vfnmadd231ps",
+"z,z,z",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vfnmadd231ps",
+"{rn-sae},z,z,z",
+{
+"glibc": 19
+}
+],
+[
+"silicon-evex",
+"vgf2p8affineqb",
+"i,m{1to8},z,z",
+{
+"dav1d": 34
+}
+],
+[
+"silicon-evex",
+"vgf2p8affineqb",
+"i,z,z,z",
+{
+"dav1d": 26
+}
+],
+[
+"silicon-evex",
+"vinsertf32x8",
+"i,y,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vinserti32x4",
+"i,m,y,y",
+{
+"dav1d": 127,
+"ffmpeg": 2,
+"x264": 55
+}
+],
+[
+"silicon-evex",
+"vinserti32x4",
+"i,m,z,z",
+{
+"dav1d": 309,
+"ffmpeg": 2,
+"x264": 123
+}
+],
+[
+"silicon-evex",
+"vinserti32x4",
+"i,x,y,y",
+{
+"dav1d": 41
+}
+],
+[
+"silicon-evex",
+"vinserti32x4",
+"i,x,z,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vinserti32x8",
+"i,m,z,z",
+{
+"dav1d": 317,
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vinserti32x8",
+"i,y,z,z",
+{
+"dav1d": 151,
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vinserti64x2",
+"i,m,z,z",
+{
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"vinserti64x4",
+"i,m,z,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vinserti64x4",
+"i,y,z,z",
+{
+"glibc": 52
+}
+],
+[
+"silicon-evex",
+"vmovaps",
+"m,z",
+{
+"glibc": 11
+}
+],
+[
+"silicon-evex",
+"vmovaps",
+"z,m",
+{
+"glibc": 10,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovaps",
+"z,z",
+{
+"glibc": 125
+}
+],
+[
+"silicon-evex",
+"vmovd",
+"m,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vmovd",
+"r32,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vmovd",
+"x,m",
+{
+"dav1d": 34,
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vmovd",
+"x,r32",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vmovddup",
+"m,y",
+{
+"x264": 28
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"m,x",
+{
+"dav1d": 80,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"m,y",
+{
+"dav1d": 239,
+"ffmpeg": 1,
+"x264": 14
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"m,z",
+{
+"coreutils": 1,
+"dav1d": 1646,
+"ffmpeg": 3,
+"x264": 90
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"x,m",
+{
+"dav1d": 113,
+"x264": 13
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"x,x",
+{
+"dav1d": 89
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"y,m",
+{
+"dav1d": 214,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"y,y",
+{
+"dav1d": 191,
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"z,m",
+{
+"dav1d": 2000,
+"x264": 63
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"z,z",
+{
+"dav1d": 1384,
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"m,y",
+{
+"glibc": 255
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"m,z",
+{
+"coreutils": 14,
+"glibc": 49
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"y,m",
+{
+"glibc": 36
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"y,y",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"z,m",
+{
+"coreutils": 5,
+"glibc": 30
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"z,z",
+{
+"coreutils": 6,
+"glibc": 4,
+"vpx": 7
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,x",
+{
+"dav1d": 63,
+"ffmpeg": 10,
+"x264": 58
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,y",
+{
+"dav1d": 96,
+"ffmpeg": 20,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,z",
+{
+"dav1d": 338,
+"ffmpeg": 12,
+"x264": 37
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"x,m",
+{
+"dav1d": 18
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"y,m",
+{
+"dav1d": 2,
+"ffmpeg": 3
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"z,m",
+{
+"dav1d": 13,
+"ffmpeg": 3,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"m,y",
+{
+"glibc": 300
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"m,z",
+{
+"glibc": 82,
+"vpx": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"x,m",
+{
+"glibc": 24
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"y,m",
+{
+"glibc": 355
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"z,m",
+{
+"glibc": 56
+}
+],
+[
+"silicon-evex",
+"vmovhps",
+"m,x,x",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-evex",
+"vmovhps",
+"x,m",
+{
+"dav1d": 150,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vmovlps",
+"m,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vmovntdq",
+"y,m",
+{
+"glibc": 28
+}
+],
+[
+"silicon-evex",
+"vmovntdq",
+"z,m",
+{
+"glibc": 32,
+"x264": 24
+}
+],
+[
+"silicon-evex",
+"vmovq",
+"m,x",
+{
+"dav1d": 37,
+"ffmpeg": 2,
+"x264": 66
+}
+],
+[
+"silicon-evex",
+"vmovq",
+"x,m",
+{
+"dav1d": 159,
+"glibc": 12,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vmovq",
+"x,r64",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vmovshdup",
+"m,z",
+{
+"dav1d": 61
+}
+],
+[
+"silicon-evex",
+"vmovsldup",
+"m,z",
+{
+"dav1d": 39
+}
+],
+[
+"silicon-evex",
+"vmovups",
+"m,z",
+{
+"glibc": 1181
+}
+],
+[
+"silicon-evex",
+"vmovups",
+"z,m",
+{
+"glibc": 717
+}
+],
+[
+"silicon-evex",
+"vmulpd",
+"m,z,z",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vmulpd",
+"z,z,z",
+{
+"glibc": 38
+}
+],
+[
+"silicon-evex",
+"vmulpd",
+"{rn-sae},z,z,z",
+{
+"glibc": 71
+}
+],
+[
+"silicon-evex",
+"vmulps",
+"z,z,z",
+{
+"glibc": 20,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vmulps",
+"{rn-sae},z,z,z",
+{
+"glibc": 56
+}
+],
+[
+"silicon-evex",
+"vorpd",
+"m,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vorpd",
+"z,z,z",
+{
+"glibc": 17
+}
+],
+[
+"silicon-evex",
+"vorps",
+"m,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vorps",
+"z,z,z",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vpabsb",
+"z,z",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpabsd",
+"m,z",
+{
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vpabsd",
+"z,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpabsw",
+"m,y",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpabsw",
+"m,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpabsw",
+"y,y",
+{
+"dav1d": 12,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpabsw",
+"z,z",
+{
+"dav1d": 167,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpackssdw",
+"m,z,z",
+{
+"dav1d": 22,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpackssdw",
+"x,x,x",
+{
+"dav1d": 19
+}
+],
+[
+"silicon-evex",
+"vpackssdw",
+"y,y,y",
+{
+"dav1d": 38
+}
+],
+[
+"silicon-evex",
+"vpackssdw",
+"z,z,z",
+{
+"dav1d": 370,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpacksswb",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpacksswb",
+"y,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpacksswb",
+"z,z,z",
+{
+"dav1d": 22,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpackusdw",
+"x,x,x",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpackusdw",
+"y,y,y",
+{
+"dav1d": 7,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vpackusdw",
+"z,z,z",
+{
+"dav1d": 46
+}
+],
+[
+"silicon-evex",
+"vpackuswb",
+"x,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpackuswb",
+"y,y,y",
+{
+"dav1d": 27,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpackuswb",
+"z,z,z",
+{
+"dav1d": 363,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpaddb",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpaddb",
+"z,z,z",
+{
+"dav1d": 71
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"m,z,z",
+{
+"dav1d": 173,
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"m{1to16},z,z",
+{
+"dav1d": 45
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"m{1to8},y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"x,x,x",
+{
+"dav1d": 8,
+"x264": 13
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"y,y,y",
+{
+"dav1d": 8,
+"x264": 60
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"z,z,z",
+{
+"dav1d": 884,
+"glibc": 22,
+"vpx": 5,
+"x264": 94
+}
+],
+[
+"silicon-evex",
+"vpaddq",
+"m,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpaddq",
+"m{1to8},z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpaddq",
+"z,z,z",
+{
+"coreutils": 8,
+"glibc": 26
+}
+],
+[
+"silicon-evex",
+"vpaddsb",
+"z,z,z",
+{
+"dav1d": 71
+}
+],
+[
+"silicon-evex",
+"vpaddsw",
+"m,z,z",
+{
+"dav1d": 14
+}
+],
+[
+"silicon-evex",
+"vpaddsw",
+"x,x,x",
+{
+"dav1d": 25
+}
+],
+[
+"silicon-evex",
+"vpaddsw",
+"y,y,y",
+{
+"dav1d": 51
+}
+],
+[
+"silicon-evex",
+"vpaddsw",
+"z,z,z",
+{
+"dav1d": 605,
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"vpaddusb",
+"y,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpaddusb",
+"z,z,z",
+{
+"dav1d": 20
+}
+],
+[
+"silicon-evex",
+"vpaddusw",
+"z,z,z",
+{
+"dav1d": 26
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"m,y,y",
+{
+"dav1d": 21
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"m,z,z",
+{
+"dav1d": 105
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"x,x,x",
+{
+"dav1d": 23
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"y,y,y",
+{
+"dav1d": 79,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"z,z,z",
+{
+"dav1d": 1593,
+"x264": 53
+}
+],
+[
+"silicon-evex",
+"vpalignr",
+"i,m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpalignr",
+"i,x,x,x",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpalignr",
+"i,y,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpalignr",
+"i,z,z,z",
+{
+"dav1d": 69
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"m,y,y",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"m,z,z",
+{
+"dav1d": 2,
+"glibc": 17
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"m{1to16},z,z",
+{
+"dav1d": 8,
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"m{1to8},y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"y,y,y",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"z,z,z",
+{
+"dav1d": 40,
+"glibc": 16,
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vpandnd",
+"z,z,z",
+{
+"dav1d": 36,
+"glibc": 5,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpandnq",
+"z,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpandq",
+"m,z,z",
+{
+"glibc": 13
+}
+],
+[
+"silicon-evex",
+"vpandq",
+"m{1to8},z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpandq",
+"z,z,z",
+{
+"glibc": 16
+}
+],
+[
+"silicon-evex",
+"vpavgb",
+"y,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpavgb",
+"z,z,z",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpavgw",
+"m,z,z",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpavgw",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpavgw",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpavgw",
+"z,z,z",
+{
+"dav1d": 58
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"m,z",
+{
+"dav1d": 26
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"r32,x",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"r32,y",
+{
+"dav1d": 14,
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"r32,z",
+{
+"dav1d": 24,
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"x,x",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"x,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"x,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"m,x",
+{
+"dav1d": 30,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"m,y",
+{
+"dav1d": 114,
+"ffmpeg": 14
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"m,z",
+{
+"dav1d": 1172,
+"ffmpeg": 8,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"r32,y",
+{
+"dav1d": 7,
+"glibc": 5,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"r32,z",
+{
+"dav1d": 12,
+"glibc": 4,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"x,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"x,z",
+{
+"dav1d": 18
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"m,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"m,y",
+{
+"dav1d": 19,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"m,z",
+{
+"dav1d": 84,
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"x,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"m,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"m,z",
+{
+"dav1d": 87
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"r32,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"r32,y",
+{
+"dav1d": 3,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"r32,z",
+{
+"dav1d": 84,
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"x,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"x,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
+"x,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpclmulqdq",
+"i,z,z,z",
+{
+"coreutils": 10
+}
+],
+[
+"silicon-evex",
+"vpconflictd",
+"z,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpdpbusd",
+"m{1to16},z,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpdpbusd",
+"x,x,x",
+{
+"dav1d": 21
+}
+],
+[
+"silicon-evex",
+"vpdpbusd",
+"y,y,y",
+{
+"dav1d": 44,
+"ffmpeg": 18
+}
+],
+[
+"silicon-evex",
+"vpdpbusd",
+"z,z,z",
+{
+"dav1d": 261,
+"ffmpeg": 14
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"m,z,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"m{1to16},z,z",
+{
+"dav1d": 261
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"m{1to4},x,x",
+{
+"dav1d": 72
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"m{1to8},y,y",
+{
+"dav1d": 102
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"x,x,x",
+{
+"dav1d": 43
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"y,y,y",
+{
+"dav1d": 63
+}
+],
+[
+"silicon-evex",
+"vpdpwssd",
+"z,z,z",
+{
+"dav1d": 1039
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"m,y,y",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"m,z,z",
+{
+"dav1d": 84
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"y,y,y",
+{
+"dav1d": 29,
+"ffmpeg": 18
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"z,z,z",
+{
+"dav1d": 599,
+"ffmpeg": 17
+}
+],
+[
+"silicon-evex",
+"vpermd",
+"m,z,z",
+{
+"dav1d": 2,
+"x264": 9
+}
+],
+[
+"silicon-evex",
+"vpermd",
+"y,y,y",
+{
+"ffmpeg": 3
+}
+],
+[
+"silicon-evex",
+"vpermd",
+"z,z,z",
+{
+"dav1d": 32,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpermi2b",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpermi2b",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpermi2b",
+"z,z,z",
+{
+"dav1d": 47
+}
+],
+[
+"silicon-evex",
+"vpermi2d",
+"z,z,z",
+{
+"dav1d": 9,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vpermi2pd",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpermi2ps",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpermi2q",
+"z,z,z",
+{
+"dav1d": 83,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpermi2w",
+"z,z,z",
+{
+"dav1d": 24,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpermpd",
+"m,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpermps",
+"m,z,z",
+{
+"glibc": 11
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"i,m,y",
+{
+"dav1d": 20
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"i,m,z",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"i,y,y",
+{
+"dav1d": 20
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"i,z,z",
+{
+"dav1d": 23,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"m,z,z",
+{
+"dav1d": 72
+}
+],
+[
+"silicon-evex",
+"vpermq",
+"z,z,z",
+{
+"dav1d": 201,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpermt2b",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpermt2b",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpermt2b",
+"z,z,z",
+{
+"dav1d": 143
+}
+],
+[
+"silicon-evex",
+"vpermt2d",
+"m,z,z",
+{
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpermt2d",
+"z,z,z",
+{
+"dav1d": 13,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"vpermt2pd",
+"m,z,z",
+{
+"glibc": 35
+}
+],
+[
+"silicon-evex",
+"vpermt2pd",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpermt2ps",
+"m,z,z",
+{
+"glibc": 21
+}
+],
+[
+"silicon-evex",
+"vpermt2ps",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpermt2q",
+"z,z,z",
+{
+"dav1d": 189,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpermt2w",
+"z,z,z",
+{
+"dav1d": 45,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpermw",
+"m,y,y",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpermw",
+"m,z,z",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpermw",
+"x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpermw",
+"y,y,y",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpermw",
+"z,z,z",
+{
+"dav1d": 102,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpextrd",
+"i,x,m",
+{
+"dav1d": 75
+}
+],
+[
+"silicon-evex",
+"vpinsrb",
+"i,m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpinsrw",
+"i,m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vplzcntd",
+"z,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmaddubsw",
+"x,x,x",
+{
+"dav1d": 45
+}
+],
+[
+"silicon-evex",
+"vpmaddubsw",
+"y,y,y",
+{
+"dav1d": 50,
+"ffmpeg": 1,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vpmaddubsw",
+"z,z,z",
+{
+"dav1d": 596,
+"ffmpeg": 1,
+"x264": 20
+}
+],
+[
+"silicon-evex",
+"vpmaddwd",
+"m,z,z",
+{
+"dav1d": 3,
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vpmaddwd",
+"x,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpmaddwd",
+"y,y,y",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpmaddwd",
+"z,z,z",
+{
+"dav1d": 115,
+"x264": 47
+}
+],
+[
+"silicon-evex",
+"vpmaxsd",
+"z,z,z",
+{
+"dav1d": 346,
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpmaxsw",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpmaxsw",
+"y,y,y",
+{
+"ffmpeg": 2,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmaxsw",
+"z,z,z",
+{
+"dav1d": 111,
+"ffmpeg": 2,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpmaxub",
+"m,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmaxub",
+"y,y,y",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vpmaxub",
+"z,z,z",
+{
+"dav1d": 105,
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vpmaxuw",
+"z,z,z",
+{
+"dav1d": 62
+}
+],
+[
+"silicon-evex",
+"vpminsd",
+"m{1to16},z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpminsd",
+"z,z,z",
+{
+"dav1d": 360
+}
+],
+[
+"silicon-evex",
+"vpminsw",
+"x,x,x",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-evex",
+"vpminsw",
+"y,y,y",
+{
+"dav1d": 7,
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"vpminsw",
+"z,z,z",
+{
+"dav1d": 136,
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"m,x,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"m,y,y",
+{
+"dav1d": 1,
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"m,z,z",
+{
+"dav1d": 11,
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"y,y,y",
+{
+"dav1d": 1,
+"ffmpeg": 1,
+"glibc": 58
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"z,z,z",
+{
+"dav1d": 83,
+"ffmpeg": 1,
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"m,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"m,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"m{1to16},z,z",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"y,y,y",
+{
+"glibc": 42
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"z,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpminuw",
+"m,z,z",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpminuw",
+"x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpminuw",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpminuw",
+"z,z,z",
+{
+"dav1d": 47
+}
+],
+[
+"silicon-evex",
+"vpmovdw",
+"y,m",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vpmovdw",
+"z,m",
+{
+"dav1d": 2,
+"ffmpeg": 7
+}
+],
+[
+"silicon-evex",
+"vpmovdw",
+"z,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmovqd",
+"y,x",
+{
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"vpmovqd",
+"z,y",
+{
+"glibc": 39
+}
+],
+[
+"silicon-evex",
+"vpmovqw",
+"z,x",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmovsdw",
+"y,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmovsdw",
+"z,m",
+{
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpmovsdw",
+"z,y",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpmovsxbw",
+"m,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpmovusdw",
+"z,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpmovuswb",
+"y,x",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpmovuswb",
+"z,y",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpmovwb",
+"z,y",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpmovzxbd",
+"m,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmovzxbd",
+"m,z",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpmovzxbq",
+"m,z",
+{
+"dav1d": 21
+}
+],
+[
+"silicon-evex",
+"vpmovzxbq",
+"x,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmovzxbw",
+"m,z",
+{
+"dav1d": 139,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpmovzxbw",
+"x,y",
+{
+"dav1d": 7
+}
+],
+[
+"silicon-evex",
+"vpmovzxbw",
+"y,z",
+{
+"coreutils": 2,
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpmovzxdq",
+"m,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmovzxdq",
+"y,z",
+{
+"coreutils": 8,
+"dav1d": 1,
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpmovzxwd",
+"m,z",
+{
+"dav1d": 13,
+"x264": 11
+}
+],
+[
+"silicon-evex",
+"vpmovzxwd",
+"y,z",
+{
+"coreutils": 4,
+"dav1d": 9,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"m,x,x",
+{
+"dav1d": 15
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"m,y,y",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"m,z,z",
+{
+"dav1d": 245
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"x,x,x",
+{
+"dav1d": 44
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"y,y,y",
+{
+"dav1d": 113,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"z,z,z",
+{
+"dav1d": 1373,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpmulhuw",
+"m,z,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpmulhuw",
+"z,z,z",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpmulhw",
+"x,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpmulhw",
+"y,y,y",
+{
+"dav1d": 22
+}
+],
+[
+"silicon-evex",
+"vpmulhw",
+"z,z,z",
+{
+"dav1d": 88
+}
+],
+[
+"silicon-evex",
+"vpmulld",
+"m,y,y",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpmulld",
+"m,z,z",
+{
+"dav1d": 173
+}
+],
+[
+"silicon-evex",
+"vpmulld",
+"m{1to16},z,z",
+{
+"dav1d": 60
+}
+],
+[
+"silicon-evex",
+"vpmulld",
+"y,y,y",
+{
+"dav1d": 1,
+"ffmpeg": 8
+}
+],
+[
+"silicon-evex",
+"vpmulld",
+"z,z,z",
+{
+"dav1d": 611,
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vpmullq",
+"z,z,z",
+{
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"m,x,x",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"m,y,y",
+{
+"dav1d": 4,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"m,z,z",
+{
+"dav1d": 86,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"x,x,x",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"y,y,y",
+{
+"dav1d": 18
+}
+],
+[
+"silicon-evex",
+"vpmullw",
+"z,z,z",
+{
+"dav1d": 115,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmultishiftqb",
+"y,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmultishiftqb",
+"z,z,z",
+{
+"dav1d": 14
+}
+],
+[
+"silicon-evex",
+"vpord",
+"m{1to16},z,z",
+{
+"dav1d": 14,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpord",
+"m{1to8},y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpord",
+"y,y,y",
+{
+"dav1d": 4,
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vpord",
+"z,z,z",
+{
+"dav1d": 100,
+"ffmpeg": 1,
+"glibc": 9,
+"vpx": 2,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vporq",
+"m,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vporq",
+"z,z,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vprold",
+"i,z,z",
+{
+"dav1d": 7,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vprolq",
+"i,z,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vprord",
+"i,m,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vprord",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vprord",
+"i,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vprord",
+"i,z,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpsadbw",
+"m,y,y",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsadbw",
+"m,z,z",
+{
+"vpx": 4,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsadbw",
+"y,y,y",
+{
+"x264": 56
+}
+],
+[
+"silicon-evex",
+"vpsadbw",
+"z,z,z",
+{
+"x264": 54
+}
+],
+[
+"silicon-evex",
+"vpshldd",
+"i,z,z,z",
+{
+"dav1d": 20
+}
+],
+[
+"silicon-evex",
+"vpshldq",
+"i,z,z,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshldw",
+"i,y,y,y",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpshldw",
+"i,z,z,z",
+{
+"dav1d": 27
+}
+],
+[
+"silicon-evex",
+"vpshrdd",
+"i,x,x,x",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpshrdd",
+"i,y,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpshrdd",
+"i,z,z,z",
+{
+"dav1d": 66
+}
+],
+[
+"silicon-evex",
+"vpshrdq",
+"i,z,z,z",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpshrdw",
+"i,z,z,z",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"m,x,x",
+{
+"dav1d": 7,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"m,y,y",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"m,z,z",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"x,x,x",
+{
+"dav1d": 32
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"y,y,y",
+{
+"dav1d": 57,
+"ffmpeg": 3
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"z,z,z",
+{
+"coreutils": 15,
+"dav1d": 557,
+"x264": 36
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,m,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,m,z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,x,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,y,y",
+{
+"dav1d": 21
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,z,z",
+{
+"dav1d": 53
+}
+],
+[
+"silicon-evex",
+"vpshufhw",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshuflw",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpslld",
+"i,x,x",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpslld",
+"i,y,y",
+{
+"dav1d": 33,
+"ffmpeg": 1,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpslld",
+"i,z,z",
+{
+"dav1d": 124,
+"ffmpeg": 2,
+"glibc": 19,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpslldq",
+"i,z,z",
+{
+"dav1d": 12,
+"vpx": 2
+}
+],
+[
+"silicon-evex",
+"vpsllq",
+"i,m{1to8},z",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsllq",
+"i,z,z",
+{
+"dav1d": 2,
+"glibc": 28
+}
+],
+[
+"silicon-evex",
+"vpsllvd",
+"z,z,z",
+{
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vpsllvw",
+"y,y,y",
+{
+"ffmpeg": 2,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpsllvw",
+"z,z,z",
+{
+"dav1d": 8,
+"ffmpeg": 3,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpsllw",
+"i,y,y",
+{
+"dav1d": 19
+}
+],
+[
+"silicon-evex",
+"vpsllw",
+"i,z,z",
+{
+"dav1d": 126,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsrad",
+"i,x,x",
+{
+"dav1d": 32
+}
+],
+[
+"silicon-evex",
+"vpsrad",
+"i,y,y",
+{
+"dav1d": 62
+}
+],
+[
+"silicon-evex",
+"vpsrad",
+"i,z,z",
+{
+"dav1d": 802,
+"glibc": 3,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsravd",
+"z,z,z",
+{
+"dav1d": 156,
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"vpsravw",
+"x,x,x",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpsravw",
+"z,z,z",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpsraw",
+"i,x,x",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpsraw",
+"i,y,y",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-evex",
+"vpsraw",
+"i,z,z",
+{
+"dav1d": 173,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsrld",
+"i,m,z",
+{
+"dav1d": 1,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsrld",
+"i,x,x",
+{
+"dav1d": 11,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsrld",
+"i,y,y",
+{
+"dav1d": 8,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpsrld",
+"i,z,z",
+{
+"dav1d": 106,
+"ffmpeg": 1,
+"glibc": 26,
+"x264": 24
+}
+],
+[
+"silicon-evex",
+"vpsrldq",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsrldq",
+"i,y,y",
+{
+"dav1d": 6,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpsrldq",
+"i,z,z",
+{
+"dav1d": 8,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsrlq",
+"i,m,z",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpsrlq",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlq",
+"i,y,y",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsrlq",
+"i,z,z",
+{
+"dav1d": 72,
+"glibc": 65,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpsrlq",
+"m,z,z",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpsrlvd",
+"x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlvw",
+"x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlvw",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpsrlvw",
+"z,z,z",
+{
+"dav1d": 24,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
+"i,m,z",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
+"i,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
+"i,y,y",
+{
+"dav1d": 13
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
+"i,z,z",
+{
+"dav1d": 201,
+"ffmpeg": 1,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
+"m,z,z",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpsubb",
+"x,x,x",
+{
+"dav1d": 1,
+"glibc": 24
+}
+],
+[
+"silicon-evex",
+"vpsubb",
+"y,y,y",
+{
+"dav1d": 10,
+"glibc": 68
+}
+],
+[
+"silicon-evex",
+"vpsubb",
+"z,z,z",
+{
+"dav1d": 72
+}
+],
+[
+"silicon-evex",
+"vpsubd",
+"m,z,z",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpsubd",
+"m{1to16},z,z",
+{
+"dav1d": 8,
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpsubd",
+"z,z,z",
+{
+"dav1d": 524,
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"vpsubq",
+"z,z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpsubsb",
+"z,z,z",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpsubsw",
+"x,x,x",
+{
+"dav1d": 25
+}
+],
+[
+"silicon-evex",
+"vpsubsw",
+"y,y,y",
+{
+"dav1d": 48
+}
+],
+[
+"silicon-evex",
+"vpsubsw",
+"z,z,z",
+{
+"dav1d": 442
+}
+],
+[
+"silicon-evex",
+"vpsubusb",
+"y,y,y",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpsubusb",
+"z,z,z",
+{
+"dav1d": 220,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsubusw",
+"y,y,y",
+{
+"dav1d": 13
+}
+],
+[
+"silicon-evex",
+"vpsubusw",
+"z,z,z",
+{
+"dav1d": 69,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"m,y,y",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"m,z,z",
+{
+"dav1d": 45,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"x,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"y,y,y",
+{
+"dav1d": 32,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"z,z,z",
+{
+"dav1d": 454,
+"x264": 43
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,m,y,y",
+{
+"glibc": 18
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,m,z,z",
+{
+"dav1d": 30
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,m{1to8},y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,y,y,y",
+{
+"dav1d": 1,
+"ffmpeg": 1,
+"glibc": 19
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,z,z,z",
+{
+"coreutils": 6,
+"dav1d": 34,
+"ffmpeg": 1,
+"glibc": 31,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpternlogq",
+"i,m,z,z",
+{
+"glibc": 16
+}
+],
+[
+"silicon-evex",
+"vpternlogq",
+"i,z,z,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vpunpckhbw",
+"y,y,y",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpunpckhbw",
+"z,z,z",
+{
+"dav1d": 319,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpunpckhdq",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpunpckhdq",
+"z,z,z",
+{
+"dav1d": 223,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpunpckhqdq",
+"x,x,x",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpunpckhqdq",
+"y,y,y",
+{
+"dav1d": 10,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpunpckhqdq",
+"z,z,z",
+{
+"dav1d": 260,
+"vpx": 1,
+"x264": 11
+}
+],
+[
+"silicon-evex",
+"vpunpckhwd",
+"x,x,x",
+{
+"dav1d": 13
+}
+],
+[
+"silicon-evex",
+"vpunpckhwd",
+"y,y,y",
+{
+"dav1d": 51
+}
+],
+[
+"silicon-evex",
+"vpunpckhwd",
+"z,z,z",
+{
+"dav1d": 584,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpunpcklbw",
+"x,x,x",
+{
+"dav1d": 4,
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
+"vpunpcklbw",
+"y,y,y",
+{
+"dav1d": 9,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpunpcklbw",
+"z,z,z",
+{
+"dav1d": 350,
+"x264": 18
+}
+],
+[
+"silicon-evex",
+"vpunpckldq",
+"x,x,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpunpckldq",
+"y,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpunpckldq",
+"z,z,z",
+{
+"dav1d": 245,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"m{1to4},y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"x,x,x",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"y,y,y",
+{
+"dav1d": 18,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"z,z,z",
+{
+"dav1d": 268,
+"vpx": 1,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vpunpcklwd",
+"x,x,x",
+{
+"dav1d": 23
+}
+],
+[
+"silicon-evex",
+"vpunpcklwd",
+"y,y,y",
+{
+"dav1d": 51
+}
+],
+[
+"silicon-evex",
+"vpunpcklwd",
+"z,z,z",
+{
+"dav1d": 604,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpxord",
+"m,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpxord",
+"m{1to16},z,z",
+{
+"dav1d": 28
+}
+],
+[
+"silicon-evex",
+"vpxord",
+"x,x,x",
+{
+"dav1d": 4,
+"x264": 13
+}
+],
+[
+"silicon-evex",
+"vpxord",
+"y,y,y",
+{
+"dav1d": 15,
+"ffmpeg": 3
+}
+],
+[
+"silicon-evex",
+"vpxord",
+"z,z,z",
+{
+"coreutils": 2,
+"dav1d": 184,
+"ffmpeg": 7,
+"glibc": 42,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"m,y,y",
+{
+"glibc": 52
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"m,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"m{1to8},z,z",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"x,x,x",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"y,y,y",
+{
+"glibc": 23
+}
+],
+[
+"silicon-evex",
+"vpxorq",
+"z,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vrndscalepd",
+"i,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vshuff32x4",
+"i,z,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vshufi32x4",
+"i,m,z,z",
+{
+"dav1d": 4,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"vshufi32x4",
+"i,y,y,y",
+{
+"dav1d": 15
+}
+],
+[
+"silicon-evex",
+"vshufi32x4",
+"i,z,z,z",
+{
+"dav1d": 574,
+"glibc": 2,
+"x264": 14
+}
+],
+[
+"silicon-evex",
+"vshufpd",
+"i,y,y,y",
+{
+"dav1d": 18
+}
+],
+[
+"silicon-evex",
+"vshufpd",
+"i,z,z,z",
+{
+"dav1d": 61
+}
+],
+[
+"silicon-evex",
+"vshufps",
+"i,x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vshufps",
+"i,y,y,y",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-evex",
+"vshufps",
+"i,z,z,z",
+{
+"dav1d": 26,
+"x264": 5
+}
+],
+[
+"silicon-evex",
+"vsubpd",
+"m,z,z",
+{
+"glibc": 17
+}
+],
+[
+"silicon-evex",
+"vsubpd",
+"z,z,z",
+{
+"glibc": 31
+}
+],
+[
+"silicon-evex",
+"vsubpd",
+"{rn-sae},z,z,z",
+{
+"glibc": 41
+}
+],
+[
+"silicon-evex",
+"vsubps",
+"m,z,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vsubps",
+"z,z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vsubps",
+"{rn-sae},z,z,z",
+{
+"glibc": 47
+}
+],
+[
+"silicon-evex",
+"vxorpd",
+"z,z,z",
+{
+"glibc": 18
+}
+],
+[
+"silicon-evex",
+"vxorps",
+"z,z,z",
+{
+"glibc": 16,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vaddpd",
+"m,x,x",
+{
+"ffmpeg": 8
+}
+],
+[
+"silicon-vex",
+"vaddpd",
+"m,y,y",
+{
+"ffmpeg": 12,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vaddpd",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vaddpd",
+"y,y,y",
+{
+"ffmpeg": 10,
+"glibc": 80
+}
+],
+[
+"silicon-vex",
+"vaddps",
+"m,x,x",
+{
+"ffmpeg": 20
+}
+],
+[
+"silicon-vex",
+"vaddps",
+"m,y,y",
+{
+"ffmpeg": 4,
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vaddps",
+"x,x,x",
+{
+"ffmpeg": 163,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vaddps",
+"y,y,y",
+{
+"ffmpeg": 3231,
+"glibc": 59,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vaddsd",
+"m,x,x",
+{
+"glibc": 186
+}
+],
+[
+"silicon-vex",
+"vaddsd",
+"x,x,x",
+{
+"ffmpeg": 1,
+"glibc": 825
+}
+],
+[
+"silicon-vex",
+"vaddss",
+"m,x,x",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vaddss",
+"x,x,x",
+{
+"ffmpeg": 4,
+"glibc": 7,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vaddsubps",
+"x,x,x",
+{
+"ffmpeg": 15
+}
+],
+[
+"silicon-vex",
+"vaddsubps",
+"y,y,y",
+{
+"ffmpeg": 392
+}
+],
+[
+"silicon-vex",
+"vblendps",
+"i,y,y,y",
+{
+"ffmpeg": 2,
+"vpx": 8
+}
+],
+[
+"silicon-vex",
+"vblendvpd",
+"x,x,x,x",
+{
+"glibc": 34
+}
+],
+[
+"silicon-vex",
+"vblendvpd",
+"y,m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vblendvpd",
+"y,y,y,y",
+{
+"glibc": 15
+}
+],
+[
+"silicon-vex",
+"vblendvps",
+"x,x,x,x",
+{
+"ffmpeg": 2,
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vblendvps",
+"y,y,y,y",
+{
+"glibc": 14
+}
+],
+[
+"silicon-vex",
+"vbroadcastf128",
+"m,y",
+{
+"ffmpeg": 1,
+"vpx": 16,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vbroadcasti128",
+"m,y",
+{
+"dav1d": 545,
+"ffmpeg": 18,
+"vpx": 27,
+"x264": 90
+}
+],
+[
+"silicon-vex",
+"vbroadcastsd",
+"m,y",
+{
+"ffmpeg": 8
+}
+],
+[
+"silicon-vex",
+"vbroadcastsd",
+"x,y",
+{
+"ffmpeg": 14
+}
+],
+[
+"silicon-vex",
+"vbroadcastss",
+"m,x",
+{
+"ffmpeg": 7,
+"vpx": 1
+}
+],
+[
+"silicon-vex",
+"vbroadcastss",
+"m,y",
+{
+"dav1d": 11,
+"ffmpeg": 108,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vcmpeqpd",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpeqpd",
+"y,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcmpeqps",
+"y,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcmpge_oqpd",
+"m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcmpgt_oqpd",
+"m,y,y",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vcmpgt_oqpd",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpgt_oqps",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpgt_oqps",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmple_oqpd",
+"m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcmple_oqpd",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmple_oqps",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmple_oqps",
+"y,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcmplesd",
+"x,x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcmplt_oqpd",
+"m,y,y",
+{
+"glibc": 14
+}
+],
+[
+"silicon-vex",
+"vcmplt_oqpd",
+"y,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vcmplt_oqps",
+"m,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vcmplt_oqps",
+"y,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcmpltps",
+"x,x,x",
+{
+"ffmpeg": 5
+}
+],
+[
+"silicon-vex",
+"vcmpltsd",
+"x,x,x",
+{
+"glibc": 19
+}
+],
+[
+"silicon-vex",
+"vcmpneqpd",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpneqps",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpnge_uqpd",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpnge_uqps",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpngt_uqpd",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpngt_uqps",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcmpnle_uqpd",
+"m,y,y",
+{
+"glibc": 11
+}
+],
+[
+"silicon-vex",
+"vcmpnle_uqps",
+"m,y,y",
+{
+"glibc": 9
+}
+],
+[
+"silicon-vex",
+"vcmpnlesd",
+"x,x,x",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vcmpnlt_uqpd",
+"y,y,y",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vcmpnlt_uqps",
+"y,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcmpnltsd",
+"x,x,x",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vcmpnltss",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vcmpordpd",
+"y,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcmpordps",
+"y,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcomisd",
+"m,x",
+{
+"glibc": 12
+}
+],
+[
+"silicon-vex",
+"vcomisd",
+"x,x",
+{
+"glibc": 240
+}
+],
+[
+"silicon-vex",
+"vcomiss",
+"m,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcomiss",
+"x,x",
+{
+"ffmpeg": 1,
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vcvtdq2pd",
+"m,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vcvtdq2pd",
+"m,y",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vcvtdq2pd",
+"x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vcvtdq2pd",
+"x,y",
+{
+"glibc": 9
+}
+],
+[
+"silicon-vex",
+"vcvtdq2ps",
+"m,x",
+{
+"ffmpeg": 5
+}
+],
+[
+"silicon-vex",
+"vcvtdq2ps",
+"x,x",
+{
+"ffmpeg": 1,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vcvtdq2ps",
+"y,y",
+{
+"dav1d": 44,
+"glibc": 7,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vcvtpd2ps",
+"x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcvtpd2ps",
+"y,x",
+{
+"glibc": 20
+}
+],
+[
+"silicon-vex",
+"vcvtps2dq",
+"x,x",
+{
+"ffmpeg": 2,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vcvtps2dq",
+"y,y",
+{
+"dav1d": 44,
+"ffmpeg": 4,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vcvtps2pd",
+"x,y",
+{
+"glibc": 22
+}
+],
+[
+"silicon-vex",
+"vcvtsd2ss",
+"m,x,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vcvtsd2ss",
+"x,x,x",
+{
+"glibc": 17
+}
+],
+[
+"silicon-vex",
+"vcvtsi2sd",
+"r32,x,x",
+{
+"glibc": 18
+}
+],
+[
+"silicon-vex",
+"vcvtsi2sd",
+"r64,x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vcvtsi2ss",
+"r32,x,x",
+{
+"ffmpeg": 2,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vcvtss2sd",
+"x,x,x",
+{
+"glibc": 11
+}
+],
+[
+"silicon-vex",
+"vcvttps2dq",
+"y,y",
+{
+"ffmpeg": 1,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vcvttsd2si",
+"x,r32",
+{
+"glibc": 34
+}
+],
+[
+"silicon-vex",
+"vcvttsd2si",
+"x,r64",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vcvttss2si",
+"x,r32",
+{
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vdivpd",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vdivps",
+"x,x,x",
+{
+"ffmpeg": 2,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vdivps",
+"y,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vdivsd",
+"x,x,x",
+{
+"glibc": 78
+}
+],
+[
+"silicon-vex",
+"vdivss",
+"x,x,x",
+{
+"ffmpeg": 1,
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vextractf128",
+"i,y,m",
+{
+"ffmpeg": 564
+}
+],
+[
+"silicon-vex",
+"vextractf128",
+"i,y,x",
+{
+"ffmpeg": 22,
+"glibc": 48,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vextracti128",
+"i,y,m",
+{
+"dav1d": 473,
+"ffmpeg": 134,
+"vpx": 10,
+"x264": 47
+}
+],
+[
+"silicon-vex",
+"vextracti128",
+"i,y,x",
+{
+"coreutils": 9,
+"dav1d": 390,
+"ffmpeg": 25,
+"glibc": 7,
+"vpx": 256,
+"x264": 59
+}
+],
+[
+"silicon-vex",
+"vextractps",
+"i,x,m",
+{
+"ffmpeg": 24,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd132pd",
+"m,x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd132pd",
+"m,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd132pd",
+"x,x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd132ps",
+"m,y,y",
+{
+"ffmpeg": 18,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vfmadd132ps",
+"y,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmadd132sd",
+"m,x,x",
+{
+"glibc": 93
+}
+],
+[
+"silicon-vex",
+"vfmadd132sd",
+"x,x,x",
+{
+"glibc": 214
+}
+],
+[
+"silicon-vex",
+"vfmadd213pd",
+"m,x,x",
+{
+"ffmpeg": 3,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd213pd",
+"m,y,y",
+{
+"ffmpeg": 2,
+"glibc": 139
+}
+],
+[
+"silicon-vex",
+"vfmadd213pd",
+"y,y,y",
+{
+"glibc": 113
+}
+],
+[
+"silicon-vex",
+"vfmadd213ps",
+"m,x,x",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-vex",
+"vfmadd213ps",
+"m,y,y",
+{
+"glibc": 109
+}
+],
+[
+"silicon-vex",
+"vfmadd213ps",
+"x,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vfmadd213ps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 61,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vfmadd213sd",
+"m,x,x",
+{
+"glibc": 375
+}
+],
+[
+"silicon-vex",
+"vfmadd213sd",
+"x,x,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmadd213ss",
+"x,x,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmadd231pd",
+"m,y,y",
+{
+"ffmpeg": 4,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmadd231pd",
+"x,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vfmadd231pd",
+"y,y,y",
+{
+"ffmpeg": 4,
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vfmadd231ps",
+"m,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vfmadd231ps",
+"m,y,y",
+{
+"ffmpeg": 35,
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmadd231ps",
+"x,x,x",
+{
+"ffmpeg": 11
+}
+],
+[
+"silicon-vex",
+"vfmadd231ps",
+"y,y,y",
+{
+"ffmpeg": 29,
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vfmadd231sd",
+"m,x,x",
+{
+"glibc": 30
+}
+],
+[
+"silicon-vex",
+"vfmadd231sd",
+"x,x,x",
+{
+"glibc": 37
+}
+],
+[
+"silicon-vex",
+"vfmaddsub213ps",
+"y,y,y",
+{
+"ffmpeg": 560
+}
+],
+[
+"silicon-vex",
+"vfmaddsub231ps",
+"y,y,y",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vfmsub132sd",
+"m,x,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmsub132sd",
+"x,x,x",
+{
+"glibc": 74
+}
+],
+[
+"silicon-vex",
+"vfmsub213pd",
+"m,y,y",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vfmsub213pd",
+"y,y,y",
+{
+"glibc": 15
+}
+],
+[
+"silicon-vex",
+"vfmsub213ps",
+"m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vfmsub213ps",
+"y,y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vfmsub213sd",
+"m,x,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfmsub231pd",
+"y,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vfmsub231ps",
+"y,y,y",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vfmsub231sd",
+"m,x,x",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vfmsub231sd",
+"x,x,x",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vfmsubadd213ps",
+"y,y,y",
+{
+"ffmpeg": 556
+}
+],
+[
+"silicon-vex",
+"vfnmadd132pd",
+"m,y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vfnmadd132ps",
+"m,y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vfnmadd132sd",
+"m,x,x",
+{
+"glibc": 11
+}
+],
+[
+"silicon-vex",
+"vfnmadd132sd",
+"x,x,x",
+{
+"glibc": 57
+}
+],
+[
+"silicon-vex",
+"vfnmadd213pd",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vfnmadd213pd",
+"y,y,y",
+{
+"glibc": 7
+}
+],
+[
+"silicon-vex",
+"vfnmadd213ps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 10,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vfnmadd213sd",
+"m,x,x",
+{
+"glibc": 16
+}
+],
+[
+"silicon-vex",
+"vfnmadd231pd",
+"m,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vfnmadd231pd",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vfnmadd231pd",
+"y,y,y",
+{
+"ffmpeg": 2,
+"glibc": 13
+}
+],
+[
+"silicon-vex",
+"vfnmadd231ps",
+"m,y,y",
+{
+"ffmpeg": 4,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vfnmadd231ps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 14
+}
+],
+[
+"silicon-vex",
+"vfnmadd231sd",
+"m,x,x",
+{
+"glibc": 20
+}
+],
+[
+"silicon-vex",
+"vfnmadd231sd",
+"x,x,x",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vgatherdpd",
+"x,m,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vgatherdpd",
+"y,m,y",
+{
+"ffmpeg": 24,
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vgatherdps",
+"y,m,y",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vgatherqpd",
+"y,m,y",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vhaddps",
+"x,x,x",
+{
+"ffmpeg": 12
+}
+],
+[
+"silicon-vex",
+"vinsertf128",
+"i,m,y,y",
+{
+"ffmpeg": 6,
+"glibc": 22
+}
+],
+[
+"silicon-vex",
+"vinsertf128",
+"i,x,y,y",
+{
+"ffmpeg": 69,
+"glibc": 168,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vinserti128",
+"i,m,y,y",
+{
+"dav1d": 1525,
+"ffmpeg": 30,
+"vpx": 125,
+"x264": 172
+}
+],
+[
+"silicon-vex",
+"vinserti128",
+"i,x,y,y",
+{
+"dav1d": 285,
+"ffmpeg": 96,
+"glibc": 2,
+"vpx": 154,
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vlddqu",
+"m,x",
+{
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vlddqu",
+"m,y",
+{
+"vpx": 22
+}
+],
+[
+"silicon-vex",
+"vmaxpd",
+"y,y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vmaxps",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vmaxps",
+"y,y,y",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vminpd",
+"m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vminpd",
+"y,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vminps",
+"m,y,y",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vminps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vmovd",
+"m,x",
+{
+"dav1d": 444,
+"ffmpeg": 115,
+"glibc": 176,
+"vpx": 16,
+"x264": 261
+}
+],
+[
+"silicon-vex",
+"vmovd",
+"r32,x",
+{
+"coreutils": 1,
+"dav1d": 234,
+"ffmpeg": 388,
+"glibc": 28,
+"vpx": 121,
+"x264": 134
+}
+],
+[
+"silicon-vex",
+"vmovd",
+"x,m",
+{
+"dav1d": 385,
+"ffmpeg": 103,
+"glibc": 22,
+"vpx": 30,
+"x264": 129
+}
+],
+[
+"silicon-vex",
+"vmovd",
+"x,r32",
+{
+"coreutils": 1,
+"dav1d": 59,
+"ffmpeg": 34,
+"glibc": 82,
+"vpx": 56,
+"x264": 136
+}
+],
+[
+"silicon-vex",
+"vmovhlps",
+"x,x,x",
+{
+"ffmpeg": 32,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vmovhpd",
+"m,x,x",
+{
+"glibc": 60
+}
+],
+[
+"silicon-vex",
+"vmovhpd",
+"x,m",
+{
+"ffmpeg": 3
+}
+],
+[
+"silicon-vex",
+"vmovhps",
+"m,x,x",
+{
+"dav1d": 463,
+"ffmpeg": 368,
+"vpx": 10,
+"x264": 66
+}
+],
+[
+"silicon-vex",
+"vmovhps",
+"x,m",
+{
+"dav1d": 343,
+"ffmpeg": 449,
+"vpx": 7,
+"x264": 121
+}
+],
+[
+"silicon-vex",
+"vmovlhps",
+"x,x,x",
+{
+"ffmpeg": 20
+}
+],
+[
+"silicon-vex",
+"vmovlpd",
+"x,m",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vmovlps",
+"m,x,x",
+{
+"dav1d": 2,
+"ffmpeg": 11
+}
+],
+[
+"silicon-vex",
+"vmovlps",
+"x,m",
+{
+"ffmpeg": 38
+}
+],
+[
+"silicon-vex",
+"vmovmskpd",
+"y,r32",
+{
+"glibc": 17
+}
+],
+[
+"silicon-vex",
+"vmovmskps",
+"x,r32",
+{
+"ffmpeg": 24,
+"glibc": 10
+}
+],
+[
+"silicon-vex",
+"vmovmskps",
+"y,r32",
+{
+"glibc": 34,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmovntdq",
+"x,m",
+{
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vmovntdq",
+"y,m",
+{
+"glibc": 56,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vmovntps",
+"x,m",
+{
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vmovntps",
+"y,m",
+{
+"x264": 14
+}
+],
+[
+"silicon-vex",
+"vmovq",
+"m,x",
+{
+"dav1d": 686,
+"ffmpeg": 682,
+"glibc": 218,
+"vpx": 138,
+"x264": 370
+}
+],
+[
+"silicon-vex",
+"vmovq",
+"r64,x",
+{
+"dav1d": 30,
+"glibc": 65,
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vmovq",
+"x,m",
+{
+"dav1d": 435,
+"ffmpeg": 520,
+"glibc": 24,
+"vpx": 33,
+"x264": 204
+}
+],
+[
+"silicon-vex",
+"vmovq",
+"x,r64",
+{
+"coreutils": 2,
+"dav1d": 38,
+"ffmpeg": 4,
+"glibc": 169,
+"vpx": 6,
+"x264": 13
+}
+],
+[
+"silicon-vex",
+"vmovsd",
+"m,x",
+{
+"ffmpeg": 116,
+"glibc": 1208
+}
+],
+[
+"silicon-vex",
+"vmovsd",
+"x,m",
+{
+"ffmpeg": 1,
+"glibc": 128
+}
+],
+[
+"silicon-vex",
+"vmovsd",
+"x,x,x",
+{
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vmovshdup",
+"m,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vmovshdup",
+"m,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-vex",
+"vmovshdup",
+"x,x",
+{
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmovshdup",
+"y,y",
+{
+"ffmpeg": 412
+}
+],
+[
+"silicon-vex",
+"vmovsldup",
+"m,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vmovsldup",
+"m,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vmovsldup",
+"y,y",
+{
+"ffmpeg": 34
+}
+],
+[
+"silicon-vex",
+"vmovss",
+"m,x",
+{
+"ffmpeg": 3,
+"glibc": 129,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmovss",
+"x,m",
+{
+"ffmpeg": 12,
+"glibc": 89,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmovss",
+"x,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vmpsadbw",
+"i,x,x,x",
+{
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vmpsadbw",
+"i,y,y,y",
+{
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vmulpd",
+"m,x,x",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-vex",
+"vmulpd",
+"m,y,y",
+{
+"ffmpeg": 14,
+"glibc": 15
+}
+],
+[
+"silicon-vex",
+"vmulpd",
+"x,x,x",
+{
+"ffmpeg": 10,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vmulpd",
+"y,y,y",
+{
+"ffmpeg": 10,
+"glibc": 101
+}
+],
+[
+"silicon-vex",
+"vmulps",
+"m,x,x",
+{
+"ffmpeg": 91,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmulps",
+"m,y,y",
+{
+"ffmpeg": 159,
+"glibc": 4,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vmulps",
+"x,x,x",
+{
+"ffmpeg": 36,
+"x264": 13
+}
+],
+[
+"silicon-vex",
+"vmulps",
+"y,y,y",
+{
+"dav1d": 44,
+"ffmpeg": 2334,
+"glibc": 76,
+"x264": 22
+}
+],
+[
+"silicon-vex",
+"vmulsd",
+"m,x,x",
+{
+"glibc": 210
+}
+],
+[
+"silicon-vex",
+"vmulsd",
+"x,x,x",
+{
+"glibc": 931
+}
+],
+[
+"silicon-vex",
+"vmulss",
+"m,x,x",
+{
+"glibc": 3,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vmulss",
+"x,x,x",
+{
+"glibc": 2,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpabsb",
+"m,y",
+{
+"coreutils": 1
+}
+],
+[
+"silicon-vex",
+"vpabsb",
+"x,x",
+{
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpabsb",
+"y,y",
+{
+"dav1d": 18,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpabsd",
+"m,y",
+{
+"vpx": 1
+}
+],
+[
+"silicon-vex",
+"vpabsd",
+"x,x",
+{
+"x264": 11
+}
+],
+[
+"silicon-vex",
+"vpabsd",
+"y,y",
+{
+"vpx": 8,
+"x264": 30
+}
+],
+[
+"silicon-vex",
+"vpabsw",
+"x,x",
+{
+"ffmpeg": 196,
+"vpx": 12,
+"x264": 512
+}
+],
+[
+"silicon-vex",
+"vpabsw",
+"y,y",
+{
+"dav1d": 266,
+"ffmpeg": 46,
+"vpx": 625,
+"x264": 150
+}
+],
+[
+"silicon-vex",
+"vpackssdw",
+"m,x,x",
+{
+"ffmpeg": 4,
+"vpx": 136,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpackssdw",
+"m,y,y",
+{
+"dav1d": 52,
+"vpx": 19,
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vpackssdw",
+"x,x,x",
+{
+"dav1d": 111,
+"ffmpeg": 834,
+"x264": 70
+}
+],
+[
+"silicon-vex",
+"vpackssdw",
+"y,y,y",
+{
+"dav1d": 602,
+"ffmpeg": 601,
+"vpx": 104,
+"x264": 25
+}
+],
+[
+"silicon-vex",
+"vpacksswb",
+"m,y,y",
+{
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpacksswb",
+"x,x,x",
+{
+"dav1d": 30,
+"vpx": 9,
+"x264": 28
+}
+],
+[
+"silicon-vex",
+"vpacksswb",
+"y,y,y",
+{
+"dav1d": 57,
+"ffmpeg": 3,
+"x264": 14
+}
+],
+[
+"silicon-vex",
+"vpackusdw",
+"x,x,x",
+{
+"dav1d": 30,
+"vpx": 6,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpackusdw",
+"y,y,y",
+{
+"dav1d": 57,
+"ffmpeg": 9,
+"vpx": 22
+}
+],
+[
+"silicon-vex",
+"vpackuswb",
+"x,x,x",
+{
+"dav1d": 117,
+"ffmpeg": 352,
+"vpx": 18,
+"x264": 37
+}
+],
+[
+"silicon-vex",
+"vpackuswb",
+"y,y,y",
+{
+"dav1d": 441,
+"ffmpeg": 190,
+"vpx": 77,
+"x264": 31
+}
+],
+[
+"silicon-vex",
+"vpaddsb",
+"m,x,x",
+{
+"ffmpeg": 40
+}
+],
+[
+"silicon-vex",
+"vpaddsb",
+"m,y,y",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-vex",
+"vpaddsb",
+"x,x,x",
+{
+"ffmpeg": 50,
+"vpx": 15
+}
+],
+[
+"silicon-vex",
+"vpaddsb",
+"y,y,y",
+{
+"dav1d": 40
+}
+],
+[
+"silicon-vex",
+"vpaddsw",
+"m,x,x",
+{
+"ffmpeg": 8,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpaddsw",
+"m,y,y",
+{
+"dav1d": 12,
+"vpx": 20
+}
+],
+[
+"silicon-vex",
+"vpaddsw",
+"x,x,x",
+{
+"dav1d": 46,
+"ffmpeg": 36,
+"vpx": 16,
+"x264": 53
+}
+],
+[
+"silicon-vex",
+"vpaddsw",
+"y,y,y",
+{
+"dav1d": 485,
+"ffmpeg": 136,
+"vpx": 45,
+"x264": 34
+}
+],
+[
+"silicon-vex",
+"vpaddusb",
+"m,x,x",
+{
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpaddusb",
+"x,x,x",
+{
+"ffmpeg": 106,
+"vpx": 4,
+"x264": 17
+}
+],
+[
+"silicon-vex",
+"vpaddusb",
+"y,y,y",
+{
+"dav1d": 22,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpaddusw",
+"m,x,x",
+{
+"x264": 21
+}
+],
+[
+"silicon-vex",
+"vpaddusw",
+"m,y,y",
+{
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vpaddusw",
+"x,x,x",
+{
+"x264": 15
+}
+],
+[
+"silicon-vex",
+"vpaddusw",
+"y,y,y",
+{
+"x264": 9
+}
+],
+[
+"silicon-vex",
+"vpalignr",
+"i,m,x,x",
+{
+"dav1d": 3,
+"ffmpeg": 1,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpalignr",
+"i,x,x,x",
+{
+"dav1d": 54,
+"ffmpeg": 245,
+"x264": 77
+}
+],
+[
+"silicon-vex",
+"vpalignr",
+"i,y,y,y",
+{
+"dav1d": 57,
+"ffmpeg": 103,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpavgb",
+"m,x,x",
+{
+"ffmpeg": 6,
+"vpx": 2,
+"x264": 11
+}
+],
+[
+"silicon-vex",
+"vpavgb",
+"m,y,y",
+{
+"ffmpeg": 10,
+"vpx": 95,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vpavgb",
+"x,x,x",
+{
+"dav1d": 2,
+"ffmpeg": 162,
+"x264": 93
+}
+],
+[
+"silicon-vex",
+"vpavgb",
+"y,y,y",
+{
+"dav1d": 21,
+"vpx": 14,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vpavgw",
+"m,x,x",
+{
+"ffmpeg": 6,
+"vpx": 4,
+"x264": 12
+}
+],
+[
+"silicon-vex",
+"vpavgw",
+"m,y,y",
+{
+"dav1d": 14,
+"ffmpeg": 14,
+"vpx": 115,
+"x264": 3
+}
+],
+[
+"silicon-vex",
+"vpavgw",
+"x,x,x",
+{
+"dav1d": 23,
+"ffmpeg": 153,
+"vpx": 3,
+"x264": 48
+}
+],
+[
+"silicon-vex",
+"vpavgw",
+"y,y,y",
+{
+"dav1d": 145,
+"ffmpeg": 16,
+"vpx": 5,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpblendd",
+"i,m,x,x",
+{
+"dav1d": 13
+}
+],
+[
+"silicon-vex",
+"vpblendd",
+"i,m,y,y",
+{
+"dav1d": 73
+}
+],
+[
+"silicon-vex",
+"vpblendd",
+"i,x,x,x",
+{
+"dav1d": 76
+}
+],
+[
+"silicon-vex",
+"vpblendd",
+"i,y,y,y",
+{
+"dav1d": 614,
+"ffmpeg": 84,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpblendvb",
+"x,m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vpblendvb",
+"x,x,x,x",
+{
+"dav1d": 36,
+"ffmpeg": 4,
+"x264": 5
+}
+],
+[
+"silicon-vex",
+"vpblendvb",
+"y,m,y,y",
+{
+"dav1d": 20,
+"ffmpeg": 12
+}
+],
+[
+"silicon-vex",
+"vpblendvb",
+"y,y,y,y",
+{
+"dav1d": 239,
+"ffmpeg": 8
+}
+],
+[
+"silicon-vex",
+"vpblendw",
+"i,m,x,x",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-vex",
+"vpblendw",
+"i,m,y,y",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-vex",
+"vpblendw",
+"i,x,x,x",
+{
+"dav1d": 39,
+"x264": 42
+}
+],
+[
+"silicon-vex",
+"vpblendw",
+"i,y,y,y",
+{
+"dav1d": 250,
+"ffmpeg": 58,
+"x264": 25
+}
+],
+[
+"silicon-vex",
+"vpbroadcastb",
+"m,x",
+{
+"dav1d": 27,
+"ffmpeg": 14,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpbroadcastb",
+"m,y",
+{
+"dav1d": 94
+}
+],
+[
+"silicon-vex",
+"vpbroadcastb",
+"x,x",
+{
+"dav1d": 9,
+"ffmpeg": 3,
+"glibc": 2,
+"vpx": 6,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpbroadcastb",
+"x,y",
+{
+"dav1d": 59,
+"ffmpeg": 3,
+"glibc": 16
+}
+],
+[
+"silicon-vex",
+"vpbroadcastd",
+"m,x",
+{
+"dav1d": 296,
+"ffmpeg": 2,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpbroadcastd",
+"m,y",
+{
+"dav1d": 1858,
+"ffmpeg": 68,
+"vpx": 2,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vpbroadcastd",
+"x,x",
+{
+"dav1d": 24,
+"glibc": 2,
+"vpx": 23
+}
+],
+[
+"silicon-vex",
+"vpbroadcastd",
+"x,y",
+{
+"dav1d": 15,
+"ffmpeg": 19,
+"glibc": 8,
+"vpx": 68,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpbroadcastq",
+"m,x",
+{
+"dav1d": 30
+}
+],
+[
+"silicon-vex",
+"vpbroadcastq",
+"m,y",
+{
+"dav1d": 446,
+"x264": 3
+}
+],
+[
+"silicon-vex",
+"vpbroadcastq",
+"x,y",
+{
+"dav1d": 9,
+"ffmpeg": 16,
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vpbroadcastw",
+"m,x",
+{
+"dav1d": 69,
+"ffmpeg": 3,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpbroadcastw",
+"m,y",
+{
+"dav1d": 162,
+"ffmpeg": 234,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vpbroadcastw",
+"x,x",
+{
+"dav1d": 5,
+"ffmpeg": 24,
+"vpx": 2,
+"x264": 5
+}
+],
+[
+"silicon-vex",
+"vpbroadcastw",
+"x,y",
+{
+"dav1d": 117,
+"ffmpeg": 80,
+"vpx": 18,
+"x264": 29
+}
+],
+[
+"silicon-vex",
+"vpclmulqdq",
+"i,x,x,x",
+{
+"coreutils": 26
+}
+],
+[
+"silicon-vex",
+"vpclmulqdq",
+"i,y,y,y",
+{
+"coreutils": 10
+}
+],
+[
+"silicon-vex",
+"vpcmpgtq",
+"y,y,y",
+{
+"ffmpeg": 8
+}
+],
+[
+"silicon-vex",
+"vperm2f128",
+"i,m,y,y",
+{
+"ffmpeg": 412
+}
+],
+[
+"silicon-vex",
+"vperm2f128",
+"i,y,y,y",
+{
+"ffmpeg": 268
+}
+],
+[
+"silicon-vex",
+"vperm2i128",
+"i,m,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vperm2i128",
+"i,y,y,y",
+{
+"dav1d": 226,
+"ffmpeg": 130,
+"vpx": 109,
+"x264": 11
+}
+],
+[
+"silicon-vex",
+"vpermd",
+"m,y,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-vex",
+"vpermd",
+"y,y,y",
+{
+"dav1d": 44,
+"ffmpeg": 98,
+"vpx": 20,
+"x264": 17
+}
+],
+[
+"silicon-vex",
+"vpermilpd",
+"i,x,x",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vpermilps",
+"m,y,y",
+{
+"ffmpeg": 84
+}
+],
+[
+"silicon-vex",
+"vpermilps",
+"y,y,y",
+{
+"ffmpeg": 52
+}
+],
+[
+"silicon-vex",
+"vpermpd",
+"i,y,y",
+{
+"ffmpeg": 54
+}
+],
+[
+"silicon-vex",
+"vpermps",
+"m,y,y",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vpermps",
+"y,y,y",
+{
+"ffmpeg": 12,
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vpermq",
+"i,m,y",
+{
+"dav1d": 120,
+"vpx": 9
+}
+],
+[
+"silicon-vex",
+"vpermq",
+"i,y,y",
+{
+"dav1d": 533,
+"ffmpeg": 178,
+"vpx": 65,
+"x264": 70
+}
+],
+[
+"silicon-vex",
+"vpextrb",
+"i,x,m",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-vex",
+"vpextrd",
+"i,x,m",
+{
+"dav1d": 339,
+"ffmpeg": 8,
+"vpx": 1,
+"x264": 25
+}
+],
+[
+"silicon-vex",
+"vpextrd",
+"i,x,r32",
+{
+"dav1d": 144,
+"glibc": 94,
+"vpx": 11,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpextrq",
+"i,x,m",
+{
+"ffmpeg": 8
+}
+],
+[
+"silicon-vex",
+"vpextrq",
+"i,x,r64",
+{
+"dav1d": 28,
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vpextrw",
+"i,x,m",
+{
+"dav1d": 53,
+"ffmpeg": 4,
+"vpx": 10,
+"x264": 9
+}
+],
+[
+"silicon-vex",
+"vpextrw",
+"i,x,r32",
+{
+"ffmpeg": 40,
+"vpx": 12
+}
+],
+[
+"silicon-vex",
+"vpgatherdd",
+"y,m,y",
+{
+"dav1d": 228
+}
+],
+[
+"silicon-vex",
+"vpgatherdq",
+"y,m,y",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-vex",
+"vphaddd",
+"m,y,y",
+{
+"vpx": 4
+}
+],
+[
+"silicon-vex",
+"vphaddd",
+"x,x,x",
+{
+"dav1d": 14,
+"x264": 22
+}
+],
+[
+"silicon-vex",
+"vphaddd",
+"y,y,y",
+{
+"dav1d": 228,
+"vpx": 65,
+"x264": 3
+}
+],
+[
+"silicon-vex",
+"vphaddsw",
+"x,x,x",
+{
+"dav1d": 1,
+"vpx": 2
+}
+],
+[
+"silicon-vex",
+"vphaddsw",
+"y,y,y",
+{
+"vpx": 3
+}
+],
+[
+"silicon-vex",
+"vphaddw",
+"m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vphaddw",
+"x,x,x",
+{
+"dav1d": 19,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vphaddw",
+"y,y,y",
+{
+"dav1d": 212,
+"ffmpeg": 8,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vphminposuw",
+"x,x",
+{
+"dav1d": 1,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpinsrb",
+"i,m,x,x",
+{
+"dav1d": 30,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vpinsrb",
+"i,r32,x,x",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-vex",
+"vpinsrd",
+"i,m,x,x",
+{
+"dav1d": 198,
+"ffmpeg": 8,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpinsrd",
+"i,r32,x,x",
+{
+"coreutils": 6,
+"x264": 3
+}
+],
+[
+"silicon-vex",
+"vpinsrq",
+"i,m,x,x",
+{
+"dav1d": 1,
+"ffmpeg": 8,
+"vpx": 28
+}
+],
+[
+"silicon-vex",
+"vpinsrw",
+"i,m,x,x",
+{
+"dav1d": 93,
+"ffmpeg": 21,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vpinsrw",
+"i,r32,x,x",
+{
+"ffmpeg": 40
+}
+],
+[
+"silicon-vex",
+"vpmaddubsw",
+"m,x,x",
+{
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpmaddubsw",
+"m,y,y",
+{
+"dav1d": 214,
+"ffmpeg": 64
+}
+],
+[
+"silicon-vex",
+"vpmaddubsw",
+"x,x,x",
+{
+"dav1d": 148,
+"ffmpeg": 2,
+"vpx": 13,
+"x264": 298
+}
+],
+[
+"silicon-vex",
+"vpmaddubsw",
+"y,y,y",
+{
+"dav1d": 1071,
+"ffmpeg": 161,
+"vpx": 260,
+"x264": 86
+}
+],
+[
+"silicon-vex",
+"vpmaddwd",
+"m,x,x",
+{
+"dav1d": 5,
+"ffmpeg": 2234,
+"x264": 92
+}
+],
+[
+"silicon-vex",
+"vpmaddwd",
+"m,y,y",
+{
+"dav1d": 33,
+"ffmpeg": 1241,
+"vpx": 79,
+"x264": 44
+}
+],
+[
+"silicon-vex",
+"vpmaddwd",
+"x,x,x",
+{
+"dav1d": 279,
+"vpx": 4,
+"x264": 109
+}
+],
+[
+"silicon-vex",
+"vpmaddwd",
+"y,y,y",
+{
+"dav1d": 1853,
+"ffmpeg": 559,
+"vpx": 455,
+"x264": 44
+}
+],
+[
+"silicon-vex",
+"vpmaxsb",
+"y,y,y",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-vex",
+"vpmaxsd",
+"m,y,y",
+{
+"dav1d": 105,
+"ffmpeg": 10
+}
+],
+[
+"silicon-vex",
+"vpmaxsd",
+"x,x,x",
+{
+"dav1d": 11
+}
+],
+[
+"silicon-vex",
+"vpmaxsd",
+"y,y,y",
+{
+"dav1d": 435,
+"ffmpeg": 8,
+"glibc": 2,
+"vpx": 22
+}
+],
+[
+"silicon-vex",
+"vpmaxsw",
+"m,x,x",
+{
+"ffmpeg": 24
+}
+],
+[
+"silicon-vex",
+"vpmaxsw",
+"m,y,y",
+{
+"ffmpeg": 19
+}
+],
+[
+"silicon-vex",
+"vpmaxsw",
+"x,x,x",
+{
+"dav1d": 43,
+"ffmpeg": 266,
+"vpx": 20,
+"x264": 163
+}
+],
+[
+"silicon-vex",
+"vpmaxsw",
+"y,y,y",
+{
+"dav1d": 290,
+"ffmpeg": 354,
+"vpx": 39,
+"x264": 23
+}
+],
+[
+"silicon-vex",
+"vpmaxub",
+"m,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-vex",
+"vpmaxub",
+"m,y,y",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-vex",
+"vpmaxub",
+"x,x,x",
+{
+"ffmpeg": 6,
+"vpx": 29,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpmaxub",
+"y,y,y",
+{
+"dav1d": 123,
+"ffmpeg": 1,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpmaxud",
+"y,y,y",
+{
+"dav1d": 24
+}
+],
+[
+"silicon-vex",
+"vpmaxuw",
+"m,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpmaxuw",
+"y,y,y",
+{
+"dav1d": 67,
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vpminsd",
+"m,y,y",
+{
+"dav1d": 5,
+"ffmpeg": 14,
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vpminsd",
+"x,x,x",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpminsd",
+"y,y,y",
+{
+"dav1d": 535,
+"ffmpeg": 8,
+"vpx": 22
+}
+],
+[
+"silicon-vex",
+"vpminsw",
+"m,x,x",
+{
+"dav1d": 5,
+"ffmpeg": 95,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpminsw",
+"m,y,y",
+{
+"ffmpeg": 39,
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vpminsw",
+"x,x,x",
+{
+"dav1d": 61,
+"ffmpeg": 214,
+"vpx": 6,
+"x264": 47
+}
+],
+[
+"silicon-vex",
+"vpminsw",
+"y,y,y",
+{
+"dav1d": 379,
+"ffmpeg": 338,
+"vpx": 16,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpminub",
+"m,x,x",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-vex",
+"vpminub",
+"m,y,y",
+{
+"dav1d": 5,
+"glibc": 16
+}
+],
+[
+"silicon-vex",
+"vpminub",
+"x,x,x",
+{
+"dav1d": 2,
+"ffmpeg": 20,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpminub",
+"y,y,y",
+{
+"dav1d": 130,
+"ffmpeg": 9,
+"glibc": 144,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpminud",
+"m,y,y",
+{
+"glibc": 12
+}
+],
+[
+"silicon-vex",
+"vpminud",
+"y,y,y",
+{
+"glibc": 76
+}
+],
+[
+"silicon-vex",
+"vpminuw",
+"x,x,x",
+{
+"dav1d": 1,
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vpminuw",
+"y,y,y",
+{
+"dav1d": 74,
+"ffmpeg": 44
+}
+],
+[
+"silicon-vex",
+"vpmovmskb",
+"x,r32",
+{
+"dav1d": 2,
+"glibc": 34,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpmovmskb",
+"y,r32",
+{
+"coreutils": 1,
+"dav1d": 11,
+"glibc": 996,
+"vpx": 11,
+"x264": 11
+}
+],
+[
+"silicon-vex",
+"vpmovsxbw",
+"m,x",
+{
+"dav1d": 58
+}
+],
+[
+"silicon-vex",
+"vpmovsxbw",
+"m,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpmovsxbw",
+"x,x",
+{
+"dav1d": 39
+}
+],
+[
+"silicon-vex",
+"vpmovsxbw",
+"x,y",
+{
+"dav1d": 64,
+"ffmpeg": 116
+}
+],
+[
+"silicon-vex",
+"vpmovsxwd",
+"m,x",
+{
+"dav1d": 7
+}
+],
+[
+"silicon-vex",
+"vpmovsxwd",
+"m,y",
+{
+"vpx": 8
+}
+],
+[
+"silicon-vex",
+"vpmovsxwd",
+"x,x",
+{
+"dav1d": 3,
+"vpx": 12,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpmovsxwd",
+"x,y",
+{
+"ffmpeg": 15,
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vpmovzxbd",
+"m,y",
+{
+"dav1d": 14
+}
+],
+[
+"silicon-vex",
+"vpmovzxbw",
+"m,x",
+{
+"dav1d": 54,
+"ffmpeg": 8,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpmovzxbw",
+"m,y",
+{
+"dav1d": 245,
+"ffmpeg": 267,
+"x264": 36
+}
+],
+[
+"silicon-vex",
+"vpmovzxbw",
+"x,x",
+{
+"dav1d": 30,
+"vpx": 8
+}
+],
+[
+"silicon-vex",
+"vpmovzxbw",
+"x,y",
+{
+"coreutils": 2,
+"dav1d": 49,
+"ffmpeg": 9,
+"vpx": 54
+}
+],
+[
+"silicon-vex",
+"vpmovzxdq",
+"x,y",
+{
+"coreutils": 8,
+"vpx": 8
+}
+],
+[
+"silicon-vex",
+"vpmovzxwd",
+"m,x",
+{
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpmovzxwd",
+"m,y",
+{
+"dav1d": 5,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vpmovzxwd",
+"x,x",
+{
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vpmovzxwd",
+"x,y",
+{
+"coreutils": 4,
+"dav1d": 5,
+"vpx": 182,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpmovzxwq",
+"m,y",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-vex",
+"vpmuldq",
+"x,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vpmuldq",
+"y,y,y",
+{
+"ffmpeg": 20,
+"vpx": 24
+}
+],
+[
+"silicon-vex",
+"vpmulhrsw",
+"m,x,x",
+{
+"dav1d": 27,
+"ffmpeg": 356,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpmulhrsw",
+"m,y,y",
+{
+"dav1d": 304,
+"ffmpeg": 242,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpmulhrsw",
+"x,x,x",
+{
+"dav1d": 163,
+"ffmpeg": 86,
+"x264": 28
+}
+],
+[
+"silicon-vex",
+"vpmulhrsw",
+"y,y,y",
+{
+"dav1d": 1658,
+"ffmpeg": 252,
+"x264": 31
+}
+],
+[
+"silicon-vex",
+"vpmulhuw",
+"m,y,y",
+{
+"x264": 5
+}
+],
+[
+"silicon-vex",
+"vpmulhuw",
+"x,x,x",
+{
+"dav1d": 33
+}
+],
+[
+"silicon-vex",
+"vpmulhuw",
+"y,y,y",
+{
+"dav1d": 9,
+"x264": 5
+}
+],
+[
+"silicon-vex",
+"vpmulhw",
+"m,x,x",
+{
+"vpx": 1
+}
+],
+[
+"silicon-vex",
+"vpmulhw",
+"x,x,x",
+{
+"dav1d": 4,
+"vpx": 31
+}
+],
+[
+"silicon-vex",
+"vpmulhw",
+"y,y,y",
+{
+"dav1d": 152,
+"vpx": 44
+}
+],
+[
+"silicon-vex",
+"vpmulld",
+"m,y,y",
+{
+"dav1d": 245,
+"ffmpeg": 1,
+"glibc": 1,
+"x264": 18
+}
+],
+[
+"silicon-vex",
+"vpmulld",
+"x,x,x",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpmulld",
+"y,y,y",
+{
+"dav1d": 623,
+"ffmpeg": 5,
+"glibc": 10,
+"vpx": 8,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpmullw",
+"m,x,x",
+{
+"dav1d": 9,
+"ffmpeg": 18,
+"x264": 17
+}
+],
+[
+"silicon-vex",
+"vpmullw",
+"m,y,y",
+{
+"dav1d": 58,
+"ffmpeg": 42,
+"x264": 14
+}
+],
+[
+"silicon-vex",
+"vpmullw",
+"x,x,x",
+{
+"dav1d": 37,
+"ffmpeg": 16,
+"vpx": 8,
+"x264": 18
+}
+],
+[
+"silicon-vex",
+"vpmullw",
+"y,y,y",
+{
+"dav1d": 109,
+"ffmpeg": 206,
+"vpx": 10,
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vpmuludq",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vpmuludq",
+"x,x,x",
+{
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpmuludq",
+"y,y,y",
+{
+"glibc": 10
+}
+],
+[
+"silicon-vex",
+"vpsadbw",
+"m,x,x",
+{
+"x264": 171
+}
+],
+[
+"silicon-vex",
+"vpsadbw",
+"m,y,y",
+{
+"ffmpeg": 8,
+"vpx": 326
+}
+],
+[
+"silicon-vex",
+"vpsadbw",
+"x,x,x",
+{
+"x264": 101
+}
+],
+[
+"silicon-vex",
+"vpsadbw",
+"y,y,y",
+{
+"ffmpeg": 8,
+"x264": 114
+}
+],
+[
+"silicon-vex",
+"vpshufb",
+"m,x,x",
+{
+"dav1d": 42,
+"ffmpeg": 32,
+"vpx": 35,
+"x264": 102
+}
+],
+[
+"silicon-vex",
+"vpshufb",
+"m,y,y",
+{
+"dav1d": 33,
+"ffmpeg": 146,
+"vpx": 78,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpshufb",
+"x,x,x",
+{
+"coreutils": 15,
+"dav1d": 143,
+"ffmpeg": 150,
+"glibc": 1,
+"x264": 40
+}
+],
+[
+"silicon-vex",
+"vpshufb",
+"y,y,y",
+{
+"coreutils": 15,
+"dav1d": 1010,
+"ffmpeg": 232,
+"vpx": 151,
+"x264": 52
+}
+],
+[
+"silicon-vex",
+"vpshufd",
+"i,m,x",
+{
+"dav1d": 4,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpshufd",
+"i,m,y",
+{
+"dav1d": 7
+}
+],
+[
+"silicon-vex",
+"vpshufd",
+"i,x,x",
+{
+"dav1d": 212,
+"ffmpeg": 112,
+"glibc": 10,
+"vpx": 12,
+"x264": 110
+}
+],
+[
+"silicon-vex",
+"vpshufd",
+"i,y,y",
+{
+"dav1d": 400,
+"ffmpeg": 47,
+"vpx": 16,
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vpshufhw",
+"i,x,x",
+{
+"dav1d": 12,
+"ffmpeg": 31,
+"x264": 12
+}
+],
+[
+"silicon-vex",
+"vpshufhw",
+"i,y,y",
+{
+"dav1d": 6,
+"ffmpeg": 29
+}
+],
+[
+"silicon-vex",
+"vpshuflw",
+"i,m,x",
+{
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpshuflw",
+"i,x,x",
+{
+"dav1d": 53,
+"ffmpeg": 238,
+"vpx": 8,
+"x264": 147
+}
+],
+[
+"silicon-vex",
+"vpshuflw",
+"i,y,y",
+{
+"dav1d": 6,
+"ffmpeg": 29,
+"vpx": 12,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpsignb",
+"y,y,y",
+{
+"dav1d": 48
+}
+],
+[
+"silicon-vex",
+"vpsignd",
+"x,x,x",
+{
+"vpx": 8,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpsignd",
+"y,y,y",
+{
+"dav1d": 24,
+"ffmpeg": 10,
+"vpx": 20,
+"x264": 22
+}
+],
+[
+"silicon-vex",
+"vpsignw",
+"m,x,x",
+{
+"ffmpeg": 32,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpsignw",
+"m,y,y",
+{
+"ffmpeg": 24
+}
+],
+[
+"silicon-vex",
+"vpsignw",
+"x,x,x",
+{
+"ffmpeg": 18,
+"vpx": 8,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpsignw",
+"y,y,y",
+{
+"dav1d": 76,
+"ffmpeg": 57,
+"vpx": 10,
+"x264": 13
+}
+],
+[
+"silicon-vex",
+"vpslld",
+"i,x,x",
+{
+"dav1d": 18,
+"ffmpeg": 2,
+"glibc": 9,
+"vpx": 13,
+"x264": 64
+}
+],
+[
+"silicon-vex",
+"vpslld",
+"i,y,y",
+{
+"dav1d": 173,
+"ffmpeg": 12,
+"glibc": 32,
+"vpx": 1,
+"x264": 21
+}
+],
+[
+"silicon-vex",
+"vpslld",
+"x,x,x",
+{
+"ffmpeg": 18,
+"x264": 22
+}
+],
+[
+"silicon-vex",
+"vpslld",
+"x,y,y",
+{
+"ffmpeg": 1,
+"x264": 14
+}
+],
+[
+"silicon-vex",
+"vpslldq",
+"i,x,x",
+{
+"dav1d": 12,
+"ffmpeg": 81,
+"x264": 26
+}
+],
+[
+"silicon-vex",
+"vpslldq",
+"i,y,y",
+{
+"dav1d": 23,
+"ffmpeg": 12,
+"x264": 8
+}
+],
+[
+"silicon-vex",
+"vpsllq",
+"i,x,x",
+{
+"dav1d": 20,
+"x264": 12
+}
+],
+[
+"silicon-vex",
+"vpsllq",
+"i,y,y",
+{
+"dav1d": 1,
+"ffmpeg": 5,
+"glibc": 20,
+"vpx": 12
+}
+],
+[
+"silicon-vex",
+"vpsllvd",
+"y,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vpsllw",
+"i,x,x",
+{
+"dav1d": 35,
+"ffmpeg": 72,
+"vpx": 1,
+"x264": 13
+}
+],
+[
+"silicon-vex",
+"vpsllw",
+"i,y,y",
+{
+"dav1d": 217,
+"ffmpeg": 22,
+"vpx": 3,
+"x264": 10
+}
+],
+[
+"silicon-vex",
+"vpsllw",
+"m,x,x",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-vex",
+"vpsllw",
+"x,x,x",
+{
+"ffmpeg": 4,
+"x264": 12
+}
+],
+[
+"silicon-vex",
+"vpsllw",
+"x,y,y",
+{
+"ffmpeg": 2,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"i,x,x",
+{
+"dav1d": 110,
+"ffmpeg": 1706,
+"glibc": 1,
+"vpx": 4,
+"x264": 103
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"i,y,y",
+{
+"dav1d": 1811,
+"ffmpeg": 1110,
+"glibc": 8,
+"vpx": 275
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"m,x,x",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"m,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"x,x,x",
+{
+"dav1d": 18,
+"x264": 40
+}
+],
+[
+"silicon-vex",
+"vpsrad",
+"x,y,y",
+{
+"dav1d": 90,
+"ffmpeg": 133,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpsravd",
+"y,y,y",
+{
+"ffmpeg": 10
+}
+],
+[
+"silicon-vex",
+"vpsraw",
+"i,x,x",
+{
+"dav1d": 36,
+"ffmpeg": 439,
+"vpx": 25,
+"x264": 136
+}
+],
+[
+"silicon-vex",
+"vpsraw",
+"i,y,y",
+{
+"dav1d": 195,
+"ffmpeg": 269,
+"vpx": 158,
+"x264": 46
+}
+],
+[
+"silicon-vex",
+"vpsraw",
+"x,y,y",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vpsrld",
+"i,x,x",
+{
+"dav1d": 31,
+"ffmpeg": 20,
+"glibc": 5,
+"vpx": 8,
+"x264": 120
+}
+],
+[
+"silicon-vex",
+"vpsrld",
+"i,y,y",
+{
+"dav1d": 454,
+"ffmpeg": 2,
+"glibc": 23,
+"vpx": 9,
+"x264": 50
+}
+],
+[
+"silicon-vex",
+"vpsrld",
+"x,x,x",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-vex",
+"vpsrldq",
+"i,x,x",
+{
+"coreutils": 6,
+"dav1d": 117,
+"ffmpeg": 99,
+"vpx": 34,
+"x264": 110
+}
+],
+[
+"silicon-vex",
+"vpsrldq",
+"i,y,y",
+{
+"dav1d": 60,
+"vpx": 80,
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpsrlq",
+"i,x,x",
+{
+"dav1d": 37,
+"ffmpeg": 50,
+"vpx": 24,
+"x264": 5
+}
+],
+[
+"silicon-vex",
+"vpsrlq",
+"i,y,y",
+{
+"dav1d": 34,
+"ffmpeg": 16,
+"glibc": 37,
+"vpx": 50
+}
+],
+[
+"silicon-vex",
+"vpsrlq",
+"m,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-vex",
+"vpsrlq",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-vex",
+"vpsrlvd",
+"x,x,x",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-vex",
+"vpsrlvd",
+"y,y,y",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vpsrlw",
+"i,x,x",
+{
+"dav1d": 75,
+"ffmpeg": 175,
+"vpx": 27,
+"x264": 74
+}
+],
+[
+"silicon-vex",
+"vpsrlw",
+"i,y,y",
+{
+"dav1d": 318,
+"ffmpeg": 36,
+"vpx": 25,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vpsrlw",
+"m,y,y",
+{
+"dav1d": 104
+}
+],
+[
+"silicon-vex",
+"vpsrlw",
+"x,x,x",
+{
+"dav1d": 7
+}
+],
+[
+"silicon-vex",
+"vpsubsb",
+"x,x,x",
+{
+"ffmpeg": 20,
+"vpx": 6
+}
+],
+[
+"silicon-vex",
+"vpsubsb",
+"y,y,y",
+{
+"dav1d": 32
+}
+],
+[
+"silicon-vex",
+"vpsubsw",
+"x,x,x",
+{
+"dav1d": 30,
+"vpx": 2
+}
+],
+[
+"silicon-vex",
+"vpsubsw",
+"y,y,y",
+{
+"dav1d": 306
+}
+],
+[
+"silicon-vex",
+"vpsubusb",
+"m,x,x",
+{
+"ffmpeg": 6,
+"x264": 3
+}
+],
+[
+"silicon-vex",
+"vpsubusb",
+"x,x,x",
+{
+"dav1d": 1,
+"ffmpeg": 554,
+"vpx": 72,
+"x264": 122
+}
+],
+[
+"silicon-vex",
+"vpsubusb",
+"y,y,y",
+{
+"dav1d": 313,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpsubusw",
+"m,x,x",
+{
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpsubusw",
+"m,y,y",
+{
+"x264": 1
+}
+],
+[
+"silicon-vex",
+"vpsubusw",
+"x,x,x",
+{
+"dav1d": 1,
+"ffmpeg": 68,
+"x264": 80
+}
+],
+[
+"silicon-vex",
+"vpsubusw",
+"y,y,y",
+{
+"dav1d": 141,
+"ffmpeg": 2,
+"x264": 6
+}
+],
+[
+"silicon-vex",
+"vptest",
+"x,x",
+{
+"vpx": 4,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vptest",
+"y,y",
+{
+"dav1d": 2,
+"x264": 7
+}
+],
+[
+"silicon-vex",
+"vpunpckhbw",
+"m,y,y",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-vex",
+"vpunpckhbw",
+"x,x,x",
+{
+"dav1d": 27,
+"ffmpeg": 231,
+"vpx": 8,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpunpckhbw",
+"y,y,y",
+{
+"dav1d": 368,
+"ffmpeg": 86,
+"vpx": 167,
+"x264": 13
+}
+],
+[
+"silicon-vex",
+"vpunpckhdq",
+"m,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-vex",
+"vpunpckhdq",
+"x,x,x",
+{
+"dav1d": 6,
+"ffmpeg": 383,
+"vpx": 14,
+"x264": 172
+}
+],
+[
+"silicon-vex",
+"vpunpckhdq",
+"y,y,y",
+{
+"dav1d": 239,
+"ffmpeg": 260,
+"vpx": 22,
+"x264": 16
+}
+],
+[
+"silicon-vex",
+"vpunpckhqdq",
+"m,x,x",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-vex",
+"vpunpckhqdq",
+"x,x,x",
+{
+"dav1d": 38,
+"ffmpeg": 325,
+"vpx": 14,
+"x264": 384
+}
+],
+[
+"silicon-vex",
+"vpunpckhqdq",
+"y,y,y",
+{
+"dav1d": 205,
+"ffmpeg": 69,
+"vpx": 26,
+"x264": 25
+}
+],
+[
+"silicon-vex",
+"vpunpckhwd",
+"m,x,x",
+{
+"ffmpeg": 20,
+"x264": 4
+}
+],
+[
+"silicon-vex",
+"vpunpckhwd",
+"x,x,x",
+{
+"dav1d": 93,
+"ffmpeg": 806,
+"vpx": 38,
+"x264": 181
+}
+],
+[
+"silicon-vex",
+"vpunpckhwd",
+"y,y,y",
+{
+"dav1d": 674,
+"ffmpeg": 737,
+"vpx": 121,
+"x264": 28
+}
+],
+[
+"silicon-vex",
+"vpunpcklbw",
+"m,y,y",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-vex",
+"vpunpcklbw",
+"x,x,x",
+{
+"dav1d": 78,
+"ffmpeg": 591,
+"vpx": 5,
+"x264": 127
+}
+],
+[
+"silicon-vex",
+"vpunpcklbw",
+"y,y,y",
+{
+"dav1d": 481,
+"ffmpeg": 86,
+"vpx": 199,
+"x264": 38
+}
+],
+[
+"silicon-vex",
+"vpunpckldq",
+"x,x,x",
+{
+"dav1d": 35,
+"ffmpeg": 373,
+"glibc": 64,
+"vpx": 26,
+"x264": 231
+}
+],
+[
+"silicon-vex",
+"vpunpckldq",
+"y,y,y",
+{
+"dav1d": 286,
+"ffmpeg": 265,
+"vpx": 33,
+"x264": 14
+}
+],
+[
+"silicon-vex",
+"vpunpcklqdq",
+"m,y,y",
+{
+"dav1d": 27,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vpunpcklqdq",
+"x,x,x",
+{
+"dav1d": 31,
+"ffmpeg": 486,
+"glibc": 32,
+"vpx": 20,
+"x264": 243
+}
+],
+[
+"silicon-vex",
+"vpunpcklqdq",
+"y,y,y",
+{
+"dav1d": 235,
+"ffmpeg": 69,
+"vpx": 16,
+"x264": 39
+}
+],
+[
+"silicon-vex",
+"vpunpcklwd",
+"x,x,x",
+{
+"dav1d": 196,
+"ffmpeg": 894,
+"vpx": 32,
+"x264": 209
+}
+],
+[
+"silicon-vex",
+"vpunpcklwd",
+"y,y,y",
+{
+"dav1d": 726,
+"ffmpeg": 739,
+"vpx": 124,
+"x264": 30
+}
+],
+[
+"silicon-vex",
+"vroundpd",
+"i,y,y",
+{
+"glibc": 10
+}
+],
+[
+"silicon-vex",
+"vroundps",
+"i,y,y",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vroundsd",
+"i,x,x,x",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vroundss",
+"i,x,x,x",
+{
+"glibc": 2
+}
+],
+[
+"silicon-vex",
+"vshufpd",
+"i,x,x,x",
+{
+"dav1d": 8,
+"ffmpeg": 5
+}
+],
+[
+"silicon-vex",
+"vshufpd",
+"i,y,y,y",
+{
+"dav1d": 176,
+"ffmpeg": 48
+}
+],
+[
+"silicon-vex",
+"vshufps",
+"i,x,x,x",
+{
+"dav1d": 74,
+"ffmpeg": 137,
+"glibc": 29,
+"x264": 151
+}
+],
+[
+"silicon-vex",
+"vshufps",
+"i,y,y,y",
+{
+"dav1d": 66,
+"ffmpeg": 4203,
+"x264": 20
+}
+],
+[
+"silicon-vex",
+"vsubpd",
+"m,y,y",
+{
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vsubpd",
+"x,x,x",
+{
+"ffmpeg": 3
+}
+],
+[
+"silicon-vex",
+"vsubpd",
+"y,y,y",
+{
+"ffmpeg": 2,
+"glibc": 61
+}
+],
+[
+"silicon-vex",
+"vsubps",
+"m,x,x",
+{
+"ffmpeg": 4
+}
+],
+[
+"silicon-vex",
+"vsubps",
+"m,y,y",
+{
+"glibc": 5
+}
+],
+[
+"silicon-vex",
+"vsubps",
+"x,x,x",
+{
+"ffmpeg": 49,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vsubps",
+"y,y,y",
+{
+"ffmpeg": 2738,
+"glibc": 50,
+"x264": 2
+}
+],
+[
+"silicon-vex",
+"vsubsd",
+"m,x,x",
+{
+"glibc": 112
+}
+],
+[
+"silicon-vex",
+"vsubsd",
+"x,x,x",
+{
+"glibc": 707
+}
+],
+[
+"silicon-vex",
+"vsubss",
+"m,x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vsubss",
+"x,x,x",
+{
+"glibc": 4
+}
+],
+[
+"silicon-vex",
+"vucomisd",
+"m,x",
+{
+"glibc": 6
+}
+],
+[
+"silicon-vex",
+"vucomisd",
+"x,x",
+{
+"glibc": 35
+}
+],
+[
+"silicon-vex",
+"vucomiss",
+"m,x",
+{
+"glibc": 1
+}
+],
+[
+"silicon-vex",
+"vucomiss",
+"x,x",
+{
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vunpckhpd",
+"x,x,x",
+{
+"ffmpeg": 4,
+"glibc": 8
+}
+],
+[
+"silicon-vex",
+"vunpckhpd",
+"y,y,y",
+{
+"ffmpeg": 170,
+"glibc": 10
+}
+],
+[
+"silicon-vex",
+"vunpckhps",
+"x,x,x",
+{
+"ffmpeg": 13
+}
+],
+[
+"silicon-vex",
+"vunpckhps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vunpcklpd",
+"x,x,x",
+{
+"ffmpeg": 4,
+"glibc": 12
+}
+],
+[
+"silicon-vex",
+"vunpcklpd",
+"y,y,y",
+{
+"ffmpeg": 180,
+"glibc": 10
+}
+],
+[
+"silicon-vex",
+"vunpcklps",
+"x,x,x",
+{
+"ffmpeg": 14,
+"glibc": 12
+}
+],
+[
+"silicon-vex",
+"vunpcklps",
+"y,y,y",
+{
+"ffmpeg": 1,
+"glibc": 3
+}
+],
+[
+"silicon-vex",
+"vzeroall",
+"",
+{
+"glibc": 46
+}
+],
+[
+"vex",
+"vandnpd",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"vex",
+"vandnpd",
+"x,x,x",
+{
+"glibc": 79
+}
+],
+[
+"vex",
+"vandnpd",
+"y,y,y",
+{
+"glibc": 11
+}
+],
+[
+"vex",
+"vandnps",
+"m,y,y",
+{
+"glibc": 3
+}
+],
+[
+"vex",
+"vandnps",
+"x,x,x",
+{
+"glibc": 2
+}
+],
+[
+"vex",
+"vandnps",
+"y,y,y",
+{
+"glibc": 15
+}
+],
+[
+"vex",
+"vandpd",
+"m,x,x",
+{
+"glibc": 110
+}
+],
+[
+"vex",
+"vandpd",
+"m,y,y",
+{
+"glibc": 48
+}
+],
+[
+"vex",
+"vandpd",
+"x,x,x",
+{
+"glibc": 77
+}
+],
+[
+"vex",
+"vandpd",
+"y,y,y",
+{
+"glibc": 32
+}
+],
+[
+"vex",
+"vandps",
+"m,x,x",
+{
+"ffmpeg": 6,
+"glibc": 10,
+"x264": 2
+}
+],
+[
+"vex",
+"vandps",
+"m,y,y",
+{
+"ffmpeg": 1,
+"glibc": 37
+}
+],
+[
+"vex",
+"vandps",
+"x,x,x",
+{
+"ffmpeg": 6,
+"glibc": 2
+}
+],
+[
+"vex",
+"vandps",
+"y,y,y",
+{
+"glibc": 35
+}
+],
+[
+"vex",
+"vmovapd",
+"m,x",
+{
+"ffmpeg": 2,
+"glibc": 3
+}
+],
+[
+"vex",
+"vmovapd",
+"m,y",
+{
+"ffmpeg": 7
+}
+],
+[
+"vex",
+"vmovapd",
+"x,x",
+{
+"ffmpeg": 2,
+"glibc": 240
+}
+],
+[
+"vex",
+"vmovapd",
+"y,m",
+{
+"vpx": 9
+}
+],
+[
+"vex",
+"vmovapd",
+"y,y",
+{
+"ffmpeg": 5,
+"glibc": 32
+}
+],
+[
+"vex",
+"vmovaps",
+"m,x",
+{
+"ffmpeg": 51,
+"glibc": 224,
+"vpx": 1,
+"x264": 6
+}
+],
+[
+"vex",
+"vmovaps",
+"m,y",
+{
+"ffmpeg": 4215,
+"glibc": 57,
+"x264": 11
+}
+],
+[
+"vex",
+"vmovaps",
+"x,m",
+{
+"ffmpeg": 30,
+"glibc": 104,
+"vpx": 3,
+"x264": 4
+}
+],
+[
+"vex",
+"vmovaps",
+"x,x",
+{
+"ffmpeg": 1,
+"glibc": 7,
+"vpx": 2
+}
+],
+[
+"vex",
+"vmovaps",
+"y,m",
+{
+"ffmpeg": 3209,
+"glibc": 128,
+"x264": 42
+}
+],
+[
+"vex",
+"vmovaps",
+"y,y",
+{
+"ffmpeg": 16,
+"glibc": 33
+}
+],
+[
+"vex",
+"vmovddup",
+"m,x",
+{
+"dav1d": 5,
+"ffmpeg": 6,
+"x264": 123
+}
+],
+[
+"vex",
+"vmovddup",
+"m,y",
+{
+"x264": 4
+}
+],
+[
+"vex",
+"vmovddup",
+"x,x",
+{
+"glibc": 3,
+"x264": 16
+}
+],
+[
+"vex",
+"vmovdqa",
+"m,x",
+{
+"coreutils": 24,
+"dav1d": 588,
+"ffmpeg": 1854,
+"glibc": 10,
+"vpx": 100,
+"x264": 766
+}
+],
+[
+"vex",
+"vmovdqa",
+"m,y",
+{
+"coreutils": 15,
+"dav1d": 2265,
+"ffmpeg": 757,
+"glibc": 429,
+"vpx": 535,
+"x264": 177
+}
+],
+[
+"vex",
+"vmovdqa",
+"x,m",
+{
+"coreutils": 12,
+"dav1d": 713,
+"ffmpeg": 2275,
+"glibc": 62,
+"vpx": 94,
+"x264": 577
+}
+],
+[
+"vex",
+"vmovdqa",
+"x,x",
+{
+"coreutils": 7,
+"dav1d": 99,
+"ffmpeg": 147,
+"vpx": 58,
+"x264": 133
+}
+],
+[
+"vex",
+"vmovdqa",
+"y,m",
+{
+"coreutils": 5,
+"dav1d": 2776,
+"ffmpeg": 877,
+"glibc": 75,
+"vpx": 616,
+"x264": 180
+}
+],
+[
+"vex",
+"vmovdqa",
+"y,y",
+{
+"coreutils": 3,
+"dav1d": 656,
+"ffmpeg": 126,
+"glibc": 17,
+"vpx": 419,
+"x264": 25
+}
+],
+[
+"vex",
+"vmovdqu",
+"m,x",
+{
+"coreutils": 3,
+"dav1d": 865,
+"ffmpeg": 231,
+"glibc": 98,
+"vpx": 343,
+"x264": 476
+}
+],
+[
+"vex",
+"vmovdqu",
+"m,y",
+{
+"dav1d": 607,
+"ffmpeg": 1552,
+"glibc": 578,
+"vpx": 1091,
+"x264": 143
+}
+],
+[
+"vex",
+"vmovdqu",
+"x,m",
+{
+"dav1d": 71,
+"ffmpeg": 137,
+"glibc": 87,
+"vpx": 82,
+"x264": 23
+}
+],
+[
+"vex",
+"vmovdqu",
+"y,m",
+{
+"coreutils": 2,
+"dav1d": 68,
+"ffmpeg": 256,
+"glibc": 567,
+"vpx": 213,
+"x264": 2
+}
+],
+[
+"vex",
+"vmovdqu",
+"y,y",
+{
+"glibc": 8
+}
+],
+[
+"vex",
+"vmovupd",
+"m,x",
+{
+"ffmpeg": 26,
+"glibc": 35
+}
+],
+[
+"vex",
+"vmovupd",
+"m,y",
+{
+"glibc": 215
+}
+],
+[
+"vex",
+"vmovupd",
+"y,m",
+{
+"ffmpeg": 4,
+"glibc": 107
+}
+],
+[
+"vex",
+"vmovups",
+"m,x",
+{
+"ffmpeg": 11,
+"glibc": 7,
+"x264": 6
+}
+],
+[
+"vex",
+"vmovups",
+"m,y",
+{
+"ffmpeg": 31,
+"glibc": 259,
+"x264": 14
+}
+],
+[
+"vex",
+"vmovups",
+"y,m",
+{
+"ffmpeg": 4,
+"glibc": 157
+}
+],
+[
+"vex",
+"vorpd",
+"m,y,y",
+{
+"glibc": 26
+}
+],
+[
+"vex",
+"vorpd",
+"x,x,x",
+{
+"glibc": 84
+}
+],
+[
+"vex",
+"vorpd",
+"y,y,y",
+{
+"glibc": 24
+}
+],
+[
+"vex",
+"vorps",
+"m,y,y",
+{
+"glibc": 3
+}
+],
+[
+"vex",
+"vorps",
+"x,x,x",
+{
+"ffmpeg": 1,
+"glibc": 2
+}
+],
+[
+"vex",
+"vorps",
+"y,y,y",
+{
+"glibc": 21
+}
+],
+[
+"vex",
+"vpaddb",
+"m,x,x",
+{
+"ffmpeg": 10,
+"x264": 2
+}
+],
+[
+"vex",
+"vpaddb",
+"m,y,y",
+{
+"dav1d": 9,
+"ffmpeg": 2
+}
+],
+[
+"vex",
+"vpaddb",
+"x,x,x",
+{
+"ffmpeg": 39,
+"glibc": 96,
+"x264": 20
+}
+],
+[
+"vex",
+"vpaddb",
+"y,y,y",
+{
+"dav1d": 67,
+"ffmpeg": 35,
+"glibc": 272,
+"x264": 2
+}
+],
+[
+"vex",
+"vpaddd",
+"m,x,x",
+{
+"ffmpeg": 1060,
+"glibc": 4,
+"x264": 53
+}
+],
+[
+"vex",
+"vpaddd",
+"m,y,y",
+{
+"dav1d": 202,
+"ffmpeg": 866,
+"glibc": 9,
+"vpx": 182,
+"x264": 22
+}
+],
+[
+"vex",
+"vpaddd",
+"x,x,x",
+{
+"dav1d": 362,
+"ffmpeg": 1353,
+"glibc": 3,
+"vpx": 119,
+"x264": 632
+}
+],
+[
+"vex",
+"vpaddd",
+"y,y,y",
+{
+"dav1d": 2763,
+"ffmpeg": 996,
+"glibc": 29,
+"vpx": 968,
+"x264": 75
+}
+],
+[
+"vex",
+"vpaddq",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"vex",
+"vpaddq",
+"x,x,x",
+{
+"coreutils": 4,
+"ffmpeg": 8,
+"vpx": 11,
+"x264": 9
+}
+],
+[
+"vex",
+"vpaddq",
+"y,y,y",
+{
+"coreutils": 9,
+"ffmpeg": 2,
+"glibc": 22,
+"vpx": 20,
+"x264": 4
+}
+],
+[
+"vex",
+"vpaddw",
+"m,x,x",
+{
+"dav1d": 33,
+"ffmpeg": 318,
+"vpx": 23,
+"x264": 67
+}
+],
+[
+"vex",
+"vpaddw",
+"m,y,y",
+{
+"dav1d": 361,
+"ffmpeg": 48,
+"vpx": 58,
+"x264": 12
+}
+],
+[
+"vex",
+"vpaddw",
+"x,x,x",
+{
+"dav1d": 298,
+"ffmpeg": 2286,
+"vpx": 89,
+"x264": 1297
+}
+],
+[
+"vex",
+"vpaddw",
+"y,y,y",
+{
+"dav1d": 2143,
+"ffmpeg": 1314,
+"vpx": 1073,
+"x264": 374
+}
+],
+[
+"vex",
+"vpand",
+"m,x,x",
+{
+"coreutils": 1,
+"ffmpeg": 74,
+"glibc": 5,
+"vpx": 17,
+"x264": 41
+}
+],
+[
+"vex",
+"vpand",
+"m,y,y",
+{
+"dav1d": 70,
+"glibc": 30,
+"x264": 6
+}
+],
+[
+"vex",
+"vpand",
+"x,x,x",
+{
+"coreutils": 4,
+"dav1d": 17,
+"ffmpeg": 880,
+"glibc": 4,
+"vpx": 37,
+"x264": 125
+}
+],
+[
+"vex",
+"vpand",
+"y,y,y",
+{
+"coreutils": 1,
+"dav1d": 278,
+"ffmpeg": 231,
+"glibc": 152,
+"vpx": 38,
+"x264": 6
+}
+],
+[
+"vex",
+"vpandn",
+"m,x,x",
+{
+"ffmpeg": 46,
+"vpx": 21
+}
+],
+[
+"vex",
+"vpandn",
+"x,x,x",
+{
+"ffmpeg": 266,
+"glibc": 113,
+"vpx": 19,
+"x264": 5
+}
+],
+[
+"vex",
+"vpandn",
+"y,y,y",
+{
+"dav1d": 200,
+"ffmpeg": 8,
+"glibc": 274,
+"x264": 5
+}
+],
+[
+"vex",
+"vpcmpeqb",
+"m,x,x",
+{
+"glibc": 36,
+"vpx": 1
+}
+],
+[
+"vex",
+"vpcmpeqb",
+"m,y,y",
+{
+"coreutils": 2,
+"dav1d": 6,
+"glibc": 312
+}
+],
+[
+"vex",
+"vpcmpeqb",
+"x,x,x",
+{
+"dav1d": 1,
+"ffmpeg": 35,
+"glibc": 88,
+"vpx": 9,
+"x264": 24
+}
+],
+[
+"vex",
+"vpcmpeqb",
+"y,y,y",
+{
+"dav1d": 58,
+"ffmpeg": 20,
+"glibc": 458,
+"x264": 10
+}
+],
+[
+"vex",
+"vpcmpeqd",
+"m,x,x",
+{
+"ffmpeg": 18,
+"glibc": 14
+}
+],
+[
+"vex",
+"vpcmpeqd",
+"m,y,y",
+{
+"dav1d": 22,
+"glibc": 201
+}
+],
+[
+"vex",
+"vpcmpeqd",
+"x,x,x",
+{
+"dav1d": 11,
+"ffmpeg": 4,
+"glibc": 30,
+"vpx": 4,
+"x264": 4
+}
+],
+[
+"vex",
+"vpcmpeqd",
+"y,y,y",
+{
+"dav1d": 76,
+"ffmpeg": 29,
+"glibc": 242,
+"vpx": 5,
+"x264": 2
+}
+],
+[
+"vex",
+"vpcmpeqq",
+"y,y,y",
+{
+"x264": 1
+}
+],
+[
+"vex",
+"vpcmpeqw",
+"m,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"vex",
+"vpcmpeqw",
+"m,y,y",
+{
+"ffmpeg": 20
+}
+],
+[
+"vex",
+"vpcmpeqw",
+"x,x,x",
+{
+"ffmpeg": 299,
+"vpx": 8,
+"x264": 5
+}
+],
+[
+"vex",
+"vpcmpeqw",
+"y,y,y",
+{
+"dav1d": 38,
+"ffmpeg": 272,
+"x264": 2
+}
+],
+[
+"vex",
+"vpcmpgtb",
+"m,y,y",
+{
+"dav1d": 8
+}
+],
+[
+"vex",
+"vpcmpgtb",
+"x,x,x",
+{
+"dav1d": 6,
+"ffmpeg": 214,
+"glibc": 48,
+"vpx": 3
+}
+],
+[
+"vex",
+"vpcmpgtb",
+"y,y,y",
+{
+"dav1d": 45,
+"glibc": 136
+}
+],
+[
+"vex",
+"vpcmpgtd",
+"m,x,x",
+{
+"glibc": 10
+}
+],
+[
+"vex",
+"vpcmpgtd",
+"m,y,y",
+{
+"glibc": 14
+}
+],
+[
+"vex",
+"vpcmpgtd",
+"x,x,x",
+{
+"glibc": 7,
+"x264": 2
+}
+],
+[
+"vex",
+"vpcmpgtd",
+"y,y,y",
+{
+"dav1d": 45,
+"ffmpeg": 16,
+"glibc": 12,
+"vpx": 14,
+"x264": 2
+}
+],
+[
+"vex",
+"vpcmpgtw",
+"x,x,x",
+{
+"ffmpeg": 254,
+"vpx": 8,
+"x264": 23
+}
+],
+[
+"vex",
+"vpcmpgtw",
+"y,y,y",
+{
+"dav1d": 85,
+"vpx": 21
+}
+],
+[
+"vex",
+"vpor",
+"m,x,x",
+{
+"ffmpeg": 12,
+"glibc": 1,
+"x264": 1
+}
+],
+[
+"vex",
+"vpor",
+"m,y,y",
+{
+"x264": 2
+}
+],
+[
+"vex",
+"vpor",
+"x,x,x",
+{
+"dav1d": 43,
+"ffmpeg": 965,
+"glibc": 8,
+"vpx": 104,
+"x264": 135
+}
+],
+[
+"vex",
+"vpor",
+"y,y,y",
+{
+"dav1d": 270,
+"ffmpeg": 86,
+"glibc": 98,
+"vpx": 14,
+"x264": 46
+}
+],
+[
+"vex",
+"vpsubb",
+"m,x,x",
+{
+"dav1d": 4,
+"ffmpeg": 16
+}
+],
+[
+"vex",
+"vpsubb",
+"m,y,y",
+{
+"dav1d": 28,
+"ffmpeg": 6
+}
+],
+[
+"vex",
+"vpsubb",
+"x,x,x",
+{
+"dav1d": 6,
+"ffmpeg": 130,
+"x264": 18
+}
+],
+[
+"vex",
+"vpsubb",
+"y,y,y",
+{
+"dav1d": 60,
+"ffmpeg": 10
+}
+],
+[
+"vex",
+"vpsubd",
+"m,x,x",
+{
+"glibc": 3,
+"x264": 2
+}
+],
+[
+"vex",
+"vpsubd",
+"m,y,y",
+{
+"dav1d": 14,
+"ffmpeg": 3,
+"glibc": 6,
+"x264": 2
+}
+],
+[
+"vex",
+"vpsubd",
+"x,x,x",
+{
+"dav1d": 8,
+"ffmpeg": 652,
+"glibc": 5,
+"x264": 167
+}
+],
+[
+"vex",
+"vpsubd",
+"y,y,y",
+{
+"dav1d": 575,
+"ffmpeg": 137,
+"glibc": 22,
+"vpx": 64,
+"x264": 23
+}
+],
+[
+"vex",
+"vpsubq",
+"y,y,y",
+{
+"glibc": 7
+}
+],
+[
+"vex",
+"vpsubw",
+"m,x,x",
+{
+"dav1d": 7,
+"ffmpeg": 291,
+"vpx": 12,
+"x264": 78
+}
+],
+[
+"vex",
+"vpsubw",
+"m,y,y",
+{
+"dav1d": 93,
+"vpx": 377,
+"x264": 26
+}
+],
+[
+"vex",
+"vpsubw",
+"x,x,x",
+{
+"dav1d": 58,
+"ffmpeg": 1348,
+"vpx": 8,
+"x264": 1027
+}
+],
+[
+"vex",
+"vpsubw",
+"y,y,y",
+{
+"dav1d": 650,
+"ffmpeg": 817,
+"vpx": 550,
+"x264": 267
+}
+],
+[
+"vex",
+"vpxor",
+"m,x,x",
+{
+"coreutils": 8,
+"ffmpeg": 61,
+"vpx": 2,
+"x264": 2
+}
+],
+[
+"vex",
+"vpxor",
+"m,y,y",
+{
+"dav1d": 142,
+"ffmpeg": 1,
+"glibc": 6
+}
+],
+[
+"vex",
+"vpxor",
+"x,x,x",
+{
+"coreutils": 32,
+"dav1d": 35,
+"ffmpeg": 612,
+"glibc": 50,
+"vpx": 222,
+"x264": 232
+}
+],
+[
+"vex",
+"vpxor",
+"y,y,y",
+{
+"coreutils": 12,
+"dav1d": 340,
+"ffmpeg": 162,
+"glibc": 25,
+"x264": 63
+}
+],
+[
+"vex",
+"vxorpd",
+"m,x,x",
+{
+"glibc": 92
+}
+],
+[
+"vex",
+"vxorpd",
+"m,y,y",
+{
+"glibc": 1
+}
+],
+[
+"vex",
+"vxorpd",
+"x,x,x",
+{
+"ffmpeg": 3,
+"glibc": 193
+}
+],
+[
+"vex",
+"vxorpd",
+"y,y,y",
+{
+"ffmpeg": 2,
+"glibc": 30
+}
+],
+[
+"vex",
+"vxorps",
+"m,x,x",
+{
+"ffmpeg": 6,
+"glibc": 1
+}
+],
+[
+"vex",
+"vxorps",
+"m,y,y",
+{
+"ffmpeg": 108,
+"glibc": 3
+}
+],
+[
+"vex",
+"vxorps",
+"x,x,x",
+{
+"ffmpeg": 16,
+"glibc": 23,
+"vpx": 2
+}
+],
+[
+"vex",
+"vxorps",
+"y,y,y",
+{
+"ffmpeg": 1237,
+"glibc": 23,
+"x264": 2
+}
+],
+[
+"vex",
+"vzeroupper",
+"",
+{
+"coreutils": 13,
+"dav1d": 679,
+"ffmpeg": 255,
+"glibc": 662,
+"vpx": 163,
+"x264": 144
+}
+]
+],
 "rows": [
 [
 "adcb",

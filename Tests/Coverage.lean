@@ -819,7 +819,8 @@ def vectorCount : Nat := vectors.length
 -- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
 -- ⭐ D478 adds 6: addps, addpd, sqrtps, cmpeqps, cmpeqpd and cvtpd2ps at the unaligned 0x8(%rbx), each refused on
 -- both sides and priced by a plant. Runs, no new coverage ROW.
-theorem vector_count_is_1545 : vectorCount = 1545 := by decide
+-- ⭐ D600 adds 100: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), twelve LEAs for the address kinds, and two loads through FS with no displacement. Runs, no new coverage ROW.
+theorem vector_count_is_1645 : vectorCount = 1645 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1245,7 +1246,7 @@ theorem muldiv_all_kinds_and_widths_have_a_register_vector :
           | _ => false)))) = true := by decide
 
 /-- ⭐⭐ AND THE MEMORY CLAIM IS BACKED AT EXACTLY THE WIDTHS IT NAMES — `b` and
-`q`, no more and no less.
+`q` for `mul` and `imul`, all four for `div` and `b`, `l` and `q` for `idiv` (D600), no more and no less.
 
 ⛔ THIS IS THE GATE THE `shapes` COLUMN NEEDED AND `mem_dest_claims_are_backed`
 CANNOT GIVE: a memory operand that is a SOURCE is invisible to every
@@ -1254,13 +1255,13 @@ it.  Writing `m — b/w/l/q` would have been an over-claim no gate could see,
 which is D47's shape in the column beside the one D47 was about.  Stated as an
 EQUALITY so it fails in both directions: adding a `.w` memory vector without
 widening the row breaks it too. -/
-theorem muldiv_memory_vectors_are_exactly_b_and_q :
+theorem muldiv_memory_vectors_are_exactly_the_rows :
     (MulDivKind.all.map (fun k =>
       [Size.b, .w, .d, .q].filter (fun sz =>
         vectors.any (fun v => match v.instr.op with
           | .muldiv k' sz' (.mem _) => k' == k && sz' == sz
           | _ => false))))
-      = [[.b, .q], [.b, .q], [.b, .q], [.b, .q]] := by decide
+      = [[.b, .q], [.b, .q], [.b, .w, .d, .q], [.b, .d, .q]] := by decide
 
 /-- `imul`'s two- and three-operand forms have a vector at each ENCODABLE width,
 and none at `.b` — the other direction of `imulr_declined_widths_are_exactly_
@@ -1807,6 +1808,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
       -- D429: the variable blends write a vector register and name no address.
       | .vexblendv .. | .vexblendv256 .. => false
+      -- ⭐ D609, in the SAME COMMIT as the constructors: the blends' memory forms READ memory and write a vector register.
+      | .vexblendm .. | .vexblendvm .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
       -- and its memory form READS its m32/m64.
@@ -2803,20 +2806,20 @@ cross-check that this replaced — and why — is in the note on that function. 
 def segVectors : List Vec := vectors.filter (fun v => !(segEas v.instr).isEmpty)
 
 /-- And there are some, so the sweep below is not vacuous. -/
-theorem some_vector_carries_a_segment : segVectors.length = 31 := by decide
+theorem some_vector_carries_a_segment : segVectors.length = 34 := by decide
 
 /-- ⭐ EVERY LINEAR ADDRESS THIS MODEL COMPUTES THROUGH A SEGMENT IS CANONICAL,
-over every pre-state.  This is what bounds the departure named in
-`X86/Semantics.lean`. -/
+over every pre-state the vector runs (`statesFor`, since D600 §5: two loads move FS's base).  This is what bounds the
+departure named in `X86/Semantics.lean`. -/
 theorem segmentedAddressesAreCanonical :
     (segVectors.all (fun v =>
-      (preStates 1 8).all (fun s =>
+      (statesFor v 1 8).all (fun s =>
         (segEas v.instr).all (fun e =>
           canonical (e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)))))) = true := by decide
 
 /-- ⭐⭐ AND THE ADDRESSES LAND WHERE THE WINDOWS ARE — the claim D72 says the
 whole observability of this batch rests on.  Every segmented access resolves
-into a WATCHED window in every pre-state; a displacement chosen for realism
+into a WATCHED window in every pre-state the vector runs; a displacement chosen for realism
 alone would fail here rather than pass by reading zeros on both sides. -/
 theorem segmentedAddressesLandInAWatchedWindow :
     (segVectors.all (fun v =>
@@ -2825,7 +2828,7 @@ theorem segmentedAddressesLandInAWatchedWindow :
       -- sweep quietly not applying to it.
       | .lea _ _ _ => true
       | _ =>
-        (preStates 1 8).all (fun s =>
+        (statesFor v 1 8).all (fun s =>
           (segEas v.instr).all (fun e =>
             let a := e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)
             -- ⚠️ EIGHT BYTES, not the operand's own width: 8 is the widest
@@ -2860,8 +2863,8 @@ def touchesStack : Op → Bool
 def stackVectors : List Vec := vectors.filter (fun v => touchesStack v.instr.op)
 
 /-- And there are some, so the sweep below is not vacuous (counted from the AST: push 7, pop 5,
-call 3, ret 1, leave 1). -/
-theorem some_vectors_touch_the_stack : stackVectors.length = 17 := by decide
+call 3, ret 2 (D600: one with a `rep` prefix), leave 1). -/
+theorem some_vectors_touch_the_stack : stackVectors.length = 18 := by decide
 
 /-- ⭐⭐ EVERY IMPLICIT STACK ADDRESS IS CANONICAL, over every pre-state, so the departure named
 in `X86/Semantics.lean` (`Ea.addr`'s note) stays unreachable through the stack as well. A state

@@ -17,7 +17,7 @@ file ever exists on disk, so an interrupted probe cannot leave one behind
 harness, or a red proves only that the harness is broken
 ([[feedback-a-probe-must-create-its-condition]]).
 """
-import io, json, os, re, sys, contextlib
+import io, json, os, re, subprocess, sys, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS — see portable.strict_flags.
 # A script that declares no flags is the SHARPEST case: it ignores anything and
@@ -77,12 +77,19 @@ MUTATIONS = [
      'if kind == "segment" and False:\n        return "segment base %fs:/%gs: (P2 addition 1)"'),
     # ⭐ D599: the 32-bit address size, three ways it could be lost.
     ("a 32-bit address size is asked after the prefixes and the register files, so a locked or a vector one keeps their bucket (D599)",
-     '    if ADDR32_RE.search(ops.split("#", 1)[0]):      # ⭐ D599: before every other bucket, because the address is what no model form can say\n        return ADDR32\n    if kind == "lock":\n        return LOCK_BUCKET\n',
-     '    if kind == "lock":\n        return LOCK_BUCKET\n    if ADDR32_RE.search(ops.split("#", 1)[0]):\n        return ADDR32\n'),
+     '    if ADDR32_RE.search(ops.split("#", 1)[0]):      # ⭐ D599: before every other bucket, because the address is what no model form can say\n        return ADDR32\n    if SYSREG_RE.search(ops.split("#", 1)[0]):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n    if kind == "lock":\n        return LOCK_BUCKET\n',
+     '    if SYSREG_RE.search(ops.split("#", 1)[0]):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n    if kind == "lock":\n        return LOCK_BUCKET\n    if ADDR32_RE.search(ops.split("#", 1)[0]):\n        return ADDR32\n'),
     ("a 32-bit index with no base is not seen (D599)",
      'r"\\(\\s*(?:%s|(?:%%\\w+)?\\s*,\\s*%s)" % (_R32, _R32)', 'r"\\(\\s*(?:%s)" % _R32'),
     ("an annotation's parentheses are read as an address (D599)",
      'if ADDR32_RE.search(ops.split("#", 1)[0]):', 'if ADDR32_RE.search(ops):'),
+    # ⭐ D606: a system register as an operand, four ways it could be lost.
+    ("a system register is asked after the prefixes, so a locked or a segment one keeps their bucket (D606)",
+     '    if SYSREG_RE.search(ops.split("#", 1)[0]):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n', ''),
+    ("a segment override is read as a system register (D606)", r'd[br]\d+)\b(?!:)")', r'd[br]\d+)\b")'),
+    ("a control register is not seen (D606)", r'[cdefgs]s|cr\d+|', r'[cdefgs]s|'),
+    ("a system register is ruled in scope, so it is credited by mnemonic (D606)",
+     '    SYSREG:                                   False,', '    SYSREG:                                   True,'),
     ("the 32-bit address size is ruled in scope, so it is credited by mnemonic (D599)",
      '    ADDR32:                                   False,', '    ADDR32:                                   True,'),
     ("the ISA bucket default is a silent \"other\"",
@@ -802,7 +809,50 @@ def run(src):
     return code, buf.getvalue()
 
 
+def in_slices(n):
+    """⭐ D607: the same mutants, `n` slices side by side, each in its own copy of the tree (the selftest writes a stamp into docs/ and puts it back).
+    Every slice runs the control and the classifier's check itself. The lines come back in the list's order, and a mutant no slice answered for is a FAIL."""
+    import preflight_pool
+    import scratch
+    tmp, root = scratch.mkdtemp("x86lean-censusred-"), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    procs = []
+    for k in range(n):
+        preflight_pool.copy_tree(root, os.path.join(tmp, str(k)), skip=(".lake", "run", "vendor", ".git"))
+        procs.append(subprocess.Popen([sys.executable, os.path.join(tmp, str(k), "scripts", "census_redprobe.py"), "--slice", f"{k + 1}/{n}"],
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=os.path.join(tmp, str(k))))
+    got, heads, bad = {}, [], 0
+    for k, q in enumerate(procs):
+        out, _ = q.communicate()
+        for ln in out.split("\n"):
+            m = re.match(r"@(\d+) (.*)", ln)
+            if m:
+                got[int(m.group(1))] = m.group(2)
+            elif k == 0 and ("CONTROL" in ln or "CLASSIFIER" in ln):
+                heads.append(ln)
+        if q.returncode not in (0, 1) or not re.search(r"(?m)^census red probe: (PASS|FAIL)", out):
+            print(f"  ⛔ slice {k + 1}/{n} ended without a verdict, exit {q.returncode}:\n" + out[-800:])
+            bad += 1
+        elif "⛔ CONTROL" in out or "⛔ CLASSIFIER" in out:
+            print(f"  ⛔ slice {k + 1}/{n}: its harness is not green:\n" + out[-800:])
+            bad += 1
+    print("\n".join(heads + [got[i] for i in sorted(got)]))
+    lost = sorted(set(range(len(MUTATIONS))) - set(got))
+    for i in lost:
+        print(f"  ⛔ NO SLICE ANSWERED: {MUTATIONS[i][0]}")
+    red = sum("⛔" in x.split(" -> ")[0] or "BLIND" in x or "NOT CREDITED" in x for x in got.values())
+    if bad or lost or red:
+        print(f"census red probe: FAIL ({red} of {len(MUTATIONS)} mutations were not caught, {len(lost)} not read, {bad} slice(s) broken)")
+        return 1
+    print(f"census red probe: PASS (control + {len(MUTATIONS)} mutations, every one of them caught; {n} slices)")
+    return 0
+
+
 def main():
+    arg = sys.argv[sys.argv.index("--slice") + 1] if "--slice" in sys.argv[1:-1] else None
+    if arg is None:
+        return in_slices(max(1, min(6, (os.cpu_count() or 1))))
+    k, n = map(int, arg.split("/"))
+    mine = [i for i in range(len(MUTATIONS)) if i % n == k - 1]
     src = open(TARGET, encoding="utf-8").read()
     bad = []
     wrong, missing = classifier_selfcheck(src)
@@ -820,9 +870,10 @@ def main():
         print("census red probe: FAIL — the harness cannot report green, so no "
               "red below means anything.")
         return 1
-    for label, needle, repl in MUTATIONS:
+    for i in mine:
+        label, needle, repl = MUTATIONS[i]
         if src.count(needle) != 1:
-            print(f"  ⛔ ANCHOR MISSING ({src.count(needle)} hits): {label}")
+            print(f"@{i}   ⛔ ANCHOR MISSING ({src.count(needle)} hits): {label}")
             bad.append(label)
             continue
         code, out = run(src.replace(needle, repl))
@@ -833,7 +884,7 @@ def main():
                 "stamp-only": f"FAILS ONLY ON THE STALENESS STAMP ({', '.join(tags)}) — THE ARM IS BLIND",
                 "blind": "still PASSES — THE ARM IS BLIND",
                 "unreadable": f"FAILS, but its FAIL line cannot be read ({len(tags)} names) — NOT CREDITED"}[verdict]
-        print(("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}")
+        print(f"@{i} " + ("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}", flush=True)
         if not red:
             bad.append(label)
     if bad:

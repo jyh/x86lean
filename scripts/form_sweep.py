@@ -14,7 +14,11 @@ A form no vector runs is not a form the model lacks: it is one the words "differ
 THE TWO HALVES. The corpus half needs the binaries, and is committed (docs/FORM-COVERAGE.md.json). The vector half is in the tree. `--check` needs no corpus: it derives the document
 from that JSON and from the vectors as they are now, so a vector added or dropped reds it until the document is written again.
 
-NOT READ, and printed in the document: the silicon classes (their evidence is the hwprobe sets and the pins, not the vectors); the kernel's column; the encoding (`83 /7` and `81 /7`
+THE OTHER CLASSES (D604). What a processor or a VEX vector referees is credited by mnemonic too, so the same question is asked of it, operand shape by operand shape: is the form run by some
+probe or some vector? A probe's form is read from the bytes its generator or its `.S` file declares, and for the MMX probes, whose instruction is inline in C, from its rows' labels.
+An address is `Ea.offset`'s, whatever instruction carries it, so the second table answers for every class and is not asked again.
+
+NOT READ, and printed in the document: the kernel's column; the encoding (`83 /7` and `81 /7`
 are one shape; which of two encodings a byte string is, is XED's answer); an operand's VALUE (a shift by 0 is the shape a shift by 5 is).
 
 Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the document (about a minute)
@@ -23,6 +27,8 @@ Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the do
        form_sweep.py --selftest       no corpus
 rc 0 done · 1 the document is stale, or a selftest arm is red · 2 refused (nothing read, or a total that is not the census's)"""
 import collections
+import concurrent.futures
+import glob
 import json
 import multiprocessing
 import os
@@ -38,6 +44,13 @@ import portable as P  # noqa: E402
 
 DOC = os.path.join(ROOT, "docs", "FORM-COVERAGE.md")
 KERNEL = "vmlinux-kernel"
+# The census's classes beside (a), and the published field each belongs to.
+CLASSES = {"silicon": "silicon", "silicon-vex": "silicon", "silicon-evex": "silicon_evex", "vex": "vex", "bound": "bound"}
+# Probes whose instruction is inline in C: the generators' six MMX sets, whose rows are labelled `<mnemonic>_<rr|rm|mr|rg|gr>_...`, and the two MMX<->XMM moves.
+MMX_SETS = ["mk_mmxsil_rows.py"] + ["mk_mmxsil_rows.py --set-" + s for s in "bcdef"]
+MMX_LABEL = {"rr": "mm,mm", "rm": "m,mm", "mr": "mm,m", "rg": "mm,r32", "gr": "r32,mm"}
+MMX_IMM = {"pshufw", "palignr", "pinsrw", "pextrw"}
+MMX_MOVES = {"movq2dq": "mm,x", "movdq2q": "x,mm"}
 PREFIXES = {"lock", "rep", "repe", "repne", "repz", "repnz", "notrack", "data16", "bnd", "addr32", "rex64"}
 BRANCH = re.compile(r"^(?:j[a-z]+|call[ql]?|loop\w*|xbegin)$")
 NAMED = {**{r: "r64" for r in "rax rbx rcx rdx rsi rdi rbp rsp".split()}, **{r: "r32" for r in "eax ebx ecx edx esi edi ebp esp".split()},
@@ -143,7 +156,7 @@ def unprefixed(mn, ops):
 
 
 def read_file(job):
-    """(column, {(mnemonic, shape, address): n} over class (a), instructions read, class-(a) instructions) of one ELF file."""
+    """(column, {(class, mnemonic, shape, address): n} over every credited class, instructions read) of one ELF file."""
     col, path = job
     model, memo, cnt, total = D.model_mnemonics(), {}, collections.Counter(), 0
     with subprocess.Popen(D.OBJDUMP_DISASM + [path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1 << 20) as pr:
@@ -152,9 +165,9 @@ def read_file(job):
             key = (mn, kind, ops, evex)
             got = memo.get(key)
             if got is None:
-                cov = D._decide(D.width_key(mn, ops), D.isa_bucket(mn, ops, kind, evex), model)[1]
+                _row, cov, cls = D._decide(D.width_key(mn, ops), D.isa_bucket(mn, ops, kind, evex), model)
                 name, rest = unprefixed(mn, ops)
-                got = (name, *form(name.split()[-1], rest)) if cov else False
+                got = ("a" if cov else cls, name, *form(name.split()[-1], rest)) if cov or cls in CLASSES else False
                 if len(memo) > 400000:
                     memo.clear()
                 memo[key] = got
@@ -199,6 +212,79 @@ def vector_forms(vecs):
     return shapes, addrs
 
 
+def probe_texts():
+    """[(source, the x86 functions' names and bytes)] of every probed operation a generator declares: `{"fn", fn_at, LEN, {bytes}}`, the line the silicon join reads."""
+    import primitive_census as PC
+    names = list(dict.fromkeys([g for g, *_rest in PC.SILICON_PATHS] + MMX_SETS + sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "hwprobe", "mk_*_rows.py"))
+                                                                            if os.path.basename(f) not in {g.split()[0] for g, *_ in PC.SILICON_PATHS})))
+
+    def one(g):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "hwprobe", g.split()[0])] + g.split()[1:], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return g, r.returncode, r.stdout
+    with open(os.path.join(ROOT, "hwprobe", "mmx87_probe.c"), encoding="utf-8") as fh:
+        c = fh.read()
+    with concurrent.futures.ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
+        return list(ex.map(one, names)) + [("mmx87_probe.c", 0, c)]
+
+
+def probe_forms(texts, asm_files):
+    """({mnemonic: {shape}}, {source: operations read}) of every probe: the generators' declared bytes, the `<name>_at` functions of the `.S` files, the inline probes' row labels."""
+    shapes, read, ops = collections.defaultdict(set), collections.Counter(), []
+
+    def add(mn, text):
+        name, rest = unprefixed(mn, text)
+        shapes[name].add(form(name.split()[-1], rest)[0])
+    for g, _rc, out in texts:
+        got = re.findall(r'(?m)^\s*\{"(\w+)", \w+_at, (\d+), (?:\d+, )?\{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?$', out)
+        for fn, n, bs in got:
+            b = [x.strip() for x in bs.split(",")]
+            if len(b) != int(n):
+                raise SystemExit("⛔ form_sweep REFUSES: %s declares %s bytes for %s and lists %d" % (g, n, fn, len(b)))
+            ops.append(b)
+        read[g] += len(got)
+        if g in MMX_SETS:
+            for mn, k in set(re.findall(r'(?m)^\s*\{"([a-z0-9]+)_(%s)_' % "|".join(MMX_LABEL), out)):
+                shapes[mn].add(("i," if mn in MMX_IMM else "") + MMX_LABEL[k])
+                read[g] += 1
+        elif g == "mk_mmxmov_rows.py":
+            for mn in set(re.findall(r'(?m)^\s*\{"(%s)_' % "|".join(MMX_MOVES), out)):
+                shapes[mn].add(MMX_MOVES[mn])
+                read[g] += 1
+        elif g == "mmx87_probe.c":                  # `ROW(emms_p0, P0, "emms")`: an instruction with no operand is its text
+            for mn in set(re.findall(r'(?m)^ROW\(\w+, \w+, "([a-z0-9]+)"\)', out)):
+                shapes[mn].add("")
+                read[g] += 1
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
+        s = os.path.join(td, "p.S")
+        with open(s, "w", encoding="utf-8") as fh:
+            fh.write(".text\n" + "".join("p%d: .byte %s\n" % (n, ",".join(b)) for n, b in enumerate(ops)))
+        for f in [s] + sorted(asm_files):
+            o = os.path.join(td, os.path.basename(f) + ".o")
+            r = subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", f, "-o", o], capture_output=True, text=True)
+            if r.returncode:
+                raise SystemExit("⛔ form_sweep REFUSES: %s does not assemble: %s" % (os.path.basename(f), r.stderr[:200]))
+            text = subprocess.run(D.OBJDUMP_DISASM + [o], capture_output=True, text=True, check=True).stdout
+            for part in re.split(r"(?m)^(?=[0-9a-f]+ <)", text):
+                m = re.match(r"[0-9a-f]+ <(\w+)>:\n", part)
+                if m and (f == s or m.group(1).endswith("_at")):
+                    got = next(instructions(part.splitlines()[1:]), None)
+                    if got:
+                        add(got[0], got[2])
+                        read[os.path.basename(f)] += f != s
+    return shapes, read
+
+
+def referee_gaps(rows, shapes, probes):
+    """{class: ({(mnemonic, shape): {column: n}} nothing runs, the class's instances)}."""
+    out = {}
+    for cls, mn, shape, cols in rows:
+        d, n = out.setdefault(cls, (collections.defaultdict(collections.Counter), [0]))
+        n[0] += sum(cols.values())
+        if shape not in shapes.get(mn, ()) and shape not in probes.get(mn, ()):
+            d[(mn, shape)].update(cols)
+    return {c: (d, n[0]) for c, (d, n) in out.items()}
+
+
 def gaps(rows, shapes, addrs):
     """The covered instances no vector runs: ({(mnemonic, shape): {column: n}}, {address: {column: n}}, {address: n} run, covered, with an address)."""
     sh, ad, run, cov, mem = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter), collections.Counter(), 0, 0
@@ -224,7 +310,9 @@ def table(d, head):
     return out
 
 
-def document(data, shapes, addrs, nvec):
+def document(data, shapes, addrs, nvec, probes=None):
+    ref = referee_gaps(data.get("referees", []), shapes, probes or {})
+    label = {"silicon": "silicon, legacy", "silicon-vex": "silicon, VEX", "silicon-evex": "silicon, EVEX", "vex": "VEX, differential", "bound": "bounded"}
     sh, ad, run, cov, mem = gaps(data["rows"], shapes, addrs)
     a, b = (sum(sum(c.values()) for c in d.values()) for d in (sh, ad))
     f = lambda n: format(n, ",")
@@ -238,10 +326,29 @@ def document(data, shapes, addrs, nvec):
         "- **Addresses:** %s of %s covered instances with an address (%.2f %%), over %d address kinds; the vectors run %d of the corpus's %d." % (
             f(b), f(mem), 100 * b / mem, len(ad), len(run), len(run) + len(ad)), "",
         "An address kind is what the model's `Ea.offset` computes: `segment:base+index*scale+displacement`. `nop`'s operand is no access and is not counted.",
-        "NOT READ: the silicon classes (their evidence is the hwprobe sets); the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);",
+        "NOT READ: the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);",
         "operand values.", "",
         "## Addresses no vector runs", ""] + table(ad, "| instances | address | columns |") + ["",
-        "## Operand shapes no vector of that mnemonic runs", ""] + table(sh, "| instances | form | columns |")) + "\n"
+        "## Operand shapes no vector of that mnemonic runs", ""] + table(sh, "| instances | form | columns |") + ["",
+        "## The other classes: operand shapes no probe and no vector of that mnemonic runs (D604)", "",
+        "The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from",
+        "the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.", ""]
+        + ["- **%s:** %s of %s instances, over %d (mnemonic, shape) pairs." % (label[c], f(sum(sum(x.values()) for x in ref[c][0].values())), f(ref[c][1]), len(ref[c][0])) for c in label if c in ref]
+        + [x for c in label if c in ref and ref[c][0] for x in ["", "### " + label[c][0].upper() + label[c][1:], ""] + table(ref[c][0], "| instances | form | columns |")]) + "\n"
+
+
+def published(c):
+    """{published field: instances} of one census column, for the classes beside (a)."""
+    return {k: c.get(k, 0) for k in sorted(set(CLASSES.values()))}
+
+
+def refuse_classes(got, census):
+    """Why the other classes are not the census's, or None; `got` is {column: {published field: instances}}."""
+    for g in sorted(census):
+        have = {k: got.get(g, {}).get(k, 0) for k in published(census[g])}
+        if have != published(census[g]):
+            return "%s: read %s; the census publishes %s" % (g, have, published(census[g]))
+    return None
 
 
 def refuse_totals(total, cov, census):
@@ -257,20 +364,25 @@ def sweep(corpus):
     jobs = [(g, f) for g in sorted(os.listdir(corpus)) if os.path.isdir(os.path.join(corpus, g))
             for f in D.elf_targets([os.path.join(d, n) for d, _s, ns in os.walk(os.path.join(corpus, g)) for n in ns])]
     jobs.sort(key=lambda j: -os.path.getsize(j[1]))
-    rows, total, cov = collections.defaultdict(collections.Counter), collections.Counter(), collections.Counter()
+    rows, total, cov, other = collections.defaultdict(collections.Counter), collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
     with multiprocessing.Pool(min(3, os.cpu_count() or 1)) as pool:
         for g, cnt, n in pool.imap_unordered(read_file, jobs):
             total[g] += n
             for key, k in cnt.items():
-                cov[g] += k
+                if key[0] == "a":
+                    cov[g] += k
+                else:
+                    other[g][CLASSES[key[0]]] += k
                 if g != KERNEL:
-                    rows[key][g] += k
+                    rows[key if key[0] == "a" else key[:3]][g] += k
     J = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
-    why = refuse_totals(total, cov, {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c})
+    census = {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c}
+    why = refuse_totals(total, cov, census) or refuse_classes(other, census)
     if why or not rows:
         print("⛔ form_sweep REFUSES: %s" % (why or "nothing read"))
         return 2
-    data = {"rows": [[*k, dict(sorted(c.items()))] for k, c in sorted(rows.items())]}
+    data = {"rows": [[*k[1:], dict(sorted(c.items()))] for k, c in sorted(rows.items()) if k[0] == "a"],
+            "referees": [[*k, dict(sorted(c.items()))] for k, c in sorted(rows.items()) if k[0] != "a"]}
     with open(DOC + ".json", "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=0, sort_keys=True)
         fh.write("\n")
@@ -280,7 +392,11 @@ def sweep(corpus):
 def derive():
     vecs = vectors()
     with open(DOC + ".json", encoding="utf-8") as fh:
-        return document(json.load(fh), *vector_forms(vecs), len(vecs))
+        data = json.load(fh)
+    probes, read = probe_forms(probe_texts(), glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")])
+    if not data["referees"] or sum(read.values()) < 1000:
+        raise SystemExit("⛔ form_sweep REFUSES: %d probed operations read, %d rows of the other classes" % (sum(read.values()), len(data["referees"])))
+    return document(data, *vector_forms(vecs), len(vecs), probes)
 
 
 def write():
@@ -295,7 +411,8 @@ def check():
     try:
         have, want = open(DOC, encoding="utf-8").read(), derive()
         J = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
-        rows = json.load(open(DOC + ".json", encoding="utf-8"))["rows"]
+        data = json.load(open(DOC + ".json", encoding="utf-8"))
+        rows, referees = data["rows"], data["referees"]
     except (OSError, ValueError, KeyError) as e:
         print("⛔ form_sweep: docs/FORM-COVERAGE.md or its JSON cannot be read (%s)" % e)
         return 2
@@ -303,6 +420,14 @@ def check():
     for _mn, _sh, _ad, cols in rows:
         cov.update(cols)
     bad = {g: (cov.get(g, 0), c["covered"]) for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c and g != KERNEL and cov.get(g, 0) != c["covered"]}
+    got = collections.defaultdict(collections.Counter)
+    for cls, _mn, _sh, cols in referees:
+        for g, n in cols.items():
+            got[g][CLASSES[cls]] += n
+    why = refuse_classes(got, {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c and g != KERNEL})
+    if why:
+        print("⛔ form_sweep: the JSON's other classes are not the census's: %s. The census moved: form_sweep.py --corpus DIR" % why)
+        return 1
     if bad:
         print("⛔ form_sweep: the JSON's covered instances are not the census's: %s. The census moved: form_sweep.py --corpus DIR" % bad)
         return 1
@@ -358,6 +483,33 @@ def selftest():
     c = {"vpx": {"total": 9, "covered": 8}}
     say(refuse_totals({"vpx": 9}, {"vpx": 8}, c) is None and refuse_totals({"vpx": 9}, {"vpx": 7}, c) and refuse_totals({"vpx": 8}, {"vpx": 8}, c) and refuse_totals({}, {}, c),
         "a pass whose instructions or covered instances are not the census's, or that missed a column, is refused")
+    # D604: the other classes
+    gen = '  {"pmaxsw_rr_edge0", OP_PMAXSW, 0},\n  {"pmaxsw_rm_edge0", OP_PMAXSW, 1},\n  {"pshufw_rr_i1", OP_PSHUFW, 0},\n  {"pinsrw_gr_e0", OP_PINSRW, 0},\n'
+    mov, c87 = '  {"movq2dq_s0", OP_MOVQ2DQ},\n', 'ROW(emms_p0, P0, "emms")\nROW(st_movd_m_p0, P0, "movd %%mm0, %1")\n'
+    op = '  {"x_a", x_a_at, 4, {0xc5, 0xf1, 0xfe, 0xc2}},\n'
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
+        s = os.path.join(td, "t_ops.S")
+        with open(s, "w", encoding="utf-8") as fh:
+            fh.write(".text\nt_f:\n movq %rdi, %rax\nt_f_at:\n vpaddd (%rax), %ymm1, %ymm2\n ret\n")
+        pr, read = probe_forms([("mk_mmxsil_rows.py --set-f", 0, gen), ("mk_x_rows.py", 0, op), ("mk_mmxmov_rows.py", 0, mov), ("mmx87_probe.c", 0, c87)], [s])
+        try:
+            probe_forms([("mk_x_rows.py", 0, op.replace(" 4,", " 5,"))], [])
+            say(False, "a generator that declares another length than it lists refuses the run")
+        except SystemExit:
+            say(True, "a generator that declares another length than it lists refuses the run")
+    say(pr["vpaddd"] == {"x,x,x", "m,y,y"}, "a probe's form is read from its generator's bytes and from its `.S` function, at the `_at` label (%s)" % sorted(pr["vpaddd"]))
+    say("movq" not in pr, "what a probe function does before its `_at` label is no evidence")
+    say(pr["pmaxsw"] == {"mm,mm", "m,mm"} and pr["pshufw"] == {"i,mm,mm"} and pr["pinsrw"] == {"i,r32,mm"} and pr["movq2dq"] == {"mm,x"} and pr["emms"] == {""} and "movd" not in pr,
+        "an inline MMX probe's form is read from its rows' labels (%s)" % dict((k, sorted(v)) for k, v in pr.items() if k[0] in "pme"))
+    refs = [["silicon", "pmaxsw", "mm,mm", {"vpx": 3}], ["silicon", "pmaxsw", "x,x", {"vpx": 2}], ["silicon-vex", "vpaddd", "m,y,y", {"x264": 4}], ["vex", "vpaddd", "i,x", {"x264": 1}]]
+    g = referee_gaps(refs, {"vpaddd": {"i,x"}, "pminsw": {"x,x"}}, pr)
+    say({c: (dict(d), n) for c, (d, n) in g.items()} == {"silicon": ({("pmaxsw", "x,x"): {"vpx": 2}}, 5), "silicon-vex": ({}, 4), "vex": ({}, 1)},
+        "a shape is asked of its own mnemonic, class by class, and a probe or a vector answers")
+    c = {"vpx": {"silicon": 5, "vex": 1}}
+    say(refuse_classes({"vpx": {"silicon": 5, "vex": 1}}, c) is None and refuse_classes({"vpx": {"silicon": 4, "vex": 1}}, c) and refuse_classes({}, c) and refuse_classes({"vpx": {"silicon": 5, "vex": 1, "bound": 1}}, c),
+        "a pass whose other classes are not the census's is refused")
+    d3 = document({"rows": rows, "referees": refs}, {"movw": {"r16,m"}, "vpaddd": {"i,x"}}, {"-:base+-+0": 1}, 2, pr)
+    say("- **silicon, legacy:** 2 of 5 instances, over 1 " in d3 and "- **VEX, differential:** 0 of 1 instances" in d3 and "| 2 | `pmaxsw` `x,x` | vpx 2 |" in d3, "the document prints each class's gap and its forms")
     print("form_sweep selftest: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

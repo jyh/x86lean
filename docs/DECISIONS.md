@@ -47712,6 +47712,79 @@ user-space ones, equal the published figures to the instruction.
   The assembly class's gap rises by 321, so the roster's shares move in the second decimal.
 - **Owed to row 311:** the vectors. The page names them in order.
 
+## D600 — Row 311 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the operand shapes and the address kinds D599 found no referee had run
+
+**Why.** `docs/FORM-COVERAGE.md`: 131,648 covered instances are in 86 operand shapes no differential vector runs, and 349,768 are at 15 address kinds none runs. An index
+register occurs in 3 vectors of 1,835, each time at scale 4.
+
+### 1. The design
+1. **One vector a shape,** 86 of them, each a sibling of one the table has: the same constructor at the width, the operand kind or the condition that was missing. Nothing is added to the model.
+2. **The addresses are tested by LEA, and then by the shapes.** LEA shows `Ea.offset` whole, over registers that sweep the adversarial values, with no memory to be mapped: twelve vectors
+   `lea` from RCX and RDX (the swept `c`, and the complement of `a`), one for each kind without a segment. A dropped index, a scale read as another, a base read as an index and a lost carry are each a different RAX.
+3. **A memory shape carries a compensated address** where it can: RBX, RSI and RDI are fixed in every pre-state, so `-0x3fd0(%rbx,%rsi,2)` is 0x2000, the swept quadword. A wrong scale reads outside the
+   window, where both models would read zeros; but then this model's own read is the wrong one, and x86isa's is the swept value.
+4. **Not run, and said so:** `fs:base+0` and `fs:none+0` (2,948 instances, glibc but for 4). FS's base is 0x1fd8 in every pre-state, so each needs a register holding 0x28, or reads outside the window. `fs:base+disp` is run.
+5. The vectors are APPENDED to `vectors`, grouped by mnemonic, so no existing case moves.
+
+### 2. Predictions
+- **P1.** x86isa runs all 98 and agrees on every case: 98 × 88 = 8,624 more cases, 178,823 in all, 0 unexplained, and the 3,197 declared divergences unmoved. The one at risk is `rep retq`: x86isa may
+  refuse the prefix, and then it is declared and not dropped.
+- **P2.** `docs/FORM-COVERAGE.md`, written again from the same corpus counts: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P3.** No figure of the demand census moves: no mnemonic is new.
+- **P4.** Wrong models of `Ea.offset`, run over the twelve LEA vectors' states, are each refuted by a vector: the index dropped; scale 1 read as 2; 2 as 4; 8 as 4; the base dropped; the displacement dropped beside an
+  index; the base and the index swapped. Over the table as it stood, all but the dropped index, the dropped base and the dropped displacement pass.
+- **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 10 %. Its K waits for #279 and row 293.
+
+### 3. RUN, and the predictions read (12-18 PST)
+- **P1 HELD in its claim, with two of its numbers wrong.** x86isa runs all 98 and agrees: **0 unexplained**. A vector runs in 91 pre-states and not the 88 I multiplied by, so the new cases are 8,918, and 179,117 in all; the
+  170,199 old ones are byte-identical and their oracle records are reused. And the declared divergences move, from 3,197 to **3,245**: DIVPS from registers meets x86isa's sign-less 0/0 indefinite in 48 states (D271's slip, at any
+  lane). They are declared at the states where a lane of both operands is zero or infinite, computed from the emitted operands; they are the 48 that diverged. `rep retq`, the one at risk, agrees.
+- ⚠️ **The first run read 84 unexplained, and the fault was mine.** §1.3 said RSI and RDI are fixed in every pre-state. They move in two of the 91, the string-pointer states, so there a compensated address left the watched
+  window: this model read zeros, and x86isa read what another of these vectors had stored there in an earlier case. The addresses now use RSP and RBX, fixed in all 91. The 48 of DIVPS were the rest.
+- **P2 HELD.** `docs/FORM-COVERAGE.md`: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P4 HELD, and one model more fell to the old table.** Over the twelve LEAs each of the seven wrong models disagrees with x86isa on 162 to 816 cases, and the right one on none of 1,092. Over the one indexed LEA the table had, a scale of
+  1, 2 or 8 misread disagrees on none. The base and the index swapped is refuted there too, which §2 did not say.
+- **Five statements of `Tests/Coverage.lean` moved,** each a count or a list of the vectors: 1,643 vectors, the runs, the widths of the one-operand memory forms, 32 with a segment, 18 on the stack. `div`, `idiv`, `imul`, `add`, `sub`,
+  `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
+- **P3 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp alone (1,835 to 1,933 vectors).
+- **Owed:** P5's K, which waits for #279 and row 293. *(Until §4 this line also owed the differential record and its line in the coverage narrative.)*
+
+### 4. Record 59, and the wrong addresses as selftest arms (row 312, 12-18 PST)
+- **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table read 1,643 vectors, 152,727 cases, 0 unexplained *(1,645 and 152,909 since §6)*; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
+- **Seven arms, `x86lean-diff selftest D600`.** `wrongLeaEa g` runs `step` itself on LEA with its address altered by `g`, so no arm copies the model. All seven are caught, in `rax` alone: 162, 154 and 308 for a scale of 1, 2 or 8 misread, 852 for
+  the index dropped, 733 for the base, 435 for the displacement beside an index, 482 for the base and the index exchanged.
+- **Red backwards:** on a driver whose table lacks the 98 vectors, the three scale arms read ZERO and the selftest refuses them. The other four are caught there too (76, 174, 87, 87), so the gain is in the scales, as P4 says.
+- ⚠️ The arms are LEA's alone, and the record says so: no arm plants a wrong address in a memory access.
+- The build and the arms ran on a second machine under its own build lock, from the same sources by hash; the whole tree builds there, 165 jobs, 0 errors. `Tests/VectorRuns.lean` regenerates unchanged and `docs/COVERAGE.md` by the one line.
+
+### 5. Row 314, SEALED before any of it is written: FS with no displacement, the two address kinds left
+**Why they were left.** FS's base is 0x1fd8 in every pre-state, so `%fs:(%rbx)` reads 0x3fd8 and `%fs:0x0` reads 0x1fd8, both outside the watched window, where both models read zeros. 2,948 covered instances, almost all glibc's: the thread pointer's own load.
+
+1. **Two vectors,** appended: `movq %fs:(%rbx), %rax` and `movq %fs:0x0, %rax`. `statesFor` gives them, and no other vector, the same 91 pre-states with FS's base moved: 0x10 for the first and 0x2010 for the second. Both then read 0x2010, the second swept operand.
+   0x2010 and not 0x2000: GS's base is 0x1fe8, where the states keep a copy of 0x2000's value, so at 0x2000 a model that read GS's base for FS's would pass the second vector.
+2. **The two theorems about segmented addresses** (canonical; inside a watched window) range over each vector's OWN states, where they ranged over the shared ones.
+3. **One more arm:** the segment's base added only beside a displacement. No vector before these two could refuse it.
+
+**Predictions.** **P6.** x86isa agrees on the 182 new cases: 179,299 in all, 152,909 in the main table, 0 unexplained, 3,245 declared, and every other case byte for byte as it was. **P7.** `docs/FORM-COVERAGE.md` reads 0 shapes and 0 address kinds.
+**P8.** The new arm is caught by these two vectors, and reads ZERO without them. **P9.** No demand figure moves.
+
+### 6. Row 314, RUN, and the predictions read (12-18 PST)
+- **P6 HELD to the case.** 179,299 cases, 152,909 in the main table, 0 unexplained, 3,245 declared; x86isa ran the 182 new ones, and every other case is byte for byte as it was on both sides.
+- **P7 HELD.** `docs/FORM-COVERAGE.md`: 0 operand shapes and 0 address kinds; the vectors run all 22 of the corpus's address kinds.
+- **P8 HELD.** The arm "a load adds the segment base only beside a displacement" is caught, 144 in `rax`, and reads ZERO on the driver without the new vectors.
+- **P9 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp (1,935 vectors).
+- The two segmented-address theorems hold over each vector's own states; the count of segmented vectors is 34 and of vectors 1,645. The whole tree builds, 165 jobs, 0 errors.
+- ⛔ **A gate of §3 had been read by no one.** `claimed_forms.py --check` needs the built driver, and it was red on the first 98 vectors: 51 resolved to no row of the P1 roster. No row was missing: an index, a base of RSP or no base at all takes a SIB byte, which no
+  row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
+- Record 59 is rewritten to the 100 vectors. It had not been pushed.
+
+### 7. What the branch's own gates said when they were first read, and the access arms (12-18 PST)
+- **Four more arms: a memory ACCESS whose scale is misread.** Record 59's first text declared that no arm planted one. `wrongAccessScale` moves the index register by the misreading's own ratio for the one step and puts it back, so `step` runs unaltered. Caught in `rax`: 340
+  (1 as 2), 358 (2 as 4), 291 (4 as 8), 420 (8 as 4). Without the new vectors: ZERO for 1, 2 and 8, and 73 for 4, which two old vectors have.
+- ⛔ **`asm_front.py --selftest` was red on this branch, and no one had read it there:** the front end refused `rep ret`, the padded return (683 covered instances), though `ret` is in its core and x86isa runs the prefixed form as RET (§3). It translates it now, in both disassemblers'
+  spellings, the prefix in its length; four planted lines, the string compares under `repz` still refused among them. 798 of 798 core vectors are equal with each disassembler.
+- So two gates of this branch had been read by no one (this one and §6's). Both need the built model, and the branch had been read without one.
+
 ## D601 — Row 307 (O4): VRNDSCALE at scale 0 IS ROUNDPS's and ROUNDPD's rule, as a theorem
 
 **Why.** D596 gave VRNDSCALE a lane of its own, `rndscaleLane`, read on silicon at EVEX. `roundLane`, ROUNDPS's and ROUNDPD's rule, has its own referees. `rndscaleLane`'s comment said the second is the first at M = 0. Now a theorem does.
@@ -47777,6 +47850,103 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
 - 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
 
+## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
+
+**The question.** D599's pass over the corpus also read the ENCODING of each covered instruction. At the 1,935 vectors of D600, 446,412 of 11,295,463 covered user-space instances (3.95 %) are at an encoding that no vector of their mnemonic runs, over 47 (mnemonic, encoding)
+pairs. Each is an instruction some vector runs in another encoding. What would a vector there test?
+
+1. **What they are.** `83 /n`, an 8-bit immediate sign-extended, is 383,396 of them over 33 pairs, `cmp r32,imm8` the largest at 97,880. Then `6A` (`push imm8`) 18,310, the two-byte `nop` 18,106, `81 /0` (`add` with a 32-bit immediate) 17,998, `6B` (`imul` by an
+   8-bit immediate) 8,567, and 35 others.
+2. **What a vector would not test.** `step`. The model is post-decode: an `Instr` is an operation and a length, the operation is the same in either encoding, and the length's one use is the next RIP, which `scripts/check_encodings.py` holds to the assembler for every vector.
+3. **What it would test: one thing this repository claims,** that the front end (`scripts/asm_front.py`) reads a sign-extended immediate as the model's operand, the value modulo the operand's width. The selftest held that at 64 bits in seven vectors and at 32 in one planted line.
+   **So it is an arm of that selftest now, and not a vector:** 55 forms with the immediate -3 (the eight `83` operations and `imul` at 16, 32 and 64 bits, to a register and to memory, and `push`), assembled by clang and read through both disassemblers. All
+   55 agree with each, and held to another value all 55 are refused with each. No model is needed to run it.
+4. **And x86isa's own decoder,** which is its claim and not this repository's. "These bytes mean this operation" is TRUSTED here (TRUSTBASE.md, XED), in every encoding alike, and 47 vectors would not change that word.
+
+⇒ **Declared, not built.** `docs/FORM-COVERAGE.md` says already that it does not read the encoding. What would reopen this: a decoder in this repository, whose vectors these would be.
+
+## D604 — Row 318 (O4), SEALED BEFORE THE CODE: the form level of the classes a processor or a VEX vector referees
+
+**Why.** `docs/FORM-COVERAGE.md` reads class (a), and says it does not read the others: "their evidence is the hwprobe sets". So their credit is still the mnemonic's alone. D599's scratch pass asked, and read 4,366 legacy, 141 VEX and 1,412 EVEX instances in a shape neither a
+vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 878), and those are probed (D407): the pass read the probes' `.S` files alone, and the older generators declare their bytes in a header. The figure was never true, and nobody quoted it.
+
+### 1. The design
+1. **The evidence is every probed instruction's bytes,** from where each is declared: the op tables of the generators `primitive_census.SILICON_PATHS` names (what the silicon join reads), and the `<name>_at` functions of `hwprobe/*_ops.S`, assembled. Plus every vector, the VEX ones included. Each goes through the same disassembler and the same `form`.
+2. **The question is the operand shape,** of the printed mnemonic, as for class (a), class by class as the census names them: `silicon` (legacy and VEX), `silicon-evex`, `vex`, `bound`. Addresses are not asked again: an address is `Ea.offset`'s, whatever instruction carries it, and D600 has run all 22 kinds.
+3. **The control:** each class's instances, column by column, must be the census's published figures, or the pass refuses. `--check` needs no corpus, as before.
+4. A shape nothing runs is printed, and is a work order for the next hwprobe set or a declared reuse; it is not taken out of the census.
+
+### 2. Predictions
+- **P1.** Every class total equals the census's, in all ten columns.
+- **P2.** Of the scratch pass's 4,507 legacy and VEX instances, fewer than 300 remain.
+- **P3.** `vex` and `bound` read 0.
+- **P4.** Mutants, each caught by an arm: the `.S` functions unread; the generators' tables unread; a class total not compared; a shape asked of every mnemonic.
+
+### 3. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** Every class total of every column is the census's, or the pass would have refused: 101,660 legacy, 108,812 VEX and 42,315 EVEX silicon instances, 76,569 of the VEX differential class, 182 bounded.
+- **P2 HELD: 141 remain, not 4,507,** and the road there says why the scratch figure was wrong. The generators' tables and the `.S` functions took it to 1,434. The other 1,293 were MMX forms of five sets behind flags, the two MMX<->XMM moves and EMMS, whose
+  instructions are inline in C: their evidence is their rows' labels, and the page says so. Nothing legacy is left.
+- ⚠️ **The 141 are a true gap, over seven forms, and an old one:** VPBLENDD, VPBLENDW, VPBLENDVB and VBLENDVPD with a MEMORY source. The model has them in register form only (D424's fork, D429), the census credits the mnemonic, and their number was declared in a difference between two columns. They have names now.
+- **P3 HELD:** `vex` 0, `bound` 0.
+- **P4 HELD, 13 of 13 mutants red,** with three more than sealed: a function read from its start instead of its `_at` label, a declared length not compared, a class missing from the pass read as equal.
+- ⭐ **What it reads where the opmask work is** (the unmerged Z2 stack, with its own census, the same day): 1,412 of 47,365 EVEX instances over 119 forms are in a shape no probe of that mnemonic ran, all but a few under a write mask or with a mask as the result (`vpbroadcastq m,y{k}` 126, `vptestnmb y,y,k` 116).
+  Their credit is the mask layer's, refereed on other mnemonics. That is a declared reuse, and it is now a list.
+- The whole page is written in six seconds without the corpus, and 26 with it.
+
+## D605 — Row 321 (O4): SYSTEM MODE, PRICED READ-ONLY (D451's form); building any of it is the Captain's word
+
+**Why now.** He commissioned x87's moves and control words on 12-18 (council, ruling 6) and asked for this price beside them. Nothing is built here.
+
+- **Demand.** The kernel column (vmlinux 6.1, 2,781,898 instructions) is credited at 99.81 %; its residue is **5,115 instructions**, 5,072 of them in the ten classes below. One pass, by the census's own line rules; its total and its residue equal the published ones to the instruction.
+- **Split by what each needs,** with x86isa's own listing read beside it (a semantic function, or a line with none):
+
+| class | instructions | heads | x86isa has a function for | the state it needs |
+|---|---:|---|---|---|
+| S4 traps and returns | 2,131 | int3 1,427 · ud1 685 · iretq 12 · lretq 3 | int3, ud1, iret, syscall, sysret | none, for the two heads: each STOPS, as `ud2` does here already |
+| S1 the interrupt flag and the flags image | 1,355 | pushfq 476 · sti 454 · cli 411 · popfq 14 | all four | IF and IOPL (and the image's other bits), the privilege level as a constant 0 |
+| S7 ports | 732 | outb 394 · inb 198 · outw 44 · outl 43 | one form of OUT | an input stream (IN reads the world) and an output trace |
+| S2 SMAP and the segment bases | 266 | clac 158 · stac 74 · swapgs 22 | swapgs | AC; the kernel GS base |
+| S3 model-specific registers | 177 | wrmsr 133 · rdmsr 43 | both | a map from number to value, and which numbers fault |
+| S8 identification, time, random | 177 | rdtsc 110 · cpuid 41 · rdtscp 17 | rdtsc, cpuid, rdrand | none: an oracle's draw. 187 more in the user columns |
+| S6 TLB, caches, serialization | 80 | wbinvd 22 · prefetchw 16 · rdpkru 14 | invlpg | none, or the protection keys |
+| S10 virtualization, enclaves | 64 | vmmcall 27 · encls 23 · vmcall 9 | none | another machine beside this one |
+| S9 extended state | 55 | xrstor64 8 · xrstors64 8 · fninit 6 | fxsave, fxrstor | the XSAVE image |
+| S5 descriptor tables | 35 | verw 12 · lgdt 6 · lidt 4 | lgdt, lidt, sgdt, lldt, ltr | the tables' registers; their use is every segment load's |
+
+- ⛔ **A true over-claim found on the way: 345 kernel instructions are credited as `mov` and move a SYSTEM register:** a segment register 196, a control register 137, a debug register 12. `Operand` has none of them. No user-space column has one (D600 reads every shape there). The kernel figure is 345 high,
+  0.012 of a point. It wants a bucket of its own, as the 32-bit addresses got (D599): row 322, no word needed.
+- **What "system mode" is NOT in this table.** The instructions are the small part. A kernel's every memory access goes through the page tables and can fault into a handler: that is a translation layer under all 787,448 credited accesses, and a delivery path through the IDT. x86isa has both
+  (its system-level view, `paging.lisp`, `interrupt-servicing.lisp`); this model has neither, and no instruction count shows the cost.
+- **Referee.** x86isa, where the table names a function; whether each can be driven by this repository's harness, which runs its user-level view, is NOT MEASURED. Silicon reads ring 3 alone on the runners here, so S1's `pushfq`, S8 and the two stops can be probed today and nothing at ring 0 can.
+  A virtual machine on a runner would change that; whether the runners offer one is NOT MEASURED, and one probe job would say.
+- **Price, in order of what it buys:**
+  1. **T0, the two that stop** (`int3`, `ud1`: 2,112, 41 % of the residue): two rows in `ud2`'s form, refereed by x86isa and by silicon. A day's batch with no state field.
+  2. **T1, the flags image** (S1: 1,355): IF and IOPL in the flags record. One more field costs each whole-record proof one projection, which D263 measured as small on this record.
+  3. **T2, S8 as frame rows** (177, and 187 in user space): the undefined-bit oracle draws the result, as RDRAND's would; the theorem is the frame.
+  4. **T3, S2, S3 and S7** (1,175): the MSR map, AC, and an input stream with an output trace. The stream is a new kind of thing for this model.
+  5. **T4, real system mode:** the page walk, faults and delivery. A campaign of its own, not a tranche.
+- **REC:** T0 is worth taking whenever a batch has room, and T1 after it. T2 serves user space as much as the kernel. T3 and T4 only if a proof about kernel code is wanted: nothing in the present benchmark asks for one. **DEFAULT if no word: T0 and row 322 alone,** after the x87 commission.
+
+## D606 — Row 322 (O4), SEALED before the code: a move of a system register leaves the covered figure
+
+**Why.** D605 counted 345 kernel instructions credited as `mov` whose operand is a segment, a control or a debug register. `Operand` has general registers, memory and immediates, so no model form says them; the census credits the mnemonic. D599 found the same kind of error in the 32-bit address.
+
+**The rule.** A bucket, `system register operand`, out of scope, asked right after the 32-bit address and before the prefixes and the register files: an operand that IS `%cs` to `%gs`, `%cr0` to `%cr15`, `%db0` to `%db15` or `%dr0` to `%dr15`. A segment OVERRIDE (`%fs:0x28`, `%es:(%rdi)`) is an address and not such an operand.
+
+**Predictions.** **P1.** The kernel column's covered figure falls by exactly 345 (2,776,657 to 2,776,312) and no other bucket of any column moves. **P2.** Every user-space column is unmoved, so `docs/FORM-COVERAGE.md` changes in nothing. **P3.** `p2_roster.py` routes it as D599's bucket, with no new code,
+and the vector roster does not move. **P4.** Mutants, each caught: the bucket asked after the register files' tests; an override read as an operand; the control registers left out; the bucket ruled in scope.
+
+### 2. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** The kernel's covered figure falls by 345, to 2,776,312 (99.80 %), the bucket holds exactly those, and nothing else in any column moves. **P2 HELD:** every user column is unmoved, and `docs/FORM-COVERAGE.md` is byte for byte what it was.
+- **P3 HELD:** `p2_roster.py` and `p2_residue.py` read clean with no change of theirs. **P4 HELD:** the four mutants are caught. Six of the new arms were red on the old rule.
+
+## D607 — Row 323 (O4): the census's red probe runs its mutants in slices, side by side
+
+**Why.** `census_redprobe.py` was the longest command of the preflight: 85 mutants here, 168 on the Z2 stack, one after another, 2 to 22 minutes by the machine, where every other command ends in under five.
+**What.** With no argument it runs up to six slices, each in its own copy of the tree, because the selftest it drives writes a stamp into `docs/` and puts it back. The mutants, the classifier and each verdict are unchanged; every slice runs the control itself, and the lines come back in the list's order.
+**What keeps it honest.** A mutant that no slice answered for is named and fails the run, and so does a slice that ends without a verdict. Both were seen: the first draft's slices refused their own flag, and the run read "0 of 85 not caught, 85 not read, 6 slice(s) broken" and exited 1.
+**Checks.** All 85 readings equal a sequential run's (`--slice 1/1`), line for line. 28 seconds on a busy machine.
+
 ## D608 — Row 320 (O4), SEALED BEFORE ANY SILICON: the 119 EVEX forms that were credited by their mnemonic and that no probe of it had run
 
 **Why.** The census credits a mnemonic. The form-level pass (row 318, on a branch of its own) asks, for every credited instance, whether some probe or some vector ran that mnemonic in that operand shape. At this stack's tip it names
@@ -47822,6 +47992,43 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
   selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
 - **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
 - **READ (hwprobe 50373434378, eight hosted legs): HELD.** 14 rows, 0 disagreements on each of the five legs whose processor has AVX-512, three AMD EPYC 9V45 and two Intel Xeon; three EPYC 7763 refused by CPUID. The plant reds exactly its row on each. Nothing of §3 is left unread.
+
+## D609 — Row 319 (O4), SEALED BEFORE ANY SILICON OR LEAN: the VEX blends with a memory second source, the seven forms D604 left
+
+**Why.** `docs/FORM-COVERAGE.md` names seven VEX forms, 141 corpus instances, that the census credits by their mnemonic and that nothing has run: `vpblendd` from memory 86 (73 at ymm), `vpblendvb` 33, `vpblendw` 20, `vblendvpd` 2. The model does not have them:
+D424 and D429 took the register forms and priced the memory ones, by number, in a difference between two census columns. They are the last forms of any user-space class that are credited and run by nothing.
+
+### 1. The rules
+D424's and D429's, with SRC2 the 16 or 32 bytes at the address, and no alignment check (VEX Exception Type 4). VEX.128 reads 16 bytes and zeroes bits 255:128. VPBLENDD and VBLENDPS at VEX.256 read imm8[7:4] for the high lane; VPBLENDW repeats the imm8; the variable blends
+take each element's select from the top bit of the mask register's element.
+
+### 2. The fork, and the choice
+- (A) Four constructors, one for each length, as `vexblend` and `vexblend256` are.
+- **(B) Two: `vexblendm (k) (y : Bool) (dst src1) (ea) (sel)` and `vexblendvm (k) (y : Bool) (dst src1) (ea) (msk)`,** the length a flag.
+- **(B) is taken.** A constructor of `VexOp` costs every derived instance and every match over it; a flag costs one arm a branch. Each step arm is the register arm's own function (`vblendApply`, `vblendvApply`) on `readMem128`, so no new rule enters the model.
+- The kinds come with the constructors, so all SIX blends are claimed at both lengths: the seven forms in demand, and VBLENDPS and VBLENDVPS from memory with VBLENDVPD at VEX.128, which no corpus binary has.
+
+### 3. The silicon set (set CR, `mk_vexsilbm_rows.py`), read BEFORE the Lean is written
+42 functions, 126 rows, in D361's frame and probe: the three imm8 blends at four immediates, the three variable ones at each of the three mask registers the frame loads, both lengths, at offsets 0, 3 and 13. Every row derived twice: integers, and byte lists.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Eleven wrong rules, each red on a row of every function it applies to: the upper half kept; the low lane alone written; the select inverted; the two high-lane rules exchanged; the address rounded down; 16 bytes read for both lanes; the second source from a
+  register; the mask's low bit; byte granularity; the mask always the first source; the mask always the destination.
+- **P3.** `docs/FORM-COVERAGE.md` reads 0 in every class. No census figure moves: the seven were credited already.
+  ⛔ *Corrected before it was measured (12-18, after the seal, before the census ran):* one figure must move. `silicon_mem_modelled`, the memory instances whose mnemonic has a memory form here, rises by exactly **141**: dav1d 127, ffmpeg 12, glibc 2. Nothing credited and no total moves.
+- **P4.** The full differential reads record 59's line: no vector names a blend from memory, and x86isa has none.
+- **P5.** `step`'s body moves by two arms, so the sentences that cite its statement owe a re-read, as at every landing.
+- **P6 (the kernel's cost).** X86.Syntax and X86.Semantics rise, each inside its budget; its K rides the one this stack already owes.
+
+### 5. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD** (hwprobe 50371101272, five hosted legs, read before any Lean was written): 126 rows, 0 disagreements on an AMD EPYC 7763, two EPYC 9V74, an Intel Xeon 6975P-C and an Intel i7-8700B. Both plants red exactly their rows.
+- **P2 HELD.** The eleven wrong rules are red on a row of every function they apply to, once two faults of the first draft were mended, both found by its selftest before any silicon: an immediate that took nothing from memory at VEX.128, and a wrong lane rule for words that was the right one.
+- **The model.** Two constructors, two arms in `stepVex`, no new function. **All 126 rows are pinned by `decide`** (`Tests/AnchorsVexSilBM.lean`), one theorem a function. The whole tree builds, 166 jobs, 0 errors; the axiom gate reads CLEAN over 12,815 declarations; the built driver writes `docs/COVERAGE.md`.
+- **P3 HELD as corrected:** `docs/FORM-COVERAGE.md` reads 0 in every class, and the census moves by `silicon_mem_modelled` alone, +127, +12 and +2. **Every covered or silicon-credited user-space instance is now in an operand shape some referee has run.**
+- **P4 HELD, by identity:** the built driver's cases and its answers, 179,299 of each, are record 59's byte for byte, so its verdict is that record's.
+- ⛔ **P5 MISSED, in the cheap direction:** the arms are in `stepVex`, which `step` calls, so `step`'s body is unmoved and no sentence owes a re-read. The seal had read where the register arms' sentences are cited and not where their arms are.
+- **P6** waits for the K this stack owes: one NEW unit, Tests.AnchorsVexSilBM, to register on every surface before it.
 
 ## D610 — Row 328 (O4): kent's LOWs on #279: five checks that were green with a rule removed, each with an arm that was red first
 

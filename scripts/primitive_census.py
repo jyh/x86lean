@@ -580,6 +580,8 @@ SILICON_PATHS = (
     ("mk_vexsilz_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D429: set AA, the VEX variable blends (`x_vpblendvb*`, `x_vblendvp{s,d}*`).
     ("mk_vexsilaa_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D609: set CR, the six blends with a memory second source, the same probe.
+    ("mk_vexsilbm_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D430: set AB, part A (`x_vps{r,l}ldq256_*`, `x_vbroadcasts{s,d}*`, `x_pblendw128_*`, `x_vblendps*`).
     ("mk_vexsilab_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D431: set AC, part B (`x_vperm{d,ps}256_*`, `x_vpermilps*`, `x_vpackusdw*`, `x_packusdw128_*`).
