@@ -46292,7 +46292,12 @@ mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing ask
 - **P4** as read here: 263 mnemonics have a committed function in the bucket, and 257 of them are `silicon-evex` at the register
   file. The other six are the four T-bound ones and two spellings (`vcvtpd2psx`, `vcvttpd2dqx`) the census maps elsewhere.
 
-### 7. BUILT: the rule and set CB (silicon is owed)
+### 7. BUILT: the rule and set CB, and the four predictions read
+- **P1 HELD** on an Intel Xeon Platinum 8573C (hwprobe 50257918698), an AMD EPYC 9V74 (50257944451, 50257939701) and an AMD EPYC
+  9V45 (50257935502): `rows 149 disagreements 0 skipped 0` on each, and the four listings are byte-equal below the brand and
+  cpuid lines. No WRONG IF of §5 fired: no form depends on which half its registers are in.
+- **P2 HELD:** the twin on unswapped seeds (`vpmulhrsw`'s) reds, and reds alone; the wrong instruction refuses the run; no source
+  wrote nothing.
 - **P3 HELD in every figure:** the regenerated document equals §6's in every line but the EVEX label's new clause, the rules
   hash included, and its JSON in every leaf. **147.** `docs/P2-ROSTER.md` does not move.
 - **P4 HELD:** 257 mnemonics, of the 263 a committed function runs at registers 0-15. `evex_low_functions` reads them from the
@@ -46304,4 +46309,4 @@ mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing ask
   first caught by the staleness stamp alone: every mnemonic with demand in the bucket maps without the rule, and the first
   arms used only those. `vpaddb` at the bucket is the arm that sees it.
 - **What no row credits after this:** 446 of 47,409. The largest cell is the EVEX gathers, 135.
-- **Owed:** P1 and P2 on an Intel and an AMD part · the prose-Lean re-reads at the PR, with D579's.
+- **Owed:** nothing of its own. It rides D579's PR and that PR's prose-Lean re-reads.
