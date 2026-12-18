@@ -1795,34 +1795,51 @@ def _self_test_inner() -> int:
         #      beaten twice (by the gate's own match, a slice, upper case), so nothing here says what a leak looks like. Every mode runs for
         #      real over TWO repositories whose private lines have one shape and one length and no word in common, and the two reports must
         #      be the same lines once commit ids and line digests are masked. Each run must also refuse (rc 1) and NAME what it found: the
-        #      tree its files, a ratchet its commits, the delta both. Each list is MISSING, then EMPTY; the delta goes through main. A
-        #      failure names the mode and never the output. NOT SEEN: a write that goes round sys.stdout and sys.stderr, a single
-        #      character that both lines hold, and a report that only a third finding reaches.
-        q12 = os.path.join(tmp12, "q")
-        os.makedirs(q12)
-        os.chdir(q12)
-        subprocess.run(["git", "init", "-q"], check=True)
-        other12 = ["QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F0.TXT",
-                   "QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F1.TXT"]
-        for i, text in enumerate(other12):
-            with open(f"f{i}.md", "w", encoding="utf-8", newline="") as fh:
-                fh.write(text + "\n")
-            subprocess.run(["git", "add", f"f{i}.md"], check=True)
-            subprocess.run(g12 + ["commit", "-q", "-m", f"c{i} " + text], check=True)
-        if [(len(t), [w for _, w, _ in scan([("x", t)])]) for t in plant12] != [(len(t), [w for _, w, _ in scan([("x", t)])]) for t in other12]:
-            failures.append("the two planted texts must have one length and one shape, or the comparison tests nothing")
+        #      tree its files, a ratchet its commits, the delta both. Each list is MISSING, then EMPTY, then ACCEPTS the first finding
+        #      (the gate writes that list itself, one commit back); the delta goes through main. The second finding has another shape,
+        #      over 120 characters and letters outside ASCII. A failure names the mode and never the output. NOT SEEN: a write that goes
+        #      round sys.stdout and sys.stderr, a single character that both lines hold, what a run prints when it refuses nothing, and
+        #      what a caller of finding_lines adds for a third finding or a third shape.
+        long12 = [["see projects/claude/" + "saltbench-sys" + "tems" + "/tasks/a.md",
+                   "\u00e9t\u00e9 " + "bri" + "efs/" + "abc-def-ghi" + ".md " + "lmn opq rst-" * 9],
+                  ["QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F0.TXT",
+                   "\u00dcX\u00d8  " + "fle" + "et/" + "QZ_WVK_GYXJ" + ".TSV" + "0123 456 789" * 9]]
+        repos12 = [os.path.join(tmp12, d) for d in ("p", "q")]
+        for repo12, texts in zip(repos12, long12):
+            os.makedirs(repo12)
+            os.chdir(repo12)
+            subprocess.run(["git", "init", "-q"], check=True)
+            for i, text in enumerate(texts):
+                with open(f"f{i}.md", "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text + "\n")
+                subprocess.run(["git", "add", f"f{i}.md"], check=True)
+                subprocess.run(g12 + ["commit", "-q", "-m", f"c{i} " + text], check=True)
+        kinds12 = [[(len(t), [w for _, w, _ in scan([("x", t)])]) for t in texts] for texts in long12]
+        if kinds12[0] != kinds12[1] or kinds12[0][0][1] == kinds12[0][1][1] or not all(w for _, w in kinds12[0]) or kinds12[0][1][0] <= 120:
+            failures.append("the planted pairs must agree in length and shape, and the second be long and of another shape, or the comparison tests nothing")
+        # The printer by itself, over EVERY shape this gate can name: a shape added later is driven with no new plant.
+        every12 = [[l.replace(line_sha(t), "#") for l in finding_lines([("x", w, t) for w in [w for _, w in FORBIDDEN] + [WRAPPED]])] for _, t in long12]
+        if every12[0] != every12[1] or len(every12[0]) != 2 * len(FORBIDDEN) + 2:
+            failures.append("finding_lines must NOT print anything of the text it matched, whatever the shape")
+        runs12 = 0
         modes12 = {"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
         for name in sorted(n for n in globals() if n.endswith("_mode") and n not in [modes12.get(v) for v in saved12]):
             failures.append(f"{name} is a mode this arm does not run: give it a planted finding here")
-        for var, name, how in [(v, modes12[v], h) for v in sorted(saved12) for h in ("missing", "empty")] + [("", "main", "--range")]:
+        for var, name, how in [(v, modes12[v], h) for v in sorted(saved12) for h in ("missing", "empty", "accepts one")] + [("", "main", "--range")]:
             reports12 = []
-            for repo12, texts in ((r12, plant12), (q12, other12)):
+            for repo12, texts in zip(repos12, long12):
                 os.chdir(repo12)
+                runs12 += 1
                 ids12 = subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
                 if var:
                     globals()[var] = os.path.join(tmp12, f"{var}-{how}.tsv")
                     if how == "empty":
                         open(globals()[var], "w", encoding="utf-8", newline="").close()
+                    if how == "accepts one":
+                        subprocess.run(["git", "checkout", "-q", "--detach", "HEAD~1"], check=True)
+                        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                            globals()[name](True)
+                        subprocess.run(["git", "checkout", "-q", "-"], check=True)
                 argv12, buf12 = sys.argv, io.StringIO()
                 sys.argv = ["check_private_paths.py", "--range", "HEAD~1..HEAD"]
                 try:
@@ -1832,12 +1849,16 @@ def _self_test_inner() -> int:
                     sys.argv = argv12
                 out12 = buf12.getvalue()
                 need12 = {"tree_mode": ["f0.md", "f1.md"], "main": ["f1.md", ids12[0][:8]]}.get(name, [c[:8] for c in ids12])
+                if how == "accepts one":
+                    need12 = need12[1:] if name == "tree_mode" else need12[:1]
                 if rc12 != 1 or [w for w in need12 if w not in out12]:
                     failures.append(f"{name} ({how}) over a planted finding must refuse it and NAME it (rc {rc12})")
-                mask12 = [c[:7] + "[0-9a-f]*" for c in ids12] + [line_sha(p + t) for i, t in enumerate(texts) for p in ("", f"c{i} ")]
+                mask12 = [c[:n] for c in ids12 for n in range(len(c), 6, -1)] + [line_sha(p + t) for i, t in enumerate(texts) for p in ("", f"c{i} ")]
                 reports12.append(sorted(re.sub("|".join(mask12), "#", out12).splitlines()))
             if reports12[0] != reports12[1]:
                 failures.append(f"{name} ({how}) must NOT print anything of the text it matched: its report changed with the text")
+        if runs12 != 2 * (3 * len(saved12) + 1):
+            failures.append(f"the report comparison ran {runs12} times, not two for each mode and list state")
     finally:
         os.chdir(here12)
         globals().update(saved12)
