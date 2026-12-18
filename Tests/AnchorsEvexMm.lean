@@ -25,10 +25,10 @@ VGETMANT runs at all 16 values of imm8[3:0]. The fourth row of each function hol
 quiet, because MXCSR's flags are OR-ed over the elements. A `{sae}` row's expected MXCSR is its input MXCSR, and half of them run with
 every exception UNMASKED, which the plain form would refuse (#XM). The pre-state and the agreement are set BC's (`efPre`, `efAgrees`). -/
 
-/-- D586 §2: `evexMinMaxTable`'s rows (X86/Coverage.lean), the census's credit for VMIN and VMAX at EVEX, are the mnemonics `Op.mnemonic`
+/-- D586 §2: `evexMinMaxTable`'s first four rows (X86/Coverage.lean; the fifth is D595's, `Tests/AnchorsEvexMd.lean`), the census's credit for VMIN and VMAX at EVEX, are the mnemonics `Op.mnemonic`
 gives the four kinds, and each EVEX arm is spelled as its VEX.256 twin's row is. -/
 theorem d586_table_is_the_kinds :
-    evexMinMaxTable.map Row.mnemonic =
+    (evexMinMaxTable.take 4).map Row.mnemonic =
       ([Op.evex (.pminmax false true .l512 (.lo .x0) (.lo .x1) (.lo .x2)), Op.evex (.pminmax false false .l512 (.lo .x0) (.lo .x1) (.lo .x2)),
         Op.evex (.pminmax true true .l512 (.lo .x0) (.lo .x1) (.lo .x2)), Op.evex (.pminmax true false .l512 (.lo .x0) (.lo .x1) (.lo .x2))]
         : List Op).map Op.mnemonic := by decide

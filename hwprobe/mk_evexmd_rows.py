@@ -26,6 +26,7 @@ sys.path.insert(0, HERE)
 import portable as P  # noqa: E402
 import mk_evexkb_rows as CJ  # noqa: E402  the writers, and set CE's frame
 import mk_evexkm_rows as CH  # noqa: E402  the select over integers
+from evex_later import LATER, read_by  # noqa: E402
 
 REGS, MID, REF, L, M64 = CJ.REGS, CJ.MID, CJ.CE.REF, CJ.L, CJ.M64
 MN, W = "vpmaxud", 32
@@ -249,6 +250,10 @@ def selftest():
     say({o.k for o in OPS} == set(range(8)) and any(o.d == o.a for o in OPS) and all({getattr(o, x) >= 16 for o in OPS if o.fam == "r"} == {False, True} for x in "dab"),
         "k1-k7 each a write mask; each operand in both register halves; a destination that is its first source")
     say(POP == {MN: W} == {o.mn: o.w for o in OPS} and set(DEMAND) == set(POP), "the census's POP literal is this set's mnemonic at its mask width")
+    import demand_census as dc
+    owed = {t: read_by("mk_evexmd_rows", t) for t in LATER}
+    say(owed["evexBcstTable"] == owed["mask"] == {MN} and MN in dc.evex_bcst_mnemonics() and dc._decide(MN, dc.AVX512_REG, dc.model_mnemonics())[2] == "silicon-evex",
+        "the sealed sets leave %s to this one (evex_later.py), and the census credits it plain and from a broadcast" % MN)
     say(all(r[3][x] == r[7][0][x] for r in ROWS for x in REGS if x != r[1].d) and all(r[4] == r[7][1] for r in ROWS), "no row writes a register but its destination")
     for name, what in WRONG:
         d = disagreements(name)

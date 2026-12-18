@@ -53,6 +53,7 @@ import mk_evexb_rows as F_AU  # noqa: E402
 import mk_evexgf_rows as F_BM  # noqa: E402
 import mk_evexternlog_rows as F_BH  # noqa: E402
 import mk_evexs_rows as F_AW  # noqa: E402
+from evex_later import later  # noqa: E402  the names a later set reads (D595)
 
 MID, REGS, REF = A.MID, A.REGS, A.REF
 
@@ -110,8 +111,10 @@ def credited():
     return {m for m in DEMAND if dc._decide(m, dc.AVX512_REG, M)[2] == "silicon-evex"}
 
 
-IN = [m for m in DEMAND if m in credited()]
-OUT = {m: "no EVEX credit unbroadcast (the census credits no EVEX form of it; `VBinKind.evexLane` excludes it)"
+# ⭐ D595: a mnemonic whose EVEX credit came after this set was sealed is left out by name and read by the set that brought the credit (`evex_later.py`).
+LATER = later("evexBcstTable")
+IN = [m for m in DEMAND if m in credited() - LATER]
+OUT = {m: "read by a later set (hwprobe/evex_later.py)" if m in LATER else "no EVEX credit unbroadcast (the census credits no EVEX form of it)"
        for m in DEMAND if m not in IN}
 LETTER = {128: "x", 256: "y", 512: "z"}
 
@@ -332,8 +335,8 @@ def selftest():
     import json
     import demand_census as dc
     tab = dc.evex_bcst_mnemonics()
-    say(tab == set(IN), "X86/Coverage.lean's `evexBcstTable` (the census's credit) is exactly IN: %d rows; only in the "
-        "table %s; only IN %s" % (len(tab), sorted(tab - set(IN)), sorted(set(IN) - tab)))
+    say(tab - LATER == set(IN) and LATER <= tab, "X86/Coverage.lean's `evexBcstTable` (the census's credit) is exactly IN and the later sets' %s: %d rows; only in the "
+        "table %s; only IN %s" % (sorted(LATER), len(tab), sorted(tab - LATER - set(IN)), sorted(set(IN) - tab)))
     js = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
     user = sorted(c for c, k in dc.COLUMN_CLASS.items() if k != "kernel")
     got = {}

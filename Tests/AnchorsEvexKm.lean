@@ -1728,10 +1728,11 @@ theorem d589_km_er_vaddpd_z_17_18_19_rn_m_pins :
       let s := kmPre z1 z2 z3 z17 z18 z19 f mx off { k0, k1, k2, k3, k4, k5, k6, k7 } mi
       kmAgrees (step ⟨.evexkm .k4 false (.er 0) (.parith .add true .l512 (.hi .x1) (.hi .x2) (.hi .x3)), 6⟩ s) s 6 (.hi .x1) off w mx) = true := by decide
 
-/-- D589: the census credits a masked `{er}`, `{sae}` or broadcast by the table that credits the unmasked one. Each table's mnemonics are, in
-order, those of the merge forms pinned above, and of the zero forms: no credit reaches a spelling no pin holds. -/
+/-- D589: the census credits a masked `{er}`, `{sae}` or broadcast by the table that credits the unmasked one. Each table's first mnemonics are, in
+order, those of the merge forms pinned above, and of the zero forms: no credit reaches a spelling no pin holds. The rows after them are later
+sets' (`hwprobe/evex_later.py`), each tied in its own module. -/
 theorem d589_every_credit_is_pinned :
-    (evexRndTable.map Row.mnemonic =
+    ((evexRndTable.take 20).map Row.mnemonic =
       ([.evexkm .k1 false (.er 0) (.fma .madd .o213 true .l512 (.hi .x1) (.hi .x2) (.hi .x3)),
         .evexkm .k3 false (.er 1) (.fma .madd .o231 true .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
         .evexkm .k5 false (.er 2) (.fma .madd .o213 false .l512 (.hi .x1) (.hi .x2) (.hi .x3)),
@@ -1752,7 +1753,7 @@ theorem d589_every_credit_is_pinned :
         .evexkm .k4 false (.er 1) (.fma .msub .o231 false .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
         .evexkm .k7 false (.er 2) (.cvtpk .dq2ps .l512 (.hi .x1) (.hi .x2)),
         .evexkm .k2 false (.er 3) (.cvtpk .pd2ps .l512 (.lo .x1) (.lo .x2))] : List Op).map Op.mnemonic) ∧
-    (evexRndTable.map Row.mnemonic =
+    ((evexRndTable.take 20).map Row.mnemonic =
       ([.evexkm .k2 true (.er 2) (.fma .madd .o213 true .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
         .evexkm .k4 true (.er 3) (.fma .madd .o231 true .l512 (.hi .x1) (.hi .x2) (.hi .x3)),
         .evexkm .k6 true (.er 0) (.fma .madd .o213 false .l512 (.lo .x1) (.lo .x2) (.lo .x3)),
@@ -1773,7 +1774,7 @@ theorem d589_every_credit_is_pinned :
         .evexkm .k6 true (.er 3) (.fma .msub .o231 false .l512 (.hi .x1) (.hi .x2) (.hi .x3)),
         .evexkm .k1 true (.er 0) (.cvtpk .dq2ps .l512 (.lo .x1) (.lo .x2)),
         .evexkm .k3 true (.er 1) (.cvtpk .pd2ps .l512 (.hi .x1) (.hi .x2))] : List Op).map Op.mnemonic) ∧
-    (evexSaeTable.map Row.mnemonic =
+    ((evexSaeTable.take 9).map Row.mnemonic =
       ([.evexkm .k4 false .sae (.pgetexp false .l512 (.lo .x2) (.lo .x1)),
         .evexkm .k7 false .sae (.pgetexp true .l512 (.hi .x2) (.hi .x1)),
         .evexkm .k2 false .sae (.cvtpk .ps2pd .l512 (.hi .x1) (.hi .x2)),
@@ -1783,7 +1784,7 @@ theorem d589_every_credit_is_pinned :
         .evexkm .k6 false .sae (.pminmax true false .l512 (.lo .x2) (.hi .x1) (.lo .x3)),
         .evexkm .k6 false .sae (.pgetmant true .l512 (.hi .x2) (.hi .x3) 0x2),
         .evexkm .k4 false .sae (.pgetmant false .l512 (.lo .x2) (.lo .x3) 0xb)] : List Op).map Op.mnemonic) ∧
-    (evexSaeTable.map Row.mnemonic =
+    ((evexSaeTable.take 9).map Row.mnemonic =
       ([.evexkm .k5 true .sae (.pgetexp false .l512 (.hi .x2) (.hi .x1)),
         .evexkm .k1 true .sae (.pgetexp true .l512 (.lo .x2) (.hi .x1)),
         .evexkm .k3 true .sae (.cvtpk .ps2pd .l512 (.lo .x1) (.lo .x2)),
@@ -1793,7 +1794,7 @@ theorem d589_every_credit_is_pinned :
         .evexkm .k7 true .sae (.pminmax true false .l512 (.hi .x2) (.lo .x1) (.hi .x3)),
         .evexkm .k7 true .sae (.pgetmant true .l512 (.hi .x2) (.hi .x3) 0x0),
         .evexkm .k5 true .sae (.pgetmant false .l512 (.hi .x2) (.hi .x3) 0x2)] : List Op).map Op.mnemonic) ∧
-    (evexBcstTable.map Row.mnemonic =
+    ((evexBcstTable.take 19).map Row.mnemonic =
       ([.evexkm .k6 false .bcst (.dpm .wssd .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
         .evexkm .k3 false .bcst (.binm .mulld .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
         .evexkm .k6 false .bcst (.binm .addd .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
@@ -1813,7 +1814,7 @@ theorem d589_every_credit_is_pinned :
         .evexkm .k7 false .bcst (.shiftim .sll .w64 .l512 (.hi .x2) { base := some .rbx } 5),
         .evexkm .k5 false .bcst (.binm .unpcklq .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
         .evexkm .k1 false .bcst (.dpm .busd .l512 (.lo .x2) (.lo .x1) { base := some .rbx })] : List Op).map Op.mnemonic) ∧
-    (evexBcstTable.map Row.mnemonic =
+    ((evexBcstTable.take 19).map Row.mnemonic =
       ([.evexkm .k7 true .bcst (.dpm .wssd .l512 (.lo .x2) (.lo .x1) { base := some .rbx }),
         .evexkm .k4 true .bcst (.binm .mulld .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
         .evexkm .k7 true .bcst (.binm .addd .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),

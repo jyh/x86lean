@@ -109,13 +109,14 @@ def table_theorem(extra):
     if set(rep) != set(M.IN):
         raise SystemExit("mk_evexbcst_anchors: the functions' mnemonics %s are not set BR's IN" % sorted(set(rep) ^ set(M.IN)))
     out = ["", "/-- D556 §6 (B4): `evexBcstTable` (X86/Coverage.lean), the census's credit for set BR, is set BR's own forms: its",
-           "rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above), so the table",
-           "names nothing the model does not step with a broadcast. And every one of the %d forms pinned above has a broadcast"
+           "first %d rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above; the rows" % len(M.IN),
+           "after them are later sets', `hwprobe/evex_later.py`, each tied in its own module), so they",
+           "name nothing the model does not step with a broadcast. And every one of the %d forms pinned above has a broadcast"
            % len(forms),
            "width (`EvexElem.bcast`, D555's table) and a memory source (`memEa?`), so `stepEvexBcst` steps it rather than",
            "refusing it (#UD). -/",
            "theorem d556_table_is_the_forms :",
-           "    evexBcstTable.map Row.mnemonic ="]
+           "    (evexBcstTable.take %d).map Row.mnemonic =" % len(M.IN)]
     for i, m in enumerate(M.IN):
         out.append("      %s.evexb (%s)%s" % ("([" if i == 0 else "  ", rep[m], "," if i + 1 < len(M.IN) else "] : List Op).map Op.mnemonic ∧"))
     for i, e in enumerate(forms):

@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, HERE)
 import portable as P  # noqa: E402
 import mk_evexfp_rows as BC  # noqa: E402  set BC: the functions, the lane rules, both derivations, the frame
+from evex_later import later  # noqa: E402  the names a later set reads (D595)
 
 MID, REGS, REF = BC.MID, BC.REGS, BC.REF
 # The demand: the corpus's unmasked `{r?-sae}` uses through the census pipeline (D557 §1; 797 over 24 mnemonics), every
@@ -57,7 +58,7 @@ def credited():
     return {m for m in DEMAND if dc._decide(m, dc.AVX512_REG, M)[2] == "silicon-evex"}
 
 
-IN = [m for m in DEMAND if m in credited()]
+IN = [m for m in DEMAND if m in credited() - later("evexRndTable")]
 OUT = {m: "no EVEX credit at the register file (vscalef*: no row; vdiv*: A8 does not take VDIV, D494 §2.1)"
        for m in DEMAND if m not in IN}
 
@@ -240,6 +241,7 @@ def selftest():
     import json
     import demand_census as dc
     tab = dc.evex_rnd_mnemonics()
+    tab -= later("evexRndTable")                    # a later set reads them (D595)
     say(tab == set(IN), "X86/Coverage.lean's `evexRndTable` (the census's credit) is exactly IN: %d rows; only in the "
         "table %s; only IN %s" % (len(tab), sorted(tab - set(IN)), sorted(set(IN) - tab)))
     js = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))

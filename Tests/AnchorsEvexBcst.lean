@@ -1026,12 +1026,13 @@ theorem d556_s_vpsllq_z_im_2_5_pins :
       emAgrees (step ⟨.evexb (.shiftim .sll .w64 .l512 (.lo .x2) { base := some .rbx } 5), 7⟩ s) s 7 .l512 (some (.lo .x2)) off w flt) = true := by decide
 
 /-- D556 §6 (B4): `evexBcstTable` (X86/Coverage.lean), the census's credit for set BR, is set BR's own forms: its
-rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above), so the table
-names nothing the model does not step with a broadcast. And every one of the 100 forms pinned above has a broadcast
+first 19 rows are, in order, the mnemonics of one `.evexb` form per IN mnemonic (its first function above; the rows
+after them are later sets', `hwprobe/evex_later.py`, each tied in its own module), so they
+name nothing the model does not step with a broadcast. And every one of the 100 forms pinned above has a broadcast
 width (`EvexElem.bcast`, D555's table) and a memory source (`memEa?`), so `stepEvexBcst` steps it rather than
 refusing it (#UD). -/
 theorem d556_table_is_the_forms :
-    evexBcstTable.map Row.mnemonic =
+    (evexBcstTable.take 19).map Row.mnemonic =
       ([.evexb (.dpm .wssd .l128 (.lo .x2) (.lo .x1) { base := some .rbx }),
         .evexb (.binm .mulld .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
         .evexb (.binm .addd .l512 (.hi .x2) (.hi .x1) { base := some .rbx }),
