@@ -8,6 +8,7 @@ Keys: a Coverage.lean table, or `mask` for the masked register forms with no mod
 LATER = {
     "evexBcstTable": {"vpmaxud": "mk_evexmd_rows"},
     "evexSaeTable": {m: "mk_evexrs_rows" for m in ("vreducepd", "vreduceps", "vrndscalepd", "vrndscaleps", "vrangepd", "vrangeps")},
+    "evexRndTable": {m: "mk_evexsd_rows" for m in ("vscalefpd", "vscalefps", "vdivps", "vdivpd")},
     "mask": {"vpmaxud": "mk_evexmd_rows"},
 }
 

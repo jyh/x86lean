@@ -749,16 +749,16 @@ theorem d595_md_z_b_18_18_z_pins :
       let s := fkPre z1 z2 z3 z17 z18 z19 f mx off { k0, k1, k2, k3, k4, k5, k6, k7 } mi
       fkAgrees (step ⟨.evexkm .k5 true .bcst (.binm .maxud .l512 (.hi .x2) (.hi .x2) { base := some .rbx }), 6⟩ s) s 6 (.hi .x2) off w wmx) = true := by decide
 
-/-- D595: the census credits vpmaxud by `evexMinMaxTable` (its last row) and, from a broadcast, by `evexBcstTable` (its last), and masked by
+/-- D595: the census credits vpmaxud by `evexMinMaxTable` (its fifth row) and, from a broadcast, by `evexBcstTable` (its last), and masked by
 `mk_evexmd_rows.POP`. Each is the mnemonic of forms pinned above: from a register and memory, merged, zeroed; from a broadcast, plain, merged, zeroed. -/
 theorem d595_every_credit_is_pinned :
-    ((evexMinMaxTable.drop 4).map Row.mnemonic =
+    (((evexMinMaxTable.drop 4).take 1).map Row.mnemonic =
       ([.evex (.bin .maxud .l512 (.hi .x2) (.hi .x1) (.hi .x3))] : List Op).map Op.mnemonic) ∧
-    ((evexMinMaxTable.drop 4).map Row.mnemonic =
+    (((evexMinMaxTable.drop 4).take 1).map Row.mnemonic =
       ([.evex (.binm .maxud .l512 (.hi .x2) (.hi .x1) { base := some .rbx })] : List Op).map Op.mnemonic) ∧
-    ((evexMinMaxTable.drop 4).map Row.mnemonic =
+    (((evexMinMaxTable.drop 4).take 1).map Row.mnemonic =
       ([.evexk .k2 false (.bin .maxud .l512 (.hi .x2) (.hi .x1) (.hi .x3))] : List Op).map Op.mnemonic) ∧
-    ((evexMinMaxTable.drop 4).map Row.mnemonic =
+    (((evexMinMaxTable.drop 4).take 1).map Row.mnemonic =
       ([.evexk .k6 true (.binm .maxud .l512 (.hi .x2) (.hi .x1) { base := some .rbx })] : List Op).map Op.mnemonic) ∧
     ((evexBcstTable.drop 19).map Row.mnemonic =
       ([.evexb (.binm .maxud .l512 (.hi .x2) (.hi .x1) { base := some .rbx })] : List Op).map Op.mnemonic) ∧

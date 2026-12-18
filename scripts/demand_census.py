@@ -3656,9 +3656,11 @@ def _selftest_arms(tally):
     _z210 = frozenset({"vgetmantps", "vgetmantpd"})
     # ⭐ D596: and the round to scale in single precision, the reductions and the ranges, set CN's.
     _d596 = frozenset({"vrndscaleps", "vreducepd", "vreduceps", "vrangepd", "vrangeps"})
+    # ⭐ D597: and the scaling by a power of two, set CO's.
+    _d597 = frozenset({"vscalefpd", "vscalefps"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 | _z210 | _d596 and len(_c3) == 25
+        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 | _z210 | _d596 | _d597 and len(_c3) == 25
         and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7
         and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1 and len(_z25b) == 2,
         f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, "
@@ -3789,11 +3791,13 @@ def _selftest_arms(tally):
                          ("vpmovzxbw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpmovsxwq", AVX512_REG, (False, "silicon-evex")),
                          # ⭐ Z1-10 (D494): family A8, siliconTable rows (`outscope` before), one with demand and one without;
-                         # VDIVPS is not taken (D494 §2.1), so it stays `outscope`
+                         # VDIVPS was not taken (D494 §2.1) until D597; VHADDPS has no EVEX form, so it stays `outscope`
                          ("vfmadd213pd", AVX512_REG, (False, "silicon-evex")),
                          ("vfmadd213pd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vfmsubadd132ps", AVX512_REG, (False, "silicon-evex")),
-                         ("vdivps", AVX512_REG, (False, "outscope")),
+                         ("vdivps", AVX512_REG, (False, "silicon-evex")),
+                         ("vscalefps", AVX512_REG, (False, "silicon-evex")),
+                         ("vhaddps", AVX512_REG, (False, "outscope")),
                          # ⭐ Z3-C4 (D522): family C4, VEX.128-only silicon rows (`outscope` in the register file before),
                          # one with demand and one without; their legacy and VEX.128 classes stay their own, and their
                          # other two AVX-512 buckets stay out of the credit
@@ -3824,12 +3828,14 @@ def _selftest_arms(tally):
                          ("vpdpwssd", AVX512_FEAT, (False, "outscope")),
                          ("vpaddd", AVX512_FEAT, (False, "unmapped")),
                          ("vpermb", AVX512_BCST, (False, "outscope")),
-                         # ⭐ Z4-R (D557 §7): a lane row credited in the rounding bucket; vdivpd (A8 does not take VDIV) and
-                         # vscalefpd (no row) stay out
+                         # ⭐ Z4-R (D557 §7): a lane row credited in the rounding bucket; vminpd (it takes no `{er}`) and
+                         # vfixupimmpd (no row) stay out. ⭐ D597: vdivpd and vscalefpd are in
                          ("vfmadd213pd", AVX512_RND, (False, "silicon-evex")),
                          ("vcvtpd2ps", AVX512_RND, (False, "silicon-evex")),
-                         ("vdivpd", AVX512_RND, (False, "outscope")),
-                         ("vscalefpd", AVX512_RND, (False, "unmapped")),
+                         ("vdivpd", AVX512_RND, (False, "silicon-evex")),
+                         ("vscalefpd", AVX512_RND, (False, "silicon-evex")),
+                         ("vminpd", AVX512_RND, (False, "outscope")),
+                         ("vfixupimmpd", AVX512_RND, (False, "unmapped")),
                          # ⭐ Z2-8 (D584): the three evexSaeTable rows credited in the `{sae}` bucket, and not in FEAT (a masked
                          # `{sae}`); vfixupimmpd (no row at all) stays out. ⭐ D596: and set CN's, at every scale.
                          ("vgetexpps", AVX512_SAE, (False, "silicon-evex")),
@@ -3845,10 +3851,11 @@ def _selftest_arms(tally):
                          # ⭐ Z2-10 (D586): min, max (evexMinMaxTable rows) and getmant (siliconTable rows) there and in the register
                          # file; a masked one, in FEAT, and a masked plain one stay out (the model halts: `EvexOp.mxcsr`).
                          # ⭐ Z2-12 (D589): the three modifiers under a write mask, decided as their unmasked spelling: a row of each table;
-                         # one with no row (vdivpd, vmaxps' broadcast, vpmaxsd's); and nothing of it leaks into FEAT.
+                         # one with no row (vminpd's `{er}`, vmaxps' broadcast, vpmaxsd's); and nothing of it leaks into FEAT.
                          ("vaddpd", AVX512_RNDK, (False, "silicon-evex")),
                          ("vsubps", AVX512_RNDK, (False, "silicon-evex")),
-                         ("vdivpd", AVX512_RNDK, (False, "outscope")),
+                         ("vdivpd", AVX512_RNDK, (False, "silicon-evex")),
+                         ("vminpd", AVX512_RNDK, (False, "outscope")),
                          ("vminps", AVX512_SAEK, (False, "silicon-evex")),
                          ("vgetexppd", AVX512_SAEK, (False, "silicon-evex")),
                          ("vreducepd", AVX512_SAEK, (False, "silicon-evex")),
@@ -4083,14 +4090,14 @@ def _selftest_arms(tally):
     for _lbl, _t, _md, _want in (
             ("the shipped table", _erd, _erd, None),
             ("a row missing from the COVERAGE.md line", _erd, _erd - {"vmulpd"}, "disagree"),
-            ("a row A8 does not take (vdivpd)", _erd | {"vdivpd"}, _erd | {"vdivpd"}, "vdivpd (outscope)"),
-            ("a name with no row at all (vscalefpd)", _erd | {"vscalefpd"}, _erd | {"vscalefpd"}, "vscalefpd (unmapped)")):
+            ("a row with no EVEX form (vhaddps)", _erd | {"vhaddps"}, _erd | {"vhaddps"}, "vhaddps (outscope)"),
+            ("a name with no row at all (vfixupimmpd)", _erd | {"vfixupimmpd"}, _erd | {"vfixupimmpd"}, "vfixupimmpd (unmapped)")):
         _why = evex_rnd_refusal(_t, _md, _M)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D557: evex_rnd_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexrnd-refusal:" + _lbl)
         d337 += 1
     _fxr = collections.Counter({("vfmadd213pd", "vector", "AA", AVX512_RND): 4, ("vfmadd213pd", "vector", "AA", AVX512_REG): 1,
-                                ("vdivpd", "vector", "AA", AVX512_RND): 2, ("vminpd", "vector", "AA", AVX512_FEAT): 3})
+                                ("vminpd", "vector", "AA", AVX512_RND): 2, ("vminpd", "vector", "AA", AVX512_FEAT): 3})
     with contextlib.redirect_stdout(io.StringIO()):
         _rr = report("fixture-evexrnd", _fxr, _M, io.StringIO(), {}, 1, 1)
     arm(_rr["silicon_evex"] == 5 and _rr["silicon_evex_all"] == {"evex:vfmadd213pd": 5} and _rr["covered"] == 0

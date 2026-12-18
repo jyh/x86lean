@@ -1587,6 +1587,44 @@ def rangeLane (dbl : Bool) (imm : BitVec 4) (a b : BitVec 64) : BitVec 64 × Bit
     let s := if imm.getLsbD 3 then (if imm.getLsbD 2 then sb else 0) else (if imm.getLsbD 2 then t else a) &&& sb
     (f.mag t ||| s, SoftFloat.preFlags f false a b)
 
+/-- D597 — the floor of a finite `b` as an exponent, CLAMPED to ±8192 from 2^12 up: there the scaled result is already past either end of both formats. -/
+def floorExp (f : SoftFloat.Fmt) (b : BitVec 64) : Int :=
+  let e := (f.expo b).toNat
+  let bias := SoftFloat.bias f
+  let neg := f.sign b
+  if f.isZero b then 0
+  else if e < bias then (if neg then -1 else 0)
+  else if e ≥ bias + 12 then (if neg then -8192 else 8192)
+  else
+    let m := (f.mant b).toNat + 2 ^ f.mw
+    let c := 2 ^ (f.mw - (e - bias))
+    let q : Int := (m / c : Nat)
+    if neg then (if m % c == 0 then -q else -q - 1) else q
+
+/-- ⭐ D597 — ONE LANE OF VSCALEFPS/PD (SDM Vol. 2C): `a` × 2^floor(`b`), rounded once (`SoftFloat.roundPack`: UE judged at an unbounded exponent, OE, PE). The table of special
+cases: a NaN `a` is quieted, but a QNaN gives +∞ against +∞ and +0 against -∞; else a NaN `b` is quieted; ∞ × 2^-∞ and 0 × 2^+∞ are invalid (IE, the QNaN indefinite); any other `a`
+against ±∞ is ±∞ or ±0 with `a`'s sign. IE for an SNaN in either. ⭐ DE is for a denormal `a` ALONE: a denormal `b` raises nothing on either vendor (set CO, D597 §5). -/
+def scalefLane (dbl : Bool) (rc : Nat) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let lane : BitVec 64 := (1 <<< f.w) - 1
+  let quiet : BitVec 64 := 1 <<< (f.mw - 1)
+  let infE : BitVec 64 := ((1 <<< f.ew) - 1) <<< f.mw
+  let sb : BitVec 64 := 1 <<< (f.ew + f.mw)
+  let snan : BitVec 32 := if f.isSNaN a || f.isSNaN b then 1 else 0
+  if f.isNaN a then
+    if f.isInf b && !f.isSNaN a then (if f.sign b then 0 else infE, 0) else ((a ||| quiet) &&& lane, snan)
+  else if f.isNaN b then ((b ||| quiet) &&& lane, snan)
+  else
+    let de : BitVec 32 := if f.isDenormal a then 2 else 0
+    if f.isInf b then
+      if (if f.sign b then f.isInf a else f.isZero a) then (sb ||| infE ||| quiet, 1)
+      else (if f.sign b then a &&& sb else a &&& sb ||| infE, de)
+    else if f.isInf a || f.isZero a then (a &&& lane, de)
+    else
+      let (m, e) := SoftFloat.sig f a
+      let (r, fl) := SoftFloat.roundPack f rc (f.sign a) m (e + floorExp f b)
+      (r, fl ||| de)
+
 /-- ⭐ D596 — `g` on each of the first `n` elements, `w` bits wide, the flags the OR over EVERY element; the bits above them are 0. -/
 def elemVec (w n : Nat) (g : Nat → BitVec 64 × BitVec 32) : BitVec 512 × BitVec 32 :=
   (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
@@ -2311,17 +2349,15 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let v := pmovxReadEvex s (ea.addr s nr) (len.bits * k.fromBits / k.toBits)
       (s.setZmmEvex len dst (vpmovxAux512 sx k.fromBits k.toBits v (len.bits / k.toBits))).setRip nr
   -- ⭐ Z1-10 (D494): class A's family A8. The arithmetic and FMA3 arms are the VEX.256 rows' own lane functions on all
-  -- len/128 lanes (lane reuse), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
+  -- len/128 lanes (lane reuse; `div` too since D597, set CO), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
   -- exception and DAZ/FTZ refuse, D266/D432). The conversions run `cvtpkEvex`. The setter zeroes bits 511:len.
   | .parith op dbl len dst src1 src2 =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
       let rc := mxcsrRC s.mxcsr
       let a := s.getZmm src1
       let b := s.getZmm src2
       let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl rc (zlane a i) (zlane b i)
       s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
   | .parithm op dbl len dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
       let rc := mxcsrRC s.mxcsr
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
@@ -2609,6 +2645,19 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let b := s.readEvex len (ea.addr s nr)
       let r := elemVec w (len.bits / w) fun j => rangeLane dbl imm (elemAt w a j) (elemAt w b j)
       s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ D597: scaling by a power of two, under MXCSR.RC; the flags enter `withSimd`; the setter zeroes bits 511:len; `dst` is NOT read.
+  | .pscalef dbl len dst src1 src2 =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      let r := elemVec w (len.bits / w) fun j => scalefLane dbl (mxcsrRC s.mxcsr) (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pscalefm dbl len dst src1 ea =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => scalefLane dbl (mxcsrRC s.mxcsr) (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
   -- ⭐ Z2-8 (D584): the exponent of every element, exact (MXCSR.RC is not read); the flags enter `withSimd` (its DAZ/FTZ
   -- refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
   | .pgetexp dbl len dst src =>
@@ -2722,12 +2771,13 @@ def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   | _, _ => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
 
 /-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
-`{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
+`{er}`. All four arithmetic ops, VSCALEF (D597), all 36 FMA3 kinds, and the conversions `dq2ps`,
 `ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
 this: `hwprobe/mk_evexer_anchors.py` asks clang's assembler for `{rn-sae}` on every A8 register kind at every length,
 and `Tests/AnchorsEvexEr.lean`'s `d557_erOk_is_clangs` states its answer by `decide`. -/
 def EvexOp.erOk : EvexOp → Bool
   | .parith _ _ .l512 _ _ _ => true
+  | .pscalef _ .l512 _ _ _ => true
   | .fma _ _ _ .l512 _ _ _ => true
   | .cvtpk .dq2ps .l512 _ _ | .cvtpk .ps2dq .l512 _ _ | .cvtpk .pd2ps .l512 _ _ => true
   | _ => false

@@ -446,7 +446,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D596: the round to scale, the reduction and the range (set CN), in the table's order.
       (Op.evex (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
       (Op.evex (.preduce true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.preduce false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
-      (Op.evex (.prange true .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic, (Op.evex (.prange false .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic]
+      (Op.evex (.prange true .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic, (Op.evex (.prange false .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic,
+      -- D597: scaling by a power of two (set CO), in the table's order.
+      (Op.evex (.pscalef true .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic, (Op.evex (.pscalef false .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -588,6 +590,16 @@ theorem d596_every_arm_is_a_row :
         && row siliconTable (Op.evex (.prangem dbl .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic
         && row evexSaeTable (Op.evexs (.preduce dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
         && row evexSaeTable (Op.evexs (.prange dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic) = true := by decide
+
+/-- ⭐ D597: every `pscalef` arm spells a `siliconTable` row and both arms of `div` an `evexMinMaxTable` row, at both widths, and each register form at EVEX.512 an `evexRndTable` row. -/
+theorem d597_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row siliconTable (Op.evex (.pscalef dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row siliconTable (Op.evex (.pscalefm dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+      && row evexMinMaxTable (Op.evex (.parith .div dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row evexMinMaxTable (Op.evex (.parithm .div dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+      && row evexRndTable (Op.evexr 0 (.pscalef dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row evexRndTable (Op.evexr 0 (.parith .div dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true := by decide
 
 /-- ⭐ Z2-10 (D586): every `pgetmant` arm spells a `siliconTable` row and every `pminmax` arm an `evexMinMaxTable` row, at both widths, and
 each of the six is an `evexSaeTable` row. -/
@@ -1764,6 +1776,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => false
       -- D596, in the SAME COMMIT as the constructors: all six arms write a vector register only (the `Ea`s are SOURCES).
       | .prndscaleps .. | .prndscalepsm .. | .preduce .. | .preducem .. | .prange .. | .prangem .. => false
+      -- D597: and both of VSCALEF's.
+      | .pscalef .. | .pscalefm .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
       | .pbound14 .. => false
       -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.

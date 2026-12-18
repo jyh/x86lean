@@ -59,7 +59,7 @@ def credited():
 
 
 IN = [m for m in DEMAND if m in credited() - later("evexRndTable")]
-OUT = {m: "no EVEX credit at the register file (vscalef*: no row; vdiv*: A8 does not take VDIV, D494 §2.1)"
+OUT = {m: "read by a later set (hwprobe/evex_later.py; D597)"
        for m in DEMAND if m not in IN}
 
 

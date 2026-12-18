@@ -30,11 +30,11 @@ def term(op):
 
 def tail():
     pick = lambda fam, k, z: next(op for op in M.OPS if op.fam == fam and bool(op.k) == k and op.z == z)  # noqa: E731
-    lines = ["", "/-- D595: the census credits vpmaxud by `evexMinMaxTable` (its last row) and, from a broadcast, by `evexBcstTable` (its last), and masked by",
+    lines = ["", "/-- D595: the census credits vpmaxud by `evexMinMaxTable` (its fifth row) and, from a broadcast, by `evexBcstTable` (its last), and masked by",
              "`mk_evexmd_rows.POP`. Each is the mnemonic of forms pinned above: from a register and memory, merged, zeroed; from a broadcast, plain, merged, zeroed. -/",
              "theorem d595_every_credit_is_pinned :"]
-    for table, fs in (("(evexMinMaxTable.drop 4)", [("r", False, 0)]), ("(evexMinMaxTable.drop 4)", [("m", False, 0)]), ("(evexMinMaxTable.drop 4)", [("r", True, 0)]),
-                      ("(evexMinMaxTable.drop 4)", [("m", True, 1)]), ("(evexBcstTable.drop 19)", [("b", False, 0)]), ("(evexBcstTable.drop 19)", [("b", True, 0)]),
+    for table, fs in (("((evexMinMaxTable.drop 4).take 1)", [("r", False, 0)]), ("((evexMinMaxTable.drop 4).take 1)", [("m", False, 0)]), ("((evexMinMaxTable.drop 4).take 1)", [("r", True, 0)]),
+                      ("((evexMinMaxTable.drop 4).take 1)", [("m", True, 1)]), ("(evexBcstTable.drop 19)", [("b", False, 0)]), ("(evexBcstTable.drop 19)", [("b", True, 0)]),
                       ("(evexBcstTable.drop 19)", [("b", True, 1)])):
         got = PINS.ops_equal([pick(*f) for f in fs], table)
         got[-1] += " ∧"

@@ -33,6 +33,7 @@ import mk_vexfp_rows as AF  # noqa: E402  the division lane
 import mk_evexkb_rows as CJ  # noqa: E402  the writers, and set CE's frame
 import mk_evexkm_rows as CH  # noqa: E402  the select over integers
 import mk_evexrs_rows as CN  # noqa: E402  the formats, `value` and `rounded`
+from evex_later import read_by  # noqa: E402
 
 REGS, MID, REF, L = CJ.REGS, CJ.MID, CJ.CE.REF, CJ.L
 FMT, value, rounded = CN.FMT, CN.value, CN.rounded
@@ -428,6 +429,8 @@ def selftest():
             and {(o.er, 0) for o in OPS if o.mn == m and o.er is not None and not o.k} == {(e, 0) for e in range(4)}
             and {o.z for o in OPS if o.mn == m and o.k and o.er == 0} == {0, 1} for m in DEMAND) and sum(DEMAND.values()) == 14,
         "each mnemonic at the three lengths from registers and memory; {er} in its four modes; {rn-sae} merged and zeroed (the demand: 14 uses)")
+    import demand_census as dc
+    say(read_by("mk_evexsd_rows", "evexRndTable") == set(DEMAND) <= dc.evex_rnd_mnemonics(), "the sealed sets leave these four `{er}` rows to this set (evex_later.py), and the census credits each")
     say(all({getattr(o, x) >= 16 for o in OPS if getattr(o, x) is not None} == {False, True} for x in "dab") and len({o.k for o in OPS}) == 8, "each operand in both register halves; k1-k7 each a write mask")
     say(all(r[3][x] == r[7][0][x] for r in ROWS for x in REGS if x != r[1].d) and all(r[4] == r[7][1] for r in ROWS), "no row writes a register but its destination")
     er = [r for r in ROWS if r[1].er is not None]

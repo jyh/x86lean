@@ -2681,6 +2681,11 @@ inductive EvexOp where
   | prange (dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg) (imm : BitVec 4)
   /-- D596: the same with the second source the len/8 bytes at `ea` (no alignment rule). -/
   | prangem (dbl : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea) (imm : BitVec 4)
+  /-- ⭐ D597: VSCALEFPD (`dbl`) and VSCALEFPS (EVEX.128, .256 and .512): each element of `src1` (EVEX.vvvv) times 2 to the FLOOR of `src2`'s (ModRM.rm), rounded once by
+  MXCSR.RC (`scalefLane`); MXCSR's flags the OR over every element; bits 511:len zeroed; `dst` is NOT read. -/
+  | pscalef (dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- D597: the same with the second source the len/8 bytes at `ea` (no alignment rule). -/
+  | pscalefm (dbl : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
   /-- ⭐ Z2-8 (D584): VGETEXPPD (`dbl`) and VGETEXPPS (EVEX.128, .256 and .512): each element of `src` (ModRM.rm) gives
   floor(log2 |x|) as a value of its own width (`getexpLane`: ±0 to -∞, ±∞ to +∞, a NaN kept and quieted), exact, so MXCSR.RC
   is not read; MXCSR's flags are the OR over every element; bits 511:len zeroed. Unary (EVEX.vvvv reserved); `dst` is NOT
@@ -2795,7 +2800,8 @@ def EvexOp.operands : EvexOp → List Operand
   | .palignq .. => []
   | .palignqm _ _ _ ea _ => [.mem ea]
   -- Z3-C10a (D542).
-  | .prndscale .. | .prndscaleps .. | .preduce .. | .prange .. => []
+  | .prndscale .. | .prndscaleps .. | .preduce .. | .prange .. | .pscalef .. => []
+  | .pscalefm _ _ _ _ ea => [.mem ea]
   | .prndscalem _ _ ea _ | .prndscalepsm _ _ ea _ | .preducem _ _ _ ea _ | .prangem _ _ _ _ ea _ => [.mem ea]
   -- Z2-8 (D584).
   | .pgetexp .. => []
@@ -2865,7 +2871,8 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .palignq .. => false
   | .palignqm _ _ _ ea _ => ea.lock
   -- Z3-C10a (D542).
-  | .prndscale .. | .prndscaleps .. | .preduce .. | .prange .. => false
+  | .prndscale .. | .prndscaleps .. | .preduce .. | .prange .. | .pscalef .. => false
+  | .pscalefm _ _ _ _ ea => ea.lock
   | .prndscalem _ _ ea _ | .prndscalepsm _ _ ea _ | .preducem _ _ _ ea _ | .prangem _ _ _ _ ea _ => ea.lock
   -- Z2-8 (D584).
   | .pgetexp .. => false
@@ -2942,6 +2949,7 @@ def EvexOp.mnemonic : EvexOp → String
   | .prndscaleps .. | .prndscalepsm .. => "vrndscaleps"
   | .preduce dbl .. | .preducem dbl .. => if dbl then "vreducepd" else "vreduceps"
   | .prange dbl .. | .prangem dbl .. => if dbl then "vrangepd" else "vrangeps"
+  | .pscalef dbl .. | .pscalefm dbl .. => if dbl then "vscalefpd" else "vscalefps"
   -- Z2-8 (D584).
   | .pgetexp dbl .. | .pgetexpm dbl .. => if dbl then "vgetexppd" else "vgetexpps"
   -- Z2-10 (D586).

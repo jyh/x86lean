@@ -7241,9 +7241,10 @@ then 12 of family A7, the widening moves, NOT lane reuse either (all 12 VPMOVSX/
 fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmovx_rows.py; D493), \
 then 49 of family A8, FP arithmetic, the 36 packed FMA3 kinds and the 7 packed conversions, the first family that \
 reads MXCSR.RC and writes its sticky flags (the OR over every lane; `vparithAll` and `fmaAll` per lane, `cvtpkAll` per \
-unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; VDIVPS/VDIVPD not taken; set BC, \
+unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; set BC, \
 hwprobe/mk_evexfp_rows.py; D494), then the four packed minima and maxima, by the VEX rows' lane on every element (set CF, \
-hwprobe/mk_evexmm_rows.py; Z2-10, D586), and last VPMAXUD, by lane reuse as family A1 (set CM, hwprobe/mk_evexmd_rows.py; D595). \
+hwprobe/mk_evexmm_rows.py; Z2-10, D586), then VPMAXUD, by lane reuse as family A1 (set CM, hwprobe/mk_evexmd_rows.py; D595), \
+and last the packed divisions, as family A8 (set CO, hwprobe/mk_evexsd_rows.py; D597). \
 Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
 EVEX lane: " ++ String.intercalate " " ((evexLaneTable ++ evexMinMaxTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
@@ -7273,13 +7274,13 @@ EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mne
       -- ⭐ Z4-R (D557 §7): the embedded-rounding table as ONE line, after the broadcast line; a CONTRACT with
       -- demand_census.evex_rnd_line.
       let evexRnd := "\n## Implemented with embedded rounding `{er}`, refereed by a processor (Z4-R, D557)\n\n\
-Each mnemonic below is computed by the model at EVEX unbroadcast (an `evexLaneTable` row of family A8) and also with \
+Each mnemonic below is computed by the model at EVEX unbroadcast (an `evexLaneTable` row of family A8, or D597's four) and also with \
 EVEX.b set on its register form, the `{er}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexr`, which runs the \
 unbroadcast form's own arm under the instruction's rounding control with every exception suppressed (an MXCSR view, \
 then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the \
-four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
+four rounding controls, MXCSR read after; the last four set CO, hwprobe/mk_evexsd_rows.py, D597); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
 are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
-masked `{er}` is computed by `Op.evexkm`, no flag written whatever the mask selects, and credited the same way (Z2-12, D589; set CH); \
+masked `{er}` is computed by `Op.evexkm`, no flag written whatever the mask selects, and credited the same way (Z2-12, D589; sets CH and CO); \
 `{sae}` alone has its own line below.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-8 (D584): the `{sae}` table as ONE line, after the rounding line; a CONTRACT with demand_census.evex_sae_line.

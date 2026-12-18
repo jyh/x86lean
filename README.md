@@ -113,12 +113,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  605 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  612 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 492 of the 605 are vector forms spelled
+  computed by a textbook SHA-256. 499 of the 612 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
   EVEX forms, D483 and D484, since Z3-C3 twenty-five more, D525, since Z3-C1 two more, D526, since Z3-C2 fourteen more, D527, since Z3-C5 two more, D529, since Z3-C6 six more, D531, since Z3-C7 eighteen more, D532, since Z3-C8 seven more, D534, since Z3-C11a two more, D536, since Z3-C11b one more, D537, since Z3-C11c two more, D538, since Z3-C9 one more, D540, and since Z3-C10a one more, D542).
   Each is checked by
@@ -137,7 +137,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `Opmask result:` line names those credited; an integer one of doublewords or quadwords also with a broadcast, Z2-13, D592; set CJ), the bit shuffle `vpshufbitqmb` and the FP classes
   `vfpclassp{s,d}`, plain or under a write mask (Z2-11, D588; set CG; the same line) and the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` under a write mask (merge or zero) or none and the masks into a vector `vpmovm2*`/`vpbroadcastm*` (Z2-5a, D574; set BY; the `Opmask select:` line names those credited; a doubleword or quadword blend also with a broadcast, D592; set CJ), the compressions `vpcompress{d,q}`/`vcompressp{s,d}` to a register (Z2-13, D593; set CK; the same line), `{sae}` alone (on the register form at EVEX.512) only for those
   compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` (Z2-8, D584; set CD), and `vrndscalep{s,d}` at every scale, `vreducep{s,d}` and `vrangep{s,d}` (D596; set CN; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
-  the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
+  the 20 mnemonics of Z4-R (set BS, D557) and `vscalefp{s,d}` and `vdivp{s,d}` (set CO, D597; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
   source) only for the 19 mnemonics of Z4-B (set BR, D556) and `vpmaxud` (set CM, D595; the `EVEX bcst:` line names them), each of these three modifiers under a
   write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
   the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
@@ -178,8 +178,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   and the 4 of class C's family C10b (the approximations `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps`,
   register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token) and the 2 of Z2-8 (the
   exponent extracts `vgetexpps` and `vgetexppd`, D584; the same token) and the 2 of Z2-10 (the mantissas `vgetmantps` and
-  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line, and so is `vpmaxud`, D595)
-  and the 5 of D596 (`vrndscaleps`, `vreducep{s,d}` and `vrangep{s,d}`; the same token),
+  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line, and so are `vpmaxud`, D595, and
+  `vdivp{s,d}`, D597) and the 5 of D596 (`vrndscaleps`, `vreducep{s,d}` and `vrangep{s,d}`; the same token) and the 2 of D597 (`vscalefp{s,d}`; the same token),
   which Z1-2 to Z1-10, Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9,
   Z3-C10a and Z3-C10b model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
   alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522, D525, D526, D527, D529, D531, D532, D534,

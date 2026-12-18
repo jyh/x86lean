@@ -47285,3 +47285,7 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
   every VSCALEF row whose DE came from SRC2 and from nothing else. SRC2 gives an exponent, floor(SRC2), and the manual's table lists a denormal SRC2 beside zero and the normals.
 - The other two held on both: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2 with no flag, and a denormal SRC1 raises DE against an infinity too. VDIV held on every row.
 - Both derivations now say so, and the refuted prediction is a wrong model in its place.
+- **P1 then HELD on the corrected set:** 92 functions, 368 rows, 0 disagreements on eight legs (hwprobe 50323164416): Intel Xeon 6973P-C, 6975P-C (two) and Platinum 8370C (two), AMD EPYC 9V45 (two) and 9V74. The plant and the wrong instruction are caught on each.
+- **P2 HELD.** Twenty-eight wrong models, each red; `ue-denormal` (UE only where the result is denormal) on four rows, one for each mnemonic.
+- **P3 HELD, to the instance,** read over a `docs/COVERAGE.md` derived from `Main.lean`'s text and the tables: D595 +2, D596 +12 and D597 +14, so the EVEX line goes from 47,347 to 47,375 and the uncredited table from 31 to **3**, VRCP28PD alone.
+
