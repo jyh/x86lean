@@ -16,7 +16,8 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
                    `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7, D569 §9), credited on the census's EVEX line
                    but VEX-encoded opmask forms, the moves and the logic, shifts, unpacks and flag tests (`KOp`, never an
-                   `EvexOp`), which have no element width to have a row for.
+                   `EvexOp`), which have no element width to have a row for.  SIDES (D610): the asked and the excluded are
+                   exactly the names the census's `_decide` credits at AVX-512, so a later table on neither side is RED.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -298,6 +299,30 @@ def credited_excluded():
     }
 
 
+def evex_line(model):
+    """Row 328 (D610): {mnemonic: the AVX-512 buckets it is credited in}, over every name any field of the census's `Model`
+    holds, each asked of `_decide` itself. So a table added to the line tomorrow is on it here, whether or not this file
+    has heard of it. `silicon-evex` is the EVEX line; a T-bound row's register-file credit is A4's too (`boundTable`)."""
+    import demand_census as dc
+    names = set(model.names)
+    for v in vars(model).values():
+        if isinstance(v, (set, frozenset)):
+            names |= v
+    out = {}
+    for m in names:
+        for ext in dc.AVX512_BUCKETS:
+            cls = dc._decide(m, ext, model)[2]
+            if cls == "silicon-evex" or (cls == "bound" and ext == dc.AVX512_REG):
+                out.setdefault(m, set()).add(ext)
+    return out
+
+
+def a4_sides(line, asked, excluded):
+    """(on the census's EVEX line and neither asked for a `form` row nor excluded, asked or excluded and not on the line)."""
+    both = set().union(*asked.values(), *(v for v, _why in excluded.values()))
+    return sorted(set(line) - both), sorted(both - set(line))
+
+
 # ── A5 ─────────────────────────────────────────────────────────────────────────────────────────────────
 def load_extract(path=EXTRACT):
     if not os.path.isfile(path):
@@ -571,6 +596,15 @@ def gate():
     else:
         print(f"✅ A4 POPULATION: all {len(allc)} credited EVEX mnemonics have a `form` row "
               f"({' · '.join(f'{k} {len(v)}' for k, v in cred.items())})")
+    import demand_census as dc
+    on = evex_line(dc.model_mnemonics())
+    unnamed, off = a4_sides(on, cred, credited_excluded())
+    if unnamed or off:
+        red = True
+        print(f"⛔ A4 SIDES: {len(unnamed)} mnemonic(s) the census credits at AVX-512 are neither asked for a `form` row nor excluded "
+              f"by name: {', '.join(unnamed) or 'none'}; {len(off)} asked or excluded and not credited: {', '.join(off) or 'none'}")
+    else:
+        print(f"✅ A4 SIDES: the {len(on)} mnemonics the census credits at AVX-512 are exactly those asked and those excluded")
     for k, (v, why) in credited_excluded().items():
         print(f"   EXCLUDED from A4: {k} ({len(v)}: {' '.join(sorted(v))}) — {why}")
 
@@ -713,6 +747,18 @@ def selftest():
             arm(f"A8 plant: {name} is REFUSED", False)
         except Refused:
             arm(f"A8 plant: {name} is REFUSED", True)
+
+    import demand_census as dc
+    mdl, ask, exc = dc.model_mnemonics(), credited(), credited_excluded()
+    on = evex_line(mdl)
+    arm(f"A4 sides control: the {len(on)} mnemonics of the census's EVEX line are the asked and the excluded", a4_sides(on, ask, exc) == ([], []))
+    arm("A4 sides plant: an exclusion nobody wrote names its rows", a4_sides(on, ask, {})[0] == sorted(dc.kmov_mnemonics()))
+    for k in ("siliconTable (EVEX)", "evexLaneTable", "evex128Table", "boundTable (EVEX)"):
+        arm(f"A4 sides plant: {k} not asked names its rows", set(a4_sides(on, {x: v for x, v in ask.items() if x != k}, exc)[0])
+            == ask[k] - set().union(*(v for x, v in ask.items() if x != k)) != set())
+    arm("A4 sides plant: a mnemonic asked and not credited is named", a4_sides(on, dict(ask, plant={"vfoo"}), exc)[1] == ["vfoo"])
+    mdl.kmov = mdl.kmov | {"kfoo"}
+    arm("A4 sides plant: a row the census credits from a field of its model and this file does not name", a4_sides(evex_line(mdl), ask, exc)[0] == ["kfoo"])
 
     rw = [("vpaddd", "32", "32", "X86.EvexOp.binm", "0"), ("vpandq", "64", "64", "X86.EvexOp.logicm", "0"),
           ("vpaddb", "8", "-", "X86.EvexOp.binm", "0")]
