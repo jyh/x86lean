@@ -47078,3 +47078,38 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
 - **P3.** The EVEX line moves by **+2** (dav1d: 47,347 to 47,349); the uncredited table goes from 31 to **29**.
 - **P4.** The full differential reads record 58's line. **P5.** No step function changes. Four theorems' statements move, each because it states a table that grows: the guard's table
   (D485), the minimum and maximum table (D586), and the broadcast table's two (D556, D589).
+
+## D596 — Row 303 (O4), SEALED BEFORE ANY SILICON OR LEAN: VRNDSCALEPS/PD at every scale, VREDUCEPS/PD and VRANGEPS/PD at EVEX, plain and with `{sae}`
+
+**Why.** Of the 29 uncredited AVX-512 instances D595 leaves, 12 are this family, all glibc, all zmm from a register with `{sae}`, none under a write mask: VRNDSCALEPD 5 (imm8 0x48, 0x58, 0x09), VRNDSCALEPS 2
+(0x58, 0x09), VREDUCEPD 2 and VREDUCEPS 2 (0x28, 0x41 each), VRANGEPS 1 (0x02). VRNDSCALEPD is modelled at scale 0 and halts elsewhere (D542 §2); the other five mnemonics have no EVEX form here.
+
+### 1. The rules (SDM Vol. 2C, each Operation section)
+1. **VRNDSCALE.** M = imm8[7:4]. The source is rounded to a multiple of 2^-M, in the direction imm8[1:0] or, with imm8[2] set, MXCSR.RC. ±0, ±∞ and a QNaN pass; an SNaN is quieted with IE. PE where the result is not the source, unless
+   imm8[3] suppresses it. A result of zero keeps the source's sign.
+2. **VREDUCE.** The source minus that rounded value, the subtraction rounded in the same direction. ±∞ gives +0. An exact zero is +0, or -0 rounding down. A NaN as above.
+3. **VRANGE.** imm8[1:0] picks the minimum, the maximum, or either by magnitude; imm8[3:2] the result's sign: SRC1's, the chosen one's, clear, or set. Of +0 and -0 a minimum is -0 and a maximum +0; of two equal magnitudes
+   with opposite signs the smaller is the negative. One QNaN gives the other operand; an SNaN is returned quieted, SRC1's first, with IE. DE for a denormal when neither operand is a NaN.
+4. **Three things the text leaves to the reader, asked of silicon, with my predictions:** whether VREDUCE raises PE where the ROUNDING is inexact or only where the SUBTRACTION is (the rounding: its pseudocode hands SPE to ROUND); whether
+   VRANGE's sign control reaches a NaN result (a quieted SNaN no, it returns first; two QNaNs yes); whether VRNDSCALE or VREDUCE raises DE for a denormal (no).
+5. `{sae}` (EVEX.512, register form): the same result, no flag written, no #XM. Under a write mask, the select after it (D589).
+
+### 2. The model
+- `.prndscale` and `.prndscalem` take every scale; at scale 0 their text is as it was. `.prndscaleps` and its memory twin, `.preduce`, `.preducem`, `.prange`, `.prangem` are new arms, through `withSimd`, so a plain form under a mask halts.
+- `rndscaleLane` is integer work on the fields, as `roundLane` is; VREDUCE is it and the soft-float subtraction that ADDPS runs, so no second rounding rule enters.
+- **One theorem pair is withdrawn because it stops being true:** `rndscale_scale_halts` and its memory twin say a nonzero scale halts. The census's halt guard for it (D559) goes with them.
+- `VRANGE`'s imm8[7:4] is reserved: the syntax carries a `BitVec 4`, as VGETMANT's does.
+
+### 3. The silicon set (set CN), read BEFORE the Lean is written
+- Every one of the 16 scales, every imm8[3:0] (so each direction, both direction sources and both SPE), and VRANGE's 16 controls, at EVEX.512; the other lengths, memory, `{sae}`, and `{sae}` merged and zeroed, because the credit reaches each.
+- Sources are built for the scale: an even and an odd multiple of the quantum, plus a quarter, a half, three quarters, and one unit either side of a half; below half a quantum; denormals; integers too large to change; both signs; every special.
+- Four rows a function. The fourth has ONE element that can raise a flag or is special, and every other one quiet, because the flags are OR-ed (D586 §3).
+- Two derivations: exact rationals from the SDM's text; integers on the fields, with set BC's refereed subtraction for VREDUCE, and an order on (magnitude, sign) for VRANGE.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.4's three answers included.
+- **P2.** Every wrong model is red. Rounding: the scale ignored or one off; the direction from the wrong source; ties away from zero; the tie's parity read off the exponent field (right only at an even scale); a zero result positive; SPE ignored; an SNaN
+  kept; DE raised. VREDUCE: the rounded value itself; the subtraction rounded to nearest whatever the direction; an exact zero always +0; PE from the subtraction alone; ∞ - ∞ invalid. VRANGE: the magnitude bit ignored; each sign
+  control ignored; two zeros, or two equal magnitudes, by "SRC1 ≤ SRC2"; SRC2 on a NaN; the operands swapped; DE not raised. All: the flags of the low half; `{sae}` writing or faulting; the mask's and the registers' wrong models of D595.
+- **P3.** The EVEX line moves by **+12** (glibc: 47,349 to 47,361); the uncredited table goes from 29 to **17**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the pair §2 withdraws and those that state a table that grows; VRNDSCALEPD at scale 0 computes by unchanged text.
