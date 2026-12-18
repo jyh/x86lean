@@ -1145,20 +1145,24 @@ def _self_test_inner() -> int:
         failures.append("scan_wrapped must not pair two lines of DIFFERENT files")
     if scan_wrapped([("docs/X.md", "the evidence ran"), w2]):
         failures.append("scan_wrapped must not fire on the second word alone")
-    # ...and its two callers keep calling it (a pair arm no caller runs is a selftest of a dead function).
-    # Read from the SYNTAX TREE, never the text (kent's F7 on 127d3624: a commented-out call, or a call whose result was
-    # dropped, still contained the text): the tree arm's RETURN expression and the push arm's `partition(...)` argument
-    # must each contain a call of scan_wrapped.
+    # ...and both arms JUDGE what it finds (a pair arm no caller judges is a selftest of a dead function). By BEHAVIOUR
+    # first (kent's A1 on 117fe2cb: `return (scan_wrapped(rows), scan(rows))[1]` kept the call and dropped its result,
+    # and a syntax arm that looked for the call passed it): the pair must come back through each arm's own function.
+    if len(tree_scan([w1, w2])) != 1:
+        failures.append("the tree arm's function (tree_scan) must return the wrapped pair's one finding")
+    if len(push_scan([], [w1, w2])) != 1:
+        failures.append("the push arm's function (push_scan) must return the wrapped pair's one finding")
+    # ...then the WIRING, exactly: tree_findings returns tree_scan's call itself, and main's partition takes push_scan's
+    # call itself, so a wrapper that discards it (a subscript, a tuple, a second call beside it) is no longer that call.
     import ast, inspect, textwrap
-    def _calls_in(node):
-        return {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    def _is_call_of(node, name):
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name
     _t = ast.parse(textwrap.dedent(inspect.getsource(tree_findings)))
-    if not any("scan_wrapped" in _calls_in(r) for r in ast.walk(_t) if isinstance(r, ast.Return)):
-        failures.append("the tree arm (tree_findings) no longer RETURNS what scan_wrapped finds")
+    if not any(isinstance(r, ast.Return) and _is_call_of(r.value, "tree_scan") for r in ast.walk(_t)):
+        failures.append("the tree arm (tree_findings) no longer RETURNS tree_scan's result itself")
     _m = ast.parse(textwrap.dedent(inspect.getsource(main)))
-    if not any(isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "partition"
-               and c.args and "scan_wrapped" in _calls_in(c.args[0]) for c in ast.walk(_m)):
-        failures.append("the push arm (main's partition) no longer judges what scan_wrapped finds")
+    if not any(_is_call_of(c, "partition") and c.args and _is_call_of(c.args[0], "push_scan") for c in ast.walk(_m)):
+        failures.append("the push arm (main's partition) no longer judges push_scan's result itself")
 
     # 4c. THE PRESERVED-RECORD EXEMPTION. Byte-exactness is the whole grant,
     #     so the arm that matters is the ONE-CHARACTER change.
@@ -1937,9 +1941,18 @@ def merge_write_baseline(path: str, header: str, key_of, rows: list, shrink: boo
     return len(seen) - added, added, dropped
 
 
-def tree_findings() -> list[tuple[str, str, str]]:
-    rows = tree_rows()
+def tree_scan(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """The tree arm's findings over ROWS: each line's shapes, and the two words broken across a line end (row 275)."""
     return scan(rows) + scan_wrapped(rows)
+
+
+def push_scan(msgs: list[tuple[str, str]], lines: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """The push arm's findings: the messages and the added lines line by line, and the added lines' wrapped pairs."""
+    return scan(msgs) + scan(lines) + scan_wrapped(lines)
+
+
+def tree_findings() -> list[tuple[str, str, str]]:
+    return tree_scan(tree_rows())
 
 
 def tree_mode(write: bool) -> int:
@@ -2454,7 +2467,7 @@ def main() -> int:
         return 1
 
     exempt = active_exemptions()
-    bad, exempted = partition(scan(msgs) + scan(lines) + scan_wrapped(lines), exempt)
+    bad, exempted = partition(push_scan(msgs, lines), exempt)
 
     # THE PIN AUDIT — the arm a delta scan cannot have. Run before the verdict,
     # because a drifted pin is a failure even on a push that touches nothing.

@@ -44853,18 +44853,37 @@ register. They are how compiled code combines and tests masks, so the masking la
   line is reworded there (it holds a name and the words; rewording the name alone stays red), and the three history
   rows (71017398, 5ab71052, af4bba45) are still owed at the merge.
 - **F3, F7, F8, F9 (taken):** the curly plural possessive is read; the self-test now reads both call sites of
-  `scan_wrapped` from the SYNTAX tree (a call commented out, or one whose result is dropped, kept the text and passed
+  `scan_wrapped` from the SYNTAX tree (a call commented out, or one whose result is dropped, kept the text and passed [⛔ SUPERSEDED by §3c: a result dropped by a tuple index still passed, kent's A1]
   the first version), and three mutants of those shapes red; the arm's header comment is current; and the real-instance
   plant keeps 5ab7105's sentence with an INVENTED script name (a split name dodges the scanner, not the reader).
 - **Declared, not taken (§6):** F2, a pair with only one line added (the push arm reads added lines; the tree arm sees
   it; the pre-push hook runs no tree arm, CI's Scrub does); F4, the second word inside a longer token, emphasis or
   backticks, another possessive before it, a list marker opening the next line; F5, a name with underscores, emphasis, a
-  dot or glob before it, a non-ASCII hyphen, or broken after its number; F6, the text shape's stem with no hyphen (and two
+  dot or glob before it [⛔ corrected by §3c, A5: a glob AFTER the number passes, one before it is refused], a non-ASCII hyphen, or broken after its number; F6, the text shape's stem with no hyphen (and two
   over-refusals: a hyphenated public `.py.txt` name and a URL); and (b), a wrapped pair added in one commit and removed in
   the next.
 - **The principle, stated once:** a regex over a free-text pointer is a tripwire for the shapes this repo has written,
   never a proof of absence. The arm's job is that the one shape that has already happened (5ab7105) cannot happen
   silently again; the author's reword and a non-author's read remain the guard for the rest.
+
+### 3c. kent's third read (117fe2cb as merged at fe204e34, bus @142,569,386; his report and re-drive are his)
+- **A1 (taken, before the PR):** §3b said a dropped result reds. `return (scan_wrapped(rows), scan(rows))[1]` kept the
+  call, dropped its result, and passed both the self-test and `--tree`; the same trick at the push arm passed `--range`.
+  The arms are now factored into `tree_scan(rows)` and `push_scan(msgs, lines)`, and the self-test checks both:
+  - BEHAVIOUR: the wrapped pair's one finding must come back through each function;
+  - WIRING, exactly: `tree_findings` returns `tree_scan`'s call itself, and `main`'s `partition` takes `push_scan`'s call
+    itself.
+  - Red backwards, four mutants, each red at its own arm: his trick inside `tree_scan`, the same trick in
+    `tree_findings`, the same at `main`'s partition, and `push_scan` without the pairs.
+- **A2, A3 (declared):** 13 more of his worker's 16 mutants stay green, and several new lines are unpinned, so a harmless
+  refactor reds. F7 is taken for its three shapes and these four, not for those 13.
+- **A4-A6 (declared, §6):** more wrapped forms pass: a second line opening `;`, `%` or `(` (the paper is TeX), a Lean
+  string gap, Python concatenation, and `> ` in a commit message. A glob AFTER the number passes and one before it is
+  refused; §3b's F5 declaration had this backwards. An invented name with a hyphenated stem and a `.c.txt` suffix passes. Two
+  over-refusals are undeclared: the two words with the second one a plural VERB, and a hyphenated operand-form label
+  whose middle piece is `d` and a digit (both spelled in his report, not here, because this gate refuses them).
+- No regression against master: on tree, messages, added lines and PR prose the old and new gates refuse the same set,
+  and the history claim holds (3 commits; 96 kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
 
 ### 4. The baselines (the reviewed act)
 - **Tree:** `scripts/private_paths_baseline.tsv` is NEW (this repo's tree arm had read 0 findings and needed none). It
