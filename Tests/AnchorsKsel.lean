@@ -666,6 +666,10 @@ theorem d574_table_is_the_forms :
        .ksel .k0 false (.pmovm2 .d .l512 (.lo .x1) .k1),
        .ksel .k0 false (.pmovm2 .q .l512 (.lo .x1) .k1),
        .ksel .k0 false (.pbcstm false .l512 (.lo .x1) .k1),
-       .ksel .k0 false (.pbcstm true .l512 (.lo .x1) .k1)] : List Op).map Op.mnemonic := by decide
+       .ksel .k0 false (.pbcstm true .l512 (.lo .x1) .k1),
+       .ksel .k1 false (.compress .d .l512 (.lo .x1) (.lo .x2)),
+       .ksel .k1 false (.compress .q .l512 (.lo .x1) (.lo .x2)),
+       .ksel .k1 false (.compress .ps .l512 (.lo .x1) (.lo .x2)),
+       .ksel .k1 false (.compress .pd .l512 (.lo .x1) (.lo .x2))] : List Op).map Op.mnemonic := by decide
 
 end X86.Tests.Ksel

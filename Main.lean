@@ -7316,9 +7316,11 @@ over every element; with `{sae}` they write no flag; under a write mask the mode
 `vpshufbitqmb` gathers bits by byte indices, one result bit a byte, and `vfpclasspd`/`vfpclassps` test each element for the classes an \
 imm8 names (Z2-11, D588); neither touches MXCSR's flags. \
 Refereed by silicon alone (sets BX, CE and CG, hwprobe/mk_kcmp_rows.py, mk_evexkf_rows.py and mk_evexkc_rows.py: a row for every mnemonic \
-below, memory rows among them, all eight k registers read back); x86isa refuses every EVEX encoding (D481 §1). Their \
-instances with no broadcast are credited on the census's EVEX line under `evex:<m>`, never in the figures above; a broadcast \
-compare and a write-masked floating-point compare stay out of scope.\n\n\
+below, memory rows among them, all eight k registers read back); x86isa refuses every EVEX encoding (D481 §1). An integer \
+compare or test of doublewords or quadwords is computed with an embedded broadcast too, `{1toN}` on its memory source, under a \
+write mask or none (`Op.kbcst`, stepped by `stepKBcst`; Z2-13, D592; set CJ, hwprobe/mk_evexkb_rows.py, every one of those \
+mnemonics). All of these instances are credited on the census's EVEX line under `evex:<m>`, never in the figures above; a \
+broadcast floating-point compare or class test and a write-masked floating-point compare stay out of scope.\n\n\
 Opmask result: " ++ String.intercalate " " ((kcmpTable ++ kfcmpTable ++ kbitTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-5a (D574 §8): the selects as ONE line, after the results into a mask; a CONTRACT with
       -- demand_census.ksel_line.
@@ -7327,10 +7329,13 @@ Each mnemonic below is computed by the model as `Op.ksel`, stepped by `stepKSel`
 zero). A blend (`vpblendm{b,w,d,q}`, `vblendmp{s,d}`) takes element j from its second source where bit j of the write \
 mask is set (every element without one), and otherwise from its first source, or zero under `{z}`; `vpmovm2*` writes \
 element j all ones where bit j of its source k is set, and `vpbroadcastm*` the source's low 16 or 8 bits, zero-extended, \
-into every element. Refereed by silicon alone (set BY, hwprobe/mk_ksel_rows.py: rows for every mnemonic below, \
-merge-masked, zero-masked, unmasked and memory rows among them, all eight k registers read back); x86isa refuses every \
-EVEX encoding (D481 §1). Their masked blends with no broadcast, and their mask-into-vector instances, are credited on the \
-census's EVEX line under `evex:<m>`, never in the figures above; a broadcast blend stays out of scope.\n\n\
+into every element. A compression (`vpcompress{d,q}`, `vcompressp{s,d}` with a register destination; Z2-13, D593) packs the \
+elements its write mask selects to the bottom, in order, and above them keeps its destination's own, or zero under `{z}`. \
+Refereed by silicon alone (set BY, hwprobe/mk_ksel_rows.py, and for the compressions set CK, hwprobe/mk_evexcp_rows.py: rows \
+for every mnemonic below, merge-masked, zero-masked and unmasked rows among them, all eight k registers read back); x86isa \
+refuses every EVEX encoding (D481 §1). A doubleword or quadword blend is computed with an embedded broadcast too (`Op.kbcst`, \
+Z2-13, D592; set CJ, hwprobe/mk_evexkb_rows.py). Their masked instances, a broadcast blend's and the mask-into-vector ones are \
+credited on the census's EVEX line under `evex:<m>`, never in the figures above; a compression to memory stays out of scope.\n\n\
 Opmask select: " ++ String.intercalate " " (kselTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-7 (D581 §6): the gathers and scatters as ONE line, after the selects; a CONTRACT with demand_census.vsib_line.
       let vsib := "\n## Gathers and scatters under an opmask, refereed by a processor (Z2-7, D581)\n\n\

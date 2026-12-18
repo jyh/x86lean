@@ -3889,7 +3889,10 @@ the demand census credits a blend's `AVX-512 (masked, register destination)` ins
 into a vector)` instances under `evex:<m>` on its EVEX line; `docs/COVERAGE.md` publishes it as one `Opmask select:` line.
 A blend's unmasked form (k0) falls in the register-file bucket, where it is not credited (the corpus holds none: an
 under-claim, declared in D574 §2.4). `Tests/AnchorsKsel.lean` proves the rows are the mnemonics the model's own `.ksel`
-forms carry, and `mk_ksel_rows.py`'s rows that they are set BY's. `shapes` are Intel order, destination first. -/
+forms carry, and `mk_ksel_rows.py`'s rows that they are set BY's. `shapes` are Intel order, destination first.
+⭐ Z2-13 (D593): and the four compressions with a register destination (set CK, `hwprobe/mk_evexcp_rows.py`), credited in the blends' bucket; an unmasked
+one is a copy, outside it and not credited (the corpus holds none). ⭐ Z2-13 (D592): a doubleword or quadword BLEND is also computed with a broadcast
+(`Op.kbcst`, set CJ) and credited there under the same key. -/
 def kselTable : List Row :=
   [ { mnemonic := "vpblendmb", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 66 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMB/VPBLENDMW" }
@@ -3915,6 +3918,14 @@ def kselTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
   , { mnemonic := "vpbroadcastmb2q", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): every quadword := ZeroExtend(k[7:0]) of the source; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 2A W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
+  , { mnemonic := "vpcompressd", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 32-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8B W0 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCOMPRESSD" }
+  , { mnemonic := "vpcompressq", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 64-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8B W1 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCOMPRESSQ" }
+  , { mnemonic := "vcompressps", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 32-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8A W0 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VCOMPRESSPS" }
+  , { mnemonic := "vcompresspd", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 64-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8A W1 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VCOMPRESSPD" }
   ]
 
 /-- ⭐ Z2-7 (D581 §6): the GATHER AND SCATTER table: the eight EVEX gathers and the eight scatters, each with its own set CC rows

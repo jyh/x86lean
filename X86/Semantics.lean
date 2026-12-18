@@ -2778,6 +2778,13 @@ def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=
   let e := BitVec.ofNat 512 (m.toNat % 2 ^ f)
   (List.range n).foldl (fun acc j => acc ||| (e <<< (j * w))) 0
 
+/-- ⭐ Z2-13 (D593): the compression's value over `n` elements of `w` bits. The SDM's loop: `acc.2` elements are packed so far, and element j, where bit
+j of `m` is set, goes on top of them. Above the packed ones are `old`'s elements at their own places, or zero (`z`). Bits of `m` at and above n are not read. -/
+def compressBits (w n : Nat) (m : BitVec 64) (z : Bool) (old src : BitVec 512) : BitVec 512 :=
+  let r := (List.range n).foldl (fun (acc : BitVec 512 × Nat) j =>
+    if m.getLsbD j then (acc.1 ||| (BitVec.ofNat 512 (kcElem w j src) <<< (w * acc.2)), acc.2 + 1) else acc) (0, 0)
+  r.1 ||| (if z then 0 else (old >>> (w * r.2)) <<< (w * r.2))
+
 /-- ⭐⭐⭐ Z2-5a (D574) — `step` over `Op.ksel`, A BLEND SELECTED BY A MASK AND A MASK INTO A VECTOR. Every write is through
 `setZmmEvex len`, so bits 511:len of the destination are zero (`DEST[MAXVL-1:VL] ← 0`).
 - **The blend** is `maskSelect` with SRC1 as the old value and SRC2 as the new one, at the kind's element width: the
@@ -2787,7 +2794,9 @@ def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=
   when EVEX.aaa==0"; clang cannot assemble it, so no silicon row reads it).
 - **VPMOVM2*** is `elemMask` over `src` (element j all ones where bit j is set), and **VPBROADCASTM*** is `bcstmBits`.
   ⛔ #UD: a write mask or `z` on either, as `stepKCmp` halts `pmov2m` (the forms take none).
-Refereed by silicon alone (set BY): x86isa implements no EVEX form (D481 §1). -/
+- **The compressions** (Z2-13, D593) are `compressBits` over `src`, `dst`'s value before the step kept above the packed elements; the same two mask
+  cases as a blend's, `z` with k0 halted by the same decode trust. No flag, no MXCSR bit.
+Refereed by silicon alone (set BY; the compressions by set CK): x86isa implements no EVEX form (D481 §1). -/
 def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu :=
   let blend (k : BlendM) (len : EvexLen) (dst : ZReg) (a b : BitVec 512) : Cpu :=
     if wm = .k0 ∧ z = true then
@@ -2805,6 +2814,56 @@ def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu 
   | .pbcstm q len dst src =>
       unmasked len dst (bcstmBits (if q then 64 else 32) (if q then 8 else 16) (len.bits / if q then 64 else 32)
         (s.getK src))
+  | .compress k len dst src =>
+      if wm = .k0 ∧ z = true then
+        s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)")
+      else
+        let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+        (s.setZmmEvex len dst (compressBits k.bits (len.bits / k.bits) m z (s.getZmm dst) (s.getZmm src))).setRip nr
+
+/-- Z2-13 (D592): the broadcast element's width and address, for the forms that take `{1toN}` and are modelled: an integer compare or test of a
+doubleword or quadword element with a memory source. -/
+def KCmp.bcst? : KCmp → Option (Nat × Ea)
+  | .pcmpm _ _ ew _ _ _ ea | .ptestmm _ ew _ _ _ ea =>
+      match ew with
+      | .d => some (32, ea)
+      | .q => some (64, ea)
+      | _ => none
+  | _ => none
+
+/-- Z2-13 (D592): the same for a select: a doubleword or quadword blend with a memory source. -/
+def KSel.bcst? : KSel → Option (Nat × Ea)
+  | .blendmm k _ _ _ ea =>
+      match k.ew with
+      | .d => some (32, ea)
+      | .q => some (64, ea)
+      | _ => none
+  | _ => none
+
+/-- Z2-13 (D592): why a compare with EVEX.b on a memory form is not stepped: `{1toN}` on an FP compare or class test is an encoding this model does not
+have; on every other form left out, EVEX.b is reserved. -/
+def KCmp.bcstHalt (c : KCmp) : MsErr :=
+  match c with
+  | .fcmpm .. | .fpclassm .. => .unimplemented s!"{c.mnemonic} with an embedded broadcast: not modelled (D592 §2)"
+  | _ => .illegalOperands s!"{c.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)"
+
+/-- ⭐⭐⭐ Z2-13 (D592) — `step` over `Op.kbcst`, A BROADCAST IN A RESULT INTO A MASK OR IN A SELECT. `stepEvexBcst`'s way (D556): the form is stepped by
+`stepKCmp` or `stepKSel`, unchanged and under its own write mask, on a VIEW of memory in which the 64 bytes at the address hold the one element
+replicated (`bcastEvexView`); the view is then dropped, because neither step writes memory.
+
+WHAT IT RELIES ON: memory is total (`Mem`, no fault), so the view's 64 bytes add no fault to the element's 4 or 8; and the address is computed from
+registers the view does not change. Refereed by silicon alone (set CJ: every mnemonic it steps, with and without a write mask). -/
+def stepKBcst (f : KBcst) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let view (w : Nat) (ea : Ea) : Cpu := s.writeEvex .l512 (ea.addr s nr) (bcastEvexView s w (ea.addr s nr))
+  match f with
+  | .cmp wm c =>
+      match c.bcst? with
+      | some (w, ea) => { stepKCmp wm c (view w ea) nr with mem := s.mem }
+      | none => s.halt c.bcstHalt
+  | .sel wm z c =>
+      match c.bcst? with
+      | some (w, ea) => { stepKSel wm z c (view w ea) nr with mem := s.mem }
+      | none => s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
 
 /-- ⭐ Z2-7 (D581): how many elements a gather or scatter has: the vector length over the WIDER of its index and data widths. -/
 def vsibCount (idxQ dataQ : Bool) (len : EvexLen) : Nat := len.bits / (if idxQ || dataQ then 64 else 32)
@@ -3678,6 +3737,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexk k z e => stepEvexMask k z e s nr
   -- Z2-12 (D589): a modifier under an opmask, through `stepEvexMaskMod`.
   | .evexkm k z md e => stepEvexMaskMod k z md e s nr
+  -- Z2-13 (D592): a broadcast in a result into a mask or in a select, through `stepKBcst`.
+  | .kbcst f => stepKBcst f s nr
   -- Z2-1 (D567): the opmask moves, through `stepKOp`.
   | .kop k => stepKOp k s nr
   -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
