@@ -46702,3 +46702,16 @@ Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an
   `{sae}` writing, faulting or clearing; each register's bank aliased; bits 511:VL kept; the flags of the low half only.
 - **P3.** The EVEX line moves by **+32**, all glibc; the uncredited table goes from 139 (D585's P3) to **107**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves, and `stepEvex`'s other arms are unchanged text.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at 195cd4de)
+- **P1 HELD.** 160 functions, 640 rows. Thirteen legs ran the set and each reads `rows 640 (fault 0, run 640) disagreements 0`: Intel Xeon
+  6975P-C, Intel Xeon Platinum 8573C, AMD EPYC 9V45 (five legs) and AMD EPYC 9V74 (six legs). On every one the two plants red exactly their
+  rows and the wrong instruction refuses the run. The thirteen listings are equal, processor lines aside (sha256/16 e2f380990202272a).
+- **The first draw of twelve legs held no Intel part**, seven green legs or not, so it did not meet P1; a second draw of twelve did. Eleven legs
+  read nothing: nine drew an AMD EPYC 7763, which has no AVX-512, and two an AMD EPYC 9V74 whose virtual machine does not report it.
+- **§1.4's two questions, answered on both vendors as predicted:** a negative denormal under SC[1] raises IE and NOT DE, and a zero or an
+  infinity gives ±1.0 at every interval, [1/2, 1) included. A NaN keeps its sign (§1.3).
+- **P2 HELD.** Twenty-four wrong models, each red; "DE beside IE" is red on 30 rows, all of them the fourth row of a function (§3).
+- **Found by the set's own checks before any run:** below 512 bits at registers 0-15 clang spelled VMIN and VMAX with the VEX encoding, so 64
+  rows (16 functions) would have refereed the VEX form. The encoding arm refused them, and `{evex}` is now written where it is needed.
+- **Next:** the Lean (§2), then P3 to P5.
