@@ -44240,6 +44240,59 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - check_readme_lean, check_coverage_prose, check_claims (116 re-derived), check_corpus_claims, check_readme_snapshot,
   check_verification_claims, check_prose_lean `--base origin/master` (123 claim sentences, 0 neither): all rc 0.
 
+## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
+
+**Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
+bare `check_*`. A build-job command with any other flag was neither run nor declared. Measured 2026-12-18 at 262810ae: **14 of them.** One,
+`primitive_census.py --silicon-join`, had been red on six unmerged branches (the first of them added two silicon mnemonics and did not register their set) while
+the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs no `ci.yml`.
+⛔ *(The last clause read "runs Scrub alone" until D591: `hwprobe.yml` runs on a push too, for `hwprobe/**`. And "six" was a count of one moment: kent's read of
+#280 names eight branches that had been red by then.)*
+
+### 1. The rule (`scripts/preflight_flags.py`)
+- Each `python3 scripts|hwprobe/<x>.py …` at a command position in the build job is READ by an earlier reader, RUN here, SKIPPED by name with its
+  reason, or UNREAD, and **UNREAD fails**. An unknown command is never run to find out what it does.
+- RUN is two flags, `--reach` (9 commands) and `--silicon-join`: read-only and cheap. SKIP is three `vacuity_census.py` subcommands (a report in CI,
+  `continue-on-error`) and the budget derivation, which the preflight now runs in its own form: 0.2 s, into a temporary file, with CI's diff.
+- A rule that meets no command is STALE and fails: an excuse cannot outlive its command.
+
+### 2. Checks
+- `--selftest`, 13 arms, the real `ci.yml` among them (323 commands, 10 RUN, 4 SKIP, 0 UNREAD, 0 STALE); it runs in `ci.yml`'s build job.
+- The preflight itself was driven with every gate intercepted: rc 0 on this tree, and rc 1, naming the command, with one unknown flag planted in
+  `ci.yml`'s build job.
+- ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
+  change and after it. That costs time and hides nothing.
+
+## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
+
+**Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
+`VAR=x python3 …`, `if`, `timeout`, `-u`, `./scripts/x.py`, `tools/`), and each passed: no row, the count unmoved. Two commands of today's job were
+outside it, so its title's "every" was 323 of 325.
+
+- **The control.** Every `python` word of the job's run lines, and every path to one of this repository's `.py` files that no `python` precedes, must lie
+  inside a command the reader took. One that does not is UNREAD, with its line. Today: 325 commands, 325 words, none outside.
+- **Rules are whole commands now, not flags or prefixes** (F2, F5): 10 RUN, 6 SKIP, the two set-up commands among them. `--reach` on an unknown script is
+  UNREAD and is not executed. A report's excuse needs its step to still say `continue-on-error: true` and its command `--report-only`.
+- **A mention in `preflight.sh` excuses nothing** (F3). That rule covered no command today, so it is gone.
+- **The loop** gives a RUN command no stdin, where it would have read the rest of the plan (F6), and a temporary directory that is removed (F7).
+- **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
+- Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
+- ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.
+
+## D598 — Row 305: kent's notes on #280's second head (N1, L1, L3, L4): the preflight's accounting reads quotes, whole rules, and what a command is wrapped in
+
+**Why.** kent read D591 at aa8d8506 and concurred with notes. N1 was new in that commit and real: a `#` inside quotes ended the line, so `echo "row # 3" && python3 scripts/new_gate.py --odd` as a build step was neither run nor named.
+L1: five of D591's protections had no arm that fails when they are loosened. L3: the two set-up SKIPs were prefixes. L4: an inverted RUN command, or one given a variable, was run as the bare one. No line of today's `ci.yml` has any of these shapes.
+
+1. `uncomment` drops a shell comment only where the `#` begins a word outside quotes; a line whose quotes do not close keeps everything, so it fails closed.
+2. A set-up SKIP is a whole command: nothing but an operator, a redirection or the end may follow it.
+3. A RUN command behind `!` or a `NAME=value` is UNREAD, not run as something it is not.
+4. **The arms came first:** 12 new ones over the old code, seven of them red (the three quotes, the two set-up commands, the two wrapped commands), the others holding D591's protections against kent's mutants M1 to M5. Nine mutants of
+   the new code, M1 to M5 among them, are each red.
+5. The docstring names what is still not seen (L2): an interpreter not spelled `python` as a word, a `.py` file outside the four folders run by its path, and a `#` inside a string that spans lines.
+
+The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.
+
 ## D599 — Row 310 (O4): the census's own caveat, "an UPPER BOUND on form-level coverage", MEASURED for the first time; SEALED before the rule or the tool is written
 
 **Why.** Since D66 the document has said that an addressing mode or an operand shape the model lacks still counts as covered when the mnemonic
@@ -44348,6 +44401,32 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - ⛔ **A gate of §3 had been read by no one.** `claimed_forms.py --check` needs the built driver, and it was red on the first 98 vectors: 51 resolved to no row of the P1 roster. No row was missing: an index, a base of RSP or no base at all takes a SIB byte, which no
   row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
 - Record 59 is rewritten to the 100 vectors. It had not been pushed.
+
+## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
+
+**Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
+read against a list of eleven expected ones. `mk_evexkw_rows.py --check-population` was in that list and was red in fact, through four branches: 185 mnemonics derived from the model, 181 committed. It needed a built tree, so the list called it expected.
+
+### 1. The rule (`scripts/preflight_pool.py`)
+- A command is OK, RED (nonzero beside the others and again alone), CONTENTION (nonzero beside the others, 0 alone) or **UNREAD: a build it asked for was refused, whatever it then exited with.**
+- **The refusal is recorded by `lean_route.py`,** the one door every elaboration here goes through: when `X86LEAN_ROUTE_REFUSALS` names a file, each refusal is written there. It is not guessed from a message or an exit code, so a gate that swallows the
+  refusal and exits 0 is UNREAD too.
+- The exit is 1 for a red, 3 for an UNREAD command, 0 for neither. `--accept-unread` takes a whole command, and fails if that command was read. `--read-lean` reads each UNREAD command alone, on the lock.
+- **The list is the preflight's own:** `preflight.sh` runs in a copy with every script call intercepted and written down, so a gate added there needs no second list. The commands that take minutes start first.
+
+### 2. Checks
+- **Red first, on the branch's old tree:** over the three `--check-population` gates the pool exits 3 and names all three UNREAD; with `--read-lean` two read OK and `mk_evexkw_rows.py` is RED, 185 against 181.
+- `--selftest`, 23 arms, in `ci.yml`'s build job, with a wrapper of its own that refuses as the real one does; fifteen mutants of the pool and of `lean_route.py`'s record are each red.
+- ⛔ **Two faults of the first draft, both found by driving it.** The mutant that stops intercepting shell probes RAN them, and one queued on the real build lock: the lock is now refused while the list is written as well. And a relative `--logs`
+  was looked for from each copy's own folder, so three refused gates read RED: the path is made absolute, and the selftest passes a relative one.
+- ⚠️ **Not read by it, and said so:** master's last CI verdict, which is `preflight.sh`'s second half; and a tool that is missing for another reason than the lock. An absent driver is refused at the start, with the command that builds it.
+
+### 3. The first run of the whole list by it (12-18 PST)
+- **334 commands on a second, idle machine with twelve workers: 4.6 minutes, the Lean gates on the lock included.** The longest single command took 217 seconds there; on the loaded first machine the old pool's longest had taken 1,334. 324 read OK beside each other and eight
+  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for that machine's own
+  state, first a missing Python package and then a local `master` seventeen days old, which check 15 reads as the base tree; with both put right they read OK there too.
+- ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
+  dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
 
 ## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
 
