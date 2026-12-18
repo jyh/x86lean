@@ -14,8 +14,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    emitted sample.  The types no row reads are EXCLUDED and printed.
   A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
                    `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
-                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7), credited on the census's EVEX line but
-                   VEX-encoded opmask moves (`KOp`, never an `EvexOp`), which have no element width to have a row for.
+                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7, D569 §9), credited on the census's EVEX line
+                   but VEX-encoded opmask forms, the moves and the logic, shifts, unpacks and flag tests (`KOp`, never an
+                   `EvexOp`), which have no element width to have a row for.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -292,7 +293,8 @@ def credited_excluded():
     the population it checked is never read as the whole credit."""
     import demand_census as dc
     return {
-        "kmovTable": (dc.kmov_mnemonics(), "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width"),
+        "kmovTable": (dc.kmov_mnemonics(), "D567 §7, D569 §9: the VEX-encoded opmask forms, the moves, the logic, the shifts, "
+                      "the unpacks and the flag tests (`KOp`, never an `EvexOp`): no element width"),
     }
 
 

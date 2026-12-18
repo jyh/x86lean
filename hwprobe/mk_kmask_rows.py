@@ -407,8 +407,12 @@ def selftest():
     if len({r[0] for r in rows()}) != len(rows()):
         print("FAIL row names are not unique"); fails += 1
     # A plant must change what it says it changes, and nothing else.
-    if header() == header("row") or header() == header("op"):
-        print("FAIL a plant leaves the header unchanged"); fails += 1
+    h = header().split("\n")
+    for p in ("row", "op"):
+        hp = header(p).split("\n")
+        n = sum(x != y for x, y in zip(h, hp)) + abs(len(h) - len(hp))
+        if n != 1:
+            print(f"FAIL the {p} plant changes {n} header lines, not 1"); fails += 1
     if not refuse_wrong(verbose=False):
         print("FAIL a wrong model is refused on no row"); fails += 1
     fails += census_credit()

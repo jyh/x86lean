@@ -44883,7 +44883,7 @@ register. They are how compiled code combines and tests masks, so the masking la
   over-refusals are undeclared: the two words with the second one a plural VERB, and a hyphenated operand-form label
   whose middle piece is `d` and a digit (both spelled in his report, not here, because this gate refuses them).
 - No regression against master: on tree, messages, added lines and PR prose the old and new gates refuse the same set,
-  and the history claim holds (3 commits; 96 kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
+  and the history claim holds (3 commits; 96 distinct keys, on 98 rows, kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
 - **kent's re-read of A1 at d93947e0 (bus @142,576,875): FIXED.** His run: the four mutants each red the self-test, on
   throwaway clones with a wrapped-pair plant, and the unmutated control is green. Three more mutant classes stay green,
   declared here, not taken:
@@ -44942,7 +44942,8 @@ register. They are how compiled code combines and tests masks, so the masking la
   - kent's F1 (bus @142,503,824 and @142,515,126): with the arm merged, `--history` named three stack commits, two
     shapes each: 5ab71052 (`hwprobe/mk_kmask_rows.py`), af4bba45 (this file) and 71017398 (`kernel_ceilings.txt`).
   - Three rows appended by `--history --write-baseline`. A row is keyed by commit, file and line hash, so one row accepts
-    both shapes on its line. The old file is a byte prefix of the new one (96 rows kept, 3 appended).
+    both shapes on its line. The old file is a byte prefix of the new one (98 rows kept, 96 distinct
+    keys among them, 3 appended; this line read "96 rows kept" until gemini's read of #279, and fe204e34's message still does).
   - At the merge: `--tree`, `--messages`, `--history`, `--range origin/master..HEAD` and `--self-test` rc 0 each.
     `--tree` is green on `kernel_ceilings.txt` only because a9242ebe reworded that line whole (D566 §8).
 - No `.lean` file moved in any of the three merges (`git diff --stat adcb055b fe204e34 -- '*.lean'` is empty). The one
@@ -44975,3 +44976,14 @@ register. They are how compiled code combines and tests masks, so the masking la
 - Copied by script (the same rules as D566 §8: table equals printed, each value re-derived), with the provenance in each
   block's comment: a95a39ef (`@ku`) and this commit (runner pool). Every NEW unit is now registered on all three
   surfaces before KZ11's head.
+
+### 5. A second vendor's read of 039d75c3 (gemini, 12-18 PST): four findings taken here, one waits for the merge
+- **Taken, no `.lean` file touched, so the K of record stands:**
+  - `mk_klogic_rows.py`: `shapes()` had no check of KNOT's rows at all, and read KTEST's ZF and CF one at a time, so a set without the
+    two rows a src1/src2 swap moves still passed. It asks for KNOT's three shapes and for the (ZF, CF) pairs together now. Seven dropped-row
+    mutants passed the old function and are refused by the new one; six of the kind run in `--selftest`.
+  - `mk_kmask_rows.py`: "a plant must change what it says, and nothing else" compared only for a difference. It counts one line now.
+  - `check_evex_elem.py`: A4's printed exclusion called all 34 `kmovTable` mnemonics moves; 30 are not.
+  - §2 above and D570 §3c: the history baseline kept 98 rows holding 96 distinct keys, not 96 rows.
+- **Waits for the merge:** the same "moves" wording in four docstrings and comments (`X86/Syntax.lean` two, `X86/Semantics.lean` two). They are
+  `.lean` files, so a change before the merge would owe a new K.

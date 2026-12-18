@@ -486,10 +486,10 @@ def census_credit():
     return fails
 
 
-def shapes():
-    """D569 §2.4's shapes, per mnemonic. Returns a list of failure lines."""
+def shapes(rs=None):
+    """D569 §2.4's shapes, per mnemonic, of `rs` (the set's rows). Returns a list of failure lines."""
     bad = []
-    rs = rows()
+    rs = rows() if rs is None else rs
     by = {}
     for r in rs:
         by.setdefault(mnemonic(r), []).append(r)
@@ -506,12 +506,19 @@ def shapes():
                 bad.append(f"{mn}: no row with three distinct registers including k0 and k7")
         if kind in ("shl", "shr") and sorted(r["imm"] for r in rr) != sorted([0, 1, n - 1, n, 255]):
             bad.append(f"{mn}: counts {sorted(r['imm'] for r in rr)}, not 0, 1, n-1, n, 255")
+        if kind == "not":
+            for what, pick in (("dst = src", lambda r: r["dst"] == r["src1"]), ("k0 into k7", lambda r: (r["dst"], r["src1"]) == (7, 0)),
+                               ("k7 into k0", lambda r: (r["dst"], r["src1"]) == (0, 7))):
+                if not any(pick(r) for r in rr):
+                    bad.append(f"{mn}: no row with {what}")
         if kind in ("ortest", "test"):
+            # (ZF, CF) TOGETHER: each flag at 0 and at 1 is met by (1, 1) and (0, 0) alone, where a src1/src2 swap moves nothing.
+            # kortest's (1, 1) does not exist: its OR cannot be all zeros and all ones.
+            want = {(False, False), (False, True), (True, False)} | ({(True, True)} if kind == "test" else set())
             for fin in (ARITH, 0):
                 seen = {(bool(fo & ZF), bool(fo & CF)) for r in rr if r["fin"] == fin for _, fo in [rule(r)]}
-                for flag, bit in (("ZF", 0), ("CF", 1)):
-                    if {v[bit] for v in seen} != {False, True}:
-                        bad.append(f"{mn}: {flag} is not read at both 0 and 1 with flags in 0x{fin:x}")
+                if seen != want:
+                    bad.append(f"{mn}: with flags in 0x{fin:x} the (ZF, CF) pairs read are {sorted(seen)}, not {sorted(want)}")
         for r in rr:
             if r["dst"] is not None and n < 64 and (r["ks"][r["dst"]] >> n) != (M64 >> n):
                 bad.append(f"{r['name']}: the destination is not pre-seeded with 1s above n")
@@ -533,6 +540,16 @@ def selftest():
         fails += 1
     for line in shapes():
         print(f"FAIL shape {line}"); fails += 1
+    # `shapes` must refuse the set without the rows each shape asks for (gemini's read of #279: it passed all but the last).
+    for what, gone in (("knot's dst = src", lambda r: r["kind"] == "not" and r["dst"] == r["src1"]),
+                       ("knot's k0 into k7", lambda r: r["kind"] == "not" and (r["dst"], r["src1"]) == (7, 0)),
+                       ("knot's k7 into k0", lambda r: r["kind"] == "not" and (r["dst"], r["src1"]) == (0, 7)),
+                       ("ktest's (1, 0) and (0, 1)", lambda r: r["kind"] == "test" and ("z1c0" in r["name"] or "z0c1" in r["name"])),
+                       ("kortest's (0, 0)", lambda r: r["kind"] == "ortest" and "_mix_" in r["name"]),
+                       ("the binary forms' dst = src2", lambda r: r["kind"] == "bin" and r["dst"] == r["src2"])):
+        left = [r for r in rows() if not gone(r)]
+        if len(left) == len(rows()) or not shapes(left):
+            print(f"FAIL shapes() passes the set without {what}"); fails += 1
     if len({r["name"] for r in rows()}) != len(rows()):
         print("FAIL row names are not unique"); fails += 1
     if len({fn(r) for r in rows()} & {KM.fn(r) for r in KM.rows()}):
