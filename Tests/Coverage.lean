@@ -1648,6 +1648,9 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z2-4a (D573), in the SAME COMMIT as the constructor: a result into a mask writes a k register, never memory
     -- (its `Ea` is a SOURCE).
     | .kcmp _ _ => false
+    -- Z2-5a (D574), in the SAME COMMIT as the constructor: a select writes a vector register, never memory (its `Ea` is a
+    -- SOURCE).
+    | .ksel _ _ _ => false
     | .evex e => (match e with
       | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
       -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.

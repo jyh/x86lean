@@ -2994,6 +2994,56 @@ def KCmp.mnemonic : KCmp → String
   | .ptestm n ew .. | .ptestmm n ew .. => (if n then "vptestnm" else "vptestm") ++ KOp.szSuffix ew
   | .pmov2m ew .. => "vpmov" ++ KOp.szSuffix ew ++ "2m"
 
+/-- ⭐ Z2-5a (D574): the six blends selected by a mask. `b`, `w`, `d`, `q` are VPBLENDM{B,W,D,Q} (opcodes 66 and 64); `ps`
+and `pd` are VBLENDMPS and VBLENDMPD (opcode 65), which copy their elements bit for bit and raise no exception, so they
+are `d` and `q` under another spelling. The spelling is what the census joins on (`CmpPred.gt`'s reason, D573 §6). -/
+inductive BlendM where
+  | b | w | d | q | ps | pd
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-5a (D574): the element width a blend's mask bit selects. -/
+def BlendM.ew : BlendM → Size
+  | .b => .b | .w => .w | .d => .d | .q => .q | .ps => .d | .pd => .q
+
+/-- Z2-5a (D574): the mnemonic, as objdump spells it. -/
+def BlendM.mnemonic : BlendM → String
+  | .b => "vpblendmb" | .w => "vpblendmw" | .d => "vpblendmd" | .q => "vpblendmq" | .ps => "vblendmps"
+  | .pd => "vblendmpd"
+
+/-- ⭐⭐ Z2-5a (D574): A BLEND SELECTED BY A MASK (F5) AND A MASK INTO A VECTOR (F7), nested under one `Op` constructor
+(`Op.ksel`) as `KOp` and `KCmp` are. Intel order: `dst`, `src1` (EVEX.vvvv), `src2` (ModRM.rm, or memory); the F7 forms'
+source is a k register. Every write is through `setZmmEvex`, so bits 511:len of `dst` are zero. x86isa implements none
+of these (D481 §1): set BY on silicon is the referee. -/
+inductive KSel where
+  /-- `vpblendm{b,w,d,q}` and `vblendmp{s,d}` `dst {k}{z}, src1, src2`: element j is SRC2's where bit j of the write mask
+  is set (every element when there is none), else SRC1's, or zero under `{z}`. -/
+  | blendm (k : BlendM) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- The same with a memory second source (len/8 bytes). -/
+  | blendmm (k : BlendM) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- `vpmovm2{b,w,d,q} dst, k`: element j is all ones where bit j of `src` is set, else zero. The form takes no write
+  mask. -/
+  | pmovm2 (ew : Size) (len : EvexLen) (dst : ZReg) (src : KReg)
+  /-- `vpbroadcastmw2d` (`q` false: `src[15:0]` zero-extended into every doubleword) and `vpbroadcastmb2q` (`q`:
+  `src[7:0]` zero-extended into every quadword). The form takes no write mask. -/
+  | pbcstm (q : Bool) (len : EvexLen) (dst : ZReg) (src : KReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-5a (D574): the `Operand`s of a select: its address, for the memory form. -/
+def KSel.operands : KSel → List Operand
+  | .blendmm _ _ _ _ ea => [.mem ea]
+  | .blendm .. | .pmovm2 .. | .pbcstm .. => []
+
+/-- Z2-5a (D574): does an operand carry a `lock`? Only the memory form has one to carry. -/
+def KSel.anyLocked : KSel → Bool
+  | .blendmm _ _ _ _ ea => ea.lock
+  | .blendm .. | .pmovm2 .. | .pbcstm .. => false
+
+/-- Z2-5a (D574): the mnemonic, as objdump spells it (`vpblendmb`, `vblendmpd`, `vpmovm2d`, `vpbroadcastmw2d`). -/
+def KSel.mnemonic : KSel → String
+  | .blendm k .. | .blendmm k .. => k.mnemonic
+  | .pmovm2 ew .. => "vpmovm2" ++ KOp.szSuffix ew
+  | .pbcstm q .. => if q then "vpbroadcastmb2q" else "vpbroadcastmw2d"
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -4110,6 +4160,9 @@ inductive Op where
   | kop (k : KOp)
   /-- ⭐⭐ Z2-4a (D573): a result into a mask (`KCmp`) under write mask `wm` (k0: unmasked, EVEX.aaa = 0). -/
   | kcmp (wm : KReg) (c : KCmp)
+  /-- ⭐⭐ Z2-5a (D574): a blend selected by a mask, or a mask into a vector (`KSel`), under write mask `wm` (k0: none,
+  EVEX.aaa = 0) and `z` (EVEX.z, zero-masking). -/
+  | ksel (wm : KReg) (z : Bool) (c : KSel)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -4435,6 +4488,7 @@ def opOperands : Op → List Operand
   | .evexk _ _ e => e.operands
   | .kop k => k.operands
   | .kcmp _ c => c.operands
+  | .ksel _ _ c => c.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -4673,6 +4727,7 @@ def Op.anyLocked : Op → Bool
   | .evexk _ _ e => e.anyLocked
   | .kop k => k.anyLocked
   | .kcmp _ c => c.anyLocked
+  | .ksel _ _ c => c.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -4814,6 +4869,9 @@ theorem KOp.anyLocked_eq (k : KOp) : k.anyLocked = k.operands.any Operand.locked
 theorem KCmp.anyLocked_eq (c : KCmp) : c.anyLocked = c.operands.any Operand.locked := by
   cases c <;> simp [KCmp.anyLocked, KCmp.operands, Operand.locked]
 
+theorem KSel.anyLocked_eq (c : KSel) : c.anyLocked = c.operands.any Operand.locked := by
+  cases c <;> simp [KSel.anyLocked, KSel.operands, Operand.locked]
+
 /-- ⛔⛔ AND THE DUPLICATE IS GATED BY THE COMPILER.  `anyLocked` above is a
 SECOND walk over the same operand structure `opOperands` describes, written out
 per constructor because that is what `simp` can reduce cheaply — and a second
@@ -4845,6 +4903,7 @@ theorem Op.anyLocked_eq (o : Op) :
   case kop k => simpa [Op.anyLocked, opOperands] using KOp.anyLocked_eq k
   -- Z2-4a (D573): the results into a mask, by their own lemma.
   case kcmp _ c => simpa [Op.anyLocked, opOperands] using KCmp.anyLocked_eq c
+  case ksel _ _ c => simpa [Op.anyLocked, opOperands] using KSel.anyLocked_eq c
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4974,6 +5033,7 @@ def Op.mnemonic : Op → String
   | .evexk _ _ e => e.mnemonic
   | .kop k => k.mnemonic
   | .kcmp _ c => c.mnemonic
+  | .ksel _ _ c => c.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

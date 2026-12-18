@@ -2579,6 +2579,39 @@ def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
       if wm = .k0 then go ew len dst (fun wb x _ => decide (2 ^ (wb - 1) ≤ x)) (s.getZmm src) 0
       else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
 
+/-- ⭐ Z2-5a (D574): VPBROADCASTM*'s value: the low `f` bits of `m`, zero-extended, in each of `n` elements of `w` bits. -/
+def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=
+  let e := BitVec.ofNat 512 (m.toNat % 2 ^ f)
+  (List.range n).foldl (fun acc j => acc ||| (e <<< (j * w))) 0
+
+/-- ⭐⭐⭐ Z2-5a (D574) — `step` over `Op.ksel`, A BLEND SELECTED BY A MASK AND A MASK INTO A VECTOR. Every write is through
+`setZmmEvex len`, so bits 511:len of the destination are zero (`DEST[MAXVL-1:VL] ← 0`).
+- **The blend** is `maskSelect` with SRC1 as the old value and SRC2 as the new one, at the kind's element width: the
+  SDM's `IF k1[j] OR *no writemask* THEN DEST[j] ← SRC2[j] ELSE IF *merging-masking* THEN DEST[j] ← SRC1[j] ELSE
+  DEST[j] ← 0`. The mask is all ones when `wm` is k0 (EVEX.aaa = 0: no write mask, so the blend copies SRC2), else `wm`'s
+  value. ⛔ #UD: `z` with `wm` = k0, by decode trust (XED refuses the encoding: `XED_ERROR_BAD_EVEX_Z_NO_MASKING`, "EVEX.Z!=0
+  when EVEX.aaa==0"; clang cannot assemble it, so no silicon row reads it).
+- **VPMOVM2*** is `elemMask` over `src` (element j all ones where bit j is set), and **VPBROADCASTM*** is `bcstmBits`.
+  ⛔ #UD: a write mask or `z` on either, as `stepKCmp` halts `pmov2m` (the forms take none).
+Refereed by silicon alone (set BY): x86isa implements no EVEX form (D481 §1). -/
+def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let blend (k : BlendM) (len : EvexLen) (dst : ZReg) (a b : BitVec 512) : Cpu :=
+    if wm = .k0 ∧ z = true then
+      s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)")
+    else
+      let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+      (s.setZmmEvex len dst (maskSelect k.ew.bits len m z a b)).setRip nr
+  let unmasked (len : EvexLen) (dst : ZReg) (v : BitVec 512) : Cpu :=
+    if wm = .k0 ∧ z = false then (s.setZmmEvex len dst v).setRip nr
+    else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+  match c with
+  | .blendm k len dst src1 src2 => blend k len dst (s.getZmm src1) (s.getZmm src2)
+  | .blendmm k len dst src1 ea => blend k len dst (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .pmovm2 ew len dst src => unmasked len dst (elemMask ew.bits (len.bits / ew.bits) (s.getK src))
+  | .pbcstm q len dst src =>
+      unmasked len dst (bcstmBits (if q then 64 else 32) (if q then 8 else 16) (len.bits / if q then 64 else 32)
+        (s.getK src))
+
 /-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged; then its
 destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
 value BEFORE the step, at the form's mask width (`EvexOp.elem`, Z4-0), under `k`.
@@ -3322,6 +3355,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .kop k => stepKOp k s nr
   -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
   | .kcmp wm c => stepKCmp wm c s nr
+  -- Z2-5a (D574): a blend selected by a mask, or a mask into a vector, through `stepKSel`.
+  | .ksel wm z c => stepKSel wm z c s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

@@ -45531,3 +45531,29 @@ neither of its families needs MXCSR.
 - Step 2: the census bucket and credit, P5's count committed first.
 - Then P6, the registrations of `Tests.AnchorsKsel` on every surface, and the K. Z2-5a stacks on Z2-4 (paris/z2-4-kcmp).
   Whether Z2-3, Z2-4 and Z2-5 land in one PR under one K is decided at #279's landing (D572's precedent).
+
+### 6. Step 1a BUILT: the model's arms (silicon and the pins are step 1b, the census credit step 2)
+- **The arms:** `BlendM` (with `ew` and `mnemonic`), `KSel` (with `operands`, `anyLocked`, `mnemonic` and the lemma
+  `KSel.anyLocked_eq`), and `Op.ksel (wm : KReg) (z : Bool) (c : KSel)` with its `opOperands`, `anyLocked` and `mnemonic`
+  rows and its case of `Op.anyLocked_eq` (X86/Syntax.lean, beside `KCmp`). In X86/Semantics.lean, beside `stepKCmp`:
+  `bcstmBits` and `stepKSel`, and `step`'s dispatch row. Tests/Coverage.lean's `isMemDestVector` gains its row in the
+  same commit (a select writes a vector register; its `Ea` is a source).
+- **`stepKSel` is §2's design as written.** The blend is `maskSelect k.ew.bits len m z SRC1 SRC2`, `m` all ones at k0;
+  VPMOVM2* is `elemMask`; VPBROADCASTM* is `bcstmBits`. No new select was written: Z2-3a's two functions carry F5 and the
+  larger part of F7.
+- **Driven on the model** (a scratch file through `lean_route`, not committed; `saltbuild COUNTS err=0`). z1, z2 and z3
+  are bytes 0x11, 0x22 and 0x33, the buffer at RBX bytes 0x44, k1 = 0x1000F0 (bits 4-7, and bit 20 above every row's
+  len/w), k2 = 0x5. The values, written before the run: `vpblendmb` .128 under k1 reads SRC2 in bytes 4-7 and SRC1
+  elsewhere (`…11112222222211111111`), zero above 128; under `{z}` the SRC1 bytes are 0; at k0 all sixteen bytes are
+  SRC2's; at k0 with `{z}` the model halts. `vpblendmd` .256 under k1 reads SRC2 in doublewords 4-7, and `vblendmps`
+  reads the same value. `vpmovm2w` .256 from k1 reads words 4-7 all ones and bit 20 is not read; under a write mask it
+  halts. `vpbroadcastmw2d` .512 from k1 reads 0x000000F0 in all sixteen doublewords, and `vpbroadcastmb2q` .128 reads
+  0xF0 in both quadwords. The memory blend reads 0x44 in bytes 4-7. The mnemonics read `vblendmpd`, `vpbroadcastmw2d`,
+  `vpmovm2q`, `vpblendmq`. All twelve values are the ones written beside them before the run.
+- **P1 for the arms:** the first build of this worktree (a fresh `.lake`, yukon, 12-17 20:43-21:2x PST, `lean_route` through
+  the fleet lock) built X86 whole and 171 of 173 jobs. Its one error is the root `Tests` importing `Tests.AnchorsKsel`, a
+  unit I added mid-build (step 1b), whose olean the running build had never scheduled. No existing proof was edited
+  except `Op.anyLocked_eq`, a `cases` over `Op` that gains the new constructor's case. The new code carries 0 warnings
+  (135 in all, z2-4's figure). The rebuild after the last source write is §7's, and it is the reading of record.
+- **README's count corrected in the same act:** "83 of the 166". A flattened census of "165" beside "constructor" over
+  every tracked md and tex file finds no other copy; its control (the new sentence's "166") hits.
