@@ -5306,6 +5306,74 @@ jobs:
           name: evexkst-${{ matrix.os }}
           path: hwprobe/evexkst*.out
 
+      # D581 (set CC, Z2-7): THE EVEX GATHERS AND SCATTERS, a vector of addresses under an opmask, sixteen names at
+      # EVEX.128/256/512: which elements move, what an opmask that selects nothing still clears, the order of overlapping
+      # writes, the register-clash and encoding #UDs, which element's page fault is delivered, and whether an instruction
+      # restarted after its fault ends as one uninterrupted step. A probe of its own (`evexvs_probe.c`) on set BW's frame; it
+      # needs AVX512F, BW and VL, a subset of set AT's guard, so `evexmov-ran` covers it. Names and counts come from `--summary`.
+      - name: Gathers and scatters (set CC), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexvs_rows.py --selftest
+          python3 mk_evexvs_rows.py --refuse-wrong
+          for v in "" plant plant-k plant-order plant-op; do
+            python3 mk_evexvs_rows.py ${v:+--$v} > evexvs_rows${v:+_$v}.h
+            sed "s/\"evexvs_rows.h\"/\"evexvs_rows${v:+_$v}.h\"/" evexvs_probe.c > evexvs_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexvs_probe${v:+_$v} evexvs_build${v:+_$v}.c evexvs_ops.S
+          done
+
+      - name: Gathers and scatters (set CC), controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexvs_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          pd=$(name plant); pk=$(name plant-k); pf=$(name plant-order); po=$(name plant-op)
+          test -n "$pd"; test -n "$pk"; test -n "$pf"; test -n "$po"
+          set +e
+          ./evexvs_probe_plant > evexvs_plant.out; rc_plant=$?
+          ./evexvs_probe_plant-k > evexvs_plant-k.out; rc_k=$?
+          ./evexvs_probe_plant-order > evexvs_plant-order.out; rc_pf=$?
+          ./evexvs_probe_plant-op > evexvs_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     ' evexvs_plant.out evexvs_plant-k.out evexvs_plant-order.out || true
+          grep '^REFUSED' evexvs_plant-op.out || true
+          echo "evexvs plant ($pd) rc=$rc_plant · plant-k ($pk) rc=$rc_k · plant-order ($pf) rc=$rc_pf (want 1 each) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexvs_plant.out)" = 1
+          grep -q "^DIFF $pd .*MEMORY DIFFERS" evexvs_plant.out
+          test "$rc_k" = 1
+          test "$(grep -c '^DIFF' evexvs_plant-k.out)" = 1
+          grep -q "^DIFF $pk .*K REGISTERS DIFFER" evexvs_plant-k.out
+          test "$rc_pf" = 1
+          test "$(grep -c '^DIFF' evexvs_plant-order.out)" = 1
+          grep -q "^DIFF $pf .*NOT ITS SIGNATURE" evexvs_plant-order.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexvs_plant-op.out
+
+      - name: Gathers and scatters referee (set CC; the counts derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexvs_probe > evexvs.out; rc=$?
+          set -e
+          head -2 evexvs.out
+          grep -E '^DIFF|^REFUSED|^     ' evexvs.out || true
+          tail -1 evexvs.out
+          set -- $(python3 mk_evexvs_rows.py --summary | sed -n 's/^rows \([0-9]*\) functions [0-9]* ud \([0-9]*\) pf \([0-9]*\) resume \([0-9]*\) .*/\1 \2 \3 \4/p')
+          echo "evexvs probe rc=$rc (want 0) · the generator derives: rows ${1:-NONE} ud ${2:-NONE} pf ${3:-NONE} resume ${4:-NONE}"
+          test "$rc" = 0
+          test -n "$4"
+          grep -qx "rows $1 (run $(($1 - $2 - $3 - $4)), ud $2, pf $3, resumed $4) disagreements 0" evexvs.out
+
+      - name: Gathers and scatters (set CC), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexvs-${{ matrix.os }}
+          path: hwprobe/evexvs*.out
+
       # D580 (set CB): THE EVEX FORMS AT REGISTERS 0-15, as renamings. For each mnemonic no other committed function runs there,
       # a form at registers 17-19 that its own set referees, then the same text at 1-3 on the same seeds with the halves
       # swapped: the two results must be each other's, halves swapped back. x86isa refuses every EVEX encoding (D481 §1). Set

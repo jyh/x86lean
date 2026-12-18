@@ -1011,6 +1011,9 @@ jobs:
           # refuses a committed evexkst_ops.S that differs from its --asm, and --check gates Tests/AnchorsKstore.lean's pins.
           python3 hwprobe/mk_evexkst_rows.py --selftest
           python3 hwprobe/mk_evexkst_rows.py --check
+          # D581: set CC (Z2-7), the gathers and scatters in set BW's frame with a fault the handler repairs; its selftest also
+          # refuses a committed evexvs_ops.S that differs from its --asm.
+          python3 hwprobe/mk_evexvs_rows.py --selftest
           # D580: set CB, the EVEX forms at registers 0-15 as renamings of forms refereed at 16-31; its selftest re-derives its
           # population from the census and the committed .S files, and refuses a committed evexlo_ops.S that differs.
           python3 hwprobe/mk_evexlo_rows.py --selftest
