@@ -44361,3 +44361,13 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
   state, first a missing Python package and then a local `master` seventeen days old, which check 15 reads as the base tree; with both put right they read OK there too.
 - ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
   dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
+
+### 4. kent's read of #282: the tool could itself count an unread command as green (12-18 PST)
+- ⛔ **H1, real, and this section's own subject.** `verdict` counted the RESULTS and never the list. A worker that died took its command with it, and with every copy failing the run printed ", of 0 commands" and exited 0. The count is of the list now: a command nothing finished
+  has NO READING, the dead worker is named, the exit is 1, and nothing can accept it.
+- **M1:** in a plain clone the merge commit `preflight.sh` makes lives in the list copy alone, so the gate that reads it was always red there. Every command reads the list copy's object store. (A linked worktree shares its own, which is why the first run was green.)
+- **M2:** imports that do not build were recorded as a refusal, so a broken tree read UNREAD and could be accepted. `lean_route.py` records two kinds: a build that NEVER STARTED is UNREAD; one that FAILED is RED, whatever the gate exits with. An acceptance prints the gate's exit code and its log.
+- **M3:** the delta budget's diff was dropped, under a docstring that said it was read. The derivation and the diff are one command of the list now. *(The first repair never ran: it carried two literal backslashes, and the arm that plants a changed budget is what said so.)*
+- **M4:** ten of seventeen mutants passed, because the arms called the parts and no arm ran the tool. Sixteen arms now drive the real command line over a small planted tree with its own wrapper. 37 mutants, kent's ten among them, are each red.
+- **The LOWs:** a `preflight.sh` that dies while its list is written is refused, for the list is cut short; a command that leaves a tracked file changed is named and its worker takes a fresh copy; the caller's own lock path is kept.
+- **D598's leftovers,** from the same read: a `\"` outside quotes and `$'...'` are read as bash reads them, a one-line `run:` that YAML folds with the line under it is refused, and the three protections without an arm have one.
