@@ -45896,3 +45896,74 @@ refusal never learned of the new table); and the selftest's PASS line summed len
 - Census selftest PASS (553 arms), `--check` CLEAN with no regeneration (`rules f6e51c41`: no refusal, count or docstring
   change reaches `_decide`), `p2_roster --check`, `check_coverage_prose`, `check_readme_snapshot`, `check_evex_elem`
   selftest, `mk_evexkw_rows --check-population`: rc 0 each.
+
+## D578 — Row 281, Z2-5b: the byte and word moves, VMOVDQU8 and VMOVDQU16 (two new `EvexMovKind`s, unmasked and masked), PREDICTIONS SEALED before any model change
+
+**Why.** D571 §1 left `vmovdqu8`/`vmovdqu16` out of the masked integer credit because neither has an unmasked row ("a new
+move kind"), and D574 §1 carried them to Z2-5b: they ride Z2-3a's layer once an unmasked row exists, a different
+mechanism from Z2-5a's selects. After Z2-5a they are the largest remaining masked cell of D571 §1's table.
+
+### 1. The demand (D574 §1's scan at z2-4 d640ab06, through the census's own pipeline; control exact, 47,409)
+| cell (source · destination · mask) | n | by column |
+|---|---:|---|
+| register → vector, merge 62, `{z}` 2 | 64 | dav1d 60, x264 4 |
+| memory → vector, merge 25, `{z}` 11 | 36 | dav1d 25, x264 9, glibc 2 |
+| **Z2-5b** | **100** | dav1d 85, x264 13, glibc 2 |
+| vector → memory, merge (a masked store, Z2-3b's) | 15 | dav1d 11, x264 2, glibc 2 |
+
+- `vmovdqu8` 72, `vmovdqu16` 43, over both rows. Every instance carries a write mask: the corpus holds no unmasked one.
+  So the two unmasked rows exist to be ridden, and their silicon set is the only thing that referees them.
+- Today all 115 read `unmapped`, in every bucket.
+
+### 2. The design
+1. **`EvexMovKind` gains `.dqu8` and `.dqu16`**, D483's three arms (`mov`, `load`, `store`) at two more kinds: not aligned
+   (no #GP on a misaligned address, as `dqu32`), not store-only, class B (EVEX-only names, so an EVEX `siliconTable` row,
+   not an `evexLaneTable` one). Unmasked they are `dqu32`'s function: the element size is read only under a mask.
+   `EvexMovKind.evexElem` gives them `.nb 8` and `.nb 16`, the one place the two differ from `dqu32`; no broadcast (the SDM
+   gives none). `storeOnly` and `classA` end in a catch-all `_ => false`, so both new kinds get the right value there with
+   no compile error to say so; `d488_classA_kinds`'s pinned list of the class-B kinds is what checks it.
+2. **`siliconTable` gains two rows** after `vmovdqu64`, shapes as its (nine register and memory forms at three lengths).
+   The note of every EVEX move and logic row says the element size "matters only under a mask, not modelled"; since D571
+   it is modelled (`Op.evexk`), and the sentence stands in 12 rows of X86/Coverage.lean and of the generated COVERAGE.md.
+   Step 1a rewrites all 12 with the two new rows.
+3. **Set BZ, the unmasked referee:** set AT's textbook and frame (imported, set AX's form: `mk_evexmov_rows.ops`,
+   `step`, the probe with its header swapped) at kinds `dqu8`, `dqu16`. The probe's guard already demands AVX512F, DQ, BW
+   and VL. Pins in a new unit, `Tests/AnchorsEvexMovB.lean`, one theorem a function.
+4. **The masked referee is set BW-W, regenerated:** its population is derived from the model (`--population`), so the two
+   mnemonics join it with the mask widths the model's table gives, and silicon judges each masked function against the
+   processor's own unmasked one at that width. A wrong width in the model is a red on silicon, not in Lean.
+5. **The census** needs no rule: the two `siliconTable` rows' EVEX note credits them at the register file, and BW-W's
+   population credits their masked vector-destination forms under the same bare key (Z2-3a's rule). The 15 masked stores
+   stay in the opmask bucket, uncredited (Z2-3b).
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0, 175 jobs (174 at D574 and one new unit). No existing proof is edited
+  but the two pins that list the class-B moves by name, each gaining the two spellings: `d488_classA_kinds` and
+  `Tests/Coverage.lean`'s pin of `siliconTable`'s spellings in the table's order.
+- **P2.** x86isa refuses every new encoding (D483 P1's reading). Set BZ: 48 functions, 120 rows, 0 FAULT rows, and it is
+  HELD on an Intel and an AMD part with 0 disagreements.
+- **P3.** Of set AT's five wrong rules, four disagree on set BZ and (c), the aligned rule, on none (no kind is aligned). A
+  sixth, both kinds read as ALIGNED at their length (`dqa32`'s habit), disagrees on exactly the 24 misaligned rows. Set
+  BW-W regenerates to 181 mnemonics (mask width 8: 23, 16: 38), 362 rows, and holds on both parts; a mask width of 32
+  declared for `vmovdqu8` or `vmovdqu16` reds all four of their rows.
+- **P4.** 48 pins in `Tests/AnchorsEvexMovB.lean`, every one true by `decide`.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-5b's cells, at most 100 (dav1d 85,
+  x264 13, glibc 2), under the keys `vmovdqu8` and `vmovdqu16`. The stamp's `mnemonics` goes 857 → 859 and the model sha
+  moves (the two names are `siliconTable` rows), and the rules hash moves. `check_evex_elem`'s A4 population goes 271 →
+  273, register file 273, masked 181. The full list of surfaces, with each count, is written from the generator's sites
+  and committed before the regeneration (D569 §9's order).
+- **P6.** The full differential's whole-run line is record 58's, field for field: x86isa runs no EVEX form and no vector
+  is added.
+
+### 4. WRONG IF
+- Any set BZ row at a misaligned address faults. Then the SDM's unaligned class is not what the processor does.
+- A BW-W pair of either mnemonic disagrees with a byte-granular (or word-granular) selection on either part.
+- A vendor disagrees with the other. That is a fork, not a cost, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on this branch (Z2-5's PR carries Z2-5a, D575-D577 and Z2-5b, so one K measures all of it)
+- 1a: the kinds, the `evexElem` arms, the two `siliconTable` rows, the 12 rewritten notes, COVERAGE.md regenerated, the two
+  edited pins, and the census selftest arm that names the EVEX `siliconTable` rows as a set (it reds when a row is added,
+  which is its job); a scratch drive on values written before the run.
+- 1b: set BZ (generator, probe step, pins unit, ci.yml and hwprobe.yml) and BW-W's regenerated population, each read on an
+  Intel and an AMD part.
+- 2: P5's count committed, then the census regenerated. Then P6, the registrations, and the PR.
