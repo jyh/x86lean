@@ -45010,3 +45010,19 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   - In the new bucket but not credited: 360. Of these, 4 are `vmulps` (credited unmasked, but an MXCSR arm). The rest
     have no credit unmasked: `vmovdqu8` 61, `vpblendmb` 60, `vpgatherdq` 54, `vpgatherdd` 46, `vmovdqu16` 39,
     `vpblendmw` 35, `vgatherdpd` 23, and smaller. No POP mnemonic in the bucket lacks its register-file credit.
+- **Where the census counts the 1,217 today**, read in the same pass with each instance's decision in the old bucket
+  (D569 §9's miss: predict from where the gate counts, not from the credit): 989 are "outscope" (a name the model has, in
+  a bucket ruled out) and 228 are "unmapped" (a lane row's VEX name, which only the register-file rule maps). By column:
+  coreutils 1 outscope · dav1d 552 outscope, 80 unmapped · ffmpeg 2 outscope · glibc 83 outscope, 111 unmapped · x264
+  351 outscope, 37 unmapped. The 360 not credited keep their decision: a mnemonic with no credit maps in the new bucket
+  exactly as in the old.
+- **P5, in full, before the regeneration:**
+  - The EVEX line rises by exactly 1,217, by the columns above. Every moved key is one of the 64, rising by its count.
+  - In the same columns, "not mapped at all" falls by 80, 111 and 37 (dav1d, glibc, x264), and the out-of-scope total
+    falls by 1, 552, 2, 83 and 351 (coreutils, dav1d, ffmpeg, glibc, x264). Total, covered, silicon, VEX and bound are
+    equal in every column, and so is each memory-form figure.
+  - The bucket tables: the old bucket falls by 1, 912, 4, 246 and 414 in those columns, and a new row holds the same.
+  - `docs/P2-ROSTER.md` (its wave table is the assembly columns' demand by bucket): the old bucket's row falls 1,830 →
+    500, and a new row holds 1,330 (dav1d 912, ffmpeg 4, x264 414). It ranks sixth, after MMX, and every row below it
+    shifts by one. No other row's occurrences move.
+  - The census's forms stamp moves (set BW's probe forms, 6,835 → 7,603, are why `--check` reads stale at this head).
