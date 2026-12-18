@@ -311,20 +311,44 @@ MUTATIONS = [
      '    body = ops.split("#", 1)[0]\n    if not _AVX512_KMASK.search(body)',
      '    body = ops\n    if not _AVX512_KMASK.search(body)'),
     ("the masked bucket takes a masked store (no destination test) (D571)",
-     '    return _AVX512_VREG.fullmatch(re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None\n',
-     "    return True\n"),
+     '    return body is not None and _AVX512_VREG.fullmatch(\n'
+     '        re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None\n',
+     "    return body is not None\n"),
     ("a set BW-W row does not map to itself in the masked bucket (D571)",
      "    if model is not None and ext == AVX512_MASK and m in evex_mask_of(model):\n        return m\n",
      ""),
     ("a set BW-W row is not credited in the masked bucket (D571)",
-     "        if ext == AVX512_MASK and r in evex_mask_of(model):\n            _rm, _cm, _km = _decide(m, AVX512_REG, model)\n",
-     "        if False:\n            _rm, _cm, _km = _decide(m, AVX512_REG, model)\n"),
+     "        if (ext == AVX512_MASK and r in evex_mask_of(model)) or (ext == AVX512_MSTORE",  # D579: one test, two buckets
+     "        if (ext == AVX512_MSTORE"),
     ("a set BW-W row's masked credit is pooled into covered (D571)",
      "                return _rm, False, _km\n",
      "                return _rm, True, _km\n"),
     ("a set BW-W row's masked credit is taken under its bare name, never asking the register-file decision (D571)",
      "            _rm, _cm, _km = _decide(m, AVX512_REG, model)\n",
      '            _rm, _cm, _km = r, False, "silicon-evex"\n'),
+    # ⭐ Z2-3b (D579 §6): the masked-store bucket and its credit, six ways: the split dropped; its destination test dropped (its
+    # other clauses are `avx512_masked_body`'s, which D571's mutants above weaken for both buckets); the map rule dropped
+    # (its lane members are not in `names_of`); the credit dropped; model load no longer asking the refusal of this
+    # population; and the stamp's probe for the bucket removed.
+    ("a masked store is not split out of the opmask/broadcast/rounding bucket (D579)",
+     "    if avx512_masked_mem(ops):\n        return AVX512_MSTORE\n",
+     ""),
+    ("the masked-store bucket takes any masked form (no destination test) (D579)",
+     '    return body is not None and re.sub(r"\\{[^}]*\\}", "", body).rstrip().endswith(")")\n',
+     "    return body is not None\n"),
+    ("a set CA row does not map to itself in the masked-store bucket (D579)",
+     "    if model is not None and ext == AVX512_MSTORE and m in evex_mstore_of(model):\n        return m\n",
+     ""),
+    ("a set CA row is not credited in the masked-store bucket (D579)",
+     " or (ext == AVX512_MSTORE and r in evex_mstore_of(model)):\n",
+     ":\n"),
+    ("model load does not ask the refusal of set CA's population (D579)",
+     "    _why = evex_mask_refusal(evex_mstore_of(built), built)\n",
+     "    _why = None\n"),
+    ("no stamp probe reaches the masked-store bucket (D579)",
+     ',\n                     # ⭐ Z2-3b (D579 §6): a write-masked memory destination, for the masked-store bucket\'s predicate\n'
+     '                     "%zmm1, (%rbx) {%k1}")\n',
+     ")\n"),
     ("evex_mask_refusal accepts a k mnemonic (D571)",
      '    notv = sorted(m for m in mask if m.startswith("k"))\n',
      "    notv = []\n"),
@@ -463,8 +487,8 @@ MUTATIONS = [
      "    clash = sorted(ksel & evex_keyed_elsewhere(model, \"ksel\"))\n",  # D577: the listed tables became a derivation
      "    clash = []\n"),
     ("the rules stamp's bucket probe drops the k source (D574)",
-     '                     "%k1, %zmm1")',
-     '                     )'),
+     '                     "%k1, %zmm1",\n',
+     ''),
     # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
     # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
     ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",

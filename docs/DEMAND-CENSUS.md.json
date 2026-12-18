@@ -945,14 +945,14 @@
    "vrsqrt14ps": 5,
    "vrcp14ps": 8
   },
-  "silicon_evex": 8093,
-  "silicon_evex_pct": 1.340890790219268,
+  "silicon_evex": 8095,
+  "silicon_evex_pct": 1.3412221607345822,
   "silicon_evex_all": {
    "vmovdqa64": 381,
    "evex:vpbroadcastb": 17,
    "evex:vpcmpeqb": 220,
    "kmovd": 606,
-   "vmovdqu8": 2,
+   "vmovdqu8": 4,
    "evex:vpcmpnequb": 9,
    "vmovdqu64": 817,
    "vpxorq": 110,
@@ -1282,7 +1282,7 @@
    "vpminud": 149,
    "vzeroall": 46,
    "kmovd": 606,
-   "vmovdqu8": 2,
+   "vmovdqu8": 4,
    "vpcmpnequb": 9,
    "vmovdqu64": 817,
    "vpxorq": 110,
@@ -1602,7 +1602,6 @@
    "vpcmpnled": 1,
    "vmovdqa64 (vector operand)": 20,
    "vpternlogd (vector operand)": 4,
-   "vmovdqu8 (vector operand)": 2,
    "vmovdqu64 (vector operand)": 4,
    "vcmplt_oqpd (vector operand)": 10,
    "vminpd (vector operand)": 8,
@@ -1677,9 +1676,10 @@
    "AVX-512 (result into a mask)": 1097,
    "AVX-512 (opmask register instruction)": 1069,
    "AVX-512 (masked, register destination)": 246,
-   "AVX-512 (opmask, broadcast or rounding)": 168,
+   "AVX-512 (masked, memory destination)": 2,
    "SSE (MXCSR state)": 72,
    "AVX-512 (embedded rounding, unmasked)": 795,
+   "AVX-512 (opmask, broadcast or rounding)": 166,
    "AVX-512 (broadcast, unmasked)": 15
   },
   "ext_covered": {
@@ -2041,7 +2041,7 @@
    },
    "vmovdqu8": {
     "AVX-512 (masked, register destination)": 2,
-    "AVX-512 (opmask, broadcast or rounding)": 2
+    "AVX-512 (masked, memory destination)": 2
    },
    "vpcmpnequb": {
     "AVX-512 (result into a mask)": 9
@@ -3204,8 +3204,8 @@
    "vrcpps": 44,
    "rcpps": 48
   },
-  "silicon_evex": 36027,
-  "silicon_evex_pct": 11.857617746766284,
+  "silicon_evex": 36042,
+  "silicon_evex_pct": 11.862554718098936,
   "silicon_evex_all": {
    "evex:vpbroadcastd": 1380,
    "evex:vpmaddubsw": 699,
@@ -3215,7 +3215,7 @@
    "evex:vpminub": 102,
    "vmovdqa32": 5986,
    "vpmovwb": 6,
-   "vmovdqu32": 556,
+   "vmovdqu32": 558,
    "evex:vpermq": 340,
    "vpermb": 746,
    "evex:vpaddb": 73,
@@ -3233,6 +3233,9 @@
    "evex:vpunpckhqdq": 279,
    "vpternlogd": 73,
    "vextracti32x4": 600,
+   "vmovdqu8": 65,
+   "vmovdqu16": 31,
+   "vmovdqu64": 6,
    "evex:vpshufd": 100,
    "vpdpwssd": 1582,
    "vpxord": 231,
@@ -3302,7 +3305,6 @@
    "kunpckdq": 1,
    "vpshrdw": 4,
    "evex:vpblendmb": 60,
-   "vmovdqu8": 56,
    "kmovq": 46,
    "vmovdqa64": 9,
    "evex:vpacksswb": 38,
@@ -3370,7 +3372,6 @@
    "evex:vpshuflw": 7,
    "evex:vpcmpleud": 2,
    "vpsllvw": 8,
-   "vmovdqu16": 29,
    "kaddw": 1,
    "evex:vpshufhw": 1,
    "knotd": 9,
@@ -3384,7 +3385,6 @@
    "evex:vpcmpnlew": 8,
    "evex:vpcmplew": 24,
    "kandnd": 8,
-   "vmovdqu64": 4,
    "vpmovusdw": 2,
    "vinserti64x2": 10,
    "vshufi64x2": 3
@@ -3591,7 +3591,7 @@
    "vbroadcasti32x4": 389,
    "vmovdqa32": 5986,
    "vpmovwb": 6,
-   "vmovdqu32": 556,
+   "vmovdqu32": 558,
    "vpermb": 746,
    "vpaddb": 149,
    "kmovw": 59,
@@ -3621,6 +3621,9 @@
    "vpunpckhqdq": 525,
    "vpternlogd": 73,
    "vextracti32x4": 600,
+   "vmovdqu8": 65,
+   "vmovdqu16": 31,
+   "vmovdqu64": 6,
    "vpmulhrsw": 3991,
    "vpunpckhwd": 1415,
    "vpunpcklwd": 1600,
@@ -3720,7 +3723,6 @@
    "kunpckdq": 1,
    "vpshrdw": 4,
    "vpblendmb": 60,
-   "vmovdqu8": 56,
    "kmovq": 46,
    "vmovdqa64": 9,
    "rorx": 392,
@@ -3810,7 +3812,6 @@
    "vpsravw": 20,
    "vpcmpleud": 2,
    "vpsllvw": 8,
-   "vmovdqu16": 29,
    "kaddw": 1,
    "knotd": 9,
    "vprolq": 2,
@@ -3819,7 +3820,6 @@
    "vpcmpnlew": 8,
    "vpcmplew": 24,
    "kandnd": 8,
-   "vmovdqu64": 4,
    "vpmovusdw": 2,
    "vinserti64x2": 10,
    "vshufi64x2": 3,
@@ -3834,10 +3834,6 @@
    "vpscatterdd": 18,
    "vpscatterdq": 27,
    "vpshufbitqmb": 21,
-   "vmovdqu8 (vector operand)": 9,
-   "vmovdqu16 (vector operand)": 2,
-   "vmovdqu32 (vector operand)": 2,
-   "vmovdqu64 (vector operand)": 2,
    "vpgatherdd (vector operand)": 42,
    "vpgatherdq (vector operand)": 54,
    "vbroadcasti32x4 (vector operand)": 8,
@@ -3882,8 +3878,9 @@
    "AVX (state)": 679,
    "AVX-512 (register file)": 33899,
    "AVX-512 (opmask register instruction)": 314,
-   "AVX-512 (opmask, broadcast or rounding)": 75,
+   "AVX-512 (opmask, broadcast or rounding)": 15,
    "AVX-512 (broadcast, unmasked)": 662,
+   "AVX-512 (masked, memory destination)": 60,
    "AVX-512 (masked, register destination)": 912,
    "AVX-512 (result into a mask)": 343,
    "AVX-512 (EVEX, no new state)": 99,
@@ -4089,7 +4086,7 @@
    },
    "vmovdqu32": {
     "AVX-512 (register file)": 530,
-    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (masked, memory destination)": 2,
     "AVX-512 (masked, register destination)": 26
    },
    "vpermb": {
@@ -4217,15 +4214,15 @@
     "AVX-512 (register file)": 600
    },
    "vmovdqu8": {
-    "AVX-512 (opmask, broadcast or rounding)": 9,
+    "AVX-512 (masked, memory destination)": 9,
     "AVX-512 (masked, register destination)": 56
    },
    "vmovdqu16": {
-    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (masked, memory destination)": 2,
     "AVX-512 (masked, register destination)": 29
    },
    "vmovdqu64": {
-    "AVX-512 (opmask, broadcast or rounding)": 2,
+    "AVX-512 (masked, memory destination)": 2,
     "AVX-512 (masked, register destination)": 4
    },
    "vpmulhrsw": {
@@ -4331,7 +4328,7 @@
     "VEX-128 (v\u2026 xmm)": 27
    },
    "vpscatterdd": {
-    "AVX-512 (opmask, broadcast or rounding)": 18
+    "AVX-512 (masked, memory destination)": 18
    },
    "vprord": {
     "AVX-512 (register file)": 5
@@ -4384,7 +4381,7 @@
     "AVX2/AVX (ymm)": 12
    },
    "vpscatterdq": {
-    "AVX-512 (opmask, broadcast or rounding)": 27
+    "AVX-512 (masked, memory destination)": 27
    },
    "vpmovzxdq": {
     "AVX-512 (register file)": 2
@@ -8247,11 +8244,11 @@
    "rcpps": 2,
    "vrcpps": 6
   },
-  "silicon_evex": 2291,
-  "silicon_evex_pct": 0.6071608406434685,
+  "silicon_evex": 2301,
+  "silicon_evex_pct": 0.6098110407335754,
   "silicon_evex_all": {
    "evex:vpabsw": 15,
-   "vmovdqa32": 201,
+   "vmovdqa32": 205,
    "kmovw": 32,
    "evex:vpbroadcastd": 132,
    "kshiftrw": 2,
@@ -8315,11 +8312,11 @@
    "kmovq": 5,
    "evex:vmovntdq": 24,
    "vmovdqu8": 3,
-   "vmovdqu16": 10,
+   "vmovdqu16": 12,
    "vbroadcasti32x8": 9,
    "kshiftrd": 9,
    "evex:vxorps": 2,
-   "evex:vmovaps": 4,
+   "evex:vmovaps": 8,
    "evex:vbroadcastss": 2,
    "evex:vpmovzxwd": 13,
    "vpandd": 7,
@@ -8509,7 +8506,7 @@
    ],
    [
     "vmovdqa32",
-    201
+    205
    ],
    [
     "vpsrld",
@@ -8581,7 +8578,7 @@
    "bzhi": 2,
    "pabsw": 822,
    "vpabsw": 677,
-   "vmovdqa32": 201,
+   "vmovdqa32": 205,
    "pavgw": 228,
    "pinsrw": 69,
    "pextrd": 6,
@@ -8675,7 +8672,7 @@
    "vmovntdq": 42,
    "kmovq": 5,
    "vmovdqu8": 3,
-   "vmovdqu16": 10,
+   "vmovdqu16": 12,
    "vbroadcasti32x8": 9,
    "kshiftrd": 9,
    "vmovaps": 71,
@@ -8817,12 +8814,10 @@
    "vphadduwd": 4,
    "vpcmpnleud": 2,
    "vprold (vector operand)": 1,
-   "vmovdqa32 (vector operand)": 4,
    "vdivps (vector operand)": 2,
    "vpbroadcastw (vector operand)": 2,
    "vpgatherdd (vector operand)": 4,
-   "vmulps (vector operand)": 4,
-   "vmovdqu16 (vector operand)": 2
+   "vmulps (vector operand)": 4
   },
   "attribution": {
    "cells": {
@@ -8856,11 +8851,12 @@
    "AVX-512 (opmask register instruction)": 165,
    "AVX-512 (masked, register destination)": 414,
    "AVX-512 (EVEX, no new state)": 3,
-   "AVX-512 (opmask, broadcast or rounding)": 17,
+   "AVX-512 (masked, memory destination)": 15,
    "AVX-512 (result into a mask)": 47,
    "AVX-512 (embedded rounding, unmasked)": 2,
    "AVX-512 (broadcast, unmasked)": 2,
-   "AVX-512 (mask into a vector)": 2
+   "AVX-512 (mask into a vector)": 2,
+   "AVX-512 (opmask, broadcast or rounding)": 2
   },
   "ext_covered": {
    "GPR/other (unclassified)": 294536,
@@ -9057,7 +9053,7 @@
    },
    "vmovdqa32": {
     "AVX-512 (register file)": 197,
-    "AVX-512 (opmask, broadcast or rounding)": 4,
+    "AVX-512 (masked, memory destination)": 4,
     "AVX-512 (masked, register destination)": 4
    },
    "pavgw": {
@@ -9184,7 +9180,7 @@
     "AVX-512 (register file)": 1
    },
    "vpscatterqq": {
-    "AVX-512 (opmask, broadcast or rounding)": 1
+    "AVX-512 (masked, memory destination)": 1
    },
    "pmulhrsw": {
     "SSE-legacy (xmm)": 64,
@@ -9419,7 +9415,7 @@
    },
    "vmovdqu16": {
     "AVX-512 (masked, register destination)": 10,
-    "AVX-512 (opmask, broadcast or rounding)": 2
+    "AVX-512 (masked, memory destination)": 2
    },
    "vbroadcasti32x8": {
     "AVX-512 (register file)": 9
@@ -9431,7 +9427,7 @@
     "VEX-128 (v\u2026 xmm)": 10,
     "AVX2/AVX (ymm)": 53,
     "AVX-512 (register file)": 4,
-    "AVX-512 (opmask, broadcast or rounding)": 4
+    "AVX-512 (masked, memory destination)": 4
    },
    "vxorps": {
     "AVX2/AVX (ymm)": 2,
@@ -9621,7 +9617,7 @@
     "AVX-512 (result into a mask)": 2
    },
    "vpscatterdd": {
-    "AVX-512 (opmask, broadcast or rounding)": 4
+    "AVX-512 (masked, memory destination)": 4
    },
    "kandw": {
     "AVX-512 (opmask register instruction)": 2
@@ -9909,8 +9905,9 @@
    "AVX (state)": 1241,
    "AVX-512 (register file)": 35819,
    "AVX-512 (opmask register instruction)": 483,
-   "AVX-512 (opmask, broadcast or rounding)": 92,
+   "AVX-512 (opmask, broadcast or rounding)": 17,
    "AVX-512 (broadcast, unmasked)": 664,
+   "AVX-512 (masked, memory destination)": 75,
    "AVX-512 (masked, register destination)": 1330,
    "AVX-512 (result into a mask)": 390,
    "AVX-512 (EVEX, no new state)": 109,

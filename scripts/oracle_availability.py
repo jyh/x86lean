@@ -369,6 +369,17 @@ FORMS = [
     ("Z2-5b:vmovdqu16_y_hi", "vmovdqu16 %ymm17, %ymm16", "62a1ff286fc1", "refuses"),
     ("Z2-5b:vmovdqu16_x", "vmovdqu16 %xmm1, %xmm0", "62f1ff086fc1", "refuses"),
     ("Z2-5b:vmovdqu16_x_hi", "vmovdqu16 %xmm17, %xmm16", "62a1ff086fc1", "refuses"),
+    # ⭐ Z2-3b (D579 P2): a write-masked store of each move that takes an opmask, and an aligned masked load, merge and zero.
+    ("Z2-3b:vmovaps_mz_k", "vmovaps %zmm17, (%rbx) {%k3}", "62e17c4b290b", "refuses"),
+    ("Z2-3b:vmovdqa32_mz_k", "vmovdqa32 %zmm1, (%rbx) {%k6}", "62f17d4e7f0b", "refuses"),
+    ("Z2-3b:vmovdqa64_mz_k", "vmovdqa64 %zmm17, (%rbx) {%k2}", "62e1fd4a7f0b", "refuses"),
+    ("Z2-3b:vmovdqu16_mz_k", "vmovdqu16 %zmm1, (%rbx) {%k5}", "62f1ff4d7f0b", "refuses"),
+    ("Z2-3b:vmovdqu32_mz_k", "vmovdqu32 %zmm17, (%rbx) {%k1}", "62e17e497f0b", "refuses"),
+    ("Z2-3b:vmovdqu64_mz_k", "vmovdqu64 %zmm1, (%rbx) {%k4}", "62f1fe4c7f0b", "refuses"),
+    ("Z2-3b:vmovdqu8_mz_k", "vmovdqu8 %zmm17, (%rbx) {%k7}", "62e17f4f7f0b", "refuses"),
+    ("Z2-3b:vmovups_mz_k", "vmovups %zmm1, (%rbx) {%k3}", "62f17c4b110b", "refuses"),
+    ("Z2-3b:vmovaps_kxm", "vmovaps (%rbx), %xmm18 {%k3}", "62e17c0b2813", "refuses"),
+    ("Z2-3b:vmovaps_kzm_z", "vmovaps (%rbx), %zmm2 {%k6} {z}", "62f17cce2813", "refuses"),
     # ⭐ Z1-3 (D484 P1): the rest of class B, one encoding per mnemonic at each width the corpus uses, at registers
     # 0-15 and 16-31 (bytes: clang's). Declared to refuse, as Z1-2's; `V6:vpxor256` and its siblings above are the
     # control (their VEX.256 twins execute).
