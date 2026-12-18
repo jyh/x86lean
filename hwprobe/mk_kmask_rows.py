@@ -24,7 +24,8 @@ usage:
   mk_kmask_rows.py --summary       one line: `rows N functions N` (the workflow derives its expected count from it)
   mk_kmask_rows.py --refuse-wrong  each wrong model (w1-w4) must disagree with the rule on a row it names; rc 1 otherwise
   mk_kmask_rows.py --selftest      the two derivations agree on every row, the encoder's control encodings hold, every
-                                   (form, width) is present, --refuse-wrong and --check pass, and (D567 §7) the census's
+                                   (form, width) and every shape its rows are for (`shapes`, D610) is present, the set
+                                   without any one row is refused, --refuse-wrong and --check pass, and (D567 §7) the census's
                                    `kmovTable` begins with exactly this set's mnemonics (its other rows are set BV's,
                                    D569 §9) and the committed census's opmask bucket holds D567 §1's kmov demand
 """
@@ -358,6 +359,44 @@ def check():
 DEMAND = {"kmovd": 651, "kmovw": 339, "kmovq": 168, "kmovb": 96}
 
 
+FLAGS_IN = {0, 0x8d5}
+
+
+def shapes(rs=None):
+    """Row 328 (D610): what D567 §3's P2 says the set covers, and what else its rows were chosen for, per (form, width), of
+    `rs` (the set's rows). Returns a list of failure lines. Without it the selftest asked for every (form, width) and no more,
+    so any one row, and 38 of the 60 together, could go and a regeneration was green."""
+    rs = rows() if rs is None else rs
+    bad, by = [], {}
+    for r in rs:
+        by.setdefault((r[1], r[2]), []).append(r)
+    for key in [(f, s) for f in ("mov", "ld", "st", "fromGpr", "toGpr") for s in "bwdq"]:
+        rr, form = by.get(key, []), key[0]
+        dst, src, off = {r[3] for r in rr}, {r[4] for r in rr}, {r[5] for r in rr}
+        want = []
+        if form == "mov":
+            pairs = {(r[3], r[4]) for r in rr}
+            want = [("k0 into k7", (7, 0) in pairs), ("k7 into k0", (0, 7) in pairs),
+                    ("two registers that are neither", any(not {0, 7} & set(p) for p in pairs))]
+        if form in ("ld", "st"):
+            want = [("three offsets, 0 and 61 among them", len(off) >= 3 and {0, 61} <= off),
+                    ("k0 as the mask register", 0 in (dst if form == "ld" else src))]
+        if form in ("fromGpr", "toGpr"):
+            k, g = (dst, src) if form == "fromGpr" else (src, dst)
+            want = [("k0 and k7", {0, 7} <= k), ("all of RAX, RCX and RDX", g == set(GPRS))]
+        want.append(("the flags in both at 0 and at 0x8d5", {r[6] for r in rr} == FLAGS_IN))
+        bad += [f"kmov{key[1]} {form}: no row with {what}" if rr else f"kmov{key[1]} {form}: no row" for what, ok in want if not ok]
+    if not any(r[1] == "st" and r[4] == 7 for r in rs):
+        bad.append("no store of k7")
+    for r in rs:
+        n = BITS[r[2]]
+        if n < 64 and r[1] in ("mov", "ld", "fromGpr") and not KSEED[r[3]] >> n:
+            bad.append(f"{r[0]}: the destination is pre-seeded with zeros above its {n} bits")
+        if r[1] == "toGpr" and r[2] != "q" and not GSEED[r[3]] >> 32:
+            bad.append(f"{r[0]}: the destination is pre-seeded with zeros in bits 63:32")
+    return bad
+
+
 def census_credit():
     """D567 §7: `kmovTable` (X86/Coverage.lean) begins with exactly this set's mnemonics, and its kmov rows are those
     (since D569 §9 its other rows are set BV's, checked by `mk_klogic_rows.py`); the committed census's
@@ -401,14 +440,21 @@ def selftest():
     want = {(f, s) for f in ("mov", "ld", "st", "fromGpr", "toGpr") for s in "bwdq"}
     if have != want:
         print(f"FAIL (form, width) coverage: missing {sorted(want - have)}"); fails += 1
-    for kk in (0, 7):
-        if not any(r[1] == "mov" and r[3] == kk for r in rows()) or not any(r[1] == "mov" and r[4] == kk for r in rows()):
-            print(f"FAIL k{kk} is not both a source and a destination"); fails += 1
+    for line in shapes():
+        print(f"FAIL shape {line}"); fails += 1
+    # Row 328 (D610): `shapes` must refuse the set without any one of its rows: each is there for a shape no other row has.
+    for r in rows():
+        if not shapes([x for x in rows() if x != r]):
+            print(f"FAIL shapes() passes the set without {r[0]}"); fails += 1
     if len({r[0] for r in rows()}) != len(rows()):
         print("FAIL row names are not unique"); fails += 1
     # A plant must change what it says it changes, and nothing else.
-    if header() == header("row") or header() == header("op"):
-        print("FAIL a plant leaves the header unchanged"); fails += 1
+    h = header().split("\n")
+    for p in ("row", "op"):
+        hp = header(p).split("\n")
+        n = sum(x != y for x, y in zip(h, hp)) + abs(len(h) - len(hp))
+        if n != 1:
+            print(f"FAIL the {p} plant changes {n} header lines, not 1"); fails += 1
     if not refuse_wrong(verbose=False):
         print("FAIL a wrong model is refused on no row"); fails += 1
     fails += census_credit()

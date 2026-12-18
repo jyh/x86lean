@@ -412,6 +412,13 @@ jobs:
       - name: EVEX encoding sweep selftest (D524)
         run: python3 scripts/encoding_sweep.py --selftest
 
+      # D599 (row 310): the covered instances whose operand shape or address no differential vector runs. The corpus half is committed; `--check` derives the
+      # page from it and from Tests/Vectors.lean as it is now, so a vector added or dropped reds it until the page is written again (`--write`, no corpus).
+      - name: Form coverage selftest and page (D599)
+        run: |
+          python3 scripts/form_sweep.py --selftest
+          python3 scripts/form_sweep.py --check
+
       # Z4-0 (D555): the EVEX element-width table (`X86/EvexElem.lean`), which Z4-B's broadcast reader and Z2's masking
       # layer both read. No catch-all arm (so Lean refuses a new arm with no row), every arm and kind sampled, every
       # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no
@@ -502,6 +509,10 @@ jobs:
       - name: Every published number re-derives from its own stated command
         run: |
           python3 scripts/check_claims.py --selftest
+          # D587: every python command of THIS job is read, run, or named by preflight.sh; each rule against a plant
+          python3 scripts/preflight_flags.py --selftest
+          # D602: a gate whose build was refused is UNREAD, never an expected red
+          python3 scripts/preflight_pool.py --selftest
           python3 scripts/label_fit.py --selftest
           python3 scripts/check_claims.py
 

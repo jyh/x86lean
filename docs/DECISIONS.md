@@ -44445,7 +44445,7 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   The seal counted only the new module's declarations.
 - **P2 is the K's.** The registration came first: X86.Opmask 50 @on katmai (7101739), from kz10a's two
   `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
-  katmai. Its seal is in the seat's record (2026-12-17-paris-KZ10-PREDICTION.md). The runner-pool and `@ku` lines come from
+  katmai. Its predictions were sealed in the seat's record before the launch. The runner-pool and `@ku` lines come from
   CI dispatch 50075626119, at 52d6f49.
 
 ### 7. A red the result missed: the paper's `Cpu` listing (12-17 PST)
@@ -44457,6 +44457,42 @@ layer, then the families by credit. As for Z1-0 (D481), the state lands alone, s
   paragraph above the listing stays true: `oracle` and `ms` are still the last two fields, and it names no field count.
 - §6's gate list did not include the preflight, which runs this check. The paper is not a reading input, so KZ10's
   head (7101739) is unchanged.
+
+### 8. P2, the K: KZ10 against its seal (12-17 PST), and the registrations (row 271)
+- **KZ10** (katmai, base b4706fc7 → head 7101739, 4 repeats, 8 passes, 06:45:52-14:57:30 PST; the predictions sealed in
+  the seat's record before the launch): `kernel_delta.py` rc 0, 136 units, 135 `ok` and 1 `NEW ok` (X86.Opmask).
+  - Against the seal: X86.State +0.2 ms (sealed −0.5 to +3), X86.Theorems +25.0 (−50 to +100), X86.Effects +3.0
+    (−15 to +20), X86.Serialize −0.3 (−1.0 to +1.5), X86.Opmask NEW at 10.8 ms (kz10a's larger pass, 10.8). Each base
+    equals KZ9's head median within noise.
+  - Repeat 0's passes read load1 7.44 (base) and 6.80 (head), the box's other work at the launch; the other six read
+    1.16-1.72. D554 ADDENDUM A's trim (repeat 0 left out and re-judged by `kernel_delta.py --readings`): rc 0, the same
+    136 verdicts, differing on none.
+- **P2 HELD as the K's prediction** (its P1, P2 and P3): rc 0, no unit OVER or UNMEASURABLE, the four named units inside
+  their ranges, X86.Opmask NEW ok. **Its P4 MISSED in its letter** ("every other unit reads inside its own band"): of 127
+  other units, 6 sit outside their ±K·se column, 5 of them faster at the head, and the one rise is Tests.LogicRead,
+  +0.3 ms on a 6 ms budget; 1 sits outside its range column (Tests.AnchorsEvexVnni, −150 ms). Every verdict is ok.
+- **D566's P2, its Δku half** ("the total Δku is at most the draft's +3,733, and X86.Theorems at most +1.57%"), read from
+  CI dispatch 50075626119's ku-delta job at 52d6f49 (the same Lean as 7101739): X86.Theorems +2,959 of 416,004
+  (+0.71%), HELD. The total over its 132 units is +5,101: MISSED in its letter, because it counts X86.Opmask's own 1,571
+  as a NEW unit. Over the existing units the total is +3,530, under the bound. The next is X86.Effects +234.
+- **No ledger row from KZ10, and why.** `--record --readings <KZ10>` writes one row on the ms verdict (rc 0, D251), base
+  b4706fc7, head 7101739. On a synthetic merge of this branch into master, `kernel_drift.py --gap` reads rc 2: "names
+  head 710173987, which is neither this base's first-parent child … nor a commit reachable from it that differs only in
+  the record". The rule is `records_step`: a row slides to the step's child only if nothing between them touches
+  `*.lean` or a profiler path, and the registration edit below touches `scripts/kernel_ceilings.txt`, which is one. So
+  no row KZ10 can write prices a landing that carries the registrations its own run made necessary.
+- **⇒ Z2-0 lands with Z2-1 and Z2-2, in ONE PR priced by ONE K** at the stack's head once every registration is in
+  (KZ11). One merge is one ledger step. KZ10 stays the state-alone price that §1 asked for: its readings are above, and
+  they are a record, not a ledger row. (The precedent this follows is Z3 PR 2 and Z4, whose runner-pool lines were
+  registered from a dispatch BEFORE the K of record.)
+- **The registrations** (CI dispatch 50075626119 at 52d6f49, its sharded kernel-delta and ku-delta refusing the NEW
+  unit): `X86.Opmask 64 @on runner-pool` (head 21.3 ms × 3) and `X86.Opmask @ku 1571`, each copied by script from that
+  run's printed lines and checked against its table, not retyped. The run's kernel-cost-selftest red (its control arm,
+  X86.Opmask UNREGISTERED at 20.2 ms) is the same unit's missing pool line.
+- **Two pointers to files outside this tree, reworded whole in the same edit:** the `scripts/kernel_ceilings.txt` comment
+  above X86.Opmask's katmai line named the script that copied it, in two shapes, and §6 named the seal's file. Both now
+  say what they were. kernel_ceilings.txt is a kernel reading input, which is why its comment moved only here, after
+  the K.
 
 ## D567 — Row 261, Z2-1: the opmask MOVES (`kmov{b,w,d,q}`), the first forms that read or write k0-7, PREDICTIONS SEALED before any model change
 
@@ -44884,6 +44920,128 @@ register. They are how compiled code combines and tests masks, so the masking la
 - **Owed:** the registration of `Tests.AnchorsKlogic` (katmai after KZ10) and the Z2 K · the prose-Lean re-reads at
   Z2-1's PR, which this stack shares · Z2-2's PR after Z2-1's.
 
+## D570 — Row 275 (O4): an arm in check_private_paths.py refuses a NEW line that names a file on the private shelf of a seat, the lines already public accepted by pinned baselines
+
+### 1. Why
+- The helm's answer to row 274 (bus @142,345,636): a script that exists only on the private shelf of a seat, in the
+  private seat repository, is a private file under the 11-29 rule. Naming one in this public tree is a pointer to a
+  private file, reworded before the push. A bare row number or bus offset stays allowed.
+- Until now that held by memory alone. 5ab7105 (paris/z2-1-kmov, 12-17) copied such a pointer from D567 §1 into a script
+  comment, and 1780d3b reworded it. No gate saw it.
+- The lines already on master stay as they are (the 12-01 ruling binds new pushes only). They are accepted by line hash,
+  never by a pattern that exempts them.
+
+### 2. The arm: three shapes and a pair test, each derived from master b4706fc7's tree
+- (a) A shelf file's NAME: `<seat>-z<NN>-<rest>` or `<seat>-d<NNN>-<rest>`, where `<seat>` is two or more lower-case
+  letters.
+- (b) The two WORDS that call the place the shelf, any case: the first with or without a possessive (straight or curly)
+  or a plural, `own` between them or not, any run of white space. Inside a commit message the run may hold a line break.
+- (c) A script kept as TEXT, the shelf's own convention: `<name>.py.txt`, `.sh.txt`, `.lean.txt`, `.c.txt`, `.S.txt`.
+- (d) The two words broken across a LINE END in one file (`scan_wrapped`): the tree arm and the push arm call it beside
+  `scan()`. The history arm does not, and its label says so: that arm keeps only the rows `scan()` flags one at a time,
+  which is how it charges a merge only for what no parent carries, so a pair test inside `scan()` would be filtered out
+  before it fired.
+- Two narrowings of (a), each from a measurement before the first push:
+  - A one-letter name reads a regex character class as a file name (`a-z0-9_` is `a`, `-z0`, `-9_`): `git grep -o -E`
+    counted 131 such tokens of the `-z` form on 109 lines of master's tree, none a file. So the name takes two letters.
+  - A name with digits reads this repo's own branch names (`r251-z3pr1-lows`, `d163-d164-drift-ritual`, `o38-d317-d326`):
+    5 commit messages, all public names. So the name takes letters only. Every shelf name in the census starts with a
+    seat's name, which has no digit.
+- Over master's tracked tree (this gate's own source excluded), the four read 90 distinct (file, line hash) pairs, each
+  a pointer to a shelf file: 88 on one line and 2 broken across a line end. The messages arm reads 0 over 2,421
+  messages.
+
+### 3. kent's read of the first version (497a6298, bus @142,503,824; his report and repro commands are his)
+- **F1 (taken at the landing):** merged into the Z2 stack, the history arm names THREE commits, not one: 71017398,
+  5ab71052 and af4bba45, both shapes in each. Their rows go into the history baseline in the merge's own act.
+- **F2 (taken, and the case (d) exists for):** the words passed with `own` between them, a curly apostrophe, two spaces, a
+  plural, or a line break, and a public instance of the last is in master's DECISIONS.md. (b) and (d) now read them.
+- **F3 (declared):** a name that starts with a capital passes. The label says lower-case.
+- **F4 (taken):** two public lines named a shelf file with no life or decision number. Both are scripts kept as text,
+  which (c) reads.
+- **F5 (declared):** prose of the shape `<word>-z<N>-<word>` is refused. The label says so; an author rewords it.
+- **F6 (taken):** the name's left guard and the words' right guard each have a control that reds without it.
+- **Rewritten, not stacked on:** the first version's baseline rows carried its own labels, which named the shelf in the
+  words (b) now reads, so 497a6298 would have needed some 170 history rows for text it wrote itself. The branch was
+  rewritten as one commit from b4706fc7, and the labels now name "the private shelf of a seat", in an order (b) does
+  not read. 497a6298 is no longer on any branch.
+
+### 3b. kent's second read (127d3624, bus @142,515,126; his report and re-drive are his)
+- **F1 (taken by row 271, in the landing's own edit):** the history rows are not enough. The `kernel_ceilings.txt`
+  comment from 71017398 is at every stack tip, and `--tree` and `--range` red on it once the arm is merged. Its WHOLE
+  line is reworded there (it holds a name and the words; rewording the name alone stays red), and the three history
+  rows (71017398, 5ab71052, af4bba45) are still owed at the merge.
+- **F3, F7, F8, F9 (taken):** the curly plural possessive is read; the self-test now reads both call sites of
+  `scan_wrapped` from the SYNTAX tree (a call commented out, or one whose result is dropped, kept the text and passed [⛔ SUPERSEDED by §3c: a result dropped by a tuple index still passed, kent's A1]
+  the first version), and three mutants of those shapes red; the arm's header comment is current; and the real-instance
+  plant keeps 5ab7105's sentence with an INVENTED script name (a split name dodges the scanner, not the reader).
+- **Declared, not taken (§6):** F2, a pair with only one line added (the push arm reads added lines; the tree arm sees
+  it; the pre-push hook runs no tree arm, CI's Scrub does); F4, the second word inside a longer token, emphasis or
+  backticks, another possessive before it, a list marker opening the next line; F5, a name with underscores, emphasis, a
+  dot or glob before it [⛔ corrected by §3c, A5: a glob AFTER the number passes, one before it is refused], a non-ASCII hyphen, or broken after its number; F6, the text shape's stem with no hyphen (and two
+  over-refusals: a hyphenated public `.py.txt` name and a URL); and (b), a wrapped pair added in one commit and removed in
+  the next.
+- **The principle, stated once:** a regex over a free-text pointer is a tripwire for the shapes this repo has written,
+  never a proof of absence. The arm's job is that the one shape that has already happened (5ab7105) cannot happen
+  silently again; the author's reword and a non-author's read remain the guard for the rest.
+
+### 3c. kent's third read (117fe2cb as merged at fe204e34, bus @142,569,386; his report and re-drive are his)
+- **A1 (taken, before the PR):** §3b said a dropped result reds. `return (scan_wrapped(rows), scan(rows))[1]` kept the
+  call, dropped its result, and passed both the self-test and `--tree`; the same trick at the push arm passed `--range`.
+  The arms are now factored into `tree_scan(rows)` and `push_scan(msgs, lines)`, and the self-test checks both:
+  - BEHAVIOUR: the wrapped pair's one finding must come back through each function;
+  - WIRING, exactly: `tree_findings` returns `tree_scan`'s call itself, and `main`'s `partition` takes `push_scan`'s call
+    itself.
+  - Red backwards, four mutants, each red at its own arm: his trick inside `tree_scan`, the same trick in
+    `tree_findings`, the same at `main`'s partition, and `push_scan` without the pairs.
+- **A2, A3 (declared):** 13 more of his worker's 16 mutants stay green, and several new lines are unpinned, so a harmless
+  refactor reds. F7 is taken for its three shapes and these four, not for those 13.
+- **A4-A6 (declared, §6):** more wrapped forms pass: a second line opening `;`, `%` or `(` (the paper is TeX), a Lean
+  string gap, Python concatenation, and `> ` in a commit message. A glob AFTER the number passes and one before it is
+  refused; §3b's F5 declaration had this backwards. An invented name with a hyphenated stem and a `.c.txt` suffix passes. Two
+  over-refusals are undeclared: the two words with the second one a plural VERB, and a hyphenated operand-form label
+  whose middle piece is `d` and a digit (both spelled in his report, not here, because this gate refuses them).
+- No regression against master: on tree, messages, added lines and PR prose the old and new gates refuse the same set,
+  and the history claim holds (3 commits; 96 distinct keys, on 98 rows, kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
+- **kent's re-read of A1 at d93947e0 (bus @142,576,875): FIXED.** His run: the four mutants each red the self-test, on
+  throwaway clones with a wrapped-pair plant, and the unmutated control is green. Three more mutant classes stay green,
+  declared here, not taken:
+  - `tree_mode` calling `scan(tree_rows())` instead of the tree arm's function;
+  - pairs dropped after `partition`;
+  - `push_scan(msgs, lines[:0])` at `main`. This one blinds the push arm to every added line: the wiring arm pins the
+    call, not its arguments.
+
+### 4. The baselines (the reviewed act)
+- **Tree:** `scripts/private_paths_baseline.tsv` is NEW (this repo's tree arm had read 0 findings and needed none). It
+  holds the 90 pairs, and they equal an independent census (§5).
+- **History:** `--history --write-baseline`, APPEND-ONLY over master's file. The old file is a byte prefix of the new one,
+  and its 8 rows are kept verbatim. Each appended row is re-derived from its own commit's first-parent diff by a separate
+  reader (§5).
+- **Messages:** none needed (0 findings).
+
+### 5. Red first, and the independent reads
+- The self-test gains 12 plants and 9 controls. The first plant is 5ab7105's sentence with an invented script name,
+  and it carries two shapes; the first control is the helm's, a bare row number and a bare bus offset. The pair test is driven
+  on rows (a pair of one file reds once; each half alone, the same lines in two files, and the second word alone stay
+  clean), and an arm reads that both callers still call it.
+- Sixteen mutants, each red at its own arm: the entries removed; the words without the possessive; a one-letter name; a
+  name with digits; the words without `own`; without the curly apostrophe; the name's left guard removed; the words'
+  right guard removed; the pair test across files; the tree arm's call removed; the push arm's call removed; shape (c)
+  removed; and kent's four (each call commented out, the tree result dropped, the curly plural unread).
+- **Independent reads.** The tree baseline's 90 pairs equal the union of two other readers, pair for pair: `git grep -P`
+  with the three single-line shapes (88), and a separate reader that flattens each file and finds the words across a
+  newline (2). The history baseline's 90 appended rows (49 commits, no merge) are each re-derived from their own
+  commit's first-parent diff, 90 of 90.
+
+### 6. What it does not see
+- A shelf file named some other way (no number and no `.txt` suffix, or a capitalised name), and the two words broken
+  across a line end inside one commit of a multi-commit push (the history arm reads one line at a time), or with only
+  one of the two lines added (the push arm). Each shape's label, printed in the verdict line under WATCHING, says what
+  it sees.
+- The escapes kent's second read lists (§3b: F2, F4, F5, F6 and (b)), each re-driven by him on a fresh clone.
+- A dated brief filename. It is the same rule's subject, but a needle for it trips this gate's own fixtures, so it is
+  left to its own step.
+
 ## D571 — Row 261, Z2-3a: THE MASKING LAYER on the register-destination, integer EVEX forms (F3 merge-masking, F6 zero-masking), PREDICTIONS SEALED before any model change
 
 **Why.** D566 §1's plan puts the masking layer after F1. AKV priced it as the largest Z2 step (4-8 h) and the
@@ -45224,6 +45382,82 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   the by-mnemonic ranked lists (§11).
 - **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations (katmai after KZ11, `@ku` and the
   runner pool) before Z2-3's K · z2-3's own prose-Lean reads at its PR.
+
+## D572 — Z2's landing (rows 261 and 276, O4): Z2-0, Z2-1 and Z2-2 land as ONE PR under ONE K of record (KZ11), with every NEW unit registered on every surface before it; the stack merged forward, and row 275's arm merged in with the three history rows it owes
+
+### 1. Why one PR (D566 §8)
+- KZ10's ledger row (b4706fc7 → 7101739) cannot price a landing that carries X86.Opmask's registrations. They edit
+  `scripts/kernel_ceilings.txt`, a profiler path, so `records_step` does not slide the row past them (`--gap` rc 2 on a
+  synthetic merge). Z2-0 therefore does not land alone. Z2-1 and Z2-2 join it: one merge, one ledger step, one K.
+- KZ10 stays the price of Z2-0 alone, recorded in D566 §8, and is not a ledger row.
+- Neither D567 nor D569 seals a kernel prediction, so no sealed claim is split. Z4 is the precedent (one PR, one K over
+  D555-D564).
+- WRONG IF a reviewer needs Z2-0 or Z2-1 read alone. Re-read at the PR.
+
+### 2. The stack merged forward (12-17 PST)
+- z2-0 a9242ebe into z2-1 (0a2521cc): one conflict, this file, two appends at one point. D566 §8 is placed inside
+  D566's span, before D567. `kernel_ceilings.txt` and `ku_delta_budget.txt` merged clean.
+- z2-1 into z2-2 (73da105e): clean.
+- Row 275's arm (D570, 117fe2cb) into z2-2 (fe204e34): one conflict, this file (D565-D569, then D570, in number order).
+  - kent's F1 (bus @142,503,824 and @142,515,126): with the arm merged, `--history` named three stack commits, two
+    shapes each: 5ab71052 (`hwprobe/mk_kmask_rows.py`), af4bba45 (this file) and 71017398 (`kernel_ceilings.txt`).
+  - Three rows appended by `--history --write-baseline`. A row is keyed by commit, file and line hash, so one row accepts
+    both shapes on its line. The old file is a byte prefix of the new one (98 rows kept, 96 distinct
+    keys among them, 3 appended; this line read "96 rows kept" until gemini's read of #279, and fe204e34's message still does).
+  - At the merge: `--tree`, `--messages`, `--history`, `--range origin/master..HEAD` and `--self-test` rc 0 each.
+    `--tree` is green on `kernel_ceilings.txt` only because a9242ebe reworded that line whole (D566 §8).
+- No `.lean` file moved in any of the three merges (`git diff --stat adcb055b fe204e34 -- '*.lean'` is empty). The one
+  reading input they moved is `kernel_ceilings.txt`.
+
+### 3. The registrations: every NEW unit on every surface, before the K
+- **katmai**, from kz11a: `kernel_cost.py --emit-json --only-files`, two passes per head on katmai, 22:58-23:01Z, load1
+  1.42 to 2.58, Time Machine idle.
+  - Part A at z2-1's head bea6754d (`X86/Kop.lean`, `Tests/AnchorsKmov.lean`). Part B at z2-2's head adcb055b
+    (`Tests/AnchorsKlogic.lean`, and `Tests/AnchorsKmov.lean` again: one of its theorems changed between the two heads,
+    to read `kmovTable.take 4`). `X86/Kop.lean` is byte-equal at both heads.
+  - Copied by script, max(round(the larger pass × 3), 50): X86.Kop 50 (passes 0.981 and 1.01 ms), Tests.AnchorsKmov
+    1374 (457 and 458), Tests.AnchorsKlogic 2202 (734 and 732). Part B's AnchorsKmov (454 and 456) is printed as
+    CHECKED under its new line and is not registered twice.
+- **The runner pool and `@ku`**, from CI 50159476177 (adcb055b, dispatched), §4.
+
+### 4. The runner pool and `@ku`: the run's own verdicts refused its pair, so its shard records are judged with the pair given
+- **What happened:** the shards started at 21:15Z, when master was b4706fc7, and measured b4706fc7 → adcb055b. #278 moved
+  master to 262810ae at 23:05Z, before the two verdict jobs ran. Each resolved its base as the merge base with the new
+  master, 402a242 (#278's head, already in this branch). Each then refused by D548: "the shards measured b4706fc72 →
+  adcb055b9, and this job's subject is 402a24235 → adcb055b9". So the run gave no verdict, and printed no line.
+- **The judgement, made locally from the run's own records:** `kernel_delta.py --sharded-verdict` over its 12 shard
+  records and `ku_delta.py --arm a-prime --sharded-verdict` over its 4, each with `--base b4706fc7 --head adcb055b` given
+  explicitly (bank z57's form: the shards' pair, flattened artifact dirs).
+  - Kernel: rc 3. 136 units read `ok`, X86.Opmask's NEW ok under its 64 `@on runner-pool` among them, and none OVER or
+    UNMEASURABLE. The three new units are REFUSED with their lines printed: Tests.AnchorsKlogic 3555 (1185.0 ms), Tests.AnchorsKmov 1850
+    (616.5), X86.Kop 50 (1.4).
+  - Δku: Tests.AnchorsKlogic 218,633, Tests.AnchorsKmov 198,616, X86.Kop 47 UNREGISTERED. X86.Opmask's 1,571 equals its
+    registered line, printed CHECKED and not registered twice.
+- Copied by script (the same rules as D566 §8: table equals printed, each value re-derived), with the provenance in each
+  block's comment: a95a39ef (`@ku`) and this commit (runner pool). Every NEW unit is now registered on all three
+  surfaces before KZ11's head.
+
+### 5. A second vendor's read of 039d75c3 (gemini, 12-18 PST): four findings taken here, one waits for the merge
+- **Taken, no `.lean` file touched, so the K of record stands:**
+  - `mk_klogic_rows.py`: `shapes()` had no check of KNOT's rows at all, and read KTEST's ZF and CF one at a time, so a set without the
+    two rows a src1/src2 swap moves still passed. It asks for KNOT's three shapes and for the (ZF, CF) pairs together now. Seven dropped-row
+    mutants passed the old function and are refused by the new one; six of the kind run in `--selftest`.
+  - `mk_kmask_rows.py`: "a plant must change what it says, and nothing else" compared only for a difference. It counts one line now.
+  - `check_evex_elem.py`: A4's printed exclusion called all 34 `kmovTable` mnemonics moves; 30 are not.
+  - §2 above and D570 §3c: the history baseline kept 98 rows holding 96 distinct keys, not 96 rows.
+- **Waits for the merge:** the same "moves" wording in four docstrings and comments (`X86/Syntax.lean` two, `X86/Semantics.lean` two). They are
+  `.lean` files, so a change before the merge would owe a new K.
+
+### 6. The K of record, KZ12, against its seal (12-18 PST)
+- **The run.** katmai, base 262810ae → head 039d75c3, 4 repeats, 8 passes, `kernel_delta.py` exit 0: 135 units ok and the 4 NEW ones ok. The predictions were sealed on 12-17, before any reading of this tree.
+- ⚠️ **It is not one unbroken run, and that is said here.** The machine's door gate stopped the first attempt in its last pass, and no reading survived it. The second saved each pass: pass 2 was taken again after a yield, the run then ended, and passes 4 to 8 were taken after a relaunch, under a gauge of memory
+  pressure in place of the door's other one. Base, head, tool and order of passes are the same throughout. Three passes started at a load above 7; with the first pass of each side left out, no unit's verdict changes.
+- **P1 HELD.** No unit is over its budget, unmeasurable or refused.
+- **P2 HELD.** X86.Opmask 10.8 ms, X86.Kop 1.0, Tests.AnchorsKmov 459.5, Tests.AnchorsKlogic 736.5, each inside its range.
+- ⛔ **P3 MISSED on one unit of eight, in the cheap direction.** X86.Semantics rose 0.4 ms where +1 to +16 was sealed: `stepKOp`'s twelve arms cost less than the calibration from Z4's lines said. The other seven are inside: Syntax +15, Coverage -1.1, Tests.Coverage +1,000, Theorems +45, Effects +3, State +0.2,
+  Serialize +0.1.
+- **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
+- **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
 
 ## D573 — Row 261, Z2-4a: integer RESULTS INTO A MASK (F2: VPCMP[U], VPCMPEQ and VPCMPGT, VPTESTM and VPTESTNM, VPMOV*2M), PREDICTIONS SEALED before any model change
 
@@ -46610,6 +46844,61 @@ nothing in it says which AVX-512 instances have no credit of any kind.
   control at its start and its end.
 - **Owed:** nothing of its own. It rides D581's PR.
 
+## D583 — Row 293 (O4): `kernel_delta.py` keeps each finished pass (`--passes DIR`), and a start the fleet wrapper never made costs one pass, not the run
+
+**Why.** KZ11, the kernel-cost reading for #279, ended on 2026-12-18 with rc 2 in its eighth and last pass. The box's door
+gate had refused ONE start of Lean (a latency reading of 512 ms against its limit of 500), so `saltbuild.sh` exited 75.
+`measure` held its readings in memory until the end, so the seven finished passes, about 8 hours, were lost. It was no
+verdict on the tree. That gate had refused on latency 2 times in 117,015 starts. Its limit protects the box and is not
+changed here.
+
+### 1. The change
+- **Retry.** `profile` raises `PassNeverStarted` when the profiler died on `lean_route`'s own refusal line for rc 75 or 76
+  (`lean_route.never_started_in`: the module's prefix and "Lean NEVER STARTED" on one line). `measure` then takes that pass
+  again WHOLE, at most 4 tries, 120 s apart, each printed. It is still `SystemExit(2)`, so `ku_delta.py`, which calls
+  `profile` and does not retry, refuses exactly as before.
+- **Every other exit is still final at its first:** a tree that does not compile, an unreadable profile, a wrapper whose
+  output grammar moved, a pass that misreports its scope. A second try there could hide a real failure.
+- **`--passes DIR`** keeps each finished pass as it ends (written beside, then renamed). A relaunch with the same DIR takes
+  only what is missing. It binds on the gate's command and on a shard's, and is refused where no pass is taken.
+- **A saved pass is reused only by its own run.** Its key is compared whole: base and head revisions, machine, shard, scope,
+  the gated modules, and a digest of the files that take a reading (`kernel_cost.py`, `lean_route.py`, and the shard plan
+  under `--shard`). Any difference, a hole, a pass out of ABBA order, more passes than the run takes, a file that does not
+  parse, or a directory that cannot be written REFUSES before a worktree is made. `--passes` beside a plant is refused.
+- **The record says it.** A retried pass carries `tries` and a reused one `reused`, in the readings and in a ledger row's
+  `conditions.passes`. Neither field appears in an ordinary run, so an ordinary row keeps its form.
+
+### 2. What it does not do
+- A resumed run's passes are not contiguous in time. ABBA cancels a linear drift within one launch, not across the pause.
+  The reader judges that from `conditions`; no verdict rule changed.
+- A reused pass is the SAME reading. An independent one needs a new DIR.
+- `ku_delta.py` takes two long passes and keeps neither. The window walk in `kernel_drift.py` calls `measure` without a
+  directory, so it gains the retry and not the saving. `kernel_delta_history.py` already writes each reading as it is taken.
+- Not driven on a real refused start: the wrapper's refusal is made by raising `lean_route`'s own exception, and the passes
+  are stubs. The driver KZ12 runs under, outside this tree, has the same two rules.
+
+### 3. Red first, and backwards
+- `--selftest` gains 18 arms (`passes_arms`) and `lean_route.py --selftest` three. The first is KZ11's shape: the last pass's
+  first start is refused, and the other three passes stand.
+- 24 single-edit mutants, each in its own copy of `scripts/`: 24 red, each at an arm that names what it broke; the unedited
+  control is green. Two rounds of the runner were discarded first: it searched for the wrong failure mark, then looked for
+  `lean_route.py` in the wrong directory, and the control's red is what showed the second.
+
+### 4. When it lands
+- `scripts/kernel_delta.py` is a profiler path (`kernel_drift.PROFILER_PATHS`). Landed on master before #279, it would change
+  master's reading digest, and #279's ledger row, measured from 262810ae, could not slide onto the new tip (D372). So it
+  lands AFTER #279 and before the next reading is launched. The step itself touches no `.lean` and is named by `--gap`,
+  not gated.
+
+### 5. CORRECTION, the same night: rc 75 is not always a start that never happened
+- KZ12, the same subject re-fired under the driver of §2, had its second pass stopped at 03:40:51 PST on 12-18. `lean_route` printed "Lean
+  NEVER STARTED", and the box's own log reads `YIELD door=1534ms`: its door gate KILLED a build 22 minutes into the pass, because the
+  front door it protects had been slow for three samples. The gate exits 75 for a refused start and for a yield alike.
+- The rule holds and its reason in §1 is too narrow. A yielded try also leaves no reading, so taking the pass again WHOLE mixes nothing
+  in; but Lean may have run. The comment in `kernel_delta.py` now says both.
+- The driver took the pass again two minutes later with pass 1 on disk: the first real use of the two rules, and KZ11's loss not repeated.
+- Not changed: `lean_route`'s sentence, which is right for a lock-wait abort and wrong for a yield. It needs the box's wrapper to say which.
+
 ## D584 — Row 294 (O4), SEALED BEFORE ANY SILICON OR LEAN: VGETEXPPS/PD, and `{sae}` alone on a register form as `Op.evexs e`, stepped on an MXCSR view that keeps RC, with `stepEvex` untouched
 
 **Why.** D582's table puts VGETEXP first among the AVX-512 cells that need new semantics. Read through the census's pipeline on
@@ -46868,6 +47157,29 @@ rebase that left set CF's files as they were)
   instance was credited by it.
 - **The derivation asks `evexLane` now,** read from the source, and refuses a definition it cannot read whole. 181 derived, 181 committed. Two selftest arms hold it.
 
+## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
+
+**Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
+bare `check_*`. A build-job command with any other flag was neither run nor declared. Measured 2026-12-18 at 262810ae: **14 of them.** One,
+`primitive_census.py --silicon-join`, had been red on six unmerged branches (the first of them added two silicon mnemonics and did not register their set) while
+the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs no `ci.yml`.
+⛔ *(The last clause read "runs Scrub alone" until D591: `hwprobe.yml` runs on a push too, for `hwprobe/**`. And "six" was a count of one moment: kent's read of
+#280 names eight branches that had been red by then.)*
+
+### 1. The rule (`scripts/preflight_flags.py`)
+- Each `python3 scripts|hwprobe/<x>.py …` at a command position in the build job is READ by an earlier reader, RUN here, SKIPPED by name with its
+  reason, or UNREAD, and **UNREAD fails**. An unknown command is never run to find out what it does.
+- RUN is two flags, `--reach` (9 commands) and `--silicon-join`: read-only and cheap. SKIP is three `vacuity_census.py` subcommands (a report in CI,
+  `continue-on-error`) and the budget derivation, which the preflight now runs in its own form: 0.2 s, into a temporary file, with CI's diff.
+- A rule that meets no command is STALE and fails: an excuse cannot outlive its command.
+
+### 2. Checks
+- `--selftest`, 13 arms, the real `ci.yml` among them (323 commands, 10 RUN, 4 SKIP, 0 UNREAD, 0 STALE); it runs in `ci.yml`'s build job.
+- The preflight itself was driven with every gate intercepted: rc 0 on this tree, and rc 1, naming the command, with one unknown flag planted in
+  `ci.yml`'s build job.
+- ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
+  change and after it. That costs time and hides nothing.
+
 ## D588 — Row 296 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPSHUFBITQMB and VFPCLASSPS/PD, the last two RESULTS INTO A MASK, plain and under a write mask
 
 **Why.** They end the bucket `AVX-512 (result into a mask)`. Read through the census's pipeline on 12-18: 25 instances, all zmm, all from
@@ -47020,6 +47332,22 @@ selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
   the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4 gate were re-checked.
 - **P5 HELD.** No step function that existed changed, and no existing theorem's statement moved.
 - **Found by the whole preflight list at this head:** `docs/P2-ROSTER.md` was stale. Its table of census buckets had kept the one bucket that §2 split; it is regenerated here.
+
+## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
+
+**Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
+`VAR=x python3 …`, `if`, `timeout`, `-u`, `./scripts/x.py`, `tools/`), and each passed: no row, the count unmoved. Two commands of today's job were
+outside it, so its title's "every" was 323 of 325.
+
+- **The control.** Every `python` word of the job's run lines, and every path to one of this repository's `.py` files that no `python` precedes, must lie
+  inside a command the reader took. One that does not is UNREAD, with its line. Today: 325 commands, 325 words, none outside.
+- **Rules are whole commands now, not flags or prefixes** (F2, F5): 10 RUN, 6 SKIP, the two set-up commands among them. `--reach` on an unknown script is
+  UNREAD and is not executed. A report's excuse needs its step to still say `continue-on-error: true` and its command `--report-only`.
+- **A mention in `preflight.sh` excuses nothing** (F3). That rule covered no command today, so it is gone.
+- **The loop** gives a RUN command no stdin, where it would have read the rest of the plan (F6), and a temporary directory that is removed (F7).
+- **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
+- Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
+- ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.
 
 ## D592 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: an embedded broadcast in a COMPARE INTO A MASK and in a BLEND SELECTED BY ONE, over two steps that exist
 
@@ -47327,6 +47655,63 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
 `primitive_census.py --silicon-join` was red on this branch: seven `siliconTable` mnemonics (VRANGE, VREDUCE, VRNDSCALEPS and VSCALEF) had no probed form, because sets CN and CO were not in its list of generators. Both are now, and 2,321 probed forms join.
 The join had been repaired once, at D578, for the sets before these. The preflight of this branch did not run it; master's does since #280, which is how it was seen, in a rehearsal of the merge.
 
+## D598 — Row 305: kent's notes on #280's second head (N1, L1, L3, L4): the preflight's accounting reads quotes, whole rules, and what a command is wrapped in
+
+**Why.** kent read D591 at aa8d8506 and concurred with notes. N1 was new in that commit and real: a `#` inside quotes ended the line, so `echo "row # 3" && python3 scripts/new_gate.py --odd` as a build step was neither run nor named.
+L1: five of D591's protections had no arm that fails when they are loosened. L3: the two set-up SKIPs were prefixes. L4: an inverted RUN command, or one given a variable, was run as the bare one. No line of today's `ci.yml` has any of these shapes.
+
+1. `uncomment` drops a shell comment only where the `#` begins a word outside quotes; a line whose quotes do not close keeps everything, so it fails closed.
+2. A set-up SKIP is a whole command: nothing but an operator, a redirection or the end may follow it.
+3. A RUN command behind `!` or a `NAME=value` is UNREAD, not run as something it is not.
+4. **The arms came first:** 12 new ones over the old code, seven of them red (the three quotes, the two set-up commands, the two wrapped commands), the others holding D591's protections against kent's mutants M1 to M5. Nine mutants of
+   the new code, M1 to M5 among them, are each red.
+5. The docstring names what is still not seen (L2): an interpreter not spelled `python` as a word, a `.py` file outside the four folders run by its path, and a `#` inside a string that spans lines.
+
+The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.
+
+## D599 — Row 310 (O4): the census's own caveat, "an UPPER BOUND on form-level coverage", MEASURED for the first time; SEALED before the rule or the tool is written
+
+**Why.** Since D66 the document has said that an addressing mode or an operand shape the model lacks still counts as covered when the mnemonic
+matches, and that the error "is in the flattering direction and is not measured". A scratch pass over the corpus measured it on 12-18. It reads
+each instruction's operand shape and address with the census's own line parser and classifier; its total for every one of the ten columns, and its covered figure for the nine
+user-space ones, equal the published figures to the instruction.
+
+### 1. What it found
+1. **A true over-claim: 327 credited instances have a 32-bit ADDRESS size** (the `67` prefix: `leal (%ecx,%edx), %eax`), and `Ea` has no field that says so: its base and index
+   are 64-bit registers and its sum is never cut to 32 bits. ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6; the other columns none. 326 are `lea`, one is a `movl`.
+2. **An evidence gap, not an over-claim: 130,965 of the 11,295,463 covered instances (1.16 %) are in an operand shape that no differential vector runs,** over 85
+   (mnemonic, shape) pairs. The model has the forms; the claim "differentially tested" is the MNEMONIC's. The largest: `movw r16,m` 39,180, `shll %cl,r32` 22,491, `movswl m,r32` 20,648.
+3. **The same for addresses, and larger.** An index register occurs in 3 of the 1,835 vectors, each time at scale 4. No vector runs scale 1, 2 or 8, and the corpus uses each.
+
+### 2. The design
+1. **The rule.** A bucket of its own, `32-bit address size (67)`, out of scope, asked before every other bucket: whatever the register file, the address is what the model cannot say. It is read
+   from the operand text (a parenthesised 32-bit base or index), as the segment bucket is. `addr32 loop` and `jecxz` have no such operand and stay as they are: the model has both.
+2. **The tool.** `scripts/form_sweep.py` writes `docs/FORM-COVERAGE.md` and its JSON from the corpus: per operand shape and per address kind, the covered instances no vector runs. `--check` needs no
+   corpus: it re-derives the document from the JSON and from `Tests/Vectors.lean`, so a vector added (row 311) reds it until it is written again, and the gap cannot be quoted stale.
+3. An address kind is what `Ea.offset` computes: the segment, whether there is a base or RIP, the index's scale, and whether there is a displacement. `%rsp` and `%r12` need a SIB byte and `disp8` is not
+   `disp32`, but those are the decoder's facts (XED's, TRUSTBASE), so they are one kind here and the document says so.
+
+### 3. Predictions
+- **P1.** Covered falls by exactly 327 (§1.1's five columns; the kernel column by 0), the new bucket holds exactly those, and nothing else in the census moves but both stamps.
+- **P2.** The tool reproduces the scratch pass: 85 shapes and 130,965 instances, over 11,295,136 covered ones.
+- **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
+- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
+  a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
+
+### 4. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** Covered falls by 327: ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6. The bucket holds exactly those; every column's total, every other bucket and the kernel column
+  are unmoved. Six new arms were red on the old rule. One old arm, `67 62 …` as a prefixed EVEX move, was an instance of the new bucket: its line keeps an arm, and a `64` prefix takes its place.
+- **P2 REFUTED by one pair.** 86 shapes and 131,648 instances, not 85 and 130,965, over the 11,295,136 sealed. The 683 are `rep retq`: the scratch pass keyed the mnemonic alone and
+  the tool keys what objdump prints, so the prefixed return is a form of its own, which no vector runs. The tool is right and the prediction was the scratch pass's.
+- **P3 HELD.** Addresses: 349,768 of 3,669,645 covered instances with an address (9.53 %), over 15 kinds; the vectors run 7 of the corpus's 22. Every kind with a scale of 1, 2 or 8 is among the 15.
+- **P4 HELD, after two arms were added.** The census's four mutants (§3's first three, and the bucket ruled in scope) are each caught by an arm of their own. Of the tool's eleven, two passed the first
+  selftest: a shape asked of every mnemonic, and `%riz` read as an index. Each has its arm now, 11 of 11. `--check` was driven on two plants in a clone: a vector added, and a corpus count changed; both red.
+- **What one vector is worth:** the first plant, `movw %ax, (%rbx,%rcx,2)`, takes 39,180 instances off the first table and 46,406 off the second.
+- ⚠️ **A reader of the census refused the new bucket, rightly.** `p2_roster.py` routes an out-of-scope key by its operand kind, and knew vector, segment and lock. This is the first out-of-scope bucket whose operands are
+  plain, so `leal (plain operand)` fell into the vector demand under a name no bucket carries, and the shared-denominator check stopped the run. It is routed out of the vector demand now, as a segment's is; an arm, red first.
+  The assembly class's gap rises by 321, so the roster's shares move in the second decimal.
+- **Owed to row 311:** the vectors. The page names them in order.
+
 ## D601 — Row 307 (O4): VRNDSCALE at scale 0 IS ROUNDPS's and ROUNDPD's rule, as a theorem
 
 **Why.** D596 gave VRNDSCALE a lane of its own, `rndscaleLane`, read on silicon at EVEX. `roundLane`, ROUNDPS's and ROUNDPD's rule, has its own referees. `rndscaleLane`'s comment said the second is the first at M = 0. Now a theorem does.
@@ -47336,6 +47721,61 @@ The join had been repaired once, at D578, for the sets before these. The preflig
   bias, 1023 or 127, which is odd. At an odd scale that field is even, and D596's set has 31 rows that a lane reading it gets wrong.
 - **What it ties.** VRNDSCALEPD's two branches in `stepEvex` (scale 0 by the VEX row's lane, every other by the new one) are one rule, and VRNDSCALEPS at scale 0 is ROUNDPS's. No silicon was needed and no step function moved.
 - Axioms: propext and Quot.sound, read with an imported control that prints `Lean.trustCompiler`.
+
+## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
+
+**Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
+read against a list of eleven expected ones. `mk_evexkw_rows.py --check-population` was in that list and was red in fact, through four branches: 185 mnemonics derived from the model, 181 committed. It needed a built tree, so the list called it expected.
+
+### 1. The rule (`scripts/preflight_pool.py`)
+- A command is OK, RED (nonzero beside the others and again alone), CONTENTION (nonzero beside the others, 0 alone) or **UNREAD: a build it asked for was refused, whatever it then exited with.**
+- **The refusal is recorded by `lean_route.py`,** the one door every elaboration here goes through: when `X86LEAN_ROUTE_REFUSALS` names a file, each refusal is written there. It is not guessed from a message or an exit code, so a gate that swallows the
+  refusal and exits 0 is UNREAD too.
+- The exit is 1 for a red, 3 for an UNREAD command, 0 for neither. `--accept-unread` takes a whole command, and fails if that command was read. `--read-lean` reads each UNREAD command alone, on the lock.
+- **The list is the preflight's own:** `preflight.sh` runs in a copy with every script call intercepted and written down, so a gate added there needs no second list. The commands that take minutes start first.
+
+### 2. Checks
+- **Red first, on the branch's old tree:** over the three `--check-population` gates the pool exits 3 and names all three UNREAD; with `--read-lean` two read OK and `mk_evexkw_rows.py` is RED, 185 against 181.
+- `--selftest`, 23 arms, in `ci.yml`'s build job, with a wrapper of its own that refuses as the real one does; fifteen mutants of the pool and of `lean_route.py`'s record are each red.
+- ⛔ **Two faults of the first draft, both found by driving it.** The mutant that stops intercepting shell probes RAN them, and one queued on the real build lock: the lock is now refused while the list is written as well. And a relative `--logs`
+  was looked for from each copy's own folder, so three refused gates read RED: the path is made absolute, and the selftest passes a relative one.
+- ⚠️ **Not read by it, and said so:** master's last CI verdict, which is `preflight.sh`'s second half; and a tool that is missing for another reason than the lock. An absent driver is refused at the start, with the command that builds it.
+
+### 3. The first run of the whole list by it (12-18 PST)
+- **334 commands on a second, idle machine with twelve workers: 4.6 minutes, the Lean gates on the lock included.** The longest single command took 217 seconds there; on the loaded first machine the old pool's longest had taken 1,334. 324 read OK beside each other and eight
+  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for that machine's own
+  state, first a missing Python package and then a local `master` seventeen days old, which check 15 reads as the base tree; with both put right they read OK there too.
+- ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
+  dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
+
+### 4. kent's read of #282: the tool could itself count an unread command as green (12-18 PST)
+- ⛔ **H1, real, and this section's own subject.** `verdict` counted the RESULTS and never the list. A worker that died took its command with it, and with every copy failing the run printed ", of 0 commands" and exited 0. The count is of the list now: a command nothing finished
+  has NO READING, the dead worker is named, the exit is 1, and nothing can accept it.
+- **M1:** in a plain clone the merge commit `preflight.sh` makes lives in the list copy alone, so the gate that reads it was always red there. Every command reads the list copy's object store. (A linked worktree shares its own, which is why the first run was green.)
+- **M2:** imports that do not build were recorded as a refusal, so a broken tree read UNREAD and could be accepted. `lean_route.py` records two kinds: a build that NEVER STARTED is UNREAD; one that FAILED is RED, whatever the gate exits with. An acceptance prints the gate's exit code and its log.
+- **M3:** the delta budget's diff was dropped, under a docstring that said it was read. The derivation and the diff are one command of the list now. *(The first repair never ran: it carried two literal backslashes, and the arm that plants a changed budget is what said so.)*
+- **M4:** ten of seventeen mutants passed, because the arms called the parts and no arm ran the tool. Sixteen arms now drive the real command line over a small planted tree with its own wrapper. 37 mutants, kent's ten among them, are each red.
+- **The LOWs:** a `preflight.sh` that dies while its list is written is refused, for the list is cut short; a command that leaves a tracked file changed is named and its worker takes a fresh copy; the caller's own lock path is kept.
+- **D598's leftovers,** from the same read: a `\"` outside quotes and `$'...'` are read as bash reads them, a one-line `run:` that YAML folds with the line under it is refused, and the three protections without an arm have one.
+
+### 5. kent's second read: an arm that leaned on its author's machine, and four narrower holes (12-18 PST)
+- ⛔ **N1, real.** The arm that plants a merge commit ran `git commit-tree` with no identity. macOS guesses one, so it read green here; a CI runner has none, and `ci.yml` sets none. Reproduced with git told not to guess: one arm red, exit 1. The two lines carry an identity
+  now, and **the planted tree is read with the caller's identity hidden,** so an arm that leans on one is red on its author's machine too. An arm holds that.
+- **N2:** with no `--logs` the folder is removed at the end, and the acceptance named a file in it. The end of the log, at most 40 lines, is printed instead, for an accepted command and for a RED one; with `--logs` the path is named, and it is there.
+- **N3, N4:** what a command leaves behind is asked after each one, on the build lock too, and the question is now all that git sees: a new file, a second change to a file that was changed already, a change to a file git does not track.
+- **N5:** a record that exists is a record, an empty one too. **N6:** `\$'` and `$$'` open an ordinary quote, as bash reads them. **N7:** the budget's temporary file is removed, and it sits under TMPDIR.
+- **N9:** the exit's two terms, a command with no reading and a dead worker, each have an arm of their own; so have a failed build beside one that never started, a killed wrapper, and a caller's empty lock.
+- **Declared and not changed,** in the tool's own text: a build whose wrapper was killed counts as never started, for it gave no verdict (N8); a build asked for through another door than `lean_route.py`, or by a child that lost the variable,
+  in a gate that swallows the failure (L-d); the copies of a linked worktree share its one index and its refs (L-e); a leftover in a file git ignores.
+- 56 mutants, each red: the 37 of §4, and 19 for this section.
+
+### 6. kent's third read, taken in the next pull request: the question wrote what it read (12-18 PST)
+- ⛔ **M1, real, and new in §5.** `git diff` refreshes the index before it compares, and writes it back; `GIT_OPTIONAL_LOCKS=0` stops `git status` from that and not `git diff`. A linked worktree's copies have the caller's own index, so the pool rewrote it after every command, under its lock: no reading was
+  wrong, but a `git add` beside it could fail. `diff.autoRefreshIndex=false` leaves it alone. The arm runs the tool in a linked worktree and compares the index's bytes and its time.
+- **What a command leaves behind** now includes a commit and an empty folder. Not seen still: a file git ignores, and `.lake`, `run` and `vendor`.
+- **Arms for what had none:** the end of a long output and its width (a line is cut at 300 characters now); the third command as the first, and the second on the lock; a `$` that began a variable's name before a quote.
+- Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
+- 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
 
 ## D608 — Row 320 (O4), SEALED BEFORE ANY SILICON: the 119 EVEX forms that were credited by their mnemonic and that no probe of it had run
 
@@ -47382,6 +47822,25 @@ The join had been repaired once, at D578, for the sets before these. The preflig
   selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
 - **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
 - **READ (hwprobe 50373434378, eight hosted legs): HELD.** 14 rows, 0 disagreements on each of the five legs whose processor has AVX-512, three AMD EPYC 9V45 and two Intel Xeon; three EPYC 7763 refused by CPUID. The plant reds exactly its row on each. Nothing of §3 is left unread.
+
+## D610 — Row 328 (O4): kent's LOWs on #279: five checks that were green with a rule removed, each with an arm that was red first
+
+**Why.** kent's read of the non-Lean half of #279 (D566, D567, D569) concurred, and listed what could be broken there with every gate green. No model file moves in this section and no figure changes.
+
+1. **The census's model load (L1).** `kmov_refusal` was driven as a function, and nothing drove the load that asks it: with the one call replaced by `None` every arm passed. `load_refusals` loads the whole model from a copy of the two files it reads, unchanged
+   (the same model) and then under 37 plants, one for each way the two files can disagree or one form can have two referees. Each must be refused in that refusal's own words.
+   - **The siblings were worse than the finding.** 38 mutants disable each refusal of the load, its call, or one side of its comparison. After the first arms eight were still green, none of them on kent's list: a row moved out of its section, a section or a table with no
+     rows, a T-bound or an MMX row that the main table holds too, a lane row with no VEX.256 row, an EVEX processor row that is a VEX.256 one. All 38 are red now.
+   - A comparison that asks one direction alone passed, at all three tables read by this rule (`Opmask:`, `EVEX bcst:`, `EVEX er:`): each has an arm with a name on the line alone.
+   - The opmask bucket is asked about each of k0 to k7 as the only mask register an instruction names.
+2. **The private-paths tree arm (L3).** A baseline row accepted every copy of its line that its file would ever hold, so pasting an accepted line again was green there (the push and history arms refused it). **A row accepts one standing of its line now.** One line of this file
+   stood three times, all three on master already; it has three rows. `--write-baseline` writes a row a standing and drops a row a repair. Nine mutants, each red. ⚠️ The same arm in the other repositories that carry this script still has the set.
+3. **Set BU's rows (L5).** `mk_kmask_rows.py` asked only that each (form, width) be present, so 38 of its 60 rows could go and a regeneration was green. `shapes()` holds what D567 §3's P2 says the set covers, per form and width: k0 and k7 on both sides, three offsets with the line
+   crossing among them, each GPR, the flags in at both values, the destination pre-seeded with ones. The set without any one of its 60 rows is refused.
+4. **`check_evex_elem.py`'s A4 (L7).** The exclusion of `kmovTable` was printed and never checked. The asked and the excluded must now be exactly the names the census's own `_decide` credits at AVX-512 (305), over every field its model holds, so a later table on neither side is red.
+5. **`shift_guard_redprobe.sh`.** A file that printed `true` and then failed read as a pass, because the pipeline returned `sed`'s exit code. Arms 1 and 4 ask for Lean's exit code too.
+
+**Not changed, and why.** The shapes the private-paths label says it does not see (another word between the two, the second in backticks, the reversed order), and a wrapped pair in an intermediate commit: each is declared in the tool's text. The three history rows that excuse this stack's own commits (L4) are D572 §2's.
 
 ## D611 — Rows 327 and 329 (O4): what each sealed set's own draw cannot tell apart, mnemonic by mnemonic, and every set read again on silicon at another draw, PREDICTIONS SEALED before the run
 

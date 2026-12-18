@@ -162,6 +162,7 @@ the pushed delta's commit messages, and the delta's added/modified file lines.
 from __future__ import annotations
 
 import argparse
+import collections
 import contextlib
 import io
 import os
@@ -357,6 +358,37 @@ _ROOTLESS_ALT = "|".join(_ROOTLESS)
 _ROOTLESS_INTO = ("(?<![A-Za-z0-9_./" + _BS + _BS + "-])(?:"
                   + _ROOTLESS_ALT + ")" + _SEPCLASS + "[A-Za-z0-9_.-]+")
 
+# ROW 275 (x86lean, 2026-12-17; the helm's answer to row 274): a SCRIPT A SEAT KEEPS ON ITS OWN SHELF in the private record is a
+# private file under the 11-29 rule, so naming one in this public tree is a pointer to it, reworded before the push.
+# THREE SHAPES AND A PAIR TEST, each derived from a census of master b4706fc7's tracked tree (this file excluded), where
+# they read 90 distinct (file, line hash) pairs, 88 on one line and 2 broken across a line end, every one such a file:
+#   (a) a shelf file's NAME, `<seat>-z<NN>-<rest>` or `<seat>-d<NNN>-<rest>` (the life-numbered and decision-numbered forms);
+#   (b) the two WORDS that call a place the shelf (variants below);
+#   (c) a script kept as TEXT, `<name>.py.txt` and kin, the shelf's own convention;
+#   (d) `scan_wrapped`: the two words broken across a line end in one file.
+# ⚠️ The name before the hyphen is a seat's: LETTERS ONLY, two or more. With one letter, a regex character class reads
+#    as a shelf name (`a-z0-9_` is `a`, `-z0`, `-9_`): `git grep -o -E` counted 131 such tokens of the `-z` form on 109
+#    lines of that tree, never a file. With digits allowed, this repo's own BRANCH names read as one (`r251-z3pr1-lows`,
+#    `d163-d164-drift-ritual`, `o38-d317-d326`): 5 commit messages, all public names. Every shelf name in the census
+#    starts with a seat's name, which has no digit.
+# ⚠️ The hyphenated adjective names no file (role-wording, PRESERVED below), and a commit message of the stack uses it so.
+# ⛔ A REGEX OVER A FREE-TEXT POINTER IS NOT COMPLETE, and this one does not claim to be: it reads the shapes this repo
+#    has written. kent's two reads (497a6298, 127d3624) list the escapes it still passes; D570 §6 carries them, and each
+#    shape's label, printed under WATCHING, says what it sees.
+# ⛔ The 90 lines already public are ACCEPTED by the ratchets' baselines, pinned by line hash (the 12-01 ruling: new
+#    pushes only), never by a pattern that exempts them.
+_SHELF_NAME = ("(?<![A-Za-z0-9_.-])[a-z]{2,}-[" + "z" + "d" + "][0-9]+[a-z0-9]*-[A-Za-z0-9_.-]*[A-Za-z0-9_]")
+# ROW 275, kent's read of 497a6298 (2026-12-17 14:09:42): the words passed with "own" between them, a curly apostrophe,
+#   two spaces, a plural, or a line break (F2); and two public lines name a shelf file with no life or decision number
+#   (F4), each a script kept as text (`<name>.py.txt`), the shelf's own convention. So the words take those variants
+#   (`\s` crosses the line breaks inside one commit message), a third shape reads the `.<ext>.txt` names, and
+#   `scan_wrapped` reads the words broken across two lines of one file (see it for the arms that call it).
+_SHELF_WORDS = ("(?i)(?<![A-Za-z0-9_-])" + _SEAT + "(?:'s|\u2019s|s'|s\u2019|s)?\\s+(?:own\\s+)?" + "sh" + "el(?:f|ves)"
+                + "(?![A-Za-z0-9_-])")
+_SHELF_TXT = ("(?<![A-Za-z0-9_.-])[a-z]{2,}-[A-Za-z0-9_.-]*[A-Za-z0-9_]\\.(?:py|sh|lean|c|S)\\.t" + "xt(?![A-Za-z0-9_])")
+_WRAP_TAIL = re.compile("(?i)(?<![A-Za-z0-9_-])" + _SEAT + "(?:'s|\u2019s|s'|s\u2019|s)?(?:\\s+own)?\\s*$")
+_WRAP_HEAD = re.compile("(?i)^[\\s#*/>|-]*(?:own\\s+)?" + "sh" + "el(?:f|ves)(?![A-Za-z0-9_-])")
+
 # A path REACHES INTO a root when the root name is followed by a separator and
 # at least one more component. A bare root name in prose is not a path; the root
 # plus a separator plus a component is.
@@ -438,6 +470,16 @@ FORBIDDEN = [
     (re.compile(_ROOTLESS_INTO),
      "a rootless path into the private record ("
      + _ROOTLESS[0] + "-/" + _ROOTLESS[1] + "-shape)"),
+    (re.compile(_SHELF_NAME),
+     "the name of a file kept on the private sh" + "elf of a " + _SEAT + " (row 275; a lower-case `<seat>-z<NN>-` or "
+     "`<seat>-d<NNN>-` name; a capitalised one is not seen, and prose of that shape, `<word>-z<N>-<word>`, is refused)"),
+    (re.compile(_SHELF_WORDS),
+     "a pointer to the private sh" + "elf of a " + _SEAT + " (row 275; the two words, `own` between or not, on one line or in "
+     "one commit message; broken across two lines of a file, the tree arm sees the pair and the push arm only when it "
+     "adds both lines)"),
+    (re.compile(_SHELF_TXT),
+     "a script kept as text on the private sh" + "elf of a " + _SEAT + " (row 275; a lower-case `<name>.py.t" + "xt`, "
+     "`.sh.t" + "xt`, `.lean.t" + "xt`, `.c.t" + "xt` or `.S.t" + "xt`)"),
 ]
 
 # Named so a future reader does not "tidy" these into the forbidden list.
@@ -714,6 +756,30 @@ def scan(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     return bad
 
 
+WRAPPED = ("the two words pointing to the private sh" + "elf of a " + _SEAT + ", broken across a line end (row 275; "
+           "the tree and push arms only)")
+
+
+def scan_wrapped(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """ROW 275 (kent's F2): the shelf words broken across a line end, which every line-shaped arm reads as two clean
+    lines. A row ending in the first word (possessive and `own` allowed) followed, in the SAME file, by a row opening
+    with the second (after comment markers) is a finding, charged to the first line.
+
+    ⛔ IT IS NOT IN `scan()`, AND THAT IS DELIBERATE: the history arm keeps only the rows `scan()` flags one at a time
+    (`_is_hit`), which is how it charges a merge only for what no parent carries. A pair test inside `scan()` would be
+    dropped by that filter before it could fire. So the tree and push arms call this beside `scan()`, and the history
+    arm does not: a wrapped pair in an intermediate commit of a multi-commit push is not seen, and the label says so.
+    Within one file the push arm's rows are its ADDED lines in order, so two added lines from different hunks can be
+    read as a pair (an over-refusal). And it MISSES a pair whose other line is not added (one line of an existing pair
+    edited or added beside an old one): only the tree arm, which reads whole files, sees that one (kent's F2 on
+    127d3624). The local pre-push hook runs no tree arm; CI's Scrub does."""
+    bad = []
+    for (p1, b1), (p2, b2) in zip(rows, rows[1:]):
+        if p1 == p2 and _WRAP_TAIL.search(b1) and _WRAP_HEAD.match(b2):
+            bad.append((p1, WRAPPED, b1.strip()))
+    return bad
+
+
 def _is_empty_scan_fatal(rows) -> bool:
     """The fail-closed rule, as a function so the self-test can prove it."""
     return len(rows) == 0
@@ -961,6 +1027,23 @@ def _self_test_inner() -> int:
         ("r-rl-bs", "see " + _ROOTLESS[1] + chr(92) + "DESK.tsv"),
         # desk AHE: one planted path PER MEMBER, generated, so a member added later is armed by construction.
         *[(f"r-rl-each-{i}", "see " + w + "/x-1.md for the run") for i, w in enumerate(_ROOTLESS)],
+        # ROW 275 (2026-12-17). The REAL instance's SHAPE first: the script comment 5ab7105 added on a pushed x86lean
+        #   branch, its sentence verbatim and its script name INVENTED (kent's F9: a split name dodges the scanner, not the
+        #   reader). The splits differ from the pattern's, so the plant never shares a constant with it. Two shapes.
+        ("sh-5ab7105", "# D567 §1's demand, by the census's own pipeline (" + "se" + "at sh" + "elf par" + "is-z9" + "9-x1-example-scan"
+                       + "): the seal, compared below against the"),
+        ("sh-z", "copied by script (" + "pa" + "ris-z" + "57-register-pool.py), not retyped"),
+        ("sh-d", "copied by script (" + "pa" + "ris-d" + "539-ku.py) from its verdict table"),
+        ("sh-words", "the reading is on the " + "se" + "at's " + "sh" + "elf, not in this tree"),
+        ("sh-words-cap", "Se" + "at " + "Sh" + "elf: the scan's output"),
+        # kent's F2 and F4 on 497a6298, each re-driven: the variants that passed, and the unnumbered `.py.txt` name.
+        ("sh-words-own", "kept on the " + "se" + "at's own " + "sh" + "elf"),
+        ("sh-words-curly", "kept on the " + "se" + "at\u2019s " + "sh" + "elf"),
+        ("sh-words-2sp", "kept on the " + "se" + "at  " + "sh" + "elf"),
+        ("sh-words-plural", "kept on the " + "se" + "ats' " + "sh" + "elves"),
+        ("sh-words-plural-curly", "kept on the " + "se" + "ats\u2019 " + "sh" + "elves"),
+        ("sh-words-msg-wrap", "the probe and its reading are on the " + "se" + "at's\n" + "sh" + "elf, off this repo"),
+        ("sh-txt", "an audit, not a gate (" + "pa" + "ris-f3-simd-guard-audit.p" + "y.txt)"),
     ]
     if len(_ROOTLESS) != 7:
         failures.append(f"the rootless list has {len(_ROOTLESS)} members, expected 7 (desk AHE): a change to it is a change to this arm")
@@ -1029,11 +1112,58 @@ def _self_test_inner() -> int:
         # desk AHE: the left guard, per member: a mid-path component and a bare name stay clean.
         *[(f"c-rl-mid-{i}", "docs/" + w + "/x.md nests a PUBLIC dir") for i, w in enumerate(_ROOTLESS)],
         *[(f"c-rl-bare-{i}", "the " + w + " directory holds the record") for i, w in enumerate(_ROOTLESS)],
+        # ROW 275's controls. The helm's: a BARE row number and a bare bus offset stay allowed (council 2026-11-29).
+        ("sh-c-row", "STATUS row 271, as the helm answered at @142,345,636"),
+        # a regex character class, the shape a one-character name would read as a file (131 matches on master's tree)
+        ("sh-c-class", "a name matches [a-z0-9_-]+ and [a-z][a-z0-9]*-[a-z0-9_.-]+"),
+        # public branch names and a delta-gate worktree: no `<name>-z<NN>-` or `<name>-d<NNN>-` in them
+        ("sh-c-branch", "the branches paris/z2-0-state and paris/d437-landing, and x86lean-delta-abc"),
+        # the hyphenated adjective names no file (role-wording)
+        ("sh-c-adj", "it names D567's scan, not the " + "se" + "at-" + "sh" + "elf file it came from"),
+        # the decision ids and wave names of this tree's own prose
+        ("sh-c-ids", "D566 sealed Z2-0; z2-1 and wave Z4 are on the plan, as in D539 §2"),
+        # kent's F6: each guard has a control that reds without it. The name's LEFT guard: a name may not start inside
+        # a word or after a digit. The words' RIGHT guard: the second word may not run on into another.
+        ("sh-c-guard-left", "the worktree x86lean-d437-landing and the branch x86lean-z2-pr"),
+        ("sh-c-guard-right", "the " + "se" + "at " + "sh" + "elfware vendor"),
+        # a public file of this tree, not a script kept as text
+        ("sh-c-txt", "lean-toolchain and docs/x86isa-evex.tsv and requirements.txt"),
+        # this repo's own branch names, verbatim from the 5 commit messages the alphanumeric draft flagged
+        ("sh-c-branchnames", "Merge branch 'paris/r251-z3pr1-lows', with o38-d317-d326 and d163-d164-drift-ritual"),
     ]
     for ident, text in clean:
         got = scan([(ident, text)])
         if got:
             failures.append(f"compliant form {ident} must PASS, got {got[0][1]}")
+    # ROW 275 (kent's F2): the pair broken across a line end, the public shape b4706fc7 carried (DECISIONS.md), as rows.
+    w1 = ("docs/X.md", "  (the probe and its reading kept on the " + "se" + "at's")
+    w2 = ("docs/X.md", "  " + "sh" + "elf, off this repo; 17 of 17 read)")
+    if len(scan_wrapped([w1, w2])) != 1:
+        failures.append("scan_wrapped must charge the pair broken across a line end, once")
+    if scan([w1]) or scan([w2]):
+        failures.append("CONTROL: each half alone must be clean (or the pair arm proves nothing)")
+    if scan_wrapped([w1, ("docs/Y.md", w2[1])]):
+        failures.append("scan_wrapped must not pair two lines of DIFFERENT files")
+    if scan_wrapped([("docs/X.md", "the evidence ran"), w2]):
+        failures.append("scan_wrapped must not fire on the second word alone")
+    # ...and both arms JUDGE what it finds (a pair arm no caller judges is a selftest of a dead function). By BEHAVIOUR
+    # first (kent's A1 on 117fe2cb: `return (scan_wrapped(rows), scan(rows))[1]` kept the call and dropped its result,
+    # and a syntax arm that looked for the call passed it): the pair must come back through each arm's own function.
+    if len(tree_scan([w1, w2])) != 1:
+        failures.append("the tree arm's function (tree_scan) must return the wrapped pair's one finding")
+    if len(push_scan([], [w1, w2])) != 1:
+        failures.append("the push arm's function (push_scan) must return the wrapped pair's one finding")
+    # ...then the WIRING, exactly: tree_findings returns tree_scan's call itself, and main's partition takes push_scan's
+    # call itself, so a wrapper that discards it (a subscript, a tuple, a second call beside it) is no longer that call.
+    import ast, inspect, textwrap
+    def _is_call_of(node, name):
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name
+    _t = ast.parse(textwrap.dedent(inspect.getsource(tree_findings)))
+    if not any(isinstance(r, ast.Return) and _is_call_of(r.value, "tree_scan") for r in ast.walk(_t)):
+        failures.append("the tree arm (tree_findings) no longer RETURNS tree_scan's result itself")
+    _m = ast.parse(textwrap.dedent(inspect.getsource(main)))
+    if not any(_is_call_of(c, "partition") and c.args and _is_call_of(c.args[0], "push_scan") for c in ast.walk(_m)):
+        failures.append("the push arm (main's partition) no longer judges push_scan's result itself")
 
     # 4c. THE PRESERVED-RECORD EXEMPTION. Byte-exactness is the whole grant,
     #     so the arm that matters is the ONE-CHARACTER change.
@@ -1282,14 +1412,77 @@ def _self_test_inner() -> int:
     #    `return set()` leaves them ALL GREEN and silently restores the defect. Driven: a mutant
     #    that did exactly that passed the suite rc 0 before this arm existed.
     #    ⇒ A PREDICATE ARM TESTS THE PREDICATE; ONLY A LOADER ARM TESTS THE LOADER.
-    _saved_baseline = BASELINE
+    # ⛔ AND ONLY A tree_mode ARM TESTS THE LINE THAT CHANGED (2026-12-18). Putting the old `if not base
+    #    and found:` back into tree_mode, or making load_baseline always return None, or dropping the
+    #    `base is None` guard, each left the arms above green. So tree_mode itself is driven: on a planted
+    #    finding and on none with the file missing, on one with it EMPTY, and with ACCEPTED ROWS in it,
+    #    the state a repo with accepted residue runs in. Accepting everything once any row stands, printing
+    #    the red and returning 0, a loader that drops every row, and a finding matched on its file alone, on
+    #    its line alone, or on the two apart, each passed until these runs. Two rows in two files, because one
+    #    row cannot tell the pair (file, line) from its halves.
+    _saved_baseline, _saved_findings = BASELINE, tree_findings
+    _tb = tempfile.mkdtemp(prefix="x86lean-treebase-")
+
+    def _tree_run(found):
+        globals()["tree_findings"] = lambda: found
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = tree_mode(False)
+        except TypeError as e:                   # the missing guard: None - set()
+            return f"raised TypeError: {e}", ""
+        return rc, buf.getvalue()
     try:
-        globals()["BASELINE"] = os.path.join(tempfile.mkdtemp(prefix="x86lean-"), "no-such-baseline.tsv")
+        globals()["BASELINE"] = os.path.join(_tb, "baseline.tsv")
         if load_baseline() is not None:
             failures.append("load_baseline must return None when the baseline file is MISSING, "
                             "never set() -- None and empty are different verdicts")
+        one = [("planted.md", "some shape", "a planted line")]
+        rc, out = _tree_run(one)
+        if rc != 1 or "NO BASELINE" not in out or "TREE RATCHET" in out:
+            failures.append(f"tree_mode, MISSING baseline and one finding, must say NO BASELINE, rc 1 (got {rc}, {out[:80]!r})")
+        rc, out = _tree_run([])
+        if rc != 0:
+            failures.append(f"tree_mode, MISSING baseline over a clean tree, must be rc 0 (got {rc}, {out[:80]!r})")
+        open(BASELINE, "w", encoding="utf-8").close()
+        rc, out = _tree_run(one)
+        if rc != 1 or "TREE RATCHET" not in out or "NO BASELINE" in out:
+            failures.append("tree_mode, EMPTY baseline and one finding, must red it as NEW, never as NO BASELINE "
+                            f"(its remedy would accept the finding), rc 1 (got {rc}, {out[:80]!r})")
+        two = one + [("other.md", "some shape", "another planted line")]
+        with open(BASELINE, "w", encoding="utf-8") as fh:
+            fh.write("# a comment\n" + "".join(f"{f}\t{line_sha(l)}\t{w}\n" for f, w, l in two))
+        rc, out = _tree_run(two)
+        if rc != 0 or "0 NEW residue" not in out:
+            failures.append(f"tree_mode, two ACCEPTED rows and their findings, must be rc 0 (got {rc}, {out[:80]!r})")
+        for what, line in (("a new line in an accepted FILE", "a new planted line"),
+                           ("an accepted LINE copied into another accepted file", one[0][2]),
+                           ("an accepted line copied again into its OWN file (row 328)", two[1][2])):
+            rc, out = _tree_run(two + [("other.md", "some shape", line)])
+            if rc != 1 or "TREE RATCHET: 1 " not in out:
+                failures.append(f"tree_mode, two ACCEPTED rows and {what}, must red that one, rc 1 (got {rc}, {out[:80]!r})")
+        rc, out = _tree_run(two + [("other.md", "a second shape", two[1][2])])
+        if rc != 0 or "0 NEW residue" not in out:
+            failures.append(f"tree_mode, one accepted line that holds TWO shapes stands once, rc 0 (got {rc}, {out[:80]!r})")
+        rc, out = _tree_run(one)
+        if rc != 0 or "1 baseline entry no longer present" not in out:
+            failures.append(f"tree_mode must count a row whose line is gone as paid, rc 0 (got {rc}, {out[:120]!r})")
+        # The write: a line that stands twice gets a row for each standing (its own row kept verbatim), the arm then accepts
+        # exactly two, and a write after one copy is gone drops exactly one row.
+        for stand, rowsn in ((3, 3), (2, 2), (1, 1)):
+            many = one + [("other.md", "some shape", two[1][2])] * stand
+            globals()["tree_findings"] = lambda: many
+            with contextlib.redirect_stdout(io.StringIO()):
+                tree_mode(True)
+            live = [l for l in open(BASELINE, encoding="utf-8").read().split("\n") if l.startswith("other.md\t")]
+            rc, out = _tree_run(many)
+            rc2, out2 = _tree_run(many + [("other.md", "some shape", two[1][2])])
+            if len(live) != rowsn or rc != 0 or rc2 != 1 or "TREE RATCHET: 1 " not in out2:
+                failures.append(f"--tree --write-baseline over a line that stands {stand} time(s) must hold {rowsn} row(s) for it, "
+                                f"accept them and red one more (rows {len(live)}, rc {rc}, then {rc2})")
     finally:
-        globals()["BASELINE"] = _saved_baseline
+        globals()["BASELINE"], globals()["tree_findings"] = _saved_baseline, _saved_findings
+        shutil.rmtree(_tb, ignore_errors=True)
 
     # 8. EVERY FAIL PATH NAMES ITS FINDINGS (row I(c)). The formatter is shared
     #    by construction — armed and unarmed paths all print finding_lines() —
@@ -1703,7 +1896,8 @@ def _history_memory_arm(failures: list) -> str:
 # SO: A RATCHET. `private_paths_baseline.tsv` lists the ACCEPTED residue as
 # (file, line-sha16). `--tree` scans every tracked text file and REDS on any
 # finding NOT in the baseline -- new residue, or residue that moved (a moved
-# line hashes the same but its file changed; an edited line hashes anew).
+# line hashes the same but its file changed; an edited line hashes anew), or an
+# accepted line standing once more than it has rows (row 328, D610).
 # Baseline entries no longer present are reported as debt paid, never as a
 # failure. The baseline shrinks by `--write-baseline` after a real repair; it
 # grows only by the same explicit act, which is a reviewed diff, not a silent
@@ -1741,8 +1935,10 @@ def tree_rows(exclude_self: bool = True) -> list[tuple[str, str]]:
 
 
 def load_baseline():
-    """set of accepted (path, line-sha) pairs, or None when no baseline file exists.
+    """Counter of accepted (path, line-sha) pairs, one per row of the file, or None when no baseline file exists.
 
+    ⭐ A ROW ACCEPTS ONE STANDING OF ITS LINE (row 328, D610). As a set, a row accepted every copy of that line its file would
+    ever hold, so pasting an accepted line again was green here and red in the push and history arms.
     None and empty are DIFFERENT verdicts, exactly as in load_msg_baseline and
     load_history_baseline: a MISSING file plus findings means the ratchet was
     never armed here (arm it deliberately); an EMPTY one plus findings falls
@@ -1750,10 +1946,22 @@ def load_baseline():
     """
     try:
         with open(BASELINE, encoding="utf-8") as fh:
-            return {tuple(l.rstrip("\n").split("\t")[:2])
-                    for l in fh if l.strip() and not l.startswith("#")}
+            return collections.Counter(tuple(l.rstrip("\n").split("\t")[:2])
+                                       for l in fh if l.strip() and not l.startswith("#"))
     except FileNotFoundError:
         return None
+
+
+def standings(found) -> list:
+    """Row 328 (D610): each finding's (path, line-sha, n): its line is the n-th one with those bytes in its file. Counted per
+    shape, because one line can hold several and gives one finding for each."""
+    n: collections.Counter = collections.Counter()
+    out = []
+    for f, what, line in found:
+        k = (f, line_sha(line))
+        n[k, what] += 1
+        out.append((*k, n[k, what]))
+    return out
 
 
 def _tree_unarmed_fatal(baseline, finding_count: int) -> bool:
@@ -1812,14 +2020,30 @@ def merge_write_baseline(path: str, header: str, key_of, rows: list, shrink: boo
     return len(seen) - added, added, dropped
 
 
+def tree_scan(rows: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """The tree arm's findings over ROWS: each line's shapes, and the two words broken across a line end (row 275)."""
+    return scan(rows) + scan_wrapped(rows)
+
+
+def push_scan(msgs: list[tuple[str, str]], lines: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """The push arm's findings: the messages and the added lines line by line, and the added lines' wrapped pairs."""
+    return scan(msgs) + scan(lines) + scan_wrapped(lines)
+
+
 def tree_findings() -> list[tuple[str, str, str]]:
-    return scan(tree_rows())
+    return tree_scan(tree_rows())
 
 
 def tree_mode(write: bool) -> int:
     found = tree_findings()
-    keys = {(f, line_sha(line)) for f, _, line in found}
+    stands = standings(found)
     if write:
+        nth: collections.Counter = collections.Counter()
+
+        def key_of(row):                         # the n-th row of a (file, sha) accepts that line's n-th standing
+            k = tuple(row.split("\t")[:2])
+            nth[k] += 1
+            return (*k, nth[k])
         # newline="" so a write on Windows does not emit CRLF into a byte-compared file
         # (jas's encoding-hygiene gate caught this when the ratchet was ported there: a file that
         # ships byte-identical to three repos must satisfy the STRICTEST repo's gates, not the
@@ -1830,8 +2054,8 @@ def tree_mode(write: bool) -> int:
             "(check_private_paths.py --tree).\n# file<TAB>line-sha16<TAB>what. "
             "Shrink it after a repair with --tree --write-baseline; a growth is a "
             "reviewed diff.\n",
-            lambda l: tuple(l.split("\t")[:2]),
-            [((f, line_sha(line)), f"{f}\t{line_sha(line)}\t{what}") for f, what, line in sorted(found)],
+            key_of,
+            [(k, f"{k[0]}\t{k[1]}\t{what}") for k, (_, what, _l) in sorted(zip(stands, found))],
             shrink=True)
         print(f"check_private_paths --write-baseline: {len(found)} accepted residue "
               f"line(s) in {len({f for f,_,_ in found})} file(s) in {os.path.basename(BASELINE)} "
@@ -1846,10 +2070,10 @@ def tree_mode(write: bool) -> int:
               f"with --tree --write-baseline (a reviewed act, not a fix).\n")
         print("\n".join(finding_lines(found)))
         return 1
-    if base is None:      # missing AND clean: not unarmed-fatal, and the set ops below need a set
-        base = set()
-    new = [f for f in found if (f[0], line_sha(f[2])) not in base]
-    paid = base - keys
+    if base is None:      # missing AND clean: not unarmed-fatal, and the counts below need a Counter
+        base = collections.Counter()
+    new = [f for f, (path, sha, n) in zip(found, stands) if n > base[path, sha]]
+    paid = list((base - collections.Counter((p, s) for p, s, _n in set(stands))).elements())
     if new:
         print(f"FAIL [gate {self_id()}] TREE RATCHET: {len(new)} private-record path(s) "
               f"in the tree that the baseline does not accept.\n")
@@ -2328,7 +2552,7 @@ def main() -> int:
         return 1
 
     exempt = active_exemptions()
-    bad, exempted = partition(scan(msgs) + scan(lines), exempt)
+    bad, exempted = partition(push_scan(msgs, lines), exempt)
 
     # THE PIN AUDIT — the arm a delta scan cannot have. Run before the verdict,
     # because a drifted pin is a failure even on a push that touches nothing.

@@ -335,3 +335,9 @@ X86.Bound14 @ku 1174977
 Tests.AnchorsEvexBcst @ku 34208571
 Tests.AnchorsEvexEr @ku 17593313
 X86.EvexElem @ku 110
+# Wave Z2-0 (D566, STATUS rows 261 and 271): the 1 NEW unit, the count ku_delta printed on refusing it (CI run 50075626119 (52d6f49f, dispatched, n = 4 ku shards)), copied by script from its shard records and checked against its log.
+X86.Opmask @ku 1571
+# Wave Z2-1 and Z2-2 (D567 and D569, STATUS rows 261 and 276): the 3 NEW units, the counts ku_delta printed on refusing them (CI 50159476177 (adcb055b, dispatched), its 4 ku shard records judged by --sharded-verdict with --base b4706fc7 --head adcb055b: the run's own gather resolved base 402a242 after #278 moved master, and D548 refused), copied by script from its shard records and checked against its log.
+Tests.AnchorsKlogic @ku 218633
+Tests.AnchorsKmov @ku 198616
+X86.Kop @ku 47

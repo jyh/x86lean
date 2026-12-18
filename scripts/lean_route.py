@@ -72,6 +72,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 NEVER_STARTED = (75, 76)
+# D602: when this names a file, every refusal appends a line there. A gate may print a refusal as its own red, or swallow it and exit 0;
+# `preflight_pool.py` reads this file instead. `NEVER-STARTED` is a build that did not run, so its gate is UNREAD; `FAILED` is one that ran
+# and cannot be used (imports that do not build, output that cannot be read, arguments no build takes), and its gate is RED.
+REFUSALS_ENV = "X86LEAN_ROUTE_REFUSALS"
+# D583: what this module prints when the wrapper never started Lean, as names, because `never_started_in` reads them back
+# out of a CHILD's stderr (a profiler pass is a process, so the exception itself does not cross).
+REFUSED_SAYS = "⛔ lean_route REFUSED (rc 2, never a verdict about the tree): "
+NEVER_STARTED_SAYS = "Lean NEVER STARTED"
 _PREFIXES = ("saltqueue:", "saltbuild:")
 _CENSUS_OPENER = "saltqueue: still queued"
 _TRAILER = re.compile(r"^saltbuild EXIT=(\d+)\b")
@@ -91,15 +99,25 @@ class RouteRefused(SystemExit):
     """
     loud = True
 
-    def __init__(self, msg):
+    def __init__(self, msg, never_started=False):
         super().__init__(2)
-        self.msg = msg
+        self.msg, self.never_started = msg, never_started
         if RouteRefused.loud:
-            print(f"⛔ lean_route REFUSED (rc 2, never a verdict about the tree): {msg}",
+            print(f"{REFUSED_SAYS}{msg}",
                   file=sys.stderr, flush=True)
+            if os.environ.get(REFUSALS_ENV):
+                with open(os.environ[REFUSALS_ENV], "a", encoding="utf-8") as fh:
+                    fh.write(("NEVER-STARTED " if self.never_started else "FAILED ") + msg.split("\n")[0] + "\n")
 
     def __str__(self):
         return self.msg
+
+
+def never_started_in(stderr):
+    """D583: True iff a child's stderr carries THIS module's refusal line for a start the wrapper never made (rc 75/76).
+    Both strings on ONE line: the module's other refusals (an unreadable grammar, imports that did not build) are not
+    this, and a build's own output that merely quotes the words is not either."""
+    return any(ln.startswith(REFUSED_SAYS) and NEVER_STARTED_SAYS in ln for ln in (stderr or "").splitlines())
 
 
 def wrapper_path(root=ROOT):
@@ -194,14 +212,14 @@ def unwrap_parts(stdout, returncode):
         end -= 1
     if returncode in NEVER_STARTED:
         tail = "\n".join(lines[max(0, end - 5):end])
-        raise RouteRefused(f"the wrapper exited {returncode}: Lean NEVER STARTED (lock-wait abort or a "
-                           f"refused configuration). NOT a failure of this tree — retry.\n{tail}")
+        raise RouteRefused(f"the wrapper exited {returncode}: {NEVER_STARTED_SAYS} (lock-wait abort or a "
+                           f"refused configuration). NOT a failure of this tree — retry.\n{tail}", never_started=True)
     m = _TRAILER.match(lines[end - 1]) if end else None
     if not m or int(m.group(1)) != returncode:
         tail = "\n".join(lines[max(0, end - 5):end]) or "(empty stdout)"
         raise RouteRefused(f"the wrapper's last stdout line is not `saltbuild EXIT={returncode}` — its "
                            f"output grammar has changed, and a guessed strip could eat Lean's output. "
-                           f"Last lines seen:\n{tail}")
+                           f"Last lines seen:\n{tail}", never_started=returncode < 0)
     i, census, prebuild = 0, False, False
     while i < end - 1:
         ln = lines[i]
@@ -365,6 +383,24 @@ def selftest() -> int:
         abort = ("saltqueue: ticket P2 seat=root pid=1\nsaltbuild EXIT=75 (LOCK-WAIT ABORT: the build "
                  "NEVER STARTED - this is NOT a build failure; RETRY the same command)\n")
         arm("unwrap: rc 75 -> NEVER STARTED, not a tree failure", refuses(lambda: unwrap(abort, 75), "NEVER STARTED"))
+
+        # D583: the refusal as a CHILD's stderr carries it, printed by the real exception, read back by `never_started_in`.
+        def said(fn):
+            import contextlib, io
+            buf, RouteRefused.loud = io.StringIO(), True
+            try:
+                with contextlib.redirect_stderr(buf):
+                    fn()
+            except RouteRefused:
+                pass
+            finally:
+                RouteRefused.loud = False
+            return buf.getvalue()
+        arm("never_started_in: reads a real rc-75 refusal out of stderr", never_started_in("x\n" + said(lambda: unwrap(abort, 75))))
+        arm("never_started_in: a GRAMMAR refusal is loud and is not one",
+            REFUSED_SAYS in said(lambda: unwrap("error\n", 1)) and not never_started_in(said(lambda: unwrap("error\n", 1))))
+        arm("never_started_in: the words quoted by something else, or no stderr, are not one",
+            not never_started_in(f"error: {NEVER_STARTED_SAYS}\n") and not never_started_in("") and not never_started_in(None))
         arm("unwrap: rc 76 with an empty stdout -> NEVER STARTED", refuses(lambda: unwrap("", 76), "NEVER STARTED"))
 
         # ⭐ THE AUDIT ARM'S IMPORT PRE-BUILD (saltworks 44f4f54, 2026-11-25, desk AHM): `saltbuild.sh F.lean` runs

@@ -33,12 +33,14 @@ BIG=4294967299
 say() { printf '  %s %s\n' "$1" "$2"; }
 # ⛔ desk MB: routed. Each arm compares Lean's output EXACTLY (`= "true"`), so the route line the
 # helper prints on stderr is dropped per call and printed ONCE here instead.
-# ⛔ D567 §7: and the wrapper's `saltbuild COUNTS …` line (desk AKE, 2026-12-16), which `saltbuild.sh` writes to STDERR,
+# ⛔ D567 §7, D602 §3: and the wrapper's `saltbuild COUNTS …` line (desk AKE, 2026-12-16), which `saltbuild.sh` writes to STDERR,
 # directly above EXIT, on every call through it. This probe merges stderr (arms 2 and 3 read the panic there), so from
 # 12-16 every exact compare read that line ahead of `true` and arms 1 and 4 went red on yukon while CI, on bare lake,
 # stayed green. Only that line's own shape is dropped: `saltbuild COUNTS ` at the start of a line.
 python3 scripts/lean_route.py --route
-run() { python3 scripts/lean_route.py lean "$1" 2>&1 | sed -e '/^lean-route: /d' -e '/^saltbuild COUNTS /d'; }
+# ⛔ Row 328 (D610): and `run` returns LEAN's exit code, not sed's, so arms 1 and 4 ask for it beside the answer: a file that printed
+# `true` and then failed read as a pass.
+run() { ( set -o pipefail; python3 scripts/lean_route.py lean "$1" 2>&1 | sed -e '/^lean-route: /d' -e '/^saltbuild COUNTS /d' ); }
 
 # ── ARM 1 — CONTROL: the SHIPPED model at the same huge count ANSWERS. ────────
 cat > "$TMP/a1.lean" <<'EOF'
@@ -47,11 +49,11 @@ open X86
 -- the count `psllw %xmm1,%xmm0` reads when xmm1's low quadword is 2^32+3
 #eval (vshiftApply .sll .w16 0x81234567_89abcdef_fedcba98_76543210 4294967299 == 0)
 EOF
-OUT="$(run "$TMP/a1.lean")"
-if [ "$OUT" = "true" ]; then
+OUT="$(run "$TMP/a1.lean")"; RC=$?
+if [ "$RC" -eq 0 ] && [ "$OUT" = "true" ]; then
   say "✔" "control: the SHIPPED vshiftApply answers 0 at a count of $BIG"; PASS=$((PASS+1))
 else
-  say "⛔" "control FAILED — the shipped model did not answer at $BIG: $OUT"; FAIL=$((FAIL+1))
+  say "⛔" "control FAILED — the shipped model did not answer at $BIG (exit $RC): $OUT"; FAIL=$((FAIL+1))
 fi
 
 # ── ARM 2 — the guard REMOVED from the LEFT shift: the toolchain PANICS. ──────
@@ -95,13 +97,13 @@ cat > "$TMP/a4.lean" <<'EOF'
 def x : BitVec 16 := 0x8123
 #eval (x >>> (4294967299 : Nat) == 0 && x.sshiftRight 4294967299 == 0xffff)
 EOF
-OUT="$(run "$TMP/a4.lean")"
-if [ "$OUT" = "true" ]; then
+OUT="$(run "$TMP/a4.lean")"; RC=$?
+if [ "$RC" -eq 0 ] && [ "$OUT" = "true" ]; then
   say "✔" "held out: the two RIGHT shifts saturate at $BIG and do NOT panic"
   say " " "   ⇒ removing the guard is invisible to every psrl/psra vector"
   PASS=$((PASS+1))
 else
-  say "⛔" "held-out arm FAILED — a right shift no longer saturates quietly: $OUT"; FAIL=$((FAIL+1))
+  say "⛔" "held-out arm FAILED — a right shift no longer saturates quietly (exit $RC): $OUT"; FAIL=$((FAIL+1))
 fi
 
 echo

@@ -247,7 +247,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 - **Faults** are modelled as refusals of `step`, not as exception delivery:
   division by zero and quotient overflow, `ud2`, non-canonical addresses.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
-  yet run. ACL2 x86isa is the only oracle so far.
+  yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
+  cannot carry are refereed against processors instead (`hwprobe/`).
 
 ### How to use it
 
