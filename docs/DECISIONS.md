@@ -44987,3 +44987,14 @@ register. They are how compiled code combines and tests masks, so the masking la
   - §2 above and D570 §3c: the history baseline kept 98 rows holding 96 distinct keys, not 96 rows.
 - **Waits for the merge:** the same "moves" wording in four docstrings and comments (`X86/Syntax.lean` two, `X86/Semantics.lean` two). They are
   `.lean` files, so a change before the merge would owe a new K.
+
+### 6. The K of record, KZ12, against its seal (12-18 PST)
+- **The run.** katmai, base 262810ae → head 039d75c3, 4 repeats, 8 passes, `kernel_delta.py` exit 0: 135 units ok and the 4 NEW ones ok. The predictions were sealed on 12-17, before any reading of this tree.
+- ⚠️ **It is not one unbroken run, and that is said here.** The machine's door gate stopped the first attempt in its last pass, and no reading survived it. The second saved each pass: pass 2 was taken again after a yield, the run then ended, and passes 4 to 8 were taken after a relaunch, under a gauge of memory
+  pressure in place of the door's other one. Base, head, tool and order of passes are the same throughout. Three passes started at a load above 7; with the first pass of each side left out, no unit's verdict changes.
+- **P1 HELD.** No unit is over its budget, unmeasurable or refused.
+- **P2 HELD.** X86.Opmask 10.8 ms, X86.Kop 1.0, Tests.AnchorsKmov 459.5, Tests.AnchorsKlogic 736.5, each inside its range.
+- ⛔ **P3 MISSED on one unit of eight, in the cheap direction.** X86.Semantics rose 0.4 ms where +1 to +16 was sealed: `stepKOp`'s twelve arms cost less than the calibration from Z4's lines said. The other seven are inside: Syntax +15, Coverage -1.1, Tests.Coverage +1,000, Theorems +45, Effects +3, State +0.2,
+  Serialize +0.1.
+- **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
+- **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
