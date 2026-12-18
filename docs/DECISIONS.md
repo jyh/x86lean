@@ -46782,3 +46782,32 @@ a register, none under a write mask. VPSHUFBITQMB 21, all dav1d, into k1 to k4; 
 - **P3.** The EVEX line moves by **+25** (dav1d +21, glibc +4); the uncredited table goes from 107 (D586's P3) to **82**, and no row of it is left in
   `AVX-512 (result into a mask)`.
 - **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:4x PST, hwprobe 50296016612, set CG at c92dc678)
+- **P1 HELD.** 92 functions, 368 rows. Ten legs ran the set and each reads `rows 368 disagreements 0 skipped 0`: Intel Xeon 6975P-C (three
+  legs), Intel Xeon Platinum 8573C (three) and AMD EPYC 9V74 (four), every one with AVX512_BITALG. On each the plant reds exactly its row and the
+  wrong instruction refuses the run. The ten listings are equal, processor lines aside (sha256/16 5fc86952488fd572). The other two legs drew a
+  processor without AVX-512 and read nothing. One AMD model only.
+- **§1.3 answered as predicted on both vendors:** under MXCSR.DAZ a denormal is the zero of its sign, and neither denormal nor negative finite.
+  MXCSR.FTZ, set beside DAZ on every other function, changes nothing. No exception is taken with every one unmasked, and no flag is written.
+- **P2 HELD.** Twenty-three wrong models, each red, and each rule the two families share (the mask, the bits above KL, the r/m bank) red on both.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `shufBitMask` and `fpClassHolds`, both on `kcmpBits`; four `KCmp` arms. VFPCLASS reads MXCSR.DAZ and never enters `withSimd`. **All 368 rows are
+  pinned by `decide`** (`Tests/AnchorsEvexKc.lean`, 92 theorems), in set CE's pre-state and agreement.
+- **Five theorems** (`X86.Z30`): VFPCLASS's immediate is an OR of classes, for every element and both DAZ settings; no class named takes nothing; neither form writes
+  MXCSR; and a write mask is an AND with the unmasked result, for every form built on `kcmpBits`.
+- **The credit.** `kbitTable`, three rows, on the `Opmask result:` line beside the other two tables. The bucket rule did not change: a write-masked bit shuffle or
+  class test stays in the result bucket, whose credit may reach it, and a broadcast class test does not.
+- **P3 HELD, to the instance.** The EVEX line moves by +25 (dav1d +21, glibc +4: 47,271 to 47,296), the uncredited table goes from 107 to 82, and no
+  row of it is left in `AVX-512 (result into a mask)`. The census red probe: 168 of 168, over six clones, every control green.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 05:5x PST)
+- **The whole tree builds**, 184 jobs, 0 errors, and the 92 new theorems are proved. The first elaboration of `X86` found one proof short (the mask lemma of `X86.Z30`),
+  rewritten over one fact about a shifted bit; no definition changed. It was built before a rebase that moved no `.lean` file. The built executable writes `docs/COVERAGE.md`
+  byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** all twenty-three of set CG's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's run, as
+  D585 §7 says: this head emits the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4 gate were re-checked.
+- **P5 HELD.** No existing theorem's statement moved, and `stepKCmp`'s other arms are unchanged text.

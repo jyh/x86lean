@@ -290,7 +290,7 @@ def arms_check(rows, types):
 A4_EXCLUDED = {
     "kmov": "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width",
     "kcmp": "D573 §9, D585: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew` "
-            "(`dbl` for an FP compare), refereed per mnemonic by sets BX and CE",
+            "(`dbl` for an FP compare or class test; the bit shuffle's is the byte), refereed per mnemonic by sets BX, CE and CG",
     "ksel": "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or the constructor's own `ew`, "
             "refereed per mnemonic by set BY",
 }

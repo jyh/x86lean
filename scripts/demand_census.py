@@ -860,9 +860,11 @@ def evex_mask_refusal(mask, model):
 
 
 def kcmp_mnemonics():
-    """⭐ Z2-4a (D573 §9), Z2-9 (D585): the rows of `kcmpTable` (set BX) and `kfcmpTable` (the FP compares, set CE), one credit on one
-    COVERAGE.md line, by `evex_attr_mnemonics`' reader (either absent or empty REFUSES)."""
-    return evex_attr_mnemonics("kcmpTable", "D573") | evex_attr_mnemonics("kfcmpTable", "D585")
+    """⭐ Z2-4a (D573 §9), Z2-9 (D585), Z2-11 (D588): the rows of `kcmpTable` (set BX), `kfcmpTable` (the FP compares, set CE) and `kbitTable`
+    (the bit shuffle and the FP classes, set CG), one credit on one COVERAGE.md line, by `evex_attr_mnemonics`' reader (any one
+    absent or empty REFUSES)."""
+    return (evex_attr_mnemonics("kcmpTable", "D573") | evex_attr_mnemonics("kfcmpTable", "D585")
+            | evex_attr_mnemonics("kbitTable", "D588"))
 
 
 def kcmp_refusal(kcmp, md, model):
@@ -3060,7 +3062,7 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"Z2-2, sets BU and BV, D567 and D569); and in `{AVX512_MASK}` a masked instruction, merge or zero, "
                  f"of a mnemonic of set BW-W's population (credited unmasked, a register destination, no MXCSR "
                  f"arithmetic: `{EVEX_MASK_POP}`), under its register-file key (Z2-3a, set BW, D571); and in "
-                 f"`{AVX512_KRES}` a `kcmpTable` or `kfcmpTable` row's instructions, under `evex:<m>`, a compare into a mask having no "
+                 f"`{AVX512_KRES}` a `kcmpTable`, `kfcmpTable` or `kbitTable` row's instructions, under `evex:<m>`, a result into a mask having no "
                  f"register-file form (Z2-4a, set BX, D573); and in `{AVX512_MASK}` and `{AVX512_KSRC}` a `kselTable` "
                  f"row's instructions, under `evex:<m>`, a blend selected by a mask or a mask into a vector having no "
                  f"credited form elsewhere (Z2-5a, set BY, D574); and in `{AVX512_MSTORE}` a masked store of a mnemonic of "
@@ -3819,14 +3821,18 @@ def _selftest_arms(tally):
                          ("vpaddb", AVX512_FEAT, (False, "unmapped")),
                          ("vpmultishiftqb", AVX512_FEAT, (False, "outscope")),
                          # ⭐ Z2-4a (D573 §10): kcmpTable rows credited in the result bucket, one a VEX-table row (vpcmpeqb),
-                         # one a VEX.256 silicon row (vpcmpgtq), one in no other table (vptestnmb); vpshufbitqmb (no row,
-                         # no name) stays out, and a credited row's broadcast spelling, in FEAT, stays where it was.
+                         # one a VEX.256 silicon row (vpcmpgtq), one in no other table (vptestnmb); vfpclasssd (a scalar: no
+                         # row, no name) stays out, and a credited row's broadcast spelling, in FEAT, stays where it was.
                          # ⭐ Z2-9 (D585): kfcmpTable rows there too (both widths; out of scope until then); not in FEAT (a
                          # write-masked or broadcast one), and a scalar FP compare (no row) stays out.
                          ("vpcmpeqb", AVX512_KRES, (False, "silicon-evex")),
                          ("vpcmpgtq", AVX512_KRES, (False, "silicon-evex")),
                          ("vptestnmb", AVX512_KRES, (False, "silicon-evex")),
-                         ("vpshufbitqmb", AVX512_KRES, (False, "unmapped")),
+                         # ⭐ Z2-11 (D588): kbitTable rows there too (unmapped until then); a broadcast class test, in FEAT, stays out.
+                         ("vpshufbitqmb", AVX512_KRES, (False, "silicon-evex")),
+                         ("vfpclasspd", AVX512_KRES, (False, "silicon-evex")),
+                         ("vfpclassps", AVX512_FEAT, (False, "unmapped")),
+                         ("vfpclasssd", AVX512_KRES, (False, "unmapped")),
                          ("vcmple_oqpd", AVX512_KRES, (False, "silicon-evex")),
                          ("vcmpnlt_uqps", AVX512_KRES, (False, "silicon-evex")),
                          ("vcmple_oqpd", AVX512_FEAT, (False, "outscope")),
@@ -3995,7 +4001,7 @@ def _selftest_arms(tally):
     # ⭐ Z2-4a (D573 §10): `kcmp_refusal`, each refusal driven beside the shipped reading (None); the model's credit is the
     # table; and a report fixture on the result bucket (credited rows, an uncredited scalar FP compare, a broadcast in FEAT).
     _kcm = kcmp_mnemonics()
-    arm(len(_kcm) == 144 and kcmp_of(_M) == _kcm, f"D573, D585: the model's result credit is kcmpTable and kfcmpTable ({len(_kcm)} rows)",
+    arm(len(_kcm) == 147 and kcmp_of(_M) == _kcm, f"D573, D585, D588: the model's result credit is kcmpTable, kfcmpTable and kbitTable ({len(_kcm)} rows)",
         "kcmp-read")
     d337 += 1
     for _lbl, _t, _md, _want in (
@@ -4625,8 +4631,8 @@ def _selftest_arms(tally):
     # ⭐ Z2-4a (D573 §10): the same precondition for the `kcmpTable` rows (most are in no other table), and the bucket
     # probes must REACH the result and the masked buckets: until D573 no probe ended in `%k` or carried `{%k1}`, so a
     # change to either predicate left `rules=` unmoved. Both asked directly; `census_redprobe.py` drives each removal.
-    ok = len(kcmp_of(_M)) == 144 and kcmp_of(_M) <= _rule_domain(_M)
-    print(("  ✔ " if ok else "  ⛔ ") + "every kcmpTable and kfcmpTable row is in the stamp's rule domain (D573, D585)")
+    ok = len(kcmp_of(_M)) == 147 and kcmp_of(_M) <= _rule_domain(_M)
+    print(("  ✔ " if ok else "  ⛔ ") + "every kcmpTable, kfcmpTable and kbitTable row is in the stamp's rule domain (D573, D585, D588)")
     bad += [] if ok else ["stamp-kcmp-domain"]
     _reach = {isa_bucket(m, o) for m in sorted(_rule_domain(_M)) for o in _BUCKET_PROBE_OPS}
     _wantb = {AVX512_KRES, AVX512_MASK, AVX512_MSTORE}
@@ -4826,6 +4832,12 @@ def _selftest_arms(tally):
         (("vcmplt_oqps", "%zmm1, %zmm2, %k1 {%k2}"), AVX512_FEAT),
         (("vcmplt_oqps", "{sae}, %zmm1, %zmm2, %k1 {%k2}"), AVX512_FEAT),
         (("vcmplt_oqps", "(%rax){1to16}, %zmm2, %k1"), AVX512_FEAT),
+        # ⭐ Z2-11 (D588): a WRITE-MASKED bit shuffle or class test stays in the result bucket, whose credit may reach it (no flag to select);
+        # a broadcast class test is FEAT's.
+        (("vpshufbitqmb", "%zmm1, %zmm2, %k3 {%k1}"), AVX512_KRES),
+        (("vfpclasspd", "$0x5e, %zmm7, %k0"), AVX512_KRES),
+        (("vfpclassps", "$0x5e, %zmm7, %k2 {%k4}"), AVX512_KRES),
+        (("vfpclasspd", "$0x5e, (%rax){1to8}, %k1"), AVX512_FEAT),
         (("kandw", "%k1, %k2, %k3"), AVX512_KREG),
         (("vpmovm2d", "%k5, %zmm23"), AVX512_KSRC),  # ⭐ Z2-5a (D574 §8): read FEAT until D574
         (("vpaddd", "%zmm1, %zmm2, %zmm3 # %k1"), AVX512_FEAT),  # the `%k` test reads the comment too, as `# {%k1}`'s arm

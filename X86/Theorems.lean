@@ -3373,4 +3373,77 @@ theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (
 
 end Z29
 
+/-! ⭐ Z2-11 (D588) — THE FP CLASSES AND THE BIT SHUFFLE INTO A MASK. VFPCLASS's immediate is an OR of classes, for every element and both
+DAZ settings; neither form ever writes MXCSR; and a write mask is an AND with the unmasked result. -/
+namespace Z30
+
+/-- The classes an immediate names are ORed: classifying by `i ||| j` is classifying by `i` or by `j`. -/
+theorem fpclass_or (dbl daz : Bool) (i j : BitVec 8) (x : Nat) :
+    fpClassHolds dbl daz (i ||| j) x = (fpClassHolds dbl daz i x || fpClassHolds dbl daz j x) := by
+  simp only [fpClassHolds, BitVec.getLsbD_or, Bool.and_or_distrib_right]
+  ac_rfl
+
+/-- No class named, no element taken. -/
+theorem fpclass_none (dbl daz : Bool) (x : Nat) : fpClassHolds dbl daz 0 x = false := by
+  simp [fpClassHolds]
+
+theorem fpclass_mxcsr (wm : KReg) (dbl : Bool) (imm : BitVec 8) (len : EvexLen) (dst : KReg) (a : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.fpclass dbl imm len dst a) s nr).mxcsr = s.mxcsr := rfl
+
+theorem pshufbitqmb_mxcsr (wm : KReg) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pshufbitqmb len dst a b) s nr).mxcsr = s.mxcsr := rfl
+
+/-- Bit `i` of a single bit shifted to `j`. -/
+private theorem one_shift_bit (i j : Nat) (h : i < 64) : (1#64 <<< j).getLsbD i = decide (i = j) := by
+  rw [BitVec.getLsbD_shiftLeft]
+  rcases Nat.lt_trichotomy i j with h1 | h1 | h1
+  · have h2 : i ≠ j := by omega
+    simp [h1, h2]
+  · subst h1
+    simp [h]
+  · have h2 : ¬ i < j := by omega
+    have h3 : i - j ≠ 0 := by omega
+    have h4 : i ≠ j := by omega
+    simp [h2, h3, h4]
+
+/-- One step of `kcmpBits`' fold: ANDing the mask in before the bit is set or after it is the same. -/
+private theorem step_and (m acc : BitVec 64) (b : Bool) (j : Nat) :
+    (if (b && m.getLsbD j) = true then (acc &&& m) ||| (1#64 <<< j) else acc &&& m) =
+      (if (b && (BitVec.allOnes 64).getLsbD j) = true then acc ||| (1#64 <<< j) else acc) &&& m := by
+  cases b with
+  | false => simp
+  | true =>
+      by_cases hj : j < 64
+      · have ha : (BitVec.allOnes 64).getLsbD j = true := by rw [BitVec.getLsbD_allOnes]; exact decide_eq_true hj
+        rw [ha]
+        apply BitVec.eq_of_getLsbD_eq
+        intro i hi
+        by_cases hij : i = j
+        · subst hij
+          cases hm : m.getLsbD i <;> simp [hm, one_shift_bit i i hi]
+        · cases hm : m.getLsbD j <;> simp [one_shift_bit i j hi, hij]
+      · have hm : m.getLsbD j = false := BitVec.getLsbD_of_ge m j (by omega)
+        have ha : (BitVec.allOnes 64).getLsbD j = false := BitVec.getLsbD_of_ge _ j (by omega)
+        rw [hm, ha]
+        simp
+
+private theorem fold_and (m : BitVec 64) (f : Nat → Bool) (l : List Nat) (acc : BitVec 64) :
+    l.foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) (acc &&& m) =
+      l.foldl (fun acc j => if f j && (BitVec.allOnes 64).getLsbD j then acc ||| (1#64 <<< j) else acc) acc &&& m := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons j l ih =>
+      simp only [List.foldl_cons]
+      rw [step_and m acc (f j) j]
+      exact ih _
+
+/-- ⭐ A WRITE MASK IS AN AND: every result built by `kcmpBits` (the integer compares, the tests, the bit shuffle, the FP classes) under
+the mask `m` is the unmasked result ANDed with `m`. -/
+theorem kcmpBits_mask (n : Nat) (m : BitVec 64) (f : Nat → Bool) :
+    kcmpBits n m f = kcmpBits n (BitVec.allOnes 64) f &&& m := by
+  have h := fold_and m f (List.range n) 0
+  simpa [kcmpBits] using h
+
+end Z30
+
 end X86
