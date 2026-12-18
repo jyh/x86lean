@@ -46650,3 +46650,13 @@ unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
   clones, every control green.
 - `docs/COVERAGE.md` was first derived from `Main.lean`'s text, so that the census could run while the native code compiled; the built
   executable then wrote the same bytes.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 04:5x PST)
+- **The whole tree builds** at f2fc616e: X86, Tests, X86Native and both executables, 182 jobs, 0 errors.
+- **The wrong models' values are refuted in the kernel.** For 13 of set CE's fourteen, the value the wrong model gives on its first red row is proved
+  to DISAGREE with the model, beside a control row proved to agree. The fourteenth, `{sae}` taking the #XM, predicts a fault and has no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences, no harness
+  failure, none missing. ⚠️ **The oracle's half was not run again.** This head emits the same cases as z2-2's run of 12-17, byte for byte (1,123,427,812
+  bytes, sha256/16 427d73ea8dd3606a), under the same driver and the same pinned ACL2 (its revision, its availability declarations and the driver's CR4
+  gate were each re-checked today), so that run's answers are this head's oracle. The Lean half was emitted fresh. No form of this wave has a case.
+- **P5 HELD.** `stepKCmp`'s earlier arms are unchanged text.
