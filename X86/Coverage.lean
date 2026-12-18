@@ -3415,7 +3415,7 @@ def evexRndTable : List Row :=
 /-- ⭐ Z2-1 (D567 §7), Z2-2 (D569 §9): the OPMASK table. Its first four rows are the moves, `kmovd`, `kmovw`, `kmovq` and
 `kmovb` between k registers, GPRs and memory (set BU, `hwprobe/mk_kmask_rows.py`, 60 rows derived twice). The other thirty
 are the logic and flags in demand: `kand`, `kandn`, `kor`, `kxnor`, `kadd`, `knot`, `kshiftl`, `kshiftr`, `kunpck`,
-`kortest` and `ktest` at the widths compiled code uses (set BV, `hwprobe/mk_klogic_rows.py`, 189 rows derived twice over
+`kortest` and `ktest` at the widths compiled code uses (set BV, `hwprobe/mk_klogic_rows.py`, 237 rows derived twice over
 all 47 widths the SDM defines). Every row is `Op.kop`, stepped by `stepKOp` (state access in `X86/Kop.lean`), and refereed
 by silicon alone, on an Intel and an AMD part; x86isa implements none of its K entries (D566 §2). NOT an attribute of
 another credit, as `evexBcstTable` and `evexRndTable` are: an opmask instruction has no register-file form, so the demand

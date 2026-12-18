@@ -116,8 +116,9 @@ structure Cpu where
   constant per case, and the channel's teeth are the planted red (D401). -/
   mmx : Mmxs := {}
   /-- ⭐ Z2-0 (D566): THE OPMASK REGISTERS k0-7 (`X86/Opmask.lean`).  A field of `Cpu`, not of `Xmms`: the opmask is
-  its own XSAVE component, and `vzeroall` rebuilds `Xmms` whole while leaving the opmask alone.  No form reads or
-  writes it in Z2-0, so by D27 it is a constant and no record channel watches it (the channel joins at Z2-1). -/
+  its own XSAVE component, and `vzeroall` rebuilds `Xmms` whole while leaving the opmask alone.  Read and written by the `KOp`
+  forms since Z2-1 (`stepKOp`).  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
+  referee, not the differential. -/
   kmask : KMasks := {}
   oracle : Oracle := Oracle.zero
   ms : Option MsErr := none
