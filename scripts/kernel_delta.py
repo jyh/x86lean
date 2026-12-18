@@ -822,8 +822,10 @@ def box_stamp():
 # KZ11 (katmai, 2026-12-18) lost 7 finished passes of 8, about 8 h, because the box's door gate refused ONE start of the last
 # pass and the readings lived in this process until the end. Two rules, and each is narrow on purpose:
 #   RETRY   only a pass whose profiler died on `lean_route`'s own "Lean NEVER STARTED" line, taken again WHOLE, at most
-#           PASS_TRIES times, PASS_RETRY_WAIT s apart, each printed. Nothing ran, so nothing is averaged away. A tree that does
-#           not compile, an unreadable profile or a scope mismatch is never retried: a second try could hide a real failure.
+#           PASS_TRIES times, PASS_RETRY_WAIT s apart, each printed. ⚠️ That line means rc 75 or 76, and a box's door gate also
+#           exits 75 when it YIELDS, killing a build that was running (D583 §5). Either way the try leaves NO reading, so nothing
+#           is averaged away. A tree that does not compile, an unreadable profile or a scope mismatch is never retried: a second
+#           try could hide a real failure.
 #   REUSE   only with `--passes DIR`, and only a pass whose KEY equals this run's (`pass_key`): both revisions, the scope,
 #           the box, and the bytes of the tools that take a reading. Anything else in DIR REFUSES before any work.
 # ⚠️ NOT COVERED: a resumed run's passes are not contiguous in time, so ABBA cancels a drift only within each launch. The

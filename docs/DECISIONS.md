@@ -44285,3 +44285,12 @@ changed here.
   master's reading digest, and #279's ledger row, measured from 262810ae, could not slide onto the new tip (D372). So it
   lands AFTER #279 and before the next reading is launched. The step itself touches no `.lean` and is named by `--gap`,
   not gated.
+
+### 5. CORRECTION, the same night: rc 75 is not always a start that never happened
+- KZ12, the same subject re-fired under the driver of §2, had its second pass stopped at 03:40:51 PST on 12-18. `lean_route` printed "Lean
+  NEVER STARTED", and the box's own log reads `YIELD door=1534ms`: its door gate KILLED a build 22 minutes into the pass, because the
+  front door it protects had been slow for three samples. The gate exits 75 for a refused start and for a yield alike.
+- The rule holds and its reason in §1 is too narrow. A yielded try also leaves no reading, so taking the pass again WHOLE mixes nothing
+  in; but Lean may have run. The comment in `kernel_delta.py` now says both.
+- The driver took the pass again two minutes later with pass 1 on disk: the first real use of the two rules, and KZ11's loss not repeated.
+- Not changed: `lean_route`'s sentence, which is right for a lock-wait abort and wrong for a yield. It needs the box's wrapper to say which.
