@@ -46853,3 +46853,41 @@ selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
   element and for one masked off; the broadcast dropped under a mask.
 - **P3.** The EVEX line moves by **+34** (glibc +25, dav1d +9); the uncredited table goes from 82 (D588's P3) to **48**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 05:0x PST, hwprobe 50297872179, set CH at a257461a, rebased since with its files unchanged)
+- **P1 HELD.** 139 functions, 580 rows. Nine legs ran the set and each reads `rows 580 disagreements 0 skipped 0`: Intel Xeon 6973P-C, Intel Xeon
+  6975P-C, AMD EPYC 9V45 (three legs) and AMD EPYC 9V74 (four). On every one the plant reds exactly its row and the wrong instruction refuses the
+  run. The nine listings are equal, processor lines aside (sha256/16 f20db45a03e1b635). The other three legs drew no AVX-512 and read nothing.
+- So the mask's element is the width §1 gives for every mnemonic, VGF2P8AFFINEQB's BYTE under a quadword broadcast included, and an element that would raise an
+  unmasked exception raises nothing under `{er}` or `{sae}`, selected or not.
+- **P2 HELD.** Thirteen wrong models, each red; half or double the element width disagrees on a row of every mnemonic.
+- **Two forms are read and not credited:** VCVTTPS2DQ and VCVTTPD2DQ under `{sae}`, which the model takes and no table names.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `stepEvexMaskMod`: the modifier's own step, then `maskSelect` at the table's width, over the old value a merge keeps (`EvexOp.keptOld`, §7). **All 580 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexKm.lean`, 139 theorems), each form spelled by its base set's own generator.
+- **Four theorems** (`X86.Z31`): rounding and `{sae}` leave MXCSR as it was, whatever the mask selects and whether or not the form halts; a broadcast form that
+  raises flags halts under a mask; k0 halts. And `d589_every_credit_is_pinned`: each modifier table's mnemonics are, in order, the pinned merge forms' and the
+  pinned zero forms'.
+- **The credit.** Three buckets split out of the opmask, broadcast or rounding one, each DECIDED as its unmasked bucket, so no second table exists to drift.
+- **P3 HELD, to the instance.** +34 (glibc +25, dav1d +9: 47,296 to 47,330); the uncredited table goes from 82 to 48. The census red probe: 176 of 176 (175 on
+  the first run; the blind one was the comment clause, whose fixture could not tell the two readings apart).
+
+### 7. ⭐ THE PINS REFUTED THE FIRST MODEL, at the masked NARROWING conversions
+- The first kernel pass over set CH's 580 rows proved 2 of the 139 theorems FALSE: VCVTPD2PS `{er}` and VCVTTPD2DQ `{sae}`, each in its merge form. Their zero forms held.
+- **The defect.** Both write len/2 bits, and everything above is zero, masked or not (`DEST[MAXVL-1:VL/2] ← 0`). `stepEvex`'s arm says so by writing `len` bits with the upper half zero, and
+  `dstZ?` gives the length of that write. So the select ran over 512 bits where the form has eight 32-bit elements, read mask bits 8 to 15, and where they were clear kept the
+  destination's old upper half.
+- **The repair.** `EvexOp.keptOld`: of a narrowing conversion's old destination, a merge keeps the low half alone. `dstZ?`, `stepEvex`, `stepEvexMask` and the modifier steps are as they were.
+- **What could not have seen it.** No earlier branch steps these forms under a mask: they write MXCSR's flags, so `stepEvexMask` halts on them. The gate over `dstZ?` (`check_evex_mask.py`) compares it with
+  the arm's write, and the two agree. No corpus instance is affected. Silicon's rows, pinned, are what told them apart: the population was every mnemonic the credit reaches, not the ten in demand.
+
+### 8. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 06:5x PST)
+- **The whole tree builds**, 185 jobs, 0 errors, with §7's repair in it. The built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the
+  derived one).
+- **The wrong models' values are refuted in the kernel:** eleven of set CH's thirteen, beside a control row proved to agree. The other two, an #XM for a selected element and for one masked off, predict a fault and have no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's run, as D585 §7 says: this head emits
+  the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4 gate were re-checked.
+- **P5 HELD.** No step function that existed changed, and no existing theorem's statement moved.
+- **Found by the whole preflight list at this head:** `docs/P2-ROSTER.md` was stale. Its table of census buckets had kept the one bucket that §2 split; it is regenerated here.

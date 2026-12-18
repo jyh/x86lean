@@ -271,12 +271,13 @@ class shares it. Within a batch the order is by demand.
 | 13 | AVX-512 (masked, memory destination) | 75 | 0.02% | 100.0% |
 | 14 | x87 (st) | 23 | 0.01% | 100.0% |
 | 15 | AVX-512 (mask into a vector) | 18 | 0.01% | 100.0% |
-| 16 | AVX-512 (opmask, broadcast or rounding) | 17 | 0.01% | 100.0% |
-| 17 | CPUID | 15 | 0.00% | 100.0% |
-| 18 | XSAVE | 11 | 0.00% | 100.0% |
+| 16 | CPUID | 15 | 0.00% | 100.0% |
+| 17 | XSAVE | 11 | 0.00% | 100.0% |
+| 18 | AVX-512 (broadcast, masked) | 10 | 0.00% | 100.0% |
 | 19 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 20 | TSC | 3 | 0.00% | 100.0% |
-| 21 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
+| 20 | AVX-512 (opmask, broadcast or rounding) | 7 | 0.00% | 100.0% |
+| 21 | TSC | 3 | 0.00% | 100.0% |
+| 22 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are
