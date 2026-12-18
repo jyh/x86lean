@@ -3,8 +3,12 @@
 
 Every generator here draws its operands, masks and flags from `random.Random(<a fixed seed>)`, so each set has been read on one draw alone, and
 what that draw cannot tell apart no reading of it has told apart (D611 §1 names the cases). This runs a generator as it is, byte for byte, with the
-seed of every `Random` in the process salted by DRAW: the functions, their bytes, the designed values, the second derivation and the row names are
-the set's own, and only the drawn values move. Nothing is committed but this file: a draw is a number.
+seed of each `Random` its `main` asks for salted by DRAW: the functions, their bytes, the designed values, the second derivation and the row names
+are the set's own, and only the drawn values move. Nothing is committed but this file: a draw is a number.
+
+⛔ NOT THE SEEDS OF THE LOAD (D611 §4). Some sets draw their FUNCTIONS too, an immediate or a register, while the module loads. Salted there, set BH expected
+the results of immediates its committed assembly does not hold, and silicon read it red. So a `Random` made while a module loads keeps its seed, and
+the selftest asks that a set's assembly be the same text at every draw.
 
 usage: redraw.py DRAW mk_<set>_rows.py [the generator's own arguments]      DRAW 0 is the shipped draw, byte for byte
        redraw.py --selftest
@@ -27,14 +31,22 @@ def refuse(why):
     raise SystemExit(2)
 
 
+def loading():
+    """Whether a module is being loaded: the nearest of a module's own frame and a `main`'s, outwards from here, is the module's."""
+    f = sys._getframe(2)
+    while f is not None and f.f_code.co_name not in ("<module>", "main"):
+        f = f.f_back
+    return f is None or f.f_code.co_name == "<module>"
+
+
 class Drawn(random.Random):
-    """`random.Random` with every seed salted by `salt`; a generator that asks for a seed of the clock's is refused."""
+    """`random.Random`, its seed salted by `salt` unless a module is being loaded; a generator that asks for a seed of the clock's is refused."""
     salt = 0
 
     def __init__(self, x=None):
         if x is None:
             refuse("a generator asked for an unseeded Random, and its rows are no draw that can be named")
-        super().__init__(x if Drawn.salt == 0 else "draw %d|%r" % (Drawn.salt, x))
+        super().__init__(x if Drawn.salt == 0 or loading() else "draw %d|%r" % (Drawn.salt, x))
 
 
 def run(draw, gen, args):
@@ -66,6 +78,10 @@ def selftest():
         say(one[0] == 0 and one == again, "%s: a draw is a number: draw 1 twice is one header" % gen)
         say(len({plain[1], one[1], two[1]}) == 3, "%s: draws 0, 1 and 2 differ" % gen)
         say(names(one[1]) == names(plain[1]) != [], "%s: the rows and the functions are the set's own, in its order (%d names)" % (gen, len(names(one[1]))))
+    for gen in ("mk_evexternlog_rows.py", "mk_evexkd_rows.py"):           # the first draws its immediates while it loads
+        a, b = out(gen, "--asm"), out(ME, "1", gen, "--asm")
+        say(a == b and a[0] == 0 and len(a[1]) > 1000, "%s: the assembly at draw 1 is the committed set's" % gen)
+        say(out(gen)[1] != out(ME, "1", gen)[1], "%s: and its rows move" % gen)
     for what, a in (("a generator that does not exist", ("1", "mk_nothing_rows.py")), ("a path outside the folder", ("1", "../scripts/portable.py")),
                     ("a draw that is not a number", ("x", "mk_cmp_rows.py")), ("a flag of its own that it does not know", ("--nope", "mk_cmp_rows.py")),
                     ("no argument", ())):

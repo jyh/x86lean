@@ -47401,7 +47401,7 @@ every wrong model it carries, per mnemonic, at the shipped draw and at two other
 - ⚠️ **Not asked:** 20 generators with no list of wrong models in the shape this reads (the integer, AES, SHA, MOVMSK, MXCSR and early SIMD sets, sets BU and BV, and BW-W, which asks per mnemonic itself), and what no wrong model names.
 
 ### 2. The instrument (`hwprobe/redraw.py`)
-Every generator draws from `random.Random(<a fixed seed>)`. `redraw.py DRAW GENERATOR` runs one as it is, with every seed salted: the functions, their bytes, the designed values, both derivations and the row names are the set's own. Draw 0 is the shipped header byte for byte.
+Every generator draws from `random.Random(<a fixed seed>)`. `redraw.py DRAW GENERATOR` runs one as it is, with the seed of every `Random` its `main` asks for salted: the functions, their bytes, the designed values, both derivations and the row names are the set's own. Draw 0 is the shipped header byte for byte.
 At draws 1 and 7 all 98 headers of the workflow build, each generator's two derivations agreeing on every fresh row, and 31,116 rows move in 91 sets (the other seven draw nothing). Together the two draws refuse all six pairs above. The 303 commands the workflow asks of the generators exit 0 at draw 1.
 
 ### 3. Predictions, sealed before the run
@@ -47409,3 +47409,10 @@ At draws 1 and 7 all 98 headers of the workflow build, each generator's two deri
 - **P2.** Every plant is caught at both draws, by the same row name.
 - **P3.** Every step of the workflow reads as it does at the shipped draw. A step that fails on a fresh draw for a reason other than a disagreement is a check that leaned on one draw's values, and each is named.
 - **WRONG IF** a processor reads one fresh row differently from the set's two derivations. Then the rule is wrong where no shipped row looked, and the Lean model, which the pins tie to that rule on the shipped rows alone, is asked the same row.
+
+### 4. The first run was red, and the instrument was wrong, not a processor (hwprobe 50387689126, 12-18 13:06 PST)
+- Both Linux legs stopped at set BH's controls: the plant reddened every row of `vpternlogq`'s drawn immediate and not its own row alone. **Set BH draws that immediate while its module loads,** and the first form of `redraw.py` salted every seed in the process: the rows expected the results of an
+  immediate that the committed assembly does not hold.
+- The salt now begins at `main`: a `Random` made while a module loads keeps its seed. The selftest asks it of set BH, red under the first form, and all 74 generators that print their assembly print the same text at draw 1.
+- The counts of §2 are read again under this form and stand: 31,116 rows in 91 sets, and the six pairs refused between the two draws.
+- Every step before it had read green on both legs, at both draws.
