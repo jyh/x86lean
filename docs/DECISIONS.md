@@ -44321,7 +44321,7 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - **Owed:** P5's K, which waits for #279 and row 293. *(Until §4 this line also owed the differential record and its line in the coverage narrative.)*
 
 ### 4. Record 59, and the wrong addresses as selftest arms (row 312, 12-18 PST)
-- **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table reads 1,643 vectors, 152,727 cases, 0 unexplained; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
+- **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table read 1,643 vectors, 152,727 cases, 0 unexplained *(1,645 and 152,909 since §6)*; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
 - **Seven arms, `x86lean-diff selftest D600`.** `wrongLeaEa g` runs `step` itself on LEA with its address altered by `g`, so no arm copies the model. All seven are caught, in `rax` alone: 162, 154 and 308 for a scale of 1, 2 or 8 misread, 852 for
   the index dropped, 733 for the base, 435 for the displacement beside an index, 482 for the base and the index exchanged.
 - **Red backwards:** on a driver whose table lacks the 98 vectors, the three scale arms read ZERO and the selftest refuses them. The other four are caught there too (76, 174, 87, 87), so the gain is in the scales, as P4 says.
@@ -44338,3 +44338,13 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 
 **Predictions.** **P6.** x86isa agrees on the 182 new cases: 179,299 in all, 152,909 in the main table, 0 unexplained, 3,245 declared, and every other case byte for byte as it was. **P7.** `docs/FORM-COVERAGE.md` reads 0 shapes and 0 address kinds.
 **P8.** The new arm is caught by these two vectors, and reads ZERO without them. **P9.** No demand figure moves.
+
+### 6. Row 314, RUN, and the predictions read (12-18 PST)
+- **P6 HELD to the case.** 179,299 cases, 152,909 in the main table, 0 unexplained, 3,245 declared; x86isa ran the 182 new ones, and every other case is byte for byte as it was on both sides.
+- **P7 HELD.** `docs/FORM-COVERAGE.md`: 0 operand shapes and 0 address kinds; the vectors run all 22 of the corpus's address kinds.
+- **P8 HELD.** The arm "a load adds the segment base only beside a displacement" is caught, 144 in `rax`, and reads ZERO on the driver without the new vectors.
+- **P9 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp (1,935 vectors).
+- The two segmented-address theorems hold over each vector's own states; the count of segmented vectors is 34 and of vectors 1,645. The whole tree builds, 165 jobs, 0 errors.
+- ⛔ **A gate of §3 had been read by no one.** `claimed_forms.py --check` needs the built driver, and it was red on the first 98 vectors: 51 resolved to no row of the P1 roster. No row was missing: an index, a base of RSP or no base at all takes a SIB byte, which no
+  row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
+- Record 59 is rewritten to the 100 vectors. It had not been pushed.

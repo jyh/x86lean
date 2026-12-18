@@ -5012,6 +5012,11 @@ def vectors : List Vec :=
     , bytes := "0f5ec1", instr := ⟨.vparith .div false .x0 .x1, 3⟩ }
   , { id := "fm_rep_retq", mnemonic := "retq", asm := "rep retq"
     , bytes := "f3c3", instr := ⟨.ret, 2⟩ }
+  -- ⭐ D600 §5 (row 314): FS with NO displacement, the two address kinds left. They run in their own states (`fsBareBase`, `statesFor`), FS's base moved so that both read 0x2010.
+  , { id := "fm_mov_fs_b", mnemonic := "mov", asm := "movq %fs:(%rbx), %rax"
+    , bytes := "64488b03", instr := ⟨.mov .q (R .rax) (.mem { base := some .rbx, seg := some .fs }), 4⟩ }
+  , { id := "fm_mov_fs_0", mnemonic := "mov", asm := "movq %fs:0x0, %rax"
+    , bytes := "64488b042500000000", instr := ⟨.mov .q (R .rax) (.mem { seg := some .fs }), 9⟩ }
   ]
 
 
@@ -6433,16 +6438,29 @@ def isCmpVec (v : Vec) : Bool :=
   | .vcmp .. | .vcmpm .. => true
   | _ => false
 
+/-- ⭐ D600 §5 (row 314): FS's base in the states of a load through FS with no displacement and no index, and `none` for
+every other vector. The shared base, 0x1fd8, puts `%fs:(%rbx)` at 0x3fd8 and `%fs:0x0` at 0x1fd8, both outside the watched
+windows, where both models read zeros. 0x10 and 0x2010 put both at 0x2010, the second swept operand; 0x2000 would not do, for
+GS's base is 0x1fe8 and the states keep a copy of 0x2000's value there. -/
+def fsBareBase (v : Vec) : Option (BitVec 64) :=
+  match v.instr.op with
+  | .mov _ _ (.mem e) =>
+      if e.seg == some .fs && e.disp == 0 && e.index.isNone then some (if e.base.isSome then 0x10 else 0x2010) else none
+  | _ => none
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
-MAXPD's five run `minmaxStates`, at 88-97. Every other vector's case list is byte-identical to what it was. -/
+MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
+base moved (`fsBareBase`), and not the shared ones. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
   else if isCmpVec v then ps ++ cmpStates ps.length
   else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
   else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
-  else ps
+  else match fsBareBase v with
+    | some b => ps.map fun s => { s with fsBase := b }
+    | none => ps
 
 end X86.Tests

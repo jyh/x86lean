@@ -69,7 +69,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 244 mnemonics in 1643 differentially tested forms, covering
+- **Instructions.** 244 mnemonics in 1645 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -108,7 +108,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 152727 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 152909 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
@@ -396,7 +396,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1643 vectors · 91 pre-states · 152727 cases · 0 unexplained · 0 oracle leaks
+1645 vectors · 91 pre-states · 152909 cases · 0 unexplained · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

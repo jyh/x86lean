@@ -766,8 +766,8 @@ def vectorCount : Nat := vectors.length
 -- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
 -- ⭐ D478 adds 6: addps, addpd, sqrtps, cmpeqps, cmpeqpd and cvtpd2ps at the unaligned 0x8(%rbx), each refused on
 -- both sides and priced by a plant. Runs, no new coverage ROW.
--- ⭐ D600 adds 98: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), and twelve LEAs for the address kinds. Runs, no new coverage ROW.
-theorem vector_count_is_1643 : vectorCount = 1643 := by decide
+-- ⭐ D600 adds 100: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), twelve LEAs for the address kinds, and two loads through FS with no displacement. Runs, no new coverage ROW.
+theorem vector_count_is_1645 : vectorCount = 1645 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -2717,20 +2717,20 @@ cross-check that this replaced — and why — is in the note on that function. 
 def segVectors : List Vec := vectors.filter (fun v => !(segEas v.instr).isEmpty)
 
 /-- And there are some, so the sweep below is not vacuous. -/
-theorem some_vector_carries_a_segment : segVectors.length = 32 := by decide
+theorem some_vector_carries_a_segment : segVectors.length = 34 := by decide
 
 /-- ⭐ EVERY LINEAR ADDRESS THIS MODEL COMPUTES THROUGH A SEGMENT IS CANONICAL,
-over every pre-state.  This is what bounds the departure named in
-`X86/Semantics.lean`. -/
+over every pre-state the vector runs (`statesFor`, since D600 §5: two loads move FS's base).  This is what bounds the
+departure named in `X86/Semantics.lean`. -/
 theorem segmentedAddressesAreCanonical :
     (segVectors.all (fun v =>
-      (preStates 1 8).all (fun s =>
+      (statesFor v 1 8).all (fun s =>
         (segEas v.instr).all (fun e =>
           canonical (e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)))))) = true := by decide
 
 /-- ⭐⭐ AND THE ADDRESSES LAND WHERE THE WINDOWS ARE — the claim D72 says the
 whole observability of this batch rests on.  Every segmented access resolves
-into a WATCHED window in every pre-state; a displacement chosen for realism
+into a WATCHED window in every pre-state the vector runs; a displacement chosen for realism
 alone would fail here rather than pass by reading zeros on both sides. -/
 theorem segmentedAddressesLandInAWatchedWindow :
     (segVectors.all (fun v =>
@@ -2739,7 +2739,7 @@ theorem segmentedAddressesLandInAWatchedWindow :
       -- sweep quietly not applying to it.
       | .lea _ _ _ => true
       | _ =>
-        (preStates 1 8).all (fun s =>
+        (statesFor v 1 8).all (fun s =>
           (segEas v.instr).all (fun e =>
             let a := e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)
             -- ⚠️ EIGHT BYTES, not the operand's own width: 8 is the widest
