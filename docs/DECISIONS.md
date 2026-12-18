@@ -44318,4 +44318,12 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - **Five statements of `Tests/Coverage.lean` moved,** each a count or a list of the vectors: 1,643 vectors, the runs, the widths of the one-operand memory forms, 32 with a segment, 18 on the stack. `div`, `idiv`, `imul`, `add`, `sub`,
   `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
 - **P3 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp alone (1,835 to 1,933 vectors).
-- **Owed:** the differential record of this run and its line in the coverage narrative (`check_readme_snapshot.py` names the gap: 1,643 against record 58's 1,545), and P5's K, which waits for #279 and row 293.
+- **Owed:** P5's K, which waits for #279 and row 293. *(Until §4 this line also owed the differential record and its line in the coverage narrative.)*
+
+### 4. Record 59, and the wrong addresses as selftest arms (row 312, 12-18 PST)
+- **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table reads 1,643 vectors, 152,727 cases, 0 unexplained; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
+- **Seven arms, `x86lean-diff selftest D600`.** `wrongLeaEa g` runs `step` itself on LEA with its address altered by `g`, so no arm copies the model. All seven are caught, in `rax` alone: 162, 154 and 308 for a scale of 1, 2 or 8 misread, 852 for
+  the index dropped, 733 for the base, 435 for the displacement beside an index, 482 for the base and the index exchanged.
+- **Red backwards:** on a driver whose table lacks the 98 vectors, the three scale arms read ZERO and the selftest refuses them. The other four are caught there too (76, 174, 87, 87), so the gain is in the scales, as P4 says.
+- ⚠️ The arms are LEA's alone, and the record says so: no arm plants a wrong address in a memory access.
+- The build and the arms ran on a second machine under its own build lock, from the same sources by hash; the whole tree builds there, 165 jobs, 0 errors. `Tests/VectorRuns.lean` regenerates unchanged and `docs/COVERAGE.md` by the one line.
