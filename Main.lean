@@ -7267,7 +7267,8 @@ and also with EVEX.b set on its memory source, the `{1toN}` spelling, at EVEX.12
 runs the unbroadcast form's own arm unchanged. Refereed by silicon alone, on both vendors (set BR, \
 hwprobe/mk_evexbcst_rows.py, 400 rows derived twice); x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
 `{1toN}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the \
-figures above; a masked broadcast stays out of scope.\n\n\
+figures above. Under a write mask, merge or zero, the same mnemonics are computed by `Op.evexkm` (Z2-12, D589; set CH, \
+hwprobe/mk_evexkm_rows.py) and credited under the same key.\n\n\
 EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z4-R (D557 §7): the embedded-rounding table as ONE line, after the broadcast line; a CONTRACT with
       -- demand_census.evex_rnd_line.
@@ -7278,7 +7279,8 @@ unbroadcast form's own arm under the instruction's rounding control with every e
 then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the \
 four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
 are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
-masked `{er}` stays out of scope, and `{sae}` alone has its own line below.\n\n\
+masked `{er}` is computed by `Op.evexkm`, no flag written whatever the mask selects, and credited the same way (Z2-12, D589; set CH); \
+`{sae}` alone has its own line below.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-8 (D584): the `{sae}` table as ONE line, after the rounding line; a CONTRACT with demand_census.evex_sae_line.
       let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584; Z2-10, D586)\n\n\
@@ -7287,7 +7289,7 @@ the `{sae}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexs`, which r
 exception suppressed (an MXCSR view that keeps MXCSR.RC, then MXCSR restored: no flag written). Refereed by silicon alone, on \
 both vendors (sets CD and CF, hwprobe/mk_evexsae_rows.py and mk_evexmm_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
 unmasked `{sae}` instances are credited on the census's EVEX line under the same key as their plain form, never in the figures \
-above; a masked `{sae}`, and `{sae}` on any other mnemonic, stay out of scope.\n\n\
+above, and so are their masked ones, computed by `Op.evexkm` (Z2-12, D589; set CH); `{sae}` on any other mnemonic stays out of scope.\n\n\
 EVEX sae: " ++ String.intercalate " " (evexSaeTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-1 (D567 §7): the opmask moves as ONE line, after the rounding line; a CONTRACT with demand_census.kmov_line.
       let kmov := "\n## Opmask moves, logic and flags, refereed by a processor (Z2-1, D567; Z2-2, D569)\n\n\

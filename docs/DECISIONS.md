@@ -46802,3 +46802,13 @@ selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
   element and for one masked off; the broadcast dropped under a mask.
 - **P3.** The EVEX line moves by **+34** (glibc +25, dav1d +9); the uncredited table goes from 82 (D588's P3) to **48**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 05:0x PST, hwprobe 50297872179, set CH at a257461a, rebased since with its files unchanged)
+- **P1 HELD.** 139 functions, 580 rows. Nine legs ran the set and each reads `rows 580 disagreements 0 skipped 0`: Intel Xeon 6973P-C, Intel Xeon
+  6975P-C, AMD EPYC 9V45 (three legs) and AMD EPYC 9V74 (four). On every one the plant reds exactly its row and the wrong instruction refuses the
+  run. The nine listings are equal, processor lines aside (sha256/16 f20db45a03e1b635). The other three legs drew no AVX-512 and read nothing.
+- So the mask's element is the width §1 gives for every mnemonic, VGF2P8AFFINEQB's BYTE under a quadword broadcast included, and an element that would raise an
+  unmasked exception raises nothing under `{er}` or `{sae}`, selected or not.
+- **P2 HELD.** Thirteen wrong models, each red; half or double the element width disagrees on a row of every mnemonic.
+- **Two forms are read and not credited:** VCVTTPS2DQ and VCVTTPD2DQ under `{sae}`, which the model takes and no table names.
+- **Next:** the Lean (§2), then P3 to P5.

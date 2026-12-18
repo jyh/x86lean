@@ -2923,6 +2923,39 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
             if s'.ms.isSome then s'
             else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (s.getZmm r) (s'.getZmm r))
 
+/-- Z2-12 (D589): the step of a form under a modifier alone: the three steps that exist, unchanged. -/
+def stepEvexMod : EvexMod → EvexOp → Cpu → BitVec 64 → Cpu
+  | .bcst => stepEvexBcst
+  | .er rc => stepEvexRnd rc
+  | .sae => stepEvexSae
+
+/-- Z2-12 (D589): does the form still write its own flags under this modifier? Rounding and `{sae}` suppress them all. -/
+def EvexMod.keepsFlags : EvexMod → Bool
+  | .bcst => true
+  | .er _ | .sae => false
+
+/-- ⭐⭐⭐ Z2-12 (D589) — `step` over `Op.evexkm`, A MODIFIER UNDER A WRITE MASK. The form is stepped under its modifier (`stepEvexMod`), then element i
+of the destination is that result's where bit i of `k` is set, and otherwise the old one (merge) or zero (`z`): `stepEvexMask`'s select, at the same
+table width. Refereed by silicon alone (set CH, every mnemonic the three unmasked modifier tables credit, merge and zero).
+
+WHY THE SELECT IS ENOUGH HERE: a masked-off element must raise nothing. Under `.er` and `.sae` no element raises anything, so there is no flag to
+undo; a broadcast form that raises no flag has none either. ⛔ A BROADCAST FORM THAT DOES RAISE FLAGS HALTS, named: they would have to come from the
+selected elements only (Z2-3c's question, D571). ⛔ #UD as `stepEvexMask`: a form that takes no mask, or k0. A form that does not take the modifier is
+refused by the modifier's own step, and that halt is the result. -/
+def stepEvexMaskMod (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e.elem.mask, k with
+  | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
+  | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
+  | some w, _ =>
+      if md.keepsFlags && e.mxcsr then
+        s.halt (.unimplemented s!"{e.mnemonic}: a broadcast MXCSR form under an opmask is not modelled (Z2-3c, D589)")
+      else match e.dstZ? with
+        | none => s.halt (.unimplemented s!"{e.mnemonic}: a modifier and an opmask on a form with no vector-register destination (D589)")
+        | some (len, r) =>
+            let s' := stepEvexMod md e s nr
+            if s'.ms.isSome then s'
+            else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (s.getZmm r) (s'.getZmm r))
+
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
 lock guard has already run in `step`, so no arm here re-checks it.
@@ -3634,6 +3667,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexs e => stepEvexSae e s nr
   -- Z2-3a (D571): an opmask on the form, through `stepEvexMask`.
   | .evexk k z e => stepEvexMask k z e s nr
+  -- Z2-12 (D589): a modifier under an opmask, through `stepEvexMaskMod`.
+  | .evexkm k z md e => stepEvexMaskMod k z md e s nr
   -- Z2-1 (D567): the opmask moves, through `stepKOp`.
   | .kop k => stepKOp k s nr
   -- Z2-4a (D573): a result into a mask, through `stepKCmp`.

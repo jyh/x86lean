@@ -30,7 +30,7 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **84 of the 167**
+total function `step`. Theorems in `X86/` apply `step` to **84 of the 168**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 44, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; only whether the
@@ -138,7 +138,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `vfpclassp{s,d}`, plain or under a write mask (Z2-11, D588; set CG; the same line) and the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` under a write mask (merge or zero) or none and the masks into a vector `vpmovm2*`/`vpbroadcastm*` (Z2-5a, D574; set BY; the `Opmask select:` line names those credited, and no broadcast blend), `{sae}` alone (on the register form at EVEX.512) only for those
   compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` and `vrndscalepd` at scale 0 (Z2-8, D584; set CD, which does not read `vrndscalepd`'s; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
   the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
-  source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), and no EVEX mnemonic but
+  source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), each of these three modifiers under a
+  write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
   the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
   128-bit lane: the packed-integer add, subtract, multiply, multiply-add, saturating, min/max and average

@@ -1582,7 +1582,9 @@ _BUCKET_PROBE_OPS = ("", "(%rbx)", "(%rbx),%eax", "%ax", "%rax, %rbx",
                      # bucket's predicate moves `rules=` (no probe began with a k register before)
                      "%k1, %zmm1",
                      # ⭐ Z2-3b (D579 §6): a write-masked memory destination, for the masked-store bucket's predicate
-                     "%zmm1, (%rbx) {%k1}")
+                     "%zmm1, (%rbx) {%k1}",
+                     # ⭐ Z2-12 (D589): each modifier under a write mask, for the three masked-modifier buckets' predicate
+                     "{rn-sae}, %zmm1, %zmm2, %zmm3 {%k1}", "{sae}, %zmm1, %zmm2 {%k1}", "(%rbx){1to16}, %zmm2, %zmm3 {%k1}")
 
 # ⭐ D367: the LOCK bucket's name, ONE spelling, so `_decide` and `isa_bucket` cannot drift apart.
 LOCK_BUCKET = "LOCK prefix (P2 addition 2)"
@@ -1648,8 +1650,16 @@ AVX512_KSRC = "AVX-512 (mask into a vector)"
 # for the same reason: a masked store's credit in AVX512_FEAT would have credited its mnemonic's masked broadcasts and
 # roundings. It holds the scatters too, which no row credits. The predicate is D579 §1's scan's (77 over 9 mnemonics).
 AVX512_MSTORE = "AVX-512 (masked, memory destination)"
+# ⭐ Z2-12 (D589 §2): and the three MODIFIERS UNDER A WRITE MASK (a vector-register destination): `{er}`, `{sae}` alone and `{1toN}`, split out of
+# AVX512_FEAT for the same reason. Each is decided as its UNMASKED bucket (`AVX512_MODK`), so a mnemonic is credited under a mask exactly
+# where it is credited without one: set CH reads every mnemonic of the three tables, merge and zero, and the model's select is the
+# same for all. FEAT keeps a compare into a mask with a broadcast, and a write-masked FP compare.
+AVX512_RNDK = "AVX-512 (embedded rounding, masked)"
+AVX512_SAEK = "AVX-512 (suppress all exceptions, masked)"
+AVX512_BCSTK = "AVX-512 (broadcast, masked)"
+AVX512_MODK = {AVX512_RNDK: AVX512_RND, AVX512_SAEK: AVX512_SAE, AVX512_BCSTK: AVX512_BCST}
 AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG, AVX512_MASK, AVX512_KRES,
-                  AVX512_KSRC, AVX512_MSTORE, AVX512_SAE)
+                  AVX512_KSRC, AVX512_MSTORE, AVX512_SAE, AVX512_RNDK, AVX512_SAEK, AVX512_BCSTK)
 _AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
 
 
@@ -1670,6 +1680,15 @@ def avx512_masked_reg(ops):
     body = avx512_masked_body(ops)
     return body is not None and _AVX512_VREG.fullmatch(
         re.sub(r"\{[^}]*\}", "", body.rsplit(",", 1)[-1]).strip()) is not None
+
+
+def avx512_masked_mod(ops):
+    """⭐ Z2-12 (D589 §2): the masked-modifier bucket of a write-masked form with a vector-register destination and an `{er}`, a `{sae}` or a
+    `{1toN}`, objdump's `# …` comment dropped; else None. No instruction carries two of them (EVEX.b is one bit)."""
+    body = ops.split("#", 1)[0]
+    if not _AVX512_KMASK.search(body) or _AVX512_VREG.fullmatch(re.sub(r"\{[^}]*\}", "", body.rsplit(",", 1)[-1]).strip()) is None:
+        return None
+    return (AVX512_RNDK if _AVX512_ER.search(body) else AVX512_SAEK if "sae}" in body else AVX512_BCSTK if "{1to" in body else None)
 
 
 def avx512_masked_mem(ops):
@@ -1721,6 +1740,9 @@ def avx512_bucket(ops, mn):
         return AVX512_MASK
     if avx512_masked_mem(ops):
         return AVX512_MSTORE
+    _mod = avx512_masked_mod(ops)
+    if _mod is not None:
+        return _mod
     if avx512_kresult(ops, mn):
         return AVX512_KRES
     if avx512_ksource(ops, mn):
@@ -1817,6 +1839,10 @@ EXT_SCOPE.update({
     AVX512_RND:                               False,
     # ⭐ Z2-8 (D584): out of scope as its parent; `_decide` credits an `evexSaeTable` row there on the EVEX line.
     AVX512_SAE:                               False,
+    # ⭐ Z2-12 (D589): out of scope as their parent; `_decide` asks about the unmasked spelling (`AVX512_MODK`).
+    AVX512_RNDK:                              False,
+    AVX512_SAEK:                              False,
+    AVX512_BCSTK:                             False,
     # ⭐ Z2-1 (D567 §7): out of scope as its parent; `_decide` credits a `kmovTable` row there on the EVEX line.
     AVX512_KREG:                              False,
     # ⭐ Z2-3a (D571 §10): out of scope as its parent; `_decide` credits a set BW-W mnemonic there on the EVEX line.
@@ -2553,6 +2579,10 @@ def _decide(m, ext, model):
     while the headline moved ([[feedback-duplicate-born-in-agreement]]).  The
     conservation arm in `--selftest` fails if any second implementation appears:
     covered + the ext buckets must equal the column total, exactly."""
+    # ⭐ Z2-12 (D589 §2): a modifier under a write mask is decided EXACTLY as its unmasked spelling is (the same key, the same class), so the
+    # masked credit cannot drift from the table that gives the unmasked one.
+    if ext in AVX512_MODK:
+        return _decide(m, AVX512_MODK[ext], model)
     r = to_roster(m, ext, model)
     if r is None:
         return None, False, "unmapped"
@@ -3057,7 +3087,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"family C4, a VEX.128-only row at EVEX.128, set BD, D522); and, in `{AVX512_BCST}`, an `evexBcstTable` row's "
                  f"unmasked `{{1toN}}` instructions, under its register-file key (Z4-B, set BR, D556), and in `{AVX512_RND}` an `evexRndTable` row's unmasked "
                  f"`{{er}}` instructions, the same way (Z4-R, set BS, D557), and in `{AVX512_SAE}` an `evexSaeTable` row's unmasked "
-                 f"`{{sae}}` instructions (Z2-8, set CD, D584); and in `{AVX512_KREG}` a `kmovTable` row's "
+                 f"`{{sae}}` instructions (Z2-8, set CD, D584), and each of the three under a write mask too, in `{AVX512_RNDK}`, "
+                 f"`{AVX512_SAEK}` and `{AVX512_BCSTK}` (Z2-12, set CH, D589); and in `{AVX512_KREG}` a `kmovTable` row's "
                  f"instructions, under its own mnemonic, an opmask instruction having no register-file form (Z2-1 and "
                  f"Z2-2, sets BU and BV, D567 and D569); and in `{AVX512_MASK}` a masked instruction, merge or zero, "
                  f"of a mnemonic of set BW-W's population (credited unmasked, a register destination, no MXCSR "
@@ -3454,7 +3485,7 @@ def _selftest_arms(tally):
     # ⛔ every bucket `isa_bucket` can actually return has a ruling
     for ext in set(GPR_EXT.values()) | {
             "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG,
-            AVX512_MSTORE, AVX512_SAE, "AVX2/AVX (ymm)",
+            AVX512_MSTORE, AVX512_SAE, AVX512_RNDK, AVX512_SAEK, AVX512_BCSTK, "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
             "LOCK prefix (P2 addition 2)",
             "segment base %fs:/%gs: (P2 addition 1)",
@@ -3767,6 +3798,19 @@ def _selftest_arms(tally):
                          ("vreducepd", AVX512_SAE, (False, "unmapped")),
                          # ⭐ Z2-10 (D586): min, max (evexMinMaxTable rows) and getmant (siliconTable rows) there and in the register
                          # file; a masked one, in FEAT, and a masked plain one stay out (the model halts: `EvexOp.mxcsr`).
+                         # ⭐ Z2-12 (D589): the three modifiers under a write mask, decided as their unmasked spelling: a row of each table;
+                         # one with no row (vdivpd, vmaxps' broadcast, vpmaxud); and nothing of it leaks into FEAT.
+                         ("vaddpd", AVX512_RNDK, (False, "silicon-evex")),
+                         ("vsubps", AVX512_RNDK, (False, "silicon-evex")),
+                         ("vdivpd", AVX512_RNDK, (False, "outscope")),
+                         ("vminps", AVX512_SAEK, (False, "silicon-evex")),
+                         ("vgetexppd", AVX512_SAEK, (False, "silicon-evex")),
+                         ("vreducepd", AVX512_SAEK, (False, "unmapped")),
+                         ("vpunpcklqdq", AVX512_BCSTK, (False, "silicon-evex")),
+                         ("vpdpwssd", AVX512_BCSTK, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_BCSTK, (False, "outscope")),
+                         ("vmaxps", AVX512_BCSTK, (False, "outscope")),
+                         ("vpunpcklqdq", AVX512_FEAT, (False, "outscope")),
                          ("vminpd", AVX512_SAE, (False, "silicon-evex")),
                          ("vmaxps", AVX512_SAE, (False, "silicon-evex")),
                          ("vgetmantpd", AVX512_SAE, (False, "silicon-evex")),
@@ -3882,6 +3926,8 @@ def _selftest_arms(tally):
                            ("vpgatherdd", AVX512_MASK, "evex:vpgatherdd"), ("vpgatherdd", "AVX2/AVX (ymm)", "vpgatherdd"),  # D581
                            ("vpscatterdq", AVX512_MSTORE, "evex:vpscatterdq"),  # D581
                            ("vminpd", AVX512_SAE, "evex:vminpd"), ("vgetmantpd", AVX512_SAE, "vgetmantpd"),  # D586
+                           ("vminpd", AVX512_SAEK, "evex:vminpd"), ("vmulps", AVX512_RNDK, "evex:vmulps"),  # D589: the unmasked key
+                           ("vpaddd", AVX512_BCSTK, "evex:vpaddd"), ("vpdpwssd", AVX512_BCSTK, "vpdpwssd"),  # D589
                            ("vpmultishiftqb", AVX512_MASK, "vpmultishiftqb")):  # D571: the register-file key
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
@@ -4635,9 +4681,9 @@ def _selftest_arms(tally):
     print(("  ✔ " if ok else "  ⛔ ") + "every kcmpTable, kfcmpTable and kbitTable row is in the stamp's rule domain (D573, D585, D588)")
     bad += [] if ok else ["stamp-kcmp-domain"]
     _reach = {isa_bucket(m, o) for m in sorted(_rule_domain(_M)) for o in _BUCKET_PROBE_OPS}
-    _wantb = {AVX512_KRES, AVX512_MASK, AVX512_MSTORE}
+    _wantb = {AVX512_KRES, AVX512_MASK, AVX512_MSTORE, *AVX512_MODK}
     ok = _wantb <= _reach
-    print(("  ✔ " if ok else "  ⛔ ") + "the stamp's bucket probes reach the result and the two masked buckets (D573, D579)"
+    print(("  ✔ " if ok else "  ⛔ ") + "the stamp's bucket probes reach the result, the two masked and the three masked-modifier buckets (D573, D579, D589)"
           + ("" if ok else f"   missing {sorted(_wantb - _reach)}"))
     bad += [] if ok else ["stamp-kres-probe"]
     # ⭐ Z2-5a (D574 §8): the same two preconditions for the `kselTable` rows (in no other table) and the mask-into-a-vector
@@ -4772,17 +4818,17 @@ def _selftest_arms(tally):
         # into a mask register stay in FEAT; a plain 512-bit form stays in the register file.
         (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18"), AVX512_BCST),
         (("vpdpwssd", "0x40(%rax){1to16},%zmm1,%zmm2"), AVX512_BCST),
-        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}"), AVX512_FEAT),
-        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}{z}"), AVX512_FEAT),
+        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}"), AVX512_BCSTK),  # ⭐ Z2-12 (D589): these five read FEAT until then
+        (("vpaddd", "(%rbx){1to16},%zmm17,%zmm18{%k1}{z}"), AVX512_BCSTK),
         (("vpcmpeqd", "(%rbx){1to16},%zmm1,%k1"), AVX512_FEAT),
         # ⭐ Z4-R (D557 §7): an unmasked embedded rounding is its own bucket (this arm read FEAT at D556); a masked rounding
         # stays in FEAT. Z2-8 (D584): so is `{sae}` alone (the vminpd arm read FEAT until then), and a masked one stays.
         (("vaddpd", "{rn-sae},%zmm2,%zmm1,%zmm0"), AVX512_RND),
         (("vfmadd213pd", "{rz-sae},%zmm5,%zmm8,%zmm8"), AVX512_RND),
-        (("vmulpd", "{rn-sae},%zmm8,%zmm12,%zmm6{%k2}"), AVX512_FEAT),
+        (("vmulpd", "{rn-sae},%zmm8,%zmm12,%zmm6{%k2}"), AVX512_RNDK),
         (("vminpd", "{sae},%zmm8,%zmm9,%zmm3"), AVX512_SAE),
         (("vgetexppd", "{sae}, %zmm8, %zmm4"), AVX512_SAE),
-        (("vgetexppd", "{sae}, %zmm8, %zmm4 {%k1}"), AVX512_FEAT),
+        (("vgetexppd", "{sae}, %zmm8, %zmm4 {%k1}"), AVX512_SAEK),
         # ⭐ Z2-1 (D567 §7): an opmask register instruction is its own bucket, whatever its other operand (a GPR, memory or
         # another k); a vector instruction that writes or reads a mask stays in FEAT (the test reads the MNEMONIC).
         (("kmovw", "%k1,%eax"), AVX512_KREG),
@@ -4813,7 +4859,11 @@ def _selftest_arms(tally):
         (("vmovdqu8", "{sae}, %zmm8, (%rax) {%k4}"), AVX512_FEAT),
         (("vmovdqu8", "%zmm8, (%rax) # {%k4}"), AVX512_FEAT),
         (("vmovdqu8", "%zmm8, (%rax)"), AVX512_REG),
-        (("vmaxpd", "{sae}, %zmm1, %zmm2, %zmm3 {%k1}"), AVX512_FEAT),
+        (("vmaxpd", "{sae}, %zmm1, %zmm2, %zmm3 {%k1}"), AVX512_SAEK),
+        # ⭐ Z2-12 (D589): a write-masked broadcast COMPARE stays in FEAT (its destination is a mask), and so does a modifier whose `{%k1}` is
+        # in the comment only.
+        (("vpcmpnleud", "(%rax){1to16}, %zmm1, %k1 {%k2}"), AVX512_FEAT),
+        (("vpaddd", "(%rax){1to16}, %zmm1, %zmm2 # {%k1}"), AVX512_FEAT),
         (("vpcmpnequb", "(%rdi), %ymm18, %k1 {%k2}"), AVX512_KRES),  # ⭐ Z2-4a (D573 §10): read FEAT until D573
         # ⭐ Z2-4a (D573 §10): a result into a mask is its own bucket, a test, a sign extraction, an FP compare and a
         # `vpshufbitqmb` among them, a k destination under a write mask and one followed by a comment; a broadcast
