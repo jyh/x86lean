@@ -945,18 +945,18 @@
    "vrsqrt14ps": 5,
    "vrcp14ps": 8
   },
-  "silicon_evex": 8095,
-  "silicon_evex_pct": 1.3412221607345822,
+  "silicon_evex": 8123,
+  "silicon_evex_pct": 1.3458613479489823,
   "silicon_evex_all": {
-   "vmovdqa64": 381,
+   "vmovdqa64": 401,
    "evex:vpbroadcastb": 17,
    "evex:vpcmpeqb": 220,
    "kmovd": 606,
+   "vpternlogd": 73,
    "vmovdqu8": 4,
    "evex:vpcmpnequb": 9,
-   "vmovdqu64": 817,
+   "vmovdqu64": 821,
    "vpxorq": 110,
-   "vpternlogd": 69,
    "evex:vptestmb": 132,
    "evex:vpcmpneqb": 43,
    "evex:vmovntdq": 60,
@@ -1120,12 +1120,12 @@
     879
    ],
    [
-    "vsubsd",
-    819
+    "vmovdqu64",
+    821
    ],
    [
-    "vmovdqu64",
-    817
+    "vsubsd",
+    819
    ],
    [
     "vmovaps",
@@ -1176,12 +1176,12 @@
     405
    ],
    [
-    "vpandn",
-    387
+    "vmovdqa64",
+    401
    ],
    [
-    "vmovdqa64",
-    381
+    "vpandn",
+    387
    ],
    [
     "vfmadd213sd",
@@ -1236,7 +1236,7 @@
    "hlt": 6,
    "pmaxub": 12,
    "pminub": 146,
-   "vmovdqa64": 381,
+   "vmovdqa64": 401,
    "vmovdqa": 593,
    "vpcmpeqb": 1114,
    "vpmovmskb": 1030,
@@ -1282,11 +1282,11 @@
    "vpminud": 149,
    "vzeroall": 46,
    "kmovd": 606,
+   "vpternlogd": 73,
    "vmovdqu8": 4,
    "vpcmpnequb": 9,
-   "vmovdqu64": 817,
+   "vmovdqu64": 821,
    "vpxorq": 110,
-   "vpternlogd": 69,
    "vptestmb": 132,
    "vpcmpneqb": 43,
    "vptestnmb": 151,
@@ -1600,9 +1600,6 @@
    "vrangeps": 1,
    "vfpclassps": 2,
    "vpcmpnled": 1,
-   "vmovdqa64 (vector operand)": 20,
-   "vpternlogd (vector operand)": 4,
-   "vmovdqu64 (vector operand)": 4,
    "vcmplt_oqpd (vector operand)": 10,
    "vminpd (vector operand)": 8,
    "vcmpnlt_uqpd (vector operand)": 13,
@@ -3204,20 +3201,20 @@
    "vrcpps": 44,
    "rcpps": 48
   },
-  "silicon_evex": 36042,
-  "silicon_evex_pct": 11.862554718098936,
+  "silicon_evex": 36141,
+  "silicon_evex_pct": 11.895138728894448,
   "silicon_evex_all": {
-   "evex:vpbroadcastd": 1380,
+   "evex:vpbroadcastd": 1384,
    "evex:vpmaddubsw": 699,
    "evex:vpshufb": 681,
-   "vbroadcasti32x4": 389,
-   "evex:vpbroadcastb": 82,
+   "vbroadcasti32x4": 397,
+   "evex:vpbroadcastb": 84,
    "evex:vpminub": 102,
-   "vmovdqa32": 5986,
+   "vmovdqa32": 6019,
    "vpmovwb": 6,
    "vmovdqu32": 558,
    "evex:vpermq": 340,
-   "vpermb": 746,
+   "vpermb": 755,
    "evex:vpaddb": 73,
    "kmovw": 59,
    "vpermt2b": 147,
@@ -3225,7 +3222,7 @@
    "evex:vpsllq": 3,
    "evex:vpbroadcastq": 125,
    "kmovb": 85,
-   "vinserti32x4": 484,
+   "vinserti32x4": 498,
    "evex:vpabsw": 179,
    "evex:vpsrlw": 253,
    "evex:vpsubd": 540,
@@ -3237,10 +3234,10 @@
    "vmovdqu16": 31,
    "vmovdqu64": 6,
    "evex:vpshufd": 100,
-   "vpdpwssd": 1582,
+   "vpdpwssd": 1589,
    "vpxord": 231,
    "evex:vpbroadcastw": 193,
-   "evex:vpmulhrsw": 1839,
+   "evex:vpmulhrsw": 1853,
    "evex:vpunpckhwd": 648,
    "evex:vpunpcklwd": 678,
    "evex:vpsrad": 896,
@@ -3292,7 +3289,7 @@
    "evex:vpsubb": 139,
    "vgf2p8affineqb": 60,
    "evex:vpsubusb": 226,
-   "vpdpbusd": 327,
+   "vpdpbusd": 330,
    "evex:vpmaxub": 106,
    "evex:vpcmpltw": 4,
    "vpshldd": 20,
@@ -3328,7 +3325,7 @@
    "evex:vptestmw": 13,
    "evex:vpmovw2m": 12,
    "evex:vpmulhuw": 12,
-   "valignq": 47,
+   "valignq": 48,
    "kandnq": 9,
    "kunpckbw": 2,
    "vpermt2d": 13,
@@ -3368,7 +3365,7 @@
    "evex:vpcmpgtw": 35,
    "vpsrlvw": 27,
    "vpermt2w": 45,
-   "vpsravw": 20,
+   "vpsravw": 24,
    "evex:vpshuflw": 7,
    "evex:vpcmpleud": 2,
    "vpsllvw": 8,
@@ -3396,7 +3393,7 @@
    ],
    [
     "vmovdqa32",
-    5986
+    6019
    ],
    [
     "vpaddw",
@@ -3408,11 +3405,11 @@
    ],
    [
     "vpmulhrsw",
-    3991
+    4005
    ],
    [
     "vpbroadcastd",
-    3573
+    3577
    ],
    [
     "vpsrad",
@@ -3456,7 +3453,7 @@
    ],
    [
     "vpdpwssd",
-    1582
+    1589
    ],
    [
     "pmaddubsw",
@@ -3544,7 +3541,7 @@
    ],
    [
     "vpermb",
-    746
+    755
    ],
    [
     "vpshufd",
@@ -3575,7 +3572,7 @@
    "pmaddubsw": 1483,
    "pshufb": 1347,
    "pminub": 90,
-   "vpbroadcastd": 3573,
+   "vpbroadcastd": 3577,
    "vpmaddubsw": 2132,
    "vpackuswb": 959,
    "vmovq": 1385,
@@ -3583,16 +3580,16 @@
    "vpshufb": 1909,
    "vmovdqu": 1611,
    "vpshufd": 723,
-   "vpbroadcastb": 271,
+   "vpbroadcastb": 273,
    "vpminub": 244,
    "vpermq": 993,
    "vinserti128": 1810,
    "vperm2i128": 227,
-   "vbroadcasti32x4": 389,
-   "vmovdqa32": 5986,
+   "vbroadcasti32x4": 397,
+   "vmovdqa32": 6019,
    "vpmovwb": 6,
    "vmovdqu32": 558,
-   "vpermb": 746,
+   "vpermb": 755,
    "vpaddb": 149,
    "kmovw": 59,
    "vpermt2b": 147,
@@ -3615,7 +3612,7 @@
    "vpsrldq": 192,
    "vshufps": 177,
    "kmovb": 85,
-   "vinserti32x4": 484,
+   "vinserti32x4": 498,
    "vpsubd": 1137,
    "vpandd": 65,
    "vpunpckhqdq": 525,
@@ -3624,10 +3621,10 @@
    "vmovdqu8": 65,
    "vmovdqu16": 31,
    "vmovdqu64": 6,
-   "vpmulhrsw": 3991,
+   "vpmulhrsw": 4005,
    "vpunpckhwd": 1415,
    "vpunpcklwd": 1600,
-   "vpdpwssd": 1582,
+   "vpdpwssd": 1589,
    "vpsrad": 2949,
    "vpackssdw": 1214,
    "vpaddsw": 1238,
@@ -3713,7 +3710,7 @@
    "vpermi2b": 51,
    "vpsubb": 237,
    "vgf2p8affineqb": 60,
-   "vpdpbusd": 327,
+   "vpdpbusd": 330,
    "vpcmpltw": 4,
    "vpshldd": 20,
    "vpaddusw": 26,
@@ -3741,7 +3738,7 @@
    "vpaddsb": 143,
    "vptestmw": 13,
    "vpmovw2m": 12,
-   "valignq": 47,
+   "valignq": 48,
    "kandnq": 9,
    "kunpckbw": 2,
    "vpermt2d": 13,
@@ -3809,7 +3806,7 @@
    "vpermi2w": 24,
    "vpsrlvw": 27,
    "vpermt2w": 45,
-   "vpsravw": 20,
+   "vpsravw": 24,
    "vpcmpleud": 2,
    "vpsllvw": 8,
    "kaddw": 1,
@@ -3836,19 +3833,8 @@
    "vpshufbitqmb": 21,
    "vpgatherdd (vector operand)": 42,
    "vpgatherdq (vector operand)": 54,
-   "vbroadcasti32x4 (vector operand)": 8,
-   "vmovdqa32 (vector operand)": 33,
-   "vpmulhrsw (vector operand)": 14,
-   "vpermb (vector operand)": 9,
-   "vpbroadcastd (vector operand)": 4,
-   "vinserti32x4 (vector operand)": 14,
-   "vpbroadcastb (vector operand)": 2,
-   "vpdpbusd (vector operand)": 3,
    "vpunpcklqdq (vector operand)": 8,
-   "vpdpwssd (vector operand)": 7,
-   "vpsravw (vector operand)": 4,
-   "vpmaxud (vector operand)": 2,
-   "valignq (vector operand)": 1
+   "vpmaxud (vector operand)": 2
   },
   "attribution": {
    "cells": {
@@ -5239,15 +5225,15 @@
    "rcpss": 2,
    "rsqrtps": 4
   },
-  "silicon_evex": 230,
-  "silicon_evex_pct": 0.007378923100713317,
+  "silicon_evex": 236,
+  "silicon_evex_pct": 0.007571416746818882,
   "silicon_evex_all": {
+   "vpermb": 39,
+   "vpdpbusd": 34,
+   "vpmovdw": 10,
    "evex:vpbroadcastd": 22,
    "vmovdqu32": 48,
    "vpxord": 10,
-   "vpermb": 37,
-   "vpdpbusd": 32,
-   "vpmovdw": 8,
    "evex:vpmulld": 8,
    "vmovdqa32": 6,
    "kmovw": 2,
@@ -5595,11 +5581,11 @@
    "vmovmskps": 24,
    "vpsrld": 23,
    "vpbroadcastd": 111,
+   "vpermb": 39,
+   "vpdpbusd": 34,
+   "vpmovdw": 10,
    "vmovdqu32": 48,
    "vpxord": 10,
-   "vpermb": 37,
-   "vpdpbusd": 32,
-   "vpmovdw": 8,
    "vpmulld": 14,
    "vmovdqa32": 6,
    "vpcmpeqw": 593,
@@ -5708,10 +5694,7 @@
    "wait": 1,
    "fnstenv": 1,
    "cpuid": 1,
-   "xgetbv": 1,
-   "vpermb (vector operand)": 2,
-   "vpdpbusd (vector operand)": 2,
-   "vpmovdw (vector operand)": 2
+   "xgetbv": 1
   },
   "attribution": {
    "cells": {
@@ -7133,8 +7116,8 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
-  "silicon_evex": 24,
-  "silicon_evex_pct": 0.0033225764919406755,
+  "silicon_evex": 25,
+  "silicon_evex_pct": 0.00346101717910487,
   "silicon_evex_all": {
    "vmovdqa64": 7,
    "vmovdqu64": 1,
@@ -7144,7 +7127,8 @@
    "vpord": 2,
    "evex:vpunpcklqdq": 1,
    "evex:vpunpckhqdq": 1,
-   "vextracti32x8": 1
+   "vextracti32x8": 1,
+   "vextracti32x4": 1
   },
   "miss": [
    [
@@ -7445,6 +7429,7 @@
    "vpslldq": 2,
    "vpord": 2,
    "vextracti32x8": 1,
+   "vextracti32x4": 1,
    "vpmovzxwd": 188,
    "vpextrd": 12,
    "cvtdq2pd": 5,
@@ -7462,8 +7447,7 @@
    "fnstcw": 1,
    "fldcw": 2,
    "cpuid": 12,
-   "xgetbv": 8,
-   "vextracti32x4 (vector operand)": 1
+   "xgetbv": 8
   },
   "attribution": {
    "cells": {
@@ -8244,8 +8228,8 @@
    "rcpps": 2,
    "vrcpps": 6
   },
-  "silicon_evex": 2301,
-  "silicon_evex_pct": 0.6098110407335754,
+  "silicon_evex": 2304,
+  "silicon_evex_pct": 0.6106061007606074,
   "silicon_evex_all": {
    "evex:vpabsw": 15,
    "vmovdqa32": 205,
@@ -8272,12 +8256,12 @@
    "kmovb": 11,
    "evex:vpsadbw": 118,
    "vpmovqw": 2,
+   "vprold": 4,
    "evex:vpunpckhqdq": 12,
    "vbroadcasti32x4": 45,
    "kxnorb": 17,
    "evex:vpsrlq": 7,
    "evex:vpsraw": 8,
-   "vprold": 3,
    "evex:vpunpckhdq": 3,
    "evex:vpunpckldq": 3,
    "vpermi2q": 1,
@@ -8290,7 +8274,7 @@
    "vpermt2w": 8,
    "evex:vptestmd": 15,
    "ktestw": 10,
-   "evex:vpbroadcastw": 7,
+   "evex:vpbroadcastw": 9,
    "vbroadcasti64x2": 16,
    "vinserti64x2": 10,
    "evex:vpacksswb": 4,
@@ -8605,10 +8589,10 @@
    "kmovb": 11,
    "vpsadbw": 504,
    "vpmovqw": 2,
+   "vprold": 4,
    "vpsrlq": 12,
    "vbroadcasti32x4": 45,
    "kxnorb": 17,
-   "vprold": 3,
    "vpermi2q": 1,
    "vpermt2q": 1,
    "pmulhrsw": 70,
@@ -8650,7 +8634,7 @@
    "pabsb": 8,
    "vpsllq": 12,
    "vpabsb": 18,
-   "vpbroadcastw": 77,
+   "vpbroadcastw": 79,
    "vpblendd": 8,
    "vbroadcasti128": 90,
    "vbroadcasti64x2": 16,
@@ -8813,9 +8797,7 @@
    "vpcompressd": 4,
    "vphadduwd": 4,
    "vpcmpnleud": 2,
-   "vprold (vector operand)": 1,
    "vdivps (vector operand)": 2,
-   "vpbroadcastw (vector operand)": 2,
    "vpgatherdd (vector operand)": 4,
    "vmulps (vector operand)": 4
   },
@@ -9949,9 +9931,12 @@
   "bound": 0,
   "bound_pct": 0.0,
   "bound_all": {},
-  "silicon_evex": 0,
-  "silicon_evex_pct": 0.0,
-  "silicon_evex_all": {},
+  "silicon_evex": 10,
+  "silicon_evex_pct": 0.0003594668100699594,
+  "silicon_evex_all": {
+   "vpermi2d": 2,
+   "vprord": 8
+  },
   "miss": [
    [
     "int3",
@@ -10098,6 +10083,10 @@
     8
    ],
    [
+    "vprord",
+    8
+   ],
+   [
     "xrstor64",
     8
    ],
@@ -10107,10 +10096,6 @@
    ],
    [
     "clflush",
-    8
-   ],
-   [
-    "vprord (vector operand)",
     8
    ]
   ],
@@ -10124,7 +10109,9 @@
    "vmovdqa": 9,
    "vpaddq": 1,
    "vpxor": 13,
+   "vpermi2d": 2,
    "vpaddd": 12,
+   "vprord": 8,
    "vextracti128": 2,
    "vpshufd": 6,
    "vzeroupper": 1,
@@ -10218,9 +10205,7 @@
    "xsavec64": 2,
    "prefetchw": 16,
    "clflushopt": 4,
-   "clwb": 1,
-   "vpermi2d (vector operand)": 2,
-   "vprord (vector operand)": 8
+   "clwb": 1
   },
   "attribution": {
    "cells": {

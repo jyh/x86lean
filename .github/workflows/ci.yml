@@ -1011,6 +1011,9 @@ jobs:
           # refuses a committed evexkst_ops.S that differs from its --asm, and --check gates Tests/AnchorsKstore.lean's pins.
           python3 hwprobe/mk_evexkst_rows.py --selftest
           python3 hwprobe/mk_evexkst_rows.py --check
+          # D580: set CB, the EVEX forms at registers 0-15 as renamings of forms refereed at 16-31; its selftest re-derives its
+          # population from the census and the committed .S files, and refuses a committed evexlo_ops.S that differs.
+          python3 hwprobe/mk_evexlo_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

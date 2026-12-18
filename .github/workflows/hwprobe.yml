@@ -5306,6 +5306,67 @@ jobs:
           name: evexkst-${{ matrix.os }}
           path: hwprobe/evexkst*.out
 
+      # D580 (set CB): THE EVEX FORMS AT REGISTERS 0-15, as renamings. For each mnemonic no other committed function runs there,
+      # a form at registers 17-19 that its own set referees, then the same text at 1-3 on the same seeds with the halves
+      # swapped: the two results must be each other's, halves swapped back. x86isa refuses every EVEX encoding (D481 §1). Set
+      # BW's frame and guard (a subset of set AT's, so `evexmov-ran` covers it); a row needing a further extension is SKIPPED
+      # and counted, as in BW-W. The names and the row count come from `--summary`, never typed here.
+      - name: Low-register renamings (set CB); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexlo_rows.py --selftest
+          for v in "" plant plant-op; do
+            python3 mk_evexlo_rows.py ${v:+--$v} > evexlo_rows${v:+_$v}.h
+            sed "s/\"evexlo_rows.h\"/\"evexlo_rows${v:+_$v}.h\"/" evexlo_probe.c > evexlo_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexlo_probe${v:+_$v} evexlo_build${v:+_$v}.c evexlo_ops.S
+          done
+
+      - name: Low-register renamings (set CB), controls (a twin on unswapped seeds reds alone; a wrong instruction refuses)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexlo_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$po"
+          set +e
+          ./evexlo_probe_plant > evexlo_plant.out; rc_plant=$?
+          ./evexlo_probe_plant-op > evexlo_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF' evexlo_plant.out || true
+          grep '^REFUSED' evexlo_plant-op.out || true
+          echo "evexlo plant ($p) rc=$rc_plant (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexlo_plant.out)" = 1
+          grep -q "^DIFF $p .*ZMM REGISTERS DIFFER" evexlo_plant.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexlo_plant-op.out
+
+      - name: Low-register renamings referee (set CB; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexlo_probe > evexlo.out; rc=$?
+          set -e
+          head -2 evexlo.out
+          grep -E '^DIFF|^REFUSED|^     zmm' evexlo.out || true
+          echo "skipped rows: $(grep -c '^SKIP' evexlo.out || true)"
+          tail -1 evexlo.out
+          n=$(python3 mk_evexlo_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexlo probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0 skipped [0-9]+$" evexlo.out
+
+      - name: Low-register renamings (set CB), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexlo-${{ matrix.os }}
+          path: hwprobe/evexlo*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

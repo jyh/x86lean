@@ -109,7 +109,7 @@ class Model(frozenset):
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
                 mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=(),
-                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=(), ksel=(), evex_mstore=()):
+                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=(), ksel=(), evex_mstore=(), evex_low=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -175,6 +175,10 @@ class Model(frozenset):
         # ⭐ Z2-3b (D579 §6): set CA's population, the moves whose masked STORE the model steps: the same kind of attribute,
         # credited the same way in the masked-store bucket, and refused at model load by the same function.
         self.evex_mstore = frozenset(evex_mstore)
+        # ⭐ Row 288 (D580 §3): the mnemonics credited at the register file that a committed silicon function also runs at
+        # registers 0-15 (`AVX-512 (EVEX, no new state)`): their instances there are credited as their register-file ones.
+        # Derived at model load, after the other sets (`evex_low_credit`), because it asks `_decide` about them.
+        self.evex_low = frozenset(evex_low)
         # ⭐ Z2-4a (D573 §9): the `kcmpTable` rows, the results into a mask. Not an attribute of another credit: a compare into
         # a mask has no register-file form, so its `AVX-512 (result into a mask)` instances are credited under `evex:<m>` on
         # the EVEX line (`_decide`), the named compares' VEX twins keeping the bare names, and model load refuses a row that
@@ -399,6 +403,11 @@ def evex_mask_of(model):
 def evex_mstore_of(model):
     """⭐ Z2-3b (D579 §6): set CA's population, or nothing for a plain set (the no-pooling reference credits none)."""
     return getattr(model, "evex_mstore", frozenset())
+
+
+def evex_low_of(model):
+    """⭐ Row 288 (D580 §3): the mnemonics credited at registers 0-15, or nothing for a plain set."""
+    return getattr(model, "evex_low", frozenset())
 
 
 def kcmp_of(model):
@@ -752,6 +761,36 @@ def evex_mstore_mnemonics(path=None):
     return pop_literal(EVEX_MSTORE_POP, "D579", path)
 
 
+_EVEX_FN = re.compile(r"\s+(?:\{evex\} )?(v\w+) ([^/]*?)\s+/\* (62 [0-9a-f ]+) \*/")
+
+
+def evex_low_functions(exclude=(), folder=None):
+    """⭐ Row 288 (D580 §3): the mnemonics some committed `hwprobe/*_ops.S` function runs in `AVX-512 (EVEX, no new state)`: the
+    function's own text and its declared bytes (`62`, so EVEX) through `avx512_bucket`, the census's one rule for that
+    bucket. The probe refuses a run unless a function's bytes are the declared ones, so a name here is a form a processor
+    read. No function at all REFUSES: an empty reading would credit nothing and say nothing."""
+    import glob
+    folder = folder or os.path.join(root, "hwprobe")
+    out = set()
+    for f in sorted(glob.glob(os.path.join(folder, "*_ops.S"))):
+        if os.path.basename(f) in exclude:
+            continue
+        for line in open(f, encoding="utf-8"):
+            m = _EVEX_FN.match(line)
+            if m and avx512_bucket(m.group(2), m.group(1)) == AVX512_NONEW:
+                out.add(m.group(1))
+    if not out:
+        print(f"⛔ D580: no committed silicon function runs an EVEX form at registers 0-15 under {folder}: refusing, not reading zero")
+        sys.exit(2)
+    return frozenset(out)
+
+
+def evex_low_credit(model, functions):
+    """The members of `functions` whose register-file form is on the EVEX line (`_decide`, the same question `evex_mask_refusal`
+    asks): a T-bound row keeps its own line, and a name credited nowhere is not credited here."""
+    return frozenset(m for m in functions if _decide(m, AVX512_REG, model)[2] == "silicon-evex")
+
+
 def pop_literal(rel, tag, path=None):
     """A generator's `POP = {…}` literal as a set of mnemonics; absent or empty REFUSES (one reader for both, D579)."""
     import ast
@@ -986,6 +1025,7 @@ def model_mnemonics():
     if _why:
         print("⛔ D574: " + _why)
         sys.exit(2)
+    built.evex_low = evex_low_credit(built, evex_low_functions())
     return built
 
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
@@ -1113,6 +1153,11 @@ def to_roster(m, ext=None, model=None):
     # ⭐ Z2-3b (D579 §6): a set CA mnemonic at `AVX-512 (masked, memory destination)` maps to itself, for the same reason: its
     # lane members (vmovaps, vmovups) are VEX-table rows, not in `names_of`.
     if model is not None and ext == AVX512_MSTORE and m in evex_mstore_of(model):
+        return m
+    # ⭐ Row 288 (D580 §3): and a mnemonic credited at registers 0-15 maps to itself there, for the same reason: vpaddb and its
+    # kin are VEX-table rows, not in `names_of`. None of the bucket's demand today needs this rule (all 20 mnemonics are names
+    # the model has); the red probe showed the first arms could not see it go, and `class:vpaddb` is the one that can.
+    if model is not None and ext == AVX512_NONEW and m in evex_low_of(model):
         return m
     # ⭐ Z2-4a (D573 §9): a `kcmpTable` row at `AVX-512 (result into a mask)` maps to itself: most rows (vptestnmb, vpcmpltub,
     # vpmovb2m, …) are in no table but this one, so without this rule they read UNMAPPED there.
@@ -2368,7 +2413,8 @@ def _decide(m, ext, model):
         if ext == VEX128 and r in silicon_of(model):
             return r, False, "silicon-vex"
         # ⭐ Z1-2 (D483 §2.6): an EVEX silicon row, in `AVX-512 (register file)` ONLY. Its masked, broadcast or rounding
-        # spellings and its EVEX spellings at registers 0-15 (the other two AVX-512 buckets) stay out of scope.
+        # spellings (the other AVX-512 buckets) have rules of their own below, and so do its EVEX spellings at registers
+        # 0-15 (D580).
         if ext == AVX512_REG and r in silicon_evex_of(model):
             return r, False, "silicon-evex"
         # ⭐ Z1-4 (D485): a class-A row computed at EVEX by lane reuse, in the same bucket and on the same line, under its
@@ -2397,8 +2443,10 @@ def _decide(m, ext, model):
         # ⭐ Z2-3a (D571 §10): a masked form (merge or zero, a vector-register destination) of a set BW-W mnemonic, credited
         # EXACTLY as its register-file form is (the same key, the same class), Z4-B's rule: `_decide` is asked about that
         # form, so the two cannot drift. Model load refuses a member whose register-file class is not `silicon-evex`.
-        # ⭐ Z2-3b (D579 §6): and a masked STORE of a set CA mnemonic, by the same rule in its own bucket.
-        if (ext == AVX512_MASK and r in evex_mask_of(model)) or (ext == AVX512_MSTORE and r in evex_mstore_of(model)):
+        # ⭐ Z2-3b (D579 §6): and a masked STORE of a set CA mnemonic, by the same rule in its own bucket; and, by the same
+        # rule again, an UNMASKED form at registers 0-15 (row 288, D580 §3: the register halves are one function, set CB).
+        if (ext == AVX512_MASK and r in evex_mask_of(model)) or (ext == AVX512_MSTORE and r in evex_mstore_of(model)) \
+                or (ext == AVX512_NONEW and r in evex_low_of(model)):
             _rm, _cm, _km = _decide(m, AVX512_REG, model)
             if _km == "silicon-evex":
                 return _rm, False, _km
@@ -2833,7 +2881,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"register-file form (Z2-4a, set BX, D573); and in `{AVX512_MASK}` and `{AVX512_KSRC}` a `kselTable` "
                  f"row's instructions, under `evex:<m>`, a blend selected by a mask or a mask into a vector having no "
                  f"credited form elsewhere (Z2-5a, set BY, D574); and in `{AVX512_MSTORE}` a masked store of a mnemonic of "
-                 f"set CA's population (`{EVEX_MSTORE_POP}`), under its register-file key (Z2-3b, D579); "
+                 f"set CA's population (`{EVEX_MSTORE_POP}`), under its register-file key (Z2-3b, D579); and in "
+                 f"`{AVX512_NONEW}` an instruction at registers 0-15 whose mnemonic a committed silicon function runs in "
+                 f"that bucket, under its register-file key (sets AT to CB, D580); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
@@ -3430,7 +3480,10 @@ def _selftest_arms(tally):
                          # registers-0-15 spellings stay out of scope, and an EVEX mnemonic with no row stays unmapped
                          ("vmovdqa32", AVX512_REG,   (False, "silicon-evex")),
                          ("vmovdqa32", AVX512_FEAT,  (False, "outscope")),
-                         ("vmovdqa32", AVX512_NONEW, (False, "outscope")),
+                         ("vmovdqa32", AVX512_NONEW, (False, "silicon-evex")),  # ⭐ D580: read outscope until then
+                         ("vpermb", AVX512_NONEW, (False, "silicon-evex")),
+                         ("vpaddb", AVX512_NONEW, (False, "silicon-evex")),  # mapped by the bucket's own rule alone
+                         ("vinserti64x4", AVX512_NONEW, (False, "outscope")),  # EVEX.512 only: no function there, no credit
                          # D484: class B is whole, so the unmapped probe is a class-A EVEX mnemonic with no row
                          ("vinserti32x4", AVX512_REG, (False, "silicon-evex")),
                          # ⭐ Z1-4 (D485): a class-A row is credited in the register-file bucket, and its VEX credit
@@ -3439,7 +3492,7 @@ def _selftest_arms(tally):
                          ("vpaddw", "AVX2/AVX (ymm)", (False, "vex")),
                          ("vpmulhrsw", AVX512_REG, (False, "silicon-evex")),
                          ("vpmulhrsw", "AVX2/AVX (ymm)", (False, "silicon-vex")),
-                         ("vpmulhrsw", AVX512_NONEW, (False, "outscope")),
+                         ("vpmulhrsw", AVX512_NONEW, (False, "silicon-evex")),
                          # ⭐ Z1-5 (D487): family A2, one shift per arm kind (imm/count, variable, byte), each credited in
                          # the register-file bucket while its VEX.256 silicon credit stays its own
                          ("vpsrad", AVX512_REG, (False, "silicon-evex")),
@@ -3448,7 +3501,7 @@ def _selftest_arms(tally):
                          ("vpsravd", "AVX2/AVX (ymm)", (False, "silicon-vex")),
                          ("vpsrldq", AVX512_REG, (False, "silicon-evex")),
                          ("vpsrldq", "AVX2/AVX (ymm)", (False, "silicon-vex")),
-                         ("vpsrad", AVX512_NONEW, (False, "outscope")),
+                         ("vpsrad", AVX512_NONEW, (False, "silicon-evex")),
                          ("vpsrlw", AVX512_FEAT, (False, "outscope")),  # D487 §9: the 45 masked instances stay out
                          # ⭐ Z1-6 (D488): family A3, one move per source table (a VEX-table row, a siliconTable row),
                          # credited in the register-file bucket while its VEX credit stays its own
@@ -3490,7 +3543,7 @@ def _selftest_arms(tally):
                          ("vmovq", AVX512_REG, (False, "silicon-evex")),
                          ("vmovq", "VEX-128 (v… xmm)", (False, "silicon-vex")),
                          ("vmovq", "SSE-legacy (xmm)", (False, "silicon")),
-                         ("vmovq", AVX512_NONEW, (False, "outscope")),
+                         ("vmovq", AVX512_NONEW, (False, "silicon-evex")),
                          ("vpextrq", AVX512_REG, (False, "silicon-evex")),
                          # ⭐ Z3-C2 (D527 §8): vpermb WAS this arm's unmapped example; C2 models it, so it is now
                          # credited (silicon-evex), and the unmapped example is vrcp28pd, AVX512ER, declared never
@@ -3596,6 +3649,7 @@ def _selftest_arms(tally):
                            ("kmovd", AVX512_KREG, "kmovd"), ("kmovb", AVX512_KREG, "kmovb"),  # D567: the bare name
                            ("vpaddb", AVX512_MASK, "evex:vpaddb"), ("vpabsb", AVX512_MASK, "evex:vpabsb"),  # D571
                            ("vmovaps", AVX512_MSTORE, "evex:vmovaps"), ("vmovdqu8", AVX512_MSTORE, "vmovdqu8"),  # D579
+                           ("vpmulhrsw", AVX512_NONEW, "evex:vpmulhrsw"), ("vmovdqa32", AVX512_NONEW, "vmovdqa32"),  # D580
                            ("vpmultishiftqb", AVX512_MASK, "vpmultishiftqb")):  # D571: the register-file key
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
@@ -3895,6 +3949,41 @@ def _selftest_arms(tally):
         and _rs2["covered"] == 0 and _rs2["total"] == 10,
         f"D579: report()'s EVEX line {_rs2['silicon_evex']} = {_rs2['silicon_evex_all']} (want 6: evex:vmovaps 4, vmovdqu8 2; "
         f"a scatter and a FEAT instance stay out); covered {_rs2['covered']} of {_rs2['total']}", "evexmstore-line")
+    d337 += 1
+    # ⭐ Row 288 (D580 §3): the population at registers 0-15 is what the committed functions run, filtered by the register-file
+    # decision: every member has both, and the functions' T-bound and uncredited names stay out; the reader refuses a folder
+    # with no such function; and a report fixture on the bucket.
+    _elf, _elw = evex_low_functions(), evex_low_of(_M)
+    _out = sorted(_elf - _elw)
+    arm(len(_elw) > 0 and _elw < _elf and all(_decide(m, AVX512_REG, _M)[2] == "silicon-evex" for m in _elw)
+        and all(_decide(m, AVX512_REG, _M)[2] != "silicon-evex" for m in _out) and "vrcp14pd" in _out,
+        f"D580: {len(_elw)} of the {len(_elf)} mnemonics run at registers 0-15 are credited there; kept out: {' '.join(_out)}", "evexlow-read")
+    d337 += 1
+    with _tf.TemporaryDirectory(prefix="x86lean-census-low-") as _td:
+        open(os.path.join(_td, "hi_ops.S"), "w", encoding="utf-8").write(
+            "        vpaddb %xmm19, %xmm17, %xmm18               /* 62 a1 75 00 fc d3 */\n"
+            "        vpaddb %xmm3, %xmm1, %xmm2                  /* c5 f1 fc d3 */\n")
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                evex_low_functions(folder=_td)
+            _rc = 0
+        except SystemExit as _e:
+            _rc = _e.code
+        open(os.path.join(_td, "lo_ops.S"), "w", encoding="utf-8").write(
+            "        {evex} vpaddb %xmm3, %xmm1, %xmm2           /* 62 f1 75 08 fc d3 */\n"
+            "        vpaddw %xmm3, %xmm1, %xmm2 {%k1}            /* 62 f1 75 09 fd d3 */\n")
+        _got = evex_low_functions(folder=_td)
+    arm(_rc == 2 and _got == {"vpaddb"}, f"D580: the reader refuses a folder whose functions are high or VEX (rc {_rc}, want 2), and "
+        f"reads a low EVEX one and not a masked one ({sorted(_got)})", "evexlow-reader")
+    d337 += 1
+    _fxl = collections.Counter({("vpmulhrsw", "vector", "AA", AVX512_NONEW): 3, ("vmovdqa32", "vector", "AA", AVX512_NONEW): 2,
+                                ("vrcp14pd", "vector", "AA", AVX512_NONEW): 1, ("vinserti64x4", "vector", "AA", AVX512_NONEW): 1})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rl = report("fixture-evexlow", _fxl, _M, io.StringIO(), {}, 1, 1)
+    arm(_rl["silicon_evex"] == 5 and _rl["silicon_evex_all"] == {"evex:vpmulhrsw": 3, "vmovdqa32": 2} and _rl["bound"] == 0
+        and _rl["covered"] == 0 and _rl["total"] == 7,
+        f"D580: report()'s EVEX line {_rl['silicon_evex']} = {_rl['silicon_evex_all']} (want 5); a T-bound row and a form with no "
+        f"function stay out; covered {_rl['covered']} of {_rl['total']}", "evexlow-line")
     d337 += 1
     # ⭐⭐ Row 268 (D558 §3): the halting-immediate guard. (1) `halt_imm` on each side of each guard, D558's own instances
     # among them; (2) `_classify` feeds the sink on BOTH paths (no symbols, and a symbol map), by its one statement;
