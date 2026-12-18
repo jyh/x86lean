@@ -12,14 +12,15 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
   A3 ARMS          every `EvexOp` constructor, and every constructor of every inductive type an `EvexOp` argument
                    reaches (derived from `X86/Syntax.lean` and `X86/Basic.lean`, never a hand list), occurs in an
                    emitted sample.  The types no row reads are EXCLUDED and printed.
-  A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
-                   `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
-                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7), `kcmpTable` (D573 §9) and `kselTable` (D574 §8),
-                   credited on the census's EVEX line but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no
-                   element width to have a row for, a result into a mask (`KCmp`) carries its width in its own constructor,
-                   refereed per mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.
-                   ⚠️ THIS POPULATION IS A LIST OF TABLES, so a new EVEX credit is in neither half until it is added here:
-                   `kselTable` was credited at D574 step 2 and A4 read green without seeing its rows, until this line.
+  A4 POPULATION    every mnemonic the census credits at AVX-512 has a `form` row.  The population is DERIVED (D575): what
+                   `demand_census.evex_credits` reads from `_decide`, the census's one decision, over every AVX-512 bucket,
+                   so a credit added to the census is in it by construction.  EXCLUDED and printed, by the `Model` set
+                   holding them (`A4_EXCLUDED`): `kmov` (D567 §7), `kcmp` (D573 §9) and `ksel` (D574 §8), credited on the
+                   census's EVEX line but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no element width to
+                   have a row for, a result into a mask (`KCmp`) carries its width in its own constructor, refereed per
+                   mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.  An exclusion
+                   that excludes nothing is RED (stale).  Until D575 the population was six tables listed here, so
+                   `kselTable` (D574 step 2) was in neither half and A4 read green without seeing its rows.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -279,29 +280,39 @@ def arms_check(rows, types):
 
 
 # ── A4 ─────────────────────────────────────────────────────────────────────────────────────────────────
-def credited():
-    import demand_census as dc
-    return {
-        "siliconTable (EVEX)": dc.silicon_evex_mnemonics(),
-        "evexLaneTable": dc.evex_lane_mnemonics(),
-        "evex128Table": dc.evex128_mnemonics(),
-        "boundTable (EVEX)": dc.bound_evex_mnemonics(),
-        "evexBcstTable": dc.evex_bcst_mnemonics(),  # D556 §6: the broadcast credit (its members are credited above too)
-        "evexRndTable": dc.evex_rnd_mnemonics(),  # D557 §7: the embedded-rounding credit (its members are lane rows too)
-    }
+# ⭐ Row 280 (D575): the census credits A4 does NOT ask for a `form` row, keyed by the `Model` set holding them (an attribute
+# name, `demand_census.credit_sets`), each with its reason; PRINTED beside A4's verdict so the population it checked is never
+# read as the whole credit. An entry that excludes no credited mnemonic is STALE and reds, as an erratum matching no entry
+# does (A5): an allowance cannot outlive the table it was written for.
+A4_EXCLUDED = {
+    "kmov": "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width",
+    "kcmp": "D573 §9: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew`, "
+            "refereed per mnemonic by set BX",
+    "ksel": "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or the constructor's own `ew`, "
+            "refereed per mnemonic by set BY",
+}
 
 
-def credited_excluded():
-    """The census's AVX-512 credits A4 does NOT ask for a `form` row, each with its reason; PRINTED beside A4's verdict so
-    the population it checked is never read as the whole credit."""
+def a4_check(forms, model):
+    """A4 over a census `Model` and the table's `form` mnemonics -> (population {mnemonic: credits}, Counter of the
+    population's AVX-512 buckets, lost, excluded {key: [mnemonics]}, stale [keys]).
+
+    The population is every mnemonic `demand_census.evex_credits` credits in an AVX-512 bucket (asked of `_decide`, the
+    census's one decision), minus the members of the `Model` sets `A4_EXCLUDED` names. Until D575 it was six table readers
+    listed here, so a new credit was in neither half until a line was added: D574's `kselTable` read green unseen.
+    ⚠️ LIMIT: an exclusion is by set membership; that an excluded mnemonic has no `EvexOp` credit elsewhere is the census's
+    refusals' to say (`kmov_refusal`, `kcmp_refusal`, `ksel_refusal`), not this function's."""
     import demand_census as dc
-    return {
-        "kmovTable": (dc.kmov_mnemonics(), "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width"),
-        "kcmpTable": (dc.kcmp_mnemonics(), "D573 §9: results into a mask (`KCmp`, never an `EvexOp`): the element width is "
-                      "its constructor's own `ew`, refereed per mnemonic by set BX"),
-        "kselTable": (dc.ksel_mnemonics(), "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or "
-                      "the constructor's own `ew`, refereed per mnemonic by set BY"),
-    }
+    cred = dc.evex_credits(model)
+    if not cred:
+        raise Refused("A4 read no credited EVEX mnemonic — refusing, not reading zero")
+    sets = dc.credit_sets(model)
+    excluded = {k: sorted(m for m in cred if m in sets.get(k, ())) for k in A4_EXCLUDED}
+    stale = sorted(k for k, v in excluded.items() if not v)
+    gone = set().union(*map(set, excluded.values()))
+    pop = {m: v for m, v in cred.items() if m not in gone}
+    buckets = collections.Counter(e for v in pop.values() for e in {c[0] for c in v})
+    return pop, buckets, sorted(set(pop) - set(forms)), excluded, stale
 
 
 # ── A5 ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -566,19 +577,20 @@ def gate():
         print(f"   EXCLUDED {t}: {why}")
 
     forms = {r[0] for r in rows if r[1] != "noForm"}
-    cred = credited()
-    allc = set().union(*cred.values())
-    lost = sorted(allc - forms)
-    if not allc:
-        raise Refused("A4 read no credited EVEX mnemonic — refusing, not reading zero")
+    import demand_census as dc
+    pop, buckets, lost, a4x, stale = a4_check(forms, dc.model_mnemonics())
     if lost:
         red = True
         print(f"⛔ A4 POPULATION: {len(lost)} credited EVEX mnemonic(s) have no `form` row: {', '.join(lost)}")
     else:
-        print(f"✅ A4 POPULATION: all {len(allc)} credited EVEX mnemonics have a `form` row "
-              f"({' · '.join(f'{k} {len(v)}' for k, v in cred.items())})")
-    for k, (v, why) in credited_excluded().items():
-        print(f"   EXCLUDED from A4: {k} ({len(v)}: {' '.join(sorted(v))}) — {why}")
+        print(f"✅ A4 POPULATION: all {len(pop)} credited EVEX mnemonics have a `form` row (derived from the census's "
+              f"`_decide`, by AVX-512 bucket: {' · '.join(f'{k} {n}' for k, n in sorted(buckets.items()))})")
+    for k, v in a4x.items():
+        print(f"   EXCLUDED from A4: `Model.{k}` ({len(v)}: {' '.join(v)}) — {A4_EXCLUDED[k]}")
+    if stale:
+        red = True
+        print(f"⛔ A4 STALE EXCLUSION: {', '.join(stale)} exclude(s) no credited mnemonic (no such `Model` set, or none of "
+              "its rows is credited): an allowance outliving its table")
 
     wrote, bw, stores = a8_check(rows)
     if bw:
@@ -719,6 +731,43 @@ def selftest():
             arm(f"A8 plant: {name} is REFUSED", False)
         except Refused:
             arm(f"A8 plant: {name} is REFUSED", True)
+
+    # ⭐ Row 280 (D575): A4's population is what the census credits at AVX-512, derived (`demand_census.evex_credits`), so a
+    # credit table added to the census is in A4's population or in its exclusions by construction, never in neither.
+    # On the census's own model; `forms` is a plant here (the real one is A2's emission, which needs a build).
+    import demand_census as dc
+    M = dc.model_mnemonics()
+    every = set(dc.evex_credits(M))
+    pop, _bb, lost, exc, stale = a4_check(every, M)
+    gone = set().union(*map(set, exc.values()))
+    arm(f"A4 control: {len(pop)} in the population + {len(gone)} excluded partition the census's {len(every)} AVX-512 credits; "
+        "nothing lost, no stale exclusion", set(pop) | gone == every and not set(pop) & gone and not lost and not stale)
+    one = sorted(pop)[len(pop) // 2]
+    arm(f"A4 plant: a population member with no `form` row ({one}) reds", a4_check(every - {one}, M)[2] == [one])
+    k1 = exc["kmov"][0]
+    arm(f"A4 an excluded member with no `form` row ({k1}) is not lost", not a4_check(every - {k1}, M)[2])
+    # THE ROW'S RED: a NEW credit table, in the shape every one since D449 arrived (a `Model` set and a `_decide` clause
+    # crediting its rows in an AVX-512 bucket), with no line in this file. It must red A4, not read green beside it.
+    real = dc._decide
+
+    def planted(m, ext, model):
+        if m == "vfakeop" and ext == dc.AVX512_KRES and "vfakeop" in getattr(model, "kfake", ()):
+            return dc.evex_name(m), False, "silicon-evex"
+        return real(m, ext, model)
+    M.kfake = frozenset({"vfakeop"})
+    dc._decide = planted
+    try:
+        lost_p = a4_check(every, M)[2]
+    finally:
+        dc._decide = real
+        del M.kfake
+    arm(f"A4 plant: a new census credit table with no A4 line reds A4 (lost {lost_p})", lost_p == ["vfakeop"])
+    A4_EXCLUDED["knotaset"] = "a plant"
+    try:
+        st = a4_check(every, M)[4]
+    finally:
+        del A4_EXCLUDED["knotaset"]
+    arm(f"A4 plant: an exclusion naming no Model set is STALE ({st})", st == ["knotaset"])
 
     rw = [("vpaddd", "32", "32", "X86.EvexOp.binm", "0"), ("vpandq", "64", "64", "X86.EvexOp.logicm", "0"),
           ("vpaddb", "8", "-", "X86.EvexOp.binm", "0")]

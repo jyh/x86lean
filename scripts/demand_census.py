@@ -248,6 +248,17 @@ def evex_name(m):
     return EVEX_LANE + m
 
 
+def credit_sets(model):
+    """⭐ Row 280 (D575): every population a `Model` carries, {attribute: frozenset of MNEMONICS} (`roster_mnemonic` drops
+    the `mm:`/`evex:` prefixes), read BY INTROSPECTION, never as a list of tables. Each credit since D449 arrived as a new
+    `Model` attribute, and each reader that listed them by name went blind to the next one: the stamp's rule domain never
+    gained D567's 34 `kmovTable` rows (a plant dropping one moved neither stamp half), and `check_evex_elem`'s A4 read green
+    over D574's `kselTable`. A set added to `Model` is here by construction. A plain set (the no-pooling reference) has
+    none. ⚠️ LIMIT: a population kept OFF the instance (a module-level set `_decide` reads) is not seen."""
+    return {k: frozenset(roster_mnemonic(x) for x in v) for k, v in sorted(vars(model).items())
+            if isinstance(v, frozenset)} if hasattr(model, "__dict__") else {}
+
+
 def mmx_twins_of(model):
     """⭐ D405: the twin roster names a model carries in its differential set, or nothing for a plain set."""
     return getattr(model, "mmx_twins", frozenset())
@@ -2093,22 +2104,39 @@ def _rule_domain(model):
     """Every mnemonic this file's mapping tables can possibly rewrite, plus the
     model's own names.  ⛔ NOT read from the census's output: a gate whose
     domain came from the document it checks could only agree with it."""
-    # ⛔ D344: `vex_of(model)` too. `names_of` excludes the VEX table, so until D344 no VEX-table mnemonic was in the
-    # domain and the stamp could not see a rule that moved one: the VEX.256 rule (ymm → the VEX class) left
-    # `rules=` byte-identical, and V5's document read CLEAN against V6's mapping.
-    d = set(names_of(model)) | set(vex_of(model)) | set(EXACT) | set(SUFFIXED) | set(STRING) | set(REPS) \
-        | set(GPR_EXT)
+    # ⛔ D344: the VEX table's rows too. `names_of` excludes them, so until D344 no VEX-table mnemonic was in the domain and
+    # the stamp could not see a rule that moved one: the VEX.256 rule (ymm → the VEX class) left `rules=` byte-identical,
+    # and V5's document read CLEAN against V6's mapping. Since D575 they arrive through `credit_sets` (`Model.vex`), below,
+    # with every other set: the term D344 added here became a duplicate, and the red probe read its mutant BLIND.
+    d = set(names_of(model)) | set(EXACT) | set(SUFFIXED) | set(STRING) | set(REPS) | set(GPR_EXT)
     for base in list(SUFFIXED) + list(STRING):
         d |= {base + c for c in "bwlq"}
     for pre in ("j", "set", "cmov"):
         d |= {pre + c for c in CC}
     d |= {f"mov{a}{b}{c}" for a in "sz" for b in "bwl" for c in "wlq"}
     d |= set(WIDTH_KEYED) | {b + c for b in WIDTH_KEYED for c in "lq"}
-    # ⭐ Z2-4a (D573 §10): the `kcmpTable` rows, most of which are in no other table, so a table edit moves `rules=`
-    d |= set(kcmp_of(model))
-    # ⭐ Z2-5a (D574 §8): and the `kselTable` rows, which are in no other table
-    d |= set(ksel_of(model))
+    # ⭐ Row 280 (D575): and every population the `Model` carries, by introspection (`credit_sets`), so a table edit moves
+    # `rules=` whatever table it is. This replaced two lines that added `kcmpTable` (D573 §10) and `kselTable` (D574 §8) by
+    # name, written because their rows are in no other table; `kmovTable`'s 34 (D567) are in none either and never had a
+    # line, so a kmov rule or row could move with the stamp unmoved (D575 §2's plant).
+    for v in credit_sets(model).values():
+        d |= v
     return d
+
+
+def evex_credits(model):
+    """⭐ Row 280 (D575): {mnemonic: {(bucket, class, roster key)}} for every (mnemonic, AVX-512 bucket) pair `_decide` CREDITS
+    (any class but `unmapped` and `outscope`), over the stamp's rule domain. What the census credits at AVX-512, asked of
+    the one function that decides it, so a reader of the credit (`check_evex_elem`'s A4) needs no list of tables: a credit
+    added to `_decide` and to `Model` is in this result by construction. Keyed by `roster_mnemonic`, so `evex:vpaddw` is
+    `vpaddw`. ⚠️ LIMIT: a credited spelling outside the domain (an objdump alias no table names) is not asked."""
+    out = collections.defaultdict(set)
+    for m in sorted(_rule_domain(model)):
+        for ext in AVX512_BUCKETS:
+            r, _cov, cls = _decide(m, ext, model)
+            if cls not in ("unmapped", "outscope"):
+                out[roster_mnemonic(r)].add((ext, cls, r))
+    return dict(out)
 
 def model_stamp(model):
     import hashlib
@@ -3991,6 +4019,15 @@ def selftest():
     ok = AVX512_KSRC in _reach
     print(("  ✔ " if ok else "  ⛔ ") + "the stamp's bucket probes reach the mask-into-a-vector bucket (D574)")
     bad += [] if ok else ["stamp-ksrc-probe"]
+    # ⭐ Row 280 (D575): the general form of the three arms above. Every population the `Model` carries (`credit_sets`, by
+    # introspection) is in the stamp's rule domain, so a credit table added as a new attribute is seen without a line of its
+    # own. Until D575 the 34 `kmovTable` rows were in no other table and no line added them: dropping one moved no stamp.
+    _cs = credit_sets(_M)
+    _out = {k: sorted(v - _rule_domain(_M)) for k, v in _cs.items() if v - _rule_domain(_M)}
+    ok = bool(_cs) and {"kmov", "kcmp", "ksel"} <= set(_cs) and not _out
+    print(("  ✔ " if ok else "  ⛔ ") + f"every population the Model carries ({len(_cs)} sets) is in the stamp's rule domain "
+          "(D575)" + ("" if ok else "   outside it: " + "; ".join(f"{k} {len(v)}: {' '.join(v[:6])}…" for k, v in _out.items())))
+    bad += [] if ok else ["stamp-credit-domain"]
 
     # ── the LINE-LEVEL rules, each driven on the shape that moved the number ──
     def L(*rows):

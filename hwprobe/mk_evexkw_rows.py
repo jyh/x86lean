@@ -305,7 +305,13 @@ def population():
     d = C.table_rows(src, "def EvexOp.dstZ?")
     m = C.table_rows(src, "def EvexOp.mxcsr")
     a3 = {k for k, (_, v) in d.items() if v.strip().startswith("some")} - {k for k, (_, v) in m.items() if v.strip() == "true"}
-    cr = set().union(*E.credited().values())
+    import demand_census as dc
+    M = dc.model_mnemonics()
+    # ⭐ Row 280 (D575): the census-credited mnemonics by the masked credit's own rule (`evex_mask_refusal`: the unmasked
+    # register-file decision is the EVEX line's class), asked of `_decide`. It read `check_evex_elem.credited()`, six tables
+    # listed by name, which D575 replaced with a derivation; that list also held the 4 EVEX T-bound rows (class `bound`),
+    # which the census refuses in this population, and none of which has a 3a arm.
+    cr = {mn for mn, *_r in rows if dc._decide(mn, dc.AVX512_REG, M)[2] == "silicon-evex"}
     pop = {}
     for mn, mask, _bc, op, _wm in rows:
         arm = re.match(r"X86\.EvexOp\.(\w+)", op).group(1)

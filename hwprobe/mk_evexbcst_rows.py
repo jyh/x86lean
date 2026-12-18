@@ -101,10 +101,13 @@ except ImportError:
 
 
 def credited():
-    """The mnemonics the census credits at AVX-512 (`demand_census`' four EVEX readers of X86/Coverage.lean): a broadcast
-    can be credited only where the unbroadcast EVEX form is."""
+    """The DEMAND mnemonics whose REGISTER-FILE form the census credits on its EVEX line, asked of `_decide` (the rule
+    `evex_bcst_refusal` applies, and `mk_evexer_rows.credited`'s form): a broadcast can be credited only where the
+    unbroadcast EVEX form is. ⭐ Row 280 (D575): this read four of `demand_census`' EVEX table readers by name, so a new
+    register-file credit was invisible here; no DEMAND mnemonic moves (the 4 EVEX T-bound rows it also held are not in it)."""
     import demand_census as dc
-    return (dc.silicon_evex_mnemonics() | dc.evex_lane_mnemonics() | dc.evex128_mnemonics() | dc.bound_evex_mnemonics())
+    M = dc.model_mnemonics()
+    return {m for m in DEMAND if dc._decide(m, dc.AVX512_REG, M)[2] == "silicon-evex"}
 
 
 IN = [m for m in DEMAND if m in credited()]
