@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""hwprobe/redraw.py — D611 (row 329): a sealed set's rows, at ANOTHER DRAW of its random values.
+
+Every generator here draws its operands, masks and flags from `random.Random(<a fixed seed>)`, so each set has been read on one draw alone, and
+what that draw cannot tell apart no reading of it has told apart (D611 §1 names the cases). This runs a generator as it is, byte for byte, with the
+seed of every `Random` in the process salted by DRAW: the functions, their bytes, the designed values, the second derivation and the row names are
+the set's own, and only the drawn values move. Nothing is committed but this file: a draw is a number.
+
+usage: redraw.py DRAW mk_<set>_rows.py [the generator's own arguments]      DRAW 0 is the shipped draw, byte for byte
+       redraw.py --selftest
+rc: the generator's own; 2 refused, with no row printed (no such generator, a DRAW that is not a number, a seed that is not fixed)"""
+import os
+import random
+import re
+import runpy
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ME = os.path.abspath(__file__)
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+import portable as P  # noqa: E402
+
+
+def refuse(why):
+    sys.stderr.write("⛔ redraw: %s\n" % why)
+    raise SystemExit(2)
+
+
+class Drawn(random.Random):
+    """`random.Random` with every seed salted by `salt`; a generator that asks for a seed of the clock's is refused."""
+    salt = 0
+
+    def __init__(self, x=None):
+        if x is None:
+            refuse("a generator asked for an unseeded Random, and its rows are no draw that can be named")
+        super().__init__(x if Drawn.salt == 0 else "draw %d|%r" % (Drawn.salt, x))
+
+
+def run(draw, gen, args):
+    path = os.path.join(HERE, gen)
+    if not re.fullmatch(r"mk_[a-z0-9]+_rows\.py", gen) or not os.path.isfile(path):
+        refuse("no generator hwprobe/%s" % gen)
+    Drawn.salt, random.Random, sys.argv = draw, Drawn, [path] + args
+    sys.path[:0] = [HERE]
+    runpy.run_path(path, run_name="__main__")
+
+
+def selftest():
+    bad = []
+
+    def out(*a):
+        p = subprocess.run([sys.executable, *a], cwd=HERE, capture_output=True, text=True, encoding="utf-8")
+        return p.returncode, p.stdout
+
+    def say(ok, what):
+        print(("  ✔ " if ok else "  ✖ ") + what)
+        if not ok:
+            bad.append(what)
+
+    def names(s):
+        return re.findall(r'^ *\{"([^"]+)"', s, re.M)
+    for gen in ("mk_evexkb_rows.py", "mk_cmp_rows.py"):
+        plain, zero, one, again, two = out(gen), out(ME, "0", gen), out(ME, "1", gen), out(ME, "1", gen), out(ME, "2", gen)
+        say(plain[0] == 0 and zero == plain, "%s: draw 0 is the shipped header, byte for byte" % gen)
+        say(one[0] == 0 and one == again, "%s: a draw is a number: draw 1 twice is one header" % gen)
+        say(len({plain[1], one[1], two[1]}) == 3, "%s: draws 0, 1 and 2 differ" % gen)
+        say(names(one[1]) == names(plain[1]) != [], "%s: the rows and the functions are the set's own, in its order (%d names)" % (gen, len(names(one[1]))))
+    for what, a in (("a generator that does not exist", ("1", "mk_nothing_rows.py")), ("a path outside the folder", ("1", "../scripts/portable.py")),
+                    ("a draw that is not a number", ("x", "mk_cmp_rows.py")), ("a flag of its own that it does not know", ("--nope", "mk_cmp_rows.py")),
+                    ("no argument", ())):
+        say(out(ME, *a) == (2, ""), "%s is refused, rc 2, and prints no row" % what)
+    try:
+        Drawn()
+        say(False, "an unseeded Random is refused")
+    except SystemExit as e:
+        say(e.code == 2, "an unseeded Random is refused")
+    print("✅ redraw selftest" if not bad else "⛔ redraw selftest: %d arm(s) red" % len(bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    P.strict_flags(__file__, sys.argv[1:2])         # this script's own flag; what follows the generator's name is the generator's to refuse
+    if sys.argv[1:] == ["--selftest"]:
+        sys.exit(selftest())
+    if len(sys.argv) < 3 or not re.fullmatch(r"[0-9]+", sys.argv[1]):
+        sys.stderr.write(__doc__ + "\n")
+        sys.exit(2)
+    run(int(sys.argv[1]), sys.argv[2], sys.argv[3:])

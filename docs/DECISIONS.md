@@ -47382,3 +47382,30 @@ The join had been repaired once, at D578, for the sets before these. The preflig
   selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
 - **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
 - **READ (hwprobe 50373434378, eight hosted legs): HELD.** 14 rows, 0 disagreements on each of the five legs whose processor has AVX-512, three AMD EPYC 9V45 and two Intel Xeon; three EPYC 7763 refused by CPUID. The plant reds exactly its row on each. Nothing of §3 is left unread.
+
+## D611 — Rows 327 and 329 (O4): what each sealed set's own draw cannot tell apart, mnemonic by mnemonic, and every set read again on silicon at another draw, PREDICTIONS SEALED before the run
+
+**Why.** D608 §3 found one mask constant that selects every element at small lengths, so the `{z}` rows of 102 mnemonics told nothing. A set's selftest asks that each wrong model be refused on SOME row; it does not ask which mnemonic. So the question is asked of every generator and
+every wrong model it carries, per mnemonic, at the shipped draw and at two others.
+
+### 1. The census (read-only; 79 of the 99 generators, 11,052 pairs of a wrong model and a mnemonic)
+- **Six pairs are blind by the shipped draw alone:** no row of the mnemonic refuses the wrong model, where another draw's does.
+  - set CJ: `vpcmpequq` with the write mask ignored (no masked-off element is equal);
+  - set AH, two negatives compared by magnitude: `cmplesd`, `cmpnltsd`, `vcmpnltsd`, `vcmpgesd`;
+  - set AF, lane 0's flags alone: `vmulpd` at VEX.128.
+- **Blind at every draw, by a designed value:**
+  - set BW, part BW-L: its HIGH mask's low four bits are all set, so at four elements or fewer it selects everything. The six `high` rows of `vpaddd` at .128 and of `vpaddq` at .128 and .256 read no select, no merge, and no bit above n. The ALT rows read the first two there;
+  - set AF: `vsubpd` at VEX.128, lane 0's flags alone; set AG: the NaN priority by operand position, on 23 of 96 functions (each designed NaN case goes to one function in turn; every operand order has it on others).
+- **Read and clean:** the offset of every memory operand (2,664 keys over 61 sets: each form without an alignment rule has a row at a misaligned address); the rounding controls; the register banks. 13 of 384 EVEX mnemonics have run with the six flags all clear alone, or all set alone.
+- Every other pair that no draw refuses was read by class, not one by one: a wrong model that says nothing about that mnemonic (a signed compare read as unsigned, on an equality).
+- ⚠️ **Not asked:** 20 generators with no list of wrong models in the shape this reads (the integer, AES, SHA, MOVMSK, MXCSR and early SIMD sets, sets BU and BV, and BW-W, which asks per mnemonic itself), and what no wrong model names.
+
+### 2. The instrument (`hwprobe/redraw.py`)
+Every generator draws from `random.Random(<a fixed seed>)`. `redraw.py DRAW GENERATOR` runs one as it is, with every seed salted: the functions, their bytes, the designed values, both derivations and the row names are the set's own. Draw 0 is the shipped header byte for byte.
+At draws 1 and 7 all 98 headers of the workflow build, each generator's two derivations agreeing on every fresh row, and 31,116 rows move in 91 sets (the other seven draw nothing). Together the two draws refuse all six pairs above. The 303 commands the workflow asks of the generators exit 0 at draw 1.
+
+### 3. Predictions, sealed before the run
+- **P1.** 0 disagreements on every set that a leg's processor can run, at both draws.
+- **P2.** Every plant is caught at both draws, by the same row name.
+- **P3.** Every step of the workflow reads as it does at the shipped draw. A step that fails on a fresh draw for a reason other than a disagreement is a check that leaned on one draw's values, and each is named.
+- **WRONG IF** a processor reads one fresh row differently from the set's two derivations. Then the rule is wrong where no shipped row looked, and the Lean model, which the pins tie to that rule on the shipped rows alone, is asked the same row.
