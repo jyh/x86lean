@@ -3,6 +3,9 @@
    refuses the run unless each function's bytes are the ones declared here. Every instruction is carried as its
    bytes: an assembler warns on a gather onto its own index and takes none of the `{z}`, aaa = 0 and b forms. */
 
+/* UDAT labels an encoding that does not exist: AT's expansion, under a name the census's forms reader leaves out. */
+#define UDAT(name) AT(name)
+
 #ifdef __APPLE__
 #define SYM(x) _##x
 #else
@@ -448,289 +451,289 @@ AT(vs_qpd_si_at)
 
 FN(vg_dd_z)
         PRE
-AT(vg_dd_z_at)
+UDAT(vg_dd_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xca, 0x90, 0x0c, 0x0b  /* vpgatherdd (%rbx,%zmm1,1), %zmm17 {%k2} with {z} */
         POST
 
 FN(vg_dq_z)
         PRE
-AT(vg_dq_z_at)
+UDAT(vg_dq_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc3, 0x90, 0x14, 0x53  /* vpgatherdq (%rbx,%ymm18,2), %zmm2 {%k3} with {z} */
         POST
 
 FN(vg_qd_z)
         PRE
-AT(vg_qd_z_at)
+UDAT(vg_qd_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xcc, 0x91, 0x0c, 0x8b  /* vpgatherqd (%rbx,%zmm1,4), %ymm17 {%k4} with {z} */
         POST
 
 FN(vg_qq_z)
         PRE
-AT(vg_qq_z_at)
+UDAT(vg_qq_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc5, 0x91, 0x14, 0xd3  /* vpgatherqq (%rbx,%zmm18,8), %zmm2 {%k5} with {z} */
         POST
 
 FN(vg_dps_z)
         PRE
-AT(vg_dps_z_at)
+UDAT(vg_dps_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xce, 0x92, 0x0c, 0x0b  /* vgatherdps (%rbx,%zmm1,1), %zmm17 {%k6} with {z} */
         POST
 
 FN(vg_dpd_z)
         PRE
-AT(vg_dpd_z_at)
+UDAT(vg_dpd_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc7, 0x92, 0x14, 0x53  /* vgatherdpd (%rbx,%ymm18,2), %zmm2 {%k7} with {z} */
         POST
 
 FN(vg_qps_z)
         PRE
-AT(vg_qps_z_at)
+UDAT(vg_qps_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xc9, 0x93, 0x0c, 0x8b  /* vgatherqps (%rbx,%zmm1,4), %ymm17 {%k1} with {z} */
         POST
 
 FN(vg_qpd_z)
         PRE
-AT(vg_qpd_z_at)
+UDAT(vg_qpd_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc2, 0x93, 0x14, 0xd3  /* vgatherqpd (%rbx,%zmm18,8), %zmm2 {%k2} with {z} */
         POST
 
 FN(vs_dd_z)
         PRE
-AT(vs_dd_z_at)
+UDAT(vs_dd_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xcb, 0xa0, 0x0c, 0x0b  /* vpscatterdd %zmm17, (%rbx,%zmm1,1) {%k3} with {z} */
         POST
 
 FN(vs_dq_z)
         PRE
-AT(vs_dq_z_at)
+UDAT(vs_dq_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc4, 0xa0, 0x14, 0x53  /* vpscatterdq %zmm2, (%rbx,%ymm18,2) {%k4} with {z} */
         POST
 
 FN(vs_qd_z)
         PRE
-AT(vs_qd_z_at)
+UDAT(vs_qd_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xcd, 0xa1, 0x0c, 0x8b  /* vpscatterqd %ymm17, (%rbx,%zmm1,4) {%k5} with {z} */
         POST
 
 FN(vs_qq_z)
         PRE
-AT(vs_qq_z_at)
+UDAT(vs_qq_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc6, 0xa1, 0x14, 0xd3  /* vpscatterqq %zmm2, (%rbx,%zmm18,8) {%k6} with {z} */
         POST
 
 FN(vs_dps_z)
         PRE
-AT(vs_dps_z_at)
+UDAT(vs_dps_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xcf, 0xa2, 0x0c, 0x0b  /* vscatterdps %zmm17, (%rbx,%zmm1,1) {%k7} with {z} */
         POST
 
 FN(vs_dpd_z)
         PRE
-AT(vs_dpd_z_at)
+UDAT(vs_dpd_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc1, 0xa2, 0x14, 0x53  /* vscatterdpd %zmm2, (%rbx,%ymm18,2) {%k1} with {z} */
         POST
 
 FN(vs_qps_z)
         PRE
-AT(vs_qps_z_at)
+UDAT(vs_qps_z_at)
         .byte 0x62, 0xe2, 0x7d, 0xca, 0xa3, 0x0c, 0x8b  /* vscatterqps %ymm17, (%rbx,%zmm1,4) {%k2} with {z} */
         POST
 
 FN(vs_qpd_z)
         PRE
-AT(vs_qpd_z_at)
+UDAT(vs_qpd_z_at)
         .byte 0x62, 0xf2, 0xfd, 0xc3, 0xa3, 0x14, 0xd3  /* vscatterqpd %zmm2, (%rbx,%zmm18,8) {%k3} with {z} */
         POST
 
 FN(vg_dd_k0)
         PRE
-AT(vg_dd_k0_at)
+UDAT(vg_dd_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0x90, 0x0c, 0x0b  /* vpgatherdd (%rbx,%zmm1,1), %zmm17 {%k4} with EVEX.aaa = 0 */
         POST
 
 FN(vg_dq_k0)
         PRE
-AT(vg_dq_k0_at)
+UDAT(vg_dq_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0x90, 0x14, 0x53  /* vpgatherdq (%rbx,%ymm18,2), %zmm2 {%k5} with EVEX.aaa = 0 */
         POST
 
 FN(vg_qd_k0)
         PRE
-AT(vg_qd_k0_at)
+UDAT(vg_qd_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0x91, 0x0c, 0x8b  /* vpgatherqd (%rbx,%zmm1,4), %ymm17 {%k6} with EVEX.aaa = 0 */
         POST
 
 FN(vg_qq_k0)
         PRE
-AT(vg_qq_k0_at)
+UDAT(vg_qq_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0x91, 0x14, 0xd3  /* vpgatherqq (%rbx,%zmm18,8), %zmm2 {%k7} with EVEX.aaa = 0 */
         POST
 
 FN(vg_dps_k0)
         PRE
-AT(vg_dps_k0_at)
+UDAT(vg_dps_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0x92, 0x0c, 0x0b  /* vgatherdps (%rbx,%zmm1,1), %zmm17 {%k1} with EVEX.aaa = 0 */
         POST
 
 FN(vg_dpd_k0)
         PRE
-AT(vg_dpd_k0_at)
+UDAT(vg_dpd_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0x92, 0x14, 0x53  /* vgatherdpd (%rbx,%ymm18,2), %zmm2 {%k2} with EVEX.aaa = 0 */
         POST
 
 FN(vg_qps_k0)
         PRE
-AT(vg_qps_k0_at)
+UDAT(vg_qps_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0x93, 0x0c, 0x8b  /* vgatherqps (%rbx,%zmm1,4), %ymm17 {%k3} with EVEX.aaa = 0 */
         POST
 
 FN(vg_qpd_k0)
         PRE
-AT(vg_qpd_k0_at)
+UDAT(vg_qpd_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0x93, 0x14, 0xd3  /* vgatherqpd (%rbx,%zmm18,8), %zmm2 {%k4} with EVEX.aaa = 0 */
         POST
 
 FN(vs_dd_k0)
         PRE
-AT(vs_dd_k0_at)
+UDAT(vs_dd_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0xa0, 0x0c, 0x0b  /* vpscatterdd %zmm17, (%rbx,%zmm1,1) {%k5} with EVEX.aaa = 0 */
         POST
 
 FN(vs_dq_k0)
         PRE
-AT(vs_dq_k0_at)
+UDAT(vs_dq_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0xa0, 0x14, 0x53  /* vpscatterdq %zmm2, (%rbx,%ymm18,2) {%k6} with EVEX.aaa = 0 */
         POST
 
 FN(vs_qd_k0)
         PRE
-AT(vs_qd_k0_at)
+UDAT(vs_qd_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0xa1, 0x0c, 0x8b  /* vpscatterqd %ymm17, (%rbx,%zmm1,4) {%k7} with EVEX.aaa = 0 */
         POST
 
 FN(vs_qq_k0)
         PRE
-AT(vs_qq_k0_at)
+UDAT(vs_qq_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0xa1, 0x14, 0xd3  /* vpscatterqq %zmm2, (%rbx,%zmm18,8) {%k1} with EVEX.aaa = 0 */
         POST
 
 FN(vs_dps_k0)
         PRE
-AT(vs_dps_k0_at)
+UDAT(vs_dps_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0xa2, 0x0c, 0x0b  /* vscatterdps %zmm17, (%rbx,%zmm1,1) {%k2} with EVEX.aaa = 0 */
         POST
 
 FN(vs_dpd_k0)
         PRE
-AT(vs_dpd_k0_at)
+UDAT(vs_dpd_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0xa2, 0x14, 0x53  /* vscatterdpd %zmm2, (%rbx,%ymm18,2) {%k3} with EVEX.aaa = 0 */
         POST
 
 FN(vs_qps_k0)
         PRE
-AT(vs_qps_k0_at)
+UDAT(vs_qps_k0_at)
         .byte 0x62, 0xe2, 0x7d, 0x48, 0xa3, 0x0c, 0x8b  /* vscatterqps %ymm17, (%rbx,%zmm1,4) {%k4} with EVEX.aaa = 0 */
         POST
 
 FN(vs_qpd_k0)
         PRE
-AT(vs_qpd_k0_at)
+UDAT(vs_qpd_k0_at)
         .byte 0x62, 0xf2, 0xfd, 0x40, 0xa3, 0x14, 0xd3  /* vscatterqpd %zmm2, (%rbx,%zmm18,8) {%k5} with EVEX.aaa = 0 */
         POST
 
 FN(vg_dd_b)
         PRE
-AT(vg_dd_b_at)
+UDAT(vg_dd_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5e, 0x90, 0x0c, 0x0b  /* vpgatherdd (%rbx,%zmm1,1), %zmm17 {%k6} with EVEX.b */
         POST
 
 FN(vg_dq_b)
         PRE
-AT(vg_dq_b_at)
+UDAT(vg_dq_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x57, 0x90, 0x14, 0x53  /* vpgatherdq (%rbx,%ymm18,2), %zmm2 {%k7} with EVEX.b */
         POST
 
 FN(vg_qd_b)
         PRE
-AT(vg_qd_b_at)
+UDAT(vg_qd_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x59, 0x91, 0x0c, 0x8b  /* vpgatherqd (%rbx,%zmm1,4), %ymm17 {%k1} with EVEX.b */
         POST
 
 FN(vg_qq_b)
         PRE
-AT(vg_qq_b_at)
+UDAT(vg_qq_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x52, 0x91, 0x14, 0xd3  /* vpgatherqq (%rbx,%zmm18,8), %zmm2 {%k2} with EVEX.b */
         POST
 
 FN(vg_dps_b)
         PRE
-AT(vg_dps_b_at)
+UDAT(vg_dps_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5b, 0x92, 0x0c, 0x0b  /* vgatherdps (%rbx,%zmm1,1), %zmm17 {%k3} with EVEX.b */
         POST
 
 FN(vg_dpd_b)
         PRE
-AT(vg_dpd_b_at)
+UDAT(vg_dpd_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x54, 0x92, 0x14, 0x53  /* vgatherdpd (%rbx,%ymm18,2), %zmm2 {%k4} with EVEX.b */
         POST
 
 FN(vg_qps_b)
         PRE
-AT(vg_qps_b_at)
+UDAT(vg_qps_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5d, 0x93, 0x0c, 0x8b  /* vgatherqps (%rbx,%zmm1,4), %ymm17 {%k5} with EVEX.b */
         POST
 
 FN(vg_qpd_b)
         PRE
-AT(vg_qpd_b_at)
+UDAT(vg_qpd_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x56, 0x93, 0x14, 0xd3  /* vgatherqpd (%rbx,%zmm18,8), %zmm2 {%k6} with EVEX.b */
         POST
 
 FN(vs_dd_b)
         PRE
-AT(vs_dd_b_at)
+UDAT(vs_dd_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5f, 0xa0, 0x0c, 0x0b  /* vpscatterdd %zmm17, (%rbx,%zmm1,1) {%k7} with EVEX.b */
         POST
 
 FN(vs_dq_b)
         PRE
-AT(vs_dq_b_at)
+UDAT(vs_dq_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x51, 0xa0, 0x14, 0x53  /* vpscatterdq %zmm2, (%rbx,%ymm18,2) {%k1} with EVEX.b */
         POST
 
 FN(vs_qd_b)
         PRE
-AT(vs_qd_b_at)
+UDAT(vs_qd_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5a, 0xa1, 0x0c, 0x8b  /* vpscatterqd %ymm17, (%rbx,%zmm1,4) {%k2} with EVEX.b */
         POST
 
 FN(vs_qq_b)
         PRE
-AT(vs_qq_b_at)
+UDAT(vs_qq_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x53, 0xa1, 0x14, 0xd3  /* vpscatterqq %zmm2, (%rbx,%zmm18,8) {%k3} with EVEX.b */
         POST
 
 FN(vs_dps_b)
         PRE
-AT(vs_dps_b_at)
+UDAT(vs_dps_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5c, 0xa2, 0x0c, 0x0b  /* vscatterdps %zmm17, (%rbx,%zmm1,1) {%k4} with EVEX.b */
         POST
 
 FN(vs_dpd_b)
         PRE
-AT(vs_dpd_b_at)
+UDAT(vs_dpd_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x55, 0xa2, 0x14, 0x53  /* vscatterdpd %zmm2, (%rbx,%ymm18,2) {%k5} with EVEX.b */
         POST
 
 FN(vs_qps_b)
         PRE
-AT(vs_qps_b_at)
+UDAT(vs_qps_b_at)
         .byte 0x62, 0xe2, 0x7d, 0x5e, 0xa3, 0x0c, 0x8b  /* vscatterqps %ymm17, (%rbx,%zmm1,4) {%k6} with EVEX.b */
         POST
 
 FN(vs_qpd_b)
         PRE
-AT(vs_qpd_b_at)
+UDAT(vs_qpd_b_at)
         .byte 0x62, 0xf2, 0xfd, 0x57, 0xa3, 0x14, 0xd3  /* vscatterqpd %zmm2, (%rbx,%zmm18,8) {%k7} with EVEX.b */
         POST
 

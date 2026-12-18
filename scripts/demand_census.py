@@ -2630,7 +2630,10 @@ def _shape(credited, mem_n):
 def forms_inputs(root_dir):
     """(vector rows [(id, mnemonic, bytes)], probe lines [(file, line)]) — the
     model side's INPUTS, as text.  Pure parsing: runs on any box, so the staleness
-    stamp below can be checked where no x86 assembler exists."""
+    stamp below can be checked where no x86 assembler exists.
+    ⭐ D581: a `UDAT(…)` label is the fourth idiom, and yields NO form: its bytes are an encoding that does not exist (a gather
+    with `{z}`, with EVEX.aaa = 0 or with EVEX.b), carried so that a processor can refuse it. Excluded by the label's name
+    alone; an `AT(…)` function that does not decode still makes `model_forms` refuse."""
     import glob
     src = open(os.path.join(root_dir, "Tests", "Vectors.lean"), encoding="utf-8").read()
     vecs = []
@@ -4242,6 +4245,21 @@ def _selftest_arms(tally):
     arm(forms_unread(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) == [],
         "D360: every hwprobe/*_ops.S in this tree yields at least one form", "D360:tree")
     d337 += 3
+    # ⭐ D581: a `UDAT` label's bytes are no form; the same bytes under `AT` are refused, so the exclusion is the label's alone.
+    with tempfile.TemporaryDirectory(prefix="x86lean-census-udat-") as _td:
+        os.makedirs(os.path.join(_td, "Tests")); os.makedirs(os.path.join(_td, "hwprobe"))
+        open(os.path.join(_td, "Tests", "Vectors.lean"), "w", encoding="utf-8").write(
+            '[ { id := "a", mnemonic := "mov", asm := "movl %ecx, %eax", bytes := "89c8" }\n')
+        _uf = os.path.join(_td, "hwprobe", "u_ops.S")
+        _ub = "AT(a_at)\n  vpaddd %zmm1, %zmm2, %zmm3\nLBL(b_at)\n  .byte 0x62, 0xe2, 0x7d, 0xca, 0x90, 0x0c, 0x0b  /* z */\n"
+        open(_uf, "w", encoding="utf-8").write(_ub.replace("LBL", "UDAT"))
+        _pu = [l for _f, l in forms_inputs(_td)[1]]
+        _mu = model_forms(_td, _M, _td)
+        open(_uf, "w", encoding="utf-8").write(_ub.replace("LBL", "AT"))
+        _ma = model_forms(_td, _M, _td)
+    arm(_pu == ["vpaddd %zmm1, %zmm2, %zmm3"] and _mu[0] is not None and _ma[0] is None and "one instruction per form" in _ma[2],
+        f"D581: a UDAT label yields no form ({_pu}); the same undecodable bytes under AT are REFUSED", "D581:udat")
+    d337 += 1
     # ⛔⛔ THE NO-POOLING ARM, with its plants.  One fixture: 50 differential, 30 +
     # 5 silicon-refereed, 4 out of scope, 2 unmapped.
     fx = collections.Counter({("paddd",   "vector", "CC", "SSE-legacy (xmm)"): 50,
