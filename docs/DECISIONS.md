@@ -45719,3 +45719,14 @@ neither of its families needs MXCSR.
   history line is the one hit, as intended). `check_readme_snapshot` CLEAN.
 - **Owed:** P6; `Tests.AnchorsKsel`'s registrations (katmai after KZ11, `@ku`, the runner pool) before the K; the
   prose-Lean re-reads at the PR.
+
+### 11. P6 HELD
+- The full differential at z2-5 dfadf3e4 (yukon, 12-17 21:44-21:5x PST, `scripts/run_differential.sh`) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's
+  whole-run line, field for field, as D573 §12's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail (D123 §7: readings, not a gate; it had reached `X86/Syntax.lean` under the profiler) was
+  stopped by pid after the verdict. No process of the tree was left, and the fleet lock file is absent.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure and on every surface §8 listed (§10).
+- **Owed:** `Tests.AnchorsKsel`'s registrations (katmai after KZ11, `@ku`, the runner pool) before Z2's K · ci.yml dispatched
+  on z2-5 and read by job (after #279's CI and z2-4's dispatch) · merges forward (z2-2 → z2-3 → z2-4 → z2-5) · the prose-Lean
+  re-reads at the PR · row 280 (A4's population from the census).
