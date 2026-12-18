@@ -46189,3 +46189,36 @@ can have are credited unmasked, so the mask is the only thing missing.
 - **P7 amended:** 206 rows are pinned: the 138 store rows, the 8 #UD and the 60 aligned-load rows.
 - **WRONG IF:** a load and a store disagree on the rule, or the two vendors do. The first needs two rules in the model. The
   second is a fork, and returns to the Captain.
+
+### 8. BUILT, and the predictions read (12-18 PST)
+- **Two processors disagreed with the first seal, and none with the second.** Set CA's 254 rows read `(run 180, gp 42, ud 8, pf 24)
+  disagreements 0` on an Intel Xeon Platinum 8573C (hwprobe 50252803965), an AMD EPYC 9V74 (50252812195, 50252799296) and an
+  AMD EPYC 9V45 (50251366918, 50251373709, 50252807939). The six listings are equal once the reported addresses are dropped. Two further
+  legs drew a processor without AVX-512 and refereed nothing. The data plant and the fault plant each red exactly their row,
+  and the wrong instruction refuses the run.
+- **P1 HELD.** err=0, warn=135, 176 jobs; no proof edited. The axiom gate is CLEAN over 13,589 declarations.
+- **P2:** the x86isa half HELD (all 44 encodings of the first set refused at all 91 pre-states, and ten of the set's are now in
+  `oracle_availability.py`'s `FORMS`, two of them the new loads). The silicon half MISSED as sealed (§7) and is replaced by P8.
+- **P3 HELD** for (w1)-(w4) and (w6), and its (w5) turned out to be the processors' rule (§7). **P4 HELD** on both vendors.
+- **P5 HELD** in every figure: the regenerated document equals §6's in every line but the label's clause and the rules hash, the
+  two it said it could not see, and its JSON in every leaf. The twelve functions §7 added moved the forms stamp alone,
+  7,878 → 7,890, and the roster equals the simulated one. Census selftest 575 arms; red probe control and 139 of 139.
+- **P7 amended, HELD.** 44 theorems over 206 rows, and one that `EvexMovKind.unaligned` keeps every mask width. Two planted
+  false pins (one digit of a store's want, one fault flag of a load) each red at their own `decide`, beside a true control.
+- **P8 and P9 HELD.** The 21 HIMIS rows run and the 21 LASTMIS rows are #GP on every leg, stores and loads alike, so one rule
+  serves both, and the three neighbouring rules are each refused.
+- **The drive:** 26 cases whose values were written and hashed before Lean read them, all equal, and three negatives refused.
+- **What this entry found beside its row:**
+  - TRUSTBASE never said that memory is total, though every memory form relied on it and §2.3 here cited it as said. It has a
+    section now;
+  - README and TRUSTBASE still carried three figures from before D578. They are corrected in a commit of their own (20a114a5),
+    so that z2-5 can take it.
+- **Why the first rule was wrong, for the next design.** §2.1 argued from the order of the model's own steps ("step, then
+  select"), and nobody had asked the question of a processor at Z2-3a either: set BW has no memory row, and set BW-W's are
+  all aligned. D571 §4 named one open question about masked memory, the page fault, and the alignment fault beside it
+  went unnamed.
+- **Owed:** P6 (running) · the load half of `maskAlign` and 20a114a5 carried to z2-3 and z2-5 at their merges forward, before
+  their PRs · `Tests.AnchorsKstore`'s registrations (`@ku`, the runner pool, the per-machine ceilings, both shard plans); it
+  built in 160 s beside other units, the slowest of the Z2 anchors. Writing the bytes once instead of twice does not help:
+  three theorems under each form type-check in 6.1, 6.8 and 2.0 s against 6.7, 8.4 and 1.4. The cost is the 64 bytes each
+  row reads back · the prose-Lean re-reads at the PR · Z2's K · the 50 scatters (§1), a queue row of their own.
