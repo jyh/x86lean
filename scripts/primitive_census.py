@@ -714,6 +714,11 @@ SILICON_PATHS = (
     # D586: set CF (Z2-10), the mantissas (`g_vgetmant<ps|pd>_<x|y|z>_<imm>_*`); its min and max functions are evexMinMaxTable's, whose
     # `siliconTable` rows are the VEX twins' (set AK2), as class A's sets are not read here. Set BC's probe.
     ("mk_evexmm_rows.py", "evexfp_probe.c", "g_", r'^  \{"[^"]+", (g_vgetmant\w+), g_\w+_at, '),
+    # D596: set CN (Z2-14), VREDUCE, VRANGE and VRNDSCALE at a nonzero scale (`rs_<mnemonic>_<x|y|z>_<imm>_*`); x86isa refuses every EVEX
+    # encoding. Set CE's probe.
+    ("mk_evexrs_rows.py", "evexkf_probe.c", "rs_", r'^  \{"[^"]+", (rs_\w+), 0x'),
+    # D597: set CO (Z2-14), VSCALEF (`sd_vscalef<ps|pd>_<x|y|z>_*`); its VDIV functions are evexLaneTable's. Set CE's probe.
+    ("mk_evexsd_rows.py", "evexkf_probe.c", "sd_", r'^  \{"[^"]+", (sd_vscalef\w+), 0x'),
 )
 
 

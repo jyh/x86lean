@@ -47323,6 +47323,10 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
 - **The wrong models' values are refuted in the kernel:** twenty-eight of set CO's twenty-nine, beside a control row proved to agree. The last, `{er}` taking the #XM, predicts a fault and has no value to plant.
 - **P5 REFUTED in one clause.** D494's theorem is withdrawn, as sealed. D557's certificate did not grow: it is generated over its own 49 kinds, and VSCALEF's forms have a certificate of this set's own instead.
 
+### 8. A gate the local preflight did not run: the silicon join (found 12-18 PST, after #280)
+`primitive_census.py --silicon-join` was red on this branch: seven `siliconTable` mnemonics (VRANGE, VREDUCE, VRNDSCALEPS and VSCALEF) had no probed form, because sets CN and CO were not in its list of generators. Both are now, and 2,321 probed forms join.
+The join had been repaired once, at D578, for the sets before these. The preflight of this branch did not run it; master's does since #280, which is how it was seen, in a rehearsal of the merge.
+
 ## D601 — Row 307 (O4): VRNDSCALE at scale 0 IS ROUNDPS's and ROUNDPD's rule, as a theorem
 
 **Why.** D596 gave VRNDSCALE a lane of its own, `rndscaleLane`, read on silicon at EVEX. `roundLane`, ROUNDPS's and ROUNDPD's rule, has its own referees. `rndscaleLane`'s comment said the second is the first at M = 0. Now a theorem does.
