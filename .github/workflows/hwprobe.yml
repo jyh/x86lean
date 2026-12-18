@@ -4911,6 +4911,68 @@ jobs:
           name: evexkf-${{ matrix.os }}
           path: hwprobe/evexkf*.out
 
+      # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
+      # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
+      # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.
+      - name: EVEX min, max and getmant rows (set CF), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexmm_rows.py --selftest
+          python3 mk_evexmm_rows.py --refuse-wrong
+          for v in "" plant plant-mem plant-op; do
+            python3 mk_evexmm_rows.py ${v:+--$v} > evexmm_rows${v:+_$v}.h
+            sed -e "s/\"evexfp_rows.h\"/\"evexmm_rows${v:+_$v}.h\"/" \
+                -e "s/sigaction(SIGILL, &sa, 0) != 0)/sigaction(SIGILL, \&sa, 0) != 0 || sigaction(SIGFPE, \&sa, 0) != 0)/" \
+                evexfp_probe.c > evexmm_probe${v:+_$v}.c
+            grep -q 'sigaction(SIGFPE' evexmm_probe${v:+_$v}.c
+            gcc -O1 -Wall -o evexmm_probe${v:+_$v} evexmm_probe${v:+_$v}.c evexmm_ops.S
+          done
+
+      - name: EVEX min, max and getmant controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexmm_probe_plant > evexmm_plant.out; rc_plant=$?
+          ./evexmm_probe_plant-mem > evexmm_plant-mem.out; rc_mem=$?
+          ./evexmm_probe_plant-op > evexmm_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexmm_plant.out evexmm_plant-mem.out || true
+          grep '^REFUSED' evexmm_plant-op.out || true
+          echo "evexmm plant rc=$rc_plant · plant-mem rc=$rc_mem (each want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexmm_plant.out)" = 1
+          grep -q '^DIFF sae_vgetmantpd_z_8_18_19_b ' evexmm_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' evexmm_plant-mem.out)" = 1
+          grep -q '^DIFF g_vminpd_z_m_18_a .*MEMORY DIFFERS' evexmm_plant-mem.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED g_vminps_x_2_1_3:' evexmm_plant-op.out
+
+      - name: EVEX min, max and getmant referee (set CF; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexmm_probe > evexmm.out; rc=$?
+          set -e
+          head -2 evexmm.out
+          grep -E '^DIFF|^REFUSED|^     reg' evexmm.out || true
+          tail -1 evexmm.out
+          n=$(python3 mk_evexmm_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexmm probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (fault 0, run $n) disagreements 0" evexmm.out
+
+      - name: EVEX min, max and getmant (set CF), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexmm-${{ matrix.os }}
+          path: hwprobe/evexmm*.out
+
       # D567 (set BU, Z2-1): THE OPMASK MOVES, KMOVB/KMOVW/KMOVD/KMOVQ between k registers, GPRs and memory (VEX 0F 90-93),
       # every (form, width), k0 and k7 as source and destination. x86isa implements none of its K entries (D566 section 2),
       # so this job is their only referee. A NEW probe (`kmask_probe.c`, k0-k7 seeded and read back). Its CPUID guard

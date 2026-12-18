@@ -993,6 +993,8 @@ jobs:
           python3 hwprobe/mk_evexkf_rows.py --selftest
           python3 hwprobe/mk_evexkf_anchors.py --selftest
           python3 hwprobe/mk_evexkf_anchors.py --check
+          # D586 (set CF): VMIN, VMAX and VGETMANT, derived twice, 24 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexmm_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check
