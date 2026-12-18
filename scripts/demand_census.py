@@ -109,7 +109,7 @@ class Model(frozenset):
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
                 mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=(),
-                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=(), ksel=(), evex_mstore=(), evex_low=()):
+                evex_bcst=(), evex_rnd=(), kmov=(), evex_mask=(), kcmp=(), ksel=(), evex_mstore=(), evex_low=(), vsib=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -189,6 +189,10 @@ class Model(frozenset):
         # register destination)` (the blends) and `AVX-512 (mask into a vector)` (F7) are credited under `evex:<m>` on the
         # EVEX line (`_decide`), and model load refuses a row another EVEX credit already keys (`ksel_refusal`).
         self.ksel = frozenset(ksel)
+        # ⭐ Z2-7 (D581 §6): the `vsibTable` rows, the EVEX gathers and the scatters. Not an attribute of another credit: a gather
+        # exists at EVEX only under an opmask and a scatter nowhere else, so neither has a register-file form to ask. Credited
+        # under `evex:<m>` in one masked bucket each (`vsib_bucket`); the VEX gathers keep the bare names.
+        self.vsib = frozenset(vsib)
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -856,6 +860,44 @@ def kcmp_line(text):
     return evex_attr_line(text, "Opmask result:", "D573")
 
 
+def vsib_of(model):
+    """⭐ Z2-7 (D581 §6): the `vsibTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "vsib", frozenset())
+
+
+def vsib_bucket(m):
+    """⭐ Z2-7 (D581 §6): the one bucket a `vsibTable` row is credited in: a gather writes a register, a scatter memory. None for
+    any other name, which model load refuses (`vsib_refusal`)."""
+    g = re.fullmatch(r"vp?(gather|scatter)[dq](?:p[sd]|[dq])", m)
+    return {"gather": AVX512_MASK, "scatter": AVX512_MSTORE}[g.group(1)] if g else None
+
+
+def vsib_mnemonics():
+    """⭐ Z2-7 (D581 §6): `vsibTable`'s rows, by `evex_attr_mnemonics`' reader (absent or empty REFUSES)."""
+    return evex_attr_mnemonics("vsibTable", "D581")
+
+
+def vsib_refusal(vsib, md, model):
+    """⭐ Z2-7 (D581 §6): why the `vsibTable` rows cannot be credited, or None. `ksel_refusal`'s three checks: the GENERATED
+    COVERAGE.md's `Gathers and scatters:` line names exactly the table; every row is a gather or a scatter (`vsib_bucket`);
+    no row is a name another EVEX credit already keys (`evex_keyed_elsewhere`)."""
+    if md != vsib:
+        return (f"docs/COVERAGE.md's `Gathers and scatters:` line and `vsibTable` disagree — only in COVERAGE.md: "
+                f"{sorted(md - vsib)}; only in the table: {sorted(vsib - md)}. Regenerate COVERAGE.md.")
+    other = sorted(m for m in vsib if vsib_bucket(m) is None)
+    if other:
+        return f"vsibTable rows that are neither a gather nor a scatter (no credited bucket holds them): {other}. Refusing."
+    clash = sorted(vsib & evex_keyed_elsewhere(model, "vsib"))
+    if clash:
+        return f"vsibTable rows another EVEX credit already keys (evex:<m> would hold two): {clash}. Refusing."
+    return None
+
+
+def vsib_line(text):
+    """⭐ Z2-7 (D581 §6): the `Gathers and scatters:` line (`vsibTable`)."""
+    return evex_attr_line(text, "Gathers and scatters:", "D581")
+
+
 def ksel_bucket(m):
     """⭐ Z2-5a (D574 §8): the one bucket a `kselTable` row is credited in: a blend (`vpblendm*`, `vblendmp*`) in the masked
     bucket, a mask into a vector (`vpmovm2*`, `vpbroadcastm*`) in its own. An F7 form under a write mask is filed in the
@@ -990,12 +1032,12 @@ def model_mnemonics():
         print("⛔ D522: " + _why)
         sys.exit(2)
     ebc, erd, kmv, kcm = evex_bcst_mnemonics(), evex_rnd_mnemonics(), kmov_mnemonics(), kcmp_mnemonics()
-    ksl = ksel_mnemonics()
+    ksl, vsb = ksel_mnemonics(), vsib_mnemonics()
     built = Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
                   mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
                   silicon_evex=sevx, evex_lane=evl, evex_128=e128, bound_evex=bound_evex_mnemonics(), evex_bcst=ebc,
                   evex_rnd=erd, kmov=kmv, evex_mask=evex_mask_mnemonics(), kcmp=kcm, ksel=ksl,
-                  evex_mstore=evex_mstore_mnemonics())
+                  evex_mstore=evex_mstore_mnemonics(), vsib=vsb)
     _cov = open(path, encoding="utf-8").read()
     _why = evex_bcst_refusal(ebc, evex_bcst_line(_cov), built)
     if _why:
@@ -1024,6 +1066,10 @@ def model_mnemonics():
     _why = ksel_refusal(ksl, ksel_line(_cov), built)
     if _why:
         print("⛔ D574: " + _why)
+        sys.exit(2)
+    _why = vsib_refusal(vsb, vsib_line(_cov), built)
+    if _why:
+        print("⛔ D581: " + _why)
         sys.exit(2)
     built.evex_low = evex_low_credit(built, evex_low_functions())
     return built
@@ -1166,6 +1212,10 @@ def to_roster(m, ext=None, model=None):
     # ⭐ Z2-5a (D574 §8): a `kselTable` row at the masked bucket (a blend) or the mask-into-a-vector bucket (F7) maps to itself:
     # no row is in any other table, so without this rule every one reads UNMAPPED there.
     if model is not None and m in ksel_of(model) and ext == ksel_bucket(m):
+        return m
+    # ⭐ Z2-7 (D581 §6): a `vsibTable` row in its one bucket maps to itself: the scatters and three gathers are in no other table,
+    # so without this rule they read UNMAPPED there.
+    if model is not None and m in vsib_of(model) and ext == vsib_bucket(m):
         return m
     # ⚠️ Z4-R (D557 §7) needs no rule here: all 20 `evexRndTable` rows are `siliconTable` rows, so the identity rule below
     # maps them. A rule added here was DEAD CODE, found by `census_redprobe.py` (its mutation changed nothing), and removed,
@@ -2462,6 +2512,10 @@ def _decide(m, ext, model):
         # `to_roster`, which maps a row nowhere else; a second test here was dead code (D574 §9's red probe).
         if r in ksel_of(model):
             return evex_name(r), False, "silicon-evex"
+        # ⭐ Z2-7 (D581 §6): a `vsibTable` row in its one bucket, credited under `evex:<m>`, kcmp's way (set CC). ⛔ The bucket is
+        # tested HERE too, unlike ksel's: five gathers are VEX rows, so `to_roster` maps them in every AVX-512 bucket.
+        if r in vsib_of(model) and ext == vsib_bucket(r):
+            return evex_name(r), False, "silicon-evex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
@@ -2886,7 +2940,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"credited form elsewhere (Z2-5a, set BY, D574); and in `{AVX512_MSTORE}` a masked store of a mnemonic of "
                  f"set CA's population (`{EVEX_MSTORE_POP}`), under its register-file key (Z2-3b, D579); and in "
                  f"`{AVX512_NONEW}` an instruction at registers 0-15 whose mnemonic a committed silicon function runs in "
-                 f"that bucket, under its register-file key (sets AT to CB, D580); "
+                 f"that bucket, under its register-file key (sets AT to CB, D580); and in `{AVX512_MASK}` and "
+                 f"`{AVX512_MSTORE}` a `vsibTable` row's instructions, a gather and a scatter, under `evex:<m>`, neither "
+                 f"having an unmasked form (Z2-7, set CC, D581); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
@@ -3597,7 +3653,19 @@ def _selftest_arms(tally):
                          ("vmovdqu8", AVX512_MSTORE, (False, "silicon-evex")),
                          ("vmovdqa32", AVX512_MSTORE, (False, "silicon-evex")),
                          ("vmovaps", AVX512_MSTORE, (False, "silicon-evex")),
-                         ("vpscatterdd", AVX512_MSTORE, (False, "unmapped")),
+                         ("vpcompressd", AVX512_MSTORE, (False, "unmapped")),
+                         # ⭐ Z2-7 (D581 §6): the gathers in the masked register bucket, one a VEX row's name (vpgatherdd), one in no
+                         # other table (vpgatherqq); the scatters in the masked memory bucket; and each in the OTHER
+                         # bucket, or in FEAT, stays out.
+                         ("vpgatherdd", AVX512_MASK, (False, "silicon-evex")),
+                         ("vpgatherqq", AVX512_MASK, (False, "silicon-evex")),
+                         ("vgatherqpd", AVX512_MASK, (False, "silicon-evex")),
+                         ("vpscatterdd", AVX512_MSTORE, (False, "silicon-evex")),
+                         ("vscatterdps", AVX512_MSTORE, (False, "silicon-evex")),
+                         ("vpgatherdd", AVX512_MSTORE, (False, "outscope")),
+                         ("vpgatherdd", AVX512_FEAT, (False, "outscope")),
+                         ("vpscatterdd", AVX512_MASK, (False, "unmapped")),
+                         ("vpgatherqq", AVX512_REG, (False, "unmapped")),
                          ("vmovntdq", AVX512_MSTORE, (False, "outscope")),
                          ("vpaddb", AVX512_MSTORE, (False, "unmapped")),
                          ("vmovaps", AVX512_FEAT, (False, "unmapped")),
@@ -3653,6 +3721,8 @@ def _selftest_arms(tally):
                            ("vpaddb", AVX512_MASK, "evex:vpaddb"), ("vpabsb", AVX512_MASK, "evex:vpabsb"),  # D571
                            ("vmovaps", AVX512_MSTORE, "evex:vmovaps"), ("vmovdqu8", AVX512_MSTORE, "vmovdqu8"),  # D579
                            ("vpmulhrsw", AVX512_NONEW, "evex:vpmulhrsw"), ("vmovdqa32", AVX512_NONEW, "vmovdqa32"),  # D580
+                           ("vpgatherdd", AVX512_MASK, "evex:vpgatherdd"), ("vpgatherdd", "AVX2/AVX (ymm)", "vpgatherdd"),  # D581
+                           ("vpscatterdq", AVX512_MSTORE, "evex:vpscatterdq"),  # D581
                            ("vpmultishiftqb", AVX512_MASK, "vpmultishiftqb")):  # D571: the register-file key
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
@@ -3836,10 +3906,36 @@ def _selftest_arms(tally):
     # ⭐ Row 284 (D577): a NEW credit table (a `Model` set `kfake` and a `_decide` clause, in no refusal's list) that keys a
     # mnemonic another table already credits is REFUSED by that table's refusal: `evex:vpcmpeqb` beside kcmp's, `evex:vpmovm2d`
     # beside ksel's, and the bare `kmovw` beside kmov's. Until D577 each refusal listed the earlier tables by name.
+    # ⭐ Z2-7 (D581 §6): `vsib_refusal`, each refusal driven beside the shipped reading (None); the model's credit is the table;
+    # and a report fixture over both credited buckets, with the same gather name at VEX beside it on its own line.
+    _vsb = vsib_mnemonics()
+    arm(len(_vsb) == 16 and vsib_of(_M) == _vsb, f"D581: the model's gather and scatter credit is vsibTable ({len(_vsb)} rows)",
+        "vsib-read")
+    d337 += 1
+    for _lbl, _t, _md, _mm, _want in (
+            ("the shipped table", _vsb, _vsb, _M, None),
+            ("a row missing from the COVERAGE.md line", _vsb, _vsb - {"vpscatterdd"}, _M, "disagree"),
+            ("a row of neither family (vpcompressd)", _vsb | {"vpcompressd"}, _vsb | {"vpcompressd"}, _M, "neither a gather"),
+            ("a row an EVEX silicon credit also keys (a model crediting vpgatherdd there)", _vsb, _vsb,
+             _mwith(silicon_evex={"vpgatherdd"}), "already keys")):
+        _why = vsib_refusal(_t, _md, _mm)
+        arm((_why is None) if _want is None else (_why is not None and _want in _why),
+            f"D581: vsib_refusal on {_lbl} -> {(_why or 'None')[:90]}", "vsib-refusal:" + _lbl)
+        d337 += 1
+    _fxv = collections.Counter({("vpgatherdd", "vector", "AA", AVX512_MASK): 4, ("vpscatterdq", "vector", "AA", AVX512_MSTORE): 3,
+                                ("vpgatherdd", "vector", "AA", "AVX2/AVX (ymm)"): 2, ("vpcompressd", "vector", "AA", AVX512_MSTORE): 1})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rv = report("fixture-vsib", _fxv, _M, io.StringIO(), {}, 1, 1)
+    arm(_rv["silicon_evex"] == 7 and _rv["silicon_evex_all"] == {"evex:vpgatherdd": 4, "evex:vpscatterdq": 3}
+        and _rv["covered"] == 0 and _rv["total"] == 10,
+        f"D581: report()'s EVEX line {_rv['silicon_evex']} = {_rv['silicon_evex_all']} (want 7: evex:vpgatherdd 4, "
+        f"evex:vpscatterdq 3; the VEX gather is another line's); covered {_rv['covered']} of {_rv['total']}", "vsib-line")
+    d337 += 1
     _real_decide = _decide
     for _lbl, _m, _x, _f in (("kcmp_refusal", "vpcmpeqb", AVX512_KSRC, lambda: kcmp_refusal(_kcm, _kcm, _M)),
                              ("ksel_refusal", "vpmovm2d", AVX512_KREG, lambda: ksel_refusal(_ksl, _ksl, _M)),
-                             ("kmov_refusal", "kmovw", AVX512_KREG, lambda: kmov_refusal(_kmv, _kmv, _M))):
+                             ("kmov_refusal", "kmovw", AVX512_KREG, lambda: kmov_refusal(_kmv, _kmv, _M)),
+                             ("vsib_refusal", "vpscatterdd", AVX512_KREG, lambda: vsib_refusal(_vsb, _vsb, _M))):
         def _collide(m, ext, model, _m=_m, _x=_x):
             if m == _m and ext == _x and _m in getattr(model, "kfake", ()):
                 return (evex_name(m) if not m.startswith("k") else m), False, "silicon-evex"
@@ -3932,7 +4028,7 @@ def _selftest_arms(tally):
         f"D579: the model's masked-store credit is set CA's POP ({len(_ems)} mnemonics), and the refusal accepts it", "evexmstore-read")
     d337 += 1
     _real = globals()["evex_mstore_mnemonics"]
-    globals()["evex_mstore_mnemonics"] = lambda path=None: _ems | {"vpscatterdd"}
+    globals()["evex_mstore_mnemonics"] = lambda path=None: _ems | {"vpcompressd"}
     try:
         with contextlib.redirect_stdout(io.StringIO()) as _so:
             model_mnemonics()
@@ -3941,17 +4037,17 @@ def _selftest_arms(tally):
         _rc = _e.code
     finally:
         globals()["evex_mstore_mnemonics"] = _real
-    arm(_rc == 2 and "D579" in _so.getvalue() and "vpscatterdd (unmapped)" in _so.getvalue(),
-        f"D579: model load refuses a masked-store row nobody credits unmasked (vpscatterdd), rc {_rc} (want 2)", "evexmstore-load")
+    arm(_rc == 2 and "D579" in _so.getvalue() and "vpcompressd (unmapped)" in _so.getvalue(),
+        f"D579: model load refuses a masked-store row nobody credits unmasked (vpcompressd), rc {_rc} (want 2)", "evexmstore-load")
     d337 += 1
     _fxs2 = collections.Counter({("vmovaps", "vector", "AA", AVX512_MSTORE): 4, ("vmovdqu8", "vector", "AA", AVX512_MSTORE): 2,
-                                 ("vpscatterdd", "vector", "AA", AVX512_MSTORE): 3, ("vmovdqu8", "vector", "AA", AVX512_FEAT): 1})
+                                 ("vpcompressd", "vector", "AA", AVX512_MSTORE): 3, ("vmovdqu8", "vector", "AA", AVX512_FEAT): 1})
     with contextlib.redirect_stdout(io.StringIO()):
         _rs2 = report("fixture-evexmstore", _fxs2, _M, io.StringIO(), {}, 1, 1)
     arm(_rs2["silicon_evex"] == 6 and _rs2["silicon_evex_all"] == {"evex:vmovaps": 4, "vmovdqu8": 2}
         and _rs2["covered"] == 0 and _rs2["total"] == 10,
         f"D579: report()'s EVEX line {_rs2['silicon_evex']} = {_rs2['silicon_evex_all']} (want 6: evex:vmovaps 4, vmovdqu8 2; "
-        f"a scatter and a FEAT instance stay out); covered {_rs2['covered']} of {_rs2['total']}", "evexmstore-line")
+        f"a compress and a FEAT instance stay out); covered {_rs2['covered']} of {_rs2['total']}", "evexmstore-line")
     d337 += 1
     # ⭐ Row 288 (D580 §3): the population at registers 0-15 is what the committed functions run, filtered by the register-file
     # decision: every member has both, and the functions' T-bound and uncredited names stay out; the reader refuses a folder
@@ -4352,7 +4448,7 @@ def _selftest_arms(tally):
     # own. Until D575 the 34 `kmovTable` rows were in no other table and no line added them: dropping one moved no stamp.
     _cs = credit_sets(_M)
     _out = {k: sorted(v - _rule_domain(_M)) for k, v in _cs.items() if v - _rule_domain(_M)}
-    ok = bool(_cs) and {"kmov", "kcmp", "ksel"} <= set(_cs) and not _out
+    ok = bool(_cs) and {"kmov", "kcmp", "ksel", "vsib"} <= set(_cs) and not _out
     print(("  ✔ " if ok else "  ⛔ ") + f"every population the Model carries ({len(_cs)} sets) is in the stamp's rule domain "
           "(D575)" + ("" if ok else "   outside it: " + "; ".join(f"{k} {len(v)}: {' '.join(v[:6])}…" for k, v in _out.items())))
     bad += [] if ok else ["stamp-credit-domain"]

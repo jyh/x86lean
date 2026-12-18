@@ -46414,3 +46414,36 @@ displacement), the same element count, the same opmask that the instruction itse
   - the header: the rules hash moves. `mnemonics=859`, the model sha, the forms stamp and the bucket tables do not.
 - **The JSON moves in 29 leaves**, in those three columns. `docs/P2-ROSTER.md` does not move (no bucket changes size).
 - What no row credits after it: 446 → 261 of 47,409.
+
+### 7. BUILT, and the predictions read (12-18 PST)
+- **P2 HELD, and the order was kept:** set CC was sealed, then read on an Intel and an AMD part, and only then was a line of Lean
+  applied. `rows 416 (run 320, ud 64, pf 16, resumed 16) disagreements 0` on an Intel Xeon 6975P-C (hwprobe 50262344800), an
+  AMD EPYC 9V45 (50262351088) and an AMD EPYC 9V74 (50262351034). The three listings are byte-equal below the brand and
+  cpuid lines, a hash of the registers, opmasks and memory of every row that runs among them. The four plants each red
+  exactly their row (or refuse the run). Eight more Linux legs drew a processor with no usable AVX-512 and refereed nothing.
+- **The three readings P2 named as most able to fail all held:** a gather that selects nothing still zeroes its destination above
+  its elements and still clears the opmask's high bits, and a gather onto its own index is #UD with an empty opmask too.
+- **P4 HELD.** On all 16 ORDER rows the address reported is the first byte of the EARLIER selected element, on both vendors. All 16
+  RESUME rows take one fault and end in the one-step state, 12 of them with an element that straddles the page's start.
+  On the eight scatter ORDER rows memory had already been written when the fault arrived: the model's one step is right
+  about the end and says nothing about the middle, and TRUSTBASE says so now.
+- **P1 HELD.** err=0, warn=135 (the branch's own), 180 jobs: 176, the two pin units, `X86.Vsib`, and its C object. No proof edited.
+- **P3 HELD:** the sixteen wrong rules are refused on the rows §2.4 built for them, read before any processor.
+- **P7 HELD:** 368 rows true by `decide`, 184 an operation, in 112 − 16 = 96 theorems; the gathers type-check in 6.4 s and the
+  scatters in 14, against set CA's 162. That was checked as suspect: nine planted false pins (a want's digit, an opmask
+  kept, another opmask cleared, a byte of memory, a #UD claimed to run, a length) each red beside three true controls.
+- **What the pins leave to theorems** (`X86/Vsib.lean`): a gather writes no memory; a byte outside a scatter's SELECTED elements is as
+  it was, over any starting memory, and no premise mentions an unselected element; a scatter moves no register but its
+  opmask and RIP.
+- **LLVM agrees on two of the #UDs,** from outside both the SDM reading and the processors: it assembles 48 gather and scatter
+  forms under `{k1}` and refuses each with no mask and with `{z}` (`check_evex_elem.py`, A7).
+- **P5 HELD in every figure:** the regenerated document equals §6's in every line but the label's new clause, the rules hash
+  included, and its JSON in every leaf. **185.** `docs/P2-ROSTER.md` does not move. What no row credits is now 261 of 47,409.
+- **The ties:** census selftest 603 arms; red probe control and 154 of 154, ten of them this entry's. `check_evex_mask.py` gains D5
+  (nine plants): `stepEvex`'s arm is a plain #UD halt, every field is handed on in order, one vector write or one memory
+  write, the opmask cleared whole, once.
+- **What this entry found beside its rows:**
+  - the census's forms reader had no word for an encoding that does not exist. Set CC carries 48 of them, under a label of
+    their own (`UDAT`), and the same bytes under `AT` are still refused;
+  - the census selftest rewrites `docs/DEMAND-CENSUS.md` in place and restores it. Two copies of it running in one tree race
+    on the shipped document: a pooled red probe's CONTROL went red, which is how it was seen. One clone a process.
