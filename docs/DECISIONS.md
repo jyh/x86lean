@@ -43993,6 +43993,125 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
   build with it, on the same sink.
 
+## D560 — Z4-N(a) (row 266, O4), SEALED BEFORE ANY BUILD: VDIVPS/VDIVPD at EVEX, the register forms at every length and `{er}` at EVEX.512, by dropping one guard; the lane is VEX's, refereed on silicon; set BT referees EVEX's geometry and the rounding control; the EVEX line rises by exactly 3. Built on paris/z4n-vdiv, off Z4's branch; it lands with Z2's PR (seat price page §4)
+
+### 1. The demand (the Z4-N price scan: the census pipeline over every group, the kernel included)
+- **3 instructions, all `{rn-sae}` on a zmm register form, unmasked, in `AVX-512 (embedded rounding, unmasked)`:**
+  vdivpd 1 (glibc) and vdivps 2 (x264, `%zmm16, %zmm17, %zmm17`).
+- vdiv* has NO other AVX-512 demand: 0 in the register-file bucket, 0 masked, 0 broadcast, 0 memory forms.
+- **IN, after the build, by `_decide` (never typed):** the register-file form becomes an A8 lane row (`silicon-evex`),
+  so `evexRndTable` can credit the 3.
+
+### 2. The change in the model: one guard dropped, the lane reused
+- `stepEvex`'s `.parith` arm halts on `op == .div` (D494 §2.1) and on nothing else. The lane it calls,
+  `vparithAll .div` (`SoftFloat.fdiv` per element), is the one VEX's register twins run (D437 F5). Its flag order,
+  ZE before DE, was read on two vendors at D269.
+- **Dropped on `.parith` only.** `.parithm .div` keeps its halt: VEX's memory twin refuses `div` (D437 F5), so the
+  memory form has no twin to reuse. `EvexOp.erOk` already admits `.parith _ _ .l512` for every op, so `{er}` on VDIV
+  needs no new form. Its docstring loses "VDIV's step still halts".
+
+### 3. The census
+- `evexLaneTable` gains vdivps and vdivpd, shapes `x,x,x · y,y,y · z,z,z` (no memory shape), and `evexRndTable` gains
+  the same two.
+- **The FORM guard (D559 §4's owed half):** the census credits (vdivpd, register file) for a memory form as well,
+  and that form halts. So `HALT_GUARDS` takes a form condition: an AVX-512 vdivps or vdivpd instance with an
+  addressing mode halts. Its Lean message, `vdivps/vdivpd: no EVEX form modelled (D494 §2.1)`, joins the tripwire's
+  presence check.
+
+### 4. Set BT (silicon; x86isa refuses every EVEX encoding, D481 §1)
+- Set BC's machinery (D494) with its two helpers WIDENED and not copied: `parse` takes `div`, and `ops` takes a kind
+  list. Set BC's own 392 functions and 784 rows must come out byte-identical.
+- **Functions:** VDIVPS/PD at EVEX.512 (registers 17-19 and 1-3), EVEX.256 and EVEX.128 (17-19), register sources only.
+  Each runs set BC's rows s0 and s1, as BC's arithmetic kinds do.
+- Then set BS's `{er}` rows (D557 §3: m, x and k at each of the four modes) on the two EVEX.512 register functions.
+- **The lane:** set AF's `lane_op` (mk_rows' `arith` div, refereed at VEX). The second derivation is set AF's `tb_lane`,
+  widened to exact division: a zero divisor has no say.
+- **s0's top lane carries the division specials:** x/0 (ZE), 0/0 (IE), ∞/∞ (IE), an SNaN, a denormal over zero (D269:
+  ZE before DE), an overflow and a tiny quotient.
+- **Wrong models, each to disagree on rows it names:**
+  - (w1) ZE never raised;
+  - (w2) DE before ZE;
+  - (w3) 0/0 read as ZE;
+  - (w4) the 512-bit form computing only the low 256 bits;
+  - (w5) `{er}` honouring MXCSR.RC;
+  - (w6) `{er}` writing the flags.
+
+### 5. PREDICTED, before any build
+- Set BC regenerates byte-identical (392 functions, 784 rows).
+- Set BT HOLDS on both vendors: 0 disagreements and no fault, the plant red at its row, plant-op refusing.
+- **The EVEX line rises by exactly 3: 42,315 → 42,318** (glibc +1, x264 +2). The register-file bucket's credit +0.
+  FEAT, the masked and broadcast buckets, covered, silicon, VEX and bound are all equal in every column.
+- `HALT GUARD` reads 0 credited crossings, the form guard included.
+- clang assembles `{rn-sae}` on vdivps and vdivpd at EVEX.512 and refuses it at .128 and .256, so `d557_erOk_is_clangs`
+  extends to 153 forms.
+
+### 6. WRONG IF
+- Silicon reads any set BT row differently from both derivations.
+- Set BC moves by one byte.
+- The census moves by anything but 3, or on a line other than EVEX.
+- clang disagrees with `erOk` on a VDIV form.
+
+### 7. Step 1 BUILT: the model takes the register arm, and the census's FORM guard; the CREDIT and set BT are OWED (deferred to Z2's build phase, seat price page §2's re-price)
+- **The model.** `stepEvex`'s `.parith` drops its `div` guard, and `.parithm .div` keeps its halt. `EvexOp.erOk`'s
+  docstring is updated.
+- **What depended on the halt, measured by the build.** The first full build (`saltbuild` rc 1, 133 of 135 targets)
+  failed in exactly one unit, `Tests.AnchorsEvexFp`, on three of D494's own pins of the exclusion:
+  - `d494_div_halts` stated both arms' halts;
+  - `d494_table_is_the_kinds` fixed `evexLaneTable`'s tail;
+  - `d494_div_has_no_row` said no A8 row is VDIV.
+  No theorem in `X86/` and no other unit read the halt.
+- **The ORDER, corrected before any commit.** The first build also carried the credit rows (`evexLaneTable` and
+  `evexRndTable` +2 each). That is out of order against D556 and D557, which credit only after silicon HOLDS (§6, then
+  §7 and §8). It would have credited +3 with no referee: set BS's derived IN took the two names, and its generator
+  crashed on them, because set BC's `parse` has no `div`. The rows are taken out.
+  - With the rows out, `d494_table_is_the_kinds` and `d494_div_has_no_row` hold unchanged.
+  - `d494_div_halts` is restated as `d560_div_mem_halts`, the memory arm only.
+- **The census half of §5, read EARLY with the rows in, then withdrawn with them.** Regenerated against the corpus, the
+  document's "Implemented at EVEX" read glibc 5,745 → 5,746 and x264 1,676 → 1,678, so **+3, exactly as sealed**. The
+  only other movement was the per-name miss list re-keying each VDIV instance from its `(vector operand)` key to the
+  bare name, with totals equal. `HALT GUARD` read 0 credited in every column. The selftest passed 426 arms once three
+  D557 examples moved from `vdivpd` to `vminpd`/`vminps`; those edits are withdrawn with the rows. This is re-run when
+  the rows return after set BT holds.
+- **The FORM guard (§3), built.** `HALT_GUARDS` rows are now `imm8` or `form`. `vdivps` and `vdivpd` halt on an
+  addressing mode (`is_mem_form`), at VEX (D361, D434) and at EVEX (D494 §2.1).
+  - Four new `halt_imm` arms: two memory forms halt, a `{rn-sae}` register form and a VEX.128 register form run.
+  - The tripwire's presence check now reads every guarded message, not only those naming an imm8, so the form row's
+    message is checked present.
+  - The red probe gains a mutant that drops the form guard.
+  - Measured on the corpus: every memory-form `div` instance is legacy scalar `divsd`/`divss`, which is `mapped` and
+    differentially covered, so **0 VEX or EVEX `vdiv*` instances have a memory operand**.
+- **Owed, in order, at Z2's build phase:**
+  - set BT, priced at 3-4 h because sets BC and BS carry SEALED counts (D494 §2.3; D557 §6). It is either BC's pipeline
+    rebound to two register-only `div` kinds, or BC and BS grown under a new seal;
+  - silicon on both vendors;
+  - then the credit rows and their two table theorems;
+  - the census re-read against §5;
+  - and `d557_erOk_is_clangs` widened to 153 forms.
+- **Gates at this commit:**
+  - full tree `saltbuild` EXIT 0, 162 jobs, 0 tagged errors; `docs/COVERAGE.md` regenerates unchanged;
+  - census selftest PASS, 424 arms (420 + the form guard's 4); `--check` CLEAN against the committed document, whose
+    mapping did not move;
+  - red probe PASS, control plus 78 mutations;
+  - the set BC and BS generators' selftests, both anchors checks, `check_evex_elem`, `check_readme_snapshot`,
+    private-paths, infra-names, coverage-prose and claims all green.
+
+### 8. Row 266: CI 50120571421's one red (kernel_drift --selftest, B3, rc 2) is this BRANCH TIP's history shape, not its content (12-17 PST)
+- **What B3 read:** master's ledger row for base ec73f2c5 (#271's merge) names head bfe70121, #273's branch. On master's
+  first-parent chain that row slides past #272 (2d933f5c, no reading input) onto #273's merge. This branch forked after
+  #272 and took #273 only through its second-parent merge of master (5677ce7d). So on this tip's own first-parent chain
+  the step after ec73f2c5 never reaches bfe70121, and `gap()` refuses the row as WRONG.
+- **The plant that decided it:** a `git commit-tree` of this tip's tree with parents b4706fc7 (FIRST) and 5677ce7d, which
+  is the shape of a PR's merge ref. On it, `kernel_drift.py --selftest` reads rc 0, 158 of 158 arms; in B3 the 105 rows
+  are each used once and none is unexplained.
+- **So:** a `workflow_dispatch` on this branch reds B3, and the PR's own run (`pull_request`, master first) does not.
+  Nothing in this tree is repaired.
+- **Open, a design question, not a defect:** whether `gap()` should NAME a row whose base is on the chain and whose head
+  is reachable only through a second parent, rather than refuse it.
+
+### 9. SUPERSEDED by D597 (12-18 PST): this section is carried here from its branch, which is retired unmerged
+D597 reads VDIV's MEMORY form on silicon too, beside the register one, so both of the model's guards go and no form of VDIV halts at EVEX. The census's FORM guard (§3, §7) then has nothing to guard
+there and is not taken; VEX's memory twins still halt, and the corpus holds none. §4's set BT is set CO's VDIV half (D597 §3), with §4's wrong models.
+
 ## D561 — Z4's PR (row 267, O4), part 1: CI run 49680173542 (6fcbf72, dispatched) read by job, and Z4's 3 NEW units registered on all three surfaces (katmai, runner pool, `@ku`) BEFORE the K of record, each copied by script from what an instrument printed
 
 ### 1. CI run 49680173542, every job read (44 jobs: 41 success, 3 failure)
@@ -47081,3 +47200,35 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
   control ignored; two zeros, or two equal magnitudes, by "SRC1 ≤ SRC2"; SRC2 on a NaN; the operands swapped; DE not raised. All: the flags of the low half; `{sae}` writing or faulting; the mask's and the registers' wrong models of D595.
 - **P3.** The EVEX line moves by **+12** (glibc: 47,349 to 47,361); the uncredited table goes from 29 to **17**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the pair §2 withdraws and those that state a table that grows; VRNDSCALEPD at scale 0 computes by unchanged text.
+
+## D597 — Row 304 (O4), SEALED BEFORE ANY SILICON OR LEAN: VSCALEFPS/PD and VDIVPS/PD at EVEX, plain and with embedded rounding
+
+**Why.** Of the 17 uncredited AVX-512 instances D596 leaves, 14 are these, every one `{rn-sae}`, zmm, from a register, unmasked: VSCALEFPD 6 and VSCALEFPS 5 (glibc), VDIVPS 2 (x264), VDIVPD 1 (glibc). The last 3 are VRCP28PD,
+which no processor within reach implements (D495, declared). VDIV's lane is the VEX rows' own (D437) and its arms halt only because set BC did not read them (D494 §2.1; D560). VSCALEF is new.
+
+### 1. The rules
+1. **VSCALEF** (SDM Vol. 2C). Each element is SRC1 × 2^floor(SRC2), rounded once. The table of special cases: a NaN in SRC1 is returned quieted, but a QNaN there gives +∞ when SRC2 is +∞ and +0 when SRC2 is -∞; otherwise a NaN in SRC2 is. ∞ × 2^-∞ and
+   0 × 2^+∞ are invalid (the QNaN indefinite); any other SRC1 times 2^±∞ is ±∞ or ±0 with SRC1's sign. IE for an SNaN in either.
+2. Scaling by a power of two is exact until the exponent range ends, so PE comes only with a result below the normal range or above it. UE is judged at an unbounded exponent: a value below the smallest normal that ROUNDS UP to it still raises it.
+3. **Asked of silicon, with my predictions:** the two QNaN cases against an infinity (as the table says, no flag); DE for a denormal SRC2, whose floor is 0 or -1 (yes); DE for a denormal SRC1 against an infinity (yes).
+4. **VDIV** (SDM Vol. 2B). SRC1 / SRC2, one rounding. 0/0 and ∞/∞ are invalid; a finite nonzero value over zero is ±∞ with ZE and WITHOUT DE (D269).
+5. `{er}` (EVEX.512, register form): the direction is the instruction's, no flag written, no #XM. Under a write mask, the select after it (D589).
+
+### 2. The model
+- `.pscalef`, `.pscalefm`: new arms through `withSimd`; the lane is the soft-float's `roundPack` on SRC1's significand at a shifted exponent, the shift clamped where every result is the same.
+- **VDIV's two arms lose their guard**, register and memory, because both are read here. D494's theorem that they halt is withdrawn: it stops being true. No step function's other text changes.
+- `EvexOp.erOk` takes VSCALEF's register form at EVEX.512, checked against clang's assembler; it has taken VDIV's since D557.
+- The credit: VSCALEF as two EVEX rows, VDIV as two rows of the lane attribute in `evexMinMaxTable`'s place for rows after D494's; all four in `evexRndTable`. A masked `{er}` follows (D589), so it is read.
+
+### 3. The silicon set (set CO), read BEFORE the Lean is written
+- The four mnemonics at the three lengths from registers and memory; `{er}` in its four directions; `{er}` merged and zeroed. Set CE's frame.
+- VSCALEF's operands are every class of SRC1 against every class of SRC2, the fractions of both signs, shifts that end just inside and just outside each end of the range, and one that rounds up into the normal range. VDIV's are set BT's of D560 §4.
+- Four rows a function, the fourth with ONE loud element. `{er}`: two rows with every exception unmasked.
+- Two derivations: exact rationals; for VSCALEF integers on the exponent field, and for VDIV the lane rule sets AF and AK2 refereed.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.3's three answers included.
+- **P2.** Every wrong model is red. VSCALEF: the floor as a truncation or a rounding; the operands swapped; a QNaN kept against an infinity; either invalid case taken as valid; a denormal result flushed; UE only where the result is denormal; DE missed
+  for either operand; the overflow always ∞. VDIV: ZE never raised; DE beside ZE; 0/0 as ZE; the operands swapped. Both: the flags of the low half; the low 256 bits alone; `{er}` by MXCSR.RC, writing, or faulting; the mask's and the registers' models of D595.
+- **P3.** The EVEX line moves by **+14** (glibc +12, x264 +2: 47,361 to 47,375); the uncredited table goes from 17 to **3**, VRCP28PD alone.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but D494's, which §2 withdraws, the ones that state a table that grows, and D557's certificate, which grows by VSCALEF's forms.
