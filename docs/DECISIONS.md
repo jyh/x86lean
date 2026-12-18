@@ -47047,3 +47047,34 @@ elements; a masked-off element sets no flag and takes no #XM, whatever it holds.
 ### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
 - D592 §7's tree, executable and differential are this decision's too; P4 and P5 HELD.
 - **The wrong models' values are refuted in the kernel:** eleven of set CL's twelve, beside a control row proved to agree. The last, an #XM for a masked-off element, predicts a fault and has no value to plant.
+
+## D595 — Row 302 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPMAXUD at EVEX, the one integer minimum or maximum of doublewords with no EVEX form, and its embedded broadcast
+
+**Why.** The uncredited AVX-512 table holds 31 instances after D594. Read through the census's pipeline on 12-18, 2 of them are `vpmaxud (mem){1to16}, %zmm, %zmm` (dav1d). A broadcast is
+credited only where the unbroadcast EVEX form is, and VPMAXUD has none: D485's family A1 was the 56 kinds the corpus then used at EVEX, and `VBinKind.evexLane` admits those alone. The VEX rows
+exist (D414), so the lane function does too.
+
+### 1. The rule (SDM Vol. 2B, PMAXUD/PMAXUQ)
+Element i of the destination, 32 bits, is the larger of SRC1[i] and SRC2[i] read as UNSIGNED integers. With EVEX.b on a memory operand, SRC2 is the one doubleword at the address at every i.
+Under a write mask, a clear bit i keeps the destination's old element (merge) or gives zero (`{z}`); the mask's bits at and above len/32 are not read. Bits 511:len are zero. No flag, no MXCSR bit, no alignment rule.
+
+### 2. The model
+- `VBinKind.evexLane` admits `.maxud`. That one line gives the register, memory, masked and broadcast forms, because `stepEvex`, `stepEvexMask`, `stepEvexBcst` and `stepEvexMaskMod` are
+  functions of the arm and the element table already says `.fv 32` for this kind. No step function changes.
+- **So the credit reaches four buckets at once**, not the one in demand, and each is read on silicon: the register file (registers 0-15 and 16-31), a write mask, a broadcast, and a broadcast under a mask.
+- The row goes after VMIN's and VMAX's four in `evexMinMaxTable`, because `evexLaneTable`'s last rows are stated by D494's theorem; its broadcast is a twentieth `evexBcstTable` row.
+- The sealed sets AV, BR, CH and BW-W are NOT re-derived (D563's rule: a population a new credit would join unasked is left out of them by name, and read by a set of its own).
+
+### 3. The silicon set (set CM), read BEFORE the Lean is written
+- Register, memory and `{1toN}` forms at the three lengths, both register banks alone and together, each unmasked, merged and zeroed, in set CE's frame (k0-k7, MXCSR, six ZMM registers and the buffer).
+- SRC1's elements are built against SRC2's: equal, one less, one more, the top bits differing each way, the two 16-bit halves ordered opposite ways. The neighbouring doublewords are ordered opposite ways too.
+- Two derivations: integers, element by element, with the select by the loop; and the comparison of the elements' bytes from the top down, with set CH's select over 512-bit integers.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the signed maximum; the minimum; the maximum of words and of quadwords; either source alone; no broadcast; the broadcast element at half and at double its width; the
+  address rounded down to the vector length; the mask ignored, its high bits read, at half and at double the width; `{z}` as merge and merge as zero; the kept element taken from the first source; bits 511:len kept; each
+  register's bank bit dropped.
+- **P3.** The EVEX line moves by **+2** (dav1d: 47,347 to 47,349); the uncredited table goes from 31 to **29**.
+- **P4.** The full differential reads record 58's line. **P5.** No step function changes. Four theorems' statements move, each because it states a table that grows: the guard's table
+  (D485), the minimum and maximum table (D586), and the broadcast table's two (D556, D589).
