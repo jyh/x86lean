@@ -44984,3 +44984,29 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   `-Wall` and its plants, no warning; under Rosetta it refuses rc 3.
 - **Owed:** step 2 (the census credit, P5, its count derived before the regeneration) · P6 · the one NEW Lean unit's
   registrations before Z2-3's K (Tests.AnchorsKmask; the probes are C, not units).
+
+### 10. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first):
+  - A new bucket, `AVX-512 (masked, register destination)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It
+    holds a non-k mnemonic whose operands carry `{%k1}`-`{%k7}`, no `{1toN}` and no `sae}`, and whose last operand is an
+    `%xmm`, `%ymm` or `%zmm` register. objdump's `# …` comment is dropped first, and the operands are split outside
+    parentheses (§1's two parser lessons).
+  - The credit: in that bucket, a mnemonic of set BW-W's population (`POP` in `hwprobe/mk_evexkw_rows.py`, 179
+    mnemonics) whose `AVX-512 (register file)` decision is `silicon-evex`. It is keyed as that register-file form is, the
+    way Z4-B's broadcast credit is.
+  - `POP` is the census-credited mnemonics whose `EvexOp` arm has a register destination, no MXCSR arithmetic and a
+    mask width, derived from the model and re-derived in CI (§9). So the credit is the population silicon refereed
+    masked, and no list is typed. The MXCSR exclusion of §2.5 is the model's `mxcsr`, not a regex over names.
+- **The count**, through the census's own pipeline at z2-3 7a7aa128 (a one-off scan outside this tree, the bucket
+  function wrapped):
+  - Controls exact: the AVX-512 total is 47,409, which is §1's 47,399 plus the kernel column's 10, a column §1's scan
+    left out. The opmask, broadcast or rounding bucket holds 3,344 before the split, D569 §9's figure. 13 predicate
+    controls are read first, among them a masked store, a masked broadcast, a masked rounding, a compare into a mask and
+    a `{%k1}` inside the comment.
+  - The new bucket holds 1,577 instances over 79 mnemonics. The old bucket keeps 1,767, and 1,577 + 1,767 = 3,344.
+  - **P5's count is 1,217**: coreutils +1, dav1d +632, ffmpeg +2, glibc +194, x264 +388, every other column +0. It
+    covers 64 of POP's 179 mnemonics. §1's bound is reached: every 3a instance whose mnemonic has a COVERAGE row is
+    credited unmasked and is in POP.
+  - In the new bucket but not credited: 360. Of these, 4 are `vmulps` (credited unmasked, but an MXCSR arm). The rest
+    have no credit unmasked: `vmovdqu8` 61, `vpblendmb` 60, `vpgatherdq` 54, `vpgatherdd` 46, `vmovdqu16` 39,
+    `vpblendmw` 35, `vgatherdpd` 23, and smaller. No POP mnemonic in the bucket lacks its register-file credit.
