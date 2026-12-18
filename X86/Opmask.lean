@@ -10,9 +10,8 @@ and Hi16_ZMM (7), and `vzeroall` rebuilds `Xmms` whole, while VZEROALL leaves th
 
 ⭐ A MODULE OF ITS OWN BECAUSE NEW STATE IS PRICED AS A NEW UNIT (D341's rule; D497 is the measured case).
 
-⛔ NO FORM READS OR WRITES `kmask` IN Z2-0, so by D27 it is a constant, and no record channel watches it.  The channel
-joins at Z2-1 with the first form that writes k (`kmov*`), refereed by silicon: x86isa declares the state and
-implements none of its 63 K-operand entries (D566 §2).
+⛔ NO RECORD CHANNEL WATCHES `kmask`.  The forms that read and write it (`KOp`, since Z2-1) have no differential partner: x86isa
+declares the state and implements none of its 63 K-operand entries (D566 §2).  Silicon's pins are the referee (sets BU and BV).
 
 LANE. Personal lane, public sources only.  See CLAUDE.md.
 -/

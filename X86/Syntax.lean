@@ -2990,10 +2990,11 @@ def KUnpck.half : KUnpck → Size
   | .dq => .d
 
 /-- ⭐⭐ Z2-1 (D567): THE OPMASK FORMS, nested under one `Op` constructor (`Op.kop`) as `VexOp` is (D343), so `Op` grows by
-one.  F1's moves (`kmov{b,w,d,q}`, SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD); `sz` is the width the mnemonic names.  A k
+one.  F1's moves (`kmov{b,w,d,q}`, SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD) and, since Z2-2 (D569), the logic, the shifts, the
+unpacks and the flag tests; `sz` is the width the mnemonic names.  A k
 destination takes the source's low `sz` bits ZERO-EXTENDED to 64; a GPR destination is written at 32 bits for b/w/d (so
 bits 63:32 clear) and at 64 for q; a store writes `sz`/8 bytes.  x86isa implements none of these (D566 §2): set BU on
-silicon is the referee. -/
+silicon is the moves' referee, and set BV the others'. -/
 inductive KOp where
   /-- `kmov k1, k2` (VEX 0F 90, ModRM.mod = 11). -/
   | mov (sz : Size) (dst src : KReg)
@@ -4337,7 +4338,7 @@ inductive Op where
   /-- ⭐⭐ Z2-13 (D592): a broadcast in a result into a mask or in a select (`KBcst`), as `vptestmd (mem){1to8}, %ymm, %k`. Stepped by `stepKBcst`
   over `stepKCmp` and `stepKSel`, neither touched. -/
   | kbcst (f : KBcst)
-  /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): F1's moves. -/
+  /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): the moves, the logic, the shifts, the unpacks and the flag tests. -/
   | kop (k : KOp)
   /-- ⭐⭐ Z2-4a (D573): a result into a mask (`KCmp`) under write mask `wm` (k0: unmasked, EVEX.aaa = 0). -/
   | kcmp (wm : KReg) (c : KCmp)

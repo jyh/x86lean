@@ -2718,10 +2718,11 @@ def kbinApply : KBin → BitVec 64 → BitVec 64 → BitVec 64
   | .xnor, a, b => ~~~(a ^^^ b)
   | .add, a, b => a + b
 
-/-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK MOVES (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD). A k destination takes
+/-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK FORMS: the moves (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD) and, since Z2-2
+(D569), the logic, the shifts, the unpacks and the flag tests. A k destination takes
 the source's low `sz` bits zero-extended to 64 (`Value.trunc`). A GPR destination is written at 32 bits for b/w/d, which
 clears bits 63:32 (`setReg .d`), and at 64 for q. A GPR source is read at its low `sz` bits. A store writes `sz`/8
-bytes. Refereed by silicon alone (set BU): x86isa implements no K entry (D566 §2). -/
+bytes. Refereed by silicon alone (sets BU and BV): x86isa implements no K entry (D566 §2). -/
 def stepKOp (k : KOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   match k with
   | .mov sz dst src => (s.setK dst (Value.trunc sz (s.getK src))).setRip nr
@@ -3942,7 +3943,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexkm k z md e => stepEvexMaskMod k z md e s nr
   -- Z2-13 (D592): a broadcast in a result into a mask or in a select, through `stepKBcst`.
   | .kbcst f => stepKBcst f s nr
-  -- Z2-1 (D567): the opmask moves, through `stepKOp`.
+  -- Z2-1 (D567), Z2-2 (D569): the opmask forms, through `stepKOp`.
   | .kop k => stepKOp k s nr
   -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
   | .kcmp wm c => stepKCmp wm c s nr

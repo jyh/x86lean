@@ -47333,6 +47333,38 @@ selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
 - **P5 HELD.** No step function that existed changed, and no existing theorem's statement moved.
 - **Found by the whole preflight list at this head:** `docs/P2-ROSTER.md` was stale. Its table of census buckets had kept the one bucket that §2 split; it is regenerated here.
 
+## D590 — Row 299 (O4): the pins of the opmask logic that could not tell a wrong model, found by kent's read of #279; 48 rows, and the wrong models asked PER MNEMONIC
+
+**Why.** kent read #279's Lean model at 039d75c3 and found no wrong behaviour, and three holes in what set BV's 189 rows can catch: KORTEST's OR
+was never told from an XOR or an ADD, because every row's sources are disjoint (F1); KORTEST and KTEST were never told from a narrower read,
+because every source is byte-periodic (F2); and the shifts were never told from a masked count, because n and 255 both mask to a count at or above n or to 0 (F3).
+
+**The reason the selftest was green.** Each of its wrong models had to be refused on ONE row of the set. Asked per mnemonic, ten models over the
+mnemonics each reaches are 56 pairs, and the old rows refuse 10 of them.
+
+### 1. The rows, appended: none of the 189 moves
+- KORTEST, each width, with both sources the top bit alone (OR gives it; XOR, ADD and any narrower read give 0), both all ones, and the low half
+  all ones (a narrower read sees all ones). KTEST with the top bit in both sources, and in the second only. Each with the flags in all set and all clear.
+- Every shift at count 129, which every mask of seven bits or fewer takes to 1.
+- 48 rows: 237. **56 of 56 pairs are refused**, and `--selftest` asks it (`reach`).
+
+### 2. Predictions
+- **P1.** Set BV's 237 rows read 0 disagreements on an Intel and an AMD part.
+- **P2.** The kernel proves all 237 pins with no change to the model.
+- **P3.** The census does not move: no mnemonic is added.
+
+### 3. The silicon (12-18 05:0x PST, hwprobe 50300208789, the 237 rows at fb20ccea)
+- **P1 HELD.** All eight legs ran the set and each reads `rows 237 disagreements 0`: Intel Xeon 6973P-C (two legs), Intel Xeon 6975P-C, Intel Xeon
+  Platinum 8370C, AMD EPYC 9V45 and AMD EPYC 9V74 (three). On each the two plants red exactly their rows and the wrong instruction refuses the run.
+  The eight listings are equal, processor lines aside (sha256/16 1f7db151ed3e0033).
+- **P3 HELD.** The census moves in its forms stamp only (6,835 probe forms to 6,883).
+- **With it, the wording kent's F4 and F5 and gemini's read named:** the opmask's docstrings and comments said "no form reads or writes it" and "the moves" of state
+  and forms that Z2-1 and Z2-2 gave the logic, shifts and flag tests; the published `Opmask:` list says it is the mnemonics in demand and names `kxor`; and
+  five `rfl` lemmas in `X86/Kop.lean` say a k write leaves MXCSR, the MMX state, both segment bases and the oracle alone, which its header claimed.
+- **P2 HELD (12-18 05:2x PST).** The kernel proves all 237 pins, and set BU's 60, with no change to `stepKOp`'s code: 34 jobs, 0 errors (X86, both pin units,
+  the coverage and nonvacuity units). Owed: the whole tree, at the merge into the stack.
+- ⛔ **This change moves `.lean` files, so it lands after #279.**
+
 ## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
 
 **Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
