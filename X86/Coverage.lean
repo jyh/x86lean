@@ -175,9 +175,9 @@ acc,imm · rh"
   [ { mnemonic := "mov",  shapes := "r,r · r,imm · r,m · m,r"
     , note := "r,r all of b/w/l/q · r,imm and r,m at l/q · m,r at b/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A MOV" }
-  , { mnemonic := "add",  shapes := "r,r — b/q · r,imm (q) · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "add",  shapes := "r,r · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A ADD" }
-  , { mnemonic := "sub",  shapes := "r,r — b/q · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "sub",  shapes := "r,r · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A SUB" }
   , { mnemonic := "and",  shapes := logicShapes, tier := .frame, decode := .xed,
       undefined := ["AF"], sdm := "Vol. 2A AND" }
@@ -267,7 +267,7 @@ acc,imm · rh"
   -- read-modify-writes, and CF is untouched at either destination.
   , { mnemonic := "inc",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A INC" }
-  , { mnemonic := "dec",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "dec",  shapes := "r · m(rmw)", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A DEC" }
   -- ⛔ THESE FOUR ROWS CLAIMED SHAPES NO VECTOR HAS, and P1 batch 4's gate is
   -- what found them.  `neg`/`not` said `r/m` with only register vectors;
@@ -275,14 +275,14 @@ acc,imm · rh"
   -- Each is now narrowed to what is actually executed, and the missing halves
   -- are named as the roster families that will earn them (10 and 11) — the same
   -- correction `and`/`or`/`xor` took in batch 3 and earned back in batch 4.
-  , { mnemonic := "neg",  shapes := "r — b/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "neg",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A NEG" }
   -- ⭐ S1 (desk `PE`): the REGISTER form is vectored at `l` as well as `q` now.  `not_r_d`
   -- (`notl %eax`) is the CRC-32 routine's own form, and until S1 the only `.d` `not` in the
   -- table was at MEMORY (`not_m_l`) — so this row read `r — q` correctly and the register
   -- form's 32-bit case had no differential evidence at all.  The letters are AT&T suffixes,
   -- measured against `neg`'s own `r — b/q` (which is exactly `negb %al` + `negq %rax`).
-  , { mnemonic := "not",  shapes := "r — l/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "not",  shapes := "r — w/l/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A NOT" }
   , { mnemonic := "push", shapes := "r · m", note := "q/w · imm (q)", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A PUSH" }
@@ -336,7 +336,7 @@ acc,imm · rh"
   -- four undefined flags leaving ZF to carry the whole test.
   , { mnemonic := "movzx", shapes := "r,r · r,m · rh,r", note := "b→w/l/q, w→l/q (5 spellings)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A MOVZX" }
-  , { mnemonic := "movsx", shapes := "r,r · r,m", note := "b→w/l/q, w→l/q, l→q (6 spellings, movslq = MOVSXD)",
+  , { mnemonic := "movsx", shapes := "r,r · r,m · rh,r", note := "b→w/l/q, w→l/q, l→q (6 spellings, movslq = MOVSXD)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A MOVSX/MOVSXD" }
   -- The two trios differ in WHERE the sign lands, and each row says which
   -- register it writes, because that is the only thing that distinguishes them.
@@ -547,11 +547,11 @@ acc,imm · rh"
   , { mnemonic := "mul", shapes := "r", note := "b/w/l/q · m — b/q · dest RDX:RAX (AH:AL at b)",
       tier := .frame, decode := .xed,
       undefined := ["SF", "ZF", "AF", "PF"], sdm := "Vol. 2A MUL" }
-  , { mnemonic := "imul", shapes := "r · m", note := "1-operand, dest RDX:RAX (AH:AL at b) · r,r · r,r,imm — w/l/q · r,m · r,m,imm — q", tier := .frame, decode := .xed,
+  , { mnemonic := "imul", shapes := "r · m", note := "1-operand, dest RDX:RAX (AH:AL at b) · m — b/q · r,r · r,m · r,r,imm · r,m,imm — w/l/q", tier := .frame, decode := .xed,
       undefined := ["SF", "ZF", "AF", "PF"], sdm := "Vol. 2A IMUL" }
-  , { mnemonic := "div", shapes := "r", note := "b/w/l/q · m — b/q · #DE on a zero divisor or a quotient too wide", tier := .frame, decode := .xed,
+  , { mnemonic := "div", shapes := "r", note := "b/w/l/q · m — b/w/l/q · #DE on a zero divisor or a quotient too wide", tier := .frame, decode := .xed,
       undefined := ["CF", "PF", "AF", "ZF", "SF", "OF"], sdm := "Vol. 2A DIV" }
-  , { mnemonic := "idiv", shapes := "r", note := "b/w/l/q · m — b/q · #DE on a zero divisor or a quotient out of signed range", tier := .frame, decode := .xed,
+  , { mnemonic := "idiv", shapes := "r", note := "b/w/l/q · m — b/l/q · #DE on a zero divisor or a quotient out of signed range", tier := .frame, decode := .xed,
       undefined := ["CF", "PF", "AF", "ZF", "SF", "OF"], sdm := "Vol. 2A IDIV" }
   -- P1 BATCH 18 (roster families 10, 14, 24 and 40): the compare-exchange pair
   -- and the double-precision shifts.  ⭐ THE TWO HALVES SIT AT OPPOSITE ENDS OF

@@ -44302,3 +44302,16 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - **P4.** Wrong models of `Ea.offset`, run over the twelve LEA vectors' states, are each refuted by a vector: the index dropped; scale 1 read as 2; 2 as 4; 8 as 4; the base dropped; the displacement dropped beside an
   index; the base and the index swapped. Over the table as it stood, all but the dropped index, the dropped base and the dropped displacement pass.
 - **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 10 %. Its K waits for #279 and row 293.
+
+### 3. RUN, and the predictions read (12-18 PST)
+- **P1 HELD in its claim, with two of its numbers wrong.** x86isa runs all 98 and agrees: **0 unexplained**. A vector runs in 91 pre-states and not the 88 I multiplied by, so the new cases are 8,918, and 179,117 in all; the
+  170,199 old ones are byte-identical and their oracle records are reused. And the declared divergences move, from 3,197 to **3,245**: DIVPS from registers meets x86isa's sign-less 0/0 indefinite in 48 states (D271's slip, at any
+  lane). They are declared at the states where a lane of both operands is zero or infinite, computed from the emitted operands; they are the 48 that diverged. `rep retq`, the one at risk, agrees.
+- ⚠️ **The first run read 84 unexplained, and the fault was mine.** §1.3 said RSI and RDI are fixed in every pre-state. They move in two of the 91, the string-pointer states, so there a compensated address left the watched
+  window: this model read zeros, and x86isa read what another of these vectors had stored there in an earlier case. The addresses now use RSP and RBX, fixed in all 91. The 48 of DIVPS were the rest.
+- **P2 HELD.** `docs/FORM-COVERAGE.md`: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P4 HELD, and one model more fell to the old table.** Over the twelve LEAs each of the seven wrong models disagrees with x86isa on 162 to 816 cases, and the right one on none of 1,092. Over the one indexed LEA the table had, a scale of
+  1, 2 or 8 misread disagrees on none. The base and the index swapped is refuted there too, which §2 did not say.
+- **Five statements of `Tests/Coverage.lean` moved,** each a count or a list of the vectors: 1,643 vectors, the runs, the widths of the one-operand memory forms, 32 with a segment, 18 on the stack. `div`, `idiv`, `imul`, `add`, `sub`,
+  `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
+- **Owed:** P3's reading after the rebuild, and P5's K, which waits for #279 and row 293.
