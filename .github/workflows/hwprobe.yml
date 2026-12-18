@@ -5291,6 +5291,60 @@ jobs:
           name: evexrs-${{ matrix.os }}
           path: hwprobe/evexrs*.out
 
+      # D597 (set CO, row 304; with it D560's set BT): VSCALEFPS/PD AND VDIVPS/PD, plain, with embedded rounding, and with it under a write mask. Set CE's probe with
+      # -DKF_ZOUT alone (no CPUID bit beyond set AT's four); set CJ's writers.
+      - name: Scale by a power of two and divide at EVEX (set CO), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexsd_rows.py --selftest
+          python3 mk_evexsd_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexsd_rows.py ${v:+--$v} > evexsd_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexsd_rows${v:+_$v}.h\"/" evexkf_probe.c > evexsd_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexsd_probe${v:+_$v} evexsd_build${v:+_$v}.c evexsd_ops.S
+          done
+
+      - name: Scale by a power of two and divide at EVEX, controls (set CO; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsd_probe_plant > evexsd_plant.out; rc_plant=$?
+          ./evexsd_probe_plant-op > evexsd_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexsd_plant.out || true
+          grep '^REFUSED' evexsd_plant-op.out || true
+          echo "evexsd plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexsd_plant.out)" = 1
+          grep -q '^DIFF sd_vscalefpd_z_18_17_19_rn_b .*ZMM REGISTERS DIFFER' evexsd_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED sd_vscalefpd_z_18_17_19:' evexsd_plant-op.out
+
+      - name: Scale by a power of two and divide at EVEX, referee (set CO; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexsd_probe > evexsd.out; rc=$?
+          set -e
+          head -3 evexsd.out
+          grep -E '^DIFF|^REFUSED' evexsd.out || true
+          tail -1 evexsd.out
+          n=$(python3 mk_evexsd_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexsd probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0$" evexsd.out
+
+      - name: Scale by a power of two and divide at EVEX (set CO), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexsd-${{ matrix.os }}
+          path: hwprobe/evexsd*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.
