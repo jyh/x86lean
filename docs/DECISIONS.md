@@ -44327,3 +44327,14 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - **Red backwards:** on a driver whose table lacks the 98 vectors, the three scale arms read ZERO and the selftest refuses them. The other four are caught there too (76, 174, 87, 87), so the gain is in the scales, as P4 says.
 - ⚠️ The arms are LEA's alone, and the record says so: no arm plants a wrong address in a memory access.
 - The build and the arms ran on a second machine under its own build lock, from the same sources by hash; the whole tree builds there, 165 jobs, 0 errors. `Tests/VectorRuns.lean` regenerates unchanged and `docs/COVERAGE.md` by the one line.
+
+### 5. Row 314, SEALED before any of it is written: FS with no displacement, the two address kinds left
+**Why they were left.** FS's base is 0x1fd8 in every pre-state, so `%fs:(%rbx)` reads 0x3fd8 and `%fs:0x0` reads 0x1fd8, both outside the watched window, where both models read zeros. 2,948 covered instances, almost all glibc's: the thread pointer's own load.
+
+1. **Two vectors,** appended: `movq %fs:(%rbx), %rax` and `movq %fs:0x0, %rax`. `statesFor` gives them, and no other vector, the same 91 pre-states with FS's base moved: 0x10 for the first and 0x2010 for the second. Both then read 0x2010, the second swept operand.
+   0x2010 and not 0x2000: GS's base is 0x1fe8, where the states keep a copy of 0x2000's value, so at 0x2000 a model that read GS's base for FS's would pass the second vector.
+2. **The two theorems about segmented addresses** (canonical; inside a watched window) range over each vector's OWN states, where they ranged over the shared ones.
+3. **One more arm:** the segment's base added only beside a displacement. No vector before these two could refuse it.
+
+**Predictions.** **P6.** x86isa agrees on the 182 new cases: 179,299 in all, 152,909 in the main table, 0 unexplained, 3,245 declared, and every other case byte for byte as it was. **P7.** `docs/FORM-COVERAGE.md` reads 0 shapes and 0 address kinds.
+**P8.** The new arm is caught by these two vectors, and reads ZERO without them. **P9.** No demand figure moves.
