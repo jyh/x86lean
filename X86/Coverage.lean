@@ -3708,6 +3708,48 @@ def kselTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
   ]
 
+/-- ⭐ Z2-7 (D581 §6): the GATHER AND SCATTER table: the eight EVEX gathers and the eight scatters, each with its own set CC rows
+(`hwprobe/mk_evexvs_rows.py`, refereed by silicon alone; x86isa refuses every EVEX encoding, D481 §1). Every row is
+`Op.evexk` over `EvexOp.gather` or `EvexOp.scatter`, stepped by `stepEvexGather` and `stepEvexScatter`. NOT an attribute of
+another credit: neither has an unmasked form. Five gathers share a name with a VEX row of `siliconTable`, which keeps the
+bare name; the demand census credits these under `evex:<m>` in one masked bucket each. `docs/COVERAGE.md` publishes it as one
+`Gathers and scatters:` line, and `Tests/AnchorsEvexScatter.lean` proves the rows are the model's own spellings. `shapes` are
+Intel order, destination first. -/
+def vsibTable : List Row :=
+  [ { mnemonic := "vpgatherdd", shapes := "x,vm32x · y,vm32y · z,vm32z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 90 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDD/VPGATHERDQ" }
+  , { mnemonic := "vpgatherdq", shapes := "x,vm32x · y,vm32x · z,vm32y", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 90 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDD/VPGATHERDQ" }
+  , { mnemonic := "vpgatherqd", shapes := "x,vm64x · x,vm64y · y,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 91 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERQD/VPGATHERQQ" }
+  , { mnemonic := "vpgatherqq", shapes := "x,vm64x · y,vm64y · z,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 91 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERQD/VPGATHERQQ" }
+  , { mnemonic := "vgatherdps", shapes := "x,vm32x · y,vm32y · z,vm32z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 92 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS/VGATHERDPD" }
+  , { mnemonic := "vgatherdpd", shapes := "x,vm32x · y,vm32x · z,vm32y", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 92 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS/VGATHERDPD" }
+  , { mnemonic := "vgatherqps", shapes := "x,vm64x · x,vm64y · y,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 93 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPS/VGATHERQPD" }
+  , { mnemonic := "vgatherqpd", shapes := "x,vm64x · y,vm64y · z,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 93 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPS/VGATHERQPD" }
+  , { mnemonic := "vpscatterdd", shapes := "vm32x,x · vm32y,y · vm32z,z", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A0 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterdq", shapes := "vm32x,x · vm32x,y · vm32y,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A0 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterqd", shapes := "vm64x,x · vm64y,x · vm64z,y", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A1 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterqq", shapes := "vm64x,x · vm64y,y · vm64z,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A1 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vscatterdps", shapes := "vm32x,x · vm32y,y · vm32z,z", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A2 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterdpd", shapes := "vm32x,x · vm32x,y · vm32y,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A2 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterqps", shapes := "vm64x,x · vm64y,x · vm64z,y", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A3 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterqpd", shapes := "vm64x,x · vm64y,y · vm64z,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A3 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  ]
+
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to
 `docs/COVERAGE.md` so the file in the repository is GENERATED and a stale table
 is a diff, not a discovery. -/

@@ -22,11 +22,16 @@ both, and a comment that names a call is not the call.
                `check_evex_elem.py` reads this file); this arm says which, by name.
   D4 STORE     Z2-3b (D579): a masked store is stepped, then its bytes are written again as a select, which is right only
                if `stepEvex`'s `.store` arm makes exactly ONE memory write, `writeEvex <len> a (s.getZmm <src>)` at
-               `a := <ea>.addr s nr`. `stepEvexMask`'s memory branch must name `.store` and no other form, make one
+               `a := <ea>.addr s nr`. `stepEvexMask`'s memory branch must name `.store`, D5's two forms and no other, make one
                memory write itself, at the same length, address and source (fields read by POSITION), take its old bytes
                from `s` (the state BEFORE the step) and its new ones from the register, merge (`false`), and return a
                halted step as it is. RED on any other text. Both branches (the register one too) must step
                `e.maskAlign w (s.getK k)`, D579 §7's alignment rule, and nothing else.
+  D5 VSIB      Z2-7 (D581): a gather and a scatter are not a select after a step, so `stepEvex`'s arm for them must be a plain
+               #UD halt that writes nothing, and the memory branch must hand every field, the state BEFORE any step included,
+               to `stepEvexGather` and `stepEvexScatter` in order. The first must make ONE vector write (`setZmmEvex len dst`),
+               no memory write, and halt #UD on `z` and on `dst = a.index`; the second ONE memory write inside its fold, at
+               `a.addr idxQ s j`, no vector write, and halt #UD on `z`. Each must clear `k` whole (`setK k 0`), once.
 
   check_evex_mask.py              the verdict (rc 0 CLEAN, 1 RED, 2 REFUSED: a file did not parse)
   check_evex_mask.py --selftest   each arm against a plant that must red it, and the real tree as the control
@@ -148,11 +153,12 @@ def store_arm(sem, st):
         return ["D4 store: stepEvexMask's memory branch (`| none => match e with` … `| some (len, r) =>`) not found"]
     br = body[i:j]
     heads = re.findall(r"^\s+\| (\.\w+[^=\n]*|_) =>", br, re.M)
-    if [h.split()[0] for h in heads] != [".store", "_"]:
-        return [f"D4 store: stepEvexMask's memory branch steps {heads}; D4 reads `.store` alone, then the named halt"]
+    if [h.split()[0] for h in heads] != [".store", ".gather", ".scatter", "_"]:
+        return [f"D4 store: stepEvexMask's memory branch steps {heads}; D4 reads `.store`, D5 `.gather` and `.scatter`, then "
+                "comes the named halt"]
     margs = heads[0].split()[1:]
     k = br.index("| _ =>")
-    arm, rest = flat(br[:k]), flat(br[k:])
+    arm, rest = flat(br[:br.index("| .gather")]), flat(br[k:])
     if re.search(MEMW, rest) or "s.halt (.unimplemented" not in rest:
         red.append("D4 store: the memory branch's catch-all is not a plain named halt")
     g = re.search(r"let a := (\w+)\.addr s nr let s' := stepEvex \(e\.maskAlign w \(s\.getK k\)\) s nr if s'\.ms\.isSome then s' "
@@ -171,6 +177,38 @@ def store_arm(sem, st):
         red.append(f"D4 store: stepEvexMask steps {steps}, not `e.maskAlign w (s.getK k)` in both branches")
     if not re.search(r"if z then s\.halt \(\.illegalOperands", arm):
         red.append("D4 store: `z` does not halt #UD")
+    return red
+
+
+def vsib_arms(sem, st):
+    """D5's findings: the gathers and scatters, forwarded whole and each with its own writes."""
+    red = []
+    flat = lambda x: " ".join(x.split())
+    for c in ("gather", "scatter"):
+        text = flat(st[c][1]) if c in st else ""
+        if not re.fullmatch(r"s\.halt \(\.illegalOperands \"\"\)", text):
+            red.append(f"D5 {c}: stepEvex's arm is not a plain #UD halt: {text[:80]!r}")
+    br = flat(block(sem, "def stepEvexMask "))
+    for want in ("| .gather _ idxQ dataQ len dst a => stepEvexGather k z idxQ dataQ len dst a s nr |",
+                 "| .scatter _ idxQ dataQ len a src => stepEvexScatter k z idxQ dataQ len a src s nr |"):
+        if want not in br:
+            red.append(f"D5 {want.split()[1][1:]}: stepEvexMask does not hand its fields on in order")
+    body = {c: flat(block(sem, f"def stepEvex{c.capitalize()} ")) for c in ("gather", "scatter")}
+    for c, vec, mem in (("gather", 1, 0), ("scatter", 0, 1)):
+        b = body[c]
+        got = (len(re.findall(r"\bsetZmmEvex(?:128)?\b", b)), len(re.findall(MEMW, b)))
+        if got != (vec, mem):
+            red.append(f"D5 {c}: {got[0]} vector and {got[1]} memory write(s), not {vec} and {mem}")
+        if re.findall(r"\.setK (\w+ \w+)", b) != ["k 0"]:
+            red.append(f"D5 {c}: the opmask is not cleared whole, once")
+        if not re.search(r"if z then s\.halt \(\.illegalOperands", b):
+            red.append(f"D5 {c}: `z` does not halt #UD")
+    if "s.setZmmEvex len dst v" not in body["gather"]:
+        red.append("D5 gather: the write is not `setZmmEvex len dst v` on the input state")
+    if "else if dst = a.index then s.halt (.illegalOperands" not in body["gather"]:
+        red.append("D5 gather: a destination that is the index does not halt #UD")
+    if "(a.addr idxQ s j)" not in body["gather"] or "(a.addr idxQ s j)" not in body["scatter"]:
+        red.append("D5 scatter: an element's address is not read from the input state")
     return red
 
 
@@ -240,6 +278,10 @@ def check(syntax, evexelem, sem):
     red += d4
     if not d4:
         notes.append("D4 read the masked store against stepEvex's `.store` arm: one write, same length, address and source")
+    d5 = vsib_arms(sem, st)
+    red += d5
+    if not d5:
+        notes.append("D5 read the gathers and scatters: forwarded whole, one vector or one memory write, the opmask cleared once")
     notes.append(f"D1 compared {compared} rows against their arms' writes")
     notes.append(f"read {len(names)} constructors; dstZ? some {sum(1 for c in names if c in dst and dst[c][1] != 'none')}, "
                  f"none {sum(1 for c in names if c in dst and dst[c][1] == 'none')}; mxcsr true "
@@ -304,6 +346,29 @@ def selftest():
             "          | _ =>\n              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector",
             "          | .ext32x4m _ ea src _ => s.writeEvex .l128 (ea.addr s nr) (s.getZmm src)\n          | _ =>\n"
             "              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector", 1), "D4 store"),
+        # Z2-7 (D581), D5: each clause against the edit it exists for.
+        ("an unmasked gather no longer halts #UD", ee, se.replace(
+            '      s.halt (.illegalOperands "an EVEX gather or scatter with no opmask',
+            '      s.halt (.unimplemented "an EVEX gather or scatter with no opmask', 1), "D5 gather"),
+        ("the gather's index and data widths are handed on swapped", ee, se.replace(
+            "=> stepEvexGather k z idxQ dataQ len", "=> stepEvexGather k z dataQ idxQ len", 1), "D5 gather"),
+        ("the scatter is stepped from another state", ee, se.replace(
+            "=> stepEvexScatter k z idxQ dataQ len a src s nr", "=> stepEvexScatter k z idxQ dataQ len a src (s.setK k 0) nr", 1),
+         "D5 scatter"),
+        ("the gather keeps its opmask", ee, se.replace(
+            "((s.setZmmEvex len dst v).setK k 0).setRip nr", "(s.setZmmEvex len dst v).setRip nr", 1), "D5 gather"),
+        ("the gather writes another length", ee, se.replace(
+            "((s.setZmmEvex len dst v).setK k 0)", "((s.setZmmEvex .l512 dst v).setK k 0)", 1), "D5 gather"),
+        ("a gather onto its own index runs", ee, se.replace(
+            "  else if dst = a.index then s.halt (.illegalOperands", "  else if dst = a.index then s.halt (.unimplemented", 1), "D5 gather"),
+        ("`{z}` on a scatter no longer halts #UD", ee, se.replace(
+            'if z then s.halt (.illegalOperands "a scatter with', 'if z then s.halt (.unimplemented "a scatter with', 1), "D5 scatter"),
+        ("the scatter reads its addresses from the state it is writing", ee, se.replace(
+            "t.writeMem (if dataQ then .q else .d) (a.addr idxQ s j)", "t.writeMem (if dataQ then .q else .d) (a.addr idxQ t j)", 1),
+         "D5 scatter"),
+        ("the scatter writes twice an element", ee, se.replace(
+            "        t.writeMem (if dataQ then .q else .d)", "        (t.writeMem .b 0 0).writeMem (if dataQ then .q else .d)", 1),
+         "D5 scatter"),
     ]
     for what, e2, s2, want in plants:
         if e2 == ee and s2 == se:

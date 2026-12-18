@@ -426,6 +426,8 @@ jobs:
           python3 hwprobe/mk_evexkw_rows.py --check-population
           # D579 (set CA): and the store kinds that take an opmask, with their widths, re-derived the same way.
           python3 hwprobe/mk_evexkst_rows.py --check-population
+          # D581 (set CC): and the gathers and scatters: the set's names, the model's two constructors and the census's table.
+          python3 hwprobe/mk_evexvs_rows.py --check-population
 
       # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
       # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
@@ -1012,8 +1014,10 @@ jobs:
           python3 hwprobe/mk_evexkst_rows.py --selftest
           python3 hwprobe/mk_evexkst_rows.py --check
           # D581: set CC (Z2-7), the gathers and scatters in set BW's frame with a fault the handler repairs; its selftest also
-          # refuses a committed evexvs_ops.S that differs from its --asm.
+          # refuses a committed evexvs_ops.S that differs from its --asm, and --check gates the pins of Tests/AnchorsEvexGather.lean
+          # and Tests/AnchorsEvexScatter.lean.
           python3 hwprobe/mk_evexvs_rows.py --selftest
+          python3 hwprobe/mk_evexvs_rows.py --check
           # D580: set CB, the EVEX forms at registers 0-15 as renamings of forms refereed at 16-31; its selftest re-derives its
           # population from the census and the committed .S files, and refuses a committed evexlo_ops.S that differs.
           python3 hwprobe/mk_evexlo_rows.py --selftest

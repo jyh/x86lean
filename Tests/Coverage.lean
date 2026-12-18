@@ -1712,7 +1712,10 @@ def isMemDestVector (v : Vec) : Bool :=
       -- `Ea` is a SOURCE).
       | .prndscale .. | .prndscalem .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
-      | .pbound14 .. => false)
+      | .pbound14 .. => false
+      -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.
+      | .gather .. => false
+      | .scatter .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with

@@ -41,6 +41,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    is a form; per form, the widths of the `dword`/`qword ptr [rax]{1toN}` spellings it accepts, and
                    whether `{k1}` is accepted.  The one origin that reaches every mnemonic.  RED: any set unequal, a
                    `noForm` mnemonic LLVM assembles, a `form` mnemonic it assembles no EVEX memory form of.
+                   ⭐ D581: a gather or scatter (every emitted `EvexOp.gather`/`.scatter`, never a list) has a vector-index
+                   memory operand and exists only under an opmask, so its templates carry both; and LLVM must REFUSE
+                   the same text with no mask and with `{z}`, the two #UDs `stepEvex` and `stepEvexMask` halt on.
   A8 LOADS         on the MODEL: no row with a broadcast width writes memory (`stepEvexBcst` drops the memory view it
                    steps on); control: every `store` sample reads as a write, or the probe saw nothing and REFUSES.
   A9 SET BR        set BR's committed `{1toN}` widths (`hwprobe/evexbcst_widths.py`, D556) equal the table's.
@@ -449,6 +452,25 @@ def a7_probe(clang, mnemonics):
             for m in mnemonics}, len(cand) + len(var)
 
 
+def a7_vsib(clang, mnemonics):
+    """D581: `a7_probe` for the gathers and scatters. ({mnemonic: [(form, {bcast widths}, True)]}, reds, lines). A form is a text
+    that assembles under `{k1}`; the same text with no mask, or with `{z}`, must not."""
+    cand = [(m, (f"{m} {d}{{K}}, {{M}}" if "gather" in m else f"{m} {{M}}{{K}}, {d}"), f"[rax + {i}]")
+            for m in mnemonics for d in ("zmm16", "ymm16", "xmm16") for i in ("zmm17", "ymm17", "xmm17")]
+    ok = a7_assemble(clang, [t.format(K=" {k1}", M=M) for _, t, M in cand])
+    forms = [c for c, a in zip(cand, ok) if a]
+    var = [(m, t, M, w, t.format(K=k, M=M + b)) for m, t, M in forms for w, k, b in
+           [("bare", "", ""), ("z", " {k1} {z}", "")] +
+           [(w, " {k1}", f"{{1to{n}}}") for w in (32, 64) for n in ((16, 8, 4) if w == 32 else (8, 4, 2))]]
+    ok2 = a7_assemble(clang, [v[4] for v in var]) if var else []
+    out, reds = {m: [] for m in mnemonics}, []
+    for m, t, M in forms:
+        mine = [(v, a) for v, a in zip(var, ok2) if v[:3] == (m, t, M)]
+        out[m].append((t.format(K=" {k1}", M=M), {v[3] for v, a in mine if a and v[3] in (32, 64)}, True))
+        reds += [f"{m}: LLVM assembles `{v[4]}`, a spelling the model halts as #UD" for v, a in mine if a and v[3] in ("bare", "z")]
+    return out, reds, len(cand) + len(var)
+
+
 def a7_compare(table, masks, llvm):
     """table: {m: set of bcast (int|None) or 'noForm'}; masks: {m: set of bool}; llvm: a7_probe's map.  -> reds"""
     reds = []
@@ -662,8 +684,15 @@ def gate():
     if not clang:
         raise Refused("A7: no `clang` on PATH (the build job has one: check_encodings.py assembles with it)")
     ver = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.split("\n")[0]
-    llvm, nlines = a7_probe(clang, sorted(full))
-    lreds = a7_compare(full, masks, llvm)
+    vs = sorted({r[0] for r in rows if re.match(r"X86\.EvexOp\.(gather|scatter)\b", r[3])} & set(full))
+    llvm, nlines = a7_probe(clang, sorted(set(full) - set(vs)))
+    vllvm, vreds, nv = a7_vsib(clang, vs)
+    llvm.update(vllvm)
+    nlines += nv
+    lreds = a7_compare(full, masks, llvm) + vreds
+    print(f"   A7 D581: {len(vs)} gathers and scatters probed with a vector index under `{{k1}}`: "
+          f"{sum(len(v) for v in vllvm.values())} forms, each refused with no mask and with {{z}}" if not vreds else
+          f"   A7 D581: {len(vreds)} spelling(s) LLVM should refuse")
     if lreds:
         red = True
         print(f"⛔ A7 LLVM: {len(lreds)} disagreement(s) with {ver}:")
@@ -832,6 +861,20 @@ def selftest():
             f"vcvtdq2pd {bset('vcvtdq2pd')}, vpsadbw {{k1}} {sorted({k for _, _, k in got['vpsadbw']})}, vpxor {bset('vpxor')}",
             bset("vpaddd") == {32} and bset("vpaddb") == {None} and bset("vpdpwssd") == {32}
             and bset("vcvtdq2pd") == {32} and {k for _, _, k in got["vpsadbw"]} == {False} and bset("vpxor") == "none")
+        # ⭐ D581: the vector-index probe on a gather, a scatter and a qword-index form; on an arithmetic mnemonic it finds no
+        # form; and the plain probe finds none for a gather (which is why the second probe exists).
+        gv, rv, _ = a7_vsib(clang, ["vpgatherdd", "vscatterdpd", "vpgatherqd", "vpaddd"])
+        arm(f"A7 live clang, D581: vpgatherdd {len(gv['vpgatherdd'])}, vscatterdpd {len(gv['vscatterdpd'])}, vpgatherqd "
+            f"{len(gv['vpgatherqd'])} forms, vpaddd {len(gv['vpaddd'])}; reds {len(rv)}",
+            [len(gv[m]) for m in ("vpgatherdd", "vscatterdpd", "vpgatherqd", "vpaddd")] == [3, 3, 3, 0] and not rv
+            and not any(b for m in gv for _f, b, _k in gv[m]))
+        arm("A7 live clang, D581: the plain probe finds no form of vpgatherdd", not a7_probe(clang, ["vpgatherdd"])[0]["vpgatherdd"])
+        real = globals()["a7_assemble"]
+        globals()["a7_assemble"] = lambda c, ls: [a or not re.search(r"\{k1\}", x) for x, a in zip(ls, real(c, ls))]
+        try:
+            arm("A7 plant, D581: an assembler that takes an unmasked gather reds", bool(a7_vsib(clang, ["vpgatherdd"])[1]))
+        finally:
+            globals()["a7_assemble"] = real
     else:
         arm("A7 live clang: NOT RUN (no clang on PATH)", False)
     print(f"selftest: {'GREEN' if not fails else 'RED'} ({len(ran)} arms, {len(fails)} failed)")

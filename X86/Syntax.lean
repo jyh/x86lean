@@ -2420,6 +2420,18 @@ def EvexRot.width : EvexRot → Nat
 
 def EvexRot.all : List EvexRot := [.d, .q]
 
+/-- ⭐ Z2-7 (D581): A VSIB ADDRESS AT EVEX: `VEa` (D438) with the index any of the 32 vector registers (EVEX.V′ is its bit 4).
+For each element `j`: `base + sign_extend(index_j) × scale + disp`. Carried only by `EvexOp.gather` and `EvexOp.scatter`. As for
+`VEa`, every corpus instance names a GPR base and no segment override, so neither a base-less nor a segmented form is
+representable, and LOCK is #UD at decode. -/
+structure ZVEa where
+  base : GPR
+  index : ZReg
+  scale : Scale := .s1
+  /-- The displacement, ALREADY scaled (EVEX's disp8 × N) and sign-extended to 64 bits by the decoder. -/
+  disp : Val := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
@@ -2661,6 +2673,14 @@ inductive EvexOp where
   region) halts the step. No flag and no MXCSR bit moves; bits 511:len zeroed. Unary (EVEX.vvvv reserved); `dst` is NOT
   read. Register source only (the 31 are `z,z`; memory, `{1toN}` and masking are Z2's). -/
   | pbound14 (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg)
+  /-- ⭐⭐ Z2-7 (D581): THE EVEX GATHERS: VPGATHERDD/DQ/QD/QQ (`fp` false) and VGATHERDPS/DPD/QPS/QPD (`fp` true, read only by
+  the mnemonic); `idxQ` a 64-bit index, `dataQ` a 64-bit element; `len` is EVEX.L′L, so n = len over the wider of the two
+  widths. Exists ONLY under an opmask: `stepEvex` halts it (#UD), and `stepEvexMask` gives it its meaning
+  (`stepEvexGather`). -/
+  | gather (fp idxQ dataQ : Bool) (len : EvexLen) (dst : ZReg) (a : ZVEa)
+  /-- ⭐⭐ Z2-7 (D581): THE SCATTERS: VPSCATTERDD/DQ/QD/QQ and VSCATTERDPS/DPD/QPS/QPD, `gather`'s parameters (no VEX form exists).
+  Only under an opmask, as `gather` (`stepEvexScatter`). -/
+  | scatter (fp idxQ dataQ : Bool) (len : EvexLen) (a : ZVEa) (src : ZReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z1-7 (D489): which (fp, element, length) broadcasts EXIST at EVEX: the FP spelling only at d (VBROADCASTSS) and q
@@ -2678,6 +2698,11 @@ def bcastMnemonic (fp : Bool) (sz : Size) : String :=
   match fp, sz with
   | true, .d => "vbroadcastss" | true, .q => "vbroadcastsd"
   | _, .b => "vpbroadcastb" | _, .w => "vpbroadcastw" | _, .d => "vpbroadcastd" | _, .q => "vpbroadcastq"
+
+/-- Z2-7 (D581): the gathers' and scatters' spelling: `v` or `vp`, the operation, the index letter, the element letters. -/
+def vsibMnemonic (scatter fp idxQ dataQ : Bool) : String :=
+  (if fp then "v" else "vp") ++ (if scatter then "scatter" else "gather") ++ (if idxQ then "q" else "d") ++
+    (if fp then (if dataQ then "pd" else "ps") else (if dataQ then "q" else "d"))
 
 /-- Z1-2 (D483): `Op.operands` over the nested EVEX forms. -/
 def EvexOp.operands : EvexOp → List Operand
@@ -2740,6 +2765,8 @@ def EvexOp.operands : EvexOp → List Operand
   | .prndscalem _ _ ea _ => [.mem ea]
   -- Z3-C10b (D543).
   | .pbound14 .. => []
+  -- Z2-7 (D581): a `ZVEa` is not an `Operand` (a vector of addresses, no LOCK to report), as `VexOp.vgather`'s `VEa`.
+  | .gather .. | .scatter .. => []
 
 /-- Z1-2 (D483): `Op.anyLocked` over the nested EVEX forms. -/
 def EvexOp.anyLocked : EvexOp → Bool
@@ -2802,6 +2829,7 @@ def EvexOp.anyLocked : EvexOp → Bool
   | .prndscalem _ _ ea _ => ea.lock
   -- Z3-C10b (D543).
   | .pbound14 .. => false
+  | .gather .. | .scatter .. => false
 
 /-- Z1-2 (D483): `Op.mnemonic` over the nested EVEX forms. -/
 def EvexOp.mnemonic : EvexOp → String
@@ -2870,6 +2898,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .pbound14 false false .. => "vrcp14ps"
   | .pbound14 true true .. => "vrsqrt14pd"
   | .pbound14 true false .. => "vrsqrt14ps"
+  -- Z2-7 (D581).
+  | .gather fp idxQ dataQ .. => vsibMnemonic false fp idxQ dataQ
+  | .scatter fp idxQ dataQ .. => vsibMnemonic true fp idxQ dataQ
 
 /-- Z2-2 (D569): the binary opmask operations (SDM Vol. 2A KANDW, KANDNW, KORW, KXORW, KXNORW, KADDW and their b/d/q
 widths). `andn` negates the FIRST source (Intel's second operand, VEX.vvvv); `add` is the sum mod 2^n. -/

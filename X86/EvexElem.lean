@@ -254,6 +254,8 @@ def EvexOp.elem : EvexOp → EvexElem
   | .prndscale .. | .prndscalem .. => .fv 64
   -- `vrcp14ps`/`vrsqrt14pd zmm1{k1}{z}, zmm2/m512/m32bcst` (m64bcst for `pd`).
   | .pbound14 _ dbl .. => .fv (if dbl then 64 else 32)
+  -- `vpgatherdq zmm1{k1}, vm32y`, `vpscatterdd vm32z{k1}, zmm1`: bit j selects data element j; no broadcast, no `{z}`.
+  | .gather _ _ dataQ .. | .scatter _ _ dataQ .. => .nb (if dataQ then 64 else 32)
 
 namespace EvexElem
 
@@ -334,7 +336,9 @@ def samples : List EvexOp :=
   [EvexOp.mullq L z z z, .mullqm L z z e, .mshift L z z z, .mshiftm L z z e, .gfaff L z z z i, .gfaffm L z z e i,
    .pconflict L z z, .pconflictm L z e, .plzcnt L z z, .plzcntm L z e, .palignq L z z z i, .palignqm L z z e i,
    .prndscale L z z i, .prndscalem L z e i] ++
-  (bools.flatMap fun rsq => bools.map fun dbl => EvexOp.pbound14 rsq dbl L z z)
+  (bools.flatMap fun rsq => bools.map fun dbl => EvexOp.pbound14 rsq dbl L z z) ++
+  (bools.flatMap fun fp => bools.flatMap fun iq => bools.flatMap fun dq =>
+    [EvexOp.gather fp iq dq L z { base := .rax, index := z }, .scatter fp iq dq L { base := .rax, index := z } z])
 
 /-- One emitted row: `mnemonic TAB mask TAB bcast TAB repr`, `-` for `none`, and `noForm` in both width columns for a
 kind with no EVEX form. -/
@@ -352,7 +356,8 @@ end EvexElem
 (`setZmmEvex <len> dst` or `setZmmEvex128 dst`). The masking layer selects over exactly this register at exactly this
 length, so the length is the WRITE's, not the arm's `len`: the extracts write 128 or 256 bits, the 256-bit inserts and
 broadcast write 512. `none`: the form writes memory or a GPR, or its destination's length is not an EVEX length (the
-narrowing moves write len/2, len/4 or len/8 bits). A masked `.store` is `stepEvexMask`'s own branch (Z2-3b, D579). NO
+narrowing moves write len/2, len/4 or len/8 bits). A masked `.store` is `stepEvexMask`'s own branch (Z2-3b, D579), and so are
+`.gather` and `.scatter` (Z2-7, D581), whose `stepEvex` arm writes nothing because it halts. NO
 catch-all: a new arm with no row is refused by Lean's exhaustiveness, and `scripts/check_evex_mask.py` reads each row
 against the arm's write in `stepEvex`. -/
 def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
@@ -403,6 +408,7 @@ def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
   | .palignq len dst _ _ _ | .palignqm len dst _ _ _ => some (len, dst)
   | .prndscale len dst _ _ | .prndscalem len dst _ _ => some (len, dst)
   | .pbound14 _ _ len dst _ => some (len, dst)
+  | .gather .. | .scatter .. => none
 
 /-- ⭐⭐ Z2-3a (D571): the arms that enter `withSimd` (MXCSR: an exception can be raised or a sticky flag set). A select
 after the step cannot mask such a form: a masked-off element must raise nothing and set no flag, and `withSimd` has
@@ -421,5 +427,6 @@ def EvexOp.mxcsr : EvexOp → Bool
   | .perm2 .. | .perm2m .. | .ternlog .. | .ternlogm .. | .shd .. | .shdm .. | .pmovdn .. | .pmovdnm .. => false
   | .shiftvw .. | .prot .. | .protm .. | .mullq .. | .mullqm .. | .mshift .. | .mshiftm .. | .gfaff .. => false
   | .gfaffm .. | .pconflict .. | .pconflictm .. | .plzcnt .. | .plzcntm .. | .palignq .. | .palignqm .. => false
+  | .gather .. | .scatter .. => false
 
 end X86

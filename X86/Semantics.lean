@@ -2419,6 +2419,10 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       | some r => s.withSimd 0 fun s => (s.setZmmEvex len dst (BitVec.ofNat 512 r)).setRip nr
       | none => s.halt (.unimplemented
           "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)")
+  -- ⭐ Z2-7 (D581): a gather or scatter exists only under an opmask: EVEX.aaa = 0 is #UD (set CC reads it on each name).
+  -- Their meaning is `stepEvexMask`'s.
+  | .gather .. | .scatter .. =>
+      s.halt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")
 
 /-- ⭐⭐ Z4-B (D556): the broadcast source. ONE element of `w` bits at `a` (32 or 64: EVEX's m32bcst and m64bcst),
 replicated across all 512 bits. A width that is neither reads as zero; `stepEvexBcst` never passes one (`EvexOp.elem`'s
@@ -2612,6 +2616,54 @@ def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu 
       unmasked len dst (bcstmBits (if q then 64 else 32) (if q then 8 else 16) (len.bits / if q then 64 else 32)
         (s.getK src))
 
+/-- ⭐ Z2-7 (D581): how many elements a gather or scatter has: the vector length over the WIDER of its index and data widths. -/
+def vsibCount (idxQ dataQ : Bool) (len : EvexLen) : Nat := len.bits / (if idxQ || dataQ then 64 else 32)
+
+/-- ⭐ Z2-7 (D581): element `j`'s address: base + sign_extend(index_j) × scale + disp, mod 2^64 (SDM Vol. 2A, "Vector SIB"). -/
+def ZVEa.addr (a : ZVEa) (idxQ : Bool) (s : Cpu) (j : Nat) : BitVec 64 :=
+  let ix : BitVec 64 :=
+    if idxQ then ((s.getZmm a.index) >>> (64 * j)).setWidth 64
+    else (((s.getZmm a.index) >>> (32 * j)).setWidth 32).signExtend 64
+  s.getReg .q a.base + ix * a.scale.toVal + a.disp
+
+/-- ⭐⭐⭐ Z2-7 (D581) — ONE EVEX GATHER under opmask `k` (SDM Vol. 2C VPGATHERDD/DQ, VPGATHERQD/QQ, VGATHERDPS/DPD, VGATHERQPS/QPD).
+Element j < n (`vsibCount`) is the 4 or 8 bytes at its address where bit j of `k` is set, and the destination's own old
+element where it is clear; every bit at and above n × the data width is zero, whatever `k` holds; then all 64 bits of `k`
+are zero. An unselected element's address is never formed, so it cannot be read. No flag, no MXCSR bit, no alignment
+rule, no memory written.
+⛔ #UD: `{z}`, and a destination that is the index register, whatever `k` holds. Refereed by silicon alone (set CC): x86isa
+implements no EVEX form (D481 §1).
+⛔ NOT SAID: a page fault midway. The processor completes the lower elements, clears their bits of `k` and delivers the
+fault; restarted, it ends in this function's state (set CC's RESUME rows). Memory is total here, so there is no midway. -/
+def stepEvexGather (k : KReg) (z idxQ dataQ : Bool) (len : EvexLen) (dst : ZReg) (a : ZVEa) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if z then s.halt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")
+  else if dst = a.index then s.halt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")
+  else
+    let w := if dataQ then 64 else 32
+    let m := s.getK k
+    let old := s.getZmm dst
+    let elem (j : Nat) : BitVec 64 :=
+      if m.getLsbD j then s.readMem (if dataQ then .q else .d) (a.addr idxQ s j)
+      else ((old >>> (w * j)).setWidth w).setWidth 64
+    let v := (List.range (vsibCount idxQ dataQ len)).foldl (fun acc j => acc ||| ((elem j).setWidth 512 <<< (w * j))) (0 : BitVec 512)
+    ((s.setZmmEvex len dst v).setK k 0).setRip nr
+
+/-- ⭐⭐⭐ Z2-7 (D581) — ONE SCATTER under opmask `k` (SDM Vol. 2C VPSCATTERDD/DQ/QD/QQ, VSCATTERDPS/DPD/QPS/QPD). For j from 0 up to
+n − 1, where bit j of `k` is set, data element j of `src` is written to the 4 or 8 bytes at its address, so where two
+overlap the HIGHER element's bytes remain (the SDM orders overlapping writes from the lowest element). Then all 64 bits
+of `k` are zero. Every address and element is read from the input state. No vector register, flag or MXCSR bit moves,
+and no alignment rule applies. A source that is the index register is allowed (set CC reads it).
+⛔ #UD: `{z}`. Refereed by silicon alone (set CC). ⛔ NOT SAID: a page fault midway, as `stepEvexGather`. -/
+def stepEvexScatter (k : KReg) (z idxQ dataQ : Bool) (len : EvexLen) (a : ZVEa) (src : ZReg) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if z then s.halt (.illegalOperands "a scatter with zeroing-masking (#UD)")
+  else
+    let w := if dataQ then 64 else 32
+    let t := (List.range (vsibCount idxQ dataQ len)).foldl (fun t j =>
+      if (s.getK k).getLsbD j then
+        t.writeMem (if dataQ then .q else .d) (a.addr idxQ s j) (((s.getZmm src) >>> (w * j)).setWidth 64)
+      else t) s
+    (t.setK k 0).setRip nr
+
 /-- Z2-3b (D579 §7): the same move with no alignment rule. `vmovntdq` has none, and takes no opmask. -/
 def EvexMovKind.unaligned : EvexMovKind → EvexMovKind
   | .dqa32 => .dqu32 | .dqa64 => .dqu64 | .aps => .ups
@@ -2651,7 +2703,10 @@ written again as `maskSelect` of the bytes there BEFORE the step (`old`) and the
 (`new`): element i is the register's where bit i of the opmask is set, and memory's own where it is clear. It relies on
 the store arm making exactly ONE memory write, `writeEvex len` of `src` at `ea.addr s nr` (`scripts/check_evex_mask.py`,
 D4). ⛔ #UD: `{z}`, which the SDM gives no memory destination. ⛔ NOT SAID: the processor suppresses the page fault of a
-masked-off element; memory is total here, so there is none to suppress (silicon reads it, set CA's guard rows). -/
+masked-off element; memory is total here, so there is none to suppress (silicon reads it, set CA's guard rows).
+
+⭐⭐⭐ Z2-7 (D581) — THE GATHERS AND SCATTERS are branches of their own (`stepEvexGather`, `stepEvexScatter`): the opmask is an
+OUTPUT as well as an input, and each element has its own address, so neither is a select after a step. -/
 def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   match e.elem.mask, k with
   | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
@@ -2669,6 +2724,8 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
                 let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
                 if s'.ms.isSome then s'
                 else s'.writeEvex len a (maskSelect w len (s.getK k) false (s.readEvex len a) (s.getZmm src))
+          | .gather _ idxQ dataQ len dst a => stepEvexGather k z idxQ dataQ len dst a s nr
+          | .scatter _ idxQ dataQ len a src => stepEvexScatter k z idxQ dataQ len a src s nr
           | _ =>
               s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (D579)")
         | some (len, r) =>

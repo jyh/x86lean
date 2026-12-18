@@ -39,7 +39,8 @@ THE PINS (`Tests/AnchorsEvexGather.lean`, `Tests/AnchorsEvexScatter.lean`): ever
 `Op` spells beside an opmask. ORDER and RESUME are not pinned: the model's memory is total, so it has no page fault to state.
 
 Usage: mk_evexvs_rows.py [--plant | --plant-k | --plant-order | --plant-op | --summary | --refuse-wrong | --asm | --bytes |
-                          --anchors-gather | --anchors-scatter | --check | --selftest]"""
+                          --anchors-gather | --anchors-scatter | --check |
+                          --check-population | --selftest]"""
 import os
 import random
 import re
@@ -547,7 +548,7 @@ def anchors_block(gs):
                 "false" if want == RUN else "true", "," if i + 1 < len(rows) else "", name, "" if want == RUN else " (#UD)"))
         kw = "{ s.kmask with k%d := 0 }" % op[7]
         lines += ["  ] : List (%s)).all" % TY,
-                  "    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>",
+                  "    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, %s, flt) =>" % ("w" if gs == "g" else "_w"),
                   "      let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ %s" % (
                       "%s ml" % (".q" if dims(op)[0] == 8 else ".d") if gs == "g" else ".q []"),
                   "      let t := step %s s" % ins,
@@ -567,6 +568,23 @@ def anchors_check(gs):
     got, want = t[t.index(begin):t.index(END) + len(END)], "\n".join(anchors_block(gs))
     return got == want, "%s: the pinned block %s the generator's output (%d rows)" % (
         os.path.basename(path), "equals" if got == want else "DIFFERS from", len(pinned(gs)))
+
+
+def check_population():
+    """(ok, message): the names this set runs, the mnemonics of every `EvexOp.gather` and `.scatter` the BUILT model emits (with
+    their mask widths), and the census's credit (`vsibTable`) are one set (D581 §2.5)."""
+    import check_evex_elem as E
+    import demand_census as dc
+    mine = {mnemonic(gs, k): 64 if KINDS[k][1] else 32 for gs in "gs" for k in KINDS}
+    model, bad = {}, []
+    for mn, mask, bc, op, _wm in E.emit():
+        if re.match(r"X86\.EvexOp\.(gather|scatter)\b", op):
+            model[mn] = int(mask) if mask.isdigit() else mask
+            bad += [mn] if bc != "-" else []
+    table = dc.vsib_mnemonics()
+    ok = mine == model and set(mine) == set(table) and not bad
+    return ok, "%d names run here, %d in the model's two constructors, %d in vsibTable; broadcast widths declared: %s" % (
+        len(mine), len(model), len(table), bad or "none")
 
 
 def summary():
@@ -660,7 +678,7 @@ def main():
     portable.strict_flags(__file__)  # the one refusal check_flag_strictness reads; `known` below is exact
     a = sys.argv[1:]
     known = {"--plant", "--plant-k", "--plant-order", "--plant-op", "--summary", "--refuse-wrong", "--asm", "--bytes",
-             "--anchors-gather", "--anchors-scatter", "--check", "--selftest"}
+             "--anchors-gather", "--anchors-scatter", "--check", "--check-population", "--selftest"}
     if any(x not in known for x in a):
         sys.exit("⛔ mk_evexvs_rows.py: unknown flag(s) %s; known: %s" % ([x for x in a if x not in known], sorted(known)))
     if "--bytes" in a:
@@ -686,6 +704,10 @@ def main():
         if flag in a:
             print("\n".join(anchors_block(gs)))
             return 0
+    if "--check-population" in a:
+        ok, msg = check_population()
+        print("mk_evexvs_rows --check-population: %s — %s" % ("OK" if ok else "FAIL", msg))
+        return 0 if ok else 1
     if "--check" in a:
         got = [anchors_check(gs) for gs in "gs"]
         for ok, msg in got:

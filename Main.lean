@@ -7316,9 +7316,21 @@ merge-masked, zero-masked, unmasked and memory rows among them, all eight k regi
 EVEX encoding (D481 §1). Their masked blends with no broadcast, and their mask-into-vector instances, are credited on the \
 census's EVEX line under `evex:<m>`, never in the figures above; a broadcast blend stays out of scope.\n\n\
 Opmask select: " ++ String.intercalate " " (kselTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z2-7 (D581 §6): the gathers and scatters as ONE line, after the selects; a CONTRACT with demand_census.vsib_line.
+      let vsib := "\n## Gathers and scatters under an opmask, refereed by a processor (Z2-7, D581)\n\n\
+Each mnemonic below is computed by the model at EVEX.128, .256 and .512 as `Op.evexk` over `EvexOp.gather` or \
+`EvexOp.scatter`. Each element the opmask selects has an address of its own: the base, plus the sign-extended index \
+element times the scale, plus the displacement. A gather loads the selected elements, keeps the others and zeroes its \
+destination above them; a scatter stores the selected elements from the lowest up, so the higher of two that overlap \
+remains. Either leaves its whole opmask register at zero. The model halts (#UD) without an opmask, under `{z}`, and on a \
+gather onto its own index. Refereed by silicon alone (set CC, hwprobe/mk_evexvs_rows.py: rows for every mnemonic below at \
+every length, all eight k registers read back, and rows whose page fault is repaired and the instruction restarted); \
+x86isa refuses every EVEX encoding (D481 §1). Their instances are credited on the census's EVEX line under `evex:<m>`, \
+never in the figures above; the VEX gathers keep their own rows.\n\n\
+Gathers and scatters: " ++ String.intercalate " " (vsibTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov ++ kcmp ++ ksel)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov ++ kcmp ++ ksel ++ vsib)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s
