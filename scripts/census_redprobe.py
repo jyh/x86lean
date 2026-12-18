@@ -528,8 +528,11 @@ MUTATIONS = [
      '{"gather": AVX512_MASK, "scatter": AVX512_MSTORE}',
      '{"gather": AVX512_MSTORE, "scatter": AVX512_MASK}'),
     ("model load does not read vsibTable (D581)",
-     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb)",
-     "evex_mstore=evex_mstore_mnemonics())"),
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb, evex_sae=esa)",        # re-anchored at D584
+     "evex_mstore=evex_mstore_mnemonics(), evex_sae=esa)"),
+    ("model load does not read evexSaeTable (D584)",
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb, evex_sae=esa)",
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb)"),
     ("vsib_refusal never compares the table with its COVERAGE.md line (D581)",
      "    if md != vsib:\n",
      "    if False:\n"),

@@ -46568,3 +46568,17 @@ Each element x gives the exponent of its magnitude as a floating-point value of 
 - ⚠️ **A wrong reading, caught:** the first regeneration left out `--debug` and the per-function attribution silently fell to its default
   (0.0 % hand-written), as the document's own recipe warns. It was discarded and rerun by the recipe.
 - `evex_sae_refusal` refuses a member that halts at some immediate, so VRNDSCALEPD cannot enter the table by mistake (D558 §2).
+
+### 7. P4, P5 and the gates (12-18 PST)
+- **P4 HELD.** The full differential at 0dd3ec56 reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's line.
+- **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text. The whole tree builds: 181 jobs, 0 errors.
+- **The negative control, in the kernel:** for 14 of the 15 wrong models, the first row it gets wrong was given the wrong model's value, and
+  `decide` proves the model DISAGREES with each; a control row with the right value agrees. The fifteenth ("`{sae}` takes the #XM")
+  predicts a fault and has no value to plant.
+- **The census's red probe found a gap of this change's making.** The edit to the model's constructor call moved the text an older mutant quotes
+  (D581's "model load does not read vsibTable"), so that mutant was no longer applied and the probe said so. It is re-anchored, and
+  `evexSaeTable` has the same mutant of its own: 163 of 163 caught, over six clones, every control green.
+- **The preflight's 349 commands** over six clones at 0dd3ec56, with the Lean wrapper set to refuse so that no clone could take the build lock:
+  334 green. Of the other 15, eleven need Lean and are run on their own after it; two are `check_citations` and its selftest (D572's heading is
+  on z2-2); one is the kernel reading the Z2 stack owes; and one was the red probe above.
