@@ -6,7 +6,8 @@
    byte k is ((k * 0x9E3779B97F4A7C15) mod 2^64) >> 56, `slen` bytes of it replaced by the row's operand; one function of
    evexkf_ops.S runs; and all eight k registers, MXCSR, the six ZMM registers, the flags and the whole buffer are compared.
    ⭐ D588 set CG: the same probe built with -DKF_ECX7, whose rows end in the CPUID 07H.0:ECX bits they need; a row without them is
-   SKIPPED and counted. Without the switch this file preprocesses, white space aside, to the text set CE was read with.
+   SKIPPED and counted. ⭐ D589 set CH: and with -DKF_ZOUT, whose rows carry the six ZMM registers expected after (without it they must be
+   unchanged) and RBX's offset. Without the switches this file compiles to the code set CE was read with.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0. */
 #define _GNU_SOURCE
 #include <cpuid.h>
@@ -21,6 +22,10 @@ struct kzop { const char *name; const unsigned char *at; unsigned len; unsigned 
 struct kfio { uint64_t z[6][8], o[6][8], f, fo; uint32_t mx, mxo, mxd, pad; uint64_t k[8], ko[8]; } __attribute__((aligned(64)));
 typedef void (*kffn)(struct kfio *, unsigned char *);
 struct kfrow { const char *name; kffn fn; unsigned f, d, mx, wmx; uint64_t z[48], k[8], kw[8]; int soff, slen; uint64_t sb[8];
+#ifdef KF_ZOUT
+  uint64_t wz[48];
+  int off;
+#endif
 #ifdef KF_ECX7
   unsigned rq;
 #endif
@@ -128,7 +133,11 @@ int main(int argc, char **argv) {
     io.mx = r->mx;
     io.mxd = 0x1f80u;
     int sig = sigsetjmp(jb, 1);
+#ifdef KF_ZOUT
+    if (sig == 0) r->fn(&io, buf + 2048 + r->off);
+#else
     if (sig == 0) r->fn(&io, buf + 2048);
+#endif
     if (sig != 0) {
       uint32_t d = 0x1f80u;
       __asm__ volatile("ldmxcsr %0" : : "m"(d));
@@ -136,7 +145,12 @@ int main(int argc, char **argv) {
       printf("DIFF %-34s FAULTED, signal %d\n", r->name, sig);
       continue;
     }
-    int kok = memcmp(io.ko, r->kw, sizeof io.ko) == 0, zok = memcmp(io.o, r->z, sizeof io.o) == 0;
+#ifdef KF_ZOUT
+    const uint64_t *wz = r->wz;
+#else
+    const uint64_t *wz = r->z;
+#endif
+    int kok = memcmp(io.ko, r->kw, sizeof io.ko) == 0, zok = memcmp(io.o, wz, sizeof io.o) == 0;
     int flg = (unsigned)(io.fo & ARITH) == (r->f & ARITH), memok = memcmp(buf, want, sizeof buf) == 0, mxok = io.mxo == r->wmx;
     int ok = kok && zok && flg && memok && mxok;
     if (!ok) bad++;
