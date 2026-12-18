@@ -45091,5 +45091,15 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   describe what sets AT to BI referee, and each stays true.
 - `check_prose_lean` still reads z2-3's 8, the same hashes, so neither sentence is a new claim about a Lean result.
   `check_readme_snapshot` and `check_coverage_prose` both read rc 0.
-- **Owed:** P6 · merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · z2-3's
-  own prose-Lean reads.
+- **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · z2-3's own
+  prose-Lean reads.
+
+### 13. P6 HELD
+- The full differential at z2-3 7a61b936 (yukon, 12-17 18:32-18:39 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`. That is
+  record 58's whole-run line, field for field, as D569 §11's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail was stopped by pid after the verdict. No child was left, and the fleet lock is free.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure it named, and MISSED in its letter on
+  the by-mnemonic ranked lists (§11).
+- **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations (katmai after KZ11, `@ku` and the
+  runner pool) before Z2-3's K · z2-3's own prose-Lean reads at its PR.
