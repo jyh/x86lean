@@ -46394,3 +46394,23 @@ displacement), the same element count, the same opmask that the instruction itse
   own step order, and silicon refused it after the build).
 - 2: the two constructors, their rows in every table over `EvexOp`, the pins.
 - 3: P5's count committed, then the census rule and its regeneration. Then P6, the prose and the registrations.
+
+### 6. P5 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS'S RULES (D569 §9's order, D579 §6's method)
+- **The rule, as it will be built.** A table of its own, 16 rows (the eight names of each operation), as D574's selects have.
+  A gather is credited in `AVX-512 (masked, register destination)` and a scatter in `AVX-512 (masked, memory
+  destination)`, under `evex:<name>`. No bucket is added.
+- **How this was read.** The rule was implemented outside the tree by wrapping `_decide`, `to_roster` and the rule domain, and
+  the whole document was generated into a scratch file. Each figure is a difference from the committed document. The first
+  run credited 134, not 185: it left the domain alone, and a name in no model table (`vpgatherqq` and every scatter) then
+  has no key on the EVEX line. The rule that is built gets its names into the domain by being a `Model` set (D575).
+- **The count is 185:** dav1d 141 (`vpgatherdq` 54, `vpgatherdd` 42, `vpscatterdq` 27, `vpscatterdd` 18), glibc 34
+  (`vgatherdpd` 23, `vgatherqpd` 6, `vgatherdps` 5), x264 10 (`vpgatherdd` 4, `vpscatterdd` 4, `vpgatherqq` 1, `vpscatterqq` 1).
+- **DEMAND-CENSUS.md moves only here:**
+  - the EVEX line: dav1d 36,141 (11.90%) → 36,282 (11.94%), glibc 8,123 → 8,157, x264 2,304 → 2,314. In every column the
+    line's label gains the new clause;
+  - "mapped to a roster name the model HAS, but in a form its state cannot represent": dav1d 106 (0.03%) → 10 (0.00%), glibc
+    183 (0.03%) → 149 (0.02%), x264 10 → 6. These are the names that are VEX rows too;
+  - "Not mapped at all": dav1d 75 → 30, x264 239 → 233. These are the scatters and `vpgatherqq`;
+  - the header: the rules hash moves. `mnemonics=859`, the model sha, the forms stamp and the bucket tables do not.
+- **The JSON moves in 29 leaves**, in those three columns. `docs/P2-ROSTER.md` does not move (no bucket changes size).
+- What no row credits after it: 446 → 261 of 47,409.
