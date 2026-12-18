@@ -46738,3 +46738,47 @@ rebase that left set CF's files as they were)
   run, as D585 §7 says: this head emits the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4
   gate were re-checked.
 - **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text.
+
+## D588 — Row 296 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPSHUFBITQMB and VFPCLASSPS/PD, the last two RESULTS INTO A MASK, plain and under a write mask
+
+**Why.** They end the bucket `AVX-512 (result into a mask)`. Read through the census's pipeline on 12-18: 25 instances, all zmm, all from
+a register, none under a write mask. VPSHUFBITQMB 21, all dav1d, into k1 to k4; VFPCLASSPD 2 and VFPCLASSPS 2, glibc, all `$0x5e` into k0
+(either zero, either infinity, or a negative finite number).
+
+### 1. The rules (SDM Vol. 2C, each form's Operation)
+1. **VPSHUFBITQMB** k1 {k2}, src1 (EVEX.vvvv), src2 (ModRM.rm or memory); KL = VL / 8. Bit 8i + j is bit (byte j of src2's quadword i, AND 0x3F)
+   of src1's quadword i. It is an integer form: MXCSR is neither read nor written.
+2. **VFPCLASSPS/PD** k1 {k2}, src (ModRM.rm or memory), imm8; KL = VL / w. Bit j is the OR, over the set bits of imm8, of element j's classes:
+   QNaN (0), +0 (1), −0 (2), +∞ (3), −∞ (4), denormal (5), negative finite (6), SNaN (7). A negative denormal is in classes 5 and 6.
+3. **MXCSR.DAZ.** Under it a denormal is the zero of its sign: class 1 or 2, and neither 5 nor 6. The Operation says so; I ask silicon.
+4. VFPCLASS raises no exception and writes no flag: not for an SNaN, not for a denormal, not with every exception unmasked.
+5. Both: the bit is ANDed with the write mask's, every bit at and above KL is zero, and any k register may be the destination, the write
+   mask's own included (the mask is read before the write). The forms take no `{z}`; a broadcast (VFPCLASS only) is not modelled.
+
+### 2. The model
+- Four `KCmp` arms, `.pshufbitqmb len dst src1 src2`, `.pshufbitqmbm len dst src1 ea`, `.fpclass dbl imm len dst src` and `.fpclassm dbl imm len dst ea`
+  (`imm : BitVec 8`), on `kcmpBits`, so a write mask needs nothing new: unlike D585's compares there is no flag to select.
+- **VFPCLASS reads MXCSR.DAZ and does not enter `withSimd`**, which halts under a flush mode (D432) because no arithmetic form models one. Here the whole
+  effect is one bit of the rule and silicon reads it, so the model answers. VRCP14 (D543) keeps the halt: its DAZ was never read.
+- A third table, `kbitTable`, three rows, beside `kcmpTable` and `kfcmpTable` on the one `Opmask result:` line.
+
+### 3. The silicon set (set CG), read BEFORE the Lean is written
+- Set CE's frame and probe, the k registers and MXCSR in and out. ⛔ VPSHUFBITQMB needs AVX512_BITALG (CPUID 07H.0:ECX[12]), which set CE's guard does
+  not read, so each row names the ECX bits it needs and is SKIPPED and counted without them, as set BW's are: an older Xeon still reads VFPCLASS.
+- VPSHUFBITQMB: every length, register and memory, both banks alone and together, plain and under a write mask. VFPCLASS: each class alone, none, all, 0x5e
+  and its complement 0xa1 at EVEX.512, pd and ps; 0x5e and 0xa1 at 128 and 256, from memory, and under a write mask. One function of each family has its
+  write mask as its destination.
+- VFPCLASS's elements walk a designed list: every class, both signs, the least and greatest of each; four rows a function, of which one has every
+  exception unmasked and one has DAZ set over denormals of both signs.
+- Every bit is derived twice: VPSHUFBITQMB by shifts on integers, and by strings of bits; VFPCLASS by the Operation's field tests, and by
+  comparisons of the sign-stripped pattern with the class boundaries.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, with no row SKIPPED on at least one of each, and DAZ as §1.3 says.
+- **P2.** Every wrong model is red. VPSHUFBITQMB: the operands swapped, the index read at 7 or 8 bits, the quadword fixed at 0, the bytes of a quadword
+  reversed, the index counted from the top bit. VFPCLASS: each of two classes exchanged (QNaN with SNaN, the zeros, the infinities), a negative
+  denormal left out of class 6, −0 or −∞ put in it, DAZ ignored, DAZ leaving class 6, the result an AND, a flag raised for an SNaN or a denormal. Both: the
+  write mask ignored, merged, or read after the write; the bits above KL kept; each register's bank aliased.
+- **P3.** The EVEX line moves by **+25** (dav1d +21, glibc +4); the uncredited table goes from 107 (D586's P3) to **82**, and no row of it is left in
+  `AVX-512 (result into a mask)`.
+- **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes, and no existing theorem's statement moves.
