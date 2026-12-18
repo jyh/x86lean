@@ -47374,10 +47374,11 @@ The join had been repaired once, at D578, for the sets before these. The preflig
 - **P2 HELD, after the rows were changed four times by their own selftests and before any silicon read the final ones:** the blind mask of §3; equalities with one equal element in a row, whose mask could hide it; nothing built above the length, so a wrong length showed nothing;
   and registers 0-15 alone below 512 bits, which shrank set CB's sealed population. (A first run read 226 and 171 rows with 0 disagreements too, before that last change.)
 - **P3 HELD.** `form_sweep.py` over this tree with these sets: 0 of 47,365 EVEX instances, over 0 forms, where it read 1,412 over 119; no other line of its page moves.
-- **P4 HELD.** No `.lean` file is in the diff. The census's figures are unmoved; its stamp of the probes' forms is new, 9,514 to 10,023.
+- **P4 HELD.** No `.lean` file is in the diff. The census's figures are unmoved; its stamp of the probes' forms is new, 9,514 to 10,023 (10,030 with §6).
 - **So the mask layer's reuse is read, not assumed, at every form the corpus has.** What is still only reused is a form outside the corpus: the model spells more shapes than these.
 
 ### 6. Row 325, SEALED before its silicon: the seven rows of sets BX and BY that §3 named
 - **Set CS** (`mk_evexkr_rows.py`): the rows are FOUND, not listed (a write mask that selects every element of its form), and they are §3's seven. Their texts and bytes are the two sets' own. Two rows each, under set CP's mask and its complement below the length, so that every element is once
   selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
 - **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
+- **READ (hwprobe 50373434378, eight hosted legs): HELD.** 14 rows, 0 disagreements on each of the five legs whose processor has AVX-512, three AMD EPYC 9V45 and two Intel Xeon; three EPYC 7763 refused by CPUID. The plant reds exactly its row on each. Nothing of §3 is left unread.
