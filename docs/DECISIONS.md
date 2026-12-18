@@ -46123,3 +46123,30 @@ can have are credited unmasked, so the mask is the only thing missing.
 - 1b: set CA (generator, probe, pins unit, ci.yml and hwprobe.yml), read on an Intel and an AMD part.
 - 2: P5's count committed, then the census rule and its regeneration. Then P6, the prose (README, TRUSTBASE), the
   registrations and the PR.
+
+### 6. Step 2, P5 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built.** A bucket `AVX-512 (masked, memory destination)`, split out of `AVX-512 (opmask, broadcast
+  or rounding)`: the operands carry `{%k1}`-`{%k7}`, no `{1toN}` and no `sae}`, and the last one (objdump's comment
+  dropped, its decorations dropped) is a memory reference. A mnemonic of set CA's `POP` there is credited exactly as its
+  register-file form is, key and class, by Z2-3a's rule.
+- **How this was read.** The rule was implemented a second time OUTSIDE the tree, by wrapping the census's own functions, and
+  the whole document was generated from it into a scratch file. Each figure below is a difference between that file and the
+  committed document. Its count equals §1's scan's. The two are not independent of each other (both go through the census's
+  pipeline and split operands the same way); what they are independent of is the code that will be committed.
+- **The count is 27**, the bound: dav1d 15 (`vmovdqu8` 9, `vmovdqu16`, `vmovdqu32` and `vmovdqu64` 2 each), x264 10
+  (`vmovaps` 4, `vmovdqa32` 4, `vmovdqu16` 2), glibc 2 (`vmovdqu8`). Today 23 read `outscope` and `vmovaps`' 4 `unmapped`.
+- **DEMAND-CENSUS.md moves only here:**
+  - the EVEX line: dav1d 36,027 → 36,042, x264 2,291 → 2,301, glibc 8,093 → 8,095 (the percentages print as they do now).
+    In every column the line's label gains the new clause;
+  - "mapped to a roster name the model HAS, but in a form its state cannot represent": dav1d 220 → 205, glibc 213 (0.04%) →
+    211 (0.03%), x264 19 (0.01%) → 13 (0.00%);
+  - "Not mapped at all": x264 243 → 239, the four `vmovaps`;
+  - the bucket tables: the new row holds dav1d 60, x264 15, glibc 2, and the old row falls by the same, 75 → 15, 17 → 2 and
+    168 → 166. The pooled assembly table reads 92 → 17 and 75. The 50 scatters are in the new row, uncredited;
+  - the header: the rules hash moves, and the forms stamp reads 7,834 → 7,878 probes (set CA's 44 functions).
+    `mnemonics=859` and the model sha do not move.
+- **The JSON moves in 61 leaves**, in those three columns and the pooled bucket table. They include the by-mnemonic lists D571
+  §11 missed: a credited store leaves `<m> (vector operand)` for `<m>` (dav1d `vmovdqu8` 56 → 65, `vmovdqu16` 29 → 31,
+  `vmovdqu32` 556 → 558, `vmovdqu64` 4 → 6; x264 `vmovdqa32` 201 → 205, `vmovdqu16` 10 → 12; glibc `vmovdqu8` 2 → 4).
+- **`docs/P2-ROSTER.md`** moves in its wave table only: the new row holds 75 at rank 13, where the old bucket stood with 92;
+  the old bucket falls to 17 at rank 16, and the five rows below it shift by one.
