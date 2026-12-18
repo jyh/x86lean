@@ -4855,6 +4855,62 @@ jobs:
           name: evexsae-${{ matrix.os }}
           path: hwprobe/evexsae*.out
 
+      # D585 (set CE, row 287): VCMPPS/PD INTO A MASK at EVEX, every predicate, plain and with `{sae}`. x86isa implements no EVEX
+      # encoding. A probe of its own (`evexkf_probe.c`: set BX's with MXCSR in and out, a seeded memory operand and a handler for
+      # SIGFPE): {sae} a rows run with every exception UNMASKED, so an #XM there is a FAULTED row. No CPUID bit beyond set AT's
+      # four, so `evexmov-ran` covers it.
+      - name: EVEX FP compares into a mask (set CE), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkf_rows.py --selftest
+          python3 mk_evexkf_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkf_rows.py ${v:+--$v} > evexkf_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkf_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkf_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexkf_probe${v:+_$v} evexkf_build${v:+_$v}.c evexkf_ops.S
+          done
+
+      - name: EVEX FP compares into a mask, controls (set CE; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkf_probe_plant > evexkf_plant.out; rc_plant=$?
+          ./evexkf_probe_plant-op > evexkf_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkf_plant.out || true
+          grep '^REFUSED' evexkf_plant-op.out || true
+          echo "evexkf plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkf_plant.out)" = 1
+          grep -q '^DIFF kf_pd_z_s_nlt_uq_c .*K REGISTERS DIFFER' evexkf_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kf_pd_z_r_eq:' evexkf_plant-op.out
+
+      - name: EVEX FP compares into a mask, referee (set CE; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkf_probe > evexkf.out; rc=$?
+          set -e
+          head -2 evexkf.out
+          grep -E '^DIFF|^REFUSED' evexkf.out || true
+          tail -1 evexkf.out
+          n=$(python3 mk_evexkf_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkf probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" evexkf.out
+
+      - name: EVEX FP compares into a mask (set CE), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkf-${{ matrix.os }}
+          path: hwprobe/evexkf*.out
+
       # D567 (set BU, Z2-1): THE OPMASK MOVES, KMOVB/KMOVW/KMOVD/KMOVQ between k registers, GPRs and memory (VEX 0F 90-93),
       # every (form, width), k0 and k7 as source and destination. x86isa implements none of its K entries (D566 section 2),
       # so this job is their only referee. A NEW probe (`kmask_probe.c`, k0-k7 seeded and read back). Its CPUID guard
