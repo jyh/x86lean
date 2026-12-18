@@ -3510,4 +3510,57 @@ theorem evexkm_k0_halts (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : B
 
 end Z31
 
+/-! ⭐ Z2-13 (D592, D593) — A BROADCAST IN A RESULT INTO A MASK OR A SELECT, AND THE COMPRESSIONS. The broadcast step leaves memory as it was, though it
+steps over a memory view; a broadcast FP compare stops; a compression with nothing selected keeps its destination, or zeroes it; and no compression
+moves MXCSR. -/
+namespace Z32
+
+private theorem halt_mem (t : Cpu) (m : MsErr) : (t.halt m).mem = t.mem := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+private theorem halt_mxcsr (t : Cpu) (m : MsErr) : (t.halt m).mxcsr = t.mxcsr := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+theorem kbcst_mem (f : KBcst) (s : Cpu) (nr : BitVec 64) : (stepKBcst f s nr).mem = s.mem := by
+  unfold stepKBcst
+  cases f with
+  | cmp wm c =>
+      dsimp only
+      split
+      · rfl
+      · exact halt_mem _ _
+  | sel wm z c =>
+      dsimp only
+      split
+      · rfl
+      · exact halt_mem _ _
+
+theorem kbcst_fcmp_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    (stepKBcst (.cmp wm (.fcmpm dbl p len dst a ea)) s nr).stopped = true :=
+  C10a.stopped_halt _ _
+
+private theorem fold_none (w : Nat) (src : BitVec 512) (l : List Nat) (acc : BitVec 512 × Nat) :
+    l.foldl (fun (acc : BitVec 512 × Nat) j =>
+      if (0#64).getLsbD j then (acc.1 ||| (BitVec.ofNat 512 (kcElem w j src) <<< (w * acc.2)), acc.2 + 1) else acc) acc = acc := by
+  induction l with
+  | nil => rfl
+  | cons j l ih => simpa using ih
+
+/-- A compression that selects nothing is its destination's old value, or zero under `{z}`. -/
+theorem compress_none (w n : Nat) (z : Bool) (old src : BitVec 512) :
+    compressBits w n 0#64 z old src = if z then 0 else old := by
+  have h := fold_none w src (List.range n) (0, 0)
+  unfold compressBits
+  rw [h]
+  cases z <;> simp
+
+theorem compress_mxcsr (wm : KReg) (z : Bool) (k : PackM) (len : EvexLen) (dst src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKSel wm z (.compress k len dst src) s nr).mxcsr = s.mxcsr := by
+  simp only [stepKSel]
+  split
+  · exact halt_mxcsr _ _
+  · cases dst <;> cases len <;> rfl
+
+end Z32
+
 end X86
