@@ -1721,6 +1721,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
       -- D429: the variable blends write a vector register and name no address.
       | .vexblendv .. | .vexblendv256 .. => false
+      -- ⭐ D609, in the SAME COMMIT as the constructors: the blends' memory forms READ memory and write a vector register.
+      | .vexblendm .. | .vexblendvm .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
       -- and its memory form READS its m32/m64.

@@ -44565,6 +44565,16 @@ take each element's select from the top bit of the mask register's element.
 - **P2.** Eleven wrong rules, each red on a row of every function it applies to: the upper half kept; the low lane alone written; the select inverted; the two high-lane rules exchanged; the address rounded down; 16 bytes read for both lanes; the second source from a
   register; the mask's low bit; byte granularity; the mask always the first source; the mask always the destination.
 - **P3.** `docs/FORM-COVERAGE.md` reads 0 in every class. No census figure moves: the seven were credited already.
+  ⛔ *Corrected before it was measured (12-18, after the seal, before the census ran):* one figure must move. `silicon_mem_modelled`, the memory instances whose mnemonic has a memory form here, rises by exactly **141**: dav1d 127, ffmpeg 12, glibc 2. Nothing credited and no total moves.
 - **P4.** The full differential reads record 59's line: no vector names a blend from memory, and x86isa has none.
 - **P5.** `step`'s body moves by two arms, so the sentences that cite its statement owe a re-read, as at every landing.
 - **P6 (the kernel's cost).** X86.Syntax and X86.Semantics rise, each inside its budget; its K rides the one this stack already owes.
+
+### 5. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD** (hwprobe 50371101272, five hosted legs, read before any Lean was written): 126 rows, 0 disagreements on an AMD EPYC 7763, two EPYC 9V74, an Intel Xeon 6975P-C and an Intel i7-8700B. Both plants red exactly their rows.
+- **P2 HELD.** The eleven wrong rules are red on a row of every function they apply to, once two faults of the first draft were mended, both found by its selftest before any silicon: an immediate that took nothing from memory at VEX.128, and a wrong lane rule for words that was the right one.
+- **The model.** Two constructors, two arms in `stepVex`, no new function. **All 126 rows are pinned by `decide`** (`Tests/AnchorsVexSilBM.lean`), one theorem a function. The whole tree builds, 166 jobs, 0 errors; the axiom gate reads CLEAN over 12,815 declarations; the built driver writes `docs/COVERAGE.md`.
+- **P3 HELD as corrected:** `docs/FORM-COVERAGE.md` reads 0 in every class, and the census moves by `silicon_mem_modelled` alone, +127, +12 and +2. **Every covered or silicon-credited user-space instance is now in an operand shape some referee has run.**
+- **P4 HELD, by identity:** the built driver's cases and its answers, 179,299 of each, are record 59's byte for byte, so its verdict is that record's.
+- ⛔ **P5 MISSED, in the cheap direction:** the arms are in `stepVex`, which `step` calls, so `step`'s body is unmoved and no sentence owes a re-read. The seal had read where the register arms' sentences are cited and not where their arms are.
+- **P6** waits for the K this stack owes: one NEW unit, Tests.AnchorsVexSilBM, to register on every surface before it.

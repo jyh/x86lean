@@ -820,8 +820,10 @@ jobs:
           python3 hwprobe/mk_vexsilaa_rows.py --selftest
           python3 hwprobe/mk_vexsilaa_anchors.py --selftest
           python3 hwprobe/mk_vexsilaa_anchors.py --check
-          # D609: the six VEX blends with a memory second source (set CR, vexsilbm), derived twice, 11 wrong rules
+          # D609: the six VEX blends with a memory second source (set CR, vexsilbm), derived twice, 11 wrong rules; its pins
           python3 hwprobe/mk_vexsilbm_rows.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --check
           # D430: part A (set AB, vexsilab), its own unit.
           python3 hwprobe/mk_vexsilab_rows.py --selftest
           python3 hwprobe/mk_vexsilab_anchors.py --selftest

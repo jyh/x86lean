@@ -2701,6 +2701,17 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexblendv256 k dst src1 src msk =>
       (s.setYmm dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))
                     (vblendvApply k (s.getYmmHi src1) (s.getYmmHi src) (s.getYmmHi msk))).setRip nr
+  -- ⭐ D609 — the blends from memory: the same two functions, SRC2 the 16 or 32 bytes at `ea`, no alignment check.
+  | .vexblendm k y dst src1 ea sel =>
+      let a := ea.addr s nr
+      let lo := vblendApply k (s.getXmm src1) (s.readMem128 a) sel
+      if y then (s.setYmm dst lo (vblendApply k (s.getYmmHi src1) (s.readMem128 (a + 16)) (k.hiSel sel))).setRip nr
+      else (s.setXmmVex128 dst lo).setRip nr
+  | .vexblendvm k y dst src1 ea msk =>
+      let a := ea.addr s nr
+      let lo := vblendvApply k (s.getXmm src1) (s.readMem128 a) (s.getXmm msk)
+      if y then (s.setYmm dst lo (vblendvApply k (s.getYmmHi src1) (s.readMem128 (a + 16)) (s.getYmmHi msk))).setRip nr
+      else (s.setXmmVex128 dst lo).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>

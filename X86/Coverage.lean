@@ -1950,9 +1950,9 @@ def siliconTable : List Row :=
   -- ⭐ D424: vpermq and the immediate blends, refereed by silicon (hwprobe `vexsilv`, `mk_vexsilv_rows.py`).
   , { mnemonic := "vpermq", shapes := "y,y,i · y,m,i", note := "VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMQ" }
-  , { mnemonic := "vpblendd", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register form only · x86isa refuses it (D424)",
+  , { mnemonic := "vpblendd", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register and memory second source, unaligned allowed · x86isa refuses it (D424, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDD" }
-  , { mnemonic := "vpblendw", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424)",
+  , { mnemonic := "vpblendw", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register and memory second source, unaligned allowed · x86isa refuses it (D424, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
   -- ⭐ D425: the AVX2 broadcasts, refereed by silicon (hwprobe `vexsilw`, `mk_vexsilw_rows.py`).
   , { mnemonic := "vpbroadcastb", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every byte := the source's low byte, from an xmm register or the byte at the address · x86isa refuses it (D425)",
@@ -2043,11 +2043,11 @@ def siliconTable : List Row :=
   , { mnemonic := "vlddqu", shapes := "x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (32 bytes), memory only: an unaligned load · x86isa refuses it (D428)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
   -- ⭐ D429: the variable blends, refereed by silicon (hwprobe `vexsilaa`, `mk_vexsilaa_rows.py`).
-  , { mnemonic := "vpblendvb", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vpblendvb", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDVB" }
-  , { mnemonic := "vblendvps", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vblendvps", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPS" }
-  , { mnemonic := "vblendvpd", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vblendvpd", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPD" }
   -- ⭐ D430 part A: existing functions at new shapes, refereed by silicon (hwprobe `vexsilab`, `mk_vexsilab_rows.py`).
   , { mnemonic := "vbroadcastss", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every dword := the source's low dword, from an xmm register or the 4 bytes at the address, unaligned allowed · x86isa refuses it (D430)",
@@ -2056,7 +2056,7 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
   , { mnemonic := "pblendw", shapes := "x,x,i", note := "legacy SSE4.1: word i := imm8[i] ? src : dst; YMM bits 255:128 PRESERVED · register form only · x86isa refuses it (D430)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
-  , { mnemonic := "vblendps", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register form only · x86isa refuses it (D430)",
+  , { mnemonic := "vblendps", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register and memory second source, unaligned allowed · x86isa refuses it (D430, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B BLENDPS" }
   -- ⭐ D431 part B, refereed by silicon (hwprobe `vexsilac`, `mk_vexsilac_rows.py`).
   , { mnemonic := "vpermd", shapes := "x,x,x · x,x,m", note := "VEX.256 only: dword i := src's dword (idx dword i & 7) over all 256 bits, idx = VEX.vvvv · register and m256 forms, unaligned allowed · x86isa refuses it (D431)",

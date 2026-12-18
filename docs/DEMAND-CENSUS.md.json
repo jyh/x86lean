@@ -2973,7 +2973,7 @@
   "silicon_mem": 4094,
   "vex_mem": 4189,
   "covered_mem_modelled": 199496,
-  "silicon_mem_modelled": 4092,
+  "silicon_mem_modelled": 4094,
   "vex_mem_modelled": 4189,
   "class": "compiler"
  },
@@ -4919,7 +4919,7 @@
   "silicon_mem": 13578,
   "vex_mem": 8957,
   "covered_mem_modelled": 72569,
-  "silicon_mem_modelled": 13440,
+  "silicon_mem_modelled": 13567,
   "vex_mem_modelled": 8957,
   "class": "asm"
  },
@@ -6653,7 +6653,7 @@
   "silicon_mem": 14766,
   "vex_mem": 18510,
   "covered_mem_modelled": 1141657,
-  "silicon_mem_modelled": 14416,
+  "silicon_mem_modelled": 14428,
   "vex_mem_modelled": 18510,
   "class": "asm"
  },
