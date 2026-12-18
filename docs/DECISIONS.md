@@ -45037,3 +45037,64 @@ outside it, so its title's "every" was 323 of 325.
 - **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
 - Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
 - ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.
+
+## D598 — Row 305: kent's notes on #280's second head (N1, L1, L3, L4): the preflight's accounting reads quotes, whole rules, and what a command is wrapped in
+
+**Why.** kent read D591 at aa8d8506 and concurred with notes. N1 was new in that commit and real: a `#` inside quotes ended the line, so `echo "row # 3" && python3 scripts/new_gate.py --odd` as a build step was neither run nor named.
+L1: five of D591's protections had no arm that fails when they are loosened. L3: the two set-up SKIPs were prefixes. L4: an inverted RUN command, or one given a variable, was run as the bare one. No line of today's `ci.yml` has any of these shapes.
+
+1. `uncomment` drops a shell comment only where the `#` begins a word outside quotes; a line whose quotes do not close keeps everything, so it fails closed.
+2. A set-up SKIP is a whole command: nothing but an operator, a redirection or the end may follow it.
+3. A RUN command behind `!` or a `NAME=value` is UNREAD, not run as something it is not.
+4. **The arms came first:** 12 new ones over the old code, seven of them red (the three quotes, the two set-up commands, the two wrapped commands), the others holding D591's protections against kent's mutants M1 to M5. Nine mutants of
+   the new code, M1 to M5 among them, are each red.
+5. The docstring names what is still not seen (L2): an interpreter not spelled `python` as a word, a `.py` file outside the four folders run by its path, and a `#` inside a string that spans lines.
+
+The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.
+
+## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
+
+**Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
+read against a list of eleven expected ones. `mk_evexkw_rows.py --check-population` was in that list and was red in fact, through four branches: 185 mnemonics derived from the model, 181 committed. It needed a built tree, so the list called it expected.
+
+### 1. The rule (`scripts/preflight_pool.py`)
+- A command is OK, RED (nonzero beside the others and again alone), CONTENTION (nonzero beside the others, 0 alone) or **UNREAD: a build it asked for was refused, whatever it then exited with.**
+- **The refusal is recorded by `lean_route.py`,** the one door every elaboration here goes through: when `X86LEAN_ROUTE_REFUSALS` names a file, each refusal is written there. It is not guessed from a message or an exit code, so a gate that swallows the
+  refusal and exits 0 is UNREAD too.
+- The exit is 1 for a red, 3 for an UNREAD command, 0 for neither. `--accept-unread` takes a whole command, and fails if that command was read. `--read-lean` reads each UNREAD command alone, on the lock.
+- **The list is the preflight's own:** `preflight.sh` runs in a copy with every script call intercepted and written down, so a gate added there needs no second list. The commands that take minutes start first.
+
+### 2. Checks
+- **Red first, on the branch's old tree:** over the three `--check-population` gates the pool exits 3 and names all three UNREAD; with `--read-lean` two read OK and `mk_evexkw_rows.py` is RED, 185 against 181.
+- `--selftest`, 23 arms, in `ci.yml`'s build job, with a wrapper of its own that refuses as the real one does; fifteen mutants of the pool and of `lean_route.py`'s record are each red.
+- ⛔ **Two faults of the first draft, both found by driving it.** The mutant that stops intercepting shell probes RAN them, and one queued on the real build lock: the lock is now refused while the list is written as well. And a relative `--logs`
+  was looked for from each copy's own folder, so three refused gates read RED: the path is made absolute, and the selftest passes a relative one.
+- ⚠️ **Not read by it, and said so:** master's last CI verdict, which is `preflight.sh`'s second half; and a tool that is missing for another reason than the lock. An absent driver is refused at the start, with the command that builds it.
+
+### 3. The first run of the whole list by it (12-18 PST)
+- **334 commands on a second, idle machine with twelve workers: 4.6 minutes, the Lean gates on the lock included.** The longest single command took 217 seconds there; on the loaded first machine the old pool's longest had taken 1,334. 324 read OK beside each other and eight
+  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for that machine's own
+  state, first a missing Python package and then a local `master` seventeen days old, which check 15 reads as the base tree; with both put right they read OK there too.
+- ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
+  dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
+
+### 4. kent's read of #282: the tool could itself count an unread command as green (12-18 PST)
+- ⛔ **H1, real, and this section's own subject.** `verdict` counted the RESULTS and never the list. A worker that died took its command with it, and with every copy failing the run printed ", of 0 commands" and exited 0. The count is of the list now: a command nothing finished
+  has NO READING, the dead worker is named, the exit is 1, and nothing can accept it.
+- **M1:** in a plain clone the merge commit `preflight.sh` makes lives in the list copy alone, so the gate that reads it was always red there. Every command reads the list copy's object store. (A linked worktree shares its own, which is why the first run was green.)
+- **M2:** imports that do not build were recorded as a refusal, so a broken tree read UNREAD and could be accepted. `lean_route.py` records two kinds: a build that NEVER STARTED is UNREAD; one that FAILED is RED, whatever the gate exits with. An acceptance prints the gate's exit code and its log.
+- **M3:** the delta budget's diff was dropped, under a docstring that said it was read. The derivation and the diff are one command of the list now. *(The first repair never ran: it carried two literal backslashes, and the arm that plants a changed budget is what said so.)*
+- **M4:** ten of seventeen mutants passed, because the arms called the parts and no arm ran the tool. Sixteen arms now drive the real command line over a small planted tree with its own wrapper. 37 mutants, kent's ten among them, are each red.
+- **The LOWs:** a `preflight.sh` that dies while its list is written is refused, for the list is cut short; a command that leaves a tracked file changed is named and its worker takes a fresh copy; the caller's own lock path is kept.
+- **D598's leftovers,** from the same read: a `\"` outside quotes and `$'...'` are read as bash reads them, a one-line `run:` that YAML folds with the line under it is refused, and the three protections without an arm have one.
+
+### 5. kent's second read: an arm that leaned on its author's machine, and four narrower holes (12-18 PST)
+- ⛔ **N1, real.** The arm that plants a merge commit ran `git commit-tree` with no identity. macOS guesses one, so it read green here; a CI runner has none, and `ci.yml` sets none. Reproduced with git told not to guess: one arm red, exit 1. The two lines carry an identity
+  now, and **the planted tree is read with the caller's identity hidden,** so an arm that leans on one is red on its author's machine too. An arm holds that.
+- **N2:** with no `--logs` the folder is removed at the end, and the acceptance named a file in it. The end of the log, at most 40 lines, is printed instead, for an accepted command and for a RED one; with `--logs` the path is named, and it is there.
+- **N3, N4:** what a command leaves behind is asked after each one, on the build lock too, and the question is now all that git sees: a new file, a second change to a file that was changed already, a change to a file git does not track.
+- **N5:** a record that exists is a record, an empty one too. **N6:** `\$'` and `$$'` open an ordinary quote, as bash reads them. **N7:** the budget's temporary file is removed, and it sits under TMPDIR.
+- **N9:** the exit's two terms, a command with no reading and a dead worker, each have an arm of their own; so have a failed build beside one that never started, a killed wrapper, and a caller's empty lock.
+- **Declared and not changed,** in the tool's own text: a build whose wrapper was killed counts as never started, for it gave no verdict (N8); a build asked for through another door than `lean_route.py`, or by a child that lost the variable,
+  in a gate that swallows the failure (L-d); the copies of a linked worktree share its one index and its refs (L-e); a leftover in a file git ignores.
+- 56 mutants, each red: the 37 of §4, and 19 for this section.
