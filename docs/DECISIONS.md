@@ -44477,3 +44477,37 @@ vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 8
 - ⭐ **What it reads where the opmask work is** (the unmerged Z2 stack, with its own census, the same day): 1,412 of 47,365 EVEX instances over 119 forms are in a shape no probe of that mnemonic ran, all but a few under a write mask or with a mask as the result (`vpbroadcastq m,y{k}` 126, `vptestnmb y,y,k` 116).
   Their credit is the mask layer's, refereed on other mnemonics. That is a declared reuse, and it is now a list.
 - The whole page is written in six seconds without the corpus, and 26 with it.
+
+## D605 — Row 321 (O4): SYSTEM MODE, PRICED READ-ONLY (D451's form); building any of it is the Captain's word
+
+**Why now.** He commissioned x87's moves and control words on 12-18 (council, ruling 6) and asked for this price beside them. Nothing is built here.
+
+- **Demand.** The kernel column (vmlinux 6.1, 2,781,898 instructions) is credited at 99.81 %; its residue is **5,115 instructions**, 5,072 of them in the ten classes below. One pass, by the census's own line rules; its total and its residue equal the published ones to the instruction.
+- **Split by what each needs,** with x86isa's own listing read beside it (a semantic function, or a line with none):
+
+| class | instructions | heads | x86isa has a function for | the state it needs |
+|---|---:|---|---|---|
+| S4 traps and returns | 2,131 | int3 1,427 · ud1 685 · iretq 12 · lretq 3 | int3, ud1, iret, syscall, sysret | none, for the two heads: each STOPS, as `ud2` does here already |
+| S1 the interrupt flag and the flags image | 1,355 | pushfq 476 · sti 454 · cli 411 · popfq 14 | all four | IF and IOPL (and the image's other bits), the privilege level as a constant 0 |
+| S7 ports | 732 | outb 394 · inb 198 · outw 44 · outl 43 | one form of OUT | an input stream (IN reads the world) and an output trace |
+| S2 SMAP and the segment bases | 266 | clac 158 · stac 74 · swapgs 22 | swapgs | AC; the kernel GS base |
+| S3 model-specific registers | 177 | wrmsr 133 · rdmsr 43 | both | a map from number to value, and which numbers fault |
+| S8 identification, time, random | 177 | rdtsc 110 · cpuid 41 · rdtscp 17 | rdtsc, cpuid, rdrand | none: an oracle's draw. 187 more in the user columns |
+| S6 TLB, caches, serialization | 80 | wbinvd 22 · prefetchw 16 · rdpkru 14 | invlpg | none, or the protection keys |
+| S10 virtualization, enclaves | 64 | vmmcall 27 · encls 23 · vmcall 9 | none | another machine beside this one |
+| S9 extended state | 55 | xrstor64 8 · xrstors64 8 · fninit 6 | fxsave, fxrstor | the XSAVE image |
+| S5 descriptor tables | 35 | verw 12 · lgdt 6 · lidt 4 | lgdt, lidt, sgdt, lldt, ltr | the tables' registers; their use is every segment load's |
+
+- ⛔ **A true over-claim found on the way: 345 kernel instructions are credited as `mov` and move a SYSTEM register:** a segment register 196, a control register 137, a debug register 12. `Operand` has none of them. No user-space column has one (D600 reads every shape there). The kernel figure is 345 high,
+  0.012 of a point. It wants a bucket of its own, as the 32-bit addresses got (D599): row 322, no word needed.
+- **What "system mode" is NOT in this table.** The instructions are the small part. A kernel's every memory access goes through the page tables and can fault into a handler: that is a translation layer under all 787,448 credited accesses, and a delivery path through the IDT. x86isa has both
+  (its system-level view, `paging.lisp`, `interrupt-servicing.lisp`); this model has neither, and no instruction count shows the cost.
+- **Referee.** x86isa, where the table names a function; whether each can be driven by this repository's harness, which runs its user-level view, is NOT MEASURED. Silicon reads ring 3 alone on the runners here, so S1's `pushfq`, S8 and the two stops can be probed today and nothing at ring 0 can.
+  A virtual machine on a runner would change that; whether the runners offer one is NOT MEASURED, and one probe job would say.
+- **Price, in order of what it buys:**
+  1. **T0, the two that stop** (`int3`, `ud1`: 2,112, 41 % of the residue): two rows in `ud2`'s form, refereed by x86isa and by silicon. A day's batch with no state field.
+  2. **T1, the flags image** (S1: 1,355): IF and IOPL in the flags record. One more field costs each whole-record proof one projection, which D263 measured as small on this record.
+  3. **T2, S8 as frame rows** (177, and 187 in user space): the undefined-bit oracle draws the result, as RDRAND's would; the theorem is the frame.
+  4. **T3, S2, S3 and S7** (1,175): the MSR map, AC, and an input stream with an output trace. The stream is a new kind of thing for this model.
+  5. **T4, real system mode:** the page walk, faults and delivery. A campaign of its own, not a tranche.
+- **REC:** T0 is worth taking whenever a batch has room, and T1 after it. T2 serves user space as much as the kernel. T3 and T4 only if a proof about kernel code is wanted: nothing in the present benchmark asks for one. **DEFAULT if no word: T0 and row 322 alone,** after the x87 commission.
