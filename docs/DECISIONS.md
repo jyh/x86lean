@@ -44095,6 +44095,19 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   - the set BC and BS generators' selftests, both anchors checks, `check_evex_elem`, `check_readme_snapshot`,
     private-paths, infra-names, coverage-prose and claims all green.
 
+### 8. Row 266: CI 50120571421's one red (kernel_drift --selftest, B3, rc 2) is this BRANCH TIP's history shape, not its content (12-17 PST)
+- **What B3 read:** master's ledger row for base ec73f2c5 (#271's merge) names head bfe70121, #273's branch. On master's
+  first-parent chain that row slides past #272 (2d933f5c, no reading input) onto #273's merge. This branch forked after
+  #272 and took #273 only through its second-parent merge of master (5677ce7d). So on this tip's own first-parent chain
+  the step after ec73f2c5 never reaches bfe70121, and `gap()` refuses the row as WRONG.
+- **The plant that decided it:** a `git commit-tree` of this tip's tree with parents b4706fc7 (FIRST) and 5677ce7d, which
+  is the shape of a PR's merge ref. On it, `kernel_drift.py --selftest` reads rc 0, 158 of 158 arms; in B3 the 105 rows
+  are each used once and none is unexplained.
+- **So:** a `workflow_dispatch` on this branch reds B3, and the PR's own run (`pull_request`, master first) does not.
+  Nothing in this tree is repaired.
+- **Open, a design question, not a defect:** whether `gap()` should NAME a row whose base is on the chain and whose head
+  is reachable only through a second parent, rather than refuse it.
+
 ## D561 — Z4's PR (row 267, O4), part 1: CI run 49680173542 (6fcbf72, dispatched) read by job, and Z4's 3 NEW units registered on all three surfaces (katmai, runner pool, `@ku`) BEFORE the K of record, each copied by script from what an instrument printed
 
 ### 1. CI run 49680173542, every job read (44 jobs: 41 success, 3 failure)
