@@ -45967,3 +45967,30 @@ mechanism from Z2-5a's selects. After Z2-5a they are the largest remaining maske
 - 1b: set BZ (generator, probe step, pins unit, ci.yml and hwprobe.yml) and BW-W's regenerated population, each read on an
   Intel and an AMD part.
 - 2: P5's count committed, then the census regenerated. Then P6, the registrations, and the PR.
+
+### 6. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **How.** At 882b2d8c, before any model change, two one-off readings outside this tree. (1) An independent count: every
+  `vmovdqu8`/`vmovdqu16` instance through the census's own pipeline, by column, mnemonic, bucket and today's class. (2) The
+  whole document, generated into a scratch file from the census's own model with the planned change simulated and nothing
+  else (the two names added to `names`, `silicon_evex` and set BW-W's population). Each surface below is a difference between
+  that file and the committed document, not a list from memory. One surface I would not have listed from memory is the
+  third line.
+- **The count is 100**, §1's bound, reached: dav1d 85 (`vmovdqu8` 56, `vmovdqu16` 29), x264 13 (`vmovdqu16` 10, `vmovdqu8`
+  3), glibc 2 (`vmovdqu8`), all in `AVX-512 (masked, register destination)`, all `unmapped` today. The 15 stores are in the
+  opmask bucket: dav1d 11 (9 and 2), glibc 2 (`vmovdqu8`), x264 2 (`vmovdqu16`).
+- **DEMAND-CENSUS.md moves in 8 places, and in no other:**
+  - the header stamp: `mnemonics=859 sha=868bff570dd7abeb rules=270e108fcaa9461d`; and the prose count 857 → 859 (the
+    differential 257 and the silicon 509 do not move: an EVEX row is carved out of both);
+  - the EVEX line: dav1d 35,942 (11.83%) → 36,027 (11.86%), x264 2,278 (0.60%) → 2,291 (0.61%), glibc 8,091 → 8,093
+    (1.34%);
+  - the line "mapped to a roster name the model HAS, but in a form its state cannot represent", which the 15 stores enter
+    because their names now map: dav1d 209 → 220, glibc 211 (0.03%) → 213 (0.04%), x264 17 (0.00%) → 19 (0.01%);
+  - "Not mapped at all": dav1d 171 (0.1%) → 75 (0.0%), x264 258 → 243, glibc 15,027 → 15,023 (all 115).
+  No bucket table, ranked list, memory-form figure or other column moves.
+- **The JSON moves in 19 leaves**, all in those three columns: `silicon_evex`, `silicon_evex_pct`, the new keys of
+  `silicon_evex_all` (`vmovdqu8`, `vmovdqu16`), and `miss_all`, where each store leaves the mnemonic's key for
+  `<m> (vector operand)`: dav1d `vmovdqu8` 65 → 56 and (vector operand) 9, `vmovdqu16` 31 → 29 and 2; x264 `vmovdqu16`
+  12 → 10 and 2; glibc `vmovdqu8` 4 → 2 and 2.
+- **The forms stamp:** probes 7,778 → 7,834 (set BZ's 48 functions; two for each of set BW-W's four new rows), vectors 1,835
+  unchanged.
+- `docs/P2-ROSTER.md`'s moves are derived from the simulated JSON and written here before it is regenerated.
