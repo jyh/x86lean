@@ -46619,3 +46619,13 @@ unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
   `{sae}` writing, faulting or clearing, and either source's bank aliased.
 - **P3.** The EVEX line moves by **+95**, all glibc; the uncredited table goes from 234 to **139**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 03:4x PST, hwprobe 50287847716, set CE at b4e10c2f)
+- **P1 HELD.** 148 functions, 444 rows. Eight legs ran the set and each reads `rows 444 disagreements 0`: Intel Xeon 6973P-C, Intel Xeon 6975P-C,
+  Intel Xeon Platinum 8573C (three legs), AMD EPYC 9V45 and AMD EPYC 9V74 (two legs). On every one the plant reds exactly its row and the wrong
+  instruction refuses the run. The eight listings are equal, processor lines aside (sha256/16 5b56d92dbb5da6bc). Four legs drew an AMD EPYC
+  7763, which has no AVX-512, and read nothing.
+- So at EVEX the mask's bit j is the VEX lane's truth for all 32 predicates, the bits at and above KL are zero, the flags are the OR over the whole EVEX
+  length, and `{sae}` writes none of them and takes no #XM.
+- **P2 HELD.** Fourteen wrong models, each red.
+- **Next:** the Lean (§2), then P3 to P5.
