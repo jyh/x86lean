@@ -47376,3 +47376,8 @@ The join had been repaired once, at D578, for the sets before these. The preflig
 - **P3 HELD.** `form_sweep.py` over this tree with these sets: 0 of 47,365 EVEX instances, over 0 forms, where it read 1,412 over 119; no other line of its page moves.
 - **P4 HELD.** No `.lean` file is in the diff. The census's figures are unmoved; its stamp of the probes' forms is new, 9,514 to 10,023.
 - **So the mask layer's reuse is read, not assumed, at every form the corpus has.** What is still only reused is a form outside the corpus: the model spells more shapes than these.
+
+### 6. Row 325, SEALED before its silicon: the seven rows of sets BX and BY that §3 named
+- **Set CS** (`mk_evexkr_rows.py`): the rows are FOUND, not listed (a write mask that selects every element of its form), and they are §3's seven. Their texts and bytes are the two sets' own. Two rows each, under set CP's mask and its complement below the length, so that every element is once
+  selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
+- **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
