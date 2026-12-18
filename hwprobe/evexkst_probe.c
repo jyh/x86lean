@@ -1,12 +1,13 @@
-/* hwprobe/evexkst_probe.c — D579 set CA (Z2-3b): the MASKED STORES, an opmask on an EVEX move to memory. x86isa refuses every
-   EVEX encoding (D481 §1), so a processor is the only referee. A NEW probe: set BW's frame seeds k0-k7 but takes no fault,
+/* hwprobe/evexkst_probe.c — D579 set CA (Z2-3b): the MASKED STORES, an opmask on an EVEX move to memory, and the alignment rule
+   of the masked moves (a store or a load at a misaligned address under a mask that selects nothing, one element, or
+   several). x86isa refuses every EVEX encoding (D481 §1), so a processor is the only referee. A NEW probe: set BW's frame seeds k0-k7 but takes no fault,
    and set AT's takes a #GP but seeds no opmask; neither has a page it may not touch.
    THE BUFFER is the 4096 bytes that end where a page with no access starts (two pages from mmap, the second PROT_NONE), so a
    row near its end straddles the two. Byte k of the buffer is ((k * 0x9E3779B97F4A7C15) mod 2^64) >> 56, set AL's function.
    Per row it seeds ZMM1-3 and ZMM17-19 (512 bits each), k0-k7 and the six arithmetic flags, sets RBX to buf + 2048 + off,
    runs one function of `evexkst_ops.S`, and compares with the row hwprobe/mk_evexkst_rows.py derived:
-     RUN   no signal; the six ZMM registers whole, the eight k registers and the six flags unchanged (a guard load's
-           destination excepted, whose want the row gives), and the whole buffer.
+     RUN   no signal; the six ZMM registers whole (a load's destination at the row's want), the eight k registers and the six
+           flags unchanged, and the whole buffer.
      #GP   SIGSEGV at the instruction, the buffer unchanged; on Linux si_code SI_KERNEL and si_addr 0 (set AS's signature).
      #UD   SIGILL at the instruction, the buffer unchanged.
      #PF   SIGSEGV at the instruction, si_code SEGV_ACCERR and si_addr in the guard page. The buffer is PRINTED, uncompared:

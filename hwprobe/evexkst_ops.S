@@ -325,3 +325,75 @@ AT(l_dqu64_z_2_k2_at)
         vmovdqu64 (%rbx), %zmm2 {%k2}               /* 62 f1 fe 4a 6f 13 */
         POST
 
+FN(a_aps_x_18_k3)
+        PRE
+AT(a_aps_x_18_k3_at)
+        vmovaps (%rbx), %xmm18 {%k3}                /* 62 e1 7c 0b 28 13 */
+        POST
+
+FN(a_aps_y_2_k4)
+        PRE
+AT(a_aps_y_2_k4_at)
+        vmovaps (%rbx), %ymm2 {%k4}                 /* 62 f1 7c 2c 28 13 */
+        POST
+
+FN(a_aps_z_18_k5)
+        PRE
+AT(a_aps_z_18_k5_at)
+        vmovaps (%rbx), %zmm18 {%k5}                /* 62 e1 7c 4d 28 13 */
+        POST
+
+FN(az_aps_z_2_k6)
+        PRE
+AT(az_aps_z_2_k6_at)
+        vmovaps (%rbx), %zmm2 {%k6} {z}             /* 62 f1 7c ce 28 13 */
+        POST
+
+FN(a_dqa32_x_2_k7)
+        PRE
+AT(a_dqa32_x_2_k7_at)
+        vmovdqa32 (%rbx), %xmm2 {%k7}               /* 62 f1 7d 0f 6f 13 */
+        POST
+
+FN(a_dqa32_y_18_k1)
+        PRE
+AT(a_dqa32_y_18_k1_at)
+        vmovdqa32 (%rbx), %ymm18 {%k1}              /* 62 e1 7d 29 6f 13 */
+        POST
+
+FN(a_dqa32_z_2_k2)
+        PRE
+AT(a_dqa32_z_2_k2_at)
+        vmovdqa32 (%rbx), %zmm2 {%k2}               /* 62 f1 7d 4a 6f 13 */
+        POST
+
+FN(az_dqa32_z_18_k3)
+        PRE
+AT(az_dqa32_z_18_k3_at)
+        vmovdqa32 (%rbx), %zmm18 {%k3} {z}          /* 62 e1 7d cb 6f 13 */
+        POST
+
+FN(a_dqa64_x_18_k4)
+        PRE
+AT(a_dqa64_x_18_k4_at)
+        vmovdqa64 (%rbx), %xmm18 {%k4}              /* 62 e1 fd 0c 6f 13 */
+        POST
+
+FN(a_dqa64_y_2_k5)
+        PRE
+AT(a_dqa64_y_2_k5_at)
+        vmovdqa64 (%rbx), %ymm2 {%k5}               /* 62 f1 fd 2d 6f 13 */
+        POST
+
+FN(a_dqa64_z_18_k6)
+        PRE
+AT(a_dqa64_z_18_k6_at)
+        vmovdqa64 (%rbx), %zmm18 {%k6}              /* 62 e1 fd 4e 6f 13 */
+        POST
+
+FN(az_dqa64_z_2_k7)
+        PRE
+AT(az_dqa64_z_2_k7_at)
+        vmovdqa64 (%rbx), %zmm2 {%k7} {z}           /* 62 f1 fd cf 6f 13 */
+        POST
+
