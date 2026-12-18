@@ -46490,3 +46490,47 @@ nothing in it says which AVX-512 instances have no credit of any kind.
   control and 159 of 159, and the census selftest 608 arms. Each process of the probe ran in its own clone, with a green
   control at its start and its end.
 - **Owed:** nothing of its own. It rides D581's PR.
+
+## D584 — Row 294 (O4), SEALED BEFORE ANY SILICON OR LEAN: VGETEXPPS/PD, and `{sae}` alone on a register form as `Op.evexs e`, stepped on an MXCSR view that keeps RC, with `stepEvex` untouched
+
+**Why.** D582's table puts VGETEXP first among the AVX-512 cells that need new semantics. Read through the census's pipeline on
+12-18, its demand is one shape: `{sae}, %zmm, %zmm`, unmasked, a register source, glibc only. VGETEXPPS 13 and VGETEXPPD 12.
+VGETMANT is the same shape (11; imm8 0x00, 0x08, 0x0b) and is the next design, not this one. D558 deferred the `{sae}` view until
+a wave had a use for it. This is that wave.
+
+### 1. The rule (SDM Vol. 2C, VGETEXPPD/VGETEXPPS: the tables and Operation)
+Each element x gives the exponent of its magnitude as a floating-point value of its own width: floor(log2 |x|), exact.
+1. x normal: the unbiased exponent e - bias, converted. An exponent of 0 gives +0.
+2. x denormal, MXCSR.DAZ clear: the exponent after normalising, e.g. 2^-149 gives -149. DE is raised. Under DAZ the model
+   refuses, as every SIMD floating-point step does (D432).
+3. x = +0 or -0: -infinity. NO flag: the SDM lists Invalid and Denormal for this instruction and no divide-by-zero.
+4. x = +infinity or -infinity: +infinity.
+5. A QNaN passes unchanged. An SNaN is quieted and IE is raised. **The sign is the open question:** the Operation text clears
+   the sign bit before it tests for a NaN, and the table says QNaN(SRC). Sealed: the NaN KEEPS its sign. Silicon decides.
+6. MXCSR.RC is not read: every result is exact.
+7. EVEX: bits 511:VL of the destination are zeroed.
+
+### 2. `{sae}` (EVEX.b on a register form that rounds nothing by the instruction)
+- `Op.evexs e` steps `e` by `stepEvex` on a view of MXCSR whose six masks are set and whose RC, DAZ, FTZ and sticky flags are
+  kept, then restores MXCSR. No flag is written and no #XM is taken. The view differs from `mxcsrErView` (D557) in RC alone.
+- `EvexOp.saeOk` names the forms that take it, at EVEX.512 and register forms only: the two new arms, VCVTPS2PD, VCVTTPS2DQ,
+  VCVTTPD2DQ, and VRNDSCALEPD, whose nonzero scale still halts (D542 §2). Any other form is #UD. clang's assembler is the third
+  source for the whole set, as for `erOk`.
+- EVEX.L'L under `{sae}` is not read by the model: the assembler's encoding is the one the rows run.
+
+### 3. The silicon set (set CD), read BEFORE the Lean is written
+- VGETEXPPS/PD at 128, 256 and 512 bits, register (four bank pairs) and memory (two), MXCSR in and expected; `{sae}` at 512 on
+  the two new mnemonics (four bank pairs) and on VCVTPS2PD, VCVTTPS2DQ and VCVTTPD2DQ (two), with every exception UNMASKED in
+  one row each, so an #XM is a FAULT row. Three rows a function. VRNDSCALEPD's `{sae}` is not read here and not credited.
+- Two derivations: exact values by `frexp`, and integer bit fields. A row on which they differ is refused.
+
+### 4. Predictions
+- **P1.** 0 disagreements on every leg that runs the set, at least one Intel and one AMD, the NaN's sign kept on both.
+- **P2.** The set's wrong models are each red: a denormal flushed, a denormal read as the minimum normal exponent, -infinity kept
+  for -infinity, a zero giving +0, a zero raising ZE, the exponent rounded and not floored, a NaN's sign cleared, an SNaN not
+  quieted, DE not raised, flags written under `{sae}`, the register banks aliased, and the upper bits kept.
+- **P3.** The EVEX line moves by **+27**, all glibc: VGETEXPPS 13, VGETEXPPD 12, and VCVTPS2PD's 2 `{sae}` uses, whose form is
+  already modelled. The uncredited table goes from 261 to 234 and loses exactly those three cells. VRNDSCALEPD's 5 and
+  VRNDSCALEPS's 2 stay uncredited.
+- **P4.** The full differential reads record 58's line: x86isa refuses every EVEX encoding, so no case moves.
+- **P5.** No theorem about an existing form changes its statement. `stepEvex` gains two arms and no other arm's text moves.
