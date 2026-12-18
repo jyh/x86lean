@@ -2948,6 +2948,52 @@ def KOp.mnemonic : KOp → String
   | .ortest sz .. => "kortest" ++ KOp.szSuffix sz
   | .test sz .. => "ktest" ++ KOp.szSuffix sz
 
+/-- ⭐ Z2-4a (D573): the predicate of a compare into a mask. The first eight are imm8[2:0] of VPCMP[U]{B,W,D,Q} (SDM Vol. 2C,
+VPCMPB/VPCMPUB: 0 EQ, 1 LT, 2 LE, 3 FALSE, 4 NEQ, 5 NLT, 6 NLE, 7 TRUE). `gt` is the named VPCMPGT{B,W,D,Q}: another opcode,
+the same function as signed NLE, spelled `gt`. VPCMPEQ{B,W,D,Q} is `eq` signed, spelled the same as VPCMP{B,W,D,Q} at 0. -/
+inductive CmpPred where
+  | eq | lt | le | fls | neq | nlt | nle | tru | gt
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-4a (D573): the predicate as objdump spells it inside the mnemonic. -/
+def CmpPred.name : CmpPred → String
+  | .eq => "eq" | .lt => "lt" | .le => "le" | .fls => "false" | .neq => "neq" | .nlt => "nlt" | .nle => "nle"
+  | .tru => "true" | .gt => "gt"
+
+/-- ⭐⭐ Z2-4a (D573): THE RESULTS INTO A MASK (F2's integer families), nested under one `Op` constructor (`Op.kcmp`) as
+`KOp` is. Element j (`w` bits) of the sources gives bit j of the k destination, for j < len/w; every bit at and above is
+zero (SDM `DEST[MAX_KL-1:KL] ← 0`). Intel order: `dst`, `src1` (EVEX.vvvv), `src2` (ModRM.rm, or memory). x86isa
+implements none of these (D481 §1): set BX on silicon is the referee. -/
+inductive KCmp where
+  /-- `vpcmp[u]{b,w,d,q} k1, src1, src2` and the named `vpcmpeq*`/`vpcmpgt*`: `u` reads the elements unsigned. -/
+  | pcmp (p : CmpPred) (u : Bool) (ew : Size) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)
+  /-- The same with a memory second source (len/8 bytes). -/
+  | pcmpm (p : CmpPred) (u : Bool) (ew : Size) (len : EvexLen) (dst : KReg) (src1 : ZReg) (ea : Ea)
+  /-- `vptestm{b,w,d,q}` (`n` false: SRC1[j] AND SRC2[j] is nonzero) and `vptestnm{b,w,d,q}` (`n`: it is zero). -/
+  | ptestm (n : Bool) (ew : Size) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)
+  /-- The same with a memory second source (len/8 bytes). -/
+  | ptestmm (n : Bool) (ew : Size) (len : EvexLen) (dst : KReg) (src1 : ZReg) (ea : Ea)
+  /-- `vpmov{b,w,d,q}2m k1, src`: element j's sign bit. Register source only (the SDM defines no memory form), and the
+  form takes no write mask. -/
+  | pmov2m (ew : Size) (len : EvexLen) (dst : KReg) (src : ZReg)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- Z2-4a (D573): the `Operand`s of a compare into a mask: its address, for the memory forms. -/
+def KCmp.operands : KCmp → List Operand
+  | .pcmpm _ _ _ _ _ _ ea | .ptestmm _ _ _ _ _ ea => [.mem ea]
+  | .pcmp .. | .ptestm .. | .pmov2m .. => []
+
+/-- Z2-4a (D573): does an operand carry a `lock`? Only a memory form has one to carry. -/
+def KCmp.anyLocked : KCmp → Bool
+  | .pcmpm _ _ _ _ _ _ ea | .ptestmm _ _ _ _ _ ea => ea.lock
+  | .pcmp .. | .ptestm .. | .pmov2m .. => false
+
+/-- Z2-4a (D573): the mnemonic, as objdump spells it (`vpcmpltub`, `vpcmpgtw`, `vptestnmd`, `vpmovb2m`). -/
+def KCmp.mnemonic : KCmp → String
+  | .pcmp p u ew .. | .pcmpm p u ew .. => "vpcmp" ++ p.name ++ (if u then "u" else "") ++ KOp.szSuffix ew
+  | .ptestm n ew .. | .ptestmm n ew .. => (if n then "vptestnm" else "vptestm") ++ KOp.szSuffix ew
+  | .pmov2m ew .. => "vpmov" ++ KOp.szSuffix ew ++ "2m"
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -4062,6 +4108,8 @@ inductive Op where
   | evexk (k : KReg) (z : Bool) (e : EvexOp)
   /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): F1's moves. -/
   | kop (k : KOp)
+  /-- ⭐⭐ Z2-4a (D573): a result into a mask (`KCmp`) under write mask `wm` (k0: unmasked, EVEX.aaa = 0). -/
+  | kcmp (wm : KReg) (c : KCmp)
   /-- ⭐⭐ V4 (D342) — AESENC / AESENCLAST between registers (legacy SSE, `66 0F 38 DC/DD /r`):
   `dst := round(dst, src)`, the destination the STATE and `src` the round key; bits 255:128 of
   the destination's YMM register are PRESERVED (`setXmm`).  No flag is written.  x86isa refuses
@@ -4386,6 +4434,7 @@ def opOperands : Op → List Operand
   | .evexr _ e => e.operands
   | .evexk _ _ e => e.operands
   | .kop k => k.operands
+  | .kcmp _ c => c.operands
   | .vaes .. => []
   | .vddupM _ ea => [.mem ea]
   -- ⚠️ NAMED even though nothing reads it — see `Op.prefetch`.
@@ -4623,6 +4672,7 @@ def Op.anyLocked : Op → Bool
   | .evexr _ e => e.anyLocked
   | .evexk _ _ e => e.anyLocked
   | .kop k => k.anyLocked
+  | .kcmp _ c => c.anyLocked
   | .vaes .. => false
   | .vddupM _ ea => ea.lock
   | .prefetch _ ea => ea.lock
@@ -4761,6 +4811,9 @@ theorem EvexOp.anyLocked_eq (e : EvexOp) : e.anyLocked = e.operands.any Operand.
 theorem KOp.anyLocked_eq (k : KOp) : k.anyLocked = k.operands.any Operand.locked := by
   cases k <;> simp [KOp.anyLocked, KOp.operands, Operand.locked]
 
+theorem KCmp.anyLocked_eq (c : KCmp) : c.anyLocked = c.operands.any Operand.locked := by
+  cases c <;> simp [KCmp.anyLocked, KCmp.operands, Operand.locked]
+
 /-- ⛔⛔ AND THE DUPLICATE IS GATED BY THE COMPILER.  `anyLocked` above is a
 SECOND walk over the same operand structure `opOperands` describes, written out
 per constructor because that is what `simp` can reduce cheaply — and a second
@@ -4790,6 +4843,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case evexk _ _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-1 (D567): the opmask forms, by their own lemma.
   case kop k => simpa [Op.anyLocked, opOperands] using KOp.anyLocked_eq k
+  -- Z2-4a (D573): the results into a mask, by their own lemma.
+  case kcmp _ c => simpa [Op.anyLocked, opOperands] using KCmp.anyLocked_eq c
   all_goals simp [Op.anyLocked, opOperands, Operand.locked]
 
 /-- ⭐⭐ IS A `lock` FLAG SET ON A FORM THE SDM DOES NOT ALLOW IT ON?
@@ -4918,6 +4973,7 @@ def Op.mnemonic : Op → String
   | .evexr _ e => e.mnemonic
   | .evexk _ _ e => e.mnemonic
   | .kop k => k.mnemonic
+  | .kcmp _ c => c.mnemonic
   | .vaes k .. => k.mnemonic
   -- ⚠️ FOUR MNEMONICS FROM TWO FIELDS, and neither may be dropped: `ordered`
   -- picks the opcode byte (`0f 2f` / `0f 2e`) and `sz` picks the format.

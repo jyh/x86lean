@@ -2540,6 +2540,45 @@ def maskSelect (w : Nat) (len : EvexLen) (m : BitVec 64) (z : Bool) (old new : B
   let M := elemMask w (len.bits / w) m
   (new &&& M) ||| (if z then 0 else old &&& ~~~M)
 
+/-- ⭐ Z2-4a (D573): element `j` (`w` bits) of a 512-bit value, as a natural number. -/
+def kcElem (w j : Nat) (v : BitVec 512) : Nat := (v >>> (j * w)).toNat % 2 ^ w
+
+/-- ⭐ Z2-4a (D573): the predicate on two `w`-bit elements, read unsigned (`u`) or signed. The signed order is the unsigned
+order of each element with its top bit flipped (`bias`). `gt` (VPCMPGT) is signed whatever `u` says. -/
+def cmpPredHolds (p : CmpPred) (u : Bool) (w a b : Nat) : Bool :=
+  let bias := fun (x : Nat) => (x + 2 ^ (w - 1)) % 2 ^ w
+  let x := if u then a else bias a
+  let y := if u then b else bias b
+  match p with
+  | .eq => a == b | .lt => decide (x < y) | .le => decide (x ≤ y) | .fls => false | .neq => a != b
+  | .nlt => !decide (x < y) | .nle => !decide (x ≤ y) | .tru => true | .gt => decide (bias b < bias a)
+
+/-- ⭐ Z2-4a (D573): the bits of a result into a mask. Bit j, for j < n, is `f j` ANDed with bit j of the write mask `m`;
+every bit at and above n is zero (SDM `DEST[MAX_KL-1:KL] ← 0`). -/
+def kcmpBits (n : Nat) (m : BitVec 64) (f : Nat → Bool) : BitVec 64 :=
+  (List.range n).foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) 0
+
+/-- ⭐⭐⭐ Z2-4a (D573) — `step` over `Op.kcmp`, THE RESULTS INTO A MASK. The write mask is k0's all ones when `wm` is k0
+(EVEX.aaa = 0 is unmasked), else `wm`'s value; all 64 bits of `dst` are written. `pmov2m` under a write mask halts #UD:
+the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX):
+x86isa implements no EVEX form (D481 §1). -/
+def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+  let go (ew : Size) (len : EvexLen) (dst : KReg) (f : Nat → Nat → Nat → Bool) (a b : BitVec 512) : Cpu :=
+    (s.setK dst (kcmpBits (len.bits / ew.bits) m fun j => f ew.bits (kcElem ew.bits j a) (kcElem ew.bits j b))).setRip nr
+  match c with
+  | .pcmp p u ew len dst src1 src2 =>
+      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.getZmm src2)
+  | .pcmpm p u ew len dst src1 ea =>
+      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .ptestm n ew len dst src1 src2 =>
+      go ew len dst (fun _ x y => (x &&& y != 0) != n) (s.getZmm src1) (s.getZmm src2)
+  | .ptestmm n ew len dst src1 ea =>
+      go ew len dst (fun _ x y => (x &&& y != 0) != n) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .pmov2m ew len dst src =>
+      if wm = .k0 then go ew len dst (fun wb x _ => decide (2 ^ (wb - 1) ≤ x)) (s.getZmm src) 0
+      else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+
 /-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged; then its
 destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
 value BEFORE the step, at the form's mask width (`EvexOp.elem`, Z4-0), under `k`.
@@ -3281,6 +3320,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexk k z e => stepEvexMask k z e s nr
   -- Z2-1 (D567): the opmask moves, through `stepKOp`.
   | .kop k => stepKOp k s nr
+  -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
+  | .kcmp wm c => stepKCmp wm c s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

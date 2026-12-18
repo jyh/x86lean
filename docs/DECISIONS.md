@@ -45189,3 +45189,35 @@ masked operation, and F2 is that compare.
   Step 1b: set BX, both vendors, and `Tests/AnchorsKcmp.lean`. Step 2: the census credit, its count first. Then P6, the
   registrations of the new units on every surface, and Z2-4's K. Z2-4a stacks on Z2-3 (paris/z2-3-mask), whose PR
   follows #279.
+
+### 6. Step 1a BUILT: the model's arms (silicon, pins and the census credit are step 1b and step 2)
+- **The arms:** `CmpPred` and `KCmp`, with `operands`, `anyLocked` and `mnemonic` and the lemma `KCmp.anyLocked_eq`
+  (X86/Syntax.lean, beside `KOp`). `Op.kcmp (wm : KReg) (c : KCmp)` with its `operands`, `anyLocked` and `mnemonic` rows
+  and its case of `Op.anyLocked_eq`. In X86/Semantics.lean, beside `stepEvexMask`: `kcElem`, `cmpPredHolds`, `kcmpBits`
+  and `stepKCmp`, and `step`'s dispatch row. Tests/Coverage.lean's `isMemDestVector` gains its row in the same commit (a
+  result into a mask never writes memory; its `Ea` is a source).
+- **One refinement of §2.1, as built:** `CmpPred` carries a ninth value, `gt`. The named VPCMPGT and signed `nle` are the
+  same function, but objdump spells one `vpcmpgtw` and the other `vpcmpnlew`. A form's mnemonic is what the census
+  joins on, so the spelling has to be in the syntax. `gt` is signed whatever `u` says (VPCMPGT has no unsigned form).
+- **The signed order** is the unsigned order of each element with its top bit flipped, so `cmpPredHolds` is Nat
+  arithmetic only, and `decide` can reduce it for the pins.
+- **Driven on the model** (a scratch file through `lean_route`, not committed). The bytes are FF/01, 03/04, 05/05 and
+  80/01, then zeros. Unsigned lt reads 0x2, signed lt 0xb, eq 0xfff4, signed gt 0, unsigned nle 0x9. Eq under a write
+  mask of 0x…00f0, whose bits at and above 16 are set, reads 0xf0. `true` at 512 over bytes reads all 64 bits. `true`
+  at 256 over dwords reads 0xff with the destination seeded all ones, so the bits above 8 are written zero. ptestm reads
+  0x5, ptestnm 0xfffa, and `vpmovb2m` 0x9. `vpmovb2m` under a write mask stops the model (#UD). The mnemonics read
+  `vpcmpnleub` and `vptestnmd`. All 14 values are the ones written beside them before the run.
+- **P1 HELD for the arms:** `saltbuild` through `lean_route` rc 0 (yukon, 12-17 19:06-19:2x PST), 172 jobs, 0 tagged
+  errors (both orders). No existing proof was edited except `Op.anyLocked_eq`, a `cases` over `Op` that gains the new
+  constructor's case. The first build named `w` as a binder 14 times, and Lean warned that it resembles `Size.w`. The
+  binder is now `ew`, and the rebuild reads 0 warnings in the new code (135 in all, against 151).
+- **README's count corrected in the same act:** `inductive Op` has 165 constructors, and the sentence now reads "83 of the
+  165". `check_readme_snapshot` reads CLEAN, and a census of "164" beside "constructor" over every tracked text file
+  finds no other copy.
+- **A departure from §5, declared:** §5 put "a gate that reads every arm's predicate and width against the source" in
+  step 1a. No second table exists for such a gate to read against: the arms ARE the definition, and a gate reading
+  them against the source reads the definition against itself. That check moves to step 1b: the set BX generator's
+  textbook is written from the SDM's pseudocode, independently of the model, and P4's pins compare the model with it on
+  every row.
+- **Owed:** step 1b (set BX on set BW's frame: `evexk_probe.c` already reads k0-k7 back, so the rows reuse it), both
+  vendors, `Tests/AnchorsKcmp.lean` · step 2 (the census credit, its count first) · P6 · the registrations.
