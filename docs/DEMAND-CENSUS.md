@@ -1217,6 +1217,76 @@ Symbol maps were found for **0 of 1** objects in this column. ⛔ **No symbol ma
 | MMX (mm) | 1 | 0.00% | `emms` |
 | AVX (state) | 1 | 0.00% | `vzeroupper` |
 
+## AVX-512: what no row credits
+
+261 of 47,409 AVX-512 instances are credited by no row: neither on an EVEX line (47,117) nor to a bound (31). This table ORDERS WORK. Its counts are summed over columns of different classes, so no percentage is taken of them (the rule above stands). An instance here is one the census does not credit; some the model may still step (an under-claim is listed, never hidden).
+
+| instances | mnemonic | bucket | columns |
+|---:|---|---|---|
+| 21 | `vpshufbitqmb` | AVX-512 (result into a mask) | dav1d 21 |
+| 13 | `vgetexpps` | AVX-512 (opmask, broadcast or rounding) | glibc 13 |
+| 12 | `vgetexppd` | AVX-512 (opmask, broadcast or rounding) | glibc 12 |
+| 9 | `vcmplt_oqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 9 |
+| 9 | `vcmpnlt_uqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 9 |
+| 8 | `vaddpd` | AVX-512 (opmask, broadcast or rounding) | glibc 8 |
+| 8 | `vcmpnlt_uqps` | AVX-512 (opmask, broadcast or rounding) | glibc 8 |
+| 8 | `vminpd` | AVX-512 (opmask, broadcast or rounding) | glibc 8 |
+| 8 | `vpunpcklqdq` | AVX-512 (opmask, broadcast or rounding) | dav1d 8 |
+| 6 | `vscalefpd` | AVX-512 (embedded rounding, unmasked) | glibc 6 |
+| 6 | `vcmpnle_uqps` | AVX-512 (opmask, broadcast or rounding) | glibc 6 |
+| 6 | `vgetmantpd` | AVX-512 (opmask, broadcast or rounding) | glibc 6 |
+| 6 | `vminps` | AVX-512 (opmask, broadcast or rounding) | glibc 6 |
+| 5 | `vscalefps` | AVX-512 (embedded rounding, unmasked) | glibc 5 |
+| 5 | `vaddps` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 5 | `vcmplt_oqps` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 5 | `vcmpneqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 5 | `vgetmantps` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 5 | `vmaxpd` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 5 | `vptestmd` | AVX-512 (opmask, broadcast or rounding) | dav1d 5 |
+| 5 | `vrndscalepd` | AVX-512 (opmask, broadcast or rounding) | glibc 5 |
+| 4 | `vmulps` | AVX-512 (masked, register destination) | x264 4 |
+| 4 | `vpcompressd` | AVX-512 (masked, register destination) | x264 4 |
+| 4 | `vcmpge_oqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 4 |
+| 4 | `vcmpnle_uqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 4 |
+| 4 | `vmaxps` | AVX-512 (opmask, broadcast or rounding) | glibc 4 |
+| 4 | `vmulps` | AVX-512 (opmask, broadcast or rounding) | glibc 4 |
+| 4 | `vcmple_oqpd` | AVX-512 (result into a mask) | glibc 4 |
+| 4 | `vcmpnle_uqpd` | AVX-512 (result into a mask) | glibc 4 |
+| 4 | `vcmpnlt_uqpd` | AVX-512 (result into a mask) | glibc 4 |
+| 4 | `vcmpunordpd` | AVX-512 (result into a mask) | glibc 4 |
+| 3 | `vcmpge_oqps` | AVX-512 (opmask, broadcast or rounding) | glibc 3 |
+| 3 | `vcmpunordpd` | AVX-512 (opmask, broadcast or rounding) | glibc 3 |
+| 3 | `vrcp28pd` | AVX-512 (register file) | glibc 3 |
+| 3 | `vcmpgt_oqpd` | AVX-512 (result into a mask) | glibc 3 |
+| 3 | `vcmple_oqps` | AVX-512 (result into a mask) | glibc 3 |
+| 3 | `vcmpnle_uqps` | AVX-512 (result into a mask) | glibc 3 |
+| 2 | `vpmaxud` | AVX-512 (broadcast, unmasked) | dav1d 2 |
+| 2 | `vdivps` | AVX-512 (embedded rounding, unmasked) | x264 2 |
+| 2 | `vcmple_oqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vcmple_oqps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vcmpneqps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vcmpngt_uqpd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vcmpunordps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vcvtps2pd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vmulpd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vpcmpnleud` | AVX-512 (opmask, broadcast or rounding) | x264 2 |
+| 2 | `vreducepd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vreduceps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vrndscaleps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vsubpd` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vsubps` | AVX-512 (opmask, broadcast or rounding) | glibc 2 |
+| 2 | `vfpclasspd` | AVX-512 (result into a mask) | glibc 2 |
+| 2 | `vfpclassps` | AVX-512 (result into a mask) | glibc 2 |
+| 1 | `vdivpd` | AVX-512 (embedded rounding, unmasked) | glibc 1 |
+| 1 | `vcmpeqps` | AVX-512 (opmask, broadcast or rounding) | glibc 1 |
+| 1 | `vcmpgt_oqps` | AVX-512 (opmask, broadcast or rounding) | glibc 1 |
+| 1 | `vcmpngt_uqps` | AVX-512 (opmask, broadcast or rounding) | glibc 1 |
+| 1 | `vpaddd` | AVX-512 (opmask, broadcast or rounding) | dav1d 1 |
+| 1 | `vpblendmd` | AVX-512 (opmask, broadcast or rounding) | dav1d 1 |
+| 1 | `vpcmpnled` | AVX-512 (opmask, broadcast or rounding) | glibc 1 |
+| 1 | `vrangeps` | AVX-512 (opmask, broadcast or rounding) | glibc 1 |
+| 1 | `vcmplt_oqpd` | AVX-512 (result into a mask) | glibc 1 |
+
 ## The controls, and the one that fired
 
 Pre-registered before the corpus was downloaded, and riding in the same run as the result they license — because a split measured with no control is a number with no condition.

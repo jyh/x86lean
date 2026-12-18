@@ -2351,6 +2351,86 @@ def model_stamp(model):
     rh = hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
     return len(names_of(model)), h, rh
 
+RESIDUE_HEAD = "## AVX-512: what no row credits"
+
+
+def avx512_residue(results, model):
+    """⭐ Row 292 (D582): ({(bucket, mnemonic): {column: n}}, {class: n}, why) over every column's `miss_by_ext`, in the AVX-512
+    buckets: the instances `_decide` classes neither `silicon-evex` nor `bound`. `why` is None, or the identity that failed:
+    all classes must sum to the bucket tables' AVX-512 instances, and `silicon-evex` to the published EVEX lines, so a
+    partial reading is refused and never printed as a short list."""
+    rows, by = collections.defaultdict(dict), collections.Counter()
+    cols = {g: c for g, c in results.items() if isinstance(c, dict) and "miss_by_ext" in c}
+    for g in sorted(cols):
+        for m, exts in cols[g]["miss_by_ext"].items():
+            mn = m.replace(" (vector operand)", "")
+            for e, n in exts.items():
+                if e in AVX512_BUCKETS:
+                    k = _decide(mn, e, model)[2]
+                    by[k] += n
+                    if k not in ("silicon-evex", "bound"):
+                        rows[(e, mn)][g] = rows[(e, mn)].get(g, 0) + n
+    want = sum(n for c in cols.values() for e, n in c["ext"].items() if e in AVX512_BUCKETS)
+    line = sum(c.get("silicon_evex", 0) for c in cols.values())
+    why = None
+    if sum(by.values()) != want:
+        why = f"the classes sum to {sum(by.values()):,}, the bucket tables to {want:,}"
+    elif by["silicon-evex"] != line:
+        why = f"`silicon-evex` sums to {by['silicon-evex']:,}, the published EVEX lines to {line:,}"
+    return dict(rows), dict(by), why
+
+
+def residue_section(results, model):
+    """⭐ Row 292 (D582): (the section's text, why it is refused or None). One function writes it and `--check` re-derives it."""
+    rows, by, why = avx512_residue(results, model)
+    if why:
+        return "", why
+    left = sum(sum(c.values()) for c in rows.values())
+    out = [RESIDUE_HEAD, "",
+           f"{left:,} of {sum(by.values()):,} AVX-512 instances are credited by no row: neither on an EVEX line "
+           f"({by.get('silicon-evex', 0):,}) nor to a bound ({by.get('bound', 0):,}). This table ORDERS WORK. Its counts are summed over "
+           f"columns of different classes, so no percentage is taken of them (the rule above stands). An instance here "
+           f"is one the census does not credit; some the model may still step (an under-claim is listed, never hidden).", "",
+           "| instances | mnemonic | bucket | columns |", "|---:|---|---|---|"]
+    for (e, m), c in sorted(rows.items(), key=lambda x: (-sum(x[1].values()), x[0])):
+        out.append(f"| {sum(c.values()):,} | `{m}` | {e} | " + ", ".join(f"{g} {n:,}" for g, n in sorted(c.items())) + " |")
+    return "\n".join(out) + "\n", None
+
+
+def residue_drift(text, results, model):
+    """⭐ Row 292 (D582): why the document's section is not the one its own JSON derives, or None."""
+    want, why = residue_section(results, model)
+    if why:
+        return why
+    i = text.find("\n" + RESIDUE_HEAD + "\n")
+    if i < 0:
+        return f"the document has no `{RESIDUE_HEAD}` section"
+    j = text.find("\n## ", i + 2)
+    got = text[i + 1:j if j >= 0 else len(text)].rstrip("\n") + "\n"
+    if got == want:
+        return None
+    a, b = got.split("\n"), want.split("\n")
+    k = next((k for k in range(max(len(a), len(b))) if k >= len(a) or k >= len(b) or a[k] != b[k]), 0)
+    return f"the section differs from its JSON, first at its line {k + 1}: {(a[k] if k < len(a) else '(absent)')[:80]!r}"
+
+
+def check_residue(out_path):
+    """⭐ Row 292 (D582): `--check`'s second half: the section re-derived from the committed JSON (no corpus needed)."""
+    import json
+    try:
+        text = open(os.path.join(root, out_path), encoding="utf-8").read()
+        results = json.load(open(os.path.join(root, out_path + ".json"), encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"⛔ D582: {out_path} or its JSON cannot be read ({e}).")
+        return 2
+    why = residue_drift(text, results, model_mnemonics())
+    if why:
+        print(f"⛔ D582: {out_path}'s AVX-512 residue: {why}. Regenerate: demand_census.py --corpus <dir>.")
+        return 1
+    print(f"AVX-512 residue: CLEAN — `{RESIDUE_HEAD}` is what {out_path}.json and `_decide` derive.")
+    return 0
+
+
 def check_stale(out_path):
     model = model_mnemonics()
     n, h, rh = model_stamp(model)
@@ -3931,6 +4011,32 @@ def _selftest_arms(tally):
         f"D581: report()'s EVEX line {_rv['silicon_evex']} = {_rv['silicon_evex_all']} (want 7: evex:vpgatherdd 4, "
         f"evex:vpscatterdq 3; the VEX gather is another line's); covered {_rv['covered']} of {_rv['total']}", "vsib-line")
     d337 += 1
+    # ⭐ Row 292 (D582): the residue over a fixture of two columns: what is credited (silicon-evex, bound) is left out, what is not
+    # (unmapped, outscope) is listed by column; each identity refuses a column that breaks it; `--check`'s comparison reds an
+    # edited count, a dropped row and an absent section, beside the section the fixture derives.
+    _col = lambda miss, ext, evx: dict(miss_by_ext=miss, ext=ext, silicon_evex=evx)
+    _R = {"a": _col({"vpaddb (vector operand)": {AVX512_MASK: 5}, "vgetexppd": {AVX512_FEAT: 3}, "vrcp14pd": {AVX512_REG: 2},
+                     "addps": {"SSE-legacy (xmm)": 9}}, {AVX512_MASK: 5, AVX512_FEAT: 3, AVX512_REG: 2, "SSE-legacy (xmm)": 9}, 5),
+          "b": _col({"vgetexppd": {AVX512_FEAT: 1}, "vaddpd": {AVX512_FEAT: 4}}, {AVX512_FEAT: 5}, 0), "_asm_pooled": {"total": 1}}
+    _rw, _by, _why = avx512_residue(_R, _M)
+    arm(_why is None and _rw == {(AVX512_FEAT, "vgetexppd"): {"a": 3, "b": 1}, (AVX512_FEAT, "vaddpd"): {"b": 4}}
+        and _by.get("silicon-evex") == 5 and _by.get("bound") == 2,
+        f"D582: the residue lists what no row credits, by column ({ {m: c for (_e, m), c in _rw.items()} }); credited {_by}", "residue-rows")
+    _bad1 = dict(_R, b=dict(_R["b"], ext={AVX512_FEAT: 6}))
+    arm("bucket tables" in (avx512_residue(_bad1, _M)[2] or ""), "D582: a column whose classes do not sum to its bucket table is refused",
+        "residue-total")
+    _bad2 = dict(_R, a=dict(_R["a"], silicon_evex=4))
+    arm("EVEX lines" in (avx512_residue(_bad2, _M)[2] or ""), "D582: a residue that disagrees with the published EVEX line is refused",
+        "residue-line")
+    _doc = "# x\n\n" + residue_section(_R, _M)[0] + "\n## The controls\n"
+    arm(residue_drift(_doc, _R, _M) is None and residue_drift(_doc.replace("| 4 | `vaddpd`", "| 5 | `vaddpd`"), _R, _M) is not None
+        and "no `" in residue_drift(_doc.replace(RESIDUE_HEAD, "## y"), _R, _M)
+        and residue_drift("\n".join(x for x in _doc.split("\n") if "vgetexppd" not in x), _R, _M) is not None,
+        "D582: --check's comparison accepts the derived section, and reds an edited count, a dropped row and an absent section", "residue-drift")
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rc = check_residue("docs/DEMAND-CENSUS.md")
+    arm(_rc == 0, "D582: the shipped document's section is what its JSON derives", "residue-shipped")
+    d337 += 5
     _real_decide = _decide
     for _lbl, _m, _x, _f in (("kcmp_refusal", "vpcmpeqb", AVX512_KSRC, lambda: kcmp_refusal(_kcm, _kcm, _M)),
                              ("ksel_refusal", "vpmovm2d", AVX512_KREG, lambda: ksel_refusal(_ksl, _ksl, _M)),
@@ -5311,7 +5417,7 @@ def main():
     if args.selftest:
         return selftest()
     if args.check:
-        return check_stale(args.out)
+        return check_stale(args.out) or check_residue(args.out)
     if not args.corpus:
         print("⛔ --corpus is required")
         return 2
@@ -5453,6 +5559,12 @@ def main():
                                               vex=vex_n, vex_pct=100.0*vex_n/tot,
                                               ext=dict(ext_pool))
         # ── the pre-registered controls, checked in the generated document ──
+        # ⭐ Row 292 (D582): the AVX-512 residue, from the same results; a failed identity refuses the run.
+        _sec, why = residue_section(results, model)
+        if why:
+            print(f"⛔ D582 RESIDUE: {why}\n   Nothing written; the partial output is {out_part}.")
+            return 3
+        fh.write("\n" + _sec)
         fh.write("\n## The controls, and the one that fired\n\n")
         fh.write("Pre-registered before the corpus was downloaded, and riding in "
                  "the same run as the result they license — because a split "

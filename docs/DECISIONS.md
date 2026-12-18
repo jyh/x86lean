@@ -46455,3 +46455,38 @@ displacement), the same element count, the same opmask that the instruction itse
   merge with master (Z2's K, owed).
 - **Owed:** the registrations of `X86.Vsib`, `Tests.AnchorsEvexGather` and `Tests.AnchorsEvexScatter` (`@ku`, the runner pool, the
   per-machine ceilings, both shard plans), with the four Z2 units before them · the prose-Lean re-reads at the PR · Z2's K.
+
+## D582 — Row 292: the census prints WHAT NO ROW CREDITS at AVX-512, by bucket, mnemonic and column, so the queue is ranked from the document and not from a scan; PREDICTIONS WRITTEN before the code
+
+**Why.** The two largest cells left after D579 were found by a scan outside the tree (D580, D581): one of them, 147 instances, had
+sat in a bucket no entry came back to. The document publishes what is credited and, per column, what is not covered by (a);
+nothing in it says which AVX-512 instances have no credit of any kind.
+
+### 1. The design
+1. A section `## AVX-512: what no row credits`, after the columns: one row a (bucket, mnemonic), its instances and its columns, in
+   descending count. An instance is credited when `_decide` classes it `silicon-evex` or `bound`; every other class is
+   uncredited. The sum over columns ORDERS WORK. It is not a coverage figure, and the section says so: the rule against
+   pooling a percentage across column classes stands.
+2. **It cannot print a partial reading.** Over every column, credited + uncredited must equal the AVX-512 instances of the bucket
+   table, and the `silicon-evex` part must equal the sum of the published EVEX lines. Either failing refuses the run, rc 3,
+   as the no-pooling check does.
+3. `--check` re-derives the section from the committed JSON and compares the text. It needs no corpus, so CI can red a section
+   that a rule change, a hand edit or a lost row has parted from its data.
+
+### 2. Predictions
+- **P1.** The section's rows sum to **261** over the document at 3ede844a: 183 in the opmask, broadcast or rounding bucket, 51 in the
+  results into a mask, 14 in the embedded rounding, 8 masked with a register destination, 3 in the register file and 2 in
+  the broadcast. The credited part is 47,148 = 47,117 on the EVEX line and 31 to a bound.
+- **P2.** Nothing else moves: every other line of DEMAND-CENSUS.md is byte-equal, both stamps included, and so is the JSON.
+- **P3.** Five mutants are each caught by an arm of their own, not by a stamp: the identity dropped, the EVEX-line cross-check
+  dropped, `bound` read as uncredited, `outscope` read as credited, and `--check` not comparing the section.
+
+### 3. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** 261, in §2's six buckets to the instance, over 63 rows. The heads: `vpshufbitqmb` 21, `vgetexpps` 13, `vgetexppd`
+  12, `vcmplt_oqpd` and `vcmpnlt_uqpd` 9 each. The credited part is 47,117 and 31.
+- **P2 HELD.** The regenerated document differs by the 70 lines of the section and by nothing else, both stamps included; the JSON is
+  byte-equal.
+- **P3 HELD:** the five mutants are each caught by an arm of their own (`residue-rows`, `-total`, `-line`, `-drift`), the red probe reads
+  control and 159 of 159, and the census selftest 608 arms. Each process of the probe ran in its own clone, with a green
+  control at its start and its end.
+- **Owed:** nothing of its own. It rides D581's PR.
