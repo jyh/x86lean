@@ -261,18 +261,19 @@ class shares it. Within a batch the order is by demand.
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.74% | 85.3% |
 | 4 | AVX-512 (register file) | 35,819 | 11.68% | 97.0% |
 | 5 | MMX (mm) | 4,177 | 1.36% | 98.3% |
-| 6 | AVX-512 (opmask, broadcast or rounding) | 2,313 | 0.75% | 99.1% |
-| 7 | AVX (state) | 1,241 | 0.40% | 99.5% |
-| 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.7% |
-| 9 | BMI2 | 400 | 0.13% | 99.8% |
-| 10 | 32-bit address size (67) | 321 | 0.10% | 99.9% |
-| 11 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
-| 12 | x87 (st) | 23 | 0.01% | 100.0% |
-| 13 | CPUID | 15 | 0.00% | 100.0% |
-| 14 | XSAVE | 11 | 0.00% | 100.0% |
-| 15 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 16 | TSC | 3 | 0.00% | 100.0% |
-| 17 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
+| 6 | AVX-512 (opmask, broadcast or rounding) | 1,830 | 0.60% | 98.9% |
+| 7 | AVX (state) | 1,241 | 0.40% | 99.3% |
+| 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.6% |
+| 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.7% |
+| 10 | BMI2 | 400 | 0.13% | 99.8% |
+| 11 | 32-bit address size (67) | 321 | 0.10% | 99.9% |
+| 12 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
+| 13 | x87 (st) | 23 | 0.01% | 100.0% |
+| 14 | CPUID | 15 | 0.00% | 100.0% |
+| 15 | XSAVE | 11 | 0.00% | 100.0% |
+| 16 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 17 | TSC | 3 | 0.00% | 100.0% |
+| 18 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

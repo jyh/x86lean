@@ -1636,6 +1636,10 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z4-R (D557), in the SAME COMMIT as the constructor: an `{er}` form is a REGISTER form (`EvexOp.erOk` holds only of
     -- A8's register arms), so it writes a vector register only.
     | .evexr _ _ => false
+    -- Z2-1 (D567), in the SAME COMMIT as the constructor: a `kmov` store writes memory; every other opmask form writes a
+    -- k register or a GPR.
+    | .kop (.st ..) => true
+    | .kop _ => false
     | .evex e => (match e with
       | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
       -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.

@@ -980,6 +980,12 @@ jobs:
           python3 hwprobe/mk_evexer_rows.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --check
+          # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
+          python3 hwprobe/mk_kmask_rows.py --selftest
+          python3 hwprobe/mk_kmask_rows.py --check
+          # D569: set BV (Z2-2), the opmask logic and flags, 47 mnemonics in set BU's frame, derived twice; its asm and its pins.
+          python3 hwprobe/mk_klogic_rows.py --selftest
+          python3 hwprobe/mk_klogic_rows.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

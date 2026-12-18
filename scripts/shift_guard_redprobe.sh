@@ -33,7 +33,7 @@ BIG=4294967299
 say() { printf '  %s %s\n' "$1" "$2"; }
 # ⛔ desk MB: routed. Each arm compares Lean's output EXACTLY (`= "true"`), so the route line the
 # helper prints on stderr is dropped per call and printed ONCE here instead.
-# ⛔ D602 §3: and the wrapper's `saltbuild COUNTS …` line (desk AKE, 2026-12-16), which `saltbuild.sh` writes to STDERR,
+# ⛔ D567 §7, D602 §3: and the wrapper's `saltbuild COUNTS …` line (desk AKE, 2026-12-16), which `saltbuild.sh` writes to STDERR,
 # directly above EXIT, on every call through it. This probe merges stderr (arms 2 and 3 read the panic there), so from
 # 12-16 every exact compare read that line ahead of `true` and arms 1 and 4 went red on yukon while CI, on bare lake,
 # stayed green. Only that line's own shape is dropped: `saltbuild COUNTS ` at the start of a line.

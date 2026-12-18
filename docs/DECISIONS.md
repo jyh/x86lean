@@ -44240,6 +44240,765 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 - check_readme_lean, check_coverage_prose, check_claims (116 re-derived), check_corpus_claims, check_readme_snapshot,
   check_verification_claims, check_prose_lean `--base origin/master` (123 claim sentences, 0 neither): all rc 0.
 
+## D566 — Row 261, WAVE Z2 (the opmask; his words at council 12-15, "Z4 then Z2"): the plan, and Z2-0 (the k0-7 state), PREDICTIONS SEALED before any model change
+
+**Why now.** Z4 closed: #276 merged as b4706fc7 on 12-17. The price is desk AKV's of 12-14 (the seat's price page).
+Its scan through the census's own pipeline gives 4,826 opmask instructions. 4,714 of them are Z2's, and the other 112
+also need a broadcast or embedded rounding. AKV §5 sets the order: Z2-0 (the state) and its K first, then the masking
+layer, then the families by credit. As for Z1-0 (D481), the state lands alone, so that its K prices the state alone.
+
+### 1. The plan (each step seals its own predictions; this entry seals Z2-0's)
+- **Z2-0, the state** (this entry). No form changes.
+- **Z2-1, F1 moves** (`kmov{b,w,d,q}` among k, GPR and memory). The record channel for k joins here, with the first
+  form that writes k.
+- **Z2-2, F1 logic and flags** (`kand*`, `kandn*`, `kor*`, `kxor*`, `kxnor*`, `knot*`, `kadd*`, `kshift*`, `kunpck*`,
+  `kortest*` and `ktest*`, which set ZF and CF).
+- **Z2-3, the masking layer** (F3 and F6, merge-masking and zero-masking): one select per element over `setZmmEvex`.
+  The element granularity is `EvexOp.elem`'s mask column (D555).
+- **Then:** Z2-4 F2 (a result into a mask), Z2-5 F5 and F7, Z2-6 F4 gathers, Z2-7 F4 scatters.
+
+### 2. The referee, read from x86isa's source at the pin (`vendor/acl2`, `books/projects/x86isa/machine`)
+- **x86isa has the state.** `state.lisp` declares `opmsk` as an array of 8 × 64 bits, with accessor `opmski` and
+  updater `!opmski`. No other file under `machine/` names `opmsk`.
+- **x86isa implements none of the instructions.** `inst-listing.lisp` holds 63 entries that name a K operand
+  (`K-REG`, `K-R/M` or `K-VVVV`), over 51 mnemonics, and every one has function `NIL`. The reader is a regex over the
+  `(INST "…"` entries. Its control extracts the function of `SETO` (`X86-SETCC`) and `VPADDD` (its `-vex` function).
+- **So Z2 is refereed by silicon alone**, as AKV §3 priced it. AKV §6's third WRONG IF ("x86isa models the VEX
+  k-instructions") does not fire. x86isa refuses every EVEX encoding as well (D481 §1).
+
+### 3. Z2-0's design
+1. **State.** A new unit, `X86/Opmask.lean`: `KReg` (`k0 … k7`), `KMasks` (`k0 … k7 : BitVec 64`, each 0 by default),
+   `KMasks.get` and `KMasks.set`, and their two lemmas (same register, other register). It is a new unit by D341's
+   rule (new state is priced as a new unit). D497 is the precedent: Z1-0's structures first sat in `X86.YmmHi`, and
+   that K read the unit over its ceiling.
+2. **Placement: a field of `Cpu`, `kmask : KMasks := {}`, NOT a field of `Xmms`.** Z1-0 put ZMM in `Xmms` so that
+   `Cpu` did not grow (D71). The opmask goes the other way, for three reasons:
+   - The SDM keeps the opmask a separate XSAVE component (5) from ZMM_Hi256 (6) and Hi16_ZMM (7).
+   - `vzeroall` rebuilds `Xmms` from `{ zext := s.xmm.zext }` (X86/Semantics.lean). A field nested in `Xmms` would
+     need its own keep there, and the SDM's VZEROALL leaves the opmask alone.
+   - D450 §8's draft put `KMasks` in `Cpu` and built clean (128 jobs, 0 tagged errors).
+
+   D71's cost (every whole-record proof pays one more field) is real, and P2 measures it. A census at b4706fc7:
+   no rule builds a `Cpu` whole. The searches were `Cpu.mk`, `: Cpu := {`, and a structure literal opening on any
+   `Cpu` field, over `X86/` and `Main.lean`. Every rule's update is a `with` update, so the field is kept by
+   construction. The anchors in `Tests/` build their pre-states as structure literals, so `kmask` is 0 in every one.
+3. **No reader and no writer.** No form reads or writes `kmask` in Z2-0, so by D27 it is a constant.
+4. **No record channel in Z2-0.** x86isa writes `opmsk` from no instruction (§2), so the channel would be a constant on
+   both sides. Z1-0 amended its `zmmN=` channel for the same reason (D481 §5). The channel joins at Z2-1, refereed on
+   the silicon side.
+5. **The prose, corrected in the same act:** README.md's "no mask register", TRUSTBASE.md's "the opmask register (k0-7
+   is wave Z2's)", and X86/Zmm.lean's docstring ("The opmask k0-7 is Z2's, not here"). These were found by a flattened
+   census of every tracked .md/.tex/.lean/.py/.c file (DECISIONS and QUEUE excluded). The other matches name the VEX
+   blends' XMM mask register and are not about the opmask.
+
+### 4. Predictions, each stated so that it can fail
+- **P1.** No existing proof needs an edit. Every default target builds with 0 tagged errors.
+- **P2.** The total Δku is at most the draft's +3,733, and `X86.Theorems` is at most +1.57%. The draft carried both
+  ZMM and `KMasks`, so this bound is loose for the opmask alone, and that is declared. At Z2-0's K on katmai:
+  `X86.Opmask` reads NEW (registered on all three surfaces before the K, as D561 did), and every existing unit reads ok.
+- **P3.** No record field moves. The emitter prints no new field, so the differential's whole-run line at Z2-0's head
+  equals master's.
+- **P4.** Z2-0 credits nothing. On regeneration, DEMAND-CENSUS.md, its JSON and COVERAGE.md are byte-identical.
+- **P5.** One mutant: `KMasks.set` writing `k(i+1)` for `k(i)` fails `KMasks.get_set_same` at its statement (EXIT=1).
+  That is red backwards.
+- **P6.** The axiom gate reads CLEAN, and its declaration count rises by exactly the new declarations in
+  `X86/Opmask.lean`.
+
+### 5. WRONG IF
+- An existing proof needs an edit. Then the draft's build does not transfer to this tree.
+- The total Δku exceeds +3,733, or `X86.Theorems` exceeds +1.57%.
+- An existing unit reads OVER at the K. If that unit is `X86.State`, the field moves to its own nested structure
+  (as `Mmxs`), or the unit's budget is re-registered from a measured head, and that choice is a decision of its own.
+- A record field or a census line moves.
+
+### 6. Z2-0's result (built and run 12-17 PST on yukon; §4's predictions unchanged)
+- **P1 HELD.** `saltbuild EXIT=0` (06:06:52-06:22:49), 167 jobs, 0 tagged errors (both orders counted), no proof edited.
+- **P3 HELD.** The full differential at 52d6f49 reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`.
+  That is record 58's whole-run line (DIFFERENTIAL-P2-BATCH58.md), field for field.
+- **P4 HELD.** `x86lean-diff coverage docs/COVERAGE.md` leaves the file byte-identical, and `demand_census.py --check`
+  reads CLEAN (857 mnemonics, model sha b5630acf90fd56c7, rules ab861c80065dda78).
+- **P5 HELD, and wider than predicted.** The mutant (`.k0, v => { ks with k1 := v }`) reds `get_set_same` (63:14) and
+  `get_set_other` (67:57). That is 2 errors, rc 1. The unmutated file is rc 0.
+- **P6: CLEAN, and its count clause MISSED by 2.** The gate reads 12,884 declarations. Master's tree reads 12,777 (no
+  `.lean` differs from c4bd8be, where that count was taken). X86.Opmask alone is 105 (`x86lean-axioms X86.Opmask`). The other
+  2 are the field's own, `X86.Cpu.kmask` and `X86.Cpu.kmask._default`, listed by an environment scan of `X86.State`.
+  The seal counted only the new module's declarations.
+- **P2 is the K's.** The registration came first: X86.Opmask 50 @on katmai (7101739), from kz10a's two
+  `--only-files` passes on katmai, 10.8 and 10.6 ms. KZ10 (base b4706fc7, head 7101739, 4 repeats) launched 06:45:52 PST on
+  katmai. Its predictions were sealed in the seat's record before the launch. The runner-pool and `@ku` lines come from
+  CI dispatch 50075626119, at 52d6f49.
+
+### 7. A red the result missed: the paper's `Cpu` listing (12-17 PST)
+- **`check_listings.py` reads RED at 043c158**: the `cpu` listing in `paper/x86lean-semantics.tex` is generated from
+  `structure Cpu` (X86/State.lean), and `Cpu.kmask` added a line to it. Found by z2-1's preflight, and the same red is the
+  failed step of CI dispatch 50075626119's `build` job ("Every Lean listing in the paper equals its source"), so that job's
+  later steps did not run on this branch. They are owed at the PR's dispatch.
+- **Fixed by regeneration** (`check_listings.py --write`): one line, `kmask : KMasks := \{\}`, before `oracle`. The
+  paragraph above the listing stays true: `oracle` and `ms` are still the last two fields, and it names no field count.
+- §6's gate list did not include the preflight, which runs this check. The paper is not a reading input, so KZ10's
+  head (7101739) is unchanged.
+
+### 8. P2, the K: KZ10 against its seal (12-17 PST), and the registrations (row 271)
+- **KZ10** (katmai, base b4706fc7 → head 7101739, 4 repeats, 8 passes, 06:45:52-14:57:30 PST; the predictions sealed in
+  the seat's record before the launch): `kernel_delta.py` rc 0, 136 units, 135 `ok` and 1 `NEW ok` (X86.Opmask).
+  - Against the seal: X86.State +0.2 ms (sealed −0.5 to +3), X86.Theorems +25.0 (−50 to +100), X86.Effects +3.0
+    (−15 to +20), X86.Serialize −0.3 (−1.0 to +1.5), X86.Opmask NEW at 10.8 ms (kz10a's larger pass, 10.8). Each base
+    equals KZ9's head median within noise.
+  - Repeat 0's passes read load1 7.44 (base) and 6.80 (head), the box's other work at the launch; the other six read
+    1.16-1.72. D554 ADDENDUM A's trim (repeat 0 left out and re-judged by `kernel_delta.py --readings`): rc 0, the same
+    136 verdicts, differing on none.
+- **P2 HELD as the K's prediction** (its P1, P2 and P3): rc 0, no unit OVER or UNMEASURABLE, the four named units inside
+  their ranges, X86.Opmask NEW ok. **Its P4 MISSED in its letter** ("every other unit reads inside its own band"): of 127
+  other units, 6 sit outside their ±K·se column, 5 of them faster at the head, and the one rise is Tests.LogicRead,
+  +0.3 ms on a 6 ms budget; 1 sits outside its range column (Tests.AnchorsEvexVnni, −150 ms). Every verdict is ok.
+- **D566's P2, its Δku half** ("the total Δku is at most the draft's +3,733, and X86.Theorems at most +1.57%"), read from
+  CI dispatch 50075626119's ku-delta job at 52d6f49 (the same Lean as 7101739): X86.Theorems +2,959 of 416,004
+  (+0.71%), HELD. The total over its 132 units is +5,101: MISSED in its letter, because it counts X86.Opmask's own 1,571
+  as a NEW unit. Over the existing units the total is +3,530, under the bound. The next is X86.Effects +234.
+- **No ledger row from KZ10, and why.** `--record --readings <KZ10>` writes one row on the ms verdict (rc 0, D251), base
+  b4706fc7, head 7101739. On a synthetic merge of this branch into master, `kernel_drift.py --gap` reads rc 2: "names
+  head 710173987, which is neither this base's first-parent child … nor a commit reachable from it that differs only in
+  the record". The rule is `records_step`: a row slides to the step's child only if nothing between them touches
+  `*.lean` or a profiler path, and the registration edit below touches `scripts/kernel_ceilings.txt`, which is one. So
+  no row KZ10 can write prices a landing that carries the registrations its own run made necessary.
+- **⇒ Z2-0 lands with Z2-1 and Z2-2, in ONE PR priced by ONE K** at the stack's head once every registration is in
+  (KZ11). One merge is one ledger step. KZ10 stays the state-alone price that §1 asked for: its readings are above, and
+  they are a record, not a ledger row. (The precedent this follows is Z3 PR 2 and Z4, whose runner-pool lines were
+  registered from a dispatch BEFORE the K of record.)
+- **The registrations** (CI dispatch 50075626119 at 52d6f49, its sharded kernel-delta and ku-delta refusing the NEW
+  unit): `X86.Opmask 64 @on runner-pool` (head 21.3 ms × 3) and `X86.Opmask @ku 1571`, each copied by script from that
+  run's printed lines and checked against its table, not retyped. The run's kernel-cost-selftest red (its control arm,
+  X86.Opmask UNREGISTERED at 20.2 ms) is the same unit's missing pool line.
+- **Two pointers to files outside this tree, reworded whole in the same edit:** the `scripts/kernel_ceilings.txt` comment
+  above X86.Opmask's katmai line named the script that copied it, in two shapes, and §6 named the seal's file. Both now
+  say what they were. kernel_ceilings.txt is a kernel reading input, which is why its comment moved only here, after
+  the K.
+
+## D567 — Row 261, Z2-1: the opmask MOVES (`kmov{b,w,d,q}`), the first forms that read or write k0-7, PREDICTIONS SEALED before any model change
+
+**Why.** Z2-0 (D566) put k0-7 in the state, and no form reads or writes it. F1's moves are the largest k-family and the
+cheapest: no flags, no masking layer, and every operand is a register or memory. They are also the only way a program
+fills or spills a mask, so every later Z2 step's silicon rows need them.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree; AKV's wrapper)
+- **Controls exact.** 47,399 AVX-512 instructions go through the pipeline (D450's figure), and the wrapper saw 47,399.
+  1,553 k-mnemonic instructions over 34 mnemonics (AKV F1's figures).
+- **kmov is 1,254:** kmovd 651, kmovw 339, kmovq 168, kmovb 96.
+
+| form (AT&T: src → dst) | b | w | d | q | total |
+|---|---:|---:|---:|---:|---:|
+| k → GPR | 0 | 67 | 614 | 118 | 799 |
+| k → k | 64 | 43 | 0 | 24 | 131 |
+| GPR → k | 32 | 27 | 37 | 24 | 120 |
+| mem → k | 0 | 106 | 0 | 2 | 108 |
+| k → mem | 0 | 96 | 0 | 0 | 96 |
+
+  Four of the mem → k uses carry objdump's `# <symbol>` comment after the operand. The scan printed them under "other",
+  and they are counted here by their mnemonic and source.
+
+### 2. The design
+1. **One `Op` constructor, nested: `Op.kop (k : KOp)`.** This is D343's shape for VEX, so `Op` grows by one, and every
+   exhaustive proof over `Op` pays for one constructor, not five. `KOp` holds F1 and grows at Z2-2:
+   `mov (sz) (dst src : KReg)` · `ld (sz) (dst : KReg) (ea : Ea)` · `st (sz) (ea : Ea) (src : KReg)` ·
+   `fromGpr (sz) (dst : KReg) (src : GPR)` · `toGpr (sz) (dst : GPR) (src : KReg)`. `sz : Size` is b/w/d/q.
+2. **The SDM's rules** (Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD):
+   - A k destination takes the source's low `sz` bits, ZERO-EXTENDED to 64.
+   - A GPR destination is written at 32 bits for b, w and d (`setReg .d`, which zero-extends to 64) and at 64 for q.
+     It receives the k source's low `sz` bits, zero-extended.
+   - A GPR source is read at its low `sz` bits.
+   - A store writes exactly `sz`/8 bytes.
+3. **State access is a new unit, `X86/Kop.lean`** (`Cpu.getK`, `Cpu.setK` and their lemmas), for the reason
+   `X86/Evex.lean` gives. `stepKOp` sits in `X86/Semantics.lean` beside `stepEvexBcst`, because `Ea.addr` is defined there.
+4. **The arms the compiler demands**, in the same commit as the constructor: `opOperands` and `KOp.operands` (`[.mem ea]`
+   for `ld`/`st`, `[]` otherwise, as `vmovmsk` reads), `Op.anyLocked` and its `_eq` lemma (by a `KOp.anyLocked_eq`
+   lemma, as `EvexOp`'s), `Op.mnemonic`, and `step`. `Tests/Coverage.lean`'s `isMemDestVector` gets `.kop (.st ..) => true`
+   and every other `KOp` false.
+5. **The referee is silicon alone.** x86isa implements no K entry (D566 §2). The new set is **set BU** (BT is z4n's):
+   a new probe, `hwprobe/kmask_probe.c`, because no earlier frame holds k0-7. Per row it seeds k0-7, three GPRs, the
+   flags and a 4096-byte buffer. It runs one function of `kmask_ops.S`, then reads all eight k registers back by `kmovq`, along
+   with the three GPRs, the flags and the buffer. Its CPUID guard is AVX512F, BW and DQ. Its XCR0 guard is bits 1, 2, 5, 6
+   and 7. The rows are derived twice by `mk_kmask_rows.py`: once by a direct rule, and once by a byte-level model.
+6. **The census:** k-register instructions are split from `AVX-512 (opmask, broadcast or rounding)` into a new bucket,
+   `AVX-512 (opmask register instruction)` (mnemonic `k*` with a `%k` operand). A `kmovTable` (`X86/Coverage.lean`) is
+   credited as each row's register-file form, as Z4-B's and Z4-R's tables are.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. The only existing definitions or proofs edited are the arms §2.4 names, plus any
+  exhaustive match the compiler names. Their count is not predicted, and each one is listed in the result.
+- **P2.** Set BU's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements. The rows cover
+  every (form, width) of §1, k0 and k7 as source and destination, a k destination pre-seeded with 1s above `sz`, a GPR
+  destination pre-seeded with 1s in bits 63:32, and the stores at three buffer offsets.
+- **P3.** Four wrong models are each refused on named rows: (w1) a k write that keeps bits 63:`sz`; (w2) a k → r32
+  write that keeps the GPR's bits 63:32; (w3) a store of 8 bytes at every width; (w4) `kmovb` moving 16 bits.
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKmov.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the new bucket holds 1,553 over 34 mnemonics, FEAT falls by exactly 1,553, and
+  the AVX-512 credited total (D557 §4's "EVEX line") rises by exactly 1,254, from 42,315 to 43,569 (91.92 % of 47,399).
+  Every other line is equal.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no kmov, and no vector is added).
+
+### 4. WRONG IF
+- Silicon reads a set BU row differently from both derivations.
+- The census moves by anything but those three amounts.
+- An existing proof needs an edit beyond a new arm.
+
+### 5. Step 1 BUILT: the form, the state access, set BU and its pins (silicon owed; the census credit is step 2)
+- **P1 HELD.** `saltbuild EXIT=0` (06:53:18-07:10:06 PST), 169 jobs, 0 tagged errors. With the pins:
+  `EXIT=0`, 170 jobs (07:10:55-07:10:59). The compiler named no exhaustive match beyond §2.4's arms: `opOperands`,
+  `Op.anyLocked` and its `_eq` case (by `KOp.anyLocked_eq`), `Op.mnemonic`, `step`, and Tests/Coverage.lean's
+  `isMemDestVector`. Every other match over `Op` has a wildcard. No existing proof was edited.
+- **P4 HELD.** `Tests/AnchorsKmov.lean`: 60 pins, every one `decide`d true (2.8 s on yukon). `kmPre` and the pins are
+  written by `mk_kmask_rows.py --anchors`, never typed. `--check` gates the block and `kmask_ops.S` byte for byte.
+- **RED BACKWARDS, on the model:** a `stepKOp` whose k → GPR write is at the mnemonic's width (`setReg .b/.w`, which
+  MERGES, w2's misreading) fails `bu_kmovb_tg_rax_1` and `bu_kmovw_tg_rcx_0` (`decide` proves them false). That is 2
+  errors, rc 1. `bu_kmovq_tg_rdx_7` stays true, as it must: a 64-bit write is the same under both.
+- **The generator** (`hwprobe/mk_kmask_rows.py --selftest` PASS):
+  - The two derivations agree on 60 of 60 rows.
+  - 7 encoder controls hold, each the SDM's opcode column.
+  - Every (form, width) is present, and k0 and k7 each appear as source and destination.
+  - Each wrong model is refused (`--refuse-wrong`): w1 on 27 rows, w2 on 9, w3 on 9, w4 on 15.
+  - Two mutants red the selftest (rc 1): the rule made w2, and the encoder writing kmovb as kmovw.
+- **The encodings, by a second mechanism:** all 60 declared byte strings equal clang's x86-64 assembly of
+  `kmask_ops.S` (objdump at each `_at` label: 60 found, 0 differ).
+- **The probe** builds with `-Wall -Wextra` for x86-64, as do both plants. Under Rosetta it refuses by CPUID, rc 3
+  ("VirtualApple", AVX512F=0), which exercises the guard's refusal path.
+- **Owed:**
+  - P2 and P3 on silicon: hwprobe on this push, both vendors, under the EVEXMOV guard.
+  - P5: step 2, the census bucket and `kmovTable`.
+  - P6: the differential.
+  - The 3 prose-Lean records keyed to `step`'s body (o88-2026-12-03-001/-002/-004), now STALE because the arm moved
+    the body. They need a non-author re-read at the PR, as at Z4.
+
+### 7. Step 2 BUILT: the census credit (P5 HELD, every clause exact)
+- **The bucket.** `AVX-512 (opmask register instruction)`: a `k` mnemonic with a `%k` operand, the predicate of §1's scan.
+  It is tested BEFORE the mask test, so it reads the mnemonic: `vpcmpeqd …,%k1` names a `%k` and stays in FEAT.
+  `avx512_bucket(ops, mn)` now takes the mnemonic as a REQUIRED argument, and both of its callers in `isa_bucket` pass it.
+  It is out of scope (`EXT_SCOPE` False), as its parent is.
+- **The credit.** `kmovTable` (X86/Coverage.lean) has 4 rows in demand order: kmovd, kmovw, kmovq, kmovb. COVERAGE.md has
+  a section of its own with one `Opmask mov:` line (Main.lean's emitter, after `EVEX er:`). It has no main-table row, so the
+  table stays at 244 rows and the README's coverage counts do not move.
+  - `to_roster` maps a row to itself in the bucket. Unlike Z4-R's rule, this one is not dead code: no kmov is in
+    `names_of`. The red probe's mutation is caught.
+  - `_decide` credits it under the bare mnemonic.
+  - `report` counts it on the EVEX line.
+- **The class, decided (§2.6 said "decide the class and say why").** Z4's tables ask the register-file form's class, and kmov
+  has no register-file form. The class is `silicon-evex`, the one D483 §2.6 gave an EVEX silicon row, for three reasons.
+  The referee is a processor alone (set BU; x86isa implements no K entry, D566 §2). The instances are in the AVX-512
+  denominator (AVX512F, BW and DQ). And k0-7 is AVX-512 state (XCR0 bit 5). Its VEX encoding does not make it the VEX class:
+  that line holds the VEX-table rows, refereed differentially by x86isa (D342), and x86isa runs no kmov.
+- **The refusal** (`kmov_refusal`; not `evex_attr_refusal`, whose rule asks the register-file decision). It refuses three
+  cases, each driven by a selftest arm:
+  - the COVERAGE.md line and the table disagree;
+  - a row is not a k mnemonic, which the bucket never holds;
+  - a row is a name the model already credits elsewhere (main, VEX, silicon, T-bound or EVEX line). The credit is keyed
+    by the bare name, so one key would then sit on two lines.
+- **P5 HELD, from the regenerated census against the committed one:**
+  - The new bucket holds 1,553 over 34 mnemonics.
+  - FEAT fell 4,897 → 3,344, exactly 1,553, conserved column by column: coreutils 1, dav1d 314, ffmpeg 4, glibc 1,069,
+    x264 165.
+  - The EVEX line rose 42,315 → 43,569, exactly 1,254 (91.92 % of 47,399). By mnemonic it is §1's: kmovd 651, kmovw 339,
+    kmovq 168, kmovb 96.
+  - total, covered, silicon, VEX and T-bound are equal in every column. The kernel column is unchanged (it holds no k
+    instruction).
+  - The P2 roster regenerated with FEAT 2,313 → 1,830 and the new bucket at 483 (rank 9). Every total is equal.
+- **Gates on this tree:**
+  - Build: `saltbuild EXIT=0`, 167 jobs, 0 tagged errors (07:31:05-07:45:15 PST).
+  - Census: selftest PASS (437 arms). Its output gains 17 check lines over step 1's, by a diff of the two runs' lines
+    (4 class, 2 key, 4 refusal, 1 report, 6 bucket). `--check` CLEAN.
+    The red probe ran its control and 83 mutations, all caught. Six of them are new: the split, the map rule, the credit,
+    the credit pooled into covered, the EVEX line, and the refusal's clash clause. The D485 and D522 anchors were
+    re-anchored, because the `evx_set` line gained kmov's rows.
+  - `mk_kmask_rows.py --selftest` gains `census_credit`: the table equals set BU's mnemonics, and the committed census's
+    bucket holds §1's demand. It read RED on the old census (the bucket held nothing) and is green after regeneration
+    (1,254 over 9 userland columns).
+  - `Tests/AnchorsKmov.lean`'s `d567_table_is_the_forms` proves by `decide` that the table is the `Op.mnemonic` of one
+    `.kop` form at each width.
+  - `check_evex_elem.py` is green on every arm. A4 PRINTS kmovTable as EXCLUDED (a `KOp`, never an `EvexOp`: no element
+    width), so its population is never read as the whole credit.
+  - Axiom gate: CLEAN at 13,027 declarations.
+- **Three reds the preflight found, none of them step 2's, each fixed in this act:**
+  - README's "83 of the 162": `Op.kop` made `inductive Op` 163 constructors at step 1. `check_readme_snapshot` reds it,
+    and the README now reads 163.
+  - `hwprobe/mk_kmask_rows.py` had no unknown-flag refusal, so `check_flag_strictness` was red (step 1). It now calls
+    `strict_flags`. A bogus flag is refused, rc 1, and the gate is CLEAN at 238 of 238.
+  - `shift_guard_redprobe.sh` was red on arms 1 and 4 on yukon since 12-16. The fleet wrapper's new `saltbuild COUNTS`
+    line (desk AKE) goes to stderr. This probe merges stderr into an EXACT compare, so it read that line ahead of `true`.
+    CI runs bare lake and stayed green. The probe now drops that line's own shape, and reads 2 of 4 → 4 of 4. Its two
+    siblings grep a file for needles and were unaffected.
+  - A fourth red is Z2-0's (`check_listings`, the paper's `Cpu` listing), fixed on its own branch (D566 §7) and merged
+    here.
+- **Owed, unchanged from §5 less P5:**
+  - P2 and P3 on silicon (hwprobe 50086002975, still queued at this writing);
+  - P6, the differential;
+  - the registrations of X86.Kop and Tests.AnchorsKmov, and the K after Z2-0 lands;
+  - 4 prose-Lean re-reads (`check_prose_lean.py --base origin/master`, 8 findings in 4 pairs). Three are §5's
+    records keyed to `step`. The fourth is o88-2026-12-07-001, the README sentence whose Op count this step corrected
+    to 163 (STALE-CLAIM).
+  - Riding this PR as well: math's L1 (erOk's docstring names a script that does not exist) and kent's LOW 1 on #278
+    (49 row notes in X86/Coverage.lean read "no embedded rounding (Z4)", the 20 Z4-R mnemonics among them).
+
+### 8. Two reads on #278 that ride this PR, done (12-17 PST)
+- **math's L1** (@141,970,923): `EvexOp.erOk`'s docstring (X86/Semantics.lean) named `scripts/check_evex_er.py` as its third
+  source, and no such script exists. The source is `hwprobe/mk_evexer_anchors.py`, which asks clang for `{rn-sae}` on
+  every A8 register kind at every length, with `Tests/AnchorsEvexEr.lean`'s `d557_erOk_is_clangs` stating the answer by
+  `decide`. The docstring now names both.
+- **kent's LOW 1** (#278's non-author read): 49 `evexLaneTable` row notes read "no embedded rounding (Z4)", and the 20
+  Z4-R mnemonics are among them. They now say what the model does, in three classes read against `evexRndTable` and
+  `erOk`:
+  - The 20 table rows say "embedded rounding `{er}` at EVEX.512 on the register form, refereed (Z4-R, D557)".
+  - 25 rows say "stepped (`EvexOp.erOk`) but neither refereed nor credited (not in set BS)". These are the other 24 FMA3
+    kinds and `vcvtps2dq`, kent's reader's NOTE 1, and the note there was an under-claim.
+  - 4 are unchanged: `vcvtdq2pd`, `vcvtps2pd`, `vcvttpd2dq` and `vcvttps2dq`, which `erOk` refuses, so "no embedded
+    rounding" is still true of them.
+  `evexLaneTable` publishes only its `EVEX lane:` line, so COVERAGE.md is byte-identical.
+- Built: `saltbuild EXIT=0`, 167 jobs, 0 tagged errors (08:26:33-08:41:40 PST). `x86lean-diff coverage` leaves COVERAGE.md
+  byte-identical, `demand_census.py --check` is CLEAN, and `check_prose_lean.py --base origin/master` shows the same 8
+  findings as §7, none new.
+
+### 9. P2 HELD on both vendors, and P6 HELD (12-17 PST)
+- **P2 HELD.** Set BU reads 60 rows with 0 disagreements on both vendors.
+  - AMD EPYC 9V74: hwprobe 50086002975 (ubuntu leg, at 7ba29b8).
+  - Intel Xeon Platinum 8370C: hwprobe 50104529895 (ubuntu leg, at 1780d3b). `cpuid.07.ebx f1bf2fbb`, `xcr0 000000e7`,
+    AVX512F, DQ and BW set.
+  - On each leg the plant reds exactly `kmovb_kk_2_1` (rc 1), and plant-op refuses on it (rc 2).
+  - The two legs ran at different commits. They read the same rows: the probe's generated rows header and
+    `kmask_ops.S`, derived from each commit's tree, are byte-identical (cmp). Between them only `mk_kmask_rows.py`'s
+    `strict_flags` call and one comment changed.
+  - macos-15-intel refused set BU by CPUID on both runs: that part has no AVX-512.
+- **P3 HELD** on the same legs. `--refuse-wrong` refuses w1-w4 on 27, 9, 9 and 15 of the 60 rows (Intel leg's log),
+  and the part then reads all 60 rows as the model derives them. So each wrong model disagrees with silicon on its rows.
+- **P6 HELD.** The full differential at this branch's head (1780d3b, yukon, 08:56-09:4x PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`, which is
+  record 58's whole-run line field for field. Its retired kernel-cost tail was stopped by pid after the verdict (rc 143).
+  It was a reading only, unmeasurable at this box's load (z59's run read rc 3), and it held the fleet build lock.
+- **A pointer to a file outside this tree, reworded.** §1's heading named a one-off scan by its file name. It now says
+  what the scan was. The same shape is in a `scripts/kernel_ceilings.txt` comment that Z2-0 added. That file is a kernel
+  reading input, so rewording it now would move Z2-0's reading digest away from KZ10's head. It is reworded at row
+  271's registration edit, which changes that file anyway.
+- **Owed, unchanged:** the registrations of X86.Kop and Tests.AnchorsKmov, and the K after Z2-0 lands; the 4 prose-Lean
+  re-reads at the PR.
+
+## D569 — Row 276, Z2-2: the opmask LOGIC and FLAGS (F1's other 30 mnemonics: kand, kandn, kor, kxor, kxnor, kadd, knot, kshiftl, kshiftr, kunpck, kortest, ktest), PREDICTIONS SEALED before any model change
+
+**Why.** AKV's order (seat price page §4, as the helm ruled it) is Z2-0's state, F1's moves, then F1's logic and flags,
+then the masking layer. Z2-1 (D567) built the moves. These 30 mnemonics are the rest of the opmask-register bucket. They
+compute k registers from k registers, and two of them (kortest, ktest) set flags. None touches memory or a vector
+register. They are how compiled code combines and tests masks, so the masking layer's rows will need them.
+
+### 1. The demand, read from the committed census (z2-1 bea6754d, `docs/DEMAND-CENSUS.md.json`)
+- The bucket `AVX-512 (opmask register instruction)` holds 1,553 over 34 mnemonics across the 9 userland columns.
+  `kmovTable` credits 1,254 of them (kmov b/w/d/q). **The remaining 299 are over 30 mnemonics:**
+  kxnor 91 (w 51, b 37, d 3) · kortest 65 (d 47, q 9, w 6, b 3) · kshift 47 (lb 26, rd 9, rb 5, rw 3, rq 2, lw 2) ·
+  knot 20 (d 9, q 8, w 3) · kandn 19 (q 9, d 8, w 2) · kadd 19 (b 18, w 1) · ktest 14 (w 12, q 2) ·
+  kunpck 11 (wd 5, dq 4, bw 2) · kand 10 (q 6, w 4) · kor 3 (w 2, d 1).
+- Every one is register-only (k registers, plus an imm8 for kshift), so no memory form and no address.
+
+### 2. The design
+1. **`KOp` grows, `Op` does not.** New arms:
+   `bin (f : KBin) (sz : Size) (dst src1 src2 : KReg)` with `KBin := and | andn | or | xor | xnor | add` ·
+   `not (sz) (dst src : KReg)` · `shl (sz) (dst src : KReg) (imm : BitVec 8)` · `shr (sz) (dst src : KReg) (imm : BitVec 8)` ·
+   `unpck (sz) (dst src1 src2 : KReg)` (sz ∈ {w, d, q}: the RESULT width; kunpckbw is `.w`) ·
+   `ortest (sz) (src1 src2 : KReg)` · `test (sz) (src1 src2 : KReg)`.
+2. **The SDM's rules** (Vol. 2A KANDW … KUNPCKBW, KORTESTW, KTESTW). `n` is `sz`'s width.
+   - **Logic and add:** dst[n-1:0] := f(src1[n-1:0], src2[n-1:0]). andn is (NOT src1) AND src2; xnor is NOT (src1 XOR src2);
+     add is the sum mod 2^n. dst[63:n] := 0.
+   - **not:** dst[n-1:0] := NOT src[n-1:0]; dst[63:n] := 0.
+   - **shift:** count = imm8[7:0]. If count ≤ n-1, dst[n-1:0] := src[n-1:0] shifted left (or logically right) by count;
+     otherwise dst[n-1:0] := 0. dst[63:n] := 0 in both cases.
+   - **unpck:** the low half of the result is src2's low n/2 bits, and the high half is src1's low n/2 bits (Intel order
+     `kunpckbw k1, k2, k3`: k1[7:0] = k3[7:0], k1[15:8] = k2[7:0]). dst[63:n] := 0.
+   - **kortest:** t := (src1 OR src2)[n-1:0]. ZF := (t = 0), CF := (t = all ones). OF, SF, AF, PF := 0. No k register is written.
+   - **ktest:** ZF := ((src1 AND src2)[n-1:0] = 0), CF := (((NOT src1) AND src2)[n-1:0] = 0). OF, SF, AF, PF := 0.
+     No k register is written.
+3. **The arms the compiler demands**, in the same commit as the arms of §2.1: `KOp.operands` (`[]` for every new arm),
+   `KOp.anyLocked`, `Op.mnemonic` (one spelling per (arm, width), so 30 names in demand plus their unused widths), `stepKOp`.
+   Flags are written through the model's existing flag setters, never a new path.
+4. **The referee is silicon alone** (x86isa implements no K entry, D566 §2). **Set BV** reuses set BU's probe frame
+   (`kmask_probe.c`, its rows header renamed). That frame seeds k0-7, three GPRs, the flags and the buffer, and reads all
+   of them back. The rows are derived twice: once by the rules above written directly, and once by a bit-list model.
+   They cover every (mnemonic, width) the SDM defines, not only the 30 in demand. Each binary arm is read with
+   dst = src1, with dst = src2, and with three distinct registers including k0 and k7. A destination is pre-seeded with 1s
+   above n. Each shift is read at counts 0, 1, n-1, n and 255. Each test is read on seeds that make ZF and CF each 0 and 1,
+   with the incoming flags all 1s and then all 0s, so a cleared flag is seen to clear.
+5. **The census:** `kmovTable` becomes the opmask table, with one row per mnemonic in demand, appended after kmov's four.
+   It is credited as each row's register-file form, as Z2-1 did.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. The only existing definitions or proofs edited are the arms §2.3 names, plus any exhaustive
+  match the compiler names. Their count is not predicted, and each one is listed in the result.
+- **P2.** Set BV's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Four wrong models are each refused on named rows: (w1) a write that keeps dst[63:n]; (w2) a shift by a count ≥ n
+  that is not zeroed (count taken mod n); (w3) kunpck with its halves swapped; (w4) kortest leaving OF, SF, AF and PF as
+  they were.
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKlogic.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the opmask-register bucket still holds 1,553 over 34 mnemonics, FEAT is unchanged,
+  and the AVX-512 credited total (the "EVEX line") rises by exactly 299, from 43,569 to 43,868 (92.55 % of 47,399).
+  Every other line is equal.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no k instruction, and no vector is added).
+
+### 4. WRONG IF
+- Silicon reads a set BV row differently from both derivations.
+- The census moves by anything but the one amount of P5.
+- An existing proof needs an edit beyond a new arm.
+- A cleared flag is not cleared on silicon. That would make §2.2's "OF, SF, AF, PF := 0" the SDM's text but not the part's,
+  a finding for both vendors' readings.
+
+### 5. Step 1a BUILT: the model's arms (silicon, pins and the census credit are step 1b and step 2)
+- **P1 HELD for the arms.** `saltbuild EXIT=0`, 170 jobs, 0 tagged errors (yukon, 12-17 10:1x-10:5x PST). The edits are
+  the arms §2.3 names and nothing else. `KOp` gains seven arms. `KOp.operands` and `KOp.anyLocked` each gain one line
+  (`[]`, `false`). `KOp.mnemonic` gains its new spellings, through a `KOp.szSuffix` helper that kmov now shares. `stepKOp`
+  gains seven arms, through a `kbinApply` helper. `KOp.anyLocked_eq` and `Op.anyLocked_eq` close unchanged
+  (`cases k <;> simp`). No other exhaustive match needed an arm: `Tests/Coverage.lean`'s `isMemDestVector` already ends
+  in `.kop _ => false`.
+- **One departure from §2.1, made before the build:** kunpck's width is its own type, `KUnpck := bw | wd | dq` (with
+  `KUnpck.half`), not a `Size`. A `Size` would admit `.b`, which names no instruction the SDM defines.
+- **The flags go through `ptestFlags`** (D437 F9), unchanged. Its shape is exactly kortest's and ktest's: ZF and CF from the
+  caller, and AF, OF, PF and SF cleared.
+- **A scratch check, not a receipt:** nine `decide` cases against the SDM's text all close, through the wrapper
+  (EXIT=0). They are kandnb with bits above n in the source, kxnorb of 0 and 0, kaddb wrapping, kshiftlb at counts 7 and
+  8, kshiftrw on a source with bits above 16, kunpckbw's half order, kortestw at all ones, and ktestb. A planted false
+  case (kaddb read as 0x100) reds alone, at its own line, EXIT=1. The scratch file is not tracked. The pins of record
+  come from set BV's rows (step 1b).
+- **Owed:** step 1b (set BV: `hwprobe/mk_klogic_rows.py` on set BU's frame, both derivations, the four wrong models,
+  hwprobe.yml steps, `Tests/AnchorsKlogic.lean`) · step 2 (the census credit, P5) · P6 · the prose-Lean re-reads at the PR.
+
+### 6. Step 1b BUILT: set BV (its silicon is this push's hwprobe run; the census credit is step 2)
+- **The rows.** `hwprobe/mk_klogic_rows.py` writes 189 rows over 47 mnemonics, every (mnemonic, width) the SDM defines:
+  kand, kandn, kor, kxor, kxnor, kadd, knot, kshiftl, kshiftr, kortest and ktest at b, w, d and q, and kunpckbw, wd and
+  dq. By §2.4's shapes, checked by `--selftest` per mnemonic: 81 binary rows (24 logic and add mnemonics and 3 kunpck,
+  each with dst = src1, with dst = src2, and with three distinct registers including k0 and k7), 12 knot rows, 40 shift
+  rows (counts 0, 1, n-1, n and 255), 24 kortest rows (ZF 1, CF 1, neither) and 32 ktest rows ((ZF, CF) at each of the
+  four values), each test case under incoming flags all 1s and all 0s. A destination is pre-seeded with 1s above n.
+- **Two derivations agree on all 189:** `rule` on integers, and `by_bits`, a bit-list machine (kadd by ripple carry).
+- **The encodings** are computed from the SDM's VEX fields. Ten hand-derived controls hold. They equal clang's (Apple
+  clang 21, `-target x86_64-apple-macos`, read back by objdump) on 189 of 189. GNU as on the runner is the third
+  origin, through the probe's refusal of any function whose bytes are not the declared ones.
+- **Set BU's frame is shared, not copied.** `mk_kmask_rows.py`'s frame and struct lines are factored into `asm_frame()`
+  and `structs()`, and set BV imports them. Set BU's six outputs (the asm, the header, both plants, the Lean block, the
+  summary) are byte-identical before and after. `kmask_probe.c` gains `KROW_WF(r)`, the flags a row expects out. Set
+  BV's header defines it as the row's `wf`. Set BU's does not, so it falls back to the old expression (`r->f`). On a
+  FLAGS DIFFER the probe now prints both values. All seven probe builds (set BU's three, set BV's four) compile with
+  `-Wall -Werror` for x86-64 (clang, locally).
+- **Three plants in the workflow, each with its row derived from `--summary`:** a k register wrong (the probe exits 1,
+  one DIFF, K REGISTERS), a test row's ZF wrong (exits 1, one DIFF, FLAGS; this one exercises `KROW_WF` itself), and a
+  declared byte wrong (exits 2, REFUSED).
+- **P3, the generator's half.** Against the rule: w1 (keeps dst[63:n]) is refused on 99 rows, every b, w and d write;
+  w2 (count mod n) on 12, each shift at count n and four at 255; w3 (kunpck halves swapped) on all 9 kunpck rows; and
+  w4 (kortest keeps OF, SF, AF and PF) on the 12 kortest rows with incoming flags all 1s. The silicon half rides on P2.
+- **P4 HELD.** `Tests/AnchorsKlogic.lean` pins all 189 rows by `decide`, and every pin is true: `saltbuild EXIT=0`,
+  27 jobs, 0 errors (yukon, 12-17 11:05 PST). The pins check the MODEL, step 1a's arms, against the rule on every row.
+  They took 850 ms, so I tested them: a scratch file with one false pin per wrong model (kshiftrd_c1 under w1,
+  kshiftlq_c64 under w2, kunpckdq_x under w3, kortestw_mix_f1 under w4) and one true control (ktestd_z1c0_f0) reds at
+  the four planted lines and only there, EXIT=1. The scratch is not tracked.
+- **The demand, by a second origin:** the committed census's opmask-register bucket, less kmov, holds 299 over 30
+  mnemonics, §1's figure for each. Every one is a set BV row (`--selftest`).
+- **The census forms stamp moved** (the census counts hwprobe's functions as the model's forms): `klogic_ops.S` adds
+  189 probe forms (6,646 → 6,835), so
+  `demand_census.py --check` refused. Regenerated from the corpus, one line moves, the `census-forms` header (sha
+  2fe7a4da → fb0e8982). `docs/DEMAND-CENSUS.md.json` and `docs/COVERAGE.md` are byte-identical, and the gate reads CLEAN.
+  P5's +299 is therefore measured at step 2 against this census.
+- **No existing proof was edited.**
+- **Owed:** P2, set BV on an Intel and an AMD part (this push's hwprobe run; set BU re-reads in the same run, through the
+  widened probe) · step 2 (the census credit and P5: `kmovTable` becomes the opmask table, and `mk_kmask_rows.py`'s
+  `census_credit`, which asserts the table is exactly set BU's mnemonics, is widened in the same edit) · P6 · the
+  registration of `Tests.AnchorsKlogic` · the prose (README, TRUSTBASE, COVERAGE) after P2 · the prose-Lean re-reads at the PR.
+
+### 7. P2 on silicon: set BV HELD on AMD, Intel owed
+- **AMD EPYC 9V45** (hwprobe 50141318639, the ubuntu leg, at 60205ea1): `rows 189 disagreements 0`.
+  - The plant reds exactly `kandb_s1` (K REGISTERS DIFFER), and the flags plant reds exactly `kortestb_zf_f1` (FLAGS
+    DIFFER, `flags got 040 want 000`), each rc 1. plant-op refuses `kandb_s1`, rc 2.
+  - The flags plant's row entered with all six flags set and came out with ZF alone, so on this part kortest clears OF,
+    SF, AF, PF and CF as the SDM says. §4's fourth WRONG IF did not fire: every test row read its flags.
+  - The run's byte check passed, so GNU as on the runner assembled every function to the encoder's bytes: the third
+    origin, 189 of 189.
+  - The leg's selftest passes whole (`--check` included), and its four wrong models are refused as in §6.
+- **Set BU re-read through the widened probe** in the same leg: `rows 60 disagreements 0`, its two plants as before. So
+  `KROW_WF`'s default leaves set BU's reading unchanged.
+- macos-15-intel refuses both sets by CPUID (no AVX-512), as on every run.
+- **Intel is owed:** hwprobe 50142483295 (dispatched at 60205ea1) is the next ubuntu draw. P2 holds only when an Intel
+  part reads the 189 rows with 0 disagreements. P3 rides on P2.
+
+### 8. P2 HELD on Intel too, and P3 HELD
+- **Intel Xeon 6975P-C** (hwprobe 50142483295, dispatched, the ubuntu leg, at 60205ea1): `rows 189 disagreements 0`.
+  The plant reds exactly `kandb_s1`, the flags plant exactly `kortestb_zf_f1` (`flags got 040 want 000`), each rc 1;
+  plant-op refuses `kandb_s1`, rc 2. Set BU re-reads `rows 60 disagreements 0` in the same leg.
+- **The two vendors read the same bytes:** the four set BV listings (`klogic.out` and the three plants' outputs, from
+  each run's artifact, the `brand` and `cpuid` lines left out) have equal SHA-256 on the AMD EPYC 9V45 and the Intel
+  Xeon 6975P-C. Each `klogic.out` holds 189 `ok` lines.
+- **P2 HELD** on both vendors.
+- **P3 HELD.** Each wrong model is refused against the rule on the rows §6 names (w1 99, w2 12, w3 9, w4 12), and both
+  parts read every one of those rows as the rule does. So silicon refuses all four.
+- **Owed:** step 2 (the census credit and P5) · P6 · the registration of `Tests.AnchorsKlogic` · the prose (README,
+  TRUSTBASE, COVERAGE) · the prose-Lean re-reads at the PR.
+
+### 9. Step 2: the census credit of set BV (P5)
+- **`kmovTable` becomes the opmask table** (§2.5). The 30 mnemonics of §1's demand are appended after kmov's four, in the
+  census's demand order (count descending, then name), read from the committed census and never typed: kxnorw 51,
+  kortestd 47, kxnorb 37, kshiftlb 26, kaddb 18, ktestw 12, … kaddw 1, kord 1. Each is credited as kmov's are, under its
+  own mnemonic on the EVEX line in the opmask bucket. It has no register-file form to ask, and no other line credits a
+  k name (`kmov_refusal`, unchanged). The table keeps its name, so every reader of it reads the 34 rows unchanged.
+- **The ties, each red against the old state:**
+  - `Tests/AnchorsKlogic.lean`'s `d569_table_is_the_forms`: `(kmovTable.drop 4).map Row.mnemonic` equals the 30
+    mnemonics of the model's own `.kop` forms, by `decide`. `Tests/AnchorsKmov.lean`'s `d567_table_is_the_forms` now
+    reads `kmovTable.take 4`; its forms are unchanged. That is the one existing statement edited, and the table's growth
+    requires it.
+  - `mk_klogic_rows.py --selftest`'s `census_credit`: after the kmov rows, the table is exactly §1's demand in demand
+    order, and each row is a set BV row. Run backwards on two mutants of the table, it reds both: two rows swapped, and
+    one row dropped. The control passes.
+  - `mk_kmask_rows.py`'s `census_credit` is widened. The table's kmov rows, and its first four rows, are set BU's. It read
+    red on the 34-row table before the edit and green after.
+  - `demand_census.py --selftest`: the arm that named kandw as a k mnemonic with no row now names kandd. kandd is stepped
+    by the model and read by set BV, but no compiled code in the corpus uses it, so it gets no row. A new arm credits
+    kandw. Against the new table, the old arm reds (silicon-evex, not unmapped), and so does the old report fixture
+    (EVEX line 9, not 6). 438 arms PASS. `census_redprobe` catches all 83 mutations. `check_evex_elem` passes 43 arms.
+  - `evex_attr_order` is factored out of `evex_attr_mnemonics` (the same reader, keeping table order), so the generators
+    can check order.
+- **The build:** `saltbuild EXIT=0`, 171 jobs, 0 errors (yukon, 12-17 11:58-12:12 PST). `docs/COVERAGE.md` moves by its
+  `Opmask mov:` line alone.
+- **P5, measured against the census of §6** (regenerated from the corpus, compared field by field):
+  - HELD: the opmask-register bucket holds 1,553 over 34 mnemonics, and FEAT holds 3,344 over 162, both unchanged.
+  - HELD: the EVEX line rises by exactly 299, 43,569 → 43,868 (92.55 % of 47,399). By column: dav1d +100, glibc +103,
+    x264 +96. Per mnemonic, every moved key is a §1 mnemonic, moving from 0 to its demand.
+  - HELD: total, covered, silicon, vex and bound are equal in every column. `docs/DEMAND-CENSUS.md.json` moves in
+    `silicon_evex` and its keys only. `docs/P2-ROSTER.md` is byte-identical. The staleness gate reads CLEAN.
+  - **MISSED in its letter:** "every other line is equal". Three more Markdown lines move. In the same three columns,
+    "Not mapped at all, and therefore counted as NOT covered" falls by the same instances: −103, −100 and −96, so −299.
+    The credited instances leave "unmapped" as they enter the EVEX line, so the census conserves each one. I wrote P5
+    from the credit, not from where the census had been counting those instances. It is the same miss as row 269's census prediction, recorded on that row's own branch: a
+    prediction about a gate written from the change, not from the gate's population.
+- **Owed:** the prose (README, TRUSTBASE, and COVERAGE's `Opmask mov:` label, which now lists more than moves) · P6 ·
+  the registration of `Tests.AnchorsKlogic` · the prose-Lean re-reads at the PR.
+
+### 10. The prose: the opmask moves, logic and flags
+- `docs/COVERAGE.md`'s section (from `Main.lean`) is now "Opmask moves, logic and flags", it says what the logic and
+  flags compute, it names set BV, and its line is `Opmask:`, since it lists more than moves. The census reads the new
+  label (`kmov_line`). A reader still asking for `Opmask mov:` refuses with rc 2 and never reads an empty line.
+  `kmovTable`'s docstring names the new label.
+- README's scope sentence names the logic and flags beside the four moves. TRUSTBASE.md names set BV's 189 rows and
+  both parts, and keeps a ⛔ line for what it said before.
+- The census's opmask sentence reads "an opmask instruction having no register-file form (Z2-1 and Z2-2, sets BU and
+  BV, D567 and D569)". Regenerated from the corpus, only that sentence moves, once in each of the 10 columns.
+  `docs/DEMAND-CENSUS.md.json` and `docs/P2-ROSTER.md` are byte-identical, and the gate reads CLEAN.
+- COPIES: a census of the old phrasings over every tracked text file but `docs/DECISIONS.md`, flattened across line
+  breaks ("Opmask mov:", "kmov having no register-file form", "but the four moves", "every other k form is wave Z2's",
+  "every other opmask register instruction stays out"). It finds three hits, each one meant: README's corrected
+  sentence ("but the four moves … and the logic and flags …"), TRUSTBASE.md's ⛔ line, and `kmov_line`'s docstring,
+  which names the old label as history. Those three are also the search's positive control.
+- `saltbuild EXIT=0`, 171 jobs, 0 errors (yukon, 12-17 12:19-12:32 PST). The census selftest (438 arms) and both
+  generators' selftests pass. `check_readme_snapshot` reads CLEAN (22 headline numbers). `check_prose_lean` reads the
+  same 8 findings, key for key, before and after this edit.
+- **Owed:** P6 (the full differential's whole-run line) · the registration of `Tests.AnchorsKlogic` (katmai after KZ10)
+  · the prose-Lean re-reads at Z2-1's PR, which this stack shares.
+
+### 11. P6 HELD
+- The full differential at this branch's head (5195a0fa, yukon, 12-17 13:00-13:07 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`. That is
+  record 58's whole-run line, field for field, as Z2-1's was (D567 §9). No vector is added and x86isa runs no k
+  instruction, as §3 predicted.
+- Its retired kernel-cost tail was stopped by pid after the verdict (no child left, the fleet lock free).
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD; P5 HELD in every figure and MISSED in one clause of its
+  letter (§9).
+- **Owed:** the registration of `Tests.AnchorsKlogic` (katmai after KZ10) and the Z2 K · the prose-Lean re-reads at
+  Z2-1's PR, which this stack shares · Z2-2's PR after Z2-1's.
+
+## D570 — Row 275 (O4): an arm in check_private_paths.py refuses a NEW line that names a file on the private shelf of a seat, the lines already public accepted by pinned baselines
+
+### 1. Why
+- The helm's answer to row 274 (bus @142,345,636): a script that exists only on the private shelf of a seat, in the
+  private seat repository, is a private file under the 11-29 rule. Naming one in this public tree is a pointer to a
+  private file, reworded before the push. A bare row number or bus offset stays allowed.
+- Until now that held by memory alone. 5ab7105 (paris/z2-1-kmov, 12-17) copied such a pointer from D567 §1 into a script
+  comment, and 1780d3b reworded it. No gate saw it.
+- The lines already on master stay as they are (the 12-01 ruling binds new pushes only). They are accepted by line hash,
+  never by a pattern that exempts them.
+
+### 2. The arm: three shapes and a pair test, each derived from master b4706fc7's tree
+- (a) A shelf file's NAME: `<seat>-z<NN>-<rest>` or `<seat>-d<NNN>-<rest>`, where `<seat>` is two or more lower-case
+  letters.
+- (b) The two WORDS that call the place the shelf, any case: the first with or without a possessive (straight or curly)
+  or a plural, `own` between them or not, any run of white space. Inside a commit message the run may hold a line break.
+- (c) A script kept as TEXT, the shelf's own convention: `<name>.py.txt`, `.sh.txt`, `.lean.txt`, `.c.txt`, `.S.txt`.
+- (d) The two words broken across a LINE END in one file (`scan_wrapped`): the tree arm and the push arm call it beside
+  `scan()`. The history arm does not, and its label says so: that arm keeps only the rows `scan()` flags one at a time,
+  which is how it charges a merge only for what no parent carries, so a pair test inside `scan()` would be filtered out
+  before it fired.
+- Two narrowings of (a), each from a measurement before the first push:
+  - A one-letter name reads a regex character class as a file name (`a-z0-9_` is `a`, `-z0`, `-9_`): `git grep -o -E`
+    counted 131 such tokens of the `-z` form on 109 lines of master's tree, none a file. So the name takes two letters.
+  - A name with digits reads this repo's own branch names (`r251-z3pr1-lows`, `d163-d164-drift-ritual`, `o38-d317-d326`):
+    5 commit messages, all public names. So the name takes letters only. Every shelf name in the census starts with a
+    seat's name, which has no digit.
+- Over master's tracked tree (this gate's own source excluded), the four read 90 distinct (file, line hash) pairs, each
+  a pointer to a shelf file: 88 on one line and 2 broken across a line end. The messages arm reads 0 over 2,421
+  messages.
+
+### 3. kent's read of the first version (497a6298, bus @142,503,824; his report and repro commands are his)
+- **F1 (taken at the landing):** merged into the Z2 stack, the history arm names THREE commits, not one: 71017398,
+  5ab71052 and af4bba45, both shapes in each. Their rows go into the history baseline in the merge's own act.
+- **F2 (taken, and the case (d) exists for):** the words passed with `own` between them, a curly apostrophe, two spaces, a
+  plural, or a line break, and a public instance of the last is in master's DECISIONS.md. (b) and (d) now read them.
+- **F3 (declared):** a name that starts with a capital passes. The label says lower-case.
+- **F4 (taken):** two public lines named a shelf file with no life or decision number. Both are scripts kept as text,
+  which (c) reads.
+- **F5 (declared):** prose of the shape `<word>-z<N>-<word>` is refused. The label says so; an author rewords it.
+- **F6 (taken):** the name's left guard and the words' right guard each have a control that reds without it.
+- **Rewritten, not stacked on:** the first version's baseline rows carried its own labels, which named the shelf in the
+  words (b) now reads, so 497a6298 would have needed some 170 history rows for text it wrote itself. The branch was
+  rewritten as one commit from b4706fc7, and the labels now name "the private shelf of a seat", in an order (b) does
+  not read. 497a6298 is no longer on any branch.
+
+### 3b. kent's second read (127d3624, bus @142,515,126; his report and re-drive are his)
+- **F1 (taken by row 271, in the landing's own edit):** the history rows are not enough. The `kernel_ceilings.txt`
+  comment from 71017398 is at every stack tip, and `--tree` and `--range` red on it once the arm is merged. Its WHOLE
+  line is reworded there (it holds a name and the words; rewording the name alone stays red), and the three history
+  rows (71017398, 5ab71052, af4bba45) are still owed at the merge.
+- **F3, F7, F8, F9 (taken):** the curly plural possessive is read; the self-test now reads both call sites of
+  `scan_wrapped` from the SYNTAX tree (a call commented out, or one whose result is dropped, kept the text and passed [⛔ SUPERSEDED by §3c: a result dropped by a tuple index still passed, kent's A1]
+  the first version), and three mutants of those shapes red; the arm's header comment is current; and the real-instance
+  plant keeps 5ab7105's sentence with an INVENTED script name (a split name dodges the scanner, not the reader).
+- **Declared, not taken (§6):** F2, a pair with only one line added (the push arm reads added lines; the tree arm sees
+  it; the pre-push hook runs no tree arm, CI's Scrub does); F4, the second word inside a longer token, emphasis or
+  backticks, another possessive before it, a list marker opening the next line; F5, a name with underscores, emphasis, a
+  dot or glob before it [⛔ corrected by §3c, A5: a glob AFTER the number passes, one before it is refused], a non-ASCII hyphen, or broken after its number; F6, the text shape's stem with no hyphen (and two
+  over-refusals: a hyphenated public `.py.txt` name and a URL); and (b), a wrapped pair added in one commit and removed in
+  the next.
+- **The principle, stated once:** a regex over a free-text pointer is a tripwire for the shapes this repo has written,
+  never a proof of absence. The arm's job is that the one shape that has already happened (5ab7105) cannot happen
+  silently again; the author's reword and a non-author's read remain the guard for the rest.
+
+### 3c. kent's third read (117fe2cb as merged at fe204e34, bus @142,569,386; his report and re-drive are his)
+- **A1 (taken, before the PR):** §3b said a dropped result reds. `return (scan_wrapped(rows), scan(rows))[1]` kept the
+  call, dropped its result, and passed both the self-test and `--tree`; the same trick at the push arm passed `--range`.
+  The arms are now factored into `tree_scan(rows)` and `push_scan(msgs, lines)`, and the self-test checks both:
+  - BEHAVIOUR: the wrapped pair's one finding must come back through each function;
+  - WIRING, exactly: `tree_findings` returns `tree_scan`'s call itself, and `main`'s `partition` takes `push_scan`'s call
+    itself.
+  - Red backwards, four mutants, each red at its own arm: his trick inside `tree_scan`, the same trick in
+    `tree_findings`, the same at `main`'s partition, and `push_scan` without the pairs.
+- **A2, A3 (declared):** 13 more of his worker's 16 mutants stay green, and several new lines are unpinned, so a harmless
+  refactor reds. F7 is taken for its three shapes and these four, not for those 13.
+- **A4-A6 (declared, §6):** more wrapped forms pass: a second line opening `;`, `%` or `(` (the paper is TeX), a Lean
+  string gap, Python concatenation, and `> ` in a commit message. A glob AFTER the number passes and one before it is
+  refused; §3b's F5 declaration had this backwards. An invented name with a hyphenated stem and a `.c.txt` suffix passes. Two
+  over-refusals are undeclared: the two words with the second one a plural VERB, and a hyphenated operand-form label
+  whose middle piece is `d` and a digit (both spelled in his report, not here, because this gate refuses them).
+- No regression against master: on tree, messages, added lines and PR prose the old and new gates refuse the same set,
+  and the history claim holds (3 commits; 96 distinct keys, on 98 rows, kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
+- **kent's re-read of A1 at d93947e0 (bus @142,576,875): FIXED.** His run: the four mutants each red the self-test, on
+  throwaway clones with a wrapped-pair plant, and the unmutated control is green. Three more mutant classes stay green,
+  declared here, not taken:
+  - `tree_mode` calling `scan(tree_rows())` instead of the tree arm's function;
+  - pairs dropped after `partition`;
+  - `push_scan(msgs, lines[:0])` at `main`. This one blinds the push arm to every added line: the wiring arm pins the
+    call, not its arguments.
+
+### 4. The baselines (the reviewed act)
+- **Tree:** `scripts/private_paths_baseline.tsv` is NEW (this repo's tree arm had read 0 findings and needed none). It
+  holds the 90 pairs, and they equal an independent census (§5).
+- **History:** `--history --write-baseline`, APPEND-ONLY over master's file. The old file is a byte prefix of the new one,
+  and its 8 rows are kept verbatim. Each appended row is re-derived from its own commit's first-parent diff by a separate
+  reader (§5).
+- **Messages:** none needed (0 findings).
+
+### 5. Red first, and the independent reads
+- The self-test gains 12 plants and 9 controls. The first plant is 5ab7105's sentence with an invented script name,
+  and it carries two shapes; the first control is the helm's, a bare row number and a bare bus offset. The pair test is driven
+  on rows (a pair of one file reds once; each half alone, the same lines in two files, and the second word alone stay
+  clean), and an arm reads that both callers still call it.
+- Sixteen mutants, each red at its own arm: the entries removed; the words without the possessive; a one-letter name; a
+  name with digits; the words without `own`; without the curly apostrophe; the name's left guard removed; the words'
+  right guard removed; the pair test across files; the tree arm's call removed; the push arm's call removed; shape (c)
+  removed; and kent's four (each call commented out, the tree result dropped, the curly plural unread).
+- **Independent reads.** The tree baseline's 90 pairs equal the union of two other readers, pair for pair: `git grep -P`
+  with the three single-line shapes (88), and a separate reader that flattens each file and finds the words across a
+  newline (2). The history baseline's 90 appended rows (49 commits, no merge) are each re-derived from their own
+  commit's first-parent diff, 90 of 90.
+
+### 6. What it does not see
+- A shelf file named some other way (no number and no `.txt` suffix, or a capitalised name), and the two words broken
+  across a line end inside one commit of a multi-commit push (the history arm reads one line at a time), or with only
+  one of the two lines added (the push arm). Each shape's label, printed in the verdict line under WATCHING, says what
+  it sees.
+- The escapes kent's second read lists (§3b: F2, F4, F5, F6 and (b)), each re-driven by him on a fresh clone.
+- A dated brief filename. It is the same rule's subject, but a needle for it trips this gate's own fixtures, so it is
+  left to its own step.
+
+## D572 — Z2's landing (rows 261 and 276, O4): Z2-0, Z2-1 and Z2-2 land as ONE PR under ONE K of record (KZ11), with every NEW unit registered on every surface before it; the stack merged forward, and row 275's arm merged in with the three history rows it owes
+
+### 1. Why one PR (D566 §8)
+- KZ10's ledger row (b4706fc7 → 7101739) cannot price a landing that carries X86.Opmask's registrations. They edit
+  `scripts/kernel_ceilings.txt`, a profiler path, so `records_step` does not slide the row past them (`--gap` rc 2 on a
+  synthetic merge). Z2-0 therefore does not land alone. Z2-1 and Z2-2 join it: one merge, one ledger step, one K.
+- KZ10 stays the price of Z2-0 alone, recorded in D566 §8, and is not a ledger row.
+- Neither D567 nor D569 seals a kernel prediction, so no sealed claim is split. Z4 is the precedent (one PR, one K over
+  D555-D564).
+- WRONG IF a reviewer needs Z2-0 or Z2-1 read alone. Re-read at the PR.
+
+### 2. The stack merged forward (12-17 PST)
+- z2-0 a9242ebe into z2-1 (0a2521cc): one conflict, this file, two appends at one point. D566 §8 is placed inside
+  D566's span, before D567. `kernel_ceilings.txt` and `ku_delta_budget.txt` merged clean.
+- z2-1 into z2-2 (73da105e): clean.
+- Row 275's arm (D570, 117fe2cb) into z2-2 (fe204e34): one conflict, this file (D565-D569, then D570, in number order).
+  - kent's F1 (bus @142,503,824 and @142,515,126): with the arm merged, `--history` named three stack commits, two
+    shapes each: 5ab71052 (`hwprobe/mk_kmask_rows.py`), af4bba45 (this file) and 71017398 (`kernel_ceilings.txt`).
+  - Three rows appended by `--history --write-baseline`. A row is keyed by commit, file and line hash, so one row accepts
+    both shapes on its line. The old file is a byte prefix of the new one (98 rows kept, 96 distinct
+    keys among them, 3 appended; this line read "96 rows kept" until gemini's read of #279, and fe204e34's message still does).
+  - At the merge: `--tree`, `--messages`, `--history`, `--range origin/master..HEAD` and `--self-test` rc 0 each.
+    `--tree` is green on `kernel_ceilings.txt` only because a9242ebe reworded that line whole (D566 §8).
+- No `.lean` file moved in any of the three merges (`git diff --stat adcb055b fe204e34 -- '*.lean'` is empty). The one
+  reading input they moved is `kernel_ceilings.txt`.
+
+### 3. The registrations: every NEW unit on every surface, before the K
+- **katmai**, from kz11a: `kernel_cost.py --emit-json --only-files`, two passes per head on katmai, 22:58-23:01Z, load1
+  1.42 to 2.58, Time Machine idle.
+  - Part A at z2-1's head bea6754d (`X86/Kop.lean`, `Tests/AnchorsKmov.lean`). Part B at z2-2's head adcb055b
+    (`Tests/AnchorsKlogic.lean`, and `Tests/AnchorsKmov.lean` again: one of its theorems changed between the two heads,
+    to read `kmovTable.take 4`). `X86/Kop.lean` is byte-equal at both heads.
+  - Copied by script, max(round(the larger pass × 3), 50): X86.Kop 50 (passes 0.981 and 1.01 ms), Tests.AnchorsKmov
+    1374 (457 and 458), Tests.AnchorsKlogic 2202 (734 and 732). Part B's AnchorsKmov (454 and 456) is printed as
+    CHECKED under its new line and is not registered twice.
+- **The runner pool and `@ku`**, from CI 50159476177 (adcb055b, dispatched), §4.
+
+### 4. The runner pool and `@ku`: the run's own verdicts refused its pair, so its shard records are judged with the pair given
+- **What happened:** the shards started at 21:15Z, when master was b4706fc7, and measured b4706fc7 → adcb055b. #278 moved
+  master to 262810ae at 23:05Z, before the two verdict jobs ran. Each resolved its base as the merge base with the new
+  master, 402a242 (#278's head, already in this branch). Each then refused by D548: "the shards measured b4706fc72 →
+  adcb055b9, and this job's subject is 402a24235 → adcb055b9". So the run gave no verdict, and printed no line.
+- **The judgement, made locally from the run's own records:** `kernel_delta.py --sharded-verdict` over its 12 shard
+  records and `ku_delta.py --arm a-prime --sharded-verdict` over its 4, each with `--base b4706fc7 --head adcb055b` given
+  explicitly (bank z57's form: the shards' pair, flattened artifact dirs).
+  - Kernel: rc 3. 136 units read `ok`, X86.Opmask's NEW ok under its 64 `@on runner-pool` among them, and none OVER or
+    UNMEASURABLE. The three new units are REFUSED with their lines printed: Tests.AnchorsKlogic 3555 (1185.0 ms), Tests.AnchorsKmov 1850
+    (616.5), X86.Kop 50 (1.4).
+  - Δku: Tests.AnchorsKlogic 218,633, Tests.AnchorsKmov 198,616, X86.Kop 47 UNREGISTERED. X86.Opmask's 1,571 equals its
+    registered line, printed CHECKED and not registered twice.
+- Copied by script (the same rules as D566 §8: table equals printed, each value re-derived), with the provenance in each
+  block's comment: a95a39ef (`@ku`) and this commit (runner pool). Every NEW unit is now registered on all three
+  surfaces before KZ11's head.
+
+### 5. A second vendor's read of 039d75c3 (gemini, 12-18 PST): four findings taken here, one waits for the merge
+- **Taken, no `.lean` file touched, so the K of record stands:**
+  - `mk_klogic_rows.py`: `shapes()` had no check of KNOT's rows at all, and read KTEST's ZF and CF one at a time, so a set without the
+    two rows a src1/src2 swap moves still passed. It asks for KNOT's three shapes and for the (ZF, CF) pairs together now. Seven dropped-row
+    mutants passed the old function and are refused by the new one; six of the kind run in `--selftest`.
+  - `mk_kmask_rows.py`: "a plant must change what it says, and nothing else" compared only for a difference. It counts one line now.
+  - `check_evex_elem.py`: A4's printed exclusion called all 34 `kmovTable` mnemonics moves; 30 are not.
+  - §2 above and D570 §3c: the history baseline kept 98 rows holding 96 distinct keys, not 96 rows.
+- **Waits for the merge:** the same "moves" wording in four docstrings and comments (`X86/Syntax.lean` two, `X86/Semantics.lean` two). They are
+  `.lean` files, so a change before the merge would owe a new K.
+
+### 6. The K of record, KZ12, against its seal (12-18 PST)
+- **The run.** katmai, base 262810ae → head 039d75c3, 4 repeats, 8 passes, `kernel_delta.py` exit 0: 135 units ok and the 4 NEW ones ok. The predictions were sealed on 12-17, before any reading of this tree.
+- ⚠️ **It is not one unbroken run, and that is said here.** The machine's door gate stopped the first attempt in its last pass, and no reading survived it. The second saved each pass: pass 2 was taken again after a yield, the run then ended, and passes 4 to 8 were taken after a relaunch, under a gauge of memory
+  pressure in place of the door's other one. Base, head, tool and order of passes are the same throughout. Three passes started at a load above 7; with the first pass of each side left out, no unit's verdict changes.
+- **P1 HELD.** No unit is over its budget, unmeasurable or refused.
+- **P2 HELD.** X86.Opmask 10.8 ms, X86.Kop 1.0, Tests.AnchorsKmov 459.5, Tests.AnchorsKlogic 736.5, each inside its range.
+- ⛔ **P3 MISSED on one unit of eight, in the cheap direction.** X86.Semantics rose 0.4 ms where +1 to +16 was sealed: `stepKOp`'s twelve arms cost less than the calibration from Z4's lines said. The other seven are inside: Syntax +15, Coverage -1.1, Tests.Coverage +1,000, Theorems +45, Effects +3, State +0.2,
+  Serialize +0.1.
+- **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
+- **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
+
 ## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
 
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
