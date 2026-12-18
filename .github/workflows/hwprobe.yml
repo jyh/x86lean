@@ -4966,6 +4966,61 @@ jobs:
           name: evexkc-${{ matrix.os }}
           path: hwprobe/evexkc*.out
 
+      # D589 (set CH, row 286): EMBEDDED ROUNDING, `{sae}` AND A BROADCAST UNDER A WRITE MASK, merge and zero: every mnemonic the three
+      # unmasked tables credit, its base set's rows under a mask. Set CE's probe with -DKF_ZOUT (the ZMM registers expected after) and
+      # -DKF_ECX7: VNNI and GFNI rows are SKIPPED and counted where CPUID lacks them; the plant is an {er} row, which none skips.
+      - name: EVEX modifiers under a mask (set CH), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkm_rows.py --selftest
+          python3 mk_evexkm_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkm_rows.py ${v:+--$v} > evexkm_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkm_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkm_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -DKF_ECX7 -o evexkm_probe${v:+_$v} evexkm_build${v:+_$v}.c evexkm_ops.S
+          done
+
+      - name: EVEX modifiers under a mask, controls (set CH; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkm_probe_plant > evexkm_plant.out; rc_plant=$?
+          ./evexkm_probe_plant-op > evexkm_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkm_plant.out || true
+          grep '^REFUSED' evexkm_plant-op.out || true
+          echo "evexkm plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkm_plant.out)" = 1
+          grep -q '^DIFF km_er_vaddpd_z_17_18_19_rn_m_x .*ZMM REGISTERS DIFFER' evexkm_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED km_er_vfmadd213pd_z_17_18_19_rn_m:' evexkm_plant-op.out
+
+      - name: EVEX modifiers under a mask, referee (set CH; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkm_probe > evexkm.out; rc=$?
+          set -e
+          head -3 evexkm.out
+          grep -E '^DIFF|^REFUSED' evexkm.out || true
+          tail -1 evexkm.out
+          n=$(python3 mk_evexkm_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkm probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0 skipped [0-9]+$" evexkm.out
+
+      - name: EVEX modifiers under a mask (set CH), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkm-${{ matrix.os }}
+          path: hwprobe/evexkm*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.
