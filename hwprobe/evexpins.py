@@ -52,6 +52,31 @@ class Pins:
         return ["    (%s.map Row.mnemonic =" % table] + ["      %s%s%s" % ("([" if i == 0 else "  ", self.term(op), "," if i + 1 < len(fs) else "] : List Op).map Op.mnemonic)")
                                                          for i, op in enumerate(fs)]
 
+    def modifiers(self):
+        """⭐ D596 §6: `erOk` and `saeOk` on the set's own register forms, each mnemonic at EVEX.128, .256 and .512, against clang's assembler: whether it takes the same text with
+        `{rn-sae}` and with `{sae}`. Silicon answers for the spellings that run; which spellings do not exist is the assembler's answer, and the model's table has to give it."""
+        import oracle_availability as OA
+        M, forms = self.M, {}
+        M.build()
+        for op in M.OPS:
+            if not op.k and op.ln and self.term(op).startswith(".evex (") and "(%rbx)" not in op.asm and "{" not in op.asm:
+                forms.setdefault((op.mn, op.ln), op)
+        if len(forms) != 3 * len({mn for mn, _ in forms}) or not forms:
+            raise SystemExit("%s: not every mnemonic has a plain register form at the three lengths: %s" % (self.script, sorted(forms)))
+        ops = [forms[k] for k in sorted(forms)]
+        text = {(op.fn, m): op.asm.replace("%", m + ", %", 1) for op in ops for m in ("{rn-sae}", "{sae}")}
+        got = OA.encode_forms(list(text.values()))
+        ok = {k: bool(got[t]) and all(c in "0123456789abcdef" for c in got[t]) for k, t in text.items()}
+        if not any(ok.values()) or all(ok.values()):
+            raise SystemExit("%s: clang gave one answer to every modifier, so it was not asked" % self.script)
+        tag, b = self.tag.lower(), lambda v: "true" if v else "false"
+        lines = ["", "/-- %s: `EvexOp.erOk` and `EvexOp.saeOk` are clang's assembler's answers on this set's %d register forms, each mnemonic at EVEX.128, .256 and .512: whether it takes the form with"
+                 % (self.tag, len(ops)), "`{rn-sae}` and with `{sae}` (%d and %d accepted). -/" % tuple(sum(ok[(op.fn, m)] for op in ops) for m in ("{rn-sae}", "{sae}")),
+                 "theorem %s_modifiers_are_clangs :" % tag]
+        for i, op in enumerate(ops):
+            lines.append("    %s(%s, %s, %s)%s  -- %s" % ("([" if i == 0 else "  ", self.term(op)[len(".evex "):], b(ok[(op.fn, "{rn-sae}")]), b(ok[(op.fn, "{sae}")]), "," if i + 1 < len(ops) else "", op.asm))
+        return lines + ["    ] : List (EvexOp × Bool × Bool)).all (fun (e, r, s) => e.erOk == r && e.saeOk == s) = true := by decide"]
+
     def compare(self, text, want):
         return AA.compare(text, want, self.begin, self.end, self.path, self.tag)
 

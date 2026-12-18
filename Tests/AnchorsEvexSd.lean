@@ -1156,6 +1156,23 @@ theorem d597_every_credit_is_pinned :
       .evex (.parithm .div true .l512 (.hi .x2) (.hi .x1) { base := some .rbx })] : List Op).all
       (fun o => (siliconTable ++ evexMinMaxTable.drop 5).any (fun r => r.mnemonic == o.mnemonic)) = true := by decide
 
+/-- D597: `EvexOp.erOk` and `EvexOp.saeOk` are clang's assembler's answers on this set's 12 register forms, each mnemonic at EVEX.128, .256 and .512: whether it takes the form with
+`{rn-sae}` and with `{sae}` (4 and 0 accepted). -/
+theorem d597_modifiers_are_clangs :
+    ([((.parith .div true .l128 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vdivpd %xmm19, %xmm17, %xmm18
+      ((.parith .div true .l256 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vdivpd %ymm19, %ymm17, %ymm18
+      ((.parith .div true .l512 (.hi .x2) (.hi .x1) (.hi .x3)), true, false),  -- vdivpd %zmm19, %zmm17, %zmm18
+      ((.parith .div false .l128 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vdivps %xmm19, %xmm17, %xmm18
+      ((.parith .div false .l256 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vdivps %ymm19, %ymm17, %ymm18
+      ((.parith .div false .l512 (.hi .x2) (.hi .x1) (.hi .x3)), true, false),  -- vdivps %zmm19, %zmm17, %zmm18
+      ((.pscalef true .l128 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vscalefpd %xmm19, %xmm17, %xmm18
+      ((.pscalef true .l256 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vscalefpd %ymm19, %ymm17, %ymm18
+      ((.pscalef true .l512 (.hi .x2) (.hi .x1) (.hi .x3)), true, false),  -- vscalefpd %zmm19, %zmm17, %zmm18
+      ((.pscalef false .l128 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vscalefps %xmm19, %xmm17, %xmm18
+      ((.pscalef false .l256 (.hi .x2) (.hi .x1) (.hi .x3)), false, false),  -- vscalefps %ymm19, %ymm17, %ymm18
+      ((.pscalef false .l512 (.hi .x2) (.hi .x1) (.hi .x3)), true, false)  -- vscalefps %zmm19, %zmm17, %zmm18
+    ] : List (EvexOp × Bool × Bool)).all (fun (e, r, s) => e.erOk == r && e.saeOk == s) = true := by decide
+
 -- ⟦D597 SET-CO PINS END⟧
 
 end X86.Tests.EvexSd

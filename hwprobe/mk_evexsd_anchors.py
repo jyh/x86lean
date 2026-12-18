@@ -43,7 +43,7 @@ def tail():
     plain = [pick(mn, False, False, 0, fam) for mn in RND for fam in "rm"]
     lines += ["    %s%s%s" % ("([" if i == 0 else "  ", term(op), "," if i + 1 < len(plain) else "] : List Op).all") for i, op in enumerate(plain)]
     lines.append("      (fun o => (siliconTable ++ evexMinMaxTable.drop 5).any (fun r => r.mnemonic == o.mnemonic)) = true := by decide")
-    return lines
+    return lines + PINS.modifiers()
 
 
 FLAGS = ("--check", "--selftest")       # `evexpins.Pins.main` dispatches on them; named here because `strict_flags` reads this file

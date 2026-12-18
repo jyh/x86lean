@@ -2624,6 +2624,29 @@ theorem d596_every_credit_is_pinned :
       .evex (.prange false .l512 (.hi .x2) (.hi .x1) (.hi .x3) 0x0)] : List Op).all
       (fun o => siliconTable.any (fun r => r.mnemonic == o.mnemonic)) = true := by decide
 
+/-- D596: `EvexOp.erOk` and `EvexOp.saeOk` are clang's assembler's answers on this set's 18 register forms, each mnemonic at EVEX.128, .256 and .512: whether it takes the form with
+`{rn-sae}` and with `{sae}` (0 and 6 accepted). -/
+theorem d596_modifiers_are_clangs :
+    ([((.prange true .l128 (.hi .x2) (.hi .x1) (.hi .x3) 0x6), false, false),  -- vrangepd $6, %xmm19, %xmm17, %xmm18
+      ((.prange true .l256 (.lo .x2) (.hi .x1) (.lo .x3) 0x3), false, false),  -- vrangepd $3, %ymm3, %ymm17, %ymm2
+      ((.prange true .l512 (.lo .x2) (.lo .x1) (.lo .x3) 0x0), false, true),  -- vrangepd $0, %zmm3, %zmm1, %zmm2
+      ((.prange false .l128 (.lo .x2) (.hi .x1) (.lo .x3) 0x6), false, false),  -- vrangeps $6, %xmm3, %xmm17, %xmm2
+      ((.prange false .l256 (.hi .x2) (.lo .x1) (.hi .x3) 0x3), false, false),  -- vrangeps $3, %ymm19, %ymm1, %ymm18
+      ((.prange false .l512 (.hi .x2) (.hi .x1) (.hi .x3) 0x0), false, true),  -- vrangeps $0, %zmm19, %zmm17, %zmm18
+      ((.preduce true .l128 (.lo .x2) (.lo .x3) 0x26), false, false),  -- vreducepd $38, %xmm3, %xmm2
+      ((.preduce true .l256 (.hi .x2) (.hi .x3) 0x3d), false, false),  -- vreducepd $61, %ymm19, %ymm18
+      ((.preduce true .l512 (.lo .x2) (.lo .x3) 0x03), false, true),  -- vreducepd $3, %zmm3, %zmm2
+      ((.preduce false .l128 (.hi .x2) (.hi .x3) 0x26), false, false),  -- vreduceps $38, %xmm19, %xmm18
+      ((.preduce false .l256 (.lo .x2) (.lo .x3) 0x3d), false, false),  -- vreduceps $61, %ymm3, %ymm2
+      ((.preduce false .l512 (.lo .x2) (.lo .x3) 0x03), false, true),  -- vreduceps $3, %zmm3, %zmm2
+      ((.prndscale .l128 (.hi .x2) (.hi .x3) 0x26), false, false),  -- vrndscalepd $38, %xmm19, %xmm18
+      ((.prndscale .l256 (.lo .x2) (.lo .x3) 0x3d), false, false),  -- vrndscalepd $61, %ymm3, %ymm2
+      ((.prndscale .l512 (.lo .x2) (.lo .x3) 0x03), false, true),  -- vrndscalepd $3, %zmm3, %zmm2
+      ((.prndscaleps .l128 (.hi .x2) (.hi .x3) 0x26), false, false),  -- vrndscaleps $38, %xmm19, %xmm18
+      ((.prndscaleps .l256 (.hi .x2) (.hi .x3) 0x3d), false, false),  -- vrndscaleps $61, %ymm19, %ymm18
+      ((.prndscaleps .l512 (.hi .x2) (.hi .x3) 0x03), false, true)  -- vrndscaleps $3, %zmm19, %zmm18
+    ] : List (EvexOp × Bool × Bool)).all (fun (e, r, s) => e.erOk == r && e.saeOk == s) = true := by decide
+
 -- ⟦D596 SET-CN PINS END⟧
 
 end X86.Tests.EvexRs
