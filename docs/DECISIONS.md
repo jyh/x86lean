@@ -45415,3 +45415,119 @@ masked operation, and F2 is that compare.
   the prose-Lean re-reads at Z2-3/Z2-4's PRs.
 
 ---
+
+## D574 — Row 279, Z2-5a: a BLEND SELECTED BY A MASK (F5: VPBLENDM{B,W,D,Q}, VBLENDMP{S,D}) and a MASK INTO A VECTOR (F7: VPMOVM2{B,W,D,Q}, VPBROADCASTM{W2D,B2Q}), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts Z2-5, F5 and F7, after Z2-4 (a result into a mask). Z2-4a (D573) is built and refereed, and
+all six of its predictions are read. AKV §2 priced F5 and F7 as "selection by mask, and mask to vector. New, small": no
+base mnemonic of either has a model row, so nothing of theirs is credited today. Row 279 also listed what D573 left out
+of 4a (the FP compares, Z2-4c; `vpshufbitqmb` 21; `vfpclass` 4; the 8 broadcast compares). Z2-5a comes first because it
+is the plan's next item and the larger credit (§1: 135 against the FP compares' 26 in the result bucket), and because
+neither of its families needs MXCSR.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, at z2-4 d640ab06)
+- **Control exact:** 47,409 AVX-512 instances through the census, all buckets (D571 §10's figure with the kernel
+  column). The scan wraps `avx512_bucket` and re-buckets only the mnemonics below, so the census's own count carries
+  each cell. objdump's `# …` comment is dropped before any operand test (D571 §1's lesson).
+
+| family (objdump spelling) | n | where the census files it today | in Z2-5a |
+|---|---:|---|---:|
+| `vpblendmb` 60, `vpblendmw` 35, `vpblendmd` 7 | 102 | masked bucket (101; 100 at zmm, 1 at ymm), FEAT (1: `vpblendmd` with `{1to4}`) | 101 |
+| `vblendmpd` 8, `vblendmps` 8 | 16 | masked bucket (12 register sources, 4 memory, all zmm) | 16 |
+| `vpmovm2d` | 16 | FEAT | 16 |
+| `vpbroadcastmw2d` | 2 | FEAT | 2 |
+| **total / Z2-5a** | **136** | | **135** |
+
+- Every masked instance carries a write mask (`{%kN}`, N ≥ 1), and none carries `{z}`. No instance of `vpblendmq`,
+  `vpmovm2b`, `vpmovm2w`, `vpmovm2q` or `vpbroadcastmb2q` is in the corpus; their rows are modelled and refereed with
+  their families, because silicon support is per mnemonic and the census would credit them on their first instance.
+- Today every one of the 136 reads `unmapped` (no form of any of these mnemonics is in the model), in each bucket.
+- **Z2-5a's 135 by column:** dav1d 115 (99 `vpblendm*` register sources in the masked bucket, 16 `vpmovm2d`), ffmpeg 2
+  (`vpblendm*`), glibc 16 (`vblendmp*`: 12 register, 4 memory), x264 2 (`vpbroadcastmw2d`). The broadcast blend left
+  out is dav1d's. Every other column holds none.
+- For comparison, `vmovdqu8`/`vmovdqu16` (D571 §1's "new move kind") hold 115: 100 masked with a vector destination and
+  15 masked stores. They ride Z2-3a's layer once an unmasked row exists, a different mechanism, so they are Z2-5b's and
+  are not sealed here.
+
+### 2. The design
+1. **`KSel`, a new inductive beside `KCmp`, nested under one `Op` constructor as `KOp` and `KCmp` are:**
+   - `blendm (k : BlendM) (len : EvexLen) (dst src1 src2 : ZReg)` and `blendmm`, whose second source is `ea`. `BlendM`
+     is the six mnemonics: `b`, `w`, `d`, `q` (VPBLENDM*) and `ps`, `pd` (VBLENDMP*), each with its element width (8,
+     16, 32, 64, 32, 64). The FP blends are the integer blends at dword and qword, bit for bit: the SDM's Operation
+     section copies the element and raises no exception, so no MXCSR. They differ only in the opcode (65 against 64) and
+     the spelling, and the spelling is what the census joins on (D573 §6's reason for `CmpPred.gt`).
+   - `pmovm2 (ew : Size) (len : EvexLen) (dst : ZReg) (src : KReg)`: element j of `dst` is all ones where bit j of `src`
+     is set, else zero, for j < len/w.
+   - `pbcstm (q : Bool) (len : EvexLen) (dst : ZReg) (src : KReg)`: VPBROADCASTMW2D (`q` false) writes `src[15:0]`,
+     zero-extended, to every doubleword; VPBROADCASTMB2Q (`q`) writes `src[7:0]`, zero-extended, to every quadword.
+2. **`Op.ksel (wm : KReg) (z : Bool) (c : KSel)`, stepped by `stepKSel`:**
+   - **The blend is `maskSelect` with SRC1 as the old value and SRC2 as the new one**, written through `setZmmEvex len`:
+     element j is SRC2's where bit j of the mask is set, otherwise SRC1's (merge) or zero (`z`), and bits 511:len are
+     zero. That is the SDM's `IF k1[j] OR *no writemask* THEN DEST[j] ← SRC2[j] ELSE IF *merging-masking* THEN
+     DEST[j] ← SRC1[j] ELSE DEST[j] ← 0`. The mask is all ones when `wm` is k0 (EVEX.aaa = 0 is unmasked: the blend
+     copies SRC2), else `wm`'s value. Z2-3a's layer (`Op.evexk`) cannot carry it: that layer's old value is DEST's,
+     and a blend's is SRC1's (P3's w3 is exactly that substitution).
+   - **#UD, by decode trust:** `z` with `wm` = k0. XED refuses the encoding (`XED_ERROR_BAD_EVEX_Z_NO_MASKING`, "EVEX.Z!=0
+     when EVEX.aaa==0", in XED's public error enum), and clang cannot produce it (it drops a `{z}` that has no mask
+     and emits z = 0), so no silicon row reads it. That is declared, as XED's decode trust is in TRUSTBASE.
+   - **#UD:** `pmov2m`'s rule (D573 §2) for `pmovm2` and `pbcstm`: the forms take no opmask, so a `wm` other than k0, or
+     `z`, halts. clang refuses both spellings ("invalid operand for instruction").
+   - `pmovm2` is `elemMask ew.bits (len/w) (getK src)` (Z2-3a's function: element i all ones where bit i is set), and
+     bits 511:len are zero. `pbcstm` replicates its zero-extended field over len/w elements.
+3. **The memory form** reads len/8 bytes at its address, as `KCmp.pcmpm` does: memory is total (D556's assumption,
+   unchanged). Masked-off elements are read too, which adds no fault the model could see.
+4. **The census:**
+   - A new bucket, **`AVX-512 (mask into a vector)`**, split out of FEAT: a non-k mnemonic whose FIRST operand (objdump's
+     source) is `%k0`-`%k7` and whose last is a vector register, with no `{%kN}`, no `{1toN}` and no `sae}`, read after
+     the comment is dropped. In the ISA only VPMOVM2* and VPBROADCASTM* have that shape; the bucket's selftest arms say
+     so for `kmovw %k1,%eax` (a k mnemonic, KREG) and `vpcmpeqb … %k1` (KRES).
+   - A new table, **`kselTable`** in `X86/Coverage.lean` (12 rows), generates COVERAGE.md's `Opmask select:` line. Its
+     rows are credited under `evex:<m>`, class `silicon-evex`, in the masked bucket (the blends) and in the new bucket
+     (F7). A blend's unmasked form would fall in the register-file bucket, where it is not credited: the corpus holds
+     none, and that under-claim is declared.
+   - **Model load refuses** (`ksel_refusal`, kmov's and kcmp's shape): the line disagreeing with the table; a k
+     mnemonic; and a row another EVEX credit already keys (`siliconTable`, `evexLaneTable`, `evex128Table`, Z2-3a's POP,
+     `kcmpTable`).
+   - The rules stamp gains the table in its domain, and its bucket probes gain one of the new shape (`%k1, %zmm1`), so
+     the stamp can see the new predicate (z66's lesson: a bucket no probe reaches is invisible to `rules=`).
+5. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). **Set BY** runs on set BW's frame
+   (`mk_evexk_rows.frame()`: ZMM1-3 and ZMM17-19, k0-k7 seeded and read back, the flags, the buffer), so no frame is built.
+   Rows: each blend kind at .512 under a write mask, zero-masked, and unmasked (k0); each kind at .128 and .256 under a
+   write mask; each kind at .512 with a memory source at `(%rbx)`; two aliasing blend rows (DEST = SRC1, and DEST = SRC2,
+   the demand's own `vblendmpd %zmm2, %zmm5, %zmm2 {%k4}`); VPMOVM2* on each width at each length;
+   VPBROADCASTM* at each length. Each write mask is irregular with bits set at and above len/w; each source k for F7
+   carries bits above len/w; DEST is seeded with neither source's value, so a model that keeps DEST reads DIFF. The
+   guard adds AVX512CD (VPBROADCASTM*) to set BX's F, BW, VL and DQ.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BY is refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Six wrong models, each refused on named rows: (w1) the select reversed (a set bit takes SRC1); (w2) `{z}` read
+  as merging; (w3) the old value taken from DEST, not SRC1 (Z2-3a's layer applied to a blend); (w4) k0 read as k0's
+  value, not as no write mask; (w5) VPMOVM2* or VPBROADCASTM* keeping DEST's bits at and above len; (w6) the element
+  width of `vpblendmd` read as bytes (the mask bit per byte).
+- **P4.** Every set BY row is pinned by `decide` in a new `Tests/AnchorsKsel.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-5a's cells whose mnemonic is a
+  `kselTable` row, derived from the committed census at step 2 and written down before the change (D569 §9's order). It
+  is at most 135. Every surface the generator writes that counts those instances moves with it, and each move is written
+  down before the regeneration. **The list is made from the generator, not from memory** (z66's lesson, D573 §11's three
+  misses): every `fh.write` site, every header stamp (the forms stamp's probe count gains set BY's rows), and every JSON
+  field keyed by bucket (`miss_by_ext` among them).
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- An unmasked blend (k0) does not take SRC2 in every element. Then the SDM's `OR *no writemask*` is not what the
+  processor does.
+- A vendor disagrees. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+- `vblendmps`/`vblendmpd` and `vpblendmd`/`vpblendmq` differ on any row (a NaN pattern among them). Then the FP blends
+  are not bitwise copies, and `BlendM.ps`/`.pd` split from `.d`/`.q`.
+- VPMOVM2* or VPBROADCASTM* reads a bit of its source k at or above len/w (VPMOVM2*) or above its field (VPBROADCASTM*),
+  or keeps any bit of DEST above len.
+
+### 5. The steps
+- Step 1a: `BlendM`, `KSel`, `Op.ksel`, `stepKSel`, `step`'s dispatch row, README's constructor count (165 → 166), and a
+  scratch drive of the model with its values written down first (D573 §6's form).
+- Step 1b: set BY on set BW's frame, both vendors, `Tests/AnchorsKsel.lean`.
+- Step 2: the census bucket and credit, P5's count committed first.
+- Then P6, the registrations of `Tests.AnchorsKsel` on every surface, and the K. Z2-5a stacks on Z2-4 (paris/z2-4-kcmp).
+  Whether Z2-3, Z2-4 and Z2-5 land in one PR under one K is decided at #279's landing (D572's precedent).
