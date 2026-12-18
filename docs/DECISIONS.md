@@ -46582,3 +46582,40 @@ Each element x gives the exponent of its magnitude as a floating-point value of 
 - **The preflight's 349 commands** over six clones at 0dd3ec56, with the Lean wrapper set to refuse so that no clone could take the build lock:
   334 green. Of the other 15, eleven need Lean and are run on their own after it; two are `check_citations` and its selftest (D572's heading is
   on z2-2); one is the kernel reading the Z2 stack owes; and one was the red probe above.
+
+## D585 — Row 287 (O4), SEALED BEFORE ANY SILICON OR LEAN: VCMPPS/PD into a mask at EVEX, plain and with `{sae}`, every predicate; a write mask halts, named
+
+**Why.** The largest cell D582's table leaves. Read through the census's pipeline on 12-18: 95 instances, all glibc, all zmm, NONE under a
+write mask. With `{sae}` 69 (pd 38, ps 31), from memory 19 (pd 13, ps 6), register to register 7 (pd). D574 §1's figure was 26, the plain
+half alone: a `{sae}` compare sits in the opmask, broadcast or rounding bucket. Predicates: nlt_uq 21, nle_uq 17, lt_oq 15, le_oq 11,
+unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
+
+### 1. The rule (SDM Vol. 2A, CMPPD/CMPPS, the EVEX forms)
+1. KL = VL / w. Bit j of the k destination, j < KL, is predicate imm8[4:0] on element j of SRC1 (EVEX.vvvv) and SRC2 (ModRM.rm): the truth
+   of the VEX rows' lane (`cmpLane`, D436, set AJ). Bits at and above KL are ZERO.
+2. MXCSR, for every element of the length: IE for an SNaN in either operand, or for any NaN under a signalling predicate; DE for a
+   denormal in either operand when neither is a NaN. The VEX rows' flags, OR-ed over the elements.
+3. `{sae}` (EVEX.512, register form): the same mask, no flag written, no #XM. D584's view.
+4. Every k register may be the destination, k0 included.
+5. **A write mask HALTS, named.** Its flags must come from the selected elements only (row 286), which no row here reads. No use in the corpus.
+
+### 2. The model
+- Two `KCmp` arms, `.fcmp dbl p sae len dst src1 src2` and `.fcmpm dbl p len dst src1 ea`, stepped by `stepKCmp` through `withSimd`. `sae` is a
+  field of the arm, not a second `Op` constructor: `Op.evexs` wraps an `EvexOp`, and this is not one. At `sae` with a length below 512: #UD.
+- The census: an unmasked `{sae}` compare joins `AVX-512 (result into a mask)`, where its plain form is; a write-masked FP compare is never
+  credited, in any bucket.
+
+### 3. The silicon set (set CE), read BEFORE the Lean is written
+- All 32 predicates at EVEX.512, pd and ps, register form; the ten in demand at 128 and 256, from memory, and with `{sae}`. Each k register is a
+  destination; each register operand is in 0-15 and in 16-31, alone and together.
+- Three rows a function over set AJ's 24 designed pairs (every outcome, both zeros, two negatives, each NaN kind in each operand, denormals,
+  infinities), so each predicate at 512 meets every pair. `{sae}` rows run once with every exception unmasked over a pair that raises.
+- Two derivations, set AJ's: the predicate's bit structure over the fields' order, and LLVM's word for it over Python's IEEE compare.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the signalling bit ignored, the predicate read at three bits, an unordered pair ordered, the operands swapped,
+  denormals read as zero, DE not raised, IE not raised for a quiet predicate's SNaN, the flags of the low half only, the mask's upper bits kept,
+  `{sae}` writing, faulting or clearing, and either source's bank aliased.
+- **P3.** The EVEX line moves by **+95**, all glibc; the uncredited table goes from 234 to **139**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes.
