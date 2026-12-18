@@ -44357,6 +44357,7 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 
 ### 3. The first run of the whole list by it (12-18 PST)
 - **334 commands on a second, idle machine with twelve workers: 4.6 minutes, the Lean gates on the lock included.** The longest single command took 217 seconds there; on the loaded first machine the old pool's longest had taken 1,334. 324 read OK beside each other and eight
-  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for a Python package that machine lacks, and read OK on the first.
+  were UNREAD, then OK on the lock. Two, `check_ci_shards.py` and its selftest, were red there for that machine's own
+  state, first a missing Python package and then a local `master` seventeen days old, which check 15 reads as the base tree; with both put right they read OK there too.
 - ⛔ **`shift_guard_redprobe.sh` was red on master's tree on any machine with the build wrapper of 12-16,** and green in CI, which has none: the wrapper writes a `saltbuild COUNTS` line to stderr, and the probe merges stderr into what it compares. The line is
   dropped by its own shape. The probe reads 4 of 4 again, on the wrapper.
