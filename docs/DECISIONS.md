@@ -46965,3 +46965,33 @@ the source. No flag, no MXCSR bit.
   width; `{z}` read as merge and merge as zero; the kept elements taken from the source; bits 511:len kept.
 - **P3.** The EVEX line moves by **+4** more (x264: 47,339 to 47,343); the uncredited table goes from 39 to **35**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the one that lists `kselTable`'s rows, which grows by four.
+
+## D594 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VADD, VSUB and VMUL (PS and PD) under a write mask with no modifier, the flags of the selected elements alone
+
+**Why.** `vmulps (mem), %zmm, %zmm {%k} {z}` is 4 of the uncredited instances (x264), the four D589 left out: a plain FP form writes flags, a masked-off element must raise
+none, and a select after the step cannot undo one. `stepEvexMask` halts on every such form, by name (D571).
+
+### 1. The rule (SDM Vol. 2, ADDPS/PD, SUBPS/PD, MULPS/PD, EVEX; Vol. 1 §15.2.1)
+Element i is the form's own result, rounded by MXCSR.RC, where bit i of the mask is set; otherwise the old element (merge) or zero (`{z}`). MXCSR's flags are the OR over the SELECTED
+elements; a masked-off element sets no flag and takes no #XM, whatever it holds. Bits of the mask at and above len/w are not read.
+
+### 2. The model
+- `stepEvexMask`'s MXCSR branch gets one arm, for `.parith` and `.parithm` at add, sub and mul: BOTH sources are ANDed with the element mask first (`elemMask`, the mask
+  `maskSelect` uses), the unmasked lanes run on them, and `maskSelect` writes the result. A masked-off element then computes +0 op +0, which is exact for these three, so
+  it raises nothing: that is the whole reason the arm stops at three operations (0 / 0 is an invalid operation).
+- Every other MXCSR form halts as before. `stepEvex` does not change.
+- The census: the six mnemonics join the masked-register population (set BW-W's, D571 §10), each credited as its unmasked form is.
+
+### 3. The silicon set (set CL), read BEFORE the Lean is written
+- The six mnemonics, every function set BC read for them (three register patterns at .512, .256, .128, memory at the three lengths), merge and zero, plus one each whose destination is its
+  first source. Set BC's operands: NaNs, infinities, denormals, overflow and rounding cases, and the other rounding modes.
+- Four masks for each: a mix over the designed operands, its complement, a mix under another MXCSR.RC, and **every exception UNMASKED with only the silent elements selected**, so that an #XM for a
+  masked-off element is a dead row.
+- Two derivations: the OR over the selected lanes with the select; and set BC's own unmasked textbook on sources whose masked-off elements are zero.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the flags of every element; no flag at all; an #XM for a masked-off element; the mask ignored; its high bits read; half and double the element's width; `{z}` as
+  merge and merge as zero; the kept element taken from the first source; bits 511:len kept.
+- **P3.** The EVEX line moves by **+4** more (x264: 47,343 to 47,347); the uncredited table goes from 35 to **31**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves.
