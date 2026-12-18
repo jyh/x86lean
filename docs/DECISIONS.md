@@ -45077,3 +45077,19 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   --selftest`: all rc 0. No `.lean` file moved, so the build, the kernel cost and P6 are as at 7a7aa128.
 - **Owed:** P6 · merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · the prose
   (README, TRUSTBASE) · z2-3's own prose-Lean reads.
+
+### 12. The prose: README and TRUSTBASE
+- README's "what it does not cover" said "no masked spelling". It now names the masked spellings Z2-3a covers, the
+  register-destination forms credited for POP's 179 mnemonics, and the four kinds it does not: a memory destination, a
+  broadcast, an embedded rounding and MXCSR arithmetic. TRUSTBASE's list of what the model leaves out read "every masked
+  spelling" and "every masked form is wave Z2's". It now excepts Z2-3a's forms and says what `Op.evexk` computes. The old
+  sentence is annotated in place.
+- The census for the old sentences, flattened across line breaks over every tracked `.md`, `.tex` and `.lean` file
+  (DECISIONS, QUEUE, the two generated census files and the anchors excluded), finds no other copy. The `Syntax.lean`
+  docstrings "the masked spellings are wave Z2's" and "the masked forms are Z2's" describe `EvexOp`, which stays
+  unmasked: masking is `Op.evexk` over it, and it is also wave Z2. The Coverage notes' "unmasked, refereed by silicon"
+  describe what sets AT to BI referee, and each stays true.
+- `check_prose_lean` still reads z2-3's 8, the same hashes, so neither sentence is a new claim about a Lean result.
+  `check_readme_snapshot` and `check_coverage_prose` both read rc 0.
+- **Owed:** P6 · merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · z2-3's
+  own prose-Lean reads.
