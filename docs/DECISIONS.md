@@ -44328,3 +44328,14 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **M4:** ten of seventeen mutants passed, because the arms called the parts and no arm ran the tool. Sixteen arms now drive the real command line over a small planted tree with its own wrapper. 37 mutants, kent's ten among them, are each red.
 - **The LOWs:** a `preflight.sh` that dies while its list is written is refused, for the list is cut short; a command that leaves a tracked file changed is named and its worker takes a fresh copy; the caller's own lock path is kept.
 - **D598's leftovers,** from the same read: a `\"` outside quotes and `$'...'` are read as bash reads them, a one-line `run:` that YAML folds with the line under it is refused, and the three protections without an arm have one.
+
+### 5. kent's second read: an arm that leaned on its author's machine, and four narrower holes (12-18 PST)
+- ⛔ **N1, real.** The arm that plants a merge commit ran `git commit-tree` with no identity. macOS guesses one, so it read green here; a CI runner has none, and `ci.yml` sets none. Reproduced with git told not to guess: one arm red, exit 1. The two lines carry an identity
+  now, and **the planted tree is read with the caller's identity hidden,** so an arm that leans on one is red on its author's machine too. An arm holds that.
+- **N2:** with no `--logs` the folder is removed at the end, and the acceptance named a file in it. The end of the log, at most 40 lines, is printed instead, for an accepted command and for a RED one; with `--logs` the path is named, and it is there.
+- **N3, N4:** what a command leaves behind is asked after each one, on the build lock too, and the question is now all that git sees: a new file, a second change to a file that was changed already, a change to a file git does not track.
+- **N5:** a record that exists is a record, an empty one too. **N6:** `\$'` and `$$'` open an ordinary quote, as bash reads them. **N7:** the budget's temporary file is removed, and it sits under TMPDIR.
+- **N9:** the exit's two terms, a command with no reading and a dead worker, each have an arm of their own; so have a failed build beside one that never started, a killed wrapper, and a caller's empty lock.
+- **Declared and not changed,** in the tool's own text: a build whose wrapper was killed counts as never started, for it gave no verdict (N8); a build asked for through another door than `lean_route.py`, or by a child that lost the variable,
+  in a gate that swallows the failure (L-d); the copies of a linked worktree share its one index and its refs (L-e); a leftover in a file git ignores.
+- 56 mutants, each red: the 37 of §4, and 19 for this section.
