@@ -46849,3 +46849,30 @@ SRC1's, or zero under `{z}`. Only 4 or 8 bytes are read, at any alignment. The b
 - **P3.** The EVEX line moves by **+9** (dav1d +6, x264 +2, glibc +1: 47,330 to 47,339); the uncredited table goes from 48 to **39**, and no row of it is left in
   `AVX-512 (opmask, broadcast or rounding)` or `AVX-512 (broadcast, masked)`.
 - **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
+
+## D593 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPCOMPRESSD/Q and VCOMPRESSPS/PD with a register destination, the elements a mask selects packed to the bottom
+
+**Why.** `vpcompressd %zmm, %zmm {%k} {z}` is 4 of the uncredited instances (x264). It is integer work, raises no MXCSR flag and needs no new state. It is in this branch, beside
+D592, because the two share one build and neither depends on the other.
+
+### 1. The rule (SDM Vol. 2C VPCOMPRESSD, VPCOMPRESSQ; Vol. 2A VCOMPRESSPS, VCOMPRESSPD)
+`k := 0; FOR j: IF k1[j] OR *no writemask* THEN DEST[k+w-1:k] := SRC[j]; k += w`. Then, above the packed elements, the destination's own old elements (merge) or zero (`{z}`); bits
+511:len are zero. So the element at position i is the source's at the i-th set bit of the mask, and the mask's bits at and above len/w are not read. EVEX.aaa = 0 copies
+the source. No flag, no MXCSR bit.
+
+### 2. The model
+- One `KSel` constructor, `compress k len dst src` over `BlendM`'s four doubleword and quadword spellings, so its mnemonics and its credit ride in `kselTable` (four new rows). `stepKSel`'s existing
+  arms do not change. `{z}` with EVEX.aaa = 0 halts #UD, as a blend does (D574 §2).
+- A doubleword or quadword form only: the byte and word ones (AVX512_VBMI2), a memory destination and the expansions have no demand, and no constructor spells them.
+
+### 3. The silicon set (set CK), read BEFORE the Lean is written
+- The four mnemonics at the three lengths, merge, zero and unmasked, in set CE's frame; two functions whose destination is their source.
+- Four masks for each: one bit set below len/w, all but one, a mix, and NONE. Bits at and above len/w are mixed in every row.
+- Two derivations: the SDM's loop with its running index; and the position of the i-th set bit, read element by element.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: selected elements left in place (a masked move); an expansion; the packing from the top; the mask ignored; its high bits read; half and double the element's
+  width; `{z}` read as merge and merge as zero; the kept elements taken from the source; bits 511:len kept.
+- **P3.** The EVEX line moves by **+4** more (x264: 47,339 to 47,343); the uncredited table goes from 39 to **35**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the one that lists `kselTable`'s rows, which grows by four.
