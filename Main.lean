@@ -7242,10 +7242,11 @@ fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmo
 then 49 of family A8, FP arithmetic, the 36 packed FMA3 kinds and the 7 packed conversions, the first family that \
 reads MXCSR.RC and writes its sticky flags (the OR over every lane; `vparithAll` and `fmaAll` per lane, `cvtpkAll` per \
 unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; VDIVPS/VDIVPD not taken; set BC, \
-hwprobe/mk_evexfp_rows.py; D494). \
+hwprobe/mk_evexfp_rows.py; D494), and last the four packed minima and maxima, by the VEX rows' lane on every element (set CF, \
+hwprobe/mk_evexmm_rows.py; Z2-10, D586). \
 Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
-EVEX lane: " ++ String.intercalate " " (evexLaneTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+EVEX lane: " ++ String.intercalate " " ((evexLaneTable ++ evexMinMaxTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z3-C4 (D522): the EVEX.128 table as ONE line, after the lane line and for the same reason; a CONTRACT with
       -- demand_census.evex128_line.
       let evex128 := "\n## Implemented at EVEX.128, refereed by a processor (class C's family C4, Z3-C4, D522)\n\n\
@@ -7280,11 +7281,11 @@ are credited on the census's EVEX line under the same key as their unbroadcast f
 masked `{er}` stays out of scope, and `{sae}` alone has its own line below.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-8 (D584): the `{sae}` table as ONE line, after the rounding line; a CONTRACT with demand_census.evex_sae_line.
-      let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584)\n\n\
+      let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584; Z2-10, D586)\n\n\
 Each mnemonic below is computed by the model at EVEX and also with EVEX.b set on its register form with no rounding control, \
 the `{sae}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexs`, which runs the plain form's own arm with every \
 exception suppressed (an MXCSR view that keeps MXCSR.RC, then MXCSR restored: no flag written). Refereed by silicon alone, on \
-both vendors (set CD, hwprobe/mk_evexsae_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
+both vendors (sets CD and CF, hwprobe/mk_evexsae_rows.py and mk_evexmm_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
 unmasked `{sae}` instances are credited on the census's EVEX line under the same key as their plain form, never in the figures \
 above; a masked `{sae}`, and `{sae}` on any other mnemonic, stay out of scope.\n\n\
 EVEX sae: " ++ String.intercalate " " (evexSaeTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"

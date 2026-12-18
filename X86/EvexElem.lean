@@ -254,6 +254,8 @@ def EvexOp.elem : EvexOp → EvexElem
   | .prndscale .. | .prndscalem .. => .fv 64
   -- `vgetexpps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}` (m64bcst for `pd`).
   | .pgetexp dbl .. | .pgetexpm dbl .. => .fv (if dbl then 64 else 32)
+  -- `vminps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{sae}`, `vgetmantps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8` (m64bcst for `pd`).
+  | .pminmax _ dbl .. | .pminmaxm _ dbl .. | .pgetmant dbl .. | .pgetmantm dbl .. => .fv (if dbl then 64 else 32)
   -- `vrcp14ps`/`vrsqrt14pd zmm1{k1}{z}, zmm2/m512/m32bcst` (m64bcst for `pd`).
   | .pbound14 _ dbl .. => .fv (if dbl then 64 else 32)
   -- `vpgatherdq zmm1{k1}, vm32y`, `vpscatterdd vm32z{k1}, zmm1`: bit j selects data element j; no broadcast, no `{z}`.
@@ -339,6 +341,8 @@ def samples : List EvexOp :=
    .pconflict L z z, .pconflictm L z e, .plzcnt L z z, .plzcntm L z e, .palignq L z z z i, .palignqm L z z e i,
    .prndscale L z z i, .prndscalem L z e i] ++
   (bools.flatMap fun dbl => [EvexOp.pgetexp dbl L z z, .pgetexpm dbl L z e]) ++
+  (bools.flatMap fun mx => bools.flatMap fun dbl => [EvexOp.pminmax mx dbl L z z z, .pminmaxm mx dbl L z z e]) ++
+  (bools.flatMap fun dbl => [EvexOp.pgetmant dbl L z z 0, .pgetmantm dbl L z e 0]) ++
   (bools.flatMap fun rsq => bools.map fun dbl => EvexOp.pbound14 rsq dbl L z z) ++
   (bools.flatMap fun fp => bools.flatMap fun iq => bools.flatMap fun dq =>
     [EvexOp.gather fp iq dq L z { base := .rax, index := z }, .scatter fp iq dq L { base := .rax, index := z } z])
@@ -411,6 +415,8 @@ def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
   | .palignq len dst _ _ _ | .palignqm len dst _ _ _ => some (len, dst)
   | .prndscale len dst _ _ | .prndscalem len dst _ _ => some (len, dst)
   | .pgetexp _ len dst _ | .pgetexpm _ len dst _ => some (len, dst)
+  | .pminmax _ _ len dst _ _ | .pminmaxm _ _ len dst _ _ => some (len, dst)
+  | .pgetmant _ len dst _ _ | .pgetmantm _ len dst _ _ => some (len, dst)
   | .pbound14 _ _ len dst _ => some (len, dst)
   | .gather .. | .scatter .. => none
 
@@ -421,6 +427,7 @@ judged every element before the select runs. So `stepEvexMask` refuses them, nam
 def EvexOp.mxcsr : EvexOp → Bool
   | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true
   | .prndscale .. | .prndscalem .. | .pbound14 .. | .pgetexp .. | .pgetexpm .. => true
+  | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => true
   | .mov .. | .load .. | .store .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .ext32x4m .. => false
   | .bcast32x4 .. | .bin .. | .binm .. | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. => false
   | .shiftdq .. | .shiftdqm .. | .bcast .. | .bcastm .. | .bcastg .. | .lane1 .. | .lane1m .. | .lane2 .. => false

@@ -2673,6 +2673,18 @@ inductive EvexOp where
   | pgetexp (dbl : Bool) (len : EvexLen) (dst src : ZReg)
   /-- Z2-8 (D584): the same with the source the len/8 bytes at `ea` (no alignment rule). -/
   | pgetexpm (dbl : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea)
+  /-- ⭐ Z2-10 (D586): VMINPS/PD and VMAXPS/PD (`isMax`; `dbl` is PD) at EVEX.128, .256 and .512: each element by the VEX rows' lane
+  (`SoftFloat.fmin`, `fmax`: `src1` where strictly less, or greater, else `src2`, so `src2` on a NaN or two zeros), IE on any NaN and DE,
+  MXCSR's flags the OR over every element; bits 511:len zeroed. `src1` is EVEX.vvvv, `src2` ModRM.rm; `dst` is NOT read. -/
+  | pminmax (isMax dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
+  /-- Z2-10 (D586): the same with the second source the len/8 bytes at `ea` (no alignment rule). -/
+  | pminmaxm (isMax dbl : Bool) (len : EvexLen) (dst src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z2-10 (D586): VGETMANTPS/PD: each element of `src` (ModRM.rm) gives its mantissa in the interval `imm[1:0]` names, signed as
+  `imm[3:2]` says (`getmantLane`), exact, so MXCSR.RC is not read; the flags are the OR over every element; bits 511:len zeroed.
+  Unary (EVEX.vvvv reserved); `dst` is NOT read. ⚠️ `imm` is imm8[3:0]: imm8[7:4] is reserved and the syntax cannot carry it. -/
+  | pgetmant (dbl : Bool) (len : EvexLen) (dst src : ZReg) (imm : BitVec 4)
+  /-- Z2-10 (D586): the same with the source the len/8 bytes at `ea` (no alignment rule). -/
+  | pgetmantm (dbl : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 4)
   /-- ⭐ Z3-C10b (D543): VRCP14PD/PS (`rsq = false`) and VRSQRT14PD/PS (`rsq = true`), binary64 (`dbl = true`) or
   binary32, EVEX.128/.256/.512, on the T-bound tier: every lane of `src` (ModRM.rm) through `X86.Bound14.lane14` (the
   SDM's special cases EXACT, the canonical value for a CLAIMED source, which the model claims of a processor only up to
@@ -2773,6 +2785,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z2-8 (D584).
   | .pgetexp .. => []
   | .pgetexpm _ _ _ ea => [.mem ea]
+  -- Z2-10 (D586).
+  | .pminmax .. | .pgetmant .. => []
+  | .pminmaxm _ _ _ _ _ ea | .pgetmantm _ _ _ ea _ => [.mem ea]
   -- Z3-C10b (D543).
   | .pbound14 .. => []
   -- Z2-7 (D581): a `ZVEa` is not an `Operand` (a vector of addresses, no LOCK to report), as `VexOp.vgather`'s `VEa`.
@@ -2840,6 +2855,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z2-8 (D584).
   | .pgetexp .. => false
   | .pgetexpm _ _ _ ea => ea.lock
+  -- Z2-10 (D586).
+  | .pminmax .. | .pgetmant .. => false
+  | .pminmaxm _ _ _ _ _ ea | .pgetmantm _ _ _ ea _ => ea.lock
   -- Z3-C10b (D543).
   | .pbound14 .. => false
   | .gather .. | .scatter .. => false
@@ -2908,6 +2926,9 @@ def EvexOp.mnemonic : EvexOp → String
   | .prndscale .. | .prndscalem .. => "vrndscalepd"
   -- Z2-8 (D584).
   | .pgetexp dbl .. | .pgetexpm dbl .. => if dbl then "vgetexppd" else "vgetexpps"
+  -- Z2-10 (D586).
+  | .pminmax isMax dbl .. | .pminmaxm isMax dbl .. => (if isMax then "vmaxp" else "vminp") ++ (if dbl then "d" else "s")
+  | .pgetmant dbl .. | .pgetmantm dbl .. => if dbl then "vgetmantpd" else "vgetmantps"
   -- Z3-C10b (D543).
   | .pbound14 false true .. => "vrcp14pd"
   | .pbound14 false false .. => "vrcp14ps"

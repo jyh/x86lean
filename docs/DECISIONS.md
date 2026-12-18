@@ -46693,7 +46693,8 @@ Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an
 - **P3.** The EVEX line moves by **+32**, all glibc; the uncredited table goes from 139 (D585's P3) to **107**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves, and `stepEvex`'s other arms are unchanged text.
 
-### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at 195cd4de)
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at a4ffd392, run as 195cd4de before a
+rebase that left set CF's files as they were)
 - **P1 HELD.** 160 functions, 640 rows. Thirteen legs ran the set and each reads `rows 640 (fault 0, run 640) disagreements 0`: Intel Xeon
   6975P-C, Intel Xeon Platinum 8573C, AMD EPYC 9V45 (five legs) and AMD EPYC 9V74 (six legs). On every one the two plants red exactly their
   rows and the wrong instruction refuses the run. The thirteen listings are equal, processor lines aside (sha256/16 e2f380990202272a).
