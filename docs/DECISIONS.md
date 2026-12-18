@@ -47368,3 +47368,11 @@ The join had been repaired once, at D578, for the sets before these. The preflig
 - ⚠️ **What would show the reuse wrong:** a processor whose masked form at one of these shapes selects at another width, or reads a mask bit past the length. Either is red on named rows.
 
 **Not read:** the fault a masked-off element does not take (set CA's guard rows); MXCSR on the three embedded roundings (set CH reads it); the model itself, which is pinned on other shapes: no Lean is written here.
+
+### 5. READ, and the predictions (12-18 11:1x to 11:3x PST, hwprobe 50370430058, twelve hosted legs)
+- **P1 HELD.** 226 and 171 rows, 0 disagreements and 0 skipped, on each of the 11 legs whose processor has AVX-512: AMD EPYC 9V45 (4), AMD EPYC 9V74 (2); Intel(R) Xeon(R) 6975P-C (4), Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz (1). The other 1 refused by CPUID. On each leg the plant reds exactly its row and the wrong instruction refuses the run.
+- **P2 HELD, after the rows were changed four times by their own selftests and before any silicon read the final ones:** the blind mask of §3; equalities with one equal element in a row, whose mask could hide it; nothing built above the length, so a wrong length showed nothing;
+  and registers 0-15 alone below 512 bits, which shrank set CB's sealed population. (A first run read 226 and 171 rows with 0 disagreements too, before that last change.)
+- **P3 HELD.** `form_sweep.py` over this tree with these sets: 0 of 47,365 EVEX instances, over 0 forms, where it read 1,412 over 119; no other line of its page moves.
+- **P4 HELD.** No `.lean` file is in the diff. The census's figures are unmoved; its stamp of the probes' forms is new, 9,514 to 10,023.
+- **So the mask layer's reuse is read, not assumed, at every form the corpus has.** What is still only reused is a form outside the corpus: the model spells more shapes than these.
