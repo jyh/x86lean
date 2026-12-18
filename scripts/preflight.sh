@@ -453,6 +453,31 @@ while IFS= read -r cmd; do
   else printf "  ⛔ FAIL %s   (from ci.yml, bare)\n" "${cmd#python3 }"; rc=1; fi
 done <<< "$bare_checks"
 printf "  ci.yml bare check_* census: %s command(s) read, %s run here, %s already run above\n" "$n_bare" "$n_bran" "$n_bskip"
+# ⛔⛔ D587 (row 297): the three readers above each take a SHAPE, and a build-job command with any other flag was neither run nor
+#   declared: 14 of them on 2026-12-18, one (`primitive_census.py --silicon-join`) red on six branches while this script was green. This
+#   accounts for EVERY python command of the build job against what the readers took: the read-only cheap flags run here, the rest are named
+#   with a reason, and a command no rule names FAILS. `preflight_flags.py --selftest` (read from ci.yml above) plants each case.
+flag_plan=$({ printf "%s\n" "$ci_checks" "$ci_more" "$bare_checks"; printf "%s\n" "$ran_cmds" | tr '|' '\n'; } | python3 scripts/preflight_flags.py --plan) || flag_plan=""
+n_flag=$(printf "%s\n" "$flag_plan" | sed -n 's/^COUNT //p')
+if [ "${n_flag:-0}" -lt 1 ]; then printf "  ⛔ FAIL ci.yml build-job accounting: 0 commands read (the parse found nothing)\n"; rc=1; fi
+n_frun=0; n_fskip=0
+while IFS= read -r row; do
+  case "$row" in
+    RUN\ *) cmd=${row#RUN }; n_frun=$((n_frun+1))
+      if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml, by flag)\n" "${cmd#python3 }"
+      else printf "  ⛔ FAIL %s   (from ci.yml, by flag)\n" "${cmd#python3 }"; rc=1; fi ;;
+    SKIP\ *) n_fskip=$((n_fskip+1)); printf "  SKIP %s\n" "${row#SKIP python3 }" ;;
+    UNREAD\ *) printf "  ⛔ FAIL a build-job command this script neither runs nor names: %s\n" "${row#UNREAD }"; rc=1 ;;
+    STALE\ *) printf "  ⛔ FAIL a rule of preflight_flags.py that meets no command: %s\n" "${row#STALE }"; rc=1 ;;
+  esac
+done <<< "$flag_plan"
+printf "  ci.yml build-job accounting: %s python command(s), %s run here by flag, %s skipped by name, the rest read above\n" "${n_flag:-0}" "$n_frun" "$n_fskip"
+# The delta budget is DERIVED from the committed corpus (D151): ci.yml's two lines, into a temporary file (0.2 s).
+kdb=$(mktemp "${TMPDIR:-/tmp}/x86lean-kdb.XXXXXX")
+if python3 scripts/kernel_delta_history.py --register-budget "$kdb" --readings docs/kernel-delta-history-2026-09-04.jsonl >/dev/null 2>&1 \
+   && diff -q scripts/kernel_delta_budget.txt "$kdb" >/dev/null; then printf "  ok   the delta budget re-derives byte for byte\n"
+else printf "  ⛔ FAIL scripts/kernel_delta_budget.txt is not what its readings derive\n"; rc=1; fi
+rm -f "${kdb:?}"
 # ⛔ D476: the selftest goes through its gate, which judges a merge-shaped branch on the synthetic merge CI's
 #   pull_request run checks (a branch's own landing row reads unexplained at the head), and prints the head's reds.
 bash scripts/kernel_drift_selftest_gate.sh || rc=1

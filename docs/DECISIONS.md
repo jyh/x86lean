@@ -44239,3 +44239,24 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 4. Gates on this tree (origin/master b4706fc7 + this commit)
 - check_readme_lean, check_coverage_prose, check_claims (116 re-derived), check_corpus_claims, check_readme_snapshot,
   check_verification_claims, check_prose_lean `--base origin/master` (123 claim sentences, 0 neither): all rc 0.
+
+## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
+
+**Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
+bare `check_*`. A build-job command with any other flag was neither run nor declared. Measured 2026-12-18 at 262810ae: **14 of them.** One,
+`primitive_census.py --silicon-join`, had been red on six unmerged branches (the first of them added two silicon mnemonics and did not register their set) while
+the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs Scrub alone.
+
+### 1. The rule (`scripts/preflight_flags.py`)
+- Each `python3 scripts|hwprobe/<x>.py …` at a command position in the build job is READ by an earlier reader, RUN here, SKIPPED by name with its
+  reason, or UNREAD, and **UNREAD fails**. An unknown command is never run to find out what it does.
+- RUN is two flags, `--reach` (9 commands) and `--silicon-join`: read-only and cheap. SKIP is three `vacuity_census.py` subcommands (a report in CI,
+  `continue-on-error`) and the budget derivation, which the preflight now runs in its own form: 0.2 s, into a temporary file, with CI's diff.
+- A rule that meets no command is STALE and fails: an excuse cannot outlive its command.
+
+### 2. Checks
+- `--selftest`, 13 arms, the real `ci.yml` among them (323 commands, 10 RUN, 4 SKIP, 0 UNREAD, 0 STALE); it runs in `ci.yml`'s build job.
+- The preflight itself was driven with every gate intercepted: rc 0 on this tree, and rc 1, naming the command, with one unknown flag planted in
+  `ci.yml`'s build job.
+- ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
+  change and after it. That costs time and hides nothing.
