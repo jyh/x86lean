@@ -47322,3 +47322,13 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
 - D595 §7's tree, executable and differential are this decision's too; **P4 HELD.**
 - **The wrong models' values are refuted in the kernel:** twenty-eight of set CO's twenty-nine, beside a control row proved to agree. The last, `{er}` taking the #XM, predicts a fault and has no value to plant.
 - **P5 REFUTED in one clause.** D494's theorem is withdrawn, as sealed. D557's certificate did not grow: it is generated over its own 49 kinds, and VSCALEF's forms have a certificate of this set's own instead.
+
+## D601 — Row 307 (O4): VRNDSCALE at scale 0 IS ROUNDPS's and ROUNDPD's rule, as a theorem
+
+**Why.** D596 gave VRNDSCALE a lane of its own, `rndscaleLane`, read on silicon at EVEX. `roundLane`, ROUNDPS's and ROUNDPD's rule, has its own referees. `rndscaleLane`'s comment said the second is the first at M = 0. Now a theorem does.
+
+- **`X86.C10a.rndscaleLane_zero`:** for both formats, every mode and every 64-bit pattern, `rndscaleLane dbl 0 mode x = roundLane dbl mode x`, the value and the flags.
+- **The one place the two texts differ is a tie whose kept part is one quantum.** There the integer kept is 1, and the new lane says so (`k == m`). The old one reads the parity off the exponent field, and is right because the field there is the
+  bias, 1023 or 127, which is odd. At an odd scale that field is even, and D596's set has 31 rows that a lane reading it gets wrong.
+- **What it ties.** VRNDSCALEPD's two branches in `stepEvex` (scale 0 by the VEX row's lane, every other by the new one) are one rule, and VRNDSCALEPS at scale 0 is ROUNDPS's. No silicon was needed and no step function moved.
+- Axioms: propext and Quot.sound, read with an imported control that prints `Lean.trustCompiler`.

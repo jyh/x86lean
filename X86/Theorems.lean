@@ -3282,6 +3282,81 @@ theorem stopped_halt (s : Cpu) (e : MsErr) : (s.halt e).stopped = true := by
   unfold Cpu.halt Cpu.stopped
   cases h : s.ms <;> simp [h]
 
+/-- The tie's two parities agree at scale 0 (binary64): where the kept part is one quantum the exponent field there is the bias, 1023, which is odd. -/
+theorem tie64 (v e : Nat) (he : e = v / 2 ^ 52 % 2048) (h0 : ¬ e < 1023) (h1 : ¬ e ≥ 1023 + 52) :
+    ((52 - (e - 1023) == 52) || ((v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ (52 - (e - 1023))) / 2 ^ (52 - (e - 1023)) % 2 == 1))
+      = ((v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ (52 - (e - 1023))) / 2 ^ (52 - (e - 1023)) % 2 == 1) := by
+  by_cases h : e = 1023
+  · have hk : 52 - (e - 1023) = 52 := by omega
+    rw [hk]
+    have : (v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ 52) / 2 ^ 52 % 2 = 1 := by omega
+    rw [this]; rfl
+  · have hk : (52 - (e - 1023) == 52) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]; omega
+    rw [hk, Bool.false_or]
+
+/-- `tie64` at binary32, whose bias is 127. -/
+theorem tie32 (v e : Nat) (he : e = v / 2 ^ 23 % 256) (h0 : ¬ e < 127) (h1 : ¬ e ≥ 127 + 23) :
+    ((23 - (e - 127) == 23) || ((v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ (23 - (e - 127))) / 2 ^ (23 - (e - 127)) % 2 == 1))
+      = ((v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ (23 - (e - 127))) / 2 ^ (23 - (e - 127)) % 2 == 1) := by
+  by_cases h : e = 127
+  · have hk : 23 - (e - 127) = 23 := by omega
+    rw [hk]
+    have : (v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ 23) / 2 ^ 23 % 2 = 1 := by omega
+    rw [this]; rfl
+  · have hk : (23 - (e - 127) == 23) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]; omega
+    rw [hk, Bool.false_or]
+
+/-- The sign bit of a binary64 pattern, tested with and without the reduction modulo 2. -/
+theorem neg64 (v : Nat) (h : v < 2 ^ 64) : (v / 2 ^ 63 == 1) = (v / 2 ^ 63 % 2 == 1) := by
+  have : v / 2 ^ 63 % 2 = v / 2 ^ 63 := by omega
+  rw [this]
+
+/-- `neg64` at binary32. -/
+theorem neg32 (v : Nat) (h : v < 2 ^ 32) : (v / 2 ^ 31 == 1) = (v / 2 ^ 31 % 2 == 1) := by
+  have : v / 2 ^ 31 % 2 = v / 2 ^ 31 := by omega
+  rw [this]
+
+theorem rndscaleLane_zero64 (mode : Nat) (x : BitVec 64) : rndscaleLane true 0 mode x = roundLane true mode x := by
+  unfold rndscaleLane roundLane
+  simp only [if_true, Nat.sub_zero, Nat.reduceSub, Nat.reduceAdd]
+  rw [neg64 _ (Nat.mod_lt _ (by decide))]
+  split
+  · rfl
+  · split
+    · rfl
+    · rename_i h1
+      split
+      · rfl
+      · rename_i h2
+        have h3 : ¬ (x.toNat % 2 ^ 64) / 2 ^ 52 % 2048 ≥ 1023 + 52 := by
+          intro h; exact h1 (by simp [h])
+        rw [tie64 _ _ rfl h2 h3]
+
+theorem rndscaleLane_zero32 (mode : Nat) (x : BitVec 64) : rndscaleLane false 0 mode x = roundLane false mode x := by
+  unfold rndscaleLane roundLane
+  simp only [Bool.false_eq_true, if_false, Nat.sub_zero, Nat.reduceSub, Nat.reduceAdd]
+  rw [neg32 _ (Nat.mod_lt _ (by decide))]
+  split
+  · rfl
+  · split
+    · rfl
+    · rename_i h1
+      split
+      · rfl
+      · rename_i h2
+        have h3 : ¬ (x.toNat % 2 ^ 32) / 2 ^ 23 % 256 ≥ 127 + 23 := by
+          intro h; exact h1 (by simp [h])
+        rw [tie32 _ _ rfl h2 h3]
+
+/-- ⭐ D601 (row 307): VRNDSCALEPD's and VRNDSCALEPS's rule at scale 0 IS ROUNDPD's and ROUNDPS's (`roundLane`), at every mode and every bit pattern of both formats, the flags with the value. The two texts differ at
+one place, a tie whose kept part is one quantum, where `roundLane` reads the parity off the exponent field: the field there is the bias, which is odd in both formats. -/
+theorem rndscaleLane_zero (dbl : Bool) (mode : Nat) (x : BitVec 64) : rndscaleLane dbl 0 mode x = roundLane dbl mode x := by
+  cases dbl
+  · exact rndscaleLane_zero32 mode x
+  · exact rndscaleLane_zero64 mode x
+
 end C10a
 
 /-! ⭐ Z3-C10b (D543) P4 — A HALTED REGION HALTS. VRCP14/VRSQRT14's arm writes a value only when every lane of the
