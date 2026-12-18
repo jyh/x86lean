@@ -44541,3 +44541,30 @@ and the vector roster does not move. **P4.** Mutants, each caught: the bucket as
 **What.** With no argument it runs up to six slices, each in its own copy of the tree, because the selftest it drives writes a stamp into `docs/` and puts it back. The mutants, the classifier and each verdict are unchanged; every slice runs the control itself, and the lines come back in the list's order.
 **What keeps it honest.** A mutant that no slice answered for is named and fails the run, and so does a slice that ends without a verdict. Both were seen: the first draft's slices refused their own flag, and the run read "0 of 85 not caught, 85 not read, 6 slice(s) broken" and exited 1.
 **Checks.** All 85 readings equal a sequential run's (`--slice 1/1`), line for line. 28 seconds on a busy machine.
+
+## D609 — Row 319 (O4), SEALED BEFORE ANY SILICON OR LEAN: the VEX blends with a memory second source, the seven forms D604 left
+
+**Why.** `docs/FORM-COVERAGE.md` names seven VEX forms, 141 corpus instances, that the census credits by their mnemonic and that nothing has run: `vpblendd` from memory 86 (73 at ymm), `vpblendvb` 33, `vpblendw` 20, `vblendvpd` 2. The model does not have them:
+D424 and D429 took the register forms and priced the memory ones, by number, in a difference between two census columns. They are the last forms of any user-space class that are credited and run by nothing.
+
+### 1. The rules
+D424's and D429's, with SRC2 the 16 or 32 bytes at the address, and no alignment check (VEX Exception Type 4). VEX.128 reads 16 bytes and zeroes bits 255:128. VPBLENDD and VBLENDPS at VEX.256 read imm8[7:4] for the high lane; VPBLENDW repeats the imm8; the variable blends
+take each element's select from the top bit of the mask register's element.
+
+### 2. The fork, and the choice
+- (A) Four constructors, one for each length, as `vexblend` and `vexblend256` are.
+- **(B) Two: `vexblendm (k) (y : Bool) (dst src1) (ea) (sel)` and `vexblendvm (k) (y : Bool) (dst src1) (ea) (msk)`,** the length a flag.
+- **(B) is taken.** A constructor of `VexOp` costs every derived instance and every match over it; a flag costs one arm a branch. Each step arm is the register arm's own function (`vblendApply`, `vblendvApply`) on `readMem128`, so no new rule enters the model.
+- The kinds come with the constructors, so all SIX blends are claimed at both lengths: the seven forms in demand, and VBLENDPS and VBLENDVPS from memory with VBLENDVPD at VEX.128, which no corpus binary has.
+
+### 3. The silicon set (set CR, `mk_vexsilbm_rows.py`), read BEFORE the Lean is written
+42 functions, 126 rows, in D361's frame and probe: the three imm8 blends at four immediates, the three variable ones at each of the three mask registers the frame loads, both lengths, at offsets 0, 3 and 13. Every row derived twice: integers, and byte lists.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Eleven wrong rules, each red on a row of every function it applies to: the upper half kept; the low lane alone written; the select inverted; the two high-lane rules exchanged; the address rounded down; 16 bytes read for both lanes; the second source from a
+  register; the mask's low bit; byte granularity; the mask always the first source; the mask always the destination.
+- **P3.** `docs/FORM-COVERAGE.md` reads 0 in every class. No census figure moves: the seven were credited already.
+- **P4.** The full differential reads record 59's line: no vector names a blend from memory, and x86isa has none.
+- **P5.** `step`'s body moves by two arms, so the sentences that cite its statement owe a re-read, as at every landing.
+- **P6 (the kernel's cost).** X86.Syntax and X86.Semantics rise, each inside its budget; its K rides the one this stack already owes.

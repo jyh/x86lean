@@ -1772,6 +1772,43 @@ jobs:
           test "$((n + ops))" = "$(grep -c '^  {"' vexsilaa_rows.h)"
           grep -q "^rows $n disagreements 0\$" vexsilaa.out
 
+      # D609 (set CR, row 319): THE SIX VEX BLENDS WITH A MEMORY SECOND SOURCE, at both lengths (VPBLENDD/W, VBLENDPS by an imm8; VPBLENDVB, VBLENDVPS/PD by a mask register), in D361's
+      # frame and probe. Every processor with AVX2 runs it. The census credited the register rows' mnemonics for them (D604: 141 instances, run by nothing).
+      - name: VEX blends from memory (set CR), derived twice; the plants red exactly their rows; the referee
+        working-directory: hwprobe
+        run: |
+          python3 mk_vexsilbm_rows.py --selftest
+          python3 mk_vexsilbm_rows.py --reach
+          for v in "" plant plant-op plant-hi; do
+            python3 mk_vexsilbm_rows.py ${v:+--$v} > vexsilbm_rows${v:+_$v}.h
+            sed "s/\"vexsile_rows.h\"/\"vexsilbm_rows${v:+_$v}.h\"/" vexsile_probe.c > vexsilbm_build${v:+_$v}.c
+            gcc -O1 -o vexsilbm_probe${v:+_$v} vexsilbm_build${v:+_$v}.c vexsilbm_ops.S
+          done
+          set +e
+          ./vexsilbm_probe_plant > vexsilbm_plant.out; rc_plant=$?
+          ./vexsilbm_probe_plant-op > vexsilbm_plant-op.out; rc_op=$?
+          ./vexsilbm_probe_plant-hi > vexsilbm_plant-hi.out; rc_hi=$?
+          ./vexsilbm_probe > vexsilbm.out; rc=$?
+          set -e
+          grep -h '^DIFF' vexsilbm_plant.out vexsilbm_plant-hi.out || true
+          grep '^REFUSED' vexsilbm_plant-op.out || true
+          echo "vexsilbm plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2) · plant-hi rc=$rc_hi (want 1)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' vexsilbm_plant.out)" = 1
+          grep -q '^DIFF vpblendd256_m5a_s1 ' vexsilbm_plant.out
+          test "$rc_hi" = 1
+          test "$(grep -c '^DIFF' vexsilbm_plant-hi.out)" = 1
+          grep -q '^DIFF vpblendvb128_mk3_s1 ' vexsilbm_plant-hi.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED x_vpblendd128_m5a:' vexsilbm_plant-op.out
+          head -1 vexsilbm.out
+          grep -v '^ok  ' vexsilbm.out || true
+          n=$(python3 mk_vexsilbm_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "vexsilbm probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -q "^rows $n disagreements 0\$" vexsilbm.out
+
       # D430: set AB, part A (vpsrldq/vpslldq ymm, vbroadcastss/sd, legacy pblendw, vblendps), D361's probe and controls.
       - name: D430 part-A controls and referee (each plant reds exactly its row; a wrong instruction refuses the run)
         working-directory: hwprobe
