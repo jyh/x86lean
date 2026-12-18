@@ -621,6 +621,9 @@ theorem rndscale_scale_halts_witness : (stepEvex (.prndscale .l256 z1 z2 0x10) s
 theorem rndscalem_scale_halts_witness : (stepEvex (.prndscalem .l256 z1 {} 0x10) s 0).stopped = true :=
   C10a.rndscalem_scale_halts .l256 z1 {} 0x10 s 0 (by decide)
 
+theorem evexs_refused_halts_witness : (stepEvexSae (.pgetexp true .l256 z1 z2) s 0).stopped = true :=
+  Z28.evexs_refused_halts (.pgetexp true .l256 z1 z2) s 0 (by decide)
+
 /-- The default state with the denormal `0x00400000` in lane 0 of register 2. -/
 private abbrev sDen : Cpu := s.setZmmEvex .l512 z2 0x00400000
 

@@ -185,9 +185,10 @@ C10a (D542: `vrndscalepd` at scale 0 by VROUNDPD's lane on every quadword, a non
 C10b (D543: `vrcp14pd/ps` and `vrsqrt14pd/ps` on the T-bound tier at the SDM's strict 2^-14, binary64 and binary32,
 `X86.Bound14`'s four `…Canon_within` theorems, a denormal above the very-small row and VRCP14's underflow region halting,
 `X86.C10b.bound14_halts`; register sources only; set BQ refereed by a RANGE in set BC's frame, its regions derived
-twice),
+twice) and Z2-8's exponent extracts (D584: `vgetexpps` and `vgetexppd`, floor(log2 |x|) exact, a NaN's sign kept; set CD in
+set BC's FP frame, every element derived twice),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
-alone; every masked spelling but Z2-3b's (D579, below) and Z2-3a's (D571: `Op.evexk`, the unmasked arm's result selected per element against the destination's old value, merge, or zero, `{z}`, at the element-width table's mask width; a register destination and an arm that enters no `withSimd` only; set BW, its 52 layer rows pinned by `decide` and its 362 width rows, one pair per credited mnemonic, held on an Intel and an AMD part), `{sae}` alone, embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
+alone; every masked spelling but Z2-3b's (D579, below) and Z2-3a's (D571: `Op.evexk`, the unmasked arm's result selected per element against the destination's old value, merge, or zero, `{z}`, at the element-width table's mask width; a register destination and an arm that enters no `withSimd` only; set BW, its 52 layer rows pinned by `decide` and its 362 width rows, one pair per credited mnemonic, held on an Intel and an AMD part), `{sae}` alone on any mnemonic but six (D584: `Op.evexs`, the register arm at EVEX.512 run on an MXCSR view with every exception masked and RC kept, then MXCSR restored; set CD, 150 rows, held on an Intel and two AMD parts; `vrndscalepd`'s `{sae}`, at scale 0 only, is not among them), embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
 `Op.evexr`, the unbroadcast register arm at EVEX.512 run under the instruction's rounding control on an MXCSR view with
 every exception masked, the input's MXCSR then restored, so no flag is written; set BS, 480 rows, held on an Intel and an
 AMD part), an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of

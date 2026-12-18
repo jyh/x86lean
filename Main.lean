@@ -7277,8 +7277,17 @@ unbroadcast form's own arm under the instruction's rounding control with every e
 then MXCSR restored: no flag written). Refereed by silicon alone (set BS, hwprobe/mk_evexer_rows.py, 480 rows over the \
 four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their unmasked `{er}` instances \
 are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
-masked `{er}` and `{sae}` alone stay out of scope.\n\n\
+masked `{er}` stays out of scope, and `{sae}` alone has its own line below.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z2-8 (D584): the `{sae}` table as ONE line, after the rounding line; a CONTRACT with demand_census.evex_sae_line.
+      let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584)\n\n\
+Each mnemonic below is computed by the model at EVEX and also with EVEX.b set on its register form with no rounding control, \
+the `{sae}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexs`, which runs the plain form's own arm with every \
+exception suppressed (an MXCSR view that keeps MXCSR.RC, then MXCSR restored: no flag written). Refereed by silicon alone, on \
+both vendors (set CD, hwprobe/mk_evexsae_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
+unmasked `{sae}` instances are credited on the census's EVEX line under the same key as their plain form, never in the figures \
+above; a masked `{sae}`, and `{sae}` on any other mnemonic, stay out of scope.\n\n\
+EVEX sae: " ++ String.intercalate " " (evexSaeTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-1 (D567 §7): the opmask moves as ONE line, after the rounding line; a CONTRACT with demand_census.kmov_line.
       let kmov := "\n## Opmask moves, logic and flags, refereed by a processor (Z2-1, D567; Z2-2, D569)\n\n\
 Each mnemonic below is computed by the model on the opmask registers: `Op.kop`, stepped by `stepKOp`. The moves \
@@ -7330,7 +7339,7 @@ never in the figures above; the VEX gathers keep their own rows.\n\n\
 Gathers and scatters: " ++ String.intercalate " " (vsibTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov ++ kcmp ++ ksel ++ vsib)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ evexSae ++ kmov ++ kcmp ++ ksel ++ vsib)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

@@ -309,8 +309,8 @@ def selftest():
                                                      "| .bcastg .. => none", 1).replace(
             "| .bcast _ _ len dst _ | .bcastm _ _ len dst _ | .bcastg _ len dst _ => some (len, dst)",
             "| .bcast _ _ len dst _ | .bcastm _ _ len dst _ => some (len, dst)\n  | .bcastg .. => none", 1), se, "D1 bcastg"),
-        ("an MXCSR arm marked false", ee.replace("  | .prndscale .. | .prndscalem .. | .pbound14 .. => true\n",
-                                                 "  | .prndscale .. | .prndscalem .. => true\n  | .pbound14 .. => false\n", 1),
+        ("an MXCSR arm marked false", ee.replace("  | .prndscale .. | .prndscalem .. | .pbound14 .. | .pgetexp .. | .pgetexpm .. => true\n",
+                                                 "  | .prndscale .. | .prndscalem .. | .pgetexp .. | .pgetexpm .. => true\n  | .pbound14 .. => false\n", 1),
          se, "D2 pbound14"),
         ("a plain arm marked true", ee.replace("  | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true\n",
                                                "  | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true\n  | .mullq .. => true\n", 1).replace(

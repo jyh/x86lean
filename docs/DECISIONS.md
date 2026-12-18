@@ -46534,3 +46534,37 @@ Each element x gives the exponent of its magnitude as a floating-point value of 
   VRNDSCALEPS's 2 stay uncredited.
 - **P4.** The full differential reads record 58's line: x86isa refuses every EVEX encoding, so no case moves.
 - **P5.** No theorem about an existing form changes its statement. `stepEvex` gains two arms and no other arm's text moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 02:29 PST, hwprobe 50276301618)
+- **P1 HELD.** Set CD is 50 functions and 150 rows. Nine legs ran it: one Intel Xeon 6975P-C, two AMD EPYC 9V45 and six AMD
+  EPYC 9V74. Each reads `rows 150 (fault 0, run 150) disagreements 0`, and each leg's three plants fired (two red at their named
+  row, the wrong instruction refused). The nine listings are equal, processor lines aside (sha256/16 5e3794101d9ecb1a). Three
+  legs drew an AMD EPYC 7763, which has no AVX-512, and read nothing.
+- **The open question is answered: a NaN KEEPS ITS SIGN** on both vendors, plain and under `{sae}`. The SDM's table is right and its
+  Operation text, read literally, is not. The wrong model that clears the sign disagrees on 16 of the 150 rows.
+- **P2 HELD.** Fifteen wrong models, each red.
+- **Two things the set's own checks found before any run.** The first x rows put a flag-raising element in only some of the
+  `{sae}` functions, so an #XM could not have shown in the others; every x row now holds one. And clang writes EVEX.L'L = 00 under
+  `{sae}`, not the 512-bit length: the form is 512-bit because EVEX.b is set, so the rows run that encoding and no other.
+- **How it was read.** A branch with `hwprobe.yml` cut to set CD's steps and the two they need, verbatim, over twelve Linux legs
+  (`paris/probe-setcd`, never merged): 11 to 23 s a leg, against 4 min 9 s for the whole workflow's Linux leg at 3ede844a. A hosted
+  runner's processor is a draw, so twelve short legs reach both vendors in one run. The whole workflow carries the same steps and
+  runs on this branch.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `getexpLane` assembles the answer from integers (the exponent is a difference of two naturals; a denormal's comes
+  from `Nat.log2` of its fraction). `EvexOp.pgetexp` and `.pgetexpm` step it; `Op.evexs` is `stepEvexSae` on `mxcsrSaeView`. The whole
+  model built with 0 errors, and **all 150 rows are pinned by `decide`** (`Tests/AnchorsEvexSae.lean`, 34 s here).
+- **`saeOk` is clang's answer:** asked for `{sae}` on 168 register forms (every arm that enters `withSimd`, at three lengths), clang
+  accepts the EVEX.512 forms of exactly the six §2 names, and the kernel checks the agreement (`d584_saeOk_is_clangs`).
+- **Two theorems** (`X86.Z28`): `step` over ANY `{sae}` form in ANY state leaves MXCSR as it was, halted or not, and a form that takes no
+  `{sae}` stops.
+- **P3 HELD, to the instance.** The EVEX line moves by +27, all glibc (8,157 to 8,184); the uncredited table goes from 261 to 234 and
+  loses exactly VGETEXPPS 13, VGETEXPPD 12 and VCVTPS2PD 2. The new bucket `AVX-512 (suppress all exceptions, unmasked)` takes 71 uses out
+  of the opmask, broadcast or rounding one (166 to 95), D558 §1's figure; VRNDSCALEPD's 5 and VRNDSCALEPS's 2 stay uncredited in it.
+- ⚠️ **What P3 did not have, declared:** D569 §9's order writes the whole predicted document before the census's rules change. Here the
+  seal held the figures and the cells, and the rules were written before the document was regenerated. Every changed line was then read
+  against the old one: the label's clause, the stamps, the figures above, and nothing else.
+- ⚠️ **A wrong reading, caught:** the first regeneration left out `--debug` and the per-function attribution silently fell to its default
+  (0.0 % hand-written), as the document's own recipe warns. It was discarded and rerun by the recipe.
+- `evex_sae_refusal` refuses a member that halts at some immediate, so VRNDSCALEPD cannot enter the table by mistake (D558 §2).

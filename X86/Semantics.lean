@@ -1434,6 +1434,39 @@ def rndscaleVec (k mode : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
     let r := roundLane true mode ((v >>> (64 * j)).setWidth 64)
     (acc.1 ||| (r.1.setWidth 512 <<< (64 * j)), acc.2 ||| r.2)) (0#512, 0#32)
 
+/-- ⭐ Z2-8 (D584) — ONE LANE OF VGETEXPPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low
+32 bits). floor(log2 |x|) as a value of the same width, and the MXCSR flags it raises: IE (bit 0) for an SNaN source, whose QNaN
+is the result with its SIGN KEPT (the Operation text clears the sign before its NaN test; both vendors keep it, set CD); DE
+(bit 1) for a denormal, whose exponent is the one after normalising. ±∞ gives +∞ and ±0 gives -∞, raising nothing. The answer is
+assembled from integers: the exponent is `up - down`, and its magnitude (below 2^11) is exact in either width. -/
+def getexpLane (dbl : Bool) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  if e == emax then
+    if f == 0 then (BitVec.ofNat 64 (emax * 2 ^ m), 0)
+    else if f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if e == 0 && f == 0 then (BitVec.ofNat 64 (2 ^ (w - 1) + emax * 2 ^ m), 0)
+  else
+    let up := if e == 0 then Nat.log2 f + 1 else e + m
+    let down := bias + m
+    let k := if up < down then down - up else up - down
+    let j := Nat.log2 k
+    let mag := if k == 0 then 0 else (bias + j) * 2 ^ m + (k - 2 ^ j) * 2 ^ (m - j)
+    (BitVec.ofNat 64 ((if up < down then 2 ^ (w - 1) else 0) + mag), if e == 0 then 2 else 0)
+
+/-- ⭐ Z2-8 (D584): VGETEXPPS/PD over the first `n` elements (n = len / width), the flags the OR over EVERY element; the bits
+above them are 0. -/
+def getexpVec (dbl : Bool) (n : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := getexpLane dbl ((v >>> (w * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -2410,6 +2443,14 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
         let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.readEvex len (ea.addr s nr))
         s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
       else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+  -- ⭐ Z2-8 (D584): the exponent of every element, exact (MXCSR.RC is not read); the flags enter `withSimd` (its DAZ/FTZ
+  -- refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
+  | .pgetexp dbl len dst src =>
+      let r := getexpVec dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetexpm dbl len dst ea =>
+      let r := getexpVec dbl (len.bits / (if dbl then 64 else 32)) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
   -- ⭐ Z3-C10b (D543): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier: every lane of the length through `lane14`
   -- (EXACT special cases, the canonical value for a CLAIMED source); a lane in a HALTED region (a denormal source above
   -- the very-small row, VRCP14's underflow region) halts the step. No flag moves (`withSimd 0` keeps its DAZ/FTZ
@@ -2529,6 +2570,28 @@ refuses; an A8 register form writes no memory. ⛔ A form that takes no embedded
 def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
   else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
+
+/-- ⭐ Z2-8 (D584): the forms that take `{sae}` ALONE: a register form at EVEX.512 whose SDM form lists `{sae}` and no `{er}`.
+VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD, whose nonzero scale still halts under it (D542 §2).
+A third source reads this: `hwprobe/mk_evexsae_anchors.py` asks clang's assembler for `{sae}` on every MXCSR register arm at every
+length, and `Tests/AnchorsEvexSae.lean`'s `d584_saeOk_is_clangs` states its answer by `decide`. -/
+def EvexOp.saeOk : EvexOp → Bool
+  | .pgetexp _ .l512 _ _ => true
+  | .cvtpk .ps2pd .l512 _ _ | .cvtpk .tps2dq .l512 _ _ | .cvtpk .tpd2dq .l512 _ _ => true
+  | .prndscale .l512 _ _ _ => true
+  | _ => false
+
+/-- Z2-8 (D584): the MXCSR a `{sae}` form runs under: the six exception masks (bits 12:7) set and every other bit kept, RC among
+them, which is the one difference from `mxcsrErView`. -/
+def mxcsrSaeView (mx : BitVec 32) : BitVec 32 := mx ||| 0x1F80#32
+
+/-- ⭐⭐ Z2-8 (D584) — `step` over `Op.evexs`, THE `{sae}` FORMS, by D557's method: the form is stepped by `stepEvex`, unchanged, on
+a VIEW of MXCSR (`mxcsrSaeView`), and the input's MXCSR is restored, so no sticky flag is written; with every mask set `withSimd`'s
+#XM branch cannot be taken. DAZ and FTZ are kept in the view, so a flush mode still refuses. ⛔ A form that takes no `{sae}`
+(`EvexOp.saeOk`) is #UD. -/
+def stepEvexSae (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if e.saeOk then { stepEvex e { s with mxcsr := mxcsrSaeView s.mxcsr } nr with mxcsr := s.mxcsr }
+  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no suppress-all-exceptions (#UD)")
 
 /-- ⭐ Z2-3a (D571): the bits an opmask selects. Bit j of the result is bit (j / w) of `m` for j below `n * w`, and 0
 above: element i (`w` bits) is all ones where bit i of `m` is set. -/
@@ -3441,6 +3504,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexb e => stepEvexBcst e s nr
   -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
   | .evexr rc e => stepEvexRnd rc e s nr
+  | .evexs e => stepEvexSae e s nr
   -- Z2-3a (D571): an opmask on the form, through `stepEvexMask`.
   | .evexk k z e => stepEvexMask k z e s nr
   -- Z2-1 (D567): the opmask moves, through `stepKOp`.

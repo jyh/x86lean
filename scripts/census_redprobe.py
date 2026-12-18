@@ -268,8 +268,19 @@ MUTATIONS = [
      "    if _AVX512_ER.search(ops):\n        return AVX512_RND\n",
      ""),
     ("an evexRndTable row is not credited in the rounding bucket (D557)",
-     "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
-     "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+     "(ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)) \\\n",
+     "(ext == AVX512_BCST and r in evex_bcst_of(model)) \\\n"),
+    # ⭐ Z2-8 (D584): the `{sae}` bucket and its credit, three ways: the split dropped; the credit dropped from `_decide`; the
+    # refusal's halting-immediate clause emptied (vrndscalepd would be credited for uses the model halts on).
+    ("an unmasked {sae} is not split out of the opmask/broadcast/rounding bucket (D584)",
+     '    if "sae}" in ops:\n        return AVX512_SAE\n',
+     '    if "sae}" in ops:\n        return AVX512_FEAT\n'),
+    ("an evexSaeTable row is not credited in the {sae} bucket (D584)",
+     "                or (ext == AVX512_SAE and r in evex_sae_of(model)):",
+     "                or False:"),
+    ("a row that halts at some immediate is accepted in evexSaeTable (D584)",
+     "    halting = sorted(set(sae) & set(HALT_GUARDS))\n",
+     "    halting = []\n"),
     # ⭐ Z2-1 (D567 §7): the opmask bucket and the kmov credit, six ways: the split dropped; the table's map rule dropped (NOT
     # dead code here: no kmov is in `names_of`); the credit dropped from `_decide`; the credit pooled into covered; the EVEX
     # line not counting it; and `kmov_refusal`'s clash clause emptied.

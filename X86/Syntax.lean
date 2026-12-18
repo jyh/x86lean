@@ -2666,6 +2666,13 @@ inductive EvexOp where
   | prndscale (len : EvexLen) (dst src : ZReg) (imm : BitVec 8)
   /-- Z3-C10a (D542): the same with the source the len/8 bytes at `ea` (no alignment rule; `{1toN}` is Z2's). -/
   | prndscalem (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8)
+  /-- ⭐ Z2-8 (D584): VGETEXPPD (`dbl`) and VGETEXPPS (EVEX.128, .256 and .512): each element of `src` (ModRM.rm) gives
+  floor(log2 |x|) as a value of its own width (`getexpLane`: ±0 to -∞, ±∞ to +∞, a NaN kept and quieted), exact, so MXCSR.RC
+  is not read; MXCSR's flags are the OR over every element; bits 511:len zeroed. Unary (EVEX.vvvv reserved); `dst` is NOT
+  read. -/
+  | pgetexp (dbl : Bool) (len : EvexLen) (dst src : ZReg)
+  /-- Z2-8 (D584): the same with the source the len/8 bytes at `ea` (no alignment rule). -/
+  | pgetexpm (dbl : Bool) (len : EvexLen) (dst : ZReg) (ea : Ea)
   /-- ⭐ Z3-C10b (D543): VRCP14PD/PS (`rsq = false`) and VRSQRT14PD/PS (`rsq = true`), binary64 (`dbl = true`) or
   binary32, EVEX.128/.256/.512, on the T-bound tier: every lane of `src` (ModRM.rm) through `X86.Bound14.lane14` (the
   SDM's special cases EXACT, the canonical value for a CLAIMED source, which the model claims of a processor only up to
@@ -2763,6 +2770,9 @@ def EvexOp.operands : EvexOp → List Operand
   -- Z3-C10a (D542).
   | .prndscale .. => []
   | .prndscalem _ _ ea _ => [.mem ea]
+  -- Z2-8 (D584).
+  | .pgetexp .. => []
+  | .pgetexpm _ _ _ ea => [.mem ea]
   -- Z3-C10b (D543).
   | .pbound14 .. => []
   -- Z2-7 (D581): a `ZVEa` is not an `Operand` (a vector of addresses, no LOCK to report), as `VexOp.vgather`'s `VEa`.
@@ -2827,6 +2837,9 @@ def EvexOp.anyLocked : EvexOp → Bool
   -- Z3-C10a (D542).
   | .prndscale .. => false
   | .prndscalem _ _ ea _ => ea.lock
+  -- Z2-8 (D584).
+  | .pgetexp .. => false
+  | .pgetexpm _ _ _ ea => ea.lock
   -- Z3-C10b (D543).
   | .pbound14 .. => false
   | .gather .. | .scatter .. => false
@@ -2893,6 +2906,8 @@ def EvexOp.mnemonic : EvexOp → String
   | .palignq .. | .palignqm .. => "valignq"
   -- Z3-C10a (D542).
   | .prndscale .. | .prndscalem .. => "vrndscalepd"
+  -- Z2-8 (D584).
+  | .pgetexp dbl .. | .pgetexpm dbl .. => if dbl then "vgetexppd" else "vgetexpps"
   -- Z3-C10b (D543).
   | .pbound14 false true .. => "vrcp14pd"
   | .pbound14 false false .. => "vrcp14ps"
@@ -4186,6 +4201,10 @@ inductive Op where
   00 nearest, 01 down, 10 up, 11 toward zero; EVEX.L'L) rounds the form in place of MXCSR.RC, and every exception is
   suppressed (SAE: no flag written, no #XM). A form that takes no embedded rounding is #UD (`stepEvexRnd`). -/
   | evexr (rc : BitVec 2) (e : EvexOp)
+  /-- ⭐⭐ Z2-8 (D584): an EVEX form with EVEX.b set on a REGISTER form that takes no embedded rounding, the `{sae}` spelling:
+  every exception is suppressed (no flag written, no #XM) and MXCSR.RC stays what it was. A form that takes no `{sae}` is
+  #UD (`stepEvexSae`). -/
+  | evexs (e : EvexOp)
   /-- ⭐⭐ Z2-3a (D571): an EVEX form under an opmask, the `{%k}` and `{%k}{z}` spellings: EVEX.aaa names `k` (never k0,
   which means unmasked) and EVEX.z is `z`. Element i of the destination takes the form's result where bit i of `k` is set,
   and otherwise keeps its old value (merge) or is zeroed (`z`), at the form's MASK width (`EvexOp.elem`, Z4-0). Stepped by
@@ -4520,6 +4539,7 @@ def opOperands : Op → List Operand
   | .evex e => e.operands
   | .evexb e => e.operands
   | .evexr _ e => e.operands
+  | .evexs e => e.operands
   | .evexk _ _ e => e.operands
   | .kop k => k.operands
   | .kcmp _ c => c.operands
@@ -4759,6 +4779,7 @@ def Op.anyLocked : Op → Bool
   | .evex e => e.anyLocked
   | .evexb e => e.anyLocked
   | .evexr _ e => e.anyLocked
+  | .evexs e => e.anyLocked
   | .evexk _ _ e => e.anyLocked
   | .kop k => k.anyLocked
   | .kcmp _ c => c.anyLocked
@@ -4932,6 +4953,8 @@ theorem Op.anyLocked_eq (o : Op) :
   case evexb e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z4-R (D557): the embedded-rounding forms, by the same lemma.
   case evexr _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  -- Z2-8 (D584): the `{sae}` forms, by the same lemma.
+  case evexs e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-3a (D571): the masked forms, by the same lemma.
   case evexk _ _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-1 (D567): the opmask forms, by their own lemma.
@@ -5065,6 +5088,7 @@ def Op.mnemonic : Op → String
   | .evex e => e.mnemonic
   | .evexb e => e.mnemonic
   | .evexr _ e => e.mnemonic
+  | .evexs e => e.mnemonic
   | .evexk _ _ e => e.mnemonic
   | .kop k => k.mnemonic
   | .kcmp _ c => c.mnemonic

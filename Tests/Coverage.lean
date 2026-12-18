@@ -438,7 +438,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D540: class C's family C9 (set BO), in the table's order.
       (Op.evex (.palignq .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
       -- D542: class C's family C10a (set BP), in the table's order.
-      (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic]
+      (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic,
+      -- D584: the exponent extracts (set CD), in the table's order.
+      (Op.evex (.pgetexp false .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pgetexp true .l512 (.lo .x0) (.lo .x1))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -560,6 +562,12 @@ theorem d542_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     (row (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic
       && row (Op.evex (.prndscalem .l512 (.lo .x0) {} 8)).mnemonic) = true := by decide
+
+/-- ⭐ Z2-8 (D584): every `pgetexp` arm, at both widths, spells a `siliconTable` row (`evex-reader` requires D584's 2 too). -/
+theorem d584_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row (Op.evex (.pgetexp dbl .l512 (.lo .x0) (.lo .x1))).mnemonic
+      && row (Op.evex (.pgetexpm dbl .l512 (.lo .x0) {})).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1638,6 +1646,9 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z4-R (D557), in the SAME COMMIT as the constructor: an `{er}` form is a REGISTER form (`EvexOp.erOk` holds only of
     -- A8's register arms), so it writes a vector register only.
     | .evexr _ _ => false
+    -- Z2-8 (D584), in the SAME COMMIT as the constructor: a `{sae}` form is a REGISTER form (`EvexOp.saeOk`), so it writes a
+    -- vector register only.
+    | .evexs _ => false
     -- Z2-3a (D571), in the SAME COMMIT as the constructor: a masked form writes memory exactly when its form has no
     -- vector-register destination (`EvexOp.dstZ?`) and has a memory operand: the stores, the memory extracts and the
     -- narrowing stores. A load has a register destination; `movg` and the register narrowing moves have no memory
@@ -1711,6 +1722,9 @@ def isMemDestVector (v : Vec) : Bool :=
       -- Z3-C10a (D542), in the SAME COMMIT as the constructors: both arms write a vector register only (`prndscalem`'s
       -- `Ea` is a SOURCE).
       | .prndscale .. | .prndscalem .. => false
+      -- Z2-8 (D584), in the SAME COMMIT as the constructors: both arms write a vector register only (`pgetexpm`'s `Ea` is a
+      -- SOURCE).
+      | .pgetexp .. | .pgetexpm .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
       | .pbound14 .. => false
       -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.

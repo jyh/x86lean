@@ -3308,4 +3308,29 @@ theorem bound14_halts (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu
 
 end C10b
 
+/-! ⭐ Z2-8 (D584) — `{sae}` WRITES NO MXCSR, for EVERY form and EVERY state: not a sticky flag where the plain form would raise
+one, not RC, not a mask; and a form that takes no `{sae}` stops (#UD). -/
+namespace Z28
+
+theorem step_evexs_mxcsr (e : EvexOp) (n : Nat) (s : Cpu) : (step ⟨.evexs e, n⟩ s).mxcsr = s.mxcsr := by
+  have hh : ∀ (t : Cpu) (m : MsErr), (t.halt m).mxcsr = t.mxcsr := fun t m => by
+    unfold Cpu.halt; cases t.ms <;> rfl
+  unfold step
+  split
+  · rfl
+  · split
+    · exact hh _ _
+    · show (stepEvexSae e s _).mxcsr = s.mxcsr
+      unfold stepEvexSae
+      split
+      · rfl
+      · exact hh _ _
+
+theorem evexs_refused_halts (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.saeOk = false) :
+    (stepEvexSae e s nr).stopped = true := by
+  simp only [stepEvexSae, h]
+  exact C10a.stopped_halt _ _
+
+end Z28
+
 end X86
