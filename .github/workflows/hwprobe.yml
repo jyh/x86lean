@@ -5345,6 +5345,115 @@ jobs:
           name: evexsd-${{ matrix.os }}
           path: hwprobe/evexsd*.out
 
+      # D608 (set CP, row 320): THE 62 MASKED FORMS WITH A VECTOR DESTINATION THAT THE CENSUS CREDITED BY MNEMONIC AND NO PROBE HAD RUN IN THEIR SHAPE (form_sweep.py's
+      # list). Set BW-W's probe and its method: the masked result is the select of the processor's own unmasked one. With them, set BW-W's 102 {z} rows whose
+      # mask selected every element, under one that does not. A row whose CPUID bits are missing is SKIPPED and counted.
+      - name: Masked forms no probe had run, a vector destination (set CP); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkv_rows.py --selftest
+          python3 mk_evexkv_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkv_rows.py ${v:+--$v} > evexkv_rows${v:+_$v}.h
+            sed "s/\"evexkw_rows.h\"/\"evexkv_rows${v:+_$v}.h\"/" evexkw_probe.c > evexkv_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexkv_probe${v:+_$v} evexkv_build${v:+_$v}.c evexkv_ops.S
+          done
+
+      - name: Masked forms no probe had run, a vector destination, controls (set CP; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkv_probe_plant > evexkv_plant.out; rc_plant=$?
+          ./evexkv_probe_plant-op > evexkv_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkv_plant.out || true
+          grep '^REFUSED' evexkv_plant-op.out || true
+          echo "evexkv plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkv_plant.out)" = 1
+          grep -q '^DIFF kv_vpbroadcastq_m_y_18_k1_m_alt .*DESTINATION DIFFERS' evexkv_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kv_vpbroadcastq_m_y_18_k1_m_alt_u:' evexkv_plant-op.out
+
+      - name: Masked forms no probe had run, a vector destination, referee (set CP; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkv_probe > evexkv.out; rc=$?
+          set -e
+          head -3 evexkv.out
+          grep -E '^DIFF|^REFUSED|^     zmm' evexkv.out || true
+          echo "skipped rows: $(grep -c '^SKIP' evexkv.out || true)"
+          tail -1 evexkv.out
+          n=$(python3 mk_evexkv_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkv probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0 skipped [0-9]+$" evexkv.out
+
+      - name: Masked forms no probe had run, a vector destination (set CP), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkv-${{ matrix.os }}
+          path: hwprobe/evexkv*.out
+
+      # D608 (set CQ, row 320): THE 57 COMPARES AND TESTS INTO A MASK OF THE SAME LIST, each bit derived twice. Set CE's probe with -DKF_ZOUT alone; set CJ's writers.
+      - name: Compares and tests into a mask no probe had run (set CQ); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkd_rows.py --selftest
+          python3 mk_evexkd_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkd_rows.py ${v:+--$v} > evexkd_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkd_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkd_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexkd_probe${v:+_$v} evexkd_build${v:+_$v}.c evexkd_ops.S
+          done
+
+      - name: Compares and tests into a mask no probe had run, controls (set CQ; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkd_probe_plant > evexkd_plant.out; rc_plant=$?
+          ./evexkd_probe_plant-op > evexkd_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkd_plant.out || true
+          grep '^REFUSED' evexkd_plant-op.out || true
+          echo "evexkd plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkd_plant.out)" = 1
+          grep -q '^DIFF kd_vpcmpeqd_my_3_2_n_s1 .*K REGISTERS DIFFER' evexkd_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kd_vptestnmb_ry_3_17_n:' evexkd_plant-op.out
+
+      - name: Compares and tests into a mask no probe had run, referee (set CQ; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkd_probe > evexkd.out; rc=$?
+          set -e
+          head -3 evexkd.out
+          grep -E '^DIFF|^REFUSED' evexkd.out || true
+          tail -1 evexkd.out
+          n=$(python3 mk_evexkd_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkd probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0$" evexkd.out
+
+      - name: Compares and tests into a mask no probe had run (set CQ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkd-${{ matrix.os }}
+          path: hwprobe/evexkd*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

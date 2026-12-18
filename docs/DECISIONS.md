@@ -47336,3 +47336,35 @@ The join had been repaired once, at D578, for the sets before these. The preflig
   bias, 1023 or 127, which is odd. At an odd scale that field is even, and D596's set has 31 rows that a lane reading it gets wrong.
 - **What it ties.** VRNDSCALEPD's two branches in `stepEvex` (scale 0 by the VEX row's lane, every other by the new one) are one rule, and VRNDSCALEPS at scale 0 is ROUNDPS's. No silicon was needed and no step function moved.
 - Axioms: propext and Quot.sound, read with an imported control that prints `Lean.trustCompiler`.
+
+## D608 — Row 320 (O4), SEALED BEFORE ANY SILICON: the 119 EVEX forms that were credited by their mnemonic and that no probe of it had run
+
+**Why.** The census credits a mnemonic. The form-level pass (D604, on a branch of its own) asks, for every credited instance, whether some probe or some vector ran that mnemonic in that operand shape. At this stack's tip it names
+1,412 of 47,365 EVEX instances over 119 forms, every one of them under a write mask or with a mask as its result. Their credit is the mask layer's, refereed on other shapes: a reuse, declared nowhere. These two sets read them.
+
+### 1. What was measured first
+- **62 of the 119 write a vector, all under a write mask** (575 instances). Each one's UNMASKED shape is already run, by a probe or by a vector: 62 of 62. So what is owed is the select alone.
+- **57 write a mask** (837 instances), 25 of them under a write mask. For 48 of the 57 the unmasked shape had not been run either: `vptestnmb y,y,k` 116 instances, `vptestnmd y,y,k` 103, `vpcmpeqd m,y,k` 59. Set BX ran every mnemonic at .512 from registers and the rest by sample.
+  So these owe their whole result.
+
+### 2. The sets
+- **Set CP** (`mk_evexkv_rows.py`), set BW-W's probe and method: each form runs unmasked and masked from the same seeds, and the masked destination must be the select of the processor's own unmasked result at the model's mask width. Two rows a form, on two register banks, under two masks.
+- **Set CQ** (`mk_evexkd_rows.py`), set CE's frame: three rows a form, the address aligned, at no vector's alignment, and across a cache line. Each bit is derived twice: the SDM's loop over elements; and carries, where the elements stand at twice their width and one subtraction over
+  the whole integer gives every `a >= b`. Set BX's own textbook, which silicon has read, gives the same on the register rows.
+- The list is committed (`evexk_forms.py`) and each generator's selftest holds its half of it, shape by shape.
+
+### 3. ⛔ Found on the way: set BW-W's `{z}` rows show no zeroing for 102 of its 181 mnemonics
+- That set's one `{z}` row of a mnemonic is at its smallest length, under the mask it calls HIGH, "an irregular pattern below len/w". The pattern's low four bits are all ones. At two or four elements it selects every element, so merge, zero and no mask at all give one answer.
+- This generator's own selftest said so, about rows drawn with the same mask. The count is then read off the committed set: 102 `{z}` rows select every element, 79 do not.
+- **What still stood:** its merge rows, under the other mask, show the select and the width for all 181; and set BW-L shows zeroing on four mnemonics at every length. So nothing credited was read by nothing, but the sentence claimed more than the rows.
+- **Set CP runs those 102 pairs again,** their texts and bytes set BW-W's own, under a mask that is mixed below and above the length.
+- The same mask sits on one row of set BX (`vpcmpequd` at .128) and six blends of set BY (doublewords and quadwords at .128 and .256). Other rows of each family are mixed. They are named here and not run again.
+
+### 4. Predictions
+- **P1.** 0 disagreements in either set on at least one Intel and one AMD part. 226 rows in set CP, 102 of them the rows read again; 171 in set CQ.
+- **P2.** Every wrong model is red before silicon is asked: six selects on every row they apply to, and sixteen rules on a row of every form they apply to.
+- **P3.** `form_sweep.py` at this tip with these sets: 0 of 47,365 EVEX instances in a shape nothing runs, and no other class moves.
+- **P4.** No `.lean` file changes, and the census does not move.
+- ⚠️ **What would show the reuse wrong:** a processor whose masked form at one of these shapes selects at another width, or reads a mask bit past the length. Either is red on named rows.
+
+**Not read:** the fault a masked-off element does not take (set CA's guard rows); MXCSR on the three embedded roundings (set CH reads it); the model itself, which is pinned on other shapes: no Lean is written here.
