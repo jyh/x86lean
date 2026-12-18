@@ -46629,3 +46629,45 @@ unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
   length, and `{sae}` writes none of them and takes no #XM.
 - **P2 HELD.** Fourteen wrong models, each red.
 - **Next:** the Lean (§2), then P3 to P5.
+
+## D586 — Row 295 (O4), SEALED BEFORE ANY SILICON OR LEAN: VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at EVEX, plain and with `{sae}`
+
+**Why.** The next cells of D582's table, read through the census's pipeline on 12-18: 32 instances, all glibc, all zmm, all `{sae}`, all from a
+register, none under a write mask. VMINPD 7, VMINPS 5, VMAXPD 5, VMAXPS 4; VGETMANTPD 6 (imm8 0x00 3, 0x08 3), VGETMANTPS 5 (0x00 3, 0x0b 2).
+Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an MXCSR form under a mask halts, D571).
+
+### 1. The rules
+1. **VMIN, VMAX** (SDM Vol. 2B, MINPS and its kin; the VEX rows' lane, D437, set AK2). SRC1 (EVEX.vvvv) where it is strictly less (greater) than
+   SRC2 (ModRM.rm), else SRC2: so SRC2 on any NaN, unchanged and not quieted, and on two zeros. IE for ANY NaN, quiet or signalling; DE for a
+   denormal in either operand when neither is a NaN. The flags are the OR over every element.
+2. **VGETMANT** (SDM Vol. 2C). imm8[1:0] is the interval, imm8[3:2] the sign control (SC). For |x| = 1.f × 2^e, with 1.f in [1, 2):
+   interval 0 gives 1.f; 1 gives 1.f at an even e and 1.f / 2 at an odd one; 2 gives 1.f / 2; 3 gives 1.f below 1.5 and 1.f / 2 from 1.5 up.
+   A denormal is normalised first and raises DE. The sign is the source's, or + when SC[0] is set.
+3. **VGETMANT's special cases.** A NaN is returned quieted with its sign kept (D584 §5 read that for VGETEXP; here it is a prediction), IE for an
+   SNaN. ±0 and ±∞ give ±1.0 by the sign rule, WHATEVER the interval. With SC[1] set, a negative nonzero source, −∞ included, gives the QNaN
+   indefinite and IE; −0 does not.
+4. **Two things the SDM's text leaves to the reader, asked of silicon:** whether a NEGATIVE DENORMAL under SC[1] raises DE beside IE (the
+   Operation returns before it normalises, so I predict IE alone), and whether a zero at interval 2, [1/2, 1), still gives 1.0 (I predict it does).
+5. `{sae}` (EVEX.512, register form): the same result, no flag written, no #XM. D584's view.
+
+### 2. The model
+- `EvexOp.pminmax isMax dbl len dst src1 src2` and `.pminmaxm`, each element through `SoftFloat.fmin`/`fmax` and `preFlags`, the VEX arms' functions;
+  `EvexOp.pgetmant dbl len dst src imm` and `.pgetmantm`, `getmantLane` assembled from integers as `getexpLane` is. `imm : BitVec 4`: imm8[7:4] is
+  reserved, so the syntax cannot carry it (VCMP's `BitVec 5`, D436). All four enter `withSimd`, so a write mask halts (`EvexOp.mxcsr`).
+- `EvexOp.saeOk` takes both register arms at EVEX.512, checked against clang's assembler as D584's table was.
+
+### 3. The silicon set (set CF), read BEFORE the Lean is written
+- VMIN/VMAX: four mnemonics at three lengths, from registers (both banks, alone and together) and from memory, and with `{sae}`. VGETMANT: all 16
+  values of imm8[3:0] at EVEX.512, pd and ps; the three in demand, and 0x02, at .128 and .256, from memory, and with `{sae}`.
+- Four rows a function. Three walk a designed list. **The fourth has ONE element that can raise a flag and every other one quiet**, because MXCSR's
+  flags are OR-ed over the elements: in a row that holds an SNaN and a denormal, no wrong rule about either one's flags can show.
+- Every element is derived twice: VMIN/VMAX by set AK2's two derivations; VGETMANT by `math.frexp` over Python floats, and by integers over the fields.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.4's two answers included.
+- **P2.** Every wrong model is red. VMIN/VMAX: SRC1 on a NaN or two zeros, MIN for MAX, the operands swapped, IE on an SNaN only, DE not raised.
+  VGETMANT: the interval ignored, the exponent's parity ignored, interval 3 split at no point, a special case scaled by the interval, SC[0] ignored,
+  SC[1] ignored, −0 taken as negative, DE beside IE for a negative denormal, a denormal read as zero, a NaN's sign cleared, an SNaN kept. Both:
+  `{sae}` writing, faulting or clearing; each register's bank aliased; bits 511:VL kept; the flags of the low half only.
+- **P3.** The EVEX line moves by **+32**, all glibc; the uncredited table goes from 139 (D585's P3) to **107**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves, and `stepEvex`'s other arms are unchanged text.
