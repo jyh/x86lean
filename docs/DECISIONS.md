@@ -46217,7 +46217,16 @@ can have are credited unmasked, so the mask is the only thing missing.
   select"), and nobody had asked the question of a processor at Z2-3a either: set BW has no memory row, and set BW-W's are
   all aligned. D571 §4 named one open question about masked memory, the page fault, and the alignment fault beside it
   went unnamed.
-- **Owed:** P6 (running) · the load half of `maskAlign` and 20a114a5 carried to z2-3 and z2-5 at their merges forward, before
+- **P6 HELD.** The full differential at 2b656bc2 reads `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, record 58's whole-run line. Its retired kernel-cost tail was stopped by
+  pid after the verdict.
+- **The gates.** The preflight's own command list (343 distinct, printed by the preflight itself with each command replaced
+  by its name) was run over six clones of the tree. Three commands are nonzero, with two causes. `check_citations` and its
+  selftest: entry D574 cites D572, whose heading is on z2-2. With that heading planted both are clean, so they clear at the
+  merge forward. `kernel_drift --gap` on the synthetic merge with master: this Lean step has no ledger row, which is Z2's K,
+  owed. The run also found six Z2 scripts whose refusal of an unknown flag `check_flag_strictness` could not
+  read, five of them from z2-3 to z2-5. Fixed in a commit of its own (556c4d3e).
+- **Owed:** the load half of `maskAlign` and 20a114a5 carried to z2-3 and z2-5 at their merges forward, before
   their PRs · `Tests.AnchorsKstore`'s registrations (`@ku`, the runner pool, the per-machine ceilings, both shard plans); it
   built in 160 s beside other units, the slowest of the Z2 anchors. Writing the bytes once instead of twice does not help:
   three theorems under each form type-check in 6.1, 6.8 and 2.0 s against 6.7, 8.4 and 1.4. The cost is the 64 bytes each
@@ -46282,3 +46291,17 @@ mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing ask
   `mnemonics=859` and the model sha do not move. **The JSON** moves in 81 leaves. `docs/P2-ROSTER.md` does not move.
 - **P4** as read here: 263 mnemonics have a committed function in the bucket, and 257 of them are `silicon-evex` at the register
   file. The other six are the four T-bound ones and two spellings (`vcvtpd2psx`, `vcvttpd2dqx`) the census maps elsewhere.
+
+### 7. BUILT: the rule and set CB (silicon is owed)
+- **P3 HELD in every figure:** the regenerated document equals §6's in every line but the EVEX label's new clause, the rules
+  hash included, and its JSON in every leaf. **147.** `docs/P2-ROSTER.md` does not move.
+- **P4 HELD:** 257 mnemonics, of the 263 a committed function runs at registers 0-15. `evex_low_functions` reads them from the
+  `.S` files; `evex_low_credit` keeps those whose register-file decision is the EVEX line's. `mk_evexlo_rows.py` uses the same
+  reader to derive set CB's own population, leaving its own file out.
+- **Set CB:** 76 register forms and 73 memory forms, 298 functions; the twin's bytes from two origins agree on all 149. The probe
+  compares all six registers whole, the flags and the buffer, requires k0-k7 unchanged, and reds a source that wrote nothing.
+- **The ties:** census selftest 583 arms, red probe control and 144 of 144. One of the five new mutants, the map rule dropped, was
+  first caught by the staleness stamp alone: every mnemonic with demand in the bucket maps without the rule, and the first
+  arms used only those. `vpaddb` at the bucket is the arm that sees it.
+- **What no row credits after this:** 446 of 47,409. The largest cell is the EVEX gathers, 135.
+- **Owed:** P1 and P2 on an Intel and an AMD part · the prose-Lean re-reads at the PR, with D579's.
