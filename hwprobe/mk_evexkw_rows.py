@@ -299,6 +299,27 @@ POP = {
 }
 
 
+def lane_kinds(src=None):
+    """The `VBinKind`s `VBinKind.evexLane` (X86/Syntax.lean) admits. ⭐ D586 §8: `stepEvex` halts on `.bin k` and `.binm k` at every other kind, so the emitter's
+    sample of one is no form. No kind read, or no closing catch-all, is refused: a list read short would drop forms in silence."""
+    if src is None:
+        src = open(os.path.join(ROOT, "X86", "Syntax.lean"), encoding="utf-8").read()
+    m = re.search(r"^def VBinKind\.evexLane : VBinKind → Bool\n((?:  \|.*\n)+)", src, re.M)
+    t = re.match(r"((?:(?!=>).)*)=> true\n  \| _ => false\n\Z", m.group(1), re.S) if m else None
+    kinds = set(re.findall(r"\.(\w+)", t.group(1))) if t else set()
+    if not kinds:
+        raise SystemExit("⛔ mk_evexkw_rows: `VBinKind.evexLane` is not the one `=> true` list and a catch-all it was (X86/Syntax.lean)")
+    return kinds
+
+
+def is_form(op, kinds):
+    """Whether an emitted sample is a form the model steps: not a `.bin`/`.binm` at a kind `evexLane` refuses (D586 §8)."""
+    k = re.match(r"X86\.EvexOp\.binm? \(X86\.VBinKind\.(\w+)\) ", op)
+    if k is None and re.match(r"X86\.EvexOp\.binm?\b", op):
+        raise SystemExit("⛔ mk_evexkw_rows: a `.bin` sample whose kind cannot be read: %s" % op[:80])
+    return k is None or k.group(1) in kinds
+
+
 def population():
     import check_evex_elem as E
     import check_evex_mask as C
@@ -314,10 +335,10 @@ def population():
     # listed by name, which D575 replaced with a derivation; that list also held the 4 EVEX T-bound rows (class `bound`),
     # which the census refuses in this population, and none of which has a 3a arm.
     cr = {mn for mn, *_r in rows if dc._decide(mn, dc.AVX512_REG, M)[2] == "silicon-evex"}
-    pop = {}
+    pop, kinds = {}, lane_kinds()
     for mn, mask, _bc, op, _wm in rows:
         arm = re.match(r"X86\.EvexOp\.(\w+)", op).group(1)
-        if arm in a3 and mn in cr and mask not in ("-", "noForm"):
+        if arm in a3 and mn in cr and mask not in ("-", "noForm") and is_form(op, kinds):
             pop.setdefault(mn, set()).add(int(mask))
     bad = {k: sorted(v) for k, v in pop.items() if len(v) != 1}
     if bad:
@@ -814,6 +835,18 @@ def selftest():
         "every width is 8-64 and every destination length 128-512")
     arm(PLANT_ROW is not None and POP.get("vpmultishiftqb") == 8,
         "the plant is a vpmultishiftqb row, whose mask width (8) is not its broadcast width (64): %s" % PLANT_ROW)
+    kinds, bin_ = lane_kinds(), "X86.EvexOp.%s (X86.VBinKind.%s) (X86.EvexLen.l512) (X86.ZReg.lo"
+    arm({"addb", "mulld", "andnpd"} <= kinds and not kinds & {"minps", "maxps", "minpd", "maxpd"}
+        and is_form(bin_ % ("bin", "addb"), kinds) and is_form("X86.EvexOp.pminmax true true (X86.EvexLen.l512)", kinds)
+        and not is_form(bin_ % ("bin", "minps"), kinds) and not is_form(bin_ % ("binm", "maxpd"), kinds),
+        "a `.bin` sample at a kind `evexLane` refuses is no form (VMINPS's, D586 §8), one it admits is, and no other arm is asked (%d kinds)" % len(kinds))
+    short = 0
+    for bad in ("def VBinKind.evexLane : VBinKind → Bool\n  | .addb => true\n", "def VBinKind.evexLane : VBinKind → Bool\n  | .addb => true\n  | .minps => true\n  | _ => false\n", ""):
+        try:
+            lane_kinds(bad)
+        except SystemExit:
+            short += 1
+    arm(short == 3, "`evexLane` with no catch-all, in two lists, or absent is refused, never read short (%d of 3)" % short)
     src = sources()
     arm(all(choose(src[op[1]]) is not None and op[12] in {"%s:%s" % (c[0][0], c[0][1]) for c in choose(src[op[1]])}
             for op in OPS), "every row's text is the one the selection rule picks from the committed .S files")
