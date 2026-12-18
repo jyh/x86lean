@@ -34,9 +34,9 @@ cases=179299 matched=150371 explained=39593 unexplained=0 oracle-divergence=3245
   operands; they are the 48 that diverged.
 
 ## 2. THE PLANTS
-`x86lean-diff selftest D600` (eight arms: seven read LEA's address through a wrong function, one a load's or a store's segment; `step` itself
-runs the altered instruction), over every vector at `driveWrong`'s states; every disagreement is in `rax`. The last column is **red
-backwards**: the same eight arms on a binary whose table lacks the 100 vectors.
+`x86lean-diff selftest D600`, twelve arms over every vector at `driveWrong`'s states, each counted in `rax`. Seven read LEA's address through a
+wrong function, one drops a load's or a store's segment, and four misread the scale of a memory access, by moving its index register for the one
+step; `step` itself runs in all twelve. The last column is **red backwards**: the same arms on a binary whose table lacks the 100 vectors.
 ```
                                                  with the 100     without them
 LEA reads an index scale of 1 as 2              caught,  162              ZERO
@@ -47,11 +47,15 @@ LEA drops the base                              caught,  733       caught, 174
 LEA drops the displacement beside an index      caught,  435       caught,  87
 LEA exchanges the base and the index            caught,  482       caught,  87
 the segment's base only beside a displacement   caught,  144              ZERO
+an access reads an index scale of 1 as 2        caught,  340              ZERO
+an access reads an index scale of 2 as 4        caught,  358              ZERO
+an access reads an index scale of 4 as 8        caught,  291       caught,  73
+an access reads an index scale of 8 as 4        caught,  420              ZERO
 ```
-- ZERO is the selftest's own refusal ("The comparator does not work"): before this record a model that misread a scale of 1, 2 or 8, or
-  that added a segment's base only beside a displacement, passed the whole table.
-- ⚠️ **What the arms do not say.** Seven are LEA's and the eighth is MOV's. Every memory access computes its address by the same
-  `Ea.offset`, and the memory shapes of this record run at every scale, but no arm plants a wrong scale in a memory access alone.
+- ZERO is the selftest's own refusal ("The comparator does not work"): before this record a model that misread a scale of 1, 2 or 8, in
+  LEA or in an access, or that added a segment's base only beside a displacement, passed the whole table.
+- ⚠️ **What the arms do not say.** The access arms count `rax`, so they speak for loads: a store at a wrong address shows in the memory
+  window and is in their totals, not in their counts.
 
 ## 3. WHAT IS LEFT
 `docs/FORM-COVERAGE.md` reads 0 operand shapes and 0 address kinds with no vector: each of the corpus's 22 address kinds has one, and so has

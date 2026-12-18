@@ -44402,6 +44402,13 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
   row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
 - Record 59 is rewritten to the 100 vectors. It had not been pushed.
 
+### 7. What the branch's own gates said when they were first read, and the access arms (12-18 PST)
+- **Four more arms: a memory ACCESS whose scale is misread.** Record 59's first text declared that no arm planted one. `wrongAccessScale` moves the index register by the misreading's own ratio for the one step and puts it back, so `step` runs unaltered. Caught in `rax`: 340
+  (1 as 2), 358 (2 as 4), 291 (4 as 8), 420 (8 as 4). Without the new vectors: ZERO for 1, 2 and 8, and 73 for 4, which two old vectors have.
+- ⛔ **`asm_front.py --selftest` was red on this branch, and no one had read it there:** the front end refused `rep ret`, the padded return (683 covered instances), though `ret` is in its core and x86isa runs the prefixed form as RET (§3). It translates it now, in both disassemblers'
+  spellings, the prefix in its length; four planted lines, the string compares under `repz` still refused among them. 798 of 798 core vectors are equal with each disassembler.
+- So two gates of this branch had been read by no one (this one and §6's). Both need the built model, and the branch had been read without one.
+
 ## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
 
 **Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
@@ -44436,9 +44443,9 @@ pairs. Each is an instruction some vector runs in another encoding. What would a
 1. **What they are.** `83 /n`, an 8-bit immediate sign-extended, is 383,396 of them over 33 pairs, `cmp r32,imm8` the largest at 97,880. Then `6A` (`push imm8`) 18,310, the two-byte `nop` 18,106, `81 /0` (`add` with a 32-bit immediate) 17,998, `6B` (`imul` by an
    8-bit immediate) 8,567, and 35 others.
 2. **What a vector would not test.** `step`. The model is post-decode: an `Instr` is an operation and a length, the operation is the same in either encoding, and the length's one use is the next RIP, which `scripts/check_encodings.py` holds to the assembler for every vector.
-3. **What it would test: one thing this repository claims,** that the front end (`scripts/asm_front.py`) reads a sign-extended immediate as the model's operand, the value modulo the operand's width. The selftest has that at 64 bits alone, in seven vectors.
-   **So it was driven directly:** 55 forms with the immediate -3 (the eight `83` operations and `imul` at 16, 32 and 64 bits, to a register and to memory, and `push`), assembled by clang and read through both disassemblers. 55 of 55 agree with each; with the
-   expected value moved by one, 55 of 55 differ with each.
+3. **What it would test: one thing this repository claims,** that the front end (`scripts/asm_front.py`) reads a sign-extended immediate as the model's operand, the value modulo the operand's width. The selftest held that at 64 bits in seven vectors and at 32 in one planted line.
+   **So it is an arm of that selftest now, and not a vector:** 55 forms with the immediate -3 (the eight `83` operations and `imul` at 16, 32 and 64 bits, to a register and to memory, and `push`), assembled by clang and read through both disassemblers. All
+   55 agree with each, and held to another value all 55 are refused with each. No model is needed to run it.
 4. **And x86isa's own decoder,** which is its claim and not this repository's. "These bytes mean this operation" is TRUSTED here (TRUSTBASE.md, XED), in every encoding alike, and 47 vectors would not change that word.
 
 ⇒ **Declared, not built.** `docs/FORM-COVERAGE.md` says already that it does not read the encoding. What would reopen this: a decoder in this repository, whose vectors these would be.
