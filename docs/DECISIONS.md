@@ -46150,3 +46150,40 @@ can have are credited unmasked, so the mask is the only thing missing.
   `vmovdqu32` 556 → 558, `vmovdqu64` 4 → 6; x264 `vmovdqa32` 201 → 205, `vmovdqu16` 10 → 12; glibc `vmovdqu8` 2 → 4).
 - **`docs/P2-ROSTER.md`** moves in its wave table only: the new row holds 75 at rank 13, where the old bucket stood with 92;
   the old bucket falls to 17 at rank 16, and the five rows below it shift by one.
+
+### 7. §4's FIRST "WRONG IF" FIRED: an aligned move whose mask selects nothing does not fault (silicon, 12-17 PST)
+- **Read** on four hwprobe legs at c237a801: Intel Xeon 6975P-C (50250011133), AMD EPYC 9V74 (50250020790 and
+  50250024580) and AMD EPYC 9V45 (50250028420). Each ran all 176 rows under the data plant. Beside the plant's own row, the
+  same 9 disagree on each, and they are the 9 of (w5): an aligned kind, a misaligned address, an EMPTY mask. §2.1 and P2 say
+  #GP. Every processor RAN them and left memory as it was.
+- **So P2 MISSED as sealed, on 9 rows of 176,** and (w5), listed in P3 as a wrong rule, is the rule the processors have. The
+  controls step failed for that reason, and the referee step after it was skipped. The other 167 rows agree on all four.
+- **P4 HELD on both vendors:** the 24 guard rows that select only mapped elements run, and the other 24 take #PF in the guard
+  page. The address reported inside that page differs by vendor. No row claims it.
+- **The same order is in Z2-3a, where nobody refereed it.** `stepEvexMask` steps a masked LOAD by `stepEvex` too, so an aligned
+  one at a misaligned address halts #GP whatever the mask holds. Set BW has no memory row, and set BW-W loads at aligned
+  addresses only. The branches z2-3, z2-4 and z2-5 carry it; master has no masked form.
+
+**The amended rule, SEALED before its model change and before any row below is run.**
+- **An aligned masked move that selects no element is its unaligned twin.** With nothing selected no memory is accessed, so
+  there is no address to misalign. "Selects" reads bits below len/w only. One selected element, at any position, brings #GP
+  back. It holds for a store, and for a load merging or zeroing; such a load still writes its register (its own low len
+  bits or zero, and bits 511:len zeroed).
+- **The model:** `EvexOp.maskAlign w m` sends `.load` and `.store` of `dqa32`, `dqa64` and `aps` to `dqu32`, `dqu64` and `ups`
+  when `elemMask` of the len/w elements is zero, and is the identity otherwise and on every other form. `stepEvexMask` steps
+  that form. `stepEvex` is untouched.
+- **Set CA grows** from 176 rows to 254 and from 44 functions to 56:
+  - two rows on each of the 9 aligned store functions, both misaligned. HIMIS sets only bits at and above len/w. LASTMIS
+    sets only the last element's bit;
+  - 12 aligned masked loads, merging at three lengths and zeroing at EVEX.512, with five rows each: ALT at an aligned
+    address, and ALT, EMPTY, HIMIS and LASTMIS at a misaligned one.
+
+**Predictions for the amendment.**
+- **P8.** On an Intel and an AMD part: 254 rows, of which 42 #GP, 8 #UD and 24 #PF, with 0 disagreements. HIMIS runs on every
+  aligned function, and LASTMIS faults on every one.
+- **P9.** Three rules that fit the 9 rows above, or the old seal, are each refused: (w5) the alignment judged whatever the mask
+  holds, on the 42 EMPTY and HIMIS rows of the aligned kinds; (w7) judged unless the whole k register is zero, on the 21
+  HIMIS rows; (w8) judged on the first element only, on the 21 LASTMIS rows.
+- **P7 amended:** 206 rows are pinned: the 138 store rows, the 8 #UD and the 60 aligned-load rows.
+- **WRONG IF:** a load and a store disagree on the rule, or the two vendors do. The first needs two rules in the model. The
+  second is a fork, and returns to the Captain.
