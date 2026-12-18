@@ -47233,6 +47233,12 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
 - **P3.** The EVEX line moves by **+12** (glibc: 47,349 to 47,361); the uncredited table goes from 29 to **17**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the pair §2 withdraws and those that state a table that grows; VRNDSCALEPD at scale 0 computes by unchanged text.
 
+### 5. ⭐ THE SILICON REFUTED ONE OF §1.4's THREE PREDICTIONS (12-18 07:0x PST, hwprobe 50318343048, set CN at 70019506, an Intel Xeon Platinum 8370C)
+- **VREDUCE raises PE only where the SUBTRACTION is inexact.** I had predicted the rounding, from the pseudocode's handing SPE to ROUND. The first leg disagreed with that on 130 of the set's 856 rows, on MXCSR's PE alone: every
+  value agreed. The named wrong model "PE from the subtraction alone" disagrees with the prediction on exactly those 130 rows, gives silicon's whole state on each, and is the only one of the 38 that does.
+- It is the manual's own arithmetic, read again: the instruction returns one rounded value, SRC minus the multiple, so PE says whether THAT was rounded. To nearest the subtraction is always exact, so `0x28` (2 of the 4 uses) can raise nothing.
+- Both derivations now say so, and the refuted prediction is the wrong model in its place. The rest of the set held on that leg, §1.4's other two answers among it.
+
 ## D597 — Row 304 (O4), SEALED BEFORE ANY SILICON OR LEAN: VSCALEFPS/PD and VDIVPS/PD at EVEX, plain and with embedded rounding
 
 **Why.** Of the 17 uncredited AVX-512 instances D596 leaves, 14 are these, every one `{rn-sae}`, zmm, from a register, unmasked: VSCALEFPD 6 and VSCALEFPS 5 (glibc), VDIVPS 2 (x264), VDIVPD 1 (glibc). The last 3 are VRCP28PD,

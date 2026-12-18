@@ -6,7 +6,7 @@ memory, with `{sae}`, and with `{sae}` under a write mask, refereed by SILICON a
 THE DEMAND (D596): 12 uses, all glibc, zmm, `{sae}`, from a register, unmasked: the immediates in `DEMAND`.
 
 EVERY ELEMENT IS DERIVED TWICE, and `build` refuses a row the two disagree on:
-  THE TEXTBOOK  the SDM's Operation over EXACT RATIONALS: 2^M x rounded to an integer, divided back; x minus that, rounded once; VRANGE's table, case by case.
+  THE TEXTBOOK  the SDM's Operation over EXACT RATIONALS: 2^M x rounded to an integer, divided back; x minus that, rounded once, PE where THAT rounding is inexact (silicon's answer); VRANGE's table, case by case.
   THE RULE      integers on the bit fields: the mantissa cut at the quantum's place (`cut`); VREDUCE's subtraction by set BC's lane for VSUB, which silicon has read;
                 VRANGE by an order on (magnitude, sign).
 
@@ -194,9 +194,9 @@ def tb_scale(kind, w, imm, rc, v, defect=None):
         return encode(w, r, 0)[0], (pe if r != x else 0) | de
     d = x - r
     if d == 0:
-        return (top if how == 1 and defect != "red-zero" else 0), (pe if r != x else 0) | de
+        return (top if how == 1 and defect != "red-zero" else 0), de
     bits, inexact = encode(w, d, 0 if defect == "red-nearest" else how)
-    return bits, (pe if (inexact if defect == "red-pe-sub" else r != x) else 0) | de
+    return bits, (pe if (r != x if defect == "red-pe-round" else inexact) else 0) | de
 
 
 def cut(w, m, how, v):
@@ -227,8 +227,10 @@ def rule_scale(kind, w, imm, rc, v):
         return (v if kind == "rnd" else 0), 0
     how = rc if imm & 4 else imm & 3
     r, changed = cut(w, imm >> 4, how, v)
-    fl = PE if changed and not imm & 8 else 0
-    return (r, fl) if kind == "rnd" else (BC.lane("vsubpd" if w == 64 else "vsubps", how, 0, (v, r))[0], fl)
+    if kind == "rnd":
+        return r, PE if changed and not imm & 8 else 0
+    d, fl = BC.lane("vsubpd" if w == 64 else "vsubps", how, 0, (v, r))      # its PE is VREDUCE's; its DE is not (silicon, D596 §5)
+    return d, fl & PE if not imm & 8 else 0
 
 
 def tb_range(w, imm, a, b, defect=None):
@@ -332,7 +334,7 @@ WRONG = [("scale-ignored", "imm8[7:4] ignored"), ("scale-off", "the scale one mo
          ("spe-ignored", "imm8[3] ignored: PE raised"), ("snan-kept", "an SNaN not quieted, no IE"), ("de", "round or reduce: DE on a denormal"),
          ("zero-positive", "round: a zero result always +0"), ("red-as-round", "reduce: the rounded value itself"),
          ("red-nearest", "reduce: the subtraction rounded to nearest"), ("red-zero", "reduce: an exact zero always +0"),
-         ("red-pe-sub", "reduce: PE from the subtraction alone"), ("inf-invalid", "reduce: an infinity minus itself, invalid"),
+         ("red-pe-round", "reduce: PE where the ROUNDING is inexact, as VRNDSCALE (D596's prediction, refuted)"), ("inf-invalid", "reduce: an infinity minus itself, invalid"),
          ("abs-ignored", "range: imm8[1] ignored"), ("sign-0", "range: SRC1's sign not taken"), ("sign-2", "range: the sign not cleared"),
          ("sign-3", "range: the sign not set"), ("zero-order", "range: two zeros by SRC1 <= SRC2"), ("tie-src1", "range: equal magnitudes by SRC1 <= SRC2"),
          ("nan-src2", "range: SRC2 on a QNaN, as VMIN"), ("snan-signed", "range: the sign control on a quieted SNaN"),
