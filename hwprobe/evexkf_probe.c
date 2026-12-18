@@ -5,6 +5,8 @@
    Per row: ZMM1-3 and ZMM17-19, k0-k7, the six arithmetic flags and MXCSR are seeded; RBX points into a 4096-byte buffer whose
    byte k is ((k * 0x9E3779B97F4A7C15) mod 2^64) >> 56, `slen` bytes of it replaced by the row's operand; one function of
    evexkf_ops.S runs; and all eight k registers, MXCSR, the six ZMM registers, the flags and the whole buffer are compared.
+   ⭐ D588 set CG: the same probe built with -DKF_ECX7, whose rows end in the CPUID 07H.0:ECX bits they need; a row without them is
+   SKIPPED and counted. Without the switch this file preprocesses, white space aside, to the text set CE was read with.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0. */
 #define _GNU_SOURCE
 #include <cpuid.h>
@@ -18,7 +20,14 @@
 struct kzop { const char *name; const unsigned char *at; unsigned len; unsigned char bytes[12]; };
 struct kfio { uint64_t z[6][8], o[6][8], f, fo; uint32_t mx, mxo, mxd, pad; uint64_t k[8], ko[8]; } __attribute__((aligned(64)));
 typedef void (*kffn)(struct kfio *, unsigned char *);
-struct kfrow { const char *name; kffn fn; unsigned f, d, mx, wmx; uint64_t z[48], k[8], kw[8]; int soff, slen; uint64_t sb[8]; };
+struct kfrow { const char *name; kffn fn; unsigned f, d, mx, wmx; uint64_t z[48], k[8], kw[8]; int soff, slen; uint64_t sb[8];
+#ifdef KF_ECX7
+  unsigned rq;
+#endif
+};
+#ifdef KF_ECX7
+static unsigned g_ecx7;
+#endif
 _Static_assert(offsetof(struct kfio, o) == 384 && offsetof(struct kfio, f) == 768 && offsetof(struct kfio, mx) == 784 &&
                offsetof(struct kfio, k) == 800 && offsetof(struct kfio, ko) == 864, "evexkf_ops.S's offsets");
 
@@ -53,6 +62,10 @@ static int features(void) {
   if (__get_cpuid_max(0, 0) >= 7) {
     __cpuid_count(7, 0, a, b, c, d);
     b7 = b;
+#ifdef KF_ECX7
+    g_ecx7 = c;
+    printf("cpuid.07.ecx %08x  AVX512_BITALG=%u\n", c, (c >> 12) & 1u);
+#endif
     avx512f = (b >> 16) & 1;
     dq = (b >> 17) & 1;
     bw = (b >> 30) & 1;
@@ -82,6 +95,9 @@ static int check_ops(void) {
 
 int main(int argc, char **argv) {
   size_t n = sizeof KFROWS / sizeof KFROWS[0], bad = 0;
+#ifdef KF_ECX7
+  size_t skipped = 0;
+#endif
   int fe = features();
   if (fe) return fe;
   if (argc > 1 && strcmp(argv[1], "--cpuid") == 0) return 0;
@@ -95,6 +111,13 @@ int main(int argc, char **argv) {
   for (size_t i = 0; i < n; i++) {
     const struct kfrow *r = &KFROWS[i];
     static struct kfio io;
+#ifdef KF_ECX7
+    if ((g_ecx7 & r->rq) != r->rq) {
+      skipped++;
+      printf("SKIP %-34s needs 07H.0:ECX %08x (missing %08x)\n", r->name, r->rq, r->rq & ~g_ecx7);
+      continue;
+    }
+#endif
     memset(&io, 0, sizeof io);
     memcpy(want, ref, sizeof want);
     if (r->slen) memcpy(want + r->soff, r->sb, (size_t)r->slen);
@@ -121,6 +144,10 @@ int main(int argc, char **argv) {
            (unsigned long long)io.ko[r->d], (unsigned long long)r->kw[r->d], io.mxo, r->wmx, kok ? "" : "  K REGISTERS DIFFER",
            zok ? "" : "  ZMM REGISTERS DIFFER", flg ? "" : "  FLAGS DIFFER", memok ? "" : "  MEMORY DIFFERS", mxok ? "" : "  MXCSR DIFFERS");
   }
+#ifdef KF_ECX7
+  printf("rows %zu disagreements %zu skipped %zu\n", n, bad, skipped);
+#else
   printf("rows %zu disagreements %zu\n", n, bad);
+#endif
   return bad ? 1 : 0;
 }
