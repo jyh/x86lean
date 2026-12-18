@@ -44278,3 +44278,17 @@ outside it, so its title's "every" was 323 of 325.
 - **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
 - Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
 - ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.
+
+## D598 — Row 305: kent's notes on #280's second head (N1, L1, L3, L4): the preflight's accounting reads quotes, whole rules, and what a command is wrapped in
+
+**Why.** kent read D591 at aa8d8506 and concurred with notes. N1 was new in that commit and real: a `#` inside quotes ended the line, so `echo "row # 3" && python3 scripts/new_gate.py --odd` as a build step was neither run nor named.
+L1: five of D591's protections had no arm that fails when they are loosened. L3: the two set-up SKIPs were prefixes. L4: an inverted RUN command, or one given a variable, was run as the bare one. No line of today's `ci.yml` has any of these shapes.
+
+1. `uncomment` drops a shell comment only where the `#` begins a word outside quotes; a line whose quotes do not close keeps everything, so it fails closed.
+2. A set-up SKIP is a whole command: nothing but an operator, a redirection or the end may follow it.
+3. A RUN command behind `!` or a `NAME=value` is UNREAD, not run as something it is not.
+4. **The arms came first:** 12 new ones over the old code, seven of them red (the three quotes, the two set-up commands, the two wrapped commands), the others holding D591's protections against kent's mutants M1 to M5. Nine mutants of
+   the new code, M1 to M5 among them, are each red.
+5. The docstring names what is still not seen (L2): an interpreter not spelled `python` as a word, a `.py` file outside the four folders run by its path, and a `#` inside a string that spans lines.
+
+The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.

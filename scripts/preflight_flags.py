@@ -20,7 +20,8 @@ not know every shape: it must know when it has met one it does not.
     preflight_flags.py --plan        stdin: the commands already read, one a line; stdout: RUN, SKIP, UNREAD and STALE lines, then the count
     preflight_flags.py --selftest    each rule against a plant, and the real ci.yml as the control
 
-NOT SEEN: a `lake env` binary (preflight.sh declares those), a `.sh` (its second reader takes them), a command inside another script, and the
+NOT SEEN: an interpreter that is not spelled `python` as a word (`"$PY"`, `/usr/bin/python3`, `${PYTHON:-python3}`), a `.py` file outside scripts, hwprobe, tools and
+paper run by its path, and a `#` on a line inside a string that spans lines (kent's L2 on #280); a `lake env` binary (preflight.sh declares those), a `.sh` (its second reader takes them), a command inside another script, and the
 other jobs (they profile or shard). The selftest's real-ci arm GUESSES what the three readers take; the preflight itself is the check.
 LANE. Personal lane, public sources only."""
 import os
@@ -50,8 +51,27 @@ CMD = re.compile(r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|({]\s*)(?:(?:if|then|elif|el
 WORD = re.compile(r"(?<![\w./-])python[\d.]*(?![\w.-])|(?<![\w/.-])(?:\./)?(?:scripts|hwprobe|tools|paper)/[\w./-]+\.py(?![\w-])")
 
 
+def uncomment(line):
+    """The line without its shell comment: from a `#` that begins a word outside quotes. A line whose quotes do not close keeps everything (it fails closed)."""
+    quote, cut, at = "", None, 0
+    while at < len(line):
+        ch = line[at]
+        if quote:
+            if ch == "\\" and quote == '"':
+                at += 1
+            elif ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "#" and (at == 0 or line[at - 1].isspace()):
+            cut = at
+            break
+        at += 1
+    return line if cut is None else line[:cut].rstrip()
+
+
 def steps(yml):
-    """The build job's steps, each a list of its lines: `\\` continuations joined, comments (whole lines and tails) dropped."""
+    """The build job's steps, each a list of its lines: `\\` continuations joined, comments (`uncomment`) dropped."""
     out, in_build, held = [], False, ""
     for line in yml.split("\n"):
         j = re.match(r"^  ([a-z][\w-]*):\s*$", line)
@@ -60,7 +80,7 @@ def steps(yml):
             continue
         if not in_build:
             continue
-        line = held + re.sub(r"(?:^|\s)#.*$", "", line)
+        line = held + uncomment(line)
         held = ""
         if line.rstrip().endswith("\\"):
             held = line.rstrip()[:-1] + " "
@@ -76,7 +96,8 @@ def read_line(line):
     cmds, covered = [], []
     for lit in SKIPS:                       # the set-up commands have no script path for CMD to know them by
         at = line.find(lit)
-        if at >= 0 and "/" not in lit.split()[1]:
+        # whole: nothing but an operator or the end may follow, so one more argument is another command
+        if at >= 0 and "/" not in lit.split()[1] and re.match(r"\s*(?:[;&|)}]|\d?>|$)", line[at + len(lit):]):
             cmds.append(lit)
             covered.append((at, at + len(lit)))
     for m in CMD.finditer(line):
@@ -111,7 +132,7 @@ def plan(yml, already):
                         rows.append(("UNREAD", c, "its step is a gate now (no continue-on-error), so `a report` no longer excuses it"))
                     else:
                         rows.append(("SKIP", c, SKIPS[c]))
-                elif bare in RUNS:
+                elif bare in RUNS and not re.search(r"(?:!|\b\w+=[^\s;&|]*)\s+" + re.escape(c), " ".join(line.split())):     # inverted, or given a variable: not the bare command
                     used.add(bare)
                     rows.append(("RUN", bare, ""))
                 else:
@@ -168,6 +189,19 @@ def selftest():
     arm(bad(fix + "          " + odd + "-two\n", done + [odd]) == [("UNREAD", odd + "-two")], "but not one whose flag only begins the same")
     arm(bad(fix + "          echo x  # python3 -m newgate\n") == [], "a `python` in a trailing comment is not a command")
     arm(bad(fix + "          python3 hwprobe/mk_mmxsil_rows.py --reach  # a note\n") == [], "and the comment is not part of the command before it")
+    # ⭐ D598: kent's N1, L1, L3 and L4 on #280. Each protection of D591 has a plant that its loosening lets through.
+    for s in ('echo "row # 3" && python3 scripts/new_gate.py --odd', "echo 'a # b'; python3 -m newgate --odd", 'echo "it\'s # 3" && python3 scripts/new_gate.py --odd'):
+        arm([k for k, _c in bad(fix + "          " + s + "\n")] == ["UNREAD"], "a `#` inside quotes does not end the line: %s" % s)
+    arm([k for k, _c in bad(fix + "          python3 hwprobe/mk_a_rows.py --selftest && python3 -m newgate --odd\n")] == ["UNREAD"], "a command that is read does not excuse another `python` word on its line")
+    for c in (RUNS[1], *[c for c in SKIPS if SKIPS[c] != REPORT]):
+        got = bad(fix.replace("          " + c + "\n", "          " + c + " newarg\n", 1) if "--readings" not in c else fix.replace("2026-09-04.jsonl", "2026-09-04.jsonl newarg", 1))
+        arm(("UNREAD" in [k for k, _c in got]) and ("STALE", c) in got, "a rule is a WHOLE command, so one more argument is UNREAD and the rule STALE: %s" % c[:70])
+    gate = "      - name: a gate\n        continue-on-error: %s\n        run: |\n          %s\n"
+    rep = next(c for c in SKIPS if SKIPS[c] == REPORT)
+    for flag, why in (("false", "`continue-on-error: false` is not true"), ("${{ matrix.soft }}", "nor is an expression")):
+        arm(bad(fix.replace("          " + rep + "\n", "", 1) + gate % (flag, rep)) == [("UNREAD", rep)], "a report's excuse is its own step's, and %s" % why)
+    for s in ("! " + RUNS[1], "FOO=1 " + RUNS[1]):
+        arm([k for k, _c in bad(fix.replace("          " + RUNS[1] + "\n", "          " + s + "\n", 1))] == ["UNREAD", "STALE"], "a RUN command that ci.yml inverts or gives a variable is not run as the bare one: %s" % s[:40])
     arm([c for _k, c in bad(fix.replace("        run: |", "        run: >", 1))] == ["run: >"], "a folded run block is refused, not misread")
     arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * 3, "a report whose step became a gate is UNREAD, all three")
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
