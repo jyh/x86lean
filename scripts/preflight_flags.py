@@ -57,12 +57,14 @@ def uncomment(line):
     while at < len(line):
         ch = line[at]
         if quote:
-            if ch == "\\" and quote == '"':
+            if ch == "\\" and quote in ('"', "$"):
                 at += 1
-            elif ch == quote:
+            elif ch == ("'" if quote == "$" else quote):
                 quote = ""
+        elif ch == "\\":                        # outside quotes a backslash takes the next character: `\"` opens nothing
+            at += 1
         elif ch in "'\"":
-            quote = ch
+            quote = "$" if ch == "'" and at and line[at - 1] == "$" else ch          # $'...' has escapes, '...' has none
         elif ch == "#" and (at == 0 or line[at - 1].isspace()):
             cut = at
             break
@@ -116,8 +118,12 @@ def plan(yml, already):
     read = {" ".join(x.replace("ABOVE ", "", 1).split()) for x in already if x.strip()}
     rows, used = [], set()
     for st in steps(yml):
-        for line in st:
+        for at, line in enumerate(st):
             cmds, left = read_line(line)
+            one = re.match(r"^(\s*(?:-\s*)?)run:\s*[^|>\s]", line)
+            nxt = next((x for x in st[at + 1:] if x.strip()), "")
+            if one and len(nxt) - len(nxt.lstrip()) > len(one.group(1)):
+                rows.append(("UNREAD", (line.strip() + " " + nxt.strip()), "a one-line `run:` that YAML folds with the line under it: one command, and this reads them apart"))
             if re.match(r"^\s*(?:-\s*)?run:\s*>", line):
                 rows.append(("UNREAD", line.strip(), "a folded run block: its lines are one command, and this reads them apart"))
             if left:
@@ -203,6 +209,16 @@ def selftest():
     for s in ("! " + RUNS[1], "FOO=1 " + RUNS[1]):
         arm([k for k, _c in bad(fix.replace("          " + RUNS[1] + "\n", "          " + s + "\n", 1))] == ["UNREAD", "STALE"], "a RUN command that ci.yml inverts or gives a variable is not run as the bare one: %s" % s[:40])
     arm([c for _k, c in bad(fix.replace("        run: |", "        run: >", 1))] == ["run: >"], "a folded run block is refused, not misread")
+    # kent's read of #282: the shapes bash runs and the first cut of D598 did not see, and the protections that had no arm
+    odd = "python3 scripts/new_gate.py --odd"
+    for text, what in ((r'echo \" && echo " # 3" && ' + odd, 'a `\\"` outside quotes opens nothing'), (r"echo $'it\'s' && echo ' # 3' && " + odd, "`$'...'` has escapes"),
+                       (r'echo "a \" # b" && ' + odd, 'a `\\"` inside double quotes closes nothing'), ('echo "open # ' + odd, "a line whose quote does not close keeps everything")):
+        arm(odd in uncomment(text) and (odd in text and uncomment(text) == text), what)
+    arm(uncomment("echo a # b") == "echo a" and uncomment(r"echo \\ # b") == r"echo \\", "a comment is still cut, after an escaped backslash too")
+    arm(WORD.findall("python -m x; python3 -m y") == ["python", "python3"], "the count sees a bare `python` as well as `python3`")
+    two = "jobs:\n  build:\n    steps:\n      - name: a\n        run: python3 hwprobe/mk_mmxsil_rows.py --reach\n          --strict\n"
+    arm(any(k == "UNREAD" and "--strict" in c for k, c, _w in plan(two, [])) and not any("--strict" in c for _k, c, _w in plan(two.replace("          --strict", "        env: x"), [])),
+        "a one-line `run:` that YAML folds with the next line is refused")
     arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * 3, "a report whose step became a gate is UNREAD, all three")
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
