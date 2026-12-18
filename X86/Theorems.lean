@@ -3393,7 +3393,40 @@ theorem fpclass_mxcsr (wm : KReg) (dbl : Bool) (imm : BitVec 8) (len : EvexLen) 
 theorem pshufbitqmb_mxcsr (wm : KReg) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64) :
     (stepKCmp wm (.pshufbitqmb len dst a b) s nr).mxcsr = s.mxcsr := rfl
 
-/-- One step of `kcmpBits`' fold, under a mask: ANDing before or after the bit is set is the same. -/
+/-- Bit `i` of a single bit shifted to `j`. -/
+private theorem one_shift_bit (i j : Nat) (h : i < 64) : (1#64 <<< j).getLsbD i = decide (i = j) := by
+  rw [BitVec.getLsbD_shiftLeft]
+  rcases Nat.lt_trichotomy i j with h1 | h1 | h1
+  · have h2 : i ≠ j := by omega
+    simp [h1, h2]
+  · subst h1
+    simp [h]
+  · have h2 : ¬ i < j := by omega
+    have h3 : i - j ≠ 0 := by omega
+    have h4 : i ≠ j := by omega
+    simp [h2, h3, h4]
+
+/-- One step of `kcmpBits`' fold: ANDing the mask in before the bit is set or after it is the same. -/
+private theorem step_and (m acc : BitVec 64) (b : Bool) (j : Nat) :
+    (if (b && m.getLsbD j) = true then (acc &&& m) ||| (1#64 <<< j) else acc &&& m) =
+      (if (b && (BitVec.allOnes 64).getLsbD j) = true then acc ||| (1#64 <<< j) else acc) &&& m := by
+  cases b with
+  | false => simp
+  | true =>
+      by_cases hj : j < 64
+      · have ha : (BitVec.allOnes 64).getLsbD j = true := by rw [BitVec.getLsbD_allOnes]; exact decide_eq_true hj
+        rw [ha]
+        apply BitVec.eq_of_getLsbD_eq
+        intro i hi
+        by_cases hij : i = j
+        · subst hij
+          cases hm : m.getLsbD i <;> simp [hm, one_shift_bit i i hi]
+        · cases hm : m.getLsbD j <;> simp [one_shift_bit i j hi, hij]
+      · have hm : m.getLsbD j = false := BitVec.getLsbD_of_ge m j (by omega)
+        have ha : (BitVec.allOnes 64).getLsbD j = false := BitVec.getLsbD_of_ge _ j (by omega)
+        rw [hm, ha]
+        simp
+
 private theorem fold_and (m : BitVec 64) (f : Nat → Bool) (l : List Nat) (acc : BitVec 64) :
     l.foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) (acc &&& m) =
       l.foldl (fun acc j => if f j && (BitVec.allOnes 64).getLsbD j then acc ||| (1#64 <<< j) else acc) acc &&& m := by
@@ -3401,12 +3434,8 @@ private theorem fold_and (m : BitVec 64) (f : Nat → Bool) (l : List Nat) (acc 
   | nil => rfl
   | cons j l ih =>
       simp only [List.foldl_cons]
-      rw [← ih]
-      congr 1
-      apply BitVec.eq_of_getLsbD_eq
-      intro i hi
-      by_cases hf : f j <;> by_cases hj : j < 64 <;> by_cases hm : m.getLsbD j <;> by_cases hij : i = j <;>
-        simp_all [BitVec.getLsbD_shiftLeft, BitVec.getLsbD_one, BitVec.getLsbD_of_ge] <;> omega
+      rw [step_and m acc (f j) j]
+      exact ih _
 
 /-- ⭐ A WRITE MASK IS AN AND: every result built by `kcmpBits` (the integer compares, the tests, the bit shuffle, the FP classes) under
 the mask `m` is the unmasked result ANDed with `m`. -/
@@ -3423,6 +3452,10 @@ namespace Z31
 
 private theorem halt_mxcsr (t : Cpu) (m : MsErr) : (t.halt m).mxcsr = t.mxcsr := by
   unfold Cpu.halt; cases t.ms <;> rfl
+
+/-- A vector-register write leaves MXCSR alone, in both register banks. -/
+private theorem setZmmEvex_mxcsr (s : Cpu) (len : EvexLen) (r : ZReg) (v : BitVec 512) : (s.setZmmEvex len r v).mxcsr = s.mxcsr := by
+  cases r <;> cases len <;> rfl
 
 theorem mod_mxcsr (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : md.keepsFlags = false) :
     (stepEvexMod md e s nr).mxcsr = s.mxcsr := by
@@ -3455,7 +3488,8 @@ theorem evexkm_mxcsr (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu)
       · dsimp only
         split
         · exact hm
-        · exact hm
+        · rw [setZmmEvex_mxcsr]
+          exact hm
 
 theorem evexkm_flagged_bcst_halts (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.mxcsr = true) :
     (stepEvexMaskMod k z .bcst e s nr).stopped = true := by
