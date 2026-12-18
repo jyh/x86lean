@@ -44348,3 +44348,18 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
 - ⛔ **A gate of §3 had been read by no one.** `claimed_forms.py --check` needs the built driver, and it was red on the first 98 vectors: 51 resolved to no row of the P1 roster. No row was missing: an index, a base of RSP or no base at all takes a SIB byte, which no
   row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
 - Record 59 is rewritten to the 100 vectors. It had not been pushed.
+
+## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
+
+**The question.** D599's pass over the corpus also read the ENCODING of each covered instruction. At the 1,935 vectors of D600, 446,412 of 11,295,463 covered user-space instances (3.95 %) are at an encoding that no vector of their mnemonic runs, over 47 (mnemonic, encoding)
+pairs. Each is an instruction some vector runs in another encoding. What would a vector there test?
+
+1. **What they are.** `83 /n`, an 8-bit immediate sign-extended, is 383,396 of them over 33 pairs, `cmp r32,imm8` the largest at 97,880. Then `6A` (`push imm8`) 18,310, the two-byte `nop` 18,106, `81 /0` (`add` with a 32-bit immediate) 17,998, `6B` (`imul` by an
+   8-bit immediate) 8,567, and 35 others.
+2. **What a vector would not test.** `step`. The model is post-decode: an `Instr` is an operation and a length, the operation is the same in either encoding, and the length's one use is the next RIP, which `scripts/check_encodings.py` holds to the assembler for every vector.
+3. **What it would test: one thing this repository claims,** that the front end (`scripts/asm_front.py`) reads a sign-extended immediate as the model's operand, the value modulo the operand's width. The selftest has that at 64 bits alone, in seven vectors.
+   **So it was driven directly:** 55 forms with the immediate -3 (the eight `83` operations and `imul` at 16, 32 and 64 bits, to a register and to memory, and `push`), assembled by clang and read through both disassemblers. 55 of 55 agree with each; with the
+   expected value moved by one, 55 of 55 differ with each.
+4. **And x86isa's own decoder,** which is its claim and not this repository's. "These bytes mean this operation" is TRUSTED here (TRUSTBASE.md, XED), in every encoding alike, and 47 vectors would not change that word.
+
+⇒ **Declared, not built.** `docs/FORM-COVERAGE.md` says already that it does not read the encoding. What would reopen this: a decoder in this repository, whose vectors these would be.
