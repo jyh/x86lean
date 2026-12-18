@@ -992,6 +992,10 @@ jobs:
           python3 hwprobe/mk_evexk_rows.py --selftest
           python3 hwprobe/mk_evexk_rows.py --check
           python3 hwprobe/mk_evexkw_rows.py --selftest
+          # D573: set BX (Z2-4a step 1b), integer results into a mask in set BW's frame; its selftest also refuses a
+          # committed kcmp_ops.S that differs from its --asm, and --check gates Tests/AnchorsKcmp.lean's pins.
+          python3 hwprobe/mk_kcmp_rows.py --selftest
+          python3 hwprobe/mk_kcmp_rows.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

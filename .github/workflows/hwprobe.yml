@@ -5042,6 +5042,70 @@ jobs:
           name: evexkw-${{ matrix.os }}
           path: hwprobe/evexkw*.out
 
+      # D573 §5 (set BX, Z2-4a step 1b): INTEGER RESULTS INTO A MASK, `vpcmp[u]*` with an imm8 predicate, the named
+      # `vpcmpeq*`/`vpcmpgt*`, `vptestm*`/`vptestnm*` and `vpmov*2m` (83 rows), each writing a k register, in set BW's frame
+      # (set AT's with k0-k7 seeded and read back): `kcmp_probe.c`, set BW's probe with the k seeds and the k wants apart.
+      # The expectation is the SDM's pseudocode (mk_kcmp_rows.py's textbook), never the model. x86isa refuses every EVEX
+      # encoding (D481 section 1), so this job is the only referee. Its guard adds AVX512DQ (vpmovd2m, vpmovq2m) to set
+      # BW's, as set AV's does, and runs where set AT's guard read AVX-512 present; a leg with F, BW and VL but not DQ
+      # would refuse with rc 3 and red the referee step, never pass it silently.
+      - name: Results into a mask rows (set BX); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_kcmp_rows.py --selftest
+          python3 mk_kcmp_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_kcmp_rows.py ${v:+--$v} > kcmp_rows${v:+_$v}.h
+            sed "s/\"kcmp_rows.h\"/\"kcmp_rows${v:+_$v}.h\"/" kcmp_probe.c > kcmp_build${v:+_$v}.c
+            gcc -O1 -Wall -o kcmp_probe${v:+_$v} kcmp_build${v:+_$v}.c kcmp_ops.S
+          done
+
+      - name: Results into a mask controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_kcmp_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$po"
+          set +e
+          ./kcmp_probe_plant > kcmp_plant.out; rc_plant=$?
+          ./kcmp_probe_plant-op > kcmp_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     k' kcmp_plant.out || true
+          grep '^REFUSED' kcmp_plant-op.out || true
+          echo "kcmp plant ($p) rc=$rc_plant (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' kcmp_plant.out)" = 1
+          grep -q "^DIFF $p .*K REGISTERS DIFFER" kcmp_plant.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" kcmp_plant-op.out
+
+      - name: Results into a mask referee (set BX; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./kcmp_probe > kcmp.out; rc=$?
+          set -e
+          head -2 kcmp.out
+          grep -E '^DIFF|^REFUSED|^     (zmm|k|flags)' kcmp.out || true
+          tail -1 kcmp.out
+          n=$(python3 mk_kcmp_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "kcmp probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" kcmp.out
+
+      - name: Results into a mask (set BX), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kcmp-${{ matrix.os }}
+          path: hwprobe/kcmp*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
