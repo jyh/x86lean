@@ -44999,6 +44999,61 @@ register. They are how compiled code combines and tests masks, so the masking la
 - **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
 - **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
 
+## D583 — Row 293 (O4): `kernel_delta.py` keeps each finished pass (`--passes DIR`), and a start the fleet wrapper never made costs one pass, not the run
+
+**Why.** KZ11, the kernel-cost reading for #279, ended on 2026-12-18 with rc 2 in its eighth and last pass. The box's door
+gate had refused ONE start of Lean (a latency reading of 512 ms against its limit of 500), so `saltbuild.sh` exited 75.
+`measure` held its readings in memory until the end, so the seven finished passes, about 8 hours, were lost. It was no
+verdict on the tree. That gate had refused on latency 2 times in 117,015 starts. Its limit protects the box and is not
+changed here.
+
+### 1. The change
+- **Retry.** `profile` raises `PassNeverStarted` when the profiler died on `lean_route`'s own refusal line for rc 75 or 76
+  (`lean_route.never_started_in`: the module's prefix and "Lean NEVER STARTED" on one line). `measure` then takes that pass
+  again WHOLE, at most 4 tries, 120 s apart, each printed. It is still `SystemExit(2)`, so `ku_delta.py`, which calls
+  `profile` and does not retry, refuses exactly as before.
+- **Every other exit is still final at its first:** a tree that does not compile, an unreadable profile, a wrapper whose
+  output grammar moved, a pass that misreports its scope. A second try there could hide a real failure.
+- **`--passes DIR`** keeps each finished pass as it ends (written beside, then renamed). A relaunch with the same DIR takes
+  only what is missing. It binds on the gate's command and on a shard's, and is refused where no pass is taken.
+- **A saved pass is reused only by its own run.** Its key is compared whole: base and head revisions, machine, shard, scope,
+  the gated modules, and a digest of the files that take a reading (`kernel_cost.py`, `lean_route.py`, and the shard plan
+  under `--shard`). Any difference, a hole, a pass out of ABBA order, more passes than the run takes, a file that does not
+  parse, or a directory that cannot be written REFUSES before a worktree is made. `--passes` beside a plant is refused.
+- **The record says it.** A retried pass carries `tries` and a reused one `reused`, in the readings and in a ledger row's
+  `conditions.passes`. Neither field appears in an ordinary run, so an ordinary row keeps its form.
+
+### 2. What it does not do
+- A resumed run's passes are not contiguous in time. ABBA cancels a linear drift within one launch, not across the pause.
+  The reader judges that from `conditions`; no verdict rule changed.
+- A reused pass is the SAME reading. An independent one needs a new DIR.
+- `ku_delta.py` takes two long passes and keeps neither. The window walk in `kernel_drift.py` calls `measure` without a
+  directory, so it gains the retry and not the saving. `kernel_delta_history.py` already writes each reading as it is taken.
+- Not driven on a real refused start: the wrapper's refusal is made by raising `lean_route`'s own exception, and the passes
+  are stubs. The driver KZ12 runs under, outside this tree, has the same two rules.
+
+### 3. Red first, and backwards
+- `--selftest` gains 18 arms (`passes_arms`) and `lean_route.py --selftest` three. The first is KZ11's shape: the last pass's
+  first start is refused, and the other three passes stand.
+- 24 single-edit mutants, each in its own copy of `scripts/`: 24 red, each at an arm that names what it broke; the unedited
+  control is green. Two rounds of the runner were discarded first: it searched for the wrong failure mark, then looked for
+  `lean_route.py` in the wrong directory, and the control's red is what showed the second.
+
+### 4. When it lands
+- `scripts/kernel_delta.py` is a profiler path (`kernel_drift.PROFILER_PATHS`). Landed on master before #279, it would change
+  master's reading digest, and #279's ledger row, measured from 262810ae, could not slide onto the new tip (D372). So it
+  lands AFTER #279 and before the next reading is launched. The step itself touches no `.lean` and is named by `--gap`,
+  not gated.
+
+### 5. CORRECTION, the same night: rc 75 is not always a start that never happened
+- KZ12, the same subject re-fired under the driver of §2, had its second pass stopped at 03:40:51 PST on 12-18. `lean_route` printed "Lean
+  NEVER STARTED", and the box's own log reads `YIELD door=1534ms`: its door gate KILLED a build 22 minutes into the pass, because the
+  front door it protects had been slow for three samples. The gate exits 75 for a refused start and for a yield alike.
+- The rule holds and its reason in §1 is too narrow. A yielded try also leaves no reading, so taking the pass again WHOLE mixes nothing
+  in; but Lean may have run. The comment in `kernel_delta.py` now says both.
+- The driver took the pass again two minutes later with pass 1 on disk: the first real use of the two rules, and KZ11's loss not repeated.
+- Not changed: `lean_route`'s sentence, which is right for a lock-wait abort and wrong for a yield. It needs the box's wrapper to say which.
+
 ## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
 
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
