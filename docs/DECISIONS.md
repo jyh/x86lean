@@ -45103,3 +45103,89 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
   the by-mnemonic ranked lists (§11).
 - **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations (katmai after KZ11, `@ku` and the
   runner pool) before Z2-3's K · z2-3's own prose-Lean reads at its PR.
+
+## D573 — Row 261, Z2-4a: integer RESULTS INTO A MASK (F2: VPCMP[U], VPCMPEQ and VPCMPGT, VPTESTM and VPTESTNM, VPMOV*2M), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts Z2-4, F2 (a result into a mask), after the masking layer. Z2-3a (D571) is built and refereed,
+and every one of its six predictions has been read. F2 is the largest opmask class still unmodelled: 1,566 instances,
+against the 360 that Z2-3a's bucket holds without credit. Masked code is usually a compare into a mask followed by a
+masked operation, and F2 is that compare.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, at z2-3 56978cb5)
+- **Controls exact.** The scan re-buckets each instance whose destination is a k register, so the census counts it once
+  by its own key. The opmask/broadcast/rounding bucket then reads 1,767, D571 §11's figure after the split. 1,566 of those
+  instances have a k destination. That is z63's K2 count of 1,544 plus its 22 "other" uses: each of the 22 is a K2 hidden
+  by objdump's `# …` comment after the destination, which the z63 regex did not drop (D571 §1's lesson again).
+
+| family (objdump spelling) | n | mnemonics | in Z2-4a |
+|---|---:|---:|---|
+| `vptestm*`, `vptestnm*` | 614 | 6 | 609 (not the 5 with a broadcast) |
+| `vpcmpeq*`, `vpcmpgt*` (named) | 448 | 6 | 448 |
+| `vpcmp[u]*` with a predicate (`vpcmpltub`, `vpcmpnleub`, `vpcmpneqb`, …) | 344 | 21 | 341 (not the 3 with a broadcast) |
+| `vcmp*ps/pd`, FP compares | 95 | 19 | no: MXCSR (Z2-4c) |
+| `vpmovb2m`, `vpmovw2m` | 40 | 2 | 40 |
+| `vpshufbitqmb` (BITALG) | 21 | 1 | no: a different operation |
+| `vfpclassps/pd` | 4 | 2 | no: FP classes |
+| **total / Z2-4a** | **1,566** | 57 | **1,438** |
+
+- 293 of the 1,566 carry a write mask, `… %k1 {%k2}`, and all 293 are in Z2-4a's families. By length, 4a's instances run
+  at xmm, ymm and zmm. 343 of the 1,438 take a memory source, about a quarter: 281 named compares (154 of them unmasked
+  at ymm), 54 predicate compares and 8 tests.
+- Every 4a mnemonic reads `unmapped` in the register-file bucket today: no 4a mnemonic has an unmasked EVEX form with a
+  vector destination, so the census has nothing to borrow a credit from. The named compares have VEX twins on the VEX
+  line (`vpcmpeqb` … under the bare name), and `vpcmpgtq` is a VEX.256 silicon row.
+
+### 2. The design
+1. **`KCmp`, a new inductive beside `KOp`:**
+   - `pcmp (p : CmpPred) (u : Bool) (w : ElemW) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)` and `pcmpm`, whose second
+     source is `ea`. `CmpPred` is the eight predicates of imm8[2:0]: eq, lt, le, false, neq, nlt, nle, true. VPCMPEQ*
+     and VPCMPGT* are `pcmp .eq` and `pcmp .nle` signed. Those are the same functions, and the SDM's pseudocode says so.
+   - `ptestm (n : Bool) (w) (len) (dst) (src1 src2)` and `ptestmm`. Element j is true when SRC1[j] AND SRC2[j] is nonzero,
+     or zero when `n` is set (VPTESTNM).
+   - `pmov2m (w) (len) (dst) (src : ZReg)`, register source only (the SDM defines no memory form): element j's sign bit.
+2. **`Op.kcmp (wm : KReg) (c : KCmp)`.** A write mask of `k0` means unmasked (EVEX.aaa = 0). `stepKCmp` sets bit j, for
+   j < len/w, to the predicate on (SRC1[j], SRC2[j]) ANDed with bit j of the write mask. Bits at and above len/w are
+   zero, and all 64 bits of `dst` are written (SDM: `DEST[MAX_KL-1:KL] ← 0`). `pmov2m` under a write mask halts #UD: the
+   form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. A `{z}` on a k destination is not
+   representable in `Op.kcmp`, so a decoder that met one would have to refuse it, and that is declared.
+3. **The memory form** reads len/8 bytes at its address, as each `EvexOp` `…m` arm does: memory is total (D556's
+   assumption, unchanged).
+4. **The census:** a new bucket, `AVX-512 (result into a mask)`, split out of the opmask/broadcast/rounding bucket. It holds
+   a non-k mnemonic whose last operand, after the comment and its `{…}` are dropped, is a k register, with no `{1toN}`
+   and no `sae}`. A new table, `kcmpTable` in `X86/Coverage.lean`, generates COVERAGE.md's `Opmask result:` line, and
+   its rows are credited in that bucket. **They are credited under `evex:<m>`, not the bare name.** The named compares'
+   VEX twins hold the bare names on the VEX line, and kmov's bare-name rule would put one key on two lines
+   (`kmov_refusal`'s clash). The EVEX line's report set gains the table's `evex:` names. Model load refuses a table that
+   disagrees with its line, or a row the bucket cannot hold.
+5. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). **Set BX** runs on set BW's frame
+   (ZMM1-3 and ZMM17-19, k1-k7 seeded and read back, the flags, a buffer), so no new frame is built. Rows are per
+   (family, element width, length, register or memory source, write mask or none). Each row's elements cover every
+   predicate both ways: equal, less, greater, and a pair whose signed and unsigned orders disagree (top bit set). The
+   write mask is irregular, with bits set at and above len/w, and the destination is seeded with all 64 bits set, so a
+   write that keeps any upper bit reads DIFF.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BX is refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Five wrong models, each refused on named rows: (w1) signed and unsigned swapped; (w2) the write mask ignored;
+  (w3) the destination's bits at and above len/w kept; (w4) VPTESTNM read as VPTESTM; (w5) imm8 read one off (lt as le).
+- **P4.** Every set BX row is pinned by `decide` in a new `Tests/AnchorsKcmp.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-4a's cells whose mnemonic is a
+  `kcmpTable` row, derived from the committed census at step 2 and written down before the change (D569 §9's order). It
+  is at most 1,438. Every line that counts those instances today moves with it, and each move is written down before the
+  regeneration: "not mapped", out of scope, the bucket tables, P2-ROSTER's wave table, and the by-mnemonic ranked lists
+  (D571 §11's miss).
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- Silicon keeps any destination bit at or above len/w. Then the SDM's `DEST[MAX_KL-1:KL] ← 0` is not what the processor
+  does, and the write is per length, not one rule.
+- A vendor disagrees. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+- A named compare and its `vpcmp` predicate twin differ on silicon. Then they are not one function, and `pcmp .eq` and
+  `pcmp .nle` split.
+
+### 5. The steps
+- Step 1a: `KCmp`, `Op.kcmp`, `stepKCmp`, and a gate that reads every arm's predicate and width against the source.
+  Step 1b: set BX, both vendors, and `Tests/AnchorsKcmp.lean`. Step 2: the census credit, its count first. Then P6, the
+  registrations of the new units on every surface, and Z2-4's K. Z2-4a stacks on Z2-3 (paris/z2-3-mask), whose PR
+  follows #279.
