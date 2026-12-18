@@ -225,7 +225,11 @@ processors confirmed (two for B0–B2's rows, three for B3's). That is still not
 ⚠️ *Added 2026-12-08 (paper's read, NOTE 2): the paragraph above stops at D274.* From D330 on, whole waves of
 forms that x86isa refuses to execute or stalls on are refereed by processors ALONE: rows derived from the SDM's
 rules, run by `hwprobe/` on hosted x86-64 runners, with the model pinned to the same rows by `decide` in the
-`Tests/Anchors*.lean` units. For those forms a processor, not x86isa, is the only referee, and still for rules
+`Tests/Anchors*.lean` units, but for four EVEX sets that no unit pins: BW-W, CP and CS (forms under a write mask, D571
+and D608) and CB (the EVEX forms at registers 0-15, D580). What the kernel holds of the masked ones is two theorems
+about the model, that a masked step is a select of the unmasked step (`d612_masked_is_a_select` and
+`d612_masked_mod_is_a_select`), and the pins of the unmasked forms; of CB's, the pins of the same step at registers the
+other sets name. That the processor's masked step is that select too is what those sets read on silicon. For those forms a processor, not x86isa, is the only referee, and still for rules
 rather than for `step`. README's "Refereed by a processor, not differentially" counts them, from `docs/COVERAGE.md`.
 
 ## Kernel cost

@@ -1,9 +1,11 @@
 # x86lean
 
 A **user-level x86-64 ISA semantics in Lean 4** ([`X86/`](X86/)) — definitional,
-executable, kernel-checked, and differentially validated against ACL2 x86isa; the rows
-the differential cannot carry are kernel-pinned to SDM-derived rules read on real processors
-(`hwprobe/`); no co-simulation of `step` with hardware has been run ([`TRUSTBASE.md`](TRUSTBASE.md)).
+executable, kernel-checked, and differentially validated against ACL2 x86isa; what the
+differential cannot carry is refereed by real processors, on rows derived from the SDM (`hwprobe/`),
+and the kernel checks the model against most of those rows, not all (D612 in
+[`docs/DECISIONS.md`](docs/DECISIONS.md) says which forms rest on a theorem instead); no
+co-simulation of `step` with hardware has been run ([`TRUSTBASE.md`](TRUSTBASE.md)).
 Built from **public sources only** and licensed under **Apache-2.0** (see [`LICENSE`](LICENSE)).
 
 See [`PROVENANCE.md`](PROVENANCE.md) for every source and its licence,
@@ -124,7 +126,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   Each is checked by
   `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
-  processors — and the model is pinned to the same rows by `decide`. The rows
+  processors — and the model is pinned to most of those rows by `decide` (four
+  EVEX sets have no pin; `TRUSTBASE.md` names them). The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
   above; `docs/COVERAGE.md` lists every one in its own table, and both counts
   here are read from it by `scripts/check_readme_snapshot.py`.
