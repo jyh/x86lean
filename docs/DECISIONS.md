@@ -47416,3 +47416,19 @@ At draws 1 and 7 all 98 headers of the workflow build, each generator's two deri
 - The salt now begins at `main`: a `Random` made while a module loads keeps its seed. The selftest asks it of set BH, red under the first form, and all 74 generators that print their assembly print the same text at draw 1.
 - The counts of §2 are read again under this form and stand: 31,116 rows in 91 sets, and the six pairs refused between the two draws.
 - Every step before it had read green on both legs, at both draws.
+
+### 5. READ, and the predictions (12-18 13:10 to 13:27 PST, hwprobe 50389003565, four hosted legs)
+
+| draw | processor | every step of the workflow |
+|---:|---|---|
+| 1 | AMD EPYC 9V74 | green |
+| 3 | Intel(R) Xeon(R) 6975P-C | green |
+| 7 | Intel(R) Xeon(R) 6975P-C | green |
+| 9 | AMD EPYC 7763, no AVX-512: the EVEX sets refused by CPUID | green |
+
+- **P1 HELD: 0 disagreements,** at three fresh draws on two vendors for the EVEX sets and at four for the others. The steps that print a count of rows read 26,592 of them on each leg with AVX-512 and 21,331 on the other.
+- **P2 HELD.** Every plant is caught at every draw, by the name the shipped workflow asks for.
+- **P3 HELD,** once the instrument was right (§4): no step leaned on one draw's values.
+- **The six pairs of §1 are told apart on silicon now:** draws 1 and 7 refuse them between the two, and both were read. So are the 13 mnemonics that had run with the flags one way alone: draws 1, 3 and 7 run each of them both ways.
+- **What stays blind** is what a draw cannot move: §1's three designed values (row 331).
+- ⚠️ **What this does not say.** It reads the RULES again. The Lean model is tied to them by the pins, and those hold the shipped rows.
