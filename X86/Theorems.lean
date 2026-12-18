@@ -3275,23 +3275,12 @@ theorem alignqVec_full (k : Nat) (hk0 : 0 < k) (hk : k ≤ 8) (hi lo : BitVec 51
 
 end C9
 
-/-! ⭐ Z3-C10a (D542) P4 — A NONZERO SCALE HALTS. VRNDSCALEPD's arms model scale 0 only (imm8[7:4] = 0, all six demanded
-rows); any other imm8 stops the model rather than return a value, for every state, both arms. -/
+/-! Z3-C10a (D542) stated here that a nonzero scale of VRNDSCALEPD halts. D596 models every scale, so that pair of theorems is withdrawn; the lemma every later halt uses stays. -/
 namespace C10a
 
 theorem stopped_halt (s : Cpu) (e : MsErr) : (s.halt e).stopped = true := by
   unfold Cpu.halt Cpu.stopped
   cases h : s.ms <;> simp [h]
-
-theorem rndscale_scale_halts (len : EvexLen) (dst src : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
-    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscale len dst src imm) s nr).stopped = true := by
-  simp only [stepEvex, if_neg h]
-  exact stopped_halt _ _
-
-theorem rndscalem_scale_halts (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
-    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscalem len dst ea imm) s nr).stopped = true := by
-  simp only [stepEvex, if_neg h]
-  exact stopped_halt _ _
 
 end C10a
 

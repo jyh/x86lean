@@ -252,6 +252,10 @@ def EvexOp.elem : EvexOp → EvexElem
   | .palignq .. | .palignqm .. => .fv 64
   -- `vrndscalepd zmm1{k1}{z}, zmm2/m512/m64bcst{sae}, imm8`.
   | .prndscale .. | .prndscalem .. => .fv 64
+  -- `vrndscaleps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8`.
+  | .prndscaleps .. | .prndscalepsm .. => .fv 32
+  -- `vreduceps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8`, `vrangeps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{sae}, imm8` (m64bcst for `pd`).
+  | .preduce dbl .. | .preducem dbl .. | .prange dbl .. | .prangem dbl .. => .fv (if dbl then 64 else 32)
   -- `vgetexpps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}` (m64bcst for `pd`).
   | .pgetexp dbl .. | .pgetexpm dbl .. => .fv (if dbl then 64 else 32)
   -- `vminps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{sae}`, `vgetmantps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8` (m64bcst for `pd`).
@@ -339,7 +343,8 @@ def samples : List EvexOp :=
   (EvexRot.all.flatMap fun k => bools.flatMap fun left => [EvexOp.prot k left L z z i, .protm k left L z e i]) ++
   [EvexOp.mullq L z z z, .mullqm L z z e, .mshift L z z z, .mshiftm L z z e, .gfaff L z z z i, .gfaffm L z z e i,
    .pconflict L z z, .pconflictm L z e, .plzcnt L z z, .plzcntm L z e, .palignq L z z z i, .palignqm L z z e i,
-   .prndscale L z z i, .prndscalem L z e i] ++
+   .prndscale L z z i, .prndscalem L z e i, .prndscaleps L z z i, .prndscalepsm L z e i] ++
+  (bools.flatMap fun dbl => [EvexOp.preduce dbl L z z i, .preducem dbl L z e i, .prange dbl L z z z 0, .prangem dbl L z z e 0]) ++
   (bools.flatMap fun dbl => [EvexOp.pgetexp dbl L z z, .pgetexpm dbl L z e]) ++
   (bools.flatMap fun mx => bools.flatMap fun dbl => [EvexOp.pminmax mx dbl L z z z, .pminmaxm mx dbl L z z e]) ++
   (bools.flatMap fun dbl => [EvexOp.pgetmant dbl L z z 0, .pgetmantm dbl L z e 0]) ++
@@ -414,6 +419,9 @@ def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
   | .plzcnt len dst _ | .plzcntm len dst _ => some (len, dst)
   | .palignq len dst _ _ _ | .palignqm len dst _ _ _ => some (len, dst)
   | .prndscale len dst _ _ | .prndscalem len dst _ _ => some (len, dst)
+  | .prndscaleps len dst _ _ | .prndscalepsm len dst _ _ => some (len, dst)
+  | .preduce _ len dst _ _ | .preducem _ len dst _ _ => some (len, dst)
+  | .prange _ len dst _ _ _ | .prangem _ len dst _ _ _ => some (len, dst)
   | .pgetexp _ len dst _ | .pgetexpm _ len dst _ => some (len, dst)
   | .pminmax _ _ len dst _ _ | .pminmaxm _ _ len dst _ _ => some (len, dst)
   | .pgetmant _ len dst _ _ | .pgetmantm _ len dst _ _ => some (len, dst)
@@ -429,6 +437,7 @@ def EvexOp.mxcsr : EvexOp → Bool
   | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true
   | .prndscale .. | .prndscalem .. | .pbound14 .. | .pgetexp .. | .pgetexpm .. => true
   | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => true
+  | .prndscaleps .. | .prndscalepsm .. | .preduce .. | .preducem .. | .prange .. | .prangem .. => true
   | .mov .. | .load .. | .store .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .ext32x4m .. => false
   | .bcast32x4 .. | .bin .. | .binm .. | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. => false
   | .shiftdq .. | .shiftdqm .. | .bcast .. | .bcastm .. | .bcastg .. | .lane1 .. | .lane1m .. | .lane2 .. => false

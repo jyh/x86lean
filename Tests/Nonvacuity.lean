@@ -615,12 +615,6 @@ theorem alignqVec_full_witness :
     qwordAt (alignqVec 4 (4 - 1) 7 9) 1 = if 1 = 0 then qwordAt 9 (4 - 1) else qwordAt 7 (1 - 1) :=
   C9.alignqVec_full 4 (by decide) (by decide) 7 9 1 (by decide)
 
-theorem rndscale_scale_halts_witness : (stepEvex (.prndscale .l256 z1 z2 0x10) s 0).stopped = true :=
-  C10a.rndscale_scale_halts .l256 z1 z2 0x10 s 0 (by decide)
-
-theorem rndscalem_scale_halts_witness : (stepEvex (.prndscalem .l256 z1 {} 0x10) s 0).stopped = true :=
-  C10a.rndscalem_scale_halts .l256 z1 {} 0x10 s 0 (by decide)
-
 theorem evexs_refused_halts_witness : (stepEvexSae (.pgetexp true .l256 z1 z2) s 0).stopped = true :=
   Z28.evexs_refused_halts (.pgetexp true .l256 z1 z2) s 0 (by decide)
 

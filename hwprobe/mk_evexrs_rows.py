@@ -33,6 +33,7 @@ import mk_cmp_rows as AJ  # noqa: E402  set AJ: the designed pairs
 import mk_evexfp_rows as BC  # noqa: E402  set BC: VSUB's lane
 import mk_evexkb_rows as CJ  # noqa: E402  the writers, and set CE's frame
 import mk_evexkm_rows as CH  # noqa: E402  the select over integers
+from evex_later import read_by  # noqa: E402
 
 REGS, MID, REF, L, M64 = CJ.REGS, CJ.MID, CJ.CE.REF, CJ.L, CJ.M64
 FMT = {32: (8, 23, 127), 64: (11, 52, 1023)}
@@ -490,6 +491,8 @@ def selftest():
         "every immediate in demand, as it is demanded: {sae}, from a register, at EVEX.512 (12 uses)")
     say(all({(o.ln, o.fam) for o in OPS if o.mn == m} == {(n, f) for n in L for f in "rm"} and {(bool(o.k), o.z) for o in OPS if o.mn == m and o.sae} == {(False, 0), (True, 0), (True, 1)}
             for m in DEMAND), "each mnemonic at the three lengths, from registers and memory; {sae} unmasked, merged and zeroed")
+    import demand_census as dc
+    say(read_by("mk_evexrs_rows", "evexSaeTable") == set(DEMAND) <= dc.evex_sae_mnemonics(), "the sealed sets leave these six `{sae}` rows to this set (evex_later.py), and the census credits each")
     say(all({getattr(o, x) >= 16 for o in OPS if getattr(o, x) is not None} == {False, True} for x in "dab") and len({o.k for o in OPS}) >= 7, "each operand in both register halves; the write masks vary")
     say(all(r[3][x] == r[7][0][x] for r in ROWS for x in REGS if x != r[1].d) and all(r[4] == r[7][1] for r in ROWS), "no row writes a register but its destination")
     un = [r for r in ROWS if r[1].sae and not r[7][2][0] & MASKED]

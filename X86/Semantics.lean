@@ -1516,6 +1516,86 @@ def minmaxVec (isMax dbl : Bool) (n : Nat) (a b : BitVec 512) : BitVec 512 × Bi
     let r := if isMax then SoftFloat.fmax f x y else SoftFloat.fmin f x y
     (acc.1 ||| ((r.setWidth w).setWidth 512 <<< (w * j)), acc.2 ||| SoftFloat.preFlags f true x y)) (0#512, 0#32)
 
+/-- ⭐ D596 — ONE LANE OF VRNDSCALEPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low 32 bits), `M` is imm8[7:4] and `mode` the direction
+(0 nearest-even, 1 down, 2 up, 3 toward zero). The source rounded to a multiple of the quantum 2^-M, whose exponent field is `q` = bias - M, with its sign kept; IE (bit 0) for an SNaN,
+whose QNaN is the result, PE (bit 5) where the result is not the source, no DE. `roundLane` is this at M = 0. ⚠️ At `k = m` the kept part is ONE quantum and its parity is the
+integer's, 1: the exponent field's low bit, which `roundLane` reads there, is odd only where the bias less M is. -/
+def rndscaleLane (dbl : Bool) (M mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  let mag := v % 2 ^ (w - 1)
+  let sgn := if neg then 2 ^ (w - 1) else 0
+  let q := bias - M
+  if e == emax then
+    if f != 0 && f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if mag == 0 || e ≥ q + m then (BitVec.ofNat 64 v, 0)
+  else if e < q then
+    let up := match mode with
+      | 0 => e == q - 1 && f != 0
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + (if up then q * 2 ^ m else 0)), 0x20)
+  else
+    let k := m - (e - q)
+    let fr := mag % 2 ^ k
+    if fr == 0 then (BitVec.ofNat 64 v, 0) else
+    let tr := mag - fr
+    let half := 2 ^ (k - 1)
+    let up := match mode with
+      | 0 => fr > half || (fr == half && (k == m || tr / 2 ^ k % 2 == 1))
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + tr + (if up then 2 ^ k else 0)), 0x20)
+
+/-- ⭐ D596 — ONE LANE OF VREDUCEPS/PD (SDM Vol. 2C): the source less its VRNDSCALE value at the same scale and direction, by the soft float's one subtraction (ADDPS's rule), rounded in that
+direction; so an exact zero is +0, or -0 rounding down. ±∞ gives +0; a NaN is quieted, IE for an SNaN. ⭐ PE is the SUBTRACTION's, not the rounding's, and there is no DE: silicon's answer (set
+CN, D596 §5), where the pseudocode's handing SPE to ROUND reads the other way. -/
+def reduceLane (dbl : Bool) (M mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let r := rndscaleLane dbl M mode x
+  if f.isNaN x then r
+  else if f.isInf x then (0, 0)
+  else
+    let d := SoftFloat.faddsub f mode true x r.1
+    (d.1, d.2 &&& 0x20#32)
+
+/-- ⭐ D596 — ONE LANE OF VRANGEPS/PD (SDM Vol. 2C): `imm[0]` picks the maximum over the minimum, `imm[1]` compares by magnitude, `imm[3:2]` is the result's sign: `a`'s, the chosen one's, clear, set.
+`lt` is an order on (magnitude, sign), so of +0 and -0, and of two equal magnitudes of opposite signs, the negative one is the smaller. An SNaN is returned quieted, `a`'s first, with
+IE and its own sign; a QNaN gives the other operand, two give `a`, and both then take the sign control (silicon, set CN). DE for a denormal when neither is a NaN. -/
+def rangeLane (dbl : Bool) (imm : BitVec 4) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let lane : BitVec 64 := (1 <<< f.w) - 1
+  let quiet : BitVec 64 := 1 <<< (f.mw - 1)
+  let sb : BitVec 64 := 1 <<< (f.ew + f.mw)
+  if f.isSNaN a then ((a ||| quiet) &&& lane, 1)
+  else if f.isSNaN b then ((b ||| quiet) &&& lane, 1)
+  else
+    let ma := f.mag a
+    let mb := f.mag b
+    let lt := if imm.getLsbD 1 then ma.ult mb || (ma == mb && f.sign a && !f.sign b)
+      else if f.sign a != f.sign b then f.sign a
+      else if f.sign a then mb.ult ma else ma.ult mb
+    let t := if f.isNaN b then a else if f.isNaN a then b else if lt == imm.getLsbD 0 then b else a
+    let s := if imm.getLsbD 3 then (if imm.getLsbD 2 then sb else 0) else (if imm.getLsbD 2 then t else a) &&& sb
+    (f.mag t ||| s, SoftFloat.preFlags f false a b)
+
+/-- ⭐ D596 — `g` on each of the first `n` elements, `w` bits wide, the flags the OR over EVERY element; the bits above them are 0. -/
+def elemVec (w n : Nat) (g : Nat → BitVec 64 × BitVec 32) : BitVec 512 × BitVec 32 :=
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := g j
+    (acc.1 ||| ((r.1.setWidth w).setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
+/-- D596 — element `j` of a vector of `w`-bit elements, in the low bits of 64 (a lane function masks the rest). -/
+def elemAt (w : Nat) (v : BitVec 512) (j : Nat) : BitVec 64 := (v >>> (w * j)).setWidth 64
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -2481,17 +2561,54 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
         (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
   -- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0, VROUNDPD's lane on every quadword of the length (the direction by
   -- `roundMode`, PE dropped by `roundFlags` under imm8[3]); the flags enter `withSimd` (its DAZ/FTZ refusal and #XM);
-  -- the setter zeroes bits 511:len; `dst` is NOT read. A nonzero scale imm8[7:4] halts: not modelled (D542 §2).
+  -- the setter zeroes bits 511:len; `dst` is NOT read. ⭐ D596: at a nonzero scale by `rndscaleLane`, and VRNDSCALEPS at every scale.
   | .prndscale len dst src imm =>
       if imm.toNat / 16 = 0 then
         let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.getZmm src)
         s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
-      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+      else
+        let v := s.getZmm src
+        let r := elemVec 64 (len.bits / 64) fun j => rndscaleLane true (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 64 v j)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
   | .prndscalem len dst ea imm =>
       if imm.toNat / 16 = 0 then
         let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.readEvex len (ea.addr s nr))
         s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
-      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+      else
+        let v := s.readEvex len (ea.addr s nr)
+        let r := elemVec 64 (len.bits / 64) fun j => rndscaleLane true (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 64 v j)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prndscaleps len dst src imm =>
+      let v := s.getZmm src
+      let r := elemVec 32 (len.bits / 32) fun j => rndscaleLane false (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 32 v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prndscalepsm len dst ea imm =>
+      let v := s.readEvex len (ea.addr s nr)
+      let r := elemVec 32 (len.bits / 32) fun j => rndscaleLane false (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 32 v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ D596: what VRNDSCALE takes off, and VRANGE; the flags enter `withSimd` (its DAZ/FTZ refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read.
+  | .preduce dbl len dst src imm =>
+      let w := if dbl then 64 else 32
+      let v := s.getZmm src
+      let r := elemVec w (len.bits / w) fun j => reduceLane dbl (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt w v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .preducem dbl len dst ea imm =>
+      let w := if dbl then 64 else 32
+      let v := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => reduceLane dbl (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt w v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prange dbl len dst src1 src2 imm =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      let r := elemVec w (len.bits / w) fun j => rangeLane dbl imm (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prangem dbl len dst src1 ea imm =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => rangeLane dbl imm (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
   -- ⭐ Z2-8 (D584): the exponent of every element, exact (MXCSR.RC is not read); the flags enter `withSimd` (its DAZ/FTZ
   -- refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
   | .pgetexp dbl len dst src =>
@@ -2635,12 +2752,14 @@ def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
 
 /-- ⭐ Z2-8 (D584): the forms that take `{sae}` ALONE: a register form at EVEX.512 whose SDM form lists `{sae}` and no `{er}`.
-VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD, whose nonzero scale still halts under it (D542 §2).
+VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD.
 A third source reads this: `hwprobe/mk_evexsae_anchors.py` asks clang's assembler for `{sae}` on every MXCSR register arm at every
 length, and `Tests/AnchorsEvexSae.lean`'s `d584_saeOk_is_clangs` states its answer by `decide`. ⭐ Z2-10 (D586): and VMINPS/PD, VMAXPS/PD
-and VGETMANTPS/PD, whose certificate is `Tests/AnchorsEvexMm.lean`'s `d586_saeOk_is_clangs`. -/
+and VGETMANTPS/PD, whose certificate is `Tests/AnchorsEvexMm.lean`'s `d586_saeOk_is_clangs`. ⭐ D596: and VRNDSCALEPS, VREDUCEPS/PD and VRANGEPS/PD, every `{sae}` form of
+which set CN runs (clang assembles each; `Tests/AnchorsEvexRs.lean`). -/
 def EvexOp.saeOk : EvexOp → Bool
   | .pgetexp _ .l512 _ _ => true
+  | .prndscaleps .l512 _ _ _ | .preduce _ .l512 _ _ _ | .prange _ .l512 _ _ _ _ => true
   | .pminmax _ _ .l512 _ _ _ | .pgetmant _ .l512 _ _ _ => true
   | .cvtpk .ps2pd .l512 _ _ | .cvtpk .tps2dq .l512 _ _ | .cvtpk .tpd2dq .l512 _ _ => true
   | .prndscale .l512 _ _ _ => true

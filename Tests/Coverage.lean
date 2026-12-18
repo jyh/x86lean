@@ -442,7 +442,11 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D584: the exponent extracts (set CD), in the table's order.
       (Op.evex (.pgetexp false .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pgetexp true .l512 (.lo .x0) (.lo .x1))).mnemonic,
       -- D586: the mantissas (set CF), in the table's order.
-      (Op.evex (.pgetmant false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.pgetmant true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic]
+      (Op.evex (.pgetmant false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.pgetmant true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      -- D596: the round to scale, the reduction and the range (set CN), in the table's order.
+      (Op.evex (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      (Op.evex (.preduce true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.preduce false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      (Op.evex (.prange true .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic, (Op.evex (.prange false .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -570,6 +574,20 @@ theorem d584_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     ([true, false].all fun dbl => row (Op.evex (.pgetexp dbl .l512 (.lo .x0) (.lo .x1))).mnemonic
       && row (Op.evex (.pgetexpm dbl .l512 (.lo .x0) {})).mnemonic) = true := by decide
+
+/-- ⭐ D596: every `prndscaleps`, `preduce` and `prange` arm spells a `siliconTable` row, at both widths, and each register form at EVEX.512 an `evexSaeTable` row. -/
+theorem d596_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    (row siliconTable (Op.evex (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row siliconTable (Op.evex (.prndscalepsm .l512 (.lo .x0) {} 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.prndscale .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && [true, false].all fun dbl => row siliconTable (Op.evex (.preduce dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+        && row siliconTable (Op.evex (.preducem dbl .l512 (.lo .x0) {} 0)).mnemonic
+        && row siliconTable (Op.evex (.prange dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+        && row siliconTable (Op.evex (.prangem dbl .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic
+        && row evexSaeTable (Op.evexs (.preduce dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+        && row evexSaeTable (Op.evexs (.prange dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic) = true := by decide
 
 /-- ⭐ Z2-10 (D586): every `pgetmant` arm spells a `siliconTable` row and every `pminmax` arm an `evexMinMaxTable` row, at both widths, and
 each of the six is an `evexSaeTable` row. -/
@@ -1744,6 +1762,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .pgetexp .. | .pgetexpm .. => false
       -- Z2-10 (D586), in the SAME COMMIT as the constructors: all four arms write a vector register only (the `Ea`s are SOURCES).
       | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => false
+      -- D596, in the SAME COMMIT as the constructors: all six arms write a vector register only (the `Ea`s are SOURCES).
+      | .prndscaleps .. | .prndscalepsm .. | .preduce .. | .preducem .. | .prange .. | .prangem .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
       | .pbound14 .. => false
       -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.

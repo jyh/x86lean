@@ -7283,13 +7283,13 @@ masked `{er}` is computed by `Op.evexkm`, no flag written whatever the mask sele
 `{sae}` alone has its own line below.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-8 (D584): the `{sae}` table as ONE line, after the rounding line; a CONTRACT with demand_census.evex_sae_line.
-      let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584; Z2-10, D586)\n\n\
+      let evexSae := "\n## Implemented with `{sae}` alone, refereed by a processor (Z2-8, D584; Z2-10, D586; D596)\n\n\
 Each mnemonic below is computed by the model at EVEX and also with EVEX.b set on its register form with no rounding control, \
 the `{sae}` spelling, at EVEX.512, registers 0-31, unmasked: `Op.evexs`, which runs the plain form's own arm with every \
 exception suppressed (an MXCSR view that keeps MXCSR.RC, then MXCSR restored: no flag written). Refereed by silicon alone, on \
-both vendors (sets CD and CF, hwprobe/mk_evexsae_rows.py and mk_evexmm_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
+both vendors (sets CD, CF and CN, hwprobe/mk_evexsae_rows.py, mk_evexmm_rows.py and mk_evexrs_rows.py, MXCSR read after); x86isa refuses every EVEX encoding (D481 §1). Their \
 unmasked `{sae}` instances are credited on the census's EVEX line under the same key as their plain form, never in the figures \
-above, and so are their masked ones, computed by `Op.evexkm` (Z2-12, D589; set CH); `{sae}` on any other mnemonic stays out of scope.\n\n\
+above, and so are their masked ones, computed by `Op.evexkm` (Z2-12, D589; sets CH and CN); `{sae}` on any other mnemonic stays out of scope.\n\n\
 EVEX sae: " ++ String.intercalate " " (evexSaeTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-1 (D567 §7): the opmask moves as ONE line, after the rounding line; a CONTRACT with demand_census.kmov_line.
       let kmov := "\n## Opmask moves, logic and flags, refereed by a processor (Z2-1, D567; Z2-2, D569)\n\n\

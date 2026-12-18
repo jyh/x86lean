@@ -136,9 +136,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   floating-point compares `vcmpp{s,d}` at all 32 predicates, plain and with `{sae}`, unmasked only (Z2-9, D585; set CE; the
   `Opmask result:` line names those credited; an integer one of doublewords or quadwords also with a broadcast, Z2-13, D592; set CJ), the bit shuffle `vpshufbitqmb` and the FP classes
   `vfpclassp{s,d}`, plain or under a write mask (Z2-11, D588; set CG; the same line) and the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` under a write mask (merge or zero) or none and the masks into a vector `vpmovm2*`/`vpbroadcastm*` (Z2-5a, D574; set BY; the `Opmask select:` line names those credited; a doubleword or quadword blend also with a broadcast, D592; set CJ), the compressions `vpcompress{d,q}`/`vcompressp{s,d}` to a register (Z2-13, D593; set CK; the same line), `{sae}` alone (on the register form at EVEX.512) only for those
-  compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` and `vrndscalepd` at scale 0 (Z2-8, D584; set CD, which does not read `vrndscalepd`'s; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
+  compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` (Z2-8, D584; set CD), and `vrndscalep{s,d}` at every scale, `vreducep{s,d}` and `vrangep{s,d}` (D596; set CN; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
   the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
-  source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), each of these three modifiers under a
+  source) only for the 19 mnemonics of Z4-B (set BR, D556) and `vpmaxud` (set CM, D595; the `EVEX bcst:` line names them), each of these three modifiers under a
   write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
   the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -174,11 +174,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `vpmultishiftqb`; the same token) and the 1 of class C's family C11b (the GF(2) affine transform
   `vgf2p8affineqb`; the same token) and the 2 of class C's family C11c (the conflict detection `vpconflictd` and the
   leading-zero count `vplzcntd`; the same token) and the 1 of class C's family C9 (the quadword alignment `valignq`;
-  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd` at scale 0; the same token)
+  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd`, at every scale since D596; the same token)
   and the 4 of class C's family C10b (the approximations `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps`,
   register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token) and the 2 of Z2-8 (the
   exponent extracts `vgetexpps` and `vgetexppd`, D584; the same token) and the 2 of Z2-10 (the mantissas `vgetmantps` and
-  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line),
+  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line, and so is `vpmaxud`, D595)
+  and the 5 of D596 (`vrndscaleps`, `vreducep{s,d}` and `vrangep{s,d}`; the same token),
   which Z1-2 to Z1-10, Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9,
   Z3-C10a and Z3-C10b model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
   alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522, D525, D526, D527, D529, D531, D532, D534,
