@@ -45345,3 +45345,60 @@ masked operation, and F2 is that compare.
   redprobe arms; the regeneration, read against every line above.
 
 ---
+### 10. P2 HELD: set BX on an Intel and two AMD parts
+- **Intel Xeon 6975P-C** (hwprobe 50221224149, dispatched, the ubuntu leg, at 2a3ecf5f; the set BX files are 0291a79e's):
+  `rows 119 disagreements 0`. The plant reds exactly its row (rc 1, k6 one bit off) and the wrong-bytes plant refuses
+  the run (rc 2).
+- **AMD EPYC 9V74** (50219687310, the push at 0291a79e) and **AMD EPYC 9V45** (50221232630, dispatched): the same reading.
+- The three `kcmp.out` artifacts, their brand and cpuid lines dropped, have equal SHA-256 (b14a5159f6733884), and each
+  holds 119 `ok` lines.
+- No WRONG IF of §4 fired. Every row's destination reads zero at and above len/w on all three parts. The vendors
+  agree. The named eq and the imm-0 eq, different opcodes, each agree with one textbook on their rows.
+- Two draws had no AVX-512 and read nothing for set BX: 50218953941 (the 83-row set at 18f1a3f0; both legs refused, so
+  its nine `-ran` jobs are red) and 50220383667, both on an AMD EPYC 7763 and the Intel i7-8700B.
+
+### 11. Step 2 BUILT: the credit, and P5 read against §9
+- **The table.** `kcmpTable` (X86/Coverage.lean), 80 rows in the SDM grid order, and a COVERAGE.md section whose
+  `Opmask result:` line is generated from it (Main.lean). COVERAGE.md moved by exactly that section, 6 lines.
+  `Tests/AnchorsKcmp.lean`'s `d573_table_is_the_forms` proves the rows are the mnemonics the model's own `.kcmp` forms
+  carry. A `mk_kcmp_rows.py` selftest arm reads the table through the census's own reader and requires set BX's 80; it
+  reds on a mutant table with one row dropped.
+- **The census** (`demand_census.py`): the bucket and its predicate (§9's rule), the bucket's map rule, the credit under
+  `evex:<m>` with class `silicon-evex`, `kcmp_refusal` (the COVERAGE.md line equals the table; no k mnemonic; no row
+  another EVEX credit keys), the EVEX line's key set and text, and the scope (out, as its parent). **The rules stamp**
+  gains the table in its domain and two bucket probes, a k destination and a write-masked vector destination. No probe
+  ended in `%k` or carried `{%k1}` before, so the stamp could see neither this predicate nor Z2-3a's masked one.
+- **The selftest**: three bucket fixtures read FEAT until D573 and now read the new bucket, by design. It adds 9 bucket
+  fixtures (a test, a sign extraction, an FP compare, `vpshufbitqmb`, a write-masked k destination with a comment; a
+  broadcast and a `{sae}` compare, `kandw` and `vpmovm2d` stay out), 6 class arms, 3 key arms (`evex:vpcmpeqb` in the
+  new bucket, `vpcmpeqb` on the VEX line), the table read, 4 refusal arms and a report fixture. One fixture I added
+  carried my wrong expectation: a `%k1` only in the comment stays in FEAT, because the bucket's `%k` test reads the
+  comment too (the existing `# {%k1}` fixture says so). PASS, 491 arms; `--check` CLEAN after the regeneration.
+- `check_evex_elem.py` names `kcmpTable` among the credits it excludes from A4, with its reason, so its verdict no
+  longer reads as covering the whole EVEX credit.
+- **census_redprobe: PASS, control + 109 mutations, every one caught.** The 15 new ones cover the split, each predicate
+  clause, the map rule, the credit (dropped, pooled into covered, under the bare name), the EVEX line, the three
+  refusal clauses, and the stamp's two new inputs. Its first run read FAIL, 3 of 109, for two reasons. My EVEX-line edit
+  removed the anchor of D567's mutant, which now follows the line. And my two stamp-input mutants were caught by the
+  stamp alone, which the probe calls blind. Two selftest arms now ask those preconditions directly, as D344's arm does
+  for the VEX table: every `kcmpTable` row is in the rule domain, and the bucket probes reach the result and the
+  masked buckets.
+- **lean_route build** of `Tests.AnchorsKcmp` and `x86lean-diff` (yukon): saltbuild err=0, 58 jobs, 0 tagged errors.
+  The three warnings beyond the earlier 95 are Main.lean's lines 1427, 2549 and 4434, replayed because Main rebuilt.
+- **P5 HELD in every figure §9 wrote.** EVEX: coreutils 91 → 93, dav1d 35,505 → 35,827, glibc 7,008 → 8,075, x264
+  2,229 → 2,276. Not mapped: 1,929 → 1,927, 608 → 286, 16,109 → 15,043, 307 → 260. glibc's out of scope 212 → 211. The
+  bucket rows and their top sixes are as written; the tied sixth places fell as §9 declined to predict. The pooled
+  table reads 500 → 110 and a new 390. P2-ROSTER's wave order is exactly §9's. No ranked list moved. In the JSON,
+  `silicon_evex_all` gains the 33 `evex:` keys and glibc's `vpcmpgtq (vector operand)` became `vpcmpgtq`.
+- **P5 MISSED in its letter on three surfaces §9 did not list:** the EVEX line's prose gains its new clause in all 10
+  columns; the forms stamp's probe count rose 7,603 → 7,722, which is set BX's 119 rows (step 1b's addition, read
+  by that stamp); and the JSON's `miss_by_ext` moves its bucket labels with the bucket tables. No figure on any of them
+  contradicts §9.
+- **Prose**: README's "no form that reads or writes an opmask register but…" and TRUSTBASE's "every form that reads or
+  writes the opmask registers but the moves, logic and flags" now except the results into a mask. A census of both old
+  sentences, and of "opmask" in every tracked md and tex file, finds no other copy. check_readme_snapshot CLEAN;
+  check_prose_lean reads the same 8, byte-equal to CI's at 2a3ecf5f.
+- **Owed**: P6 (the full differential's whole-run line); `Tests.AnchorsKcmp`'s registrations beside
+  `Tests.AnchorsKmask`'s; ci.yml dispatched and read by job; the prose-Lean re-reads at the PR; Z2-4's K.
+
+---

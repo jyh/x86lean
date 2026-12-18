@@ -601,6 +601,14 @@ def selftest():
     dq = [x for x, y in zip(h0, hq) if x != y]
     arm(len(dq) == 1 and OPS[0][0] in dq[0] and "KCROWS" not in dq[0],
         "--plant-op changes exactly one declared-bytes line, %s's" % OPS[0][0])
+    try:
+        import demand_census as DC
+        tab = DC.evex_attr_order("kcmpTable", "D573")
+        arm(len(tab) == len(set(tab)) == 80 and set(tab) == have_mn,
+            "X86/Coverage.lean's kcmpTable, read by the census's own reader, is exactly these rows' 80 mnemonics (%d rows)"
+            % len(tab))
+    except SystemExit as e:
+        arm(False, "the census's reader refused kcmpTable (%s)" % e)
     st = structs()
     arm(st[0] == "struct kzio {" and any(x.startswith("struct kzop ") for x in st) and len(st) == 10,
         "the header carries set BW's kzio, kzfn and kzop lines and this set's kcrow (%d lines)" % len(st))
