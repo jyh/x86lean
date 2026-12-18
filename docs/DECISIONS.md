@@ -48164,3 +48164,19 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - **Built:** `d612_masked_mod_is_a_select`, the same statement for `stepEvexMaskMod`: under a rounding, `{sae}` or a broadcast, the masked step is the select of the step under that modifier alone, for every form that writes a vector register and owes no flag. Its witness runs the three `{rn-sae}` forms. The unmasked step it reduces to is pinned
   at that rounding for each of the three (set BS). Axioms: propext and Quot.sound.
 - **Corrected in the same act:** README's first sentence and its "Refereed by a processor" paragraph, and `TRUSTBASE.md`'s paragraph on the same, which now name the four sets. `docs/COVERAGE.md` says "the same rows" of the table of unmasked forms, whose sets are pinned in full, and stands.
+
+## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
+
+### 1. Why one PR, and why one reading can judge it
+- Each of the twelve branches was built, read and gated on its own, and each would have owed a K of about eight hours and a ledger row keyed on the one before it. Merged, the tree was built whole and its census, form page and roster were written again by their own tools.
+- **One reading of so many decisions is red by the per-batch rule and is judged by the window rule (D475).** That rule needs the number of decisions to be derivable, so it was asked first: k = 20 decisions over 37 non-merge `.lean` commits, none without a leading id. One unlabelled commit would have made the rule refuse after the run.
+- Z4 (D555 to D564) and the first half of Z2 (D572) landed the same way.
+- WRONG IF a reviewer cannot read it in slices by decision number. The twelve branches still stand.
+
+### 2. The registrations on the pinned machine (12-18 PST)
+- `kernel_cost.py --emit-json --only-files`, two passes a unit, uncontended. Nineteen units at ec9e60cc, whose `.lean` files are the PR's but for one; `Tests.AnchorsEvexKd` again at 4ceec2f4, after D612 §4 gave it a second theorem. Copied by script, max(round(the larger pass x 3), 50).
+- The 20 units read 1,189 s of kernel time together, the larger pass of each, beside 1,980 s for the tree they join. Four of them are more than half of it: `AnchorsEvexKb` 239 s, `AnchorsEvexRs` 168, `AnchorsEvexKm` 137, `AnchorsKstore` 86.5.
+- The runner pool's ceilings and the `@ku` counts come from the branch's first CI run, as in D572 §4.
+
+### 3. The K
+Sealed before any existing module of this tree was profiled. Its verdict, the window and each prediction are read here when it ends.
