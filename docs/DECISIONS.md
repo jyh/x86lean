@@ -46447,3 +46447,11 @@ displacement), the same element count, the same opmask that the instruction itse
     their own (`UDAT`), and the same bytes under `AT` are still refused;
   - the census selftest rewrites `docs/DEMAND-CENSUS.md` in place and restores it. Two copies of it running in one tree race
     on the shipped document: a pooled red probe's CONTROL went red, which is how it was seen. One clone a process.
+- **P6 HELD.** The full differential at 23646063 reads `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, record 58's whole-run line. Its retired kernel-cost tail was stopped by
+  pid after the verdict.
+- **The gates.** The preflight's own command list (346 distinct) was run over six clones. Three commands are nonzero, with
+  D579 §8's two causes: `check_citations` and its selftest (D572's heading is on z2-2), and `kernel_drift --gap` on the synthetic
+  merge with master (Z2's K, owed).
+- **Owed:** the registrations of `X86.Vsib`, `Tests.AnchorsEvexGather` and `Tests.AnchorsEvexScatter` (`@ku`, the runner pool, the
+  per-machine ceilings, both shard plans), with the four Z2 units before them · the prose-Lean re-reads at the PR · Z2's K.
