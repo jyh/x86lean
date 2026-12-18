@@ -1010,6 +1010,8 @@ jobs:
           python3 hwprobe/mk_evexcp_rows.py --selftest
           python3 hwprobe/mk_evexkb_anchors.py --selftest
           python3 hwprobe/mk_evexkb_anchors.py --check
+          python3 hwprobe/mk_evexkd_anchors.py --selftest
+          python3 hwprobe/mk_evexkd_anchors.py --check
           # D594 (set CL): the packed add, subtract and multiply under a write mask, the flags of the selected elements, derived twice, 12 wrong models; its pins
           python3 hwprobe/mk_evexfk_rows.py --selftest
           python3 hwprobe/mk_evexfk_anchors.py --selftest
