@@ -93,6 +93,7 @@ import Tests.AnchorsKmov
 import Tests.AnchorsKlogic
 import Tests.AnchorsKmask
 import Tests.AnchorsKcmp
+import Tests.AnchorsKsel
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

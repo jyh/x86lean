@@ -5106,6 +5106,71 @@ jobs:
           name: kcmp-${{ matrix.os }}
           path: hwprobe/kcmp*.out
 
+      # D574 §2.5 (set BY, Z2-5a step 1b): A BLEND SELECTED BY A MASK (`vpblendm{b,w,d,q}`, `vblendmp{s,d}`: merge-masked,
+      # zero-masked and unmasked, register and memory sources) and A MASK INTO A VECTOR (`vpmovm2{b,w,d,q}`,
+      # `vpbroadcastm{w2d,b2q}`), each writing a vector register, in set BW's frame (set AT's with k0-k7 seeded and read
+      # back): `ksel_probe.c`, set BW's probe with set BY's rows. The expectation is the SDM's pseudocode (mk_ksel_rows.py's
+      # textbook), never the model. x86isa refuses every EVEX encoding (D481 section 1), so this job is the only referee.
+      # Its guard adds AVX512DQ (vpmovm2d, vpmovm2q) and AVX512CD (vpbroadcastm*) to set BW's, and runs where set AT's guard
+      # read AVX-512 present; a leg with F, BW and VL but not DQ or CD would refuse with rc 3 and red the referee step,
+      # never pass it silently.
+      - name: Blend and mask-to-vector rows (set BY); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_ksel_rows.py --selftest
+          python3 mk_ksel_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_ksel_rows.py ${v:+--$v} > ksel_rows${v:+_$v}.h
+            sed "s/\"ksel_rows.h\"/\"ksel_rows${v:+_$v}.h\"/" ksel_probe.c > ksel_build${v:+_$v}.c
+            gcc -O1 -Wall -o ksel_probe${v:+_$v} ksel_build${v:+_$v}.c ksel_ops.S
+          done
+
+      - name: Blend and mask-to-vector controls (the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_ksel_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$po"
+          set +e
+          ./ksel_probe_plant > ksel_plant.out; rc_plant=$?
+          ./ksel_probe_plant-op > ksel_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     zmm' ksel_plant.out || true
+          grep '^REFUSED' ksel_plant-op.out || true
+          echo "ksel plant ($p) rc=$rc_plant (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' ksel_plant.out)" = 1
+          grep -q "^DIFF $p .*ZMM REGISTERS DIFFER" ksel_plant.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" ksel_plant-op.out
+
+      - name: Blend and mask-to-vector referee (set BY; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./ksel_probe > ksel.out; rc=$?
+          set -e
+          head -2 ksel.out
+          grep -E '^DIFF|^REFUSED|^     (zmm|k|flags)' ksel.out || true
+          tail -1 ksel.out
+          n=$(python3 mk_ksel_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "ksel probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" ksel.out
+
+      - name: Blend and mask-to-vector (set BY), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ksel-${{ matrix.os }}
+          path: hwprobe/ksel*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:

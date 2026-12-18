@@ -996,6 +996,10 @@ jobs:
           # committed kcmp_ops.S that differs from its --asm, and --check gates Tests/AnchorsKcmp.lean's pins.
           python3 hwprobe/mk_kcmp_rows.py --selftest
           python3 hwprobe/mk_kcmp_rows.py --check
+          # D574: set BY (Z2-5a step 1b), a blend selected by a mask and a mask into a vector in set BW's frame; its selftest
+          # also refuses a committed ksel_ops.S that differs from its --asm, and --check gates Tests/AnchorsKsel.lean's pins.
+          python3 hwprobe/mk_ksel_rows.py --selftest
+          python3 hwprobe/mk_ksel_rows.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
