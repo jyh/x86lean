@@ -9843,8 +9843,8 @@
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2776657,
-  "pct": 99.81160344484233,
+  "covered": 2776312,
+  "pct": 99.79920183989492,
   "silicon": 82,
   "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
@@ -9907,6 +9907,14 @@
     158
    ],
    [
+    "movl (plain operand)",
+    152
+   ],
+   [
+    "movq (plain operand)",
+    149
+   ],
+   [
     "wrmsr",
     133
    ],
@@ -9920,6 +9928,10 @@
    ],
    [
     "outw",
+    44
+   ],
+   [
+    "movw (plain operand)",
     44
    ],
    [
@@ -10020,18 +10032,6 @@
    ],
    [
     "xrstor64",
-    8
-   ],
-   [
-    "xrstors64",
-    8
-   ],
-   [
-    "clflush",
-    8
-   ],
-   [
-    "vprord (vector operand)",
     8
    ]
   ],
@@ -10140,6 +10140,9 @@
    "prefetchw": 16,
    "clflushopt": 4,
    "clwb": 1,
+   "movq (plain operand)": 149,
+   "movl (plain operand)": 152,
+   "movw (plain operand)": 44,
    "vpermi2d (vector operand)": 2,
    "vprord (vector operand)": 8
   },
@@ -10148,7 +10151,7 @@
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2776657
+    "-": 2776312
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
@@ -10156,6 +10159,7 @@
   },
   "ext": {
    "GPR/other (unclassified)": 4899,
+   "system register operand": 345,
    "CPUID": 41,
    "RDRAND": 7,
    "XSAVE": 5,
@@ -10175,7 +10179,7 @@
    "segment base %fs:/%gs: (P2 addition 1)": 7
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2726009,
+   "GPR/other (unclassified)": 2725664,
    "mov imm64 / movabs (P2 addition 3)": 6281,
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
@@ -10197,8 +10201,14 @@
    "lretq": {
     "GPR/other (unclassified)": 3
    },
+   "movq": {
+    "system register operand": 149
+   },
    "lgdtq": {
     "GPR/other (unclassified)": 6
+   },
+   "movl": {
+    "system register operand": 152
    },
    "cpuid": {
     "CPUID": 41
@@ -10256,6 +10266,9 @@
    },
    "syscall": {
     "SYSCALL": 2
+   },
+   "movw": {
+    "system register operand": 44
    },
    "rdfsbaseq": {
     "GPR/other (unclassified)": 4
@@ -10513,10 +10526,10 @@
     "GPR/other (unclassified)": 1
    }
   },
-  "covered_mem": 787448,
+  "covered_mem": 787447,
   "silicon_mem": 16,
   "vex_mem": 12,
-  "covered_mem_modelled": 786172,
+  "covered_mem_modelled": 786171,
   "silicon_mem_modelled": 16,
   "vex_mem_modelled": 12,
   "class": "kernel"

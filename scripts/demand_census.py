@@ -1175,7 +1175,7 @@ _SCALAR_CONV_DOMAIN = {v + c + w for v in ("", "v")
                        for w in ("", "l", "q")}
 _BUCKET_PROBE_OPS = ("", "(%rbx)", "(%rbx),%eax", "%ax", "%rax, %rbx",
                      "%xmm0,%eax", "%mm1, %mm0", "%st(1)", "%ymm0, %ymm1",
-                     "%zmm0, %zmm1", "%fs:0x28, %rax", "(%eax,%ecx)")        # ⭐ D599: and an address of 32-bit registers
+                     "%zmm0, %zmm1", "%fs:0x28, %rax", "(%eax,%ecx)", "%cr3, %rax")        # ⭐ D599: and an address of 32-bit registers
 
 # ⭐ D367: the LOCK bucket's name, ONE spelling, so `_decide` and `isa_bucket` cannot drift apart.
 LOCK_BUCKET = "LOCK prefix (P2 addition 2)"
@@ -1183,6 +1183,9 @@ LOCK_BUCKET = "LOCK prefix (P2 addition 2)"
 # mnemonic. Read from the operand text: a 32-bit register as the base, or as the index, inside the parentheses. LLVM's annotation (` # …`) is not an operand.
 ADDR32 = "32-bit address size (67)"
 _R32 = r"%(?:e(?:[abcd]x|[sd]i|[bs]p|ip|iz)|r(?:[89]|1[0-5])d)\b"
+# ⭐ D606: an operand that IS a segment, control or debug register. `Operand` (X86/Syntax.lean) has none of them, whatever the mnemonic; `%fs:` before an address is an override and not an operand.
+SYSREG = "system register operand"
+SYSREG_RE = re.compile(r"%(?:[cdefgs]s|cr\d+|d[br]\d+)\b(?!:)")
 ADDR32_RE = re.compile(r"\(\s*(?:%s|(?:%%\w+)?\s*,\s*%s)" % (_R32, _R32))
 MMX_SILICON_SECTION = "## MMX forms refereed by a processor (D407)"
 
@@ -1240,6 +1243,8 @@ def isa_bucket(mn, ops, kind="plain", evex=False):
     NAMED ROW here, so the roster can be priced off this table directly."""
     if ADDR32_RE.search(ops.split("#", 1)[0]):      # ⭐ D599: before every other bucket, because the address is what no model form can say
         return ADDR32
+    if SYSREG_RE.search(ops.split("#", 1)[0]):      # ⭐ D606: before every register file, for the operand is in none of them
+        return SYSREG
     if kind == "lock":
         return LOCK_BUCKET
     if kind == "segment":
@@ -1341,6 +1346,8 @@ EXT_SCOPE.update({
     "LOCK prefix (P2 addition 2)":            False,
     # ⭐ D599: no form of the model has a 32-bit address size. Until it did have a bucket, 327 such instances were credited by mnemonic.
     ADDR32:                                   False,
+    # ⭐ D606: nor one whose operand is a segment, control or debug register. 345 of the kernel's were credited as `mov`.
+    SYSREG:                                   False,
     "GPR/other (unclassified)":               True,
 })
 # the buckets whose operands name an XMM register — the input to `to_roster`'s
@@ -2695,6 +2702,7 @@ def selftest():
         # ⭐ the two P2 additions that LANDED and are therefore in scope
         ("movq",    "segment base %fs:/%gs: (P2 addition 1)", True),
         ("movabsq", "mov imm64 / movabs (P2 addition 3)",     True),
+        ("movq",    SYSREG,                                   False),      # ⭐ D606: MOV is modelled, and a system register is not
         ("leal",    ADDR32,                                   False),      # ⭐ D599: LEA is modelled, and its 32-bit address is not
         # ⭐ D367: the LOCK bucket's ruling stays False, but a mnemonic the model DERIVES as lockable is
         # credited — and a form `lockable` refuses is still refused, which is the over-claim this arm exists for.
@@ -2732,7 +2740,7 @@ def selftest():
     for ext in set(GPR_EXT.values()) | {
             "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
-            "LOCK prefix (P2 addition 2)", ADDR32,
+            "LOCK prefix (P2 addition 2)", ADDR32, SYSREG,
             "segment base %fs:/%gs: (P2 addition 1)",
             "mov imm64 / movabs (P2 addition 3)"}:
         if ext not in EXT_SCOPE:
@@ -3666,6 +3674,16 @@ def selftest():
         (("movaps", "0x10(%eip), %xmm1", "vector"), "32-bit address size (67)"),
         (("incl", "(%eax)", "lock"), "32-bit address size (67)"),
         (("movl", "%fs:(%eax), %ecx", "segment"), "32-bit address size (67)"),
+        # ⭐ D606: a system register as an operand, whatever the mnemonic or the prefix; an override is an address, not an operand
+        (("movl", "%ds, %eax", "plain"), "system register operand"),
+        (("movw", "%ax, %es", "plain"), "system register operand"),
+        (("movq", "%cr3, %rax", "plain"), "system register operand"),
+        (("movq", "%rax, %cr8", "plain"), "system register operand"),
+        (("movq", "%db7, %rax", "plain"), "system register operand"),
+        (("movw", "%gs, (%rbx)", "plain"), "system register operand"),
+        (("movq", "%fs:0x28, %rax", "segment"), "segment base %fs:/%gs: (P2 addition 1)"),
+        (("stosb", "%al, %es:(%rdi)", "plain"), "GPR/other (unclassified)"),
+        (("movl", "%edx, %esi", "plain"), "GPR/other (unclassified)"),
         # ...and never a 32-bit register that is no address, a 64-bit address, LLVM's annotation, or a branch's symbol
         (("leal", "(%rcx,%rdx), %eax", "plain"), "GPR/other (unclassified)"),
         (("xchgl", "%eax, (%r13)", "plain"), "GPR/other (unclassified)"),

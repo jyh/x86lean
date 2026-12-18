@@ -44520,3 +44520,14 @@ vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 8
 
 **Predictions.** **P1.** The kernel column's covered figure falls by exactly 345 (2,776,657 to 2,776,312) and no other bucket of any column moves. **P2.** Every user-space column is unmoved, so `docs/FORM-COVERAGE.md` changes in nothing. **P3.** `p2_roster.py` routes it as D599's bucket, with no new code,
 and the vector roster does not move. **P4.** Mutants, each caught: the bucket asked after the register files' tests; an override read as an operand; the control registers left out; the bucket ruled in scope.
+
+### 2. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** The kernel's covered figure falls by 345, to 2,776,312 (99.80 %), the bucket holds exactly those, and nothing else in any column moves. **P2 HELD:** every user column is unmoved, and `docs/FORM-COVERAGE.md` is byte for byte what it was.
+- **P3 HELD:** `p2_roster.py` and `p2_residue.py` read clean with no change of theirs. **P4 HELD:** the four mutants are caught. Six of the new arms were red on the old rule.
+
+## D607 — Row 323 (O4): the census's red probe runs its mutants in slices, side by side
+
+**Why.** `census_redprobe.py` was the longest command of the preflight: 85 mutants here, 168 on the Z2 stack, one after another, 2 to 22 minutes by the machine, where every other command ends in under five.
+**What.** With no argument it runs up to six slices, each in its own copy of the tree, because the selftest it drives writes a stamp into `docs/` and puts it back. The mutants, the classifier and each verdict are unchanged; every slice runs the control itself, and the lines come back in the list's order.
+**What keeps it honest.** A mutant that no slice answered for is named and fails the run, and so does a slice that ends without a verdict. Both were seen: the first draft's slices refused their own flag, and the run read "0 of 85 not caught, 85 not read, 6 slice(s) broken" and exited 1.
+**Checks.** All 85 readings equal a sequential run's (`--slice 1/1`), line for line. 28 seconds on a busy machine.
