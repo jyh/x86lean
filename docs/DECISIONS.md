@@ -46812,3 +46812,40 @@ selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
 - **P2 HELD.** Thirteen wrong models, each red; half or double the element width disagrees on a row of every mnemonic.
 - **Two forms are read and not credited:** VCVTTPS2DQ and VCVTTPD2DQ under `{sae}`, which the model takes and no table names.
 - **Next:** the Lean (§2), then P3 to P5.
+
+## D592 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: an embedded broadcast in a COMPARE INTO A MASK and in a BLEND SELECTED BY ONE, over two steps that exist
+
+**Why.** After D589 the uncredited AVX-512 table holds 48 instances. Read through the census's pipeline on 12-18 (three columns), 11 of them carry `{1toN}`:
+- **8 write a mask:** `vptestmd` 5 (dav1d; four at ymm, one at zmm), `vpcmpnleud` 2 (x264, zmm), `vpcmpnled` 1 (glibc, zmm). None is under a write mask.
+- **1 is a blend:** `vpblendmd` `{1to4}` under a write mask, merging (dav1d, xmm). D574 left it out by name.
+- 2 are `vpmaxud` (dav1d). They are NOT in this decision: no EVEX form of VPMAXUD is credited at all (`VBinKind.evexLane` leaves it out), so its register form comes first.
+
+### 1. The rule (SDM Vol. 2C, VPCMPD/VPCMPUD, VPCMPQ/VPCMPUQ, VPCMPEQD/Q, VPCMPGTD/Q, VPTESTMD/Q, VPTESTNMD/Q, VPBLENDMD/Q, VBLENDMPS/PD)
+`IF (EVEX.b = 1) AND (SRC2 *is memory*)`, every element of the second source is the ONE element at the address: SRC2[31:0] or SRC2[63:0]. The rest is the
+form's own rule: bit j of the k destination, ANDed with the write mask and zero at and above len/w; or the element of SRC2 where the mask bit is set, else
+SRC1's, or zero under `{z}`. Only 4 or 8 bytes are read, at any alignment. The byte and word forms take no broadcast.
+
+### 2. The model
+- `KBcst`: `.cmp wm c` over `KCmp`, `.sel wm z c` over `KSel`, under ONE new `Op` constructor. `stepKBcst` runs `stepKCmp` or `stepKSel` on D556's memory view
+  (`bcastEvexView`) and drops the view. Neither step, nor `stepEvex`, changes.
+- It halts, named: a register form, a byte or word form, VPSHUFBITQMB and the mask moves (#UD: EVEX.b is reserved there); and an FP compare or VFPCLASS with a
+  broadcast, which are real instructions with no demand and no silicon row here (not modelled).
+- The census: one bucket split out of the opmask, broadcast or rounding one, a broadcast whose destination is a mask. `kcmpTable`'s doubleword and quadword rows are credited there, under the key
+  they have. A blend is credited in D589's masked-broadcast bucket from `kselTable`. No new table.
+
+### 3. The silicon set (set CJ; "CI" is skipped, it reads as continuous integration), read BEFORE the Lean is written
+- **Every mnemonic the credit reaches:** the eight predicates, signed and unsigned, and the named eq and gt, on doublewords and quadwords; VPTESTM and VPTESTNM on both; the
+  four blends. Each at all three lengths, with and without a write mask; the blends merge, zero and unmasked.
+- Set CE's frame (k0-k7, MXCSR, six ZMM registers and the buffer, in and out). The element at the address is seeded per row: once with its top bit clear, once set, once
+  across a cache line. SRC1's elements are built against it (equal, less, greater, the top bits differing, no bit in common). The bytes after it are random, so a full-width read differs.
+- The destination k is seeded all ones, the write mask mixed below len/w and above it. One compare has its write mask as its destination.
+- Two derivations: the SDM's loop over the one element; and sets BX's and BY's own textbooks on the REGISTER form, with the element replicated in the register.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: no broadcast (a full vector read); the element at half and at double its width; the address rounded down to the vector length; signed and
+  unsigned swapped; the sources swapped; the write mask ignored; a masked-off bit kept; the destination's bits at and above len/w kept; the predicate one off; VPTESTNM read as VPTESTM; a blend's
+  select reversed; `{z}` read as merge; the kept element taken from the destination.
+- **P3.** The EVEX line moves by **+9** (dav1d +6, x264 +2, glibc +1: 47,330 to 47,339); the uncredited table goes from 48 to **39**, and no row of it is left in
+  `AVX-512 (opmask, broadcast or rounding)` or `AVX-512 (broadcast, masked)`.
+- **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
