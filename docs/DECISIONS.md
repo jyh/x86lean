@@ -46739,6 +46739,16 @@ rebase that left set CF's files as they were)
   gate were re-checked.
 - **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text.
 
+### 8. A GATE THIS STEP TURNED RED AND NO ONE READ (12-18 PST)
+- **`mk_evexkw_rows.py --check-population` has read FAIL since this step's commit:** 185 mnemonics derived from the model, 181 committed. It needs the built model, so the
+  local preflight listed it among the gates expected red without one, and no `ci.yml` run had read this branch. It was read on Z2-13, where the eleven such gates were run
+  on the build lock: ten passed, and this one did not.
+- **The four are VMINPS, VMINPD, VMAXPS and VMAXPD, and the model is right.** The emitter samples `.bin k` at every `VBinKind`, and `stepEvex` halts where `VBinKind.evexLane`
+  refuses the kind, as it does for these four. Until this step no table credited their mnemonics, so the halted samples were dropped by the credit; once
+  `evexMinMaxTable` credited `.pminmax`, the halted spelling of the same mnemonic entered set BW-W's derived population beside it. The census reads the committed list, so no
+  instance was credited by it.
+- **The derivation asks `evexLane` now,** read from the source, and refuses a definition it cannot read whole. 181 derived, 181 committed. Two selftest arms hold it.
+
 ## D588 — Row 296 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPSHUFBITQMB and VFPCLASSPS/PD, the last two RESULTS INTO A MASK, plain and under a write mask
 
 **Why.** They end the bucket `AVX-512 (result into a mask)`. Read through the census's pipeline on 12-18: 25 instances, all zmm, all from
