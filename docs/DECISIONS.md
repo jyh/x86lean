@@ -45849,6 +45849,50 @@ figure of the EVEX line. The same shape as A4's (D575), one reader further down.
 
 ### 4. Not done here, queued
 - The census refusals that guard a key collision list the earlier credit tables by name too (`kcmp_refusal`'s clash set:
-  the silicon, lane and 128 rows; `ksel_refusal`'s adds kcmp; `evex_attr_refusal`'s register-file set). Each new credit's
-  author wrote its own against every earlier key, so none is wrong today, but the next credit's must remember them all.
-  Deriving each clash set from `evex_line_keys` (minus the table's own rows) is row 284.
+  the silicon, lane and 128 rows; `ksel_refusal`'s adds kcmp; `kmov_refusal`'s seven sets). Each new credit's author wrote
+  its own against every earlier key, so none is wrong today, but the next credit's must remember them all. Deriving each
+  clash set from `evex_line_keys` (minus the table's own rows) is row 284 (D577). (CORRECTED at D577: this sentence named
+  `evex_attr_refusal`'s register-file set where `kmov_refusal`'s belongs. That refusal lists no table; it asks `_decide` for
+  each row's register-file class.)
+
+## D577 — Rows 283 and 284: the census refusals' key-collision sets are DERIVED (`evex_keyed_elsewhere`; `credit_sets` for kmov), and the census selftest counts its arms WHERE THEY PRINT, refusing a printed failure that names nothing
+
+**Why.** D576 §4 and D575 §6. Two list-shaped claims of the same file: a new credit that keys a mnemonic an earlier
+table credits was refused only if its author had added the earlier table to the new refusal's list (and an earlier
+refusal never learned of the new table); and the selftest's PASS line summed lengths and literals by hand, 519 beside
+549 printed arms at D576, so the label named the whole and counted a subset.
+
+### 1. Row 284, the clash sets
+- `evex_keyed_elsewhere(model, attr)`: the mnemonics `evex_line_keys` gives on a copy of the model with one set emptied,
+  so "every OTHER EVEX credit's keys". `kcmp_refusal` and `ksel_refusal` ask it; `kmov_refusal` (keyed by the bare name,
+  so any line's credit collides) asks every `Model` set but its own (`credit_sets`) and the names. Measured: each derived
+  set holds every mnemonic of its listed one (kmov's list held the MMX twin's key `mm:pmovmskb`, now its mnemonic), and adds
+  only the k names (which kcmp's and ksel's earlier check refuses first) and, for kmov, sets that hold no k name; so no
+  verdict moves today.
+- RED FIRST: three planted collisions, each a `Model` set `kfake` and a `_decide` clause no refusal lists: `evex:vpcmpeqb`
+  beside kcmp's, `evex:vpmovm2d` beside ksel's, the bare `kmovw` beside kmov's. Against the listed sets all three read
+  `None` (`FAIL (3 arms: …)`); derived, each names its row and refuses.
+- D574's two ksel clash arms used a stand-in class with four attributes, which `_decide` cannot read. They are now copies
+  of the census's own model with the row added to the sets a real row would sit in (`names` and `silicon_evex`; `kcmp`),
+  with the same verdicts.
+
+### 2. Row 283, the arm count
+- `_ArmTally`: stdout for the selftest's duration, counting lines that begin `  ✔ ` or `  ⛔ ` (column 2: an arm; a
+  refusal text from the code under test starts at column 0). The PASS line reads that count: 553, the number printed.
+- A new last arm: every printed failure has a name in `bad`, and every named failure was printed. Without it an arm that
+  prints `  ⛔ ` and forgets `bad` PASSES. SHOWN on the old code (cb4e8a70) with such a failure injected:
+  one `  ⛔ ` line printed, rc 0, `PASS (519 arms`. The new code reds it (`arm-tally`).
+- The invariant held in every run that reached its summary: a scratch pass beside the red probe read each mutant's named
+  failures for `arm-tally`, and of the 129 (of 133) mutants whose selftest printed a FAIL line, only the planted one carried
+  it. The 4 that refuse before the summary (exit 2) name nothing and are not covered by this reading.
+
+### 3. Red probe
+- Two orphaned anchors (D573's and D574's "accepts a row another EVEX credit keys"), found this time by asking every
+  mutant's needle of the source before the run, re-anchored. Four new mutants: kcmp's and kmov's clash sets listed again;
+  `evex_keyed_elsewhere` keeping the table's own keys (the shipped table then refuses itself, so the census refuses at
+  load); an arm that prints a failure and names nothing. Run: CLASSIFIER and CONTROL green, PASS, control + 133 of 133.
+
+### 4. The gates at this tree
+- Census selftest PASS (553 arms), `--check` CLEAN with no regeneration (`rules f6e51c41`: no refusal, count or docstring
+  change reaches `_decide`), `p2_roster --check`, `check_coverage_prose`, `check_readme_snapshot`, `check_evex_elem`
+  selftest, `mk_evexkw_rows --check-population`: rc 0 each.

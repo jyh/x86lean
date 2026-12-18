@@ -373,7 +373,7 @@ MUTATIONS = [
      '    isk = sorted(m for m in kcmp if m.startswith("k"))\n',
      "    isk = []\n"),
     ("kcmp_refusal accepts a row another EVEX credit keys (D573)",
-     "    clash = sorted(kcmp & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model)))\n",
+     "    clash = sorted(kcmp & evex_keyed_elsewhere(model, \"kcmp\"))\n",  # D577: the listed tables became a derivation
      "    clash = []\n"),
     # ⭐ Row 280 (D575): D573's and D574's per-table domain lines became one introspected loop (`credit_sets`), so their two
     # mutants are one here (it drops the loop: the kcmp, ksel and D575 arms each red) and one that skips a single set.
@@ -430,6 +430,22 @@ MUTATIONS = [
     ("the EVEX line does not count the kselTable rows (D574; since D576 the derivation skips the mask-into-a-vector bucket)",
      '                     if cls == "silicon-evex")\n',
      '                     if cls == "silicon-evex" and ext != AVX512_KSRC)\n'),
+    # ⭐ Rows 283 and 284 (D577): the refusals' clash sets listed again (kcmp's and kmov's: a planted later table is then not
+    # refused); the derivation keeping the table's own keys (the shipped table refuses itself, so the census refuses at
+    # load); and an arm that prints a failure and names nothing, which PASSED until the arms were counted where they print.
+    ("kcmp_refusal's clash set is a list of tables again (D577)",
+     "    clash = sorted(kcmp & evex_keyed_elsewhere(model, \"kcmp\"))\n",
+     "    clash = sorted(kcmp & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model)))\n"),
+    ("kmov_refusal's clash set is a list of tables again (D577)",
+     "    elsewhere = frozenset(names_of(model)).union(*(v for k, v in credit_sets(model).items() if k != \"kmov\"))\n",
+     "    elsewhere = (frozenset(names_of(model)) | silicon_of(model) | vex_of(model) | bound_of(model)\n"
+     "                 | silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model))\n"),
+    ("evex_keyed_elsewhere keeps the table's own keys (D577)",
+     "        setattr(m, attr, frozenset())\n",
+     "        pass\n"),
+    ("an arm prints a failure and names nothing (D577)",
+     '    bad += [] if ok else ["stamp-ksrc-probe"]\n',
+     '    bad += [] if ok else ["stamp-ksrc-probe"]\n    print("  ⛔ a planted failure that names nothing")\n'),
     ("the EVEX line's keys are a list of tables again, D574's (D576)",
      "    evx_set = evex_line_keys(model)\n",
      "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))\n"
@@ -444,7 +460,7 @@ MUTATIONS = [
      '    isk = sorted(m for m in ksel if m.startswith("k") or ksel_bucket(m) is None)\n',
      "    isk = []\n"),
     ("ksel_refusal accepts a row another EVEX credit keys (D574)",
-     "    clash = sorted(ksel & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model) | kcmp_of(model)))\n",
+     "    clash = sorted(ksel & evex_keyed_elsewhere(model, \"ksel\"))\n",  # D577: the listed tables became a derivation
      "    clash = []\n"),
     ("the rules stamp's bucket probe drops the k source (D574)",
      '                     "%k1, %zmm1")',

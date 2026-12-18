@@ -573,8 +573,9 @@ def kmov_refusal(kmov, md, model):
     notk = sorted(m for m in kmov if not m.startswith("k"))
     if notk:
         return f"kmovTable rows that are not k mnemonics (the opmask bucket never holds them): {notk}. Refusing."
-    elsewhere = (frozenset(names_of(model)) | silicon_of(model) | vex_of(model) | bound_of(model)
-                 | silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model))
+    # ⭐ Row 284 (D577): every `Model` set but kmov's own (`credit_sets`), and the names. It listed seven tables, so a later
+    # credit keyed by a bare k name was not refused here.
+    elsewhere = frozenset(names_of(model)).union(*(v for k, v in credit_sets(model).items() if k != "kmov"))
     clash = sorted(kmov & elsewhere)
     if clash:
         return f"kmovTable rows the model already credits under the same name: {clash}. Refusing."
@@ -770,8 +771,9 @@ def kcmp_refusal(kcmp, md, model):
     """⭐ Z2-4a (D573 §9): why the `kcmpTable` rows cannot be credited, or None. kmov's shape of rule, not `evex_attr_refusal`'s
     (a compare into a mask has no register-file form to ask). Three checks: the GENERATED COVERAGE.md's `Opmask result:` line
     names exactly the table; no row is a k mnemonic (the result bucket never holds one: any such row is a credit no
-    instance can reach); and no row is a name another EVEX credit already keys (an EVEX `siliconTable`, `evexLaneTable` or
-    `evex128Table` row), because the credit is `evex:<m>` and one key would then hold two credits. A bare name the model
+    instance can reach); and no row is a name another EVEX credit already keys (`evex_keyed_elsewhere`: an EVEX
+    `siliconTable`, `evexLaneTable` or `evex128Table` row, or a later table's), because the credit is `evex:<m>` and one key
+    would then hold two credits. A bare name the model
     credits elsewhere (`vpcmpeqb`, a VEX-table row) is NOT refused: its key there is the bare name. A function, not an
     inline block, so the selftest drives each refusal."""
     if md != kcmp:
@@ -780,7 +782,7 @@ def kcmp_refusal(kcmp, md, model):
     isk = sorted(m for m in kcmp if m.startswith("k"))
     if isk:
         return f"kcmpTable rows that are k mnemonics (the result bucket never holds them): {isk}. Refusing."
-    clash = sorted(kcmp & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model)))
+    clash = sorted(kcmp & evex_keyed_elsewhere(model, "kcmp"))
     if clash:
         return f"kcmpTable rows another EVEX credit already keys (evex:<m> would hold two): {clash}. Refusing."
     return None
@@ -809,8 +811,8 @@ def ksel_refusal(ksel, md, model):
     into a vector have no credited form elsewhere to ask). Three checks: the GENERATED COVERAGE.md's `Opmask select:` line
     names exactly the table; every row is a blend or a mask into a vector (`ksel_bucket`), so no row is a k mnemonic or a
     credit no instance can reach; and no row is a name
-    another EVEX credit already keys (an EVEX `siliconTable`, `evexLaneTable` or `evex128Table` row, or a `kcmpTable` row),
-    because the credit is `evex:<m>` and one key would then hold two credits. Set BW-W's population needs no clause of its
+    another EVEX credit already keys (`evex_keyed_elsewhere`: an EVEX `siliconTable`, `evexLaneTable` or `evex128Table` row, a
+    `kcmpTable` row, or a later table's), because the credit is `evex:<m>` and one key would then hold two credits. Set BW-W's population needs no clause of its
     own: `evex_mask_refusal` already requires each member to be credited at EVEX unmasked, so every member is one of the
     three EVEX tables' rows (a clause for it would be dead code). A function, not an inline block, so the selftest drives
     each refusal."""
@@ -821,7 +823,7 @@ def ksel_refusal(ksel, md, model):
     if isk:
         return (f"kselTable rows that are k mnemonics, or of neither family (no credited bucket holds them): {isk}. "
                 f"Refusing.")
-    clash = sorted(ksel & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model) | kcmp_of(model)))
+    clash = sorted(ksel & evex_keyed_elsewhere(model, "ksel"))
     if clash:
         return f"kselTable rows another EVEX credit already keys (evex:<m> would hold two): {clash}. Refusing."
     return None
@@ -2149,6 +2151,18 @@ def evex_line_keys(model):
     return frozenset(r for v in evex_credits(model).values() for ext, cls, r in v
                      if cls == "silicon-evex")
 
+
+def evex_keyed_elsewhere(model, attr):
+    """⭐ Row 284 (D577): the MNEMONICS every EVEX credit but one table's keys: `evex_line_keys` on a copy of the model with
+    that table's `Model` set (`attr`) emptied. `kcmp_refusal` and `ksel_refusal` each listed the earlier tables by name, so a
+    later credit that keyed one of their mnemonics was in neither list and neither refused it. Equal to each list at D577
+    but for the k names, which both refusals reject first."""
+    import copy
+    m = copy.copy(model)
+    if isinstance(getattr(m, attr, None), frozenset):
+        setattr(m, attr, frozenset())
+    return frozenset(roster_mnemonic(r) for r in evex_line_keys(m))
+
 def model_stamp(model):
     import hashlib
     # ⚖️ D337: the identity is the implemented set AND its silicon split — moving
@@ -2972,7 +2986,35 @@ def check_no_pooling(counts, ref, reported):
     return None
 
 
+class _ArmTally(io.TextIOBase):
+    """⭐ Row 283 (D577): stdout, with the selftest's ARM LINES counted as they print (`  ✔ ` and `  ⛔ ` at column 2; a
+    refusal text printed by the code under test starts at column 0 and is not an arm). The PASS line read a hand-kept sum of
+    lengths and literals, 519 beside 549 printed arms at D576, so its label claimed the whole and named a subset."""
+
+    def __init__(self, out):
+        self.out, self.ok, self.failed, self._part = out, 0, 0, ""
+
+    def writable(self):
+        return True
+
+    def write(self, text):
+        *lines, self._part = (self._part + text).split("\n")
+        for x in lines:
+            self.ok += x.startswith("  ✔ ")
+            self.failed += x.startswith("  ⛔ ")
+        return self.out.write(text)
+
+    def flush(self):
+        self.out.flush()
+
+
 def selftest():
+    tally = _ArmTally(sys.stdout)
+    with contextlib.redirect_stdout(tally):
+        return _selftest_arms(tally)
+
+
+def _selftest_arms(tally):
     """⛔ THE MAPPING IS WHERE A CENSUS INFLATES ITSELF, so it is driven on the
     cases that would inflate it."""
     arms = [
@@ -3602,18 +3644,21 @@ def selftest():
     d337 += 1
     # The clash clause can refuse only a blend or F7 name that another table also credits (the family clause refuses every
     # other name first), and no shipped table does, so its two arms read stand-in models that credit one elsewhere.
-    class _KX:  # a stand-in model: the four credits the clash clause reads, nothing else
-        def __init__(self, **kw):
-            self.silicon_evex, self.evex_lane, self.evex_128, self.kcmp = (frozenset(kw.get(k, ())) for k in
-                                                                           ("silicon_evex", "evex_lane", "evex_128", "kcmp"))
+
+    def _mwith(**kw):  # the census's own model with members added to named sets (row 284: the clash asks `_decide`)
+        import copy
+        _c = copy.copy(_M)
+        for _k, _v in kw.items():
+            setattr(_c, _k, getattr(_M, _k) | frozenset(_v))
+        return _c
     for _lbl, _t, _md, _mm, _want in (
             ("the shipped table", _ksl, _ksl, _M, None),
             ("a row missing from the COVERAGE.md line", _ksl, _ksl - {"vpmovm2d"}, _M, "disagree"),
             ("a k mnemonic (kandw)", _ksl | {"kandw"}, _ksl | {"kandw"}, _M, "k mnemonics"),
             ("a row of neither family (vpcompressd)", _ksl | {"vpcompressd"}, _ksl | {"vpcompressd"}, _M, "neither family"),
             ("a row an EVEX silicon credit also keys (a model crediting vpblendmb there)", _ksl, _ksl,
-             _KX(silicon_evex={"vpblendmb"}), "already keys"),
-            ("a row a kcmpTable credit also keys (a model crediting vpmovm2d there)", _ksl, _ksl, _KX(kcmp={"vpmovm2d"}),
+             _mwith(names={"vpblendmb"}, silicon_evex={"vpblendmb"}), "already keys"),
+            ("a row a kcmpTable credit also keys (a model crediting vpmovm2d there)", _ksl, _ksl, _mwith(kcmp={"vpmovm2d"}),
              "already keys")):
         _why = ksel_refusal(_t, _md, _mm)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
@@ -3651,6 +3696,27 @@ def selftest():
         f"D567: report()'s EVEX line {_rk['silicon_evex']} = {_rk['silicon_evex_all']} (want 6: kmovw 4, kmovq 2); "
         f"covered {_rk['covered']} of {_rk['total']}", "kmov-line")
     d337 += 1
+    # ⭐ Row 284 (D577): a NEW credit table (a `Model` set `kfake` and a `_decide` clause, in no refusal's list) that keys a
+    # mnemonic another table already credits is REFUSED by that table's refusal: `evex:vpcmpeqb` beside kcmp's, `evex:vpmovm2d`
+    # beside ksel's, and the bare `kmovw` beside kmov's. Until D577 each refusal listed the earlier tables by name.
+    _real_decide = _decide
+    for _lbl, _m, _x, _f in (("kcmp_refusal", "vpcmpeqb", AVX512_KSRC, lambda: kcmp_refusal(_kcm, _kcm, _M)),
+                             ("ksel_refusal", "vpmovm2d", AVX512_KREG, lambda: ksel_refusal(_ksl, _ksl, _M)),
+                             ("kmov_refusal", "kmovw", AVX512_KREG, lambda: kmov_refusal(_kmv, _kmv, _M))):
+        def _collide(m, ext, model, _m=_m, _x=_x):
+            if m == _m and ext == _x and _m in getattr(model, "kfake", ()):
+                return (evex_name(m) if not m.startswith("k") else m), False, "silicon-evex"
+            return _real_decide(m, ext, model)
+        _M.kfake = frozenset({_m})
+        globals()["_decide"] = _collide
+        try:
+            _why = _f()
+        finally:
+            globals()["_decide"] = _real_decide
+            del _M.kfake
+        arm(_why is not None and _m in _why, f"D577: {_lbl} refuses a collision with a credit in no list ({_m}) -> "
+            f"{(_why or 'None')[:90]}", "collide:" + _lbl)
+        d337 += 1
     # ⭐ Row 282 (D576): the EVEX line's keys are what `_decide` credits `silicon-evex`, so a NEW credit table, in the shape every
     # one since D483 arrived in (a `Model` set and a `_decide` clause crediting its rows under a key of its own), counts on
     # the line with no term in `report()`. `_decide` is replaced for this fixture only, and restored.
@@ -4721,27 +4787,18 @@ def selftest():
         ok = open(doc, encoding="utf-8").read() == saved
         print(("  ✔ " if ok else "  ⛔ ") + "the document is byte-restored")
         bad += [] if ok else ["stamp-restore"]
+    # ⭐ Row 283 (D577): and every printed failure has a NAME in `bad`, or the run could print `  ⛔ ` and still PASS.
+    ok = tally.failed == len(bad)
+    print(("  ✔ " if ok else "  ⛔ ") + f"every printed failure is named, and every named one printed ({tally.failed} and "
+          f"{len(bad)}) (D577)")
+    bad += [] if ok else ["arm-tally"]
     if bad:
         # ⭐ D485 §10: the failed arms are NAMED, so `census_redprobe.py` can tell a mutant caught by a semantic arm from one
         # caught only by the staleness stamp (which moves on ANY behaviour change, right or wrong). As JSON: a tag may carry
         # any separator (`packed:` and `raw:` tags carry operand text), and a joined list then cannot be split back.
         print(f"demand-census selftest: FAIL ({len(bad)} arms: {json.dumps(bad)})")
         return 1
-    n_new = (len(mmx_arms) + len(name_arms) + len(packed_arms) +
-             len(body_arms) + len(ext_arms) + len(sym_arms) +
-             len(prefix_arms) + 6 +
-             # D98: the model-aware mapping, the scope partition, its totality,
-             # conservation, the stamp's second half, and the second plant
-             len(map_arms) + len(scope_arms) + 6 +
-             # D257: the width key, its origin invariance, the stamp seeing it
-             len(width_arms) + 2 +
-             # D337: the silicon class, its mapping, and the no-pooling plants
-             d337 +
-             # D388: the model-side bucket arm and the one-command arm (D385–D387's inline arms are NOT counted here)
-             2 +
-             # D436: the COVERAGE.md row reader's underscore arm
-             1)
-    print(f"demand-census selftest: PASS ({len(arms)+len(line_arms)+7+n_new} arms; "
+    print(f"demand-census selftest: PASS ({tally.ok} arms; "
           f"the width-changing/string-move trap in both directions, every "
           f"line-level rule that moved the number, and both routes of the "
           f"hand-written/compiler split in both directions)")
