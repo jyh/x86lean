@@ -44317,4 +44317,5 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
   1, 2 or 8 misread disagrees on none. The base and the index swapped is refuted there too, which §2 did not say.
 - **Five statements of `Tests/Coverage.lean` moved,** each a count or a list of the vectors: 1,643 vectors, the runs, the widths of the one-operand memory forms, 32 with a segment, 18 on the stack. `div`, `idiv`, `imul`, `add`, `sub`,
   `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
-- **Owed:** P3's reading after the rebuild, and P5's K, which waits for #279 and row 293.
+- **P3 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp alone (1,835 to 1,933 vectors).
+- **Owed:** the differential record of this run and its line in the coverage narrative (`check_readme_snapshot.py` names the gap: 1,643 against record 58's 1,545), and P5's K, which waits for #279 and row 293.
