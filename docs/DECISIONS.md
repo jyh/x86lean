@@ -44998,3 +44998,42 @@ register. They are how compiled code combines and tests masks, so the masking la
   Serialize +0.1.
 - **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
 - **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
+
+## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
+
+**Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
+bare `check_*`. A build-job command with any other flag was neither run nor declared. Measured 2026-12-18 at 262810ae: **14 of them.** One,
+`primitive_census.py --silicon-join`, had been red on six unmerged branches (the first of them added two silicon mnemonics and did not register their set) while
+the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs no `ci.yml`.
+⛔ *(The last clause read "runs Scrub alone" until D591: `hwprobe.yml` runs on a push too, for `hwprobe/**`. And "six" was a count of one moment: kent's read of
+#280 names eight branches that had been red by then.)*
+
+### 1. The rule (`scripts/preflight_flags.py`)
+- Each `python3 scripts|hwprobe/<x>.py …` at a command position in the build job is READ by an earlier reader, RUN here, SKIPPED by name with its
+  reason, or UNREAD, and **UNREAD fails**. An unknown command is never run to find out what it does.
+- RUN is two flags, `--reach` (9 commands) and `--silicon-join`: read-only and cheap. SKIP is three `vacuity_census.py` subcommands (a report in CI,
+  `continue-on-error`) and the budget derivation, which the preflight now runs in its own form: 0.2 s, into a temporary file, with CI's diff.
+- A rule that meets no command is STALE and fails: an excuse cannot outlive its command.
+
+### 2. Checks
+- `--selftest`, 13 arms, the real `ci.yml` among them (323 commands, 10 RUN, 4 SKIP, 0 UNREAD, 0 STALE); it runs in `ci.yml`'s build job.
+- The preflight itself was driven with every gate intercepted: rc 0 on this tree, and rc 1, naming the command, with one unknown flag planted in
+  `ci.yml`'s build job.
+- ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
+  change and after it. That costs time and hides nothing.
+
+## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
+
+**Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
+`VAR=x python3 …`, `if`, `timeout`, `-u`, `./scripts/x.py`, `tools/`), and each passed: no row, the count unmoved. Two commands of today's job were
+outside it, so its title's "every" was 323 of 325.
+
+- **The control.** Every `python` word of the job's run lines, and every path to one of this repository's `.py` files that no `python` precedes, must lie
+  inside a command the reader took. One that does not is UNREAD, with its line. Today: 325 commands, 325 words, none outside.
+- **Rules are whole commands now, not flags or prefixes** (F2, F5): 10 RUN, 6 SKIP, the two set-up commands among them. `--reach` on an unknown script is
+  UNREAD and is not executed. A report's excuse needs its step to still say `continue-on-error: true` and its command `--report-only`.
+- **A mention in `preflight.sh` excuses nothing** (F3). That rule covered no command today, so it is gone.
+- **The loop** gives a RUN command no stdin, where it would have read the rest of the plan (F6), and a temporary directory that is removed (F7).
+- **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
+- Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
+- ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.

@@ -486,6 +486,8 @@ jobs:
       - name: Every published number re-derives from its own stated command
         run: |
           python3 scripts/check_claims.py --selftest
+          # D587: every python command of THIS job is read, run, or named by preflight.sh; each rule against a plant
+          python3 scripts/preflight_flags.py --selftest
           python3 scripts/label_fit.py --selftest
           python3 scripts/check_claims.py
 
