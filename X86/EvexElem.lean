@@ -422,7 +422,8 @@ def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
 
 /-- ⭐⭐ Z2-3a (D571): the arms that enter `withSimd` (MXCSR: an exception can be raised or a sticky flag set). A select
 after the step cannot mask such a form: a masked-off element must raise nothing and set no flag, and `withSimd` has
-judged every element before the select runs. So `stepEvexMask` refuses them, named (Z2-3c). NO catch-all;
+judged every element before the select runs. So `stepEvexMask` refuses them, named (Z2-3c), but for add, subtract and multiply (Z2-13, D594: their
+sources' masked-off elements are zeroed before the lanes run). NO catch-all;
 `scripts/check_evex_mask.py` reads every `withSimd` call in `stepEvex` as lying inside an arm marked here. -/
 def EvexOp.mxcsr : EvexOp → Bool
   | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true

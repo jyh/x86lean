@@ -8233,8 +8233,8 @@
    "rcpps": 2,
    "vrcpps": 6
   },
-  "silicon_evex": 2320,
-  "silicon_evex_pct": 0.6148464209047783,
+  "silicon_evex": 2324,
+  "silicon_evex_pct": 0.615906500940821,
   "silicon_evex_all": {
    "evex:vpabsw": 15,
    "vmovdqa32": 205,
@@ -8314,7 +8314,7 @@
    "evex:vpsubusw": 2,
    "evex:vcvtdq2ps": 12,
    "evex:vfmadd231ps": 2,
-   "evex:vmulps": 6,
+   "evex:vmulps": 10,
    "evex:vcvtps2dq": 2,
    "vpmovsdw": 4,
    "vpord": 5,
@@ -8686,7 +8686,7 @@
    "vcvtdq2ps": 48,
    "vpsubd": 194,
    "vrcpps": 6,
-   "vmulps": 47,
+   "vmulps": 51,
    "vaddps": 16,
    "vcvtps2dq": 8,
    "vpackssdw": 114,
@@ -8809,8 +8809,7 @@
    "vphaddwq": 55,
    "vphadduwq": 18,
    "vphadduwd": 4,
-   "vdivps (vector operand)": 2,
-   "vmulps (vector operand)": 4
+   "vdivps (vector operand)": 2
   },
   "attribution": {
    "cells": {

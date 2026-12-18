@@ -36,6 +36,16 @@ import mk_evexkm_rows as CH  # noqa: E402
 REGS, MID, REF = CJ.REGS, CJ.MID, CJ.CE.REF
 STICKY = 0x3f
 MNS = ["v%s%s" % (op, t) for op in ("add", "sub", "mul") for t in ("ps", "pd")]
+# THE CENSUS READS THIS LITERAL (D594 §2), as it reads set BW-W's: the mnemonics credited under a write mask with no modifier though they write MXCSR's flags, each with
+# its mask element's width. The selftest holds it to the mnemonics of the functions below.
+POP = {
+    "vaddps": 32,
+    "vaddpd": 64,
+    "vsubps": 32,
+    "vsubpd": 64,
+    "vmulps": 32,
+    "vmulpd": 64,
+}
 TAGS = ("m", "c", "r", "u")
 # base: set BC's op, or its memory one with the destination moved onto the first source; d, a, b the destination and the sources (b None: memory)
 Op = namedtuple("Op", "fn fam mn w ln d a k z base seeds_of asm")
@@ -207,6 +217,7 @@ def selftest():
         "twice, equal" % (len(ROWS), len(OPS)))
     want = {(mn, o[2], o[3], z) for mn in MNS for o in BC.OPS if o[1] == mn for z in (0, 1)}
     say({(o.mn, o.ln, o.base[3], o.z) for o in OPS} == want and len(want) == 72, "each of the six mnemonics at the three lengths, register and memory, merge and zero")
+    say(POP == {o.mn: o.w for o in OPS} and list(POP) == MNS, "the census's POP literal is the six mnemonics of these functions, each at its mask width")
     say({o.k for o in OPS} == set(range(1, 8)) and any(o.d == o.a for o in OPS) and {o.d >= 16 for o in OPS} == {False, True},
         "k1-k7 each a write mask; both register halves; a destination that is its first source")
     say(all(r[3][x] == r[7][0][x] for r in ROWS for x in REGS if x != r[1].d) and all(r[4] == r[7][1] for r in ROWS), "no row writes a register but its destination")

@@ -2930,6 +2930,23 @@ def EvexOp.maskAlign (w : Nat) (m : BitVec 64) (e : EvexOp) : EvexOp :=
   | .store k len ea src => if selectsNone len then .store k.unaligned len ea src else e
   | _ => e
 
+/-- Z2-13 (D594): the packed operations of which +0 op +0 is exact, so raises nothing, in both formats and under every rounding mode
+(`X86.Z33.zeros_are_silent`). Division is not one of them: 0 / 0 is an invalid operation. -/
+def VArithOp.silentOnZeros : VArithOp → Bool
+  | .add | .sub | .mul => true
+  | .div => false
+
+/-- ⭐⭐ Z2-13 (D594): VADD, VSUB or VMUL (PS or PD) UNDER A WRITE MASK `m`, on the sources' values `a` and `b`. Both are ANDed with the element mask first
+(`elemMask`, which `maskSelect` uses), so a masked-off element computes +0 op +0 and raises nothing: the flags the lanes OR are the selected elements',
+and an unmasked exception halts (#XM) for a selected element only. Then `maskSelect` against the destination's old value. The rounding control is
+MXCSR's, and DAZ and FTZ refuse, as in `stepEvex`'s own arm. Refereed by silicon alone (set CL). -/
+def stepEvexFpMask (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst : ZReg) (a b : BitVec 512) (z : Bool) (m : BitVec 64) (s : Cpu)
+    (nr : BitVec 64) : Cpu :=
+  let w := if dbl then 64 else 32
+  let M := elemMask w (len.bits / w) m
+  let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl (mxcsrRC s.mxcsr) (zlane (a &&& M) i) (zlane (b &&& M) i)
+  s.withSimd p.2 fun s => (s.setZmmEvex len dst (maskSelect w len m z (s.getZmm dst) p.1)).setRip nr
+
 /-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged (an aligned
 move that selects nothing as its unaligned twin, `EvexOp.maskAlign`, D579 §7); then its
 destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
@@ -2942,8 +2959,8 @@ total (`Mem`, no fault), so a masked-off element's load adds no fault (D556's as
 reads this off every arm, D1), so every value the arm reads, its destination's included, comes from the input state,
 and `old` is the SDM's DEST before the instruction.
 ⛔ #UD: a form that takes no opmask (`elem.mask = none`), and `k0` (EVEX.aaa = 0 means unmasked, so it is not an
-encoding of a masked form). ⛔ NOT MODELLED, named: an MXCSR arm (`EvexOp.mxcsr`: a masked-off element must raise
-nothing and set no flag, which a select after `withSimd` cannot undo; Z2-3c) and a form with no vector-register
+encoding of a masked form). ⭐ Z2-13 (D594): add, subtract and multiply, PS and PD, are `stepEvexFpMask`'s. ⛔ NOT MODELLED, named: every other MXCSR
+arm (`EvexOp.mxcsr`: a masked-off element must raise nothing and set no flag, which a select after `withSimd` cannot undo; Z2-3c) and a form with no vector-register
 destination other than a move's store (the extracts and the narrowing moves to memory: no masked one is in the corpus).
 
 ⭐⭐⭐ Z2-3b (D579) — A MASKED STORE (`EvexOp.store` under an opmask, merge only). The move is stepped the same way, so an
@@ -2962,7 +2979,13 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
   | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
   | some w, _ =>
       if e.mxcsr then
-        s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
+        let no := s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
+        match e with
+        | .parith op dbl len dst a b =>
+            if op.silentOnZeros then stepEvexFpMask op dbl len dst (s.getZmm a) (s.getZmm b) z (s.getK k) s nr else no
+        | .parithm op dbl len dst a ea =>
+            if op.silentOnZeros then stepEvexFpMask op dbl len dst (s.getZmm a) (s.readEvex len (ea.addr s nr)) z (s.getK k) s nr else no
+        | _ => no
       else match e.dstZ? with
         | none => match e with
           | .store _ len ea src =>

@@ -3563,4 +3563,31 @@ theorem compress_mxcsr (wm : KReg) (z : Bool) (k : PackM) (len : EvexLen) (dst s
 
 end Z32
 
+/-! ⭐ Z2-13 (D594) — VADD, VSUB AND VMUL UNDER A WRITE MASK. Why zeroing the masked-off elements of both sources is enough, and why it stops at
+these three; a masked division stops, and so does k0 as the mask. -/
+namespace Z33
+
+/-- ⭐ +0 op +0 raises nothing, for exactly the operations `silentOnZeros` names: both formats, the four rounding modes. A masked-off element of `stepEvexFpMask`
+computes this and no more. -/
+theorem zeros_are_silent : ∀ dbl : Bool, ∀ rc : Fin 4, ∀ op ∈ [VArithOp.add, .sub, .mul, .div],
+    ((varithCall op (if dbl then SoftFloat.binary64 else SoftFloat.binary32) rc.val 0 0).2 == 0) = op.silentOnZeros := by decide
+
+theorem masked_div_halts (k : KReg) (z dbl : Bool) (len : EvexLen) (dst a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMask k z (.parith .div dbl len dst a b) s nr).stopped = true := by
+  unfold stepEvexMask
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+
+theorem masked_fma_halts (k : KReg) (z : Bool) (f : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMask k z (.fma f o dbl len dst a b) s nr).stopped = true := by
+  unfold stepEvexMask
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+
+end Z33
+
 end X86
