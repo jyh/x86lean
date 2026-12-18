@@ -13,6 +13,10 @@ model's table gives it — read by running `check_evex_elem.py`'s own emitter on
 parser on the source. `--check-population` re-derives it and refuses a committed table that differs (ci.yml's build
 job, where the model is built).
 
+THE CENSUS READS THIS POP (D571 §10). `demand_census.py`'s masked credit is exactly `POP`, parsed from this file as a
+literal: a POP edit moves the census's EVEX line, and the census's rules stamp moves with it, so `demand_census.py --check`
+reds until the census is regenerated.
+
 THE ROWS. Per mnemonic two, each a PAIR of functions: the UNMASKED text, and the same text with ` {%kN}` (and ` {z}`).
 The text is the first one, in file order, of the committed set-AT-frame `.S` files that has a register destination and
 only frame vector registers, `(%rbx)` and an immediate as operands (no `{`, so no broadcast or rounding): one at the

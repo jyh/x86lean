@@ -45026,3 +45026,54 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
     500, and a new row holds 1,330 (dav1d 912, ffmpeg 4, x264 414). It ranks sixth, after MMX, and every row below it
     shifts by one. No other row's occurrences move.
   - The census's forms stamp moves (set BW's probe forms, 6,835 → 7,603, are why `--check` reads stale at this head).
+
+### 11. Step 2 BUILT: the masked bucket and its credit (`scripts/demand_census.py`), and P5 measured
+- **The rule, as §10 wrote it:** `AVX512_MASK` and its predicate `avx512_masked_reg`, tested after the opmask-register
+  split and before the mask test, so the new bucket only takes what the old bucket held. Out of scope as its parent was.
+  `evex_mask_mnemonics` reads POP from `hwprobe/mk_evexkw_rows.py` as a literal (`ast`, never imported), and refuses an
+  absent or empty POP. `Model.evex_mask` holds it. `to_roster` maps a POP mnemonic to itself in the bucket, because the
+  lane members are VEX-table rows and not in `names_of`. `_decide` credits it under its register-file key and class.
+  `evex_mask_refusal` stops model load on a k mnemonic or a member without the `silicon-evex` register-file class.
+  The EVEX line's label names the new clause.
+- **One simplification against §10's wording:** the destination is the text after the last comma. A register
+  destination holds no comma, and a memory destination's tail (`%rcx)`, `4)`) is never a register. So splitting outside
+  parentheses cannot change this predicate's answer, and a mutant that removed it could not red.
+- **The ties, red against the old behaviour:**
+  - `--selftest`: PASS (it prints 466 arms), 491 ✔ lines against 462 ✔ and 1 red at 42677664 (`stamp-control`, the
+    census stale since set BW's probe forms). That is 28 new checks plus one flipped. The flipped one is `vmovdqa32 %zmm1,%zmm2{%k1}`, FEAT until now and
+    MASK by design.
+  - The 12 new bucket arms: a masked form in each spelling (spaced, `{z}`, xmm, a memory source, a comment that repeats
+    the mask). A masked store, also with an index inside the parentheses. A masked `{sae}`, a compare into a mask under a
+    write mask, `vpmovm2d`, and a `{%k1}` that appears only in the comment.
+  - Six class arms: a lane row and a siliconTable row credited; `vmulps` and `vmovdqu8` kept out; both credited rows' FEAT
+    spellings unchanged. Three key arms. The POP read equals the generator's. Each of the two refusals is driven. The
+    reader refuses an empty POP and a missing one, rc 2. And a report fixture: the EVEX line reads 6, `evex:vpaddb` 4 and
+    `vpmultishiftqb` 2, with the `vmulps` instance outside it.
+  - `census_redprobe.py`: 11 new mutations, each caught semantically, never by the stamp alone. They are: the split
+    dropped; each of the four predicate clauses weakened (broadcast, rounding/`{sae}`, comment, destination); the map rule
+    dropped; the credit dropped; the credit pooled into covered; the credit taken under the bare name; and each refusal
+    clause emptied. PASS: the control plus 94 of 94.
+  - The rules stamp sees POP. With `vpaddb` removed from the model's POP in memory, the stamp moves from 1d4b5932 to
+    22a12456, so `--check` reds until the census is regenerated. `mk_evexkw_rows.py`'s docstring now says the census reads
+    its POP.
+- **P5, measured against §10 at the regenerated census** (57 s; `--check` CLEAN at rules 1d4b5932, forms 7,603):
+  - HELD: the EVEX line rises by exactly 1,217: coreutils 90 → 91, glibc 6,814 → 7,008, dav1d 34,873 → 35,505, ffmpeg
+    226 → 228, x264 1,841 → 2,229. Every other column is unchanged. Per column, every moved key rises and none falls.
+  - HELD: "not mapped at all" falls 80, 111 and 37 (dav1d 688 → 608, glibc 16,220 → 16,109, x264 344 → 307). The
+    out-of-scope line falls 1, 552, 2, 83 and 351.
+  - HELD: total, covered, silicon, VEX, bound and all six memory-form figures are equal in every column, the kernel's
+    and the pooled one's included. The old bucket falls 1, 912, 4, 246 and 414, and the new row holds the same.
+  - HELD: `docs/P2-ROSTER.md` moves its wave table only. The old bucket's row falls 1,830 → 500, and the new row holds 1,330
+    at rank 6. The rows below shift by one, and no other row's occurrences move. Its `--check` is CLEAN and its selftest
+    passes.
+  - **MISSED in its letter:** the per-column "ranked list of mnemonics the model does NOT cover" moves too. I did not
+    write that down. A credited instance that was out of scope leaves its `m (vector operand)` row and joins the bare `m`
+    row, because `roster_mnemonic` folds the `evex:` key into `m`. Examples: dav1d `vmovdqa32` 5,956 → 5,986, `vpmulhrsw`
+    3,951 → 3,991. Per column the `miss_all` moves are exactly the out-of-scope share (dav1d 74 keys, glibc 28, x264 24,
+    coreutils 2, ffmpeg 2), and every column's `miss_all` sum is equal. This is D569 §9's miss again, one level down: a
+    prediction of where the gate COUNTS, written for its totals and not for its by-mnemonic lists.
+- **Gates read locally at this tree:** `p2_roster.py --selftest` and `--check`, `check_coverage_prose`,
+  `check_readme_snapshot` (both arms), `oracle_availability --check-encodings`, `check_evex_mask`, `mk_evexkw_rows
+  --selftest`: all rc 0. No `.lean` file moved, so the build, the kernel cost and P6 are as at 7a7aa128.
+- **Owed:** P6 · merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · the prose
+  (README, TRUSTBASE) · z2-3's own prose-Lean reads.
