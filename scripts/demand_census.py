@@ -4864,6 +4864,7 @@ def _selftest_arms(tally):
         # in the comment only.
         (("vpcmpnleud", "(%rax){1to16}, %zmm1, %k1 {%k2}"), AVX512_FEAT),
         (("vpaddd", "(%rax){1to16}, %zmm1, %zmm2 # {%k1}"), AVX512_FEAT),
+        (("vaddpd", "{rn-sae}, %zmm1, %zmm2, %zmm3 {%k1} # 0x40"), AVX512_RNDK),
         (("vpcmpnequb", "(%rdi), %ymm18, %k1 {%k2}"), AVX512_KRES),  # ⭐ Z2-4a (D573 §10): read FEAT until D573
         # ⭐ Z2-4a (D573 §10): a result into a mask is its own bucket, a test, a sign extraction, an FP compare and a
         # `vpshufbitqmb` among them, a k destination under a write mask and one followed by a comment; a broadcast
