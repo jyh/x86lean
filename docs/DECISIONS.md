@@ -44808,6 +44808,8 @@ write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
      unmasked, so `{%k0}` is not an encoding.
    - **Not modelled in 3a** (a named `.unimplemented` halt): a memory destination (3b), and an arm that enters
      `withSimd` (3c, the MXCSR question below).
+   - ⛔ *The next sentence is wrong for an aligned load (`vmovdqa32/64`, `vmovaps`) at a misaligned address whose mask selects
+     nothing: the processors run it (D579 §7, set CA). `EvexOp.maskAlign` corrects it on z2-6.*
    - **Otherwise:** `s' := stepEvex e s nr`. If `s'` halted, the result is `s'`. Else, with `(len, r) := e.dstZ?`,
      mask width `w`, `old := s.getZmm r`, `new := s'.getZmm r` and `m := s.getK k`: element i < len/w is `new`'s when
      bit i of `m` is set, else `old`'s (merge) or zero (`z`). `s'.setZmmEvex len r v` then zeroes bits 511:len. Bits of
@@ -46075,7 +46077,7 @@ can have are credited unmasked, so the mask is the only thing missing.
 2. **What the rewrite relies on:** `stepEvex`'s store arm makes exactly one memory write, `writeEvex len` at `ea.addr s nr`,
    of the source register. `scripts/check_evex_mask.py` gains an arm that reads this off the source (D4).
 3. **What the model cannot say.** Memory is total, so no access page-faults, masked or not (TRUSTBASE's assumption,
-   unchanged). The SDM suppresses the fault of a masked-off element. §4 of D571 left the question to this entry, so silicon
+   unchanged; ⛔ TRUSTBASE did not state it when this was written: §8). The SDM suppresses the fault of a masked-off element. §4 of D571 left the question to this entry, so silicon
    is asked it (P4), though no Lean pin can hold the answer.
 4. **Set CA, the referee:** set BW's frame (ZMM1-3 and 17-19, k0-k7, the flags and a 4,096-byte buffer, all read back
    whole) with set AT's fault handler, and one guard page. x86isa refuses every EVEX encoding (D481 §1).

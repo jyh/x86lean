@@ -20,6 +20,13 @@ both, and a comment that names a call is not the call.
   D3 ROWS      every constructor of `EvexOp` (from `X86/Syntax.lean`) has a row in both tables and an arm in
                `stepEvex`, each once. Lean's exhaustiveness already refuses a missing row (no catch-all: A1 of
                `check_evex_elem.py` reads this file); this arm says which, by name.
+  D4 STORE     Z2-3b (D579): a masked store is stepped, then its bytes are written again as a select, which is right only
+               if `stepEvex`'s `.store` arm makes exactly ONE memory write, `writeEvex <len> a (s.getZmm <src>)` at
+               `a := <ea>.addr s nr`. `stepEvexMask`'s memory branch must name `.store` and no other form, make one
+               memory write itself, at the same length, address and source (fields read by POSITION), take its old bytes
+               from `s` (the state BEFORE the step) and its new ones from the register, merge (`false`), and return a
+               halted step as it is. RED on any other text. Both branches (the register one too) must step
+               `e.maskAlign w (s.getK k)`, D579 §7's alignment rule, and nothing else.
 
   check_evex_mask.py              the verdict (rc 0 CLEAN, 1 RED, 2 REFUSED: a file did not parse)
   check_evex_mask.py --selftest   each arm against a plant that must red it, and the real tree as the control
@@ -114,6 +121,59 @@ def writes(text):
     return w
 
 
+MEMW = r"\b(?:writeEvex|writeMem128|writeMem|writeDown|writeOperand)\b"
+
+
+def store_arm(sem, st):
+    """D4's findings: the `.store` arm of `stepEvex` against `stepEvexMask`'s memory branch."""
+    red = []
+    flat = lambda x: " ".join(x.split())
+    if "store" not in st:
+        return ["D4 store: stepEvex has no `.store` arm"]
+    args, text = st["store"]
+    text = flat(text)
+    m = re.search(r"\(s\.writeEvex (\w+) a \(s\.getZmm (\w+)\)\)\.setRip nr", text)
+    a = re.search(r"let a := (\w+)\.addr s nr", text)
+    n = len(re.findall(MEMW, text))
+    if n != 1 or not m or not a:
+        return [f"D4 store: stepEvex's arm makes {n} memory write(s), not the one `writeEvex <len> a (s.getZmm <src>)`"]
+    try:
+        want = tuple(args.index(x) for x in (m.group(1), a.group(1), m.group(2)))
+    except ValueError:
+        return [f"D4 store: stepEvex's arm names a field outside its pattern {args}"]
+    body = block(sem, "def stepEvexMask ")
+    i = body.find("| none => match e with")
+    j = body.find("| some (len, r) =>", i)
+    if i < 0 or j < 0:
+        return ["D4 store: stepEvexMask's memory branch (`| none => match e with` … `| some (len, r) =>`) not found"]
+    br = body[i:j]
+    heads = re.findall(r"^\s+\| (\.\w+[^=\n]*|_) =>", br, re.M)
+    if [h.split()[0] for h in heads] != [".store", "_"]:
+        return [f"D4 store: stepEvexMask's memory branch steps {heads}; D4 reads `.store` alone, then the named halt"]
+    margs = heads[0].split()[1:]
+    k = br.index("| _ =>")
+    arm, rest = flat(br[:k]), flat(br[k:])
+    if re.search(MEMW, rest) or "s.halt (.unimplemented" not in rest:
+        red.append("D4 store: the memory branch's catch-all is not a plain named halt")
+    g = re.search(r"let a := (\w+)\.addr s nr let s' := stepEvex \(e\.maskAlign w \(s\.getK k\)\) s nr if s'\.ms\.isSome then s' "
+                  r"else s'\.writeEvex (\w+) a \(maskSelect w (\w+) \(s\.getK k\) false \(s\.readEvex (\w+) a\) "
+                  r"\(s\.getZmm (\w+)\)\)$", arm)
+    if not g or len(re.findall(MEMW, arm)) != 1:
+        return red + ["D4 store: the masked store's text is not step, then one `writeEvex` of `maskSelect` over `s`'s bytes"]
+    ea, l1, l2, l3, src = g.groups()
+    if not (l1 == l2 == l3) or l1 not in margs or ea not in margs or src not in margs:
+        return red + [f"D4 store: the masked store's lengths or fields disagree: {g.groups()} over {margs}"]
+    got = (margs.index(l1), margs.index(ea), margs.index(src))
+    if got != want:
+        red.append(f"D4 store: the masked store reads fields {got} (len, ea, src), stepEvex's arm {want}")
+    steps = re.findall(r"stepEvex (\([^\n]*?\)|\w+) s nr", body)
+    if steps != ["(e.maskAlign w (s.getK k))"] * 2:
+        red.append(f"D4 store: stepEvexMask steps {steps}, not `e.maskAlign w (s.getK k)` in both branches")
+    if not re.search(r"if z then s\.halt \(\.illegalOperands", arm):
+        red.append("D4 store: `z` does not halt #UD")
+    return red
+
+
 def check(syntax, evexelem, sem):
     """(red findings, notes). Raises ValueError when a file does not parse."""
     syntax, evexelem, sem = strip(syntax), strip(evexelem), strip(sem)
@@ -176,6 +236,10 @@ def check(syntax, evexelem, sem):
             red.append(f"D2 {c}: the arm calls withSimd and mxcsr is false")
         elif not has and val == "true":
             red.append(f"D2 {c}: mxcsr is true and the arm calls no withSimd")
+    d4 = store_arm(sem, st)
+    red += d4
+    if not d4:
+        notes.append("D4 read the masked store against stepEvex's `.store` arm: one write, same length, address and source")
     notes.append(f"D1 compared {compared} rows against their arms' writes")
     notes.append(f"read {len(names)} constructors; dstZ? some {sum(1 for c in names if c in dst and dst[c][1] != 'none')}, "
                  f"none {sum(1 for c in names if c in dst and dst[c][1] == 'none')}; mxcsr true "
@@ -215,6 +279,31 @@ def selftest():
         ("the same withSimd as a CALL reds", ee, se.replace(
             "  | .mullq len dst src1 src2 =>",
             "  | .mullq len dst src1 src2 =>\n      let _x := s.withSimd 0 fun s => s", 1), "D2 mullq"),
+        # Z2-3b (D579), D4: each clause against the edit it exists for.
+        ("the store arm writes another length", ee, se.replace(
+            "else (s.writeEvex len a (s.getZmm src)).setRip nr", "else (s.writeEvex .l512 a (s.getZmm src)).setRip nr", 1),
+         "D4 store"),
+        ("the store arm makes a second memory write", ee, se.replace(
+            "else (s.writeEvex len a (s.getZmm src)).setRip nr",
+            "else ((s.writeMem .b a 0).writeEvex len a (s.getZmm src)).setRip nr", 1), "D4 store"),
+        ("the masked store takes its old bytes AFTER the step", ee, se.replace(
+            "false (s.readEvex len a) (s.getZmm src))", "false (s'.readEvex len a) (s.getZmm src))", 1), "D4 store"),
+        ("a masked load steps its form without the alignment rule", ee, se.replace(
+            "let s' := stepEvex (e.maskAlign w (s.getK k)) s nr\n            if s'.ms.isSome then s'\n            else s'.setZmmEvex",
+            "let s' := stepEvex e s nr\n            if s'.ms.isSome then s'\n            else s'.setZmmEvex", 1), "D4 store"),
+        ("the masked store's old and new are swapped", ee, se.replace(
+            "false (s.readEvex len a) (s.getZmm src))", "false (s.getZmm src) (s.readEvex len a))", 1), "D4 store"),
+        ("the masked store zeroes instead of merging", ee, se.replace(
+            "(s.getK k) false (s.readEvex len a)", "(s.getK k) true (s.readEvex len a)", 1), "D4 store"),
+        ("the masked store's fields are bound in another order", ee, se.replace(
+            "          | .store _ len ea src =>\n              if z then", "          | .store len _ ea src =>\n              if z then", 1),
+         "D4 store"),
+        ("`{z}` on a store no longer halts", ee, se.replace(
+            'if z then\n                s.halt (.illegalOperands', 'if z then\n                s.halt (.unimplemented', 1), "D4 store"),
+        ("a second form joins the memory branch unread", ee, se.replace(
+            "          | _ =>\n              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector",
+            "          | .ext32x4m _ ea src _ => s.writeEvex .l128 (ea.addr s nr) (s.getZmm src)\n          | _ =>\n"
+            "              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector", 1), "D4 store"),
     ]
     for what, e2, s2, want in plants:
         if e2 == ee and s2 == se:
@@ -252,8 +341,8 @@ def main():
     for r in red:
         print("RED", r)
     print(f"check_evex_mask: {'RED' if red else 'CLEAN'} ({len(red)} finding(s)). Sees: the vector writes `setZmmEvex` "
-          f"and `setZmmEvex128` and the `withSimd` calls in `stepEvex`'s own arms; not a write made by a helper the arm "
-          f"calls, which it does not open.")
+          f"and `setZmmEvex128` and the `withSimd` calls in `stepEvex`'s own arms, and the `.store` arm's one memory write "
+          f"against the masked store's; not a write made by a helper the arm calls, which it does not open.")
     return 1 if red else 0
 
 

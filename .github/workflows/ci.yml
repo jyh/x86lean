@@ -424,6 +424,8 @@ jobs:
           # the model's table gives it) is re-derived from the BUILT model by check_evex_elem's emitter; a table that
           # differs is refused.
           python3 hwprobe/mk_evexkw_rows.py --check-population
+          # D579 (set CA): and the store kinds that take an opmask, with their widths, re-derived the same way.
+          python3 hwprobe/mk_evexkst_rows.py --check-population
 
       # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
       # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
@@ -1005,6 +1007,10 @@ jobs:
           python3 hwprobe/mk_evexmovb_rows.py --selftest
           python3 hwprobe/mk_evexmovb_anchors.py --selftest
           python3 hwprobe/mk_evexmovb_anchors.py --check
+          # D579: set CA (Z2-3b), the masked stores in set BW's frame with a fault handler and a guard page; its selftest also
+          # refuses a committed evexkst_ops.S that differs from its --asm, and --check gates Tests/AnchorsKstore.lean's pins.
+          python3 hwprobe/mk_evexkst_rows.py --selftest
+          python3 hwprobe/mk_evexkst_rows.py --check
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest

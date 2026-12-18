@@ -351,9 +351,10 @@ end EvexElem
 /-- ⭐⭐ Z2-3a (D571): THE DESTINATION REGISTER AND THE LENGTH IT IS WRITTEN AT, read off each arm's write in `stepEvex`
 (`setZmmEvex <len> dst` or `setZmmEvex128 dst`). The masking layer selects over exactly this register at exactly this
 length, so the length is the WRITE's, not the arm's `len`: the extracts write 128 or 256 bits, the 256-bit inserts and
-broadcast write 512. `none`: the form writes memory or a GPR (a masked store is 3b's), or its destination's length is not
-an EVEX length (the narrowing moves write len/2, len/4 or len/8 bits). NO catch-all: a new arm with no row is refused by
-Lean's exhaustiveness, and `scripts/check_evex_mask.py` reads each row against the arm's write in `stepEvex`. -/
+broadcast write 512. `none`: the form writes memory or a GPR, or its destination's length is not an EVEX length (the
+narrowing moves write len/2, len/4 or len/8 bits). A masked `.store` is `stepEvexMask`'s own branch (Z2-3b, D579). NO
+catch-all: a new arm with no row is refused by Lean's exhaustiveness, and `scripts/check_evex_mask.py` reads each row
+against the arm's write in `stepEvex`. -/
 def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
   | .mov _ len dst _ | .load _ len dst _ => some (len, dst)
   | .store .. => none

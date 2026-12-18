@@ -2612,7 +2612,25 @@ def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu 
       unmasked len dst (bcstmBits (if q then 64 else 32) (if q then 8 else 16) (len.bits / if q then 64 else 32)
         (s.getK src))
 
-/-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged; then its
+/-- Z2-3b (D579 §7): the same move with no alignment rule. `vmovntdq` has none, and takes no opmask. -/
+def EvexMovKind.unaligned : EvexMovKind → EvexMovKind
+  | .dqa32 => .dqu32 | .dqa64 => .dqu64 | .aps => .ups
+  | k => k
+
+/-- ⭐⭐ Z2-3b (D579 §7): THE ALIGNMENT RULE UNDER AN OPMASK. An aligned move whose mask selects NO element of its length
+accesses no memory, so there is no address to misalign: it is its unaligned twin. One selected element, at any position,
+keeps the rule. Bits of `m` at or above len/w select nothing. Every other form is itself.
+⚠️ The rule first written was the opposite (#GP whatever the mask holds), and no vector or anchor said otherwise: set CA
+refuted it on three processors, Intel and AMD, and its HIMIS and LASTMIS rows tell this rule from its neighbours. -/
+def EvexOp.maskAlign (w : Nat) (m : BitVec 64) (e : EvexOp) : EvexOp :=
+  let selectsNone (len : EvexLen) : Bool := elemMask w (len.bits / w) m == 0
+  match e with
+  | .load k len dst ea => if selectsNone len then .load k.unaligned len dst ea else e
+  | .store k len ea src => if selectsNone len then .store k.unaligned len ea src else e
+  | _ => e
+
+/-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged (an aligned
+move that selects nothing as its unaligned twin, `EvexOp.maskAlign`, D579 §7); then its
 destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
 value BEFORE the step, at the form's mask width (`EvexOp.elem`, Z4-0), under `k`.
 
@@ -2625,7 +2643,15 @@ and `old` is the SDM's DEST before the instruction.
 ⛔ #UD: a form that takes no opmask (`elem.mask = none`), and `k0` (EVEX.aaa = 0 means unmasked, so it is not an
 encoding of a masked form). ⛔ NOT MODELLED, named: an MXCSR arm (`EvexOp.mxcsr`: a masked-off element must raise
 nothing and set no flag, which a select after `withSimd` cannot undo; Z2-3c) and a form with no vector-register
-destination (a masked store; Z2-3b). -/
+destination other than a move's store (the extracts and the narrowing moves to memory: no masked one is in the corpus).
+
+⭐⭐⭐ Z2-3b (D579) — A MASKED STORE (`EvexOp.store` under an opmask, merge only). The move is stepped the same way, so an
+aligned kind is #GP at a misaligned address exactly when an element is selected. Then the len/8 bytes at its address are
+written again as `maskSelect` of the bytes there BEFORE the step (`old`) and the source register
+(`new`): element i is the register's where bit i of the opmask is set, and memory's own where it is clear. It relies on
+the store arm making exactly ONE memory write, `writeEvex len` of `src` at `ea.addr s nr` (`scripts/check_evex_mask.py`,
+D4). ⛔ #UD: `{z}`, which the SDM gives no memory destination. ⛔ NOT SAID: the processor suppresses the page fault of a
+masked-off element; memory is total here, so there is none to suppress (silicon reads it, set CA's guard rows). -/
 def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   match e.elem.mask, k with
   | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
@@ -2634,10 +2660,19 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
       if e.mxcsr then
         s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
       else match e.dstZ? with
-        | none =>
-            s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (Z2-3b, D571)")
+        | none => match e with
+          | .store _ len ea src =>
+              if z then
+                s.halt (.illegalOperands s!"{e.mnemonic}: zeroing-masking on a memory destination (#UD)")
+              else
+                let a := ea.addr s nr
+                let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
+                if s'.ms.isSome then s'
+                else s'.writeEvex len a (maskSelect w len (s.getK k) false (s.readEvex len a) (s.getZmm src))
+          | _ =>
+              s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (D579)")
         | some (len, r) =>
-            let s' := stepEvex e s nr
+            let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
             if s'.ms.isSome then s'
             else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (s.getZmm r) (s'.getZmm r))
 
