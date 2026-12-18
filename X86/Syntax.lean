@@ -3031,10 +3031,10 @@ def CmpPred.name : CmpPred → String
   | .eq => "eq" | .lt => "lt" | .le => "le" | .fls => "false" | .neq => "neq" | .nlt => "nlt" | .nle => "nle"
   | .tru => "true" | .gt => "gt"
 
-/-- ⭐⭐ Z2-4a (D573), Z2-9 (D585): THE RESULTS INTO A MASK (F2's integer families and VCMPPS/PD), nested under one `Op`
+/-- ⭐⭐ Z2-4a (D573), Z2-9 (D585), Z2-11 (D588): THE RESULTS INTO A MASK (F2's families, the bit shuffle and the FP classes), nested under one `Op`
 constructor (`Op.kcmp`) as `KOp` is. Element j (`w` bits) of the sources gives bit j of the k destination, for j < len/w; every bit at and above is
 zero (SDM `DEST[MAX_KL-1:KL] ← 0`). Intel order: `dst`, `src1` (EVEX.vvvv), `src2` (ModRM.rm, or memory). x86isa
-implements none of these (D481 §1): sets BX and CE on silicon are the referee. -/
+implements none of these (D481 §1): sets BX, CE and CG on silicon are the referee. -/
 inductive KCmp where
   /-- `vpcmp[u]{b,w,d,q} k1, src1, src2` and the named `vpcmpeq*`/`vpcmpgt*`: `u` reads the elements unsigned. -/
   | pcmp (p : CmpPred) (u : Bool) (ew : Size) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)
@@ -3053,17 +3053,29 @@ inductive KCmp where
   | fcmp (dbl : Bool) (p : BitVec 5) (sae : Bool) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)
   /-- Z2-9 (D585): the same with a memory second source (len/8 bytes, no alignment rule); EVEX.b there is a broadcast. -/
   | fcmpm (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z2-11 (D588): `vpshufbitqmb k1, src1, src2`: bit 8i + j is the bit of src1's quadword i that the low six bits of byte j of
+  src2's quadword i name. One bit for each BYTE of the length; MXCSR is not read. -/
+  | pshufbitqmb (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)
+  /-- Z2-11 (D588): the same with a memory second source (len/8 bytes). -/
+  | pshufbitqmbm (len : EvexLen) (dst : KReg) (src1 : ZReg) (ea : Ea)
+  /-- ⭐ Z2-11 (D588): `vfpclassp{s,d} k1, src, imm8`: bit j is the OR of element j's classes that imm8 names (`fpClassHolds`). It
+  reads MXCSR.DAZ, writes no flag and raises no exception. -/
+  | fpclass (dbl : Bool) (imm : BitVec 8) (len : EvexLen) (dst : KReg) (src : ZReg)
+  /-- Z2-11 (D588): the same with a memory source (len/8 bytes); EVEX.b there is a broadcast, not modelled. -/
+  | fpclassm (dbl : Bool) (imm : BitVec 8) (len : EvexLen) (dst : KReg) (ea : Ea)
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Z2-4a (D573): the `Operand`s of a compare into a mask: its address, for the memory forms. -/
 def KCmp.operands : KCmp → List Operand
   | .pcmpm _ _ _ _ _ _ ea | .ptestmm _ _ _ _ _ ea | .fcmpm _ _ _ _ _ ea => [.mem ea]
-  | .pcmp .. | .ptestm .. | .pmov2m .. | .fcmp .. => []
+  | .pshufbitqmbm _ _ _ ea | .fpclassm _ _ _ _ ea => [.mem ea]
+  | .pcmp .. | .ptestm .. | .pmov2m .. | .fcmp .. | .pshufbitqmb .. | .fpclass .. => []
 
 /-- Z2-4a (D573): does an operand carry a `lock`? Only a memory form has one to carry. -/
 def KCmp.anyLocked : KCmp → Bool
   | .pcmpm _ _ _ _ _ _ ea | .ptestmm _ _ _ _ _ ea | .fcmpm _ _ _ _ _ ea => ea.lock
-  | .pcmp .. | .ptestm .. | .pmov2m .. | .fcmp .. => false
+  | .pshufbitqmbm _ _ _ ea | .fpclassm _ _ _ _ ea => ea.lock
+  | .pcmp .. | .ptestm .. | .pmov2m .. | .fcmp .. | .pshufbitqmb .. | .fpclass .. => false
 
 /-- Z2-4a (D573): the mnemonic, as objdump spells it (`vpcmpltub`, `vpcmpgtw`, `vptestnmd`, `vpmovb2m`, `vcmpnlt_uqpd`). -/
 def KCmp.mnemonic : KCmp → String
@@ -3071,6 +3083,8 @@ def KCmp.mnemonic : KCmp → String
   | .ptestm n ew .. | .ptestmm n ew .. => (if n then "vptestnm" else "vptestm") ++ KOp.szSuffix ew
   | .pmov2m ew .. => "vpmov" ++ KOp.szSuffix ew ++ "2m"
   | .fcmp dbl p .. | .fcmpm dbl p .. => "vcmp" ++ cmpWord p ++ (if dbl then "pd" else "ps")
+  | .pshufbitqmb .. | .pshufbitqmbm .. => "vpshufbitqmb"
+  | .fpclass dbl .. | .fpclassm dbl .. => if dbl then "vfpclasspd" else "vfpclassps"
 
 /-- ⭐ Z2-5a (D574): the six blends selected by a mask. `b`, `w`, `d`, `q` are VPBLENDM{B,W,D,Q} (opcodes 66 and 64); `ps`
 and `pd` are VBLENDMPS and VBLENDMPD (opcode 65), which copy their elements bit for bit and raise no exception, so they

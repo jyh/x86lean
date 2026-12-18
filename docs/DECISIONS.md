@@ -46750,3 +46750,13 @@ a register, none under a write mask. VPSHUFBITQMB 21, all dav1d, into k1 to k4; 
 - **P3.** The EVEX line moves by **+25** (dav1d +21, glibc +4); the uncredited table goes from 107 (D586's P3) to **82**, and no row of it is left in
   `AVX-512 (result into a mask)`.
 - **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:4x PST, hwprobe 50296016612, set CG at c92dc678)
+- **P1 HELD.** 92 functions, 368 rows. Ten legs ran the set and each reads `rows 368 disagreements 0 skipped 0`: Intel Xeon 6975P-C (three
+  legs), Intel Xeon Platinum 8573C (three) and AMD EPYC 9V74 (four), every one with AVX512_BITALG. On each the plant reds exactly its row and the
+  wrong instruction refuses the run. The ten listings are equal, processor lines aside (sha256/16 5fc86952488fd572). The other two legs drew a
+  processor without AVX-512 and read nothing. One AMD model only.
+- **§1.3 answered as predicted on both vendors:** under MXCSR.DAZ a denormal is the zero of its sign, and neither denormal nor negative finite.
+  MXCSR.FTZ, set beside DAZ on every other function, changes nothing. No exception is taken with every one unmasked, and no flag is written.
+- **P2 HELD.** Twenty-three wrong models, each red, and each rule the two families share (the mask, the bits above KL, the r/m bank) red on both.
+- **Next:** the Lean (§2), then P3 to P5.

@@ -2700,6 +2700,29 @@ def fcmpMask (dbl : Bool) (p : BitVec 5) (n : Nat) (a b : BitVec 512) : BitVec 6
     let q := cmpLane f w p ((a >>> (w * j)).setWidth 64) ((b >>> (w * j)).setWidth 64)
     (if q.1.getLsbD 0 then acc.1 ||| (1#64 <<< j) else acc.1, acc.2 ||| q.2)) (0#64, 0#32)
 
+/-- ⭐ Z2-11 (D588): VPSHUFBITQMB's value over the first `n` bits (n = len / 8): bit j is the bit of `a`'s quadword j / 8 that the low
+six bits of `b`'s byte j name, ANDed with bit j of the write mask `m` (SDM Vol. 2C, `SRC1.qword[i].bit[SRC2.qword[i].byte[j] & 0x3F]`). -/
+def shufBitMask (n : Nat) (m : BitVec 64) (a b : BitVec 512) : BitVec 64 :=
+  kcmpBits n m fun j => a.getLsbD (64 * (j / 8) + kcElem 8 j b % 64)
+
+/-- ⭐ Z2-11 (D588): VFPCLASS on one element `x` (binary64 for `dbl`, else binary32, as a natural number): is it in a class `imm` names?
+The SDM's `CheckFPClass` (Vol. 2C): QNaN (bit 0), +0 (1), −0 (2), +∞ (3), −∞ (4), denormal (5), negative finite (6), SNaN (7). Under
+`daz` (MXCSR.DAZ) a denormal is the zero of its sign. -/
+def fpClassHolds (dbl daz : Bool) (imm : BitVec 8) (x : Nat) : Bool :=
+  let mb := if dbl then 52 else 23
+  let eb := if dbl then 11 else 8
+  let ex := x / 2 ^ mb % 2 ^ eb
+  let man := x % 2 ^ mb
+  let neg := x / 2 ^ (mb + eb) % 2 == 1
+  let ones := ex == 2 ^ eb - 1
+  let zeros := ex == 0
+  let mz := man == 0 || (zeros && daz)
+  let quiet := decide (2 ^ (mb - 1) ≤ man)
+  (imm.getLsbD 0 && (ones && !mz && quiet)) || (imm.getLsbD 1 && (!neg && zeros && mz)) ||
+  (imm.getLsbD 2 && (neg && zeros && mz)) || (imm.getLsbD 3 && (!neg && ones && mz)) ||
+  (imm.getLsbD 4 && (neg && ones && mz)) || (imm.getLsbD 5 && (zeros && !mz)) ||
+  (imm.getLsbD 6 && (neg && !ones && !(zeros && mz))) || (imm.getLsbD 7 && (ones && !mz && !quiet))
+
 /-- ⭐⭐⭐ Z2-4a (D573) — `step` over `Op.kcmp`, THE RESULTS INTO A MASK. The write mask is k0's all ones when `wm` is k0
 (EVEX.aaa = 0 is unmasked), else `wm`'s value; all 64 bits of `dst` are written. `pmov2m` under a write mask halts #UD:
 the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX, and
@@ -2708,7 +2731,11 @@ set CE for the FP compares): x86isa implements no EVEX form (D481 §1).
 ⭐ Z2-9 (D585), THE FP COMPARES (`fcmp`, `fcmpm`): the flags enter `withSimd`, so a flush mode still refuses and an unmasked
 exception halts (#XM). Under `{sae}` the flags handed to it are 0: the same mask, MXCSR unchanged, no #XM. ⛔ A WRITE MASK HALTS,
 named: the flags must then come from the selected elements only (row 286), which no silicon row here reads. ⛔ `{sae}` at a length
-below EVEX.512 names no encoding (EVEX.b on a register form makes the length 512, D584 §5) and is refused, as `EvexOp.saeOk` does. -/
+below EVEX.512 names no encoding (EVEX.b on a register form makes the length 512, D584 §5) and is refused, as `EvexOp.saeOk` does.
+
+⭐ Z2-11 (D588), THE BIT SHUFFLE AND THE FP CLASSES (`pshufbitqmb`, `fpclass` and their memory forms; set CG). Neither raises a flag, so a write
+mask is the plain AND. VFPCLASS does NOT enter `withSimd`: it has no exception to raise, and the one flush bit it obeys, MXCSR.DAZ, is
+part of its rule and was read on silicon, so it answers where an arithmetic form halts. MXCSR.FTZ does not touch it. -/
 def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
   let go (ew : Size) (len : EvexLen) (dst : KReg) (f : Nat → Nat → Nat → Bool) (a b : BitVec 512) : Cpu :=
@@ -2738,6 +2765,13 @@ def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
         let r := fcmpMask dbl p (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
         s.withSimd r.2 fun s => (s.setK dst r.1).setRip nr
       else s.halt (.unimplemented s!"{c.mnemonic} under a write mask: its flags are the selected elements', not modelled (D585 §1)")
+  | .pshufbitqmb len dst src1 src2 => (s.setK dst (shufBitMask (len.bits / 8) m (s.getZmm src1) (s.getZmm src2))).setRip nr
+  | .pshufbitqmbm len dst src1 ea =>
+      (s.setK dst (shufBitMask (len.bits / 8) m (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  | .fpclass dbl imm len dst src =>
+      go (if dbl then .q else .d) len dst (fun _ x _ => fpClassHolds dbl (s.mxcsr.getLsbD 6) imm x) (s.getZmm src) 0
+  | .fpclassm dbl imm len dst ea =>
+      go (if dbl then .q else .d) len dst (fun _ x _ => fpClassHolds dbl (s.mxcsr.getLsbD 6) imm x) (s.readEvex len (ea.addr s nr)) 0
 
 /-- ⭐ Z2-5a (D574): VPBROADCASTM*'s value: the low `f` bits of `m`, zero-extended, in each of `n` elements of `w` bits. -/
 def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=

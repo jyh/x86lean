@@ -7311,11 +7311,13 @@ signed or unsigned; the named `vpcmpeq` and `vpcmpgt`; `vptestm` and `vptestnm`)
 (`vpmov*2m`), ANDed with bit j of the write mask (all ones without one), for j below len/w; every bit at and above is 0. \
 The floating-point compares (`vcmp*pd` and `vcmp*ps`, all 32 predicates; Z2-9, D585) write the same bits, and MXCSR's flags \
 over every element; with `{sae}` they write no flag; under a write mask the model halts. \
-Refereed by silicon alone (set BX, hwprobe/mk_kcmp_rows.py, and set CE, hwprobe/mk_evexkf_rows.py: a row for every mnemonic \
+`vpshufbitqmb` gathers bits by byte indices, one result bit a byte, and `vfpclasspd`/`vfpclassps` test each element for the classes an \
+imm8 names (Z2-11, D588); neither touches MXCSR's flags. \
+Refereed by silicon alone (sets BX, CE and CG, hwprobe/mk_kcmp_rows.py, mk_evexkf_rows.py and mk_evexkc_rows.py: a row for every mnemonic \
 below, memory rows among them, all eight k registers read back); x86isa refuses every EVEX encoding (D481 §1). Their \
 instances with no broadcast are credited on the census's EVEX line under `evex:<m>`, never in the figures above; a broadcast \
 compare and a write-masked floating-point compare stay out of scope.\n\n\
-Opmask result: " ++ String.intercalate " " ((kcmpTable ++ kfcmpTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+Opmask result: " ++ String.intercalate " " ((kcmpTable ++ kfcmpTable ++ kbitTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z2-5a (D574 §8): the selects as ONE line, after the results into a mask; a CONTRACT with
       -- demand_census.ksel_line.
       let ksel := "\n## A blend selected by a mask, and a mask into a vector, refereed by a processor (Z2-5a, D574)\n\n\
