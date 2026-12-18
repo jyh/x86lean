@@ -26,3 +26,12 @@ def later(table):
 def read_by(generator, table):
     """The names `generator` owes rows for, in `table`."""
     return {m for m, g in LATER.get(table, {}).items() if g == generator}
+
+
+if __name__ == "__main__":
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    from portable import strict_flags
+    strict_flags(__file__)
+    print(__doc__)      # a library: each set's own selftest holds its names

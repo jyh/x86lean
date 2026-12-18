@@ -47203,6 +47203,17 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
 - **P2 HELD.** Twenty-one wrong models, each red, and the six about the element (signed, minimum, words, quadwords, either source) on a row of every function. The first draft's masks hid the deciding element on two functions; the selftest said so before any silicon.
 - ⚠️ **Order:** the Lean, one guard line, was written after the first leg (the EPYC) and before the Intel ones. It did not change after.
 
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `.maxud` joins the kinds `VBinKind.evexLane` admits, and nothing else moves in a step function. **All 198 rows are pinned by `decide`** (`Tests/AnchorsEvexMd.lean`), one theorem a function, beside
+  `d595_every_credit_is_pinned`: each of the four buckets the one guard line opens has its forms pinned.
+- **P3 HELD, to the instance.** +2 (dav1d), and the uncredited table reads 29 after it.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- **The whole tree builds,** 190 jobs, 0 errors, and the built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text.
+- **The wrong models' values are refuted in the kernel:** all twenty-one of set CM's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences; the oracle's half is z2-2's run, the same cases, as D585 §7 says.
+- **P5 HELD.** Read from the two trees: the four statements §4 names moved, and no other.
+
 ## D596 — Row 303 (O4), SEALED BEFORE ANY SILICON OR LEAN: VRNDSCALEPS/PD at every scale, VREDUCEPS/PD and VRANGEPS/PD at EVEX, plain and with `{sae}`
 
 **Why.** Of the 29 uncredited AVX-512 instances D595 leaves, 12 are this family, all glibc, all zmm from a register with `{sae}`, none under a write mask: VRNDSCALEPD 5 (imm8 0x48, 0x58, 0x09), VRNDSCALEPS 2
@@ -47248,6 +47259,20 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
 - **P2 HELD.** Thirty-eight wrong models, each red. The tie whose parity is read off the exponent field is red on 31 rows, all at an odd scale: `roundLane` reads it there, and is right only because the bias is odd.
 - ⚠️ **Order:** the Lean was begun after the first leg and the correction, and before the legs that read the corrected set.
 
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** Six `EvexOp` arms over `rndscaleLane`, `reduceLane` and the range lane. **All 856 rows are pinned by `decide`** (`Tests/AnchorsEvexRs.lean`). Every pin was true at the first elaboration; the closing tie was refused for
+  recursion depth, as D597's was, and carries the pins' own option now.
+- **§2's clang check was owed, and is built:** `d596_modifiers_are_clangs`, `erOk` and `saeOk` on the set's 18 register forms, each mnemonic at the three lengths. clang takes `{sae}` at EVEX.512 alone (6) and `{rn-sae}` nowhere. D597's
+  twin reads 12 forms, `{rn-sae}` at EVEX.512 alone (4) and `{sae}` nowhere. Silicon answers for the spellings that run; these two answer for the ones that do not exist.
+- ⚠️ **Sealed set CB would have grown by VRANGEPD,** credited in the register file here and run by no committed function plain from xmm or ymm registers 0-15. Its selftest said so; no gate list had been run on this tree.
+  `hwprobe/evex_later.py` declares the name unread there, held both ways. The census credits it nowhere in that bucket, and the corpus has none.
+- **P3 HELD, to the instance.** +12 (glibc); the uncredited table reads 17 after it.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- D595 §7's tree, executable and differential are this decision's too; **P4 HELD.**
+- **The wrong models' values are refuted in the kernel:** thirty-seven of set CN's thirty-eight, beside a control row proved to agree. The last, `{sae}` taking the #XM, predicts a fault and has no value to plant.
+- **P5 HELD.** The withdrawn pair is gone with its two witnesses, and no other statement of this decision's moved.
+
 ## D597 — Row 304 (O4), SEALED BEFORE ANY SILICON OR LEAN: VSCALEFPS/PD and VDIVPS/PD at EVEX, plain and with embedded rounding
 
 **Why.** Of the 17 uncredited AVX-512 instances D596 leaves, 14 are these, every one `{rn-sae}`, zmm, from a register, unmasked: VSCALEFPD 6 and VSCALEFPS 5 (glibc), VDIVPS 2 (x264), VDIVPD 1 (glibc). The last 3 are VRCP28PD,
@@ -47289,3 +47314,11 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
 - **P2 HELD.** Twenty-eight wrong models, each red; `ue-denormal` (UE only where the result is denormal) on four rows, one for each mnemonic.
 - **P3 HELD, to the instance,** read over a `docs/COVERAGE.md` derived from `Main.lean`'s text and the tables: D595 +2, D596 +12 and D597 +14, so the EVEX line goes from 47,347 to 47,375 and the uncredited table from 31 to **3**, VRCP28PD alone.
 
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `.pscalef`, `.pscalefm` and VDIV's two guards gone. **All 368 rows are pinned by `decide`** (`Tests/AnchorsEvexSd.lean`), beside the tie of the credit and D596 §6's certificate.
+- **P3 HELD, to the instance.** +14 (glibc +12, x264 +2). **The uncredited table reads 3, VRCP28PD alone:** no reachable processor has AVX-512ER.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- D595 §7's tree, executable and differential are this decision's too; **P4 HELD.**
+- **The wrong models' values are refuted in the kernel:** twenty-eight of set CO's twenty-nine, beside a control row proved to agree. The last, `{er}` taking the #XM, predicts a fault and has no value to plant.
+- **P5 REFUTED in one clause.** D494's theorem is withdrawn, as sealed. D557's certificate did not grow: it is generated over its own 49 kinds, and VSCALEF's forms have a certificate of this set's own instead.

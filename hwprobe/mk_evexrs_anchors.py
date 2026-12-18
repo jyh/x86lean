@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import mk_evexmov_anchors as AA  # noqa: E402
 import mk_evexrs_rows as M  # noqa: E402
 from evexpins import Pins  # noqa: E402
+from portable import strict_flags  # noqa: E402
 
 SAE = ("vreducepd", "vreduceps", "vrndscalepd", "vrndscaleps", "vrangepd", "vrangeps")        # evexSaeTable's rows after its first nine, in order
 
@@ -55,4 +56,5 @@ FLAGS = ("--check", "--selftest")       # `evexpins.Pins.main` dispatches on the
 PINS = Pins(__file__, M, "D596", ("CN", "EvexRs"), "mk_evexrs_rows.py", term, tail, wraps)
 
 if __name__ == "__main__":
+    strict_flags(__file__)       # a static gate reads this call here; `Pins.main` refuses too
     sys.exit(PINS.main(sys.argv[1:]))

@@ -125,3 +125,8 @@ class Pins:
             return 1 if bad else 0
         print("\n".join(self.block()))
         return 0
+
+
+if __name__ == "__main__":
+    P.strict_flags(__file__)
+    print(__doc__)      # a library: the generators that use it are scripts of their own
