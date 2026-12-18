@@ -2819,6 +2819,7 @@ def passes_arms():
         def said(rc):
             buf, loud = io.StringIO(), lean_route.RouteRefused.loud
             lean_route.RouteRefused.loud = True
+            record = os.environ.pop(lean_route.REFUSALS_ENV, None)          # a planted refusal is no build that did not run (D602)
             try:
                 with contextlib.redirect_stderr(buf):
                     lean_route.unwrap(f"saltbuild EXIT={rc} (x)\n" if rc else "no trailer\n", rc)
@@ -2826,6 +2827,8 @@ def passes_arms():
                 pass
             finally:
                 lean_route.RouteRefused.loud = loud
+                if record is not None:
+                    os.environ[lean_route.REFUSALS_ENV] = record
             return buf.getvalue()
         profile = real[0]
         got = {}

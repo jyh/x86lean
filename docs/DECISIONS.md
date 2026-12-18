@@ -45205,7 +45205,7 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
 - 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
 
-## D610 — Row 328 (O4): kent's LOWs on #279: five checks that were green with a rule removed, each with an arm that was red first
+## D610 — Row 328 (O4): kent's LOWs on #279: four checks that were green with a rule removed, each with an arm that was red first, and a fifth that the stack had already closed
 
 **Why.** kent's read of the non-Lean half of #279 (D566, D567, D569) concurred, and listed what could be broken there with every gate green. No model file moves in this section and no figure changes.
 
@@ -45219,7 +45219,8 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
    stood three times, all three on master already; it has three rows. `--write-baseline` writes a row a standing and drops a row a repair. Nine mutants, each red. ⚠️ The same arm in the other repositories that carry this script still has the set.
 3. **Set BU's rows (L5).** `mk_kmask_rows.py` asked only that each (form, width) be present, so 38 of its 60 rows could go and a regeneration was green. `shapes()` holds what D567 §3's P2 says the set covers, per form and width: k0 and k7 on both sides, three offsets with the line
    crossing among them, each GPR, the flags in at both values, the destination pre-seeded with ones. The set without any one of its 60 rows is refused.
-4. **`check_evex_elem.py`'s A4 (L7).** The exclusion of `kmovTable` was printed and never checked. The asked and the excluded must now be exactly the names the census's own `_decide` credits at AVX-512 (305), over every field its model holds, so a later table on neither side is red.
+4. **`check_evex_elem.py`'s A4 (L7): nothing here.** The exclusion of `kmovTable` is printed and never checked on this tree. The next steps of the same stack had closed it before the read (row 280: the population is derived from the census's own `_decide`, and an exclusion that excludes nothing is red), so it
+   lands with them. An arm written here in the meantime would only have been replaced.
 5. **`shift_guard_redprobe.sh`.** A file that printed `true` and then failed read as a pass, because the pipeline returned `sed`'s exit code. Arms 1 and 4 ask for Lean's exit code too.
 
 **Not changed, and why.** The shapes the private-paths label says it does not see (another word between the two, the second in backticks, the reversed order), and a wrapped pair in an intermediate commit: each is declared in the tool's text. The three history rows that excuse this stack's own commits (L4) are D572 §2's.
