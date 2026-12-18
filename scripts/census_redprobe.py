@@ -385,7 +385,7 @@ MUTATIONS = [
      '    off = {m: c for m, c in off.items() if c != "silicon-evex"}\n',
      "    off = {}\n"),
     # ⭐ Z2-4a (D573 §10): the result bucket and its credit, fifteen ways: the split dropped; its three predicate clauses each
-    # weakened (a broadcast kept, a `{sae}` kept, the comment read as operands) and its destination test dropped; the
+    # weakened (a broadcast kept, a `{sae}` kept until D585, the comment read as operands) and its destination test dropped; the
     # bucket's map rule dropped (NOT dead code: most rows are in no other table); the credit dropped, pooled into covered,
     # taken under the bare name; the EVEX line not counting it; `kcmp_refusal`'s three clauses emptied; and the stamp's two
     # new inputs (the table in the domain, the k-destination probe) removed, which only the stamp can see.
@@ -393,14 +393,25 @@ MUTATIONS = [
      "    if avx512_kresult(ops, mn):\n        return AVX512_KRES\n",
      ""),
     ("the result bucket keeps a broadcast compare (D573)",
-     '    if "{1to" in body or "sae}" in body:\n        return False\n    return _AVX512_KDST',
-     '    if "sae}" in body:\n        return False\n    return _AVX512_KDST'),
-    ("the result bucket keeps a {sae} compare (D573)",
-     '    if "{1to" in body or "sae}" in body:\n        return False\n    return _AVX512_KDST',
-     '    if "{1to" in body:\n        return False\n    return _AVX512_KDST'),
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if mn.startswith("vcmp") and _AVX512_KMASK.search(body):\n        return False\n'),
+    # ⭐ Z2-9 (D585): the predicate's `{sae}` clause went (a `{sae}` compare is credited) and an FP compare's write mask came (the
+    # model halts on one): the clause back, the new one gone, the new one read for every mnemonic, and the table unread.
+    ("a {sae} compare is dropped from the result bucket again (D585; its D573 mutant was the reverse)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body or "sae}" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n'),
+    ("the result bucket keeps a write-masked FP compare, which the model halts on (D585)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body:\n        return False\n'),
+    ("a write mask drops every compare, not only an FP one, from the result bucket (D585)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body or _AVX512_KMASK.search(body):\n        return False\n'),
+    ("model load does not read kfcmpTable (D585)",
+     '    return evex_attr_mnemonics("kcmpTable", "D573") | evex_attr_mnemonics("kfcmpTable", "D585")\n',
+     '    return evex_attr_mnemonics("kcmpTable", "D573")\n'),
     ("the result bucket reads objdump's comment as operands (D573)",
-     '    body = ops.split("#", 1)[0]\n    if "{1to" in body or "sae}" in body:\n        return False\n    return _AVX512_KDST',
-     '    body = ops\n    if "{1to" in body or "sae}" in body:\n        return False\n    return _AVX512_KDST'),
+     '    body = ops.split("#", 1)[0]\n    if "{1to" in body or (mn.startswith("vcmp")',
+     '    body = ops\n    if "{1to" in body or (mn.startswith("vcmp")'),
     ("the result bucket takes any destination (no k test) (D573)",
      '    return _AVX512_KDST.fullmatch(re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None\n',
      "    return True\n"),

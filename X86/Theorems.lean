@@ -3333,4 +3333,44 @@ theorem evexs_refused_halts (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.saeOk
 
 end Z28
 
+/-! ⭐ Z2-9 (D585) — THE FP COMPARES INTO A MASK. A write mask stops the model, for both arms, every predicate, every length and
+every state; `{sae}` writes no MXCSR; and `{sae}` at a length below EVEX.512, which names no encoding, stops. -/
+namespace Z29
+
+theorem fcmp_masked_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (sae : Bool) (len : EvexLen) (dst : KReg) (a b : ZReg)
+    (s : Cpu) (nr : BitVec 64) (h : wm ≠ .k0) : (stepKCmp wm (.fcmp dbl p sae len dst a b) s nr).stopped = true := by
+  simp only [stepKCmp, if_neg h]
+  exact C10a.stopped_halt _ _
+
+theorem fcmpm_masked_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea)
+    (s : Cpu) (nr : BitVec 64) (h : wm ≠ .k0) : (stepKCmp wm (.fcmpm dbl p len dst a ea) s nr).stopped = true := by
+  simp only [stepKCmp, if_neg h]
+  exact C10a.stopped_halt _ _
+
+theorem fcmp_sae_short_halts (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64)
+    (h : len ≠ .l512) : (stepKCmp .k0 (.fcmp dbl p true len dst a b) s nr).stopped = true := by
+  cases len
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact absurd rfl h
+
+theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu)
+    (nr : BitVec 64) : (stepKCmp wm (.fcmp dbl p true len dst a b) s nr).mxcsr = s.mxcsr := by
+  have hh : ∀ (t : Cpu) (m : MsErr), (t.halt m).mxcsr = t.mxcsr := fun t m => by
+    unfold Cpu.halt; cases t.ms <;> rfl
+  simp only [stepKCmp, ↓reduceIte]
+  split
+  · split
+    · exact hh _ _
+    · unfold Cpu.withSimd
+      split
+      · exact hh _ _
+      · split
+        · exact hh _ _
+        · show s.mxcsr ||| 0 = s.mxcsr
+          simp
+  · exact hh _ _
+
+end Z29
+
 end X86

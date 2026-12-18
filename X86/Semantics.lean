@@ -2625,10 +2625,25 @@ every bit at and above n is zero (SDM `DEST[MAX_KL-1:KL] ← 0`). -/
 def kcmpBits (n : Nat) (m : BitVec 64) (f : Nat → Bool) : BitVec 64 :=
   (List.range n).foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) 0
 
+/-- ⭐⭐ Z2-9 (D585): VCMPPS/PD INTO A MASK over the first `n` elements (n = len / width). Bit j is the truth of the VEX rows' lane
+(`cmpLane`, D436, whose mask is all ones or zero: its bit 0 is read) on element j of the two sources; every bit at and above n
+is zero; the flags are the OR over EVERY element. -/
+def fcmpMask (dbl : Bool) (p : BitVec 5) (n : Nat) (a b : BitVec 512) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 64 × BitVec 32) j =>
+    let q := cmpLane f w p ((a >>> (w * j)).setWidth 64) ((b >>> (w * j)).setWidth 64)
+    (if q.1.getLsbD 0 then acc.1 ||| (1#64 <<< j) else acc.1, acc.2 ||| q.2)) (0#64, 0#32)
+
 /-- ⭐⭐⭐ Z2-4a (D573) — `step` over `Op.kcmp`, THE RESULTS INTO A MASK. The write mask is k0's all ones when `wm` is k0
 (EVEX.aaa = 0 is unmasked), else `wm`'s value; all 64 bits of `dst` are written. `pmov2m` under a write mask halts #UD:
-the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX):
-x86isa implements no EVEX form (D481 §1). -/
+the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX, and
+set CE for the FP compares): x86isa implements no EVEX form (D481 §1).
+
+⭐ Z2-9 (D585), THE FP COMPARES (`fcmp`, `fcmpm`): the flags enter `withSimd`, so a flush mode still refuses and an unmasked
+exception halts (#XM). Under `{sae}` the flags handed to it are 0: the same mask, MXCSR unchanged, no #XM. ⛔ A WRITE MASK HALTS,
+named: the flags must then come from the selected elements only (row 286), which no silicon row here reads. ⛔ `{sae}` at a length
+below EVEX.512 names no encoding (EVEX.b on a register form makes the length 512, D584 §5) and is refused, as `EvexOp.saeOk` does. -/
 def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
   let go (ew : Size) (len : EvexLen) (dst : KReg) (f : Nat → Nat → Nat → Bool) (a b : BitVec 512) : Cpu :=
@@ -2645,6 +2660,19 @@ def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   | .pmov2m ew len dst src =>
       if wm = .k0 then go ew len dst (fun wb x _ => decide (2 ^ (wb - 1) ≤ x)) (s.getZmm src) 0
       else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+  | .fcmp dbl p sae len dst src1 src2 =>
+      if wm = .k0 then
+        if sae && len != .l512 then
+          s.halt (.illegalOperands s!"{c.mnemonic}: suppress-all-exceptions below EVEX.512 names no encoding")
+        else
+          let r := fcmpMask dbl p (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.getZmm src2)
+          s.withSimd (if sae then 0 else r.2) fun s => (s.setK dst r.1).setRip nr
+      else s.halt (.unimplemented s!"{c.mnemonic} under a write mask: its flags are the selected elements', not modelled (D585 §1)")
+  | .fcmpm dbl p len dst src1 ea =>
+      if wm = .k0 then
+        let r := fcmpMask dbl p (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+        s.withSimd r.2 fun s => (s.setK dst r.1).setRip nr
+      else s.halt (.unimplemented s!"{c.mnemonic} under a write mask: its flags are the selected elements', not modelled (D585 §1)")
 
 /-- ⭐ Z2-5a (D574): VPBROADCASTM*'s value: the low `f` bits of `m`, zero-extended, in each of `n` elements of `w` bits. -/
 def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=

@@ -46629,3 +46629,24 @@ unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
   length, and `{sae}` writes none of them and takes no #XM.
 - **P2 HELD.** Fourteen wrong models, each red.
 - **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KCmp.fcmp` and `.fcmpm` step through `fcmpMask`, one fold over the VEX rows' `cmpLane`: bit j is the lane's truth, the flags
+  are the OR over every element. Under `{sae}` the flags handed to `withSimd` are 0, so MXCSR is unchanged, no #XM is taken, and a flush mode still
+  refuses. **All 444 rows are pinned by `decide`** (`Tests/AnchorsEvexKf.lean`, 148 theorems), and the model built with 0 errors.
+- ⚠️ **One wording of the seal is corrected.** §2 calls `{sae}` below EVEX.512 "#UD". It names no encoding: EVEX.b on a register form makes the
+  length 512 by itself (D584 §5 read clang writing EVEX.L'L = 00 there). The model refuses it, as sealed, and says so in those words.
+- **Four theorems** (`X86.Z29`): a write mask stops both arms, for every predicate, length and state; `{sae}` leaves MXCSR as it was, halted or
+  not; `{sae}` at a shorter length stops. Each with a hypothesis has a witness (`Tests/Nonvacuity.lean`).
+- **The credit.** `kfcmpTable`, 64 rows, one for each mnemonic set CE reads at EVEX.512 from registers, generated with the pins and proved to be
+  the forms' own spellings (`d585_table_is_the_forms`). It shares `kcmpTable`'s credit and its `Opmask result:` line; that table, its theorem and
+  set BX's selftest are unchanged text. ⚠️ Set CE reads 44 of the 64 at EVEX.512 from registers
+  and nowhere else. Their other shapes are credited on the model's text (one arm, whose geometry does not depend on the predicate), not on a
+  reading; none of them is in the corpus.
+- **P3 HELD, to the instance.** The EVEX line moves by +95, all glibc (8,184 to 8,279), and the uncredited table goes from 234 to 139. The bucket
+  `AVX-512 (result into a mask)` takes the 69 `{sae}` compares out of the opmask, broadcast or rounding one (95 to 26). No other column moved.
+- **The bucket rule.** A `{sae}` compare joins its plain form; a WRITE-MASKED FP compare leaves the result bucket, so the credit cannot reach a form
+  the model halts on. None is in the corpus, so an arm holds each side and the red probe drives the rule four ways: **166 of 166 caught**, over four
+  clones, every control green.
+- `docs/COVERAGE.md` was first derived from `Main.lean`'s text, so that the census could run while the native code compiled; the built
+  executable then wrote the same bytes.

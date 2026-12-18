@@ -289,8 +289,8 @@ def arms_check(rows, types):
 # does (A5): an allowance cannot outlive the table it was written for.
 A4_EXCLUDED = {
     "kmov": "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width",
-    "kcmp": "D573 §9: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew`, "
-            "refereed per mnemonic by set BX",
+    "kcmp": "D573 §9, D585: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew` "
+            "(`dbl` for an FP compare), refereed per mnemonic by sets BX and CE",
     "ksel": "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or the constructor's own `ew`, "
             "refereed per mnemonic by set BY",
 }

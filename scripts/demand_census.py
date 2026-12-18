@@ -857,8 +857,9 @@ def evex_mask_refusal(mask, model):
 
 
 def kcmp_mnemonics():
-    """⭐ Z2-4a (D573 §9): `kcmpTable`'s rows, by `evex_attr_mnemonics`' reader (absent or empty REFUSES)."""
-    return evex_attr_mnemonics("kcmpTable", "D573")
+    """⭐ Z2-4a (D573 §9), Z2-9 (D585): the rows of `kcmpTable` (set BX) and `kfcmpTable` (the FP compares, set CE), one credit on one
+    COVERAGE.md line, by `evex_attr_mnemonics`' reader (either absent or empty REFUSES)."""
+    return evex_attr_mnemonics("kcmpTable", "D573") | evex_attr_mnemonics("kfcmpTable", "D585")
 
 
 def kcmp_refusal(kcmp, md, model):
@@ -1606,8 +1607,8 @@ AVX512_BCST = "AVX-512 (broadcast, unmasked)"
 # reason. A masked rounding stays in FEAT.
 AVX512_RND = "AVX-512 (embedded rounding, unmasked)"
 # ⭐ Z2-8 (D584): and an UNMASKED `{sae}` ALONE (no rounding control, no `%k`), for the same reason: in FEAT its credit would have
-# credited a masked `{sae}` and a masked broadcast of the same mnemonic. A `{sae}` compare into a mask names a `%k` and stays in
-# FEAT. The predicate is D558 §1's scan's (71 uses over 14 mnemonics, every one glibc's and a register form).
+# credited a masked `{sae}` and a masked broadcast of the same mnemonic. A `{sae}` compare into a mask is in the result bucket
+# (D585). The predicate is D558 §1's scan's (71 uses over 14 mnemonics, every one glibc's and a register form).
 AVX512_SAE = "AVX-512 (suppress all exceptions, unmasked)"
 _AVX512_ER = re.compile(r"\{r[nduz]-sae\}")
 # ⭐ Z2-1 (D567 §7): and the OPMASK REGISTER INSTRUCTIONS (a `k` mnemonic with a `%k` operand: kmov, kand, kortest, kshift,
@@ -1629,7 +1630,9 @@ _AVX512_VREG = re.compile(r"%[xyz]mm([0-9]|[12][0-9]|3[01])")
 # (vpcmp[u]*, vpcmpeq*/gt*, vptestm*/vptestnm*, vpmov*2m, the FP compares, vfpclass, vpshufbitqmb), split out of
 # AVX512_FEAT for the same reason: `_decide` rules on a (mnemonic, bucket) pair, so crediting set BX's compares in
 # AVX512_FEAT would have credited a broadcast compare or a masked store in the same cell. FEAT keeps a compare with a
-# broadcast or `{sae}`. The predicate is D573 §9's scan's (1,489 instructions over 44 mnemonics).
+# broadcast. The predicate is D573 §9's scan's (1,489 instructions over 44 mnemonics). ⭐ Z2-9 (D585): a `{sae}` compare is here
+# too, and a WRITE-MASKED FP compare is not: the model halts on one, so this bucket's credit must never reach it (none is in
+# the corpus).
 AVX512_KRES = "AVX-512 (result into a mask)"
 _AVX512_KDST = re.compile(r"%k[0-7]")
 # ⭐ Z2-5a (D574 §8): and a MASK INTO A VECTOR, a non-k mnemonic whose source (its first operand) is a k register and whose
@@ -1673,14 +1676,15 @@ def avx512_masked_mem(ops):
 
 
 def avx512_kresult(ops, mn):
-    """⭐ Z2-4a (D573 §9): a non-k mnemonic whose LAST operand is `%k0`-`%k7`, with no `{1toN}` and no `sae}`, read after
+    """⭐ Z2-4a (D573 §9): a non-k mnemonic whose LAST operand is `%k0`-`%k7`, with no `{1toN}` and, for an FP compare (`vcmp…`),
+    no write mask (Z2-9, D585: the model halts on one; only an FP compare takes `{sae}`, which stays here), read after
     objdump's `# …` comment is dropped. The last operand is the text after the last comma with its `{…}` decorations
     dropped (`%k1 {%k2}` is a k destination under a write mask); a memory operand is never last here (a compare's memory
     source is its second-to-last), so splitting outside parentheses cannot change this answer."""
     if mn.startswith("k"):
         return False
     body = ops.split("#", 1)[0]
-    if "{1to" in body or "sae}" in body:
+    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):
         return False
     return _AVX512_KDST.fullmatch(re.sub(r"\{[^}]*\}", "", body.rsplit(",", 1)[-1]).strip()) is not None
 
@@ -3053,7 +3057,7 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"Z2-2, sets BU and BV, D567 and D569); and in `{AVX512_MASK}` a masked instruction, merge or zero, "
                  f"of a mnemonic of set BW-W's population (credited unmasked, a register destination, no MXCSR "
                  f"arithmetic: `{EVEX_MASK_POP}`), under its register-file key (Z2-3a, set BW, D571); and in "
-                 f"`{AVX512_KRES}` a `kcmpTable` row's instructions, under `evex:<m>`, a compare into a mask having no "
+                 f"`{AVX512_KRES}` a `kcmpTable` or `kfcmpTable` row's instructions, under `evex:<m>`, a compare into a mask having no "
                  f"register-file form (Z2-4a, set BX, D573); and in `{AVX512_MASK}` and `{AVX512_KSRC}` a `kselTable` "
                  f"row's instructions, under `evex:<m>`, a blend selected by a mask or a mask into a vector having no "
                  f"credited form elsewhere (Z2-5a, set BY, D574); and in `{AVX512_MSTORE}` a masked store of a mnemonic of "
@@ -3803,13 +3807,17 @@ def _selftest_arms(tally):
                          ("vpmultishiftqb", AVX512_FEAT, (False, "outscope")),
                          # ⭐ Z2-4a (D573 §10): kcmpTable rows credited in the result bucket, one a VEX-table row (vpcmpeqb),
                          # one a VEX.256 silicon row (vpcmpgtq), one in no other table (vptestnmb); vpshufbitqmb (no row,
-                         # no name) and an FP compare (a name the model has, out of scope) stay out, and a credited row's
-                         # broadcast spelling, in FEAT, stays where it was.
+                         # no name) stays out, and a credited row's broadcast spelling, in FEAT, stays where it was.
+                         # ⭐ Z2-9 (D585): kfcmpTable rows there too (both widths; out of scope until then); not in FEAT (a
+                         # write-masked or broadcast one), and a scalar FP compare (no row) stays out.
                          ("vpcmpeqb", AVX512_KRES, (False, "silicon-evex")),
                          ("vpcmpgtq", AVX512_KRES, (False, "silicon-evex")),
                          ("vptestnmb", AVX512_KRES, (False, "silicon-evex")),
                          ("vpshufbitqmb", AVX512_KRES, (False, "unmapped")),
-                         ("vcmple_oqpd", AVX512_KRES, (False, "outscope")),
+                         ("vcmple_oqpd", AVX512_KRES, (False, "silicon-evex")),
+                         ("vcmpnlt_uqps", AVX512_KRES, (False, "silicon-evex")),
+                         ("vcmple_oqpd", AVX512_FEAT, (False, "outscope")),
+                         ("vcmple_oqsd", AVX512_KRES, (False, "outscope")),
                          ("vptestnmb", AVX512_FEAT, (False, "unmapped")),
                          # ⭐ Z2-5a (D574 §8): kselTable rows credited in the masked bucket (an integer and an FP blend) and
                          # in the mask-into-a-vector bucket (both F7 families); a blend's broadcast, in FEAT, and its
@@ -3971,9 +3979,9 @@ def _selftest_arms(tally):
         f"covered {_rs['covered']} of {_rs['total']}", "evexsae-line")
     d337 += 1
     # ⭐ Z2-4a (D573 §10): `kcmp_refusal`, each refusal driven beside the shipped reading (None); the model's credit is the
-    # table; and a report fixture on the result bucket (a credited row, an uncredited FP compare, a broadcast in FEAT).
+    # table; and a report fixture on the result bucket (credited rows, an uncredited scalar FP compare, a broadcast in FEAT).
     _kcm = kcmp_mnemonics()
-    arm(len(_kcm) == 80 and kcmp_of(_M) == _kcm, f"D573: the model's result credit is kcmpTable ({len(_kcm)} rows)",
+    arm(len(_kcm) == 144 and kcmp_of(_M) == _kcm, f"D573, D585: the model's result credit is kcmpTable and kfcmpTable ({len(_kcm)} rows)",
         "kcmp-read")
     d337 += 1
     for _lbl, _t, _md, _want in (
@@ -3986,7 +3994,7 @@ def _selftest_arms(tally):
             f"D573: kcmp_refusal on {_lbl} -> {(_why or 'None')[:90]}", "kcmp-refusal:" + _lbl)
         d337 += 1
     _fxk = collections.Counter({("vptestnmb", "vector", "AA", AVX512_KRES): 4, ("vpcmpeqb", "vector", "AA", AVX512_KRES): 2,
-                                ("vcmple_oqpd", "vector", "AA", AVX512_KRES): 1, ("vpcmpeqb", "vector", "AA", AVX512_FEAT): 3})
+                                ("vcmple_oqsd", "vector", "AA", AVX512_KRES): 1, ("vpcmpeqb", "vector", "AA", AVX512_FEAT): 3})
     with contextlib.redirect_stdout(io.StringIO()):
         _rkc = report("fixture-kcmp", _fxk, _M, io.StringIO(), {}, 1, 1)
     arm(_rkc["silicon_evex"] == 6 and _rkc["silicon_evex_all"] == {"evex:vptestnmb": 4, "evex:vpcmpeqb": 2}
@@ -4603,8 +4611,8 @@ def _selftest_arms(tally):
     # ⭐ Z2-4a (D573 §10): the same precondition for the `kcmpTable` rows (most are in no other table), and the bucket
     # probes must REACH the result and the masked buckets: until D573 no probe ended in `%k` or carried `{%k1}`, so a
     # change to either predicate left `rules=` unmoved. Both asked directly; `census_redprobe.py` drives each removal.
-    ok = len(kcmp_of(_M)) == 80 and kcmp_of(_M) <= _rule_domain(_M)
-    print(("  ✔ " if ok else "  ⛔ ") + "every kcmpTable row is in the stamp's rule domain (D573)")
+    ok = len(kcmp_of(_M)) == 144 and kcmp_of(_M) <= _rule_domain(_M)
+    print(("  ✔ " if ok else "  ⛔ ") + "every kcmpTable and kfcmpTable row is in the stamp's rule domain (D573, D585)")
     bad += [] if ok else ["stamp-kcmp-domain"]
     _reach = {isa_bucket(m, o) for m in sorted(_rule_domain(_M)) for o in _BUCKET_PROBE_OPS}
     _wantb = {AVX512_KRES, AVX512_MASK, AVX512_MSTORE}
@@ -4788,15 +4796,22 @@ def _selftest_arms(tally):
         (("vmaxpd", "{sae}, %zmm1, %zmm2, %zmm3 {%k1}"), AVX512_FEAT),
         (("vpcmpnequb", "(%rdi), %ymm18, %k1 {%k2}"), AVX512_KRES),  # ⭐ Z2-4a (D573 §10): read FEAT until D573
         # ⭐ Z2-4a (D573 §10): a result into a mask is its own bucket, a test, a sign extraction, an FP compare and a
-        # `vpshufbitqmb` among them, a k destination under a write mask and one followed by a comment; a broadcast or
-        # `{sae}` compare, a k mnemonic and `vpmovm2d` (a k SOURCE) stay, and a `%k1` only in the comment stays in FEAT.
+        # `vpshufbitqmb` among them, a k destination under a write mask and one followed by a comment; a broadcast
+        # compare, a k mnemonic and `vpmovm2d` (a k SOURCE) stay, and a `%k1` only in the comment stays in FEAT.
         (("vptestnmb", "%ymm1, %ymm1, %k0"), AVX512_KRES),
         (("vpmovb2m", "%zmm0, %k1"), AVX512_KRES),
         (("vcmpps", "$0x4, %zmm1, %zmm2, %k1"), AVX512_KRES),
         (("vpshufbitqmb", "%zmm1, %zmm2, %k3"), AVX512_KRES),
         (("vpcmpeqd", "%zmm1, %zmm2, %k1 {%k4} # comment"), AVX512_KRES),
         (("vpcmpd", "$0x1, 0x10(%rax){1to16}, %zmm1, %k2"), AVX512_FEAT),
-        (("vcmppd", "$0x0, {sae}, %zmm1, %zmm2, %k1"), AVX512_FEAT),
+        # ⭐ Z2-9 (D585): a `{sae}` compare joins its plain form (it read FEAT until then); a write-masked FP compare, plain or
+        # `{sae}`, and a broadcast one stay in FEAT, which nothing credits; an integer compare under a write mask does not move.
+        (("vcmppd", "$0x0, {sae}, %zmm1, %zmm2, %k1"), AVX512_KRES),
+        (("vcmpnlt_uqpd", "{sae}, %zmm17, %zmm0, %k0"), AVX512_KRES),
+        (("vcmpnlt_uqpd", "0x1c0(%rip), %zmm8, %k1 # 0x40 {%k1}"), AVX512_KRES),
+        (("vcmplt_oqps", "%zmm1, %zmm2, %k1 {%k2}"), AVX512_FEAT),
+        (("vcmplt_oqps", "{sae}, %zmm1, %zmm2, %k1 {%k2}"), AVX512_FEAT),
+        (("vcmplt_oqps", "(%rax){1to16}, %zmm2, %k1"), AVX512_FEAT),
         (("kandw", "%k1, %k2, %k3"), AVX512_KREG),
         (("vpmovm2d", "%k5, %zmm23"), AVX512_KSRC),  # ⭐ Z2-5a (D574 §8): read FEAT until D574
         (("vpaddd", "%zmm1, %zmm2, %zmm3 # %k1"), AVX512_FEAT),  # the `%k` test reads the comment too, as `# {%k1}`'s arm

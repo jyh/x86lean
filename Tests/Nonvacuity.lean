@@ -624,6 +624,15 @@ theorem rndscalem_scale_halts_witness : (stepEvex (.prndscalem .l256 z1 {} 0x10)
 theorem evexs_refused_halts_witness : (stepEvexSae (.pgetexp true .l256 z1 z2) s 0).stopped = true :=
   Z28.evexs_refused_halts (.pgetexp true .l256 z1 z2) s 0 (by decide)
 
+theorem fcmp_masked_halts_witness : (stepKCmp .k1 (.fcmp true 0x15 true .l512 .k2 z1 z2) s 0).stopped = true :=
+  Z29.fcmp_masked_halts .k1 true 0x15 true .l512 .k2 z1 z2 s 0 (by decide)
+
+theorem fcmpm_masked_halts_witness : (stepKCmp .k1 (.fcmpm true 0x15 .l512 .k2 z1 {}) s 0).stopped = true :=
+  Z29.fcmpm_masked_halts .k1 true 0x15 .l512 .k2 z1 {} s 0 (by decide)
+
+theorem fcmp_sae_short_halts_witness : (stepKCmp .k0 (.fcmp true 0x15 true .l256 .k2 z1 z2) s 0).stopped = true :=
+  Z29.fcmp_sae_short_halts true 0x15 .l256 .k2 z1 z2 s 0 (by decide)
+
 /-- The default state with the denormal `0x00400000` in lane 0 of register 2. -/
 private abbrev sDen : Cpu := s.setZmmEvex .l512 z2 0x00400000
 
