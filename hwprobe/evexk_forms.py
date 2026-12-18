@@ -1,6 +1,6 @@
 """hwprobe/evexk_forms.py — D608 (row 320): the 119 EVEX forms of the corpus that no probe of their mnemonic had run, and how many instances each has.
 
-FROM `scripts/form_sweep.py --corpus` (D604) at the Z2 stack's tip, f469e906: its table "Silicon, EVEX", 1,412 of 47,365 credited instances. A line is `instances mnemonic shape`; the shape is
+FROM `scripts/form_sweep.py --corpus` (row 318, on a branch of its own) at the Z2 stack's tip, f469e906: its table "Silicon, EVEX", 1,412 of 47,365 credited instances. A line is `instances mnemonic shape`; the shape is
 that tool's: the operand kinds in AT&T order, `{%k}` a write mask, `{z}` zeroing, `m` an address. The list is not kept in step by hand: after sets CP and CQ, the same tool reads 0 of them."""
 import re
 
@@ -135,7 +135,7 @@ def to_mask(shape):
 
 def shape_of(text):
     """(mnemonic, shape) of one instruction as written here: form_sweep's spelling, from the text and not from its bytes."""
-    mn, ops = re.sub(r"^\{evex\} ", "", text).split(" ", 1)
+    mn, ops = text.split(" ", 1)
     kinds = []
     for t in re.split(r", (?![^(]*\))", ops):
         deco = re.sub(r"%k\d", "%k", "".join(re.findall(r"\{[^}]*\}", t)))
@@ -143,3 +143,12 @@ def shape_of(text):
         m = re.fullmatch(r"%([xyz])mm\d+|%(k)[0-7]", t)
         kinds.append(("i" if t.startswith("$") else "m" if t.startswith("(") else m.group(1) or m.group(2) if m else {"%esi": "r32", "%rsi": "r64", "": ""}[t]) + deco)
     return mn, ",".join(kinds)
+
+
+if __name__ == "__main__":
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    from portable import strict_flags
+    strict_flags(__file__)
+    print(__doc__)      # a library: each set's own selftest holds its half of the list

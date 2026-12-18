@@ -47339,7 +47339,7 @@ The join had been repaired once, at D578, for the sets before these. The preflig
 
 ## D608 — Row 320 (O4), SEALED BEFORE ANY SILICON: the 119 EVEX forms that were credited by their mnemonic and that no probe of it had run
 
-**Why.** The census credits a mnemonic. The form-level pass (D604, on a branch of its own) asks, for every credited instance, whether some probe or some vector ran that mnemonic in that operand shape. At this stack's tip it names
+**Why.** The census credits a mnemonic. The form-level pass (row 318, on a branch of its own) asks, for every credited instance, whether some probe or some vector ran that mnemonic in that operand shape. At this stack's tip it names
 1,412 of 47,365 EVEX instances over 119 forms, every one of them under a write mask or with a mask as its result. Their credit is the mask layer's, refereed on other shapes: a reuse, declared nowhere. These two sets read them.
 
 ### 1. What was measured first

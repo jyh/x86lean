@@ -3,7 +3,7 @@
 shape, refereed by SILICON alone (x86isa refuses every EVEX encoding, D481 §1). The other 62 of the list write a vector: set CP (`mk_evexkv_rows.py`).
 
 WHY. Set BX ran every mnemonic at .512 from registers, and lengths, memory and a write mask on a few; the census credits the mnemonic. glibc's string functions use them at .256
-and from memory: `vptestnmb %ymm, %ymm, %k` 116 times, `vpcmpeqd (mem), %ymm, %k` 59 (D604, D608). The unmasked shape of 48 of the 57 had not been run either,
+and from memory: `vptestnmb %ymm, %ymm, %k` 116 times, `vpcmpeqd (mem), %ymm, %k` 59 (D608). The unmasked shape of 48 of the 57 had not been run either,
 so these rows carry their own expectation.
 
 THE PROBE is set CE's (`evexkf_probe.c` with -DKF_ZOUT): k0-k7, MXCSR and the six ZMM registers in and out, RBX at the row's offset, the operand's bytes seeded per row; the

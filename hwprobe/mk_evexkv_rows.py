@@ -4,7 +4,7 @@ that operand shape, refereed by SILICON alone (x86isa refuses every EVEX encodin
 102 mnemonics' zeroing, which set BW-W had run under a mask that selects every element.
 
 WHY. The census credits a mnemonic under a write mask from set BW-W, which ran each one masked in the shapes its first committed text happened to have: from a register, mostly
-at .512 and .128. `vpbroadcastq (%rbx), %ymm1 {%k1}` is credited by `vpbroadcastq %xmm1, %zmm2 {%k6}`. That is a reuse of the mask layer, and these rows read it (D604, D608).
+at .512 and .128. `vpbroadcastq (%rbx), %ymm1 {%k1}` is credited by `vpbroadcastq %xmm1, %zmm2 {%k6}`. That is a reuse of the mask layer, and these rows read it (D608).
 
 THE METHOD AND THE PROBE are set BW-W's (`evexkw_probe.c`): each row is a PAIR, the form without its mask and the form. From the same seeds the masked destination must be
 the select of the processor's OWN unmasked result at the model's mask width (`mk_evexkw_rows.POP`; set CH's for the three embedded roundings), and nothing else may differ. So no
@@ -35,7 +35,10 @@ REGS = KW.REGS
 MINE = [f for f in FORMS if not to_mask(f[1])]
 ROUNDED = {"vmulpd": 64, "vsubpd": 64, "vsubps": 32}        # `{rn-sae}`: their arms enter MXCSR, so they are not in POP; the width is the element's
 IMM = {"vinserti64x2": 2, "vinserti32x4": 2, "vpalignr": 5, "vpsraw": 3, "vpshufd": 0x1b, "vpternlogd": 0xca, "vshufps": 0x4e}
-BANKS = ((18, 17, 19), (2, 1, 3), (2, 17, 3), (3, 18, 1), (17, 19, 2), (18, 1, 19))     # dst, the first source (EVEX.vvvv), the second (ModRM.rm)
+# dst, the first source (EVEX.vvvv), the second (ModRM.rm). Below 512 bits a text names a register of 16-31: an unmasked EVEX form at 0-15 alone is set CB's bucket ("no new state"), whose
+# population is what no other function runs, and these pairs are not to shrink it.
+BANKS = ((18, 17, 19), (2, 1, 3), (2, 17, 19), (3, 18, 1), (17, 19, 2), (18, 1, 19))
+HIGH = ((18, 17, 19), (17, 2, 18), (19, 1, 17), (2, 18, 19), (3, 19, 17), (18, 3, 1))
 LEN = {"x": ("xmm", 128), "y": ("ymm", 256), "z": ("zmm", 512)}
 
 
@@ -49,9 +52,7 @@ def text(mn, shape, regs, k):
     for t in toks[:-1]:
         out.append("$%d" % IMM[mn] if t == "i" else "(%rbx)" if t == "m" else {"r32": "%esi", "r64": "%rsi"}[t] if t in ("r32", "r64")
                    else "%%%s%d" % (LEN[t][0], next(two)) if t in LEN else t)
-    used = [int(n) for o in out for n in re.findall(r"mm(\d+)", o)] + [d]
-    pre = "{evex} " if max(used) < 16 and dst != "z" else ""        # only there can an assembler have a VEX spelling to prefer
-    un = "%s%s %s, %%%s%d" % (pre, mn, ", ".join(out), LEN[dst][0], d)
+    un = "%s %s, %%%s%d" % (mn, ", ".join(out), LEN[dst][0], d)
     return un, un + deco.replace("{%k}", " {%%k%d}" % k).replace("{z}", " {z}"), LEN[dst][1]
 
 
@@ -77,7 +78,10 @@ def ops():
         f = (ch[0][0] if ch else src[mn][0])[0]
         for j in (0, 1):
             k = 1 + (2 * i + i // 7 + j) % 7
-            regs = BANKS[(i + 3 * j) % 6]
+            small = "z" not in shape.split(",")[-1][0]
+            regs = (HIGH if small else BANKS)[(i + 3 * j) % 6]
+            if small and shape.split(",")[0] == "m" and shape.count(",") == 1:
+                regs = ((18, 17, 19), (17, 2, 18))[j]                   # the destination is the one register
             un, ms, ln = text(mn, shape, regs, k)
             tag, m = masks(ln, width(mn))[j]
             z = "{z}" in shape
@@ -169,6 +173,8 @@ def selftest():
     say(len(again) == 102 and {op[1] for op in again} == blind and all(op[3] for op in again) and all((op[9], op[10], op[11], MASKED[op[0]]) in {(x[9], x[10], x[11], KW.BYTES[x[0]]) for x in KW.OPS} for op in again),
         "the %d are set BW-W's `{z}` rows whose mask selects every element, their texts and bytes its own" % len(again))
     say(not any(selects_all(op[6], op[8] // op[2]) or op[6] & ((1 << op[8] // op[2]) - 1) == 0 for op in OPS), "no row's mask selects every element, or none")
+    low = [op[0] for op in new if op[8] < 512 and all(int(r) < 16 for r in re.findall(r"mm(\d+)", op[9]))]
+    say(not low, "below 512 bits every text of the list names a register of 16-31, so set CB's bucket is as it was%s" % (", not: %s" % low[:3] if low else ""))
     say([shape_of(op[10]) for op in new] == [(mn, sh) for mn, sh, _n in MINE for _j in (0, 1)], "each masked text has its form's mnemonic and shape")
     say([shape_of(op[9])[1] for op in new] == [re.sub(r"\{%k\}|\{z\}", "", sh) for _m, sh, _n in MINE for _j in (0, 1)], "and its unmasked one the same shape without the mask")
     say({op[4] for op in OPS} == set(range(1, 8)) and all(r[2][r[0][4]] == r[0][6] for r in ROWS), "k1-k7 are each a write mask, seeded with the row's")
