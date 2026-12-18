@@ -46222,3 +46222,63 @@ can have are credited unmasked, so the mask is the only thing missing.
   built in 160 s beside other units, the slowest of the Z2 anchors. Writing the bytes once instead of twice does not help:
   three theorems under each form type-check in 6.1, 6.8 and 2.0 s against 6.7, 8.4 and 1.4. The cost is the 64 bytes each
   row reads back · the prose-Lean re-reads at the PR · Z2's K · the 50 scatters (§1), a queue row of their own.
+
+## D580 — Row 288: the EVEX forms at registers 0-15 (`AVX-512 (EVEX, no new state)`), credited as their register-file forms are, PREDICTIONS SEALED before any census change
+
+**Why.** After D579 the census credits 46,816 of 47,409 AVX-512 instances. Of the 593 left, the largest cell is not a missing
+instruction. It is 147 instances of mnemonics the model already steps, encoded in EVEX at xmm or ymm registers 0-15 with no
+mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing asked for it, and no entry came back to it.
+
+### 1. The demand (a scan at z2-6 2b656bc2 through the census's own pipeline)
+- 147 instances over 20 mnemonics: dav1d 99, glibc 28, the kernel 10, ffmpeg 6, x264 3, vpx 1. The heads are `vmovdqa32` 33,
+  `vmovdqa64` 20, `vpmulhrsw` 14, `vinserti32x4` 14, `vpermb` 11. Some have a VEX spelling the assembler did not choose
+  (`vpmulhrsw`, for its compressed displacement: D385); most exist in EVEX only.
+- All 20 are credited `silicon-evex` at the register file.
+
+### 2. What is known at registers 0-15, and what is not
+- The model names a vector register by `ZReg`, `.lo` (0-15) or `.hi` (16-31). Every `EvexOp` arm reads through `getZmm` and
+  writes through `setZmmEvex`, so an arm cannot treat the two halves differently except through those two.
+- The silicon evidence is uneven. Of the 269 mnemonics credited at the register file, 181 have a committed function the
+  census files in this bucket. 76 have an xmm or ymm function at registers 16-31 only, `vpmulhrsw` among them. The other 12
+  are EVEX.512 only (the 256-bit block moves), so no instance of theirs can be in this bucket.
+
+### 3. The design
+1. **Set CB, the renaming.** For each of the 76, a committed xmm or ymm function at registers 17, 18 and 19 is run beside its
+   twin at 1, 2 and 3, with the seeds of the two halves swapped: one register form each, and one memory form for the 73 that
+   have one (`vpmulhrsw`'s 14 instances are all loads). 149 rows. The twin must give the same result with the halves swapped:
+   all six registers whole, the flags and the buffer. The expectation is the processor's own run of a function its source
+   set already referees, so no textbook is involved. It is set BW-W's shape (D571 §9), and the probe is BW-W's frame.
+2. **The census rule:** a mnemonic in this bucket is credited exactly as its register-file form is, key and class, when a
+   committed silicon function runs it in this bucket. The population is read from the `.S` files by the census's own bucket
+   function over each function's text, its bytes being EVEX, so no list is typed. A T-bound mnemonic keeps its own line.
+3. **No model change**, so no build, no pin and no K: the claim added is about the processor and the census, not `step`.
+
+### 4. Predictions, each stated so that it can fail
+- **P1.** Set CB: 149 rows, 0 disagreements, on an Intel and an AMD part. A row whose source set needs an extension the
+  processor lacks is skipped and counted, as in BW-W. The twin's bytes have two origins that agree on all 149: clang's, and
+  the source's with each register's fifth bit cleared.
+- **P2.** The probe can see a twin that is not its source's renaming: one row's twin run on UNSWAPPED seeds reds, and reds
+  alone. A twin of the wrong instruction refuses the run. And every source writes something, or its row reds.
+- **P3.** The census: the EVEX line rises by exactly 147, by §1's columns, the kernel's and vpx's among them, and the bucket's
+  uncredited residue becomes 0. The surfaces are written from a simulation and committed before the rule.
+- **P4.** The population the census reads is 257 mnemonics: 181 and the 76.
+
+### 5. WRONG IF
+- A twin disagrees with its source on either vendor. Then a form depends on which half its registers are in, and the model's
+  uniform arms are wrong for it.
+- The census credits a mnemonic here whose register-file class is not `silicon-evex`.
+
+### 6. P3 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order, D579 §6's method)
+- The rule was implemented outside the tree by wrapping `_decide`, over a copy that holds set CB's `.S` file, and the whole
+  document was generated into a scratch file. Each figure is a difference from the document at 2b656bc2.
+- **The EVEX line:** dav1d 36,042 → 36,141, glibc 8,095 → 8,123, ffmpeg 230 → 236, x264 2,301 → 2,304, vpx 24 → 25, the kernel
+  0 → 10. That is 99, 28, 6, 3, 1 and 10: **147**.
+- **"Mapped to a roster name the model HAS, but in a form its state cannot represent"** falls in the same columns by the instances
+  that read `outscope` today (dav1d 205 → 106, glibc 211 → 183 among them). "Not mapped at all" and the bucket tables do not
+  move: the rule adds no bucket.
+- **The ranked lists** take the credited instances under the bare mnemonic, as D579 §6 described, and two pairs change places:
+  glibc's `vsubsd` and `vmovdqu64`, dav1d's `nop` and `vmovdqa32`.
+- **The header:** the rules hash moves and the forms stamp reads 7,890 → 8,188 probes (set CB's 298 functions);
+  `mnemonics=859` and the model sha do not move. **The JSON** moves in 81 leaves. `docs/P2-ROSTER.md` does not move.
+- **P4** as read here: 263 mnemonics have a committed function in the bucket, and 257 of them are `silicon-evex` at the register
+  file. The other six are the four T-bound ones and two spellings (`vcvtpd2psx`, `vcvttpd2dqx`) the census maps elsewhere.
