@@ -46310,3 +46310,87 @@ mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing ask
   arms used only those. `vpaddb` at the bucket is the arm that sees it.
 - **What no row credits after this:** 446 of 47,409. The largest cell is the EVEX gathers, 135.
 - **Owed:** nothing of its own. It rides D579's PR and that PR's prose-Lean re-reads.
+
+## D581 — Rows 289 and 290, Z2-7: the EVEX GATHERS and SCATTERS (a vector of addresses under an opmask), PREDICTIONS SEALED before any processor run and before any model change
+
+**Why.** After D580, 446 of 47,409 AVX-512 instances are credited by no row. The gathers are the largest cell, 135, and the
+scatters the next of that kind, 50. They are one design: the same operand (a base, a vector of indices, a scale and a
+displacement), the same element count, the same opmask that the instruction itself clears. The model has the VEX gathers
+(`gatherStep`, D438), whose mask is a vector register, and no scatter, because VEX has none.
+
+### 1. The demand (a scan at z2-6 1131a2ad through the census's own pipeline)
+| gathers | n | scatters | n |
+|---|---:|---|---:|
+| `vpgatherdq` (dav1d) | 54 | `vpscatterdq` (dav1d) | 27 |
+| `vpgatherdd` (dav1d 42, x264 4) | 46 | `vpscatterdd` (dav1d 18, x264 4) | 22 |
+| `vgatherdpd` (glibc) | 23 | `vpscatterqq` (x264) | 1 |
+| `vgatherqpd` (glibc) | 6 | | |
+| `vgatherdps` (glibc) | 5 | | |
+| `vpgatherqq` (x264) | 1 | | |
+| **135** | | **50** | |
+
+- By column: dav1d 141 (96 and 45), glibc 34 (34 and 0), x264 10 (5 and 5). **185.**
+- Data in a zmm in 181 and a ymm in 4; the index a zmm or a ymm; scales 1, 2, 4 and 8; every one has a GPR base; none is
+  `{z}`. The qd and qps names of either operation, and the FP scatters, have no demand.
+
+### 2. The design
+1. **The rule** (SDM Vol. 2C, VPGATHERDD/VPGATHERDQ, VPGATHERQD/VPGATHERQQ, VGATHERDPS/DPD, VGATHERQPS/QPD, and the VPSCATTER
+   and VSCATTER pages). n = VL over the wider of the data and index widths. For each j < n whose opmask bit is set, the
+   address is base + sign_extend(index_j) × scale + disp mod 2^64.
+   - A gather replaces data element j by the element there and keeps the unselected ones. It zeroes every bit of its
+     destination at and above n × the data width.
+   - A scatter writes data element j there, in element order, so the higher element's bytes remain where two overlap.
+   - The whole 64-bit opmask register is zero at completion. No flag, no MXCSR bit and no alignment rule.
+   - #UD: a gather whose destination is its index register; `{z}`; EVEX.aaa = 0; EVEX.b.
+2. **Two `EvexOp` constructors,** `gather` and `scatter`, over one new address type (`VEa` with its index a `ZReg`). All eight
+   names of each are modelled: the widths are parameters, and set CC reads the six without demand too.
+   - `stepEvex` on either is #UD, because an EVEX gather with no opmask is. That is the whole of its arm, so nothing that
+     unfolds `stepEvex` meets a fold over elements.
+   - `stepEvexMask` takes both in its no-vector-destination branch, beside D579's store. `dstZ?` stays `none` for a gather:
+     the function says which register `stepEvex`'s own arm writes, and that arm writes none.
+3. **What the model cannot say.** Memory is total, so no element faults. The processor delivers an element's page fault with the
+   lower elements completed and their opmask bits cleared, and the instruction is restarted. Silicon is asked the two things
+   a one-step model relies on: which element's fault is delivered, and that the restarted instruction ends in the state of
+   one uninterrupted step.
+4. **Set CC, the referee:** set BW's frame, set CA's fault handler and guard page, and a handler that can open the page and
+   return. 112 functions, 416 rows:
+   - 48 functions (eight names, three lengths, two operations), the scale, displacement, opmask and registers rotating. Six
+     rows each: every element; the odd elements with every opmask bit at and above n set; only bits at and above n; an empty
+     opmask; the even elements; every element at addresses that coincide and overlap. In the third, fourth and fifth kinds
+     every unselected element points at least 1 MiB outside the buffer. 16 more rows scale a qword index past 2^64. 304 rows;
+   - 16 rows of a gather onto its own index, with a full and with an empty opmask, and 16 of a scatter whose source IS its
+     index; 48 rows of `{z}`, aaa = 0 and EVEX.b, one a name and operation;
+   - 16 ORDER rows (two elements on the closed page, the earlier one at the higher address) and 16 RESUME rows.
+5. **The census:** a gather or scatter mnemonic under an opmask is credited `silicon-evex` when set CC's population, derived
+   from the model's two constructors, holds it. Its key is its own (`evex:<name>`), never the VEX row's.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0. No existing proof is edited, and no existing arm of `stepEvex`,
+  `stepEvexMask` or `maskSelect` changes.
+- **P2.** Set CC is HELD on an Intel and an AMD part, 0 disagreements: 320 rows run, 64 #UD, 16 #PF, 16 restarted. The three
+  readings most able to fail, and what each rests on: a gather that selects NOTHING still zeroes its destination above n ×
+  the data width, and still clears the opmask bits at and above n (the pseudocode's last two lines, outside its loop); a
+  gather onto its own index is #UD even with an empty opmask (the exception table, which names no mask).
+- **P3.** Sixteen wrong rules are each refused on named rows (`--refuse-wrong`, read before any processor: each disagrees on at
+  least 16 rows). Five are refused on exactly the rows built for them, and on no other.
+- **P4.** On each ORDER row the address reported lies inside the EARLIER selected element, though the later one is at a lower
+  address. Each RESUME row takes one fault and ends as the one-step rule says.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly **185** (dav1d 141, glibc 34, x264 10). The surfaces are
+  written from a simulation and committed before the rule, as D579 §6's were.
+- **P6.** The full differential's whole-run line is record 58's, field for field.
+- **P7.** The pins: 368 rows, every one but the ORDER, RESUME and EVEX.b rows, true by `decide`. EVEX.b beside an opmask is a pair
+  the model's `Op` cannot spell; the other two need a page that can fault.
+
+### 4. WRONG IF
+- An empty opmask leaves a gather's upper bits, or any opmask bit, as they were. Then completion is conditional on a selection
+  and §2.1 is wrong on both operations.
+- Two overlapping scatter elements leave the lower one's bytes.
+- A RESUME row ends in another state. Then a gather or scatter across a page fault is not the model's one step, and
+  TRUSTBASE's section on total memory must name these forms as an exception.
+- The two vendors disagree. That is a fork, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on `paris/z2-7-vsib` (stacked on z2-6 1131a2ad)
+- 1: set CC read on an Intel and an AMD part, BEFORE the Lean build (D579's lesson: the rule there was argued from the model's
+  own step order, and silicon refused it after the build).
+- 2: the two constructors, their rows in every table over `EvexOp`, the pins.
+- 3: P5's count committed, then the census rule and its regeneration. Then P6, the prose and the registrations.
