@@ -93,6 +93,8 @@ import Tests.AnchorsEvexSae
 import Tests.AnchorsEvexKf
 import Tests.AnchorsEvexKc
 import Tests.AnchorsEvexKm
+import Tests.AnchorsEvexKb
+import Tests.AnchorsEvexFk
 import Tests.AnchorsEvexMm
 import Tests.AnchorsKmov
 import Tests.AnchorsKlogic

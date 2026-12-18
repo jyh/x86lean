@@ -275,7 +275,7 @@ class shares it. Within a batch the order is by demand.
 | 17 | XSAVE | 11 | 0.00% | 100.0% |
 | 18 | AVX-512 (broadcast, masked) | 10 | 0.00% | 100.0% |
 | 19 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 20 | AVX-512 (opmask, broadcast or rounding) | 7 | 0.00% | 100.0% |
+| 20 | AVX-512 (broadcast, result into a mask) | 7 | 0.00% | 100.0% |
 | 21 | TSC | 3 | 0.00% | 100.0% |
 | 22 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 

@@ -1005,6 +1005,15 @@ jobs:
           python3 hwprobe/mk_evexkm_rows.py --selftest
           python3 hwprobe/mk_evexkm_anchors.py --selftest
           python3 hwprobe/mk_evexkm_anchors.py --check
+          # D592 (set CJ): a broadcast in a compare into a mask and in a blend, derived twice, 15 wrong models; D593 (set CK): the compressions, 11; their pins
+          python3 hwprobe/mk_evexkb_rows.py --selftest
+          python3 hwprobe/mk_evexcp_rows.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --check
+          # D594 (set CL): the packed add, subtract and multiply under a write mask, the flags of the selected elements, derived twice, 12 wrong models; its pins
+          python3 hwprobe/mk_evexfk_rows.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check

@@ -46939,6 +46939,26 @@ SRC1's, or zero under `{z}`. Only 4 or 8 bytes are read, at any alignment. The b
   `AVX-512 (opmask, broadcast or rounding)` or `AVX-512 (broadcast, masked)`.
 - **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
 
+### 5. THE SILICON (12-18 05:5x PST, hwprobe 50306313534, set CJ at c43a854f)
+- **P1 HELD.** 155 functions, 465 rows. Nine legs ran the set and each reads `rows 465 disagreements 0`: Intel Xeon Platinum 8370C (two) and 8573C, AMD EPYC 9V45
+  (three) and 9V74 (three). On each the plant reds exactly its row and the wrong instruction refuses the run. The nine listings are equal, processor lines aside
+  (sha256/16 24d7fe85ea3d805c). The other three legs drew an EPYC 7763, which has no AVX-512, and read nothing.
+- ⚠️ **Order:** the Lean was begun after the first leg (an EPYC 9V74, 465 of 465) and before the Intel ones. No definition changed after a later leg.
+- **P2 HELD.** Fifteen wrong models, each red, and the four about the broadcast red on a row of every mnemonic that reads its sources. The first draft's rows could not tell a
+  doubled element from the right one on `vpcmpequq`; the selftest said so before any silicon.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KBcst`, `KCmp.bcst?`, `KSel.bcst?` and `stepKBcst`, under one `Op` constructor. **All 465 rows are pinned by `decide`** (`Tests/AnchorsEvexKb.lean`), each form spelled by set BX's or
+  BY's own generator, beside `d592_every_credit_is_pinned`: the mnemonics pinned are the rows of the two tables they name, in order.
+- **Two theorems** (`X86.Z32`): the step leaves memory as it was, for every form; a broadcast FP compare halts.
+- **P3 HELD, to the instance.** +9 (dav1d +6, x264 +2, glibc +1), and no row of the table is left in either bucket §4 names. `takes_bcst` is a rule over names; the census's selftest holds
+  it to set CJ's mnemonics (42).
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- **The whole tree builds**, 187 jobs, 0 errors, and the built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** all fifteen of set CJ's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences; the oracle's half is z2-2's run, the same cases (sha256/16 427d73ea8dd3606a), as D585 §7 says. **P5 HELD.**
+
 ## D593 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPCOMPRESSD/Q and VCOMPRESSPS/PD with a register destination, the elements a mask selects packed to the bottom
 
 **Why.** `vpcompressd %zmm, %zmm {%k} {z}` is 4 of the uncredited instances (x264). It is integer work, raises no MXCSR flag and needs no new state. It is in this branch, beside
@@ -46965,6 +46985,21 @@ the source. No flag, no MXCSR bit.
   width; `{z}` read as merge and merge as zero; the kept elements taken from the source; bits 511:len kept.
 - **P3.** The EVEX line moves by **+4** more (x264: 47,339 to 47,343); the uncredited table goes from 39 to **35**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the one that lists `kselTable`'s rows, which grows by four.
+
+### 5. THE SILICON (12-18 05:5x PST, hwprobe 50306313534, set CK at d4ca7fbd)
+- **P1 HELD.** 38 functions, 152 rows, on the nine legs of D592 §5 (and in its order: the Lean was begun after the first): `rows 152 disagreements 0` on each, the listings equal (sha256/16
+  8339e01cf528709f), the plant and the wrong instruction caught.
+- **P2 HELD.** Eleven wrong models, each red; a masked move, an expansion and a packing from the top on a row of every mnemonic.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KSel.compress` over a four-valued `PackM`, so the byte and word forms have no spelling, as §2 says; `compressBits` is the SDM's loop. **All 152 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexKb.lean`). `kselTable` grows by four rows, and `d574_table_is_the_forms` with it.
+- **Two theorems** (`X86.Z32`): a compression that selects nothing is its destination's old value, or zero; no compression moves MXCSR.
+- **P3 HELD, to the instance.** +4 (x264). `vpcompressd` was the census's example of an uncredited mnemonic in five selftest arms; `vpexpandd` takes its place.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- D592 §7's tree, executable and differential are this decision's too; P4 and P5 HELD.
+- **The wrong models' values are refuted in the kernel:** all eleven of set CK's, beside a control row proved to agree.
 
 ## D594 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VADD, VSUB and VMUL (PS and PD) under a write mask with no modifier, the flags of the selected elements alone
 
@@ -46995,3 +47030,20 @@ elements; a masked-off element sets no flag and takes no #XM, whatever it holds.
   merge and merge as zero; the kept element taken from the first source; bits 511:len kept.
 - **P3.** The EVEX line moves by **+4** more (x264: 47,343 to 47,347); the uncredited table goes from 35 to **31**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 05:5x PST, hwprobe 50307393382, set CL at 3c9dbb10)
+- **P1 HELD.** 108 functions, 432 rows. Ten legs ran the set and each reads `rows 432 disagreements 0`: Intel Xeon 6975P-C (three) and Platinum 8573C (two), AMD EPYC 9V45 (four) and 9V74.
+  The ten listings are equal, processor lines aside (sha256/16 ab2eb1f811d0b3d1); the plant and the wrong instruction are caught on each. Two legs drew no AVX-512.
+- So a masked-off element sets no flag and takes no #XM on both vendors, whatever it holds. Four of the ten, from both vendors, were read before the Lean was written.
+- **P2 HELD.** Twelve wrong models, each red on a row of every mnemonic, but for the mask at double width on the PD three: set CH's select doubles no quadword, so there it is the rule itself.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `stepEvexFpMask`, reached from `stepEvexMask`'s MXCSR branch for add, subtract and multiply alone.
+- **Three theorems** (`X86.Z33`): +0 op +0 raises nothing for exactly the operations `silentOnZeros` names, in both formats and the four rounding modes, proved by `decide` over the soft-float functions the
+  lanes run; a masked division halts; a masked FMA halts.
+- **The credit.** Set CL's generator carries the population as a literal, and the census reads it beside set BW-W's, which its own rule keeps free of MXCSR arms.
+- **P3 HELD, to the instance.** +4 (x264: 47,343 to 47,347); the uncredited table reads **31**. Over the three decisions: +17, 48 to 31.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- D592 §7's tree, executable and differential are this decision's too; P4 and P5 HELD.
+- **The wrong models' values are refuted in the kernel:** eleven of set CL's twelve, beside a control row proved to agree. The last, an #XM for a masked-off element, predicts a fault and has no value to plant.

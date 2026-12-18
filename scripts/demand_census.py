@@ -774,6 +774,7 @@ def evex_sae_line(text):
 
 
 EVEX_MASK_POP = os.path.join("hwprobe", "mk_evexkw_rows.py")
+EVEX_FPMASK_POP = os.path.join("hwprobe", "mk_evexfk_rows.py")     # Z2-13 (D594): add, subtract and multiply, which write MXCSR's flags
 
 
 def evex_mask_mnemonics(path=None):
@@ -781,8 +782,10 @@ def evex_mask_mnemonics(path=None):
     (`hwprobe/mk_evexkw_rows.py`): the census-credited mnemonics whose `EvexOp` arm has a register destination, no MXCSR
     arithmetic and a mask width, written by its `--population` from the model and re-derived by `--check-population` in
     ci.yml. So the credit is exactly the population silicon refereed masked, and no list is typed here. Parsed as a
-    literal (`ast`), never imported: the generator reads the probe sources at import. Absent or empty REFUSES."""
-    return pop_literal(EVEX_MASK_POP, "D571", path)
+    literal (`ast`), never imported: the generator reads the probe sources at import. Absent or empty REFUSES.
+    ⭐ Z2-13 (D594 §2): and the `POP` of set CL's generator (`hwprobe/mk_evexfk_rows.py`), read the same way: the six FP mnemonics the model steps under a mask
+    (`stepEvexFpMask`), which set BW-W's rule leaves out because they write flags."""
+    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path)
 
 
 EVEX_MSTORE_POP = os.path.join("hwprobe", "mk_evexkst_rows.py")
@@ -3120,7 +3123,8 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"instructions, under its own mnemonic, an opmask instruction having no register-file form (Z2-1 and "
                  f"Z2-2, sets BU and BV, D567 and D569); and in `{AVX512_MASK}` a masked instruction, merge or zero, "
                  f"of a mnemonic of set BW-W's population (credited unmasked, a register destination, no MXCSR "
-                 f"arithmetic: `{EVEX_MASK_POP}`), under its register-file key (Z2-3a, set BW, D571); and in "
+                 f"arithmetic: `{EVEX_MASK_POP}`) or of set CL's (a packed add, subtract or multiply: `{EVEX_FPMASK_POP}`, Z2-13, D594), under "
+                 f"its register-file key (Z2-3a, set BW, D571); and in "
                  f"`{AVX512_KRES}` a `kcmpTable`, `kfcmpTable` or `kbitTable` row's instructions, under `evex:<m>`, a result into a mask having no "
                  f"register-file form (Z2-4a, set BX, D573), and in `{AVX512_KRESB}` a `kcmpTable` doubleword or quadword row's, under the same key "
                  f"(Z2-13, set CJ, D592); and in `{AVX512_MASK}` and `{AVX512_KSRC}` a `kselTable` "
@@ -3878,12 +3882,17 @@ def _selftest_arms(tally):
                          ("kmovw", AVX512_FEAT, (False, "unmapped")),
                          # ⭐ Z2-3a (D571 §10): set BW-W's mnemonics credited in the masked bucket, a lane row (vpaddb,
                          # a VEX-table row, mapped only by the bucket's own rule) and a siliconTable EVEX row (identity);
-                         # vmulps (credited unmasked, but an MXCSR arm, so not in POP) and vpexpandd (no unmasked credit; vpcompressd until D593;
+                         # vfmadd213ps (credited unmasked, but an MXCSR arm, so not in POP; vmulps stood here until D594 gave it a masked step, set CL) and vpexpandd (no unmasked credit; vpcompressd until D593;
                          # vmovdqu8 stood here until D578 gave it one: it is credited below, its masked STORE in FEAT is not)
                          # stay out, and each credited row's other masked spellings, in FEAT, stay where they were.
                          ("vpaddb", AVX512_MASK, (False, "silicon-evex")),
                          ("vpmultishiftqb", AVX512_MASK, (False, "silicon-evex")),
-                         ("vmulps", AVX512_MASK, (False, "outscope")),
+                         ("vfmadd213ps", AVX512_MASK, (False, "outscope")),
+                         ("vminps", AVX512_MASK, (False, "outscope")),
+                         ("vmulps", AVX512_MASK, (False, "silicon-evex")),  # ⭐ Z2-13 (D594), and its neighbours
+                         ("vsubpd", AVX512_MASK, (False, "silicon-evex")),
+                         ("vdivps", AVX512_MASK, (False, "outscope")),
+                         ("vmulps", AVX512_FEAT, (False, "outscope")),
                          ("vpexpandd", AVX512_MASK, (False, "unmapped")),
                          ("vmovdqu8", AVX512_MASK, (False, "silicon-evex")),
                          ("vmovdqu16", AVX512_MASK, (False, "silicon-evex")),
@@ -3979,6 +3988,7 @@ def _selftest_arms(tally):
                            ("vpaddd", AVX512_BCSTK, "evex:vpaddd"), ("vpdpwssd", AVX512_BCSTK, "vpdpwssd"),  # D589
                            ("vpcmpeqd", AVX512_KRESB, "evex:vpcmpeqd"), ("vpblendmd", AVX512_BCSTK, "evex:vpblendmd"),  # D592: the key the form has
                            ("vpcompressd", AVX512_MASK, "evex:vpcompressd"),  # D593
+                           ("vmulps", AVX512_MASK, "evex:vmulps"),  # D594
                            ("vpmultishiftqb", AVX512_MASK, "vpmultishiftqb")):  # D571: the register-file key
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
@@ -4308,6 +4318,11 @@ def _selftest_arms(tally):
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D571: evex_mask_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexmask-refusal:" + _lbl)
         d337 += 1
+    # ⭐ Z2-13 (D594): both populations are in the credit, each whole, and they share no mnemonic (one MXCSR arm in set BW-W's would be a select after a flag).
+    _bw, _cl = pop_literal(EVEX_MASK_POP, "D571"), pop_literal(EVEX_FPMASK_POP, "D594")
+    arm(_emk == _bw | _cl and not _bw & _cl and len(_cl) == 6, f"D594: the masked credit is set BW-W's population ({len(_bw)}) and set CL's ({len(_cl)}), "
+        "disjoint", "evexfpmask-read")
+    d337 += 1
     import tempfile as _tf
     with _tf.TemporaryDirectory(prefix="x86lean-census-pop-") as _td:
         for _lbl, _body in (("an empty POP", "POP = {\n}\n"), ("no POP at all", "OTHER = {\n}\n")):
@@ -4322,7 +4337,7 @@ def _selftest_arms(tally):
             arm(_rc == 2, f"D571: the POP reader on {_lbl} refuses rc {_rc} (want 2)", "evexmask-reader:" + _lbl)
             d337 += 1
     _fxm = collections.Counter({("vpaddb", "vector", "AA", AVX512_MASK): 4, ("vpmultishiftqb", "vector", "AA", AVX512_MASK): 2,
-                                ("vmulps", "vector", "AA", AVX512_MASK): 3, ("vpaddb", "vector", "AA", AVX512_FEAT): 1})
+                                ("vfmadd213ps", "vector", "AA", AVX512_MASK): 3, ("vpaddb", "vector", "AA", AVX512_FEAT): 1})
     with contextlib.redirect_stdout(io.StringIO()):
         _rm = report("fixture-evexmask", _fxm, _M, io.StringIO(), {}, 1, 1)
     arm(_rm["silicon_evex"] == 6 and _rm["silicon_evex_all"] == {"evex:vpaddb": 4, "vpmultishiftqb": 2}
