@@ -44239,3 +44239,32 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 ### 4. Gates on this tree (origin/master b4706fc7 + this commit)
 - check_readme_lean, check_coverage_prose, check_claims (116 re-derived), check_corpus_claims, check_readme_snapshot,
   check_verification_claims, check_prose_lean `--base origin/master` (123 claim sentences, 0 neither): all rc 0.
+
+## D599 — Row 310 (O4): the census's own caveat, "an UPPER BOUND on form-level coverage", MEASURED for the first time; SEALED before the rule or the tool is written
+
+**Why.** Since D66 the document has said that an addressing mode or an operand shape the model lacks still counts as covered when the mnemonic
+matches, and that the error "is in the flattering direction and is not measured". A scratch pass over the corpus measured it on 12-18. It reads
+each instruction's operand shape and address with the census's own line parser and classifier; its total for every one of the ten columns, and its covered figure for the nine
+user-space ones, equal the published figures to the instruction.
+
+### 1. What it found
+1. **A true over-claim: 327 credited instances have a 32-bit ADDRESS size** (the `67` prefix: `leal (%ecx,%edx), %eax`), and `Ea` has no field that says so: its base and index
+   are 64-bit registers and its sum is never cut to 32 bits. ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6; the other columns none. 326 are `lea`, one is a `movl`.
+2. **An evidence gap, not an over-claim: 130,965 of the 11,295,463 covered instances (1.16 %) are in an operand shape that no differential vector runs,** over 85
+   (mnemonic, shape) pairs. The model has the forms; the claim "differentially tested" is the MNEMONIC's. The largest: `movw r16,m` 39,180, `shll %cl,r32` 22,491, `movswl m,r32` 20,648.
+3. **The same for addresses, and larger.** An index register occurs in 3 of the 1,835 vectors, each time at scale 4. No vector runs scale 1, 2 or 8, and the corpus uses each.
+
+### 2. The design
+1. **The rule.** A bucket of its own, `32-bit address size (67)`, out of scope, asked before every other bucket: whatever the register file, the address is what the model cannot say. It is read
+   from the operand text (a parenthesised 32-bit base or index), as the segment bucket is. `addr32 loop` and `jecxz` have no such operand and stay as they are: the model has both.
+2. **The tool.** `scripts/form_sweep.py` writes `docs/FORM-COVERAGE.md` and its JSON from the corpus: per operand shape and per address kind, the covered instances no vector runs. `--check` needs no
+   corpus: it re-derives the document from the JSON and from `Tests/Vectors.lean`, so a vector added (row 311) reds it until it is written again, and the gap cannot be quoted stale.
+3. An address kind is what `Ea.offset` computes: the segment, whether there is a base or RIP, the index's scale, and whether there is a displacement. `%rsp` and `%r12` need a SIB byte and `disp8` is not
+   `disp32`, but those are the decoder's facts (XED's, TRUSTBASE), so they are one kind here and the document says so.
+
+### 3. Predictions
+- **P1.** Covered falls by exactly 327 (§1.1's five columns; the kernel column by 0), the new bucket holds exactly those, and nothing else in the census moves but both stamps.
+- **P2.** The tool reproduces the scratch pass: 85 shapes and 130,965 instances, over 11,295,136 covered ones.
+- **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
+- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
+  a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
