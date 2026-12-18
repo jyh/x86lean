@@ -46040,3 +46040,86 @@ mechanism from Z2-5a's selects. After Z2-5a they are the largest remaining maske
 - **Owed:** the registrations of `Tests.AnchorsEvexMovB` with Z2-3, Z2-4 and Z2-5a's units (`@ku`, the runner pool, the
   per-machine ceilings, both shard plans) · ci.yml dispatched on this branch and read by job · merges forward · the
   prose-Lean re-reads at the PR · Z2's K · Z2-3b, the masked stores (27 of D571 §1's, 15 of them these two mnemonics').
+
+## D579 — Row 285, Z2-3b: the MASKED STORES (an opmask on an EVEX move to memory), PREDICTIONS SEALED before any model change
+
+**Why.** D571 §1 left 27 masked stores out of Z2-3a, whose layer selects into a register. They halt today with a named
+reason ("an opmask on a form with no vector-register destination is not modelled"). Since D578 all eight move names they
+can have are credited unmasked, so the mask is the only thing missing.
+
+### 1. The demand (a scan at 79e7d005 through the census's own pipeline; control exact, 47,409)
+| mnemonic | n | by column · length |
+|---|---:|---|
+| `vmovdqu8` | 11 | dav1d 9 (zmm 8, xmm 1), glibc 2 (zmm 1, ymm 1) |
+| `vmovaps`, `vmovdqa32` | 4 + 4 | x264, zmm |
+| `vmovdqu16` | 4 | dav1d 2 (xmm), x264 2 (zmm) |
+| `vmovdqu32`, `vmovdqu64` | 2 + 2 | dav1d (ymm; zmm) |
+| **Z2-3b** | **27** | dav1d 15, x264 10, glibc 2 |
+
+- It is D571 §1's 27, and its `vmovdqu8`/`vmovdqu16` share is D578 §1's 15. Every instance is merge-masked.
+- The same scan finds 50 more masked memory destinations, all SCATTERS (`vpscatterdq` 27, `vpscatterdd` 22, `vpscatterqq`
+  1). They are a different operation: a vector of addresses, one store an element, and the opmask itself is cleared. Not here.
+- No extract to memory (`vextracti*`) and no narrowing store (`vpmov*`) carries a mask anywhere in the corpus.
+
+### 2. The design
+1. **One branch of `stepEvexMask`**, taken where `dstZ?` is `none`, for `EvexOp.store` alone:
+   - `{z}` halts #UD: the SDM gives a memory destination no zeroing.
+   - Otherwise `s' := stepEvex e s nr`. If it halted, the result is `s'`, so the aligned kinds' #GP is judged BEFORE any
+     mask bit and whatever the mask holds. Else the len/8 bytes at the address are written once more, as
+     `maskSelect w len (s.getK k) false old new` with `old` the bytes there BEFORE the step (`s.readEvex`) and `new` the
+     source register. Element i is the register's where bit i is set, else memory's own.
+   - `vmovntdq` keeps its #UD (`elem.mask = none`), and so does `k0`.
+   - Every other form with no vector destination keeps its named halt. The branch ends in a catch-all on purpose: a new
+     store arm is then refused by name, never masked by accident.
+   `stepEvex`, `maskSelect` and every existing arm are untouched.
+2. **What the rewrite relies on:** `stepEvex`'s store arm makes exactly one memory write, `writeEvex len` at `ea.addr s nr`,
+   of the source register. `scripts/check_evex_mask.py` gains an arm that reads this off the source (D4).
+3. **What the model cannot say.** Memory is total, so no access page-faults, masked or not (TRUSTBASE's assumption,
+   unchanged). The SDM suppresses the fault of a masked-off element. §4 of D571 left the question to this entry, so silicon
+   is asked it (P4), though no Lean pin can hold the answer.
+4. **Set CA, the referee:** set BW's frame (ZMM1-3 and 17-19, k0-k7, the flags and a 4,096-byte buffer, all read back
+   whole) with set AT's fault handler, and one guard page. x86isa refuses every EVEX encoding (D481 §1).
+   - 24 store functions: the eight masked move names at three lengths, the source in either half. Five rows each: ALT at
+     an aligned address; HIGH (an irregular pattern, and every bit above len/w set) at another; an EMPTY mask; ALT at a
+     misaligned address; an EMPTY mask at a misaligned address. 120 rows.
+   - 8 `{z}` functions, one a name at EVEX.512. An assembler refuses the text, so each is the merge form's bytes with P2's
+     `z` set. 8 rows.
+   - The guard rows: `vmovdqu8/16/32/64` at three lengths, store and load, the access half on a mapped page and half on a
+     page with no access. One row's mask selects only mapped elements, the other also the last element. 48 rows, 12
+     further (load) functions.
+5. **The census:** the masked memory destinations split out of `AVX-512 (opmask, broadcast or rounding)` into a bucket of
+   their own, and a mnemonic there is credited when set CA's population holds it and its register-file form is credited:
+   Z2-3a's rule, over a population derived from the model (the `store` kinds with a mask width). The scatters fall into
+   the same bucket, uncredited.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0, 176 jobs (175 at D578 and one new unit). No existing proof is edited.
+- **P2.** x86isa refuses every new encoding. Set CA: 44 functions and 176 rows, of which 18 fault #GP, 8 #UD and 24 #PF, and
+  it is HELD on an Intel and an AMD part with 0 disagreements.
+- **P3.** Six wrong rules are each refused on named rows: (w1) the select at another width; (w2) the unselected bytes
+  written as zero; (w3) mask bits at or above len/w read, so a store past len; (w4) no select; (w5) the alignment rule
+  skipped when no element is selected, on exactly the 9 rows with an empty mask at a misaligned address of an aligned
+  kind; (w6) `{z}` read as merging, on exactly the 8 #UD rows. (w1) and (w2) are refused on all 24 aligned ALT rows.
+- **P4.** The processors suppress the fault of a masked-off element, for the stores and for the loads: the 24 guard rows
+  whose mask selects only mapped elements run, and the other 24 fault at an address inside the guard page.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of §1's cells, at most 27 (dav1d 15, x264
+  10, glibc 2), under the six names' register-file keys. The surfaces are written from a simulation and committed before
+  the regeneration, as D578 §6's were.
+- **P6.** The full differential's whole-run line is record 58's, field for field: x86isa runs no EVEX form and no vector is
+  added.
+- **P7.** The pins: the 120 store rows and the 8 #UD rows, every one true by `decide` in a new `Tests/AnchorsKstore.lean`.
+  The guard rows are not pinned, for §2.3's reason.
+
+### 4. WRONG IF
+- An aligned kind with an empty mask at a misaligned address does not fault. Then the alignment test reads the mask, and
+  §2.1's order is wrong.
+- Any byte outside the selected elements changes, in or beyond the len/8 bytes.
+- A masked-off element on the guard page faults, for a store or a load. Then D571 §2.3's reason for the masked loads holds
+  only because memory is total, and TRUSTBASE must say so.
+- The two vendors disagree. That is a fork, not a cost, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on `paris/z2-6-mstore` (stacked on z2-5 79e7d005)
+- 1a: the branch, its docstring, the gate's D4 arm with its plants, and a scratch drive on values written before the run.
+- 1b: set CA (generator, probe, pins unit, ci.yml and hwprobe.yml), read on an Intel and an AMD part.
+- 2: P5's count committed, then the census rule and its regeneration. Then P6, the prose (README, TRUSTBASE), the
+  registrations and the PR.
