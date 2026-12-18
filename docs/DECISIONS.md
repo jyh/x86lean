@@ -44466,3 +44466,14 @@ vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 8
 - **P2.** Of the scratch pass's 4,507 legacy and VEX instances, fewer than 300 remain.
 - **P3.** `vex` and `bound` read 0.
 - **P4.** Mutants, each caught by an arm: the `.S` functions unread; the generators' tables unread; a class total not compared; a shape asked of every mnemonic.
+
+### 3. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** Every class total of every column is the census's, or the pass would have refused: 101,660 legacy, 108,812 VEX and 42,315 EVEX silicon instances, 76,569 of the VEX differential class, 182 bounded.
+- **P2 HELD: 141 remain, not 4,507,** and the road there says why the scratch figure was wrong. The generators' tables and the `.S` functions took it to 1,434. The other 1,293 were MMX forms of five sets behind flags, the two MMX<->XMM moves and EMMS, whose
+  instructions are inline in C: their evidence is their rows' labels, and the page says so. Nothing legacy is left.
+- ⚠️ **The 141 are a true gap, over seven forms, and an old one:** VPBLENDD, VPBLENDW, VPBLENDVB and VBLENDVPD with a MEMORY source. The model has them in register form only (D424's fork, D429), the census credits the mnemonic, and their number was declared in a difference between two columns. They have names now.
+- **P3 HELD:** `vex` 0, `bound` 0.
+- **P4 HELD, 13 of 13 mutants red,** with three more than sealed: a function read from its start instead of its `_at` label, a declared length not compared, a class missing from the pass read as equal.
+- ⭐ **What it reads where the opmask work is** (the unmerged Z2 stack, with its own census, the same day): 1,412 of 47,365 EVEX instances over 119 forms are in a shape no probe of that mnemonic ran, all but a few under a write mask or with a mask as the result (`vpbroadcastq m,y{k}` 126, `vptestnmb y,y,k` 116).
+  Their credit is the mask layer's, refereed on other mnemonics. That is a declared reuse, and it is now a list.
+- The whole page is written in six seconds without the corpus, and 26 with it.

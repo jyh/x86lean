@@ -10,7 +10,7 @@ and the percentages are of this page's own total, never a coverage figure.
 - **Addresses:** 0 of 3,669,645 covered instances with an address (0.00 %), over 0 address kinds; the vectors run 22 of the corpus's 22.
 
 An address kind is what the model's `Ea.offset` computes: `segment:base+index*scale+displacement`. `nop`'s operand is no access and is not counted.
-NOT READ: the silicon classes (their evidence is the hwprobe sets); the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);
+NOT READ: the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);
 operand values.
 
 ## Addresses no vector runs
@@ -22,3 +22,26 @@ operand values.
 
 | instances | form | columns |
 |---:|---|---|
+
+## The other classes: operand shapes no probe and no vector of that mnemonic runs (D604)
+
+The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from
+the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.
+
+- **silicon, legacy:** 0 of 101,660 instances, over 0 (mnemonic, shape) pairs.
+- **silicon, VEX:** 141 of 108,812 instances, over 7 (mnemonic, shape) pairs.
+- **silicon, EVEX:** 0 of 42,315 instances, over 0 (mnemonic, shape) pairs.
+- **VEX, differential:** 0 of 76,569 instances, over 0 (mnemonic, shape) pairs.
+- **bounded:** 0 of 182 instances, over 0 (mnemonic, shape) pairs.
+
+### Silicon, VEX
+
+| instances | form | columns |
+|---:|---|---|
+| 73 | `vpblendd` `i,m,y,y` | dav1d 73 |
+| 32 | `vpblendvb` `y,m,y,y` | dav1d 20, ffmpeg 12 |
+| 16 | `vpblendw` `i,m,x,x` | dav1d 16 |
+| 13 | `vpblendd` `i,m,x,x` | dav1d 13 |
+| 4 | `vpblendw` `i,m,y,y` | dav1d 4 |
+| 2 | `vblendvpd` `y,m,y,y` | glibc 2 |
+| 1 | `vpblendvb` `x,m,x,x` | dav1d 1 |
