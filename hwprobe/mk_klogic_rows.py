@@ -17,7 +17,7 @@ THE RULES (SDM Vol. 2A KANDW ... KUNPCKBW, KORTESTW, KTESTW; D569 §2.2), derive
                  ripple carry over bits 0..n-1, a shift moves list positions, kunpck concatenates halves, a flag is an
                  all() over the n bits.
 THE ROWS (D569 §2.4): every binary arm (and kunpck) with dst = src1, with dst = src2, and with three distinct registers
-including k0 and k7; knot with dst = src and twice across k0/k7; each shift at counts 0, 1, n-1, n and 255; each test on
+including k0 and k7; knot with dst = src and twice across k0/k7; each shift at counts 0, 1, n-1, n, 129 and 255; each test on
 seeds that make ZF and CF each 0 and 1, with the incoming flags all 1s and then all 0s. A k destination is pre-seeded
 with 1s above n.
 THE ENCODINGS are computed here from the SDM's VEX fields (`encode`), never copied from an assembler, and written into
@@ -33,7 +33,8 @@ usage:
   mk_klogic_rows.py --check          rc 1 unless klogic_ops.S and Tests/AnchorsKlogic.lean's block equal what this writes
   mk_klogic_rows.py --summary        one line: `rows N functions N plant NAME plant-flags NAME` (the workflow derives
                                      its expected count and its plants' rows from it)
-  mk_klogic_rows.py --refuse-wrong   each wrong model (w1-w4, D569 P3) must disagree with the rule on a row it names
+  mk_klogic_rows.py --refuse-wrong   each wrong model (w1-w4, D569 P3) must disagree with the rule on a row it names, and each of
+                                     PER_MNEMONIC's (D590) on a row of every mnemonic it reaches
   mk_klogic_rows.py --selftest       the two derivations agree on every row, the encoder's controls hold, every
                                      (mnemonic, width) the SDM defines is present with D569 §2.4's shapes, every
                                      mnemonic in the committed census's demand (D569 §1) is a row, --refuse-wrong and
@@ -131,6 +132,24 @@ def rows():
                 ks[s1] = (ks[s1] & ~m & M64) | v1
                 ks[s2] = (ks[s2] & ~m & M64) | v2
                 out.append(_row(f"ktest{sz}_{tag}_f{'1' if fin else '0'}", "test", sz, n, None, s1, s2, fin, ks=ks))
+    # D590 (kent's read of #279), appended so that no earlier row moves. kortest on sources that OVERLAP: the top bit alone in both (an XOR
+    # and an ADD give 0, and so does any narrower read), all ones in both, and the low half all ones (a narrower read sees all ones).
+    # ktest on the top bit alone, in both sources and in src2 only: a narrower read turns ZF, then CF. Every shift at count 129, which every
+    # mask of the count to 7 bits or fewer takes to 1.
+    for sz in "bwdq":
+        n = BITS[sz]
+        m, top, half = mask(n), 1 << (BITS[sz] - 1), mask(BITS[sz] // 2)
+        for kind, mn, tag, s1, s2, v1, v2 in (("ortest", "kortest", "top", 4, 5, top, top), ("ortest", "kortest", "ones", 1, 6, m, m),
+                                              ("ortest", "kortest", "half", 2, 3, half, half & low(n, 0x55)),
+                                              ("test", "ktest", "top", 3, 1, top, top), ("test", "ktest", "topn", 6, 2, 0, top)):
+            for fin in (ARITH, 0):
+                ks = list(KSEED)
+                ks[s1] = (ks[s1] & ~m & M64) | v1
+                ks[s2] = (ks[s2] & ~m & M64) | v2
+                out.append(_row(f"{mn}{sz}_{tag}_f{'1' if fin else '0'}", kind, sz, n, None, s1, s2, fin, ks=ks))
+    for kind, mn in (("shl", "kshiftl"), ("shr", "kshiftr")):
+        for t, sz in enumerate("bwdq"):
+            out.append(_row(f"{mn}{sz}_c129", kind, sz, BITS[sz], 2 + t, 6 - t, None, ARITH if t % 2 else 0, imm=129))
     return out
 
 
@@ -150,9 +169,37 @@ WRONG = {
     "w4": "kortest leaving OF, SF, AF and PF as they were",
 }
 
+# D590: the models kent's read of #279 found no pin against (the first three kinds), each with the kinds of row it reaches. A wrong model
+# must be refused on a row of EVERY mnemonic it reaches (`reach`), not on one row somewhere: w1-w4's test was the weaker one.
+PER_MNEMONIC = {
+    "or-xor": ("kortest testing src1 XOR src2", lambda r: r["kind"] == "ortest"),
+    "or-add": ("kortest testing src1 + src2", lambda r: r["kind"] == "ortest"),
+    "narrow8": ("a test reading its sources' low 8 bits", lambda r: r["kind"] in ("ortest", "test") and r["n"] > 8),
+    "narrow16": ("a test reading its sources' low 16 bits", lambda r: r["kind"] in ("ortest", "test") and r["n"] > 16),
+    "narrow32": ("a test reading its sources' low 32 bits", lambda r: r["kind"] in ("ortest", "test") and r["n"] > 32),
+    "count5": ("a shift count masked to 5 bits", lambda r: r["kind"] in ("shl", "shr")),
+    "count6": ("a shift count masked to 6 bits", lambda r: r["kind"] in ("shl", "shr")),
+    "count7": ("a shift count masked to 7 bits", lambda r: r["kind"] in ("shl", "shr")),
+    "count2n": ("a shift count taken mod 2n", lambda r: r["kind"] in ("shl", "shr")),
+    "swap-test": ("ktest with its sources swapped", lambda r: r["kind"] == "test"),
+}
+
+
+def reach():
+    """(the (model, mnemonic) pairs tried, those no row of that mnemonic refuses)."""
+    tried, left = 0, []
+    for w, (_what, on) in PER_MNEMONIC.items():
+        by = {}
+        for x in rows():
+            if on(x):
+                by[mnemonic(x)] = by.get(mnemonic(x), False) or rule(x, w) != rule(x)
+        tried += len(by)
+        left += [(w, m) for m, red in sorted(by.items()) if not red]
+    return tried, left
+
 
 def rule(r, wrong=None):
-    """(k[8], flags out) after the row. `wrong` names a wrong model (w1-w4)."""
+    """(k[8], flags out) after the row. `wrong` names a wrong model (w1-w4, or one of PER_MNEMONIC)."""
     k = list(r["ks"])
     fo = r["fin"]
     n, kind = r["n"], r["kind"]
@@ -166,7 +213,8 @@ def rule(r, wrong=None):
     elif kind == "not":
         res = ~a & m
     elif kind in ("shl", "shr"):
-        c = r["imm"] % n if wrong == "w2" else r["imm"]
+        c = r["imm"]
+        c = {"w2": c % n, "count5": c & 31, "count6": c & 63, "count7": c & 127, "count2n": c % (2 * n)}.get(wrong, c)
         if c <= n - 1:
             res = ((a & m) << c) & m if kind == "shl" else (a & m) >> c
         else:
@@ -176,8 +224,12 @@ def rule(r, wrong=None):
         hi, lo = (b, a) if wrong == "w3" else (a, b)
         res = ((hi & mask(h)) << h) | (lo & mask(h))
     else:
+        if wrong in ("narrow8", "narrow16", "narrow32"):
+            m = mask(int(wrong[6:]))
+        if wrong == "swap-test" and kind == "test":
+            a, b = b, a
         if kind == "ortest":
-            t = (a | b) & m
+            t = {"or-xor": a ^ b, "or-add": a + b}.get(wrong, a | b) & m
             z, c = t == 0, t == m
         else:
             z, c = (a & b & m) == 0, (~a & b & m) == 0
@@ -406,7 +458,11 @@ def refuse_wrong(verbose=True):
         if verbose:
             print(f"wrong model {w} ({what}): refused on {len(hit)} of {len(rows())} rows, e.g. {hit[:3]}")
         ok = ok and len(hit) > 0
-    return ok
+    tried, left = reach()
+    if verbose or left:
+        print(f"wrong models per mnemonic (D590): {tried - len(left)} of {tried} (model, mnemonic) pairs refused" + (
+            f"; NOT refused: {', '.join(m + ' ' + w for w, m in left)}" if left else ""))
+    return ok and not left
 
 
 def check():
@@ -504,8 +560,8 @@ def shapes(rs=None):
             if not any(len({r["dst"], r["src1"], r["src2"]}) == 3 and {0, 7} <= {r["dst"], r["src1"], r["src2"]}
                        for r in rr):
                 bad.append(f"{mn}: no row with three distinct registers including k0 and k7")
-        if kind in ("shl", "shr") and sorted(r["imm"] for r in rr) != sorted([0, 1, n - 1, n, 255]):
-            bad.append(f"{mn}: counts {sorted(r['imm'] for r in rr)}, not 0, 1, n-1, n, 255")
+        if kind in ("shl", "shr") and sorted(r["imm"] for r in rr) != sorted([0, 1, n - 1, n, 129, 255]):
+            bad.append(f"{mn}: counts {sorted(r['imm'] for r in rr)}, not 0, 1, n-1, n, 129, 255")
         if kind == "not":
             for what, pick in (("dst = src", lambda r: r["dst"] == r["src1"]), ("k0 into k7", lambda r: (r["dst"], r["src1"]) == (7, 0)),
                                ("k7 into k0", lambda r: (r["dst"], r["src1"]) == (0, 7))):
@@ -540,12 +596,14 @@ def selftest():
         fails += 1
     for line in shapes():
         print(f"FAIL shape {line}"); fails += 1
-    # `shapes` must refuse the set without the rows each shape asks for (gemini's read of #279: it passed all but the last).
+    # `shapes` must refuse the set without the rows each shape asks for (gemini's read of #279: it passed all but the last). A test's
+    # rows are dropped by the (ZF, CF) they read, not by name: D590's rows read pairs under names of their own.
+    pair = lambda r: (bool(rule(r)[1] & ZF), bool(rule(r)[1] & CF))  # noqa: E731
     for what, gone in (("knot's dst = src", lambda r: r["kind"] == "not" and r["dst"] == r["src1"]),
                        ("knot's k0 into k7", lambda r: r["kind"] == "not" and (r["dst"], r["src1"]) == (7, 0)),
                        ("knot's k7 into k0", lambda r: r["kind"] == "not" and (r["dst"], r["src1"]) == (0, 7)),
-                       ("ktest's (1, 0) and (0, 1)", lambda r: r["kind"] == "test" and ("z1c0" in r["name"] or "z0c1" in r["name"])),
-                       ("kortest's (0, 0)", lambda r: r["kind"] == "ortest" and "_mix_" in r["name"]),
+                       ("ktest's (1, 0) and (0, 1)", lambda r: r["kind"] == "test" and pair(r)[0] != pair(r)[1]),
+                       ("kortest's (0, 0)", lambda r: r["kind"] == "ortest" and pair(r) == (False, False)),
                        ("the binary forms' dst = src2", lambda r: r["kind"] == "bin" and r["dst"] == r["src2"])):
         left = [r for r in rows() if not gone(r)]
         if len(left) == len(rows()) or not shapes(left):

@@ -1189,3 +1189,291 @@ AT(kl_ktestq_z0c0_f0_at)
         ktestq %k6, %k2                   /* c4 e1 f8 99 d6 */
         POST
 
+FN(kl_kortestb_top_f1)
+        PRE
+AT(kl_kortestb_top_f1_at)
+        kortestb %k5, %k4                 /* c5 f9 98 e5 */
+        POST
+
+FN(kl_kortestb_top_f0)
+        PRE
+AT(kl_kortestb_top_f0_at)
+        kortestb %k5, %k4                 /* c5 f9 98 e5 */
+        POST
+
+FN(kl_kortestb_ones_f1)
+        PRE
+AT(kl_kortestb_ones_f1_at)
+        kortestb %k6, %k1                 /* c5 f9 98 ce */
+        POST
+
+FN(kl_kortestb_ones_f0)
+        PRE
+AT(kl_kortestb_ones_f0_at)
+        kortestb %k6, %k1                 /* c5 f9 98 ce */
+        POST
+
+FN(kl_kortestb_half_f1)
+        PRE
+AT(kl_kortestb_half_f1_at)
+        kortestb %k3, %k2                 /* c5 f9 98 d3 */
+        POST
+
+FN(kl_kortestb_half_f0)
+        PRE
+AT(kl_kortestb_half_f0_at)
+        kortestb %k3, %k2                 /* c5 f9 98 d3 */
+        POST
+
+FN(kl_ktestb_top_f1)
+        PRE
+AT(kl_ktestb_top_f1_at)
+        ktestb %k1, %k3                   /* c5 f9 99 d9 */
+        POST
+
+FN(kl_ktestb_top_f0)
+        PRE
+AT(kl_ktestb_top_f0_at)
+        ktestb %k1, %k3                   /* c5 f9 99 d9 */
+        POST
+
+FN(kl_ktestb_topn_f1)
+        PRE
+AT(kl_ktestb_topn_f1_at)
+        ktestb %k2, %k6                   /* c5 f9 99 f2 */
+        POST
+
+FN(kl_ktestb_topn_f0)
+        PRE
+AT(kl_ktestb_topn_f0_at)
+        ktestb %k2, %k6                   /* c5 f9 99 f2 */
+        POST
+
+FN(kl_kortestw_top_f1)
+        PRE
+AT(kl_kortestw_top_f1_at)
+        kortestw %k5, %k4                 /* c5 f8 98 e5 */
+        POST
+
+FN(kl_kortestw_top_f0)
+        PRE
+AT(kl_kortestw_top_f0_at)
+        kortestw %k5, %k4                 /* c5 f8 98 e5 */
+        POST
+
+FN(kl_kortestw_ones_f1)
+        PRE
+AT(kl_kortestw_ones_f1_at)
+        kortestw %k6, %k1                 /* c5 f8 98 ce */
+        POST
+
+FN(kl_kortestw_ones_f0)
+        PRE
+AT(kl_kortestw_ones_f0_at)
+        kortestw %k6, %k1                 /* c5 f8 98 ce */
+        POST
+
+FN(kl_kortestw_half_f1)
+        PRE
+AT(kl_kortestw_half_f1_at)
+        kortestw %k3, %k2                 /* c5 f8 98 d3 */
+        POST
+
+FN(kl_kortestw_half_f0)
+        PRE
+AT(kl_kortestw_half_f0_at)
+        kortestw %k3, %k2                 /* c5 f8 98 d3 */
+        POST
+
+FN(kl_ktestw_top_f1)
+        PRE
+AT(kl_ktestw_top_f1_at)
+        ktestw %k1, %k3                   /* c5 f8 99 d9 */
+        POST
+
+FN(kl_ktestw_top_f0)
+        PRE
+AT(kl_ktestw_top_f0_at)
+        ktestw %k1, %k3                   /* c5 f8 99 d9 */
+        POST
+
+FN(kl_ktestw_topn_f1)
+        PRE
+AT(kl_ktestw_topn_f1_at)
+        ktestw %k2, %k6                   /* c5 f8 99 f2 */
+        POST
+
+FN(kl_ktestw_topn_f0)
+        PRE
+AT(kl_ktestw_topn_f0_at)
+        ktestw %k2, %k6                   /* c5 f8 99 f2 */
+        POST
+
+FN(kl_kortestd_top_f1)
+        PRE
+AT(kl_kortestd_top_f1_at)
+        kortestd %k5, %k4                 /* c4 e1 f9 98 e5 */
+        POST
+
+FN(kl_kortestd_top_f0)
+        PRE
+AT(kl_kortestd_top_f0_at)
+        kortestd %k5, %k4                 /* c4 e1 f9 98 e5 */
+        POST
+
+FN(kl_kortestd_ones_f1)
+        PRE
+AT(kl_kortestd_ones_f1_at)
+        kortestd %k6, %k1                 /* c4 e1 f9 98 ce */
+        POST
+
+FN(kl_kortestd_ones_f0)
+        PRE
+AT(kl_kortestd_ones_f0_at)
+        kortestd %k6, %k1                 /* c4 e1 f9 98 ce */
+        POST
+
+FN(kl_kortestd_half_f1)
+        PRE
+AT(kl_kortestd_half_f1_at)
+        kortestd %k3, %k2                 /* c4 e1 f9 98 d3 */
+        POST
+
+FN(kl_kortestd_half_f0)
+        PRE
+AT(kl_kortestd_half_f0_at)
+        kortestd %k3, %k2                 /* c4 e1 f9 98 d3 */
+        POST
+
+FN(kl_ktestd_top_f1)
+        PRE
+AT(kl_ktestd_top_f1_at)
+        ktestd %k1, %k3                   /* c4 e1 f9 99 d9 */
+        POST
+
+FN(kl_ktestd_top_f0)
+        PRE
+AT(kl_ktestd_top_f0_at)
+        ktestd %k1, %k3                   /* c4 e1 f9 99 d9 */
+        POST
+
+FN(kl_ktestd_topn_f1)
+        PRE
+AT(kl_ktestd_topn_f1_at)
+        ktestd %k2, %k6                   /* c4 e1 f9 99 f2 */
+        POST
+
+FN(kl_ktestd_topn_f0)
+        PRE
+AT(kl_ktestd_topn_f0_at)
+        ktestd %k2, %k6                   /* c4 e1 f9 99 f2 */
+        POST
+
+FN(kl_kortestq_top_f1)
+        PRE
+AT(kl_kortestq_top_f1_at)
+        kortestq %k5, %k4                 /* c4 e1 f8 98 e5 */
+        POST
+
+FN(kl_kortestq_top_f0)
+        PRE
+AT(kl_kortestq_top_f0_at)
+        kortestq %k5, %k4                 /* c4 e1 f8 98 e5 */
+        POST
+
+FN(kl_kortestq_ones_f1)
+        PRE
+AT(kl_kortestq_ones_f1_at)
+        kortestq %k6, %k1                 /* c4 e1 f8 98 ce */
+        POST
+
+FN(kl_kortestq_ones_f0)
+        PRE
+AT(kl_kortestq_ones_f0_at)
+        kortestq %k6, %k1                 /* c4 e1 f8 98 ce */
+        POST
+
+FN(kl_kortestq_half_f1)
+        PRE
+AT(kl_kortestq_half_f1_at)
+        kortestq %k3, %k2                 /* c4 e1 f8 98 d3 */
+        POST
+
+FN(kl_kortestq_half_f0)
+        PRE
+AT(kl_kortestq_half_f0_at)
+        kortestq %k3, %k2                 /* c4 e1 f8 98 d3 */
+        POST
+
+FN(kl_ktestq_top_f1)
+        PRE
+AT(kl_ktestq_top_f1_at)
+        ktestq %k1, %k3                   /* c4 e1 f8 99 d9 */
+        POST
+
+FN(kl_ktestq_top_f0)
+        PRE
+AT(kl_ktestq_top_f0_at)
+        ktestq %k1, %k3                   /* c4 e1 f8 99 d9 */
+        POST
+
+FN(kl_ktestq_topn_f1)
+        PRE
+AT(kl_ktestq_topn_f1_at)
+        ktestq %k2, %k6                   /* c4 e1 f8 99 f2 */
+        POST
+
+FN(kl_ktestq_topn_f0)
+        PRE
+AT(kl_ktestq_topn_f0_at)
+        ktestq %k2, %k6                   /* c4 e1 f8 99 f2 */
+        POST
+
+FN(kl_kshiftlb_c129)
+        PRE
+AT(kl_kshiftlb_c129_at)
+        kshiftlb $129, %k6, %k2           /* c4 e3 79 32 d6 81 */
+        POST
+
+FN(kl_kshiftlw_c129)
+        PRE
+AT(kl_kshiftlw_c129_at)
+        kshiftlw $129, %k5, %k3           /* c4 e3 f9 32 dd 81 */
+        POST
+
+FN(kl_kshiftld_c129)
+        PRE
+AT(kl_kshiftld_c129_at)
+        kshiftld $129, %k4, %k4           /* c4 e3 79 33 e4 81 */
+        POST
+
+FN(kl_kshiftlq_c129)
+        PRE
+AT(kl_kshiftlq_c129_at)
+        kshiftlq $129, %k3, %k5           /* c4 e3 f9 33 eb 81 */
+        POST
+
+FN(kl_kshiftrb_c129)
+        PRE
+AT(kl_kshiftrb_c129_at)
+        kshiftrb $129, %k6, %k2           /* c4 e3 79 30 d6 81 */
+        POST
+
+FN(kl_kshiftrw_c129)
+        PRE
+AT(kl_kshiftrw_c129_at)
+        kshiftrw $129, %k5, %k3           /* c4 e3 f9 30 dd 81 */
+        POST
+
+FN(kl_kshiftrd_c129)
+        PRE
+AT(kl_kshiftrd_c129_at)
+        kshiftrd $129, %k4, %k4           /* c4 e3 79 31 e4 81 */
+        POST
+
+FN(kl_kshiftrq_c129)
+        PRE
+AT(kl_kshiftrq_c129_at)
+        kshiftrq $129, %k3, %k5           /* c4 e3 f9 31 eb 81 */
+        POST
+

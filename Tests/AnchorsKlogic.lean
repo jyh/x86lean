@@ -994,6 +994,246 @@ theorem bv_ktestq_z0c0_f0 : kbAgrees (step ⟨.kop (.test .q .k2 .k6), 5⟩ (kbP
     ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x0f0f0f0f0f0f0f0f, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x3c3c3c3c3c3c3c3c, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
     [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x0f0f0f0f0f0f0f0f, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x3c3c3c3c3c3c3c3c, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
 
+/-- set BV row `kortestb_top_f1`: `kortestb %k5, %k4` (c5 f9 98 e5). -/
+theorem bv_kortestb_top_f1 : kbAgrees (step ⟨.kop (.ortest .b .k4 .k5), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a29380, 0xf4e7d6c1b0a39280, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a29380, 0xf4e7d6c1b0a39280, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestb_top_f0`: `kortestb %k5, %k4` (c5 f9 98 e5). -/
+theorem bv_kortestb_top_f0 : kbAgrees (step ⟨.kop (.ortest .b .k4 .k5), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a29380, 0xf4e7d6c1b0a39280, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a29380, 0xf4e7d6c1b0a39280, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestb_ones_f1`: `kortestb %k6, %k1` (c5 f9 98 ce). -/
+theorem bv_kortestb_ones_f1 : kbAgrees (step ⟨.kop (.ortest .b .k1 .k6), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a796ff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a091ff, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a796ff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a091ff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestb_ones_f0`: `kortestb %k6, %k1` (c5 f9 98 ce). -/
+theorem bv_kortestb_ones_f0 : kbAgrees (step ⟨.kop (.ortest .b .k1 .k6), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a796ff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a091ff, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a796ff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a091ff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestb_half_f1`: `kortestb %k3, %k2` (c5 f9 98 d3). -/
+theorem bv_kortestb_half_f1 : kbAgrees (step ⟨.kop (.ortest .b .k2 .k3), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4950f, 0xf2e1d0c7b6a59405, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4950f, 0xf2e1d0c7b6a59405, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestb_half_f0`: `kortestb %k3, %k2` (c5 f9 98 d3). -/
+theorem bv_kortestb_half_f0 : kbAgrees (step ⟨.kop (.ortest .b .k2 .k3), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4950f, 0xf2e1d0c7b6a59405, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4950f, 0xf2e1d0c7b6a59405, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `ktestb_top_f1`: `ktestb %k1, %k3` (c5 f9 99 d9). -/
+theorem bv_ktestb_top_f1 : kbAgrees (step ⟨.kop (.test .b .k3 .k1), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79680, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a59480, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79680, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a59480, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestb_top_f0`: `ktestb %k1, %k3` (c5 f9 99 d9). -/
+theorem bv_ktestb_top_f0 : kbAgrees (step ⟨.kop (.test .b .k3 .k1), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79680, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a59480, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79680, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a59480, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestb_topn_f1`: `ktestb %k2, %k6` (c5 f9 99 f2). -/
+theorem bv_ktestb_topn_f1 : kbAgrees (step ⟨.kop (.test .b .k6 .k2), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a49580, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a09100, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a49580, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a09100, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `ktestb_topn_f0`: `ktestb %k2, %k6` (c5 f9 99 f2). -/
+theorem bv_ktestb_topn_f0 : kbAgrees (step ⟨.kop (.test .b .k6 .k2), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a49580, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a09100, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a49580, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a09100, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `kortestw_top_f1`: `kortestw %k5, %k4` (c5 f8 98 e5). -/
+theorem bv_kortestw_top_f1 : kbAgrees (step ⟨.kop (.ortest .w .k4 .k5), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a28000, 0xf4e7d6c1b0a38000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a28000, 0xf4e7d6c1b0a38000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestw_top_f0`: `kortestw %k5, %k4` (c5 f8 98 e5). -/
+theorem bv_kortestw_top_f0 : kbAgrees (step ⟨.kop (.ortest .w .k4 .k5), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a28000, 0xf4e7d6c1b0a38000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a28000, 0xf4e7d6c1b0a38000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestw_ones_f1`: `kortestw %k6, %k1` (c5 f8 98 ce). -/
+theorem bv_kortestw_ones_f1 : kbAgrees (step ⟨.kop (.ortest .w .k1 .k6), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a7ffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0ffff, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a7ffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0ffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestw_ones_f0`: `kortestw %k6, %k1` (c5 f8 98 ce). -/
+theorem bv_kortestw_ones_f0 : kbAgrees (step ⟨.kop (.ortest .w .k1 .k6), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a7ffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0ffff, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a7ffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0ffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestw_half_f1`: `kortestw %k3, %k2` (c5 f8 98 d3). -/
+theorem bv_kortestw_half_f1 : kbAgrees (step ⟨.kop (.ortest .w .k2 .k3), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a400ff, 0xf2e1d0c7b6a50055, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a400ff, 0xf2e1d0c7b6a50055, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestw_half_f0`: `kortestw %k3, %k2` (c5 f8 98 d3). -/
+theorem bv_kortestw_half_f0 : kbAgrees (step ⟨.kop (.ortest .w .k2 .k3), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a400ff, 0xf2e1d0c7b6a50055, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a400ff, 0xf2e1d0c7b6a50055, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `ktestw_top_f1`: `ktestw %k1, %k3` (c5 f8 99 d9). -/
+theorem bv_ktestw_top_f1 : kbAgrees (step ⟨.kop (.test .w .k3 .k1), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a78000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a58000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a78000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a58000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestw_top_f0`: `ktestw %k1, %k3` (c5 f8 99 d9). -/
+theorem bv_ktestw_top_f0 : kbAgrees (step ⟨.kop (.test .w .k3 .k1), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a78000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a58000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a78000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a58000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestw_topn_f1`: `ktestw %k2, %k6` (c5 f8 99 f2). -/
+theorem bv_ktestw_topn_f1 : kbAgrees (step ⟨.kop (.test .w .k6 .k2), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a48000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a00000, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a48000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a00000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `ktestw_topn_f0`: `ktestw %k2, %k6` (c5 f8 99 f2). -/
+theorem bv_ktestw_topn_f0 : kbAgrees (step ⟨.kop (.test .w .k6 .k2), 4⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a48000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a00000, 0xf6e5d4c3b2a1908f⟩ 0x0)) 4 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a48000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a00000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `kortestd_top_f1`: `kortestd %k5, %k4` (c4 e1 f9 98 e5). -/
+theorem bv_kortestd_top_f1 : kbAgrees (step ⟨.kop (.ortest .d .k4 .k5), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c080000000, 0xf4e7d6c180000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c080000000, 0xf4e7d6c180000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestd_top_f0`: `kortestd %k5, %k4` (c4 e1 f9 98 e5). -/
+theorem bv_kortestd_top_f0 : kbAgrees (step ⟨.kop (.ortest .d .k4 .k5), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c080000000, 0xf4e7d6c180000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c080000000, 0xf4e7d6c180000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestd_ones_f1`: `kortestd %k6, %k1` (c4 e1 f9 98 ce). -/
+theorem bv_kortestd_ones_f1 : kbAgrees (step ⟨.kop (.ortest .d .k1 .k6), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5ffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2ffffffff, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5ffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2ffffffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestd_ones_f0`: `kortestd %k6, %k1` (c4 e1 f9 98 ce). -/
+theorem bv_kortestd_ones_f0 : kbAgrees (step ⟨.kop (.ortest .d .k1 .k6), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5ffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2ffffffff, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5ffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2ffffffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestd_half_f1`: `kortestd %k3, %k2` (c4 e1 f9 98 d3). -/
+theorem bv_kortestd_half_f1 : kbAgrees (step ⟨.kop (.ortest .d .k2 .k3), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c60000ffff, 0xf2e1d0c700005555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c60000ffff, 0xf2e1d0c700005555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestd_half_f0`: `kortestd %k3, %k2` (c4 e1 f9 98 d3). -/
+theorem bv_kortestd_half_f0 : kbAgrees (step ⟨.kop (.ortest .d .k2 .k3), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c60000ffff, 0xf2e1d0c700005555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c60000ffff, 0xf2e1d0c700005555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `ktestd_top_f1`: `ktestd %k1, %k3` (c4 e1 f9 99 d9). -/
+theorem bv_ktestd_top_f1 : kbAgrees (step ⟨.kop (.test .d .k3 .k1), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c580000000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c780000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c580000000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c780000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestd_top_f0`: `ktestd %k1, %k3` (c4 e1 f9 99 d9). -/
+theorem bv_ktestd_top_f0 : kbAgrees (step ⟨.kop (.test .d .k3 .k1), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c580000000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c780000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c580000000, 0xf3e0d1c6b7a4958a, 0xf2e1d0c780000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestd_topn_f1`: `ktestd %k2, %k6` (c4 e1 f9 99 f2). -/
+theorem bv_ktestd_topn_f1 : kbAgrees (step ⟨.kop (.test .d .k6 .k2), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c680000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c200000000, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c680000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c200000000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `ktestd_topn_f0`: `ktestd %k2, %k6` (c4 e1 f9 99 f2). -/
+theorem bv_ktestd_topn_f0 : kbAgrees (step ⟨.kop (.test .d .k6 .k2), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c680000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c200000000, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c680000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c200000000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `kortestq_top_f1`: `kortestq %k5, %k4` (c4 e1 f8 98 e5). -/
+theorem bv_kortestq_top_f1 : kbAgrees (step ⟨.kop (.ortest .q .k4 .k5), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x8000000000000000, 0x8000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x8000000000000000, 0x8000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestq_top_f0`: `kortestq %k5, %k4` (c4 e1 f8 98 e5). -/
+theorem bv_kortestq_top_f0 : kbAgrees (step ⟨.kop (.ortest .q .k4 .k5), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x8000000000000000, 0x8000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x8000000000000000, 0x8000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestq_ones_f1`: `kortestq %k6, %k1` (c4 e1 f8 98 ce). -/
+theorem bv_kortestq_ones_f1 : kbAgrees (step ⟨.kop (.ortest .q .k1 .k6), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xffffffffffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xffffffffffffffff, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xffffffffffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xffffffffffffffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestq_ones_f0`: `kortestq %k6, %k1` (c4 e1 f8 98 ce). -/
+theorem bv_kortestq_ones_f0 : kbAgrees (step ⟨.kop (.ortest .q .k1 .k6), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xffffffffffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xffffffffffffffff, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xffffffffffffffff, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xffffffffffffffff, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `kortestq_half_f1`: `kortestq %k3, %k2` (c4 e1 f8 98 d3). -/
+theorem bv_kortestq_half_f1 : kbAgrees (step ⟨.kop (.ortest .q .k2 .k3), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x00000000ffffffff, 0x0000000055555555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x00000000ffffffff, 0x0000000055555555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kortestq_half_f0`: `kortestq %k3, %k2` (c4 e1 f8 98 d3). -/
+theorem bv_kortestq_half_f0 : kbAgrees (step ⟨.kop (.ortest .q .k2 .k3), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x00000000ffffffff, 0x0000000055555555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x00000000ffffffff, 0x0000000055555555, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `ktestq_top_f1`: `ktestq %k1, %k3` (c4 e1 f8 99 d9). -/
+theorem bv_ktestq_top_f1 : kbAgrees (step ⟨.kop (.test .q .k3 .k1), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0x8000000000000000, 0xf3e0d1c6b7a4958a, 0x8000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0x8000000000000000, 0xf3e0d1c6b7a4958a, 0x8000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestq_top_f0`: `ktestq %k1, %k3` (c4 e1 f8 99 d9). -/
+theorem bv_ktestq_top_f0 : kbAgrees (step ⟨.kop (.test .q .k3 .k1), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0x8000000000000000, 0xf3e0d1c6b7a4958a, 0x8000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0x8000000000000000, 0xf3e0d1c6b7a4958a, 0x8000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x1 = true := by decide
+
+/-- set BV row `ktestq_topn_f1`: `ktestq %k2, %k6` (c4 e1 f8 99 f2). -/
+theorem bv_ktestq_topn_f1 : kbAgrees (step ⟨.kop (.test .q .k6 .k2), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x8000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x0000000000000000, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x8000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x0000000000000000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `ktestq_topn_f0`: `ktestq %k2, %k6` (c4 e1 f8 99 f2). -/
+theorem bv_ktestq_topn_f0 : kbAgrees (step ⟨.kop (.test .q .k6 .k2), 5⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x8000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x0000000000000000, 0xf6e5d4c3b2a1908f⟩ 0x0)) 5 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x8000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0x0000000000000000, 0xf6e5d4c3b2a1908f] 0x40 = true := by decide
+
+/-- set BV row `kshiftlb_c129`: `kshiftlb $129, %k6, %k2` (c4 e3 79 32 d6 81). -/
+theorem bv_kshiftlb_c129 : kbAgrees (step ⟨.kop (.shl .b .k2 .k6 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xffffffffffffff8a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x0000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kshiftlw_c129`: `kshiftlw $129, %k5, %k3` (c4 e3 f9 32 dd 81). -/
+theorem bv_kshiftlw_c129 : kbAgrees (step ⟨.kop (.shl .w .k3 .k5 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xffffffffffff948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0x0000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x8d5 = true := by decide
+
+/-- set BV row `kshiftld_c129`: `kshiftld $129, %k4, %k4` (c4 e3 79 33 e4 81). -/
+theorem bv_kshiftld_c129 : kbAgrees (step ⟨.kop (.shl .d .k4 .k4 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xffffffffb1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x0000000000000000, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kshiftlq_c129`: `kshiftlq $129, %k3, %k5` (c4 e3 f9 33 eb 81). -/
+theorem bv_kshiftlq_c129 : kbAgrees (step ⟨.kop (.shl .q .k5 .k3 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0x0000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x8d5 = true := by decide
+
+/-- set BV row `kshiftrb_c129`: `kshiftrb $129, %k6, %k2` (c4 e3 79 30 d6 81). -/
+theorem bv_kshiftrb_c129 : kbAgrees (step ⟨.kop (.shr .b .k2 .k6 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xffffffffffffff8a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0x0000000000000000, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kshiftrw_c129`: `kshiftrw $129, %k5, %k3` (c4 e3 f9 30 dd 81). -/
+theorem bv_kshiftrw_c129 : kbAgrees (step ⟨.kop (.shr .w .k3 .k5 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xffffffffffff948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0x0000000000000000, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x8d5 = true := by decide
+
+/-- set BV row `kshiftrd_c129`: `kshiftrd $129, %k4, %k4` (c4 e3 79 31 e4 81). -/
+theorem bv_kshiftrd_c129 : kbAgrees (step ⟨.kop (.shr .d .k4 .k4 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xffffffffb1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x0)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0x0000000000000000, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x0 = true := by decide
+
+/-- set BV row `kshiftrq_c129`: `kshiftrq $129, %k3, %k5` (c4 e3 f9 31 eb 81). -/
+theorem bv_kshiftrq_c129 : kbAgrees (step ⟨.kop (.shr .q .k5 .k3 129), 6⟩ (kbPre
+    ⟨0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0xf4e7d6c1b0a3928d, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f⟩ 0x8d5)) 6 kbGprs
+    [0xf1e2d3c4b5a69788, 0xf0e3d2c5b4a79689, 0xf3e0d1c6b7a4958a, 0xf2e1d0c7b6a5948b, 0xf5e6d7c0b1a2938c, 0x0000000000000000, 0xf7e4d5c2b3a0918e, 0xf6e5d4c3b2a1908f] 0x8d5 = true := by decide
+
 -- ⟦SET BV KLOGIC PINS END⟧
 
 /-- D569 §9 (Z2-2 step 2): `kmovTable`'s rows after the moves (X86/Coverage.lean), the census's credit for set BV, are

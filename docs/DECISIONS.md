@@ -44987,3 +44987,23 @@ register. They are how compiled code combines and tests masks, so the masking la
   - §2 above and D570 §3c: the history baseline kept 98 rows holding 96 distinct keys, not 96 rows.
 - **Waits for the merge:** the same "moves" wording in four docstrings and comments (`X86/Syntax.lean` two, `X86/Semantics.lean` two). They are
   `.lean` files, so a change before the merge would owe a new K.
+
+## D590 — Row 299 (O4): the pins of the opmask logic that could not tell a wrong model, found by kent's read of #279; 48 rows, and the wrong models asked PER MNEMONIC
+
+**Why.** kent read #279's Lean model at 039d75c3 and found no wrong behaviour, and three holes in what set BV's 189 rows can catch: KORTEST's OR
+was never told from an XOR or an ADD, because every row's sources are disjoint (F1); KORTEST and KTEST were never told from a narrower read,
+because every source is byte-periodic (F2); and the shifts were never told from a masked count, because n and 255 both mask to a count at or above n or to 0 (F3).
+
+**The reason the selftest was green.** Each of its wrong models had to be refused on ONE row of the set. Asked per mnemonic, ten models over the
+mnemonics each reaches are 56 pairs, and the old rows refuse 10 of them.
+
+### 1. The rows, appended: none of the 189 moves
+- KORTEST, each width, with both sources the top bit alone (OR gives it; XOR, ADD and any narrower read give 0), both all ones, and the low half
+  all ones (a narrower read sees all ones). KTEST with the top bit in both sources, and in the second only. Each with the flags in all set and all clear.
+- Every shift at count 129, which every mask of seven bits or fewer takes to 1.
+- 48 rows: 237. **56 of 56 pairs are refused**, and `--selftest` asks it (`reach`).
+
+### 2. Predictions
+- **P1.** Set BV's 237 rows read 0 disagreements on an Intel and an AMD part.
+- **P2.** The kernel proves all 237 pins with no change to the model.
+- **P3.** The census does not move: no mnemonic is added.
