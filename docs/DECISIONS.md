@@ -45402,3 +45402,16 @@ masked operation, and F2 is that compare.
   `Tests.AnchorsKmask`'s; ci.yml dispatched and read by job; the prose-Lean re-reads at the PR; Z2-4's K.
 
 ---
+### 12. P6 HELD
+- The full differential at z2-4 055e8b3f (yukon, 12-17 20:18-20:25 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's
+  whole-run line, field for field, as D571 §13's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail (a `lake build X86 Tests X86Native` under the fleet lock) was stopped by pid after the
+  verdict. No process of the tree was left, and nothing holds the lock file.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure it named, and MISSED in its letter on
+  three surfaces §9 did not list (§11).
+- **Owed:** `Tests.AnchorsKcmp`'s registrations beside `Tests.AnchorsKmask`'s (katmai after KZ11, `@ku`, the runner pool)
+  before Z2-4's K · ci.yml dispatched on z2-4 and read by job (after #279's CI) · merges forward (z2-2 → z2-3 → z2-4) ·
+  the prose-Lean re-reads at Z2-3/Z2-4's PRs.
+
+---
