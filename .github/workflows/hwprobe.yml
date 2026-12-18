@@ -5021,6 +5021,60 @@ jobs:
           name: evexkm-${{ matrix.os }}
           path: hwprobe/evexkm*.out
 
+      # D592 (set CJ, row 301): AN EMBEDDED BROADCAST in an integer compare into a mask and in a blend selected by one: every doubleword and
+      # quadword row of kcmpTable and such blend of kselTable. Set CE's probe with -DKF_ZOUT alone (no CPUID bit beyond set AT's four).
+      - name: EVEX broadcasts into a mask and blends (set CJ), derived twice; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkb_rows.py --selftest
+          python3 mk_evexkb_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkb_rows.py ${v:+--$v} > evexkb_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkb_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkb_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexkb_probe${v:+_$v} evexkb_build${v:+_$v}.c evexkb_ops.S
+          done
+
+      - name: EVEX broadcasts into a mask and blends, controls (set CJ; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkb_probe_plant > evexkb_plant.out; rc_plant=$?
+          ./evexkb_probe_plant-op > evexkb_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkb_plant.out || true
+          grep '^REFUSED' evexkb_plant-op.out || true
+          echo "evexkb plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkb_plant.out)" = 1
+          grep -q '^DIFF kb_vptestmd_y_1_1_k6_hi .*K REGISTERS DIFFER' evexkb_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kb_i_vpcmpeqd_z_4_17_n:' evexkb_plant-op.out
+
+      - name: EVEX broadcasts into a mask and blends, referee (set CJ; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkb_probe > evexkb.out; rc=$?
+          set -e
+          head -3 evexkb.out
+          grep -E '^DIFF|^REFUSED' evexkb.out || true
+          tail -1 evexkb.out
+          n=$(python3 mk_evexkb_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkb probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0$" evexkb.out
+
+      - name: EVEX broadcasts into a mask and blends (set CJ), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkb-${{ matrix.os }}
+          path: hwprobe/evexkb*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.
