@@ -71,7 +71,10 @@ the wrong one for deciding what is hot at run time.
 ⚠️ It is an **UPPER BOUND on form-level coverage.** This tool maps a MNEMONIC to
 a roster name; the model covers FORMS. An addressing mode or operand shape the
 model lacks is still counted as covered if the mnemonic matches, so the
-remaining error is in the flattering direction and is not measured.
+remaining error is in the flattering direction. ⭐ D599 measured it: the one
+address the model cannot say (32-bit) has its own bucket below, and
+`docs/FORM-COVERAGE.md` counts the covered instances whose operand shape or
+address no differential vector has run.
 
 **What decides whether a form is in scope at all** is the register file its
 operands name and the prefix it carries, and every bucket is ruled on

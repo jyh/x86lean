@@ -44268,3 +44268,14 @@ user-space ones, equal the published figures to the instruction.
 - **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
 - **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
   a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
+
+### 4. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** Covered falls by 327: ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6. The bucket holds exactly those; every column's total, every other bucket and the kernel column
+  are unmoved. Six new arms were red on the old rule. One old arm, `67 62 …` as a prefixed EVEX move, was an instance of the new bucket: its line keeps an arm, and a `64` prefix takes its place.
+- **P2 REFUTED by one pair.** 86 shapes and 131,648 instances, not 85 and 130,965, over the 11,295,136 sealed. The 683 are `rep retq`: the scratch pass keyed the mnemonic alone and
+  the tool keys what objdump prints, so the prefixed return is a form of its own, which no vector runs. The tool is right and the prediction was the scratch pass's.
+- **P3 HELD.** Addresses: 349,768 of 3,669,645 covered instances with an address (9.53 %), over 15 kinds; the vectors run 7 of the corpus's 22. Every kind with a scale of 1, 2 or 8 is among the 15.
+- **P4 HELD, after two arms were added.** The census's four mutants (§3's first three, and the bucket ruled in scope) are each caught by an arm of their own. Of the tool's eleven, two passed the first
+  selftest: a shape asked of every mnemonic, and `%riz` read as an index. Each has its arm now, 11 of 11. `--check` was driven on two plants in a clone: a vector added, and a corpus count changed; both red.
+- **What one vector is worth:** the first plant, `movw %ax, (%rbx,%rcx,2)`, takes 39,180 instances off the first table and 46,406 off the second.
+- **Owed to row 311:** the vectors. The page names them in order.
