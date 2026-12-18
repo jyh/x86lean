@@ -1769,6 +1769,376 @@
 ],
 [
 "silicon-evex",
+"kaddb",
+"k,k,k",
+{
+"dav1d": 1,
+"x264": 17
+}
+],
+[
+"silicon-evex",
+"kaddw",
+"k,k,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"kandnd",
+"k,k,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"kandnq",
+"k,k,k",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-evex",
+"kandnw",
+"k,k,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"kandq",
+"k,k,k",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"kandw",
+"k,k,k",
+{
+"glibc": 2,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"kmovb",
+"k,k",
+{
+"dav1d": 63,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"kmovb",
+"r32,k",
+{
+"dav1d": 22,
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"kmovd",
+"k,r32",
+{
+"dav1d": 12,
+"glibc": 602
+}
+],
+[
+"silicon-evex",
+"kmovd",
+"r32,k",
+{
+"dav1d": 12,
+"glibc": 4,
+"x264": 21
+}
+],
+[
+"silicon-evex",
+"kmovq",
+"k,k",
+{
+"dav1d": 24
+}
+],
+[
+"silicon-evex",
+"kmovq",
+"k,r64",
+{
+"coreutils": 1,
+"glibc": 113,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"kmovq",
+"m,k",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"kmovq",
+"r64,k",
+{
+"dav1d": 22,
+"glibc": 1,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"kmovw",
+"k,k",
+{
+"dav1d": 35,
+"x264": 8
+}
+],
+[
+"silicon-evex",
+"kmovw",
+"k,m",
+{
+"glibc": 96
+}
+],
+[
+"silicon-evex",
+"kmovw",
+"k,r32",
+{
+"dav1d": 3,
+"glibc": 52,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"kmovw",
+"m,k",
+{
+"dav1d": 8,
+"ffmpeg": 2,
+"glibc": 96
+}
+],
+[
+"silicon-evex",
+"kmovw",
+"r32,k",
+{
+"dav1d": 13,
+"glibc": 2,
+"x264": 12
+}
+],
+[
+"silicon-evex",
+"knotd",
+"k,k",
+{
+"dav1d": 9
+}
+],
+[
+"silicon-evex",
+"knotq",
+"k,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"knotw",
+"k,k",
+{
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"kord",
+"k,k,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"kortestb",
+"k,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"kortestd",
+"k,k",
+{
+"glibc": 46,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"kortestq",
+"k,k",
+{
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"kortestw",
+"k,k",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"korw",
+"k,k,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"kshiftlb",
+"i,k,k",
+{
+"dav1d": 4,
+"x264": 22
+}
+],
+[
+"silicon-evex",
+"kshiftlw",
+"i,k,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"kshiftrb",
+"i,k,k",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"kshiftrd",
+"i,k,k",
+{
+"x264": 9
+}
+],
+[
+"silicon-evex",
+"kshiftrq",
+"i,k,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"kshiftrw",
+"i,k,k",
+{
+"dav1d": 1,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"ktestq",
+"k,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"ktestw",
+"k,k",
+{
+"dav1d": 2,
+"x264": 10
+}
+],
+[
+"silicon-evex",
+"kunpckbw",
+"k,k,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"kunpckdq",
+"k,k,k",
+{
+"dav1d": 1,
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"kunpckwd",
+"k,k,k",
+{
+"dav1d": 1,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"kxnorb",
+"k,k,k",
+{
+"dav1d": 20,
+"x264": 17
+}
+],
+[
+"silicon-evex",
+"kxnord",
+"k,k,k",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"kxnorw",
+"k,k,k",
+{
+"dav1d": 17,
+"glibc": 34
+}
+],
+[
+"silicon-evex",
 "vaddpd",
 "m,z,z",
 {
@@ -1797,6 +2167,14 @@
 "{rn-sae},z,z,z",
 {
 "glibc": 40
+}
+],
+[
+"silicon-evex",
+"vaddpd",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 8
 }
 ],
 [
@@ -1833,10 +2211,18 @@
 ],
 [
 "silicon-evex",
+"vaddps",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
 "valignq",
 "i,y,y,y",
 {
-"dav1d": 3
+"dav1d": 4
 }
 ],
 [
@@ -1913,6 +2299,38 @@
 ],
 [
 "silicon-evex",
+"vblendmpd",
+"m,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vblendmpd",
+"z,z,z{%k}",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vblendmps",
+"m,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vblendmps",
+"z,z,z{%k}",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
 "vbroadcastf32x4",
 "m,z",
 {
@@ -1924,7 +2342,7 @@
 "vbroadcasti32x4",
 "m,y",
 {
-"dav1d": 87,
+"dav1d": 95,
 "ffmpeg": 5,
 "x264": 14
 }
@@ -1937,6 +2355,15 @@
 "dav1d": 300,
 "ffmpeg": 5,
 "x264": 21
+}
+],
+[
+"silicon-evex",
+"vbroadcasti32x4",
+"m,z{%k}",
+{
+"dav1d": 2,
+"x264": 10
 }
 ],
 [
@@ -1962,6 +2389,14 @@
 "m,z",
 {
 "x264": 4
+}
+],
+[
+"silicon-evex",
+"vbroadcasti64x2",
+"m,z{%k}",
+{
+"x264": 8
 }
 ],
 [
@@ -1994,6 +2429,222 @@
 "x,z",
 {
 "glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmpeqps",
+"{sae},z,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmpge_oqpd",
+"{sae},z,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcmpge_oqps",
+"{sae},z,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmpgt_oqpd",
+"m,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmpgt_oqps",
+"{sae},z,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmple_oqpd",
+"m,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcmple_oqpd",
+"{sae},z,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vcmple_oqps",
+"m,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmple_oqps",
+"{sae},z,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vcmplt_oqpd",
+"m,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmplt_oqpd",
+"{sae},z,z,k",
+{
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"vcmplt_oqps",
+"{sae},z,z,k",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vcmpneqpd",
+"{sae},z,z,k",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vcmpneqps",
+"{sae},z,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vcmpngt_uqpd",
+"{sae},z,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vcmpngt_uqps",
+"{sae},z,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmpnle_uqpd",
+"m,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcmpnle_uqpd",
+"{sae},z,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcmpnle_uqps",
+"m,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmpnle_uqps",
+"{sae},z,z,k",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vcmpnlt_uqpd",
+"m,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vcmpnlt_uqpd",
+"z,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmpnlt_uqpd",
+"{sae},z,z,k",
+{
+"glibc": 9
+}
+],
+[
+"silicon-evex",
+"vcmpnlt_uqps",
+"{sae},z,z,k",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vcmpunordpd",
+"z,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vcmpunordpd",
+"{sae},z,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vcmpunordps",
+"{sae},z,z,k",
+{
+"glibc": 2
 }
 ],
 [
@@ -2054,10 +2705,34 @@
 ],
 [
 "silicon-evex",
+"vcvtps2pd",
+"{sae},y,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
 "vcvttps2dq",
 "z,z",
 {
 "x264": 4
+}
+],
+[
+"silicon-evex",
+"vdivpd",
+"{rn-sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vdivps",
+"{rn-sae},z,z,z",
+{
+"x264": 2
 }
 ],
 [
@@ -2083,6 +2758,7 @@
 "i,y,x",
 {
 "dav1d": 75,
+"vpx": 1,
 "x264": 14
 }
 ],
@@ -2397,6 +3073,78 @@
 ],
 [
 "silicon-evex",
+"vfpclasspd",
+"i,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vfpclassps",
+"i,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vgatherdpd",
+"m,z{%k}",
+{
+"glibc": 23
+}
+],
+[
+"silicon-evex",
+"vgatherdps",
+"m,z{%k}",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vgatherqpd",
+"m,z{%k}",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vgetexppd",
+"{sae},z,z",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vgetexpps",
+"{sae},z,z",
+{
+"glibc": 13
+}
+],
+[
+"silicon-evex",
+"vgetmantpd",
+"i,{sae},z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vgetmantps",
+"i,{sae},z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
 "vgf2p8affineqb",
 "i,m{1to8},z,z",
 {
@@ -2424,7 +3172,7 @@
 "vinserti32x4",
 "i,m,y,y",
 {
-"dav1d": 127,
+"dav1d": 141,
 "ffmpeg": 2,
 "x264": 55
 }
@@ -2437,6 +3185,14 @@
 "dav1d": 309,
 "ffmpeg": 2,
 "x264": 123
+}
+],
+[
+"silicon-evex",
+"vinserti32x4",
+"i,m,z,z{%k}",
+{
+"dav1d": 6
 }
 ],
 [
@@ -2483,6 +3239,14 @@
 ],
 [
 "silicon-evex",
+"vinserti64x2",
+"i,m,z,z{%k}",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
 "vinserti64x4",
 "i,m,z,z",
 {
@@ -2499,6 +3263,54 @@
 ],
 [
 "silicon-evex",
+"vmaxpd",
+"{sae},z,z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vmaxps",
+"{sae},z,z,z",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vminpd",
+"{sae},z,z,z",
+{
+"glibc": 7
+}
+],
+[
+"silicon-evex",
+"vminpd",
+"{sae},z,z,z{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vminps",
+"{sae},z,z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vminps",
+"{sae},z,z,z{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
 "vmovaps",
 "m,z",
 {
@@ -2511,6 +3323,14 @@
 "z,m",
 {
 "glibc": 10,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovaps",
+"z,m{%k}",
+{
 "x264": 4
 }
 ],
@@ -2565,6 +3385,22 @@
 ],
 [
 "silicon-evex",
+"vmovddup",
+"m,y{%k}",
+{
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vmovddup",
+"m,z{%k}",
+{
+"x264": 8
+}
+],
+[
+"silicon-evex",
 "vmovdqa32",
 "m,x",
 {
@@ -2577,7 +3413,7 @@
 "vmovdqa32",
 "m,y",
 {
-"dav1d": 239,
+"dav1d": 255,
 "ffmpeg": 1,
 "x264": 14
 }
@@ -2615,7 +3451,7 @@
 "vmovdqa32",
 "y,m",
 {
-"dav1d": 214,
+"dav1d": 231,
 "x264": 4
 }
 ],
@@ -2640,10 +3476,43 @@
 [
 "silicon-evex",
 "vmovdqa32",
+"z,m{%k}",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
 "z,z",
 {
 "dav1d": 1384,
 "x264": 5
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"z,z{%k}",
+{
+"dav1d": 24,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovdqa32",
+"z,z{%k}{z}",
+{
+"dav1d": 6
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"m,x",
+{
+"glibc": 10
 }
 ],
 [
@@ -2661,6 +3530,14 @@
 {
 "coreutils": 14,
 "glibc": 49
+}
+],
+[
+"silicon-evex",
+"vmovdqa64",
+"x,m",
+{
+"glibc": 10
 }
 ],
 [
@@ -2700,6 +3577,71 @@
 ],
 [
 "silicon-evex",
+"vmovdqa64",
+"z,z{%k}",
+{
+"dav1d": 9,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"m,z{%k}",
+{
+"dav1d": 21
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"m,z{%k}{z}",
+{
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"x,m{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"y,y{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"z,m{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"z,z{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vmovdqu16",
+"z,z{%k}{z}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
 "vmovdqu32",
 "m,x",
 {
@@ -2721,11 +3663,43 @@
 [
 "silicon-evex",
 "vmovdqu32",
+"m,y{%k}",
+{
+"dav1d": 18
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,y{%k}{z}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
 "m,z",
 {
 "dav1d": 338,
 "ffmpeg": 12,
 "x264": 37
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,z{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
+"m,z{%k}{z}",
+{
+"x264": 3
 }
 ],
 [
@@ -2748,11 +3722,27 @@
 [
 "silicon-evex",
 "vmovdqu32",
+"y,m{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu32",
 "z,m",
 {
 "dav1d": 13,
 "ffmpeg": 3,
 "x264": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"m,x",
+{
+"glibc": 4
 }
 ],
 [
@@ -2770,6 +3760,14 @@
 {
 "glibc": 82,
 "vpx": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"m,z{%k}",
+{
+"dav1d": 4
 }
 ],
 [
@@ -2794,6 +3792,79 @@
 "z,m",
 {
 "glibc": 56
+}
+],
+[
+"silicon-evex",
+"vmovdqu64",
+"z,m{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"m,y{%k}",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"m,y{%k}{z}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"m,z{%k}{z}",
+{
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"x,m{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"y,m{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"y,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"z,m{%k}",
+{
+"dav1d": 8,
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vmovdqu8",
+"z,z{%k}",
+{
+"dav1d": 51
 }
 ],
 [
@@ -2924,6 +3995,22 @@
 ],
 [
 "silicon-evex",
+"vmulpd",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vmulps",
+"m,z,z{%k}{z}",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
 "vmulps",
 "z,z,z",
 {
@@ -2941,10 +4028,26 @@
 ],
 [
 "silicon-evex",
+"vmulps",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
 "vorpd",
 "m,z,z",
 {
 "glibc": 2
+}
+],
+[
+"silicon-evex",
+"vorpd",
+"m,z,z{%k}",
+{
+"glibc": 1
 }
 ],
 [
@@ -2966,6 +4069,14 @@
 [
 "silicon-evex",
 "vorps",
+"m,z,z{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vorps",
 "z,z,z",
 {
 "glibc": 12
@@ -2977,6 +4088,14 @@
 "z,z",
 {
 "x264": 4
+}
+],
+[
+"silicon-evex",
+"vpabsb",
+"z,z{%k}{z}",
+{
+"coreutils": 1
 }
 ],
 [
@@ -3090,6 +4209,14 @@
 ],
 [
 "silicon-evex",
+"vpacksswb",
+"z,z,z{%k}",
+{
+"dav1d": 13
+}
+],
+[
+"silicon-evex",
 "vpackusdw",
 "x,x,x",
 {
@@ -3124,10 +4251,26 @@
 [
 "silicon-evex",
 "vpackuswb",
+"x,x,x{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpackuswb",
 "y,y,y",
 {
 "dav1d": 27,
 "x264": 1
+}
+],
+[
+"silicon-evex",
+"vpackuswb",
+"y,y,y{%k}",
+{
+"dav1d": 1
 }
 ],
 [
@@ -3141,10 +4284,42 @@
 ],
 [
 "silicon-evex",
+"vpackuswb",
+"z,z,z{%k}",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpaddb",
+"x,x,x{%k}",
+{
+"glibc": 24
+}
+],
+[
+"silicon-evex",
 "vpaddb",
 "y,y,y",
 {
 "dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpaddb",
+"y,y,y{%k}",
+{
+"glibc": 68
+}
+],
+[
+"silicon-evex",
+"vpaddb",
+"y,y,y{%k}{z}",
+{
+"x264": 2
 }
 ],
 [
@@ -3167,9 +4342,25 @@
 [
 "silicon-evex",
 "vpaddd",
+"m,z,z{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpaddd",
 "m{1to16},z,z",
 {
 "dav1d": 45
+}
+],
+[
+"silicon-evex",
+"vpaddd",
+"m{1to16},z,z{%k}",
+{
+"dav1d": 1
 }
 ],
 [
@@ -3211,6 +4402,14 @@
 ],
 [
 "silicon-evex",
+"vpaddd",
+"z,z,z{%k}",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
 "vpaddq",
 "m,z,z",
 {
@@ -3240,6 +4439,22 @@
 "z,z,z",
 {
 "dav1d": 71
+}
+],
+[
+"silicon-evex",
+"vpaddsb",
+"z,z,z{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpaddsb",
+"z,z,z{%k}{z}",
+{
+"dav1d": 8
 }
 ],
 [
@@ -3326,6 +4541,22 @@
 [
 "silicon-evex",
 "vpaddw",
+"x,x,x{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"x,x,x{%k}{z}",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpaddw",
 "y,y,y",
 {
 "dav1d": 79,
@@ -3335,10 +4566,35 @@
 [
 "silicon-evex",
 "vpaddw",
+"y,y,y{%k}{z}",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vpaddw",
 "z,z,z",
 {
 "dav1d": 1593,
 "x264": 53
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"z,z,z{%k}",
+{
+"dav1d": 2,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpaddw",
+"z,z,z{%k}{z}",
+{
+"x264": 2
 }
 ],
 [
@@ -3360,6 +4616,14 @@
 [
 "silicon-evex",
 "vpalignr",
+"i,x,x,x{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpalignr",
 "i,y,y,y",
 {
 "dav1d": 8
@@ -3368,9 +4632,25 @@
 [
 "silicon-evex",
 "vpalignr",
+"i,y,y,y{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpalignr",
 "i,z,z,z",
 {
 "dav1d": 69
+}
+],
+[
+"silicon-evex",
+"vpalignr",
+"i,z,z,z{%k}",
+{
+"dav1d": 32
 }
 ],
 [
@@ -3388,6 +4668,14 @@
 {
 "dav1d": 2,
 "glibc": 17
+}
+],
+[
+"silicon-evex",
+"vpandd",
+"m,z,z{%k}",
+{
+"glibc": 5
 }
 ],
 [
@@ -3445,10 +4733,26 @@
 ],
 [
 "silicon-evex",
+"vpandnd",
+"z,z,z{%k}",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
 "vpandnq",
 "z,z,z",
 {
 "glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpandnq",
+"z,z,z{%k}",
+{
+"glibc": 17
 }
 ],
 [
@@ -3518,9 +4822,66 @@
 [
 "silicon-evex",
 "vpavgw",
+"y,y,y{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpavgw",
 "z,z,z",
 {
 "dav1d": 58
+}
+],
+[
+"silicon-evex",
+"vpavgw",
+"z,z,z{%k}{z}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpblendmb",
+"y,y,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpblendmb",
+"z,z,z{%k}",
+{
+"dav1d": 59
+}
+],
+[
+"silicon-evex",
+"vpblendmd",
+"m{1to4},x,x{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpblendmd",
+"z,z,z{%k}",
+{
+"dav1d": 4,
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"vpblendmw",
+"z,z,z{%k}",
+{
+"dav1d": 35
 }
 ],
 [
@@ -3529,6 +4890,14 @@
 "m,z",
 {
 "dav1d": 26
+}
+],
+[
+"silicon-evex",
+"vpbroadcastb",
+"m,z{%k}",
+{
+"dav1d": 2
 }
 ],
 [
@@ -3544,7 +4913,7 @@
 "vpbroadcastb",
 "r32,y",
 {
-"dav1d": 14,
+"dav1d": 16,
 "glibc": 10
 }
 ],
@@ -3593,10 +4962,27 @@
 [
 "silicon-evex",
 "vpbroadcastd",
+"m,x{%k}",
+{
+"x264": 100
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
 "m,y",
 {
 "dav1d": 114,
 "ffmpeg": 14
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"m,y{%k}",
+{
+"dav1d": 13,
+"x264": 8
 }
 ],
 [
@@ -3612,9 +4998,17 @@
 [
 "silicon-evex",
 "vpbroadcastd",
+"m,z{%k}",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
 "r32,y",
 {
-"dav1d": 7,
+"dav1d": 11,
 "glibc": 5,
 "x264": 2
 }
@@ -3627,6 +5021,14 @@
 "dav1d": 12,
 "glibc": 4,
 "x264": 12
+}
+],
+[
+"silicon-evex",
+"vpbroadcastd",
+"r32,z{%k}{z}",
+{
+"glibc": 12
 }
 ],
 [
@@ -3647,10 +5049,26 @@
 ],
 [
 "silicon-evex",
+"vpbroadcastmw2d",
+"k,z",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
 "vpbroadcastq",
 "m,x",
 {
 "dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"m,x{%k}",
+{
+"x264": 70
 }
 ],
 [
@@ -3665,10 +5083,36 @@
 [
 "silicon-evex",
 "vpbroadcastq",
+"m,y{%k}",
+{
+"dav1d": 12,
+"x264": 114
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
 "m,z",
 {
 "dav1d": 84,
 "glibc": 7
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"m,z{%k}",
+{
+"dav1d": 7,
+"x264": 16
+}
+],
+[
+"silicon-evex",
+"vpbroadcastq",
+"r64,z{%k}{z}",
+{
+"glibc": 8
 }
 ],
 [
@@ -3698,9 +5142,18 @@
 [
 "silicon-evex",
 "vpbroadcastw",
+"m,z{%k}",
+{
+"dav1d": 5
+}
+],
+[
+"silicon-evex",
+"vpbroadcastw",
 "r32,x",
 {
-"dav1d": 1
+"dav1d": 1,
+"x264": 2
 }
 ],
 [
@@ -3755,6 +5208,596 @@
 ],
 [
 "silicon-evex",
+"vpcmpeqb",
+"m,x,k",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"m,x,k{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"m,y,k",
+{
+"dav1d": 8,
+"glibc": 86
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"m,y,k{%k}",
+{
+"glibc": 22
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"m,z,k",
+{
+"coreutils": 2,
+"glibc": 36
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"x,x,k{%k}",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"y,y,k",
+{
+"glibc": 17
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"y,y,k{%k}",
+{
+"glibc": 22
+}
+],
+[
+"silicon-evex",
+"vpcmpeqb",
+"z,z,k",
+{
+"dav1d": 8,
+"glibc": 13
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"m,x,k{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"m,y,k",
+{
+"glibc": 59
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"m,y,k{%k}",
+{
+"glibc": 22
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"m,z,k",
+{
+"glibc": 26
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"x,x,k{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"y,y,k",
+{
+"glibc": 15
+}
+],
+[
+"silicon-evex",
+"vpcmpeqd",
+"z,z,k",
+{
+"glibc": 13
+}
+],
+[
+"silicon-evex",
+"vpcmpgtb",
+"m,x,k{%k}",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpgtb",
+"x,x,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpgtb",
+"y,y,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpgtb",
+"y,y,k{%k}",
+{
+"dav1d": 12
+}
+],
+[
+"silicon-evex",
+"vpcmpgtb",
+"z,z,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpgtd",
+"m,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpgtd",
+"m,z,k{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpgtd",
+"z,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpcmpgtq",
+"z,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpgtw",
+"m,y,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpgtw",
+"y,y,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpgtw",
+"z,z,k",
+{
+"dav1d": 33
+}
+],
+[
+"silicon-evex",
+"vpcmpled",
+"m,z,k",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpcmpled",
+"z,z,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpleub",
+"z,z,k{%k}",
+{
+"dav1d": 24
+}
+],
+[
+"silicon-evex",
+"vpcmpleud",
+"z,z,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpcmplew",
+"z,z,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpcmplew",
+"z,z,k{%k}",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpcmpltd",
+"m,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpltd",
+"m,z,k{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpltub",
+"x,x,k",
+{
+"glibc": 24
+}
+],
+[
+"silicon-evex",
+"vpcmpltub",
+"y,y,k",
+{
+"dav1d": 2,
+"glibc": 68
+}
+],
+[
+"silicon-evex",
+"vpcmpltub",
+"z,z,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpcmpltud",
+"z,z,k{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpltuw",
+"y,y,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpltw",
+"z,z,k",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"m,y,k",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"m,y,k{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"m,z,k",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"y,y,k",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"y,y,k{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"z,z,k",
+{
+"glibc": 18
+}
+],
+[
+"silicon-evex",
+"vpcmpneqb",
+"z,z,k{%k}",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"m,y,k",
+{
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"m,y,k{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"m,z,k",
+{
+"glibc": 1,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"y,y,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"y,y,k{%k}",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"z,z,k",
+{
+"glibc": 12
+}
+],
+[
+"silicon-evex",
+"vpcmpneqd",
+"z,z,k{%k}",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpnequb",
+"m,y,k",
+{
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vpcmpnequb",
+"m,y,k{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpnequb",
+"z,z,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpcmpneqw",
+"m,z,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpneqw",
+"z,z,k",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpnled",
+"m{1to16},z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpnleub",
+"x,x,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpnleub",
+"y,y,k",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vpcmpnleub",
+"z,z,k",
+{
+"dav1d": 41,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpnleud",
+"m{1to16},z,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpnleuw",
+"m,y,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpnlew",
+"z,z,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpcmpnltd",
+"m,z,k",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vpcmpnltd",
+"m,z,k{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vpcmpnltq",
+"m,z,k",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpcmpnltuw",
+"x,x,k",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpcompressd",
+"z,z{%k}{z}",
+{
+"x264": 4
+}
+],
+[
+"silicon-evex",
 "vpconflictd",
 "z,z",
 {
@@ -3774,7 +5817,8 @@
 "vpdpbusd",
 "x,x,x",
 {
-"dav1d": 21
+"dav1d": 24,
+"ffmpeg": 2
 }
 ],
 [
@@ -3832,7 +5876,7 @@
 "vpdpwssd",
 "x,x,x",
 {
-"dav1d": 43
+"dav1d": 46
 }
 ],
 [
@@ -3840,7 +5884,7 @@
 "vpdpwssd",
 "y,y,y",
 {
-"dav1d": 63
+"dav1d": 67
 }
 ],
 [
@@ -3856,7 +5900,7 @@
 "vpermb",
 "m,y,y",
 {
-"dav1d": 10
+"dav1d": 15
 }
 ],
 [
@@ -3870,10 +5914,26 @@
 [
 "silicon-evex",
 "vpermb",
+"x,x,x",
+{
+"ffmpeg": 2
+}
+],
+[
+"silicon-evex",
+"vpermb",
 "y,y,y",
 {
-"dav1d": 29,
+"dav1d": 33,
 "ffmpeg": 18
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"y,y,y{%k}",
+{
+"dav1d": 1
 }
 ],
 [
@@ -3883,6 +5943,22 @@
 {
 "dav1d": 599,
 "ffmpeg": 17
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"z,z,z{%k}",
+{
+"dav1d": 23
+}
+],
+[
+"silicon-evex",
+"vpermb",
+"z,z,z{%k}{z}",
+{
+"ffmpeg": 2
 }
 ],
 [
@@ -3909,6 +5985,22 @@
 {
 "dav1d": 32,
 "x264": 3
+}
+],
+[
+"silicon-evex",
+"vpermd",
+"z,z,z{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpermd",
+"z,z,z{%k}{z}",
+{
+"x264": 2
 }
 ],
 [
@@ -4178,10 +6270,51 @@
 ],
 [
 "silicon-evex",
+"vpermw",
+"z,z,z{%k}",
+{
+"dav1d": 10
+}
+],
+[
+"silicon-evex",
 "vpextrd",
 "i,x,m",
 {
 "dav1d": 75
+}
+],
+[
+"silicon-evex",
+"vpgatherdd",
+"m,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpgatherdd",
+"m,z{%k}",
+{
+"dav1d": 41,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpgatherdq",
+"m,z{%k}",
+{
+"dav1d": 54
+}
+],
+[
+"silicon-evex",
+"vpgatherqq",
+"m,z{%k}",
+{
+"x264": 1
 }
 ],
 [
@@ -4234,6 +6367,14 @@
 "dav1d": 596,
 "ffmpeg": 1,
 "x264": 20
+}
+],
+[
+"silicon-evex",
+"vpmaddubsw",
+"z,z,z{%k}",
+{
+"dav1d": 8
 }
 ],
 [
@@ -4308,6 +6449,14 @@
 ],
 [
 "silicon-evex",
+"vpmaxsw",
+"z,z,z{%k}{z}",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
 "vpmaxub",
 "m,y,y",
 {
@@ -4325,6 +6474,14 @@
 [
 "silicon-evex",
 "vpmaxub",
+"y,y,y{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmaxub",
 "z,z,z",
 {
 "dav1d": 105,
@@ -4333,10 +6490,26 @@
 ],
 [
 "silicon-evex",
+"vpmaxud",
+"m{1to16},z,z",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
 "vpmaxuw",
 "z,z,z",
 {
 "dav1d": 62
+}
+],
+[
+"silicon-evex",
+"vpmaxuw",
+"z,z,z{%k}",
+{
+"dav1d": 8
 }
 ],
 [
@@ -4428,11 +6601,27 @@
 [
 "silicon-evex",
 "vpminub",
+"y,y,y{%k}{z}",
+{
+"glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpminub",
 "z,z,z",
 {
 "dav1d": 83,
 "ffmpeg": 1,
 "glibc": 6
+}
+],
+[
+"silicon-evex",
+"vpminub",
+"z,z,z{%k}{z}",
+{
+"glibc": 4
 }
 ],
 [
@@ -4470,9 +6659,25 @@
 [
 "silicon-evex",
 "vpminud",
+"y,y,y{%k}{z}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vpminud",
 "z,z,z",
 {
 "glibc": 4
+}
+],
+[
+"silicon-evex",
+"vpminud",
+"z,z,z{%k}{z}",
+{
+"glibc": 2
 }
 ],
 [
@@ -4509,10 +6714,26 @@
 ],
 [
 "silicon-evex",
+"vpmovb2m",
+"z,k",
+{
+"dav1d": 28
+}
+],
+[
+"silicon-evex",
+"vpmovdw",
+"x,x",
+{
+"ffmpeg": 1
+}
+],
+[
+"silicon-evex",
 "vpmovdw",
 "y,m",
 {
-"ffmpeg": 1
+"ffmpeg": 2
 }
 ],
 [
@@ -4530,6 +6751,14 @@
 "z,y",
 {
 "dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpmovm2d",
+"k,z",
+{
+"dav1d": 16
 }
 ],
 [
@@ -4610,6 +6839,14 @@
 "z,y",
 {
 "dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpmovw2m",
+"z,k",
+{
+"dav1d": 12
 }
 ],
 [
@@ -4698,6 +6935,14 @@
 ],
 [
 "silicon-evex",
+"vpmovzxdq",
+"y,z{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
 "vpmovzxwd",
 "m,z",
 {
@@ -4720,7 +6965,7 @@
 "vpmulhrsw",
 "m,x,x",
 {
-"dav1d": 15
+"dav1d": 23
 }
 ],
 [
@@ -4728,7 +6973,7 @@
 "vpmulhrsw",
 "m,y,y",
 {
-"dav1d": 9
+"dav1d": 15
 }
 ],
 [
@@ -4750,6 +6995,14 @@
 [
 "silicon-evex",
 "vpmulhrsw",
+"x,x,x{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
 "y,y,y",
 {
 "dav1d": 113,
@@ -4763,6 +7016,22 @@
 {
 "dav1d": 1373,
 "x264": 4
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"z,z,z{%k}",
+{
+"dav1d": 32
+}
+],
+[
+"silicon-evex",
+"vpmulhrsw",
+"z,z,z{%k}{z}",
+{
+"dav1d": 8
 }
 ],
 [
@@ -4909,6 +7178,14 @@
 [
 "silicon-evex",
 "vpmultishiftqb",
+"x,x,x{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpmultishiftqb",
 "y,y,y",
 {
 "dav1d": 1
@@ -4917,9 +7194,25 @@
 [
 "silicon-evex",
 "vpmultishiftqb",
+"y,y,y{%k}",
+{
+"dav1d": 30
+}
+],
+[
+"silicon-evex",
+"vpmultishiftqb",
 "z,z,z",
 {
 "dav1d": 14
+}
+],
+[
+"silicon-evex",
+"vpmultishiftqb",
+"z,z,z{%k}",
+{
+"dav1d": 70
 }
 ],
 [
@@ -4962,6 +7255,14 @@
 ],
 [
 "silicon-evex",
+"vpord",
+"z,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
 "vporq",
 "m,z,z",
 {
@@ -4974,6 +7275,14 @@
 "z,z,z",
 {
 "glibc": 7
+}
+],
+[
+"silicon-evex",
+"vprold",
+"i,x,x",
+{
+"x264": 1
 }
 ],
 [
@@ -5056,6 +7365,39 @@
 "z,z,z",
 {
 "x264": 54
+}
+],
+[
+"silicon-evex",
+"vpscatterdd",
+"y,m{%k}",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpscatterdd",
+"z,m{%k}",
+{
+"dav1d": 15,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpscatterdq",
+"z,m{%k}",
+{
+"dav1d": 27
+}
+],
+[
+"silicon-evex",
+"vpscatterqq",
+"z,m{%k}",
+{
+"x264": 1
 }
 ],
 [
@@ -5175,11 +7517,35 @@
 [
 "silicon-evex",
 "vpshufb",
+"y,y,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshufb",
 "z,z,z",
 {
 "coreutils": 15,
 "dav1d": 557,
 "x264": 36
+}
+],
+[
+"silicon-evex",
+"vpshufb",
+"z,z,z{%k}",
+{
+"dav1d": 19
+}
+],
+[
+"silicon-evex",
+"vpshufbitqmb",
+"z,z,k",
+{
+"dav1d": 21
 }
 ],
 [
@@ -5217,9 +7583,25 @@
 [
 "silicon-evex",
 "vpshufd",
+"i,y,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshufd",
 "i,z,z",
 {
 "dav1d": 53
+}
+],
+[
+"silicon-evex",
+"vpshufd",
+"i,z,z{%k}",
+{
+"dav1d": 15
 }
 ],
 [
@@ -5236,6 +7618,14 @@
 "i,x,x",
 {
 "dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpshuflw",
+"i,z,z{%k}",
+{
+"dav1d": 6
 }
 ],
 [
@@ -5265,6 +7655,14 @@
 "ffmpeg": 2,
 "glibc": 19,
 "x264": 2
+}
+],
+[
+"silicon-evex",
+"vpslld",
+"i,z,z{%k}",
+{
+"glibc": 4
 }
 ],
 [
@@ -5365,6 +7763,14 @@
 ],
 [
 "silicon-evex",
+"vpsrad",
+"i,z,z{%k}",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
 "vpsravd",
 "z,z,z",
 {
@@ -5377,7 +7783,7 @@
 "vpsravw",
 "x,x,x",
 {
-"dav1d": 2
+"dav1d": 6
 }
 ],
 [
@@ -5386,6 +7792,14 @@
 "z,z,z",
 {
 "dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpsravw",
+"z,z,z{%k}",
+{
+"dav1d": 2
 }
 ],
 [
@@ -5407,9 +7821,26 @@
 [
 "silicon-evex",
 "vpsraw",
+"i,y,y{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpsraw",
 "i,z,z",
 {
 "dav1d": 173,
+"x264": 4
+}
+],
+[
+"silicon-evex",
+"vpsraw",
+"i,z,z{%k}",
+{
+"dav1d": 2,
 "x264": 4
 }
 ],
@@ -5449,6 +7880,14 @@
 "ffmpeg": 1,
 "glibc": 26,
 "x264": 24
+}
+],
+[
+"silicon-evex",
+"vpsrld",
+"i,z,z{%k}",
+{
+"glibc": 1
 }
 ],
 [
@@ -5589,6 +8028,14 @@
 [
 "silicon-evex",
 "vpsrlw",
+"i,z,z{%k}",
+{
+"dav1d": 30
+}
+],
+[
+"silicon-evex",
+"vpsrlw",
 "m,z,z",
 {
 "dav1d": 8
@@ -5622,10 +8069,26 @@
 ],
 [
 "silicon-evex",
+"vpsubb",
+"z,z,z{%k}",
+{
+"dav1d": 56
+}
+],
+[
+"silicon-evex",
 "vpsubd",
 "m,z,z",
 {
 "glibc": 3
+}
+],
+[
+"silicon-evex",
+"vpsubd",
+"m,z,z{%k}",
+{
+"glibc": 1
 }
 ],
 [
@@ -5648,6 +8111,14 @@
 ],
 [
 "silicon-evex",
+"vpsubd",
+"z,z,z{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
 "vpsubq",
 "z,z,z",
 {
@@ -5660,6 +8131,22 @@
 "z,z,z",
 {
 "dav1d": 16
+}
+],
+[
+"silicon-evex",
+"vpsubsb",
+"z,z,z{%k}",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vpsubsb",
+"z,z,z{%k}{z}",
+{
+"dav1d": 8
 }
 ],
 [
@@ -5722,6 +8209,14 @@
 ],
 [
 "silicon-evex",
+"vpsubusw",
+"z,z,z{%k}",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
 "vpsubw",
 "m,y,y",
 {
@@ -5748,6 +8243,14 @@
 [
 "silicon-evex",
 "vpsubw",
+"x,x,x{%k}",
+{
+"x264": 3
+}
+],
+[
+"silicon-evex",
+"vpsubw",
 "y,y,y",
 {
 "dav1d": 32,
@@ -5761,6 +8264,15 @@
 {
 "dav1d": 454,
 "x264": 43
+}
+],
+[
+"silicon-evex",
+"vpsubw",
+"z,z,z{%k}",
+{
+"dav1d": 14,
+"x264": 6
 }
 ],
 [
@@ -5794,7 +8306,15 @@
 {
 "dav1d": 1,
 "ffmpeg": 1,
-"glibc": 19
+"glibc": 23
+}
+],
+[
+"silicon-evex",
+"vpternlogd",
+"i,y,y,y{%k}{z}",
+{
+"glibc": 1
 }
 ],
 [
@@ -5827,6 +8347,202 @@
 ],
 [
 "silicon-evex",
+"vptestmb",
+"x,x,k",
+{
+"glibc": 24
+}
+],
+[
+"silicon-evex",
+"vptestmb",
+"y,y,k",
+{
+"glibc": 78
+}
+],
+[
+"silicon-evex",
+"vptestmb",
+"y,y,k{%k}",
+{
+"dav1d": 16,
+"glibc": 8
+}
+],
+[
+"silicon-evex",
+"vptestmb",
+"z,z,k",
+{
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vptestmb",
+"z,z,k{%k}",
+{
+"dav1d": 16,
+"glibc": 22
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"m,z,k",
+{
+"dav1d": 8
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"m{1to16},z,k",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"m{1to8},y,k",
+{
+"dav1d": 4
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"x,x,k",
+{
+"glibc": 8,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"y,y,k",
+{
+"dav1d": 2,
+"glibc": 40,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"y,y,k{%k}",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"z,z,k",
+{
+"dav1d": 15,
+"glibc": 17,
+"x264": 11
+}
+],
+[
+"silicon-evex",
+"vptestmd",
+"z,z,k{%k}",
+{
+"glibc": 14,
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vptestmq",
+"z,z,k",
+{
+"glibc": 4
+}
+],
+[
+"silicon-evex",
+"vptestmw",
+"x,x,k",
+{
+"dav1d": 1,
+"x264": 1
+}
+],
+[
+"silicon-evex",
+"vptestmw",
+"y,y,k",
+{
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vptestmw",
+"z,z,k",
+{
+"dav1d": 12,
+"x264": 6
+}
+],
+[
+"silicon-evex",
+"vptestnmb",
+"y,y,k",
+{
+"dav1d": 4,
+"glibc": 112
+}
+],
+[
+"silicon-evex",
+"vptestnmb",
+"y,y,k{%k}",
+{
+"glibc": 20
+}
+],
+[
+"silicon-evex",
+"vptestnmb",
+"z,z,k",
+{
+"dav1d": 4,
+"glibc": 19
+}
+],
+[
+"silicon-evex",
+"vptestnmd",
+"y,y,k",
+{
+"glibc": 103
+}
+],
+[
+"silicon-evex",
+"vptestnmd",
+"y,y,k{%k}",
+{
+"glibc": 10
+}
+],
+[
+"silicon-evex",
+"vptestnmd",
+"z,z,k",
+{
+"glibc": 18
+}
+],
+[
+"silicon-evex",
 "vpunpckhbw",
 "y,y,y",
 {
@@ -5853,10 +8569,26 @@
 [
 "silicon-evex",
 "vpunpckhdq",
+"y,y,y{%k}",
+{
+"dav1d": 2
+}
+],
+[
+"silicon-evex",
+"vpunpckhdq",
 "z,z,z",
 {
 "dav1d": 223,
 "x264": 3
+}
+],
+[
+"silicon-evex",
+"vpunpckhdq",
+"z,z,z{%k}",
+{
+"dav1d": 2
 }
 ],
 [
@@ -5874,6 +8606,14 @@
 {
 "dav1d": 10,
 "x264": 1
+}
+],
+[
+"silicon-evex",
+"vpunpckhqdq",
+"y,y,y{%k}",
+{
+"dav1d": 1
 }
 ],
 [
@@ -5932,6 +8672,14 @@
 [
 "silicon-evex",
 "vpunpcklbw",
+"y,y,y{%k}",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpunpcklbw",
 "z,z,z",
 {
 "dav1d": 350,
@@ -5969,6 +8717,22 @@
 "m{1to4},y,y",
 {
 "dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"m{1to4},y,y{%k}",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
+"vpunpcklqdq",
+"m{1to8},z,z{%k}",
+{
+"dav1d": 5
 }
 ],
 [
@@ -6119,10 +8883,66 @@
 ],
 [
 "silicon-evex",
+"vrangeps",
+"i,{sae},z,z,z",
+{
+"glibc": 1
+}
+],
+[
+"silicon-evex",
+"vreducepd",
+"i,{sae},z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vreduceps",
+"i,{sae},z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
 "vrndscalepd",
 "i,z,z",
 {
 "glibc": 6
+}
+],
+[
+"silicon-evex",
+"vrndscalepd",
+"i,{sae},z,z",
+{
+"glibc": 5
+}
+],
+[
+"silicon-evex",
+"vrndscaleps",
+"i,{sae},z,z",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
+"vscalefpd",
+"{rn-sae},z,z,z",
+{
+"glibc": 6
+}
+],
+[
+"silicon-evex",
+"vscalefps",
+"{rn-sae},z,z,z",
+{
+"glibc": 5
 }
 ],
 [
@@ -6162,6 +8982,22 @@
 ],
 [
 "silicon-evex",
+"vshufi32x4",
+"i,z,z,z{%k}",
+{
+"x264": 2
+}
+],
+[
+"silicon-evex",
+"vshufi64x2",
+"i,z,z,z{%k}",
+{
+"dav1d": 3
+}
+],
+[
+"silicon-evex",
 "vshufpd",
 "i,y,y,y",
 {
@@ -6178,8 +9014,24 @@
 ],
 [
 "silicon-evex",
+"vshufpd",
+"i,z,z,z{%k}",
+{
+"dav1d": 16
+}
+],
+[
+"silicon-evex",
 "vshufps",
 "i,x,x,x",
+{
+"dav1d": 1
+}
+],
+[
+"silicon-evex",
+"vshufps",
+"i,x,x,x{%k}",
 {
 "dav1d": 1
 }
@@ -6227,6 +9079,14 @@
 ],
 [
 "silicon-evex",
+"vsubpd",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
 "vsubps",
 "m,z,z",
 {
@@ -6251,10 +9111,26 @@
 ],
 [
 "silicon-evex",
+"vsubps",
+"{rn-sae},z,z,z{%k}",
+{
+"glibc": 2
+}
+],
+[
+"silicon-evex",
 "vxorpd",
 "z,z,z",
 {
 "glibc": 18
+}
+],
+[
+"silicon-evex",
+"vxorpd",
+"z,z,z{%k}",
+{
+"glibc": 6
 }
 ],
 [
@@ -6264,6 +9140,14 @@
 {
 "glibc": 16,
 "x264": 2
+}
+],
+[
+"silicon-evex",
+"vxorps",
+"z,z,z{%k}",
+{
+"glibc": 6
 }
 ],
 [

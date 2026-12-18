@@ -730,8 +730,8 @@
  },
  "glibc": {
   "total": 603554,
-  "covered": 560572,
-  "pct": 92.87851625538063,
+  "covered": 560566,
+  "pct": 92.87752214383468,
   "silicon": 11532,
   "silicon_pct": 1.9106823913021866,
   "silicon_all": {
@@ -1643,7 +1643,8 @@
    "fsubrl": 1,
    "vfnmaddsd": 80,
    "vfmsubsd": 15,
-   "vrcp28pd": 3
+   "vrcp28pd": 3,
+   "leal (plain operand)": 6
   },
   "attribution": {
    "cells": {
@@ -1656,7 +1657,7 @@
    "cells_covered": {
     "AA": 16099,
     "CA": 8989,
-    "AC": 40895,
+    "AC": 40889,
     "CC": 485808,
     "U": 8781
    },
@@ -1676,6 +1677,7 @@
    "AVX-512 (register file)": 4981,
    "VEX-128 (v\u2026 xmm)": 9827,
    "AVX2/AVX (ymm)": 8369,
+   "32-bit address size (67)": 6,
    "AVX (state)": 708,
    "BMI2": 36,
    "BMI1": 64,
@@ -1692,7 +1694,7 @@
    "AVX-512 (broadcast, result into a mask)": 1
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 488427,
+   "GPR/other (unclassified)": 488421,
    "CET-IBT": 85,
    "SSE-legacy (xmm)": 62482,
    "segment base %fs:/%gs: (P2 addition 1)": 6130,
@@ -1938,6 +1940,9 @@
    },
    "movntdq": {
     "SSE-legacy (xmm)": 28
+   },
+   "leal": {
+    "32-bit address size (67)": 6
    },
    "fildll": {
     "x87 (st)": 11
@@ -3005,18 +3010,18 @@
     "AVX-512 (broadcast, result into a mask)": 1
    }
   },
-  "covered_mem": 199552,
+  "covered_mem": 199546,
   "silicon_mem": 4094,
   "vex_mem": 4189,
-  "covered_mem_modelled": 199502,
-  "silicon_mem_modelled": 4092,
+  "covered_mem_modelled": 199496,
+  "silicon_mem_modelled": 4094,
   "vex_mem_modelled": 4189,
   "class": "compiler"
  },
  "dav1d": {
   "total": 303830,
-  "covered": 195886,
-  "pct": 64.47223776453939,
+  "covered": 195865,
+  "pct": 64.46532600467367,
   "silicon": 52601,
   "silicon_pct": 17.312641937925815,
   "silicon_all": {
@@ -3843,7 +3848,8 @@
    "pminsd": 227,
    "pmuludq": 18,
    "cpuid": 1,
-   "xgetbv": 1
+   "xgetbv": 1,
+   "leal (plain operand)": 21
   },
   "attribution": {
    "cells": {
@@ -3854,9 +3860,9 @@
     "AA": 181083
    },
    "cells_covered": {
-    "AA": 79106,
+    "AA": 79105,
     "CA": 3619,
-    "AC": 18760,
+    "AC": 18740,
     "CC": 93444,
     "U": 957
    },
@@ -3881,10 +3887,11 @@
    "AVX-512 (EVEX, no new state)": 99,
    "BMI2": 392,
    "AVX-512 (mask into a vector)": 16,
-   "AVX-512 (broadcast, result into a mask)": 5
+   "AVX-512 (broadcast, result into a mask)": 5,
+   "32-bit address size (67)": 21
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 141947,
+   "GPR/other (unclassified)": 141926,
    "CET-IBT": 691,
    "SSE-legacy (xmm)": 52462,
    "segment base %fs:/%gs: (P2 addition 1)": 216,
@@ -4856,6 +4863,9 @@
    "palignr": {
     "SSE-legacy (xmm)": 155
    },
+   "leal": {
+    "32-bit address size (67)": 21
+   },
    "movsldup": {
     "SSE-legacy (xmm)": 2
    },
@@ -4974,18 +4984,18 @@
     "SSE-legacy (xmm)": 18
    }
   },
-  "covered_mem": 72593,
+  "covered_mem": 72572,
   "silicon_mem": 13578,
   "vex_mem": 8957,
-  "covered_mem_modelled": 72590,
-  "silicon_mem_modelled": 13440,
+  "covered_mem_modelled": 72569,
+  "silicon_mem_modelled": 13567,
   "vex_mem_modelled": 8957,
   "class": "asm"
  },
  "ffmpeg": {
   "total": 3116986,
-  "covered": 3017413,
-  "pct": 96.8054716960551,
+  "covered": 3017223,
+  "pct": 96.79937606392842,
   "silicon": 65484,
   "silicon_pct": 2.1008756535961344,
   "silicon_all": {
@@ -5704,7 +5714,10 @@
    "wait": 1,
    "fnstenv": 1,
    "cpuid": 1,
-   "xgetbv": 1
+   "xgetbv": 1,
+   "leal (plain operand)": 146,
+   "movl (plain operand)": 1,
+   "leaq (plain operand)": 43
   },
   "attribution": {
    "cells": {
@@ -5715,10 +5728,10 @@
     "AA": 227546
    },
    "cells_covered": {
-    "AA": 129643,
+    "AA": 129578,
     "CA": 133,
-    "AC": 126051,
-    "CC": 2746400,
+    "AC": 126013,
+    "CC": 2746313,
     "U": 15186
    },
    "name_route_asm": 355174,
@@ -5727,6 +5740,7 @@
   },
   "ext": {
    "MMX (mm)": 1426,
+   "32-bit address size (67)": 190,
    "SSE-legacy (xmm)": 18763,
    "VEX-128 (v\u2026 xmm)": 33474,
    "AVX2/AVX (ymm)": 45395,
@@ -5741,7 +5755,7 @@
    "XSAVE": 1
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2781708,
+   "GPR/other (unclassified)": 2781518,
    "CET-IBT": 11236,
    "segment base %fs:/%gs: (P2 addition 1)": 27187,
    "SSE-legacy (xmm)": 166200,
@@ -5758,6 +5772,12 @@
   "miss_by_ext": {
    "emms": {
     "MMX (mm)": 55
+   },
+   "leal": {
+    "32-bit address size (67)": 146
+   },
+   "movl": {
+    "32-bit address size (67)": 1
    },
    "cvttps2dq": {
     "SSE-legacy (xmm)": 1
@@ -5882,6 +5902,9 @@
    },
    "pabsd": {
     "SSE-legacy (xmm)": 2
+   },
+   "leaq": {
+    "32-bit address size (67)": 43
    },
    "vbroadcastss": {
     "AVX2/AVX (ymm)": 108,
@@ -6696,11 +6719,11 @@
     "AVX2/AVX (ymm)": 2
    }
   },
-  "covered_mem": 1141860,
+  "covered_mem": 1141670,
   "silicon_mem": 14766,
   "vex_mem": 18510,
-  "covered_mem_modelled": 1141847,
-  "silicon_mem_modelled": 14416,
+  "covered_mem_modelled": 1141657,
+  "silicon_mem_modelled": 14428,
   "vex_mem_modelled": 18510,
   "class": "asm"
  },
@@ -6969,8 +6992,8 @@
  },
  "vpx": {
   "total": 722331,
-  "covered": 658296,
-  "pct": 91.13495059744079,
+  "covered": 658210,
+  "pct": 91.12304469834467,
   "silicon": 56154,
   "silicon_pct": 7.773998347018195,
   "silicon_all": {
@@ -7457,7 +7480,8 @@
    "fnstcw": 1,
    "fldcw": 2,
    "cpuid": 12,
-   "xgetbv": 8
+   "xgetbv": 8,
+   "leal (plain operand)": 86
   },
   "attribution": {
    "cells": {
@@ -7468,9 +7492,9 @@
     "AA": 181880
    },
    "cells_covered": {
-    "AA": 132391,
+    "AA": 132313,
     "CA": 72621,
-    "AC": 28778,
+    "AC": 28770,
     "CC": 410901,
     "U": 13605
    },
@@ -7488,10 +7512,11 @@
    "AVX (state)": 163,
    "AVX-512 (register file)": 24,
    "AVX-512 (EVEX, no new state)": 1,
-   "MMX (mm)": 7
+   "MMX (mm)": 7,
+   "32-bit address size (67)": 86
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 434487,
+   "GPR/other (unclassified)": 434401,
    "SSE-legacy (xmm)": 219050,
    "CET-IBT": 2345,
    "segment base %fs:/%gs: (P2 addition 1)": 1551,
@@ -8023,20 +8048,23 @@
    },
    "movdq2q": {
     "SSE-legacy (xmm)": 3
+   },
+   "leal": {
+    "32-bit address size (67)": 86
    }
   },
-  "covered_mem": 239127,
+  "covered_mem": 239041,
   "silicon_mem": 6283,
   "vex_mem": 3780,
-  "covered_mem_modelled": 239127,
+  "covered_mem_modelled": 239041,
   "silicon_mem_modelled": 6283,
   "vex_mem_modelled": 3780,
   "class": "asm"
  },
  "x264": {
   "total": 377330,
-  "covered": 348688,
-  "pct": 92.4092969019161,
+  "covered": 348664,
+  "pct": 92.40293642169983,
   "silicon": 18282,
   "silicon_pct": 4.8450958047332575,
   "silicon_all": {
@@ -8814,7 +8842,8 @@
    "vpmadcswd": 24,
    "vphaddwq": 55,
    "vphadduwq": 18,
-   "vphadduwd": 4
+   "vphadduwd": 4,
+   "leal (plain operand)": 24
   },
   "attribution": {
    "cells": {
@@ -8827,8 +8856,8 @@
    "cells_covered": {
     "AA": 46819,
     "CA": 535,
-    "AC": 30568,
-    "CC": 268970,
+    "AC": 30550,
+    "CC": 268964,
     "U": 1796
    },
    "name_route_asm": 105819,
@@ -8845,6 +8874,7 @@
    "AVX2/AVX (ymm)": 3647,
    "BMI2": 8,
    "AVX-512 (register file)": 1674,
+   "32-bit address size (67)": 24,
    "AVX-512 (opmask register instruction)": 165,
    "AVX-512 (masked, register destination)": 414,
    "AVX-512 (EVEX, no new state)": 3,
@@ -8856,7 +8886,7 @@
    "AVX-512 (broadcast, result into a mask)": 2
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 294536,
+   "GPR/other (unclassified)": 294512,
    "CET-IBT": 1168,
    "segment base %fs:/%gs: (P2 addition 1)": 450,
    "mov imm64 / movabs (P2 addition 3)": 237,
@@ -9052,6 +9082,9 @@
     "AVX-512 (register file)": 197,
     "AVX-512 (masked, memory destination)": 4,
     "AVX-512 (masked, register destination)": 4
+   },
+   "leal": {
+    "32-bit address size (67)": 24
    },
    "pavgw": {
     "MMX (mm)": 110,
@@ -9877,18 +9910,18 @@
     "AVX-512 (result into a mask)": 4
    }
   },
-  "covered_mem": 142749,
+  "covered_mem": 142725,
   "silicon_mem": 4012,
   "vex_mem": 2872,
-  "covered_mem_modelled": 142749,
+  "covered_mem_modelled": 142725,
   "silicon_mem_modelled": 3632,
   "vex_mem_modelled": 2872,
   "class": "asm"
  },
  "_asm_pooled": {
   "total": 4784269,
-  "covered": 4477936,
-  "pct": 93.59707825793241,
+  "covered": 4477615,
+  "pct": 93.59036876898017,
   "silicon": 198660,
   "silicon_pct": 4.1523584898758825,
   "vex": 68367,
@@ -9911,6 +9944,7 @@
    "BMI2": 400,
    "AVX-512 (mask into a vector)": 18,
    "AVX-512 (broadcast, result into a mask)": 7,
+   "32-bit address size (67)": 321,
    "MMX (mm)": 4177,
    "x87 (st)": 23,
    "TSC": 3,
@@ -9920,8 +9954,8 @@
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2776657,
-  "pct": 99.81160344484233,
+  "covered": 2776312,
+  "pct": 99.79920183989492,
   "silicon": 82,
   "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
@@ -9987,6 +10021,14 @@
     158
    ],
    [
+    "movl (plain operand)",
+    152
+   ],
+   [
+    "movq (plain operand)",
+    149
+   ],
+   [
     "wrmsr",
     133
    ],
@@ -10000,6 +10042,10 @@
    ],
    [
     "outw",
+    44
+   ],
+   [
+    "movw (plain operand)",
     44
    ],
    [
@@ -10100,18 +10146,6 @@
    ],
    [
     "vprord",
-    8
-   ],
-   [
-    "xrstor64",
-    8
-   ],
-   [
-    "xrstors64",
-    8
-   ],
-   [
-    "clflush",
     8
    ]
   ],
@@ -10221,14 +10255,17 @@
    "xsavec64": 2,
    "prefetchw": 16,
    "clflushopt": 4,
-   "clwb": 1
+   "clwb": 1,
+   "movq (plain operand)": 149,
+   "movl (plain operand)": 152,
+   "movw (plain operand)": 44
   },
   "attribution": {
    "cells": {
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2776657
+    "-": 2776312
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
@@ -10236,6 +10273,7 @@
   },
   "ext": {
    "GPR/other (unclassified)": 4899,
+   "system register operand": 345,
    "CPUID": 41,
    "RDRAND": 7,
    "XSAVE": 5,
@@ -10255,7 +10293,7 @@
    "segment base %fs:/%gs: (P2 addition 1)": 7
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2726009,
+   "GPR/other (unclassified)": 2725664,
    "mov imm64 / movabs (P2 addition 3)": 6281,
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
@@ -10277,8 +10315,14 @@
    "lretq": {
     "GPR/other (unclassified)": 3
    },
+   "movq": {
+    "system register operand": 149
+   },
    "lgdtq": {
     "GPR/other (unclassified)": 6
+   },
+   "movl": {
+    "system register operand": 152
    },
    "cpuid": {
     "CPUID": 41
@@ -10336,6 +10380,9 @@
    },
    "syscall": {
     "SYSCALL": 2
+   },
+   "movw": {
+    "system register operand": 44
    },
    "rdfsbaseq": {
     "GPR/other (unclassified)": 4
@@ -10593,10 +10640,10 @@
     "GPR/other (unclassified)": 1
    }
   },
-  "covered_mem": 787448,
+  "covered_mem": 787447,
   "silicon_mem": 16,
   "vex_mem": 12,
-  "covered_mem_modelled": 786172,
+  "covered_mem_modelled": 786171,
   "silicon_mem_modelled": 16,
   "vex_mem_modelled": 12,
   "class": "kernel"

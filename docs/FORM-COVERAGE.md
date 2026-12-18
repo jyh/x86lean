@@ -30,6 +30,6 @@ the bytes its generator or its `.S` file declares; the MMX probes' from their ro
 
 - **silicon, legacy:** 0 of 101,660 instances, over 0 (mnemonic, shape) pairs.
 - **silicon, VEX:** 0 of 108,812 instances, over 0 (mnemonic, shape) pairs.
-- **silicon, EVEX:** 0 of 42,315 instances, over 0 (mnemonic, shape) pairs.
+- **silicon, EVEX:** 0 of 47,365 instances, over 0 (mnemonic, shape) pairs.
 - **VEX, differential:** 0 of 76,569 instances, over 0 (mnemonic, shape) pairs.
 - **bounded:** 0 of 182 instances, over 0 (mnemonic, shape) pairs.
