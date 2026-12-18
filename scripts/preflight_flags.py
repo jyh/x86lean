@@ -53,7 +53,7 @@ WORD = re.compile(r"(?<![\w./-])python[\d.]*(?![\w.-])|(?<![\w/.-])(?:\./)?(?:sc
 
 def uncomment(line):
     """The line without its shell comment: from a `#` that begins a word outside quotes. A line whose quotes do not close keeps everything (it fails closed)."""
-    quote, cut, at = "", None, 0
+    quote, cut, at, dollar = "", None, 0, False         # `dollar`: the character before is a `$` that bash has not used already, as in `\\$` and `$$`
     while at < len(line):
         ch = line[at]
         if quote:
@@ -61,13 +61,18 @@ def uncomment(line):
                 at += 1
             elif ch == ("'" if quote == "$" else quote):
                 quote = ""
+        elif ch == "$":
+            dollar = not dollar
+            at += 1
+            continue
         elif ch == "\\":                        # outside quotes a backslash takes the next character: `\"` opens nothing
             at += 1
         elif ch in "'\"":
-            quote = "$" if ch == "'" and at and line[at - 1] == "$" else ch          # $'...' has escapes, '...' has none
+            quote = "$" if ch == "'" and dollar else ch          # $'...' has escapes, '...' has none
         elif ch == "#" and (at == 0 or line[at - 1].isspace()):
             cut = at
             break
+        dollar = False
         at += 1
     return line if cut is None else line[:cut].rstrip()
 
@@ -212,6 +217,8 @@ def selftest():
     # kent's read of #282: the shapes bash runs and the first cut of D598 did not see, and the protections that had no arm
     odd = "python3 scripts/new_gate.py --odd"
     for text, what in ((r'echo \" && echo " # 3" && ' + odd, 'a `\\"` outside quotes opens nothing'), (r"echo $'it\'s' && echo ' # 3' && " + odd, "`$'...'` has escapes"),
+                       (r"echo \$'a\' && echo ' # 3' && " + odd, "but not after an escaped `$`"), (r"echo $$'a\' && echo ' # 3' && " + odd, "nor after `$$`"),
+                       (r"echo $x'a\' && echo ' # 3' && " + odd, "nor where the `$` began a variable's name"),
                        (r'echo "a \" # b" && ' + odd, 'a `\\"` inside double quotes closes nothing'), ('echo "open # ' + odd, "a line whose quote does not close keeps everything")):
         arm(odd in uncomment(text) and (odd in text and uncomment(text) == text), what)
     arm(uncomment("echo a # b") == "echo a" and uncomment(r"echo \\ # b") == r"echo \\", "a comment is still cut, after an escaped backslash too")

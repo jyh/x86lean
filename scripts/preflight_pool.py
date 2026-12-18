@@ -28,15 +28,22 @@ USAGE
 
 THE LIST IS THE PREFLIGHT'S OWN: `preflight.sh` is run in a copy of the tree with every script call intercepted and written down, so a
 gate added there is here with no second list. Each worker has its own copy, because a selftest may rewrite a tracked file; a command that
-leaves one changed is named, and its worker takes a fresh copy, so the next command does not read what it left.
+leaves a file changed or a new one behind is named, and the next command gets a fresh copy, on the build lock too.
 
 The check `preflight.sh` makes in its own shell (an uncommitted `.lean` file) it makes while the list is written: its FAIL line is printed and
 counts as RED. The delta budget's two lines there, a derivation and a diff, are one command here.
 
-⚠️ NOT READ HERE, AND SAID SO: master's last CI verdict, which is `preflight.sh`'s second half and needs the forge. And an accepted UNREAD
-command may have found something besides the build it was refused: its exit code and its log are printed beside the acceptance.
+⚠️ NOT READ HERE, AND SAID SO:
+  - master's last CI verdict, which is `preflight.sh`'s second half and needs the forge;
+  - what an accepted UNREAD command found besides the build it was refused: its exit code and the end of its log are printed beside the acceptance;
+  - whether a build whose wrapper was KILLED had begun: it gave no verdict, so it counts as never started;
+  - a build asked for through another door than `lean_route.py`, or by a child whose environment lost the variable, in a gate that swallows the failure;
+  - a build that a caller of `lean_route.run` cut short with `timeout=`, in a gate that swallows that (no call passes one);
+  - what a command leaves in a file git ignores, or in `.lake`, `run` or `vendor`. And the copies of a linked worktree share its one index and its refs, by git's design: this
+    tool only reads them, but a command that commits moves the caller's branch there.
 """
 import argparse
+import hashlib
 import os
 import queue
 import re
@@ -102,11 +109,31 @@ gh() {{ return 1; }}
     if LAST not in r.stdout:
         raise SystemExit(f"preflight_pool REFUSED: preflight.sh did not reach `{LAST}` while its list was written, so the list is cut short:\n" + (r.stdout + r.stderr)[-800:])
     # `--register-budget FILE` writes a temporary file, and preflight.sh's next word is its diff: the two are one command here.
-    cmds = [re.sub(r"^(.*--register-budget) \S+(.*)$", r't=$(mktemp) && \1 "$t"\2 > /dev/null && diff scripts/kernel_delta_budget.txt "$t"', c) for c in cmds]
+    both = r'''t=$(mktemp "${TMPDIR:-/tmp}/x86lean-kdb.XXXXXX") && trap 'rm -f "$t"' EXIT && \1 "$t"\2 > /dev/null && diff scripts/kernel_delta_budget.txt "$t"'''
+    cmds = [re.sub(r"^(.*--register-budget) \S+(.*)$", both, c) for c in cmds]
     if not cmds:
         raise SystemExit("preflight_pool REFUSED: the preflight's list came back EMPTY, so there is nothing to read:\n" + (r.stdout + r.stderr)[-800:])
     own = [ln.strip() for ln in r.stdout.split("\n") if "⛔ FAIL" in ln and "kernel_delta_budget" not in ln]
     return cmds, own
+
+
+class Copy:
+    """One worker's copy of the tree; `after(cmd)` replaces it when the command left something behind that the next one would read."""
+
+    def __init__(self, pool, name):
+        self.pool, self.name, self.gen = pool, name, 0
+        self.make()
+
+    def make(self):
+        self.cwd = os.path.join(self.pool.tmp, self.name + (f"-{self.gen}" if self.gen else ""))
+        copy_tree(self.pool.tree, self.cwd)
+        self.clean = self.pool.state(self.cwd)
+
+    def after(self, cmd):
+        if self.pool.state(self.cwd) != self.clean:
+            self.pool.say(f"  ⚠️  it left a file changed or a new one, so the next command takes a fresh copy: {cmd}")
+            self.gen += 1
+            self.make()
 
 
 class Pool:
@@ -139,12 +166,23 @@ class Pool:
             fh.write("$ " + cmd + "\n")
             fh.flush()
             rc = subprocess.call(["/bin/bash", "-c", cmd], cwd=cwd, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
-        kinds = [ln.split(" ", 1)[0] for ln in open(env[REFUSALS], encoding="utf-8")] if os.path.exists(env[REFUSALS]) else []
-        return rc, time.time() - t, "FAILED" if "FAILED" in kinds else "NEVER-STARTED" if kinds else ""
+        sec = time.time() - t
+        if not os.path.exists(env[REFUSALS]):
+            return rc, sec, ""
+        with open(env[REFUSALS], encoding="utf-8") as fh:       # a record cut short, an empty one too, is still a record: never green
+            return rc, sec, "FAILED" if any(ln.startswith("FAILED ") for ln in fh) else "NEVER-STARTED"
 
-    def changed(self, cwd):
-        """The tracked files a copy has changed, or "" where there is no git to ask."""
-        return subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=cwd, capture_output=True, text=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
+    def state(self, cwd):
+        """What a copy holds: its commit, the files changed or new, the text of every change, each new file's size and time, and its folders. Empty where there is no git to ask.
+        ⛔ `git diff` writes the index it refreshes, and a linked worktree's copy has its CALLER's: told not to, it reads and leaves it (kent's M1, D602 §6)."""
+        ask = lambda *a: subprocess.run(["git", "-c", "diff.autoRefreshIndex=false", *a], cwd=cwd, capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
+        names = ask("status", "--porcelain", "-z", "--untracked-files=all")
+        if not ask("rev-parse", "--git-dir"):
+            return None
+        new = [os.path.join(os.fsencode(cwd), x[3:]) for x in names.split(b"\0") if x.startswith(b"?? ")]
+        folders = sorted(d for top in os.listdir(cwd) if top not in (".git", ".lake", "run", "vendor") for d, _s, _f in os.walk(os.path.join(cwd, top)) if "__pycache__" not in d)
+        return (ask("rev-parse", "HEAD"), names, hashlib.sha256(ask("diff", "HEAD", "--binary")).digest(),
+                [(os.lstat(f).st_size, os.lstat(f).st_mtime_ns) for f in new if os.path.lexists(f)], folders)
 
     def put(self, cmd, reading, rc, sec, total):
         with self.lock:
@@ -159,24 +197,18 @@ class Pool:
         failed = []
 
         def loop(k):
-            cwd, gen = os.path.join(self.tmp, f"w{k}"), 0
-            copy_tree(self.tree, cwd)
-            clean = self.changed(cwd)
+            copy = Copy(self, f"w{k}")
             while True:
                 try:
                     i, c = q.get_nowait()
                 except queue.Empty:
                     return
-                rc, sec, build = self.once(c, cwd, False, "%03d" % i)
+                rc, sec, build = self.once(c, copy.cwd, False, "%03d" % i)
                 bad = build == "FAILED" or (rc and not build)
                 if bad:
                     failed.append((i, c))
                 self.put(c, "FAILED" if bad else "UNREAD" if build else "OK", rc, sec, len(cmds))
-                if self.changed(cwd) != clean:
-                    self.say(f"  ⚠️  it left a tracked file changed, so this worker takes a fresh copy: {c}")
-                    gen += 1
-                    cwd = os.path.join(self.tmp, f"w{k}-{gen}")
-                    copy_tree(self.tree, cwd)
+                copy.after(c)
 
         def work(k):
             try:
@@ -198,17 +230,29 @@ class Pool:
 
     def read_lean(self):
         """Each UNREAD command, alone and on the real build lock."""
-        cwd = os.path.join(self.tmp, "lean")
         todo = [c for c, r in self.results.items() if r[0] == "UNREAD"]
-        if todo:
-            copy_tree(self.tree, cwd)
+        copy = Copy(self, "lean") if todo else None
         for k, c in enumerate(todo):
-            rc, sec, build = self.once(c, cwd, True, "lean-%02d" % k)
+            rc, sec, build = self.once(c, copy.cwd, True, "lean-%02d" % k)
             self.results[c] = ("RED" if build == "FAILED" else "UNREAD" if build else "RED" if rc else "OK", rc, sec)
             self.say(f"  {self.results[c][0]} rc={rc} {sec:.0f}s, on the build lock: {c}")
+            if c != todo[-1]:
+                copy.after(c)
 
 
-def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print):
+def found(base, kept, say, most=40, wide=300):
+    """What a command printed: where its log is, if the caller keeps logs, else the end of it, each line cut at `wide`, for the folder is removed when this tool ends."""
+    if kept:
+        say(f"       its log: {base}.log")
+        return
+    with open(base + ".log", encoding="utf-8", errors="replace") as fh:
+        lines = fh.read().splitlines()[1:]          # the first is the command
+    say(f"       the last {min(most, len(lines))} of the {len(lines)} line(s) it printed (`--logs DIR` keeps them whole):")
+    for ln in lines[-most:]:
+        say("       | " + ln[:wide] + (f" ... ({len(ln) - wide} more characters)" if len(ln) > wide else ""))
+
+
+def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print, kept=False):
     """Print what was not read and what is red, by name; return the exit code. `cmds` is the LIST: one with no result has NO READING."""
     by = {}
     for c in cmds:
@@ -226,11 +270,15 @@ def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print):
         say(f"  ⛔ UNREAD, its build was refused, so this is neither red nor green: {c}")
     for c in unread:
         if c in accepted:
-            say(f"  ⚠️  UNREAD, accepted by name; it exited {results[c][1]}, and anything it found besides the refused build is in {(logs or {}).get(c, 'its log')}.log: {c}")
+            say(f"  ⚠️  UNREAD, accepted by name; it exited {results[c][1]}, and it may have found more than the refused build: {c}")
+            if c in (logs or {}):
+                found(logs[c], kept, say)
     if left:
         say("     read them: python3 scripts/preflight_pool.py --read-lean   (or each command above, alone)")
     for c in by.get("RED", []):
         say(f"  ⛔ RED: {c}")
+        if c in (logs or {}):
+            found(logs[c], kept, say)
     for ln in own:
         say(f"  ⛔ RED, preflight.sh's own check: {ln}")
     for c in stale:
@@ -253,7 +301,7 @@ def cli(tmp, arm):
     with open(w, "w", encoding="utf-8") as fh:
         fh.write('#!/bin/bash\nif [ -n "${SALTBUILD_LOCK+x}" ] && [ -z "$SALTBUILD_LOCK" ]; then echo "saltbuild EXIT=76 (empty lock)"; exit 76; fi\n'
                  'if [ "${1##*/}" = imports.lean ]; then printf "saltbuild: audit: building the imports first:\\nsaltbuild: ⛔ the imports did NOT build\\nsaltbuild EXIT=1\\n"; exit 1; fi\n'
-                 '[ "$1" = busy ] && { echo "saltbuild EXIT=75 (lock wait)"; exit 75; }\necho "lock=${SALTBUILD_LOCK-default}"; echo "saltbuild EXIT=0"\n')
+                 '[ "$1" = busy ] && { echo "saltbuild EXIT=75 (lock wait)"; exit 75; }\n[ "$1" = killed ] && kill -9 $$\necho "lock=${SALTBUILD_LOCK-default}"; echo "saltbuild EXIT=0"\n')
     os.chmod(w, 0o755)
     route = 'import subprocess, sys\nr = subprocess.run([sys.executable, "scripts/lean_route.py", %s], capture_output=True, text=True)\n'
     gates = {"ok": "", "red": "raise SystemExit(1)\n", "lean": route % '"build", "X86"' + "raise SystemExit(r.returncode)\n",
@@ -262,6 +310,17 @@ def cli(tmp, arm):
              "argv_swallowed": route % '"build", "X.lean"',
              "flip": 'import os\nif "solo" not in os.getcwd():\n    raise SystemExit(1)\n' + route % '"build", "X86"' + "raise SystemExit(r.returncode)\n",
              "writes": 'open("data.txt", "w").write("changed")\n', "reads": 'raise SystemExit(open("data.txt").read() != "as committed")\n',
+             "leaves": 'open("new.txt", "w").close()\n', "misses": 'import os\nraise SystemExit(os.path.exists("new.txt"))\n',
+             "rewrites": 'open("data.txt", "w").write("dirty, and changed")\n', "rereads": 'raise SystemExit(open("data.txt").read() != "dirty already")\n',
+             "loose_writes": 'open("loose.txt", "w").write("a longer text")\n', "loose_reads": 'raise SystemExit(open("loose.txt").read() != "loose")\n',
+             "commits": 'import subprocess\nopen("data.txt", "w").write("in a commit")\nsubprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null", "commit", "-qam", "x"], check=True)\n',
+             "folder": 'import os\nos.mkdir("empty")\n', "no_folder": 'import os\nraise SystemExit(os.path.exists("empty"))\n', "ok3": "",
+             "many": 'print("\\n".join("line %d" % i for i in range(100)))\nprint("w" * 5000)\nraise SystemExit(1)\n',
+             "lean_writes": route % '"build", "X86"' + 'open("data.txt", "w").write("changed")\nraise SystemExit(r.returncode)\n',
+             "lean_reads": route % '"build", "X86"' + 'raise SystemExit(r.returncode or open("data.txt").read() != "as committed")\n',
+             "mixed": 'print("a finding of its own", flush=True)\n' + route % '"build", "X86"' + "raise SystemExit(r.returncode)\n", "says": 'print("what is wrong")\nraise SystemExit(1)\n',
+             "killed": route % '"build", "killed"', "both": route % '"lean", "imports.lean"' + route % '"build", "busy"',
+             "cut_record": 'import os\nopen(os.environ["%s"], "w").close()\n' % REFUSALS,
              "solo1": 'import os\nraise SystemExit("solo" not in os.getcwd() or os.path.exists("left"))\n', "fresh": 'import os\nopen("left", "w").close()\nraise SystemExit("solo" not in os.getcwd())\n'}
     for g, body in gates.items():
         with open(os.path.join(repo, "scripts", f"g_{g}.py"), "w", encoding="utf-8") as fh:
@@ -272,12 +331,17 @@ def cli(tmp, arm):
     for a in (["init", "-q"], ["add", "scripts", "data.txt"], ["commit", "-q", "-m", "planted"]):
         subprocess.run([*git, *a], check=True, capture_output=True)
 
-    def run(names, *args, shell="", cut=False, env=None):
-        with open(os.path.join(repo, "scripts", "preflight.sh"), "w", encoding="utf-8") as fh:
+    def run(names, *args, shell="", cut=False, env=None, at=repo):
+        with open(os.path.join(at, "scripts", "preflight.sh"), "w", encoding="utf-8") as fh:
             fh.write("#!/bin/bash\n" + ANCHOR + shell + "".join(f"python3 scripts/g_{n}.py\n" for n in names) + ("set -u; echo $nowhere\n" if cut else "") + f'echo "{LAST} (planted)"\n')
-        r = subprocess.run([sys.executable, "scripts/preflight_pool.py", "--workers", "2", *args], cwd=repo, capture_output=True, text=True,
-                           env={**{k: v for k, v in os.environ.items() if k != "SALTBUILD_LOCK"}, **(env or {})})
+        r = subprocess.run([sys.executable, "scripts/preflight_pool.py", "--workers", "2", *args], cwd=at, capture_output=True, text=True, env={**bare, **(env or {})})
         return r.returncode, r.stdout + r.stderr
+    # No git identity and no guessing one, as on a CI runner: an arm that leans on its author's reads red on the author's machine too.
+    bare = {k: v for k, v in os.environ.items() if k not in ("SALTBUILD_LOCK", "EMAIL") and not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG"))}
+    bare.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="user.useConfigOnly", GIT_CONFIG_VALUE_0="true")
+    r = subprocess.run(["git", "commit-tree", "HEAD^{tree}", "-m", "planted"], cwd=repo, capture_output=True, text=True, env=bare)
+    arm("CLI: the planted tree is read with no git identity, as a runner has none", r.returncode != 0 and not r.stdout, (r.returncode, r.stdout))
+    made = "$(git -c user.name=t -c user.email=t@example.invalid commit-tree HEAD^{tree} -p HEAD -m planted)"
     g = "python3 scripts/g_%s.py"
     rc, out = run(["ok", "lean"])
     arm("CLI: an unread gate exits 3 and is named", rc == 3 and "UNREAD, its build" in out and g % "lean" in out, (rc, out[-300:]))
@@ -299,6 +363,58 @@ def cli(tmp, arm):
     arm("CLI: a preflight.sh that dies while its list is written is refused", rc not in (0, 3) and "cut short" in out, (rc, out[-300:]))
     rc, out = run(["writes", "reads"], "--workers", "1")
     arm("CLI: what one command writes the next does not read", rc == 0 and "fresh copy: " + g % "writes" in out, (rc, out[-300:]))
+    rc, out = run(["leaves", "misses"], "--workers", "1")
+    arm("CLI: nor a new file it leaves", rc == 0 and "fresh copy: " + g % "leaves" in out, (rc, out[-300:]))
+    with open(os.path.join(repo, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("dirty already")
+    rc, out = run(["rewrites", "rereads"], "--workers", "1")
+    arm("CLI: nor a second change to a file that was changed already", rc == 0 and "fresh copy: " + g % "rewrites" in out, (rc, out[-300:]))
+    with open(os.path.join(repo, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("as committed")
+    with open(os.path.join(repo, "loose.txt"), "w", encoding="utf-8") as fh:
+        fh.write("loose")
+    rc, out = run(["loose_writes", "loose_reads"], "--workers", "1")
+    arm("CLI: nor a change to a file git does not track", rc == 0 and "fresh copy: " + g % "loose_writes" in out, (rc, out[-300:]))
+    os.remove(os.path.join(repo, "loose.txt"))
+    rc, out = run(["commits", "reads"], "--workers", "1")
+    arm("CLI: nor what it commits", rc == 0 and "fresh copy: " + g % "commits" in out, (rc, out[-300:]))
+    rc, out = run(["folder", "no_folder"], "--workers", "1")
+    arm("CLI: nor an empty folder", rc == 0 and "fresh copy: " + g % "folder" in out, (rc, out[-300:]))
+    rc, out = run(["ok", "ok3", "writes", "reads"], "--workers", "1")
+    arm("CLI: after the third command as after the first", rc == 0 and "fresh copy: " + g % "writes" in out, (rc, out[-300:]))
+    rc, out = run(["lean", "lean_writes", "lean_reads"], "--read-lean", "--workers", "1")
+    arm("CLI: and after the second on the build lock", rc == 0 and "3 OK, of 3 commands" in out, (rc, out[-300:]))
+    linked = os.path.join(fleet, "linked")
+    subprocess.run([*git, "worktree", "add", "-q", "--detach", linked], check=True, capture_output=True)
+    index = os.path.join(repo, ".git", "worktrees", "linked", "index")
+    copy_tree(os.path.join(repo, ".lake"), os.path.join(linked, ".lake"))
+    with open(os.path.join(linked, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("dirty already")
+    was = open(index, "rb").read(), os.stat(index).st_mtime_ns
+    rc, out = run(["rewrites", "rereads"], "--workers", "1", at=linked)
+    arm("CLI: in a linked worktree the caller's index is read and never written, and a second change is still seen",
+        rc == 0 and "fresh copy: " + g % "rewrites" in out and was == (open(index, "rb").read(), os.stat(index).st_mtime_ns), (rc, out[-300:]))
+    rc, out = run(["many"])
+    arm("CLI: the END of a long output is printed, 40 lines, and no line whole that is wider than 300",
+        rc == 1 and "the last 40 of the 101 line(s)" in out and "| line 61\n" in out and "| line 60\n" not in out and "| " + "w" * 300 + " ... (4700 more characters)" in out, (rc, out[-300:]))
+    rc, out = run(["lean_writes", "lean_reads"], "--read-lean", "--workers", "1")
+    arm("CLI: nor, on the build lock, what the one before it wrote", rc == 0 and "2 OK, of 2 commands" in out, (rc, out[-300:]))
+    rc, out = run(["mixed"], "--accept-unread", g % "mixed")
+    arm("CLI: what an accepted command found is printed beside the acceptance", rc == 0 and "| a finding of its own" in out, (rc, out[-300:]))
+    rc, out = run(["says"])
+    arm("CLI: and what a RED one said", rc == 1 and "| what is wrong" in out, (rc, out[-300:]))
+    rc, out = run(["mixed"], "--accept-unread", g % "mixed", "--logs", os.path.join(tmp, "kept-logs"))
+    log = re.search(r"its log: (\S+)", out)
+    text = open(log.group(1), encoding="utf-8").read() if log and os.path.exists(log.group(1)) else ""
+    arm("CLI: with --logs the log it names is there after the run", rc == 0 and "a finding of its own" in text, (rc, out[-300:]))
+    rc, out = run(["killed"], "--read-lean")
+    arm("CLI: a gate whose wrapper was killed has no verdict: UNREAD, though it exits 0", rc == 3 and "1 UNREAD, of 1" in out, (rc, out[-300:]))
+    rc, out = run(["both"], "--read-lean")
+    arm("CLI: one build failed and one never started: RED", rc == 1 and "1 RED, of 1" in out, (rc, out[-300:]))
+    rc, out = run(["cut_record"])
+    arm("CLI: an empty record is a record: UNREAD, though its gate exits 0", rc == 3 and "1 UNREAD, of 1" in out, (rc, out[-300:]))
+    rc, out = run(["lean"], "--read-lean", env={"SALTBUILD_LOCK": ""})
+    arm("CLI: a caller's empty lock does not refuse the second reading", rc == 0 and "1 OK, of 1" in out, (rc, out[-300:]))
     rc, out = run(["argv_swallowed"])
     arm("CLI: a build that could not be asked for is RED at once, though its gate exits 0", rc == 1 and "1 RED, of 1" in out, (rc, out[-300:]))
     rc, out = run(["flip"])
@@ -311,11 +427,11 @@ def cli(tmp, arm):
         fh.write("NEVER-STARTED an older run\n")
     rc, out = run(["ok"], "--logs", logs)
     arm("CLI: an older run's record colours nothing", rc == 0 and "1 OK, of 1" in out, (rc, out[-300:]))
-    rc, out = run(["ok"], shell="python3 scripts/g_ok.py $(git commit-tree HEAD^{tree} -p HEAD -m planted)\n")
+    rc, out = run(["ok"], shell=f"python3 scripts/g_ok.py {made}\n")
     sha = re.search(r"g_ok.py ([0-9a-f]{40})", out)
     with open(os.path.join(repo, "scripts", "g_sees.py"), "w", encoding="utf-8") as fh:
         fh.write('import subprocess, sys\nraise SystemExit(subprocess.run(["git", "cat-file", "-e", sys.argv[1]]).returncode)\n')
-    rc, out = run([], shell="python3 scripts/g_sees.py $(git commit-tree HEAD^{tree} -p HEAD -m planted)\n")
+    rc, out = run([], shell=f"python3 scripts/g_sees.py {made}\n")
     arm("CLI: a commit preflight.sh makes while its list is written is readable by the gates, in a plain clone", sha is not None and rc == 0, (rc, out[-300:]))
     lock = os.path.join(repo, ".lake", "unreadable")
     with open(lock, "w", encoding="utf-8") as fh:
@@ -375,6 +491,8 @@ def selftest():
     arm("accepting a command that was read exits 1", v({ok: "OK"}, [ok]) == 1)
     arm("a check preflight.sh makes itself counts as RED", v({ok: "OK"}, (), ["⛔ FAIL uncommitted .lean change(s)"]) == 1)
     arm("all read and green exits 0", v({ok: "OK", crowd: "CONTENTION"}) == 0)
+    arm("a command of the list with no result exits 1, though no worker is known to have died", verdict([ok, red], {ok: ("OK", 0, 0)}, [], say=said.append) == 1)
+    arm("a worker that died after its last reading exits 1, though every command was read", verdict([ok], {ok: ("OK", 0, 0)}, [], dead=["worker 1"], say=said.append) == 1)
     p.read_lean()
     r = {c: v_[0] for c, v_ in p.results.items()}
     arm("on the lock, the refused gate reads OK", r[refused] == "OK", r[refused])
@@ -394,11 +512,14 @@ def selftest():
     arm(f"the list holds each of the hand loop's {len(names)} gates", len(names) > 10 and all(f"python3 scripts/{g}.py" in cmds for g in names))
     budget = [c for c in cmds if "--register-budget" in c]
     cp = os.path.join(ltmp, "derive")
-    go = lambda: subprocess.run(["/bin/bash", "-c", budget[0]], cwd=cp, capture_output=True).returncode if budget else None
+    own_tmp = os.path.join(ltmp, "tmp")
+    os.mkdir(own_tmp)
+    go = lambda: subprocess.run(["/bin/bash", "-c", budget[0]], cwd=cp, capture_output=True, env=dict(os.environ, TMPDIR=own_tmp)).returncode if budget else None
     first = go()
     with open(os.path.join(cp, "scripts", "kernel_delta_budget.txt"), "a", encoding="utf-8") as fh:
         fh.write("# planted\n")
     arm("the delta budget's derivation and its diff are one command, green on this tree and red on a changed budget", len(budget) == 1 and first == 0 and go() == 1, (budget, first))
+    arm("and its temporary file is gone after each", "${TMPDIR" in "".join(budget) and not os.listdir(own_tmp), (budget, os.listdir(own_tmp)))
     arm("no command is listed twice", len(cmds) == len(set(cmds)))
     print("preflight_pool selftest:", "PASS" if not bad else f"FAIL, {bad} arm(s)")
     return 1 if bad else 0
@@ -410,7 +531,7 @@ def main():
     ap = argparse.ArgumentParser(description="the preflight's own commands, side by side; a gate that did not run is UNREAD")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--only", default="", help="only the commands that contain this text")
-    ap.add_argument("--logs", default="", help="keep one log a command here (default: a temporary folder, removed)")
+    ap.add_argument("--logs", default="", help="keep one log a command here (default: none is kept, and the end of a red or an accepted one is printed)")
     ap.add_argument("--read-lean", action="store_true")
     ap.add_argument("--accept-unread", action="append", default=[], metavar="COMMAND")
     ap.add_argument("--list", action="store_true")
@@ -442,7 +563,7 @@ def main():
     p.first(cmds, a.workers)
     if a.read_lean:
         p.read_lean()
-    return verdict(cmds, p.results, a.accept_unread, own, p.dead, p.log_of, say)
+    return verdict(cmds, p.results, a.accept_unread, own, p.dead, p.log_of, say, bool(a.logs))
 
 
 if __name__ == "__main__":
