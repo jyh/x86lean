@@ -1444,13 +1444,13 @@ def _self_test_inner() -> int:
         rc, out = _tree_run([])
         if rc != 0:
             failures.append(f"tree_mode, MISSING baseline over a clean tree, must be rc 0 (got {rc}, {out[:80]!r})")
-        open(BASELINE, "w", encoding="utf-8").close()
+        open(BASELINE, "w", encoding="utf-8", newline="").close()
         rc, out = _tree_run(one)
         if rc != 1 or "TREE RATCHET" not in out or "NO BASELINE" in out:
             failures.append("tree_mode, EMPTY baseline and one finding, must red it as NEW, never as NO BASELINE "
                             f"(its remedy would accept the finding), rc 1 (got {rc}, {out[:80]!r})")
         two = one + [("other.md", "some shape", "another planted line")]
-        with open(BASELINE, "w", encoding="utf-8") as fh:
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
             fh.write("# a comment\n" + "".join(f"{f}\t{line_sha(l)}\t{w}\n" for f, w, l in two))
         rc, out = _tree_run(two)
         if rc != 0 or "0 NEW residue" not in out:
@@ -1461,6 +1461,11 @@ def _self_test_inner() -> int:
             rc, out = _tree_run(two + [("other.md", "some shape", line)])
             if rc != 1 or "TREE RATCHET: 1 " not in out:
                 failures.append(f"tree_mode, two ACCEPTED rows and {what}, must red that one, rc 1 (got {rc}, {out[:80]!r})")
+        # an accepted line REPLACED by another leaves its file's COUNT as it was, so a match that counts per file passes
+        rc, out = _tree_run([("planted.md", "some shape", "a swapped line"), two[1]])
+        if rc != 1 or "TREE RATCHET: 1 " not in out:
+            failures.append("tree_mode, an accepted line REPLACED by another in its file, must red the new one, "
+                            f"rc 1 (got {rc}, {out[:80]!r})")
         rc, out = _tree_run(two + [("other.md", "a second shape", two[1][2])])
         if rc != 0 or "0 NEW residue" not in out:
             failures.append(f"tree_mode, one accepted line that holds TWO shapes stands once, rc 0 (got {rc}, {out[:80]!r})")
@@ -1480,6 +1485,24 @@ def _self_test_inner() -> int:
             if len(live) != rowsn or rc != 0 or rc2 != 1 or "TREE RATCHET: 1 " not in out2:
                 failures.append(f"--tree --write-baseline over a line that stands {stand} time(s) must hold {rowsn} row(s) for it, "
                                 f"accept them and red one more (rows {len(live)}, rc {rc}, then {rc2})")
+        # THREE rows, two of them in one file, and a new line in EACH file: both are counted, and the report names those
+        # two and no accepted one. The runs above read the count alone, and never had two new lines or two accepted lines in a file.
+        three = two + [("planted.md", "some shape", "a second planted line")]
+        fresh = [("planted.md", "some shape", "a first new line"), ("other.md", "some shape", "a second new line")]
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
+            fh.write("".join(f"{f}\t{line_sha(l)}\t{w}\n" for f, w, l in three))
+        rc, out = _tree_run(three + fresh)
+        if (rc != 1 or "TREE RATCHET: 2 " not in out or "\n".join(finding_lines(fresh)) not in out
+                or any(line_sha(l) in out for _, _, l in three)):
+            failures.append("tree_mode, three ACCEPTED rows and a new line in each file, must red the two new ones and "
+                            f"name no accepted one, rc 1 (got {rc}, {out[:80]!r})")
+        # and a baseline of exactly ONE row, the smallest that can be mistaken for a switch
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
+            fh.write(f"planted.md\t{line_sha(one[0][2])}\tsome shape\n")
+        rc, out = _tree_run(two)
+        if rc != 1 or "TREE RATCHET: 1 " not in out:
+            failures.append("tree_mode, ONE accepted row and a second finding, must red the second, "
+                            f"rc 1 (got {rc}, {out[:80]!r})")
     finally:
         globals()["BASELINE"], globals()["tree_findings"] = _saved_baseline, _saved_findings
         shutil.rmtree(_tb, ignore_errors=True)
