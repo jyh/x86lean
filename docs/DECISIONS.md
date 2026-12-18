@@ -45016,4 +45016,6 @@ mnemonics each reaches are 56 pairs, and the old rows refuse 10 of them.
 - **With it, the wording kent's F4 and F5 and gemini's read named:** the opmask's docstrings and comments said "no form reads or writes it" and "the moves" of state
   and forms that Z2-1 and Z2-2 gave the logic, shifts and flag tests; the published `Opmask:` list says it is the mnemonics in demand and names `kxor`; and
   five `rfl` lemmas in `X86/Kop.lean` say a k write leaves MXCSR, the MMX state, both segment bases and the oracle alone, which its header claimed.
-- **Next:** P2, the kernel over the 237 pins. ⛔ This change moves `.lean` files, so it lands after #279.
+- **P2 HELD (12-18 05:2x PST).** The kernel proves all 237 pins, and set BU's 60, with no change to `stepKOp`'s code: 34 jobs, 0 errors (X86, both pin units,
+  the coverage and nonvacuity units). Owed: the whole tree, at the merge into the stack.
+- ⛔ **This change moves `.lean` files, so it lands after #279.**
