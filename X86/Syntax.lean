@@ -3136,6 +3136,12 @@ def KSel.mnemonic : KSel → String
   | .pmovm2 ew .. => "vpmovm2" ++ KOp.szSuffix ew
   | .pbcstm q .. => if q then "vpbroadcastmb2q" else "vpbroadcastmw2d"
 
+/-- ⭐ Z2-12 (D589): what EVEX.b means beside a write mask: `.bcst` the `{1toN}` broadcast of a memory form (`Op.evexb`), `.er rc` a register
+form's embedded rounding (`Op.evexr`), `.sae` its suppress-all-exceptions (`Op.evexs`). -/
+inductive EvexMod where
+  | bcst | er (rc : BitVec 2) | sae
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- The P0 roster: TWENTY mnemonics, in the plan v1 §5 order.
 `mov add sub and or xor cmp test shl shr lea inc dec neg not push pop jmp jcc call`. -/
 inductive Op where
@@ -4252,6 +4258,9 @@ inductive Op where
   and otherwise keeps its old value (merge) or is zeroed (`z`), at the form's MASK width (`EvexOp.elem`, Z4-0). Stepped by
   `stepEvexMask` over `stepEvex`, which is not touched. -/
   | evexk (k : KReg) (z : Bool) (e : EvexOp)
+  /-- ⭐⭐ Z2-12 (D589): an EVEX form under an opmask AND a modifier (`EvexMod`), as `{1to16}, … {%k}` or `{rn-sae}, … {%k}{z}`: the form's result
+  under the modifier, then `evexk`'s select. Stepped by `stepEvexMaskMod` over the modifier's own step, none of which is touched. -/
+  | evexkm (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp)
   /-- ⭐⭐ Z2-1 (D567): an opmask form (`KOp`): F1's moves. -/
   | kop (k : KOp)
   /-- ⭐⭐ Z2-4a (D573): a result into a mask (`KCmp`) under write mask `wm` (k0: unmasked, EVEX.aaa = 0). -/
@@ -4583,6 +4592,7 @@ def opOperands : Op → List Operand
   | .evexr _ e => e.operands
   | .evexs e => e.operands
   | .evexk _ _ e => e.operands
+  | .evexkm _ _ _ e => e.operands
   | .kop k => k.operands
   | .kcmp _ c => c.operands
   | .ksel _ _ c => c.operands
@@ -4823,6 +4833,7 @@ def Op.anyLocked : Op → Bool
   | .evexr _ e => e.anyLocked
   | .evexs e => e.anyLocked
   | .evexk _ _ e => e.anyLocked
+  | .evexkm _ _ _ e => e.anyLocked
   | .kop k => k.anyLocked
   | .kcmp _ c => c.anyLocked
   | .ksel _ _ c => c.anyLocked
@@ -4999,6 +5010,7 @@ theorem Op.anyLocked_eq (o : Op) :
   case evexs e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-3a (D571): the masked forms, by the same lemma.
   case evexk _ _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
+  case evexkm _ _ _ e => simpa [Op.anyLocked, opOperands] using EvexOp.anyLocked_eq e
   -- Z2-1 (D567): the opmask forms, by their own lemma.
   case kop k => simpa [Op.anyLocked, opOperands] using KOp.anyLocked_eq k
   -- Z2-4a (D573): the results into a mask, by their own lemma.
@@ -5132,6 +5144,7 @@ def Op.mnemonic : Op → String
   | .evexr _ e => e.mnemonic
   | .evexs e => e.mnemonic
   | .evexk _ _ e => e.mnemonic
+  | .evexkm _ _ _ e => e.mnemonic
   | .kop k => k.mnemonic
   | .kcmp _ c => c.mnemonic
   | .ksel _ _ c => c.mnemonic

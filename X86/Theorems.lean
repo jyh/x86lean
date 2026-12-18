@@ -3446,4 +3446,68 @@ theorem kcmpBits_mask (n : Nat) (m : BitVec 64) (f : Nat → Bool) :
 
 end Z30
 
+/-! ⭐ Z2-12 (D589) — A MODIFIER UNDER A WRITE MASK. Rounding and `{sae}` leave MXCSR alone whatever the mask selects, and whether or not the form
+halts; a broadcast form that raises flags stops; and so does k0 as the mask. -/
+namespace Z31
+
+private theorem halt_mxcsr (t : Cpu) (m : MsErr) : (t.halt m).mxcsr = t.mxcsr := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+/-- A vector-register write leaves MXCSR alone, in both register banks. -/
+private theorem setZmmEvex_mxcsr (s : Cpu) (len : EvexLen) (r : ZReg) (v : BitVec 512) : (s.setZmmEvex len r v).mxcsr = s.mxcsr := by
+  cases r <;> cases len <;> rfl
+
+theorem mod_mxcsr (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : md.keepsFlags = false) :
+    (stepEvexMod md e s nr).mxcsr = s.mxcsr := by
+  cases md with
+  | bcst => exact absurd h (by decide)
+  | er rc =>
+      show (stepEvexRnd rc e s nr).mxcsr = s.mxcsr
+      unfold stepEvexRnd
+      split
+      · rfl
+      · exact halt_mxcsr _ _
+  | sae =>
+      show (stepEvexSae e s nr).mxcsr = s.mxcsr
+      unfold stepEvexSae
+      split
+      · rfl
+      · exact halt_mxcsr _ _
+
+theorem evexkm_mxcsr (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : md.keepsFlags = false) :
+    (stepEvexMaskMod k z md e s nr).mxcsr = s.mxcsr := by
+  have hm := mod_mxcsr md e s nr h
+  unfold stepEvexMaskMod
+  split
+  · exact halt_mxcsr _ _
+  · exact halt_mxcsr _ _
+  · split
+    · exact halt_mxcsr _ _
+    · split
+      · exact halt_mxcsr _ _
+      · dsimp only
+        split
+        · exact hm
+        · rw [setZmmEvex_mxcsr]
+          exact hm
+
+theorem evexkm_flagged_bcst_halts (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.mxcsr = true) :
+    (stepEvexMaskMod k z .bcst e s nr).stopped = true := by
+  unfold stepEvexMaskMod
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · rw [if_pos (by simp [EvexMod.keepsFlags, h])]
+    exact C10a.stopped_halt _ _
+
+theorem evexkm_k0_halts (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMaskMod .k0 z md e s nr).stopped = true := by
+  unfold stepEvexMaskMod
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · next hk => exact absurd rfl hk
+
+end Z31
+
 end X86

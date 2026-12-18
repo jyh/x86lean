@@ -1662,6 +1662,8 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z2-8 (D584), in the SAME COMMIT as the constructor: a `{sae}` form is a REGISTER form (`EvexOp.saeOk`), so it writes a
     -- vector register only.
     | .evexs _ => false
+    -- Z2-12 (D589): every modifier form writes a vector register (a broadcast's `Ea` is a SOURCE).
+    | .evexkm .. => false
     -- Z2-3a (D571), in the SAME COMMIT as the constructor: a masked form writes memory exactly when its form has no
     -- vector-register destination (`EvexOp.dstZ?`) and has a memory operand: the stores, the memory extracts and the
     -- narrowing stores. A load has a register destination; `movg` and the register narrowing moves have no memory

@@ -1003,6 +1003,8 @@ jobs:
           python3 hwprobe/mk_evexkc_anchors.py --check
           # D589 (set CH): {er}, {sae} and {1toN} under a write mask, the select derived twice, 13 wrong models, ops.S and bytes equal clang's
           python3 hwprobe/mk_evexkm_rows.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check
