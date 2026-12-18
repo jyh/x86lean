@@ -44884,6 +44884,13 @@ register. They are how compiled code combines and tests masks, so the masking la
   whose middle piece is `d` and a digit (both spelled in his report, not here, because this gate refuses them).
 - No regression against master: on tree, messages, added lines and PR prose the old and new gates refuse the same set,
   and the history claim holds (3 commits; 96 kept + 3 appended, a byte prefix). Five arms rc 0 at fe204e34.
+- **kent's re-read of A1 at d93947e0 (bus @142,576,875): FIXED.** His run: the four mutants each red the self-test, on
+  throwaway clones with a wrapped-pair plant, and the unmutated control is green. Three more mutant classes stay green,
+  declared here, not taken:
+  - `tree_mode` calling `scan(tree_rows())` instead of the tree arm's function;
+  - pairs dropped after `partition`;
+  - `push_scan(msgs, lines[:0])` at `main`. This one blinds the push arm to every added line: the wiring arm pins the
+    call, not its arguments.
 
 ### 4. The baselines (the reviewed act)
 - **Tree:** `scripts/private_paths_baseline.tsv` is NEW (this repo's tree arm had read 0 findings and needed none). It
