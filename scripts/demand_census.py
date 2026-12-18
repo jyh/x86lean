@@ -2138,6 +2138,17 @@ def evex_credits(model):
                 out[roster_mnemonic(r)].add((ext, cls, r))
     return dict(out)
 
+
+def evex_line_keys(model):
+    """⭐ Row 282 (D576): the EVEX line's roster KEYS, every key `_decide` credits `silicon-evex` (`evex_credits`' reading), so
+    `report()` sums the line over the census's one decision and not over a list of tables. The list it replaced gained a
+    term at each credit's own decision (D483, D485, D522, D567, D573, D574); a credit whose term was forgotten would have
+    left the line silently, its instances read as mapped and not credited. Measured equal to that list at D576 (393 keys).
+    ⚠️ LIMIT: a key is on the line wherever its instances are, so an instance of a key in a bucket where `_decide` reads it
+    another class would count here too; the EVEX-only names that have such a bucket in the domain have no non-EVEX encoding."""
+    return frozenset(r for v in evex_credits(model).values() for ext, cls, r in v
+                     if cls == "silicon-evex")
+
 def model_stamp(model):
     import hashlib
     # ⚖️ D337: the identity is the implemented set AND its silicon split — moving
@@ -2691,11 +2702,10 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     bnd_set = bound_of(model)
     boundn = sum(k for r, k in mapped.items() if r in bnd_set)
     # ⭐ Z1-2 (D483): the EVEX line, carved out the same way and never added to any other figure
-    # ⭐ Z2-1 (D567 §7): and the `kmovTable` rows, under their own mnemonics (no other line holds a k name: `kmov_refusal`)
-    # ⭐ Z2-4a (D573 §9): and the `kcmpTable` rows, under `evex:<m>`
-    # ⭐ Z2-5a (D574 §8): and the `kselTable` rows, under `evex:<m>`
-    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))
-               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))
+    # ⭐ Row 282 (D576): its keys are DERIVED (`evex_line_keys`: every key `_decide` credits `silicon-evex`). They were a list
+    # of tables, one term per credit (the silicon rows D483, the lane rows D485, the 128 rows D522, kmov D567, kcmp D573, ksel
+    # D574), added at each credit's own decision.
+    evx_set = evex_line_keys(model)
     evexn = sum(k for r, k in mapped.items() if r in evx_set)
     out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn - evexn
     unk     = sum(unmapped.values())
@@ -3640,6 +3650,41 @@ def selftest():
         and _rk["total"] == 10,
         f"D567: report()'s EVEX line {_rk['silicon_evex']} = {_rk['silicon_evex_all']} (want 6: kmovw 4, kmovq 2); "
         f"covered {_rk['covered']} of {_rk['total']}", "kmov-line")
+    d337 += 1
+    # ⭐ Row 282 (D576): the EVEX line's keys are what `_decide` credits `silicon-evex`, so a NEW credit table, in the shape every
+    # one since D483 arrived in (a `Model` set and a `_decide` clause crediting its rows under a key of its own), counts on
+    # the line with no term in `report()`. `_decide` is replaced for this fixture only, and restored.
+    _real_decide = _decide
+
+    def _planted_decide(m, ext, model):
+        if m == "vfakeop" and ext == AVX512_KRES and "vfakeop" in getattr(model, "kfake", ()):
+            return evex_name(m), False, "silicon-evex"
+        return _real_decide(m, ext, model)
+    _fxf = collections.Counter({("vfakeop", "vector", "AA", AVX512_KRES): 3, ("vpaddd", "vector", "AA", AVX512_FEAT): 1})
+    _M.kfake = frozenset({"vfakeop"})
+    globals()["_decide"] = _planted_decide
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            _rf = report("fixture-new-credit", _fxf, _M, io.StringIO(), {}, 1, 1)
+    finally:
+        globals()["_decide"] = _real_decide
+        del _M.kfake
+    arm(_rf["silicon_evex"] == 3 and _rf["silicon_evex_all"] == {"evex:vfakeop": 3} and _rf["covered"] == 0
+        and _rf["total"] == 4,
+        f"D576: a new credit table counts on report()'s EVEX line with no term of its own: {_rf['silicon_evex']} = "
+        f"{_rf['silicon_evex_all']} (want 3: evex:vfakeop 3); covered {_rf['covered']} of {_rf['total']}", "evex-line-derived")
+    d337 += 1
+    # ⭐ Row 282 (D576): and the line takes the EVEX class ONLY. An EVEX T-bound row (D543) is credited in the register-file
+    # bucket too, class `bound`, on the T-bound line: it must not be counted on the EVEX line as well. No fixture asked this
+    # until D576's red probe read the mutant that takes every credited class BLIND.
+    _bev = sorted(bound_evex_of(_M))[0]
+    _fxt = collections.Counter({(_bev, "vector", "AA", AVX512_REG): 3, ("vpaddd", "vector", "AA", AVX512_FEAT): 1})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rt = report("fixture-bound-evex", _fxt, _M, io.StringIO(), {}, 1, 1)
+    arm(_rt["bound"] == 3 and _rt["bound_all"] == {_bev: 3} and _rt["silicon_evex"] == 0 and _rt["covered"] == 0
+        and _rt["total"] == 4,
+        f"D576: an EVEX T-bound row ({_bev}) at the register file is on the T-bound line ({_rt['bound']} = {_rt['bound_all']}) "
+        f"and not the EVEX line ({_rt['silicon_evex']}); covered {_rt['covered']} of {_rt['total']}", "bound-evex-line")
     d337 += 1
     # ⭐ Z2-3a (D571 §10): `evex_mask_refusal`, each refusal driven beside the shipped reading (None); the reader refuses
     # a POP that is absent or empty (never reads zero); and a report fixture on the masked bucket.

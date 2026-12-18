@@ -240,18 +240,18 @@ MUTATIONS = [
     ("an evexLaneTable row's own map rule at the register-file bucket is dropped (D485)",
      "    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):\n        return m\n",
      ""),
-    ("the EVEX line's report set drops the `evex:<m>` names (D485)",  # ⭐ D567: re-anchored (the set gained kmov's rows)
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = (silicon_evex_of(model)"),
+    ("the EVEX line's report set drops the `evex:<m>` names (D485; since D576 the derivation skips every `evex:` key)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and not r.startswith(EVEX_LANE))\n'),
     ("an evex128Table row is pooled into covered (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), True, "silicon-evex"'),
     ("an evex128Table row is credited under its BARE name, onto its silicon credit's key (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return r, False, "silicon-evex"'),
-    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",  # ⭐ D567: re-anchored
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
+    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522; since D576 in the derivation)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and roster_mnemonic(r) not in evex128_of(model))\n'),
     # ⭐ Z4-B (D556 §6): the broadcast bucket and its credit, six ways: the split dropped; the mask tested after the
     # broadcast (a masked broadcast credited); the credit pooled into covered; the credit taken under the bare name without
     # asking the register-file decision; the table's own map rule dropped; the load refusal that asks `_decide` emptied.
@@ -285,9 +285,11 @@ MUTATIONS = [
     ("a kmovTable row's credit is pooled into covered (D567)",
      '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, False, "silicon-evex"\n',
      '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, True, "silicon-evex"\n'),
-    ("the EVEX line does not count the kmovTable rows (D567)",
-     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n",
-     "               | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n"),  # D573, D574: the line gained terms
+    # ⭐ Row 282 (D576): the EVEX line's keys are derived (`evex_line_keys`), so the three "does not count" mutants that dropped a
+    # term from the listed keys now drop the term's bucket from the derivation, and a fourth puts the D574 list back.
+    ("the EVEX line does not count the kmovTable rows (D567; since D576 the derivation skips the opmask bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KREG)\n'),
     ("kmov_refusal never sees a row the model credits elsewhere (D567)",
      "    clash = sorted(kmov & elsewhere)\n",
      "    clash = []\n"),
@@ -361,9 +363,9 @@ MUTATIONS = [
     ("a kcmpTable row is credited under its bare name (D573)",
      '        if ext == AVX512_KRES and r in kcmp_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
      '        if ext == AVX512_KRES and r in kcmp_of(model):\n            return r, False, "silicon-evex"\n'),
-    ("the EVEX line does not count the kcmpTable rows (D573)",
-     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n",
-     "               | kmov_of(model) | frozenset(evex_name(m) for m in ksel_of(model)))\n"),  # D574: the line gained ksel
+    ("the EVEX line does not count the kcmpTable rows (D573; since D576 the derivation skips the result bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KRES)\n'),
     ("kcmp_refusal never compares the table with its COVERAGE.md line (D573)",
      "    if md != kcmp:\n",
      "    if False:\n"),
@@ -425,9 +427,16 @@ MUTATIONS = [
     ("a kselTable row is credited under its bare name (D574)",
      '        if r in ksel_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
      '        if r in ksel_of(model):\n            return r, False, "silicon-evex"\n'),
-    ("the EVEX line does not count the kselTable rows (D574)",
-     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n",
-     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model)))\n"),
+    ("the EVEX line does not count the kselTable rows (D574; since D576 the derivation skips the mask-into-a-vector bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KSRC)\n'),
+    ("the EVEX line's keys are a list of tables again, D574's (D576)",
+     "    evx_set = evex_line_keys(model)\n",
+     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))\n"
+     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n"),
+    ("the EVEX line's keys take every credited class, the T-bound rows' `bound` too (D576)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls != "outscope")\n'),
     ("ksel_refusal never compares the table with its COVERAGE.md line (D574)",
      "    if md != ksel:\n",
      "    if False:\n"),
