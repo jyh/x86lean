@@ -44245,7 +44245,9 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
 bare `check_*`. A build-job command with any other flag was neither run nor declared. Measured 2026-12-18 at 262810ae: **14 of them.** One,
 `primitive_census.py --silicon-join`, had been red on six unmerged branches (the first of them added two silicon mnemonics and did not register their set) while
-the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs Scrub alone.
+the preflight on each read green and said nothing. No `build` job had run on those branches: a push without a pull request runs no `ci.yml`.
+⛔ *(The last clause read "runs Scrub alone" until D591: `hwprobe.yml` runs on a push too, for `hwprobe/**`. And "six" was a count of one moment: kent's read of
+#280 names eight branches that had been red by then.)*
 
 ### 1. The rule (`scripts/preflight_flags.py`)
 - Each `python3 scripts|hwprobe/<x>.py …` at a command position in the build job is READ by an earlier reader, RUN here, SKIPPED by name with its
@@ -44260,3 +44262,19 @@ the preflight on each read green and said nothing. No `build` job had run on tho
   `ci.yml`'s build job.
 - ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
   change and after it. That costs time and hides nothing.
+
+## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
+
+**Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
+`VAR=x python3 …`, `if`, `timeout`, `-u`, `./scripts/x.py`, `tools/`), and each passed: no row, the count unmoved. Two commands of today's job were
+outside it, so its title's "every" was 323 of 325.
+
+- **The control.** Every `python` word of the job's run lines, and every path to one of this repository's `.py` files that no `python` precedes, must lie
+  inside a command the reader took. One that does not is UNREAD, with its line. Today: 325 commands, 325 words, none outside.
+- **Rules are whole commands now, not flags or prefixes** (F2, F5): 10 RUN, 6 SKIP, the two set-up commands among them. `--reach` on an unknown script is
+  UNREAD and is not executed. A report's excuse needs its step to still say `continue-on-error: true` and its command `--report-only`.
+- **A mention in `preflight.sh` excuses nothing** (F3). That rule covered no command today, so it is gone.
+- **The loop** gives a RUN command no stdin, where it would have read the rest of the plan (F6), and a temporary directory that is removed (F7).
+- **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
+- Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
+- ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.

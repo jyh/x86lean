@@ -461,16 +461,18 @@ flag_plan=$({ printf "%s\n" "$ci_checks" "$ci_more" "$bare_checks"; printf "%s\n
 n_flag=$(printf "%s\n" "$flag_plan" | sed -n 's/^COUNT //p')
 if [ "${n_flag:-0}" -lt 1 ]; then printf "  ⛔ FAIL ci.yml build-job accounting: 0 commands read (the parse found nothing)\n"; rc=1; fi
 n_frun=0; n_fskip=0
+ftmp=$(mktemp -d "${TMPDIR:-/tmp}/x86lean-flags.XXXXXX")   # D591: a RUN command's temporary files go here, and go
 while IFS= read -r row; do
   case "$row" in
     RUN\ *) cmd=${row#RUN }; n_frun=$((n_frun+1))
-      if $cmd >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml, by flag)\n" "${cmd#python3 }"
+      if TMPDIR="$ftmp" $cmd </dev/null >/dev/null 2>&1; then printf "  ok   %s   (from ci.yml, by flag)\n" "${cmd#python3 }"
       else printf "  ⛔ FAIL %s   (from ci.yml, by flag)\n" "${cmd#python3 }"; rc=1; fi ;;
     SKIP\ *) n_fskip=$((n_fskip+1)); printf "  SKIP %s\n" "${row#SKIP python3 }" ;;
     UNREAD\ *) printf "  ⛔ FAIL a build-job command this script neither runs nor names: %s\n" "${row#UNREAD }"; rc=1 ;;
     STALE\ *) printf "  ⛔ FAIL a rule of preflight_flags.py that meets no command: %s\n" "${row#STALE }"; rc=1 ;;
   esac
 done <<< "$flag_plan"
+rm -rf "${ftmp:?}"
 printf "  ci.yml build-job accounting: %s python command(s), %s run here by flag, %s skipped by name, the rest read above\n" "${n_flag:-0}" "$n_frun" "$n_fskip"
 # The delta budget is DERIVED from the committed corpus (D151): ci.yml's two lines, into a temporary file (0.2 s).
 kdb=$(mktemp "${TMPDIR:-/tmp}/x86lean-kdb.XXXXXX")
