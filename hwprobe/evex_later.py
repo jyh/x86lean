@@ -1,0 +1,21 @@
+"""hwprobe/evex_later.py — D595: a mnemonic credited AFTER a silicon set was sealed, and the set that reads it instead.
+
+Sets AV, BW-W, BR, BS, CD and CH take their populations from the census's credit tables, so a new row would join them unasked and change a set that processors have already read (D563).
+The sealed sets leave these names out BY THIS TABLE, and each named generator's selftest holds it: a name here is read there, plain, under its modifier and under a mask, or that
+selftest is red. A name that no table credits any more is red there too, so the list cannot go stale in silence.
+
+Keys: a Coverage.lean table, or `mask` for the masked register forms with no modifier (set BW-W's population). Values: {mnemonic: the generator that reads it}."""
+LATER = {
+    "evexBcstTable": {"vpmaxud": "mk_evexmd_rows"},
+    "mask": {"vpmaxud": "mk_evexmd_rows"},
+}
+
+
+def later(table):
+    """The names a set sealed before them leaves out of `table`."""
+    return set(LATER.get(table, {}))
+
+
+def read_by(generator, table):
+    """The names `generator` owes rows for, in `table`."""
+    return {m for m, g in LATER.get(table, {}).items() if g == generator}

@@ -775,6 +775,7 @@ def evex_sae_line(text):
 
 EVEX_MASK_POP = os.path.join("hwprobe", "mk_evexkw_rows.py")
 EVEX_FPMASK_POP = os.path.join("hwprobe", "mk_evexfk_rows.py")     # Z2-13 (D594): add, subtract and multiply, which write MXCSR's flags
+EVEX_MAXMASK_POP = os.path.join("hwprobe", "mk_evexmd_rows.py")    # D595: vpmaxud, credited after set BW-W was sealed
 
 
 def evex_mask_mnemonics(path=None):
@@ -784,8 +785,9 @@ def evex_mask_mnemonics(path=None):
     ci.yml. So the credit is exactly the population silicon refereed masked, and no list is typed here. Parsed as a
     literal (`ast`), never imported: the generator reads the probe sources at import. Absent or empty REFUSES.
     ⭐ Z2-13 (D594 §2): and the `POP` of set CL's generator (`hwprobe/mk_evexfk_rows.py`), read the same way: the six FP mnemonics the model steps under a mask
-    (`stepEvexFpMask`), which set BW-W's rule leaves out because they write flags."""
-    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path)
+    (`stepEvexFpMask`), which set BW-W's rule leaves out because they write flags.
+    ⭐ D595 (§2): and the `POP` of set CM's generator (`hwprobe/mk_evexmd_rows.py`): vpmaxud, whose EVEX credit came after set BW-W was sealed."""
+    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)
 
 
 EVEX_MSTORE_POP = os.path.join("hwprobe", "mk_evexkst_rows.py")
@@ -3807,12 +3809,19 @@ def _selftest_arms(tally):
                          ("vpermb", AVX512_REG, (False, "silicon-evex")),
                          ("vrcp28pd", AVX512_REG, (False, "unmapped")),
                          # ⭐ Z4-B (D556 §6): a silicon EVEX row (vpdpwssd) and a lane row (vpaddd) credited in the broadcast
-                         # bucket; vpmaxud (OUT, no EVEX credit) and a credited row's masked broadcast stay out. A lane
+                         # bucket; vpsignd (a VEX row with no EVEX form at all) and a credited row's masked broadcast stay out (D595 credited
+                         # vpmaxud, this arm's example until then). A lane
                          # row is a VEX-table row, mapped in an AVX-512 bucket only where a table credits it, so its masked
                          # spelling reads `unmapped` (as before D556); a siliconTable row maps by identity, so `outscope`.
                          ("vpdpwssd", AVX512_BCST, (False, "silicon-evex")),
                          ("vpaddd", AVX512_BCST, (False, "silicon-evex")),
-                         ("vpmaxud", AVX512_BCST, (False, "outscope")),
+                         ("vpsignd", AVX512_BCST, (False, "outscope")),
+                         # ⭐ D595: vpmaxud in its four buckets, and not in FEAT.
+                         ("vpmaxud", AVX512_REG, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_MASK, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_BCST, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_BCSTK, (False, "silicon-evex")),
+                         ("vpmaxud", AVX512_FEAT, (False, "outscope")),
                          ("vpdpwssd", AVX512_FEAT, (False, "outscope")),
                          ("vpaddd", AVX512_FEAT, (False, "unmapped")),
                          ("vpermb", AVX512_BCST, (False, "outscope")),
@@ -3833,7 +3842,7 @@ def _selftest_arms(tally):
                          # ⭐ Z2-10 (D586): min, max (evexMinMaxTable rows) and getmant (siliconTable rows) there and in the register
                          # file; a masked one, in FEAT, and a masked plain one stay out (the model halts: `EvexOp.mxcsr`).
                          # ⭐ Z2-12 (D589): the three modifiers under a write mask, decided as their unmasked spelling: a row of each table;
-                         # one with no row (vdivpd, vmaxps' broadcast, vpmaxud); and nothing of it leaks into FEAT.
+                         # one with no row (vdivpd, vmaxps' broadcast, vpmaxsd's); and nothing of it leaks into FEAT.
                          ("vaddpd", AVX512_RNDK, (False, "silicon-evex")),
                          ("vsubps", AVX512_RNDK, (False, "silicon-evex")),
                          ("vdivpd", AVX512_RNDK, (False, "outscope")),
@@ -3842,7 +3851,7 @@ def _selftest_arms(tally):
                          ("vreducepd", AVX512_SAEK, (False, "unmapped")),
                          ("vpunpcklqdq", AVX512_BCSTK, (False, "silicon-evex")),
                          ("vpdpwssd", AVX512_BCSTK, (False, "silicon-evex")),
-                         ("vpmaxud", AVX512_BCSTK, (False, "outscope")),
+                         ("vpmaxsd", AVX512_BCSTK, (False, "outscope")),
                          ("vmaxps", AVX512_BCSTK, (False, "outscope")),
                          ("vpunpcklqdq", AVX512_FEAT, (False, "outscope")),
                          # ⭐ Z2-13 (D592): a broadcast into a mask: the integer compares and tests of a doubleword or quadword; a byte compare, an FP
@@ -4042,9 +4051,9 @@ def _selftest_arms(tally):
             f"D522: evex128_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evex128-refusal:" + _lbl)
         d337 += 1
     # ⭐ Z4-B (D556 §6): a broadcast row's instances land on the EVEX line under its register-file key (bare for a silicon
-    # EVEX row, `evex:<m>` for a lane row), beside its register-file instances; vpmaxud's and a masked one's do not.
+    # EVEX row, `evex:<m>` for a lane row), beside its register-file instances; vpsignd's and a masked one's do not.
     _fxb = collections.Counter({("vpdpwssd", "vector", "AA", AVX512_BCST): 3, ("vpdpwssd", "vector", "AA", AVX512_REG): 2,
-                                ("vpaddd", "vector", "AA", AVX512_BCST): 5, ("vpmaxud", "vector", "AA", AVX512_BCST): 7,
+                                ("vpaddd", "vector", "AA", AVX512_BCST): 5, ("vpsignd", "vector", "AA", AVX512_BCST): 7,
                                 ("vpaddd", "vector", "AA", AVX512_FEAT): 11})
     with contextlib.redirect_stdout(io.StringIO()):
         _rb = report("fixture-evexbcst", _fxb, _M, io.StringIO(), {}, 1, 1)
@@ -4058,8 +4067,8 @@ def _selftest_arms(tally):
     for _lbl, _t, _md, _want in (
             ("the shipped table", _ebc, _ebc, None),
             ("a row missing from the COVERAGE.md line", _ebc, _ebc - {"vpaddd"}, "disagree"),
-            ("a row with no EVEX credit unbroadcast (vpmaxud, OUT)", _ebc | {"vpmaxud"}, _ebc | {"vpmaxud"},
-             "vpmaxud (outscope)"),
+            ("a row with no EVEX credit unbroadcast (vpsignd)", _ebc | {"vpsignd"}, _ebc | {"vpsignd"},
+             "vpsignd (outscope)"),
             ("a name with no row at all", _ebc | {"vrcp28pd"}, _ebc | {"vrcp28pd"}, "vrcp28pd (unmapped)")):
         _why = evex_bcst_refusal(_t, _md, _M)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
@@ -4319,9 +4328,10 @@ def _selftest_arms(tally):
             f"D571: evex_mask_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexmask-refusal:" + _lbl)
         d337 += 1
     # ⭐ Z2-13 (D594): both populations are in the credit, each whole, and they share no mnemonic (one MXCSR arm in set BW-W's would be a select after a flag).
-    _bw, _cl = pop_literal(EVEX_MASK_POP, "D571"), pop_literal(EVEX_FPMASK_POP, "D594")
-    arm(_emk == _bw | _cl and not _bw & _cl and len(_cl) == 6, f"D594: the masked credit is set BW-W's population ({len(_bw)}) and set CL's ({len(_cl)}), "
-        "disjoint", "evexfpmask-read")
+    # ⭐ D595: and set CM's one.
+    _bw, _cl, _cm = pop_literal(EVEX_MASK_POP, "D571"), pop_literal(EVEX_FPMASK_POP, "D594"), pop_literal(EVEX_MAXMASK_POP, "D595")
+    arm(_emk == _bw | _cl | _cm and len(_emk) == len(_bw) + len(_cl) + len(_cm) and len(_cl) == 6 and _cm == {"vpmaxud"},
+        f"D594, D595: the masked credit is set BW-W's population ({len(_bw)}), set CL's ({len(_cl)}) and set CM's ({len(_cm)}), disjoint", "evexfpmask-read")
     d337 += 1
     import tempfile as _tf
     with _tf.TemporaryDirectory(prefix="x86lean-census-pop-") as _td:

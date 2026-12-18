@@ -7242,8 +7242,8 @@ fold, `vpmovxAux512`, the source's elements in order; set BB, hwprobe/mk_evexpmo
 then 49 of family A8, FP arithmetic, the 36 packed FMA3 kinds and the 7 packed conversions, the first family that \
 reads MXCSR.RC and writes its sticky flags (the OR over every lane; `vparithAll` and `fmaAll` per lane, `cvtpkAll` per \
 unit, the widening and narrowing conversions on one new fold, `cvtpkEvex`; VDIVPS/VDIVPD not taken; set BC, \
-hwprobe/mk_evexfp_rows.py; D494), and last the four packed minima and maxima, by the VEX rows' lane on every element (set CF, \
-hwprobe/mk_evexmm_rows.py; Z2-10, D586). \
+hwprobe/mk_evexfp_rows.py; D494), then the four packed minima and maxima, by the VEX rows' lane on every element (set CF, \
+hwprobe/mk_evexmm_rows.py; Z2-10, D586), and last VPMAXUD, by lane reuse as family A1 (set CM, hwprobe/mk_evexmd_rows.py; D595). \
 Refereed by silicon alone; x86isa refuses every EVEX encoding (D485 P1, D487 P1, D488 P1, D489 P1, D490 P1, D492 P1, D493 P1, D494 P1). Their AVX-512 instances are credited on the \
 census's EVEX line, never in the figures above.\n\n\
 EVEX lane: " ++ String.intercalate " " ((evexLaneTable ++ evexMinMaxTable).map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
@@ -7265,10 +7265,10 @@ Each mnemonic below is computed by the model at EVEX unbroadcast (an EVEX `silic
 and also with EVEX.b set on its memory source, the `{1toN}` spelling, at EVEX.128/256/512, registers 0-31, unmasked: \
 `Op.evexb`, which replicates the element at the address (the row's broadcast width, D555's table) over a memory view and \
 runs the unbroadcast form's own arm unchanged. Refereed by silicon alone, on both vendors (set BR, \
-hwprobe/mk_evexbcst_rows.py, 400 rows derived twice); x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
+hwprobe/mk_evexbcst_rows.py, 400 rows derived twice; the last, VPMAXUD, set CM, hwprobe/mk_evexmd_rows.py, D595); x86isa refuses every EVEX encoding (D481 §1). Their unmasked \
 `{1toN}` instances are credited on the census's EVEX line under the same key as their unbroadcast form, never in the \
 figures above. Under a write mask, merge or zero, the same mnemonics are computed by `Op.evexkm` (Z2-12, D589; set CH, \
-hwprobe/mk_evexkm_rows.py) and credited under the same key.\n\n\
+hwprobe/mk_evexkm_rows.py, and set CM) and credited under the same key.\n\n\
 EVEX bcst: " ++ String.intercalate " " (evexBcstTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       -- ⭐ Z4-R (D557 §7): the embedded-rounding table as ONE line, after the broadcast line; a CONTRACT with
       -- demand_census.evex_rnd_line.

@@ -3281,7 +3281,8 @@ def evexLaneTable : List Row :=
 EVEX.128, .256 and .512, registers 0-31, unmasked, by two `EvexOp` arms over the VEX rows' lane (`minmaxVec`), refereed by silicon (set CF,
 `hwprobe/mk_evexmm_rows.py`; x86isa refuses every EVEX encoding, D481 §1). The same attribute and the same credit as `evexLaneTable`'s
 (`evex:<m>` on the EVEX line, the one `EVEX lane:` line), in a table of its own because D494's theorem states that table's last rows.
-`Tests/AnchorsEvexMm.lean` ties it to its kinds. In the corpus's demand order (D586). -/
+`Tests/AnchorsEvexMm.lean` ties it to its kinds. In the corpus's demand order (D586). ⭐ D595: and VPMAXUD, the one doubleword integer minimum or
+maximum set AV did not read, by `EvexOp.bin .maxud` (set CM, `hwprobe/mk_evexmd_rows.py`); `Tests/AnchorsEvexMd.lean` ties it. -/
 def evexMinMaxTable : List Row :=
   [ { mnemonic := "vminpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly less, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPD" }
@@ -3291,6 +3292,8 @@ def evexMinMaxTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPD" }
   , { mnemonic := "vmaxps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly greater, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPS" }
+  , { mnemonic := "vpmaxud", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, plain and under a write mask, by lane reuse (D595): each 128-bit lane is the VEX.256 row's own function (`vbinApply .maxud`), each doubleword the larger of two UNSIGNED ones, DEST[511:VL] := 0; no flag, no alignment rule; `{1toN}` on the memory source, refereed (`evexBcstTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD/PMAXUQ" }
   ]
 
 /-- ⭐ Z3-C4 (D522): the EVEX.128 table. Fifteen mnemonics the model implements at VEX.128 only (`siliconTable` rows with no
@@ -3336,17 +3339,18 @@ def evex128Table : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
   ]
 
-/-- ⭐ Z4-B (D556 §6, B4): the BROADCAST table. Nineteen mnemonics the model computes at EVEX unbroadcast (each an EVEX
-`siliconTable` row or an `evexLaneTable` row) that it also computes with EVEX.b set on the memory source, the `{1toN}`
+/-- ⭐ Z4-B (D556 §6, B4): the BROADCAST table. Twenty mnemonics the model computes at EVEX unbroadcast (each an EVEX
+`siliconTable` row, an `evexLaneTable` row or `evexMinMaxTable`'s vpmaxud) that it also computes with EVEX.b set on the memory source, the `{1toN}`
 spelling: `Op.evexb`, stepped by `stepEvexBcst`, which replicates the element at the address over a memory VIEW and runs
 the unbroadcast form's own arm unchanged. Refereed by silicon on both vendors (set BR, `hwprobe/mk_evexbcst_rows.py`,
 400 rows, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V45); x86isa refuses every EVEX encoding (D481 §1).
 An ATTRIBUTE, read as `evex128Table` is and carved out of nothing. The demand census reads it into `evex_bcst` and credits
 a member's `AVX-512 (broadcast, unmasked)` instances exactly as it credits the member's register-file instances (the same
 key, on the EVEX line), refusing a member that has no EVEX credit unbroadcast; `docs/COVERAGE.md` publishes it as one
-`EVEX bcst:` line. Exactly set BR's IN set, in its demand order: `mk_evexbcst_rows.py --selftest` refuses a table that
-differs from it, and `Tests/AnchorsEvexBcst.lean` ties each row to a `.evexb` form with a broadcast width. vpmaxud (2 in
-demand) is OUT: `VBinKind.evexLane` excludes `.maxud`, so no EVEX form of it is credited. `shapes` are the `{1toN}`
+`EVEX bcst:` line. The first nineteen are exactly set BR's IN set, in its demand order: `mk_evexbcst_rows.py --selftest`
+refuses a table that differs from it, and `Tests/AnchorsEvexBcst.lean` ties each row to a `.evexb` form with a broadcast
+width. The last, vpmaxud (2 in demand), came with its first EVEX credit (D595): set CM reads it, and
+`Tests/AnchorsEvexMd.lean` ties it. `shapes` are the `{1toN}`
 forms' own; `sdm` is each unbroadcast row's. -/
 def evexBcstTable : List Row :=
   [ { mnemonic := "vpdpwssd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
@@ -3387,6 +3391,8 @@ def evexBcstTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKLQDQ" }
   , { mnemonic := "vpdpbusd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
+  , { mnemonic := "vpmaxud", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, plain and under a write mask (D595, set CM): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD/PMAXUQ" }
   ]
 
 /-- ⭐ Z4-R (D557 §7): the EMBEDDED-ROUNDING table. Twenty mnemonics the model computes at EVEX unbroadcast (each an

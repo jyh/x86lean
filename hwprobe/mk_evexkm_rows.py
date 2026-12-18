@@ -33,6 +33,7 @@ import mk_evexer_rows as BS  # noqa: E402
 import mk_evexsae_rows as CD  # noqa: E402
 import mk_evexmm_rows as CF  # noqa: E402
 import mk_evexbcst_rows as BR  # noqa: E402
+from evex_later import later  # noqa: E402  the names a later set reads (D595)
 
 MID, REGS, REF, q = CE.MID, CE.REGS, CE.REF, CE.q
 STICKY = 0x3f
@@ -301,7 +302,7 @@ def selftest():
     say(sum(DEMAND.values()) == 34 and set(DEMAND) <= {o.mn for o in OPS}, "the demand is D589's 34, each mnemonic read")
     for k, t, d in (("er", "evexRndTable", "D557"), ("sae", "evexSaeTable", "D584"), ("bcst", "evexBcstTable", "D556")):
         have = {(o.mn, o.z) for o in kinds[k]}
-        table = DC.evex_attr_order(t, d)
+        table = [m for m in DC.evex_attr_order(t, d) if m not in later(t)]       # a later set reads the rest (D595)
         more = sorted({m for m, _z in have} - set(table))
         say(have == {(m, z) for m in table + more for z in (0, 1)} and more == EXTRA[k], "%s: every one of %s's %d mnemonics, merge and zero%s" % (
             k, t, len(table), "; and %s, which the model takes and no table credits" % ", ".join(more) if more else ", and no other"))

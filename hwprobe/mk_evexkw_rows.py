@@ -47,6 +47,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, HERE)
 import mk_evexmov_rows as AT  # noqa: E402  set AT: the frame, q()
 import mk_evexk_rows as BWL  # noqa: E402  BW-L: the k frame, the masks, the P2 edit, the select
+from evex_later import later  # noqa: E402  the names a later set reads (D595)
 
 REGS = AT.REGS
 LEN = {"xmm": 128, "ymm": 256, "zmm": 512}
@@ -334,7 +335,8 @@ def population():
     # register-file decision is the EVEX line's class), asked of `_decide`. It read `check_evex_elem.credited()`, six tables
     # listed by name, which D575 replaced with a derivation; that list also held the 4 EVEX T-bound rows (class `bound`),
     # which the census refuses in this population, and none of which has a 3a arm.
-    cr = {mn for mn, *_r in rows if dc._decide(mn, dc.AVX512_REG, M)[2] == "silicon-evex"}
+    # ⭐ D595: less the names a later set reads masked (`evex_later.py`): this set is sealed, and its rows are drawn in POP's sorted order.
+    cr = {mn for mn, *_r in rows if dc._decide(mn, dc.AVX512_REG, M)[2] == "silicon-evex"} - later("mask")
     pop, kinds = {}, lane_kinds()
     for mn, mask, _bc, op, _wm in rows:
         arm = re.match(r"X86\.EvexOp\.(\w+)", op).group(1)

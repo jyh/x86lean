@@ -2198,17 +2198,17 @@ def EvexLogicKind.mnemonic : EvexLogicKind → String
   | .xord => "vpxord" | .xorq => "vpxorq" | .ord => "vpord" | .orq => "vporq"
   | .andd => "vpandd" | .andq => "vpandq" | .andnd => "vpandnd" | .andnq => "vpandnq"
 
-/-- ⭐ Z1-4 (D485 §3.2): the 56 `VBinKind`s the model computes at EVEX by lane reuse (class A's family A1): the VEX.256
+/-- ⭐ Z1-4 (D485 §3.2): the `VBinKind`s the model computes at EVEX by lane reuse: class A's family A1 (56, set AV) and, since D595, `maxud` (set CM). The VEX.256
 row is `vbinApply` per 128-bit lane, and EVEX.512 applies it to all four lanes. Every other kind halts at `EvexOp.bin`:
 a kind EVEX does not encode (`psign*`, `phadd*`; `pcmpeq*`/`pcmpgt*`, whose EVEX forms write an opmask), and a kind left
-to another step. Refereed by silicon (set AV); x86isa refuses every EVEX encoding (D485 P1). -/
+to another step. Refereed by silicon (sets AV and CM); x86isa refuses every EVEX encoding (D485 P1). -/
 def VBinKind.evexLane : VBinKind → Bool
   | .addb | .addw | .addd | .addq | .subb | .subw | .subd | .subq
   | .addsb | .addsw | .subsb | .subsw | .addusb | .addusw | .subusb | .subusw
   | .mullw | .mulhw | .mulhuw | .mulld | .mulhrsw | .maddwd | .maddubsw | .shufb
   | .unpcklb | .unpcklw | .unpckld | .unpcklq | .unpckhb | .unpckhw | .unpckhd | .unpckhq
   | .packsswb | .packssdw | .packuswb | .packusdw
-  | .minsd | .maxsd | .minud | .minsw | .maxsw | .minuw | .maxuw | .minub | .maxub
+  | .minsd | .maxsd | .minud | .maxud | .minsw | .maxsw | .minuw | .maxuw | .minub | .maxub
   | .sadbw | .avgb | .avgw
   | .andps | .andpd | .orps | .orpd | .xorps | .xorpd | .andnps | .andnpd => true
   | _ => false
