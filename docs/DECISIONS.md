@@ -44278,4 +44278,7 @@ user-space ones, equal the published figures to the instruction.
 - **P4 HELD, after two arms were added.** The census's four mutants (§3's first three, and the bucket ruled in scope) are each caught by an arm of their own. Of the tool's eleven, two passed the first
   selftest: a shape asked of every mnemonic, and `%riz` read as an index. Each has its arm now, 11 of 11. `--check` was driven on two plants in a clone: a vector added, and a corpus count changed; both red.
 - **What one vector is worth:** the first plant, `movw %ax, (%rbx,%rcx,2)`, takes 39,180 instances off the first table and 46,406 off the second.
+- ⚠️ **A reader of the census refused the new bucket, rightly.** `p2_roster.py` routes an out-of-scope key by its operand kind, and knew vector, segment and lock. This is the first out-of-scope bucket whose operands are
+  plain, so `leal (plain operand)` fell into the vector demand under a name no bucket carries, and the shared-denominator check stopped the run. It is routed out of the vector demand now, as a segment's is; an arm, red first.
+  The assembly class's gap rises by 321, so the roster's shares move in the second decimal.
 - **Owed to row 311:** the vectors. The page names them in order.
