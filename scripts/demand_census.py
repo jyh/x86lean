@@ -502,17 +502,20 @@ def silicon_evex_mnemonics():
 def evex_lane_mnemonics():
     """⭐ Z1-4 (D485 §3.3): the `mnemonic := "…"` strings of `def evexLaneTable` (X86/Coverage.lean), by
     `silicon_mnemonics`' rule (the definition runs to its first blank line). Absent or empty REFUSES: the class is read,
-    never assumed empty."""
+    never assumed empty. ⭐ Z2-10 (D586): and of `evexMinMaxTable`, the same attribute on the same COVERAGE.md line."""
     src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
-    m = re.search(r'^def evexLaneTable\b.*?(?=\n[ \t]*\n)', src, re.M | re.S)
-    if not m or not m.group(0).rstrip().endswith("]"):
-        print("⛔ D485: `def evexLaneTable` not found in X86/Coverage.lean")
-        sys.exit(2)
-    mn = re.findall(r'mnemonic := "([^"]+)"', m.group(0))
-    if not mn:
-        print("⛔ D485: `evexLaneTable` has no rows — refusing, not reading zero")
-        sys.exit(2)
-    return frozenset(mn)
+    out = []
+    for name, d in (("evexLaneTable", "D485"), ("evexMinMaxTable", "D586")):
+        m = re.search(r'^def %s\b.*?(?=\n[ \t]*\n)' % name, src, re.M | re.S)
+        if not m or not m.group(0).rstrip().endswith("]"):
+            print(f"⛔ {d}: `def {name}` not found in X86/Coverage.lean")
+            sys.exit(2)
+        mn = re.findall(r'mnemonic := "([^"]+)"', m.group(0))
+        if not mn:
+            print(f"⛔ {d}: `{name}` has no rows — refusing, not reading zero")
+            sys.exit(2)
+        out += mn
+    return frozenset(out)
 
 
 def evex128_mnemonics():
@@ -3583,13 +3586,15 @@ def _selftest_arms(tally):
     _z25b = frozenset({"vmovdqu8", "vmovdqu16"})
     # ⭐ Z2-8 (D584): and the exponent extracts, set CD's.
     _z28 = frozenset({"vgetexpps", "vgetexppd"})
+    # ⭐ Z2-10 (D586): and the mantissas, set CF's.
+    _z210 = frozenset({"vgetmantps", "vgetmantpd"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 and len(_c3) == 25
+        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 | _z210 and len(_c3) == 25
         and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7
         and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1 and len(_z25b) == 2,
         f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, "
-        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1, C10a's 1, Z2-5b's 2 and Z2-8's 2)",
+        f"C6's 6, C7's 18, C8's 7, C11a's 2, C11b's 1, C11c's 2, C9's 1, C10a's 1, Z2-5b's 2, Z2-8's 2 and Z2-10's 2)",
         "evex-reader")
     # ⭐ Z3-C3 (D525 §6): the VEX.256 reader reads the WORD, never the substring of `EVEX.256`: no EVEX row is a VEX.256 row
     # on the shipped table, and the two fixture notes decide each way. Red first: the substring reader read 12 EVEX rows
@@ -3757,8 +3762,16 @@ def _selftest_arms(tally):
                          ("vcvtps2pd", AVX512_SAE, (False, "silicon-evex")),
                          ("vgetexppd", AVX512_FEAT, (False, "outscope")),
                          ("vrndscalepd", AVX512_SAE, (False, "outscope")),
-                         ("vminpd", AVX512_SAE, (False, "outscope")),
                          ("vreducepd", AVX512_SAE, (False, "unmapped")),
+                         # ⭐ Z2-10 (D586): min, max (evexMinMaxTable rows) and getmant (siliconTable rows) there and in the register
+                         # file; a masked one, in FEAT, and a masked plain one stay out (the model halts: `EvexOp.mxcsr`).
+                         ("vminpd", AVX512_SAE, (False, "silicon-evex")),
+                         ("vmaxps", AVX512_SAE, (False, "silicon-evex")),
+                         ("vgetmantpd", AVX512_SAE, (False, "silicon-evex")),
+                         ("vminps", AVX512_REG, (False, "silicon-evex")),
+                         ("vgetmantps", AVX512_REG, (False, "silicon-evex")),
+                         ("vminpd", AVX512_FEAT, (False, "outscope")),
+                         ("vmaxpd", AVX512_MASK, (False, "outscope")),
                          # ⭐ Z2-1 (D567 §7): a kmovTable row credited in the opmask bucket under its own name (no register-
                          # file form to ask); a k mnemonic with no row (kandd: the model steps it, set BV reads it, and no
                          # compiled code in the corpus uses it, so D569 §9 gives it no row) maps nowhere, and so does kmov
@@ -3862,6 +3875,7 @@ def _selftest_arms(tally):
                            ("vpmulhrsw", AVX512_NONEW, "evex:vpmulhrsw"), ("vmovdqa32", AVX512_NONEW, "vmovdqa32"),  # D580
                            ("vpgatherdd", AVX512_MASK, "evex:vpgatherdd"), ("vpgatherdd", "AVX2/AVX (ymm)", "vpgatherdd"),  # D581
                            ("vpscatterdq", AVX512_MSTORE, "evex:vpscatterdq"),  # D581
+                           ("vminpd", AVX512_SAE, "evex:vminpd"), ("vgetmantpd", AVX512_SAE, "vgetmantpd"),  # D586
                            ("vpmultishiftqb", AVX512_MASK, "vpmultishiftqb")):  # D571: the register-file key
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),

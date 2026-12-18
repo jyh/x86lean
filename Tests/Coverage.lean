@@ -440,7 +440,9 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D542: class C's family C10a (set BP), in the table's order.
       (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic,
       -- D584: the exponent extracts (set CD), in the table's order.
-      (Op.evex (.pgetexp false .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pgetexp true .l512 (.lo .x0) (.lo .x1))).mnemonic]
+      (Op.evex (.pgetexp false .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pgetexp true .l512 (.lo .x0) (.lo .x1))).mnemonic,
+      -- D586: the mantissas (set CF), in the table's order.
+      (Op.evex (.pgetmant false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.pgetmant true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -568,6 +570,17 @@ theorem d584_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     ([true, false].all fun dbl => row (Op.evex (.pgetexp dbl .l512 (.lo .x0) (.lo .x1))).mnemonic
       && row (Op.evex (.pgetexpm dbl .l512 (.lo .x0) {})).mnemonic) = true := by decide
+
+/-- ⭐ Z2-10 (D586): every `pgetmant` arm spells a `siliconTable` row and every `pminmax` arm an `evexMinMaxTable` row, at both widths, and
+each of the six is an `evexSaeTable` row. -/
+theorem d586_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row siliconTable (Op.evex (.pgetmant dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row siliconTable (Op.evex (.pgetmantm dbl .l512 (.lo .x0) {} 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.pgetmant dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && [true, false].all fun mx => row evexMinMaxTable (Op.evex (.pminmax mx dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+        && row evexMinMaxTable (Op.evex (.pminmaxm mx dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+        && row evexSaeTable (Op.evexs (.pminmax mx dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -1725,6 +1738,8 @@ def isMemDestVector (v : Vec) : Bool :=
       -- Z2-8 (D584), in the SAME COMMIT as the constructors: both arms write a vector register only (`pgetexpm`'s `Ea` is a
       -- SOURCE).
       | .pgetexp .. | .pgetexpm .. => false
+      -- Z2-10 (D586), in the SAME COMMIT as the constructors: all four arms write a vector register only (the `Ea`s are SOURCES).
+      | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
       | .pbound14 .. => false
       -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.

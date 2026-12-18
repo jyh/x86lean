@@ -711,6 +711,9 @@ SILICON_PATHS = (
     # D584: set CD (Z2-8), the exponent extracts (`g_vgetexp<ps|pd>_<x|y|z>_*`) and `{sae}` alone (`sae_*`, whose functions are
     # the same mnemonics' or set BC's, so the plain ones are read here); x86isa refuses every EVEX encoding. Set BC's probe.
     ("mk_evexsae_rows.py", "evexfp_probe.c", "g_", r'^  \{"[^"]+", (g_vgetexp\w+), g_\w+_at, '),
+    # D586: set CF (Z2-10), the mantissas (`g_vgetmant<ps|pd>_<x|y|z>_<imm>_*`); its min and max functions are evexMinMaxTable's, whose
+    # `siliconTable` rows are the VEX twins' (set AK2), as class A's sets are not read here. Set BC's probe.
+    ("mk_evexmm_rows.py", "evexfp_probe.c", "g_", r'^  \{"[^"]+", (g_vgetmant\w+), g_\w+_at, '),
 )
 
 

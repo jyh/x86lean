@@ -1467,6 +1467,55 @@ def getexpVec (dbl : Bool) (n : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 
     let r := getexpLane dbl ((v >>> (w * j)).setWidth 64)
     (acc.1 ||| (r.1.setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
 
+/-- ⭐ Z2-10 (D586) — ONE LANE OF VGETMANTPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low 32
+bits). `imm[1:0]` is the interval and `imm[3:2]` the sign control (SC). For |x| = 1.f × 2^e the answer keeps the fraction f and takes the
+exponent 0 or -1 (`down`): interval 0 [1, 2) takes 0; 1 [1/2, 2) takes -1 at an odd e; 2 [1/2, 1) takes -1; 3 [3/4, 3/2) takes -1 from 1.5
+up, f's top bit. A denormal is normalised first (`sh`, its top set bit moved to the implicit place) and raises DE (bit 1). The sign is the
+source's, or + under SC[0]. A NaN is quieted with its sign kept, IE (bit 0) for an SNaN; a zero or an infinity gives ±1.0 at EVERY interval;
+a negative nonzero source under SC[1], -∞ and a denormal included, gives the QNaN indefinite and IE alone (set CF, both vendors). The bias
+is odd in both widths, so e is odd exactly where the biased exponent is even. -/
+def getmantLane (dbl : Bool) (imm : BitVec 4) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  if e == emax && f != 0 then
+    if f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if neg && imm.getLsbD 3 && (e != 0 || f != 0) then (BitVec.ofNat 64 (2 ^ (w - 1) + emax * 2 ^ m + 2 ^ (m - 1)), 1)
+  else
+    let s := if neg && !imm.getLsbD 2 then 2 ^ (w - 1) else 0
+    if e == emax || (e == 0 && f == 0) then (BitVec.ofNat 64 (s + bias * 2 ^ m), 0)
+    else
+      let sh := if e == 0 then m - Nat.log2 f else 0
+      let g := f * 2 ^ sh % 2 ^ m
+      let odd := (if e == 0 then 1 + sh else e) % 2 == 0
+      let down := if imm.getLsbD 1 then (if imm.getLsbD 0 then g / 2 ^ (m - 1) else 1) else if imm.getLsbD 0 && odd then 1 else 0
+      (BitVec.ofNat 64 (s + (bias - down) * 2 ^ m + g), if e == 0 then 2 else 0)
+
+/-- ⭐ Z2-10 (D586): VGETMANTPS/PD over the first `n` elements (n = len / width), the flags the OR over EVERY element; the bits above
+them are 0. -/
+def getmantVec (dbl : Bool) (imm : BitVec 4) (n : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := getmantLane dbl imm ((v >>> (w * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
+/-- ⭐ Z2-10 (D586): VMINPS/PD and VMAXPS/PD over the first `n` elements: the VEX arms' value (`SoftFloat.fmin`, `fmax`, `a`'s element
+first) and their flags (`preFlags` with a QNaN signalling, `vminmaxFlags`' rule), the flags the OR over EVERY element; the bits above
+them are 0. -/
+def minmaxVec (isMax dbl : Bool) (n : Nat) (a b : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let x := (a >>> (w * j)).setWidth 64
+    let y := (b >>> (w * j)).setWidth 64
+    let r := if isMax then SoftFloat.fmax f x y else SoftFloat.fmin f x y
+    (acc.1 ||| ((r.setWidth w).setWidth 512 <<< (w * j)), acc.2 ||| SoftFloat.preFlags f true x y)) (0#512, 0#32)
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -2451,6 +2500,20 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .pgetexpm dbl len dst ea =>
       let r := getexpVec dbl (len.bits / (if dbl then 64 else 32)) (s.readEvex len (ea.addr s nr))
       s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ Z2-10 (D586): min and max by the VEX rows' lane, and the mantissa of every element, exact; the flags enter `withSimd` (its
+  -- DAZ/FTZ refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
+  | .pminmax isMax dbl len dst src1 src2 =>
+      let r := minmaxVec isMax dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.getZmm src2)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pminmaxm isMax dbl len dst src1 ea =>
+      let r := minmaxVec isMax dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetmant dbl len dst src imm =>
+      let r := getmantVec dbl imm (len.bits / (if dbl then 64 else 32)) (s.getZmm src)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetmantm dbl len dst ea imm =>
+      let r := getmantVec dbl imm (len.bits / (if dbl then 64 else 32)) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
   -- ⭐ Z3-C10b (D543): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier: every lane of the length through `lane14`
   -- (EXACT special cases, the canonical value for a CLAIMED source); a lane in a HALTED region (a denormal source above
   -- the very-small row, VRCP14's underflow region) halts the step. No flag moves (`withSimd 0` keeps its DAZ/FTZ
@@ -2574,9 +2637,11 @@ def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
 /-- ⭐ Z2-8 (D584): the forms that take `{sae}` ALONE: a register form at EVEX.512 whose SDM form lists `{sae}` and no `{er}`.
 VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD, whose nonzero scale still halts under it (D542 §2).
 A third source reads this: `hwprobe/mk_evexsae_anchors.py` asks clang's assembler for `{sae}` on every MXCSR register arm at every
-length, and `Tests/AnchorsEvexSae.lean`'s `d584_saeOk_is_clangs` states its answer by `decide`. -/
+length, and `Tests/AnchorsEvexSae.lean`'s `d584_saeOk_is_clangs` states its answer by `decide`. ⭐ Z2-10 (D586): and VMINPS/PD, VMAXPS/PD
+and VGETMANTPS/PD, whose certificate is `Tests/AnchorsEvexMm.lean`'s `d586_saeOk_is_clangs`. -/
 def EvexOp.saeOk : EvexOp → Bool
   | .pgetexp _ .l512 _ _ => true
+  | .pminmax _ _ .l512 _ _ _ | .pgetmant _ .l512 _ _ _ => true
   | .cvtpk .ps2pd .l512 _ _ | .cvtpk .tps2dq .l512 _ _ | .cvtpk .tpd2dq .l512 _ _ => true
   | .prndscale .l512 _ _ _ => true
   | _ => false

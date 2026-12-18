@@ -46703,7 +46703,8 @@ Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an
 - **P3.** The EVEX line moves by **+32**, all glibc; the uncredited table goes from 139 (D585's P3) to **107**.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves, and `stepEvex`'s other arms are unchanged text.
 
-### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at 195cd4de)
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at a4ffd392, run as 195cd4de before a
+rebase that left set CF's files as they were)
 - **P1 HELD.** 160 functions, 640 rows. Thirteen legs ran the set and each reads `rows 640 (fault 0, run 640) disagreements 0`: Intel Xeon
   6975P-C, Intel Xeon Platinum 8573C, AMD EPYC 9V45 (five legs) and AMD EPYC 9V74 (six legs). On every one the two plants red exactly their
   rows and the wrong instruction refuses the run. The thirteen listings are equal, processor lines aside (sha256/16 e2f380990202272a).
@@ -46715,3 +46716,25 @@ Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an
 - **Found by the set's own checks before any run:** below 512 bits at registers 0-15 clang spelled VMIN and VMAX with the VEX encoding, so 64
   rows (16 functions) would have refereed the VEX form. The encoding arm refused them, and `{evex}` is now written where it is needed.
 - **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `getmantLane` assembles the answer from integers: the fraction is kept, the exponent is 0 or -1 by the interval, a denormal's
+  fraction is shifted until its top set bit is the implicit one. `minmaxVec` is the VEX rows' lane over the length. Four `EvexOp` arms step them,
+  all through `withSimd`, so a write mask halts; `EvexOp.saeOk` takes the two register arms at EVEX.512. **All 640 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexMm.lean`, 160 theorems).
+- **`saeOk` is clang's answer:** asked for `{sae}` on the 18 new register forms (six mnemonics, three lengths), clang accepts the six at
+  EVEX.512, and the kernel checks the agreement (`d586_saeOk_is_clangs`).
+- **The credit.** VGETMANT is two EVEX `siliconTable` rows. VMIN and VMAX are `evexMinMaxTable`, the attribute `evexLaneTable` is, in a table of its
+  own because D494's theorem states that table's last rows. All six are `evexSaeTable` rows.
+- **P3 HELD, to the instance.** The EVEX line moves by +32, all glibc (8,279 to 8,311), and the uncredited table goes from 139 to 107.
+- **The census red probe:** 167 of 167, every control green.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 05:2x PST)
+- **The whole tree builds**, 183 jobs, 0 errors, on the first elaboration; it was built before a rebase that moved no `.lean` file. The built executable
+  writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** 23 of set CF's twenty-four, beside a control row proved to agree. The last, `{sae}` taking the #XM,
+  predicts a fault and has no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's
+  run, as D585 §7 says: this head emits the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4
+  gate were re-checked.
+- **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text.
