@@ -5238,6 +5238,73 @@ jobs:
           name: evexmovb-${{ matrix.os }}
           path: hwprobe/evexmovb*.out
 
+      # D579 (set CA, Z2-3b): THE MASKED STORES, an opmask on the eight EVEX moves to memory that take one, at EVEX.128/256/512;
+      # `{z}` on a store (#UD); and masked stores and loads across the start of a page with no access, which ask whether the
+      # fault of a masked-off element is suppressed. x86isa REFUSES the encodings D579 P2 read. Set BW's frame in a probe of
+      # its own (`evexkst_probe.c`: a fault handler and a guard page); it needs AVX512F, BW and VL, a subset of set AT's
+      # guard, so `evexmov-ran` covers it. The names and the counts come from `--summary`, never typed here.
+      - name: Masked stores (set CA), the rule; build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkst_rows.py --selftest
+          python3 mk_evexkst_rows.py --refuse-wrong
+          for v in "" plant plant-fault plant-op; do
+            python3 mk_evexkst_rows.py ${v:+--$v} > evexkst_rows${v:+_$v}.h
+            sed "s/\"evexkst_rows.h\"/\"evexkst_rows${v:+_$v}.h\"/" evexkst_probe.c > evexkst_build${v:+_$v}.c
+            gcc -O1 -Wall -o evexkst_probe${v:+_$v} evexkst_build${v:+_$v}.c evexkst_ops.S
+          done
+
+      - name: Masked stores (set CA), controls (each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexkst_rows.py --summary | head -1)
+          p=$(echo "$s" | sed -n 's/.* plant \([a-z0-9_]*\) plant-fault .*/\1/p')
+          pf=$(echo "$s" | sed -n 's/.* plant-fault \([a-z0-9_]*\) plant-op .*/\1/p')
+          po=$(echo "$s" | sed -n 's/.* plant-op \([a-z0-9_]*\)$/\1/p')
+          test -n "$p"
+          test -n "$pf"
+          test -n "$po"
+          set +e
+          ./evexkst_probe_plant > evexkst_plant.out; rc_plant=$?
+          ./evexkst_probe_plant-fault > evexkst_plant-fault.out; rc_pf=$?
+          ./evexkst_probe_plant-op > evexkst_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     ' evexkst_plant.out evexkst_plant-fault.out || true
+          grep '^REFUSED' evexkst_plant-op.out || true
+          echo "evexkst plant ($p) rc=$rc_plant (want 1) · plant-fault ($pf) rc=$rc_pf (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkst_plant.out)" = 1
+          grep -q "^DIFF $p .*MEMORY DIFFERS" evexkst_plant.out
+          test "$rc_pf" = 1
+          test "$(grep -c '^DIFF' evexkst_plant-fault.out)" = 1
+          grep -q "^DIFF $pf .*RUN want: FAULTED, signal" evexkst_plant-fault.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexkst_plant-op.out
+
+      - name: Masked stores referee (set CA; the counts derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkst_probe > evexkst.out; rc=$?
+          set -e
+          head -2 evexkst.out
+          grep -E '^DIFF|^REFUSED|^     ' evexkst.out || true
+          tail -1 evexkst.out
+          set -- $(python3 mk_evexkst_rows.py --summary | sed -n 's/^rows \([0-9]*\) functions [0-9]* gp \([0-9]*\) ud \([0-9]*\) pf \([0-9]*\) .*/\1 \2 \3 \4/p')
+          echo "evexkst probe rc=$rc (want 0) · the generator derives: rows ${1:-NONE} gp ${2:-NONE} ud ${3:-NONE} pf ${4:-NONE}"
+          test "$rc" = 0
+          test -n "$4"
+          grep -qx "rows $1 (run $(($1 - $2 - $3 - $4)), gp $2, ud $3, pf $4) disagreements 0" evexkst.out
+
+      - name: Masked stores (set CA), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkst-${{ matrix.os }}
+          path: hwprobe/evexkst*.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
