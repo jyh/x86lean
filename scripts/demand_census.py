@@ -594,7 +594,7 @@ def evex_sae_mnemonics():
 def evex_sae_refusal(sae, md, model):
     """⭐ Z2-8 (D584): `evex_rnd_refusal`'s rule for `evexSaeTable` and COVERAGE.md's `EVEX sae:` line, and one more: a member
     the model HALTS at some immediate (`HALT_GUARDS`) is refused, because the census credits a mnemonic and never an immediate
-    (D558 §2: 4 of VRNDSCALEPD's 5 `{sae}` uses halt)."""
+    (D558 §2: 4 of VRNDSCALEPD's 5 `{sae}` uses halted until D596)."""
     halting = sorted(set(sae) & set(HALT_GUARDS))
     if halting:
         return f"evexSaeTable rows that halt at some immediate: {halting}. Refusing."
@@ -3252,9 +3252,8 @@ def differential_reference(model):
 
 
 # ⭐⭐ Row 268 (D558 §3): THE HALTING-IMMEDIATE GUARD. `_decide` credits a (mnemonic, bucket) pair, never an
-# immediate, and two credited arms of the model HALT at some immediates: `stepEvex`'s `.prndscale`/`.prndscalem` at a
-# nonzero scale imm8[7:4] (D542 §2), and the string compares outside `pcmpstrRule`'s set (byte formats, aggregation
-# equal-any or equal-each, index output: D438 F3 (A)). Both credits were honest only because the corpus held no such
+# immediate, and a credited arm of the model can HALT at some immediates: the string compares outside `pcmpstrRule`'s set (byte formats, aggregation
+# equal-any or equal-each, index output: D438 F3 (A)), and VRNDSCALEPD at a nonzero scale until D596 modelled them all. Both credits were honest only because the corpus held no such
 # immediate (D558 §3 measured it: 0 credited instances at one), and nothing checked it, so a credit table crossing
 # one (Z4-S's would have: 4 vrndscalepd at scale 4 and 5) raised the EVEX line with every arm green. Each guard says
 # when its arm halts and names the Lean message that halt prints; the census REFUSES a column with a credited
@@ -3273,8 +3272,6 @@ def _pcmpstr_halts(i):
 _PCMPSTR_WHY = ("imm8 outside `pcmpstrRule`'s set (D438 F3 (A))", "outside D438 F3 (A)'s demanded subset")
 HALT_GUARDS = {
     # mnemonic: (halts(imm8), why, the substring of the Lean `.unimplemented` message that halt prints)
-    "vrndscalepd": (lambda i: i // 16 != 0, "imm8[7:4] != 0, a nonzero scale (D542 §2)",
-                    "vrndscalepd with a nonzero scale imm8[7:4]"),
     "pcmpistri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
     "pcmpestri": (_pcmpstr_halts,) + _PCMPSTR_WHY,
     "pcmpistrm": (_pcmpstr_halts,) + _PCMPSTR_WHY,
@@ -3657,9 +3654,11 @@ def _selftest_arms(tally):
     _z28 = frozenset({"vgetexpps", "vgetexppd"})
     # ⭐ Z2-10 (D586): and the mantissas, set CF's.
     _z210 = frozenset({"vgetmantps", "vgetmantpd"})
+    # ⭐ D596: and the round to scale in single precision, the reductions and the ranges, set CN's.
+    _d596 = frozenset({"vrndscaleps", "vreducepd", "vreduceps", "vrangepd", "vrangeps"})
     arm(_sev == frozenset({"vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vpxord", "vpxorq", "vpord", "vporq",
                            "vpandd", "vpandq", "vpandnd", "vpandnq", "vinserti32x4", "vextracti32x4", "vbroadcasti32x4"})
-        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 | _z210 and len(_c3) == 25
+        | _c3 | _c1 | _c2 | _c5 | _c6 | _c7 | _c8 | _c11a | _c11b | _c11c | _c9 | _c10a | _z25b | _z28 | _z210 | _d596 and len(_c3) == 25
         and len(_c1) == 2 and len(_c2) == 14 and len(_c5) == 2 and len(_c6) == 6 and len(_c7) == 18 and len(_c8) == 7
         and len(_c11a) == 2 and len(_c11b) == 1 and len(_c11c) == 2 and len(_c9) == 1 and len(_c10a) == 1 and len(_z25b) == 2,
         f"siliconTable rows whose note declares {EVEX_NOTE}: {len(_sev)} (class B's 15, C3's 25, C1's 2, C2's 14, C5's 2, "
@@ -3832,13 +3831,17 @@ def _selftest_arms(tally):
                          ("vdivpd", AVX512_RND, (False, "outscope")),
                          ("vscalefpd", AVX512_RND, (False, "unmapped")),
                          # ⭐ Z2-8 (D584): the three evexSaeTable rows credited in the `{sae}` bucket, and not in FEAT (a masked
-                         # `{sae}`); vrndscalepd (it halts at a nonzero scale), vminpd and vreducepd (no EVEX row) stay out
+                         # `{sae}`); vfixupimmpd (no row at all) stays out. ⭐ D596: and set CN's, at every scale.
                          ("vgetexpps", AVX512_SAE, (False, "silicon-evex")),
                          ("vgetexppd", AVX512_SAE, (False, "silicon-evex")),
                          ("vcvtps2pd", AVX512_SAE, (False, "silicon-evex")),
                          ("vgetexppd", AVX512_FEAT, (False, "outscope")),
-                         ("vrndscalepd", AVX512_SAE, (False, "outscope")),
-                         ("vreducepd", AVX512_SAE, (False, "unmapped")),
+                         ("vrndscalepd", AVX512_SAE, (False, "silicon-evex")),
+                         ("vrndscaleps", AVX512_SAE, (False, "silicon-evex")),
+                         ("vreducepd", AVX512_SAE, (False, "silicon-evex")),
+                         ("vrangeps", AVX512_SAE, (False, "silicon-evex")),
+                         ("vrangeps", AVX512_REG, (False, "silicon-evex")),
+                         ("vfixupimmpd", AVX512_SAE, (False, "unmapped")),
                          # ⭐ Z2-10 (D586): min, max (evexMinMaxTable rows) and getmant (siliconTable rows) there and in the register
                          # file; a masked one, in FEAT, and a masked plain one stay out (the model halts: `EvexOp.mxcsr`).
                          # ⭐ Z2-12 (D589): the three modifiers under a write mask, decided as their unmasked spelling: a row of each table;
@@ -3848,7 +3851,8 @@ def _selftest_arms(tally):
                          ("vdivpd", AVX512_RNDK, (False, "outscope")),
                          ("vminps", AVX512_SAEK, (False, "silicon-evex")),
                          ("vgetexppd", AVX512_SAEK, (False, "silicon-evex")),
-                         ("vreducepd", AVX512_SAEK, (False, "unmapped")),
+                         ("vreducepd", AVX512_SAEK, (False, "silicon-evex")),
+                         ("vfixupimmpd", AVX512_SAEK, (False, "unmapped")),
                          ("vpunpcklqdq", AVX512_BCSTK, (False, "silicon-evex")),
                          ("vpdpwssd", AVX512_BCSTK, (False, "silicon-evex")),
                          ("vpmaxsd", AVX512_BCSTK, (False, "outscope")),
@@ -4099,14 +4103,14 @@ def _selftest_arms(tally):
     for _lbl, _t, _md, _want in (
             ("the shipped table", _esa, _esa, None),
             ("a row missing from the COVERAGE.md line", _esa, _esa - {"vgetexppd"}, "disagree"),
-            ("a row that halts at some immediate (vrndscalepd)", _esa | {"vrndscalepd"}, _esa | {"vrndscalepd"}, "halt at some immediate"),
-            ("a name with no EVEX row (vreducepd)", _esa | {"vreducepd"}, _esa | {"vreducepd"}, "vreducepd (unmapped)")):
+            ("a row that halts at some immediate (pcmpistri)", _esa | {"pcmpistri"}, _esa | {"pcmpistri"}, "halt at some immediate"),
+            ("a name with no EVEX row (vfixupimmpd)", _esa | {"vfixupimmpd"}, _esa | {"vfixupimmpd"}, "vfixupimmpd (unmapped)")):
         _why = evex_sae_refusal(_t, _md, _M)
         arm((_why is None) if _want is None else (_why is not None and _want in _why),
             f"D584: evex_sae_refusal on {_lbl} -> {(_why or 'None')[:90]}", "evexsae-refusal:" + _lbl)
         d337 += 1
     _fxs = collections.Counter({("vgetexppd", "vector", "AA", AVX512_SAE): 4, ("vcvtps2pd", "vector", "AA", AVX512_SAE): 2,
-                                ("vrndscalepd", "vector", "AA", AVX512_SAE): 5, ("vgetexppd", "vector", "AA", AVX512_FEAT): 3})
+                                ("vfixupimmpd", "vector", "AA", AVX512_SAE): 5, ("vgetexppd", "vector", "AA", AVX512_FEAT): 3})
     with contextlib.redirect_stdout(io.StringIO()):
         _rs = report("fixture-evexsae", _fxs, _M, io.StringIO(), {}, 1, 1)
     arm(_rs["silicon_evex"] == 6 and _rs["silicon_evex_all"] == {"vgetexppd": 4, "evex:vcvtps2pd": 2} and _rs["covered"] == 0
@@ -4422,10 +4426,7 @@ def _selftest_arms(tally):
     # ⭐⭐ Row 268 (D558 §3): the halting-immediate guard. (1) `halt_imm` on each side of each guard, D558's own instances
     # among them; (2) `_classify` feeds the sink on BOTH paths (no symbols, and a symbol map), by its one statement;
     # (3) `check_halt_guard` credits exactly what `_decide` credits; (4) the tripwire over X86/ and over a plant.
-    for _mn, _ops, _want in (("vrndscalepd", "$0x48, {sae}, %zmm13, %zmm15", "nonzero scale"),
-                             ("vrndscalepd", "$0x58, {sae}, %zmm8, %zmm4", "nonzero scale"),
-                             ("vrndscalepd", "$0x9, {sae}, %zmm10, %zmm5", None),
-                             ("vrndscalepd", "$0x8, %zmm1, %zmm0", None),
+    for _mn, _ops, _want in (("vrndscalepd", "$0x48, {sae}, %zmm13, %zmm15", None),          # D596 models every scale
                              ("pcmpistri", "$0x1a, %xmm1, %xmm0", None),
                              ("pcmpistri", "$0xc, %xmm1, %xmm0", "pcmpstrRule"),      # aggregation 3: ranges
                              ("pcmpestri", "$0x41, (%rdi), %xmm0", "pcmpstrRule"),     # word format, index output 1
@@ -4436,19 +4437,17 @@ def _selftest_arms(tally):
         arm((_g is None) if _want is None else (_g is not None and _want in _g),
             f"Row 268: halt_imm({_mn}, {_ops!r}) -> {_g}", "halt-imm:" + _mn + ":" + _ops)
         d337 += 1
-    _hl = ["  2000:\tvrndscalepd\t$0x48, {sae}, %zmm13, %zmm15", "  2007:\tvrndscalepd\t$0x8, %zmm1, %zmm0",
+    _hl = ["  2000:\tpcmpestri\t$0x41, %xmm1, %xmm0", "  2007:\tvrndscalepd\t$0x48, {sae}, %zmm13, %zmm15",
            "  200e:\tpcmpistri\t$0xc, %xmm1, %xmm0"]
     for _lbl, _sy in (("no symbol map", None), ("a symbol map", [(0x2000, 0x2020, "f")])):
         _hs = collections.Counter()
         _classify(_hl, _sy, None, None, _hs)
         _hk = {(m, w.split(" ")[0]) for (m, _b, w) in _hs}
-        arm(sum(_hs.values()) == 2 and _hk == {("vrndscalepd", "imm8[7:4]"), ("pcmpistri", "imm8")},
+        arm(sum(_hs.values()) == 2 and _hk == {("pcmpestri", "imm8"), ("pcmpistri", "imm8")},
             f"Row 268: _classify ({_lbl}) tallies exactly the 2 halting instances of 3: {dict(_hs)}", "halt-sink:" + _lbl)
         d337 += 1
     for _lbl, _hc, _want in (
-            ("vrndscalepd at a nonzero scale in the register-file bucket (credited silicon-evex)",
-             {("vrndscalepd", AVX512_REG, "x"): 1}, 1),
-            ("the same in FEAT (outscope)", {("vrndscalepd", AVX512_FEAT, "x"): 4}, 0),
+            ("a guarded name in FEAT (outscope)", {("pcmpistri", AVX512_FEAT, "x"): 4}, 0),
             ("pcmpistri outside the set at SSE-legacy (credited silicon)", {("pcmpistri", "SSE-legacy (xmm)", "x"): 2}, 1),
             ("nothing", {}, 0)):
         _hx = check_halt_guard(collections.Counter(_hc), _M)

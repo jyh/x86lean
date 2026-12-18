@@ -2874,7 +2874,7 @@ def siliconTable : List Row :=
   -- ⭐ Z3-C10a (D542): class C's family C10a, the round-to-scale at scale 0, at registers 0-31, unmasked, register and
   -- memory sources, refereed by silicon alone (set BP, mk_evexrnd_rows.py, set BC's FP frame, set AT's four features);
   -- x86isa refuses every EVEX encoding (D542 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
-  , { mnemonic := "vrndscalepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, scale 0 (Z3-C10a, D542): each quadword of the source (r/m) rounded to an integral value by VROUNDPD's lane (roundLane: the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE), MXCSR's flags the OR over every lane; a nonzero scale imm8[7:4] halts, not modelled (C10a.rndscale_scale_halts); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D542 P1)",
+  , { mnemonic := "vrndscalepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C10a, D542; D596): each quadword of the source (r/m) rounded to a multiple of 2^-M, M the scale imm8[7:4], at scale 0 by VROUNDPD's lane (roundLane), else by rndscaleLane (the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE), MXCSR's flags the OR over every lane; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D542 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPD" }
   -- ⭐ Z2-8 (D584): the exponent extracts (set CD), refereed by silicon on an Intel and two AMD parts (D584 §5).
   , { mnemonic := "vgetexpps", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-8, D584): each doubleword of the source (r/m) gives floor(log2 |x|) as a value of its own width (getexpLane: ±0 to -∞, ±∞ to +∞, a denormal by its exponent after normalising, with DE; a QNaN unchanged and an SNaN quieted with IE, the sign kept), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
@@ -2886,6 +2886,16 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPS" }
   , { mnemonic := "vgetmantpd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each quadword of the source (r/m) gives its mantissa in the interval imm8[1:0] names ([1,2), [1/2,2), [1/2,1), [3/4,3/2)), signed as the source, or + under imm8[2] (getmantLane: ±0 and ±∞ to ±1.0, a denormal normalised, with DE; a NaN quieted with its sign, IE for an SNaN; a negative nonzero source under imm8[3] the QNaN indefinite, with IE), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; imm8[7:4] is reserved and not carried; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPD" }
+  , { mnemonic := "vrndscaleps", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each doubleword of the source (r/m) rounded to a multiple of 2^-M, M the scale imm8[7:4] (rndscaleLane: the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPS" }
+  , { mnemonic := "vreducepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each quadword of the source (r/m) less its VRNDSCALE value at the same imm8, rounded once in the same direction (reduceLane: ±∞ to +0, an exact zero +0 or -0 rounding down; PE where the SUBTRACTION is inexact, suppressed under imm8[3]; IE for an SNaN; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPD" }
+  , { mnemonic := "vreduceps", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each doubleword of the source (r/m) less its VRNDSCALE value at the same imm8, rounded once in the same direction (reduceLane: ±∞ to +0, an exact zero +0 or -0 rounding down; PE where the SUBTRACTION is inexact, suppressed under imm8[3]; IE for an SNaN; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPS" }
+  , { mnemonic := "vrangepd", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): of the two sources' quadwords the one imm8[1:0] names (minimum, maximum, or either by magnitude) under the sign imm8[3:2] names (rangeLane: SRC1's, the chosen one's, clear, set; a QNaN gives the other operand, an SNaN is quieted with IE; DE), exact, so MXCSR.RC is not read; imm8[7:4] is reserved and not carried; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPD" }
+  , { mnemonic := "vrangeps", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): of the two sources' doublewords the one imm8[1:0] names (minimum, maximum, or either by magnitude) under the sign imm8[3:2] names (rangeLane: SRC1's, the chosen one's, clear, set; a QNaN gives the other operand, an SNaN is quieted with IE; DE), exact, so MXCSR.RC is not read; imm8[7:4] is reserved and not carried; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPS" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
@@ -3448,14 +3458,13 @@ def evexRndTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
   ]
 
-/-- ⭐ Z2-8 (D584): the `{sae}` table. Nine mnemonics the model computes at EVEX (four EVEX `siliconTable` rows, an
-`evexLaneTable` row of family A8 and, since Z2-10, D586, `evexMinMaxTable`'s four) that it also computes with EVEX.b set on the register form, the `{sae}` spelling: `Op.evexs`,
+/-- ⭐ Z2-8 (D584): the `{sae}` table. Fifteen mnemonics the model computes at EVEX (four EVEX `siliconTable` rows, an
+`evexLaneTable` row of family A8, since Z2-10, D586, `evexMinMaxTable`'s four, and since D596 set CN's six, the last) that it also computes with EVEX.b set on the register form, the `{sae}` spelling: `Op.evexs`,
 stepped by `stepEvexSae`, which runs the plain form's own arm on an MXCSR VIEW (every exception masked, RC kept) and restores
-MXCSR, so no flag is written. Refereed by silicon (sets CD and CF, `hwprobe/mk_evexsae_rows.py` and `mk_evexmm_rows.py`, MXCSR read after); x86isa refuses every
+MXCSR, so no flag is written. Refereed by silicon (sets CD, CF and CN, `hwprobe/mk_evexsae_rows.py`, `mk_evexmm_rows.py` and `mk_evexrs_rows.py`, MXCSR read after); x86isa refuses every
 EVEX encoding (D481 §1). An ATTRIBUTE, read as `evexRndTable` is: the demand census credits a member's
 `AVX-512 (suppress all exceptions, unmasked)` instances exactly as its register-file instances. NOT here, though `saeOk` holds of
-it: VRNDSCALEPD, because the census credits a mnemonic and never an immediate, and 4 of its 5 uses carry a scale at which the
-model halts (D542 §2, D558 §2); and VCVTTPS2DQ and VCVTTPD2DQ, refereed by set CD with no use in the corpus. -/
+them: VCVTTPS2DQ and VCVTTPD2DQ, refereed by set CD with no use in the corpus. -/
 def evexSaeTable : List Row :=
   [ { mnemonic := "vgetexpps", shapes := "z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-8, D584): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETEXPPS" }
@@ -3475,6 +3484,18 @@ def evexSaeTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPD" }
   , { mnemonic := "vgetmantps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPS" }
+  , { mnemonic := "vreducepd", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPD" }
+  , { mnemonic := "vreduceps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPS" }
+  , { mnemonic := "vrndscalepd", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPD" }
+  , { mnemonic := "vrndscaleps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPS" }
+  , { mnemonic := "vrangepd", shapes := "z,z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPD" }
+  , { mnemonic := "vrangeps", shapes := "z,z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPS" }
   ]
 
 /-- ⭐ Z2-1 (D567 §7), Z2-2 (D569 §9): the OPMASK table. Its first four rows are the moves, `kmovd`, `kmovw`, `kmovq` and

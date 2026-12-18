@@ -129,7 +129,7 @@ def tb_scalef(w, how, a, b, defect=None):
         return quiet_nan(w, a), ie
     if is_nan(w, b):
         return quiet_nan(w, b), ie
-    de = (DE if is_den(w, a) and defect != "no-de-src1" else 0) | (DE if is_den(w, b) and defect != "no-de-src2" else 0)
+    de = (DE if is_den(w, a) and defect != "no-de-src1" else 0) | (DE if is_den(w, b) and defect == "de-src2" else 0)       # SRC1's alone: silicon's answer (D597 §5)
     zero, s = not a & (top - 1), a & top
     if is_inf(w, b):
         if b & top:
@@ -188,7 +188,7 @@ def rule_scalef(w, how, a, b):
         if ma > inf and mb == inf and ma >> (mw - 1) & 1:
             return (0 if b & top else inf), ie
         return (a if ma > inf else b) | 1 << (mw - 1), ie
-    de = DE * int(0 < ma < 1 << mw or 0 < mb < 1 << mw)
+    de = DE * int(0 < ma < 1 << mw)
     if mb == inf:
         if ma == (inf if b & top else 0):
             return indefinite(w), IE
@@ -267,7 +267,8 @@ def textbook(op, seeds, m, mem, mx, defect=None):
 WRONG = [("trunc", "scalef: SRC2 truncated, not floored"), ("nearest", "scalef: SRC2 rounded to nearest"), ("swapped", "the operands swapped"),
          ("qnan-kept", "scalef: a QNaN kept against an infinity"), ("inf-valid", "scalef: infinity times 2^-infinity valid"),
          ("zero-valid", "scalef: zero times 2^+infinity valid"), ("flush", "a result below the normal range flushed to zero"),
-         ("ue-denormal", "UE only where the result is denormal"), ("no-de-src1", "DE missed for SRC1"), ("no-de-src2", "DE missed for SRC2"),
+         ("ue-denormal", "UE only where the result is denormal"), ("no-de-src1", "DE missed for SRC1"), ("no-de-src2", "div: DE missed for SRC2"),
+         ("de-src2", "scalef: DE for a denormal SRC2 too (D597's prediction, refuted)"),
          ("overflow-inf", "an overflow always infinite"), ("no-ze", "div: ZE never raised"), ("ze-de", "div: DE beside ZE"), ("zero-ze", "div: 0/0 read as ZE"),
          ("flags-low", "the flags of the low half only"), ("low-256", "the low 256 bits alone computed"), ("er-mxcsr", "{er} rounding by MXCSR.RC"),
          ("er-flags", "{er} writing the flags"), ("er-faults", "{er} taking an unmasked #XM"), ("no-mask", "the write mask ignored"),

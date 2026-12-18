@@ -271,7 +271,7 @@ MUTATIONS = [
      "(ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)) \\\n",
      "(ext == AVX512_BCST and r in evex_bcst_of(model)) \\\n"),
     # ⭐ Z2-8 (D584): the `{sae}` bucket and its credit, three ways: the split dropped; the credit dropped from `_decide`; the
-    # refusal's halting-immediate clause emptied (vrndscalepd would be credited for uses the model halts on).
+    # refusal's halting-immediate clause emptied (a string compare would be credited for uses the model halts on).
     ("an unmasked {sae} is not split out of the opmask/broadcast/rounding bucket (D584)",
      '    if "sae}" in ops:\n        return AVX512_SAE\n',
      '    if "sae}" in ops:\n        return AVX512_FEAT\n'),

@@ -7,6 +7,7 @@ selftest is red. A name that no table credits any more is red there too, so the 
 Keys: a Coverage.lean table, or `mask` for the masked register forms with no modifier (set BW-W's population). Values: {mnemonic: the generator that reads it}."""
 LATER = {
     "evexBcstTable": {"vpmaxud": "mk_evexmd_rows"},
+    "evexSaeTable": {m: "mk_evexrs_rows" for m in ("vreducepd", "vreduceps", "vrndscalepd", "vrndscaleps", "vrangepd", "vrangeps")},
     "mask": {"vpmaxud": "mk_evexmd_rows"},
 }
 

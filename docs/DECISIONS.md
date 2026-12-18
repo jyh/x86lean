@@ -47166,6 +47166,11 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
 - **P4.** The full differential reads record 58's line. **P5.** No step function changes. Four theorems' statements move, each because it states a table that grows: the guard's table
   (D485), the minimum and maximum table (D586), and the broadcast table's two (D556, D589).
 
+### 5. THE SILICON (12-18 06:3x to 07:1x PST, hwprobe 50315833639, 50318343048 and 50321909258, set CM)
+- **P1 HELD.** 66 functions, 198 rows, 0 disagreements on every leg that has AVX-512: Intel Xeon Platinum 8370C and 8573C, AMD EPYC 9V45. On each the plant reds exactly its row and the wrong instruction refuses the run.
+- **P2 HELD.** Twenty-one wrong models, each red, and the six about the element (signed, minimum, words, quadwords, either source) on a row of every function. The first draft's masks hid the deciding element on two functions; the selftest said so before any silicon.
+- ⚠️ **Order:** the Lean, one guard line, was written after the first leg (the EPYC) and before the Intel ones. It did not change after.
+
 ## D596 — Row 303 (O4), SEALED BEFORE ANY SILICON OR LEAN: VRNDSCALEPS/PD at every scale, VREDUCEPS/PD and VRANGEPS/PD at EVEX, plain and with `{sae}`
 
 **Why.** Of the 29 uncredited AVX-512 instances D595 leaves, 12 are this family, all glibc, all zmm from a register with `{sae}`, none under a write mask: VRNDSCALEPD 5 (imm8 0x48, 0x58, 0x09), VRNDSCALEPS 2
@@ -47206,6 +47211,10 @@ Under a write mask, a clear bit i keeps the destination's old element (merge) or
   value agreed. The named wrong model "PE from the subtraction alone" disagrees with the prediction on exactly those 130 rows, gives silicon's whole state on each, and is the only one of the 38 that does.
 - It is the manual's own arithmetic, read again: the instruction returns one rounded value, SRC minus the multiple, so PE says whether THAT was rounded. To nearest the subtraction is always exact, so `0x28` (2 of the 4 uses) can raise nothing.
 - Both derivations now say so, and the refuted prediction is the wrong model in its place. The rest of the set held on that leg, §1.4's other two answers among it.
+- **P1 then HELD on the corrected set:** 214 functions, 856 rows, 0 disagreements on an AMD EPYC 9V45 and an Intel Xeon Platinum 8573C (three legs each, hwprobe 50321909258). So VRANGE's sign control reaches the result of two QNaNs and not a quieted
+  SNaN, and neither VRNDSCALE nor VREDUCE raises DE, on both vendors.
+- **P2 HELD.** Thirty-eight wrong models, each red. The tie whose parity is read off the exponent field is red on 31 rows, all at an odd scale: `roundLane` reads it there, and is right only because the bias is odd.
+- ⚠️ **Order:** the Lean was begun after the first leg and the correction, and before the legs that read the corrected set.
 
 ## D597 — Row 304 (O4), SEALED BEFORE ANY SILICON OR LEAN: VSCALEFPS/PD and VDIVPS/PD at EVEX, plain and with embedded rounding
 
@@ -47238,3 +47247,9 @@ which no processor within reach implements (D495, declared). VDIV's lane is the 
   for either operand; the overflow always ∞. VDIV: ZE never raised; DE beside ZE; 0/0 as ZE; the operands swapped. Both: the flags of the low half; the low 256 bits alone; `{er}` by MXCSR.RC, writing, or faulting; the mask's and the registers' models of D595.
 - **P3.** The EVEX line moves by **+14** (glibc +12, x264 +2: 47,361 to 47,375); the uncredited table goes from 17 to **3**, VRCP28PD alone.
 - **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but D494's, which §2 withdraws, the ones that state a table that grows, and D557's certificate, which grows by VSCALEF's forms.
+
+### 5. ⭐ THE SILICON REFUTED ONE OF §1.3's THREE PREDICTIONS (12-18 07:0x PST, hwprobe 50321909258, set CO at 70019506)
+- **VSCALEF raises no DE for a denormal SRC2.** I had predicted one. Seven of the set's 368 rows disagreed, the same seven on three legs of an AMD EPYC 9V45 and three of an Intel Xeon Platinum 8573C, on MXCSR's DE alone: they are
+  every VSCALEF row whose DE came from SRC2 and from nothing else. SRC2 gives an exponent, floor(SRC2), and the manual's table lists a denormal SRC2 beside zero and the normals.
+- The other two held on both: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2 with no flag, and a denormal SRC1 raises DE against an infinity too. VDIV held on every row.
+- Both derivations now say so, and the refuted prediction is a wrong model in its place.
