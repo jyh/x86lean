@@ -45291,3 +45291,57 @@ masked operation, and F2 is that compare.
   119-row set.
 
 ---
+### 9. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first; §2.4):
+  - A new bucket, `AVX-512 (result into a mask)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It holds a
+    non-k mnemonic whose last operand is `%k0`-`%k7`, with no `{1toN}` and no `sae}` in the operands. objdump's `# …`
+    comment is dropped first, the last operand is the text after the last comma, and its `{…}` decorations are dropped.
+    It is tested after the opmask register instructions and the masked register-destination forms, and is disjoint
+    from both (a k mnemonic; a vector-register last operand).
+  - The credit: in that bucket, a mnemonic that is a `kcmpTable` row, under `evex:<m>`. `kcmpTable` (X86/Coverage.lean,
+    the next commit) holds the 80 mnemonics of the SDM's tables, each with its own set BX row (§8); the scan simulates
+    it by set BX's own mnemonics. The bucket is out of scope, as its parent is.
+- **The count**, through the census's own pipeline at z2-4 0291a79e (a one-off scan outside this tree; the bucket
+  function wrapped to return the planned bucket, so the census's Counter counts each instance once by its key):
+  - Controls exact: the AVX-512 total is 47,409 (D571 §10's), and the old bucket holds 1,767 before the split (D571
+    §11's). 14 predicate controls are read first: a compare into a mask in each family, one under a write mask, an FP
+    compare, a `{%k3}` inside the comment, and refusals for a broadcast, a `{sae}`, a k mnemonic, `kmovw`'s GPR source,
+    `vpmovm2d`, a masked vector destination, a masked store and a vector destination.
+  - The new bucket holds 1,489 instances over 44 mnemonics; the old keeps 278; 1,489 + 278 = 1,767.
+  - **P5's count is 1,438**: coreutils +2, dav1d +322, glibc +1,067, x264 +47, every other column +0. That is §1's
+    bound, reached: every Z2-4a instance is credited. 33 of the table's 80 mnemonics are credited: `evex:vpcmpeqb` 242,
+    `evex:vptestmb` 165, `evex:vptestnmb` 159, `evex:vpcmpeqd` 143, `evex:vptestnmd` 131, `evex:vptestmd` 124,
+    `evex:vpcmpltub` 102, `evex:vpcmpnleub` 48, `evex:vpcmpneqb` 43, `evex:vpcmpneqd` 39, `evex:vpcmpgtw` 35, and 22
+    smaller (§8's list).
+  - In the new bucket but not credited: 51, `vpshufbitqmb` 21 (dav1d), the FP compares 26 and `vfpclassp[sd]` 4
+    (glibc). They keep their decision.
+- **Where the census counts the 1,438 today**, read in the same pass: 1,437 "unmapped" and 1 "outscope", glibc's
+  `vpcmpgtq` (a name the model has as a VEX.256 row, so in a ruled-out bucket it is out of scope).
+- **P5, in full, before the regeneration:**
+  - The EVEX line rises by exactly 1,438: coreutils 91 → 93, dav1d 35,505 → 35,827, glibc 7,008 → 8,075, x264 2,229 →
+    2,276. Every moved key is one of the 33 `evex:` names, rising by its count. The same in the JSON's `silicon_evex`
+    and `silicon_evex_all`.
+  - "Not mapped at all" falls by 2, 322, 1,066 and 47: coreutils 1,929 → 1,927, dav1d 608 → 286, glibc 16,109 →
+    15,043, x264 307 → 260. glibc's out-of-scope line falls 212 → 211. Total, covered, silicon, VEX and bound are equal
+    in every column, and so is each memory-form figure.
+  - The ranked lists show no move. The "does NOT cover" list keys an EVEX credit by `roster_mnemonic`, which strips
+    `evex:`, so each of the 1,437 keeps its key (glibc's `vpcmpeqb` 1,114 and `vpcmpeqd` 630 are unchanged), and no
+    4a mnemonic is in any column's top 30 by mnemonic. In the JSON's `miss_all`, glibc's `vpcmpgtq (vector operand)` 1
+    becomes `vpcmpgtq` 1.
+  - The bucket tables ("What is NOT covered, bucketed by ISA extension"; an EVEX credit is not covered there): the old
+    bucket falls coreutils 2 → 0 (its row leaves), dav1d 434 → 91, glibc 1,265 → 168, x264 66 → 19, and a new row,
+    `AVX-512 (result into a mask)`, holds 2, 343, 1,097 and 47. Its six mnemonics: coreutils `vpcmpeqb` · dav1d
+    `vpcmpnleub` 46, `vpcmpgtw` 35, `vptestmb` 32, `vpmovb2m` 28, `vptestmd` 25, then one of the 24s · glibc `vpcmpeqb`
+    220, `vptestnmb` 151, `vpcmpeqd` 143, `vptestmb` 132, `vptestnmd` 131, `vpcmpltub` 92 · x264 `vptestmd` 15,
+    `vptestmw` 13, `vpcmpneqd` 4, then three of the 2s. The old row keeps: dav1d `vpscatterdq` 27, `vpscatterdd` 18,
+    `vpmovm2d` 16, `vmovdqu8` 9, `vpunpcklqdq` 8, `vptestmd` 5 (its broadcasts) · glibc `vgetexpps` 13, `vgetexppd` 12,
+    `vcmplt_oqpd` 9, `vcmpnlt_uqpd` 9, then two of the 8s · x264 `vmovdqa32`, `vpscatterdd`, `vmovaps` (4 each), then
+    three of the 2s. Where a sixth place is tied, its order is the census's insertion order, and I do not predict it.
+  - The pooled assembly table and `docs/P2-ROSTER.md`'s wave table (dav1d, ffmpeg, the vlc columns, vpx and x264): the
+    old bucket's row falls 500 → 110, and a new row holds 390 (dav1d 343, x264 47). The wave order becomes … 8 broadcast
+    664 · 9 the opmask register instructions 483 · 10 BMI2 400 · 11 the new row 390 · 12 the old bucket 110 · 13 EVEX no
+    new state 109, and the five rows below shift by one (x87 14 … embedded rounding 19). No other row's occurrences move.
+- **Owed next:** `kcmpTable` and COVERAGE.md's `Opmask result:` line; the census rule and credit with their selftest and
+  redprobe arms; the regeneration, read against every line above.
+
+---
