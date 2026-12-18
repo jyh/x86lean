@@ -44279,3 +44279,26 @@ user-space ones, equal the published figures to the instruction.
   selftest: a shape asked of every mnemonic, and `%riz` read as an index. Each has its arm now, 11 of 11. `--check` was driven on two plants in a clone: a vector added, and a corpus count changed; both red.
 - **What one vector is worth:** the first plant, `movw %ax, (%rbx,%rcx,2)`, takes 39,180 instances off the first table and 46,406 off the second.
 - **Owed to row 311:** the vectors. The page names them in order.
+
+## D600 — Row 311 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the operand shapes and the address kinds D599 found no referee had run
+
+**Why.** `docs/FORM-COVERAGE.md`: 131,648 covered instances are in 86 operand shapes no differential vector runs, and 349,768 are at 15 address kinds none runs. An index
+register occurs in 3 vectors of 1,835, each time at scale 4.
+
+### 1. The design
+1. **One vector a shape,** 86 of them, each a sibling of one the table has: the same constructor at the width, the operand kind or the condition that was missing. Nothing is added to the model.
+2. **The addresses are tested by LEA, and then by the shapes.** LEA shows `Ea.offset` whole, over registers that sweep the adversarial values, with no memory to be mapped: twelve vectors
+   `lea` from RCX and RDX (the swept `c`, and the complement of `a`), one for each kind without a segment. A dropped index, a scale read as another, a base read as an index and a lost carry are each a different RAX.
+3. **A memory shape carries a compensated address** where it can: RBX, RSI and RDI are fixed in every pre-state, so `-0x3fd0(%rbx,%rsi,2)` is 0x2000, the swept quadword. A wrong scale reads outside the
+   window, where both models would read zeros; but then this model's own read is the wrong one, and x86isa's is the swept value.
+4. **Not run, and said so:** `fs:base+0` and `fs:none+0` (2,948 instances, glibc but for 4). FS's base is 0x1fd8 in every pre-state, so each needs a register holding 0x28, or reads outside the window. `fs:base+disp` is run.
+5. The vectors are APPENDED to `vectors`, grouped by mnemonic, so no existing case moves.
+
+### 2. Predictions
+- **P1.** x86isa runs all 98 and agrees on every case: 98 × 88 = 8,624 more cases, 178,823 in all, 0 unexplained, and the 3,197 declared divergences unmoved. The one at risk is `rep retq`: x86isa may
+  refuse the prefix, and then it is declared and not dropped.
+- **P2.** `docs/FORM-COVERAGE.md`, written again from the same corpus counts: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P3.** No figure of the demand census moves: no mnemonic is new.
+- **P4.** Wrong models of `Ea.offset`, run over the twelve LEA vectors' states, are each refuted by a vector: the index dropped; scale 1 read as 2; 2 as 4; 8 as 4; the base dropped; the displacement dropped beside an
+  index; the base and the index swapped. Over the table as it stood, all but the dropped index, the dropped base and the dropped displacement pass.
+- **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 10 %. Its K waits for #279 and row 293.
