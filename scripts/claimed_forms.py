@@ -383,6 +383,7 @@ CLAIMS_NO_ROW = {
     "subpd_x15_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "subpd_m0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "divps_mN10": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "fm_divps_rr": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "divpd_x15_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "divpd_x5_x0": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "divpd_mN10": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",

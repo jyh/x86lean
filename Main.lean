@@ -788,6 +788,14 @@ def knownDivergences : List KnownDivergence :=
     { vec := v, field := f, pair := some (ours, theirs), anyLane := true, states := st
     , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl sse-sqrt-spec: rtl::indef, no sign bit (D265 §3, D292) · processor: hwprobe b7 rows sqrtps_indef@3 and sqrtps_negden_de on an AMD EPYC 7763 and an Intel i7-8700B read the signed indefinite at an UPPER lane (D294)"
     , note := "D441 §13" }) ++
+  -- ⛔⛔ D600 — THE SAME SIGN-LESS INDEFINITE at any lane of DIVPS from registers, the operand shape no vector had run: 0/0 (or ∞/∞) in a lane. Declared lane-wise and at the
+  -- DERIVED states only: those where some lane of XMM0 and of XMM1 are both zero or both infinite, computed from the emitted operands and equal to the 48 that diverge.
+  ([("fm_divps_rr", "xmm0", "ffc00000", "7fc00000",
+     ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 56, 62, 63, 64, 65, 67, 90] : List Nat))].map
+    fun (v, f, ours, theirs, st) =>
+    { vec := v, field := f, pair := some (ours, theirs), anyLane := true, states := st
+    , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl/rel11/lib/defs.lisp indef: no sign bit (D265 §3) · processor: hwprobe divsd_zero_zero on an AMD EPYC 7763 and an Intel i7-8700B (D269), the scalar function each lane runs"
+    , note := "D600" }) ++
   -- ⛔⛔ D331 — x86isa's BIT-STRING BIT NUMBER IS `(mod (abs offset) 8)`: right for a
   -- non-negative offset, and for a negative one it selects the wrong bit of the right
   -- byte unless |offset| ≡ 0 or 4 (mod 8) — offset −1 is bit 7 of byte EA−1 by the SDM
