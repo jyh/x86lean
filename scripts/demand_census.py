@@ -793,6 +793,95 @@ def model_mnemonics():
         sys.exit(2)
     return built
 
+def load_refusals():
+    """⭐ Row 328 (D610): [(ok, label, tag)]: `model_mnemonics` itself, run on a copy of the two files it reads: unchanged (the
+    control: the same model), then with one plant for each way the two can disagree or one form can have two referees. Every
+    plant must be REFUSED (exit 2) in that refusal's own words. On each line and section that must name exactly a table's
+    rows, a name is taken off AND one is put on, because a comparison that asks one direction alone passes the other's."""
+    import tempfile
+    global root
+    real, out = root, []
+    cov = open(os.path.join(real, "docs", "COVERAGE.md"), encoding="utf-8").read()
+    lean = open(os.path.join(real, "X86", "Coverage.lean"), encoding="utf-8").read()
+    row1 = re.compile(COVROW + r".*\n", re.M)
+
+    def line(prefix, new):
+        m = re.search(r'^%s .*\n' % re.escape(prefix), cov, re.M)
+        return cov[:m.start()] + new(m.group(0)) + cov[m.end():]
+
+    def rows(start, stop, new):
+        """COVERAGE.md with `new(row)` for each table row between two offsets."""
+        return cov[:start] + row1.sub(lambda m: new(m.group(0)), cov[start:stop]) + cov[stop:]
+
+    def first(title):
+        return row1.search(cov, cov.index(title))
+
+    def also_main(m, stays):
+        """`m`'s row put in the main table too; taken out of its own section unless it `stays`."""
+        i = row1.search(cov).start()
+        return cov[:i] + m.group(0) + cov[i:m.start()] + (m.group(0) if stays else "") + cov[m.end():]
+
+    def table(name, mn):
+        h = f"def {name} : List Row :=\n  [ "
+        return lean.replace(h, h + '{ mnemonic := "%s", shapes := "", note := "" }\n  , ' % mn, 1)
+
+    plants = []                                                  # (what, the refusal's words, COVERAGE.md, Coverage.lean)
+    for p, tag, tab in (("EVEX lane:", "D485", "evexLaneTable"), ("EVEX 128:", "D522", "evex128Table"),
+                        ("EVEX bcst:", "D556", "evexBcstTable"), ("EVEX er:", "D557", "evexRndTable"),
+                        ("Opmask:", "D567", "kmovTable")):
+        said = f"⛔ {tag}: docs/COVERAGE.md's `{p}` line and `{tab}` disagree"
+        none = f"⛔ {tag}: docs/COVERAGE.md has no (or more than one) `{p}` line"
+        plants += [(f"a name taken off `{p}`", said, line(p, lambda s: re.sub(r' `[a-z0-9_]+`', "", s, count=1)), lean),
+                   (f"a name put on `{p}`", said, line(p, lambda s: s.rstrip("\n") + " `kfoo`\n"), lean),
+                   (f"a row put in `{tab}`", said, cov, table(tab, "kfoo")),
+                   (f"no `{p}` line", none, line(p, lambda s: ""), lean), (f"two `{p}` lines", none, line(p, lambda s: s + s), lean)]
+    for title, what, said in ((SILICON_SECTION, "the processor section", "⛔ silicon: docs/COVERAGE.md's processor section and"),
+                              (BOUND_SECTION, "the T-bound section", "⛔ D449: docs/COVERAGE.md's T-bound section and")):
+        m = first(title)
+        plants += [(f"a row taken off {what}", said, cov[:m.start()] + cov[m.end():], lean),
+                   (f"a row moved from {what} to the main table", said, also_main(m, False), lean),
+                   (f"a row put in {what}", said, cov[:m.end()] + m.group(0).replace(m.group(1), "kfoo", 1) + cov[m.end():], lean)]
+    vex = cov.index("\n## VEX.128 register twins")
+    h = "def siliconTable"
+    i = lean.index('note := "EVEX.128/256/512', lean.index(h)) + len('note := "')
+    plants += [("no table row before the VEX section", "⛔ no mnemonics read", rows(0, vex, lambda s: ""), lean),
+               ("no row in the VEX section", "⛔ VEX: ", rows(vex, len(cov), lambda s: ""), lean),
+               ("a T-bound row in the main table too", "are T-bound rows AND rows of another table", also_main(first(BOUND_SECTION), True), lean),
+               ("a processor-refereed MMX row in the main table too", "⛔ D407/D411: ", also_main(first(MMX_SILICON_SECTION), True), lean),
+               ("a lane row with no VEX.256 row", "⛔ D485: evexLaneTable rows with no VEX.256 row: ['kfoo']",
+                line("EVEX lane:", lambda s: s.rstrip("\n") + " `kfoo`\n"), table("evexLaneTable", "kfoo")),
+               ("an EVEX processor row that is a VEX.256 one too", "⛔ D525: ", cov, lean[:i] + "VEX.256 · " + lean[i:])]
+
+    with tempfile.TemporaryDirectory(prefix="x86lean-census-load-") as tmp:
+        at = {"cov": os.path.join(tmp, "docs", "COVERAGE.md"), "lean": os.path.join(tmp, "X86", "Coverage.lean")}
+        for f in at.values():
+            os.mkdir(os.path.dirname(f))
+
+        def load(c, l):
+            for k, x in (("cov", c), ("lean", l)):
+                with open(at[k], "w", encoding="utf-8") as fh:
+                    fh.write(x)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    return model_mnemonics(), buf.getvalue()
+            except SystemExit as e:
+                return e.code, buf.getvalue()
+        shipped = model_mnemonics()
+        try:
+            root = tmp
+            got, said = load(cov, lean)
+            out.append((isinstance(got, Model) and got == shipped and vars(got) == vars(shipped),
+                        f"the load of an unchanged copy is the shipped model ({said[:60] or 'nothing printed'})", "load:control"))
+            for what, want, c, l in plants:
+                got, said = load(c, l)
+                out.append(((c, l) != (cov, lean) and got == 2 and want in said,
+                            f"the load with {what} -> {got if isinstance(got, int) else 'LOADED'} {said[:60].strip()}", "load:" + what))
+        finally:
+            root = real
+    return out
+
+
 # ── objdump mnemonic -> roster name ────────────────────────────────────────
 CC = ("o no b c nae ae nb nc e z ne nz be na a nbe s ns p pe np po l nge "
       "ge nl le ng g nle").split()
@@ -3206,6 +3295,7 @@ def selftest():
     for _lbl, _t, _md, _want in (
             ("the shipped table", _ebc, _ebc, None),
             ("a row missing from the COVERAGE.md line", _ebc, _ebc - {"vpaddd"}, "disagree"),
+            ("a name on the COVERAGE.md line alone", _ebc, _ebc | {"vpaddb"}, "only in COVERAGE.md: ['vpaddb']"),
             ("a row with no EVEX credit unbroadcast (vpmaxud, OUT)", _ebc | {"vpmaxud"}, _ebc | {"vpmaxud"},
              "vpmaxud (outscope)"),
             ("a name with no row at all", _ebc | {"vrcp28pd"}, _ebc | {"vrcp28pd"}, "vrcp28pd (unmapped)")):
@@ -3218,6 +3308,7 @@ def selftest():
     for _lbl, _t, _md, _want in (
             ("the shipped table", _erd, _erd, None),
             ("a row missing from the COVERAGE.md line", _erd, _erd - {"vmulpd"}, "disagree"),
+            ("a name on the COVERAGE.md line alone", _erd, _erd | {"vpaddb"}, "only in COVERAGE.md: ['vpaddb']"),
             ("a row A8 does not take (vdivpd)", _erd | {"vdivpd"}, _erd | {"vdivpd"}, "vdivpd (outscope)"),
             ("a name with no row at all (vscalefpd)", _erd | {"vscalefpd"}, _erd | {"vscalefpd"}, "vscalefpd (unmapped)")):
         _why = evex_rnd_refusal(_t, _md, _M)
@@ -3239,6 +3330,7 @@ def selftest():
     for _lbl, _t, _md, _mod, _want in (
             ("the shipped table", _kmv, _kmv, _M, None),
             ("a row missing from the COVERAGE.md line", _kmv, _kmv - {"kmovw"}, _M, "disagree"),
+            ("a name on the COVERAGE.md line alone", _kmv, _kmv | {"kfoo"}, _M, "only in COVERAGE.md: ['kfoo']"),
             ("a row that is not a k mnemonic (vmovdqa32)", _kmv | {"vmovdqa32"}, _kmv | {"vmovdqa32"}, _M,
              "not k mnemonics"),
             ("a row the model also names (kmovw in names)", _kmv, _kmv, frozenset(names_of(_M)) | {"kmovw"},
@@ -3256,6 +3348,20 @@ def selftest():
         f"D567: report()'s EVEX line {_rk['silicon_evex']} = {_rk['silicon_evex_all']} (want 6: kmovw 4, kmovq 2); "
         f"covered {_rk['covered']} of {_rk['total']}", "kmov-line")
     d337 += 1
+    # ⭐ Row 328 (D610): the arms above drive each refusal as a FUNCTION, and nothing drove the LOAD that asks it: with the one
+    # call in `model_mnemonics` replaced by `None` every arm stayed green. `load_refusals` loads the whole model from a copy
+    # of the two files, once for each way they can disagree.
+    for _ok, _lbl, _tag in load_refusals():
+        arm(_ok, "D610: " + _lbl, _tag)
+        d337 += 1
+    # ⭐ Row 328 (D610): the opmask bucket, over each of the eight mask registers as the ONLY one an instruction names (a
+    # pattern that began at k1 filed `kortestw %k0, %k0` as a masked vector form, and no arm had ever asked about k0 alone).
+    for _ops, _mn, _want in ([(f"%k{i}, %k{i}", "kortestw", AVX512_KREG) for i in range(8)]
+                             + [("%eax, %k0", "kmovw", AVX512_KREG), ("%k0, (%rdi)", "kmovw", AVX512_KREG),
+                                ("%zmm1, %zmm2, %k0", "vpcmpeqd", AVX512_FEAT)]):
+        _g = avx512_bucket(_ops, _mn)
+        arm(_g == _want, f"D610: avx512_bucket({_mn} {_ops}) -> {_g}", f"kreg-bucket:{_mn}:{_ops}")
+        d337 += 1
     # ⭐⭐ Row 268 (D558 §3): the halting-immediate guard. (1) `halt_imm` on each side of each guard, D558's own instances
     # among them; (2) `_classify` feeds the sink on BOTH paths (no symbols, and a symbol map), by its one statement;
     # (3) `check_halt_guard` credits exactly what `_decide` credits; (4) the tripwire over X86/ and over a plant.
