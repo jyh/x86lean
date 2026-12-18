@@ -72,6 +72,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 NEVER_STARTED = (75, 76)
+# D602: when this names a file, every refusal appends its first line there. A gate may print a refusal as its own red, or swallow it and exit
+# 0; `preflight_pool.py` reads this file instead and calls such a gate UNREAD.
+REFUSALS_ENV = "X86LEAN_ROUTE_REFUSALS"
 _PREFIXES = ("saltqueue:", "saltbuild:")
 _CENSUS_OPENER = "saltqueue: still queued"
 _TRAILER = re.compile(r"^saltbuild EXIT=(\d+)\b")
@@ -97,6 +100,9 @@ class RouteRefused(SystemExit):
         if RouteRefused.loud:
             print(f"⛔ lean_route REFUSED (rc 2, never a verdict about the tree): {msg}",
                   file=sys.stderr, flush=True)
+            if os.environ.get(REFUSALS_ENV):
+                with open(os.environ[REFUSALS_ENV], "a", encoding="utf-8") as fh:
+                    fh.write(msg.split("\n")[0] + "\n")
 
     def __str__(self):
         return self.msg

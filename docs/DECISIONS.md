@@ -44292,3 +44292,22 @@ L1: five of D591's protections had no arm that fails when they are loosened. L3:
 5. The docstring names what is still not seen (L2): an interpreter not spelled `python` as a word, a `.py` file outside the four folders run by its path, and a `#` inside a string that spans lines.
 
 The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.
+
+## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
+
+**Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
+read against a list of eleven expected ones. `mk_evexkw_rows.py --check-population` was in that list and was red in fact, through four branches: 185 mnemonics derived from the model, 181 committed. It needed a built tree, so the list called it expected.
+
+### 1. The rule (`scripts/preflight_pool.py`)
+- A command is OK, RED (nonzero beside the others and again alone), CONTENTION (nonzero beside the others, 0 alone) or **UNREAD: a build it asked for was refused, whatever it then exited with.**
+- **The refusal is recorded by `lean_route.py`,** the one door every elaboration here goes through: when `X86LEAN_ROUTE_REFUSALS` names a file, each refusal is written there. It is not guessed from a message or an exit code, so a gate that swallows the
+  refusal and exits 0 is UNREAD too.
+- The exit is 1 for a red, 3 for an UNREAD command, 0 for neither. `--accept-unread` takes a whole command, and fails if that command was read. `--read-lean` reads each UNREAD command alone, on the lock.
+- **The list is the preflight's own:** `preflight.sh` runs in a copy with every script call intercepted and written down, so a gate added there needs no second list. The commands that take minutes start first.
+
+### 2. Checks
+- **Red first, on the branch's old tree:** over the three `--check-population` gates the pool exits 3 and names all three UNREAD; with `--read-lean` two read OK and `mk_evexkw_rows.py` is RED, 185 against 181.
+- `--selftest`, 23 arms, in `ci.yml`'s build job, with a wrapper of its own that refuses as the real one does; fifteen mutants of the pool and of `lean_route.py`'s record are each red.
+- ⛔ **Two faults of the first draft, both found by driving it.** The mutant that stops intercepting shell probes RAN them, and one queued on the real build lock: the lock is now refused while the list is written as well. And a relative `--logs`
+  was looked for from each copy's own folder, so three refused gates read RED: the path is made absolute, and the selftest passes a relative one.
+- ⚠️ **Not read by it, and said so:** master's last CI verdict, which is `preflight.sh`'s second half; and a tool that is missing for another reason than the lock. An absent driver is refused at the start, with the command that builds it.
