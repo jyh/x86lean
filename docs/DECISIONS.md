@@ -46750,3 +46750,45 @@ a register, none under a write mask. VPSHUFBITQMB 21, all dav1d, into k1 to k4; 
 - **P3.** The EVEX line moves by **+25** (dav1d +21, glibc +4); the uncredited table goes from 107 (D586's P3) to **82**, and no row of it is left in
   `AVX-512 (result into a mask)`.
 - **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes, and no existing theorem's statement moves.
+
+## D589 — Row 286 (O4), SEALED BEFORE ANY SILICON OR LEAN: embedded rounding, `{sae}` and a broadcast UNDER A WRITE MASK, one select over three steps that exist
+
+**Why.** Row 286 is the masked cells D571 §1 left: FP arithmetic 29 and broadcasts 9. It was priced as hard, because a masked-off element must raise no
+flag and Z2-3a's select-after-step cannot undo one. Read through the census's pipeline on 12-18 (three columns, every uncredited
+instance), the difficulty is in 4 of them:
+- **23 are `{rn-sae}`** (glibc, zmm registers: vaddpd 8, vaddps 5, vmulps 4, vmulpd 2, vsubpd 2, vsubps 2) and **2 are `{sae}`** (vminpd, vminps). These forms write no
+  flag for ANY element, so there is none to undo, and a select after the step is the SDM's rule.
+- **9 are integer broadcasts** (dav1d: vpunpcklqdq 8, vpaddd 1), which raise nothing.
+- 4 are `vmulps` from memory under `{z}` (x264), which do write flags. They stay out, with every plain FP form under a mask.
+
+⚠️ **D571 §1's unread control delta, read:** a wrapper round the census's bucket function sees 47,413 calls for 47,409 instances. The 4 are `vrndscalepd`
+(glibc) at an immediate that halts the model: `census` asks for their bucket a second time, for the halt guard's own tally. No published figure counts
+them twice.
+
+### 1. The rule (SDM Vol. 2, each form's Operation)
+Element i of the destination, w bits wide, is the form's own result under its modifier where bit i of k is set; otherwise the old element
+(merge) or zero (`{z}`). Bits of k at and above len/w are not read; bits 511:len are zero. `{er}` and `{sae}` write no flag and take no #XM, whatever the mask
+selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
+
+### 2. The model
+- `EvexMod`: `.bcst`, `.er rc`, `.sae`. `Op.evexkm k z md e` runs the modifier's own step (`stepEvexBcst`, `stepEvexRnd`, `stepEvexSae`), then `maskSelect` at
+  the element-width table's width, as `stepEvexMask` does. None of the four, nor `stepEvex`, changes.
+- It halts, named: a form that takes no mask, or k0 (#UD); a form that does not take the modifier (that step's own refusal); and a BROADCAST
+  form that raises flags, which has the 4's difficulty.
+- The census: three buckets split out of the opmask, broadcast or rounding one (masked `{er}`, masked `{sae}`, masked broadcast), each credited by the table
+  that credits the unmasked spelling, since `_decide` rules on a (mnemonic, bucket) pair.
+
+### 3. The silicon set (set CH), read BEFORE the Lean is written
+- Every mnemonic of the three tables (`evexRndTable` 20, `evexSaeTable` 9, `evexBcstTable` 19), merge and zero: the credit reaches each, so each is read. The
+  base functions are sets BS, CD, CF and BR's, with the mask added; the k registers, MXCSR and the six ZMM registers in and out.
+- The mask selects some elements and not others, with bits at and above len/w both set and clear. Some `{er}` and `{sae}` rows run with every exception
+  unmasked over an element that would raise one, once selected and once masked off.
+- The unmasked result is each base set's textbook, already refereed; the select is derived twice, by masks over integers and element by element.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: no mask; zero read as merge and merge as zero; the mask at half and at double the width; the mask's high bits read as
+  elements; the select against the first source in place of the destination; MXCSR.RC in place of the instruction's; a flag written; an #XM for a selected
+  element and for one masked off; the broadcast dropped under a mask.
+- **P3.** The EVEX line moves by **+34** (glibc +25, dav1d +9); the uncredited table goes from 82 (D588's P3) to **48**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
