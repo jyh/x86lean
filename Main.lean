@@ -7279,9 +7279,22 @@ four rounding controls, MXCSR read after); x86isa refuses every EVEX encoding (D
 are credited on the census's EVEX line under the same key as their unbroadcast form, never in the figures above; a \
 masked `{er}` and `{sae}` alone stay out of scope.\n\n\
 EVEX er: " ++ String.intercalate " " (evexRndTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
+      -- ⭐ Z2-1 (D567 §7): the opmask moves as ONE line, after the rounding line; a CONTRACT with demand_census.kmov_line.
+      let kmov := "\n## Opmask moves, logic and flags, refereed by a processor (Z2-1, D567; Z2-2, D569)\n\n\
+Each mnemonic below is computed by the model on the opmask registers: `Op.kop`, stepped by `stepKOp`. The moves \
+(`kmov`, between k registers, GPRs and memory): a k destination takes the source's low bits zero-extended to 64; a GPR \
+destination is written at 32 bits, or 64 for `kmovq`; a store writes the operand's width. The logic and flags (`kand`, \
+`kandn`, `kor`, `kxnor`, `kadd`, `knot`, `kshiftl`, `kshiftr`, `kunpck`, `kortest`, `ktest`): the result on the width's \
+low bits and 0 above them, a shift 0 at a count at or past the width, and `kortest`/`ktest` writing ZF and CF and \
+clearing OF, SF, AF and PF. Refereed by silicon alone, on an Intel and an AMD part (set BU, hwprobe/mk_kmask_rows.py, 60 \
+rows; set BV, hwprobe/mk_klogic_rows.py, 189 rows over every width the SDM defines; each derived twice, all eight k \
+registers read back); x86isa implements none of its K entries (D566 §2). Their instances are credited on the census's \
+EVEX line under their own mnemonic, an opmask instruction having no register-file form, never in the figures above; a \
+masked vector form stays out of scope.\n\n\
+Opmask: " ++ String.intercalate " " (kmovTable.map (fun r => "`" ++ r.mnemonic ++ "`")) ++ "\n"
       IO.FS.writeFile out (hdr ++ renderTable tableP0 ++ trust ++ mmxMain ++ renderTable mmxTable ++ silicon ++ renderTable siliconTable
         ++ mmxTwin ++ renderTable mmxTwinTable ++ mmxSil ++ renderTable mmxSilTable ++ bound ++ renderTable boundTable
-        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd)
+        ++ vex ++ renderTable (vexTable.map (·.row)) ++ lock ++ evexLane ++ evex128 ++ evexBcst ++ evexRnd ++ kmov)
       IO.println s!"wrote coverage table ({tableP0.length} rows) → {out}"
       return 0
   -- ⭐⭐ P2 BATCH 12 (D105): THE RUN-INDEX CERTIFICATE.  `Tests/Coverage.lean`'s

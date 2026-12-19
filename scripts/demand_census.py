@@ -109,7 +109,7 @@ class Model(frozenset):
     is exactly the reference pass `check_no_pooling` needs."""
     def __new__(cls, names, silicon=(), vex=(), silicon256=(), lockable=(), mmx=(), mmx_twins=None, mmx_silicon=(), mmx_only=(),
                 mmx_split=None, mmx_shift_count=(), bound=(), silicon_evex=(), evex_lane=(), evex_128=(), bound_evex=(),
-                evex_bcst=(), evex_rnd=()):
+                evex_bcst=(), evex_rnd=(), kmov=()):
         # ⭐ D407: the MMX forms refereed by a PROCESSOR (x86isa names no handler for them) join the silicon set under their
         # bare names, whether or not an XMM row of the mnemonic is a `siliconTable` row (pshufw has no XMM row at all), and
         # are never D405 twins: so they are class (b). Their COVERAGE.md section is the authority, not `siliconTable`.
@@ -164,6 +164,10 @@ class Model(frozenset):
         self.evex_bcst = frozenset(evex_bcst)
         # ⭐ Z4-R (D557 §7): the `evexRndTable` rows, the same kind of attribute, credited the same way in the rounding bucket.
         self.evex_rnd = frozenset(evex_rnd)
+        # ⭐ Z2-1 (D567 §7): the `kmovTable` rows, the opmask moves. Not an attribute of another credit: kmov has no
+        # register-file form, so its `AVX-512 (opmask register instruction)` instances are credited under its own
+        # mnemonic on the EVEX line (`_decide`), and model load refuses a row credited anywhere else (`kmov_refusal`).
+        self.kmov = frozenset(kmov)
         self.mmx_only = mo
         self.mmx_twins = twins
         self.names = frozenset(names)
@@ -354,6 +358,11 @@ def evex_rnd_of(model):
     return getattr(model, "evex_rnd", frozenset())
 
 
+def kmov_of(model):
+    """⭐ Z2-1 (D567 §7): the `kmovTable` rows, or nothing for a plain set (the no-pooling reference credits none)."""
+    return getattr(model, "kmov", frozenset())
+
+
 def silicon256_of(model):
     """⭐ D345: the silicon rows modelled at VEX.256, or nothing for a plain set."""
     return getattr(model, "silicon256", frozenset())
@@ -473,6 +482,12 @@ def evex128_refusal(e128, md, sil, s256, sevx, evl, vex):
 def evex_attr_mnemonics(table, tag):
     """⭐ Z4-B (D556 §6), widened by Z4-R (D557 §7): the `mnemonic := "…"` strings of `def <table>` (X86/Coverage.lean), by
     `evex_lane_mnemonics`' rule. Absent or empty REFUSES: the class is read, never assumed empty."""
+    return frozenset(evex_attr_order(table, tag))
+
+
+def evex_attr_order(table, tag):
+    """⭐ Z2-2 (D569 §9): `evex_attr_mnemonics`' reader, the rows IN TABLE ORDER (the generators check that a table's
+    blocks are their sets' mnemonics in demand order). Absent or empty REFUSES, as there."""
     src = open(os.path.join(root, "X86", "Coverage.lean"), encoding="utf-8").read()
     m = re.search(r'^def %s\b.*?(?=\n[ \t]*\n)' % table, src, re.M | re.S)
     if not m or not m.group(0).rstrip().endswith("]"):
@@ -482,7 +497,7 @@ def evex_attr_mnemonics(table, tag):
     if not mn:
         print(f"⛔ {tag}: `{table}` has no rows — refusing, not reading zero")
         sys.exit(2)
-    return frozenset(mn)
+    return mn
 
 
 def evex_bcst_mnemonics():
@@ -498,6 +513,32 @@ def evex_rnd_mnemonics():
 def evex_rnd_refusal(rnd, md, model):
     """⭐ Z4-R (D557 §7): `evex_bcst_refusal`'s rule for `evexRndTable` and COVERAGE.md's `EVEX er:` line."""
     return evex_attr_refusal("evexRndTable", "EVEX er:", rnd, md, model)
+
+
+def kmov_mnemonics():
+    """⭐ Z2-1 (D567 §7): `kmovTable`'s rows, by `evex_attr_mnemonics`' reader (absent or empty REFUSES)."""
+    return evex_attr_mnemonics("kmovTable", "D567")
+
+
+def kmov_refusal(kmov, md, model):
+    """⭐ Z2-1 (D567 §7): why the `kmovTable` rows cannot be credited, or None. NOT `evex_attr_refusal`'s rule: that rule asks
+    each row's REGISTER-FILE decision, and kmov has no register-file form (every instance names a `%k`). So three checks:
+    the GENERATED COVERAGE.md's `Opmask:` line names exactly the table; every row is a k mnemonic, the only names the
+    opmask bucket holds (any other row is a credit no instance can reach); and no row is a name the model already credits
+    (a main-table, VEX-table, silicon, T-bound or EVEX-line name), because the credit is keyed by the bare mnemonic and one
+    key would then sit on two lines. A function, not an inline block, so the selftest drives each refusal."""
+    if md != kmov:
+        return (f"docs/COVERAGE.md's `Opmask:` line and `kmovTable` disagree — only in COVERAGE.md: "
+                f"{sorted(md - kmov)}; only in the table: {sorted(kmov - md)}. Regenerate COVERAGE.md.")
+    notk = sorted(m for m in kmov if not m.startswith("k"))
+    if notk:
+        return f"kmovTable rows that are not k mnemonics (the opmask bucket never holds them): {notk}. Refusing."
+    elsewhere = (frozenset(names_of(model)) | silicon_of(model) | vex_of(model) | bound_of(model)
+                 | silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model))
+    clash = sorted(kmov & elsewhere)
+    if clash:
+        return f"kmovTable rows the model already credits under the same name: {clash}. Refusing."
+    return None
 
 
 def evex_bcst_refusal(bcst, md, model):
@@ -640,6 +681,12 @@ def evex_rnd_line(text):
     return evex_attr_line(text, "EVEX er:", "D557")
 
 
+def kmov_line(text):
+    """⭐ Z2-1 (D567 §7): the `Opmask:` line (`kmovTable`; it read `Opmask mov:` until Z2-2 added the logic and flags,
+    D569 §10)."""
+    return evex_attr_line(text, "Opmask:", "D567")
+
+
 def model_mnemonics():
     """The mnemonics the model implements, as a `Model` (D337).  ⚠️ Read from
     the GENERATED coverage table, which CI already fails on if it is stale —
@@ -726,11 +773,11 @@ def model_mnemonics():
     if _why:
         print("⛔ D522: " + _why)
         sys.exit(2)
-    ebc, erd = evex_bcst_mnemonics(), evex_rnd_mnemonics()
+    ebc, erd, kmv = evex_bcst_mnemonics(), evex_rnd_mnemonics(), kmov_mnemonics()
     built = Model(ms, sil, vex, s256, lockable, mmx_line(text), mmx_silicon=msil, mmx_only=mmx_only_rows(text),
                   mmx_split=mmx_split_rows(text) - set(sil), mmx_shift_count=mmx_shift_count_rows(text), bound=bnd,
                   silicon_evex=sevx, evex_lane=evl, evex_128=e128, bound_evex=bound_evex_mnemonics(), evex_bcst=ebc,
-                  evex_rnd=erd)
+                  evex_rnd=erd, kmov=kmv)
     _cov = open(path, encoding="utf-8").read()
     _why = evex_bcst_refusal(ebc, evex_bcst_line(_cov), built)
     if _why:
@@ -739,6 +786,10 @@ def model_mnemonics():
     _why = evex_rnd_refusal(erd, evex_rnd_line(_cov), built)
     if _why:
         print("⛔ D557: " + _why)
+        sys.exit(2)
+    _why = kmov_refusal(kmv, kmov_line(_cov), built)
+    if _why:
+        print("⛔ D567: " + _why)
         sys.exit(2)
     return built
 
@@ -854,6 +905,11 @@ def to_roster(m, ext=None, model=None):
     # five lane members (vandpd, vandps, vpaddd, vpaddq, vpsubd) are VEX-table rows, not in `names_of`, and would read
     # UNMAPPED there. ⛔ D557 §7: this comment said "nine" until a census of `names_of` read five.
     if model is not None and ext == AVX512_BCST and m in evex_bcst_of(model):
+        return m
+    # ⭐ Z2-1 (D567 §7): a `kmovTable` row at `AVX-512 (opmask register instruction)` maps to itself. No kmov is in
+    # `names_of` (it has no main-table row), so without this rule every one reads UNMAPPED, and the suffix rule below
+    # must never see one (`kmovw` would strip to `kmov`).
+    if model is not None and ext == AVX512_KREG and m in kmov_of(model):
         return m
     # ⚠️ Z4-R (D557 §7) needs no rule here: all 20 `evexRndTable` rows are `siliconTable` rows, so the identity rule below
     # maps them. A rule added here was DEAD CODE, found by `census_redprobe.py` (its mutation changed nothing), and removed,
@@ -1205,13 +1261,24 @@ AVX512_BCST = "AVX-512 (broadcast, unmasked)"
 # reason. `{sae}` alone (Z4-S) stays in FEAT, and so does a masked rounding.
 AVX512_RND = "AVX-512 (embedded rounding, unmasked)"
 _AVX512_ER = re.compile(r"\{r[nduz]-sae\}")
-AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND)
+# ⭐ Z2-1 (D567 §7): and the OPMASK REGISTER INSTRUCTIONS (a `k` mnemonic with a `%k` operand: kmov, kand, kortest, kshift,
+# …), split out BEFORE the mask test, for the same reason: `_decide` rules on a (mnemonic, bucket) pair, and crediting kmov in
+# AVX512_FEAT would have put a k-register instruction and a masked vector instruction in one cell. The predicate is AKV
+# F1's and D567 §1's scan's (1,553 instructions over 34 mnemonics). It needs the MNEMONIC: `vpcmpeqd …,%k1` names a `%k`
+# and is a vector compare, which stays in FEAT.
+AVX512_KREG = "AVX-512 (opmask register instruction)"
+_AVX512_K = re.compile(r"%k[0-7]")
+AVX512_BUCKETS = (AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG)
 _AVX512_HI = re.compile(r"%[xyz]mm(1[6-9]|2[0-9]|3[01])\b")
 
 
-def avx512_bucket(ops):
-    """An AVX-512 instruction's bucket: a mask or embedded rounding/SAE first (waves Z2 and Z4-R/S); else an unmasked
-    broadcast (Z4-B, D556); else the 512-bit or 16-31 register file (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new."""
+def avx512_bucket(ops, mn):
+    """An AVX-512 instruction's bucket: an opmask register instruction first (Z2-1, D567); then a mask or embedded
+    rounding/SAE (waves Z2 and Z4-R/S); else an unmasked broadcast (Z4-B, D556); else the 512-bit or 16-31 register file
+    (wave Z1); else EVEX at xmm/ymm 0-15 with nothing new. `mn` is REQUIRED: the first test reads it, and a default would let a
+    caller that forgot it file every kmov in FEAT."""
+    if mn.startswith("k") and _AVX512_K.search(ops):
+        return AVX512_KREG
     if "%k" in ops:
         return AVX512_FEAT
     if _AVX512_ER.search(ops):
@@ -1243,10 +1310,10 @@ def isa_bucket(mn, ops, kind="plain", evex=False):
     # Its TEXT can be a VEX form's (dav1d's `vpmulhrsw 0x3c0(%rdx),%xmm7,%xmm1` is `62 f2 45 08 0b 4a 3c`, the EVEX
     # encoding the assembler chose for disp8*N), so no rule over the text can see it.  `evex` comes from `_classify`.
     if evex:
-        return avx512_bucket(ops)
+        return avx512_bucket(ops, mn)
     # ⭐ D380: %xmm16-31 / %ymm16-31 exist only under EVEX, so a form naming one is AVX-512 with or without a mask.
     if re.search(r"%zmm|%k[0-7]\b|%[xy]mm(1[6-9]|2[0-9]|3[01])\b", ops):
-        return avx512_bucket(ops)
+        return avx512_bucket(ops, mn)
     if "%ymm" in ops:
         return "AVX2/AVX (ymm)"
     if "%xmm" in ops:
@@ -1302,6 +1369,8 @@ EXT_SCOPE.update({
     AVX512_BCST:                              False,
     # ⭐ Z4-R (D557 §7): out of scope as its parent; `_decide` credits an `evexRndTable` row there on the EVEX line.
     AVX512_RND:                               False,
+    # ⭐ Z2-1 (D567 §7): out of scope as its parent; `_decide` credits a `kmovTable` row there on the EVEX line.
+    AVX512_KREG:                              False,
     "AVX2/AVX (ymm)":                         False,
     "VEX-128 (v… xmm)":                       False,
     # ⭐ D402: IN SCOPE since the MMX file joined `Cpu` (D400) and its moves joined the model. The other MMX
@@ -1958,6 +2027,14 @@ def _decide(m, ext, model):
             _rb, _cb, _kb = _decide(m, AVX512_REG, model)
             if _kb == "silicon-evex":
                 return _rb, False, _kb
+        # ⭐ Z2-1 (D567 §7): a `kmovTable` row in the opmask bucket, credited under its own mnemonic on the EVEX line. The
+        # class is DECIDED here, not asked of a register-file form as Z4's are (kmov has none): `silicon-evex`, the class
+        # D483 §2.6 gave an EVEX silicon row, because its referee is a processor alone (set BU; x86isa implements no K
+        # entry, D566 §2), its instances are in the AVX-512 denominator (AVX512F/BW/DQ), and its state, k0-7, is AVX-512
+        # state (XCR0 bit 5). Its VEX encoding does not make it the VEX class: that line is the VEX-table rows, refereed
+        # differentially by x86isa (D342), and x86isa runs no kmov.
+        if ext == AVX512_KREG and r in kmov_of(model):
+            return r, False, "silicon-evex"
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
@@ -2321,7 +2398,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
     bnd_set = bound_of(model)
     boundn = sum(k for r, k in mapped.items() if r in bnd_set)
     # ⭐ Z1-2 (D483): the EVEX line, carved out the same way and never added to any other figure
-    evx_set = silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))
+    # ⭐ Z2-1 (D567 §7): and the `kmovTable` rows, under their own mnemonics (no other line holds a k name: `kmov_refusal`)
+    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))
+               | kmov_of(model))
     evexn = sum(k for r, k in mapped.items() if r in evx_set)
     out_of  = sum(k for r, k in mapped.items() if r not in model) - silicon - vexn - boundn - evexn
     unk     = sum(unmapped.values())
@@ -2365,7 +2444,9 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                  f"`evexLaneTable` row (class A, computed by lane reuse, set AV, D485), or an `evex128Table` row (class C's "
                  f"family C4, a VEX.128-only row at EVEX.128, set BD, D522); and, in `{AVX512_BCST}`, an `evexBcstTable` row's "
                  f"unmasked `{{1toN}}` instructions, under its register-file key (Z4-B, set BR, D556), and in `{AVX512_RND}` an `evexRndTable` row's unmasked "
-                 f"`{{er}}` instructions, the same way (Z4-R, set BS, D557); "
+                 f"`{{er}}` instructions, the same way (Z4-R, set BS, D557); and in `{AVX512_KREG}` a `kmovTable` row's "
+                 f"instructions, under its own mnemonic, an opmask instruction having no register-file form (Z2-1 and "
+                 f"Z2-2, sets BU and BV, D567 and D569); "
                  f"counted as NOT covered above, printed beside it and never summed into it or into any other line.\n")
     if mem is not None:
         fh.write("- ⚠️ **The shape split beside each credited figure is MEASURED, not modelled** (STATUS 7c): a "
@@ -2720,7 +2801,8 @@ def selftest():
     bad += [] if ok else ["scope-default"]
     # ⛔ every bucket `isa_bucket` can actually return has a ruling
     for ext in set(GPR_EXT.values()) | {
-            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, "AVX2/AVX (ymm)",
+            "GPR/other (unclassified)", AVX512_REG, AVX512_NONEW, AVX512_FEAT, AVX512_BCST, AVX512_RND, AVX512_KREG,
+            "AVX2/AVX (ymm)",
             "VEX-128 (v… xmm)", "SSE-legacy (xmm)", "MMX (mm)", MMX_SHIFT_COUNT, "x87 (st)",
             "LOCK prefix (P2 addition 2)",
             "segment base %fs:/%gs: (P2 addition 1)",
@@ -3013,7 +3095,16 @@ def selftest():
                          ("vfmadd213pd", AVX512_RND, (False, "silicon-evex")),
                          ("vcvtpd2ps", AVX512_RND, (False, "silicon-evex")),
                          ("vdivpd", AVX512_RND, (False, "outscope")),
-                         ("vscalefpd", AVX512_RND, (False, "unmapped"))):
+                         ("vscalefpd", AVX512_RND, (False, "unmapped")),
+                         # ⭐ Z2-1 (D567 §7): a kmovTable row credited in the opmask bucket under its own name (no register-
+                         # file form to ask); a k mnemonic with no row (kandd: the model steps it, set BV reads it, and no
+                         # compiled code in the corpus uses it, so D569 §9 gives it no row) maps nowhere, and so does kmov
+                         # in FEAT, a bucket that never holds it. ⭐ Z2-2 (D569 §9): a logic row (kandw) is credited too.
+                         ("kmovw", AVX512_KREG, (False, "silicon-evex")),
+                         ("kmovq", AVX512_KREG, (False, "silicon-evex")),
+                         ("kandw", AVX512_KREG, (False, "silicon-evex")),
+                         ("kandd", AVX512_KREG, (False, "unmapped")),
+                         ("kmovw", AVX512_FEAT, (False, "unmapped"))):
         _r, cov, cls = _decide(m, ext, _M)
         arm((cov, cls) == want, f"class {m:8s} in {ext:18s} -> covered={cov} {cls}"
             + ("" if (cov, cls) == want else f"   EXPECTED {want}"), "class:" + m)
@@ -3035,7 +3126,8 @@ def selftest():
                            ("vmovdqa32", AVX512_REG, "vmovdqa32"),
                            ("vpaddd", AVX512_BCST, "evex:vpaddd"), ("vpdpwssd", AVX512_BCST, "vpdpwssd"),  # D556
                            ("vpsllq", AVX512_BCST, "evex:vpsllq"),  # D556
-                           ("vfmadd213pd", AVX512_RND, "evex:vfmadd213pd"), ("vmulps", AVX512_RND, "evex:vmulps")):  # D557
+                           ("vfmadd213pd", AVX512_RND, "evex:vfmadd213pd"), ("vmulps", AVX512_RND, "evex:vmulps"),  # D557
+                           ("kmovd", AVX512_KREG, "kmovd"), ("kmovb", AVX512_KREG, "kmovb")):  # D567: the bare name
         _r = _decide(m, ext, _M)[0]
         arm(_r == want_r, f"key   {m:9s} in {ext:23s} -> {_r}" + ("" if _r == want_r else f"   EXPECTED {want_r}"),
             "evex-key:" + m + "/" + ext)
@@ -3130,6 +3222,29 @@ def selftest():
         and _rr["total"] == 10,
         f"D557: report()'s EVEX line {_rr['silicon_evex']} = {_rr['silicon_evex_all']} (want 5: evex:vfmadd213pd); "
         f"covered {_rr['covered']} of {_rr['total']}", "evexrnd-line")
+    d337 += 1
+    # ⭐ Z2-1 (D567 §7): `kmov_refusal`, each refusal driven (the clash on a plain set whose names hold `kmovw`, because no
+    # shipped table can hold a k name), and a report fixture on the opmask bucket.
+    _kmv = kmov_mnemonics()
+    for _lbl, _t, _md, _mod, _want in (
+            ("the shipped table", _kmv, _kmv, _M, None),
+            ("a row missing from the COVERAGE.md line", _kmv, _kmv - {"kmovw"}, _M, "disagree"),
+            ("a row that is not a k mnemonic (vmovdqa32)", _kmv | {"vmovdqa32"}, _kmv | {"vmovdqa32"}, _M,
+             "not k mnemonics"),
+            ("a row the model also names (kmovw in names)", _kmv, _kmv, frozenset(names_of(_M)) | {"kmovw"},
+             "already credits under the same name: ['kmovw']")):
+        _why = kmov_refusal(_t, _md, _mod)
+        arm((_why is None) if _want is None else (_why is not None and _want in _why),
+            f"D567: kmov_refusal on {_lbl} -> {(_why or 'None')[:90]}", "kmov-refusal:" + _lbl)
+        d337 += 1
+    _fxk = collections.Counter({("kmovw", "vector", "AA", AVX512_KREG): 4, ("kmovq", "vector", "AA", AVX512_KREG): 2,
+                                ("kandd", "vector", "AA", AVX512_KREG): 3, ("vpaddd", "vector", "AA", AVX512_FEAT): 1})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rk = report("fixture-kmov", _fxk, _M, io.StringIO(), {}, 1, 1)
+    arm(_rk["silicon_evex"] == 6 and _rk["silicon_evex_all"] == {"kmovw": 4, "kmovq": 2} and _rk["covered"] == 0
+        and _rk["total"] == 10,
+        f"D567: report()'s EVEX line {_rk['silicon_evex']} = {_rk['silicon_evex_all']} (want 6: kmovw 4, kmovq 2); "
+        f"covered {_rk['covered']} of {_rk['total']}", "kmov-line")
     d337 += 1
     # ⭐⭐ Row 268 (D558 §3): the halting-immediate guard. (1) `halt_imm` on each side of each guard, D558's own instances
     # among them; (2) `_classify` feeds the sink on BOTH paths (no symbols, and a symbol map), by its one statement;
@@ -3579,6 +3694,14 @@ def selftest():
         (("vfmadd213pd", "{rz-sae},%zmm5,%zmm8,%zmm8"), AVX512_RND),
         (("vmulpd", "{rn-sae},%zmm8,%zmm12,%zmm6{%k2}"), AVX512_FEAT),
         (("vminpd", "{sae},%zmm8,%zmm9,%zmm3"), AVX512_FEAT),
+        # ⭐ Z2-1 (D567 §7): an opmask register instruction is its own bucket, whatever its other operand (a GPR, memory or
+        # another k); a vector instruction that writes or reads a mask stays in FEAT (the test reads the MNEMONIC).
+        (("kmovw", "%k1,%eax"), AVX512_KREG),
+        (("kmovw", "(%rbx),%k1"), AVX512_KREG),
+        (("kmovq", "%k7,%k0"), AVX512_KREG),
+        (("kandw", "%k2,%k1,%k3"), AVX512_KREG),
+        (("vpcmpeqd", "%zmm1,%zmm0,%k1"), AVX512_FEAT),
+        (("vmovdqa32", "%zmm1,%zmm2{%k1}"), AVX512_FEAT),
         (("vpaddd", "(%rbx),%zmm17,%zmm18"), AVX512_REG),
         (("vpaddd", "%ymm2, %ymm1, %ymm0"), "AVX2/AVX (ymm)"),
         (("vpaddd", "%xmm2, %xmm1, %xmm0"), "VEX-128 (v… xmm)"),

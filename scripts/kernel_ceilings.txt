@@ -789,3 +789,24 @@ X86.EvexElem 50 @on katmai
 Tests.AnchorsEvexBcst 411000 @on runner-pool
 Tests.AnchorsEvexEr 132000 @on runner-pool
 X86.EvexElem 50 @on runner-pool
+# Wave Z2-0 (D566, STATUS row 261): the 1 NEW unit's katmai ceiling, from kz10a (52d6f49f, katmai,
+# `kernel_cost.py --emit-json --only-files` over the module, 2 passes, 2026-12-17), copied by script, not retyped;
+# each is max(round(the larger pass x 3), 50).
+X86.Opmask 50 @on katmai
+# Wave Z2-0 (D566, STATUS rows 261 and 271), runner: the 1 NEW unit's runner-pool ceiling, the line kernel_delta's sharded
+# verdict PRINTED on refusing it (CI run 50075626119 (52d6f49f, dispatched, n = 12)), copied by script, not retyped; each is max(head ms x 3, 50).
+X86.Opmask 64 @on runner-pool
+# Wave Z2-1 (D567, STATUS row 261): the 2 NEW unit(s)' katmai ceiling(s), from kz11a (bea6754d6, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsKmov 1374 @on katmai
+X86.Kop 50 @on katmai
+# Wave Z2-2 (D569, STATUS row 276): the 1 NEW unit(s)' katmai ceiling(s), from kz11a (adcb055b9, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsKlogic 2202 @on katmai
+# Wave Z2-1 and Z2-2 (D567 and D569, STATUS rows 261 and 276), runner: the 3 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (CI run 50159476177 (adcb055b, dispatched, n = 12), its 12 kernel-delta shard records judged by --sharded-verdict with --base b4706fc7 --head adcb055b: the run's own verdict job refused the pair after #278 moved master), copied by script, not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsKlogic 3555 @on runner-pool
+Tests.AnchorsKmov 1850 @on runner-pool
+X86.Kop 50 @on runner-pool

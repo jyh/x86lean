@@ -72,6 +72,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 NEVER_STARTED = (75, 76)
+# D602: when this names a file, every refusal appends a line there. A gate may print a refusal as its own red, or swallow it and exit 0;
+# `preflight_pool.py` reads this file instead. `NEVER-STARTED` is a build that did not run, so its gate is UNREAD; `FAILED` is one that ran
+# and cannot be used (imports that do not build, output that cannot be read, arguments no build takes), and its gate is RED.
+REFUSALS_ENV = "X86LEAN_ROUTE_REFUSALS"
 _PREFIXES = ("saltqueue:", "saltbuild:")
 _CENSUS_OPENER = "saltqueue: still queued"
 _TRAILER = re.compile(r"^saltbuild EXIT=(\d+)\b")
@@ -91,12 +95,15 @@ class RouteRefused(SystemExit):
     """
     loud = True
 
-    def __init__(self, msg):
+    def __init__(self, msg, never_started=False):
         super().__init__(2)
-        self.msg = msg
+        self.msg, self.never_started = msg, never_started
         if RouteRefused.loud:
             print(f"⛔ lean_route REFUSED (rc 2, never a verdict about the tree): {msg}",
                   file=sys.stderr, flush=True)
+            if os.environ.get(REFUSALS_ENV):
+                with open(os.environ[REFUSALS_ENV], "a", encoding="utf-8") as fh:
+                    fh.write(("NEVER-STARTED " if self.never_started else "FAILED ") + msg.split("\n")[0] + "\n")
 
     def __str__(self):
         return self.msg
@@ -195,13 +202,13 @@ def unwrap_parts(stdout, returncode):
     if returncode in NEVER_STARTED:
         tail = "\n".join(lines[max(0, end - 5):end])
         raise RouteRefused(f"the wrapper exited {returncode}: Lean NEVER STARTED (lock-wait abort or a "
-                           f"refused configuration). NOT a failure of this tree — retry.\n{tail}")
+                           f"refused configuration). NOT a failure of this tree — retry.\n{tail}", never_started=True)
     m = _TRAILER.match(lines[end - 1]) if end else None
     if not m or int(m.group(1)) != returncode:
         tail = "\n".join(lines[max(0, end - 5):end]) or "(empty stdout)"
         raise RouteRefused(f"the wrapper's last stdout line is not `saltbuild EXIT={returncode}` — its "
                            f"output grammar has changed, and a guessed strip could eat Lean's output. "
-                           f"Last lines seen:\n{tail}")
+                           f"Last lines seen:\n{tail}", never_started=returncode < 0)
     i, census, prebuild = 0, False, False
     while i < end - 1:
         ln = lines[i]

@@ -89,6 +89,8 @@ import Tests.AnchorsEvexRnd
 import Tests.AnchorsEvexBound
 import Tests.AnchorsEvexBcst
 import Tests.AnchorsEvexEr
+import Tests.AnchorsKmov
+import Tests.AnchorsKlogic
 import Tests.AnchorsEvexFma
 import Tests.AnchorsTail
 import Tests.AnchorsVexSilO

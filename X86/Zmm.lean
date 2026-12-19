@@ -17,7 +17,7 @@ namespace X86
 
 /-! ## ⭐⭐ Z1-0 (D481) — THE ZMM STATE, MAXVL = 512. `ZmmHi` holds bits 511:256 of ZMM0-15 and `ZmmExt` all 512 bits of
 ZMM16-31 (registers only EVEX can name). Both are fields of `Xmms`, so `Cpu` does not grow (D341's shape for `YmmHi`).
-The opmask k0-7 is Z2's, not here. Every VEX write zeroes its register's `ZmmHi` (SDM Vol. 1 §14.1.2, VEX-encoded
+The opmask k0-7 is not here: it is `Cpu.kmask` (Z2-0, D566, `X86/Opmask.lean`). *(Until Z2-0 this read "The opmask k0-7 is Z2's, not here".)* Every VEX write zeroes its register's `ZmmHi` (SDM Vol. 1 §14.1.2, VEX-encoded
 instructions zero bits MAXVL−1:128 or MAXVL−1:256); a legacy SSE write leaves it alone. No form reads `ZmmExt` yet. -/
 
 /-- Z1-0 (D481): bits 511:256 of ZMM0-15. -/

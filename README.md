@@ -30,7 +30,7 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **83 of the 162**
+total function `step`. Theorems in `X86/` apply `step` to **83 of the 163**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 44, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 24; only whether the
@@ -131,8 +131,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no mask
-  register, no masked spelling, no `{sae}` alone, embedded rounding (`{er}`, on the register form at EVEX.512) only for
+- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no form that
+  reads or writes an opmask register but the four moves `kmovb`/`kmovw`/`kmovd`/`kmovq` (Z2-1, D567; set BU) and the logic and flags `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`/`knot`/`kshiftl`/`kshiftr`/`kunpck`/`kortest`/`ktest` (Z2-2, D569; set BV; the `Opmask:` line names those credited), no masked spelling, no `{sae}` alone, embedded rounding (`{er}`, on the register form at EVEX.512) only for
   the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
   source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), and no EVEX mnemonic but
   the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
@@ -239,7 +239,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 - **Faults** are modelled as refusals of `step`, not as exception delivery:
   division by zero and quotient overflow, `ud2`, non-canonical addresses.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
-  yet run. ACL2 x86isa is the only oracle so far.
+  yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
+  cannot carry are refereed against processors instead (`hwprobe/`).
 
 ### How to use it
 
