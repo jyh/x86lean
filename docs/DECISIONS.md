@@ -48167,6 +48167,24 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - **A fifth set with no pin, outside this account (gemini's read at eda86f84, 12-18 PST):** D333's 2,944 bit-string rows, `bt`, `bts`, `btr` and `btc` at a memory base with a register offset. It is not one of the four above, for x86isa runs these forms. On 852 of the rows, all at negative offsets, x86isa's rule
   predicts another value than the SDM's, so agreement with x86isa cannot carry them. The kernel holds the rule for `bt` alone, as two general theorems (`step_bt_mem_reg` and its noncanonical twin). No text needed a change.
 
+### 5. Row 336: which PROBED shapes no pin runs, counted from the bytes by two methods (12-18 PST, read-only)
+§1 counts the shapes the census credits. This counts every (mnemonic, shape) a probe function has: **4,234, and 475 of them in no pin.** The reader of §4 had 474 of 4,195 by a join of his own.
+
+| what holds the model at them | forms |
+|---|---:|
+| §2's theorem: a vector written under a mask, 12 of them set `evexkst`'s masked loads | 425 |
+| §4's theorem: `{rn-sae}` on `vmulpd`, `vsubpd`, `vsubps` | 3 |
+| a differential vector: 16 legacy forms, `adcx`/`adox` at 8, the bit string at 12, `stmxcsr` | 37 |
+| the general theorem of a bounded form (`step_rcp_packed` and its siblings) | 7 |
+| a theorem or an anchor of its own: `hlt`, `rdsspq`, `incsspq` | 3 |
+
+- **Method 1** joins a pin's name to its probe function and that to its bytes, as in §1. **Method 2** reads no pin's name: it takes the forms of the probe sets that no unit and no anchors generator names. It gives 485, and the difference is named whole: 28 forms of sets that ARE named
+  (12 masked loads, `adcx`/`adox`, the bounded seven, `stmxcsr`), and 38 forms whose function no set's bytes table holds and which have pins.
+- None of the 425 raises a floating-point flag (they move, permute, shift or compute on integers), so the first theorem's `e.mxcsr = false` excludes none of them.
+- ⛔ **The one place where no referee confirms the model's value:** `bts`, `btr` and `btc` on a bit string at a negative offset that is not a multiple of four. x86isa's rule is another one there, so the differential runs them and can record only a declared disagreement (D331); no theorem speaks of the three; and
+  D333's rows were read on processors and never by the model. Owed: pins of those rows.
+- ⚠️ A form here is a mnemonic and a shape. That a form has a pin says that some row of it is run, never how many of its values.
+
 ## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
 
 ### 1. Why one PR, and why one reading can judge it
