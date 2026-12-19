@@ -59,5 +59,6 @@ an access reads an index scale of 8 as 4        caught,  420              ZERO
 
 ## 3. WHAT IS LEFT
 `docs/FORM-COVERAGE.md` reads 0 operand shapes and 0 address kinds with no vector: each of the corpus's 22 address kinds has one, and so has
-each (mnemonic, operand shape) pair of the differential class. That page names what it does not read: the silicon classes, the encodings,
+each (mnemonic, operand shape) pair of the differential class. *(Until D618 that page left a `lock` prefix
+out of the shape. With it kept, 824 covered instances over 15 locked forms have no vector.)* That page names what it does not read: the silicon classes, the encodings,
 and an operand's value.
