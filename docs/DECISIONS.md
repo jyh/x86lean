@@ -48554,3 +48554,20 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 `decide` evaluates a pin twice, once in the elaborator and once in the kernel, and `+kernel` evaluates it once. On `Tests/AnchorsEvexKb.lean` at D624's tree, the two texts read in turn, twice each: the tactic's time goes from 90 s to 0.2 s and the kernel's stays, 30 and 28. The wall goes only from 32 s to 29, because the elaborator's half already runs on the other threads. A wrong want prints the same proposition either way.
 
 So it saves processor time where modules compete for threads, in a whole build, and almost nothing in a K or in one shard's reading. It would change 8,968 proofs in 115 modules and the 97 scripts that write or read them. After D623 and D624 no build waits on it, so it is not built. **It is worth the change if** a whole build becomes what a pull request waits on.
+
+## D628 — Row 352 (O4), PREDICTIONS SEALED before the model is changed: what the read of #285 left
+
+Four items from the non-author read of #285, and one found beside them. None changes what a processor row pins.
+
+1. **`KCmp.pcmp .gt` with `u := true` names no instruction, and computed a signed compare** under the printed name `vpcmpgtu…`. VPCMPGT{B,W,D,Q} is the signed compare alone (SDM Vol. 2B); the unsigned one is VPCMPU* at predicate 6, `nle`. Both arms of `stepKCmp` refuse it now (`illegalOperands`). No decoder makes it, so only a hand-written program could meet it.
+2. **`EvexOp.keptOld` ended in `| _ => old`**, the one new default of #285 that does not halt. A later form that narrows would have kept old upper bits under a merge, silently. Every form is named now, so a new one does not compile until somebody decides it.
+3. **An exact tiny result with MXCSR.UM clear is computed, where a processor takes #XM.** With the mask clear, underflow is signalled on tininess alone (SDM Vol. 1 §4.9.1.5), and `roundPack` raises UE only when the result is also inexact, which is the rule for a set mask. TRUSTBASE said that a form that would raise an unmasked exception refuses. It names this exception now, and a pin holds the limit, so the sentence cannot outlive it.
+   **Not repaired, and why:** the repair is a seventh flag out of `roundPack`, read by `withSimd` and by every place that compares a flag value. All of it would serve a state that no pre-state and no processor row has, and TRUSTBASE gives no promise there. It is worth building if #XM is ever modelled.
+4. **Comments that were no longer true:** `div` halts (it computes since D597); only `KOp` touches the opmask registers; the masked spellings are still to come.
+5. **Beside item 3, the next bullet of TRUSTBASE was false too.** It said that no form reads DAZ or FTZ, and that a program that sets one gets the answer of a machine where they are clear. Since D432 every SIMD floating-point form refuses under either bit, and since D588 VFPCLASS reads DAZ as its rule says.
+
+### Predictions
+- **P1.** No statement of a theorem moves and no pin's text moves. At most two proofs are written again.
+- **P2.** In ku `Tests.AnchorsKcmp` and `Tests.AnchorsEvexKd` rise by at most 2 %, and no other module by more than 0.5 %.
+- **P3.** With item 1's refusal taken out, its new theorem is red; with one form's name taken out of item 2's list, the library does not compile.
+- **WRONG IF** a vector or a pin answers otherwise.
