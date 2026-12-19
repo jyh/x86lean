@@ -889,12 +889,16 @@ def load_passes(d, key, repeats):
             got, r = rec["key"], rec["reading"]
         except (OSError, ValueError, KeyError, TypeError) as e:
             no(f"{name} is not a saved pass ({type(e).__name__}: {e})")
+        if not isinstance(got, dict) or not isinstance(r, dict):
+            no(f"{name} is not a saved pass (its key or its reading is no object)")
         if got != key:
             no(f"{name} was taken by another run: "
                + "; ".join(f"{k} {str(got.get(k))[:60]!r}, this run {str(key.get(k))[:60]!r}"
                            for k in sorted(set(got) | set(key)) if got.get(k) != key.get(k)))
         if n in out or not 1 <= n <= len(sides) or sides[n - 1] != side or (r.get("pass"), r.get("side")) != (n, side):
             no(f"{name} is not pass {n} of a {repeats}-repeat run ({len(sides)} passes, ABBA)")
+        if not isinstance(r.get("modules"), dict):
+            no(f"{name} is not a saved pass (its reading holds no modules)")
         out[n] = r
     if sorted(out) != list(range(1, len(out) + 1)):
         no(f"the saved passes {sorted(out)} are not the first {len(out)} of the run, so one is missing")
@@ -2923,6 +2927,20 @@ def passes_arms():
         d, out = run("noretry")
         arm("a saved pass that does not parse REFUSES", d == 2 and calls == [] and "is not a saved pass" in out,
             f"{taken(d)}; {out.strip()[:160]}")
+        # D618 (gemini's note on #283): JSON that parses and is no pass. The first two ended in a traceback; the third was LOADED.
+        os.remove(os.path.join(nd, "pass-02-head.json"))
+        with open(os.path.join(nd, "pass-01-base.json"), encoding="utf-8") as f:
+            whole = f.read()
+        for what, edit in (("a key that is no object", lambda r: r.update(key=5)), ("a reading that is no object", lambda r: r.update(reading=7)),
+                           ("a reading that holds no modules", lambda r: r["reading"].pop("modules"))):
+            rec = json.loads(whole)
+            edit(rec)
+            with open(os.path.join(nd, "pass-01-base.json"), "w", encoding="utf-8") as f:
+                json.dump(rec, f)
+            d, out = run("noretry")
+            arm(f"a saved pass with {what} REFUSES", d == 2 and calls == [] and "is not a saved pass (its" in out, f"{taken(d)}; {out.strip()[:160]}")
+        with open(os.path.join(nd, "pass-01-base.json"), "w", encoding="utf-8") as f:
+            f.write(whole)
         open(os.path.join(top, "afile"), "w", encoding="utf-8").close()
         d, out = run("afile")
         arm("a --passes that cannot hold a file REFUSES before any pass, not after one",
