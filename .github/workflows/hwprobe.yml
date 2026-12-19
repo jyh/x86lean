@@ -16,6 +16,11 @@ on:
   pull_request:
     paths: ['hwprobe/**', '.github/workflows/hwprobe.yml']
   workflow_dispatch:
+    inputs:
+      draw:
+        description: "D617: the draw of every set's random values; 0 is the shipped rows"
+        default: '0'
+        type: string
 
 permissions:
   contents: read
@@ -33,6 +38,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      # D617 (row 332): `gh workflow run hwprobe.yml --ref <branch> -f draw=7` reads every set on fresh rows (redraw.py). At 0, and on every push and pull
+      # request, nothing below is different. A reading at another draw is of the RULES: the pins hold the shipped rows alone (D611 §5).
+      - name: The draw
+        env:
+          ASKED: ${{ inputs.draw || '0' }}
+        run: |
+          case "$ASKED" in ''|*[!0-9]*) echo "the draw must be a number, and is: $ASKED"; exit 2 ;; esac
+          echo "draw $ASKED"
+          if [ "$ASKED" != 0 ]; then
+            echo "DRAW=$ASKED" >> "$GITHUB_ENV"
+            echo "BASH_ENV=$PWD/hwprobe/draw_env.sh" >> "$GITHUB_ENV"
+          fi
 
       # ⛔ A TRANSLATED PROCESS ALSO SAYS x86_64. On an Apple-silicon host under Rosetta 2, `uname -m`
       # reports x86_64, and Rosetta agreed with every row here (D266 §5) — as an EMULATOR. So the job

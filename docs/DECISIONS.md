@@ -48342,3 +48342,15 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - **P2.** Each plant is caught as exactly one disagreement, by its own name.
 - **WRONG IF** a processor reads one of these rows differently. For AG that would mean the digits do not name the priority, and the model, which the pins tie to the rule on the shipped rows alone, is asked the same row.
 - *Beside this and not evidence:* on the arm64 development machine, under Rosetta with AVX2 advertised, AF's 24 and AG's 960 read 0 and both plants were caught. It is a translator, and says only that the headers compile and the probes judge.
+
+## D617 — Row 332 (O4): the probe workflow reads every set at another draw, by one dispatch
+
+**Why.** D611 read 98 headers on silicon at four fresh draws, with a copy of the workflow whose 372 generator calls a script had rewritten. That copy was of one day; a set added since is not in it.
+
+- **The change:** `gh workflow run hwprobe.yml --ref <branch> -f draw=7`. A first step takes the number, refuses anything else, and for a draw that is not 0 names `hwprobe/draw_env.sh` in `BASH_ENV`. The bash of every later step reads that file first, and its `python3` sends each generator call that asks for rows through
+  `redraw.py`. No step is edited, and a set added later is covered without being named.
+- **At draw 0, and on every push and pull request,** the file is not named and nothing differs.
+- **Checked against the rewritten copy:** the workflow has 516 generator calls outside its comments. Asked one by one, the function and the script of D611 send the same 372 to the draw and leave the same 144 alone.
+- `redraw.py --selftest` gains nine arms, each through a real bash: which of fifteen forms of a call go to the draw, the header, a plant redirected to a file, a call from the folder above, the assembly and the summary untouched, another script's call untouched, a refusal that still stops the step, a draw that was not set, and the step with nothing named.
+- ⚠️ A reading at another draw is of the RULES. The pins hold the shipped rows alone (D611 §5). The designed rows of D616 do not move with a draw.
+- **Owed:** one dispatch at a draw that is not 0, green on both legs.

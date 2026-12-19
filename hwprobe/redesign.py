@@ -158,6 +158,9 @@ def selftest():
             label, hit = red[tag]
             reach = [f for f in fns if only is None or only in f]
             say(bool(reach) and set(reach) <= hit, "%s: the wrong rule %s is red on each of the %d functions it can reach%s" % (name, label, len(reach), "" if set(reach) <= hit else ": NOT on %s" % sorted(set(reach) - hit)[:6]))
+        if name == "vexfp":
+            g = next(rl for label, rl in M.WRONG if label.startswith("(g)"))
+            say(len(M.disagreements(g)) == len(M.ROWS), "vexfp: on every one of the %d rows the flag is lane 1's alone" % len(M.ROWS))
         M.ROWS[:] = shipped                                         # what these rows add: functions the shipped rows leave blind to the same rule
         was = wrong(M, want)
         blind = {t: [f for f in fns if (want[t] is None or want[t] in f) and f not in was[t][1]] for t in want}
