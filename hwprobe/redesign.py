@@ -177,6 +177,7 @@ def selftest():
 
 
 def main(argv):
+    P.strict_flags(__file__)
     if argv == ["--selftest"]:
         return selftest()
     if not argv or argv[0] not in SETS or argv[1:] not in ([], ["--plant"], ["--rows"]):
