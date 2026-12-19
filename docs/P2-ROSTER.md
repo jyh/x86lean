@@ -155,6 +155,10 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 24 | `kmovb` | 96 | 0.03% | — |
 | 25 | `kmovw` | 93 | 0.03% | — |
 
+### Outside the join — 321 instructions
+
+No operand shape of K's closes these, whatever the mnemonic: the address is 32 bits wide, 321 (`32-bit address size (67)`); a system register is an operand, 0 (`system register operand`). They are rows of the wave below. The gap's parts: joined 288,424 + demand without supply 17,909 + the additions 0 + outside the join 321 = 306,654.
+
 ### Supply without demand — 295 mnemonics
 
 K has semantics for these and the corpus never executes one. Cheap to model; worth nothing to model first.

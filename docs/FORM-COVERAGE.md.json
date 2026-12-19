@@ -15502,7 +15502,7 @@
 {
 "cc1": 13,
 "coreutils": 1,
-"ffmpeg": 24,
+"ffmpeg": 23,
 "glibc": 1,
 "vpx": 4
 }
@@ -15654,8 +15654,7 @@
 "i,m",
 "-:base+-+0",
 {
-"cc1": 117,
-"dav1d": 1,
+"cc1": 99,
 "ffmpeg": 103,
 "glibc": 17,
 "vlc-codec": 29,
@@ -15668,12 +15667,12 @@
 "i,m",
 "-:base+-+disp",
 {
-"cc1": 1274,
+"cc1": 1270,
 "coreutils": 16,
-"dav1d": 64,
-"ffmpeg": 1834,
-"glibc": 180,
-"vlc-codec": 29,
+"dav1d": 36,
+"ffmpeg": 1821,
+"glibc": 172,
+"vlc-codec": 23,
 "vlc-video_chroma": 2,
 "vpx": 168,
 "x264": 152
@@ -15696,7 +15695,7 @@
 {
 "cc1": 13,
 "ffmpeg": 2,
-"glibc": 2,
+"glibc": 1,
 "vpx": 24
 }
 ],
@@ -15706,7 +15705,7 @@
 "-:base+idx*4+0",
 {
 "cc1": 15,
-"ffmpeg": 39,
+"ffmpeg": 38,
 "vpx": 47
 }
 ],
@@ -15757,7 +15756,7 @@
 {
 "cc1": 293,
 "coreutils": 15,
-"glibc": 24,
+"glibc": 14,
 "vlc-codec": 1
 }
 ],
@@ -15917,7 +15916,7 @@
 "cc1": 85,
 "dav1d": 5,
 "ffmpeg": 100,
-"glibc": 11,
+"glibc": 9,
 "vlc-codec": 1,
 "vpx": 70,
 "x264": 8
@@ -15930,7 +15929,7 @@
 {
 "cc1": 233,
 "dav1d": 39,
-"ffmpeg": 889,
+"ffmpeg": 883,
 "glibc": 35,
 "vlc-codec": 11,
 "vpx": 197,
@@ -16163,8 +16162,8 @@
 "cc1": 899,
 "coreutils": 161,
 "dav1d": 68,
-"ffmpeg": 2454,
-"glibc": 62,
+"ffmpeg": 2451,
+"glibc": 61,
 "vlc-codec": 14,
 "vpx": 171,
 "x264": 521
@@ -16175,8 +16174,7 @@
 "i,m",
 "-:base+idx*1+0",
 {
-"ffmpeg": 21,
-"glibc": 4
+"ffmpeg": 21
 }
 ],
 [
@@ -16194,8 +16192,7 @@
 "-:base+idx*8+0",
 {
 "coreutils": 1,
-"ffmpeg": 50,
-"glibc": 6
+"ffmpeg": 50
 }
 ],
 [
@@ -16214,7 +16211,7 @@
 {
 "cc1": 213,
 "coreutils": 38,
-"glibc": 48
+"glibc": 18
 }
 ],
 [
@@ -16375,7 +16372,7 @@
 "coreutils": 3,
 "dav1d": 3,
 "ffmpeg": 72,
-"glibc": 83,
+"glibc": 77,
 "vpx": 17,
 "x264": 24
 }
@@ -16394,14 +16391,6 @@
 "vlc-video_chroma": 9,
 "vpx": 177,
 "x264": 92
-}
-],
-[
-"addq",
-"r64,m",
-"-:base+idx*1+0",
-{
-"glibc": 2
 }
 ],
 [
@@ -16455,7 +16444,7 @@
 {
 "cc1": 108,
 "coreutils": 20,
-"glibc": 25
+"glibc": 10
 }
 ],
 [
@@ -17130,7 +17119,7 @@
 "cc1": 16,
 "coreutils": 1,
 "ffmpeg": 10,
-"glibc": 31
+"glibc": 27
 }
 ],
 [
@@ -18002,14 +17991,6 @@
 "-",
 {
 "cc1": 12
-}
-],
-[
-"btsl",
-"i,m",
-"-:base+-+disp",
-{
-"glibc": 1
 }
 ],
 [
@@ -20890,59 +20871,6 @@
 }
 ],
 [
-"cmpxchgl",
-"r32,m",
-"-:base+-+0",
-{
-"cc1": 6,
-"dav1d": 10,
-"ffmpeg": 1,
-"glibc": 262
-}
-],
-[
-"cmpxchgl",
-"r32,m",
-"-:base+-+disp",
-{
-"dav1d": 4,
-"glibc": 10
-}
-],
-[
-"cmpxchgl",
-"r32,m",
-"-:rip+-+disp",
-{
-"glibc": 197
-}
-],
-[
-"cmpxchgq",
-"r64,m",
-"-:base+-+0",
-{
-"cc1": 22,
-"glibc": 18
-}
-],
-[
-"cmpxchgq",
-"r64,m",
-"-:base+-+disp",
-{
-"cc1": 2
-}
-],
-[
-"cmpxchgq",
-"r64,m",
-"-:rip+-+disp",
-{
-"glibc": 12
-}
-],
-[
 "comisd",
 "m,x",
 "-:base+-+0",
@@ -21670,8 +21598,7 @@
 "m",
 "-:base+-+0",
 {
-"cc1": 3,
-"glibc": 2
+"cc1": 3
 }
 ],
 [
@@ -23597,6 +23524,399 @@
 "-",
 {
 "ffmpeg": 3
+}
+],
+[
+"lock addb",
+"i,m",
+"-:base+-+disp",
+{
+"ffmpeg": 1
+}
+],
+[
+"lock addl",
+"i,m",
+"-:base+-+0",
+{
+"cc1": 18,
+"dav1d": 1
+}
+],
+[
+"lock addl",
+"i,m",
+"-:base+-+disp",
+{
+"cc1": 4,
+"dav1d": 28,
+"ffmpeg": 13,
+"glibc": 8,
+"vlc-codec": 6
+}
+],
+[
+"lock addl",
+"i,m",
+"-:base+idx*1+disp",
+{
+"glibc": 1
+}
+],
+[
+"lock addl",
+"i,m",
+"-:base+idx*4+0",
+{
+"ffmpeg": 1
+}
+],
+[
+"lock addl",
+"i,m",
+"-:rip+-+disp",
+{
+"glibc": 10
+}
+],
+[
+"lock addl",
+"r32,m",
+"-:base+-+0",
+{
+"glibc": 2
+}
+],
+[
+"lock addl",
+"r32,m",
+"-:base+-+disp",
+{
+"ffmpeg": 6
+}
+],
+[
+"lock addq",
+"i,m",
+"-:base+-+disp",
+{
+"ffmpeg": 3,
+"glibc": 1
+}
+],
+[
+"lock addq",
+"i,m",
+"-:base+idx*1+0",
+{
+"glibc": 4
+}
+],
+[
+"lock addq",
+"i,m",
+"-:base+idx*8+0",
+{
+"glibc": 6
+}
+],
+[
+"lock addq",
+"i,m",
+"-:rip+-+disp",
+{
+"glibc": 30
+}
+],
+[
+"lock addq",
+"r64,m",
+"-:base+-+0",
+{
+"glibc": 6
+}
+],
+[
+"lock addq",
+"r64,m",
+"-:base+idx*1+0",
+{
+"glibc": 2
+}
+],
+[
+"lock addq",
+"r64,m",
+"-:rip+-+disp",
+{
+"glibc": 15
+}
+],
+[
+"lock andl",
+"i,m",
+"-:base+-+0",
+{
+"glibc": 4
+}
+],
+[
+"lock btsl",
+"i,m",
+"-:base+-+disp",
+{
+"glibc": 1
+}
+],
+[
+"lock cmpxchgl",
+"r32,m",
+"-:base+-+0",
+{
+"cc1": 6,
+"dav1d": 10,
+"ffmpeg": 1,
+"glibc": 262
+}
+],
+[
+"lock cmpxchgl",
+"r32,m",
+"-:base+-+disp",
+{
+"dav1d": 4,
+"glibc": 10
+}
+],
+[
+"lock cmpxchgl",
+"r32,m",
+"-:rip+-+disp",
+{
+"glibc": 197
+}
+],
+[
+"lock cmpxchgq",
+"r64,m",
+"-:base+-+0",
+{
+"cc1": 22,
+"glibc": 18
+}
+],
+[
+"lock cmpxchgq",
+"r64,m",
+"-:base+-+disp",
+{
+"cc1": 2
+}
+],
+[
+"lock cmpxchgq",
+"r64,m",
+"-:rip+-+disp",
+{
+"glibc": 12
+}
+],
+[
+"lock decl",
+"m",
+"-:base+-+0",
+{
+"glibc": 2
+}
+],
+[
+"lock orl",
+"i,m",
+"-:base+-+0",
+{
+"ffmpeg": 1
+}
+],
+[
+"lock orl",
+"i,m",
+"-:base+-+disp",
+{
+"glibc": 1
+}
+],
+[
+"lock orl",
+"r32,m",
+"-:base+-+0",
+{
+"dav1d": 4,
+"ffmpeg": 1
+}
+],
+[
+"lock orl",
+"r32,m",
+"-:base+-+disp",
+{
+"dav1d": 2
+}
+],
+[
+"lock orl",
+"r32,m",
+"-:base+idx*4+0",
+{
+"dav1d": 2
+}
+],
+[
+"lock orq",
+"i,m",
+"-:base+-+0",
+{
+"glibc": 6
+}
+],
+[
+"lock subl",
+"i,m",
+"-:base+-+0",
+{
+"dav1d": 1,
+"vlc-codec": 2
+}
+],
+[
+"lock subl",
+"i,m",
+"-:base+-+disp",
+{
+"cc1": 2,
+"dav1d": 1,
+"ffmpeg": 10,
+"glibc": 32,
+"vlc-codec": 4
+}
+],
+[
+"lock subl",
+"i,m",
+"-:rip+-+disp",
+{
+"glibc": 12
+}
+],
+[
+"lock subl",
+"r32,m",
+"-:base+-+disp",
+{
+"dav1d": 1
+}
+],
+[
+"lock subq",
+"i,m",
+"-:base+-+0",
+{
+"ffmpeg": 1
+}
+],
+[
+"lock subq",
+"i,m",
+"-:base+-+disp",
+{
+"ffmpeg": 2,
+"glibc": 1
+}
+],
+[
+"lock subq",
+"i,m",
+"-:rip+-+disp",
+{
+"glibc": 1
+}
+],
+[
+"lock xaddb",
+"r8,m",
+"-:base+-+0",
+{
+"ffmpeg": 36
+}
+],
+[
+"lock xaddb",
+"r8,m",
+"-:base+-+disp",
+{
+"ffmpeg": 4
+}
+],
+[
+"lock xaddb",
+"r8,m",
+"-:base+idx*1+disp",
+{
+"ffmpeg": 1
+}
+],
+[
+"lock xaddl",
+"r32,m",
+"-:base+-+0",
+{
+"cc1": 2,
+"dav1d": 2,
+"ffmpeg": 3,
+"glibc": 8
+}
+],
+[
+"lock xaddl",
+"r32,m",
+"-:base+-+disp",
+{
+"cc1": 26,
+"dav1d": 4,
+"ffmpeg": 2,
+"glibc": 3,
+"x264": 2
+}
+],
+[
+"lock xaddl",
+"r32,m",
+"-:rip+-+disp",
+{
+"glibc": 6
+}
+],
+[
+"lock xaddq",
+"r64,m",
+"-:base+-+0",
+{
+"glibc": 6
+}
+],
+[
+"lock xaddq",
+"r64,m",
+"-:base+-+disp",
+{
+"ffmpeg": 2
+}
+],
+[
+"lock xaddq",
+"r64,m",
+"-:rip+-+disp",
+{
+"glibc": 5
 }
 ],
 [
@@ -31507,7 +31827,7 @@
 {
 "cc1": 88,
 "coreutils": 2,
-"ffmpeg": 11,
+"ffmpeg": 10,
 "glibc": 39
 }
 ],
@@ -31520,7 +31840,7 @@
 "coreutils": 88,
 "dav1d": 10,
 "ffmpeg": 190,
-"glibc": 99,
+"glibc": 98,
 "vlc-codec": 43,
 "vpx": 12,
 "x264": 27
@@ -31672,8 +31992,8 @@
 "-:base+-+0",
 {
 "cc1": 12,
-"dav1d": 6,
-"ffmpeg": 27,
+"dav1d": 2,
+"ffmpeg": 26,
 "vlc-codec": 2,
 "vpx": 17,
 "x264": 3
@@ -31685,7 +32005,7 @@
 "-:base+-+disp",
 {
 "cc1": 72,
-"dav1d": 11,
+"dav1d": 9,
 "ffmpeg": 106,
 "glibc": 14,
 "vlc-codec": 13,
@@ -31698,7 +32018,6 @@
 "r32,m",
 "-:base+idx*4+0",
 {
-"dav1d": 2,
 "ffmpeg": 25
 }
 ],
@@ -31814,7 +32133,7 @@
 "coreutils": 49,
 "dav1d": 24,
 "ffmpeg": 1410,
-"glibc": 44,
+"glibc": 38,
 "vlc-codec": 7,
 "vpx": 132,
 "x264": 33
@@ -37628,10 +37947,8 @@
 {
 "cc1": 31,
 "coreutils": 1,
-"dav1d": 1,
 "ffmpeg": 11,
-"glibc": 4,
-"vlc-codec": 2
+"glibc": 4
 }
 ],
 [
@@ -37639,12 +37956,12 @@
 "i,m",
 "-:base+-+disp",
 {
-"cc1": 205,
+"cc1": 203,
 "coreutils": 7,
-"dav1d": 26,
-"ffmpeg": 762,
-"glibc": 96,
-"vlc-codec": 7,
+"dav1d": 25,
+"ffmpeg": 752,
+"glibc": 64,
+"vlc-codec": 3,
 "vlc-video_chroma": 15,
 "vpx": 87,
 "x264": 31
@@ -37701,7 +38018,7 @@
 {
 "cc1": 90,
 "coreutils": 7,
-"glibc": 18,
+"glibc": 6,
 "vlc-codec": 2
 }
 ],
@@ -37859,7 +38176,7 @@
 "-:base+-+disp",
 {
 "cc1": 75,
-"dav1d": 7,
+"dav1d": 6,
 "ffmpeg": 171,
 "glibc": 11,
 "vlc-codec": 11,
@@ -38012,7 +38329,7 @@
 {
 "cc1": 17,
 "coreutils": 19,
-"ffmpeg": 5,
+"ffmpeg": 4,
 "glibc": 2,
 "vpx": 2
 }
@@ -38025,8 +38342,8 @@
 "cc1": 286,
 "coreutils": 55,
 "dav1d": 8,
-"ffmpeg": 194,
-"glibc": 19,
+"ffmpeg": 192,
+"glibc": 18,
 "vlc-codec": 149,
 "vpx": 6,
 "x264": 14
@@ -38039,7 +38356,7 @@
 {
 "cc1": 1,
 "coreutils": 1,
-"glibc": 2
+"glibc": 1
 }
 ],
 [
@@ -39251,85 +39568,6 @@
 "glibc": 41,
 "vlc-codec": 14,
 "vpx": 8
-}
-],
-[
-"xaddb",
-"r8,m",
-"-:base+-+0",
-{
-"ffmpeg": 36
-}
-],
-[
-"xaddb",
-"r8,m",
-"-:base+-+disp",
-{
-"ffmpeg": 4
-}
-],
-[
-"xaddb",
-"r8,m",
-"-:base+idx*1+disp",
-{
-"ffmpeg": 1
-}
-],
-[
-"xaddl",
-"r32,m",
-"-:base+-+0",
-{
-"cc1": 2,
-"dav1d": 2,
-"ffmpeg": 3,
-"glibc": 8
-}
-],
-[
-"xaddl",
-"r32,m",
-"-:base+-+disp",
-{
-"cc1": 26,
-"dav1d": 4,
-"ffmpeg": 2,
-"glibc": 3,
-"x264": 2
-}
-],
-[
-"xaddl",
-"r32,m",
-"-:rip+-+disp",
-{
-"glibc": 6
-}
-],
-[
-"xaddq",
-"r64,m",
-"-:base+-+0",
-{
-"glibc": 6
-}
-],
-[
-"xaddq",
-"r64,m",
-"-:base+-+disp",
-{
-"ffmpeg": 2
-}
-],
-[
-"xaddq",
-"r64,m",
-"-:rip+-+disp",
-{
-"glibc": 5
 }
 ],
 [
