@@ -48180,3 +48180,30 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 
 ### 3. The K
 Sealed before any existing module of this tree was profiled. Its verdict, the window and each prediction are read here when it ends.
+
+## D614 — The CI jobs that compiled the whole tree before reading a part of it, and the shard plans for a tree 1.6 times as heavy: priced from a finished run BEFORE this branch's first one
+
+### 1. What #279's run says about this branch (run 50382077250, by job)
+- This branch's tree has 1.6 times that tree's kernel time (D613 §2: 1,189 s beside 1,980). Three jobs scale with it, and each would have met its cap after hours:
+  - **`kernel-cost-selftest`:** its whole-tree build took 79 minutes against a step cap of 120, so about 126 here; its selftest step, which then reads the whole tree, has a cap of 220. The two caps and the checkout already sum to the 350 that D477 allows.
+  - **`kernel-delta-shard`:** no plan line names the 20 NEW modules, so the hash places them. It puts `AnchorsEvexKb`, `AnchorsEvexSd`, `AnchorsEvexMovB` and `AnchorsKcmp` together on shard 9, 363 s of the pinned machine's kernel time, read 12 times at 2.3 runner seconds each: 2.8 hours on top of a job that took 156 minutes, against 330.
+  - **`ku-delta-shard`:** every shard built both trees whole. Shards 1 and 3 spent 91 and 133 of their 150 and 205 minutes on their two first reads, which carry the builds.
+- D545 met the same thing after the fact, two shards timed out; D550 repaired one of the three jobs. This asks before.
+
+### 2. The change: compile what a read imports, not the tree
+- Reading a file IS elaborating it. A module that nothing imports is compiled by its own read, and 120 of the tree's 155 files are such. So `kernel_cost.read_targets` is the modules that the files to be read import: 35 here.
+- `kernel_cost.main` builds that, and refuses (rc 2, with the build's output) if it fails. Its return code had been dropped until now. The two import-only roots read 0.0 from their source, by the rule D550 gave the shards.
+- `ku_delta`'s shards build the same for their own modules, each side from its own tree. An import-only root is 0 there: it read 10 on every tree, the wrapper's own constant, so its delta is 0 either way. An EMPTY build list builds nothing: `lake build` with no target is the whole tree.
+- `ci.yml`: `kernel-cost-selftest`'s setup step no longer builds, and its selftest step takes those minutes: 10 + 10 + 330.
+- **Unchanged:** how any file is read, every verdict, the unsharded readings (`--emit-json` without `--shard`, which the K of record uses), and the `build` job, which compiles the whole tree.
+
+### 3. What stands in for "the tree compiles"
+A file that does not compile is refused by name at its own read; one that another imports fails the build. One thing is seen only where the whole tree is imported at once, which is the `build` job: a name that two leaves both declare.
+
+### 4. The plans
+In the next commit: they are derived from that run's own shard files, and two of its shards were still running at this one.
+
+### 5. Red first, and backwards
+- `ku_delta.py --selftest` 123 → 130 arms, `kernel_cost`'s in-process arms 38 → 41. 13 mutants, each the old behaviour or a near miss in its own clone, each red at an arm that names it; the unedited control is green. Among them: the whole tree built again, on either side; the dropped return code; a root read, and a root zeroed where nothing was scoped; a commented import taken for one; an empty list building everything.
+- ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
+- Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.

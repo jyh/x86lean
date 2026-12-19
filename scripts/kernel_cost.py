@@ -930,6 +930,25 @@ def import_only_file(f):
         return reexport_only(fh.read())
 
 
+def read_targets(files, root="."):
+    """What must be compiled BEFORE `files` are read: the modules of this repository that they import, and nothing else (D614).
+
+    Reading a file IS elaborating it, so a module nobody imports is compiled by its own read, and building it first compiles it twice.
+    On the Z2 tree that is 120 of 155 files: the whole-tree build took 79 of one job's minutes, and then the control read every
+    module again. ⚠️ WHAT STANDS IN FOR "the tree compiles": a file that does not is refused by name at its own read
+    (`profile_module`, and `deterministic_cost.measure`), and one that another imports fails this build. NOT covered here, and
+    covered by the `build` job: the roots `X86` and `Tests` import everything at once, so a name that two leaves both declare is
+    seen only there. An import-only file of `files` adds nothing: its reading comes from its source."""
+    out = set()
+    for f in files:
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            src = fh.read()
+        if not reexport_only(src):
+            out |= {m for m in re.findall(r"^import (\S+)", _strip_lean_comments(src), re.M)
+                    if os.path.exists(os.path.join(root, m.replace(".", os.sep) + ".lean"))}
+    return sorted(out)
+
+
 def mod_name(f):
     """`X86/Basic.lean` -> `X86.Basic`. A LOGICAL name, not a path.
 
@@ -2286,6 +2305,41 @@ def conditions_selftest():
     out.append((sentinel_ok, "an unreadable load still formats for the legacy "
                              "`:.2f` readers (-1.0, not None)"))
 
+    # ⭐ D614 — WHAT A READ NEEDS COMPILED FIRST. The expected side is a second reading of the import lines, by line and not by `read_targets`.
+    tree, imported = modules(), set()
+    for f in tree:
+        if mod_name(f) not in ("X86", "Tests"):
+            with open(f, encoding="utf-8") as fh:
+                imported |= {l.split()[1] for l in fh.read().splitlines() if l.startswith("import ")}
+    want = sorted(imported & {mod_name(f) for f in tree})
+    out.append((read_targets(tree) == want and "Tests" not in want and len(want) < len(tree) / 2,
+                f"a read of the whole tree builds the {len(want)} modules that some module imports, not the {len(tree)} it reads, "
+                f"and never the root `Tests` (D614)"))
+    out.append((read_targets(["Tests.lean"]) == [] and "Tests.Vectors" in read_targets([CEIL_ARM_SUBJECT]),
+                "an import-only root needs nothing built, since it is not read; `Tests/Coverage.lean` needs what it imports (D614)"))
+    ran, real, argv, env = [], lean_route.run, sys.argv, os.environ.get("X86LEAN_ONLY_MODULES")
+    class _R:
+        returncode, stdout, stderr = 1, "stub: did not build", ""
+    lean_route.run = lambda what, args, **kw: (ran.append((what, list(args))), _R())[1]
+    sys.argv, os.environ["X86LEAN_ONLY_MODULES"] = ["kernel_cost.py"], LOAD_ARM_SUBJECT
+    said, so = [], sys.stdout
+    try:
+        import io
+        sys.stdout = io.StringIO()
+        try:
+            rc = main()
+        except SystemExit as e:
+            rc = e.code
+        said = sys.stdout.getvalue()
+    finally:
+        sys.stdout, lean_route.run, sys.argv = so, real, argv
+        if env is None:
+            os.environ.pop("X86LEAN_ONLY_MODULES", None)
+        else:
+            os.environ["X86LEAN_ONLY_MODULES"] = env
+    out.append((rc == 2 and ran == [("build", read_targets([LOAD_ARM_SUBJECT]))] and "REFUSED" in said and "stub: did not build" in said,
+                "a build that fails REFUSES, rc 2, with its output, before any file is read; its return code was dropped until D614"))
+
     # ⚠️ ARM 6 — A MODULE NAME IS LOGICAL AND CARRIES NO PLATFORM SEPARATOR.
     # `glob` returns `os.sep`-joined paths, so before 2026-09-09 every module on
     # Windows came back as `X86\Basic` and `--decl-modules Tests.Coverage`
@@ -2520,14 +2574,23 @@ def main():
         if register:
             print("⛔ --register under X86LEAN_ONLY_MODULES would rewrite the WHOLE ceiling file from a subset. REFUSED.")
             return 2
-    lean_route.run("build", ["X86", "Tests", "X86Native"])
+    # D614: what the files to be read import, not the whole tree; each file is compiled by its own read (`read_targets`).
+    files = only if only is not None else modules()
+    targets = read_targets(files)
+    if targets:
+        b = lean_route.run("build", targets)
+        if b.returncode != 0:
+            # ⛔ This return code was dropped until D614: a tree that did not build was found at the first file that needed it, or not at all.
+            print(f"⛔ `lake build` of what these files import failed, so every reading would be about a tree that does not compile. "
+                  f"REFUSED.\n{b.stdout[-3000:]}\n{b.stderr[-3000:]}")
+            return 2
     ceil, decl_ceils, tail_ceils = read_ceilings()
     nrows = roster_size()
     nvecs = vector_count()
     rows, total, fail = [], 0.0, False
-    for f in (only if only is not None else modules()):
+    for f in files:
         n = mod_name(f)
-        ms = kernel_ms(f)
+        ms = 0.0 if import_only_file(f) else kernel_ms(f)   # an import-only root type-checks nothing, and reading it needs the whole tree
         total += ms
         rows.append((n, ms))
     if register:
