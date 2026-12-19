@@ -48234,8 +48234,16 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - The 20 units read 1,189 s of kernel time together, the larger pass of each, beside 1,980 s for the tree they join. Four of them are more than half of it: `AnchorsEvexKb` 239 s, `AnchorsEvexRs` 168, `AnchorsEvexKm` 137, `AnchorsKstore` 86.5.
 - The runner pool's ceilings and the `@ku` counts come from the branch's first CI run, as in D572 §4.
 
-### 3. The K
-Sealed before any existing module of this tree was profiled. Its verdict, the window and each prediction are read here when it ends.
+### 3. The K of record, KZ13, against its seal (12-19 PST)
+- **The run.** katmai, base 502f3636 → head 4c9aafed, 4 repeats, 8 passes alternated, one unbroken run of 10 h 10 min, `kernel_delta.py` exit 1. The predictions were sealed on 12-18, before any existing module of this head was profiled, with one addendum before the launch (D612 §4 gave `Tests.AnchorsEvexKd` a second theorem; no range moved). Read at the launch: the base's `.lean` files are 2b620f1f's and the head's are 4ceec2f4's, the sealed subjects.
+- 136 existing units read ok, the 20 NEW ones NEW ok, and 3 are over their per-batch budget: X86.Semantics +85.5 ms against 27.4, X86.EvexElem +6.6 against 6.0, Tests.AnchorsKlogic +187.5 against 170.8.
+- The first base pass started at a load of 7.0. With the first pass of each side left out, no unit's verdict changes (0 of 159).
+- **P1 MISSED in where the red falls, HELD in its exit.** The exit is 1, and each unit over is on P1's list. But the over was sealed on Tests.Coverage, and it reads +5,000 ms against a budget of 7,776, with its `@residue` +5,060 against 12,928: under both.
+- **P2 HELD.** Each of the 20 NEW units is inside its larger registration pass ± 15 %. The farthest in proportion is `Tests.AnchorsEvexRs`, 165,000 ms against 168,000 (1.8 %); X86.Vsib reads 11.6 against 11.8.
+- ⛔ **P3 MISSED on two units of fifteen, both in the dear direction.** X86.Semantics rose 85.5 ms where +10 to +60 was sealed: every head pass (181 to 187) is above every base pass (96 to 100), so it is not noise, and which declarations carry it is not read here. Tests.Vectors rose 37.0 where −3 to +30 was sealed; its base read 105, ten under the figure the range was drawn from, and its head 142. The other thirteen are inside: Syntax +330, Theorems +350, Tests.Coverage +5,000, Tests.AnchorsKlogic +187.5, EvexElem +6.6, Effects +4.0, Serialize +2.0 (the top of its range), Coverage +1.75, Kop +0.55, Nonvacuity +0.5, Opmask +0.1, State 0, VectorRuns 0; the four EVEX anchor modules each within 0.5 % of its base.
+- **P4 HELD in its verdict, MISSED in its count.** Every unit P1 does not list reads ok. 16 of the 139 existing units are outside their own band, where at most 14 were allowed; 14 with the first pass of each side left out. Eleven of the sixteen are rows of the table, each given a range before the run; the other five (Tests.AnchorsEvexC4, EvexGf, EvexRnd, VexSilW and Tests.LogicLoop) are within 1.3 times their band. ⚠️ The count is a new counter's, over every row of the table: on KZ12's readings it gives 12 of 135, where §6 of D572 recorded 11 of 123, so the two counts agree on their numerator only when the sweep's own row is left out.
+- **P5 HELD in its verdict, MISSED in its worst unit.** `kernel_drift.py --record --window-landing`: per-batch rc 1, window rc 0 at k = 20 (D571 to D612, 37 `.lean` commits), 16.88 times the per-batch allowance; worst share 0.185, under 0.30, but on X86.Semantics, where Tests.Coverage was sealed. `--gap` reads 0 unrecorded `.lean` steps at this head.
+- **What the misses say.** The per-line price of X86.Semantics was the weak figure, and the seal said so; it was weaker than said. Tests.Coverage, the unit sealed as the risk, cost the bottom of its range.
 
 ## D614 — The CI jobs that compiled the whole tree before reading a part of it, and the shard plans for a tree 1.6 times as heavy: priced from a finished run BEFORE this branch's first one
 
@@ -48277,6 +48285,10 @@ A file that does not compile is refused by name at its own read; one that anothe
 - ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
 - Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.
 
+### 6. The branch's first run, read (run 50422689757, eda86f84 against c3cea76a; 12-18 PST)
+- **HELD.** The sixteen `kernel-delta` shards took 145 to 224 minutes, against the 300 this was wrong at and the 330 that ends one. `kernel-cost-selftest` took 192, the four `ku-delta` shards 81 to 123.
+- **The verdict is red, as a run of twenty decisions must be** (§1 of D613). It refused the 20 NEW units, which had no runner ceiling; they are registered now, from the lines it printed, copied by script. It read three old units over a one-batch budget: `X86.Semantics` +126.0 ms against 44.9, `X86.EvexElem` +11.6 against 6.0, `Tests.AnchorsKlogic` +310 against 248.1; and it could not decide `X86.Theorems`, +650 ± 658 against 1,082.4. `Tests.Coverage`, +8,500 against 12,312, is inside.
+- The K of record judges those four by the window, as D613 says. Nothing here moves a budget.
 ## D615 — Row 337 (O4), SEALED BEFORE ANY LEAN: D333's bit-string rows that x86isa cannot carry, pinned: 852 rows over BT, BTS, BTR and BTC at w/l/q
 
 **Why.** D612 §5 found one place in the probed shapes where no referee confirms the model. x86isa runs `bt{,s,r,c} %reg, (mem)`, and at a negative offset that is not a multiple of four its bit is `|offset| mod 8` where the SDM's is `offset mod 8`. There the differential records a declared disagreement (D331).
