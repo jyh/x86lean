@@ -37,13 +37,75 @@ It is set once here rather than sprinkled per theorem, because a limit that has
 to be raised again at every batch is a property of the file, not of a line. -/
 set_option maxRecDepth 40000
 
+/-! ### Names compared as numbers (D626)
+
+The theorems below ask, of every name of one table, whether it is in another. By strings that was 72 s of this module's 108: the kernel compares two
+strings character by character, and one theorem alone asks 298,656 pairs. `findName` gives the same answer and asks a bit of one big number first. -/
+
+/-- A number for a name: its bytes. Nothing below needs two names to have different numbers. -/
+def nameKey (s : String) : Nat := s.toUTF8.data.toList.foldl (fun k c => k * 256 + c.toNat) 0
+def nameSlot (s : String) : Nat := nameKey s % 1000003
+/-- One number with a bit set for every name of the list. -/
+def nameBits (l : List String) : Nat := l.foldr (fun s b => b ||| (1 <<< nameSlot s)) 0
+/-- Is `m` in `l`: no if its bit is not set; else by the strings, at the names whose number is `m`'s. -/
+def findName (l : List String) (m : String) : Bool :=
+  (nameBits l).testBit (nameSlot m) && l.any fun a => bif Nat.beq (nameKey a) (nameKey m) then a == m else false
+
+theorem nameBits_of_mem {l : List String} {m : String} (h : m ∈ l) : (nameBits l).testBit (nameSlot m) = true := by
+  induction l with
+  | nil => simp at h
+  | cons a t ih =>
+    simp only [nameBits, List.foldr_cons, Nat.testBit_or, Bool.or_eq_true]
+    rcases List.mem_cons.mp h with e | e
+    · right; subst e; simp [Nat.testBit_shiftLeft]
+    · left; exact ih e
+
+/-- ⭐ For every list and every name. -/
+theorem contains_eq_findName (l : List String) (m : String) : l.contains m = findName l m := by
+  by_cases h : m ∈ l
+  · have hc : l.contains m = true := by simpa using h
+    have hf : (l.any fun a => bif Nat.beq (nameKey a) (nameKey m) then a == m else false) = true :=
+      List.any_eq_true.mpr ⟨m, h, by simp⟩
+    rw [hc, findName, nameBits_of_mem h, hf]; rfl
+  · have hc : l.contains m = false := by simpa using h
+    have hf : (l.any fun a => bif Nat.beq (nameKey a) (nameKey m) then a == m else false) = false := by
+      rw [List.any_eq_false]; intro a ha
+      have hne : a ≠ m := fun e => h (e ▸ ha)
+      cases Nat.beq (nameKey a) (nameKey m) <;> simp [hne]
+    rw [hc, findName, hf, Bool.and_false]
+
+theorem anyRow_eq_findName (T : List Row) (m : String) : (T.any (·.mnemonic == m)) = findName (T.map Row.mnemonic) m := by
+  rw [← contains_eq_findName]
+  induction T with
+  | nil => rfl
+  | cons r t ih => rw [List.any_cons, ih, List.map_cons, List.contains_cons, Bool.beq_comm]
+
+/-- No name of the list is found in what follows it. -/
+def distinctNames : List String → Bool
+  | [] => true
+  | a :: t => !findName t a && distinctNames t
+
+theorem eraseDups_of_distinctNames {l : List String} (h : distinctNames l = true) : l.eraseDups = l := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    rw [distinctNames, Bool.and_eq_true] at h
+    have ha : a ∉ t := by simpa [← contains_eq_findName] using h.1
+    have hf : t.filter (fun b => !b == a) = t :=
+      List.filter_eq_self.mpr fun b hb => by
+        have hne : b ≠ a := fun e => ha (by rw [← e]; exact hb)
+        simp [hne]
+    rw [List.eraseDups_cons, hf, ih h.2]
+
 /-- Every mnemonic the coverage table names is one the AST roster names. -/
 theorem table_mnemonics_subset_roster :
-    (tableP0.map Row.mnemonic).all (fun m => rosterP0.contains m) = true := by decide
+    (tableP0.map Row.mnemonic).all (fun m => rosterP0.contains m) = true := by
+  simp only [contains_eq_findName]; decide +kernel
 
 /-- And every mnemonic in the roster has a row: no silent omission. -/
 theorem roster_covered_by_table :
-    rosterP0.all (fun m => (tableP0.map Row.mnemonic).contains m) = true := by decide
+    rosterP0.all (fun m => (tableP0.map Row.mnemonic).contains m) = true := by
+  simp only [contains_eq_findName]; decide +kernel
 
 /-- The table has exactly one row per implemented mnemonic, and no duplicates.
 The count is `rosterSize` rather than a literal, so this theorem and
@@ -52,13 +114,11 @@ added `adc` and `sbb`; `rosterSize` is the count now). -/
 theorem table_row_count : tableP0.length = rosterSize := by decide
 
 theorem table_rows_distinct :
-    (tableP0.map Row.mnemonic).eraseDups.length = tableP0.length := by decide
+    (tableP0.map Row.mnemonic).eraseDups.length = tableP0.length := by
+  rw [eraseDups_of_distinctNames (by decide +kernel), List.length_map]
 
 theorem roster_size_matches : rosterP0.length = rosterSize := by decide
 
--- ⭐ D429: this `decide` is siliconTable × tableP0 (the lambda re-maps `tableP0` per row) and crossed the default 200,000
--- heartbeats at D429's rows (D429 §8); scoped here, `Tests.Program`'s 1,000,000. The kernel cost is K1's to meter.
-set_option maxHeartbeats 1000000 in
 /-- ⭐ D330 (W1b): a form refereed by a PROCESSOR is never also claimed as
 differentially tested.  `siliconTable`'s mnemonics are in neither `tableP0` nor
 `rosterP0`, and every one of them is a mnemonic `step` implements (the one-row
@@ -66,7 +126,8 @@ list is checked against a constructor below, so a row for a form the AST cannot
 produce fails here). -/
 theorem silicon_rows_are_not_differential_rows :
     siliconTable.all (fun r => !(tableP0.map Row.mnemonic).contains r.mnemonic
-      && !rosterP0.contains r.mnemonic) = true := by decide
+      && !rosterP0.contains r.mnemonic) = true := by
+  simp only [contains_eq_findName]; decide +kernel
 
 theorem silicon_rows_name_ast_mnemonics :
     siliconTable.map Row.mnemonic = [(Op.mulx .q .rdx .rax (.reg .rcx)).mnemonic,
@@ -472,7 +533,8 @@ theorem d525_every_arm_is_a_row :
       && row (Op.evex (.bcast256 sp (.lo .x0) {})).mnemonic)
     && (EvexShuf128.all.all fun sp =>
       row (Op.evex (.shuf128 sp .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
-      && row (Op.evex (.shuf128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by decide
+      && row (Op.evex (.shuf128m sp .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic) = true := by
+  simp only [anyRow_eq_findName]; decide +kernel
 
 /-- ⭐ Z3-C1 (D526 §7): both C1 arms, at EVERY value of their kind (`EvexDpKind.all`, so a kind added without its row
 fails here), spell a `siliconTable` row. The register and length are read by no arm's `mnemonic`. The census token is the
@@ -493,7 +555,8 @@ theorem d527_every_arm_is_a_row :
       && row (Op.evex (.permbwm k .l512 (.lo .x0) (.lo .x1) {})).mnemonic)
     && (EvexPerm2.all.all fun k => [false, true].all fun t2 =>
       row (Op.evex (.perm2 k t2 .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
-      && row (Op.evex (.perm2m k t2 .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by decide
+      && row (Op.evex (.perm2m k t2 .l512 (.lo .x0) (.lo .x1) {})).mnemonic) = true := by
+  simp only [anyRow_eq_findName]; decide +kernel
 
 /-- ⭐ Z3-C5 (D529 §8): both C5 arms, at EVERY value of the kind (`EvexTernKind.all`, so a kind added without its row
 fails here), spell a `siliconTable` row. The census token is the census's to read (`evex-reader` requires class B's 15,
@@ -520,7 +583,8 @@ theorem d532_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     (EvexDown.all.all fun k => EvexSat.all.all fun sat =>
       row (Op.evex (.pmovdn k sat .l512 (.lo .x0) (.lo .x1))).mnemonic
-      && row (Op.evex (.pmovdnm k sat .l512 {} (.lo .x1))).mnemonic) = true := by decide
+      && row (Op.evex (.pmovdnm k sat .l512 {} (.lo .x1))).mnemonic) = true := by
+  simp only [anyRow_eq_findName]; decide +kernel
 
 /-- ⭐ Z3-C8 (D534 §8): all three C8 arms, at EVERY shift kind, EVERY rotate width and BOTH directions (`EvexRot.all`,
 so a width added without its row fails here), spell a `siliconTable` row. The census token is the census's to read
@@ -530,7 +594,8 @@ theorem d534_every_arm_is_a_row :
     (([VShiftOp.sll, .srl, .sra].all fun op => row (Op.evex (.shiftvw op .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic)
       && EvexRot.all.all fun k => [true, false].all fun left =>
         row (Op.evex (.prot k left .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
-        && row (Op.evex (.protm k left .l512 (.lo .x0) {} 0)).mnemonic) = true := by decide
+        && row (Op.evex (.protm k left .l512 (.lo .x0) {} 0)).mnemonic) = true := by
+  simp only [anyRow_eq_findName]; decide +kernel
 
 /-- ⭐ Z3-C11a (D536 §8): all four C11a arms spell a `siliconTable` row (`evex-reader` requires class B's 15, C3's 25,
 C1's 2, C2's 14, C5's 2, C6's 6, C7's 18, C8's 7 and C11a's 2). -/

@@ -48542,3 +48542,15 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P2.** `Tests.Coverage` falls from about 108 s to between 30 and 45 on katmai. D624 gives part of that, in the sweeps that read memory.
 - **P3.** A planted row whose mnemonic is already in the differential's table is refused by the theorem, with the proposition printed, as before.
 - **WRONG IF** a statement has to move, or the equality needs a hypothesis about the names.
+
+### 3. RUN on the development box (12-19 03:2x PST). The K is owed
+- **P1 HELD.** 120 of 120 statements of the module are the same bytes, by script. The gate reads its 288 declarations on the three standard axioms.
+- **P3 HELD.** Three plants, a silicon row named `add`, a list with a name twice, and a name that the roster does not have: each is refused, and the proposition is printed. Two names with different strings answer by their strings.
+- The module read 117 s on this box with D623 and D624 in neither, and reads 53 s with all three. P2 is judged on katmai.
+- ⛔ **§1 covered too much.** It said that all twenty theorems would change. Numbering the 612 names costs about 0.6 s a theorem, so a theorem that looks up few names got slower: `d531_every_arm_is_a_row` went from 1.26 s to 1.55. Eight are changed, the four over whole tables and the four arms that look up the most (`d525`, `d527`, `d532`, `d534`); twelve stay as they were.
+
+## D627 — Row 345 (O4): `decide +kernel` for the generated pins, priced and not built
+
+`decide` evaluates a pin twice, once in the elaborator and once in the kernel, and `+kernel` evaluates it once. On `Tests/AnchorsEvexKb.lean` at D624's tree, the two texts read in turn, twice each: the tactic's time goes from 90 s to 0.2 s and the kernel's stays, 30 and 28. The wall goes only from 32 s to 29, because the elaborator's half already runs on the other threads. A wrong want prints the same proposition either way.
+
+So it saves processor time where modules compete for threads, in a whole build, and almost nothing in a K or in one shard's reading. It would change 8,968 proofs in 115 modules and the 97 scripts that write or read them. After D623 and D624 no build waits on it, so it is not built. **It is worth the change if** a whole build becomes what a pull request waits on.
