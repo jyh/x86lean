@@ -48574,7 +48574,8 @@ Four items from the non-author read of #285, and one found beside them. None cha
 
 ### RUN on the development box (12-19 04:2x PST)
 - **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
-- **P2 HELD.** In ku, `Tests.AnchorsKcmp` +0.13 % and `Tests.AnchorsEvexKd` +0.03 %.
+- **P2 HELD where it was read.** In ku, `Tests.AnchorsKcmp` +0.13 % and `Tests.AnchorsEvexKd` +0.03 %. No other module was read for it; the K reads them all.
+- The differential has no vector on either changed arm, EVEX or a compare into a mask, because x86isa decodes none. So its records stand, for this decision and for D629.
 - **P3 HELD.** With the refusal limited to one length, both new theorems fail (two type errors); with one form's name taken out of `keptOld`, the library stops at `Missing cases`. The restored text builds.
 - Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.
 
