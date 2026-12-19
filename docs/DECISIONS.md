@@ -47735,7 +47735,7 @@ user-space ones, equal the published figures to the instruction.
 - **P1.** Covered falls by exactly 327 (§1.1's five columns; the kernel column by 0), the new bucket holds exactly those, and nothing else in the census moves but both stamps.
 - **P2.** The tool reproduces the scratch pass: 85 shapes and 130,965 instances, over 11,295,136 covered ones.
 - **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
-- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
+- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment *(an annotation had its arm; a branch's symbol had neither the arm nor the rule until D618)*;
   a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
 
 ### 4. BUILT, and the predictions read (12-18 PST)
@@ -48262,3 +48262,27 @@ A file that does not compile is refused by name at its own read; one that anothe
 - `ku_delta.py --selftest` 123 → 130 arms, `kernel_cost`'s in-process arms 38 → 41. 13 mutants, each the old behaviour or a near miss in its own clone, each red at an arm that names it; the unedited control is green. Among them: the whole tree built again, on either side; the dropped return code; a root read, and a root zeroed where nothing was scoped; a commented import taken for one; an empty list building everything.
 - ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
 - Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.
+
+## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
+
+**Why.** The last two reviews of #283 (the Gemini guest's and the gemini seat's, both 12-18) left six findings that did not hold it. One of them makes a figure of this branch wrong.
+
+### 1. 824 locked instances had been counted as run
+- objdump prints `lock` on a line of its own. `form_sweep.py` read that line and left it out of the form, though it keeps `rep`. So `lock cmpxchgl %ecx, (%rbx)` counted as run wherever an unlocked vector has its shape.
+- **D600 §6 says 0 operand shapes are left. With the prefix kept it is 824 of 11,295,136 covered instances, over 15 forms:** `lock cmpxchgl` `r32,m` is 490 of them, and the rest are `add`, `sub`, `xadd`, `or`, `and` and `bts`. No other class and no address moves.
+- The reviewers gave a bound, the 916 covered locked instances, and named the 8 lockable mnemonics of 18 that no locked vector has. Six of those 8 occur locked nowhere in the corpus. `sub` and `and` are 74 of the 824; the other 750 are a width or an immediate that the locked vectors of their own mnemonic lack.
+- **What it does not mean.** The model has one step for both, and where `lock` is legal it changes nothing that one processor can see. What no referee had read is that each of these byte strings decodes to the locked form and is accepted. Vectors for the 15 are row 340.
+
+### 2. The roster's parts sum to its gap, or it refuses
+D599 sent the 32-bit address size out of the join, and no line of `docs/P2-ROSTER.md` said where its 321 instructions had gone. The page has a section for them now, with the sum written out, and the generator refuses when the parts are not the gap or when a bucket leaves the join unnamed. D606's system registers are the second such bucket, at 0 here.
+
+### 3. One choice of objdump, in the reader
+- The census reads LLVM's one-line format, and ubuntu's `objdump` is GNU's. Each CI step that needed LLVM's put it on PATH by itself: D391 found that, D510 repeated it, and #283's new step forgot it, so its build would have failed (77d40581 is that repair).
+- `demand_census.llvm_objdump()` chooses now: `objdump` where it is LLVM's, else the newest `llvm-objdump-N` on PATH, else `objdump`, whose lines the parser refuses. Every reader that takes `OBJDUMP_DISASM` follows it. The steps keep their PATH lines.
+- **Driven with GNU objdump 2.47 first on PATH, and no PATH line:** beside an `llvm-objdump-22` (22.1.2, the runner's), `form_sweep.py --selftest` and `--check` and the census's self-test are rc 0, the forms half read. With GNU's alone, `--check` refuses, rc 2, as it must.
+
+### 4. The rest, and the drives
+- `(%eax)` inside a branch's `<symbol>` was read as a 32-bit address. D599 §2 and a comment claimed an arm against it and there was none. No corpus symbol looks like that: the census regenerated from the corpus is byte-equal.
+- `form_sweep.py --check` reds a column that the census does not have, and the kernel's. A missing clang, or a clang or objdump that fails, is a refusal (rc 2) that names the tool; the missing one had been reported as an unreadable page, and the failing one as a stale one.
+- 25 single-edit mutants, each red: 14 of `form_sweep.py`, 7 of the census, 4 of the roster. The first pass let three through (two roster conditions that hid each other, and a fixture whose wrong answer had the right number) and each has a plant of its own now.
+- ⛔ **Found on the way:** a corpus file that objdump refuses raised `SystemExit` inside a pool's worker. That ends the worker and its answer never comes, so the sweep would have waited for ever. It travels as an error now.

@@ -1706,6 +1706,7 @@ _R32 = r"%(?:e(?:[abcd]x|[sd]i|[bs]p|ip|iz)|r(?:[89]|1[0-5])d)\b"
 # ⭐ D606: an operand that IS a segment, control or debug register. `Operand` (X86/Syntax.lean) has none of them, whatever the mnemonic; `%fs:` before an address is an override and not an operand.
 SYSREG = "system register operand"
 SYSREG_RE = re.compile(r"%(?:[cdefgs]s|cr\d+|d[br]\d+)\b(?!:)")
+OPERAND_TEXT = re.compile(r"#.*|<[^>]*>")      # what objdump adds to the operands: LLVM's annotation, and a branch's `<symbol>` (D618)
 ADDR32_RE = re.compile(r"\(\s*(?:%s|(?:%%\w+)?\s*,\s*%s)" % (_R32, _R32))
 MMX_SILICON_SECTION = "## MMX forms refereed by a processor (D407)"
 
@@ -1901,9 +1902,10 @@ def isa_bucket(mn, ops, kind="plain", evex=False):
     is.  The three additions the Captain ordered into P2 (a segment base in
     `Ea`, a LOCK vocabulary, and the `movabs` mov form) are therefore each a
     NAMED ROW here, so the roster can be priced off this table directly."""
-    if ADDR32_RE.search(ops.split("#", 1)[0]):      # ⭐ D599: before every other bucket, because the address is what no model form can say
+    text = OPERAND_TEXT.sub("", ops)
+    if ADDR32_RE.search(text):      # ⭐ D599: before every other bucket, because the address is what no model form can say
         return ADDR32
-    if SYSREG_RE.search(ops.split("#", 1)[0]):      # ⭐ D606: before every register file, for the operand is in none of them
+    if SYSREG_RE.search(text):      # ⭐ D606: before every register file, for the operand is in none of them
         return SYSREG
     if kind == "lock":
         return LOCK_BUCKET
@@ -2058,7 +2060,7 @@ def build_id(path):
     """The GNU build-id of an ELF, read through objdump so this tool keeps its
     one external dependency and does not grow an ELF parser."""
     try:
-        out = subprocess.run(["objdump", "-s", "-j", BUILD_ID_NOTE, path],
+        out = subprocess.run([OBJDUMP_DISASM[0], "-s", "-j", BUILD_ID_NOTE, path],
                              capture_output=True, text=True).stdout
     except OSError:
         return None
@@ -2083,7 +2085,7 @@ def symbols(path):
     address when it is not; anything past a sized function's end and before the
     next symbol is UNATTRIBUTED and printed as such."""
     try:
-        out = subprocess.run(["objdump", "-t", path],
+        out = subprocess.run([OBJDUMP_DISASM[0], "-t", path],
                              capture_output=True, text=True).stdout
     except OSError:
         return []
@@ -2210,7 +2212,7 @@ def raw_split(line):
 def require_llvm_objdump():
     """⛔ D385: the census reads instruction bytes, and only LLVM's objdump is measured to print them on one line
     (the corpus's longest instruction, 13 bytes, on one line; 0 continuation lines, 2026-11-01)."""
-    v = subprocess.run(["objdump", "--version"], capture_output=True, text=True).stdout
+    v = subprocess.run([OBJDUMP_DISASM[0], "--version"], capture_output=True, text=True).stdout
     if "LLVM" not in v:
         raise SystemExit("⛔ demand_census: objdump is not LLVM's (" + (v.splitlines() or ["?"])[0] + "); D385 reads "
                          "raw instruction bytes and is measured only against LLVM objdump's one-line format")
@@ -2346,7 +2348,32 @@ def classify_lines(lines):
 
 # ⭐ D388 (paper's LOW at 5ae0e68): ONE disassembly command for the corpus AND the model's own forms, WITH the raw bytes
 # (D385), so the two sides of the join cannot drift apart by an argv; the selftest asserts `model_forms` runs exactly this.
-OBJDUMP_DISASM = ["objdump", "-d"]
+# ⭐ D618: and ONE choice of the program. `objdump` is whatever PATH has: LLVM's on a Mac, GNU's on ubuntu, where each CI step had to put
+# LLVM's first by itself, and the third step that needed it did not (#283). The reader picks its own now.
+def llvm_objdump(path=None):
+    """`objdump` where that is LLVM's; else the newest `llvm-objdump[-N]` of PATH; else `objdump`, which `raw_split` refuses by its lines."""
+    path = os.environ.get("PATH", "") if path is None else path
+    plain = shutil.which("objdump", path=path)
+    if plain:
+        try:
+            if "LLVM" in subprocess.run([plain, "--version"], capture_output=True, text=True).stdout:
+                return "objdump"
+        except OSError:
+            pass
+    found = {}
+    for d in path.split(os.pathsep):
+        try:
+            names = os.listdir(d or ".")
+        except OSError:
+            continue
+        for n in names:
+            m = re.fullmatch(r"llvm-objdump(?:-(\d+))?", n)
+            if m and os.access(os.path.join(d, n), os.X_OK):
+                found.setdefault(int(m.group(1)) if m.group(1) else 10 ** 6, os.path.join(d, n))
+    return found[max(found)] if found else "objdump"
+
+
+OBJDUMP_DISASM = [llvm_objdump(), "-d"]
 
 
 def disassemble(path, syms=None, fn_sink=None, mem_sink=None, halt_sink=None):
@@ -5222,6 +5249,9 @@ def _selftest_arms(tally):
         (("xchgl", "%eax, (%r13)", "plain"), "GPR/other (unclassified)"),
         (("vpgatherdd", "%ymm3, (%rax,%ymm1,4), %ymm2", "vector"), "AVX2/AVX (ymm)"),
         (("movaps", "(%rax), %xmm1    # xmm1 = (%eax)", "vector"), "SSE-legacy (xmm)"),
+        (("jmp", "0x10 <foo(%eax)>", "plain"), "GPR/other (unclassified)"),
+        (("callq", "0x10 <foo(%eax)+0x3>", "plain"), "GPR/other (unclassified)"),
+        (("jmp", "0x10 <foo%ds>", "plain"), "GPR/other (unclassified)"),
     ]
     for (mn, ops, kind), want in prefix_arms:
         got = isa_bucket(mn, ops, kind)
@@ -5316,6 +5346,26 @@ def _selftest_arms(tally):
     print(("  ✔ " if ok else "  ⛔ ") + f"model forms bucket by bytes: EVEX -> {_evb}, VEX twin -> {_vxb}")
     if not ok:
         bad.append("model:evex")
+    # ⭐ D618: the program itself, over planted PATHs: GNU's with two numbered LLVM ones beside it, LLVM's as `objdump`, GNU's alone, and none.
+    import tempfile as _tf
+    with _tf.TemporaryDirectory(prefix="x86lean-census-objdump-") as _pd:
+        def _fake(d, name, says):
+            os.makedirs(os.path.join(_pd, d), exist_ok=True)
+            with open(os.path.join(_pd, d, name), "w", encoding="utf-8") as _fh:
+                _fh.write("#!/bin/sh\necho '%s'\n" % says)
+            os.chmod(os.path.join(_pd, d, name), 0o755)
+        _fake("gnu", "objdump", "GNU objdump (GNU Binutils) 2.47")
+        _fake("llvm", "objdump", "Ubuntu LLVM version 22.1.2")
+        for _n in ("llvm-objdump-9", "llvm-objdump-22", "llvm-objdump-99.bak"):
+            _fake("num", _n, "LLVM version")
+        _fake("bare", "llvm-objdump", "LLVM version")
+        _p = lambda *ds: os.pathsep.join(os.path.join(_pd, d) for d in ds)
+        for _ds, _w in ((("gnu", "num"), "num/llvm-objdump-22"), (("gnu", "num", "bare"), "bare/llvm-objdump"), (("llvm", "num"), "objdump"), (("gnu",), "objdump"), (("none",), "objdump")):
+            _g = llvm_objdump(_p(*_ds))
+            _g = os.path.relpath(_g, _pd) if os.sep in _g else _g
+            print(("  ✔ " if _g == _w else "  ⛔ ") + "objdump is picked from PATH %s: %s" % (":".join(_ds), _g) + ("" if _g == _w else "   EXPECTED " + _w))
+            if _g != _w:
+                bad.append("objdump:" + ":".join(_ds))
     # ⭐ D388's guard (paper's LOW at 5ae0e68: the arm above never reached the line D388 changes). Run the REAL
     # `model_forms` with `subprocess.run` recorded, and require its objdump argv to be the corpus's OBJDUMP_DISASM,
     # with the bytes. Reverting `model_forms` to `--no-show-raw-insn`, or to any argv of its own, reds this.
@@ -5325,7 +5375,7 @@ def _selftest_arms(tally):
     _seen, _pseen, _real, _realp, _in_run = [], [], subprocess.run, subprocess.Popen, [0]
 
     def _rec(argv, *a, **k):
-        if argv and argv[0] == "objdump":
+        if argv and argv[0] == OBJDUMP_DISASM[0]:
             _seen.append(list(argv))
         _in_run[0] += 1
         try:
@@ -5334,7 +5384,7 @@ def _selftest_arms(tally):
             _in_run[0] -= 1
 
     def _recp(argv, *a, **k):
-        if argv and argv[0] == "objdump" and not _in_run[0]:
+        if argv and argv[0] == OBJDUMP_DISASM[0] and not _in_run[0]:
             _pseen.append(list(argv))
         return _realp(argv, *a, **k)
     # ⛔ D388 POST-MERGE RED (22050cd6, CI run 41587035787): on a box whose `objdump` is GNU's (ubuntu CI), the forms half
@@ -5343,7 +5393,7 @@ def _selftest_arms(tally):
     # (`require_llvm_objdump`, D385). So the ARGV half — the regression
     # this arm guards — is required on EVERY box; the forms-READ half is required where the census runs (an LLVM
     # objdump) and, elsewhere, is printed NOT RUN with the reason, beside the verdict.
-    _ver = subprocess.run(["objdump", "--version"], capture_output=True, text=True).stdout
+    _ver = subprocess.run([OBJDUMP_DISASM[0], "--version"], capture_output=True, text=True).stdout
     _llvm = "LLVM" in _ver
     _dc = None
     try:
@@ -5364,7 +5414,7 @@ def _selftest_arms(tally):
         subprocess.run, subprocess.Popen = _real, _realp
     _raw = lambda v: v[:-1] == OBJDUMP_DISASM and "--no-show-raw-insn" not in v
     _argv_ok = (len(_seen) == 1 and _raw(_seen[0]) and len(_pseen) == 1 and _raw(_pseen[0])
-                and OBJDUMP_DISASM == ["objdump", "-d"])
+                and OBJDUMP_DISASM[1:] == ["-d"])
     ok = _argv_ok and (not _llvm or (_mk is not None and _dc is not None))
     _read = ("yes" if _mk is not None else _why) if _llvm else (
         "NOT RUN here: objdump is not LLVM's (" + ((_ver.splitlines() or ["?"])[0])[:60] + "), whose output the forms "

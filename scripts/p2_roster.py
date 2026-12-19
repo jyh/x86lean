@@ -87,6 +87,22 @@ ADDITIONS = [
 ]
 
 
+# ⭐ D618: the buckets `join_key` sends away from the join that are no ADDITION either. Each must be named here and priced on the page, or the page's
+# parts stop summing to its gap: #283 brought the first one, 321 instructions, and no line of the document said where they were.
+OUTSIDE = [(DC.ADDR32, "the address is 32 bits wide"), (DC.SYSREG, "a system register is an operand")]
+
+
+def accounting(b, ext):
+    """[(what, instructions)] of the gap's parts, or a refusal: they sum to it, and what left the join is exactly the ADDITIONS' and OUTSIDE's buckets."""
+    parts = [("joined", sum(o for _m, o, _s in b["joined"])), ("demand without supply", sum(o for _m, o in b["demand_only"])),
+             ("the additions", sum(ext.get(k, 0) for _n, k, _w in ADDITIONS)), ("outside the join", sum(ext.get(k, 0) for k, _w in OUTSIDE))]
+    away = sum(b["add_dem"].values())
+    if sum(n for _w, n in parts) != b["total_uncovered"] or parts[2][1] + parts[3][1] != away:
+        raise SystemExit("⛔ p2_roster REFUSES: the gap is %s instructions and its parts are %s; %s left the join. A bucket that leaves it is named in ADDITIONS or OUTSIDE"
+                         % (format(b["total_uncovered"], ","), ", ".join("%s %s" % (w, format(n, ",")) for w, n in parts), format(away, ",")))
+    return parts
+
+
 def addition_landed(key):
     """An addition is LANDED when the census counts its bucket as covered. ⭐ D367: the LOCK bucket's
     `EXT_SCOPE` ruling stays False on purpose, and the census credits a locked form through the lockable
@@ -648,6 +664,12 @@ not by this table's sort — but the row count is DERIVED now, and it is
         ref = "⚙ implemented, silicon-refereed (hwprobe; NOT differential)" if mn in sil else "—"
         fh.write(f"| {i} | `{mn}` | {occ:,} | "
                  f"{100.0*occ/b['total_uncovered']:.2f}% | {ref} |\n")
+    parts = accounting(b, ext)
+    fh.write(f"\n### Outside the join — {parts[3][1]:,} instructions\n\n")
+    fh.write("No operand shape of K's closes these, whatever the mnemonic: "
+             + "; ".join(f"{why}, {ext.get(k, 0):,} (`{k}`)" for k, why in OUTSIDE)
+             + ". They are rows of the wave below. The gap's parts: "
+             + " + ".join(f"{w} {n:,}" for w, n in parts) + f" = {sum(n for _w, n in parts):,}.\n")
     fh.write(f"\n### Supply without demand — {len(b['supply_only'])} mnemonics\n\n")
     fh.write("K has semantics for these and the corpus never executes one. "
              "Cheap to model; worth nothing to model first.\n\n")
@@ -1271,6 +1293,25 @@ def selftest():
     # census now counts as covered must be ABSENT from the uncovered buckets,
     # and one it still refuses must be PRESENT — a delivered item still showing
     # as a gap is exactly the stale-census defect this batch is about.
+    # ⭐ D618: the gap's parts, over planted demand, each way they could stop summing to it
+    _b = lambda add, joined=5: {"joined": [("paddb", joined, ["xx"])], "demand_only": [("vpfoo", 3)], "add_dem": collections.Counter(add), "total_uncovered": 8 + sum(add.values())}
+    for what, add, e, want in (
+            ("a 32-bit address is outside the join and is named", {"leal": 2}, {DC.ADDR32: 2}, [5, 3, 0, 2]),
+            ("so is a system register's operand", {"movq": 4, "leal": 2}, {DC.SYSREG: 4, DC.ADDR32: 2}, [5, 3, 0, 6]),
+            ("an addition's demand is the additions'", {"movq": 7}, {ADDITIONS[0][1]: 7}, [5, 3, 7, 0]),
+            ("a bucket that leaves the join and is named nowhere REFUSES", {"leal": 2}, {"a bucket nobody named": 2}, None),
+            ("so does one counted in the wrong amount", {"leal": 2}, {DC.ADDR32: 3}, None),
+            ("so does a join that lost a row, though all that left it is named", {"leal": 2}, {DC.ADDR32: 2}, 4),
+            ("so does a join that took back what left it, though the parts sum", {"leal": 2}, {}, 7)):
+        short = want if isinstance(want, int) else 5
+        want = None if isinstance(want, int) else want
+        try:
+            got = [n for _w, n in accounting(_b(add, short), e)]
+        except SystemExit as x:
+            got = None if "REFUSES" in str(x) else str(x)
+        say(("  ✔ " if got == want else "  ⛔ ") + f"accounting: {what} ({got})" + ("" if got == want else f"   EXPECTED {want}"))
+        if got != want:
+            bad.append("accounting:" + what)
     for name, key, _w in ADDITIONS:
         landed = addition_landed(key)
         ok = (key not in ext) if landed else (key in ext)
