@@ -48641,3 +48641,51 @@ A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file)
 - **LOW.** "No constructor states EVEX.b beside a gather's opmask" has been false since D589: `Op.evexkm .bcst` over a gather is spelled, and halts. The two code comments that repeat the old sentence are for a later PR, so that nothing under this PR's K moves.
 - **NOTE.** D613 §3 now names the seal by its hash and says the first head pass was slow too.
 - Checked by reading `step`, not by running it: `erOk`'s arms admit every `.fma` at EVEX.512, and `stepEvexBcst` asks only for a broadcast width and a memory operand.
+
+## D631 — The K of this chain, KZ14: its predictions, SEALED here before it runs (the review of #285, N1)
+
+**Why here.** KZ13's seal was kept outside this repository, so a reader could check its scoring only for consistency (D630). This one is committed before the K's first pass. The author's own copy of the same predictions has SHA-256 `c8040aa1710a42aaef78ba7426a165235dc8b355b3a6f6729bd481060eac08b5` (6,086 bytes, 12-19 11:58 PST).
+
+### 1. Subject
+- base = master once #285 has merged. Its Lean is 4c9aafed's, so KZ13's head medians are this K's base readings, to within katmai's run-to-run noise.
+- head = this branch with that master merged. Its Lean is 7de08749's (D629): 22 `.lean` files differ from the base, one of them NEW, `Tests/AnchorsBitstr.lean` (D615).
+- Read before this seal, and all of it: the development box's figures in D623 §3, D624 §3, D626 §3, D628 and D629 §3, and one split of X86.Semantics by declaration at KZ13's two trees. No module of this head has been profiled on katmai.
+- katmai, `kernel_delta.py --repeats 4`, 8 passes alternated. About 7 to 8.5 h: the base side is KZ13's head, about 5,050 s a pass. D623 P6 (a K under two thirds of KZ13's wall time) is about a K whose two sides both carry D623, so it is judged at the next one.
+- **The window:** k = 8 decisions over 9 non-merge `.lean` commits, none without a leading id: D615, D619, D623, D624, D625, D626, D628, D629. Read again at the launch.
+
+### 2. D623's three groups, which it gave by size and sum and not by member
+A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE if a decided pin calls `emAgrees`, `c4Agrees` or `dnAgrees` with `none` as the destination; REGISTER if it calls any other frame built on `emAgrees` (`efAgrees`, `fkAgrees`, `kmAgrees`, or those three) and none of the above. `vsAgrees`, the gathers' own frame, reads memory itself and was not changed: neither of its modules is in a group. The rule's control is that D623's sizes and sums come back at KZ13's head: 30, 5 and 8 modules, 1,731, 438 and 574 s, where D623 read 1,723, 438 and 567.
+- MASK: EvexKb, EvexKc, EvexKd, EvexKf, Kcmp.
+- STORE: EvexB, EvexBlk, EvexC4, EvexDown, EvexMov, EvexMovA, EvexMovB, Kstore.
+- REGISTER: EvexA, EvexAlign, EvexBcast, EvexBcst, EvexBound, EvexCd, EvexEr, EvexFk, EvexFma, EvexFp, EvexGf, EvexKm, EvexMd, EvexMm, EvexPerm, EvexPerm2, EvexPmovx, EvexQmul, EvexRnd, EvexRs, EvexSae, EvexSd, EvexShift, EvexShrot, EvexShuf, EvexTernlog, EvexVbmi2, EvexVnni, Kmask, Ksel (each `Tests.Anchors…`).
+
+### 3. Predictions (katmai; the base is KZ13's head)
+| unit | base | sealed head |
+|---|---:|---|
+| REGISTER (30), sum | 1,731 s | 200 to 780 s |
+| MASK (5), sum | 438 s | 50 to 200 s |
+| STORE (8), sum | 574 s | 150 to 450 s |
+| the whole tree | 3,176 s | 900 to 2,000 s |
+| Tests.Coverage | 113 s | 30 to 45 s |
+| Tests.AnchorsEvexGf | 127 s | 2.5 to 10 s |
+| Tests.AnchorsEvexKb | 238.5 s | 15 to 70 s |
+| Tests.AnchorsKcmp | 18.6 s | 1.2 to 6 s |
+| Tests.AnchorsEvexDown | 145 s | 25 to 80 s |
+| Tests.AnchorsKstore | 86.75 s | 20 to 55 s |
+| Tests.AnchorsEvexBlk | 153 s | 20 to 65 s |
+| Tests.AnchorsEvexKm | 136.5 s | 20 to 75 s |
+| Tests.AnchorsEvexRs | 165 s | 20 to 70 s |
+| Tests.AnchorsEvexA | 109.5 s | 15 to 70 s |
+| X86.Theorems | 3,980 ms | +50 to +800 |
+| X86.Semantics | 184.0 ms | −10 to +25 (no new match over `EvexOp` that binds a constructor's fields) |
+| X86.Memory | 12.75 ms | −4 to +6 |
+| Tests.Vectors | 142.0 ms | +3 to +30 |
+| Tests.AnchorsMxcsr | 4,425 ms | +10 to +400 |
+| X86.Syntax, X86.State, X86.Program, X86Native, Tests.Nonvacuity, Tests.VectorRuns | — | each inside its ±K·se band |
+
+- **P1, the per-batch verdict: rc 0.** A fall is never over budget, and no rise above reaches one (X86.Theorems' budget is 728 ms at its base). WRONG IF a unit is OVER, UNMEASURABLE or REFUSED. If X86.Theorems alone is over, the window rule judges the landing and P1 is recorded as missed.
+- **P2.** `Tests.AnchorsBitstr` reads NEW ok, inside its larger registration pass ± 15 % (16,300 ms).
+- **P3.** Every row of the table is inside its range.
+- **P4.** Every existing unit outside the table and the groups reads ok. D624 makes every memory read cheaper, so those outside their ±K·se band are falls: at least 10 fall past it, and at most 5 rise past it.
+- **P5.** On rc 0, `kernel_drift.py --record` (D251, no window row on a clean verdict); `--gap` rc 0 at the PR's head.
+- **WRONG IF** a group's members differ at the head, a row of the table is outside its range, anything but X86.Theorems is over, or the exit is neither 0 nor 1.
