@@ -48263,6 +48263,11 @@ A file that does not compile is refused by name at its own read; one that anothe
 - ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
 - Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.
 
+### 6. The branch's first run, read (run 50422689757, eda86f84 against c3cea76a; 12-18 PST)
+- **HELD.** The sixteen `kernel-delta` shards took 145 to 224 minutes, against the 300 this was wrong at and the 330 that ends one. `kernel-cost-selftest` took 192, the four `ku-delta` shards 81 to 123.
+- **The verdict is red, as a run of twenty decisions must be** (§1 of D613). It refused the 20 NEW units, which had no runner ceiling; they are registered now, from the lines it printed, copied by script. It read three old units over a one-batch budget: `X86.Semantics` +126.0 ms against 44.9, `X86.EvexElem` +11.6 against 6.0, `Tests.AnchorsKlogic` +310 against 248.1; and it could not decide `X86.Theorems`, +650 ± 658 against 1,082.4. `Tests.Coverage`, +8,500 against 12,312, is inside.
+- The K of record judges those four by the window, as D613 says. Nothing here moves a budget.
+
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
 **Why.** The last two reviews of #283 (the Gemini guest's and the gemini seat's, both 12-18) left six findings that did not hold it. One of them makes a figure of this branch wrong.
