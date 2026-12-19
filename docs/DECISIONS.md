@@ -48304,3 +48304,28 @@ The last four miss 142 rows of BT, BTS and BTR, whose answer is CF = 0 and an un
 - **P4 HELD.** propext and Quot.sound for each of the twelve, beside an imported control that prints `Lean.trustCompiler`.
 - The generator's self-test holds §2's table: five wrong rules, each red on every function, and the SDM's rule red on no row.
 - **Owed:** its runner-pool and ku lines, from its own first CI run, and its place in a K after the Z2 stack's. `X86/Syntax.lean`'s comment on `Op.bit` still says this shape is not modelled, which D331 made false; it is a comment, and changing it compiles the whole tree again, so it goes with the next change to that file.
+
+## D616 — Row 331 (O4): the rows a sealed set is blind to by a DESIGNED value, in sets AF, AG and BW-L; PREDICTIONS SEALED before any processor is read
+
+**Why.** D611 read 79 generators for wrong rules that no row of a mnemonic refuses. A fresh draw answers the ones a drawn value hid. Three are hidden by a value the set's author chose, and no draw moves those.
+
+### 1. The instrument (`hwprobe/redesign.py`)
+It puts other rows in a set's own table: the set's functions, bytes, rule, textbook and probe, and the header its own `main` prints. The shipped rows, and the pins made of them, are not touched. No Lean.
+
+| set | the designed rows | rows | the wrong rule, and what the SHIPPED rows leave blind to it |
+|---|---|---:|---|
+| AF `vexfp` | add, subtract and multiply of two lanes at VEX.128: lane 0 exact, lane 1 alone raises PE, IE, DE, or OE and PE | 24, on 6 functions | only lane 0's flags reach MXCSR: 4 of the 6 |
+| AG `fma` | NaNs whose payload names their operand and lane: each pair of operands, the three together, and a signalling one after a quiet one | 960, on 192 functions | NaN priority by operand position: 65 of the 192 |
+| BW-L `evexk` | two complementary masks where there are two or four elements | 12, on 6 functions | the width, no select: 6 of 6 each; zero read as merge: 3 of 3; the bits above `len/w` read: 3 of 3 |
+
+- On these rows each wrong rule is red on EVERY function it can reach; the self-test holds that, and that the shipped rows do leave functions blind to it.
+- ⚠️ **Counted by function here and by mnemonic and length in D611,** which is why 65 functions stand beside its 23 of 96.
+- ⛔ **The first draft's masks had every bit above `len/w` set, as HIGH has, and the self-test refused them.** A model that reads those bits then selects the unmasked result's zeros, and is right. They are of both kinds now. Under `{z}` no mask shows that rule: such a bit selects a zero or writes one.
+- The workflow compiles each with its set's own probe, beside a plant on its first row, and takes the count from the tool.
+- `redraw.py --selftest` was in no CI job. Both self-tests are in `ci.yml`'s build job now.
+
+### 2. Predictions, sealed
+- **P1.** 0 disagreements: 24 and 960 on every hosted leg, and 12 on every leg with AVX-512; on two vendors.
+- **P2.** Each plant is caught as exactly one disagreement, by its own name.
+- **WRONG IF** a processor reads one of these rows differently. For AG that would mean the digits do not name the priority, and the model, which the pins tie to the rule on the shipped rows alone, is asked the same row.
+- *Beside this and not evidence:* on the arm64 development machine, under Rosetta with AVX2 advertised, AF's 24 and AG's 960 read 0 and both plants were caught. It is a translator, and says only that the headers compile and the probes judge.

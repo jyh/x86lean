@@ -1049,6 +1049,9 @@ jobs:
           # D615: D333's 852 bit-string rows on which x86isa's rule differs, pinned; five wrong rules, each red on every function
           python3 hwprobe/mk_bitstr_anchors.py --selftest
           python3 hwprobe/mk_bitstr_anchors.py --check
+          # D611 and D616: a sealed set at another draw of its random values, and three sets at other designed values
+          python3 hwprobe/redraw.py --selftest
+          python3 hwprobe/redesign.py --selftest
           # D608 §6 (set CS): the seven rows of sets BX and BY whose write mask selected every element
           python3 hwprobe/mk_evexkr_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
