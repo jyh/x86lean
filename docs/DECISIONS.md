@@ -48575,3 +48575,33 @@ Four items from the non-author read of #285, and one found beside them. None cha
 ### RUN on the development box (12-19 04:2x PST)
 - **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
 - Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.
+
+## D629 — Rows 353 and 354 (O4, O8), PREDICTIONS SEALED before the model is changed: one operation, and the lanes that are dropped
+
+**Row 353 asked** what is left at the top of the profile after D623 and D624. Two of its three modules fell with D624: in ku against the registered base, `Tests.AnchorsEvexBlk` reads 0.20 and `Tests.AnchorsEvexKm` 0.28. `Tests.AnchorsEvexGf` still reads 0.83.
+
+**The split probe**, one real pin of that module at each length, four rows a pin, kernel ms on the development box:
+
+| part | EVEX.128 | EVEX.256 | EVEX.512 |
+|---|---|---|---|
+| the pin as it stands | 1,970 | 1,900 | 1,860 |
+| the frame alone | 16 | 18 | 32 |
+| the operation alone | 1,870 | 1,650 | 1,670 |
+| the operation over the length's lanes only | 393 | 764 | 1,560 |
+| the operation on whole quadwords | 60 | 50 | 46 |
+| both | 13 | 25 | 46 |
+
+The frame is 1 to 2 % and the operation is the rest, for two reasons.
+1. The GF(2) affine transform is computed as the manual writes it: for each of 64 bytes, for each of 8 bits, a parity folded over 8 bits.
+2. **Every lane-wise EVEX form computes four 128-bit lanes at every length**, and the register write drops those above the length. At EVEX.128 three quarters of the work is thrown away. That is 42 arms of `stepEvex`, not one form.
+
+### 1. The change
+1. `gfAffineLane` works on a whole quadword: a matrix row in every byte, ANDed with the source, and the parity of each byte by three shifts. `gfAffineByte`, the manual's text, stays as the specification: `C11b.gfAffineLane_byte` states that byte j of the value is `gfAffineByte` of byte j of the source, for every immediate, matrix and source.
+2. `zlanesTo len f` is the lanes of the length with zero above them, and the 42 arms use it. `setZmmEvex_zlanesTo` states that the EVEX write of it is the EVEX write of `zlanes f`, at every state, length and register.
+
+### 2. Predictions
+- **P1.** No statement of a theorem moves and no pin's text moves.
+- **P2.** In ku against this branch before the change, `Tests.AnchorsEvexGf` falls to between 0.02 and 0.08.
+- **P3.** A module of lane-wise forms at the three lengths falls to between 0.55 and 0.95; one whose forms are not lane-wise (`Tests.AnchorsEvexKm`, `Tests.AnchorsKstore`) stays within 1 %.
+- **P4.** `X86.Theorems` rises by at most 1.0 s of its 3.6 on katmai.
+- **WRONG IF** a pin answers otherwise, or either theorem needs a hypothesis beyond j < 8.
