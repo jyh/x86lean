@@ -28,7 +28,9 @@ Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the do
 rc 0 done · 1 the document is stale, or a selftest arm is red · 2 refused (nothing read, or a total that is not the census's)"""
 import collections
 import concurrent.futures
+import contextlib
 import glob
+import io
 import json
 import multiprocessing
 import os
@@ -389,11 +391,11 @@ def sweep(corpus):
     return write()
 
 
-def derive():
-    vecs = vectors()
-    with open(DOC + ".json", encoding="utf-8") as fh:
+def derive(doc=None, vecs=None, probed=None):
+    vecs = vecs or vectors()
+    with open((doc or DOC) + ".json", encoding="utf-8") as fh:
         data = json.load(fh)
-    probes, read = probe_forms(probe_texts(), glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")])
+    probes, read = probed or probe_forms(probe_texts(), glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")])
     if not data["referees"] or sum(read.values()) < 1000:
         raise SystemExit("⛔ form_sweep REFUSES: %d probed operations read, %d rows of the other classes" % (sum(read.values()), len(data["referees"])))
     return document(data, *vector_forms(vecs), len(vecs), probes)
@@ -407,11 +409,13 @@ def write():
     return 0
 
 
-def check():
+def check(doc=None, census=None, vecs=None, probed=None):
+    """The four arguments are the selftest's: it drives this function, and not a part of it, over planted files (D599 §5)."""
+    doc, census = doc or DOC, census or os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json")
     try:
-        have, want = open(DOC, encoding="utf-8").read(), derive()
-        J = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
-        data = json.load(open(DOC + ".json", encoding="utf-8"))
+        have, want = open(doc, encoding="utf-8").read(), derive(doc, vecs, probed)
+        J = json.load(open(census, encoding="utf-8"))
+        data = json.load(open(doc + ".json", encoding="utf-8"))
         rows, referees = data["rows"], data["referees"]
     except (OSError, ValueError, KeyError) as e:
         print("⛔ form_sweep: docs/FORM-COVERAGE.md or its JSON cannot be read (%s)" % e)
@@ -510,6 +514,57 @@ def selftest():
         "a pass whose other classes are not the census's is refused")
     d3 = document({"rows": rows, "referees": refs}, {"movw": {"r16,m"}, "vpaddd": {"i,x"}}, {"-:base+-+0": 1}, 2, pr)
     say("- **silicon, legacy:** 2 of 5 instances, over 1 " in d3 and "- **VEX, differential:** 0 of 1 instances" in d3 and "| 2 | `pmaxsw` `x,x` | vpx 2 |" in d3, "the document prints each class's gap and its forms")
+    # `check` itself, whole, over planted files: kent's read of #283 left it returning 0 always and nothing here was red (D599 §5)
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-check-") as td:
+        doc, census = os.path.join(td, "F.md"), os.path.join(td, "C.json")
+        one, two = vectors(lie), vectors(lie + ', id := "b", mnemonic := "mov", asm := "movw %ax, (%rbx,%rcx,2)", bytes := "6689044b"')
+
+        probed = (pr, {"planted": 1000})
+
+        def plant(text=None, rows=rows, refs=refs, covered=24, silicon=5, kernel=3):
+            for f, t in ((doc + ".json", json.dumps({"rows": rows, "referees": refs})), (census, json.dumps({"vpx": {"total": 99, "covered": covered - 1, "miss_by_ext": {}, "silicon": silicon}, "x264": {"total": 9, "covered": 1, "miss_by_ext": {}, "silicon": 4, "vex": 1},
+                                                                                        KERNEL: {"total": 9, "covered": kernel, "miss_by_ext": {}}, "a note": "no column"}))):
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write(t)
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write(derive(doc, one, probed) if text is None else text)
+
+        def read(vecs=one, probed=probed):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = check(doc, census, vecs, probed)
+            return rc, out.getvalue()
+        plant()
+        good, (rc, out) = open(doc, encoding="utf-8").read(), read()
+        say(rc == 0 and "CLEAN" in out, "--check: a document its JSON and the vectors derive is CLEAN, and the kernel's column is not asked of it (%d)" % rc)
+        rc, out = read(two)
+        say(rc == 1 and "first at line" in out, "--check: one vector added reds it (%d)" % rc)
+        plant(good.replace("24 covered", "25 covered"))
+        rc, out = read()
+        say("25 covered" in open(doc, encoding="utf-8").read() and rc == 1 and "first at line 9." in out, "--check: a figure edited in the document reds it, and the line is named (%d)" % rc)
+        plant(good + "a line more\n")
+        rc, out = read()
+        say(rc == 1 and "first at line" in out, "--check: a line added at its end reds it (%d)" % rc)
+        plant(covered=25)
+        rc, out = read()
+        say(rc == 1 and "not the census's" in out and "'vpx': (23, 24)" in out and "x264" not in out, "--check: a census that counts one covered instance more than the JSON reds it, and names the column (%d)" % rc)
+        plant(silicon=6)
+        rc, out = read()
+        say(rc == 1 and "other classes are not the census's" in out and "vpx" in out, "--check: a census that counts one more instance of another class reds it (%d)" % rc)
+        plant()
+        rc, out = read(probed=({**pr, "vpaddd": set()}, {"planted": 1000}))
+        say(rc == 1 and "first at line" in out, "--check: a probe's form taken away reds it (%d)" % rc)
+        for what, kw, pk in (("no row of the other classes", {"refs": [], "text": good}, probed), ("fewer than 1,000 probed operations", {}, (pr, {"planted": 999}))):
+            plant(**kw)
+            try:
+                rc = read(probed=pk)[0]
+            except SystemExit as e:
+                rc = str(e)
+            say("REFUSES" in str(rc), "--check: %s refuses the run" % what)
+        plant()
+        os.remove(census)
+        rc, out = read()
+        say(rc == 2 and "cannot be read" in out, "--check: a census that cannot be read is a refusal, rc 2 (%d)" % rc)
     print("form_sweep selftest: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
