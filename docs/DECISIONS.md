@@ -48431,3 +48431,16 @@ The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 
 - ⛔ **A gate was narrower than the machine.** `check_encodings.py` asks three sources whether a vector is locked, and took the assembler's answer from the FIRST byte. clang writes `lock cmpxchgw` as `66 f0 0f b1 13`, the first locked vector here with another prefix before it, and the gate refused it. The order of legacy prefixes is free, so it reads the whole run of them now, with an arm for a lock behind `66` and for an `f0` inside an immediate. GNU's objdump and LLVM's both read 45 locked forms.
 - The whole tree builds, 193 jobs, 0 errors. `docs/DIFFERENTIAL-P2-BATCH60.md` is the record. `docs/COVERAGE.md`'s entry 59, which said that no shape was left, is corrected, and entry 60 stands beside it.
 - **Owed:** P5's K, which is the one `paris/r337-bitstr-pins` owes.
+
+## D622 — Row 335 (O4): the ceiling gate reads a gated module once
+
+**What it did.** `kernel_cost.py`'s `main()` elaborated `Tests/Coverage.lean`, the longest module of the tree, three times in every run: once for its total, once for its three gated declarations, and once more for the growth law it prints. Since D550 `--emit-json` has taken all of it from one run. The queue's row said twice. The arm written for it, red on the old code, counted three.
+
+**Now** `main()` asks `profile_module` for the declarations of a gated module with its total, and keeps them. A module with no gated declaration is read again only when something asks for its declarations, and once.
+
+- **Same words.** The old and the new `main()` were driven over one set of planted profiler answers: the shipped ceilings, each of the four plants, a file with no gated declaration, and the control's 100x file, each for one module and for the whole tree. 14 of 14 print the same text and end with the same code.
+- **The arm** drives the real `main()` and derives the tail and the growth law's share from the planted answer. Four mutants red it: the gate reading again, the growth law reading again, the declarations dropped, and the declarations in the wrong order.
+- **For real, on the build lock:** the restricted run over this module took 390 s with the old code and 149 s with the new, one after the other on the development box. Both end rc 1 with the same four verdicts, as the retired ceilings make them (D227). The two totals, 105,000 and 117,000 ms, are two readings at different loads, not a difference between the codes.
+- **What it saves.** The self-test runs `main()` over this module five times: four ceiling arms and the control. On a hosted runner one read of it is 189 s (the median of 24 in #283's run), so ten spare reads were 31 of that step's 139 minutes. D505 and D614 both priced this step and neither looked inside an arm.
+- **What it does not change.** No reading that `kernel_delta.py` or `ku_delta.py` takes: they call `--emit-json`. The module's total now comes from a run with the per-declaration flags on, as theirs has since D550; only the self-test's retired ceilings read it (D227).
+- `kernel_cost.py` is a profiler path, so this lands with a K and not before KZ13's row is on master.
