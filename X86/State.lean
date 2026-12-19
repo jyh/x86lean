@@ -116,8 +116,8 @@ structure Cpu where
   constant per case, and the channel's teeth are the planted red (D401). -/
   mmx : Mmxs := {}
   /-- ⭐ Z2-0 (D566): THE OPMASK REGISTERS k0-7 (`X86/Opmask.lean`).  A field of `Cpu`, not of `Xmms`: the opmask is
-  its own XSAVE component, and `vzeroall` rebuilds `Xmms` whole while leaving the opmask alone.  Read and written by the `KOp`
-  forms since Z2-1 (`stepKOp`).  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
+  its own XSAVE component, and `vzeroall` rebuilds `Xmms` whole while leaving the opmask alone.  Written by the `KOp`
+  forms, the compares into a mask and the gathers and scatters; read by those and by every form under a write mask.  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
   referee, not the differential. -/
   kmask : KMasks := {}
   oracle : Oracle := Oracle.zero
@@ -418,6 +418,8 @@ came to blow a heartbeat limit. -/
 sticky bits and `k` runs on the result. If a raised flag is UNMASKED (mask bit = flag
 bit + 7), the step refuses instead, from the UNCHANGED state: #XM is not modelled, and
 x86isa halts there too, so the two agree on the refusal. No pre-state unmasks.
+⛔ ONE CASE IS MISSED (D628): with UM clear a processor signals underflow on a tiny result even when it is EXACT, and `fl` carries UE only
+for an inexact one (`roundPack`), so that step computes. `TRUSTBASE.md` names it and `d628_exact_tiny_unmasked_computes` pins it.
 ⭐⭐ D432 (§4 F3 (B)): AND IT REFUSES UNDER MXCSR.DAZ (bit 6) OR MXCSR.FTZ (bit 15), first. `ldmxcsr` can set
 either bit from D432 on, and no arithmetic here flushes a denormal, so an FP arm would compute IEEE results
 under a flush mode. Every SIMD FP arm calls this, so the scope limit sits where the bits are READ (D432's audit).

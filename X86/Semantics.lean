@@ -2846,7 +2846,7 @@ def maskSelect (w : Nat) (len : EvexLen) (m : BitVec 64) (z : Bool) (old new : B
 def kcElem (w j : Nat) (v : BitVec 512) : Nat := (v >>> (j * w)).toNat % 2 ^ w
 
 /-- ⭐ Z2-4a (D573): the predicate on two `w`-bit elements, read unsigned (`u`) or signed. The signed order is the unsigned
-order of each element with its top bit flipped (`bias`). `gt` (VPCMPGT) is signed whatever `u` says. -/
+order of each element with its top bit flipped (`bias`). `gt` (VPCMPGT) is signed whatever `u` says, and `stepKCmp` refuses it with `u`. -/
 def cmpPredHolds (p : CmpPred) (u : Bool) (w a b : Nat) : Bool :=
   let bias := fun (x : Nat) => (x + 2 ^ (w - 1)) % 2 ^ w
   let x := if u then a else bias a
@@ -2895,7 +2895,8 @@ def fpClassHolds (dbl daz : Bool) (imm : BitVec 8) (x : Nat) : Bool :=
 
 /-- ⭐⭐⭐ Z2-4a (D573) — `step` over `Op.kcmp`, THE RESULTS INTO A MASK. The write mask is k0's all ones when `wm` is k0
 (EVEX.aaa = 0 is unmasked), else `wm`'s value; all 64 bits of `dst` are written. `pmov2m` under a write mask halts #UD:
-the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX, and
+the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. ⛔ `pcmp .gt` read unsigned is refused (D628):
+VPCMPGT is signed alone, and the unsigned greater-than is `nle`. Refereed by silicon alone (set BX, and
 set CE for the FP compares): x86isa implements no EVEX form (D481 §1).
 
 ⭐ Z2-9 (D585), THE FP COMPARES (`fcmp`, `fcmpm`): the flags enter `withSimd`, so a flush mode still refuses and an unmasked
@@ -2912,9 +2913,11 @@ def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
     (s.setK dst (kcmpBits (len.bits / ew.bits) m fun j => f ew.bits (kcElem ew.bits j a) (kcElem ew.bits j b))).setRip nr
   match c with
   | .pcmp p u ew len dst src1 src2 =>
-      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.getZmm src2)
+      if p = .gt ∧ u = true then s.halt (.illegalOperands s!"{c.mnemonic}: VPCMPGT is signed alone, so this names no instruction")
+      else go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.getZmm src2)
   | .pcmpm p u ew len dst src1 ea =>
-      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+      if p = .gt ∧ u = true then s.halt (.illegalOperands s!"{c.mnemonic}: VPCMPGT is signed alone, so this names no instruction")
+      else go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
   | .ptestm n ew len dst src1 src2 =>
       go ew len dst (fun _ x y => (x &&& y != 0) != n) (s.getZmm src1) (s.getZmm src2)
   | .ptestmm n ew len dst src1 ea =>
@@ -3189,11 +3192,21 @@ def EvexMod.keepsFlags : EvexMod → Bool
 /-- ⭐ Z2-12 (D589 §7): what a merge keeps of the destination's old value. A NARROWING conversion's result is len/2 bits and every bit above it is zero, masked
 or not (SDM VCVTPD2PS, VCVTTPD2DQ: `DEST[MAXVL-1:VL/2] ← 0`), so only the low half of its old value can stay; of every other form with a vector destination
 (`dstZ?`) the result fills the length its write uses. `stepEvex`'s arm writes `len` bits with the upper half zero, so `dstZ?` alone does not say this: the first
-kernel pass over set CH's rows refuted the model at both such mnemonics. -/
+kernel pass over set CH's rows refuted the model at both such mnemonics. ⛔ Every form is named and there is no default (D628): a new form does not compile
+until somebody says what its merge keeps. -/
 def EvexOp.keptOld (e : EvexOp) (len : EvexLen) (old : BitVec 512) : BitVec 512 :=
   match e with
   | .cvtpk k .. | .cvtpkm k .. => if k.narrows then (old.setWidth (len.bits / 2)).setWidth 512 else old
-  | _ => old
+  | .mov .. | .load .. | .store .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .ext32x4m .. | .bcast32x4 .. | .bin ..
+  | .binm .. | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. | .shiftdq .. | .shiftdqm .. | .bcast .. | .bcastm .. | .bcastg ..
+  | .lane1 .. | .lane1m .. | .lane2 .. | .lane2m .. | .permi .. | .permim .. | .permv .. | .permvm .. | .pmovx .. | .pmovxm .. | .parith ..
+  | .parithm .. | .fma .. | .fmam .. | .movg .. | .movgld .. | .movgst .. | .loadq .. | .storeq .. | .extr .. | .insr .. | .ins128 .. | .ins128m ..
+  | .ext128 .. | .ext128m .. | .bcast128 .. | .ins256 .. | .ins256m .. | .ext256 .. | .ext256m .. | .bcast256 .. | .shuf128 .. | .shuf128m ..
+  | .dp .. | .dpm .. | .permbw .. | .permbwm .. | .perm2 .. | .perm2m .. | .ternlog .. | .ternlogm .. | .shd .. | .shdm .. | .pmovdn .. | .pmovdnm ..
+  | .shiftvw .. | .prot .. | .protm .. | .mullq .. | .mullqm .. | .mshift .. | .mshiftm .. | .gfaff .. | .gfaffm .. | .pconflict .. | .pconflictm ..
+  | .plzcnt .. | .plzcntm .. | .palignq .. | .palignqm .. | .prndscale .. | .prndscalem .. | .prndscaleps .. | .prndscalepsm .. | .preduce ..
+  | .preducem .. | .prange .. | .prangem .. | .pscalef .. | .pscalefm .. | .pgetexp .. | .pgetexpm .. | .pminmax .. | .pminmaxm .. | .pgetmant ..
+  | .pgetmantm .. | .pbound14 .. | .gather .. | .scatter .. => old
 
 /-- ⭐⭐⭐ Z2-12 (D589) — `step` over `Op.evexkm`, A MODIFIER UNDER A WRITE MASK. The form is stepped under its modifier (`stepEvexMod`), then element i
 of the destination is that result's where bit i of `k` is set, and otherwise the old one (merge, `EvexOp.keptOld`) or zero (`z`): `stepEvexMask`'s select, at

@@ -48571,3 +48571,7 @@ Four items from the non-author read of #285, and one found beside them. None cha
 - **P2.** In ku `Tests.AnchorsKcmp` and `Tests.AnchorsEvexKd` rise by at most 2 %, and no other module by more than 0.5 %.
 - **P3.** With item 1's refusal taken out, its new theorem is red; with one form's name taken out of item 2's list, the library does not compile.
 - **WRONG IF** a vector or a pin answers otherwise.
+
+### RUN on the development box (12-19 04:2x PST)
+- **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
+- Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.

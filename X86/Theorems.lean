@@ -3418,6 +3418,17 @@ theorem fcmp_sae_short_halts (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : 
   · exact C10a.stopped_halt _ _
   · exact absurd rfl h
 
+/-- D628: VPCMPGT is the signed compare alone. Read unsigned it names no instruction, and stops, under every mask, width and length. -/
+theorem pcmp_gt_unsigned_halts (wm : KReg) (ew : Size) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pcmp .gt true ew len dst a b) s nr).stopped = true := by
+  simp only [stepKCmp, and_self, if_true]
+  exact C10a.stopped_halt _ _
+
+theorem pcmpm_gt_unsigned_halts (wm : KReg) (ew : Size) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pcmpm .gt true ew len dst a ea) s nr).stopped = true := by
+  simp only [stepKCmp, and_self, if_true]
+  exact C10a.stopped_halt _ _
+
 theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu)
     (nr : BitVec 64) : (stepKCmp wm (.fcmp dbl p true len dst a b) s nr).mxcsr = s.mxcsr := by
   have hh : ∀ (t : Cpu) (m : MsErr), (t.halt m).mxcsr = t.mxcsr := fun t m => by
