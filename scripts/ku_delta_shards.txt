@@ -16,6 +16,7 @@ Tests.AnchorsEvexB 1
 Tests.AnchorsEvexMov 1
 Tests.AnchorsEvexSd 1
 Tests.AnchorsEvexKd 1
+Tests.AnchorsBitstr 1
 Tests.AnchorsEvexKf 1
 Tests.AnchorsEvexKc 1
 Tests.AnchorsEvexBound 1

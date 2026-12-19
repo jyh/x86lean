@@ -155,6 +155,7 @@ X86.Logic 15
 Tests.AnchorsEvexMov 16
 Tests.AnchorsEvexB 16
 Tests.AnchorsEvexKd 16
+Tests.AnchorsBitstr 16
 Tests.AnchorsEvexBound 16
 Tests.CoverageMmx 16
 Tests.AnchorsVexSilK 16

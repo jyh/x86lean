@@ -845,3 +845,6 @@ Tests.AnchorsVexSilBM 12780 @on katmai
 # `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
 # max(round(the larger pass x 3), 50).
 Tests.AnchorsEvexKd 196800 @on katmai
+# D615 (row 337): the NEW unit's katmai ceiling, from a9dc4962 (katmai, `kernel_cost.py --emit-json --only-files`, 2 passes, 15,100 and 16,300 ms,
+# uncontended), copied by script, not retyped; it is max(round(the larger pass x 3), 50).
+Tests.AnchorsBitstr 48900 @on katmai

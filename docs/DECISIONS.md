@@ -48205,6 +48205,7 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - None of the 425 raises a floating-point flag (they move, permute, shift or compute on integers), so the first theorem's `e.mxcsr = false` excludes none of them.
 - ⛔ **The one place where no referee confirms the model's value:** `bts`, `btr` and `btc` on a bit string at a negative offset that is not a multiple of four. x86isa's rule is another one there, so the differential runs them and can record only a declared disagreement (D331); no theorem speaks of the three; and
   D333's rows were read on processors and never by the model. Owed: pins of those rows.
+  *(Pinned since, in D615: 852 rows over twelve forms, `bt` among them. The table's bit-string twelve have pins now, so 463 forms are in none.)*
 - ⚠️ A form here is a mnemonic and a shape. That a form has a pin says that some row of it is run, never how many of its values.
 
 ## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
@@ -48295,3 +48296,11 @@ The last four miss 142 rows of BT, BTS and BTR, whose answer is CF = 0 and an un
 - **P3.** The unit's kernel time is between 15 and 45 s: three qword writes and five comparisons a row, against `Tests.AnchorsMxcsr`'s 620 rows at about 16 ms each.
 - **P4.** Axioms: propext and Quot.sound at most. No `sorry`, no compiled evaluation.
 - **WRONG IF** a theorem does not decide: then the model disagrees with two vendors' processors, and that is the finding.
+
+### 4. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** Twelve theorems, 852 rows, each decided at the first build; no file of `X86/` changed. The model's bit-string rule is the SDM's and the two vendors' on every row where x86isa's is another.
+- **P2 HELD.** The same steps against x86isa's CF and byte: 0 of the 852 rows agree, read in the kernel with the agreement negated.
+- **P3 HELD on the machine of record, and missed by 0.6 s on the other:** 15.1 and 16.3 s on katmai, two passes, uncontended; 14.4 s on yukon, loaded. The seal said 15 to 45 s and named no machine, which is its fault.
+- **P4 HELD.** propext and Quot.sound for each of the twelve, beside an imported control that prints `Lean.trustCompiler`.
+- The generator's self-test holds §2's table: five wrong rules, each red on every function, and the SDM's rule red on no row.
+- **Owed:** its runner-pool and ku lines, from its own first CI run, and its place in a K after the Z2 stack's. `X86/Syntax.lean`'s comment on `Op.bit` still says this shape is not modelled, which D331 made false; it is a comment, and changing it compiles the whole tree again, so it goes with the next change to that file.
