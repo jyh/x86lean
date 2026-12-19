@@ -48525,3 +48525,20 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **Mutants:** the walk without values, without types, without constructors, and without keeping axioms. Each is red, the third only on the last fixture. The control is green.
 - One fixture was wrong before it was right: `inductive` reduces a field written `(fun _ => p) ax`, and Lean's own `#print axioms` agrees that nothing is left of the axiom.
 - **What it does not say.** That a pin states the right rule. It says that the kernel checked what is stated.
+
+## D626 — Row 350 (O4), PREDICTIONS SEALED before the module is changed: the coverage table's names are compared as numbers
+
+**Why.** With D623 and D624, `Tests.Coverage` is the longest module of the tree, about 108 s of kernel time on katmai. By the first pass of the running K, on the base side, 37.1 s of it is one theorem, `silicon_rows_are_not_differential_rows`: 612 names, each compared with 488 others, string by string. Three more theorems over the same lists take 16.4 s, and the sixteen `…_every_arm_is_a_row` theorems about 19.
+
+**The probe** (a scratch file, yukon, the statements as they stand): that theorem 41.9 s, and 0.9 s by the proof below; `table_mnemonics_subset_roster` 5.4 s, and 1.0.
+
+### 1. The change
+1. A name gets a number, its bytes. A list of names gets one big number with a bit set for each name. `findName l m` asks for the bit and, only where it is set, looks for a name with an equal number and compares the two strings.
+2. `contains_eq_findName` is an equality, for every list and every name, so nothing rests on the numbers being different. Two names that share a bit, or a number, cost time and change no answer. A new row cannot fail for that.
+3. **Every statement stays as it is.** The proofs rewrite by the equality and then `decide +kernel`, which evaluates once (row 345 priced it: the same axioms, and the same text when it fails).
+
+### 2. Predictions
+- **P1.** Each of the twenty statements is unchanged to the byte, and the axiom gate reads the module clean.
+- **P2.** `Tests.Coverage` falls from about 108 s to between 30 and 45 on katmai. D624 gives part of that, in the sweeps that read memory.
+- **P3.** A planted row whose mnemonic is already in the differential's table is refused by the theorem, with the proposition printed, as before.
+- **WRONG IF** a statement has to move, or the equality needs a hypothesis about the names.
