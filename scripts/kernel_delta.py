@@ -1020,7 +1020,12 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
                 r["side"] = side
                 readings[side].append(r)
                 if passes:
-                    save_pass(passes, key, r)
+                    now = pass_key(key["base"], key["head"], repeats, decl_mods, shard, only)
+                    if now == key:
+                        save_pass(passes, key, r)
+                    else:
+                        print(f"  ⚠️ pass {n} ({side}) was NOT saved: {', '.join(k for k in key if now[k] != key[k])} changed while the run was on; "
+                              f"the run goes on holding it", flush=True)
                 _read = set(r["modules"]) | set(r.get("unread") or [])
                 # D474: a module another shard reads prints `other shard`, never 0; D511: one outside `only` prints
                 # `outside only`, never 0
@@ -2820,6 +2825,22 @@ def passes_arms():
         arm("more saved passes than this run takes REFUSES", d == 2 and calls == [] and "is not pass 5 of a 2-repeat run" in out,
             f"{taken(d)}; {out.strip()[:160]}")
         os.remove(extra)
+
+        # A TOOL EDITED WHILE THE RUN IS ON: what is read after it is not this key's, and is not saved under it.
+        def edits(wt, decl_mods, shard=None, only=None):
+            if len(calls) == 1:
+                os.environ["LAKE_PLANTED"] = "1"
+            return stub_prof(wt, decl_mods, shard, only)
+        stub_prof = stub()
+        profile = edits
+        os.environ.pop("LAKE_PLANTED", None)
+        try:
+            d, out = run("edited")
+        finally:
+            os.environ.pop("LAKE_PLANTED", None)
+        arm("what is read after a field of the key has changed is NOT saved under it; the run still returns every pass",
+            taken(d) == want and on_disk("edited") == ["pass-01-base.json"] and out.count("was NOT saved: env changed") == 3, f"{taken(d)}; {on_disk('edited')}")
+        profile = stub()
 
         # THE KEY, FIELD BY FIELD (D583 §6): each thing that changes a reading, changed ALONE, moves its own field and no other.
         tools, wrap = os.path.join(top, "tools"), os.path.join(top, "saltbuild.sh")

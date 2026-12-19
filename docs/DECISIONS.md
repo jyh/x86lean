@@ -46904,8 +46904,12 @@ changed here.
   whose name starts `LEAN_`, `LAKE_` or `ELAN_`. Its digest covers every file of `scripts/` a reading passes through, `kernel_delta.py` among them.
 - **Each field errs toward refusing.** A comment edited in a tool, or in the wrapper, costs the saved passes. It never mixes a reading in.
 - **F3, real.** Three edits of the key passed the self-test: a constant digest, a digest of one file, and no shard. Each field is moved ALONE now and must move itself and no other; an arm refuses a field that has none; and the list of files is derived from the profiler's imports
-  and compared, so a file it starts to read through cannot be left out.
+  and compared, so a file it starts to IMPORT cannot be left out. *(This said "to read through" until the second read: a file it opens is listed by hand, as the shard plan is.)*
 - 16 mutants, each red, kent's three among them. §3's group of 18 arms is 42.
+
+### 7. The second read of #283, taken after it (row 338, 12-18 PST)
+- **The key was asked once, at the start,** so a tool edited while the run was on left its later passes saved under the old key, and a revert would have let them in. It is asked again after each pass: one that a change has touched is not saved, the line names the field, and the run goes on
+  holding the reading. An arm, red without it.
 
 ## D584 — Row 294 (O4), SEALED BEFORE ANY SILICON OR LEAN: VGETEXPPS/PD, and `{sae}` alone on a register form as `Op.evexs e`, stepped on an MXCSR view that keeps RC, with `stepEvex` untouched
 
@@ -47755,6 +47759,7 @@ user-space ones, equal the published figures to the instruction.
 ### 5. kent's read of #283: `--check` had no arm (12-18 PST)
 - **F4, real.** §4 reports two plants made by hand, and nothing in `--selftest` called `check()`: it could return 0 always, and CI, which runs the one and then the other, stayed green. Six arms drive the function whole over planted files: a clean document; a vector added; a figure
   edited, with the line it must name; a line added at the end; a census that counts one more; a census that cannot be read. Ten mutants, each red, kent's three among them.
+- *(Row 338: a census that counts one FEWER has its arm too. The comparison was armed one way, and the one change this section's subject ever made was a fall.)*
 
 ## D600 — Row 311 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the operand shapes and the address kinds D599 found no referee had run
 
@@ -47902,7 +47907,15 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **The repair is of the copy, not of one question in it.** A copy of a linked worktree gets a git directory of its own: the files of that worktree's, with HEAD at the same commit and on no branch, and without a lock the caller holds. Nothing a command does there with
   `git diff`, `git add` or `git commit` reaches the caller's index or its branch. §6's flag is gone, for the index it refreshes is the copy's. Two passes over a linked worktree leave the index's bytes and its time as they were.
 - **Declared and not changed:** the copies share its objects and refs, so a command that writes a ref by name writes the caller's. No script here reads its branch's name, which a copy no longer has.
+- ⚠️ *(Too short, by the second read: config, hooks and the list of worktrees are shared too. §8.)*
 - Four arms, and one lock planted in the first of them; six mutants, each red: the old copy, the flag instead, the branch kept, the lock copied, the index left behind, and a `.git` file that is no linked worktree's taken for one.
+
+### 8. The second read of #283, taken after it (row 338, 12-18 PST)
+- **A caller's `GIT_DIR` aimed every copy's git at the caller.** A git alias and `git rebase -x` export it, and then a commit in a copy moved the caller's branch. The pool drops the seven variables that aim git at a repository before it makes a copy. Older than §7.
+- **Where refs are a reftable, a written HEAD detaches nothing,** and a commit in a copy moved the branch. Such a linked worktree is refused, by name.
+- **A socket in the worktree's git directory ended the run,** new with §7: git's file-system monitor keeps one there. What is neither a file nor a folder is not copied.
+- What the copies share is said whole, in the tool: objects, refs, config, hooks and the list of worktrees.
+- Seven mutants over this row's three tools, each red: the variables kept, a reftable let in, the socket copied, the census asked one way and then the other, and a pass saved after a change under either key.
 
 ## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
 
