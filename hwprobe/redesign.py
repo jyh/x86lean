@@ -15,7 +15,7 @@ the set's own `main`, so it compiles with the set's own probe.
 usage: redesign.py SET [--plant]     the header of SET's designed rows (SET is vexfp, fma or evexk)
        redesign.py SET --rows        how many rows
        redesign.py --selftest        each wrong rule is red on EVERY function it can reach, on these rows; the set's own rows are not among them
-rc 2: refused, no row printed"""
+rc 2: refused, no row printed (a flag no one here knows: rc 1, by the shared guard)"""
 import contextlib
 import importlib
 import io
