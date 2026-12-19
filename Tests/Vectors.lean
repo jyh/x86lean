@@ -5048,6 +5048,39 @@ def vectors : List Vec :=
     , bytes := "f0290b", instr := ⟨.bin .sub .d (.mem { base := some .rbx, lock := true }) (R .rcx), 3⟩ }
   , { id := "lock_bts_mi_l", mnemonic := "bts", asm := "lock btsl $5, (%rbx)"
     , bytes := "f00fba2b05", instr := ⟨.bit .bts .d (.mem { base := some .rbx, lock := true }) (.imm 5), 5⟩ }
+  -- ⭐ D619 §4: the 16 locked forms of the kernel that only an unlocked vector had.
+  , { id := "lock_or_mi_b", mnemonic := "or", asm := "lock orb $0x5a, (%rbx)"
+    , bytes := "f0800b5a", instr := ⟨.bin .or .b (.mem { base := some .rbx, lock := true }) (.imm 0x5a), 4⟩ }
+  , { id := "lock_and_mi_b", mnemonic := "and", asm := "lock andb $0x5a, (%rbx)"
+    , bytes := "f080235a", instr := ⟨.bin .and .b (.mem { base := some .rbx, lock := true }) (.imm 0x5a), 4⟩ }
+  , { id := "lock_bts_mr_q", mnemonic := "bts", asm := "lock btsq %rcx, (%rbx)"
+    , bytes := "f0480fab0b", instr := ⟨.bit .bts .q (.mem { base := some .rbx, lock := true }) (R .rcx), 5⟩ }
+  , { id := "lock_btr_mr_q", mnemonic := "btr", asm := "lock btrq %rcx, (%rbx)"
+    , bytes := "f0480fb30b", instr := ⟨.bit .btr .q (.mem { base := some .rbx, lock := true }) (R .rcx), 5⟩ }
+  , { id := "lock_inc_m_q", mnemonic := "inc", asm := "lock incq (%rbx)"
+    , bytes := "f048ff03", instr := ⟨.un .inc .q (.mem { base := some .rbx, lock := true }), 4⟩ }
+  , { id := "lock_dec_m_q", mnemonic := "dec", asm := "lock decq (%rbx)"
+    , bytes := "f048ff0b", instr := ⟨.un .dec .q (.mem { base := some .rbx, lock := true }), 4⟩ }
+  , { id := "lock_btr_mi_q", mnemonic := "btr", asm := "lock btrq $5, (%rbx)"
+    , bytes := "f0480fba3305", instr := ⟨.bit .btr .q (.mem { base := some .rbx, lock := true }) (.imm 5), 6⟩ }
+  , { id := "lock_sub_mr_q", mnemonic := "sub", asm := "lock subq %rcx, (%rbx)"
+    , bytes := "f048290b", instr := ⟨.bin .sub .q (.mem { base := some .rbx, lock := true }) (R .rcx), 4⟩ }
+  , { id := "lock_and_mr_q", mnemonic := "and", asm := "lock andq %rcx, (%rbx)"
+    , bytes := "f048210b", instr := ⟨.bin .and .q (.mem { base := some .rbx, lock := true }) (R .rcx), 4⟩ }
+  , { id := "lock_and_mi_q", mnemonic := "and", asm := "lock andq $0x12345678, (%rbx)"
+    , bytes := "f048812378563412", instr := ⟨.bin .and .q (.mem { base := some .rbx, lock := true }) (.imm 0x12345678), 8⟩ }
+  , { id := "lock_and_mr_l", mnemonic := "and", asm := "lock andl %ecx, (%rbx)"
+    , bytes := "f0210b", instr := ⟨.bin .and .d (.mem { base := some .rbx, lock := true }) (R .rcx), 3⟩ }
+  , { id := "lock_xor_mr_l", mnemonic := "xor", asm := "lock xorl %ecx, (%rbx)"
+    , bytes := "f0310b", instr := ⟨.bin .xor .d (.mem { base := some .rbx, lock := true }) (R .rcx), 3⟩ }
+  , { id := "lock_xor_mr_q", mnemonic := "xor", asm := "lock xorq %rcx, (%rbx)"
+    , bytes := "f048310b", instr := ⟨.bin .xor .q (.mem { base := some .rbx, lock := true }) (R .rcx), 4⟩ }
+  , { id := "lock_xor_mi_b", mnemonic := "xor", asm := "lock xorb $0x5a, (%rbx)"
+    , bytes := "f080335a", instr := ⟨.bin .xor .b (.mem { base := some .rbx, lock := true }) (.imm 0x5a), 4⟩ }
+  , { id := "lock_cmpxchg_m_b", mnemonic := "cmpxchg", asm := "lock cmpxchgb %dl, (%rbx)"
+    , bytes := "f00fb013", instr := ⟨.cmpxchg .b (.mem { base := some .rbx, lock := true }) .rdx, 4⟩ }
+  , { id := "lock_cmpxchg_m_w", mnemonic := "cmpxchg", asm := "lock cmpxchgw %dx, (%rbx)"
+    , bytes := "66f00fb113", instr := ⟨.cmpxchg .w (.mem { base := some .rbx, lock := true }) .rdx, 5⟩ }
   ]
 
 

@@ -820,8 +820,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D478 adds 6: addps, addpd, sqrtps, cmpeqps, cmpeqpd and cvtpd2ps at the unaligned 0x8(%rbx), each refused on
 -- both sides and priced by a plant. Runs, no new coverage ROW.
 -- ⭐ D600 adds 100: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), twelve LEAs for the address kinds, and two loads through FS with no displacement. Runs, no new coverage ROW.
--- ⭐ D619 adds 15: the locked forms of the corpus that only an unlocked vector had. Runs, no new coverage ROW.
-theorem vector_count_is_1660 : vectorCount = 1660 := by decide
+-- ⭐ D619 adds 31: the locked forms of the corpus that only an unlocked vector had, 15 of user space and 16 of the kernel. Runs, no new coverage ROW.
+theorem vector_count_is_1676 : vectorCount = 1676 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

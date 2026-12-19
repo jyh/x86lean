@@ -10643,7 +10643,7 @@
   "covered_mem": 787447,
   "silicon_mem": 16,
   "vex_mem": 12,
-  "covered_mem_modelled": 787165,
+  "covered_mem_modelled": 787447,
   "silicon_mem_modelled": 16,
   "vex_mem_modelled": 12,
   "class": "kernel"

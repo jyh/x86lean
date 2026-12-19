@@ -48421,3 +48421,12 @@ The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 
 3. **P7.** In every column the census's memory-form count equals the covered memory instances; the kernel's reads 787,447 of 787,447.
 4. **P8.** Asked of the kernel's binaries, no covered locked instance is in a form no vector runs.
 - **WRONG IF** x86isa refuses one of them, or `lock btrq` disagrees in any other state.
+
+### 5. RUN, and the second half's predictions read (12-18 PST)
+- **P6 HELD to the case.** 182,120 cases in all and 155,730 in the main table, 0 unexplained. The declared divergences rose by 6, to 3,251: `lock btrq %rcx, (%rbx)` in the six states named, and nowhere else. The 179,299 cases of record 59 are byte for byte as they were.
+- **P7 HELD.** In every column the census's memory-form count equals the covered memory instances; the kernel's is 787,447 of 787,447.
+- **P8 HELD.** Asked of the kernel's binaries, none of the 9,023 covered locked instances is in a form no vector runs.
+- The two arms, over the final table: 1,566 and 1,044, each a refusal.
+- ⛔ **A gate was narrower than the machine.** `check_encodings.py` asks three sources whether a vector is locked, and took the assembler's answer from the FIRST byte. clang writes `lock cmpxchgw` as `66 f0 0f b1 13`, the first locked vector here with another prefix before it, and the gate refused it. The order of legacy prefixes is free, so it reads the whole run of them now, with an arm for a lock behind `66` and for an `f0` inside an immediate. GNU's objdump and LLVM's both read 45 locked forms.
+- The whole tree builds, 193 jobs, 0 errors. `docs/DIFFERENTIAL-P2-BATCH60.md` is the record. `docs/COVERAGE.md`'s entry 59, which said that no shape was left, is corrected, and entry 60 stands beside it.
+- **Owed:** P5's K, which is the one `paris/r337-bitstr-pins` owes.
