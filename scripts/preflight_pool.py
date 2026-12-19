@@ -76,6 +76,11 @@ LONG = ("census_redprobe.py", "kernel_drift_selftest_gate.sh", "oracle_availabil
         "check_private_paths.py --history", "check_claims.py --selftest", "kernel_drift.py --gap")
 
 
+# A differential's raw records (7 GB for one run). No fresh clone has the folder, so no gate may need it; and a copy of it, though it shares its blocks,
+# HOLDS them: the caller's own delete gave nothing back while a pool ran (row 342, 12-18).
+RAW = ("run",)
+
+
 def copy_tree(src, dst, skip=()):
     """A copy of the tree, its untracked files included, less the top-level names in `skip`; copy-on-write where the file system has it."""
     flags = ["-cR"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
@@ -108,7 +113,7 @@ def own_git(src, link):
 def derive(tree, tmp):
     """(the preflight's own command list, the FAIL lines of the checks it makes in its own shell). Nothing it names is run."""
     cp, out = os.path.join(tmp, "derive"), os.path.join(tmp, "list.txt")
-    copy_tree(tree, cp, skip=(".lake", "run", "vendor"))
+    copy_tree(tree, cp, skip=(".lake", "vendor", *RAW))
     open(out, "w", encoding="utf-8").close()
     for d in ("scripts", "hwprobe"):
         folder = os.path.join(cp, d)
@@ -153,7 +158,7 @@ class Copy:
 
     def make(self):
         self.cwd = os.path.join(self.pool.tmp, self.name + (f"-{self.gen}" if self.gen else ""))
-        copy_tree(self.pool.tree, self.cwd)
+        copy_tree(self.pool.tree, self.cwd, skip=RAW)
         self.clean = self.pool.state(self.cwd)
 
     def after(self, cmd):
@@ -250,7 +255,7 @@ class Pool:
             t.join()
         for i, c in sorted(failed):                 # each failure again, ALONE, in a fresh copy
             cwd = os.path.join(self.tmp, f"solo{i}")
-            copy_tree(self.tree, cwd)
+            copy_tree(self.tree, cwd, skip=RAW)
             rc, sec, build = self.once(c, cwd, False, "%03d-solo" % i)
             self.results[c] = ("RED" if build == "FAILED" else "UNREAD" if build else "RED" if rc else "CONTENTION", rc, sec)
             self.say(f"  {self.results[c][0]} rc={rc} {sec:.0f}s, alone: {c}")
@@ -349,6 +354,7 @@ def cli(tmp, arm):
              "mixed": 'print("a finding of its own", flush=True)\n' + route % '"build", "X86"' + "raise SystemExit(r.returncode)\n", "says": 'print("what is wrong")\nraise SystemExit(1)\n',
              "killed": route % '"build", "killed"', "both": route % '"lean", "imports.lean"' + route % '"build", "busy"',
              "cut_record": 'import os\nopen(os.environ["%s"], "w").close()\n' % REFUSALS,
+             "raw": 'import os\nraise SystemExit(os.path.exists("run"))\n', "raw_solo": 'import os\nraise SystemExit("solo" not in os.getcwd() or os.path.exists("run"))\n',
              "solo1": 'import os\nraise SystemExit("solo" not in os.getcwd() or os.path.exists("left"))\n', "fresh": 'import os\nopen("left", "w").close()\nraise SystemExit("solo" not in os.getcwd())\n'}
     for g, body in gates.items():
         with open(os.path.join(repo, "scripts", f"g_{g}.py"), "w", encoding="utf-8") as fh:
@@ -406,6 +412,16 @@ def cli(tmp, arm):
     os.remove(os.path.join(repo, "loose.txt"))
     rc, out = run(["commits", "reads"], "--workers", "1")
     arm("CLI: nor what it commits", rc == 0 and "fresh copy: " + g % "commits" in out, (rc, out[-300:]))
+    os.mkdir(os.path.join(repo, "run"))
+    with open(os.path.join(repo, "run", "lean.txt"), "w", encoding="utf-8") as fh:
+        fh.write("a differential's records")
+    rc, out = run(["raw"], "--workers", "1")
+    arm("CLI: a worker's copy has no run/, so a delete of the caller's gives its blocks back", rc == 0 and "1 OK, of 1 commands" in out, (rc, out[-300:]))
+    rc, out = run(["raw_solo"], "--workers", "1")
+    arm("CLI: nor has the copy a failure is asked in again, alone", "CONTENTION" in out and "1 RED" not in out, (rc, out[-300:]))
+    arm("CLI: and the caller's own is as it was", os.listdir(os.path.join(repo, "run")) == ["lean.txt"])
+    os.remove(os.path.join(repo, "run", "lean.txt"))
+    os.rmdir(os.path.join(repo, "run"))
     rc, out = run(["folder", "no_folder"], "--workers", "1")
     arm("CLI: nor an empty folder", rc == 0 and "fresh copy: " + g % "folder" in out, (rc, out[-300:]))
     rc, out = run(["ok", "ok3", "writes", "reads"], "--workers", "1")
