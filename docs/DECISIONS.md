@@ -45054,6 +45054,14 @@ changed here.
 - The driver took the pass again two minutes later with pass 1 on disk: the first real use of the two rules, and KZ11's loss not repeated.
 - Not changed: `lean_route`'s sentence, which is right for a lock-wait abort and wrong for a yield. It needs the box's wrapper to say which.
 
+### 6. kent's read of #283: "only by its own run" was wider than the key (12-18 PST)
+- **F2, real.** A directory of a 1-repeat run gave a 3-repeat run two passes, and a key taken under another route to Lean or another thread count was the same key. The key has three more fields: the number of repeats; the route, with the wrapper's own bytes; and every variable
+  whose name starts `LEAN_`, `LAKE_` or `ELAN_`. Its digest covers every file of `scripts/` a reading passes through, `kernel_delta.py` among them.
+- **Each field errs toward refusing.** A comment edited in a tool, or in the wrapper, costs the saved passes. It never mixes a reading in.
+- **F3, real.** Three edits of the key passed the self-test: a constant digest, a digest of one file, and no shard. Each field is moved ALONE now and must move itself and no other; an arm refuses a field that has none; and the list of files is derived from the profiler's imports
+  and compared, so a file it starts to read through cannot be left out.
+- 16 mutants, each red, kent's three among them. §3's group of 18 arms is 42.
+
 ## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
 
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
@@ -45150,6 +45158,10 @@ user-space ones, equal the published figures to the instruction.
   The assembly class's gap rises by 321, so the roster's shares move in the second decimal.
 - **Owed to row 311:** the vectors. The page names them in order.
 
+### 5. kent's read of #283: `--check` had no arm (12-18 PST)
+- **F4, real.** §4 reports two plants made by hand, and nothing in `--selftest` called `check()`: it could return 0 always, and CI, which runs the one and then the other, stayed green. Six arms drive the function whole over planted files: a clean document; a vector added; a figure
+  edited, with the line it must name; a line added at the end; a census that counts one more; a census that cannot be read. Ten mutants, each red, kent's three among them.
+
 ## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
 
 **Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
@@ -45200,10 +45212,20 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 ### 6. kent's third read, taken in the next pull request: the question wrote what it read (12-18 PST)
 - ⛔ **M1, real, and new in §5.** `git diff` refreshes the index before it compares, and writes it back; `GIT_OPTIONAL_LOCKS=0` stops `git status` from that and not `git diff`. A linked worktree's copies have the caller's own index, so the pool rewrote it after every command, under its lock: no reading was
   wrong, but a `git add` beside it could fail. `diff.autoRefreshIndex=false` leaves it alone. The arm runs the tool in a linked worktree and compares the index's bytes and its time.
+  ⛔ *(True of the question alone. `preflight.sh`'s own `git diff`, and any gate's, still wrote it: §7, which also takes that flag out.)*
 - **What a command leaves behind** now includes a commit and an empty folder. Not seen still: a file git ignores, and `.lake`, `run` and `vendor`.
 - **Arms for what had none:** the end of a long output and its width (a line is cut at 300 characters now); the third command as the first, and the second on the lock; a `$` that began a variable's name before a quote.
 - Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
 - 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
+
+### 7. kent's read of #283: the index was still the caller's, so each copy has its own now (12-18 PST)
+- ⛔ **F1, real, and older than §6, whose claim was wider than its repair.** `preflight.sh` asks `git diff --name-only HEAD` for uncommitted `.lean` files while the list is written, in a copy whose `.git` file named its caller's git directory. Two passes over a linked worktree wrote its
+  index twice. §6's arm could not see it: its planted `preflight.sh` ran no `git diff`.
+- ⛔ **The flag is not the remedy.** Under `diff.autoRefreshIndex=false` git lists a file whose time alone changed. On that one line, in a fresh copy of this tree, it names 137 unchanged `.lean` files as uncommitted: the index is safe and the preflight reads red.
+- **The repair is of the copy, not of one question in it.** A copy of a linked worktree gets a git directory of its own: the files of that worktree's, with HEAD at the same commit and on no branch, and without a lock the caller holds. Nothing a command does there with
+  `git diff`, `git add` or `git commit` reaches the caller's index or its branch. §6's flag is gone, for the index it refreshes is the copy's. Two passes over a linked worktree leave the index's bytes and its time as they were.
+- **Declared and not changed:** the copies share its objects and refs, so a command that writes a ref by name writes the caller's. No script here reads its branch's name, which a copy no longer has.
+- Four arms, and one lock planted in the first of them; six mutants, each red: the old copy, the flag instead, the branch kept, the lock copied, the index left behind, and a `.git` file that is no linked worktree's taken for one.
 
 ## D610 — Row 328 (O4): kent's LOWs on #279: four checks that were green with a rule removed, each with an arm that was red first, and a fifth that the stack had already closed
 

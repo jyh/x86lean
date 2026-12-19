@@ -826,8 +826,9 @@ def box_stamp():
 #           exits 75 when it YIELDS, killing a build that was running (D583 §5). Either way the try leaves NO reading, so nothing
 #           is averaged away. A tree that does not compile, an unreadable profile or a scope mismatch is never retried: a second
 #           try could hide a real failure.
-#   REUSE   only with `--passes DIR`, and only a pass whose KEY equals this run's (`pass_key`): both revisions, the scope,
-#           the box, and the bytes of the tools that take a reading. Anything else in DIR REFUSES before any work.
+#   REUSE   only with `--passes DIR`, and only a pass whose KEY equals this run's (`pass_key`): both revisions, the number of
+#           repeats, the scope, the box, the route to Lean with the wrapper's own bytes, every variable Lean, lake or elan
+#           reads, and the bytes of the tools that take a reading. Anything else in DIR REFUSES before any work.
 # ⚠️ NOT COVERED: a resumed run's passes are not contiguous in time, so ABBA cancels a drift only within each launch. The
 # passes say which were reused (`"reused"`), the record carries it (`pass_conditions`), and the reader judges it. A reused pass
 # is the SAME reading: for an independent one, name a new DIR.
@@ -840,14 +841,27 @@ def pass_sides(repeats):
     return [s for rep in range(repeats) for s in (("base", "head") if rep % 2 == 0 else ("head", "base"))]
 
 
-def pass_key(base_sha, head_sha, decl_mods, shard, only):
-    """What makes a saved pass THIS run's: compared whole, and a difference is named field by field."""
-    h = hashlib.sha256()
-    for p in (KCOST, lean_route.__file__) + ((kernel_cost.SHARD_FILE,) if shard else ()):
+# The files a reading passes through: the profiler, every file of scripts/ it imports (an arm derives them), and this one.
+READERS = ("kernel_cost.py", "kernel_delta.py", "lean_route.py", "portable.py", "scratch.py", "threads_ab.py")
+
+
+def pass_key(base_sha, head_sha, repeats, decl_mods, shard, only, tools_at=None):
+    """What makes a saved pass THIS run's: compared whole, and a difference is named field by field. A field errs toward
+    REFUSING: a comment edited in a tool or in the wrapper costs the passes, and no reading is ever mixed in. `tools_at` is
+    the selftest's copy of scripts/."""
+    digest = lambda data: hashlib.sha256(data).hexdigest()[:16]     # noqa: E731
+
+    def of(p):
         with open(p, "rb") as f:
-            h.update(hashlib.sha256(f.read()).digest())
-    return {"base": base_sha, "head": head_sha, "machine": socket.gethostname(), "shard": shard,
-            "only": list(only) if only else None, "decl_mods": list(decl_mods), "tools": h.hexdigest()[:16]}
+            return f.read()
+    at = tools_at or os.path.dirname(KCOST)
+    how, exe = lean_route.route()
+    return {"base": base_sha, "head": head_sha, "repeats": repeats, "machine": socket.gethostname(), "shard": shard,
+            "only": list(only) if only else None, "decl_mods": list(decl_mods),
+            "route": f"{how} {digest(of(exe))}" if how == "wrapper" else how,
+            "env": {k: v for k, v in sorted(os.environ.items()) if k.startswith(("LEAN_", "LAKE_", "ELAN_"))},
+            "tools": digest(b"".join(hashlib.sha256(of(os.path.join(at, f))).digest() for f in
+                                     READERS + ((os.path.basename(kernel_cost.SHARD_FILE),) if shard else ())))}
 
 
 def load_passes(d, key, repeats):
@@ -959,7 +973,7 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
     if passes and plant:
         print("⛔ measure: passes= with plant=: a planted tree is not the revision a saved pass would be keyed on. Refused.")
         sys.exit(2)
-    key = pass_key(git("rev-parse", base_rev), git("rev-parse", head_rev), decl_mods, shard, only) if passes else None
+    key = pass_key(git("rev-parse", base_rev), git("rev-parse", head_rev), repeats, decl_mods, shard, only) if passes else None
     saved = load_passes(passes, key, repeats) if passes else {}
     if saved:
         print(f"── {len(saved)} of {2 * repeats} passes REUSED from {passes}: the same readings, not new ones", flush=True)
@@ -2786,18 +2800,99 @@ def passes_arms():
             d, out = run("noretry", **kw)
             arm(f"a saved pass of {what} REFUSES the run before any pass, and names the field",
                 d == 2 and calls == [] and "was taken by another run" in out, f"{taken(d)}; {out.strip()[:160]}")
-        d, out = run("noretry", repeats=1)
-        arm("more saved passes than this run takes REFUSES (they would be dropped in silence)",
-            d == 2 and calls == [] and "is not pass 3 of a 1-repeat run" in out, f"{taken(d)}; {out.strip()[:160]}")
+        for n in (1, 3):
+            d, out = run("noretry", repeats=n)
+            arm(f"a saved pass of a run of another number of repeats REFUSES, {n} here and 2 there",
+                d == 2 and calls == [] and f"repeats '2', this run '{n}'" in out, f"{taken(d)}; {out.strip()[:160]}")
         nd = os.path.join(top, "noretry")
         os.makedirs(nd, exist_ok=True)              # a mutant that saved nothing reds by name here, never by a crash
         key = {}
         if "pass-01-base.json" in on_disk("noretry"):
             with open(os.path.join(nd, "pass-01-base.json"), encoding="utf-8") as f:
                 key = json.load(f)["key"]
-        arm("the key carries the box and the bytes of the tools that read",
-            key.get("machine") == socket.gethostname() and len(key.get("tools", "")) == 16
-            and key.get("decl_mods") == sorted(gated_declarations()), f"{key}")
+        arm("the key on disk is `pass_key`'s own, whole",
+            key == json.loads(json.dumps(pass_key("%040x" % 65, "%040x" % 66, 2, sorted(gated_declarations()), None, None))), f"{key}")
+        # ONE MORE PASS THAN THE RUN TAKES, under the run's own key: it would be dropped in silence.
+        extra = os.path.join(nd, "pass-05-head.json")
+        with open(extra, "w", encoding="utf-8") as f:
+            json.dump({"key": key, "reading": {"pass": 5, "side": "head"}}, f)
+        d, out = run("noretry")
+        arm("more saved passes than this run takes REFUSES", d == 2 and calls == [] and "is not pass 5 of a 2-repeat run" in out,
+            f"{taken(d)}; {out.strip()[:160]}")
+        os.remove(extra)
+
+        # THE KEY, FIELD BY FIELD (D583 §6): each thing that changes a reading, changed ALONE, moves its own field and no other.
+        tools, wrap = os.path.join(top, "tools"), os.path.join(top, "saltbuild.sh")
+        shards = os.path.basename(kernel_cost.SHARD_FILE)
+        os.makedirs(tools)
+        for f in READERS + (shards,):
+            shutil.copyfile(os.path.join(os.path.dirname(KCOST), f), os.path.join(tools, f))
+        with open(wrap, "w", encoding="utf-8") as f:
+            f.write("one")
+        real_route, real_host, env_was = lean_route.route, socket.gethostname, dict(os.environ)
+        seen = set()
+
+        def moved(undo=None, change=None, shard=None, **k):
+            """The fields that differ between the key before `change()` and after it, or under other arguments."""
+            args = dict(base_sha="A", head_sha="B", repeats=2, decl_mods=["m"], shard=shard, only=None, tools_at=tools)
+            was = pass_key(**args)
+            if change:
+                change()
+            now = pass_key(**{**args, **k})
+            if undo:
+                undo()
+            got = {f for f in set(was) | set(now) if was.get(f) != now.get(f)}
+            seen.update(got)
+            return got
+
+        def append(f):
+            with open(f, "a", encoding="utf-8") as fh:
+                fh.write("#")
+        try:
+            lean_route.route = lambda *a: ("wrapper", wrap)
+            for k in [k for k in os.environ if k.startswith(("LEAN_", "LAKE_", "ELAN_"))]:
+                del os.environ[k]
+            arm("CONTROL — nothing changed, no field of the key moves", moved() == set() and moved(shard="1/6") == set())
+            for what, want_f, kw in (("the base", "base", {"base_sha": "C"}), ("the head", "head", {"head_sha": "C"}), ("the repeats", "repeats", {"repeats": 3}),
+                                     ("the gated modules", "decl_mods", {"decl_mods": ["n"]}), ("the files read", "only", {"only": ["X86/Syntax.lean"]})):
+                got = moved(**kw)
+                arm(f"the key: {what} alone", got == {want_f}, f"{got}")
+            got = (lambda a, b: {f for f in a if a[f] != b[f]})(*[pass_key("A", "B", 2, ["m"], n, None, tools) for n in ("1/6", "2/6")])
+            seen.update(got)
+            arm("the key: the shard alone", got == {"shard"}, f"{got}")
+            got = moved(change=lambda: setattr(socket, "gethostname", lambda: "elsewhere"), undo=lambda: setattr(socket, "gethostname", real_host))
+            arm("the key: the box alone", got == {"machine"}, f"{got}")
+            got = moved(change=lambda: append(wrap))
+            arm("the key: the build wrapper's own bytes", got == {"route"}, f"{got}")
+            got = moved(change=lambda: setattr(lean_route, "route", lambda *a: ("bare", "lake")))
+            arm("the key: bare lake where the saved pass went through the wrapper", got == {"route"}, f"{got}")
+            for var in ("LEAN_NUM_THREADS", "ELAN_TOOLCHAIN", "LAKE_HOME"):
+                got = moved(change=lambda: os.environ.update({var: "1"}), undo=lambda: os.environ.pop(var, None))
+                arm(f"the key: {var}", got == {"env"}, f"{got}")
+            for f in READERS:
+                got = moved(change=lambda: append(os.path.join(tools, f)))
+                arm(f"the key: one byte of {f}", got == {"tools"}, f"{got}")
+            got = moved(change=lambda: append(os.path.join(tools, shards))), moved(change=lambda: append(os.path.join(tools, shards)), shard="1/6")
+            arm("the key: the shard plan's bytes, for a shard and for no other run", got == (set(), {"tools"}), f"{got}")
+            got = set(pass_key("A", "B", 2, ["m"], None, None, tools)) - seen
+            arm("and no field of the key is without an arm", not got, f"{got}")
+        finally:
+            lean_route.route, socket.gethostname = real_route, real_host
+            os.environ.clear()
+            os.environ.update(env_was)
+        # READERS is derived here from the profiler's imports, so a file it starts to read through is not left out of the digest.
+        import ast
+        here, todo, want_r = os.path.dirname(KCOST), ["kernel_cost"], {"kernel_delta.py"}
+        while todo:
+            m = todo.pop()
+            if m + ".py" in want_r or not os.path.exists(os.path.join(here, m + ".py")):
+                continue
+            want_r.add(m + ".py")
+            with open(os.path.join(here, m + ".py"), encoding="utf-8") as f:
+                for x in ast.walk(ast.parse(f.read())):
+                    todo += [a.name for a in x.names] if isinstance(x, ast.Import) else [x.module or ""] if isinstance(x, ast.ImportFrom) else []
+        arm("READERS is the profiler, every file of scripts/ it imports, and this file", set(READERS) == want_r and len(set(READERS)) == len(READERS),
+            f"{sorted(want_r ^ set(READERS))}")
         if "pass-02-head.json" in on_disk("noretry"):
             os.remove(os.path.join(nd, "pass-02-head.json"))
         d, out = run("noretry")

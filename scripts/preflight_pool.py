@@ -39,14 +39,15 @@ counts as RED. The delta budget's two lines there, a derivation and a diff, are 
   - whether a build whose wrapper was KILLED had begun: it gave no verdict, so it counts as never started;
   - a build asked for through another door than `lean_route.py`, or by a child whose environment lost the variable, in a gate that swallows the failure;
   - a build that a caller of `lean_route.run` cut short with `timeout=`, in a gate that swallows that (no call passes one);
-  - what a command leaves in a file git ignores, or in `.lake`, `run` or `vendor`. And the copies of a linked worktree share its one index and its refs, by git's design: this
-    tool only reads them, but a command that commits moves the caller's branch there.
+  - what a command leaves in a file git ignores, or in `.lake`, `run` or `vendor`. And the copies of a linked worktree share its objects and its refs: each has an index and a
+    HEAD of its own, so no command's `git add`, `git diff` or commit reaches the caller's, but one that writes a ref by name does.
 """
 import argparse
 import hashlib
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -76,6 +77,25 @@ def copy_tree(src, dst, skip=()):
     flags = ["-cR"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
     os.mkdir(dst)
     subprocess.run(["cp", *flags, *[os.path.join(src, f) for f in sorted(os.listdir(src)) if f not in skip], dst], check=True)
+    own_git(src, os.path.join(dst, ".git"))
+
+
+def own_git(src, link):
+    """A linked worktree's `.git` is a FILE that names its git directory, so a plain copy of the tree would have its caller's index and branch, and any
+    `git diff` in it writes that index (kent's F1, D602 §7). The copy gets a git directory of its own: that one's files, with HEAD at the same commit and
+    on no branch. Objects and refs stay shared, through `commondir`.
+    ⛔ Not `diff.autoRefreshIndex=false`: under it git lists a file whose time alone changed, so every `.lean` file of a fresh copy reads as uncommitted."""
+    if not os.path.isfile(link):
+        return
+    r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "HEAD"], cwd=src, capture_output=True, text=True)
+    here, common, head = (r.stdout.split("\n") + ["", "", ""])[:3]
+    if r.returncode or here == common:
+        raise SystemExit(f"preflight_pool REFUSED: {src}/.git is a file and not a linked worktree's, so a copy would write its caller's index: {(r.stderr or here).strip()}")
+    os.remove(link)
+    shutil.copytree(here, link, ignore=shutil.ignore_patterns("*.lock"))          # a lock the caller holds is not the copy's
+    for name, text in (("commondir", common), ("HEAD", head)):
+        with open(os.path.join(link, name), "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
 
 
 def derive(tree, tmp):
@@ -174,8 +194,8 @@ class Pool:
 
     def state(self, cwd):
         """What a copy holds: its commit, the files changed or new, the text of every change, each new file's size and time, and its folders. Empty where there is no git to ask.
-        ⛔ `git diff` writes the index it refreshes, and a linked worktree's copy has its CALLER's: told not to, it reads and leaves it (kent's M1, D602 §6)."""
-        ask = lambda *a: subprocess.run(["git", "-c", "diff.autoRefreshIndex=false", *a], cwd=cwd, capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
+        `git diff` writes the index it refreshes: the copy's own (`own_git`)."""
+        ask = lambda *a: subprocess.run(["git", *a], cwd=cwd, capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
         names = ask("status", "--porcelain", "-z", "--untracked-files=all")
         if not ask("rev-parse", "--git-dir"):
             return None
@@ -314,6 +334,7 @@ def cli(tmp, arm):
              "rewrites": 'open("data.txt", "w").write("dirty, and changed")\n', "rereads": 'raise SystemExit(open("data.txt").read() != "dirty already")\n',
              "loose_writes": 'open("loose.txt", "w").write("a longer text")\n', "loose_reads": 'raise SystemExit(open("loose.txt").read() != "loose")\n',
              "commits": 'import subprocess\nopen("data.txt", "w").write("in a commit")\nsubprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null", "commit", "-qam", "x"], check=True)\n',
+             "diffs": 'import subprocess\nsubprocess.run(["git", "diff", "--quiet", "HEAD"])\nsubprocess.run(["git", "add", "data.txt"], check=True)\n',
              "folder": 'import os\nos.mkdir("empty")\n', "no_folder": 'import os\nraise SystemExit(os.path.exists("empty"))\n', "ok3": "",
              "many": 'print("\\n".join("line %d" % i for i in range(100)))\nprint("w" * 5000)\nraise SystemExit(1)\n',
              "lean_writes": route % '"build", "X86"' + 'open("data.txt", "w").write("changed")\nraise SystemExit(r.returncode)\n',
@@ -390,10 +411,28 @@ def cli(tmp, arm):
     copy_tree(os.path.join(repo, ".lake"), os.path.join(linked, ".lake"))
     with open(os.path.join(linked, "data.txt"), "w", encoding="utf-8") as fh:
         fh.write("dirty already")
-    was = open(index, "rb").read(), os.stat(index).st_mtime_ns
+    held = lambda: (open(index, "rb").read(), os.stat(index).st_mtime_ns)
+    at = lambda *a: subprocess.run([*git[:-1], linked, *a], check=True, capture_output=True, text=True).stdout.strip()
+    was = held()
     rc, out = run(["rewrites", "rereads"], "--workers", "1", at=linked)
     arm("CLI: in a linked worktree the caller's index is read and never written, and a second change is still seen",
-        rc == 0 and "fresh copy: " + g % "rewrites" in out and was == (open(index, "rb").read(), os.stat(index).st_mtime_ns), (rc, out[-300:]))
+        rc == 0 and "fresh copy: " + g % "rewrites" in out and was == held(), (rc, out[-300:]))
+    open(index + ".lock", "w", encoding="utf-8").close()
+    rc, out = run(["diffs"], at=linked)
+    os.remove(index + ".lock")
+    arm("CLI: nor by a gate's own `git diff` and `git add`, which a lock the caller holds does not stop", rc == 0 and was == held(), (rc, out[-300:]))
+    with open(os.path.join(linked, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("as committed")
+    rc, out = run(["ok"], at=linked, shell='for f in $(git diff --name-only HEAD -- data.txt); do echo "  ⛔ FAIL uncommitted $f"; done\n')
+    arm("CLI: nor by preflight.sh's while the list is written, and an unchanged file of a fresh copy is not read as changed", rc == 0 and was == held(), (rc, out[-300:]))
+    at("checkout", "-q", "-b", "planted")
+    was = held(), at("rev-parse", "planted")
+    rc, out = run(["commits", "reads"], "--workers", "1", at=linked)
+    arm("CLI: and a commit made in a copy of it does not move the caller's branch", rc == 0 and "fresh copy: " + g % "commits" in out and was == (held(), at("rev-parse", "planted")), (rc, out[-300:]))
+    apart = os.path.join(fleet, "apart")
+    subprocess.run([*git[:-2], "clone", "-q", "--separate-git-dir", os.path.join(fleet, "apart.git"), repo, apart], check=True, capture_output=True)
+    rc, out = run(["ok"], "--list", at=apart)
+    arm("CLI: a `.git` file that is not a linked worktree's is refused", rc not in (0, 3) and "not a linked worktree's" in out, (rc, out[-300:]))
     rc, out = run(["many"])
     arm("CLI: the END of a long output is printed, 40 lines, and no line whole that is wider than 300",
         rc == 1 and "the last 40 of the 101 line(s)" in out and "| line 61\n" in out and "| line 60\n" not in out and "| " + "w" * 300 + " ... (4700 more characters)" in out, (rc, out[-300:]))

@@ -23,6 +23,8 @@ Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the do
        form_sweep.py --selftest       no corpus
 rc 0 done · 1 the document is stale, or a selftest arm is red · 2 refused (nothing read, or a total that is not the census's)"""
 import collections
+import contextlib
+import io
 import json
 import multiprocessing
 import os
@@ -277,9 +279,9 @@ def sweep(corpus):
     return write()
 
 
-def derive():
-    vecs = vectors()
-    with open(DOC + ".json", encoding="utf-8") as fh:
+def derive(doc=None, vecs=None):
+    vecs = vecs or vectors()
+    with open((doc or DOC) + ".json", encoding="utf-8") as fh:
         return document(json.load(fh), *vector_forms(vecs), len(vecs))
 
 
@@ -291,11 +293,13 @@ def write():
     return 0
 
 
-def check():
+def check(doc=None, census=None, vecs=None):
+    """The three arguments are the selftest's: it drives this function, and not a part of it, over planted files (D599 §5)."""
+    doc, census = doc or DOC, census or os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json")
     try:
-        have, want = open(DOC, encoding="utf-8").read(), derive()
-        J = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
-        rows = json.load(open(DOC + ".json", encoding="utf-8"))["rows"]
+        have, want = open(doc, encoding="utf-8").read(), derive(doc, vecs)
+        J = json.load(open(census, encoding="utf-8"))
+        rows = json.load(open(doc + ".json", encoding="utf-8"))["rows"]
     except (OSError, ValueError, KeyError) as e:
         print("⛔ form_sweep: docs/FORM-COVERAGE.md or its JSON cannot be read (%s)" % e)
         return 2
@@ -358,6 +362,42 @@ def selftest():
     c = {"vpx": {"total": 9, "covered": 8}}
     say(refuse_totals({"vpx": 9}, {"vpx": 8}, c) is None and refuse_totals({"vpx": 9}, {"vpx": 7}, c) and refuse_totals({"vpx": 8}, {"vpx": 8}, c) and refuse_totals({}, {}, c),
         "a pass whose instructions or covered instances are not the census's, or that missed a column, is refused")
+    # `check` itself, whole, over planted files: kent's read of #283 left it returning 0 always and nothing here was red (D599 §5)
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-check-") as td:
+        doc, census = os.path.join(td, "F.md"), os.path.join(td, "C.json")
+        one, two = vectors(lie), vectors(lie + ', id := "b", mnemonic := "mov", asm := "movw %ax, (%rbx,%rcx,2)", bytes := "6689044b"')
+
+        def plant(text=None, rows=rows, covered=24, kernel=3):
+            for f, t in ((doc + ".json", json.dumps({"rows": rows})), (census, json.dumps({"vpx": {"total": 99, "covered": covered - 1, "miss_by_ext": {}}, "x264": {"total": 9, "covered": 1, "miss_by_ext": {}},
+                                                                                        KERNEL: {"total": 9, "covered": kernel, "miss_by_ext": {}}, "a note": "no column"}))):
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write(t)
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write(derive(doc, one) if text is None else text)
+
+        def read(vecs=one):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = check(doc, census, vecs)
+            return rc, out.getvalue()
+        plant()
+        good, (rc, out) = open(doc, encoding="utf-8").read(), read()
+        say(rc == 0 and "CLEAN" in out, "--check: a document its JSON and the vectors derive is CLEAN, and the kernel's column is not asked of it (%d)" % rc)
+        rc, out = read(two)
+        say(rc == 1 and "first at line" in out, "--check: one vector added reds it (%d)" % rc)
+        plant(good.replace("24 covered", "25 covered"))
+        rc, out = read()
+        say("25 covered" in open(doc, encoding="utf-8").read() and rc == 1 and "first at line 9." in out, "--check: a figure edited in the document reds it, and the line is named (%d)" % rc)
+        plant(good + "a line more\n")
+        rc, out = read()
+        say(rc == 1 and "first at line" in out, "--check: a line added at its end reds it (%d)" % rc)
+        plant(covered=25)
+        rc, out = read()
+        say(rc == 1 and "not the census's" in out and "'vpx': (23, 24)" in out and "x264" not in out, "--check: a census that counts one covered instance more than the JSON reds it, and names the column (%d)" % rc)
+        plant()
+        os.remove(census)
+        rc, out = read()
+        say(rc == 2 and "cannot be read" in out, "--check: a census that cannot be read is a refusal, rc 2 (%d)" % rc)
     print("form_sweep selftest: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
