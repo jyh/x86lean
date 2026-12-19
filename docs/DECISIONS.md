@@ -48164,6 +48164,8 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - **Built:** `d612_masked_mod_is_a_select`, the same statement for `stepEvexMaskMod`: under a rounding, `{sae}` or a broadcast, the masked step is the select of the step under that modifier alone, for every form that writes a vector register and owes no flag. Its witness runs the three `{rn-sae}` forms. The unmasked step it reduces to is pinned
   at that rounding for each of the three (set BS). Axioms: propext and Quot.sound.
 - **Corrected in the same act:** README's first sentence and its "Refereed by a processor" paragraph, and `TRUSTBASE.md`'s paragraph on the same, which now name the four sets. `docs/COVERAGE.md` says "the same rows" of the table of unmasked forms, whose sets are pinned in full, and stands.
+- **A fifth set with no pin, outside this account (gemini's read at eda86f84, 12-18 PST):** D333's 2,944 bit-string rows, `bt`, `bts`, `btr` and `btc` at a memory base with a register offset. It is not one of the four above, for x86isa runs these forms. On 852 of the rows, all at negative offsets, x86isa's rule
+  predicts another value than the SDM's, so agreement with x86isa cannot carry them. The kernel holds the rule for `bt` alone, as two general theorems (`step_bt_mem_reg` and its noncanonical twin). No text needed a change.
 
 ## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
 
