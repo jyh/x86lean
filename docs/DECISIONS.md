@@ -48641,6 +48641,7 @@ A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file)
 - **LOW.** "No constructor states EVEX.b beside a gather's opmask" has been false since D589: `Op.evexkm .bcst` over a gather is spelled, and halts. The two code comments that repeat the old sentence are for a later PR, so that nothing under this PR's K moves.
 - **NOTE.** D613 §3 now names the seal by its hash and says the first head pass was slow too.
 - Checked by reading `step`, not by running it: `erOk`'s arms admit every `.fma` at EVEX.512, and `stepEvexBcst` asks only for a broadcast width and a memory operand.
+- **Two notes of the delta read at 04801e56, taken on the chain above #285 and not in it:** the new paragraph now sits after the list's own "This read" history, not between the list and it; and README says `TRUSTBASE.md` gives the rule that admits the forms, where it said it names them (for `{1toN}` it gives a rule and two examples, not a list).
 
 ## D631 — The K of this chain, KZ14: its predictions, SEALED here before it runs (the review of #285, N1)
 
