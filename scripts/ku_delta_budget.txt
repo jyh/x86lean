@@ -341,3 +341,24 @@ X86.Opmask @ku 1571
 Tests.AnchorsKlogic @ku 218633
 Tests.AnchorsKmov @ku 198616
 X86.Kop @ku 47
+# Wave Z2's remainder (D571 to D612, D613's one PR): the 20 NEW units, the counts ku_delta printed on refusing them (CI run 50422689757 (eda86f84, dispatched, n = 4 ku shards, base c3cea76a)), copied by script from its shard records and checked against its log.
+Tests.AnchorsEvexFk @ku 41187147
+Tests.AnchorsEvexGather @ku 1937398
+Tests.AnchorsEvexKb @ku 103883739
+Tests.AnchorsEvexKc @ku 26568526
+Tests.AnchorsEvexKd @ku 28908789
+Tests.AnchorsEvexKf @ku 32573706
+Tests.AnchorsEvexKm @ku 65031027
+Tests.AnchorsEvexMd @ku 24661318
+Tests.AnchorsEvexMm @ku 37200235
+Tests.AnchorsEvexMovB @ku 12827558
+Tests.AnchorsEvexRs @ku 81168973
+Tests.AnchorsEvexSae @ku 9274739
+Tests.AnchorsEvexScatter @ku 3650260
+Tests.AnchorsEvexSd @ku 37019967
+Tests.AnchorsKcmp @ku 10441229
+Tests.AnchorsKmask @ku 3823687
+Tests.AnchorsKsel @ku 4765818
+Tests.AnchorsKstore @ku 33694059
+Tests.AnchorsVexSilBM @ku 2033753
+X86.Vsib @ku 1088

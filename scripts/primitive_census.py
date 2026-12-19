@@ -580,6 +580,8 @@ SILICON_PATHS = (
     ("mk_vexsilz_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D429: set AA, the VEX variable blends (`x_vpblendvb*`, `x_vblendvp{s,d}*`).
     ("mk_vexsilaa_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
+    # D609: set CR, the six blends with a memory second source, the same probe.
+    ("mk_vexsilbm_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D430: set AB, part A (`x_vps{r,l}ldq256_*`, `x_vbroadcasts{s,d}*`, `x_pblendw128_*`, `x_vblendps*`).
     ("mk_vexsilab_rows.py", "vexsile_probe.c", "x_", r'^  \{"[^"]+", (x_\w+), \{0x[0-9a-f]+ULL'),
     # D431: set AC, part B (`x_vperm{d,ps}256_*`, `x_vpermilps*`, `x_vpackusdw*`, `x_packusdw128_*`).
@@ -632,6 +634,9 @@ SILICON_PATHS = (
     # refuses every EVEX encoding (D483 P1). Its own probe (six ZMM registers, a buffer). Its row lines carry the function
     # and its `_at` label, so the regex names both.
     ("mk_evexmov_rows.py", "evexmov_probe.c", "e_", r'^  \{"[^"]+", (e_\w+), e_\w+_at, '),
+    # D578: set BZ (Z2-5b), the byte and word moves (`n_dqu{8,16}_{x,y,z}_{r,l,s}_*`), through set AT's writers and probe; x86isa refuses
+    # every EVEX encoding. Registered LATE (z72): `--silicon-join`, a step of ci.yml's `build` job, was red on every branch from D578 on.
+    ("mk_evexmovb_rows.py", "evexmov_probe.c", "n_", r'^  \{"[^"]+", (n_\w+), n_\w+_at, '),
     # D484: set AU, the rest of class B (`b_vp{xor,or,and,andn}{d,q}_*`, `b_v{inserti,extracti,broadcasti}32x4_*`); x86isa
     # refuses every EVEX encoding (D484 P1). Set AT's probe and row format.
     ("mk_evexb_rows.py", "evexmov_probe.c", "b_", r'^  \{"[^"]+", (b_\w+), b_\w+_at, '),
@@ -705,6 +710,17 @@ SILICON_PATHS = (
     # too, name-distinct, read by row 244's gate, D542 §1); x86isa refuses every EVEX encoding (D542 P1). Set BC's probe
     # (the FP frame), set AT's four features.
     ("mk_evexrnd_rows.py", "evexfp_probe.c", "r_", r'^  \{"[^"]+", (r_vrndscalepd\w+), r_\w+_at, '),
+    # D584: set CD (Z2-8), the exponent extracts (`g_vgetexp<ps|pd>_<x|y|z>_*`) and `{sae}` alone (`sae_*`, whose functions are
+    # the same mnemonics' or set BC's, so the plain ones are read here); x86isa refuses every EVEX encoding. Set BC's probe.
+    ("mk_evexsae_rows.py", "evexfp_probe.c", "g_", r'^  \{"[^"]+", (g_vgetexp\w+), g_\w+_at, '),
+    # D586: set CF (Z2-10), the mantissas (`g_vgetmant<ps|pd>_<x|y|z>_<imm>_*`); its min and max functions are evexMinMaxTable's, whose
+    # `siliconTable` rows are the VEX twins' (set AK2), as class A's sets are not read here. Set BC's probe.
+    ("mk_evexmm_rows.py", "evexfp_probe.c", "g_", r'^  \{"[^"]+", (g_vgetmant\w+), g_\w+_at, '),
+    # D596: set CN (Z2-14), VREDUCE, VRANGE and VRNDSCALE at a nonzero scale (`rs_<mnemonic>_<x|y|z>_<imm>_*`); x86isa refuses every EVEX
+    # encoding. Set CE's probe.
+    ("mk_evexrs_rows.py", "evexkf_probe.c", "rs_", r'^  \{"[^"]+", (rs_\w+), 0x'),
+    # D597: set CO (Z2-14), VSCALEF (`sd_vscalef<ps|pd>_<x|y|z>_*`); its VDIV functions are evexLaneTable's. Set CE's probe.
+    ("mk_evexsd_rows.py", "evexkf_probe.c", "sd_", r'^  \{"[^"]+", (sd_vscalef\w+), 0x'),
 )
 
 

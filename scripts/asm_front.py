@@ -332,6 +332,11 @@ def translate(addr, n, text):
             return done(lambda: f".call (.rel {bv(d)})")
         return done(lambda: f".jcc .{CC[mn[1:]]} {bv(d)}")
 
+    # D600 §7: `rep ret`, the padded return compilers emit (`repz ret` to GNU). The processor ignores the prefix on a near return, and x86isa
+    #   runs it as RET (record 59).
+    if mn in ("rep", "repz") and len(words) == 2 and words[1].strip() in ("ret", "retq"):
+        return done(lambda: ".ret")
+
     # `rep` + a string op (the O60 widening, see CORE): its operands are implicit (rsi, rdi, rcx), so it is read here,
     #   before the operand parser, which would take `movsq` for an operand
     if mn == "rep" and len(words) == 2:
@@ -347,7 +352,7 @@ def translate(addr, n, text):
                 r, w, h = _reg(acc[0].strip())
                 if r == "rax" and not h:
                     return done(lambda: f".repstrop .rep .{gm.group(1)} .{w}")
-        raise Refused(f"{what}: `rep` is translated for movs/stos/lods only")
+        raise Refused(f"{what}: `rep` is translated for movs/stos/lods and ret only")
 
     # every other form: AT&T operands, source first
     ops = [operand(t) for t in _split_operands(words[1])] if len(words) > 1 else []
@@ -803,6 +808,10 @@ def translate_arms():
         ("LLVM's own-line lock, joined, lands on the Ea", 0, 3, "lock incl (%rbx)",
          "⟨.un .inc .d (.mem { base := (some .rbx), index := none, scale := .s1, "
          "disp := (0x0000000000000000#64), ripRel := false, seg := none, lock := true }), 3⟩"),
+        ("a padded return is RET, with the prefix in its length", 0, 2, "rep		retq", "⟨.ret, 2⟩"),
+        ("a padded return, GNU's spelling", 0, 2, "repz ret", "⟨.ret, 2⟩"),
+        ("`rep` on a form that is not a string move or a return", 0, 4, "rep addq %rcx, %rax", "REFUSED"),
+        ("`repz` on a string compare stays refused", 0, 2, "repz cmpsb %es:(%rdi), %ds:(%rsi)", "REFUSED"),
         ("a shift by one with no count", 0, 3, "shrq %rax",
          "⟨.shift .shr .q (.reg .rax false) (.imm8 (0x01#8)), 3⟩"),
     ]
@@ -829,6 +838,35 @@ f:\txorl %eax, %eax
 \tjmp 1b
 2:\tretq
 """
+
+
+def sign_extended_forms():
+    """[(AT&T text, the operand's width in bits)]: every form whose 8-bit immediate the processor sign-extends (`83 /n`, `6B`, `6A`), at -3."""
+    regs = {"w": ("%cx", "%ax", 16), "l": ("%ecx", "%eax", 32), "q": ("%rcx", "%rax", 64)}
+    out = [(f"{m}{s} $-3, {d}", w) for m in ("add", "or", "adc", "sbb", "and", "sub", "xor", "cmp") for s, (c, _a, w) in regs.items() for d in (c, "(%rbx)")]
+    out += [(f"imul{s} $-3, {src}, {a}", w) for s, (c, a, w) in regs.items() for src in (c, "(%rbx)")]
+    return out + [("pushq $-3", 64)]
+
+
+def sign_extended_arms(tools, tmp, value=-3):
+    """⭐ D603 (row 315): the encodings the corpus uses most and no differential vector runs. Each form is assembled and read back through every
+    disassembler here; the model's operand must be the immediate modulo the operand's width. `value` is what the operand is held to: the
+    selftest passes -4 as well, and then every form must be refused, so a comparison that cannot fail is seen."""
+    forms = sign_extended_forms()
+    src, obj = os.path.join(tmp, "imm8.s"), os.path.join(tmp, "imm8.o")
+    with open(src, "w", encoding="utf-8") as fh:
+        fh.write("\t.text\nf:\n" + "".join(f"\t{x}\n" for x, _w in forms))
+    subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", src, "-o", obj], check=True)
+    wrong = []
+    for name, tool in tools:
+        ins = [i for _label, body in parse_listing(objdump_text(tool, obj)) for i in body]
+        if len(ins) != len(forms):
+            return [f"{name}: {len(ins)} instructions read of {len(forms)} assembled"], len(forms) * len(tools)
+        for (a, n, text), (form, w) in zip(ins, forms):
+            got = translate(a, n, text)
+            if f"(0x{value % (1 << w):016x}#64)" not in got:
+                wrong.append(f"{name}: {form} -> {got}")
+    return wrong, len(forms) * len(tools)
 
 
 def translate_e2e(tmp):
@@ -904,6 +942,14 @@ def cmd_selftest():
     print(f"  {total - bad}/{total} arms as required")
     rc = 1 if bad else 0
     with tempfile.TemporaryDirectory(prefix="x86lean-b2self-") as tmp:
+        print("── the sign-extended 8-bit immediates, which no vector runs (D603) ──")
+        wrong, n = sign_extended_arms(tools, tmp)
+        blind, _n = sign_extended_arms(tools, tmp, value=-4)
+        for x in wrong[:6]:
+            print(f"  ✘ {x}")
+        print(f"  {n - len(wrong)}/{n} read as the value modulo the width; control: {len(blind)}/{n} refused against another value")
+        if wrong or len(blind) != n:
+            rc = 1
         asm, obj = os.path.join(tmp, "v.s"), os.path.join(tmp, "v.o")
         r = subprocess.run(["lake", "env", ".lake/build/bin/x86lean-diff", "emit-asm", asm],
                            capture_output=True, text=True, cwd=ROOT)

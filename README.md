@@ -1,9 +1,11 @@
 # x86lean
 
 A **user-level x86-64 ISA semantics in Lean 4** ([`X86/`](X86/)) — definitional,
-executable, kernel-checked, and differentially validated against ACL2 x86isa; the rows
-the differential cannot carry are kernel-pinned to SDM-derived rules read on real processors
-(`hwprobe/`); no co-simulation of `step` with hardware has been run ([`TRUSTBASE.md`](TRUSTBASE.md)).
+executable, kernel-checked, and differentially validated against ACL2 x86isa; what the
+differential cannot carry is refereed by real processors, on rows derived from the SDM (`hwprobe/`),
+and the kernel checks the model against most of those rows, not all (D612 in
+[`docs/DECISIONS.md`](docs/DECISIONS.md) says which forms rest on a theorem instead); no
+co-simulation of `step` with hardware has been run ([`TRUSTBASE.md`](TRUSTBASE.md)).
 Built from **public sources only** and licensed under **Apache-2.0** (see [`LICENSE`](LICENSE)).
 
 See [`PROVENANCE.md`](PROVENANCE.md) for every source and its licence,
@@ -30,10 +32,10 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **83 of the 163**
+total function `step`. Theorems in `X86/` apply `step` to **84 of the 169**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 44, so what those forms do not
-change is **proved** unchanged, not assumed; part of it for 24; only whether the
+change is **proved** unchanged, not assumed; part of it for 25; only whether the
 step halts for 13; and for 2 only that the step equals another form's, with no
 post-state stated. One of those 2 is `vex`, the constructor that carries the
 VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
@@ -69,7 +71,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 244 mnemonics in 1545 differentially tested forms, covering
+- **Instructions.** 244 mnemonics in 1645 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -108,23 +110,24 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 143809 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 152909 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  599 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  612 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 486 of the 599 are vector forms spelled
+  computed by a textbook SHA-256. 499 of the 612 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
   EVEX forms, D483 and D484, since Z3-C3 twenty-five more, D525, since Z3-C1 two more, D526, since Z3-C2 fourteen more, D527, since Z3-C5 two more, D529, since Z3-C6 six more, D531, since Z3-C7 eighteen more, D532, since Z3-C8 seven more, D534, since Z3-C11a two more, D536, since Z3-C11b one more, D537, since Z3-C11c two more, D538, since Z3-C9 one more, D540, and since Z3-C10a one more, D542).
   Each is checked by
   `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
-  processors — and the model is pinned to the same rows by `decide`. The rows
+  processors — and the model is pinned to most of those rows by `decide` (four
+  EVEX sets have no pin; `TRUSTBASE.md` names them). The rows
   are chosen, not swept over the pre-states, and none is counted in the 202
   above; `docs/COVERAGE.md` lists every one in its own table, and both counts
   here are read from it by `scripts/check_readme_snapshot.py`.
@@ -132,10 +135,15 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 ### What it does not cover — yet
 
 - **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no form that
-  reads or writes an opmask register but the four moves `kmovb`/`kmovw`/`kmovd`/`kmovq` (Z2-1, D567; set BU) and the logic and flags `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`/`knot`/`kshiftl`/`kshiftr`/`kunpck`/`kortest`/`ktest` (Z2-2, D569; set BV; the `Opmask:` line names those credited), no masked spelling, no `{sae}` alone, embedded rounding (`{er}`, on the register form at EVEX.512) only for
-  the 20 mnemonics of Z4-R (set BS, D557; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
-  source) only for the 19 mnemonics of Z4-B (set BR, D556; the `EVEX bcst:` line names them), and no EVEX mnemonic but
-  the fifteen of class B (the four moves, the eight logic spellings, `vinserti32x4`,
+  reads or writes an opmask register but the four moves `kmovb`/`kmovw`/`kmovd`/`kmovq` (Z2-1, D567; set BU) and the logic and flags `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`/`knot`/`kshiftl`/`kshiftr`/`kunpck`/`kortest`/`ktest` (Z2-2, D569; set BV; the `Opmask:` line names those credited) and the masked spellings (merge `{k}` or zero `{z}`) of Z2-3a's register-destination forms (D571; set BW; the census credits the 181 mnemonics of `hwprobe/mk_evexkw_rows.py`'s `POP`, and none with a broadcast, an embedded rounding or MXCSR arithmetic; since Z2-13, D594, the packed add, subtract and multiply too, MXCSR's flags from the selected elements alone; set CL, the `POP` of `hwprobe/mk_evexfk_rows.py`) and the masked stores of the eight EVEX moves that take an opmask (merge only; Z2-3b, D579; set CA; no masked extract or narrowing move to memory) and the gathers and the scatters, `vpgather{d,q}{d,q}`, `vgather{d,q}p{s,d}`, `vpscatter{d,q}{d,q}` and `vscatter{d,q}p{s,d}`, which exist only under an opmask (Z2-7, D581; set CC; the `Gathers and scatters:` line names them) and the results into a mask, `vpcmp[u]*` with an imm8 predicate, the named `vpcmpeq*`/`vpcmpgt*`, `vptestm*`/`vptestnm*` and `vpmov*2m` (Z2-4a, D573; set BX), and the
+  floating-point compares `vcmpp{s,d}` at all 32 predicates, plain and with `{sae}`, unmasked only (Z2-9, D585; set CE; the
+  `Opmask result:` line names those credited; an integer one of doublewords or quadwords also with a broadcast, Z2-13, D592; set CJ), the bit shuffle `vpshufbitqmb` and the FP classes
+  `vfpclassp{s,d}`, plain or under a write mask (Z2-11, D588; set CG; the same line) and the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` under a write mask (merge or zero) or none and the masks into a vector `vpmovm2*`/`vpbroadcastm*` (Z2-5a, D574; set BY; the `Opmask select:` line names those credited; a doubleword or quadword blend also with a broadcast, D592; set CJ), the compressions `vpcompress{d,q}`/`vcompressp{s,d}` to a register (Z2-13, D593; set CK; the same line), `{sae}` alone (on the register form at EVEX.512) only for those
+  compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` (Z2-8, D584; set CD), and `vrndscalep{s,d}` at every scale, `vreducep{s,d}` and `vrangep{s,d}` (D596; set CN; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
+  the 20 mnemonics of Z4-R (set BS, D557) and `vscalefp{s,d}` and `vdivp{s,d}` (set CO, D597; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
+  source) only for the 19 mnemonics of Z4-B (set BR, D556) and `vpmaxud` (set CM, D595; the `EVEX bcst:` line names them), each of these three modifiers under a
+  write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
+  the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
   128-bit lane: the packed-integer add, subtract, multiply, multiply-add, saturating, min/max and average
   kinds, `vpsadbw`, `vpshufb`, the packs and unpacks, and the eight FP logic spellings) and the 13 shifts of
@@ -169,9 +177,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `vpmultishiftqb`; the same token) and the 1 of class C's family C11b (the GF(2) affine transform
   `vgf2p8affineqb`; the same token) and the 2 of class C's family C11c (the conflict detection `vpconflictd` and the
   leading-zero count `vplzcntd`; the same token) and the 1 of class C's family C9 (the quadword alignment `valignq`;
-  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd` at scale 0; the same token)
+  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd`, at every scale since D596; the same token)
   and the 4 of class C's family C10b (the approximations `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps`,
-  register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token),
+  register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token) and the 2 of Z2-8 (the
+  exponent extracts `vgetexpps` and `vgetexppd`, D584; the same token) and the 2 of Z2-10 (the mantissas `vgetmantps` and
+  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line, and so are `vpmaxud`, D595, and
+  `vdivp{s,d}`, D597) and the 5 of D596 (`vrndscaleps`, `vreducep{s,d}` and `vrangep{s,d}`; the same token) and the 2 of D597 (`vscalefp{s,d}`; the same token),
   which Z1-2 to Z1-10, Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9,
   Z3-C10a and Z3-C10b model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
   alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522, D525, D526, D527, D529, D531, D532, D534,
@@ -386,7 +397,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 58 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 59 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -397,7 +408,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1545 vectors · 91 pre-states · 143809 cases · 0 unexplained · 0 oracle leaks
+1645 vectors · 91 pre-states · 152909 cases · 0 unexplained · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

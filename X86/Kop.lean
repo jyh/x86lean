@@ -36,6 +36,11 @@ theorem getK_setK_other (s : Cpu) (k j : KReg) (v : BitVec 64) (h : j ≠ k) : (
 @[simp] theorem setK_xmm (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).xmm = s.xmm := rfl
 @[simp] theorem setK_rip (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).rip = s.rip := rfl
 @[simp] theorem setK_ms (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).ms = s.ms := rfl
+@[simp] theorem setK_mxcsr (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).mxcsr = s.mxcsr := rfl
+@[simp] theorem setK_mmx (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).mmx = s.mmx := rfl
+@[simp] theorem setK_fsBase (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).fsBase = s.fsBase := rfl
+@[simp] theorem setK_gsBase (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).gsBase = s.gsBase := rfl
+@[simp] theorem setK_oracle (s : Cpu) (k : KReg) (v : BitVec 64) : (s.setK k v).oracle = s.oracle := rfl
 
 end Cpu
 

@@ -43993,6 +43993,125 @@ built once, read by both waves. Its WRONG IF was "the element-width table is not
   page §2) is not covered: the guard reads immediates, not forms. Its demand is 0 today. A form guard is Z4-N(a)'s to
   build with it, on the same sink.
 
+## D560 — Z4-N(a) (row 266, O4), SEALED BEFORE ANY BUILD: VDIVPS/VDIVPD at EVEX, the register forms at every length and `{er}` at EVEX.512, by dropping one guard; the lane is VEX's, refereed on silicon; set BT referees EVEX's geometry and the rounding control; the EVEX line rises by exactly 3. Built on paris/z4n-vdiv, off Z4's branch; it lands with Z2's PR (seat price page §4)
+
+### 1. The demand (the Z4-N price scan: the census pipeline over every group, the kernel included)
+- **3 instructions, all `{rn-sae}` on a zmm register form, unmasked, in `AVX-512 (embedded rounding, unmasked)`:**
+  vdivpd 1 (glibc) and vdivps 2 (x264, `%zmm16, %zmm17, %zmm17`).
+- vdiv* has NO other AVX-512 demand: 0 in the register-file bucket, 0 masked, 0 broadcast, 0 memory forms.
+- **IN, after the build, by `_decide` (never typed):** the register-file form becomes an A8 lane row (`silicon-evex`),
+  so `evexRndTable` can credit the 3.
+
+### 2. The change in the model: one guard dropped, the lane reused
+- `stepEvex`'s `.parith` arm halts on `op == .div` (D494 §2.1) and on nothing else. The lane it calls,
+  `vparithAll .div` (`SoftFloat.fdiv` per element), is the one VEX's register twins run (D437 F5). Its flag order,
+  ZE before DE, was read on two vendors at D269.
+- **Dropped on `.parith` only.** `.parithm .div` keeps its halt: VEX's memory twin refuses `div` (D437 F5), so the
+  memory form has no twin to reuse. `EvexOp.erOk` already admits `.parith _ _ .l512` for every op, so `{er}` on VDIV
+  needs no new form. Its docstring loses "VDIV's step still halts".
+
+### 3. The census
+- `evexLaneTable` gains vdivps and vdivpd, shapes `x,x,x · y,y,y · z,z,z` (no memory shape), and `evexRndTable` gains
+  the same two.
+- **The FORM guard (D559 §4's owed half):** the census credits (vdivpd, register file) for a memory form as well,
+  and that form halts. So `HALT_GUARDS` takes a form condition: an AVX-512 vdivps or vdivpd instance with an
+  addressing mode halts. Its Lean message, `vdivps/vdivpd: no EVEX form modelled (D494 §2.1)`, joins the tripwire's
+  presence check.
+
+### 4. Set BT (silicon; x86isa refuses every EVEX encoding, D481 §1)
+- Set BC's machinery (D494) with its two helpers WIDENED and not copied: `parse` takes `div`, and `ops` takes a kind
+  list. Set BC's own 392 functions and 784 rows must come out byte-identical.
+- **Functions:** VDIVPS/PD at EVEX.512 (registers 17-19 and 1-3), EVEX.256 and EVEX.128 (17-19), register sources only.
+  Each runs set BC's rows s0 and s1, as BC's arithmetic kinds do.
+- Then set BS's `{er}` rows (D557 §3: m, x and k at each of the four modes) on the two EVEX.512 register functions.
+- **The lane:** set AF's `lane_op` (mk_rows' `arith` div, refereed at VEX). The second derivation is set AF's `tb_lane`,
+  widened to exact division: a zero divisor has no say.
+- **s0's top lane carries the division specials:** x/0 (ZE), 0/0 (IE), ∞/∞ (IE), an SNaN, a denormal over zero (D269:
+  ZE before DE), an overflow and a tiny quotient.
+- **Wrong models, each to disagree on rows it names:**
+  - (w1) ZE never raised;
+  - (w2) DE before ZE;
+  - (w3) 0/0 read as ZE;
+  - (w4) the 512-bit form computing only the low 256 bits;
+  - (w5) `{er}` honouring MXCSR.RC;
+  - (w6) `{er}` writing the flags.
+
+### 5. PREDICTED, before any build
+- Set BC regenerates byte-identical (392 functions, 784 rows).
+- Set BT HOLDS on both vendors: 0 disagreements and no fault, the plant red at its row, plant-op refusing.
+- **The EVEX line rises by exactly 3: 42,315 → 42,318** (glibc +1, x264 +2). The register-file bucket's credit +0.
+  FEAT, the masked and broadcast buckets, covered, silicon, VEX and bound are all equal in every column.
+- `HALT GUARD` reads 0 credited crossings, the form guard included.
+- clang assembles `{rn-sae}` on vdivps and vdivpd at EVEX.512 and refuses it at .128 and .256, so `d557_erOk_is_clangs`
+  extends to 153 forms.
+
+### 6. WRONG IF
+- Silicon reads any set BT row differently from both derivations.
+- Set BC moves by one byte.
+- The census moves by anything but 3, or on a line other than EVEX.
+- clang disagrees with `erOk` on a VDIV form.
+
+### 7. Step 1 BUILT: the model takes the register arm, and the census's FORM guard; the CREDIT and set BT are OWED (deferred to Z2's build phase, seat price page §2's re-price)
+- **The model.** `stepEvex`'s `.parith` drops its `div` guard, and `.parithm .div` keeps its halt. `EvexOp.erOk`'s
+  docstring is updated.
+- **What depended on the halt, measured by the build.** The first full build (`saltbuild` rc 1, 133 of 135 targets)
+  failed in exactly one unit, `Tests.AnchorsEvexFp`, on three of D494's own pins of the exclusion:
+  - `d494_div_halts` stated both arms' halts;
+  - `d494_table_is_the_kinds` fixed `evexLaneTable`'s tail;
+  - `d494_div_has_no_row` said no A8 row is VDIV.
+  No theorem in `X86/` and no other unit read the halt.
+- **The ORDER, corrected before any commit.** The first build also carried the credit rows (`evexLaneTable` and
+  `evexRndTable` +2 each). That is out of order against D556 and D557, which credit only after silicon HOLDS (§6, then
+  §7 and §8). It would have credited +3 with no referee: set BS's derived IN took the two names, and its generator
+  crashed on them, because set BC's `parse` has no `div`. The rows are taken out.
+  - With the rows out, `d494_table_is_the_kinds` and `d494_div_has_no_row` hold unchanged.
+  - `d494_div_halts` is restated as `d560_div_mem_halts`, the memory arm only.
+- **The census half of §5, read EARLY with the rows in, then withdrawn with them.** Regenerated against the corpus, the
+  document's "Implemented at EVEX" read glibc 5,745 → 5,746 and x264 1,676 → 1,678, so **+3, exactly as sealed**. The
+  only other movement was the per-name miss list re-keying each VDIV instance from its `(vector operand)` key to the
+  bare name, with totals equal. `HALT GUARD` read 0 credited in every column. The selftest passed 426 arms once three
+  D557 examples moved from `vdivpd` to `vminpd`/`vminps`; those edits are withdrawn with the rows. This is re-run when
+  the rows return after set BT holds.
+- **The FORM guard (§3), built.** `HALT_GUARDS` rows are now `imm8` or `form`. `vdivps` and `vdivpd` halt on an
+  addressing mode (`is_mem_form`), at VEX (D361, D434) and at EVEX (D494 §2.1).
+  - Four new `halt_imm` arms: two memory forms halt, a `{rn-sae}` register form and a VEX.128 register form run.
+  - The tripwire's presence check now reads every guarded message, not only those naming an imm8, so the form row's
+    message is checked present.
+  - The red probe gains a mutant that drops the form guard.
+  - Measured on the corpus: every memory-form `div` instance is legacy scalar `divsd`/`divss`, which is `mapped` and
+    differentially covered, so **0 VEX or EVEX `vdiv*` instances have a memory operand**.
+- **Owed, in order, at Z2's build phase:**
+  - set BT, priced at 3-4 h because sets BC and BS carry SEALED counts (D494 §2.3; D557 §6). It is either BC's pipeline
+    rebound to two register-only `div` kinds, or BC and BS grown under a new seal;
+  - silicon on both vendors;
+  - then the credit rows and their two table theorems;
+  - the census re-read against §5;
+  - and `d557_erOk_is_clangs` widened to 153 forms.
+- **Gates at this commit:**
+  - full tree `saltbuild` EXIT 0, 162 jobs, 0 tagged errors; `docs/COVERAGE.md` regenerates unchanged;
+  - census selftest PASS, 424 arms (420 + the form guard's 4); `--check` CLEAN against the committed document, whose
+    mapping did not move;
+  - red probe PASS, control plus 78 mutations;
+  - the set BC and BS generators' selftests, both anchors checks, `check_evex_elem`, `check_readme_snapshot`,
+    private-paths, infra-names, coverage-prose and claims all green.
+
+### 8. Row 266: CI 50120571421's one red (kernel_drift --selftest, B3, rc 2) is this BRANCH TIP's history shape, not its content (12-17 PST)
+- **What B3 read:** master's ledger row for base ec73f2c5 (#271's merge) names head bfe70121, #273's branch. On master's
+  first-parent chain that row slides past #272 (2d933f5c, no reading input) onto #273's merge. This branch forked after
+  #272 and took #273 only through its second-parent merge of master (5677ce7d). So on this tip's own first-parent chain
+  the step after ec73f2c5 never reaches bfe70121, and `gap()` refuses the row as WRONG.
+- **The plant that decided it:** a `git commit-tree` of this tip's tree with parents b4706fc7 (FIRST) and 5677ce7d, which
+  is the shape of a PR's merge ref. On it, `kernel_drift.py --selftest` reads rc 0, 158 of 158 arms; in B3 the 105 rows
+  are each used once and none is unexplained.
+- **So:** a `workflow_dispatch` on this branch reds B3, and the PR's own run (`pull_request`, master first) does not.
+  Nothing in this tree is repaired.
+- **Open, a design question, not a defect:** whether `gap()` should NAME a row whose base is on the chain and whose head
+  is reachable only through a second parent, rather than refuse it.
+
+### 9. SUPERSEDED by D597 (12-18 PST): this section is carried here from its branch, which is retired unmerged
+D597 reads VDIV's MEMORY form on silicon too, beside the register one, so both of the model's guards go and no form of VDIV halts at EVEX. The census's FORM guard (§3, §7) then has nothing to guard
+there and is not taken; VEX's memory twins still halt, and the corpus holds none. §4's set BT is set CO's VDIV half (D597 §3), with §4's wrong models.
+
 ## D561 — Z4's PR (row 267, O4), part 1: CI run 49680173542 (6fcbf72, dispatched) read by job, and Z4's 3 NEW units registered on all three surfaces (katmai, runner pool, `@ku`) BEFORE the K of record, each copied by script from what an instrument printed
 
 ### 1. CI run 49680173542, every job read (44 jobs: 41 success, 3 failure)
@@ -44923,6 +45042,347 @@ register. They are how compiled code combines and tests masks, so the masking la
 - A dated brief filename. It is the same rule's subject, but a needle for it trips this gate's own fixtures, so it is
   left to its own step.
 
+## D571 — Row 261, Z2-3a: THE MASKING LAYER on the register-destination, integer EVEX forms (F3 merge-masking, F6 zero-masking), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts the masking layer after F1. AKV priced it as the largest Z2 step (4-8 h) and the
+cross-cutting one: every EVEX register write goes through `setZmmEvex`, so masking is one select per element over that
+write. F1 is on this stack (Z2-1, Z2-2), so k0-7 can now be seeded and read.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, AKV's wrapper re-cut)
+- **Controls exact** at z2-2 adcb055b: 47,399 AVX-512 instructions through the pipeline, 4,826 opmask (D450 §3), and
+  F3 + F6 = 1,386 (AKV's 1,271 + 115).
+- ⚠️ A declared control delta: the wrapper sees 47,403 calls on AVX-512 lines, 4 above the census total. Master
+  b4706fc7 reads the same 47,403, so it is older than this stack; AKV's run at ef0085f8 read 47,399. It is outside the
+  opmask population, whose total is exact. Its cause is unread.
+- ⚠️ The scan's operand parser was wrong once: objdump's `# …` comment holds commas and parentheses, and `(%rdi,%rcx)`
+  holds a comma. Split on every comma, the first cut filed 131 register destinations as "other" and the masked stores
+  as loads. The figures below are from the corrected cut, which splits outside parentheses and drops the comment.
+
+| cell (family · destination · source · broadcast or rounding · MXCSR arithmetic · unmasked mnemonic has a row) | n |
+|---|---:|
+| F3 merge · register · register · none · no · yes | 672 |
+| F3 merge · register · memory · none · no · yes | 451 |
+| F6 zero · register · register · none · no · yes | 90 |
+| F6 zero · register · memory · none · no · yes | 4 |
+| **Z2-3a, this entry** | **1,217** (87.8 % of 1,386) |
+| `vmovdqu8`/`vmovdqu16` (no unmasked row: a new move kind), register destination | 100 |
+| masked stores (memory destination; merge only, since `{z}` to memory is #UD) | 27 |
+| FP arithmetic under a mask (25 of them with `{er}`) | 29 |
+| broadcast under a mask | 9 |
+| `vpcompressd` (a new operation) | 4 |
+
+- The heads of 3a: vpbroadcastq 219, vpbroadcastd 133 (memory sources), vpmultishiftqb 108, vpaddb 92, vpsubb 56,
+  vpalignr 36, vpmulhrsw 34, vpsrlw 30, vpmaxsw 16 (zeroing).
+- "Has a row" is the COVERAGE row of the unmasked MNEMONIC. It does not say that the unmasked EVEX form at that length
+  and operand shape is credited. So 1,217 is an upper bound on 3a's credit, and the exact figure is the census's own
+  (§4, P5).
+
+### 2. The design
+1. **`Op.evexk (k : KReg) (z : Bool) (e : EvexOp)`**, beside `evexb` and `evexr` (D556, D557). `stepEvex` is not
+   touched, so the proofs that unfold it and every EVEX anchor keep their statements, proofs and kernel costs.
+2. **`stepEvexMask k z e s nr`:**
+   - **#UD** when the form takes no `{k}` (`e.elem.mask = none`, or `noForm`), and when `k = k0`: EVEX.aaa = 0 means
+     unmasked, so `{%k0}` is not an encoding.
+   - **Not modelled in 3a** (a named `.unimplemented` halt): a memory destination (3b), and an arm that enters
+     `withSimd` (3c, the MXCSR question below).
+   - ⛔ *The next sentence is wrong for an aligned load (`vmovdqa32/64`, `vmovaps`) at a misaligned address whose mask selects
+     nothing: the processors run it (D579 §7, set CA). `EvexOp.maskAlign` corrects it on z2-6.*
+   - **Otherwise:** `s' := stepEvex e s nr`. If `s'` halted, the result is `s'`. Else, with `(len, r) := e.dstZ?`,
+     mask width `w`, `old := s.getZmm r`, `new := s'.getZmm r` and `m := s.getK k`: element i < len/w is `new`'s when
+     bit i of `m` is set, else `old`'s (merge) or zero (`z`). `s'.setZmmEvex len r v` then zeroes bits 511:len. Bits of
+     `m` at or above len/w are not read.
+3. **What the select relies on, each read at the tree before the build lands:**
+   - Memory is total (`Mem`, no fault), so loading a masked-off element adds no fault the processor would not take
+     (D556's assumption, unchanged).
+   - Each arm `dstZ?` names writes no vector register other than its destination.
+   - An arm that reads its destination as a source (vpternlog, the accumulators, the two-table permutes) reads it from
+     `s`, so `old` is the SDM's DEST before the instruction.
+   - ⛔ An MXCSR arm cannot be masked by a select: a masked-off element must raise no exception and set no flag, and
+     `withSimd` has already judged every element when the select runs. Hence 3c.
+4. **`EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)`** and **`EvexOp.mxcsr : EvexOp → Bool`** (the arms that enter
+   `withSimd`), each with NO catch-all, so Lean's exhaustiveness refuses a new arm without a row. A gate arm reads both
+   against the source: every `withSimd` site in `stepEvex` lies inside an arm `mxcsr` marks, and `dstZ?`'s register is
+   the one each arm passes to `setZmmEvex` or `setZmmEvex128`.
+5. **The census:** a masked form is credited when its unmasked form is credited and its cell is 3a's (a register
+   destination, no MXCSR arithmetic, no broadcast or rounding). The rule reads the credit the census already gives the
+   unmasked form, so no second list exists to drift.
+6. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). No existing frame seeds both: set
+   AT's frame seeds six ZMM registers, the flags and a buffer, and set BU's seeds k0-7, three GPRs, the flags and a
+   buffer. **Set BW** is a new frame: ZMM1-3 and ZMM17-19, k1-k7, the flags and a buffer, with ZMM and k read back.
+   Rows: per (mnemonic, element width, merge or zero), at two masks (alternating bits, and one with bits set at and above
+   len/w), both vendors.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BW's rows are refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Four wrong models are each refused on named rows: (w1) the select at the wrong element width; (w2) zeroing
+  read as merging; (w3) mask bits at or above len/w read; (w4) no select at all (the unmasked result).
+- **P4.** Every row is pinned by `decide` in a new `Tests/AnchorsKmask.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of 3a's cells whose unmasked form the
+  census credits. That count is derived from the committed census at step 2, written down, and then compared, before the
+  regeneration (D569 §9's order). It is at most 1,217.
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- An arm writes a vector register other than its destination. Then the select is per arm, not one layer (AKV §6).
+- A masked LOAD faults on silicon at a masked-off element. 3a's frame cannot produce one (its buffer is in range), so
+  this is 3b's question, and it is named here so that 3b inherits it.
+- A vendor disagreement. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+
+### 5. Step 1a BUILT: the model's arms and the tables' gate (silicon, pins and the census credit are step 1b and step 2)
+- **The arms:** `Op.evexk` (X86/Syntax.lean, with its `operands`, `anyLocked` and `mnemonic` rows and the case
+  `Op.anyLocked_eq` gains), `stepEvexMask`, `maskSelect` and `elemMask` (X86/Semantics.lean, beside `stepEvexRnd`), and
+  `step`'s dispatch row. `EvexOp.dstZ?` and `EvexOp.mxcsr` (X86/EvexElem.lean): 87 rows each, no catch-all. `dstZ?` is
+  `some` for 77 arms and `none` for 10: the stores, the memory extracts, `movgst`, `storeq` and `extr` (no register
+  destination), and two DECLARED by name, `movg` (a GPR or an XMM by `toXmm`) and `pmovdn` (its write is `.l512` over a
+  result whose VL is not an EVEX length). `mxcsr` marks 9 arms: `parith`, `parithm`, `fma`, `fmam`, `cvtpk`, `cvtpkm`,
+  `prndscale`, `prndscalem`, `pbound14`. Tests/Coverage.lean's `isMemDestVector` gains its row in the same commit.
+- **The gate, `scripts/check_evex_mask.py`** (CI's build job, after the element-width table; preflight runs it from
+  ci.yml): D1 reads each `dstZ?` row against its arm's write in `stepEvex` (87 of 87 compared), D2 every `withSimd` call
+  against `mxcsr` in both directions, D3 the rows against `EvexOp`'s constructors. Comments and strings are stripped
+  first, because the first read of the step found `withSimd` named in three comments. CLEAN at this head. Its selftest:
+  7 plants (a wrong length, a row naming a source, a register write read as none, an MXCSR arm marked false, a plain arm
+  marked true, a `withSimd` CALL added to a plain arm, and the same word in a comment and a string, which must stay
+  clean) and the real tree as its control. Red backwards: with stripping removed the control and the stripper arm red;
+  with the register comparison removed the source-naming plant goes CLEAN.
+- **What the select relies on (§2.3), as read:** memory is total, D556's assumption, unchanged; each arm `dstZ?` names
+  makes exactly one vector-register write, to that register at that length (D1, 0 findings); so each arm reads its
+  destination from the input state, and `old` is DEST before the instruction.
+- **Driven on the model** (a scratch file through `lean_route`, not committed): `vpaddb` at 512 with k1 = 0x5555…, the
+  destination's bytes 0xAA and the sum's 0x11, reads 0xAA11AA11 in its low 32 bits merged and 0x00110011 zeroed; at 128
+  under a mask with bits 15:0 clear and every higher bit set, the low 128 bits keep 0xAA and bits 511:128 are zero (the
+  mask's bits at and above 16 are not read); the unmasked form reads 0x11 throughout; `k0` halts (#UD); an MXCSR arm and
+  a store halt with their named reasons.
+- **P1 HELD for the arms:** the build's last edit was a docstring, and the build after it is `saltbuild EXIT=0` (yukon, 12-17 14:13:42-14:27:00 PST), 171 jobs,
+  0 tagged errors (both orders). No existing proof was edited except `Op.anyLocked_eq`, a `cases` over `Op` that gains
+  the new constructor's case. `check_evex_elem.py` reads CLEAN (its A1, no catch-all, reads the two new tables).
+- **README's count corrected in the same act:** `check_readme_snapshot` read 163 against `inductive Op`'s 164, and the
+  sentence now reads 164. A census of "163" over every tracked text file, flattened across line breaks (DECISIONS and
+  QUEUE excluded), finds no other copy about `Op`. `check_prose_lean` reads the stack's 8 findings; the README one now
+  keys the corrected sentence. They are owed as non-author re-reads at the PR, as before.
+- **Owed:** step 1b (set BW: the frame, the rows, both vendors, `Tests/AnchorsKmask.lean`) · step 2 (the census credit
+  and P5's count, derived before the regeneration) · P6.
+
+### 6. Step 1b's design: set BW in two parts, because the mask WIDTH is per mnemonic and no oracle reads it
+- **The question the design answers.** `check_evex_elem.py` checks the element-width table's broadcast column against
+  x86isa and the presence of `{k1}` against LLVM, and prints beside its verdict: *"NOT CHECKED: the mask WIDTH … Z2's
+  silicon sets referee it"*. The census credit of step 2 (§2.5) credits each 3a mnemonic by its row in that column, and
+  the column differs from the broadcast width exactly where a mistake is easiest (`vpmultishiftqb` and
+  `vgf2p8affineqb` mask bytes and broadcast a quadword; `vcvtdq2pd` masks quadwords). Silicon support is per mnemonic:
+  rows over `vpadd*` alone would test the select and leave every other mnemonic's width unrefereed.
+- **The population, derived from the model:** the `EvexOp` arms whose `dstZ?` is `some` and whose `mxcsr` is false,
+  read through `check_evex_mask.py`'s own parser: 77 − 9 = **68 arms** (the 9 MXCSR arms are all among the 77). Each
+  arm's mnemonics and their mask widths come from the table itself, through `check_evex_elem.py`'s emission.
+- **BW-L, the layer (pinned):** `vpadd{b,w,d,q}` at 128, 256 and 512, merge and zero, two masks each (alternating bits,
+  and one with bits set at and above len/w), and one row whose destination is also its first source (§2.3). Expected
+  values from `mk_evexa_rows.step` (the unmasked sum) and a Python `select` written from §2.2; each row pinned by
+  `decide` in `Tests/AnchorsKmask.lean` (P4) and refereed on both vendors (P2). w1-w4 (P3) are refused here, by name.
+- **BW-W, the widths (refereed, not pinned):** for every mnemonic of the 68 arms that the census credits unmasked, one
+  register form at 512 and one at 128, merge and zero, under the same two masks. The probe runs the UNMASKED form on the
+  same inputs first and compares the masked result with `select(old, unmasked, k, w, z)`, `w` being the model's mask
+  width for that mnemonic, written into the rows header by the generator from the table. Its claim is exactly the
+  column's: on this silicon, masking that mnemonic is the select at width `w`.
+  - **A departure from P4, declared:** BW-W's rows are not pinned. A pin states the model's result against an expected
+    value, and BW-W has none to give: its expected value is the silicon's own unmasked result, which no generator
+    models for every mnemonic. The model's side of BW-W is the table row, which the generator reads from the source.
+  - **WRONG IF (added):** a BW-W row reads a disagreement that BW-L's layer rows do not explain. That is a width row of
+    the table, not the select, and the fix is the row.
+- **Build order:** the frame and BW-L first (set AT's guard and PRE/POST, k1-k7 seeded and read back as set BU does,
+  one probe), then BW-W on the same frame, then the hwprobe.yml steps for both vendors, then the pins.
+
+### 7. Step 1b, part BW-L: the silicon side BUILT (12-17 PST); its hwprobe run is read in §8
+- **`hwprobe/mk_evexk_rows.py`:** 52 rows, one function each: `vpadd{b,w,d,q}` × EVEX.512/.256/.128 × merge/zero × two
+  masks (ALT 0x5555…; HIGH, an irregular pattern below len/w and every bit at and above it set), 18 <- 17, 19 with the
+  opmask rotating through k1-k7, plus one row per mnemonic whose destination is its first source (17 <- 17, 19).
+  - Expected values: set AV's textbook (`mk_evexa_rows.step`) for the unmasked sum, then `select`, written from the
+    SDM's masking pseudocode, independently of the Lean model.
+  - Bytes: clang's assembly of each row's text (`--bytes`, re-assembled by the selftest), and for the 48 rows with a
+    set-AV unmasked twin, that twin's bytes with P2's `z` and `aaa` set. The two agree on all 48.
+  - P3's four wrong models, each refused on named rows (`--refuse-wrong`): w1, the wrong width, 46 rows; w2, zeroing
+    read as merging, 21; w3, the bits at and above len/w read, 8; w4, no select, 46.
+  - Selftest, 18 arms. Red backwards: a P2 edit that drops `z` reds the twin arm; a seed that is not the declared mask
+    stayed GREEN, so an arm now checks each row's opmask register against its declared mask, and reds on that mutant;
+    a moved `K_OUT` reds the committed-asm arm.
+- **The frame:** set AT's PRE/POST with k0-k7 seeded from 784 and read back to 848 by `kmovq`, which writes no flag. An
+  arm requires the frame minus its 16 `kmovq` lines to equal set AT's text byte for byte. `evexk_probe.c` asserts the
+  struct offsets at compile time.
+- **`hwprobe/evexk_probe.c`:** compares all six ZMM registers whole, all eight k registers, the six flags and the
+  whole buffer. It refuses (exit 2) on a function whose bytes are not the declared ones, and (exit 3) without AVX512F,
+  BW and VL or XCR0's AVX-512 state, a subset of set AT's guard, so it runs where EVEXMOV is present. Built for x86-64
+  here with `-Wall`, no warning; under Rosetta it refuses rc 3, as it must.
+- **CI:** four `hwprobe.yml` steps after set BV's (the build and plants; the controls, the plant reds exactly its row
+  and the wrong-byte plant refuses rc 2; the referee, its row count read from `--summary`; the artifact), and
+  `mk_evexk_rows.py --selftest` in ci.yml beside set BV's.
+- **Owed:** §8 (read: P2 HELD on both vendors) · BW-W (§9).
+- **The pins, BUILT (0e3bda28):** `Tests/AnchorsKmask.lean`, 52 theorems by `decide`, one per row, generated by
+  `mk_evexk_rows.py --anchors` and gated by its `--check` (ci.yml). The pre-state is set AT's `emPre` with k0-k7 written
+  into `Cpu.kmask` by field name, judged by `emAgrees` and the eight k registers unchanged. Elaborated through
+  `lean_route` at this tree: rc 0, err=0. One false pin (the first row's expected destination, one digit flipped) reds at
+  its own `decide` line, err=1. A NEW unit, registered on every surface before Z2-3's K.
+
+### 8. P2 HELD for BW-L and BW-W on both vendors (hwprobe, 12-17 PST); P3's wrong models refused
+- **The draws:** ubuntu-latest runners differ per run, so a leg's vendor is what its `brand` line printed. The first run
+  (50185991605, 44513502) drew an AMD EPYC 7763, which has no AVX-512, and the macOS leg drew Intel without it. EVEXMOV
+  was absent on both legs, set BW's referee and controls were skipped, and every `-ran` job failed. It refereed nothing,
+  so it disagreed with nothing. Three more runs were taken.
+- **BW-L (52 rows):** AMD EPYC 9V74 (50187061036 at 0e3bda28, and again 50188818899 at 24189a2c) and Intel Xeon 6975P-C
+  (50186998030 at 44513502): `rows 52 disagreements 0` on each.
+- **BW-W (358 rows, 179 mnemonics):** Intel Xeon Platinum 8573C (50188066073 at 24189a2c) and AMD EPYC 9V74 (50188818899):
+  `rows 358 disagreements 0 skipped 0` on each. So on both vendors the mask width of every census-credited 3a mnemonic
+  is the one the model's table gives it, and no row needed a feature its processor lacked.
+- **The controls, on every leg that read:** BW-L's plant reds exactly its row (rc 1, `DIFF … ZMM REGISTERS DIFFER`).
+  BW-W's plant, `vpmultishiftqb` at twice its width, reds exactly its row (rc 1, `DESTINATION DIFFERS`). Each
+  wrong-byte plant refuses the run (rc 2) on its named function.
+- **P3:** the four wrong models are refused by the generator's own rows (§7: w1 46, w2 21, w3 8, w4 46). BW-W adds a
+  w1 for every mnemonic, refereed by silicon: a width other than the table's would have read DIFF on its row. The
+  plant shows that the probe reads such a row as DIFF.
+
+### 9. Step 1b, part BW-W: the mask width of every credited 3a mnemonic, BUILT (silicon side)
+- **The population, derived:** 179 mnemonics (mask width 8: 22, 16: 37, 32: 67, 64: 53). They are the census-credited
+  ones whose `EvexOp` arm is among §6's 68, at the width the model's table gives each, `noForm` rows left out. `POP` is
+  written by `mk_evexkw_rows.py --population` (`check_evex_elem.py`'s emitter on the built model, `check_evex_mask.py`'s
+  parser on the source) and re-derived by `--check-population` in ci.yml's element-width step. Local: OK, 179 = 179.
+  Changing `vpmultishiftqb`'s width 8 to 64 in a copy reds it, rc 1.
+- **The rows:** two per mnemonic, 358, each a PAIR of functions, the unmasked text and the same text with
+  `{%kN}` (and `{z}`). The text is the first, in file order, of the committed set-AT-frame `.S` files with a register
+  destination and only frame registers, `(%rbx)` and an immediate (no `{`): one at the largest destination length, merge
+  and ALT, and one at the smallest, zero and HIGH. All 179 have one: 171 a register form, 8 (`vbroadcast*x*`) a memory
+  source.
+- **The expectation is the processor's own:** `evexkw_probe.c` runs the unmasked function, then the masked one from
+  the same seeds, and requires the masked destination to equal the select of the unmasked result at the model's width.
+  Every other register, the flags and the buffer must equal the unmasked run's, and k0-k7 must be unchanged. No
+  textbook of 179 instructions is involved, so the claim is exactly the width column's.
+- **The bytes, two origins, equal on all 358:** each source `.S`'s unmasked bytes with P2's `z` and `aaa` set, and clang's
+  assembly of the masked text.
+- **CPUID per row:** a row carries its source set's requirement, read from that set's generator (VBMI, VBMI2, VNNI, GFNI,
+  CD, or set AZ's VPCLMULQDQ from its header), beside set AT's four. A processor lacking one SKIPS the row, prints it and
+  counts it. 280 rows need only set AT's four.
+- **The control:** `--plant` doubles one row's width, `w_vpmultishiftqb_z2_k3_m` (mask 8, broadcast 64), and that row
+  alone must red. `--plant-op` must refuse, rc 2.
+- Selftest, 12 arms. CI: four `hwprobe.yml` steps after BW-L's, and its selftest in ci.yml. Built for x86-64 with
+  `-Wall` and its plants, no warning; under Rosetta it refuses rc 3.
+- **Owed:** step 2 (the census credit, P5, its count derived before the regeneration) · P6 · the one NEW Lean unit's
+  registrations before Z2-3's K (Tests.AnchorsKmask; the probes are C, not units).
+
+### 10. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first):
+  - A new bucket, `AVX-512 (masked, register destination)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It
+    holds a non-k mnemonic whose operands carry `{%k1}`-`{%k7}`, no `{1toN}` and no `sae}`, and whose last operand is an
+    `%xmm`, `%ymm` or `%zmm` register. objdump's `# …` comment is dropped first, and the operands are split outside
+    parentheses (§1's two parser lessons).
+  - The credit: in that bucket, a mnemonic of set BW-W's population (`POP` in `hwprobe/mk_evexkw_rows.py`, 179
+    mnemonics) whose `AVX-512 (register file)` decision is `silicon-evex`. It is keyed as that register-file form is, the
+    way Z4-B's broadcast credit is.
+  - `POP` is the census-credited mnemonics whose `EvexOp` arm has a register destination, no MXCSR arithmetic and a
+    mask width, derived from the model and re-derived in CI (§9). So the credit is the population silicon refereed
+    masked, and no list is typed. The MXCSR exclusion of §2.5 is the model's `mxcsr`, not a regex over names.
+- **The count**, through the census's own pipeline at z2-3 7a7aa128 (a one-off scan outside this tree, the bucket
+  function wrapped):
+  - Controls exact: the AVX-512 total is 47,409, which is §1's 47,399 plus the kernel column's 10, a column §1's scan
+    left out. The opmask, broadcast or rounding bucket holds 3,344 before the split, D569 §9's figure. 13 predicate
+    controls are read first, among them a masked store, a masked broadcast, a masked rounding, a compare into a mask and
+    a `{%k1}` inside the comment.
+  - The new bucket holds 1,577 instances over 79 mnemonics. The old bucket keeps 1,767, and 1,577 + 1,767 = 3,344.
+  - **P5's count is 1,217**: coreutils +1, dav1d +632, ffmpeg +2, glibc +194, x264 +388, every other column +0. It
+    covers 64 of POP's 179 mnemonics. §1's bound is reached: every 3a instance whose mnemonic has a COVERAGE row is
+    credited unmasked and is in POP.
+  - In the new bucket but not credited: 360. Of these, 4 are `vmulps` (credited unmasked, but an MXCSR arm). The rest
+    have no credit unmasked: `vmovdqu8` 61, `vpblendmb` 60, `vpgatherdq` 54, `vpgatherdd` 46, `vmovdqu16` 39,
+    `vpblendmw` 35, `vgatherdpd` 23, and smaller. No POP mnemonic in the bucket lacks its register-file credit.
+- **Where the census counts the 1,217 today**, read in the same pass with each instance's decision in the old bucket
+  (D569 §9's miss: predict from where the gate counts, not from the credit): 989 are "outscope" (a name the model has, in
+  a bucket ruled out) and 228 are "unmapped" (a lane row's VEX name, which only the register-file rule maps). By column:
+  coreutils 1 outscope · dav1d 552 outscope, 80 unmapped · ffmpeg 2 outscope · glibc 83 outscope, 111 unmapped · x264
+  351 outscope, 37 unmapped. The 360 not credited keep their decision: a mnemonic with no credit maps in the new bucket
+  exactly as in the old.
+- **P5, in full, before the regeneration:**
+  - The EVEX line rises by exactly 1,217, by the columns above. Every moved key is one of the 64, rising by its count.
+  - In the same columns, "not mapped at all" falls by 80, 111 and 37 (dav1d, glibc, x264), and the out-of-scope total
+    falls by 1, 552, 2, 83 and 351 (coreutils, dav1d, ffmpeg, glibc, x264). Total, covered, silicon, VEX and bound are
+    equal in every column, and so is each memory-form figure.
+  - The bucket tables: the old bucket falls by 1, 912, 4, 246 and 414 in those columns, and a new row holds the same.
+  - `docs/P2-ROSTER.md` (its wave table is the assembly columns' demand by bucket): the old bucket's row falls 1,830 →
+    500, and a new row holds 1,330 (dav1d 912, ffmpeg 4, x264 414). It ranks sixth, after MMX, and every row below it
+    shifts by one. No other row's occurrences move.
+  - The census's forms stamp moves (set BW's probe forms, 6,835 → 7,603, are why `--check` reads stale at this head).
+
+### 11. Step 2 BUILT: the masked bucket and its credit (`scripts/demand_census.py`), and P5 measured
+- **The rule, as §10 wrote it:** `AVX512_MASK` and its predicate `avx512_masked_reg`, tested after the opmask-register
+  split and before the mask test, so the new bucket only takes what the old bucket held. Out of scope as its parent was.
+  `evex_mask_mnemonics` reads POP from `hwprobe/mk_evexkw_rows.py` as a literal (`ast`, never imported), and refuses an
+  absent or empty POP. `Model.evex_mask` holds it. `to_roster` maps a POP mnemonic to itself in the bucket, because the
+  lane members are VEX-table rows and not in `names_of`. `_decide` credits it under its register-file key and class.
+  `evex_mask_refusal` stops model load on a k mnemonic or a member without the `silicon-evex` register-file class.
+  The EVEX line's label names the new clause.
+- **One simplification against §10's wording:** the destination is the text after the last comma. A register
+  destination holds no comma, and a memory destination's tail (`%rcx)`, `4)`) is never a register. So splitting outside
+  parentheses cannot change this predicate's answer, and a mutant that removed it could not red.
+- **The ties, red against the old behaviour:**
+  - `--selftest`: PASS (it prints 466 arms), 491 ✔ lines against 462 ✔ and 1 red at 42677664 (`stamp-control`, the
+    census stale since set BW's probe forms). That is 28 new checks plus one flipped. The flipped one is `vmovdqa32 %zmm1,%zmm2{%k1}`, FEAT until now and
+    MASK by design.
+  - The 12 new bucket arms: a masked form in each spelling (spaced, `{z}`, xmm, a memory source, a comment that repeats
+    the mask). A masked store, also with an index inside the parentheses. A masked `{sae}`, a compare into a mask under a
+    write mask, `vpmovm2d`, and a `{%k1}` that appears only in the comment.
+  - Six class arms: a lane row and a siliconTable row credited; `vmulps` and `vmovdqu8` kept out; both credited rows' FEAT
+    spellings unchanged. Three key arms. The POP read equals the generator's. Each of the two refusals is driven. The
+    reader refuses an empty POP and a missing one, rc 2. And a report fixture: the EVEX line reads 6, `evex:vpaddb` 4 and
+    `vpmultishiftqb` 2, with the `vmulps` instance outside it.
+  - `census_redprobe.py`: 11 new mutations, each caught semantically, never by the stamp alone. They are: the split
+    dropped; each of the four predicate clauses weakened (broadcast, rounding/`{sae}`, comment, destination); the map rule
+    dropped; the credit dropped; the credit pooled into covered; the credit taken under the bare name; and each refusal
+    clause emptied. PASS: the control plus 94 of 94.
+  - The rules stamp sees POP. With `vpaddb` removed from the model's POP in memory, the stamp moves from 1d4b5932 to
+    22a12456, so `--check` reds until the census is regenerated. `mk_evexkw_rows.py`'s docstring now says the census reads
+    its POP.
+- **P5, measured against §10 at the regenerated census** (57 s; `--check` CLEAN at rules 1d4b5932, forms 7,603):
+  - HELD: the EVEX line rises by exactly 1,217: coreutils 90 → 91, glibc 6,814 → 7,008, dav1d 34,873 → 35,505, ffmpeg
+    226 → 228, x264 1,841 → 2,229. Every other column is unchanged. Per column, every moved key rises and none falls.
+  - HELD: "not mapped at all" falls 80, 111 and 37 (dav1d 688 → 608, glibc 16,220 → 16,109, x264 344 → 307). The
+    out-of-scope line falls 1, 552, 2, 83 and 351.
+  - HELD: total, covered, silicon, VEX, bound and all six memory-form figures are equal in every column, the kernel's
+    and the pooled one's included. The old bucket falls 1, 912, 4, 246 and 414, and the new row holds the same.
+  - HELD: `docs/P2-ROSTER.md` moves its wave table only. The old bucket's row falls 1,830 → 500, and the new row holds 1,330
+    at rank 6. The rows below shift by one, and no other row's occurrences move. Its `--check` is CLEAN and its selftest
+    passes.
+  - **MISSED in its letter:** the per-column "ranked list of mnemonics the model does NOT cover" moves too. I did not
+    write that down. A credited instance that was out of scope leaves its `m (vector operand)` row and joins the bare `m`
+    row, because `roster_mnemonic` folds the `evex:` key into `m`. Examples: dav1d `vmovdqa32` 5,956 → 5,986, `vpmulhrsw`
+    3,951 → 3,991. Per column the `miss_all` moves are exactly the out-of-scope share (dav1d 74 keys, glibc 28, x264 24,
+    coreutils 2, ffmpeg 2), and every column's `miss_all` sum is equal. This is D569 §9's miss again, one level down: a
+    prediction of where the gate COUNTS, written for its totals and not for its by-mnemonic lists.
+- **Gates read locally at this tree:** `p2_roster.py --selftest` and `--check`, `check_coverage_prose`,
+  `check_readme_snapshot` (both arms), `oracle_availability --check-encodings`, `check_evex_mask`, `mk_evexkw_rows
+  --selftest`: all rc 0. No `.lean` file moved, so the build, the kernel cost and P6 are as at 7a7aa128.
+- **Owed:** P6 · merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · the prose
+  (README, TRUSTBASE) · z2-3's own prose-Lean reads.
+
+### 12. The prose: README and TRUSTBASE
+- README's "what it does not cover" said "no masked spelling". It now names the masked spellings Z2-3a covers, the
+  register-destination forms credited for POP's 179 mnemonics, and the four kinds it does not: a memory destination, a
+  broadcast, an embedded rounding and MXCSR arithmetic. TRUSTBASE's list of what the model leaves out read "every masked
+  spelling" and "every masked form is wave Z2's". It now excepts Z2-3a's forms and says what `Op.evexk` computes. The old
+  sentence is annotated in place.
+- The census for the old sentences, flattened across line breaks over every tracked `.md`, `.tex` and `.lean` file
+  (DECISIONS, QUEUE, the two generated census files and the anchors excluded), finds no other copy. The `Syntax.lean`
+  docstrings "the masked spellings are wave Z2's" and "the masked forms are Z2's" describe `EvexOp`, which stays
+  unmasked: masking is `Op.evexk` over it, and it is also wave Z2. The Coverage notes' "unmasked, refereed by silicon"
+  describe what sets AT to BI referee, and each stays true.
+- `check_prose_lean` still reads z2-3's 8, the same hashes, so neither sentence is a new claim about a Lean result.
+  `check_readme_snapshot` and `check_coverage_prose` both read rc 0.
+- **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations before Z2-3's K · z2-3's own
+  prose-Lean reads.
+
+### 13. P6 HELD
+- The full differential at z2-3 7a61b936 (yukon, 12-17 18:32-18:39 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`. That is
+  record 58's whole-run line, field for field, as D569 §11's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail was stopped by pid after the verdict. No child was left, and the fleet lock is free.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure it named, and MISSED in its letter on
+  the by-mnemonic ranked lists (§11).
+- **Owed:** merge z2-2 forward after #279 lands · `Tests.AnchorsKmask`'s registrations (katmai after KZ11, `@ku` and the
+  runner pool) before Z2-3's K · z2-3's own prose-Lean reads at its PR.
+
 ## D572 — Z2's landing (rows 261 and 276, O4): Z2-0, Z2-1 and Z2-2 land as ONE PR under ONE K of record (KZ11), with every NEW unit registered on every surface before it; the stack merged forward, and row 275's arm merged in with the three history rows it owes
 
 ### 1. Why one PR (D566 §8)
@@ -44999,6 +45459,1391 @@ register. They are how compiled code combines and tests masks, so the masking la
 - **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
 - **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
 
+## D573 — Row 261, Z2-4a: integer RESULTS INTO A MASK (F2: VPCMP[U], VPCMPEQ and VPCMPGT, VPTESTM and VPTESTNM, VPMOV*2M), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts Z2-4, F2 (a result into a mask), after the masking layer. Z2-3a (D571) is built and refereed,
+and every one of its six predictions has been read. F2 is the largest opmask class still unmodelled: 1,566 instances,
+against the 360 that Z2-3a's bucket holds without credit. Masked code is usually a compare into a mask followed by a
+masked operation, and F2 is that compare.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, at z2-3 56978cb5)
+- **Controls exact.** The scan re-buckets each instance whose destination is a k register, so the census counts it once
+  by its own key. The opmask/broadcast/rounding bucket then reads 1,767, D571 §11's figure after the split. 1,566 of those
+  instances have a k destination. That is z63's K2 count of 1,544 plus its 22 "other" uses: each of the 22 is a K2 hidden
+  by objdump's `# …` comment after the destination, which the z63 regex did not drop (D571 §1's lesson again).
+
+| family (objdump spelling) | n | mnemonics | in Z2-4a |
+|---|---:|---:|---|
+| `vptestm*`, `vptestnm*` | 614 | 6 | 609 (not the 5 with a broadcast) |
+| `vpcmpeq*`, `vpcmpgt*` (named) | 448 | 6 | 448 |
+| `vpcmp[u]*` with a predicate (`vpcmpltub`, `vpcmpnleub`, `vpcmpneqb`, …) | 344 | 21 | 341 (not the 3 with a broadcast) |
+| `vcmp*ps/pd`, FP compares | 95 | 19 | no: MXCSR (Z2-4c) |
+| `vpmovb2m`, `vpmovw2m` | 40 | 2 | 40 |
+| `vpshufbitqmb` (BITALG) | 21 | 1 | no: a different operation |
+| `vfpclassps/pd` | 4 | 2 | no: FP classes |
+| **total / Z2-4a** | **1,566** | 57 | **1,438** |
+
+- 293 of the 1,566 carry a write mask, `… %k1 {%k2}`, and all 293 are in Z2-4a's families. By length, 4a's instances run
+  at xmm, ymm and zmm. 343 of the 1,438 take a memory source, about a quarter: 281 named compares (154 of them unmasked
+  at ymm), 54 predicate compares and 8 tests.
+- Every 4a mnemonic reads `unmapped` in the register-file bucket today: no 4a mnemonic has an unmasked EVEX form with a
+  vector destination, so the census has nothing to borrow a credit from. The named compares have VEX twins on the VEX
+  line (`vpcmpeqb` … under the bare name), and `vpcmpgtq` is a VEX.256 silicon row.
+
+### 2. The design
+1. **`KCmp`, a new inductive beside `KOp`:**
+   - `pcmp (p : CmpPred) (u : Bool) (w : ElemW) (len : EvexLen) (dst : KReg) (src1 src2 : ZReg)` and `pcmpm`, whose second
+     source is `ea`. `CmpPred` is the eight predicates of imm8[2:0]: eq, lt, le, false, neq, nlt, nle, true. VPCMPEQ*
+     and VPCMPGT* are `pcmp .eq` and `pcmp .nle` signed. Those are the same functions, and the SDM's pseudocode says so.
+   - `ptestm (n : Bool) (w) (len) (dst) (src1 src2)` and `ptestmm`. Element j is true when SRC1[j] AND SRC2[j] is nonzero,
+     or zero when `n` is set (VPTESTNM).
+   - `pmov2m (w) (len) (dst) (src : ZReg)`, register source only (the SDM defines no memory form): element j's sign bit.
+2. **`Op.kcmp (wm : KReg) (c : KCmp)`.** A write mask of `k0` means unmasked (EVEX.aaa = 0). `stepKCmp` sets bit j, for
+   j < len/w, to the predicate on (SRC1[j], SRC2[j]) ANDed with bit j of the write mask. Bits at and above len/w are
+   zero, and all 64 bits of `dst` are written (SDM: `DEST[MAX_KL-1:KL] ← 0`). `pmov2m` under a write mask halts #UD: the
+   form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. A `{z}` on a k destination is not
+   representable in `Op.kcmp`, so a decoder that met one would have to refuse it, and that is declared.
+3. **The memory form** reads len/8 bytes at its address, as each `EvexOp` `…m` arm does: memory is total (D556's
+   assumption, unchanged).
+4. **The census:** a new bucket, `AVX-512 (result into a mask)`, split out of the opmask/broadcast/rounding bucket. It holds
+   a non-k mnemonic whose last operand, after the comment and its `{…}` are dropped, is a k register, with no `{1toN}`
+   and no `sae}`. A new table, `kcmpTable` in `X86/Coverage.lean`, generates COVERAGE.md's `Opmask result:` line, and
+   its rows are credited in that bucket. **They are credited under `evex:<m>`, not the bare name.** The named compares'
+   VEX twins hold the bare names on the VEX line, and kmov's bare-name rule would put one key on two lines
+   (`kmov_refusal`'s clash). The EVEX line's report set gains the table's `evex:` names. Model load refuses a table that
+   disagrees with its line, or a row the bucket cannot hold.
+5. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). **Set BX** runs on set BW's frame
+   (ZMM1-3 and ZMM17-19, k1-k7 seeded and read back, the flags, a buffer), so no new frame is built. Rows are per
+   (family, element width, length, register or memory source, write mask or none). Each row's elements cover every
+   predicate both ways: equal, less, greater, and a pair whose signed and unsigned orders disagree (top bit set). The
+   write mask is irregular, with bits set at and above len/w, and the destination is seeded with all 64 bits set, so a
+   write that keeps any upper bit reads DIFF.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BX is refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Five wrong models, each refused on named rows: (w1) signed and unsigned swapped; (w2) the write mask ignored;
+  (w3) the destination's bits at and above len/w kept; (w4) VPTESTNM read as VPTESTM; (w5) imm8 read one off (lt as le).
+- **P4.** Every set BX row is pinned by `decide` in a new `Tests/AnchorsKcmp.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-4a's cells whose mnemonic is a
+  `kcmpTable` row, derived from the committed census at step 2 and written down before the change (D569 §9's order). It
+  is at most 1,438. Every line that counts those instances today moves with it, and each move is written down before the
+  regeneration: "not mapped", out of scope, the bucket tables, P2-ROSTER's wave table, and the by-mnemonic ranked lists
+  (D571 §11's miss).
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- Silicon keeps any destination bit at or above len/w. Then the SDM's `DEST[MAX_KL-1:KL] ← 0` is not what the processor
+  does, and the write is per length, not one rule.
+- A vendor disagrees. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+- A named compare and its `vpcmp` predicate twin differ on silicon. Then they are not one function, and `pcmp .eq` and
+  `pcmp .nle` split.
+
+### 5. The steps
+- Step 1a: `KCmp`, `Op.kcmp`, `stepKCmp`, and a gate that reads every arm's predicate and width against the source.
+  Step 1b: set BX, both vendors, and `Tests/AnchorsKcmp.lean`. Step 2: the census credit, its count first. Then P6, the
+  registrations of the new units on every surface, and Z2-4's K. Z2-4a stacks on Z2-3 (paris/z2-3-mask), whose PR
+  follows #279.
+
+### 6. Step 1a BUILT: the model's arms (silicon, pins and the census credit are step 1b and step 2)
+- **The arms:** `CmpPred` and `KCmp`, with `operands`, `anyLocked` and `mnemonic` and the lemma `KCmp.anyLocked_eq`
+  (X86/Syntax.lean, beside `KOp`). `Op.kcmp (wm : KReg) (c : KCmp)` with its `operands`, `anyLocked` and `mnemonic` rows
+  and its case of `Op.anyLocked_eq`. In X86/Semantics.lean, beside `stepEvexMask`: `kcElem`, `cmpPredHolds`, `kcmpBits`
+  and `stepKCmp`, and `step`'s dispatch row. Tests/Coverage.lean's `isMemDestVector` gains its row in the same commit (a
+  result into a mask never writes memory; its `Ea` is a source).
+- **One refinement of §2.1, as built:** `CmpPred` carries a ninth value, `gt`. The named VPCMPGT and signed `nle` are the
+  same function, but objdump spells one `vpcmpgtw` and the other `vpcmpnlew`. A form's mnemonic is what the census
+  joins on, so the spelling has to be in the syntax. `gt` is signed whatever `u` says (VPCMPGT has no unsigned form).
+- **The signed order** is the unsigned order of each element with its top bit flipped, so `cmpPredHolds` is Nat
+  arithmetic only, and `decide` can reduce it for the pins.
+- **Driven on the model** (a scratch file through `lean_route`, not committed). The bytes are FF/01, 03/04, 05/05 and
+  80/01, then zeros. Unsigned lt reads 0x2, signed lt 0xb, eq 0xfff4, signed gt 0, unsigned nle 0x9. Eq under a write
+  mask of 0x…00f0, whose bits at and above 16 are set, reads 0xf0. `true` at 512 over bytes reads all 64 bits. `true`
+  at 256 over dwords reads 0xff with the destination seeded all ones, so the bits above 8 are written zero. ptestm reads
+  0x5, ptestnm 0xfffa, and `vpmovb2m` 0x9. `vpmovb2m` under a write mask stops the model (#UD). The mnemonics read
+  `vpcmpnleub` and `vptestnmd`. All 14 values are the ones written beside them before the run.
+- **P1 HELD for the arms:** `saltbuild` through `lean_route` rc 0 (yukon, 12-17 19:06-19:2x PST), 172 jobs, 0 tagged
+  errors (both orders). No existing proof was edited except `Op.anyLocked_eq`, a `cases` over `Op` that gains the new
+  constructor's case. The first build named `w` as a binder 14 times, and Lean warned that it resembles `Size.w`. The
+  binder is now `ew`, and the rebuild reads 0 warnings in the new code (135 in all, against 151).
+- **README's count corrected in the same act:** `inductive Op` has 165 constructors, and the sentence now reads "83 of the
+  165". `check_readme_snapshot` reads CLEAN, and a census of "164" beside "constructor" over every tracked text file
+  finds no other copy.
+- **A departure from §5, declared:** §5 put "a gate that reads every arm's predicate and width against the source" in
+  step 1a. No second table exists for such a gate to read against: the arms ARE the definition, and a gate reading
+  them against the source reads the definition against itself. That check moves to step 1b: the set BX generator's
+  textbook is written from the SDM's pseudocode, independently of the model, and P4's pins compare the model with it on
+  every row.
+- **Owed:** step 1b (set BX on set BW's frame: `evexk_probe.c` already reads k0-k7 back, so the rows reuse it), both
+  vendors, `Tests/AnchorsKcmp.lean` · step 2 (the census credit, its count first) · P6 · the registrations.
+
+### 7. Step 1b BUILT: set BX and its pins (silicon, P2, is read at the hwprobe runs this push starts)
+⚠️ **The figures in this section are 18f1a3f0's (83 rows). §8 extends set BX to 119 rows and re-reads them.**
+- **The generator, `hwprobe/mk_kcmp_rows.py`: 83 rows**, one function each. The eight predicates, signed and unsigned, on
+  bytes at EVEX.512 (16) · lt and nle, signed and unsigned, on words, doublewords and quadwords at .512 (12) · unsigned lt
+  at .128 and .256 on each width (8) · the named eq and gt on each width at .512 and on bytes at .128 and .256 (12) ·
+  VPTESTM and VPTESTNM on each width at .512 (8) · VPMOV*2M on each width at each length (12) · write-masked under HIGH
+  (8, one whose write mask is its destination) · memory sources at `(%rbx)` (7; the named eq at .256 is the demand head,
+  masked and unmasked). The destination is seeded with all 64 bits set, so a kept upper bit reads DIFF; k0 is seeded at
+  random and is never a write mask. The k destination and the write mask each rotate through k1-k7.
+- **The elements.** The second source is drawn first (a register, or the buffer's bytes at `(%rbx)`), and each element of
+  the first is built against it: equal, less and greater under both orders, a pair whose top bits differ (the signed and
+  unsigned orders disagree), and a pair with no common bit. The selftest reads the coverage back from the rows: every
+  compare row of six or more elements (55) holds all four relations, every test row (12) a pair with a common bit and
+  one with none, every VPMOV*2M row (12) both top bits, and no want below len/w is all zeros or all ones but `false`'s and
+  `true`'s.
+- **The textbook** is written from the SDM's Operation sections, independently of the model: two's complement for the
+  signed forms (the model biases the top bit instead), the imm8 table, `=` and signed `>` for the named forms, AND
+  nonzero or zero for the tests, the top bit for VPMOV*2M, `IF k2[j] OR *no writemask*`, and zero at and above len/w.
+- **P3 HELD.** `--refuse-wrong`: (w1) signed and unsigned swapped, 39 rows · (w2) the write mask ignored, 8 · (w3) the bits
+  at and above len/w kept, 60 · (w4) VPTESTNM read as VPTESTM, 6 · (w5) imm8 one off, 40. Each is refused on named rows.
+- **The bytes** are clang's (`--bytes`, re-assembled by the selftest). Read back against each row: P2's `aaa` is its write
+  mask and `z` is clear, P2's `L'L` is its length, and each vpcmp row's opcode, imm8 and EVEX.W are the SDM's. Two of the
+  selftest's arms were red on their first run, and both times the expectation was wrong, not the bytes. (a) I wrote the
+  opcode as 3F/3E for every width; the SDM has 1F/1E for VPCMP[U]D and VPCMP[U]Q, and clang's bytes say so on all 14 d/q
+  rows. (b) I took clang's `vpcmpeqb` as an alias of `vpcmpb $0`; clang assembles it as the NAMED compare (opcode 74),
+  which is D573 §4's distinction. The alias arm now covers the predicates clang spells (36 rows) less signed eq, and a
+  separate arm requires the named eq's bytes to differ from the imm-0 form's (10 rows). clang refuses `vpcmpfalse*` and
+  `vpcmptrue*`, so every predicate row is written in the explicit-imm form.
+- **The probe, `hwprobe/kcmp_probe.c`,** is set BW's with rows carrying the k seeds and the k wants apart (set BW writes no
+  k register). Its guard adds AVX512DQ (VPMOVD2M, VPMOVQ2M), as set AV's does; the frame and the `kzio`/`kzop` lines are
+  set BW's, taken from `mk_evexk_rows.py`, so they cannot drift. It compiles and links for x86-64 here, -Wall clean, with
+  its two plant variants; it cannot run here (no AVX-512), and its guard refuses with rc 3, as designed.
+- **hwprobe.yml:** build and plants, controls (the plant reds exactly its row with K REGISTERS DIFFER; a wrong instruction
+  refuses the run), the referee (the row count derived from `--summary`), and the artifact, after set BW-W's steps, where
+  set AT's guard read AVX-512 present. **ci.yml:** `--selftest` and `--check` beside set BW's.
+- **P4 HELD.** `Tests/AnchorsKcmp.lean`, a new unit imported by `Tests.lean`: 83 theorems by `decide`, generated by
+  `--anchors` (`--check` OK), judged by `kcAgrees` (no vector register, flag or buffer byte moves, RIP advances, and the k
+  registers are the seeds with the destination's want written over). `lean_route build Tests.AnchorsKcmp` on yukon,
+  12-17 19:3x PST: `Built Tests.AnchorsKcmp (15s)`, saltbuild err=0, 0 tagged errors (both orders), no warning names the
+  file. So the model agrees with the textbook on every row. **The pin can fail:** a scratch copy of the first two
+  theorems, the second's want with one bit flipped, reads exactly one tagged error, at the flipped theorem.
+- **Owed:** P2 (both vendors; a draw without AVX-512 reads the set refused, not held) · step 2 (the census credit, its
+  count first) · README's and TRUSTBASE's opmask scope sentences, with the credit (README's "no form that reads or writes
+  an opmask register but…" does not yet name `Op.kcmp`) · P6 · the registrations of `Tests.AnchorsKcmp` beside
+  `Tests.AnchorsKmask`'s.
+
+---
+### 8. Set BX extended to the whole predicate grid: a demand check found 8 mnemonics without a row
+- **The check.** Step 2 will credit mnemonics, and silicon support is per mnemonic: a row of `vpcmpneqb` says nothing of
+  `vpcmpneqd`'s encoding. So before P5's count, the demand's mnemonics were listed through the census's own pipeline at
+  z2-4 18f1a3f0 (each Z2-4a instance re-bucketed under a tagged key, so the census's Counter counts it once). Control
+  exact: 1,438 instances (§1), 33 mnemonics, by family 448 named, 341 predicate, 609 tests, 40 `vpmov*2m`. **8 of the 33,
+  84 instances, had no set BX row:** `vpcmpneqd` 39, `vpcmplew` 24, `vpcmpnltd` 7, `vpcmpled` 5, `vpcmpneqw` 4,
+  `vpcmpleud` 2, `vpcmpnltuw` 2, `vpcmpnltq` 1. The plan's predicate rows covered every predicate on bytes only, and lt
+  and nle on the other widths.
+- **The extension.** The predicate rows are now the whole grid at .512, 8 predicates x signed and unsigned x 4 widths
+  (64 rows, which replace the 28), so every `vpcmp` mnemonic the model spells has a row of its own, demanded or not, and
+  step 2's table need not follow the demand. Set BX is 119 rows. A new selftest arm derives the 80 mnemonics of the SDM's
+  tables (the grid, the named gt, the tests, the four `vpmov*2m`) and requires each to have a row and no row another; all
+  33 demand mnemonics are among them.
+- **One seed made structural.** The row indices moved, and the `vpmovq2m` row at .128 (two elements) drew both top bits
+  set; the selftest's arm refused it. Element 0's top bit is now set and element 1's clear in every `vpmov*2m` row, the
+  rest from the irregular pattern.
+- **Re-read at 119 rows.** Selftest OK. P3: (w1) 51 rows · (w2) 9 · (w3) 96 · (w4) 6 · (w5) 76, each refused on named rows.
+  The vpcmp byte arm reads 77 rows, the alias arm 57, the named-eq arm 10. The probe and its plants compile and link
+  for x86-64, -Wall clean. The 83-row hwprobe run 50218953941 (at 18f1a3f0) is read for what it covers; P2 is judged on the
+  119-row set.
+
+---
+### 9. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first; §2.4):
+  - A new bucket, `AVX-512 (result into a mask)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It holds a
+    non-k mnemonic whose last operand is `%k0`-`%k7`, with no `{1toN}` and no `sae}` in the operands. objdump's `# …`
+    comment is dropped first, the last operand is the text after the last comma, and its `{…}` decorations are dropped.
+    It is tested after the opmask register instructions and the masked register-destination forms, and is disjoint
+    from both (a k mnemonic; a vector-register last operand).
+  - The credit: in that bucket, a mnemonic that is a `kcmpTable` row, under `evex:<m>`. `kcmpTable` (X86/Coverage.lean,
+    the next commit) holds the 80 mnemonics of the SDM's tables, each with its own set BX row (§8); the scan simulates
+    it by set BX's own mnemonics. The bucket is out of scope, as its parent is.
+- **The count**, through the census's own pipeline at z2-4 0291a79e (a one-off scan outside this tree; the bucket
+  function wrapped to return the planned bucket, so the census's Counter counts each instance once by its key):
+  - Controls exact: the AVX-512 total is 47,409 (D571 §10's), and the old bucket holds 1,767 before the split (D571
+    §11's). 14 predicate controls are read first: a compare into a mask in each family, one under a write mask, an FP
+    compare, a `{%k3}` inside the comment, and refusals for a broadcast, a `{sae}`, a k mnemonic, `kmovw`'s GPR source,
+    `vpmovm2d`, a masked vector destination, a masked store and a vector destination.
+  - The new bucket holds 1,489 instances over 44 mnemonics; the old keeps 278; 1,489 + 278 = 1,767.
+  - **P5's count is 1,438**: coreutils +2, dav1d +322, glibc +1,067, x264 +47, every other column +0. That is §1's
+    bound, reached: every Z2-4a instance is credited. 33 of the table's 80 mnemonics are credited: `evex:vpcmpeqb` 242,
+    `evex:vptestmb` 165, `evex:vptestnmb` 159, `evex:vpcmpeqd` 143, `evex:vptestnmd` 131, `evex:vptestmd` 124,
+    `evex:vpcmpltub` 102, `evex:vpcmpnleub` 48, `evex:vpcmpneqb` 43, `evex:vpcmpneqd` 39, `evex:vpcmpgtw` 35, and 22
+    smaller (§8's list).
+  - In the new bucket but not credited: 51, `vpshufbitqmb` 21 (dav1d), the FP compares 26 and `vfpclassp[sd]` 4
+    (glibc). They keep their decision.
+- **Where the census counts the 1,438 today**, read in the same pass: 1,437 "unmapped" and 1 "outscope", glibc's
+  `vpcmpgtq` (a name the model has as a VEX.256 row, so in a ruled-out bucket it is out of scope).
+- **P5, in full, before the regeneration:**
+  - The EVEX line rises by exactly 1,438: coreutils 91 → 93, dav1d 35,505 → 35,827, glibc 7,008 → 8,075, x264 2,229 →
+    2,276. Every moved key is one of the 33 `evex:` names, rising by its count. The same in the JSON's `silicon_evex`
+    and `silicon_evex_all`.
+  - "Not mapped at all" falls by 2, 322, 1,066 and 47: coreutils 1,929 → 1,927, dav1d 608 → 286, glibc 16,109 →
+    15,043, x264 307 → 260. glibc's out-of-scope line falls 212 → 211. Total, covered, silicon, VEX and bound are equal
+    in every column, and so is each memory-form figure.
+  - The ranked lists show no move. The "does NOT cover" list keys an EVEX credit by `roster_mnemonic`, which strips
+    `evex:`, so each of the 1,437 keeps its key (glibc's `vpcmpeqb` 1,114 and `vpcmpeqd` 630 are unchanged), and no
+    4a mnemonic is in any column's top 30 by mnemonic. In the JSON's `miss_all`, glibc's `vpcmpgtq (vector operand)` 1
+    becomes `vpcmpgtq` 1.
+  - The bucket tables ("What is NOT covered, bucketed by ISA extension"; an EVEX credit is not covered there): the old
+    bucket falls coreutils 2 → 0 (its row leaves), dav1d 434 → 91, glibc 1,265 → 168, x264 66 → 19, and a new row,
+    `AVX-512 (result into a mask)`, holds 2, 343, 1,097 and 47. Its six mnemonics: coreutils `vpcmpeqb` · dav1d
+    `vpcmpnleub` 46, `vpcmpgtw` 35, `vptestmb` 32, `vpmovb2m` 28, `vptestmd` 25, then one of the 24s · glibc `vpcmpeqb`
+    220, `vptestnmb` 151, `vpcmpeqd` 143, `vptestmb` 132, `vptestnmd` 131, `vpcmpltub` 92 · x264 `vptestmd` 15,
+    `vptestmw` 13, `vpcmpneqd` 4, then three of the 2s. The old row keeps: dav1d `vpscatterdq` 27, `vpscatterdd` 18,
+    `vpmovm2d` 16, `vmovdqu8` 9, `vpunpcklqdq` 8, `vptestmd` 5 (its broadcasts) · glibc `vgetexpps` 13, `vgetexppd` 12,
+    `vcmplt_oqpd` 9, `vcmpnlt_uqpd` 9, then two of the 8s · x264 `vmovdqa32`, `vpscatterdd`, `vmovaps` (4 each), then
+    three of the 2s. Where a sixth place is tied, its order is the census's insertion order, and I do not predict it.
+  - The pooled assembly table and `docs/P2-ROSTER.md`'s wave table (dav1d, ffmpeg, the vlc columns, vpx and x264): the
+    old bucket's row falls 500 → 110, and a new row holds 390 (dav1d 343, x264 47). The wave order becomes … 8 broadcast
+    664 · 9 the opmask register instructions 483 · 10 BMI2 400 · 11 the new row 390 · 12 the old bucket 110 · 13 EVEX no
+    new state 109, and the five rows below shift by one (x87 14 … embedded rounding 19). No other row's occurrences move.
+- **Owed next:** `kcmpTable` and COVERAGE.md's `Opmask result:` line; the census rule and credit with their selftest and
+  redprobe arms; the regeneration, read against every line above.
+
+---
+### 10. P2 HELD: set BX on an Intel and two AMD parts
+- **Intel Xeon 6975P-C** (hwprobe 50221224149, dispatched, the ubuntu leg, at 2a3ecf5f; the set BX files are 0291a79e's):
+  `rows 119 disagreements 0`. The plant reds exactly its row (rc 1, k6 one bit off) and the wrong-bytes plant refuses
+  the run (rc 2).
+- **AMD EPYC 9V74** (50219687310, the push at 0291a79e) and **AMD EPYC 9V45** (50221232630, dispatched): the same reading.
+- The three `kcmp.out` artifacts, their brand and cpuid lines dropped, have equal SHA-256 (b14a5159f6733884), and each
+  holds 119 `ok` lines.
+- No WRONG IF of §4 fired. Every row's destination reads zero at and above len/w on all three parts. The vendors
+  agree. The named eq and the imm-0 eq, different opcodes, each agree with one textbook on their rows.
+- Two draws had no AVX-512 and read nothing for set BX: 50218953941 (the 83-row set at 18f1a3f0; both legs refused, so
+  its nine `-ran` jobs are red) and 50220383667, both on an AMD EPYC 7763 and the Intel i7-8700B.
+
+### 11. Step 2 BUILT: the credit, and P5 read against §9
+- **The table.** `kcmpTable` (X86/Coverage.lean), 80 rows in the SDM grid order, and a COVERAGE.md section whose
+  `Opmask result:` line is generated from it (Main.lean). COVERAGE.md moved by exactly that section, 6 lines.
+  `Tests/AnchorsKcmp.lean`'s `d573_table_is_the_forms` proves the rows are the mnemonics the model's own `.kcmp` forms
+  carry. A `mk_kcmp_rows.py` selftest arm reads the table through the census's own reader and requires set BX's 80; it
+  reds on a mutant table with one row dropped.
+- **The census** (`demand_census.py`): the bucket and its predicate (§9's rule), the bucket's map rule, the credit under
+  `evex:<m>` with class `silicon-evex`, `kcmp_refusal` (the COVERAGE.md line equals the table; no k mnemonic; no row
+  another EVEX credit keys), the EVEX line's key set and text, and the scope (out, as its parent). **The rules stamp**
+  gains the table in its domain and two bucket probes, a k destination and a write-masked vector destination. No probe
+  ended in `%k` or carried `{%k1}` before, so the stamp could see neither this predicate nor Z2-3a's masked one.
+- **The selftest**: three bucket fixtures read FEAT until D573 and now read the new bucket, by design. It adds 9 bucket
+  fixtures (a test, a sign extraction, an FP compare, `vpshufbitqmb`, a write-masked k destination with a comment; a
+  broadcast and a `{sae}` compare, `kandw` and `vpmovm2d` stay out), 6 class arms, 3 key arms (`evex:vpcmpeqb` in the
+  new bucket, `vpcmpeqb` on the VEX line), the table read, 4 refusal arms and a report fixture. One fixture I added
+  carried my wrong expectation: a `%k1` only in the comment stays in FEAT, because the bucket's `%k` test reads the
+  comment too (the existing `# {%k1}` fixture says so). PASS, 491 arms; `--check` CLEAN after the regeneration.
+- `check_evex_elem.py` names `kcmpTable` among the credits it excludes from A4, with its reason, so its verdict no
+  longer reads as covering the whole EVEX credit.
+- **census_redprobe: PASS, control + 109 mutations, every one caught.** The 15 new ones cover the split, each predicate
+  clause, the map rule, the credit (dropped, pooled into covered, under the bare name), the EVEX line, the three
+  refusal clauses, and the stamp's two new inputs. Its first run read FAIL, 3 of 109, for two reasons. My EVEX-line edit
+  removed the anchor of D567's mutant, which now follows the line. And my two stamp-input mutants were caught by the
+  stamp alone, which the probe calls blind. Two selftest arms now ask those preconditions directly, as D344's arm does
+  for the VEX table: every `kcmpTable` row is in the rule domain, and the bucket probes reach the result and the
+  masked buckets.
+- **lean_route build** of `Tests.AnchorsKcmp` and `x86lean-diff` (yukon): saltbuild err=0, 58 jobs, 0 tagged errors.
+  The three warnings beyond the earlier 95 are Main.lean's lines 1427, 2549 and 4434, replayed because Main rebuilt.
+- **P5 HELD in every figure §9 wrote.** EVEX: coreutils 91 → 93, dav1d 35,505 → 35,827, glibc 7,008 → 8,075, x264
+  2,229 → 2,276. Not mapped: 1,929 → 1,927, 608 → 286, 16,109 → 15,043, 307 → 260. glibc's out of scope 212 → 211. The
+  bucket rows and their top sixes are as written; the tied sixth places fell as §9 declined to predict. The pooled
+  table reads 500 → 110 and a new 390. P2-ROSTER's wave order is exactly §9's. No ranked list moved. In the JSON,
+  `silicon_evex_all` gains the 33 `evex:` keys and glibc's `vpcmpgtq (vector operand)` became `vpcmpgtq`.
+- **P5 MISSED in its letter on three surfaces §9 did not list:** the EVEX line's prose gains its new clause in all 10
+  columns; the forms stamp's probe count rose 7,603 → 7,722, which is set BX's 119 rows (step 1b's addition, read
+  by that stamp); and the JSON's `miss_by_ext` moves its bucket labels with the bucket tables. No figure on any of them
+  contradicts §9.
+- **Prose**: README's "no form that reads or writes an opmask register but…" and TRUSTBASE's "every form that reads or
+  writes the opmask registers but the moves, logic and flags" now except the results into a mask. A census of both old
+  sentences, and of "opmask" in every tracked md and tex file, finds no other copy. check_readme_snapshot CLEAN;
+  check_prose_lean reads the same 8, byte-equal to CI's at 2a3ecf5f.
+- **Owed**: P6 (the full differential's whole-run line); `Tests.AnchorsKcmp`'s registrations beside
+  `Tests.AnchorsKmask`'s; ci.yml dispatched and read by job; the prose-Lean re-reads at the PR; Z2-4's K.
+
+---
+### 12. P6 HELD
+- The full differential at z2-4 055e8b3f (yukon, 12-17 20:18-20:25 PST) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's
+  whole-run line, field for field, as D571 §13's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail (a `lake build X86 Tests X86Native` under the fleet lock) was stopped by pid after the
+  verdict. No process of the tree was left, and nothing holds the lock file.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure it named, and MISSED in its letter on
+  three surfaces §9 did not list (§11).
+- **Owed:** `Tests.AnchorsKcmp`'s registrations beside `Tests.AnchorsKmask`'s (katmai after KZ11, `@ku`, the runner pool)
+  before Z2-4's K · ci.yml dispatched on z2-4 and read by job (after #279's CI) · merges forward (z2-2 → z2-3 → z2-4) ·
+  the prose-Lean re-reads at Z2-3/Z2-4's PRs.
+
+---
+
+## D574 — Row 279, Z2-5a: a BLEND SELECTED BY A MASK (F5: VPBLENDM{B,W,D,Q}, VBLENDMP{S,D}) and a MASK INTO A VECTOR (F7: VPMOVM2{B,W,D,Q}, VPBROADCASTM{W2D,B2Q}), PREDICTIONS SEALED before any model change
+
+**Why.** D566 §1's plan puts Z2-5, F5 and F7, after Z2-4 (a result into a mask). Z2-4a (D573) is built and refereed, and
+all six of its predictions are read. AKV §2 priced F5 and F7 as "selection by mask, and mask to vector. New, small": no
+base mnemonic of either has a model row, so nothing of theirs is credited today. Row 279 also listed what D573 left out
+of 4a (the FP compares, Z2-4c; `vpshufbitqmb` 21; `vfpclass` 4; the 8 broadcast compares). Z2-5a comes first because it
+is the plan's next item and the larger credit (§1: 135 against the FP compares' 26 in the result bucket), and because
+neither of its families needs MXCSR.
+
+### 1. The demand, through the census's own pipeline (a one-off scan outside this tree, at z2-4 d640ab06)
+- **Control exact:** 47,409 AVX-512 instances through the census, all buckets (D571 §10's figure with the kernel
+  column). The scan wraps `avx512_bucket` and re-buckets only the mnemonics below, so the census's own count carries
+  each cell. objdump's `# …` comment is dropped before any operand test (D571 §1's lesson).
+
+| family (objdump spelling) | n | where the census files it today | in Z2-5a |
+|---|---:|---|---:|
+| `vpblendmb` 60, `vpblendmw` 35, `vpblendmd` 7 | 102 | masked bucket (101; 100 at zmm, 1 at ymm), FEAT (1: `vpblendmd` with `{1to4}`) | 101 |
+| `vblendmpd` 8, `vblendmps` 8 | 16 | masked bucket (12 register sources, 4 memory, all zmm) | 16 |
+| `vpmovm2d` | 16 | FEAT | 16 |
+| `vpbroadcastmw2d` | 2 | FEAT | 2 |
+| **total / Z2-5a** | **136** | | **135** |
+
+- Every masked instance carries a write mask (`{%kN}`, N ≥ 1), and none carries `{z}`. No instance of `vpblendmq`,
+  `vpmovm2b`, `vpmovm2w`, `vpmovm2q` or `vpbroadcastmb2q` is in the corpus; their rows are modelled and refereed with
+  their families, because silicon support is per mnemonic and the census would credit them on their first instance.
+- Today every one of the 136 reads `unmapped` (no form of any of these mnemonics is in the model), in each bucket.
+- **Z2-5a's 135 by column:** dav1d 115 (99 `vpblendm*` register sources in the masked bucket, 16 `vpmovm2d`), ffmpeg 2
+  (`vpblendm*`), glibc 16 (`vblendmp*`: 12 register, 4 memory), x264 2 (`vpbroadcastmw2d`). The broadcast blend left
+  out is dav1d's. Every other column holds none.
+- For comparison, `vmovdqu8`/`vmovdqu16` (D571 §1's "new move kind") hold 115: 100 masked with a vector destination and
+  15 masked stores. They ride Z2-3a's layer once an unmasked row exists, a different mechanism, so they are Z2-5b's and
+  are not sealed here.
+
+### 2. The design
+1. **`KSel`, a new inductive beside `KCmp`, nested under one `Op` constructor as `KOp` and `KCmp` are:**
+   - `blendm (k : BlendM) (len : EvexLen) (dst src1 src2 : ZReg)` and `blendmm`, whose second source is `ea`. `BlendM`
+     is the six mnemonics: `b`, `w`, `d`, `q` (VPBLENDM*) and `ps`, `pd` (VBLENDMP*), each with its element width (8,
+     16, 32, 64, 32, 64). The FP blends are the integer blends at dword and qword, bit for bit: the SDM's Operation
+     section copies the element and raises no exception, so no MXCSR. They differ only in the opcode (65 against 64) and
+     the spelling, and the spelling is what the census joins on (D573 §6's reason for `CmpPred.gt`).
+   - `pmovm2 (ew : Size) (len : EvexLen) (dst : ZReg) (src : KReg)`: element j of `dst` is all ones where bit j of `src`
+     is set, else zero, for j < len/w.
+   - `pbcstm (q : Bool) (len : EvexLen) (dst : ZReg) (src : KReg)`: VPBROADCASTMW2D (`q` false) writes `src[15:0]`,
+     zero-extended, to every doubleword; VPBROADCASTMB2Q (`q`) writes `src[7:0]`, zero-extended, to every quadword.
+2. **`Op.ksel (wm : KReg) (z : Bool) (c : KSel)`, stepped by `stepKSel`:**
+   - **The blend is `maskSelect` with SRC1 as the old value and SRC2 as the new one**, written through `setZmmEvex len`:
+     element j is SRC2's where bit j of the mask is set, otherwise SRC1's (merge) or zero (`z`), and bits 511:len are
+     zero. That is the SDM's `IF k1[j] OR *no writemask* THEN DEST[j] ← SRC2[j] ELSE IF *merging-masking* THEN
+     DEST[j] ← SRC1[j] ELSE DEST[j] ← 0`. The mask is all ones when `wm` is k0 (EVEX.aaa = 0 is unmasked: the blend
+     copies SRC2), else `wm`'s value. Z2-3a's layer (`Op.evexk`) cannot carry it: that layer's old value is DEST's,
+     and a blend's is SRC1's (P3's w3 is exactly that substitution).
+   - **#UD, by decode trust:** `z` with `wm` = k0. XED refuses the encoding (`XED_ERROR_BAD_EVEX_Z_NO_MASKING`, "EVEX.Z!=0
+     when EVEX.aaa==0", in XED's public error enum), and clang cannot produce it (it drops a `{z}` that has no mask
+     and emits z = 0), so no silicon row reads it. That is declared, as XED's decode trust is in TRUSTBASE.
+   - **#UD:** `pmov2m`'s rule (D573 §2) for `pmovm2` and `pbcstm`: the forms take no opmask, so a `wm` other than k0, or
+     `z`, halts. clang refuses both spellings ("invalid operand for instruction").
+   - `pmovm2` is `elemMask ew.bits (len/w) (getK src)` (Z2-3a's function: element i all ones where bit i is set), and
+     bits 511:len are zero. `pbcstm` replicates its zero-extended field over len/w elements.
+3. **The memory form** reads len/8 bytes at its address, as `KCmp.pcmpm` does: memory is total (D556's assumption,
+   unchanged). Masked-off elements are read too, which adds no fault the model could see.
+4. **The census:**
+   - A new bucket, **`AVX-512 (mask into a vector)`**, split out of FEAT: a non-k mnemonic whose FIRST operand (objdump's
+     source) is `%k0`-`%k7` and whose last is a vector register, with no `{%kN}`, no `{1toN}` and no `sae}`, read after
+     the comment is dropped. In the ISA only VPMOVM2* and VPBROADCASTM* have that shape; the bucket's selftest arms say
+     so for `kmovw %k1,%eax` (a k mnemonic, KREG) and `vpcmpeqb … %k1` (KRES).
+   - A new table, **`kselTable`** in `X86/Coverage.lean` (12 rows), generates COVERAGE.md's `Opmask select:` line. Its
+     rows are credited under `evex:<m>`, class `silicon-evex`, in the masked bucket (the blends) and in the new bucket
+     (F7). A blend's unmasked form would fall in the register-file bucket, where it is not credited: the corpus holds
+     none, and that under-claim is declared.
+   - **Model load refuses** (`ksel_refusal`, kmov's and kcmp's shape): the line disagreeing with the table; a k
+     mnemonic; and a row another EVEX credit already keys (`siliconTable`, `evexLaneTable`, `evex128Table`, Z2-3a's POP,
+     `kcmpTable`).
+   - The rules stamp gains the table in its domain, and its bucket probes gain one of the new shape (`%k1, %zmm1`), so
+     the stamp can see the new predicate (z66's lesson: a bucket no probe reaches is invisible to `rules=`).
+5. **The referee is silicon alone** (x86isa refuses every EVEX encoding, D481 §1). **Set BY** runs on set BW's frame
+   (`mk_evexk_rows.frame()`: ZMM1-3 and ZMM17-19, k0-k7 seeded and read back, the flags, the buffer), so no frame is built.
+   Rows: each blend kind at .512 under a write mask, zero-masked, and unmasked (k0); each kind at .128 and .256 under a
+   write mask; each kind at .512 with a memory source at `(%rbx)`; two aliasing blend rows (DEST = SRC1, and DEST = SRC2,
+   the demand's own `vblendmpd %zmm2, %zmm5, %zmm2 {%k4}`); VPMOVM2* on each width at each length;
+   VPBROADCASTM* at each length. Each write mask is irregular with bits set at and above len/w; each source k for F7
+   carries bits above len/w; DEST is seeded with neither source's value, so a model that keeps DEST reads DIFF. The
+   guard adds AVX512CD (VPBROADCASTM*) to set BX's F, BW, VL and DQ.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The build is clean. No existing proof is edited, except exhaustive matches over `Op` that gain one arm.
+- **P2.** Set BY is refereed and HELD on an Intel and an AMD part, with 0 disagreements.
+- **P3.** Six wrong models, each refused on named rows: (w1) the select reversed (a set bit takes SRC1); (w2) `{z}` read
+  as merging; (w3) the old value taken from DEST, not SRC1 (Z2-3a's layer applied to a blend); (w4) k0 read as k0's
+  value, not as no write mask; (w5) VPMOVM2* or VPBROADCASTM* keeping DEST's bits at and above len; (w6) the element
+  width of `vpblendmd` read as bytes (the mask bit per byte).
+- **P4.** Every set BY row is pinned by `decide` in a new `Tests/AnchorsKsel.lean`, and every pin is true.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-5a's cells whose mnemonic is a
+  `kselTable` row, derived from the committed census at step 2 and written down before the change (D569 §9's order). It
+  is at most 135. Every surface the generator writes that counts those instances moves with it, and each move is written
+  down before the regeneration. **The list is made from the generator, not from memory** (z66's lesson, D573 §11's three
+  misses): every `fh.write` site, every header stamp (the forms stamp's probe count gains set BY's rows), and every JSON
+  field keyed by bucket (`miss_by_ext` among them).
+- **P6.** The full differential's whole-run line is unchanged (x86isa runs no EVEX form, and no vector is added).
+
+### 4. WRONG IF
+- An unmasked blend (k0) does not take SRC2 in every element. Then the SDM's `OR *no writemask*` is not what the
+  processor does.
+- A vendor disagrees. That is a fork, not a cost, and it returns to him (his 12-09 word for Z3).
+- `vblendmps`/`vblendmpd` and `vpblendmd`/`vpblendmq` differ on any row (a NaN pattern among them). Then the FP blends
+  are not bitwise copies, and `BlendM.ps`/`.pd` split from `.d`/`.q`.
+- VPMOVM2* or VPBROADCASTM* reads a bit of its source k at or above len/w (VPMOVM2*) or above its field (VPBROADCASTM*),
+  or keeps any bit of DEST above len.
+
+### 5. The steps
+- Step 1a: `BlendM`, `KSel`, `Op.ksel`, `stepKSel`, `step`'s dispatch row, README's constructor count (165 → 166), and a
+  scratch drive of the model with its values written down first (D573 §6's form).
+- Step 1b: set BY on set BW's frame, both vendors, `Tests/AnchorsKsel.lean`.
+- Step 2: the census bucket and credit, P5's count committed first.
+- Then P6, the registrations of `Tests.AnchorsKsel` on every surface, and the K. Z2-5a stacks on Z2-4 (paris/z2-4-kcmp).
+  Whether Z2-3, Z2-4 and Z2-5 land in one PR under one K is decided at #279's landing (D572's precedent).
+
+### 6. Step 1a BUILT: the model's arms (silicon and the pins are step 1b, the census credit step 2)
+- **The arms:** `BlendM` (with `ew` and `mnemonic`), `KSel` (with `operands`, `anyLocked`, `mnemonic` and the lemma
+  `KSel.anyLocked_eq`), and `Op.ksel (wm : KReg) (z : Bool) (c : KSel)` with its `opOperands`, `anyLocked` and `mnemonic`
+  rows and its case of `Op.anyLocked_eq` (X86/Syntax.lean, beside `KCmp`). In X86/Semantics.lean, beside `stepKCmp`:
+  `bcstmBits` and `stepKSel`, and `step`'s dispatch row. Tests/Coverage.lean's `isMemDestVector` gains its row in the
+  same commit (a select writes a vector register; its `Ea` is a source).
+- **`stepKSel` is §2's design as written.** The blend is `maskSelect k.ew.bits len m z SRC1 SRC2`, `m` all ones at k0;
+  VPMOVM2* is `elemMask`; VPBROADCASTM* is `bcstmBits`. No new select was written: Z2-3a's two functions carry F5 and the
+  larger part of F7.
+- **Driven on the model** (a scratch file through `lean_route`, not committed; `saltbuild COUNTS err=0`). z1, z2 and z3
+  are bytes 0x11, 0x22 and 0x33, the buffer at RBX bytes 0x44, k1 = 0x1000F0 (bits 4-7, and bit 20 above every row's
+  len/w), k2 = 0x5. The values, written before the run: `vpblendmb` .128 under k1 reads SRC2 in bytes 4-7 and SRC1
+  elsewhere (`…11112222222211111111`), zero above 128; under `{z}` the SRC1 bytes are 0; at k0 all sixteen bytes are
+  SRC2's; at k0 with `{z}` the model halts. `vpblendmd` .256 under k1 reads SRC2 in doublewords 4-7, and `vblendmps`
+  reads the same value. `vpmovm2w` .256 from k1 reads words 4-7 all ones and bit 20 is not read; under a write mask it
+  halts. `vpbroadcastmw2d` .512 from k1 reads 0x000000F0 in all sixteen doublewords, and `vpbroadcastmb2q` .128 reads
+  0xF0 in both quadwords. The memory blend reads 0x44 in bytes 4-7. The mnemonics read `vblendmpd`, `vpbroadcastmw2d`,
+  `vpmovm2q`, `vpblendmq`. All twelve values are the ones written beside them before the run.
+- **P1 for the arms:** the first build of this worktree (a fresh `.lake`, yukon, 12-17 20:43-21:2x PST, `lean_route` through
+  the fleet lock) built X86 whole and 171 of 173 jobs. Its one error is the root `Tests` importing `Tests.AnchorsKsel`, a
+  unit I added mid-build (step 1b), whose olean the running build had never scheduled. No existing proof was edited
+  except `Op.anyLocked_eq`, a `cases` over `Op` that gains the new constructor's case. The new code carries 0 warnings
+  (135 in all, z2-4's figure). The rebuild after the last source write is §7's, and it is the reading of record.
+- **README's count corrected in the same act:** "83 of the 166". A flattened census of "165" beside "constructor" over
+  every tracked md and tex file finds no other copy; its control (the new sentence's "166") hits.
+
+### 7. Step 1b BUILT: set BY and its pins (silicon, P2, is read at the hwprobe runs this push starts)
+- **The generator, `hwprobe/mk_ksel_rows.py`: 56 rows**, one function each. Each of the six blends at EVEX.512 merge-masked,
+  zero-masked and unmasked, at .256 and .128 merge-masked, and at .512 with a memory source at `(%rbx)` (36); two aliasing
+  blend rows, DEST = SRC1 (`vpblendmb`) and DEST = SRC2 (`vblendmpd`, the demand's shape); VPMOVM2* on each width at each
+  length (12); VPBROADCASTM* at each length (6). The write masks rotate through k1-k7, each HIGH at its len/w (set BW's
+  `masks`). The F7 source rotates through k0-k7: k0 as a SOURCE is a register, and only EVEX.aaa = 0 means "no write mask".
+  Each VPMOVM2* source has element 0's bit set, element 1's clear, and every bit at and above len/w set; each VPBROADCASTM*
+  source has a field neither 0 nor all ones and nonzero bits above it.
+- **The textbook** is written from the SDM's Operation sections, independently of the model: `IF k1[j] OR *no writemask*
+  THEN SRC2 ELSE IF *merging-masking* THEN SRC1 ELSE 0` per element, VPMOVM2*'s `IF SRC[j] THEN -1 ELSE 0`, VPBROADCASTM*'s
+  zero-extended field, and `DEST[MAXVL-1:VL] := 0`.
+- **P3 HELD.** `--refuse-wrong`: (w1) the select reversed, 38 rows · (w2) `{z}` as merging, 6 · (w3) the old value from DEST,
+  19 · (w4) k0 read as its value, 6 · (w5) F7 keeping DEST above len, 12 · (w6) `vpblendmd` at byte width, 4. Each is refused
+  on named rows.
+- **The selftest: 31 arms, PASS on its first run, so it was driven red backwards before it was trusted.** Three mutants of
+  the generator: the SDM opcode of `vpblendmd` written 65 reds the opcode arm; an unmasked blend that reads k0's value reds
+  w4's arm (refused on 0 rows). A textbook that reads 32 bits of k for VPBROADCASTMW2D reds NO arm: a textbook error is
+  refuted only by silicon. So a REACH arm was added (not a P3 wrong model): a VPBROADCASTM* that reads twice its field
+  disagrees on all 6 of its rows, so silicon can refute such a textbook. That is §4's fourth WRONG IF, made reachable.
+- **The bytes** are clang's (`--bytes`, re-assembled by the selftest), read back per row: P2's `aaa` is its write mask and
+  `z` its zeroing bit, P2's `L'L` its length, P0's map 0F38, P1's prefix (66 for the blends, F3 for F7), and the opcode and
+  EVEX.W by mnemonic. ⚠️ **The opcode table is typed from the SDM, but I read clang's bytes for one row of each mnemonic
+  (the z67 encoding probe) before typing it**, so its arm checks clang's bytes against a table that was not derived
+  blind. Declared: it is a consistency check, not an independent derivation.
+- **The probe, `hwprobe/ksel_probe.c`,** is set BW's (`evexk_probe.c`), with its rows from `ksel_rows.h` and its guard
+  widened by AVX512DQ (VPMOVM2D/Q) and AVX512CD (VPBROADCASTM*). Set BY's rows, like set BW's, write one vector register
+  and no k register, so the header carries set BW's structs verbatim (a selftest arm). The probe and its two plant
+  variants compile and link for x86-64 here, -Wall clean (0 warnings each). Under Rosetta its guard refuses with rc 3, as
+  designed.
+- **hwprobe.yml:** build and plants, controls (the plant reds exactly its row with ZMM REGISTERS DIFFER; a wrong instruction
+  refuses the run), the referee (the row count derived from `--summary`), and the artifact, after set BX's steps.
+  **ci.yml:** `--selftest` and `--check` beside set BX's.
+- **P4 HELD.** `Tests/AnchorsKsel.lean`, a new unit imported by `Tests.lean`: 56 theorems by `decide`, generated by
+  `--anchors` and gated by `--check`. The rebuild after the last source write: `lean_route build`, `saltbuild COUNTS err=0
+  warn=135`, "Build completed successfully (174 jobs)", 0 tagged errors (both orders); `Tests.AnchorsKsel` built in 10 s.
+  **This is P1's reading of record for steps 1a and 1b.** A scratch plant (one bit of `d574_vpblendmb_z_2_3_17_k0_pin`'s
+  want flipped) reads exactly one tagged error, at that theorem (66:90), `err=1`.
+- **The census's forms stamp moves 7,722 → 7,778** (set BY's 56 rows), so `demand_census.py --check` reads STALE at this head,
+  as it did at D571's and D573's step 1b. Step 2 regenerates it, and P5's list must carry that move.
+- **Owed:** P2 on both vendors · step 2 (the census bucket and credit, P5's count first) · P6 · `Tests.AnchorsKsel`'s
+  registrations beside AnchorsKmask's and AnchorsKcmp's.
+
+### 8. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built** (written here first; §2.4):
+  - A new bucket, `AVX-512 (mask into a vector)`, split out of `AVX-512 (opmask, broadcast or rounding)`. It holds a
+    non-k mnemonic whose FIRST operand (objdump's source, the text before the first comma) is `%k0`-`%k7` and whose LAST
+    operand is a vector register, with no `{%kN}`, no `{1toN}` and no `sae}`, read after objdump's `# …` comment is
+    dropped. It is tested after the result-into-a-mask split (disjoint: that bucket's last operand is a k register) and
+    before the `%k` test that files the rest in FEAT.
+  - The credit, under `evex:<m>`, class `silicon-evex`: in that bucket and in `AVX-512 (masked, register destination)`, a
+    mnemonic that is a `kselTable` row. `kselTable` (X86/Coverage.lean, the next commit) holds the twelve mnemonics, each
+    with set BY rows (§7); the scan simulates it by set BY's own mnemonics. The new bucket is out of scope, as its parent.
+- **The count**, through the census's own pipeline at z2-5 f08520f0 (a one-off scan outside this tree; the bucket function
+  wrapped to return the planned bucket, so the census's Counter counts each instance once by its key):
+  - Controls exact: the AVX-512 total is 47,409, the old bucket holds 278 before the split (D573 §11's), and the masked
+    bucket 1,577 (D571 §10's). 13 predicate controls are read first: each F7 form (`vpmovm2b` with k0 as its source, a
+    comment after the destination), and refusals for a k mnemonic's GPR destination, a k-logic form, a compare into a
+    mask, a masked blend, a `%k1` that appears only in the comment, a gather, a masked store, an F7 form under a write
+    mask, and a broadcast compare.
+  - The new bucket holds 18 instances over 2 mnemonics; the old keeps 260; 18 + 260 = 278. Every instance in the new
+    bucket is credited.
+  - **P5's count is 135**: dav1d +115, ffmpeg +2, glibc +16, x264 +2, every other column +0. That is §1's bound, reached.
+    7 of the table's 12 mnemonics are credited: `evex:vpblendmb` 60, `evex:vpblendmw` 35, `evex:vpmovm2d` 16,
+    `evex:vblendmpd` 8, `evex:vblendmps` 8, `evex:vpblendmd` 6, `evex:vpbroadcastmw2d` 2.
+  - Where the census counts the 135 today: all 135 "unmapped".
+- **P5, in full, before the regeneration.** The list is made from the generator's surfaces (its `fh.write` sites, its two
+  header stamps, and every JSON field keyed by bucket: `ext`, `miss_by_ext`, `_asm_pooled.ext`), not from memory:
+  - **The EVEX line** rises by exactly 135: dav1d 35,827 (11.79%) → 35,942 (11.83%), ffmpeg 228 → 230 (0.01%), glibc
+    8,075 → 8,091 (1.34%), x264 2,276 → 2,278 (0.60%). The same in the JSON's `silicon_evex` and `silicon_evex_pct`.
+    `silicon_evex_all` gains, by column: dav1d `evex:vpblendmb` 60, `evex:vpblendmw` 35, `evex:vpmovm2d` 16,
+    `evex:vpblendmd` 4 · ffmpeg `evex:vpblendmd` 2 · glibc `evex:vblendmpd` 8, `evex:vblendmps` 8 · x264
+    `evex:vpbroadcastmw2d` 2.
+  - **The EVEX line's prose** gains a clause naming `kselTable`'s credit, in all 10 columns (D573 §11's first miss).
+  - **"Not mapped at all"** falls by the same: dav1d 286 → 171, ffmpeg 42 → 40, glibc 15,043 → 15,027, x264 260 → 258.
+    The out-of-scope lines, total, covered, silicon, VEX and bound are equal in every column, and so is each memory-form
+    figure.
+  - **The bucket tables** (an EVEX credit is not covered there, so the masked rows do not move): dav1d's old bucket 91
+    (0.03%) → 75 (0.02%), its mnemonics `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vpunpcklqdq`, `vptestmd`, then one of
+    the three 2s (`vmovdqu16`, `vmovdqu32`, `vmovdqu64`: a tie, whose order is the census's insertion order, and I do not
+    predict it), and a new row, `AVX-512 (mask into a vector)`, 16 (0.01%), `vpmovm2d`. x264's old bucket 19 (0.01%) → 17
+    (0.00%), its mnemonics `vmovdqa32`, `vpscatterdd`, `vmovaps`, `vmovdqu16`, `vpcmpnleud`, `vpscatterqq`, and a new row,
+    2 (0.00%), `vpbroadcastmw2d`. No other column's table moves. The JSON's `ext` moves the same.
+  - **`miss_by_ext`**: dav1d's `vpmovm2d` (16) and x264's `vpbroadcastmw2d` (2) move from the old bucket's label to the new
+    one; dav1d's `vpblendmd` keeps {masked 4, old bucket 1} (its broadcast stays). Nothing else moves.
+  - **The ranked lists show no move.** An EVEX credit stays in `miss` under `roster_mnemonic`, which strips `evex:`, and
+    its referee cell is unchanged (no `kselTable` row is a silicon, T-bound or VEX-table row); none of the seven is in any
+    column's top 30 by mnemonic. `miss_all` does not move.
+  - **The pooled assembly table and `docs/P2-ROSTER.md`'s wave table**: the old bucket 110 → 92, and a new row holds 18
+    (dav1d 16, x264 2). The wave order becomes … 11 the result into a mask 390 · 12 EVEX no new state 109 · 13 the old
+    bucket 92 · 14 x87 23 · 15 the new row 18 · 16 CPUID 15 · 17 XSAVE 11 · 18 SSE2 (fence) 8 · 19 TSC 3 · 20 embedded
+    rounding 2. The old bucket's share 0.04% → 0.03%, the new row's 0.01%. No other row's occurrences move. `_asm_pooled.ext`
+    the same.
+  - **The header stamps**: `rules=` moves (a new rule, and the table in its domain); `mnemonics=857` and the model `sha` do
+    not (`kselTable` is not in the model's name set, as `kcmpTable` is not). `census-forms` reads probes 7,778, sha
+    3322fedb5abadf83, step 1b's figures (§7), now written.
+  - **COVERAGE.md** gains one section, the `Opmask select:` line and its paragraph, and nothing else in it moves.
+- **Owed next:** `kselTable` and COVERAGE.md's line; the census rule and credit with their selftest and redprobe arms (a
+  new stamp input gets an arm that asks its precondition directly, z66's lesson; and a probe of the new shape in
+  `_BUCKET_PROBE_OPS`); the regeneration, read against every line above.
+
+### 9. P2 HELD: set BY on an Intel and an AMD part
+- **AMD EPYC 9V45**, hwprobe 50229283515 (push, f08520f0): `rows 56 disagreements 0`. The plant reds exactly its row
+  (ZMM REGISTERS DIFFER, rc 1) and the wrong-bytes plant refuses the run (rc 2).
+- **AMD EPYC 9V74**, hwprobe 50230193184 (dispatch, 4f3ec0f3), and **Intel Xeon 6975P-C**, hwprobe 50232316714 (dispatch,
+  4f3ec0f3): the same reading on each. The guard read AVX512F, DQ, CD, BW and VL present on all three.
+- The three `ksel.out` listings, brand and cpuid lines dropped, have equal SHA-256 (e2cff5c128b55ed9), and each holds 56 `ok`
+  lines. No WRONG IF of §4 fired: the unmasked blends took SRC2 in every element, `vblendmps`/`vblendmpd` agreed with the
+  textbook that treats them as `vpblendmd`/`vpblendmq`, and no F7 row read a bit above its field or kept DEST above len.
+
+### 10. Step 2 BUILT: the select credit, and P5 read against §8
+- **The table and its line:** `kselTable` (X86/Coverage.lean, 12 rows, one ordering with `Tests/AnchorsKsel.lean`'s new
+  `d574_table_is_the_forms`, which proves the rows are the mnemonics of the model's own `.ksel` forms), and COVERAGE.md's
+  `Opmask select:` section (Main.lean's renderer, a contract with `ksel_line`). The rebuild: `saltbuild COUNTS err=0
+  warn=135`, 174 jobs, 0 tagged errors.
+- **The census rule, as §8 wrote it, with two departures, each declared:**
+  - The bucket predicate `avx512_ksource` carries no write-mask test, no k-mnemonic test and no comma test: each was
+    unreachable (a masked form is filed in the masked bucket first, a k mnemonic in KREG first, a comma-less body has a k
+    last operand), so a test for it would be dead code. The red probe found the first (below).
+  - **The credit is per family, not per table**, which §2.4's wording already said and my first build did not do:
+    `ksel_bucket` credits a blend in the masked bucket and an F7 form in its own bucket, and nothing else. My first
+    build credited any `kselTable` row in either bucket, so an F7 form under a write mask, which the masked bucket's test
+    files first and the model halts (#UD), would have been credited. My own selftest fixture caught it (it expected FEAT
+    and read MASK); no corpus instance is of that shape, so no figure was wrong. A class arm now says that form reads
+    `unmapped`, and `ksel_refusal` also refuses a row of neither family.
+- **The ties, red against the old behaviour:**
+  - `--selftest`: PASS, 517 arms. The flipped fixtures are the two `vpmovm2d %k5, %zmm23` arms (FEAT until D574, by design).
+    New: 8 class arms, 2 key arms, the table read, 6 refusal arms (two of them on stand-in models, because the clash clause
+    can only see a blend or F7 name credited elsewhere and no shipped table holds one), a report fixture over both buckets,
+    the two stamp preconditions asked directly, and 9 bucket arms (three of them synthetic shapes, because no ISA form has a
+    k source beside a broadcast, a `{sae}` or a GPR destination, so those clauses are read here or not at all).
+  - `census_redprobe.py`: the first run read 3 of 128 mutations BLIND: the dead write-mask clause, the vector test with no
+    fixture that could fail it, and a bucket test in `_decide` that duplicated `to_roster`'s. The dead clause and the
+    duplicate are gone, the GPR fixture was added, and that mutant now targets `to_roster`'s single test. The second run: PASS, the control plus 127 of 127 mutations (18 of them D574's), each caught semantically, never by the stamp alone.
+  - D573's two EVEX-line anchors and its bucket-probe anchor moved with this step's edits and were re-pointed.
+  - `check_evex_elem.py`: ⚠️ **A4's population is a LIST OF TABLES, so `kselTable`'s credited rows were in neither its
+    population nor its exclusions, and A4 read green without seeing them.** `kselTable` is now excluded and printed, with
+    its reason (`KSel`, never an `EvexOp`). Deriving A4's population from the census, so that a new credit cannot be
+    invisible to it, is queued.
+- **P5 HELD in every figure and on every surface §8 listed**, read at the regeneration (`demand_census.py --corpus …
+  --debug …`, 57 s; `--check` CLEAN at rules afd66b6977b0cceb, forms 7,778):
+  - the EVEX line: dav1d 35,827 (11.79%) → 35,942 (11.83%), ffmpeg 228 → 230, glibc 8,075 → 8,091 (1.34%), x264 2,276 →
+    2,278 (0.60%); its prose gained the clause in all 10 columns; "not mapped": 286 → 171, 42 → 40, 15,043 → 15,027,
+    260 → 258;
+  - the bucket tables: dav1d's old bucket 91 → 75 with `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vpunpcklqdq`,
+    `vptestmd` and, of the three tied 2s, `vmovdqu16`; the new row 16 `vpmovm2d`; x264's 19 → 17 with exactly §8's six,
+    and the new row 2 `vpbroadcastmw2d`; the pooled table 110 → 92 and 18; the masked rows did not move;
+  - P2-ROSTER's wave table: exactly §8's order (12 EVEX no new state 109, 13 the old bucket 92, 14 x87 23, 15 the new row
+    18, 16-20 shifted), shares 0.03% and 0.01%; its cumulative column is unchanged by position;
+  - the JSON, field by field: `silicon_evex`, `silicon_evex_pct` and the 7 `evex:` keys by column; `ext` and
+    `_asm_pooled.ext`; `miss_by_ext` moving `vpmovm2d` and `vpbroadcastmw2d` to the new label; nothing else, `miss_all`
+    included;
+  - the stamps: `rules=` moved, `mnemonics=857` and the model sha did not, `census-forms` 7,778; COVERAGE.md moved by its
+    one section.
+  - **No surface moved that §8 did not list.** One regeneration was discarded before it reached the record: I first ran the
+    census with `--corpus` alone, which dropped every column's symbol maps (the attribution tables and the controls moved);
+    the documented command carries `--debug`, and the figures above are its run.
+- **Prose:** README's and TRUSTBASE's opmask scope sentences now except the selects, TRUSTBASE's with set BY's three parts.
+  A flattened census of both old sentences over every tracked md and tex file finds no other copy (TRUSTBASE's own dated
+  history line is the one hit, as intended). `check_readme_snapshot` CLEAN.
+- **Owed:** P6; `Tests.AnchorsKsel`'s registrations (katmai after KZ11, `@ku`, the runner pool) before the K; the
+  prose-Lean re-reads at the PR.
+
+### 11. P6 HELD
+- The full differential at z2-5 dfadf3e4 (yukon, 12-17 21:44-21:5x PST, `scripts/run_differential.sh`) reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's
+  whole-run line, field for field, as D573 §12's was. No vector is added, and x86isa runs no EVEX form.
+- Its retired kernel-cost tail (D123 §7: readings, not a gate; it had reached `X86/Syntax.lean` under the profiler) was
+  stopped by pid after the verdict. No process of the tree was left, and the fleet lock file is absent.
+- **All six predictions read.** P1, P2, P3, P4 and P6 HELD. P5 HELD in every figure and on every surface §8 listed (§10).
+- **Owed:** `Tests.AnchorsKsel`'s registrations (katmai after KZ11, `@ku`, the runner pool) before Z2's K · ci.yml dispatched
+  on z2-5 and read by job (after #279's CI and z2-4's dispatch) · merges forward (z2-2 → z2-3 → z2-4 → z2-5) · the prose-Lean
+  re-reads at the PR · row 280 (A4's population from the census).
+
+## D575 — Row 280: `check_evex_elem`'s A4 POPULATION is DERIVED from the census (`demand_census.evex_credits`), not a list of tables; and the census stamp's rule domain gains every `Model` set, which was missing D567's 34 `kmovTable` rows
+
+**Why.** D574 §10 found A4 listing six credit tables by name, so `kselTable`'s credited rows were in neither its
+population nor its exclusions, and A4 read green without seeing them (repaired at dfadf3e4 by one more exclusion line).
+Row 280: derive the population, so that a new credit is in one half or the other by construction; red first, a credit
+table added without an A4 entry must red.
+
+### 1. Measured before any change (z2-5 ae19c875; a scratch probe outside this tree)
+- The census credits 397 mnemonics in an AVX-512 bucket, asked of `_decide` over the stamp's rule domain and the nine
+  `AVX512_BUCKETS` (classes: `silicon-evex` 611 pairs, `bound` 4). That is exactly A4's six listed tables (271) plus its
+  three exclusions (126), disjoint, with nothing left over. So the switch moves no verdict today.
+- The probe's domain (every `frozenset` attribute of the `Model`, prefixes dropped) found a SIBLING: 34 mnemonics of that
+  union are outside `_rule_domain`, every one a `kmovTable` row. D573 §10 and D574 §8 each added their table to the domain
+  by a line of its own, because those rows are in no other table; `kmovTable`'s are in none either, and D567 added no line.
+
+### 2. The sibling, by plant: a kmov change moved no stamp
+- On the real model, dropping one row from a credit set and recomputing `model_stamp`: `kmovw` from `kmov` moves NEITHER
+  half (857 · b5630acf90fd56c7 · afd66b6977b0cceb, unchanged); `vpcmpeqb` from `kcmp` and `vblendmpd` from `ksel` each
+  move `rules=`. The forms stamp hashes `Tests/Vectors.lean` and `hwprobe/*_ops.S` only. So a kmov rule or table change
+  with no probe edit left `demand_census --check` reading CLEAN over a census that no longer described the mapping.
+
+### 3. The change
+- `demand_census.credit_sets(model)`: every population a `Model` carries, by introspection (`vars(model)`, the `frozenset`
+  attributes, `roster_mnemonic` dropping `mm:`/`evex:`). A set added to `Model` is in it by construction. LIMIT, printed in
+  its docstring: a population kept off the instance is not seen.
+- `_rule_domain` adds every `credit_sets` member, replacing D573's and D574's two per-table lines. The rules hash moves
+  (afd66b6977b0cceb → f6e51c4179ad6522) and the model half does not. `DEMAND-CENSUS.md` was regenerated by its documented
+  line (`--corpus ~/x86lean-corpus/corpus --debug ~/x86lean-corpus/debug`): the document differs in the stamp's `rules=`
+  and in nothing else (diff: one line). `p2_roster --check` CLEAN with no regeneration.
+- `demand_census.evex_credits(model)`: {mnemonic: {(bucket, class, key)}} for every (mnemonic, AVX-512 bucket) pair
+  `_decide` credits, over `_rule_domain`. LIMIT: a credited objdump spelling no table names is not asked.
+- `check_evex_elem.a4_check(forms, model)`: the population is `evex_credits` minus the members of the `Model` sets
+  `A4_EXCLUDED` names (`kmov`, `kcmp`, `ksel`, with D567's, D573's and D574's reasons). An exclusion that excludes nothing
+  (no such set, or none of its rows credited) is RED, as A5's stale erratum is. A4 was an inline block in `gate()` with no
+  callable surface; it is a function now, so the selftest drives it. `credited()` and `credited_excluded()` are gone.
+  LIMIT, in its docstring: exclusion is by set membership; that an excluded mnemonic has no `EvexOp` credit elsewhere is
+  the census refusals' to say (`kmov_refusal`, `kcmp_refusal`, `ksel_refusal`).
+- Two generators read the same kind of list, and are changed to ask `_decide` by the rule their census refusals apply (an
+  unmasked register-file decision of class `silicon-evex`), `mk_evexer_rows.credited`'s existing form:
+  `hwprobe/mk_evexkw_rows.py`'s `population()` read `check_evex_elem.credited()` (gone; my first sweep for callers
+  searched `scripts/` and the workflows and missed `hwprobe/`, and its `--check-population` caught it, `AttributeError`),
+  and `hwprobe/mk_evexbcst_rows.py`'s `credited()` listed four census readers by name. Both lists also held the 4 EVEX
+  T-bound rows (`vrcp14p{s,d}`, `vrsqrt14p{s,d}`, class `bound`); none is in either population. Measured: set BW-W's
+  population re-derives to the committed 179 (`--check-population` OK); the broadcast generator's `IN` is 19 of 20 under
+  both rules, list-equal. All three generator selftests pass. These are derivations, not checks, and carry no plant of
+  their own: that a new register-file credit reaches them is `_decide`'s construction, and model load refuses a population
+  member the rule would exclude (`evex_mask_refusal`, `evex_bcst_refusal`).
+
+### 4. Red first, both halves
+- Census: a new selftest arm, *every population the Model carries is in the stamp's rule domain*, run against the OLD
+  `_rule_domain`: `FAIL (1 arms: ["stamp-credit-domain"])`, naming `kmov 34`. After the change it passes; before the
+  regeneration the two stamp arms read the committed document as stale (`stamp-control`, `stamp-stale`), as they must.
+  After it: `PASS`, 547 check lines (546 in the red run).
+- A4: `a4_check` first written with the OLD population (the six readers) and five selftest arms. The row's red, a NEW
+  credit table in the shape every credit since D449 arrived in (a `Model` set `kfake` and a `_decide` clause crediting
+  `vfakeop` in the result bucket) with no line in this file: `lost []`, RED. With the derived population: `lost
+  ['vfakeop']`, GREEN; selftest 48 arms, 0 failed. The control arm reads 271 + 126 = 397 under both shapes.
+- RED PROBE (`census_redprobe.py`): D573's and D574's two domain mutants anchored on the lines this change replaced. They
+  are now two on `credit_sets`: one drops the introspected loop (the kcmp, ksel and D575 arms each red), one skips a single
+  set, `kmov` (the D575 arm reds). The first run: control GREEN, 126 of 127 caught, and ONE BLIND: D344's mutant, which
+  drops the VEX table's term from `_rule_domain`. `credit_sets` re-adds `Model.vex`, so that term had become a duplicate
+  and its mutant equivalent. The term is removed (`--check` stays CLEAN at `rules f6e51c41`: the domain is byte-identical
+  without it), and D344's mutant now skips `vex` inside `credit_sets`, where the term lives.
+  The second run: CLASSIFIER and CONTROL green, PASS, control + 127 of 127 caught (about 4 min 20 s each run).
+
+### 5. The gate, whole, at this tree
+- `check_evex_elem.py`: rc 0. A4 reads `all 271 credited EVEX mnemonics have a form row (derived from the census's
+  _decide, by AVX-512 bucket: broadcast, unmasked 19 · embedded rounding, unmasked 20 · masked, register destination 179 ·
+  register file 271)`, the three exclusions printed by `Model` set (34 · 80 · 12). A1-A3 and A5-A9 unchanged.
+
+### 6. Not done here, queued
+- `report()`'s `evx_set`, the EVEX line's keys, is the same shape: a list of tables (`silicon_evex`, the lane and 128
+  rows, `kmov`, `kcmp`, `ksel`), each added by a line at its own decision. A credit whose keys are missing from it would
+  fall out of the EVEX line's figure. Deriving it changes a published figure's code path, so it is its own row (282), red
+  first, with the figures held byte-equal.
+- The census selftest's PASS line counts a subset of its arms (`517` here, beside 547 check lines; the stamp section's
+  arms are not in the count). The label reads as the whole; row 283.
+
+## D576 — Row 282: the census EVEX line's keys are DERIVED (`demand_census.evex_line_keys`: every key `_decide` credits `silicon-evex`), not a list of tables
+
+**Why.** D575 §6: `report()` summed its EVEX line over `evx_set`, a list of tables that gained a term at each credit's own
+decision (the silicon rows D483, the lane rows D485, the 128 rows D522, kmov D567, kcmp D573, ksel D574). A credit whose
+term was forgotten would have left the line silently: its instances read as mapped and not credited, in no published
+figure of the EVEX line. The same shape as A4's (D575), one reader further down.
+
+### 1. Measured first (z2-5 1aa21398; a scratch probe outside this tree)
+- Over the rule domain and every bucket of `EXT_SCOPE`, the keys `_decide` credits `silicon-evex` are 393, and `evx_set`
+  is 393: equal as sets. `silicon-evex` arises in the AVX-512 buckets only (register file 267, masked 185, result into a
+  mask 80, opmask 34, embedded rounding 20, broadcast 19, mask into a vector 6, by (mnemonic, bucket) pair).
+- 96 of the keys also take class `mapped` in some in-scope bucket of the domain: the EVEX `siliconTable` rows, EVEX-only
+  names, which have no non-EVEX encoding for an instance to arrive in. Counted on the line by key, as before (LIMIT in the
+  function's docstring).
+
+### 2. The change
+- `evex_line_keys(model)`: `{r : (ext, "silicon-evex", r) ∈ evex_credits(model)}`, D575's derivation read one step on
+  (0.014 s a call, so no cache). `report()`'s `evx_set` is that set; the six-term expression is gone.
+
+### 3. Red first
+- A selftest fixture plants a NEW credit table in the shape every one since D483 arrived in (a `Model` set `kfake` and a
+  `_decide` clause crediting `vfakeop` under `evex:vfakeop` in the result bucket), `_decide` replaced for that fixture only
+  and restored. Before the derivation: `D576 … 0 = {}`, the only failing arm (`FAIL (1 arms: ["d337:evex-line-derived"])`).
+  After it: `3 = {'evex:vfakeop': 3}`, PASS (518 arms). Every earlier EVEX-line fixture (D485, D522, D556, D557, D567, D571,
+  D573, D574) reads as it did.
+- `DEMAND-CENSUS.md` regenerated by its documented line: byte-equal to D575's (diff empty); no tracked output moved.
+- A second fixture, added on the red probe's reading (below): an EVEX T-bound row (`vrcp14pd`, D543) at the register file
+  is on the T-bound line (3) and not on the EVEX line (0). PASS, 519 arms.
+- RED PROBE (`census_redprobe.py`): FIVE mutants anchored on the six-term expression. My first sweep found three of them by
+  their labels ("the EVEX line does not count …", D567/D573/D574), and the first run read the other two as ANCHOR MISSING
+  (D485's and D522's, labelled "the EVEX line's report set drops …"): the search was for the label, not for the line's own
+  text. All five now mutate `evex_line_keys`'s filter: skip the opmask, the result, the mask-into-a-vector bucket; skip every
+  `evex:` key; skip the 128 rows' keys. Two mutants are new: the D574 list put back (the plant arm reds), and the filter
+  widened to every credited class. That one read BLIND on the first run: nothing asked that a T-bound row's AVX-512
+  instance stays off the EVEX line, and under it the line would count `vrcp14p{s,d}`/`vrsqrt14p{s,d}` twice (T-bound and
+  EVEX). The fixture above is its arm.
+  The second run: CLASSIFIER and CONTROL green, PASS, control + 129 of 129 caught.
+
+### 4. Not done here, queued
+- The census refusals that guard a key collision list the earlier credit tables by name too (`kcmp_refusal`'s clash set:
+  the silicon, lane and 128 rows; `ksel_refusal`'s adds kcmp; `kmov_refusal`'s seven sets). Each new credit's author wrote
+  its own against every earlier key, so none is wrong today, but the next credit's must remember them all. Deriving each
+  clash set from `evex_line_keys` (minus the table's own rows) is row 284 (D577). (CORRECTED at D577: this sentence named
+  `evex_attr_refusal`'s register-file set where `kmov_refusal`'s belongs. That refusal lists no table; it asks `_decide` for
+  each row's register-file class.)
+
+## D577 — Rows 283 and 284: the census refusals' key-collision sets are DERIVED (`evex_keyed_elsewhere`; `credit_sets` for kmov), and the census selftest counts its arms WHERE THEY PRINT, refusing a printed failure that names nothing
+
+**Why.** D576 §4 and D575 §6. Two list-shaped claims of the same file: a new credit that keys a mnemonic an earlier
+table credits was refused only if its author had added the earlier table to the new refusal's list (and an earlier
+refusal never learned of the new table); and the selftest's PASS line summed lengths and literals by hand, 519 beside
+549 printed arms at D576, so the label named the whole and counted a subset.
+
+### 1. Row 284, the clash sets
+- `evex_keyed_elsewhere(model, attr)`: the mnemonics `evex_line_keys` gives on a copy of the model with one set emptied,
+  so "every OTHER EVEX credit's keys". `kcmp_refusal` and `ksel_refusal` ask it; `kmov_refusal` (keyed by the bare name,
+  so any line's credit collides) asks every `Model` set but its own (`credit_sets`) and the names. Measured: each derived
+  set holds every mnemonic of its listed one (kmov's list held the MMX twin's key `mm:pmovmskb`, now its mnemonic), and adds
+  only the k names (which kcmp's and ksel's earlier check refuses first) and, for kmov, sets that hold no k name; so no
+  verdict moves today.
+- RED FIRST: three planted collisions, each a `Model` set `kfake` and a `_decide` clause no refusal lists: `evex:vpcmpeqb`
+  beside kcmp's, `evex:vpmovm2d` beside ksel's, the bare `kmovw` beside kmov's. Against the listed sets all three read
+  `None` (`FAIL (3 arms: …)`); derived, each names its row and refuses.
+- D574's two ksel clash arms used a stand-in class with four attributes, which `_decide` cannot read. They are now copies
+  of the census's own model with the row added to the sets a real row would sit in (`names` and `silicon_evex`; `kcmp`),
+  with the same verdicts.
+
+### 2. Row 283, the arm count
+- `_ArmTally`: stdout for the selftest's duration, counting lines that begin `  ✔ ` or `  ⛔ ` (column 2: an arm; a
+  refusal text from the code under test starts at column 0). The PASS line reads that count: 553, the number printed.
+- A new last arm: every printed failure has a name in `bad`, and every named failure was printed. Without it an arm that
+  prints `  ⛔ ` and forgets `bad` PASSES. SHOWN on the old code (cb4e8a70) with such a failure injected:
+  one `  ⛔ ` line printed, rc 0, `PASS (519 arms`. The new code reds it (`arm-tally`).
+- The invariant held in every run that reached its summary: a scratch pass beside the red probe read each mutant's named
+  failures for `arm-tally`, and of the 129 (of 133) mutants whose selftest printed a FAIL line, only the planted one carried
+  it. The 4 that refuse before the summary (exit 2) name nothing and are not covered by this reading.
+
+### 3. Red probe
+- Two orphaned anchors (D573's and D574's "accepts a row another EVEX credit keys"), found this time by asking every
+  mutant's needle of the source before the run, re-anchored. Four new mutants: kcmp's and kmov's clash sets listed again;
+  `evex_keyed_elsewhere` keeping the table's own keys (the shipped table then refuses itself, so the census refuses at
+  load); an arm that prints a failure and names nothing. Run: CLASSIFIER and CONTROL green, PASS, control + 133 of 133.
+
+### 4. The gates at this tree
+- Census selftest PASS (553 arms), `--check` CLEAN with no regeneration (`rules f6e51c41`: no refusal, count or docstring
+  change reaches `_decide`), `p2_roster --check`, `check_coverage_prose`, `check_readme_snapshot`, `check_evex_elem`
+  selftest, `mk_evexkw_rows --check-population`: rc 0 each.
+
+## D578 — Row 281, Z2-5b: the byte and word moves, VMOVDQU8 and VMOVDQU16 (two new `EvexMovKind`s, unmasked and masked), PREDICTIONS SEALED before any model change
+
+**Why.** D571 §1 left `vmovdqu8`/`vmovdqu16` out of the masked integer credit because neither has an unmasked row ("a new
+move kind"), and D574 §1 carried them to Z2-5b: they ride Z2-3a's layer once an unmasked row exists, a different
+mechanism from Z2-5a's selects. After Z2-5a they are the largest remaining masked cell of D571 §1's table.
+
+### 1. The demand (D574 §1's scan at z2-4 d640ab06, through the census's own pipeline; control exact, 47,409)
+| cell (source · destination · mask) | n | by column |
+|---|---:|---|
+| register → vector, merge 62, `{z}` 2 | 64 | dav1d 60, x264 4 |
+| memory → vector, merge 25, `{z}` 11 | 36 | dav1d 25, x264 9, glibc 2 |
+| **Z2-5b** | **100** | dav1d 85, x264 13, glibc 2 |
+| vector → memory, merge (a masked store, Z2-3b's) | 15 | dav1d 11, x264 2, glibc 2 |
+
+- `vmovdqu8` 72, `vmovdqu16` 43, over both rows. Every instance carries a write mask: the corpus holds no unmasked one.
+  So the two unmasked rows exist to be ridden, and their silicon set is the only thing that referees them.
+- Today all 115 read `unmapped`, in every bucket.
+
+### 2. The design
+1. **`EvexMovKind` gains `.dqu8` and `.dqu16`**, D483's three arms (`mov`, `load`, `store`) at two more kinds: not aligned
+   (no #GP on a misaligned address, as `dqu32`), not store-only, class B (EVEX-only names, so an EVEX `siliconTable` row,
+   not an `evexLaneTable` one). Unmasked they are `dqu32`'s function: the element size is read only under a mask.
+   `EvexMovKind.evexElem` gives them `.nb 8` and `.nb 16`, the one place the two differ from `dqu32`; no broadcast (the SDM
+   gives none). `storeOnly` and `classA` end in a catch-all `_ => false`, so both new kinds get the right value there with
+   no compile error to say so; `d488_classA_kinds`'s pinned list of the class-B kinds is what checks it.
+2. **`siliconTable` gains two rows** after `vmovdqu64`, shapes as its (nine register and memory forms at three lengths).
+   The note of every EVEX move and logic row says the element size "matters only under a mask, not modelled"; since D571
+   it is modelled (`Op.evexk`), and the sentence stands in 12 rows of X86/Coverage.lean and of the generated COVERAGE.md.
+   Step 1a rewrites all 12 with the two new rows.
+3. **Set BZ, the unmasked referee:** set AT's textbook and frame (imported, set AX's form: `mk_evexmov_rows.ops`,
+   `step`, the probe with its header swapped) at kinds `dqu8`, `dqu16`. The probe's guard already demands AVX512F, DQ, BW
+   and VL. Pins in a new unit, `Tests/AnchorsEvexMovB.lean`, one theorem a function.
+4. **The masked referee is set BW-W, regenerated:** its population is derived from the model (`--population`), so the two
+   mnemonics join it with the mask widths the model's table gives, and silicon judges each masked function against the
+   processor's own unmasked one at that width. A wrong width in the model is a red on silicon, not in Lean.
+5. **The census** needs no rule: the two `siliconTable` rows' EVEX note credits them at the register file, and BW-W's
+   population credits their masked vector-destination forms under the same bare key (Z2-3a's rule). The 15 masked stores
+   stay in the opmask bucket, uncredited (Z2-3b).
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0, 175 jobs (174 at D574 and one new unit). No existing proof is edited
+  but the two pins that list the class-B moves by name, each gaining the two spellings: `d488_classA_kinds` and
+  `Tests/Coverage.lean`'s pin of `siliconTable`'s spellings in the table's order.
+- **P2.** x86isa refuses every new encoding (D483 P1's reading). Set BZ: 48 functions, 120 rows, 0 FAULT rows, and it is
+  HELD on an Intel and an AMD part with 0 disagreements.
+- **P3.** Of set AT's five wrong rules, four disagree on set BZ and (c), the aligned rule, on none (no kind is aligned). A
+  sixth, both kinds read as ALIGNED at their length (`dqa32`'s habit), disagrees on exactly the 24 misaligned rows. Set
+  BW-W regenerates to 181 mnemonics (mask width 8: 23, 16: 38), 362 rows, and holds on both parts; a mask width of 32
+  declared for `vmovdqu8` or `vmovdqu16` reds all four of their rows.
+- **P4.** 48 pins in `Tests/AnchorsEvexMovB.lean`, every one true by `decide`.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of Z2-5b's cells, at most 100 (dav1d 85,
+  x264 13, glibc 2), under the keys `vmovdqu8` and `vmovdqu16`. The stamp's `mnemonics` goes 857 → 859 and the model sha
+  moves (the two names are `siliconTable` rows), and the rules hash moves. `check_evex_elem`'s A4 population goes 271 →
+  273, register file 273, masked 181. The full list of surfaces, with each count, is written from the generator's sites
+  and committed before the regeneration (D569 §9's order).
+- **P6.** The full differential's whole-run line is record 58's, field for field: x86isa runs no EVEX form and no vector
+  is added.
+
+### 4. WRONG IF
+- Any set BZ row at a misaligned address faults. Then the SDM's unaligned class is not what the processor does.
+- A BW-W pair of either mnemonic disagrees with a byte-granular (or word-granular) selection on either part.
+- A vendor disagrees with the other. That is a fork, not a cost, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on this branch (Z2-5's PR carries Z2-5a, D575-D577 and Z2-5b, so one K measures all of it)
+- 1a: the kinds, the `evexElem` arms, the two `siliconTable` rows, the 12 rewritten notes, COVERAGE.md regenerated, the two
+  edited pins, and the census selftest arm that names the EVEX `siliconTable` rows as a set (it reds when a row is added,
+  which is its job); a scratch drive on values written before the run.
+- 1b: set BZ (generator, probe step, pins unit, ci.yml and hwprobe.yml) and BW-W's regenerated population, each read on an
+  Intel and an AMD part.
+- 2: P5's count committed, then the census regenerated. Then P6, the registrations, and the PR.
+
+### 6. Step 2, P5's count, DERIVED BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **How.** At 882b2d8c, before any model change, two one-off readings outside this tree. (1) An independent count: every
+  `vmovdqu8`/`vmovdqu16` instance through the census's own pipeline, by column, mnemonic, bucket and today's class. (2) The
+  whole document, generated into a scratch file from the census's own model with the planned change simulated and nothing
+  else (the two names added to `names`, `silicon_evex` and set BW-W's population). Each surface below is a difference between
+  that file and the committed document, not a list from memory. One surface I would not have listed from memory is the
+  third line.
+- **The count is 100**, §1's bound, reached: dav1d 85 (`vmovdqu8` 56, `vmovdqu16` 29), x264 13 (`vmovdqu16` 10, `vmovdqu8`
+  3), glibc 2 (`vmovdqu8`), all in `AVX-512 (masked, register destination)`, all `unmapped` today. The 15 stores are in the
+  opmask bucket: dav1d 11 (9 and 2), glibc 2 (`vmovdqu8`), x264 2 (`vmovdqu16`).
+- **DEMAND-CENSUS.md moves in 8 places, and in no other:**
+  - the header stamp: `mnemonics=859 sha=868bff570dd7abeb rules=270e108fcaa9461d`; and the prose count 857 → 859 (the
+    differential 257 and the silicon 509 do not move: an EVEX row is carved out of both);
+  - the EVEX line: dav1d 35,942 (11.83%) → 36,027 (11.86%), x264 2,278 (0.60%) → 2,291 (0.61%), glibc 8,091 → 8,093
+    (1.34%);
+  - the line "mapped to a roster name the model HAS, but in a form its state cannot represent", which the 15 stores enter
+    because their names now map: dav1d 209 → 220, glibc 211 (0.03%) → 213 (0.04%), x264 17 (0.00%) → 19 (0.01%);
+  - "Not mapped at all": dav1d 171 (0.1%) → 75 (0.0%), x264 258 → 243, glibc 15,027 → 15,023 (all 115).
+  No bucket table, ranked list, memory-form figure or other column moves.
+- **The JSON moves in 19 leaves**, all in those three columns: `silicon_evex`, `silicon_evex_pct`, the new keys of
+  `silicon_evex_all` (`vmovdqu8`, `vmovdqu16`), and `miss_all`, where each store leaves the mnemonic's key for
+  `<m> (vector operand)`: dav1d `vmovdqu8` 65 → 56 and (vector operand) 9, `vmovdqu16` 31 → 29 and 2; x264 `vmovdqu16`
+  12 → 10 and 2; glibc `vmovdqu8` 4 → 2 and 2.
+- **The forms stamp:** probes 7,778 → 7,834 (set BZ's 48 functions; two for each of set BW-W's four new rows), vectors 1,835
+  unchanged.
+- **`docs/P2-ROSTER.md` does not move.** `p2_roster.py` run over the simulated JSON reproduces the committed file byte for
+  byte (read after step 1b's build, before the census was regenerated).
+
+### 7. Steps 1a and 1b BUILT: P1 and P4 HELD, P2's x86isa half HELD (silicon, and the census, are owed)
+- **Step 1a** is §2 as written: the two kinds, their `evexElem` arms, two `siliconTable` rows, the 12 notes corrected, and
+  COVERAGE.md regenerated (two rows added, 12 notes changed, nothing else). README's processor-refereed counts move with the
+  rows: 599 → 601 mnemonics, 486 → 488 `v` spellings.
+- **The drive:** 11 cases from the SDM's masked-move rule over Python integers, written and hashed before Lean read any
+  (merge and `{z}`, both kinds, three lengths, registers on both halves, two masked loads, an unmasked register move, load
+  and store, and a `vmovdqu32` control): all 11 equal. A negative control, `vmovdqu8`'s result against the value a DWORD
+  mask gives, is refused.
+- **P1 HELD.** err=0, warn=135, 175 jobs. The two pins P1 names are the only proofs edited.
+- **P2, the x86isa half, HELD.** Twelve encodings (both kinds, three lengths, registers 0-15 and 16-31) are refused at all
+  91 pre-states, beside `vpxor`'s VEX.256 form executing at all 91. Recorded in `oracle_availability.py`'s `FORMS`.
+- **Step 1b, set BZ:** `mk_evexmovb_rows.py`, 48 functions, 120 rows, 0 FAULT. Five wrong rules are refused, on 56, 28, 72,
+  12 and 24 rows; the 24 are exactly the misaligned ones, and set AT's alignment rule disagrees on none, as P3 says. The
+  probe and its three plants compile `-Wall` clean, and refuse a host with no AVX-512 (rc 3).
+- **P4 HELD.** `Tests/AnchorsEvexMovB.lean`, 48 theorems by `decide` over all 120 rows, built in 32 s.
+- **Set BW-W regenerated** from the built model: 181 mnemonics (width 8: 23, 16: 38), 362 rows. The k register rotates down
+  the sorted population, so every row after the two new names changed its k and its seeds, not only the four new rows; the
+  set is read again whole. On the new rows' own seeds, each of the three other widths gives a different answer, so a wrong
+  width in the model's table cannot pass silicon here.
+- **The census selftest** used `vmovdqu8` twice as its example of a mnemonic with no unmasked credit. `vpcompressd` takes
+  that place, and `vmovdqu8`/`vmovdqu16` gain arms of their own: credited masked, the masked store not. Its staleness arms
+  are red until step 2, as at D571, D573 and D574; the stamp it asks for is §6's, sha and rules both.
+
+### 8. Step 2 BUILT, and the six predictions read
+- **P2 HELD** on an Intel Xeon 6975P-C (hwprobe 50245511981), an AMD EPYC 9V45 (50247323964) and an Intel Xeon
+  Platinum 8573C (50247327427). Set BZ reads `rows 120 (fault 0, run 120) disagreements 0` and set BW-W `rows 362 disagreements
+  0 skipped 0` on each, and the three listings of each set, brand and cpuid lines dropped, are
+  byte-equal. The data plant, the fault plant and the wrong instruction each red exactly their row. No WRONG
+  IF of §4 fired: every misaligned row ran.
+- **P3 HELD.** Set AT's four applicable wrong rules disagree, its alignment rule on none, the `dqa` habit on the 24
+  misaligned rows; BW-W is 181 mnemonics (8: 23, 16: 38) and 362 rows. The wrong-width half is read by arithmetic and
+  silicon together: on each of the four new rows' seeds every other width gives a different answer, and the processors
+  agree with the declared one, so a declared 32 is refused on all four.
+- **P5 HELD in every figure.** The census regenerated by its documented line equals §6's simulated document in every line
+  but the forms stamp, which reads the predicted 7,834, and equals its JSON in every leaf. The count is 100. The header
+  stamp is §6's, sha and rules hash both. `docs/P2-ROSTER.md` does not move. `check_evex_elem`'s A4 reads 273 (register
+  file 273, masked 181).
+- **P6 HELD.** The full differential at ec610832 reads `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, record 58's whole-run line. Its retired kernel-cost tail was stopped by
+  pid after the verdict.
+- **All six predictions read; all HELD.** The census red probe: control and 133 of 133. The census selftest: 556 arms.
+- **Owed:** the registrations of `Tests.AnchorsEvexMovB` with Z2-3, Z2-4 and Z2-5a's units (`@ku`, the runner pool, the
+  per-machine ceilings, both shard plans) · ci.yml dispatched on this branch and read by job · merges forward · the
+  prose-Lean re-reads at the PR · Z2's K · Z2-3b, the masked stores (27 of D571 §1's, 15 of them these two mnemonics').
+
+## D579 — Row 285, Z2-3b: the MASKED STORES (an opmask on an EVEX move to memory), PREDICTIONS SEALED before any model change
+
+**Why.** D571 §1 left 27 masked stores out of Z2-3a, whose layer selects into a register. They halt today with a named
+reason ("an opmask on a form with no vector-register destination is not modelled"). Since D578 all eight move names they
+can have are credited unmasked, so the mask is the only thing missing.
+
+### 1. The demand (a scan at 79e7d005 through the census's own pipeline; control exact, 47,409)
+| mnemonic | n | by column · length |
+|---|---:|---|
+| `vmovdqu8` | 11 | dav1d 9 (zmm 8, xmm 1), glibc 2 (zmm 1, ymm 1) |
+| `vmovaps`, `vmovdqa32` | 4 + 4 | x264, zmm |
+| `vmovdqu16` | 4 | dav1d 2 (xmm), x264 2 (zmm) |
+| `vmovdqu32`, `vmovdqu64` | 2 + 2 | dav1d (ymm; zmm) |
+| **Z2-3b** | **27** | dav1d 15, x264 10, glibc 2 |
+
+- It is D571 §1's 27, and its `vmovdqu8`/`vmovdqu16` share is D578 §1's 15. Every instance is merge-masked.
+- The same scan finds 50 more masked memory destinations, all SCATTERS (`vpscatterdq` 27, `vpscatterdd` 22, `vpscatterqq`
+  1). They are a different operation: a vector of addresses, one store an element, and the opmask itself is cleared. Not here.
+- No extract to memory (`vextracti*`) and no narrowing store (`vpmov*`) carries a mask anywhere in the corpus.
+
+### 2. The design
+1. **One branch of `stepEvexMask`**, taken where `dstZ?` is `none`, for `EvexOp.store` alone:
+   - `{z}` halts #UD: the SDM gives a memory destination no zeroing.
+   - Otherwise `s' := stepEvex e s nr`. If it halted, the result is `s'`, so the aligned kinds' #GP is judged BEFORE any
+     mask bit and whatever the mask holds. Else the len/8 bytes at the address are written once more, as
+     `maskSelect w len (s.getK k) false old new` with `old` the bytes there BEFORE the step (`s.readEvex`) and `new` the
+     source register. Element i is the register's where bit i is set, else memory's own.
+   - `vmovntdq` keeps its #UD (`elem.mask = none`), and so does `k0`.
+   - Every other form with no vector destination keeps its named halt. The branch ends in a catch-all on purpose: a new
+     store arm is then refused by name, never masked by accident.
+   `stepEvex`, `maskSelect` and every existing arm are untouched.
+2. **What the rewrite relies on:** `stepEvex`'s store arm makes exactly one memory write, `writeEvex len` at `ea.addr s nr`,
+   of the source register. `scripts/check_evex_mask.py` gains an arm that reads this off the source (D4).
+3. **What the model cannot say.** Memory is total, so no access page-faults, masked or not (TRUSTBASE's assumption,
+   unchanged; ⛔ TRUSTBASE did not state it when this was written: §8). The SDM suppresses the fault of a masked-off element. §4 of D571 left the question to this entry, so silicon
+   is asked it (P4), though no Lean pin can hold the answer.
+4. **Set CA, the referee:** set BW's frame (ZMM1-3 and 17-19, k0-k7, the flags and a 4,096-byte buffer, all read back
+   whole) with set AT's fault handler, and one guard page. x86isa refuses every EVEX encoding (D481 §1).
+   - 24 store functions: the eight masked move names at three lengths, the source in either half. Five rows each: ALT at
+     an aligned address; HIGH (an irregular pattern, and every bit above len/w set) at another; an EMPTY mask; ALT at a
+     misaligned address; an EMPTY mask at a misaligned address. 120 rows.
+   - 8 `{z}` functions, one a name at EVEX.512. An assembler refuses the text, so each is the merge form's bytes with P2's
+     `z` set. 8 rows.
+   - The guard rows: `vmovdqu8/16/32/64` at three lengths, store and load, the access half on a mapped page and half on a
+     page with no access. One row's mask selects only mapped elements, the other also the last element. 48 rows, 12
+     further (load) functions.
+5. **The census:** the masked memory destinations split out of `AVX-512 (opmask, broadcast or rounding)` into a bucket of
+   their own, and a mnemonic there is credited when set CA's population holds it and its register-file form is credited:
+   Z2-3a's rule, over a population derived from the model (the `store` kinds with a mask width). The scatters fall into
+   the same bucket, uncredited.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0, 176 jobs (175 at D578 and one new unit). No existing proof is edited.
+- **P2.** x86isa refuses every new encoding. Set CA: 44 functions and 176 rows, of which 18 fault #GP, 8 #UD and 24 #PF, and
+  it is HELD on an Intel and an AMD part with 0 disagreements.
+- **P3.** Six wrong rules are each refused on named rows: (w1) the select at another width; (w2) the unselected bytes
+  written as zero; (w3) mask bits at or above len/w read, so a store past len; (w4) no select; (w5) the alignment rule
+  skipped when no element is selected, on exactly the 9 rows with an empty mask at a misaligned address of an aligned
+  kind; (w6) `{z}` read as merging, on exactly the 8 #UD rows. (w1) and (w2) are refused on all 24 aligned ALT rows.
+- **P4.** The processors suppress the fault of a masked-off element, for the stores and for the loads: the 24 guard rows
+  whose mask selects only mapped elements run, and the other 24 fault at an address inside the guard page.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly the count of §1's cells, at most 27 (dav1d 15, x264
+  10, glibc 2), under the six names' register-file keys. The surfaces are written from a simulation and committed before
+  the regeneration, as D578 §6's were.
+- **P6.** The full differential's whole-run line is record 58's, field for field: x86isa runs no EVEX form and no vector is
+  added.
+- **P7.** The pins: the 120 store rows and the 8 #UD rows, every one true by `decide` in a new `Tests/AnchorsKstore.lean`.
+  The guard rows are not pinned, for §2.3's reason.
+
+### 4. WRONG IF
+- An aligned kind with an empty mask at a misaligned address does not fault. Then the alignment test reads the mask, and
+  §2.1's order is wrong.
+- Any byte outside the selected elements changes, in or beyond the len/8 bytes.
+- A masked-off element on the guard page faults, for a store or a load. Then D571 §2.3's reason for the masked loads holds
+  only because memory is total, and TRUSTBASE must say so.
+- The two vendors disagree. That is a fork, not a cost, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on `paris/z2-6-mstore` (stacked on z2-5 79e7d005)
+- 1a: the branch, its docstring, the gate's D4 arm with its plants, and a scratch drive on values written before the run.
+- 1b: set CA (generator, probe, pins unit, ci.yml and hwprobe.yml), read on an Intel and an AMD part.
+- 2: P5's count committed, then the census rule and its regeneration. Then P6, the prose (README, TRUSTBASE), the
+  registrations and the PR.
+
+### 6. Step 2, P5 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order)
+- **The rule, as it will be built.** A bucket `AVX-512 (masked, memory destination)`, split out of `AVX-512 (opmask, broadcast
+  or rounding)`: the operands carry `{%k1}`-`{%k7}`, no `{1toN}` and no `sae}`, and the last one (objdump's comment
+  dropped, its decorations dropped) is a memory reference. A mnemonic of set CA's `POP` there is credited exactly as its
+  register-file form is, key and class, by Z2-3a's rule.
+- **How this was read.** The rule was implemented a second time OUTSIDE the tree, by wrapping the census's own functions, and
+  the whole document was generated from it into a scratch file. Each figure below is a difference between that file and the
+  committed document. Its count equals §1's scan's. The two are not independent of each other (both go through the census's
+  pipeline and split operands the same way); what they are independent of is the code that will be committed.
+- **The count is 27**, the bound: dav1d 15 (`vmovdqu8` 9, `vmovdqu16`, `vmovdqu32` and `vmovdqu64` 2 each), x264 10
+  (`vmovaps` 4, `vmovdqa32` 4, `vmovdqu16` 2), glibc 2 (`vmovdqu8`). Today 23 read `outscope` and `vmovaps`' 4 `unmapped`.
+- **DEMAND-CENSUS.md moves only here:**
+  - the EVEX line: dav1d 36,027 → 36,042, x264 2,291 → 2,301, glibc 8,093 → 8,095 (the percentages print as they do now).
+    In every column the line's label gains the new clause;
+  - "mapped to a roster name the model HAS, but in a form its state cannot represent": dav1d 220 → 205, glibc 213 (0.04%) →
+    211 (0.03%), x264 19 (0.01%) → 13 (0.00%);
+  - "Not mapped at all": x264 243 → 239, the four `vmovaps`;
+  - the bucket tables: the new row holds dav1d 60, x264 15, glibc 2, and the old row falls by the same, 75 → 15, 17 → 2 and
+    168 → 166. The pooled assembly table reads 92 → 17 and 75. The 50 scatters are in the new row, uncredited;
+  - the header: the rules hash moves, and the forms stamp reads 7,834 → 7,878 probes (set CA's 44 functions).
+    `mnemonics=859` and the model sha do not move.
+- **The JSON moves in 61 leaves**, in those three columns and the pooled bucket table. They include the by-mnemonic lists D571
+  §11 missed: a credited store leaves `<m> (vector operand)` for `<m>` (dav1d `vmovdqu8` 56 → 65, `vmovdqu16` 29 → 31,
+  `vmovdqu32` 556 → 558, `vmovdqu64` 4 → 6; x264 `vmovdqa32` 201 → 205, `vmovdqu16` 10 → 12; glibc `vmovdqu8` 2 → 4).
+- **`docs/P2-ROSTER.md`** moves in its wave table only: the new row holds 75 at rank 13, where the old bucket stood with 92;
+  the old bucket falls to 17 at rank 16, and the five rows below it shift by one.
+
+### 7. §4's FIRST "WRONG IF" FIRED: an aligned move whose mask selects nothing does not fault (silicon, 12-17 PST)
+- **Read** on four hwprobe legs at c237a801: Intel Xeon 6975P-C (50250011133), AMD EPYC 9V74 (50250020790 and
+  50250024580) and AMD EPYC 9V45 (50250028420). Each ran all 176 rows under the data plant. Beside the plant's own row, the
+  same 9 disagree on each, and they are the 9 of (w5): an aligned kind, a misaligned address, an EMPTY mask. §2.1 and P2 say
+  #GP. Every processor RAN them and left memory as it was.
+- **So P2 MISSED as sealed, on 9 rows of 176,** and (w5), listed in P3 as a wrong rule, is the rule the processors have. The
+  controls step failed for that reason, and the referee step after it was skipped. The other 167 rows agree on all four.
+- **P4 HELD on both vendors:** the 24 guard rows that select only mapped elements run, and the other 24 take #PF in the guard
+  page. The address reported inside that page differs by vendor. No row claims it.
+- **The same order is in Z2-3a, where nobody refereed it.** `stepEvexMask` steps a masked LOAD by `stepEvex` too, so an aligned
+  one at a misaligned address halts #GP whatever the mask holds. Set BW has no memory row, and set BW-W loads at aligned
+  addresses only. The branches z2-3, z2-4 and z2-5 carry it; master has no masked form.
+
+**The amended rule, SEALED before its model change and before any row below is run.**
+- **An aligned masked move that selects no element is its unaligned twin.** With nothing selected no memory is accessed, so
+  there is no address to misalign. "Selects" reads bits below len/w only. One selected element, at any position, brings #GP
+  back. It holds for a store, and for a load merging or zeroing; such a load still writes its register (its own low len
+  bits or zero, and bits 511:len zeroed).
+- **The model:** `EvexOp.maskAlign w m` sends `.load` and `.store` of `dqa32`, `dqa64` and `aps` to `dqu32`, `dqu64` and `ups`
+  when `elemMask` of the len/w elements is zero, and is the identity otherwise and on every other form. `stepEvexMask` steps
+  that form. `stepEvex` is untouched.
+- **Set CA grows** from 176 rows to 254 and from 44 functions to 56:
+  - two rows on each of the 9 aligned store functions, both misaligned. HIMIS sets only bits at and above len/w. LASTMIS
+    sets only the last element's bit;
+  - 12 aligned masked loads, merging at three lengths and zeroing at EVEX.512, with five rows each: ALT at an aligned
+    address, and ALT, EMPTY, HIMIS and LASTMIS at a misaligned one.
+
+**Predictions for the amendment.**
+- **P8.** On an Intel and an AMD part: 254 rows, of which 42 #GP, 8 #UD and 24 #PF, with 0 disagreements. HIMIS runs on every
+  aligned function, and LASTMIS faults on every one.
+- **P9.** Three rules that fit the 9 rows above, or the old seal, are each refused: (w5) the alignment judged whatever the mask
+  holds, on the 42 EMPTY and HIMIS rows of the aligned kinds; (w7) judged unless the whole k register is zero, on the 21
+  HIMIS rows; (w8) judged on the first element only, on the 21 LASTMIS rows.
+- **P7 amended:** 206 rows are pinned: the 138 store rows, the 8 #UD and the 60 aligned-load rows.
+- **WRONG IF:** a load and a store disagree on the rule, or the two vendors do. The first needs two rules in the model. The
+  second is a fork, and returns to the Captain.
+
+### 8. BUILT, and the predictions read (12-18 PST)
+- **Two processors disagreed with the first seal, and none with the second.** Set CA's 254 rows read `(run 180, gp 42, ud 8, pf 24)
+  disagreements 0` on an Intel Xeon Platinum 8573C (hwprobe 50252803965), an AMD EPYC 9V74 (50252812195, 50252799296) and an
+  AMD EPYC 9V45 (50251366918, 50251373709, 50252807939). The six listings are equal once the reported addresses are dropped. Two further
+  legs drew a processor without AVX-512 and refereed nothing. The data plant and the fault plant each red exactly their row,
+  and the wrong instruction refuses the run.
+- **P1 HELD.** err=0, warn=135, 176 jobs; no proof edited. The axiom gate is CLEAN over 13,589 declarations.
+- **P2:** the x86isa half HELD (all 44 encodings of the first set refused at all 91 pre-states, and ten of the set's are now in
+  `oracle_availability.py`'s `FORMS`, two of them the new loads). The silicon half MISSED as sealed (§7) and is replaced by P8.
+- **P3 HELD** for (w1)-(w4) and (w6), and its (w5) turned out to be the processors' rule (§7). **P4 HELD** on both vendors.
+- **P5 HELD** in every figure: the regenerated document equals §6's in every line but the label's clause and the rules hash, the
+  two it said it could not see, and its JSON in every leaf. The twelve functions §7 added moved the forms stamp alone,
+  7,878 → 7,890, and the roster equals the simulated one. Census selftest 575 arms; red probe control and 139 of 139.
+- **P7 amended, HELD.** 44 theorems over 206 rows, and one that `EvexMovKind.unaligned` keeps every mask width. Two planted
+  false pins (one digit of a store's want, one fault flag of a load) each red at their own `decide`, beside a true control.
+- **P8 and P9 HELD.** The 21 HIMIS rows run and the 21 LASTMIS rows are #GP on every leg, stores and loads alike, so one rule
+  serves both, and the three neighbouring rules are each refused.
+- **The drive:** 26 cases whose values were written and hashed before Lean read them, all equal, and three negatives refused.
+- **What this entry found beside its row:**
+  - TRUSTBASE never said that memory is total, though every memory form relied on it and §2.3 here cited it as said. It has a
+    section now;
+  - README and TRUSTBASE still carried three figures from before D578. They are corrected in a commit of their own (20a114a5),
+    so that z2-5 can take it.
+- **Why the first rule was wrong, for the next design.** §2.1 argued from the order of the model's own steps ("step, then
+  select"), and nobody had asked the question of a processor at Z2-3a either: set BW has no memory row, and set BW-W's are
+  all aligned. D571 §4 named one open question about masked memory, the page fault, and the alignment fault beside it
+  went unnamed.
+- **P6 HELD.** The full differential at 2b656bc2 reads `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, record 58's whole-run line. Its retired kernel-cost tail was stopped by
+  pid after the verdict.
+- **The gates.** The preflight's own command list (343 distinct, printed by the preflight itself with each command replaced
+  by its name) was run over six clones of the tree. Three commands are nonzero, with two causes. `check_citations` and its
+  selftest: entry D574 cites D572, whose heading is on z2-2. With that heading planted both are clean, so they clear at the
+  merge forward. `kernel_drift --gap` on the synthetic merge with master: this Lean step has no ledger row, which is Z2's K,
+  owed. The run also found six Z2 scripts whose refusal of an unknown flag `check_flag_strictness` could not
+  read, five of them from z2-3 to z2-5. Fixed in a commit of its own (556c4d3e).
+- **Owed:** the load half of `maskAlign` and 20a114a5 carried to z2-3 and z2-5 at their merges forward, before
+  their PRs · `Tests.AnchorsKstore`'s registrations (`@ku`, the runner pool, the per-machine ceilings, both shard plans); it
+  built in 160 s beside other units, the slowest of the Z2 anchors. Writing the bytes once instead of twice does not help:
+  three theorems under each form type-check in 6.1, 6.8 and 2.0 s against 6.7, 8.4 and 1.4. The cost is the 64 bytes each
+  row reads back · the prose-Lean re-reads at the PR · Z2's K · the 50 scatters (§1), a queue row of their own.
+
+## D580 — Row 288: the EVEX forms at registers 0-15 (`AVX-512 (EVEX, no new state)`), credited as their register-file forms are, PREDICTIONS SEALED before any census change
+
+**Why.** After D579 the census credits 46,816 of 47,409 AVX-512 instances. Of the 593 left, the largest cell is not a missing
+instruction. It is 147 instances of mnemonics the model already steps, encoded in EVEX at xmm or ymm registers 0-15 with no
+mask, broadcast or rounding. D483 §2.6 left that bucket out because nothing asked for it, and no entry came back to it.
+
+### 1. The demand (a scan at z2-6 2b656bc2 through the census's own pipeline)
+- 147 instances over 20 mnemonics: dav1d 99, glibc 28, the kernel 10, ffmpeg 6, x264 3, vpx 1. The heads are `vmovdqa32` 33,
+  `vmovdqa64` 20, `vpmulhrsw` 14, `vinserti32x4` 14, `vpermb` 11. Some have a VEX spelling the assembler did not choose
+  (`vpmulhrsw`, for its compressed displacement: D385); most exist in EVEX only.
+- All 20 are credited `silicon-evex` at the register file.
+
+### 2. What is known at registers 0-15, and what is not
+- The model names a vector register by `ZReg`, `.lo` (0-15) or `.hi` (16-31). Every `EvexOp` arm reads through `getZmm` and
+  writes through `setZmmEvex`, so an arm cannot treat the two halves differently except through those two.
+- The silicon evidence is uneven. Of the 269 mnemonics credited at the register file, 181 have a committed function the
+  census files in this bucket. 76 have an xmm or ymm function at registers 16-31 only, `vpmulhrsw` among them. The other 12
+  are EVEX.512 only (the 256-bit block moves), so no instance of theirs can be in this bucket.
+
+### 3. The design
+1. **Set CB, the renaming.** For each of the 76, a committed xmm or ymm function at registers 17, 18 and 19 is run beside its
+   twin at 1, 2 and 3, with the seeds of the two halves swapped: one register form each, and one memory form for the 73 that
+   have one (`vpmulhrsw`'s 14 instances are all loads). 149 rows. The twin must give the same result with the halves swapped:
+   all six registers whole, the flags and the buffer. The expectation is the processor's own run of a function its source
+   set already referees, so no textbook is involved. It is set BW-W's shape (D571 §9), and the probe is BW-W's frame.
+2. **The census rule:** a mnemonic in this bucket is credited exactly as its register-file form is, key and class, when a
+   committed silicon function runs it in this bucket. The population is read from the `.S` files by the census's own bucket
+   function over each function's text, its bytes being EVEX, so no list is typed. A T-bound mnemonic keeps its own line.
+3. **No model change**, so no build, no pin and no K: the claim added is about the processor and the census, not `step`.
+
+### 4. Predictions, each stated so that it can fail
+- **P1.** Set CB: 149 rows, 0 disagreements, on an Intel and an AMD part. A row whose source set needs an extension the
+  processor lacks is skipped and counted, as in BW-W. The twin's bytes have two origins that agree on all 149: clang's, and
+  the source's with each register's fifth bit cleared.
+- **P2.** The probe can see a twin that is not its source's renaming: one row's twin run on UNSWAPPED seeds reds, and reds
+  alone. A twin of the wrong instruction refuses the run. And every source writes something, or its row reds.
+- **P3.** The census: the EVEX line rises by exactly 147, by §1's columns, the kernel's and vpx's among them, and the bucket's
+  uncredited residue becomes 0. The surfaces are written from a simulation and committed before the rule.
+- **P4.** The population the census reads is 257 mnemonics: 181 and the 76.
+
+### 5. WRONG IF
+- A twin disagrees with its source on either vendor. Then a form depends on which half its registers are in, and the model's
+  uniform arms are wrong for it.
+- The census credits a mnemonic here whose register-file class is not `silicon-evex`.
+
+### 6. P3 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS (D569 §9's order, D579 §6's method)
+- The rule was implemented outside the tree by wrapping `_decide`, over a copy that holds set CB's `.S` file, and the whole
+  document was generated into a scratch file. Each figure is a difference from the document at 2b656bc2.
+- **The EVEX line:** dav1d 36,042 → 36,141, glibc 8,095 → 8,123, ffmpeg 230 → 236, x264 2,301 → 2,304, vpx 24 → 25, the kernel
+  0 → 10. That is 99, 28, 6, 3, 1 and 10: **147**.
+- **"Mapped to a roster name the model HAS, but in a form its state cannot represent"** falls in the same columns by the instances
+  that read `outscope` today (dav1d 205 → 106, glibc 211 → 183 among them). "Not mapped at all" and the bucket tables do not
+  move: the rule adds no bucket.
+- **The ranked lists** take the credited instances under the bare mnemonic, as D579 §6 described, and two pairs change places:
+  glibc's `vsubsd` and `vmovdqu64`, dav1d's `nop` and `vmovdqa32`.
+- **The header:** the rules hash moves and the forms stamp reads 7,890 → 8,188 probes (set CB's 298 functions);
+  `mnemonics=859` and the model sha do not move. **The JSON** moves in 81 leaves. `docs/P2-ROSTER.md` does not move.
+- **P4** as read here: 263 mnemonics have a committed function in the bucket, and 257 of them are `silicon-evex` at the register
+  file. The other six are the four T-bound ones and two spellings (`vcvtpd2psx`, `vcvttpd2dqx`) the census maps elsewhere.
+
+### 7. BUILT: the rule and set CB, and the four predictions read
+- **P1 HELD** on an Intel Xeon Platinum 8573C (hwprobe 50257918698), an AMD EPYC 9V74 (50257944451, 50257939701) and an AMD EPYC
+  9V45 (50257935502): `rows 149 disagreements 0 skipped 0` on each, and the four listings are byte-equal below the brand and
+  cpuid lines. No WRONG IF of §5 fired: no form depends on which half its registers are in.
+- **P2 HELD:** the twin on unswapped seeds (`vpmulhrsw`'s) reds, and reds alone; the wrong instruction refuses the run; no source
+  wrote nothing.
+- **P3 HELD in every figure:** the regenerated document equals §6's in every line but the EVEX label's new clause, the rules
+  hash included, and its JSON in every leaf. **147.** `docs/P2-ROSTER.md` does not move.
+- **P4 HELD:** 257 mnemonics, of the 263 a committed function runs at registers 0-15. `evex_low_functions` reads them from the
+  `.S` files; `evex_low_credit` keeps those whose register-file decision is the EVEX line's. `mk_evexlo_rows.py` uses the same
+  reader to derive set CB's own population, leaving its own file out.
+- **Set CB:** 76 register forms and 73 memory forms, 298 functions; the twin's bytes from two origins agree on all 149. The probe
+  compares all six registers whole, the flags and the buffer, requires k0-k7 unchanged, and reds a source that wrote nothing.
+- **The ties:** census selftest 583 arms, red probe control and 144 of 144. One of the five new mutants, the map rule dropped, was
+  first caught by the staleness stamp alone: every mnemonic with demand in the bucket maps without the rule, and the first
+  arms used only those. `vpaddb` at the bucket is the arm that sees it.
+- **What no row credits after this:** 446 of 47,409. The largest cell is the EVEX gathers, 135.
+- **Owed:** nothing of its own. It rides D579's PR and that PR's prose-Lean re-reads.
+
+## D581 — Rows 289 and 290, Z2-7: the EVEX GATHERS and SCATTERS (a vector of addresses under an opmask), PREDICTIONS SEALED before any processor run and before any model change
+
+**Why.** After D580, 446 of 47,409 AVX-512 instances are credited by no row. The gathers are the largest cell, 135, and the
+scatters the next of that kind, 50. They are one design: the same operand (a base, a vector of indices, a scale and a
+displacement), the same element count, the same opmask that the instruction itself clears. The model has the VEX gathers
+(`gatherStep`, D438), whose mask is a vector register, and no scatter, because VEX has none.
+
+### 1. The demand (a scan at z2-6 1131a2ad through the census's own pipeline)
+| gathers | n | scatters | n |
+|---|---:|---|---:|
+| `vpgatherdq` (dav1d) | 54 | `vpscatterdq` (dav1d) | 27 |
+| `vpgatherdd` (dav1d 42, x264 4) | 46 | `vpscatterdd` (dav1d 18, x264 4) | 22 |
+| `vgatherdpd` (glibc) | 23 | `vpscatterqq` (x264) | 1 |
+| `vgatherqpd` (glibc) | 6 | | |
+| `vgatherdps` (glibc) | 5 | | |
+| `vpgatherqq` (x264) | 1 | | |
+| **135** | | **50** | |
+
+- By column: dav1d 141 (96 and 45), glibc 34 (34 and 0), x264 10 (5 and 5). **185.**
+- Data in a zmm in 181 and a ymm in 4; the index a zmm or a ymm; scales 1, 2, 4 and 8; every one has a GPR base; none is
+  `{z}`. The qd and qps names of either operation, and the FP scatters, have no demand.
+
+### 2. The design
+1. **The rule** (SDM Vol. 2C, VPGATHERDD/VPGATHERDQ, VPGATHERQD/VPGATHERQQ, VGATHERDPS/DPD, VGATHERQPS/QPD, and the VPSCATTER
+   and VSCATTER pages). n = VL over the wider of the data and index widths. For each j < n whose opmask bit is set, the
+   address is base + sign_extend(index_j) × scale + disp mod 2^64.
+   - A gather replaces data element j by the element there and keeps the unselected ones. It zeroes every bit of its
+     destination at and above n × the data width.
+   - A scatter writes data element j there, in element order, so the higher element's bytes remain where two overlap.
+   - The whole 64-bit opmask register is zero at completion. No flag, no MXCSR bit and no alignment rule.
+   - #UD: a gather whose destination is its index register; `{z}`; EVEX.aaa = 0; EVEX.b.
+2. **Two `EvexOp` constructors,** `gather` and `scatter`, over one new address type (`VEa` with its index a `ZReg`). All eight
+   names of each are modelled: the widths are parameters, and set CC reads the six without demand too.
+   - `stepEvex` on either is #UD, because an EVEX gather with no opmask is. That is the whole of its arm, so nothing that
+     unfolds `stepEvex` meets a fold over elements.
+   - `stepEvexMask` takes both in its no-vector-destination branch, beside D579's store. `dstZ?` stays `none` for a gather:
+     the function says which register `stepEvex`'s own arm writes, and that arm writes none.
+3. **What the model cannot say.** Memory is total, so no element faults. The processor delivers an element's page fault with the
+   lower elements completed and their opmask bits cleared, and the instruction is restarted. Silicon is asked the two things
+   a one-step model relies on: which element's fault is delivered, and that the restarted instruction ends in the state of
+   one uninterrupted step.
+4. **Set CC, the referee:** set BW's frame, set CA's fault handler and guard page, and a handler that can open the page and
+   return. 112 functions, 416 rows:
+   - 48 functions (eight names, three lengths, two operations), the scale, displacement, opmask and registers rotating. Six
+     rows each: every element; the odd elements with every opmask bit at and above n set; only bits at and above n; an empty
+     opmask; the even elements; every element at addresses that coincide and overlap. In the third, fourth and fifth kinds
+     every unselected element points at least 1 MiB outside the buffer. 16 more rows scale a qword index past 2^64. 304 rows;
+   - 16 rows of a gather onto its own index, with a full and with an empty opmask, and 16 of a scatter whose source IS its
+     index; 48 rows of `{z}`, aaa = 0 and EVEX.b, one a name and operation;
+   - 16 ORDER rows (two elements on the closed page, the earlier one at the higher address) and 16 RESUME rows.
+5. **The census:** a gather or scatter mnemonic under an opmask is credited `silicon-evex` when set CC's population, derived
+   from the model's two constructors, holds it. Its key is its own (`evex:<name>`), never the VEX row's.
+
+### 3. Predictions, each stated so that it can fail
+- **P1.** The library and tests build clean: err=0. No existing proof is edited, and no existing arm of `stepEvex`,
+  `stepEvexMask` or `maskSelect` changes.
+- **P2.** Set CC is HELD on an Intel and an AMD part, 0 disagreements: 320 rows run, 64 #UD, 16 #PF, 16 restarted. The three
+  readings most able to fail, and what each rests on: a gather that selects NOTHING still zeroes its destination above n ×
+  the data width, and still clears the opmask bits at and above n (the pseudocode's last two lines, outside its loop); a
+  gather onto its own index is #UD even with an empty opmask (the exception table, which names no mask).
+- **P3.** Sixteen wrong rules are each refused on named rows (`--refuse-wrong`, read before any processor: each disagrees on at
+  least 16 rows). Five are refused on exactly the rows built for them, and on no other.
+- **P4.** On each ORDER row the address reported lies inside the EARLIER selected element, though the later one is at a lower
+  address. Each RESUME row takes one fault and ends as the one-step rule says.
+- **P5.** The census, on regeneration: the EVEX line rises by exactly **185** (dav1d 141, glibc 34, x264 10). The surfaces are
+  written from a simulation and committed before the rule, as D579 §6's were.
+- **P6.** The full differential's whole-run line is record 58's, field for field.
+- **P7.** The pins: 368 rows, every one but the ORDER, RESUME and EVEX.b rows, true by `decide`. EVEX.b beside an opmask is a pair
+  the model's `Op` cannot spell; the other two need a page that can fault.
+
+### 4. WRONG IF
+- An empty opmask leaves a gather's upper bits, or any opmask bit, as they were. Then completion is conditional on a selection
+  and §2.1 is wrong on both operations.
+- Two overlapping scatter elements leave the lower one's bytes.
+- A RESUME row ends in another state. Then a gather or scatter across a page fault is not the model's one step, and
+  TRUSTBASE's section on total memory must name these forms as an exception.
+- The two vendors disagree. That is a fork, and returns to the Captain (his 12-09 word for Z3).
+
+### 5. The steps, on `paris/z2-7-vsib` (stacked on z2-6 1131a2ad)
+- 1: set CC read on an Intel and an AMD part, BEFORE the Lean build (D579's lesson: the rule there was argued from the model's
+  own step order, and silicon refused it after the build).
+- 2: the two constructors, their rows in every table over `EvexOp`, the pins.
+- 3: P5's count committed, then the census rule and its regeneration. Then P6, the prose and the registrations.
+
+### 6. P5 in full, WRITTEN BEFORE ANY CHANGE TO THE CENSUS'S RULES (D569 §9's order, D579 §6's method)
+- **The rule, as it will be built.** A table of its own, 16 rows (the eight names of each operation), as D574's selects have.
+  A gather is credited in `AVX-512 (masked, register destination)` and a scatter in `AVX-512 (masked, memory
+  destination)`, under `evex:<name>`. No bucket is added.
+- **How this was read.** The rule was implemented outside the tree by wrapping `_decide`, `to_roster` and the rule domain, and
+  the whole document was generated into a scratch file. Each figure is a difference from the committed document. The first
+  run credited 134, not 185: it left the domain alone, and a name in no model table (`vpgatherqq` and every scatter) then
+  has no key on the EVEX line. The rule that is built gets its names into the domain by being a `Model` set (D575).
+- **The count is 185:** dav1d 141 (`vpgatherdq` 54, `vpgatherdd` 42, `vpscatterdq` 27, `vpscatterdd` 18), glibc 34
+  (`vgatherdpd` 23, `vgatherqpd` 6, `vgatherdps` 5), x264 10 (`vpgatherdd` 4, `vpscatterdd` 4, `vpgatherqq` 1, `vpscatterqq` 1).
+- **DEMAND-CENSUS.md moves only here:**
+  - the EVEX line: dav1d 36,141 (11.90%) → 36,282 (11.94%), glibc 8,123 → 8,157, x264 2,304 → 2,314. In every column the
+    line's label gains the new clause;
+  - "mapped to a roster name the model HAS, but in a form its state cannot represent": dav1d 106 (0.03%) → 10 (0.00%), glibc
+    183 (0.03%) → 149 (0.02%), x264 10 → 6. These are the names that are VEX rows too;
+  - "Not mapped at all": dav1d 75 → 30, x264 239 → 233. These are the scatters and `vpgatherqq`;
+  - the header: the rules hash moves. `mnemonics=859`, the model sha, the forms stamp and the bucket tables do not.
+- **The JSON moves in 29 leaves**, in those three columns. `docs/P2-ROSTER.md` does not move (no bucket changes size).
+- What no row credits after it: 446 → 261 of 47,409.
+
+### 7. BUILT, and the predictions read (12-18 PST)
+- **P2 HELD, and the order was kept:** set CC was sealed, then read on an Intel and an AMD part, and only then was a line of Lean
+  applied. `rows 416 (run 320, ud 64, pf 16, resumed 16) disagreements 0` on an Intel Xeon 6975P-C (hwprobe 50262344800), an
+  AMD EPYC 9V45 (50262351088) and an AMD EPYC 9V74 (50262351034). The three listings are byte-equal below the brand and
+  cpuid lines, a hash of the registers, opmasks and memory of every row that runs among them. The four plants each red
+  exactly their row (or refuse the run). Eight more Linux legs drew a processor with no usable AVX-512 and refereed nothing.
+- **The three readings P2 named as most able to fail all held:** a gather that selects nothing still zeroes its destination above
+  its elements and still clears the opmask's high bits, and a gather onto its own index is #UD with an empty opmask too.
+- **P4 HELD.** On all 16 ORDER rows the address reported is the first byte of the EARLIER selected element, on both vendors. All 16
+  RESUME rows take one fault and end in the one-step state, 12 of them with an element that straddles the page's start.
+  On the eight scatter ORDER rows memory had already been written when the fault arrived: the model's one step is right
+  about the end and says nothing about the middle, and TRUSTBASE says so now.
+- **P1 HELD.** err=0, warn=135 (the branch's own), 180 jobs: 176, the two pin units, `X86.Vsib`, and its C object. No proof edited.
+- **P3 HELD:** the sixteen wrong rules are refused on the rows §2.4 built for them, read before any processor.
+- **P7 HELD:** 368 rows true by `decide`, 184 an operation, in 112 − 16 = 96 theorems; the gathers type-check in 6.4 s and the
+  scatters in 14, against set CA's 162. That was checked as suspect: nine planted false pins (a want's digit, an opmask
+  kept, another opmask cleared, a byte of memory, a #UD claimed to run, a length) each red beside three true controls.
+- **What the pins leave to theorems** (`X86/Vsib.lean`): a gather writes no memory; a byte outside a scatter's SELECTED elements is as
+  it was, over any starting memory, and no premise mentions an unselected element; a scatter moves no register but its
+  opmask and RIP.
+- **LLVM agrees on two of the #UDs,** from outside both the SDM reading and the processors: it assembles 48 gather and scatter
+  forms under `{k1}` and refuses each with no mask and with `{z}` (`check_evex_elem.py`, A7).
+- **P5 HELD in every figure:** the regenerated document equals §6's in every line but the label's new clause, the rules hash
+  included, and its JSON in every leaf. **185.** `docs/P2-ROSTER.md` does not move. What no row credits is now 261 of 47,409.
+- **The ties:** census selftest 603 arms; red probe control and 154 of 154, ten of them this entry's. `check_evex_mask.py` gains D5
+  (nine plants): `stepEvex`'s arm is a plain #UD halt, every field is handed on in order, one vector write or one memory
+  write, the opmask cleared whole, once.
+- **What this entry found beside its rows:**
+  - the census's forms reader had no word for an encoding that does not exist. Set CC carries 48 of them, under a label of
+    their own (`UDAT`), and the same bytes under `AT` are still refused;
+  - the census selftest rewrites `docs/DEMAND-CENSUS.md` in place and restores it. Two copies of it running in one tree race
+    on the shipped document: a pooled red probe's CONTROL went red, which is how it was seen. One clone a process.
+- **P6 HELD.** The full differential at 23646063 reads `cases=170199 matched=142834 explained=37677 unexplained=0
+  oracle-divergence=3197 oracle-leaks=0 missing=0`, record 58's whole-run line. Its retired kernel-cost tail was stopped by
+  pid after the verdict.
+- **The gates.** The preflight's own command list (346 distinct) was run over six clones. Three commands are nonzero, with
+  D579 §8's two causes: `check_citations` and its selftest (D572's heading is on z2-2), and `kernel_drift --gap` on the synthetic
+  merge with master (Z2's K, owed).
+- **Owed:** the registrations of `X86.Vsib`, `Tests.AnchorsEvexGather` and `Tests.AnchorsEvexScatter` (`@ku`, the runner pool, the
+  per-machine ceilings, both shard plans), with the four Z2 units before them · the prose-Lean re-reads at the PR · Z2's K.
+
+## D582 — Row 292: the census prints WHAT NO ROW CREDITS at AVX-512, by bucket, mnemonic and column, so the queue is ranked from the document and not from a scan; PREDICTIONS WRITTEN before the code
+
+**Why.** The two largest cells left after D579 were found by a scan outside the tree (D580, D581): one of them, 147 instances, had
+sat in a bucket no entry came back to. The document publishes what is credited and, per column, what is not covered by (a);
+nothing in it says which AVX-512 instances have no credit of any kind.
+
+### 1. The design
+1. A section `## AVX-512: what no row credits`, after the columns: one row a (bucket, mnemonic), its instances and its columns, in
+   descending count. An instance is credited when `_decide` classes it `silicon-evex` or `bound`; every other class is
+   uncredited. The sum over columns ORDERS WORK. It is not a coverage figure, and the section says so: the rule against
+   pooling a percentage across column classes stands.
+2. **It cannot print a partial reading.** Over every column, credited + uncredited must equal the AVX-512 instances of the bucket
+   table, and the `silicon-evex` part must equal the sum of the published EVEX lines. Either failing refuses the run, rc 3,
+   as the no-pooling check does.
+3. `--check` re-derives the section from the committed JSON and compares the text. It needs no corpus, so CI can red a section
+   that a rule change, a hand edit or a lost row has parted from its data.
+
+### 2. Predictions
+- **P1.** The section's rows sum to **261** over the document at 3ede844a: 183 in the opmask, broadcast or rounding bucket, 51 in the
+  results into a mask, 14 in the embedded rounding, 8 masked with a register destination, 3 in the register file and 2 in
+  the broadcast. The credited part is 47,148 = 47,117 on the EVEX line and 31 to a bound.
+- **P2.** Nothing else moves: every other line of DEMAND-CENSUS.md is byte-equal, both stamps included, and so is the JSON.
+- **P3.** Five mutants are each caught by an arm of their own, not by a stamp: the identity dropped, the EVEX-line cross-check
+  dropped, `bound` read as uncredited, `outscope` read as credited, and `--check` not comparing the section.
+
+### 3. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** 261, in §2's six buckets to the instance, over 63 rows. The heads: `vpshufbitqmb` 21, `vgetexpps` 13, `vgetexppd`
+  12, `vcmplt_oqpd` and `vcmpnlt_uqpd` 9 each. The credited part is 47,117 and 31.
+- **P2 HELD.** The regenerated document differs by the 70 lines of the section and by nothing else, both stamps included; the JSON is
+  byte-equal.
+- **P3 HELD:** the five mutants are each caught by an arm of their own (`residue-rows`, `-total`, `-line`, `-drift`), the red probe reads
+  control and 159 of 159, and the census selftest 608 arms. Each process of the probe ran in its own clone, with a green
+  control at its start and its end.
+- **Owed:** nothing of its own. It rides D581's PR.
+
 ## D583 — Row 293 (O4): `kernel_delta.py` keeps each finished pass (`--passes DIR`), and a start the fleet wrapper never made costs one pass, not the run
 
 **Why.** KZ11, the kernel-cost reading for #279, ended on 2026-12-18 with rc 2 in its eighth and last pass. The box's door
@@ -45062,6 +46907,264 @@ changed here.
   and compared, so a file it starts to read through cannot be left out.
 - 16 mutants, each red, kent's three among them. §3's group of 18 arms is 42.
 
+## D584 — Row 294 (O4), SEALED BEFORE ANY SILICON OR LEAN: VGETEXPPS/PD, and `{sae}` alone on a register form as `Op.evexs e`, stepped on an MXCSR view that keeps RC, with `stepEvex` untouched
+
+**Why.** D582's table puts VGETEXP first among the AVX-512 cells that need new semantics. Read through the census's pipeline on
+12-18, its demand is one shape: `{sae}, %zmm, %zmm`, unmasked, a register source, glibc only. VGETEXPPS 13 and VGETEXPPD 12.
+VGETMANT is the same shape (11; imm8 0x00, 0x08, 0x0b) and is the next design, not this one. D558 deferred the `{sae}` view until
+a wave had a use for it. This is that wave.
+
+### 1. The rule (SDM Vol. 2C, VGETEXPPD/VGETEXPPS: the tables and Operation)
+Each element x gives the exponent of its magnitude as a floating-point value of its own width: floor(log2 |x|), exact.
+1. x normal: the unbiased exponent e - bias, converted. An exponent of 0 gives +0.
+2. x denormal, MXCSR.DAZ clear: the exponent after normalising, e.g. 2^-149 gives -149. DE is raised. Under DAZ the model
+   refuses, as every SIMD floating-point step does (D432).
+3. x = +0 or -0: -infinity. NO flag: the SDM lists Invalid and Denormal for this instruction and no divide-by-zero.
+4. x = +infinity or -infinity: +infinity.
+5. A QNaN passes unchanged. An SNaN is quieted and IE is raised. **The sign is the open question:** the Operation text clears
+   the sign bit before it tests for a NaN, and the table says QNaN(SRC). Sealed: the NaN KEEPS its sign. Silicon decides.
+6. MXCSR.RC is not read: every result is exact.
+7. EVEX: bits 511:VL of the destination are zeroed.
+
+### 2. `{sae}` (EVEX.b on a register form that rounds nothing by the instruction)
+- `Op.evexs e` steps `e` by `stepEvex` on a view of MXCSR whose six masks are set and whose RC, DAZ, FTZ and sticky flags are
+  kept, then restores MXCSR. No flag is written and no #XM is taken. The view differs from `mxcsrErView` (D557) in RC alone.
+- `EvexOp.saeOk` names the forms that take it, at EVEX.512 and register forms only: the two new arms, VCVTPS2PD, VCVTTPS2DQ,
+  VCVTTPD2DQ, and VRNDSCALEPD, whose nonzero scale still halts (D542 §2). Any other form is #UD. clang's assembler is the third
+  source for the whole set, as for `erOk`.
+- EVEX.L'L under `{sae}` is not read by the model: the assembler's encoding is the one the rows run.
+
+### 3. The silicon set (set CD), read BEFORE the Lean is written
+- VGETEXPPS/PD at 128, 256 and 512 bits, register (four bank pairs) and memory (two), MXCSR in and expected; `{sae}` at 512 on
+  the two new mnemonics (four bank pairs) and on VCVTPS2PD, VCVTTPS2DQ and VCVTTPD2DQ (two), with every exception UNMASKED in
+  one row each, so an #XM is a FAULT row. Three rows a function. VRNDSCALEPD's `{sae}` is not read here and not credited.
+- Two derivations: exact values by `frexp`, and integer bit fields. A row on which they differ is refused.
+
+### 4. Predictions
+- **P1.** 0 disagreements on every leg that runs the set, at least one Intel and one AMD, the NaN's sign kept on both.
+- **P2.** The set's wrong models are each red: a denormal flushed, a denormal read as the minimum normal exponent, -infinity kept
+  for -infinity, a zero giving +0, a zero raising ZE, the exponent rounded and not floored, a NaN's sign cleared, an SNaN not
+  quieted, DE not raised, flags written under `{sae}`, the register banks aliased, and the upper bits kept.
+- **P3.** The EVEX line moves by **+27**, all glibc: VGETEXPPS 13, VGETEXPPD 12, and VCVTPS2PD's 2 `{sae}` uses, whose form is
+  already modelled. The uncredited table goes from 261 to 234 and loses exactly those three cells. VRNDSCALEPD's 5 and
+  VRNDSCALEPS's 2 stay uncredited.
+- **P4.** The full differential reads record 58's line: x86isa refuses every EVEX encoding, so no case moves.
+- **P5.** No theorem about an existing form changes its statement. `stepEvex` gains two arms and no other arm's text moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 02:29 PST, hwprobe 50276301618)
+- **P1 HELD.** Set CD is 50 functions and 150 rows. Nine legs ran it: one Intel Xeon 6975P-C, two AMD EPYC 9V45 and six AMD
+  EPYC 9V74. Each reads `rows 150 (fault 0, run 150) disagreements 0`, and each leg's three plants fired (two red at their named
+  row, the wrong instruction refused). The nine listings are equal, processor lines aside (sha256/16 5e3794101d9ecb1a). Three
+  legs drew an AMD EPYC 7763, which has no AVX-512, and read nothing.
+- **The open question is answered: a NaN KEEPS ITS SIGN** on both vendors, plain and under `{sae}`. The SDM's table is right and its
+  Operation text, read literally, is not. The wrong model that clears the sign disagrees on 16 of the 150 rows.
+- **P2 HELD.** Fifteen wrong models, each red.
+- **Two things the set's own checks found before any run.** The first x rows put a flag-raising element in only some of the
+  `{sae}` functions, so an #XM could not have shown in the others; every x row now holds one. And clang writes EVEX.L'L = 00 under
+  `{sae}`, not the 512-bit length: the form is 512-bit because EVEX.b is set, so the rows run that encoding and no other.
+- **How it was read.** A branch with `hwprobe.yml` cut to set CD's steps and the two they need, verbatim, over twelve Linux legs
+  (`paris/probe-setcd`, never merged): 11 to 23 s a leg, against 4 min 9 s for the whole workflow's Linux leg at 3ede844a. A hosted
+  runner's processor is a draw, so twelve short legs reach both vendors in one run. The whole workflow carries the same steps and
+  runs on this branch.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `getexpLane` assembles the answer from integers (the exponent is a difference of two naturals; a denormal's comes
+  from `Nat.log2` of its fraction). `EvexOp.pgetexp` and `.pgetexpm` step it; `Op.evexs` is `stepEvexSae` on `mxcsrSaeView`. The whole
+  model built with 0 errors, and **all 150 rows are pinned by `decide`** (`Tests/AnchorsEvexSae.lean`, 34 s here).
+- **`saeOk` is clang's answer:** asked for `{sae}` on 168 register forms (every arm that enters `withSimd`, at three lengths), clang
+  accepts the EVEX.512 forms of exactly the six §2 names, and the kernel checks the agreement (`d584_saeOk_is_clangs`).
+- **Two theorems** (`X86.Z28`): `step` over ANY `{sae}` form in ANY state leaves MXCSR as it was, halted or not, and a form that takes no
+  `{sae}` stops.
+- **P3 HELD, to the instance.** The EVEX line moves by +27, all glibc (8,157 to 8,184); the uncredited table goes from 261 to 234 and
+  loses exactly VGETEXPPS 13, VGETEXPPD 12 and VCVTPS2PD 2. The new bucket `AVX-512 (suppress all exceptions, unmasked)` takes 71 uses out
+  of the opmask, broadcast or rounding one (166 to 95), D558 §1's figure; VRNDSCALEPD's 5 and VRNDSCALEPS's 2 stay uncredited in it.
+- ⚠️ **What P3 did not have, declared:** D569 §9's order writes the whole predicted document before the census's rules change. Here the
+  seal held the figures and the cells, and the rules were written before the document was regenerated. Every changed line was then read
+  against the old one: the label's clause, the stamps, the figures above, and nothing else.
+- ⚠️ **A wrong reading, caught:** the first regeneration left out `--debug` and the per-function attribution silently fell to its default
+  (0.0 % hand-written), as the document's own recipe warns. It was discarded and rerun by the recipe.
+- `evex_sae_refusal` refuses a member that halts at some immediate, so VRNDSCALEPD cannot enter the table by mistake (D558 §2).
+
+### 7. P4, P5 and the gates (12-18 PST)
+- **P4 HELD.** The full differential at 0dd3ec56 reads
+  `cases=170199 matched=142834 explained=37677 unexplained=0 oracle-divergence=3197 oracle-leaks=0 missing=0`: record 58's line.
+- **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text. The whole tree builds: 181 jobs, 0 errors.
+- **The negative control, in the kernel:** for 14 of the 15 wrong models, the first row it gets wrong was given the wrong model's value, and
+  `decide` proves the model DISAGREES with each; a control row with the right value agrees. The fifteenth ("`{sae}` takes the #XM")
+  predicts a fault and has no value to plant.
+- **The census's red probe found a gap of this change's making.** The edit to the model's constructor call moved the text an older mutant quotes
+  (D581's "model load does not read vsibTable"), so that mutant was no longer applied and the probe said so. It is re-anchored, and
+  `evexSaeTable` has the same mutant of its own: 163 of 163 caught, over six clones, every control green.
+- **The preflight's 349 commands** over six clones at 0dd3ec56, with the Lean wrapper set to refuse so that no clone could take the build lock:
+  334 green. Of the other 15, eleven need Lean and are run on their own after it; two are `check_citations` and its selftest (D572's heading is
+  on z2-2); one is the kernel reading the Z2 stack owes; and one was the red probe above.
+
+## D585 — Row 287 (O4), SEALED BEFORE ANY SILICON OR LEAN: VCMPPS/PD into a mask at EVEX, plain and with `{sae}`, every predicate; a write mask halts, named
+
+**Why.** The largest cell D582's table leaves. Read through the census's pipeline on 12-18: 95 instances, all glibc, all zmm, NONE under a
+write mask. With `{sae}` 69 (pd 38, ps 31), from memory 19 (pd 13, ps 6), register to register 7 (pd). D574 §1's figure was 26, the plain
+half alone: a `{sae}` compare sits in the opmask, broadcast or rounding bucket. Predicates: nlt_uq 21, nle_uq 17, lt_oq 15, le_oq 11,
+unord 9, ge_oq 7, neq 7, gt_oq 4, ngt_uq 3, eq 1.
+
+### 1. The rule (SDM Vol. 2A, CMPPD/CMPPS, the EVEX forms)
+1. KL = VL / w. Bit j of the k destination, j < KL, is predicate imm8[4:0] on element j of SRC1 (EVEX.vvvv) and SRC2 (ModRM.rm): the truth
+   of the VEX rows' lane (`cmpLane`, D436, set AJ). Bits at and above KL are ZERO.
+2. MXCSR, for every element of the length: IE for an SNaN in either operand, or for any NaN under a signalling predicate; DE for a
+   denormal in either operand when neither is a NaN. The VEX rows' flags, OR-ed over the elements.
+3. `{sae}` (EVEX.512, register form): the same mask, no flag written, no #XM. D584's view.
+4. Every k register may be the destination, k0 included.
+5. **A write mask HALTS, named.** Its flags must come from the selected elements only (row 286), which no row here reads. No use in the corpus.
+
+### 2. The model
+- Two `KCmp` arms, `.fcmp dbl p sae len dst src1 src2` and `.fcmpm dbl p len dst src1 ea`, stepped by `stepKCmp` through `withSimd`. `sae` is a
+  field of the arm, not a second `Op` constructor: `Op.evexs` wraps an `EvexOp`, and this is not one. At `sae` with a length below 512: #UD.
+- The census: an unmasked `{sae}` compare joins `AVX-512 (result into a mask)`, where its plain form is; a write-masked FP compare is never
+  credited, in any bucket.
+
+### 3. The silicon set (set CE), read BEFORE the Lean is written
+- All 32 predicates at EVEX.512, pd and ps, register form; the ten in demand at 128 and 256, from memory, and with `{sae}`. Each k register is a
+  destination; each register operand is in 0-15 and in 16-31, alone and together.
+- Three rows a function over set AJ's 24 designed pairs (every outcome, both zeros, two negatives, each NaN kind in each operand, denormals,
+  infinities), so each predicate at 512 meets every pair. `{sae}` rows run once with every exception unmasked over a pair that raises.
+- Two derivations, set AJ's: the predicate's bit structure over the fields' order, and LLVM's word for it over Python's IEEE compare.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the signalling bit ignored, the predicate read at three bits, an unordered pair ordered, the operands swapped,
+  denormals read as zero, DE not raised, IE not raised for a quiet predicate's SNaN, the flags of the low half only, the mask's upper bits kept,
+  `{sae}` writing, faulting or clearing, and either source's bank aliased.
+- **P3.** The EVEX line moves by **+95**, all glibc; the uncredited table goes from 234 to **139**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 03:4x PST, hwprobe 50287847716, set CE at b4e10c2f)
+- **P1 HELD.** 148 functions, 444 rows. Eight legs ran the set and each reads `rows 444 disagreements 0`: Intel Xeon 6973P-C, Intel Xeon 6975P-C,
+  Intel Xeon Platinum 8573C (three legs), AMD EPYC 9V45 and AMD EPYC 9V74 (two legs). On every one the plant reds exactly its row and the wrong
+  instruction refuses the run. The eight listings are equal, processor lines aside (sha256/16 5b56d92dbb5da6bc). Four legs drew an AMD EPYC
+  7763, which has no AVX-512, and read nothing.
+- So at EVEX the mask's bit j is the VEX lane's truth for all 32 predicates, the bits at and above KL are zero, the flags are the OR over the whole EVEX
+  length, and `{sae}` writes none of them and takes no #XM.
+- **P2 HELD.** Fourteen wrong models, each red.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KCmp.fcmp` and `.fcmpm` step through `fcmpMask`, one fold over the VEX rows' `cmpLane`: bit j is the lane's truth, the flags
+  are the OR over every element. Under `{sae}` the flags handed to `withSimd` are 0, so MXCSR is unchanged, no #XM is taken, and a flush mode still
+  refuses. **All 444 rows are pinned by `decide`** (`Tests/AnchorsEvexKf.lean`, 148 theorems), and the model built with 0 errors.
+- ⚠️ **One wording of the seal is corrected.** §2 calls `{sae}` below EVEX.512 "#UD". It names no encoding: EVEX.b on a register form makes the
+  length 512 by itself (D584 §5 read clang writing EVEX.L'L = 00 there). The model refuses it, as sealed, and says so in those words.
+- **Four theorems** (`X86.Z29`): a write mask stops both arms, for every predicate, length and state; `{sae}` leaves MXCSR as it was, halted or
+  not; `{sae}` at a shorter length stops. Each with a hypothesis has a witness (`Tests/Nonvacuity.lean`).
+- **The credit.** `kfcmpTable`, 64 rows, one for each mnemonic set CE reads at EVEX.512 from registers, generated with the pins and proved to be
+  the forms' own spellings (`d585_table_is_the_forms`). It shares `kcmpTable`'s credit and its `Opmask result:` line; that table, its theorem and
+  set BX's selftest are unchanged text. ⚠️ Set CE reads 44 of the 64 at EVEX.512 from registers
+  and nowhere else. Their other shapes are credited on the model's text (one arm, whose geometry does not depend on the predicate), not on a
+  reading; none of them is in the corpus.
+- **P3 HELD, to the instance.** The EVEX line moves by +95, all glibc (8,184 to 8,279), and the uncredited table goes from 234 to 139. The bucket
+  `AVX-512 (result into a mask)` takes the 69 `{sae}` compares out of the opmask, broadcast or rounding one (95 to 26). No other column moved.
+- **The bucket rule.** A `{sae}` compare joins its plain form; a WRITE-MASKED FP compare leaves the result bucket, so the credit cannot reach a form
+  the model halts on. None is in the corpus, so an arm holds each side and the red probe drives the rule four ways: **166 of 166 caught**, over four
+  clones, every control green.
+- `docs/COVERAGE.md` was first derived from `Main.lean`'s text, so that the census could run while the native code compiled; the built
+  executable then wrote the same bytes.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 04:5x PST)
+- **The whole tree builds** at f2fc616e: X86, Tests, X86Native and both executables, 182 jobs, 0 errors.
+- **The wrong models' values are refuted in the kernel.** For 13 of set CE's fourteen, the value the wrong model gives on its first red row is proved
+  to DISAGREE with the model, beside a control row proved to agree. The fourteenth, `{sae}` taking the #XM, predicts a fault and has no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences, no harness
+  failure, none missing. ⚠️ **The oracle's half was not run again.** This head emits the same cases as z2-2's run of 12-17, byte for byte (1,123,427,812
+  bytes, sha256/16 427d73ea8dd3606a), under the same driver and the same pinned ACL2 (its revision, its availability declarations and the driver's CR4
+  gate were each re-checked today), so that run's answers are this head's oracle. The Lean half was emitted fresh. No form of this wave has a case.
+- **P5 HELD.** `stepKCmp`'s earlier arms are unchanged text.
+
+## D586 — Row 295 (O4), SEALED BEFORE ANY SILICON OR LEAN: VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at EVEX, plain and with `{sae}`
+
+**Why.** The next cells of D582's table, read through the census's pipeline on 12-18: 32 instances, all glibc, all zmm, all `{sae}`, all from a
+register, none under a write mask. VMINPD 7, VMINPS 5, VMAXPD 5, VMAXPS 4; VGETMANTPD 6 (imm8 0x00 3, 0x08 3), VGETMANTPS 5 (0x00 3, 0x0b 2).
+Two more, VMINPD and VMINPS with `{sae}` under a write mask, stay uncredited (an MXCSR form under a mask halts, D571).
+
+### 1. The rules
+1. **VMIN, VMAX** (SDM Vol. 2B, MINPS and its kin; the VEX rows' lane, D437, set AK2). SRC1 (EVEX.vvvv) where it is strictly less (greater) than
+   SRC2 (ModRM.rm), else SRC2: so SRC2 on any NaN, unchanged and not quieted, and on two zeros. IE for ANY NaN, quiet or signalling; DE for a
+   denormal in either operand when neither is a NaN. The flags are the OR over every element.
+2. **VGETMANT** (SDM Vol. 2C). imm8[1:0] is the interval, imm8[3:2] the sign control (SC). For |x| = 1.f × 2^e, with 1.f in [1, 2):
+   interval 0 gives 1.f; 1 gives 1.f at an even e and 1.f / 2 at an odd one; 2 gives 1.f / 2; 3 gives 1.f below 1.5 and 1.f / 2 from 1.5 up.
+   A denormal is normalised first and raises DE. The sign is the source's, or + when SC[0] is set.
+3. **VGETMANT's special cases.** A NaN is returned quieted with its sign kept (D584 §5 read that for VGETEXP; here it is a prediction), IE for an
+   SNaN. ±0 and ±∞ give ±1.0 by the sign rule, WHATEVER the interval. With SC[1] set, a negative nonzero source, −∞ included, gives the QNaN
+   indefinite and IE; −0 does not.
+4. **Two things the SDM's text leaves to the reader, asked of silicon:** whether a NEGATIVE DENORMAL under SC[1] raises DE beside IE (the
+   Operation returns before it normalises, so I predict IE alone), and whether a zero at interval 2, [1/2, 1), still gives 1.0 (I predict it does).
+5. `{sae}` (EVEX.512, register form): the same result, no flag written, no #XM. D584's view.
+
+### 2. The model
+- `EvexOp.pminmax isMax dbl len dst src1 src2` and `.pminmaxm`, each element through `SoftFloat.fmin`/`fmax` and `preFlags`, the VEX arms' functions;
+  `EvexOp.pgetmant dbl len dst src imm` and `.pgetmantm`, `getmantLane` assembled from integers as `getexpLane` is. `imm : BitVec 4`: imm8[7:4] is
+  reserved, so the syntax cannot carry it (VCMP's `BitVec 5`, D436). All four enter `withSimd`, so a write mask halts (`EvexOp.mxcsr`).
+- `EvexOp.saeOk` takes both register arms at EVEX.512, checked against clang's assembler as D584's table was.
+
+### 3. The silicon set (set CF), read BEFORE the Lean is written
+- VMIN/VMAX: four mnemonics at three lengths, from registers (both banks, alone and together) and from memory, and with `{sae}`. VGETMANT: all 16
+  values of imm8[3:0] at EVEX.512, pd and ps; the three in demand, and 0x02, at .128 and .256, from memory, and with `{sae}`.
+- Four rows a function. Three walk a designed list. **The fourth has ONE element that can raise a flag and every other one quiet**, because MXCSR's
+  flags are OR-ed over the elements: in a row that holds an SNaN and a denormal, no wrong rule about either one's flags can show.
+- Every element is derived twice: VMIN/VMAX by set AK2's two derivations; VGETMANT by `math.frexp` over Python floats, and by integers over the fields.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.4's two answers included.
+- **P2.** Every wrong model is red. VMIN/VMAX: SRC1 on a NaN or two zeros, MIN for MAX, the operands swapped, IE on an SNaN only, DE not raised.
+  VGETMANT: the interval ignored, the exponent's parity ignored, interval 3 split at no point, a special case scaled by the interval, SC[0] ignored,
+  SC[1] ignored, −0 taken as negative, DE beside IE for a negative denormal, a denormal read as zero, a NaN's sign cleared, an SNaN kept. Both:
+  `{sae}` writing, faulting or clearing; each register's bank aliased; bits 511:VL kept; the flags of the low half only.
+- **P3.** The EVEX line moves by **+32**, all glibc; the uncredited table goes from 139 (D585's P3) to **107**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves, and `stepEvex`'s other arms are unchanged text.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:0x PST, hwprobe 50290716283 and 50291090843, set CF at a4ffd392, run as 195cd4de before a
+rebase that left set CF's files as they were)
+- **P1 HELD.** 160 functions, 640 rows. Thirteen legs ran the set and each reads `rows 640 (fault 0, run 640) disagreements 0`: Intel Xeon
+  6975P-C, Intel Xeon Platinum 8573C, AMD EPYC 9V45 (five legs) and AMD EPYC 9V74 (six legs). On every one the two plants red exactly their
+  rows and the wrong instruction refuses the run. The thirteen listings are equal, processor lines aside (sha256/16 e2f380990202272a).
+- **The first draw of twelve legs held no Intel part**, seven green legs or not, so it did not meet P1; a second draw of twelve did. Eleven legs
+  read nothing: nine drew an AMD EPYC 7763, which has no AVX-512, and two an AMD EPYC 9V74 whose virtual machine does not report it.
+- **§1.4's two questions, answered on both vendors as predicted:** a negative denormal under SC[1] raises IE and NOT DE, and a zero or an
+  infinity gives ±1.0 at every interval, [1/2, 1) included. A NaN keeps its sign (§1.3).
+- **P2 HELD.** Twenty-four wrong models, each red; "DE beside IE" is red on 30 rows, all of them the fourth row of a function (§3).
+- **Found by the set's own checks before any run:** below 512 bits at registers 0-15 clang spelled VMIN and VMAX with the VEX encoding, so 64
+  rows (16 functions) would have refereed the VEX form. The encoding arm refused them, and `{evex}` is now written where it is needed.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `getmantLane` assembles the answer from integers: the fraction is kept, the exponent is 0 or -1 by the interval, a denormal's
+  fraction is shifted until its top set bit is the implicit one. `minmaxVec` is the VEX rows' lane over the length. Four `EvexOp` arms step them,
+  all through `withSimd`, so a write mask halts; `EvexOp.saeOk` takes the two register arms at EVEX.512. **All 640 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexMm.lean`, 160 theorems).
+- **`saeOk` is clang's answer:** asked for `{sae}` on the 18 new register forms (six mnemonics, three lengths), clang accepts the six at
+  EVEX.512, and the kernel checks the agreement (`d586_saeOk_is_clangs`).
+- **The credit.** VGETMANT is two EVEX `siliconTable` rows. VMIN and VMAX are `evexMinMaxTable`, the attribute `evexLaneTable` is, in a table of its
+  own because D494's theorem states that table's last rows. All six are `evexSaeTable` rows.
+- **P3 HELD, to the instance.** The EVEX line moves by +32, all glibc (8,279 to 8,311), and the uncredited table goes from 139 to 107.
+- **The census red probe:** 167 of 167, every control green.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 05:2x PST)
+- **The whole tree builds**, 183 jobs, 0 errors, on the first elaboration; it was built before a rebase that moved no `.lean` file. The built executable
+  writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** 23 of set CF's twenty-four, beside a control row proved to agree. The last, `{sae}` taking the #XM,
+  predicts a fault and has no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's
+  run, as D585 §7 says: this head emits the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4
+  gate were re-checked.
+- **P5 HELD.** No existing theorem's statement moved, and `stepEvex`'s other arms are unchanged text.
+
+### 8. A GATE THIS STEP TURNED RED AND NO ONE READ (12-18 PST)
+- **`mk_evexkw_rows.py --check-population` has read FAIL since this step's commit:** 185 mnemonics derived from the model, 181 committed. It needs the built model, so the
+  local preflight listed it among the gates expected red without one, and no `ci.yml` run had read this branch. It was read on Z2-13, where the eleven such gates were run
+  on the build lock: ten passed, and this one did not.
+- **The four are VMINPS, VMINPD, VMAXPS and VMAXPD, and the model is right.** The emitter samples `.bin k` at every `VBinKind`, and `stepEvex` halts where `VBinKind.evexLane`
+  refuses the kind, as it does for these four. Until this step no table credited their mnemonics, so the halted samples were dropped by the credit; once
+  `evexMinMaxTable` credited `.pminmax`, the halted spelling of the same mnemonic entered set BW-W's derived population beside it. The census reads the committed list, so no
+  instance was credited by it.
+- **The derivation asks `evexLane` now,** read from the source, and refuses a definition it cannot read whole. 181 derived, 181 committed. Two selftest arms hold it.
+
 ## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
 
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
@@ -45085,6 +47188,191 @@ the preflight on each read green and said nothing. No `build` job had run on tho
 - ⚠️ **Seen and not changed:** the `--check` reader does not record what it runs, so 58 commands run twice in one preflight, before this
   change and after it. That costs time and hides nothing.
 
+## D588 — Row 296 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPSHUFBITQMB and VFPCLASSPS/PD, the last two RESULTS INTO A MASK, plain and under a write mask
+
+**Why.** They end the bucket `AVX-512 (result into a mask)`. Read through the census's pipeline on 12-18: 25 instances, all zmm, all from
+a register, none under a write mask. VPSHUFBITQMB 21, all dav1d, into k1 to k4; VFPCLASSPD 2 and VFPCLASSPS 2, glibc, all `$0x5e` into k0
+(either zero, either infinity, or a negative finite number).
+
+### 1. The rules (SDM Vol. 2C, each form's Operation)
+1. **VPSHUFBITQMB** k1 {k2}, src1 (EVEX.vvvv), src2 (ModRM.rm or memory); KL = VL / 8. Bit 8i + j is bit (byte j of src2's quadword i, AND 0x3F)
+   of src1's quadword i. It is an integer form: MXCSR is neither read nor written.
+2. **VFPCLASSPS/PD** k1 {k2}, src (ModRM.rm or memory), imm8; KL = VL / w. Bit j is the OR, over the set bits of imm8, of element j's classes:
+   QNaN (0), +0 (1), −0 (2), +∞ (3), −∞ (4), denormal (5), negative finite (6), SNaN (7). A negative denormal is in classes 5 and 6.
+3. **MXCSR.DAZ.** Under it a denormal is the zero of its sign: class 1 or 2, and neither 5 nor 6. The Operation says so; I ask silicon.
+4. VFPCLASS raises no exception and writes no flag: not for an SNaN, not for a denormal, not with every exception unmasked.
+5. Both: the bit is ANDed with the write mask's, every bit at and above KL is zero, and any k register may be the destination, the write
+   mask's own included (the mask is read before the write). The forms take no `{z}`; a broadcast (VFPCLASS only) is not modelled.
+
+### 2. The model
+- Four `KCmp` arms, `.pshufbitqmb len dst src1 src2`, `.pshufbitqmbm len dst src1 ea`, `.fpclass dbl imm len dst src` and `.fpclassm dbl imm len dst ea`
+  (`imm : BitVec 8`), on `kcmpBits`, so a write mask needs nothing new: unlike D585's compares there is no flag to select.
+- **VFPCLASS reads MXCSR.DAZ and does not enter `withSimd`**, which halts under a flush mode (D432) because no arithmetic form models one. Here the whole
+  effect is one bit of the rule and silicon reads it, so the model answers. VRCP14 (D543) keeps the halt: its DAZ was never read.
+- A third table, `kbitTable`, three rows, beside `kcmpTable` and `kfcmpTable` on the one `Opmask result:` line.
+
+### 3. The silicon set (set CG), read BEFORE the Lean is written
+- Set CE's frame and probe, the k registers and MXCSR in and out. ⛔ VPSHUFBITQMB needs AVX512_BITALG (CPUID 07H.0:ECX[12]), which set CE's guard does
+  not read, so each row names the ECX bits it needs and is SKIPPED and counted without them, as set BW's are: an older Xeon still reads VFPCLASS.
+- VPSHUFBITQMB: every length, register and memory, both banks alone and together, plain and under a write mask. VFPCLASS: each class alone, none, all, 0x5e
+  and its complement 0xa1 at EVEX.512, pd and ps; 0x5e and 0xa1 at 128 and 256, from memory, and under a write mask. One function of each family has its
+  write mask as its destination.
+- VFPCLASS's elements walk a designed list: every class, both signs, the least and greatest of each; four rows a function, of which one has every
+  exception unmasked and one has DAZ set over denormals of both signs.
+- Every bit is derived twice: VPSHUFBITQMB by shifts on integers, and by strings of bits; VFPCLASS by the Operation's field tests, and by
+  comparisons of the sign-stripped pattern with the class boundaries.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, with no row SKIPPED on at least one of each, and DAZ as §1.3 says.
+- **P2.** Every wrong model is red. VPSHUFBITQMB: the operands swapped, the index read at 7 or 8 bits, the quadword fixed at 0, the bytes of a quadword
+  reversed, the index counted from the top bit. VFPCLASS: each of two classes exchanged (QNaN with SNaN, the zeros, the infinities), a negative
+  denormal left out of class 6, −0 or −∞ put in it, DAZ ignored, DAZ leaving class 6, the result an AND, a flag raised for an SNaN or a denormal. Both: the
+  write mask ignored, merged, or read after the write; the bits above KL kept; each register's bank aliased.
+- **P3.** The EVEX line moves by **+25** (dav1d +21, glibc +4); the uncredited table goes from 107 (D586's P3) to **82**, and no row of it is left in
+  `AVX-512 (result into a mask)`.
+- **P4.** The full differential reads record 58's line. **P5.** No existing arm of `stepKCmp` changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 04:4x PST, hwprobe 50296016612, set CG at c92dc678)
+- **P1 HELD.** 92 functions, 368 rows. Ten legs ran the set and each reads `rows 368 disagreements 0 skipped 0`: Intel Xeon 6975P-C (three
+  legs), Intel Xeon Platinum 8573C (three) and AMD EPYC 9V74 (four), every one with AVX512_BITALG. On each the plant reds exactly its row and the
+  wrong instruction refuses the run. The ten listings are equal, processor lines aside (sha256/16 5fc86952488fd572). The other two legs drew a
+  processor without AVX-512 and read nothing. One AMD model only.
+- **§1.3 answered as predicted on both vendors:** under MXCSR.DAZ a denormal is the zero of its sign, and neither denormal nor negative finite.
+  MXCSR.FTZ, set beside DAZ on every other function, changes nothing. No exception is taken with every one unmasked, and no flag is written.
+- **P2 HELD.** Twenty-three wrong models, each red, and each rule the two families share (the mask, the bits above KL, the r/m bank) red on both.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `shufBitMask` and `fpClassHolds`, both on `kcmpBits`; four `KCmp` arms. VFPCLASS reads MXCSR.DAZ and never enters `withSimd`. **All 368 rows are
+  pinned by `decide`** (`Tests/AnchorsEvexKc.lean`, 92 theorems), in set CE's pre-state and agreement.
+- **Five theorems** (`X86.Z30`): VFPCLASS's immediate is an OR of classes, for every element and both DAZ settings; no class named takes nothing; neither form writes
+  MXCSR; and a write mask is an AND with the unmasked result, for every form built on `kcmpBits`.
+- **The credit.** `kbitTable`, three rows, on the `Opmask result:` line beside the other two tables. The bucket rule did not change: a write-masked bit shuffle or
+  class test stays in the result bucket, whose credit may reach it, and a broadcast class test does not.
+- **P3 HELD, to the instance.** The EVEX line moves by +25 (dav1d +21, glibc +4: 47,271 to 47,296), the uncredited table goes from 107 to 82, and no
+  row of it is left in `AVX-512 (result into a mask)`. The census red probe: 168 of 168, over six clones, every control green.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 05:5x PST)
+- **The whole tree builds**, 184 jobs, 0 errors, and the 92 new theorems are proved. The first elaboration of `X86` found one proof short (the mask lemma of `X86.Z30`),
+  rewritten over one fact about a shifted bit; no definition changed. It was built before a rebase that moved no `.lean` file. The built executable writes `docs/COVERAGE.md`
+  byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** all twenty-three of set CG's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's run, as
+  D585 §7 says: this head emits the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4 gate were re-checked.
+- **P5 HELD.** No existing theorem's statement moved, and `stepKCmp`'s other arms are unchanged text.
+
+## D589 — Row 286 (O4), SEALED BEFORE ANY SILICON OR LEAN: embedded rounding, `{sae}` and a broadcast UNDER A WRITE MASK, one select over three steps that exist
+
+**Why.** Row 286 is the masked cells D571 §1 left: FP arithmetic 29 and broadcasts 9. It was priced as hard, because a masked-off element must raise no
+flag and Z2-3a's select-after-step cannot undo one. Read through the census's pipeline on 12-18 (three columns, every uncredited
+instance), the difficulty is in 4 of them:
+- **23 are `{rn-sae}`** (glibc, zmm registers: vaddpd 8, vaddps 5, vmulps 4, vmulpd 2, vsubpd 2, vsubps 2) and **2 are `{sae}`** (vminpd, vminps). These forms write no
+  flag for ANY element, so there is none to undo, and a select after the step is the SDM's rule.
+- **9 are integer broadcasts** (dav1d: vpunpcklqdq 8, vpaddd 1), which raise nothing.
+- 4 are `vmulps` from memory under `{z}` (x264), which do write flags. They stay out, with every plain FP form under a mask.
+
+⚠️ **D571 §1's unread control delta, read:** a wrapper round the census's bucket function sees 47,413 calls for 47,409 instances. The 4 are `vrndscalepd`
+(glibc) at an immediate that halts the model: `census` asks for their bucket a second time, for the halt guard's own tally. No published figure counts
+them twice.
+
+### 1. The rule (SDM Vol. 2, each form's Operation)
+Element i of the destination, w bits wide, is the form's own result under its modifier where bit i of k is set; otherwise the old element
+(merge) or zero (`{z}`). Bits of k at and above len/w are not read; bits 511:len are zero. `{er}` and `{sae}` write no flag and take no #XM, whatever the mask
+selects. EVEX.aaa = 0 is no mask, so `{%k0}` is not an encoding.
+
+### 2. The model
+- `EvexMod`: `.bcst`, `.er rc`, `.sae`. `Op.evexkm k z md e` runs the modifier's own step (`stepEvexBcst`, `stepEvexRnd`, `stepEvexSae`), then `maskSelect` at
+  the element-width table's width, as `stepEvexMask` does. None of the four, nor `stepEvex`, changes.
+- It halts, named: a form that takes no mask, or k0 (#UD); a form that does not take the modifier (that step's own refusal); and a BROADCAST
+  form that raises flags, which has the 4's difficulty.
+- The census: three buckets split out of the opmask, broadcast or rounding one (masked `{er}`, masked `{sae}`, masked broadcast), each credited by the table
+  that credits the unmasked spelling, since `_decide` rules on a (mnemonic, bucket) pair.
+
+### 3. The silicon set (set CH), read BEFORE the Lean is written
+- Every mnemonic of the three tables (`evexRndTable` 20, `evexSaeTable` 9, `evexBcstTable` 19), merge and zero: the credit reaches each, so each is read. The
+  base functions are sets BS, CD, CF and BR's, with the mask added; the k registers, MXCSR and the six ZMM registers in and out.
+- The mask selects some elements and not others, with bits at and above len/w both set and clear. Some `{er}` and `{sae}` rows run with every exception
+  unmasked over an element that would raise one, once selected and once masked off.
+- The unmasked result is each base set's textbook, already refereed; the select is derived twice, by masks over integers and element by element.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: no mask; zero read as merge and merge as zero; the mask at half and at double the width; the mask's high bits read as
+  elements; the select against the first source in place of the destination; MXCSR.RC in place of the instruction's; a flag written; an #XM for a selected
+  element and for one masked off; the broadcast dropped under a mask.
+- **P3.** The EVEX line moves by **+34** (glibc +25, dav1d +9); the uncredited table goes from 82 (D588's P3) to **48**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 05:0x PST, hwprobe 50297872179, set CH at a257461a, rebased since with its files unchanged)
+- **P1 HELD.** 139 functions, 580 rows. Nine legs ran the set and each reads `rows 580 disagreements 0 skipped 0`: Intel Xeon 6973P-C, Intel Xeon
+  6975P-C, AMD EPYC 9V45 (three legs) and AMD EPYC 9V74 (four). On every one the plant reds exactly its row and the wrong instruction refuses the
+  run. The nine listings are equal, processor lines aside (sha256/16 f20db45a03e1b635). The other three legs drew no AVX-512 and read nothing.
+- So the mask's element is the width §1 gives for every mnemonic, VGF2P8AFFINEQB's BYTE under a quadword broadcast included, and an element that would raise an
+  unmasked exception raises nothing under `{er}` or `{sae}`, selected or not.
+- **P2 HELD.** Thirteen wrong models, each red; half or double the element width disagrees on a row of every mnemonic.
+- **Two forms are read and not credited:** VCVTTPS2DQ and VCVTTPD2DQ under `{sae}`, which the model takes and no table names.
+- **Next:** the Lean (§2), then P3 to P5.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `stepEvexMaskMod`: the modifier's own step, then `maskSelect` at the table's width, over the old value a merge keeps (`EvexOp.keptOld`, §7). **All 580 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexKm.lean`, 139 theorems), each form spelled by its base set's own generator.
+- **Four theorems** (`X86.Z31`): rounding and `{sae}` leave MXCSR as it was, whatever the mask selects and whether or not the form halts; a broadcast form that
+  raises flags halts under a mask; k0 halts. And `d589_every_credit_is_pinned`: each modifier table's mnemonics are, in order, the pinned merge forms' and the
+  pinned zero forms'.
+- **The credit.** Three buckets split out of the opmask, broadcast or rounding one, each DECIDED as its unmasked bucket, so no second table exists to drift.
+- **P3 HELD, to the instance.** +34 (glibc +25, dav1d +9: 47,296 to 47,330); the uncredited table goes from 82 to 48. The census red probe: 176 of 176 (175 on
+  the first run; the blind one was the comment clause, whose fixture could not tell the two readings apart).
+
+### 7. ⭐ THE PINS REFUTED THE FIRST MODEL, at the masked NARROWING conversions
+- The first kernel pass over set CH's 580 rows proved 2 of the 139 theorems FALSE: VCVTPD2PS `{er}` and VCVTTPD2DQ `{sae}`, each in its merge form. Their zero forms held.
+- **The defect.** Both write len/2 bits, and everything above is zero, masked or not (`DEST[MAXVL-1:VL/2] ← 0`). `stepEvex`'s arm says so by writing `len` bits with the upper half zero, and
+  `dstZ?` gives the length of that write. So the select ran over 512 bits where the form has eight 32-bit elements, read mask bits 8 to 15, and where they were clear kept the
+  destination's old upper half.
+- **The repair.** `EvexOp.keptOld`: of a narrowing conversion's old destination, a merge keeps the low half alone. `dstZ?`, `stepEvex`, `stepEvexMask` and the modifier steps are as they were.
+- **What could not have seen it.** No earlier branch steps these forms under a mask: they write MXCSR's flags, so `stepEvexMask` halts on them. The gate over `dstZ?` (`check_evex_mask.py`) compares it with
+  the arm's write, and the two agree. No corpus instance is affected. Silicon's rows, pinned, are what told them apart: the population was every mnemonic the credit reaches, not the ten in demand.
+
+### 8. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 06:5x PST)
+- **The whole tree builds**, 185 jobs, 0 errors, with §7's repair in it. The built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the
+  derived one).
+- **The wrong models' values are refuted in the kernel:** eleven of set CH's thirteen, beside a control row proved to agree. The other two, an #XM for a selected element and for one masked off, predict a fault and have no value to plant.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences. The oracle's half is z2-2's run, as D585 §7 says: this head emits
+  the same cases (sha256/16 427d73ea8dd3606a), and the pin, the availability declarations and the driver's CR4 gate were re-checked.
+- **P5 HELD.** No step function that existed changed, and no existing theorem's statement moved.
+- **Found by the whole preflight list at this head:** `docs/P2-ROSTER.md` was stale. Its table of census buckets had kept the one bucket that §2 split; it is regenerated here.
+
+## D590 — Row 299 (O4): the pins of the opmask logic that could not tell a wrong model, found by kent's read of #279; 48 rows, and the wrong models asked PER MNEMONIC
+
+**Why.** kent read #279's Lean model at 039d75c3 and found no wrong behaviour, and three holes in what set BV's 189 rows can catch: KORTEST's OR
+was never told from an XOR or an ADD, because every row's sources are disjoint (F1); KORTEST and KTEST were never told from a narrower read,
+because every source is byte-periodic (F2); and the shifts were never told from a masked count, because n and 255 both mask to a count at or above n or to 0 (F3).
+
+**The reason the selftest was green.** Each of its wrong models had to be refused on ONE row of the set. Asked per mnemonic, ten models over the
+mnemonics each reaches are 56 pairs, and the old rows refuse 10 of them.
+
+### 1. The rows, appended: none of the 189 moves
+- KORTEST, each width, with both sources the top bit alone (OR gives it; XOR, ADD and any narrower read give 0), both all ones, and the low half
+  all ones (a narrower read sees all ones). KTEST with the top bit in both sources, and in the second only. Each with the flags in all set and all clear.
+- Every shift at count 129, which every mask of seven bits or fewer takes to 1.
+- 48 rows: 237. **56 of 56 pairs are refused**, and `--selftest` asks it (`reach`).
+
+### 2. Predictions
+- **P1.** Set BV's 237 rows read 0 disagreements on an Intel and an AMD part.
+- **P2.** The kernel proves all 237 pins with no change to the model.
+- **P3.** The census does not move: no mnemonic is added.
+
+### 3. The silicon (12-18 05:0x PST, hwprobe 50300208789, the 237 rows at fb20ccea)
+- **P1 HELD.** All eight legs ran the set and each reads `rows 237 disagreements 0`: Intel Xeon 6973P-C (two legs), Intel Xeon 6975P-C, Intel Xeon
+  Platinum 8370C, AMD EPYC 9V45 and AMD EPYC 9V74 (three). On each the two plants red exactly their rows and the wrong instruction refuses the run.
+  The eight listings are equal, processor lines aside (sha256/16 1f7db151ed3e0033).
+- **P3 HELD.** The census moves in its forms stamp only (6,835 probe forms to 6,883).
+- **With it, the wording kent's F4 and F5 and gemini's read named:** the opmask's docstrings and comments said "no form reads or writes it" and "the moves" of state
+  and forms that Z2-1 and Z2-2 gave the logic, shifts and flag tests; the published `Opmask:` list says it is the mnemonics in demand and names `kxor`; and
+  five `rfl` lemmas in `X86/Kop.lean` say a k write leaves MXCSR, the MMX state, both segment bases and the oracle alone, which its header claimed.
+- **P2 HELD (12-18 05:2x PST).** The kernel proves all 237 pins, and set BU's 60, with no change to `stepKOp`'s code: 34 jobs, 0 errors (X86, both pin units,
+  the coverage and nonvacuity units). Owed: the whole tree, at the merge into the stack.
+- ⛔ **This change moves `.lean` files, so it lands after #279.**
+
 ## D591 — Row 300 (O4): the preflight's accounting COUNTS what it could not read (kent's read of #280)
 
 **Why.** D587's reader knew a few shapes of command and said nothing about any other. kent planted nineteen more (`python3 -m x`, `-c`, `python`,
@@ -45100,6 +47388,312 @@ outside it, so its title's "every" was 323 of 325.
 - **The arms can fail** (F4): fifteen mutants of the reader, each red. A folded `run: >` block is refused, where it was misread.
 - Driven whole with every gate intercepted: rc 0 on this tree; rc 1, naming the line and running nothing, with each of three plants.
 - ⚠️ **Declared:** a `.sh` is the second reader's; the selftest's real-`ci.yml` arm guesses what the three readers take, and CI runs only the selftest.
+
+## D592 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: an embedded broadcast in a COMPARE INTO A MASK and in a BLEND SELECTED BY ONE, over two steps that exist
+
+**Why.** After D589 the uncredited AVX-512 table holds 48 instances. Read through the census's pipeline on 12-18 (three columns), 11 of them carry `{1toN}`:
+- **8 write a mask:** `vptestmd` 5 (dav1d; four at ymm, one at zmm), `vpcmpnleud` 2 (x264, zmm), `vpcmpnled` 1 (glibc, zmm). None is under a write mask.
+- **1 is a blend:** `vpblendmd` `{1to4}` under a write mask, merging (dav1d, xmm). D574 left it out by name.
+- 2 are `vpmaxud` (dav1d). They are NOT in this decision: no EVEX form of VPMAXUD is credited at all (`VBinKind.evexLane` leaves it out), so its register form comes first.
+
+### 1. The rule (SDM Vol. 2C, VPCMPD/VPCMPUD, VPCMPQ/VPCMPUQ, VPCMPEQD/Q, VPCMPGTD/Q, VPTESTMD/Q, VPTESTNMD/Q, VPBLENDMD/Q, VBLENDMPS/PD)
+`IF (EVEX.b = 1) AND (SRC2 *is memory*)`, every element of the second source is the ONE element at the address: SRC2[31:0] or SRC2[63:0]. The rest is the
+form's own rule: bit j of the k destination, ANDed with the write mask and zero at and above len/w; or the element of SRC2 where the mask bit is set, else
+SRC1's, or zero under `{z}`. Only 4 or 8 bytes are read, at any alignment. The byte and word forms take no broadcast.
+
+### 2. The model
+- `KBcst`: `.cmp wm c` over `KCmp`, `.sel wm z c` over `KSel`, under ONE new `Op` constructor. `stepKBcst` runs `stepKCmp` or `stepKSel` on D556's memory view
+  (`bcastEvexView`) and drops the view. Neither step, nor `stepEvex`, changes.
+- It halts, named: a register form, a byte or word form, VPSHUFBITQMB and the mask moves (#UD: EVEX.b is reserved there); and an FP compare or VFPCLASS with a
+  broadcast, which are real instructions with no demand and no silicon row here (not modelled).
+- The census: one bucket split out of the opmask, broadcast or rounding one, a broadcast whose destination is a mask. `kcmpTable`'s doubleword and quadword rows are credited there, under the key
+  they have. A blend is credited in D589's masked-broadcast bucket from `kselTable`. No new table.
+
+### 3. The silicon set (set CJ; "CI" is skipped, it reads as continuous integration), read BEFORE the Lean is written
+- **Every mnemonic the credit reaches:** the eight predicates, signed and unsigned, and the named eq and gt, on doublewords and quadwords; VPTESTM and VPTESTNM on both; the
+  four blends. Each at all three lengths, with and without a write mask; the blends merge, zero and unmasked.
+- Set CE's frame (k0-k7, MXCSR, six ZMM registers and the buffer, in and out). The element at the address is seeded per row: once with its top bit clear, once set, once
+  across a cache line. SRC1's elements are built against it (equal, less, greater, the top bits differing, no bit in common). The bytes after it are random, so a full-width read differs.
+- The destination k is seeded all ones, the write mask mixed below len/w and above it. One compare has its write mask as its destination.
+- Two derivations: the SDM's loop over the one element; and sets BX's and BY's own textbooks on the REGISTER form, with the element replicated in the register.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: no broadcast (a full vector read); the element at half and at double its width; the address rounded down to the vector length; signed and
+  unsigned swapped; the sources swapped; the write mask ignored; a masked-off bit kept; the destination's bits at and above len/w kept; the predicate one off; VPTESTNM read as VPTESTM; a blend's
+  select reversed; `{z}` read as merge; the kept element taken from the destination.
+- **P3.** The EVEX line moves by **+9** (dav1d +6, x264 +2, glibc +1: 47,330 to 47,339); the uncredited table goes from 48 to **39**, and no row of it is left in
+  `AVX-512 (opmask, broadcast or rounding)` or `AVX-512 (broadcast, masked)`.
+- **P4.** The full differential reads record 58's line. **P5.** No existing step function changes, and no existing theorem's statement moves.
+
+### 5. THE SILICON (12-18 05:5x PST, hwprobe 50306313534, set CJ at c43a854f)
+- **P1 HELD.** 155 functions, 465 rows. Nine legs ran the set and each reads `rows 465 disagreements 0`: Intel Xeon Platinum 8370C (two) and 8573C, AMD EPYC 9V45
+  (three) and 9V74 (three). On each the plant reds exactly its row and the wrong instruction refuses the run. The nine listings are equal, processor lines aside
+  (sha256/16 24d7fe85ea3d805c). The other three legs drew an EPYC 7763, which has no AVX-512, and read nothing.
+- ⚠️ **Order:** the Lean was begun after the first leg (an EPYC 9V74, 465 of 465) and before the Intel ones. No definition changed after a later leg.
+- **P2 HELD.** Fifteen wrong models, each red, and the four about the broadcast red on a row of every mnemonic that reads its sources. The first draft's rows could not tell a
+  doubled element from the right one on `vpcmpequq`; the selftest said so before any silicon.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KBcst`, `KCmp.bcst?`, `KSel.bcst?` and `stepKBcst`, under one `Op` constructor. **All 465 rows are pinned by `decide`** (`Tests/AnchorsEvexKb.lean`), each form spelled by set BX's or
+  BY's own generator, beside `d592_every_credit_is_pinned`: the mnemonics pinned are the rows of the two tables they name, in order.
+- **Two theorems** (`X86.Z32`): the step leaves memory as it was, for every form; a broadcast FP compare halts.
+- **P3 HELD, to the instance.** +9 (dav1d +6, x264 +2, glibc +1), and no row of the table is left in either bucket §4 names. `takes_bcst` is a rule over names; the census's selftest holds
+  it to set CJ's mnemonics (42).
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- **The whole tree builds**, 187 jobs, 0 errors, and the built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text (§6's census was read over the derived one).
+- **The wrong models' values are refuted in the kernel:** all fifteen of set CJ's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences; the oracle's half is z2-2's run, the same cases (sha256/16 427d73ea8dd3606a), as D585 §7 says. **P5 HELD.**
+
+## D593 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPCOMPRESSD/Q and VCOMPRESSPS/PD with a register destination, the elements a mask selects packed to the bottom
+
+**Why.** `vpcompressd %zmm, %zmm {%k} {z}` is 4 of the uncredited instances (x264). It is integer work, raises no MXCSR flag and needs no new state. It is in this branch, beside
+D592, because the two share one build and neither depends on the other.
+
+### 1. The rule (SDM Vol. 2C VPCOMPRESSD, VPCOMPRESSQ; Vol. 2A VCOMPRESSPS, VCOMPRESSPD)
+`k := 0; FOR j: IF k1[j] OR *no writemask* THEN DEST[k+w-1:k] := SRC[j]; k += w`. Then, above the packed elements, the destination's own old elements (merge) or zero (`{z}`); bits
+511:len are zero. So the element at position i is the source's at the i-th set bit of the mask, and the mask's bits at and above len/w are not read. EVEX.aaa = 0 copies
+the source. No flag, no MXCSR bit.
+
+### 2. The model
+- One `KSel` constructor, `compress k len dst src` over `BlendM`'s four doubleword and quadword spellings, so its mnemonics and its credit ride in `kselTable` (four new rows). `stepKSel`'s existing
+  arms do not change. `{z}` with EVEX.aaa = 0 halts #UD, as a blend does (D574 §2).
+- A doubleword or quadword form only: the byte and word ones (AVX512_VBMI2), a memory destination and the expansions have no demand, and no constructor spells them.
+
+### 3. The silicon set (set CK), read BEFORE the Lean is written
+- The four mnemonics at the three lengths, merge, zero and unmasked, in set CE's frame; two functions whose destination is their source.
+- Four masks for each: one bit set below len/w, all but one, a mix, and NONE. Bits at and above len/w are mixed in every row.
+- Two derivations: the SDM's loop with its running index; and the position of the i-th set bit, read element by element.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: selected elements left in place (a masked move); an expansion; the packing from the top; the mask ignored; its high bits read; half and double the element's
+  width; `{z}` read as merge and merge as zero; the kept elements taken from the source; bits 511:len kept.
+- **P3.** The EVEX line moves by **+4** more (x264: 47,339 to 47,343); the uncredited table goes from 39 to **35**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the one that lists `kselTable`'s rows, which grows by four.
+
+### 5. THE SILICON (12-18 05:5x PST, hwprobe 50306313534, set CK at d4ca7fbd)
+- **P1 HELD.** 38 functions, 152 rows, on the nine legs of D592 §5 (and in its order: the Lean was begun after the first): `rows 152 disagreements 0` on each, the listings equal (sha256/16
+  8339e01cf528709f), the plant and the wrong instruction caught.
+- **P2 HELD.** Eleven wrong models, each red; a masked move, an expansion and a packing from the top on a row of every mnemonic.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `KSel.compress` over a four-valued `PackM`, so the byte and word forms have no spelling, as §2 says; `compressBits` is the SDM's loop. **All 152 rows are pinned by `decide`**
+  (`Tests/AnchorsEvexKb.lean`). `kselTable` grows by four rows, and `d574_table_is_the_forms` with it.
+- **Two theorems** (`X86.Z32`): a compression that selects nothing is its destination's old value, or zero; no compression moves MXCSR.
+- **P3 HELD, to the instance.** +4 (x264). `vpcompressd` was the census's example of an uncredited mnemonic in five selftest arms; `vpexpandd` takes its place.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- D592 §7's tree, executable and differential are this decision's too; P4 and P5 HELD.
+- **The wrong models' values are refuted in the kernel:** all eleven of set CK's, beside a control row proved to agree.
+
+## D594 — Row 301 (O4), SEALED BEFORE ANY SILICON OR LEAN: VADD, VSUB and VMUL (PS and PD) under a write mask with no modifier, the flags of the selected elements alone
+
+**Why.** `vmulps (mem), %zmm, %zmm {%k} {z}` is 4 of the uncredited instances (x264), the four D589 left out: a plain FP form writes flags, a masked-off element must raise
+none, and a select after the step cannot undo one. `stepEvexMask` halts on every such form, by name (D571).
+
+### 1. The rule (SDM Vol. 2, ADDPS/PD, SUBPS/PD, MULPS/PD, EVEX; Vol. 1 §15.2.1)
+Element i is the form's own result, rounded by MXCSR.RC, where bit i of the mask is set; otherwise the old element (merge) or zero (`{z}`). MXCSR's flags are the OR over the SELECTED
+elements; a masked-off element sets no flag and takes no #XM, whatever it holds. Bits of the mask at and above len/w are not read.
+
+### 2. The model
+- `stepEvexMask`'s MXCSR branch gets one arm, for `.parith` and `.parithm` at add, sub and mul: BOTH sources are ANDed with the element mask first (`elemMask`, the mask
+  `maskSelect` uses), the unmasked lanes run on them, and `maskSelect` writes the result. A masked-off element then computes +0 op +0, which is exact for these three, so
+  it raises nothing: that is the whole reason the arm stops at three operations (0 / 0 is an invalid operation).
+- Every other MXCSR form halts as before. `stepEvex` does not change.
+- The census: the six mnemonics join the masked-register population (set BW-W's, D571 §10), each credited as its unmasked form is.
+
+### 3. The silicon set (set CL), read BEFORE the Lean is written
+- The six mnemonics, every function set BC read for them (three register patterns at .512, .256, .128, memory at the three lengths), merge and zero, plus one each whose destination is its
+  first source. Set BC's operands: NaNs, infinities, denormals, overflow and rounding cases, and the other rounding modes.
+- Four masks for each: a mix over the designed operands, its complement, a mix under another MXCSR.RC, and **every exception UNMASKED with only the silent elements selected**, so that an #XM for a
+  masked-off element is a dead row.
+- Two derivations: the OR over the selected lanes with the select; and set BC's own unmasked textbook on sources whose masked-off elements are zero.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the flags of every element; no flag at all; an #XM for a masked-off element; the mask ignored; its high bits read; half and double the element's width; `{z}` as
+  merge and merge as zero; the kept element taken from the first source; bits 511:len kept.
+- **P3.** The EVEX line moves by **+4** more (x264: 47,343 to 47,347); the uncredited table goes from 35 to **31**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves.
+
+### 5. THE SILICON, READ BEFORE THE LEAN (12-18 05:5x PST, hwprobe 50307393382, set CL at 3c9dbb10)
+- **P1 HELD.** 108 functions, 432 rows. Ten legs ran the set and each reads `rows 432 disagreements 0`: Intel Xeon 6975P-C (three) and Platinum 8573C (two), AMD EPYC 9V45 (four) and 9V74.
+  The ten listings are equal, processor lines aside (sha256/16 ab2eb1f811d0b3d1); the plant and the wrong instruction are caught on each. Two legs drew no AVX-512.
+- So a masked-off element sets no flag and takes no #XM on both vendors, whatever it holds. Four of the ten, from both vendors, were read before the Lean was written.
+- **P2 HELD.** Twelve wrong models, each red on a row of every mnemonic, but for the mask at double width on the PD three: set CH's select doubles no quadword, so there it is the rule itself.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `stepEvexFpMask`, reached from `stepEvexMask`'s MXCSR branch for add, subtract and multiply alone.
+- **Three theorems** (`X86.Z33`): +0 op +0 raises nothing for exactly the operations `silentOnZeros` names, in both formats and the four rounding modes, proved by `decide` over the soft-float functions the
+  lanes run; a masked division halts; a masked FMA halts.
+- **The credit.** Set CL's generator carries the population as a literal, and the census reads it beside set BW-W's, which its own rule keeps free of MXCSR arms.
+- **P3 HELD, to the instance.** +4 (x264: 47,343 to 47,347); the uncredited table reads **31**. Over the three decisions: +17, 48 to 31.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 07:1x PST, with D592 and its neighbours)
+- D592 §7's tree, executable and differential are this decision's too; P4 and P5 HELD.
+- **The wrong models' values are refuted in the kernel:** eleven of set CL's twelve, beside a control row proved to agree. The last, an #XM for a masked-off element, predicts a fault and has no value to plant.
+
+## D595 — Row 302 (O4), SEALED BEFORE ANY SILICON OR LEAN: VPMAXUD at EVEX, the one integer minimum or maximum of doublewords with no EVEX form, and its embedded broadcast
+
+**Why.** The uncredited AVX-512 table holds 31 instances after D594. Read through the census's pipeline on 12-18, 2 of them are `vpmaxud (mem){1to16}, %zmm, %zmm` (dav1d). A broadcast is
+credited only where the unbroadcast EVEX form is, and VPMAXUD has none: D485's family A1 was the 56 kinds the corpus then used at EVEX, and `VBinKind.evexLane` admits those alone. The VEX rows
+exist (D414), so the lane function does too.
+
+### 1. The rule (SDM Vol. 2B, PMAXUD/PMAXUQ)
+Element i of the destination, 32 bits, is the larger of SRC1[i] and SRC2[i] read as UNSIGNED integers. With EVEX.b on a memory operand, SRC2 is the one doubleword at the address at every i.
+Under a write mask, a clear bit i keeps the destination's old element (merge) or gives zero (`{z}`); the mask's bits at and above len/32 are not read. Bits 511:len are zero. No flag, no MXCSR bit, no alignment rule.
+
+### 2. The model
+- `VBinKind.evexLane` admits `.maxud`. That one line gives the register, memory, masked and broadcast forms, because `stepEvex`, `stepEvexMask`, `stepEvexBcst` and `stepEvexMaskMod` are
+  functions of the arm and the element table already says `.fv 32` for this kind. No step function changes.
+- **So the credit reaches four buckets at once**, not the one in demand, and each is read on silicon: the register file (registers 0-15 and 16-31), a write mask, a broadcast, and a broadcast under a mask.
+- The row goes after VMIN's and VMAX's four in `evexMinMaxTable`, because `evexLaneTable`'s last rows are stated by D494's theorem; its broadcast is a twentieth `evexBcstTable` row.
+- The sealed sets AV, BR, CH and BW-W are NOT re-derived (D563's rule: a population a new credit would join unasked is left out of them by name, and read by a set of its own).
+
+### 3. The silicon set (set CM), read BEFORE the Lean is written
+- Register, memory and `{1toN}` forms at the three lengths, both register banks alone and together, each unmasked, merged and zeroed, in set CE's frame (k0-k7, MXCSR, six ZMM registers and the buffer).
+- SRC1's elements are built against SRC2's: equal, one less, one more, the top bits differing each way, the two 16-bit halves ordered opposite ways. The neighbouring doublewords are ordered opposite ways too.
+- Two derivations: integers, element by element, with the select by the loop; and the comparison of the elements' bytes from the top down, with set CH's select over 512-bit integers.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Every wrong model is red: the signed maximum; the minimum; the maximum of words and of quadwords; either source alone; no broadcast; the broadcast element at half and at double its width; the
+  address rounded down to the vector length; the mask ignored, its high bits read, at half and at double the width; `{z}` as merge and merge as zero; the kept element taken from the first source; bits 511:len kept; each
+  register's bank bit dropped.
+- **P3.** The EVEX line moves by **+2** (dav1d: 47,347 to 47,349); the uncredited table goes from 31 to **29**.
+- **P4.** The full differential reads record 58's line. **P5.** No step function changes. Four theorems' statements move, each because it states a table that grows: the guard's table
+  (D485), the minimum and maximum table (D586), and the broadcast table's two (D556, D589).
+
+### 5. THE SILICON (12-18 06:3x to 07:1x PST, hwprobe 50315833639, 50318343048 and 50321909258, set CM)
+- **P1 HELD.** 66 functions, 198 rows, 0 disagreements on every leg that has AVX-512: Intel Xeon Platinum 8370C and 8573C, AMD EPYC 9V45. On each the plant reds exactly its row and the wrong instruction refuses the run.
+- **P2 HELD.** Twenty-one wrong models, each red, and the six about the element (signed, minimum, words, quadwords, either source) on a row of every function. The first draft's masks hid the deciding element on two functions; the selftest said so before any silicon.
+- ⚠️ **Order:** the Lean, one guard line, was written after the first leg (the EPYC) and before the Intel ones. It did not change after.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `.maxud` joins the kinds `VBinKind.evexLane` admits, and nothing else moves in a step function. **All 198 rows are pinned by `decide`** (`Tests/AnchorsEvexMd.lean`), one theorem a function, beside
+  `d595_every_credit_is_pinned`: each of the four buckets the one guard line opens has its forms pinned.
+- **P3 HELD, to the instance.** +2 (dav1d), and the uncredited table reads 29 after it.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- **The whole tree builds,** 190 jobs, 0 errors, and the built executable writes `docs/COVERAGE.md` byte for byte as it was derived from `Main.lean`'s text.
+- **The wrong models' values are refuted in the kernel:** all twenty-one of set CM's, beside a control row proved to agree.
+- **P4 HELD.** The full differential reads record 58's line: 170,199 cases, 142,834 matched, 0 unexplained, 3,197 declared divergences; the oracle's half is z2-2's run, the same cases, as D585 §7 says.
+- **P5 HELD.** Read from the two trees: the four statements §4 names moved, and no other.
+
+## D596 — Row 303 (O4), SEALED BEFORE ANY SILICON OR LEAN: VRNDSCALEPS/PD at every scale, VREDUCEPS/PD and VRANGEPS/PD at EVEX, plain and with `{sae}`
+
+**Why.** Of the 29 uncredited AVX-512 instances D595 leaves, 12 are this family, all glibc, all zmm from a register with `{sae}`, none under a write mask: VRNDSCALEPD 5 (imm8 0x48, 0x58, 0x09), VRNDSCALEPS 2
+(0x58, 0x09), VREDUCEPD 2 and VREDUCEPS 2 (0x28, 0x41 each), VRANGEPS 1 (0x02). VRNDSCALEPD is modelled at scale 0 and halts elsewhere (D542 §2); the other five mnemonics have no EVEX form here.
+
+### 1. The rules (SDM Vol. 2C, each Operation section)
+1. **VRNDSCALE.** M = imm8[7:4]. The source is rounded to a multiple of 2^-M, in the direction imm8[1:0] or, with imm8[2] set, MXCSR.RC. ±0, ±∞ and a QNaN pass; an SNaN is quieted with IE. PE where the result is not the source, unless
+   imm8[3] suppresses it. A result of zero keeps the source's sign.
+2. **VREDUCE.** The source minus that rounded value, the subtraction rounded in the same direction. ±∞ gives +0. An exact zero is +0, or -0 rounding down. A NaN as above.
+3. **VRANGE.** imm8[1:0] picks the minimum, the maximum, or either by magnitude; imm8[3:2] the result's sign: SRC1's, the chosen one's, clear, or set. Of +0 and -0 a minimum is -0 and a maximum +0; of two equal magnitudes
+   with opposite signs the smaller is the negative. One QNaN gives the other operand; an SNaN is returned quieted, SRC1's first, with IE. DE for a denormal when neither operand is a NaN.
+4. **Three things the text leaves to the reader, asked of silicon, with my predictions:** whether VREDUCE raises PE where the ROUNDING is inexact or only where the SUBTRACTION is (the rounding: its pseudocode hands SPE to ROUND); whether
+   VRANGE's sign control reaches a NaN result (a quieted SNaN no, it returns first; two QNaNs yes); whether VRNDSCALE or VREDUCE raises DE for a denormal (no).
+5. `{sae}` (EVEX.512, register form): the same result, no flag written, no #XM. Under a write mask, the select after it (D589).
+
+### 2. The model
+- `.prndscale` and `.prndscalem` take every scale; at scale 0 their text is as it was. `.prndscaleps` and its memory twin, `.preduce`, `.preducem`, `.prange`, `.prangem` are new arms, through `withSimd`, so a plain form under a mask halts.
+- `rndscaleLane` is integer work on the fields, as `roundLane` is; VREDUCE is it and the soft-float subtraction that ADDPS runs, so no second rounding rule enters.
+- **One theorem pair is withdrawn because it stops being true:** `rndscale_scale_halts` and its memory twin say a nonzero scale halts. The census's halt guard for it (D559) goes with them.
+- `VRANGE`'s imm8[7:4] is reserved: the syntax carries a `BitVec 4`, as VGETMANT's does.
+
+### 3. The silicon set (set CN), read BEFORE the Lean is written
+- Every one of the 16 scales, every imm8[3:0] (so each direction, both direction sources and both SPE), and VRANGE's 16 controls, at EVEX.512; the other lengths, memory, `{sae}`, and `{sae}` merged and zeroed, because the credit reaches each.
+- Sources are built for the scale: an even and an odd multiple of the quantum, plus a quarter, a half, three quarters, and one unit either side of a half; below half a quantum; denormals; integers too large to change; both signs; every special.
+- Four rows a function. The fourth has ONE element that can raise a flag or is special, and every other one quiet, because the flags are OR-ed (D586 §3).
+- Two derivations: exact rationals from the SDM's text; integers on the fields, with set BC's refereed subtraction for VREDUCE, and an order on (magnitude, sign) for VRANGE.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.4's three answers included.
+- **P2.** Every wrong model is red. Rounding: the scale ignored or one off; the direction from the wrong source; ties away from zero; the tie's parity read off the exponent field (right only at an even scale); a zero result positive; SPE ignored; an SNaN
+  kept; DE raised. VREDUCE: the rounded value itself; the subtraction rounded to nearest whatever the direction; an exact zero always +0; PE from the subtraction alone; ∞ - ∞ invalid. VRANGE: the magnitude bit ignored; each sign
+  control ignored; two zeros, or two equal magnitudes, by "SRC1 ≤ SRC2"; SRC2 on a NaN; the operands swapped; DE not raised. All: the flags of the low half; `{sae}` writing or faulting; the mask's and the registers' wrong models of D595.
+- **P3.** The EVEX line moves by **+12** (glibc: 47,349 to 47,361); the uncredited table goes from 29 to **17**.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but the pair §2 withdraws and those that state a table that grows; VRNDSCALEPD at scale 0 computes by unchanged text.
+
+### 5. ⭐ THE SILICON REFUTED ONE OF §1.4's THREE PREDICTIONS (12-18 07:0x PST, hwprobe 50318343048, set CN at 70019506, an Intel Xeon Platinum 8370C)
+- **VREDUCE raises PE only where the SUBTRACTION is inexact.** I had predicted the rounding, from the pseudocode's handing SPE to ROUND. The first leg disagreed with that on 130 of the set's 856 rows, on MXCSR's PE alone: every
+  value agreed. The named wrong model "PE from the subtraction alone" disagrees with the prediction on exactly those 130 rows, gives silicon's whole state on each, and is the only one of the 38 that does.
+- It is the manual's own arithmetic, read again: the instruction returns one rounded value, SRC minus the multiple, so PE says whether THAT was rounded. To nearest the subtraction is always exact, so `0x28` (2 of the 4 uses) can raise nothing.
+- Both derivations now say so, and the refuted prediction is the wrong model in its place. The rest of the set held on that leg, §1.4's other two answers among it.
+- **P1 then HELD on the corrected set:** 214 functions, 856 rows, 0 disagreements on an AMD EPYC 9V45 and an Intel Xeon Platinum 8573C (three legs each, hwprobe 50321909258). So VRANGE's sign control reaches the result of two QNaNs and not a quieted
+  SNaN, and neither VRNDSCALE nor VREDUCE raises DE, on both vendors.
+- **P2 HELD.** Thirty-eight wrong models, each red. The tie whose parity is read off the exponent field is red on 31 rows, all at an odd scale: `roundLane` reads it there, and is right only because the bias is odd.
+- ⚠️ **Order:** the Lean was begun after the first leg and the correction, and before the legs that read the corrected set.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** Six `EvexOp` arms over `rndscaleLane`, `reduceLane` and the range lane. **All 856 rows are pinned by `decide`** (`Tests/AnchorsEvexRs.lean`). Every pin was true at the first elaboration; the closing tie was refused for
+  recursion depth, as D597's was, and carries the pins' own option now.
+- **§2's clang check was owed, and is built:** `d596_modifiers_are_clangs`, `erOk` and `saeOk` on the set's 18 register forms, each mnemonic at the three lengths. clang takes `{sae}` at EVEX.512 alone (6) and `{rn-sae}` nowhere. D597's
+  twin reads 12 forms, `{rn-sae}` at EVEX.512 alone (4) and `{sae}` nowhere. Silicon answers for the spellings that run; these two answer for the ones that do not exist.
+- ⚠️ **Sealed set CB would have grown by VRANGEPD,** credited in the register file here and run by no committed function plain from xmm or ymm registers 0-15. Its selftest said so; no gate list had been run on this tree.
+  `hwprobe/evex_later.py` declares the name unread there, held both ways. The census credits it nowhere in that bucket, and the corpus has none.
+- **P3 HELD, to the instance.** +12 (glibc); the uncredited table reads 17 after it.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- D595 §7's tree, executable and differential are this decision's too; **P4 HELD.**
+- **The wrong models' values are refuted in the kernel:** thirty-seven of set CN's thirty-eight, beside a control row proved to agree. The last, `{sae}` taking the #XM, predicts a fault and has no value to plant.
+- **P5 HELD.** The withdrawn pair is gone with its two witnesses, and no other statement of this decision's moved.
+
+## D597 — Row 304 (O4), SEALED BEFORE ANY SILICON OR LEAN: VSCALEFPS/PD and VDIVPS/PD at EVEX, plain and with embedded rounding
+
+**Why.** Of the 17 uncredited AVX-512 instances D596 leaves, 14 are these, every one `{rn-sae}`, zmm, from a register, unmasked: VSCALEFPD 6 and VSCALEFPS 5 (glibc), VDIVPS 2 (x264), VDIVPD 1 (glibc). The last 3 are VRCP28PD,
+which no processor within reach implements (D495, declared). VDIV's lane is the VEX rows' own (D437) and its arms halt only because set BC did not read them (D494 §2.1; D560). VSCALEF is new.
+
+### 1. The rules
+1. **VSCALEF** (SDM Vol. 2C). Each element is SRC1 × 2^floor(SRC2), rounded once. The table of special cases: a NaN in SRC1 is returned quieted, but a QNaN there gives +∞ when SRC2 is +∞ and +0 when SRC2 is -∞; otherwise a NaN in SRC2 is. ∞ × 2^-∞ and
+   0 × 2^+∞ are invalid (the QNaN indefinite); any other SRC1 times 2^±∞ is ±∞ or ±0 with SRC1's sign. IE for an SNaN in either.
+2. Scaling by a power of two is exact until the exponent range ends, so PE comes only with a result below the normal range or above it. UE is judged at an unbounded exponent: a value below the smallest normal that ROUNDS UP to it still raises it.
+3. **Asked of silicon, with my predictions:** the two QNaN cases against an infinity (as the table says, no flag); DE for a denormal SRC2, whose floor is 0 or -1 (yes); DE for a denormal SRC1 against an infinity (yes).
+4. **VDIV** (SDM Vol. 2B). SRC1 / SRC2, one rounding. 0/0 and ∞/∞ are invalid; a finite nonzero value over zero is ±∞ with ZE and WITHOUT DE (D269).
+5. `{er}` (EVEX.512, register form): the direction is the instruction's, no flag written, no #XM. Under a write mask, the select after it (D589).
+
+### 2. The model
+- `.pscalef`, `.pscalefm`: new arms through `withSimd`; the lane is the soft-float's `roundPack` on SRC1's significand at a shifted exponent, the shift clamped where every result is the same.
+- **VDIV's two arms lose their guard**, register and memory, because both are read here. D494's theorem that they halt is withdrawn: it stops being true. No step function's other text changes.
+- `EvexOp.erOk` takes VSCALEF's register form at EVEX.512, checked against clang's assembler; it has taken VDIV's since D557.
+- The credit: VSCALEF as two EVEX rows, VDIV as two rows of the lane attribute in `evexMinMaxTable`'s place for rows after D494's; all four in `evexRndTable`. A masked `{er}` follows (D589), so it is read.
+
+### 3. The silicon set (set CO), read BEFORE the Lean is written
+- The four mnemonics at the three lengths from registers and memory; `{er}` in its four directions; `{er}` merged and zeroed. Set CE's frame.
+- VSCALEF's operands are every class of SRC1 against every class of SRC2, the fractions of both signs, shifts that end just inside and just outside each end of the range, and one that rounds up into the normal range. VDIV's are set BT's of D560 §4.
+- Four rows a function, the fourth with ONE loud element. `{er}`: two rows with every exception unmasked.
+- Two derivations: exact rationals; for VSCALEF integers on the exponent field, and for VDIV the lane rule sets AF and AK2 refereed.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part, §1.3's three answers included.
+- **P2.** Every wrong model is red. VSCALEF: the floor as a truncation or a rounding; the operands swapped; a QNaN kept against an infinity; either invalid case taken as valid; a denormal result flushed; UE only where the result is denormal; DE missed
+  for either operand; the overflow always ∞. VDIV: ZE never raised; DE beside ZE; 0/0 as ZE; the operands swapped. Both: the flags of the low half; the low 256 bits alone; `{er}` by MXCSR.RC, writing, or faulting; the mask's and the registers' models of D595.
+- **P3.** The EVEX line moves by **+14** (glibc +12, x264 +2: 47,361 to 47,375); the uncredited table goes from 17 to **3**, VRCP28PD alone.
+- **P4.** The full differential reads record 58's line. **P5.** No existing theorem's statement moves but D494's, which §2 withdraws, the ones that state a table that grows, and D557's certificate, which grows by VSCALEF's forms.
+
+### 5. ⭐ THE SILICON REFUTED ONE OF §1.3's THREE PREDICTIONS (12-18 07:0x PST, hwprobe 50321909258, set CO at 70019506)
+- **VSCALEF raises no DE for a denormal SRC2.** I had predicted one. Seven of the set's 368 rows disagreed, the same seven on three legs of an AMD EPYC 9V45 and three of an Intel Xeon Platinum 8573C, on MXCSR's DE alone: they are
+  every VSCALEF row whose DE came from SRC2 and from nothing else. SRC2 gives an exponent, floor(SRC2), and the manual's table lists a denormal SRC2 beside zero and the normals.
+- The other two held on both: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2 with no flag, and a denormal SRC1 raises DE against an infinity too. VDIV held on every row.
+- Both derivations now say so, and the refuted prediction is a wrong model in its place.
+- **P1 then HELD on the corrected set:** 92 functions, 368 rows, 0 disagreements on eight legs (hwprobe 50323164416): Intel Xeon 6973P-C, 6975P-C (two) and Platinum 8370C (two), AMD EPYC 9V45 (two) and 9V74. The plant and the wrong instruction are caught on each.
+- **P2 HELD.** Twenty-eight wrong models, each red; `ue-denormal` (UE only where the result is denormal) on four rows, one for each mnemonic.
+- **P3 HELD, to the instance,** read over a `docs/COVERAGE.md` derived from `Main.lean`'s text and the tables: D595 +2, D596 +12 and D597 +14, so the EVEX line goes from 47,347 to 47,375 and the uncredited table from 31 to **3**, VRCP28PD alone.
+
+### 6. BUILT, and the census read (12-18 PST)
+- **The model.** `.pscalef`, `.pscalefm` and VDIV's two guards gone. **All 368 rows are pinned by `decide`** (`Tests/AnchorsEvexSd.lean`), beside the tie of the credit and D596 §6's certificate.
+- **P3 HELD, to the instance.** +14 (glibc +12, x264 +2). **The uncredited table reads 3, VRCP28PD alone:** no reachable processor has AVX-512ER.
+
+### 7. THE WHOLE TREE, THE WRONG MODELS IN THE KERNEL, AND THE DIFFERENTIAL (12-18 08:5x PST, with D595 to D597)
+- D595 §7's tree, executable and differential are this decision's too; **P4 HELD.**
+- **The wrong models' values are refuted in the kernel:** twenty-eight of set CO's twenty-nine, beside a control row proved to agree. The last, `{er}` taking the #XM, predicts a fault and has no value to plant.
+- **P5 REFUTED in one clause.** D494's theorem is withdrawn, as sealed. D557's certificate did not grow: it is generated over its own 49 kinds, and VSCALEF's forms have a certificate of this set's own instead.
+
+### 8. A gate the local preflight did not run: the silicon join (found 12-18 PST, after #280)
+`primitive_census.py --silicon-join` was red on this branch: seven `siliconTable` mnemonics (VRANGE, VREDUCE, VRNDSCALEPS and VSCALEF) had no probed form, because sets CN and CO were not in its list of generators. Both are now, and 2,321 probed forms join.
+The join had been repaired once, at D578, for the sets before these. The preflight of this branch did not run it; master's does since #280, which is how it was seen, in a rehearsal of the merge.
 
 ## D598 — Row 305: kent's notes on #280's second head (N1, L1, L3, L4): the preflight's accounting reads quotes, whole rules, and what a command is wrapped in
 
@@ -45141,7 +47735,7 @@ user-space ones, equal the published figures to the instruction.
 - **P1.** Covered falls by exactly 327 (§1.1's five columns; the kernel column by 0), the new bucket holds exactly those, and nothing else in the census moves but both stamps.
 - **P2.** The tool reproduces the scratch pass: 85 shapes and 130,965 instances, over 11,295,136 covered ones.
 - **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
-- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
+- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment *(an annotation had its arm; a branch's symbol had neither the arm nor the rule until D618)*;
   a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
 
 ### 4. BUILT, and the predictions read (12-18 PST)
@@ -45161,6 +47755,89 @@ user-space ones, equal the published figures to the instruction.
 ### 5. kent's read of #283: `--check` had no arm (12-18 PST)
 - **F4, real.** §4 reports two plants made by hand, and nothing in `--selftest` called `check()`: it could return 0 always, and CI, which runs the one and then the other, stayed green. Six arms drive the function whole over planted files: a clean document; a vector added; a figure
   edited, with the line it must name; a line added at the end; a census that counts one more; a census that cannot be read. Ten mutants, each red, kent's three among them.
+
+## D600 — Row 311 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the operand shapes and the address kinds D599 found no referee had run
+
+**Why.** `docs/FORM-COVERAGE.md`: 131,648 covered instances are in 86 operand shapes no differential vector runs, and 349,768 are at 15 address kinds none runs. An index
+register occurs in 3 vectors of 1,835, each time at scale 4.
+
+### 1. The design
+1. **One vector a shape,** 86 of them, each a sibling of one the table has: the same constructor at the width, the operand kind or the condition that was missing. Nothing is added to the model.
+2. **The addresses are tested by LEA, and then by the shapes.** LEA shows `Ea.offset` whole, over registers that sweep the adversarial values, with no memory to be mapped: twelve vectors
+   `lea` from RCX and RDX (the swept `c`, and the complement of `a`), one for each kind without a segment. A dropped index, a scale read as another, a base read as an index and a lost carry are each a different RAX.
+3. **A memory shape carries a compensated address** where it can: RBX, RSI and RDI are fixed in every pre-state, so `-0x3fd0(%rbx,%rsi,2)` is 0x2000, the swept quadword. A wrong scale reads outside the
+   window, where both models would read zeros; but then this model's own read is the wrong one, and x86isa's is the swept value.
+4. **Not run, and said so:** `fs:base+0` and `fs:none+0` (2,948 instances, glibc but for 4). FS's base is 0x1fd8 in every pre-state, so each needs a register holding 0x28, or reads outside the window. `fs:base+disp` is run.
+5. The vectors are APPENDED to `vectors`, grouped by mnemonic, so no existing case moves.
+
+### 2. Predictions
+- **P1.** x86isa runs all 98 and agrees on every case: 98 × 88 = 8,624 more cases, 178,823 in all, 0 unexplained, and the 3,197 declared divergences unmoved. The one at risk is `rep retq`: x86isa may
+  refuse the prefix, and then it is declared and not dropped.
+- **P2.** `docs/FORM-COVERAGE.md`, written again from the same corpus counts: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P3.** No figure of the demand census moves: no mnemonic is new.
+- **P4.** Wrong models of `Ea.offset`, run over the twelve LEA vectors' states, are each refuted by a vector: the index dropped; scale 1 read as 2; 2 as 4; 8 as 4; the base dropped; the displacement dropped beside an
+  index; the base and the index swapped. Over the table as it stood, all but the dropped index, the dropped base and the dropped displacement pass.
+- **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 10 %. Its K waits for #279 and row 293.
+
+### 3. RUN, and the predictions read (12-18 PST)
+- **P1 HELD in its claim, with two of its numbers wrong.** x86isa runs all 98 and agrees: **0 unexplained**. A vector runs in 91 pre-states and not the 88 I multiplied by, so the new cases are 8,918, and 179,117 in all; the
+  170,199 old ones are byte-identical and their oracle records are reused. And the declared divergences move, from 3,197 to **3,245**: DIVPS from registers meets x86isa's sign-less 0/0 indefinite in 48 states (D271's slip, at any
+  lane). They are declared at the states where a lane of both operands is zero or infinite, computed from the emitted operands; they are the 48 that diverged. `rep retq`, the one at risk, agrees.
+- ⚠️ **The first run read 84 unexplained, and the fault was mine.** §1.3 said RSI and RDI are fixed in every pre-state. They move in two of the 91, the string-pointer states, so there a compensated address left the watched
+  window: this model read zeros, and x86isa read what another of these vectors had stored there in an earlier case. The addresses now use RSP and RBX, fixed in all 91. The 48 of DIVPS were the rest.
+- **P2 HELD.** `docs/FORM-COVERAGE.md`: 0 shapes, and 2 address kinds with 2,948 instances.
+- **P4 HELD, and one model more fell to the old table.** Over the twelve LEAs each of the seven wrong models disagrees with x86isa on 162 to 816 cases, and the right one on none of 1,092. Over the one indexed LEA the table had, a scale of
+  1, 2 or 8 misread disagrees on none. The base and the index swapped is refuted there too, which §2 did not say.
+- **Five statements of `Tests/Coverage.lean` moved,** each a count or a list of the vectors: 1,643 vectors, the runs, the widths of the one-operand memory forms, 32 with a segment, 18 on the stack. `div`, `idiv`, `imul`, `add`, `sub`,
+  `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
+- **P3 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp alone (1,835 to 1,933 vectors).
+- **Owed:** P5's K, which waits for #279 and row 293. *(Until §4 this line also owed the differential record and its line in the coverage narrative.)*
+
+### 4. Record 59, and the wrong addresses as selftest arms (row 312, 12-18 PST)
+- **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table read 1,643 vectors, 152,727 cases, 0 unexplained *(1,645 and 152,909 since §6)*; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
+- **Seven arms, `x86lean-diff selftest D600`.** `wrongLeaEa g` runs `step` itself on LEA with its address altered by `g`, so no arm copies the model. All seven are caught, in `rax` alone: 162, 154 and 308 for a scale of 1, 2 or 8 misread, 852 for
+  the index dropped, 733 for the base, 435 for the displacement beside an index, 482 for the base and the index exchanged.
+- **Red backwards:** on a driver whose table lacks the 98 vectors, the three scale arms read ZERO and the selftest refuses them. The other four are caught there too (76, 174, 87, 87), so the gain is in the scales, as P4 says.
+- ⚠️ The arms are LEA's alone, and the record says so: no arm plants a wrong address in a memory access.
+- The build and the arms ran on a second machine under its own build lock, from the same sources by hash; the whole tree builds there, 165 jobs, 0 errors. `Tests/VectorRuns.lean` regenerates unchanged and `docs/COVERAGE.md` by the one line.
+
+### 5. Row 314, SEALED before any of it is written: FS with no displacement, the two address kinds left
+**Why they were left.** FS's base is 0x1fd8 in every pre-state, so `%fs:(%rbx)` reads 0x3fd8 and `%fs:0x0` reads 0x1fd8, both outside the watched window, where both models read zeros. 2,948 covered instances, almost all glibc's: the thread pointer's own load.
+
+1. **Two vectors,** appended: `movq %fs:(%rbx), %rax` and `movq %fs:0x0, %rax`. `statesFor` gives them, and no other vector, the same 91 pre-states with FS's base moved: 0x10 for the first and 0x2010 for the second. Both then read 0x2010, the second swept operand.
+   0x2010 and not 0x2000: GS's base is 0x1fe8, where the states keep a copy of 0x2000's value, so at 0x2000 a model that read GS's base for FS's would pass the second vector.
+2. **The two theorems about segmented addresses** (canonical; inside a watched window) range over each vector's OWN states, where they ranged over the shared ones.
+3. **One more arm:** the segment's base added only beside a displacement. No vector before these two could refuse it.
+
+**Predictions.** **P6.** x86isa agrees on the 182 new cases: 179,299 in all, 152,909 in the main table, 0 unexplained, 3,245 declared, and every other case byte for byte as it was. **P7.** `docs/FORM-COVERAGE.md` reads 0 shapes and 0 address kinds.
+**P8.** The new arm is caught by these two vectors, and reads ZERO without them. **P9.** No demand figure moves.
+
+### 6. Row 314, RUN, and the predictions read (12-18 PST)
+- **P6 HELD to the case.** 179,299 cases, 152,909 in the main table, 0 unexplained, 3,245 declared; x86isa ran the 182 new ones, and every other case is byte for byte as it was on both sides.
+- **P7 HELD.** `docs/FORM-COVERAGE.md`: 0 operand shapes and 0 address kinds; the vectors run all 22 of the corpus's address kinds.
+- **P8 HELD.** The arm "a load adds the segment base only beside a displacement" is caught, 144 in `rax`, and reads ZERO on the driver without the new vectors.
+- **P9 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp (1,935 vectors).
+- The two segmented-address theorems hold over each vector's own states; the count of segmented vectors is 34 and of vectors 1,645. The whole tree builds, 165 jobs, 0 errors.
+- ⛔ **A gate of §3 had been read by no one.** `claimed_forms.py --check` needs the built driver, and it was red on the first 98 vectors: 51 resolved to no row of the P1 roster. No row was missing: an index, a base of RSP or no base at all takes a SIB byte, which no
+  row's skeleton holds, and each shape is claimed by a sibling at RBX. The 53 ids are in the gate's table now, a line each, with the reason read from the vector's own bytes (48 a SIB byte, 3 a segment, 1 the moffs64 form, 1 `rep`).
+- Record 59 is rewritten to the 100 vectors. It had not been pushed.
+
+### 7. What the branch's own gates said when they were first read, and the access arms (12-18 PST)
+- **Four more arms: a memory ACCESS whose scale is misread.** Record 59's first text declared that no arm planted one. `wrongAccessScale` moves the index register by the misreading's own ratio for the one step and puts it back, so `step` runs unaltered. Caught in `rax`: 340
+  (1 as 2), 358 (2 as 4), 291 (4 as 8), 420 (8 as 4). Without the new vectors: ZERO for 1, 2 and 8, and 73 for 4, which two old vectors have.
+- ⛔ **`asm_front.py --selftest` was red on this branch, and no one had read it there:** the front end refused `rep ret`, the padded return (683 covered instances), though `ret` is in its core and x86isa runs the prefixed form as RET (§3). It translates it now, in both disassemblers'
+  spellings, the prefix in its length; four planted lines, the string compares under `repz` still refused among them. 798 of 798 core vectors are equal with each disassembler.
+- So two gates of this branch had been read by no one (this one and §6's). Both need the built model, and the branch had been read without one.
+
+## D601 — Row 307 (O4): VRNDSCALE at scale 0 IS ROUNDPS's and ROUNDPD's rule, as a theorem
+
+**Why.** D596 gave VRNDSCALE a lane of its own, `rndscaleLane`, read on silicon at EVEX. `roundLane`, ROUNDPS's and ROUNDPD's rule, has its own referees. `rndscaleLane`'s comment said the second is the first at M = 0. Now a theorem does.
+
+- **`X86.C10a.rndscaleLane_zero`:** for both formats, every mode and every 64-bit pattern, `rndscaleLane dbl 0 mode x = roundLane dbl mode x`, the value and the flags.
+- **The one place the two texts differ is a tie whose kept part is one quantum.** There the integer kept is 1, and the new lane says so (`k == m`). The old one reads the parity off the exponent field, and is right because the field there is the
+  bias, 1023 or 127, which is odd. At an odd scale that field is even, and D596's set has 31 rows that a lane reading it gets wrong.
+- **What it ties.** VRNDSCALEPD's two branches in `stepEvex` (scale 0 by the VEX row's lane, every other by the new one) are one rule, and VRNDSCALEPS at scale 0 is ROUNDPS's. No silicon was needed and no step function moved.
+- Axioms: propext and Quot.sound, read with an imported control that prints `Lean.trustCompiler`.
 
 ## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
 
@@ -45227,6 +47904,186 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **Declared and not changed:** the copies share its objects and refs, so a command that writes a ref by name writes the caller's. No script here reads its branch's name, which a copy no longer has.
 - Four arms, and one lock planted in the first of them; six mutants, each red: the old copy, the flag instead, the branch kept, the lock copied, the index left behind, and a `.git` file that is no linked worktree's taken for one.
 
+## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
+
+**The question.** D599's pass over the corpus also read the ENCODING of each covered instruction. At the 1,935 vectors of D600, 446,412 of 11,295,463 covered user-space instances (3.95 %) are at an encoding that no vector of their mnemonic runs, over 47 (mnemonic, encoding)
+pairs. Each is an instruction some vector runs in another encoding. What would a vector there test?
+
+1. **What they are.** `83 /n`, an 8-bit immediate sign-extended, is 383,396 of them over 33 pairs, `cmp r32,imm8` the largest at 97,880. Then `6A` (`push imm8`) 18,310, the two-byte `nop` 18,106, `81 /0` (`add` with a 32-bit immediate) 17,998, `6B` (`imul` by an
+   8-bit immediate) 8,567, and 35 others.
+2. **What a vector would not test.** `step`. The model is post-decode: an `Instr` is an operation and a length, the operation is the same in either encoding, and the length's one use is the next RIP, which `scripts/check_encodings.py` holds to the assembler for every vector.
+3. **What it would test: one thing this repository claims,** that the front end (`scripts/asm_front.py`) reads a sign-extended immediate as the model's operand, the value modulo the operand's width. The selftest held that at 64 bits in seven vectors and at 32 in one planted line.
+   **So it is an arm of that selftest now, and not a vector:** 55 forms with the immediate -3 (the eight `83` operations and `imul` at 16, 32 and 64 bits, to a register and to memory, and `push`), assembled by clang and read through both disassemblers. All
+   55 agree with each, and held to another value all 55 are refused with each. No model is needed to run it.
+4. **And x86isa's own decoder,** which is its claim and not this repository's. "These bytes mean this operation" is TRUSTED here (TRUSTBASE.md, XED), in every encoding alike, and 47 vectors would not change that word.
+
+⇒ **Declared, not built.** `docs/FORM-COVERAGE.md` says already that it does not read the encoding. What would reopen this: a decoder in this repository, whose vectors these would be.
+
+## D604 — Row 318 (O4), SEALED BEFORE THE CODE: the form level of the classes a processor or a VEX vector referees
+
+**Why.** `docs/FORM-COVERAGE.md` reads class (a), and says it does not read the others: "their evidence is the hwprobe sets". So their credit is still the mnemonic's alone. D599's scratch pass asked, and read 4,366 legacy, 141 VEX and 1,412 EVEX instances in a shape neither a
+vector nor a probe runs. Its largest legacy rows are MMX forms (`pmaxsw mm,mm` 878), and those are probed (D407): the pass read the probes' `.S` files alone, and the older generators declare their bytes in a header. The figure was never true, and nobody quoted it.
+
+### 1. The design
+1. **The evidence is every probed instruction's bytes,** from where each is declared: the op tables of the generators `primitive_census.SILICON_PATHS` names (what the silicon join reads), and the `<name>_at` functions of `hwprobe/*_ops.S`, assembled. Plus every vector, the VEX ones included. Each goes through the same disassembler and the same `form`.
+2. **The question is the operand shape,** of the printed mnemonic, as for class (a), class by class as the census names them: `silicon` (legacy and VEX), `silicon-evex`, `vex`, `bound`. Addresses are not asked again: an address is `Ea.offset`'s, whatever instruction carries it, and D600 has run all 22 kinds.
+3. **The control:** each class's instances, column by column, must be the census's published figures, or the pass refuses. `--check` needs no corpus, as before.
+4. A shape nothing runs is printed, and is a work order for the next hwprobe set or a declared reuse; it is not taken out of the census.
+
+### 2. Predictions
+- **P1.** Every class total equals the census's, in all ten columns.
+- **P2.** Of the scratch pass's 4,507 legacy and VEX instances, fewer than 300 remain.
+- **P3.** `vex` and `bound` read 0.
+- **P4.** Mutants, each caught by an arm: the `.S` functions unread; the generators' tables unread; a class total not compared; a shape asked of every mnemonic.
+
+### 3. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** Every class total of every column is the census's, or the pass would have refused: 101,660 legacy, 108,812 VEX and 42,315 EVEX silicon instances, 76,569 of the VEX differential class, 182 bounded.
+- **P2 HELD: 141 remain, not 4,507,** and the road there says why the scratch figure was wrong. The generators' tables and the `.S` functions took it to 1,434. The other 1,293 were MMX forms of five sets behind flags, the two MMX<->XMM moves and EMMS, whose
+  instructions are inline in C: their evidence is their rows' labels, and the page says so. Nothing legacy is left.
+- ⚠️ **The 141 are a true gap, over seven forms, and an old one:** VPBLENDD, VPBLENDW, VPBLENDVB and VBLENDVPD with a MEMORY source. The model has them in register form only (D424's fork, D429), the census credits the mnemonic, and their number was declared in a difference between two columns. They have names now.
+- **P3 HELD:** `vex` 0, `bound` 0.
+- **P4 HELD, 13 of 13 mutants red,** with three more than sealed: a function read from its start instead of its `_at` label, a declared length not compared, a class missing from the pass read as equal.
+- ⭐ **What it reads where the opmask work is** (the unmerged Z2 stack, with its own census, the same day): 1,412 of 47,365 EVEX instances over 119 forms are in a shape no probe of that mnemonic ran, all but a few under a write mask or with a mask as the result (`vpbroadcastq m,y{k}` 126, `vptestnmb y,y,k` 116).
+  Their credit is the mask layer's, refereed on other mnemonics. That is a declared reuse, and it is now a list.
+- The whole page is written in six seconds without the corpus, and 26 with it.
+
+## D605 — Row 321 (O4): SYSTEM MODE, PRICED READ-ONLY (D451's form); building any of it is the Captain's word
+
+**Why now.** He commissioned x87's moves and control words on 12-18 (council, ruling 6) and asked for this price beside them. Nothing is built here.
+
+- **Demand.** The kernel column (vmlinux 6.1, 2,781,898 instructions) is credited at 99.81 %; its residue is **5,115 instructions**, 5,072 of them in the ten classes below. One pass, by the census's own line rules; its total and its residue equal the published ones to the instruction.
+- **Split by what each needs,** with x86isa's own listing read beside it (a semantic function, or a line with none):
+
+| class | instructions | heads | x86isa has a function for | the state it needs |
+|---|---:|---|---|---|
+| S4 traps and returns | 2,131 | int3 1,427 · ud1 685 · iretq 12 · lretq 3 | int3, ud1, iret, syscall, sysret | none, for the two heads: each STOPS, as `ud2` does here already |
+| S1 the interrupt flag and the flags image | 1,355 | pushfq 476 · sti 454 · cli 411 · popfq 14 | all four | IF and IOPL (and the image's other bits), the privilege level as a constant 0 |
+| S7 ports | 732 | outb 394 · inb 198 · outw 44 · outl 43 | one form of OUT | an input stream (IN reads the world) and an output trace |
+| S2 SMAP and the segment bases | 266 | clac 158 · stac 74 · swapgs 22 | swapgs | AC; the kernel GS base |
+| S3 model-specific registers | 177 | wrmsr 133 · rdmsr 43 | both | a map from number to value, and which numbers fault |
+| S8 identification, time, random | 177 | rdtsc 110 · cpuid 41 · rdtscp 17 | rdtsc, cpuid, rdrand | none: an oracle's draw. 187 more in the user columns |
+| S6 TLB, caches, serialization | 80 | wbinvd 22 · prefetchw 16 · rdpkru 14 | invlpg | none, or the protection keys |
+| S10 virtualization, enclaves | 64 | vmmcall 27 · encls 23 · vmcall 9 | none | another machine beside this one |
+| S9 extended state | 55 | xrstor64 8 · xrstors64 8 · fninit 6 | fxsave, fxrstor | the XSAVE image |
+| S5 descriptor tables | 35 | verw 12 · lgdt 6 · lidt 4 | lgdt, lidt, sgdt, lldt, ltr | the tables' registers; their use is every segment load's |
+
+- ⛔ **A true over-claim found on the way: 345 kernel instructions are credited as `mov` and move a SYSTEM register:** a segment register 196, a control register 137, a debug register 12. `Operand` has none of them. No user-space column has one (D600 reads every shape there). The kernel figure is 345 high,
+  0.012 of a point. It wants a bucket of its own, as the 32-bit addresses got (D599): row 322, no word needed.
+- **What "system mode" is NOT in this table.** The instructions are the small part. A kernel's every memory access goes through the page tables and can fault into a handler: that is a translation layer under all 787,448 credited accesses, and a delivery path through the IDT. x86isa has both
+  (its system-level view, `paging.lisp`, `interrupt-servicing.lisp`); this model has neither, and no instruction count shows the cost.
+- **Referee.** x86isa, where the table names a function; whether each can be driven by this repository's harness, which runs its user-level view, is NOT MEASURED. Silicon reads ring 3 alone on the runners here, so S1's `pushfq`, S8 and the two stops can be probed today and nothing at ring 0 can.
+  A virtual machine on a runner would change that; whether the runners offer one is NOT MEASURED, and one probe job would say.
+- **Price, in order of what it buys:**
+  1. **T0, the two that stop** (`int3`, `ud1`: 2,112, 41 % of the residue): two rows in `ud2`'s form, refereed by x86isa and by silicon. A day's batch with no state field.
+  2. **T1, the flags image** (S1: 1,355): IF and IOPL in the flags record. One more field costs each whole-record proof one projection, which D263 measured as small on this record.
+  3. **T2, S8 as frame rows** (177, and 187 in user space): the undefined-bit oracle draws the result, as RDRAND's would; the theorem is the frame.
+  4. **T3, S2, S3 and S7** (1,175): the MSR map, AC, and an input stream with an output trace. The stream is a new kind of thing for this model.
+  5. **T4, real system mode:** the page walk, faults and delivery. A campaign of its own, not a tranche.
+- **REC:** T0 is worth taking whenever a batch has room, and T1 after it. T2 serves user space as much as the kernel. T3 and T4 only if a proof about kernel code is wanted: nothing in the present benchmark asks for one. **DEFAULT if no word: T0 and row 322 alone,** after the x87 commission.
+
+## D606 — Row 322 (O4), SEALED before the code: a move of a system register leaves the covered figure
+
+**Why.** D605 counted 345 kernel instructions credited as `mov` whose operand is a segment, a control or a debug register. `Operand` has general registers, memory and immediates, so no model form says them; the census credits the mnemonic. D599 found the same kind of error in the 32-bit address.
+
+**The rule.** A bucket, `system register operand`, out of scope, asked right after the 32-bit address and before the prefixes and the register files: an operand that IS `%cs` to `%gs`, `%cr0` to `%cr15`, `%db0` to `%db15` or `%dr0` to `%dr15`. A segment OVERRIDE (`%fs:0x28`, `%es:(%rdi)`) is an address and not such an operand.
+
+**Predictions.** **P1.** The kernel column's covered figure falls by exactly 345 (2,776,657 to 2,776,312) and no other bucket of any column moves. **P2.** Every user-space column is unmoved, so `docs/FORM-COVERAGE.md` changes in nothing. **P3.** `p2_roster.py` routes it as D599's bucket, with no new code,
+and the vector roster does not move. **P4.** Mutants, each caught: the bucket asked after the register files' tests; an override read as an operand; the control registers left out; the bucket ruled in scope.
+
+### 2. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** The kernel's covered figure falls by 345, to 2,776,312 (99.80 %), the bucket holds exactly those, and nothing else in any column moves. **P2 HELD:** every user column is unmoved, and `docs/FORM-COVERAGE.md` is byte for byte what it was.
+- **P3 HELD:** `p2_roster.py` and `p2_residue.py` read clean with no change of theirs. **P4 HELD:** the four mutants are caught. Six of the new arms were red on the old rule.
+
+## D607 — Row 323 (O4): the census's red probe runs its mutants in slices, side by side
+
+**Why.** `census_redprobe.py` was the longest command of the preflight: 85 mutants here, 168 on the Z2 stack, one after another, 2 to 22 minutes by the machine, where every other command ends in under five.
+**What.** With no argument it runs up to six slices, each in its own copy of the tree, because the selftest it drives writes a stamp into `docs/` and puts it back. The mutants, the classifier and each verdict are unchanged; every slice runs the control itself, and the lines come back in the list's order.
+**What keeps it honest.** A mutant that no slice answered for is named and fails the run, and so does a slice that ends without a verdict. Both were seen: the first draft's slices refused their own flag, and the run read "0 of 85 not caught, 85 not read, 6 slice(s) broken" and exited 1.
+**Checks.** All 85 readings equal a sequential run's (`--slice 1/1`), line for line. 28 seconds on a busy machine.
+
+## D608 — Row 320 (O4), SEALED BEFORE ANY SILICON: the 119 EVEX forms that were credited by their mnemonic and that no probe of it had run
+
+**Why.** The census credits a mnemonic. The form-level pass (row 318, on a branch of its own) asks, for every credited instance, whether some probe or some vector ran that mnemonic in that operand shape. At this stack's tip it names
+1,412 of 47,365 EVEX instances over 119 forms, every one of them under a write mask or with a mask as its result. Their credit is the mask layer's, refereed on other shapes: a reuse, declared nowhere. These two sets read them.
+
+### 1. What was measured first
+- **62 of the 119 write a vector, all under a write mask** (575 instances). Each one's UNMASKED shape is already run, by a probe or by a vector: 62 of 62. So what is owed is the select alone.
+- **57 write a mask** (837 instances), 25 of them under a write mask. For 48 of the 57 the unmasked shape had not been run either: `vptestnmb y,y,k` 116 instances, `vptestnmd y,y,k` 103, `vpcmpeqd m,y,k` 59. Set BX ran every mnemonic at .512 from registers and the rest by sample.
+  So these owe their whole result.
+
+### 2. The sets
+- **Set CP** (`mk_evexkv_rows.py`), set BW-W's probe and method: each form runs unmasked and masked from the same seeds, and the masked destination must be the select of the processor's own unmasked result at the model's mask width. Two rows a form, on two register banks, under two masks.
+- **Set CQ** (`mk_evexkd_rows.py`), set CE's frame: three rows a form, the address aligned, at no vector's alignment, and across a cache line. Each bit is derived twice: the SDM's loop over elements; and carries, where the elements stand at twice their width and one subtraction over
+  the whole integer gives every `a >= b`. Set BX's own textbook, which silicon has read, gives the same on the register rows.
+- The list is committed (`evexk_forms.py`) and each generator's selftest holds its half of it, shape by shape.
+
+### 3. ⛔ Found on the way: set BW-W's `{z}` rows show no zeroing for 102 of its 181 mnemonics
+- That set's one `{z}` row of a mnemonic is at its smallest length, under the mask it calls HIGH, "an irregular pattern below len/w". The pattern's low four bits are all ones. At two or four elements it selects every element, so merge, zero and no mask at all give one answer.
+- This generator's own selftest said so, about rows drawn with the same mask. The count is then read off the committed set: 102 `{z}` rows select every element, 79 do not.
+- **What still stood:** its merge rows, under the other mask, show the select and the width for all 181; and set BW-L shows zeroing on four mnemonics at every length. So nothing credited was read by nothing, but the sentence claimed more than the rows.
+- **Set CP runs those 102 pairs again,** their texts and bytes set BW-W's own, under a mask that is mixed below and above the length.
+- The same mask sits on one row of set BX (`vpcmpequd` at .128) and six blends of set BY (doublewords and quadwords at .128 and .256). Other rows of each family are mixed. They are named here and not run again.
+
+### 4. Predictions
+- **P1.** 0 disagreements in either set on at least one Intel and one AMD part. 226 rows in set CP, 102 of them the rows read again; 171 in set CQ.
+- **P2.** Every wrong model is red before silicon is asked: six selects on every row they apply to, and sixteen rules on a row of every form they apply to.
+- **P3.** `form_sweep.py` at this tip with these sets: 0 of 47,365 EVEX instances in a shape nothing runs, and no other class moves.
+- **P4.** No `.lean` file changes, and the census does not move.
+- ⚠️ **What would show the reuse wrong:** a processor whose masked form at one of these shapes selects at another width, or reads a mask bit past the length. Either is red on named rows.
+
+**Not read:** the fault a masked-off element does not take (set CA's guard rows); MXCSR on the three embedded roundings (set CH reads it); the model itself, which is pinned on other shapes: no Lean is written here.
+
+### 5. READ, and the predictions (12-18 11:1x to 11:3x PST, hwprobe 50370430058, twelve hosted legs)
+- **P1 HELD.** 226 and 171 rows, 0 disagreements and 0 skipped, on each of the 11 legs whose processor has AVX-512: AMD EPYC 9V45 (4), AMD EPYC 9V74 (2); Intel(R) Xeon(R) 6975P-C (4), Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz (1). The other 1 refused by CPUID. On each leg the plant reds exactly its row and the wrong instruction refuses the run.
+- **P2 HELD, after the rows were changed four times by their own selftests and before any silicon read the final ones:** the blind mask of §3; equalities with one equal element in a row, whose mask could hide it; nothing built above the length, so a wrong length showed nothing;
+  and registers 0-15 alone below 512 bits, which shrank set CB's sealed population. (A first run read 226 and 171 rows with 0 disagreements too, before that last change.)
+- **P3 HELD.** `form_sweep.py` over this tree with these sets: 0 of 47,365 EVEX instances, over 0 forms, where it read 1,412 over 119; no other line of its page moves.
+- **P4 HELD.** No `.lean` file is in the diff. The census's figures are unmoved; its stamp of the probes' forms is new, 9,514 to 10,023 (10,030 with §6).
+- **So the mask layer's reuse is read, not assumed, at every form the corpus has.** What is still only reused is a form outside the corpus: the model spells more shapes than these.
+
+### 6. Row 325, SEALED before its silicon: the seven rows of sets BX and BY that §3 named
+- **Set CS** (`mk_evexkr_rows.py`): the rows are FOUND, not listed (a write mask that selects every element of its form), and they are §3's seven. Their texts and bytes are the two sets' own. Two rows each, under set CP's mask and its complement below the length, so that every element is once
+  selected and once not. Derived twice: the SDM's loop, and the sealed set's own textbook. Six wrong masks, each red on a row of every function it applies to.
+- **Prediction:** 0 disagreements on both vendors. A disagreement would say that silicon selects otherwise at .128 or .256 than at .512, where those sets did read a mixed mask.
+- **READ (hwprobe 50373434378, eight hosted legs): HELD.** 14 rows, 0 disagreements on each of the five legs whose processor has AVX-512, three AMD EPYC 9V45 and two Intel Xeon; three EPYC 7763 refused by CPUID. The plant reds exactly its row on each. Nothing of §3 is left unread.
+
+## D609 — Row 319 (O4), SEALED BEFORE ANY SILICON OR LEAN: the VEX blends with a memory second source, the seven forms D604 left
+
+**Why.** `docs/FORM-COVERAGE.md` names seven VEX forms, 141 corpus instances, that the census credits by their mnemonic and that nothing has run: `vpblendd` from memory 86 (73 at ymm), `vpblendvb` 33, `vpblendw` 20, `vblendvpd` 2. The model does not have them:
+D424 and D429 took the register forms and priced the memory ones, by number, in a difference between two census columns. They are the last forms of any user-space class that are credited and run by nothing.
+
+### 1. The rules
+D424's and D429's, with SRC2 the 16 or 32 bytes at the address, and no alignment check (VEX Exception Type 4). VEX.128 reads 16 bytes and zeroes bits 255:128. VPBLENDD and VBLENDPS at VEX.256 read imm8[7:4] for the high lane; VPBLENDW repeats the imm8; the variable blends
+take each element's select from the top bit of the mask register's element.
+
+### 2. The fork, and the choice
+- (A) Four constructors, one for each length, as `vexblend` and `vexblend256` are.
+- **(B) Two: `vexblendm (k) (y : Bool) (dst src1) (ea) (sel)` and `vexblendvm (k) (y : Bool) (dst src1) (ea) (msk)`,** the length a flag.
+- **(B) is taken.** A constructor of `VexOp` costs every derived instance and every match over it; a flag costs one arm a branch. Each step arm is the register arm's own function (`vblendApply`, `vblendvApply`) on `readMem128`, so no new rule enters the model.
+- The kinds come with the constructors, so all SIX blends are claimed at both lengths: the seven forms in demand, and VBLENDPS and VBLENDVPS from memory with VBLENDVPD at VEX.128, which no corpus binary has.
+
+### 3. The silicon set (set CR, `mk_vexsilbm_rows.py`), read BEFORE the Lean is written
+42 functions, 126 rows, in D361's frame and probe: the three imm8 blends at four immediates, the three variable ones at each of the three mask registers the frame loads, both lengths, at offsets 0, 3 and 13. Every row derived twice: integers, and byte lists.
+
+### 4. Predictions
+- **P1.** 0 disagreements on at least one Intel and one AMD part.
+- **P2.** Eleven wrong rules, each red on a row of every function it applies to: the upper half kept; the low lane alone written; the select inverted; the two high-lane rules exchanged; the address rounded down; 16 bytes read for both lanes; the second source from a
+  register; the mask's low bit; byte granularity; the mask always the first source; the mask always the destination.
+- **P3.** `docs/FORM-COVERAGE.md` reads 0 in every class. No census figure moves: the seven were credited already.
+  ⛔ *Corrected before it was measured (12-18, after the seal, before the census ran):* one figure must move. `silicon_mem_modelled`, the memory instances whose mnemonic has a memory form here, rises by exactly **141**: dav1d 127, ffmpeg 12, glibc 2. Nothing credited and no total moves.
+- **P4.** The full differential reads record 59's line: no vector names a blend from memory, and x86isa has none.
+- **P5.** `step`'s body moves by two arms, so the sentences that cite its statement owe a re-read, as at every landing.
+- **P6 (the kernel's cost).** X86.Syntax and X86.Semantics rise, each inside its budget; its K rides the one this stack already owes.
+
+### 5. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD** (hwprobe 50371101272, five hosted legs, read before any Lean was written): 126 rows, 0 disagreements on an AMD EPYC 7763, two EPYC 9V74, an Intel Xeon 6975P-C and an Intel i7-8700B. Both plants red exactly their rows.
+- **P2 HELD.** The eleven wrong rules are red on a row of every function they apply to, once two faults of the first draft were mended, both found by its selftest before any silicon: an immediate that took nothing from memory at VEX.128, and a wrong lane rule for words that was the right one.
+- **The model.** Two constructors, two arms in `stepVex`, no new function. **All 126 rows are pinned by `decide`** (`Tests/AnchorsVexSilBM.lean`), one theorem a function. The whole tree builds, 166 jobs, 0 errors; the axiom gate reads CLEAN over 12,815 declarations; the built driver writes `docs/COVERAGE.md`.
+- **P3 HELD as corrected:** `docs/FORM-COVERAGE.md` reads 0 in every class, and the census moves by `silicon_mem_modelled` alone, +127, +12 and +2. **Every covered or silicon-credited user-space instance is now in an operand shape some referee has run.**
+- **P4 HELD, by identity:** the built driver's cases and its answers, 179,299 of each, are record 59's byte for byte, so its verdict is that record's.
+- ⛔ **P5 MISSED, in the cheap direction:** the arms are in `stepVex`, which `step` calls, so `step`'s body is unmoved and no sentence owes a re-read. The seal had read where the register arms' sentences are cited and not where their arms are.
+- **P6** waits for the K this stack owes: one NEW unit, Tests.AnchorsVexSilBM, to register on every surface before it.
+
 ## D610 — Row 328 (O4): kent's LOWs on #279: four checks that were green with a rule removed, each with an arm that was red first, and a fifth that the stack had already closed
 
 **Why.** kent's read of the non-Lean half of #279 (D566, D567, D569) concurred, and listed what could be broken there with every gate green. No model file moves in this section and no figure changes.
@@ -45246,3 +48103,192 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 5. **`shift_guard_redprobe.sh`.** A file that printed `true` and then failed read as a pass, because the pipeline returned `sed`'s exit code. Arms 1 and 4 ask for Lean's exit code too.
 
 **Not changed, and why.** The shapes the private-paths label says it does not see (another word between the two, the second in backticks, the reversed order), and a wrapped pair in an intermediate commit: each is declared in the tool's text. The three history rows that excuse this stack's own commits (L4) are D572 §2's.
+
+## D611 — Rows 327 and 329 (O4): what each sealed set's own draw cannot tell apart, mnemonic by mnemonic, and every set read again on silicon at another draw, PREDICTIONS SEALED before the run
+
+**Why.** D608 §3 found one mask constant that selects every element at small lengths, so the `{z}` rows of 102 mnemonics told nothing. A set's selftest asks that each wrong model be refused on SOME row; it does not ask which mnemonic. So the question is asked of every generator and
+every wrong model it carries, per mnemonic, at the shipped draw and at two others.
+
+### 1. The census (read-only; 79 of the 99 generators, 11,052 pairs of a wrong model and a mnemonic)
+- **Six pairs are blind by the shipped draw alone:** no row of the mnemonic refuses the wrong model, where another draw's does.
+  - set CJ: `vpcmpequq` with the write mask ignored (no masked-off element is equal);
+  - set AH, two negatives compared by magnitude: `cmplesd`, `cmpnltsd`, `vcmpnltsd`, `vcmpgesd`;
+  - set AF, lane 0's flags alone: `vmulpd` at VEX.128.
+- **Blind at every draw, by a designed value:**
+  - set BW, part BW-L: its HIGH mask's low four bits are all set, so at four elements or fewer it selects everything. The six `high` rows of `vpaddd` at .128 and of `vpaddq` at .128 and .256 read no select, no merge, and no bit above n. The ALT rows read the first two there;
+  - set AF: `vsubpd` at VEX.128, lane 0's flags alone; set AG: the NaN priority by operand position, on 23 of 96 functions (each designed NaN case goes to one function in turn; every operand order has it on others).
+- **Read and clean:** the offset of every memory operand (2,664 keys over 61 sets: each form without an alignment rule has a row at a misaligned address); the rounding controls; the register banks. 13 of 384 EVEX mnemonics have run with the six flags all clear alone, or all set alone.
+- Every other pair that no draw refuses was read by class, not one by one: a wrong model that says nothing about that mnemonic (a signed compare read as unsigned, on an equality).
+- ⚠️ **Not asked:** 20 generators with no list of wrong models in the shape this reads (the integer, AES, SHA, MOVMSK, MXCSR and early SIMD sets, sets BU and BV, and BW-W, which asks per mnemonic itself), and what no wrong model names.
+
+### 2. The instrument (`hwprobe/redraw.py`)
+Every generator draws from `random.Random(<a fixed seed>)`. `redraw.py DRAW GENERATOR` runs one as it is, with the seed of every `Random` its `main` asks for salted: the functions, their bytes, the designed values, both derivations and the row names are the set's own. Draw 0 is the shipped header byte for byte.
+At draws 1 and 7 all 98 headers of the workflow build, each generator's two derivations agreeing on every fresh row, and 31,116 rows move in 91 sets (the other seven draw nothing). Together the two draws refuse all six pairs above. The 303 commands the workflow asks of the generators exit 0 at draw 1.
+
+### 3. Predictions, sealed before the run
+- **P1.** 0 disagreements on every set that a leg's processor can run, at both draws.
+- **P2.** Every plant is caught at both draws, by the same row name.
+- **P3.** Every step of the workflow reads as it does at the shipped draw. A step that fails on a fresh draw for a reason other than a disagreement is a check that leaned on one draw's values, and each is named.
+- **WRONG IF** a processor reads one fresh row differently from the set's two derivations. Then the rule is wrong where no shipped row looked, and the Lean model, which the pins tie to that rule on the shipped rows alone, is asked the same row.
+
+### 4. The first run was red, and the instrument was wrong, not a processor (hwprobe 50387689126, 12-18 13:06 PST)
+- Both Linux legs stopped at set BH's controls: the plant reddened every row of `vpternlogq`'s drawn immediate and not its own row alone. **Set BH draws that immediate while its module loads,** and the first form of `redraw.py` salted every seed in the process: the rows expected the results of an
+  immediate that the committed assembly does not hold.
+- The salt now begins at `main`: a `Random` made while a module loads keeps its seed. The selftest asks it of set BH, red under the first form, and all 74 generators that print their assembly print the same text at draw 1.
+- The counts of §2 are read again under this form and stand: 31,116 rows in 91 sets, and the six pairs refused between the two draws.
+- Every step before it had read green on both legs, at both draws.
+
+### 5. READ, and the predictions (12-18 13:10 to 13:27 PST, hwprobe 50389003565, four hosted legs)
+
+| draw | processor | every step of the workflow |
+|---:|---|---|
+| 1 | AMD EPYC 9V74 | green |
+| 3 | Intel(R) Xeon(R) 6975P-C | green |
+| 7 | Intel(R) Xeon(R) 6975P-C | green |
+| 9 | AMD EPYC 7763, no AVX-512: the EVEX sets refused by CPUID | green |
+
+- **P1 HELD: 0 disagreements,** at three fresh draws on two vendors for the EVEX sets and at four for the others. The steps that print a count of rows read 26,592 of them on each leg with AVX-512 and 21,331 on the other.
+- **P2 HELD.** Every plant is caught at every draw, by the name the shipped workflow asks for.
+- **P3 HELD,** once the instrument was right (§4): no step leaned on one draw's values.
+- **The six pairs of §1 are told apart on silicon now:** draws 1 and 7 refuse them between the two, and both were read. So are the 13 mnemonics that had run with the flags one way alone: draws 1, 3 and 7 run each of them both ways.
+- **What stays blind** is what a draw cannot move: §1's three designed values (row 331).
+- ⚠️ **What this does not say.** It reads the RULES again. The Lean model is tied to them by the pins, and those hold the shipped rows.
+
+## D612 — Rows 326 and 330 (O4): which credited FORMS the kernel has run; the 57 compares into a mask that no pin ran, pinned; and the mask layer proved to be one select
+
+**Why.** D604 asks which credited operand shapes a referee ran. Nothing asked which of them a PIN checks in the kernel: sets CP, CQ and CS (D608) were read on silicon alone, so for their shapes the processor and the two derivations agreed and the model had said nothing.
+
+### 1. The census (read-only), over the corpus's userland columns
+A pin is joined to its form by the probe function it is named for, whose bytes give the mnemonic and the operand shape. ⚠️ **A vector is not a pin:** the compiled model runs it against x86isa, and the kernel decides how many vectors there are and which rows they name, never what one computes. So the last column asks for either, and the line under the table says which class leans on vectors. 8,394 of the 8,830 pins that step the model join to a function; the other 436 are frame theorems, the scalar anchors and the non-vacuity rows.
+
+| class | credited | in a shape no pin and no vector runs |
+|---|---:|---|
+| silicon, legacy | 101,660 | 317 over 4 forms, each with a theorem or an anchor of its own: `emms`, `hlt`, `rdsspq`, `incsspq` |
+| silicon, VEX | 108,812 | 141 over 7 forms: D609's blends from memory, pinned on its own branch |
+| VEX, differential | 76,569 | 0; but 14,001 over 43 forms by a vector alone, with no pin of their own |
+| bounded | 182 | 151 over 7 forms, each a general theorem (`step_rcp_packed` and its three siblings) |
+| silicon, EVEX | 47,365 | **2,052 over 165 forms:** 108 write a vector under a mask (1,215), 57 compare or test into a mask (837) |
+
+**So:** after §2 and §4, every credited form that a PROCESSOR referees is run by the kernel in a pin, or is an instance of a theorem about the model (this line said "after §2" until kent's read: three forms were outside both then). The 43 VEX forms, `vzeroupper`, `vpor` and `vmovdqa` between registers first among them, and the whole scalar and SSE differential class, rest on the compiled run against x86isa; what the kernel holds of those is their scalar anchors and their general theorems.
+
+### 2. What was built (`Tests/AnchorsEvexKd.lean`, a NEW unit)
+- **The 57: every row of set CQ is pinned,** 171 rows in 57 theorems, generated by `hwprobe/mk_evexkd_anchors.py`. No model file changed and every pin proved at the first build.
+- **The 108: one theorem and not 108 pins.** `d612_masked_is_a_select`: for EVERY form whose mask column is `some w`, that raises no flag and writes a vector register, and whose unmasked step does not halt, the masked step is the select of the unmasked step at that width. So a masked shape is the unmasked
+  shape, which §1 finds run at every form, and `maskSelect`, which set BW's pins run. Its hypotheses are shown to hold together. Axioms: propext and Quot.sound.
+- ⚠️ **What the theorem does not reach:** three of the 108, `{rn-sae}` on `vmulpd`, `vsubpd` and `vsubps` (6 instances), which step through `stepEvexMaskMod`: set CH pins each mnemonic under a mask at another rounding, and §4's theorem reaches them. And the forms that raise flags under a mask, which set CL pins. And it says what the MODEL does: that a processor does the same is sets BW, CP and CS.
+
+### 3. Owed
+Its registration on each surface and a reading in the next K; `--check` and `--selftest` of the generator run in `ci.yml`'s build job.
+
+### 4. A reader's query, and the second theorem (kent's read of README's first sentence at 9def3728, 12-18 PST)
+- **The query:** README said that what the differential cannot carry is "kernel-pinned". It is not, in full. Four EVEX sets are named by no Lean unit: BW-W, CB, CP and CS (read again here by a search of `Tests/` and `X86/` for every generator's name, with set CH as the control). What the kernel holds of their forms is §2's theorem,
+  which speaks of the model alone, and three credited forms were outside even that.
+- **Built:** `d612_masked_mod_is_a_select`, the same statement for `stepEvexMaskMod`: under a rounding, `{sae}` or a broadcast, the masked step is the select of the step under that modifier alone, for every form that writes a vector register and owes no flag. Its witness runs the three `{rn-sae}` forms. The unmasked step it reduces to is pinned
+  at that rounding for each of the three (set BS). Axioms: propext and Quot.sound.
+- **Corrected in the same act:** README's first sentence and its "Refereed by a processor" paragraph, and `TRUSTBASE.md`'s paragraph on the same, which now name the four sets. `docs/COVERAGE.md` says "the same rows" of the table of unmasked forms, whose sets are pinned in full, and stands.
+- **A fifth set with no pin, outside this account (gemini's read at eda86f84, 12-18 PST):** D333's 2,944 bit-string rows, `bt`, `bts`, `btr` and `btc` at a memory base with a register offset. It is not one of the four above, for x86isa runs these forms. On 852 of the rows, all at negative offsets, x86isa's rule
+  predicts another value than the SDM's, so agreement with x86isa cannot carry them. The kernel holds the rule for `bt` alone, as two general theorems (`step_bt_mem_reg` and its noncanonical twin). No text needed a change.
+
+### 5. Row 336: which PROBED shapes no pin runs, counted from the bytes by two methods (12-18 PST, read-only)
+§1 counts the shapes the census credits. This counts every (mnemonic, shape) a probe function has: **4,234, and 475 of them in no pin.** The reader of §4 had 474 of 4,195 by another join.
+
+| what holds the model at them | forms |
+|---|---:|
+| §2's theorem: a vector written under a mask, 12 of them set `evexkst`'s masked loads | 425 |
+| §4's theorem: `{rn-sae}` on `vmulpd`, `vsubpd`, `vsubps` | 3 |
+| a differential vector: 16 legacy forms, `adcx`/`adox` at 8, the bit string at 12, `stmxcsr` | 37 |
+| the general theorem of a bounded form (`step_rcp_packed` and its siblings) | 7 |
+| a theorem or an anchor of its own: `hlt`, `rdsspq`, `incsspq` | 3 |
+
+- **Method 1** joins a pin's name to its probe function and that to its bytes, as in §1. **Method 2** reads no pin's name: it takes the forms of the probe sets that no unit and no anchors generator names. It gives 485, and the difference is named whole: 28 forms of sets that ARE named
+  (12 masked loads, `adcx`/`adox`, the bounded seven, `stmxcsr`), and 38 forms whose function no set's bytes table holds and which have pins.
+- None of the 425 raises a floating-point flag (they move, permute, shift or compute on integers), so the first theorem's `e.mxcsr = false` excludes none of them.
+- ⛔ **The one place where no referee confirms the model's value:** `bts`, `btr` and `btc` on a bit string at a negative offset that is not a multiple of four. x86isa's rule is another one there, so the differential runs them and can record only a declared disagreement (D331); no theorem speaks of the three; and
+  D333's rows were read on processors and never by the model. Owed: pins of those rows.
+- ⚠️ A form here is a mnemonic and a shape. That a form has a pin says that some row of it is run, never how many of its values.
+
+## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
+
+### 1. Why one PR, and why one reading can judge it
+- Each of the twelve branches was built, read and gated on its own, and each would have owed a K of about eight hours and a ledger row keyed on the one before it. Merged, the tree was built whole and its census, form page and roster were written again by their own tools.
+- **One reading of so many decisions is red by the per-batch rule and is judged by the window rule (D475).** That rule needs the number of decisions to be derivable, so it was asked first: k = 20 decisions over 37 non-merge `.lean` commits, none without a leading id. One unlabelled commit would have made the rule refuse after the run.
+- Z4 (D555 to D564) and the first half of Z2 (D572) landed the same way.
+- WRONG IF a reviewer cannot read it in slices by decision number. The twelve branches still stand.
+
+### 2. The registrations on the pinned machine (12-18 PST)
+- `kernel_cost.py --emit-json --only-files`, two passes a unit, uncontended. Nineteen units at ec9e60cc, whose `.lean` files are the PR's but for one; `Tests.AnchorsEvexKd` again at 4ceec2f4, after D612 §4 gave it a second theorem. Copied by script, max(round(the larger pass x 3), 50).
+- The 20 units read 1,189 s of kernel time together, the larger pass of each, beside 1,980 s for the tree they join. Four of them are more than half of it: `AnchorsEvexKb` 239 s, `AnchorsEvexRs` 168, `AnchorsEvexKm` 137, `AnchorsKstore` 86.5.
+- The runner pool's ceilings and the `@ku` counts come from the branch's first CI run, as in D572 §4.
+
+### 3. The K
+Sealed before any existing module of this tree was profiled. Its verdict, the window and each prediction are read here when it ends.
+
+## D614 — The CI jobs that compiled the whole tree before reading a part of it, and the shard plans for a tree 1.6 times as heavy: priced from a finished run BEFORE this branch's first one
+
+### 1. What #279's run says about this branch (run 50382077250, by job)
+- This branch's tree has 1.6 times that tree's kernel time (D613 §2: 1,189 s beside 1,980). Three jobs scale with it, and each would have met its cap after hours:
+  - **`kernel-cost-selftest`:** its whole-tree build took 79 minutes against a step cap of 120, so about 126 here; its selftest step, which then reads the whole tree, has a cap of 220. The two caps and the checkout already sum to the 350 that D477 allows.
+  - **`kernel-delta-shard`:** no plan line names the 20 NEW modules, so the hash places them. It puts `AnchorsEvexKb`, `AnchorsEvexSd`, `AnchorsEvexMovB` and `AnchorsKcmp` together on shard 9, 363 s of the pinned machine's kernel time, read 12 times at 2.3 runner seconds each: 2.8 hours on top of a job that took 156 minutes, against 330.
+  - **`ku-delta-shard`:** every shard built both trees whole. Shards 1 and 3 spent 91 and 133 of their 150 and 205 minutes on their two first reads, which carry the builds.
+- D545 met the same thing after the fact, two shards timed out; D550 repaired one of the three jobs. This asks before.
+
+### 2. The change: compile what a read imports, not the tree
+- Reading a file IS elaborating it. A module that nothing imports is compiled by its own read, and 120 of the tree's 155 files are such. So `kernel_cost.read_targets` is the modules that the files to be read import: 35 here.
+- `kernel_cost.main` builds that, and refuses (rc 2, with the build's output) if it fails. Its return code had been dropped until now. The two import-only roots read 0.0 from their source, by the rule D550 gave the shards.
+- `ku_delta`'s shards build the same for their own modules, each side from its own tree. An import-only root is 0 there: it read 10 on every tree, the wrapper's own constant, so its delta is 0 either way. An EMPTY build list builds nothing: `lake build` with no target is the whole tree.
+- `ci.yml`: `kernel-cost-selftest`'s setup step no longer builds, and its selftest step takes those minutes: 10 + 10 + 330.
+- **Unchanged:** how any file is read, every verdict, the unsharded readings (`--emit-json` without `--shard`, which the K of record uses), and the `build` job, which compiles the whole tree.
+
+### 3. What stands in for "the tree compiles"
+A file that does not compile is refused by name at its own read; one that another imports fails the build. One thing is seen only where the whole tree is imported at once, which is the `build` job: a name that two leaves both declare.
+
+### 4. The plans, derived from that run's own shard files (eleven of twelve kernel shards, all four ku shards)
+- **A job's draw** is the median, over its modules of a second or more, of its kernel milliseconds over the pinned machine's for the same module: 0.84 to 1.23 over the eleven. ⛔ Wall seconds were tried first and read draws of 0.44 to 3.07: on the pinned machine they hold waits for a
+  lock and a ten-second poll, which `kernel_cost.py` says of them.
+- **The 20 NEW modules, and the 11 of the shard that had not ended, are ESTIMATED:** pinned kernel seconds x 2.296, the median over 37 anchor modules of 5 s or more (quartiles 2.261 and 2.430). They are named in `scripts/kernel_delta_estimates.txt`.
+- **The price, fitted on ten finished jobs:** minutes = draw x (18 + 0.2 x load), the load one base pass plus one head pass in seconds. The part that is not passes read 10 to 21 minutes a job.
+
+```
+  kernel-delta   n   load a shard   minutes at draw 1.0   at 1.41, the largest seen   the draw that meets 330
+                12        1,017 s                   221                         312                      1.49
+                16          763                     171                         241                      1.93
+```
+
+- **n = 16.** The ku plan keeps n = 4: 104 minutes of reads a shard at draw 1.0, beside what its modules import in place of two whole trees.
+- `check_ci_shards.py` refused the tree while the plan said 16 and the workflow 12, and no shard of either plan is empty on the base tree.
+- **WRONG IF** a shard of this branch's first run passes 300 minutes, or `kernel-cost-selftest` does.
+
+### 5. Red first, and backwards
+- `ku_delta.py --selftest` 123 → 130 arms, `kernel_cost`'s in-process arms 38 → 41. 13 mutants, each the old behaviour or a near miss in its own clone, each red at an arm that names it; the unedited control is green. Among them: the whole tree built again, on either side; the dropped return code; a root read, and a root zeroed where nothing was scoped; a commented import taken for one; an empty list building everything.
+- ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
+- Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.
+
+### 6. The branch's first run, read (run 50422689757, eda86f84 against c3cea76a; 12-18 PST)
+- **HELD.** The sixteen `kernel-delta` shards took 145 to 224 minutes, against the 300 this was wrong at and the 330 that ends one. `kernel-cost-selftest` took 192, the four `ku-delta` shards 81 to 123.
+- **The verdict is red, as a run of twenty decisions must be** (§1 of D613). It refused the 20 NEW units, which had no runner ceiling; they are registered now, from the lines it printed, copied by script. It read three old units over a one-batch budget: `X86.Semantics` +126.0 ms against 44.9, `X86.EvexElem` +11.6 against 6.0, `Tests.AnchorsKlogic` +310 against 248.1; and it could not decide `X86.Theorems`, +650 ± 658 against 1,082.4. `Tests.Coverage`, +8,500 against 12,312, is inside.
+- The K of record judges those four by the window, as D613 says. Nothing here moves a budget.
+
+## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
+
+**Why.** The last two reviews of #283 (the Gemini guest's and the gemini seat's, both 12-18) left six findings that did not hold it. One of them makes a figure of this branch wrong.
+
+### 1. 824 locked instances had been counted as run
+- objdump prints `lock` on a line of its own. `form_sweep.py` read that line and left it out of the form, though it keeps `rep`. So `lock cmpxchgl %ecx, (%rbx)` counted as run wherever an unlocked vector has its shape.
+- **D600 §6 says 0 operand shapes are left. With the prefix kept it is 824 of 11,295,136 covered instances, over 15 forms:** `lock cmpxchgl` `r32,m` is 490 of them, and the rest are `add`, `sub`, `xadd`, `or`, `and` and `bts`. No other class and no address moves.
+- The reviewers gave a bound, the 916 covered locked instances, and named the 8 lockable mnemonics of 18 that no locked vector has. Six of those 8 occur locked in none of the nine user-space columns this page reads. *(The first draft said nowhere in the corpus. The kernel, whose column the page does not read, locks `btr` 279 times and `xor` 3.)* `sub` and `and` are 74 of the 824; the other 750 are a width or an immediate that the locked vectors of their own mnemonic lack.
+- **Where the old sentence stood.** Record 59 §3 carries a correction. `docs/COVERAGE.md`'s entry 59 still says that no shape is left without a vector: its text is in `Main.lean`, and a `.lean` change here would move the tree this branch's kernel reading was sealed on. Row 340 corrects it, with the vectors.
+- **What it does not mean.** The model has one step for both, and where `lock` is legal it changes nothing that one processor can see. What no referee had read is that each of these byte strings decodes to the locked form and is accepted. Vectors for the 15 are row 340.
+
+### 2. The roster's parts sum to its gap, or it refuses
+D599 sent the 32-bit address size out of the join, and no line of `docs/P2-ROSTER.md` said where its 321 instructions had gone. The page has a section for them now, with the sum written out, and the generator refuses when the parts are not the gap or when a bucket leaves the join unnamed. D606's system registers are the second such bucket, at 0 here.
+
+### 3. One choice of objdump, in the reader
+- The census reads LLVM's one-line format, and ubuntu's `objdump` is GNU's. Each CI step that needed LLVM's put it on PATH by itself: D391 found that, D510 repeated it, and #283's new step forgot it, so its build would have failed (77d40581 is that repair).
+- `demand_census.llvm_objdump()` chooses now: `objdump` where it is LLVM's, else the newest `llvm-objdump-N` on PATH, else `objdump`, whose lines the parser refuses. Every reader that takes `OBJDUMP_DISASM` follows it. The steps keep their PATH lines.
+- **Driven with GNU objdump 2.47 first on PATH, and no PATH line:** beside an `llvm-objdump-22` (22.1.2, the runner's), `form_sweep.py --selftest` and `--check` and the census's self-test are rc 0, the forms half read. With GNU's alone, `--check` refuses, rc 2, as it must.
+
+### 4. The rest, and the drives
+- `(%eax)` inside a branch's `<symbol>` was read as a 32-bit address. D599 §2 and a comment claimed an arm against it and there was none. No corpus symbol looks like that: the census regenerated from the corpus is byte-equal.
+- `form_sweep.py --check` reds a column that the census does not have, and the kernel's. A missing clang, or a clang or objdump that fails, is a refusal (rc 2) that names the tool; the missing one had been reported as an unreadable page, and the failing one as a stale one.
+- 25 single-edit mutants, each red: 14 of `form_sweep.py`, 7 of the census, 4 of the roster. The first pass let three through (two roster conditions that hid each other, and a fixture whose wrong answer had the right number) and each has a plant of its own now.
+- ⛔ **Found on the way:** a corpus file that objdump refuses raised `SystemExit` inside a pool's worker. That ends the worker and its answer never comes, so the sweep would have waited for ever. It travels as an error now.

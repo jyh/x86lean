@@ -14,16 +14,22 @@ A form no vector runs is not a form the model lacks: it is one the words "differ
 THE TWO HALVES. The corpus half needs the binaries, and is committed (docs/FORM-COVERAGE.md.json). The vector half is in the tree. `--check` needs no corpus: it derives the document
 from that JSON and from the vectors as they are now, so a vector added or dropped reds it until the document is written again.
 
-NOT READ, and printed in the document: the silicon classes (their evidence is the hwprobe sets and the pins, not the vectors); the kernel's column; the encoding (`83 /7` and `81 /7`
+THE OTHER CLASSES (D604). What a processor or a VEX vector referees is credited by mnemonic too, so the same question is asked of it, operand shape by operand shape: is the form run by some
+probe or some vector? A probe's form is read from the bytes its generator or its `.S` file declares, and for the MMX probes, whose instruction is inline in C, from its rows' labels.
+An address is `Ea.offset`'s, whatever instruction carries it, so the second table answers for every class and is not asked again.
+
+NOT READ, and printed in the document: the kernel's column; the encoding (`83 /7` and `81 /7`
 are one shape; which of two encodings a byte string is, is XED's answer); an operand's VALUE (a shift by 0 is the shape a shift by 5 is).
 
 Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the document (about a minute)
        form_sweep.py --write          write the document again from the committed JSON (after a vector is added)
        form_sweep.py --check          rc 1 unless the document is what the JSON and the vectors derive
        form_sweep.py --selftest       no corpus
-rc 0 done · 1 the document is stale, or a selftest arm is red · 2 refused (nothing read, or a total that is not the census's)"""
+rc 0 done · 1 the document is stale, or a selftest arm is red · 2 refused (nothing read, a total that is not the census's, a file or a tool that cannot be read or run)"""
 import collections
+import concurrent.futures
 import contextlib
+import glob
 import io
 import json
 import multiprocessing
@@ -40,6 +46,13 @@ import portable as P  # noqa: E402
 
 DOC = os.path.join(ROOT, "docs", "FORM-COVERAGE.md")
 KERNEL = "vmlinux-kernel"
+# The census's classes beside (a), and the published field each belongs to.
+CLASSES = {"silicon": "silicon", "silicon-vex": "silicon", "silicon-evex": "silicon_evex", "vex": "vex", "bound": "bound"}
+# Probes whose instruction is inline in C: the generators' six MMX sets, whose rows are labelled `<mnemonic>_<rr|rm|mr|rg|gr>_...`, and the two MMX<->XMM moves.
+MMX_SETS = ["mk_mmxsil_rows.py"] + ["mk_mmxsil_rows.py --set-" + s for s in "bcdef"]
+MMX_LABEL = {"rr": "mm,mm", "rm": "m,mm", "mr": "mm,m", "rg": "mm,r32", "gr": "r32,mm"}
+MMX_IMM = {"pshufw", "palignr", "pinsrw", "pextrw"}
+MMX_MOVES = {"movq2dq": "mm,x", "movdq2q": "x,mm"}
 PREFIXES = {"lock", "rep", "repe", "repne", "repz", "repnz", "notrack", "data16", "bnd", "addr32", "rex64"}
 BRANCH = re.compile(r"^(?:j[a-z]+|call[ql]?|loop\w*|xbegin)$")
 NAMED = {**{r: "r64" for r in "rax rbx rcx rdx rsi rdi rbp rsp".split()}, **{r: "r32" for r in "eax ebx ecx edx esi edi ebp esp".split()},
@@ -135,17 +148,37 @@ def instructions(lines):
         yield "int3", "plain", "", False
 
 
-def unprefixed(mn, ops):
-    """A `rep`-style prefix objdump prints as the mnemonic, moved in front: (prefixes and mnemonic, operands)."""
-    pre = ""
+def unprefixed(mn, ops, kind="plain"):
+    """A prefix moved in front: (prefixes and mnemonic, operands). `rep`'s kind objdump prints as the mnemonic; `lock` it prints on a line of its own,
+    which `instructions` has joined and says in the kind. A locked form is another form than the unlocked one, and a vector of one runs one (D618)."""
+    pre = "lock " if kind == "lock" else ""
     while mn in PREFIXES and ops.strip():
         pre, (mn, *rest) = pre + mn + " ", ops.split(None, 1)
         ops = rest[0] if rest else ""
     return pre + mn, ops
 
 
+def tool(argv):
+    """What clang or objdump prints, or a refusal that names the tool: neither one missing nor one that fails is a stale document (D618)."""
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True)
+    except OSError as e:
+        raise SystemExit("⛔ form_sweep REFUSES: %s does not run (%s)" % (argv[0], e.strerror))
+    if r.returncode:
+        raise SystemExit("⛔ form_sweep REFUSES: %s fails on %s: %s" % (argv[0], os.path.basename(argv[-1]), r.stderr.strip()[:200]))
+    return r.stdout
+
+
 def read_file(job):
-    """(column, {(mnemonic, shape, address): n} over class (a), instructions read, class-(a) instructions) of one ELF file."""
+    """`read_one`, for a pool: a SystemExit ends the worker and its job is never answered, so the sweep would wait for ever. It travels as an error instead (D618)."""
+    try:
+        return read_one(job)
+    except SystemExit as e:
+        raise RuntimeError(str(e.code))
+
+
+def read_one(job):
+    """(column, {(class, mnemonic, shape, address): n} over every credited class, instructions read) of one ELF file."""
     col, path = job
     model, memo, cnt, total = D.model_mnemonics(), {}, collections.Counter(), 0
     with subprocess.Popen(D.OBJDUMP_DISASM + [path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1 << 20) as pr:
@@ -154,9 +187,9 @@ def read_file(job):
             key = (mn, kind, ops, evex)
             got = memo.get(key)
             if got is None:
-                cov = D._decide(D.width_key(mn, ops), D.isa_bucket(mn, ops, kind, evex), model)[1]
-                name, rest = unprefixed(mn, ops)
-                got = (name, *form(name.split()[-1], rest)) if cov else False
+                _row, cov, cls = D._decide(D.width_key(mn, ops), D.isa_bucket(mn, ops, kind, evex), model)
+                name, rest = unprefixed(mn, ops, kind)
+                got = ("a" if cov else cls, name, *form(name.split()[-1], rest)) if cov or cls in CLASSES else False
                 if len(memo) > 400000:
                     memo.clear()
                 memo[key] = got
@@ -183,15 +216,15 @@ def vector_forms(vecs):
         s, o = os.path.join(td, "v.S"), os.path.join(td, "v.o")
         with open(s, "w", encoding="utf-8") as fh:
             fh.write(".text\n" + "".join("v%d: .byte %s\n" % (n, ",".join("0x" + b[j:j + 2] for j in range(0, len(b), 2))) for n, (_i, b) in enumerate(vecs)))
-        subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", s, "-o", o], check=True)
-        text = subprocess.run(D.OBJDUMP_DISASM + [o], capture_output=True, text=True, check=True).stdout
+        tool(["clang", "-target", "x86_64-unknown-linux-gnu", "-o", o, "-c", s])
+        text = tool(D.OBJDUMP_DISASM + [o])
     shapes, addrs, read = collections.defaultdict(set), collections.Counter(), 0
     for part in re.split(r"(?m)^[0-9a-f]+ <v\d+>:$", text)[1:]:
         got = list(instructions(part.splitlines()))
         if not got:
             continue
-        mn, _kind, ops, _evex = got[0]
-        name, rest = unprefixed(mn, ops)
+        mn, kind, ops, _evex = got[0]
+        name, rest = unprefixed(mn, ops, kind)
         sh, ad = form(name.split()[-1], rest)
         shapes[name].add(sh)
         addrs[ad] += ad != "-"
@@ -199,6 +232,77 @@ def vector_forms(vecs):
     if read != len(vecs):
         raise SystemExit("⛔ form_sweep REFUSES: %d of %d vectors read back from their bytes" % (read, len(vecs)))
     return shapes, addrs
+
+
+def probe_texts():
+    """[(source, the x86 functions' names and bytes)] of every probed operation a generator declares: `{"fn", fn_at, LEN, {bytes}}`, the line the silicon join reads."""
+    import primitive_census as PC
+    names = list(dict.fromkeys([g for g, *_rest in PC.SILICON_PATHS] + MMX_SETS + sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "hwprobe", "mk_*_rows.py"))
+                                                                            if os.path.basename(f) not in {g.split()[0] for g, *_ in PC.SILICON_PATHS})))
+
+    def one(g):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "hwprobe", g.split()[0])] + g.split()[1:], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return g, r.returncode, r.stdout
+    with open(os.path.join(ROOT, "hwprobe", "mmx87_probe.c"), encoding="utf-8") as fh:
+        c = fh.read()
+    with concurrent.futures.ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
+        return list(ex.map(one, names)) + [("mmx87_probe.c", 0, c)]
+
+
+def probe_forms(texts, asm_files):
+    """({mnemonic: {shape}}, {source: operations read}) of every probe: the generators' declared bytes, the `<name>_at` functions of the `.S` files, the inline probes' row labels."""
+    shapes, read, ops = collections.defaultdict(set), collections.Counter(), []
+
+    def add(mn, kind, text):
+        name, rest = unprefixed(mn, text, kind)
+        shapes[name].add(form(name.split()[-1], rest)[0])
+    for g, _rc, out in texts:
+        got = re.findall(r'(?m)^\s*\{"(\w+)", \w+_at, (\d+), (?:\d+, )?\{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?$', out)
+        for fn, n, bs in got:
+            b = [x.strip() for x in bs.split(",")]
+            if len(b) != int(n):
+                raise SystemExit("⛔ form_sweep REFUSES: %s declares %s bytes for %s and lists %d" % (g, n, fn, len(b)))
+            ops.append(b)
+        read[g] += len(got)
+        if g in MMX_SETS:
+            for mn, k in set(re.findall(r'(?m)^\s*\{"([a-z0-9]+)_(%s)_' % "|".join(MMX_LABEL), out)):
+                shapes[mn].add(("i," if mn in MMX_IMM else "") + MMX_LABEL[k])
+                read[g] += 1
+        elif g == "mk_mmxmov_rows.py":
+            for mn in set(re.findall(r'(?m)^\s*\{"(%s)_' % "|".join(MMX_MOVES), out)):
+                shapes[mn].add(MMX_MOVES[mn])
+                read[g] += 1
+        elif g == "mmx87_probe.c":                  # `ROW(emms_p0, P0, "emms")`: an instruction with no operand is its text
+            for mn in set(re.findall(r'(?m)^ROW\(\w+, \w+, "([a-z0-9]+)"\)', out)):
+                shapes[mn].add("")
+                read[g] += 1
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
+        s = os.path.join(td, "p.S")
+        with open(s, "w", encoding="utf-8") as fh:
+            fh.write(".text\n" + "".join("p%d: .byte %s\n" % (n, ",".join(b)) for n, b in enumerate(ops)))
+        for f in [s] + sorted(asm_files):
+            o = os.path.join(td, os.path.basename(f) + ".o")
+            tool(["clang", "-target", "x86_64-unknown-linux-gnu", "-o", o, "-c", f])
+            text = tool(D.OBJDUMP_DISASM + [o])
+            for part in re.split(r"(?m)^(?=[0-9a-f]+ <)", text):
+                m = re.match(r"[0-9a-f]+ <(\w+)>:\n", part)
+                if m and (f == s or m.group(1).endswith("_at")):
+                    got = next(instructions(part.splitlines()[1:]), None)
+                    if got:
+                        add(*got[:3])
+                        read[os.path.basename(f)] += f != s
+    return shapes, read
+
+
+def referee_gaps(rows, shapes, probes):
+    """{class: ({(mnemonic, shape): {column: n}} nothing runs, the class's instances)}."""
+    out = {}
+    for cls, mn, shape, cols in rows:
+        d, n = out.setdefault(cls, (collections.defaultdict(collections.Counter), [0]))
+        n[0] += sum(cols.values())
+        if shape not in shapes.get(mn, ()) and shape not in probes.get(mn, ()):
+            d[(mn, shape)].update(cols)
+    return {c: (d, n[0]) for c, (d, n) in out.items()}
 
 
 def gaps(rows, shapes, addrs):
@@ -226,7 +330,9 @@ def table(d, head):
     return out
 
 
-def document(data, shapes, addrs, nvec):
+def document(data, shapes, addrs, nvec, probes=None):
+    ref = referee_gaps(data.get("referees", []), shapes, probes or {})
+    label = {"silicon": "silicon, legacy", "silicon-vex": "silicon, VEX", "silicon-evex": "silicon, EVEX", "vex": "VEX, differential", "bound": "bounded"}
     sh, ad, run, cov, mem = gaps(data["rows"], shapes, addrs)
     a, b = (sum(sum(c.values()) for c in d.values()) for d in (sh, ad))
     f = lambda n: format(n, ",")
@@ -240,15 +346,38 @@ def document(data, shapes, addrs, nvec):
         "- **Addresses:** %s of %s covered instances with an address (%.2f %%), over %d address kinds; the vectors run %d of the corpus's %d." % (
             f(b), f(mem), 100 * b / mem, len(ad), len(run), len(run) + len(ad)), "",
         "An address kind is what the model's `Ea.offset` computes: `segment:base+index*scale+displacement`. `nop`'s operand is no access and is not counted.",
-        "NOT READ: the silicon classes (their evidence is the hwprobe sets); the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);",
+        "NOT READ: the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);",
         "operand values.", "",
         "## Addresses no vector runs", ""] + table(ad, "| instances | address | columns |") + ["",
-        "## Operand shapes no vector of that mnemonic runs", ""] + table(sh, "| instances | form | columns |")) + "\n"
+        "## Operand shapes no vector of that mnemonic runs", ""] + table(sh, "| instances | form | columns |") + ["",
+        "## The other classes: operand shapes no probe and no vector of that mnemonic runs (D604)", "",
+        "The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from",
+        "the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.", ""]
+        + ["- **%s:** %s of %s instances, over %d (mnemonic, shape) pairs." % (label[c], f(sum(sum(x.values()) for x in ref[c][0].values())), f(ref[c][1]), len(ref[c][0])) for c in label if c in ref]
+        + [x for c in label if c in ref and ref[c][0] for x in ["", "### " + label[c][0].upper() + label[c][1:], ""] + table(ref[c][0], "| instances | form | columns |")]) + "\n"
+
+
+def published(c):
+    """{published field: instances} of one census column, for the classes beside (a)."""
+    return {k: c.get(k, 0) for k in sorted(set(CLASSES.values()))}
+
+
+def refuse_classes(got, census):
+    """Why the other classes are not the census's, or None; `got` is {column: {published field: instances}}."""
+    for g in sorted(set(census) | set(got)):
+        if g not in census:
+            return "%s: a column the census does not have" % g
+        have = {k: got.get(g, {}).get(k, 0) for k in published(census[g])}
+        if have != published(census[g]):
+            return "%s: read %s; the census publishes %s" % (g, have, published(census[g]))
+    return None
 
 
 def refuse_totals(total, cov, census):
     """Why this pass is not the census's, or None: each column's instructions and covered instances must be the published ones."""
-    for g in sorted(census):
+    for g in sorted(set(census) | set(total) | set(cov)):
+        if g not in census:
+            return "%s: a column the census does not have" % g
         want = (census[g]["total"], census[g]["covered"])
         if (total.get(g), cov.get(g)) != want:
             return "%s: read %s instructions, %s covered; the census publishes %s and %s" % ((g, total.get(g), cov.get(g)) + want)
@@ -259,30 +388,42 @@ def sweep(corpus):
     jobs = [(g, f) for g in sorted(os.listdir(corpus)) if os.path.isdir(os.path.join(corpus, g))
             for f in D.elf_targets([os.path.join(d, n) for d, _s, ns in os.walk(os.path.join(corpus, g)) for n in ns])]
     jobs.sort(key=lambda j: -os.path.getsize(j[1]))
-    rows, total, cov = collections.defaultdict(collections.Counter), collections.Counter(), collections.Counter()
+    rows, total, cov, other = collections.defaultdict(collections.Counter), collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
     with multiprocessing.Pool(min(3, os.cpu_count() or 1)) as pool:
-        for g, cnt, n in pool.imap_unordered(read_file, jobs):
-            total[g] += n
-            for key, k in cnt.items():
-                cov[g] += k
-                if g != KERNEL:
-                    rows[key][g] += k
+        try:
+            for g, cnt, n in pool.imap_unordered(read_file, jobs):
+                total[g] += n
+                for key, k in cnt.items():
+                    if key[0] == "a":
+                        cov[g] += k
+                    else:
+                        other[g][CLASSES[key[0]]] += k
+                    if g != KERNEL:
+                        rows[key if key[0] == "a" else key[:3]][g] += k
+        except RuntimeError as e:
+            raise SystemExit(str(e))
     J = json.load(open(os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json"), encoding="utf-8"))
-    why = refuse_totals(total, cov, {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c})
+    census = {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c}
+    why = refuse_totals(total, cov, census) or refuse_classes(other, census)
     if why or not rows:
         print("⛔ form_sweep REFUSES: %s" % (why or "nothing read"))
         return 2
-    data = {"rows": [[*k, dict(sorted(c.items()))] for k, c in sorted(rows.items())]}
+    data = {"rows": [[*k[1:], dict(sorted(c.items()))] for k, c in sorted(rows.items()) if k[0] == "a"],
+            "referees": [[*k, dict(sorted(c.items()))] for k, c in sorted(rows.items()) if k[0] != "a"]}
     with open(DOC + ".json", "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=0, sort_keys=True)
         fh.write("\n")
     return write()
 
 
-def derive(doc=None, vecs=None):
+def derive(doc=None, vecs=None, probed=None):
     vecs = vecs or vectors()
     with open((doc or DOC) + ".json", encoding="utf-8") as fh:
-        return document(json.load(fh), *vector_forms(vecs), len(vecs))
+        data = json.load(fh)
+    probes, read = probed or probe_forms(probe_texts(), glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")])
+    if not data["rows"] or not data["referees"] or sum(read.values()) < 1000:
+        raise SystemExit("⛔ form_sweep REFUSES: %d probed operations read, %d rows of class (a), %d of the other classes" % (sum(read.values()), len(data["rows"]), len(data["referees"])))
+    return document(data, *vector_forms(vecs), len(vecs), probes)
 
 
 def write():
@@ -293,20 +434,31 @@ def write():
     return 0
 
 
-def check(doc=None, census=None, vecs=None):
-    """The three arguments are the selftest's: it drives this function, and not a part of it, over planted files (D599 §5)."""
+def check(doc=None, census=None, vecs=None, probed=None):
+    """The four arguments are the selftest's: it drives this function, and not a part of it, over planted files (D599 §5)."""
     doc, census = doc or DOC, census or os.path.join(ROOT, "docs", "DEMAND-CENSUS.md.json")
     try:
-        have, want = open(doc, encoding="utf-8").read(), derive(doc, vecs)
+        have = open(doc, encoding="utf-8").read()
         J = json.load(open(census, encoding="utf-8"))
-        rows = json.load(open(doc + ".json", encoding="utf-8"))["rows"]
+        data = json.load(open(doc + ".json", encoding="utf-8"))
+        rows, referees = data["rows"], data["referees"]
     except (OSError, ValueError, KeyError) as e:
-        print("⛔ form_sweep: docs/FORM-COVERAGE.md or its JSON cannot be read (%s)" % e)
+        print("⛔ form_sweep: docs/FORM-COVERAGE.md, its JSON or the census's cannot be read (%s)" % e)
         return 2
+    want = derive(doc, vecs, probed)
     cov = collections.Counter()
     for _mn, _sh, _ad, cols in rows:
         cov.update(cols)
-    bad = {g: (cov.get(g, 0), c["covered"]) for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c and g != KERNEL and cov.get(g, 0) != c["covered"]}
+    census = {g: c for g, c in J.items() if isinstance(c, dict) and "miss_by_ext" in c and g != KERNEL}
+    bad = {g: (cov.get(g, 0), census[g]["covered"] if g in census else "no such column") for g in sorted(set(census) | set(cov)) if g not in census or cov.get(g, 0) != census[g]["covered"]}
+    got = collections.defaultdict(collections.Counter)
+    for cls, _mn, _sh, cols in referees:
+        for g, n in cols.items():
+            got[g][CLASSES[cls]] += n
+    why = refuse_classes(got, census)
+    if why:
+        print("⛔ form_sweep: the JSON's other classes are not the census's: %s. The census moved: form_sweep.py --corpus DIR" % why)
+        return 1
     if bad:
         print("⛔ form_sweep: the JSON's covered instances are not the census's: %s. The census moved: form_sweep.py --corpus DIR" % bad)
         return 1
@@ -343,6 +495,21 @@ def selftest():
     got = [x[:3] for x in instructions(["  1: 90    \tnop", "  2: cc    \tint3", "  3: cc    \tint3", "  4: f0    \tlock", "  5: 48 01 03    \taddq\t%rax, (%rbx)", "  8: cc    \tint3"])]
     say(got == [("nop", "plain", ""), ("addq", "lock", "%rax, (%rbx)"), ("int3", "plain", "")], "padding is dropped, a lone int3 is read, and `lock` joins the instruction it prefixes (%s)" % got)
     say(unprefixed("rep", "movsq (%rsi), %es:(%rdi)") == ("rep movsq", "(%rsi), %es:(%rdi)") and unprefixed("rep", "") == ("rep", ""), "a printed `rep` goes in front of the mnemonic it prefixes")
+    say(unprefixed("addq", "%rax, (%rbx)", "lock") == ("lock addq", "%rax, (%rbx)") and unprefixed("rep", "movsq (%rsi), %es:(%rdi)", "lock")[0] == "lock rep movsq", "and so does `lock`, which is a line of its own (D618)")
+    # D618: a locked form is its own, in the vectors and beside the corpus
+    sh, _ad = vector_forms(vectors('id := "a", mnemonic := "add", asm := "x", bytes := "f0480103", id := "b", mnemonic := "add", asm := "x", bytes := "4801c3"'))
+    say(dict(sh) == {"lock addq": {"r64,m"}, "addq": {"r64,r64"}}, "a locked vector runs the locked form and not the unlocked one (%s)" % dict(sh))
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
+        s, o = os.path.join(td, "c.S"), os.path.join(td, "c.o")
+        with open(s, "w", encoding="utf-8") as fh:
+            fh.write(".text\n lock addq %rax, (%rbx)\n addq %rax, (%rbx)\n addq %rax, (%rbx)\n")
+        tool(["clang", "-target", "x86_64-unknown-linux-gnu", "-o", o, "-c", s])
+        col, cnt, n = read_file(("glibc", o))
+        pl = probe_forms([("mk_x_rows.py", 0, '  {"l", l_at, 4, {0xf0, 0x48, 0x01, 0x03}},\n')], [])[0]
+    say((col, n) == ("glibc", 3) and dict(cnt) == {("a", "lock addq", "r64,m", "-:base+-+0"): 1, ("a", "addq", "r64,m", "-:base+-+0"): 2}, "the corpus's locked instance is its own row (%s)" % dict(cnt))
+    say(dict(pl) == {"lock addq": {"r64,m"}}, "and so is a probe's (%s)" % dict(pl))
+    g = gaps([["lock addq", "r64,m", "-:base+-+0", {"glibc": 3}], ["lock addq", "r64,m", "-:base+-+disp", {"glibc": 4}], ["addq", "r64,m", "-:base+-+0", {"glibc": 5}]], {"addq": {"r64,m"}}, {"-:base+-+0": 1, "-:base+-+disp": 1})
+    say(dict(g[0]) == {("lock addq", "r64,m"): {"glibc": 7}} and not g[1], "an unlocked vector of the shape does not run the locked instance, and runs its address")
     # the vectors, from their bytes: the Lean text of this one LIES about its operand
     lie = 'id := "a", mnemonic := "mov", asm := "movl %ecx, %eax", bytes := "66890b"'
     sh, ad = vector_forms(vectors(lie))
@@ -360,25 +527,56 @@ def selftest():
     d2 = document({"rows": rows}, {"movw": {"r16,m"}, "nopw": {"m"}, "shll": {"r8,r32"}}, {"-:base+-+0": 1, "-:base+idx*2+0": 1}, 4)
     say("7 of 24 covered" in d1 and "5 of 8 covered" in d1 and "0 of 24 covered" in d2 and "0 of 8 covered" in d2, "two vectors added move both figures of the document, and no row of the corpus's")
     c = {"vpx": {"total": 9, "covered": 8}}
-    say(refuse_totals({"vpx": 9}, {"vpx": 8}, c) is None and refuse_totals({"vpx": 9}, {"vpx": 7}, c) and refuse_totals({"vpx": 8}, {"vpx": 8}, c) and refuse_totals({}, {}, c),
+    say(refuse_totals({"vpx": 9}, {"vpx": 8}, c) is None and refuse_totals({"vpx": 9}, {"vpx": 7}, c) and refuse_totals({"vpx": 8}, {"vpx": 8}, c) and refuse_totals({}, {}, c)
+        and "a column the census does not have" in str(refuse_totals({"vpx": 9, "more": 1}, {"vpx": 8}, c)) and "a column" in str(refuse_totals({"vpx": 9}, {"vpx": 8, "more": 1}, c)),
         "a pass whose instructions or covered instances are not the census's, or that missed a column, is refused")
+    # D604: the other classes
+    gen = '  {"pmaxsw_rr_edge0", OP_PMAXSW, 0},\n  {"pmaxsw_rm_edge0", OP_PMAXSW, 1},\n  {"pshufw_rr_i1", OP_PSHUFW, 0},\n  {"pinsrw_gr_e0", OP_PINSRW, 0},\n'
+    mov, c87 = '  {"movq2dq_s0", OP_MOVQ2DQ},\n', 'ROW(emms_p0, P0, "emms")\nROW(st_movd_m_p0, P0, "movd %%mm0, %1")\n'
+    op = '  {"x_a", x_a_at, 4, {0xc5, 0xf1, 0xfe, 0xc2}},\n'
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
+        s = os.path.join(td, "t_ops.S")
+        with open(s, "w", encoding="utf-8") as fh:
+            fh.write(".text\nt_f:\n movq %rdi, %rax\nt_f_at:\n vpaddd (%rax), %ymm1, %ymm2\n ret\n")
+        pr, read = probe_forms([("mk_mmxsil_rows.py --set-f", 0, gen), ("mk_x_rows.py", 0, op), ("mk_mmxmov_rows.py", 0, mov), ("mmx87_probe.c", 0, c87)], [s])
+        try:
+            probe_forms([("mk_x_rows.py", 0, op.replace(" 4,", " 5,"))], [])
+            say(False, "a generator that declares another length than it lists refuses the run")
+        except SystemExit:
+            say(True, "a generator that declares another length than it lists refuses the run")
+    say(pr["vpaddd"] == {"x,x,x", "m,y,y"}, "a probe's form is read from its generator's bytes and from its `.S` function, at the `_at` label (%s)" % sorted(pr["vpaddd"]))
+    say("movq" not in pr, "what a probe function does before its `_at` label is no evidence")
+    say(pr["pmaxsw"] == {"mm,mm", "m,mm"} and pr["pshufw"] == {"i,mm,mm"} and pr["pinsrw"] == {"i,r32,mm"} and pr["movq2dq"] == {"mm,x"} and pr["emms"] == {""} and "movd" not in pr,
+        "an inline MMX probe's form is read from its rows' labels (%s)" % dict((k, sorted(v)) for k, v in pr.items() if k[0] in "pme"))
+    refs = [["silicon", "pmaxsw", "mm,mm", {"vpx": 3}], ["silicon", "pmaxsw", "x,x", {"vpx": 2}], ["silicon-vex", "vpaddd", "m,y,y", {"x264": 4}], ["vex", "vpaddd", "i,x", {"x264": 1}]]
+    g = referee_gaps(refs, {"vpaddd": {"i,x"}, "pminsw": {"x,x"}}, pr)
+    say({c: (dict(d), n) for c, (d, n) in g.items()} == {"silicon": ({("pmaxsw", "x,x"): {"vpx": 2}}, 5), "silicon-vex": ({}, 4), "vex": ({}, 1)},
+        "a shape is asked of its own mnemonic, class by class, and a probe or a vector answers")
+    c = {"vpx": {"silicon": 5, "vex": 1}}
+    say(refuse_classes({"vpx": {"silicon": 5, "vex": 1}}, c) is None and refuse_classes({"vpx": {"silicon": 4, "vex": 1}}, c) and refuse_classes({}, c) and refuse_classes({"vpx": {"silicon": 5, "vex": 1, "bound": 1}}, c)
+        and "a column" in str(refuse_classes({"vpx": {"silicon": 5, "vex": 1}, "more": {"vex": 1}}, c)),
+        "a pass whose other classes are not the census's is refused")
+    d3 = document({"rows": rows, "referees": refs}, {"movw": {"r16,m"}, "vpaddd": {"i,x"}}, {"-:base+-+0": 1}, 2, pr)
+    say("- **silicon, legacy:** 2 of 5 instances, over 1 " in d3 and "- **VEX, differential:** 0 of 1 instances" in d3 and "| 2 | `pmaxsw` `x,x` | vpx 2 |" in d3, "the document prints each class's gap and its forms")
     # `check` itself, whole, over planted files: kent's read of #283 left it returning 0 always and nothing here was red (D599 §5)
     with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-check-") as td:
         doc, census = os.path.join(td, "F.md"), os.path.join(td, "C.json")
         one, two = vectors(lie), vectors(lie + ', id := "b", mnemonic := "mov", asm := "movw %ax, (%rbx,%rcx,2)", bytes := "6689044b"')
 
-        def plant(text=None, rows=rows, covered=24, kernel=3):
-            for f, t in ((doc + ".json", json.dumps({"rows": rows})), (census, json.dumps({"vpx": {"total": 99, "covered": covered - 1, "miss_by_ext": {}}, "x264": {"total": 9, "covered": 1, "miss_by_ext": {}},
+        probed = (pr, {"planted": 1000})
+
+        def plant(text=None, rows=rows, refs=refs, covered=24, silicon=5, kernel=3):
+            for f, t in ((doc + ".json", json.dumps({"rows": rows, "referees": refs})), (census, json.dumps({"vpx": {"total": 99, "covered": covered - 1, "miss_by_ext": {}, "silicon": silicon}, "x264": {"total": 9, "covered": 1, "miss_by_ext": {}, "silicon": 4, "vex": 1},
                                                                                         KERNEL: {"total": 9, "covered": kernel, "miss_by_ext": {}}, "a note": "no column"}))):
                 with open(f, "w", encoding="utf-8") as fh:
                     fh.write(t)
             with open(doc, "w", encoding="utf-8") as fh:
-                fh.write(derive(doc, one) if text is None else text)
+                fh.write(derive(doc, one, probed) if text is None else text)
 
-        def read(vecs=one):
+        def read(vecs=one, probed=probed):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                rc = check(doc, census, vecs)
+                rc = check(doc, census, vecs, probed)
             return rc, out.getvalue()
         plant()
         good, (rc, out) = open(doc, encoding="utf-8").read(), read()
@@ -394,15 +592,96 @@ def selftest():
         plant(covered=25)
         rc, out = read()
         say(rc == 1 and "not the census's" in out and "'vpx': (23, 24)" in out and "x264" not in out, "--check: a census that counts one covered instance more than the JSON reds it, and names the column (%d)" % rc)
+        plant(covered=23)
+        rc, out = read()
+        say(rc == 1 and "'vpx': (23, 22)" in out, "--check: and one that counts one fewer does too (%d)" % rc)
+        for what, more in (("the census does not have", "more"), ("of the kernel's, which the page leaves out,", KERNEL)):
+            plant(rows=rows + [["movw", "r16,m", "-:base+-+0", {more: 999}]])
+            rc, out = read()
+            say(rc == 1 and "'%s': (999, 'no such column')" % more in out, "--check: a column %s reds it, though the page was written from it (%d)" % (what, rc))
+            plant(refs=refs + [["vex", "vpaddd", "i,x", {more: 999}]])
+            rc, out = read()
+            say(rc == 1 and "%s: a column the census does not have" % more in out, "--check: and so it does among the other classes (%d)" % rc)
+        plant(silicon=6)
+        rc, out = read()
+        say(rc == 1 and "other classes are not the census's" in out and "vpx" in out, "--check: a census that counts one more instance of another class reds it (%d)" % rc)
+        plant()
+        rc, out = read(probed=({**pr, "vpaddd": set()}, {"planted": 1000}))
+        say(rc == 1 and "first at line" in out, "--check: a probe's form taken away reds it (%d)" % rc)
+        for what, kw, pk in (("no row of the other classes", {"refs": [], "text": good}, probed), ("no row of class (a)", {"rows": [], "text": good}, probed), ("fewer than 1,000 probed operations", {}, (pr, {"planted": 999}))):
+            plant(**kw)
+            try:
+                rc = read(probed=pk)[0]
+            except SystemExit as e:
+                rc = str(e)
+            say("REFUSES" in str(rc), "--check: %s refuses the run" % what)
         plant()
         os.remove(census)
         rc, out = read()
         say(rc == 2 and "cannot be read" in out, "--check: a census that cannot be read is a refusal, rc 2 (%d)" % rc)
+        # D618: a tool that is missing or that fails is a refusal too, and says so; the run's own rc is 2 for each
+        plant()
+        fake = os.path.join(td, "bin")
+        os.makedirs(fake)
+
+        def ran(argv, path, broken=None):
+            if broken:
+                with open(os.path.join(fake, broken), "w", encoding="utf-8") as fh:
+                    fh.write("#!/bin/sh\necho 'a broken %s' >&2\nexit 1\n" % broken)
+                os.chmod(os.path.join(fake, broken), 0o755)
+            old, err = os.environ["PATH"], io.StringIO()
+            os.environ["PATH"] = path
+            try:
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(err):
+                    rc = main(argv) if argv else refused(lambda: check(doc, census, one, probed))
+            finally:
+                os.environ["PATH"] = old
+                if broken:
+                    os.remove(os.path.join(fake, broken))
+            return rc, err.getvalue()
+
+        def refused(f):
+            global run
+            keep, run = run, lambda _argv: f()
+            try:
+                return main([])
+            finally:
+                run = keep
+        rc, out = ran(None, fake)
+        say(rc == 2 and "clang does not run" in out and "cannot be read" not in out, "--check: no clang is a refusal that names clang, rc 2 (%s)" % rc)
+        rc, out = ran(None, fake + os.pathsep + os.environ["PATH"], "clang")
+        say(rc == 2 and "clang fails on v.S: a broken clang" in out, "--check: a clang that fails is one too, rc 2 and not a stale document (%s)" % rc)
+        kept, D.OBJDUMP_DISASM[0] = D.OBJDUMP_DISASM[0], os.path.join(fake, "objdump")
+        try:
+            rc, out = ran(None, fake + os.pathsep + os.environ["PATH"], "objdump")
+        finally:
+            D.OBJDUMP_DISASM[0] = kept
+        say(rc == 2 and "fails on v.o: a broken objdump" in out, "--check: and so is an objdump that fails (%s)" % rc)
+        corpus = os.path.join(td, "corpus", "vpx")
+        os.makedirs(corpus)
+        with open(os.path.join(corpus, "a.o"), "wb") as fh:
+            fh.write(b"\x7fELF" + b"\0" * 60)
+        try:
+            read_file(("vpx", os.path.join(corpus, "a.o")))
+            say(False, "a corpus file objdump refuses comes back from a worker as an error, never as an exit")
+        except RuntimeError as e:
+            say("objdump refused" in str(e), "a corpus file objdump refuses comes back from a worker as an error, never as an exit (%s)" % str(e)[:60])
     print("form_sweep selftest: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
 
 def main(argv):
+    """`run`, and a refusal's text is rc 2 and not Python's 1, which here says the document is stale (D618)."""
+    try:
+        return run(argv)
+    except SystemExit as e:
+        if not isinstance(e.code, str):
+            raise
+        print(e.code, file=sys.stderr)
+        return 2
+
+
+def run(argv):
     P.strict_flags(__file__, argv)
     if "--selftest" in argv:
         return selftest()

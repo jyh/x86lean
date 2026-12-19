@@ -1434,6 +1434,206 @@ def rndscaleVec (k mode : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
     let r := roundLane true mode ((v >>> (64 * j)).setWidth 64)
     (acc.1 ||| (r.1.setWidth 512 <<< (64 * j)), acc.2 ||| r.2)) (0#512, 0#32)
 
+/-- ⭐ Z2-8 (D584) — ONE LANE OF VGETEXPPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low
+32 bits). floor(log2 |x|) as a value of the same width, and the MXCSR flags it raises: IE (bit 0) for an SNaN source, whose QNaN
+is the result with its SIGN KEPT (the Operation text clears the sign before its NaN test; both vendors keep it, set CD); DE
+(bit 1) for a denormal, whose exponent is the one after normalising. ±∞ gives +∞ and ±0 gives -∞, raising nothing. The answer is
+assembled from integers: the exponent is `up - down`, and its magnitude (below 2^11) is exact in either width. -/
+def getexpLane (dbl : Bool) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  if e == emax then
+    if f == 0 then (BitVec.ofNat 64 (emax * 2 ^ m), 0)
+    else if f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if e == 0 && f == 0 then (BitVec.ofNat 64 (2 ^ (w - 1) + emax * 2 ^ m), 0)
+  else
+    let up := if e == 0 then Nat.log2 f + 1 else e + m
+    let down := bias + m
+    let k := if up < down then down - up else up - down
+    let j := Nat.log2 k
+    let mag := if k == 0 then 0 else (bias + j) * 2 ^ m + (k - 2 ^ j) * 2 ^ (m - j)
+    (BitVec.ofNat 64 ((if up < down then 2 ^ (w - 1) else 0) + mag), if e == 0 then 2 else 0)
+
+/-- ⭐ Z2-8 (D584): VGETEXPPS/PD over the first `n` elements (n = len / width), the flags the OR over EVERY element; the bits
+above them are 0. -/
+def getexpVec (dbl : Bool) (n : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := getexpLane dbl ((v >>> (w * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
+/-- ⭐ Z2-10 (D586) — ONE LANE OF VGETMANTPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low 32
+bits). `imm[1:0]` is the interval and `imm[3:2]` the sign control (SC). For |x| = 1.f × 2^e the answer keeps the fraction f and takes the
+exponent 0 or -1 (`down`): interval 0 [1, 2) takes 0; 1 [1/2, 2) takes -1 at an odd e; 2 [1/2, 1) takes -1; 3 [3/4, 3/2) takes -1 from 1.5
+up, f's top bit. A denormal is normalised first (`sh`, its top set bit moved to the implicit place) and raises DE (bit 1). The sign is the
+source's, or + under SC[0]. A NaN is quieted with its sign kept, IE (bit 0) for an SNaN; a zero or an infinity gives ±1.0 at EVERY interval;
+a negative nonzero source under SC[1], -∞ and a denormal included, gives the QNaN indefinite and IE alone (set CF, both vendors). The bias
+is odd in both widths, so e is odd exactly where the biased exponent is even. -/
+def getmantLane (dbl : Bool) (imm : BitVec 4) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  if e == emax && f != 0 then
+    if f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if neg && imm.getLsbD 3 && (e != 0 || f != 0) then (BitVec.ofNat 64 (2 ^ (w - 1) + emax * 2 ^ m + 2 ^ (m - 1)), 1)
+  else
+    let s := if neg && !imm.getLsbD 2 then 2 ^ (w - 1) else 0
+    if e == emax || (e == 0 && f == 0) then (BitVec.ofNat 64 (s + bias * 2 ^ m), 0)
+    else
+      let sh := if e == 0 then m - Nat.log2 f else 0
+      let g := f * 2 ^ sh % 2 ^ m
+      let odd := (if e == 0 then 1 + sh else e) % 2 == 0
+      let down := if imm.getLsbD 1 then (if imm.getLsbD 0 then g / 2 ^ (m - 1) else 1) else if imm.getLsbD 0 && odd then 1 else 0
+      (BitVec.ofNat 64 (s + (bias - down) * 2 ^ m + g), if e == 0 then 2 else 0)
+
+/-- ⭐ Z2-10 (D586): VGETMANTPS/PD over the first `n` elements (n = len / width), the flags the OR over EVERY element; the bits above
+them are 0. -/
+def getmantVec (dbl : Bool) (imm : BitVec 4) (n : Nat) (v : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := getmantLane dbl imm ((v >>> (w * j)).setWidth 64)
+    (acc.1 ||| (r.1.setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
+/-- ⭐ Z2-10 (D586): VMINPS/PD and VMAXPS/PD over the first `n` elements: the VEX arms' value (`SoftFloat.fmin`, `fmax`, `a`'s element
+first) and their flags (`preFlags` with a QNaN signalling, `vminmaxFlags`' rule), the flags the OR over EVERY element; the bits above
+them are 0. -/
+def minmaxVec (isMax dbl : Bool) (n : Nat) (a b : BitVec 512) : BitVec 512 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let x := (a >>> (w * j)).setWidth 64
+    let y := (b >>> (w * j)).setWidth 64
+    let r := if isMax then SoftFloat.fmax f x y else SoftFloat.fmin f x y
+    (acc.1 ||| ((r.setWidth w).setWidth 512 <<< (w * j)), acc.2 ||| SoftFloat.preFlags f true x y)) (0#512, 0#32)
+
+/-- ⭐ D596 — ONE LANE OF VRNDSCALEPS/PD (SDM Vol. 2C), on the BIT PATTERN: `dbl` picks binary64 (else binary32 in the low 32 bits), `M` is imm8[7:4] and `mode` the direction
+(0 nearest-even, 1 down, 2 up, 3 toward zero). The source rounded to a multiple of the quantum 2^-M, whose exponent field is `q` = bias - M, with its sign kept; IE (bit 0) for an SNaN,
+whose QNaN is the result, PE (bit 5) where the result is not the source, no DE. `roundLane` is this at M = 0. ⚠️ At `k = m` the kept part is ONE quantum and its parity is the
+integer's, 1: the exponent field's low bit, which `roundLane` reads there, is odd only where the bias less M is. -/
+def rndscaleLane (dbl : Bool) (M mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let w := if dbl then 64 else 32
+  let m := if dbl then 52 else 23
+  let bias := if dbl then 1023 else 127
+  let emax := if dbl then 2047 else 255
+  let v := x.toNat % 2 ^ w
+  let neg := v / 2 ^ (w - 1) == 1
+  let e := v / 2 ^ m % (emax + 1)
+  let f := v % 2 ^ m
+  let mag := v % 2 ^ (w - 1)
+  let sgn := if neg then 2 ^ (w - 1) else 0
+  let q := bias - M
+  if e == emax then
+    if f != 0 && f / 2 ^ (m - 1) == 0 then (BitVec.ofNat 64 (v + 2 ^ (m - 1)), 1) else (BitVec.ofNat 64 v, 0)
+  else if mag == 0 || e ≥ q + m then (BitVec.ofNat 64 v, 0)
+  else if e < q then
+    let up := match mode with
+      | 0 => e == q - 1 && f != 0
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + (if up then q * 2 ^ m else 0)), 0x20)
+  else
+    let k := m - (e - q)
+    let fr := mag % 2 ^ k
+    if fr == 0 then (BitVec.ofNat 64 v, 0) else
+    let tr := mag - fr
+    let half := 2 ^ (k - 1)
+    let up := match mode with
+      | 0 => fr > half || (fr == half && (k == m || tr / 2 ^ k % 2 == 1))
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + tr + (if up then 2 ^ k else 0)), 0x20)
+
+/-- ⭐ D596 — ONE LANE OF VREDUCEPS/PD (SDM Vol. 2C): the source less its VRNDSCALE value at the same scale and direction, by the soft float's one subtraction (ADDPS's rule), rounded in that
+direction; so an exact zero is +0, or -0 rounding down. ±∞ gives +0; a NaN is quieted, IE for an SNaN. ⭐ PE is the SUBTRACTION's, not the rounding's, and there is no DE: silicon's answer (set
+CN, D596 §5), where the pseudocode's handing SPE to ROUND reads the other way. -/
+def reduceLane (dbl : Bool) (M mode : Nat) (x : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let r := rndscaleLane dbl M mode x
+  if f.isNaN x then r
+  else if f.isInf x then (0, 0)
+  else
+    let d := SoftFloat.faddsub f mode true x r.1
+    (d.1, d.2 &&& 0x20#32)
+
+/-- ⭐ D596 — ONE LANE OF VRANGEPS/PD (SDM Vol. 2C): `imm[0]` picks the maximum over the minimum, `imm[1]` compares by magnitude, `imm[3:2]` is the result's sign: `a`'s, the chosen one's, clear, set.
+`lt` is an order on (magnitude, sign), so of +0 and -0, and of two equal magnitudes of opposite signs, the negative one is the smaller. An SNaN is returned quieted, `a`'s first, with
+IE and its own sign; a QNaN gives the other operand, two give `a`, and both then take the sign control (silicon, set CN). DE for a denormal when neither is a NaN. -/
+def rangeLane (dbl : Bool) (imm : BitVec 4) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let lane : BitVec 64 := (1 <<< f.w) - 1
+  let quiet : BitVec 64 := 1 <<< (f.mw - 1)
+  let sb : BitVec 64 := 1 <<< (f.ew + f.mw)
+  if f.isSNaN a then ((a ||| quiet) &&& lane, 1)
+  else if f.isSNaN b then ((b ||| quiet) &&& lane, 1)
+  else
+    let ma := f.mag a
+    let mb := f.mag b
+    let lt := if imm.getLsbD 1 then ma.ult mb || (ma == mb && f.sign a && !f.sign b)
+      else if f.sign a != f.sign b then f.sign a
+      else if f.sign a then mb.ult ma else ma.ult mb
+    let t := if f.isNaN b then a else if f.isNaN a then b else if lt == imm.getLsbD 0 then b else a
+    let s := if imm.getLsbD 3 then (if imm.getLsbD 2 then sb else 0) else (if imm.getLsbD 2 then t else a) &&& sb
+    (f.mag t ||| s, SoftFloat.preFlags f false a b)
+
+/-- D597 — the floor of a finite `b` as an exponent, CLAMPED to ±8192 from 2^12 up: there the scaled result is already past either end of both formats. -/
+def floorExp (f : SoftFloat.Fmt) (b : BitVec 64) : Int :=
+  let e := (f.expo b).toNat
+  let bias := SoftFloat.bias f
+  let neg := f.sign b
+  if f.isZero b then 0
+  else if e < bias then (if neg then -1 else 0)
+  else if e ≥ bias + 12 then (if neg then -8192 else 8192)
+  else
+    let m := (f.mant b).toNat + 2 ^ f.mw
+    let c := 2 ^ (f.mw - (e - bias))
+    let q : Int := (m / c : Nat)
+    if neg then (if m % c == 0 then -q else -q - 1) else q
+
+/-- ⭐ D597 — ONE LANE OF VSCALEFPS/PD (SDM Vol. 2C): `a` × 2^floor(`b`), rounded once (`SoftFloat.roundPack`: UE judged at an unbounded exponent, OE, PE). The table of special
+cases: a NaN `a` is quieted, but a QNaN gives +∞ against +∞ and +0 against -∞; else a NaN `b` is quieted; ∞ × 2^-∞ and 0 × 2^+∞ are invalid (IE, the QNaN indefinite); any other `a`
+against ±∞ is ±∞ or ±0 with `a`'s sign. IE for an SNaN in either. ⭐ DE is for a denormal `a` ALONE: a denormal `b` raises nothing on either vendor (set CO, D597 §5). -/
+def scalefLane (dbl : Bool) (rc : Nat) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let lane : BitVec 64 := (1 <<< f.w) - 1
+  let quiet : BitVec 64 := 1 <<< (f.mw - 1)
+  let infE : BitVec 64 := ((1 <<< f.ew) - 1) <<< f.mw
+  let sb : BitVec 64 := 1 <<< (f.ew + f.mw)
+  let snan : BitVec 32 := if f.isSNaN a || f.isSNaN b then 1 else 0
+  if f.isNaN a then
+    if f.isInf b && !f.isSNaN a then (if f.sign b then 0 else infE, 0) else ((a ||| quiet) &&& lane, snan)
+  else if f.isNaN b then ((b ||| quiet) &&& lane, snan)
+  else
+    let de : BitVec 32 := if f.isDenormal a then 2 else 0
+    if f.isInf b then
+      if (if f.sign b then f.isInf a else f.isZero a) then (sb ||| infE ||| quiet, 1)
+      else (if f.sign b then a &&& sb else a &&& sb ||| infE, de)
+    else if f.isInf a || f.isZero a then (a &&& lane, de)
+    else
+      let (m, e) := SoftFloat.sig f a
+      let (r, fl) := SoftFloat.roundPack f rc (f.sign a) m (e + floorExp f b)
+      (r, fl ||| de)
+
+/-- ⭐ D596 — `g` on each of the first `n` elements, `w` bits wide, the flags the OR over EVERY element; the bits above them are 0. -/
+def elemVec (w n : Nat) (g : Nat → BitVec 64 × BitVec 32) : BitVec 512 × BitVec 32 :=
+  (List.range n).foldl (fun (acc : BitVec 512 × BitVec 32) j =>
+    let r := g j
+    (acc.1 ||| ((r.1.setWidth w).setWidth 512 <<< (w * j)), acc.2 ||| r.2)) (0#512, 0#32)
+
+/-- D596 — element `j` of a vector of `w`-bit elements, in the low bits of 64 (a lane function masks the rest). -/
+def elemAt (w : Nat) (v : BitVec 512) (j : Nat) : BitVec 64 := (v >>> (w * j)).setWidth 64
+
 /-- D441 — every lane of a 128-bit half rounded (`w` = 64 or 32), the flags LANE-OR. -/
 def roundPacked (dbl : Bool) (mode : Nat) (x : BitVec 128) : BitVec 128 × BitVec 32 :=
   let w := if dbl then 64 else 32
@@ -2149,17 +2349,15 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       let v := pmovxReadEvex s (ea.addr s nr) (len.bits * k.fromBits / k.toBits)
       (s.setZmmEvex len dst (vpmovxAux512 sx k.fromBits k.toBits v (len.bits / k.toBits))).setRip nr
   -- ⭐ Z1-10 (D494): class A's family A8. The arithmetic and FMA3 arms are the VEX.256 rows' own lane functions on all
-  -- len/128 lanes (lane reuse), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
+  -- len/128 lanes (lane reuse; `div` too since D597, set CO), MXCSR.RC read and the flags the OR over those lanes, through `withSimd` (an unmasked
   -- exception and DAZ/FTZ refuse, D266/D432). The conversions run `cvtpkEvex`. The setter zeroes bits 511:len.
   | .parith op dbl len dst src1 src2 =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
       let rc := mxcsrRC s.mxcsr
       let a := s.getZmm src1
       let b := s.getZmm src2
       let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl rc (zlane a i) (zlane b i)
       s.withSimd p.2 fun s => (s.setZmmEvex len dst p.1).setRip nr
   | .parithm op dbl len dst src1 ea =>
-      if op == .div then s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") else
       let rc := mxcsrRC s.mxcsr
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
@@ -2399,17 +2597,89 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
         (alignqVec (len.bits / 64) (imm.toNat % (len.bits / 64)) (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
   -- ⭐ Z3-C10a (D542): VRNDSCALEPD at scale 0, VROUNDPD's lane on every quadword of the length (the direction by
   -- `roundMode`, PE dropped by `roundFlags` under imm8[3]); the flags enter `withSimd` (its DAZ/FTZ refusal and #XM);
-  -- the setter zeroes bits 511:len; `dst` is NOT read. A nonzero scale imm8[7:4] halts: not modelled (D542 §2).
+  -- the setter zeroes bits 511:len; `dst` is NOT read. ⭐ D596: at a nonzero scale by `rndscaleLane`, and VRNDSCALEPS at every scale.
   | .prndscale len dst src imm =>
       if imm.toNat / 16 = 0 then
         let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.getZmm src)
         s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
-      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+      else
+        let v := s.getZmm src
+        let r := elemVec 64 (len.bits / 64) fun j => rndscaleLane true (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 64 v j)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
   | .prndscalem len dst ea imm =>
       if imm.toNat / 16 = 0 then
         let r := rndscaleVec (len.bits / 64) (roundMode imm s.mxcsr) (s.readEvex len (ea.addr s nr))
         s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
-      else s.halt (.unimplemented "vrndscalepd with a nonzero scale imm8[7:4]: not modelled (D542 §2)")
+      else
+        let v := s.readEvex len (ea.addr s nr)
+        let r := elemVec 64 (len.bits / 64) fun j => rndscaleLane true (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 64 v j)
+        s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prndscaleps len dst src imm =>
+      let v := s.getZmm src
+      let r := elemVec 32 (len.bits / 32) fun j => rndscaleLane false (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 32 v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prndscalepsm len dst ea imm =>
+      let v := s.readEvex len (ea.addr s nr)
+      let r := elemVec 32 (len.bits / 32) fun j => rndscaleLane false (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt 32 v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ D596: what VRNDSCALE takes off, and VRANGE; the flags enter `withSimd` (its DAZ/FTZ refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read.
+  | .preduce dbl len dst src imm =>
+      let w := if dbl then 64 else 32
+      let v := s.getZmm src
+      let r := elemVec w (len.bits / w) fun j => reduceLane dbl (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt w v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .preducem dbl len dst ea imm =>
+      let w := if dbl then 64 else 32
+      let v := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => reduceLane dbl (imm.toNat / 16) (roundMode imm s.mxcsr) (elemAt w v j)
+      s.withSimd (roundFlags imm r.2) fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prange dbl len dst src1 src2 imm =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      let r := elemVec w (len.bits / w) fun j => rangeLane dbl imm (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .prangem dbl len dst src1 ea imm =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => rangeLane dbl imm (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ D597: scaling by a power of two, under MXCSR.RC; the flags enter `withSimd`; the setter zeroes bits 511:len; `dst` is NOT read.
+  | .pscalef dbl len dst src1 src2 =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.getZmm src2
+      let r := elemVec w (len.bits / w) fun j => scalefLane dbl (mxcsrRC s.mxcsr) (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pscalefm dbl len dst src1 ea =>
+      let w := if dbl then 64 else 32
+      let a := s.getZmm src1
+      let b := s.readEvex len (ea.addr s nr)
+      let r := elemVec w (len.bits / w) fun j => scalefLane dbl (mxcsrRC s.mxcsr) (elemAt w a j) (elemAt w b j)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ Z2-8 (D584): the exponent of every element, exact (MXCSR.RC is not read); the flags enter `withSimd` (its DAZ/FTZ
+  -- refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
+  | .pgetexp dbl len dst src =>
+      let r := getexpVec dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetexpm dbl len dst ea =>
+      let r := getexpVec dbl (len.bits / (if dbl then 64 else 32)) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  -- ⭐ Z2-10 (D586): min and max by the VEX rows' lane, and the mantissa of every element, exact; the flags enter `withSimd` (its
+  -- DAZ/FTZ refusal and #XM); the setter zeroes bits 511:len; `dst` is NOT read. No alignment rule.
+  | .pminmax isMax dbl len dst src1 src2 =>
+      let r := minmaxVec isMax dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.getZmm src2)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pminmaxm isMax dbl len dst src1 ea =>
+      let r := minmaxVec isMax dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetmant dbl len dst src imm =>
+      let r := getmantVec dbl imm (len.bits / (if dbl then 64 else 32)) (s.getZmm src)
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
+  | .pgetmantm dbl len dst ea imm =>
+      let r := getmantVec dbl imm (len.bits / (if dbl then 64 else 32)) (s.readEvex len (ea.addr s nr))
+      s.withSimd r.2 fun s => (s.setZmmEvex len dst r.1).setRip nr
   -- ⭐ Z3-C10b (D543): VRCP14PD/PS and VRSQRT14PD/PS on the T-bound tier: every lane of the length through `lane14`
   -- (EXACT special cases, the canonical value for a CLAIMED source); a lane in a HALTED region (a denormal source above
   -- the very-small row, VRCP14's underflow region) halts the step. No flag moves (`withSimd 0` keeps its DAZ/FTZ
@@ -2419,6 +2689,10 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       | some r => s.withSimd 0 fun s => (s.setZmmEvex len dst (BitVec.ofNat 512 r)).setRip nr
       | none => s.halt (.unimplemented
           "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)")
+  -- ⭐ Z2-7 (D581): a gather or scatter exists only under an opmask: EVEX.aaa = 0 is #UD (set CC reads it on each name).
+  -- Their meaning is `stepEvexMask`'s.
+  | .gather .. | .scatter .. =>
+      s.halt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")
 
 /-- ⭐⭐ Z4-B (D556): the broadcast source. ONE element of `w` bits at `a` (32 or 64: EVEX's m32bcst and m64bcst),
 replicated across all 512 bits. A width that is neither reads as zero; `stepEvexBcst` never passes one (`EvexOp.elem`'s
@@ -2444,10 +2718,11 @@ def kbinApply : KBin → BitVec 64 → BitVec 64 → BitVec 64
   | .xnor, a, b => ~~~(a ^^^ b)
   | .add, a, b => a + b
 
-/-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK MOVES (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD). A k destination takes
+/-- ⭐⭐ Z2-1 (D567) — `step` over `KOp`, THE OPMASK FORMS: the moves (SDM Vol. 2A KMOVW/KMOVB/KMOVQ/KMOVD) and, since Z2-2
+(D569), the logic, the shifts, the unpacks and the flag tests. A k destination takes
 the source's low `sz` bits zero-extended to 64 (`Value.trunc`). A GPR destination is written at 32 bits for b/w/d, which
 clears bits 63:32 (`setReg .d`), and at 64 for q. A GPR source is read at its low `sz` bits. A store writes `sz`/8
-bytes. Refereed by silicon alone (set BU): x86isa implements no K entry (D566 §2). -/
+bytes. Refereed by silicon alone (sets BU and BV): x86isa implements no K entry (D566 §2). -/
 def stepKOp (k : KOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   match k with
   | .mov sz dst src => (s.setK dst (Value.trunc sz (s.getK src))).setRip nr
@@ -2497,12 +2772,13 @@ def stepEvexBcst (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   | _, _ => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
 
 /-- ⭐ Z4-R (D557): the forms that take EMBEDDED ROUNDING, `{er}`: A8's REGISTER arms at EVEX.512 whose SDM form lists
-`{er}`. All four arithmetic ops (VDIV's step still halts, D494 §2.1), all 36 FMA3 kinds, and the conversions `dq2ps`,
+`{er}`. All four arithmetic ops, VSCALEF (D597), all 36 FMA3 kinds, and the conversions `dq2ps`,
 `ps2dq` and `pd2ps`. `tps2dq`, `tpd2dq` and `ps2pd` take `{sae}` only (Z4-S) and `dq2pd` neither. A third source reads
 this: `hwprobe/mk_evexer_anchors.py` asks clang's assembler for `{rn-sae}` on every A8 register kind at every length,
 and `Tests/AnchorsEvexEr.lean`'s `d557_erOk_is_clangs` states its answer by `decide`. -/
 def EvexOp.erOk : EvexOp → Bool
   | .parith _ _ .l512 _ _ _ => true
+  | .pscalef _ .l512 _ _ _ => true
   | .fma _ _ _ .l512 _ _ _ => true
   | .cvtpk .dq2ps .l512 _ _ | .cvtpk .ps2dq .l512 _ _ | .cvtpk .pd2ps .l512 _ _ => true
   | _ => false
@@ -2525,6 +2801,421 @@ refuses; an A8 register form writes no memory. ⛔ A form that takes no embedded
 def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
   else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
+
+/-- ⭐ Z2-8 (D584): the forms that take `{sae}` ALONE: a register form at EVEX.512 whose SDM form lists `{sae}` and no `{er}`.
+VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD.
+A third source reads this: `hwprobe/mk_evexsae_anchors.py` asks clang's assembler for `{sae}` on every MXCSR register arm at every
+length, and `Tests/AnchorsEvexSae.lean`'s `d584_saeOk_is_clangs` states its answer by `decide`. ⭐ Z2-10 (D586): and VMINPS/PD, VMAXPS/PD
+and VGETMANTPS/PD, whose certificate is `Tests/AnchorsEvexMm.lean`'s `d586_saeOk_is_clangs`. ⭐ D596: and VRNDSCALEPS, VREDUCEPS/PD and VRANGEPS/PD, every `{sae}` form of
+which set CN runs (clang assembles each; `Tests/AnchorsEvexRs.lean`). -/
+def EvexOp.saeOk : EvexOp → Bool
+  | .pgetexp _ .l512 _ _ => true
+  | .prndscaleps .l512 _ _ _ | .preduce _ .l512 _ _ _ | .prange _ .l512 _ _ _ _ => true
+  | .pminmax _ _ .l512 _ _ _ | .pgetmant _ .l512 _ _ _ => true
+  | .cvtpk .ps2pd .l512 _ _ | .cvtpk .tps2dq .l512 _ _ | .cvtpk .tpd2dq .l512 _ _ => true
+  | .prndscale .l512 _ _ _ => true
+  | _ => false
+
+/-- Z2-8 (D584): the MXCSR a `{sae}` form runs under: the six exception masks (bits 12:7) set and every other bit kept, RC among
+them, which is the one difference from `mxcsrErView`. -/
+def mxcsrSaeView (mx : BitVec 32) : BitVec 32 := mx ||| 0x1F80#32
+
+/-- ⭐⭐ Z2-8 (D584) — `step` over `Op.evexs`, THE `{sae}` FORMS, by D557's method: the form is stepped by `stepEvex`, unchanged, on
+a VIEW of MXCSR (`mxcsrSaeView`), and the input's MXCSR is restored, so no sticky flag is written; with every mask set `withSimd`'s
+#XM branch cannot be taken. DAZ and FTZ are kept in the view, so a flush mode still refuses. ⛔ A form that takes no `{sae}`
+(`EvexOp.saeOk`) is #UD. -/
+def stepEvexSae (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if e.saeOk then { stepEvex e { s with mxcsr := mxcsrSaeView s.mxcsr } nr with mxcsr := s.mxcsr }
+  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no suppress-all-exceptions (#UD)")
+
+/-- ⭐ Z2-3a (D571): the bits an opmask selects. Bit j of the result is bit (j / w) of `m` for j below `n * w`, and 0
+above: element i (`w` bits) is all ones where bit i of `m` is set. -/
+def elemMask (w n : Nat) (m : BitVec 64) : BitVec 512 :=
+  (List.range n).foldl
+    (fun acc i => if m.getLsbD i then acc ||| ((BitVec.allOnes 512 >>> (512 - w)) <<< (i * w)) else acc) 0
+
+/-- ⭐⭐ Z2-3a (D571): THE OPMASK SELECT. Element i (`w` bits) of the low `len` bits is `new`'s where bit i of `m` is set,
+and otherwise `old`'s (merge-masking) or zero (`z`, zero-masking). Bits of `m` at or above len/w are not read. Above
+bit len−1 the value is `old`'s or zero, and the caller's `setZmmEvex len` drops it: that write keeps bits len−1:0 and
+zeroes 511:len, as every EVEX write does (`DEST[MAXVL-1:VL] ← 0`). -/
+def maskSelect (w : Nat) (len : EvexLen) (m : BitVec 64) (z : Bool) (old new : BitVec 512) : BitVec 512 :=
+  let M := elemMask w (len.bits / w) m
+  (new &&& M) ||| (if z then 0 else old &&& ~~~M)
+
+/-- ⭐ Z2-4a (D573): element `j` (`w` bits) of a 512-bit value, as a natural number. -/
+def kcElem (w j : Nat) (v : BitVec 512) : Nat := (v >>> (j * w)).toNat % 2 ^ w
+
+/-- ⭐ Z2-4a (D573): the predicate on two `w`-bit elements, read unsigned (`u`) or signed. The signed order is the unsigned
+order of each element with its top bit flipped (`bias`). `gt` (VPCMPGT) is signed whatever `u` says. -/
+def cmpPredHolds (p : CmpPred) (u : Bool) (w a b : Nat) : Bool :=
+  let bias := fun (x : Nat) => (x + 2 ^ (w - 1)) % 2 ^ w
+  let x := if u then a else bias a
+  let y := if u then b else bias b
+  match p with
+  | .eq => a == b | .lt => decide (x < y) | .le => decide (x ≤ y) | .fls => false | .neq => a != b
+  | .nlt => !decide (x < y) | .nle => !decide (x ≤ y) | .tru => true | .gt => decide (bias b < bias a)
+
+/-- ⭐ Z2-4a (D573): the bits of a result into a mask. Bit j, for j < n, is `f j` ANDed with bit j of the write mask `m`;
+every bit at and above n is zero (SDM `DEST[MAX_KL-1:KL] ← 0`). -/
+def kcmpBits (n : Nat) (m : BitVec 64) (f : Nat → Bool) : BitVec 64 :=
+  (List.range n).foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) 0
+
+/-- ⭐⭐ Z2-9 (D585): VCMPPS/PD INTO A MASK over the first `n` elements (n = len / width). Bit j is the truth of the VEX rows' lane
+(`cmpLane`, D436, whose mask is all ones or zero: its bit 0 is read) on element j of the two sources; every bit at and above n
+is zero; the flags are the OR over EVERY element. -/
+def fcmpMask (dbl : Bool) (p : BitVec 5) (n : Nat) (a b : BitVec 512) : BitVec 64 × BitVec 32 :=
+  let f := if dbl then SoftFloat.binary64 else SoftFloat.binary32
+  let w := if dbl then 64 else 32
+  (List.range n).foldl (fun (acc : BitVec 64 × BitVec 32) j =>
+    let q := cmpLane f w p ((a >>> (w * j)).setWidth 64) ((b >>> (w * j)).setWidth 64)
+    (if q.1.getLsbD 0 then acc.1 ||| (1#64 <<< j) else acc.1, acc.2 ||| q.2)) (0#64, 0#32)
+
+/-- ⭐ Z2-11 (D588): VPSHUFBITQMB's value over the first `n` bits (n = len / 8): bit j is the bit of `a`'s quadword j / 8 that the low
+six bits of `b`'s byte j name, ANDed with bit j of the write mask `m` (SDM Vol. 2C, `SRC1.qword[i].bit[SRC2.qword[i].byte[j] & 0x3F]`). -/
+def shufBitMask (n : Nat) (m : BitVec 64) (a b : BitVec 512) : BitVec 64 :=
+  kcmpBits n m fun j => a.getLsbD (64 * (j / 8) + kcElem 8 j b % 64)
+
+/-- ⭐ Z2-11 (D588): VFPCLASS on one element `x` (binary64 for `dbl`, else binary32, as a natural number): is it in a class `imm` names?
+The SDM's `CheckFPClass` (Vol. 2C): QNaN (bit 0), +0 (1), −0 (2), +∞ (3), −∞ (4), denormal (5), negative finite (6), SNaN (7). Under
+`daz` (MXCSR.DAZ) a denormal is the zero of its sign. -/
+def fpClassHolds (dbl daz : Bool) (imm : BitVec 8) (x : Nat) : Bool :=
+  let mb := if dbl then 52 else 23
+  let eb := if dbl then 11 else 8
+  let ex := x / 2 ^ mb % 2 ^ eb
+  let man := x % 2 ^ mb
+  let neg := x / 2 ^ (mb + eb) % 2 == 1
+  let ones := ex == 2 ^ eb - 1
+  let zeros := ex == 0
+  let mz := man == 0 || (zeros && daz)
+  let quiet := decide (2 ^ (mb - 1) ≤ man)
+  (imm.getLsbD 0 && (ones && !mz && quiet)) || (imm.getLsbD 1 && (!neg && zeros && mz)) ||
+  (imm.getLsbD 2 && (neg && zeros && mz)) || (imm.getLsbD 3 && (!neg && ones && mz)) ||
+  (imm.getLsbD 4 && (neg && ones && mz)) || (imm.getLsbD 5 && (zeros && !mz)) ||
+  (imm.getLsbD 6 && (neg && !ones && !(zeros && mz))) || (imm.getLsbD 7 && (ones && !mz && !quiet))
+
+/-- ⭐⭐⭐ Z2-4a (D573) — `step` over `Op.kcmp`, THE RESULTS INTO A MASK. The write mask is k0's all ones when `wm` is k0
+(EVEX.aaa = 0 is unmasked), else `wm`'s value; all 64 bits of `dst` are written. `pmov2m` under a write mask halts #UD:
+the form takes none, as `stepEvexMask` halts for a form whose mask column is `none`. Refereed by silicon alone (set BX, and
+set CE for the FP compares): x86isa implements no EVEX form (D481 §1).
+
+⭐ Z2-9 (D585), THE FP COMPARES (`fcmp`, `fcmpm`): the flags enter `withSimd`, so a flush mode still refuses and an unmasked
+exception halts (#XM). Under `{sae}` the flags handed to it are 0: the same mask, MXCSR unchanged, no #XM. ⛔ A WRITE MASK HALTS,
+named: the flags must then come from the selected elements only (row 286), which no silicon row here reads. ⛔ `{sae}` at a length
+below EVEX.512 names no encoding (EVEX.b on a register form makes the length 512, D584 §5) and is refused, as `EvexOp.saeOk` does.
+
+⭐ Z2-11 (D588), THE BIT SHUFFLE AND THE FP CLASSES (`pshufbitqmb`, `fpclass` and their memory forms; set CG). Neither raises a flag, so a write
+mask is the plain AND. VFPCLASS does NOT enter `withSimd`: it has no exception to raise, and the one flush bit it obeys, MXCSR.DAZ, is
+part of its rule and was read on silicon, so it answers where an arithmetic form halts. MXCSR.FTZ does not touch it. -/
+def stepKCmp (wm : KReg) (c : KCmp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+  let go (ew : Size) (len : EvexLen) (dst : KReg) (f : Nat → Nat → Nat → Bool) (a b : BitVec 512) : Cpu :=
+    (s.setK dst (kcmpBits (len.bits / ew.bits) m fun j => f ew.bits (kcElem ew.bits j a) (kcElem ew.bits j b))).setRip nr
+  match c with
+  | .pcmp p u ew len dst src1 src2 =>
+      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.getZmm src2)
+  | .pcmpm p u ew len dst src1 ea =>
+      go ew len dst (fun wb x y => cmpPredHolds p u wb x y) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .ptestm n ew len dst src1 src2 =>
+      go ew len dst (fun _ x y => (x &&& y != 0) != n) (s.getZmm src1) (s.getZmm src2)
+  | .ptestmm n ew len dst src1 ea =>
+      go ew len dst (fun _ x y => (x &&& y != 0) != n) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .pmov2m ew len dst src =>
+      if wm = .k0 then go ew len dst (fun wb x _ => decide (2 ^ (wb - 1) ≤ x)) (s.getZmm src) 0
+      else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+  | .fcmp dbl p sae len dst src1 src2 =>
+      if wm = .k0 then
+        if sae && len != .l512 then
+          s.halt (.illegalOperands s!"{c.mnemonic}: suppress-all-exceptions below EVEX.512 names no encoding")
+        else
+          let r := fcmpMask dbl p (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.getZmm src2)
+          s.withSimd (if sae then 0 else r.2) fun s => (s.setK dst r.1).setRip nr
+      else s.halt (.unimplemented s!"{c.mnemonic} under a write mask: its flags are the selected elements', not modelled (D585 §1)")
+  | .fcmpm dbl p len dst src1 ea =>
+      if wm = .k0 then
+        let r := fcmpMask dbl p (len.bits / (if dbl then 64 else 32)) (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+        s.withSimd r.2 fun s => (s.setK dst r.1).setRip nr
+      else s.halt (.unimplemented s!"{c.mnemonic} under a write mask: its flags are the selected elements', not modelled (D585 §1)")
+  | .pshufbitqmb len dst src1 src2 => (s.setK dst (shufBitMask (len.bits / 8) m (s.getZmm src1) (s.getZmm src2))).setRip nr
+  | .pshufbitqmbm len dst src1 ea =>
+      (s.setK dst (shufBitMask (len.bits / 8) m (s.getZmm src1) (s.readEvex len (ea.addr s nr)))).setRip nr
+  | .fpclass dbl imm len dst src =>
+      go (if dbl then .q else .d) len dst (fun _ x _ => fpClassHolds dbl (s.mxcsr.getLsbD 6) imm x) (s.getZmm src) 0
+  | .fpclassm dbl imm len dst ea =>
+      go (if dbl then .q else .d) len dst (fun _ x _ => fpClassHolds dbl (s.mxcsr.getLsbD 6) imm x) (s.readEvex len (ea.addr s nr)) 0
+
+/-- ⭐ Z2-5a (D574): VPBROADCASTM*'s value: the low `f` bits of `m`, zero-extended, in each of `n` elements of `w` bits. -/
+def bcstmBits (w f n : Nat) (m : BitVec 64) : BitVec 512 :=
+  let e := BitVec.ofNat 512 (m.toNat % 2 ^ f)
+  (List.range n).foldl (fun acc j => acc ||| (e <<< (j * w))) 0
+
+/-- ⭐ Z2-13 (D593): the compression's value over `n` elements of `w` bits. The SDM's loop: `acc.2` elements are packed so far, and element j, where bit
+j of `m` is set, goes on top of them. Above the packed ones are `old`'s elements at their own places, or zero (`z`). Bits of `m` at and above n are not read. -/
+def compressBits (w n : Nat) (m : BitVec 64) (z : Bool) (old src : BitVec 512) : BitVec 512 :=
+  let r := (List.range n).foldl (fun (acc : BitVec 512 × Nat) j =>
+    if m.getLsbD j then (acc.1 ||| (BitVec.ofNat 512 (kcElem w j src) <<< (w * acc.2)), acc.2 + 1) else acc) (0, 0)
+  r.1 ||| (if z then 0 else (old >>> (w * r.2)) <<< (w * r.2))
+
+/-- ⭐⭐⭐ Z2-5a (D574) — `step` over `Op.ksel`, A BLEND SELECTED BY A MASK AND A MASK INTO A VECTOR. Every write is through
+`setZmmEvex len`, so bits 511:len of the destination are zero (`DEST[MAXVL-1:VL] ← 0`).
+- **The blend** is `maskSelect` with SRC1 as the old value and SRC2 as the new one, at the kind's element width: the
+  SDM's `IF k1[j] OR *no writemask* THEN DEST[j] ← SRC2[j] ELSE IF *merging-masking* THEN DEST[j] ← SRC1[j] ELSE
+  DEST[j] ← 0`. The mask is all ones when `wm` is k0 (EVEX.aaa = 0: no write mask, so the blend copies SRC2), else `wm`'s
+  value. ⛔ #UD: `z` with `wm` = k0, by decode trust (XED refuses the encoding: `XED_ERROR_BAD_EVEX_Z_NO_MASKING`, "EVEX.Z!=0
+  when EVEX.aaa==0"; clang cannot assemble it, so no silicon row reads it).
+- **VPMOVM2*** is `elemMask` over `src` (element j all ones where bit j is set), and **VPBROADCASTM*** is `bcstmBits`.
+  ⛔ #UD: a write mask or `z` on either, as `stepKCmp` halts `pmov2m` (the forms take none).
+- **The compressions** (Z2-13, D593) are `compressBits` over `src`, `dst`'s value before the step kept above the packed elements; the same two mask
+  cases as a blend's, `z` with k0 halted by the same decode trust. No flag, no MXCSR bit.
+Refereed by silicon alone (set BY; the compressions by set CK): x86isa implements no EVEX form (D481 §1). -/
+def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let blend (k : BlendM) (len : EvexLen) (dst : ZReg) (a b : BitVec 512) : Cpu :=
+    if wm = .k0 ∧ z = true then
+      s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)")
+    else
+      let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+      (s.setZmmEvex len dst (maskSelect k.ew.bits len m z a b)).setRip nr
+  let unmasked (len : EvexLen) (dst : ZReg) (v : BitVec 512) : Cpu :=
+    if wm = .k0 ∧ z = false then (s.setZmmEvex len dst v).setRip nr
+    else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+  match c with
+  | .blendm k len dst src1 src2 => blend k len dst (s.getZmm src1) (s.getZmm src2)
+  | .blendmm k len dst src1 ea => blend k len dst (s.getZmm src1) (s.readEvex len (ea.addr s nr))
+  | .pmovm2 ew len dst src => unmasked len dst (elemMask ew.bits (len.bits / ew.bits) (s.getK src))
+  | .pbcstm q len dst src =>
+      unmasked len dst (bcstmBits (if q then 64 else 32) (if q then 8 else 16) (len.bits / if q then 64 else 32)
+        (s.getK src))
+  | .compress k len dst src =>
+      if wm = .k0 ∧ z = true then
+        s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)")
+      else
+        let m : BitVec 64 := if wm = .k0 then BitVec.allOnes 64 else s.getK wm
+        (s.setZmmEvex len dst (compressBits k.bits (len.bits / k.bits) m z (s.getZmm dst) (s.getZmm src))).setRip nr
+
+/-- Z2-13 (D592): the broadcast element's width and address, for the forms that take `{1toN}` and are modelled: an integer compare or test of a
+doubleword or quadword element with a memory source. -/
+def KCmp.bcst? : KCmp → Option (Nat × Ea)
+  | .pcmpm _ _ ew _ _ _ ea | .ptestmm _ ew _ _ _ ea =>
+      match ew with
+      | .d => some (32, ea)
+      | .q => some (64, ea)
+      | _ => none
+  | _ => none
+
+/-- Z2-13 (D592): the same for a select: a doubleword or quadword blend with a memory source. -/
+def KSel.bcst? : KSel → Option (Nat × Ea)
+  | .blendmm k _ _ _ ea =>
+      match k.ew with
+      | .d => some (32, ea)
+      | .q => some (64, ea)
+      | _ => none
+  | _ => none
+
+/-- Z2-13 (D592): why a compare with EVEX.b on a memory form is not stepped: `{1toN}` on an FP compare or class test is an encoding this model does not
+have; on every other form left out, EVEX.b is reserved. -/
+def KCmp.bcstHalt (c : KCmp) : MsErr :=
+  match c with
+  | .fcmpm .. | .fpclassm .. => .unimplemented s!"{c.mnemonic} with an embedded broadcast: not modelled (D592 §2)"
+  | _ => .illegalOperands s!"{c.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)"
+
+/-- ⭐⭐⭐ Z2-13 (D592) — `step` over `Op.kbcst`, A BROADCAST IN A RESULT INTO A MASK OR IN A SELECT. `stepEvexBcst`'s way (D556): the form is stepped by
+`stepKCmp` or `stepKSel`, unchanged and under its own write mask, on a VIEW of memory in which the 64 bytes at the address hold the one element
+replicated (`bcastEvexView`); the view is then dropped, because neither step writes memory.
+
+WHAT IT RELIES ON: memory is total (`Mem`, no fault), so the view's 64 bytes add no fault to the element's 4 or 8; and the address is computed from
+registers the view does not change. Refereed by silicon alone (set CJ: every mnemonic it steps, with and without a write mask). -/
+def stepKBcst (f : KBcst) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  let view (w : Nat) (ea : Ea) : Cpu := s.writeEvex .l512 (ea.addr s nr) (bcastEvexView s w (ea.addr s nr))
+  match f with
+  | .cmp wm c =>
+      match c.bcst? with
+      | some (w, ea) => { stepKCmp wm c (view w ea) nr with mem := s.mem }
+      | none => s.halt c.bcstHalt
+  | .sel wm z c =>
+      match c.bcst? with
+      | some (w, ea) => { stepKSel wm z c (view w ea) nr with mem := s.mem }
+      | none => s.halt (.illegalOperands s!"{c.mnemonic}: EVEX.b on a form with no broadcast or no memory source (#UD)")
+
+/-- ⭐ Z2-7 (D581): how many elements a gather or scatter has: the vector length over the WIDER of its index and data widths. -/
+def vsibCount (idxQ dataQ : Bool) (len : EvexLen) : Nat := len.bits / (if idxQ || dataQ then 64 else 32)
+
+/-- ⭐ Z2-7 (D581): element `j`'s address: base + sign_extend(index_j) × scale + disp, mod 2^64 (SDM Vol. 2A, "Vector SIB"). -/
+def ZVEa.addr (a : ZVEa) (idxQ : Bool) (s : Cpu) (j : Nat) : BitVec 64 :=
+  let ix : BitVec 64 :=
+    if idxQ then ((s.getZmm a.index) >>> (64 * j)).setWidth 64
+    else (((s.getZmm a.index) >>> (32 * j)).setWidth 32).signExtend 64
+  s.getReg .q a.base + ix * a.scale.toVal + a.disp
+
+/-- ⭐⭐⭐ Z2-7 (D581) — ONE EVEX GATHER under opmask `k` (SDM Vol. 2C VPGATHERDD/DQ, VPGATHERQD/QQ, VGATHERDPS/DPD, VGATHERQPS/QPD).
+Element j < n (`vsibCount`) is the 4 or 8 bytes at its address where bit j of `k` is set, and the destination's own old
+element where it is clear; every bit at and above n × the data width is zero, whatever `k` holds; then all 64 bits of `k`
+are zero. An unselected element's address is never formed, so it cannot be read. No flag, no MXCSR bit, no alignment
+rule, no memory written.
+⛔ #UD: `{z}`, and a destination that is the index register, whatever `k` holds. Refereed by silicon alone (set CC): x86isa
+implements no EVEX form (D481 §1).
+⛔ NOT SAID: a page fault midway. The processor completes the lower elements, clears their bits of `k` and delivers the
+fault; restarted, it ends in this function's state (set CC's RESUME rows). Memory is total here, so there is no midway. -/
+def stepEvexGather (k : KReg) (z idxQ dataQ : Bool) (len : EvexLen) (dst : ZReg) (a : ZVEa) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if z then s.halt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")
+  else if dst = a.index then s.halt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")
+  else
+    let w := if dataQ then 64 else 32
+    let m := s.getK k
+    let old := s.getZmm dst
+    let elem (j : Nat) : BitVec 64 :=
+      if m.getLsbD j then s.readMem (if dataQ then .q else .d) (a.addr idxQ s j)
+      else ((old >>> (w * j)).setWidth w).setWidth 64
+    let v := (List.range (vsibCount idxQ dataQ len)).foldl (fun acc j => acc ||| ((elem j).setWidth 512 <<< (w * j))) (0 : BitVec 512)
+    ((s.setZmmEvex len dst v).setK k 0).setRip nr
+
+/-- ⭐⭐⭐ Z2-7 (D581) — ONE SCATTER under opmask `k` (SDM Vol. 2C VPSCATTERDD/DQ/QD/QQ, VSCATTERDPS/DPD/QPS/QPD). For j from 0 up to
+n − 1, where bit j of `k` is set, data element j of `src` is written to the 4 or 8 bytes at its address, so where two
+overlap the HIGHER element's bytes remain (the SDM orders overlapping writes from the lowest element). Then all 64 bits
+of `k` are zero. Every address and element is read from the input state. No vector register, flag or MXCSR bit moves,
+and no alignment rule applies. A source that is the index register is allowed (set CC reads it).
+⛔ #UD: `{z}`. Refereed by silicon alone (set CC). ⛔ NOT SAID: a page fault midway, as `stepEvexGather`. -/
+def stepEvexScatter (k : KReg) (z idxQ dataQ : Bool) (len : EvexLen) (a : ZVEa) (src : ZReg) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  if z then s.halt (.illegalOperands "a scatter with zeroing-masking (#UD)")
+  else
+    let w := if dataQ then 64 else 32
+    let t := (List.range (vsibCount idxQ dataQ len)).foldl (fun t j =>
+      if (s.getK k).getLsbD j then
+        t.writeMem (if dataQ then .q else .d) (a.addr idxQ s j) (((s.getZmm src) >>> (w * j)).setWidth 64)
+      else t) s
+    (t.setK k 0).setRip nr
+
+/-- Z2-3b (D579 §7): the same move with no alignment rule. `vmovntdq` has none, and takes no opmask. -/
+def EvexMovKind.unaligned : EvexMovKind → EvexMovKind
+  | .dqa32 => .dqu32 | .dqa64 => .dqu64 | .aps => .ups
+  | k => k
+
+/-- ⭐⭐ Z2-3b (D579 §7): THE ALIGNMENT RULE UNDER AN OPMASK. An aligned move whose mask selects NO element of its length
+accesses no memory, so there is no address to misalign: it is its unaligned twin. One selected element, at any position,
+keeps the rule. Bits of `m` at or above len/w select nothing. Every other form is itself.
+⚠️ The rule first written was the opposite (#GP whatever the mask holds), and no vector or anchor said otherwise: set CA
+refuted it on three processors, Intel and AMD, and its HIMIS and LASTMIS rows tell this rule from its neighbours. -/
+def EvexOp.maskAlign (w : Nat) (m : BitVec 64) (e : EvexOp) : EvexOp :=
+  let selectsNone (len : EvexLen) : Bool := elemMask w (len.bits / w) m == 0
+  match e with
+  | .load k len dst ea => if selectsNone len then .load k.unaligned len dst ea else e
+  | .store k len ea src => if selectsNone len then .store k.unaligned len ea src else e
+  | _ => e
+
+/-- Z2-13 (D594): the packed operations of which +0 op +0 is exact, so raises nothing, in both formats and under every rounding mode
+(`X86.Z33.zeros_are_silent`). Division is not one of them: 0 / 0 is an invalid operation. -/
+def VArithOp.silentOnZeros : VArithOp → Bool
+  | .add | .sub | .mul => true
+  | .div => false
+
+/-- ⭐⭐ Z2-13 (D594): VADD, VSUB or VMUL (PS or PD) UNDER A WRITE MASK `m`, on the sources' values `a` and `b`. Both are ANDed with the element mask first
+(`elemMask`, which `maskSelect` uses), so a masked-off element computes +0 op +0 and raises nothing: the flags the lanes OR are the selected elements',
+and an unmasked exception halts (#XM) for a selected element only. Then `maskSelect` against the destination's old value. The rounding control is
+MXCSR's, and DAZ and FTZ refuse, as in `stepEvex`'s own arm. Refereed by silicon alone (set CL). -/
+def stepEvexFpMask (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst : ZReg) (a b : BitVec 512) (z : Bool) (m : BitVec 64) (s : Cpu)
+    (nr : BitVec 64) : Cpu :=
+  let w := if dbl then 64 else 32
+  let M := elemMask w (len.bits / w) m
+  let p := evexLanesFl (len.bits / 128) fun i => vparithAll op dbl (mxcsrRC s.mxcsr) (zlane (a &&& M) i) (zlane (b &&& M) i)
+  s.withSimd p.2 fun s => (s.setZmmEvex len dst (maskSelect w len m z (s.getZmm dst) p.1)).setRip nr
+
+/-- ⭐⭐⭐ Z2-3a (D571) — `step` over `Op.evexk`, THE MASKED FORMS. The form is stepped by `stepEvex`, unchanged (an aligned
+move that selects nothing as its unaligned twin, `EvexOp.maskAlign`, D579 §7); then its
+destination register (`EvexOp.dstZ?`, at the length its write uses) is rewritten by `maskSelect` against the register's
+value BEFORE the step, at the form's mask width (`EvexOp.elem`, Z4-0), under `k`.
+
+WHY A SELECT AFTER THE STEP: `stepEvex` is unfolded by the proofs in `X86/Theorems.lean` and by every EVEX anchor's
+kernel check, so a mask parameter would change all of them (D556's and D557's reason). WHAT IT RELIES ON: memory is
+total (`Mem`, no fault), so a masked-off element's load adds no fault (D556's assumption, unchanged); and each arm that
+`dstZ?` names makes exactly ONE vector-register write, to that register at that length (`scripts/check_evex_mask.py`
+reads this off every arm, D1), so every value the arm reads, its destination's included, comes from the input state,
+and `old` is the SDM's DEST before the instruction.
+⛔ #UD: a form that takes no opmask (`elem.mask = none`), and `k0` (EVEX.aaa = 0 means unmasked, so it is not an
+encoding of a masked form). ⭐ Z2-13 (D594): add, subtract and multiply, PS and PD, are `stepEvexFpMask`'s. ⛔ NOT MODELLED, named: every other MXCSR
+arm (`EvexOp.mxcsr`: a masked-off element must raise nothing and set no flag, which a select after `withSimd` cannot undo; Z2-3c) and a form with no vector-register
+destination other than a move's store (the extracts and the narrowing moves to memory: no masked one is in the corpus).
+
+⭐⭐⭐ Z2-3b (D579) — A MASKED STORE (`EvexOp.store` under an opmask, merge only). The move is stepped the same way, so an
+aligned kind is #GP at a misaligned address exactly when an element is selected. Then the len/8 bytes at its address are
+written again as `maskSelect` of the bytes there BEFORE the step (`old`) and the source register
+(`new`): element i is the register's where bit i of the opmask is set, and memory's own where it is clear. It relies on
+the store arm making exactly ONE memory write, `writeEvex len` of `src` at `ea.addr s nr` (`scripts/check_evex_mask.py`,
+D4). ⛔ #UD: `{z}`, which the SDM gives no memory destination. ⛔ NOT SAID: the processor suppresses the page fault of a
+masked-off element; memory is total here, so there is none to suppress (silicon reads it, set CA's guard rows).
+
+⭐⭐⭐ Z2-7 (D581) — THE GATHERS AND SCATTERS are branches of their own (`stepEvexGather`, `stepEvexScatter`): the opmask is an
+OUTPUT as well as an input, and each element has its own address, so neither is a select after a step. -/
+def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e.elem.mask, k with
+  | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
+  | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
+  | some w, _ =>
+      if e.mxcsr then
+        let no := s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
+        match e with
+        | .parith op dbl len dst a b =>
+            if op.silentOnZeros then stepEvexFpMask op dbl len dst (s.getZmm a) (s.getZmm b) z (s.getK k) s nr else no
+        | .parithm op dbl len dst a ea =>
+            if op.silentOnZeros then stepEvexFpMask op dbl len dst (s.getZmm a) (s.readEvex len (ea.addr s nr)) z (s.getK k) s nr else no
+        | _ => no
+      else match e.dstZ? with
+        | none => match e with
+          | .store _ len ea src =>
+              if z then
+                s.halt (.illegalOperands s!"{e.mnemonic}: zeroing-masking on a memory destination (#UD)")
+              else
+                let a := ea.addr s nr
+                let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
+                if s'.ms.isSome then s'
+                else s'.writeEvex len a (maskSelect w len (s.getK k) false (s.readEvex len a) (s.getZmm src))
+          | .gather _ idxQ dataQ len dst a => stepEvexGather k z idxQ dataQ len dst a s nr
+          | .scatter _ idxQ dataQ len a src => stepEvexScatter k z idxQ dataQ len a src s nr
+          | _ =>
+              s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (D579)")
+        | some (len, r) =>
+            let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
+            if s'.ms.isSome then s'
+            else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (s.getZmm r) (s'.getZmm r))
+
+/-- Z2-12 (D589): the step of a form under a modifier alone: the three steps that exist, unchanged. -/
+def stepEvexMod : EvexMod → EvexOp → Cpu → BitVec 64 → Cpu
+  | .bcst => stepEvexBcst
+  | .er rc => stepEvexRnd rc
+  | .sae => stepEvexSae
+
+/-- Z2-12 (D589): does the form still write its own flags under this modifier? Rounding and `{sae}` suppress them all. -/
+def EvexMod.keepsFlags : EvexMod → Bool
+  | .bcst => true
+  | .er _ | .sae => false
+
+/-- ⭐ Z2-12 (D589 §7): what a merge keeps of the destination's old value. A NARROWING conversion's result is len/2 bits and every bit above it is zero, masked
+or not (SDM VCVTPD2PS, VCVTTPD2DQ: `DEST[MAXVL-1:VL/2] ← 0`), so only the low half of its old value can stay; of every other form with a vector destination
+(`dstZ?`) the result fills the length its write uses. `stepEvex`'s arm writes `len` bits with the upper half zero, so `dstZ?` alone does not say this: the first
+kernel pass over set CH's rows refuted the model at both such mnemonics. -/
+def EvexOp.keptOld (e : EvexOp) (len : EvexLen) (old : BitVec 512) : BitVec 512 :=
+  match e with
+  | .cvtpk k .. | .cvtpkm k .. => if k.narrows then (old.setWidth (len.bits / 2)).setWidth 512 else old
+  | _ => old
+
+/-- ⭐⭐⭐ Z2-12 (D589) — `step` over `Op.evexkm`, A MODIFIER UNDER A WRITE MASK. The form is stepped under its modifier (`stepEvexMod`), then element i
+of the destination is that result's where bit i of `k` is set, and otherwise the old one (merge, `EvexOp.keptOld`) or zero (`z`): `stepEvexMask`'s select, at
+the same table width. Refereed by silicon alone (set CH, every mnemonic the three unmasked modifier tables credit, merge and zero).
+
+WHY THE SELECT IS ENOUGH HERE: a masked-off element must raise nothing. Under `.er` and `.sae` no element raises anything, so there is no flag to
+undo; a broadcast form that raises no flag has none either. ⛔ A BROADCAST FORM THAT DOES RAISE FLAGS HALTS, named: they would have to come from the
+selected elements only (Z2-3c's question, D571). ⛔ #UD as `stepEvexMask`: a form that takes no mask, or k0. A form that does not take the modifier is
+refused by the modifier's own step, and that halt is the result. -/
+def stepEvexMaskMod (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
+  match e.elem.mask, k with
+  | none, _ => s.halt (.illegalOperands s!"{e.mnemonic}: an opmask on a form that takes none (#UD)")
+  | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
+  | some w, _ =>
+      if md.keepsFlags && e.mxcsr then
+        s.halt (.unimplemented s!"{e.mnemonic}: a broadcast MXCSR form under an opmask is not modelled (Z2-3c, D589)")
+      else match e.dstZ? with
+        | none => s.halt (.unimplemented s!"{e.mnemonic}: a modifier and an opmask on a form with no vector-register destination (D589)")
+        | some (len, r) =>
+            let s' := stepEvexMod md e s nr
+            if s'.ms.isSome then s'
+            else s'.setZmmEvex len r (maskSelect w len (s.getK k) z (e.keptOld len (s.getZmm r)) (s'.getZmm r))
 
 /-- ⭐⭐ V5 (D343) — `step` over the nested VEX forms (`Op.vex`): V3's and V4's arms, VERBATIM,
 moved out of `step`'s match and nothing else.  `nr` is `step`'s next-instruction address and the
@@ -2744,6 +3435,17 @@ theorem about a VEX form keeps its proof, and only its statement gains the `.vex
   | .vexblendv256 k dst src1 src msk =>
       (s.setYmm dst (vblendvApply k (s.getXmm src1) (s.getXmm src) (s.getXmm msk))
                     (vblendvApply k (s.getYmmHi src1) (s.getYmmHi src) (s.getYmmHi msk))).setRip nr
+  -- ⭐ D609 — the blends from memory: the same two functions, SRC2 the 16 or 32 bytes at `ea`, no alignment check.
+  | .vexblendm k y dst src1 ea sel =>
+      let a := ea.addr s nr
+      let lo := vblendApply k (s.getXmm src1) (s.readMem128 a) sel
+      if y then (s.setYmm dst lo (vblendApply k (s.getYmmHi src1) (s.readMem128 (a + 16)) (k.hiSel sel))).setRip nr
+      else (s.setXmmVex128 dst lo).setRip nr
+  | .vexblendvm k y dst src1 ea msk =>
+      let a := ea.addr s nr
+      let lo := vblendvApply k (s.getXmm src1) (s.readMem128 a) (s.getXmm msk)
+      if y then (s.setYmm dst lo (vblendvApply k (s.getYmmHi src1) (s.readMem128 (a + 16)) (s.getYmmHi msk))).setRip nr
+      else (s.setXmmVex128 dst lo).setRip nr
   -- ⚠️ ONE COUNT FOR BOTH LANES: the count register's low 64 bits, read from its XMM half even at
   -- VEX.256 (`getXmm cnt`, never `getYmmHi cnt`).
   | .vexshiftx op w dst src1 cnt =>
@@ -3234,8 +3936,19 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .evexb e => stepEvexBcst e s nr
   -- Z4-R (D557): embedded rounding on a register form, through `stepEvexRnd`.
   | .evexr rc e => stepEvexRnd rc e s nr
-  -- Z2-1 (D567): the opmask moves, through `stepKOp`.
+  | .evexs e => stepEvexSae e s nr
+  -- Z2-3a (D571): an opmask on the form, through `stepEvexMask`.
+  | .evexk k z e => stepEvexMask k z e s nr
+  -- Z2-12 (D589): a modifier under an opmask, through `stepEvexMaskMod`.
+  | .evexkm k z md e => stepEvexMaskMod k z md e s nr
+  -- Z2-13 (D592): a broadcast in a result into a mask or in a select, through `stepKBcst`.
+  | .kbcst f => stepKBcst f s nr
+  -- Z2-1 (D567), Z2-2 (D569): the opmask forms, through `stepKOp`.
   | .kop k => stepKOp k s nr
+  -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
+  | .kcmp wm c => stepKCmp wm c s nr
+  -- Z2-5a (D574): a blend selected by a mask, or a mask into a vector, through `stepKSel`.
+  | .ksel wm z c => stepKSel wm z c s nr
   -- ⭐⭐ V4 (D342) — legacy AES-NI.  x86isa refuses it; `hwprobe/` referees it.  It writes
   -- through `setXmm` (bits 255:128 PRESERVED).  No flag is written.
   | .vaes k dst src =>

@@ -33,11 +33,11 @@ theorem d488_ntdq_is_store_only (s : Cpu) (len : EvexLen) (d r : ZReg) (ea : Ea)
   constructor <;> simp only [stepEvex, EvexMovKind.storeOnly, if_true] <;> unfold Cpu.halt Cpu.stopped <;> split <;> simp_all
 
 /-- D488 §2.2: the class-A move kinds are exactly the store-only one and the two with VEX.256 rows; the class-B kinds
-are the other four. The model's split, read by the kernel (the census's split is `evexLaneTable` against `siliconTable`). -/
+are the other six (the last two since D578). The model's split, read by the kernel (the census's split is `evexLaneTable` against `siliconTable`). -/
 theorem d488_classA_kinds :
     EvexMovKind.all.filter EvexMovKind.classA = [.aps, .ups, .ntdq] ∧
     (EvexMovKind.all.filter (fun k => !k.classA)).map EvexMovKind.mnemonic =
-      ["vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64"] := by
+      ["vmovdqa32", "vmovdqa64", "vmovdqu32", "vmovdqu64", "vmovdqu8", "vmovdqu16"] := by
   decide
 
 /-- D488 §2.2: `evexLaneTable`'s rows 70-72 (the census's credit for family A3) are the three class-A move kinds, each
