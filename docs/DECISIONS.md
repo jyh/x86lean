@@ -48444,3 +48444,34 @@ The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 
 - **What it saves.** The self-test runs `main()` over this module five times: four ceiling arms and the control. On a hosted runner one read of it is 189 s (the median of 24 in #283's run), so ten spare reads were 31 of that step's 139 minutes. D505 and D614 both priced this step and neither looked inside an arm.
 - **What it does not change.** No reading that `kernel_delta.py` or `ku_delta.py` takes: they call `--emit-json`. The module's total now comes from a run with the per-declaration flags on, as theirs has since D550; only the self-test's retired ceilings read it (D227).
 - `kernel_cost.py` is a profiler path, so this lands with a K and not before KZ13's row is on master.
+
+## D623 — Row 344 (O4), PREDICTIONS SEALED before any changed module is read: the EVEX pins' frame compares the whole memory, and stops reading it back a byte at a time
+
+**Why.** Forty-three test modules pin EVEX forms in one frame, 15,540 rows, and they are 2,728 s of the tree's 3,200 s of kernel time (katmai, the readings behind the registered ceilings). Earlier notes call it "the frame's price", 113 to 649 ms a pin (D536 §5), and add the form's own work to it. Nobody had asked what the frame spends it on.
+
+**What it spends it on.** `Mem` is an association list, read newest first. The pre-state writes 64 bytes, so reading the 64 back scans about 2,080 entries. `emAgrees` does that for the state after the step and for the state before it, and a pin with no destination register also reads the 32 bytes about the buffer, each a scan of the whole list. All of it establishes that an instruction which stores nothing left memory alone.
+
+**The probe** (a scratch file, three pins of `Tests/AnchorsEvexKb.lean`, three rows each, kernel ms on yukon):
+
+| pin | as it stands | memory part dropped | `t.mem.bytes == s.mem.bytes` in its place | the step and its result alone |
+|---|---:|---:|---:|---:|
+| `vpcmpeqd` EVEX.512, broadcast | 1,911 | 655 | 698 | 705 |
+| `vpcompressd` EVEX.512 | 606 | 24 | 66 | 11 |
+| `vpcmpeqd` EVEX.128, broadcast | 1,620 | 330 | 380 | 328 |
+
+A pre-state whose 64 bytes are one direct list was tried beside it and saves nothing more (726 and 691; 62 and 69).
+
+### 1. The change
+1. In the arms where nothing is stored, the agreement asks `t.mem.bytes == s.mem.bytes`: the memory after the step IS the memory before it. Five definitions: `emAgrees` (a register destination, and a fault), `kbAgreesK`, `kfAgrees`, `kcAgrees`, and the no-store arms of `c4Agrees` and `dnAgrees`.
+2. **Every pin's text stays as it is.** No generator moves and no row moves.
+3. **It asks more, not less.** A theorem says so: equal lists read equal at every address and width, so the old comparison follows from the new one. The new one also sees a write outside the 96 bytes the old one read, and a `decide` over a planted state shows that: old true, new false.
+4. The arms for a real store stay as they are. They have to read what was written.
+
+### 2. Predictions
+- **P1.** Every pin decides, with its text unchanged: the same theorems, 0 errors. So no modelled load, compare or fault touches the memory list at all.
+- **P2.** On katmai the 30 modules whose pins all have a register destination fall from 1,723 s to between 260 and 780 s together, and the five with a mask destination from 438 s to between 130 and 265 s.
+- **P3.** The eight modules with store pins fall from 567 s to between 280 and 510 s. `Tests.AnchorsKstore` stays inside ±10 %, since 44 of its 45 pins store.
+- **P4.** The tree falls from about 3,200 s to between 1,200 and 2,050 s.
+- **P5.** No module rises by more than its band, and nothing in `X86/` moves: no file there changes.
+- **P6.** The elaborator falls with it, because `decide` evaluates the same term once before the kernel does. A whole K takes less than two thirds of KZ13's wall time.
+- **WRONG IF** a pin fails. Then some step rewrites the memory list without changing what it reads, and the old frame had hidden it: that is a finding about the model, and is read before anything is adjusted.
