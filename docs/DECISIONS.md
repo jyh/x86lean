@@ -48262,3 +48262,36 @@ A file that does not compile is refused by name at its own read; one that anothe
 - `ku_delta.py --selftest` 123 → 130 arms, `kernel_cost`'s in-process arms 38 → 41. 13 mutants, each the old behaviour or a near miss in its own clone, each red at an arm that names it; the unedited control is green. Among them: the whole tree built again, on either side; the dropped return code; a root read, and a root zeroed where nothing was scoped; a commented import taken for one; an empty list building everything.
 - ⛔ The commented-import mutant was GREEN at first: the fixture's comment named a module that did not exist, so the existence filter hid the gap. The fixture names a real one now.
 - Driven for real: the scoped gate over `X86/Flags.lean` and the root, and a ku read of two modules and the two roots through the new build.
+
+## D615 — Row 337 (O4), SEALED BEFORE ANY LEAN: D333's bit-string rows that x86isa cannot carry, pinned: 852 rows over BT, BTS, BTR and BTC at w/l/q
+
+**Why.** D612 §5 found one place in the probed shapes where no referee confirms the model. x86isa runs `bt{,s,r,c} %reg, (mem)`, and at a negative offset that is not a multiple of four its bit is `|offset| mod 8` where the SDM's is `offset mod 8`. There the differential records a declared disagreement (D331).
+Processors were read on 2,944 rows of D333, and the SDM's rule held on every one; the model was run on none of them.
+
+### 1. The design
+- **The rows:** every one of D333's on which the two rules give another CF or another byte, 852, all at negative offsets: BT 46, 48, 48 at w, l, q; BTS and BTR 69, 72, 72 each; BTC 92, 96, 96. BT is in, though `step_bt_mem_reg` states its rule: that theorem speaks of the model, and no referee had confirmed the model there either.
+  The other 2,092 rows are the differential's: x86isa's rule gives the same answer on them.
+- **The pre-state is the probe's:** RBX at the middle of its buffer, RCX the offset with junk above the operand size, the six flags all set or all clear, and the three qwords around the addressed byte, PATTERN and the overridden byte in them.
+- **What a pin asks:** the step does not halt, RIP is after it, CF is the row's, ZF is unchanged, the addressed qword is the row's, the two beside it are unchanged, and so are RBX and RCX. The four undefined flags are not compared.
+- **Not asked:** a write more than a qword away. The probe asked that of the processor, over its whole buffer.
+- `hwprobe/mk_bitstr_anchors.py` derives the block; `Tests/AnchorsBitstr.lean` is a NEW unit, above the Z2 stack and in none of its readings. No model file changes.
+
+### 2. Scored before the Lean, by the generator (derivations, not predictions)
+Each wrong rule is run on the pins' own pre-states, and is red on each of the twelve functions:
+
+| a wrong rule | rows it gets wrong, of 852 |
+|---|---:|
+| x86isa's: the bit is `abs(offset) mod 8` | 852 |
+| the register form's: the offset modulo the operand size, at the base | 710 |
+| the offset is unsigned at the operand size | 710 |
+| the byte is the offset over 8, toward zero | 710 |
+| the next byte up | 710 |
+
+The last four miss 142 rows of BT, BTS and BTR, whose answer is CF = 0 and an unchanged byte: a model that looks at a byte the pre-state leaves zero says the same.
+
+### 3. Predictions
+- **P1.** All twelve theorems decide at the first build, and no model file is touched to get there.
+- **P2.** Run against x86isa's expectations in place of the SDM's, the same step agrees on 0 of the 852 rows.
+- **P3.** The unit's kernel time is between 15 and 45 s: three qword writes and five comparisons a row, against `Tests.AnchorsMxcsr`'s 620 rows at about 16 ms each.
+- **P4.** Axioms: propext and Quot.sound at most. No `sorry`, no compiled evaluation.
+- **WRONG IF** a theorem does not decide: then the model disagrees with two vendors' processors, and that is the finding.
