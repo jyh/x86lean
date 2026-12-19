@@ -48475,3 +48475,28 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P5.** No module rises by more than its band, and nothing in `X86/` moves: no file there changes.
 - **P6.** The elaborator falls with it, because `decide` evaluates the same term once before the kernel does. A whole K takes less than two thirds of KZ13's wall time.
 - **WRONG IF** a pin fails. Then some step rewrites the memory list without changing what it reads, and the old frame had hidden it: that is a finding about the model, and is read before anything is adjusted.
+
+## D624 — Row 348 (O4), PREDICTIONS SEALED before the model is changed: a memory read compares addresses as numbers
+
+**Why.** With the frame of D623 gone, a row of `vpcmpeqd` with a broadcast still costs 235 ms at EVEX.512, where a compression costs 4. Row 347's guess was that the element is read once a lane. Read in the source, it is not: the broadcast is a memory view, so the step writes 64 bytes and reads them back (`stepKBcst`, `stepEvexBcst`). What such a form pays for is `Mem.read`, once a list entry.
+
+**The probe** (a scratch file, yukon, kernel ms): 64 bytes read back from a list of 64, about 2,080 entries, and 32 reads that miss, 2,048 entries.
+
+| how an entry's address is compared | hits | misses |
+|---|---:|---:|
+| `List.find?` with `==`, as `Mem.read` stands | 142 | 135 |
+| `List.find?` with `Nat.beq` on the two numbers | 43 | 39 |
+| one structural pass with `Nat.beq`, the address made a number once | 30 | 26 |
+| the same by the recursor, which does not compile as it is | 20 | 17 |
+
+⛔ My first reading of this table was wrong. The script gave each line to a theorem one or two lines below it, which is right where the theorems are long and wrong here, and it said that the definition as it stands was the cheapest of the four. Two rows were missing, and that is how it was found. The probes of D623 were read again by the repaired script and do not move.
+
+### 1. The change
+`Mem.read` becomes the third row, `Mem.lookup m.bytes a.toNat`. `read_eq_find` states that it is the old definition at every memory and address, so nothing that the model says changes. `Mem`'s representation, `write` and every lemma's statement stay.
+
+### 2. Predictions
+- **P1.** No theorem's statement moves. The two lemmas of `X86/Memory.lean` and at most four proofs elsewhere are written again.
+- **P2.** The differential's model side is byte for byte what it was, over every case.
+- **P3.** Against D623's tree, in kernel ms: `Tests.AnchorsEvexKb`, `Tests.AnchorsEvexDown` and `Tests.AnchorsKstore` each fall to between 0.25 and 0.65; `Tests.Coverage`, whose sweeps read memory, to between 0.80 and 0.98; a module that reads no memory stays inside its band.
+- **P4.** In ku the gain is smaller than in ms, because the count is of unfoldings and one `Nat.beq` is worth more than one of them. No module's ku rises by more than 5 %.
+- **WRONG IF** a vector, a pin or a differential case answers otherwise, or a module's ms rises past its band.
