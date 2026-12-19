@@ -48200,8 +48200,21 @@ Sealed before any existing module of this tree was profiled. Its verdict, the wi
 ### 3. What stands in for "the tree compiles"
 A file that does not compile is refused by name at its own read; one that another imports fails the build. One thing is seen only where the whole tree is imported at once, which is the `build` job: a name that two leaves both declare.
 
-### 4. The plans
-In the next commit: they are derived from that run's own shard files, and two of its shards were still running at this one.
+### 4. The plans, derived from that run's own shard files (eleven of twelve kernel shards, all four ku shards)
+- **A job's draw** is the median, over its modules of a second or more, of its kernel milliseconds over the pinned machine's for the same module: 0.84 to 1.23 over the eleven. ⛔ Wall seconds were tried first and read draws of 0.44 to 3.07: on the pinned machine they hold waits for a
+  lock and a ten-second poll, which `kernel_cost.py` says of them.
+- **The 20 NEW modules, and the 11 of the shard that had not ended, are ESTIMATED:** pinned kernel seconds x 2.296, the median over 37 anchor modules of 5 s or more (quartiles 2.261 and 2.430). They are named in `scripts/kernel_delta_estimates.txt`.
+- **The price, fitted on ten finished jobs:** minutes = draw x (18 + 0.2 x load), the load one base pass plus one head pass in seconds. The part that is not passes read 10 to 21 minutes a job.
+
+```
+  kernel-delta   n   load a shard   minutes at draw 1.0   at 1.41, the largest seen   the draw that meets 330
+                12        1,017 s                   221                         312                      1.49
+                16          763                     171                         241                      1.93
+```
+
+- **n = 16.** The ku plan keeps n = 4: 104 minutes of reads a shard at draw 1.0, beside what its modules import in place of two whole trees.
+- `check_ci_shards.py` refused the tree while the plan said 16 and the workflow 12, and no shard of either plan is empty on the base tree.
+- **WRONG IF** a shard of this branch's first run passes 300 minutes, or `kernel-cost-selftest` does.
 
 ### 5. Red first, and backwards
 - `ku_delta.py --selftest` 123 → 130 arms, `kernel_cost`'s in-process arms 38 → 41. 13 mutants, each the old behaviour or a near miss in its own clone, each red at an arm that names it; the unedited control is green. Among them: the whole tree built again, on either side; the dropped return code; a root read, and a root zeroed where nothing was scoped; a commented import taken for one; an empty list building everything.
