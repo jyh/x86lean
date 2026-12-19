@@ -48574,6 +48574,8 @@ Four items from the non-author read of #285, and one found beside them. None cha
 
 ### RUN on the development box (12-19 04:2x PST)
 - **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
+- **P2 HELD.** In ku, `Tests.AnchorsKcmp` +0.13 % and `Tests.AnchorsEvexKd` +0.03 %.
+- **P3 HELD.** With the refusal limited to one length, both new theorems fail (two type errors); with one form's name taken out of `keptOld`, the library stops at `Missing cases`. The restored text builds.
 - Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.
 
 ## D629 — Rows 353 and 354 (O4, O8), PREDICTIONS SEALED before the model is changed: one operation, and the lanes that are dropped
@@ -48605,3 +48607,13 @@ The frame is 1 to 2 % and the operation is the rest, for two reasons.
 - **P3.** A module of lane-wise forms at the three lengths falls to between 0.55 and 0.95; one whose forms are not lane-wise (`Tests.AnchorsEvexKm`, `Tests.AnchorsKstore`) stays within 1 %.
 - **P4.** `X86.Theorems` rises by at most 1.0 s of its 3.6 on katmai.
 - **WRONG IF** a pin answers otherwise, or either theorem needs a hypothesis beyond j < 8.
+
+### 3. RUN on the development box (12-19 05:0x PST). The K is owed
+- **P1 HELD.** The whole tree builds, 0 errors; no statement and no pin's text moved, and no proof was written again. Both theorems stand on the standard axioms and need only j < 8.
+- **P2 HELD.** `Tests.AnchorsEvexGf` is 0.061 of what it was in ku, 52.9 million to 3.2, and 0.05 of its registered base.
+- **P3 REFUTED, both halves.**
+  - The lane-wise module read, `Tests.AnchorsEvexShift`, fell only to 0.979. A shift of a lane is a few steps for the kernel, and what is left in that module is the frame and the dispatch, so leaving three lanes out saves little. The saving is real only where the operation on a lane is long, and the probe had shown it on the longest one.
+  - `Tests.AnchorsEvexKm` fell to 0.809. Its premise was false: set CH masks every form that takes a broadcast, the affine transform and the multishift among them (six pins).
+- **So item 2 is kept for the rule and not for the time.** The manual's loops run over the elements of the length and then write zero above it, and the model does that now.
+- ⛔ **§0 and §1 miscounted: 41 arms, not 42.** The other match is a helper inside an operation. The script that made the change asked for the count and refused.
+- P4 waits for the K. On this box the new proofs took 0.2 s of kernel time.

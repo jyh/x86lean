@@ -1963,6 +1963,14 @@ def zlane (v : BitVec 512) (k : Nat) : BitVec 128 := v.extractLsb' (128 * k) 128
 /-- Z1-3 (D484): a 512-bit value from its four lanes, lane 0 lowest. -/
 def zlanes (f : Nat → BitVec 128) : BitVec 512 := (f 3 ++ f 2) ++ (f 1 ++ f 0)
 
+/-- ⭐ D629: the lanes of the LENGTH, zero above them: what an EVEX write of `zlanes f` keeps (`setZmmEvex_zlanesTo`, X86/Theorems.lean), without computing
+the lanes that the write drops. -/
+def zlanesTo (len : EvexLen) (f : Nat → BitVec 128) : BitVec 512 :=
+  match len with
+  | .l128 => (f 0).setWidth 512
+  | .l256 => (f 1 ++ f 0).setWidth 512
+  | .l512 => zlanes f
+
 /-- Z1-3 (D484): the lane an EVEX insert or extract selects: imm8[0] at EVEX.256, imm8[1:0] at EVEX.512. -/
 def zlaneIdx (len : EvexLen) (imm : BitVec 8) : Nat := if len == .l256 then imm.toNat % 2 else imm.toNat % 4
 
@@ -2078,11 +2086,25 @@ def gfAffineByte (a : BitVec 64) (x imm : BitVec 8) : BitVec 8 :=
     let row : BitVec 8 := (a >>> (8 * (7 - i))).setWidth 8
     acc ||| ((BitVec.ofBool (gfParity8 (row &&& x) ^^ imm.getLsbD i)).setWidth 8 <<< i)) 0
 
-/-- ⭐ Z3-C11b (D537): one quadword of VGF2P8AFFINEQB: byte j := `gfAffineByte` of the SAME quadword `a` of the matrix
-(SRC2) over byte j of `x` (SRC1). The SDM's `tsrc2 ← SRC2.qword[j]` for quadword j; the `{1toN}` arm is Z2's. -/
+/-- D629: the byte `b` in every byte of a quadword. -/
+def gfRep8 (b : BitVec 8) : BitVec 64 :=
+  let r := b.setWidth 64
+  let r := r ||| (r <<< 8)
+  let r := r ||| (r <<< 16)
+  r ||| (r <<< 32)
+
+/-- D629: the parity of each byte of `y`, in bit 0 of that byte, and zero in the other bits. -/
+def gfPar8 (y : BitVec 64) : BitVec 64 :=
+  let y := y ^^^ (y >>> 4)
+  let y := y ^^^ (y >>> 2)
+  (y ^^^ (y >>> 1)) &&& 0x0101010101010101#64
+
+/-- ⭐ Z3-C11b (D537), D629: one quadword of VGF2P8AFFINEQB, all eight bytes together: for each bit i, the matrix's row i in every byte, ANDed with the source `x`
+(SRC1), its parities placed at bit i; then the immediate XORed into every byte. The SAME quadword `a` of the matrix (SRC2) serves every byte (the SDM's `tsrc2 ←
+SRC2.qword[j]`; the `{1toN}` arm is Z2's). `C11b.gfAffineLane_byte` states the manual's text: byte j of this is `gfAffineByte` of byte j of `x`. -/
 def gfAffineLane (imm : BitVec 8) (x a : BitVec 64) : BitVec 64 :=
-  (List.range 8).foldl (fun (acc : BitVec 64) j =>
-    acc ||| ((gfAffineByte a ((x >>> (8 * j)).setWidth 8) imm).setWidth 64 <<< (8 * j))) 0
+  (List.range 8).foldl (fun (acc : BitVec 64) i =>
+    acc ||| (gfPar8 (gfRep8 ((a >>> (8 * (7 - i))).setWidth 8) &&& x) <<< i)) 0 ^^^ gfRep8 imm
 
 /-- Z3-C11c (D538): dword `i` of a 512-bit vector. -/
 def dwordAt (v : BitVec 512) (i : Nat) : BitVec 32 := v.extractLsb' (32 * i) 32
@@ -2225,21 +2247,21 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .logic k len dst src1 src2 =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
   | .logicm k len dst src1 ea =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vbinApply k.vbin (zlane a i) (zlane b i))).setRip nr
   | .ins32x4 len dst src1 src imm =>
       if len == .l128 then s.halt (.illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let v := (s.getZmm src).extractLsb' 0 128
-      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
   | .ins32x4m len dst src1 ea imm =>
       if len == .l128 then s.halt (.illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let v := s.readMem128 (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
   | .ext32x4 len dst src imm =>
       if len == .l128 then s.halt (.illegalOperands "vextracti32x4 has no EVEX.128 form (#UD)") else
       (s.setZmmEvex .l128 dst ((zlane (s.getZmm src) (zlaneIdx len imm)).setWidth 512)).setRip nr
@@ -2249,81 +2271,81 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .bcast32x4 len dst ea =>
       if len == .l128 then s.halt (.illegalOperands "vbroadcasti32x4 has no EVEX.128 form (#UD)") else
       let m := s.readMem128 (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun _ => m)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun _ => m)).setRip nr
   -- ⭐ Z1-4 (D485): class A's family A1. Each lane is `vbinApply k`, the VEX.256 row's own 128-bit function (`vexbin256`),
   -- on all len/128 lanes; the setter zeroes bits 511:len. No A1 kind is `isMinMax`, so no arm here reads or writes MXCSR.
   | .bin k len dst src1 src2 =>
       if !k.evexLane then s.halt (.unimplemented s!"v{k.mnemonic}: no EVEX register-file form modelled (D485 §3.2)") else
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
   | .binm k len dst src1 ea =>
       if !k.evexLane then s.halt (.unimplemented s!"v{k.mnemonic}: no EVEX register-file form modelled (D485 §3.2)") else
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vbinApply k (zlane a i) (zlane b i))).setRip nr
   -- ⭐ Z1-5 (D487): class A's family A2, the shifts. Each lane is the VEX.256 row's own 128-bit helper (`vshiftApply`,
   -- `vshiftvApply`, `vshiftdqApply`) on all len/128 lanes; the setter zeroes bits 511:len. The xmm/m128 count is ONE count,
   -- bits 63:0, for every lane (16 bytes read at every width). VPSRAQ (`vshiftEncodable` false) halts: it is class C.
   | .shifti op w len dst src imm =>
       if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
       let a := s.getZmm src
-      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
   | .shiftim op w len dst ea imm =>
       if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
       let a := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
   | .shiftx op w len dst src1 cnt =>
       if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
       let a := s.getZmm src1
       let c := ((s.getZmm cnt).setWidth 64).toNat
-      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) c)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) c)).setRip nr
   | .shiftxm op w len dst src1 ea =>
       if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
       let a := s.getZmm src1
       let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
-      (s.setZmmEvex len dst (zlanes fun i => vshiftApply op w (zlane a i) c)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) c)).setRip nr
   | .shiftv op len dst src1 src2 =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vshiftvApply op (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftvApply op (zlane a i) (zlane b i))).setRip nr
   | .shiftdq left len dst src imm =>
       let a := s.getZmm src
-      (s.setZmmEvex len dst (zlanes fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
   | .shiftdqm left len dst ea imm =>
       let a := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftdqApply left (zlane a i) imm.toNat)).setRip nr
   -- ⭐ Z1-7 (D489): class A's family A4, the broadcasts. Every lane is the VEX row's own `bcast sz` of the source's low
   -- element (an xmm register 0-31, the `sz` bytes at `ea`, or, EVEX-only, a GPR's low bits); the setter zeroes 511:len.
   | .bcast fp sz len dst src =>
       if !(bcastEncodable fp sz len) then s.halt (.illegalOperands "no such EVEX broadcast (D489 §2.2)") else
       let b := bcast sz ((s.getZmm src).setWidth 64)
-      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun _ => b)).setRip nr
   | .bcastm fp sz len dst ea =>
       if !(bcastEncodable fp sz len) then s.halt (.illegalOperands "no such EVEX broadcast (D489 §2.2)") else
       let b := bcast sz (s.readMem sz (ea.addr s nr))
-      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun _ => b)).setRip nr
   | .bcastg sz len dst src =>
       let b := bcast sz (s.getReg (if sz == .q then .q else .d) src)
-      (s.setZmmEvex len dst (zlanes fun _ => b)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun _ => b)).setRip nr
   -- ⭐ Z1-8 (D490): class A's family A5. Each lane is the VEX.256 row's own 128-bit function on all len/128 lanes, with the
   -- one imm8 (VSHUFPD's lane i at imm8[2i+1:2i], `VShufpKind.laneSel`); the setter zeroes 511:len. No guard: every kind
   -- exists at every width. VMOVDDUP's memory source reads each lane's low quadword (`readDdupEvex`).
   | .lane1 k len dst src =>
       let a := s.getZmm src
-      (s.setZmmEvex len dst (zlanes fun i => evexLane1Apply k (zlane a i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => evexLane1Apply k (zlane a i))).setRip nr
   | .lane1m k len dst ea =>
       let a := ea.addr s nr
       let v := if k == .ddup then s.readDdupEvex len a else s.readEvex len a
-      (s.setZmmEvex len dst (zlanes fun i => evexLane1Apply k (zlane v i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => evexLane1Apply k (zlane v i))).setRip nr
   | .lane2 k len dst src1 src2 imm =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
   | .lane2m k len dst src1 ea imm =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => evexLane2Apply k i (zlane a i) (zlane b i) imm)).setRip nr
   -- ⭐ Z1-9 (D492): class A's family A6, the cross-lane permutes. None of the four has an EVEX.128 form (#UD). The imm8 forms
   -- are `vpermqApply` on each 256-bit half; the variable forms `vpermvAux` over len/w elements, the index from EVEX.vvvv
   -- (`idx`) and the data from ModRM.rm (`src` or the len/8 bytes at `ea`). The setter zeroes 511:len.
@@ -2424,12 +2446,12 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       if len == .l128 then s.halt (.illegalOperands s!"vinsert{sp.tag} has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let v := (s.getZmm src).extractLsb' 0 128
-      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
   | .ins128m sp len dst src1 ea imm =>
       if len == .l128 then s.halt (.illegalOperands s!"vinsert{sp.tag} has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let v := s.readMem128 (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => if i == zlaneIdx len imm then v else zlane a i)).setRip nr
   | .ext128 sp len dst src imm =>
       if len == .l128 then s.halt (.illegalOperands s!"vextract{sp.tag} has no EVEX.128 form (#UD)") else
       (s.setZmmEvex .l128 dst ((zlane (s.getZmm src) (zlaneIdx len imm)).setWidth 512)).setRip nr
@@ -2439,7 +2461,7 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .bcast128 sp len dst ea =>
       if len == .l128 then s.halt (.illegalOperands s!"vbroadcast{sp.tag} has no EVEX.128 form (#UD)") else
       let m := s.readMem128 (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun _ => m)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun _ => m)).setRip nr
   -- ⭐ Z3-C3 (D525): the same moves on a 256-bit half, EVEX.512 only (no length to check): the insert and the broadcast
   -- write all 512 bits, the extract is an EVEX.256 write (bits 511:256 zeroed) or 32 bytes of memory. No alignment rule.
   | .ins256 _ dst src1 src imm =>
@@ -2462,24 +2484,24 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       if len == .l128 then s.halt (.illegalOperands s!"vshuf{sp.tag} has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => shufLane len a b imm i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => shufLane len a b imm i)).setRip nr
   | .shuf128m sp len dst src1 ea imm =>
       if len == .l128 then s.halt (.illegalOperands s!"vshuf{sp.tag} has no EVEX.128 form (#UD)") else
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => shufLane len a b imm i)).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => shufLane len a b imm i)).setRip nr
   -- ⭐ Z3-C1 (D526): the VNNI dot products, `dpLane k` on every lane; the setter zeroes bits 511:len. `dst` is READ
   -- before it is written (the accumulator), as the FMA arms. No flag, no MXCSR, no alignment rule; every length exists.
   | .dp k len dst src1 src2 =>
       let d := s.getZmm dst
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
   | .dpm k len dst src1 ea =>
       let d := s.getZmm dst
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => dpLane k (zlane d i) (zlane a i) (zlane b i))).setRip nr
   -- ⭐ Z3-C2 (D527): VPERMB/VPERMW, D492's fold at widths 8 and 16 and at EVEX.128 too (n = len/w); the setter zeroes bits
   -- 511:len. No alignment rule.
   | .permbw k len dst idx src =>
@@ -2515,12 +2537,12 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .shd k left len dst src1 src2 imm =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i =>
+      (s.setZmmEvex len dst (zlanesTo len fun i =>
         vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
   | .shdm k left len dst src1 ea imm =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i =>
+      (s.setZmmEvex len dst (zlanesTo len fun i =>
         vlanes k.width (shdLane left k.width (imm.toNat % k.width)) (zlane a i) (zlane b i))).setRip nr
   -- ⭐ Z3-C7 (D532): the down-converts, `vpmovdnAux` over n = len/wide source elements. To a register: all 512 bits are
   -- written, every bit above n·narrow zero (DEST[MAXVL-1:VL·t/f] := 0); `dst` is not read. To memory: n·narrow bits and
@@ -2537,43 +2559,43 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   | .shiftvw op len dst src1 src2 =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vshiftvAt op 16 (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vshiftvAt op 16 (zlane a i) (zlane b i))).setRip nr
   | .prot k left len dst src imm =>
       let a := s.getZmm src
-      (s.setZmmEvex len dst (zlanes fun i =>
+      (s.setZmmEvex len dst (zlanesTo len fun i =>
         vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
   | .protm k left len dst ea imm =>
       let a := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i =>
+      (s.setZmmEvex len dst (zlanesTo len fun i =>
         vlanes1 k.width (rotLane left k.width (imm.toNat % k.width)) (zlane a i))).setRip nr
   -- ⭐ Z3-C11a (D536): the quadword low multiply and the multishift, `vlanes 64` on every lane (a quadword never crosses a
   -- 128-bit lane); the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
   | .mullq len dst src1 src2 =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
   | .mullqm len dst src1 ea =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 mullqLane (zlane a i) (zlane b i))).setRip nr
   | .mshift len dst src1 src2 =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
   | .mshiftm len dst src1 ea =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 mshiftLane (zlane a i) (zlane b i))).setRip nr
   -- ⭐ Z3-C11b (D537): the GF(2) affine transform, `vlanes 64` on every lane (src1 the bytes, src2 the matrix quadword);
   -- the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
   | .gfaff len dst src1 src2 imm =>
       let a := s.getZmm src1
       let b := s.getZmm src2
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
   | .gfaffm len dst src1 ea imm =>
       let a := s.getZmm src1
       let b := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes 64 (gfAffineLane imm) (zlane a i) (zlane b i))).setRip nr
   -- ⭐ Z3-C11c (D538): the conflict over len/32 dwords of the WHOLE source (no `zlanes`: it crosses lanes), the count
   -- `vlanes1 32` on every lane; the setter zeroes bits 511:len; `dst` is NOT read. No flag, no MXCSR, no alignment rule.
   | .pconflict len dst src =>
@@ -2582,10 +2604,10 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
       (s.setZmmEvex len dst (conflictVec (len.bits / 32) (s.readEvex len (ea.addr s nr)))).setRip nr
   | .plzcnt len dst src =>
       let a := s.getZmm src
-      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
   | .plzcntm len dst ea =>
       let a := s.readEvex len (ea.addr s nr)
-      (s.setZmmEvex len dst (zlanes fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
+      (s.setZmmEvex len dst (zlanesTo len fun i => vlanes1 32 lzcnt32 (zlane a i))).setRip nr
   -- ⭐ Z3-C9 (D540): the alignment over len/64 quadwords of the WHOLE concatenation (no `zlanes`: it crosses lanes), src1
   -- the HIGH half and src2 (or memory) the LOW, the shift `imm mod k`; the setter zeroes bits 511:len; `dst` is NOT read.
   -- No flag, no MXCSR, no alignment rule.
