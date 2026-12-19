@@ -804,6 +804,21 @@ CLAIMS_NO_ROW = {
     "lock_shl_m_q_ud":    "a LOCK prefix is a prefix on a row already claimed",
     # D331: the bit-string `bts m,r` row is claimed by `bts_mr_l` and its siblings.
     "lock_btsl_neg":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_cmpxchg_m_l":   "a LOCK prefix is a prefix on a row already claimed",
+    "lock_xadd_m_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_xadd_m_b":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_add_mi_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_sub_mi_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_add_mi_q":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_or_mi_q":       "a LOCK prefix is a prefix on a row already claimed",
+    "lock_sub_mi_q":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_and_mi_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_or_mi_l":       "a LOCK prefix is a prefix on a row already claimed",
+    "lock_add_mi_b":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_or_mr_l":       "a LOCK prefix is a prefix on a row already claimed",
+    "lock_add_mr_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_sub_mr_l":      "a LOCK prefix is a prefix on a row already claimed",
+    "lock_bts_mi_l":      "a LOCK prefix is a prefix on a row already claimed",
     # ⭐ P2 ITEM 3.  K files `mov r,imm` as ONE row with six variants and `blqw`
     # widths, and `mov_ri` already claims it: `movabs` is a distinct ENCODING of
     # a claimed row, not a row of its own.  The resolver assembles the roster

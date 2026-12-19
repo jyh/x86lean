@@ -48362,7 +48362,7 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 ### 1. 824 locked instances had been counted as run
 - objdump prints `lock` on a line of its own. `form_sweep.py` read that line and left it out of the form, though it keeps `rep`. So `lock cmpxchgl %ecx, (%rbx)` counted as run wherever an unlocked vector has its shape.
 - **D600 §6 says 0 operand shapes are left. With the prefix kept it is 824 of 11,295,136 covered instances, over 15 forms:** `lock cmpxchgl` `r32,m` is 490 of them, and the rest are `add`, `sub`, `xadd`, `or`, `and` and `bts`. No other class and no address moves.
-- The reviewers gave a bound, the 916 covered locked instances, and named the 8 lockable mnemonics of 18 that no locked vector has. Six of those 8 occur locked nowhere in the corpus. `sub` and `and` are 74 of the 824; the other 750 are a width or an immediate that the locked vectors of their own mnemonic lack.
+- The reviewers gave a bound, the 916 covered locked instances, and named the 8 lockable mnemonics of 18 that no locked vector has. Six of those 8 occur locked in none of the nine user-space columns this page reads. *(The first draft said nowhere in the corpus. The kernel, whose column the page does not read, locks `btr` 279 times and `xor` 3.)* `sub` and `and` are 74 of the 824; the other 750 are a width or an immediate that the locked vectors of their own mnemonic lack.
 - **What it does not mean.** The model has one step for both, and where `lock` is legal it changes nothing that one processor can see. What no referee had read is that each of these byte strings decodes to the locked form and is accepted. Vectors for the 15 are row 340.
 
 ### 2. The roster's parts sum to its gap, or it refuses
@@ -48404,3 +48404,20 @@ D599 sent the 32-bit address size out of the join, and no line of `docs/P2-ROSTE
 - **P4.** Two narrower lockable lists are each caught by the new vectors, as refusals, and read ZERO on the table as it stood: one that takes a lock on `add`'s group, `xadd` and `cmpxchg` at 64 bits alone, and one that takes it on `add`'s group from a register source alone.
 - **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 2 %. Its K is the one `paris/r337-bitstr-pins` owes.
 - **WRONG IF** x86isa refuses one of the 15 or answers otherwise. Then the form was credited to a referee that does not run it.
+
+### 3. RUN, and the predictions read (12-18 PST)
+- **P1 HELD to the case.** x86isa ran the 1,365 new cases and agrees on each: 180,664 in all, 0 unexplained, 3,245 declared. The 179,299 old cases are byte for byte as they were, on both sides.
+- **P2 HELD.** 0 operand shapes of 11,295,136 covered instances, 0 address kinds.
+- **P3 REFUTED, by a column I had not thought of.** The covered totals do not move. But the census also prints, for each column, how many covered memory instances the model has a memory form for, and that count keeps the prefix. It rises by 1,068: 74 in user space, which are `sub` and `and`, and 994 in the kernel. It had been showing the gap all along, at the grain of a mnemonic.
+- ⛔ **And it shows §1.3 wrong.** 282 of the kernel's stay out: `btr` 279 and `xor` 3. The corpus does lock them. I had counted over the nine columns that `docs/FORM-COVERAGE.md` reads, and the kernel's is not one.
+- **P4 HELD.** Over the new table the two narrower lists disagree on 957 and 696 cases, each a refusal. Over the table without the 15 vectors both read ZERO, and the self-test refuses them.
+- One statement of `Tests/Coverage.lean` moved with the count, the generated run index, and it is generated again.
+
+### 4. The kernel's locked forms, SEALED before any is written
+The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 15 vectors, 16 forms and 2,613 instances are still at a form no vector runs: `orb` and `andb` `i,m` (1,073 and 617), `btsq` and `btrq` `r64,m` (314 and 176), `incq` and `decq` (172 and 84), `btrq` `i,m` (103), `subq` `r64,m` (45), and eight forms with 29 between them.
+
+1. **One vector a form, 16,** as in §1. The two bit strings take their offset from RCX at `(%rbx)`, as `bts_mr_q` and `btr_mr_q` do, so it sweeps negative values.
+2. **P6.** 16 × 91 = 1,456 more cases: 182,120 in all and 155,730 in the main table, 0 unexplained. The declared divergences rise by exactly 6, to 3,251: `lock btrq %rcx, (%rbx)` in the six states where x86isa takes another bit for `btr_mr_q` (D331). `lock btsq` adds none, as its sibling has none.
+3. **P7.** In every column the census's memory-form count equals the covered memory instances; the kernel's reads 787,447 of 787,447.
+4. **P8.** Asked of the kernel's binaries, no covered locked instance is in a form no vector runs.
+- **WRONG IF** x86isa refuses one of them, or `lock btrq` disagrees in any other state.

@@ -3018,6 +3018,18 @@ def wrongLockableOmitsRmw (i : Instr) (s : Cpu) : Cpu :=
       else step i s
   | _ => step i s
 
+/-- D619: does a locked two-operand form (`add`'s group, `xadd`, `cmpxchg`) fall off a narrower lockable list? `at64` keeps the prefix
+at 64 bits alone, `regOnly` keeps it on a register source alone; the model before D619's vectors could have been either. -/
+def wrongLockNarrower (at64 regOnly : Bool) (i : Instr) (s : Cpu) : Cpu :=
+  let off := s.halt (.byDesign "lock prefix on a form the SDM does not permit it on (#UD)")
+  let drop (sz : Size) (dst : Operand) (src : Option Operand) : Bool :=
+    dst.locked && ((at64 && sz != .q) || (regOnly && (match src with | some (.imm _) => true | _ => false)))
+  match i.op with
+  | .bin _ sz dst src => if drop sz dst (some src) then off else step i s
+  | .xadd sz dst _ => if drop sz dst none then off else step i s
+  | .cmpxchg sz dst _ => if drop sz dst none then off else step i s
+  | _ => step i s
+
 /-- ⛔ `xchg` AT MEMORY STILL REFUSES — the model as it stood before this batch.
 It is the arm that proves the un-decline is OBSERVED rather than merely written:
 without a vector at that shape, deleting D25's decline would have changed
@@ -6151,7 +6163,10 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("D600 an access reads an index scale of 1 as 2", wrongAccessScale .s1 (· <<< 1), "rax")
   , ("D600 an access reads an index scale of 2 as 4", wrongAccessScale .s2 (· <<< 1), "rax")
   , ("D600 an access reads an index scale of 4 as 8", wrongAccessScale .s4 (· <<< 1), "rax")
-  , ("D600 an access reads an index scale of 8 as 4", wrongAccessScale .s8 (· >>> 1), "rax") ]
+  , ("D600 an access reads an index scale of 8 as 4", wrongAccessScale .s8 (· >>> 1), "rax")
+  -- ⭐ D619 (row 340): two narrower lockable lists, each ZERO on the table before its 15 vectors.
+  , ("D619 a lock is taken at 64 bits alone", wrongLockNarrower true false, "refused")
+  , ("D619 a lock is taken from a register source alone", wrongLockNarrower false true, "refused") ]
 
 /-- ⭐⭐ THE SHARD SELECTION, DEFINED ONCE.  `selftest-shard` runs the arms these
 indices name, and `selftest-shards` checks these indices — so the gate exercises
