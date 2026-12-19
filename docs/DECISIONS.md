@@ -48203,7 +48203,7 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
   predicts another value than the SDM's, so agreement with x86isa cannot carry them. The kernel holds the rule for `bt` alone, as two general theorems (`step_bt_mem_reg` and its noncanonical twin). No text needed a change.
 
 ### 5. Row 336: which PROBED shapes no pin runs, counted from the bytes by two methods (12-18 PST, read-only)
-§1 counts the shapes the census credits. This counts every (mnemonic, shape) a probe function has: **4,234, and 475 of them in no pin.** The reader of §4 had 474 of 4,195 by a join of his own.
+§1 counts the shapes the census credits. This counts every (mnemonic, shape) a probe function has: **4,234, and 475 of them in no pin.** The reader of §4 had 474 of 4,195 by another join.
 
 | what holds the model at them | forms |
 |---|---:|
