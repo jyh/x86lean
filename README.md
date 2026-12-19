@@ -360,8 +360,8 @@ toolchain is pinned in `lean-toolchain`.
 
 | gate | what it asserts |
 |---|---|
-| `scripts/axiom_gate.sh` | every declaration in `X86` depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
-| `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture |
+| `scripts/axiom_gate.sh` | every declaration in `X86`, and in every module under `Tests/` where the pins are, depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
+| `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture — and on one that a module reaches only through another |
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
 | `scripts/kernel_cost.py` | per-module kernel time, printed against its registered ceiling — a READING, retired as a merge gate 09/04 because the unchanged parent already exceeded two of them on this box |

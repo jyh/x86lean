@@ -48476,6 +48476,12 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P6.** The elaborator falls with it, because `decide` evaluates the same term once before the kernel does. A whole K takes less than two thirds of KZ13's wall time.
 - **WRONG IF** a pin fails. Then some step rewrites the memory list without changing what it reads, and the old frame had hidden it: that is a finding about the model, and is read before anything is adjusted.
 
+### 3. RUN on the development box, and what it says of §2 (12-19 02:1x PST). The K is owed
+- **P1 HELD.** The 47 modules that use the frame build, 0 errors, and no pin's text moved. So no modelled load, compare or fault touches the memory list.
+- **In ku, which does not depend on the box's load, the eight largest modules fall from 548.7 to 268.6 million, 0.49 together:** `EvexRs` 0.21, `EvexA` 0.31, `EvexKb` 0.31, `EvexBlk` 0.47, `EvexKm` 0.50, `EvexDown` 0.72, `EvexGf` 0.85, `Kstore` 0.89. `Tests.AnchorsKcmp`, smaller, reads 0.16.
+- ⛔ **P3's reason is wrong.** It says that 44 of the 45 theorems of `Tests.AnchorsKstore` store. Some of them are the aligned loads. The sealed range is judged by the K as it stands.
+- P2 to P6 wait for the K, which D624 will share: its figures are read against both notes' ranges, and neither can be separated from the other by it. D623's own ku above is what separates them.
+
 ## D624 — Row 348 (O4), PREDICTIONS SEALED before the model is changed: a memory read compares addresses as numbers
 
 **Why.** With the frame of D623 gone, a row of `vpcmpeqd` with a broadcast still costs 235 ms at EVEX.512, where a compression costs 4. Row 347's guess was that the element is read once a lane. Read in the source, it is not: the broadcast is a memory view, so the step writes 64 bytes and reads them back (`stepKBcst`, `stepEvexBcst`). What such a form pays for is `Mem.read`, once a list entry.
@@ -48500,3 +48506,22 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P3.** Against D623's tree, in kernel ms: `Tests.AnchorsEvexKb`, `Tests.AnchorsEvexDown` and `Tests.AnchorsKstore` each fall to between 0.25 and 0.65; `Tests.Coverage`, whose sweeps read memory, to between 0.80 and 0.98; a module that reads no memory stays inside its band.
 - **P4.** In ku the gain is smaller than in ms, because the count is of unfoldings and one `Nat.beq` is worth more than one of them. No module's ku rises by more than 5 %.
 - **WRONG IF** a vector, a pin or a differential case answers otherwise, or a module's ms rises past its band.
+
+### 3. RUN on the development box (12-19 02:4x PST). The K is owed
+- **P1 HELD.** No statement moved. The two lemmas of `X86/Memory.lean` are one-line applications now, and two proofs in `X86/Program.lean` name `Mem.lookup`. The whole tree builds, 0 errors.
+- **P2 HELD.** The model's side of all 182,120 cases is byte for byte what it was: 1,236,865,806 bytes, the binary before and the binary after. So the oracle's records stand and nothing was asked of x86isa again.
+- **P4 REFUTED, in the good direction.** Its first sentence expected less in ku than in ms. Against D623's tree, in ku: `EvexKb` 0.45, `EvexDown` 0.39, `Kstore` 0.38, `Kcmp` 0.88. Against the tree before both: 0.14, 0.28, 0.33 and 0.14.
+- P3 waits for the K.
+
+## D625 — Row 349 (O4): the axiom gate reads the test modules too, in one walk
+
+**What was missing.** Every row that a processor referees is pinned in a module under `Tests/`, and "kernel-pinned" means something only if no native axiom is under the pin. `scripts/axiom_gate.sh` read the library alone, and said so. The policy lets a test executable use `native_decide`, so nothing would have stopped a pin that did.
+
+**Measured first:** all 10,555 declarations of the test modules depend on the three standard axioms and no other. It took 402 s, because `collectAxioms` starts again for each declaration and walks the model each time.
+
+**Now.** `AxiomGate.reached` walks once from all the scanned declarations together and keeps every axiom it meets. If all are allowed, no scanned declaration depends on another, which is what a CLEAN line says. Otherwise the old reading runs and names who depends on what; if the two disagree, the gate refuses. The same 10,555 take 2 s, and the library's 14,402 as long. The gate reads both, and its population is the directory.
+
+- **A weakness of the old self-test.** Its one plant declares the axiom in the module that is scanned, so a walk that never left the module would fire on it too. Six fixtures now reach the axiom, or nothing, from a module that declares none: by a proof, a definition's value, a statement, a constructor's field, and another module's inductive type.
+- **Mutants:** the walk without values, without types, without constructors, and without keeping axioms. Each is red, the third only on the last fixture. The control is green.
+- One fixture was wrong before it was right: `inductive` reduces a field written `(fun _ => p) ax`, and Lean's own `#print axioms` agrees that nothing is left of the axiom.
+- **What it does not say.** That a pin states the right rule. It says that the kernel checked what is stated.

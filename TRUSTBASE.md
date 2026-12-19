@@ -13,6 +13,8 @@
   denylist of `Lean.ofReduceBool`: since Lean 4.29.0 each native computation is represented as its own
   auto-generated axiom, so a name-based denylist misses them. The gate is driven red-first with a
   deliberate `native_decide` before it is trusted.
+- Since D625 the gate holds every module under `Tests/` to the same three axioms as well. The policy's permission for test executables stands, and no test module
+  uses it: the processor pins are in those modules, and "kernel-pinned" says something only if no native axiom is under it.
 - ✅ DRIVEN AT P0, and the trap is now MEASURED rather than inherited: on Lean 4.32.0-rc1 the
   `native_decide` in `X86Native.addByteZf_native` introduces the axiom
   `X86Native.addByteZf_native._native.native_decide.ax_1_1` — a per-computation name, NOT
