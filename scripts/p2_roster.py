@@ -337,7 +337,7 @@ def k_simd():
     return out
 
 
-OUTSCOPE_RE = re.compile(r"^(\S+) \((vector|segment|lock) operand\)$")
+OUTSCOPE_RE = re.compile(r"^(\S+) \((vector|segment|lock|plain) operand\)$")
 
 def join_key(census_key):
     """(mnemonic, routing) for a census key.
@@ -348,7 +348,8 @@ def join_key(census_key):
     table — so it must leave the vector join rather than sit in it as
     unexplained demand.  A VECTOR-operand instruction IS vector work, and it
     joins on the mnemonic objdump printed (`movq`), which is the name K's rule
-    carries."""
+    carries.  ⭐ D599: a PLAIN one is an instruction whose ADDRESS is 32 bits wide
+    (`demand_census.ADDR32`): no vector work either, and no shape of K's closes it."""
     # ⚠️ `movabs` carries no prefix and no vector operand, so nothing in the
     # census's KIND can route it — it is addition 3 by its identity, and left
     # in the vector pool it reads as SIMD work K forgot to model.
@@ -894,6 +895,7 @@ def selftest():
         ("movq (vector operand)", ("movq", "vector")),
         ("movq (segment operand)", ("movq", "addition")),
         ("incl (lock operand)", ("incl", "addition")),
+        ("leal (plain operand)", ("leal", "addition")),        # ⭐ D599: a 32-bit address size, the first out-of-scope bucket whose operands are plain
         ("movabsq", ("movabsq", "addition")),
         ("endbr64", ("endbr64", "vector")),
     ]

@@ -149,11 +149,12 @@ under test contributes nothing to its own allowance.
 
 usage:
   kernel_delta.py [--base REV] [--head REV] [--repeats N] [--budget FILE]
+  kernel_delta.py --passes DIR …             keep each finished pass in DIR; a relaunch reuses them (D583)
   kernel_delta.py --readings FILE            re-run the VERDICT over saved readings
   kernel_delta.py --selftest                 the comparison arms (seconds)
   kernel_delta.py --selftest-measure         the two arms that need real trees
 """
-import os, re, sys, math, json, time, shutil, socket, platform, statistics, subprocess, tempfile, random
+import os, re, sys, math, json, time, shutil, hashlib, socket, platform, statistics, subprocess, tempfile, random
 import io, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
@@ -175,6 +176,7 @@ from portable import fmt_load  # noqa: E402
 # repository has already paid for once ([[a-duplicate-born-in-agreement]], D148).
 # The import runs nothing: `kernel_cost` guards its `main`.
 import kernel_cost  # noqa: E402
+import lean_route  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KCOST = os.path.join(ROOT, "scripts", "kernel_cost.py")
@@ -632,6 +634,11 @@ def judge_delta(bs, hs, budget_ms):
             "n": n_side, "margin": d - budget_ms}
 
 
+class PassNeverStarted(SystemExit):
+    """D583: the profiler died because the fleet wrapper never started Lean (a lock-wait abort, a door refusal). Still
+    `SystemExit(2)`, so a caller that does not retry refuses exactly as before; `measure` takes the pass again."""
+
+
 def profile(worktree, decl_mods, shard=None, only=None):
     """`only` (D506): module FILES to restrict the pass to, passed as `--only-files`; the build then covers only what
     those files import. This file's gate never passes it. Its three callers: `ku_delta.py --selftest-measure` (D506),
@@ -649,6 +656,8 @@ def profile(worktree, decl_mods, shard=None, only=None):
         # reading attached turns a remote failure into a local re-run, and for a
         # TIMING gate the local re-run answers a different question.
         print(f"⛔ the profiler failed on {worktree}:\n{r.stdout}\n{r.stderr}")
+        if lean_route.never_started_in(r.stderr):
+            raise PassNeverStarted(2)
         sys.exit(2)
     for line in reversed(r.stdout.splitlines()):
         if line.startswith("{"):
@@ -809,8 +818,122 @@ def box_stamp():
             f"{time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
 
 
-def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only=None):
+# ⭐ D583 (row 293): A RUN OF HOURS LANDS EACH FINISHED PASS ON DISK, AND A START THAT NEVER RAN LEAN COSTS ONE PASS.
+# KZ11 (katmai, 2026-12-18) lost 7 finished passes of 8, about 8 h, because the box's door gate refused ONE start of the last
+# pass and the readings lived in this process until the end. Two rules, and each is narrow on purpose:
+#   RETRY   only a pass whose profiler died on `lean_route`'s own "Lean NEVER STARTED" line, taken again WHOLE, at most
+#           PASS_TRIES times, PASS_RETRY_WAIT s apart, each printed. ⚠️ That line means rc 75 or 76, and a box's door gate also
+#           exits 75 when it YIELDS, killing a build that was running (D583 §5). Either way the try leaves NO reading, so nothing
+#           is averaged away. A tree that does not compile, an unreadable profile or a scope mismatch is never retried: a second
+#           try could hide a real failure.
+#   REUSE   only with `--passes DIR`, and only a pass whose KEY equals this run's (`pass_key`): both revisions, the number of
+#           repeats, the scope, the box, the route to Lean with the wrapper's own bytes, every variable Lean, lake or elan
+#           reads, and the bytes of the tools that take a reading. Anything else in DIR REFUSES before any work.
+# ⚠️ NOT COVERED: a resumed run's passes are not contiguous in time, so ABBA cancels a drift only within each launch. The
+# passes say which were reused (`"reused"`), the record carries it (`pass_conditions`), and the reader judges it. A reused pass
+# is the SAME reading: for an independent one, name a new DIR.
+PASS_TRIES, PASS_RETRY_WAIT = 4, 120
+PASS_FILE = re.compile(r"^pass-(\d+)-(base|head)\.json$")
+
+
+def pass_sides(repeats):
+    """The side of every pass in the order `measure` takes them (ABBA): pass n is element n - 1."""
+    return [s for rep in range(repeats) for s in (("base", "head") if rep % 2 == 0 else ("head", "base"))]
+
+
+# The files a reading passes through: the profiler, every file of scripts/ it imports (an arm derives them), and this one.
+READERS = ("kernel_cost.py", "kernel_delta.py", "lean_route.py", "portable.py", "scratch.py", "threads_ab.py")
+
+
+def pass_key(base_sha, head_sha, repeats, decl_mods, shard, only, tools_at=None):
+    """What makes a saved pass THIS run's: compared whole, and a difference is named field by field. A field errs toward
+    REFUSING: a comment edited in a tool or in the wrapper costs the passes, and no reading is ever mixed in. `tools_at` is
+    the selftest's copy of scripts/."""
+    digest = lambda data: hashlib.sha256(data).hexdigest()[:16]     # noqa: E731
+
+    def of(p):
+        with open(p, "rb") as f:
+            return f.read()
+    at = tools_at or os.path.dirname(KCOST)
+    how, exe = lean_route.route()
+    return {"base": base_sha, "head": head_sha, "repeats": repeats, "machine": socket.gethostname(), "shard": shard,
+            "only": list(only) if only else None, "decl_mods": list(decl_mods),
+            "route": f"{how} {digest(of(exe))}" if how == "wrapper" else how,
+            "env": {k: v for k, v in sorted(os.environ.items()) if k.startswith(("LEAN_", "LAKE_", "ELAN_"))},
+            "tools": digest(b"".join(hashlib.sha256(of(os.path.join(at, f))).digest() for f in
+                                     READERS + ((os.path.basename(kernel_cost.SHARD_FILE),) if shard else ())))}
+
+
+def load_passes(d, key, repeats):
+    """{n: reading} of the passes already saved in `d`, or a refusal (exit 2) that says what does not fit. Read whole before
+    a worktree is made, and `d` is proved writable here: a directory that cannot keep a pass is found now, not in an hour."""
+    def no(why):
+        print(f"⛔ --passes {d}: {why}. Refused before any pass was taken.")
+        sys.exit(2)
+    try:
+        os.makedirs(d, exist_ok=True)
+        with tempfile.TemporaryFile(dir=d):
+            pass
+        names = sorted(os.listdir(d))
+    except OSError as e:
+        no(f"cannot keep a pass there ({e})")
+    sides, out = pass_sides(repeats), {}
+    for name in names:
+        m = PASS_FILE.match(name)
+        if not m:
+            continue
+        n, side = int(m.group(1)), m.group(2)
+        try:
+            with open(os.path.join(d, name), encoding="utf-8") as f:
+                rec = json.load(f)
+            got, r = rec["key"], rec["reading"]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            no(f"{name} is not a saved pass ({type(e).__name__}: {e})")
+        if got != key:
+            no(f"{name} was taken by another run: "
+               + "; ".join(f"{k} {str(got.get(k))[:60]!r}, this run {str(key.get(k))[:60]!r}"
+                           for k in sorted(set(got) | set(key)) if got.get(k) != key.get(k)))
+        if n in out or not 1 <= n <= len(sides) or sides[n - 1] != side or (r.get("pass"), r.get("side")) != (n, side):
+            no(f"{name} is not pass {n} of a {repeats}-repeat run ({len(sides)} passes, ABBA)")
+        out[n] = r
+    if sorted(out) != list(range(1, len(out) + 1)):
+        no(f"the saved passes {sorted(out)} are not the first {len(out)} of the run, so one is missing")
+    return out
+
+
+def save_pass(d, key, r):
+    """One finished pass, whole or not at all (written beside, then renamed). A disk that refuses it does not end the run:
+    the reading is still in memory, so it warns."""
+    f = os.path.join(d, f"pass-{r['pass']:02d}-{r['side']}.json")
+    try:
+        with open(f + ".part", "w", encoding="utf-8") as out:
+            json.dump({"key": key, "reading": r}, out)
+        os.replace(f + ".part", f)
+    except OSError as e:
+        print(f"  ⚠️ pass {r['pass']} ({r['side']}) was NOT saved to {f} ({e}); the run goes on holding it", flush=True)
+
+
+def take_pass(take, n, side):
+    """(reading, seconds, tries) — `take()`, again whole when Lean never started, at most PASS_TRIES times. The seconds are the
+    last try's alone: a wait is in no reading."""
+    for t in range(1, PASS_TRIES + 1):
+        t0 = time.time()
+        try:
+            return take(), round(time.time() - t0, 1), t
+        except PassNeverStarted:
+            print(f"  pass {n} ({side}): Lean NEVER STARTED, try {t} of {PASS_TRIES} at {time.strftime('%F %T %Z')}; "
+                  + (f"the pass is taken again whole in {PASS_RETRY_WAIT} s" if t < PASS_TRIES else "giving up (exit 2)"),
+                  flush=True)
+            if t == PASS_TRIES:
+                raise
+            time.sleep(PASS_RETRY_WAIT)
+
+
+def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only=None, passes=None):
     """Alternating passes over two detached worktrees. Returns a readings dict.
+
+    `passes` (D583): a directory that keeps each finished pass and gives a relaunch of the SAME run its finished ones
+    back (`load_passes` refuses any other). Never beside `plant`: a planted tree is not the revision its key would name.
 
     `only` (row 213, D511): module FILES each pass builds and profiles, passed to `profile` and recorded in the
     result as `"only"`, so `verdict` refuses the reading unless its caller declares it scoped. Its one caller is
@@ -847,6 +970,13 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
         _i, _n = kernel_cost.parse_shard(shard)
         _pn, _explicit = kernel_cost.read_shard_plan()
         decl_mods = [m for m in decl_mods if kernel_cost.shard_of(m, _pn, _explicit) == _i]
+    if passes and plant:
+        print("⛔ measure: passes= with plant=: a planted tree is not the revision a saved pass would be keyed on. Refused.")
+        sys.exit(2)
+    key = pass_key(git("rev-parse", base_rev), git("rev-parse", head_rev), repeats, decl_mods, shard, only) if passes else None
+    saved = load_passes(passes, key, repeats) if passes else {}
+    if saved:
+        print(f"── {len(saved)} of {2 * repeats} passes REUSED from {passes}: the same readings, not new ones", flush=True)
     tmp = keep or tempfile.mkdtemp(prefix="x86lean-delta-")
     base_wt, head_wt = os.path.join(tmp, "base"), os.path.join(tmp, "head")
     made = []
@@ -861,8 +991,13 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
         pair = (("base", base_wt), ("head", head_wt))
         for rep in range(repeats):
             for side, wt in (pair if rep % 2 == 0 else pair[::-1]):
-                t0 = time.time()
-                r = profile(wt, decl_mods, shard, only)
+                n = len(readings["base"]) + len(readings["head"]) + 1
+                if n in saved:
+                    readings[side].append(dict(saved[n], reused=True))
+                    print(f"  pass {side:<4} load1={fmt_load(saved[n]['load1'])}  {saved[n]['secs']:>4.0f}s  REUSED: pass {n}",
+                          flush=True)
+                    continue
+                r, secs, tries = take_pass(lambda: profile(wt, decl_mods, shard, only), n, side)
                 # D511 §3 (kent's LOW 4 on #250): the scope is CHECKED per pass, not assumed from the argument. The
                 # profiler's JSON reports the files it was restricted to (`"only"`, None when whole); a pass reporting
                 # anything else read something other than what this record would claim (a dropped `--only-files`
@@ -871,7 +1006,9 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
                     print(f"⛔ measure: the pass on {side} asked only={list(only) if only else None!r} and the profiler "
                           f"reports only={r.get('only')!r}. Refused: the reading is not of the scope its record claims.")
                     sys.exit(2)
-                r["secs"] = round(time.time() - t0, 1)
+                r["secs"] = secs
+                if tries > 1:
+                    r["tries"] = tries
                 # ⛔ THE GLOBAL PASS INDEX, STAMPED RATHER THAN RECONSTRUCTED
                 # (D171). `readings` is grouped BY SIDE, so the wall-clock order
                 # across the two sides is not recoverable from it without knowing
@@ -879,9 +1016,11 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
                 # to ABBA. A consumer that re-derived it would have been silently
                 # wrong for every run written before the change.
                 # [[feedback-an-unrecorded-rule-cannot-be-audited]]
-                r["pass"] = len(readings["base"]) + len(readings["head"]) + 1
+                r["pass"] = n
                 r["side"] = side
                 readings[side].append(r)
+                if passes:
+                    save_pass(passes, key, r)
                 _read = set(r["modules"]) | set(r.get("unread") or [])
                 # D474: a module another shard reads prints `other shard`, never 0; D511: one outside `only` prints
                 # `outside only`, never 0
@@ -945,7 +1084,9 @@ def pass_conditions(data):
                        # rules are argued over.
                        "load1": (None if r.get("load1") is None
                                  else round(r["load1"], 2)),
-                       "secs": r.get("secs")} for r in rs]}
+                       "secs": r.get("secs"),
+                       # D583: named only where it happened, so a row of an ordinary run is byte-identical to before
+                       **{k: r[k] for k in ("tries", "reused") if r.get(k)}} for r in rs]}
     units, slopes = {}, []
     for r in rs:
         for u, v in units_of(r, data["decl_map"]).items():
@@ -2566,6 +2707,264 @@ def shard_arms():
     return names, bad
 
 
+def passes_arms():
+    """(names, bad) — D583: a start that never ran Lean costs one pass, a finished pass is on disk, and neither rule reaches
+    further than it says. `profile`, `git`, `subprocess.run` and the wait are stubs; no tree is built."""
+    global profile, git, PASS_RETRY_WAIT, measure, null_pair_reason
+    names, bad = [], []
+
+    def arm(name, ok, why=""):
+        names.append(name)
+        print(("  ✔ " if ok else "  ⛔ ") + name + ("" if ok else f"   ({why})"))
+        if not ok:
+            bad.append(name)
+
+    real = (profile, git, PASS_RETRY_WAIT, subprocess.run)
+    real_main = (measure, null_pair_reason)
+    top = tempfile.mkdtemp(prefix="x86lean-kd-passes-")
+    calls = []
+
+    def stub(fail=(), exc=PassNeverStarted):
+        """A profiler whose k-th CALL exits for k in `fail`; a reading names the call that took it."""
+        calls.clear()
+
+        def prof(wt, decl_mods, shard=None, only=None):
+            calls.append(os.path.basename(wt))
+            if len(calls) in fail:
+                raise exc(2)
+            return {"modules": {"X86.Syntax": float(len(calls))}, "decls": {}, "load1": 1.0, "load5": 1.0,
+                    "only": list(only) if only else None}
+        return prof
+
+    def run(d, repeats=2, base="A", head="B", **k):
+        """(result or exit code, what it printed)"""
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                return measure(base, head, repeats, keep=os.path.join(top, "wt"), passes=d and os.path.join(top, d), **k), buf.getvalue()
+        except SystemExit as e:
+            return e.code, buf.getvalue()
+
+    def taken(d):
+        return [(r["pass"], r["side"], r["modules"]["X86.Syntax"]) for r in
+                sorted(d["readings"]["base"] + d["readings"]["head"], key=lambda r: r["pass"])] if isinstance(d, dict) else d
+
+    def on_disk(d):
+        return sorted(os.listdir(os.path.join(top, d))) if os.path.isdir(os.path.join(top, d)) else []
+    git = lambda *a, **k: ("%040x" % (int.from_bytes(a[1].encode(), "big"))) if a[0] == "rev-parse" else ""  # noqa: E731
+    PASS_RETRY_WAIT = 0
+    try:
+        want = [(1, "base", 1.0), (2, "head", 2.0), (3, "head", 3.0), (4, "base", 4.0)]
+        profile = stub()
+        plain, _ = run(None)
+        arm("CONTROL — with no --passes and no refusal, four ABBA passes and nothing marked reused or retried",
+            taken(plain) == want and pass_sides(2) == [w[1] for w in want]
+            and not any(k in r for r in plain["readings"]["base"] + plain["readings"]["head"] for k in ("tries", "reused")),
+            f"{taken(plain)}")
+
+        # RETRY: the refused START is call 4 (pass 4's first try): KZ11's shape, the last pass.
+        profile = stub({4})
+        d, out = run("retry")
+        last = max(d["readings"]["base"], key=lambda r: r["pass"]) if isinstance(d, dict) else {}
+        arm("RED-FIRST (KZ11) — a start Lean never made costs ONE pass: it is taken again whole, the other three stand",
+            taken(d) == want[:3] + [(4, "base", 5.0)] and len(calls) == 5 and last.get("tries") == 2
+            and "pass 4 (base): Lean NEVER STARTED, try 1 of" in out, f"{taken(d)}; {len(calls)} calls")
+        cond = pass_conditions(d)["passes"] if isinstance(d, dict) else []
+        arm("the retried pass is named in the record's conditions, and only that one",
+            [c.get("tries") for c in cond] == [None, None, None, 2], f"{cond}")
+        profile = stub({4}, SystemExit)
+        d, out = run("noretry")
+        arm("any OTHER profiler exit is NOT retried: exit 2 at that pass, and the three finished passes are on disk",
+            d == 2 and len(calls) == 4 and "NEVER STARTED" not in out
+            and on_disk("noretry") == ["pass-01-base.json", "pass-02-head.json", "pass-03-head.json"],
+            f"{taken(d)}; {len(calls)} calls")
+        profile = stub(set(range(2, 40)))
+        d, out = run("bounded")
+        arm(f"the retry is BOUNDED: a wrapper that never starts ends the run (exit 2) after {PASS_TRIES} tries of one pass",
+            d == 2 and len(calls) == 1 + PASS_TRIES and f"try {PASS_TRIES} of {PASS_TRIES}" in out and "giving up" in out,
+            f"{taken(d)}; {len(calls)} calls")
+
+        # REUSE: `noretry` holds passes 1-3 of this very run.
+        profile = stub()
+        d, out = run("noretry")
+        arm("a relaunch REUSES the finished passes and takes only the missing one, and both the line and the record say so",
+            taken(d) == want[:3] + [(4, "base", 1.0)] and calls == ["base"] and "3 of 4 passes REUSED" in out
+            and [bool(c.get("reused")) for c in pass_conditions(d)["passes"]] == [True, True, True, False],
+            f"{taken(d)}; calls {calls}")
+        profile = stub()
+        d2, out = run("noretry")
+        arm("a relaunch over a COMPLETE directory takes nothing and returns the same readings",
+            calls == [] and taken(d2) == taken(d), f"{taken(d2)}; calls {calls}")
+        for what, kw in (("another head", {"head": "C"}), ("another base", {"base": "C"}),
+                         ("another scope", {"only": [plant_file()]})):
+            d, out = run("noretry", **kw)
+            arm(f"a saved pass of {what} REFUSES the run before any pass, and names the field",
+                d == 2 and calls == [] and "was taken by another run" in out, f"{taken(d)}; {out.strip()[:160]}")
+        for n in (1, 3):
+            d, out = run("noretry", repeats=n)
+            arm(f"a saved pass of a run of another number of repeats REFUSES, {n} here and 2 there",
+                d == 2 and calls == [] and f"repeats '2', this run '{n}'" in out, f"{taken(d)}; {out.strip()[:160]}")
+        nd = os.path.join(top, "noretry")
+        os.makedirs(nd, exist_ok=True)              # a mutant that saved nothing reds by name here, never by a crash
+        key = {}
+        if "pass-01-base.json" in on_disk("noretry"):
+            with open(os.path.join(nd, "pass-01-base.json"), encoding="utf-8") as f:
+                key = json.load(f)["key"]
+        arm("the key on disk is `pass_key`'s own, whole",
+            key == json.loads(json.dumps(pass_key("%040x" % 65, "%040x" % 66, 2, sorted(gated_declarations()), None, None))), f"{key}")
+        # ONE MORE PASS THAN THE RUN TAKES, under the run's own key: it would be dropped in silence.
+        extra = os.path.join(nd, "pass-05-head.json")
+        with open(extra, "w", encoding="utf-8") as f:
+            json.dump({"key": key, "reading": {"pass": 5, "side": "head"}}, f)
+        d, out = run("noretry")
+        arm("more saved passes than this run takes REFUSES", d == 2 and calls == [] and "is not pass 5 of a 2-repeat run" in out,
+            f"{taken(d)}; {out.strip()[:160]}")
+        os.remove(extra)
+
+        # THE KEY, FIELD BY FIELD (D583 §6): each thing that changes a reading, changed ALONE, moves its own field and no other.
+        tools, wrap = os.path.join(top, "tools"), os.path.join(top, "saltbuild.sh")
+        shards = os.path.basename(kernel_cost.SHARD_FILE)
+        os.makedirs(tools)
+        for f in READERS + (shards,):
+            shutil.copyfile(os.path.join(os.path.dirname(KCOST), f), os.path.join(tools, f))
+        with open(wrap, "w", encoding="utf-8") as f:
+            f.write("one")
+        real_route, real_host, env_was = lean_route.route, socket.gethostname, dict(os.environ)
+        seen = set()
+
+        def moved(undo=None, change=None, shard=None, **k):
+            """The fields that differ between the key before `change()` and after it, or under other arguments."""
+            args = dict(base_sha="A", head_sha="B", repeats=2, decl_mods=["m"], shard=shard, only=None, tools_at=tools)
+            was = pass_key(**args)
+            if change:
+                change()
+            now = pass_key(**{**args, **k})
+            if undo:
+                undo()
+            got = {f for f in set(was) | set(now) if was.get(f) != now.get(f)}
+            seen.update(got)
+            return got
+
+        def append(f):
+            with open(f, "a", encoding="utf-8") as fh:
+                fh.write("#")
+        try:
+            lean_route.route = lambda *a: ("wrapper", wrap)
+            for k in [k for k in os.environ if k.startswith(("LEAN_", "LAKE_", "ELAN_"))]:
+                del os.environ[k]
+            arm("CONTROL — nothing changed, no field of the key moves", moved() == set() and moved(shard="1/6") == set())
+            for what, want_f, kw in (("the base", "base", {"base_sha": "C"}), ("the head", "head", {"head_sha": "C"}), ("the repeats", "repeats", {"repeats": 3}),
+                                     ("the gated modules", "decl_mods", {"decl_mods": ["n"]}), ("the files read", "only", {"only": ["X86/Syntax.lean"]})):
+                got = moved(**kw)
+                arm(f"the key: {what} alone", got == {want_f}, f"{got}")
+            got = (lambda a, b: {f for f in a if a[f] != b[f]})(*[pass_key("A", "B", 2, ["m"], n, None, tools) for n in ("1/6", "2/6")])
+            seen.update(got)
+            arm("the key: the shard alone", got == {"shard"}, f"{got}")
+            got = moved(change=lambda: setattr(socket, "gethostname", lambda: "elsewhere"), undo=lambda: setattr(socket, "gethostname", real_host))
+            arm("the key: the box alone", got == {"machine"}, f"{got}")
+            got = moved(change=lambda: append(wrap))
+            arm("the key: the build wrapper's own bytes", got == {"route"}, f"{got}")
+            got = moved(change=lambda: setattr(lean_route, "route", lambda *a: ("bare", "lake")))
+            arm("the key: bare lake where the saved pass went through the wrapper", got == {"route"}, f"{got}")
+            for var in ("LEAN_NUM_THREADS", "ELAN_TOOLCHAIN", "LAKE_HOME"):
+                got = moved(change=lambda: os.environ.update({var: "1"}), undo=lambda: os.environ.pop(var, None))
+                arm(f"the key: {var}", got == {"env"}, f"{got}")
+            for f in READERS:
+                got = moved(change=lambda: append(os.path.join(tools, f)))
+                arm(f"the key: one byte of {f}", got == {"tools"}, f"{got}")
+            got = moved(change=lambda: append(os.path.join(tools, shards))), moved(change=lambda: append(os.path.join(tools, shards)), shard="1/6")
+            arm("the key: the shard plan's bytes, for a shard and for no other run", got == (set(), {"tools"}), f"{got}")
+            got = set(pass_key("A", "B", 2, ["m"], None, None, tools)) - seen
+            arm("and no field of the key is without an arm", not got, f"{got}")
+        finally:
+            lean_route.route, socket.gethostname = real_route, real_host
+            os.environ.clear()
+            os.environ.update(env_was)
+        # READERS is derived here from the profiler's imports, so a file it starts to read through is not left out of the digest.
+        import ast
+        here, todo, want_r = os.path.dirname(KCOST), ["kernel_cost"], {"kernel_delta.py"}
+        while todo:
+            m = todo.pop()
+            if m + ".py" in want_r or not os.path.exists(os.path.join(here, m + ".py")):
+                continue
+            want_r.add(m + ".py")
+            with open(os.path.join(here, m + ".py"), encoding="utf-8") as f:
+                for x in ast.walk(ast.parse(f.read())):
+                    todo += [a.name for a in x.names] if isinstance(x, ast.Import) else [x.module or ""] if isinstance(x, ast.ImportFrom) else []
+        arm("READERS is the profiler, every file of scripts/ it imports, and this file", set(READERS) == want_r and len(set(READERS)) == len(READERS),
+            f"{sorted(want_r ^ set(READERS))}")
+        if "pass-02-head.json" in on_disk("noretry"):
+            os.remove(os.path.join(nd, "pass-02-head.json"))
+        d, out = run("noretry")
+        arm("a HOLE in the saved passes REFUSES", d == 2 and calls == [] and "one is missing" in out, f"{taken(d)}; {out.strip()[:160]}")
+        with open(os.path.join(nd, "pass-02-head.json"), "w", encoding="utf-8") as f:
+            f.write('{"key"')
+        d, out = run("noretry")
+        arm("a saved pass that does not parse REFUSES", d == 2 and calls == [] and "is not a saved pass" in out,
+            f"{taken(d)}; {out.strip()[:160]}")
+        open(os.path.join(top, "afile"), "w", encoding="utf-8").close()
+        d, out = run("afile")
+        arm("a --passes that cannot hold a file REFUSES before any pass, not after one",
+            d == 2 and calls == [] and "cannot keep a pass there" in out, f"{taken(d)}; {out.strip()[:160]}")
+        d, out = run("planted", plant=lambda wt: None)
+        arm("passes beside a PLANT REFUSES", d == 2 and calls == [] and "planted tree" in out, f"{taken(d)}; {out.strip()[:160]}")
+
+        # `profile` ITSELF: which of the profiler's exits is the one to retry. `subprocess.run` answers as KZ11's did: the
+        # refusal line is the one `lean_route` prints, made here by raising it, never typed.
+        def said(rc):
+            buf, loud = io.StringIO(), lean_route.RouteRefused.loud
+            lean_route.RouteRefused.loud = True
+            record = os.environ.pop(lean_route.REFUSALS_ENV, None)          # a planted refusal is no build that did not run (D602)
+            try:
+                with contextlib.redirect_stderr(buf):
+                    lean_route.unwrap(f"saltbuild EXIT={rc} (x)\n" if rc else "no trailer\n", rc)
+            except lean_route.RouteRefused:
+                pass
+            finally:
+                lean_route.RouteRefused.loud = loud
+                if record is not None:
+                    os.environ[lean_route.REFUSALS_ENV] = record
+            return buf.getvalue()
+        profile = real[0]
+        got = {}
+        for tag, err in (("75", said(75)), ("76", said(76)), ("grammar", said(0)), ("compile", "⛔ X.lean did not compile\n")):
+            subprocess.run = lambda cmd, *a, _e=err, **k: subprocess.CompletedProcess(cmd, 2, stdout="", stderr=_e)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    profile("WT", ["X86.Syntax"])
+            except SystemExit as e:
+                got[tag] = (type(e).__name__, e.code)
+            finally:
+                subprocess.run = real[3]
+        arm("profile() tells a start Lean never made (the wrapper's 75 and 76) from every other exit, all of them exit 2",
+            got == {"75": ("PassNeverStarted", 2), "76": ("PassNeverStarted", 2), "grammar": ("SystemExit", 2),
+                    "compile": ("SystemExit", 2)} and "lean_route REFUSED" in said(0), f"{got}")
+
+        # THE FLAG BINDS: `main` on the gate's argv and on a shard's hands `--passes` to `measure`, and refuses it where no
+        # pass is taken. `measure` is a recorder that ends the command (exit 7); nothing past it runs.
+        def rec(*a, **k):
+            asked.append(k.get("passes"))
+            raise SystemExit(7)
+        asked, codes, argv = [], [], sys.argv
+        measure, null_pair_reason = rec, lambda *a, **k: None
+        for extra in ([], ["--shard", "1/6", "--out", os.path.join(top, "o.json")], ["--readings", "none.json"]):
+            sys.argv = ["kernel_delta.py", "--base", "A", "--head", "B", "--passes", "P"] + extra
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    codes.append(main())
+            except (SystemExit, OSError) as e:
+                codes.append(getattr(e, "code", type(e).__name__))
+            finally:
+                sys.argv = argv
+        arm("`--passes P` reaches measure() from the gate's command and from a shard's, and is refused beside --readings",
+            asked == ["P", "P"] and codes == [7, 7, 2], f"asked {asked}, exits {codes}")
+    finally:
+        profile, git, PASS_RETRY_WAIT, subprocess.run = real
+        measure, null_pair_reason = real_main
+        shutil.rmtree(top, ignore_errors=True)
+    return names, bad
+
+
 def selftest():
     """⛔ EVERY WAY THE COMPARISON COULD STOP LOOKING, DRIVEN SEPARATELY.
 
@@ -3285,6 +3684,10 @@ def selftest():
     arms.extend(sn)
     bad.extend(sb)
 
+    pn, pb = passes_arms()
+    arms.extend(pn)
+    bad.extend(pb)
+
     if bad:
         print(f"delta-gate selftest: FAIL ({len(bad)} of {len(arms)} arms)")
         return 1
@@ -3687,11 +4090,11 @@ def selftest_measure():
 # flag and a correct invocation refuses. Both halves are driven in --selftest.
 # [[feedback-a-gate-that-refuses-must-say-what-it-saw]]
 KNOWN_FLAGS = {"--selftest", "--selftest-measure", "--budget", "--readings",
-               "--head", "--base", "--repeats", "--out", "--save-readings",
+               "--head", "--base", "--repeats", "--out", "--save-readings", "--passes",
                "--plant", "--help", "-h", "--refusal-by-record",
                "--shard", "--sharded-verdict", "--shard-plan", "--estimate"}
 VALUED_FLAGS = {"--budget", "--readings", "--head", "--base", "--repeats",
-                "--out", "--save-readings", "--plant",
+                "--out", "--save-readings", "--passes", "--plant",
                 "--shard", "--sharded-verdict", "--shard-plan", "--estimate"}
 
 
@@ -3742,6 +4145,9 @@ def main():
     if "--selftest-measure" in sys.argv:
         return selftest_measure()
     default_ms, budgets, floor = read_budgets(arg("--budget", BUDGET_FILE))
+    if arg("--passes") and any(arg(f) for f in ("--shard-plan", "--sharded-verdict", "--readings")):
+        print("⛔ --passes keeps the passes this command takes, and this command takes none. Refused.")
+        return 2
     if arg("--shard-plan"):
         # D474: `--shard-plan <readings.json> --shard <N>` prints the balanced plan's lines; nothing is written.
         _n = int(arg("--shard", "3").split("/")[-1])
@@ -3789,14 +4195,14 @@ def main():
             return 2
         print(f"── measuring SHARD {shard} of the delta {base[:9]} → {git('rev-parse', head)[:9]} "
               f"(no verdict here: the kernel-delta job judges all shards together)")
-        data = measure(base, head, int(arg("--repeats", "3")), shard=shard)
+        data = measure(base, head, int(arg("--repeats", "3")), shard=shard, passes=arg("--passes"))
         json.dump(data, open(arg("--out"), "w", encoding="utf-8"))
         units = sorted(set().union(*[set(r["modules"]) for r in data["readings"]["head"]]))
         print(f"readings → {arg('--out')}: shard {shard}, {len(units)} module(s), "
               f"{len(data['readings']['base'])}+{len(data['readings']['head'])} passes. NOT a verdict.")
         return 0
     print(f"── measuring the delta {base[:9]} → {git('rev-parse', head)[:9]}")
-    data = measure(base, head, int(arg("--repeats", "3")))
+    data = measure(base, head, int(arg("--repeats", "3")), passes=arg("--passes"))
     out = arg("--out")
     if out:
         json.dump(data, open(out, "w", encoding="utf-8"))

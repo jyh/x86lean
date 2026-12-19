@@ -412,6 +412,16 @@ jobs:
       - name: EVEX encoding sweep selftest (D524)
         run: python3 scripts/encoding_sweep.py --selftest
 
+      # D599 (row 310): the covered instances whose operand shape or address no differential vector runs. The corpus half is committed; `--check` derives the
+      # page from it and from Tests/Vectors.lean as it is now, so a vector added or dropped reds it until the page is written again (`--write`, no corpus).
+      # It reads the vectors back through objdump in LLVM's one-line format (D385), so it takes the LLVM objdump the census step above linked: with
+      # ubuntu's GNU objdump first on PATH both commands refuse, rc 1, which a Mac's preflight cannot see (its objdump is LLVM's).
+      - name: Form coverage selftest and page (D599)
+        run: |
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          python3 scripts/form_sweep.py --selftest
+          python3 scripts/form_sweep.py --check
+
       # Z4-0 (D555): the EVEX element-width table (`X86/EvexElem.lean`), which Z4-B's broadcast reader and Z2's masking
       # layer both read. No catch-all arm (so Lean refuses a new arm with no row), every arm and kind sampled, every
       # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no

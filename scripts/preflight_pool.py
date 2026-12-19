@@ -38,13 +38,16 @@ counts as RED. The delta budget's two lines there, a derivation and a diff, are 
   - what an accepted UNREAD command found besides the build it was refused: its exit code and the end of its log are printed beside the acceptance;
   - whether a build whose wrapper was KILLED had begun: it gave no verdict, so it counts as never started;
   - a build asked for through another door than `lean_route.py`, or by a child whose environment lost the variable, in a gate that swallows the failure;
-  - what a command leaves in a file git ignores. And the copies of a linked worktree share its one index and its refs, by git's design.
+  - a build that a caller of `lean_route.run` cut short with `timeout=`, in a gate that swallows that (no call passes one);
+  - what a command leaves in a file git ignores, or in `.lake`, `run` or `vendor`. And the copies of a linked worktree share its objects and its refs: each has an index and a
+    HEAD of its own, so no command's `git add`, `git diff` or commit reaches the caller's, but one that writes a ref by name does.
 """
 import argparse
 import hashlib
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -74,6 +77,25 @@ def copy_tree(src, dst, skip=()):
     flags = ["-cR"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
     os.mkdir(dst)
     subprocess.run(["cp", *flags, *[os.path.join(src, f) for f in sorted(os.listdir(src)) if f not in skip], dst], check=True)
+    own_git(src, os.path.join(dst, ".git"))
+
+
+def own_git(src, link):
+    """A linked worktree's `.git` is a FILE that names its git directory, so a plain copy of the tree would have its caller's index and branch, and any
+    `git diff` in it writes that index (kent's F1, D602 §7). The copy gets a git directory of its own: that one's files, with HEAD at the same commit and
+    on no branch. Objects and refs stay shared, through `commondir`.
+    ⛔ Not `diff.autoRefreshIndex=false`: under it git lists a file whose time alone changed, so every `.lean` file of a fresh copy reads as uncommitted."""
+    if not os.path.isfile(link):
+        return
+    r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "HEAD"], cwd=src, capture_output=True, text=True)
+    here, common, head = (r.stdout.split("\n") + ["", "", ""])[:3]
+    if r.returncode or here == common:
+        raise SystemExit(f"preflight_pool REFUSED: {src}/.git is a file and not a linked worktree's, so a copy would write its caller's index: {(r.stderr or here).strip()}")
+    os.remove(link)
+    shutil.copytree(here, link, ignore=shutil.ignore_patterns("*.lock"))          # a lock the caller holds is not the copy's
+    for name, text in (("commondir", common), ("HEAD", head)):
+        with open(os.path.join(link, name), "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
 
 
 def derive(tree, tmp):
@@ -171,11 +193,16 @@ class Pool:
             return rc, sec, "FAILED" if any(ln.startswith("FAILED ") for ln in fh) else "NEVER-STARTED"
 
     def state(self, cwd):
-        """What git sees in a copy: the files changed or new, the text of every change, and each new file's size and time. Empty where there is no git to ask."""
+        """What a copy holds: its commit, the files changed or new, the text of every change, each new file's size and time, and its folders. Empty where there is no git to ask.
+        `git diff` writes the index it refreshes: the copy's own (`own_git`)."""
         ask = lambda *a: subprocess.run(["git", *a], cwd=cwd, capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
         names = ask("status", "--porcelain", "-z", "--untracked-files=all")
+        if not ask("rev-parse", "--git-dir"):
+            return None
         new = [os.path.join(os.fsencode(cwd), x[3:]) for x in names.split(b"\0") if x.startswith(b"?? ")]
-        return names, hashlib.sha256(ask("diff", "HEAD", "--binary")).digest(), [(os.lstat(f).st_size, os.lstat(f).st_mtime_ns) for f in new if os.path.lexists(f)]
+        folders = sorted(d for top in os.listdir(cwd) if top not in (".git", ".lake", "run", "vendor") for d, _s, _f in os.walk(os.path.join(cwd, top)) if "__pycache__" not in d)
+        return (ask("rev-parse", "HEAD"), names, hashlib.sha256(ask("diff", "HEAD", "--binary")).digest(),
+                [(os.lstat(f).st_size, os.lstat(f).st_mtime_ns) for f in new if os.path.lexists(f)], folders)
 
     def put(self, cmd, reading, rc, sec, total):
         with self.lock:
@@ -233,8 +260,8 @@ class Pool:
                 copy.after(c)
 
 
-def found(base, kept, say, most=40):
-    """What a command printed: where its log is, if the caller keeps logs, else the end of it, for the folder is removed when this tool ends."""
+def found(base, kept, say, most=40, wide=300):
+    """What a command printed: where its log is, if the caller keeps logs, else the end of it, each line cut at `wide`, for the folder is removed when this tool ends."""
     if kept:
         say(f"       its log: {base}.log")
         return
@@ -242,7 +269,7 @@ def found(base, kept, say, most=40):
         lines = fh.read().splitlines()[1:]          # the first is the command
     say(f"       the last {min(most, len(lines))} of the {len(lines)} line(s) it printed (`--logs DIR` keeps them whole):")
     for ln in lines[-most:]:
-        say("       | " + ln)
+        say("       | " + ln[:wide] + (f" ... ({len(ln) - wide} more characters)" if len(ln) > wide else ""))
 
 
 def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print, kept=False):
@@ -306,6 +333,10 @@ def cli(tmp, arm):
              "leaves": 'open("new.txt", "w").close()\n', "misses": 'import os\nraise SystemExit(os.path.exists("new.txt"))\n',
              "rewrites": 'open("data.txt", "w").write("dirty, and changed")\n', "rereads": 'raise SystemExit(open("data.txt").read() != "dirty already")\n',
              "loose_writes": 'open("loose.txt", "w").write("a longer text")\n', "loose_reads": 'raise SystemExit(open("loose.txt").read() != "loose")\n',
+             "commits": 'import subprocess\nopen("data.txt", "w").write("in a commit")\nsubprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null", "commit", "-qam", "x"], check=True)\n',
+             "diffs": 'import subprocess\nsubprocess.run(["git", "diff", "--quiet", "HEAD"])\nsubprocess.run(["git", "add", "data.txt"], check=True)\n',
+             "folder": 'import os\nos.mkdir("empty")\n', "no_folder": 'import os\nraise SystemExit(os.path.exists("empty"))\n', "ok3": "",
+             "many": 'print("\\n".join("line %d" % i for i in range(100)))\nprint("w" * 5000)\nraise SystemExit(1)\n',
              "lean_writes": route % '"build", "X86"' + 'open("data.txt", "w").write("changed")\nraise SystemExit(r.returncode)\n',
              "lean_reads": route % '"build", "X86"' + 'raise SystemExit(r.returncode or open("data.txt").read() != "as committed")\n',
              "mixed": 'print("a finding of its own", flush=True)\n' + route % '"build", "X86"' + "raise SystemExit(r.returncode)\n", "says": 'print("what is wrong")\nraise SystemExit(1)\n',
@@ -321,10 +352,10 @@ def cli(tmp, arm):
     for a in (["init", "-q"], ["add", "scripts", "data.txt"], ["commit", "-q", "-m", "planted"]):
         subprocess.run([*git, *a], check=True, capture_output=True)
 
-    def run(names, *args, shell="", cut=False, env=None):
-        with open(os.path.join(repo, "scripts", "preflight.sh"), "w", encoding="utf-8") as fh:
+    def run(names, *args, shell="", cut=False, env=None, at=repo):
+        with open(os.path.join(at, "scripts", "preflight.sh"), "w", encoding="utf-8") as fh:
             fh.write("#!/bin/bash\n" + ANCHOR + shell + "".join(f"python3 scripts/g_{n}.py\n" for n in names) + ("set -u; echo $nowhere\n" if cut else "") + f'echo "{LAST} (planted)"\n')
-        r = subprocess.run([sys.executable, "scripts/preflight_pool.py", "--workers", "2", *args], cwd=repo, capture_output=True, text=True, env={**bare, **(env or {})})
+        r = subprocess.run([sys.executable, "scripts/preflight_pool.py", "--workers", "2", *args], cwd=at, capture_output=True, text=True, env={**bare, **(env or {})})
         return r.returncode, r.stdout + r.stderr
     # No git identity and no guessing one, as on a CI runner: an arm that leans on its author's reads red on the author's machine too.
     bare = {k: v for k, v in os.environ.items() if k not in ("SALTBUILD_LOCK", "EMAIL") and not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG"))}
@@ -366,6 +397,45 @@ def cli(tmp, arm):
     rc, out = run(["loose_writes", "loose_reads"], "--workers", "1")
     arm("CLI: nor a change to a file git does not track", rc == 0 and "fresh copy: " + g % "loose_writes" in out, (rc, out[-300:]))
     os.remove(os.path.join(repo, "loose.txt"))
+    rc, out = run(["commits", "reads"], "--workers", "1")
+    arm("CLI: nor what it commits", rc == 0 and "fresh copy: " + g % "commits" in out, (rc, out[-300:]))
+    rc, out = run(["folder", "no_folder"], "--workers", "1")
+    arm("CLI: nor an empty folder", rc == 0 and "fresh copy: " + g % "folder" in out, (rc, out[-300:]))
+    rc, out = run(["ok", "ok3", "writes", "reads"], "--workers", "1")
+    arm("CLI: after the third command as after the first", rc == 0 and "fresh copy: " + g % "writes" in out, (rc, out[-300:]))
+    rc, out = run(["lean", "lean_writes", "lean_reads"], "--read-lean", "--workers", "1")
+    arm("CLI: and after the second on the build lock", rc == 0 and "3 OK, of 3 commands" in out, (rc, out[-300:]))
+    linked = os.path.join(fleet, "linked")
+    subprocess.run([*git, "worktree", "add", "-q", "--detach", linked], check=True, capture_output=True)
+    index = os.path.join(repo, ".git", "worktrees", "linked", "index")
+    copy_tree(os.path.join(repo, ".lake"), os.path.join(linked, ".lake"))
+    with open(os.path.join(linked, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("dirty already")
+    held = lambda: (open(index, "rb").read(), os.stat(index).st_mtime_ns)
+    at = lambda *a: subprocess.run([*git[:-1], linked, *a], check=True, capture_output=True, text=True).stdout.strip()
+    was = held()
+    rc, out = run(["rewrites", "rereads"], "--workers", "1", at=linked)
+    arm("CLI: in a linked worktree the caller's index is read and never written, and a second change is still seen",
+        rc == 0 and "fresh copy: " + g % "rewrites" in out and was == held(), (rc, out[-300:]))
+    open(index + ".lock", "w", encoding="utf-8").close()
+    rc, out = run(["diffs"], at=linked)
+    os.remove(index + ".lock")
+    arm("CLI: nor by a gate's own `git diff` and `git add`, which a lock the caller holds does not stop", rc == 0 and was == held(), (rc, out[-300:]))
+    with open(os.path.join(linked, "data.txt"), "w", encoding="utf-8") as fh:
+        fh.write("as committed")
+    rc, out = run(["ok"], at=linked, shell='for f in $(git diff --name-only HEAD -- data.txt); do echo "  ⛔ FAIL uncommitted $f"; done\n')
+    arm("CLI: nor by preflight.sh's while the list is written, and an unchanged file of a fresh copy is not read as changed", rc == 0 and was == held(), (rc, out[-300:]))
+    at("checkout", "-q", "-b", "planted")
+    was = held(), at("rev-parse", "planted")
+    rc, out = run(["commits", "reads"], "--workers", "1", at=linked)
+    arm("CLI: and a commit made in a copy of it does not move the caller's branch", rc == 0 and "fresh copy: " + g % "commits" in out and was == (held(), at("rev-parse", "planted")), (rc, out[-300:]))
+    apart = os.path.join(fleet, "apart")
+    subprocess.run([*git[:-2], "clone", "-q", "--separate-git-dir", os.path.join(fleet, "apart.git"), repo, apart], check=True, capture_output=True)
+    rc, out = run(["ok"], "--list", at=apart)
+    arm("CLI: a `.git` file that is not a linked worktree's is refused", rc not in (0, 3) and "not a linked worktree's" in out, (rc, out[-300:]))
+    rc, out = run(["many"])
+    arm("CLI: the END of a long output is printed, 40 lines, and no line whole that is wider than 300",
+        rc == 1 and "the last 40 of the 101 line(s)" in out and "| line 61\n" in out and "| line 60\n" not in out and "| " + "w" * 300 + " ... (4700 more characters)" in out, (rc, out[-300:]))
     rc, out = run(["lean_writes", "lean_reads"], "--read-lean", "--workers", "1")
     arm("CLI: nor, on the build lock, what the one before it wrote", rc == 0 and "2 OK, of 2 commands" in out, (rc, out[-300:]))
     rc, out = run(["mixed"], "--accept-unread", g % "mixed")

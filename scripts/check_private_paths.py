@@ -162,6 +162,7 @@ the pushed delta's commit messages, and the delta's added/modified file lines.
 from __future__ import annotations
 
 import argparse
+import collections
 import contextlib
 import io
 import os
@@ -1455,10 +1456,30 @@ def _self_test_inner() -> int:
         if rc != 0 or "0 NEW residue" not in out:
             failures.append(f"tree_mode, two ACCEPTED rows and their findings, must be rc 0 (got {rc}, {out[:80]!r})")
         for what, line in (("a new line in an accepted FILE", "a new planted line"),
-                           ("an accepted LINE copied into another accepted file", one[0][2])):
+                           ("an accepted LINE copied into another accepted file", one[0][2]),
+                           ("an accepted line copied again into its OWN file (row 328)", two[1][2])):
             rc, out = _tree_run(two + [("other.md", "some shape", line)])
             if rc != 1 or "TREE RATCHET: 1 " not in out:
                 failures.append(f"tree_mode, two ACCEPTED rows and {what}, must red that one, rc 1 (got {rc}, {out[:80]!r})")
+        rc, out = _tree_run(two + [("other.md", "a second shape", two[1][2])])
+        if rc != 0 or "0 NEW residue" not in out:
+            failures.append(f"tree_mode, one accepted line that holds TWO shapes stands once, rc 0 (got {rc}, {out[:80]!r})")
+        rc, out = _tree_run(one)
+        if rc != 0 or "1 baseline entry no longer present" not in out:
+            failures.append(f"tree_mode must count a row whose line is gone as paid, rc 0 (got {rc}, {out[:120]!r})")
+        # The write: a line that stands twice gets a row for each standing (its own row kept verbatim), the arm then accepts
+        # exactly two, and a write after one copy is gone drops exactly one row.
+        for stand, rowsn in ((3, 3), (2, 2), (1, 1)):
+            many = one + [("other.md", "some shape", two[1][2])] * stand
+            globals()["tree_findings"] = lambda: many
+            with contextlib.redirect_stdout(io.StringIO()):
+                tree_mode(True)
+            live = [l for l in open(BASELINE, encoding="utf-8").read().split("\n") if l.startswith("other.md\t")]
+            rc, out = _tree_run(many)
+            rc2, out2 = _tree_run(many + [("other.md", "some shape", two[1][2])])
+            if len(live) != rowsn or rc != 0 or rc2 != 1 or "TREE RATCHET: 1 " not in out2:
+                failures.append(f"--tree --write-baseline over a line that stands {stand} time(s) must hold {rowsn} row(s) for it, "
+                                f"accept them and red one more (rows {len(live)}, rc {rc}, then {rc2})")
     finally:
         globals()["BASELINE"], globals()["tree_findings"] = _saved_baseline, _saved_findings
         shutil.rmtree(_tb, ignore_errors=True)
@@ -1875,7 +1896,8 @@ def _history_memory_arm(failures: list) -> str:
 # SO: A RATCHET. `private_paths_baseline.tsv` lists the ACCEPTED residue as
 # (file, line-sha16). `--tree` scans every tracked text file and REDS on any
 # finding NOT in the baseline -- new residue, or residue that moved (a moved
-# line hashes the same but its file changed; an edited line hashes anew).
+# line hashes the same but its file changed; an edited line hashes anew), or an
+# accepted line standing once more than it has rows (row 328, D610).
 # Baseline entries no longer present are reported as debt paid, never as a
 # failure. The baseline shrinks by `--write-baseline` after a real repair; it
 # grows only by the same explicit act, which is a reviewed diff, not a silent
@@ -1913,8 +1935,10 @@ def tree_rows(exclude_self: bool = True) -> list[tuple[str, str]]:
 
 
 def load_baseline():
-    """set of accepted (path, line-sha) pairs, or None when no baseline file exists.
+    """Counter of accepted (path, line-sha) pairs, one per row of the file, or None when no baseline file exists.
 
+    ⭐ A ROW ACCEPTS ONE STANDING OF ITS LINE (row 328, D610). As a set, a row accepted every copy of that line its file would
+    ever hold, so pasting an accepted line again was green here and red in the push and history arms.
     None and empty are DIFFERENT verdicts, exactly as in load_msg_baseline and
     load_history_baseline: a MISSING file plus findings means the ratchet was
     never armed here (arm it deliberately); an EMPTY one plus findings falls
@@ -1922,10 +1946,22 @@ def load_baseline():
     """
     try:
         with open(BASELINE, encoding="utf-8") as fh:
-            return {tuple(l.rstrip("\n").split("\t")[:2])
-                    for l in fh if l.strip() and not l.startswith("#")}
+            return collections.Counter(tuple(l.rstrip("\n").split("\t")[:2])
+                                       for l in fh if l.strip() and not l.startswith("#"))
     except FileNotFoundError:
         return None
+
+
+def standings(found) -> list:
+    """Row 328 (D610): each finding's (path, line-sha, n): its line is the n-th one with those bytes in its file. Counted per
+    shape, because one line can hold several and gives one finding for each."""
+    n: collections.Counter = collections.Counter()
+    out = []
+    for f, what, line in found:
+        k = (f, line_sha(line))
+        n[k, what] += 1
+        out.append((*k, n[k, what]))
+    return out
 
 
 def _tree_unarmed_fatal(baseline, finding_count: int) -> bool:
@@ -2000,8 +2036,14 @@ def tree_findings() -> list[tuple[str, str, str]]:
 
 def tree_mode(write: bool) -> int:
     found = tree_findings()
-    keys = {(f, line_sha(line)) for f, _, line in found}
+    stands = standings(found)
     if write:
+        nth: collections.Counter = collections.Counter()
+
+        def key_of(row):                         # the n-th row of a (file, sha) accepts that line's n-th standing
+            k = tuple(row.split("\t")[:2])
+            nth[k] += 1
+            return (*k, nth[k])
         # newline="" so a write on Windows does not emit CRLF into a byte-compared file
         # (jas's encoding-hygiene gate caught this when the ratchet was ported there: a file that
         # ships byte-identical to three repos must satisfy the STRICTEST repo's gates, not the
@@ -2012,8 +2054,8 @@ def tree_mode(write: bool) -> int:
             "(check_private_paths.py --tree).\n# file<TAB>line-sha16<TAB>what. "
             "Shrink it after a repair with --tree --write-baseline; a growth is a "
             "reviewed diff.\n",
-            lambda l: tuple(l.split("\t")[:2]),
-            [((f, line_sha(line)), f"{f}\t{line_sha(line)}\t{what}") for f, what, line in sorted(found)],
+            key_of,
+            [(k, f"{k[0]}\t{k[1]}\t{what}") for k, (_, what, _l) in sorted(zip(stands, found))],
             shrink=True)
         print(f"check_private_paths --write-baseline: {len(found)} accepted residue "
               f"line(s) in {len({f for f,_,_ in found})} file(s) in {os.path.basename(BASELINE)} "
@@ -2028,10 +2070,10 @@ def tree_mode(write: bool) -> int:
               f"with --tree --write-baseline (a reviewed act, not a fix).\n")
         print("\n".join(finding_lines(found)))
         return 1
-    if base is None:      # missing AND clean: not unarmed-fatal, and the set ops below need a set
-        base = set()
-    new = [f for f in found if (f[0], line_sha(f[2])) not in base]
-    paid = base - keys
+    if base is None:      # missing AND clean: not unarmed-fatal, and the counts below need a Counter
+        base = collections.Counter()
+    new = [f for f, (path, sha, n) in zip(found, stands) if n > base[path, sha]]
+    paid = list((base - collections.Counter((p, s) for p, s, _n in set(stands))).elements())
     if new:
         print(f"FAIL [gate {self_id()}] TREE RATCHET: {len(new)} private-record path(s) "
               f"in the tree that the baseline does not accept.\n")

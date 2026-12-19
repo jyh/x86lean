@@ -44999,6 +44999,69 @@ register. They are how compiled code combines and tests masks, so the masking la
 - **P4 HELD.** Every other unit reads ok, and 11 of the 123 are outside their own band, where at most 12 were allowed; 12 of 127 with the sweeps' single declarations counted as KZ10's were.
 - **P5, the landing:** `docs/delta-allowance-ledger.jsonl` has the step, written by `--record`, and it slides to this head, because nothing after 039d75c3 touches a `.lean` file or a profiler path.
 
+## D583 — Row 293 (O4): `kernel_delta.py` keeps each finished pass (`--passes DIR`), and a start the fleet wrapper never made costs one pass, not the run
+
+**Why.** KZ11, the kernel-cost reading for #279, ended on 2026-12-18 with rc 2 in its eighth and last pass. The box's door
+gate had refused ONE start of Lean (a latency reading of 512 ms against its limit of 500), so `saltbuild.sh` exited 75.
+`measure` held its readings in memory until the end, so the seven finished passes, about 8 hours, were lost. It was no
+verdict on the tree. That gate had refused on latency 2 times in 117,015 starts. Its limit protects the box and is not
+changed here.
+
+### 1. The change
+- **Retry.** `profile` raises `PassNeverStarted` when the profiler died on `lean_route`'s own refusal line for rc 75 or 76
+  (`lean_route.never_started_in`: the module's prefix and "Lean NEVER STARTED" on one line). `measure` then takes that pass
+  again WHOLE, at most 4 tries, 120 s apart, each printed. It is still `SystemExit(2)`, so `ku_delta.py`, which calls
+  `profile` and does not retry, refuses exactly as before.
+- **Every other exit is still final at its first:** a tree that does not compile, an unreadable profile, a wrapper whose
+  output grammar moved, a pass that misreports its scope. A second try there could hide a real failure.
+- **`--passes DIR`** keeps each finished pass as it ends (written beside, then renamed). A relaunch with the same DIR takes
+  only what is missing. It binds on the gate's command and on a shard's, and is refused where no pass is taken.
+- **A saved pass is reused only by its own run.** Its key is compared whole: base and head revisions, machine, shard, scope,
+  the gated modules, and a digest of the files that take a reading (`kernel_cost.py`, `lean_route.py`, and the shard plan
+  under `--shard`). Any difference, a hole, a pass out of ABBA order, more passes than the run takes, a file that does not
+  parse, or a directory that cannot be written REFUSES before a worktree is made. `--passes` beside a plant is refused.
+- **The record says it.** A retried pass carries `tries` and a reused one `reused`, in the readings and in a ledger row's
+  `conditions.passes`. Neither field appears in an ordinary run, so an ordinary row keeps its form.
+
+### 2. What it does not do
+- A resumed run's passes are not contiguous in time. ABBA cancels a linear drift within one launch, not across the pause.
+  The reader judges that from `conditions`; no verdict rule changed.
+- A reused pass is the SAME reading. An independent one needs a new DIR.
+- `ku_delta.py` takes two long passes and keeps neither. The window walk in `kernel_drift.py` calls `measure` without a
+  directory, so it gains the retry and not the saving. `kernel_delta_history.py` already writes each reading as it is taken.
+- Not driven on a real refused start: the wrapper's refusal is made by raising `lean_route`'s own exception, and the passes
+  are stubs. The driver KZ12 runs under, outside this tree, has the same two rules.
+
+### 3. Red first, and backwards
+- `--selftest` gains 18 arms (`passes_arms`) and `lean_route.py --selftest` three. The first is KZ11's shape: the last pass's
+  first start is refused, and the other three passes stand.
+- 24 single-edit mutants, each in its own copy of `scripts/`: 24 red, each at an arm that names what it broke; the unedited
+  control is green. Two rounds of the runner were discarded first: it searched for the wrong failure mark, then looked for
+  `lean_route.py` in the wrong directory, and the control's red is what showed the second.
+
+### 4. When it lands
+- `scripts/kernel_delta.py` is a profiler path (`kernel_drift.PROFILER_PATHS`). Landed on master before #279, it would change
+  master's reading digest, and #279's ledger row, measured from 262810ae, could not slide onto the new tip (D372). So it
+  lands AFTER #279 and before the next reading is launched. The step itself touches no `.lean` and is named by `--gap`,
+  not gated.
+
+### 5. CORRECTION, the same night: rc 75 is not always a start that never happened
+- KZ12, the same subject re-fired under the driver of §2, had its second pass stopped at 03:40:51 PST on 12-18. `lean_route` printed "Lean
+  NEVER STARTED", and the box's own log reads `YIELD door=1534ms`: its door gate KILLED a build 22 minutes into the pass, because the
+  front door it protects had been slow for three samples. The gate exits 75 for a refused start and for a yield alike.
+- The rule holds and its reason in §1 is too narrow. A yielded try also leaves no reading, so taking the pass again WHOLE mixes nothing
+  in; but Lean may have run. The comment in `kernel_delta.py` now says both.
+- The driver took the pass again two minutes later with pass 1 on disk: the first real use of the two rules, and KZ11's loss not repeated.
+- Not changed: `lean_route`'s sentence, which is right for a lock-wait abort and wrong for a yield. It needs the box's wrapper to say which.
+
+### 6. kent's read of #283: "only by its own run" was wider than the key (12-18 PST)
+- **F2, real.** A directory of a 1-repeat run gave a 3-repeat run two passes, and a key taken under another route to Lean or another thread count was the same key. The key has three more fields: the number of repeats; the route, with the wrapper's own bytes; and every variable
+  whose name starts `LEAN_`, `LAKE_` or `ELAN_`. Its digest covers every file of `scripts/` a reading passes through, `kernel_delta.py` among them.
+- **Each field errs toward refusing.** A comment edited in a tool, or in the wrapper, costs the saved passes. It never mixes a reading in.
+- **F3, real.** Three edits of the key passed the self-test: a constant digest, a digest of one file, and no shard. Each field is moved ALONE now and must move itself and no other; an arm refuses a field that has none; and the list of files is derived from the profiler's imports
+  and compared, so a file it starts to read through cannot be left out.
+- 16 mutants, each red, kent's three among them. §3's group of 18 arms is 42.
+
 ## D587 — Row 297 (O4): the preflight accounts for EVERY python command of ci.yml's build job
 
 **Why.** `preflight.sh` reads `ci.yml` three times, and each reader takes a shape: `--check*`, `--selftest` with the `.sh` and bare probes, and a
@@ -45052,6 +45115,53 @@ L1: five of D591's protections had no arm that fails when they are loosened. L3:
 
 The real `ci.yml` reads as before: 325 commands, 325 python words, 10 RUN, 6 SKIP, 0 UNREAD, 0 STALE.
 
+## D599 — Row 310 (O4): the census's own caveat, "an UPPER BOUND on form-level coverage", MEASURED for the first time; SEALED before the rule or the tool is written
+
+**Why.** Since D66 the document has said that an addressing mode or an operand shape the model lacks still counts as covered when the mnemonic
+matches, and that the error "is in the flattering direction and is not measured". A scratch pass over the corpus measured it on 12-18. It reads
+each instruction's operand shape and address with the census's own line parser and classifier; its total for every one of the ten columns, and its covered figure for the nine
+user-space ones, equal the published figures to the instruction.
+
+### 1. What it found
+1. **A true over-claim: 327 credited instances have a 32-bit ADDRESS size** (the `67` prefix: `leal (%ecx,%edx), %eax`), and `Ea` has no field that says so: its base and index
+   are 64-bit registers and its sum is never cut to 32 bits. ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6; the other columns none. 326 are `lea`, one is a `movl`.
+2. **An evidence gap, not an over-claim: 130,965 of the 11,295,463 covered instances (1.16 %) are in an operand shape that no differential vector runs,** over 85
+   (mnemonic, shape) pairs. The model has the forms; the claim "differentially tested" is the MNEMONIC's. The largest: `movw r16,m` 39,180, `shll %cl,r32` 22,491, `movswl m,r32` 20,648.
+3. **The same for addresses, and larger.** An index register occurs in 3 of the 1,835 vectors, each time at scale 4. No vector runs scale 1, 2 or 8, and the corpus uses each.
+
+### 2. The design
+1. **The rule.** A bucket of its own, `32-bit address size (67)`, out of scope, asked before every other bucket: whatever the register file, the address is what the model cannot say. It is read
+   from the operand text (a parenthesised 32-bit base or index), as the segment bucket is. `addr32 loop` and `jecxz` have no such operand and stay as they are: the model has both.
+2. **The tool.** `scripts/form_sweep.py` writes `docs/FORM-COVERAGE.md` and its JSON from the corpus: per operand shape and per address kind, the covered instances no vector runs. `--check` needs no
+   corpus: it re-derives the document from the JSON and from `Tests/Vectors.lean`, so a vector added (row 311) reds it until it is written again, and the gap cannot be quoted stale.
+3. An address kind is what `Ea.offset` computes: the segment, whether there is a base or RIP, the index's scale, and whether there is a displacement. `%rsp` and `%r12` need a SIB byte and `disp8` is not
+   `disp32`, but those are the decoder's facts (XED's, TRUSTBASE), so they are one kind here and the document says so.
+
+### 3. Predictions
+- **P1.** Covered falls by exactly 327 (§1.1's five columns; the kernel column by 0), the new bucket holds exactly those, and nothing else in the census moves but both stamps.
+- **P2.** The tool reproduces the scratch pass: 85 shapes and 130,965 instances, over 11,295,136 covered ones.
+- **P3.** The address kinds no vector runs hold more covered instances than the shapes do.
+- **P4.** Mutants, each caught by an arm of its own: the bucket asked after the register files; a 32-bit index alone (`(,%ecx,4)`) not seen; `(%eax)` matched inside a symbol or a comment;
+  a vector's shape read from its Lean text and not from its bytes; `--check` comparing the document and not the vectors.
+
+### 4. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD, to the instance.** Covered falls by 327: ffmpeg 190, vpx 86, x264 24, dav1d 21, glibc 6. The bucket holds exactly those; every column's total, every other bucket and the kernel column
+  are unmoved. Six new arms were red on the old rule. One old arm, `67 62 …` as a prefixed EVEX move, was an instance of the new bucket: its line keeps an arm, and a `64` prefix takes its place.
+- **P2 REFUTED by one pair.** 86 shapes and 131,648 instances, not 85 and 130,965, over the 11,295,136 sealed. The 683 are `rep retq`: the scratch pass keyed the mnemonic alone and
+  the tool keys what objdump prints, so the prefixed return is a form of its own, which no vector runs. The tool is right and the prediction was the scratch pass's.
+- **P3 HELD.** Addresses: 349,768 of 3,669,645 covered instances with an address (9.53 %), over 15 kinds; the vectors run 7 of the corpus's 22. Every kind with a scale of 1, 2 or 8 is among the 15.
+- **P4 HELD, after two arms were added.** The census's four mutants (§3's first three, and the bucket ruled in scope) are each caught by an arm of their own. Of the tool's eleven, two passed the first
+  selftest: a shape asked of every mnemonic, and `%riz` read as an index. Each has its arm now, 11 of 11. `--check` was driven on two plants in a clone: a vector added, and a corpus count changed; both red.
+- **What one vector is worth:** the first plant, `movw %ax, (%rbx,%rcx,2)`, takes 39,180 instances off the first table and 46,406 off the second.
+- ⚠️ **A reader of the census refused the new bucket, rightly.** `p2_roster.py` routes an out-of-scope key by its operand kind, and knew vector, segment and lock. This is the first out-of-scope bucket whose operands are
+  plain, so `leal (plain operand)` fell into the vector demand under a name no bucket carries, and the shared-denominator check stopped the run. It is routed out of the vector demand now, as a segment's is; an arm, red first.
+  The assembly class's gap rises by 321, so the roster's shares move in the second decimal.
+- **Owed to row 311:** the vectors. The page names them in order.
+
+### 5. kent's read of #283: `--check` had no arm (12-18 PST)
+- **F4, real.** §4 reports two plants made by hand, and nothing in `--selftest` called `check()`: it could return 0 always, and CI, which runs the one and then the other, stayed green. Six arms drive the function whole over planted files: a clean document; a vector added; a figure
+  edited, with the line it must name; a line added at the end; a census that counts one more; a census that cannot be read. Ten mutants, each red, kent's three among them.
+
 ## D602 — Row 313 (O4): a gate whose build was refused is UNREAD, never an expected red
 
 **Why.** The preflight's 334 commands are run side by side, in copies of the tree, by a pool that lived outside this repository. The gates that elaborate Lean would all want the one build lock, so the pool gave them a lock that refuses, and their reds were
@@ -45098,3 +45208,41 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **Declared and not changed,** in the tool's own text: a build whose wrapper was killed counts as never started, for it gave no verdict (N8); a build asked for through another door than `lean_route.py`, or by a child that lost the variable,
   in a gate that swallows the failure (L-d); the copies of a linked worktree share its one index and its refs (L-e); a leftover in a file git ignores.
 - 56 mutants, each red: the 37 of §4, and 19 for this section.
+
+### 6. kent's third read, taken in the next pull request: the question wrote what it read (12-18 PST)
+- ⛔ **M1, real, and new in §5.** `git diff` refreshes the index before it compares, and writes it back; `GIT_OPTIONAL_LOCKS=0` stops `git status` from that and not `git diff`. A linked worktree's copies have the caller's own index, so the pool rewrote it after every command, under its lock: no reading was
+  wrong, but a `git add` beside it could fail. `diff.autoRefreshIndex=false` leaves it alone. The arm runs the tool in a linked worktree and compares the index's bytes and its time.
+  ⛔ *(True of the question alone. `preflight.sh`'s own `git diff`, and any gate's, still wrote it: §7, which also takes that flag out.)*
+- **What a command leaves behind** now includes a commit and an empty folder. Not seen still: a file git ignores, and `.lake`, `run` and `vendor`.
+- **Arms for what had none:** the end of a long output and its width (a line is cut at 300 characters now); the third command as the first, and the second on the lock; a `$` that began a variable's name before a quote.
+- Declared: a build that a caller cut short with `timeout=`, in a gate that swallows it. No call passes one.
+- 65 mutants, each red: the 56 of §5, and nine for this section. 61 arms, 34 of them over the real command line.
+
+### 7. kent's read of #283: the index was still the caller's, so each copy has its own now (12-18 PST)
+- ⛔ **F1, real, and older than §6, whose claim was wider than its repair.** `preflight.sh` asks `git diff --name-only HEAD` for uncommitted `.lean` files while the list is written, in a copy whose `.git` file named its caller's git directory. Two passes over a linked worktree wrote its
+  index twice. §6's arm could not see it: its planted `preflight.sh` ran no `git diff`.
+- ⛔ **The flag is not the remedy.** Under `diff.autoRefreshIndex=false` git lists a file whose time alone changed. On that one line, in a fresh copy of this tree, it names 137 unchanged `.lean` files as uncommitted: the index is safe and the preflight reads red.
+- **The repair is of the copy, not of one question in it.** A copy of a linked worktree gets a git directory of its own: the files of that worktree's, with HEAD at the same commit and on no branch, and without a lock the caller holds. Nothing a command does there with
+  `git diff`, `git add` or `git commit` reaches the caller's index or its branch. §6's flag is gone, for the index it refreshes is the copy's. Two passes over a linked worktree leave the index's bytes and its time as they were.
+- **Declared and not changed:** the copies share its objects and refs, so a command that writes a ref by name writes the caller's. No script here reads its branch's name, which a copy no longer has.
+- Four arms, and one lock planted in the first of them; six mutants, each red: the old copy, the flag instead, the branch kept, the lock copied, the index left behind, and a `.git` file that is no linked worktree's taken for one.
+
+## D610 — Row 328 (O4): kent's LOWs on #279: four checks that were green with a rule removed, each with an arm that was red first, and a fifth that the stack had already closed
+
+**Why.** kent's read of the non-Lean half of #279 (D566, D567, D569) concurred, and listed what could be broken there with every gate green. No model file moves in this section and no figure changes.
+
+1. **The census's model load (L1).** `kmov_refusal` was driven as a function, and nothing drove the load that asks it: with the one call replaced by `None` every arm passed. `load_refusals` loads the whole model from a copy of the two files it reads, unchanged
+   (the same model) and then under 37 plants, one for each way the two files can disagree or one form can have two referees. Each must be refused in that refusal's own words.
+   - **The siblings were worse than the finding.** 38 mutants disable each refusal of the load, its call, or one side of its comparison. After the first arms eight were still green, none of them on kent's list: a row moved out of its section, a section or a table with no
+     rows, a T-bound or an MMX row that the main table holds too, a lane row with no VEX.256 row, an EVEX processor row that is a VEX.256 one. All 38 are red now.
+   - A comparison that asks one direction alone passed, at all three tables read by this rule (`Opmask:`, `EVEX bcst:`, `EVEX er:`): each has an arm with a name on the line alone.
+   - The opmask bucket is asked about each of k0 to k7 as the only mask register an instruction names.
+2. **The private-paths tree arm (L3).** A baseline row accepted every copy of its line that its file would ever hold, so pasting an accepted line again was green there (the push and history arms refused it). **A row accepts one standing of its line now.** One line of this file
+   stood three times, all three on master already; it has three rows. `--write-baseline` writes a row a standing and drops a row a repair. Nine mutants, each red. ⚠️ The same arm in the other repositories that carry this script still has the set.
+3. **Set BU's rows (L5).** `mk_kmask_rows.py` asked only that each (form, width) be present, so 38 of its 60 rows could go and a regeneration was green. `shapes()` holds what D567 §3's P2 says the set covers, per form and width: k0 and k7 on both sides, three offsets with the line
+   crossing among them, each GPR, the flags in at both values, the destination pre-seeded with ones. The set without any one of its 60 rows is refused.
+4. **`check_evex_elem.py`'s A4 (L7): nothing here.** The exclusion of `kmovTable` is printed and never checked on this tree. The next steps of the same stack had closed it before the read (row 280: the population is derived from the census's own `_decide`, and an exclusion that excludes nothing is red), so it
+   lands with them. An arm written here in the meantime would only have been replaced.
+5. **`shift_guard_redprobe.sh`.** A file that printed `true` and then failed read as a pass, because the pipeline returned `sed`'s exit code. Arms 1 and 4 ask for Lean's exit code too.
+
+**Not changed, and why.** The shapes the private-paths label says it does not see (another word between the two, the second in backticks, the reversed order), and a wrapped pair in an intermediate commit: each is declared in the tool's text. The three history rows that excuse this stack's own commits (L4) are D572 §2's.
