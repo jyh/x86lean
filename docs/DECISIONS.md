@@ -48378,3 +48378,29 @@ D599 sent the 32-bit address size out of the join, and no line of `docs/P2-ROSTE
 - `form_sweep.py --check` reds a column that the census does not have, and the kernel's. A missing clang, or a clang or objdump that fails, is a refusal (rc 2) that names the tool; the missing one had been reported as an unreadable page, and the failing one as a stale one.
 - 25 single-edit mutants, each red: 14 of `form_sweep.py`, 7 of the census, 4 of the roster. The first pass let three through (two roster conditions that hid each other, and a fixture whose wrong answer had the right number) and each has a plant of its own now.
 - ⛔ **Found on the way:** a corpus file that objdump refuses raised `SystemExit` inside a pool's worker. That ends the worker and its answer never comes, so the sweep would have waited for ever. It travels as an error now.
+
+## D619 — Row 340 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the 15 locked forms no vector runs
+
+**Why.** D618 §1: 824 covered instances carry a `lock` prefix in a form that only an unlocked vector has. The model's step for a locked form is its unlocked sibling's, and one processor cannot see the difference. What can be wrong is the edge: whether the form is accepted at all, at that width and with that source.
+
+### 1. The design
+1. **One vector a form,** 15, each the unlocked sibling that the table has, with the prefix: the same constructor, width and source, at `(%rbx)`, the swept quadword. Nothing is added to the model.
+
+| locked form | instances |
+|---|---:|
+| `cmpxchgl` `r32,m` | 490 |
+| `addl` `i,m` · `subl` `i,m` · `addq` `i,m` | 90 · 64 · 44 |
+| `xaddl` `r32,m` · `xaddb` `r8,m` | 58 · 41 |
+| `orl` `r32,m` · `addl` `r32,m` · `subl` `r32,m` | 9 · 8 · 1 |
+| `orq` `i,m` · `subq` `i,m` · `andl` `i,m` · `orl` `i,m` · `addb` `i,m` · `btsl` `i,m` | 6 · 5 · 4 · 2 · 1 · 1 |
+
+2. They are APPENDED to `vectors`, so no existing case moves and the old oracle records are reused where the case is the same byte for byte.
+3. **Not run, and said so:** the lockable mnemonics that the corpus never locks (`adc`, `btc`, `btr`, `sbb`, `xchg` with a written prefix, `xor`). They are 0 covered instances.
+
+### 2. Predictions
+- **P1.** x86isa runs all 15 and agrees on every case: 15 × 91 = 1,365 more, 180,664 in all and 154,274 in the main table, 0 unexplained, the 3,245 declared divergences unmoved, and every old case byte for byte as it was on both sides.
+- **P2.** `docs/FORM-COVERAGE.md` reads 0 operand shapes and 0 address kinds, with the prefix kept.
+- **P3.** No figure of the demand census moves: no mnemonic is new.
+- **P4.** Two narrower lockable lists are each caught by the new vectors, as refusals, and read ZERO on the table as it stood: one that takes a lock on `add`'s group, `xadd` and `cmpxchg` at 64 bits alone, and one that takes it on `add`'s group from a register source alone.
+- **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 2 %. Its K is the one `paris/r337-bitstr-pins` owes.
+- **WRONG IF** x86isa refuses one of the 15 or answers otherwise. Then the form was credited to a referee that does not run it.
