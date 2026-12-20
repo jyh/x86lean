@@ -468,18 +468,26 @@ def rule(kind, arg, fcw, fsw, ftw_byte, st_regs, flags, rax, mem, off, defect=No
         src_ne = phys_ne[src_p]
         step_dir = 1 if defect == "top-wrong-dir" else -1
         ntop = (top + step_dir) & 7
-        if phys_ne[ntop] and defect != "no-stack-fault":
+        # Q3 silicon (Intel i7-8700B + AMD EPYC 7763): underflow (empty source) takes
+        # precedence over overflow (full target ST(7)), setting C1 := 0.
+        if defect == "fld-of-over-uf" and phys_ne[ntop]:
             top = ntop
             phys_regs[top] = QNAN_INDEF
             phys_ne[top] = 1
             fsw |= 0x41
-            fsw = _set_c1(fsw, 0 if defect == "wrong-c1" else 1)
+            fsw = _set_c1(fsw, 1)
         elif (not src_ne) and defect != "no-stack-fault":
             top = ntop
             phys_regs[top] = QNAN_INDEF
             phys_ne[top] = 1
             fsw |= 0x41
             fsw = _set_c1(fsw, 1 if defect == "wrong-c1" else 0)
+        elif phys_ne[ntop] and defect != "no-stack-fault":
+            top = ntop
+            phys_regs[top] = QNAN_INDEF
+            phys_ne[top] = 1
+            fsw |= 0x41
+            fsw = _set_c1(fsw, 0 if defect == "wrong-c1" else 1)
         else:
             top = ntop
             phys_regs[top] = src_val
@@ -590,17 +598,22 @@ def rule(kind, arg, fcw, fsw, ftw_byte, st_regs, flags, rax, mem, off, defect=No
         if defect == "fcmov-inverted":
             cond = not cond
         pi = (top + i) & 7
-        if cond:
-            if ((not phys_ne[top]) or (not phys_ne[pi])) and defect != "no-stack-fault":
-                phys_regs[top] = QNAN_INDEF
-                phys_ne[top] = 1
-                fsw |= 0x41
-                fsw = _set_c1(fsw, 1 if defect == "wrong-c1" else 0)
-            else:
-                phys_regs[top] = phys_regs[pi]
-                fsw = _set_c1(fsw, 1 if defect == "wrong-c1" else 0)
-        else:
+        has_empty = (not phys_ne[top]) or (not phys_ne[pi])
+        # Q1 silicon (Intel i7-8700B + AMD EPYC 7763): stack underflow is checked
+        # unconditionally even when condition is FALSE, and C1 is cleared to 0 ONLY on
+        # underflow (preserved from pre-state otherwise).
+        if has_empty and defect != "no-stack-fault" and not (defect == "fcmov-false-no-fault" and not cond):
+            phys_regs[top] = QNAN_INDEF
+            phys_ne[top] = 1
+            fsw |= 0x41
             fsw = _set_c1(fsw, 1 if defect == "wrong-c1" else 0)
+        else:
+            if cond:
+                phys_regs[top] = phys_regs[pi]
+            if defect == "fcmov-clears-c1":
+                fsw = _set_c1(fsw, 0)
+            elif defect == "wrong-c1":
+                fsw ^= 0x0200
         fsw = _update_es_b(fcw, fsw)
 
     elif kind == "fldcw":
@@ -920,10 +933,8 @@ def textbook(kind, arg, fcw, fsw, ftw_byte, st_regs, flags, rax, mem, off):
     if kind == "fld_st":
         i = arg
         val, src_empty = st[i], empty[i]
-        # Target is ST(7) before push
-        if not empty[7]:
-            tb_push(val, 0)
-        elif src_empty:
+        # Q3 silicon: underflow (empty source) takes precedence over overflow (full ST(7))
+        if src_empty:
             top = (top - 1) & 7
             st = [QNAN_INDEF] + st[:7]
             empty = [False] + empty[:7]
@@ -1012,16 +1023,12 @@ def textbook(kind, arg, fcw, fsw, ftw_byte, st_regs, flags, rax, mem, off):
 
     elif kind == "fcmov":
         cc, i = arg
-        if _fcmov_cond(cc, flags):
-            if empty[0] or empty[i]:
-                st[0] = QNAN_INDEF
-                empty[0] = False
-                fsw = (fsw | 0x41) & ~0x0200
-            else:
-                st[0] = st[i]
-                fsw &= ~0x0200
-        else:
-            fsw &= ~0x0200
+        if empty[0] or empty[i]:
+            st[0] = QNAN_INDEF
+            empty[0] = False
+            fsw = (fsw | 0x41) & ~0x0200
+        elif _fcmov_cond(cc, flags):
+            st[0] = st[i]
         fsw = sync_es(fcw, fsw)
 
     elif kind == "fldcw":
@@ -1196,8 +1203,11 @@ WRONG = [
     ("no-denorm-flag",    "flds/fldl does not set DE on denormal"),
     ("fild-unsigned",     "filds/fildl/fildll reads memory unsigned"),
     ("const-trunc",       "rounded constants ignore RC and always truncate"),
-    ("fcmov-inverted",    "fcmovCC moves when condition is FALSE instead of TRUE"),
-    ("fxch-noop",         "fxch does not swap ST(0) and ST(i)"),
+    ("fcmov-inverted",     "fcmovCC moves when condition is FALSE instead of TRUE"),
+    ("fcmov-false-no-fault", "fcmovCC skips #IS underflow check when condition is FALSE"),
+    ("fcmov-clears-c1",    "fcmovCC clears C1 to 0 when no underflow occurs"),
+    ("fld-of-over-uf",     "fld st(i) gives overflow C1=1 precedence over underflow"),
+    ("fxch-noop",          "fxch does not swap ST(0) and ST(i)"),
     ("fabs-fchs-noop",    "fabs/fchs leaves sign bit unchanged"),
     ("fnstenv-no-mask",   "fnstenv does not mask FCW[5:0] after storing"),
     ("fldenv-no-retag",   "fldenv keeps loaded 2-bit tags instead of recomputing"),
@@ -1231,6 +1241,12 @@ def applies(fn, kind, arg, defect):
         return kind in CONST_RULE
     if defect == "fcmov-inverted":
         return kind == "fcmov" and arg[1] != 0
+    if defect == "fcmov-false-no-fault":
+        return kind == "fcmov" and arg[1] in (1, 2)
+    if defect == "fcmov-clears-c1":
+        return kind == "fcmov" and (arg[1] % 2 == 1)
+    if defect == "fld-of-over-uf":
+        return kind == "fld_st" and arg in (0, 2, 5)
     if defect == "fxch-noop":
         return kind == "fxch_st" and arg != 0
     if defect == "fabs-fchs-noop":
@@ -1728,6 +1744,50 @@ def build():
     _add("q9_fldl_norm_dm0_wait_ok", "x87_q9_fldl_wait", fcw=0x037D, top=4,
          st_ne=[True, True, False, False, False, False, False, False],
          off=0, payload=(0x3FF0000000000000).to_bytes(8, "little"), note="Q9")
+
+    # ------------------------------------------------------------------
+    # 15. Second-form confirmation rows for MISSED Q1 & Q3 predictions, plus Q8 CC completeness
+    #     (appended after original 464 rows so no existing row is perturbed)
+    # ------------------------------------------------------------------
+    # Q1: confirm underflow clears pre-seeded C1=1 -> 0 even when condition is FALSE, and
+    # non-faulting fcmovCC preserves C1=1 alongside printed C3/C2/C0 across extra registers/opcodes.
+    ne_st3_e = [True] * 8; ne_st3_e[3] = False
+    ne_st0_e = [False] + [True] * 7
+    ne_st5_e = [True] * 8; ne_st5_e[5] = False
+    _add("q1_fcmovne_st3_f_srce_c1", "x87_fcmovne_st3", top=5, fsw_low=0x4700, st_ne=ne_st3_e, flags=ZF_BIT, note="Q1")
+    _add("q1_fcmovb_st4_f_dste_c1",  "x87_fcmovb_st4",  top=2, fsw_low=0x4700, st_ne=ne_st0_e, flags=0, note="Q1")
+    _add("q1_fcmovu_st5_t_srce_c1",  "x87_fcmovu_st5",  top=6, fsw_low=0x4700, st_ne=ne_st5_e, flags=PF_BIT, note="Q1")
+    _add("q1_fcmovnb_st6_f_full_c1", "x87_fcmovnb_st6", top=1, fsw_low=0x4700, st_ne=[True] * 8, flags=CF_BIT, note="Q1")
+    _add("q1_fcmovnbe_st7_t_full_c1", "x87_fcmovnbe_st7", top=4, fsw_low=0x4700, st_ne=[True] * 8, flags=PF_BIT, note="Q1")
+
+    # Q3: second and third distinct opcodes (D9 C5, D9 C0) at TOP=3 and TOP=7 with pre-seeded C1=1,
+    # confirming simultaneous target-full + source-empty actively clears C1 -> 0 (underflow precedence).
+    ne_st5_both = [True, True, True, True, True, False, True, True]
+    ne_st0_both = [False, True, True, True, True, True, True, True]
+    _add("q3_fld_st5_of_and_uf", "x87_fld_st5", top=3, fsw_low=0x4700, st_ne=ne_st5_both, note="Q3")
+    _add("q3_fld_st0_of_and_uf", "x87_fld_st0", top=7, fsw_low=0x0200, st_ne=ne_st0_both, note="Q3")
+
+    # Q8: print undefined C0/C2/C3 (and defined C1=1->0 or preserved C1) from fsw_low=0x4700 across remaining families
+    _add("q8_cc_fld_st1",  "x87_fld_st1",  top=3, fsw_low=0x4700, st_ne=[True] * 7 + [False], note="Q8")
+    _add("q8_cc_fstp_st1", "x87_fstp_st1", top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, note="Q8")
+    _add("q8_cc_fldl",     "x87_fldl",     top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=(0x3FF0000000000000).to_bytes(8, "little"), note="Q8")
+    _add("q8_cc_fldt",     "x87_fldt",     top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=V_POS_NORM[1].to_bytes(8, "little") + V_POS_NORM[0].to_bytes(2, "little"), note="Q8")
+    _add("q8_cc_fstpt",    "x87_fstpt",    top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, off=0, note="Q8")
+    _add("q8_cc_filds",    "x87_filds",    top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=(7).to_bytes(2, "little"), note="Q8")
+    _add("q8_cc_fildl",    "x87_fildl",    top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=(7).to_bytes(4, "little"), note="Q8")
+    _add("q8_cc_fildll",   "x87_fildll",   top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=(7).to_bytes(8, "little"), note="Q8")
+    _add("q8_cc_fld1",     "x87_fld1",     top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, note="Q8")
+    _add("q8_cc_fldz",     "x87_fldz",     top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, note="Q8")
+    _add("q8_cc_fldcw",    "x87_fldcw",    top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4,
+         off=0, payload=(0x037F).to_bytes(2, "little"), note="Q8")
+    _add("q8_cc_fnstcw",   "x87_fnstcw",   top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, off=0, note="Q8")
+    _add("q8_cc_fnclex",   "x87_fnclex",   top=3, fsw_low=0xC7FF, st_ne=[True] * 4 + [False] * 4, note="Q8")
+    _add("q8_cc_fwait",    "x87_fwait",    top=3, fsw_low=0x4700, st_ne=[True] * 4 + [False] * 4, note="Q8")
 
 
 def _row_eq(a, b, check_env, check_q7):
