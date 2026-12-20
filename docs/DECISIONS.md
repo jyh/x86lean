@@ -48721,4 +48721,4 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 ### 2. A red D634 made, found by the whole list (12-19, paris z88)
 - `census_redprobe.py` reds slice 4 of 6 with a NameError, `_cls`. Its mutant "`ext_table` grows a second copy of the covered/not-covered test" replaces the `_decide` call with a copy of the covered test, and D634's labelled split reads `_decide`'s class from that same line. The probe died before it reached a verdict.
 - The mutant keeps the class from `_decide` now, so what it duplicates is still only the COVERED test. With that, the probe reads PASS: control + 198 mutations, every one caught.
-- ⚠️ D634 was pushed after the twelve doc gates and the census self-test, not the whole preflight list. It was found when T0's list (D635) ran above it. The list is run whole on this branch before its PR.
+- ⚠️ D634 was pushed after the twelve doc gates and the census self-test, not the whole preflight list. It was found when the whole list of the branch above it (row 324's) ran. The list is run whole on this branch before its PR.
