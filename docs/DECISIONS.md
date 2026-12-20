@@ -48364,3 +48364,95 @@ A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file)
 - **The line.** `X86/Coverage.lean` is changed by 14 of the window's decisions (D573 to D609), derived by `file_decisions` and never typed. An `ms` line for `X86.Coverage` at base 502f36361 is written by script beside the other four `ms` lines. ku is unchanged.
 - **Replayed on this run's own 16 shards,** at the pull request's merge ref dbe7c5c17, which is the pair the shards measured. Without the line: per-batch rc 1, delta-accept rc 1, `X86.Coverage` still red. That is CI's reading, reproduced. With it: rc 0. `X86.Coverage` reads share 0.040 of a 185.1 ms window, printed under its allowance by its median.
 - ⚠️ **The rule's gap, stated:** the lines were derived from the units one run read red. A unit whose band straddles its budget can read red in one draw and ok in another. The window's touched units that are not lined are each `ok` in both runs at a margin (Tests.Vectors +78 against 159.4, X86.Theorems +95 against 1,361.5), so I write no line for them. A unit that reds in a later draw gets its line the same way, by script.
+
+## D640 — Row 309 (O4), SEALED BEFORE ANY SILICON OR LEAN: x87 X1 and X2 (moves, constants, exchanges and control words)
+
+**Why and scope.** The corpus holds 15,693 userland x87 instructions (glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4) and 18 in the kernel, over 186 printed forms. Scope for this wave is X1 (moves, constants, exchanges) and X2 (control, environment, status, classify): NO floating-point arithmetic, NO narrowing store (X3, 143), NO floating-point compare (X4, 3,864). `ffreep` (3 userland instances) has no page in Intel SDM `325462-093US` and stays out. Target: **11,683** of 15,693 userland instances (residue 4,010) and **14** of 18 kernel instances (X1 3, X2 11).
+
+**Source read and logged (`PROVENANCE.md`).** Intel 64 and IA-32 Architectures SDM, Combined Volumes 1–4, Order Number `325462-093US` (September 2026), sha256/16 `a4a62e6a7ba11a76` (containing Vol. 1 `253665-093US`). Every volume, section and table number below refers to `325462-093US`.
+
+### 1. The forms
+- **X1 (10,791 userland, 3 kernel):**
+  - `fstp st(i)` (`DD D8+i`, i = 0..7; 2,548), `fldt m80fp` (`DB /5`; 2,532), `fxch st(i)` (`D9 C8+i`, i = 0..7; 1,712), `fstpt m80fp` (`DB /7`; 1,276), `fld st(i)` (`D9 C0+i`, i = 0..7; 982)
+  - `fabs` (`D9 E1`; 354), `fchs` (`D9 E0`; 196)
+  - `fldz` (`D9 EE`; 315), `fld1` (`D9 E8`; 236), and the five rounded constants (`fldl2t` `D9 E9`, `fldl2e` `D9 EA`, `fldpi` `D9 EB`, `fldlg2` `D9 EC`, `fldln2` `D9 ED`; 8)
+  - `flds m32fp` (`D9 /0`; 293), `fldl m64fp` (`DD /0`; 56)
+  - `fildll m64int` (`DF /5`; 143), `fildl m32int` (`DB /0`; 55), `filds m16int` (`DF /0`; 2)
+  - `fcmovCC st(i)` (all 8 conditions: `b`/`e`/`be`/`u` at `DA C0+i`/`C8+i`/`D0+i`/`D8+i` and `nb`/`ne`/`nbe`/`nu` at `DB C0+i`/`C8+i`/`D0+i`/`D8+i`, i = 0..7; 83)
+- **X2 (892 userland, 11 kernel):**
+  - `fldcw m2byte` (`D9 /5`; 297), `fnstsw %ax` (`DF E0`; 191) and `fnstsw m2byte` (`DD /7`; 3), `fxam` (`D9 E5`; 162), `fnstcw m2byte` (`D9 /7`; 123), `fnstenv m28byte` (`D9 /6`; 36), `fldenv m28byte` (`D9 /4`; 35), `wait`/`fwait` (`9B`; 29), `fnclex` (`DB E2`; 16), `fninit` (`DB E3`; 6 kernel).
+
+### 2. The state (decided: arm B)
+`Mmxs` already holds `mm0..mm7` (bits 63:0 of physical registers R0–R7), `fpTag` (16 bits) and `fpTop` (3 bits). Arm B adds **one new nested field on `Cpu`**, `x87 : X87 := {}`, holding `hi0..hi7 : BitVec 16` (bits 79:64 of physical R0–R7), `fcw : BitVec 16 := 0x037F`, and `fsw` without TOP (TOP stays `fpTop` in `Mmxs`; the full 16-bit status word is assembled on store). Per Vol. 1 §8.1.7, the architectural tag state is emptiness alone (11B vs non-empty): `fldenv` retains only emptiness per slot and `fnstenv` recomputes valid/zero/special from register contents (Vol. 2A `FXSAVE` Table 1-41). Every MMX write (`setMm`) sets `hi := 0xFFFF` on the written physical register (Vol. 1 §9.6.2).
+
+### 3. The four forks (all decided before silicon)
+1. **Undefined condition codes (C0, C2, C3, and C1 where Vol. 1 Table 8-1 / Vol. 2 leaves it undefined):** DECIDED. Supplied by the undefined-bit oracle, as AF is. Silicon rows mask them from comparison and print what each processor actually leaves in them (Q8).
+2. **The control word:** DECIDED. It is data: `fldcw` and `fldenv` store any word, a cleared mask bit included. The model halts, by name, only where an exception would be DELIVERED: a form raises an exception whose mask bit is clear, or a waiting form meets an exception already flagged and unmasked.
+3. **`fnstenv`'s pointers (FIP, FCS, FOP, FDP, FDS — bytes 12..27 of the 28-byte protected/64-bit image):** DECIDED. Not modelled; the oracle gives them, and `TRUSTBASE.md` says so. `fldenv` reads and drops them. Silicon rows compare bytes 0..11 and print bytes 12..27.
+4. **Reserved bits of the control word:** DECIDED BY RULE. The model stores what both vendors read back under Q5: a bit both read as a constant is that constant, a bit both store is stored, and any bit the two vendors read back differently comes from the oracle, with `TRUSTBASE.md` saying so.
+Also decided: arm B state, and `ffreep` stays out.
+
+### 4. Nine questions for silicon (Q1–Q9), sealed with rules and falsifiers BEFORE any hardware run
+
+- **Q1 — `fcmovCC` with a FALSE condition and an empty `ST(i)` or `ST(0)` (and C1 without fault).**
+  - *Manual (`325462-093US` Vol. 2A `FCMOVcc`, pp. 3-322–3-323; Vol. 1 Table 8-1, p. 8-5; §8.5.1.1, p. 8-26):* **SILENT** on whether `#IS` (stack underflow) is checked when `condition` is FALSE, and silent on C1 when no underflow occurs (Table 8-1 places `FCMOVcc` in the "Roundup or #IS" row while Vol. 2A says only `C1: Set to 0 if stack underflow occurred`).
+  - *Sealed prediction:* Following Vol. 2A's `Operation` (`IF condition TRUE THEN ST(0) := ST(i); FI`), when `condition` is FALSE, `fcmovCC` raises NO `#IS` (`IE=0, SF=0`), leaves `ST(0)` and its tag unchanged even if `ST(i)` or `ST(0)` is empty, and sets `C1 := 0`. When `condition` is TRUE and either `ST(i)` or `ST(0)` is empty, it raises `#IS` (`IE=1, SF=1, C1=0`), writes QNaN indefinite (`FFFF:C000000000000000`) to `ST(0)` and marks `ST(0)` non-empty. When `condition` is TRUE and both are non-empty, `ST(0) := ST(i)` verbatim (including SNaN/denormal/unsupported) and `C1 := 0`.
+  - *Falsifier:* Any `#IS` (`IE=1` or `SF=1`) or write to `ST(0)` when `condition` is FALSE; or absence of `#IS` when `condition` is TRUE and `ST(0)` or `ST(i)` is empty; or `C1` left at `1` when pre-seeded `1` and no fault occurs.
+
+- **Q2 — Stale sign bit reported by `fxam` on an empty register, after `fstp` and after `fninit`.**
+  - *Manual (`325462-093US` Vol. 2A `FXAM`, p. 3-405; `FST/FSTP`, p. 3-386; `FINIT/FNINIT`, p. 3-345):* `FXAM` states C1 is set to the sign bit of `ST(0)` regardless of whether the register is empty or full, and Empty yields `(C3, C2, C0) = (1, 0, 1)`. `FNINIT` leaves data registers unchanged and tags all empty with `TOP := 0`; `FSTP` marks old `ST(0)` empty and increments `TOP`. The manual does not trace the two-instruction sequence explicitly.
+  - *Sealed prediction:* Both in `fstp` followed by `fxam` (when the post-pop `ST(0)` is empty and holds a pre-seeded negative or positive value) and in `fninit` followed by `fxam` (when physical `R0` holds a pre-seeded negative or positive value), `fxam` sets `(C3, C2, C0) = (1, 0, 1)` (Empty) and sets `C1` to bit 79 (the stale sign bit) of the underlying register now at `ST(0)` (`1` for negative, `0` for positive).
+  - *Falsifier:* `C1 = 0` when the empty `ST(0)` holds a pre-seeded bit 79 = `1` (after `fstp` or `fninit`), or `(C3, C2, C0) ≠ (1, 0, 1)`.
+
+- **Q3 — Stack overflow and underflow (`#IS`, masked): destination of QNaN indefinite (`FFFF:C000000000000000`), TOP, tag emptiness, C1, `fxch` with one or both sides empty, and SF stickiness.**
+  - *Manual (`325462-093US` Vol. 1 §8.5.1, §8.5.1.1, Table 8-10, pp. 8-26–8-27; Vol. 1 §8.1.3.4, p. 8-6; Vol. 2A `FLD`, `FILD`, `FLD1..FLDZ`, `FSTP`, `FABS`, `FCHS`, `FXCH`):*
+    - *Overflow (masked):* push (`fld`, `flds`, `fldl`, `fldt`, `fild*`, `fld1..fldz`) when `R[(TOP-1) mod 8]` is non-empty sets `TOP := (TOP-1) mod 8`, writes `FFFF:C000000000000000` to new `ST(0)` (tag stays non-empty), sets `IE := 1, SF := 1, C1 := 1`. When `fld st(i)` has BOTH target full and `ST(i)` empty, overflow takes precedence (`C1 := 1`).
+    - *Underflow (masked):* `fld st(i)` with empty `ST(i)` and empty target decrements `TOP`, writes QNaN indefinite to new `ST(0)` (marks non-empty), sets `IE := 1, SF := 1, C1 := 0`. `fstpt m80fp` with empty `ST(0)` stores QNaN indefinite (10 bytes) to memory, pops (`TOP := (TOP+1) mod 8`, old `ST(0)` stays empty), sets `IE := 1, SF := 1, C1 := 0`. `fstp st(i)` with empty `ST(0)` writes QNaN indefinite to `ST(i)` (non-empty for `i ≠ 0`; for `i = 0` writes QNaN indefinite to old `ST(0)`'s data and then pops leaving it empty), pops (`TOP := (TOP+1) mod 8`), sets `IE := 1, SF := 1, C1 := 0`. `fabs`/`fchs` with empty `ST(0)` write QNaN indefinite to `ST(0)`, mark it non-empty, keep `TOP`, set `IE := 1, SF := 1, C1 := 0`.
+    - *`fxch` with one or both empty (Vol. 1 Table 8-10, p. 8-27):* loads each empty operand with QNaN indefinite (marking it non-empty), then exchanges `ST(0)` and `ST(i)`, keeps `TOP`, sets `IE := 1, SF := 1, C1 := 0`.
+    - *SF stickiness (Vol. 1 §8.1.3.4, §8.5.1):* an invalid-arithmetic-operand exception (`flds`/`fldl` of SNaN) sets `IE := 1` and does NOT clear a pre-existing `SF = 1`.
+  - *Falsifier:* Any disagreement in register/memory value, `TOP`, tag emptiness, `IE`, `SF`, or `C1` across these cases.
+
+- **Q4 — The five rounded constants (`fldl2t`, `fldl2e`, `fldpi`, `fldlg2`, `fldln2`) at all four RC values (RN=00, RD=01, RU=10, RZ=11): 20 values.**
+  - *Manual (`325462-093US` Vol. 2A `FLD1/.../FLDZ`, pp. 3-354–3-355; Vol. 1 §8.3.8, p. 8-21):* States an internal 66-bit constant is rounded by RC to 80-bit double extended precision, with no `#P` (`PE` unchanged) and `C1 := 0` (not roundup). **SILENT** on whether bit 66 of `fldlg2`'s internal constant is a sticky bit (OR of trailing bits) or a raw 66th bit. Computing all five constants to >200 bits by two independent series shows exact 64-bit rounding and literal 66-bit double-rounding agree on 19 of the 20 values and differ on ONE: `fldlg2` at RC = RN (`00`), where exact rounding (equivalently 64 significand + guard + sticky = 66 bits) gives `3FFD:9A209A84FBCFF799` while literal 66-bit intermediate rounding gives `3FFD:9A209A84FBCFF798`.
+  - *Sealed prediction:* All 20 values equal exact mathematical rounding to 64-bit significand under RC (64 + guard + sticky = 66 bits), with `PE` unchanged and `C1 := 0`. Specifically, **`fldlg2` at RC = RN (00) reads `3FFD:9A209A84FBCFF799`** (matching the IEEE guard+sticky 66-bit constant design and the 8087/287 nearest-even constant).
+  - *Falsifier:* `fldlg2` at RC = RN reading `3FFD:9A209A84FBCFF798` (literal 66-bit non-sticky), or any of the other 19 values differing, or `PE` set, or `C1 = 1`.
+
+- **Q5 — `fldcw` of reserved bits of FCW (bits 6, 7, 13, 14, 15, infinity control bit 12, and reserved PC = `01B`), read back by `fnstcw` and `fxsave64`.**
+  - *Manual (`325462-093US` Vol. 1 §8.1.5 Fig. 8-6, Table 8-2, §8.1.6, pp. 8-7–8-8; Vol. 2A `FLDCW`, p. 3-356):* Marks bits 6, 7, 13, 14, 15 and PC=`01B` reserved and bit 12 ignored; **SILENT** on read-back behavior.
+  - *Sealed prediction:* Bits 0..5, 8..11 (including PC=`01B`), and 12 (X) are stored as written; bit 6 is forced to `1`; bit 7 and bits 15:13 are forced to `0` — i.e., read-back equals `(written & 0x1F3F) | 0x0040`, identical on both vendors.
+  - *Falsifier:* Any reserved bit reading back differently from `(written & 0x1F3F) | 0x0040` on either vendor, or the two vendors disagreeing (in which case Fork 4's rule routes the differing bit(s) to the oracle).
+
+- **Q6 — `fldenv` with tags disagreeing with register contents, then `fnstenv`; plus the upper 16 bits of the 32-bit slots of `fnstenv` (bytes 2–3, 6–7, 10–11).**
+  - *Manual (`325462-093US` Vol. 1 §8.1.7, p. 8-9; §8.1.10 Fig. 8-9, p. 8-11; Vol. 2A `FLDENV`, p. 3-358; `FSTENV/FNSTENV`, p. 3-390; `FXSAVE` Table 1-41, p. 3-415):* §8.1.7 states `FLDENV` uses the loaded tag only for empty (`11B`) vs non-empty and sets non-empty tags from register contents. Fig. 8-9 leaves bits 31:16 of the 32-bit FCW, FSW, FTW and FDS slots blank (**SILENT** on what `fnstenv` writes there). Also Vol. 2A `FNSTENV` Description states all exceptions are masked after storing, while its `Operation` pseudo-code omits the masking.
+  - *Sealed prediction:*
+    1. After `fldenv` loads non-empty tags (`00B`) over registers containing normal, zero, infinity, QNaN, SNaN, denormal, pseudo-denormal, and unsupported encodings, `fnstenv` stores recomputed 2-bit tags matching Vol. 2A Table 1-41 (`00` valid for normal, `01` zero for `±0`, `10` special for inf/NaN/denormal/pseudo-denormal/unsupported), while any register loaded with `11B` reads back `11B` regardless of its data bits.
+    2. `fnstenv` stores the PRE-masking FCW into bytes 0–1 and then masks bits 0..5 of the live FCW (`FCW |= 0x003F`).
+    3. Into a buffer pre-filled with `0xA5`, `fnstenv` writes **`0xFFFF`** into bytes 2–3, 6–7, and 10–11 (upper 16 bits of the FCW, FSW, and FTW 32-bit slots). Bytes 12..27 are printed and not compared (Fork 3).
+  - *Falsifier:* Any tag not matching Table 1-41; live FCW not masked (`0x003F`) after `fnstenv`; or bytes 2–3, 6–7, or 10–11 reading `0x0000` or unchanged `0xA5A5` instead of `0xFFFF`.
+
+- **Q7 — Bits 79:64 after an MMX write (`movq (%rbx), %mm0`, `movd %eax, %mm0`), after `emms`, and after an MMX store (`movq %mm0, (%rbx)`), read via both `fxsave64` and `fstpt`.**
+  - *Manual (`325462-093US` Vol. 1 §9.6.2, p. 9-9; Vol. 2A `EMMS`, p. 3-282; `FXSAVE` Table 1-40, p. 3-414):* §9.6.2 states an MMX write sets bits 79:64 of the written register to all ones (`0xFFFF`), sets `TOP := 0`, and marks all tags valid (`00B`). `FXSAVE` Table 1-40 calls the high 16 bits "reserved" when saving MMX state, so Q7 reads them with `fstpt` as well.
+  - *Sealed prediction:*
+    1. `movq (%rbx), %mm0` and `movd %eax, %mm0` set `TOP := 0`, all tags non-empty (`0xFF`), `R0[63:0]` to the written quadword (zero-extended for `movd`), and **`R0[79:64] = 0xFFFF`** (identical via both `fxsave64` and `fstpt`), leaving `R1..R7[79:64]` unchanged.
+    2. `emms` sets `TOP := 0` (D410) and all tags empty (`0x00`), leaving all eight registers' bits 79:0 (including 79:64) unchanged.
+    3. `movq %mm0, (%rbx)` sets `TOP := 0` and all tags non-empty (`0xFF`) (D402), writes `R0[63:0]` to memory, and leaves `R0[79:64]` UNCHANGED (identical via both `fxsave64` and `fstpt`).
+  - *Falsifier:* `R0[79:64] ≠ 0xFFFF` after an MMX write (via `fxsave64` or `fstpt`), any unwritten register's bits 79:64 altered, or `R0[79:64]` altered by `emms` or `movq %mm0, (%rbx)`.
+
+- **Q8 — Undefined C0, C2, C3 (and C1 where undefined) printed after each form; `fxam` on every class including pseudo-denormal and every unsupported encoding.**
+  - *Manual (`325462-093US` Vol. 1 Table 8-1, pp. 8-5–8-6; §8.2.2 Table 8-3, pp. 8-14–8-15; Vol. 2A `FXAM` Table 1-38, p. 3-405; Vol. 2D `WAIT/FWAIT`, p. 6-1):* Table 1-38 maps the 7 classes to `(C3, C2, C0)`. Vol. 1 §8.2.2 states pseudo-denormals (exponent 0, integer bit 1) are handled as denormals, while pseudo-NaNs, pseudo-infinities, and unnormals (exponent `≠ 0`, integer bit 0) are unsupported. `FXAM` does not explicitly mention pseudo-denormals (**SILENT** on whether `fxam` groups them with Denormal or Unsupported).
+  - *Sealed prediction:*
+    1. `fxam` classifies positive and negative pseudo-NaN, pseudo-infinity, and unnormal as Unsupported `(0, 0, 0)` with `C1 = sign`, and classifies **pseudo-denormal** (both `frac = 0` and `frac ≠ 0`, both signs) as **Denormal `(1, 1, 0)`** with `C1 = sign`.
+    2. For forms leaving C0/C2/C3 (or all four C0–C3 for `fldcw`, `fnclex`, `fnstcw`, `fnstenv`, `fnstsw`, `wait`) undefined, Fork 1 masks them from comparison and prints what each processor writes from both `0000` and `1111` pre-states; we predict processors preserve those undefined bits from the pre-state (observational; masked by Fork 1).
+  - *Falsifier:* `fxam` reporting `(0, 0, 0)` or `(0, 1, 0)` instead of `(1, 1, 0)` on a pseudo-denormal, or disagreeing with Table 1-38 on any other class.
+
+- **Q9 — `fldl` (and `flds`) of a denormal with `DM = 0` (denormal exception unmasked): is the value pushed?**
+  - *Manual (`325462-093US` CONTRADICTION):* Vol. 2A `FLD` (p. 3-352, NOTE) states that when `FLD` loads a denormal with `DM = 0`, `#D` is flagged **and the value is still pushed onto the x87 stack**. Vol. 1 §8.5.2 (p. 8-28) states that when `#D` is unmasked, `DE` is set, the handler is invoked, and **TOP and source operands remain unchanged**.
+  - *Sealed prediction:* **Vol. 2A's NOTE holds on silicon:** `fldl` (and `flds`) of a denormal with `DM = 0` sets `DE := 1, ES := 1, B := 1, C1 := 0`, does NOT fault synchronously, and **still decrements `TOP`, marks the new `ST(0)` non-empty, and pushes the normalized 80-bit value** (read immediately via non-waiting `fxsave64`). A subsequent waiting instruction (`fwait`) then delivers `#MF` (`SIGFPE`). (In the Lean model, Fork 2 halts on unmasked exception delivery regardless.)
+  - *Falsifier:* `TOP` remaining unchanged and the target register remaining empty after `fldl`/`flds` with `DM = 0` (Vol. 1 §8.5.2 winning), or `fldl`/`flds` itself trapping with `SIGFPE` before `fxsave64`, or the subsequent `fwait` failing to raise `SIGFPE`.
+
+### 5. Additional rules and predictions sealed for Stage 1 (silicon) and Stages 2–3 (Lean)
+- **P1 (silicon, Stage 1).** Zero disagreements across all X1 + X2 + Q1–Q9 rows on at least one Intel and one AMD processor (with any Q1–Q9 surprise recorded as MISSED alongside the hardware reading, never silently edited away), and every plant (`--plant`, `--plant-op`, `--plant-fault`, `--plant-mem`) failing on its exact named row(s).
+- **P2 (wrong rules, Stage 1).** Every wrong model in `mk_x87_rows.py --reach` disagrees on at least one row of every form it applies to, and `--selftest` confirms two independent derivations agree on every row (including two independent ≥200-bit series for the Q4 constants).
+- **P3 (census, Stages 2–3).** Userland x87 covered by silicon rises by +11,683 (residue 15,693 → 4,010: X3 143, X4 3,864, `ffreep` 3); kernel x87 residue drops by 14 (18 → 4: X1 3, X2 11). No other bucket moves.
+- **P4 (differential & MMX pins, Stages 2–3).** The differential line is unchanged (x86isa has no partner for these and no existing vector reads the new field). Every existing MMX pin holds after `setMm` writes `hi := 0xFFFF`, with whole-state pins re-stated and listed.
+
