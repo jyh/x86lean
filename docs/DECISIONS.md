@@ -48717,3 +48717,27 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **What it shows.** Of each column's NOT covered, the part no row credits: cc1 62 of 125, coreutils 1,927 of 2,394, glibc 14,970 of 42,988 (x87 13,773 of it), dav1d 23 of 107,965, ffmpeg 230 of 99,763, vlc-codec 0 of 105, vlc-video_chroma 0 of 6,034, vpx 110 of 64,121, x264 251 of 28,666, the kernel 5,450 of 5,586. In the codec columns, the VEX-128 instructions no row credits are AMD's XOP and FMA4 (`vpperm`, `vphaddwq`, `vpmacsww`, `vfmaddps`). No runner part drawn so far reports either.
 - **The self-test**: 810 arms, PASS, including a new arm, `D634 labelled split`. Its input is `vmulsd` 9 and `vfmaddsd` 4 at VEX-128, so the row must read 13 = 9 + 4 with only `vfmaddsd` in the last column. **Four mutants, each red:** dropping silicon-vex from the class set (rc 3), printing the whole bucket as "by no row" (rc 1), listing every mnemonic in the last column (rc 1), and crediting nothing (rc 3).
 - **WRONG IF** a later regeneration refuses with D634's exit 3. That would mean a labelled line credits a class that `LABELLED_CLASSES` does not name, or the reverse.
+
+## D635 — Row 324 (O4): T0 of system mode, `int3` and `ud1`, SEALED before any code; the two do not stop the same way
+
+**Why now.** D605's default, as row 324 holds it, is "T0 and row 322 alone, after the x87 commission". Row 322 is D606. x87 (row 309) went to another seat on 12-19, so T0 is this seat's next build. Nothing is built here, and it lands after the chain's PR and D634's.
+
+**The demand** (D634's census, the kernel column alone): `int3` 1,427 and `ud1l` 685, both in `GPR/other (unclassified)`. Together they are 2,112 of the column's 5,450 that no row credits. No user-space column has a lone `int3` or any `ud1`. Runs of two or more `int3` are padding and are never counted (`_classify`).
+
+**What the referees can see, read before the design.**
+- x86isa (`machine/inst-listing.lisp`, `instructions/interrupts.lisp`): `UD1` is `x86-illegal-instruction`, which records `:ud` with `:instruction-address start-rip` and sets RIP to the next instruction. `INT3` is `x86-int3`, which sets RIP to the next instruction and pushes `(:interrupt 3)` onto `fault`.
+- ⛔ **The differential cannot tell them apart.** `x86isa_driver.lisp` prints `refused=1` when `ms` or `fault` is set. `bothRefused` (Main.lean) then counts the case as agreement and compares nothing else, because "a refused instruction has no post-state either model is claiming". So a T0 built "in `ud2`'s form" would read 2,112 agreeing cases that say only "this stops". It would say nothing about the two claims that differ: whether the processor took a trap or a fault, and where RIP was left.
+- The architecture: `int3` is a TRAP. #BP is delivered with RIP after the instruction. `ud1` is a FAULT. #UD is delivered with RIP at the instruction, as `ud2`'s anchor `ud2_faults_without_advancing_rip` already says for ud2. A ring-3 probe on Linux and macOS reads both through the signal: SIGTRAP with the saved RIP one byte on, and SIGILL with it unmoved.
+
+**The design.**
+1. **Syntax.** `Instr.int3`, one byte (`cc`). `Instr.ud1 (src : Operand)`: `0f b9 /r`, so its length is its ModRM's, and a memory operand is decoded and never read.
+2. **Semantics.** `ud1` halts as `ud2` does: RIP unmoved, `.byDesign "ud1: #UD"`. `int3` moves RIP past itself, then halts with `.byDesign "int3: #BP, a trap"`. The halt is the model's stop; RIP is the one part of the state the trap fixes.
+3. **Referees.** x86isa through the differential, for "it stops", with `mov_mr` as the control that executes (batch 20's rule). Silicon at ring 3 on both hosted vendors, for the kind and RIP: one signal handler records the signal number and the saved RIP minus the start.
+4. **Census.** Both credited by mnemonic once differential vectors run them. The kernel's covered figure rises by 2,112, and nothing else moves.
+
+**Predictions, sealed.**
+- **P1.** x86isa: every case of each vector reads `refused=1`. The model halts in every case. 0 unexplained.
+- **P2.** Silicon, on an Intel and an AMD part: `int3` reads SIGTRAP and RIP start + 1; `ud1` reads SIGILL and RIP start, at a register form and at a memory form, whatever the address. That holds for an address that is not mapped too, because the operand is never read.
+- **P3.** Census: the kernel's covered figure goes from 2,776,312 to 2,778,424, and `GPR/other (unclassified)`'s part credited by no row falls by exactly 2,112. Every user-space column is byte for byte unmoved.
+- **P4.** Mutants, each red on the arm named: `int3` left at its start (silicon's RIP and an anchor); `ud1` moved past itself (the same); `ud1`'s memory operand read (the unmapped-address probe on silicon, and an anchor at an address no window maps); `int3`'s length as two bytes (`cd 03`'s length, the assembler cross-check). ⚠️ No mutant here can be caught by x86isa's differential alone, because of `bothRefused`. That is the point of the seal.
+- **WRONG IF** a processor reports `int3` with RIP at the instruction, or `ud1` with RIP past it; or x86isa executes either instead of refusing.
