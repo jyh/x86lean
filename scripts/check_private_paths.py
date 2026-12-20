@@ -1743,7 +1743,6 @@ def _self_test_inner() -> int:
     #     over a scratch repo against ANNOTATED baselines: every `#` line survives, the history and message lists are
     #     APPEND-ONLY (the old file is a byte prefix of the new one, a row the scan no longer sees is kept), and the tree
     #     list keeps its comments and live rows in place, drops a paid row BY NAME, and appends the new one.
-    receipt12 = "arm 12b NOT RUN"
     tmp12 = tempfile.mkdtemp(prefix="x86lean-ppwb-selftest-")
     here12 = os.getcwd()
     saved12 = {k: globals()[k] for k in ("BASELINE", "HISTORY_BASELINE", "MSG_BASELINE")}
@@ -1822,8 +1821,9 @@ def _self_test_inner() -> int:
         #      over 120 characters and letters outside ASCII. A failure names the mode and never the output. NOT SEEN: a write that goes
         #      round sys.stdout and sys.stderr, a single character that both lines hold, what a run prints when it refuses nothing,
         #      what a caller of finding_lines adds for a third finding or a third shape, the printer alone over a SHORT or ASCII line
-        #      (it compares the second text of each pair only), and a report that prints a list's size (one list file per state
-        #      serves both repositories, so the second repository's list holds the first one's row too).
+        #      (it compares the second text of each pair only), and a report that prints a list's size (in the state 'accepts one'
+        #      one list file serves both repositories: after the second write a history or message list holds both repositories'
+        #      rows, the tree list only the second's).
         long12 = [["see projects/claude/" + "saltbench-sys" + "tems" + "/tasks/a.md",
                    "\u00e9t\u00e9 " + "bri" + "efs/" + "abc-def-ghi" + ".md " + "lmn opq rst-" * 9],
                   ["QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F0.TXT",
@@ -1848,7 +1848,7 @@ def _self_test_inner() -> int:
         if every12[0] != every12[1] or len(every12[0]) != 2 * len(FORBIDDEN) + 2:
             failures.append("finding_lines must NOT print anything of the text it matched, whatever the shape")
         ran12 = []
-        modes12 ={"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
+        modes12 = {"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
         for name in sorted(n for n in globals() if n.endswith("_mode") and n not in [modes12.get(v) for v in saved12]):
             failures.append(f"{name} is a mode this arm does not run: give it a planted finding here")
         for var, name, how in [(v, modes12[v], h) for v in sorted(saved12) for h in ("missing", "empty", "accepts one")] + [("", "main", "--range")]:
@@ -1856,7 +1856,7 @@ def _self_test_inner() -> int:
             for repo12, texts in zip(repos12, long12):
                 os.chdir(repo12)
                 ran12.append((var, how, os.path.basename(repo12)))
-                ids12 =subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
+                ids12 = subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
                 if var:
                     globals()[var] = os.path.join(tmp12, f"{var}-{how}.tsv")
                     if how == "empty":
@@ -1871,9 +1871,13 @@ def _self_test_inner() -> int:
                                 acc12 = [l for l in fh if l.strip() and not l.startswith("#")]
                         except OSError:
                             acc12 = []
-                        if wrc12 != 0 or not acc12:
+                        # The row must name THIS repository's first finding: the list file is shared, so after the first
+                        # repository's write any row at all would pass here (the tree row by its line digest, a ratchet's by c0).
+                        mine12 = line_sha(texts[0]) if name == "tree_mode" else ids12[1]
+                        if wrc12 != 0 or not [l for l in acc12 if mine12 in l]:
                             failures.append(f"{name} --write-baseline one commit back must succeed and write a row (rc {wrc12}, "
-                                            f"{len(acc12)} row(s)), or the state 'accepts one' is the state 'missing'")
+                                            f"{len(acc12)} row(s), none naming {os.path.basename(repo12)}'s first finding), "
+                                            "or the state 'accepts one' is the state 'missing'")
                 argv12, buf12 = sys.argv, io.StringIO()
                 sys.argv = ["check_private_paths.py", "--range", "HEAD~1..HEAD"]
                 try:
