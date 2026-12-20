@@ -48356,6 +48356,11 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - **WRONG IF** a processor reads one of these rows differently. For AG that would mean the digits do not name the priority, and the model, which the pins tie to the rule on the shipped rows alone, is asked the same row.
 - *Beside this and not evidence:* on the arm64 development machine, under Rosetta with AVX2 advertised, AF's 24 and AG's 960 read 0 and both plants were caught. It is a translator, and says only that the headers compile and the probes judge.
 
+### 3. The silicon reading (hwprobe run 50533058458, a push at dc459947, draw 0; read 12-19)
+- **P1 HELD for AF and AG, on two vendors:** 24 rows and 960 rows, 0 disagreements, on both legs, an Intel Core i7-8700B (macOS) and an AMD EPYC 9V45 (Linux).
+- **P1 HELD for BW-L on ONE vendor:** 12 rows, 0 disagreements, on the AMD EPYC 9V45. The Intel leg has no AVX-512 and printed "NOT RUN". The two-vendor clause is OWED for BW-L: an Intel part with AVX-512 has not been drawn.
+- **P2 HELD on every leg that ran:** each plant reads rc 1, and the step asserts exactly one `DIFF` line, naming the plant (vaddpd128_r_d0, vfmadd132ps128_r_d0, k_vpaddd_x_18_17_19_k1_m_high_d0).
+
 ## D617 — Row 332 (O4): the probe workflow reads every set at another draw, by one dispatch
 
 **Why.** D611 read 98 headers on silicon at four fresh draws, with a copy of the workflow whose 372 generator calls a script had rewritten. That copy was of one day; a set added since is not in it.
@@ -48367,6 +48372,7 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - `redraw.py --selftest` gains nine arms, each through a real bash: which of fifteen forms of a call go to the draw, the header, a plant redirected to a file, a call from the folder above, the assembly and the summary untouched, another script's call untouched, a refusal that still stops the step, a draw that was not set, and the step with nothing named.
 - ⚠️ A reading at another draw is of the RULES. The pins hold the shipped rows alone (D611 §5). The designed rows of D616 do not move with a draw.
 - **Owed:** one dispatch at a draw that is not 0, green on both legs.
+- **Draw 5 (dispatch 50533064514 at dc459947, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so the nine AVX-512 sets were not read at draw 5, and their nine `-ran` jobs are red, as they are built to be when no leg reads a set. The owed reading at a draw that is not 0 is HELD for every set those two parts run, and still OWED for the AVX-512 sets. Draw 6 was dispatched for them (50562643299).
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
