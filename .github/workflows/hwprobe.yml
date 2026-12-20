@@ -6249,6 +6249,48 @@ jobs:
           name: evexlo-${{ matrix.os }}
           path: hwprobe/evexlo*.out
 
+      # D640 (row 309, O4): x87 X1 and X2 (moves, constants, exchanges and control words) plus Q1-Q9 probes.
+      # Every x86-64 processor has x87, CMOV, MMX and FXSR, so this step runs on every leg with no `if:`.
+      - name: x87 X1 and X2 (D640), derived twice; the plants red exactly their rows; the referee
+        working-directory: hwprobe
+        run: |
+          python3 mk_x87_rows.py --selftest
+          python3 mk_x87_rows.py --reach
+          for v in "" plant plant-op plant-mem plant-fault; do
+            python3 mk_x87_rows.py ${v:+--$v} > x87_rows${v:+_$v}.h
+            sed "s/\"x87_rows.h\"/\"x87_rows${v:+_$v}.h\"/" x87_probe.c > x87_build${v:+_$v}.c
+            gcc -O1 -Wall -o x87_probe${v:+_$v} x87_build${v:+_$v}.c x87_ops.S
+          done
+          set +e
+          ./x87_probe_plant > x87_plant.out; rc_plant=$?
+          ./x87_probe_plant-op > x87_plant-op.out; rc_op=$?
+          ./x87_probe_plant-mem > x87_plant-mem.out; rc_mem=$?
+          ./x87_probe_plant-fault > x87_plant-fault.out; rc_fault=$?
+          ./x87_probe > x87.out; rc=$?
+          set -e
+          head -1 x87.out
+          grep -E '^DIFF|\[Q[1-9]\]|^ok   (fld_st0_ok|fstp_st0_ok|fxch_st1_ok|fcmove_st1_[tf]|flds_norm|fldl_norm|fldt_norm|fstpt_norm|filds_pos1|fildl_pos|fildll_pos|fabs_pnorm|fchs_pnorm|fld1_rn|fldz_rn|fnstcw_def|fnstsw_ax_0|fnstsw_m_0|fnclex_all|fninit_p5|fwait_clean) ' x87.out || true
+          tail -2 x87.out
+          grep -h '^DIFF' x87_plant.out x87_plant-mem.out x87_plant-fault.out || true
+          grep '^REFUSED' x87_plant-op.out || true
+          echo "x87 plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2) · plant-mem rc=$rc_mem (want 1) · plant-fault rc=$rc_fault (want 1)"
+          n=$(python3 mk_x87_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "x87 probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' x87_plant.out)" = 1
+          grep -q '^DIFF fldpi_rn ' x87_plant.out
+          test "$rc_mem" = 1
+          test "$(grep -c '^DIFF' x87_plant-mem.out)" = 1
+          grep -q '^DIFF fstpt_norm ' x87_plant-mem.out
+          test "$rc_fault" = 1
+          test "$(grep -c '^DIFF' x87_plant-fault.out)" = 1
+          grep -q '^DIFF fwait_unmasked ' x87_plant-fault.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED x87_fld_st0:' x87_plant-op.out
+          test "$rc" = 0
+          test -n "$n"
+          grep -q "^rows $n disagreements 0\$" x87.out
+
   # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
   # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
   evexmov-ran:
