@@ -110,20 +110,38 @@ jobs:
           #   unreachable/zero  tree (both)
           # and each clause was dropped once: without `!= HEAD` the equal-sha case fails again; with existence
           # in place of ancestry the moved-back case does.
-          # ⚠️ THE PRIVATE-PATHS ARMS NEED NO DEFAULT-BRANCH LOOKUP. The subject gate below does, on the tree
-          # branch only, because subjects are history and have no tree arm (desk QA).
+          # ⚠️ THE DEFAULT-BRANCH LOOKUP: the subject gate below needs it on the tree branch, because subjects are
+          # history and have no tree arm (desk QA). Since row 280's siblings the first branch reads it too, only to
+          # tell a push that merged the default branch in (its range is then what the branch adds over it).
           if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
              && git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null \
              && [ "$BEFORE" != "$(git rev-parse HEAD)" ]; then
-            python3 scripts/check_private_paths.py --range "$BEFORE..HEAD"
-            python3 scripts/check_pr_descriptions.py --range "$BEFORE..HEAD"
+            RANGE="$BEFORE..HEAD"
+            # ⛔ A PUSH THAT MERGES THE DEFAULT BRANCH IN (row 280; found on saltbench #270, 2026-12-20): BEFORE..HEAD then
+            #   holds the mainline's own commits, scanned when they landed, and saltbench's delta gate re-flagged lines its
+            #   ratchets accept (1,132 commits, three accepted lines). When the merge-base with the default branch is NOT under
+            #   the before-sha, this push brought the mainline in, and what is new is what the branch adds over it.
+            #   The remote-tracking ref by its FULL name (saltbench #532 and #533): "origin/$DEF" is outranked by a tag or local
+            #   head of that name. Driven: scripts/push_range_test.py.
+            DEF="${{ github.event.repository.default_branch }}"
+            if MB=$(git merge-base "refs/remotes/origin/$DEF" HEAD 2>/dev/null) && [ -n "$MB" ] \
+               && [ "$MB" != "$(git rev-parse HEAD)" ] \
+               && ! git merge-base --is-ancestor "$MB" "$BEFORE" 2>/dev/null; then
+              RANGE="$MB..HEAD"
+              echo "push delta brought origin/$DEF in ($MB is not under the before-sha): what this branch adds over it -> $RANGE"
+            else
+              echo "push delta: $RANGE"
+            fi
+            python3 scripts/check_private_paths.py --range "$RANGE"
+            python3 scripts/check_pr_descriptions.py --range "$RANGE"
           else
             echo "no usable BEFORE (absent, unreachable, not an ancestor of HEAD, or HEAD itself) — falling back to the tree arm, declared not silent"
             python3 scripts/check_private_paths.py --tree
             # The subject gate has no tree arm: subjects are history. It reads
             # what this branch adds over the default branch instead.
             DEF="${{ github.event.repository.default_branch }}"
-            MB=$(git merge-base "origin/$DEF" HEAD)
+            # The full ref name here too (saltbench #533): a tag or local head named origin/$DEF chose this range.
+            MB=$(git merge-base "refs/remotes/origin/$DEF" HEAD)
             if [ "$MB" != "$(git rev-parse HEAD)" ]; then
               python3 scripts/check_pr_descriptions.py --range "$MB..HEAD"
             else
