@@ -84,6 +84,11 @@ jobs:
       # so its miss is permanent, unlike a PR body, which is editable.
       - name: Subject gate self-test (desk QA)
         run: python3 scripts/check_pr_descriptions.py --self-test
+      # The range the "Scan the pushed delta" step computes, driven on scratch repos from the step's own bytes (row 280's siblings):
+      #   every push shape in its case list, among them an old branch that merges the default branch in and a ref NAMED
+      #   origin/<default> that must not choose the range.
+      - name: Drive the pushed-delta range (scripts/push_range_test.py)
+        run: python3 scripts/push_range_test.py
       - name: Scan the pushed delta
         env:
           BEFORE: ${{ github.event.before }}
