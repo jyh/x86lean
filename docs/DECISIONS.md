@@ -48699,6 +48699,59 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P5.** On rc 0, `kernel_drift.py --record` (D251, no window row on a clean verdict); `--gap` rc 0 at the PR's head.
 - **WRONG IF** a group's members differ at the head, a row of the table is outside its range, anything but X86.Theorems is over, or the exit is neither 0 nor 1.
 
+## D632 — #285's two red delta jobs: per-batch reds accepted unit by unit at the window, by a line the gates read (`scripts/delta_accept.txt`), never by word
+
+### 1. The finding
+- CI run 50535819002 at 04801e56 ended with two failed jobs; the other 75 succeeded.
+  - `ku-delta` (A′, Δku): Tests.AnchorsKlogic +52,666 against 50,941; X86.Kop +29 against 11; X86.Semantics +3,192 against 1,666; X86.Theorems +85,937 against 76,673.
+  - `kernel-delta` (ms): Tests.AnchorsKlogic +270.0 against 237.7, X86.EvexElem +16.2 against 6.0 and X86.Semantics +97.5 against 40.2 are OVER; X86.Syntax +710 ± 422 against 872.4 is UNMEASURABLE.
+  - The three ms units over are the three KZ13 read over on katmai (D613 §3). Syntax read ok there (+330).
+- Every landing since D473 merged with these two jobs red, judged by the window, because neither is a required check (D473 F1; Z3's two PRs, D539 and D552). The helm ended that on 2026-12-19 (bus @144,199,711): no merge over a red job by word; the accepted cost goes into the files the gate reads, one line per unit, saying what added it and why.
+
+### 2. The forks (bus @144,353,316; the helm's CONCUR @144,363,937)
+- (a) A cheaper head: refused. One batch's allowance would need EvexElem's +16.2 ms under 4.3, Semantics' +97.5 under 14.5 and Syntax's +710 under about 450, a 20-decision PR inside one decision's allowance. Any `.lean` change also voids KZ13 (10 h 10 min, sealed).
+- (b) as first written, a change to the allowance ku-delta reads: refused. ku-delta's allowance for a module the base has is its relative ms budget in `scripts/kernel_delta_budget.txt` times its base ku. That file is derived (ci.yml checks it), and it and `kernel_delta.py` are reading inputs of the drift ledger (`PROFILER_PATHS`). Editing either moves the reading digest, and KZ13's row stops pricing this step (D372).
+- (S) Twenty PRs of one decision each: refused, weeks of CI and K.
+- (b) in a form that fits, TAKEN: the file below, outside the reading inputs.
+
+### 3. The rule (`scripts/delta_accept.py`; its docstring is the full statement)
+- `scripts/delta_accept.txt` holds one line per (arm, base, unit): `<ms|ku> <base> <decisions> <unit> -- <why>`.
+- A line licenses its unit, in its arm, at its base, up to D475's window: k / 1.185 times the unit's per-batch allowance in that run. The line holds no number.
+- k is derived by `kernel_drift.window_batches`, as the ledger derives it. An unlabelled `.lean` commit, or k < 2, and no line applies.
+- The line's decisions must all be in the window, and must include every decision whose commits changed the unit's own file.
+- A unit over its window stays red; a red unit with no line stays red; a line at another base is inert; a NEW unit is never accepted (its ceiling judges it); a refusal and a planted reading are never accepted.
+- **ku:** a line for a unit that is not red per batch is a finding, and the job is red. Δku is exact (D187), so such a line is a mistake or a line written ahead of its growth.
+- **ms: the same case is printed, NOT red.** ⚠️ This departs from the rule as the helm restated it (arm 2 of @144,363,937). The master-push run after the merge re-measures the same trees against the same base (`resolve_base` takes `HEAD^` on master), and a unit near its budget can read either side of it between two runs: Tests.AnchorsKlogic reads 1.14 times its per-batch allowance here. A red push run on master over a line that a noisier PR run needed would be a red on master with nothing wrong.
+- Both jobs print the per-batch verdict first, unchanged, then each accepted unit with its window share. ku-delta calls the rule in-process (`ku_delta.verdict` gains `scale`, which only `apply_ku` passes); kernel-delta's verdict step runs `delta_accept.py --arm ms` after `kernel_delta.py`, whose code and budget file are not touched.
+- `kernel_drift.EXEMPT_RULES` names the two new files with their own argument, ahead of the `scripts/` rule, whose text warns that it does not cover a file that decides a verdict.
+- Where the steps sit: the self-test and `--check` in the ku-delta job, because kernel-delta's step timeouts already sum to its 350 minutes (`check_ci_shards.py` refused 365 on the first draft). `preflight.sh` runs the self-test by name, beside ku_delta's: its reader of ci.yml takes `--selftest` lines from the build job alone, and the first local pool ran `--check` and not the self-test.
+
+### 4. The lines, written by script from the derivation, and replayed on run 50535819002's own shards
+- Eight lines at base 502f36361: ku for Tests.AnchorsKlogic, X86.Kop, X86.Semantics, X86.Theorems; ms for Tests.AnchorsKlogic, X86.EvexElem, X86.Semantics, X86.Syntax. Each decision list is the derived own-file set (D590 alone for the two Klogic lines and Kop; 16 decisions for Semantics; 8 for Theorems; 9 for EvexElem; 15 for Syntax), copied by a script that calls `delta_accept.file_decisions`, never retyped.
+- The replay: the run's 4 ku shards and 16 ms shards, downloaded, judged at base 502f3636 and head c110db34 (the run's own merge commit) by this branch's code.
+  - ku: per-batch FAILED with the same 4 findings; then k = 20, the window 16.88 times; shares Klogic 0.061, Kop 0.157, Semantics 0.114, Theorems 0.066; `ku-delta ACCEPTED`, rc 1 → 0.
+  - ms: per-batch rc 1 with the same rows; shares Klogic 0.067, EvexElem 0.159, Semantics 0.144, Syntax 0.048 (its median is under its per-batch allowance, printed); `kernel-delta ACCEPTED`, rc 1 → 0.
+  - k = 20 over 37 `.lean` commits, none unlabelled, the same 20 decisions as KZ13's ledger row.
+
+### 5. Red first
+- `delta_accept.py --selftest`: 35 arms over fixtures and a throwaway repository whose four labelled commits carry three decisions, so a count of commits differs from k.
+- 15 mutants of the shipped code, each in its own copy, the unedited control green:
+  - red at the arm that names it, alone: the base ignored; no cap (ms); every unit scaled (ms); k for k / 1.185; an unlabelled commit admitted; the stored rc trusted; an unneeded ku line admitted; the arm ignored; an own-file decision omitted; `scale` ignored in `ku_delta`; k typed as 20; k counted as commits; an empty why read; the decisions made optional.
+  - ⚠️ "a refusal (rc 2) accepted" survives ALONE: the re-derivation guard also holds that path (a refusal re-derives as a refusal). With both guards removed, both arms red. Two guards on one path, stated.
+  - The first pass found the why check dead: the pattern itself could not match an empty why, so the check could never fire. The pattern now admits it and the check refuses it in words; its mutant reds.
+- The helm's five arms (@144,363,937): a line at another base (1), an unneeded ku line (2; ms as §3 says), a unit over the window (3), a line without decisions or reason (4), k typed or counted another way (5). Each is an arm above, and each has a mutant that reds it.
+
+### 6. What it is not
+- It moves no reading and no ledger allowance. KZ13's row stands; `kernel_delta.py` and `kernel_delta_budget.txt` are unchanged.
+- The cap inherits D475's limits: the flat spelling under-states the window's true sum in 30.8 % of the walk's cases and over-states it in 12.3 %; a decision counts once whatever its size.
+- ⚖️ The precedent, in the helm's words: from this PR on, a landing may accept a red per-batch unit only by such a line, capped by the window and read by kent; nothing merges over a red job by word.
+
+### 7. A ninth line, from CI 50565541103 (the run at d1df7eb8, read 12-19)
+- **The run.** Every job but `kernel-delta` is green. `kernel-delta` reds at its step "Kernel-time DELTA against this change's base", per-batch rc 1. The eight lines accept their units as section 4 said: Klogic, EvexElem and Semantics within the window, and Syntax printed under its allowance by its median. One unit no line names is left red: `X86.Coverage`, +7.5 ms against a per-batch 11.0 with its band 18.7, UNMEASURABLE. In run 50535819002 it read ok. Its band straddles its budget, and a different draw read it on the other side.
+- **The line.** `X86/Coverage.lean` is changed by 14 of the window's decisions (D573 to D609), derived by `file_decisions` and never typed. An `ms` line for `X86.Coverage` at base 502f36361 is written by script beside the other four `ms` lines. ku is unchanged.
+- **Replayed on this run's own 16 shards,** at the pull request's merge ref dbe7c5c17, which is the pair the shards measured. Without the line: per-batch rc 1, delta-accept rc 1, `X86.Coverage` still red. That is CI's reading, reproduced. With it: rc 0. `X86.Coverage` reads share 0.040 of a 185.1 ms window, printed under its allowance by its median.
+- ⚠️ **The rule's gap, stated:** the lines were derived from the units one run read red. A unit whose band straddles its budget can read red in one draw and ok in another. The window's touched units that are not lined are each `ok` in both runs at a margin (Tests.Vectors +78 against 159.4, X86.Theorems +95 against 1,361.5), so I write no line for them. A unit that reds in a later draw gets its line the same way, by script.
+
 ## D633 — Row 351 (O4): the shard plans for the tree the chain leaves, derived from its own run: kernel-delta 16 → 8, ku-delta 4 → 2, the self-tests unchanged
 
 - **Why.** D614's plans were derived for #285's tree. Rows 344, 348 and 350 roughly halved the kernel time, so those plans hold twice the slots the work needs. On 12-19 this repository held all of its hosted slots while another repository's merge waited.

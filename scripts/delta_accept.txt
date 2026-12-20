@@ -1,0 +1,23 @@
+# scripts/delta_accept.txt — per-batch reds accepted unit by unit at the WINDOW (D632).
+# Read by scripts/delta_accept.py: in-process by ku_delta.py (arm ku) and after kernel_delta.py in the
+# kernel-delta job (arm ms). The rule, every way a line does nothing, and the arms: that script's docstring.
+#
+#   <arm> <base> <decisions> <unit> -- <why>
+#
+# ⛔ A line holds NO number. Its cap is D475's window, k / 1.185 x the unit's per-batch allowance in the run,
+#   with k derived from base..head as the drift ledger derives it. Its decisions are checked: every one in
+#   the window, and every decision whose commits changed the unit's own file named.
+# ⛔ A line applies only to a run whose base starts with its base, so it is inert once its step has landed.
+#   The lines of a landed step stay here as the record of what was accepted; a later step adds its own.
+# ⚖️ Why this file exists: the helm's bar of 2026-12-19 (no merge over a red job by word; the accepted cost
+#   written into what the gate reads, one line per unit, saying what added the work and why).
+
+ku 502f36361 D590 Tests.AnchorsKlogic -- D590's 48 rows of set BV (KORTEST on overlapping sources, KORTEST and KTEST on the top bit and the low half, every shift at count 129: the gaps kent's review of #279 found), each pinned by decide; the window's growth (D613 section 1)
+ku 502f36361 D590 X86.Kop -- D590 added five @[simp] frame lemmas for Cpu.setK (mxcsr, mmx, fsBase, gsBase, oracle), each by rfl, on a base of 47 unfoldings, where the floor of 10 sets the per-batch allowance
+ku 502f36361 D571,D573,D574,D579,D581,D584,D585,D586,D588,D589,D590,D592,D594,D595,D596,D609 X86.Semantics -- the step arms of 16 decisions (Op.evexk and the masked selects, the masked compares, stores, gathers and scatters, the EVEX FP forms with their modifiers)
+ku 502f36361 D584,D585,D588,D589,D592,D594,D595,D601 X86.Theorems -- lemmas from 8 decisions (D601's rndscaleLane at scale 0 among them)
+ms 502f36361 D590 Tests.AnchorsKlogic -- D590's 48 rows of set BV, as the ku line; KZ13 read it over per batch on katmai too (+187.5 against 170.8, D613 section 3)
+ms 502f36361 D573,D574,D578,D581,D584,D585,D586,D588,D590,D592,D595,D596,D600,D609 X86.Coverage -- the coverage rows of 14 decisions (each modelled form's row, its shapes and its referee); undecided per batch on a runner in CI 50565541103 (+7.5 against 11.0, its band 18.7 straddles), ok in 50535819002
+ms 502f36361 D571,D578,D579,D581,D584,D586,D594,D595,D596 X86.EvexElem -- the lane helpers of 9 decisions (masked moves, stores, gathers, VGETEXP, VMIN and VMAX, VRNDSCALE and its kin); KZ13 read it over per batch (+6.6 against 6.0)
+ms 502f36361 D571,D573,D574,D579,D581,D584,D585,D586,D588,D589,D590,D592,D594,D595,D596,D609 X86.Semantics -- the step arms of 16 decisions, as the ku line; KZ13 read it over per batch (+85.5 against 27.4), the window's worst share there (0.185)
+ms 502f36361 D571,D573,D574,D578,D581,D584,D585,D586,D588,D589,D590,D592,D595,D596,D609 X86.Syntax -- the constructors of 15 decisions; undecided per batch on a runner (its band straddles its budget), inside its budget on katmai (KZ13, +330)
