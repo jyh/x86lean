@@ -3318,6 +3318,13 @@ inductive Op where
   /-- P1 BATCH 12: UD2 (SDM Vol. 2A): "Generates an invalid opcode exception."
   The one form in the roster so far whose whole meaning is a fault. -/
   | ud2
+  /-- T0 of system mode (D635): INT3 (`CC`, SDM Vol. 2A, INT n/INTO/INT3/INT1): a TRAP. #BP is delivered with RIP
+  past the instruction, so `step` moves RIP by the length before it halts, where `ud2` does not. -/
+  | int3
+  /-- T0 of system mode (D635): UD1 (`0F B9 /r`, SDM Vol. 2B, UD): "Raises an invalid opcode exception in all
+  operating modes." A FAULT, as `ud2` is. The ModR/M operand sets the length and is never read, so a memory form
+  at an address nothing maps still raises #UD and nothing else. -/
+  | ud1   (src : Operand)
   /-- P1 BATCH 12: RET near, no immediate (`C3`).  Pops RIP.  The far return and
   the `RET imm16` form are NOT here — x86isa implements only the far return with
   immediate (`0xCA`), which is the complement of what this models. -/
@@ -4800,6 +4807,8 @@ def opOperands : Op → List Operand
   | .nop dst => dst.toList
   | .endbr64 => []
   | .ud2 => []
+  | .int3 => []
+  | .ud1 src => [src]
   | .ret => []
   | .leave => []
   | .shiftx _ _ _ src _ => [src]
@@ -5021,6 +5030,8 @@ def Op.anyLocked : Op → Bool
   | .nop dst => (dst.map Operand.locked).getD false
   | .endbr64 => false
   | .ud2 => false
+  | .int3 => false
+  | .ud1 src => src.locked
   | .ret => false
   | .leave => false
   | .shiftx _ _ _ src _ => src.locked
@@ -5366,6 +5377,8 @@ def Op.mnemonic : Op → String
   | .nop _ => "nop"
   | .endbr64 => "endbr64"
   | .ud2 => "ud2"
+  | .int3 => "int3"
+  | .ud1 _ => "ud1"
   | .ret => "retq"
   | .leave => "leaveq"
   -- P1 BATCH 13.  The `x` suffix is the mnemonic, not a width: `shlx` is one
@@ -5451,6 +5464,8 @@ def rosterP0 : List String :=
    -- V8a (D347): ENDBR64, a NOP on this model's state (SDM Vol. 2A p. 3-288); the census's largest uncovered row.
    "endbr64",
    "ud2", "retq", "leaveq",
+   -- T0 of system mode (D635): the trap and the second #UD.
+   "int3", "ud1",
    -- P1 BATCH 13: the flagless shifts and the byte-swapping move.  `sarx`,
    -- `shlx` and `shrx` are three names for ONE constructor (`.shiftx`, keyed by
    -- `ShiftKind`), as `shl`/`shr`/`sar` are for `.shift`; `movbe` is its own.

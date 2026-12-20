@@ -5037,6 +5037,12 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- it carries `byDesign` and not `unimplemented`: the record's `refused=1` says
   -- the same thing x86isa's `#UD` fault says, and the two models AGREE.
   | .ud2 => s.halt (.byDesign "ud2: #UD is the instruction's meaning")
+  -- T0 of system mode (D635). UD1 is a FAULT, as UD2 is: RIP stays at the instruction, and its ModR/M operand is
+  -- never read. INT3 is a TRAP: #BP is delivered with RIP past it (SDM Vol. 3A 6.5, "Trap"), so RIP moves first.
+  -- ⚠️ x86isa refuses both, and `bothRefused` compares nothing after a refusal, so the differential cannot see this
+  -- difference; silicon's saved RIP can (D635 P2).
+  | .ud1 _ => s.halt (.byDesign "ud1: #UD is the instruction's meaning")
+  | .int3 => (s.setRip nr).halt (.byDesign "int3: #BP, a trap, delivered with RIP past it")
 
   -- RET near (SDM Vol. 2A, RET).  "Flags Affected: None."
   --

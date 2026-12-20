@@ -10054,8 +10054,8 @@
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2776312,
-  "pct": 99.79920183989492,
+  "covered": 2778424,
+  "pct": 99.87512123018169,
   "silicon": 82,
   "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
@@ -10088,14 +10088,6 @@
    "vprord": 8
   },
   "miss": [
-   [
-    "int3",
-    1427
-   ],
-   [
-    "ud1l",
-    685
-   ],
    [
     "pushfq",
     476
@@ -10247,6 +10239,14 @@
    [
     "vprord",
     8
+   ],
+   [
+    "xrstor64",
+    8
+   ],
+   [
+    "xrstors64",
+    8
    ]
   ],
   "miss_all": {
@@ -10278,7 +10278,6 @@
    "lidtq": 4,
    "vmmcall": 27,
    "xgetbv": 5,
-   "int3": 1427,
    "rdtsc": 110,
    "inw": 14,
    "inb": 198,
@@ -10339,7 +10338,6 @@
    "sysretq": 1,
    "lslq": 1,
    "sysretl": 1,
-   "ud1l": 685,
    "fnstsw": 1,
    "fnstcw": 1,
    "fxsave": 1,
@@ -10365,14 +10363,14 @@
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2776312
+    "-": 2778424
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
    "total": 2781898
   },
   "ext": {
-   "GPR/other (unclassified)": 4899,
+   "GPR/other (unclassified)": 2787,
    "system register operand": 345,
    "CPUID": 41,
    "RDRAND": 7,
@@ -10393,7 +10391,7 @@
    "segment base %fs:/%gs: (P2 addition 1)": 7
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2725664,
+   "GPR/other (unclassified)": 2727776,
    "mov imm64 / movabs (P2 addition 3)": 6281,
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
@@ -10453,9 +10451,6 @@
    },
    "xgetbv": {
     "XSAVE": 5
-   },
-   "int3": {
-    "GPR/other (unclassified)": 1427
    },
    "rdtsc": {
     "TSC": 110
@@ -10687,9 +10682,6 @@
    },
    "sysretl": {
     "GPR/other (unclassified)": 1
-   },
-   "ud1l": {
-    "GPR/other (unclassified)": 685
    },
    "fnstsw": {
     "x87 (st)": 1

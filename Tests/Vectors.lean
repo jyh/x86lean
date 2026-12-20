@@ -1446,6 +1446,17 @@ def vectors : List Vec :=
   -- both sides.  `bothRefused` is what makes the two models agree here.
   , { id := "ud2", mnemonic := "ud2", asm := "ud2", bytes := "0f0b"
     , instr := ⟨.ud2, 2⟩ }
+  -- T0 of system mode (D635): INT3 and UD1. ⚠️ Both models refuse, and `bothRefused` compares nothing after a refusal,
+  -- so these three say "it stops" and no more. INT3 is a TRAP (RIP past it) and UD1 a FAULT (RIP at it); that
+  -- difference is refereed by silicon's saved RIP (`hwprobe/t0_probe.c`) and pinned by `step_int3`/`step_ud1`.
+  -- The control that executes is `nop`, above, in the same run. UD1's memory operand is never read: the SIB form's
+  -- address is whatever the state's registers make it.
+  , { id := "int3", mnemonic := "int3", asm := "int3", bytes := "cc"
+    , instr := ⟨.int3, 1⟩ }
+  , { id := "ud1_r", mnemonic := "ud1", asm := "ud1l %eax, %ecx", bytes := "0fb9c8"
+    , instr := ⟨.ud1 (R .rax), 3⟩ }
+  , { id := "ud1_m", mnemonic := "ud1", asm := "ud1l 0x10(%rax,%rcx,4), %edx", bytes := "0fb9548810"
+    , instr := ⟨.ud1 (.mem { base := some .rax, index := some .rcx, scale := .s4, disp := 0x10 }), 5⟩ }
   , { id := "retq", mnemonic := "retq", asm := "retq", bytes := "c3"
     , instr := ⟨.ret, 1⟩ }
   , { id := "leaveq", mnemonic := "leaveq", asm := "leaveq", bytes := "c9"

@@ -1238,7 +1238,7 @@ STRING  = {"movs","stos","lods","cmps","scas"}
 REPS    = {"rep","repe","repz","repne","repnz"}
 EXACT = {
     "retq":"retq", "ret":"retq", "leaveq":"leaveq", "leave":"leaveq",
-    "ud2":"ud2", "nop":"nop", "nopw":"nop", "nopl":"nop", "nopq":"nop",
+    "ud2":"ud2", "int3":"int3", "ud1l":"ud1", "ud1q":"ud1", "ud1w":"ud1", "ud1":"ud1", "nop":"nop", "nopw":"nop", "nopl":"nop", "nopq":"nop",
     "cltq":"cltq", "cwtl":"cwtl", "cbtw":"cbtw", "cqto":"cqto",
     "cltd":"cltd", "cwtd":"cwtd",
     "clc":"clc", "stc":"stc", "cmc":"cmc", "cld":"cld", "std":"std",
