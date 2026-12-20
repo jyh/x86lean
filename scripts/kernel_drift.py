@@ -437,6 +437,17 @@ EXEMPT_RULES = [
     (".github/", "chooses WHICH gates run. A workflow file is not an input to "
                  "`lake` and cannot move an elaboration reading."),
     (".githooks/", "a commit-message scrub. Never read by `lake`."),
+    # ⛔ ADDED 2026-12-19 (D632), BEFORE the `scripts/` rule on purpose. That rule's own warning is that its
+    # argument does not cover a script that carries the ALLOWANCE, and this file decides a verdict, so it gets its
+    # own argument rather than being caught by one written for gates and analysers.
+    ("scripts/delta_accept.txt", "per-unit acceptances of ONE step's per-batch CI reds at its window (D632). It "
+                                 "carries no number: the cap is k / 1.185 x the allowance `kernel_delta_budget.txt` "
+                                 "already gives, and a line applies only at its own base. It moves no reading and "
+                                 "no ledger allowance: rows are written by `--record` from the budget file, which "
+                                 "never reads this one. A `.lean` would have been bucketed first."),
+    ("scripts/delta_accept.py", "the reader of scripts/delta_accept.txt (D632): it decides two CI jobs' exit "
+                                "codes at one base and is read by neither `lake` nor `kernel_cost`, so it cannot "
+                                "move a reading or a ledger row."),
     ("scripts/", "a gate or an analyser. Such a script can reach a reading only "
                  "by REGENERATING a `.lean` file, and that regeneration is itself "
                  "a `.lean` diff, bucketed first. ⚠️ THAT ARGUMENT DOES NOT COVER "

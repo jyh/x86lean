@@ -1709,9 +1709,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REFUSAL_FLAG: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') && '--refusal-by-record' || '' }}
+        # ⚖️ D632: the per-batch verdict prints first and unchanged; then a line in scripts/delta_accept.txt at this
+        # base may accept a red unit at the window (k / 1.185 x its allowance). The step's exit is delta_accept's,
+        # which is the per-batch rc unless every red unit is accepted.
         run: |
           mkdir -p kd-shards
+          set +e
           python3 scripts/kernel_delta.py --sharded-verdict kd-shards $REFUSAL_FLAG
+          rc=$?
+          set -e
+          python3 scripts/delta_accept.py --arm ms --sharded-verdict kd-shards --job-rc "$rc"
 
   # ⭐⭐ THE ARM THE HELM ASKED FOR BY NAME — *"a planted constructor that doubles
   # the delta must fail"* — in its own job because it needs FOUR builds and eight
@@ -1912,6 +1919,16 @@ jobs:
           pattern: ku-shard-*
           path: ku-shards
           merge-multiple: true
+      # ⚖️ D632: the verdict below applies scripts/delta_accept.txt in-process (a k-decision step's per-batch reds
+      # accepted unit by unit at the window; the cap is D475's k / 1.185, never a number in the file). The tool's own
+      # arms run first, then the shipped file is read whole. They sit in this job and not in kernel-delta's, whose
+      # step timeouts already sum to its 350 (check_ci_shards' rule 11).
+      - name: Per-unit window acceptance, driven red
+        timeout-minutes: 10
+        run: python3 scripts/delta_accept.py --selftest
+      - name: The acceptance file parses
+        timeout-minutes: 5
+        run: python3 scripts/delta_accept.py --check
       # ⛔⛔ THE READINGS HAVE TWO CHANNELS, AND EACH IS OWNED BY THE TOOL (D245).
       # (1) For a HARVESTER: the `READINGS-JSON` line in this job's LOG. The REST endpoint
       #     `actions/jobs/<id>/logs` serves it as soon as THIS JOB ends, while the run goes on
