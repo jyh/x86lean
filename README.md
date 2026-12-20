@@ -32,9 +32,9 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **84 of the 169**
+total function `step`. Theorems in `X86/` apply `step` to **86 of the 171**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 44, so what those forms do not
+state the whole post-state as an equation for 46, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; only whether the
 step halts for 13; and for 2 only that the step equals another form's, with no
 post-state stated. One of those 2 is `vex`, the constructor that carries the
