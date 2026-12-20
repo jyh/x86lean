@@ -212,14 +212,16 @@ Symbol maps were found for **2 of 2** objects in this column. Rows are the two r
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| CPUID | 51 | 0.00% | `cpuid` |
-| GPR/other (unclassified) | 42 | 0.00% | `incsspq`, `rdsspq`, `hlt` |
-| SSE-legacy (xmm) | 21 | 0.00% | `pmuludq`, `pcmpestri`, `pextrw`, `pinsrw` |
-| RDSEED | 8 | 0.00% | `rdseedl` |
-| RDRAND | 2 | 0.00% | `rdrandl` |
-| XSAVE | 1 | 0.00% | `xgetbv` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| CPUID | 51 | 0.00% | 0 | 51 | `cpuid` | `cpuid` |
+| GPR/other (unclassified) | 42 | 0.00% | 42 | 0 | `incsspq`, `rdsspq`, `hlt` | — |
+| SSE-legacy (xmm) | 21 | 0.00% | 21 | 0 | `pmuludq`, `pcmpestri`, `pextrw`, `pinsrw` | — |
+| RDSEED | 8 | 0.00% | 0 | 8 | `rdseedl` | `rdseedl` |
+| RDRAND | 2 | 0.00% | 0 | 2 | `rdrandl` | `rdrandl` |
+| XSAVE | 1 | 0.00% | 0 | 1 | `xgetbv` | `xgetbv` |
 
 ### coreutils — 106 ELF x86-64 objects
 
@@ -315,20 +317,22 @@ Symbol maps were found for **106 of 106** objects in this column. Rows are the t
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| x87 (st) | 1,897 | 0.22% | `fstp`, `fxch`, `fldcw`, `fldt`, `fstpt`, `fildll` |
-| VEX-128 (v… xmm) | 152 | 0.02% | `vmovdqa`, `vpxor`, `vpclmulqdq`, `vpshufb`, `vpsrldq`, `vpinsrd` |
-| GPR/other (unclassified) | 105 | 0.01% | `hlt` |
-| AVX2/AVX (ymm) | 99 | 0.01% | `vmovdqa`, `vpshufb`, `vpxor`, `vpclmulqdq`, `vpaddq`, `vextracti128` |
-| AVX-512 (register file) | 89 | 0.01% | `vmovdqa64`, `vpshufb`, `vpclmulqdq`, `vextracti64x4`, `vpmovzxdq`, `vpaddq` |
-| CPUID | 28 | 0.00% | `cpuid` |
-| AVX (state) | 13 | 0.00% | `vzeroupper` |
-| SSE-legacy (xmm) | 5 | 0.00% | `movmskpd`, `pinsrw` |
-| XSAVE | 2 | 0.00% | `xgetbv` |
-| AVX-512 (result into a mask) | 2 | 0.00% | `vpcmpeqb` |
-| AVX-512 (opmask register instruction) | 1 | 0.00% | `kmovq` |
-| AVX-512 (masked, register destination) | 1 | 0.00% | `vpabsb` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| x87 (st) | 1,897 | 0.22% | 0 | 1,897 | `fstp`, `fxch`, `fldcw`, `fldt`, `fstpt`, `fildll` | `fstp`, `fxch`, `fldcw`, `fldt`, `fstpt`, `fildll` |
+| VEX-128 (v… xmm) | 152 | 0.02% | 152 | 0 | `vmovdqa`, `vpxor`, `vpclmulqdq`, `vpshufb`, `vpsrldq`, `vpinsrd` | — |
+| GPR/other (unclassified) | 105 | 0.01% | 105 | 0 | `hlt` | — |
+| AVX2/AVX (ymm) | 99 | 0.01% | 99 | 0 | `vmovdqa`, `vpshufb`, `vpxor`, `vpclmulqdq`, `vpaddq`, `vextracti128` | — |
+| AVX-512 (register file) | 89 | 0.01% | 89 | 0 | `vmovdqa64`, `vpshufb`, `vpclmulqdq`, `vextracti64x4`, `vpmovzxdq`, `vpaddq` | — |
+| CPUID | 28 | 0.00% | 0 | 28 | `cpuid` | `cpuid` |
+| AVX (state) | 13 | 0.00% | 13 | 0 | `vzeroupper` | — |
+| SSE-legacy (xmm) | 5 | 0.00% | 5 | 0 | `movmskpd`, `pinsrw` | — |
+| XSAVE | 2 | 0.00% | 0 | 2 | `xgetbv` | `xgetbv` |
+| AVX-512 (result into a mask) | 2 | 0.00% | 2 | 0 | `vpcmpeqb` | — |
+| AVX-512 (opmask register instruction) | 1 | 0.00% | 1 | 0 | `kmovq` | — |
+| AVX-512 (masked, register destination) | 1 | 0.00% | 1 | 0 | `vpabsb` | — |
 
 ### glibc — 28 ELF x86-64 objects
 
@@ -425,34 +429,36 @@ Symbol maps were found for **28 of 28** objects in this column. Rows are the two
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| x87 (st) | 13,773 | 2.28% | `fldt`, `fstp`, `fxch`, `fstpt`, `fld`, `fmul` |
-| VEX-128 (v… xmm) | 9,827 | 1.63% | `vmovsd`, `vmulsd`, `vaddsd`, `vsubsd`, `vmovq`, `vfmaddsd` |
-| AVX2/AVX (ymm) | 8,369 | 1.39% | `vmovdqu`, `vpmovmskb`, `vpcmpeqb`, `vmovdqa`, `vpcmpeqd`, `vmovups` |
-| AVX-512 (register file) | 4,981 | 0.83% | `vmovups`, `vmovdqu64`, `vmovdqa64`, `vmovaps`, `vfmadd213pd`, `vpxorq` |
-| AVX-512 (result into a mask) | 1,166 | 0.19% | `vpcmpeqb`, `vptestnmb`, `vpcmpeqd`, `vptestmb`, `vptestnmd`, `vpcmpltub` |
-| AVX-512 (opmask register instruction) | 1,069 | 0.18% | `kmovd`, `kmovw`, `kmovq`, `kortestd`, `kxnorw`, `kortestq` |
-| SSE-legacy (xmm) | 1,040 | 0.17% | `palignr`, `pcmpistri`, `pminub`, `movntps`, `movmskps`, `movmskpd` |
-| AVX-512 (embedded rounding, unmasked) | 795 | 0.13% | `vfmadd213pd`, `vfmadd231pd`, `vfmadd213ps`, `vmulpd`, `vmulps`, `vsubps` |
-| AVX (state) | 708 | 0.12% | `vzeroupper`, `vzeroall` |
-| SYSCALL | 544 | 0.09% | `syscall` |
-| AVX-512 (masked, register destination) | 246 | 0.04% | `vpaddb`, `vgatherdpd`, `vpandnd`, `vpandnq`, `vpbroadcastd`, `vblendmpd` |
-| SSE (MXCSR state) | 72 | 0.01% | `vstmxcsr`, `vldmxcsr` |
-| AVX-512 (suppress all exceptions, unmasked) | 71 | 0.01% | `vgetexpps`, `vgetexppd`, `vminpd`, `vgetmantpd`, `vmaxpd`, `vrndscalepd` |
-| BMI1 | 64 | 0.01% | `blsmskl`, `blsmskq`, `blsrl`, `andnl`, `andnq` |
-| GPR/other (unclassified) | 62 | 0.01% | `xtest`, `hlt`, `fxsave`, `fxrstor`, `xsavec`, `rdpkru` |
-| CPUID | 52 | 0.01% | `cpuid` |
-| BMI2 | 36 | 0.01% | `bzhil`, `bzhiq` |
-| TSC | 28 | 0.00% | `rdtsc` |
-| AVX-512 (EVEX, no new state) | 28 | 0.00% | `vmovdqa64`, `vpternlogd`, `vmovdqu64` |
-| AVX-512 (embedded rounding, masked) | 23 | 0.00% | `vaddpd`, `vaddps`, `vmulps`, `vmulpd`, `vsubpd`, `vsubps` |
-| AVX-512 (broadcast, unmasked) | 15 | 0.00% | `vpandq`, `vpxorq`, `vpaddq`, `vandpd`, `vandps`, `vpandd` |
-| XSAVE | 8 | 0.00% | `xrstor`, `xsave`, `xgetbv` |
-| 32-bit address size (67) | 6 | 0.00% | `leal` |
-| AVX-512 (masked, memory destination) | 2 | 0.00% | `vmovdqu8` |
-| AVX-512 (suppress all exceptions, masked) | 2 | 0.00% | `vminpd`, `vminps` |
-| AVX-512 (broadcast, result into a mask) | 1 | 0.00% | `vpcmpnled` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| x87 (st) | 13,773 | 2.28% | 0 | 13,773 | `fldt`, `fstp`, `fxch`, `fstpt`, `fld`, `fmul` | `fldt`, `fstp`, `fxch`, `fstpt`, `fld`, `fmul` |
+| VEX-128 (v… xmm) | 9,827 | 1.63% | 9,326 | 501 | `vmovsd`, `vmulsd`, `vaddsd`, `vsubsd`, `vmovq`, `vfmaddsd` | `vfmaddsd`, `vfnmaddsd`, `vfmsubsd`, `vfmaddss` |
+| AVX2/AVX (ymm) | 8,369 | 1.39% | 8,369 | 0 | `vmovdqu`, `vpmovmskb`, `vpcmpeqb`, `vmovdqa`, `vpcmpeqd`, `vmovups` | — |
+| AVX-512 (register file) | 4,981 | 0.83% | 4,978 | 3 | `vmovups`, `vmovdqu64`, `vmovdqa64`, `vmovaps`, `vfmadd213pd`, `vpxorq` | `vrcp28pd` |
+| AVX-512 (result into a mask) | 1,166 | 0.19% | 1,166 | 0 | `vpcmpeqb`, `vptestnmb`, `vpcmpeqd`, `vptestmb`, `vptestnmd`, `vpcmpltub` | — |
+| AVX-512 (opmask register instruction) | 1,069 | 0.18% | 1,069 | 0 | `kmovd`, `kmovw`, `kmovq`, `kortestd`, `kxnorw`, `kortestq` | — |
+| SSE-legacy (xmm) | 1,040 | 0.17% | 1,040 | 0 | `palignr`, `pcmpistri`, `pminub`, `movntps`, `movmskps`, `movmskpd` | — |
+| AVX-512 (embedded rounding, unmasked) | 795 | 0.13% | 795 | 0 | `vfmadd213pd`, `vfmadd231pd`, `vfmadd213ps`, `vmulpd`, `vmulps`, `vsubps` | — |
+| AVX (state) | 708 | 0.12% | 708 | 0 | `vzeroupper`, `vzeroall` | — |
+| SYSCALL | 544 | 0.09% | 0 | 544 | `syscall` | `syscall` |
+| AVX-512 (masked, register destination) | 246 | 0.04% | 246 | 0 | `vpaddb`, `vgatherdpd`, `vpandnd`, `vpandnq`, `vpbroadcastd`, `vblendmpd` | — |
+| SSE (MXCSR state) | 72 | 0.01% | 72 | 0 | `vstmxcsr`, `vldmxcsr` | — |
+| AVX-512 (suppress all exceptions, unmasked) | 71 | 0.01% | 71 | 0 | `vgetexpps`, `vgetexppd`, `vminpd`, `vgetmantpd`, `vmaxpd`, `vrndscalepd` | — |
+| BMI1 | 64 | 0.01% | 64 | 0 | `blsmskl`, `blsmskq`, `blsrl`, `andnl`, `andnq` | — |
+| GPR/other (unclassified) | 62 | 0.01% | 7 | 55 | `xtest`, `hlt`, `fxsave`, `fxrstor`, `xsavec`, `rdpkru` | `xtest`, `fxsave`, `fxrstor`, `xsavec`, `rdpkru`, `wrpkru` |
+| CPUID | 52 | 0.01% | 0 | 52 | `cpuid` | `cpuid` |
+| BMI2 | 36 | 0.01% | 36 | 0 | `bzhil`, `bzhiq` | — |
+| TSC | 28 | 0.00% | 0 | 28 | `rdtsc` | `rdtsc` |
+| AVX-512 (EVEX, no new state) | 28 | 0.00% | 28 | 0 | `vmovdqa64`, `vpternlogd`, `vmovdqu64` | — |
+| AVX-512 (embedded rounding, masked) | 23 | 0.00% | 23 | 0 | `vaddpd`, `vaddps`, `vmulps`, `vmulpd`, `vsubpd`, `vsubps` | — |
+| AVX-512 (broadcast, unmasked) | 15 | 0.00% | 15 | 0 | `vpandq`, `vpxorq`, `vpaddq`, `vandpd`, `vandps`, `vpandd` | — |
+| XSAVE | 8 | 0.00% | 0 | 8 | `xrstor`, `xsave`, `xgetbv` | `xrstor`, `xsave`, `xgetbv` |
+| 32-bit address size (67) | 6 | 0.00% | 0 | 6 | `leal` | `leal` |
+| AVX-512 (masked, memory destination) | 2 | 0.00% | 2 | 0 | `vmovdqu8` | — |
+| AVX-512 (suppress all exceptions, masked) | 2 | 0.00% | 2 | 0 | `vminpd`, `vminps` | — |
+| AVX-512 (broadcast, result into a mask) | 1 | 0.00% | 1 | 0 | `vpcmpnled` | — |
 
 ## HAND-WRITTEN ASSEMBLY (codec libraries)
 
@@ -565,26 +571,28 @@ Symbol maps were found for **1 of 1** objects in this column. Rows are the two r
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| AVX2/AVX (ymm) | 44,624 | 14.69% | `vmovdqa`, `vpaddd`, `vpaddw`, `vpmulhrsw`, `vpsrad`, `vpmaddwd` |
-| AVX-512 (register file) | 33,899 | 11.16% | `vmovdqa32`, `vpaddw`, `vpmulhrsw`, `vpbroadcastd`, `vpdpwssd`, `vpaddd` |
-| SSE-legacy (xmm) | 14,899 | 4.90% | `pmaddwd`, `pmulhrsw`, `pmaddubsw`, `pshufb`, `packssdw`, `pinsrw` |
-| VEX-128 (v… xmm) | 11,028 | 3.63% | `vmovdqa`, `vmovq`, `vmovd`, `vmovdqu`, `vmovhps`, `vpextrd` |
-| AVX-512 (masked, register destination) | 912 | 0.30% | `vpmultishiftqb`, `vpblendmb`, `vpsubb`, `vmovdqu8`, `vpgatherdq`, `vpgatherdd` |
-| AVX (state) | 679 | 0.22% | `vzeroupper` |
-| AVX-512 (broadcast, unmasked) | 662 | 0.22% | `vpdpwssd`, `vpmulld`, `vpaddd`, `vgf2p8affineqb`, `vpxord`, `vpord` |
-| BMI2 | 392 | 0.13% | `rorxl`, `rorxq` |
-| AVX-512 (result into a mask) | 343 | 0.11% | `vpcmpnleub`, `vpcmpgtw`, `vptestmb`, `vpmovb2m`, `vptestmd`, `vpcmpleub` |
-| AVX-512 (opmask register instruction) | 314 | 0.10% | `kmovb`, `kmovw`, `kmovq`, `kmovd`, `kxnorb`, `kxnorw` |
-| AVX-512 (EVEX, no new state) | 99 | 0.03% | `vmovdqa32`, `vpmulhrsw`, `vinserti32x4`, `vpermb`, `vbroadcasti32x4`, `vpdpwssd` |
-| AVX-512 (masked, memory destination) | 60 | 0.02% | `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vmovdqu16`, `vmovdqu32`, `vmovdqu64` |
-| 32-bit address size (67) | 21 | 0.01% | `leal` |
-| AVX-512 (mask into a vector) | 16 | 0.01% | `vpmovm2d` |
-| AVX-512 (broadcast, masked) | 10 | 0.00% | `vpunpcklqdq`, `vpaddd`, `vpblendmd` |
-| AVX-512 (broadcast, result into a mask) | 5 | 0.00% | `vptestmd` |
-| CPUID | 1 | 0.00% | `cpuid` |
-| XSAVE | 1 | 0.00% | `xgetbv` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| AVX2/AVX (ymm) | 44,624 | 14.69% | 44,624 | 0 | `vmovdqa`, `vpaddd`, `vpaddw`, `vpmulhrsw`, `vpsrad`, `vpmaddwd` | — |
+| AVX-512 (register file) | 33,899 | 11.16% | 33,899 | 0 | `vmovdqa32`, `vpaddw`, `vpmulhrsw`, `vpbroadcastd`, `vpdpwssd`, `vpaddd` | — |
+| SSE-legacy (xmm) | 14,899 | 4.90% | 14,899 | 0 | `pmaddwd`, `pmulhrsw`, `pmaddubsw`, `pshufb`, `packssdw`, `pinsrw` | — |
+| VEX-128 (v… xmm) | 11,028 | 3.63% | 11,028 | 0 | `vmovdqa`, `vmovq`, `vmovd`, `vmovdqu`, `vmovhps`, `vpextrd` | — |
+| AVX-512 (masked, register destination) | 912 | 0.30% | 912 | 0 | `vpmultishiftqb`, `vpblendmb`, `vpsubb`, `vmovdqu8`, `vpgatherdq`, `vpgatherdd` | — |
+| AVX (state) | 679 | 0.22% | 679 | 0 | `vzeroupper` | — |
+| AVX-512 (broadcast, unmasked) | 662 | 0.22% | 662 | 0 | `vpdpwssd`, `vpmulld`, `vpaddd`, `vgf2p8affineqb`, `vpxord`, `vpord` | — |
+| BMI2 | 392 | 0.13% | 392 | 0 | `rorxl`, `rorxq` | — |
+| AVX-512 (result into a mask) | 343 | 0.11% | 343 | 0 | `vpcmpnleub`, `vpcmpgtw`, `vptestmb`, `vpmovb2m`, `vptestmd`, `vpcmpleub` | — |
+| AVX-512 (opmask register instruction) | 314 | 0.10% | 314 | 0 | `kmovb`, `kmovw`, `kmovq`, `kmovd`, `kxnorb`, `kxnorw` | — |
+| AVX-512 (EVEX, no new state) | 99 | 0.03% | 99 | 0 | `vmovdqa32`, `vpmulhrsw`, `vinserti32x4`, `vpermb`, `vbroadcasti32x4`, `vpdpwssd` | — |
+| AVX-512 (masked, memory destination) | 60 | 0.02% | 60 | 0 | `vpscatterdq`, `vpscatterdd`, `vmovdqu8`, `vmovdqu16`, `vmovdqu32`, `vmovdqu64` | — |
+| 32-bit address size (67) | 21 | 0.01% | 0 | 21 | `leal` | `leal` |
+| AVX-512 (mask into a vector) | 16 | 0.01% | 16 | 0 | `vpmovm2d` | — |
+| AVX-512 (broadcast, masked) | 10 | 0.00% | 10 | 0 | `vpunpcklqdq`, `vpaddd`, `vpblendmd` | — |
+| AVX-512 (broadcast, result into a mask) | 5 | 0.00% | 5 | 0 | `vptestmd` | — |
+| CPUID | 1 | 0.00% | 0 | 1 | `cpuid` | `cpuid` |
+| XSAVE | 1 | 0.00% | 0 | 1 | `xgetbv` | `xgetbv` |
 
 ### ffmpeg — 2 ELF x86-64 objects
 
@@ -681,22 +689,24 @@ Symbol maps were found for **2 of 2** objects in this column. Rows are the two r
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| AVX2/AVX (ymm) | 45,395 | 1.46% | `vmovaps`, `vshufps`, `vaddps`, `vsubps`, `vmulps`, `vpaddd` |
-| VEX-128 (v… xmm) | 33,474 | 1.07% | `vmovdqa`, `vpaddw`, `vpaddd`, `vpmaddwd`, `vpsrad`, `vpsubw` |
-| SSE-legacy (xmm) | 18,763 | 0.60% | `pmaddwd`, `packssdw`, `psubusb`, `pmaxsw`, `pmaddubsw`, `pminsw` |
-| MMX (mm) | 1,426 | 0.05% | `pavgb`, `pshufw`, `psadbw`, `pmaxsw`, `pmulhrsw`, `pminsw` |
-| AVX (state) | 255 | 0.01% | `vzeroupper` |
-| AVX-512 (register file) | 222 | 0.01% | `vmovdqu32`, `vpermb`, `vpdpbusd`, `vpbroadcastd`, `vpxord`, `vbroadcasti32x4` |
-| 32-bit address size (67) | 190 | 0.01% | `leal`, `leaq`, `movl` |
-| x87 (st) | 19 | 0.00% | `fstpl`, `fldl`, `fprem`, `fnstsw`, `fstp`, `fildll` |
-| AVX-512 (EVEX, no new state) | 6 | 0.00% | `vpermb`, `vpdpbusd`, `vpmovdw` |
-| AVX-512 (opmask register instruction) | 4 | 0.00% | `kmovw`, `kmovq` |
-| AVX-512 (masked, register destination) | 4 | 0.00% | `vpblendmd`, `vpermb` |
-| TSC | 3 | 0.00% | `rdtsc` |
-| CPUID | 1 | 0.00% | `cpuid` |
-| XSAVE | 1 | 0.00% | `xgetbv` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| AVX2/AVX (ymm) | 45,395 | 1.46% | 45,395 | 0 | `vmovaps`, `vshufps`, `vaddps`, `vsubps`, `vmulps`, `vpaddd` | — |
+| VEX-128 (v… xmm) | 33,474 | 1.07% | 33,462 | 12 | `vmovdqa`, `vpaddw`, `vpaddd`, `vpmaddwd`, `vpsrad`, `vpsubw` | `vpmacsdql`, `vphaddubq`, `vfnmaddps`, `vfmaddps` |
+| SSE-legacy (xmm) | 18,763 | 0.60% | 18,763 | 0 | `pmaddwd`, `packssdw`, `psubusb`, `pmaxsw`, `pmaddubsw`, `pminsw` | — |
+| MMX (mm) | 1,426 | 0.05% | 1,422 | 4 | `pavgb`, `pshufw`, `psadbw`, `pmaxsw`, `pmulhrsw`, `pminsw` | `pmulhrw` |
+| AVX (state) | 255 | 0.01% | 255 | 0 | `vzeroupper` | — |
+| AVX-512 (register file) | 222 | 0.01% | 222 | 0 | `vmovdqu32`, `vpermb`, `vpdpbusd`, `vpbroadcastd`, `vpxord`, `vbroadcasti32x4` | — |
+| 32-bit address size (67) | 190 | 0.01% | 0 | 190 | `leal`, `leaq`, `movl` | `leal`, `leaq`, `movl` |
+| x87 (st) | 19 | 0.00% | 0 | 19 | `fstpl`, `fldl`, `fprem`, `fnstsw`, `fstp`, `fildll` | `fstpl`, `fldl`, `fprem`, `fnstsw`, `fstp`, `fildll` |
+| AVX-512 (EVEX, no new state) | 6 | 0.00% | 6 | 0 | `vpermb`, `vpdpbusd`, `vpmovdw` | — |
+| AVX-512 (opmask register instruction) | 4 | 0.00% | 4 | 0 | `kmovw`, `kmovq` | — |
+| AVX-512 (masked, register destination) | 4 | 0.00% | 4 | 0 | `vpblendmd`, `vpermb` | — |
+| TSC | 3 | 0.00% | 0 | 3 | `rdtsc` | `rdtsc` |
+| CPUID | 1 | 0.00% | 0 | 1 | `cpuid` | `cpuid` |
+| XSAVE | 1 | 0.00% | 0 | 1 | `xgetbv` | `xgetbv` |
 
 ### vlc-codec — 52 ELF x86-64 objects
 
@@ -772,9 +782,11 @@ Symbol maps were found for **52 of 52** objects in this column. Rows are the two
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| SSE-legacy (xmm) | 105 | 0.07% | `pmuludq`, `cvttps2dq`, `cvtdq2ps`, `cvtdq2pd`, `cvttpd2dq`, `pextrw` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| SSE-legacy (xmm) | 105 | 0.07% | 105 | 0 | `pmuludq`, `cvttps2dq`, `cvtdq2ps`, `cvtdq2pd`, `cvttpd2dq`, `pextrw` | — |
 
 ### vlc-video_chroma — 19 ELF x86-64 objects
 
@@ -852,11 +864,13 @@ Symbol maps were found for **19 of 19** objects in this column. Rows are the two
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| SSE-legacy (xmm) | 6,002 | 5.35% | `movntdqa`, `paddsw`, `pmulhw`, `movntdq`, `psubsw`, `pshufb` |
-| MMX (mm) | 24 | 0.02% | `emms` |
-| SSE2 (fence) | 8 | 0.01% | `mfence` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| SSE-legacy (xmm) | 6,002 | 5.35% | 6,002 | 0 | `movntdqa`, `paddsw`, `pmulhw`, `movntdq`, `psubsw`, `pshufb` | — |
+| MMX (mm) | 24 | 0.02% | 24 | 0 | `emms` | — |
+| SSE2 (fence) | 8 | 0.01% | 8 | 0 | `mfence` | — |
 
 ### vpx — 1 ELF x86-64 objects
 
@@ -953,19 +967,21 @@ Symbol maps were found for **1 of 1** objects in this column. Rows are the two r
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| SSE-legacy (xmm) | 49,486 | 6.85% | `psubusw`, `pmaddwd`, `psadbw`, `pmullw`, `pmuludq`, `packssdw` |
-| AVX2/AVX (ymm) | 11,592 | 1.60% | `vmovdqa`, `vmovdqu`, `vpaddd`, `vpaddw`, `vpsubw`, `vpabsw` |
-| VEX-128 (v… xmm) | 2,738 | 0.38% | `vmovdqu`, `vmovdqa`, `vpxor`, `vmovd`, `vmovq`, `vpackssdw` |
-| AVX (state) | 163 | 0.02% | `vzeroupper` |
-| 32-bit address size (67) | 86 | 0.01% | `leal` |
-| AVX-512 (register file) | 24 | 0.00% | `vmovdqa64`, `vpaddd`, `vpsadbw`, `vpslldq`, `vpord`, `vmovdqu64` |
-| CPUID | 12 | 0.00% | `cpuid` |
-| XSAVE | 8 | 0.00% | `xgetbv` |
-| MMX (mm) | 7 | 0.00% | `pmaddubsw`, `emms` |
-| x87 (st) | 4 | 0.00% | `fldcw`, `wait`, `fnstcw` |
-| AVX-512 (EVEX, no new state) | 1 | 0.00% | `vextracti32x4` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| SSE-legacy (xmm) | 49,486 | 6.85% | 49,486 | 0 | `psubusw`, `pmaddwd`, `psadbw`, `pmullw`, `pmuludq`, `packssdw` | — |
+| AVX2/AVX (ymm) | 11,592 | 1.60% | 11,592 | 0 | `vmovdqa`, `vmovdqu`, `vpaddd`, `vpaddw`, `vpsubw`, `vpabsw` | — |
+| VEX-128 (v… xmm) | 2,738 | 0.38% | 2,738 | 0 | `vmovdqu`, `vmovdqa`, `vpxor`, `vmovd`, `vmovq`, `vpackssdw` | — |
+| AVX (state) | 163 | 0.02% | 163 | 0 | `vzeroupper` | — |
+| 32-bit address size (67) | 86 | 0.01% | 0 | 86 | `leal` | `leal` |
+| AVX-512 (register file) | 24 | 0.00% | 24 | 0 | `vmovdqa64`, `vpaddd`, `vpsadbw`, `vpslldq`, `vpord`, `vmovdqu64` | — |
+| CPUID | 12 | 0.00% | 0 | 12 | `cpuid` | `cpuid` |
+| XSAVE | 8 | 0.00% | 0 | 8 | `xgetbv` | `xgetbv` |
+| MMX (mm) | 7 | 0.00% | 7 | 0 | `pmaddubsw`, `emms` | — |
+| x87 (st) | 4 | 0.00% | 0 | 4 | `fldcw`, `wait`, `fnstcw` | `fldcw`, `wait`, `fnstcw` |
+| AVX-512 (EVEX, no new state) | 1 | 0.00% | 1 | 0 | `vextracti32x4` | — |
 
 ### x264 — 1 ELF x86-64 objects
 
@@ -1062,27 +1078,29 @@ Symbol maps were found for **1 of 1** objects in this column. Rows are the two r
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| VEX-128 (v… xmm) | 13,285 | 3.52% | `vmovdqa`, `vpaddw`, `vpsubw`, `vpaddd`, `vmovd`, `vmovq` |
-| SSE-legacy (xmm) | 6,510 | 1.73% | `psadbw`, `pmaxsw`, `pabsw`, `pmaddwd`, `pmuludq`, `pmaddubsw` |
-| AVX2/AVX (ymm) | 3,647 | 0.97% | `vpaddw`, `vmovdqa`, `vpsubw`, `vinserti128`, `vpabsw`, `vmovdqu` |
-| MMX (mm) | 2,720 | 0.72% | `pmaxsw`, `psadbw`, `pshufw`, `pavgw`, `pminsw`, `pavgb` |
-| AVX-512 (register file) | 1,674 | 0.44% | `vmovdqa32`, `vinserti32x4`, `vpaddd`, `vpsadbw`, `vmovdqu32`, `vmovq` |
-| AVX-512 (masked, register destination) | 414 | 0.11% | `vpbroadcastq`, `vpbroadcastd`, `vmovddup`, `vmovdqu16`, `vbroadcasti32x4`, `vpsubw` |
-| AVX-512 (opmask register instruction) | 165 | 0.04% | `kmovw`, `kshiftlb`, `kmovd`, `kxnorb`, `kaddb`, `kmovb` |
-| AVX (state) | 144 | 0.04% | `vzeroupper` |
-| AVX-512 (result into a mask) | 47 | 0.01% | `vptestmd`, `vptestmw`, `vpcmpneqd`, `vpcmpnltuw`, `vpcmpltuw`, `vpcmpltud` |
-| 32-bit address size (67) | 24 | 0.01% | `leal` |
-| AVX-512 (masked, memory destination) | 15 | 0.00% | `vmovdqa32`, `vpscatterdd`, `vmovaps`, `vmovdqu16`, `vpscatterqq` |
-| BMI2 | 8 | 0.00% | `rorxq`, `bzhil`, `rorxl` |
-| AVX-512 (EVEX, no new state) | 3 | 0.00% | `vpbroadcastw`, `vprold` |
-| AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | `vdivps` |
-| AVX-512 (broadcast, unmasked) | 2 | 0.00% | `vpord` |
-| AVX-512 (mask into a vector) | 2 | 0.00% | `vpbroadcastmw2d` |
-| AVX-512 (broadcast, result into a mask) | 2 | 0.00% | `vpcmpnleud` |
-| CPUID | 1 | 0.00% | `cpuid` |
-| XSAVE | 1 | 0.00% | `xgetbv` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| VEX-128 (v… xmm) | 13,285 | 3.52% | 13,060 | 225 | `vmovdqa`, `vpaddw`, `vpsubw`, `vpaddd`, `vmovd`, `vmovq` | `vpperm`, `vphaddwq`, `vpmadcswd`, `vphadduwq`, `vphadddq`, `vpmacsww` |
+| SSE-legacy (xmm) | 6,510 | 1.73% | 6,510 | 0 | `psadbw`, `pmaxsw`, `pabsw`, `pmaddwd`, `pmuludq`, `pmaddubsw` | — |
+| AVX2/AVX (ymm) | 3,647 | 0.97% | 3,647 | 0 | `vpaddw`, `vmovdqa`, `vpsubw`, `vinserti128`, `vpabsw`, `vmovdqu` | — |
+| MMX (mm) | 2,720 | 0.72% | 2,720 | 0 | `pmaxsw`, `psadbw`, `pshufw`, `pavgw`, `pminsw`, `pavgb` | — |
+| AVX-512 (register file) | 1,674 | 0.44% | 1,674 | 0 | `vmovdqa32`, `vinserti32x4`, `vpaddd`, `vpsadbw`, `vmovdqu32`, `vmovq` | — |
+| AVX-512 (masked, register destination) | 414 | 0.11% | 414 | 0 | `vpbroadcastq`, `vpbroadcastd`, `vmovddup`, `vmovdqu16`, `vbroadcasti32x4`, `vpsubw` | — |
+| AVX-512 (opmask register instruction) | 165 | 0.04% | 165 | 0 | `kmovw`, `kshiftlb`, `kmovd`, `kxnorb`, `kaddb`, `kmovb` | — |
+| AVX (state) | 144 | 0.04% | 144 | 0 | `vzeroupper` | — |
+| AVX-512 (result into a mask) | 47 | 0.01% | 47 | 0 | `vptestmd`, `vptestmw`, `vpcmpneqd`, `vpcmpnltuw`, `vpcmpltuw`, `vpcmpltud` | — |
+| 32-bit address size (67) | 24 | 0.01% | 0 | 24 | `leal` | `leal` |
+| AVX-512 (masked, memory destination) | 15 | 0.00% | 15 | 0 | `vmovdqa32`, `vpscatterdd`, `vmovaps`, `vmovdqu16`, `vpscatterqq` | — |
+| BMI2 | 8 | 0.00% | 8 | 0 | `rorxq`, `bzhil`, `rorxl` | — |
+| AVX-512 (EVEX, no new state) | 3 | 0.00% | 3 | 0 | `vpbroadcastw`, `vprold` | — |
+| AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 2 | 0 | `vdivps` | — |
+| AVX-512 (broadcast, unmasked) | 2 | 0.00% | 2 | 0 | `vpord` | — |
+| AVX-512 (mask into a vector) | 2 | 0.00% | 2 | 0 | `vpbroadcastmw2d` | — |
+| AVX-512 (broadcast, result into a mask) | 2 | 0.00% | 2 | 0 | `vpcmpnleud` | — |
+| CPUID | 1 | 0.00% | 0 | 1 | `cpuid` | `cpuid` |
+| XSAVE | 1 | 0.00% | 0 | 1 | `xgetbv` | `xgetbv` |
 
 ### The assembly class, pooled
 
@@ -1210,27 +1228,29 @@ Symbol maps were found for **0 of 1** objects in this column. ⛔ **No symbol ma
 
 #### What is NOT covered, bucketed by ISA extension
 
-| bucket | occurrences | share of column | the mnemonics in it |
-|---|---|---|---|
-| GPR/other (unclassified) | 4,899 | 0.18% | `int3`, `ud1l`, `pushfq`, `sti`, `cli`, `outb` |
-| system register operand | 345 | 0.01% | `movl`, `movq`, `movw` |
-| TSC | 127 | 0.00% | `rdtsc`, `rdtscp` |
-| VEX-128 (v… xmm) | 44 | 0.00% | `vpxor`, `vpaddd`, `vmovdqu`, `vpshufd`, `vmovdqa`, `vmovd` |
-| SSE2 (fence) | 43 | 0.00% | `mfence` |
-| CPUID | 41 | 0.00% | `cpuid` |
-| x87 (st) | 18 | 0.00% | `fninit`, `wait`, `fldl`, `fnclex`, `fildl`, `fnstsw` |
-| SSE2 (nt store) | 16 | 0.00% | `movntiq`, `movntil` |
-| AVX-512 (EVEX, no new state) | 10 | 0.00% | `vprord`, `vpermi2d` |
-| AVX2/AVX (ymm) | 8 | 0.00% | `vmovdqa`, `vmovdqu`, `vextracti128` |
-| RDRAND | 7 | 0.00% | `rdrandq` |
-| segment base %fs:/%gs: (P2 addition 1) | 7 | 0.00% | `cmpxchg16b` |
-| LOCK prefix (P2 addition 2) | 6 | 0.00% | `cmpxchg16b` |
-| XSAVE | 5 | 0.00% | `xgetbv` |
-| SSE-legacy (xmm) | 4 | 0.00% | `pshufb` |
-| SYSCALL | 2 | 0.00% | `syscall` |
-| RDSEED | 2 | 0.00% | `rdseedq` |
-| MMX (mm) | 1 | 0.00% | `emms` |
-| AVX (state) | 1 | 0.00% | `vzeroupper` |
+NOT covered means outside the differential figure (D337). Part of each bucket is credited on a labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its mnemonics are the last column (D634).
+
+| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it | the mnemonics no row credits |
+|---|---|---|---|---|---|---|
+| GPR/other (unclassified) | 4,899 | 0.18% | 9 | 4,890 | `int3`, `ud1l`, `pushfq`, `sti`, `cli`, `outb` | `int3`, `ud1l`, `pushfq`, `sti`, `cli`, `outb` |
+| system register operand | 345 | 0.01% | 0 | 345 | `movl`, `movq`, `movw` | `movl`, `movq`, `movw` |
+| TSC | 127 | 0.00% | 0 | 127 | `rdtsc`, `rdtscp` | `rdtsc`, `rdtscp` |
+| VEX-128 (v… xmm) | 44 | 0.00% | 44 | 0 | `vpxor`, `vpaddd`, `vmovdqu`, `vpshufd`, `vmovdqa`, `vmovd` | — |
+| SSE2 (fence) | 43 | 0.00% | 43 | 0 | `mfence` | — |
+| CPUID | 41 | 0.00% | 0 | 41 | `cpuid` | `cpuid` |
+| x87 (st) | 18 | 0.00% | 0 | 18 | `fninit`, `wait`, `fldl`, `fnclex`, `fildl`, `fnstsw` | `fninit`, `wait`, `fldl`, `fnclex`, `fildl`, `fnstsw` |
+| SSE2 (nt store) | 16 | 0.00% | 16 | 0 | `movntiq`, `movntil` | — |
+| AVX-512 (EVEX, no new state) | 10 | 0.00% | 10 | 0 | `vprord`, `vpermi2d` | — |
+| AVX2/AVX (ymm) | 8 | 0.00% | 8 | 0 | `vmovdqa`, `vmovdqu`, `vextracti128` | — |
+| RDRAND | 7 | 0.00% | 0 | 7 | `rdrandq` | `rdrandq` |
+| segment base %fs:/%gs: (P2 addition 1) | 7 | 0.00% | 0 | 7 | `cmpxchg16b` | `cmpxchg16b` |
+| LOCK prefix (P2 addition 2) | 6 | 0.00% | 0 | 6 | `cmpxchg16b` | `cmpxchg16b` |
+| XSAVE | 5 | 0.00% | 0 | 5 | `xgetbv` | `xgetbv` |
+| SSE-legacy (xmm) | 4 | 0.00% | 4 | 0 | `pshufb` | — |
+| SYSCALL | 2 | 0.00% | 0 | 2 | `syscall` | `syscall` |
+| RDSEED | 2 | 0.00% | 0 | 2 | `rdseedq` | `rdseedq` |
+| MMX (mm) | 1 | 0.00% | 1 | 0 | `emms` | — |
+| AVX (state) | 1 | 0.00% | 1 | 0 | `vzeroupper` | — |
 
 ## AVX-512: what no row credits
 
