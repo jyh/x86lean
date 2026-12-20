@@ -1743,6 +1743,7 @@ def _self_test_inner() -> int:
     #     over a scratch repo against ANNOTATED baselines: every `#` line survives, the history and message lists are
     #     APPEND-ONLY (the old file is a byte prefix of the new one, a row the scan no longer sees is kept), and the tree
     #     list keeps its comments and live rows in place, drops a paid row BY NAME, and appends the new one.
+    receipt12 = "arm 12b NOT RUN"
     tmp12 = tempfile.mkdtemp(prefix="x86lean-ppwb-selftest-")
     here12 = os.getcwd()
     saved12 = {k: globals()[k] for k in ("BASELINE", "HISTORY_BASELINE", "MSG_BASELINE")}
@@ -1819,8 +1820,10 @@ def _self_test_inner() -> int:
         #      tree its files, a ratchet its commits, the delta both. Each list is MISSING, then EMPTY, then ACCEPTS the first finding
         #      (the gate writes that list itself, one commit back); the delta goes through main. The second finding has another shape,
         #      over 120 characters and letters outside ASCII. A failure names the mode and never the output. NOT SEEN: a write that goes
-        #      round sys.stdout and sys.stderr, a single character that both lines hold, what a run prints when it refuses nothing, and
-        #      what a caller of finding_lines adds for a third finding or a third shape.
+        #      round sys.stdout and sys.stderr, a single character that both lines hold, what a run prints when it refuses nothing,
+        #      what a caller of finding_lines adds for a third finding or a third shape, the printer alone over a SHORT or ASCII line
+        #      (it compares the second text of each pair only), and a report that prints a list's size (one list file per state
+        #      serves both repositories, so the second repository's list holds the first one's row too).
         long12 = [["see projects/claude/" + "saltbench-sys" + "tems" + "/tasks/a.md",
                    "\u00e9t\u00e9 " + "bri" + "efs/" + "abc-def-ghi" + ".md " + "lmn opq rst-" * 9],
                   ["QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F0.TXT",
@@ -1836,22 +1839,24 @@ def _self_test_inner() -> int:
                 subprocess.run(["git", "add", f"f{i}.md"], check=True)
                 subprocess.run(g12 + ["commit", "-q", "-m", f"c{i} " + text], check=True)
         kinds12 = [[(len(t), [w for _, w, _ in scan([("x", t)])]) for t in texts] for texts in long12]
-        if kinds12[0] != kinds12[1] or kinds12[0][0][1] == kinds12[0][1][1] or not all(w for _, w in kinds12[0]) or kinds12[0][1][0] <= 120:
-            failures.append("the planted pairs must agree in length and shape, and the second be long and of another shape, or the comparison tests nothing")
+        if (kinds12[0] != kinds12[1] or kinds12[0][0][1] == kinds12[0][1][1] or not all(w for _, w in kinds12[0]) or kinds12[0][1][0] <= 120
+                or any(texts[1].isascii() for texts in long12)):
+            failures.append("the planted pairs must agree in length and shape, and the second be long, of another shape and outside ASCII, "
+                            "or the comparison tests nothing")
         # The printer by itself, over EVERY shape this gate can name: a shape added later is driven with no new plant.
         every12 = [[l.replace(line_sha(t), "#") for l in finding_lines([("x", w, t) for w in [w for _, w in FORBIDDEN] + [WRAPPED]])] for _, t in long12]
         if every12[0] != every12[1] or len(every12[0]) != 2 * len(FORBIDDEN) + 2:
             failures.append("finding_lines must NOT print anything of the text it matched, whatever the shape")
-        runs12 = 0
-        modes12 = {"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
+        ran12 = []
+        modes12 ={"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
         for name in sorted(n for n in globals() if n.endswith("_mode") and n not in [modes12.get(v) for v in saved12]):
             failures.append(f"{name} is a mode this arm does not run: give it a planted finding here")
         for var, name, how in [(v, modes12[v], h) for v in sorted(saved12) for h in ("missing", "empty", "accepts one")] + [("", "main", "--range")]:
             reports12 = []
             for repo12, texts in zip(repos12, long12):
                 os.chdir(repo12)
-                runs12 += 1
-                ids12 = subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
+                ran12.append((var, how, os.path.basename(repo12)))
+                ids12 =subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
                 if var:
                     globals()[var] = os.path.join(tmp12, f"{var}-{how}.tsv")
                     if how == "empty":
@@ -1859,8 +1864,16 @@ def _self_test_inner() -> int:
                     if how == "accepts one":
                         subprocess.run(["git", "checkout", "-q", "--detach", "HEAD~1"], check=True)
                         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                            globals()[name](True)
+                            wrc12 = globals()[name](True)
                         subprocess.run(["git", "checkout", "-q", "-"], check=True)
+                        try:
+                            with open(globals()[var], encoding="utf-8") as fh:
+                                acc12 = [l for l in fh if l.strip() and not l.startswith("#")]
+                        except OSError:
+                            acc12 = []
+                        if wrc12 != 0 or not acc12:
+                            failures.append(f"{name} --write-baseline one commit back must succeed and write a row (rc {wrc12}, "
+                                            f"{len(acc12)} row(s)), or the state 'accepts one' is the state 'missing'")
                 argv12, buf12 = sys.argv, io.StringIO()
                 sys.argv = ["check_private_paths.py", "--range", "HEAD~1..HEAD"]
                 try:
@@ -1872,14 +1885,21 @@ def _self_test_inner() -> int:
                 need12 = {"tree_mode": ["f0.md", "f1.md"], "main": ["f1.md", ids12[0][:8]]}.get(name, [c[:8] for c in ids12])
                 if how == "accepts one":
                     need12 = need12[1:] if name == "tree_mode" else need12[:1]
+                    if ("f0.md" if name == "tree_mode" else ids12[1][:8]) in out12:
+                        failures.append(f"{name} (accepts one) must NOT refuse the finding its list accepts")
                 if rc12 != 1 or [w for w in need12 if w not in out12]:
                     failures.append(f"{name} ({how}) over a planted finding must refuse it and NAME it (rc {rc12})")
                 mask12 = [c[:n] for c in ids12 for n in range(len(c), 6, -1)] + [line_sha(p + t) for i, t in enumerate(texts) for p in ("", f"c{i} ")]
                 reports12.append(sorted(re.sub("|".join(mask12), "#", out12).splitlines()))
             if reports12[0] != reports12[1]:
                 failures.append(f"{name} ({how}) must NOT print anything of the text it matched: its report changed with the text")
-        if runs12 != 2 * (3 * len(saved12) + 1):
-            failures.append(f"the report comparison ran {runs12} times, not two for each mode and list state")
+        # Which runs, not how many (idiom law 5): a list that repeats a mode or a state and drops another has the same length.
+        want12 = sorted({(v, h, r) for v in saved12 for h in ("missing", "empty", "accepts one") for r in ("p", "q")}
+                        | {("", "--range", r) for r in ("p", "q")})
+        if sorted(ran12) != want12:
+            failures.append(f"the report comparison ran {len(ran12)} runs, not each list in each state and the delta, over both repositories, once each")
+        receipt12 = (f"arm 12b: {len(ran12)} runs ({len(saved12)} lists x missing/empty/accepts one, and the delta through main, "
+                     f"each over two repositories), the printer alone over {len(every12[0])} shape lines")
     finally:
         os.chdir(here12)
         globals().update(saved12)
@@ -1914,7 +1934,7 @@ def _self_test_inner() -> int:
           f"directions, local-only disclosure; every FAIL path NAMES findings; "
           f"{hist_arms} history-ratchet arms driven on a real scratch repo — "
           f"TWO of them DIFFERENTIAL against the two-dot form's measured "
-          f"blindness, merge double-charging refused, evil merge charged; {mem_receipt})")
+          f"blindness, merge double-charging refused, evil merge charged; {receipt12}; {mem_receipt})")
     return 0
 
 
