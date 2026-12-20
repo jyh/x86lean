@@ -48696,3 +48696,15 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P4.** Every existing unit outside the table and the groups reads ok. D624 makes every memory read cheaper, so those outside their ±K·se band are falls: at least 10 fall past it, and at most 5 rise past it.
 - **P5.** On rc 0, `kernel_drift.py --record` (D251, no window row on a clean verdict); `--gap` rc 0 at the PR's head.
 - **WRONG IF** a group's members differ at the head, a row of the table is outside its range, anything but X86.Theorems is over, or the exit is neither 0 nor 1.
+
+## D633 — Row 351 (O4): the shard plans for the tree the chain leaves, derived from its own run: kernel-delta 16 → 8, ku-delta 4 → 2, the self-tests unchanged
+
+- **Why.** D614's plans were derived for #285's tree. Rows 344, 348 and 350 roughly halved the kernel time, so those plans hold twice the slots the work needs. On 12-19 this repository held all of its hosted slots while another repository's merge waited.
+- **The run.** CI 50536075073, a dispatch at ad06b2d6 (base 502f3636): all 16 kernel-delta shards and all 4 ku shards finished. D614's planning script, with one change:
+  - ⛔ **The draw is taken from the BASE side alone.** The pinned machine's reading (KZ13, katmai) is of #285's head, not the chain's. A head ratio mixed the machine with the chain's own change: the first pass read draws of 0.50 to 2.04, and a runner-over-pinned ratio of 0.07 to 1.35 among the anchor modules. Both runs' bases are the same tree, 502f3636; from them the draws read 0.78 to 1.34, beside D614's 0.84 to 1.23.
+- **kernel-delta, n = 8.** 6,496 s of load, one base pass plus one head pass at draw 1.0, against D614's 12,208. The planner balances it at 812 s a shard. D614's price fit gives 180 minutes at draw 1.0 and 254 at 1.41, the largest draw seen. Held against this run's 16 jobs, the fit read each one at 0.78 to 0.97 of its prediction, so it errs long.
+- **ku-delta, n = 2.** 7,044 s of reads a shard: about 128 minutes at draw 1.0 with its two builds, against a step cap of 330.
+- **The self-tests: unchanged, 20 shards.** Their matrix runs at `max-parallel: 5`, so a smaller count frees no slot.
+- **Slots held at once by these three jobs: 25 before, 15 after** (16 + 4 + 5 → 8 + 2 + 5).
+- `check_ci_shards.py` reads 1..8 with `/8` and `@shards 8` for kernel-delta, and 1..2 with `/2` and `@shards 2` for ku. Its self-test has 70 arms, all green. `ku_delta.py --selftest` passes 130 of 130.
+- **WRONG IF** a kernel-delta shard of the chain's pull request run passes 300 minutes, or a ku shard passes 250.

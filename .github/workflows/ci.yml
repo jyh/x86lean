@@ -1437,7 +1437,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     permissions:
       contents: read
     concurrency:
@@ -1456,7 +1456,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/16 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/8 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
@@ -1866,7 +1866,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     permissions:
       contents: read
     concurrency:
@@ -1885,7 +1885,7 @@ jobs:
           test: false
       - name: Δku readings, one shard of the modules (two trees; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/4 --out ku-shard-${{ matrix.shard }}.json
+        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/2 --out ku-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
