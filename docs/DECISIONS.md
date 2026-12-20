@@ -48718,6 +48718,11 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The self-test**: 810 arms, PASS, including a new arm, `D634 labelled split`. Its input is `vmulsd` 9 and `vfmaddsd` 4 at VEX-128, so the row must read 13 = 9 + 4 with only `vfmaddsd` in the last column. **Four mutants, each red:** dropping silicon-vex from the class set (rc 3), printing the whole bucket as "by no row" (rc 1), listing every mnemonic in the last column (rc 1), and crediting nothing (rc 3).
 - **WRONG IF** a later regeneration refuses with D634's exit 3. That would mean a labelled line credits a class that `LABELLED_CLASSES` does not name, or the reverse.
 
+### 2. A red D634 made, found by the whole list (12-19, paris z88)
+- `census_redprobe.py` reds slice 4 of 6 with a NameError, `_cls`. Its mutant "`ext_table` grows a second copy of the covered/not-covered test" replaces the `_decide` call with a copy of the covered test, and D634's labelled split reads `_decide`'s class from that same line. The probe died before it reached a verdict.
+- The mutant keeps the class from `_decide` now, so what it duplicates is still only the COVERED test. With that, the probe reads PASS: control + 198 mutations, every one caught.
+- ⚠️ D634 was pushed after the twelve doc gates and the census self-test, not the whole preflight list. It was found when T0's list (D635) ran above it. The list is run whole on this branch before its PR.
+
 ## D635 — Row 324 (O4): T0 of system mode, `int3` and `ud1`, SEALED before any code; the two do not stop the same way
 
 **Why now.** D605's default, as row 324 holds it, is "T0 and row 322 alone, after the x87 commission". Row 322 is D606. x87 (row 309) went to another seat on 12-19, so T0 is this seat's next build. Nothing is built here, and it lands after the chain's PR and D634's.
